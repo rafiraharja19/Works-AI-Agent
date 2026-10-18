@@ -1,19 +1,30 @@
 """
 storage_utils.py
 
-Upload file biner (gambar hasil AI) ke Supabase Storage dan membuat
-signed URL. Modul ini TIDAK berkomunikasi dengan Gemini -- hanya
-Supabase Storage.
+Simpan file biner hasil AI (gambar) ke disk lokal di bawah folder files
+(`<WORKS_DATA_DIR>/files/ai-generated/...`). Modul ini TIDAK berkomunikasi dengan Gemini.
+
+Gambar percakapan tersimpan memakai `ai-generated/<conversation_id>/<uuid>.png`; gambar incognito memakai
+`ai-generated/incognito/<uuid>.png` dan dibersihkan oleh `purge_incognito_images` (dipanggil saat aplikasi mulai)
+setelah `AI_IMAGE_INCOGNITO_RETENTION_HOURS` jam. URL yang dikembalikan relatif ke backend lokal
+(`/api/files/<path>`); rute yang melayaninya ditambahkan di Fase 1b.
 """
 
+import logging
 import os
+import time
 import uuid
+from pathlib import Path
 
 from fastapi import HTTPException
 
-from rag import supabase
+from store import db
 
-AI_GENERATED_BUCKET = "ai-generated"
+logger = logging.getLogger(__name__)
+
+AI_GENERATED_DIRNAME = "ai-generated"
+INCOGNITO_SEGMENT = "incognito"
+FILES_URL_PREFIX = "/api/files/"
 
 
 def incognito_retention_hours() -> int:
@@ -30,32 +41,39 @@ def upload_ai_generated_image(
     conversation_id: str | None,
     data: bytes,
     content_type: str = "image/png",
-    expires_in: int = 60 * 60 * 24 * 7,
 ) -> tuple[str, str]:
-    """Unggah gambar dan kembalikan (signed URL, path relatif dalam bucket).
+    """Simpan gambar dan kembalikan (URL relatif, path relatif terhadap folder files).
 
-    Percakapan tersimpan memakai `<user_id>/<conversation_id>/<uuid>.png`.
-    ID None memakai `<user_id>/incognito/<uuid>.png` dan masa berlaku URL
-    mengikuti retensi incognito, mengabaikan `expires_in` percakapan tersimpan.
-    Pemanggil menyediakan user dari token dan ID percakapan yang sudah diperiksa.
+    `user_id` tidak dipakai (satu pengguna); ID percakapan None berarti incognito.
     """
     extension: str = "png" if content_type == "image/png" else "bin"
-    segment: str = conversation_id if conversation_id is not None else "incognito"
-    path: str = f"{user_id}/{segment}/{uuid.uuid4()}.{extension}"
-    if conversation_id is None:
-        expires_in = incognito_retention_hours() * 3600
-
+    segment: str = conversation_id if conversation_id is not None else INCOGNITO_SEGMENT
+    path: str = f"{AI_GENERATED_DIRNAME}/{segment}/{uuid.uuid4()}.{extension}"
     try:
-        bucket = supabase.storage.from_(AI_GENERATED_BUCKET)
-        bucket.upload(
-            path=path,
-            file=data,
-            file_options={"content-type": content_type},
-        )
-        result = bucket.create_signed_url(path, expires_in)
-        url: str | None = result.get("signedURL") or result.get("signedUrl")
-    except Exception as exc:
+        target: Path = (db.files_dir() / path)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        with open(target, "xb") as handle:
+            handle.write(data)
+    except OSError as exc:
         raise HTTPException(status_code=502, detail="Gagal menyimpan gambar AI.") from exc
-    if not url:
-        raise HTTPException(status_code=502, detail="Gagal membuat signed URL untuk gambar.")
-    return url, path
+    return FILES_URL_PREFIX + path, path
+
+
+def purge_incognito_images(now: float | None = None) -> int:
+    """Hapus gambar incognito yang lebih tua dari retensi. Mengembalikan jumlah file terhapus; tidak pernah melempar."""
+    folder: Path = db.files_dir() / AI_GENERATED_DIRNAME / INCOGNITO_SEGMENT
+    cutoff: float = (time.time() if now is None else now) - incognito_retention_hours() * 3600
+    removed = 0
+    try:
+        entries = list(folder.iterdir()) if folder.is_dir() else []
+    except OSError as exc:
+        logger.warning("gagal membaca folder gambar incognito: %s", type(exc).__name__)
+        return 0
+    for entry in entries:
+        try:
+            if entry.is_file() and entry.stat().st_mtime < cutoff:
+                entry.unlink()
+                removed += 1
+        except OSError as exc:
+            logger.warning("gagal menghapus gambar incognito: %s", type(exc).__name__)
+    return removed

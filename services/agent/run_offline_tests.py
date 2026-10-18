@@ -3,11 +3,17 @@
 from __future__ import annotations
 
 import os
+import shutil
 import sys
+import tempfile
 
 # Timpa lingkungan pemanggil sebelum mengimpor modul aplikasi atau test.
+# Data lokal (DB, files/) tidak boleh menyentuh %APPDATA%\Works milik pengguna selama test.
+_OFFLINE_DATA_DIR = tempfile.mkdtemp(prefix="works-offline-tests-")
+
 os.environ.update(
     {
+        "WORKS_DATA_DIR": _OFFLINE_DATA_DIR,
         "SUPABASE_URL": "http://127.0.0.1:9",
         "SUPABASE_SERVICE_ROLE_KEY": "aaaa.bbbb.cccc",
         "GEMINI_API_KEY": "offline-dummy-key",
@@ -150,6 +156,7 @@ def main(argv: list[str] | None = None) -> int:
         f"failure={len(result.failures)}, error={len(result.errors)}, skip={len(result.skipped)}"
     )
     print(f"Percobaan koneksi non-loopback diblokir: {guard.blocked_connections}")
+    shutil.rmtree(_OFFLINE_DATA_DIR, ignore_errors=True)
     return 0 if result.wasSuccessful() and guard.blocked_connections == 0 else 1
 
 
