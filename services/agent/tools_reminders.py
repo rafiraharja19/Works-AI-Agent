@@ -1,16 +1,17 @@
 """Native function-calling tools untuk personal reminder pribadi user.
 
-Tool baca mengeksekusi query nyata yang selalu di-scope ``user_id``. Tool
-tulis hanya memvalidasi dan melakukan staging; tidak ada mutasi database di
-phase ini.
+Tool baca mengeksekusi query nyata ke tabel SQLite ``personal_reminders``
+(``user_id`` diterima untuk kontrak dispatcher tetapi tidak dipakai: satu
+pengguna). Tool tulis hanya memvalidasi dan melakukan staging; mutasi baru
+terjadi lewat ``apply_operation`` setelah pengguna menyetujui.
 """
 
-from datetime import datetime, timezone
+from datetime import datetime
 from typing import Any, Dict, Optional, Tuple
 
 from google.genai import types
 
-from rag import supabase
+from store import db
 
 import logging
 
@@ -144,36 +145,23 @@ def execute_list_personal_reminders(
 ) -> Tuple[Dict[str, Any], Optional[Dict[str, Any]]]:
     status = args.get("status", "all")
     limit = min(int(args.get("limit") or 20), 50)
-    query = (
-        supabase.table("personal_reminders")
-        .select("id, title, detail, category, due_at, is_completed")
-        .eq("user_id", user_id)
+    where = {"pending": " WHERE is_completed = 0", "completed": " WHERE is_completed = 1"}.get(status, "")
+    rows = db.rows(
+        "SELECT id, title, detail, category, due_at, is_completed FROM personal_reminders"
+        f"{where} ORDER BY due_at IS NULL, due_at ASC LIMIT ?",  # tanpa due_at di akhir
+        (limit,),
     )
-
-    if status == "pending":
-        query = query.eq("is_completed", False)
-    elif status == "completed":
-        query = query.eq("is_completed", True)
-
-    result = query.order("due_at", desc=False, nullsfirst=False).limit(limit).execute()
-    return {"reminders": result.data or []}, None
+    return {"reminders": rows}, None
 
 
 def execute_get_personal_reminder(
     user_id: str, args: Dict[str, Any]
 ) -> Tuple[Dict[str, Any], Optional[Dict[str, Any]]]:
     reminder_id = args.get("reminder_id")
-    result = (
-        supabase.table("personal_reminders")
-        .select("*")
-        .eq("id", reminder_id)
-        .eq("user_id", user_id)
-        .limit(1)
-        .execute()
-    )
-    if not result.data:
+    reminder = db.row("SELECT * FROM personal_reminders WHERE id = ?", (reminder_id,))
+    if reminder is None:
         return {"error": "Reminder tidak ditemukan."}, None
-    return {"reminder": result.data[0]}, None
+    return {"reminder": reminder}, None
 
 
 def execute_create_personal_reminder(
@@ -196,23 +184,18 @@ def execute_create_personal_reminder(
     }
 
 
-def _find_owned_reminder(user_id: str, reminder_id: Any):
-    return (
-        supabase.table("personal_reminders")
-        .select("id, title")
-        .eq("id", reminder_id)
-        .eq("user_id", user_id)
-        .limit(1)
-        .execute()
-    )
+def _find_reminder(reminder_id: Any) -> Optional[Dict[str, Any]]:
+    if not isinstance(reminder_id, str):
+        return None
+    return db.row("SELECT id, title FROM personal_reminders WHERE id = ?", (reminder_id,))
 
 
 def execute_update_personal_reminder(
     user_id: str, args: Dict[str, Any]
 ) -> Tuple[Dict[str, Any], Optional[Dict[str, Any]]]:
     reminder_id = args.get("reminder_id")
-    existing = _find_owned_reminder(user_id, reminder_id)
-    if not existing.data:
+    existing = _find_reminder(reminder_id)
+    if existing is None:
         return {"error": "Reminder tidak ditemukan atau bukan milik kamu."}, None
     try:
         due_at = _parse_due_at(args.get("due_at"))
@@ -225,7 +208,7 @@ def execute_update_personal_reminder(
             payload[field] = args[field]
     if due_at is not None:
         payload["due_at"] = due_at
-    summary = f'Ubah reminder "{existing.data[0]["title"]}"'
+    summary = f'Ubah reminder "{existing["title"]}"'
     return {"status": "staged", "summary": summary}, {
         "kind": "update", "resource": "personal_reminder", "summary": summary, "payload": payload,
     }
@@ -236,11 +219,11 @@ def execute_complete_personal_reminder(
 ) -> Tuple[Dict[str, Any], Optional[Dict[str, Any]]]:
     reminder_id = args.get("reminder_id")
     is_completed = bool(args.get("is_completed", True))
-    existing = _find_owned_reminder(user_id, reminder_id)
-    if not existing.data:
+    existing = _find_reminder(reminder_id)
+    if existing is None:
         return {"error": "Reminder tidak ditemukan atau bukan milik kamu."}, None
     verb = "selesai" if is_completed else "belum selesai"
-    summary = f'Tandai reminder "{existing.data[0]["title"]}" sebagai {verb}'
+    summary = f'Tandai reminder "{existing["title"]}" sebagai {verb}'
     return {"status": "staged", "summary": summary}, {
         "kind": "complete", "resource": "personal_reminder", "summary": summary,
         "payload": {"reminder_id": reminder_id, "is_completed": is_completed},
@@ -251,10 +234,10 @@ def execute_delete_personal_reminder(
     user_id: str, args: Dict[str, Any]
 ) -> Tuple[Dict[str, Any], Optional[Dict[str, Any]]]:
     reminder_id = args.get("reminder_id")
-    existing = _find_owned_reminder(user_id, reminder_id)
-    if not existing.data:
+    existing = _find_reminder(reminder_id)
+    if existing is None:
         return {"error": "Reminder tidak ditemukan atau bukan milik kamu."}, None
-    summary = f'Hapus reminder "{existing.data[0]["title"]}"'
+    summary = f'Hapus reminder "{existing["title"]}"'
     return {"status": "staged", "summary": summary}, {
         "kind": "delete", "resource": "personal_reminder", "summary": summary,
         "payload": {"reminder_id": reminder_id},
@@ -304,24 +287,17 @@ def apply_operation(
 
             due_at = _parse_due_at(payload.get("due_at"))
             row = {
-                "user_id": user_id,
                 "title": title,
                 "detail": payload.get("detail"),
                 "category": payload.get("category"),
                 "due_at": due_at,
             }
-            result = supabase.table("personal_reminders").insert(row).execute()
-
-            if not result.data:
-                return {
-                    "status": "failed",
-                    "detail": "Gagal menyimpan ke database.",
-                }
+            created = db.insert("personal_reminders", row)
 
             return {
                 "status": "applied",
                 "detail": f'Reminder "{title}" tersimpan.',
-                "reminder_id": result.data[0]["id"],
+                "reminder_id": created["id"],
             }
 
         reminder_id = payload.get("reminder_id")
@@ -329,15 +305,15 @@ def apply_operation(
         if not reminder_id:
             return {"status": "failed", "detail": "reminder_id tidak ada."}
 
-        existing = _find_owned_reminder(user_id, reminder_id)
+        existing = _find_reminder(reminder_id)
 
-        if not existing.data:
+        if existing is None:
             return {
                 "status": "failed",
                 "detail": "Reminder tidak ditemukan atau bukan milik kamu.",
             }
 
-        title = existing.data[0]["title"]
+        title = existing["title"]
 
         if kind == "update":
             update_fields: Dict[str, Any] = {}
@@ -355,9 +331,10 @@ def apply_operation(
                     "detail": "Tidak ada perubahan yang valid.",
                 }
 
-            supabase.table("personal_reminders").update(update_fields).eq(
-                "id", reminder_id
-            ).eq("user_id", user_id).execute()
+            assignments = ", ".join(f"{column} = ?" for column in update_fields)
+            db.execute(
+                f"UPDATE personal_reminders SET {assignments} WHERE id = ?", (*update_fields.values(), reminder_id)
+            )
 
             return {"status": "applied", "detail": f'Reminder "{title}" diubah.'}
 
@@ -365,14 +342,13 @@ def apply_operation(
             is_completed = bool(payload.get("is_completed", True))
             update_fields = {
                 "is_completed": is_completed,
-                "completed_at": (
-                    datetime.now(timezone.utc).isoformat() if is_completed else None
-                ),
+                "completed_at": db.now_iso() if is_completed else None,
             }
 
-            supabase.table("personal_reminders").update(update_fields).eq(
-                "id", reminder_id
-            ).eq("user_id", user_id).execute()
+            db.execute(
+                "UPDATE personal_reminders SET is_completed = ?, completed_at = ? WHERE id = ?",
+                (is_completed, update_fields["completed_at"], reminder_id),
+            )
 
             verb = "selesai" if is_completed else "belum selesai"
             return {
@@ -381,9 +357,7 @@ def apply_operation(
             }
 
         if kind == "delete":
-            supabase.table("personal_reminders").delete().eq(
-                "id", reminder_id
-            ).eq("user_id", user_id).execute()
+            db.execute("DELETE FROM personal_reminders WHERE id = ?", (reminder_id,))
 
             return {"status": "applied", "detail": f'Reminder "{title}" dihapus.'}
 
