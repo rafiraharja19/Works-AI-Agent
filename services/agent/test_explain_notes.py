@@ -140,20 +140,35 @@ class GenerateNotesTests(unittest.TestCase):
 
 
 class SaveNotesTests(unittest.TestCase):
+    def setUp(self):
+        from store import db
+
+        db.reset(":memory:")
+        self.addCleanup(db.close)
+        self.db = db
+        self.cid = db.insert("conversations", {})["id"]
+        self.mid = db.insert("messages", {"conversation_id": self.cid, "role": "assistant", "content": "x"})["id"]
+
     def test_upserts_with_conflict_key(self):
-        db = mock.MagicMock()
-        ok = en.save_notes("m1", "u1", [{"id": "n1"}], db=db)
-        self.assertTrue(ok)
-        db.table.assert_called_once_with("message_explain_notes")
-        db.table.return_value.upsert.assert_called_once_with(
-            {"message_id": "m1", "user_id": "u1", "notes": [{"id": "n1"}]}, on_conflict="message_id"
-        )
+        self.assertTrue(en.save_notes(self.mid, "u1", [{"id": "n1"}]))
+        self.assertTrue(en.save_notes(self.mid, "u1", [{"id": "n2", "body": "isi \u00e9"}]))
+        rows = self.db.rows("SELECT * FROM message_explain_notes")
+        self.assertEqual(len(rows), 1)
+        self.assertEqual((rows[0]["message_id"], rows[0]["notes"]), (self.mid, [{"id": "n2", "body": "isi \u00e9"}]))
 
     def test_failure_is_swallowed_and_empty_skips(self):
-        db = mock.MagicMock()
-        db.table.return_value.upsert.return_value.execute.side_effect = RuntimeError("table missing")
-        self.assertFalse(en.save_notes("m1", "u1", [{"id": "n1"}], db=db))
-        self.assertFalse(en.save_notes("m1", "u1", [], db=db))
+        self.assertFalse(en.save_notes("pesan-tidak-ada", "u1", [{"id": "n1"}]))  # FK ke messages gagal -> fail-open
+        self.assertFalse(en.save_notes(self.mid, "u1", []))
+        self.assertFalse(en.save_notes("", "u1", [{"id": "n1"}]))
+        self.assertEqual(self.db.scalar("SELECT count(*) FROM message_explain_notes"), 0)
+
+    def test_oversized_notes_are_rejected_without_raising(self):
+        self.assertFalse(en.save_notes(self.mid, "u1", [{"body": "x" * 70000}]))
+
+    def test_notes_disappear_with_their_message(self):
+        en.save_notes(self.mid, "u1", [{"id": "n1"}])
+        self.db.execute("DELETE FROM messages WHERE id = ?", (self.mid,))
+        self.assertEqual(self.db.scalar("SELECT count(*) FROM message_explain_notes"), 0)
 
 
 class EmphasisAndMathTests(unittest.TestCase):

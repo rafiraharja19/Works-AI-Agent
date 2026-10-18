@@ -266,16 +266,18 @@ def generate_notes(
         return []
 
 
-def save_notes(message_id: str, user_id: str, notes: list[dict], *, db=None) -> bool:
-    """Upsert ke `message_explain_notes` (service_role). False bila gagal/tabel belum ada (fail-open)."""
-    if not notes or not message_id or not user_id:
+def save_notes(message_id: str, user_id: str, notes: list[dict]) -> bool:
+    """Upsert ke `message_explain_notes` (SQLite). False bila gagal (fail-open). `user_id` tidak dipakai (satu pengguna)."""
+    if not notes or not message_id:
         return False
     try:
-        if db is None:
-            from rag import supabase as db  # impor malas: modul tetap murni saat diuji
-        db.table("message_explain_notes").upsert(
-            {"message_id": message_id, "user_id": user_id, "notes": notes}, on_conflict="message_id"
-        ).execute()
+        from store import db  # impor malas: modul tetap murni saat diuji
+
+        db.execute(
+            "INSERT INTO message_explain_notes (message_id, notes, created_at) VALUES (?, ?, ?) "
+            "ON CONFLICT (message_id) DO UPDATE SET notes = excluded.notes",
+            (message_id, db.dumps(notes), db.now_iso()),
+        )
         return True
     except Exception as exc:  # noqa: BLE001
         logger.warning(f"EXPLAIN-NOTES SAVE WARNING: {type(exc).__name__}")
