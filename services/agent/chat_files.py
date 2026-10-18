@@ -1,28 +1,31 @@
 """
 chat_files.py
 
-Simpan lampiran chat ke bucket privat `chat-uploads` + metadata di tabel `chat_files`
-(Fase 5 rencana penyimpanan file). Semua kegagalan penyimpanan TIDAK boleh
-menggagalkan chat: file dilewati dan dicatat di log.
+Simpan lampiran chat ke disk lokal (`<WORKS_DATA_DIR>/files/chat-uploads/<conversation_id>/<file_id>`) +
+metadata di tabel SQLite `chat_files` (Fase 5 rencana penyimpanan file). Semua kegagalan penyimpanan
+TIDAK boleh menggagalkan chat: file dilewati dan dicatat di log.
 
 Aturan: file > CHAT_FILE_STORE_MAX_MB (default 2) tidak disimpan (tetap diproses AI),
-kuota total per pengguna CHAT_FILES_QUOTA_MB (default 50) dihitung dari baris `stored`,
+kuota total CHAT_FILES_QUOTA_MB (default 50) dihitung dari baris `stored`,
 retensi CHAT_FILE_RETENTION_DAYS (default 7; <= 0 = tanpa kedaluwarsa).
-Incognito tidak pernah memanggil modul ini.
+Incognito tidak pernah memanggil modul ini. Penyapu file kedaluwarsa tidak dibawa ke Works (lihat
+docs/AUDIT.md); `expires_at` hanya menandai file yang tidak lagi disuntikkan ke prompt.
 """
 
 import hashlib
 import mimetypes
 import os
 import uuid
-from datetime import datetime, timedelta, timezone
+from pathlib import Path
 from typing import Optional
+
+from store import db
 
 import logging
 
 logger = logging.getLogger(__name__)
 
-CHAT_FILES_BUCKET = "chat-uploads"
+CHAT_FILES_DIRNAME = "chat-uploads"
 MB = 1024 * 1024
 
 
@@ -50,38 +53,49 @@ def retention_days() -> int:
 
 def _expires_at() -> str:
     days = retention_days()
-    delta = timedelta(days=days if days > 0 else 36500)
-    return (datetime.now(timezone.utc) + delta).isoformat()
+    return db.now_iso((days if days > 0 else 36500) * 86400)
 
 
-def _used_bytes(client, user_id: str) -> int:
-    rows = (
-        client.table("chat_files")
-        .select("size")
-        .eq("user_id", user_id)
-        .eq("status", "stored")
-        .execute()
-        .data
-        or []
-    )
-    return sum(int(row.get("size") or 0) for row in rows)
+def blob_path(storage_path: str) -> Path:
+    """Path absolut blob dari `storage_path` relatif; menolak path yang keluar dari folder files."""
+    root = db.files_dir().resolve()
+    target = (root / storage_path).resolve()
+    if root != target and root not in target.parents:
+        raise ValueError("storage_path di luar folder files")
+    return target
+
+
+def read_blob(storage_path: str) -> bytes:
+    return blob_path(storage_path).read_bytes()
+
+
+def remove_blob(storage_path: str) -> None:
+    blob_path(storage_path).unlink(missing_ok=True)
+
+
+def _write_blob(storage_path: str, data: bytes) -> None:
+    target = blob_path(storage_path)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with open(target, "xb") as handle:  # "x": tidak menimpa blob yang sudah ada
+        handle.write(data)
+
+
+def _used_bytes() -> int:
+    return int(db.scalar("SELECT COALESCE(SUM(size), 0) FROM chat_files WHERE status = 'stored'") or 0)
 
 
 def store_chat_files(
     user_id: str,
     conversation_id: str,
     candidates: list[dict],
-    client=None,
     on_stored=None,
 ) -> list[dict]:
     """
     `candidates`: [{"name", "mime_type", "path"}] (path = berkas sementara di disk).
     Mengembalikan daftar metadata untuk `messages.attachments`:
     [{"file_id"?, "name", "mime_type", "size", "stored": bool}]. Urutan sama dengan input.
+    `user_id` hanya untuk log (satu pengguna).
     """
-    if client is None:
-        from rag import supabase as client  # impor malas: tes memakai klien palsu
-
     limit = store_max_bytes()
     quota = quota_bytes()
     used: Optional[int] = None
@@ -103,22 +117,18 @@ def store_chat_files(
             continue
         try:
             if used is None:
-                used = _used_bytes(client, user_id)
+                used = _used_bytes()
             if used + len(data) > quota:
                 logger.warning(f"kuota penyimpanan penuh; berkas tidak disimpan (user_id={user_id})")
                 continue
             file_id = str(uuid.uuid4())
-            path = f"{user_id}/{conversation_id}/{file_id}"
-            client.storage.from_(CHAT_FILES_BUCKET).upload(
-                path=path,
-                file=data,
-                file_options={"content-type": mime or "application/octet-stream"},
-            )
+            path = f"{CHAT_FILES_DIRNAME}/{conversation_id}/{file_id}"
+            _write_blob(path, data)
             try:
-                client.table("chat_files").insert(
+                db.insert(
+                    "chat_files",
                     {
                         "id": file_id,
-                        "user_id": user_id,
                         "conversation_id": conversation_id,
                         "name": name,
                         "mime_type": mime,
@@ -126,12 +136,12 @@ def store_chat_files(
                         "content_hash": hashlib.sha256(data).hexdigest(),
                         "storage_path": path,
                         "expires_at": _expires_at(),
-                    }
-                ).execute()
+                    },
+                )
             except Exception:
                 # Jangan tinggalkan blob yatim bila baris metadata gagal.
                 try:
-                    client.storage.from_(CHAT_FILES_BUCKET).remove([path])
+                    remove_blob(path)
                 except Exception as cleanup_exc:
                     logger.warning(f"gagal membersihkan blob yatim: {type(cleanup_exc).__name__}")
                 raise
@@ -148,14 +158,13 @@ def store_chat_files(
     return result
 
 
-def link_files_to_message(attachments: list[dict], message_id: str, client=None) -> None:
+def link_files_to_message(attachments: list[dict], message_id: str) -> None:
     """Isi `chat_files.message_id` setelah pesan pengguna tersimpan (kegagalan hanya dicatat)."""
     ids = [item["file_id"] for item in attachments if item.get("file_id")]
     if not ids:
         return
-    if client is None:
-        from rag import supabase as client
     try:
-        client.table("chat_files").update({"message_id": message_id}).in_("id", ids).execute()
+        marks = ", ".join("?" for _ in ids)
+        db.execute(f"UPDATE chat_files SET message_id = ? WHERE id IN ({marks})", (message_id, *ids))
     except Exception as exc:
         logger.warning(f"gagal menautkan file ke pesan: {type(exc).__name__}")
