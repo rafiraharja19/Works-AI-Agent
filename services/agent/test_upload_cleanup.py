@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import sqlite3
 import tempfile
 import unittest
 from test_support_patching import patch_main
@@ -37,10 +38,6 @@ _OFFLINE_ENV: dict[str, str] = {
 }
 _USER_ID: str = "offline-user"
 _REAL_NAMED_TEMPORARY_FILE: Callable[..., Any] = tempfile.NamedTemporaryFile
-_fake_supabase: mock.Mock = mock.Mock(name="supabase_offline")
-_fake_supabase.table.side_effect = AssertionError("Query Supabase belum dipalsukan.")
-_fake_supabase.rpc.side_effect = AssertionError("RPC Supabase belum dipalsukan.")
-_fake_supabase.auth.get_user.side_effect = AssertionError("Autentikasi belum dipalsukan.")
 _fake_gemini: mock.Mock = mock.Mock(name="gemini_offline")
 _fake_gemini.files.upload.side_effect = AssertionError("Unggah Gemini belum dipalsukan.")
 _fake_gemini.files.get.side_effect = AssertionError("Pembacaan Gemini belum dipalsukan.")
@@ -51,11 +48,11 @@ _fake_gemini.models.generate_content_stream.side_effect = AssertionError("Stream
 with (
     mock.patch.dict(os.environ, _OFFLINE_ENV),
     mock.patch("dotenv.load_dotenv", return_value=False),
-    mock.patch("supabase.create_client", return_value=_fake_supabase),
     mock.patch("google.genai.Client", return_value=_fake_gemini),
 ):
     import conversations
     import main
+    from store import db
     import shutil
     import auth
     from chat_pipeline import files as file_helpers
@@ -69,22 +66,15 @@ class UploadCleanupTests(unittest.TestCase):
         stack.enter_context(mock.patch.dict(os.environ, _OFFLINE_ENV))
         self.temp_dir: str = stack.enter_context(tempfile.TemporaryDirectory(prefix="phase251-"))
         self.events: list[str] = []
-        self.inserted: list[dict[str, Any]] = []
-        self.queries: list[mock.Mock] = []
         self.uploaded_paths: list[Path] = []
         self.stream_arguments: list[dict[str, Any]] = []
         self.fail_upload_number: int | None = None
         self.fail_create: bool = False
-        self.rows: list[dict[str, Any]] = [
-            {"id": "own-c1", "user_id": _USER_ID, "running_summary": None},
-            {"id": "other-c1", "user_id": "other-user", "running_summary": None},
-        ]
-        self.supabase: mock.Mock = mock.Mock(name="supabase_conversations")
-        self.supabase.table.side_effect = self._conversation_query
-        self.supabase.rpc.side_effect = AssertionError("RPC tidak boleh dipanggil.")
-        stack.enter_context(mock.patch.object(conversations, "supabase", self.supabase))
+        db.reset(":memory:")
+        self.addCleanup(db.close)
+        db.insert("conversations", {"id": "own-c1"})
         self.conversation: mock.Mock = stack.enter_context(
-            patch_main("get_or_create_conversation", wraps=conversations.get_or_create_conversation)
+            patch_main("get_or_create_conversation", side_effect=self._get_or_create_conversation)
         )
         self.gemini: mock.Mock = mock.Mock(name="gemini_files")
         self.gemini.files.upload.side_effect = self._upload_file
@@ -103,64 +93,30 @@ class UploadCleanupTests(unittest.TestCase):
         self.tempfile: mock.Mock = stack.enter_context(
             mock.patch.object(tempfile, "NamedTemporaryFile", side_effect=self._temporary_file)
         )
-        self.burst: mock.Mock = stack.enter_context(
-            patch_main("check_burst_guard", side_effect=self._allow_burst)
-        )
-        self.quota: mock.Mock = stack.enter_context(
-            patch_main("check_and_increment", side_effect=self._allow_quota)
-        )
         self.stream: mock.Mock = stack.enter_context(
             patch_main("_stream_chat_response", side_effect=self._stream_offline)
         )
         stack.enter_context(
             mock.patch.dict(main.app.dependency_overrides, {auth.get_current_user: self._current_user})
         )
-        stack.enter_context(mock.patch.object(main, "sweep_enabled", return_value=False))
         stack.enter_context(mock.patch.object(main, "ai_status_sweep_enabled", return_value=False))
         self.client: TestClient = stack.enter_context(TestClient(main.app, raise_server_exceptions=False))
 
     def _current_user(self) -> dict[str, str]:
         return {"user_id": _USER_ID}
 
-    def _conversation_query(self, table_name: str) -> mock.Mock:
-        """Tiru query asli dan wajibkan filter pemilik pada pembacaan percakapan."""
-        self.assertEqual(table_name, "conversations")
-        query: mock.Mock = mock.Mock(name="conversation_query")
-        filters: dict[str, Any] = {}
-        payload: dict[str, Any] | None = None
-        query.select.return_value = query
-        query.limit.return_value = query
+    def _get_or_create_conversation(self, **kwargs: Any) -> dict[str, Any]:
+        """Jalankan fungsi asli pada SQLite sungguhan dan catat apakah ini pencarian atau pembuatan."""
+        self.events.append("ownership" if kwargs.get("conversation_id") else "create")
+        if self.fail_create and not kwargs.get("conversation_id"):
+            with mock.patch.object(conversations.db, "insert", side_effect=sqlite3.OperationalError("disk penuh")):
+                return conversations.get_or_create_conversation(**kwargs)
+        return conversations.get_or_create_conversation(**kwargs)
 
-        def add_filter(key: str, value: Any) -> mock.Mock:
-            filters[key] = value
-            return query
-
-        def insert(values: dict[str, Any]) -> mock.Mock:
-            nonlocal payload
-            self.assertEqual(values, {"user_id": _USER_ID})
-            payload = dict(values)
-            self.inserted.append(payload)
-            self.events.append("create")
-            return query
-
-        def execute() -> SimpleNamespace:
-            if payload is not None:
-                data: list[dict[str, Any]] = [] if self.fail_create else [
-                    {"id": "new-c1", "user_id": _USER_ID, "running_summary": None}
-                ]
-                return SimpleNamespace(data=data)
-            self.assertIn("user_id", filters, "Query harus memfilter pemilik secara eksplisit.")
-            self.assertEqual(filters["user_id"], _USER_ID)
-            self.events.append("ownership")
-            return SimpleNamespace(
-                data=[row for row in self.rows if all(row.get(key) == value for key, value in filters.items())]
-            )
-
-        query.eq.side_effect = add_filter
-        query.insert.side_effect = insert
-        query.execute.side_effect = execute
-        self.queries.append(query)
-        return query
+    @property
+    def created(self) -> int:
+        """Jumlah percakapan baru sejak setUp (satu percakapan awal `own-c1`)."""
+        return db.scalar("SELECT count(*) FROM conversations") - 1
 
     def _temporary_file(self, *args: Any, **kwargs: Any) -> Any:
         kwargs["dir"] = self.temp_dir
@@ -194,16 +150,6 @@ class UploadCleanupTests(unittest.TestCase):
         self.events.append("readable")
         return []
 
-    def _allow_burst(self, user_id: str) -> bool:
-        self.assertEqual(user_id, _USER_ID)
-        self.events.append("burst")
-        return True
-
-    def _allow_quota(self, user_id: str, call_type: str) -> bool:
-        self.assertEqual((user_id, call_type), (_USER_ID, "text_calls"))
-        self.events.append("quota")
-        return True
-
     async def _stream_offline(self, **kwargs: Any) -> AsyncIterator[str]:
         """Tiru kepemilikan cleanup generator tanpa menjalankan model atau database."""
         paths: list[str] = kwargs["temporary_file_paths"]
@@ -235,7 +181,7 @@ class UploadCleanupTests(unittest.TestCase):
     def _assert_before_stream_failure(self, response: Response, status_code: int) -> None:
         self.assertEqual(response.status_code, status_code, response.text)
         self._assert_temp_empty()
-        self.assertEqual(self.inserted, [], "Kegagalan berkas tidak boleh membuat percakapan.")
+        self.assertEqual(self.created, 0, "Kegagalan berkas tidak boleh membuat percakapan.")
         self.conversation.assert_not_called()
         self.stream.assert_not_called()
 
@@ -269,10 +215,9 @@ class UploadCleanupTests(unittest.TestCase):
         self.gemini.files.get.assert_not_called()
         self.tempfile.assert_not_called()
         self.wait_readable.assert_not_called()
-        self.supabase.table.assert_not_called()
-        self.assertEqual(self.quota.call_count, len(values))
+        self.assertEqual(self.created, 0)
 
-    def test_foreign_conversation_is_404_before_upload(self) -> None:
+    def test_unknown_conversation_is_404_before_upload(self) -> None:
         response: Response = self._post(data={"conversation_id": "other-c1"})
         self.assertEqual(response.status_code, 404, response.text)
         self.assertEqual(response.json()["detail"], "Percakapan tidak ditemukan.")
@@ -280,10 +225,10 @@ class UploadCleanupTests(unittest.TestCase):
         self.gemini.files.upload.assert_not_called()
         self.tempfile.assert_not_called()
         self.wait_readable.assert_not_called()
-        self.assertEqual(self.inserted, [])
+        self.assertEqual(self.created, 0)
         self.stream.assert_not_called()
         self._assert_temp_empty()
-        self.assertEqual(self.events, ["burst", "quota", "ownership"])
+        self.assertEqual(self.events, ["ownership"])
 
     def test_temporary_suffix_is_sanitized(self) -> None:
         cases: tuple[tuple[str, str], ...] = (
@@ -309,12 +254,12 @@ class UploadCleanupTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200, response.text)
         self.assertTrue(response.headers["content-type"].startswith("text/event-stream"))
         self.assertIn('"type": "done"', response.text)
-        self.assertEqual(self.events, ["burst", "quota", "upload", "readable", "create", "stream"])
-        self.assertEqual(self.inserted, [{"user_id": _USER_ID}])
+        self.assertEqual(self.events, ["upload", "readable", "create", "stream"])
+        self.assertEqual(self.created, 1)
         self.conversation.assert_called_once_with(conversation_id=None, user_id=_USER_ID)
         self.gemini.files.upload.assert_called_once()
         self.wait_readable.assert_called_once()
-        self.assertEqual(self.stream_arguments[0]["conversation"]["id"], "new-c1")
+        self.assertEqual(self.stream_arguments[0]["conversation"]["id"], db.scalar("SELECT id FROM conversations WHERE id <> 'own-c1'"))
         self.assertEqual(self.stream_arguments[0]["file_context"].instruction, "Baca berkas ini.")
         self._assert_temp_empty()
 
@@ -403,8 +348,8 @@ class UploadCleanupTests(unittest.TestCase):
         response: Response = self._post()
         self.assertEqual(response.status_code, 500, response.text)
         self.assertEqual(response.json()["detail"], "Gagal membuat percakapan baru.")
-        self.assertEqual(self.events, ["burst", "quota", "upload", "readable", "create"])
-        self.assertEqual(self.inserted, [{"user_id": _USER_ID}])
+        self.assertEqual(self.events, ["upload", "readable", "create"])
+        self.assertEqual(self.created, 0)
         self.conversation.assert_called_once_with(conversation_id=None, user_id=_USER_ID)
         self.stream.assert_not_called()
         self._assert_temp_empty()
@@ -449,7 +394,7 @@ class UploadCleanupTests(unittest.TestCase):
         response: Response = self._post(data={"incognito": "true", "conversation_id": "other-c1"})
         self.assertEqual(response.status_code, 200, response.text)
         self.conversation.assert_not_called()
-        self.supabase.table.assert_not_called()
+        self.assertEqual(self.created, 0)
         self.gemini.files.upload.assert_called_once()
         self.assertTrue(self.stream_arguments[0]["incognito"])
         self.assertIsNone(self.stream_arguments[0]["conversation"]["id"])
@@ -459,20 +404,10 @@ class UploadCleanupTests(unittest.TestCase):
         response: Response = self._post(data={"conversation_id": "own-c1"})
         self.assertEqual(response.status_code, 200, response.text)
         self.conversation.assert_called_once_with(conversation_id="own-c1", user_id=_USER_ID)
-        self.assertEqual(self.events, ["burst", "quota", "ownership", "upload", "readable", "stream"])
-        self.assertEqual(self.inserted, [])
+        self.assertEqual(self.events, ["ownership", "upload", "readable", "stream"])
+        self.assertEqual(self.created, 0)
         self.assertEqual(self.stream_arguments[0]["conversation"]["id"], "own-c1")
         self._assert_temp_empty()
-
-    def test_quota_rejection_prevents_upload_and_conversation_creation(self) -> None:
-        self.quota.side_effect = None
-        self.quota.return_value = False
-        response: Response = self._post()
-        self._assert_before_stream_failure(response, 429)
-        self.burst.assert_called_once_with(_USER_ID)
-        self.quota.assert_called_once_with(_USER_ID, "text_calls")
-        self.gemini.files.upload.assert_not_called()
-        self.tempfile.assert_not_called()
 
 
 if __name__ == "__main__":

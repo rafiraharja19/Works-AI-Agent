@@ -1,9 +1,20 @@
-from datetime import datetime, timezone
+"""Percakapan dan pesan di SQLite lokal (``store``).
+
+Parameter ``user_id`` dipertahankan agar pemanggil tidak berubah, tetapi tidak dipakai: aplikasi satu pengguna
+dan Fase 1b menghapus auth.
+"""
+
+import sqlite3
 from typing import Any, Optional
 
 from fastapi import HTTPException
 
-from rag import supabase
+from store import db, rpc
+
+_MESSAGE_FIELDS = (
+    "id, conversation_id, parent_id, role, content, artifacts, segments, web_sources, "
+    "response_protocol_version, created_at, attachments, model, route, stages, images, sources"
+)
 
 
 def get_or_create_conversation(
@@ -13,40 +24,28 @@ def get_or_create_conversation(
     """Ambil percakapan milik user atau buat percakapan baru."""
 
     if conversation_id:
-        fields = "id, user_id, running_summary, summary_upto, title, archived"
+        fields = "id, running_summary, summary_upto, title, archived"
         from tree_mode import enabled as tree_enabled
         if tree_enabled():
             fields += ", active_leaf_id, summary_leaf_id"
-        result = (
-            supabase.table("conversations")
-            .select(fields)
-            .eq("id", conversation_id)
-            .eq("user_id", user_id)
-            .limit(1)
-            .execute()
-        )
+        found = db.row(f"SELECT {fields} FROM conversations WHERE id = ?", (conversation_id,))
 
-        if not result.data:
+        if found is None:
             raise HTTPException(
                 status_code=404,
                 detail="Percakapan tidak ditemukan.",
             )
 
-        return result.data[0]
+        return found
 
-    inserted = supabase.table("conversations").insert({"user_id": user_id}).execute()
-
-    if not inserted.data:
-        raise HTTPException(
-            status_code=500,
-            detail="Gagal membuat percakapan baru.",
-        )
-
-    return inserted.data[0]
+    try:
+        return db.insert("conversations", {})
+    except sqlite3.Error as exc:
+        raise HTTPException(status_code=500, detail="Gagal membuat percakapan baru.") from exc
 
 
 def get_recent_messages(conversation_id: str, limit: int) -> list:
-    """Ambil pesan terbaru dari Supabase dalam urutan kronologis."""
+    """Ambil pesan terbaru dari database lokal dalam urutan kronologis."""
 
     from tree_mode import enabled as tree_enabled
     if tree_enabled():
@@ -54,16 +53,12 @@ def get_recent_messages(conversation_id: str, limit: int) -> list:
         rows = rows[-limit:] if limit > 0 else rows
         return [_history_row(row) for row in rows]
 
-    result = (
-        supabase.table("messages")
-        .select("id, role, content, created_at")
-        .eq("conversation_id", conversation_id)
-        .order("created_at", desc=True)
-        .limit(limit)
-        .execute()
+    rows = db.rows(
+        "SELECT id, role, content, created_at FROM messages WHERE conversation_id = ? "
+        "ORDER BY created_at DESC, id DESC LIMIT ?",
+        (conversation_id, max(limit, 0)),
     )
-
-    rows = list(reversed(result.data or []))
+    rows.reverse()
     return [_history_row(row) for row in rows]
 
 
@@ -72,22 +67,15 @@ def _history_row(row: dict) -> dict:
 
 
 def get_active_path(conversation_id: str) -> list[dict]:
-    """Jalur akar→daun aktif dari RPC; dipakai hanya setelah tree_mode aktif."""
+    """Jalur akar→daun aktif; dipakai hanya setelah tree_mode aktif."""
 
-    result = supabase.rpc("conversation_active_path", {"p_conversation_id": conversation_id}).execute()
-    return list(result.data or [])
+    return rpc.conversation_active_path(conversation_id)
 
 
 def get_path_to_message(conversation_id: str, message_id: str) -> list[dict]:
     """Bangun jalur akar→message dari parent_id, tanpa memilih berdasarkan waktu."""
 
-    rows = (
-        supabase.table("messages")
-        .select("id, conversation_id, parent_id, role, content, artifacts, segments, web_sources, response_protocol_version, created_at, attachments, model, route, stages, images, sources")
-        .eq("conversation_id", conversation_id)
-        .execute().data
-        or []
-    )
+    rows = db.rows(f"SELECT {_MESSAGE_FIELDS} FROM messages WHERE conversation_id = ?", (conversation_id,))
     by_id = {str(row["id"]): row for row in rows}
     path: list[dict] = []
     current = by_id.get(str(message_id))
@@ -109,7 +97,8 @@ def save_conversation_summary(conversation_id: str, user_id: str, summary: str, 
     payload: dict[str, Any] = {"running_summary": summary, "summary_upto": summary_upto}
     if summary_leaf_id is not None:
         payload["summary_leaf_id"] = summary_leaf_id
-    supabase.table("conversations").update(payload).eq("id", conversation_id).eq("user_id", user_id).execute()
+    assignments = ", ".join(f"{column} = ?" for column in payload)
+    db.execute(f"UPDATE conversations SET {assignments} WHERE id = ?", (*payload.values(), conversation_id))
 
 
 def get_owned_message(
@@ -120,31 +109,18 @@ def get_owned_message(
     """Ambil pesan dari percakapan milik user tanpa membocorkan keberadaan data."""
 
     not_found_detail = "Percakapan atau pesan tidak ditemukan."
-    conversation = (
-        supabase.table("conversations")
-        .select("id")
-        .eq("id", conversation_id)
-        .eq("user_id", user_id)
-        .limit(1)
-        .execute()
-    )
-
-    if not conversation.data:
+    if db.row("SELECT id FROM conversations WHERE id = ?", (conversation_id,)) is None:
         raise HTTPException(status_code=404, detail=not_found_detail)
 
-    message = (
-        supabase.table("messages")
-        .select("id, conversation_id, parent_id, role, content, artifacts, attachments, segments, web_sources, response_protocol_version, model, route, stages, images, sources, created_at")
-        .eq("id", message_id)
-        .eq("conversation_id", conversation_id)
-        .limit(1)
-        .execute()
+    message = db.row(
+        f"SELECT {_MESSAGE_FIELDS} FROM messages WHERE id = ? AND conversation_id = ?",
+        (message_id, conversation_id),
     )
 
-    if not message.data:
+    if message is None:
         raise HTTPException(status_code=404, detail=not_found_detail)
 
-    return message.data[0]
+    return message
 
 
 def insert_message(
@@ -189,23 +165,13 @@ def insert_message(
     if parent_id is not None:
         payload["parent_id"] = parent_id
 
-    result = supabase.table("messages").insert(payload).execute()
-
-    if not result.data:
-        raise RuntimeError("Gagal menyimpan pesan ke Supabase.")
-
-    return result.data[0]
+    return db.insert("messages", payload)
 
 
 def advance_active_leaf(conversation_id: str, expected_parent_id: Optional[str], new_message_id: str) -> bool:
     """CAS leaf aktif; False berarti pengguna sudah berpindah cabang."""
 
-    result = supabase.rpc("advance_active_leaf", {
-        "p_conversation_id": conversation_id,
-        "p_expected": expected_parent_id,
-        "p_new": new_message_id,
-    }).execute()
-    return bool(result.data)
+    return rpc.advance_active_leaf(conversation_id, expected_parent_id, new_message_id)
 
 
 def find_research_result_message(conversation_id: str, research_job_id: str) -> Optional[dict]:
@@ -215,7 +181,7 @@ def find_research_result_message(conversation_id: str, research_job_id: str) -> 
     fence worker memastikan hanya satu pemilik lease yang dapat menulisnya.
     """
 
-    rows = supabase.table("messages").select("id, stages").eq("conversation_id", conversation_id).execute().data or []
+    rows = db.rows("SELECT id, stages FROM messages WHERE conversation_id = ?", (conversation_id,))
     for row in rows:
         for stage in row.get("stages") or []:
             if isinstance(stage, dict) and stage.get("name") == "deep_research" and str(stage.get("job_id")) == str(research_job_id):
@@ -228,8 +194,7 @@ def persist_research_report(job: dict, material: dict) -> Optional[str]:
 
     conversation_id = str(job.get("conversation_id") or "")
     request_message_id = str(job.get("request_message_id") or "")
-    user_id = str(job.get("user_id") or "")
-    if not conversation_id or not request_message_id or not user_id:
+    if not conversation_id or not request_message_id:
         return None
     existing = find_research_result_message(conversation_id, str(job.get("id") or ""))
     if existing:
@@ -265,16 +230,13 @@ def persist_research_report(job: dict, material: dict) -> Optional[str]:
     touch_conversation(conversation_id)
     # Worker tidak dapat mengetahui tab aktif saat selesai; klien boleh memberi
     # acknowledgement ``conversation_open`` agar hasil langsung terbaca.
-    set_ai_status(conversation_id, user_id, STATUS_IDLE, unread=not bool((job.get("options") or {}).get("conversation_open")))
+    set_ai_status(conversation_id, "", STATUS_IDLE, unread=not bool((job.get("options") or {}).get("conversation_open")))
     return str(inserted["id"])
 
 
 def set_active_branch(conversation_id: str, message_id: str) -> Optional[str]:
-    result = supabase.rpc("set_active_branch", {
-        "p_conversation_id": conversation_id,
-        "p_message_id": message_id,
-    }).execute()
-    return str(result.data) if result.data else None
+    leaf = rpc.set_active_branch(conversation_id, message_id)
+    return str(leaf) if leaf else None
 
 
 def fork_conversation_from_message(conversation: dict, message_id: str, user_id: str, *, max_messages: int = 500) -> dict:
@@ -292,10 +254,7 @@ def fork_conversation_from_message(conversation: dict, message_id: str, user_id:
     if len(source_path) > max_messages:
         raise HTTPException(status_code=413, detail={"code": "fork_path_too_long", "message": f"Jalur fork melebihi batas {max_messages} pesan."})
     title = f"Cabang dari {conversation.get('title') or 'percakapan'}"
-    created = supabase.table("conversations").insert({"user_id": user_id, "title": title}).execute()
-    if not created.data:
-        raise HTTPException(status_code=500, detail="Gagal membuat percakapan cabang.")
-    target = created.data[0]
+    target = db.insert("conversations", {"title": title})
     id_map: dict[str, str] = {}
     expected: Optional[str] = None
     for source in source_path:
@@ -317,23 +276,17 @@ def fork_conversation_from_message(conversation: dict, message_id: str, user_id:
 def unarchive_conversation(conversation_id: str, user_id: str) -> None:
     """Phase 284 M5: pesan PENGGUNA baru di percakapan terarsip memulihkannya (jawaban asisten/status/judul tidak)."""
 
-    supabase.table("conversations").update({"archived": False}).eq("id", conversation_id).eq(
-        "user_id", user_id
-    ).eq("archived", True).execute()
+    db.execute("UPDATE conversations SET archived = 0 WHERE id = ? AND archived = 1", (conversation_id,))
 
 
 def touch_conversation(conversation_id: str) -> None:
     """Update last_message_at (trigger DB mengurus updated_at)."""
 
-    supabase.table("conversations").update(
-        {"last_message_at": datetime.now(timezone.utc).isoformat()}
-    ).eq("id", conversation_id).execute()
+    db.execute("UPDATE conversations SET last_message_at = ? WHERE id = ?", (db.now_iso(), conversation_id))
 
 
 def set_conversation_title(conversation_id: str, title: str) -> None:
     """Simpan judul percakapan hasil auto-title (best-effort, dipanggil
     setelah giliran pertama selesai)."""
 
-    supabase.table("conversations").update({"title": title}).eq(
-        "id", conversation_id
-    ).execute()
+    db.execute("UPDATE conversations SET title = ? WHERE id = ?", (title, conversation_id))

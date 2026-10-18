@@ -15,54 +15,19 @@ from schemas import ConversationTreeTargetRequest
 from test_support_patching import patch_main
 
 
-class _Result:
-    def __init__(self, data=None):
-        self.data = data
-
-
-class _Probe:
-    def limit(self, _value):
-        return self
-
-    def execute(self):
-        return _Result([])
-
-
-class _Db:
-    def table(self, _name):
-        return self
-
-    def select(self, _fields):
-        return _Probe()
-
-    def rpc(self, name, params):
-        self.rpc_name, self.params = name, params
-        return _Probe()
-
-
 class ConversationTreeModeTests(unittest.TestCase):
-    def setUp(self):
-        tree_mode.reset_capability_cache()
-
-    def tearDown(self):
-        tree_mode.reset_capability_cache()
-
-    def test_flag_off_is_legacy_without_db_probe(self):
+    def test_flag_off_is_legacy(self):
         with mock.patch.dict(os.environ, {"AI_CONVERSATION_TREE": "off"}):
-            self.assertFalse(tree_mode.enabled(mock.Mock()))
+            self.assertFalse(tree_mode.enabled())
 
-    def test_flag_on_requires_and_caches_capability_probe(self):
-        db = _Db()
+    def test_flag_on_enables_tree_without_any_database_probe(self):
         with mock.patch.dict(os.environ, {"AI_CONVERSATION_TREE": "on"}):
-            self.assertTrue(tree_mode.enabled(db))
-            self.assertEqual(db.rpc_name, "conversation_active_path")
-            self.assertTrue(tree_mode.enabled(mock.Mock()))
+            self.assertTrue(tree_mode.enabled())
 
-    def test_missing_column_fails_closed(self):
-        db = mock.Mock()
-        db.table.return_value.select.return_value.limit.return_value.execute.side_effect = Exception("column active_leaf_id does not exist")
-        with mock.patch.dict(os.environ, {"AI_CONVERSATION_TREE": "on"}):
-            self.assertFalse(tree_mode.enabled(db))
+    def test_flag_values(self):
+        for value, expected in (("1", True), ("true", True), ("yes", True), ("", False), ("0", False), ("banyak", False)):
+            with self.subTest(value=value), mock.patch.dict(os.environ, {"AI_CONVERSATION_TREE": value}):
+                self.assertEqual(tree_mode.enabled(), expected)
 
 
 class _InMemoryTree:
@@ -133,8 +98,6 @@ class ConversationTreePipelineTests(unittest.TestCase):
         targets = iter(target_rows or [])
         with ExitStack() as stack:
             stack.enter_context(patch_main("tree_mode_enabled", lambda: True))
-            stack.enter_context(patch_main("check_burst_guard", lambda *_args: True))
-            stack.enter_context(patch_main("check_and_increment", lambda *_args: True))
             stack.enter_context(patch_main("get_or_create_conversation", lambda **_kwargs: {
                 "id": "c-1", "active_leaf_id": "leaf-awal", "running_summary": None,
             }))
@@ -156,8 +119,6 @@ class ConversationTreePipelineTests(unittest.TestCase):
                         current_user={"user_id": "u-1"}, regenerate_of="a-1",
                     )
                 with ExitStack() as stack:
-                    stack.enter_context(patch_main("check_burst_guard", lambda *_args: True))
-                    stack.enter_context(patch_main("check_and_increment", lambda *_args: True))
                     stack.enter_context(patch_main("get_or_create_conversation", lambda **_kwargs: {
                         "id": "c-1", "active_leaf_id": "ignored", "running_summary": None,
                     }))
@@ -391,52 +352,61 @@ class ConversationTreeResumeTests(unittest.TestCase):
 
 
 class ConversationForkTests(unittest.TestCase):
-    def _fork(self, conversation, path, *, max_messages=500):
-        import conversations
+    """Fork dijalankan pada SQLite sungguhan: payload tersalin, parent dipetakan ulang, daun aktif bergeser."""
 
-        inserted, cas = [], []
+    def setUp(self):
+        from store import db
 
-        def insert_message(**kwargs):
-            row = {"id": f"baru-{len(inserted) + 1}", **kwargs}
-            inserted.append(row)
-            return row
-
-        db = mock.Mock()
-        db.table.return_value.insert.return_value.execute.return_value.data = [{"id": "c-fork", "title": "x"}]
-        with ExitStack() as stack:
-            stack.enter_context(mock.patch.object(conversations, "supabase", db))
-            stack.enter_context(mock.patch.object(conversations, "get_path_to_message", lambda *_args: path))
-            stack.enter_context(mock.patch.object(conversations, "insert_message", insert_message))
-            stack.enter_context(mock.patch.object(conversations, "advance_active_leaf", lambda *args: cas.append(args) or True))
-            stack.enter_context(mock.patch.object(conversations, "get_active_path", lambda _cid: inserted))
-            result = conversations.fork_conversation_from_message(conversation, "m-2", "u-1", max_messages=max_messages)
-        return result, inserted, cas, db
-
-    PATH = [
-        {"id": "m-1", "parent_id": None, "role": "user", "content": "Halo", "attachments": [{"name": "a.pdf"}]},
-        {"id": "m-2", "parent_id": "m-1", "role": "assistant", "content": "Hai", "segments": [{"kind": "text"}],
-         "response_protocol_version": 2},
-    ]
+        db.reset(":memory:")
+        self.addCleanup(db.close)
+        self.db = db
+        self.source = db.insert("conversations", {"title": "Belajar"})
+        self.first = db.insert("messages", {
+            "conversation_id": self.source["id"], "role": "user", "content": "Halo", "attachments": [{"name": "a.pdf"}]})
+        self.second = db.insert("messages", {
+            "conversation_id": self.source["id"], "parent_id": self.first["id"], "role": "assistant", "content": "Hai",
+            "segments": [{"kind": "text"}], "response_protocol_version": 2})
+        self.third = db.insert("messages", {
+            "conversation_id": self.source["id"], "parent_id": self.second["id"], "role": "user", "content": "Lanjut"})
 
     def test_fork_remaps_parents_and_keeps_payload_without_copying_files(self):
-        result, inserted, cas, db = self._fork({"id": "c-1", "title": "Belajar", "archived": False}, self.PATH)
-        db.table.return_value.insert.assert_called_once_with({"user_id": "u-1", "title": "Cabang dari Belajar"})
-        self.assertEqual([row["parent_id"] for row in inserted], [None, "baru-1"])
-        self.assertEqual(inserted[1]["segments"], [{"kind": "text"}])
-        self.assertEqual(inserted[0]["attachments"], [{"name": "a.pdf"}])
-        self.assertEqual(cas, [("c-fork", None, "baru-1"), ("c-fork", "baru-1", "baru-2")])
+        import conversations
+
+        result = conversations.fork_conversation_from_message(self.source, self.second["id"], "u-1")
+        target = result["conversation"]
+        self.assertNotEqual(target["id"], self.source["id"])
+        self.assertEqual(target["title"], "Cabang dari Belajar")
+        path = result["path"]
+        self.assertEqual([row["content"] for row in path], ["Halo", "Hai"])  # pesan setelah titik fork tidak ikut
+        self.assertIsNone(path[0]["parent_id"])
+        self.assertEqual(path[1]["parent_id"], path[0]["id"])
+        self.assertNotIn(path[0]["id"], (self.first["id"], self.second["id"]))
+        rows = self.db.rows("SELECT * FROM messages WHERE conversation_id = ? ORDER BY created_at", (target["id"],))
+        self.assertEqual(rows[0]["attachments"], [{"name": "a.pdf"}])
+        self.assertEqual((rows[1]["segments"], rows[1]["response_protocol_version"]), ([{"kind": "text"}], 2))
+        conversation = self.db.row("SELECT * FROM conversations WHERE id = ?", (target["id"],))
+        self.assertEqual(conversation["active_leaf_id"], rows[1]["id"])
+        self.assertIsNotNone(conversation["last_message_at"])
         self.assertFalse(result["attachments_copied"])
-        db.table.return_value.update.assert_called_once()
-        self.assertIsNotNone(db.table.return_value.update.call_args.args[0]["last_message_at"])
-        db.table.return_value.update.return_value.eq.assert_called_once_with("id", "c-fork")
+        self.assertEqual(self.db.scalar("SELECT count(*) FROM messages WHERE conversation_id = ?", (self.source["id"],)), 3)
 
     def test_fork_rejects_archived_and_too_long_paths(self):
+        import conversations
+
         with self.assertRaises(HTTPException) as archived:
-            self._fork({"id": "c-1", "title": "x", "archived": True}, self.PATH)
+            conversations.fork_conversation_from_message({**self.source, "archived": True}, self.second["id"], "u-1")
         self.assertEqual(archived.exception.status_code, 409)
         with self.assertRaises(HTTPException) as too_long:
-            self._fork({"id": "c-1", "title": "x", "archived": False}, self.PATH, max_messages=1)
+            conversations.fork_conversation_from_message(self.source, self.second["id"], "u-1", max_messages=1)
         self.assertEqual(too_long.exception.status_code, 413)
+        self.assertEqual(self.db.scalar("SELECT count(*) FROM conversations"), 1)
+
+    def test_fork_from_unknown_message_is_404(self):
+        import conversations
+
+        with self.assertRaises(HTTPException) as unknown:
+            conversations.fork_conversation_from_message(self.source, "tidak-ada", "u-1")
+        self.assertEqual(unknown.exception.status_code, 404)
 
 
 if __name__ == "__main__":
