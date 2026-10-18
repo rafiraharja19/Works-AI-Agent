@@ -17,75 +17,79 @@ from chat_pipeline import stream_response
 from test_response_protocol_stream import FakeMemory
 
 
-class _Query:
-    def __init__(self, db, table):
-        self.db, self.table_name, self.payload, self.filters = db, table, None, {}
-
-    def update(self, payload):
-        self.payload = payload
-        return self
-
-    def eq(self, key, value):
-        self.filters[key] = value
-        return self
-
-    def execute(self):
-        if self.db.fail:
-            raise RuntimeError("column conversations.ai_status does not exist")
-        self.db.calls.append((self.table_name, self.payload, dict(self.filters)))
-        return mock.Mock(data=[{}])
-
-
-class FakeClient:
-    def __init__(self, fail=False, rpc_data=0):
-        self.calls, self.fail, self.rpc_data, self.rpc_calls = [], fail, rpc_data, []
-
-    def table(self, name):
-        return _Query(self, name)
-
-    def rpc(self, name, params):
-        self.rpc_calls.append((name, params))
-        outer = self
-
-        class _Rpc:
-            def execute(self_inner):
-                if outer.fail:
-                    raise RuntimeError("function does not exist")
-                return mock.Mock(data=outer.rpc_data)
-
-        return _Rpc()
-
-
 class HelperTests(unittest.TestCase):
-    def test_writes_status_filtered_by_owner(self):
-        client = FakeClient()
-        ok = cs.set_ai_status("c1", "u1", cs.STATUS_GENERATING, unread=False, client=client)
-        self.assertTrue(ok)
-        self.assertEqual(
-            client.calls, [("conversations", {"ai_status": "generating", "unread": False}, {"id": "c1", "user_id": "u1"})]
-        )
+    """Penulisan status pada SQLite :memory: sungguhan."""
+
+    def setUp(self):
+        from store import db
+
+        db.reset(":memory:")
+        self.addCleanup(db.close)
+        self.db = db
+        self.cid = db.insert("conversations", {})["id"]
+
+    def state(self):
+        return self.db.row("SELECT ai_status, unread, updated_at FROM conversations WHERE id = ?", (self.cid,))
+
+    def test_writes_status_and_unread(self):
+        self.assertTrue(cs.set_ai_status(self.cid, "u1", cs.STATUS_GENERATING, unread=True))
+        row = self.state()
+        self.assertEqual((row["ai_status"], row["unread"]), ("generating", True))
 
     def test_unread_omitted_when_none(self):
-        client = FakeClient()
-        cs.set_ai_status("c1", "u1", cs.STATUS_IDLE, client=client)
-        self.assertEqual(client.calls[0][1], {"ai_status": "idle"})
+        cs.set_ai_status(self.cid, "u1", cs.STATUS_GENERATING, unread=True)
+        cs.set_ai_status(self.cid, "u1", cs.STATUS_IDLE)
+        row = self.state()
+        self.assertEqual((row["ai_status"], row["unread"]), ("idle", True))
+
+    def test_status_change_does_not_move_conversation_in_the_sidebar(self):
+        self.db.execute("UPDATE conversations SET title = 'judul' WHERE id = ?", (self.cid,))
+        before = self.state()["updated_at"]
+        cs.set_ai_status(self.cid, "u1", cs.STATUS_GENERATING, unread=False)
+        cs.set_ai_status(self.cid, "u1", cs.STATUS_IDLE, unread=True)
+        self.assertEqual(self.state()["updated_at"], before)
 
     def test_incognito_has_no_conversation_so_no_write(self):
-        client = FakeClient()
-        self.assertFalse(cs.set_ai_status(None, "u1", cs.STATUS_GENERATING, client=client))
-        self.assertEqual(client.calls, [])
+        self.assertFalse(cs.set_ai_status(None, "u1", cs.STATUS_GENERATING))
+        self.assertEqual(self.db.scalar("SELECT count(*) FROM conversations WHERE ai_status <> 'idle'"), 0)
 
-    def test_failure_never_raises(self):
-        self.assertFalse(cs.set_ai_status("c1", "u1", cs.STATUS_IDLE, client=FakeClient(fail=True)))
+    def test_unknown_conversation_reports_false(self):
+        self.assertFalse(cs.set_ai_status("tidak-ada", "u1", cs.STATUS_IDLE))
 
-    def test_stale_reset_calls_rpc_and_returns_count(self):
-        client = FakeClient(rpc_data=3)
+    def test_invalid_status_fails_softly_and_never_raises(self):
+        self.assertFalse(cs.set_ai_status(self.cid, "u1", "bukan-status"))
+        self.assertEqual(self.state()["ai_status"], "idle")
+        with mock.patch.object(cs.db, "execute", side_effect=RuntimeError("db mati")):
+            self.assertFalse(cs.set_ai_status(self.cid, "u1", cs.STATUS_IDLE))
+
+    def test_stale_reset_sweeps_old_generating_rows_and_returns_count(self):
+        stale, fresh = self.cid, self.db.insert("conversations", {})["id"]
+        for cid in (stale, fresh):
+            self.db.execute("UPDATE conversations SET ai_status = 'generating' WHERE id = ?", (cid,))
+        self.db.execute("UPDATE conversations SET ai_status_at = ? WHERE id = ?", (self.db.now_iso(-25 * 60), stale))
         with mock.patch.dict(os.environ, {"AI_STATUS_STALE_MINUTES": "20"}):
-            self.assertEqual(cs.reset_stale_ai_status(client=client), 3)
-        self.assertEqual(client.rpc_calls, [("reset_stale_ai_status", {"p_max_age": "20 minutes"})])
+            self.assertEqual(cs.reset_stale_ai_status(), 1)
+        self.assertEqual(self.db.row("SELECT ai_status FROM conversations WHERE id = ?", (stale,))["ai_status"], "idle")
+        self.assertEqual(self.db.row("SELECT ai_status FROM conversations WHERE id = ?", (fresh,))["ai_status"], "generating")
+        with mock.patch.dict(os.environ, {"AI_STATUS_STALE_MINUTES": "2"}):
+            self.db.execute("UPDATE conversations SET ai_status_at = ? WHERE id = ?", (self.db.now_iso(-300), fresh))
+            self.assertEqual(cs.reset_stale_ai_status(), 1)
 
     def test_stale_reset_failure_returns_zero(self):
-        self.assertEqual(cs.reset_stale_ai_status(client=FakeClient(fail=True)), 0)
+        with mock.patch.object(cs.rpc, "reset_stale_ai_status", side_effect=RuntimeError("db mati")):
+            self.assertEqual(cs.reset_stale_ai_status(), 0)
+
+    def test_stale_sweeper_loop_runs_reset_and_waits(self):
+        sweeps = []
+
+        async def run():
+            with mock.patch.object(cs, "reset_stale_ai_status", side_effect=lambda: sweeps.append(1) or 2), \
+                    mock.patch.object(cs.asyncio, "sleep", side_effect=asyncio.CancelledError):
+                with self.assertRaises(asyncio.CancelledError):
+                    await cs.stale_sweeper_loop()
+
+        asyncio.run(run())
+        self.assertEqual(sweeps, [1])
 
 
 def _frames(raw_frames):

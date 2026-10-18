@@ -122,7 +122,7 @@ class ConversationStoreTests(unittest.TestCase):
         self.assertEqual((message["parent_id"], message["response_protocol_version"]), (request["id"], 2))
         self.assertEqual([s["url"] for s in message["web_sources"]], ["https://x.test"])
         conversation = db.row("SELECT * FROM conversations WHERE id = ?", (cid,))
-        self.assertEqual(conversation["active_leaf_id"], first)
+        self.assertEqual((conversation["active_leaf_id"], conversation["ai_status"], conversation["unread"]), (first, "idle", True))
         self.assertIsNone(conversations.persist_research_report({**job, "request_message_id": ""}, material))
         self.assertIsNone(conversations.persist_research_report({**job, "id": "j-2"}, {"report": "  "}))
 
