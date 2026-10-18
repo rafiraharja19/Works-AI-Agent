@@ -5,12 +5,12 @@ isi berkas, emosi, data sensitif (kesehatan/hukum/keuangan pribadi), credential,
 
 Lapisan konteks (dipisah dari ringkasan percakapan): recent turns -> ``context_manager``; ringkasan percakapan panjang ->
 ``conversation_summary`` (kolom ``conversations.running_summary``); preferensi akun eksplisit -> modul ini
-(tabel ``account_preferences``, RLS per ``user_id``).
+(tabel SQLite ``account_preferences``).
 
 Presedensi saat menjawab: instruksi chat sekarang > tugas/konteks aktif > preferensi akun > default.
 Instruksi terbaru menang tanpa menghapus memory (blok prompt menyatakan itu).
 
-Modul ini tidak memakai jaringan sendiri: penyimpanan lewat ``Store`` (``SupabaseStore`` di produksi, fake di tes).
+Modul ini tidak memakai jaringan sendiri: penyimpanan lewat ``Store`` (``SqliteStore`` di produksi, fake di tes).
 """
 
 from __future__ import annotations
@@ -21,6 +21,8 @@ import threading
 import time
 from dataclasses import dataclass
 from typing import Any, Callable, Optional, Protocol
+
+from store import db
 
 import logging
 
@@ -33,7 +35,7 @@ CACHE_TTL_ENV = "ACCOUNT_MEMORY_CACHE_TTL_SECONDS"
 DEFAULT_CACHE_TTL_SECONDS = 60.0
 MAX_CACHED_USERS = 10_000
 
-# Cache blok prompt per pengguna (Phase 268): menghemat satu panggilan Supabase sinkron per pesan chat. Ditulis-tembus: setiap
+# Cache blok prompt per pengguna (Phase 268): menghemat satu query sinkron per pesan chat. Ditulis-tembus: setiap
 # penulisan lewat AccountMemory (set/delete/undo) membuang entri pengguna itu, jadi basi hanya mungkin lintas proses (<= TTL).
 _block_cache: dict[str, tuple[float, str]] = {}
 _block_cache_lock = threading.Lock()
@@ -261,47 +263,35 @@ class Store(Protocol):
     def owns_message(self, user_id: str, conversation_id: str, message_id: str) -> bool: ...
 
 
-class SupabaseStore:
-    """Akses tabel ``account_preferences`` lewat service role backend; SELALU difilter ``user_id`` (RLS jadi lapis kedua)."""
-
-    def __init__(self, client: Any = None) -> None:
-        if client is None:
-            from rag import supabase as client  # impor malas agar modul ini dapat dites tanpa konfigurasi
-        self.db = client
+class SqliteStore:
+    """Akses tabel ``account_preferences`` di SQLite lokal. ``user_id`` diterima untuk kontrak ``Store`` tetapi diabaikan
+    (satu pengguna); ``owns_*`` kini berarti "ada di database"."""
 
     def list(self, user_id: str) -> list[dict]:
-        rows = self.db.table("account_preferences").select("*").eq("user_id", user_id).order("preference_key").execute()
-        return list(rows.data or [])
+        return db.rows("SELECT * FROM account_preferences ORDER BY preference_key")
 
     def get(self, user_id: str, key: str) -> Optional[dict]:
-        rows = self.db.table("account_preferences").select("*").eq("user_id", user_id).eq("preference_key", key).limit(1).execute()
-        return (rows.data or [None])[0]
+        return db.row("SELECT * FROM account_preferences WHERE preference_key = ?", (key,))
 
     def upsert(self, user_id, key, value, version, source_conversation_id, source_message_id) -> dict:
-        payload = {
-            "user_id": user_id,
-            "preference_key": key,
-            "preference_value": value,
-            "version": version,
-            "source_conversation_id": source_conversation_id,
-            "source_message_id": source_message_id,
-        }
-        rows = self.db.table("account_preferences").upsert(payload, on_conflict="user_id,preference_key").execute()
-        return rows.data[0]
+        # preference_value adalah JSON string (constraint json_type = 'text').
+        return db.row(
+            "INSERT INTO account_preferences (id, preference_key, preference_value, version, source_conversation_id, "
+            "source_message_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?) "
+            "ON CONFLICT (preference_key) DO UPDATE SET preference_value = excluded.preference_value, "
+            "version = excluded.version, source_conversation_id = excluded.source_conversation_id, "
+            "source_message_id = excluded.source_message_id, updated_at = excluded.updated_at RETURNING *",
+            (db.new_id(), key, db.dumps(value), version, source_conversation_id, source_message_id, db.now_iso(), db.now_iso()),
+        )  # type: ignore[return-value]
 
     def delete(self, user_id: str, key: str) -> bool:
-        rows = self.db.table("account_preferences").delete().eq("user_id", user_id).eq("preference_key", key).execute()
-        return bool(rows.data)
+        return db.execute("DELETE FROM account_preferences WHERE preference_key = ?", (key,)).rowcount > 0
 
     def owns_conversation(self, user_id: str, conversation_id: str) -> bool:
-        rows = self.db.table("conversations").select("id").eq("id", conversation_id).eq("user_id", user_id).limit(1).execute()
-        return bool(rows.data)
+        return db.row("SELECT id FROM conversations WHERE id = ?", (conversation_id,)) is not None
 
     def owns_message(self, user_id: str, conversation_id: str, message_id: str) -> bool:
-        if not self.owns_conversation(user_id, conversation_id):
-            return False
-        rows = self.db.table("messages").select("id").eq("id", message_id).eq("conversation_id", conversation_id).limit(1).execute()
-        return bool(rows.data)
+        return db.row("SELECT id FROM messages WHERE id = ? AND conversation_id = ?", (message_id, conversation_id)) is not None
 
 
 @dataclass
@@ -331,7 +321,7 @@ def _value_of(row: Optional[dict]) -> Optional[str]:
 
 class AccountMemory:
     def __init__(self, store: Optional[Store] = None) -> None:
-        self.store = store or SupabaseStore()
+        self.store = store or SqliteStore()
 
     # -- pembacaan -------------------------------------------------
     def list(self, user_id: str) -> list[dict]:

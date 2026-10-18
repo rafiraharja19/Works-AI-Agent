@@ -24,7 +24,7 @@ class PreferencesCacheTests(unittest.TestCase):
         self.store = CountingStore()
         self.memory = AccountMemory(self.store)
         for patcher in (
-            mock.patch.object(account_memory, "SupabaseStore", return_value=self.store),
+            mock.patch.object(account_memory, "SqliteStore", return_value=self.store),
             mock.patch.dict(os.environ, {"AI_ACCOUNT_MEMORY": "on"}),
             mock.patch("rollout.is_legacy_request", return_value=False),
         ):

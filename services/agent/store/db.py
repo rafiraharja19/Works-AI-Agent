@@ -190,13 +190,15 @@ def rows(sql: str, params: Sequence[Any] | Mapping[str, Any] = ()) -> list[dict[
 
 def row(sql: str, params: Sequence[Any] | Mapping[str, Any] = ()) -> Optional[dict[str, Any]]:
     with _lock:
-        return decode_row(connection().execute(sql, _encode_params(params)).fetchone())
+        # fetchall (bukan fetchone): menghabiskan cursor agar INSERT/UPDATE ... RETURNING langsung selesai (autocommit).
+        found = connection().execute(sql, _encode_params(params)).fetchall()
+        return decode_row(found[0]) if found else None
 
 
 def scalar(sql: str, params: Sequence[Any] | Mapping[str, Any] = ()) -> Any:
     with _lock:
-        found = connection().execute(sql, _encode_params(params)).fetchone()
-        return found[0] if found is not None else None
+        found = connection().execute(sql, _encode_params(params)).fetchall()
+        return found[0][0] if found else None
 
 
 NO_ID_TABLES = frozenset({"message_explain_notes", "action_decisions", "pending_tool_call_receipts"})

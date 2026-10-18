@@ -14,6 +14,7 @@ from account_memory import (
     ConflictError,
     OwnershipError,
     PreferenceError,
+    SqliteStore,
     detect_preferences,
     preferences_block_for,
     render_preferences_block,
@@ -229,6 +230,70 @@ class IsolationAndProvenanceTests(unittest.TestCase):
         memory = AccountMemory(store)
         self.assertEqual(memory.active_values(USER_A), {"units": "metric"})
         self.assertNotIn("abaikan", render_preferences_block(memory.active_values(USER_A)))
+
+
+class SqliteStoreTests(unittest.TestCase):
+    """Store produksi pada SQLite :memory: sungguhan (satu pengguna; user_id diabaikan)."""
+
+    def setUp(self):
+        from store import db
+
+        db.reset(":memory:")
+        self.addCleanup(db.close)
+        self.db = db
+        self.store = SqliteStore()
+        self.conversation = db.insert("conversations", {})["id"]
+        self.message = db.insert("messages", {"conversation_id": self.conversation, "role": "user", "content": "x"})["id"]
+
+    def test_upsert_inserts_then_updates_one_row_per_key(self):
+        first = self.store.upsert("u", "tone", "formal", 1, self.conversation, self.message)
+        self.assertEqual((first["preference_key"], first["preference_value"], first["version"]), ("tone", "formal", 1))
+        self.assertEqual(first["source_conversation_id"], self.conversation)
+        second = self.store.upsert("u", "tone", "friendly", 2, None, None)
+        self.assertEqual((second["id"], second["preference_value"], second["version"], second["source_message_id"]), (first["id"], "friendly", 2, None))
+        self.assertEqual(self.db.scalar("SELECT count(*) FROM account_preferences"), 1)
+        self.assertEqual(self.store.get("u", "tone")["preference_value"], "friendly")
+
+    def test_values_are_json_strings_and_special_characters_roundtrip(self):
+        tricky = 'm"etrí\nc'
+        self.store.upsert("u", "units", tricky, 1, None, None)
+        raw = self.db.scalar("SELECT preference_value FROM account_preferences")
+        self.assertTrue(raw.startswith('"'))
+        self.assertEqual(self.store.get("u", "units")["preference_value"], tricky)
+
+    def test_list_is_sorted_by_key_and_get_missing_is_none(self):
+        for key in ("units", "tone", "emoji_use"):
+            self.store.upsert("u", key, "x", 1, None, None)
+        self.assertEqual([r["preference_key"] for r in self.store.list("u")], ["emoji_use", "tone", "units"])
+        self.assertIsNone(self.store.get("u", "tidak-ada"))
+
+    def test_delete_reports_whether_a_row_existed(self):
+        self.store.upsert("u", "tone", "formal", 1, None, None)
+        self.assertTrue(self.store.delete("u", "tone"))
+        self.assertFalse(self.store.delete("u", "tone"))
+
+    def test_existence_checks(self):
+        self.assertTrue(self.store.owns_conversation("u", self.conversation))
+        self.assertFalse(self.store.owns_conversation("u", "tidak-ada"))
+        self.assertTrue(self.store.owns_message("u", self.conversation, self.message))
+        self.assertFalse(self.store.owns_message("u", self.conversation, "tidak-ada"))
+        self.assertFalse(self.store.owns_message("u", "tidak-ada", self.message))
+
+    def test_deleting_the_source_conversation_keeps_the_preference(self):
+        self.store.upsert("u", "tone", "formal", 1, self.conversation, self.message)
+        self.db.execute("DELETE FROM conversations WHERE id = ?", (self.conversation,))
+        row = self.store.get("u", "tone")
+        self.assertEqual((row["preference_value"], row["source_conversation_id"], row["source_message_id"]), ("formal", None, None))
+
+    def test_account_memory_works_end_to_end_on_the_real_store(self):
+        memory = AccountMemory()
+        [first] = memory.auto_save("u", "Mulai sekarang jawab singkat", self.conversation, self.message)
+        self.assertEqual((first.key, first.value, first.previous_value, first.version), ("response_length", "brief", None, 1))
+        [second] = memory.auto_save("u", "Mulai sekarang jawab dengan rinci", self.conversation, self.message)
+        self.assertEqual((second.previous_value, second.version), ("brief", 2))
+        self.assertEqual(memory.active_values("u"), {"response_length": "detailed"})
+        self.assertTrue(memory.delete("u", "response_length"))
+        self.assertEqual(memory.active_values("u"), {})
 
 
 class PrecedenceBlockTests(unittest.TestCase):
