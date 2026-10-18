@@ -2,13 +2,13 @@
 
 import asyncio
 import unittest
-from types import SimpleNamespace
 from unittest import mock
 
 from research.budget import ResearchBudget, ResearchBudgetLimits
 from research.jobs import ResearchJobsRepository
 from research.worker import ResearchWorker
 from research.stages import STAGES
+from store import db, rpc
 
 
 class _Repo:
@@ -104,66 +104,86 @@ class ResearchWorkerTests(unittest.TestCase):
 
 
 class ResearchRepositoryTests(unittest.TestCase):
-    def test_discovery_filters_owner_conversation_status_and_bounds_terminal_separately(self):
-        class Query:
-            def __init__(self, rows):
-                self.rows = rows
-                self.calls = []
+    """Repositori pada SQLite :memory: sungguhan (fungsi lease/fence diuji rinci di test_store)."""
 
-            def __getattr__(self, name):
-                def call(*args, **kwargs):
-                    self.calls.append((name, args, kwargs))
-                    return SimpleNamespace(data=self.rows) if name == "execute" else self
-                return call
+    def setUp(self):
+        db.reset(":memory:")
+        self.addCleanup(db.close)
+        self.cid = db.insert("conversations", {})["id"]
+        self.request = db.insert("messages", {"conversation_id": self.cid, "role": "user", "content": "riset"})["id"]
+        self.repo = ResearchJobsRepository()
 
-        active = Query([{"id": "active", "created_at": "2026-10-09T12:00:00Z"}])
-        terminal = Query([{"id": "done", "created_at": "2026-10-09T13:00:00Z"}])
-        client = mock.Mock()
-        client.table.side_effect = [active, terminal]
-        rows = ResearchJobsRepository(client).list_owned("c-1", "u-1")
-        self.assertEqual([row["id"] for row in rows], ["done", "active"])
-        for query, limit in ((active, 4), (terminal, 1)):
-            self.assertIn(("eq", ("conversation_id", "c-1"), {}), query.calls)
-            self.assertIn(("eq", ("user_id", "u-1"), {}), query.calls)
-            self.assertIn(("limit", (limit,), {}), query.calls)
-            self.assertIn(("order", ("created_at",), {"desc": True}), query.calls)
-        self.assertIn(("in_", ("status", ("done", "failed", "cancelled")), {}), terminal.calls)
-        active_statuses = next(args[1] for name, args, _ in active.calls if name == "in_")
-        self.assertEqual(set(active_statuses), {"queued", *STAGES})
+    def create(self, key="k1", **extra):
+        payload = {"conversation_id": self.cid, "request_message_id": self.request, "query": "apa itu x",
+                   "idempotency_key": key, "options": {"a": 1}, "budget": {}}
+        payload.update(extra)
+        return self.repo.create(payload)
 
-    def test_db_timeout_claim_is_fail_closed(self):
-        client = mock.Mock()
-        client.table.return_value.select.return_value.limit.return_value.execute.return_value = SimpleNamespace(data=[])
-        client.rpc.return_value.execute.side_effect = TimeoutError("offline")
-        repo = ResearchJobsRepository(client)
-        self.assertIsNone(repo.claim("worker", 30))
-        # Galat sementara: klaim ini gagal-tertutup, tetapi worker tetap hidup untuk klaim berikutnya.
-        self.assertTrue(repo.available())
-        self.assertFalse(repo.heartbeat("job-1", 1, 30))
-        self.assertTrue(repo.available())
+    def test_create_is_idempotent_and_get_helpers_return_the_same_row(self):
+        job = self.create()
+        self.assertEqual(self.create()["id"], job["id"])
+        self.assertEqual(self.repo.get(job["id"])["options"], {"a": 1})
+        self.assertEqual(self.repo.get_owned(job["id"], "u-1")["id"], job["id"])
+        self.assertEqual(self.repo.get_existing("u-1", "k1")["id"], job["id"])
+        self.assertIsNone(self.repo.get("tidak-ada"))
+        self.assertIsNone(self.repo.get_existing("u-1", "tidak-ada"))
 
-    def test_discovery_transition_between_queries_keeps_terminal_snapshot_once(self):
-        def query_for(row):
-            query = mock.Mock()
-            query.select.return_value = query
-            query.eq.return_value = query
-            query.in_.return_value = query
-            query.order.return_value = query
-            query.limit.return_value = query
-            query.execute.return_value = SimpleNamespace(data=[row])
-            return query
+    def test_create_enforces_the_active_job_limit(self):
+        self.create("k1")
+        self.create("k2")
+        with self.assertRaises(PermissionError):
+            self.create("k3")
 
-        client = mock.Mock()
-        client.table.side_effect = [query_for({"id": "job", "status": "persisting"}), query_for({"id": "job", "status": "done"})]
-        self.assertEqual(ResearchJobsRepository(client).list_owned("c-1", "u-1"), [{"id": "job", "status": "done"}])
+    def test_claim_heartbeat_checkpoint_and_finish_follow_the_fence(self):
+        job = self.create()
+        claimed = self.repo.claim("worker", 30)
+        self.assertEqual((claimed["id"], claimed["fence"]), (job["id"], 1))
+        self.assertTrue(self.repo.heartbeat(job["id"], 1, 30))
+        self.assertTrue(self.repo.checkpoint(job["id"], 1, "reading", {"step": 1}, {"done": 1}, {"calls": 2}))
+        self.assertFalse(self.repo.heartbeat(job["id"], 99, 30))
+        self.assertFalse(self.repo.finish(job["id"], 99, "done"))
+        self.assertTrue(self.repo.finish(job["id"], 1, "done", None, None))
+        self.assertEqual(self.repo.get(job["id"])["status"], "done")
+        self.assertIsNone(self.repo.claim("worker", 30))
 
-    def test_missing_rpc_disables_worker_until_restart(self):
-        client = mock.Mock()
-        client.table.return_value.select.return_value.limit.return_value.execute.return_value = SimpleNamespace(data=[])
-        client.rpc.return_value.execute.side_effect = Exception("PGRST202 Could not find the function research_job_claim")
-        repo = ResearchJobsRepository(client)
-        self.assertIsNone(repo.claim("worker", 30))
-        self.assertFalse(repo.available())
+    def test_request_cancel_marks_job_and_unknown_job_is_false(self):
+        job = self.create()
+        self.assertTrue(self.repo.request_cancel(job["id"], "u-1"))
+        self.assertTrue(self.repo.get(job["id"])["cancel_requested"])
+        self.assertFalse(self.repo.request_cancel("tidak-ada", "u-1"))
+
+    def test_discovery_returns_active_and_latest_terminal_newest_first(self):
+        other = db.insert("conversations", {})["id"]
+        db.insert("research_jobs", {"conversation_id": other, "idempotency_key": "lain", "query": "q"})
+        old = db.insert("research_jobs", {"conversation_id": self.cid, "idempotency_key": "old", "query": "q", "status": "failed",
+                                          "completed_at": db.now_iso(), "created_at": "2026-10-09T10:00:00.000000+00:00"})
+        done = db.insert("research_jobs", {"conversation_id": self.cid, "idempotency_key": "done", "query": "q", "status": "done",
+                                           "completed_at": db.now_iso(), "created_at": "2026-10-09T13:00:00.000000+00:00"})
+        active = db.insert("research_jobs", {"conversation_id": self.cid, "idempotency_key": "act", "query": "q", "status": "persisting",
+                                             "created_at": "2026-10-09T12:00:00.000000+00:00"})
+        rows = self.repo.list_owned(self.cid, "u-1")
+        self.assertEqual([row["id"] for row in rows], [done["id"], active["id"]])  # hanya 1 terminal terbaru; job percakapan lain tidak ikut
+        self.assertNotIn(old["id"], [row["id"] for row in rows])
+
+    def test_discovery_caps_active_jobs_at_four(self):
+        for index in range(6):
+            db.insert("research_jobs", {"conversation_id": self.cid, "idempotency_key": f"a{index}", "query": "q"})
+        self.assertEqual(len(self.repo.list_owned(self.cid, "u-1")), 4)
+
+    def test_database_failure_during_claim_is_fail_closed_but_worker_stays_alive(self):
+        self.create()
+        with mock.patch.object(rpc, "research_job_claim", side_effect=TimeoutError("offline")):
+            self.assertIsNone(self.repo.claim("worker", 30))
+        self.assertTrue(self.repo.available())
+        with mock.patch.object(rpc, "research_job_heartbeat", side_effect=TimeoutError("offline")):
+            self.assertFalse(self.repo.heartbeat("job-1", 1, 30))
+        self.assertTrue(self.repo.available())
+
+    def test_missing_table_disables_worker_until_restart(self):
+        db.execute("DROP TABLE research_jobs")
+        self.assertIsNone(self.repo.claim("worker", 30))
+        self.assertFalse(self.repo.available())
+        self.assertFalse(self.repo.heartbeat("job-1", 1, 30))
 
 
 class ResearchBudgetTests(unittest.TestCase):
