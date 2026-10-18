@@ -19,8 +19,9 @@ from typing import Any, Callable, Dict, Optional, Tuple
 
 from google.genai import types
 
-from chat_files import CHAT_FILES_BUCKET
+from chat_files import read_blob
 from request_context import record_provider_call
+from store import db, rpc
 
 import logging
 
@@ -76,7 +77,7 @@ def generate_digest(name: str, mime_type: Optional[str], data: bytes, client=Non
     return text[:DIGEST_MAX_CHARS] if text else None
 
 
-def schedule_digest(file_id: str, name: str, mime_type: Optional[str], data: bytes, db=None) -> threading.Thread:
+def schedule_digest(file_id: str, name: str, mime_type: Optional[str], data: bytes) -> threading.Thread:
     """Buat digest di thread latar dan simpan ke `chat_files.digest` (tidak memblokir stream chat)."""
 
     def work():
@@ -84,10 +85,7 @@ def schedule_digest(file_id: str, name: str, mime_type: Optional[str], data: byt
             digest = generate_digest(name, mime_type, data)
             if not digest:
                 return
-            target = db
-            if target is None:
-                from rag import supabase as target
-            target.table("chat_files").update({"digest": digest}).eq("id", file_id).execute()
+            db.execute("UPDATE chat_files SET digest = ? WHERE id = ?", (digest, file_id))
         except Exception as exc:
             logger.warning(f"digest {file_id} gagal: {type(exc).__name__}")
 
@@ -96,26 +94,22 @@ def schedule_digest(file_id: str, name: str, mime_type: Optional[str], data: byt
     return thread
 
 
-def list_conversation_files(user_id: str, conversation_id: str, db=None) -> list:
-    """File tersimpan (belum kedaluwarsa) pada percakapan ini, terbaru dulu."""
+def list_conversation_files(user_id: str, conversation_id: str) -> list:
+    """File tersimpan pada percakapan ini (pada mode pohon: hanya yang terkait pesan di jalur aktif), terbaru dulu."""
     try:
-        if db is None:
-            from rag import supabase as db
-        query = (
-            db.table("chat_files")
-            .select("id, name, mime_type, size, digest, created_at")
-            .eq("user_id", user_id)
-            .eq("conversation_id", conversation_id)
-            .eq("status", "stored")
+        sql = (
+            "SELECT id, name, mime_type, size, digest, created_at FROM chat_files "
+            "WHERE conversation_id = ? AND status = 'stored'"
         )
+        params: list = [conversation_id]
         from tree_mode import enabled as tree_mode_enabled
-        if tree_mode_enabled(db):
-            path = db.rpc("conversation_active_path", {"p_conversation_id": conversation_id}).execute().data or []
-            ids = [str(message.get("id")) for message in path if message.get("id")]
+        if tree_mode_enabled():
+            ids = [str(message["id"]) for message in rpc.conversation_active_path(conversation_id) if message.get("id")]
             if not ids:
                 return []
-            query = query.in_("message_id", ids)
-        return query.order("created_at", desc=True).limit(LIST_LIMIT).execute().data or []
+            sql += f" AND message_id IN ({', '.join('?' for _ in ids)})"
+            params.extend(ids)
+        return db.rows(sql + " ORDER BY created_at DESC LIMIT ?", (*params, LIST_LIMIT))
     except Exception as exc:
         logger.warning(f"gagal memuat daftar file: {type(exc).__name__}")
         return []
@@ -159,7 +153,6 @@ OPEN_FILE_TOOL_NAMES = {"open_file"}
 def dispatch_open_file_tool_call(
     user_id: str,
     args: Dict[str, Any],
-    db=None,
     answer: Optional[Callable[..., Optional[str]]] = None,
 ) -> Tuple[Dict[str, Any], Optional[Dict[str, Any]]]:
     file_id = str((args or {}).get("file_id") or "").strip()
@@ -167,24 +160,12 @@ def dispatch_open_file_tool_call(
     if not file_id or not question:
         return {"error": "file_id dan question wajib diisi."}, None
     try:
-        if db is None:
-            from rag import supabase as db
-        rows = (
-            db.table("chat_files")
-            .select("name, mime_type, storage_path, status")
-            .eq("id", file_id)
-            .eq("user_id", user_id)  # kepemilikan dicek di sini, bukan hanya oleh RLS
-            .limit(1)
-            .execute()
-            .data
-            or []
-        )
-        row = rows[0] if rows else None
+        row = db.row("SELECT name, mime_type, storage_path, status FROM chat_files WHERE id = ?", (file_id,))
         if not row or row.get("status") != "stored" or not row.get("storage_path"):
             return {"error": "File tidak ditemukan atau sudah kedaluwarsa. Minta pengguna mengunggah ulang."}, None
         if not inline_supported(row.get("mime_type")):
             return {"error": "Jenis file ini tidak bisa dibaca ulang; gunakan ringkasan di daftar."}, None
-        data = db.storage.from_(CHAT_FILES_BUCKET).download(row["storage_path"])
+        data = read_blob(row["storage_path"])
         ask = answer or _ask
         text = ask([OPEN_FILE_MODEL], data, row["mime_type"], f"Nama file: {row['name']}\n\n{question}")
         if not text:

@@ -15,7 +15,7 @@ def flag_enabled() -> bool:
     return allow_opt_in(requested, "tree")
 
 
-def enabled(db: object = None) -> bool:
-    """True bila flag pohon aktif. Argumen ``db`` sisa jalur Supabase: diabaikan, dihapus bersama chat_file_memory."""
+def enabled() -> bool:
+    """True bila flag pohon aktif."""
 
     return flag_enabled()

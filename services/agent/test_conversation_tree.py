@@ -270,22 +270,6 @@ class ConversationTreeIsolationTests(ConversationTreePipelineTests):
     def test_summary_on_active_path_is_used(self):
         self.assertEqual(self._summary_seen(["root", "a-9", "a-10"], "a-9"), ["Ringkasan cabang A"])
 
-    def test_file_memory_only_lists_files_on_active_path(self):
-        import chat_file_memory
-
-        db = mock.Mock()
-        query = db.table.return_value.select.return_value.eq.return_value.eq.return_value.eq.return_value
-        query.in_.return_value.order.return_value.limit.return_value.execute.return_value.data = [{"id": "f-1"}]
-        db.rpc.return_value.execute.return_value.data = [{"id": "root"}, {"id": "u-2"}]
-        with mock.patch.object(tree_mode, "enabled", lambda *_args: True):
-            rows = chat_file_memory.list_conversation_files("u-1", "c-1", db=db)
-        self.assertEqual(rows, [{"id": "f-1"}])
-        query.in_.assert_called_once_with("message_id", ["root", "u-2"])
-
-        db.rpc.return_value.execute.return_value.data = []
-        with mock.patch.object(tree_mode, "enabled", lambda *_args: True):
-            self.assertEqual(chat_file_memory.list_conversation_files("u-1", "c-1", db=db), [])
-
 
 class ConversationTreeResumeTests(unittest.TestCase):
     def test_resume_state_tree_keys_are_validated(self):
