@@ -714,8 +714,6 @@ def _split_explicit_parts(message: str) -> list[str]:
 def _response_intent(message: str, route: RouteResult, has_file: bool) -> str:
     if has_file and route.intent == "FILE_ANALYSIS":
         return "file_analysis"
-    if route.intent in {"REMINDER_QUERY", "TASK_QUERY", "CALENDAR_QUERY"}:
-        return "works_data"
     if route.intent == "CASUAL_CHAT":
         return "casual"
     prose, had_code = _partition_code(message)

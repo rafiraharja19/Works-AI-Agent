@@ -11,8 +11,6 @@ from types import SimpleNamespace
 from unittest import mock
 
 _OFFLINE_ENV = {
-    "SUPABASE_URL": "http://127.0.0.1:9",
-    "SUPABASE_SERVICE_ROLE_KEY": "aaaa.bbbb.cccc",
     "GEMINI_API_KEY": "offline-dummy-key",
     "TAVILY_API_KEY": "",
 }
@@ -21,15 +19,12 @@ _OFFLINE_ENV = {
 with (
     mock.patch.dict(os.environ, _OFFLINE_ENV),
     mock.patch("dotenv.load_dotenv", return_value=False),
-    mock.patch("supabase.create_client", return_value=mock.Mock(name="supabase_offline")),
     mock.patch("google.genai.Client", return_value=mock.Mock(name="gemini_offline")),
 ):
-    import auth
     import gemini_client
     import main
     import app_logging
     from chat_pipeline import files as file_helpers
-    import rag
     import response_habit
     import url_fetch
 
@@ -86,26 +81,6 @@ class LogPrivacyTests(unittest.TestCase):
             gemini_client.generate(contents=[{"role": "user", "text": SECRET}], model="m")
             text = logs()
         self.assertIn("RuntimeError", text)
-        self.assert_clean(text)
-
-    def test_auth_failure_logs_type_only(self) -> None:
-        request = SimpleNamespace(headers={"Authorization": f"Bearer {SECRET}"})
-        failing = mock.Mock()
-        failing.auth.get_user.side_effect = RuntimeError(f"token {SECRET} ditolak")
-        auth.clear_token_cache()
-        with capture_everything() as logs, mock.patch.object(auth, "supabase_auth", failing):
-            with self.assertRaises(Exception):
-                auth.get_current_user(request)
-            text = logs()
-        self.assert_clean(text)
-
-    def test_rag_failure_logs_type_only(self) -> None:
-        failing = mock.Mock()
-        failing.table.side_effect = RuntimeError(f"query {SECRET} gagal")
-        with capture_everything() as logs, mock.patch.object(rag, "supabase", failing):
-            rag.retrieve_tasks(query=SECRET, user_id="u1")
-            text = logs()
-        self.assertIn("retrieval failed", text)
         self.assert_clean(text)
 
     def test_file_url_rejection_does_not_log_host_or_filename(self) -> None:

@@ -8,7 +8,8 @@ from __future__ import annotations
 
 from typing import Any, Optional
 
-from fastapi import APIRouter, Depends, HTTPException
+from config import LOCAL_USER_ID
+from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
 from account_memory import (
@@ -19,7 +20,6 @@ from account_memory import (
     PreferenceError,
     enabled,
 )
-from auth import get_current_user
 
 router = APIRouter(prefix="/api/memory", tags=["memory"])
 
@@ -91,20 +91,20 @@ def handle_undo(memory: AccountMemory, user_id: str, key: str, body: PreferenceU
 
 
 @router.get("/preferences")
-def list_preferences(current_user: dict = Depends(get_current_user)):
-    return handle_list(AccountMemory(), current_user["user_id"])
+def list_preferences():
+    return handle_list(AccountMemory(), LOCAL_USER_ID)
 
 
 @router.put("/preferences/{key}")
-def update_preference(key: str, body: PreferenceUpdate, current_user: dict = Depends(get_current_user)):
-    return handle_update(AccountMemory(), current_user["user_id"], key, body.value)
+def update_preference(key: str, body: PreferenceUpdate):
+    return handle_update(AccountMemory(), LOCAL_USER_ID, key, body.value)
 
 
 @router.delete("/preferences/{key}")
-def delete_preference(key: str, current_user: dict = Depends(get_current_user)):
-    return handle_delete(AccountMemory(), current_user["user_id"], key)
+def delete_preference(key: str):
+    return handle_delete(AccountMemory(), LOCAL_USER_ID, key)
 
 
 @router.post("/preferences/{key}/undo")
-def undo_preference(key: str, body: PreferenceUndo, current_user: dict = Depends(get_current_user)):
-    return handle_undo(AccountMemory(), current_user["user_id"], key, body)
+def undo_preference(key: str, body: PreferenceUndo):
+    return handle_undo(AccountMemory(), LOCAL_USER_ID, key, body)

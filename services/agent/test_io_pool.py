@@ -7,8 +7,6 @@ import unittest
 from unittest import mock
 
 _OFFLINE_ENV = {
-    "SUPABASE_URL": "http://127.0.0.1:9",
-    "SUPABASE_SERVICE_ROLE_KEY": "aaaa.bbbb.cccc",
     "GEMINI_API_KEY": "offline-dummy-key",
     "TAVILY_API_KEY": "",
 }
@@ -17,7 +15,6 @@ _OFFLINE_ENV = {
 with (
     mock.patch.dict(os.environ, _OFFLINE_ENV),
     mock.patch("dotenv.load_dotenv", return_value=False),
-    mock.patch("supabase.create_client", return_value=mock.Mock(name="supabase_offline")),
     mock.patch("google.genai.Client", return_value=mock.Mock(name="gemini_offline")),
 ):
     import main

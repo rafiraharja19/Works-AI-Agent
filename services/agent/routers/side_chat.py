@@ -3,9 +3,9 @@
 import asyncio
 
 import side_chat
-from auth import get_current_user
 from conversations import get_owned_message
-from fastapi import APIRouter, Depends, HTTPException
+from config import LOCAL_USER_ID
+from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 from store import db
 
@@ -25,8 +25,8 @@ def _owned_conversation(conversation_id: str, user_id: str) -> None:
 
 
 @router.get("/api/conversations/{conversation_id}/side-chat")
-async def read_side_chat(conversation_id: str, current_user: dict = Depends(get_current_user)) -> dict:
-    user_id = current_user["user_id"]
+async def read_side_chat(conversation_id: str) -> dict:
+    user_id = LOCAL_USER_ID
     await asyncio.to_thread(_owned_conversation, conversation_id, user_id)
     pin = await asyncio.to_thread(side_chat.get_pin, user_id, conversation_id)
     return {"side_chat": pin}
@@ -36,9 +36,8 @@ async def read_side_chat(conversation_id: str, current_user: dict = Depends(get_
 async def pin_side_chat(
     conversation_id: str,
     body: SideChatPinRequest,
-    current_user: dict = Depends(get_current_user),
 ) -> dict:
-    user_id = current_user["user_id"]
+    user_id = LOCAL_USER_ID
     try:
         messages = side_chat.validate_pin_messages(body.messages)
     except ValueError as exc:
@@ -52,8 +51,8 @@ async def pin_side_chat(
 
 
 @router.delete("/api/conversations/{conversation_id}/side-chat")
-async def unpin_side_chat(conversation_id: str, current_user: dict = Depends(get_current_user)) -> dict:
-    user_id = current_user["user_id"]
+async def unpin_side_chat(conversation_id: str) -> dict:
+    user_id = LOCAL_USER_ID
     await asyncio.to_thread(_owned_conversation, conversation_id, user_id)
     await asyncio.to_thread(side_chat.delete_pin, user_id, conversation_id)
     return {"deleted": True}

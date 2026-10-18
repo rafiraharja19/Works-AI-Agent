@@ -3,7 +3,7 @@
 import unittest
 
 from prompt_builder import BASE_SYSTEM_PROMPT, LEGACY_BASE_SYSTEM_PROMPT, build_prompt
-from schemas import ContextResult, FileContext, RAGResult, RouteResult
+from schemas import ContextResult, FileContext, RouteResult
 
 
 def _route(intent: str = "GENERAL_KNOWLEDGE", complexity: str = "LOW") -> RouteResult:
@@ -20,7 +20,6 @@ def _build(message: str, *, file_context: FileContext | None = None):
         message=message,
         route=_route("FILE_ANALYSIS" if file_context else "GENERAL_KNOWLEDGE"),
         context=ContextResult(recent_history=[]),
-        rag_result=RAGResult(source=None, data=[], found=False),
         file_context=file_context,
     )
 

@@ -238,6 +238,8 @@ class IntentSweepTests(unittest.TestCase):
             for case in previous["cases"]:
                 self.assertEqual(CASES[case["id"]]["turns"], [turn["message"] for turn in case["turns"]])
                 for turn in case["turns"]:
+                    if turn["response_intent"] == "works_data":
+                        continue  # intent agenda kelas dihapus bersama rag.py (Fase 1a); tidak ada lagi jalur ke works_data
                     with self.subTest(case_id=case["id"], turn=turn["turn"]):
                         self.assertEqual(_intent(turn["message"]), turn["response_intent"])
 

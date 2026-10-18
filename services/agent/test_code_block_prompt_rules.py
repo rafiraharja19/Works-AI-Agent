@@ -3,7 +3,7 @@
 import unittest
 
 from prompt_builder import BASE_SYSTEM_PROMPT, DYNAMIC_SYSTEM_INSTRUCTION, build_prompt
-from schemas import ContextResult, RAGResult, RouteResult
+from schemas import ContextResult, RouteResult
 
 
 SECTION_START = "CODE BLOCKS"
@@ -27,7 +27,6 @@ def _build(message: str):
         message=message,
         route=route,
         context=ContextResult(recent_history=[]),
-        rag_result=RAGResult(source=None, data=[], found=False),
     )
 
 

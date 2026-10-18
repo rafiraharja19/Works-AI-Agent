@@ -222,7 +222,7 @@ class ConversationTreeEndpointTests(unittest.TestCase):
             "get_owned_message", side_effect=HTTPException(status_code=404, detail="not found")
         ):
             with self.assertRaises(HTTPException) as raised:
-                asyncio.run(conversation_tree.activate_branch("c-1", body, {"user_id": "u-1"}))
+                asyncio.run(conversation_tree.activate_branch("c-1", body))
         self.assertEqual(raised.exception.status_code, 404)
 
         with ExitStack() as stack:
@@ -230,7 +230,7 @@ class ConversationTreeEndpointTests(unittest.TestCase):
             stack.enter_context(patch_main("get_owned_message", lambda *_args: {"id": "m-1"}))
             stack.enter_context(patch_main("set_active_branch", lambda *_args: "leaf-2"))
             stack.enter_context(patch_main("get_active_path", lambda *_args: [{"id": "root"}, {"id": "leaf-2"}]))
-            result = asyncio.run(conversation_tree.activate_branch("c-1", body, {"user_id": "u-1"}))
+            result = asyncio.run(conversation_tree.activate_branch("c-1", body))
         self.assertEqual(result["active_leaf_id"], "leaf-2")
         self.assertEqual([row["id"] for row in result["messages"]], ["root", "leaf-2"])
 
@@ -238,7 +238,7 @@ class ConversationTreeEndpointTests(unittest.TestCase):
         body = ConversationTreeTargetRequest(message_id="m-1")
         with patch_main("tree_mode_enabled", lambda: False):
             with self.assertRaises(HTTPException) as raised:
-                asyncio.run(conversation_tree.activate_branch("c-1", body, {"user_id": "u-1"}))
+                asyncio.run(conversation_tree.activate_branch("c-1", body))
         self.assertEqual(raised.exception.status_code, 409)
 
 

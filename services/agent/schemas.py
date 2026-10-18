@@ -119,18 +119,6 @@ class PromptResult:
 
 
 @dataclass
-class RAGResult:
-    """
-    Hasil retrieval dari Supabase.
-    """
-
-    source: Optional[str]
-    data: Any
-    found: bool
-    error: Optional[str] = None
-
-    
-@dataclass
 class FileContext:
     """
     Context file yang akan diberikan ke generation model.

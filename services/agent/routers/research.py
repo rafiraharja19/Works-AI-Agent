@@ -7,10 +7,9 @@ import json
 import logging
 from typing import AsyncIterator
 
-from auth import get_current_user
-from config import AI_DEEP_RESEARCH
+from config import AI_DEEP_RESEARCH, LOCAL_USER_ID
 from conversations import advance_active_leaf, get_active_path, get_or_create_conversation, get_owned_message, insert_message, touch_conversation
-from fastapi import APIRouter, Depends, Header, HTTPException, Query
+from fastapi import APIRouter, Header, HTTPException, Query
 from fastapi.responses import StreamingResponse
 from research.jobs import ResearchJobsRepository
 from schemas import ResearchCreateRequest
@@ -68,19 +67,19 @@ def _owned_or_404(job_id: str, user_id: str) -> dict:
 
 
 @router.post("/api/research", status_code=202)
-async def create_research_job(body: ResearchCreateRequest, current_user: dict = Depends(get_current_user)) -> dict:
+async def create_research_job(body: ResearchCreateRequest) -> dict:
     _unavailable()
     # Incognito tidak dapat memenuhi conversation_id; helper ini juga menyaring owner.
-    conversation = await asyncio.to_thread(get_or_create_conversation, body.conversation_id, current_user["user_id"])
+    conversation = await asyncio.to_thread(get_or_create_conversation, body.conversation_id, LOCAL_USER_ID)
     try:
-        existing = await asyncio.to_thread(repository.get_existing, current_user["user_id"], body.idempotency_key)
+        existing = await asyncio.to_thread(repository.get_existing, LOCAL_USER_ID, body.idempotency_key)
     except Exception as exc:
         raise HTTPException(status_code=503, detail={"code": "research_unavailable", "message": "Penyimpanan riset belum siap."}) from exc
     if existing:
         return {"job_id": existing["id"], "idempotent": True}
     request_message_id = body.request_message_id
     if request_message_id:
-        request_message = await asyncio.to_thread(get_owned_message, body.conversation_id, request_message_id, current_user["user_id"])
+        request_message = await asyncio.to_thread(get_owned_message, body.conversation_id, request_message_id, LOCAL_USER_ID)
         if request_message.get("role") != "user":
             raise HTTPException(status_code=422, detail={"code": "research_request_message_invalid", "message": "Pesan permintaan riset harus berupa pesan pengguna."})
     else:
@@ -96,7 +95,7 @@ async def create_research_job(body: ResearchCreateRequest, current_user: dict = 
             await asyncio.to_thread(advance_active_leaf, body.conversation_id, parent_id, request_message_id)
     try:
         job = await asyncio.to_thread(repository.create, {
-            "user_id": current_user["user_id"], "conversation_id": body.conversation_id,
+            "user_id": LOCAL_USER_ID, "conversation_id": body.conversation_id,
             "request_message_id": request_message_id, "idempotency_key": body.idempotency_key,
             "status": "queued", "query": body.query.strip(), "options": body.options,
             "checkpoint": {}, "progress": {"stage": "queued", "completed": 0, "total": 8},
@@ -105,7 +104,7 @@ async def create_research_job(body: ResearchCreateRequest, current_user: dict = 
     except Exception as exc:
         # DB unik adalah arbiter saat dua request dengan key sama tiba bersamaan.
         try:
-            existing = await asyncio.to_thread(repository.get_existing, current_user["user_id"], body.idempotency_key)
+            existing = await asyncio.to_thread(repository.get_existing, LOCAL_USER_ID, body.idempotency_key)
         except Exception:
             existing = None
         if existing:
@@ -120,11 +119,11 @@ async def create_research_job(body: ResearchCreateRequest, current_user: dict = 
 
 
 @router.get("/api/research")
-async def list_research_jobs(conversation_id: str = Query(min_length=1, max_length=200), current_user: dict = Depends(get_current_user)) -> dict:
+async def list_research_jobs(conversation_id: str = Query(min_length=1, max_length=200)) -> dict:
     _unavailable()
     try:
-        await asyncio.to_thread(get_or_create_conversation, conversation_id, current_user["user_id"])
-        jobs = await asyncio.to_thread(repository.list_owned, conversation_id, current_user["user_id"])
+        await asyncio.to_thread(get_or_create_conversation, conversation_id, LOCAL_USER_ID)
+        jobs = await asyncio.to_thread(repository.list_owned, conversation_id, LOCAL_USER_ID)
     except HTTPException:
         raise
     except Exception as exc:
@@ -133,9 +132,9 @@ async def list_research_jobs(conversation_id: str = Query(min_length=1, max_leng
 
 
 @router.get("/api/research/{job_id}")
-async def get_research_job(job_id: str, current_user: dict = Depends(get_current_user)) -> dict:
+async def get_research_job(job_id: str) -> dict:
     _unavailable()
-    job = await asyncio.to_thread(_owned_or_404, job_id, current_user["user_id"])
+    job = await asyncio.to_thread(_owned_or_404, job_id, LOCAL_USER_ID)
     return _snapshot(job)
 
 
@@ -156,18 +155,18 @@ async def _events(job_id: str, user_id: str, last_event_id: str | None) -> Async
 
 
 @router.get("/api/research/{job_id}/events")
-async def research_events(job_id: str, last_event_id: str | None = Header(default=None), current_user: dict = Depends(get_current_user)) -> StreamingResponse:
+async def research_events(job_id: str, last_event_id: str | None = Header(default=None)) -> StreamingResponse:
     _unavailable()
-    await asyncio.to_thread(_owned_or_404, job_id, current_user["user_id"])
-    return StreamingResponse(_events(job_id, current_user["user_id"], last_event_id), media_type="text/event-stream", headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no", "Connection": "keep-alive"})
+    await asyncio.to_thread(_owned_or_404, job_id, LOCAL_USER_ID)
+    return StreamingResponse(_events(job_id, LOCAL_USER_ID, last_event_id), media_type="text/event-stream", headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no", "Connection": "keep-alive"})
 
 
 @router.post("/api/research/{job_id}/cancel")
-async def cancel_research_job(job_id: str, current_user: dict = Depends(get_current_user)) -> dict:
+async def cancel_research_job(job_id: str) -> dict:
     _unavailable()
-    await asyncio.to_thread(_owned_or_404, job_id, current_user["user_id"])
+    await asyncio.to_thread(_owned_or_404, job_id, LOCAL_USER_ID)
     try:
-        cancelled = await asyncio.to_thread(repository.request_cancel, job_id, current_user["user_id"])
+        cancelled = await asyncio.to_thread(repository.request_cancel, job_id, LOCAL_USER_ID)
     except Exception as exc:
         raise HTTPException(status_code=503, detail={"code": "research_unavailable", "message": "Pembatalan tidak dapat disimpan."}) from exc
     if not cancelled:

@@ -18,8 +18,6 @@ from fastapi.testclient import TestClient
 
 
 _OFFLINE_ENV: dict[str, str] = {
-    "SUPABASE_URL": "http://127.0.0.1:9",
-    "SUPABASE_SERVICE_ROLE_KEY": "aaaa.bbbb.cccc",
     "GEMINI_API_KEY": "offline-dummy-key",
     "TAVILY_API_KEY": "",
     "HTTP_PROXY": "http://127.0.0.1:9",
@@ -32,10 +30,6 @@ _OFFLINE_ENV: dict[str, str] = {
 _SWEEPER_NAMES: tuple[str] = ("ai_status_sweeper",)
 _SWEEPER_ENV_NAMES: tuple[str] = ("AI_STATUS_SWEEP_ENABLED",)
 _COMMIT: str = "phase-252-offline-commit"
-_fake_supabase: mock.Mock = mock.Mock(name="supabase_lifespan_offline")
-_fake_supabase.table.side_effect = AssertionError("Uji lifespan tidak boleh membaca Supabase.")
-_fake_supabase.rpc.side_effect = AssertionError("Uji lifespan tidak boleh memanggil RPC Supabase.")
-_fake_supabase.auth.get_user.side_effect = AssertionError("Uji lifespan tidak memakai autentikasi nyata.")
 _fake_gemini: mock.Mock = mock.Mock(name="gemini_lifespan_offline")
 _fake_gemini.models.generate_content.side_effect = AssertionError("Uji lifespan tidak boleh memanggil Gemini.")
 _fake_gemini.models.generate_content_stream.side_effect = AssertionError("Uji lifespan tidak boleh memakai stream Gemini.")
@@ -44,7 +38,6 @@ _fake_gemini.models.generate_content_stream.side_effect = AssertionError("Uji li
 with (
     mock.patch.dict(os.environ, _OFFLINE_ENV),
     mock.patch("dotenv.load_dotenv", return_value=False),
-    mock.patch("supabase.create_client", return_value=_fake_supabase),
     mock.patch("google.genai.Client", return_value=_fake_gemini),
 ):
     import main

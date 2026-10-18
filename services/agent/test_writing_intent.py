@@ -112,13 +112,10 @@ class WritingIntentTests(unittest.TestCase):
                 self.assertEqual(plan.response_intent, "code")
                 self.assertNotIn(WRITING_CHECK, plan.completion_checks)
 
-    def test_file_works_casual_and_concept_rules_keep_priority(self) -> None:
+    def test_file_casual_and_concept_rules_keep_priority(self) -> None:
         message = CASES["ST-POL07-001"]["turns"][0]
         for intent, expected in (
             ("FILE_ANALYSIS", "file_analysis"),
-            ("REMINDER_QUERY", "works_data"),
-            ("TASK_QUERY", "works_data"),
-            ("CALENDAR_QUERY", "works_data"),
             ("CASUAL_CHAT", "casual"),
         ):
             with self.subTest(intent=intent):

@@ -2,7 +2,6 @@
 
 import asyncio
 
-from auth import get_current_user
 from conversations import (
     fork_conversation_from_message,
     get_active_path,
@@ -10,7 +9,8 @@ from conversations import (
     get_owned_message,
     set_active_branch,
 )
-from fastapi import APIRouter, Depends, HTTPException
+from config import LOCAL_USER_ID
+from fastapi import APIRouter, HTTPException
 from schemas import ConversationTreeTargetRequest
 from tree_mode import enabled as tree_mode_enabled
 
@@ -26,10 +26,9 @@ def _require_tree() -> None:
 async def activate_branch(
     conversation_id: str,
     body: ConversationTreeTargetRequest,
-    current_user: dict = Depends(get_current_user),
 ) -> dict:
     _require_tree()
-    await asyncio.to_thread(get_owned_message, conversation_id, body.message_id, current_user["user_id"])
+    await asyncio.to_thread(get_owned_message, conversation_id, body.message_id, LOCAL_USER_ID)
     leaf = await asyncio.to_thread(set_active_branch, conversation_id, body.message_id)
     if not leaf:
         raise HTTPException(status_code=422, detail={"code": "invalid_branch_target", "message": "Pesan bukan target cabang yang valid."})
@@ -41,12 +40,11 @@ async def activate_branch(
 async def fork_branch(
     conversation_id: str,
     body: ConversationTreeTargetRequest,
-    current_user: dict = Depends(get_current_user),
 ) -> dict:
     _require_tree()
-    conversation = await asyncio.to_thread(get_or_create_conversation, conversation_id, current_user["user_id"])
-    await asyncio.to_thread(get_owned_message, conversation_id, body.message_id, current_user["user_id"])
-    result = await asyncio.to_thread(fork_conversation_from_message, conversation, body.message_id, current_user["user_id"])
+    conversation = await asyncio.to_thread(get_or_create_conversation, conversation_id, LOCAL_USER_ID)
+    await asyncio.to_thread(get_owned_message, conversation_id, body.message_id, LOCAL_USER_ID)
+    result = await asyncio.to_thread(fork_conversation_from_message, conversation, body.message_id, LOCAL_USER_ID)
     return {
         "conversation_id": result["conversation"]["id"],
         "title": result["conversation"].get("title"),

@@ -57,25 +57,6 @@ def _dedupe_by_key(items: list, key: str) -> list:
     return deduped
 
 
-def _build_sources(rag_result) -> Optional[list]:
-    """Ringkasan item RAG untuk Panel Sumber di klien (subset field, hindari data internal)."""
-    if not rag_result or not getattr(rag_result, "found", False):
-        return None
-    items = []
-    for item in (rag_result.data or []):
-        items.append({
-            "id": item.get("id"),
-            "title": item.get("title"),
-            "course": item.get("course"),
-            "category": item.get("category"),
-            "day_label": item.get("day_label"),
-            "date_label": item.get("date_label"),
-            "time_label": item.get("time_label"),
-            "location": item.get("location"),
-        })
-    return items or None
-
-
 def _maybe_generate_title(
     conversation_id: str,
     user_message: str,

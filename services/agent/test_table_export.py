@@ -12,10 +12,6 @@ from openpyxl import load_workbook
 from table_export import table_to_xlsx_bytes
 
 
-_fake_supabase = mock.Mock(name="supabase_offline")
-_fake_supabase.table.side_effect = AssertionError("Ekspor tidak boleh mengakses Supabase.")
-_fake_supabase.rpc.side_effect = AssertionError("Ekspor tidak boleh mengakses RPC Supabase.")
-_fake_supabase.auth.get_user.side_effect = AssertionError("Autentikasi harus dipalsukan.")
 _fake_gemini = mock.Mock(name="gemini_offline")
 _fake_gemini.models.generate_content.side_effect = AssertionError("Ekspor tidak boleh memanggil Gemini.")
 _fake_gemini.models.generate_content_stream.side_effect = AssertionError("Ekspor tidak boleh memanggil Gemini.")
@@ -23,11 +19,9 @@ _fake_gemini.models.generate_content_stream.side_effect = AssertionError("Ekspor
 # Env dummy disediakan perintah uji; .env dan klien layanan asli tidak digunakan.
 with (
     mock.patch("dotenv.load_dotenv", return_value=False),
-    mock.patch("supabase.create_client", return_value=_fake_supabase),
     mock.patch("google.genai.Client", return_value=_fake_gemini),
 ):
     import main
-    import auth
     from routers import exports as export_routes
 
 
@@ -67,12 +61,6 @@ class TableExportEndpointTests(unittest.TestCase):
     def setUp(self) -> None:
         stack = ExitStack()
         self.addCleanup(stack.close)
-        stack.enter_context(
-            mock.patch.dict(
-                main.app.dependency_overrides,
-                {auth.get_current_user: lambda: {"user_id": "offline-user"}},
-            )
-        )
         stack.enter_context(mock.patch.object(main, "ai_status_sweep_enabled", return_value=False))
         self.client = stack.enter_context(TestClient(main.app))
 

@@ -21,8 +21,6 @@ from unittest import mock
 import uvicorn
 
 _OFFLINE_ENV: dict[str, str] = {
-    "SUPABASE_URL": "http://127.0.0.1:9",
-    "SUPABASE_SERVICE_ROLE_KEY": "aaaa.bbbb.cccc",
     "GEMINI_API_KEY": "offline-dummy-key",
     "TAVILY_API_KEY": "",
     "HTTP_PROXY": "http://127.0.0.1:9",
@@ -31,10 +29,6 @@ _OFFLINE_ENV: dict[str, str] = {
     "no_proxy": "127.0.0.1,localhost",
     "PYTHON_DOTENV_DISABLED": "1",
 }
-_fake_supabase: mock.Mock = mock.Mock()
-_fake_supabase.table.side_effect = AssertionError("Query Supabase belum dipalsukan.")
-_fake_supabase.rpc.side_effect = AssertionError("RPC Supabase belum dipalsukan.")
-_fake_supabase.auth.get_user.side_effect = AssertionError("Validasi token belum dipalsukan.")
 _fake_gemini: mock.Mock = mock.Mock()
 _fake_gemini.models.generate_content.side_effect = AssertionError("Panggilan Gemini belum dipalsukan.")
 _fake_gemini.models.generate_content_stream.side_effect = AssertionError(
@@ -45,10 +39,8 @@ _fake_gemini.models.generate_content_stream.side_effect = AssertionError(
 with (
     mock.patch.dict(os.environ, _OFFLINE_ENV),
     mock.patch("dotenv.load_dotenv", return_value=False),
-    mock.patch("supabase.create_client", return_value=_fake_supabase),
     mock.patch("google.genai.Client", return_value=_fake_gemini),
 ):
-    import auth
     import gemini_client
     import main
     from routers import chat_actions as action_routes
@@ -60,7 +52,6 @@ with (
 class SynchronousHandlerTests(unittest.TestCase):
     def test_dependencies_and_handlers_are_synchronous(self) -> None:
         targets: tuple[Callable[..., Any], ...] = (
-            auth.get_current_user,
             tts_routes.text_to_speech,
             reminder_routes.quick_create_reminder,
             action_routes.chat_action_response,
@@ -160,9 +151,6 @@ class EventLoopResponsivenessTests(unittest.TestCase):
             tts_thread: threading.Thread | None = None
             with (
                 mock.patch.object(tts_routes, "generate_speech", side_effect=slow_generate_speech) as speech,
-                mock.patch.dict(
-                    main.app.dependency_overrides, {auth.get_current_user: offline_user}
-                ),
             ):
                 server_thread.start()
                 try:

@@ -27,7 +27,6 @@ from response_planner import (
     _split_explicit_parts,
 )
 
-WORKS_INTENTS = {"REMINDER_QUERY", "TASK_QUERY", "CALENDAR_QUERY"}
 
 # Sinyal konflik sumber/instruksi: dua dokumen, "konflik", instruksi baru yang menimpa, dsb.
 _CONFLICT_CUE_RE = re.compile(
@@ -105,10 +104,7 @@ def build_task_profile(
     brevity = _brevity(text, complexity, subquestions, prefers_brief, intent)
 
     reasons: list[str] = []
-    if intent in WORKS_INTENTS:
-        task_class = "works_data"
-        reasons.append(f"intent={intent}")
-    elif groups:
+    if groups:
         task_class = "high_risk"
         reasons.append("risiko=" + ",".join(sorted(groups)))
     elif current == "current_required" and not has_file:

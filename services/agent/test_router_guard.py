@@ -1,9 +1,12 @@
-"""Tes guard router: permintaan umum dan payload teks tidak memicu data Works.
+"""Tes guard router: intent agenda kelas (REMINDER/TASK/CALENDAR_QUERY) sudah dihapus dan tidak boleh muncul lagi.
 
 Tanpa jaringan/API. Jalankan dari Backend/ai: python test_router_guard.py
 """
 
-from router import classify_message, instruction_part
+import router
+from router import classify_message
+
+REMOVED_INTENTS = {"REMINDER_QUERY", "TASK_QUERY", "CALENDAR_QUERY"}
 
 
 def _intent(message: str) -> str:
@@ -19,32 +22,14 @@ def test_payload_terjemahan_tidak_memicu_data_works() -> None:
         "Parafrase: deadline tugas minggu ini sudah dekat",
     ):
         hasil = classify_message(message)
-        assert hasil.intent not in {"REMINDER_QUERY", "TASK_QUERY", "CALENDAR_QUERY"}, message
+        assert hasil.intent not in REMOVED_INTENTS, message
         assert hasil.needs_works_data is False, message
-
-
-def test_terjemahan_tanpa_payload_yang_bicara_data_works_tetap_works() -> None:
-    assert _intent("Terjemahkan jadwal saya besok ke Inggris") == "REMINDER_QUERY"
-
-
-def test_instruksi_works_biasa_tidak_berubah() -> None:
-    assert _intent("apa agenda saya besok?") == "REMINDER_QUERY"
-    assert _intent("Apa tugas saya besok?") == "REMINDER_QUERY"
-    assert _intent("tugas saya yang belum selesai apa?") == "TASK_QUERY"
-    assert _intent("Ringkas tugas saya minggu ini") == "REMINDER_QUERY"
-    assert _intent("apa itu tugas akhir?") == "GENERAL_KNOWLEDGE"
 
 
 def test_intent_non_works_tidak_berubah() -> None:
     assert _intent("apa bunyi hukum Newton 1?") == "GENERAL_KNOWLEDGE"
     assert _intent("halo, apa kabar?") == "CASUAL_CHAT"
     assert _intent("") == "GENERAL_KNOWLEDGE"
-
-
-def test_instruction_part() -> None:
-    assert instruction_part("terjemahkan ke inggris: saya besok") == "terjemahkan ke inggris"
-    assert instruction_part("apa agenda saya besok?") == "apa agenda saya besok?"
-    assert instruction_part("terjemahkan jadwal saya besok") == "terjemahkan jadwal saya besok"
 
 
 def test_phase216_permintaan_umum_tidak_memicu_data_works() -> None:
@@ -75,60 +60,32 @@ def test_phase216_permintaan_umum_tidak_memicu_data_works() -> None:
     for number, message in enumerate(messages, 1):
         hasil = classify_message(message)
         assert hasil.needs_works_data is False, (number, message, hasil.intent)
-        assert hasil.intent not in {"REMINDER_QUERY", "TASK_QUERY", "CALENDAR_QUERY"}, (number, message)
+        assert hasil.intent not in REMOVED_INTENTS, (number, message)
 
 
-def test_phase216_permintaan_data_works_tetap_terdeteksi() -> None:
+def test_permintaan_agenda_dulu_kini_menjadi_intent_biasa() -> None:
+    """Pesan yang dulu memicu retrieval agenda kelas sekarang diklasifikasi sebagai chat biasa (tool reminder tetap tersedia)."""
     for message in (
-        "Tolong atur alarm di ponsel saya untuk pukul 06.00 besok.",
+        "apa agenda saya besok?",
+        "Tugas saya apa saja yang belum selesai?",
         "Ingatkan saya rapat jam 9 besok",
-        "Ada deadline apa minggu ini?",
         "Tampilkan agenda minggu depan",
-        "Kapan deadline laporan praktikum saya?",
-        "Buat pengingat kumpul laporan hari Jumat",
+        "Jadwal kuliahku hari Kamis apa saja?",
     ):
         hasil = classify_message(message)
-        assert hasil.intent == "REMINDER_QUERY", (message, hasil.intent)
-        assert hasil.needs_works_data is True, message
-    hasil = classify_message("Jadwal kuliahku hari Kamis apa saja?")
-    assert hasil.intent in {"REMINDER_QUERY", "CALENDAR_QUERY"}, hasil.intent
-    assert hasil.needs_works_data is True
-    hasil = classify_message("Tampilkan daftar tugas saya")
-    assert hasil.intent == "TASK_QUERY", hasil.intent
-    assert hasil.needs_works_data is True
-    hasil = classify_message("Jadwal saya padat minggu ini, gimana cara mengatur waktu?")
-    assert hasil.intent in {"REMINDER_QUERY", "TASK_QUERY", "CALENDAR_QUERY"}, hasil.intent
-    assert hasil.needs_works_data is True
+        assert hasil.intent not in REMOVED_INTENTS, (message, hasil.intent)
+        assert hasil.needs_works_data is False, message
 
 
-def test_payload_transformasi_dan_ekstraksi_tidak_memicu_data_works() -> None:
-    for verb in (
-        "perbaiki", "rapikan", "sunting", "koreksi", "ringkas", "rangkum",
-        "ambil", "ekstrak", "kelompokkan", "ubah", "tuliskan",
-    ):
-        instruction = f"dari catatan ini, {verb} teks berikut"
-        for payload in (
-            ": jadwal saya besok dan tugas saya",
-            ' "jadwal saya besok dan tugas saya"',
-            " 'jadwal saya besok dan tugas saya'",
-            " \u201cjadwal saya besok dan tugas saya\u201d",
-            " \u2018jadwal saya besok dan tugas saya\u2019",
-        ):
-            message = instruction + payload
-            assert instruction_part(message).strip() == instruction, message
-            assert classify_message(message).needs_works_data is False, message
-    # Kata transformasi yang hanya berada dalam payload bukan instruksi.
-    message = 'apa agenda saya besok? "ringkas teks ini"'
-    assert instruction_part(message) == message
+def test_modul_router_tidak_lagi_mengekspor_simbol_agenda_kelas() -> None:
+    for name in ("WORKS_INTENTS", "is_works_data_request", "instruction_part", "REMINDER_KEYWORDS", "TASK_KEYWORDS", "CALENDAR_KEYWORDS"):
+        assert not hasattr(router, name), name
 
 
 if __name__ == "__main__":
     test_payload_terjemahan_tidak_memicu_data_works()
-    test_terjemahan_tanpa_payload_yang_bicara_data_works_tetap_works()
-    test_instruksi_works_biasa_tidak_berubah()
     test_intent_non_works_tidak_berubah()
-    test_instruction_part()
     test_phase216_permintaan_umum_tidak_memicu_data_works()
-    test_phase216_permintaan_data_works_tetap_terdeteksi()
-    test_payload_transformasi_dan_ekstraksi_tidak_memicu_data_works()
+    test_permintaan_agenda_dulu_kini_menjadi_intent_biasa()
+    test_modul_router_tidak_lagi_mengekspor_simbol_agenda_kelas()
     print("OK")

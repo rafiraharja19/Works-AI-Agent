@@ -142,12 +142,12 @@ prompt memerintahkan model menandai hasil sebagai belum terverifikasi.
 
 Manifest: `Backend/ai/evaluation/prompt_target.json`.
 
-- Legacy version: `phase3-2.7.2`
-- Legacy SHA-256: `334db1a26b698af680caa0c2842a8a37e7d246a3b9bead629d05107f9761567e`
+- Legacy version: `phase3-2.7.3`
+- Legacy SHA-256: `e3170a1be2a90ef8a279b99033ccd5bc099aa2daa1953b8f535895c643476084`
 - Legacy target base: 7.807 karakter; dynamic: 37.734 karakter
 - Legacy base: 9.668 karakter
 - Rich version: `4.0.0`; planner `4.1.0` (Phase 291: target panjang `detailed` 600-900 / `exhaustive` 1.000-1.500 kata prosa, di bawah 450/800 = terlalu pendek; tidak mengubah hash target prompt).
-- Rich SHA-256: `b38e876ffb3534fb6eeaa32c6f786655f8df3a3a1ffc3411882b1ffad4c93f94`.
+- Rich SHA-256: `2ac5ad0301621ba5db1cf0fb2a21ffd9e59c1b59df7ead145c6244ea0def827a`.
   Dihitung ulang dari literal sumber dan transformasi deterministik menggunakan JavaScript;
   metode yang sama mereproduksi hash legacy. Konfirmasi melalui Python tetap gate Claude.
 - Hash rich dihitung oleh `compute_prompt_target_hash(depth_policy="rich")` dari version,

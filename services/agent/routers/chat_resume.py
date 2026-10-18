@@ -1,13 +1,12 @@
 """Endpoint lanjutan ask_user_question: `POST /api/chat/ask-user-response` (Phase 266)."""
 
 import asyncio
-from auth import get_current_user
 from chat_pipeline.resume_response import _prepare_ask_user_response, _stream_ask_user_response
+from config import LOCAL_USER, LOCAL_USER_ID
 from fastapi import APIRouter, Header, HTTPException
 from conversations import get_active_path, get_or_create_conversation
 from pending_tool_calls import load_conversation_pending_question, public_pending_question
 from tree_mode import enabled as tree_mode_enabled
-from fastapi import Depends
 from fastapi.responses import StreamingResponse
 from schemas import AskUserQuestionResponseRequest
 from response_segments import negotiate_protocol
@@ -30,26 +29,25 @@ def _read_pending_question(conversation_id: str, user_id: str) -> dict:
 
 
 @router.get("/api/conversations/{conversation_id}/pending-question")
-async def conversation_pending_question(conversation_id: str, current_user: dict = Depends(get_current_user)) -> dict:
+async def conversation_pending_question(conversation_id: str) -> dict:
     """Discovery read-only terikat pemilik dan jalur aktif; tidak mengekspos checkpoint privat."""
-    return await asyncio.to_thread(_read_pending_question, conversation_id, current_user["user_id"])
+    return await asyncio.to_thread(_read_pending_question, conversation_id, LOCAL_USER_ID)
 
 
 @router.post("/api/chat/ask-user-response")
 async def chat_ask_user_response(
     body: AskUserQuestionResponseRequest,
-    current_user: dict = Depends(get_current_user),
     x_response_protocol: str | None = Header(default=None),
 ):
     """Lanjutkan turn yang dijeda tool ask_user_question setelah user menjawab."""
 
-    pending = await asyncio.to_thread(_prepare_ask_user_response, body, current_user)
+    pending = await asyncio.to_thread(_prepare_ask_user_response, body, LOCAL_USER)
 
     return StreamingResponse(
         _stream_ask_user_response(
             pending=pending,
             answers=[answer.model_dump() for answer in body.answers],
-            current_user=current_user,
+            current_user=LOCAL_USER,
             protocol_version=negotiate_protocol(x_response_protocol),
         ),
         media_type="text/event-stream",

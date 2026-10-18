@@ -9,7 +9,6 @@ from unittest import mock
 
 import httpx
 from fastapi import HTTPException
-import auth
 import main
 import pending_tool_calls as pending
 from routers import chat_resume as route
@@ -118,11 +117,9 @@ class PendingQuestionMetadataTests(unittest.TestCase):
 
 
 class PendingQuestionEndpointTests(unittest.TestCase):
-    def request(self, *, enabled=True, conversation=CONVERSATION, row=None, error=None, authenticate=True):
+    def request(self, *, enabled=True, conversation=CONVERSATION, row=None, error=None):
         async def run():
-            overrides = {auth.get_current_user: lambda: {"user_id": "owner"}} if authenticate else {}
-            with mock.patch.dict(main.app.dependency_overrides, overrides, clear=True), \
-                 mock.patch.object(route, "tree_mode_enabled", return_value=enabled), \
+            with mock.patch.object(route, "tree_mode_enabled", return_value=enabled), \
                  mock.patch.object(route, "get_or_create_conversation", side_effect=error, return_value=conversation), \
                  mock.patch.object(route, "load_conversation_pending_question", return_value=row) as load, \
                  mock.patch.object(route, "get_active_path", return_value=PATH):
@@ -130,11 +127,6 @@ class PendingQuestionEndpointTests(unittest.TestCase):
                     response = await client.get("/api/conversations/c1/pending-question")
                 return response, load
         return asyncio.run(run())
-
-    def test_bearer_auth_is_required(self):
-        response, load = self.request(authenticate=False)
-        self.assertEqual(response.status_code, 401)
-        load.assert_not_called()
 
     def test_tree_disabled_before_lookup(self):
         response, load = self.request(enabled=False)
@@ -157,7 +149,7 @@ class PendingQuestionEndpointTests(unittest.TestCase):
             self.assertEqual(response.status_code, 200)
             self.assertEqual(response.json()["conversation_id"], "c1")
             self.assertEqual(response.json()["pending_question"] is None, row is None)
-            load.assert_called_once_with("owner", "c1")
+            load.assert_called_once_with("local", "c1")
 
 
 class PendingQuestionResumeTests(unittest.TestCase):
@@ -169,7 +161,7 @@ class PendingQuestionResumeTests(unittest.TestCase):
              mock.patch.object(resume, "claim_pending_tool_call", self.claim), \
              mock.patch("tree_mode.enabled", return_value=tree):
             body = AskUserQuestionResponseRequest(pending_id="p1", answers=[{"question": "Jadwal?", "selected": ["Pagi"]}])
-            return resume._prepare_ask_user_response(body, {"user_id": "owner"})
+            return resume._prepare_ask_user_response(body, {"user_id": "local"})
 
     def test_leaf_changed_before_resume_rejects_before_claim(self):
         with self.assertRaises(HTTPException) as error:
@@ -187,7 +179,7 @@ class PendingQuestionResumeTests(unittest.TestCase):
         result = self.prepare()
         self.assertEqual(result["state"]["tree_expected_leaf_id"], "a1")
         self.claim.assert_called_once_with(
-            "owner", "p1", conversation_id="c1",
+            "local", "p1", conversation_id="c1",
             expected_tree={"conversation_id": "c1", "tree_parent_id": "u1", "tree_expected_leaf_id": "a1"},
         )
 

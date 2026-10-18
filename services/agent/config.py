@@ -11,11 +11,13 @@ load_dotenv()
 
 
 # =========================
-# Supabase
+# Pengguna tunggal (aplikasi lokal)
 # =========================
 
-SUPABASE_URL = os.getenv("SUPABASE_URL")
-SUPABASE_SERVICE_ROLE_KEY = os.getenv("SUPABASE_SERVICE_ROLE_KEY")
+# Works dipakai satu orang tanpa login. Banyak fungsi masih menerima parameter `user_id`
+# (sisa desain multi-pengguna); nilainya selalu ini sampai parameter itu dihapus bertahap.
+LOCAL_USER_ID = "local"
+LOCAL_USER = {"user_id": LOCAL_USER_ID, "email": None, "roles": []}
 
 
 # =========================
@@ -35,12 +37,6 @@ TAVILY_API_KEY = os.getenv("TAVILY_API_KEY")
 # =========================
 # Validation
 # =========================
-
-if not SUPABASE_URL:
-    raise RuntimeError("SUPABASE_URL belum diset")
-
-if not SUPABASE_SERVICE_ROLE_KEY:
-    raise RuntimeError("SUPABASE_SERVICE_ROLE_KEY belum diset")
 
 if not GEMINI_API_KEY:
     raise RuntimeError("GEMINI_API_KEY belum diset")

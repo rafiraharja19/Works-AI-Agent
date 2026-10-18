@@ -17,8 +17,6 @@ from resume_guard import validate_resumable_state
 
 
 _OFFLINE_ENV = {
-    "SUPABASE_URL": "http://127.0.0.1:9",
-    "SUPABASE_SERVICE_ROLE_KEY": "aaaa.bbbb.cccc",
     "GEMINI_API_KEY": "offline-dummy-key",
     "TAVILY_API_KEY": "",
     "HTTP_PROXY": "http://127.0.0.1:9",
@@ -27,9 +25,6 @@ _OFFLINE_ENV = {
     "PYTHONDONTWRITEBYTECODE": "1",
     "AI_RESPONSE_TELEMETRY_ENABLED": "false",
 }
-_fake_supabase = mock.Mock()
-_fake_supabase.table.side_effect = AssertionError("Query Supabase belum dipalsukan.")
-_fake_supabase.rpc.side_effect = AssertionError("RPC Supabase belum dipalsukan.")
 _fake_gemini = mock.Mock()
 _fake_gemini.models.generate_content_stream.side_effect = AssertionError(
     "Panggilan Gemini belum dipalsukan."
@@ -39,11 +34,9 @@ _fake_gemini.models.generate_content_stream.side_effect = AssertionError(
 with (
     mock.patch.dict(os.environ, _OFFLINE_ENV),
     mock.patch("dotenv.load_dotenv", return_value=False),
-    mock.patch("supabase.create_client", return_value=_fake_supabase),
     mock.patch("google.genai.Client", return_value=_fake_gemini),
 ):
     import main
-    import auth
     import conversations
     import pending_tool_calls
 
@@ -365,9 +358,6 @@ class AskUserResponseEndpointTests(unittest.TestCase):
         stack = ExitStack()
         self.addCleanup(stack.close)
         stack.enter_context(mock.patch.dict(os.environ, _OFFLINE_ENV))
-        stack.enter_context(
-            mock.patch.dict(main.app.dependency_overrides, {auth.get_current_user: lambda: {"user_id": "u1"}})
-        )
         self.pending = {
             "id": "p1",
             "conversation_id": "c1",
@@ -404,7 +394,7 @@ class AskUserResponseEndpointTests(unittest.TestCase):
         response = self.client.post("/api/chat/ask-user-response", json=self.body)
         self.assertEqual(response.status_code, 404)
         self.assertEqual(response.json()["detail"], "Pertanyaan ini tidak ditemukan atau sudah tidak berlaku.")
-        self.load.assert_called_once_with("u1", "p1")
+        self.load.assert_called_once_with("local", "p1")
         self.claim.assert_not_called()
         self.conversation.assert_not_called()
         self.resume.assert_not_called()
@@ -413,7 +403,7 @@ class AskUserResponseEndpointTests(unittest.TestCase):
         self.claim.side_effect = lambda *a, **k: None
         response = self.client.post("/api/chat/ask-user-response", json=self.body)
         self.assertEqual(response.status_code, 404)
-        self.claim.assert_called_once_with("u1", "p1", conversation_id="c1")
+        self.claim.assert_called_once_with("local", "p1", conversation_id="c1")
         self.resume.assert_not_called()
 
     def test_claim_in_progress_returns_409(self) -> None:
@@ -445,7 +435,7 @@ class AskUserResponseEndpointTests(unittest.TestCase):
             response = self.client.post("/api/chat/ask-user-response", json=self.body)
         self.assertEqual(response.status_code, 200)
         self.assertEqual(self.frames(response)[-1]["type"], "error")
-        self.release.assert_called_once_with("u1", "c1", "p1", "a1")
+        self.release.assert_called_once_with("local", "c1", "p1", "a1")
         # The failure is injected at the transactional finalizer itself; the
         # fixture-level mock is deliberately bypassed by this test.
         self.finalize.assert_not_called()
@@ -460,7 +450,7 @@ class AskUserResponseEndpointTests(unittest.TestCase):
         deadline = time.monotonic() + 2
         while not self.release.called and time.monotonic() < deadline:
             time.sleep(0.01)
-        self.release.assert_called_once_with("u1", "c1", "p1", "a1")
+        self.release.assert_called_once_with("local", "c1", "p1", "a1")
         self.finalize.assert_not_called()
 
     def test_invalid_model_returns_400_without_resume(self) -> None:
@@ -490,7 +480,7 @@ class AskUserResponseEndpointTests(unittest.TestCase):
         self.conversation.side_effect = HTTPException(status_code=404, detail="Percakapan tidak ditemukan.")
         response = self.client.post("/api/chat/ask-user-response", json=self.body)
         self.assertEqual(response.status_code, 404)
-        self.conversation.assert_called_once_with(conversation_id="c1", user_id="u1")
+        self.conversation.assert_called_once_with(conversation_id="c1", user_id="local")
         self.resume.assert_not_called()
 
     def test_empty_conversation_never_creates_a_conversation(self) -> None:
@@ -507,7 +497,7 @@ class AskUserResponseEndpointTests(unittest.TestCase):
         response = self.client.post("/api/chat/ask-user-response", json=self.body)
         self.assertEqual(response.status_code, 200)
         self.assertTrue(response.headers["content-type"].startswith("text/event-stream"))
-        self.conversation.assert_called_once_with(conversation_id="c1", user_id="u1")
+        self.conversation.assert_called_once_with(conversation_id="c1", user_id="local")
         self.resume.assert_called_once()
         state = self.resume.call_args.kwargs["resumable_state"]
         self.assertIsNot(state, original_state)
@@ -527,7 +517,7 @@ class AskUserResponseEndpointTests(unittest.TestCase):
         second = self.client.post("/api/chat/ask-user-response", json=self.body)
         self.assertEqual(first.status_code, 200)
         self.assertEqual(second.status_code, 404)
-        self.assertEqual(self.claim.call_args_list, [mock.call("u1", "p1", conversation_id="c1"), mock.call("u1", "p1", conversation_id="c1")])
+        self.assertEqual(self.claim.call_args_list, [mock.call("local", "p1", conversation_id="c1"), mock.call("local", "p1", conversation_id="c1")])
         # Kepemilikan dicek sebelum klaim, jadi request kedua juga memeriksanya.
         self.assertEqual(self.conversation.call_count, 2)
         self.resume.assert_called_once()

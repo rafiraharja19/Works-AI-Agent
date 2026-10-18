@@ -1,14 +1,14 @@
 """Endpoint chat SSE: `POST /api/chat/stream` (Phase 266)."""
 
 import asyncio
-from auth import get_current_user
 from chat_pipeline.stream_response import (
     _cleanup_chat_preparation,
     _prepare_chat_stream,
     _stream_chat_response,
 )
+from config import LOCAL_USER
 from fastapi import APIRouter
-from fastapi import Depends, File, Form, Header, UploadFile
+from fastapi import File, Form, Header, UploadFile
 from fastapi.responses import StreamingResponse
 from typing import Optional
 
@@ -32,7 +32,6 @@ async def chat_stream(
     side_anchor: str = Form(default=None),
     side_history: str = Form(default=None),
     x_response_protocol: Optional[str] = Header(default=None),
-    current_user: dict = Depends(get_current_user),
 ) -> StreamingResponse:
     """
     Endpoint chat SSE khusus kontrak FE-2.
@@ -60,7 +59,7 @@ async def chat_stream(
         user_name=user_name,
         repair_hint=repair_hint,
         x_response_protocol=x_response_protocol,
-        current_user=current_user,
+        current_user=LOCAL_USER,
         regenerate_of=regenerate_of,
         edit_of=edit_of,
         side_chat_of=side_chat_of,

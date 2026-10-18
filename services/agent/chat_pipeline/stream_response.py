@@ -29,7 +29,6 @@ from chat_pipeline.files import (
 )
 from chat_pipeline.helpers import (
     WEB_SEARCH_TOOL_NAMES,
-    _build_sources,
     _dedupe_by_key,
     _make_agentic_dispatcher,
     _maybe_generate_title,
@@ -65,8 +64,6 @@ from pending_tool_calls import save_pending_tool_call
 from prompt_builder import build_prompt, build_repair_block, parse_repair_hint
 from response_outline import enabled as outline_enabled, validate_outline
 from quality_gate import GateDecision, gated_agentic_stream
-from rag import retrieve_for_intent
-from resource_policy import REMINDERS_POLICY, is_authorized
 from response_habit import prefers_brief_for_user
 from response_segments import negotiate_protocol
 from request_context import begin_provider_call_count
@@ -215,28 +212,8 @@ async def _stream_chat_response(
         )
         telemetry.record_context(context)
 
-        rag_result = None
         stages = ["routing", "context"]
         calc_flow: dict = {}  # Calc v2: ringkasan tool/pemulihan untuk telemetri
-
-        if route.needs_works_data:
-            yield _sse({"type": "status", "stage": "rag"})
-
-            if route.intent == "REMINDER_QUERY" and not is_authorized(
-                REMINDERS_POLICY,
-                current_user,
-            ):
-                raise HTTPException(
-                    status_code=403,
-                    detail="Not authorized to access reminders.",
-                )
-
-            rag_result = await asyncio.to_thread(retrieve_for_intent,
-                intent=route.intent,
-                query=message,
-                user_id=current_user["user_id"],
-            )
-            stages.append("rag")
 
         # Ingatan file: daftar file tersimpan percakapan ini (bukan incognito).
         stored_files = (
@@ -259,7 +236,6 @@ async def _stream_chat_response(
             message=message,
             route=route,
             context=context,
-            rag_result=rag_result,
             user_name=user_name,
             file_context=file_context,
             stored_files_text=format_stored_files_block(stored_files),
@@ -638,7 +614,7 @@ async def _stream_chat_response(
         if artifacts_list:
             stages.append("artifact")
 
-        sources = _build_sources(rag_result)
+        sources = None  # Panel Sumber agenda kelas dihapus bersama rag.py; kunci SSE/DB dipertahankan
         yield _sse({"type": "status", "stage": "saving"})
         stages.append("saving")
 

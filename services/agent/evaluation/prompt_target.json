@@ -1,13 +1,13 @@
 {
   "schema_version": "1.0.0",
-  "prompt_version": "phase3-2.7.2",
-  "prompt_hash": "334db1a26b698af680caa0c2842a8a37e7d246a3b9bead629d05107f9761567e",
-  "frozen_at_utc": "2026-10-04T15:18:16.636830Z",
-  "legacy_base_chars": 9662,
-  "target_base_chars": 7801,
+  "prompt_version": "phase3-2.7.3",
+  "prompt_hash": "e3170a1be2a90ef8a279b99033ccd5bc099aa2daa1953b8f535895c643476084",
+  "frozen_at_utc": "2026-10-18T00:00:00.000000Z",
+  "legacy_base_chars": 9644,
+  "target_base_chars": 7796,
   "dynamic_instruction_chars": 37734,
   "benchmark_rule": "Phase 4 runners must reject a prompt hash mismatch before sending live requests.",
-  "previous_prompt_version": "phase3-2.7.1",
-  "previous_prompt_hash": "ae0726286c89b28f8279f4882878bf31c1a68c0e60e2c5b539e941159bea62f6",
-  "change_note": "Phase 210: CODE BLOCKS menandai baris yang dirujuk dengan {N} di info string (disorot UI) dan HTML/SVG untuk dilihat ditulis lengkap & mandiri (pratinjau); VISUAL EXPLANATION menambah syarat waveform/timing dan Venn."
+  "previous_prompt_version": "phase3-2.7.2",
+  "previous_prompt_hash": "334db1a26b698af680caa0c2842a8a37e7d246a3b9bead629d05107f9761567e",
+  "change_note": "Fase 1a Works: aturan data aplikasi (RULES 9-14) ditulis ulang tanpa retrieval RAG/Supabase; nama 'Supabase' dihapus dari daftar larangan; bagian 'TAS-KU DATA' di prompt dinamis dan instruksi Works-data dihapus bersama rag.py."
 }

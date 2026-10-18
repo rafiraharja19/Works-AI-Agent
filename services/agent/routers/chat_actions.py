@@ -2,10 +2,10 @@
 
 from action_decisions import claim_decision, finish_decision, get_decision, release_decision
 from app_logging import _log_exception_frames
-from auth import get_current_user
 from conversations import get_owned_message, insert_message, touch_conversation
+from config import LOCAL_USER_ID
 from fastapi import APIRouter
-from fastapi import Depends, HTTPException
+from fastapi import HTTPException
 from schemas import ActionResponseRequest
 from tools_reminders import apply_operation
 
@@ -15,11 +15,10 @@ router = APIRouter()
 @router.post("/api/chat/action-response")
 def chat_action_response(
     body: ActionResponseRequest,
-    current_user: dict = Depends(get_current_user),
 ) -> dict:
     """Eksekusi keputusan user atas artifact action tanpa memanggil Gemini."""
 
-    user_id: str = current_user["user_id"]
+    user_id: str = LOCAL_USER_ID
     message = get_owned_message(
         conversation_id=body.conversation_id,
         message_id=body.message_id,

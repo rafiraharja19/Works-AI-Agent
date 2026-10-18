@@ -1,8 +1,8 @@
 """Endpoint pengingat cepat: `POST /api/reminders/quick-create` (Phase 266)."""
 
-from auth import get_current_user
+from config import LOCAL_USER_ID
 from fastapi import APIRouter
-from fastapi import Depends, HTTPException
+from fastapi import HTTPException
 from schemas import QuickCreateReminderRequest
 from tools_reminders import apply_operation
 
@@ -12,7 +12,6 @@ router = APIRouter()
 @router.post("/api/reminders/quick-create")
 def quick_create_reminder(
     body: QuickCreateReminderRequest,
-    current_user: dict = Depends(get_current_user),
 ):
     """Buat personal_reminder langsung atas inisiatif user (tombol
     'Simpan sebagai tugas' di artifact carousel) -- BUKAN lewat alur
@@ -24,7 +23,7 @@ def quick_create_reminder(
         raise HTTPException(status_code=400, detail="title wajib diisi.")
 
     outcome = apply_operation(
-        current_user["user_id"],
+        LOCAL_USER_ID,
         {
             "kind": "create",
             "resource": "personal_reminder",

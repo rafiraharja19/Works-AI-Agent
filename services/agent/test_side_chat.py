@@ -14,7 +14,6 @@ from fastapi.testclient import TestClient
 
 import main
 import side_chat
-from auth import get_current_user
 from chat_pipeline import stream_response
 from test_support_patching import patch_main
 
@@ -158,9 +157,7 @@ class PinRouterTests(unittest.TestCase):
         self.cid = db.insert("conversations", {})["id"]
         self.assistant = db.insert("messages", {"conversation_id": self.cid, "role": "assistant", "content": "jawab"})["id"]
         self.user = db.insert("messages", {"conversation_id": self.cid, "role": "user", "content": "tanya"})["id"]
-        main.app.dependency_overrides[get_current_user] = lambda: {"user_id": "u1"}
         self.client = TestClient(main.app)
-        self.addCleanup(main.app.dependency_overrides.clear)
 
     def put(self, conversation_id=None, anchor=None, messages=None):
         return self.client.put(

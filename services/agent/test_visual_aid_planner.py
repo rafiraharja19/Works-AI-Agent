@@ -72,9 +72,8 @@ class VisualAidSignalTests(unittest.TestCase):
                 self.assertEqual(p.visual_aid, "none")
                 self.assertNotIn(_VISUAL_COMPLETION_CHECK, p.completion_checks)
 
-    def test_casual_and_works_data_routes_have_no_visual(self):
+    def test_casual_routes_have_no_visual(self):
         self.assertEqual(plan("Jelaskan alur uang bulanan saya", intent="CASUAL_CHAT").visual_aid, "none")
-        self.assertEqual(plan("Jelaskan alur tugas saya minggu ini", intent="TASK_QUERY").visual_aid, "none")
 
     def test_learned_brief_preference_has_no_visual(self):
         self.assertEqual(plan("Jelaskan cara kerja B-tree", prefers_brief=True).visual_aid, "none")

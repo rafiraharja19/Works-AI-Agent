@@ -26,8 +26,6 @@ from upload_limits import (
 
 
 _OFFLINE_ENV: dict[str, str] = {
-    "SUPABASE_URL": "http://127.0.0.1:9",
-    "SUPABASE_SERVICE_ROLE_KEY": "aaaa.bbbb.cccc",
     "GEMINI_API_KEY": "offline-dummy-key",
     "TAVILY_API_KEY": "",
     "HTTP_PROXY": "http://127.0.0.1:9",
@@ -44,10 +42,6 @@ _OFFLINE_ENV: dict[str, str] = {
 }
 _ORIGIN: str = "http://asal.test"
 _JSON_HEADERS: dict[str, str] = {"Content-Type": "application/json"}
-_fake_supabase: mock.Mock = mock.Mock(name="supabase_offline")
-_fake_supabase.table.side_effect = AssertionError("Uji body tidak boleh mengakses Supabase.")
-_fake_supabase.rpc.side_effect = AssertionError("Uji body tidak boleh mengakses RPC Supabase.")
-_fake_supabase.auth.get_user.side_effect = AssertionError("Autentikasi harus dipalsukan.")
 _fake_gemini: mock.Mock = mock.Mock(name="gemini_offline")
 _fake_gemini.models.generate_content.side_effect = AssertionError("Uji body tidak boleh memanggil Gemini.")
 _fake_gemini.models.generate_content_stream.side_effect = AssertionError("Uji body tidak boleh memanggil Gemini.")
@@ -56,11 +50,9 @@ _fake_gemini.models.generate_content_stream.side_effect = AssertionError("Uji bo
 with (
     mock.patch.dict(os.environ, _OFFLINE_ENV),
     mock.patch("dotenv.load_dotenv", return_value=False),
-    mock.patch("supabase.create_client", return_value=_fake_supabase),
     mock.patch("google.genai.Client", return_value=_fake_gemini),
 ):
     import main
-    import auth
     from routers import tts as tts_routes
 
 
@@ -364,18 +356,9 @@ class BodySizeLimitAsgiTests(unittest.IsolatedAsyncioTestCase):
 
 
 class MainBodySizeLimitTests(unittest.TestCase):
-    def test_tts_body_besar_ditolak_sebelum_get_current_user(self) -> None:
-        auth: mock.Mock = mock.Mock(name="get_current_user_offline")
-
-        def current_user() -> dict[str, str]:
-            auth()
-            return {"user_id": "body-limit-user"}
-
+    def test_tts_body_besar_ditolak_sebelum_handler(self) -> None:
         with ExitStack() as stack:
             stack.enter_context(mock.patch.dict(os.environ, _OFFLINE_ENV))
-            stack.enter_context(
-                mock.patch.dict(main.app.dependency_overrides, {auth.get_current_user: current_user})
-            )
             stack.enter_context(mock.patch.object(main, "ai_status_sweep_enabled", return_value=False))
             speech: mock.Mock = stack.enter_context(
                 mock.patch.object(
@@ -394,7 +377,6 @@ class MainBodySizeLimitTests(unittest.TestCase):
         self.assertEqual(response.json()["detail"]["code"], "request_too_large")
         self.assertEqual(response.json()["detail"]["max_bytes"], MAX_JSON_BODY_BYTES)
         self.assertEqual(response.json()["detail"]["size"], MAX_JSON_BODY_BYTES + 1)
-        auth.assert_not_called()
         speech.assert_not_called()
 
 

@@ -14,8 +14,6 @@ from fastapi.testclient import TestClient
 
 
 _OFFLINE_ENV = {
-    "SUPABASE_URL": "http://127.0.0.1:9",
-    "SUPABASE_SERVICE_ROLE_KEY": "aaaa.bbbb.cccc",
     "GEMINI_API_KEY": "offline-dummy-key",
     "TAVILY_API_KEY": "",
     "HTTP_PROXY": "http://127.0.0.1:9",
@@ -37,7 +35,6 @@ with (
 ):
     import action_decisions
     import main
-    import auth
     from routers import chat_actions as action_routes
     from store import db
 
@@ -63,12 +60,6 @@ class ActionIdempotencyTests(unittest.TestCase):
         stack = ExitStack()
         self.addCleanup(stack.close)
         stack.enter_context(mock.patch.dict(os.environ, _OFFLINE_ENV))
-        stack.enter_context(
-            mock.patch.dict(
-                main.app.dependency_overrides,
-                {auth.get_current_user: lambda: {"user_id": "u1"}},
-            )
-        )
         db.reset(":memory:")
         self.addCleanup(db.close)
         db.insert("conversations", {"id": "c1"})
@@ -129,7 +120,7 @@ class ActionIdempotencyTests(unittest.TestCase):
             [{"id": "op-1", "status": "applied", "detail": "Sudah diproses sebelumnya."}],
         )
         self.assertEqual(first.json()["summary"], second.json()["summary"])
-        self.apply.assert_called_once_with("u1", self.operation)
+        self.apply.assert_called_once_with("local", self.operation)
         self.assert_one_summary()
 
     def test_parallel_posts_apply_once_and_pending_is_failed(self) -> None:
@@ -235,20 +226,20 @@ class ActionIdempotencyTests(unittest.TestCase):
         }
         response = self.post(payload_override=override)
         self.assertEqual(response.status_code, 200)
-        self.apply.assert_called_once_with("u1", {**self.operation, "payload": override})
+        self.apply.assert_called_once_with("local", {**self.operation, "payload": override})
         self.assertEqual(self.operation["payload"]["title"], "Judul asli")
 
     def test_explicit_null_due_at_overrides_original_deadline(self) -> None:
         response = self.post(payload_override={"due_at": None})
         self.assertEqual(response.status_code, 200)
         expected = {**self.operation["payload"], "due_at": None}
-        self.apply.assert_called_once_with("u1", {**self.operation, "payload": expected})
+        self.apply.assert_called_once_with("local", {**self.operation, "payload": expected})
 
     def test_title_only_override_preserves_other_original_fields(self) -> None:
         response = self.post(payload_override={"title": "Judul baru"})
         self.assertEqual(response.status_code, 200)
         expected = {**self.operation["payload"], "title": "Judul baru"}
-        self.apply.assert_called_once_with("u1", {**self.operation, "payload": expected})
+        self.apply.assert_called_once_with("local", {**self.operation, "payload": expected})
 
     def test_override_has_no_new_text_length_limit(self) -> None:
         title = "Judul panjang " * 10_000

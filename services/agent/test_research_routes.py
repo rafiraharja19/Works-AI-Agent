@@ -46,7 +46,7 @@ class ResearchRouteTests(unittest.TestCase):
     def test_flag_off_returns_404_before_any_db_access(self):
         with patch_main("_enabled", lambda: False):
             with self.assertRaises(HTTPException) as raised:
-                asyncio.run(research.create_research_job(self.body, {"user_id": "u-1"}))
+                asyncio.run(research.create_research_job(self.body))
         self.assertEqual(raised.exception.status_code, 404)
 
     def test_create_request_rejects_unsupported_ui_fields(self):
@@ -62,21 +62,21 @@ class ResearchRouteTests(unittest.TestCase):
     def test_idempotency_returns_existing_without_creating_a_job(self):
         self.repo.existing = {"id": "old-job"}
         with patch_main("_enabled", lambda: True), patch_main("repository", self.repo), patch_main("get_or_create_conversation", lambda *_args: {"id": "c-1"}):
-            result = asyncio.run(research.create_research_job(self.body, {"user_id": "u-1"}))
+            result = asyncio.run(research.create_research_job(self.body))
         self.assertEqual(result, {"job_id": "old-job", "idempotent": True})
         self.assertEqual(self.repo.created, [])
 
     def test_new_job_is_bound_to_owner(self):
         touch = mock.Mock()
         with patch_main("_enabled", lambda: True), patch_main("repository", self.repo), patch_main("get_or_create_conversation", lambda *_args: {"id": "c-1"}), patch_main("get_owned_message", lambda *_args: {"id": "m-request", "role": "user"}), patch_main("touch_conversation", touch):
-            result = asyncio.run(research.create_research_job(self.body, {"user_id": "u-1"}))
+            result = asyncio.run(research.create_research_job(self.body))
         self.assertEqual(result, {"job_id": "job-1"})
-        self.assertEqual(self.repo.created[0]["user_id"], "u-1")
+        self.assertEqual(self.repo.created[0]["user_id"], "local")
         touch.assert_called_once_with("c-1")
 
     def test_metadata_failure_does_not_reject_an_already_durable_job(self):
         with patch_main("_enabled", lambda: True), patch_main("repository", self.repo), patch_main("get_or_create_conversation", lambda *_args: {"id": "c-1"}), patch_main("get_owned_message", lambda *_args: {"role": "user"}), patch_main("touch_conversation", mock.Mock(side_effect=RuntimeError("metadata unavailable"))):
-            result = asyncio.run(research.create_research_job(self.body, {"user_id": "u-1"}))
+            result = asyncio.run(research.create_research_job(self.body))
         self.assertEqual(result, {"job_id": "job-1"})
         self.assertEqual(len(self.repo.created), 1)
 
@@ -84,7 +84,7 @@ class ResearchRouteTests(unittest.TestCase):
         self.repo.owned = None
         with patch_main("_enabled", lambda: True), patch_main("repository", self.repo):
             with self.assertRaises(HTTPException) as raised:
-                asyncio.run(research.cancel_research_job("foreign", {"user_id": "u-1"}))
+                asyncio.run(research.cancel_research_job("foreign"))
         self.assertEqual(raised.exception.status_code, 404)
 
     def test_sse_emits_owned_progress_snapshot(self):
@@ -103,23 +103,23 @@ class ResearchRouteTests(unittest.TestCase):
         owner = mock.Mock()
         with mock.patch.object(research, "_enabled", return_value=False), mock.patch.object(research, "get_or_create_conversation", owner):
             with self.assertRaises(HTTPException) as raised:
-                asyncio.run(research.list_research_jobs("c-1", {"user_id": "u-1"}))
+                asyncio.run(research.list_research_jobs("c-1"))
         self.assertEqual(raised.exception.status_code, 404)
         owner.assert_not_called()
 
     def test_discovery_checks_conversation_and_passes_owner_to_repository(self):
         owner = mock.Mock(return_value={"id": "c-1"})
         with mock.patch.object(research, "_enabled", return_value=True), mock.patch.object(research, "repository", self.repo), mock.patch.object(research, "get_or_create_conversation", owner):
-            result = asyncio.run(research.list_research_jobs("c-1", {"user_id": "u-1"}))
-        owner.assert_called_once_with("c-1", "u-1")
-        self.assertEqual(self.repo.list_scope, ("c-1", "u-1"))
+            result = asyncio.run(research.list_research_jobs("c-1"))
+        owner.assert_called_once_with("c-1", "local")
+        self.assertEqual(self.repo.list_scope, ("c-1", "local"))
         self.assertEqual(result["jobs"][0]["id"], "job-1")
 
     def test_discovery_foreign_conversation_does_not_query_jobs(self):
         repo = mock.Mock()
         with mock.patch.object(research, "_enabled", return_value=True), mock.patch.object(research, "repository", repo), mock.patch.object(research, "get_or_create_conversation", side_effect=HTTPException(404, "not found")):
             with self.assertRaises(HTTPException) as raised:
-                asyncio.run(research.list_research_jobs("foreign", {"user_id": "u-1"}))
+                asyncio.run(research.list_research_jobs("foreign"))
         self.assertEqual(raised.exception.status_code, 404)
         repo.list_owned.assert_not_called()
 
@@ -128,18 +128,14 @@ class ResearchRouteTests(unittest.TestCase):
         repo.list_owned.side_effect = TimeoutError("offline")
         with mock.patch.object(research, "_enabled", return_value=True), mock.patch.object(research, "repository", repo), mock.patch.object(research, "get_or_create_conversation", return_value={"id": "c-1"}):
             with self.assertRaises(HTTPException) as raised:
-                asyncio.run(research.list_research_jobs("c-1", {"user_id": "u-1"}))
+                asyncio.run(research.list_research_jobs("c-1"))
         self.assertEqual(raised.exception.detail["code"], "research_unavailable")
         self.assertEqual(raised.exception.status_code, 503)
-
-    def test_discovery_requires_bearer_auth(self):
-        response = TestClient(main.app).get("/api/research?conversation_id=c-1")
-        self.assertEqual(response.status_code, 401)
 
     def test_get_snapshot_has_scope_and_preserves_owned_checkpoint(self):
         self.repo.owned.update(conversation_id="c-1", request_message_id="m-1", query="Energi", checkpoint={"material": {"claims": ["owned claim"]}}, fence=9, lease_owner="private")
         with mock.patch.object(research, "_enabled", return_value=True), mock.patch.object(research, "repository", self.repo):
-            result = asyncio.run(research.get_research_job("job-1", {"user_id": "u-1"}))
+            result = asyncio.run(research.get_research_job("job-1"))
         self.assertEqual(result["conversation_id"], "c-1")
         self.assertEqual(result["request_message_id"], "m-1")
         self.assertEqual(result["query"], "Energi")

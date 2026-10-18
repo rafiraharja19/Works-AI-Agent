@@ -27,8 +27,6 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 | `chat_pipeline/resume_response.py` | Lanjutan turn yang dijeda `ask_user_question`: `_prepare_ask_user_response` (muat + validasi state + kepemilikan, lalu klaim; Phase 284) dan generator SSE `_stream_ask_user_response` | [architecture.md](architecture.md) |
 | `routers/chat_resume.py` | Endpoint `GET /api/conversations/{conversation_id}/pending-question` (read-only whitelist) dan `POST /api/chat/ask-user-response` (SSE): melanjutkan turn yang dijeda setelah pengguna menjawab | [architecture.md](architecture.md) |
 | `config.py` | Muat env (Supabase, Gemini, Tavily), kuota harian, burst guard, daftar origin CORS | [environment.md](environment.md) |
-| `auth.py` | Validasi Bearer token Supabase + cache validasi 60 dtk, tanpa query peran | [auth.md](auth.md) |
-| `resource_policy.py` | Policy otorisasi per sumber daya (`REMINDERS_POLICY`) | [auth.md](auth.md) |
 | `upload_limits.py` | Batas unggahan chat + batas body JSON non-chat (middleware ASGI) | [error-handling.md](error-handling.md) |
 | `stream_runtime.py` | Jembatan iterator sinkron → async dengan satu thread per stream | [architecture.md](architecture.md) |
 | `rollout.py` | Kohort canary/legacy per permintaan (ContextVar) | [rollout-runbook.md](rollout-runbook.md) |
@@ -42,8 +40,6 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 | `conversation_summary.py` | Ringkasan percakapan panjang (`running_summary`) | [context-manager.md](context-manager.md) |
 | `conversations.py` | Akses tabel `conversations`/`messages` (kepemilikan, riwayat, simpan; `unarchive_conversation` saat pesan pengguna masuk, Phase 284) | [conversation.md](conversation.md) |
 | `conversation_status.py` | Lampu status sidebar (idle/generating/awaiting/unread) + penyapu status basi | [conversation.md](conversation.md) |
-| `rag.py` | Ambil agenda/tugas/kalender dari Supabase per intent (jendela waktu dari pesan, visibilitas, penyelesaian per pengguna) | [rag.md](rag.md) |
-| `rag_time.py` | Jendela waktu (zona Asia/Jakarta) dan aturan visibilitas agenda, murni tanpa jaringan | [rag.md](rag.md) |
 | `pending_tool_calls.py` | Discovery scoped/whitelist questions + validasi parent/path/leaf (282-FE2); wrapper RPC R02 untuk replace generation, claim/release berpagar, finalisasi atomik, dan receipt replay `ask_user_question` | [conversation.md](conversation.md), [database.md](database.md) |
 | `resume_guard.py` | Validasi state jeda sebelum dilanjutkan | [conversation.md](conversation.md) |
 | `ask_user_args.py` | Sanitasi argumen tool `ask_user_question` | [conversation.md](conversation.md) |

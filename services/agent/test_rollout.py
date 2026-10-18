@@ -202,9 +202,8 @@ class HttpEndpointTests(unittest.TestCase):
 
     RAW = "Berikut ringkasannya.\n\nSelesai."
 
-    def request(self, canary_env, header_protocol, user_id="u-canary"):
+    def request(self, canary_env, header_protocol):
         import main
-        from auth import get_current_user
         from fastapi.testclient import TestClient
 
         saved = {}
@@ -216,7 +215,6 @@ class HttpEndpointTests(unittest.TestCase):
             saved.update(kwargs)
             return {"id": "m-1"}
 
-        main.app.dependency_overrides[get_current_user] = lambda: {"user_id": user_id}
         patches = [
             patch_main("generate_agentic_stream", fake_stream),
             patch_main("get_recent_messages", lambda **kw: []),
@@ -238,12 +236,11 @@ class HttpEndpointTests(unittest.TestCase):
         finally:
             for p in reversed(patches):
                 p.stop()
-            main.app.dependency_overrides.pop(get_current_user, None)
         frames = [json.loads(line[5:]) for line in response.text.splitlines() if line.startswith("data:")]
         return response.status_code, frames, saved
 
     def test_canary_user_with_v2_header_gets_segments(self):
-        status, frames, saved = self.request({"AI_CANARY_MODE": "allowlist", "AI_CANARY_USER_IDS": "u-canary"}, "2")
+        status, frames, saved = self.request({"AI_CANARY_MODE": "allowlist", "AI_CANARY_USER_IDS": "local"}, "2")
         self.assertEqual(status, 200)
         self.assertEqual(frames[-1]["type"], "response_done")
         self.assertEqual(saved["response_protocol_version"], 2)

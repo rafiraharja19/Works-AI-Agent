@@ -10,7 +10,7 @@ from unittest import mock
 from prompt_builder import BASE_SYSTEM_PROMPT, build_prompt
 from response_planner import build_response_plan
 from router import classify_message
-from schemas import ContextResult, RAGResult
+from schemas import ContextResult
 
 
 def _plan(message: str, prefers_brief: bool = False):
@@ -45,8 +45,8 @@ class LayeredDefaultTests(unittest.TestCase):
                 self.assertEqual(plan.detail_profile, "brief")
                 self.assertEqual(route.response_profile, "compact")
 
-    def test_casual_chat_and_works_data_stay_brief(self):
-        for message in ("Halo", "Terima kasih", "Apa agenda saya besok?"):
+    def test_casual_chat_stays_brief(self):
+        for message in ("Halo", "Terima kasih"):
             with self.subTest(message=message):
                 _, plan = _plan(message)
                 self.assertEqual(plan.detail_profile, "brief")
@@ -87,7 +87,6 @@ class LayeredDefaultTests(unittest.TestCase):
             message="Apa itu API?",
             route=route,
             context=ContextResult(recent_history=[]),
-            rag_result=RAGResult(source=None, data=[], found=False),
         )
         self.assertIn("standard = complete layered answer", result.system_instruction)
         self.assertIn("Audience: beginner", result.system_instruction)
@@ -112,7 +111,6 @@ class PlanningAndDecisionTests(unittest.TestCase):
             message=message,
             route=route,
             context=ContextResult(recent_history=[]),
-            rag_result=RAGResult(source=None, data=[], found=False),
         )
         return result.response_plan, result.system_instruction
 

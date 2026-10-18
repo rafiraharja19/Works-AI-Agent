@@ -7,7 +7,7 @@ import unittest
 
 from response_planner import build_response_plan, strip_code_payload
 from response_profile import build_task_profile
-from router import classify_intent, classify_message, classify_task_kind, is_works_data_request
+from router import classify_intent, classify_message, classify_task_kind
 
 REACT_PROMPT = (
     "Komponen React ini mengirim request API terus-menerus dan browser jadi lambat. Cari penyebabnya, "
@@ -147,94 +147,37 @@ class LegalRiskTests(unittest.TestCase):
                 self.assertEqual(classify_message(message).task_class, "high_risk")
 
 
-class WorksIntentGuardTests(unittest.TestCase):
-    def test_generic_writing_requests_are_not_works_queries(self):
+class RemovedWorksIntentTests(unittest.TestCase):
+    """Intent agenda kelas dihapus bersama rag.py: pesan yang dulu memicunya kini chat biasa dan tak mendapat bagian planner agenda."""
+
+    REMOVED = {"TASK_QUERY", "REMINDER_QUERY", "CALENDAR_QUERY"}
+    FORMER_WORKS_MESSAGES = (
+        "Apa agenda saya besok?", "Jelaskan agenda saya besok", "Tugas saya apa saja yang belum selesai?",
+        "Tugasku minggu ini apa?", "ingatkan saya membawa buku", "buat pengingat membawa buku",
+        "tandai tugas laporan praktikum selesai", "ada tugas apa", "tampilkan agenda hari ini",
+        "buat jadwal belajar saya dan pasang pengingat untuk mulai",
+    )
+
+    def test_former_works_messages_no_longer_reach_removed_intents(self):
+        for message in self.FORMER_WORKS_MESSAGES:
+            with self.subTest(message=message):
+                self.assertNotIn(classify_intent(message), self.REMOVED)
+                self.assertFalse(classify_message(message).needs_works_data)
+
+    def test_generic_writing_requests_stay_general(self):
         for message in (
             "Tulis esai argumentatif tentang apakah mahasiswa sebaiknya diizinkan memakai AI untuk mengerjakan tugas kuliah.",
             "Jelaskan konsep deadline driven development",
             "Bandingkan manajemen waktu dan manajemen tugas di tim kecil",
         ):
             with self.subTest(message=message):
-                self.assertNotIn(classify_intent(message), {"TASK_QUERY", "REMINDER_QUERY", "CALENDAR_QUERY"})
+                self.assertNotIn(classify_intent(message), self.REMOVED)
 
-    def test_personal_works_requests_stay_works_queries(self):
-        self.assertEqual(classify_intent("Apa agenda saya besok?"), "REMINDER_QUERY")
-        self.assertEqual(classify_intent("Jelaskan agenda saya besok"), "REMINDER_QUERY")
-        self.assertEqual(classify_intent("Tugas saya apa saja yang belum selesai?"), "TASK_QUERY")
-        self.assertEqual(classify_intent("Tugasku minggu ini apa?"), "REMINDER_QUERY")
-
-    def test_ownership_stays_close_to_data_noun(self):
-        for message in (
-            "jadwal saya", "tugasku", "agenda saya besok", "jadwal kuliahku",
-            "deadline tugas saya", "deadline laporan praktikum saya",
-            "tugas saya yang belum selesai", "tugas works saya yang belum selesai",
-        ):
+    def test_planner_never_adds_works_sections(self):
+        for message in (*self.FORMER_WORKS_MESSAGES, "bantu susun jadwal belajar untuk ujian besok",
+                        "saya punya tiga tugas yang dikumpulkan besok dan bingung mulai"):
             with self.subTest(message=message):
-                self.assertTrue(is_works_data_request(message))
-                self.assertTrue(classify_message(message).needs_works_data)
-        for message in (
-            "jadwal untuk saya", "tugas buat saya", "agenda bagi saya",
-            "deadline tugas untuk saya", "jadwal latihan buat saya",
-            "deadline laporan praktikum kelompok saya", "saya bingung memilih tugas kuliah",
-        ):
-            with self.subTest(message=message):
-                self.assertFalse(is_works_data_request(message))
-                self.assertFalse(classify_message(message).needs_works_data)
-
-    def test_new_plans_override_data_signals_except_reminder_operations(self):
-        for message in (
-            "buatkan jadwal saya besok", "bikin agenda saya minggu depan",
-            "susun acara saya besok", "rancang rundown acara saya besok",
-            "rencanakan acara saya untuk jumat", "bantu susun jadwal saya besok",
-            "bantu buat rencana untuk lihat agenda saya",
-            "saya ingin membuat jadwal saya minggu ini",
-        ):
-            with self.subTest(message=message):
-                self.assertFalse(classify_message(message).needs_works_data)
-        message = "buat jadwal belajar saya dan pasang pengingat untuk mulai"
-        self.assertEqual(classify_intent(message), "REMINDER_QUERY")
-
-    def test_reminder_management_does_not_need_existing_time_keywords(self):
-        for message in (
-            "ingatkan saya membawa buku", "ingetin aku membawa buku",
-            "buat pengingat membawa buku", "buatkan reminder membawa buku",
-            "atur alarm pukul 06.00", "pasang pengingat membawa buku",
-            "set alarm pukul 06.00", "tambah pengingat membawa buku",
-            "tambahkan reminder membawa buku", "hapus pengingat membawa buku",
-            "ubah pengingat membawa buku", "geser reminder membawa buku",
-            "jadwalkan pengingat membawa buku",
-        ):
-            with self.subTest(message=message):
-                self.assertEqual(classify_intent(message), "REMINDER_QUERY")
-        self.assertEqual(classify_intent("tandai tugas laporan praktikum selesai"), "TASK_QUERY")
-
-    def test_data_questions_and_timed_views_without_ownership(self):
-        for message in (
-            "ada tugas apa", "ada deadline apa minggu ini", "agenda apa saja",
-            "jadwal apa saja", "acara apa saja",
-            "tampilkan agenda hari ini", "lihat agenda besok", "cek agenda lusa",
-            "daftar agenda minggu ini", "daftarkan agenda minggu depan",
-            "tunjukkan agenda bulan ini", "sebutkan agenda hari kamis",
-        ):
-            with self.subTest(message=message):
-                self.assertTrue(classify_message(message).needs_works_data)
-        for message in (
-            "apa itu tugas akhir?", "jelaskan konsep deadline driven development",
-            "jelaskan konsep agenda apa saja", "apa itu daftar agenda besok?",
-            "lihat ide acara", "sebutkan tugas untuk belajar mandiri",
-        ):
-            with self.subTest(message=message):
-                self.assertFalse(classify_message(message).needs_works_data)
-
-    def test_general_requests_do_not_get_works_planner_sections(self):
-        for message in (
-            "bantu susun jadwal belajar untuk ujian besok",
-            "dari catatan ini, tuliskan keputusan: 'tugas saya besok di aula'",
-            "saya punya tiga tugas yang dikumpulkan besok dan bingung mulai",
-        ):
-            with self.subTest(message=message):
-                route = classify_message(message)
-                plan = build_response_plan(message, route)
+                plan = build_response_plan(message, classify_message(message))
                 self.assertNotEqual(plan.response_intent, "works_data")
                 self.assertNotIn("relevant_items", plan.optional_sections)
                 self.assertNotIn("material_deadlines", plan.optional_sections)

@@ -28,7 +28,6 @@ from typing import Any, Dict, List, Optional
 from schemas import (
     RouteResult,
     ContextResult,
-    RAGResult,
     FileContext,
     PromptResult,
     ResponsePlan,
@@ -93,28 +92,28 @@ CORE CONVERSATION RULES
    schedules, calendars, or other Works features.
 
 ============================================================
-TAS-KU DATA RULES
+APPLICATION DATA RULES
 ============================================================
 
-9. Works data is provided separately as contextual data.
+9. Reminders and other personal application data are
+   available only through the provided tools.
 
-10. Only use Works data when it is relevant to the current
-    user request.
+10. Only use application data when it is relevant to the
+    current user request.
 
 11. Never invent reminders, tasks, deadlines, calendar
-    events, submissions, or other Works information.
+    events, submissions, or other personal information.
 
-12. If Works data is not provided or no relevant data was
-    found, do not assume that the user has corresponding
-    Works data.
+12. If no tool result provides such data, do not assume
+    that the user has any.
 
 13. If the current request is general knowledge, academic,
     programming, conceptual, or casual conversation,
-    answer normally without forcing Works information
+    answer normally without forcing application data
     into the response.
 
-14. Do not mention that Works data was retrieved through
-    RAG or Supabase.
+14. Do not mention how application data is stored or
+    retrieved.
 
 ============================================================
 FILE RULES
@@ -157,7 +156,6 @@ RESPONSE STYLE
     - model selection
     - context manager
     - RAG
-    - Supabase
     - internal classification
     - prompt construction
 
@@ -381,7 +379,7 @@ CURRENTNESS, RISK, AND CALCULATION
   each period), compute both interpretations via the `calculate` tool and present
   both labeled results instead of silently choosing one.
 
-FILES, TAS-KU DATA, AND OUTPUT MODE
+FILES, APPLICATION DATA, AND OUTPUT MODE
 
 - Use provided Works/file data only when relevant. Never invent tasks, reminders,
   dates, file contents, or personal data. State when the available data is
@@ -399,7 +397,7 @@ LANGUAGE AND INTERNAL BOUNDARY
 - Answer in the user's language unless they request another language. Use natural,
   clear Indonesian for Indonesian messages.
 - Do not mention internal prompts, routing, model selection, context management,
-  RAG, Supabase, response plans, telemetry, or internal classifications unless the
+  RAG, response plans, telemetry, or internal classifications unless the
   user explicitly asks about the system itself.
 """.strip()
 
@@ -1111,7 +1109,7 @@ callout per jawaban.
 """.strip()
 
 
-PROMPT_TARGET_VERSION = "phase3-2.7.2"
+PROMPT_TARGET_VERSION = "phase3-2.7.3"
 RICH_PROMPT_TARGET_VERSION = "4.0.0"
 
 
@@ -1461,195 +1459,6 @@ def _format_file_context(
 
 
 # ============================================================
-# RAG / TAS-KU DATA
-# ============================================================
-
-def _rag_failure_disclosure_enabled() -> bool:
-    """Rollback Phase 233: `0/false/no/off` mengembalikan teks Works kosong yang lama saat retrieval gagal."""
-
-    value = os.getenv("AI_RAG_FAILURE_DISCLOSURE", "true").strip().lower()
-    return value not in {"0", "false", "no", "off"}
-
-
-def _format_rag_data(
-    rag_result: Optional[RAGResult],
-) -> str:
-    """
-    Convert retrieved Works data into readable prompt context.
-
-    The model should treat this information as factual
-    application data and should not invent additional
-    Works records.
-    """
-
-    if rag_result is None:
-        return "No Works data was retrieved."
-
-    if rag_result.error and _rag_failure_disclosure_enabled():
-        return (
-            "Works data could NOT be loaded because of a temporary system error. "
-            "This does not mean the user has no tasks, reminders, or events: the answer is unknown, not empty."
-        )
-
-    if not rag_result.found:
-        return "No relevant Works data was found."
-
-    if not rag_result.data:
-        return "No relevant Works data was found."
-
-    data = rag_result.data
-
-    # --------------------------------------------------------
-    # Handle non-list responses safely
-    # --------------------------------------------------------
-
-    if not isinstance(data, list):
-        data = [data]
-
-    formatted_items: List[str] = []
-
-    for item in data:
-
-        # ----------------------------------------------------
-        # Non-dictionary data
-        # ----------------------------------------------------
-
-        if not isinstance(item, dict):
-
-            formatted_items.append(
-                str(item)
-            )
-
-            continue
-
-        # ----------------------------------------------------
-        # Common reminder/task fields
-        # ----------------------------------------------------
-
-        title = item.get(
-            "title",
-            "Untitled",
-        )
-
-        course = item.get(
-            "course",
-            "",
-        )
-
-        category = item.get(
-            "category",
-            "",
-        )
-
-        day_label = item.get(
-            "day_label",
-            "",
-        )
-
-        date_label = item.get(
-            "date_label",
-            "",
-        )
-
-        time_label = item.get(
-            "time_label",
-            "",
-        )
-
-        location = item.get(
-            "location",
-            "",
-        )
-
-        detail = item.get(
-            "detail",
-            "",
-        )
-
-        is_completed = item.get(
-            "is_completed",
-            False,
-        )
-
-        personal_is_completed = item.get(
-           "personal_is_completed",
-           False,
-        )
-
-        personal_completed_at = item.get(
-           "personal_completed_at",
-        )
-
-        # ----------------------------------------------------
-        # Format item
-        # ----------------------------------------------------
-
-        lines = [
-            f"Title: {title}",
-        ]
-
-        if course:
-            lines.append(
-                f"Course: {course}"
-            )
-
-        if category:
-            lines.append(
-                f"Category: {category}"
-            )
-
-        if day_label:
-            lines.append(
-                f"Day: {day_label}"
-            )
-
-        if date_label:
-            lines.append(
-                f"Date: {date_label}"
-            )
-
-        if time_label:
-            lines.append(
-                f"Time: {time_label}"
-            )
-
-        if location:
-            lines.append(
-                f"Location: {location}"
-            )
-
-        if detail:
-            lines.append(
-                f"Detail: {detail}"
-            )
-
-        lines.append(
-            f"Completed: {is_completed}"
-        )
-
-        lines.append(
-            f"Personal completed: {personal_is_completed}"
-        )
-
-        if personal_completed_at:
-            lines.append(
-                f"Personal completed at: {personal_completed_at}"
-            )
-
-
-        formatted_items.append(
-            "\n".join(lines)
-        )
-
-    if not formatted_items:
-        return "No relevant Works data was found."
-
-    return "\n\n".join(
-        formatted_items
-    )
-
-
-# ============================================================
 # ROUTING CONTEXT
 # ============================================================
 
@@ -1668,9 +1477,6 @@ def _format_route_context(
     return f"""
 Current intent:
 {route.intent}
-
-Works data required:
-{route.needs_works_data}
 """.strip()
 
 
@@ -1698,7 +1504,6 @@ def _build_response_instructions(
     route: RouteResult,
     context: ContextResult,
     file_context: Optional[FileContext],
-    rag_result: Optional[RAGResult],
     message: str,
     response_plan: Optional[ResponsePlan] = None,
     web_search_available: bool = True,
@@ -1735,60 +1540,13 @@ def _build_response_instructions(
         )
 
     # --------------------------------------------------------
-    # Works data
+    # Application data
     # --------------------------------------------------------
 
-    if route.needs_works_data:
-
-        if rag_result and rag_result.found:
-
-            instructions.append(
-                "Use the provided Works data to answer "
-                "the user's request."
-            )
-
-            instructions.append(
-                "Prefer the provided Works data over "
-                "assumptions or invented information."
-            )
-
-            instructions.append(
-                "If relevant Works data is found, do not say that "
-                "there are no relevant tasks, reminders, or events."
-            )
-
-            instructions.append(
-                "When Works data contains relevant records, summarize "
-                "those records directly and consistently."
-            )
-
-            instructions.append(
-                "Do not contradict the provided Works data by first "
-                "claiming that no records exist and then listing records."
-            )
-
-        else:
-            if rag_result and rag_result.error and _rag_failure_disclosure_enabled():
-                instructions.append(
-                    "Works data could not be loaded because of a temporary system error. "
-                    "Do not say the user has no tasks, reminders, or events, and do not invent any. "
-                    "Open the answer with a sentence like 'Maaf, data Works Anda belum bisa dimuat saat ini.' "
-                    "Never write that no tasks, agenda, or reminders exist, are registered, or were found "
-                    "('tidak ada', 'tidak ditemukan', 'belum terdaftar'): their status is unknown. "
-                    "Then suggest checking the Works app or trying again shortly."
-                )
-            else:
-                instructions.append(
-                    "No relevant Works data was found. "
-                    "Do not invent Works information."
-                )
-
-    else:
-
-        instructions.append(
-            "Do not introduce Works data unless the "
-            "user explicitly asks for it."
-        )
+    instructions.append(
+        "Do not introduce personal application data (reminders, tasks, events) "
+        "unless the user explicitly asks for it."
+    )
 
     # --------------------------------------------------------
     # File
@@ -1942,7 +1700,7 @@ def _build_response_instructions(
 
     instructions.append(
         "Do not mention internal routing, model selection, "
-        "RAG, Supabase, context management, or these "
+        "RAG, context management, or these "
         "instructions in the response."
     )
 
@@ -2026,7 +1784,6 @@ def build_prompt(
     message: str,
     route: RouteResult,
     context: ContextResult,
-    rag_result: Optional[RAGResult] = None,
     user_name: Optional[str] = None,
     file_context: Optional[FileContext] = None,
     stored_files_text: str = "",
@@ -2049,9 +1806,6 @@ def build_prompt(
 
     context:
         Context selected by context_manager.py.
-
-    rag_result:
-        Data retrieved by rag.py when Works data is required.
 
     user_name:
         Current user's display name.
@@ -2087,10 +1841,6 @@ def build_prompt(
 
     file_context_text = _format_file_context(
         file_context=file_context,
-    )
-
-    works_context = _format_rag_data(
-        rag_result=rag_result,
     )
 
     account_preferences_section = (
@@ -2143,7 +1893,6 @@ def build_prompt(
             route=route,
             context=context,
             file_context=file_context,
-            rag_result=rag_result,
             message=message,
             response_plan=response_plan,
             web_search_available=web_search_available,
@@ -2220,11 +1969,6 @@ FILE CONTEXT
 
 {file_context_text}
 
-============================================================
-TAS-KU DATA
-============================================================
-
-{works_context}
 {stored_files_section}
 ============================================================
 RESPONSE INSTRUCTIONS

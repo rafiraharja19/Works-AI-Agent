@@ -20,8 +20,6 @@ from httpx import Response
 
 
 _OFFLINE_ENV: dict[str, str] = {
-    "SUPABASE_URL": "http://127.0.0.1:9",
-    "SUPABASE_SERVICE_ROLE_KEY": "aaaa.bbbb.cccc",
     "GEMINI_API_KEY": "offline-dummy-key",
     "TAVILY_API_KEY": "",
     "HTTP_PROXY": "http://127.0.0.1:9",
@@ -36,7 +34,6 @@ _OFFLINE_ENV: dict[str, str] = {
     "AI_CONVERSATION_SUMMARY": "off",
     "AI_RESPONSE_TELEMETRY_ENABLED": "false",
 }
-_USER_ID: str = "offline-user"
 _REAL_NAMED_TEMPORARY_FILE: Callable[..., Any] = tempfile.NamedTemporaryFile
 _fake_gemini: mock.Mock = mock.Mock(name="gemini_offline")
 _fake_gemini.files.upload.side_effect = AssertionError("Unggah Gemini belum dipalsukan.")
@@ -52,11 +49,13 @@ with (
 ):
     import conversations
     import main
+    from config import LOCAL_USER_ID
     from store import db
     import shutil
-    import auth
     from chat_pipeline import files as file_helpers
     from upload_limits import MAX_FILES_PER_MESSAGE
+
+_USER_ID: str = LOCAL_USER_ID
 
 
 class UploadCleanupTests(unittest.TestCase):
@@ -96,14 +95,8 @@ class UploadCleanupTests(unittest.TestCase):
         self.stream: mock.Mock = stack.enter_context(
             patch_main("_stream_chat_response", side_effect=self._stream_offline)
         )
-        stack.enter_context(
-            mock.patch.dict(main.app.dependency_overrides, {auth.get_current_user: self._current_user})
-        )
         stack.enter_context(mock.patch.object(main, "ai_status_sweep_enabled", return_value=False))
         self.client: TestClient = stack.enter_context(TestClient(main.app, raise_server_exceptions=False))
-
-    def _current_user(self) -> dict[str, str]:
-        return {"user_id": _USER_ID}
 
     def _get_or_create_conversation(self, **kwargs: Any) -> dict[str, Any]:
         """Jalankan fungsi asli pada SQLite sungguhan dan catat apakah ini pencarian atau pembuatan."""

@@ -4,10 +4,9 @@ import logging
 import os
 import re
 import unicodedata
-from auth import get_current_user
 from document_export import DocumentExportError, markdown_to_docx_bytes
 from fastapi import APIRouter
-from fastapi import Depends, HTTPException
+from fastapi import HTTPException
 from fastapi.responses import Response
 from pdf_isolation import PdfContentTooLarge, PdfRenderBusy, PdfRenderTimeout, render_pdf_isolated
 from schemas import DocumentExportRequest, TableExportRequest
@@ -43,7 +42,6 @@ def _content_disposition(filename: str) -> str:
 @router.post("/api/export/document")
 def export_document(
     body: DocumentExportRequest,
-    current_user: dict = Depends(get_current_user),
 ) -> Response:
     """Konversi artifact document (markdown) ke PDF/Word. Ephemeral --
     hasil TIDAK disimpan ke Storage/DB, langsung dikembalikan di response."""
@@ -76,7 +74,6 @@ def export_document(
 @router.post("/api/export/table")
 def export_table(
     body: TableExportRequest,
-    current_user: dict = Depends(get_current_user),
 ) -> Response:
     """Konversi artifact table ke Excel (.xlsx). Ephemeral -- hasil TIDAK
     disimpan ke Storage/DB, langsung dikembalikan di response."""

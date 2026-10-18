@@ -280,7 +280,6 @@ class LegacyHttpStreamTests(unittest.TestCase):
         import main
         import follow_up_chips
         import router as router_module
-        from auth import get_current_user
         from fastapi.testclient import TestClient
 
         fake = FakeModels({
@@ -293,13 +292,11 @@ class LegacyHttpStreamTests(unittest.TestCase):
             return dataclasses.replace(original_classify(*args, **kwargs), fallback_model=None)
 
         def perform_request() -> tuple[int, list[dict[str, Any]], str, FakeModels]:
-            main.app.dependency_overrides[get_current_user] = lambda: {"user_id": "u1"}
             try:
                 with ExitStack() as patches:
                     patches.enter_context(mock.patch.dict(os.environ, {"AI_CANARY_MODE": "off"}))
                     os.environ.pop("AI_ROUTING_MODE", None)
                     patches.enter_context(mock.patch.object(gemini_client, "client", SimpleNamespace(models=fake)))
-                    patches.enter_context(patch_main("retrieve_for_intent", return_value=None))
                     patches.enter_context(patch_main("set_ai_status", return_value=False))
                     patches.enter_context(mock.patch.object(main, "ai_status_sweep_enabled", return_value=False))
                     patches.enter_context(patch_main("_make_agentic_dispatcher", return_value=unexpected_tool))
@@ -323,7 +320,7 @@ class LegacyHttpStreamTests(unittest.TestCase):
                     ]
                     return response.status_code, frames, response.text, fake
             finally:
-                main.app.dependency_overrides.pop(get_current_user, None)
+                pass
 
         return in_context(perform_request)
 

@@ -17,7 +17,7 @@ from prompt_builder import (
     build_prompt,
     compute_prompt_target_hash,
 )
-from schemas import ContextResult, FileContext, RAGResult, RouteResult
+from schemas import ContextResult, FileContext, RouteResult
 
 
 ROOT = Path(__file__).resolve().parent
@@ -38,7 +38,6 @@ def _build(message: str):
         message=message,
         route=_route(),
         context=ContextResult(recent_history=[]),
-        rag_result=RAGResult(source=None, data=[], found=False),
     )
 
 

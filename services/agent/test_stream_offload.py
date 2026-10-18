@@ -23,8 +23,6 @@ import httpx
 
 
 _OFFLINE_ENV: dict[str, str] = {
-    "SUPABASE_URL": "http://127.0.0.1:9",
-    "SUPABASE_SERVICE_ROLE_KEY": "aaaa.bbbb.cccc",
     "GEMINI_API_KEY": "offline-dummy-key",
     "TAVILY_API_KEY": "",
     "HTTP_PROXY": "http://127.0.0.1:9",
@@ -36,10 +34,6 @@ _OFFLINE_ENV: dict[str, str] = {
     "AI_QUALITY_GATE": "off",
     "AI_FOLLOW_UP_CHIPS": "off",
 }
-_fake_supabase: mock.Mock = mock.Mock()
-_fake_supabase.table.side_effect = AssertionError("Query Supabase belum dipalsukan.")
-_fake_supabase.rpc.side_effect = AssertionError("RPC Supabase belum dipalsukan.")
-_fake_supabase.auth.get_user.side_effect = AssertionError("Autentikasi belum dipalsukan.")
 _fake_gemini: mock.Mock = mock.Mock()
 _fake_gemini.models.generate_content.side_effect = AssertionError("Gemini belum dipalsukan.")
 _fake_gemini.models.generate_content_stream.side_effect = AssertionError("Stream Gemini belum dipalsukan.")
@@ -49,7 +43,6 @@ _fake_gemini.files.get.side_effect = AssertionError("Pembacaan berkas Gemini bel
 with (
     mock.patch.dict(os.environ, _OFFLINE_ENV),
     mock.patch("dotenv.load_dotenv", return_value=False),
-    mock.patch("supabase.create_client", return_value=_fake_supabase),
     mock.patch("google.genai.Client", return_value=_fake_gemini),
 ):
     import main
@@ -58,7 +51,6 @@ with (
     from chat_pipeline import stream_response
     import resume_guard
     import response_telemetry
-    import auth
     import rollout
     from schemas import ContextResult, FileContext, PromptResult, RouteResult
     from stream_runtime import aiter_in_thread
@@ -214,7 +206,6 @@ def _stream_patches(overrides: dict[str, Any] | None = None) -> Iterator[None]:
         replacements["finalize_pending_tool_call"] = finalize_pending
     with ExitStack() as stack:
         stack.enter_context(mock.patch.dict(os.environ, _OFFLINE_ENV))
-        stack.enter_context(mock.patch.dict(main.app.dependency_overrides, {auth.get_current_user: lambda: _USER.copy()}))
         stack.enter_context(mock.patch.object(response_telemetry.ResponseTelemetry, "emit", return_value=None))
         for name, replacement in replacements.items():
             stack.enter_context(patch_main(name, replacement))
@@ -703,7 +694,6 @@ class StreamIntegrationTests(unittest.IsolatedAsyncioTestCase):
                     "get_recent_messages": recorded("history", []),
                     "classify_message": mock.Mock(return_value=route),
                     "build_context": recorded("context", ContextResult(recent_history=[])),
-                    "retrieve_for_intent": recorded("rag", None),
                     "list_conversation_files": recorded("files", []),
                     "preferences_block_for": recorded("preferences", ""),
                     "store_chat_files": recorded("store", [attachment]),
@@ -725,7 +715,7 @@ class StreamIntegrationTests(unittest.IsolatedAsyncioTestCase):
                         upload_candidates=[{"name": "uji.txt", "path": "jalur-temp-palsu", "mime_type": "text/plain"}],
                     )]
                 expected_calls: list[str] = [
-                    "begin", "status", "habit", "history", "context", "rag", "files", "preferences",
+                    "begin", "status", "habit", "history", "context", "files", "preferences",
                     "store", "insert:user", "link", "auto_save",
                     *( ["image", "upload_image"] if image else ["gate", "agentic"] ),
                     "insert:assistant", "touch", "status", "title",

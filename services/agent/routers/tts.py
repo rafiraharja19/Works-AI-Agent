@@ -1,9 +1,8 @@
 """Endpoint teks ke suara: `POST /api/tts` (Phase 266)."""
 
 import logging
-from auth import get_current_user
 from fastapi import APIRouter
-from fastapi import Depends, HTTPException
+from fastapi import HTTPException
 from fastapi.responses import Response
 from gemini_client import generate_speech
 from schemas import TtsRequest
@@ -17,7 +16,6 @@ router = APIRouter()
 @router.post("/api/tts")
 def text_to_speech(
     body: TtsRequest,
-    current_user: dict = Depends(get_current_user),
 ):
     """Konversi teks jadi audio WAV via Gemini TTS. Ephemeral -- audio
     TIDAK disimpan ke disk/DB, langsung dikembalikan di response."""

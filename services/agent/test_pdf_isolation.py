@@ -11,8 +11,6 @@ from pathlib import Path
 from unittest import mock
 
 _OFFLINE_ENV = {
-    "SUPABASE_URL": "http://127.0.0.1:9",
-    "SUPABASE_SERVICE_ROLE_KEY": "aaaa.bbbb.cccc",
     "GEMINI_API_KEY": "offline-dummy-key",
     "TAVILY_API_KEY": "",
 }
@@ -21,10 +19,8 @@ _OFFLINE_ENV = {
 with (
     mock.patch.dict(os.environ, _OFFLINE_ENV),
     mock.patch("dotenv.load_dotenv", return_value=False),
-    mock.patch("supabase.create_client", return_value=mock.Mock(name="supabase_offline")),
     mock.patch("google.genai.Client", return_value=mock.Mock(name="gemini_offline")),
 ):
-    import auth
     import main
     import pdf_isolation
     from document_export import DocumentExportError
@@ -165,7 +161,6 @@ class EndpointMappingTests(unittest.TestCase):
     def setUp(self) -> None:
         stack = ExitStack()
         self.addCleanup(stack.close)
-        stack.enter_context(mock.patch.dict(main.app.dependency_overrides, {auth.get_current_user: lambda: {"user_id": "u1"}}))
         stack.enter_context(mock.patch.object(main, "ai_status_sweep_enabled", return_value=False))
         self.client = stack.enter_context(TestClient(main.app))
 

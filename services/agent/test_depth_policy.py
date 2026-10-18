@@ -28,9 +28,15 @@ def _actual(plan, field: str):
     return list(value) if field == "artifact_hint" else value
 
 
+# Kasus korpus yang bergantung pada intent agenda kelas (dihapus bersama rag.py di Fase 1a).
+REMOVED_WORKS_CASES = {"D031"}
+
+
 class DepthPolicyMatrixTests(unittest.TestCase):
     def test_rich_plan_matches_corpus_expectations(self):
         for case in CORPUS["cases"]:
+            if case["id"] in REMOVED_WORKS_CASES:
+                continue
             plan = _plan(case)
             for field in FIELDS:
                 if field not in case.get("expected", {}):

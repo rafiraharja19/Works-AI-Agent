@@ -92,7 +92,6 @@ class TempoChecksTests(unittest.TestCase):
                 self.assertNotIn(_TEMPO_CHECK, checks)
                 self.assertNotIn(_CONFUSION_CHECK, checks)
         self.assertEqual(_plan(NO_CHECKS[2]).response_intent, "code")
-        self.assertEqual(_plan(NO_CHECKS[3]).response_intent, "works_data")
 
     def test_both_checks_can_appear_together(self) -> None:
         for key in (("ST-POL23-001", 3), ("ST-POL23-008", 2)):
@@ -162,9 +161,9 @@ class TempoChecksTests(unittest.TestCase):
                         self.assertNotIn(_CONFUSION_CHECK, plan.completion_checks)
                         self.assertEqual(asdict(plan), expected)
 
-    def test_code_works_and_casual_intents_skip_both_checks(self) -> None:
+    def test_code_and_casual_intents_skip_both_checks(self) -> None:
         message = CASES[("ST-POL23-008", 2)]
-        for intent, expected in (("TASK_QUERY", "works_data"), ("CASUAL_CHAT", "casual")):
+        for intent, expected in (("CASUAL_CHAT", "casual"),):
             with self.subTest(intent=intent):
                 route = replace(classify_message(message), intent=intent)
                 plan = build_response_plan(message, route)
