@@ -107,7 +107,6 @@ class TargetPromptClient:
             message=case["prompt"],
             route=route,
             context=context,
-            rag_result=None,
             user_name=None,
             file_context=None,
         )

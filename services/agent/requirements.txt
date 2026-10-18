@@ -2,7 +2,6 @@ fastapi
 uvicorn
 google-genai
 python-multipart
-supabase==2.31.0
 google-api-core
 python-dotenv
 pydantic

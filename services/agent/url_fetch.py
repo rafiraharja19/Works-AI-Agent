@@ -2,11 +2,11 @@
 url_fetch.py
 
 Unduh berkas dari `file_url` (dipakai tombol "Tanya Works" pada lampiran agenda,
-yang mengirim signed URL Supabase Storage) dengan pagar keamanan:
+yang mengirim URL berkas) dengan pagar keamanan:
 
 - hanya `https` (http hanya untuk localhost bila ALLOW_INSECURE_FILE_URL=1, untuk dev);
-- host harus ada di allowlist: host dari SUPABASE_URL + FILE_URL_ALLOWED_HOSTS
-  (daftar dipisah koma), dibandingkan PERSIS (bukan endswith longgar);
+- host harus ada di allowlist FILE_URL_ALLOWED_HOSTS (daftar dipisah koma; kosong = semua ditolak),
+  dibandingkan PERSIS (bukan endswith longgar);
 - host yang ter-resolve ke IP privat/loopback/link-local/reserved ditolak (SSRF);
 - redirect TIDAK diikuti;
 - body dibaca bertahap dan dihentikan saat melewati batas ukuran (default sama
@@ -42,9 +42,6 @@ def _bad_url() -> HTTPException:
 
 def allowed_hosts() -> frozenset:
     hosts = set()
-    supabase_host = urlparse(os.getenv("SUPABASE_URL", "")).hostname
-    if supabase_host:
-        hosts.add(supabase_host.lower())
     for item in os.getenv("FILE_URL_ALLOWED_HOSTS", "").split(","):
         item = item.strip().lower()
         if item:

@@ -7,14 +7,13 @@ to the Gemini generation layer.
 This module does NOT:
 - classify intent
 - select a model
-- query Supabase
+- query the database
 - call Gemini
 - manage raw conversation history
 
 Those responsibilities belong to:
 - router.py
 - context_manager.py
-- rag.py
 - gemini_client.py
 """
 

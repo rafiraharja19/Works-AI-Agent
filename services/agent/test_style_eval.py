@@ -434,8 +434,6 @@ class StyleBenchTests(unittest.TestCase):
         self.assertEqual(request.kwargs["data"]["incognito"], "true")
         self.assertEqual(json.loads(request.kwargs["data"]["history"]), history)
         self.assertEqual(result["answer"], "Hasil final")
-        with self.assertRaises(RuntimeError):
-            bench.DeniedDatabase().table("messages")
 
 
 if __name__ == "__main__":

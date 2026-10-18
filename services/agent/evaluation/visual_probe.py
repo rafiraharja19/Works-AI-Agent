@@ -54,12 +54,8 @@ def install_stubs():
     import live_verify as lv
     import main
     from test_support_patching import patch_main  # noqa: E402
-    from auth import get_current_user
 
-    main.app.dependency_overrides[get_current_user] = lambda: lv.USER
     patches = [
-        patch_main("check_and_increment", lambda *a, **k: True),
-        patch_main("check_burst_guard", lambda *a, **k: True),
         patch_main("list_conversation_files", lambda *a, **k: []),
         patch_main("_maybe_generate_title", lambda **k: None),
         patch_main("get_or_create_conversation",

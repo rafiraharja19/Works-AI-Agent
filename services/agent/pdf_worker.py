@@ -4,7 +4,7 @@ Dijalankan oleh `pdf_isolation.render_pdf_isolated` sebagai proses terpisah agar
 event loop dan dapat dihentikan paksa saat melewati batas waktu. Protokol: stdin = JSON `{"title": str, "content": str}` (UTF-8);
 stdout = byte PDF mentah; kode keluar 0 bila sukses. Pada kegagalan, stderr hanya memuat nama tipe exception (tanpa isi dokumen).
 
-Modul ini sengaja hanya mengimpor `document_export` (bukan config/Supabase/Gemini) sehingga proses pekerja tidak membutuhkan rahasia apa pun.
+Modul ini sengaja hanya mengimpor `document_export` (bukan config/Gemini) sehingga proses pekerja tidak membutuhkan rahasia apa pun.
 """
 
 import json

@@ -3,7 +3,7 @@
 Latar: render PDF dokumen ~157 KB memakan ~30 detik CPU murni Python (temuan V7). Di thread, render itu berebut GIL dengan event loop dan
 tidak dapat dibatalkan. Di sini render dijalankan lewat `pdf_worker.py` sebagai subproses: tidak berebut GIL, dihentikan paksa saat melewati
 `PDF_RENDER_TIMEOUT_SECONDS`, dan jumlah render bersamaan dibatasi `PDF_RENDER_MAX_CONCURRENCY`. Subproses hanya mewarisi variabel
-lingkungan yang aman (tanpa kunci Supabase/Gemini).
+lingkungan yang aman (tanpa kunci Gemini).
 
 `document_export.markdown_to_pdf_bytes` tetap menjadi implementasi renderer (dipakai pekerja dan diuji langsung); endpoint memakai modul ini.
 """

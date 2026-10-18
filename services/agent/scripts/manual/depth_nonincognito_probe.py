@@ -1,8 +1,8 @@
 """Phase 280A-V (B1): probe jawaban nyata pada jalur NON-incognito, tanpa menyentuh database.
 
 SKRIP MANUAL: memanggil Gemini NYATA (memakai kuota). Tidak dijalankan runner offline.
-Supabase diganti klien palsu di memori untuk SEMUA modul yang memegang atribut `supabase`, sehingga tool ask_user tersedia
-(hanya ada di non-incognito) tetapi tidak ada baris yang ditulis ke proyek mana pun.
+Basis data diganti SQLite :memory: kosong, sehingga tool ask_user tersedia (hanya ada di non-incognito)
+tetapi tidak ada baris yang ditulis ke data pengguna.
 
 Pemakaian (dari Backend/ai):
   AI_DEPTH_POLICY=rich .venv/Scripts/python.exe scripts/manual/depth_nonincognito_probe.py <folder-keluaran> [set]
@@ -28,7 +28,6 @@ sys.path.insert(0, str(AI_DIR / "evaluation"))
 
 import live_verify as lv  # noqa: E402
 import main  # noqa: E402
-from auth import get_current_user  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 from telemetry_report import parse_lines  # noqa: E402
 
@@ -48,53 +47,30 @@ EXPLAIN = [
 ]
 
 
-class FakeQuery:
-    """Rantai query Supabase palsu: semua metode builder mengembalikan diri sendiri; execute() memberi data masuk akal."""
+class MemoryStoreView:
+    """Tampilan baca atas SQLite :memory: sungguhan (pengganti klien palsu lama): `.store` = {tabel: baris} untuk tabel yang terisi."""
 
-    def __init__(self, store: dict, table: str):
-        self.store, self.table, self.op, self.payload = store, table, "select", None
+    TABLES = ("conversations", "messages", "message_explain_notes", "side_chats", "pending_tool_calls",
+              "account_preferences", "chat_files", "action_decisions", "personal_reminders")
 
-    def __getattr__(self, name):
-        def builder(*args, **kwargs):
-            if name in {"insert", "upsert", "update", "delete"}:
-                self.op, self.payload = name, (args[0] if args else kwargs.get("json"))
-            return self
-        return builder
+    @property
+    def store(self) -> dict:
+        from store import db
 
-    def execute(self):
-        now = datetime.now(timezone.utc).isoformat()
-        if self.op in {"insert", "upsert"}:
-            rows = self.payload if isinstance(self.payload, list) else [self.payload or {}]
-            out = [{"id": str(uuid.uuid4()), "created_at": now, "updated_at": now, **row} for row in rows]
-            self.store.setdefault(self.table, []).extend(out)
-            return SimpleNamespace(data=out, count=len(out))
-        if self.op == "update":
-            return SimpleNamespace(data=[{"id": str(uuid.uuid4()), **(self.payload or {})}], count=1)
-        return SimpleNamespace(data=[], count=0)
+        out = {}
+        for table in self.TABLES:
+            rows = db.rows(f"SELECT * FROM {table}")
+            if rows:
+                out[table] = rows
+        return out
 
 
-class FakeSupabase:
-    def __init__(self):
-        self.store: dict = {}
+def install_memory_store() -> MemoryStoreView:
+    """Basis data kosong di memori, sehingga tool ask_user (hanya non-incognito) tersedia tanpa menyentuh data pengguna."""
+    from store import db
 
-    def table(self, name):
-        return FakeQuery(self.store, name)
-
-    from_ = table
-
-    def rpc(self, name, params=None):
-        return FakeQuery(self.store, f"rpc:{name}")
-
-    def __getattr__(self, name):  # storage, auth, dll.: tidak dipakai di probe ini
-        return mock.MagicMock()
-
-
-def install_fake_supabase() -> FakeSupabase:
-    fake = FakeSupabase()
-    for module in list(sys.modules.values()):
-        if module is not None and "supabase" in getattr(module, "__dict__", {}):
-            module.__dict__["supabase"] = fake
-    return fake
+    db.reset(":memory:")
+    return MemoryStoreView()
 
 
 def call(client: TestClient, message: str) -> dict:
@@ -117,13 +93,10 @@ def main_cli() -> int:
     which = sys.argv[2] if len(sys.argv) > 2 else "deliverable"
     questions = {"deliverable": DELIVERABLE, "explain": EXPLAIN, "all": DELIVERABLE + EXPLAIN}[which]
     out_dir.mkdir(parents=True, exist_ok=True)
-    main.app.dependency_overrides[get_current_user] = lambda: lv.USER
-    patches = [lv.patch_main("check_and_increment", lambda *a, **k: True),
-               lv.patch_main("check_burst_guard", lambda *a, **k: True),
-               lv.patch_main("_maybe_generate_title", lambda **k: None)]
+    patches = [lv.patch_main("_maybe_generate_title", lambda **k: None)]
     for p in patches:
         p.start()
-    fake = install_fake_supabase()
+    fake = install_memory_store()
     client = TestClient(main.app)
     rows = []
     for i, q in enumerate(questions, 1):
@@ -142,7 +115,7 @@ def main_cli() -> int:
         print(f"[{i}] {q} -> ask_user={row['ask_user']} artifacts={row['artifact_types']} words={len(row['answer'].split())} ({row['seconds']}s)", flush=True)
         time.sleep(2)
     (out_dir / f"nonincognito-{which}.json").write_text(json.dumps(rows, ensure_ascii=False, indent=1), encoding="utf-8")
-    print("tabel palsu yang ditulis:", sorted(fake.store))
+    print("tabel yang terisi:", sorted(fake.store))
     return 0
 
 

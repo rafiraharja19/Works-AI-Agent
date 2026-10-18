@@ -151,7 +151,7 @@ class WorkerEnvironmentTests(unittest.TestCase):
     def test_worker_does_not_inherit_service_secrets(self) -> None:
         with mock.patch.dict(os.environ, {**_OFFLINE_ENV, "OTHER_API_TOKEN": "t", "PATH": os.environ.get("PATH", "")}):
             env = pdf_isolation._worker_env()
-        for key in ("SUPABASE_SERVICE_ROLE_KEY", "GEMINI_API_KEY", "SUPABASE_URL", "OTHER_API_TOKEN"):
+        for key in ("TAVILY_API_KEY", "GEMINI_API_KEY", "FILE_URL_ALLOWED_HOSTS", "OTHER_API_TOKEN"):
             self.assertNotIn(key, env)
         self.assertIn("PATH", env)
         self.assertEqual(env["PYTHONUTF8"], "1")

@@ -1,7 +1,7 @@
 """Percakapan dan pesan di SQLite lokal (``store``).
 
 Parameter ``user_id`` dipertahankan agar pemanggil tidak berubah, tetapi tidak dipakai: aplikasi satu pengguna
-dan Fase 1b menghapus auth.
+dan auth sudah dihapus.
 """
 
 import sqlite3

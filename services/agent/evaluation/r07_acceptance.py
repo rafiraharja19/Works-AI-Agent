@@ -417,7 +417,6 @@ def main_cli(argv=None) -> int:
 
     import live_verify as lv
     import main
-    from auth import get_current_user
     from fastapi.testclient import TestClient
     from test_support_patching import patch_main
 
@@ -446,10 +445,7 @@ def main_cli(argv=None) -> int:
         max_tavily_requests=max(1, args.max_tavily_requests),
         max_paid_equivalent_usd=max(0.01, args.max_paid_equivalent_usd),
     )
-    main.app.dependency_overrides[get_current_user] = lambda: lv.USER
     patches = [
-        patch_main("check_and_increment", lambda *a, **k: True),
-        patch_main("check_burst_guard", lambda *a, **k: True),
         patch_main("list_conversation_files", lambda *a, **k: []),
         patch_main("_maybe_generate_title", lambda **k: None),
     ]
@@ -477,7 +473,6 @@ def main_cli(argv=None) -> int:
     finally:
         for patcher in patches:
             patcher.stop()
-        main.app.dependency_overrides.pop(get_current_user, None)
     report["provider_budget"] = ledger.summary()
     report["result"] = "FAIL" if failed else "PASS"
     args.out.parent.mkdir(parents=True, exist_ok=True)

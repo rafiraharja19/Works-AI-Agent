@@ -127,7 +127,7 @@ async def _stream_chat_response(
 ):
     """
     side_chat_mode=True (Phase 303): incognito + tool dibatasi + pertanyaan file/artifact dialihkan ke main chat.
-    incognito=True: TIDAK ADA baca/tulis ke Supabase conversations/messages.
+    incognito=True: TIDAK ADA baca/tulis ke tabel conversations/messages.
     `conversation["id"]` bernilai None (lihat pemanggil), riwayat dipakai
     dari `client_history` (dikirim klien sendiri -- satu-satunya jalur yang
     boleh memakai history dari body request, karena Full-strict butuh baris
@@ -623,7 +623,7 @@ async def _stream_chat_response(
         save_failed = False
 
         # Konten (teks + artifact) sudah sukses dikirim ke klien di atas.
-        # Kegagalan menyimpan ke Supabase di titik ini TIDAK BOLEH ditampilkan
+        # Kegagalan menyimpan ke database di titik ini TIDAK BOLEH ditampilkan
         # sebagai kegagalan generation -- klien sudah lanjut merender jawaban.
         # Kita tetap kirim frame "done" supaya UI tidak menampilkan error palsu,
         # tapi traceback lengkap dicatat supaya masalah penyimpanan tetap

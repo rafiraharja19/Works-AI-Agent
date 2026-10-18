@@ -1,4 +1,4 @@
--- Skema dasar Works (versi 1). Diturunkan dari docs/reference/supabase-migrations tanpa
+-- Skema dasar Works (versi 1). Diturunkan dari docs/reference (migrasi Postgres asal) tanpa
 -- user_id, RLS, grant, bucket Storage, dan tabel khusus cloud (ai_usage, sweeper_leases, storage_cleanup_queue).
 --
 -- Konvensi SQLite:

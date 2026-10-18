@@ -78,18 +78,16 @@ def controlled_runtime(policy="legacy"):
 
 
 def capture_case(case, *, planner_kwargs=False):
-    from schemas import ContextResult, RAGResult, RouteResult
+    from schemas import ContextResult, RouteResult
     from response_planner import build_response_plan, render_response_plan
     from prompt_builder import build_prompt
     route = RouteResult(**case["route"])
     kwargs = case.get("planner_kwargs", {}) if planner_kwargs else {}
     plan = build_response_plan(case["message"], route, **kwargs)
-    result = build_prompt(case["message"], route, ContextResult(recent_history=[]),
-                          RAGResult(source=None, data=[], found=False))
+    result = build_prompt(case["message"], route, ContextResult(recent_history=[]))
     return normalized({"id": case["id"], "input": {"message": case["message"],
                        "route": asdict(route), "context": {"recent_history": [],
                        "current_intent": None, "summary": None},
-                       "rag_result": {"source": None, "data": [], "found": False, "error": None},
                        "file_context": None, "stored_files_text": "", "account_preferences_text": "",
                        "web_search_available": True, "user_name": None},
                        "plan": asdict(plan), "rendered_plan": render_response_plan(plan),

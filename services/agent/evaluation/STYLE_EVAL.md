@@ -89,7 +89,7 @@ Untuk verifikasi dengan whitelist ketat pada Phase 215, modul `compileall` dijal
 
 ## Bench live — jalankan pada phase terpisah
 
-Bench memerlukan kredensial model yang valid dari konfigurasi lokal. Autentikasi, kuota, RAG, dan akses DB/tool data dipalsukan. `incognito=true` dikirim pada setiap permintaan. Akses Supabase dijaga agar tidak ada baca/tulis nyata; router, planner, prompt, generator model, dan gate memakai implementasi produksi. Hasil route_works tidak membuktikan integrasi data Works nyata karena data dipalsukan.
+Bench memerlukan kredensial model yang valid dari konfigurasi lokal. Persistensi dan tool data dipalsukan; DB diganti SQLite :memory:. `incognito=true` dikirim pada setiap permintaan. Penulisan persistensi diblokir sehingga tidak ada baca/tulis nyata; router, planner, prompt, generator model, dan gate memakai implementasi produksi. Hasil route_works tidak membuktikan integrasi data Works nyata karena data dipalsukan.
 
 ```powershell
 # Dari Backend/ai; perintah ini memanggil API model/web sungguhan.

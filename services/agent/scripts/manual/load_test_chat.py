@@ -2,10 +2,10 @@
 
 Mengukur overhead kode kita sendiri (event loop, threadpool, jembatan thread SSE) pada N stream bersamaan di SATU proses/worker,
 dengan latensi eksternal sintetis: setiap panggilan DB tidur `--db-ms`, token pertama Gemini tiba setelah `--first-token-ms`, lalu
-`--chunks` potongan setiap `--chunk-ms`. Tidak memanggil Supabase/Gemini nyata dan TIDAK dijalankan oleh gate offline.
+`--chunks` potongan setiap `--chunk-ms`. Tidak memanggil Gemini nyata atau database dan TIDAK dijalankan oleh gate offline.
 
 Server uvicorn 1 worker dijalankan sebagai subproses (loopback HTTP nyata, streaming SSE sungguhan), klien async di proses induk.
-Batas kesahihan: konstanta latensi sintetis, tanpa memori klien Supabase/Gemini nyata, klien dan server satu mesin. Hasilnya
+Batas kesahihan: konstanta latensi sintetis, tanpa memori klien Gemini nyata, klien dan server satu mesin. Hasilnya
 menunjukkan titik jenuh threadpool/event loop, bukan kapasitas produksi absolut; ukur ulang di staging dengan layanan nyata sebelum menetapkan jumlah worker.
 
 Pemakaian (dari Backend/ai):
@@ -25,23 +25,15 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 os.environ.update(
     {
-        "SUPABASE_URL": "http://127.0.0.1:9",
-        "SUPABASE_SERVICE_ROLE_KEY": "aaaa.bbbb.cccc",
         "GEMINI_API_KEY": "load-test-dummy",
         "TAVILY_API_KEY": "",
-        "RETENTION_SWEEP_ENABLED": "false",
-        "CHAT_FILE_SWEEP_ENABLED": "false",
         "AI_STATUS_SWEEP_ENABLED": "false",
-        "AI_IMAGE_SWEEP_ENABLED": "false",
-        "DAILY_TEXT_CALL_LIMIT": "0",
-        "BURST_GUARD_SECONDS": "0",
     }
 )
-with mock.patch("dotenv.load_dotenv", return_value=False), mock.patch("supabase.create_client", return_value=mock.Mock()), mock.patch(
+with mock.patch("dotenv.load_dotenv", return_value=False), mock.patch(
     "google.genai.Client", return_value=mock.Mock()
 ):
     import httpx
-    import auth
     import main
     from schemas import ContextResult, PromptResult, RouteResult
     from test_support_patching import patch_main
@@ -79,8 +71,6 @@ def passthrough_gate(start, **kwargs):
 def build_patches(s: Synthetic):
     conversation = {"id": "c1", "running_summary": None, "title": "Uji"}
     return [
-        patch_main("check_burst_guard", s.db(True)),
-        patch_main("check_and_increment", s.db(True)),
         patch_main("get_or_create_conversation", s.db(lambda: dict(conversation))),
         patch_main("set_ai_status", s.db(True)),
         patch_main("prefers_brief_for_user", s.db(False)),
@@ -98,7 +88,6 @@ def build_patches(s: Synthetic):
         patch_main("touch_conversation", s.db(None)),
         patch_main("schedule_summary_refresh", mock.Mock(return_value=None)),
         patch_main("_maybe_generate_title", mock.Mock(return_value=None)),
-        patch_main("retrieve_for_intent", mock.Mock(return_value=None)),
     ]
 
 
@@ -174,7 +163,6 @@ def serve(port: int, synthetic: Synthetic, threads: int = 0) -> None:
     """Mode server: pasang pengganti layanan eksternal lalu jalankan uvicorn 1 worker."""
     import uvicorn
 
-    main.app.dependency_overrides[auth.get_current_user] = lambda: {"user_id": "load-user"}
     for patcher in build_patches(synthetic):
         patcher.start()
     mock.patch("response_telemetry.ResponseTelemetry.emit", return_value=None).start()

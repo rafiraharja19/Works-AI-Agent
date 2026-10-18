@@ -1,3 +1,5 @@
+> Catatan sejarah (Works Fase 1a): laporan ini ditulis untuk chatbot sumber dengan database Postgres/auth cloud yang kini sudah diganti SQLite lokal.
+
 # FINAL EVALUATION REPORT — AI Response Quality (Phase 1–12)
 
 Tanggal: 2026-09-25 · Repo: `services/agent` (branch `ai-context-refactor`, HEAD lokal saat laporan ini ditulis; belum di-push) ·

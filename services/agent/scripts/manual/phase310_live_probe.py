@@ -1,7 +1,7 @@
 """Phase 310: probe live Mode Explain (302), Side Chat /btw (303), dan model kalkulasi rumus (304) dengan Gemini NYATA.
 
-SKRIP MANUAL: memakai kuota Gemini (+ Tavily bila model memanggil web_search). Supabase diganti klien palsu di memori untuk SEMUA
-modul, jadi tidak ada baris yang ditulis ke proyek mana pun (produksi maupun uji). Tidak dijalankan runner offline.
+SKRIP MANUAL: memakai kuota Gemini (+ Tavily bila model memanggil web_search). Basis data diganti SQLite :memory: kosong,
+jadi tidak ada baris yang ditulis ke data pengguna. Tidak dijalankan runner offline.
 
 Pemakaian (dari Backend/ai):
   .venv/Scripts/python.exe scripts/manual/phase310_live_probe.py <folder-keluaran>
@@ -28,8 +28,7 @@ import calc_model  # noqa: E402
 import explain_notes  # noqa: E402
 import live_verify as lv  # noqa: E402
 import main  # noqa: E402
-from auth import get_current_user  # noqa: E402
-from depth_nonincognito_probe import install_fake_supabase  # noqa: E402
+from depth_nonincognito_probe import install_memory_store  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
 EXPLAIN_QUESTION = "Jelaskan struktur dan filosofi Candi Borobudur secara lengkap."
@@ -60,15 +59,12 @@ def result(name: str, ok: bool, detail: str = "") -> dict:
 def main_cli() -> int:
     out_dir = Path(sys.argv[1])
     out_dir.mkdir(parents=True, exist_ok=True)
-    main.app.dependency_overrides[get_current_user] = lambda: lv.USER
     patches = [
-        lv.patch_main("check_and_increment", lambda *a, **k: True),
-        lv.patch_main("check_burst_guard", lambda *a, **k: True),
         lv.patch_main("_maybe_generate_title", lambda **k: None),
     ]
     for patch in patches:
         patch.start()
-    fake = install_fake_supabase()
+    fake = install_memory_store()
     client = TestClient(main.app)
     checks: list[dict] = []
     detail: dict = {}

@@ -11,7 +11,7 @@ This module handles:
 This module does NOT:
 - classify intent
 - manage conversation history
-- query Supabase
+- query the database
 - build application context
 """
 

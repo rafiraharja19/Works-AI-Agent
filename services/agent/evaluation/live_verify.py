@@ -1,7 +1,7 @@
 """Verifikasi LIVE terbatas (Phase 12): model Gemini + Tavily NYATA lewat aplikasi FastAPI asli (`/api/chat/stream`).
 
 Batas yang HARUS dinyatakan pada laporan: autentikasi dan database DIPALSUKAN (dependency override + fungsi kuota/penyimpanan
-di-stub, mode incognito) supaya tidak ada tulis/baca ke Supabase produksi. Skrip ini membuktikan perilaku model/tool/gate/segmen
+di-stub, mode incognito) supaya tidak ada tulis/baca ke data pengguna. Skrip ini membuktikan perilaku model/tool/gate/segmen
 nyata, BUKAN auth/DB nyata. Kunci API dibaca dari `.env` (tidak pernah dicetak/disimpan).
 
 Pemakaian (dari Backend/ai): python evaluation/live_verify.py [--only S2,S3] [--out results/live-verify.json]
@@ -27,7 +27,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import main  # noqa: E402
 from test_support_patching import patch_main  # noqa: E402
-from auth import get_current_user  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 from telemetry_report import parse_lines  # noqa: E402
 
@@ -240,11 +239,8 @@ def main_cli(argv=None) -> int:
     args = parser.parse_args(argv)
     chosen = [k for k in SCENARIOS if not args.only or k in args.only.split(",")]
 
-    # Isolasi: TANPA auth/DB nyata. Semua sentuhan Supabase di jalur incognito dipalsukan.
-    main.app.dependency_overrides[get_current_user] = lambda: USER
+    # Isolasi: TANPA auth/DB nyata. Semua sentuhan DB di jalur incognito dipalsukan.
     patches = [
-        patch_main("check_and_increment", lambda *a, **k: True),
-        patch_main("check_burst_guard", lambda *a, **k: True),
         patch_main("list_conversation_files", lambda *a, **k: []),
         patch_main("_maybe_generate_title", lambda **k: None),
     ]
@@ -287,7 +283,6 @@ def main_cli(argv=None) -> int:
     finally:
         for p in patches:
             p.stop()
-        main.app.dependency_overrides.pop(get_current_user, None)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     # Telemetry nyata (metadata saja) dalam format log produksi agar telemetry_report.py dapat diuji pada data asli.
     log_path = args.out.with_suffix(".telemetry.log")

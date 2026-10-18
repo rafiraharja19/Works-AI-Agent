@@ -13,19 +13,15 @@ AI_DIR = Path(__file__).resolve().parent
 DOCS_DIR = AI_DIR / "docs"
 
 _OFFLINE_ENV = {
-    "SUPABASE_URL": "http://127.0.0.1:9",
-    "SUPABASE_SERVICE_ROLE_KEY": "aaaa.bbbb.cccc",
     "GEMINI_API_KEY": "offline-dummy-key",
     "TAVILY_API_KEY": "",
 }
-_fake_supabase = mock.Mock(name="supabase_offline")
 _fake_gemini = mock.Mock(name="gemini_offline")
 
 # Impor aplikasi asli tanpa membaca .env atau membangun klien layanan sungguhan.
 with (
     mock.patch.dict(os.environ, _OFFLINE_ENV),
     mock.patch("dotenv.load_dotenv", return_value=False),
-    mock.patch("supabase.create_client", return_value=_fake_supabase),
     mock.patch("google.genai.Client", return_value=_fake_gemini),
 ):
     import main

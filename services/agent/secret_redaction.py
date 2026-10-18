@@ -26,7 +26,7 @@ _JWT_RE = re.compile(r"\beyJ[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9
 _PREFIXED_KEY_RE = re.compile(
     r"\b(?:sk-[A-Za-z0-9_\-]{16,}|AIza[0-9A-Za-z_\-]{30,}|gh[pousr]_[A-Za-z0-9]{30,}"
     r"|xox[baprs]-[A-Za-z0-9\-]{10,}|AKIA[0-9A-Z]{16}"
-    # Format kunci layanan yang dipakai proyek (Phase 265): Google `AQ.`, Tavily, Supabase baru, Resend.
+    # Format kunci layanan yang dipakai proyek (Phase 265): Google `AQ.`, Tavily, penyedia `sb_*`, Resend.
     r"|AQ\.[A-Za-z0-9_\-]{20,}|tvly-[A-Za-z0-9_\-]{16,}|sb_(?:secret|publishable)_[A-Za-z0-9_\-]{16,}"
     r"|re_[A-Za-z0-9]{8,}_[A-Za-z0-9]{8,})"
 )

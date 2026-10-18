@@ -1,7 +1,7 @@
 """Runner gaya jawaban LIVE lewat pipeline produksi; jangan dijalankan di Phase 215.
 
-Auth, kuota, RAG dan tool data dipalsukan; incognito dan sentinel Supabase
-mencegah akses database/storage. Router, planner, prompt, model, calculator,
+Persistensi dan tool data dipalsukan atau diblokir; database diganti SQLite
+:memory: kosong sehingga data pengguna tidak tersentuh. Router, planner, prompt, model, calculator,
 web search dan quality gate tetap produksi. Impor aplikasi dilakukan malas
 sehingga parser, resume dan fungsi pembantu dapat dites tanpa jaringan.
 
@@ -29,23 +29,12 @@ from unittest import mock
 
 AI_DIR: Path = Path(__file__).resolve().parents[1]
 CASES_PATH: Path = Path(__file__).with_name("style_cases.jsonl")
-USER: dict[str, str] = {
-    "user_id": "00000000-0000-0000-0000-000000000215",
-    "email": "style-eval@example.test",
-}
 TRANSIENT: re.Pattern[str] = re.compile(r"\b(?:429|503)\b|high\s+demand", re.I)
 GATE_KEYS: tuple[str, ...] = (
     "level", "outcome", "repaired", "verification", "first_failed", "final_failed",
 )
 if str(AI_DIR) not in sys.path:
     sys.path.insert(0, str(AI_DIR))
-
-
-class DeniedDatabase:
-    """Gagal sebelum akses jaringan jika jalur DB yang belum dipalsukan terjangkau."""
-
-    def __getattr__(self, name: str) -> Any:
-        raise RuntimeError(f"Akses Supabase diblokir oleh style_bench: {name}")
 
 
 def database_tool_stub(*args: Any, **kwargs: Any) -> tuple[dict[str, Any], None]:
@@ -231,32 +220,13 @@ def select_cases(cases: list[dict[str, Any]], args: argparse.Namespace) -> list[
 @contextlib.contextmanager
 def isolated_client() -> Iterator[Any]:
     """TestClient aplikasi asli dengan semua akses DB/storage dipalsukan/diblokir."""
-    denied: DeniedDatabase = DeniedDatabase()
     with contextlib.ExitStack() as stack:
-        # Config tetap memerlukan field DB saat import; tidak perlu credential DB nyata.
-        stack.enter_context(mock.patch.dict(os.environ, {
-            "SUPABASE_URL": "https://style-eval.invalid",
-            "SUPABASE_SERVICE_ROLE_KEY": "style-eval-fixture",
-            "AI_RESPONSE_TELEMETRY_ENABLED": "true",
-        }))
-        stack.enter_context(mock.patch("supabase.create_client", return_value=denied))
+        stack.enter_context(mock.patch.dict(os.environ, {"AI_RESPONSE_TELEMETRY_ENABLED": "true"}))
         application: ModuleType = importlib.import_module("main")
-        schemas: ModuleType = importlib.import_module("schemas")
         testclient: ModuleType = importlib.import_module("fastapi.testclient")
-        # Tangani juga modul yang telah diimpor sebelum harness, termasuk alias klien.
-        for module in list(sys.modules.values()):
-            source: str | None = getattr(module, "__file__", None)
-            if not source or not Path(source).resolve().is_relative_to(AI_DIR):
-                continue
-            for attribute in ("supabase", "supabase_auth"):
-                if attribute in vars(module):
-                    stack.enter_context(mock.patch.object(module, attribute, denied))
-
-        def empty_rag(*args: Any, **kwargs: Any) -> Any:
-            return schemas.RAGResult(source=None, data=[], found=False)
-
-        def allow_quota(*args: Any, **kwargs: Any) -> bool:
-            return True
+        store_db: ModuleType = importlib.import_module("store.db")
+        store_db.reset(":memory:")  # DB kosong di memori; data pengguna tidak tersentuh
+        stack.callback(store_db.close)
 
         def no_status(*args: Any, **kwargs: Any) -> bool:
             return False
@@ -265,11 +235,7 @@ def isolated_client() -> Iterator[Any]:
             return []
 
         patches: dict[str, Any] = {
-            "check_and_increment": allow_quota,
-            "check_burst_guard": allow_quota,
-            "retrieve_for_intent": empty_rag,
             "dispatch_tool_call": database_tool_stub,
-            "dispatch_room_tool_call": database_tool_stub,
             "dispatch_open_file_tool_call": database_tool_stub,
             "set_ai_status": no_status,
             "list_conversation_files": no_files,
@@ -286,19 +252,6 @@ def isolated_client() -> Iterator[Any]:
         for attribute, replacement in patches.items():
             stack.enter_context(mock.patch.object(application, attribute, replacement))
 
-        overrides: dict[Any, Any] = application.app.dependency_overrides
-        dependency: Any = application.get_current_user
-        previous: Any = overrides.get(dependency)
-        had_previous: bool = dependency in overrides
-        overrides[dependency] = lambda: dict(USER)
-
-        def restore_auth() -> None:
-            if had_previous:
-                overrides[dependency] = previous
-            else:
-                overrides.pop(dependency, None)
-
-        stack.callback(restore_auth)
         # Tanpa lifespan: tidak memulai sweeper/background task DB aplikasi.
         client: Any = testclient.TestClient(application.app)
         stack.callback(client.close)
@@ -330,7 +283,7 @@ def run_with_retries(
         except Exception as exc:
             error: str = f"{type(exc).__name__}: {exc}"
             # Jangan menulis credential yang mungkin terikut pesan pengecualian SDK.
-            for key in ("GEMINI_API_KEY", "TAVILY_API_KEY", "SUPABASE_SERVICE_ROLE_KEY"):
+            for key in ("GEMINI_API_KEY", "TAVILY_API_KEY"):
                 secret: str = os.getenv(key) or ""
                 if secret:
                     error = error.replace(secret, "[REDACTED]")

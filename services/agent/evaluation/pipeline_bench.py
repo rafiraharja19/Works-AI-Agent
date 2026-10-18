@@ -30,7 +30,6 @@ import live_verify as lv  # noqa: E402
 import main  # noqa: E402
 import router as router_module  # noqa: E402
 from test_support_patching import patch_main  # noqa: E402
-from auth import get_current_user  # noqa: E402
 from benchmark_models import evaluate_generated_output  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 from run_baseline import load_cases, load_rubric  # noqa: E402
@@ -118,10 +117,7 @@ def main_cli(argv=None) -> int:
                 r = json.loads(line)
                 done_keys.add((r["case_id"], r["model"], r["rep"]))
 
-    main.app.dependency_overrides[get_current_user] = lambda: lv.USER
     patches = [
-        patch_main("check_and_increment", lambda *a, **k: True),
-        patch_main("check_burst_guard", lambda *a, **k: True),
         patch_main("list_conversation_files", lambda *a, **k: []),
         patch_main("_maybe_generate_title", lambda **k: None),
     ]
@@ -156,7 +152,6 @@ def main_cli(argv=None) -> int:
     finally:
         for p in patches:
             p.stop()
-        main.app.dependency_overrides.pop(get_current_user, None)
     return 0
 
 

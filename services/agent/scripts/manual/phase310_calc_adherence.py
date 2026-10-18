@@ -1,6 +1,6 @@
 """Phase 310 (diperluas Calc v2 P1): ukur kepatuhan Gemini NYATA terhadap protokol rumus interaktif di beberapa domain.
 
-SKRIP MANUAL: memakai kuota Gemini. Supabase diganti klien palsu di memori (tanpa penulisan ke proyek mana pun).
+SKRIP MANUAL: memakai kuota Gemini. Basis data diganti SQLite :memory: kosong.
 Pemakaian (dari Backend/ai):
   .venv/Scripts/python.exe scripts/manual/phase310_calc_adherence.py <folder-keluaran> [ulangan=1]   (ADHERENCE_ONLY=IRR untuk satu kasus)
 Keluaran: calc-adherence.json (setiap model valid disimpan sebagai calc-model-<n>.json) dan ringkasan per pemeriksaan:
@@ -32,8 +32,7 @@ import calc_model  # noqa: E402
 import calc_tool  # noqa: E402
 import live_verify as lv  # noqa: E402
 import main  # noqa: E402
-from auth import get_current_user  # noqa: E402
-from depth_nonincognito_probe import install_fake_supabase  # noqa: E402
+from depth_nonincognito_probe import install_memory_store  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
 # (pertanyaan, diharapkan memakai calc?, pemeriksaan tambahan)
@@ -140,14 +139,11 @@ def main_cli() -> int:
     repeats = int(sys.argv[2]) if len(sys.argv) > 2 else 1
     only = os.environ.get("ADHERENCE_ONLY", "")  # hanya kasus yang pertanyaannya memuat teks ini (mis. IRR)
     out_dir.mkdir(parents=True, exist_ok=True)
-    main.app.dependency_overrides[get_current_user] = lambda: lv.USER
     for patch in (
-        lv.patch_main("check_and_increment", lambda *a, **k: True),
-        lv.patch_main("check_burst_guard", lambda *a, **k: True),
         lv.patch_main("_maybe_generate_title", lambda **k: None),
     ):
         patch.start()
-    install_fake_supabase()
+    install_memory_store()
     client = TestClient(main.app)
     rows = []
     totals: dict[str, list[bool]] = {"valid": []}

@@ -7,7 +7,7 @@ dan titik masuk `python main.py`. Logika per endpoint ada di `routers/*`, alur c
 
 File ini sengaja TIDAK memuat:
 - routing AI berbasis kata kunci (router.py)
-- fallback RAG Supabase (rag.py)
+- akses database (store/)
 - pemilihan model Gemini (gemini_client.py, model_registry.py)
 - penyusunan prompt (prompt_builder.py)
 - deteksi topik percakapan (context_manager.py)

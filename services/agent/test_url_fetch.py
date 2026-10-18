@@ -10,8 +10,8 @@ import url_fetch  # noqa: E402
 from fastapi import HTTPException  # noqa: E402
 from upload_limits import UploadLimitError  # noqa: E402
 
-SUPABASE = "https://abc.supabase.co"
-GOOD = SUPABASE + "/storage/v1/object/sign/attachments/u1/lampiran%20tugas.pdf?token=t"
+HOST = "files.example.test"
+GOOD = f"https://{HOST}/signed/attachments/u1/lampiran%20tugas.pdf?token=t"
 
 
 class FakeResponse:
@@ -43,10 +43,10 @@ class Env:
 
     def __enter__(self):
         self._saved_env = {k: os.environ.get(k) for k in
-                           ("SUPABASE_URL", "FILE_URL_ALLOWED_HOSTS", "ALLOW_INSECURE_FILE_URL")}
+                           ("FILE_URL_ALLOWED_HOSTS", "ALLOW_INSECURE_FILE_URL")}
         for key in self._saved_env:
             os.environ.pop(key, None)
-        os.environ["SUPABASE_URL"] = SUPABASE
+        os.environ["FILE_URL_ALLOWED_HOSTS"] = HOST
         os.environ.update(self.extra_env)
         self._getaddrinfo = socket.getaddrinfo
         self._get = url_fetch.requests.get
@@ -79,7 +79,7 @@ def _rejected(url, exc_type=HTTPException, **env_kwargs):
     raise AssertionError(f"seharusnya ditolak: {url}")
 
 
-def test_host_supabase_lolos_dan_nama_file_didekode():
+def test_host_allowlist_lolos_dan_nama_file_didekode():
     with Env() as env:
         body, ctype, name = url_fetch.fetch_allowed_file(GOOD)
     assert body == b"data" and ctype == "application/pdf"
@@ -99,8 +99,8 @@ def test_host_asing_ditolak():
 
 
 def test_pencocokan_host_persis_bukan_endswith():
-    _rejected("https://abc.supabase.co.evil.com/a.pdf")
-    _rejected("https://evilabc.supabase.co/a.pdf")
+    _rejected("https://files.example.test.evil.com/a.pdf")
+    _rejected("https://evilfiles.example.test/a.pdf")
 
 
 def test_ip_metadata_dan_privat_ditolak():
@@ -114,7 +114,7 @@ def test_host_diizinkan_tapi_resolve_ke_ip_privat_ditolak():
 
 
 def test_skema_selain_https_ditolak():
-    for target in ("file:///etc/passwd", "ftp://abc.supabase.co/a", "http://abc.supabase.co/a", "//abc.supabase.co/a"):
+    for target in ("file:///etc/passwd", "ftp://files.example.test/a", "http://files.example.test/a", "//files.example.test/a"):
         _rejected(target)
 
 

@@ -19,7 +19,6 @@ sys.path.insert(0, str(AI_DIR / "evaluation"))
 
 import live_verify as lv  # noqa: E402
 import main  # noqa: E402
-from auth import get_current_user  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 from test_support_patching import patch_main  # noqa: E402
 
@@ -66,10 +65,7 @@ def measure(text: str) -> dict:
 def main_cli() -> int:
     out_dir = Path(sys.argv[1])
     out_dir.mkdir(parents=True, exist_ok=True)
-    main.app.dependency_overrides[get_current_user] = lambda: lv.USER
     for p in [
-        patch_main("check_and_increment", lambda *a, **k: True),
-        patch_main("check_burst_guard", lambda *a, **k: True),
         patch_main("list_conversation_files", lambda *a, **k: []),
         patch_main("_maybe_generate_title", lambda **k: None),
     ]:

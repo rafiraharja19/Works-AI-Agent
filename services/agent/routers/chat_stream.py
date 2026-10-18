@@ -36,7 +36,7 @@ async def chat_stream(
     """
     Endpoint chat SSE khusus kontrak FE-2.
 
-    `incognito=true`: sesi ini TIDAK disimpan ke Supabase sama sekali --
+    `incognito=true`: sesi ini TIDAK disimpan ke database sama sekali --
     `conversation_id` dari klien diabaikan, dan `history` (JSON array
     [{role, text}], format sama seperti kontrak lama pra-BE-2) dipakai
     sebagai riwayat karena tidak ada baris tersimpan untuk dibaca ulang
