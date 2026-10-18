@@ -1,6 +1,7 @@
 """Uji keputusan action dan override payload melalui HTTP dengan klien offline."""
 
 import os
+import sqlite3
 import threading
 import unittest
 from concurrent.futures import ThreadPoolExecutor
@@ -23,9 +24,6 @@ _OFFLINE_ENV = {
     "PYTHONDONTWRITEBYTECODE": "1",
     "AI_RESPONSE_TELEMETRY_ENABLED": "false",
 }
-_import_supabase = mock.Mock()
-_import_supabase.table.side_effect = AssertionError("Query Supabase belum dipalsukan.")
-_import_supabase.rpc.side_effect = AssertionError("RPC Supabase belum dipalsukan.")
 _import_gemini = mock.Mock()
 _import_gemini.models.generate_content_stream.side_effect = AssertionError(
     "Panggilan Gemini belum dipalsukan."
@@ -35,106 +33,29 @@ _import_gemini.models.generate_content_stream.side_effect = AssertionError(
 with (
     mock.patch.dict(os.environ, _OFFLINE_ENV),
     mock.patch("dotenv.load_dotenv", return_value=False),
-    mock.patch("supabase.create_client", return_value=_import_supabase),
     mock.patch("google.genai.Client", return_value=_import_gemini),
 ):
     import action_decisions
     import main
     import auth
-    import rag
     from routers import chat_actions as action_routes
+    from store import db
 
 
-class FakeDecisionQuery:
-    """Rantai query terpisah agar filter permintaan paralel tidak bercampur."""
-
-    def __init__(self, client: "FakeDecisionClient") -> None:
-        self.client = client
-        self.action = "select"
-        self.payload: dict[str, Any] = {}
-        self.filters: dict[str, Any] = {}
-        self.limit_count: int | None = None
-
-    def upsert(
-        self, payload: dict[str, Any], *, on_conflict: str, ignore_duplicates: bool
-    ) -> "FakeDecisionQuery":
-        if on_conflict != "message_id,op_id" or ignore_duplicates is not True:
-            raise AssertionError("Klaim harus memakai PK dan mengabaikan duplikat.")
-        if payload.get("status") != "pending" or not payload.get("user_id"):
-            raise AssertionError("Klaim baru harus pending dan memiliki pemilik.")
-        self.action = "upsert"
-        self.payload = dict(payload)
-        return self
-
-    def select(self, columns: str) -> "FakeDecisionQuery":
-        self.action = "select"
-        return self
-
-    def update(self, payload: dict[str, Any]) -> "FakeDecisionQuery":
-        self.action = "update"
-        self.payload = dict(payload)
-        return self
-
-    def delete(self) -> "FakeDecisionQuery":
-        self.action = "delete"
-        return self
-
-    def eq(self, key: str, value: Any) -> "FakeDecisionQuery":
-        self.filters[key] = value
-        return self
-
-    def limit(self, count: int) -> "FakeDecisionQuery":
-        self.limit_count = count
-        return self
-
-    def execute(self) -> SimpleNamespace:
-        # Lock meniru penyelesaian konflik PK oleh database, bukan lock endpoint.
-        with self.client.lock:
-            self.client.calls.append((self.action, dict(self.filters)))
-            if self.client.fail_action == self.action:
-                raise self.client.failure
-            if self.action == "upsert":
-                key = (self.payload["message_id"], self.payload["op_id"])
-                if key in self.client.rows:
-                    return SimpleNamespace(data=[])
-                self.client.rows[key] = dict(self.payload)
-                return SimpleNamespace(data=[dict(self.payload)])
-
-            if not {"message_id", "op_id", "user_id"}.issubset(self.filters):
-                raise AssertionError("Query keputusan wajib memfilter ketiga ID.")
-            if self.action == "delete" and self.filters.get("status") != "pending":
-                raise AssertionError("Pelepasan klaim hanya boleh menghapus pending.")
-            matching = [
-                (key, row)
-                for key, row in self.client.rows.items()
-                if all(row.get(name) == value for name, value in self.filters.items())
-            ]
-            if self.limit_count is not None:
-                matching = matching[: self.limit_count]
-            result: list[dict[str, Any]] = []
-            for key, row in matching:
-                if self.action == "update":
-                    row.update(self.payload)
-                result.append(dict(row))
-                if self.action == "delete":
-                    del self.client.rows[key]
-            return SimpleNamespace(data=result)
+def break_table(operation: str) -> None:
+    """Pasang trigger yang membuat `operation` (INSERT/UPDATE/DELETE) pada action_decisions gagal: galat database sungguhan."""
+    db.execute(
+        f"CREATE TRIGGER break_{operation.lower()} BEFORE {operation} ON action_decisions "
+        "BEGIN SELECT RAISE(ABORT, 'Database palsu gagal.'); END"
+    )
 
 
-class FakeDecisionClient:
-    """Supabase in-memory dengan PK (message_id, op_id) dan query atomik."""
+def repair_table(operation: str) -> None:
+    db.execute(f"DROP TRIGGER break_{operation.lower()}")
 
-    def __init__(self) -> None:
-        self.rows: dict[tuple[str, str], dict[str, Any]] = {}
-        self.calls: list[tuple[str, dict[str, Any]]] = []
-        self.lock = threading.Lock()
-        self.fail_action: str | None = None
-        self.failure = RuntimeError("Database palsu gagal.")
 
-    def table(self, name: str) -> FakeDecisionQuery:
-        if name != "action_decisions":
-            raise AssertionError(f"Tabel di luar pengujian: {name}")
-        return FakeDecisionQuery(self)
+def decision_rows() -> dict[tuple[str, str], dict[str, Any]]:
+    return {(row["message_id"], row["op_id"]): row for row in db.rows("SELECT * FROM action_decisions")}
 
 
 class ActionIdempotencyTests(unittest.TestCase):
@@ -148,8 +69,11 @@ class ActionIdempotencyTests(unittest.TestCase):
                 {auth.get_current_user: lambda: {"user_id": "u1"}},
             )
         )
-        self.database = FakeDecisionClient()
-        stack.enter_context(mock.patch.object(rag, "supabase", self.database))
+        db.reset(":memory:")
+        self.addCleanup(db.close)
+        db.insert("conversations", {"id": "c1"})
+        for message_id in ("m1", "m2"):
+            db.insert("messages", {"id": message_id, "conversation_id": "c1", "role": "assistant", "content": "x"})
         self.operation: dict[str, Any] = {
             "id": "op-1",
             "kind": "create",
@@ -246,7 +170,7 @@ class ActionIdempotencyTests(unittest.TestCase):
         self.assertEqual(first.json()["results"], expected)
         self.assertEqual(second.json()["results"], expected)
         self.apply.assert_not_called()
-        self.assertEqual(self.database.rows[("m1", "op-1")]["decision"], "reject")
+        self.assertEqual(decision_rows()[("m1", "op-1")]["decision"], "reject")
         self.assert_one_summary()
 
     def test_failed_outcome_and_detail_are_replayed_without_apply(self) -> None:
@@ -293,14 +217,14 @@ class ActionIdempotencyTests(unittest.TestCase):
                 self.assertEqual(self.post(payload_override=override).status_code, 422)
         self.apply.assert_not_called()
         self.owned_message.assert_not_called()
-        self.assertEqual(self.database.rows, {})
+        self.assertEqual(decision_rows(), {})
 
     def test_invalid_due_at_returns_422_before_claim(self) -> None:
         for due_at in ("bukan tanggal", "2026-02-30T09:00:00Z", "09:00"):
             with self.subTest(due_at=due_at):
                 self.assertEqual(self.post(payload_override={"due_at": due_at}).status_code, 422)
         self.apply.assert_not_called()
-        self.assertEqual(self.database.rows, {})
+        self.assertEqual(decision_rows(), {})
 
     def test_valid_override_reaches_apply_operation(self) -> None:
         override = {
@@ -337,7 +261,7 @@ class ActionIdempotencyTests(unittest.TestCase):
         with self.assertRaises(RuntimeError) as caught:
             self.post()
         self.assertIs(caught.exception, failure)
-        self.assertEqual(self.database.rows, {})
+        self.assertEqual(decision_rows(), {})
         self.insert.assert_not_called()
         self.touch.assert_not_called()
         response = self.post()
@@ -349,12 +273,12 @@ class ActionIdempotencyTests(unittest.TestCase):
     def test_release_failure_preserves_original_apply_exception(self) -> None:
         failure = RuntimeError("Eksekusi palsu gagal.")
         self.apply.side_effect = failure
-        self.database.fail_action = "delete"
+        break_table("DELETE")
         with self.assertRaises(RuntimeError) as caught:
             self.post()
         self.assertIs(caught.exception, failure)
-        self.assertEqual(self.database.rows[("m1", "op-1")]["status"], "pending")
-        self.database.fail_action = None
+        self.assertEqual(decision_rows()[("m1", "op-1")]["status"], "pending")
+        repair_table("DELETE")
         retry = self.post()
         self.assertEqual(retry.json()["results"][0]["detail"], "Keputusan ini sedang diproses.")
         self.apply.assert_called_once()
@@ -368,43 +292,40 @@ class ActionIdempotencyTests(unittest.TestCase):
             response.json()["results"],
             [{"id": "op-999", "status": "failed", "detail": "Operasi tidak ditemukan."}],
         )
-        self.assertEqual(self.database.calls, [])
+        self.assertEqual(decision_rows(), {})
         self.apply.assert_not_called()
         self.insert.assert_not_called()
         self.touch.assert_not_called()
 
     def test_claim_database_failure_is_500_without_apply(self) -> None:
-        self.database.fail_action = "upsert"
+        break_table("INSERT")
         with TestClient(main.app, raise_server_exceptions=False) as client:
             response = client.post("/api/chat/action-response", json=self.body())
         self.assertEqual(response.status_code, 500)
         self.apply.assert_not_called()
-        self.assertEqual(self.database.rows, {})
+        self.assertEqual(decision_rows(), {})
         self.insert.assert_not_called()
         self.touch.assert_not_called()
 
     def test_finish_failure_keeps_claim_so_retry_cannot_repeat_apply(self) -> None:
-        self.database.fail_action = "update"
-        with self.assertRaises(RuntimeError) as caught:
+        break_table("UPDATE")
+        with self.assertRaises(sqlite3.IntegrityError) as caught:
             self.post()
-        self.assertIs(caught.exception, self.database.failure)
-        self.assertEqual(self.database.rows[("m1", "op-1")]["status"], "pending")
-        self.database.fail_action = None
+        self.assertIn("Database palsu gagal.", str(caught.exception))
+        self.assertEqual(decision_rows()[("m1", "op-1")]["status"], "pending")
+        repair_table("UPDATE")
         retry = self.post()
         self.assertEqual(retry.status_code, 200)
         self.assertEqual(retry.json()["results"][0]["detail"], "Keputusan ini sedang diproses.")
         self.apply.assert_called_once()
-        self.assertNotIn("delete", [action for action, filters in self.database.calls])
+        self.assertEqual(decision_rows()[("m1", "op-1")]["status"], "pending")  # klaim tidak dilepas
         self.insert.assert_not_called()
         self.touch.assert_not_called()
 
-    def test_helpers_filter_owner_and_release_only_pending_rows(self) -> None:
+    def test_helpers_claim_once_and_release_only_pending_rows(self) -> None:
         self.assertTrue(action_decisions.claim_decision("u1", "m1", "op-1", "approve"))
-        self.assertFalse(action_decisions.claim_decision("u2", "m1", "op-1", "reject"))
-        self.assertIsNone(action_decisions.get_decision("u2", "m1", "op-1"))
-        action_decisions.finish_decision("u2", "m1", "op-1", "rejected", "Salah pemilik")
-        action_decisions.release_decision("u2", "m1", "op-1")
-        self.assertEqual(action_decisions.get_decision("u1", "m1", "op-1")["status"], "pending")
+        self.assertFalse(action_decisions.claim_decision("u1", "m1", "op-1", "reject"))  # PK sama: ditolak, keputusan pertama menang
+        self.assertEqual(action_decisions.get_decision("u1", "m1", "op-1")["decision"], "approve")
         action_decisions.release_decision("u1", "m1", "op-1")
         self.assertIsNone(action_decisions.get_decision("u1", "m1", "op-1"))
 
@@ -412,11 +333,26 @@ class ActionIdempotencyTests(unittest.TestCase):
             with self.subTest(status=status):
                 self.assertTrue(action_decisions.claim_decision("u1", "m1", op_id, "approve"))
                 action_decisions.finish_decision("u1", "m1", op_id, status, "Hasil final")
-                action_decisions.release_decision("u1", "m1", op_id)
+                action_decisions.release_decision("u1", "m1", op_id)  # baris terminal tidak boleh hilang
+                action_decisions.finish_decision("u1", "m1", op_id, "failed", "Timpa")  # dan tidak boleh ditimpa
                 row = action_decisions.get_decision("u1", "m1", op_id)
                 self.assertEqual(row["status"], status)
                 self.assertEqual(row["detail"], "Hasil final")
         self.assertTrue(action_decisions.claim_decision("u1", "m2", "op-1", "approve"))
+
+    def test_claim_is_atomic_across_threads(self) -> None:
+        with ThreadPoolExecutor(max_workers=8) as executor:
+            results = list(executor.map(lambda _: action_decisions.claim_decision("u1", "m1", "op-x", "approve"), range(8)))
+        self.assertEqual(results.count(True), 1)
+
+    def test_unknown_message_cannot_be_claimed(self) -> None:
+        with self.assertRaises(sqlite3.IntegrityError):
+            action_decisions.claim_decision("u1", "tidak-ada", "op-1", "approve")
+
+    def test_deleting_the_message_removes_its_decisions(self) -> None:
+        action_decisions.claim_decision("u1", "m1", "op-1", "approve")
+        db.execute("DELETE FROM messages WHERE id = 'm1'")
+        self.assertEqual(decision_rows(), {})
 
 
 if __name__ == "__main__":

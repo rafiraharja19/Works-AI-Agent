@@ -1,27 +1,11 @@
-"""Klaim atomik dan status keputusan action yang disimpan di Supabase."""
+"""Klaim atomik dan status keputusan action yang disimpan di SQLite lokal (tabel ``action_decisions``).
 
-import logging
+Parameter ``user_id`` dipertahankan untuk pemanggil tetapi tidak dipakai (satu pengguna).
+"""
+
 from typing import Any, Literal
 
-logger = logging.getLogger(__name__)
-
-# Kode PostgREST/Postgres untuk "tabel tidak ada": PGRST205 (schema cache) dan 42P01 (undefined_table).
-_MISSING_TABLE_CODES = {"PGRST205", "42P01"}
-_missing_table_warned = False
-
-
-def table_missing(exc: BaseException) -> bool:
-    """True bila galat berarti tabel `action_decisions` belum ada (migrasi 246 belum diterapkan di database itu)."""
-    return getattr(exc, "code", None) in _MISSING_TABLE_CODES
-
-
-def _warn_missing_table_once() -> None:
-    global _missing_table_warned
-    if not _missing_table_warned:
-        _missing_table_warned = True
-        logger.warning(
-            "tabel action_decisions belum ada (migrasi 246); approve/reject berjalan tanpa idempotensi sampai migrasi diterapkan"
-        )
+from store import db
 
 
 def claim_decision(
@@ -30,33 +14,14 @@ def claim_decision(
     op_id: str,
     decision: Literal["approve", "reject"],
 ) -> bool:
-    """Buat klaim pending; hanya pemilik baris baru boleh mengeksekusi operasi."""
+    """Buat klaim pending; hanya yang berhasil menyisipkan baris (PK message_id+op_id) boleh mengeksekusi operasi."""
 
-    from rag import supabase
-
-    try:
-        result = (
-            supabase.table("action_decisions")
-            .upsert(
-                {
-                    "user_id": user_id,
-                    "message_id": message_id,
-                    "op_id": op_id,
-                    "decision": decision,
-                    "status": "pending",
-                },
-                on_conflict="message_id,op_id",
-                ignore_duplicates=True,
-            )
-            .execute()
-        )
-    except Exception as exc:
-        if not table_missing(exc):
-            raise
-        # Fail-open ke perilaku lama (tanpa klaim) agar rilis backend tidak bergantung pada urutan migrasi.
-        _warn_missing_table_once()
-        return True
-    return bool(result.data)
+    cursor = db.execute(
+        "INSERT OR IGNORE INTO action_decisions (message_id, op_id, decision, status, created_at, updated_at) "
+        "VALUES (?, ?, ?, 'pending', ?, ?)",
+        (message_id, op_id, decision, db.now_iso(), db.now_iso()),
+    )
+    return cursor.rowcount > 0
 
 
 def finish_decision(
@@ -66,59 +31,21 @@ def finish_decision(
     status: Literal["applied", "rejected", "failed"],
     detail: str | None,
 ) -> None:
-    """Simpan hasil akhir klaim milik pemanggil tanpa menimpa hasil terminal."""
+    """Simpan hasil akhir klaim tanpa menimpa hasil terminal."""
 
-    from rag import supabase
-
-    try:
-        (
-            supabase.table("action_decisions")
-            .update({"status": status, "detail": detail})
-            .eq("message_id", message_id)
-            .eq("op_id", op_id)
-            .eq("user_id", user_id)
-            .eq("status", "pending")
-            .execute()
-        )
-    except Exception as exc:
-        if not table_missing(exc):
-            raise
-        _warn_missing_table_once()
+    db.execute(
+        "UPDATE action_decisions SET status = ?, detail = ? WHERE message_id = ? AND op_id = ? AND status = 'pending'",
+        (status, detail, message_id, op_id),
+    )
 
 
 def get_decision(user_id: str, message_id: str, op_id: str) -> dict[str, Any] | None:
-    """Baca keputusan operasi hanya bila baris dimiliki pemanggil."""
+    """Baca keputusan operasi."""
 
-    from rag import supabase
-
-    result = (
-        supabase.table("action_decisions")
-        .select("*")
-        .eq("message_id", message_id)
-        .eq("op_id", op_id)
-        .eq("user_id", user_id)
-        .limit(1)
-        .execute()
-    )
-    return result.data[0] if result.data else None
+    return db.row("SELECT * FROM action_decisions WHERE message_id = ? AND op_id = ?", (message_id, op_id))
 
 
 def release_decision(user_id: str, message_id: str, op_id: str) -> None:
-    """Lepas klaim pending milik pemanggil setelah exception eksekusi."""
+    """Lepas klaim pending setelah exception eksekusi (baris terminal tidak disentuh)."""
 
-    from rag import supabase
-
-    try:
-        (
-            supabase.table("action_decisions")
-            .delete()
-            .eq("message_id", message_id)
-            .eq("op_id", op_id)
-            .eq("user_id", user_id)
-            .eq("status", "pending")
-            .execute()
-        )
-    except Exception as exc:
-        if not table_missing(exc):
-            raise
-        _warn_missing_table_once()
+    db.execute("DELETE FROM action_decisions WHERE message_id = ? AND op_id = ? AND status = 'pending'", (message_id, op_id))
