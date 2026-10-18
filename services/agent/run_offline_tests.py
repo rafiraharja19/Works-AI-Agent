@@ -12,6 +12,7 @@ os.environ.update(
         "SUPABASE_SERVICE_ROLE_KEY": "aaaa.bbbb.cccc",
         "GEMINI_API_KEY": "offline-dummy-key",
         "TAVILY_API_KEY": "",
+        "WORKS_DB_PATH": ":memory:",
         "RETENTION_SWEEP_ENABLED": "false",
         "HTTP_PROXY": "http://127.0.0.1:9",
         "HTTPS_PROXY": "http://127.0.0.1:9",

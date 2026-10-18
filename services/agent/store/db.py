@@ -1,0 +1,215 @@
+"""Koneksi SQLite tunggal (mode WAL), transaksi, dan helper baris untuk lapisan data lokal Works.
+
+Satu proses = satu pengguna, jadi satu koneksi bersama yang dilindungi RLock sudah cukup. Koneksi yang sama dipakai
+lintas thread (``asyncio.to_thread``); ini juga membuat ``:memory:`` dapat dipakai test. Lokasi DB:
+
+* ``WORKS_DB_PATH``  : path file DB, atau ``:memory:`` (test).
+* ``WORKS_DATA_DIR`` : folder data (default ``%APPDATA%\\Works``); DB default ``<data>/works.db``, file di ``<data>/files``.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import sqlite3
+import threading
+import uuid
+from contextlib import contextmanager
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from typing import Any, Iterator, Mapping, Optional, Sequence
+
+from store.migrate import migrate
+
+MEMORY = ":memory:"
+
+# Kolom yang disimpan sebagai teks JSON / INTEGER boolean dan didekode otomatis saat dibaca.
+JSON_COLUMNS = frozenset({
+    "artifacts", "segments", "stages", "sources", "web_sources", "images", "attachments",
+    "state", "questions", "response", "notes", "messages", "options", "checkpoint", "progress",
+    "error", "budget", "tags", "preference_value",
+})
+BOOL_COLUMNS = frozenset({"archived", "pinned", "unread", "cancel_requested", "is_completed"})
+
+_lock = threading.RLock()
+_conn: Optional[sqlite3.Connection] = None
+_depth = 0
+
+
+def data_dir() -> Path:
+    configured = os.getenv("WORKS_DATA_DIR", "").strip()
+    if configured:
+        return Path(configured)
+    appdata = os.getenv("APPDATA", "").strip()
+    return (Path(appdata) if appdata else Path.home() / ".works") / "Works"
+
+
+def files_dir() -> Path:
+    configured = os.getenv("WORKS_FILES_DIR", "").strip()
+    return Path(configured) if configured else data_dir() / "files"
+
+
+def db_path() -> str:
+    configured = os.getenv("WORKS_DB_PATH", "").strip()
+    return configured or str(data_dir() / "works.db")
+
+
+# --- nilai ---------------------------------------------------------------------------------------------------------
+
+
+def new_id() -> str:
+    return str(uuid.uuid4())
+
+
+def now_iso(offset_seconds: float = 0) -> str:
+    """Timestamp UTC berformat tetap (6 digit mikrodetik) supaya perbandingan teks = perbandingan waktu."""
+    moment = datetime.now(timezone.utc) + timedelta(seconds=offset_seconds)
+    return moment.strftime("%Y-%m-%dT%H:%M:%S.%f+00:00")
+
+
+def dumps(value: Any) -> str:
+    return json.dumps(value, ensure_ascii=False, separators=(",", ":"))
+
+
+def encode(value: Any) -> Any:
+    """Python -> parameter SQLite: dict/list menjadi JSON, bool menjadi 0/1."""
+    if isinstance(value, bool):
+        return int(value)
+    if isinstance(value, (dict, list, tuple)):
+        return dumps(value)
+    return value
+
+
+def decode_row(row: Optional[sqlite3.Row]) -> Optional[dict[str, Any]]:
+    if row is None:
+        return None
+    out: dict[str, Any] = {}
+    for key in row.keys():
+        value = row[key]
+        if value is not None:
+            if key in JSON_COLUMNS and isinstance(value, str):
+                try:
+                    value = json.loads(value)
+                except ValueError:
+                    pass
+            elif key in BOOL_COLUMNS:
+                value = bool(value)
+        out[key] = value
+    return out
+
+
+# --- koneksi -------------------------------------------------------------------------------------------------------
+
+
+def _open(path: str) -> sqlite3.Connection:
+    if path != MEMORY:
+        Path(path).parent.mkdir(parents=True, exist_ok=True)
+    conn = sqlite3.connect(path, check_same_thread=False, isolation_level=None)  # autocommit; transaksi eksplisit
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA foreign_keys = ON")
+    conn.execute("PRAGMA busy_timeout = 5000")
+    if path != MEMORY:
+        conn.execute("PRAGMA journal_mode = WAL")
+        conn.execute("PRAGMA synchronous = NORMAL")
+    migrate(conn)
+    return conn
+
+
+def connection() -> sqlite3.Connection:
+    global _conn
+    with _lock:
+        if _conn is None:
+            _conn = _open(db_path())
+        return _conn
+
+
+def reset(path: Optional[str] = None) -> sqlite3.Connection:
+    """Tutup koneksi lama dan buka yang baru (``None`` = path dari env). Test memakai ``reset(':memory:')``."""
+    global _conn, _depth
+    with _lock:
+        if _conn is not None:
+            _conn.close()
+        _conn, _depth = None, 0
+        _conn = _open(path if path is not None else db_path())
+        return _conn
+
+
+def close() -> None:
+    global _conn, _depth
+    with _lock:
+        if _conn is not None:
+            _conn.close()
+        _conn, _depth = None, 0
+
+
+@contextmanager
+def transaction() -> Iterator[sqlite3.Connection]:
+    """Transaksi ``BEGIN IMMEDIATE`` (menulis serial). Bersarang bergabung ke transaksi terluar."""
+    global _depth
+    with _lock:
+        conn = connection()
+        if _depth:
+            _depth += 1
+            try:
+                yield conn
+            finally:
+                _depth -= 1
+            return
+        conn.execute("BEGIN IMMEDIATE")
+        _depth = 1
+        try:
+            yield conn
+        except BaseException:
+            conn.execute("ROLLBACK")
+            raise
+        else:
+            conn.execute("COMMIT")
+        finally:
+            _depth = 0
+
+
+# --- query ---------------------------------------------------------------------------------------------------------
+
+
+def execute(sql: str, params: Sequence[Any] | Mapping[str, Any] = ()) -> sqlite3.Cursor:
+    with _lock:
+        return connection().execute(sql, _encode_params(params))
+
+
+def _encode_params(params: Sequence[Any] | Mapping[str, Any]) -> Any:
+    if isinstance(params, Mapping):
+        return {key: encode(value) for key, value in params.items()}
+    return tuple(encode(value) for value in params)
+
+
+def rows(sql: str, params: Sequence[Any] | Mapping[str, Any] = ()) -> list[dict[str, Any]]:
+    with _lock:
+        cursor = connection().execute(sql, _encode_params(params))
+        return [decode_row(row) for row in cursor.fetchall()]  # type: ignore[misc]
+
+
+def row(sql: str, params: Sequence[Any] | Mapping[str, Any] = ()) -> Optional[dict[str, Any]]:
+    with _lock:
+        return decode_row(connection().execute(sql, _encode_params(params)).fetchone())
+
+
+def scalar(sql: str, params: Sequence[Any] | Mapping[str, Any] = ()) -> Any:
+    with _lock:
+        found = connection().execute(sql, _encode_params(params)).fetchone()
+        return found[0] if found is not None else None
+
+
+NO_ID_TABLES = frozenset({"message_explain_notes", "action_decisions", "pending_tool_call_receipts"})
+
+
+def insert(table: str, values: Mapping[str, Any], *, or_replace: bool = False) -> dict[str, Any]:
+    """INSERT satu baris (``id`` uuid dibuat bila tabel memakainya) dan kembalikan baris yang tersimpan."""
+    payload = dict(values)
+    if table not in NO_ID_TABLES:
+        payload.setdefault("id", new_id())
+    payload.setdefault("created_at", now_iso())  # presisi mikrodetik; default DDL hanya milidetik
+    columns = list(payload)
+    verb = "INSERT OR REPLACE" if or_replace else "INSERT"
+    sql = f"{verb} INTO {table} ({', '.join(columns)}) VALUES ({', '.join('?' for _ in columns)}) RETURNING *"
+    with transaction() as conn:
+        return decode_row(conn.execute(sql, tuple(encode(payload[column]) for column in columns)).fetchone())  # type: ignore[return-value]

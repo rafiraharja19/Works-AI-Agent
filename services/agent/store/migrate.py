@@ -1,0 +1,76 @@
+"""Runner migrasi bernomor.
+
+``schema.sql`` adalah versi 1. Migrasi berikutnya berupa ``store/migrations/NNNN_nama.sql`` (NNNN > 1, tanpa celah
+yang tidak diurutkan); tiap file dijalankan sekali dalam satu transaksi, dicatat di ``schema_migrations``, dan
+``PRAGMA user_version`` ikut naik. Skema yang lebih baru dari kode (user_version terlalu tinggi) ditolak.
+"""
+
+from __future__ import annotations
+
+import re
+import sqlite3
+from pathlib import Path
+
+STORE_DIR = Path(__file__).resolve().parent
+BASELINE = STORE_DIR / "schema.sql"
+MIGRATIONS_DIR = STORE_DIR / "migrations"
+_NAME = re.compile(r"^(\d{4})_[a-z0-9_]+\.sql$")
+
+
+def migration_files(directory: Path = MIGRATIONS_DIR) -> list[tuple[int, Path]]:
+    found: list[tuple[int, Path]] = []
+    if directory.is_dir():
+        for path in sorted(directory.iterdir()):
+            match = _NAME.match(path.name)
+            if match:
+                found.append((int(match.group(1)), path))
+    versions = [version for version, _ in found]
+    if len(set(versions)) != len(versions):
+        raise RuntimeError("nomor migrasi store ganda")
+    if any(version < 2 for version in versions):
+        raise RuntimeError("nomor migrasi harus >= 0002 (0001 adalah schema.sql)")
+    return sorted(found)
+
+
+def latest_version(directory: Path = MIGRATIONS_DIR) -> int:
+    files = migration_files(directory)
+    return files[-1][0] if files else 1
+
+
+def current_version(conn: sqlite3.Connection) -> int:
+    return int(conn.execute("PRAGMA user_version").fetchone()[0])
+
+
+def _apply(conn: sqlite3.Connection, version: int, name: str, script: str) -> None:
+    # executescript() melakukan COMMIT implisit; BEGIN/COMMIT ada di dalam skrip agar tetap atomik.
+    conn.executescript(
+        "BEGIN IMMEDIATE;\n"
+        f"{script}\n"
+        "CREATE TABLE IF NOT EXISTS schema_migrations (version INTEGER PRIMARY KEY, name TEXT NOT NULL, "
+        "applied_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%f000+00:00', 'now')));\n"
+        f"INSERT INTO schema_migrations (version, name) VALUES ({int(version)}, '{name.replace(chr(39), '')}');\n"
+        f"PRAGMA user_version = {int(version)};\n"
+        "COMMIT;"
+    )
+
+
+def migrate(conn: sqlite3.Connection, directory: Path = MIGRATIONS_DIR) -> int:
+    """Bawa skema ke versi terbaru; mengembalikan versi akhir."""
+    files = migration_files(directory)
+    target = files[-1][0] if files else 1
+    version = current_version(conn)
+    if version > target:
+        raise RuntimeError(f"skema DB versi {version} lebih baru dari kode (versi {target})")
+    try:
+        if version < 1:
+            _apply(conn, 1, "schema", BASELINE.read_text(encoding="utf-8"))
+            version = 1
+        for number, path in files:
+            if number > version:
+                _apply(conn, number, path.stem, path.read_text(encoding="utf-8"))
+                version = number
+    except sqlite3.Error:
+        if conn.in_transaction:
+            conn.execute("ROLLBACK")
+        raise
+    return version
