@@ -191,7 +191,7 @@ class ApiDocsSwitchTests(unittest.TestCase):
 
 class CorsExposeHeaderTests(unittest.TestCase):
     def test_request_id_header_is_exposed_to_the_browser(self) -> None:
-        with mock.patch.object(main, "sweep_enabled", return_value=False), mock.patch.object(main, "ai_status_sweep_enabled", return_value=False):
+        with mock.patch.object(main, "ai_status_sweep_enabled", return_value=False):
             with TestClient(main.app) as client:
                 response = client.get("/health", headers={"Origin": "http://localhost:5173"})
         exposed = response.headers.get("access-control-expose-headers", "")
@@ -211,8 +211,7 @@ class ImageErrorMessageTests(unittest.TestCase):
         failing = mock.Mock(side_effect=gemini_client.ImageGenerationError("Semua model gambar gagal: m=ApiError:429"))
         route = offload.RouteResult("GENERAL_CHAT", "LOW", False, "gemini-3.1-flash-lite", task_kind="IMAGE_GEN")
         overrides = {"generate_image": failing, "classify_message": mock.Mock(return_value=route)}
-        with offload._stream_patches(overrides), mock.patch.object(main, "sweep_enabled", return_value=False), \
-                mock.patch.object(main, "ai_status_sweep_enabled", return_value=False):
+        with offload._stream_patches(overrides), mock.patch.object(main, "ai_status_sweep_enabled", return_value=False):
             with TestClient(main.app) as client:
                 response = client.post("/api/chat/stream", data={"message": "gambar kucing", "incognito": "true"})
         frames = [json.loads(line[5:]) for line in response.text.splitlines() if line.startswith("data:")]

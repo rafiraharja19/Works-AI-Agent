@@ -43,7 +43,6 @@ def run_stream(raw, protocol, saved, chunk=11, canary="all", prelude=()):
         patch_main("touch_conversation", lambda *a, **k: None),
         patch_main("schedule_summary_refresh", lambda *a, **k: None),
         patch_main("preferences_block_for", lambda *a, **k: ""),
-        patch_main("check_and_increment", lambda *a, **k: None),
         patch_main("AccountMemory", FakeMemory),
         patch_main("insert_message", fake_insert),
         patch_main("_maybe_generate_title", lambda **k: None),

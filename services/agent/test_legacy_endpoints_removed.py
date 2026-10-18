@@ -42,7 +42,6 @@ with (
 ):
     import main
     import auth
-    import usage
 
 
 class LegacyEndpointRemovalTests(unittest.TestCase):
@@ -56,7 +55,6 @@ class LegacyEndpointRemovalTests(unittest.TestCase):
                 {auth.get_current_user: lambda: {"user_id": "offline-user"}},
             )
         )
-        stack.enter_context(mock.patch.object(main, "sweep_enabled", return_value=False))
         stack.enter_context(mock.patch.object(main, "ai_status_sweep_enabled", return_value=False))
         self.client = stack.enter_context(TestClient(main.app))
 
@@ -72,112 +70,6 @@ class LegacyEndpointRemovalTests(unittest.TestCase):
         self.assertNotIn("/api/chat-v2", paths)
         self.assertNotIn("/api/chat", paths)
         self.assertIn("post", paths.get("/api/chat/stream", {}))
-
-
-class ConfigurableDailyQuotaTests(unittest.TestCase):
-    def setUp(self) -> None:
-        stack = ExitStack()
-        self.addCleanup(stack.close)
-        stack.enter_context(mock.patch.dict(os.environ, _OFFLINE_ENV))
-        self.client = mock.Mock(name="supabase_usage")
-        stack.enter_context(mock.patch.object(usage, "supabase", self.client))
-        stack.enter_context(mock.patch.object(usage, "_today_utc", return_value="2026-10-07"))
-        # Jalur baca->upsert lama (RPC atomik Phase 284 belum ada di DB); jalur RPC diuji di AtomicQuotaTests.
-        stack.enter_context(mock.patch.object(usage, "_rpc_supported", False))
-
-    def test_disabled_limits_do_not_touch_database_client(self) -> None:
-        self.client.table.side_effect = AssertionError("Kuota nonaktif tidak boleh mengakses database.")
-        for limits in ({"text_calls": 0}, {"text_calls": -1}, {"text_calls": None}, {}):
-            with self.subTest(limits=limits), mock.patch.object(usage, "DAILY_LIMITS", limits):
-                self.assertTrue(usage.check_and_increment("offline-user", "text_calls"))
-                self.assertEqual(self.client.mock_calls, [])
-
-    def query_with_usage(self, count: int) -> mock.Mock:
-        """Siapkan respons query palsu dengan rantai API Supabase asli."""
-        query = self.client.table.return_value
-        query.select.return_value = query
-        query.eq.return_value = query
-        query.limit.return_value = query
-        query.upsert.return_value = query
-        query.execute.return_value = SimpleNamespace(
-            data=[{"user_id": "offline-user", "day": "2026-10-07", "text_calls": count}]
-        )
-        return query
-
-    def test_positive_limit_increments_usage_below_limit(self) -> None:
-        query = self.query_with_usage(1)
-        with mock.patch.object(usage, "DAILY_LIMITS", {"text_calls": 2}):
-            self.assertTrue(usage.check_and_increment("offline-user", "text_calls"))
-
-        self.assertEqual(self.client.table.call_args_list, [mock.call("ai_usage"), mock.call("ai_usage")])
-        query.select.assert_called_once_with("*")
-        self.assertEqual(query.eq.call_args_list, [mock.call("user_id", "offline-user"), mock.call("day", "2026-10-07")])
-        query.limit.assert_called_once_with(1)
-        query.upsert.assert_called_once_with(
-            {"user_id": "offline-user", "day": "2026-10-07", "text_calls": 2},
-            on_conflict="user_id,day",
-        )
-        self.assertEqual(query.execute.call_count, 2)
-
-    def test_positive_limit_rejects_usage_at_limit_without_upsert(self) -> None:
-        query = self.query_with_usage(2)
-        with mock.patch.object(usage, "DAILY_LIMITS", {"text_calls": 2}):
-            self.assertFalse(usage.check_and_increment("offline-user", "text_calls"))
-
-        self.client.table.assert_called_once_with("ai_usage")
-        query.upsert.assert_not_called()
-        query.execute.assert_called_once_with()
-
-    def test_dead_pro_quota_is_absent(self) -> None:
-        self.assertNotIn("pro_calls", usage.DAILY_LIMITS)
-
-
-class AtomicQuotaTests(unittest.TestCase):
-    """Phase 284 M2 (AUD-006): increment atomik lewat RPC ai_usage_try_increment."""
-
-    def setUp(self) -> None:
-        stack = ExitStack()
-        self.addCleanup(stack.close)
-        stack.enter_context(mock.patch.dict(os.environ, _OFFLINE_ENV))
-        self.client = mock.Mock(name="supabase_usage")
-        stack.enter_context(mock.patch.object(usage, "supabase", self.client))
-        stack.enter_context(mock.patch.object(usage, "_rpc_supported", None))
-        stack.enter_context(mock.patch.object(usage, "DAILY_LIMITS", {"text_calls": 5, "tts_calls": 3}))
-
-    def test_rpc_result_decides_and_no_read_upsert_happens(self) -> None:
-        for allowed in (True, False):
-            with self.subTest(allowed=allowed):
-                self.client.reset_mock()
-                self.client.rpc.return_value.execute.return_value = SimpleNamespace(data=allowed)
-                self.assertIs(usage.check_and_increment("u1", "tts_calls"), allowed)
-                self.client.rpc.assert_called_once_with(
-                    "ai_usage_try_increment", {"p_user": "u1", "p_kind": "tts_calls", "p_limit": 3}
-                )
-                self.client.table.assert_not_called()
-
-    def test_missing_rpc_falls_back_to_legacy_path(self) -> None:
-        self.client.rpc.return_value.execute.side_effect = Exception(
-            "PGRST202 Could not find the function public.ai_usage_try_increment"
-        )
-        query = self.client.table.return_value
-        query.select.return_value = query
-        query.eq.return_value = query
-        query.limit.return_value = query
-        query.upsert.return_value = query
-        query.execute.return_value = SimpleNamespace(data=[{"user_id": "u1", "day": "2026-10-08", "text_calls": 0}])
-        self.assertTrue(usage.check_and_increment("u1", "text_calls"))
-        self.assertFalse(usage._rpc_supported)
-        query.upsert.assert_called_once()
-
-    def test_other_rpc_errors_are_not_swallowed(self) -> None:
-        self.client.rpc.return_value.execute.side_effect = RuntimeError("koneksi putus")
-        with self.assertRaises(RuntimeError):
-            usage.check_and_increment("u1", "text_calls")
-
-    def test_tts_quota_is_configured(self) -> None:
-        import config
-        self.assertIn("tts_calls", usage.DAILY_LIMITS)
-        self.assertIsInstance(config.DAILY_TTS_CALL_LIMIT, int)
 
 
 if __name__ == "__main__":

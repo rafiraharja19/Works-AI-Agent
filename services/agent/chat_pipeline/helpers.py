@@ -9,19 +9,10 @@ from secret_redaction import redact_secrets
 from calc_tool import CALC_TOOL_NAMES, CalcSession
 from tools_calculator import CALCULATOR_TOOL_NAMES, dispatch_calculator_tool_call
 from tools_reminders import dispatch_tool_call
-from tools_rooms import dispatch_tool_call as dispatch_room_tool_call
 from tools_web_search import WebSearchSession, dispatch_web_search_tool_call
 from typing import Optional
 
 logger = logging.getLogger(__name__)
-
-
-ROOM_TOOL_NAMES = {
-    "list_my_rooms",
-    "list_room_tasks",
-    "list_room_task_progress",
-    "list_room_submissions",
-}
 
 
 WEB_SEARCH_TOOL_NAMES = {"web_search"}
@@ -46,8 +37,6 @@ def _make_agentic_dispatcher(user_message: str = "", risk: str = "low", calc_ses
 def _dispatch_any_tool_call(user_id: str, name: str, args: dict):
     if name in CALCULATOR_TOOL_NAMES:
         return dispatch_calculator_tool_call(name, args)
-    if name in ROOM_TOOL_NAMES:
-        return dispatch_room_tool_call(user_id, name, args)
     if name in WEB_SEARCH_TOOL_NAMES:
         return dispatch_web_search_tool_call(name, args)
     if name in OPEN_FILE_TOOL_NAMES:

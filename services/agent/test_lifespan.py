@@ -27,20 +27,10 @@ _OFFLINE_ENV: dict[str, str] = {
     "NO_PROXY": "",
     "PYTHONDONTWRITEBYTECODE": "1",
     "PYTHON_DOTENV_DISABLED": "1",
-    "CHAT_FILE_SWEEP_ENABLED": "false",
-    "AI_IMAGE_SWEEP_ENABLED": "false",
     "AI_STATUS_SWEEP_ENABLED": "false",
 }
-_SWEEPER_NAMES: tuple[str, str, str] = (
-    "chat_files_sweeper",
-    "ai_generated_sweeper",
-    "ai_status_sweeper",
-)
-_SWEEPER_ENV_NAMES: tuple[str, str, str] = (
-    "CHAT_FILE_SWEEP_ENABLED",
-    "AI_IMAGE_SWEEP_ENABLED",
-    "AI_STATUS_SWEEP_ENABLED",
-)
+_SWEEPER_NAMES: tuple[str] = ("ai_status_sweeper",)
+_SWEEPER_ENV_NAMES: tuple[str] = ("AI_STATUS_SWEEP_ENABLED",)
 _COMMIT: str = "phase-252-offline-commit"
 _fake_supabase: mock.Mock = mock.Mock(name="supabase_lifespan_offline")
 _fake_supabase.table.side_effect = AssertionError("Uji lifespan tidak boleh membaca Supabase.")
@@ -57,12 +47,11 @@ with (
     mock.patch("supabase.create_client", return_value=_fake_supabase),
     mock.patch("google.genai.Client", return_value=_fake_gemini),
 ):
-    import ai_generated_sweeper
     import main
 
 
 class LifespanTests(unittest.TestCase):
-    def _verify_lifecycle(self, enabled: tuple[bool, bool, bool]) -> list[asyncio.Task[None]]:
+    def _verify_lifecycle(self, enabled: tuple[bool]) -> list[asyncio.Task[None]]:
         started: dict[str, asyncio.Task[None]] = {}
         finalized: set[str] = set()
         all_cancelled_before_cleanup: dict[str, bool] = {}
@@ -121,9 +110,7 @@ class LifespanTests(unittest.TestCase):
 
         with (
             mock.patch.dict(os.environ, environment),
-            mock.patch.object(main, "sweeper_loop", new=loop_for(_SWEEPER_NAMES[0])),
-            mock.patch.object(ai_generated_sweeper, "sweeper_loop", new=loop_for(_SWEEPER_NAMES[1])),
-            mock.patch.object(main, "stale_sweeper_loop", new=loop_for(_SWEEPER_NAMES[2])),
+            mock.patch.object(main, "stale_sweeper_loop", new=loop_for(_SWEEPER_NAMES[0])),
             mock.patch.object(main.app.router, "lifespan_context", new=observed_lifespan),
         ):
             with TestClient(main.app) as client:
@@ -153,13 +140,13 @@ class LifespanTests(unittest.TestCase):
         return tasks
 
     def test_semua_kombinasi_sakelar_dan_shutdown_tanpa_task_tertinggal(self) -> None:
-        for enabled in product((False, True), repeat=3):
+        for enabled in product((False, True), repeat=1):
             with self.subTest(enabled=enabled):
                 self._verify_lifecycle(enabled)
 
     def test_restart_memakai_sakelar_baru_dan_tidak_menyimpan_task_lama(self) -> None:
-        previous: list[asyncio.Task[None]] = self._verify_lifecycle((True, True, True))
-        current: list[asyncio.Task[None]] = self._verify_lifecycle((False, True, False))
+        previous: list[asyncio.Task[None]] = self._verify_lifecycle((True,))
+        current: list[asyncio.Task[None]] = self._verify_lifecycle((False,))
         self.assertTrue(set(previous).isdisjoint(current))
         self.assertTrue(all(task.done() and task.cancelled() for task in previous))
 

@@ -32,7 +32,6 @@ with (
     import rag
     import response_habit
     import url_fetch
-    import usage
 
 AI_DIR = Path(__file__).resolve().parent
 SECRET = "RAHASIA-PENGGUNA-XYZ-123"
@@ -138,25 +137,6 @@ class LogPrivacyTests(unittest.TestCase):
 
 
 class BoundedMemoryTests(unittest.TestCase):
-    def test_burst_guard_tracking_is_bounded_and_still_blocks_recent_user(self) -> None:
-        with mock.patch.object(usage, "MAX_TRACKED_USERS", 3), mock.patch.object(usage, "BURST_GUARD_SECONDS", 1000.0), \
-                mock.patch.dict(usage._last_request_at, {}, clear=True):
-            for index in range(6):
-                self.assertTrue(usage.check_burst_guard(f"user-{index}"))
-            self.assertLessEqual(len(usage._last_request_at), 3)
-            self.assertFalse(usage.check_burst_guard("user-5"))  # pengguna terbaru tetap terblokir
-
-    def test_burst_guard_drops_expired_entries_first(self) -> None:
-        clock = {"now": 0.0}
-        with mock.patch.object(usage, "MAX_TRACKED_USERS", 2), mock.patch.object(usage, "BURST_GUARD_SECONDS", 5.0), \
-                mock.patch.object(usage.time, "monotonic", lambda: clock["now"]), \
-                mock.patch.dict(usage._last_request_at, {}, clear=True):
-            usage.check_burst_guard("a")
-            usage.check_burst_guard("b")
-            clock["now"] = 10.0  # a dan b sudah di luar jendela
-            self.assertTrue(usage.check_burst_guard("c"))
-            self.assertEqual(set(usage._last_request_at), {"c"})
-
     def test_habit_cache_is_bounded(self) -> None:
         with mock.patch.object(response_habit, "MAX_CACHE_ENTRIES", 3), mock.patch.dict(response_habit._cache, {}, clear=True):
             for index in range(6):

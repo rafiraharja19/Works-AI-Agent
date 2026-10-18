@@ -73,7 +73,6 @@ class TableExportEndpointTests(unittest.TestCase):
                 {auth.get_current_user: lambda: {"user_id": "offline-user"}},
             )
         )
-        stack.enter_context(mock.patch.object(main, "sweep_enabled", return_value=False))
         stack.enter_context(mock.patch.object(main, "ai_status_sweep_enabled", return_value=False))
         self.client = stack.enter_context(TestClient(main.app))
 

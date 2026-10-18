@@ -170,8 +170,6 @@ def _insert_message(**kwargs: Any) -> dict[str, str]:
 @contextmanager
 def _stream_patches(overrides: dict[str, Any] | None = None) -> Iterator[None]:
     replacements: dict[str, Any] = {
-        "check_burst_guard": mock.Mock(return_value=True),
-        "check_and_increment": mock.Mock(return_value=True),
         "get_or_create_conversation": mock.Mock(return_value=_CONVERSATION.copy()),
         "prepare_file_contexts": mock.Mock(return_value=([], [], [])),
         "set_ai_status": mock.Mock(return_value=True),
@@ -556,8 +554,6 @@ class StreamIntegrationTests(unittest.IsolatedAsyncioTestCase):
 
                 overrides: dict[str, Any] = {
                     "validate_uploads": recorded("validate", None),
-                    "check_burst_guard": recorded("burst", True),
-                    "check_and_increment": recorded("quota", True),
                     "get_or_create_conversation": recorded("ownership", _CONVERSATION.copy()),
                     "prepare_file_contexts": recorded("prepare", ([ref], [FileContext.from_gemini_file(ref)], [])),
                     "resolve_file_reference": recorded("resolve", ref),
@@ -568,7 +564,7 @@ class StreamIntegrationTests(unittest.IsolatedAsyncioTestCase):
                     async with httpx.AsyncClient(transport=httpx.ASGITransport(app=main.app), base_url="http://uji.local", trust_env=False) as client:
                         task: asyncio.Task[httpx.Response] = asyncio.create_task(client.post("/api/chat/stream", data=body))
                         responses: list[httpx.Response] = await self._responsive_responses(client, [task], lambda: int(entered.is_set() and not finished.is_set()))
-                self.assertEqual([name for name, _ in calls], ["validate", "burst", "quota", "ownership", "resolve" if references else "prepare", "readable"])
+                self.assertEqual([name for name, _ in calls], ["validate", "ownership", "resolve" if references else "prepare", "readable"])
                 self.assertEqual(len({thread_id for _, thread_id in calls}), 1)
                 self.assertNotIn(loop_thread, {thread_id for _, thread_id in calls})
                 self.assertEqual(responses[0].status_code, 200)

@@ -14,7 +14,6 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from fastapi.responses import StreamingResponse
 from research.jobs import ResearchJobsRepository
 from schemas import ResearchCreateRequest
-from usage import check_and_increment
 from tree_mode import enabled as tree_enabled
 
 router = APIRouter()
@@ -79,8 +78,6 @@ async def create_research_job(body: ResearchCreateRequest, current_user: dict = 
         raise HTTPException(status_code=503, detail={"code": "research_unavailable", "message": "Penyimpanan riset belum siap."}) from exc
     if existing:
         return {"job_id": existing["id"], "idempotent": True}
-    if not await asyncio.to_thread(check_and_increment, current_user["user_id"], "research_jobs"):
-        raise HTTPException(status_code=429, detail={"code": "research_daily_limit", "message": "Batas riset harian sudah tercapai."})
     request_message_id = body.request_message_id
     if request_message_id:
         request_message = await asyncio.to_thread(get_owned_message, body.conversation_id, request_message_id, current_user["user_id"])

@@ -35,11 +35,9 @@ from response_outline import enabled as outline_enabled, validate_outline
 from resume_guard import validate_resumable_state
 from rollout import COHORT_LEGACY, begin_request as begin_rollout_request
 from schemas import AskUserQuestionResponseRequest
-from usage import check_and_increment
 from tools_ask_user_question import ASK_USER_QUESTION_TOOL
 from tools_calculator import CALCULATOR_TOOL
 from tools_reminders import PERSONAL_REMINDERS_TOOL
-from tools_rooms import ROOM_TOOL
 from tools_web_search import WEB_SEARCH_TOOL
 
 logger = logging.getLogger(__name__)
@@ -129,7 +127,6 @@ async def _stream_ask_user_response(
 
         agentic_tools = [
             PERSONAL_REMINDERS_TOOL,
-            ROOM_TOOL,
             WEB_SEARCH_TOOL,
             CALCULATOR_TOOL,
             ASK_USER_QUESTION_TOOL,
@@ -447,10 +444,6 @@ def _prepare_ask_user_response(
         expected_tree = {"conversation_id": conversation_id,
                          "tree_parent_id": resumable_state["tree_parent_id"],
                          "tree_expected_leaf_id": resumable_state["tree_expected_leaf_id"]}
-
-    # Phase 284 M2 (AUD-006): lanjutan jawaban juga memakai kuota chat harian; ditolak sebelum klaim agar kartu tetap ada.
-    if not check_and_increment(user_id, "text_calls"):
-        raise HTTPException(status_code=429, detail="Kuota chat harian kamu sudah habis. Coba lagi besok.")
 
     try:
         claimed = claim_pending_tool_call(

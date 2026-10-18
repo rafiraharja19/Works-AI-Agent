@@ -59,25 +59,23 @@ class ResearchRouteTests(unittest.TestCase):
             {("incognito",), ("attachments",), ("pending_id",)},
         )
 
-    def test_idempotency_returns_existing_without_quota_increment(self):
+    def test_idempotency_returns_existing_without_creating_a_job(self):
         self.repo.existing = {"id": "old-job"}
-        with patch_main("_enabled", lambda: True), patch_main("repository", self.repo), patch_main("get_or_create_conversation", lambda *_args: {"id": "c-1"}), patch_main("check_and_increment", mock.Mock()):
+        with patch_main("_enabled", lambda: True), patch_main("repository", self.repo), patch_main("get_or_create_conversation", lambda *_args: {"id": "c-1"}):
             result = asyncio.run(research.create_research_job(self.body, {"user_id": "u-1"}))
         self.assertEqual(result, {"job_id": "old-job", "idempotent": True})
         self.assertEqual(self.repo.created, [])
 
-    def test_new_job_uses_research_quota_and_is_bound_to_owner(self):
-        quota = mock.Mock(return_value=True)
+    def test_new_job_is_bound_to_owner(self):
         touch = mock.Mock()
-        with patch_main("_enabled", lambda: True), patch_main("repository", self.repo), patch_main("get_or_create_conversation", lambda *_args: {"id": "c-1"}), patch_main("get_owned_message", lambda *_args: {"id": "m-request", "role": "user"}), patch_main("check_and_increment", quota), patch_main("touch_conversation", touch):
+        with patch_main("_enabled", lambda: True), patch_main("repository", self.repo), patch_main("get_or_create_conversation", lambda *_args: {"id": "c-1"}), patch_main("get_owned_message", lambda *_args: {"id": "m-request", "role": "user"}), patch_main("touch_conversation", touch):
             result = asyncio.run(research.create_research_job(self.body, {"user_id": "u-1"}))
         self.assertEqual(result, {"job_id": "job-1"})
-        quota.assert_called_once_with("u-1", "research_jobs")
         self.assertEqual(self.repo.created[0]["user_id"], "u-1")
         touch.assert_called_once_with("c-1")
 
     def test_metadata_failure_does_not_reject_an_already_durable_job(self):
-        with patch_main("_enabled", lambda: True), patch_main("repository", self.repo), patch_main("get_or_create_conversation", lambda *_args: {"id": "c-1"}), patch_main("get_owned_message", lambda *_args: {"role": "user"}), patch_main("check_and_increment", lambda *_args: True), patch_main("touch_conversation", mock.Mock(side_effect=RuntimeError("metadata unavailable"))):
+        with patch_main("_enabled", lambda: True), patch_main("repository", self.repo), patch_main("get_or_create_conversation", lambda *_args: {"id": "c-1"}), patch_main("get_owned_message", lambda *_args: {"role": "user"}), patch_main("touch_conversation", mock.Mock(side_effect=RuntimeError("metadata unavailable"))):
             result = asyncio.run(research.create_research_job(self.body, {"user_id": "u-1"}))
         self.assertEqual(result, {"job_id": "job-1"})
         self.assertEqual(len(self.repo.created), 1)

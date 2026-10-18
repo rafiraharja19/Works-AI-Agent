@@ -94,7 +94,6 @@ class StreamModeTests(unittest.TestCase):
             patch_main("get_recent_messages", lambda **kw: []),
             patch_main("list_conversation_files", lambda *a, **k: []),
             patch_main("preferences_block_for", lambda *a, **k: ""),
-            patch_main("check_and_increment", lambda *a, **k: None),
             patch_main("set_ai_status", mock.Mock(return_value=True)),
             patch_main("insert_message", mock.Mock(side_effect=AssertionError("side chat tidak boleh menulis"))),
             patch_main("touch_conversation", mock.Mock(side_effect=AssertionError("tidak boleh menulis"))),
@@ -237,9 +236,7 @@ class PrepareTests(unittest.TestCase):
             {"id": "m2", "role": "assistant", "text": "a"},
             {"id": "m3", "role": "user", "text": "lanjut main"},
         ]
-        with patch_main("check_burst_guard", lambda *a, **k: True), patch_main(
-            "check_and_increment", lambda *a, **k: True
-        ), patch_main("get_or_create_conversation", lambda **k: {"id": "c1"}), patch_main(
+        with patch_main("get_or_create_conversation", lambda **k: {"id": "c1"}), patch_main(
             "get_recent_messages", lambda **k: rows
         ), patch_main("tree_mode_enabled", lambda *a, **k: False):
             # Mode pohon dipatch eksplisit (bukan lewat env) agar tes tidak bergantung pada .env lokal dan tak menyentuh jaringan.

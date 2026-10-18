@@ -177,7 +177,6 @@ class ActionIdempotencyTests(unittest.TestCase):
             mock.patch.object(action_routes, "insert_message", return_value={"id": "summary1"})
         )
         self.touch = stack.enter_context(mock.patch.object(action_routes, "touch_conversation"))
-        stack.enter_context(mock.patch.object(main, "sweep_enabled", return_value=False))
         stack.enter_context(mock.patch.object(main, "ai_status_sweep_enabled", return_value=False))
         self.client = stack.enter_context(TestClient(main.app))
 

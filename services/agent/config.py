@@ -83,17 +83,6 @@ CORS_ALLOWED_ORIGINS = resolve_cors_origins(os.getenv("CORS_ALLOWED_ORIGINS"), i
 
 
 # =========================
-# Rate limit (BE-2)
-# =========================
-
-# DAILY_TEXT_CALL_LIMIT <= 0 berarti tanpa batas kuota harian chat.
-DAILY_TEXT_CALL_LIMIT = int(os.getenv("DAILY_TEXT_CALL_LIMIT", "200"))
-# Phase 284 M2: kuota harian TTS (`ai_usage.tts_calls`); <= 0 berarti tanpa batas.
-DAILY_TTS_CALL_LIMIT = int(os.getenv("DAILY_TTS_CALL_LIMIT", "100"))
-BURST_GUARD_SECONDS = float(os.getenv("BURST_GUARD_SECONDS", "3"))
-
-
-# =========================
 # Riset mendalam (Phase 293)
 # =========================
 # Satu-satunya sakelar aktivasi. Default off menjaga endpoint dan worker tidak
@@ -107,5 +96,4 @@ RESEARCH_MAX_SEARCHES = int(os.getenv("RESEARCH_MAX_SEARCHES", "24"))
 RESEARCH_MAX_FETCHES = int(os.getenv("RESEARCH_MAX_FETCHES", "30"))
 RESEARCH_MAX_PROVIDER_CALLS = int(os.getenv("RESEARCH_MAX_PROVIDER_CALLS", "9"))
 RESEARCH_TIME_CAP_SECONDS = int(os.getenv("RESEARCH_TIME_CAP_SECONDS", "420"))
-RESEARCH_DAILY_LIMIT_PER_USER = int(os.getenv("RESEARCH_DAILY_LIMIT_PER_USER", "5"))
 RESEARCH_GLOBAL_CONCURRENCY = int(os.getenv("RESEARCH_GLOBAL_CONCURRENCY", "2"))

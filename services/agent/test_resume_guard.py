@@ -308,7 +308,6 @@ class AskUserResponseEndpointTests(unittest.TestCase):
         self.body = {"pending_id": "p1", "answers": [{"question": "Pilih waktu?", "selected": ["Pagi"]}]}
         self.load = stack.enter_context(patch_main("load_pending_tool_call", side_effect=lambda *a: self.pending))
         self.receipt = stack.enter_context(patch_main("load_pending_receipt", return_value=None))
-        self.quota = stack.enter_context(patch_main("check_and_increment", return_value=True))
         self.claim = stack.enter_context(
             patch_main("claim_pending_tool_call", side_effect=lambda *a, **k: {**self.pending, "attempt_id": "a1"})
         )
@@ -322,7 +321,6 @@ class AskUserResponseEndpointTests(unittest.TestCase):
         )
         self.resume = stack.enter_context(patch_main("resume_agentic_stream", return_value=iter(["Jawaban uji."])))
         stack.enter_context(patch_main("set_ai_status", return_value=True))
-        stack.enter_context(mock.patch.object(main, "sweep_enabled", return_value=False))
         stack.enter_context(mock.patch.object(main, "ai_status_sweep_enabled", return_value=False))
         # create=True: sejak phase 238 `main` tidak lagi mengimpor fungsi ini; mock tetap memastikan ia tidak dipanggil.
         self.delete = stack.enter_context(mock.patch.object(main, "delete_pending_tool_call", create=True))
@@ -356,14 +354,6 @@ class AskUserResponseEndpointTests(unittest.TestCase):
         response = self.client.post("/api/chat/ask-user-response", json=self.body)
         self.assertEqual(response.status_code, 409)
         self.assertEqual(response.json()["detail"]["code"], "resume_in_progress")
-        self.resume.assert_not_called()
-
-    def test_resume_quota_exhausted_returns_429_without_claim(self) -> None:
-        self.quota.return_value = False
-        response = self.client.post("/api/chat/ask-user-response", json=self.body)
-        self.assertEqual(response.status_code, 429)
-        self.quota.assert_called_once_with("u1", "text_calls")
-        self.claim.assert_not_called()
         self.resume.assert_not_called()
 
     def test_missing_pending_with_unavailable_receipt_store_returns_503(self) -> None:

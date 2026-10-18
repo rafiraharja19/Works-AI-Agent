@@ -18,8 +18,6 @@ import os
 import time
 from typing import Optional
 
-import sweeper_lease
-
 import logging
 
 logger = logging.getLogger(__name__)
@@ -124,10 +122,9 @@ async def stale_sweeper_loop() -> None:
     """Jalankan pembersih berkala (juga sekali saat start); tidak pernah menjatuhkan aplikasi."""
     while True:
         try:
-            if await asyncio.to_thread(sweeper_lease.try_acquire, "ai_status", stale_sweep_interval_seconds()):
-                swept = await asyncio.to_thread(reset_stale_ai_status)
-                if swept:
-                    logger.info(f"menyapu {swept} status generating basi")
+            swept = await asyncio.to_thread(reset_stale_ai_status)
+            if swept:
+                logger.info(f"menyapu {swept} status generating basi")
         except Exception as exc:
             _warn(f"putaran pembersih gagal: {type(exc).__name__}")
         await asyncio.sleep(stale_sweep_interval_seconds())

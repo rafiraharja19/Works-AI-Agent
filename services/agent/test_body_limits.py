@@ -376,7 +376,6 @@ class MainBodySizeLimitTests(unittest.TestCase):
             stack.enter_context(
                 mock.patch.dict(main.app.dependency_overrides, {auth.get_current_user: current_user})
             )
-            stack.enter_context(mock.patch.object(main, "sweep_enabled", return_value=False))
             stack.enter_context(mock.patch.object(main, "ai_status_sweep_enabled", return_value=False))
             speech: mock.Mock = stack.enter_context(
                 mock.patch.object(

@@ -55,7 +55,7 @@ EXPECTED_OPERATIONS = [
 # Phase 282-FE2: pending-question GET; existing operations hash unchanged when excluded.
 # Phase 283-FE menambah discovery GET riset. Hash dibangkitkan ulang dari
 # main.app.openapi() dengan seluruh client layanan dimock pada gate offline.
-EXPECTED_CONTRACT_SHA256 = "70f39f16fbea3cc1fe26ec891873f203363ecb31650daa9c93541900efffedb7"  # Phase 303: + side-chat GET/PUT/DELETE
+EXPECTED_CONTRACT_SHA256 = "dc46aa2b32111c6dddd9ca1efcff702e58de1fad10129d4dc9eb1aa0fc7208ef"  # Fase 1a: deskripsi /api/tts tidak lagi menyebut Storage
 # Urutan terdaftar = dari paling LUAR ke paling DALAM (RequestId paling luar sejak Phase 272; CORS tepat di dalamnya agar 413 tetap berheader CORS).
 EXPECTED_MIDDLEWARE = ["RequestIdMiddleware", "CORSMiddleware", "BodySizeLimitMiddleware", "UploadSizeLimitMiddleware"]
 

@@ -29,7 +29,6 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 | `config.py` | Muat env (Supabase, Gemini, Tavily), kuota harian, burst guard, daftar origin CORS | [environment.md](environment.md) |
 | `auth.py` | Validasi Bearer token Supabase + cache validasi 60 dtk, tanpa query peran | [auth.md](auth.md) |
 | `resource_policy.py` | Policy otorisasi per sumber daya (`REMINDERS_POLICY`) | [auth.md](auth.md) |
-| `usage.py` | Kuota harian atomik-sederhana dan burst guard per pengguna | [error-handling.md](error-handling.md) |
 | `upload_limits.py` | Batas unggahan chat + batas body JSON non-chat (middleware ASGI) | [error-handling.md](error-handling.md) |
 | `stream_runtime.py` | Jembatan iterator sinkron → async dengan satu thread per stream | [architecture.md](architecture.md) |
 | `rollout.py` | Kohort canary/legacy per permintaan (ContextVar) | [rollout-runbook.md](rollout-runbook.md) |
@@ -89,7 +88,6 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 | Modul | Peran | Dokumen |
 |---|---|---|
 | `tools_reminders.py` | Tool pengingat pribadi (staging + apply) | [architecture.md](architecture.md) |
-| `tools_rooms.py` | Tool read-only data room | [architecture.md](architecture.md) |
 | `tools_web_search.py` | Tool web & image search (Tavily) | [web-search-citations.md](web-search-citations.md) |
 | `tools_calculator.py` | Kalkulator deterministik read-only | [architecture.md](architecture.md) |
 | `tools_ask_user_question.py` | Deklarasi tool pertanyaan klarifikasi | [conversation.md](conversation.md) |
@@ -112,12 +110,8 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 | `chat_file_memory.py` | Ingatan berkas per percakapan, buka berkas lama | [file-processing.md](file-processing.md) |
 | `file_uri_tokens.py` | Token HMAC untuk referensi berkas Gemini terikat pengguna (Phase 276; opt-in `FILE_URI_SIGNING_SECRET`) | [security-model.md](security-model.md), [environment.md](environment.md) |
 | `request_context.py` | Id request untuk korelasi log (Phase 272): `RequestIdMiddleware` (header `X-Request-ID`, ContextVar) + `LogRecord.request_id`; penghitung panggilan provider per giliran `begin_provider_call_count`/`record_provider_call`/`provider_call_purpose` -> telemetry `provider_calls` (Phase 284) | [error-handling.md](error-handling.md), [architecture.md](architecture.md) |
-| `sweeper_lease.py` | Lease penyapu (Phase 273): hanya satu worker menyapu per interval lewat RPC `try_acquire_sweeper_lease`; fail-open | [deployment.md](deployment.md), [database.md](database.md) |
-| `retention_sweeper.py` | Penyapu retensi (Phase 270): `pending_tool_calls` > 7 hari (status kembali `idle`), `visual_events` > 90 hari | [architecture.md](architecture.md), [database.md](database.md) |
-| `chat_files_sweeper.py` | Penyapu lampiran kedaluwarsa/terhapus + antrean pembersihan | [file-processing.md](file-processing.md) |
 | `url_fetch.py` | Unduh `file_url` dengan daftar host diizinkan | [file-processing.md](file-processing.md) |
 | `storage_utils.py` | Unggah gambar AI ke bucket `ai-generated` | [architecture.md](architecture.md) |
-| `ai_generated_sweeper.py` | Penyapu gambar AI incognito/yatim | [architecture.md](architecture.md) |
 | `account_memory.py` | Memori preferensi akun lintas chat | [account-memory.md](account-memory.md) |
 | `memory_routes.py` | API memori preferensi (lihat/ubah/hapus/undo) | [account-memory.md](account-memory.md) |
 # Phase 292

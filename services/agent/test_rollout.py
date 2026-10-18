@@ -225,8 +225,6 @@ class HttpEndpointTests(unittest.TestCase):
             patch_main("touch_conversation", lambda *a, **k: None),
             patch_main("schedule_summary_refresh", lambda *a, **k: None),
             patch_main("preferences_block_for", lambda *a, **k: ""),
-            patch_main("check_and_increment", lambda *a, **k: True),
-            patch_main("check_burst_guard", lambda *a, **k: True),
             patch_main("insert_message", fake_insert),
             patch_main("_maybe_generate_title", lambda **k: None),
             patch_main("AccountMemory", lambda: mock.Mock(auto_save=lambda *a, **k: [])),

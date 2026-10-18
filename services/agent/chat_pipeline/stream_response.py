@@ -87,11 +87,9 @@ from storage_utils import upload_ai_generated_image
 from tools_ask_user_question import ASK_USER_QUESTION_TOOL
 from tools_calculator import CALCULATOR_TOOL
 from tools_reminders import PERSONAL_REMINDERS_TOOL
-from tools_rooms import ROOM_TOOL
 from tools_web_search import WEB_SEARCH_TOOL
 from typing import Optional
 from upload_limits import MAX_FILES_PER_MESSAGE, validate_uploads
-from usage import check_and_increment, check_burst_guard
 from web_search import trim_sources_for_ui
 
 logger = logging.getLogger(__name__)
@@ -414,7 +412,6 @@ async def _stream_chat_response(
         else:
             agentic_tools = [
                 PERSONAL_REMINDERS_TOOL,
-                ROOM_TOOL,
                 WEB_SEARCH_TOOL,
                 CALCULATOR_TOOL,
             ]
@@ -871,18 +868,6 @@ def _prepare_chat_stream(
 
     # Sebelum kuota harian dikonsumsi dan sebelum file diunggah ke Gemini.
     validate_uploads(files)
-
-    if not check_burst_guard(current_user["user_id"]):
-        raise HTTPException(
-            status_code=429,
-            detail="Terlalu cepat -- tunggu sebentar sebelum mengirim pesan lagi.",
-        )
-
-    if not check_and_increment(current_user["user_id"], "text_calls"):
-        raise HTTPException(
-            status_code=429,
-            detail="Kuota chat harian kamu sudah habis. Coba lagi besok.",
-        )
 
     parsed_file_references: list[str] = []
     if file_references:

@@ -37,10 +37,8 @@ class PoolSizeTests(unittest.TestCase):
 class LifespanPoolTests(unittest.TestCase):
     def run_lifespan(self, size: str):
         async def run():
-            with mock.patch.dict(os.environ, {"ASYNC_THREAD_POOL_SIZE": size, "RETENTION_SWEEP_ENABLED": "false"}), \
-                    mock.patch.object(main, "sweep_enabled", return_value=False), \
-                    mock.patch.object(main, "ai_status_sweep_enabled", return_value=False), \
-                    mock.patch("ai_generated_sweeper.sweep_enabled", return_value=False):
+            with mock.patch.dict(os.environ, {"ASYNC_THREAD_POOL_SIZE": size}), \
+                    mock.patch.object(main, "ai_status_sweep_enabled", return_value=False):
                 async with main.lifespan(main.app):
                     executor = asyncio.get_running_loop()._default_executor
                     name = await asyncio.to_thread(lambda: threading.current_thread().name)
@@ -60,10 +58,8 @@ class LifespanPoolTests(unittest.TestCase):
         async def run() -> float:
             import time
 
-            with mock.patch.dict(os.environ, {"ASYNC_THREAD_POOL_SIZE": "32", "RETENTION_SWEEP_ENABLED": "false"}), \
-                    mock.patch.object(main, "sweep_enabled", return_value=False), \
-                    mock.patch.object(main, "ai_status_sweep_enabled", return_value=False), \
-                    mock.patch("ai_generated_sweeper.sweep_enabled", return_value=False):
+            with mock.patch.dict(os.environ, {"ASYNC_THREAD_POOL_SIZE": "32"}), \
+                    mock.patch.object(main, "ai_status_sweep_enabled", return_value=False):
                 async with main.lifespan(main.app):
                     started = time.perf_counter()
                     await asyncio.gather(*(asyncio.to_thread(time.sleep, 0.2) for _ in range(32)))

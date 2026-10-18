@@ -158,22 +158,20 @@ class PendingQuestionEndpointTests(unittest.TestCase):
 
 class PendingQuestionResumeTests(unittest.TestCase):
     def prepare(self, *, conversation=CONVERSATION, path=PATH, tree=True, row=None):
-        self.claim, self.quota = mock.Mock(return_value={**checkpoint(), "attempt_id": "a"}), mock.Mock(return_value=True)
+        self.claim = mock.Mock(return_value={**checkpoint(), "attempt_id": "a"})
         with mock.patch.object(resume, "load_pending_tool_call", return_value=row or checkpoint()), \
              mock.patch.object(resume, "get_or_create_conversation", return_value=conversation), \
              mock.patch.object(resume, "get_active_path", return_value=path), \
              mock.patch.object(resume, "claim_pending_tool_call", self.claim), \
-             mock.patch.object(resume, "check_and_increment", self.quota), \
              mock.patch("tree_mode.enabled", return_value=tree):
             body = AskUserQuestionResponseRequest(pending_id="p1", answers=[{"question": "Jadwal?", "selected": ["Pagi"]}])
             return resume._prepare_ask_user_response(body, {"user_id": "owner"})
 
-    def test_leaf_changed_before_resume_rejects_before_quota_claim(self):
+    def test_leaf_changed_before_resume_rejects_before_claim(self):
         with self.assertRaises(HTTPException) as error:
             self.prepare(conversation={**CONVERSATION, "active_leaf_id": "other"})
         self.assertEqual((error.exception.status_code, error.exception.detail["code"]), (409, "pending_branch_changed"))
         self.claim.assert_not_called()
-        self.quota.assert_not_called()
 
     def test_parent_off_path_or_tree_disabled_cannot_claim(self):
         for kwargs in ({"path": [PATH[1]]}, {"tree": False}):

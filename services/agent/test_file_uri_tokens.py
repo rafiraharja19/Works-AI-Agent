@@ -95,10 +95,7 @@ class EndpointTests(unittest.TestCase):
         os.environ.pop("FILE_URI_SIGNING_ENFORCE", None)
         self.user = {"user_id": "user-a"}
         stack.enter_context(mock.patch.dict(main.app.dependency_overrides, {auth.get_current_user: lambda: dict(self.user)}))
-        stack.enter_context(mock.patch.object(main, "sweep_enabled", return_value=False))
         stack.enter_context(mock.patch.object(main, "ai_status_sweep_enabled", return_value=False))
-        stack.enter_context(patch_main("check_burst_guard", return_value=True))
-        stack.enter_context(patch_main("check_and_increment", return_value=True))
         self.resolve = stack.enter_context(patch_main("resolve_file_reference", return_value=None))
         self.client = stack.enter_context(TestClient(main.app))
 

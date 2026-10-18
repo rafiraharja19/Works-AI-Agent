@@ -210,7 +210,6 @@ class StreamIntegrationTests(unittest.TestCase):
             patch_main("get_recent_messages", lambda **kw: []),
             patch_main("list_conversation_files", lambda *a, **k: []),
             patch_main("preferences_block_for", lambda *a, **k: ""),
-            patch_main("check_and_increment", lambda *a, **k: None),
             patch_main("set_ai_status", mock.Mock(return_value=True)),
             mock.patch.object(ct, "repair_model", repair),
             mock.patch.dict(os.environ, {"AI_CANARY_MODE": "all"}),

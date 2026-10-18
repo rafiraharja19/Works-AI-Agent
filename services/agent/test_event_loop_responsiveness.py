@@ -160,8 +160,6 @@ class EventLoopResponsivenessTests(unittest.TestCase):
             tts_thread: threading.Thread | None = None
             with (
                 mock.patch.object(tts_routes, "generate_speech", side_effect=slow_generate_speech) as speech,
-                # Phase 284 M2: TTS memakai kuota tts_calls; test ini mengukur event loop, bukan kuota.
-                mock.patch.object(tts_routes, "check_and_increment", return_value=True),
                 mock.patch.dict(
                     main.app.dependency_overrides, {auth.get_current_user: offline_user}
                 ),

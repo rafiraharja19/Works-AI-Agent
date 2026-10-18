@@ -23,8 +23,6 @@ from contextlib import asynccontextmanager
 from config import AI_DEEP_RESEARCH, CORS_ALLOWED_ORIGINS, is_production_environment
 from file_uri_tokens import warn_if_unsafe as warn_file_uri_signing
 
-import retention_sweeper
-from chat_files_sweeper import sweep_enabled, sweeper_loop
 from conversation_status import (
     stale_sweeper_loop,
     sweep_enabled as ai_status_sweep_enabled,
@@ -55,15 +53,6 @@ logging.basicConfig(
 # ============================================================
 # SIKLUS HIDUP (PENYAPU LATAR)
 # ============================================================
-
-
-async def _start_ai_generated_sweeper(application: FastAPI | None = None) -> None:
-    """Mulai penyapu gambar incognito bila sakelarnya aktif."""
-    import ai_generated_sweeper
-
-    if ai_generated_sweeper.sweep_enabled():
-        target_app: FastAPI = application if application is not None else app
-        target_app.state.ai_generated_sweeper = asyncio.create_task(ai_generated_sweeper.sweeper_loop())
 
 
 def api_docs_enabled() -> bool:
@@ -99,28 +88,13 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     asyncio.get_running_loop().set_default_executor(io_pool)
     tasks: list[asyncio.Task[None]] = []
     app.state.sweeper_tasks = tasks
-    app.state.chat_files_sweeper = None
-    app.state.ai_generated_sweeper = None
     app.state.ai_status_sweeper = None
-    app.state.retention_sweeper = None
     app.state.research_worker = None
 
     try:
-        if sweep_enabled():
-            app.state.chat_files_sweeper = asyncio.create_task(sweeper_loop())
-            tasks.append(app.state.chat_files_sweeper)
-
-        await _start_ai_generated_sweeper(app)
-        if app.state.ai_generated_sweeper is not None:
-            tasks.append(app.state.ai_generated_sweeper)
-
         if ai_status_sweep_enabled():
             app.state.ai_status_sweeper = asyncio.create_task(stale_sweeper_loop())
             tasks.append(app.state.ai_status_sweeper)
-
-        if retention_sweeper.sweep_enabled():
-            app.state.retention_sweeper = asyncio.create_task(retention_sweeper.sweeper_loop())
-            tasks.append(app.state.retention_sweeper)
 
         # Riset tidak memakai lease penyapu yang fail-open: worker mengklaim
         # job dengan fence dan berhenti bila RPC/heartbeat gagal.
