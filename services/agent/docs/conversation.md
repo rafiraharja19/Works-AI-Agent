@@ -1,5 +1,7 @@
 # 💬 Siklus Hidup Percakapan & Pesan Works
 
+> **Catatan Fase 1a (Works):** Supabase, auth (`auth.py`), kuota (`usage.py`), penyapu cloud, `tools_rooms.py`, dan retrieval agenda kelas (`rag.py` beserta intent `REMINDER_QUERY`/`TASK_QUERY`/`CALENDAR_QUERY`) sudah dihapus. Bagian dokumen ini yang menyebutnya adalah catatan sejarah; data kini di SQLite lokal ([database.md](database.md)).
+
 ## Phase 292 — pohon cabang
 
 Perbaikan R10 (2026-10-12): setelah penyalinan jalur fork dan CAS leaf selesai, `fork_conversation_from_message` memanggil `touch_conversation` untuk mengisi `last_message_at`. Tanpa langkah ini, frontend `getLatestConversation` mengabaikan fork saat reload, termasuk saat fork mempunyai kartu klarifikasi pending. Fork baru kini tercatat sebagai percakapan terbaru; isi sumber dan cabang lain tidak disalin.

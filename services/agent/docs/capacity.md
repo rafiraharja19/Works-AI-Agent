@@ -1,5 +1,7 @@
 # Kapasitas & uji beban (Phase 275)
 
+> **Catatan Fase 1a (Works):** Supabase, auth (`auth.py`), kuota (`usage.py`), penyapu cloud, `tools_rooms.py`, dan retrieval agenda kelas (`rag.py` beserta intent `REMINDER_QUERY`/`TASK_QUERY`/`CALENDAR_QUERY`) sudah dihapus. Bagian dokumen ini yang menyebutnya adalah catatan sejarah; data kini di SQLite lokal ([database.md](database.md)).
+
 Skrip: `Backend/ai/scripts/manual/load_test_chat.py` (manual, bukan bagian gate). Ia menjalankan `main.app` di uvicorn 1 worker (subproses, HTTP loopback nyata, SSE
 sungguhan) dengan layanan eksternal PALSU berlatensi sintetis (default: 40 ms per panggilan DB, token pertama Gemini 800 ms, 20 potongan × 50 ms), lalu menembakkan N stream
 `/api/chat/stream` bersamaan dari klien async dan mengukur waktu-sampai-token-pertama (TTFT), total, dan latensi `/health`.

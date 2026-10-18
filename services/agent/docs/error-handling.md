@@ -1,5 +1,7 @@
 # 🛡️ Penanganan Error & Rate Limit Works
 
+> **Catatan Fase 1a (Works):** Supabase, auth (`auth.py`), kuota (`usage.py`), penyapu cloud, `tools_rooms.py`, dan retrieval agenda kelas (`rag.py` beserta intent `REMINDER_QUERY`/`TASK_QUERY`/`CALENDAR_QUERY`) sudah dihapus. Bagian dokumen ini yang menyebutnya adalah catatan sejarah; data kini di SQLite lokal ([database.md](database.md)).
+
 ## Rate Limiting (`usage.py`) -- belum ada di dokumentasi versi lama
 
 Dua lapis proteksi dijalankan setelah validasi pesan dan unggahan, sebelum resolve referensi atau unggah berkas di `/api/chat/stream` (`chat_pipeline/stream_response.py`):

@@ -1,5 +1,7 @@
 # Konteks percakapan dan memory preferensi akun (Phase 9)
 
+> **Catatan Fase 1a (Works):** Supabase, auth (`auth.py`), kuota (`usage.py`), penyapu cloud, `tools_rooms.py`, dan retrieval agenda kelas (`rag.py` beserta intent `REMINDER_QUERY`/`TASK_QUERY`/`CALENDAR_QUERY`) sudah dihapus. Bagian dokumen ini yang menyebutnya adalah catatan sejarah; data kini di SQLite lokal ([database.md](database.md)).
+
 Status: IMPLEMENTED LOKAL — backend + frontend teruji unit/build; **database: NOT_VERIFIED** (migrasi ditulis dan diparse, belum diterapkan
 ke database mana pun; lihat "Verifikasi database"). Belum di-push/deploy.
 

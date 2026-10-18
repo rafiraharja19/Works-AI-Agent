@@ -39,6 +39,9 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 | `context_manager.py` | Susun konteks dari riwayat dengan anggaran token | [context-manager.md](context-manager.md) |
 | `conversation_summary.py` | Ringkasan percakapan panjang (`running_summary`) | [context-manager.md](context-manager.md) |
 | `conversations.py` | Akses tabel `conversations`/`messages` (kepemilikan, riwayat, simpan; `unarchive_conversation` saat pesan pengguna masuk, Phase 284) | [conversation.md](conversation.md) |
+| `store/db.py` | Koneksi SQLite tunggal (WAL, RLock), `transaction()`, helper baris dengan dekode JSON/boolean, lokasi DB/folder files lewat env | [database.md](database.md) |
+| `store/migrate.py` | Runner migrasi bernomor (`schema.sql` = versi 1, `migrations/NNNN_*.sql`) | [database.md](database.md) |
+| `store/rpc.py` | Fungsi bertransaksi pengganti RPC Postgres: pohon percakapan, checkpoint ask_user, job riset, sapu status basi | [database.md](database.md) |
 | `conversation_status.py` | Lampu status sidebar (idle/generating/awaiting/unread) + penyapu status basi | [conversation.md](conversation.md) |
 | `pending_tool_calls.py` | Discovery scoped/whitelist questions + validasi parent/path/leaf (282-FE2); wrapper RPC R02 untuk replace generation, claim/release berpagar, finalisasi atomik, dan receipt replay `ask_user_question` | [conversation.md](conversation.md), [database.md](database.md) |
 | `resume_guard.py` | Validasi state jeda sebelum dilanjutkan | [conversation.md](conversation.md) |

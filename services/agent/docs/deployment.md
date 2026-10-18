@@ -1,5 +1,7 @@
 # Deployment Backend yang Dapat Direproduksi
 
+> **Catatan Fase 1a (Works):** Supabase, auth (`auth.py`), kuota (`usage.py`), penyapu cloud, `tools_rooms.py`, dan retrieval agenda kelas (`rag.py` beserta intent `REMINDER_QUERY`/`TASK_QUERY`/`CALENDAR_QUERY`) sudah dihapus. Bagian dokumen ini yang menyebutnya adalah catatan sejarah; data kini di SQLite lokal ([database.md](database.md)).
+
 Panduan ini mencatat rekomendasi audit M7 (Phase 252). Keputusan K8 mengenai
 konfigurasi Render masih menunggu user. Build command, start command, versi
 Python, health check, dan environment pada Render harus diubah oleh user di

@@ -1,5 +1,7 @@
 # Runbook verifikasi live dengan auth + database NYATA (proyek/branch Supabase uji)
 
+> **Catatan Fase 1a (Works):** Supabase, auth (`auth.py`), kuota (`usage.py`), penyapu cloud, `tools_rooms.py`, dan retrieval agenda kelas (`rag.py` beserta intent `REMINDER_QUERY`/`TASK_QUERY`/`CALENDAR_QUERY`) sudah dihapus. Bagian dokumen ini yang menyebutnya adalah catatan sejarah; data kini di SQLite lokal ([database.md](database.md)).
+
 Status: **SELESAI DIJALANKAN (2026-09-27), 3/3 skenario PASS.** Keputusan pengguna 2026-09-25 (tidak memakai branch berpay per jam) direvisi 2026-09-27: pengguna membuat
 proyek Supabase FREE TIER terpisah (`yryocpyhpgyhmcwmwfjs`, region ap-southeast-1) — bukan branch preview, jadi tanpa biaya per jam. `.env` backend berisi kredensial
 PRODUKSI (`akuaygnhibyxtairrkkj`); tidak dipakai untuk verifikasi ini. MCP Supabase sesi ini ternyata tersambung ke proyek PRODUKSI, sehingga sengaja TIDAK dipakai untuk

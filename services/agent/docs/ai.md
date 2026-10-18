@@ -1,5 +1,7 @@
 # 🤖 AI Layer Works -- Ringkasan
 
+> **Catatan Fase 1a (Works):** Supabase, auth (`auth.py`), kuota (`usage.py`), penyapu cloud, `tools_rooms.py`, dan retrieval agenda kelas (`rag.py` beserta intent `REMINDER_QUERY`/`TASK_QUERY`/`CALENDAR_QUERY`) sudah dihapus. Bagian dokumen ini yang menyebutnya adalah catatan sejarah; data kini di SQLite lokal ([database.md](database.md)).
+
 Dokumen ini adalah **ringkasan/index** lapisan AI backend. Untuk detail teknis penuh tiap komponen, lihat file spesifiknya -- dokumen ini sengaja tidak mengulang isi lengkap supaya tidak ada dua sumber kebenaran yang bisa saling basi.
 
 ## Komponen & Dokumentasinya

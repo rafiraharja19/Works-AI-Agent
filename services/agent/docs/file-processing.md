@@ -1,5 +1,7 @@
 # 📎 Pemrosesan File Works
 
+> **Catatan Fase 1a (Works):** Supabase, auth (`auth.py`), kuota (`usage.py`), penyapu cloud, `tools_rooms.py`, dan retrieval agenda kelas (`rag.py` beserta intent `REMINDER_QUERY`/`TASK_QUERY`/`CALENDAR_QUERY`) sudah dihapus. Bagian dokumen ini yang menyebutnya adalah catatan sejarah; data kini di SQLite lokal ([database.md](database.md)).
+
 ## Perubahan penting dibanding versi lama dokumen ini
 
 **Multi-file SUDAH didukung** di jalur streaming. `POST /api/chat/stream` menerima `files: list[UploadFile]` (plural) dan `prepare_file_contexts()` mengiterasi SEMUA file yang dikirim (`for file in (files or [])`), bukan cuma 0-atau-1 seperti diklaim versi lama dokumen ini (dan status "❌ Multi-file upload" di README lama root). Jalur lama (`/api/chat-v2`, satu `file` saja) sudah dihapus (Phase 238); multi-file ada di satu-satunya jalur chat, `/api/chat/stream`.

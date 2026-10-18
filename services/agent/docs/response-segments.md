@@ -1,5 +1,7 @@
 # Segmen respons berurutan dan ketahanan artifact (Phase 10)
 
+> **Catatan Fase 1a (Works):** Supabase, auth (`auth.py`), kuota (`usage.py`), penyapu cloud, `tools_rooms.py`, dan retrieval agenda kelas (`rag.py` beserta intent `REMINDER_QUERY`/`TASK_QUERY`/`CALENDAR_QUERY`) sudah dihapus. Bagian dokumen ini yang menyebutnya adalah catatan sejarah; data kini di SQLite lokal ([database.md](database.md)).
+
 ## R01 — tahap diagram dan fallback tag terpotong (2026-10-10)
 
 Producer lokal normal/resume v1/v2 sekarang mengirim `drawing_diagram` untuk pekerjaan SDK render_diagram yang dideklarasikan atau header tag diagram yang dikenali **grammar ARTIFACT_TAG_PATTERN existing**. Jalur tag tetap tersedia dengan artifact tools default off. Parser `iter_feed` dan finalizer `iter_accept_*` mempertahankan suspensi iterator: status dikirim sebelum validasi/penyusunan, bukan list event yang baru diputar setelah semua pekerjaan selesai. Wrapper `feed` existing tetap mengembalikan payload lama tanpa marker internal; pipeline streaming memakai API iterator.

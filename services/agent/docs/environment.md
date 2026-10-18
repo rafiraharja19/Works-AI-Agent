@@ -8,9 +8,15 @@ tercatat di sini. Menambah/mengubah variabel → perbarui tabel ini (dan [deploy
 ## Wajib
 | Variabel | Arti |
 |---|---|
-| `SUPABASE_URL` | URL proyek Supabase |
-| `SUPABASE_SERVICE_ROLE_KEY` | Kunci service role (melewati RLS; semua query data personal wajib memfilter `user_id`) |
 | `GEMINI_API_KEY` | Kunci Google Gemini |
+
+## Data lokal (Fase 1a)
+| Variabel | Default | Arti |
+|---|---|---|
+| `WORKS_DATA_DIR` | `%APPDATA%\Works` | Folder data aplikasi: `works.db` dan `files/` |
+| `WORKS_DB_PATH` | `<WORKS_DATA_DIR>/works.db` | Path file SQLite (mode WAL), atau `:memory:` (dipakai test) |
+| `APPDATA` | (variabel sistem Windows) | Dasar `WORKS_DATA_DIR` bila tidak diset; tanpa `APPDATA`, dipakai `~/.works` |
+| `WORKS_FILES_DIR` | `<WORKS_DATA_DIR>/files` | Folder lampiran chat (`chat-uploads/`) dan gambar AI (`ai-generated/`) |
 
 ## Opsional — layanan & CORS
 `AI_RESPONSE_OUTLINE=false` (default): Phase 281C-BE. Nilai `1/true/yes/on` mengaktifkan metadata outline publik dan hint heading kondisional untuk plan rich eligible. Flag ini terpisah dari planner/segmen; cohort legacy, routing legacy, plan tanpa heading/ringkas/batas eksplisit/klarifikasi awal/output non-chat tetap melewati outline. Produksi belum diaktifkan; tidak wajib untuk startup. Checkpoint resume hanya dipakai bila flag hidup dan katalog valid.
@@ -33,46 +39,32 @@ tercatat di sini. Menambah/mengubah variabel → perbarui tabel ini (dan [deploy
 ## Kuota & batas
 | Variabel | Default | Arti |
 |---|---|---|
-| `DAILY_TEXT_CALL_LIMIT` | `200` | Kuota chat harian; `<= 0` mematikan kuota (tidak membaca `ai_usage`) |
-| `DAILY_TTS_CALL_LIMIT` | `100` | Phase 284: kuota harian `POST /api/tts` (`ai_usage.tts_calls`, increment atomik lewat RPC `ai_usage_try_increment` bila ada); `<= 0` mematikan |
 | `PENDING_RESUME_LEASE_SECONDS` | `300` | Phase 284: lama klaim checkpoint ask_user (`pending_tool_calls.status=running`) sebelum boleh diklaim ulang; minimum 30 |
-| `BURST_GUARD_SECONDS` | `3` | Jeda minimum antar permintaan chat per pengguna |
 | `MAX_UPLOAD_FILE_MB` | `10` | Ukuran maksimum satu berkas unggahan |
 | `MAX_FILES_PER_MESSAGE` | `5` | Jumlah berkas/`file_references` per pesan |
 | `MAX_UPLOAD_REQUEST_MB` | `30` | Ukuran total request unggahan chat |
 | `MAX_JSON_BODY_MB` | `10` | Jaring pengaman memori body endpoint non-chat (bukan batas panjang teks) |
-| `AUTH_CACHE_TTL_SECONDS` | `60` | TTL cache validasi token; `0` mematikan cache |
 | `AI_HISTORY_TOKEN_BUDGET` | bawaan modul | Anggaran token riwayat konteks |
 | `AI_WEB_SNIPPET_MAX_CHARS` | `1500` | Potongan snippet hasil web search |
 | `FILE_URI_SIGNING_SECRET` | kosong (mati) | Rahasia HMAC untuk menandatangani `file_uris` di frame `done` dan memverifikasi `file_references` (Phase 276). Diisi = token `<uri>~sig=<hmac>` terikat `user_id`; URI polos lama tetap diterima sampai `FILE_URI_SIGNING_ENFORCE=true` |
 | `FILE_URI_SIGNING_ENFORCE` | `false` | `true` menolak URI polos (400) bila secret terisi; aktifkan setelah klien lama hilang |
 | `ASYNC_THREAD_POOL_SIZE` | `64` | Thread maksimum executor `asyncio.to_thread` per worker (dijepit 4–256); lihat [capacity.md](capacity.md) (Phase 275) |
-| `SWEEPER_LEASE_ENABLED` | `true` | Lease penyapu antar-worker (tabel `sweeper_leases`, Phase 273); `false` = tiap worker menyapu sendiri. Fail-open bila RPC belum ada |
 | `GEMINI_IMAGE_MODELS` | `gemini-2.5-flash-image,gemini-3.1-flash-lite-image,gemini-3.1-flash-image-preview` | Urutan model gambar yang dicoba (dipisah koma; nama tak sah diabaikan) — Phase 278 |
 | `GEMINI_TTS_MODELS` | `gemini-2.5-flash-preview-tts,gemini-3.8-flash-tts` | Urutan model TTS yang dicoba; model preview lama mati 2026-11-17 — Phase 282 |
 | `ENABLE_API_DOCS` | tanpa env: mati di produksi (`RENDER`/`APP_ENV=production`), hidup di lokal | `true`/`false` menyalakan atau mematikan `/docs`, `/redoc`, `/openapi.json` — Phase 281 |
-| `RETENTION_SWEEP_ENABLED` | `true` | Sakelar penyapu retensi `pending_tool_calls`/`visual_events` (Phase 270) |
-| `RETENTION_SWEEP_INTERVAL_HOURS` | `6` | Jeda antar putaran penyapu retensi (minimal 0,1 jam) |
-| `PENDING_TOOL_CALL_RETENTION_DAYS` | `7` | Umur maksimum pertanyaan ask_user yang belum dijawab; `<= 0` mematikan langkah ini |
-| `VISUAL_EVENTS_RETENTION_DAYS` | `90` | Umur maksimum baris `visual_events`; `<= 0` mematikan langkah ini |
 | `ACCOUNT_MEMORY_CACHE_TTL_SECONDS` | `60` | TTL cache blok preferensi akun per pengguna; `0` mematikan; penulisan preferensi membuang cache seketika (Phase 268) |
 | `PDF_RENDER_TIMEOUT_SECONDS` | `20` | Batas waktu render PDF di subproses (dijepit 1–120 detik); lewat batas → HTTP 504 (Phase 269) |
 | `PDF_RENDER_MAX_CONCURRENCY` | `2` | Jumlah render PDF bersamaan (1–8); penuh > 2 detik → HTTP 503 (Phase 269) |
 | `PDF_MAX_CONTENT_CHARS` | `100000` | Panjang maksimum konten untuk ekspor PDF (1.000–200.000); lebih → HTTP 413, DOCX tidak terpengaruh (Phase 269) |
-| `APP_TIMEZONE` | `Asia/Jakarta` | Zona waktu jendela "hari ini/besok/minggu ini" pada RAG agenda (Phase 259) |
 
 ## Berkas & penyimpanan
 | Variabel | Default | Arti |
 |---|---|---|
 | `CHAT_FILE_RETENTION_DAYS` | `7` | Retensi lampiran chat; `<= 0` mematikan kedaluwarsa |
-| `CHAT_FILE_SWEEP_ENABLED` | `true` | Penyapu lampiran |
-| `CHAT_FILE_SWEEP_INTERVAL_HOURS` | `1` | Interval penyapu lampiran |
 | `CHAT_FILE_OPEN_MODEL` | `gemini-3.1-flash-lite` | Model untuk membuka berkas lama |
-| `FILE_URL_ALLOWED_HOSTS` | kosong | Host tambahan yang boleh untuk `file_url` (selain host Supabase) |
+| `FILE_URL_ALLOWED_HOSTS` | kosong | Host yang boleh untuk `file_url` (kosong = semua ditolak) |
 | `ALLOW_INSECURE_FILE_URL` | kosong | `1` mengizinkan URL tidak aman (hanya dev) |
 | `AI_IMAGE_INCOGNITO_RETENTION_HOURS` | `24` | Masa berlaku gambar AI incognito |
-| `AI_IMAGE_SWEEP_ENABLED` | `true` | Penyapu gambar AI |
-| `AI_IMAGE_SWEEP_INTERVAL_HOURS` | `1` | Interval penyapu gambar AI |
 
 ## Status percakapan
 | Variabel | Default | Arti |
@@ -99,7 +91,6 @@ tercatat di sini. Menambah/mengubah variabel → perbarui tabel ini (dan [deploy
 | `AI_PLANNER_CALC_DETECT_V2`, `AI_PLANNER_INTENT_FIXES`, `AI_PLANNER_WRITING_INTENT`, `AI_PLANNER_DERIVATION_STEPS`, `AI_PLANNER_LENGTH_CALIBRATION`, `AI_PLANNER_HEADING_GRANULARITY`, `AI_PLANNER_DIAGNOSIS_CHECKS`, `AI_PLANNER_TEMPO_CHECKS`, `AI_PLANNER_CLOSING_V2`, `AI_PLANNER_REPRESENTATION_CHECKS`, `AI_PLANNER_SIMPLE_FACT_V2` | Sub-fitur planner (rincian: [response-guidance.md](response-guidance.md)) |
 | `AI_CURRENTNESS_V2` | Classifier currentness v2 |
 | `AI_EXPLICIT_LIMITS` | Penegakan batas keluaran eksplisit |
-| `AI_RAG_FAILURE_DISCLOSURE` | Mengakui kegagalan RAG di jawaban |
 | `AI_RESPONSE_TELEMETRY_ENABLED` | Telemetri respons (tanpa isi pengguna) |
 | `AI_SECRET_REDACTION_ENABLED` | Redaksi kunci di input |
 | `AI_SOURCE_ACCESS_CHECKS` | Pemeriksaan akses sumber web |
@@ -122,7 +113,6 @@ lama tanpa ResponsePlan; kebijakan rich tidak disisipkan. Flag dibaca per pemang
 | `RESEARCH_MAX_FETCHES` | `30` | Batas pembacaan halaman per job. |
 | `RESEARCH_MAX_PROVIDER_CALLS` | `9` | Batas total panggilan provider: 1 rencana + maksimal 6 catatan + 1 sintesis + maksimal 1 perbaikan; label telemetry harus `research_*`. |
 | `RESEARCH_TIME_CAP_SECONDS` | `420` | Batas waktu monotonic per job. |
-| `RESEARCH_DAILY_LIMIT_PER_USER` | `5` | Kuota job baru per hari lewat `ai_usage_try_increment(..., 'research_jobs', ...)`. |
 | `RESEARCH_GLOBAL_CONCURRENCY` | `2` | Batas job aktif lintas proses yang harus ditegakkan pada claim DB; jangan menggantinya dengan semaphore proses. |
 
 ## Status rilis R11 (2026-10-12)

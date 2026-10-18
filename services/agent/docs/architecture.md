@@ -1,5 +1,7 @@
 # 🏗️ Arsitektur Backend Works
 
+> **Catatan Fase 1a (Works):** Supabase, auth (`auth.py`), kuota (`usage.py`), penyapu cloud, `tools_rooms.py`, dan retrieval agenda kelas (`rag.py` beserta intent `REMINDER_QUERY`/`TASK_QUERY`/`CALENDAR_QUERY`) sudah dihapus. Bagian dokumen ini yang menyebutnya adalah catatan sejarah; data kini di SQLite lokal ([database.md](database.md)).
+
 Dokumen ini menjelaskan arsitektur teknis backend Works (`Backend/ai/`) per kondisi kode saat ini. Backend berfungsi sebagai orkestrator AI: routing, manajemen konteks, RAG, tool-calling native, sistem artifact/widget, dan komunikasi dengan Gemini.
 
 > **Phase 238 (2026-10-07, keputusan user K2):** endpoint chat lama `POST /api/chat-v2` dan `POST /api/chat` beserta `run_new_chat_pipeline` dihapus. Jalur chat aktif adalah `/api/chat/stream` yang dipakai frontend `/bot`, dengan SSE, native tool-calling, dan artifact.

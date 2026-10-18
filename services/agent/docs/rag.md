@@ -1,5 +1,7 @@
 # 📚 RAG (Retrieval-Augmented Generation) Works
 
+> **Catatan Fase 1a (Works):** Supabase, auth (`auth.py`), kuota (`usage.py`), penyapu cloud, `tools_rooms.py`, dan retrieval agenda kelas (`rag.py` beserta intent `REMINDER_QUERY`/`TASK_QUERY`/`CALENDAR_QUERY`) sudah dihapus. Bagian dokumen ini yang menyebutnya adalah catatan sejarah; data kini di SQLite lokal ([database.md](database.md)).
+
 `rag.py` mengambil data dari tabel `reminders` (agenda kampus bersama, lihat `Docs/database.md` grup 4) berdasarkan intent yang sudah diklasifikasikan `router.py`. **Modul ini tidak menyentuh `personal_reminders`** -- itu domain `tools_reminders.py` (native function-calling, lihat `Docs/architecture.md`), sistem yang benar-benar terpisah.
 
 RAG hanya jalan kalau `route.needs_works_data == True`, yaitu intent `REMINDER_QUERY`, `TASK_QUERY`, atau `CALENDAR_QUERY`. Dipanggil di kedua jalur chat lewat `retrieve_for_intent(intent, query, limit, user_id)`.

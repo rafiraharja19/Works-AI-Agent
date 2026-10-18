@@ -1,5 +1,7 @@
 # 🔄 Alur End-to-End: Satu Turn Chat Works
 
+> **Catatan Fase 1a (Works):** Supabase, auth (`auth.py`), kuota (`usage.py`), penyapu cloud, `tools_rooms.py`, dan retrieval agenda kelas (`rag.py` beserta intent `REMINDER_QUERY`/`TASK_QUERY`/`CALENDAR_QUERY`) sudah dihapus. Bagian dokumen ini yang menyebutnya adalah catatan sejarah; data kini di SQLite lokal ([database.md](database.md)).
+
 Contoh konkret: user bertanya **"Apa saja tugas saya untuk besok?"** lewat `/bot`, jalur `POST /api/chat/stream` (jalur produksi aktual -- versi lama dokumen ini memakai `/api/chat-v2`, yang sekarang cuma jalur kompatibilitas, lihat `Docs/architecture.md`).
 
 ## Sequence Diagram (akurat per kode saat ini)

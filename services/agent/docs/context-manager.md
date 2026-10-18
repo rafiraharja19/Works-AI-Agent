@@ -1,5 +1,7 @@
 # 💬 Manajemen Konteks Percakapan Works
 
+> **Catatan Fase 1a (Works):** Supabase, auth (`auth.py`), kuota (`usage.py`), penyapu cloud, `tools_rooms.py`, dan retrieval agenda kelas (`rag.py` beserta intent `REMINDER_QUERY`/`TASK_QUERY`/`CALENDAR_QUERY`) sudah dihapus. Bagian dokumen ini yang menyebutnya adalah catatan sejarah; data kini di SQLite lokal ([database.md](database.md)).
+
 > Phase 292: ketika mode pohon aktif, sumber `recent_history` adalah `conversation_active_path` (atau jalur sampai titik edit/regenerate), bukan N pesan global menurut waktu. Batas token tetap dapat mengambil suffix dari **jalur tersebut**.
 
 > **PERINGATAN:** Versi lama dokumen ini menjelaskan sistem follow-up detection + topic extraction + relevance scoring yang cukup rumit (`FOLLOW_UP_PHRASES`, `TOPIC_KEYWORDS`, algoritma scoring `get_relevant_history`). **Sistem itu SUDAH TIDAK ADA di kode saat ini.** `context_manager.py` sudah disederhanakan total -- kemungkinan besar seiring pindahnya riwayat percakapan dari localStorage/history-per-request ke tabel Supabase `conversations`/`messages` dengan `running_summary`. Isi file sekarang HANYA 32 baris.

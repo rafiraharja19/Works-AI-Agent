@@ -1,5 +1,7 @@
 # 🔐 Autentikasi & Otorisasi Works
 
+> **Catatan Fase 1a (Works):** Supabase, auth (`auth.py`), kuota (`usage.py`), penyapu cloud, `tools_rooms.py`, dan retrieval agenda kelas (`rag.py` beserta intent `REMINDER_QUERY`/`TASK_QUERY`/`CALENDAR_QUERY`) sudah dihapus. Bagian dokumen ini yang menyebutnya adalah catatan sejarah; data kini di SQLite lokal ([database.md](database.md)).
+
 Pada Phase 244, `get_current_user` menjadi dependency sinkron (`def`). FastAPI menjalankannya di threadpool agar validasi token dan pembacaan peran yang sinkron tidak menahan event loop. Kontrak Bearer token, respons 401, dan pembacaan peran tetap sama.
 
 ## `auth.py: get_current_user(request)`
