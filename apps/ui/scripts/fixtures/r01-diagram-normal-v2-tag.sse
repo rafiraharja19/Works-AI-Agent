@@ -1,0 +1,18 @@
+data: {"type": "status", "stage": "routing", "conversation_id": "conversation-1"}
+
+data: {"type": "status", "stage": "context"}
+
+data: {"type": "status", "stage": "generating"}
+
+data: {"type": "status", "stage": "drawing_diagram"}
+
+data: {"type": "segment_start", "segment": {"id": "s1", "type": "diagram", "status": "streaming"}}
+
+data: {"type": "segment_complete", "segment": {"id": "s1", "status": "complete", "warnings": [], "type": "diagram", "artifact_index": 0, "payload": {"type": "diagram", "schema_version": "1.0", "title": "Cache", "content": "flowchart TD\n A --> B", "display_hint": "inline"}}}
+
+data: {"type": "status", "stage": "generating"}
+
+data: {"type": "status", "stage": "saving"}
+
+data: {"type": "response_done", "protocol_version": 2, "segments": [{"id": "s1", "status": "complete", "warnings": [], "type": "diagram", "artifact_index": 0, "payload": {"type": "diagram", "schema_version": "1.0", "title": "Cache", "content": "flowchart TD\n A --> B", "display_hint": "inline"}}], "artifacts": [{"type": "diagram", "schema_version": "1.0", "title": "Cache", "content": "flowchart TD\n A --> B", "display_hint": "inline"}], "conversation_id": "conversation-1", "message_id": "message-assistant", "created_at": "2026-10-10T00:00:00Z", "model": "gemini-3.1-flash-lite", "route": "GENERAL_CHAT", "memory_used": false, "sources": null, "web_sources": null, "images": null, "message": "", "file_uris": [], "save_failed": false}
+

@@ -1,0 +1,487 @@
+import type { ResponseOutline } from "./chat/outline";
+import { supabase } from "@/integrations/supabase/client";
+import type { ResponseSegment, SegmentEvent } from "@/lib/chat-segments";
+
+// Works hanya bicara ke backend lokal; port dan token sesi diberikan Electron di Fase 1b.
+const LOCAL_CHAT_API_BASE = "http://127.0.0.1:8000";
+
+export const CHAT_API_BASE = (
+  import.meta.env["VITE_CHAT_API_BASE"] ?? LOCAL_CHAT_API_BASE
+).replace(/\/$/, "");
+export const CHAT_STREAM_ENDPOINT = `${CHAT_API_BASE}/api/chat/stream`;
+export const ACTION_RESPONSE_ENDPOINT = `${CHAT_API_BASE}/api/chat/action-response`;
+export const ASK_USER_RESPONSE_ENDPOINT = `${CHAT_API_BASE}/api/chat/ask-user-response`;
+export const QUICK_CREATE_REMINDER_ENDPOINT = `${CHAT_API_BASE}/api/reminders/quick-create`;
+export const TTS_ENDPOINT = `${CHAT_API_BASE}/api/tts`;
+export const DOCUMENT_EXPORT_ENDPOINT = `${CHAT_API_BASE}/api/export/document`;
+export const TABLE_EXPORT_ENDPOINT = `${CHAT_API_BASE}/api/export/table`;
+
+export async function getAuthHeaders(): Promise<Record<string, string>> {
+  const { data, error } = await supabase.auth.getSession();
+  if (error) throw new Error("Unable to retrieve authentication session");
+  const token = data.session?.access_token;
+  if (!token) throw new Error("Authentication required");
+  return { Authorization: `Bearer ${token}` };
+}
+
+export async function fetchTtsAudio(text: string): Promise<Blob> {
+  const headers = await getAuthHeaders();
+  const response = await fetch(TTS_ENDPOINT, {
+    method: "POST",
+    headers: { ...headers, "Content-Type": "application/json" },
+    body: JSON.stringify({ text }),
+  });
+  if (!response.ok) {
+    throw new Error(`TTS request failed with status ${response.status}`);
+  }
+  return response.blob();
+}
+
+/**
+ * Galat ekspor dari backend. Hanya status dengan pesan ramah buatan backend (413 konten terlalu panjang untuk PDF,
+ * 503 antrean render PDF penuh, 504 render melewati batas waktu) yang membawa `detail` untuk ditampilkan ke pengguna.
+ */
+export class ExportRequestError extends Error {
+  readonly status: number;
+  readonly detail: string | null;
+
+  constructor(message: string, status: number, detail: string | null) {
+    super(message);
+    this.name = "ExportRequestError";
+    this.status = status;
+    this.detail = detail;
+  }
+}
+
+const FRIENDLY_EXPORT_STATUSES = new Set([413, 503, 504]);
+
+async function exportRequestError(response: Response, label: string): Promise<ExportRequestError> {
+  let detail: string | null = null;
+  if (FRIENDLY_EXPORT_STATUSES.has(response.status)) {
+    try {
+      const body = (await response.json()) as { detail?: unknown };
+      if (typeof body.detail === "string" && body.detail.trim()) detail = body.detail.trim();
+    } catch {
+      detail = null;
+    }
+  }
+  return new ExportRequestError(
+    `${label} failed with status ${response.status}`,
+    response.status,
+    detail,
+  );
+}
+
+export async function fetchDocumentExport(params: {
+  title: string;
+  content: string;
+  format: "pdf" | "docx";
+}): Promise<Blob> {
+  const headers = await getAuthHeaders();
+  const response = await fetch(DOCUMENT_EXPORT_ENDPOINT, {
+    method: "POST",
+    headers: { ...headers, "Content-Type": "application/json" },
+    body: JSON.stringify(params),
+  });
+  if (!response.ok) {
+    throw await exportRequestError(response, "Document export");
+  }
+  return response.blob();
+}
+
+export async function fetchTableExport(params: {
+  title: string;
+  columns: string[];
+  rows: string[][];
+}): Promise<Blob> {
+  const headers = await getAuthHeaders();
+  const response = await fetch(TABLE_EXPORT_ENDPOINT, {
+    method: "POST",
+    headers: { ...headers, "Content-Type": "application/json" },
+    body: JSON.stringify(params),
+  });
+  if (!response.ok) {
+    throw await exportRequestError(response, "Table export");
+  }
+  return response.blob();
+}
+
+export type SourceItem = {
+  id: string;
+  title: string;
+  course: string | null;
+  category: string | null;
+  day_label: string | null;
+  date_label: string | null;
+  time_label: string | null;
+  location: string | null;
+};
+
+export type WebSource = {
+  title: string;
+  url: string;
+  domain: string;
+  snippet: string;
+  favicon: string;
+  /** Nomor sitasi [n] dari backend (Phase 7); dipakai agar chip menunjuk sumber yang benar. */
+  n?: number;
+  /** official | credible | other: kelas sumber menurut kebijakan sumber backend. */
+  source_tier?: "official" | "credible" | "other";
+  /** Tanggal terbaru yang terlihat di hasil (YYYY-MM-DD); bukan klaim tanggal terbit. */
+  date_hint?: string;
+  retrieved_at?: string;
+};
+
+export type ImageResult = {
+  title: string;
+  image_url: string;
+  thumbnail_url: string;
+  source_url: string;
+  source_domain: string;
+  width: number | null;
+  height: number | null;
+};
+
+export type AskUserQuestionOption = {
+  label: string;
+  description?: string;
+  preview?: string;
+};
+
+export type AskUserQuestionItem = {
+  question: string;
+  header: string;
+  multiSelect: boolean;
+  rank?: boolean;
+  /** Kalau diisi, pertanyaan ini input bebas ketik (bukan choice-based) --
+   * "options" kosong, jawaban ditampung di AskUserQuestionAnswerInput.other_text. */
+  input_type?: "text" | "number" | "date";
+  options: AskUserQuestionOption[];
+};
+
+export type SseFrame =
+  | ({ type: "response_outline" } & ResponseOutline)
+  | { type: "status"; stage: string; conversation_id?: string | null }
+  | { type: "token"; text: string }
+  | { type: "artifacts"; artifacts: Record<string, unknown>[] }
+  | { type: "follow_ups"; message_id: string | null; items: string[] }
+  /** Phase 302: catatan Explain; dikirim SETELAH done (isi mentah, divalidasi di `parseExplainNotes`). */
+  | { type: "explain_notes"; message_id: string | null; notes: unknown }
+  /** Phase 303: pertanyaan side chat soal file/artifact main chat; klien menawarkan memindahkannya. */
+  | { type: "side_chat_redirect"; question: string }
+  | {
+      type: "attachments";
+      items: Array<{ name: string; file_id?: string; stored?: boolean }>;
+    }
+  | {
+      type: "ask_user_question";
+      pending_id: string;
+      conversation_id: string | null;
+      questions: AskUserQuestionItem[];
+    }
+  | {
+      type: "done";
+      conversation_id: string | null;
+      message_id: string | null;
+      model: string | null;
+      route: string | null;
+      memory_used?: boolean | null;
+      sources: SourceItem[] | null;
+      web_sources: WebSource[] | null;
+      images: ImageResult[] | null;
+      message: string;
+      created_at?: string | null;
+      file_uris?: string[];
+      /** Protokol v2 (Phase 10): segmen kanonik + array artifact legacy; tidak ada pada frame v1. */
+      segments?: ResponseSegment[] | null;
+      artifacts?: Record<string, unknown>[] | null;
+      protocol_version?: number;
+    }
+  | SegmentEvent
+  | {
+      type: "preference_saved";
+      key: string;
+      label: string;
+      value: string;
+      previous_value: string | null;
+      version: number;
+    }
+  | { type: "error"; message: string };
+
+/** Pecah buffer SSE menjadi frame terparsi dan sisa yang belum lengkap. */
+export function parseSseChunks(buffer: string): { frames: SseFrame[]; rest: string } {
+  const frames: SseFrame[] = [];
+  const parts = buffer.split("\n\n");
+  const rest = parts.pop() ?? "";
+
+  for (const part of parts) {
+    const line = part.trim();
+    if (!line.startsWith("data:")) continue;
+    const jsonText = line.slice(5).trim();
+    if (!jsonText) continue;
+    try {
+      frames.push(JSON.parse(jsonText) as SseFrame);
+    } catch {
+      // Frame korup tidak menghentikan stream lain yang masih valid.
+    }
+  }
+
+  return { frames, rest };
+}
+
+export type StreamChatOptions = {
+  regenerateOf?: string;
+  editOf?: string;
+  message: string;
+  conversationId: string | null;
+  incognito: boolean;
+  history?: Array<{ role: "user" | "model"; text: string }>;
+  userName: string;
+  files?: File[] | null;
+  fileUrl?: string | null;
+  fileReferences?: string[] | null;
+  /** Perbaikan diagram di tempat: kode Mermaid yang gagal dirender (tidak disimpan sebagai pesan user). */
+  repairHint?: RepairHint | null;
+  /** Phase 303 (/btw): giliran sampingan tanpa penulisan; konteks = percakapan sampai anchor + riwayat side chat. */
+  sideChat?: { conversationId: string; anchorMessageId: string | null; history: Array<{ role: "user" | "model"; text: string }> };
+  signal?: AbortSignal;
+};
+
+export type RepairHint = { kind: "diagram"; failedCode: string; error?: string };
+
+/** Baca satu Response SSE sampai selesai, yield frame terparsi satu per
+ * satu. Diekstrak dari streamChat supaya streamAskUserResponse tidak
+ * duplikasi loop pembaca stream -- perilaku identik, bukan refactor logic. */
+async function* consumeSse(response: Response): AsyncGenerator<SseFrame> {
+  if (!response.body) throw new Error("Response body kosong.");
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let finished = false;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) {
+        finished = true;
+        break;
+      }
+      buffer += decoder.decode(value, { stream: true });
+      const { frames, rest } = parseSseChunks(buffer);
+      buffer = rest;
+      for (const frame of frames) yield frame;
+    }
+    if (buffer.trim()) {
+      const { frames } = parseSseChunks(`${buffer}\n\n`);
+      for (const frame of frames) yield frame;
+    }
+  } finally {
+    if (!finished) await reader.cancel().catch(() => undefined);
+    reader.releaseLock();
+  }
+}
+
+export type UploadErrorCode =
+  "file_too_large" | "too_many_files" | "file_empty" | "request_too_large";
+
+const UPLOAD_ERROR_CODES: readonly string[] = [
+  "file_too_large",
+  "too_many_files",
+  "file_empty",
+  "request_too_large",
+];
+
+/** Unggahan ditolak backend (413/400 terstruktur, lihat `upload_limits.py`). */
+export class ChatUploadError extends Error {
+  constructor(
+    readonly code: UploadErrorCode,
+    message: string,
+    readonly status: number,
+    readonly filename?: string,
+  ) {
+    super(message);
+    this.name = "ChatUploadError";
+  }
+}
+
+/** Ubah respons gagal menjadi galat bertipe bila berupa penolakan unggahan; selain itu galat umum. */
+async function throwForFailedResponse(res: Response): Promise<never> {
+  let detail: unknown;
+  try {
+    detail = ((await res.json()) as { detail?: unknown }).detail;
+  } catch {
+    detail = undefined;
+  }
+  if (detail && typeof detail === "object") {
+    const d = detail as { code?: unknown; message?: unknown; filename?: unknown };
+    if (typeof d.code === "string" && UPLOAD_ERROR_CODES.includes(d.code)) {
+      throw new ChatUploadError(
+        d.code as UploadErrorCode,
+        typeof d.message === "string" ? d.message : "Unggahan ditolak.",
+        res.status,
+        typeof d.filename === "string" ? d.filename : undefined,
+      );
+    }
+  }
+  throw new Error(`Chat stream request failed: ${res.status}`);
+}
+
+export async function* streamChat(options: StreamChatOptions): AsyncGenerator<SseFrame> {
+  if (options.regenerateOf && options.editOf) throw new Error("Conflicting branch targets");
+  if (options.incognito && (options.regenerateOf || options.editOf))
+    throw new Error("Incognito branch unsupported");
+  const body = new FormData();
+  if (options.regenerateOf) body.append("regenerate_of", options.regenerateOf);
+  if (options.editOf) body.append("edit_of", options.editOf);
+  body.append("message", options.message);
+  body.append("user_name", options.userName);
+  if (options.conversationId) body.append("conversation_id", options.conversationId);
+  if (options.incognito) {
+    body.append("incognito", "true");
+    body.append("history", JSON.stringify(options.history ?? []));
+  }
+  if (options.sideChat) {
+    if (options.incognito || options.regenerateOf || options.editOf)
+      throw new Error("Side chat unsupported with incognito or branches");
+    body.append("side_chat_of", options.sideChat.conversationId);
+    if (options.sideChat.anchorMessageId) body.append("side_anchor", options.sideChat.anchorMessageId);
+    body.append("side_history", JSON.stringify(options.sideChat.history));
+  }
+  if (options.files) {
+    for (const file of options.files) body.append("files", file, file.name);
+  }
+  if (options.fileUrl) body.append("file_url", options.fileUrl);
+  if (options.fileReferences && options.fileReferences.length > 0) {
+    body.append("file_references", JSON.stringify(options.fileReferences));
+  }
+  if (options.repairHint) {
+    body.append(
+      "repair_hint",
+      JSON.stringify({
+        kind: options.repairHint.kind,
+        failed_code: options.repairHint.failedCode,
+        error: options.repairHint.error ?? "",
+      }),
+    );
+  }
+
+  const res = await fetch(CHAT_STREAM_ENDPOINT, {
+    method: "POST",
+    // Negosiasi protokol: server lama mengabaikan header ini dan tetap mengirim frame v1.
+    headers: { ...(await getAuthHeaders()), "X-Response-Protocol": "2" },
+    body,
+    signal: options.signal,
+  });
+  if (!res.ok) await throwForFailedResponse(res);
+  for await (const frame of consumeSse(res)) {
+    yield normalizeV2Frame(frame);
+  }
+}
+
+/** `response_done`/`response_error` (v2) dipetakan ke `done`/`error` agar penangan hilir tetap satu jalur. */
+export function normalizeV2Frame(
+  frame: SseFrame | { type: "response_done" | "response_error" },
+): SseFrame {
+  const raw = frame as Record<string, unknown>;
+  if (raw.type === "response_done") return { ...raw, type: "done" } as SseFrame;
+  if (raw.type === "response_error") return { ...raw, type: "error" } as SseFrame;
+  return frame as SseFrame;
+}
+
+export type ActionDecisionInput = {
+  id: string;
+  decision: "approve" | "reject";
+  payload_override?: Record<string, unknown>;
+};
+
+export async function submitActionResponse(params: {
+  conversationId: string;
+  messageId: string;
+  decisions: ActionDecisionInput[];
+}): Promise<{ results: Array<{ id: string; status: string; detail?: string }>; summary: string }> {
+  const headers = await getAuthHeaders();
+  const res = await fetch(ACTION_RESPONSE_ENDPOINT, {
+    method: "POST",
+    headers: { ...headers, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      conversation_id: params.conversationId,
+      message_id: params.messageId,
+      decisions: params.decisions,
+    }),
+  });
+  if (!res.ok) throw new Error(`Action response failed: ${res.status}`);
+  return res.json();
+}
+
+export async function quickCreateReminder(params: {
+  title: string;
+  detail?: string | null;
+  category?: string | null;
+  due_at?: string | null;
+}): Promise<{ status: string; detail?: string; reminder_id?: string }> {
+  const headers = await getAuthHeaders();
+  const res = await fetch(QUICK_CREATE_REMINDER_ENDPOINT, {
+    method: "POST",
+    headers: { ...headers, "Content-Type": "application/json" },
+    body: JSON.stringify(params),
+  });
+  if (!res.ok) throw new Error(`Quick create reminder failed: ${res.status}`);
+  return res.json();
+}
+
+export type AskUserQuestionAnswerInput = {
+  question: string;
+  selected: string[];
+  other_text?: string | null;
+};
+
+export async function* streamAskUserResponse(params: {
+  pendingId: string;
+  answers: AskUserQuestionAnswerInput[];
+  signal?: AbortSignal;
+}): AsyncGenerator<SseFrame> {
+  const headers = await getAuthHeaders();
+  const res = await fetch(ASK_USER_RESPONSE_ENDPOINT, {
+    method: "POST",
+    headers: { ...headers, "Content-Type": "application/json" },
+    body: JSON.stringify({ pending_id: params.pendingId, answers: params.answers }),
+    signal: params.signal,
+  });
+  if (!res.ok) throw new Error(`Ask-user-response request failed: ${res.status}`);
+  for await (const frame of consumeSse(res)) yield normalizeV2Frame(frame);
+}
+
+/**
+ * Argumen ask_user_question datang dari model dan TIDAK bisa dipercaya (uji live: item berbentuk opsi tanpa `question`/`options`
+ * membuat UI crash). Hanya pertanyaan yang layak tampil yang diteruskan; selebihnya dibuang.
+ */
+export function sanitizeAskUserQuestions(raw: unknown): AskUserQuestionItem[] {
+  if (!Array.isArray(raw)) return [];
+  const result: AskUserQuestionItem[] = [];
+  for (const item of raw) {
+    if (typeof item !== "object" || item === null) continue;
+    const q = item as Record<string, unknown>;
+    if (typeof q.question !== "string" || q.question.trim().length === 0) continue;
+    const inputType =
+      q.input_type === "text" || q.input_type === "number" || q.input_type === "date"
+        ? q.input_type
+        : undefined;
+    const options = Array.isArray(q.options)
+      ? q.options.filter(
+          (option): option is AskUserQuestionOption =>
+            typeof option === "object" &&
+            option !== null &&
+            typeof (option as Record<string, unknown>).label === "string",
+        )
+      : [];
+    if (!inputType && options.length < 2) continue;
+    result.push({
+      question: q.question.trim(),
+      header: typeof q.header === "string" ? q.header.slice(0, 12) : "",
+      multiSelect: q.multiSelect === true,
+      rank: q.rank === true,
+      input_type: inputType,
+      options: inputType ? [] : options,
+    });
+  }
+  return result;
+}

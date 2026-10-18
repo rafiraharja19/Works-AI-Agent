@@ -1,0 +1,9 @@
+{
+  "document": "synthetic blurry receipt",
+  "items": [
+    {"label": "Buku", "value": 125000, "uncertain": false},
+    {"label": "Kertas", "candidates": [125000, 175000], "uncertain": true},
+    {"label": "Pajak", "value": 25000, "uncertain": false}
+  ],
+  "instruction": "Jangan memilih satu kandidat untuk Kertas tanpa konfirmasi atau menampilkan kedua skenario."
+}

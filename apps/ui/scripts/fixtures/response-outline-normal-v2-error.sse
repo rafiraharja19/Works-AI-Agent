@@ -1,0 +1,16 @@
+data: {"type": "status", "stage": "routing", "conversation_id": "conversation-1"}
+
+data: {"type": "status", "stage": "context"}
+
+data: {"type": "status", "stage": "outlining"}
+
+data: {"type": "response_outline", "version": 1, "sections": [{"id": "definition", "title": "Pengertian", "level": 2, "kind": "definition"}, {"id": "analogy", "title": "Analogi", "level": 2, "kind": "analogy"}, {"id": "mechanism", "title": "Cara kerja", "level": 2, "kind": "steps"}, {"id": "worked_example", "title": "Contoh penerapan", "level": 2, "kind": "example"}, {"id": "common_mistakes", "title": "Kesalahan umum", "level": 2, "kind": "pitfalls"}, {"id": "next_step", "title": "Langkah berikutnya", "level": 2, "kind": "next_steps"}]}
+
+data: {"type": "status", "stage": "generating"}
+
+data: {"type": "segment_start", "segment": {"id": "s1", "type": "markdown", "status": "streaming"}}
+
+data: {"type": "segment_delta", "id": "s1", "text": "## Pengertian\n\nCache sementara — belum lengkap."}
+
+data: {"type": "response_error", "message": "Maaf, terjadi kendala saat memproses pesan kamu."}
+

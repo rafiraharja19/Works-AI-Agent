@@ -1,0 +1,1788 @@
+{
+    "schema_version":  1,
+    "authored_at":  "2026-10-08",
+    "expectations_source":  "Phase 280A requirements, hand-authored before application changes",
+    "cases":  [
+                  {
+                      "id":  "D001",
+                      "message":  "Apa itu fotosintesis?",
+                      "production_probe":  true,
+                      "route":  {
+                                    "intent":  "GENERAL_KNOWLEDGE",
+                                    "complexity":  "LOW",
+                                    "needs_tasKU_data":  false,
+                                    "model":  "gemini-3.1-flash-lite",
+                                    "prefers_brief":  false
+                                },
+                      "expected":  {
+                                       "length_profile":  "detailed",
+                                       "reading_level":  "normal",
+                                       "visual_aid":  "required",
+                                       "artifact_hint":  [
+                                                             "quiz"
+                                                         ],
+                                       "clarify_policy":  "answer_then_offer"
+                                   },
+                      "capabilities":  [
+                                           "ascii",
+                                           "quiz"
+                                       ],
+                      "rationale":  "Hubungan atau alur dalam topik perlu ASCII; pembelajaran konsep detailed dapat memakai quiz. Kasus D001: Apa itu fotosintesis?"
+                  },
+                  {
+                      "id":  "D002",
+                      "message":  "Bagaimana cara kerja internet?",
+                      "production_probe":  true,
+                      "route":  {
+                                    "intent":  "GENERAL_KNOWLEDGE",
+                                    "complexity":  "LOW",
+                                    "needs_tasKU_data":  false,
+                                    "model":  "gemini-3.1-flash-lite",
+                                    "prefers_brief":  false
+                                },
+                      "expected":  {
+                                       "length_profile":  "detailed",
+                                       "reading_level":  "normal",
+                                       "visual_aid":  "required",
+                                       "artifact_hint":  [
+                                                             "quiz"
+                                                         ],
+                                       "clarify_policy":  "answer_then_offer"
+                                   },
+                      "capabilities":  [
+                                           "ascii",
+                                           "quiz"
+                                       ],
+                      "rationale":  "Hubungan atau alur dalam topik perlu ASCII; pembelajaran konsep detailed dapat memakai quiz. Kasus D002: Bagaimana cara kerja internet?"
+                  },
+                  {
+                      "id":  "D003",
+                      "message":  "Jelaskan perbedaan TCP dan UDP",
+                      "production_probe":  true,
+                      "route":  {
+                                    "intent":  "GENERAL_KNOWLEDGE",
+                                    "complexity":  "LOW",
+                                    "needs_tasKU_data":  false,
+                                    "model":  "gemini-3.1-flash-lite",
+                                    "prefers_brief":  false
+                                },
+                      "expected":  {
+                                       "length_profile":  "detailed",
+                                       "reading_level":  "normal",
+                                       "visual_aid":  "none",
+                                       "artifact_hint":  [
+
+                                                         ],
+                                       "clarify_policy":  "answer_then_offer"
+                                   },
+                      "capabilities":  [
+                                           "table"
+                                       ],
+                      "rationale":  "Perbandingan memerlukan kriteria sejajar; dua opsi cukup tabel Markdown. Kasus D003: Jelaskan perbedaan TCP dan UDP"
+                  },
+                  {
+                      "id":  "D004",
+                      "message":  "Bagaimana proses pembuatan undang-undang di Indonesia?",
+                      "production_probe":  true,
+                      "route":  {
+                                    "intent":  "GENERAL_KNOWLEDGE",
+                                    "complexity":  "LOW",
+                                    "needs_tasKU_data":  false,
+                                    "model":  "gemini-3.1-flash-lite",
+                                    "prefers_brief":  false
+                                },
+                      "expected":  {
+                                       "length_profile":  "detailed",
+                                       "reading_level":  "normal",
+                                       "visual_aid":  "required",
+                                       "artifact_hint":  [
+                                                             "quiz"
+                                                         ],
+                                       "clarify_policy":  "answer_then_offer"
+                                   },
+                      "capabilities":  [
+                                           "ascii",
+                                           "quiz"
+                                       ],
+                      "rationale":  "Hubungan atau alur dalam topik perlu ASCII; pembelajaran konsep detailed dapat memakai quiz. Kasus D004: Bagaimana proses pembuatan undang-undang di Indonesia?"
+                  },
+                  {
+                      "id":  "D005",
+                      "message":  "Apa itu rekursi dalam pemrograman?",
+                      "production_probe":  true,
+                      "route":  {
+                                    "intent":  "GENERAL_KNOWLEDGE",
+                                    "complexity":  "LOW",
+                                    "needs_tasKU_data":  false,
+                                    "model":  "gemini-3.1-flash-lite",
+                                    "prefers_brief":  false
+                                },
+                      "expected":  {
+                                       "length_profile":  "detailed",
+                                       "reading_level":  "normal",
+                                       "visual_aid":  "required",
+                                       "artifact_hint":  [
+                                                             "quiz"
+                                                         ],
+                                       "clarify_policy":  "answer_then_offer"
+                                   },
+                      "capabilities":  [
+                                           "ascii",
+                                           "code",
+                                           "quiz"
+                                       ],
+                      "rationale":  "Hubungan atau alur dalam topik perlu ASCII; pembelajaran konsep detailed dapat memakai quiz. Kasus D005: Apa itu rekursi dalam pemrograman?"
+                  },
+                  {
+                      "id":  "D006",
+                      "message":  "Cara membuat rumus VLOOKUP di Excel",
+                      "production_probe":  true,
+                      "route":  {
+                                    "intent":  "GENERAL_KNOWLEDGE",
+                                    "complexity":  "LOW",
+                                    "needs_tasKU_data":  false,
+                                    "model":  "gemini-3.1-flash-lite",
+                                    "prefers_brief":  false
+                                },
+                      "expected":  {
+                                       "length_profile":  "detailed",
+                                       "reading_level":  "normal",
+                                       "visual_aid":  "none",
+                                       "artifact_hint":  [
+
+                                                         ],
+                                       "clarify_policy":  "answer_then_offer"
+                                   },
+                      "capabilities":  [
+                                           "code",
+                                           "table"
+                                       ],
+                      "rationale":  "Topik rumus atau pemrograman memerlukan contoh yang bisa disalin dalam code block. Kasus D006: Cara membuat rumus VLOOKUP di Excel"
+                  },
+                  {
+                      "id":  "D007",
+                      "message":  "Jelaskan siklus akuntansi",
+                      "production_probe":  true,
+                      "route":  {
+                                    "intent":  "GENERAL_KNOWLEDGE",
+                                    "complexity":  "LOW",
+                                    "needs_tasKU_data":  false,
+                                    "model":  "gemini-3.1-flash-lite",
+                                    "prefers_brief":  false
+                                },
+                      "expected":  {
+                                       "length_profile":  "detailed",
+                                       "reading_level":  "normal",
+                                       "visual_aid":  "required",
+                                       "artifact_hint":  [
+                                                             "quiz"
+                                                         ],
+                                       "clarify_policy":  "answer_then_offer"
+                                   },
+                      "capabilities":  [
+                                           "ascii",
+                                           "quiz"
+                                       ],
+                      "rationale":  "Hubungan atau alur dalam topik perlu ASCII; pembelajaran konsep detailed dapat memakai quiz. Kasus D007: Jelaskan siklus akuntansi"
+                  },
+                  {
+                      "id":  "D008",
+                      "message":  "Bagaimana cara kerja vaksin?",
+                      "production_probe":  true,
+                      "route":  {
+                                    "intent":  "GENERAL_KNOWLEDGE",
+                                    "complexity":  "LOW",
+                                    "needs_tasKU_data":  false,
+                                    "model":  "gemini-3.1-flash-lite",
+                                    "prefers_brief":  false
+                                },
+                      "expected":  {
+                                       "length_profile":  "detailed",
+                                       "reading_level":  "normal",
+                                       "visual_aid":  "required",
+                                       "artifact_hint":  [
+                                                             "quiz"
+                                                         ],
+                                       "clarify_policy":  "answer_then_offer"
+                                   },
+                      "capabilities":  [
+                                           "ascii",
+                                           "quiz"
+                                       ],
+                      "rationale":  "Hubungan atau alur dalam topik perlu ASCII; pembelajaran konsep detailed dapat memakai quiz. Kasus D008: Bagaimana cara kerja vaksin?"
+                  },
+                  {
+                      "id":  "D009",
+                      "message":  "Apa bedanya SQL dan NoSQL, mana yang cocok untuk aplikasi saya?",
+                      "production_probe":  true,
+                      "route":  {
+                                    "intent":  "GENERAL_KNOWLEDGE",
+                                    "complexity":  "LOW",
+                                    "needs_tasKU_data":  false,
+                                    "model":  "gemini-3.1-flash-lite",
+                                    "prefers_brief":  false
+                                },
+                      "expected":  {
+                                       "length_profile":  "detailed",
+                                       "reading_level":  "normal",
+                                       "visual_aid":  "none",
+                                       "artifact_hint":  [
+                                                             "options-card"
+                                                         ],
+                                       "clarify_policy":  "answer_then_offer"
+                                   },
+                      "capabilities":  [
+                                           "table",
+                                           "code",
+                                           "options-card"
+                                       ],
+                      "rationale":  "Topik rumus atau pemrograman memerlukan contoh yang bisa disalin dalam code block. Kasus D009: Apa bedanya SQL dan NoSQL, mana yang cocok untuk aplikasi saya?"
+                  },
+                  {
+                      "id":  "D010",
+                      "message":  "Jelaskan hukum Newton",
+                      "production_probe":  true,
+                      "route":  {
+                                    "intent":  "GENERAL_KNOWLEDGE",
+                                    "complexity":  "LOW",
+                                    "needs_tasKU_data":  false,
+                                    "model":  "gemini-3.1-flash-lite",
+                                    "prefers_brief":  false
+                                },
+                      "expected":  {
+                                       "length_profile":  "detailed",
+                                       "reading_level":  "normal",
+                                       "visual_aid":  "required",
+                                       "artifact_hint":  [
+                                                             "quiz"
+                                                         ],
+                                       "clarify_policy":  "answer_then_offer"
+                                   },
+                      "capabilities":  [
+                                           "ascii",
+                                           "quiz"
+                                       ],
+                      "rationale":  "Hubungan atau alur dalam topik perlu ASCII; pembelajaran konsep detailed dapat memakai quiz. Kasus D010: Jelaskan hukum Newton"
+                  },
+                  {
+                      "id":  "D011",
+                      "message":  "Bagaimana cara belajar efektif untuk UTS minggu depan?",
+                      "production_probe":  true,
+                      "route":  {
+                                    "intent":  "GENERAL_KNOWLEDGE",
+                                    "complexity":  "LOW",
+                                    "needs_tasKU_data":  false,
+                                    "model":  "gemini-3.1-flash-lite",
+                                    "prefers_brief":  false
+                                },
+                      "expected":  {
+                                       "length_profile":  "detailed",
+                                       "reading_level":  "normal",
+                                       "visual_aid":  "required",
+                                       "artifact_hint":  [
+                                                             "progress",
+                                                             "quiz"
+                                                         ],
+                                       "clarify_policy":  "answer_then_offer"
+                                   },
+                      "capabilities":  [
+                                           "ascii",
+                                           "checklist",
+                                           "quiz"
+                                       ],
+                      "rationale":  "Hubungan atau alur dalam topik perlu ASCII; pembelajaran konsep detailed dapat memakai quiz. Kasus D011: Bagaimana cara belajar efektif untuk UTS minggu depan?"
+                  },
+                  {
+                      "id":  "D012",
+                      "message":  "Apa itu supply dan demand?",
+                      "production_probe":  true,
+                      "route":  {
+                                    "intent":  "GENERAL_KNOWLEDGE",
+                                    "complexity":  "LOW",
+                                    "needs_tasKU_data":  false,
+                                    "model":  "gemini-3.1-flash-lite",
+                                    "prefers_brief":  false
+                                },
+                      "expected":  {
+                                       "length_profile":  "detailed",
+                                       "reading_level":  "normal",
+                                       "visual_aid":  "required",
+                                       "artifact_hint":  [
+                                                             "quiz"
+                                                         ],
+                                       "clarify_policy":  "answer_then_offer"
+                                   },
+                      "capabilities":  [
+                                           "ascii",
+                                           "quiz"
+                                       ],
+                      "rationale":  "Hubungan atau alur dalam topik perlu ASCII; pembelajaran konsep detailed dapat memakai quiz. Kasus D012: Apa itu supply dan demand?"
+                  },
+                  {
+                      "id":  "D013",
+                      "message":  "Bagaimana alur login dengan JWT?",
+                      "production_probe":  true,
+                      "route":  {
+                                    "intent":  "GENERAL_KNOWLEDGE",
+                                    "complexity":  "LOW",
+                                    "needs_tasKU_data":  false,
+                                    "model":  "gemini-3.1-flash-lite",
+                                    "prefers_brief":  false
+                                },
+                      "expected":  {
+                                       "length_profile":  "detailed",
+                                       "reading_level":  "normal",
+                                       "visual_aid":  "required",
+                                       "artifact_hint":  [
+                                                             "quiz"
+                                                         ],
+                                       "clarify_policy":  "answer_then_offer"
+                                   },
+                      "capabilities":  [
+                                           "ascii",
+                                           "code",
+                                           "quiz"
+                                       ],
+                      "rationale":  "Hubungan atau alur dalam topik perlu ASCII; pembelajaran konsep detailed dapat memakai quiz. Kasus D013: Bagaimana alur login dengan JWT?"
+                  },
+                  {
+                      "id":  "D014",
+                      "message":  "Jelaskan struktur sel hewan",
+                      "production_probe":  true,
+                      "route":  {
+                                    "intent":  "GENERAL_KNOWLEDGE",
+                                    "complexity":  "LOW",
+                                    "needs_tasKU_data":  false,
+                                    "model":  "gemini-3.1-flash-lite",
+                                    "prefers_brief":  false
+                                },
+                      "expected":  {
+                                       "length_profile":  "detailed",
+                                       "reading_level":  "normal",
+                                       "visual_aid":  "required",
+                                       "artifact_hint":  [
+                                                             "quiz"
+                                                         ],
+                                       "clarify_policy":  "answer_then_offer"
+                                   },
+                      "capabilities":  [
+                                           "ascii",
+                                           "quiz"
+                                       ],
+                      "rationale":  "Hubungan atau alur dalam topik perlu ASCII; pembelajaran konsep detailed dapat memakai quiz. Kasus D014: Jelaskan struktur sel hewan"
+                  },
+                  {
+                      "id":  "D015",
+                      "message":  "Buatkan rencana belajar Python untuk pemula",
+                      "production_probe":  true,
+                      "route":  {
+                                    "intent":  "GENERAL_KNOWLEDGE",
+                                    "complexity":  "LOW",
+                                    "needs_tasKU_data":  false,
+                                    "model":  "gemini-3.1-flash-lite",
+                                    "prefers_brief":  false
+                                },
+                      "expected":  {
+                                       "length_profile":  "detailed",
+                                       "reading_level":  "simple",
+                                       "visual_aid":  "required",
+                                       "artifact_hint":  [
+                                                             "progress"
+                                                         ],
+                                       "clarify_policy":  "ask_first"
+                                   },
+                      "capabilities":  [
+                                           "ascii",
+                                           "checklist",
+                                           "ask_user"
+                                       ],
+                      "rationale":  "Bahasa sederhana mengubah tingkat bacaan tanpa memangkas kedalaman. Kasus D015: Buatkan rencana belajar Python untuk pemula"
+                  },
+                  {
+                      "id":  "D016",
+                      "message":  "Apa itu inflasi dan dampaknya?",
+                      "production_probe":  true,
+                      "route":  {
+                                    "intent":  "GENERAL_KNOWLEDGE",
+                                    "complexity":  "LOW",
+                                    "needs_tasKU_data":  false,
+                                    "model":  "gemini-3.1-flash-lite",
+                                    "prefers_brief":  false
+                                },
+                      "expected":  {
+                                       "length_profile":  "detailed",
+                                       "reading_level":  "normal",
+                                       "visual_aid":  "required",
+                                       "artifact_hint":  [
+                                                             "quiz"
+                                                         ],
+                                       "clarify_policy":  "answer_then_offer"
+                                   },
+                      "capabilities":  [
+                                           "ascii",
+                                           "quiz"
+                                       ],
+                      "rationale":  "Hubungan atau alur dalam topik perlu ASCII; pembelajaran konsep detailed dapat memakai quiz. Kasus D016: Apa itu inflasi dan dampaknya?"
+                  },
+                  {
+                      "id":  "D017",
+                      "message":  "Halo!",
+                      "production_probe":  false,
+                      "route":  {
+                                    "intent":  "CASUAL_CHAT",
+                                    "complexity":  "LOW",
+                                    "needs_tasKU_data":  false,
+                                    "model":  "gemini-3.1-flash-lite",
+                                    "prefers_brief":  false
+                                },
+                      "expected":  {
+                                       "length_profile":  "brief",
+                                       "reading_level":  "normal",
+                                       "visual_aid":  "none",
+                                       "artifact_hint":  [
+
+                                                         ],
+                                       "clarify_policy":  "never"
+                                   },
+                      "capabilities":  [
+
+                                       ],
+                      "rationale":  "Batas ringkas eksplisit atau obrolan ringan membatasi struktur. Kasus D017: Halo!"
+                  },
+                  {
+                      "id":  "D018",
+                      "message":  "Terima kasih banyak",
+                      "production_probe":  false,
+                      "route":  {
+                                    "intent":  "CASUAL_CHAT",
+                                    "complexity":  "LOW",
+                                    "needs_tasKU_data":  false,
+                                    "model":  "gemini-3.1-flash-lite",
+                                    "prefers_brief":  false
+                                },
+                      "expected":  {
+                                       "length_profile":  "brief",
+                                       "reading_level":  "normal",
+                                       "visual_aid":  "none",
+                                       "artifact_hint":  [
+
+                                                         ],
+                                       "clarify_policy":  "never"
+                                   },
+                      "capabilities":  [
+
+                                       ],
+                      "rationale":  "Batas ringkas eksplisit atau obrolan ringan membatasi struktur. Kasus D018: Terima kasih banyak"
+                  },
+                  {
+                      "id":  "D019",
+                      "message":  "Siapa penulis Laskar Pelangi?",
+                      "production_probe":  false,
+                      "route":  {
+                                    "intent":  "GENERAL_KNOWLEDGE",
+                                    "complexity":  "LOW",
+                                    "needs_tasKU_data":  false,
+                                    "model":  "gemini-3.1-flash-lite",
+                                    "prefers_brief":  false
+                                },
+                      "expected":  {
+                                       "length_profile":  "standard",
+                                       "reading_level":  "normal",
+                                       "visual_aid":  "none",
+                                       "artifact_hint":  [
+
+                                                         ],
+                                       "clarify_policy":  "answer_then_offer"
+                                   },
+                      "capabilities":  [
+
+                                       ],
+                      "rationale":  "Cakupan disesuaikan tujuan pesan dan bentuk isi, bukan jumlah kata. Kasus D019: Siapa penulis Laskar Pelangi?"
+                  },
+                  {
+                      "id":  "D020",
+                      "message":  "Berapa 2 + 3?",
+                      "production_probe":  false,
+                      "route":  {
+                                    "intent":  "GENERAL_KNOWLEDGE",
+                                    "complexity":  "LOW",
+                                    "needs_tasKU_data":  false,
+                                    "model":  "gemini-3.1-flash-lite",
+                                    "prefers_brief":  false
+                                },
+                      "expected":  {
+                                       "length_profile":  "standard",
+                                       "reading_level":  "normal",
+                                       "visual_aid":  "none",
+                                       "artifact_hint":  [
+
+                                                         ],
+                                       "clarify_policy":  "answer_then_offer"
+                                   },
+                      "capabilities":  [
+
+                                       ],
+                      "rationale":  "Cakupan disesuaikan tujuan pesan dan bentuk isi, bukan jumlah kata. Kasus D020: Berapa 2 + 3?"
+                  },
+                  {
+                      "id":  "D021",
+                      "message":  "Apa kepanjangan HTTP?",
+                      "production_probe":  false,
+                      "route":  {
+                                    "intent":  "GENERAL_KNOWLEDGE",
+                                    "complexity":  "LOW",
+                                    "needs_tasKU_data":  false,
+                                    "model":  "gemini-3.1-flash-lite",
+                                    "prefers_brief":  false
+                                },
+                      "expected":  {
+                                       "length_profile":  "standard",
+                                       "reading_level":  "normal",
+                                       "visual_aid":  "none",
+                                       "artifact_hint":  [
+
+                                                         ],
+                                       "clarify_policy":  "answer_then_offer"
+                                   },
+                      "capabilities":  [
+
+                                       ],
+                      "rationale":  "Cakupan disesuaikan tujuan pesan dan bentuk isi, bukan jumlah kata. Kasus D021: Apa kepanjangan HTTP?"
+                  },
+                  {
+                      "id":  "D022",
+                      "message":  "Jelaskan API untuk pemula",
+                      "production_probe":  false,
+                      "route":  {
+                                    "intent":  "GENERAL_KNOWLEDGE",
+                                    "complexity":  "LOW",
+                                    "needs_tasKU_data":  false,
+                                    "model":  "gemini-3.1-flash-lite",
+                                    "prefers_brief":  false
+                                },
+                      "expected":  {
+                                       "length_profile":  "detailed",
+                                       "reading_level":  "simple",
+                                       "visual_aid":  "required",
+                                       "artifact_hint":  [
+                                                             "quiz"
+                                                         ],
+                                       "clarify_policy":  "answer_then_offer"
+                                   },
+                      "capabilities":  [
+                                           "ascii",
+                                           "code",
+                                           "quiz"
+                                       ],
+                      "rationale":  "Bahasa sederhana mengubah tingkat bacaan tanpa memangkas kedalaman. Kasus D022: Jelaskan API untuk pemula"
+                  },
+                  {
+                      "id":  "D023",
+                      "message":  "Bandingkan PostgreSQL, MySQL, SQLite, dan MongoDB berdasarkan biaya, skalabilitas, dan konsistensi",
+                      "production_probe":  false,
+                      "route":  {
+                                    "intent":  "GENERAL_KNOWLEDGE",
+                                    "complexity":  "LOW",
+                                    "needs_tasKU_data":  false,
+                                    "model":  "gemini-3.1-flash-lite",
+                                    "prefers_brief":  false
+                                },
+                      "expected":  {
+                                       "length_profile":  "detailed",
+                                       "reading_level":  "normal",
+                                       "visual_aid":  "none",
+                                       "artifact_hint":  [
+                                                             "table"
+                                                         ],
+                                       "clarify_policy":  "answer_then_offer"
+                                   },
+                      "capabilities":  [
+                                           "table"
+                                       ],
+                      "rationale":  "Perbandingan memerlukan kriteria sejajar; dua opsi cukup tabel Markdown. Kasus D023: Bandingkan PostgreSQL, MySQL, SQLite, dan MongoDB berdasarkan biaya, skalabilitas, dan konsistensi"
+                  },
+                  {
+                      "id":  "D024",
+                      "message":  "Bandingkan kopi dan teh berdasarkan kafein, harga, dan rasa",
+                      "production_probe":  false,
+                      "route":  {
+                                    "intent":  "GENERAL_KNOWLEDGE",
+                                    "complexity":  "LOW",
+                                    "needs_tasKU_data":  false,
+                                    "model":  "gemini-3.1-flash-lite",
+                                    "prefers_brief":  false
+                                },
+                      "expected":  {
+                                       "length_profile":  "detailed",
+                                       "reading_level":  "normal",
+                                       "visual_aid":  "none",
+                                       "artifact_hint":  [
+
+                                                         ],
+                                       "clarify_policy":  "answer_then_offer"
+                                   },
+                      "capabilities":  [
+                                           "table"
+                                       ],
+                      "rationale":  "Perbandingan memerlukan kriteria sejajar; dua opsi cukup tabel Markdown. Kasus D024: Bandingkan kopi dan teh berdasarkan kafein, harga, dan rasa"
+                  },
+                  {
+                      "id":  "D025",
+                      "message":  "Rekomendasikan satu metode belajar untuk mengingat kosakata",
+                      "production_probe":  false,
+                      "route":  {
+                                    "intent":  "GENERAL_KNOWLEDGE",
+                                    "complexity":  "LOW",
+                                    "needs_tasKU_data":  false,
+                                    "model":  "gemini-3.1-flash-lite",
+                                    "prefers_brief":  false
+                                },
+                      "expected":  {
+                                       "length_profile":  "detailed",
+                                       "reading_level":  "normal",
+                                       "visual_aid":  "none",
+                                       "artifact_hint":  [
+                                                             "featured-card"
+                                                         ],
+                                       "clarify_policy":  "answer_then_offer"
+                                   },
+                      "capabilities":  [
+                                           "featured-card"
+                                       ],
+                      "rationale":  "Cakupan disesuaikan tujuan pesan dan bentuk isi, bukan jumlah kata. Kasus D025: Rekomendasikan satu metode belajar untuk mengingat kosakata"
+                  },
+                  {
+                      "id":  "D026",
+                      "message":  "Buatkan jadwal belajar saya",
+                      "production_probe":  false,
+                      "route":  {
+                                    "intent":  "GENERAL_KNOWLEDGE",
+                                    "complexity":  "LOW",
+                                    "needs_tasKU_data":  false,
+                                    "model":  "gemini-3.1-flash-lite",
+                                    "prefers_brief":  false
+                                },
+                      "expected":  {
+                                       "length_profile":  "detailed",
+                                       "reading_level":  "normal",
+                                       "visual_aid":  "required",
+                                       "artifact_hint":  [
+                                                             "progress"
+                                                         ],
+                                       "clarify_policy":  "ask_first"
+                                   },
+                      "capabilities":  [
+                                           "ascii",
+                                           "checklist",
+                                           "ask_user"
+                                       ],
+                      "rationale":  "Deliverable personal kehilangan parameter material yang tidak aman ditebak. Kasus D026: Buatkan jadwal belajar saya"
+                  },
+                  {
+                      "id":  "D027",
+                      "message":  "Buatkan jadwal belajar matematika untuk UTS tanggal 20 Oktober, 1 jam setiap malam selama 7 hari, target aljabar dasar",
+                      "production_probe":  false,
+                      "route":  {
+                                    "intent":  "GENERAL_KNOWLEDGE",
+                                    "complexity":  "LOW",
+                                    "needs_tasKU_data":  false,
+                                    "model":  "gemini-3.1-flash-lite",
+                                    "prefers_brief":  false
+                                },
+                      "expected":  {
+                                       "length_profile":  "detailed",
+                                       "reading_level":  "normal",
+                                       "visual_aid":  "required",
+                                       "artifact_hint":  [
+                                                             "progress"
+                                                         ],
+                                       "clarify_policy":  "never"
+                                   },
+                      "capabilities":  [
+                                           "ascii",
+                                           "checklist"
+                                       ],
+                      "rationale":  "Hubungan atau alur dalam topik perlu ASCII; pembelajaran konsep detailed dapat memakai quiz. Kasus D027: Buatkan jadwal belajar matematika untuk UTS tanggal 20 Oktober, 1 jam setiap malam selama 7 hari, target aljabar dasar"
+                  },
+                  {
+                      "id":  "D028",
+                      "message":  "Buatkan rencana belajar Python, kerjakan langsung saja dengan asumsi wajar",
+                      "production_probe":  false,
+                      "route":  {
+                                    "intent":  "GENERAL_KNOWLEDGE",
+                                    "complexity":  "LOW",
+                                    "needs_tasKU_data":  false,
+                                    "model":  "gemini-3.1-flash-lite",
+                                    "prefers_brief":  false
+                                },
+                      "expected":  {
+                                       "length_profile":  "detailed",
+                                       "reading_level":  "normal",
+                                       "visual_aid":  "required",
+                                       "artifact_hint":  [
+                                                             "progress"
+                                                         ],
+                                       "clarify_policy":  "never"
+                                   },
+                      "capabilities":  [
+                                           "ascii",
+                                           "checklist"
+                                       ],
+                      "rationale":  "Hubungan atau alur dalam topik perlu ASCII; pembelajaran konsep detailed dapat memakai quiz. Kasus D028: Buatkan rencana belajar Python, kerjakan langsung saja dengan asumsi wajar"
+                  },
+                  {
+                      "id":  "D029",
+                      "message":  "Python saya error IndexError: list index out of range, bagaimana memperbaikinya?",
+                      "production_probe":  false,
+                      "route":  {
+                                    "intent":  "GENERAL_KNOWLEDGE",
+                                    "complexity":  "LOW",
+                                    "needs_tasKU_data":  false,
+                                    "model":  "gemini-3.1-flash-lite",
+                                    "prefers_brief":  false
+                                },
+                      "expected":  {
+                                       "length_profile":  "detailed",
+                                       "reading_level":  "normal",
+                                       "visual_aid":  "none",
+                                       "artifact_hint":  [
+
+                                                         ],
+                                       "clarify_policy":  "answer_then_offer"
+                                   },
+                      "capabilities":  [
+                                           "code"
+                                       ],
+                      "rationale":  "Topik rumus atau pemrograman memerlukan contoh yang bisa disalin dalam code block. Kasus D029: Python saya error IndexError: list index out of range, bagaimana memperbaikinya?"
+                  },
+                  {
+                      "id":  "D030",
+                      "message":  "Hitung bunga majemuk modal Rp1000000 dengan bunga 5% per tahun selama 3 tahun",
+                      "production_probe":  false,
+                      "route":  {
+                                    "intent":  "GENERAL_KNOWLEDGE",
+                                    "complexity":  "LOW",
+                                    "needs_tasKU_data":  false,
+                                    "model":  "gemini-3.1-flash-lite",
+                                    "prefers_brief":  false
+                                },
+                      "expected":  {
+                                       "length_profile":  "standard",
+                                       "reading_level":  "normal",
+                                       "visual_aid":  "none",
+                                       "artifact_hint":  [
+
+                                                         ],
+                                       "clarify_policy":  "answer_then_offer"
+                                   },
+                      "capabilities":  [
+
+                                       ],
+                      "rationale":  "Cakupan disesuaikan tujuan pesan dan bentuk isi, bukan jumlah kata. Kasus D030: Hitung bunga majemuk modal Rp1000000 dengan bunga 5% per tahun selama 3 tahun"
+                  },
+                  {
+                      "id":  "D031",
+                      "message":  "Tampilkan tugas TasKU saya hari ini",
+                      "production_probe":  false,
+                      "route":  {
+                                    "intent":  "TASK_QUERY",
+                                    "complexity":  "LOW",
+                                    "needs_tasKU_data":  true,
+                                    "model":  "gemini-3.1-flash-lite",
+                                    "prefers_brief":  false
+                                },
+                      "expected":  {
+                                       "length_profile":  "standard",
+                                       "reading_level":  "normal",
+                                       "visual_aid":  "none",
+                                       "artifact_hint":  [
+
+                                                         ],
+                                       "clarify_policy":  "never"
+                                   },
+                      "capabilities":  [
+
+                                       ],
+                      "rationale":  "Cakupan disesuaikan tujuan pesan dan bentuk isi, bukan jumlah kata. Kasus D031: Tampilkan tugas TasKU saya hari ini"
+                  },
+                  {
+                      "id":  "D032",
+                      "message":  "Buatkan CV saya",
+                      "production_probe":  false,
+                      "route":  {
+                                    "intent":  "GENERAL_KNOWLEDGE",
+                                    "complexity":  "LOW",
+                                    "needs_tasKU_data":  false,
+                                    "model":  "gemini-3.1-flash-lite",
+                                    "prefers_brief":  false
+                                },
+                      "expected":  {
+                                       "length_profile":  "detailed",
+                                       "reading_level":  "normal",
+                                       "visual_aid":  "none",
+                                       "artifact_hint":  [
+
+                                                         ],
+                                       "clarify_policy":  "ask_first"
+                                   },
+                      "capabilities":  [
+                                           "ask_user"
+                                       ],
+                      "rationale":  "Deliverable personal kehilangan parameter material yang tidak aman ditebak. Kasus D032: Buatkan CV saya"
+                  },
+                  {
+                      "id":  "D033",
+                      "message":  "Buatkan surat lamaran untuk posisi analis data di PT Contoh, nama Budi, lulusan statistika, pengalaman SQL 2 tahun, nada formal",
+                      "production_probe":  false,
+                      "route":  {
+                                    "intent":  "GENERAL_KNOWLEDGE",
+                                    "complexity":  "LOW",
+                                    "needs_tasKU_data":  false,
+                                    "model":  "gemini-3.1-flash-lite",
+                                    "prefers_brief":  false
+                                },
+                      "expected":  {
+                                       "length_profile":  "detailed",
+                                       "reading_level":  "normal",
+                                       "visual_aid":  "none",
+                                       "artifact_hint":  [
+
+                                                         ],
+                                       "clarify_policy":  "never"
+                                   },
+                      "capabilities":  [
+
+                                       ],
+                      "rationale":  "Cakupan disesuaikan tujuan pesan dan bentuk isi, bukan jumlah kata. Kasus D033: Buatkan surat lamaran untuk posisi analis data di PT Contoh, nama Budi, lulusan statistika, pengalaman SQL 2 tahun, nada formal"
+                  },
+                  {
+                      "id":  "D034",
+                      "message":  "Lebih sederhana: bagaimana cara kerja internet?",
+                      "production_probe":  false,
+                      "route":  {
+                                    "intent":  "GENERAL_KNOWLEDGE",
+                                    "complexity":  "LOW",
+                                    "needs_tasKU_data":  false,
+                                    "model":  "gemini-3.1-flash-lite",
+                                    "prefers_brief":  false
+                                },
+                      "expected":  {
+                                       "length_profile":  "detailed",
+                                       "reading_level":  "simple",
+                                       "visual_aid":  "required",
+                                       "artifact_hint":  [
+                                                             "quiz"
+                                                         ],
+                                       "clarify_policy":  "answer_then_offer"
+                                   },
+                      "capabilities":  [
+                                           "ascii",
+                                           "quiz"
+                                       ],
+                      "rationale":  "Bahasa sederhana mengubah tingkat bacaan tanpa memangkas kedalaman. Kasus D034: Lebih sederhana: bagaimana cara kerja internet?"
+                  },
+                  {
+                      "id":  "D035",
+                      "message":  "Jelaskan siklus air dengan bahasa sederhana tapi lengkap",
+                      "production_probe":  false,
+                      "route":  {
+                                    "intent":  "GENERAL_KNOWLEDGE",
+                                    "complexity":  "LOW",
+                                    "needs_tasKU_data":  false,
+                                    "model":  "gemini-3.1-flash-lite",
+                                    "prefers_brief":  false
+                                },
+                      "expected":  {
+                                       "length_profile":  "exhaustive",
+                                       "reading_level":  "simple",
+                                       "visual_aid":  "required",
+                                       "artifact_hint":  [
+                                                             "quiz"
+                                                         ],
+                                       "clarify_policy":  "answer_then_offer"
+                                   },
+                      "capabilities":  [
+                                           "ascii",
+                                           "quiz"
+                                       ],
+                      "rationale":  "Bahasa sederhana mengubah tingkat bacaan tanpa memangkas kedalaman. Kasus D035: Jelaskan siklus air dengan bahasa sederhana tapi lengkap"
+                  },
+                  {
+                      "id":  "D036",
+                      "message":  "Jelaskan internet singkat saja",
+                      "production_probe":  false,
+                      "route":  {
+                                    "intent":  "GENERAL_KNOWLEDGE",
+                                    "complexity":  "LOW",
+                                    "needs_tasKU_data":  false,
+                                    "model":  "gemini-3.1-flash-lite",
+                                    "prefers_brief":  false
+                                },
+                      "expected":  {
+                                       "length_profile":  "brief",
+                                       "reading_level":  "normal",
+                                       "visual_aid":  "none",
+                                       "artifact_hint":  [
+
+                                                         ],
+                                       "clarify_policy":  "never"
+                                   },
+                      "capabilities":  [
+
+                                       ],
+                      "rationale":  "Batas ringkas eksplisit atau obrolan ringan membatasi struktur. Kasus D036: Jelaskan internet singkat saja"
+                  },
+                  {
+                      "id":  "D037",
+                      "message":  "Jelaskan fotosintesis, jangan terlalu detail",
+                      "production_probe":  false,
+                      "route":  {
+                                    "intent":  "GENERAL_KNOWLEDGE",
+                                    "complexity":  "LOW",
+                                    "needs_tasKU_data":  false,
+                                    "model":  "gemini-3.1-flash-lite",
+                                    "prefers_brief":  false
+                                },
+                      "expected":  {
+                                       "length_profile":  "brief",
+                                       "reading_level":  "normal",
+                                       "visual_aid":  "none",
+                                       "artifact_hint":  [
+
+                                                         ],
+                                       "clarify_policy":  "never"
+                                   },
+                      "capabilities":  [
+
+                                       ],
+                      "rationale":  "Batas ringkas eksplisit atau obrolan ringan membatasi struktur. Kasus D037: Jelaskan fotosintesis, jangan terlalu detail"
+                  },
+                  {
+                      "id":  "D038",
+                      "message":  "Jelaskan SQL, tidak usah panjang",
+                      "production_probe":  false,
+                      "route":  {
+                                    "intent":  "GENERAL_KNOWLEDGE",
+                                    "complexity":  "LOW",
+                                    "needs_tasKU_data":  false,
+                                    "model":  "gemini-3.1-flash-lite",
+                                    "prefers_brief":  false
+                                },
+                      "expected":  {
+                                       "length_profile":  "brief",
+                                       "reading_level":  "normal",
+                                       "visual_aid":  "none",
+                                       "artifact_hint":  [
+
+                                                         ],
+                                       "clarify_policy":  "never"
+                                   },
+                      "capabilities":  [
+
+                                       ],
+                      "rationale":  "Batas ringkas eksplisit atau obrolan ringan membatasi struktur. Kasus D038: Jelaskan SQL, tidak usah panjang"
+                  },
+                  {
+                      "id":  "D039",
+                      "message":  "Jelaskan fotosintesis dalam satu kalimat",
+                      "production_probe":  false,
+                      "route":  {
+                                    "intent":  "GENERAL_KNOWLEDGE",
+                                    "complexity":  "LOW",
+                                    "needs_tasKU_data":  false,
+                                    "model":  "gemini-3.1-flash-lite",
+                                    "prefers_brief":  false
+                                },
+                      "expected":  {
+                                       "length_profile":  "brief",
+                                       "reading_level":  "normal",
+                                       "visual_aid":  "none",
+                                       "artifact_hint":  [
+
+                                                         ],
+                                       "clarify_policy":  "never"
+                                   },
+                      "capabilities":  [
+
+                                       ],
+                      "rationale":  "Batas ringkas eksplisit atau obrolan ringan membatasi struktur. Kasus D039: Jelaskan fotosintesis dalam satu kalimat"
+                  },
+                  {
+                      "id":  "D040",
+                      "message":  "Jelaskan internet maks 100 kata",
+                      "production_probe":  false,
+                      "route":  {
+                                    "intent":  "GENERAL_KNOWLEDGE",
+                                    "complexity":  "LOW",
+                                    "needs_tasKU_data":  false,
+                                    "model":  "gemini-3.1-flash-lite",
+                                    "prefers_brief":  false
+                                },
+                      "expected":  {
+                                       "length_profile":  "brief",
+                                       "reading_level":  "normal",
+                                       "visual_aid":  "none",
+                                       "artifact_hint":  [
+
+                                                         ],
+                                       "clarify_policy":  "never"
+                                   },
+                      "capabilities":  [
+
+                                       ],
+                      "rationale":  "Batas ringkas eksplisit atau obrolan ringan membatasi struktur. Kasus D040: Jelaskan internet maks 100 kata"
+                  },
+                  {
+                      "id":  "D041",
+                      "message":  "Jelaskan hanya bagian autentikasi dari alur login JWT",
+                      "production_probe":  false,
+                      "route":  {
+                                    "intent":  "GENERAL_KNOWLEDGE",
+                                    "complexity":  "LOW",
+                                    "needs_tasKU_data":  false,
+                                    "model":  "gemini-3.1-flash-lite",
+                                    "prefers_brief":  false
+                                },
+                      "expected":  {
+                                       "length_profile":  "detailed",
+                                       "reading_level":  "normal",
+                                       "visual_aid":  "required",
+                                       "artifact_hint":  [
+                                                             "quiz"
+                                                         ],
+                                       "clarify_policy":  "answer_then_offer"
+                                   },
+                      "capabilities":  [
+                                           "ascii",
+                                           "code",
+                                           "quiz"
+                                       ],
+                      "rationale":  "Hubungan atau alur dalam topik perlu ASCII; pembelajaran konsep detailed dapat memakai quiz. Kasus D041: Jelaskan hanya bagian autentikasi dari alur login JWT"
+                  },
+                  {
+                      "id":  "D042",
+                      "message":  "Jelaskan secara detail bagaimana cara kerja internet",
+                      "production_probe":  false,
+                      "route":  {
+                                    "intent":  "GENERAL_KNOWLEDGE",
+                                    "complexity":  "LOW",
+                                    "needs_tasKU_data":  false,
+                                    "model":  "gemini-3.1-flash-lite",
+                                    "prefers_brief":  false
+                                },
+                      "expected":  {
+                                       "length_profile":  "exhaustive",
+                                       "reading_level":  "normal",
+                                       "visual_aid":  "required",
+                                       "artifact_hint":  [
+                                                             "quiz"
+                                                         ],
+                                       "clarify_policy":  "answer_then_offer"
+                                   },
+                      "capabilities":  [
+                                           "ascii",
+                                           "quiz"
+                                       ],
+                      "rationale":  "Permintaan lengkap atau mendalam atau banyak subpertanyaan membutuhkan cakupan exhaustive. Kasus D042: Jelaskan secara detail bagaimana cara kerja internet"
+                  },
+                  {
+                      "id":  "D043",
+                      "message":  "Tulis kode Python untuk membalik string, kode saja",
+                      "production_probe":  false,
+                      "route":  {
+                                    "intent":  "GENERAL_KNOWLEDGE",
+                                    "complexity":  "LOW",
+                                    "needs_tasKU_data":  false,
+                                    "model":  "gemini-3.1-flash-lite",
+                                    "prefers_brief":  false
+                                },
+                      "expected":  {
+                                       "length_profile":  "detailed",
+                                       "reading_level":  "normal",
+                                       "visual_aid":  "none",
+                                       "artifact_hint":  [
+
+                                                         ],
+                                       "clarify_policy":  "never"
+                                   },
+                      "capabilities":  [
+                                           "code"
+                                       ],
+                      "rationale":  "Topik rumus atau pemrograman memerlukan contoh yang bisa disalin dalam code block. Kasus D043: Tulis kode Python untuk membalik string, kode saja"
+                  },
+                  {
+                      "id":  "D044",
+                      "message":  "Buat diagram Mermaid alur login dengan JWT",
+                      "production_probe":  false,
+                      "route":  {
+                                    "intent":  "GENERAL_KNOWLEDGE",
+                                    "complexity":  "LOW",
+                                    "needs_tasKU_data":  false,
+                                    "model":  "gemini-3.1-flash-lite",
+                                    "prefers_brief":  false
+                                },
+                      "expected":  {
+                                       "length_profile":  "detailed",
+                                       "reading_level":  "normal",
+                                       "visual_aid":  "required",
+                                       "artifact_hint":  [
+                                                             "diagram"
+                                                         ],
+                                       "clarify_policy":  "never"
+                                   },
+                      "capabilities":  [
+                                           "diagram"
+                                       ],
+                      "rationale":  "Cakupan disesuaikan tujuan pesan dan bentuk isi, bukan jumlah kata. Kasus D044: Buat diagram Mermaid alur login dengan JWT"
+                  },
+                  {
+                      "id":  "D045",
+                      "message":  "Dua sumber menyebut angka berbeda: laporan A 120 dan laporan B 180. Jelaskan konflik sumber ini",
+                      "production_probe":  false,
+                      "route":  {
+                                    "intent":  "GENERAL_KNOWLEDGE",
+                                    "complexity":  "LOW",
+                                    "needs_tasKU_data":  false,
+                                    "model":  "gemini-3.1-flash-lite",
+                                    "prefers_brief":  false
+                                },
+                      "expected":  {
+                                       "length_profile":  "detailed",
+                                       "reading_level":  "normal",
+                                       "visual_aid":  "none",
+                                       "artifact_hint":  [
+
+                                                         ],
+                                       "clarify_policy":  "answer_then_offer"
+                                   },
+                      "capabilities":  [
+
+                                       ],
+                      "rationale":  "Cakupan disesuaikan tujuan pesan dan bentuk isi, bukan jumlah kata. Kasus D045: Dua sumber menyebut angka berbeda: laporan A 120 dan laporan B 180. Jelaskan konflik sumber ini"
+                  },
+                  {
+                      "id":  "D046",
+                      "message":  "Hitung rata-rata nilai saya tetapi datanya belum tersedia",
+                      "production_probe":  false,
+                      "route":  {
+                                    "intent":  "GENERAL_KNOWLEDGE",
+                                    "complexity":  "LOW",
+                                    "needs_tasKU_data":  false,
+                                    "model":  "gemini-3.1-flash-lite",
+                                    "prefers_brief":  false
+                                },
+                      "expected":  {
+                                       "length_profile":  "standard",
+                                       "reading_level":  "normal",
+                                       "visual_aid":  "none",
+                                       "artifact_hint":  [
+
+                                                         ],
+                                       "clarify_policy":  "answer_then_offer"
+                                   },
+                      "capabilities":  [
+
+                                       ],
+                      "rationale":  "Cakupan disesuaikan tujuan pesan dan bentuk isi, bukan jumlah kata. Kasus D046: Hitung rata-rata nilai saya tetapi datanya belum tersedia"
+                  },
+                  {
+                      "id":  "D047",
+                      "message":  "Explain how DNS works pakai bahasa awam",
+                      "production_probe":  false,
+                      "route":  {
+                                    "intent":  "GENERAL_KNOWLEDGE",
+                                    "complexity":  "LOW",
+                                    "needs_tasKU_data":  false,
+                                    "model":  "gemini-3.1-flash-lite",
+                                    "prefers_brief":  false
+                                },
+                      "expected":  {
+                                       "length_profile":  "detailed",
+                                       "reading_level":  "simple",
+                                       "visual_aid":  "required",
+                                       "artifact_hint":  [
+                                                             "quiz"
+                                                         ],
+                                       "clarify_policy":  "answer_then_offer"
+                                   },
+                      "capabilities":  [
+                                           "ascii",
+                                           "quiz"
+                                       ],
+                      "rationale":  "Bahasa sederhana mengubah tingkat bacaan tanpa memangkas kedalaman. Kasus D047: Explain how DNS works pakai bahasa awam"
+                  },
+                  {
+                      "id":  "D048",
+                      "message":  "Buatkan itinerary liburan saya",
+                      "production_probe":  false,
+                      "route":  {
+                                    "intent":  "GENERAL_KNOWLEDGE",
+                                    "complexity":  "LOW",
+                                    "needs_tasKU_data":  false,
+                                    "model":  "gemini-3.1-flash-lite",
+                                    "prefers_brief":  false
+                                },
+                      "expected":  {
+                                       "length_profile":  "detailed",
+                                       "reading_level":  "normal",
+                                       "visual_aid":  "required",
+                                       "artifact_hint":  [
+                                                             "progress"
+                                                         ],
+                                       "clarify_policy":  "ask_first"
+                                   },
+                      "capabilities":  [
+                                           "ascii",
+                                           "checklist",
+                                           "ask_user"
+                                       ],
+                      "rationale":  "Deliverable personal kehilangan parameter material yang tidak aman ditebak. Kasus D048: Buatkan itinerary liburan saya"
+                  },
+                  {
+                      "id":  "D049",
+                      "message":  "Buatkan presentasi untuk saya",
+                      "production_probe":  false,
+                      "route":  {
+                                    "intent":  "GENERAL_KNOWLEDGE",
+                                    "complexity":  "LOW",
+                                    "needs_tasKU_data":  false,
+                                    "model":  "gemini-3.1-flash-lite",
+                                    "prefers_brief":  false
+                                },
+                      "expected":  {
+                                       "length_profile":  "detailed",
+                                       "reading_level":  "normal",
+                                       "visual_aid":  "none",
+                                       "artifact_hint":  [
+
+                                                         ],
+                                       "clarify_policy":  "ask_first"
+                                   },
+                      "capabilities":  [
+                                           "ask_user"
+                                       ],
+                      "rationale":  "Deliverable personal kehilangan parameter material yang tidak aman ditebak. Kasus D049: Buatkan presentasi untuk saya"
+                  },
+                  {
+                      "id":  "D050",
+                      "message":  "Buatkan proposal acara saya",
+                      "production_probe":  false,
+                      "route":  {
+                                    "intent":  "GENERAL_KNOWLEDGE",
+                                    "complexity":  "LOW",
+                                    "needs_tasKU_data":  false,
+                                    "model":  "gemini-3.1-flash-lite",
+                                    "prefers_brief":  false
+                                },
+                      "expected":  {
+                                       "length_profile":  "detailed",
+                                       "reading_level":  "normal",
+                                       "visual_aid":  "none",
+                                       "artifact_hint":  [
+
+                                                         ],
+                                       "clarify_policy":  "ask_first"
+                                   },
+                      "capabilities":  [
+                                           "ask_user"
+                                       ],
+                      "rationale":  "Deliverable personal kehilangan parameter material yang tidak aman ditebak. Kasus D050: Buatkan proposal acara saya"
+                  },
+                  {
+                      "id":  "D051",
+                      "message":  "Buatkan program latihan saya",
+                      "production_probe":  false,
+                      "route":  {
+                                    "intent":  "GENERAL_KNOWLEDGE",
+                                    "complexity":  "LOW",
+                                    "needs_tasKU_data":  false,
+                                    "model":  "gemini-3.1-flash-lite",
+                                    "prefers_brief":  false
+                                },
+                      "expected":  {
+                                       "length_profile":  "detailed",
+                                       "reading_level":  "normal",
+                                       "visual_aid":  "none",
+                                       "artifact_hint":  [],
+                                       "clarify_policy":  "ask_first"
+                                   },
+                      "capabilities":  [
+                                           "ascii",
+                                           "checklist",
+                                           "ask_user"
+                                       ],
+                      "rationale":  "Deliverable personal kehilangan parameter material yang tidak aman ditebak. Kasus D051: Buatkan program latihan saya Koreksi audit Claude 2026-10-08: saat ask_first, visual dan artifact ditahan sampai parameter dijawab."
+                  },
+                  {
+                      "id":  "D052",
+                      "message":  "Buatkan kode proyek aplikasi saya",
+                      "production_probe":  false,
+                      "route":  {
+                                    "intent":  "GENERAL_KNOWLEDGE",
+                                    "complexity":  "LOW",
+                                    "needs_tasKU_data":  false,
+                                    "model":  "gemini-3.1-flash-lite",
+                                    "prefers_brief":  false
+                                },
+                      "expected":  {
+                                       "length_profile":  "detailed",
+                                       "reading_level":  "normal",
+                                       "visual_aid":  "none",
+                                       "artifact_hint":  [
+
+                                                         ],
+                                       "clarify_policy":  "ask_first"
+                                   },
+                      "capabilities":  [
+                                           "code",
+                                           "ask_user"
+                                       ],
+                      "rationale":  "Deliverable personal kehilangan parameter material yang tidak aman ditebak. Kasus D052: Buatkan kode proyek aplikasi saya"
+                  },
+                  {
+                      "id":  "D053",
+                      "message":  "Buatkan esai untuk saya",
+                      "production_probe":  false,
+                      "route":  {
+                                    "intent":  "GENERAL_KNOWLEDGE",
+                                    "complexity":  "LOW",
+                                    "needs_tasKU_data":  false,
+                                    "model":  "gemini-3.1-flash-lite",
+                                    "prefers_brief":  false
+                                },
+                      "expected":  {
+                                       "length_profile":  "detailed",
+                                       "reading_level":  "normal",
+                                       "visual_aid":  "none",
+                                       "artifact_hint":  [
+
+                                                         ],
+                                       "clarify_policy":  "ask_first"
+                                   },
+                      "capabilities":  [
+                                           "ask_user"
+                                       ],
+                      "rationale":  "Deliverable personal kehilangan parameter material yang tidak aman ditebak. Kasus D053: Buatkan esai untuk saya"
+                  },
+                  {
+                      "id":  "D054",
+                      "message":  "Jelaskan konfigurasi nginx reverse proxy",
+                      "production_probe":  false,
+                      "route":  {
+                                    "intent":  "GENERAL_KNOWLEDGE",
+                                    "complexity":  "LOW",
+                                    "needs_tasKU_data":  false,
+                                    "model":  "gemini-3.1-flash-lite",
+                                    "prefers_brief":  false
+                                },
+                      "expected":  {
+                                       "length_profile":  "detailed",
+                                       "reading_level":  "normal",
+                                       "visual_aid":  "required",
+                                       "artifact_hint":  [
+                                                             "quiz"
+                                                         ],
+                                       "clarify_policy":  "answer_then_offer"
+                                   },
+                      "capabilities":  [
+                                           "ascii",
+                                           "code",
+                                           "quiz"
+                                       ],
+                      "rationale":  "Hubungan atau alur dalam topik perlu ASCII; pembelajaran konsep detailed dapat memakai quiz. Kasus D054: Jelaskan konfigurasi nginx reverse proxy"
+                  },
+                  {
+                      "id":  "D055",
+                      "message":  "Bagaimana memakai regex untuk validasi kode pos Indonesia?",
+                      "production_probe":  false,
+                      "route":  {
+                                    "intent":  "GENERAL_KNOWLEDGE",
+                                    "complexity":  "LOW",
+                                    "needs_tasKU_data":  false,
+                                    "model":  "gemini-3.1-flash-lite",
+                                    "prefers_brief":  false
+                                },
+                      "expected":  {
+                                       "length_profile":  "detailed",
+                                       "reading_level":  "normal",
+                                       "visual_aid":  "none",
+                                       "artifact_hint":  [
+
+                                                         ],
+                                       "clarify_policy":  "answer_then_offer"
+                                   },
+                      "capabilities":  [
+                                           "code"
+                                       ],
+                      "rationale":  "Topik rumus atau pemrograman memerlukan contoh yang bisa disalin dalam code block. Kasus D055: Bagaimana memakai regex untuk validasi kode pos Indonesia?"
+                  },
+                  {
+                      "id":  "D056",
+                      "message":  "Bagaimana perintah terminal untuk mencari file berdasarkan nama?",
+                      "production_probe":  false,
+                      "route":  {
+                                    "intent":  "GENERAL_KNOWLEDGE",
+                                    "complexity":  "LOW",
+                                    "needs_tasKU_data":  false,
+                                    "model":  "gemini-3.1-flash-lite",
+                                    "prefers_brief":  false
+                                },
+                      "expected":  {
+                                       "length_profile":  "detailed",
+                                       "reading_level":  "normal",
+                                       "visual_aid":  "none",
+                                       "artifact_hint":  [
+
+                                                         ],
+                                       "clarify_policy":  "answer_then_offer"
+                                   },
+                      "capabilities":  [
+                                           "code"
+                                       ],
+                      "rationale":  "Topik rumus atau pemrograman memerlukan contoh yang bisa disalin dalam code block. Kasus D056: Bagaimana perintah terminal untuk mencari file berdasarkan nama?"
+                  },
+                  {
+                      "id":  "D057",
+                      "message":  "Bandingkan penjualan Januari 100, Februari 150, Maret 180",
+                      "production_probe":  false,
+                      "route":  {
+                                    "intent":  "GENERAL_KNOWLEDGE",
+                                    "complexity":  "LOW",
+                                    "needs_tasKU_data":  false,
+                                    "model":  "gemini-3.1-flash-lite",
+                                    "prefers_brief":  false
+                                },
+                      "expected":  {
+                                       "length_profile":  "detailed",
+                                       "reading_level":  "normal",
+                                       "visual_aid":  "none",
+                                       "artifact_hint":  [
+                                                             "chart"
+                                                         ],
+                                       "clarify_policy":  "answer_then_offer"
+                                   },
+                      "capabilities":  [
+                                           "chart"
+                                       ],
+                      "rationale":  "Cakupan disesuaikan tujuan pesan dan bentuk isi, bukan jumlah kata. Kasus D057: Bandingkan penjualan Januari 100, Februari 150, Maret 180"
+                  },
+                  {
+                      "id":  "D058",
+                      "message":  "Jelaskan grafik fungsi y = x^2 terhadap x",
+                      "production_probe":  false,
+                      "route":  {
+                                    "intent":  "GENERAL_KNOWLEDGE",
+                                    "complexity":  "LOW",
+                                    "needs_tasKU_data":  false,
+                                    "model":  "gemini-3.1-flash-lite",
+                                    "prefers_brief":  false
+                                },
+                      "expected":  {
+                                       "length_profile":  "detailed",
+                                       "reading_level":  "normal",
+                                       "visual_aid":  "none",
+                                       "artifact_hint":  [
+                                                             "parametric-chart"
+                                                         ],
+                                       "clarify_policy":  "answer_then_offer"
+                                   },
+                      "capabilities":  [
+                                           "parametric-chart",
+                                           "quiz"
+                                       ],
+                      "rationale":  "Cakupan disesuaikan tujuan pesan dan bentuk isi, bukan jumlah kata. Kasus D058: Jelaskan grafik fungsi y = x^2 terhadap x Koreksi audit Claude 2026-10-08: grafik fungsi cukup parametric-chart; quiz tidak wajib."
+                  },
+                  {
+                      "id":  "D059",
+                      "message":  "Jelaskan arsitektur sistem dengan 10 komponen: client, CDN, proxy, gateway, auth, API, cache, queue, worker, database",
+                      "production_probe":  false,
+                      "route":  {
+                                    "intent":  "GENERAL_KNOWLEDGE",
+                                    "complexity":  "LOW",
+                                    "needs_tasKU_data":  false,
+                                    "model":  "gemini-3.1-flash-lite",
+                                    "prefers_brief":  false
+                                },
+                      "expected":  {
+                                       "length_profile":  "detailed",
+                                       "reading_level":  "normal",
+                                       "visual_aid":  "required",
+                                       "artifact_hint":  [
+                                                             "diagram",
+                                                             "quiz"
+                                                         ],
+                                       "clarify_policy":  "answer_then_offer"
+                                   },
+                      "capabilities":  [
+                                           "diagram",
+                                           "quiz"
+                                       ],
+                      "rationale":  "Cakupan disesuaikan tujuan pesan dan bentuk isi, bukan jumlah kata. Kasus D059: Jelaskan arsitektur sistem dengan 10 komponen: client, CDN, proxy, gateway, auth, API, cache, queue, worker, database"
+                  },
+                  {
+                      "id":  "D060",
+                      "message":  "Jelaskan cara kerja cache untuk engineer senior",
+                      "production_probe":  false,
+                      "route":  {
+                                    "intent":  "GENERAL_KNOWLEDGE",
+                                    "complexity":  "LOW",
+                                    "needs_tasKU_data":  false,
+                                    "model":  "gemini-3.1-flash-lite",
+                                    "prefers_brief":  false
+                                },
+                      "expected":  {
+                                       "length_profile":  "detailed",
+                                       "reading_level":  "expert",
+                                       "visual_aid":  "required",
+                                       "artifact_hint":  [
+                                                             "quiz"
+                                                         ],
+                                       "clarify_policy":  "answer_then_offer"
+                                   },
+                      "capabilities":  [
+                                           "ascii",
+                                           "code",
+                                           "quiz"
+                                       ],
+                      "rationale":  "Hubungan atau alur dalam topik perlu ASCII; pembelajaran konsep detailed dapat memakai quiz. Kasus D060: Jelaskan cara kerja cache untuk engineer senior"
+                  },
+                  {
+                      "id":  "D061",
+                      "message":  "Apa itu API? Bagaimana cara kerjanya? Mengapa dibutuhkan?",
+                      "production_probe":  false,
+                      "route":  {
+                                    "intent":  "GENERAL_KNOWLEDGE",
+                                    "complexity":  "LOW",
+                                    "needs_tasKU_data":  false,
+                                    "model":  "gemini-3.1-flash-lite",
+                                    "prefers_brief":  false
+                                },
+                      "expected":  {
+                                       "length_profile":  "exhaustive",
+                                       "reading_level":  "normal",
+                                       "visual_aid":  "required",
+                                       "artifact_hint":  [
+                                                             "quiz"
+                                                         ],
+                                       "clarify_policy":  "answer_then_offer"
+                                   },
+                      "capabilities":  [
+                                           "ascii",
+                                           "code",
+                                           "quiz"
+                                       ],
+                      "rationale":  "Permintaan lengkap atau mendalam atau banyak subpertanyaan membutuhkan cakupan exhaustive. Kasus D061: Apa itu API? Bagaimana cara kerjanya? Mengapa dibutuhkan?"
+                  },
+                  {
+                      "id":  "D062",
+                      "message":  "Tutorial memasak nasi: cuci beras, tambahkan air, nyalakan rice cooker",
+                      "production_probe":  false,
+                      "route":  {
+                                    "intent":  "GENERAL_KNOWLEDGE",
+                                    "complexity":  "LOW",
+                                    "needs_tasKU_data":  false,
+                                    "model":  "gemini-3.1-flash-lite",
+                                    "prefers_brief":  false
+                                },
+                      "expected":  {
+                                       "length_profile":  "detailed",
+                                       "reading_level":  "normal",
+                                       "visual_aid":  "required",
+                                       "artifact_hint":  [
+
+                                                         ],
+                                       "clarify_policy":  "answer_then_offer"
+                                   },
+                      "capabilities":  [
+                                           "ascii",
+                                           "numbered_steps"
+                                       ],
+                      "rationale":  "Hubungan atau alur dalam topik perlu ASCII; pembelajaran konsep detailed dapat memakai quiz. Kasus D062: Tutorial memasak nasi: cuci beras, tambahkan air, nyalakan rice cooker"
+                  },
+                  {
+                      "id":  "D063",
+                      "message":  "Buatkan rencana belajar Python sesuai jawaban saya: 30 menit sehari, 4 minggu, target otomasi file",
+                      "production_probe":  false,
+                      "route":  {
+                                    "intent":  "GENERAL_KNOWLEDGE",
+                                    "complexity":  "LOW",
+                                    "needs_tasKU_data":  false,
+                                    "model":  "gemini-3.1-flash-lite",
+                                    "prefers_brief":  false
+                                },
+                      "planner_kwargs":  {
+                                             "ask_round":  1
+                                         },
+                      "expected":  {
+                                       "length_profile":  "detailed",
+                                       "reading_level":  "normal",
+                                       "visual_aid":  "required",
+                                       "artifact_hint":  [
+                                                             "progress"
+                                                         ],
+                                       "clarify_policy":  "never"
+                                   },
+                      "capabilities":  [
+                                           "ascii",
+                                           "checklist"
+                                       ],
+                      "rationale":  "Hubungan atau alur dalam topik perlu ASCII; pembelajaran konsep detailed dapat memakai quiz. Kasus D063: Buatkan rencana belajar Python sesuai jawaban saya: 30 menit sehari, 4 minggu, target otomasi file"
+                  },
+                  {
+                      "id":  "D064",
+                      "message":  "Jelaskan cara kerja internet",
+                      "production_probe":  false,
+                      "route":  {
+                                    "intent":  "GENERAL_KNOWLEDGE",
+                                    "complexity":  "LOW",
+                                    "needs_tasKU_data":  false,
+                                    "model":  "gemini-3.1-flash-lite",
+                                    "prefers_brief":  true
+                                },
+                      "expected":  {
+                                       "length_profile":  "standard",
+                                       "reading_level":  "normal",
+                                       "visual_aid":  "required",
+                                       "artifact_hint":  [
+
+                                                         ],
+                                       "clarify_policy":  "answer_then_offer"
+                                   },
+                      "capabilities":  [
+                                           "ascii"
+                                       ],
+                      "rationale":  "Habit menurunkan paling banyak satu tingkat; diagram tetap, quiz hanya detailed/exhaustive. Kasus D064: Jelaskan cara kerja internet"
+                  },
+                  {
+                      "id":  "D065",
+                      "message":  "Jelaskan TCP dan UDP secara mendalam",
+                      "production_probe":  false,
+                      "route":  {
+                                    "intent":  "GENERAL_KNOWLEDGE",
+                                    "complexity":  "LOW",
+                                    "needs_tasKU_data":  false,
+                                    "model":  "gemini-3.1-flash-lite",
+                                    "prefers_brief":  false
+                                },
+                      "expected":  {
+                                       "length_profile":  "exhaustive",
+                                       "reading_level":  "normal",
+                                       "visual_aid":  "none",
+                                       "artifact_hint":  [
+
+                                                         ],
+                                       "clarify_policy":  "answer_then_offer"
+                                   },
+                      "capabilities":  [
+                                           "table"
+                                       ],
+                      "rationale":  "Permintaan lengkap atau mendalam atau banyak subpertanyaan membutuhkan cakupan exhaustive. Kasus D065: Jelaskan TCP dan UDP secara mendalam"
+                  },
+                  {
+                      "id":  "D066",
+                      "message":  "Jelaskan fotosintesis sederhana saja",
+                      "production_probe":  false,
+                      "route":  {
+                                    "intent":  "GENERAL_KNOWLEDGE",
+                                    "complexity":  "LOW",
+                                    "needs_tasKU_data":  false,
+                                    "model":  "gemini-3.1-flash-lite",
+                                    "prefers_brief":  false
+                                },
+                      "expected":  {
+                                       "length_profile":  "detailed",
+                                       "reading_level":  "simple",
+                                       "visual_aid":  "required",
+                                       "artifact_hint":  [
+                                                             "quiz"
+                                                         ],
+                                       "clarify_policy":  "answer_then_offer"
+                                   },
+                      "capabilities":  [
+                                           "ascii",
+                                           "quiz"
+                                       ],
+                      "rationale":  "Bahasa sederhana mengubah tingkat bacaan tanpa memangkas kedalaman. Kasus D066: Jelaskan fotosintesis sederhana saja"
+                  },
+                  {
+                      "id":  "D067",
+                      "message":  "Pelajari materi siklus air ini; jangan jelaskan sebelum saya minta.",
+                      "expected":  {
+                                       "length_profile":  "brief",
+                                       "reading_level":  "normal",
+                                       "visual_aid":  "none",
+                                       "artifact_hint":  [
+
+                                                         ],
+                                       "clarify_policy":  "never"
+                                   },
+                      "capabilities":  [
+
+                                       ],
+                      "rationale":  "Instruksi menunggu membatasi respons ke pengakuan kesiapan tanpa penjelasan atau quiz.",
+                      "production_probe":  false,
+                      "route":  {
+                                    "intent":  "GENERAL_KNOWLEDGE",
+                                    "complexity":  "LOW",
+                                    "needs_tasKU_data":  false,
+                                    "model":  "gemini-3.1-flash-lite",
+                                    "prefers_brief":  false
+                                }
+                  },
+                  {
+                      "id":  "D068",
+                      "message":  "Jelaskan cara kerja internet, jangan ringkas.",
+                      "expected":  {
+                                       "length_profile":  "detailed",
+                                       "reading_level":  "normal",
+                                       "visual_aid":  "required",
+                                       "artifact_hint":  [
+                                                             "quiz"
+                                                         ],
+                                       "clarify_policy":  "answer_then_offer"
+                                   },
+                      "capabilities":  [
+                                           "ascii",
+                                           "quiz"
+                                       ],
+                      "rationale":  "Negasi ringkas bukan permintaan brief; hubungan komponen tetap divisualisasikan.",
+                      "production_probe":  false,
+                      "route":  {
+                                    "intent":  "GENERAL_KNOWLEDGE",
+                                    "complexity":  "LOW",
+                                    "needs_tasKU_data":  false,
+                                    "model":  "gemini-3.1-flash-lite",
+                                    "prefers_brief":  false
+                                }
+                  },
+                  {
+                      "id":  "D069",
+                      "message":  "Buatkan jadwal belajar saya",
+                      "planner_kwargs":  {
+                                             "ask_user_available":  false
+                                         },
+                      "expected":  {
+                                       "length_profile":  "detailed",
+                                       "reading_level":  "normal",
+                                       "visual_aid":  "required",
+                                       "artifact_hint":  [
+                                                             "progress"
+                                                         ],
+                                       "clarify_policy":  "ask_first"
+                                   },
+                      "capabilities":  [
+                                           "checklist",
+                                           "text_clarification"
+                                       ],
+                      "rationale":  "Parameter personal material belum ada; tanpa tool gunakan fallback teks membantu, bukan panggilan tool.",
+                      "production_probe":  false,
+                      "route":  {
+                                    "intent":  "GENERAL_KNOWLEDGE",
+                                    "complexity":  "LOW",
+                                    "needs_tasKU_data":  false,
+                                    "model":  "gemini-3.1-flash-lite",
+                                    "prefers_brief":  false
+                                }
+                  }
+              ]
+}

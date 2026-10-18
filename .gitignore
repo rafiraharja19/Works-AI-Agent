@@ -1,0 +1,31 @@
+# Rahasia & environment
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+services/agent/evaluation/results/
+
+# Node / build
+node_modules/
+dist/
+out/
+.vite/
+
+# Data lokal & log
+*.db
+*.db-wal
+*.db-shm
+*.log
+
+# Editor / OS
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

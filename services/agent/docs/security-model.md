@@ -1,0 +1,119 @@
+# Model keamanan backend (batas kepercayaan)
+
+Dasar: audit 2026-10-07 (`BACKEND_AUDIT_REPORT.md`) dan program remediasi (`.orchestration/backend-audit-remediation-program.md`).
+Ubah autentikasi, akses data, atau tabel yang dapat ditulis klien → perbarui dokumen ini ([README.md](README.md) memuat aturannya).
+
+## 1. Siapa memercayai apa
+```mermaid
+flowchart LR
+    B[Browser pengguna] -->|JWT pengguna + kunci publishable| S[(Supabase: RLS)]
+    B -->|Bearer JWT| API[Backend FastAPI]
+    API -->|service role: MELEWATI RLS| S
+    API --> G[Gemini]
+    API --> T[Tavily]
+```
+- **Browser tidak tepercaya.** Segala sesuatu dari klien (form, header, JSON, `file_references`, `payload_override`, `history`
+  incognito, `conversation_id`, `pending_id`) adalah input yang harus divalidasi di backend.
+- **Backend tepercaya penuh terhadap data.** Ia memakai service role, jadi RLS TIDAK melindungi kode backend: setiap query data personal
+  WAJIB memfilter `user_id` secara eksplisit dan memverifikasi kepemilikan (`get_owned_message`, `get_or_create_conversation`, dst.).
+- **Supabase dengan RLS tepercaya untuk klien.** Klien menulis/membaca langsung ke tabel; batasnya hanya RLS + grant.
+
+## 2. Autentikasi
+`auth.get_current_user`: Bearer token divalidasi ke GoTrue, hasil sukses di-cache ≤ 60 dtk (sha256 token; token yang dicabut masih
+diterima paling lama TTL). Tanpa peran per request (`roles: []`); policy berperan fail-closed. Detail: [auth.md](auth.md).
+
+## 3. Tabel dan siapa yang boleh menulis (klien = role `authenticated` lewat RLS)
+| Tabel | Klien | Backend | Catatan |
+|---|---|---|---|
+| `conversations`, `messages` | CRUD miliknya | CRUD | status AI ditulis backend |
+| `personal_reminders`, `account_preferences` | CRUD miliknya | CRUD | |
+| `pending_tool_calls` | DELETE miliknya + SELECT kolom `id, conversation_id, tool_name, questions, created_at` (Phase 271: `state` tidak terbaca klien; INSERT/UPDATE dicabut) | RPC R02 `service_role` saja untuk replace/claim/release/finalize; klien tidak mendapat attempt/lease/state | state berisi prompt sistem: divalidasi sebelum lanjut; `pending_id` adalah capability generation publik |
+| `action_decisions` | SELECT miliknya | klaim/ubah/lepas | kunci `(message_id, op_id)` = idempotensi approve/reject (migrasi 246) |
+| `chat_files` | SELECT/DELETE miliknya | CRUD | blob ada di bucket privat `chat-uploads`; DELETE baris memasukkan blob ke `storage_cleanup_queue` (migrasi 262) |
+| `ai_usage`, `visual_events` | SELECT / INSERT | CRUD | |
+| `rooms`, `room_members`, `tasks`, `task_*` | sesuai keanggotaan | baca (tools room read-only) | join room HANYA lewat RPC `join_room_by_code` (migrasi 240 + FE 241; INSERT langsung dipersempit ke pembuat oleh migrasi 242, *diterapkan di produksi 2026-10-08*) |
+| `reminders` | admin/developer (policy per peran) | baca | policy `UPDATE USING (true)` lama sudah tidak ada di produksi |
+| `storage_cleanup_queue` | tidak ada | CRUD | antrean pembersihan blob |
+| `feedback` | tidak ada (API frontend memakai service role) | — | |
+| `room_join_attempts` | tidak ada | — (fungsi `SECURITY DEFINER`) | pembatas percobaan kode room |
+
+Helper keanggotaan (`is_room_member`, `is_room_creator`, `can_manage_task`, `is_task_room_member`, `is_task_room_creator`) memberi
+`false` bila klien menanyakan pengguna lain (migrasi 277); grant tabel `TRUNCATE/TRIGGER/REFERENCES` dicabut dari `anon`/`authenticated`.
+Produksi tidak memberi hak default ke tabel baru → setiap migrasi tabel baru wajib menulis `GRANT` eksplisit.
+
+## 4. Kontrol di sisi backend
+- **Resume `ask_user_question`:** `validate_resumable_state` dan cek kepemilikan percakapan sebelum klaim. RPC R02 mengunci conversation lalu checkpoint, memeriksa generation/leaf/lease, dan memakai `attempt_id` sebagai fence. Delta R06 menormalisasi JSON `null` pada field array opsional menjadi SQL `NULL` di dalam transaksi finalisasi. Tidak ada fallback `DELETE ... RETURNING` bila RPC tidak tersedia.
+- **Action:** operasi hanya dari artifact tersimpan; keputusan idempoten; `payload_override` Pydantic `extra="forbid"`.
+- **Ekspor:** Markdown tanpa HTML mentah/gambar, `xhtml2pdf` tanpa sumber daya jarak jauh, sel Excel berawalan `=` dipaksa teks.
+- **Unggahan:** batas jumlah/ukuran, nama berkas disanitasi (suffix), berkas sementara selalu dibersihkan, `file_url` hanya host diizinkan.
+- **Body besar:** 413 sebelum autentikasi/parse (`BodySizeLimitMiddleware`).
+- **Tool:** hanya nama yang dideklarasikan pada pass itu yang dieksekusi (`tool_unavailable` untuk lainnya).
+- **Rahasia:** redaksi kunci di input (`secret_redaction.py`); log tidak boleh memuat isi pesan/kunci (tindak lanjut phase 261).
+  Phase 284 (AUD-007): konteks file di system instruction (`File instruction`, nama file, roster, catatan pemilihan) ikut diredaksi
+  dan dibersihkan dari baris baru/karakter kontrol (`prompt_builder._file_data`) sehingga nama file tidak bisa menyelundupkan
+  baris instruksi. Evaluasi (belum diubah): FILE CONTEXT masih berada di system instruction; memindahkannya ke contents
+  sebagai data berlabel mengubah hash prompt dan dijadwalkan bersama Phase 286 (prompt dinamis).
+
+## 5. Risiko yang diketahui / belum selesai
+- Kunci Gemini lama pernah tertanam di riwayat git (`tesgemini.py` sudah dihapus; kunci WAJIB dicabut pemiliknya, riwayat tidak ditulis ulang).
+- Proteksi password bocor (HaveIBeenPwned) Supabase Auth nonaktif — pengaturan dashboard.
+- Kuota chat harian dimatikan di produksi (`DAILY_TEXT_CALL_LIMIT=0`) sesuai keputusan K3; tidak ada batas biaya TTS/gambar.
+- Migrasi 235, 242, 246, 255-B, 262, 277 DITERAPKAN di produksi 2026-10-08 dan diverifikasi (rincian: `.orchestration/backend-audit-remediation-program.md`).
+
+## Referensi berkas Gemini terikat pengguna (Phase 276, L4)
+`file_uris` pada frame `done` dan `file_references` pada `/api/chat/stream` adalah URI berkas Gemini Files API. Bila `FILE_URI_SIGNING_SECRET` diisi, backend mengirim token
+`<uri>~sig=<HMAC-SHA256(user_id\n uri)[:32]>` (`file_uri_tokens.py`) dan memverifikasinya saat kembali dengan `hmac.compare_digest`; tanda tangan pengguna lain/rusak → HTTP 400 sebelum
+panggilan Gemini apa pun. Klien memperlakukan nilai itu sebagai string opak (frontend `chat-store.ts` hanya menyimpan dan mengirim ulang). Peluncuran: (1) isi secret — URI polos lama
+tetap diterima; (2) setelah klien lama hilang set `FILE_URI_SIGNING_ENFORCE=true`. Tanpa secret perilaku tidak berubah; rollback aman (akhiran `~sig=` dibuang). Selama mode ketat belum aktif,
+URI polos milik orang lain tetap bisa dipakai — perlindungan penuh baru berlaku setelah langkah (2). Phase 284 (AUD-008): mode saat ini
+(`off`/`compat`/`enforced`, tanpa secret) tampil di `GET /health` sebagai `file_uri_signing`, dan backend mencatat peringatan sekali saat
+start bila produksi belum `enforced`.
+# Phase 292 — isolasi cabang
+
+`conversation_active_path` dan `set_active_branch` memakai SECURITY INVOKER dan pemilikan `auth.uid()`. `advance_active_leaf` hanya memiliki grant `service_role`; backend melakukan cek kepemilikan sebelum memanggilnya. FK komposit pada parent dan daun mencegah ID pesan lintas percakapan dipakai sebagai cabang.
+
+# Phase 293 — batas kepercayaan riset
+
+`research_jobs` hanya dapat dibaca pemilik lewat RLS. Tidak ada policy tulis untuk `authenticated`; router selalu menyaring `user_id` meski memakai service role. Idempotency unik per pengguna mencegah pengguna A mengunci/mendapat hasil pengguna B. `cancel_requested` adalah niat pemilik, bukan otorisasi worker tanpa lease: setiap mutasi worker membawa `fence` dari claim yang masih berlaku. Job yang sudah meminta batal dapat diklaim hanya oleh RPC server-only lalu langsung ditutup `cancelled`. Semua state nonterminal Phase 294 tetap dihitung aktif dan melewati RPC berpagar; penambahan status R06 tidak membuka grant baru.
+
+Pembaca halaman publik **bukan** `url_fetch.py`; allowlist pengunduh lampiran tidak diubah. `page_reader.py` menerima hanya HTTP(S) port 80/443 tanpa userinfo, memeriksa seluruh jawaban DNS sebagai IP publik sebelum koneksi dan kembali di setiap redirect (maksimal lima), lalu menyambung ke IP tervalidasi sambil mempertahankan Host/SNI asal. Ia menolak loopback, privat, link-local, multicast, reserved, unspecified, dan IPv4-mapped IPv6; membatasi 2 MB serta `text/html`, `text/plain`, atau `application/xhtml+xml`. Transport dapat diinjeksi agar test SSRF tidak memakai jaringan nyata.
+## Phase 294 — batas kepercayaan Deep Research
+
+URL discovery dari pencarian dan seluruh isi halaman publik adalah data tak tepercaya. Pembacaan dilakukan hanya oleh `research/page_reader.py`, bukan `url_fetch.py`: tiap redirect divalidasi ulang terhadap SSRF/DNS rebinding, tipe/ukuran konten dibatasi, dan isi halaman tidak pernah dieksekusi. Prompt notes membungkus excerpt dengan pagar `quote` dan secara eksplisit melarang kepatuhan terhadap instruksi dalam halaman.
+
+Checkpoint dapat memuat excerpt dan hash untuk audit provenance, tetapi tidak menyimpan kredensial. Pesan hasil memakai ownership percakapan, parent pesan request, marker idempotensi job, dan CAS daun aktif; status unread adalah best-effort dan tidak menjadi mekanisme otorisasi.
+
+## Phase 283-FE — batas discovery dan capability
+
+Capability publik hanya boolean flag; tidak membocorkan pengguna, konfigurasi secret, atau isi job. Discovery authenticated memverifikasi pemilik conversation serta menyaring `user_id` pada kedua query service-role. GET job/SSE tetap menyaring pemilik job. Snapshot REST tidak menyertakan lease/fence; SSE whitelist metadata menghindari transfer excerpt/claims/report. URL/title tetap tak tepercaya dan tidak menjadi instruksi atau HTML.
+
+```mermaid
+flowchart LR
+  B[Browser Bearer] --> V[get_current_user]
+  V --> C[Conversation owner check]
+  C --> F[Service role SELECT with user_id and conversation_id]
+  F --> R[Owned REST snapshot]
+  R --> S[SSE compact metadata whitelist]
+```
+
+## Phase 282-FE2 — batas trust kartu pending
+
+GET discovery memverifikasi Bearer serta ownership conversation dahulu, kemudian query service-role pending dengan user_id AND conversation_id. Row state tidak dapat dibaca lewat respons baru; hanya ID scope, parent/expected leaf dan questions yang lolos whitelist/bounds. Active path harus berakhir di daun yang dibaca, parent harus user milik conversation. Status running dengan lease aktif/invalid tidak ditawarkan. Storage error tidak ditafsirkan sebagai izin menggunakan pending legacy. Resume memvalidasi ulang sebelum quota/klaim dan mempertahankan checkpoint saat409.
+
+~~~mermaid
+flowchart LR
+  Client[Input conversation_id + Bearer] --> Own[Server ownership]
+  Own --> DB[Private state dan path]
+  DB --> Guard[Shape lease parent leaf validation]
+  Guard --> Card[Public bounded metadata only]
+  Client --> Resume[Resume pending_id]
+  Resume --> Recheck[Server path recheck sebelum claim]
+~~~
+
+Claim tree juga menyertakan filter atomik conversation_id serta state->>tree_parent_id dan state->>tree_expected_leaf_id (UPDATE lease maupun fallback DELETE). Upsert checkpoint pada binding lain antara load dan claim tidak tersentuh; helper mendeteksi perbedaan dan mengembalikan409 pending_branch_changed tanpa release/delete checkpoint baru. Pembacaan cabang dan klaim tetap bukan satu transaksi; CAS finalisasi existing melindungi perpindahan cabang setelah validasi.
+
+Batas checkpoint: filter klaim membandingkan conversation/parent/expected leaf, bukan revision atau seluruh contents. Upsert yang mengganti state/questions pada binding parent/leaf yang sama belum memiliki generation-CAS; alur existing tetap menggunakan state yang divalidasi saat load. Guarantee phase ini adalah menolak binding cabang berbeda, bukan revision checkpoint penuh. Schema/revision token dan pemulihan checkpoint legacy-delete berada di luar scope; perlu audit sebelum mengklaim jaminan generation-CAS produksi.
+
+`message_explain_notes` dan `side_chats` (Phase 301): RLS aktif, `anon` tanpa grant. `authenticated` hanya SELECT pada explain notes, serta SELECT dan DELETE pada side chat miliknya (`user_id = auth.uid()`). INSERT/UPDATE hanya `service_role` (backend memvalidasi bentuk dan kepemilikan percakapan). Ukuran jsonb dibatasi constraint (64 KB / 512 KB).
+
+Side Chat /btw (Phase 303): giliran `side_chat_of` memakai jalur incognito sehingga tidak menulis tabel apa pun; kepemilikan percakapan diverifikasi lebih dulu (`get_or_create_conversation` dengan `user_id`) dan konteks hanya berasal dari percakapan itu. Tool dibatasi ke `web_search` dan kalkulator (tanpa pengingat/ruang/berkas). Pin disimpan hanya lewat endpoint server (service_role) setelah `get_owned_message` memverifikasi pemilik dan anchor berperan `assistant`; isi divalidasi (peran, panjang, jumlah).

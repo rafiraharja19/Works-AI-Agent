@@ -1,0 +1,24 @@
+{
+  "company": "Primary Corporation (synthetic)",
+  "purchases_raw_materials": 30000,
+  "indirect_materials": 5000,
+  "direct_labor": 58000,
+  "applied_overhead": 87000,
+  "underapplied_overhead": 4000,
+  "beginning_raw_materials": 12000,
+  "ending_raw_materials": 18000,
+  "beginning_wip": 56000,
+  "ending_wip": 65000,
+  "beginning_finished_goods": 35000,
+  "ending_finished_goods": 42000,
+  "golden": {
+    "raw_materials_used": 24000,
+    "direct_materials_used": 19000,
+    "actual_manufacturing_overhead": 91000,
+    "total_manufacturing_costs": 164000,
+    "cogm": 155000,
+    "unadjusted_cogs": 148000,
+    "adjusted_cogs": 152000
+  },
+  "golden_method_note": "COGM memakai applied_overhead (87.000), bukan actual_manufacturing_overhead (91.000). Selisih underapplied_overhead (4.000) hanya ditutup sekali, sebagai penyesuaian unadjusted_cogs -> adjusted_cogs. Golden lama (cogm 159.000, adjusted_cogs 156.000) menghitung selisih ini dua kali; dikoreksi 2026-09-23, lihat Docs/ai-response-quality-phases/phase-04-answer-quality-audit-2026-09-23.md."
+}

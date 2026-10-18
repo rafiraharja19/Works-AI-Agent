@@ -1,0 +1,14 @@
+fastapi
+uvicorn
+google-genai
+python-multipart
+supabase==2.31.0
+google-api-core
+python-dotenv
+pydantic
+markdown==3.10.3
+xhtml2pdf==0.2.20
+python-docx==1.2.0
+htmldocx==0.0.6
+openpyxl==3.1.5
+requests

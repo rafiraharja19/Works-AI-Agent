@@ -1,0 +1,131 @@
+/**
+ * Preview file di dalam aplikasi (tanpa membuka tab/URL Storage).
+ *
+ * State kecil bergaya store modul (useSyncExternalStore), sama seperti chat-store. `previewKind` memutuskan
+ * cara menampilkan file. Dokumen Office modern diproses lokal secara lazy saat panel dibuka.
+ */
+import { useSyncExternalStore } from "react";
+
+export type PreviewKind =
+  | "image"
+  | "pdf"
+  | "markdown"
+  | "text"
+  | "audio"
+  | "video"
+  | "docx"
+  | "xlsx"
+  | "csv"
+  | "pptx"
+  | "unsupported";
+
+export type PreviewTarget = { fileId: string; name: string; mimeType?: string | null };
+
+const TEXT_EXTENSIONS = new Set([
+  "txt",
+  "csv",
+  "tsv",
+  "json",
+  "log",
+  "xml",
+  "yml",
+  "yaml",
+  "ini",
+  "toml",
+  "js",
+  "ts",
+  "tsx",
+  "jsx",
+  "py",
+  "java",
+  "c",
+  "cpp",
+  "cs",
+  "go",
+  "rs",
+  "php",
+  "rb",
+  "sql",
+  "sh",
+  "css",
+]);
+
+function extensionOf(name: string): string {
+  const dot = name.lastIndexOf(".");
+  return dot > 0 ? name.slice(dot + 1).toLowerCase() : "";
+}
+
+/** HTML sengaja TIDAK ditampilkan sebagai HTML (jalur XSS): ia jatuh ke teks biasa. */
+export function previewKind(name: string, mimeType?: string | null): PreviewKind {
+  const ext = extensionOf(name);
+  const mime = (mimeType ?? "").toLowerCase();
+  if (
+    mime.startsWith("image/") ||
+    ["png", "jpg", "jpeg", "gif", "webp", "svg", "bmp"].includes(ext)
+  ) {
+    return "image";
+  }
+  if (mime === "application/pdf" || ext === "pdf") return "pdf";
+  if (
+    ext === "docx" ||
+    mime === "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+  ) {
+    return "docx";
+  }
+  if (
+    ext === "xlsx" ||
+    mime === "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+  ) {
+    return "xlsx";
+  }
+  if (ext === "csv" || mime === "text/csv") return "csv";
+  if (
+    ext === "pptx" ||
+    mime === "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+  ) {
+    return "pptx";
+  }
+  if (ext === "md" || ext === "markdown" || mime === "text/markdown") return "markdown";
+  if (mime.startsWith("audio/") || ["mp3", "wav", "m4a", "ogg"].includes(ext)) return "audio";
+  if (mime.startsWith("video/") || ["mp4", "webm", "mov"].includes(ext)) return "video";
+  if (
+    mime.startsWith("text/") ||
+    mime === "application/json" ||
+    ext === "html" ||
+    TEXT_EXTENSIONS.has(ext)
+  ) {
+    return "text";
+  }
+  return "unsupported";
+}
+
+let current: PreviewTarget | null = null;
+const listeners = new Set<() => void>();
+
+function emit() {
+  listeners.forEach((listener) => listener());
+}
+
+export function openFilePreview(target: PreviewTarget) {
+  current = target;
+  emit();
+}
+
+export function closeFilePreview() {
+  if (!current) return;
+  current = null;
+  emit();
+}
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+export function useFilePreview(): PreviewTarget | null {
+  return useSyncExternalStore(
+    subscribe,
+    () => current,
+    () => null,
+  );
+}

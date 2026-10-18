@@ -1,0 +1,217 @@
+import { useEffect, useRef, useState } from "react";
+import { Loader2, Play, RotateCcw, Square, X } from "lucide-react";
+import { useI18n } from "@/lib/i18n";
+import { CODE_HEADER_BG, CODE_TEXT_SIZE } from "@/lib/code-surface";
+import type { RunEvent, RunHandle, RunResult, RunStage } from "@/lib/python-runner";
+
+const MAX_OUTPUT_CHARS = 200_000;
+const ACTION_CLASS =
+  "flex min-h-7 shrink-0 items-center gap-1 rounded-md px-2 py-0.5 transition-colors hover:bg-[var(--code-fg)]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
+
+type Chunk = { kind: "stdout" | "stderr"; text: string };
+
+/**
+ * Phase 208: panel output "Jalankan" di bawah code block Python. Kode berjalan di browser pengguna lewat Pyodide
+ * (src/lib/python-runner.ts, sandbox tanpa origin). Output diberi label "Output aktual" supaya tidak tertukar dengan
+ * contoh output dari AI. Kode yang memakai input() meminta baris masukan dulu sebelum dijalankan.
+ */
+export function CodeRunPanel({
+  code,
+  runKey,
+  onClose,
+}: {
+  code: string;
+  /** Berubah = jalankan ulang. */
+  runKey: number;
+  onClose: () => void;
+}) {
+  const { t } = useI18n();
+  const needsInput = /\binput\s*\(/.test(code);
+  const [stdinText, setStdinText] = useState("");
+  const [started, setStarted] = useState(!needsInput);
+  const [stage, setStage] = useState<RunStage | null>(null);
+  const [stageDetail, setStageDetail] = useState<string | undefined>(undefined);
+  const [chunks, setChunks] = useState<Chunk[]>([]);
+  const [images, setImages] = useState<string[]>([]);
+  const [result, setResult] = useState<RunResult | null>(null);
+  const handleRef = useRef<RunHandle | null>(null);
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    if (!started) return;
+    let cancelled = false;
+    setChunks([]);
+    setImages([]);
+    setResult(null);
+    setStage("loading");
+    let total = 0;
+    const onEvent = (event: RunEvent) => {
+      if (cancelled) return;
+      if (event.type === "status") {
+        setStage(event.stage);
+        setStageDetail(event.detail);
+      } else if (event.type === "image") setImages((list) => [...list, event.dataUrl]);
+      else if (total < MAX_OUTPUT_CHARS) {
+        const text = event.text.slice(0, MAX_OUTPUT_CHARS - total);
+        total += text.length;
+        setChunks((list) => {
+          const last = list[list.length - 1];
+          if (last && last.kind === event.type)
+            return [...list.slice(0, -1), { kind: last.kind, text: last.text + text }];
+          return [...list, { kind: event.type, text }];
+        });
+      }
+    };
+    void import("@/lib/python-runner").then(({ runPython }) => {
+      if (cancelled) return;
+      const stdin = needsInput ? stdinText.replace(/\r\n/g, "\n").split("\n") : [];
+      const handle = runPython(code, onEvent, { stdin });
+      handleRef.current = handle;
+      void handle.result.then((value) => {
+        if (!cancelled) {
+          setResult(value);
+          setStage(null);
+        }
+      });
+    });
+    return () => {
+      cancelled = true;
+      handleRef.current?.stop();
+      handleRef.current = null;
+    };
+    // stdinText sengaja tidak menjadi dependensi: perubahan teks tidak menjalankan ulang.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [started, runKey, attempt, code, needsInput]);
+
+  const running = started && !result;
+  const statusText = !started
+    ? ""
+    : stage === "loading"
+      ? t("bot.codeRunLoading")
+      : stage === "packages"
+        ? stageDetail === "matplotlib"
+          ? t("bot.codeRunMatplotlib")
+          : t("bot.codeRunPackages")
+        : stage === "running"
+          ? t("bot.codeRunRunning")
+          : result?.bootFailed
+            ? t("bot.codeRunBootFailed")
+            : result?.timedOut
+              ? t("bot.codeRunTimeout")
+              : result?.stopped
+                ? t("bot.codeRunStopped")
+                : result?.ok
+                  ? t("bot.codeRunDone", { ms: String(result.durationMs) })
+                  : result
+                    ? t("bot.codeRunFailed")
+                    : "";
+  const empty = result && !result.bootFailed && chunks.length === 0 && images.length === 0;
+
+  return (
+    <section
+      className="border-t border-border text-[var(--code-fg)]"
+      aria-label={t("bot.codeRunTitle")}
+      data-code-run={result ? (result.ok ? "ok" : "failed") : running ? "running" : "idle"}
+    >
+      <div
+        className="flex min-h-9 flex-wrap items-center justify-between gap-2 px-3 py-1 text-xs"
+        style={{ background: CODE_HEADER_BG }}
+      >
+        <span className="flex min-w-0 items-center gap-1.5 font-medium">
+          {running ? (
+            <Loader2 className="size-3.5 shrink-0 animate-spin" aria-hidden />
+          ) : (
+            <Play className="size-3.5 shrink-0" aria-hidden />
+          )}
+          <span className="truncate">{t("bot.codeRunTitle")}</span>
+        </span>
+        <span className="flex items-center gap-1">
+          {running ? (
+            <button
+              type="button"
+              className={ACTION_CLASS}
+              onClick={() => handleRef.current?.stop()}
+            >
+              <Square className="size-3" aria-hidden />
+              <span>{t("bot.codeRunStop")}</span>
+            </button>
+          ) : started ? (
+            <button type="button" className={ACTION_CLASS} onClick={() => setAttempt((n) => n + 1)}>
+              <RotateCcw className="size-3" aria-hidden />
+              <span>{t("bot.codeRunAgain")}</span>
+            </button>
+          ) : null}
+          <button
+            type="button"
+            className={ACTION_CLASS}
+            onClick={onClose}
+            aria-label={t("bot.codeRunClose")}
+            title={t("bot.codeRunClose")}
+          >
+            <X className="size-3" aria-hidden />
+          </button>
+        </span>
+      </div>
+      {!started && (
+        <div className="space-y-2 bg-[var(--code-bg)] p-3 text-xs">
+          <label className="block font-medium" htmlFor={`stdin-${runKey}`}>
+            {t("bot.codeRunStdin")}
+          </label>
+          <textarea
+            id={`stdin-${runKey}`}
+            value={stdinText}
+            onChange={(event) => setStdinText(event.target.value)}
+            rows={3}
+            className="w-full rounded-md border border-[var(--code-fg)]/25 bg-transparent p-2 font-mono text-[var(--code-fg)] focus:outline-none focus:ring-2 focus:ring-accent"
+          />
+          <button
+            type="button"
+            className={`${ACTION_CLASS} border border-[var(--code-fg)]/25`}
+            onClick={() => setStarted(true)}
+          >
+            <Play className="size-3" aria-hidden />
+            <span>{t("bot.codeRunStart")}</span>
+          </button>
+        </div>
+      )}
+      {started && (
+        <div className="bg-[var(--code-bg)]">
+          <p role="status" aria-live="polite" className="px-3 pt-2 text-xs opacity-80">
+            {statusText}
+          </p>
+          {(chunks.length > 0 || empty) && (
+            <pre
+              tabIndex={0}
+              className="m-0 max-h-80 overflow-auto px-3 py-2 leading-relaxed"
+              style={{ fontSize: CODE_TEXT_SIZE, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}
+            >
+              {empty
+                ? t("bot.codeRunNoOutput")
+                : chunks.map((chunk, index) =>
+                    chunk.kind === "stderr" ? (
+                      <span key={index} className="text-red-300" data-code-run-stderr="true">
+                        {chunk.text}
+                      </span>
+                    ) : (
+                      <span key={index}>{chunk.text}</span>
+                    ),
+                  )}
+            </pre>
+          )}
+          {images.length > 0 && (
+            <div className="flex flex-wrap gap-2 px-3 pb-3">
+              {images.map((src, index) => (
+                <img
+                  key={index}
+                  src={src}
+                  alt={t("bot.codeRunFigure", { n: String(index + 1) })}
+                  className="max-h-96 max-w-full rounded-md bg-white"
+                />
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}

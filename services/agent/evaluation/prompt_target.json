@@ -1,0 +1,13 @@
+{
+  "schema_version": "1.0.0",
+  "prompt_version": "phase3-2.7.2",
+  "prompt_hash": "cf3c164bd36423dbef3066bee061d2578a83f8d32e793470e7e5d80d6b951c58",
+  "frozen_at_utc": "2026-10-04T15:18:16.636830Z",
+  "legacy_base_chars": 9668,
+  "target_base_chars": 7807,
+  "dynamic_instruction_chars": 37734,
+  "benchmark_rule": "Phase 4 runners must reject a prompt hash mismatch before sending live requests.",
+  "previous_prompt_version": "phase3-2.7.1",
+  "previous_prompt_hash": "ae0726286c89b28f8279f4882878bf31c1a68c0e60e2c5b539e941159bea62f6",
+  "change_note": "Phase 210: CODE BLOCKS menandai baris yang dirujuk dengan {N} di info string (disorot UI) dan HTML/SVG untuk dilihat ditulis lengkap & mandiri (pratinjau); VISUAL EXPLANATION menambah syarat waveform/timing dan Venn."
+}

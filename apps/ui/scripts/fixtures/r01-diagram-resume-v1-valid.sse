@@ -1,0 +1,14 @@
+data: {"type": "status", "stage": "generating"}
+
+data: {"type": "token", "text": "Diagram berikut memperlihatkan alur cache — periksa masa berlaku sebelum menggunakan hasil tersimpan. Diagram berikut memperlihatkan alur cache — periksa masa berlaku sebelum menggunakan hasil tersimpan. Diagram berikut memperlihatkan alur cache — periksa masa berlaku sebelum menggunakan hasil tersimpan. Diagram berikut memperlihatkan alur cache — periksa masa berlaku sebelum menggunakan hasil tersimpan. Diagram berikut memperlihatkan alur cache — periksa masa berlaku sebelum menggunakan hasil tersimpan. Diagram berikut memperlihatkan alur cache — periksa masa berlaku sebelum menggunakan hasil tersimpan. Diagram berikut memperlihatkan alur cache — periksa masa berlaku sebelum menggunakan hasil tersimpan. "}
+
+data: {"type": "status", "stage": "drawing_diagram"}
+
+data: {"type": "status", "stage": "generating"}
+
+data: {"type": "artifacts", "artifacts": [{"type": "diagram", "schema_version": "1.0", "title": "Alur cache", "content": "flowchart TD\n A[Permintaan] --> B{Cache valid?}\n B -->|Ya| C[Hasil tersimpan]\n B -->|Tidak| D[Ambil sumber]", "display_hint": "inline"}]}
+
+data: {"type": "status", "stage": "saving"}
+
+data: {"type": "done", "conversation_id": "conversation-1", "message_id": "message-assistant", "model": "gemini-3.1-flash-lite", "route": "ask_user_question_resume", "sources": null, "web_sources": null, "images": null, "message": "Diagram berikut memperlihatkan alur cache — periksa masa berlaku sebelum menggunakan hasil tersimpan. Diagram berikut memperlihatkan alur cache — periksa masa berlaku sebelum menggunakan hasil tersimpan. Diagram berikut memperlihatkan alur cache — periksa masa berlaku sebelum menggunakan hasil tersimpan. Diagram berikut memperlihatkan alur cache — periksa masa berlaku sebelum menggunakan hasil tersimpan. Diagram berikut memperlihatkan alur cache — periksa masa berlaku sebelum menggunakan hasil tersimpan. Diagram berikut memperlihatkan alur cache — periksa masa berlaku sebelum menggunakan hasil tersimpan. Diagram berikut memperlihatkan alur cache — periksa masa berlaku sebelum menggunakan hasil tersimpan.", "file_uris": [], "save_failed": false}
+

@@ -1,0 +1,79 @@
+# 💬 Manajemen Konteks Percakapan TasKU
+
+> Phase 292: ketika mode pohon aktif, sumber `recent_history` adalah `conversation_active_path` (atau jalur sampai titik edit/regenerate), bukan N pesan global menurut waktu. Batas token tetap dapat mengambil suffix dari **jalur tersebut**.
+
+> **PERINGATAN:** Versi lama dokumen ini menjelaskan sistem follow-up detection + topic extraction + relevance scoring yang cukup rumit (`FOLLOW_UP_PHRASES`, `TOPIC_KEYWORDS`, algoritma scoring `get_relevant_history`). **Sistem itu SUDAH TIDAK ADA di kode saat ini.** `context_manager.py` sudah disederhanakan total -- kemungkinan besar seiring pindahnya riwayat percakapan dari localStorage/history-per-request ke tabel Supabase `conversations`/`messages` dengan `running_summary`. Isi file sekarang HANYA 32 baris.
+
+## Isi `context_manager.py` saat ini (Phase 9)
+
+Jendela recent turns ADAPTIF berbasis token budget, bukan lagi enam pesan tetap:
+
+```python
+FETCH_TURNS = 40            # pesan yang diambil dari Supabase
+MIN_RECENT_TURNS = 4        # selalu ikut walau besar
+DEFAULT_HISTORY_TOKEN_BUDGET = 6000   # AI_HISTORY_TOKEN_BUDGET (1000-30000)
+
+def select_recent_turns(history, budget_tokens=None, min_turns=MIN_RECENT_TURNS): ...
+def build_context(current_message, history, current_intent=None, summary=None): ...
+```
+
+`AI_CONTEXT_BUDGET=legacy` (atau kohort rollout legacy) mengembalikan enam pesan terakhir (`MAX_RECENT_TURNS = 6`, `get_recent_history`).
+
+Tiga lapis konteks (detail `account-memory.md`):
+
+1. **`recent_history`** -- turn terbaru mentah sebanyak yang muat di token budget (minimum 4), dari `conversations.py: get_recent_messages(limit=FETCH_TURNS)`
+   atau `history` klien (mode incognito).
+2. **`summary`** -- `conversations.running_summary`/`summary_upto`, kini DITULIS oleh `conversation_summary.py` (inkremental, thread latar setelah jawaban
+   tersimpan; divalidasi retensi keputusan/angka/unknown; ringkasan lama dipertahankan bila validasi gagal). Disajikan ke model sebagai latar belakang, bukan instruksi.
+3. **Preferensi akun** -- tabel `account_preferences` (`account_memory.py`), dengan presedensi: instruksi chat sekarang > tugas aktif > preferensi akun > default.
+
+`ContextResult` (`schemas.py`):
+
+```python
+@dataclass
+class ContextResult:
+    recent_history: list
+    current_intent: Optional[str] = None
+    summary: Optional[str] = None
+```
+
+(Field lama `relevant_history`/`current_topic` sudah tidak ada.)
+
+## 🗺️ Diagram Alur Konteks
+
+Sumber: `Backend/ai/context_manager.py` (`build_context`, `select_recent_turns`), `conversation_summary.py` (`schedule_summary_refresh`, `update_summary`), `prompt_builder.py` (`build_prompt`).
+
+```mermaid
+flowchart TD
+    H["Riwayat: get_recent_messages(limit=40) atau history klien (incognito)"] --> AD{"adaptive_enabled()? (AI_CONTEXT_BUDGET bukan legacy dan bukan kohort legacy)"}
+    AD -- "ya" --> SEL["select_recent_turns: token budget (AI_HISTORY_TOKEN_BUDGET, default 6000), minimum 4 turn"]
+    AD -- "tidak" --> LEG["get_recent_history: 6 pesan terakhir"]
+    SEL & LEG --> CTX["ContextResult(recent_history, current_intent, summary)"]
+    SUM[("conversations.running_summary / summary_upto")] --> CTX
+    CTX --> BP["prompt_builder.build_prompt"]
+    ACC["account_preferences (account_memory.py)"] --> BP
+    BP --> GEN["Gemini: system_instruction + contents"]
+    GEN --> SAVE["Jawaban tersimpan"]
+    SAVE --> BG["thread latar: schedule_summary_refresh"]
+    BG --> CHK{"Cukup pesan di luar jendela? (>= 6 pesan, >= ~1200 token)"}
+    CHK -- "tidak" --> SKIP["lewati"]
+    CHK -- "ya" --> UPD["update_summary + check_retention + check_structure"]
+    UPD -- "valid" --> SUM
+    UPD -- "gagal setelah 1 retry" --> KEEP["ringkasan lama dipertahankan"]
+```
+
+> **Aturan:** ubah alur konteks/ringkasan → ubah diagram ini dalam commit yang sama.
+
+## Kenapa penyederhanaan ini masuk akal
+
+Sistem follow-up/topic-scoring lama dirancang untuk memilih SUBSET riwayat yang relevan dari daftar riwayat mentah yang dikirim client setiap request (karena dulu tidak ada penyimpanan server-side). Sekarang riwayat tersimpan permanen di Supabase per percakapan (`conversations`/`messages`), jadi cukup ambil N turn terakhir secara kronologis -- model Gemini sendiri (lewat `contents` multi-turn native, bukan histori yang di-flatten jadi teks) yang menangani pemahaman konteks antar-turn, bukan lagi heuristik keyword di backend.
+
+## Dipakai di mana
+
+`build_context()` dipanggil dari `_stream_chat_response` di `chat_pipeline/stream_response.py` untuk `/api/chat/stream`. Hasilnya (`ContextResult`) diteruskan ke `prompt_builder.build_prompt()` yang memformat `recent_history` jadi bagian dari `contents` (bukan teks tunggal, lihat `Docs/prompt-engineering.md`) dan `summary` jadi satu section terpisah di `system_instruction`.
+
+`run_new_chat_pipeline`, `POST /api/chat-v2`, dan `POST /api/chat` dihapus pada 2026-10-07 (Phase 238, keputusan user K2).
+
+---
+
+*Ditulis ulang total per audit dokumentasi 2026-09-14 -- ini perubahan paling drastis dibanding versi lama karena modulnya sendiri memang disederhanakan besar-besaran, bukan sekadar dokumentasinya yang basi.*

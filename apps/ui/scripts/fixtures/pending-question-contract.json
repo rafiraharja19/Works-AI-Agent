@@ -1,0 +1,26 @@
+{
+  "conversation_id": "c1",
+  "pending_question": {
+    "id": "p1",
+    "conversation_id": "c1",
+    "tool_name": "ask_user_question",
+    "questions": [
+      {
+        "question": "Pilih jadwal?",
+        "header": "Jadwal",
+        "multiSelect": false,
+        "rank": false,
+        "options": [
+          {
+            "label": "Pagi"
+          },
+          {
+            "label": "Malam"
+          }
+        ]
+      }
+    ],
+    "parent_message_id": "u1",
+    "expected_leaf_id": "a1"
+  }
+}

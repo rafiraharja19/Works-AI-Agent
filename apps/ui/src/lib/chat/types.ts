@@ -1,0 +1,141 @@
+import type { ResponseOutline } from "./outline";
+import type { Reminder } from "../reminders";
+import type { AttachmentIssue } from "../upload-limits";
+import type { ResponseSegment } from "../chat-segments";
+import type { ResponseVersion, StreamStatus } from "../stream-status";
+import type { AskUserQuestionItem, SourceItem, WebSource, ImageResult } from "../chat-sse";
+import type { ConversationRow } from "../conversations";
+import type { ConversationTree } from "./tree";
+import type { ExplainNote } from "../explain-notes";
+
+export type FileSuggestion = { label: string; action: string };
+export type ChatAttachment = {
+  file: File | null;
+  url: string | null;
+  name: string | null;
+  /** Masalah yang memblokir pengiriman (mis. file terlalu besar); disorot di composer. */
+  issue?: AttachmentIssue;
+  /** Sedang dikompres di browser; pengiriman ditahan sampai selesai. */
+  compressing?: boolean;
+  /** Ukuran sebelum kompresi, agar hasil kompres dapat dijelaskan di composer. */
+  originalSize?: number;
+};
+/** Metadata lampiran yang menempel pada pesan pengguna (untuk tile di bubble).
+ * Hanya ada selama sesi: pesan yang dimuat ulang dari server tidak membawanya. */
+export type MessageAttachment = {
+  name: string;
+  mimeType: string | null;
+  previewUrl?: string;
+  /** Ukuran file (byte), bila diketahui. */
+  size?: number;
+  /** Ukuran file sebelum kompresi, bila kompresi terjadi di composer. */
+  originalSize?: number;
+  /** Id baris `chat_files` (hanya ada bila file tersimpan di Storage; tile bisa dibuka). */
+  fileId?: string;
+};
+
+export type EditAndResendResult =
+  | { ok: true }
+  | {
+      ok: false;
+      reason: "attachment_expired" | "scope_changed" | "delete_failed" | "send_failed";
+      name?: string;
+    };
+
+export type ChatMessage = {
+  id: string;
+  /** Identitas React sesi tetap ketika done mengganti id lokal dengan id server. */
+  renderKey?: string;
+  role: "user" | "bot";
+  text: string;
+  results?: Reminder[];
+  error?: boolean;
+  suggestions?: FileSuggestion[];
+  /** Rekomendasi lanjutan sementara dari ekor stream; tidak dipersistenkan. */
+  followUps?: string[];
+  /** Status sementara ekor LLM; pesan riwayat tanpa field diperlakukan sebagai none. */
+  followUpsState?: "waiting" | "received" | "none";
+  /** Phase 302: kartu penjelas samping; dari frame `explain_notes` atau tabel `message_explain_notes` saat riwayat dibuka. */
+  explainNotes?: ExplainNote[];
+  note?: string;
+  createdAt: number;
+  createdAtIso?: string;
+  prompt?: string;
+  fileNames?: string[];
+  attachments?: MessageAttachment[];
+  artifacts?: Record<string, unknown>[] | null;
+  /** Segmen berurutan protokol v2; kosong untuk pesan lama (diadaptasi saat render). */
+  segments?: ResponseSegment[];
+  protocolVersion?: number;
+  sources?: SourceItem[];
+  webSources?: WebSource[];
+  images?: ImageResult[];
+  stages?: string[];
+  /** Kerangka dari stream aktif; tidak dipersistenkan. */
+  responseOutline?: ResponseOutline;
+  /** Model yang benar-benar dilaporkan backend untuk jawaban ini. */
+  model?: string;
+  /** Jalur intent yang benar-benar dilaporkan backend untuk jawaban ini. */
+  route?: string;
+  /** Hanya tersedia untuk jawaban langsung; riwayat lama tidak menyimpannya. */
+  memoryUsed?: boolean;
+  cancelled?: boolean;
+  durationMs?: number;
+  streaming?: boolean;
+  /** Status siklus jawaban (Phase 11). Hanya "final" yang boleh ditampilkan sebagai selesai. */
+  streamStatus?: StreamStatus;
+  /** Pesan error server/klien saat status "failed" (isi parsial tetap disimpan di `text`). */
+  errorMessage?: string;
+  /** Nomor versi jawaban untuk pertanyaan ini (retry menambah versi; default 1). */
+  versionNumber?: number;
+  /** Versi sebelumnya (gagal/terputus/final) yang dipertahankan saat retry; hanya sesi ini. */
+  versions?: ResponseVersion[];
+  /** Jawaban deterministik dari perintah lokal (!tugas/!lomba), bukan respons AI. */
+  source?: "local";
+};
+
+export type LastRequest = {
+  /** Alias kompatibilitas untuk pemakai lama yang membaca ID pesan bot. */
+  messageId: string;
+  userMessageId: string;
+  botMessageId: string;
+  prompt: string;
+  fileReferences: string[];
+  attachments: ChatAttachment[];
+};
+
+export type ActiveQuestion = {
+  pendingId: string;
+  conversationId: string;
+  botMessageId: string;
+  questions: AskUserQuestionItem[];
+  pinned: boolean;
+  /** Safe branch binding only for questions restored from the authenticated tree endpoint. */
+  treeParentId?: string;
+  treeExpectedLeafId?: string;
+};
+
+export type ChatState = {
+  tree: ConversationTree | null;
+  treeBusy: boolean;
+  treeStale: boolean;
+  /** Pemulihan senyap cabang basi sudah habis percobaan; hanya saat ini banner "Muat ulang cabang" tampil. */
+  treeRecoveryExhausted: boolean;
+  conversationId: string | null;
+  activeConversation: ConversationRow | null;
+  archiveRevision: number;
+  messages: ChatMessage[];
+  pending: boolean;
+  open: boolean;
+  attachments: ChatAttachment[];
+  fileReferences: string[];
+  prefill: string | null;
+  lastRequest: LastRequest | null;
+  activeQuestion: ActiveQuestion | null;
+  incognito: boolean;
+  incognitoHistory: Array<{ role: "user" | "model"; text: string }>;
+  conversations: ConversationRow[];
+  /** Percakapan yang streamnya sedang berjalan di tab ini (sinyal lokal untuk lampu sidebar, tanpa menunggu Realtime). */
+  liveConversationIds: string[];
+  initialized: boolean;
+};

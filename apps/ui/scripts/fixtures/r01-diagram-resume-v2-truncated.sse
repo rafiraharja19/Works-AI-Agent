@@ -1,0 +1,22 @@
+data: {"type": "status", "stage": "generating"}
+
+data: {"type": "segment_start", "segment": {"id": "s1", "type": "markdown", "status": "streaming"}}
+
+data: {"type": "segment_delta", "id": "s1", "text": "Awal. "}
+
+data: {"type": "segment_complete", "segment": {"id": "s1", "type": "markdown", "status": "complete", "warnings": [], "text": "Awal."}}
+
+data: {"type": "status", "stage": "drawing_diagram"}
+
+data: {"type": "segment_start", "segment": {"id": "s2", "type": "markdown", "status": "streaming"}}
+
+data: {"type": "segment_delta", "id": "s2", "text": "_Visual tidak lengkap dan tidak ditampilkan._"}
+
+data: {"type": "segment_complete", "segment": {"id": "s2", "type": "markdown", "status": "fallback", "warnings": ["truncated_artifact"], "text": "_Visual tidak lengkap dan tidak ditampilkan._"}}
+
+data: {"type": "status", "stage": "generating"}
+
+data: {"type": "status", "stage": "saving"}
+
+data: {"type": "response_done", "protocol_version": 2, "segments": [{"id": "s1", "status": "complete", "warnings": [], "type": "markdown", "text": "Awal."}, {"id": "s2", "status": "fallback", "warnings": ["truncated_artifact"], "type": "markdown", "text": "_Visual tidak lengkap dan tidak ditampilkan._"}], "artifacts": null, "conversation_id": "conversation-1", "message_id": "message-assistant", "model": "gemini-3.1-flash-lite", "route": "ask_user_question_resume", "sources": null, "web_sources": null, "images": null, "message": "Awal.\n\n_Visual tidak lengkap dan tidak ditampilkan._", "file_uris": [], "save_failed": false}
+

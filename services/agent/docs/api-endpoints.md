@@ -1,0 +1,64 @@
+# Daftar endpoint backend
+
+Dokumentasi interaktif (`/docs`, `/redoc`, `/openapi.json`) mati di produksi secara bawaan (env `ENABLE_API_DOCS`, Phase 281); inventaris rute di bawah tetap berlaku. Sumber kebenaran: kode (`routers/*`, `memory_routes.py`). Test `test_docs_sync.py` memastikan setiap rute aplikasi (kecuali dokumentasi
+otomatis FastAPI `/docs`, `/redoc`, `/openapi.json`) tercatat di sini sebagai `METHOD /path`. Perubahan endpoint → perbarui tabel ini
+dan [error-handling.md](error-handling.md).
+
+Semua endpoint di bawah memakai `Authorization: Bearer <access_token Supabase>` kecuali ditandai publik. Batas body: unggahan chat
+`MAX_UPLOAD_REQUEST_MB` (30 MB), endpoint lain `MAX_JSON_BODY_MB` (10 MB) → 413 `request_too_large`. Tidak ada batas panjang pesan (K3).
+
+| Endpoint | Auth | Fungsi | Galat yang mungkin (selain 413 body besar) |
+|---|---|---|---|
+| `GET /` | publik | Penanda layanan hidup | — |
+| `GET /health` | publik | Status + commit deploy (`RENDER_GIT_COMMIT`) + `features.deep_research` boolean (flag saja, bukan readiness DB) + mode tanda tangan URI berkas `file_uri_signing` (`off`/`compat`/`enforced`, Phase 284) | — |
+| `POST /api/chat/stream` | Bearer | Chat SSE (form-data: `message`, `files`, `file_url`, `file_references`, `conversation_id`, `incognito`, `history`, `repair_hint`; header `X-Response-Protocol`) | 400 (pesan/berkas/`file_references` salah atau tanda tangan referensi tidak sah, Phase 276), 401, 404 (percakapan bukan milik), 413, 422 (berkas belum terbaca), 429 (burst/kuota), 502 (unggah Gemini gagal) |
+| `POST /api/chat/ask-user-response` | Bearer | Lanjutkan turn `ask_user_question` melalui RPC R02: klaim generation + attempt berpagar, finalisasi atomik atau receipt replay. Header opsional `X-Response-Protocol: 2` mengaktifkan segmen v2; tanpa header frame resume v1 tetap sama | 400 (state tidak valid), 401, 404, 409 (`resume_in_progress`/`pending_branch_changed`), 429 (kuota sebelum klaim), 503 (kapabilitas R02 tidak tersedia) |
+| `POST /api/chat/action-response` | Bearer | Setujui/tolak operasi artifact `action`; idempoten per `(message_id, op_id)` lewat `action_decisions`; `payload_override` divalidasi | 400, 401, 404, 422 |
+| `POST /api/reminders/quick-create` | Bearer | Buat pengingat cepat | 400, 401 |
+| `POST /api/tts` | Bearer | Teks → audio; kuota harian `tts_calls` (Phase 284) | 400, 401, 429, 502 |
+| `POST /api/export/document` | Bearer | Markdown → PDF/DOCX (tanpa HTML mentah/gambar jarak jauh); PDF dirender di subproses | 401, 413 (konten terlalu panjang untuk PDF; DOCX masih boleh), 422 (body tidak valid), 502 (konversi gagal), 503 (+`Retry-After: 5`; slot PDF penuh), 504 (render PDF melewati batas waktu) |
+| `POST /api/export/table` | Bearer | Tabel → XLSX | 401, 422 (body tidak valid), 502 |
+| `GET /api/memory/preferences` | Bearer | Daftar preferensi akun | 401, 403, 503 |
+| `PUT /api/memory/preferences/{key}` | Bearer | Ubah preferensi | 400, 401, 403, 409, 503 |
+| `DELETE /api/memory/preferences/{key}` | Bearer | Hapus keras preferensi | 401, 403, 404 |
+| `POST /api/memory/preferences/{key}/undo` | Bearer | Batalkan simpan otomatis | 401, 403, 404, 409 |
+
+Endpoint lama `POST /api/chat-v2` dan `POST /api/chat` sudah dihapus (Phase 238).
+
+Bentuk frame SSE dan urutannya: [architecture.md](architecture.md) dan [response-segments.md](response-segments.md).
+# Phase 292 — API pohon percakapan
+
+- `POST /api/chat/stream` menerima form opsional `regenerate_of=<assistant_message_id>` atau `edit_of=<user_message_id>` (tidak boleh keduanya). Keduanya memerlukan mode pohon non-incognito.
+
+# Phase 294 — endpoint Riset Mendalam B
+
+Semua rute berikut menjawab **404** `research_disabled` bila `AI_DEEP_RESEARCH=off`; tidak ada worker yang dimulai dalam kondisi itu. Semua memakai Bearer user, menolak job yang bukan miliknya sebagai **404**, dan tidak mendukung incognito karena `conversation_id` wajib ada.
+
+`POST /api/research` menerima `request_message_id` opsional. Bila diberikan, pesan itu harus berada pada percakapan pemilik dan laporan menjadi child-nya. Bila tidak diberikan, backend menyimpan `query` sebagai pesan pengguna terlebih dahulu (dan melakukan CAS daun aktif bila tree mode aktif); klien sebaiknya mengirim ID yang sudah tersimpan agar retry pembuatan tidak menduplikasi pesan permintaan.
+
+| Method / path | Respons berhasil | Kontrak |
+|---|---|---|
+| `POST /api/research` | `202 {job_id}` | Body hanya menerima `conversation_id`, `request_message_id` opsional, `query`, `options`, dan `idempotency_key`; field lain ditolak 422 agar incognito, lampiran, atau state ask-user tidak diam-diam dianggap didukung. Kunci yang sama per pengguna mengembalikan job lama tanpa membuat job kedua. |
+| `GET /api/research` | `200 {jobs:[...]}` | Query `conversation_id` wajib; validasi percakapan pemilik, maksimal empat job nonterminal dan satu terminal terbaru, urut `created_at` menurun. |
+| `GET /api/research/{job_id}` | `200` | Snapshot `id`, `conversation_id`, `request_message_id`, `query`, status, progres, checkpoint durable milik pengguna, budget, flag cancel, galat, result ID dan timestamps; tanpa lease/fence/internal owner. |
+| `GET /api/research/{job_id}/events` | `200 text/event-stream` | Polling DB ringan, event `progress`, komentar keepalive, dan menghormati `Last-Event-ID` sebagai marker snapshot terakhir. Stream berhenti pada `done`, `failed`, atau `cancelled`. Identitas/scope serta checkpoint UI dikirim; excerpt, claims, passages dan report tidak masuk SSE (lihat research.md). |
+| `POST /api/research/{job_id}/cancel` | `200 {job_id,cancel_requested:true}` | Menulis permintaan batal saja; worker pemegang fence menutup job pada batas tahap aman berikutnya. |
+- `POST /api/conversations/{conversation_id}/active-branch` body `{ "message_id": "..." }` mengaktifkan subtree dan mengembalikan jalur aktif.
+- `GET /api/conversations/{conversation_id}/side-chat` mengembalikan `{side_chat: {id, conversation_id, anchor_message_id, messages, updated_at} | null}` (Phase 303, pin /btw milik pengguna).
+- `PUT /api/conversations/{conversation_id}/side-chat` body `{anchor_message_id, messages:[{role: user|assistant, content, created_at?}]}` menyimpan pin (upsert; satu per pengguna per percakapan). `422` bila bentuk salah (maks 60 pesan, 8000 karakter per pesan) atau anchor bukan jawaban asisten; `404` bila bukan milik pengguna.
+- `DELETE /api/conversations/{conversation_id}/side-chat` menghapus pin dan mengembalikan `{deleted: true}`.
+- `POST /api/chat/stream` juga menerima form `side_chat_of=<conversation_id>`, `side_anchor=<assistant_message_id>`, `side_history` (JSON `[{role,text}]`, maks 20 giliran) untuk Side Chat /btw (Phase 303): giliran tanpa penulisan apa pun (pesan, status, memori, chip, catatan Explain), konteks = percakapan sampai anchor + riwayat side chat, tool hanya `web_search` dan kalkulator, tanpa artifact/perbaikan kapabilitas/gambar. Pertanyaan tentang file/artifact main chat dijawab tanpa memanggil model dan menambah frame `{"type":"side_chat_redirect","question"}` sebelum `done`. Tidak boleh bersama `regenerate_of`/`edit_of` (`400 side_chat_unsupported`).
+- Frame SSE `explain_notes` (Phase 302): `{type, message_id, notes:[{id, block_index, anchor_quote, kind, title, body}]}` dikirim setelah `done` bila ada catatan.
+- `POST /api/conversations/{conversation_id}/fork` body sama membuat percakapan berjudul `Cabang dari <judul>` dari jalur akar menuju pesan target.
+
+## Phase 282-FE2 — pemulihan pertanyaan pada jalur pohon
+
+`GET /api/conversations/{conversation_id}/pending-question` memakai Bearer get_current_user, lalu memverifikasi tree_mode (flag dan kapabilitas DB), kepemilikan conversation, pending dengan filter user_id AND conversation_id, dan jalur aktif. Respons 200: {conversation_id, pending_question:null|{id,conversation_id,tool_name,questions,parent_message_id,expected_leaf_id}}. tool_name selalu ask_user_question. Endpoint read-only: tidak mengklaim, menyentuh status, mengurangi kuota, atau memanggil provider.
+
+Parent harus pesan user di conversation dan path aktif; expected leaf harus sama dengan active_leaf_id serta akhir snapshot path. Parent boleh berada lebih awal pada path (regenerate jawaban lama). Pending legacy tanpa metadata pohon, invalid, off-path, atau running dengan lease aktif/tidak terbaca tidak ditawarkan. Running dengan lease kedaluwarsa dapat ditawarkan. State/model/system_instruction/contents/signature/attempt/lease hanya dibaca server, tidak dikirim. Pertanyaan plain text di-whitelist: <=4 questions, question4000/header12, <=4 options (opsi asumsi dipertahankan), label500/description2000/preview4000, boolean multiSelect/rank dan input_type text|number|date. Shape yang tidak layak menghasilkan null.
+
+409 tree_disabled; 404 conversation tidak dimiliki/tidak ada; 503 pending_question_unavailable untuk kegagalan storage/probe/path (fail closed). Tidak ada fallback legacy saat GET gagal. POST /api/chat/ask-user-response mengecek ulang parent/path/leaf pada tree checkpoint sebelum kuota/klaim; cabang berubah/kapabilitas tree mati ->409 pending_branch_changed, storage error->503 pending_question_unavailable. Legacy state tanpa metadata pohon tetap memakai alur lama.
+
+## R02 — resume generation-safe
+
+Body endpoint resume tetap memakai `pending_id`; ID itu kini adalah generation capability yang berotasi setiap checkpoint diganti. Respons SSE dan bentuk kartu tidak menambahkan state, signature, lease, atau `attempt_id`. Setelah finalisasi telah commit tetapi koneksi HTTP terputus, request ulang `pending_id` yang sama menghasilkan terminal receipt kanonik dan tidak menjalankan model kedua kali. Database/RPC lama atau error RPC berhenti dengan `503 pending_resume_generation_unavailable`; server tidak menjalankan fallback mutasi lama.

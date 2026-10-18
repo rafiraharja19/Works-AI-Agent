@@ -1,0 +1,292 @@
+"""Finalisasi bersama untuk stream chat normal dan lanjutan ask-user.
+
+Kolektor ini adalah satu-satunya tempat yang menerjemahkan item generator
+(``__artifact__``, ``__staged__``, hasil tool, dan teks) ke protokol v1/v2.
+Pipeline pemanggil tetap memiliki tanggung jawab atas routing/gate/pause,
+tetapi keduanya memakai parser, artifact, dan hasil persistensi yang sama.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+from dataclasses import dataclass
+from typing import Any, Callable, Iterable, Iterator
+
+import ascii_repair
+from artifacts import parse_artifacts
+from schemas import ActionArtifact, TERMINAL_ARTIFACT_TYPES
+from response_segments import SegmentStreamer, validate_persistable
+from stream_filter import ArtifactStreamFilter
+from web_search import trim_sources_for_ui
+
+
+@dataclass
+class FinalizedResponse:
+    """Nilai kanonik sesudah stream ditutup, sebelum disimpan."""
+
+    content: str
+    artifacts: list[Any]
+    segments: list[dict[str, Any]] | None
+    web_sources: list[dict[str, Any]] | None
+    images: list[dict[str, Any]] | None
+
+
+class ResponseFinalizer:
+    """Kolektor item stream dan pembangun hasil canonical untuk kedua jalur."""
+
+    def __init__(
+        self,
+        *,
+        protocol_version: int,
+        telemetry: Any,
+        grounding_prefix: Iterable[str] = (),
+        web_search_tool_names: Iterable[str] = (),
+        dedupe: Callable[[list[dict[str, Any]], str], list[dict[str, Any]]] | None = None,
+        stage_log: list[str] | None = None,
+    ) -> None:
+        self.v2 = protocol_version >= 2
+        self.telemetry = telemetry
+        self._grounding_prefix = list(grounding_prefix)
+        self.grounding_parts: list[str] = []
+        self.web_search_tool_names = set(web_search_tool_names)
+        self._dedupe = dedupe or _dedupe_by_key
+        self.accumulated = ""
+        self.pending_operations: list[dict[str, Any]] = []
+        self.tool_artifacts: list[Any] = []
+        self.seed_artifacts: list[Any] = []
+        self.repair_tool_types: list[Any] = []
+        self.collected_web_sources: list[dict[str, Any]] = []
+        self.collected_images: list[dict[str, Any]] = []
+        self._diagram_active = False
+        self._diagram_depth = 0
+        self.progress_stages: list[str] = []
+        self._stage_log = stage_log
+        self.tag_filter = ArtifactStreamFilter(terminal_types=TERMINAL_ARTIFACT_TYPES)
+        # Phase 290: blok ```text ditahan sampai pagar penutup lalu dirapikan; yang tampil = yang tersimpan.
+        self.ascii_buffer = ascii_repair.TextFenceBuffer() if ascii_repair.enabled() else None
+        self.streamer = (
+            SegmentStreamer(grounding_provider=lambda: " ".join([*self._grounding_prefix, *self.grounding_parts]))
+            if self.v2
+            else None
+        )
+
+    @property
+    def halted(self) -> bool:
+        return bool(self.streamer.halted if self.v2 else self.tag_filter.halted)
+
+    def accept_item(self, item: Any) -> list[dict[str, Any]]:
+        return list(self.iter_accept_item(item))
+
+    def _diagram_progress(self, active: bool) -> Iterator[dict[str, Any]]:
+        self._diagram_depth = self._diagram_depth + 1 if active else max(0, self._diagram_depth - 1)
+        active = self._diagram_depth > 0
+        if active == self._diagram_active:
+            return
+        self._diagram_active = active
+        stage = "drawing_diagram" if active else "generating"
+        self.progress_stages.append(stage)
+        if self._stage_log is not None:
+            self._stage_log.append(stage)
+        yield {"type": "status", "stage": stage}
+
+    def close_diagram(self) -> list[dict[str, Any]]:
+        self._diagram_depth = 0
+        return list(self._diagram_progress(False))
+
+    def iter_accept_item(self, item: Any) -> Iterator[dict[str, Any]]:
+        if isinstance(item, tuple) and item[0] == "__diagram_progress__":
+            yield from self._diagram_progress(bool(item[1]))
+        elif isinstance(item, tuple) and item[0] == "__artifact__":
+            yield from self.iter_accept_artifact(item[1], tool_artifact=True)
+        elif isinstance(item, str):
+            yield from self.iter_accept_text(item)
+        else:
+            yield from self._accept_nonprogress_item(item)
+
+    def _accept_nonprogress_item(self, item: Any) -> list[dict[str, Any]]:
+        """Terima satu item standar generator dan kembalikan frame SSE mentah."""
+
+        if isinstance(item, tuple) and item[0] == "__staged__":
+            self.pending_operations = item[1]
+            return []
+        if isinstance(item, tuple) and item[0] == "__artifact__":
+            return self.accept_artifact(item[1], tool_artifact=True)
+        if isinstance(item, tuple) and item[0] == "__tool_call__":
+            if item[1] in self.web_search_tool_names:
+                return [{"type": "status", "stage": "tool_web_search"}]
+            return []
+        if isinstance(item, tuple) and item[0] == "__tool_result__":
+            tool_name, tool_response = item[1], item[2]
+            if self.v2:
+                self.grounding_parts.append(json.dumps(tool_response, ensure_ascii=False, default=str)[:20000])
+            if tool_name == "web_search":
+                self.collected_web_sources.extend(trim_sources_for_ui((tool_response or {}).get("results") or []))
+                self.collected_images.extend((tool_response or {}).get("images") or [])
+            return []
+        return self.accept_text(str(item))
+
+    def accept_text(self, text: str) -> list[dict[str, Any]]:
+        return list(self.iter_accept_text(text))
+
+    def iter_accept_text(self, text: str) -> Iterator[dict[str, Any]]:
+        if self.ascii_buffer is not None:
+            text = self.ascii_buffer.feed(text)
+            if not text:
+                return
+        yield from self._iter_emit_text(text)
+
+    def end_text(self) -> list[dict[str, Any]]:
+        return list(self.iter_end_text())
+
+    def iter_end_text(self) -> Iterator[dict[str, Any]]:
+        """Akhir teks model (selesai, berhenti, atau jeda): keluarkan sisa buffer ASCII. Aman dipanggil berulang."""
+
+        if self.ascii_buffer is None:
+            return
+        tail = self.ascii_buffer.flush()
+        if tail:
+            yield from self._iter_emit_text(tail)
+
+    def _emit_text(self, text: str) -> list[dict[str, Any]]:
+        return list(self._iter_emit_text(text))
+
+    def _iter_emit_text(self, text: str) -> Iterator[dict[str, Any]]:
+        self.accumulated += text
+        if self.v2:
+            for item in self.streamer.iter_feed(text):
+                if isinstance(item, tuple):
+                    yield from self._diagram_progress(bool(item[1]))
+                else:
+                    yield item
+        else:
+            for kind, value in self.tag_filter.iter_feed(text):
+                if kind == "diagram":
+                    yield from self._diagram_progress(bool(value))
+                elif value:
+                    yield {"type": "token", "text": value}
+
+    def accept_artifact(self, artifact: Any, *, tool_artifact: bool = False) -> list[dict[str, Any]]:
+        return list(self.iter_accept_artifact(artifact, tool_artifact=tool_artifact))
+
+    def iter_accept_artifact(self, artifact: Any, *, tool_artifact: bool = False) -> Iterator[dict[str, Any]]:
+        own_diagram = getattr(artifact, "type", "") == "diagram" and not self._diagram_active
+        if own_diagram:
+            yield from self._diagram_progress(True)
+        if tool_artifact:
+            self.repair_tool_types.append(artifact)
+        if self.v2:
+            yield from self.streamer.append_artifact(artifact)
+        elif tool_artifact:
+            self.tool_artifacts.append(artifact)
+        else:
+            self.seed_artifacts.append(artifact)
+        if own_diagram:
+            yield from self._diagram_progress(False)
+
+    def conformance_gaps(self, plan: Any) -> list[Any]:
+        """Cek Phase 288 tanpa menjalankan repair; resume boleh hanya mengobservasi."""
+
+        if plan is None:
+            return []
+        from plan_conformance import check_conformance
+
+        try:
+            _, tag_artifacts = parse_artifacts(self.accumulated)
+        except Exception:
+            tag_artifacts = []
+        present_types = [getattr(item, "type", "") for item in [*tag_artifacts, *self.repair_tool_types]]
+        return check_conformance(self.accumulated, present_types, plan)
+
+    def finalize(self, *, allow_action_artifact: bool = True) -> tuple[list[dict[str, Any]], FinalizedResponse]:
+        """Tutup parser, bangun artifact/action, dan hasil dual-write yang dapat dipersist."""
+
+        events: list[dict[str, Any]] = self.end_text()
+        if self.ascii_buffer is not None and self.ascii_buffer.report:
+            recorder = getattr(self.telemetry, "record_ascii_repair", None)
+            if recorder is not None:
+                recorder(self.ascii_buffer.report)
+        web_sources = self._dedupe(self.collected_web_sources, "url") or None
+        images = self._dedupe(self.collected_images, "image_url") or None
+        if self.v2:
+            events.extend(self.streamer.finish(web_sources))
+            events.extend(self.close_diagram())
+            if self.pending_operations and allow_action_artifact:
+                action = _action_artifact(self.pending_operations)
+                events.extend(self.streamer.replace_artifacts_with(action))
+            result = self.streamer.result()
+            self.telemetry.record_segments(result.segments)
+            self.telemetry.record_artifact_parse(self.accumulated, result.artifacts)
+            return events, FinalizedResponse(
+                content=result.content,
+                artifacts=result.artifacts,
+                segments=validate_persistable(result.segments),
+                web_sources=web_sources,
+                images=images,
+            )
+
+        tail = self.tag_filter.flush()
+        events.extend(self.close_diagram())
+        if tail:
+            events.append({"type": "token", "text": tail})
+        try:
+            truncated_chars = self.tag_filter.truncated_chars
+            complete_prefix = self.accumulated[:-truncated_chars] if truncated_chars else self.accumulated
+            content, artifacts = parse_artifacts(complete_prefix)
+            if truncated_chars:
+                fallback = "_Visual tidak lengkap dan tidak ditampilkan._"
+                content = (content.rstrip() + "\n\n" + fallback).lstrip()
+                events.append({"type": "token", "text": "\n\n" + fallback})
+        except Exception as exc:
+            self.telemetry.record_parser_failure(exc)
+            raise
+        artifacts = [*artifacts, *self.tool_artifacts, *self.seed_artifacts]
+        if self.pending_operations and allow_action_artifact:
+            artifacts = [_action_artifact(self.pending_operations)]
+        self.telemetry.record_artifact_parse(self.accumulated, artifacts)
+        if artifacts:
+            events.append({"type": "artifacts", "artifacts": [item.model_dump() for item in artifacts]})
+        return events, FinalizedResponse(
+            content=content,
+            artifacts=artifacts,
+            segments=None,
+            web_sources=web_sources,
+            images=images,
+        )
+
+
+def _action_artifact(operations: list[dict[str, Any]]) -> ActionArtifact:
+    return ActionArtifact(operations=[{**operation, "id": f"op-{index + 1}"} for index, operation in enumerate(operations)])
+
+
+async def persist_response(write_message: Callable[..., dict[str, Any]], **kwargs: Any) -> dict[str, Any]:
+    """Jembatan persistensi bersama; kegagalan tetap ditangani pipeline pemanggil sesuai checkpoint-nya."""
+
+    return await asyncio.to_thread(write_message, **kwargs)
+
+
+def terminal_frame(
+    protocol_version: int,
+    payload: dict[str, Any],
+    *,
+    include_v1_protocol_fields: bool,
+) -> dict[str, Any]:
+    """Bentuk frame terminal kanonik tanpa mengubah kontrak legacy resume yang lebih lama."""
+
+    v2 = protocol_version >= 2
+    if v2:
+        return {"type": "response_done", "protocol_version": 2, **payload}
+    if include_v1_protocol_fields:
+        return {"type": "done", "protocol_version": 1, "segments": None, "artifacts": None, **payload}
+    return {"type": "done", **payload}
+
+
+def _dedupe_by_key(items: list[dict[str, Any]], key: str) -> list[dict[str, Any]]:
+    seen: set[str] = set()
+    result: list[dict[str, Any]] = []
+    for item in items:
+        value = str(item.get(key) or "")
+        if value and value not in seen:
+            seen.add(value)
+            result.append(item)
+    return result

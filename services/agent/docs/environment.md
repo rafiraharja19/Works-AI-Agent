@@ -1,0 +1,130 @@
+# Variabel environment backend
+
+Sumber kebenaran: kode (`os.getenv`, `_env_number`). Test `test_docs_sync.py` memastikan setiap nama variabel yang dibaca kode
+tercatat di sini. Menambah/mengubah variabel → perbarui tabel ini (dan [deployment.md](deployment.md) bila wajib di produksi).
+**Jangan menulis nilai rahasia di repo atau dokumen.** `.env` dimuat `python-dotenv` (dimatikan oleh `PYTHON_DOTENV_DISABLED=1` di
+`run_offline_tests.py`).
+
+## Wajib
+| Variabel | Arti |
+|---|---|
+| `SUPABASE_URL` | URL proyek Supabase |
+| `SUPABASE_SERVICE_ROLE_KEY` | Kunci service role (melewati RLS; semua query data personal wajib memfilter `user_id`) |
+| `GEMINI_API_KEY` | Kunci Google Gemini |
+
+## Opsional — layanan & CORS
+`AI_RESPONSE_OUTLINE=false` (default): Phase 281C-BE. Nilai `1/true/yes/on` mengaktifkan metadata outline publik dan hint heading kondisional untuk plan rich eligible. Flag ini terpisah dari planner/segmen; cohort legacy, routing legacy, plan tanpa heading/ringkas/batas eksplisit/klarifikasi awal/output non-chat tetap melewati outline. Produksi belum diaktifkan; tidak wajib untuk startup. Checkpoint resume hanya dipakai bila flag hidup dan katalog valid.
+
+| Variabel | Default | Arti |
+|---|---|---|
+| `TASKU_RELEASE_STAGE` | `foundation` di produksi | Pengunci tahap rilis berurutan: `foundation` menahan semua opt-in; `tree` hanya membuka pohon; `research` juga membuka riset; `canary` membuka canary, protokol v2, outline, dan artifact tools. Nilai kosong/tidak dikenal gagal aman ke `foundation`. Lokal/test tidak dikunci. |
+| `AI_RESPONSE_OUTLINE` | `false` | Phase 281C-BE: metadata outline dan hint H2 kondisional dari plan rich eligible; nilai aktif `1/true/yes/on`, checkpoint divalidasi ulang, rollout produksi terpisah |
+| `AI_GEMINI_PATIENT_WINDOW_SECONDS` | `60` | Jendela retry sabar untuk error transien Gemini sebelum ada keluaran; `0` = mati (`gemini_client.py`, `Docs/gemini-client.md` §2b) |
+| `AI_GEMINI_PATIENT_INTERVAL_SECONDS` | `5` | Jeda antar percobaan retry sabar |
+| `TAVILY_API_KEY` | kosong | Mengaktifkan web/image search; kosong = fitur mati |
+| `CORS_ALLOWED_ORIGINS` | bila kosong: produksi = 4 origin https bawaan, dev = + localhost | Origin diizinkan, dipisah koma. Set eksplisit di produksi (Phase 265) |
+| `RENDER` | diset Render | Penanda lingkungan produksi (memengaruhi default CORS) |
+| `APP_ENV` | kosong | `production` memaksa perilaku produksi di luar Render |
+| `HOST` / `PORT` | `127.0.0.1` / `8000` | Hanya untuk `python main.py` (pengembangan); produksi memakai start command Uvicorn |
+| `UVICORN_RELOAD` | `0` | `1` mengaktifkan reload (pengembangan saja) |
+| `LOG_LEVEL` | `INFO` | Level logging aplikasi (`DEBUG`/`INFO`/`WARNING`/`ERROR`); log tidak pernah memuat isi pesan, nama/URL berkas, argumen tool, atau kunci (Phase 261) |
+| `RENDER_GIT_COMMIT`, `GIT_COMMIT`, `SOURCE_VERSION`, `RENDER_SERVICE_NAME` | — | Diisi platform; ditampilkan di `/health` |
+
+## Kuota & batas
+| Variabel | Default | Arti |
+|---|---|---|
+| `DAILY_TEXT_CALL_LIMIT` | `200` | Kuota chat harian; `<= 0` mematikan kuota (tidak membaca `ai_usage`) |
+| `DAILY_TTS_CALL_LIMIT` | `100` | Phase 284: kuota harian `POST /api/tts` (`ai_usage.tts_calls`, increment atomik lewat RPC `ai_usage_try_increment` bila ada); `<= 0` mematikan |
+| `PENDING_RESUME_LEASE_SECONDS` | `300` | Phase 284: lama klaim checkpoint ask_user (`pending_tool_calls.status=running`) sebelum boleh diklaim ulang; minimum 30 |
+| `BURST_GUARD_SECONDS` | `3` | Jeda minimum antar permintaan chat per pengguna |
+| `MAX_UPLOAD_FILE_MB` | `10` | Ukuran maksimum satu berkas unggahan |
+| `MAX_FILES_PER_MESSAGE` | `5` | Jumlah berkas/`file_references` per pesan |
+| `MAX_UPLOAD_REQUEST_MB` | `30` | Ukuran total request unggahan chat |
+| `MAX_JSON_BODY_MB` | `10` | Jaring pengaman memori body endpoint non-chat (bukan batas panjang teks) |
+| `AUTH_CACHE_TTL_SECONDS` | `60` | TTL cache validasi token; `0` mematikan cache |
+| `AI_HISTORY_TOKEN_BUDGET` | bawaan modul | Anggaran token riwayat konteks |
+| `AI_WEB_SNIPPET_MAX_CHARS` | `1500` | Potongan snippet hasil web search |
+| `FILE_URI_SIGNING_SECRET` | kosong (mati) | Rahasia HMAC untuk menandatangani `file_uris` di frame `done` dan memverifikasi `file_references` (Phase 276). Diisi = token `<uri>~sig=<hmac>` terikat `user_id`; URI polos lama tetap diterima sampai `FILE_URI_SIGNING_ENFORCE=true` |
+| `FILE_URI_SIGNING_ENFORCE` | `false` | `true` menolak URI polos (400) bila secret terisi; aktifkan setelah klien lama hilang |
+| `ASYNC_THREAD_POOL_SIZE` | `64` | Thread maksimum executor `asyncio.to_thread` per worker (dijepit 4–256); lihat [capacity.md](capacity.md) (Phase 275) |
+| `SWEEPER_LEASE_ENABLED` | `true` | Lease penyapu antar-worker (tabel `sweeper_leases`, Phase 273); `false` = tiap worker menyapu sendiri. Fail-open bila RPC belum ada |
+| `GEMINI_IMAGE_MODELS` | `gemini-2.5-flash-image,gemini-3.1-flash-lite-image,gemini-3.1-flash-image-preview` | Urutan model gambar yang dicoba (dipisah koma; nama tak sah diabaikan) — Phase 278 |
+| `GEMINI_TTS_MODELS` | `gemini-2.5-flash-preview-tts,gemini-3.8-flash-tts` | Urutan model TTS yang dicoba; model preview lama mati 2026-11-17 — Phase 282 |
+| `ENABLE_API_DOCS` | tanpa env: mati di produksi (`RENDER`/`APP_ENV=production`), hidup di lokal | `true`/`false` menyalakan atau mematikan `/docs`, `/redoc`, `/openapi.json` — Phase 281 |
+| `RETENTION_SWEEP_ENABLED` | `true` | Sakelar penyapu retensi `pending_tool_calls`/`visual_events` (Phase 270) |
+| `RETENTION_SWEEP_INTERVAL_HOURS` | `6` | Jeda antar putaran penyapu retensi (minimal 0,1 jam) |
+| `PENDING_TOOL_CALL_RETENTION_DAYS` | `7` | Umur maksimum pertanyaan ask_user yang belum dijawab; `<= 0` mematikan langkah ini |
+| `VISUAL_EVENTS_RETENTION_DAYS` | `90` | Umur maksimum baris `visual_events`; `<= 0` mematikan langkah ini |
+| `ACCOUNT_MEMORY_CACHE_TTL_SECONDS` | `60` | TTL cache blok preferensi akun per pengguna; `0` mematikan; penulisan preferensi membuang cache seketika (Phase 268) |
+| `PDF_RENDER_TIMEOUT_SECONDS` | `20` | Batas waktu render PDF di subproses (dijepit 1–120 detik); lewat batas → HTTP 504 (Phase 269) |
+| `PDF_RENDER_MAX_CONCURRENCY` | `2` | Jumlah render PDF bersamaan (1–8); penuh > 2 detik → HTTP 503 (Phase 269) |
+| `PDF_MAX_CONTENT_CHARS` | `100000` | Panjang maksimum konten untuk ekspor PDF (1.000–200.000); lebih → HTTP 413, DOCX tidak terpengaruh (Phase 269) |
+| `APP_TIMEZONE` | `Asia/Jakarta` | Zona waktu jendela "hari ini/besok/minggu ini" pada RAG agenda (Phase 259) |
+
+## Berkas & penyimpanan
+| Variabel | Default | Arti |
+|---|---|---|
+| `CHAT_FILE_RETENTION_DAYS` | `7` | Retensi lampiran chat; `<= 0` mematikan kedaluwarsa |
+| `CHAT_FILE_SWEEP_ENABLED` | `true` | Penyapu lampiran |
+| `CHAT_FILE_SWEEP_INTERVAL_HOURS` | `1` | Interval penyapu lampiran |
+| `CHAT_FILE_OPEN_MODEL` | `gemini-3.1-flash-lite` | Model untuk membuka berkas lama |
+| `FILE_URL_ALLOWED_HOSTS` | kosong | Host tambahan yang boleh untuk `file_url` (selain host Supabase) |
+| `ALLOW_INSECURE_FILE_URL` | kosong | `1` mengizinkan URL tidak aman (hanya dev) |
+| `AI_IMAGE_INCOGNITO_RETENTION_HOURS` | `24` | Masa berlaku gambar AI incognito |
+| `AI_IMAGE_SWEEP_ENABLED` | `true` | Penyapu gambar AI |
+| `AI_IMAGE_SWEEP_INTERVAL_HOURS` | `1` | Interval penyapu gambar AI |
+
+## Status percakapan
+| Variabel | Default | Arti |
+|---|---|---|
+| `AI_STATUS_STALE_MINUTES` | `15` | Umur status `generating` sebelum dianggap basi |
+| `AI_STATUS_SWEEP_ENABLED` | `true` | Penyapu status basi |
+| `AI_STATUS_SWEEP_INTERVAL_MINUTES` | `5` | Interval penyapu status |
+
+## Sakelar fitur AI (default aktif; nilai `0/false/no/off` mematikan)
+| Variabel | Arti |
+|---|---|
+| `AI_RESPONSE_PLANNER_ENABLED` | Response planner |
+| `AI_CONVERSATION_TREE` | `off` (default). Mengaktifkan pohon percakapan hanya bila probe kapabilitas DB menemukan kolom/RPC Phase 292; gagal probe kembali ke jalur linear. **Wajib tetap `off` di produksi sampai 282-FE dirilis**, karena frontend lama masih memuat semua `messages` langsung menurut waktu dan akan mencampurkan cabang. |
+| `AI_ASCII_REPAIR` | `on` (default) atau `off`. Phase 290: blok ```text ditahan sampai pagar penutup (maks 60 baris / 8000 karakter / 8 detik, lewat batas = dikeluarkan apa adanya) lalu dirapikan secara deterministik tanpa panggilan model; hasil yang tampil = yang tersimpan. Laporan di telemetry `ascii_repair`. `off` = kill switch. |
+| `AI_CAPABILITY_REPAIR` | `on` (default sejak Phase 291/B8) atau `off` (kill switch). Phase 288: bila jawaban `rich` kehilangan kapabilitas wajib rencana, satu perbaikan terarah sebelum finalisasi. Celah selalu dicatat di telemetry `capability_repair` walau flag off. Probe nyata 2026-10-09: 1/16 jawaban bercelah (quiz hilang) dan tertambal; 15/16 tanpa panggilan tambahan. |
+| `CAPABILITY_REPAIR_TIMEOUT_SECONDS` | `20` | Batas waktu perbaikan terarah (minimum 3); lewat batas -> jawaban utama apa adanya |
+| `AI_ARTIFACT_TOOLS` | `off` (default) atau `on`. Phase 287: artifact utama juga bisa dipanggil sebagai tool `render_*` berskema; jalur tag tetap diterima. Default off karena probe nyata (2026-10-09) menunjukkan artifact proaktif turun 12/16 -> 7/16 saat lewat tool; dipakai paksa oleh perbaikan terarah Phase 288. |
+| `AI_PROMPT_ASSEMBLY` | `dynamic` (default) atau `static`. Phase 286: pada kebijakan `rich`, kirim hanya modul instruksi dinamis yang relevan (`prompt_modules.py`); `static` mengirim teks utuh seperti sebelumnya. Tidak berpengaruh pada `legacy`. |
+| `AI_CALC_TOOL` | `on` (default) atau `off`. Calc v2: model mendefinisikan rumus interaktif lewat function call `define_calculation` (server menempelkan blok ```calc yang sudah valid; satu pemulihan LLM kecil bila token dipakai tanpa model). `off` kembali ke blok ```calc yang ditulis model sendiri. Ikut mati bila `AI_CALC_MODEL=off`. |
+| `AI_CALC_MODEL` | `on` (default) atau `off`. Phase 304: menambahkan modul prompt `calc.interactive` (blok ```calc + token `[[calc:id]]`/`[[val:id]]`) hanya untuk soal hitungan; `off` mematikannya. Validasi model dan fallback statis dilakukan klien. |
+| `AI_EXPLAIN_NOTES` | `on` (default) atau `off`. Phase 302: pass kedua catatan Explain (kartu samping) setelah jawaban final; `off` mematikannya. |
+| `AI_DEPTH_POLICY` | `rich` (default) atau `legacy`; bukan sakelar boolean. Rich memakai planner 4.1.0 (target panjang Phase 291), dua sumbu panjang/bahasa, kapabilitas berdasarkan bentuk isi dan telemetry kedalaman. `legacy` mengembalikan plan/instruksi/hash snapshot Phase 280A. Kohort rollout legacy juga memakai kebijakan legacy; nilai tidak dikenal diperlakukan legacy. |
+| `AI_BRIEF_HABIT` | Default `on`; `off/0/false/no/disabled` mematikan pembelajaran kebiasaan ringkas. Rich: minimal 12 pesan, 7 permintaan ringkas, 4 percakapan, rasio 60%, minimal 4 permintaan ringkas dari 10 pesan terbaru. Bahasa sederhana tidak dihitung sebagai ringkas; menurunkan paling banyak satu tingkat, tidak pernah brief, tidak mematikan diagram. Cache dibedakan menurut kebijakan. Legacy mempertahankan ambang Phase 145. |
+| `AI_PLANNER_CALC_DETECT_V2`, `AI_PLANNER_INTENT_FIXES`, `AI_PLANNER_WRITING_INTENT`, `AI_PLANNER_DERIVATION_STEPS`, `AI_PLANNER_LENGTH_CALIBRATION`, `AI_PLANNER_HEADING_GRANULARITY`, `AI_PLANNER_DIAGNOSIS_CHECKS`, `AI_PLANNER_TEMPO_CHECKS`, `AI_PLANNER_CLOSING_V2`, `AI_PLANNER_REPRESENTATION_CHECKS`, `AI_PLANNER_SIMPLE_FACT_V2` | Sub-fitur planner (rincian: [response-guidance.md](response-guidance.md)) |
+| `AI_CURRENTNESS_V2` | Classifier currentness v2 |
+| `AI_EXPLICIT_LIMITS` | Penegakan batas keluaran eksplisit |
+| `AI_RAG_FAILURE_DISCLOSURE` | Mengakui kegagalan RAG di jawaban |
+| `AI_RESPONSE_TELEMETRY_ENABLED` | Telemetri respons (tanpa isi pengguna) |
+| `AI_SECRET_REDACTION_ENABLED` | Redaksi kunci di input |
+| `AI_SOURCE_ACCESS_CHECKS` | Pemeriksaan akses sumber web |
+
+Interaksi Phase 280A: `AI_PLANNER_LENGTH_CALIBRATION` hanya menambah instruksi pemadatan pada casual/fakta tunggal di rich;
+tidak memangkas detailed/exhaustive. Batas eksplisit selalu dibaca oleh planner rich, termasuk saat `AI_EXPLICIT_LIMITS=0`;
+flag lama itu tetap mengendalikan pemeriksaan batas di gate. `AI_RESPONSE_PLANNER_ENABLED=false` memakai fallback prompt
+lama tanpa ResponsePlan; kebijakan rich tidak disisipkan. Flag dibaca per pemanggilan, tanpa mengubah file `.env`.
+# Phase 292 — pohon percakapan
+
+`AI_CONVERSATION_TREE=off` adalah default dan **wajib tetap off di produksi sampai 282-FE dirilis**. Frontend saat ini masih memuat `messages` langsung menurut waktu; bila flag dinyalakan lebih awal, semua cabang akan bercampur pada UI lama. Nilai `on` hanya aktif bila probe sekali-per-proses juga menemukan kolom `parent_id`/`active_leaf_id` serta RPC pohon; kegagalan kapabilitas kembali ke perilaku linear lama.
+
+# Phase 294 — Riset Mendalam B
+
+| Variabel | Default | Arti |
+|---|---:|---|
+| `AI_DEEP_RESEARCH` | `off` | Satu kill switch. `off` berarti tidak ada worker dan seluruh `/api/research*` menjawab 404. |
+| `RESEARCH_MAX_SUBQUESTIONS` | `6` | Batas sub-pertanyaan tersimpan pada budget job. |
+| `RESEARCH_MAX_SEARCHES` | `24` | Batas total pencarian per job. |
+| `RESEARCH_MAX_FETCHES` | `30` | Batas pembacaan halaman per job. |
+| `RESEARCH_MAX_PROVIDER_CALLS` | `9` | Batas total panggilan provider: 1 rencana + maksimal 6 catatan + 1 sintesis + maksimal 1 perbaikan; label telemetry harus `research_*`. |
+| `RESEARCH_TIME_CAP_SECONDS` | `420` | Batas waktu monotonic per job. |
+| `RESEARCH_DAILY_LIMIT_PER_USER` | `5` | Kuota job baru per hari lewat `ai_usage_try_increment(..., 'research_jobs', ...)`. |
+| `RESEARCH_GLOBAL_CONCURRENCY` | `2` | Batas job aktif lintas proses yang harus ditegakkan pada claim DB; jangan menggantinya dengan semaphore proses. |
+
+## Status rilis R11 (2026-10-12)
+
+Instruksi user R10/R11 mengizinkan produksi pohon dan riset. Konfigurasi Render aktual: TASKU_RELEASE_STAGE=research, AI_CONVERSATION_TREE=on, AI_DEEP_RESEARCH=on, AI_CANARY_MODE=off, protocol max1. Catatan default/larangan sebelum rilis di atas historis; gate cohort tetap mengikuti stage. R11 dapat menahan AI_DEEP_RESEARCH=off tanpa mematikan reader pohon atau menghapus jobs/results. Budget default9modelcalls/24search/30fetch/420detik tetap, tanpa upgrade provider/tier.

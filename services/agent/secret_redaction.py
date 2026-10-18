@@ -1,0 +1,75 @@
+"""Redaksi credential deterministik di sisi input sebelum teks dikirim ke model.
+
+Tujuan: model tidak pernah melihat nilai secret yang tertempel pengguna (token Bearer,
+API key, password, private key), sehingga tidak mungkin menyalinnya ke jawaban.
+Fungsi ini hanya mengganti NILAI; nama field/jenis credential dipertahankan supaya
+model masih bisa menyebut jenis dan lokasinya ("token Bearer di header Authorization").
+
+Sengaja konservatif: pola generik `nama: nilai` hanya dianggap secret bila nilai
+berbentuk secret (>= 8 karakter dan mengandung digit/simbol, atau >= 20 karakter),
+supaya kalimat biasa seperti "password: harus kuat" tidak disensor.
+Rollback: AI_SECRET_REDACTION_ENABLED=false.
+"""
+
+from __future__ import annotations
+
+import os
+import re
+
+REDACTED = "[REDACTED]"
+
+_BEARER_RE = re.compile(r"(?i)\b(bearer)(\s+)([A-Za-z0-9._~+/=\-]{8,})")
+_PRIVATE_KEY_RE = re.compile(
+    r"-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----"
+)
+_JWT_RE = re.compile(r"\beyJ[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}")
+_PREFIXED_KEY_RE = re.compile(
+    r"\b(?:sk-[A-Za-z0-9_\-]{16,}|AIza[0-9A-Za-z_\-]{30,}|gh[pousr]_[A-Za-z0-9]{30,}"
+    r"|xox[baprs]-[A-Za-z0-9\-]{10,}|AKIA[0-9A-Z]{16}"
+    # Format kunci layanan yang dipakai proyek (Phase 265): Google `AQ.`, Tavily, Supabase baru, Resend.
+    r"|AQ\.[A-Za-z0-9_\-]{20,}|tvly-[A-Za-z0-9_\-]{16,}|sb_(?:secret|publishable)_[A-Za-z0-9_\-]{16,}"
+    r"|re_[A-Za-z0-9]{8,}_[A-Za-z0-9]{8,})"
+)
+_FIELD_NAMES = (
+    r"password|passwd|pwd|kata[ _]?sandi|secret|client[_-]?secret|token|access[_-]?token|"
+    r"refresh[_-]?token|api[_-]?key|apikey|access[_-]?key|private[_-]?key|authorization"
+)
+_FIELD_VALUE_RE = re.compile(
+    rf"(?i)(?<![A-Za-z0-9])({_FIELD_NAMES})(\s*[:=]\s*)([\"']?)([^\s\"',;]{{8,}})(\3)"
+)
+
+
+def secret_redaction_enabled() -> bool:
+    value = os.getenv("AI_SECRET_REDACTION_ENABLED", "true").strip().lower()
+    return value not in {"0", "false", "no", "off"}
+
+
+def _looks_like_secret(value: str) -> bool:
+    if value.startswith("[REDACTED"):
+        return False
+    if len(value) >= 20:
+        return True
+    return len(value) >= 8 and bool(re.search(r"[\d_\-./+=!@#$%^&*]", value))
+
+
+def _field_sub(match: re.Match) -> str:
+    name, sep, quote, value, _ = match.groups()
+    if not _looks_like_secret(value):
+        return match.group(0)
+    return f"{name}{sep}{quote}{REDACTED}{quote}"
+
+
+def redact_secrets(text: str) -> str:
+    """Ganti nilai credential yang jelas dengan [REDACTED]; teks lain tidak diubah."""
+
+    if not text or not secret_redaction_enabled():
+        return text
+    result = _PRIVATE_KEY_RE.sub(REDACTED, text)
+    result = _BEARER_RE.sub(
+        lambda m: f"{m.group(1)}{m.group(2)}{REDACTED}" if _looks_like_secret(m.group(3)) else m.group(0),
+        result,
+    )
+    result = _JWT_RE.sub(REDACTED, result)
+    result = _PREFIXED_KEY_RE.sub(REDACTED, result)
+    result = _FIELD_VALUE_RE.sub(_field_sub, result)
+    return result

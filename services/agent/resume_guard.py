@@ -1,0 +1,58 @@
+"""Validasi murni state jeda sebelum melanjutkan ask_user_question."""
+
+from copy import deepcopy
+from typing import Any
+
+import model_registry
+
+
+def validate_resumable_state(state: Any) -> dict:
+    """Kembalikan salinan state sah; tolak state lain dengan pesan generik."""
+
+    invalid_message = "Pertanyaan ini sudah tidak valid. Kirim ulang pertanyaanmu."
+    if not isinstance(state, dict) or state.get("tool_name") != "ask_user_question":
+        raise ValueError(invalid_message)
+
+    contents = state.get("contents")
+    if not isinstance(contents, list) or not contents or not all(
+        isinstance(item, dict) for item in contents
+    ):
+        raise ValueError(invalid_message)
+
+    model = state.get("model")
+    if not isinstance(model, str) or model not in model_registry.MODELS:
+        raise ValueError(invalid_message)
+
+    fallback_model = state.get("fallback_model")
+    if fallback_model is not None and (
+        not isinstance(fallback_model, str) or fallback_model not in model_registry.MODELS
+    ):
+        raise ValueError(invalid_message)
+
+    if not isinstance(state.get("system_instruction"), str):
+        raise ValueError(invalid_message)
+
+    max_output_tokens = state.get("max_output_tokens")
+    if max_output_tokens is not None and (
+        not isinstance(max_output_tokens, int)
+        or isinstance(max_output_tokens, bool)
+        or not 1 <= max_output_tokens <= max(model_registry.OUTPUT_BUDGET_TOKENS.values())
+    ):
+        raise ValueError(invalid_message)
+
+    ask_round = state.get("ask_round", 0)
+    if not isinstance(ask_round, int) or isinstance(ask_round, bool) or ask_round < 0:
+        raise ValueError(invalid_message)
+
+    quality_gate = state.get("quality_gate")
+    if quality_gate is not None and not isinstance(quality_gate, dict):
+        raise ValueError(invalid_message)
+
+    for tree_key in ("tree_parent_id", "tree_expected_leaf_id"):
+        value = state.get(tree_key)
+        if value is not None and (not isinstance(value, str) or not value):
+            raise ValueError(invalid_message)
+
+    validated_state = deepcopy(state)
+    validated_state["ask_round"] = ask_round
+    return validated_state

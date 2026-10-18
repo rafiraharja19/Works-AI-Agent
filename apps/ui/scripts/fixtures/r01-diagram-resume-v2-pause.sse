@@ -1,0 +1,14 @@
+data: {"type": "status", "stage": "generating"}
+
+data: {"type": "status", "stage": "drawing_diagram"}
+
+data: {"type": "segment_start", "segment": {"id": "s1", "type": "markdown", "status": "streaming"}}
+
+data: {"type": "segment_delta", "id": "s1", "text": "_Visual tidak lengkap dan tidak ditampilkan._"}
+
+data: {"type": "segment_complete", "segment": {"id": "s1", "type": "markdown", "status": "fallback", "warnings": ["truncated_artifact"], "text": "_Visual tidak lengkap dan tidak ditampilkan._"}}
+
+data: {"type": "status", "stage": "generating"}
+
+data: {"type": "ask_user_question", "pending_id": "pending-next", "conversation_id": "conversation-1", "questions": [{"question": "Pilih waktu?", "header": "Waktu", "options": [{"label": "Pagi"}, {"label": "Malam"}]}]}
+

@@ -1,0 +1,91 @@
+"""Phase 266a: pagar pengaman pemecahan main.py — daftar rute, kontrak OpenAPI per operasi, dan urutan middleware tidak boleh berubah.
+
+Bila perubahan rute disengaja (endpoint baru/ubah), perbarui EXPECTED_* di bawah (jalankan skrip pembangkit di
+`.orchestration/phase-266.md` atau cetak nilainya dari `main.app.openapi()`) DAN dokumen `Docs/api-endpoints.md`.
+Pemindahan kode antar modul (phase 266) wajib membiarkan test ini hijau tanpa perubahan.
+"""
+
+import hashlib
+import json
+import os
+import unittest
+from unittest import mock
+
+_OFFLINE_ENV = {
+    "SUPABASE_URL": "http://127.0.0.1:9",
+    "SUPABASE_SERVICE_ROLE_KEY": "aaaa.bbbb.cccc",
+    "GEMINI_API_KEY": "offline-dummy-key",
+    "TAVILY_API_KEY": "",
+}
+
+with (
+    mock.patch.dict(os.environ, _OFFLINE_ENV),
+    mock.patch("dotenv.load_dotenv", return_value=False),
+    mock.patch("supabase.create_client", return_value=mock.Mock(name="supabase_offline")),
+    mock.patch("google.genai.Client", return_value=mock.Mock(name="gemini_offline")),
+):
+    import main
+
+EXPECTED_OPERATIONS = [
+    ["GET", "/", "root__get"],
+    ["POST", "/api/chat/action-response", "chat_action_response_api_chat_action_response_post"],
+    ["POST", "/api/chat/ask-user-response", "chat_ask_user_response_api_chat_ask_user_response_post"],
+    ["POST", "/api/chat/stream", "chat_stream_api_chat_stream_post"],
+    ["POST", "/api/conversations/{conversation_id}/active-branch", "activate_branch_api_conversations__conversation_id__active_branch_post"],
+    ["POST", "/api/conversations/{conversation_id}/fork", "fork_branch_api_conversations__conversation_id__fork_post"],
+    ["GET", "/api/conversations/{conversation_id}/pending-question", "conversation_pending_question_api_conversations__conversation_id__pending_question_get"],
+    ["DELETE", "/api/conversations/{conversation_id}/side-chat", "unpin_side_chat_api_conversations__conversation_id__side_chat_delete"],
+    ["GET", "/api/conversations/{conversation_id}/side-chat", "read_side_chat_api_conversations__conversation_id__side_chat_get"],
+    ["PUT", "/api/conversations/{conversation_id}/side-chat", "pin_side_chat_api_conversations__conversation_id__side_chat_put"],
+    ["POST", "/api/export/document", "export_document_api_export_document_post"],
+    ["POST", "/api/export/table", "export_table_api_export_table_post"],
+    ["GET", "/api/memory/preferences", "list_preferences_api_memory_preferences_get"],
+    ["DELETE", "/api/memory/preferences/{key}", "delete_preference_api_memory_preferences__key__delete"],
+    ["PUT", "/api/memory/preferences/{key}", "update_preference_api_memory_preferences__key__put"],
+    ["POST", "/api/memory/preferences/{key}/undo", "undo_preference_api_memory_preferences__key__undo_post"],
+    ["POST", "/api/reminders/quick-create", "quick_create_reminder_api_reminders_quick_create_post"],
+    ["GET", "/api/research", "list_research_jobs_api_research_get"],
+    ["POST", "/api/research", "create_research_job_api_research_post"],
+    ["GET", "/api/research/{job_id}", "get_research_job_api_research__job_id__get"],
+    ["POST", "/api/research/{job_id}/cancel", "cancel_research_job_api_research__job_id__cancel_post"],
+    ["GET", "/api/research/{job_id}/events", "research_events_api_research__job_id__events_get"],
+    ["POST", "/api/tts", "text_to_speech_api_tts_post"],
+    ["GET", "/health", "health_health_get"],
+]
+# Phase 282-FE2: pending-question GET; existing operations hash unchanged when excluded.
+# Phase 283-FE menambah discovery GET riset. Hash dibangkitkan ulang dari
+# main.app.openapi() dengan seluruh client layanan dimock pada gate offline.
+EXPECTED_CONTRACT_SHA256 = "70f39f16fbea3cc1fe26ec891873f203363ecb31650daa9c93541900efffedb7"  # Phase 303: + side-chat GET/PUT/DELETE
+# Urutan terdaftar = dari paling LUAR ke paling DALAM (RequestId paling luar sejak Phase 272; CORS tepat di dalamnya agar 413 tetap berheader CORS).
+EXPECTED_MIDDLEWARE = ["RequestIdMiddleware", "CORSMiddleware", "BodySizeLimitMiddleware", "UploadSizeLimitMiddleware"]
+
+
+class RouteInventoryTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.spec = main.app.openapi()
+
+    def test_operations_are_unchanged(self) -> None:
+        operations = [
+            [method.upper(), path, operation.get("operationId")]
+            for path, methods in sorted(self.spec["paths"].items())
+            for method, operation in sorted(methods.items())
+        ]
+        self.assertEqual(operations, EXPECTED_OPERATIONS)
+
+    def test_openapi_contract_is_unchanged(self) -> None:
+        contract = {
+            path: {
+                method: {key: operation.get(key) for key in ("operationId", "description", "parameters", "requestBody", "responses")}
+                for method, operation in methods.items()
+            }
+            for path, methods in self.spec["paths"].items()
+        }
+        digest = hashlib.sha256(json.dumps(contract, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+        self.assertEqual(digest, EXPECTED_CONTRACT_SHA256)
+
+    def test_middleware_order_is_unchanged(self) -> None:
+        self.assertEqual([middleware.cls.__name__ for middleware in main.app.user_middleware], EXPECTED_MIDDLEWARE)
+
+
+if __name__ == "__main__":
+    unittest.main()

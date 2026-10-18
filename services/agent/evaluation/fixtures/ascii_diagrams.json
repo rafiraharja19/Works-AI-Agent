@@ -1,0 +1,307 @@
+[
+ {
+  "id": "probe-00",
+  "source": "audit-kapabilitas/after-280a/capability-probe.json",
+  "body": "Proses Fotosintesis\n┌──────────┐    ┌──────────┐\n│ Air (H₂O)│───►│          │\n└──────────┘    │          │\n                │ Tumbuhan │───► Glukosa (Energi)\n┌──────────┐    │ (Daun)   │\n│ CO₂      │───►│          │\n└──────────┘    │          │───► Oksigen (O₂)\n     ▲          └──────────┘\n     │\n Cahaya Matahari"
+ },
+ {
+  "id": "probe-01",
+  "source": "audit-kapabilitas/after-280a/capability-probe.json",
+  "body": "Alur pengiriman data di internet\n┌───────────┐      ┌────────────┐      ┌───────────┐\n│ Perangkat │ ---> │ Infrastuk- │ ---> │  Server   │\n│ Pengguna  │      │ tur Jaring │      │  Tujuan   │\n└───────────┘      └─────┬──────┘      └───────────┘\n                         │\n                  (Kabel/Satelit)"
+ },
+ {
+  "id": "probe-02",
+  "source": "audit-kapabilitas/after-280a/capability-probe.json",
+  "body": "┌─────────────────┐     ┌─────────────────┐     ┌─────────────────┐\n│  1. Perencanaan │ --> │  2. Penyusunan  │ --> │  3. Pembahasan  │\n└─────────────────┘     └─────────────────┘     └─────────────────┘\n                                                         │\n                                                         ▼\n┌─────────────────┐     ┌─────────────────┐     ┌─────────────────┐\n│ 5. Pengundangan │ <-- │ 4. Pengesahan   │ ◄───┤ (Persetujuan    │\n└─────────────────┘     └─────────────────┘     │ Bersama)        │\n                                                └─────────────────┘\ntidak berskala"
+ },
+ {
+  "id": "probe-03",
+  "source": "audit-kapabilitas/after-280a/capability-probe.json",
+  "body": "Alur fungsi rekursif\n┌──────────────────────────┐\n│ Fungsi dipanggil         │\n└────────────┬─────────────┘\n             │\n      ┌──────▼──────┐\n      │ Base case?  │\n      └──────┬──────┘\n      No     │ Yes\n      ┌──────▼──────┐      ┌──────────────────────────┐\n      │ Panggil diri │      │ Berhenti & kembalikan    │\n      │ sendiri      │      │ nilai hasil              │\n      └──────┬──────┘      └──────────────────────────┘\n             │\n      (Kembali ke atas)"
+ },
+ {
+  "id": "probe-04",
+  "source": "audit-kapabilitas/after-280a/capability-probe.json",
+  "body": "Alur Siklus Akuntansi\n┌──────────────┐      ┌──────────────┐      ┌──────────────┐\n│ 1. Analisis  │ -->  │ 2. Pencatatan│ -->  │ 3. Posting ke│\n│    Transaksi │      │    (Jurnal)  │      │     Buku     │\n└──────┬───────┘      └──────┬───────┘      └──────┬───────┘\n       │                     │                     │\n       ▼                     ▼                     ▼\n┌──────────────┐      ┌──────────────┐      ┌──────────────┐\n│ 6. Laporan   │ <--  │ 5. Penyesuaian │ <--  │ 4. Neraca    │\n│    Keuangan  │      │    & Tutup   │      │    Saldo     │\n└──────────────┘      └──────────────┘      └──────────────┘"
+ },
+ {
+  "id": "probe-05",
+  "source": "audit-kapabilitas/after-280a/capability-probe.json",
+  "body": "[Pemberian Vaksin] \n       │\n       ▼\n[Deteksi Antigen] ──► Makrofag / Sel Dendritik mengenali benda asing\n       │\n       ▼\n[Aktivasi Imun]    ──► Sel T pembantu & Sel B diproduksi\n       │\n       ▼\n[Produksi Antibodi]──► Mengikat & menetralisir antigen\n       │\n       ▼\n[Memori Imun]      ──► Sel memori siap melawan infeksi masa depan"
+ },
+ {
+  "id": "probe-06",
+  "source": "audit-kapabilitas/after-280a/capability-probe.json",
+  "body": "Hubungan Aksi-Reaksi\n┌──────────┐    Gaya A ke B (Aksi)    ┌──────────┐\n│  Benda A │ ──────────────────────────▶│  Benda B │\n│          │ ◀──────────────────────────│          │\n└──────────┘    Gaya B ke A (Reaksi)    └──────────┘\n→ = arah gaya"
+ },
+ {
+  "id": "probe-07",
+  "source": "audit-kapabilitas/after-280a/capability-probe.json",
+  "body": "Alur Belajar Efektif\n┌─────────────┐    ┌──────────────┐    ┌──────────────┐\n│ Identifikasi│───→│ Buat Soal    │───→│ Uji Diri     │\n│ Materi      │    │ Latihan      │    │ (Active      │\n└─────────────┘    └──────────────┘    │  Recall)     │\n                                       └──────┬───────┘\n                                              │\n┌─────────────┐    ┌──────────────┐           │\n│ Review &    │←───│ Spaced       │←──────────┘\n│ Perbaiki    │    │ Repetition   │\n└─────────────┘    └──────────────┘"
+ },
+ {
+  "id": "probe-08",
+  "source": "audit-kapabilitas/after-280a/capability-probe.json",
+  "body": "Hubungan Supply dan Demand\n┌──────────┐      ┌──────────┐\n│  Supply  │ ---> │          │\n└────┬─────┘      │  PASAR   │\n     |            │          │\n┌────┴─────┐      │          │\n│  Demand  │ ---> │          │\n└──────────┘      └──────────┘\n→ = arah pengaruh terhadap harga dan kuantitas"
+ },
+ {
+  "id": "probe-09",
+  "source": "audit-kapabilitas/after-280a/capability-probe.json",
+  "body": "Alur Login dan Autentikasi JWT\n┌───────┐                                   ┌────────┐\n│ Klien │                                   │ Server │\n└───┬───┘                                   └───┬────┘\n    │ 1. Kirim Kredensial (Username/Password)     │\n    │ ──────────────────────────────────────────> │\n    │                                             │\n    │ 2. Verifikasi & Buat JWT                    │\n    │ <────────────────────────────────────────── │\n    │    (Simpan JWT di LocalStorage/Cookie)      │\n    │                                             │\n    │ 3. Akses Data (Sertakan JWT di Header)      │\n    │ ──────────────────────────────────────────> │\n    │                                             │\n    │ 4. Validasi JWT & Kirim Data                │\n    │ <────────────────────────────────────────── │"
+ },
+ {
+  "id": "probe-10",
+  "source": "audit-kapabilitas/after-280a/capability-probe.json",
+  "body": "Alur Produksi dan Distribusi Sel\n┌───────────┐      ┌──────────────┐      ┌────────────┐\n│ Inti Sel  │───►  │ Retikulum    │───►  │ Badan Golgi│───► Distribusi\n│ (Instruksi│      │ Endoplasma   │      │ (Pengemas) │\n└───────────┘      └──────────────┘      └────────────┘\n                         ▲\n                         │\n                  ┌──────────────┐\n                  │ Mitokondria  │ (Energi untuk proses)\n                  └──────────────┘\ntidak berskala"
+ },
+ {
+  "id": "probe-11",
+  "source": "audit-kapabilitas/after-280a/capability-probe.json",
+  "body": "┌─────────────────┐     ┌─────────────────┐     ┌─────────────────┐\n│ Minggu 1: Dasar │ --> │ Minggu 2: Logika│ --> │ Minggu 3: Fungsi│\n│ Sintaks & Variabel│   │ & Struktur Data │     │ & Penanganan    │\n└─────────────────┘     └─────────────────┘     └────────┬────────┘\n                                                         │\n                                                         ▼\n                                                ┌─────────────────┐\n                                                │ Minggu 4: Proyek│\n                                                │ Mini & Evaluasi │\n                                                └─────────────────┘"
+ },
+ {
+  "id": "probe-12",
+  "source": "audit-kapabilitas/after-280a/capability-probe.json",
+  "body": "Alur Inflasi dan Dampaknya\n┌───────────────────┐\n│ Uang beredar naik │\n│ atau biaya produksi│\n│ naik              │\n└─────────┬─────────┘\n          │\n          ▼\n┌───────────────────┐\n│ Harga barang/jasa │\n│ naik secara umum  │\n└─────────┬─────────┘\n          │\n    ┌─────┴─────┐\n    ▼           ▼\n┌───────┐   ┌─────────────┐\n│Daya   │   │Nilai mata   │\n│beli   │   │uang menurun │\n│turun  │   └─────────────┘\n└───────┘\ntidak berskala"
+ },
+ {
+  "id": "probe-13",
+  "source": "audit-kapabilitas/after-286/capability-probe.json",
+  "body": "Energi Matahari\n      |\n      v\n┌───────────────┐      ┌─────────────┐\n│    Daun       │<-----│ Karbon Dioksida (CO2)\n│ (Klorofil)    │      └─────────────┘\n└───────┬───────┘\n        |\n        +------> Glukosa (Energi)\n        |\n        +------> Oksigen (O2)\n        |\n      (Air/H2O dari akar)"
+ },
+ {
+  "id": "probe-14",
+  "source": "audit-kapabilitas/after-286/capability-probe.json",
+  "body": "[Perangkat Anda] --> [ISP] --> [DNS] --> [Server Web]\n      ^                                      |\n      |                                      |\n      +------- [Data Terakit] <--- [Paket Data]"
+ },
+ {
+  "id": "probe-15",
+  "source": "audit-kapabilitas/after-286/capability-probe.json",
+  "body": "┌─────────────────────────┐\n│ 1. Perencanaan          │ (Prolegnas Prioritas / Kumulatif Terbuka)\n└────────────┬────────────┘\n             ▼\n┌─────────────────────────┐\n│ 2. Penyusunan RUU       │ (DPR, DPD, atau Pemerintah / Kemenkum)\n└────────────┬────────────┘\n             ▼\n┌─────────────────────────┐\n│ 3. Pembahasan Tingkat I │ (Komisi/Pansus DPR + Pemerintah)\n└────────────┬────────────┘\n             ▼\n┌─────────────────────────┐\n│ 4. Pembahasan Tingkat II│ (Rapat Paripurna DPR: Persetujuan Bersama)\n└────────────┬────────────┘\n             ▼\n┌─────────────────────────┐\n│ 5. Pengesahan           │ (Presiden menandatangani RUU menjadi UU)\n└────────────┬────────────┘\n             ▼\n┌─────────────────────────┐\n│ 6. Pengundangan         │ (Masuk Lembaran Negara oleh Kemenkum)\n└─────────────────────────┘"
+ },
+ {
+  "id": "probe-16",
+  "source": "audit-kapabilitas/after-286/capability-probe.json",
+  "body": "       ┌──────────────────────────┐\n       │     Fungsi Dipanggil     │\n       └────────────┬─────────────┘\n                    ▼\n       ┌──────────────────────────┐\n       │   Cek Kondisi Dasar      │\n       └─────┬────────────┬───────┘\n             │ Tidak      │ Ya\n             ▼            ▼\n       ┌──────────┐  ┌──────────┐\n       │ Panggil  │  │ Kembalikan│\n       │ Diri     │  │ Nilai     │\n       │ Sendiri  │  └──────────┘\n       └──────────┘"
+ },
+ {
+  "id": "probe-17",
+  "source": "audit-kapabilitas/after-286/capability-probe.json",
+  "body": "Transaksi --> Jurnal --> Buku Besar --> Neraca Saldo\n                                            │\n                                            ▼\n[Laporan Keuangan] <── [Jurnal Penyesuaian] <── [Neraca Saldo Disesuaikan]\n        │\n        ▼\n[Jurnal Penutup] --> [Neraca Saldo Setelah Penutupan]"
+ },
+ {
+  "id": "probe-18",
+  "source": "audit-kapabilitas/after-286/capability-probe.json",
+  "body": "┌──────────────────────────────┐\n│ Vaksin dimasukkan ke tubuh   │\n└──────────────┬───────────────┘\n               ▼\n┌──────────────────────────────┐\n│ Antigen dikenali sebagai     │\n│ benda asing oleh makrofag    │\n└──────────────┬───────────────┘\n               ▼\n┌──────────────────────────────┐\n│ Sel T dan Sel B diaktifkan   │\n│ untuk membentuk antibodi     │\n└──────────────┬───────────────┘\n               ▼\n┌──────────────────────────────┐\n│ Memori imun terbentuk        │\n│ (Siap hadapi infeksi asli)   │\n└──────────────────────────────┘"
+ },
+ {
+  "id": "probe-19",
+  "source": "audit-kapabilitas/after-286/capability-probe.json",
+  "body": "       Resultan Gaya (F)\n              │\n              ▼\n    ┌───────────────────┐\n    │  Percepatan (a)   │\n    └─────────┬─────────┘\n              ▲\n              │\n       Massa Benda (m)"
+ },
+ {
+  "id": "probe-20",
+  "source": "audit-kapabilitas/after-286/capability-probe.json",
+  "body": "┌───────────────────┐\n│ Identifikasi Materi│\n└─────────┬─────────┘\n          ▼\n┌───────────────────┐\n│ Prioritas & Jadwal│\n└───┬─────────┬─────┘\n    │         │\n    ▼         ▼\n[Ringkasan] [Latihan Soal]\n    │         │\n    └────┬────┘\n         ▼\n┌───────────────────┐\n│ Evaluasi & Ulang  │\n└───────────────────┘"
+ },
+ {
+  "id": "probe-21",
+  "source": "audit-kapabilitas/after-286/capability-probe.json",
+  "body": "Harga (P)\n  ^\n  |      \\ Supply\n  |       \\\nPe|--------\\-------  E (Titik Keseimbangan)\n  |       / \\\n  |      /   \\ Demand\n  +-------------------> Jumlah (Q)"
+ },
+ {
+  "id": "probe-22",
+  "source": "audit-kapabilitas/after-286/capability-probe.json",
+  "body": "1. Klien --> Server    : Kirim kredensial (user, password)\n2. Server    --> Server    : Validasi kredensial di Database\n3. Server    --> Klien     : Kirim JWT (setelah valid)\n4. Klien --> Server    : Request data (Header: Authorization: Bearer <token>)\n5. Server    --> Server    : Verifikasi tanda tangan JWT\n6. Server    --> Klien     : Kirim data yang diminta"
+ },
+ {
+  "id": "probe-23",
+  "source": "audit-kapabilitas/after-286/capability-probe.json",
+  "body": "[DNA / Nukleus] ───> [Instruksi Produksi]\n                             │\n                             ▼\n[Ribosom / RE Kasar] ───> [Sintesis Protein]\n                             │\n                             ▼\n[Badan Golgi] ───────> [Kemasan & Distribusi]\n                             │\n                             ▼\n[Mitokondria] ───────> [Energi (ATP)]"
+ },
+ {
+  "id": "probe-24",
+  "source": "audit-kapabilitas/after-286/capability-probe.json",
+  "body": "[Minggu 1: Dasar] --> [Minggu 2: Kontrol] --> [Minggu 3: Data] --> [Minggu 4: Proyek]\n      |                   |                    |                    |\n(Variabel, Tipe)    (If, Loop, Fungsi)   (List, Dictionary)   (Aplikasi Mini)"
+ },
+ {
+  "id": "probe-25",
+  "source": "audit-kapabilitas/after-286/capability-probe.json",
+  "body": "Permintaan Naik / Biaya Produksi Naik / Jumlah Uang Berlebih\n           │\n           ▼\n    Harga Barang Naik\n           │\n           ▼\n    Nilai Uang Menurun\n           │\n           ▼\n    Daya Beli Masyarakat Turun"
+ },
+ {
+  "id": "probe-26",
+  "source": "audit-kapabilitas/after-287/capability-probe.json",
+  "body": "       [Cahaya Matahari]\n               |\n               v\n    ┌───────────────────────┐\n    │  Tumbuhan (Klorofil)  │ <--- [Air dari Akar]\n    └──────────┬────────────┘\n               |\n               +---> [Oksigen] (Dilepas ke Udara)\n               |\n               +---> [Glukosa] (Energi/Makanan)\n               |\n    <--- [CO2 dari Udara]"
+ },
+ {
+  "id": "probe-27",
+  "source": "audit-kapabilitas/after-287/capability-probe.json",
+  "body": "1. Perangkat (Klien)  --> ISP (Provider)  : Minta data (HTTP Request)\n2. ISP                --> DNS Server      : Cari alamat IP server\n3. DNS Server         --> ISP             : Beri alamat IP\n4. ISP                --> Server Web      : Kirim paket data\n5. Server Web         --> ISP             : Kirim kembali paket data\n6. ISP                --> Perangkat       : Data diterima & disusun"
+ },
+ {
+  "id": "probe-28",
+  "source": "audit-kapabilitas/after-287/capability-probe.json",
+  "body": "[Perencanaan (Prolegnas)]\n          │\n          ▼\n [Penyusunan Naskah & RUU]\n          │\n          ▼\n   [Pembahasan di DPR] ──(Keterlibatan DPD & Publik)\n          │\n          ▼\n  [Pengesahan Presiden]\n          │\n          ▼\n [Pengundangan (Lembaran Negara)]"
+ },
+ {
+  "id": "probe-29",
+  "source": "audit-kapabilitas/after-287/capability-probe.json",
+  "body": "┌──────────────────────┐\n│  Fungsi Rekursif     │\n└──────────┬───────────┘\n           │\n     [Masalah Kompleks]\n           │\n           ▼\n    ┌───────────────┐\n    │ Masih bisa    │ Ya\n    │ dipecah?      ├───────────┐\n    └───────┬───────┘           │\n            │ Tidak             │\n            ▼                   │\n    ┌───────────────┐           │\n    │ Kondisi Dasar │           │\n    │ (Selesai)     │           │\n    └───────┬───────┘           │\n            │                   │\n            │                   │\n            └◄──────────────────┘\n           Kembali (Return)"
+ },
+ {
+  "id": "probe-30",
+  "source": "audit-kapabilitas/after-287/capability-probe.json",
+  "body": "1. Transaksi     --> 2. Analisis & Jurnal\n                        |\n                        v\n4. Neraca Saldo  <-- 3. Buku Besar\n(Sebelum Adj.)          |\n                        v\n5. Jurnal Penyesuaian -> 6. Neraca Saldo (Setelah Adj.)\n                        |\n                        v\n7. Laporan Keuangan   --> 8. Jurnal Penutup\n                        |\n                        v\n                 9. Neraca Saldo (Setelah Penutup)"
+ },
+ {
+  "id": "probe-31",
+  "source": "audit-kapabilitas/after-287/capability-probe.json",
+  "body": "┌─────────────────────────┐\n│   Penyuntikan Vaksin    │ (Membawa antigen/blueprint lemah)\n└────────────┬────────────┘\n             ▼\n┌─────────────────────────┐\n│  Respon Sel Antigen(APC)│ (Makrofag mengenali benda asing)\n└────────────┬────────────┘\n             ▼\n┌─────────────────────────┐\n│ Aktivasi Limfosit B & T │ (Produksi antibodi & sel memori)\n└────────────┬────────────┘\n             ▼\n┌─────────────────────────┐\n│ Perlindungan Jangka Panjang│ (Tubuh kebal terhadap infeksi asli)\n└─────────────────────────┘"
+ },
+ {
+  "id": "probe-32",
+  "source": "audit-kapabilitas/after-287/capability-probe.json",
+  "body": "Kondisi Benda       Hukum yang Berlaku\n┌──────────────────┐\n│ Benda Diam /     │──→ Hukum I (Inersia)\n│ Kecepatan Tetap  │\n└────────┬─────────┘\n         │\n┌────────▼─────────┐\n│ Gaya Luar        │──→ Hukum II (F = m.a)\n│ Diberikan        │\n└────────┬─────────┘\n         │\n┌────────▼─────────┐\n│ Interaksi Antar  │──→ Hukum III (Aksi-Reaksi)\n│ Benda            │\n└──────────────────┘"
+ },
+ {
+  "id": "probe-33",
+  "source": "audit-kapabilitas/after-287/capability-probe.json",
+  "body": "Harga (P)\n  ^\n  |      \\ Supply (S)\n  |       \\\n  |        \\\n  |         \\   /\n  |          \\ / (Titik Ekuilibrium)\n  |           /\n  |          / \\\n  |         /   \\ Demand (D)\n  |        /     \\\n  +------------------------> Kuantitas (Q)"
+ },
+ {
+  "id": "probe-34",
+  "source": "audit-kapabilitas/after-287/capability-probe.json",
+  "body": " 1. Klien       --> Server    : Kirim kredensial (username, sandi)\n 2. Server      --> Database  : Verifikasi user\n 3. Database    --> Server    : Data user valid\n 4. Server      --> Klien     : Kirim JWT (setelah ditandatangani)\n 5. Klien       --> Server    : Request (dengan Header Authorization: Bearer <token>)\n 6. Server      --> Klien     : Respon data (jika token valid)"
+ },
+ {
+  "id": "probe-35",
+  "source": "audit-kapabilitas/after-287/capability-probe.json",
+  "body": "       [Pabrik Sel Hewan]\n               |\n    +----------+----------+\n    |                     |\n[Nukleus]            [Sitoplasma]\n(Pusat Kendali)     (Ruang Kerja)\n    |                     |\n    +--> [RE & Ribosom] --+--> Membuat produk (Protein)\n    |                     |\n    +--> [Mitokondria] --+--> Menyediakan listrik (Energi)\n    |                     |\n    +--> [Badan Golgi] --+--> Mengemas & Kirim produk\n    |                     |\n    +--> [Lisosom] ------+--> Membuang sampah"
+ },
+ {
+  "id": "probe-36",
+  "source": "audit-kapabilitas/after-287/capability-probe.json",
+  "body": "[ Persiapan Lingkungan ]\n          │\n          ▼\n[ Dasar (Variabel, Tipe Data, Operator) ]\n          │\n          ▼\n[ Kontrol Alur (If/Else, Perulangan) ]\n          │\n          ▼\n[ Struktur Data (List, Dictionary) ]\n          │\n          ▼\n[ Fungsi & Modul (Organisasi Kode) ]\n          │\n          ▼\n[ Proyek Kecil (Latihan Mandiri) ]"
+ },
+ {
+  "id": "probe-37",
+  "source": "audit-kapabilitas/after-287/capability-probe.json",
+  "body": "Permintaan Tinggi / Biaya Produksi Naik\n        |\n        v\nHarga Barang & Jasa Naik\n        |\n        v\nNilai Uang Menurun (Daya Beli Turun)\n        |\n        v\nMasyarakat Butuh Lebih Banyak Uang"
+ },
+ {
+  "id": "probe-38",
+  "source": "audit-kapabilitas/after-288/capability-probe.json",
+  "body": "Cahaya Matahari\n      │\n      ▼\n┌───────────────┐\n│ Daun (Klorofil) ◄─── Air (H2O) dari akar\n└───────┬───────┘\n        │\n        ◄─── Karbon Dioksida (CO2) dari udara\n        │\n        ▼\n┌───────────────┐\n│ Hasil:        │\n│ 1. Glukosa    │\n│ 2. Oksigen    │\n└───────────────┘"
+ },
+ {
+  "id": "probe-39",
+  "source": "audit-kapabilitas/after-288/capability-probe.json",
+  "body": "[Perangkat Anda] --> [ISP] --> [Router Internet] --> [Server Tujuan]\n      (1)             (2)             (3)                (4)\n       ^                                                  |\n       |                                                  |\n       +--------------------------------------------------+\n                             (5)"
+ },
+ {
+  "id": "probe-40",
+  "source": "audit-kapabilitas/after-288/capability-probe.json",
+  "body": "[1. Perencanaan] (Prolegnas)\n       │\n       ▼\n[2. Penyusunan] (Naskah Akademik & RUU)\n       │\n       ▼\n[3. Pembahasan] (DPR & Pemerintah)\n       │\n       ▼\n[4. Pengesahan] (Oleh Presiden)\n       │\n       ▼\n[5. Pengundangan] (Lembaran Negara)"
+ },
+ {
+  "id": "probe-41",
+  "source": "audit-kapabilitas/after-288/capability-probe.json",
+  "body": "       ┌──────────────────────────┐\n       │ Fungsi Rekursif Dipanggil│\n       └────────────┬─────────────┘\n                    │\n                    ▼\n       ┌──────────────────────────┐\n       │ Apakah Base Case Tercapai?│\n       └──┬────────────────────┬──┘\n          │ Ya                 │ Tidak\n          ▼                    ▼\n    ┌────────────┐     ┌──────────────────────────┐\n    │ Kembalikan │     │ Panggil Diri Sendiri     │\n    │ Hasil      │     │ (dengan input lebih kecil)│\n    └────────────┘     └──────────────────────────┘"
+ },
+ {
+  "id": "probe-42",
+  "source": "audit-kapabilitas/after-288/capability-probe.json",
+  "body": "┌──────────────────────────────────────────────────────────────┐\n│                  Siklus Akuntansi                            │\n└───────────────┬──────────────────────────────────────────────┘\n                │\n1. Analisis Transaksi & Pencatatan (Jurnal Umum)\n                │\n                ▼\n2. Pemindahan ke Buku Besar (Posting)\n                │\n                ▼\n3. Penyusunan Neraca Saldo (Sebelum Penyesuaian)\n                │\n                ▼\n4. Jurnal Penyesuaian (Akrual & Deferal)\n                │\n                ▼\n5. Neraca Saldo Setelah Penyesuaian\n                │\n                ▼\n6. Pembuatan Laporan Keuangan (Laba Rugi, Perubahan Modal, Neraca)\n                │\n                ▼\n7. Jurnal Penutup & Neraca Saldo Setelah Penutupan"
+ },
+ {
+  "id": "probe-43",
+  "source": "audit-kapabilitas/after-288/capability-probe.json",
+  "body": "┌─────────────────────────────┐\n│ 1. Penyuntikan Vaksin       │\n│    (Antigen dilemahkan/mRNA)│\n└──────────────┬──────────────┘\n               ▼\n┌─────────────────────────────┐\n│ 2. Deteksi oleh APC         │\n│    (Sel Penyaji Antigen)    │\n└──────────────┬──────────────┘\n               ▼\n┌─────────────────────────────┐\n│ 3. Aktivasi Limfosit B & T  │\n│    (Pembentukan Antibodi)   │\n└──────────────┬──────────────┘\n               ▼\n┌─────────────────────────────┐\n│ 4. Pembentukan Sel Memori   │\n│    (Siaga Jangka Panjang)   │\n└─────────────────────────────┘"
+ },
+ {
+  "id": "probe-44",
+  "source": "audit-kapabilitas/after-288/capability-probe.json",
+  "body": "[Hukum I]  --> Menentukan kondisi awal (Diam/Gerak Konstan)\n    |\n    ▼\n[Hukum II] --> Menentukan perubahan gerak (Percepatan)\n    |          saat gaya luar diberikan (F = m * a)\n    ▼\n[Hukum III]--> Menentukan interaksi antar benda (Aksi-Reaksi)\n               saat gaya diberikan atau diterima"
+ },
+ {
+  "id": "probe-45",
+  "source": "audit-kapabilitas/after-288/capability-probe.json",
+  "body": "Mulai\n  │\n  ▼\n[Identifikasi Materi] <──┐\n  │                      │\n  ▼                      │\n[Prioritas (Sulit/Mudah)]│\n  │                      │\n  ▼                      │\n[Teknik Aktif] ──────────┘\n  │ (Recall/Feynman)\n  ▼\n[Latihan Soal]\n  │\n  ▼\n[Evaluasi & Ulang]"
+ },
+ {
+  "id": "probe-46",
+  "source": "audit-kapabilitas/after-288/capability-probe.json",
+  "body": "Harga (P)\n  ^\n  |      \\  (Supply)\n  |       \\\n  |        \\\n  |         * <--- Titik Keseimbangan (Equilibrium)\n  |        /\n  |       /  (Demand)\n  |      /\n  └──────────────────────────> Kuantitas (Q)"
+ },
+ {
+  "id": "probe-47",
+  "source": "audit-kapabilitas/after-288/capability-probe.json",
+  "body": "1. Pengguna    --> Server    : Kirim (username, password)\n2. Server      --> Database  : Validasi kredensial\n3. Database    --> Server    : Data user valid\n4. Server      --> Pengguna  : Kirim JWT (token)\n5. Pengguna    --> Server    : Request (Header: Authorization: Bearer <TOKEN>)\n6. Server      --> Pengguna  : Akses data (jika token valid)"
+ },
+ {
+  "id": "probe-48",
+  "source": "audit-kapabilitas/after-288/capability-probe.json",
+  "body": "[Inti Sel] (Instruksi DNA)\n    │\n    ▼\n[RE Kasar/Ribosom] (Produksi Protein)\n    │\n    ▼\n[Badan Golgi] (Modifikasi & Pengemasan)\n    │\n    ▼\n[Membran Sel] (Ekspor/Transportasi)\n    │\n    └─> [Lisosom] (Pencernaan Sisa)"
+ },
+ {
+  "id": "probe-49",
+  "source": "audit-kapabilitas/after-288/capability-probe.json",
+  "body": "[Persiapan] --> [Logika Dasar] --> [Struktur Data] --> [Proyek Kecil]\n    |               |                 |                 |\n(Instalasi)    (Variabel, If)    (List, Dict)      (Latihan)"
+ },
+ {
+  "id": "probe-50",
+  "source": "audit-kapabilitas/after-288/capability-probe.json",
+  "body": "Permintaan Tinggi / Biaya Naik\n           │\n           ▼\n    Harga Barang Naik\n           │\n           ▼\n    Daya Beli Menurun\n           │\n           ▼\n    Nilai Uang Melemah\n           │\n           ▼\n   [Inflasi Terjadi]"
+ },
+ {
+  "id": "probe-51",
+  "source": "audit-kapabilitas/b1/nonincognito-all.json",
+  "body": "Alur fotosintesis\n┌──────────────────────┐      ┌──────────────────────┐\n│ Cahaya Matahari      │      │ Karbon Dioksida (CO₂)│\n│ (Energi)             │      │ (dari udara)         │\n└──────────┬───────────┘      └──────────┬───────────┘\n           │                             │\n           ▼                             ▼\n    [ Klorofil dalam daun + Air (H₂O) dari akar ]\n           │\n           ▼\n    [ Proses Kimiawi di Kloroplas ]\n           │\n           ▼\n    ┌──────┴──────┐      ┌──────────────┐\n    │ Glukosa     │      │ Oksigen (O₂) │\n    │ (Makanan)   │      │ (dibuang)    │\n    └─────────────┘      └──────────────┘"
+ },
+ {
+  "id": "probe-52",
+  "source": "audit-kapabilitas/b1/nonincognito-all.json",
+  "body": "Alur Autentikasi JWT\n1. Klien     --> Login (user, pass) --> Server\n2. Server    --> Validasi Kredensial --> Database\n3. Database  --> Data Benar           --> Server\n4. Server    --> Buat JWT (Token)     --> Klien\n5. Klien     --> Simpan JWT           --> (Lokal)\n6. Klien     --> Request (Header: JWT)--> Server\n7. Server    --> Verifikasi JWT       --> Klien (Data)"
+ },
+ {
+  "id": "probe-53",
+  "source": "audit-kapabilitas/b1/nonincognito-all.json",
+  "body": "Alur Siklus Akuntansi\n┌──────────────┐    ┌──────────────┐    ┌──────────────┐\n│ Bukti Trans. │───▶│ Jurnal Umum  │───▶│ Buku Besar   │\n└──────────────┘    └──────────────┘    └──────────────┘\n                                                │\n                                                ▼\n┌──────────────┐    ┌──────────────┐    ┌──────────────┐\n│ Laporan Keu. │◀───│ Jurnal Penut.│◀───│ Neraca Saldo │\n└──────────────┘    └──────────────┘    └──────────────┘\n                           │                    ▲\n                           │                    │\n                    ┌──────────────┐    ┌──────────────┐\n                    │ Jurnal Penye.│◀───│ Neraca Saldo │\n                    └──────────────┘    │ Ses. Penye.  │\n                                        └──────────────┘\ntidak berskala"
+ },
+ {
+  "id": "probe-54",
+  "source": "audit-kapabilitas/capability-probe.json",
+  "body": "Alur pengiriman data\n[Perangkat Pengguna] ──(1)──> [ISP / Provider] ──(2)──> [Server Tujuan]\n         ▲                                                │\n         └───────────────(3)── [Data Kembali] ────────────┘\n\n(1) & (3) = Permintaan dan pengiriman data (HTTP/HTTPS)\n(2)       = Perjalanan paket data melintasi jaringan backbone\nISP       = Internet Service Provider (penyedia akses internet)\ntidak berskala"
+ },
+ {
+  "id": "probe-55",
+  "source": "audit-kapabilitas/capability-probe.json",
+  "body": "Aliran Data\n┌───────────┐           ┌───────────┐\n│ Pengirim  │           │ Penerima  │\n└─────┬─────┘           └─────┬─────┘\n      │                       │\n      │    TCP (Handshake)    │\n      │ ───────────────────→  │ (Koneksi dibuat)\n      │ ←──────────────────   │\n      │                       │\n      │    UDP (Tanpa Setup)  │\n      │ ───────────────────→  │ (Kirim langsung)"
+ },
+ {
+  "id": "probe-56",
+  "source": "audit-kapabilitas/capability-probe.json",
+  "body": "Perencanaan (Prolegnas)\n          │\n          ▼\n   Penyusunan RUU\n          │\n          ▼\n Pembahasan (DPR & Presiden)\n          │\n          ▼\nPengesahan (oleh Presiden)\n          │\n          ▼\nPengundangan (Lembaran Negara)"
+ },
+ {
+  "id": "probe-57",
+  "source": "audit-kapabilitas/capability-probe.json",
+  "body": "Alur Siklus Akuntansi\n┌──────────────────────────────────────────────┐\n│ 1. Identifikasi & Analisis Transaksi         │\n└──────────────────────┬───────────────────────┘\n                       │\n┌──────────────────────▼───────────────────────┐\n│ 2. Pencatatan ke Jurnal (Journalizing)       │\n└──────────────────────┬───────────────────────┘\n                       │\n┌──────────────────────▼───────────────────────┐\n│ 3. Pemindahbukuan ke Buku Besar (Posting)    │\n└──────────────────────┬───────────────────────┘\n                       │\n┌──────────────────────▼───────────────────────┐\n│ 4. Penyusunan Neraca Saldo                   │\n└──────────────────────┬───────────────────────┘\n                       │\n┌──────────────────────▼───────────────────────┐\n│ 5. Jurnal Penyesuaian & Neraca Saldo Setelah │\n│    Penyesuaian                               │\n└──────────────────────┬───────────────────────┘\n                       │\n┌──────────────────────▼───────────────────────┐\n│ 6. Penyusunan Laporan Keuangan               │\n└──────────────────────┬───────────────────────┘\n                       │\n┌──────────────────────▼───────────────────────┐\n│ 7. Jurnal Penutup & Neraca Saldo Setelah     │\n│    Penutupan                                 │\n└──────────────────────────────────────────────┘"
+ },
+ {
+  "id": "probe-58",
+  "source": "audit-kapabilitas/capability-probe.json",
+  "body": "[Vaksin Masuk]\n      │\n      ▼\n[Tubuh Mengenali Antigen] ──► Sistem membaca bagian kuman yang tidak berbahaya\n      │\n      ▼\n[Pembentukan Sel Memori]  ──► Tubuh merekam cara membuat antibodi yang tepat\n      │\n      ▼\n[Perlindungan Jangka Panjang] ──► Siap melawan jika kuman asli menyerang di masa depan"
+ },
+ {
+  "id": "probe-59",
+  "source": "audit-kapabilitas/capability-probe.json",
+  "body": "1. Klien     --> Server   : Kirim kredensial (username/sandi)\n2. Server    --> Database : Validasi kredensial\n3. Database  --> Server   : Data user valid\n4. Server    --> Klien    : Beri JWT (sebagai token akses)\n5. Klien     --> Server   : Kirim permintaan dengan JWT di Header\n6. Server    --> Server   : Verifikasi token (tanpa cek DB)\n7. Server    --> Klien    : Beri data yang diminta"
+ },
+ {
+  "id": "probe-60",
+  "source": "audit-kapabilitas/capability-probe.json",
+  "body": "Penampang sel hewan (sederhana)\n     ┌───────────────────────────┐\n     │  ○ = Nukleus              │\n     │  █ = Mitokondria          │\n     │  ▒ = Badan Golgi          │\n     │  ░ = Retikulum Endoplasma │\n     └───────────────────────────┘\n     \n           ┌───────────┐\n        ┌──┤   ███     │\n      ┌─┴──┴───────────┴─┐\n      │  ░░   ○   ░░  ▒▒ │\n      │  ░░     ░░    ▒▒ │\n      │  ███         ███ │\n      └──────────────────┘\ntidak berskala"
+ }
+]

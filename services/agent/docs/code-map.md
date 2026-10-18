@@ -1,0 +1,149 @@
+# Peta kode backend (`Backend/ai/*.py`)
+
+Satu baris per modul aplikasi (di luar `test_*.py`, `run_offline_tests.py`, `scripts/`, `evaluation/`). Kolom **Dokumen** menunjuk
+dokumen rinci. Aturan dan penegakan: lihat [README.md](README.md). Test mengambil nama modul dari kolom pertama (backtick) — jangan
+mengubah format baris.
+
+Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`prompt_builder` → `gemini_client` (+ tools) → `quality_gate`
+→ `response_segments`/`artifacts` → disimpan oleh `main` (generator SSE).
+
+## Pintu masuk & infrastruktur
+| Modul | Peran | Dokumen |
+|---|---|---|
+| `main.py` | Perakit aplikasi FastAPI: membuat `app`, memasang router (`routers/*`), middleware (batas unggahan, CORS), lifespan penyapu, titik masuk `python main.py`. Tanpa logika endpoint | [architecture.md](architecture.md), [api-endpoints.md](api-endpoints.md) |
+| `app_state.py` | Klien Gemini bersama (`client`) untuk jalur chat; test mem-patch `client` di modul pemakainya | [architecture.md](architecture.md) |
+| `app_logging.py` | `_log_exception_frames`: traceback tanpa pesan exception | [error-handling.md](error-handling.md) |
+| `routers/health.py` | Endpoint `GET /` dan `GET /health` (commit deploy + snapshot rollout + capability flag deep_research) | [api-endpoints.md](api-endpoints.md) |
+| `routers/tts.py` | Endpoint `POST /api/tts` | [api-endpoints.md](api-endpoints.md) |
+| `routers/exports.py` | Endpoint `POST /api/export/document` dan `/api/export/table` + nama berkas/Content-Disposition | [api-endpoints.md](api-endpoints.md) |
+| `routers/reminders.py` | Endpoint `POST /api/reminders/quick-create` | [api-endpoints.md](api-endpoints.md) |
+| `routers/chat_actions.py` | Endpoint `POST /api/chat/action-response`: setujui/tolak operasi artifact `action`, idempoten per `(message_id, op_id)` | [architecture.md](architecture.md) |
+| `chat_pipeline/files.py` | Persiapan chat: parser riwayat incognito, berkas sementara (suffix aman), unggah ke Gemini (`prepare_file_contexts`), resolusi referensi berkas | [file-processing.md](file-processing.md) |
+| `chat_pipeline/sse.py` | `_sse`: format frame `data: {json}` | [architecture.md](architecture.md) |
+| `chat_pipeline/finalize.py` | Finalizer bersama normal/resume: item generator, segmen v2 atau v1, artifact/action, persistensi, dan terminal kompatibel | [architecture.md](architecture.md), [response-segments.md](response-segments.md) |
+| `chat_pipeline/helpers.py` | Dispatcher tool agentik (web search, kalkulator, buka berkas, room, reminder), sumber RAG untuk UI, judul otomatis | [architecture.md](architecture.md) |
+| `chat_pipeline/stream_response.py` | Alur chat SSE: `_prepare_chat_stream` (persiapan di thread), generator `_stream_chat_response` (routing, konteks, Gemini agentik, simpan, `done`), penutup status `_schedule_stream_idle` | [architecture.md](architecture.md) |
+| `routers/chat_stream.py` | Endpoint `POST /api/chat/stream` (SSE): menerima form, menjalankan persiapan, mengembalikan `StreamingResponse` | [architecture.md](architecture.md) |
+| `chat_pipeline/resume_response.py` | Lanjutan turn yang dijeda `ask_user_question`: `_prepare_ask_user_response` (muat + validasi state + kepemilikan, lalu klaim; Phase 284) dan generator SSE `_stream_ask_user_response` | [architecture.md](architecture.md) |
+| `routers/chat_resume.py` | Endpoint `GET /api/conversations/{conversation_id}/pending-question` (read-only whitelist) dan `POST /api/chat/ask-user-response` (SSE): melanjutkan turn yang dijeda setelah pengguna menjawab | [architecture.md](architecture.md) |
+| `config.py` | Muat env (Supabase, Gemini, Tavily), kuota harian, burst guard, daftar origin CORS | [environment.md](environment.md) |
+| `auth.py` | Validasi Bearer token Supabase + cache validasi 60 dtk, tanpa query peran | [auth.md](auth.md) |
+| `resource_policy.py` | Policy otorisasi per sumber daya (`REMINDERS_POLICY`) | [auth.md](auth.md) |
+| `usage.py` | Kuota harian atomik-sederhana dan burst guard per pengguna | [error-handling.md](error-handling.md) |
+| `upload_limits.py` | Batas unggahan chat + batas body JSON non-chat (middleware ASGI) | [error-handling.md](error-handling.md) |
+| `stream_runtime.py` | Jembatan iterator sinkron → async dengan satu thread per stream | [architecture.md](architecture.md) |
+| `rollout.py` | Kohort canary/legacy per permintaan (ContextVar) | [rollout-runbook.md](rollout-runbook.md) |
+| `release_guard.py` | Pengunci tahap rilis produksi; tahap fondasi menahan canary/protokol dan seluruh opt-in berisiko walau environment hosting lama aktif | [environment.md](environment.md), [deployment.md](deployment.md), [rollout-runbook.md](rollout-runbook.md) |
+
+## Routing, konteks, RAG
+| Modul | Peran | Dokumen |
+|---|---|---|
+| `router.py` | Klasifikasi intent, kompleksitas, jenis tugas (TEXT/IMAGE_GEN/TTS), pemilihan model | [routing.md](routing.md) |
+| `context_manager.py` | Susun konteks dari riwayat dengan anggaran token | [context-manager.md](context-manager.md) |
+| `conversation_summary.py` | Ringkasan percakapan panjang (`running_summary`) | [context-manager.md](context-manager.md) |
+| `conversations.py` | Akses tabel `conversations`/`messages` (kepemilikan, riwayat, simpan; `unarchive_conversation` saat pesan pengguna masuk, Phase 284) | [conversation.md](conversation.md) |
+| `conversation_status.py` | Lampu status sidebar (idle/generating/awaiting/unread) + penyapu status basi | [conversation.md](conversation.md) |
+| `rag.py` | Ambil agenda/tugas/kalender dari Supabase per intent (jendela waktu dari pesan, visibilitas, penyelesaian per pengguna) | [rag.md](rag.md) |
+| `rag_time.py` | Jendela waktu (zona Asia/Jakarta) dan aturan visibilitas agenda, murni tanpa jaringan | [rag.md](rag.md) |
+| `pending_tool_calls.py` | Discovery scoped/whitelist questions + validasi parent/path/leaf (282-FE2); wrapper RPC R02 untuk replace generation, claim/release berpagar, finalisasi atomik, dan receipt replay `ask_user_question` | [conversation.md](conversation.md), [database.md](database.md) |
+| `resume_guard.py` | Validasi state jeda sebelum dilanjutkan | [conversation.md](conversation.md) |
+| `ask_user_args.py` | Sanitasi argumen tool `ask_user_question` | [conversation.md](conversation.md) |
+
+## Prompt, planner, model
+| Modul | Peran | Dokumen |
+|---|---|---|
+| `response_planner.py` | Planner 4.1.0 deterministik (target panjang prosa Phase 291): kebijakan rich/legacy, panjang terpisah dari tingkat bahasa, kontrak kebutuhan, visual/artifact/kode/klarifikasi; jalur legacy 3.36.0 tetap untuk rollback | [prompt-engineering.md](prompt-engineering.md), [response-guidance.md](response-guidance.md) |
+| `response_profile.py` | Profil respons (compact/standard/deep) berbasis bukti | [response-guidance.md](response-guidance.md) |
+| `explicit_limits.py` | Batas keluaran eksplisit pengguna (mis. "maksimal 3 kalimat") | [response-guidance.md](response-guidance.md) |
+| `prompt_builder.py` | Rakit instruksi sistem + konteks + data RAG + aturan gaya | [prompt-engineering.md](prompt-engineering.md) |
+| `response_outline.py` | Phase 281C-BE: katalog judul ID/EN dari optional_sections, gate default-off, hint H2 kondisional, validasi metadata checkpoint publik; tidak memanggil provider | [response-segments.md](response-segments.md) |
+| `plan_conformance.py` | Phase 288: pemeriksa deterministik celah kapabilitas jawaban vs `ResponsePlan` (diagram ASCII, code block, artifact_hint, tabel perbandingan) |
+| `capability_repair.py` | Phase 288: satu perbaikan terarah sebelum finalisasi -- artifact hilang lewat tool render paksa (`mode=ANY`), teks hilang lewat satu panggilan "tulis hanya bagian yang hilang"; flag `AI_CAPABILITY_REPAIR` |
+| `artifact_tools.py` | Phase 287: tool `render_*` (table, chart, quiz, diagram, comparison, options, steps) dengan skema dari model Pydantic artifact, validasi argumen, teks pengganti prompt; flag `AI_ARTIFACT_TOOLS` (default off) |
+| `prompt_modules.py` | Phase 286: pecah instruksi dinamis rich menjadi modul bernama (lossless) dan pilih yang relevan per giliran + blok RENCANA GILIRAN INI | [prompt-engineering.md](prompt-engineering.md) |
+| `gemini_client.py` | Klien Gemini: streaming agentik, fallback, tool loop, jeda | [gemini-client.md](gemini-client.md) |
+| `model_registry.py` | Registry model per kelas tugas, anggaran keluaran, rollback | [gemini-client.md](gemini-client.md) |
+| `response_habit.py` | Kebiasaan ringkas per pengguna; ambang rich lebih tinggi, tidak menghitung bahasa sederhana, cache terpisah kebijakan | [response-guidance.md](response-guidance.md) |
+| `follow_up_chips.py` | Chip saran pertanyaan lanjutan | [response-guidance.md](response-guidance.md) |
+| `explain_notes.py` | Catatan Explain (kartu samping paragraf kompleks): pass kedua best-effort, validasi, simpan ke `message_explain_notes`; kill switch `AI_EXPLAIN_NOTES=off` | [database.md](database.md) |
+| `calc_functions.py` | Calc v2 (2a): fungsi spreadsheet HURUF BESAR untuk rumus interaktif (`FACT NCR NPR NPV PMT FV PV`, deret/statistik, matriks `DET TRACE MAT INV MATMUL SOLVE`), identik dengan `lib/calc/functions.ts` frontend; dipakai validator (`calc_model`) dan evaluator nilai awal (`calc_tool`) | [response-guidance.md](response-guidance.md) |
+| `calc_tool.py` | Calc v2: tool `define_calculation` (skema JSON dipaksa), `CalcSession` (validasi + nilai awal + token siap-salin `[[val:id|nilai]]`), evaluator float terbatas, `format_number`, `fence_text`, pemulihan `repair_model` (2 percobaan, bawa galat; juga bila model tool tak menutup semua token); skema `scenarios`; `closing_text` (kartu otomatis), `sign_errors`; flag `AI_CALC_TOOL=off` | [response-guidance.md](response-guidance.md) |
+| `calc_model.py` | Model kalkulasi rumus interaktif: teks prompt blok ```calc, pemicu `wants_calc`, validasi (whitelist `safe_math`), analisis telemetri; kill switch `AI_CALC_MODEL=off` | [response-guidance.md](response-guidance.md) |
+
+## Quality gate & sumber
+| Modul | Peran | Dokumen |
+|---|---|---|
+| `quality_gate.py` | Gate adaptif direct/verify/high-risk-buffered + repair; depth_shortfall rich hanya telemetry pada teks final, tanpa repair tambahan | [quality-gate.md](quality-gate.md) |
+| `calculation_verifier.py` | Verifikasi perhitungan pada jawaban model | [quality-gate.md](quality-gate.md) |
+| `citation_policy.py` | Validator sitasi harus menunjuk sumber nyata | [web-search-citations.md](web-search-citations.md) |
+| `currentness.py` | Deteksi jawaban yang bergantung kondisi saat ini | [quality-gate.md](quality-gate.md) |
+| `source_policy.py` | Kebijakan sumber web bertingkat | [web-search-citations.md](web-search-citations.md) |
+| `source_reconciliation.py` | Pilih berkas multi-file tanpa menebak; Phase 294 mencatat konflik angka/currentness sumber riset tanpa memilih pemenang | [file-extraction.md](file-extraction.md), [web-search-citations.md](web-search-citations.md) |
+| `ascii_repair.py` | Phase 290: perbaikan deterministik blok ```text (tab, glyph, perataan kotak terverifikasi, rantai > 80 kolom) + `TextFenceBuffer` yang menahan blok sampai pagar penutup di `ResponseFinalizer`; flag `AI_ASCII_REPAIR` | [quality-gate.md](quality-gate.md), [response-segments.md](response-segments.md) |
+| `text_visual_check.py` | Pemeriksa visual teks (hitungan saja) | [quality-gate.md](quality-gate.md) |
+| `safe_math.py` | Validasi ekspresi matematika dari model | [quality-gate.md](quality-gate.md) |
+| `secret_redaction.py` | Redaksi kunci/kredensial di input sebelum ke model | [security-model.md](security-model.md) |
+| `response_telemetry.py` | Telemetri respons tanpa isi pengguna, termasuk ID kebutuhan kedalaman yang hilang dengan allowlist | [architecture.md](architecture.md), [quality-gate.md](quality-gate.md) |
+
+## Tools (function calling)
+| Modul | Peran | Dokumen |
+|---|---|---|
+| `tools_reminders.py` | Tool pengingat pribadi (staging + apply) | [architecture.md](architecture.md) |
+| `tools_rooms.py` | Tool read-only data room | [architecture.md](architecture.md) |
+| `tools_web_search.py` | Tool web & image search (Tavily) | [web-search-citations.md](web-search-citations.md) |
+| `tools_calculator.py` | Kalkulator deterministik read-only | [architecture.md](architecture.md) |
+| `tools_ask_user_question.py` | Deklarasi tool pertanyaan klarifikasi | [conversation.md](conversation.md) |
+| `web_search.py` | Klien Tavily | [web-search-citations.md](web-search-citations.md) |
+| `action_decisions.py` | Klaim atomik keputusan approve/reject action (idempoten) | [architecture.md](architecture.md) |
+
+## Respons, artifact, berkas
+| Modul | Peran | Dokumen |
+|---|---|---|
+| `response_segments.py` | Segmen respons berurutan protokol v2 | [response-segments.md](response-segments.md) |
+| `stream_filter.py` | Filter tag artifact pada stream token | [response-segments.md](response-segments.md) |
+| `artifacts.py` | Parse & validasi artifact (widget) dari jawaban | [architecture.md](architecture.md) |
+| `schemas.py` | Model Pydantic/dataclass: request, artifact, hasil rute | [architecture.md](architecture.md) |
+| `pdf_isolation.py` | Render PDF di subproses (`pdf_worker.py`) dengan batas waktu, konkurensi, ukuran konten, dan env aman (Phase 269) | [architecture.md](architecture.md), [environment.md](environment.md) |
+| `pdf_worker.py` | Proses pekerja render PDF: stdin JSON -> stdout byte PDF; hanya mengimpor `document_export` (tanpa rahasia) | [architecture.md](architecture.md) |
+| `document_export.py` | Markdown → PDF/Word (tanpa HTML mentah, tanpa sumber daya jarak jauh) | [architecture.md](architecture.md) |
+| `table_export.py` | Tabel → Excel | [architecture.md](architecture.md) |
+| `file_extraction.py` | Kontrak ekstraksi berkas, kesiapan baca | [file-extraction.md](file-extraction.md) |
+| `chat_files.py` | Simpan lampiran chat (bucket `chat-uploads`) | [file-processing.md](file-processing.md) |
+| `chat_file_memory.py` | Ingatan berkas per percakapan, buka berkas lama | [file-processing.md](file-processing.md) |
+| `file_uri_tokens.py` | Token HMAC untuk referensi berkas Gemini terikat pengguna (Phase 276; opt-in `FILE_URI_SIGNING_SECRET`) | [security-model.md](security-model.md), [environment.md](environment.md) |
+| `request_context.py` | Id request untuk korelasi log (Phase 272): `RequestIdMiddleware` (header `X-Request-ID`, ContextVar) + `LogRecord.request_id`; penghitung panggilan provider per giliran `begin_provider_call_count`/`record_provider_call`/`provider_call_purpose` -> telemetry `provider_calls` (Phase 284) | [error-handling.md](error-handling.md), [architecture.md](architecture.md) |
+| `sweeper_lease.py` | Lease penyapu (Phase 273): hanya satu worker menyapu per interval lewat RPC `try_acquire_sweeper_lease`; fail-open | [deployment.md](deployment.md), [database.md](database.md) |
+| `retention_sweeper.py` | Penyapu retensi (Phase 270): `pending_tool_calls` > 7 hari (status kembali `idle`), `visual_events` > 90 hari | [architecture.md](architecture.md), [database.md](database.md) |
+| `chat_files_sweeper.py` | Penyapu lampiran kedaluwarsa/terhapus + antrean pembersihan | [file-processing.md](file-processing.md) |
+| `url_fetch.py` | Unduh `file_url` dengan daftar host diizinkan | [file-processing.md](file-processing.md) |
+| `storage_utils.py` | Unggah gambar AI ke bucket `ai-generated` | [architecture.md](architecture.md) |
+| `ai_generated_sweeper.py` | Penyapu gambar AI incognito/yatim | [architecture.md](architecture.md) |
+| `account_memory.py` | Memori preferensi akun lintas chat | [account-memory.md](account-memory.md) |
+| `memory_routes.py` | API memori preferensi (lihat/ubah/hapus/undo) | [account-memory.md](account-memory.md) |
+# Phase 292
+
+| `tree_mode.py` | Flag `AI_CONVERSATION_TREE` + probe kapabilitas DB sekali per proses, fail-closed ke jalur linear | [conversation.md](conversation.md), [environment.md](environment.md) |
+| `side_chat.py` | Side Chat /btw: riwayat, heuristik pengalihan ke main chat, validasi dan penyimpanan pin | [api-endpoints.md](api-endpoints.md) |
+| `routers/side_chat.py` | Endpoint pin Side Chat (`GET/PUT/DELETE /api/conversations/{id}/side-chat`) | [api-endpoints.md](api-endpoints.md) |
+| `routers/conversation_tree.py` | Endpoint aktivasi cabang dan fork jalur pesan | [api-endpoints.md](api-endpoints.md) |
+
+# Phase 294 — Riset Mendalam B
+
+| `research/jobs.py` | Repositori `research_jobs`: claim/heartbeat/checkpoint/finish RPC berpagar, pembacaan milik pengguna, discovery terbatas owner+conversation, dan fail-closed bila DB/RPC gagal | [research.md](research.md), [database.md](database.md) |
+| `research/worker.py` | Worker latar opt-in: klaim lease, heartbeat, checkpoint tahap, restart, cancel, dan penghentian saat fence kalah | [research.md](research.md), [architecture.md](architecture.md) |
+| `research/budget.py` | Anggaran deterministik sub-pertanyaan, pencarian, fetch, provider call, dan waktu | [research.md](research.md), [capacity.md](capacity.md) |
+| `research/stages.py` | Tahap durable Phase 294: plan JSON Gemini, pencarian/ranking, pembacaan halaman, catatan passage, rekonsiliasi, sintesis, gate provenance, dan persistensi idempoten | [research.md](research.md), [web-search-citations.md](web-search-citations.md) |
+| `research/page_reader.py` | Pembaca halaman publik ber-transport injektabel, validasi SSRF setiap redirect, DNS pinning, batas ukuran/jenis konten | [research.md](research.md), [security-model.md](security-model.md) |
+| `routers/research.py` | Endpoint buat, discovery owner+conversation, status, SSE metadata UI, dan batal job riset; 404 ketika `AI_DEEP_RESEARCH=off` | [api-endpoints.md](api-endpoints.md), [research.md](research.md) |
+
+## QA hook diagram (Phase 281C-DIAGRAM-QA)
+
+Test `Backend/ai/test_drawing_diagram_hook.py` menjalankan actual SDK function-call render_diagram, validasi dan finalizer/SSE/persist normal-resume v1/v2 dengan adapter provider fake. Ini test, bukan modul aplikasi pada tabel inventory. Acceptance producer stage `drawing_diagram` tetap NOT_IMPLEMENTED; artifact existing tervalidasi lokal. Rincian di [response-segments.md](response-segments.md) dan [gemini-client.md](gemini-client.md).
+
+## R01 — instrumentasi producer diagram
+
+`gemini_client.py` memancarkan marker start/end hanya untuk declared render_diagram. `chat_pipeline/finalize.py` memakai iterator penerjemah bersama dan stage_log normal/resume; `response_segments.py`/`stream_filter.py` menginstrumentasi parser header/tag existing, bukan membuat parser status lain. API feed kompatibel; pipeline memakai iter_accept_* agar validator belum berjalan saat status yielded. Filter v1 juga mengekspos jumlah karakter tail terpotong untuk fallback aman final/persist. Test `Backend/ai/test_drawing_diagram_hook.py` kini acceptance R01, termasuk time-before-work dan truncation; paragraf QA sebelumnya adalah snapshot historis.
+
+## R06 - harness integrasi live
+
+Harness manual `scripts/manual/r06_integrated_e2e.py` menguji Auth/PostgREST/Storage/Realtime proyek uji: chat legacy/v1/v2, arsip dua tab, attachment, tree, ask-user, riset restart/cancel/fencing, ekspor, isolasi user, dan cleanup. Provider selalu tiruan; cara menjalankan dan batas target ada di [live-verification-runbook.md](live-verification-runbook.md).

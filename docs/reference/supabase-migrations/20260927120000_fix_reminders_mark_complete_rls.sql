@@ -1,0 +1,20 @@
+-- SECURITY FIX: "Signed-in users can mark reminders complete" (added in
+-- 20260810010229) used USING (true) WITH CHECK (true) on public.reminders'
+-- UPDATE policy, letting ANY authenticated user update ANY column of ANY
+-- reminder row (not just is_completed, and not just their own), regardless
+-- of who created it. Flagged by Supabase Advisors: rls_policy_always_true
+-- (SECURITY), 2026-09-27.
+--
+-- public.reminders holds shared/campus-wide announcements authored by
+-- admins (created_by), not per-user rows -- there is no student-owned
+-- column to scope a "mark complete" grant to. Per-user completion status
+-- has since moved entirely to public.reminder_completions (see
+-- src/lib/completions.ts and Docs/rag.md in tasku-buddy-backend), and
+-- reminders.is_completed is documented as a GLOBAL status set by the
+-- reminder's own admin/publisher. No current frontend or backend code path
+-- writes reminders.is_completed for a non-admin user, and admins already
+-- have "Admins can update their reminders" (created_by = auth.uid() AND
+-- has admin role) to manage their own reminders' status. This policy is
+-- therefore redundant with that admin policy and only ever widens access,
+-- so it is dropped rather than narrowed.
+DROP POLICY IF EXISTS "Signed-in users can mark reminders complete" ON public.reminders;

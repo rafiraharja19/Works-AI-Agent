@@ -1,0 +1,143 @@
+"""Endpoint keputusan action artifact: `POST /api/chat/action-response`, idempoten lewat `action_decisions` (Phase 266)."""
+
+from action_decisions import claim_decision, finish_decision, get_decision, release_decision
+from app_logging import _log_exception_frames
+from auth import get_current_user
+from conversations import get_owned_message, insert_message, touch_conversation
+from fastapi import APIRouter
+from fastapi import Depends, HTTPException
+from schemas import ActionResponseRequest
+from tools_reminders import apply_operation
+
+router = APIRouter()
+
+
+@router.post("/api/chat/action-response")
+def chat_action_response(
+    body: ActionResponseRequest,
+    current_user: dict = Depends(get_current_user),
+) -> dict:
+    """Eksekusi keputusan user atas artifact action tanpa memanggil Gemini."""
+
+    user_id: str = current_user["user_id"]
+    message = get_owned_message(
+        conversation_id=body.conversation_id,
+        message_id=body.message_id,
+        user_id=user_id,
+    )
+
+    artifacts_list = message.get("artifacts") or []
+    artifact = next(
+        (item for item in artifacts_list if isinstance(item, dict) and item.get("type") == "action"),
+        {},
+    )
+
+    if artifact.get("type") != "action":
+        raise HTTPException(
+            status_code=400,
+            detail="Pesan ini tidak memuat action yang bisa disetujui.",
+        )
+
+    operations_by_id = {
+        operation["id"]: operation
+        for operation in artifact.get("operations", [])
+    }
+
+    results: list[dict] = []
+    applied_count = 0
+    rejected_count = 0
+    failed_count = 0
+    has_new_decisions: bool = False
+
+    for decision in body.decisions:
+        operation = operations_by_id.get(decision.id)
+
+        if operation is None:
+            results.append({
+                "id": decision.id,
+                "status": "failed",
+                "detail": "Operasi tidak ditemukan.",
+            })
+            failed_count += 1
+            continue
+
+        # Kunci berasal dari artifact server, bukan ID bebas dari request.
+        op_id: str = operation["id"]
+        if not claim_decision(user_id, body.message_id, op_id, decision.decision):
+            stored: dict = get_decision(user_id, body.message_id, op_id) or {}
+            stored_status: str = stored.get("status", "pending")
+            result: dict = {
+                "id": op_id,
+                "status": "failed" if stored_status == "pending" else stored_status,
+                "detail": (
+                    "Keputusan ini sedang diproses."
+                    if stored_status == "pending"
+                    else stored.get("detail") or "Sudah diproses sebelumnya."
+                ),
+            }
+        else:
+            has_new_decisions = True
+            if decision.decision == "reject":
+                outcome: dict = {
+                    "status": "rejected",
+                    "detail": operation.get("summary"),
+                }
+            else:
+                merged_operation = dict(operation)
+                if decision.payload_override is not None:
+                    merged_operation["payload"] = {
+                        **operation.get("payload", {}),
+                        **decision.payload_override.model_dump(exclude_unset=True),
+                    }
+
+                try:
+                    outcome = apply_operation(user_id, merged_operation)
+                except Exception:
+                    try:
+                        release_decision(user_id, body.message_id, op_id)
+                    except Exception:
+                        # Exception pelepasan tidak mengganti exception eksekusi asal.
+                        _log_exception_frames()
+                    raise
+
+            finish_decision(
+                user_id, body.message_id, op_id, outcome["status"], outcome.get("detail")
+            )
+            result = {
+                "id": op_id,
+                "status": outcome["status"],
+                "detail": outcome.get("detail"),
+            }
+
+        results.append(result)
+        if result["status"] == "applied":
+            applied_count += 1
+        elif result["status"] == "rejected":
+            rejected_count += 1
+        else:
+            failed_count += 1
+
+    summary_parts = []
+
+    if applied_count:
+        summary_parts.append(f"{applied_count} berhasil disimpan")
+    if rejected_count:
+        summary_parts.append(f"{rejected_count} dibatalkan")
+    if failed_count:
+        summary_parts.append(f"{failed_count} gagal")
+
+    summary_text = (
+        "✅ " + ", ".join(summary_parts) + "."
+        if summary_parts
+        else "Tidak ada operasi yang diproses."
+    )
+
+    if has_new_decisions:
+        insert_message(
+            conversation_id=body.conversation_id,
+            role="assistant",
+            content=summary_text,
+        )
+        touch_conversation(body.conversation_id)
+
+    return {"results": results, "summary": summary_text}

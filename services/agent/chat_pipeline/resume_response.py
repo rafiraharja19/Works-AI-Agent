@@ -1,0 +1,484 @@
+"""Lanjutan turn yang dijeda tool ask_user_question: klaim/validasi state dan generator SSE resume (Phase 266)."""
+
+import asyncio
+import logging
+from types import SimpleNamespace
+from typing import Optional
+from app_logging import _log_exception_frames
+from artifact_tools import enabled as artifact_tools_enabled, tool_for as render_tool_for
+from capability_repair import report as capability_repair_report
+from chat_pipeline.helpers import WEB_SEARCH_TOOL_NAMES, _dedupe_by_key, _make_agentic_dispatcher
+from chat_pipeline.finalize import ResponseFinalizer, persist_response, terminal_frame
+from chat_pipeline.sse import _sse
+from chat_pipeline.stream_response import _schedule_stream_idle
+from conversation_status import STATUS_AWAITING_INPUT, STATUS_GENERATING, STATUS_IDLE, set_ai_status
+from conversations import advance_active_leaf, get_active_path, get_or_create_conversation, insert_message, touch_conversation
+from fastapi import HTTPException
+from gemini_client import PATIENT_RETRY_WINDOW_SECONDS, resume_agentic_stream
+from pending_tool_calls import (
+    ResumeInProgress,
+    PendingBranchChanged,
+    PendingGenerationChanged,
+    PendingResumeCapabilityUnavailable,
+    claim_pending_tool_call,
+    finalize_pending_tool_call,
+    load_pending_tool_call,
+    load_pending_receipt,
+    pending_question_matches_path,
+    release_pending_tool_call,
+    save_pending_tool_call,
+)
+from quality_gate import GateDecision, gated_agentic_stream
+from request_context import begin_provider_call_count
+from response_telemetry import ResponseTelemetry
+from response_outline import enabled as outline_enabled, validate_outline
+from resume_guard import validate_resumable_state
+from rollout import COHORT_LEGACY, begin_request as begin_rollout_request
+from schemas import AskUserQuestionResponseRequest
+from usage import check_and_increment
+from tools_ask_user_question import ASK_USER_QUESTION_TOOL
+from tools_calculator import CALCULATOR_TOOL
+from tools_reminders import PERSONAL_REMINDERS_TOOL
+from tools_rooms import ROOM_TOOL
+from tools_web_search import WEB_SEARCH_TOOL
+
+logger = logging.getLogger(__name__)
+
+
+async def _stream_ask_user_response(
+    pending: dict,
+    answers: list,
+    current_user: dict,
+    protocol_version: int = 1,
+):
+    """Lanjutkan turn yang dijeda tool ask_user_question (lihat
+    _stream_chat_response, penanda __paused__ dari phase-33).
+
+    TIDAK memanggil classify_message/build_context/RAG lagi -- murni
+    melanjutkan dari resumable_state yang tersimpan di pending_tool_calls
+    (phase-32). Finalisasi (segmen/artifact/persistensi terminal) dibagi
+    dengan jalur utama melalui ``chat_pipeline.finalize``.
+    """
+
+    if isinstance(pending.get("receipt"), dict):
+        # Retry setelah finalisasi commit tetapi respons HTTP putus: kirim hasil
+        # kanonik tanpa memanggil provider atau menyentuh status/checkpoint lagi.
+        yield _sse(terminal_frame(protocol_version, pending["receipt"], include_v1_protocol_fields=False))
+        return
+
+    rollout_cohort = begin_rollout_request(current_user["user_id"])
+    if rollout_cohort == COHORT_LEGACY:
+        protocol_version = 1
+    from contextlib import aclosing
+    from stream_runtime import aiter_in_thread
+
+    conversation_id = pending["conversation_id"]
+    resumable_state = pending["state"]
+    begin_provider_call_count()  # Phase 284 M2
+    telemetry = ResponseTelemetry()
+    telemetry.record_route_values(
+        route="ask_user_question_resume",
+        model=resumable_state.get("model"),
+        task_kind="TEXT",
+    )
+    telemetry.record_rollout(rollout_cohort, protocol_version)
+    telemetry.record_prompt(
+        resumable_state.get("system_instruction"),
+        resumable_state.get("contents", []),
+    )
+
+    function_response = {
+        "answers": [
+            {
+                "question": answer["question"],
+                "selected": answer["selected"],
+                **({"other_text": answer["other_text"]} if answer.get("other_text") else {}),
+            }
+            for answer in answers
+        ]
+    }
+
+    status_user_id = current_user["user_id"]
+    status_settled = False
+    # Phase 284 M1: checkpoint (baris jeda yang diklaim) dihapus hanya setelah jawaban tersimpan atau digantikan jeda baru;
+    # selain itu dikembalikan ke `pending` di `finally` agar pengguna bisa mengirim ulang jawabannya.
+    pending_id = pending.get("id")
+    attempt_id = pending.get("attempt_id")
+    checkpoint_resolved = False
+
+    try:
+        await asyncio.to_thread(set_ai_status, conversation_id, status_user_id, STATUS_GENERATING, unread=False)
+        response_outline = (
+            validate_outline(resumable_state.get("response_outline"))
+            if outline_enabled() and rollout_cohort != COHORT_LEGACY else None
+        )
+        if response_outline is not None:
+            yield _sse({"type": "status", "stage": "outlining"})
+            yield _sse(response_outline)
+        yield _sse({"type": "status", "stage": "generating"})
+
+        v2 = protocol_version >= 2
+        stages = (["outlining"] if response_outline is not None else []) + ["generating"]
+        finalizer = ResponseFinalizer(
+            stage_log=stages,
+            protocol_version=protocol_version,
+            telemetry=telemetry,
+            web_search_tool_names=WEB_SEARCH_TOOL_NAMES,
+            dedupe=_dedupe_by_key,
+        )
+
+        agentic_tools = [
+            PERSONAL_REMINDERS_TOOL,
+            ROOM_TOOL,
+            WEB_SEARCH_TOOL,
+            CALCULATOR_TOOL,
+            ASK_USER_QUESTION_TOOL,
+        ]
+        plan_summary = resumable_state.get("plan_summary")
+        if artifact_tools_enabled() and isinstance(plan_summary, dict):
+            render_tool = render_tool_for(plan_summary.get("artifact_hint") or ())
+            if render_tool is not None:
+                agentic_tools.append(render_tool)
+        # Gate kualitas dilanjutkan dari state yang disimpan saat jeda (routing tidak dihitung ulang).
+        saved_gate = resumable_state.get("quality_gate") or {}
+        resume_gate = GateDecision(
+            str(saved_gate.get("level") or "direct"), tuple(saved_gate.get("reasons") or ())
+        )
+
+        retry_pending = False
+        async with aclosing(aiter_in_thread(lambda: gated_agentic_stream(
+            start=lambda: resume_agentic_stream(
+                resumable_state=resumable_state,
+                function_response=function_response,
+                tool_dispatcher=_make_agentic_dispatcher(risk=str(saved_gate.get("risk") or "low")),
+                user_id=current_user["user_id"],
+                tools=agentic_tools,
+                telemetry=telemetry,
+                transient_retries=1,
+                patient_window_seconds=PATIENT_RETRY_WINDOW_SECONDS,
+            ),
+            # Tanpa repair setelah resume (konteks parsial); gate tetap memblokir klaim pasti risiko tinggi.
+            repair=None,
+            gate=resume_gate,
+            task_class=str(saved_gate.get("task_class") or ""),
+            risk=str(saved_gate.get("risk") or "low"),
+            calculation=bool(saved_gate.get("calculation")),
+            currentness=str(saved_gate.get("currentness") or ""),
+            web_expected=bool(saved_gate.get("web_expected")),
+            file_info=saved_gate.get("file_info"),
+        ))) as agentic_items:
+            async for item in agentic_items:
+                if isinstance(item, tuple) and item[0] == "__retry_wait__":
+                    retry_pending = True
+                    yield _sse({"type": "status", "stage": "retrying", "attempt": item[2]})
+                    await asyncio.sleep(item[1])
+                    continue
+
+                if retry_pending:
+                    retry_pending = False
+                    yield _sse({"type": "status", "stage": "generating"})
+
+                if isinstance(item, tuple) and item[0] == "__gate__":
+                    telemetry.record_quality_gate(item[1])
+                    continue
+
+                if isinstance(item, tuple) and item[0] == "__paused__":
+                    _, paused_tool_name, paused_args, new_resumable_state = item
+                    if saved_gate:
+                        new_resumable_state["quality_gate"] = saved_gate
+                    if resumable_state.get("plan_summary"):
+                        new_resumable_state["plan_summary"] = resumable_state["plan_summary"]
+                    if response_outline is not None:
+                        new_resumable_state["response_outline"] = response_outline
+                    for segment_event in finalizer.iter_end_text():
+                        yield _sse(segment_event)
+                    if v2:
+                        for segment_event in finalizer.streamer.finish():
+                            yield _sse(segment_event)
+                    for event in finalizer.close_diagram():
+                        yield _sse(event)
+                    # RPC mengunci conversation→checkpoint, merotasi id, lalu
+                    # menjadikan checkpoint baru pending dalam satu transaksi.
+                    new_pending_id = await asyncio.to_thread(save_pending_tool_call,
+                        user_id=current_user["user_id"],
+                        conversation_id=conversation_id,
+                        tool_name=paused_tool_name,
+                        state=new_resumable_state,
+                        expected_pending_id=pending_id,
+                        attempt_id=attempt_id,
+                    )
+                    checkpoint_resolved = True
+                    telemetry.mark_paused()
+                    status_settled = True
+                    yield _sse({
+                        "type": "ask_user_question",
+                        "pending_id": new_pending_id,
+                        "conversation_id": conversation_id,
+                        "questions": paused_args.get("questions", []),
+                    })
+                    # Jeda ulang membuat baris baru dengan id baru; id itu dikirim ke klien lewat event ask_user_question di atas.
+                    return
+
+                for event in finalizer.iter_accept_item(item):
+                    yield _sse(event)
+                if isinstance(item, tuple) and item[0] == "__tool_call__" and item[1] in WEB_SEARCH_TOOL_NAMES:
+                    stages.append("tool_web_search")
+                if finalizer.halted:
+                    telemetry.mark_application_stop()
+                    break
+
+        for event in finalizer.iter_end_text():
+            yield _sse(event)
+        if isinstance(plan_summary, dict):
+            # Resume tidak melakukan repair (konteks parsial), namun gap tetap diperiksa jika kontrak plan tersedia.
+            gaps = finalizer.conformance_gaps(SimpleNamespace(**plan_summary))
+            telemetry.record_capability_repair(capability_repair_report(gaps, None, enabled_flag=False))
+        final_events, finalized = finalizer.finalize()
+        for event in final_events:
+            yield _sse(event)
+        clean_message = finalized.content
+        artifacts_list = finalized.artifacts
+        persist_segments = finalized.segments
+        web_sources = finalized.web_sources
+        images = finalized.images
+        if artifacts_list:
+            stages.append("artifact")
+        yield _sse({"type": "status", "stage": "saving"})
+        stages.append("saving")
+
+        assistant_message_id = None
+        save_failed = False
+        canonical_receipt = None
+
+        try:
+            receipt = {
+                **({"segments": persist_segments,
+                    "artifacts": [item.model_dump(mode="json") for item in artifacts_list] if artifacts_list else None} if v2 else {}),
+                "conversation_id": conversation_id,
+                "model": resumable_state.get("model"),
+                "route": "ask_user_question_resume",
+                "sources": None,
+                "web_sources": web_sources,
+                "images": images,
+                "message": clean_message,
+                "file_uris": [],
+                "save_failed": False,
+            }
+            finalized_row = await asyncio.to_thread(
+                finalize_pending_tool_call,
+                status_user_id, conversation_id, pending_id, attempt_id,
+                resumable_state.get("tree_expected_leaf_id"),
+                {
+                    "content": clean_message,
+                    "model": resumable_state.get("model"),
+                    "route": "ask_user_question_resume",
+                    "stages": stages,
+                    "artifacts": [item.model_dump() for item in artifacts_list] if artifacts_list else None,
+                    "web_sources": web_sources,
+                    "images": images,
+                    "segments": persist_segments,
+                    "response_protocol_version": 2 if v2 else None,
+                    "parent_id": resumable_state.get("tree_parent_id"),
+                },
+                receipt,
+                unread=True,
+            )
+            if finalized_row.get("outcome") != "finalized" or not isinstance(finalized_row.get("receipt"), dict):
+                raise PendingGenerationChanged(str(finalized_row.get("outcome")))
+            canonical_receipt = finalized_row["receipt"]
+            assistant_message_id = canonical_receipt.get("message_id")
+            checkpoint_resolved = True
+        except Exception:
+            save_failed = True
+            logger.error(f"ASK-USER-RESPONSE SAVE ERROR (conversation_id={conversation_id}):")
+            _log_exception_frames()
+
+        # Finalisasi sukses telah mengubah status dalam transaksi. Bila gagal,
+        # hanya attempt yang masih menjadi pemilik boleh melepas checkpoint.
+        if save_failed:
+            try:
+                await asyncio.to_thread(release_pending_tool_call, status_user_id, conversation_id, pending_id, attempt_id)
+                checkpoint_resolved = True
+            except Exception as exc:
+                logger.warning("checkpoint ask_user gagal dilepas (%s)", type(exc).__name__)
+        status_settled = checkpoint_resolved
+
+        if not save_failed and canonical_receipt is not None:
+            yield _sse(terminal_frame(protocol_version, canonical_receipt, include_v1_protocol_fields=False))
+        else:
+            yield _sse({"type": "error", "message": "Maaf, jawaban belum dapat disimpan. Coba kirim ulang."})
+        telemetry.mark_final(clean_message)
+
+        # Chip best-effort sesudah terminal; resume tidak memiliki pesan awal terpisah, jadi gunakan konten jawaban user yang tersimpan.
+        import follow_up_chips
+        if follow_up_chips.enabled() and follow_up_chips.eligible(
+            incognito=False, answer=clean_message, route="ask_user_question_resume", save_failed=save_failed
+        ):
+            try:
+                signals = follow_up_chips.analyze_answer(
+                    clean_message, segments=persist_segments,
+                    artifacts=[item.model_dump(mode="json") for item in artifacts_list or []], web_sources=web_sources,
+                )
+                chips = await asyncio.wait_for(
+                    asyncio.to_thread(
+                        follow_up_chips.generate_follow_ups, "", clean_message,
+                        signals=signals, previous_questions=[],
+                    ),
+                    timeout=follow_up_chips.TIMEOUT_SECONDS,
+                )
+            except Exception:
+                chips = []
+            if chips:
+                yield _sse({"type": "follow_ups", "message_id": assistant_message_id, "items": chips})
+
+    except asyncio.CancelledError:
+        telemetry.mark_cancelled()
+        raise
+
+    except GeneratorExit:
+        telemetry.mark_disconnected()
+        raise
+
+    except (ConnectionError, BrokenPipeError):
+        telemetry.mark_disconnected()
+        raise
+
+    except Exception as exc:
+        telemetry.mark_error(exc)
+        logger.error(f"ASK-USER-RESPONSE ERROR: {type(exc).__name__}")
+        _log_exception_frames()
+        if "finalizer" in locals():
+            for event in finalizer.close_diagram():
+                yield _sse(event)
+        yield _sse({
+            "type": "error",
+            "message": "Maaf, terjadi kendala saat memproses jawabanmu.",
+        })
+
+    finally:
+        if "finalizer" in locals():
+            finalizer.close_diagram()
+        if not status_settled:
+            _schedule_stream_idle(conversation_id, status_user_id)
+        if not checkpoint_resolved and attempt_id:
+            _schedule_checkpoint_release(status_user_id, conversation_id, pending_id, attempt_id)
+        telemetry.emit()
+
+
+def _schedule_checkpoint_release(
+    user_id: str, conversation_id: str, pending_id: Optional[str], attempt_id: str
+) -> None:
+    """Kembalikan checkpoint ke `pending` tanpa menunggu I/O ketika generator sedang ditutup (galat/putus/batal)."""
+    from functools import partial
+
+    def _release() -> None:
+        if not pending_id:
+            return
+        try:
+            release_pending_tool_call(user_id, conversation_id, pending_id, attempt_id)
+        except Exception as exc:  # noqa: BLE001 - lease tetap kedaluwarsa sendiri bila pelepasan gagal
+            logger.warning("pelepasan checkpoint ask_user gagal (%s)", type(exc).__name__)
+
+    try:
+        loop = asyncio.get_running_loop()
+    except RuntimeError:
+        _release()
+    else:
+        loop.run_in_executor(None, partial(_release))
+
+
+def _prepare_ask_user_response(
+    body: AskUserQuestionResponseRequest,
+    current_user: dict,
+) -> dict:
+    """Muat, validasi state, cek kepemilikan, lalu klaim -- semua di thread yang sama.
+
+    Phase 284 M1 (AUD-001): validasi terjadi SEBELUM klaim, dan klaim tidak lagi menghapus baris (lihat
+    `pending_tool_calls.claim_pending_tool_call`), sehingga kegagalan di mana pun tidak menghilangkan kartu pertanyaan.
+    """
+    user_id = current_user["user_id"]
+    pending = load_pending_tool_call(user_id, body.pending_id)
+
+    if pending is None:
+        try:
+            receipt = load_pending_receipt(user_id, body.pending_id)
+        except PendingResumeCapabilityUnavailable:
+            raise HTTPException(
+                status_code=503,
+                detail={"code": "pending_resume_generation_unavailable", "message": "Lanjutan belum tersedia. Muat ulang lalu coba lagi."},
+            ) from None
+        if receipt is not None:
+            return {"receipt": receipt}
+        raise HTTPException(
+            status_code=404,
+            detail="Pertanyaan ini tidak ditemukan atau sudah tidak berlaku.",
+        )
+
+    if pending.get("tool_name") != "ask_user_question":
+        raise HTTPException(
+            status_code=400,
+            detail="Pending tool call ini bukan ask_user_question.",
+        )
+
+    try:
+        resumable_state = validate_resumable_state(pending["state"])
+    except ValueError:
+        raise HTTPException(
+            status_code=400,
+            detail="Pertanyaan ini sudah tidak valid. Kirim ulang pertanyaanmu.",
+        ) from None
+
+    conversation_id = pending.get("conversation_id")
+    if not conversation_id:
+        raise HTTPException(status_code=404, detail="Percakapan tidak ditemukan.")
+    conversation = get_or_create_conversation(conversation_id=conversation_id, user_id=user_id)
+    # Check tree checkpoints again before quota/claim. Legacy states without tree metadata keep their old path.
+    expected_tree = None
+    if resumable_state.get("tree_parent_id") is not None or resumable_state.get("tree_expected_leaf_id") is not None:
+        from tree_mode import enabled as tree_mode_enabled
+        try:
+            matches = tree_mode_enabled() and pending_question_matches_path(
+                resumable_state, conversation, get_active_path(conversation_id)
+            )
+        except Exception:
+            raise HTTPException(status_code=503, detail={"code": "pending_question_unavailable", "message": "Cabang belum dapat diverifikasi. Muat ulang percakapan."}) from None
+        if not matches:
+            raise HTTPException(status_code=409, detail={"code": "pending_branch_changed", "message": "Cabang percakapan berubah. Muat ulang sebelum menjawab."})
+        expected_tree = {"conversation_id": conversation_id,
+                         "tree_parent_id": resumable_state["tree_parent_id"],
+                         "tree_expected_leaf_id": resumable_state["tree_expected_leaf_id"]}
+
+    # Phase 284 M2 (AUD-006): lanjutan jawaban juga memakai kuota chat harian; ditolak sebelum klaim agar kartu tetap ada.
+    if not check_and_increment(user_id, "text_calls"):
+        raise HTTPException(status_code=429, detail="Kuota chat harian kamu sudah habis. Coba lagi besok.")
+
+    try:
+        claimed = claim_pending_tool_call(
+            user_id, body.pending_id, conversation_id=conversation_id,
+            **({"expected_tree": expected_tree} if expected_tree else {}),
+        )
+    except PendingBranchChanged:
+        raise HTTPException(status_code=409, detail={"code": "pending_branch_changed", "message": "Pertanyaan pada cabang ini berubah. Muat ulang sebelum menjawab."}) from None
+    except ResumeInProgress:
+        raise HTTPException(
+            status_code=409,
+            detail={"code": "resume_in_progress", "message": "Jawabanmu sedang diproses. Tunggu sebentar."},
+        ) from None
+    except PendingResumeCapabilityUnavailable:
+        raise HTTPException(
+            status_code=503,
+            detail={"code": "pending_resume_generation_unavailable", "message": "Lanjutan belum tersedia. Muat ulang lalu coba lagi."},
+        ) from None
+    if claimed is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Pertanyaan ini tidak ditemukan atau sudah tidak berlaku.",
+        )
+
+    if isinstance(claimed.get("receipt"), dict):
+        return {"receipt": claimed["receipt"]}
+    try:
+        claimed_state = validate_resumable_state(claimed.get("state"))
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Pertanyaan ini sudah tidak valid. Kirim ulang pertanyaanmu.") from None
+    return {**claimed, "state": claimed_state}

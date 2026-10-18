@@ -1,0 +1,14 @@
+data: {"type": "status", "stage": "generating"}
+
+data: {"type": "token", "text": "Awal. "}
+
+data: {"type": "status", "stage": "drawing_diagram"}
+
+data: {"type": "status", "stage": "generating"}
+
+data: {"type": "token", "text": "\n\n_Visual tidak lengkap dan tidak ditampilkan._"}
+
+data: {"type": "status", "stage": "saving"}
+
+data: {"type": "done", "conversation_id": "conversation-1", "message_id": "message-assistant", "model": "gemini-3.1-flash-lite", "route": "ask_user_question_resume", "sources": null, "web_sources": null, "images": null, "message": "Awal.\n\n_Visual tidak lengkap dan tidak ditampilkan._", "file_uris": [], "save_failed": false}
+

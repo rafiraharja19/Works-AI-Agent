@@ -1,0 +1,116 @@
+"""Id request untuk korelasi log (Phase 272).
+
+`RequestIdMiddleware` (ASGI murni, paling luar) memberi tiap request satu id, menyimpannya di `ContextVar` (ikut terbawa ke `asyncio.to_thread`
+dan generator SSE), dan mengembalikannya di header `X-Request-ID`. `install_log_record_factory` menambahkan atribut `request_id` ke setiap
+`LogRecord` sehingga format log dapat memuat `%(request_id)s` tanpa risiko KeyError. Id yang sama dipakai `ResponseTelemetry.request_id`, jadi satu
+request dapat ditelusuri dari log aplikasi sampai baris telemetri. Id TIDAK pernah berisi isi pesan atau data pengguna.
+"""
+
+import logging
+import re
+import uuid
+from collections import Counter
+from contextlib import contextmanager
+from contextvars import ContextVar
+from typing import Iterator, Optional
+
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
+
+HEADER_NAME = "x-request-id"
+NO_REQUEST = "-"
+# Id dari klien/proxy hanya diterima bila aman dicetak di satu baris log (tanpa spasi/CRLF) dan berukuran wajar.
+_VALID_ID = re.compile(r"^[A-Za-z0-9._-]{8,64}$")
+
+_request_id: ContextVar[Optional[str]] = ContextVar("request_id", default=None)
+_factory_installed = False
+
+# Phase 284 M2 (AUD-006): penghitung panggilan provider (Gemini) per giliran. Counter dibagikan lewat referensi sehingga
+# panggilan di `asyncio.to_thread`/`aiter_in_thread` (yang menyalin context) ikut terhitung. Hanya observasi, bukan pembatas.
+_provider_calls: ContextVar[Optional[Counter]] = ContextVar("provider_calls", default=None)
+_call_purpose: ContextVar[Optional[str]] = ContextVar("provider_call_purpose", default=None)
+
+
+def begin_provider_call_count() -> Counter:
+    """Mulai hitungan baru untuk request/giliran ini."""
+    counter: Counter = Counter()
+    _provider_calls.set(counter)
+    return counter
+
+
+def record_provider_call(kind: str) -> None:
+    """Catat satu panggilan provider; label = tujuan aktif (bila ada) atau `kind` dari lokasi panggilan."""
+    counter = _provider_calls.get()
+    if counter is not None:
+        counter[_call_purpose.get() or kind] += 1
+
+
+def provider_call_counts() -> Optional[dict]:
+    """Hitungan per label + total, atau None bila hitungan belum dimulai di context ini."""
+    counter = _provider_calls.get()
+    if counter is None:
+        return None
+    return {"total": sum(counter.values()), **dict(sorted(counter.items()))}
+
+
+@contextmanager
+def provider_call_purpose(purpose: str) -> Iterator[None]:
+    """Beri label tujuan (mis. follow_up_chips, title, summary) pada panggilan provider di dalam blok ini."""
+    token = _call_purpose.set(purpose)
+    try:
+        yield
+    finally:
+        _call_purpose.reset(token)
+
+
+def current_request_id() -> Optional[str]:
+    return _request_id.get()
+
+
+def resolve_request_id(candidate: Optional[str]) -> str:
+    if candidate and _VALID_ID.match(candidate):
+        return candidate
+    return str(uuid.uuid4())
+
+
+def install_log_record_factory() -> None:
+    """Tambahkan `record.request_id` (id request aktif atau "-") ke setiap LogRecord. Idempoten."""
+    global _factory_installed
+    if _factory_installed:
+        return
+    previous = logging.getLogRecordFactory()
+
+    def factory(*args, **kwargs):
+        record = previous(*args, **kwargs)
+        record.request_id = _request_id.get() or NO_REQUEST
+        return record
+
+    logging.setLogRecordFactory(factory)
+    _factory_installed = True
+
+
+class RequestIdMiddleware:
+    """Middleware ASGI murni (aman untuk SSE): set id request, teruskan, dan tambahkan header respons."""
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        incoming = next((value.decode("latin-1") for name, value in scope.get("headers", []) if name == HEADER_NAME.encode()), None)
+        request_id = resolve_request_id(incoming)
+        token = _request_id.set(request_id)
+
+        async def send_with_id(message: Message) -> None:
+            if message["type"] == "http.response.start":
+                headers = [(name, value) for name, value in message.get("headers", []) if name.lower() != HEADER_NAME.encode()]
+                headers.append((HEADER_NAME.encode(), request_id.encode("latin-1")))
+                message = {**message, "headers": headers}
+            await send(message)
+
+        try:
+            await self.app(scope, receive, send_with_id)
+        finally:
+            _request_id.reset(token)

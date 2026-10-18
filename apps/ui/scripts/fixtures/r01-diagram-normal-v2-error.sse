@@ -1,0 +1,18 @@
+data: {"type": "status", "stage": "routing", "conversation_id": "conversation-1"}
+
+data: {"type": "status", "stage": "context"}
+
+data: {"type": "status", "stage": "generating"}
+
+data: {"type": "segment_start", "segment": {"id": "s1", "type": "markdown", "status": "streaming"}}
+
+data: {"type": "segment_delta", "id": "s1", "text": "Awal. "}
+
+data: {"type": "segment_complete", "segment": {"id": "s1", "type": "markdown", "status": "complete", "warnings": [], "text": "Awal."}}
+
+data: {"type": "status", "stage": "drawing_diagram"}
+
+data: {"type": "status", "stage": "generating"}
+
+data: {"type": "response_error", "message": "Maaf, terjadi kendala saat memproses pesan kamu."}
+

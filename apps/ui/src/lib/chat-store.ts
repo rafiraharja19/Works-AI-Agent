@@ -1,0 +1,2614 @@
+import { ResponseOutlineGate } from "@/lib/chat/outline";
+import { researchSession } from "@/lib/research/session";
+import { getPendingTreeQuestion } from "./chat/pending-question";
+import { useSyncExternalStore } from "react";
+import { prepareScopedEdit } from "./chat-foundation/edit";
+import { publishArtifactDraft } from "./chat-foundation/artifact-draft";
+import { matchesSession, sessionDestination, type SessionTicket } from "./chat-foundation/session";
+import {
+  referenceScope,
+  readReferences,
+  writeReferences,
+  moveReferences,
+  type ReferenceMap,
+} from "./chat-foundation/references";
+import { getActionPromptTranslations, type TranslationKey } from "@/lib/i18n";
+import { appSupabase } from "@/lib/db/app-supabase";
+import { toast } from "sonner";
+import { notifyPreferenceSaved } from "@/lib/account-memory";
+import {
+  isValidFinalFrame,
+  snapshotVersion,
+  MAX_KEPT_VERSIONS,
+  type ResponseVersion,
+} from "@/lib/stream-status";
+import {
+  applySegmentEvent,
+  emptyAccumulator,
+  flattenMarkdown,
+  isValidSegment,
+} from "@/lib/chat-segments";
+import { parseExplainNotes } from "@/lib/explain-notes";
+import type { Reminder } from "@/lib/reminders";
+import {
+  ChatUploadError,
+  streamChat,
+  streamAskUserResponse,
+  sanitizeAskUserQuestions,
+  submitActionResponse,
+  type ActionDecisionInput,
+  type AskUserQuestionAnswerInput,
+  type AskUserQuestionItem,
+  type RepairHint,
+  type UploadErrorCode,
+} from "@/lib/chat-sse";
+import { MAX_PROCESS_FILE_BYTES, issueForFile } from "@/lib/upload-limits";
+import { detectKind } from "@/lib/compress";
+import type { compressForChat } from "@/lib/chat-compress";
+import {
+  notifyResponseReady,
+  requestNotificationPermissionOnce,
+  truncateAnswerSnippet,
+} from "@/lib/chat-notifications";
+import {
+  deleteAllConversations,
+  createConversation,
+  deleteConversation,
+  deleteMessagesFrom,
+  deletePendingToolCall,
+  getLatestConversation,
+  getConversation,
+  getPendingToolCall,
+  listConversations,
+  listMessages,
+  renameConversation,
+  setConversationPinned,
+  setConversationArchived,
+  setAllConversationsArchived,
+  ArchiveConflictError,
+  setConversationUnread,
+  downloadChatFile,
+  type ConversationRow,
+} from "@/lib/conversations";
+
+export type {
+  FileSuggestion,
+  ChatAttachment,
+  MessageAttachment,
+  ChatMessage,
+  EditAndResendResult,
+  ActiveQuestion,
+} from "./chat/types";
+import type {
+  ChatAttachment,
+  MessageAttachment,
+  ChatMessage,
+  EditAndResendResult,
+  ActiveQuestion,
+  ChatState,
+} from "./chat/types";
+import { mapRow } from "./chat/persistence";
+import { withLoadRetry } from "./chat/load-retry";
+import {
+  readConversationChat,
+  activateTreeBranch,
+  forkTreeConversation,
+  treeOptIn,
+  TreeUnavailableError,
+  type LoadedChat,
+} from "./chat/tree-api";
+import { treePath } from "./chat/tree";
+import { nextRecoveryDelay } from "./chat/tree-recovery";
+import type { FileSuggestion } from "./chat/types";
+
+let state: ChatState = {
+  tree: null,
+  treeBusy: false,
+  treeStale: false,
+  treeRecoveryExhausted: false,
+  conversationId: null,
+  activeConversation: null,
+  archiveRevision: 0,
+  messages: [],
+  pending: false,
+  open: false,
+  attachments: [],
+  fileReferences: [],
+  prefill: null,
+  lastRequest: null,
+  activeQuestion: null,
+  incognito: false,
+  incognitoHistory: [],
+  conversations: [],
+  liveConversationIds: [],
+  initialized: false,
+};
+
+const listeners = new Set<() => void>();
+const deletedConversationIds = new Set<string>();
+let conversationListRequestId = 0;
+let treeReadId = 0;
+let sessionEpoch = 0;
+let editOperation: SessionTicket | null = null;
+let accountId: string | null | undefined;
+let authWatching = false;
+let referenceSession = 0;
+let activeReferenceScope = referenceScope(null, false, referenceSession);
+let referenceScopes: ReferenceMap = new Map();
+
+function selectReferenceScope(id: string | null, incognito: boolean) {
+  // Lingkup sementara dibuang saat ditinggalkan. Run tersimpan menyimpan salinannya sendiri.
+  if (!activeReferenceScope.startsWith("conversation:")) {
+    const next = new Map(referenceScopes);
+    next.delete(activeReferenceScope);
+    referenceScopes = next;
+  }
+  activeReferenceScope = referenceScope(id, incognito, ++referenceSession);
+  return readReferences(referenceScopes, activeReferenceScope);
+}
+
+function sessionTicket(): SessionTicket {
+  return {
+    epoch: sessionEpoch,
+    destination: sessionDestination(state.conversationId, state.incognito),
+  };
+}
+
+function isCurrent(ticket: SessionTicket) {
+  return matchesSession(ticket, sessionTicket());
+}
+
+function foundationError(key: TranslationKey) {
+  const labels = getActionPromptTranslations(key);
+  return labels[typeof document !== "undefined" && document.documentElement.lang === "en" ? 1 : 0];
+}
+
+function watchAccount() {
+  if (authWatching || typeof window === "undefined") return;
+  authWatching = true;
+  appSupabase.auth.onAuthStateChange((_event, session) => {
+    const nextAccountId = session?.user.id ?? null;
+    if (accountId === undefined) {
+      accountId = nextAccountId;
+      return;
+    }
+    if (accountId === nextAccountId) return;
+    accountId = nextAccountId;
+    researchSession.setContext(null, {
+      prepare: async () => null,
+      refresh: async () => false,
+    });
+    ++sessionEpoch;
+    ++conversationListRequestId;
+    detachAttachedRun();
+    for (const run of runs.values()) {
+      run.revoked = true;
+      run.controller.abort();
+    }
+    runs.clear();
+    deletedConversationIds.clear();
+    referenceScopes = new Map();
+    selectReferenceScope(null, false);
+    versionCarry = null;
+    setState({ ...serverSnapshot, open: state.open });
+    // Hindari panggilan Auth di dalam callback sinkron SDK.
+    if (nextAccountId)
+      setTimeout(() => {
+        void initChat();
+        void refreshConversationList();
+      }, 0);
+  });
+}
+
+function setState(next: ChatState) {
+  if (next.incognito || next.tree?.conversationId !== next.conversationId)
+    next = { ...next, tree: null };
+  if (next.conversationId !== state.conversationId || next.incognito !== state.incognito)
+    next = { ...next, treeBusy: false, treeStale: Boolean(next.tree && next.treeStale) };
+  if (next.activeConversation?.id !== next.conversationId) {
+    next = {
+      ...next,
+      activeConversation: next.conversations.find((row) => row.id === next.conversationId) ?? null,
+    };
+  }
+  if (
+    next.treeRecoveryExhausted &&
+    (!next.treeStale || next.conversationId !== state.conversationId)
+  )
+    next = { ...next, treeRecoveryExhausted: false };
+  referenceScopes = writeReferences(referenceScopes, activeReferenceScope, next.fileReferences);
+  state = next;
+  syncTreeRecovery(next);
+  listeners.forEach((listener) => listener());
+  syncLiveConversationIds();
+  maybeMarkViewedRead();
+}
+
+let treeRecovery: { conversationId: string; attempt: number; timer: ReturnType<typeof setTimeout> } | null = null;
+
+/** Mulai/hentikan pemulihan senyap sesuai `treeStale`; dipanggil dari setiap `setState`. */
+function syncTreeRecovery(next: ChatState) {
+  const wanted = next.treeStale && !next.treeRecoveryExhausted ? next.conversationId : null;
+  if (treeRecovery && treeRecovery.conversationId !== wanted) {
+    clearTimeout(treeRecovery.timer);
+    treeRecovery = null;
+  }
+  if (wanted && !treeRecovery) scheduleTreeRecovery(wanted, 0);
+}
+
+function scheduleTreeRecovery(conversationId: string, attempt: number) {
+  const delay = nextRecoveryDelay(attempt);
+  if (delay === null) {
+    treeRecovery = null;
+    if (state.conversationId === conversationId && state.treeStale) {
+      setState({ ...state, treeRecoveryExhausted: true });
+      toast.error(foundationError("bot.treeLoadFailed"));
+    }
+    return;
+  }
+  const entry = {
+    conversationId,
+    attempt,
+    timer: setTimeout(() => {
+      void (async () => {
+        const ok = await recoverStaleTree(conversationId);
+        if (treeRecovery !== entry) return;
+        if (ok) treeRecovery = null;
+        else scheduleTreeRecovery(conversationId, attempt + 1);
+      })();
+    }, delay),
+  };
+  treeRecovery = entry;
+}
+
+/** Baca ulang cabang tanpa banner/toast; true bila pulih (atau sudah tidak perlu). */
+async function recoverStaleTree(conversationId: string): Promise<boolean> {
+  if (state.conversationId !== conversationId || !state.treeStale) return true;
+  if (state.pending || state.treeBusy || state.incognito) return false;
+  const ticket = sessionTicket();
+  const readId = ++treeReadId;
+  try {
+    const loaded = await readConversationChat(conversationId);
+    if (!loaded.tree) return false;
+    const restored = await withRestoredQuestion(conversationId, loaded.messages, loaded.tree);
+    if (restored.treeStale) return false;
+    if (
+      readId !== treeReadId ||
+      !isCurrent(ticket) ||
+      state.conversationId !== conversationId ||
+      state.pending ||
+      state.treeBusy
+    )
+      return false;
+    setState({
+      ...state,
+      messages: restored.messages,
+      tree: loaded.tree,
+      activeQuestion: restored.activeQuestion,
+      treeStale: false,
+      lastRequest: null,
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Daftar percakapan yang sedang menjawab, diturunkan dari `runs`; hanya menulis state bila berubah. */
+function syncLiveConversationIds() {
+  const ids: string[] = [];
+  for (const run of runs.values()) {
+    if (run.incognito || run.finalized) continue;
+    const id = run.attached ? state.conversationId : run.conversationId;
+    if (id && !ids.includes(id)) ids.push(id);
+  }
+  ids.sort();
+  const current = state.liveConversationIds;
+  if (ids.length === current.length && ids.every((id, index) => id === current[index])) return;
+  state = { ...state, liveConversationIds: ids };
+  listeners.forEach((listener) => listener());
+}
+
+const markingRead = new Set<string>();
+
+/**
+ * Percakapan yang sedang tampil dianggap dibaca: `unread` (hijau menyala terus) dihapus, secara optimistic lalu ke
+ * server. Tab yang tersembunyi tidak dihitung "dilihat" (dicoba lagi saat tab kembali terlihat).
+ */
+function maybeMarkViewedRead() {
+  const id = state.conversationId;
+  if (!id || markingRead.has(id)) return;
+  if (typeof document !== "undefined" && document.hidden) return;
+  const row = state.conversations.find((conversation) => conversation.id === id);
+  if (!row?.unread) return;
+  markingRead.add(id);
+  setState({
+    ...state,
+    conversations: state.conversations.map((conversation) =>
+      conversation.id === id ? { ...conversation, unread: false } : conversation,
+    ),
+  });
+  void setConversationUnread(id, false)
+    .catch(() => {
+      // Gagal menulis: lampu tetap dianggap dibaca di sesi ini; sinkron berikutnya memperbaikinya.
+    })
+    .finally(() => markingRead.delete(id));
+}
+
+/**
+ * Bagian state yang milik SATU percakapan. Stream (run) menulis ke sini lewat `applySlice`:
+ * bila percakapannya sedang tampil (attached) ditulis ke `state`; bila pengguna sudah pindah ke percakapan lain
+ * (detached) ditulis ke `run.slice` sehingga stream tetap hidup tanpa mengotori percakapan yang tampil.
+ */
+type ConvSlice = Pick<
+  ChatState,
+  | "conversationId"
+  | "messages"
+  | "pending"
+  | "activeQuestion"
+  | "lastRequest"
+  | "fileReferences"
+  | "tree"
+>;
+
+type ChatRun = {
+  id: string;
+  referenceScope: string;
+  revoked?: boolean;
+  controller: AbortController;
+  /** true = percakapan stream ini sedang tampil; state global adalah slice-nya. */
+  attached: boolean;
+  /** Incognito tidak punya riwayat untuk dibuka kembali: pindah tampilan membatalkannya, tidak melepasnya. */
+  incognito: boolean;
+  /** null untuk percakapan baru sampai backend melaporkan id-nya (frame pertama). */
+  conversationId: string | null;
+  slice: ConvSlice | null;
+  /** Jawaban final sudah selesai; run hanya membaca metadata di ekor. */
+  finalized?: boolean;
+  finalMessageId?: string;
+  tailTimer?: ReturnType<typeof setTimeout>;
+};
+
+const runs = new Map<string, ChatRun>();
+
+function pickSlice(source: ChatState): ConvSlice {
+  return {
+    tree: source.tree,
+    conversationId: source.conversationId,
+    messages: source.messages,
+    pending: source.pending,
+    activeQuestion: source.activeQuestion,
+    lastRequest: source.lastRequest,
+    fileReferences: source.fileReferences,
+  };
+}
+
+function sliceOf(run: ChatRun): ConvSlice {
+  return run.attached || !run.slice ? pickSlice(state) : run.slice;
+}
+
+function applySlice(run: ChatRun, patch: Partial<ConvSlice>) {
+  if (run.revoked) return;
+  if (patch.conversationId && !run.incognito) {
+    const key = referenceScope(patch.conversationId, false, 0);
+    referenceScopes = writeReferences(
+      referenceScopes,
+      run.referenceScope,
+      sliceOf(run).fileReferences,
+    );
+    referenceScopes = moveReferences(referenceScopes, run.referenceScope, key);
+    run.referenceScope = key;
+    if (run.attached) activeReferenceScope = key;
+  }
+  if (patch.fileReferences && (!run.incognito || run.attached)) {
+    referenceScopes = writeReferences(referenceScopes, run.referenceScope, patch.fileReferences);
+  }
+  if (run.attached || !run.slice) setState({ ...state, ...patch });
+  else run.slice = { ...run.slice, ...patch };
+}
+
+function patchRunMessage(run: ChatRun, id: string, patch: Partial<ChatMessage>) {
+  applySlice(run, {
+    messages: sliceOf(run).messages.map((message) =>
+      message.id === id ? { ...message, ...patch } : message,
+    ),
+  });
+}
+
+function attachedRun(): ChatRun | undefined {
+  for (const run of runs.values()) if (run.attached && !run.finalized) return run;
+  return undefined;
+}
+
+function detachedRunFor(conversationId: string): ChatRun | undefined {
+  for (const run of runs.values())
+    if (!run.attached && !run.finalized && run.conversationId === conversationId) return run;
+  return undefined;
+}
+
+export const FOLLOW_UP_TAIL_TIMEOUT_MS = 8000;
+/** Batas total ekor stream setelah jawaban final (chip lalu catatan Explain). */
+export const EXPLAIN_TAIL_TIMEOUT_MS = 20000;
+/** Cermin `follow_up_chips.MIN_ANSWER_CHARS` backend: jawaban lebih pendek tidak pernah diberi chip topik. */
+export const FOLLOW_UP_MIN_ANSWER_CHARS = 160;
+
+/**
+ * "waiting" hanya bila backend mungkin mengirim chip topik; selain itu langsung "none" supaya semua chip aksi
+ * tampil seketika tanpa ruang tunggu kosong. Backend melewati incognito dan jawaban pendek.
+ */
+function initialFollowUpsState(
+  sawFinal: boolean,
+  incognito: boolean,
+  text: string,
+): ChatMessage["followUpsState"] {
+  if (!sawFinal || incognito) return "none";
+  return text.trim().length >= FOLLOW_UP_MIN_ANSWER_CHARS ? "waiting" : "none";
+}
+
+function finishFollowUpTail(run: ChatRun) {
+  if (run.tailTimer) clearTimeout(run.tailTimer);
+  run.tailTimer = undefined;
+  const id = run.finalMessageId;
+  if (
+    id &&
+    sliceOf(run).messages.find((message) => message.id === id)?.followUpsState === "waiting"
+  ) {
+    patchRunMessage(run, id, { followUpsState: "none" });
+  }
+}
+
+/** Isolasi snapshot SEBELUM abort: catch/finally ekor lama tidak boleh menulis ke run/tampilan baru. */
+function abortFinalizedRuns() {
+  for (const run of runs.values()) {
+    if (!run.finalized) continue;
+    finishFollowUpTail(run);
+    if (run.attached) {
+      run.slice = pickSlice(state);
+      run.attached = false;
+    }
+    runs.delete(run.id);
+    run.controller.abort();
+  }
+  syncLiveConversationIds();
+}
+
+function startFollowUpTail(run: ChatRun, messageId: string) {
+  run.finalized = true;
+  run.finalMessageId = messageId;
+  run.tailTimer = setTimeout(() => {
+    finishFollowUpTail(run);
+    // Phase 305: catatan Explain datang paling akhir (backend menunggu sampai ~15 dtk); stream baru ditutup sesudahnya.
+    run.tailTimer = setTimeout(() => run.controller.abort(), EXPLAIN_TAIL_TIMEOUT_MS - FOLLOW_UP_TAIL_TIMEOUT_MS);
+  }, FOLLOW_UP_TAIL_TIMEOUT_MS);
+}
+
+/**
+ * Dipanggil tepat sebelum tampilan diganti ke percakapan lain: stream yang sedang berjalan dilepas (tetap hidup)
+ * dan state-nya disimpan. Incognito dibatalkan.
+ */
+function detachAttachedRun() {
+  abortFinalizedRuns();
+  const run = attachedRun();
+  if (!run) return;
+  run.slice = pickSlice(state);
+  run.conversationId = run.slice.conversationId ?? run.conversationId;
+  run.attached = false;
+  if (run.incognito) run.controller.abort();
+}
+
+/** Pasang kembali stream yang terlepas ke tampilan: state percakapan itu (termasuk balasan parsial) dipulihkan. */
+function reattachRun(run: ChatRun) {
+  if (!run.slice) return;
+  const slice = run.slice;
+  run.slice = null;
+  run.attached = true;
+  selectReferenceScope(slice.conversationId, false);
+  activeReferenceScope = run.referenceScope;
+  setState({ ...state, ...slice, incognito: false, incognitoHistory: [] });
+}
+
+/** Batalkan semua stream yang terlepas (mis. pengguna meninggalkan /bot). Stream yang sedang tampil tidak disentuh. */
+export function abortDetachedRuns() {
+  for (const run of runs.values()) if (!run.attached) run.controller.abort();
+}
+
+function abortRunsForConversation(conversationId: string) {
+  for (const run of runs.values()) {
+    if (sliceOfConversationId(run) === conversationId) run.controller.abort();
+  }
+}
+
+function sliceOfConversationId(run: ChatRun): string | null {
+  return run.attached ? state.conversationId : run.conversationId;
+}
+
+function patchMessage(id: string, patch: Partial<ChatMessage>) {
+  setState({
+    ...state,
+    messages: state.messages.map((message) =>
+      message.id === id ? { ...message, ...patch } : message,
+    ),
+  });
+}
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+const serverSnapshot: ChatState = { ...state };
+
+/**
+ * Seed state yang hanya tersedia pada fixture dev. Tidak ada efek pada build
+ * produksi sehingga tidak dapat menjadi jalur mutasi state pengguna.
+ */
+export function __devSeedChatState(partial: Partial<ChatState>) {
+  if (!import.meta.env.DEV) return;
+  setState({ ...state, ...partial });
+}
+
+export function useChatStore() {
+  return useSyncExternalStore(
+    subscribe,
+    () => state,
+    () => serverSnapshot,
+  );
+}
+
+function uid() {
+  return `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+/**
+ * Jeda ask_user_question tersimpan di backend (pending_tool_calls), bukan di riwayat pesan. Saat percakapan dibuka
+ * kembali (pindah percakapan / muat ulang) kartu pertanyaannya dipulihkan dari kolom `questions` di sana; balasan parsial sebelum jeda
+ * tidak tersimpan, jadi bubble bot dibuat kosong berstatus "menunggu jawaban". Legacy hanya bila pesan terakhir
+ * milik user; tree memverifikasi parent/path/leaf melalui metadata endpoint authenticated.
+ */
+async function withRestoredQuestion(
+  conversationId: string,
+  messages: ChatMessage[],
+  tree: ChatState["tree"] = null,
+): Promise<{
+  messages: ChatMessage[];
+  activeQuestion: ActiveQuestion | null;
+  treeStale?: boolean;
+}> {
+  const last = messages[messages.length - 1];
+  if (!tree && (!last || last.role !== "user")) return { messages, activeQuestion: null };
+  // Percakapan yang jelas sudah selesai tidak punya pertanyaan tertunda: jangan bergantung pada endpoint backend.
+  if (tree && listedAiStatus(conversationId) === "idle") return { messages, activeQuestion: null };
+  try {
+    const pending = tree ? await getPendingTreeQuestion(tree) : null;
+    const row = tree ? pending : await getPendingToolCall(conversationId);
+    if (!row || (!tree && "tool_name" in row && row.tool_name !== "ask_user_question"))
+      return { messages, activeQuestion: null };
+    // Kolom `questions` diisi backend (Phase 271); `state` tidak terbaca klien.
+    const questions = sanitizeAskUserQuestions(row.questions);
+    if (questions.length === 0) return { messages, activeQuestion: null };
+    const botMessageId = uid();
+    return {
+      messages: [
+        ...messages,
+        {
+          id: botMessageId,
+          role: "bot",
+          text: "",
+          createdAt: Date.now(),
+          streamStatus: "awaiting_input",
+        },
+      ],
+      activeQuestion: {
+        pendingId: row.id,
+        conversationId,
+        botMessageId,
+        questions,
+        pinned: false,
+        ...(pending
+          ? { treeParentId: pending.parentMessageId, treeExpectedLeafId: pending.expectedLeafId }
+          : {}),
+      },
+    };
+  } catch (error) {
+    // Hanya ketidakcocokan cabang yang membuat pohon basi; endpoint tak tersedia cukup berarti tanpa kartu pertanyaan.
+    const branchChanged =
+      error instanceof Error && error.message === "Pending question branch changed";
+    return { messages, activeQuestion: null, treeStale: Boolean(tree) && branchChanged };
+  }
+}
+
+function listedAiStatus(conversationId: string): string | null {
+  const row =
+    state.conversations.find((item) => item.id === conversationId) ??
+    (state.activeConversation?.id === conversationId ? state.activeConversation : null);
+  return row?.ai_status ?? null;
+}
+
+/**
+ * Mode pohon: pesan sudah tampil; status pertanyaan tertunda (backend, bisa lambat saat cold start) menyusul di
+ * latar. Selama menunggu, `treeBusy` menahan kirim/cabang (gerbang yang sama dengan sebelumnya), tetapi pengguna
+ * sudah bisa membaca percakapan dan berpindah. Hasil dibuang bila tujuan sudah berganti.
+ */
+async function restoreQuestionInBackground(conversationId: string, loaded: LoadedChat) {
+  const ticket = sessionTicket();
+  setState({ ...state, treeBusy: true });
+  const restored = await withRestoredQuestion(conversationId, loaded.messages, loaded.tree);
+  if (!isCurrent(ticket) || state.conversationId !== conversationId) return;
+  const added = restored.messages.slice(loaded.messages.length);
+  setState({
+    ...state,
+    treeBusy: false,
+    treeStale: Boolean(restored.treeStale),
+    activeQuestion: restored.activeQuestion,
+    messages: added.length ? [...state.messages, ...added] : state.messages,
+  });
+}
+
+/** Muat percakapan terakhir sekali saat /bot pertama dibuka. */
+export async function initChat() {
+  watchAccount();
+  if (state.initialized) return;
+  ++sessionEpoch;
+  const ticket = sessionTicket();
+  setState({ ...state, initialized: true });
+  try {
+    const latest = await withLoadRetry(getLatestConversation);
+    if (!latest || !isCurrent(ticket)) return;
+    const loaded = await withLoadRetry(() => readConversationChat(latest.id));
+    if (!isCurrent(ticket)) return;
+    const restored = loaded.tree
+      ? { messages: loaded.messages, activeQuestion: null, treeStale: false }
+      : await withRestoredQuestion(latest.id, loaded.messages, loaded.tree);
+    // Pengguna sudah mulai mengetik/memilih percakapan lain selama memuat: jangan menimpanya.
+    if (
+      !isCurrent(ticket) ||
+      state.incognito ||
+      state.conversationId !== null ||
+      state.messages.length > 0 ||
+      attachedRun()
+    )
+      return;
+    setState({
+      ...state,
+      conversationId: latest.id,
+      tree: loaded.tree,
+      treeStale: Boolean(restored.treeStale),
+      activeConversation: latest,
+      fileReferences: selectReferenceScope(latest.id, false),
+      messages: restored.messages,
+      activeQuestion: restored.activeQuestion,
+    });
+    if (loaded.tree) await restoreQuestionInBackground(latest.id, loaded);
+  } catch (error) {
+    console.error("[chat] gagal memuat percakapan terakhir", error);
+    if (isCurrent(ticket)) toast.error(foundationError("bot.conversationLoadFailed"));
+  }
+}
+
+export async function refreshConversationList() {
+  const requestId = ++conversationListRequestId;
+  const ticket = sessionTicket();
+  try {
+    const rows = await listConversations();
+    if (requestId !== conversationListRequestId || !isCurrent(ticket)) return;
+    setState({
+      ...state,
+      conversations: rows.filter((conversation) => !deletedConversationIds.has(conversation.id)),
+    });
+    const activeId = state.conversationId;
+    if (activeId) {
+      const metadata = await getConversation(activeId);
+      if (
+        requestId !== conversationListRequestId ||
+        !isCurrent(ticket) ||
+        state.conversationId !== activeId
+      )
+        return;
+      setState({ ...state, activeConversation: metadata });
+    }
+  } catch {
+    // Sidebar riwayat boleh kosong jika metadata tidak dapat dimuat.
+  }
+}
+
+function sortConversations(list: ConversationRow[]): ConversationRow[] {
+  return [...list].sort((a, b) =>
+    a.updated_at < b.updated_at ? 1 : a.updated_at > b.updated_at ? -1 : 0,
+  );
+}
+
+/** Terapkan satu perubahan baris `conversations` dari Realtime (status AI, judul baru, percakapan baru/dihapus). */
+function applyConversationChange(payload: {
+  eventType: string;
+  new: Partial<ConversationRow> | Record<string, never>;
+  old: Partial<ConversationRow> | Record<string, never>;
+}) {
+  if (payload.eventType === "DELETE") {
+    const id = (payload.old as Partial<ConversationRow>).id;
+    if (!id) return;
+    ++conversationListRequestId;
+    setState({
+      ...state,
+      conversations: state.conversations.filter((conversation) => conversation.id !== id),
+      activeConversation: state.activeConversation?.id === id ? null : state.activeConversation,
+      archiveRevision: state.archiveRevision + 1,
+    });
+    return;
+  }
+  const row = payload.new as ConversationRow;
+  if (!row?.id || deletedConversationIds.has(row.id)) return;
+  ++conversationListRequestId;
+  const exists = state.conversations.some((conversation) => conversation.id === row.id);
+  const next = exists
+    ? state.conversations.map((conversation) =>
+        conversation.id === row.id ? { ...conversation, ...row } : conversation,
+      )
+    : [row, ...state.conversations];
+  setState({
+    ...state,
+    conversations: sortConversations(next.filter((item) => !item.archived)),
+    activeConversation:
+      state.conversationId === row.id
+        ? { ...state.activeConversation, ...row }
+        : state.activeConversation,
+    archiveRevision: state.archiveRevision + 1,
+  });
+  if (
+    state.tree?.conversationId === row.id &&
+    ((row.active_leaf_id !== undefined && row.active_leaf_id !== state.tree.activeLeafId) ||
+      row.ai_status === "awaiting_input")
+  ) {
+    if (
+      state.activeQuestion &&
+      row.active_leaf_id !== undefined &&
+      row.active_leaf_id !== state.tree.activeLeafId &&
+      !state.pending
+    ) {
+      const question = state.activeQuestion;
+      setState({
+        ...state,
+        activeQuestion: null,
+        treeStale: true,
+        messages: state.messages.filter((message) => message.id !== question.botMessageId),
+      });
+    }
+    void refreshTreeMessages(row.id);
+  }
+}
+
+let statusSyncRefs = 0;
+let statusSyncTeardown: (() => void) | null = null;
+
+/**
+ * Langganan Realtime baris `conversations` milik pengguna (RLS membatasi) agar lampu status sidebar berubah tanpa
+ * muat ulang. Dihitung referensi: banyak pemanggil berbagi satu kanal. Setiap (re)connect memuat ulang daftar untuk
+ * menutup event yang terlewat.
+ */
+export function startConversationStatusSync(): () => void {
+  statusSyncRefs += 1;
+  if (statusSyncRefs === 1) {
+    const channel = appSupabase
+      .channel("conversations-status")
+      .on("postgres_changes", { event: "*", schema: "public", table: "conversations" }, (payload) =>
+        applyConversationChange(
+          payload as unknown as Parameters<typeof applyConversationChange>[0],
+        ),
+      )
+      .subscribe((status) => {
+        if (status === "SUBSCRIBED") void refreshConversationList();
+      });
+    const onVisible = () => {
+      if (!document.hidden) maybeMarkViewedRead();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    statusSyncTeardown = () => {
+      document.removeEventListener("visibilitychange", onVisible);
+      void appSupabase.removeChannel(channel);
+    };
+  }
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    statusSyncRefs -= 1;
+    if (statusSyncRefs === 0) {
+      statusSyncTeardown?.();
+      statusSyncTeardown = null;
+    }
+  };
+}
+
+/**
+ * Penjaga pindah percakapan (Phase 308, Side Chat belum di-pin). Mengembalikan false bila perpindahan harus ditunda; penjaga
+ * memanggil `proceed` kembali setelah pengguna setuju. Hanya satu penjaga (didaftarkan host UI).
+ */
+type LeaveGuard = (targetConversationId: string | null, proceed: () => void) => boolean;
+let leaveGuard: LeaveGuard | null = null;
+export function setConversationLeaveGuard(guard: LeaveGuard | null) {
+  leaveGuard = guard;
+}
+
+/** Mulai percakapan kosong baru; backend membuatnya saat pesan pertama dikirim. */
+export function startNewConversation() {
+  if (leaveGuard && !leaveGuard(null, () => startNewConversation())) return;
+  ++sessionEpoch;
+  versionCarry = null;
+  detachAttachedRun();
+  setState({
+    ...state,
+    conversationId: null,
+    fileReferences: selectReferenceScope(null, state.incognito),
+    attachments: [],
+    prefill: null,
+    messages: [],
+    incognitoHistory: [],
+    activeQuestion: null,
+    pending: false,
+    lastRequest: null,
+  });
+}
+
+/** Prepare persistence only. Research POST owns the request message and tree CAS. */
+export async function prepareResearchConversation(
+  adopt?: (conversationId: string) => void,
+): Promise<string | null> {
+  if (
+    state.incognito ||
+    state.pending ||
+    state.treeBusy ||
+    state.treeStale ||
+    state.activeQuestion ||
+    state.attachments.length ||
+    state.fileReferences.length
+  )
+    return null;
+  const ticket = sessionTicket();
+  if (state.conversationId) return state.conversationId;
+  const conversation = await createConversation();
+  if (!isCurrent(ticket) || state.incognito || deletedConversationIds.has(conversation.id))
+    return null;
+  adopt?.(conversation.id);
+  setState({
+    ...state,
+    conversationId: conversation.id,
+    activeConversation: conversation,
+    fileReferences: selectReferenceScope(conversation.id, false),
+  });
+  void refreshConversationList();
+  return conversation.id;
+}
+
+/** Refresh the server's active path without navigating, clearing drafts or activating a branch. */
+export async function refreshResearchConversation(
+  conversationId: string,
+  resultMessageId: string | null,
+) {
+  const ticket = sessionTicket();
+  if (
+    state.conversationId !== conversationId ||
+    state.incognito ||
+    state.pending ||
+    state.activeQuestion
+  )
+    return false;
+  const loaded = await readConversationChat(conversationId);
+  if (!isCurrent(ticket) || deletedConversationIds.has(conversationId)) return false;
+  setState({ ...state, messages: loaded.messages, tree: loaded.tree, lastRequest: null });
+  void refreshConversationList();
+  return !resultMessageId || loaded.messages.some((message) => message.id === resultMessageId);
+}
+
+export async function loadConversation(conversationId: string, focusMessageId?: string) {
+  if (leaveGuard && !leaveGuard(conversationId, () => void loadConversation(conversationId, focusMessageId))) return;
+  ++sessionEpoch;
+  const ticket = sessionTicket();
+  abortFinalizedRuns();
+  // Sudah tampil dan sedang menjawab: memuat ulang dari DB akan menimpa balasan yang sedang mengalir.
+  const showing = attachedRun();
+  if (showing && !showing.incognito && state.conversationId === conversationId) {
+    await refreshConversationList();
+    return;
+  }
+  // Stream percakapan ini masih berjalan di latar (tetap hidup sejak pengguna pindah): pasang kembali, termasuk
+  // balasan parsialnya, alih-alih memuat dari DB yang belum menyimpannya.
+  const detached = detachedRunFor(conversationId);
+  if (detached) {
+    detachAttachedRun();
+    reattachRun(detached);
+    await refreshConversationList();
+    return;
+  }
+  try {
+    const [initialLoaded, metadata] = await withLoadRetry(() =>
+      Promise.all([readConversationChat(conversationId), getConversation(conversationId)]),
+    );
+    let loaded = initialLoaded;
+    if (!isCurrent(ticket)) return;
+    if (
+      focusMessageId &&
+      loaded.tree &&
+      loaded.tree.nodes.some((node) => node.id === focusMessageId) &&
+      !loaded.messages.some((node) => node.id === focusMessageId)
+    ) {
+      await activateTreeBranch(conversationId, focusMessageId);
+      if (!isCurrent(ticket)) return;
+      loaded = await readConversationChat(conversationId);
+      if (!isCurrent(ticket)) return;
+    }
+    const restored = loaded.tree
+      ? { messages: loaded.messages, activeQuestion: null, treeStale: false }
+      : await withRestoredQuestion(conversationId, loaded.messages, loaded.tree);
+    if (!isCurrent(ticket) || deletedConversationIds.has(conversationId)) return;
+    detachAttachedRun();
+    setState({
+      ...state,
+      conversationId,
+      tree: loaded.tree,
+      treeStale: Boolean(restored.treeStale),
+      treeBusy: false,
+      activeConversation: metadata,
+      incognito: false,
+      fileReferences: selectReferenceScope(conversationId, false),
+      attachments: [],
+      prefill: null,
+      messages: restored.messages,
+      incognitoHistory: [],
+      activeQuestion: restored.activeQuestion,
+      pending: false,
+      lastRequest: null,
+    });
+    if (loaded.tree) await restoreQuestionInBackground(conversationId, loaded);
+  } catch (error) {
+    console.error("[chat] gagal memuat percakapan", { conversationId, error });
+    if (isCurrent(ticket)) toast.error(foundationError("bot.conversationLoadFailed"));
+  }
+}
+
+export async function renameConversationTitle(conversationId: string, title: string) {
+  const ticket = sessionTicket();
+  await renameConversation(conversationId, title);
+  if (!isCurrent(ticket)) return;
+  setState({
+    ...state,
+    conversations: state.conversations.map((conversation) =>
+      conversation.id === conversationId ? { ...conversation, title } : conversation,
+    ),
+  });
+}
+
+export async function toggleConversationPinned(conversationId: string, pinned: boolean) {
+  const ticket = sessionTicket();
+  await setConversationPinned(conversationId, pinned);
+  if (!isCurrent(ticket)) return;
+  setState({
+    ...state,
+    conversations: state.conversations.map((conversation) =>
+      conversation.id === conversationId ? { ...conversation, pinned } : conversation,
+    ),
+  });
+}
+
+/** Aditif: arsip tidak menyentuh pesan, run streaming atau lingkup referensi. */
+export async function archiveConversation(
+  conversation: ConversationRow,
+  archived: boolean,
+  undo = true,
+): Promise<ConversationRow | null> {
+  const owner = accountId;
+  ++conversationListRequestId; // Respons daftar sebelum mutasi tidak boleh mengembalikan baris arsip.
+  try {
+    const row = await setConversationArchived(conversation, archived);
+    if (owner !== accountId) return null;
+    const current =
+      state.conversationId === row.id
+        ? state.activeConversation
+        : state.conversations.find((item) => item.id === row.id);
+    // Respons HTTP dapat tiba setelah Realtime dari tab lain: pertahankan versi terbaru.
+    if (current && current.updated_at > row.updated_at) {
+      void refreshConversationList();
+      return null;
+    }
+    const next = state.conversations.filter((item) => item.id !== row.id);
+    if (!row.archived) next.push(row);
+    setState({
+      ...state,
+      conversations: sortConversations(next),
+      activeConversation: state.conversationId === row.id ? row : state.activeConversation,
+      archiveRevision: state.archiveRevision + 1,
+    });
+    toast.success(
+      foundationError(archived ? "bot.archivedSuccess" : "bot.restoredSuccess"),
+      undo
+        ? {
+            id: `conversation-archive:${owner}:${row.id}`,
+            duration: 8000,
+            action: {
+              label: foundationError("bot.archiveUndo"),
+              onClick: () => {
+                if (owner === accountId) void archiveConversation(row, !archived, false);
+              },
+            },
+          }
+        : undefined,
+    );
+    return row;
+  } catch (error) {
+    if (owner === accountId) {
+      toast.error(
+        foundationError(
+          error instanceof ArchiveConflictError ? "bot.archiveConflict" : "bot.archiveFailed",
+        ),
+      );
+      setState({ ...state, archiveRevision: state.archiveRevision + 1 });
+      void refreshConversationList();
+    }
+    return null;
+  }
+}
+
+export async function archiveAllConversations(archived: boolean): Promise<number | null> {
+  const owner = accountId;
+  ++conversationListRequestId;
+  try {
+    const count = await setAllConversationsArchived(archived);
+    if (owner !== accountId) return null;
+    setState({ ...state, archiveRevision: state.archiveRevision + 1 });
+    await refreshConversationList();
+    return owner === accountId ? count : null;
+  } catch {
+    if (owner === accountId) toast.error(foundationError("bot.archiveFailed"));
+    return null;
+  }
+}
+
+export async function removeConversation(conversationId: string) {
+  ++sessionEpoch;
+  const ticket = sessionTicket();
+  const owner = accountId;
+  const previousConversations = state.conversations;
+  abortRunsForConversation(conversationId);
+  deletedConversationIds.add(conversationId);
+  setState({
+    ...state,
+    conversations: state.conversations.filter((conversation) => conversation.id !== conversationId),
+  });
+  try {
+    await deleteConversation(conversationId);
+    if (owner === accountId) {
+      const next = new Map(referenceScopes);
+      next.delete(referenceScope(conversationId, false, 0));
+      referenceScopes = next;
+    }
+    if (isCurrent(ticket) && state.conversationId === conversationId) {
+      detachAttachedRun();
+      setState({
+        ...state,
+        conversationId: null,
+        fileReferences: selectReferenceScope(null, state.incognito),
+        attachments: [],
+        prefill: null,
+        messages: [],
+        activeQuestion: null,
+        pending: false,
+        lastRequest: null,
+      });
+    }
+  } catch (error) {
+    if (owner !== accountId) throw error;
+    deletedConversationIds.delete(conversationId);
+    if (!isCurrent(ticket)) {
+      void refreshConversationList();
+      throw error;
+    }
+    setState({
+      ...state,
+      conversations: previousConversations.filter(
+        (conversation) => !deletedConversationIds.has(conversation.id),
+      ),
+    });
+    void refreshConversationList();
+    throw error;
+  }
+}
+
+export async function removeAllConversations() {
+  ++sessionEpoch;
+  const ticket = sessionTicket();
+  ++conversationListRequestId;
+  for (const run of runs.values()) run.controller.abort();
+  await deleteAllConversations();
+  if (!isCurrent(ticket)) return;
+  referenceScopes = new Map();
+  detachAttachedRun();
+  setState({
+    ...state,
+    conversations: [],
+    conversationId: null,
+    fileReferences: selectReferenceScope(null, state.incognito),
+    attachments: [],
+    prefill: null,
+    messages: [],
+    activeQuestion: null,
+    pending: false,
+    lastRequest: null,
+  });
+}
+
+export function toggleIncognito(value: boolean) {
+  ++sessionEpoch;
+  versionCarry = null;
+  detachAttachedRun();
+  setState({
+    ...state,
+    incognito: value,
+    conversationId: null,
+    fileReferences: selectReferenceScope(null, value),
+    attachments: [],
+    prefill: null,
+    messages: [],
+    incognitoHistory: [],
+    activeQuestion: null,
+    pending: false,
+    lastRequest: null,
+  });
+}
+
+export function setChatOpen(open: boolean) {
+  setState({ ...state, open });
+}
+
+export function addChatAttachment(attachment: ChatAttachment) {
+  setState({ ...state, attachments: [...state.attachments, attachment] });
+}
+
+/**
+ * Lampirkan file lalu kompres di latar (kebijakan `compressForChat`). Tile langsung muncul dengan status
+ * "mengompres"; setelah selesai file diganti hasil kompres, atau disorot "terlalu besar" bila tetap > 10 MB.
+ * Bila tile dihapus selagi mengompres, hasilnya dibuang.
+ */
+export function addCompressedChatAttachment(file: File) {
+  const original = file;
+  const kind = detectKind(file);
+  const needsWork = kind === "image" || kind === "pdf";
+  if (!needsWork) {
+    addChatAttachment({
+      file,
+      url: null,
+      name: file.name,
+      issue: issueForFile(file),
+      originalSize: file.size,
+    });
+    return;
+  }
+  addChatAttachment({
+    file,
+    url: null,
+    name: file.name,
+    compressing: true,
+    originalSize: file.size,
+  });
+  void (async () => {
+    let result: Awaited<ReturnType<typeof compressForChat>>;
+    try {
+      const { compressForChat } = await import("@/lib/chat-compress");
+      result = await compressForChat(original);
+    } catch {
+      result = {
+        file: original,
+        ok: original.size <= MAX_PROCESS_FILE_BYTES,
+        changed: false,
+        note: "",
+      };
+    }
+    setState({
+      ...state,
+      attachments: state.attachments.map((attachment) =>
+        attachment.file === original
+          ? {
+              ...attachment,
+              file: result.file,
+              name: result.file.name,
+              originalSize: original.size,
+              compressing: false,
+              issue: result.ok ? undefined : ("too_large" as const),
+            }
+          : attachment,
+      ),
+    });
+  })();
+}
+
+export function chatAttachmentCount(): number {
+  return state.attachments.length;
+}
+
+const DEFAULT_UPLOAD_ERRORS: Record<UploadErrorCode, string> = {
+  file_too_large: "File terlalu besar untuk diproses",
+  too_many_files: "Terlalu banyak file dalam satu pesan",
+  file_empty: "File kosong tidak bisa dikirim",
+  request_too_large: "Total ukuran file dalam satu pesan terlalu besar",
+};
+let uploadErrorMessages = DEFAULT_UPLOAD_ERRORS;
+
+/** Pesan penolakan unggahan sesuai bahasa aktif (diisi oleh useTaskuChat). */
+export function setUploadErrorMessages(messages: Record<UploadErrorCode, string>) {
+  uploadErrorMessages = messages;
+}
+
+/**
+ * Backend menolak unggahan: batalkan pesan yang baru ditambahkan dan pulihkan composer seperti
+ * sebelum kirim (teks + lampiran tetap; file yang melanggar disorot) supaya pengguna bisa memperbaikinya.
+ */
+function rollbackRejectedUpload(
+  run: ChatRun,
+  params: { botMessageId: string; text: string; attachments: ChatAttachment[] },
+  error: ChatUploadError,
+) {
+  const current = sliceOf(run);
+  const request = current.lastRequest;
+  const restored = params.attachments.map((attachment) => {
+    const flagged =
+      error.code === "file_too_large" &&
+      ((error.filename !== undefined && attachment.name === error.filename) ||
+        Boolean(attachment.file && attachment.file.size > MAX_PROCESS_FILE_BYTES));
+    return flagged ? { ...attachment, issue: "too_large" as const } : attachment;
+  });
+  applySlice(run, {
+    messages: current.messages.filter(
+      (message) => message.id !== params.botMessageId && message.id !== request?.userMessageId,
+    ),
+    fileReferences: request?.fileReferences ?? current.fileReferences,
+    lastRequest: null,
+    pending: false,
+  });
+  // Composer (lampiran + teks) hanya dipulihkan bila percakapan ini masih tampil.
+  if (run.revoked) return;
+  if (run.attached) setState({ ...state, attachments: restored, prefill: params.text || null });
+  toast.error(uploadErrorMessages[error.code]);
+}
+
+export function removeChatAttachment(index: number) {
+  setState({
+    ...state,
+    attachments: state.attachments.filter((_, i) => i !== index),
+  });
+}
+
+export function clearChatAttachments() {
+  setState({ ...state, attachments: [] });
+}
+
+export function setChatPrefill(prefill: string | null) {
+  setState({ ...state, prefill });
+}
+
+/** Lingkup unik draft sementara, juga membedakan sesi incognito dan akun. */
+export function getChatDraftScope(): string {
+  return state.tree
+    ? `${activeReferenceScope}:leaf:${state.tree.activeLeafId ?? "root"}`
+    : activeReferenceScope;
+}
+
+export function isChatArtifactActive(artifact: Record<string, unknown>, scope: string): boolean {
+  return (
+    scope === getChatDraftScope() &&
+    state.messages.some((message) => message.artifacts?.includes(artifact))
+  );
+}
+
+export function suggestArtifactDraft(text: string, scope: string): void {
+  if (scope !== activeReferenceScope) return;
+  publishArtifactDraft({ text, scope });
+}
+
+export function askAiAboutAttachment(options: {
+  message: string;
+  fileUrl: string;
+  name: string;
+  openWidget?: boolean;
+}) {
+  setState({
+    ...state,
+    open: options.openWidget ?? true,
+    prefill: options.message,
+    attachments: [{ file: null, url: options.fileUrl, name: options.name }],
+  });
+}
+
+/**
+ * Jeda buatan (ms) per frame token SSE sebelum melanjutkan ke frame
+ * berikutnya, supaya teks jawaban AI tidak muncul secepat kedatangan
+ * jaringan -- reveal terasa lebih pelan & mudah diikuti mata.
+ */
+const PREFERENCE_TOAST_LABELS = {
+  saved: "Preferensi disimpan",
+  undo: "Urungkan",
+  undone: "Preferensi dikembalikan",
+  undoFailed: "Tidak bisa mengurungkan: preferensi sudah berubah",
+};
+
+const TOKEN_REVEAL_DELAY_MS = 30;
+
+/** Versi lama yang dibawa ke pesan bot berikutnya (diisi retry, dikonsumsi saat pesan bot dibuat). */
+let versionCarry: { versions: ResponseVersion[]; versionNumber: number } | null = null;
+
+function consumeVersionCarry(): Partial<ChatMessage> {
+  const carry = versionCarry;
+  versionCarry = null;
+  return carry ? { versions: carry.versions, versionNumber: carry.versionNumber } : {};
+}
+
+async function runStream(params: {
+  regenerateOf?: string;
+  editOf?: string;
+  text: string;
+  userName: string;
+  botMessageId: string;
+  errorText: string;
+  attachments: ChatAttachment[];
+  fileReferences: string[];
+  repairHint?: RepairHint;
+}): Promise<boolean> {
+  const wasIncognito = state.incognito;
+  const wasNewConversation = !wasIncognito && !state.conversationId;
+  const startedAt = Date.now();
+  const controller = new AbortController();
+  const run: ChatRun = {
+    id: uid(),
+    referenceScope: activeReferenceScope,
+    controller,
+    attached: true,
+    incognito: wasIncognito,
+    conversationId: wasIncognito ? null : state.conversationId,
+    slice: null,
+  };
+  runs.set(run.id, run);
+  syncLiveConversationIds();
+  try {
+    let finalText = "";
+    let finalCleanText = "";
+    let latestFileUris = params.fileReferences;
+    let segmentAcc = emptyAccumulator();
+    let sawFinal = false;
+    let pausedForInput = false;
+    const stages: string[] = [];
+    const outlineGate = new ResponseOutlineGate();
+    patchRunMessage(run, params.botMessageId, {
+      responseOutline: undefined,
+      renderKey:
+        sliceOf(run).messages.find((message) => message.id === params.botMessageId)?.renderKey ??
+        params.botMessageId,
+    });
+    const fileObjects = params.attachments
+      .map((attachment) => attachment.file)
+      .filter((file): file is File => file !== null);
+    const fileUrl = params.attachments.find((attachment) => attachment.url)?.url ?? null;
+    let completionEffectsApplied = false;
+    const completeEffects = () => {
+      if (run.revoked || completionEffectsApplied) return;
+      completionEffectsApplied = true;
+      if (wasIncognito) {
+        // Sebelum membuka composer: riwayat giliran ini sudah siap untuk pesan berikutnya.
+        if (run.attached) {
+          setState({
+            ...state,
+            incognitoHistory: [
+              ...state.incognitoHistory,
+              { role: "user", text: params.text },
+              { role: "model", text: finalCleanText || finalText },
+            ],
+            pending: false,
+            attachments: [],
+            fileReferences: latestFileUris,
+          });
+        }
+      } else {
+        applySlice(run, { pending: false, fileReferences: latestFileUris });
+        if (run.attached) setState({ ...state, attachments: [] });
+      }
+    };
+    for await (const frame of streamChat({
+      message: params.text,
+      conversationId: wasIncognito ? null : state.conversationId,
+      incognito: wasIncognito,
+      history: wasIncognito ? state.incognitoHistory : undefined,
+      userName: params.userName,
+      files: fileObjects,
+      fileUrl,
+      fileReferences: params.fileReferences,
+      repairHint: params.repairHint,
+      regenerateOf: params.regenerateOf,
+      editOf: params.editOf,
+      signal: controller.signal,
+    })) {
+      if (run.revoked) break;
+      // Sesudah final hanya frame chip dan catatan Explain yang boleh memperbarui pesan.
+      if (run.finalized && frame.type !== "follow_ups" && frame.type !== "explain_notes") continue;
+      const responseOutline = outlineGate.receive(frame);
+      if (responseOutline) patchRunMessage(run, params.botMessageId, { responseOutline });
+      if (frame.type === "status") {
+        if (
+          frame.conversation_id &&
+          !wasIncognito &&
+          run.conversationId !== frame.conversation_id
+        ) {
+          // Percakapan baru: id diketahui sejak frame pertama, supaya stream yang terlepas bisa dipasang kembali.
+          run.conversationId = frame.conversation_id;
+          applySlice(run, { conversationId: frame.conversation_id });
+        }
+        stages.push(frame.stage);
+        patchRunMessage(run, params.botMessageId, { stages: [...stages] });
+      } else if (
+        frame.type === "segment_start" ||
+        frame.type === "segment_delta" ||
+        frame.type === "segment_complete"
+      ) {
+        // Protokol v2: urutan teks -> visual -> teks dipertahankan; elemen terstruktur hanya muncul setelah divalidasi penuh.
+        segmentAcc = applySegmentEvent(segmentAcc, frame);
+        finalText = flattenMarkdown(segmentAcc.segments);
+        patchRunMessage(run, params.botMessageId, {
+          streamStatus: "partial",
+          segments: segmentAcc.segments,
+          protocolVersion: 2,
+          text: finalText,
+          artifacts: segmentAcc.artifacts.length > 0 ? segmentAcc.artifacts : undefined,
+        });
+        if (
+          frame.type === "segment_complete" &&
+          (frame.artifact as { type?: string } | undefined)?.type === "suggestions"
+        ) {
+          const items = (frame.artifact as { items?: unknown }).items;
+          if (Array.isArray(items))
+            patchRunMessage(run, params.botMessageId, { suggestions: items as FileSuggestion[] });
+        }
+        if (frame.type === "segment_delta") {
+          await new Promise((resolve) => setTimeout(resolve, TOKEN_REVEAL_DELAY_MS));
+        }
+      } else if (frame.type === "token") {
+        finalText += frame.text;
+        patchRunMessage(run, params.botMessageId, { text: finalText, streamStatus: "partial" });
+        await new Promise((resolve) => setTimeout(resolve, TOKEN_REVEAL_DELAY_MS));
+      } else if (frame.type === "attachments") {
+        // Backend menyimpan lampiran: tile di bubble jadi bisa diklik tanpa muat ulang.
+        const lastRequest = sliceOf(run).lastRequest;
+        const userMessageId =
+          lastRequest?.botMessageId === params.botMessageId ? lastRequest.userMessageId : undefined;
+        const userMessage = sliceOf(run).messages.find((message) => message.id === userMessageId);
+        if (userMessage?.attachments) {
+          const pool = [...frame.items];
+          patchRunMessage(run, userMessage.id, {
+            attachments: userMessage.attachments.map((attachment) => {
+              const at = pool.findIndex((item) => item.name === attachment.name);
+              if (at < 0) return attachment;
+              const [item] = pool.splice(at, 1);
+              return item.stored && item.file_id
+                ? { ...attachment, fileId: item.file_id }
+                : attachment;
+            }),
+          });
+        }
+      } else if (frame.type === "artifacts") {
+        const items = frame.artifacts;
+        const suggestionsItem = items.find(
+          (item) => (item as { type?: string })?.type === "suggestions",
+        ) as { type?: string; items?: unknown } | undefined;
+        const rest = items.filter((item) => (item as { type?: string })?.type !== "suggestions");
+        if (suggestionsItem && Array.isArray(suggestionsItem.items)) {
+          patchRunMessage(run, params.botMessageId, {
+            suggestions: suggestionsItem.items as FileSuggestion[],
+          });
+        }
+        if (rest.length > 0) {
+          patchRunMessage(run, params.botMessageId, { artifacts: rest });
+        }
+      } else if (frame.type === "ask_user_question") {
+        const askQuestions = sanitizeAskUserQuestions(frame.questions);
+        if (askQuestions.length === 0) {
+          // Argumen model tidak layak tampil: jangan menjeda giliran (kartu kosong/crash), akhiri dengan teks yang ada.
+          patchRunMessage(run, params.botMessageId, {
+            streaming: false,
+            text: finalText,
+            streamStatus: "final",
+          });
+        } else {
+          pausedForInput = true;
+          patchRunMessage(run, params.botMessageId, {
+            streaming: false,
+            text: finalText,
+            streamStatus: "awaiting_input",
+          });
+          applySlice(run, {
+            activeQuestion: {
+              pendingId: frame.pending_id,
+              conversationId: frame.conversation_id ?? sliceOf(run).conversationId ?? "",
+              botMessageId: params.botMessageId,
+              questions: askQuestions,
+              pinned: false,
+            },
+          });
+        }
+      } else if (frame.type === "preference_saved") {
+        // Phase 9: backend menyimpan preferensi eksplisit-stabil; beri tahu non-blocking + Undo.
+        notifyPreferenceSaved(frame, PREFERENCE_TOAST_LABELS);
+      } else if (frame.type === "error") {
+        // Isi parsial yang sudah diterima dipertahankan; error tampil sebagai status "gagal", bukan mengganti jawaban.
+        const hasPartial = finalText.trim().length > 0;
+        patchRunMessage(run, params.botMessageId, {
+          ...(hasPartial ? { errorMessage: frame.message } : { text: frame.message, error: true }),
+          streamStatus: "failed",
+          streaming: false,
+          durationMs: Date.now() - startedAt,
+        });
+        applySlice(run, { pending: false });
+        return false;
+      } else if (frame.type === "done") {
+        sawFinal = isValidFinalFrame(frame);
+        finalCleanText = frame.message ?? finalText;
+        const completedAt = frame.created_at ? Date.parse(frame.created_at) : Number.NaN;
+        const completionTimePatch =
+          frame.created_at && Number.isFinite(completedAt)
+            ? { createdAt: completedAt, createdAtIso: frame.created_at }
+            : { createdAt: Date.now() };
+        // Segmen dari frame yang tidak final tervalidasi tidak dipakai (jangan tampilkan isi yang belum lengkap sebagai jawaban).
+        const finalSegments =
+          sawFinal &&
+          (frame.protocol_version ?? 1) >= 2 &&
+          Array.isArray(frame.segments) &&
+          frame.segments.length > 0 &&
+          frame.segments.every(isValidSegment)
+            ? frame.segments
+            : undefined;
+        patchRunMessage(run, params.botMessageId, {
+          id: frame.message_id ?? params.botMessageId,
+          text: finalCleanText,
+          streaming: false,
+          prompt: params.text,
+          durationMs: Date.now() - startedAt,
+          ...completionTimePatch,
+          sources: frame.sources ?? undefined,
+          webSources: frame.web_sources ?? undefined,
+          images: frame.images ?? undefined,
+          model: frame.model ?? undefined,
+          route: frame.route ?? undefined,
+          memoryUsed: frame.memory_used ?? undefined,
+          streamStatus: sawFinal ? "final" : "failed",
+          followUpsState: initialFollowUpsState(sawFinal, wasIncognito, finalCleanText),
+          errorMessage: sawFinal ? undefined : "Jawaban tidak lengkap atau tidak valid.",
+          // Frame v1 (server lama atau setelah resume) menghapus segmen sementara: render kembali lewat adapter legacy.
+          segments: finalSegments,
+          protocolVersion: finalSegments ? 2 : 1,
+          ...(finalSegments && frame.artifacts ? { artifacts: frame.artifacts } : {}),
+        });
+        const elapsedMs = Date.now() - startedAt;
+        if (elapsedMs > 5000 && typeof document !== "undefined" && document.hidden) {
+          notifyResponseReady({
+            title: "TasKU Buddy",
+            body: truncateAnswerSnippet(finalCleanText || finalText),
+            messageId: frame.message_id ?? params.botMessageId,
+          });
+        }
+        const doneRequest = sliceOf(run).lastRequest;
+        if (frame.message_id && doneRequest?.botMessageId === params.botMessageId) {
+          applySlice(run, {
+            lastRequest: {
+              ...doneRequest,
+              messageId: frame.message_id,
+              botMessageId: frame.message_id,
+            },
+          });
+        }
+        if (!wasIncognito && frame.conversation_id) {
+          run.conversationId = frame.conversation_id;
+          applySlice(run, { conversationId: frame.conversation_id });
+        }
+        if (frame.file_uris && frame.file_uris.length > 0) {
+          latestFileUris = frame.file_uris;
+        }
+        if (wasNewConversation && frame.conversation_id) {
+          setTimeout(() => {
+            void refreshConversationList();
+          }, 4000);
+        }
+        // Backend memulihkan arsip saat menerima pesan; FE hanya membaca hasilnya.
+        if (!wasIncognito && run.attached && state.activeConversation?.archived)
+          void refreshConversationList();
+        if (sawFinal) {
+          startFollowUpTail(run, frame.message_id ?? params.botMessageId);
+          completeEffects();
+        }
+      } else if (frame.type === "follow_ups") {
+        if (!run.finalized || (frame.message_id && frame.message_id !== run.finalMessageId))
+          continue;
+        if (
+          sliceOf(run).messages.find((message) => message.id === run.finalMessageId)
+            ?.followUpsState !== "waiting"
+        )
+          continue;
+        patchRunMessage(run, run.finalMessageId!, {
+          followUps: frame.items,
+          followUpsState: "received",
+        });
+        finishFollowUpTail(run);
+      } else if (frame.type === "explain_notes") {
+        if (!run.finalized || (frame.message_id && frame.message_id !== run.finalMessageId))
+          continue;
+        const notes = parseExplainNotes(frame.notes);
+        if (notes.length > 0) patchRunMessage(run, run.finalMessageId!, { explainNotes: notes });
+      }
+    }
+    if (!sawFinal && !pausedForInput) {
+      // Stream berakhir tanpa event final tervalidasi (koneksi putus/ditutup server): jangan tampil selesai.
+      patchRunMessage(run, params.botMessageId, {
+        streaming: false,
+        streamStatus:
+          sliceOf(run).messages.find((m) => m.id === params.botMessageId)?.streamStatus === "failed"
+            ? "failed"
+            : "interrupted",
+        durationMs: Date.now() - startedAt,
+      });
+      applySlice(run, { pending: false });
+      return false;
+    }
+    completeEffects();
+    return true;
+  } catch (err) {
+    if (run.finalized) {
+      finishFollowUpTail(run);
+      return true;
+    }
+    if (err instanceof ChatUploadError) {
+      rollbackRejectedUpload(run, params, err);
+      return false;
+    }
+    const wasAborted = err instanceof DOMException && err.name === "AbortError";
+    if (wasAborted) {
+      patchRunMessage(run, params.botMessageId, {
+        streaming: false,
+        cancelled: true,
+        streamStatus: "cancelled",
+        durationMs: Date.now() - startedAt,
+      });
+    } else {
+      const partial = sliceOf(run)
+        .messages.find((m) => m.id === params.botMessageId)
+        ?.text.trim();
+      patchRunMessage(
+        run,
+        params.botMessageId,
+        partial
+          ? { errorMessage: params.errorText, streaming: false, streamStatus: "interrupted" }
+          : { text: params.errorText, error: true, streaming: false, streamStatus: "failed" },
+      );
+    }
+    applySlice(run, { pending: false });
+    return false;
+  } finally {
+    finishFollowUpTail(run);
+    runs.delete(run.id);
+    syncLiveConversationIds();
+    // Baca jalur kanonik setelah tail: hormati CAS backend dan pergantian cabang tab lain.
+    if (
+      !wasIncognito &&
+      run.finalized &&
+      run.attached &&
+      run.conversationId &&
+      state.conversationId === run.conversationId &&
+      !state.pending &&
+      !state.treeBusy
+    )
+      void refreshTreeMessages(run.conversationId, run.finalMessageId);
+  }
+}
+
+/** Batalkan stream yang sedang berjalan (no-op kalau tidak ada). */
+export function cancelStream() {
+  attachedRun()?.controller.abort();
+}
+
+function describeAttachments(list: ChatAttachment[]): MessageAttachment[] {
+  return list.map((attachment) => {
+    const mimeType = attachment.file?.type || null;
+    const isImage = Boolean(attachment.file && mimeType?.startsWith("image/"));
+    return {
+      name: attachment.name ?? attachment.file?.name ?? "file",
+      mimeType,
+      size: attachment.file?.size,
+      originalSize: attachment.originalSize,
+      previewUrl: isImage && attachment.file ? URL.createObjectURL(attachment.file) : undefined,
+    };
+  });
+}
+
+export async function sendChatMessage(options: {
+  text: string;
+  userName: string;
+  localAnswer?: () => { text: string; results?: Reminder[] } | null;
+  errorText: string;
+  repairHint?: RepairHint;
+}): Promise<boolean> {
+  const text = options.text.trim();
+  if (
+    researchSession.isBusy(state.conversationId) ||
+    (!text && state.attachments.length === 0) ||
+    state.pending ||
+    state.treeBusy ||
+    state.treeStale ||
+    (editOperation && isCurrent(editOperation))
+  )
+    return false;
+  // File yang bermasalah (mis. terlalu besar) memblokir pengiriman; composer tetap utuh.
+  if (state.attachments.some((attachment) => attachment.issue || attachment.compressing))
+    return false;
+  abortFinalizedRuns();
+  ++sessionEpoch; // Kirim membatalkan load yang masih menunggu, termasuk resume init.
+  const ticket = sessionTicket();
+  requestNotificationPermissionOnce();
+  if (state.activeQuestion?.pinned) {
+    await closeActiveQuestion();
+    if (!isCurrent(ticket)) return false;
+  }
+  const local = options.localAnswer?.();
+  if (local) {
+    setState({
+      ...state,
+      messages: [
+        ...state.messages,
+        { id: uid(), role: "user", text, createdAt: Date.now() },
+        {
+          id: uid(),
+          role: "bot",
+          text: local.text,
+          results: local.results,
+          createdAt: Date.now(),
+          streamStatus: "final",
+          source: "local",
+          ...consumeVersionCarry(),
+        },
+      ],
+      pending: false,
+      attachments: [],
+    });
+    return true;
+  }
+  const userMessageId = uid();
+  const botMessageId = uid();
+  const currentAttachments = state.attachments;
+  // File baru menggantikan konteks file lama: backend memakai file_references BILA ADA
+  // dan mengabaikan file yang baru diunggah, jadi referensi lama tidak ikut dikirim.
+  const currentFileReferences = currentAttachments.length > 0 ? [] : state.fileReferences;
+  const messageAttachments = describeAttachments(currentAttachments);
+  const attachmentNames = messageAttachments.map((attachment) => attachment.name);
+  setState({
+    ...state,
+    messages: [
+      ...state.messages,
+      {
+        id: userMessageId,
+        role: "user",
+        text,
+        createdAt: Date.now(),
+        fileNames: attachmentNames.length > 0 ? attachmentNames : undefined,
+        attachments: messageAttachments.length > 0 ? messageAttachments : undefined,
+      },
+      {
+        id: botMessageId,
+        role: "bot",
+        text: "",
+        createdAt: Date.now(),
+        streaming: true,
+        streamStatus: "generating",
+        ...consumeVersionCarry(),
+      },
+    ],
+    pending: true,
+    // Komposer bersih sejak pesan dikirim; konteks file tetap lewat fileReferences.
+    attachments: [],
+    fileReferences: currentFileReferences,
+    lastRequest: {
+      messageId: botMessageId,
+      userMessageId,
+      botMessageId,
+      prompt: text,
+      fileReferences: currentFileReferences,
+      attachments: currentAttachments,
+    },
+  });
+  return runStream({
+    text,
+    userName: options.userName,
+    botMessageId,
+    errorText: options.errorText,
+    attachments: currentAttachments,
+    fileReferences: currentFileReferences,
+    repairHint: options.repairHint,
+  });
+}
+
+async function truncateAndResend(options: {
+  fromIndex: number;
+  text: string;
+  userName: string;
+  localAnswer?: () => { text: string; results?: Reminder[] } | null;
+  errorText: string;
+  repairHint?: RepairHint;
+  recoverAttachments?: MessageAttachment[];
+  attachments?: ChatAttachment[];
+  fileReferences?: string[];
+  carry?: NonNullable<typeof versionCarry>;
+  onFailure?: (
+    reason: "attachment_expired" | "scope_changed" | "delete_failed" | "send_failed",
+    name?: string,
+  ) => void;
+}): Promise<boolean> {
+  if (
+    !options.text.trim() ||
+    researchSession.isBusy(state.conversationId) ||
+    state.pending ||
+    options.fromIndex < 0 ||
+    (editOperation && isCurrent(editOperation))
+  )
+    return false;
+  abortFinalizedRuns();
+  ++sessionEpoch;
+  const ticket = sessionTicket();
+  editOperation = ticket;
+  const conversationId = state.conversationId;
+  const incognito = state.incognito;
+  const messagesBefore = state.messages;
+  const cutoffMessage = messagesBefore[options.fromIndex];
+  let recoveredAttachments: ChatAttachment[] | undefined;
+  let cutoffIso = cutoffMessage?.createdAtIso;
+  let attachmentFailure: { name?: string } | null = null;
+  try {
+    const ready = await prepareScopedEdit({
+      isCurrent: () =>
+        isCurrent(ticket) && state.messages[options.fromIndex]?.id === cutoffMessage?.id,
+      prepare: async () => {
+        if (!cutoffMessage) throw new Error("Edit target missing");
+        if (options.recoverAttachments?.length) {
+          const recovered = await recoverMessageAttachments(options.recoverAttachments);
+          if (!recovered.ok) {
+            attachmentFailure = { name: recovered.name };
+            throw new Error("Attachment unavailable");
+          }
+          recoveredAttachments = recovered.attachments;
+          if (!isCurrent(ticket)) return;
+        }
+        if (!incognito && conversationId && !cutoffIso) {
+          const occurrence = messagesBefore
+            .slice(0, options.fromIndex)
+            .filter((m) => m.role === "user" && m.text === cutoffMessage.text).length;
+          const rows = await listMessages(conversationId);
+          cutoffIso = rows.filter((r) => r.role === "user" && r.content === cutoffMessage.text)[
+            occurrence
+          ]?.created_at;
+          if (!cutoffIso) throw new Error("Persisted edit target missing");
+        }
+        if (
+          (recoveredAttachments ?? options.attachments ?? state.attachments).some(
+            (attachment) => attachment.issue || attachment.compressing,
+          )
+        )
+          throw new Error("Attachment blocked");
+      },
+      remove: async () => {
+        if (!incognito && conversationId && cutoffIso)
+          await deleteMessagesFrom(conversationId, cutoffIso);
+      },
+    });
+    if (ready !== "ready") {
+      const failedAttachment = attachmentFailure as { name?: string } | null;
+      options.onFailure?.(
+        ready === "scope_changed" ? ready : failedAttachment ? "attachment_expired" : ready,
+        failedAttachment?.name,
+      );
+      toast.error(
+        foundationError(
+          ready === "scope_changed" ? "bot.editScopeChanged" : "bot.editDeleteFailed",
+        ),
+      );
+      return false;
+    }
+    // Tampilan belum dipotong sebelum penghapusan berhasil, sehingga snapshot
+    // percakapan lama tidak pernah dipulihkan ke percakapan lain.
+    setState({
+      ...state,
+      messages: state.messages.slice(0, options.fromIndex),
+      attachments: recoveredAttachments ?? options.attachments ?? state.attachments,
+      fileReferences: options.fileReferences ?? state.fileReferences,
+      incognitoHistory: incognito
+        ? state.incognitoHistory.slice(0, options.fromIndex)
+        : state.incognitoHistory,
+    });
+    versionCarry = options.carry ?? null;
+    if (editOperation === ticket) editOperation = null;
+    const sent = await sendChatMessage({
+      text: options.text,
+      userName: options.userName,
+      localAnswer: options.localAnswer,
+      errorText: options.errorText,
+      repairHint: options.repairHint,
+    });
+    if (!sent) options.onFailure?.("send_failed");
+    return sent;
+  } finally {
+    if (editOperation === ticket) editOperation = null;
+  }
+}
+
+async function recoverMessageAttachments(
+  attachments: MessageAttachment[],
+): Promise<{ ok: true; attachments: ChatAttachment[] } | { ok: false; name?: string }> {
+  const recovered: ChatAttachment[] = [];
+  for (const attachment of attachments) {
+    if (!attachment.fileId) return { ok: false, name: attachment.name };
+    const downloaded = await downloadChatFile(attachment.fileId);
+    if ("error" in downloaded) return { ok: false, name: attachment.name };
+    recovered.push({
+      file: new File([downloaded.blob], attachment.name, {
+        type: attachment.mimeType ?? downloaded.blob.type ?? "application/octet-stream",
+      }),
+      url: null,
+      name: attachment.name,
+    });
+  }
+  return { ok: true, attachments: recovered };
+}
+
+/** Hasil read tidak boleh mengganti stream, kartu aktif atau tujuan yang berubah selama await. */
+async function refreshTreeMessages(conversationId: string, completedMessageId?: string) {
+  if (
+    !treeOptIn() ||
+    state.activeQuestion ||
+    state.treeBusy ||
+    state.pending ||
+    [...runs.values()].some((run) => run.conversationId === conversationId)
+  )
+    return;
+  const ticket = sessionTicket();
+  const readId = ++treeReadId;
+  try {
+    const loaded = await readConversationChat(conversationId);
+    const restored = await withRestoredQuestion(conversationId, loaded.messages, loaded.tree);
+    if (
+      readId !== treeReadId ||
+      !loaded.tree ||
+      !isCurrent(ticket) ||
+      state.conversationId !== conversationId ||
+      state.pending ||
+      state.treeBusy ||
+      state.activeQuestion
+    )
+      return;
+    const leafChanged = state.tree?.activeLeafId !== loaded.tree.activeLeafId;
+    const messages = restored.messages.map((node) => {
+      const previous = state.messages.find((message) => message.id === node.id);
+      return {
+        ...node,
+        renderKey: previous?.renderKey,
+        followUps: previous?.followUps,
+        followUpsState: previous?.followUpsState,
+        durationMs: previous?.durationMs,
+        memoryUsed: previous?.memoryUsed,
+      };
+    });
+    setState({
+      ...state,
+      messages,
+      tree: loaded.tree,
+      treeStale: Boolean(restored.treeStale),
+      activeQuestion: restored.activeQuestion,
+      lastRequest: null,
+      fileReferences:
+        leafChanged && loaded.tree.activeLeafId !== completedMessageId ? [] : state.fileReferences,
+    });
+  } catch {
+    if (readId === treeReadId && isCurrent(ticket)) {
+      // Pulih senyap di latar (syncTreeRecovery); toast/banner baru muncul bila percobaan habis.
+      setState({ ...state, treeStale: Boolean(state.tree) });
+    }
+  }
+}
+
+export async function selectConversationBranch(messageId: string): Promise<boolean> {
+  if (
+    researchSession.isBusy(state.conversationId) ||
+    !state.tree ||
+    state.incognito ||
+    state.pending ||
+    state.treeBusy ||
+    state.treeStale ||
+    state.activeQuestion ||
+    !state.tree.nodes.some((node) => node.id === messageId)
+  )
+    return false;
+  abortFinalizedRuns();
+  ++sessionEpoch;
+  ++treeReadId;
+  const ticket = sessionTicket();
+  const id = state.tree.conversationId;
+  setState({ ...state, treeBusy: true });
+  try {
+    await activateTreeBranch(id, messageId);
+    if (!isCurrent(ticket)) return false;
+    const loaded = await readConversationChat(id);
+    if (!isCurrent(ticket)) return false;
+    if (!loaded.tree) throw new TreeUnavailableError();
+    const restored = await withRestoredQuestion(id, loaded.messages, loaded.tree);
+    if (!isCurrent(ticket)) return false;
+    // Referensi Gemini sebelumnya dapat berasal dari cabang lain; pulihkan lampiran melalui row saat diperlukan.
+    setState({
+      ...state,
+      messages: restored.messages,
+      tree: loaded.tree,
+      activeQuestion: restored.activeQuestion,
+      treeStale: Boolean(restored.treeStale),
+      lastRequest: null,
+      fileReferences: [],
+      prefill: null,
+    });
+    return !restored.treeStale;
+  } catch (error) {
+    if (isCurrent(ticket)) {
+      setState({ ...state, treeStale: true });
+      toast.error(
+        foundationError(
+          error instanceof TreeUnavailableError ? "bot.treeUnavailable" : "bot.treeLoadFailed",
+        ),
+      );
+    }
+    return false;
+  } finally {
+    if (isCurrent(ticket)) setState({ ...state, treeBusy: false });
+  }
+}
+
+export async function forkConversationAt(messageId: string): Promise<boolean> {
+  if (
+    researchSession.isBusy(state.conversationId) ||
+    !state.tree ||
+    state.incognito ||
+    state.pending ||
+    state.treeBusy ||
+    state.treeStale ||
+    state.activeQuestion ||
+    !state.tree.nodes.some((node) => node.id === messageId)
+  )
+    return false;
+  ++sessionEpoch;
+  const ticket = sessionTicket();
+  const id = state.tree.conversationId;
+  setState({ ...state, treeBusy: true });
+  try {
+    const fork = await forkTreeConversation(id, messageId);
+    if (!isCurrent(ticket)) return false;
+    if (!fork.attachmentsCopied) toast.info(foundationError("bot.treeForkFiles"));
+    // Lepas lock sebelum loadConversation mengambil ticket sendiri.
+    setState({ ...state, treeBusy: false });
+    await loadConversation(fork.conversationId);
+    void refreshConversationList();
+    return state.conversationId === fork.conversationId;
+  } catch (error) {
+    if (isCurrent(ticket))
+      toast.error(
+        foundationError(
+          error instanceof TreeUnavailableError ? "bot.treeUnavailable" : "bot.treeLoadFailed",
+        ),
+      );
+    return false;
+  } finally {
+    if (isCurrent(ticket)) setState({ ...state, treeBusy: false });
+  }
+}
+
+/** Tree edit/regenerate hanya memotong PROYEKSI UI; tidak menghapus row database. */
+async function resendTreeMessage(options: {
+  messageId: string;
+  newText?: string;
+  edit: boolean;
+  userName: string;
+  errorText: string;
+  repairHint?: RepairHint;
+}): Promise<EditAndResendResult> {
+  const tree = state.tree;
+  if (
+    researchSession.isBusy(state.conversationId) ||
+    !tree ||
+    state.incognito ||
+    state.pending ||
+    state.treeBusy ||
+    state.treeStale ||
+    state.activeQuestion
+  )
+    return { ok: false, reason: "send_failed" };
+  const target = tree.nodes.find((node) => node.id === options.messageId);
+  const user = options.edit ? target : tree.nodes.find((node) => node.id === target?.parentId);
+  if (!target || target.role !== (options.edit ? "user" : "bot") || user?.role !== "user")
+    return { ok: false, reason: "send_failed" };
+  const text = options.edit ? (options.newText?.trim() ?? "") : user.text;
+  if (options.edit && !text) return { ok: false, reason: "send_failed" };
+  abortFinalizedRuns();
+  ++sessionEpoch;
+  const ticket = sessionTicket();
+  editOperation = ticket;
+  setState({ ...state, treeBusy: true });
+  try {
+    const recovered = await recoverMessageAttachments(user.attachments ?? []);
+    if (!isCurrent(ticket)) return { ok: false, reason: "scope_changed" };
+    if (!recovered.ok) return { ok: false, reason: "attachment_expired", name: recovered.name };
+    const prefix = treePath(tree, options.edit ? user.parentId : user.id);
+    const botMessageId = uid();
+    const userMessageId = options.edit ? uid() : user.id;
+    setState({
+      ...state,
+      treeBusy: false,
+      pending: true,
+      messages: [
+        ...prefix,
+        ...(options.edit
+          ? [{ ...user, id: userMessageId, text, createdAt: Date.now(), createdAtIso: undefined }]
+          : []),
+        {
+          id: botMessageId,
+          role: "bot",
+          text: "",
+          createdAt: Date.now(),
+          streaming: true,
+          streamStatus: "generating",
+        },
+      ],
+      lastRequest: {
+        messageId: botMessageId,
+        userMessageId,
+        botMessageId,
+        prompt: text,
+        fileReferences: [],
+        attachments: recovered.attachments,
+      },
+    });
+    editOperation = null;
+    const sent = await runStream({
+      text,
+      userName: options.userName,
+      errorText: options.errorText,
+      botMessageId,
+      attachments: recovered.attachments,
+      fileReferences: [],
+      repairHint: options.repairHint,
+      ...(options.edit ? { editOf: target.id } : { regenerateOf: target.id }),
+    });
+    return sent ? { ok: true } : { ok: false, reason: "send_failed" };
+  } finally {
+    if (editOperation === ticket) editOperation = null;
+    if (isCurrent(ticket) && state.treeBusy) setState({ ...state, treeBusy: false });
+  }
+}
+
+export async function editAndResend(options: {
+  messageId: string;
+  newText: string;
+  userName: string;
+  localAnswer?: (text: string) => { text: string; results?: Reminder[] } | null;
+  errorText: string;
+}): Promise<EditAndResendResult> {
+  if (researchSession.isBusy(state.conversationId)) return { ok: false, reason: "send_failed" };
+  if (state.tree && !state.incognito) return resendTreeMessage({ ...options, edit: true });
+  const index = state.messages.findIndex(
+    (message) => message.id === options.messageId && message.role === "user",
+  );
+  if (index === -1 || state.pending) return { ok: false, reason: "attachment_expired" };
+  const message = state.messages[index];
+  const messageAttachments = message.attachments ?? [];
+  let failure: EditAndResendResult = { ok: false, reason: "send_failed" };
+  const sent = await truncateAndResend({
+    fromIndex: index,
+    text: options.newText,
+    userName: options.userName,
+    localAnswer: options.localAnswer ? () => options.localAnswer!(options.newText) : undefined,
+    errorText: options.errorText,
+    recoverAttachments: messageAttachments,
+    onFailure: (reason, name) => {
+      failure = { ok: false, reason, name };
+    },
+  });
+  return sent ? { ok: true } : failure;
+}
+
+export async function retryChatMessage(options: {
+  messageId: string;
+  userName: string;
+  localAnswer?: (prompt: string) => { text: string; results?: Reminder[] } | null;
+  errorText: string;
+}): Promise<boolean> {
+  if (researchSession.isBusy(state.conversationId)) return false;
+  if (state.tree && !state.incognito)
+    return (await resendTreeMessage({ ...options, edit: false })).ok;
+  const request = state.lastRequest;
+  if (!request || request.botMessageId !== options.messageId || state.pending) return false;
+  const userIndex = state.messages.findIndex((message) => message.id === request.userMessageId);
+  if (userIndex === -1) return false;
+  // Retry membuat versi BARU dan mempertahankan versi sebelumnya (mis. gagal/terputus) secara jelas, tidak diganti diam-diam.
+  const previous = state.messages.find((message) => message.id === request.botMessageId);
+  let carry: NonNullable<typeof versionCarry> | undefined;
+  if (previous) {
+    const kept = [...(previous.versions ?? []), snapshotVersion(previous)].slice(
+      -MAX_KEPT_VERSIONS,
+    );
+    carry = { versions: kept, versionNumber: (previous.versionNumber ?? 1) + 1 };
+  }
+  // Komposer sudah dibersihkan saat kirim, jadi pulihkan lampiran/konteks file permintaan
+  // asli supaya retry mengirim ulang file yang sama.
+  const retried = await truncateAndResend({
+    fromIndex: userIndex,
+    text: request.prompt,
+    userName: options.userName,
+    localAnswer: options.localAnswer ? () => options.localAnswer!(request.prompt) : undefined,
+    errorText: options.errorText,
+    attachments: request.attachments,
+    fileReferences: request.fileReferences,
+    carry,
+  });
+  versionCarry = null; // jangan bocor ke pesan lain bila pengiriman ulang dibatalkan lebih awal
+  return retried;
+}
+
+/**
+ * Perbaikan diagram di tempat: meregenerasi jawaban TERAKHIR (versi baru, versi lama dipertahankan di sesi ini) dengan
+ * `repair_hint`; hint tidak pernah menjadi pesan user. Hanya untuk jawaban terakhir tanpa lampiran yang harus dipulihkan.
+ */
+export async function repairDiagramInPlace(options: {
+  messageId: string;
+  failedCode: string;
+  error?: string;
+  userName: string;
+  errorText: string;
+}): Promise<boolean> {
+  if (researchSession.isBusy(state.conversationId)) return false;
+  if (state.tree && !state.incognito)
+    return (
+      await resendTreeMessage({
+        ...options,
+        edit: false,
+        repairHint: { kind: "diagram", failedCode: options.failedCode, error: options.error },
+      })
+    ).ok;
+  if (state.pending) return false;
+  const botIndex = state.messages.findIndex(
+    (message) => message.id === options.messageId && message.role === "bot",
+  );
+  if (botIndex === -1 || botIndex !== state.messages.length - 1) return false;
+  const previous = state.messages[botIndex];
+  const request = state.lastRequest?.botMessageId === options.messageId ? state.lastRequest : null;
+  const userIndex = request
+    ? state.messages.findIndex((message) => message.id === request.userMessageId)
+    : botIndex - 1;
+  const userMessage = state.messages[userIndex];
+  if (!userMessage || userMessage.role !== "user") return false;
+  // Tanpa lastRequest (setelah muat ulang) lampiran tidak bisa dipulihkan di sini: jangan kirim ulang tanpa file.
+  if (!request && (userMessage.attachments?.length ?? 0) > 0) return false;
+  const kept = [...(previous.versions ?? []), snapshotVersion(previous)].slice(-MAX_KEPT_VERSIONS);
+  const carry = { versions: kept, versionNumber: (previous.versionNumber ?? 1) + 1 };
+  const repaired = await truncateAndResend({
+    fromIndex: userIndex,
+    text: request ? request.prompt : userMessage.text,
+    userName: options.userName,
+    errorText: options.errorText,
+    repairHint: { kind: "diagram", failedCode: options.failedCode, error: options.error },
+    attachments: request?.attachments,
+    fileReferences: request?.fileReferences,
+    carry,
+  });
+  versionCarry = null;
+  return repaired;
+}
+
+export async function respondToAction(options: {
+  messageId: string;
+  decisions: ActionDecisionInput[];
+}): Promise<{ ok: boolean; results?: Array<{ id: string; status: string; detail?: string }> }> {
+  if (researchSession.isBusy(state.conversationId)) return { ok: false };
+  const conversationId = state.conversationId;
+  const ticket = sessionTicket();
+  if (!conversationId) return { ok: false };
+  try {
+    const response = await submitActionResponse({
+      conversationId,
+      messageId: options.messageId,
+      decisions: options.decisions,
+    });
+    if (!isCurrent(ticket)) return { ok: false };
+    const loaded = await readConversationChat(conversationId);
+    if (!isCurrent(ticket)) return { ok: false };
+    setState({ ...state, messages: loaded.messages, tree: loaded.tree });
+    return { ok: true, results: response.results };
+  } catch {
+    return { ok: false };
+  }
+}
+
+async function runResumeStream(params: {
+  pendingId: string;
+  answers: AskUserQuestionAnswerInput[];
+  botMessageId: string;
+}): Promise<boolean> {
+  const startedAt = Date.now();
+  const controller = new AbortController();
+  const run: ChatRun = {
+    id: uid(),
+    referenceScope: activeReferenceScope,
+    controller,
+    attached: true,
+    incognito: false,
+    conversationId: state.conversationId,
+    slice: null,
+  };
+  runs.set(run.id, run);
+  syncLiveConversationIds();
+  try {
+    let finalText = "";
+    let finalCleanText = "";
+    let sawFinal = false;
+    let pausedAgain = false;
+    let segmentAcc = emptyAccumulator();
+    const stages: string[] = [];
+    const outlineGate = new ResponseOutlineGate();
+    patchRunMessage(run, params.botMessageId, {
+      responseOutline: undefined,
+      renderKey:
+        sliceOf(run).messages.find((message) => message.id === params.botMessageId)?.renderKey ??
+        params.botMessageId,
+    });
+    for await (const frame of streamAskUserResponse({
+      pendingId: params.pendingId,
+      answers: params.answers,
+      signal: controller.signal,
+    })) {
+      if (run.finalized && frame.type !== "follow_ups") continue;
+      const responseOutline = outlineGate.receive(frame);
+      if (responseOutline) patchRunMessage(run, params.botMessageId, { responseOutline });
+      if (frame.type === "status") {
+        stages.push(frame.stage);
+        patchRunMessage(run, params.botMessageId, { stages: [...stages] });
+      } else if (
+        frame.type === "segment_start" ||
+        frame.type === "segment_delta" ||
+        frame.type === "segment_complete"
+      ) {
+        segmentAcc = applySegmentEvent(segmentAcc, frame);
+        finalText = flattenMarkdown(segmentAcc.segments);
+        patchRunMessage(run, params.botMessageId, {
+          streamStatus: "partial",
+          segments: segmentAcc.segments,
+          protocolVersion: 2,
+          text: finalText,
+          artifacts: segmentAcc.artifacts.length > 0 ? segmentAcc.artifacts : undefined,
+        });
+        if (
+          frame.type === "segment_complete" &&
+          (frame.artifact as { type?: string } | undefined)?.type === "suggestions"
+        ) {
+          const items = (frame.artifact as { items?: unknown }).items;
+          if (Array.isArray(items))
+            patchRunMessage(run, params.botMessageId, { suggestions: items as FileSuggestion[] });
+        }
+        if (frame.type === "segment_delta")
+          await new Promise((resolve) => setTimeout(resolve, TOKEN_REVEAL_DELAY_MS));
+      } else if (frame.type === "token") {
+        finalText += frame.text;
+        patchRunMessage(run, params.botMessageId, { text: finalText, streamStatus: "partial" });
+        await new Promise((resolve) => setTimeout(resolve, TOKEN_REVEAL_DELAY_MS));
+      } else if (frame.type === "artifacts") {
+        const items = frame.artifacts;
+        const suggestionsItem = items.find(
+          (item) => (item as { type?: string })?.type === "suggestions",
+        ) as { type?: string; items?: unknown } | undefined;
+        const rest = items.filter((item) => (item as { type?: string })?.type !== "suggestions");
+        if (suggestionsItem && Array.isArray(suggestionsItem.items)) {
+          patchRunMessage(run, params.botMessageId, {
+            suggestions: suggestionsItem.items as FileSuggestion[],
+          });
+        }
+        if (rest.length > 0) {
+          patchRunMessage(run, params.botMessageId, { artifacts: rest });
+        }
+      } else if (frame.type === "ask_user_question") {
+        const askQuestions = sanitizeAskUserQuestions(frame.questions);
+        if (askQuestions.length === 0) {
+          // Argumen model tidak layak tampil: jangan menjeda giliran (kartu kosong/crash), akhiri dengan teks yang ada.
+          patchRunMessage(run, params.botMessageId, {
+            streaming: false,
+            text: finalText,
+            streamStatus: "final",
+          });
+        } else {
+          pausedAgain = true;
+          patchRunMessage(run, params.botMessageId, {
+            streaming: false,
+            text: finalText,
+            streamStatus: "awaiting_input",
+          });
+          applySlice(run, {
+            activeQuestion: {
+              pendingId: frame.pending_id,
+              conversationId: frame.conversation_id ?? sliceOf(run).conversationId ?? "",
+              botMessageId: params.botMessageId,
+              questions: askQuestions,
+              pinned: false,
+            },
+          });
+        }
+      } else if (frame.type === "preference_saved") {
+        // Phase 9: backend menyimpan preferensi eksplisit-stabil; beri tahu non-blocking + Undo.
+        notifyPreferenceSaved(frame, PREFERENCE_TOAST_LABELS);
+      } else if (frame.type === "error") {
+        const hasPartial = finalText.trim().length > 0;
+        patchRunMessage(run, params.botMessageId, {
+          ...(hasPartial ? { errorMessage: frame.message } : { text: frame.message, error: true }),
+          streamStatus: "failed",
+          streaming: false,
+          durationMs: Date.now() - startedAt,
+        });
+        applySlice(run, { pending: false });
+        return false;
+      } else if (frame.type === "done") {
+        sawFinal = isValidFinalFrame(frame);
+        finalCleanText = frame.message ?? finalText;
+        const finalSegments =
+          sawFinal &&
+          (frame.protocol_version ?? 1) >= 2 &&
+          Array.isArray(frame.segments) &&
+          frame.segments.length > 0 &&
+          frame.segments.every(isValidSegment)
+            ? frame.segments
+            : undefined;
+        patchRunMessage(run, params.botMessageId, {
+          id: frame.message_id ?? params.botMessageId,
+          text: finalCleanText,
+          streaming: false,
+          durationMs: Date.now() - startedAt,
+          webSources: frame.web_sources ?? undefined,
+          images: frame.images ?? undefined,
+          model: frame.model ?? undefined,
+          route: frame.route ?? undefined,
+          streamStatus: sawFinal ? "final" : "failed",
+          // Endpoint resume backend tidak pernah mengirim frame follow_ups: langsung chip aksi penuh.
+          followUpsState: "none",
+          errorMessage: sawFinal ? undefined : "Jawaban tidak lengkap atau tidak valid.",
+          // Resume v1 memakai adapter teks; v2 mempertahankan segmen final tervalidasi.
+          segments: finalSegments,
+          protocolVersion: finalSegments ? 2 : 1,
+          ...(finalSegments && frame.artifacts ? { artifacts: frame.artifacts } : {}),
+        });
+        const elapsedMs = Date.now() - startedAt;
+        if (elapsedMs > 5000 && typeof document !== "undefined" && document.hidden) {
+          notifyResponseReady({
+            title: "TasKU Buddy",
+            body: truncateAnswerSnippet(finalCleanText || finalText),
+            messageId: frame.message_id ?? params.botMessageId,
+          });
+        }
+        if (sawFinal) {
+          startFollowUpTail(run, frame.message_id ?? params.botMessageId);
+          applySlice(run, { pending: false });
+        }
+      } else if (frame.type === "follow_ups") {
+        if (!run.finalized || (frame.message_id && frame.message_id !== run.finalMessageId))
+          continue;
+        if (
+          sliceOf(run).messages.find((message) => message.id === run.finalMessageId)
+            ?.followUpsState !== "waiting"
+        )
+          continue;
+        patchRunMessage(run, run.finalMessageId!, {
+          followUps: frame.items,
+          followUpsState: "received",
+        });
+        finishFollowUpTail(run);
+      }
+    }
+    if (!sawFinal && !pausedAgain) {
+      patchRunMessage(run, params.botMessageId, {
+        streaming: false,
+        streamStatus:
+          sliceOf(run).messages.find((m) => m.id === params.botMessageId)?.streamStatus === "failed"
+            ? "failed"
+            : "interrupted",
+        durationMs: Date.now() - startedAt,
+      });
+      applySlice(run, { pending: false });
+      return false;
+    }
+    if (!run.finalized) applySlice(run, { pending: false });
+    return true;
+  } catch (err) {
+    if (run.finalized) {
+      finishFollowUpTail(run);
+      return true;
+    }
+    const wasAborted = err instanceof DOMException && err.name === "AbortError";
+    if (wasAborted) {
+      patchRunMessage(run, params.botMessageId, {
+        streaming: false,
+        cancelled: true,
+        streamStatus: "cancelled",
+        durationMs: Date.now() - startedAt,
+      });
+    } else {
+      patchRunMessage(run, params.botMessageId, {
+        text: "Maaf, terjadi kendala saat memproses jawabanmu.",
+        error: true,
+        streaming: false,
+        streamStatus: "failed",
+      });
+    }
+    applySlice(run, { pending: false });
+    return false;
+  } finally {
+    finishFollowUpTail(run);
+    runs.delete(run.id);
+    syncLiveConversationIds();
+    if (
+      run.finalized &&
+      run.attached &&
+      run.conversationId &&
+      state.conversationId === run.conversationId &&
+      !state.pending &&
+      !state.treeBusy
+    )
+      void refreshTreeMessages(run.conversationId, run.finalMessageId);
+  }
+}
+
+/** Kirim jawaban ke pertanyaan aktif (ChatAskUserQuestion), lanjutkan
+ * stream ke bubble pesan bot yang sama. */
+export async function respondToAskUserQuestion(
+  answers: AskUserQuestionAnswerInput[],
+): Promise<boolean> {
+  const question = state.activeQuestion;
+  if (
+    !question ||
+    state.pending ||
+    state.treeBusy ||
+    state.treeStale ||
+    researchSession.isBusy(state.conversationId)
+  )
+    return false;
+  ++sessionEpoch;
+  setState({
+    ...state,
+    activeQuestion: null,
+    pending: true,
+  });
+  patchMessage(question.botMessageId, { streaming: true });
+  return runResumeStream({
+    pendingId: question.pendingId,
+    answers,
+    botMessageId: question.botMessageId,
+  });
+}
+
+/** Sematkan/lepas sematan pertanyaan aktif -- saat disematkan, kartu
+ * jadi ringkasan compact dan composer boleh dipakai lagi (lihat
+ * sendChatMessage: kirim pesan lain saat disematkan akan membatalkan
+ * pertanyaan ini). */
+export function pinActiveQuestion(pinned: boolean) {
+  if (!state.activeQuestion) return;
+  setState({ ...state, activeQuestion: { ...state.activeQuestion, pinned } });
+}
+
+/** Batalkan pertanyaan aktif -- hapus baris pending_tool_calls di
+ * Supabase (best-effort, kartu tetap hilang dari UI terlepas hasilnya)
+ * lalu bersihkan state. Dipanggil langsung dari tombol close, atau
+ * otomatis dari sendChatMessage saat user kirim pesan lain sementara
+ * pertanyaan disematkan. */
+export async function closeActiveQuestion(): Promise<void> {
+  const question = state.activeQuestion;
+  if (!question) return;
+  setState({ ...state, activeQuestion: null });
+  try {
+    await deletePendingToolCall(question.pendingId);
+  } catch {
+    // Baris DB gagal terhapus tidak boleh membuat UI macet -- kartu
+    // sudah hilang dari state terlepas hasil panggilan ini.
+  }
+}

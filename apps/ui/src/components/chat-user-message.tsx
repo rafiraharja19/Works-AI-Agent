@@ -1,0 +1,220 @@
+import { type ReactNode, useEffect, useId, useRef, useState } from "react";
+import { Check, Copy, FileText, Pencil } from "lucide-react";
+import { toast } from "sonner";
+import { ChatBubble } from "@/components/chat-markdown";
+import { IconButton } from "@/components/icon-button";
+import { LinkifiedText } from "@/components/inline-link";
+import { MessageTimestamp } from "@/lib/format-message-time";
+import { useI18n } from "@/lib/i18n";
+import type { ChatMessage, EditAndResendResult } from "@/lib/chat-store";
+import { useTaskuChat } from "@/lib/use-tasku-chat";
+
+type ChatUserMessageProps = {
+  message: ChatMessage;
+  leadingAction?: ReactNode;
+  canEdit?: boolean;
+  editBlockedReason?: "unrestorable_attachments" | null;
+  initialEditing?: boolean;
+  onEditAndResend?: (messageId: string, newText: string) => Promise<boolean | EditAndResendResult>;
+};
+
+/** Bubble pesan user beserta aksi salin dan alur edit-kirim ulang. */
+export function ChatUserMessage({
+  message,
+  leadingAction,
+  canEdit: canEditOverride,
+  editBlockedReason: editBlockedReasonOverride,
+  initialEditing = false,
+  onEditAndResend,
+}: ChatUserMessageProps) {
+  const { t } = useI18n();
+  const taskuChat = useTaskuChat();
+  const [editing, setEditing] = useState(initialEditing);
+  const [draft, setDraft] = useState(message.text);
+  const [copied, setCopied] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [editError, setEditError] = useState<string | null>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const editButtonRef = useRef<HTMLButtonElement>(null);
+  const editAttachmentDescriptionId = useId();
+  const canEdit = canEditOverride ?? taskuChat.canEditMessage(message.id);
+  const editBlockedReason = editBlockedReasonOverride ?? taskuChat.editBlockedReason(message.id);
+  const attachmentEditBlocked = editBlockedReason === "unrestorable_attachments";
+  const editDisabledLabel = t("bot.editAttachmentNotStored");
+  const resend = onEditAndResend ?? taskuChat.editAndResend;
+
+  useEffect(() => {
+    if (!editing) setDraft(message.text);
+  }, [editing, message.text]);
+
+  useEffect(() => {
+    if (!editing) return;
+    const element = textareaRef.current;
+    if (!element) return;
+    element.focus();
+    element.setSelectionRange(element.value.length, element.value.length);
+  }, [editing]);
+
+  useEffect(() => {
+    const element = textareaRef.current;
+    if (!element || !editing) return;
+    element.style.height = "auto";
+    const height = Math.min(Math.max(element.scrollHeight, 88), 240);
+    element.style.height = `${height}px`;
+    element.style.overflowY = element.scrollHeight > 240 ? "auto" : "hidden";
+  }, [draft, editing]);
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(message.text);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1500);
+    } catch {
+      toast.error(t("bot.copyFailed"));
+    }
+  };
+
+  const cancel = () => {
+    setDraft(message.text);
+    setEditError(null);
+    setEditing(false);
+    window.requestAnimationFrame(() => editButtonRef.current?.focus());
+  };
+
+  const submit = async () => {
+    const nextText = draft.trim();
+    if (!nextText || submitting) return;
+    setEditError(null);
+    setSubmitting(true);
+    const result = await resend(message.id, nextText);
+    setSubmitting(false);
+    if (result === true || (typeof result === "object" && result.ok)) {
+      setEditing(false);
+      return;
+    }
+    if (typeof result === "object" && result.reason === "attachment_expired" && result.name) {
+      setEditError(t("bot.editAttachmentExpired", { name: result.name }));
+      return;
+    }
+    if (
+      typeof result === "object" &&
+      (result.reason === "scope_changed" || result.reason === "delete_failed")
+    ) {
+      setEditError(
+        t(result.reason === "scope_changed" ? "bot.editScopeChanged" : "bot.editDeleteFailed"),
+      );
+      return;
+    }
+    setEditError(t("bot.editFailed"));
+  };
+
+  if (editing) {
+    return (
+      <div className="ml-auto max-w-[88%] space-y-2 md:max-w-[78%]" data-user-message-edit="">
+        {message.attachments?.length ? (
+          <div className="rounded-lg border border-border bg-card/60 px-3 py-2">
+            <p className="mb-1 text-xs text-muted-foreground">
+              {t("bot.editAttachmentsWillResend")}
+            </p>
+            <ul className="space-y-1" aria-label={t("bot.editAttachmentsWillResend")}>
+              {message.attachments.map((attachment, index) => (
+                <li key={`${attachment.name}-${index}`} className="flex items-center gap-2 text-sm">
+                  <FileText className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                  <span className="truncate">{attachment.name}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+        <textarea
+          ref={textareaRef}
+          rows={1}
+          value={draft}
+          onChange={(event) => {
+            setDraft(event.target.value);
+            setEditError(null);
+          }}
+          onKeyDown={(event) => {
+            if (event.key === "Escape") {
+              event.preventDefault();
+              cancel();
+              return;
+            }
+            if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+              event.preventDefault();
+              void submit();
+            }
+          }}
+          aria-label={t("bot.editMessageInput")}
+          className="input-field w-full resize-none text-base motion-reduce:transition-none"
+        />
+        <p className="text-xs text-muted-foreground">
+          {t(taskuChat.tree ? "bot.treeEditNote" : "bot.editReplaceNote")}
+        </p>
+        {editError ? (
+          <p className="text-sm text-destructive-text" role="alert">
+            {editError}
+          </p>
+        ) : null}
+        <div className="flex flex-wrap justify-end gap-2">
+          <button type="button" className="btn-secondary min-h-10 rounded-lg px-3 text-sm" onClick={cancel}>
+            {t("common.cancel")}
+          </button>
+          <button
+            type="button"
+            className="btn-primary min-h-10 rounded-lg px-3 text-sm"
+            disabled={!draft.trim() || submitting}
+            onClick={() => void submit()}
+          >
+            {submitting ? t("common.processing") : t("bot.editResend")}
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="group/user-message space-y-1">
+      <ChatBubble role="user" error={message.error}>
+        <LinkifiedText text={message.text} />
+      </ChatBubble>
+      <div className="flex max-w-full flex-wrap items-center justify-end gap-1">
+        <div className="flex opacity-100 transition-opacity motion-reduce:transition-none [@media(hover:hover)]:opacity-0 group-hover/user-message:opacity-100 group-focus-within/user-message:opacity-100">
+          {leadingAction}
+          <IconButton
+            label={t("bot.copyMessage")}
+            size="sm"
+            pressed={copied}
+            onClick={() => void copy()}
+          >
+            {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
+          </IconButton>
+          {(canEdit || attachmentEditBlocked) && (
+            <IconButton
+              ref={editButtonRef}
+              label={t("bot.editMessage")}
+              size="sm"
+              aria-disabled={attachmentEditBlocked || undefined}
+              aria-describedby={attachmentEditBlocked ? editAttachmentDescriptionId : undefined}
+              tooltip={attachmentEditBlocked ? editDisabledLabel : undefined}
+              onClick={() => {
+                if (!attachmentEditBlocked) setEditing(true);
+              }}
+            >
+              <Pencil aria-hidden="true" />
+            </IconButton>
+          )}
+        </div>
+        <MessageTimestamp createdAt={message.createdAt} />
+      </div>
+      {attachmentEditBlocked ? (
+        <span id={editAttachmentDescriptionId} className="sr-only">
+          {editDisabledLabel}
+        </span>
+      ) : null}
+      <span className="sr-only" role="status" aria-live="polite">
+        {copied ? t("bot.copiedText") : ""}
+      </span>
+    </div>
+  );
+}

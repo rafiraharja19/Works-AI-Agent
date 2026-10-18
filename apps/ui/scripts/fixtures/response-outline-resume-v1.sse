@@ -1,0 +1,14 @@
+data: {"type": "status", "stage": "outlining"}
+
+data: {"type": "response_outline", "version": 1, "sections": [{"id": "definition", "title": "Pengertian", "level": 2, "kind": "definition"}, {"id": "analogy", "title": "Analogi", "level": 2, "kind": "analogy"}, {"id": "mechanism", "title": "Cara kerja", "level": 2, "kind": "steps"}, {"id": "worked_example", "title": "Contoh penerapan", "level": 2, "kind": "example"}, {"id": "common_mistakes", "title": "Kesalahan umum", "level": 2, "kind": "pitfalls"}, {"id": "next_step", "title": "Langkah berikutnya", "level": 2, "kind": "next_steps"}]}
+
+data: {"type": "status", "stage": "generating"}
+
+data: {"type": "token", "text": "## Pengertian\n\nCache menyimpan hasil sementara — tetap valid.\n\n"}
+
+data: {"type": "token", "text": "## Cara kerja\n\nAmbil hasil tersimpan bila masih berlaku."}
+
+data: {"type": "status", "stage": "saving"}
+
+data: {"type": "done", "conversation_id": "conversation-1", "message_id": "message-assistant", "model": "gemini-3.1-flash-lite", "route": "ask_user_question_resume", "sources": null, "web_sources": null, "images": null, "message": "## Pengertian\n\nCache menyimpan hasil sementara — tetap valid.\n\n## Cara kerja\n\nAmbil hasil tersimpan bila masih berlaku.", "file_uris": [], "save_failed": false}
+

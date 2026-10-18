@@ -1,0 +1,76 @@
+import { useState } from "react";
+import { useI18n } from "@/lib/i18n";
+import type { ImageResult } from "@/lib/chat-sse";
+import { ChatImageLightbox } from "@/components/chat-image-lightbox";
+
+const MAX_VISIBLE = 3;
+
+const GRID_COLS_CLASS: Record<number, string> = {
+  1: "grid-cols-1",
+  2: "grid-cols-2",
+  3: "grid-cols-3",
+};
+
+export function ChatImageGallery({ images }: { images: ImageResult[] }) {
+  const { t } = useI18n();
+  const [activeIndex, setActiveIndex] = useState<number | null>(null);
+  const [failedImageUrls, setFailedImageUrls] = useState<Set<string>>(() => new Set());
+
+  if (images.length === 0) return null;
+
+  const availableImages = images.filter((image) => !failedImageUrls.has(image.image_url));
+  if (availableImages.length === 0) return null;
+
+  const visible = availableImages.slice(0, MAX_VISIBLE);
+  const remaining = availableImages.length - visible.length;
+
+  const markImageAsFailed = (imageUrl: string) => {
+    setFailedImageUrls((current) => {
+      if (current.has(imageUrl)) return current;
+      const next = new Set(current);
+      next.add(imageUrl);
+      return next;
+    });
+  };
+
+  return (
+    <>
+      <div className={`grid gap-2 ${GRID_COLS_CLASS[visible.length]}`}>
+        {visible.map((image, index) => {
+          const isLastWithMore = index === visible.length - 1 && remaining > 0;
+          return (
+            <button
+              key={image.image_url}
+              type="button"
+              onClick={() => setActiveIndex(index)}
+              aria-label={`${t("bot.imageGalleryView")}: ${image.title}`}
+              className="relative aspect-square overflow-hidden rounded-xl transition-transform duration-200 ease-out hover:z-10 hover:scale-105 hover:shadow-lg"
+            >
+              <img
+                src={image.thumbnail_url}
+                alt={image.title}
+                className="size-full object-cover"
+                referrerPolicy="no-referrer"
+                decoding="async"
+                onError={() => markImageAsFailed(image.image_url)}
+              />
+              {isLastWithMore && (
+                <span className="absolute inset-0 flex items-center justify-center bg-[var(--overlay)] text-lg font-semibold text-white">
+                  {t("bot.imageGalleryMore", { n: String(remaining) })}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+      {activeIndex !== null && (
+        <ChatImageLightbox
+          images={availableImages}
+          index={activeIndex}
+          onIndexChange={setActiveIndex}
+          onClose={() => setActiveIndex(null)}
+        />
+      )}
+    </>
+  );
+}
