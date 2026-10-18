@@ -147,66 +147,64 @@ class StreamModeTests(unittest.TestCase):
 
 
 class PinRouterTests(unittest.TestCase):
+    """Router pin memakai SQLite :memory: sungguhan (percakapan + pesan asisten/pengguna sungguhan)."""
+
     def setUp(self):
+        from store import db
+
+        db.reset(":memory:")
+        self.addCleanup(db.close)
+        self.db = db
+        self.cid = db.insert("conversations", {})["id"]
+        self.assistant = db.insert("messages", {"conversation_id": self.cid, "role": "assistant", "content": "jawab"})["id"]
+        self.user = db.insert("messages", {"conversation_id": self.cid, "role": "user", "content": "tanya"})["id"]
         main.app.dependency_overrides[get_current_user] = lambda: {"user_id": "u1"}
         self.client = TestClient(main.app)
         self.addCleanup(main.app.dependency_overrides.clear)
 
-    def test_put_rejects_invalid_messages_before_touching_db(self):
-        with mock.patch("routers.side_chat.get_owned_message", side_effect=AssertionError("tidak boleh dipanggil")):
-            response = self.client.put(
-                "/api/conversations/c1/side-chat",
-                json={"anchor_message_id": "m1", "messages": [{"role": "system", "content": "x"}]},
-            )
-        self.assertEqual(response.status_code, 422)
+    def put(self, conversation_id=None, anchor=None, messages=None):
+        return self.client.put(
+            f"/api/conversations/{conversation_id or self.cid}/side-chat",
+            json={"anchor_message_id": anchor or self.assistant, "messages": messages if messages is not None else [{"role": "user", "content": "hai"}]},
+        )
+
+    def test_put_rejects_invalid_messages(self):
+        self.assertEqual(self.put(messages=[{"role": "system", "content": "x"}]).status_code, 422)
+        self.assertEqual(self.db.scalar("SELECT count(*) FROM side_chats"), 0)
 
     def test_put_requires_assistant_anchor(self):
-        with mock.patch("routers.side_chat.get_owned_message", return_value={"id": "m1", "role": "user"}):
-            response = self.client.put(
-                "/api/conversations/c1/side-chat",
-                json={"anchor_message_id": "m1", "messages": [{"role": "user", "content": "hai"}]},
-            )
-        self.assertEqual(response.status_code, 422)
+        self.assertEqual(self.put(anchor=self.user).status_code, 422)
+        self.assertEqual(self.db.scalar("SELECT count(*) FROM side_chats"), 0)
 
-    def test_put_foreign_conversation_is_404(self):
-        with mock.patch(
-            "routers.side_chat.get_owned_message", side_effect=HTTPException(status_code=404, detail="Percakapan atau pesan tidak ditemukan.")
-        ):
-            response = self.client.put(
-                "/api/conversations/other/side-chat",
-                json={"anchor_message_id": "m1", "messages": []},
-            )
-        self.assertEqual(response.status_code, 404)
+    def test_put_unknown_conversation_or_anchor_is_404(self):
+        self.assertEqual(self.put(conversation_id="tidak-ada").status_code, 404)
+        self.assertEqual(self.put(anchor="tidak-ada").status_code, 404)
 
-    def test_put_saves_pin_for_owner(self):
-        saved = {}
-
-        def fake_put(db, user_id, conversation_id, anchor, messages):
-            saved.update(user_id=user_id, conversation_id=conversation_id, anchor=anchor, messages=messages)
-            return {"conversation_id": conversation_id, "anchor_message_id": anchor, "messages": messages}
-
-        with mock.patch("routers.side_chat.get_owned_message", return_value={"id": "m1", "role": "assistant"}), mock.patch(
-            "routers.side_chat.side_chat.put_pin", side_effect=fake_put
-        ):
-            response = self.client.put(
-                "/api/conversations/c1/side-chat",
-                json={"anchor_message_id": "m1", "messages": [{"role": "user", "content": "hai"}]},
-            )
+    def test_put_saves_and_replaces_one_pin_per_conversation(self):
+        response = self.put()
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(saved["user_id"], "u1")
-        self.assertEqual(saved["conversation_id"], "c1")
-        self.assertEqual(response.json()["side_chat"]["anchor_message_id"], "m1")
+        pin = response.json()["side_chat"]
+        self.assertEqual((pin["conversation_id"], pin["anchor_message_id"]), (self.cid, self.assistant))
+        self.assertEqual(pin["messages"], [{"role": "user", "content": "hai"}])
+        again = self.put(messages=[{"role": "user", "content": "ganti"}, {"role": "assistant", "content": "ok"}])
+        self.assertEqual(again.json()["side_chat"]["id"], pin["id"])
+        self.assertEqual(self.db.scalar("SELECT count(*) FROM side_chats"), 1)
+        self.assertEqual(self.client.get(f"/api/conversations/{self.cid}/side-chat").json()["side_chat"]["messages"][0]["content"], "ganti")
 
-    def test_get_and_delete_check_ownership(self):
-        with mock.patch("routers.side_chat._owned_conversation", side_effect=HTTPException(status_code=404, detail="x")):
-            self.assertEqual(self.client.get("/api/conversations/other/side-chat").status_code, 404)
-            self.assertEqual(self.client.delete("/api/conversations/other/side-chat").status_code, 404)
-        with mock.patch("routers.side_chat._owned_conversation"), mock.patch(
-            "routers.side_chat.side_chat.get_pin", return_value=None
-        ), mock.patch("routers.side_chat.side_chat.delete_pin") as deleter:
-            self.assertEqual(self.client.get("/api/conversations/c1/side-chat").json(), {"side_chat": None})
-            self.assertEqual(self.client.delete("/api/conversations/c1/side-chat").json(), {"deleted": True})
-            deleter.assert_called_once()
+    def test_get_and_delete(self):
+        self.assertEqual(self.client.get(f"/api/conversations/{self.cid}/side-chat").json(), {"side_chat": None})
+        self.put()
+        self.assertEqual(self.client.delete(f"/api/conversations/{self.cid}/side-chat").json(), {"deleted": True})
+        self.assertEqual(self.client.get(f"/api/conversations/{self.cid}/side-chat").json(), {"side_chat": None})
+
+    def test_get_and_delete_unknown_conversation_are_404(self):
+        self.assertEqual(self.client.get("/api/conversations/other/side-chat").status_code, 404)
+        self.assertEqual(self.client.delete("/api/conversations/other/side-chat").status_code, 404)
+
+    def test_pin_is_removed_with_its_anchor_message(self):
+        self.put()
+        self.db.execute("DELETE FROM messages WHERE id = ?", (self.assistant,))
+        self.assertEqual(self.db.scalar("SELECT count(*) FROM side_chats"), 0)
 
 
 class PrepareTests(unittest.TestCase):

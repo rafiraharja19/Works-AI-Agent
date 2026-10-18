@@ -7,7 +7,7 @@ from auth import get_current_user
 from conversations import get_owned_message
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
-from rag import supabase
+from store import db
 
 router = APIRouter()
 
@@ -20,10 +20,7 @@ class SideChatPinRequest(BaseModel):
 
 
 def _owned_conversation(conversation_id: str, user_id: str) -> None:
-    rows = (
-        supabase.table("conversations").select("id").eq("id", conversation_id).eq("user_id", user_id).limit(1).execute()
-    )
-    if not rows.data:
+    if db.row("SELECT id FROM conversations WHERE id = ?", (conversation_id,)) is None:
         raise HTTPException(status_code=404, detail=_NOT_FOUND)
 
 
@@ -31,7 +28,7 @@ def _owned_conversation(conversation_id: str, user_id: str) -> None:
 async def read_side_chat(conversation_id: str, current_user: dict = Depends(get_current_user)) -> dict:
     user_id = current_user["user_id"]
     await asyncio.to_thread(_owned_conversation, conversation_id, user_id)
-    pin = await asyncio.to_thread(side_chat.get_pin, supabase, user_id, conversation_id)
+    pin = await asyncio.to_thread(side_chat.get_pin, user_id, conversation_id)
     return {"side_chat": pin}
 
 
@@ -50,7 +47,7 @@ async def pin_side_chat(
     anchor = await asyncio.to_thread(get_owned_message, conversation_id, body.anchor_message_id, user_id)
     if anchor.get("role") != "assistant":
         raise HTTPException(status_code=422, detail="anchor_message_id harus menunjuk jawaban asisten.")
-    pin = await asyncio.to_thread(side_chat.put_pin, supabase, user_id, conversation_id, body.anchor_message_id, messages)
+    pin = await asyncio.to_thread(side_chat.put_pin, user_id, conversation_id, body.anchor_message_id, messages)
     return {"side_chat": pin}
 
 
@@ -58,5 +55,5 @@ async def pin_side_chat(
 async def unpin_side_chat(conversation_id: str, current_user: dict = Depends(get_current_user)) -> dict:
     user_id = current_user["user_id"]
     await asyncio.to_thread(_owned_conversation, conversation_id, user_id)
-    await asyncio.to_thread(side_chat.delete_pin, supabase, user_id, conversation_id)
+    await asyncio.to_thread(side_chat.delete_pin, user_id, conversation_id)
     return {"deleted": True}

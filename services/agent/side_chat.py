@@ -13,6 +13,8 @@ import logging
 import re
 from typing import Optional
 
+from store import db
+
 logger = logging.getLogger(__name__)
 
 MAX_SIDE_TURNS = 20
@@ -102,36 +104,24 @@ def validate_pin_messages(messages: object) -> list[dict]:
     return clean
 
 
-def get_pin(db, user_id: str, conversation_id: str) -> Optional[dict]:
-    result = (
-        db.table("side_chats")
-        .select("id, conversation_id, anchor_message_id, messages, updated_at")
-        .eq("user_id", user_id)
-        .eq("conversation_id", conversation_id)
-        .limit(1)
-        .execute()
+def get_pin(user_id: str, conversation_id: str) -> Optional[dict]:
+    """Pin side chat percakapan ini (satu per percakapan); ``user_id`` tidak dipakai (satu pengguna)."""
+    return db.row(
+        "SELECT id, conversation_id, anchor_message_id, messages, updated_at FROM side_chats WHERE conversation_id = ?",
+        (conversation_id,),
     )
-    rows = result.data or []
-    return rows[0] if rows else None
 
 
-def put_pin(db, user_id: str, conversation_id: str, anchor_message_id: str, messages: list[dict]) -> dict:
-    result = (
-        db.table("side_chats")
-        .upsert(
-            {
-                "user_id": user_id,
-                "conversation_id": conversation_id,
-                "anchor_message_id": anchor_message_id,
-                "messages": messages,
-            },
-            on_conflict="user_id,conversation_id",
-        )
-        .execute()
-    )
-    rows = result.data or []
-    return rows[0] if rows else {"conversation_id": conversation_id, "anchor_message_id": anchor_message_id, "messages": messages}
+def put_pin(user_id: str, conversation_id: str, anchor_message_id: str, messages: list[dict]) -> dict:
+    """Simpan/ganti pin (upsert per percakapan) dan kembalikan barisnya."""
+    return db.row(
+        "INSERT INTO side_chats (id, conversation_id, anchor_message_id, messages, created_at, updated_at) "
+        "VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (conversation_id) DO UPDATE SET "
+        "anchor_message_id = excluded.anchor_message_id, messages = excluded.messages, updated_at = excluded.updated_at "
+        "RETURNING id, conversation_id, anchor_message_id, messages, updated_at",
+        (db.new_id(), conversation_id, anchor_message_id, db.dumps(messages), db.now_iso(), db.now_iso()),
+    )  # type: ignore[return-value]
 
 
-def delete_pin(db, user_id: str, conversation_id: str) -> None:
-    db.table("side_chats").delete().eq("user_id", user_id).eq("conversation_id", conversation_id).execute()
+def delete_pin(user_id: str, conversation_id: str) -> None:
+    db.execute("DELETE FROM side_chats WHERE conversation_id = ?", (conversation_id,))
