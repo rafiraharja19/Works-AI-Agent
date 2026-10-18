@@ -10,15 +10,15 @@
  * Satu font yang sama di Windows dan Mac untuk ASCII + box drawing + arsiran + bentuk; diunduh hanya saat dipakai.
  */
 @font-face {
-  font-family: "TasKU Diagram Mono";
-  src: url("/fonts/tasku-diagram-mono.woff2") format("woff2");
+  font-family: "Works Diagram Mono";
+  src: url("/fonts/works-diagram-mono.woff2") format("woff2");
   font-display: swap;
   font-weight: 400;
   font-style: normal;
 }
 
 /*
- * Design System - TasKU Buddy (/dev/log Editorial-Terminal Theme)
+ * Design System - Works (/dev/log Editorial-Terminal Theme)
  * 3 Tema:
  * 1. Dark (Default / Warm Brownish-Black & Amber)
  * 2. Light (Warm Beige & Terracotta)

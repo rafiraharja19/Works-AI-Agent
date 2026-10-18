@@ -22,16 +22,16 @@ flowchart LR
 Contoh bentuk objek:
 
 ```json
-{"id":"ST-POL01-001","pol":"POL-01","rules":["RULE-001","RULE-002"],"split":"dev","family":"single_fact-konversi","turns":["0,45 kilometer itu berapa meter?"],"expect":{"route_not_tasku":true,"single_fact":true,"use_headings":false}}
+{"id":"ST-POL01-001","pol":"POL-01","rules":["RULE-001","RULE-002"],"split":"dev","family":"single_fact-konversi","turns":["0,45 kilometer itu berapa meter?"],"expect":{"route_not_works":true,"single_fact":true,"use_headings":false}}
 ```
 
 `turns` berisi 1–3 pesan pengguna, termasuk pesan koreksi atau kelanjutan. Jawaban assistant tidak ditetapkan dalam korpus: bench memakai jawaban final giliran sebelumnya. Seluruh anggota satu `family` berada pada split yang sama, dengan 20–30% kasus holdout. Holdout dipilih pada family, bukan pada pesan yang mirip secara acak.
 
-Prefix family menandai kelompok khusus: `route_guard-`, `route_tasku-`, `single_fact-`, `concept_layered-`, `limits-`, dan `derivation-`. Kategori POL tetap sesuai kondisi pesan; kelompok khusus dapat beririsan lewat `expect`. Minimum masing-masing kelompok adalah 15, 8, 15, 5, 10, dan 10 kasus.
+Prefix family menandai kelompok khusus: `route_guard-`, `route_works-`, `single_fact-`, `concept_layered-`, `limits-`, dan `derivation-`. Kategori POL tetap sesuai kondisi pesan; kelompok khusus dapat beririsan lewat `expect`. Minimum masing-masing kelompok adalah 15, 8, 15, 5, 10, dan 10 kasus.
 
 | Kunci `expect` | Makna |
 |---|---|
-| `route_not_tasku` / `route_tasku` | `response_intent` berbeda dari / sama dengan `tasku_data` |
+| `route_not_works` / `route_works` | `response_intent` berbeda dari / sama dengan `works_data` |
 | `single_fact` | Hasil `_is_single_fact_lookup` yang diharapkan |
 | `use_headings` | Boolean penggunaan heading pada plan |
 | `layered` | Sedikitnya dua section dari `definition`, `analogy`, `worked_example`, `common_mistakes` |
@@ -89,7 +89,7 @@ Untuk verifikasi dengan whitelist ketat pada Phase 215, modul `compileall` dijal
 
 ## Bench live — jalankan pada phase terpisah
 
-Bench memerlukan kredensial model yang valid dari konfigurasi lokal. Autentikasi, kuota, RAG, dan akses DB/tool data dipalsukan. `incognito=true` dikirim pada setiap permintaan. Akses Supabase dijaga agar tidak ada baca/tulis nyata; router, planner, prompt, generator model, dan gate memakai implementasi produksi. Hasil route_tasku tidak membuktikan integrasi data TasKU nyata karena data dipalsukan.
+Bench memerlukan kredensial model yang valid dari konfigurasi lokal. Autentikasi, kuota, RAG, dan akses DB/tool data dipalsukan. `incognito=true` dikirim pada setiap permintaan. Akses Supabase dijaga agar tidak ada baca/tulis nyata; router, planner, prompt, generator model, dan gate memakai implementasi produksi. Hasil route_works tidak membuktikan integrasi data Works nyata karena data dipalsukan.
 
 ```powershell
 # Dari Backend/ai; perintah ini memanggil API model/web sungguhan.

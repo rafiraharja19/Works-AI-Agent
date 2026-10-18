@@ -1,4 +1,4 @@
-"""Runner baseline kualitas respons AI TasKU Buddy.
+"""Runner baseline kualitas respons AI Works.
 
 Default-nya sepenuhnya offline: fake client mengembalikan output fixture agar
 schema, check engine, sanitasi, dan report dapat diuji tanpa API/DB. Mode live

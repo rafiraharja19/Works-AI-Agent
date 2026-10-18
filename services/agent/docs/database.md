@@ -1,10 +1,10 @@
-# 🗄️ Database TasKU (Supabase)
+# 🗄️ Database Works (Supabase)
 
 Skema live diambil langsung dari project Supabase (`mcp__supabase__list_tables`) per audit 2026-09-14 -- bukan dari file migrasi lokal, karena migrasi lokal dan live **bisa berbeda** (lihat catatan di bagian bawah). Backend selalu memakai **service-role key** (`rag.py: supabase`, `auth.py: supabase_auth`) -- RLS ada di tiap tabel sebagai lapisan pertahanan kalau suatu saat diakses lewat anon/authenticated key, tapi backend sendiri WAJIB filter `user_id` eksplisit di kode karena service-role melewati RLS.
 
 ## 🗺️ Diagram Relasi (ERD)
 
-Relasi = foreign key formal pada `tasku-buddy-frontend/src/lib/db/database.types.ts` (`Relationships`, dicek 2026-10-08). Hanya kolom kunci yang ditampilkan; kolom lengkap ada di tabel di bawah. Kolom `user_id` merujuk `auth.users` (tidak digambar). `ai_response_feedback.message_id` bertipe text dan BUKAN FK.
+Relasi = foreign key formal pada `apps/ui/src/lib/db/database.types.ts` (`Relationships`, dicek 2026-10-08). Hanya kolom kunci yang ditampilkan; kolom lengkap ada di tabel di bawah. Kolom `user_id` merujuk `auth.users` (tidak digambar). `ai_response_feedback.message_id` bertipe text dan BUKAN FK.
 
 ```mermaid
 erDiagram
@@ -115,7 +115,7 @@ Ini tabel yang dibaca `rag.py` (`retrieve_reminders`/`retrieve_tasks`/`retrieve_
 
 Ini fondasi fitur "kelas/room" (route `/room/$roomId` di frontend). Dibaca oleh `tools_rooms.py` (native function-calling, read-only: `list_my_rooms`, `list_room_tasks`, `list_room_task_progress`, `list_room_submissions`). **Tidak ada tool tulis** untuk rooms lewat chat AI -- pembuatan room/task/submission terjadi lewat UI biasa (query langsung Supabase dari frontend), bukan lewat backend AI.
 
-### 5b. Tabel pendukung (diperbarui 2026-10-07; sumber: migrasi di repo `tasku-buddy-database`)
+### 5b. Tabel pendukung (diperbarui 2026-10-07; sumber: migrasi di repo `docs/reference`)
 
 | Tabel | Kolom kunci | Catatan |
 |---|---|---|
@@ -145,7 +145,7 @@ Tabel yang dapat ditulis klien dan batas kepercayaannya: [security-model.md](sec
 
 ## ⚠️ Status migrasi lokal vs live
 
-Repo `tasku-buddy-database` (`supabase/migrations/`) adalah *source of truth* yang DIMAKSUDKAN, tapi migrasi baru **tidak otomatis ter-apply** ke project Supabase live -- harus dijalankan manual (`mcp__supabase__apply_migration` atau `supabase db push`). Ini pernah menyebabkan bug nyata (kolom `messages.artifacts` belum ada di live padahal migrasinya sudah ada di repo, lihat riwayat commit `rename_messages_artifact_to_artifacts`). **Selalu cek `mcp__supabase__list_migrations` vs isi folder migrasi sebelum asumsi sebuah migrasi sudah aktif.** Per audit ini, migrasi `webapp_storage` (tabel penyimpanan artifact `web-app`, lihat memori proyek "Grup E") sudah ada sebagai file tapi **belum diterapkan ke live** -- diblokir Auto Mode classifier saat dicoba, menunggu approval manual pemilik project.
+Repo `docs/reference` (`supabase/migrations/`) adalah *source of truth* yang DIMAKSUDKAN, tapi migrasi baru **tidak otomatis ter-apply** ke project Supabase live -- harus dijalankan manual (`mcp__supabase__apply_migration` atau `supabase db push`). Ini pernah menyebabkan bug nyata (kolom `messages.artifacts` belum ada di live padahal migrasinya sudah ada di repo, lihat riwayat commit `rename_messages_artifact_to_artifacts`). **Selalu cek `mcp__supabase__list_migrations` vs isi folder migrasi sebelum asumsi sebuah migrasi sudah aktif.** Per audit ini, migrasi `webapp_storage` (tabel penyimpanan artifact `web-app`, lihat memori proyek "Grup E") sudah ada sebagai file tapi **belum diterapkan ke live** -- diblokir Auto Mode classifier saat dicoba, menunggu approval manual pemilik project.
 
 ## 🔐 Row Level Security
 

@@ -56,7 +56,7 @@ def percent() -> int:
 def bucket(user_id: str) -> int:
     """Bucket stabil 0-99 dari user_id (user yang sama selalu di kohort yang sama)."""
 
-    digest = hashlib.sha256(f"tasku-canary:{user_id}".encode("utf-8")).digest()
+    digest = hashlib.sha256(f"works-canary:{user_id}".encode("utf-8")).digest()
     return int.from_bytes(digest[:4], "big") % 100
 
 

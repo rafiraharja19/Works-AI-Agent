@@ -17,7 +17,7 @@ tercatat di sini. Menambah/mengubah variabel → perbarui tabel ini (dan [deploy
 
 | Variabel | Default | Arti |
 |---|---|---|
-| `TASKU_RELEASE_STAGE` | `foundation` di produksi | Pengunci tahap rilis berurutan: `foundation` menahan semua opt-in; `tree` hanya membuka pohon; `research` juga membuka riset; `canary` membuka canary, protokol v2, outline, dan artifact tools. Nilai kosong/tidak dikenal gagal aman ke `foundation`. Lokal/test tidak dikunci. |
+| `WORKS_RELEASE_STAGE` | `foundation` di produksi | Pengunci tahap rilis berurutan: `foundation` menahan semua opt-in; `tree` hanya membuka pohon; `research` juga membuka riset; `canary` membuka canary, protokol v2, outline, dan artifact tools. Nilai kosong/tidak dikenal gagal aman ke `foundation`. Lokal/test tidak dikunci. |
 | `AI_RESPONSE_OUTLINE` | `false` | Phase 281C-BE: metadata outline dan hint H2 kondisional dari plan rich eligible; nilai aktif `1/true/yes/on`, checkpoint divalidasi ulang, rollout produksi terpisah |
 | `AI_GEMINI_PATIENT_WINDOW_SECONDS` | `60` | Jendela retry sabar untuk error transien Gemini sebelum ada keluaran; `0` = mati (`gemini_client.py`, `Docs/gemini-client.md` §2b) |
 | `AI_GEMINI_PATIENT_INTERVAL_SECONDS` | `5` | Jeda antar percobaan retry sabar |
@@ -127,4 +127,4 @@ lama tanpa ResponsePlan; kebijakan rich tidak disisipkan. Flag dibaca per pemang
 
 ## Status rilis R11 (2026-10-12)
 
-Instruksi user R10/R11 mengizinkan produksi pohon dan riset. Konfigurasi Render aktual: TASKU_RELEASE_STAGE=research, AI_CONVERSATION_TREE=on, AI_DEEP_RESEARCH=on, AI_CANARY_MODE=off, protocol max1. Catatan default/larangan sebelum rilis di atas historis; gate cohort tetap mengikuti stage. R11 dapat menahan AI_DEEP_RESEARCH=off tanpa mematikan reader pohon atau menghapus jobs/results. Budget default9modelcalls/24search/30fetch/420detik tetap, tanpa upgrade provider/tier.
+Instruksi user R10/R11 mengizinkan produksi pohon dan riset. Konfigurasi Render aktual: WORKS_RELEASE_STAGE=research, AI_CONVERSATION_TREE=on, AI_DEEP_RESEARCH=on, AI_CANARY_MODE=off, protocol max1. Catatan default/larangan sebelum rilis di atas historis; gate cohort tetap mengikuti stage. R11 dapat menahan AI_DEEP_RESEARCH=off tanpa mematikan reader pohon atau menghapus jobs/results. Budget default9modelcalls/24search/30fetch/420detik tetap, tanpa upgrade provider/tier.

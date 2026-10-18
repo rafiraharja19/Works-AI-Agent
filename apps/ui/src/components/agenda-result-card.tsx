@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { ExternalLink } from "lucide-react";
-import { categoryMeta } from "@/lib/tasku-data";
+import { categoryMeta } from "@/lib/works-data";
 import { useI18n } from "@/lib/i18n";
 import type { Reminder } from "@/lib/reminders";
 import { useIsCompleted } from "@/lib/completions";

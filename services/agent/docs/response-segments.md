@@ -166,7 +166,7 @@ diubah. Belum diuji manual desktop/mobile di browser (butuh login + backend).
 
 ## Verifikasi database — PARTIAL (lokal terverifikasi)
 Diverifikasi 2026-09-25 di **Postgres asli lokal (PG 18 beta via `embedded-postgres`, tanpa Docker)** dengan stub komponen Supabase (role, `auth.uid()`, `storage`);
-harness dan cara menjalankan: `tasku-buddy-database/supabase/tests/local-verify/`. Hasil:
+harness dan cara menjalankan: `docs/reference/supabase/tests/local-verify/`. Hasil:
 - Semua migrasi repo diterapkan berurutan; migrasi Phase 9/10 dan seluruh rantai chat (`conversations`/`messages`/`chat_files`/...) sukses. Migrasi lama rooms/reminders gagal di lingkungan stub
   (ketergantungan Supabase/legacy, tidak terkait perubahan ini).
 - `account_preferences_rls.sql` dan `messages_response_segments.sql`: **PASS** (SELECT/INSERT/UPDATE/DELETE sendiri vs user lain, WITH CHECK, provenance percakapan/pesan lintas user pada INSERT dan UPDATE,

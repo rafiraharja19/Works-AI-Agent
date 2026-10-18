@@ -1,4 +1,4 @@
-/** Scope minimal: hanya file yang dipilih pengguna lewat Picker atau dibuat oleh TasKU. */
+/** Scope minimal: hanya file yang dipilih pengguna lewat Picker atau dibuat oleh Works. */
 export const DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.file";
 
 export interface GoogleConfig {

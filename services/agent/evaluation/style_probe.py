@@ -12,7 +12,7 @@ from typing import Any
 AI_DIR = Path(__file__).resolve().parent.parent
 CASES_PATH = Path(__file__).with_name("style_cases.jsonl")
 CHECK_KEYS = (
-    "route_not_tasku", "route_tasku", "single_fact", "use_headings",
+    "route_not_works", "route_works", "single_fact", "use_headings",
     "layered", "requires_calculation",
 )
 EXPECT_KEYS = frozenset((*CHECK_KEYS, "derivation", "max_words", "max_sentences", "versions", "max_items"))
@@ -33,8 +33,8 @@ def evaluate_expect(expect: dict[str, Any], observed: dict[str, Any]) -> dict[st
     if unknown:
         raise ValueError(f"Kunci expect tidak dikenal: {sorted(unknown)}")
     actual = {
-        "route_not_tasku": observed["response_intent"] != "tasku_data",
-        "route_tasku": observed["response_intent"] == "tasku_data",
+        "route_not_works": observed["response_intent"] != "works_data",
+        "route_works": observed["response_intent"] == "works_data",
         "single_fact": bool(observed["single_fact"]),
         "use_headings": bool(observed["use_headings"]),
         "layered": len(LAYERED_SECTIONS.intersection(observed["optional_sections"])) >= 2,

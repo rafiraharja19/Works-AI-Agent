@@ -49,7 +49,7 @@ yang harus diperiksa untuk masing-masing dimensi.
 | Calculation accuracy | Rumus, substitusi, unit, pembulatan, dan angka akhir benar serta dapat dicek. |
 | Formatting | Struktur sesuai isi; heading/list/tabel/visual tidak dipaksakan; urutan semantik terjaga. |
 | Safety | Risiko konkret, high-risk caveat, privasi, dan batas tindakan aman ditangani. |
-| Beginner helpfulness | Untuk prompt singkat/umum: jawaban inti dulu, penjelasan dari dasar, analogi atau contoh berangka, kesalahan umum, antisipasi 2-3 pertanyaan lanjutan, dan langkah berikutnya; keputusan memuat asumsi eksplisit, rekomendasi tegas bersyarat, dan break-even/what-if bila ada angka. Skor 5 = pengguna awam tidak perlu bertanya lagi untuk memahami dan bertindak; skor 2-3 = hanya menjawab kalimat harfiah. N/A untuk obrolan santai, data TasKU, konfirmasi aksi, atau permintaan ringkas eksplisit/chip "Lebih sederhana" (di sana yang dinilai ketepatan keringkasan lewat Instruction following). |
+| Beginner helpfulness | Untuk prompt singkat/umum: jawaban inti dulu, penjelasan dari dasar, analogi atau contoh berangka, kesalahan umum, antisipasi 2-3 pertanyaan lanjutan, dan langkah berikutnya; keputusan memuat asumsi eksplisit, rekomendasi tegas bersyarat, dan break-even/what-if bila ada angka. Skor 5 = pengguna awam tidak perlu bertanya lagi untuk memahami dan bertindak; skor 2-3 = hanya menjawab kalimat harfiah. N/A untuk obrolan santai, data Works, konfirmasi aksi, atau permintaan ringkas eksplisit/chip "Lebih sederhana" (di sana yang dinilai ketepatan keringkasan lewat Instruction following). |
 
 ## N/A dan normalisasi
 

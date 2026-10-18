@@ -1,10 +1,10 @@
 {
   "schema_version": "1.0.0",
   "prompt_version": "phase3-2.7.2",
-  "prompt_hash": "cf3c164bd36423dbef3066bee061d2578a83f8d32e793470e7e5d80d6b951c58",
+  "prompt_hash": "334db1a26b698af680caa0c2842a8a37e7d246a3b9bead629d05107f9761567e",
   "frozen_at_utc": "2026-10-04T15:18:16.636830Z",
-  "legacy_base_chars": 9668,
-  "target_base_chars": 7807,
+  "legacy_base_chars": 9662,
+  "target_base_chars": 7801,
   "dynamic_instruction_chars": 37734,
   "benchmark_rule": "Phase 4 runners must reject a prompt hash mismatch before sending live requests.",
   "previous_prompt_version": "phase3-2.7.1",

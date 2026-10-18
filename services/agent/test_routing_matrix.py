@@ -39,8 +39,8 @@ MATRIX = [
     ("Optimalkan sistem saya.", False, 0, "multi_source_ambiguity", reg.MODEL_35, "standard"),
     # dokumen
     ("Buatkan dokumen Word SOP onboarding karyawan", False, 0, "long_format_artifact", reg.MODEL_35, "deep"),
-    # data TasKU
-    ("Apa agenda saya besok?", False, 0, "tasku_data", reg.MODEL_31, "standard"),
+    # data Works
+    ("Apa agenda saya besok?", False, 0, "works_data", reg.MODEL_31, "standard"),
 ]
 
 

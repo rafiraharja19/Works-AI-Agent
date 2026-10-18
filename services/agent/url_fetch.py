@@ -1,7 +1,7 @@
 """
 url_fetch.py
 
-Unduh berkas dari `file_url` (dipakai tombol "Tanya Buddy" pada lampiran agenda,
+Unduh berkas dari `file_url` (dipakai tombol "Tanya Works" pada lampiran agenda,
 yang mengirim signed URL Supabase Storage) dengan pagar keamanan:
 
 - hanya `https` (http hanya untuk localhost bila ALLOW_INSECURE_FILE_URL=1, untuk dev);

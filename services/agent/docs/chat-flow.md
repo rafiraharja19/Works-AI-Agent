@@ -1,4 +1,4 @@
-# 🔄 Alur End-to-End: Satu Turn Chat TasKU Buddy
+# 🔄 Alur End-to-End: Satu Turn Chat Works
 
 Contoh konkret: user bertanya **"Apa saja tugas saya untuk besok?"** lewat `/bot`, jalur `POST /api/chat/stream` (jalur produksi aktual -- versi lama dokumen ini memakai `/api/chat-v2`, yang sekarang cuma jalur kompatibilitas, lihat `Docs/architecture.md`).
 
@@ -24,7 +24,7 @@ sequenceDiagram
     Usage-->>API: OK (belum 429)
     API->>DB: get_or_create_conversation()
     API-->>FE: SSE status: routing
-    API->>Router: classify_message() -> intent=TASK_QUERY, complexity=LOW/MEDIUM, model, needs_tasKU_data=true
+    API->>Router: classify_message() -> intent=TASK_QUERY, complexity=LOW/MEDIUM, model, needs_works_data=true
     API->>Telemetry: record route/model
     API-->>FE: SSE status: context
     API->>DB: get_recent_messages(limit=6)

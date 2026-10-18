@@ -21,7 +21,7 @@ _EXPLICIT_CALC_RE = re.compile(r"\b(?:hitung|hitungkan|kalkulasi|npv|irr|bunga|c
 # Intent Definitions
 # ============================================================
 
-TASKU_INTENTS = {
+WORKS_INTENTS = {
     "REMINDER_QUERY",
     "TASK_QUERY",
     "CALENDAR_QUERY",
@@ -170,7 +170,7 @@ _REQUEST_VERB_RE = re.compile(
 )
 CASUAL_MAX_WORDS = 8
 
-# Permintaan menulis/menjelaskan umum ("Tulis esai ... tugas kuliah") bukan pencarian data TasKU kecuali ada isyarat
+# Permintaan menulis/menjelaskan umum ("Tulis esai ... tugas kuliah") bukan pencarian data Works kecuali ada isyarat
 # data pribadi ("saya", "aku", "-ku"). Tanpa guard ini kata "tugas"/"deadline" memicu TASK/REMINDER_QUERY dan
 # menyisipkan tenggat dari sistem ke dalam esai.
 _GENERIC_WRITING_RE = re.compile(
@@ -199,7 +199,7 @@ def is_casual_chat(text: str) -> bool:
 
 
 # Permintaan transformasi teks ("terjemahkan: ...", "parafrase: ..."): isi yang
-# ditransformasi (payload) tidak boleh dianggap permintaan data TasKU hanya
+# ditransformasi (payload) tidak boleh dianggap permintaan data Works hanya
 # karena memuat kata seperti "besok" atau "tugas".
 TEXT_TRANSFORM_PATTERN = re.compile(
     r"\b(?:terjemahkan|terjemah|translate|parafrase|paraphrase|tulis ulang|rewrite|"
@@ -214,8 +214,8 @@ def instruction_part(text: str) -> str:
 
     Untuk permintaan transformasi/ekstraksi teks yang membawa payload (setelah
     ':' atau tanda kutip), hanya bagian SEBELUM payload yang dinilai untuk kata
-    kunci data TasKU. Pesan lain dikembalikan apa adanya, jadi "terjemahkan
-    jadwal saya besok ke inggris" (tanpa payload) tetap dianggap data TasKU.
+    kunci data Works. Pesan lain dikembalikan apa adanya, jadi "terjemahkan
+    jadwal saya besok ke inggris" (tanpa payload) tetap dianggap data Works.
     """
 
     cut_positions = [
@@ -233,17 +233,17 @@ def instruction_part(text: str) -> str:
     return text
 
 
-_TASKU_DATA_NOUN_PATTERN = (
+_WORKS_DATA_NOUN_PATTERN = (
     r"(?:tugas|jadwal|agenda|deadline|tenggat|pengingat|reminder|acara|"
     r"kalender|rapat|ujian|kuis|kelas|kuliah)"
 )
-_OWNED_TASKU_DATA_RE = re.compile(
-    rf"\b{_TASKU_DATA_NOUN_PATTERN}ku\b|"
-    rf"\b{_TASKU_DATA_NOUN_PATTERN}"
+_OWNED_WORKS_DATA_RE = re.compile(
+    rf"\b{_WORKS_DATA_NOUN_PATTERN}ku\b|"
+    rf"\b{_WORKS_DATA_NOUN_PATTERN}"
     r"(?:\s+(?!(?:untuk|buat|bagi)\b)\w+){0,2}"
     r"\s+(?:saya|aku|milikku|punyaku)\b"
 )
-_TASKU_ARTIFACT_PREFIX_RE = re.compile(
+_WORKS_ARTIFACT_PREFIX_RE = re.compile(
     r"\b(?:aplikasi|app|fitur|sistem|website|situs|web|program|kode|halaman|menu|tombol|"
     r"tabel|database|basis\s+data|modul|api|endpoint|form|formulir)\s+$"
 )
@@ -257,29 +257,29 @@ _NEW_PLAN_RE = re.compile(
     r"\b(?:buat(?:kan)?|membuat(?:kan)?|bikin|(?:meny)?susun|(?:me)?rancang|(?:me)?rencanakan)"
     r"\s+(?:jadwal|agenda|acara|rundown|rencana)\b"
 )
-_TASKU_CONCEPT_RE = re.compile(
+_WORKS_CONCEPT_RE = re.compile(
     r"\b(?:apa itu|apa yang dimaksud|(?:jelaskan|uraikan)\s+(?:definisi|konsep))\b"
 )
-_TASKU_DATA_QUESTION_RE = re.compile(
+_WORKS_DATA_QUESTION_RE = re.compile(
     r"\bada\s+(?:tugas|deadline|agenda|acara|jadwal)\s+apa\b|"
     r"\b(?:tugas|deadline|agenda|jadwal|acara)\s+apa\s+saja\b"
 )
-_TASKU_TIMED_VIEW_RE = re.compile(
+_WORKS_TIMED_VIEW_RE = re.compile(
     r"\b(?:tampilkan|lihat|cek|daftar|daftarkan|tunjukkan|sebutkan)"
-    rf"\s+{_TASKU_DATA_NOUN_PATTERN}\b[^.!?;:]*"
+    rf"\s+{_WORKS_DATA_NOUN_PATTERN}\b[^.!?;:]*"
     r"\b(?:hari ini|besok|lusa|minggu ini|minggu depan|bulan ini|"
     r"senin|selasa|rabu|kamis|jumat|sabtu|minggu)\b"
 )
 
 
-def is_tasku_data_request(text: str) -> bool:
-    """Nilai instruksi ternormalisasi tanpa payload sebagai permintaan data TasKU."""
-    # Nama artefak perangkat lunak bukan kepemilikan data TasKU.
+def is_works_data_request(text: str) -> bool:
+    """Nilai instruksi ternormalisasi tanpa payload sebagai permintaan data Works."""
+    # Nama artefak perangkat lunak bukan kepemilikan data Works.
     owned_data = any(
-        _TASKU_ARTIFACT_PREFIX_RE.search(text[: match.start()]) is None
-        for match in _OWNED_TASKU_DATA_RE.finditer(text)
+        _WORKS_ARTIFACT_PREFIX_RE.search(text[: match.start()]) is None
+        for match in _OWNED_WORKS_DATA_RE.finditer(text)
     )
-    if not owned_data and _TASKU_CONCEPT_RE.search(text):
+    if not owned_data and _WORKS_CONCEPT_RE.search(text):
         return False
     # Operasi pengingat tetap sah meski pesan juga meminta rancangan jadwal baru.
     if _REMINDER_MANAGEMENT_RE.search(text):
@@ -289,8 +289,8 @@ def is_tasku_data_request(text: str) -> bool:
     return (
         owned_data
         or _TASK_COMPLETION_RE.search(text) is not None
-        or _TASKU_DATA_QUESTION_RE.search(text) is not None
-        or _TASKU_TIMED_VIEW_RE.search(text) is not None
+        or _WORKS_DATA_QUESTION_RE.search(text) is not None
+        or _WORKS_TIMED_VIEW_RE.search(text) is not None
     )
 
 
@@ -345,35 +345,35 @@ def classify_intent(
         return "GENERAL_KNOWLEDGE"
 
     # --------------------------------------------------------
-    # TasKU: Reminder
+    # Works: Reminder
     # --------------------------------------------------------
 
-    tasku_text = instruction_part(text)
-    if not is_tasku_data_request(tasku_text):
-        tasku_text = ""  # bukan permintaan data TasKU; lanjut ke klasifikasi lain
+    works_text = instruction_part(text)
+    if not is_works_data_request(works_text):
+        works_text = ""  # bukan permintaan data Works; lanjut ke klasifikasi lain
 
-    if _REMINDER_MANAGEMENT_RE.search(tasku_text) or contains_keyword(
-        tasku_text,
+    if _REMINDER_MANAGEMENT_RE.search(works_text) or contains_keyword(
+        works_text,
         REMINDER_KEYWORDS,
     ):
         return "REMINDER_QUERY"
 
     # --------------------------------------------------------
-    # TasKU: Task
+    # Works: Task
     # --------------------------------------------------------
 
     if contains_keyword(
-        tasku_text,
+        works_text,
         TASK_KEYWORDS,
     ):
         return "TASK_QUERY"
 
     # --------------------------------------------------------
-    # TasKU: Calendar
+    # Works: Calendar
     # --------------------------------------------------------
 
     if contains_keyword(
-        tasku_text,
+        works_text,
         CALENDAR_KEYWORDS,
     ):
         return "CALENDAR_QUERY"
@@ -439,8 +439,8 @@ def classify_complexity(
     if intent == "FILE_ANALYSIS":
         return "MEDIUM"
 
-    # Very short/simple TasKU queries.
-    if intent in TASKU_INTENTS:
+    # Very short/simple Works queries.
+    if intent in WORKS_INTENTS:
 
         if len(text.split()) <= 12:
             return "LOW"
@@ -527,11 +527,11 @@ def classify_message(
     )
 
     # --------------------------------------------------------
-    # 3. TasKU Data Requirement
+    # 3. Works Data Requirement
     # --------------------------------------------------------
 
-    needs_tasKU_data = (
-        intent in TASKU_INTENTS
+    needs_works_data = (
+        intent in WORKS_INTENTS
     )
 
     # --------------------------------------------------------
@@ -547,7 +547,7 @@ def classify_message(
         return RouteResult(
             intent=intent,
             complexity=complexity,
-            needs_tasKU_data=needs_tasKU_data,
+            needs_works_data=needs_works_data,
             model=model,
             fallback_model=legacy_fallback(model),
             fallback_verified=False,
@@ -588,7 +588,7 @@ def classify_message(
     return RouteResult(
         intent=intent,
         complexity=complexity,
-        needs_tasKU_data=needs_tasKU_data,
+        needs_works_data=needs_works_data,
         model=decision.primary,
         task_kind=task_kind,
         task_class=profile.task_class,

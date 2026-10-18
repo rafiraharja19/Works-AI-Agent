@@ -9,7 +9,7 @@ export function requestNotificationPermissionOnce(): void {
   }
 }
 
-export const NOTIFICATION_FOCUS_EVENT = "tasku:notification-focus";
+export const NOTIFICATION_FOCUS_EVENT = "works:notification-focus";
 
 /** Tampilkan notifikasi native browser bahwa jawaban AI sudah siap. */
 export function notifyResponseReady(params: {
@@ -20,7 +20,7 @@ export function notifyResponseReady(params: {
   if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
   const notification = new Notification(params.title, {
     body: params.body,
-    tag: `tasku-bot-${params.messageId}`,
+    tag: `works-bot-${params.messageId}`,
   });
   notification.onclick = () => {
     if (typeof window !== "undefined") {

@@ -177,7 +177,7 @@ const bundle = await build({
   platform: "node",
   define: {
     "import.meta.env":
-      '{"DEV":true,"VITE_TASKU_RELEASE_STAGE":"tree","VITE_CONVERSATION_TREE":"true"}',
+      '{"DEV":true,"VITE_WORKS_RELEASE_STAGE":"tree","VITE_CONVERSATION_TREE":"true"}',
   },
   footer: { js: "" },
   plugins: [transportPlugin],
@@ -199,7 +199,7 @@ const foundationBundle = await build({
   platform: "node",
   define: {
     "import.meta.env":
-      '{"DEV":false,"VITE_TASKU_RELEASE_STAGE":"foundation","VITE_CONVERSATION_TREE":"true"}',
+      '{"DEV":false,"VITE_WORKS_RELEASE_STAGE":"foundation","VITE_CONVERSATION_TREE":"true"}',
   },
   plugins: [transportPlugin],
 });

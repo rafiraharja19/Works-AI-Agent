@@ -47,8 +47,8 @@ def test_message(message: str):
         f"complexity={route.complexity}"
     )
     print(
-        f"needs_tasKU_data="
-        f"{route.needs_tasKU_data}"
+        f"needs_works_data="
+        f"{route.needs_works_data}"
     )
 
     print("\nCONTEXT:")

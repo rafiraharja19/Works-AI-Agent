@@ -2,7 +2,7 @@
 
 Semantik jendela (keputusan K11, default rekomendasi): zona `APP_TIMEZONE` (default `Asia/Jakarta`); "hari ini/besok/lusa" per hari
 kalender; "minggu ini/depan" Senin–Minggu; selain itu (termasuk "deadline"/pertanyaan umum) = sekarang sampai 7 hari ke depan.
-Aturan visibilitas SAMA dengan `isReminderVisible` di frontend (`tasku-buddy-frontend/src/lib/reminders.ts`).
+Aturan visibilitas SAMA dengan `isReminderVisible` di frontend (`apps/ui/src/lib/reminders.ts`).
 """
 
 from __future__ import annotations

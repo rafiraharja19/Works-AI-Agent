@@ -1,4 +1,4 @@
-"""Kontrak evaluasi respons AI TasKU Buddy.
+"""Kontrak evaluasi respons AI Works.
 
 Modul ini sengaja terpisah dari pipeline produksi. Phase 1 hanya mengukur
 perilaku yang ada; ia tidak mengubah routing, prompt, model, atau transport.

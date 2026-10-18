@@ -7,7 +7,7 @@ import { LinkifiedText } from "@/components/inline-link";
 import { MessageTimestamp } from "@/lib/format-message-time";
 import { useI18n } from "@/lib/i18n";
 import type { ChatMessage, EditAndResendResult } from "@/lib/chat-store";
-import { useTaskuChat } from "@/lib/use-tasku-chat";
+import { useWorksChat } from "@/lib/use-works-chat";
 
 type ChatUserMessageProps = {
   message: ChatMessage;
@@ -28,7 +28,7 @@ export function ChatUserMessage({
   onEditAndResend,
 }: ChatUserMessageProps) {
   const { t } = useI18n();
-  const taskuChat = useTaskuChat();
+  const worksChat = useWorksChat();
   const [editing, setEditing] = useState(initialEditing);
   const [draft, setDraft] = useState(message.text);
   const [copied, setCopied] = useState(false);
@@ -37,11 +37,11 @@ export function ChatUserMessage({
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const editButtonRef = useRef<HTMLButtonElement>(null);
   const editAttachmentDescriptionId = useId();
-  const canEdit = canEditOverride ?? taskuChat.canEditMessage(message.id);
-  const editBlockedReason = editBlockedReasonOverride ?? taskuChat.editBlockedReason(message.id);
+  const canEdit = canEditOverride ?? worksChat.canEditMessage(message.id);
+  const editBlockedReason = editBlockedReasonOverride ?? worksChat.editBlockedReason(message.id);
   const attachmentEditBlocked = editBlockedReason === "unrestorable_attachments";
   const editDisabledLabel = t("bot.editAttachmentNotStored");
-  const resend = onEditAndResend ?? taskuChat.editAndResend;
+  const resend = onEditAndResend ?? worksChat.editAndResend;
 
   useEffect(() => {
     if (!editing) setDraft(message.text);
@@ -149,7 +149,7 @@ export function ChatUserMessage({
           className="input-field w-full resize-none text-base motion-reduce:transition-none"
         />
         <p className="text-xs text-muted-foreground">
-          {t(taskuChat.tree ? "bot.treeEditNote" : "bot.editReplaceNote")}
+          {t(worksChat.tree ? "bot.treeEditNote" : "bot.editReplaceNote")}
         </p>
         {editError ? (
           <p className="text-sm text-destructive-text" role="alert">

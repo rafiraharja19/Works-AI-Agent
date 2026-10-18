@@ -49,9 +49,9 @@ class DeniedDatabase:
 
 
 def database_tool_stub(*args: Any, **kwargs: Any) -> tuple[dict[str, Any], None]:
-    """Hasil tool jujur: tidak menyediakan atau mengubah data TasKU nyata."""
+    """Hasil tool jujur: tidak menyediakan atau mengubah data Works nyata."""
     return {
-        "error": "Data TasKU tidak tersedia dalam evaluasi terisolasi ini.",
+        "error": "Data Works tidak tersedia dalam evaluasi terisolasi ini.",
         "evaluation_fixture": True,
     }, None
 

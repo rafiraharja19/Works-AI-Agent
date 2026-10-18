@@ -1,6 +1,6 @@
-# 🏗️ Arsitektur Backend TasKU
+# 🏗️ Arsitektur Backend Works
 
-Dokumen ini menjelaskan arsitektur teknis backend TasKU (`Backend/ai/`) per kondisi kode saat ini. Backend berfungsi sebagai orkestrator AI: routing, manajemen konteks, RAG, tool-calling native, sistem artifact/widget, dan komunikasi dengan Gemini.
+Dokumen ini menjelaskan arsitektur teknis backend Works (`Backend/ai/`) per kondisi kode saat ini. Backend berfungsi sebagai orkestrator AI: routing, manajemen konteks, RAG, tool-calling native, sistem artifact/widget, dan komunikasi dengan Gemini.
 
 > **Phase 238 (2026-10-07, keputusan user K2):** endpoint chat lama `POST /api/chat-v2` dan `POST /api/chat` beserta `run_new_chat_pipeline` dihapus. Jalur chat aktif adalah `/api/chat/stream` yang dipakai frontend `/bot`, dengan SSE, native tool-calling, dan artifact.
 
@@ -181,7 +181,7 @@ flowchart TD
     C --> D["router.classify_message()"]
     D --> E[status: context]
     E --> F["context_manager.build_context()"]
-    F --> G{needs_tasKU_data?}
+    F --> G{needs_works_data?}
     G -->|Ya| H[status: rag → rag.retrieve_for_intent]
     G -->|Tidak| I[skip RAG]
     H --> J["prompt_builder.build_prompt()"]
@@ -445,7 +445,7 @@ Pada 2026-10-07 (Phase 238, keputusan user K2), `POST /api/chat-v2`, `POST /api/
 Routing (`router.classify_message` -> `model_registry.decide`, Phase 5; detail `routing.md`): kelas tugas dari `TaskProfile`
 (risiko, currentness, kalkulasi, berkas, ambiguitas, brevity) dipetakan ke model oleh registry berbasis bukti benchmark
 Phase 4/103 -- BUKAN lagi oleh panjang teks. Status per kelas: `APPROVED`, `UNAPPROVED_DEFAULT` (high_risk, current_web),
-`UNBENCHMARKED_DEFAULT` (tasku_data). Model: `gemini-3.1-flash-lite` dan `gemini-3.5-flash-lite` (batas output 65.536 token;
+`UNBENCHMARKED_DEFAULT` (works_data). Model: `gemini-3.1-flash-lite` dan `gemini-3.5-flash-lite` (batas output 65.536 token;
 anggaran per profil compact 2048 / standard 8192 / deep 16384). `AI_ROUTING_MODE=legacy` (atau kohort rollout legacy) memakai
 `router.select_model()` lama (LOW/MEDIUM -> 3.1-flash-lite, HIGH -> 3.5-flash-lite).
 

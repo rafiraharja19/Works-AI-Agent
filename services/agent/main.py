@@ -1,5 +1,5 @@
 """
-TasKU Buddy - FastAPI AI Orchestration Layer
+Works - FastAPI AI Orchestration Layer
 
 File ini hanya merakit aplikasi (Phase 266): membuat `app`, memasang router, middleware, siklus hidup (penyapu latar),
 dan titik masuk `python main.py`. Logika per endpoint ada di `routers/*`, alur chat di `chat_pipeline/*`
@@ -143,9 +143,9 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 # ============================================================
 
 app = FastAPI(
-    title="TasKU Buddy API",
+    title="Works API",
     version="2.0.0",
-    description="AI orchestration backend for TasKU Buddy",
+    description="AI orchestration backend for Works",
     lifespan=lifespan,
     docs_url="/docs" if api_docs_enabled() else None,
     redoc_url="/redoc" if api_docs_enabled() else None,

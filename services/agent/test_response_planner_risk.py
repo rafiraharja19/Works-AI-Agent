@@ -10,7 +10,7 @@ from unittest import mock
 from response_planner import _risk_groups, build_response_plan
 from schemas import RouteResult
 
-ROUTE = RouteResult(intent="general", complexity="standard", needs_tasKU_data=False, model="m")
+ROUTE = RouteResult(intent="general", complexity="standard", needs_works_data=False, model="m")
 
 
 def plan(message: str):

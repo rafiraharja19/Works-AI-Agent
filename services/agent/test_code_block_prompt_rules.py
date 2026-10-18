@@ -20,7 +20,7 @@ def _build(message: str):
     route = RouteResult(
         intent="GENERAL_KNOWLEDGE",
         complexity="LOW",
-        needs_tasKU_data=False,
+        needs_works_data=False,
         model="gemini-3.1-flash-lite-preview",
     )
     return build_prompt(

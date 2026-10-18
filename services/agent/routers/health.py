@@ -13,7 +13,7 @@ router = APIRouter()
 async def root():
     return {
         "status": "ok",
-        "service": "TasKU Buddy API",
+        "service": "Works API",
         "version": "2.0.0",
     }
 

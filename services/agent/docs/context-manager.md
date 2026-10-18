@@ -1,4 +1,4 @@
-# 💬 Manajemen Konteks Percakapan TasKU
+# 💬 Manajemen Konteks Percakapan Works
 
 > Phase 292: ketika mode pohon aktif, sumber `recent_history` adalah `conversation_active_path` (atau jalur sampai titik edit/regenerate), bukan N pesan global menurut waktu. Batas token tetap dapat mengambil suffix dari **jalur tersebut**.
 

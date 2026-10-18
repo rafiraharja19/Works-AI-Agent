@@ -1,6 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import { queryOptions } from "@tanstack/react-query";
-import { categoryMeta, type EventCategory } from "@/lib/tasku-data";
+import { categoryMeta, type EventCategory } from "@/lib/works-data";
 
 export interface Reminder {
   id: string;

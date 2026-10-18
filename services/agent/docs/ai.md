@@ -1,4 +1,4 @@
-# 🤖 AI Layer TasKU -- Ringkasan
+# 🤖 AI Layer Works -- Ringkasan
 
 Dokumen ini adalah **ringkasan/index** lapisan AI backend. Untuk detail teknis penuh tiap komponen, lihat file spesifiknya -- dokumen ini sengaja tidak mengulang isi lengkap supaya tidak ada dua sumber kebenaran yang bisa saling basi.
 
@@ -17,11 +17,11 @@ Dokumen ini adalah **ringkasan/index** lapisan AI backend. Untuk detail teknis p
 | Rate limit & error handling | `usage.py` | `Docs/error-handling.md` |
 | File upload/analisis | `chat_pipeline/files.py` (file handling) | `Docs/file-processing.md` |
 | Skema database | Supabase | `Docs/database.md` |
-| Contoh alur satu turn lengkap | - | `Docs/task-buddy-flow.md` |
+| Contoh alur satu turn lengkap | - | `Docs/chat-flow.md` |
 
 ## Pipeline Chat Aktif
 
-Jalur streaming (`POST /api/chat/stream`) dipakai halaman `/taskubuddy` frontend: SSE, native tool-calling (`generate_agentic_stream`), sistem artifact, dan persistensi Supabase. Fitur AI chat mengikuti jalur ini.
+Jalur streaming (`POST /api/chat/stream`) dipakai halaman `/works` frontend: SSE, native tool-calling (`generate_agentic_stream`), sistem artifact, dan persistensi Supabase. Fitur AI chat mengikuti jalur ini.
 
 Endpoint lama `POST /api/chat-v2` dan `POST /api/chat`, beserta `run_new_chat_pipeline`, dihapus pada 2026-10-07 (Phase 238, keputusan user K2).
 
@@ -33,7 +33,7 @@ Kuota harian chat yang sudah ada memakai `DAILY_TEXT_CALL_LIMIT` (default tetap 
 Request -> burst guard + kuota harian (usage.py)
         -> router.classify_message() -> RouteResult
         -> context_manager.build_context() -> ContextResult (jendela turn adaptif berbasis token budget + summary)
-        -> [jika needs_tasKU_data] rag.retrieve_for_intent() -> RAGResult
+        -> [jika needs_works_data] rag.retrieve_for_intent() -> RAGResult
         -> prompt_builder.build_prompt() -> {system_instruction, contents}
         -> simpan pesan user
         -> [task_kind==IMAGE_GEN] generate_image()
@@ -54,7 +54,7 @@ flowchart TD
     USE --> FIL["chat_pipeline/files.py: unggah / resolve berkas"]
     FIL --> RT["router.py classify_message -> RouteResult"]
     RT --> CTX["context_manager.py build_context"]
-    RT -->|"needs_tasKU_data"| RAG["rag.py retrieve_for_intent"]
+    RT -->|"needs_works_data"| RAG["rag.py retrieve_for_intent"]
     CTX --> PB["prompt_builder.py build_prompt (+ response_planner, account_memory)"]
     RAG --> PB
     PB --> KIND{"task_kind"}
@@ -71,7 +71,7 @@ Detail tiap komponen: lihat kolom dokumentasi pada tabel di atas.
 
 > **Aturan:** ubah komponen atau urutan pipeline AI → ubah diagram ini dalam commit yang sama.
 
-Detail tiap panah ada di `Docs/architecture.md` (diagram lengkap) dan `Docs/task-buddy-flow.md` (contoh konkret dengan sequence diagram).
+Detail tiap panah ada di `Docs/architecture.md` (diagram lengkap) dan `Docs/chat-flow.md` (contoh konkret dengan sequence diagram).
 
 ---
 

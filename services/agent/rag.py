@@ -148,7 +148,7 @@ def retrieve_reminders(
 
     This function does NOT act as a generic fallback.
     It is called only when the router determines that
-    TasKU data is required.
+    Works data is required.
     """
 
     try:
@@ -185,7 +185,7 @@ def retrieve_tasks(
     """
     Retrieve task-related information.
 
-    The current TasKU schema stores task information
+    The current Works schema stores task information
     primarily in the reminders table, where category
     identifies task-like records. Tugas yang sudah diselesaikan
     pengguna ini (reminder_completions) dibuang karena pertanyaannya
@@ -227,7 +227,7 @@ def retrieve_calendar(
     """
     Retrieve calendar-like event information.
 
-    TasKU currently stores scheduled events in reminders,
+    Works currently stores scheduled events in reminders,
     so this function uses reminders as the underlying source.
     Hanya acara dalam jendela waktu pesan (bukan acara terlama sepanjang masa).
     """

@@ -11,7 +11,7 @@ from prompt_builder import build_prompt
 from response_planner import build_response_plan
 from schemas import ContextResult, RouteResult
 
-ROUTE = RouteResult(intent="general", complexity="standard", needs_tasKU_data=False, model="m")
+ROUTE = RouteResult(intent="general", complexity="standard", needs_works_data=False, model="m")
 CONTEXT = ContextResult(recent_history=[], current_intent="general", summary=None)
 CURRENT = "Apa kebijakan bagasi Garuda Indonesia untuk kelas ekonomi penerbangan domestik saat ini?"
 STABLE = "Apa itu opportunity cost?"

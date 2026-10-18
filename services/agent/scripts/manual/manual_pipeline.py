@@ -45,8 +45,8 @@ def run_pipeline(
         f"Complexity: {route.complexity}"
     )
     print(
-        f"Needs TasKU data: "
-        f"{route.needs_tasKU_data}"
+        f"Needs Works data: "
+        f"{route.needs_works_data}"
     )
     print(
         f"Model: {route.model}"
@@ -77,7 +77,7 @@ def run_pipeline(
 
     rag_result = None
 
-    if route.needs_tasKU_data:
+    if route.needs_works_data:
 
         print("\n[3] RAG")
         print("RAG: RUN")

@@ -36,7 +36,7 @@ type ExportLabels = {
 const labelsByLang: Record<Lang, ExportLabels> = {
   id: {
     user: "Anda",
-    assistant: "TasKU Buddy",
+    assistant: "Works",
     exportedAt: "Diekspor",
     attachments: "Lampiran",
     sources: "Sumber",
@@ -44,7 +44,7 @@ const labelsByLang: Record<Lang, ExportLabels> = {
   },
   en: {
     user: "You",
-    assistant: "TasKU Buddy",
+    assistant: "Works",
     exportedAt: "Exported",
     attachments: "Attachments",
     sources: "Sources",
@@ -243,7 +243,7 @@ export function buildConversationExport(
       : `${conversationTitle}\n${labels.exportedAt}: ${exportedAt}\n\n${blocks.join("\n\n")}`;
 
   return {
-    filename: `tasku-${slugifyTitle(conversationTitle)}-${localDateStamp(now)}.${format === "markdown" ? "md" : "txt"}`,
+    filename: `works-${slugifyTitle(conversationTitle)}-${localDateStamp(now)}.${format === "markdown" ? "md" : "txt"}`,
     mime: format === "markdown" ? "text/markdown;charset=utf-8" : "text/plain;charset=utf-8",
     content,
   };

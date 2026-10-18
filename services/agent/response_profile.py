@@ -27,7 +27,7 @@ from response_planner import (
     _split_explicit_parts,
 )
 
-TASKU_INTENTS = {"REMINDER_QUERY", "TASK_QUERY", "CALENDAR_QUERY"}
+WORKS_INTENTS = {"REMINDER_QUERY", "TASK_QUERY", "CALENDAR_QUERY"}
 
 # Sinyal konflik sumber/instruksi: dua dokumen, "konflik", instruksi baru yang menimpa, dsb.
 _CONFLICT_CUE_RE = re.compile(
@@ -105,8 +105,8 @@ def build_task_profile(
     brevity = _brevity(text, complexity, subquestions, prefers_brief, intent)
 
     reasons: list[str] = []
-    if intent in TASKU_INTENTS:
-        task_class = "tasku_data"
+    if intent in WORKS_INTENTS:
+        task_class = "works_data"
         reasons.append(f"intent={intent}")
     elif groups:
         task_class = "high_risk"

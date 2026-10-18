@@ -51,10 +51,10 @@ if not GEMINI_API_KEY:
 # =========================
 
 _PRODUCTION_CORS_ORIGINS = [
-    "https://taskuhub.app",
-    "https://www.taskuhub.app",
-    "https://rafiraharja19-tasku-buddy.rafiraharja19.workers.dev",
-    "https://tasku-development.rafiraharja19.workers.dev",
+    "https://workshub.app",
+    "https://www.workshub.app",
+    "https://rafiraharja19-works.rafiraharja19.workers.dev",
+    "https://works-development.rafiraharja19.workers.dev",
 ]
 _DEV_CORS_ORIGINS = [
     "http://localhost:5173",

@@ -221,7 +221,7 @@ async def _stream_chat_response(
         stages = ["routing", "context"]
         calc_flow: dict = {}  # Calc v2: ringkasan tool/pemulihan untuk telemetri
 
-        if route.needs_tasKU_data:
+        if route.needs_works_data:
             yield _sse({"type": "status", "stage": "rag"})
 
             if route.intent == "REMINDER_QUERY" and not is_authorized(

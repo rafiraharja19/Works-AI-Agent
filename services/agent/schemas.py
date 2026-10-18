@@ -16,7 +16,7 @@ class RouteResult:
 
     intent: str
     complexity: str
-    needs_tasKU_data: bool
+    needs_works_data: bool
     model: str
     task_kind: str = "TEXT"
     # Phase 5 (routing berbasis bukti); semua opsional agar pemanggil lama tetap valid.

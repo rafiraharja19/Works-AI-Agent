@@ -4,7 +4,7 @@ import { AlertTriangle } from "lucide-react";
 import { actionDecisionsQueryKey, useActionDecisions } from "@/lib/action-decisions";
 import { useI18n, type Translate } from "@/lib/i18n";
 import type { ActionDecisionInput } from "@/lib/chat-sse";
-import { categoryKeys, categoryMeta } from "@/lib/tasku-data";
+import { categoryKeys, categoryMeta } from "@/lib/works-data";
 
 type ActionOperationData = {
   id: string;

@@ -4,7 +4,7 @@ Jalankan dari ``Backend/ai``::
 
     .venv/Scripts/python.exe scripts/manual/r06_integrated_e2e.py \
         --env-file ../../test-project.env \
-        --frontend-dir ../../../tasku-buddy-frontend \
+        --frontend-dir ../../../apps/ui \
         --output ../../.orchestration/r06-integrated-e2e.json
 
 Skrip menolak project selain project uji R06, tidak mencetak rahasia, membuat dua

@@ -1,4 +1,4 @@
-"""Response planner deterministic-first untuk TasKU Buddy.
+"""Response planner deterministic-first untuk Works.
 
 Planner ini tidak memanggil model dan tidak menghasilkan jawaban pengguna. Tugasnya
 adalah mengubah pesan + routing menjadi kontrak internal yang dapat diuji: bagian
@@ -40,7 +40,7 @@ INTERNAL RESPONSE PLAN — do not quote, expose, or discuss this plan.
 - Audience: {audience_level}; depth: {detail_profile}. Assume a beginner who may have
   written a short or vague prompt: answer it directly first, then proactively add what
   that person needs next. brief = compact plain prose (only because the user asked for
-  it, the chat is casual or a TasKU data lookup, or the user prefers short answers);
+  it, the chat is casual or a Works data lookup, or the user prefers short answers);
   standard = complete layered answer (direct answer, then the optional sections below);
   detailed = complete layered answer with every requested part fully expanded.
 - Currentness: {currentness}; risk: {risk_level}.
@@ -532,7 +532,7 @@ def _derivation_mode(
 ) -> str | None:
     """`full` = langkah lengkap satu transformasi per baris; `brief` = inti hitungan satu-dua baris; None = tidak."""
 
-    if intent in {"code", "tasku_data", "casual"} or simple_arithmetic:
+    if intent in {"code", "works_data", "casual"} or simple_arithmetic:
         return None
     prose = strip_code_payload(message)
     if _NON_MATH_TECH_RE.search(prose) or _ERROR_NAME_RE.search(prose):
@@ -715,7 +715,7 @@ def _response_intent(message: str, route: RouteResult, has_file: bool) -> str:
     if has_file and route.intent == "FILE_ANALYSIS":
         return "file_analysis"
     if route.intent in {"REMINDER_QUERY", "TASK_QUERY", "CALENDAR_QUERY"}:
-        return "tasku_data"
+        return "works_data"
     if route.intent == "CASUAL_CHAT":
         return "casual"
     prose, had_code = _partition_code(message)
@@ -1017,7 +1017,7 @@ _EXPLICIT_DIAGRAM_RE = re.compile(
     re.IGNORECASE,
 )
 
-_VISUAL_SKIP_INTENTS = {"casual", "tasku_data", "file_analysis", "translation", "summary"}
+_VISUAL_SKIP_INTENTS = {"casual", "works_data", "file_analysis", "translation", "summary"}
 
 
 # Ilustrasi fisik (Phase 204): cue umum perlu dibedakan dari struktur software.
@@ -1096,7 +1096,7 @@ _PHYSICAL_COMPLETION_CHECK = (
 
 
 def _visual_aid(message: str, intent: str, detail_profile: str) -> str:
-    """"required" untuk konsep berstruktur; "none" untuk singkat/santai/definisi sederhana/data TasKU/permintaan kode."""
+    """"required" untuk konsep berstruktur; "none" untuk singkat/santai/definisi sederhana/data Works/permintaan kode."""
 
     if detail_profile == "brief" or intent in _VISUAL_SKIP_INTENTS:
         return "none"
@@ -1161,8 +1161,8 @@ def _detail_profile(
         return "brief"
     if _has_explicit_detail_request(message):
         return "detailed"
-    # Obrolan santai, data TasKU, dan kebiasaan ringkas terpelajar = singkat; selain itu lengkap berlapis.
-    if intent in {"casual", "tasku_data"} or prefers_brief:
+    # Obrolan santai, data Works, dan kebiasaan ringkas terpelajar = singkat; selain itu lengkap berlapis.
+    if intent in {"casual", "works_data"} or prefers_brief:
         return "brief"
     if route_complexity.upper() == "HIGH":
         return "detailed"
@@ -1467,7 +1467,7 @@ def _optional_sections(
         "analysis": ["main_finding", "evidence", "assumptions", "limitations"],
         "calculation": ["assumptions", "formula", "substitution", "result", "what_if"],
         "file_analysis": ["extracted_data", "analysis", "uncertainty"],
-        "tasku_data": ["relevant_items", "material_deadlines"],
+        "works_data": ["relevant_items", "material_deadlines"],
         "writing": ["deliverable"],
     }
     sections.extend(
@@ -1601,7 +1601,7 @@ _RICH_CONTRACTS: dict[str, tuple[str, ...]] = {
     "tutorial": ("prerequisites", "steps", "verification", "troubleshooting"),
     "calculation": ("inputs", "formula", "result"),
     "recommendation": ("recommendation", "criteria", "choice_conditions"),
-    "tasku_data": ("data", "summary", "next_step"),
+    "works_data": ("data", "summary", "next_step"),
     "code": ("code", "usage", "verification"),
 }
 
@@ -1619,7 +1619,7 @@ def rich_brief_requested(message: str) -> bool:
 
 def _rich_intent(message: str, legacy_intent: str) -> str:
     # Kode yang ditempel/permintaan kode sudah dikenali classifier lama; jangan diturunkan menjadi debugging/explanation.
-    if legacy_intent in {"casual", "tasku_data", "file_analysis", "translation", "code"}:
+    if legacy_intent in {"casual", "works_data", "file_analysis", "translation", "code"}:
         return legacy_intent
     prose = strip_code_payload(message)
     if re.search(r"\b(?:konflik sumber|sumber bertentangan|sumber.*berbeda)\b", prose, re.I):
@@ -1660,7 +1660,7 @@ def _rich_length_profile(message: str, intent: str, count: int, route: RouteResu
         return "brief"
     if intent == "casual":
         return "brief"
-    if intent == "tasku_data":
+    if intent == "works_data":
         return "standard"
     explicit_detail = bool(_RICH_DETAIL_RE.search(message))
     if explicit_detail or route.complexity.upper() == "HIGH" or count >= 3:
@@ -1710,7 +1710,7 @@ def _rich_code_language(message: str, intent: str) -> str:
         (r"\b(?:python|rekursi|recursion|pemrograman|programming)\b", "python"),
         (r"\b(?:json|konfigurasi|configuration)\b", "json"),
     )
-    if intent in {"casual", "planning", "writing", "tasku_data"} or _RICH_WAIT_RE.search(prose):
+    if intent in {"casual", "planning", "writing", "works_data"} or _RICH_WAIT_RE.search(prose):
         return "none"
     # Bahasa blok kode yang ditempel pengguna lebih andal daripada kata kunci prosa.
     fence = re.search(r"^\s*(?:`{3,}|~{3,})[ \t]*([A-Za-z][\w+#.-]*)", message, re.MULTILINE)
@@ -1803,7 +1803,7 @@ def _rich_missing_parameters(message: str) -> tuple[str, ...]:
 
 
 def _rich_clarify_policy(message: str, intent: str, length: str, ask_round: int, answered: bool) -> str:
-    if length == "brief" or intent in {"casual", "tasku_data"} or ask_round > 0 or answered or _RICH_DIRECT_RE.search(message):
+    if length == "brief" or intent in {"casual", "works_data"} or ask_round > 0 or answered or _RICH_DIRECT_RE.search(message):
         return "never"
     if _rich_missing_parameters(message):
         return "ask_first"
@@ -1969,11 +1969,11 @@ def build_response_plan(
     if derivation_steps and not derivation_brief:
         sections = tuple(dict.fromkeys((*sections, "derivation_steps")))
     # Jawaban lengkap berlapis memakai heading `##` untuk semua kecuali lookup fakta tunggal, obrolan santai,
-    # data TasKU, draf siap pakai, atau mode ringkas.
+    # data Works, draf siap pakai, atau mode ringkas.
     use_headings = (
         detail_profile != "brief"
         and not compact_limits
-        and intent not in {"casual", "tasku_data", "writing"}
+        and intent not in {"casual", "works_data", "writing"}
         and not _is_single_fact_lookup(message)
     )
     if simple_fact_v2 and (
@@ -2010,13 +2010,13 @@ def build_response_plan(
     if intent == "writing":
         completion_checks.append(_WRITING_COMPLETION_CHECK)
     completion_checks.extend(_explicit_limit_checks(limits))
-    if _diagnosis_checks_enabled() and intent not in {"tasku_data", "casual"}:
+    if _diagnosis_checks_enabled() and intent not in {"works_data", "casual"}:
         prose = strip_code_payload(message)
         if _is_work_check(prose):
             completion_checks.append(_DIAGNOSIS_CHECK)
         if _missing_input(prose):
             completion_checks.append(_MISSING_INPUT_CHECK)
-    if _tempo_checks_enabled() and intent not in {"code", "tasku_data", "casual"}:
+    if _tempo_checks_enabled() and intent not in {"code", "works_data", "casual"}:
         prose = strip_code_payload(message)
         if _is_staged_request(prose):
             completion_checks.append(_TEMPO_CHECK)
@@ -2031,7 +2031,7 @@ def build_response_plan(
             # umum) menggeser bagian "Hubungan" yang wajib (audit live Phase 228).
             dropped = {"common_mistakes"} if analogy_requested else {"common_mistakes", "analogy"}
             sections = tuple(section for section in sections if section not in dropped)
-        if intent not in {"code", "tasku_data", "casual"} and ("analogy" in sections or analogy_requested):
+        if intent not in {"code", "works_data", "casual"} and ("analogy" in sections or analogy_requested):
             completion_checks.append(_ANALOGY_BOUNDARY_CHECK)
         if multi_representation:
             completion_checks.append(_MULTI_REPRESENTATION_CHECK)
@@ -2095,7 +2095,7 @@ def build_response_plan(
     if (
         source_access_checks_enabled()
         and not requires_web_search
-        and intent not in {"tasku_data", "casual", "code"}
+        and intent not in {"works_data", "casual", "code"}
         and _SOURCE_REQUEST_RE.search(message)
     ):
         completion_checks.append(

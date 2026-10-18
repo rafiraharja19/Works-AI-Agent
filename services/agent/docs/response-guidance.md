@@ -1,4 +1,4 @@
-# Panduan Respons TasKU Buddy
+# Panduan Respons Works
 
 Status: **canonical implementation guidance setelah Phase 3, 2026-09-22**.
 Kebutuhan produk lengkap berada di
@@ -209,7 +209,7 @@ rich lebih baik 11, legacy 3, seri 2. Kartu ask_user maksimal 4 opsi per pertany
 
 Kontrak dua sumbu memisahkan `length_profile` (`brief`, `standard`, `detailed`, `exhaustive`) dan `reading_level`
 (`simple`, `normal`, `expert`). Permintaan bahasa sederhana hanya mengubah sumbu kedua. Batas eksplisit pengguna selalu
-menang. Casual tetap brief, data TasKU standard, fakta tunggal langsung tanpa target kata, sedangkan penjelasan, cara kerja,
+menang. Casual tetap brief, data Works standard, fakta tunggal langsung tanpa target kata, sedangkan penjelasan, cara kerja,
 perbandingan, rekomendasi, rencana, debug, dan tutorial detailed. Detail eksplisit, kompleksitas HIGH, atau tiga subpertanyaan
 material memicu exhaustive. Panduan 500–900/900–1.500 kata bersifat lunak; tidak ada minimum kata sebagai syarat lulus.
 
@@ -250,7 +250,7 @@ diagram; penjelasan arsitektur/alur kode dapat memerlukannya. Saat tool klarifik
 memberikan bantuan yang mungkin diberikan, tanpa menjanjikan kartu resume.
 
 `clarify_policy=answer_then_offer` menjawab penjelasan/fakta secara penuh dengan pendalaman lewat follow-up chips;
-`never` berlaku pada brief, data TasKU, deliverable lengkap, instruksi langsung dikerjakan, dan jawaban atas klarifikasi.
+`never` berlaku pada brief, data Works, deliverable lengkap, instruksi langsung dikerjakan, dan jawaban atas klarifikasi.
 Ketersediaan tool dan `ask_round` harus diuji pada batas pemanggil yang nyata. Saat ini resume menggunakan instruksi
 tersimpan dan pemanggil stream belum meneruskan kedua informasi itu ke `build_prompt`; penambahan parameter saja belum
 menjadi bukti anti-loop pada produksi.

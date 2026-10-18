@@ -55,7 +55,7 @@ async function pickFromDrive({
   return files;
 }
 
-/** Google Drive lewat Picker. Berkas diunduh langsung di browser; server TasKU tidak melihat token. */
+/** Google Drive lewat Picker. Berkas diunduh langsung di browser; server Works tidak melihat token. */
 export const driveSource: FileSource = {
   id: "drive",
   labelKey: "files.source.drive",

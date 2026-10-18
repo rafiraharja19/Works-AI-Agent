@@ -145,7 +145,7 @@ class SocketPageTransport:
             connection.putheader("Host", host_header)
             connection.putheader("Accept", "text/html, text/plain, application/xhtml+xml")
             connection.putheader("Accept-Encoding", "identity")
-            connection.putheader("User-Agent", "TaskUBuddyResearch/1.0")
+            connection.putheader("User-Agent", "WorksResearch/1.0")
             connection.putheader("Connection", "close")
             connection.endheaders()
             response = connection.getresponse()

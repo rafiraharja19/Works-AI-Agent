@@ -2,7 +2,7 @@
 
 SKRIP MANUAL: memanggil Gemini NYATA (memakai kuota). Tidak dijalankan runner offline.
 Pemakaian (dari Backend/ai): AI_DEPTH_POLICY=rich .venv/Scripts/python.exe scripts/manual/depth_live_compare.py <folder-keluaran>
-Bandingkan dengan AI_DEPTH_POLICY=legacy. Jalankan dari tasku-buddy-backend/Backend/ai dengan .venv python. Auth/DB dipalsukan (pola evaluation/live_verify.py),
+Bandingkan dengan AI_DEPTH_POLICY=legacy. Jalankan dari services/agent dengan .venv python. Auth/DB dipalsukan (pola evaluation/live_verify.py),
 Gemini NYATA. Keluaran: JSON + ringkasan markdown di folder argumen pertama.
 """
 from __future__ import annotations

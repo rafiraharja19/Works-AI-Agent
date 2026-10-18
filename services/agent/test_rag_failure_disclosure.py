@@ -16,21 +16,21 @@ from prompt_builder import _format_rag_data, build_prompt
 from schemas import ContextResult, RAGResult, RouteResult
 
 
-EMPTY_CONTEXT = "No relevant TasKU data was found."
+EMPTY_CONTEXT = "No relevant Works data was found."
 EMPTY_INSTRUCTION = (
-    "No relevant TasKU data was found. Do not invent TasKU information."
+    "No relevant Works data was found. Do not invent Works information."
 )
 FAILURE_CONTEXT = (
-    "TasKU data could NOT be loaded because of a temporary system error. "
+    "Works data could NOT be loaded because of a temporary system error. "
     "This does not mean the user has no tasks, reminders, or events: the answer is unknown, not empty."
 )
 FAILURE_INSTRUCTION = (
-    "TasKU data could not be loaded because of a temporary system error. "
+    "Works data could not be loaded because of a temporary system error. "
     "Do not say the user has no tasks, reminders, or events, and do not invent any. "
-    "Open the answer with a sentence like 'Maaf, data TasKU Anda belum bisa dimuat saat ini.' "
+    "Open the answer with a sentence like 'Maaf, data Works Anda belum bisa dimuat saat ini.' "
     "Never write that no tasks, agenda, or reminders exist, are registered, or were found "
     "('tidak ada', 'tidak ditemukan', 'belum terdaftar'): their status is unknown. "
-    "Then suggest checking the TasKU app or trying again shortly."
+    "Then suggest checking the Works app or trying again shortly."
 )
 
 
@@ -61,13 +61,13 @@ def _fake_supabase(*, data=None, error=None):
     return client, query
 
 
-def _tasKU_prompt(rag_result):
+def _works_prompt(rag_result):
     return build_prompt(
-        message="Apa saja tugas TasKU saya yang belum selesai?",
+        message="Apa saja tugas Works saya yang belum selesai?",
         route=RouteResult(
             intent="TASK_QUERY",
             complexity="LOW",
-            needs_tasKU_data=True,
+            needs_works_data=True,
             model="gemini-3.1-flash-lite-preview",
         ),
         context=ContextResult(recent_history=[]),
@@ -150,14 +150,14 @@ class RAGFailurePromptTests(unittest.TestCase):
         self.assertEqual(_format_rag_data(self.empty), EMPTY_CONTEXT)
 
     def test_default_public_prompt_discloses_failure(self):
-        prompt = _tasKU_prompt(self.failed)
+        prompt = _works_prompt(self.failed)
         self.assertIn(FAILURE_CONTEXT, prompt)
         self.assertIn(FAILURE_INSTRUCTION, prompt)
         self.assertIn("Do not say the user has no tasks", prompt)
         self.assertNotIn(EMPTY_INSTRUCTION, prompt)
 
     def test_empty_public_prompt_keeps_legacy_instruction(self):
-        prompt = _tasKU_prompt(self.empty)
+        prompt = _works_prompt(self.empty)
         self.assertIn(EMPTY_CONTEXT, prompt)
         self.assertIn(EMPTY_INSTRUCTION, prompt)
         self.assertNotIn(FAILURE_INSTRUCTION, prompt)
@@ -168,7 +168,7 @@ class RAGFailurePromptTests(unittest.TestCase):
                 os.environ, {"AI_RAG_FAILURE_DISCLOSURE": flag}
             ):
                 self.assertEqual(_format_rag_data(self.failed), EMPTY_CONTEXT)
-                prompt = _tasKU_prompt(self.failed)
+                prompt = _works_prompt(self.failed)
                 self.assertIn(EMPTY_INSTRUCTION, prompt)
                 self.assertNotIn(FAILURE_CONTEXT, prompt)
                 self.assertNotIn(FAILURE_INSTRUCTION, prompt)

@@ -63,7 +63,7 @@ Flag: `AI_CONVERSATION_SUMMARY=off`. Uji: korpus konteks panjang sintetis di `te
 - **Cache blok prompt (Phase 268):** `preferences_block_for` menyimpan blok per pengguna di memori proses selama `ACCOUNT_MEMORY_CACHE_TTL_SECONDS` (default 60; `0` mematikan) sehingga satu panggilan Supabase per pesan chat dihemat. Tulis-tembus: `AccountMemory.set/delete/undo` (termasuk lewat `memory_routes` dan simpan otomatis) membuang entri pengguna itu seketika, jadi basi hanya mungkin lintas proses/worker (maksimal TTL). Gagal baca tidak di-cache; jalur dengan `memory` eksplisit (tes) melewati cache; maksimal 10.000 pengguna.
 - Keterbatasan: deteksi berbasis pola (bukan model); pernyataan yang tidak cocok pola tidak disimpan (aman: gagal ke "tidak simpan").
 
-## Database (`tasku-buddy-database`)
+## Database (`docs/reference`)
 Migrasi `20260925103750_account_preferences.sql` (nama dari `supabase migration new`): tabel `public.account_preferences` (PK uuid, FK
 `auth.users` CASCADE, key/value jsonb string, provenance FK `SET NULL`, `version >= 1`, timestamps), unique `(user_id, preference_key)`,
 check key tidak kosong/<= 64/nilai string, trigger `update_updated_at_column()`, RLS aktif, empat policy `TO authenticated` dengan
@@ -73,7 +73,7 @@ Dua indeks parsial pada FK provenance agar `ON DELETE SET NULL` tidak memindai t
 
 ### Verifikasi database — PARTIAL (lokal terverifikasi)
 Diverifikasi 2026-09-25 di **Postgres asli lokal (PG 18 beta via `embedded-postgres`, tanpa Docker)** dengan stub komponen Supabase (role, `auth.uid()`, `storage`);
-harness dan cara menjalankan: `tasku-buddy-database/supabase/tests/local-verify/`. Hasil:
+harness dan cara menjalankan: `docs/reference/supabase/tests/local-verify/`. Hasil:
 - Semua migrasi repo diterapkan berurutan; migrasi Phase 9/10 dan seluruh rantai chat (`conversations`/`messages`/`chat_files`/...) sukses. Migrasi lama rooms/reminders gagal di lingkungan stub
   (ketergantungan Supabase/legacy, tidak terkait perubahan ini).
 - `account_preferences_rls.sql` dan `messages_response_segments.sql`: **PASS** (SELECT/INSERT/UPDATE/DELETE sendiri vs user lain, WITH CHECK, provenance percakapan/pesan lintas user pada INSERT dan UPDATE,

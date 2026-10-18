@@ -4,7 +4,7 @@ Validasi ekspresi matematika dari model SEBELUM dikirim ke frontend.
 Backend TIDAK mengevaluasi ekspresi (Python tidak punya mathjs) -- ini
 cuma gatekeeper karakter/identifier, lapis pertama pertahanan. Evaluasi
 sesungguhnya + lapis kedua validasi (identik) terjadi di frontend lewat
-mathjs (lihat src/lib/safe-math.ts di tasku-buddy-frontend). Berbeda dari
+mathjs (lihat src/lib/safe-math.ts di apps/ui). Berbeda dari
 web-app yang jalan di iframe ter-sandbox (allow-scripts tanpa
 allow-same-origin, terisolasi dari sesi app), evaluasi formula ini jalan
 di origin yang SAMA dengan aplikasi -- jadi validasi ketat di KEDUA sisi

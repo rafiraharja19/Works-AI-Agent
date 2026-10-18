@@ -94,7 +94,7 @@ class DiagnosisChecksTests(unittest.TestCase):
         for message in NO_DIAGNOSIS:
             with self.subTest(message=message):
                 self.assertNotIn(_DIAGNOSIS_CHECK, _plan(message).completion_checks)
-        self.assertEqual(_plan(NO_DIAGNOSIS[0]).response_intent, "tasku_data")
+        self.assertEqual(_plan(NO_DIAGNOSIS[0]).response_intent, "works_data")
 
     def test_missing_input_positive_style_cases(self) -> None:
         for case_id in MISSING_INPUT_CASE_IDS:
@@ -161,8 +161,8 @@ class DiagnosisChecksTests(unittest.TestCase):
         self.assertIn(_DIAGNOSIS_CHECK, plan.completion_checks)
         self.assertIn(_MISSING_INPUT_CHECK, plan.completion_checks)
 
-    def test_tasku_and_casual_intents_skip_both_checks(self) -> None:
-        for intent, response_intent in (("TASK_QUERY", "tasku_data"), ("CASUAL_CHAT", "casual")):
+    def test_works_and_casual_intents_skip_both_checks(self) -> None:
+        for intent, response_intent in (("TASK_QUERY", "works_data"), ("CASUAL_CHAT", "casual")):
             with self.subTest(intent=intent):
                 route = replace(classify_message(BOTH_SIGNALS), intent=intent)
                 plan = build_response_plan(BOTH_SIGNALS, route)

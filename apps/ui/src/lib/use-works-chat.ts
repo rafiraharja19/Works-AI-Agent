@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { categoryKeys, categoryMeta } from "@/lib/tasku-data";
+import { categoryKeys, categoryMeta } from "@/lib/works-data";
 import { remindersQuery, searchReminders } from "@/lib/reminders";
 import { useI18n } from "@/lib/i18n";
 import { MAX_FILES_PER_MESSAGE } from "@/lib/upload-limits";
@@ -32,7 +32,7 @@ import {
 export const chatSuggestions = [...categoryKeys.map((c) => categoryMeta[c].keyword), "!semua"];
 
 /** Shared chat behaviour for the full-page bot and the floating widget. */
-export function useTaskuChat() {
+export function useWorksChat() {
   const { t } = useI18n();
   const { user, profile } = useAuth();
   const { data: events = [] } = useQuery(remindersQuery);

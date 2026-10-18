@@ -2,7 +2,7 @@ import { createFileRoute, useSearch } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowDown, PanelLeftOpen, PanelRightOpen } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
-import { useTaskuChat } from "@/lib/use-tasku-chat";
+import { useWorksChat } from "@/lib/use-works-chat";
 import { collectUsedPrompts } from "@/lib/follow-up-chip-rules";
 import { ChatMessageViewport } from "@/components/chat-message-viewport";
 import { ChatMessageItem } from "@/components/chat-message-item";
@@ -49,8 +49,8 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 
 // Lebar panel (px). Panel melayang di atas kolom chat, jadi kolom chat hanya
 // bergeser bila panel benar-benar menabrak konten (lihat centerPadding).
-const HISTORY_WIDTH = { key: "tasku-bot-history-width", initial: 288, min: 256, max: 416 };
-const ARTIFACT_WIDTH = { key: "tasku-bot-artifact-width", initial: 480, min: 384, max: 704 };
+const HISTORY_WIDTH = { key: "works-bot-history-width", initial: 288, min: 256, max: 416 };
+const ARTIFACT_WIDTH = { key: "works-bot-artifact-width", initial: 480, min: 384, max: 704 };
 const FILES_PANEL_WIDTH = 352;
 const CHAT_CONTENT_WIDTH = "48rem";
 
@@ -63,22 +63,22 @@ function getViewportMode(): ViewportMode {
   return "mobile";
 }
 
-export const Route = createFileRoute("/_authenticated/taskubuddy")({
+export const Route = createFileRoute("/_authenticated/works")({
   head: () => ({
     meta: [
-      { title: "TasKU Buddy — Chat AI & Cari Jadwal Kampus" },
+      { title: "Works — Chat AI & Cari Jadwal Kampus" },
       {
         name: "description",
         content:
-          "Chat dengan TaskU Buddy: ketik !tugas, !lomba, atau !seminar untuk menarik detail jadwal kampus, atau tanya apa saja ke asisten AI.",
+          "Chat dengan Works: ketik !tugas, !lomba, atau !seminar untuk menarik detail jadwal kampus, atau tanya apa saja ke asisten AI.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { property: "og:title", content: "TasKU Buddy — Chat AI & Cari Jadwal Kampus" },
-      { name: "twitter:title", content: "TasKU Buddy — Chat AI & Cari Jadwal Kampus" },
+      { property: "og:title", content: "Works — Chat AI & Cari Jadwal Kampus" },
+      { name: "twitter:title", content: "Works — Chat AI & Cari Jadwal Kampus" },
       {
         name: "twitter:description",
-        content: "Asisten chat TasKU Buddy untuk menemukan tugas, lomba, dan agenda kampus.",
+        content: "Asisten chat Works untuk menemukan tugas, lomba, dan agenda kampus.",
       },
     ],
   }),
@@ -95,7 +95,7 @@ function BotPage() {
     scope: string;
     answers: AskUserQuestionAnswerInput[];
   } | null>(null);
-  const search = useSearch({ from: "/_authenticated/taskubuddy" }) as { q?: string };
+  const search = useSearch({ from: "/_authenticated/works" }) as { q?: string };
   const {
     messages,
     pending,
@@ -118,7 +118,7 @@ function BotPage() {
     closeActiveQuestion,
     cancelStream,
     userName,
-  } = useTaskuChat();
+  } = useWorksChat();
   const openSideChat = useOpenSideChat(conversationId, incognito);
   const openBtw = (anchorMessageId?: string) => {
     const anchor = anchorMessageId ?? [...messages].reverse().find((message) => message.role === "bot" && !message.streaming)?.id;

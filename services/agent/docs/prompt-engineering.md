@@ -1,4 +1,4 @@
-# Prompt dan Response Planner TasKU Buddy
+# Prompt dan Response Planner Works
 
 Status kebijakan: **Phase 280A, 2026-10-08**; validasi runtime/offline lanjutan dilakukan Claude
 (Codex tidak menjalankan Python sesuai instruksi). Source of truth tetap
@@ -68,7 +68,7 @@ Policy rich menerapkan:
   bukan panjang atau diagram; default konsep/cara kerja/perbandingan/debug/tutorial detailed,
   detail eksplisit/kompleksitas tinggi exhaustive; detailed sekitar 500–900 kata dan exhaustive
   900–1.500 hanya panduan lunak, bukan kuota atau syarat kelulusan;
-- ringkas untuk batas eksplisit dan casual; data TasKU standard dengan data lengkap yang relevan;
+- ringkas untuk batas eksplisit dan casual; data Works standard dengan data lengkap yang relevan;
   fakta tunggal diberi jawaban langsung dan konteks singkat bila membantu:
   lookup pendek, konversi diawali angka, konfirmasi/pertanyaan ya-tidak, arti kata/sinonim/antonim/kepanjangan,
   dan aritmetika dua bilangan dengan satu operasi tanpa permintaan derivasi (Phase 217,
@@ -143,11 +143,11 @@ prompt memerintahkan model menandai hasil sebagai belum terverifikasi.
 Manifest: `Backend/ai/evaluation/prompt_target.json`.
 
 - Legacy version: `phase3-2.7.2`
-- Legacy SHA-256: `cf3c164bd36423dbef3066bee061d2578a83f8d32e793470e7e5d80d6b951c58`
+- Legacy SHA-256: `334db1a26b698af680caa0c2842a8a37e7d246a3b9bead629d05107f9761567e`
 - Legacy target base: 7.807 karakter; dynamic: 37.734 karakter
 - Legacy base: 9.668 karakter
 - Rich version: `4.0.0`; planner `4.1.0` (Phase 291: target panjang `detailed` 600-900 / `exhaustive` 1.000-1.500 kata prosa, di bawah 450/800 = terlalu pendek; tidak mengubah hash target prompt).
-- Rich SHA-256: `b5e9a1f3df488bb9b5efcd5ba22be90b1134705e39f6d7dc337ab1b7a9d01a66`.
+- Rich SHA-256: `b38e876ffb3534fb6eeaa32c6f786655f8df3a3a1ffc3411882b1ffad4c93f94`.
   Dihitung ulang dari literal sumber dan transformasi deterministik menggunakan JavaScript;
   metode yang sama mereproduksi hash legacy. Konfirmasi melalui Python tetap gate Claude.
 - Hash rich dihitung oleh `compute_prompt_target_hash(depth_policy="rich")` dari version,

@@ -20,7 +20,7 @@ const bundle = await build({
           const template = getActionPromptTranslations(key)[lang === 'en' ? 1 : 0];
           return template.replace(/\\{(\\w+)\\}/g, (match, name) => vars && name in vars ? String(vars[name]) : match);
         };
-        return renderToStaticMarkup(React.createElement(globalThis.__taskuLanguageContext.Provider,
+        return renderToStaticMarkup(React.createElement(globalThis.__worksLanguageContext.Provider,
           { value: { lang, t, locale: lang === 'en' ? 'en-US' : 'id-ID', setLang: () => {} } },
           React.createElement(ChatActivityStrip, props)));
       }

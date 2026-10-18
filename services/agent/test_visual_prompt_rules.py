@@ -9,7 +9,7 @@ import unittest
 from prompt_builder import BASE_SYSTEM_PROMPT, DYNAMIC_SYSTEM_INSTRUCTION, build_prompt
 from schemas import ContextResult, RouteResult
 
-ROUTE = RouteResult(intent="general", complexity="standard", needs_tasKU_data=False, model="m")
+ROUTE = RouteResult(intent="general", complexity="standard", needs_works_data=False, model="m")
 
 SECTION_START = "VISUAL EXPLANATION\n\n- Trigger"
 SECTION_END = "ARTIFACT PROTOCOLS"
@@ -46,7 +46,7 @@ class VisualPromptRuleTests(unittest.TestCase):
             "DEFAULT picture",
             "same structure in both forms",
             "Mermaid diagram artifact",
-            "TasKU data lookup",
+            "Works data lookup",
             "simple definition",
         ):
             with self.subTest(fragment=fragment):

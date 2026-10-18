@@ -173,7 +173,7 @@ class PromptIntegrationTests(unittest.TestCase):
         from prompt_builder import build_prompt
         from schemas import ContextResult, RouteResult
 
-        route = RouteResult(intent="GENERAL_KNOWLEDGE", complexity="LOW", needs_tasKU_data=False, model="gemini-3.1-flash-lite-preview")
+        route = RouteResult(intent="GENERAL_KNOWLEDGE", complexity="LOW", needs_works_data=False, model="gemini-3.1-flash-lite-preview")
         return build_prompt(message=message, route=route, context=ContextResult(recent_history=[]))
 
     def test_calc_module_only_for_calculation_questions(self):

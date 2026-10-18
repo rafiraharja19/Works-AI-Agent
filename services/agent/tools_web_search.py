@@ -29,7 +29,7 @@ WEB_SEARCH_DECL = types.FunctionDeclaration(
         "explicitly asks to look up or verify online. Can also fetch "
         "relevant images in the same call via include_images when the "
         "subject would benefit from a photo. Do NOT use this for "
-        "TasKU's own reminders/agenda/tasks (use the TasKU data tools "
+        "Works's own reminders/agenda/tasks (use the Works data tools "
         "for that instead)."
     ),
     parameters={

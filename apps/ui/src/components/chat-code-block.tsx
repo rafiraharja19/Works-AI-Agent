@@ -99,7 +99,7 @@ const BODY_TEXT_SIZE = CODE_TEXT_SIZE;
  * agar ASCII, box drawing, arsiran, dan bentuk selalu selebar satu sel di semua OS. DejaVu/Menlo = cadangan sejenis.
  */
 const DIAGRAM_FONT =
-  '"TasKU Diagram Mono", "DejaVu Sans Mono", Menlo, Consolas, "Liberation Mono", monospace';
+  '"Works Diagram Mono", "DejaVu Sans Mono", Menlo, Consolas, "Liberation Mono", monospace';
 const HEADER_BG = CODE_HEADER_BG;
 const ACTION_CLASS =
   "flex min-h-7 shrink-0 items-center gap-1 rounded-md px-2 py-0.5 transition-colors hover:bg-[var(--code-fg)]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";

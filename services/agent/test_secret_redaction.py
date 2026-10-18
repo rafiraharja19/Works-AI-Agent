@@ -12,7 +12,7 @@ from prompt_builder import build_prompt
 from schemas import ContextResult, RouteResult
 from secret_redaction import REDACTED, redact_secrets
 
-ROUTE = RouteResult(intent="general", complexity="standard", needs_tasKU_data=False, model="m")
+ROUTE = RouteResult(intent="general", complexity="standard", needs_works_data=False, model="m")
 
 
 class PositiveTests(unittest.TestCase):
@@ -122,10 +122,10 @@ class PromptIntegrationTests(unittest.TestCase):
         # Hash prompt legacy tetap sama persis; kebijakan rich (Phase 280A) punya hash sendiri yang juga dikunci.
         with mock.patch.dict(os.environ, {"AI_DEPTH_POLICY": "legacy"}):
             legacy = self._build([])
-        self.assertEqual(legacy.prompt_hash, "cf3c164bd36423dbef3066bee061d2578a83f8d32e793470e7e5d80d6b951c58")
+        self.assertEqual(legacy.prompt_hash, "334db1a26b698af680caa0c2842a8a37e7d246a3b9bead629d05107f9761567e")
         with mock.patch.dict(os.environ, {"AI_DEPTH_POLICY": "rich"}):
             rich = self._build([])
-        self.assertEqual(rich.prompt_hash, "b5e9a1f3df488bb9b5efcd5ba22be90b1134705e39f6d7dc337ab1b7a9d01a66")
+        self.assertEqual(rich.prompt_hash, "b38e876ffb3534fb6eeaa32c6f786655f8df3a3a1ffc3411882b1ffad4c93f94")
 
 
 if __name__ == "__main__":

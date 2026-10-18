@@ -9,7 +9,7 @@ const ACTION_CLASS =
 
 /**
  * Phase 211: pratinjau HTML/SVG dari code block, hanya atas klik pengguna.
- * - HTML: iframe `sandbox="allow-scripts"` tanpa allow-same-origin (origin opak, tidak bisa membaca sesi TasKU),
+ * - HTML: iframe `sandbox="allow-scripts"` tanpa allow-same-origin (origin opak, tidak bisa membaca sesi Works),
  *   dengan CSP yang memblokir semua jaringan (dokumen harus mandiri).
  * - SVG: `<img>` dari data URL, sehingga skrip di dalam SVG tidak berjalan.
  */

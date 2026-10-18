@@ -68,7 +68,7 @@ class DerivationStepsTests(unittest.TestCase):
                 # Pemeriksaan akhir sudah termasuk di check derivasi.
                 self.assertNotIn(_CALCULATION_CHECK, plan.completion_checks)
 
-    def test_no_derivation_check_for_simple_concept_code_or_tasku(self):
+    def test_no_derivation_check_for_simple_concept_code_or_works(self):
         for message in NO_STEPS:
             with self.subTest(message=message):
                 plan = _plan(message)

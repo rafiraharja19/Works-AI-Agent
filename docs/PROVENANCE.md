@@ -13,3 +13,17 @@ Disalin pada 2026-10-18 dengan `git archive` (isi commit, bukan working tree; pe
 | `docs/reference/supabase-migrations/` | `tasku-buddy-database/supabase/migrations` (hanya migrasi chat, mulai 2026-09-10, plus `ai_response_feedback`) | `main` | `bbcbacc8eab6227afc473dad25962d32d0ef48b1` |
 
 Migrasi di `docs/reference/` hanya referensi untuk menulis skema SQLite (Fase 1a); tidak diterapkan ke database mana pun.
+
+## Rebranding
+
+Setelah disalin, semua nama TasKU / TasKU Buddy diganti menjadi Works (identifier, env var `TASKU_*` → `WORKS_*`,
+teks UI, nama di prompt AI, kelas CSS, kunci penyimpanan, dokumen, dan test). Hash dan jumlah karakter prompt yang
+dikunci di `services/agent/evaluation/prompt_target.json` ikut diperbarui karena teks prompt berubah.
+Persona prompt (asisten produktivitas mahasiswa) belum diganti; itu dikerjakan di Fase 2.
+
+Pengecualian yang sengaja masih menyebut TasKU: file ini, `docs/AUDIT.md`, dan `docs/reference/`.
+Pemeriksaan:
+
+```bash
+git grep -n "tasku\|Tasku\|TASKU\|TasKU" -- . ':!docs/PROVENANCE.md' ':!docs/AUDIT.md' ':!docs/reference'
+```

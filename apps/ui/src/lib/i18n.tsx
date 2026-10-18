@@ -72,7 +72,7 @@ const id = {
   "common.none": "—",
   "common.untitled": "Tanpa judul",
   "common.student": "Mahasiswa",
-  "bot.aiLabel": "TasKU Buddy",
+  "bot.aiLabel": "Works",
   "bot.localSearchLabel": "Hasil pencarian jadwal",
   "bot.explainTitle": "Tentang jawaban ini",
   "bot.explainScheduleSources": "Menggunakan {n} sumber jadwal.",
@@ -109,15 +109,15 @@ const id = {
 
   // ── nav ───────────────────────────────────────────────────
   "nav.dashboard": "Dashboard",
-  "nav.bot": "TasKU Buddy",
+  "nav.bot": "Works",
   "nav.calendar": "Kalender",
   "nav.admin": "Admin Jadwal",
   "nav.profile": "Profil",
   "nav.signIn": "Masuk",
   "nav.signOut": "Keluar",
-  "nav.tools": "TasKU Tools",
+  "nav.tools": "Works Tools",
   "tools.hub.categoryFilter": "Filter kategori alat",
-  "tools.hub.toolDocumentTitle": "{title} — TasKU Tools",
+  "tools.hub.toolDocumentTitle": "{title} — Works Tools",
   "nav.account": "Akun",
   "bot.scrollBottom": "Ke pesan terbaru",
 
@@ -165,7 +165,7 @@ const id = {
 
   // ── performa ──────────────────────────────────────────────
   "perf.title": "Performa",
-  "perf.subtitle": "Analitik produktivitas kamu di TasKU.",
+  "perf.subtitle": "Analitik produktivitas kamu di Works.",
   "perf.emptyTitle": "Belum ada data performa",
   "perf.emptyDesc":
     "Selesaikan tugas pertamamu untuk mulai melihat statistik produktivitas di sini.",
@@ -281,7 +281,7 @@ const id = {
   "support.button": "Hubungi Developer",
   "support.title": "Hubungi Developer",
   "support.desc":
-    "Ada kendala, keluhan, atau saran? Hubungi developer TasKU lewat salah satu kanal berikut.",
+    "Ada kendala, keluhan, atau saran? Hubungi developer Works lewat salah satu kanal berikut.",
   "support.email": "Email",
   "support.whatsapp": "WhatsApp",
 
@@ -298,8 +298,8 @@ const id = {
   "admin.repeatEvery": "Setiap",
   "admin.repeatUntil": "Berulang sampai",
   "admin.repeatHint": "Agenda akan dibuat otomatis untuk setiap pertemuan sampai tanggal akhir.",
-  "auth.loginTitle": "Masuk ke TasKU",
-  "auth.signupTitle": "Daftar akun TasKU",
+  "auth.loginTitle": "Masuk ke Works",
+  "auth.signupTitle": "Daftar akun Works",
   "auth.subtitle": "Simpan timeline deadline dan agenda kampusmu dalam satu akun.",
   "auth.login": "Masuk",
   "auth.signup": "Daftar",
@@ -326,13 +326,13 @@ const id = {
   "dash.eyebrow": "Timeline agenda kampus",
   "dash.title": "Semua info kampus, tanpa scroll 12 grup WhatsApp.",
   "dash.subtitle":
-    "TasKU mengumpulkan deadline tugas, jadwal lomba, seminar, dan pengumuman akademik ke dalam satu timeline.",
+    "Works mengumpulkan deadline tugas, jadwal lomba, seminar, dan pengumuman akademik ke dalam satu timeline.",
   "dash.timeline": "Timeline Mingguan",
   "dash.all": "Semua",
   "dash.loading": "Memuat agenda…",
   "dash.empty": "Belum ada agenda kategori ini.",
   "dash.broadcast": "Pratinjau Broadcast",
-  "dash.broadcastDesc": "Pesan yang dikirim otomatis ke WhatsApp Channel TasKU.",
+  "dash.broadcastDesc": "Pesan yang dikirim otomatis ke WhatsApp Channel Works.",
   "dash.tryBot": "Coba bot pencarian keyword →",
   "dash.createdBy": "Dibuat oleh",
   "dash.place": "Tempat",
@@ -422,7 +422,7 @@ const id = {
   "profile.completeTitle": "Lengkapi profilmu dulu",
   "profile.completeDesc": "Isi NIM dan nomor WhatsApp agar bisa membuka dashboard.",
   "reset.title": "Atur ulang kata sandi",
-  "reset.subtitle": "Buat kata sandi baru untuk akun TasKU kamu.",
+  "reset.subtitle": "Buat kata sandi baru untuk akun Works kamu.",
   "reset.submit": "Simpan kata sandi baru",
   "reset.saved": "Kata sandi baru berhasil disimpan.",
   "reset.invalid":
@@ -437,9 +437,9 @@ const id = {
   "dash.markDoneFailed": "Gagal memperbarui status agenda.",
 
   // ── bot / chat ────────────────────────────────────────────
-  "bot.title": "TasKU Buddy",
+  "bot.title": "Works",
   "bot.subtitle":
-    "Mencari langsung dari {n} agenda yang tersimpan, atau tanya apa saja ke TaskU Buddy.",
+    "Mencari langsung dari {n} agenda yang tersimpan, atau tanya apa saja ke Works.",
   "bot.placeholder": "Ketik keyword seperti !tugas atau tanya apa saja…",
   "bot.send": "Kirim",
   "bot.typing": "Sedang mengetik…",
@@ -471,7 +471,7 @@ const id = {
   "bot.reading.fontOption": "Ukuran huruf {size} piksel",
   "bot.reading.export": "Ekspor jawaban",
   "bot.reading.print": "Cetak jawaban",
-  "bot.reading.exportTitle": "Jawaban TasKU Buddy",
+  "bot.reading.exportTitle": "Jawaban Works",
   "bot.reading.interactive": "Konten interaktif",
   "bot.reading.interactiveNote": "Interaksi tersedia pada jawaban asli.",
   "bot.outline.navLabel": "Kerangka jawaban yang sedang ditulis",
@@ -507,7 +507,7 @@ const id = {
   "bot.toc.navLabel": "Daftar isi jawaban",
   "bot.stageDone": "Selesai · {n} tahap",
   "bot.stageDoneWithDuration": "Selesai · {seconds} dtk · {n} tahap",
-  "bot.notifyTitle": "TasKU Buddy",
+  "bot.notifyTitle": "Works",
   "bot.notifyBodyFallback": "Jawaban kamu sudah siap.",
   "bot.sourcesToggle": "{n} sumber dipakai",
   "bot.webSourcesToggle": "{n} sumber web",
@@ -516,11 +516,11 @@ const id = {
   "bot.webSourceDate": "Tanggal terlihat: {date}",
   "bot.error": "Maaf, server AI lokal sedang tidak aktif.",
   "bot.greeting":
-    "Halo! Aku TaskU Buddy. Ketik keyword seperti !tugas, !lomba, !seminar untuk cari jadwal, atau tanya apa saja.",
+    "Halo! Aku Works. Ketik keyword seperti !tugas, !lomba, !seminar untuk cari jadwal, atau tanya apa saja.",
   "bot.noResult": 'Tidak ada agenda yang cocok dengan "{q}". Coba keyword: {list}.',
   "bot.found": 'Ditemukan {n} agenda untuk "{q}":',
-  "bot.widget": "TaskU Buddy",
-  "bot.open": "Buka chat TaskU Buddy",
+  "bot.widget": "Works",
+  "bot.open": "Buka chat Works",
   "bot.minimize": "Tutup chat",
   "bot.copy": "Salin kode",
   "bot.copied": "Kode disalin.",
@@ -662,7 +662,7 @@ const id = {
   "bot.sendBlocked": "Perbaiki atau hapus file yang bermasalah dulu",
   "bot.fileRejectedServer": "Ditolak server",
   "bot.empty": "Belum ada percakapan. Riwayatmu tersimpan sampai kamu menghapusnya sendiri.",
-  "bot.composerFallible": "TasKU Buddy bisa keliru. Periksa info penting.",
+  "bot.composerFallible": "Works bisa keliru. Periksa info penting.",
   "bot.composerLinkHint": "Ctrl+klik (Cmd+klik di Mac) untuk membuka tautan",
   "bot.landingCanHelpTitle": "Yang bisa saya bantu",
   "bot.landingCanHelpSchedule":
@@ -802,7 +802,7 @@ const id = {
   "bot.artifactRecipeIngredients": "Bahan",
   "bot.artifactRecipeSteps": "Langkah",
   "bot.artifactSaveTask": "Simpan sebagai tugas",
-  "bot.artifactSaveTaskFallbackTitle": "Rencana dari TasKU Buddy",
+  "bot.artifactSaveTaskFallbackTitle": "Rencana dari Works",
   "bot.artifactDocumentFallbackName": "dokumen",
   "bot.artifactExporting": "Mengekspor...",
   "bot.artifactExportFailed": "Gagal mengekspor dokumen. Coba lagi.",
@@ -903,7 +903,7 @@ const id = {
   "bot.analyzed": "Saya sudah menganalisis file ini. Apa yang ingin kamu lakukan?",
   "bot.analyzeFallback": "Analisis file mengalami kendala, tapi kamu tetap bisa tanya apa saja.",
   "bot.askAi": "Tanya AI",
-  "bot.askBuddy": "Tanya TasKU Buddy",
+  "bot.askWorks": "Tanya Works",
   "map.openGmaps": "(Buka di Gmaps)",
   "cal.viewDashboard": "Lihat di Dashboard",
   "bot.askAiPrompt": 'Tolong jelaskan lampiran agenda "{title}" ini.',
@@ -1015,7 +1015,7 @@ const id = {
   // ── admin ─────────────────────────────────────────────────
   "admin.title": "Admin Schedule Manager",
   "admin.subtitle":
-    "Input agenda sekali — TasKU menyinkronkannya ke kalender kampus dan menyiarkan pengingat otomatis.",
+    "Input agenda sekali — Works menyinkronkannya ke kalender kampus dan menyiarkan pengingat otomatis.",
   "admin.addAgenda": "Tambah Agenda",
   "admin.agendaTitle": "Judul agenda",
   "admin.agendaTitlePh": "Tugas Besar Jaringan Komputer",
@@ -1147,7 +1147,7 @@ const id = {
   "bot.shortcutFocusComposer": "Fokus ke kolom pesan",
   "bot.shortcutHelp": "Lihat pintasan keyboard",
   "bot.shortcutHelpTitle": "Pintasan keyboard",
-  "bot.shortcutHelpDescription": "Gunakan pintasan ini untuk aksi utama TasKU Buddy.",
+  "bot.shortcutHelpDescription": "Gunakan pintasan ini untuk aksi utama Works.",
   "bot.incognitoToggle": "Mode incognito",
   "bot.incognitoHint": "Percakapan tidak disimpan.",
   "bot.deleteAllHistory": "Hapus semua riwayat",
@@ -1158,12 +1158,12 @@ const id = {
   "bot.confirmDeleteAllYes": "Ya, hapus semua",
   "bot.confirmDeleteAllNo": "Batal",
   "bot.you": "Kamu",
-  "bot.buddy": "Buddy",
+  "bot.assistantName": "Works",
   "bot.errorLabel": "Gagal memuat jawaban",
 
   // ── admin: feedback inbox ─────────────────────────────────
   "admin.feedbacksTitle": "Umpan Balik Pengguna",
-  "admin.feedbacksSubtitle": "Masukan dari pengguna TasKU.",
+  "admin.feedbacksSubtitle": "Masukan dari pengguna Works.",
   "admin.unread": "Belum dibaca",
   "admin.read": "Sudah dibaca",
   "admin.markRead": "Tandai dibaca",
@@ -1468,7 +1468,7 @@ const en: Record<keyof typeof id, string> = {
   "common.none": "—",
   "common.untitled": "Untitled",
   "common.student": "Student",
-  "bot.aiLabel": "TasKU Buddy",
+  "bot.aiLabel": "Works",
   "bot.localSearchLabel": "Schedule search result",
   "bot.explainTitle": "About this answer",
   "bot.explainScheduleSources": "Uses {n} schedule sources.",
@@ -1504,15 +1504,15 @@ const en: Record<keyof typeof id, string> = {
   "bot.fixtureCloseDialog": "Close dialog",
 
   "nav.dashboard": "Dashboard",
-  "nav.bot": "TasKU Buddy",
+  "nav.bot": "Works",
   "nav.calendar": "Calendar",
   "nav.admin": "Schedule Admin",
   "nav.profile": "Profile",
   "nav.signIn": "Sign in",
   "nav.signOut": "Sign out",
-  "nav.tools": "TasKU Tools",
+  "nav.tools": "Works Tools",
   "tools.hub.categoryFilter": "Tool category filter",
-  "tools.hub.toolDocumentTitle": "{title} — TasKU Tools",
+  "tools.hub.toolDocumentTitle": "{title} — Works Tools",
   "nav.account": "Account",
   "bot.scrollBottom": "Jump to latest",
 
@@ -1554,7 +1554,7 @@ const en: Record<keyof typeof id, string> = {
   "stats.streakDesc": "{n} day(s) in a row",
 
   "perf.title": "Performance",
-  "perf.subtitle": "Your productivity analytics in TasKU.",
+  "perf.subtitle": "Your productivity analytics in Works.",
   "perf.emptyTitle": "No performance data yet",
   "perf.emptyDesc": "Complete your first task to start seeing productivity stats here.",
   "perf.emptyCta": "View Tasks",
@@ -1662,7 +1662,7 @@ const en: Record<keyof typeof id, string> = {
   "support.button": "Contact Developer",
   "support.title": "Contact Developer",
   "support.desc":
-    "Any issue, complaint, or idea? Reach the TasKU developer through one of these channels.",
+    "Any issue, complaint, or idea? Reach the Works developer through one of these channels.",
   "support.email": "Email",
   "support.whatsapp": "WhatsApp",
 
@@ -1678,8 +1678,8 @@ const en: Record<keyof typeof id, string> = {
   "admin.repeatEvery": "Every",
   "admin.repeatUntil": "Repeat until",
   "admin.repeatHint": "One agenda is created for each occurrence until the end date.",
-  "auth.loginTitle": "Sign in to TasKU",
-  "auth.signupTitle": "Create your TasKU account",
+  "auth.loginTitle": "Sign in to Works",
+  "auth.signupTitle": "Create your Works account",
   "auth.subtitle": "Keep every deadline and campus agenda in one account.",
   "auth.login": "Sign in",
   "auth.signup": "Sign up",
@@ -1706,13 +1706,13 @@ const en: Record<keyof typeof id, string> = {
   "dash.eyebrow": "Campus agenda timeline",
   "dash.title": "All campus info, without scrolling 12 WhatsApp groups.",
   "dash.subtitle":
-    "TasKU collects assignment deadlines, competitions, seminars, and academic announcements into one timeline.",
+    "Works collects assignment deadlines, competitions, seminars, and academic announcements into one timeline.",
   "dash.timeline": "Weekly Timeline",
   "dash.all": "All",
   "dash.loading": "Loading agenda…",
   "dash.empty": "No agenda in this category yet.",
   "dash.broadcast": "Broadcast Preview",
-  "dash.broadcastDesc": "Messages sent automatically to the TasKU WhatsApp Channel.",
+  "dash.broadcastDesc": "Messages sent automatically to the Works WhatsApp Channel.",
   "dash.tryBot": "Try the keyword search bot →",
   "dash.createdBy": "Created by",
   "dash.place": "Location",
@@ -1797,7 +1797,7 @@ const en: Record<keyof typeof id, string> = {
   "profile.completeTitle": "Complete your profile first",
   "profile.completeDesc": "Fill in your student ID and WhatsApp number to unlock the dashboard.",
   "reset.title": "Reset password",
-  "reset.subtitle": "Create a new password for your TasKU account.",
+  "reset.subtitle": "Create a new password for your Works account.",
   "reset.submit": "Save new password",
   "reset.saved": "Your new password has been saved.",
   "reset.invalid": "This link is invalid or has expired. Request a new one from the sign-in page.",
@@ -1810,8 +1810,8 @@ const en: Record<keyof typeof id, string> = {
   "dash.historyCount": "{n} agendas",
   "dash.markDoneFailed": "Could not update the agenda status.",
 
-  "bot.title": "TasKU Buddy",
-  "bot.subtitle": "Searching across {n} saved agendas, or ask TaskU Buddy anything.",
+  "bot.title": "Works",
+  "bot.subtitle": "Searching across {n} saved agendas, or ask Works anything.",
   "bot.placeholder": "Type a keyword like !tugas or ask anything…",
   "bot.send": "Send",
   "bot.typing": "Typing…",
@@ -1843,7 +1843,7 @@ const en: Record<keyof typeof id, string> = {
   "bot.reading.fontOption": "Text size {size} pixels",
   "bot.reading.export": "Export answer",
   "bot.reading.print": "Print answer",
-  "bot.reading.exportTitle": "TasKU Buddy answer",
+  "bot.reading.exportTitle": "Works answer",
   "bot.reading.interactive": "Interactive content",
   "bot.reading.interactiveNote": "Interactions are available in the original answer.",
   "bot.outline.navLabel": "Outline of the answer being written",
@@ -1879,7 +1879,7 @@ const en: Record<keyof typeof id, string> = {
   "bot.toc.navLabel": "Answer contents",
   "bot.stageDone": "Done · {n} stages",
   "bot.stageDoneWithDuration": "Done · {seconds}s · {n} stages",
-  "bot.notifyTitle": "TasKU Buddy",
+  "bot.notifyTitle": "Works",
   "bot.notifyBodyFallback": "Your answer is ready.",
   "bot.sourcesToggle": "{n} sources used",
   "bot.webSourcesToggle": "{n} web sources",
@@ -1888,11 +1888,11 @@ const en: Record<keyof typeof id, string> = {
   "bot.webSourceDate": "Date seen: {date}",
   "bot.error": "Sorry, the local AI server is offline.",
   "bot.greeting":
-    "Hi! I'm TaskU Buddy. Type keywords like !tugas, !lomba, !seminar to find schedules, or ask me anything.",
+    "Hi! I'm Works. Type keywords like !tugas, !lomba, !seminar to find schedules, or ask me anything.",
   "bot.noResult": 'No agenda matches "{q}". Try a keyword: {list}.',
   "bot.found": 'Found {n} agenda(s) for "{q}":',
-  "bot.widget": "TaskU Buddy",
-  "bot.open": "Open TaskU Buddy chat",
+  "bot.widget": "Works",
+  "bot.open": "Open Works chat",
   "bot.minimize": "Close chat",
   "bot.copy": "Copy code",
   "bot.copied": "Code copied.",
@@ -2033,7 +2033,7 @@ const en: Record<keyof typeof id, string> = {
   "bot.sendBlocked": "Fix or remove the problem file first",
   "bot.fileRejectedServer": "Rejected by server",
   "bot.empty": "No conversation yet. Your history is kept until you delete it.",
-  "bot.composerFallible": "TasKU Buddy can make mistakes. Check important information.",
+  "bot.composerFallible": "Works can make mistakes. Check important information.",
   "bot.composerLinkHint": "Ctrl+click (Cmd+click on Mac) to open the link",
   "bot.landingCanHelpTitle": "What I can help with",
   "bot.landingCanHelpSchedule":
@@ -2173,7 +2173,7 @@ const en: Record<keyof typeof id, string> = {
   "bot.artifactRecipeIngredients": "Ingredients",
   "bot.artifactRecipeSteps": "Steps",
   "bot.artifactSaveTask": "Save as task",
-  "bot.artifactSaveTaskFallbackTitle": "Plan from TasKU Buddy",
+  "bot.artifactSaveTaskFallbackTitle": "Plan from Works",
   "bot.artifactDocumentFallbackName": "document",
   "bot.artifactExporting": "Exporting...",
   "bot.artifactExportFailed": "Failed to export document. Please try again.",
@@ -2270,12 +2270,12 @@ const en: Record<keyof typeof id, string> = {
   "bot.artifactParametricNoneFound": "None found in this range",
   "bot.artifactParametricDerivativeUnavailable": "Derivative can't be computed for this function",
   "bot.dropHere": "Drop your file here to analyse it",
-  "bot.analyzing": "TasKU Buddy is reading your file…",
+  "bot.analyzing": "Works is reading your file…",
   "bot.analyzed": "I've read your file. What would you like me to do with it?",
   "bot.analyzeFallback":
     "Automatic analysis failed, but you can still ask about this file directly.",
   "bot.askAi": "Ask AI",
-  "bot.askBuddy": "Ask TasKU Buddy",
+  "bot.askWorks": "Ask Works",
   "map.openGmaps": "(Open in Gmaps)",
   "cal.viewDashboard": "View on Dashboard",
   "bot.askAiPrompt": 'Please explain the attachment for the agenda "{title}".',
@@ -2386,7 +2386,7 @@ const en: Record<keyof typeof id, string> = {
 
   "admin.title": "Admin Schedule Manager",
   "admin.subtitle":
-    "Add an agenda once — TasKU syncs it to the campus calendar and broadcasts automatic reminders.",
+    "Add an agenda once — Works syncs it to the campus calendar and broadcasts automatic reminders.",
   "admin.addAgenda": "Add Agenda",
   "admin.agendaTitle": "Agenda title",
   "admin.agendaTitlePh": "Computer Networks Final Project",
@@ -2517,7 +2517,7 @@ const en: Record<keyof typeof id, string> = {
   "bot.shortcutFocusComposer": "Focus the message field",
   "bot.shortcutHelp": "View keyboard shortcuts",
   "bot.shortcutHelpTitle": "Keyboard shortcuts",
-  "bot.shortcutHelpDescription": "Use these shortcuts for primary TasKU Buddy actions.",
+  "bot.shortcutHelpDescription": "Use these shortcuts for primary Works actions.",
   "bot.incognitoToggle": "Incognito mode",
   "bot.incognitoHint": "Conversations aren't saved.",
   "bot.deleteAllHistory": "Delete all history",
@@ -2528,12 +2528,12 @@ const en: Record<keyof typeof id, string> = {
   "bot.confirmDeleteAllYes": "Yes, delete all",
   "bot.confirmDeleteAllNo": "Cancel",
   "bot.you": "You",
-  "bot.buddy": "Buddy",
+  "bot.assistantName": "Works",
   "bot.errorLabel": "Failed to load the answer",
 
   // ── admin: feedback inbox ────────────────────────────────
   "admin.feedbacksTitle": "User Feedback",
-  "admin.feedbacksSubtitle": "Feedback from TasKU users.",
+  "admin.feedbacksSubtitle": "Feedback from Works users.",
   "admin.unread": "Unread",
   "admin.read": "Read",
   "admin.markRead": "Mark read",
@@ -2791,12 +2791,12 @@ type Ctx = { lang: Lang; setLang: (l: Lang) => void; t: Translate; locale: strin
 // Simpan konteks di globalThis: bila modul ini dimuat ganda (HMR / preview yang
 // menyinkronkan file sebagian), Provider dan useI18n tetap memakai konteks yang sama.
 const languageGlobal = globalThis as typeof globalThis & {
-  __taskuLanguageContext?: React.Context<Ctx | undefined>;
+  __worksLanguageContext?: React.Context<Ctx | undefined>;
 };
-const LanguageContext = (languageGlobal.__taskuLanguageContext ??= createContext<Ctx | undefined>(
+const LanguageContext = (languageGlobal.__worksLanguageContext ??= createContext<Ctx | undefined>(
   undefined,
 ));
-const STORAGE_KEY = "tasku.lang";
+const STORAGE_KEY = "works.lang";
 
 function interpolate(template: string, vars?: TranslateVars) {
   if (!vars) return template;

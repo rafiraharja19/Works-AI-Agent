@@ -1,8 +1,8 @@
-# 📚 RAG (Retrieval-Augmented Generation) TasKU
+# 📚 RAG (Retrieval-Augmented Generation) Works
 
 `rag.py` mengambil data dari tabel `reminders` (agenda kampus bersama, lihat `Docs/database.md` grup 4) berdasarkan intent yang sudah diklasifikasikan `router.py`. **Modul ini tidak menyentuh `personal_reminders`** -- itu domain `tools_reminders.py` (native function-calling, lihat `Docs/architecture.md`), sistem yang benar-benar terpisah.
 
-RAG hanya jalan kalau `route.needs_tasKU_data == True`, yaitu intent `REMINDER_QUERY`, `TASK_QUERY`, atau `CALENDAR_QUERY`. Dipanggil di kedua jalur chat lewat `retrieve_for_intent(intent, query, limit, user_id)`.
+RAG hanya jalan kalau `route.needs_works_data == True`, yaitu intent `REMINDER_QUERY`, `TASK_QUERY`, atau `CALENDAR_QUERY`. Dipanggil di kedua jalur chat lewat `retrieve_for_intent(intent, query, limit, user_id)`.
 
 ## 🗺️ Diagram Alur RAG
 
@@ -10,7 +10,7 @@ Sumber: `Backend/ai/rag.py` (`retrieve_for_intent`, `retrieve_*`, `_get_personal
 
 ```mermaid
 flowchart TD
-    R["RouteResult.needs_tasKU_data"] --> Q{"true? (REMINDER / TASK / CALENDAR)"}
+    R["RouteResult.needs_works_data"] --> Q{"true? (REMINDER / TASK / CALENDAR)"}
     Q -- "tidak" --> NONE["RAGResult kosong, TIDAK query Supabase"]
     Q -- "ya" --> POL{"Intent REMINDER_QUERY?"}
     POL -- "ya" --> AZ{"is_authorized(REMINDERS_POLICY)"}
@@ -88,11 +88,11 @@ def retrieve_for_intent(intent, query=None, limit=10, user_id=None):
     return RAGResult(source=None, data=[], found=False)  # intent lain: TIDAK query apa pun
 ```
 
-Ini pencegahan kebocoran data yang disengaja -- intent yang tidak dikenal (`GENERAL_KNOWLEDGE`, `CASUAL_CHAT`, dll) TIDAK PERNAH memicu query ke Supabase, jadi model tidak bisa "kebetulan" dapat data TasKU untuk pertanyaan yang tidak memintanya.
+Ini pencegahan kebocoran data yang disengaja -- intent yang tidak dikenal (`GENERAL_KNOWLEDGE`, `CASUAL_CHAT`, dll) TIDAK PERNAH memicu query ke Supabase, jadi model tidak bisa "kebetulan" dapat data Works untuk pertanyaan yang tidak memintanya.
 
 ## Error Handling
 
-Semua fungsi retrieval membungkus query dalam `try/except`; kalau gagal, log ke server (`print(f"[RAG] ... failed: {exc}")`) dan return `RAGResult` kosong (`found=False`) -- TIDAK melempar exception ke pemanggil. Konsekuensinya: kegagalan Supabase di RAG tidak pernah menggagalkan seluruh turn chat, user tetap dapat jawaban (tanpa data TasKU) alih-alih error.
+Semua fungsi retrieval membungkus query dalam `try/except`; kalau gagal, log ke server (`print(f"[RAG] ... failed: {exc}")`) dan return `RAGResult` kosong (`found=False`) -- TIDAK melempar exception ke pemanggil. Konsekuensinya: kegagalan Supabase di RAG tidak pernah menggagalkan seluruh turn chat, user tetap dapat jawaban (tanpa data Works) alih-alih error.
 
 ## Otorisasi sebelum RAG
 

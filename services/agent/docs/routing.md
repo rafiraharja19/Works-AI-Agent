@@ -1,4 +1,4 @@
-# 🧭 Routing Engine TasKU
+# 🧭 Routing Engine Works
 
 `router.py` mengklasifikasikan tiap pesan user SEBELUM dikirim ke Gemini, menghasilkan `RouteResult` (dataclass di `schemas.py`):
 
@@ -7,7 +7,7 @@
 class RouteResult:
     intent: str            # REMINDER_QUERY, TASK_QUERY, CALENDAR_QUERY, FILE_ANALYSIS, CASUAL_CHAT, GENERAL_KNOWLEDGE
     complexity: str         # LOW, MEDIUM, HIGH
-    needs_tasKU_data: bool  # True jika RAG harus jalan
+    needs_works_data: bool  # True jika RAG harus jalan
     model: str              # model Gemini hasil model_registry.decide() (mode legacy: select_model(complexity))
     task_kind: str = "TEXT" # TEXT (default) | IMAGE_GEN | TTS
     # opsional (schemas.py): task_class, route_reason, routing_mode, route_status, response_profile, max_output_tokens,
@@ -27,10 +27,10 @@ flowchart TD
     TK -- "IMAGE_GEN" --> IMG["generate_image() + upload Storage"]
     TK -- "TEXT (atau IMAGE_GEN yang berisi kata kunci visual terstruktur)" --> INT["classify_intent (kata kunci, berhenti di match pertama)"]
     INT --> I1{"Intent"}
-    I1 -- "REMINDER / TASK / CALENDAR" --> RAG["needs_tasKU_data = true -> rag.py"]
+    I1 -- "REMINDER / TASK / CALENDAR" --> RAG["needs_works_data = true -> rag.py"]
     I1 -- "FILE_ANALYSIS / CASUAL / GENERAL" --> NR["tanpa RAG"]
     RAG & NR --> CX["classify_complexity LOW/MEDIUM/HIGH"]
-    CX --> TP["TaskProfile -> kelas tugas (tasku_data > high_risk > current_web > ... > simple_stable)"]
+    CX --> TP["TaskProfile -> kelas tugas (works_data > high_risk > current_web > ... > simple_stable)"]
     TP --> REG{"routing_mode(): kohort legacy (rollout) atau AI_ROUTING_MODE"}
     REG -- "registry (default)" --> MR["model_registry.ROUTING_TABLE -> model, fallback, anggaran output"]
     REG -- "legacy" --> LG["select_model(complexity) + legacy_fallback"]
@@ -53,9 +53,9 @@ Keyword-based, urutan pengecekan (berhenti di match pertama):
 | `CASUAL_CHAT` | `CASUAL_KEYWORDS`: halo, hai, terima kasih, selamat pagi, dll | Tidak |
 | `GENERAL_KNOWLEDGE` | default, atau match `ACADEMIC_KEYWORDS` (jelaskan, apa itu, teori, dll) | Tidak |
 
-`TASKU_INTENTS = {REMINDER_QUERY, TASK_QUERY, CALENDAR_QUERY}` -- hanya tiga ini yang men-trigger `rag.py`.
+`WORKS_INTENTS = {REMINDER_QUERY, TASK_QUERY, CALENDAR_QUERY}` -- hanya tiga ini yang men-trigger `rag.py`.
 
-Catatan kode (`classify_intent`, diverifikasi 2026-10-08): ketiga intent TasKU hanya dicek pada bagian instruksi pesan (`instruction_part`) dan hanya bila `is_tasku_data_request` benar; bila bukan permintaan data TasKU, teks itu dikosongkan sehingga klasifikasi lanjut ke FILE/CASUAL/GENERAL. `REMINDER_QUERY` juga cocok lewat `_REMINDER_MANAGEMENT_RE` (pengelolaan pengingat), bukan hanya kata kunci. Pesan kosong → `GENERAL_KNOWLEDGE`.
+Catatan kode (`classify_intent`, diverifikasi 2026-10-08): ketiga intent Works hanya dicek pada bagian instruksi pesan (`instruction_part`) dan hanya bila `is_works_data_request` benar; bila bukan permintaan data Works, teks itu dikosongkan sehingga klasifikasi lanjut ke FILE/CASUAL/GENERAL. `REMINDER_QUERY` juga cocok lewat `_REMINDER_MANAGEMENT_RE` (pengelolaan pengingat), bukan hanya kata kunci. Pesan kosong → `GENERAL_KNOWLEDGE`.
 
 ## 2. Task Kind Classification (`classify_task_kind`) -- terpisah dari intent
 
@@ -75,7 +75,7 @@ TTS_KEYWORDS = {"bacakan", "bacakan ini", "baca dengan suara", "ucapkan ini", "s
 def classify_complexity(message, intent, has_file=False):
     if intent == "FILE_ANALYSIS":
         return "MEDIUM"
-    if intent in TASKU_INTENTS:          # REMINDER/TASK/CALENDAR
+    if intent in WORKS_INTENTS:          # REMINDER/TASK/CALENDAR
         return "LOW" if len(text.split()) <= 12 else "MEDIUM"
     if intent == "CASUAL_CHAT":
         return "LOW"
@@ -93,7 +93,7 @@ memetakannya ke salah satu kelas Phase 4, lalu mengambil model dari `model_regis
 `RouteResult` kini juga membawa `task_class`, `route_reason`, `routing_mode`, `route_status`, `response_profile`,
 `max_output_tokens`, `fallback_model`, dan `fallback_verified` (semua opsional).
 
-Prioritas kelas (berhenti di yang pertama cocok): `tasku_data` -> `high_risk` -> `current_web` (bukan bila ada berkas)
+Prioritas kelas (berhenti di yang pertama cocok): `works_data` -> `high_risk` -> `current_web` (bukan bila ada berkas)
 -> `multi_source_ambiguity` (>= 2 berkas, ambiguitas, permintaan kurang spesifik, sinyal konflik/instruksi menimpa)
 -> `calculation` (mengalahkan berkas: irisan model layak adalah 3.1) -> `file_extraction` -> `long_format_artifact`
 -> `complex_stable` (rinci/HIGH/>= 3 subpertanyaan/perbandingan-analisis-tutorial-kode) -> `simple_stable`.
@@ -108,7 +108,7 @@ Prioritas kelas (berhenti di yang pertama cocok): `tasku_data` -> `high_risk` ->
 | multi_source_ambiguity | 3.5 | 3.1 (tidak terverifikasi) | APPROVED | 3.5 layak; 3.1 ditolak (AM-005) |
 | high_risk | 3.5 | 3.1 | APPROVED (sementara) | 2026-09-26 pipeline penuh: 3.5 lolos 23/24, 0 critical, nilai buta Claude 4,40; 3.1 ditolak (3 critical). Hitungan eksplisit (hitung/NPV/bunga) tetap ke 3.1 karena 3.5 ditolak untuk calculation. Verifikasi ulang Codex tertunda |
 | current_web | 3.5 | 3.1 | UNAPPROVED_DEFAULT | kedua model BLOCKED; critical 1 vs 3 pada planner 3.14.0 |
-| tasku_data | 3.1 | 3.5 | UNBENCHMARKED_DEFAULT | di luar korpus Phase 4 |
+| works_data | 3.1 | 3.5 | UNBENCHMARKED_DEFAULT | di luar korpus Phase 4 |
 
 Status `UNAPPROVED_DEFAULT` berarti TIDAK ada bukti kelayakan; pemetaan dipertahankan hanya agar ada model
 yang menjawab, dan jawaban kelas ini harus melewati quality gate (Phase 6). Bukti kelas nonweb selain

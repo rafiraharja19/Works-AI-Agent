@@ -63,7 +63,7 @@ LEGACY_SUFFIXES = {
         "single source only, lower your certainty, and point to the official source or a professional."
     ),
 }
-ROUTE = RouteResult(intent="general", complexity="standard", needs_tasKU_data=False, model="m")
+ROUTE = RouteResult(intent="general", complexity="standard", needs_works_data=False, model="m")
 FESTIVAL = "Berita terbaru festival film Jakarta"
 MEDIA_RESULTS = [
     {
@@ -271,10 +271,10 @@ class SourceAccessTests(unittest.TestCase):
                 self.assertFalse(plan.requires_web_search)
                 self.assertNotIn(SOURCE_REQUEST_CHECK, plan.completion_checks)
 
-    def test_tasku_casual_and_code_intents_skip_source_request_check(self):
+    def test_works_casual_and_code_intents_skip_source_request_check(self):
         for route_intent, expected_intent in (
-            ("REMINDER_QUERY", "tasku_data"), ("TASK_QUERY", "tasku_data"),
-            ("CALENDAR_QUERY", "tasku_data"), ("CASUAL_CHAT", "casual"),
+            ("REMINDER_QUERY", "works_data"), ("TASK_QUERY", "works_data"),
+            ("CALENDAR_QUERY", "works_data"), ("CASUAL_CHAT", "casual"),
         ):
             with self.subTest(route_intent=route_intent):
                 route = replace(ROUTE, intent=route_intent)

@@ -1,4 +1,4 @@
-TasKU Diagram Mono (public/fonts/tasku-diagram-mono.woff2)
+Works Diagram Mono (public/fonts/works-diagram-mono.woff2)
 Subset DejaVu Sans Mono (turunan Bitstream Vera) yang dibuat oleh scripts/build-diagram-font.py.
 Rentang: ASCII, Latin-1, tanda baca umum, superskrip/subskrip, panah, box drawing, block elements, geometric shapes.
 

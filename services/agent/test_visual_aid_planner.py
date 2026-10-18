@@ -1,6 +1,6 @@
 """Tes sinyal visual_aid di response_planner (Phase 153, tanpa API).
 
-Konsep berstruktur (proses/relasi/hierarki/arsitektur) -> "required"; singkat/santai/definisi sederhana/kode/data TasKU -> "none".
+Konsep berstruktur (proses/relasi/hierarki/arsitektur) -> "required"; singkat/santai/definisi sederhana/kode/data Works -> "none".
 Jalankan: python Backend/ai/test_visual_aid_planner.py
 """
 
@@ -14,7 +14,7 @@ from schemas import RouteResult
 
 def plan(message: str, intent: str = "general", prefers_brief: bool = False):
     route = RouteResult(
-        intent=intent, complexity="standard", needs_tasKU_data=False, model="m", prefers_brief=prefers_brief
+        intent=intent, complexity="standard", needs_works_data=False, model="m", prefers_brief=prefers_brief
     )
     return build_response_plan(message=message, route=route, file_context=None)
 
@@ -72,7 +72,7 @@ class VisualAidSignalTests(unittest.TestCase):
                 self.assertEqual(p.visual_aid, "none")
                 self.assertNotIn(_VISUAL_COMPLETION_CHECK, p.completion_checks)
 
-    def test_casual_and_tasku_data_routes_have_no_visual(self):
+    def test_casual_and_works_data_routes_have_no_visual(self):
         self.assertEqual(plan("Jelaskan alur uang bulanan saya", intent="CASUAL_CHAT").visual_aid, "none")
         self.assertEqual(plan("Jelaskan alur tugas saya minggu ini", intent="TASK_QUERY").visual_aid, "none")
 

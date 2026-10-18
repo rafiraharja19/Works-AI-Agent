@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { CalendarClock } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { useAuth } from "@/lib/auth-context";
-import { useTaskuChat } from "@/lib/use-tasku-chat";
+import { useWorksChat } from "@/lib/use-works-chat";
 import { ChatComposer } from "@/components/chat-composer";
 import { ChatResearchProgress } from "@/components/chat-research-progress";
 import { researchSession } from "@/lib/research/session";
@@ -23,7 +23,7 @@ export function ChatLandingState() {
     researchBusy,
     researchBlocked,
     sendResearch,
-  } = useTaskuChat();
+  } = useWorksChat();
   const [placeholderIndex, setPlaceholderIndex] = useState(0);
   const animatedPlaceholders = [
     t("bot.landingPlaceholderSchedule"),

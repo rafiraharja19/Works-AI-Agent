@@ -139,7 +139,7 @@ ganti sumber instalasi menjadi `Backend/ai/requirements.lock`.
 
 ## Pengunci tahap rilis produksi
 
-`TASKU_RELEASE_STAGE` default ke `foundation`. Pada Render atau `APP_ENV=production`, capability dibuka berurutan: `foundation` menahan semuanya; `tree` hanya membuka pohon; `research` juga membuka riset; `canary` membuka canary, protokol respons v2, outline, dan artifact tools. Nilai kosong/tidak dikenal gagal aman ke `foundation`. Ini menjaga deploy R09 aman ketika environment hosting masih memuat flag fase lama. Tahap berikutnya harus mengubah nilai ini secara eksplisit bersama flag fitur dan verifikasi live pada fase yang sama.
+`WORKS_RELEASE_STAGE` default ke `foundation`. Pada Render atau `APP_ENV=production`, capability dibuka berurutan: `foundation` menahan semuanya; `tree` hanya membuka pohon; `research` juga membuka riset; `canary` membuka canary, protokol respons v2, outline, dan artifact tools. Nilai kosong/tidak dikenal gagal aman ke `foundation`. Ini menjaga deploy R09 aman ketika environment hosting masih memuat flag fase lama. Tahap berikutnya harus mengubah nilai ini secara eksplisit bersama flag fitur dan verifikasi live pada fase yang sama.
 
 ## Checkpoint rilis R11
 

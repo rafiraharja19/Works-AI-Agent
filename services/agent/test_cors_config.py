@@ -18,12 +18,12 @@ class CorsResolutionTests(unittest.TestCase):
             origins = config.resolve_cors_origins("", production=True)
         self.assertTrue(origins)
         self.assertFalse([origin for origin in origins if "localhost" in origin or "127.0.0.1" in origin])
-        self.assertIn("https://taskuhub.app", origins)
+        self.assertIn("https://workshub.app", origins)
 
     def test_development_default_includes_localhost_and_production_origins(self) -> None:
         origins = config.resolve_cors_origins(None, production=False)
         self.assertIn("http://localhost:5173", origins)
-        self.assertIn("https://taskuhub.app", origins)
+        self.assertIn("https://workshub.app", origins)
 
     def test_production_detection(self) -> None:
         with mock.patch.dict(os.environ, {"RENDER": "true"}, clear=False):

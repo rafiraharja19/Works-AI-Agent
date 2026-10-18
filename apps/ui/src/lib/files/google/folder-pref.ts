@@ -3,7 +3,7 @@ export interface DriveFolder {
   name: string;
 }
 
-const KEY = "tasku.drive.folder";
+const KEY = "works.drive.folder";
 const listeners = new Set<() => void>();
 
 /** Hanya ID dan nama folder yang diingat di browser ini (bukan token). Gagal/ditolak => tanpa preferensi. */

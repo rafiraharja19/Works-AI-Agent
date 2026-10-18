@@ -2,7 +2,7 @@ import { useId, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { BookOpen, ChevronDown, ChevronUp, ExternalLink } from "lucide-react";
 import { useI18n, type Translate } from "@/lib/i18n";
-import { categoryMeta, isEventCategory } from "@/lib/tasku-data";
+import { categoryMeta, isEventCategory } from "@/lib/works-data";
 import type { SourceItem } from "@/lib/chat-sse";
 import { setChatOpen } from "@/lib/chat-store";
 

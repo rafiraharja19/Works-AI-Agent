@@ -83,18 +83,18 @@ export const broadcasts = [
     id: "b1",
     time: "07:00",
     label: "Ringkasan Harian",
-    body: "*TasKU · Ringkasan Pagi*\n\nCek tugas hari ini di dashboard TasKU.\n\nBalas !tugas untuk daftar lengkap.",
+    body: "*Works · Ringkasan Pagi*\n\nCek tugas hari ini di dashboard Works.\n\nBalas !tugas untuk daftar lengkap.",
   },
   {
     id: "b2",
     time: "18:00",
     label: "Pengingat H-1",
-    body: "*Pengingat H-1*\n\nAda agenda yang jatuh tempo besok.\nBuka dashboard TasKU untuk detailnya.\n\nKetik !lomba untuk info lomba.",
+    body: "*Pengingat H-1*\n\nAda agenda yang jatuh tempo besok.\nBuka dashboard Works untuk detailnya.\n\nKetik !lomba untuk info lomba.",
   },
   {
     id: "b3",
     time: "12:00",
     label: "Info Kampus",
-    body: "*Pengumuman Akademik*\n\nPembaruan jadwal akademik terbaru tersedia di TasKU.\nCek !info untuk pembaruan lainnya.",
+    body: "*Pengumuman Akademik*\n\nPembaruan jadwal akademik terbaru tersedia di Works.\nCek !info untuk pembaruan lainnya.",
   },
 ];

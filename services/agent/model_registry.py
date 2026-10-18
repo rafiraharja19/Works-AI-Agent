@@ -135,8 +135,8 @@ ROUTING_TABLE: dict[str, RouteDecision] = {
                            "evaluation/results/pipeline-final3.jsonl + pipeline-final3-blind-hr35.json: 3.5 layak (0 critical, rata-rata 4,40); 3.1 ditolak (3 critical)"),
     "current_web": _decision("current_web", MODEL_35, MODEL_31, STATUS_UNAPPROVED_DEFAULT, False,
                              f"{_E}: kedua model BLOCKED; regenerasi planner 3.14.0: critical 1 (3.5) vs 3 (3.1)"),
-    # Data TasKU (pengingat/tugas/kalender) tidak termasuk korpus Phase 4.
-    "tasku_data": _decision("tasku_data", MODEL_31, MODEL_35, STATUS_UNBENCHMARKED_DEFAULT, False,
+    # Data Works (pengingat/tugas/kalender) tidak termasuk korpus Phase 4.
+    "works_data": _decision("works_data", MODEL_31, MODEL_35, STATUS_UNBENCHMARKED_DEFAULT, False,
                             "tidak ada di korpus Phase 4; mempertahankan default produksi (3.1)"),
 }
 

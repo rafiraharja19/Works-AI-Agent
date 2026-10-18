@@ -10,8 +10,8 @@ function isWebAppArtifact(artifact: Record<string, unknown>): artifact is WebApp
   return typeof artifact.content === "string" && artifact.content.trim().length > 0;
 }
 
-const SEND_PROMPT_MARKER = "__tasku_artifact_send_prompt__";
-const REPORT_HEIGHT_MARKER = "__tasku_artifact_report_height__";
+const SEND_PROMPT_MARKER = "__works_artifact_send_prompt__";
+const REPORT_HEIGHT_MARKER = "__works_artifact_report_height__";
 const INLINE_MIN_HEIGHT = 220;
 const INLINE_MAX_HEIGHT = 640;
 
@@ -58,7 +58,7 @@ const REPORT_HEIGHT_BRIDGE_SCRIPT = `<script>
 })();
 </script>`;
 
-/** Paksa font widget konsisten dengan identitas visual TasKU (Inter) alih-alih
+/** Paksa font widget konsisten dengan identitas visual Works (Inter) alih-alih
  * apa pun yang dipilih model / default preflight Tailwind Play CDN. Cuma
  * target `html, body` (bukan `*`) -- font-family DIWARISKAN ke elemen anak
  * yang tidak set font-family sendiri, tapi elemen yang sengaja pakai kelas
@@ -76,20 +76,20 @@ const FONT_BRIDGE_STYLE = `<link rel="preconnect" href="https://fonts.googleapis
   }
 </style>`;
 
-const THEME_MARKER = "__tasku_artifact_theme__";
+const THEME_MARKER = "__works_artifact_theme__";
 
-/** Variabel tema TasKU yang diteruskan ke dalam iframe (nama di kiri dijanjikan
+/** Variabel tema Works yang diteruskan ke dalam iframe (nama di kiri dijanjikan
  * ke model lewat prompt backend: lihat blok "TEMA WEB-APP" di prompt_builder.py --
  * jangan diubah sepihak). Nilai diambil dari CSS custom property halaman induk,
  * jadi selalu mengikuti tema terang/gelap/sistem yang sedang aktif. */
 const THEME_VARIABLES: ReadonlyArray<readonly [string, string]> = [
-  ["--tasku-bg", "--bg"],
-  ["--tasku-fg", "--fg"],
-  ["--tasku-muted", "--muted"],
-  ["--tasku-card", "--card"],
-  ["--tasku-border", "--border-emphasis"],
-  ["--tasku-accent", "--accent"],
-  ["--tasku-accent-fg", "--bg"],
+  ["--works-bg", "--bg"],
+  ["--works-fg", "--fg"],
+  ["--works-muted", "--muted"],
+  ["--works-card", "--card"],
+  ["--works-border", "--border-emphasis"],
+  ["--works-accent", "--accent"],
+  ["--works-accent-fg", "--bg"],
 ];
 
 /** Nilai CSS hanya boleh berupa warna sederhana -- tolak apa pun yang bisa
@@ -110,7 +110,7 @@ function isDarkBackground(value: string): boolean {
   return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255 < 0.5;
 }
 
-/** CSS tema untuk iframe: variabel `--tasku-*`, `color-scheme`, dan latar/teks
+/** CSS tema untuk iframe: variabel `--works-*`, `color-scheme`, dan latar/teks
  * default html+body (tanpa !important, jadi warna yang SENGAJA diset widget
  * tetap menang). Aman dipanggil di server (fallback terang). */
 function readThemeCss(): string {
@@ -124,12 +124,12 @@ function readThemeCss(): string {
     const value = computed.getPropertyValue(source).trim();
     if (!isSafeCssValue(value)) continue;
     declarations.push(`${name}:${value}`);
-    if (name === "--tasku-bg") background = value;
+    if (name === "--works-bg") background = value;
   }
   const scheme = background && isDarkBackground(background) ? "dark" : "light";
   return (
     `:root{${declarations.join(";")};color-scheme:${scheme}}` +
-    "html,body{background:var(--tasku-bg,#ffffff);color:var(--tasku-fg,#111111)}"
+    "html,body{background:var(--works-bg,#ffffff);color:var(--works-fg,#111111)}"
   );
 }
 
@@ -141,7 +141,7 @@ function readThemeCss(): string {
 const THEME_BRIDGE_SCRIPT = `<script>
 (function () {
   var THEME_MARKER = "${THEME_MARKER}";
-  var GUARD_ID = "__tasku_guard";
+  var GUARD_ID = "__works_guard";
   var canvas = document.createElement("canvas");
   canvas.width = 1;
   canvas.height = 1;
@@ -225,7 +225,7 @@ const THEME_BRIDGE_SCRIPT = `<script>
     if (event.source !== window.parent) return;
     var data = event.data;
     if (!data || data.source !== THEME_MARKER || typeof data.css !== "string") return;
-    var el = document.getElementById("__tasku_theme");
+    var el = document.getElementById("__works_theme");
     if (el) el.textContent = data.css;
     schedule(30);
   });
@@ -249,7 +249,7 @@ const THEME_BRIDGE_SCRIPT = `<script>
  * sisipkan tepat setelah <head>, lalu <html>, baru fallback ke awal
  * dokumen kalau keduanya tidak ada (artifact fragment tanpa <html>/<head>). */
 function injectBridgeScripts(html: string, themeCss: string): string {
-  const themeStyle = `<style id="__tasku_theme">${themeCss}</style>`;
+  const themeStyle = `<style id="__works_theme">${themeCss}</style>`;
   const scripts =
     SEND_PROMPT_BRIDGE_SCRIPT +
     REPORT_HEIGHT_BRIDGE_SCRIPT +

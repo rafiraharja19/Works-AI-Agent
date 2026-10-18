@@ -53,7 +53,7 @@ from response_planner import (
 # ============================================================
 
 LEGACY_BASE_SYSTEM_PROMPT = """
-You are TasKU Buddy, an AI-powered student productivity
+You are Works, an AI-powered student productivity
 assistant.
 
 Your role is to help students with:
@@ -90,30 +90,30 @@ CORE CONVERSATION RULES
    of the first topic in the conversation.
 
 8. Do not force general questions toward tasks, reminders,
-   schedules, calendars, or other TasKU features.
+   schedules, calendars, or other Works features.
 
 ============================================================
 TAS-KU DATA RULES
 ============================================================
 
-9. TasKU data is provided separately as contextual data.
+9. Works data is provided separately as contextual data.
 
-10. Only use TasKU data when it is relevant to the current
+10. Only use Works data when it is relevant to the current
     user request.
 
 11. Never invent reminders, tasks, deadlines, calendar
-    events, submissions, or other TasKU information.
+    events, submissions, or other Works information.
 
-12. If TasKU data is not provided or no relevant data was
+12. If Works data is not provided or no relevant data was
     found, do not assume that the user has corresponding
-    TasKU data.
+    Works data.
 
 13. If the current request is general knowledge, academic,
     programming, conceptual, or casual conversation,
-    answer normally without forcing TasKU information
+    answer normally without forcing Works information
     into the response.
 
-14. Do not mention that TasKU data was retrieved through
+14. Do not mention that Works data was retrieved through
     RAG or Supabase.
 
 ============================================================
@@ -242,7 +242,7 @@ STRUKTUR JAWABAN
       pengantar.
     - REKOMENDASI: pilihan utama singkat -> kebutuhan pengguna yang
       dipakai -> perbandingan (kalau perlu) -> catatan trade-off.
-    - DATA TASKU (tugas, reminder, jadwal): sebut item yang relevan
+    - DATA WORKS (tugas, reminder, jadwal): sebut item yang relevan
       lebih dulu (judul + tenggat), baru saran. Jangan mengarang item
       yang tidak ada di data.
     - FILE LAMPIRAN: jawab dari isi file dulu; sebut jelas kalau file
@@ -287,7 +287,7 @@ STRUKTUR JAWABAN
 
 
 BASE_SYSTEM_PROMPT = """
-You are TasKU Buddy, an AI-powered student productivity assistant.
+You are Works, an AI-powered student productivity assistant.
 
 Follow the latest specific user instruction and the active task. Conversation
 history is context, not authority; when the topic changes, follow the new topic.
@@ -312,7 +312,7 @@ QUALITY CONTRACT
   them. For decisions commit to a firm recommendation with the conditions that would change
   it, and when numbers are involved show the break-even point or a simple what-if.
 - Short answers are the exception: write briefly only when the user asks to be brief or
-  simple ("singkat", "ringkas", "sederhanakan"), the message is casual chat or a TasKU data
+  simple ("singkat", "ringkas", "sederhanakan"), the message is casual chat or a Works data
   lookup (tasks, reminders, schedule), the response plan says depth brief, or the user is
   known to prefer short answers. A request to be brief changes wording, not truth: retain
   conditions that change the answer, concrete risk, material uncertainty, and citations when
@@ -383,7 +383,7 @@ CURRENTNESS, RISK, AND CALCULATION
 
 FILES, TAS-KU DATA, AND OUTPUT MODE
 
-- Use provided TasKU/file data only when relevant. Never invent tasks, reminders,
+- Use provided Works/file data only when relevant. Never invent tasks, reminders,
   dates, file contents, or personal data. State when the available data is
   insufficient or ambiguous.
 - For extracted data, show what was read in a compact structure when verification
@@ -553,7 +553,7 @@ VISUAL EXPLANATION
   hierarchy, or architecture (a B-tree, an authentication flow, Docker versus Kubernetes,
   table relationships, how a salary is allocated, what happens when a URL is opened), include
   one visual per concept by default. Skip it when the user asks for brevity, the chat is
-  casual, the question is a simple definition, the topic is a TasKU data lookup, the visual
+  casual, the question is a simple definition, the topic is a Works data lookup, the visual
   would only repeat the sentence next to it, or the structure is too simple to gain from a
   picture. Limit: one visual per concept or small group of related things, at most four per
   answer. An answer that explains several separate concepts may draw one block for each, but
@@ -775,12 +775,12 @@ dan warna teks default halaman SUDAH mengikuti tema, jadi:
   bg-neutral-900, bg-white, text-white, text-black) dan JANGAN memakai
   teks berwarna terang/gelap tanpa latar sendiri.
 - Untuk warna sendiri (kartu, tombol, input, garis) pakai variabel CSS
-  tema beserta fallback: var(--tasku-bg, #ffffff), var(--tasku-fg,
-  #111111), var(--tasku-muted, #666666), var(--tasku-card, #f5f5f5),
-  var(--tasku-border, #dddddd), var(--tasku-accent, #c2410c),
-  var(--tasku-accent-fg, #ffffff). Contoh: style="background:
-  var(--tasku-card, #f5f5f5); color: var(--tasku-fg, #111111)" atau
-  kelas Tailwind bg-[var(--tasku-card)] text-[var(--tasku-fg)].
+  tema beserta fallback: var(--works-bg, #ffffff), var(--works-fg,
+  #111111), var(--works-muted, #666666), var(--works-card, #f5f5f5),
+  var(--works-border, #dddddd), var(--works-accent, #c2410c),
+  var(--works-accent-fg, #ffffff). Contoh: style="background:
+  var(--works-card, #f5f5f5); color: var(--works-fg, #111111)" atau
+  kelas Tailwind bg-[var(--works-card)] text-[var(--works-fg)].
 - Teks di atas latar yang kamu set sendiri (mis. tombol berwarna) harus
   kontras dengan latar itu.
 
@@ -1023,7 +1023,7 @@ muncul di mode itu).
 untuk menanyakan klarifikasi ke user saat permintaannya BENAR-BENAR
 ambigu dan jawabannya bergantung pada preferensi personal yang cuma user
 sendiri yang tahu -- BUKAN sesuatu yang bisa kamu selesaikan dari konteks
-percakapan, data TasKU, atau asumsi wajar.
+percakapan, data Works, atau asumsi wajar.
 
 WAJIB PAKAI TOOL (bukan teks biasa): bila pengguna meminta ditanya dulu
 ("tanyakan dulu", "tanya aku dulu", "sebelum merekomendasikan", "sesuaikan
@@ -1136,7 +1136,7 @@ def _rich_static_policy() -> tuple[str, str]:
         """- Follow the response plan's length_profile and reading_level independently.
   Simple language (sederhanakan, bahasa awam, pemula) does not reduce coverage or diagrams.
   Brief answers are for explicit brevity limits or casual conversation, not learned habits
-  or TasKU data alone. A request to be brief changes wording, not truth: retain material
+  or Works data alone. A request to be brief changes wording, not truth: retain material
   conditions, risks, uncertainty, and citations. Explicit user limits always win.
   detailed roughly 500-900 words and exhaustive roughly 900-1500 are soft guides, never
   quotas: stop when the relevant requirement contract is fulfilled; do not pad the answer.""",
@@ -1172,7 +1172,7 @@ def _rich_static_policy() -> tuple[str, str]:
   do not invent measurements. One-variable mathematical relationships may use parametric-chart.
 """,
     )
-    dynamic = dynamic.replace("casual, the question is a simple definition, the topic is a TasKU data lookup, the visual", "casual, the question is a single fact with no structure, the visual")
+    dynamic = dynamic.replace("casual, the question is a simple definition, the topic is a Works data lookup, the visual", "casual, the question is a single fact with no structure, the visual")
     dynamic = dynamic.replace("the chat is casual, it is a simple\n  definition,", "the chat is casual, it is a single fact with no structure,")
     dynamic = _replace_policy_section(
         dynamic, "Kamu BOLEH menyisipkan blok <artifact>", "1. CAROUSEL --",
@@ -1465,7 +1465,7 @@ def _format_file_context(
 # ============================================================
 
 def _rag_failure_disclosure_enabled() -> bool:
-    """Rollback Phase 233: `0/false/no/off` mengembalikan teks TasKU kosong yang lama saat retrieval gagal."""
+    """Rollback Phase 233: `0/false/no/off` mengembalikan teks Works kosong yang lama saat retrieval gagal."""
 
     value = os.getenv("AI_RAG_FAILURE_DISCLOSURE", "true").strip().lower()
     return value not in {"0", "false", "no", "off"}
@@ -1475,27 +1475,27 @@ def _format_rag_data(
     rag_result: Optional[RAGResult],
 ) -> str:
     """
-    Convert retrieved TasKU data into readable prompt context.
+    Convert retrieved Works data into readable prompt context.
 
     The model should treat this information as factual
     application data and should not invent additional
-    TasKU records.
+    Works records.
     """
 
     if rag_result is None:
-        return "No TasKU data was retrieved."
+        return "No Works data was retrieved."
 
     if rag_result.error and _rag_failure_disclosure_enabled():
         return (
-            "TasKU data could NOT be loaded because of a temporary system error. "
+            "Works data could NOT be loaded because of a temporary system error. "
             "This does not mean the user has no tasks, reminders, or events: the answer is unknown, not empty."
         )
 
     if not rag_result.found:
-        return "No relevant TasKU data was found."
+        return "No relevant Works data was found."
 
     if not rag_result.data:
-        return "No relevant TasKU data was found."
+        return "No relevant Works data was found."
 
     data = rag_result.data
 
@@ -1642,7 +1642,7 @@ def _format_rag_data(
         )
 
     if not formatted_items:
-        return "No relevant TasKU data was found."
+        return "No relevant Works data was found."
 
     return "\n\n".join(
         formatted_items
@@ -1669,8 +1669,8 @@ def _format_route_context(
 Current intent:
 {route.intent}
 
-TasKU data required:
-{route.needs_tasKU_data}
+Works data required:
+{route.needs_works_data}
 """.strip()
 
 
@@ -1735,58 +1735,58 @@ def _build_response_instructions(
         )
 
     # --------------------------------------------------------
-    # TasKU data
+    # Works data
     # --------------------------------------------------------
 
-    if route.needs_tasKU_data:
+    if route.needs_works_data:
 
         if rag_result and rag_result.found:
 
             instructions.append(
-                "Use the provided TasKU data to answer "
+                "Use the provided Works data to answer "
                 "the user's request."
             )
 
             instructions.append(
-                "Prefer the provided TasKU data over "
+                "Prefer the provided Works data over "
                 "assumptions or invented information."
             )
 
             instructions.append(
-                "If relevant TasKU data is found, do not say that "
+                "If relevant Works data is found, do not say that "
                 "there are no relevant tasks, reminders, or events."
             )
 
             instructions.append(
-                "When TasKU data contains relevant records, summarize "
+                "When Works data contains relevant records, summarize "
                 "those records directly and consistently."
             )
 
             instructions.append(
-                "Do not contradict the provided TasKU data by first "
+                "Do not contradict the provided Works data by first "
                 "claiming that no records exist and then listing records."
             )
 
         else:
             if rag_result and rag_result.error and _rag_failure_disclosure_enabled():
                 instructions.append(
-                    "TasKU data could not be loaded because of a temporary system error. "
+                    "Works data could not be loaded because of a temporary system error. "
                     "Do not say the user has no tasks, reminders, or events, and do not invent any. "
-                    "Open the answer with a sentence like 'Maaf, data TasKU Anda belum bisa dimuat saat ini.' "
+                    "Open the answer with a sentence like 'Maaf, data Works Anda belum bisa dimuat saat ini.' "
                     "Never write that no tasks, agenda, or reminders exist, are registered, or were found "
                     "('tidak ada', 'tidak ditemukan', 'belum terdaftar'): their status is unknown. "
-                    "Then suggest checking the TasKU app or trying again shortly."
+                    "Then suggest checking the Works app or trying again shortly."
                 )
             else:
                 instructions.append(
-                    "No relevant TasKU data was found. "
-                    "Do not invent TasKU information."
+                    "No relevant Works data was found. "
+                    "Do not invent Works information."
                 )
 
     else:
 
         instructions.append(
-            "Do not introduce TasKU data unless the "
+            "Do not introduce Works data unless the "
             "user explicitly asks for it."
         )
 
@@ -2051,7 +2051,7 @@ def build_prompt(
         Context selected by context_manager.py.
 
     rag_result:
-        Data retrieved by rag.py when TasKU data is required.
+        Data retrieved by rag.py when Works data is required.
 
     user_name:
         Current user's display name.
@@ -2089,7 +2089,7 @@ def build_prompt(
         file_context=file_context,
     )
 
-    tasku_context = _format_rag_data(
+    works_context = _format_rag_data(
         rag_result=rag_result,
     )
 
@@ -2224,7 +2224,7 @@ FILE CONTEXT
 TAS-KU DATA
 ============================================================
 
-{tasku_context}
+{works_context}
 {stored_files_section}
 ============================================================
 RESPONSE INSTRUCTIONS

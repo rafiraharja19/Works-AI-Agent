@@ -42,7 +42,7 @@ class CohortTests(unittest.TestCase):
             "AI_CANARY_MODE": "all",
             "AI_RESPONSE_PROTOCOL_MAX": "2",
         }, clear=False):
-            os.environ.pop("TASKU_RELEASE_STAGE", None)
+            os.environ.pop("WORKS_RELEASE_STAGE", None)
             self.assertEqual(rollout.mode(), "off")
             self.assertEqual(rollout.protocol_cap(), 1)
             self.assertTrue(rollout.snapshot()["foundation_lock"])

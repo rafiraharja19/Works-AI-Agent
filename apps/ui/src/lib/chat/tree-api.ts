@@ -8,7 +8,7 @@ import { treePath, type ConversationTree, type TreeNode } from "./tree";
 
 export function treeOptIn(): boolean {
   return (
-    ["tree", "research", "canary"].includes(import.meta.env["VITE_TASKU_RELEASE_STAGE"] ?? "") &&
+    ["tree", "research", "canary"].includes(import.meta.env["VITE_WORKS_RELEASE_STAGE"] ?? "") &&
     import.meta.env["VITE_CONVERSATION_TREE"] === "true"
   );
 }

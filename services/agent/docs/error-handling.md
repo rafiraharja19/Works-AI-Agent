@@ -1,4 +1,4 @@
-# 🛡️ Penanganan Error & Rate Limit TasKU
+# 🛡️ Penanganan Error & Rate Limit Works
 
 ## Rate Limiting (`usage.py`) -- belum ada di dokumentasi versi lama
 

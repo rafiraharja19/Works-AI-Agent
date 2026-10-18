@@ -1,6 +1,6 @@
 # Evaluation Contract Respons AI
 
-Folder ini adalah fondasi pengukuran kualitas respons TasKU Buddy. Ia tidak
+Folder ini adalah fondasi pengukuran kualitas respons Works. Ia tidak
 diimpor oleh endpoint produksi.
 
 ## Isi
@@ -19,7 +19,7 @@ diimpor oleh endpoint produksi.
 
 ## Menjalankan
 
-Dari root `tasku-buddy-backend`:
+Dari root `services/agent`:
 
 ```powershell
 python Backend/ai/evaluation/run_baseline.py --mode offline
@@ -115,7 +115,7 @@ sudah memperbaikinya.
 | Kompleksitas | `Backend/ai/router.py:classify_complexity()` | General knowledge: LOW `<15`, MEDIUM `15–29`, HIGH `>=30` kata; file selalu MEDIUM | Risiko, tool, jumlah langkah, dan kalkulasi belum menjadi sinyal routing |
 | Model | `Backend/ai/router.py:select_model()` | LOW/MEDIUM → `gemini-3.1-flash-lite`; HIGH → `gemini-3.5-flash-lite` | Keputusan belum dibuktikan benchmark blind tiga repetisi |
 | Context | `Backend/ai/context_manager.py` | Enam turn terakhir + `running_summary` | Preferensi akun lintas chat belum ditemukan |
-| RAG | `Backend/ai/rag.py` | Hanya intent TasKU tertentu; filter user diterapkan di layer retrieval | Bukan quality planner umum |
+| RAG | `Backend/ai/rag.py` | Hanya intent Works tertentu; filter user diterapkan di layer retrieval | Bukan quality planner umum |
 | Prompt | `Backend/ai/response_planner.py`, `prompt_builder.py` | Planner deterministic-first + prompt target `phase3-1.0.0`; legacy hanya rollback | Coverage checker belum menjadi gate regeneratif runtime |
 | Web Search | `Backend/ai/web_search.py`, `tools_web_search.py` | Tavily, timeout 8 detik; error/credential kosong dikonversi ke hasil kosong | Kegagalan tidak membawa status typed yang menjamin warning fallback ke pengguna |
 | Calculator/code | `Backend/ai/tools_calculator.py`, `main.py` | Tool `calculate` read-only, AST whitelist, Decimal 40 digit; wajib untuk multi-step/high-risk | Code execution umum tidak tersedia; expression tetap dipilih model lalu dihitung tool |
@@ -123,7 +123,7 @@ sudah memperbaikinya.
 | Fallback | `generate_agentic_stream()` | Jalur utama hanya memakai satu model hasil routing | Fallback model hanya ada pada jalur non-agentic/stream tanpa tool |
 | Artifact | `artifacts.py`, `stream_filter.py` | Tag artifact ditahan dari teks, lalu diparse setelah generation | Urutan teks-visual tidak direpresentasikan sebagai ordered segment protocol |
 | Persistence | `conversations.py`, `main.py` | Teks bersih, model, route, stages, artifacts/sources disimpan; save failure tetap mengirim done | Token usage, finish reason, prompt size, attempt/fallback belum tersimpan |
-| Frontend SSE | `tasku-buddy-frontend/src/lib/chat-sse.ts`, `chat-store.ts` | Token ditambah incremental; frame `done` mengganti teks final; error menandai message gagal | Tidak ada tipe interrupted/version retry pada kontrak frame |
+| Frontend SSE | `apps/ui/src/lib/chat-sse.ts`, `chat-store.ts` | Token ditambah incremental; frame `done` mengganti teks final; error menandai message gagal | Tidak ada tipe interrupted/version retry pada kontrak frame |
 | Frontend render | `chat-markdown.tsx`, `routes/_authenticated/bot.tsx` | Markdown → sources → action/follow-up chips → artifacts | Artifact tidak berada pada posisi semantik di antara segmen teks |
 | Memory | pencarian source backend/frontend | Ditemukan memory file percakapan, tidak ditemukan account response-preference memory | Automatic-save + notice Undo + RLS preference belum ada |
 | Observability | `main.py` frame `done` dan row message | Model/route/stages ada | `finish_reason`, input/output tokens, duration backend, fallback, tool trace, dan ukuran prompt belum lengkap |

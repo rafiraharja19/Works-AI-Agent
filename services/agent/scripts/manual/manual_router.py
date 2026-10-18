@@ -27,6 +27,6 @@ for message in test_messages:
     print(f"COMPLEXITY: {result.complexity}")
     print(
         f"NEEDS TAS-KU DATA: "
-        f"{result.needs_tasKU_data}"
+        f"{result.needs_works_data}"
     )
     print(f"MODEL: {result.model}")

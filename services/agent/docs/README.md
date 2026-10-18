@@ -29,7 +29,7 @@ Setiap perubahan pada hal berikut WAJIB disertai pembaruan dokumen yang tertera,
 | Validasi token, cache, policy | `Docs/auth.md` |
 | Retrieval/RAG, jendela waktu | `Docs/rag.md` |
 | Tabel/foreign key (migrasi di repo database) | `Docs/database.md` (`erDiagram`) |
-| Pause/resume, aksi approve | `Docs/conversation.md`, `Docs/task-buddy-flow.md` |
+| Pause/resume, aksi approve | `Docs/conversation.md`, `Docs/chat-flow.md` |
 | Batas kepercayaan | `Docs/security-model.md` |
 
 **Penegakan otomatis:** `Backend/ai/test_docs_sync.py` (bagian dari gate `run_offline_tests.py`) GAGAL bila ada modul aplikasi yang
@@ -37,7 +37,7 @@ tidak tercatat di `code-map.md`, endpoint yang tidak tercatat di `api-endpoints.
 `environment.md`, atau tautan dokumen di peta yang rusak. Test hanya memeriksa keberadaan; **isi** dokumen tetap tanggung jawab
 pengubah kode. Jangan menambah entri kosong hanya agar test lulus: tulis perannya.
 
-Perubahan skema database (repo `tasku-buddy-database`) memengaruhi `Docs/database.md` dan `Docs/security-model.md` di repo ini.
+Perubahan skema database (repo `docs/reference`) memengaruhi `Docs/database.md` dan `Docs/security-model.md` di repo ini.
 
 ## Peta dokumen
 
@@ -58,7 +58,7 @@ Perubahan skema database (repo `tasku-buddy-database`) memengaruhi `Docs/databas
 | Klien Gemini, fallback, tools | [gemini-client.md](gemini-client.md), [ai.md](ai.md) |
 | Berkas (ekstraksi, penyimpanan, unggahan) | [file-extraction.md](file-extraction.md), [file-processing.md](file-processing.md) |
 | Memori akun | [account-memory.md](account-memory.md) |
-| Alur Task Buddy | [task-buddy-flow.md](task-buddy-flow.md) |
+| Alur chat | [chat-flow.md](chat-flow.md) |
 | Galat & kode status | [error-handling.md](error-handling.md) |
 | Deploy, start command, lock dependency | [deployment.md](deployment.md) |
 | Kapasitas, uji beban, ukuran executor | [capacity.md](capacity.md) |

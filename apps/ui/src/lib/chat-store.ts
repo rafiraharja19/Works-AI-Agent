@@ -1230,7 +1230,7 @@ const DEFAULT_UPLOAD_ERRORS: Record<UploadErrorCode, string> = {
 };
 let uploadErrorMessages = DEFAULT_UPLOAD_ERRORS;
 
-/** Pesan penolakan unggahan sesuai bahasa aktif (diisi oleh useTaskuChat). */
+/** Pesan penolakan unggahan sesuai bahasa aktif (diisi oleh useWorksChat). */
 export function setUploadErrorMessages(messages: Record<UploadErrorCode, string>) {
   uploadErrorMessages = messages;
 }
@@ -1582,7 +1582,7 @@ async function runStream(params: {
         const elapsedMs = Date.now() - startedAt;
         if (elapsedMs > 5000 && typeof document !== "undefined" && document.hidden) {
           notifyResponseReady({
-            title: "TasKU Buddy",
+            title: "Works",
             body: truncateAnswerSnippet(finalCleanText || finalText),
             messageId: frame.message_id ?? params.botMessageId,
           });
@@ -2482,7 +2482,7 @@ async function runResumeStream(params: {
         const elapsedMs = Date.now() - startedAt;
         if (elapsedMs > 5000 && typeof document !== "undefined" && document.hidden) {
           notifyResponseReady({
-            title: "TasKU Buddy",
+            title: "Works",
             body: truncateAnswerSnippet(finalCleanText || finalText),
             messageId: frame.message_id ?? params.botMessageId,
           });

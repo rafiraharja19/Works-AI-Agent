@@ -114,7 +114,7 @@ export async function uploadFile(
   const type = blob.type || "application/octet-stream";
 
   if (blob.size <= MULTIPART_MAX_BYTES) {
-    const boundary = `tasku-${Math.random().toString(36).slice(2)}`;
+    const boundary = `works-${Math.random().toString(36).slice(2)}`;
     const body = new Blob([
       `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n`,
       JSON.stringify(metadata),

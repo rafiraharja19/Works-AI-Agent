@@ -7,7 +7,7 @@ import unittest
 
 from response_planner import build_response_plan, strip_code_payload
 from response_profile import build_task_profile
-from router import classify_intent, classify_message, classify_task_kind, is_tasku_data_request
+from router import classify_intent, classify_message, classify_task_kind, is_works_data_request
 
 REACT_PROMPT = (
     "Komponen React ini mengirim request API terus-menerus dan browser jadi lambat. Cari penyebabnya, "
@@ -147,8 +147,8 @@ class LegalRiskTests(unittest.TestCase):
                 self.assertEqual(classify_message(message).task_class, "high_risk")
 
 
-class TaskuIntentGuardTests(unittest.TestCase):
-    def test_generic_writing_requests_are_not_tasku_queries(self):
+class WorksIntentGuardTests(unittest.TestCase):
+    def test_generic_writing_requests_are_not_works_queries(self):
         for message in (
             "Tulis esai argumentatif tentang apakah mahasiswa sebaiknya diizinkan memakai AI untuk mengerjakan tugas kuliah.",
             "Jelaskan konsep deadline driven development",
@@ -157,7 +157,7 @@ class TaskuIntentGuardTests(unittest.TestCase):
             with self.subTest(message=message):
                 self.assertNotIn(classify_intent(message), {"TASK_QUERY", "REMINDER_QUERY", "CALENDAR_QUERY"})
 
-    def test_personal_tasku_requests_stay_tasku_queries(self):
+    def test_personal_works_requests_stay_works_queries(self):
         self.assertEqual(classify_intent("Apa agenda saya besok?"), "REMINDER_QUERY")
         self.assertEqual(classify_intent("Jelaskan agenda saya besok"), "REMINDER_QUERY")
         self.assertEqual(classify_intent("Tugas saya apa saja yang belum selesai?"), "TASK_QUERY")
@@ -167,19 +167,19 @@ class TaskuIntentGuardTests(unittest.TestCase):
         for message in (
             "jadwal saya", "tugasku", "agenda saya besok", "jadwal kuliahku",
             "deadline tugas saya", "deadline laporan praktikum saya",
-            "tugas saya yang belum selesai", "tugas tasku saya yang belum selesai",
+            "tugas saya yang belum selesai", "tugas works saya yang belum selesai",
         ):
             with self.subTest(message=message):
-                self.assertTrue(is_tasku_data_request(message))
-                self.assertTrue(classify_message(message).needs_tasKU_data)
+                self.assertTrue(is_works_data_request(message))
+                self.assertTrue(classify_message(message).needs_works_data)
         for message in (
             "jadwal untuk saya", "tugas buat saya", "agenda bagi saya",
             "deadline tugas untuk saya", "jadwal latihan buat saya",
             "deadline laporan praktikum kelompok saya", "saya bingung memilih tugas kuliah",
         ):
             with self.subTest(message=message):
-                self.assertFalse(is_tasku_data_request(message))
-                self.assertFalse(classify_message(message).needs_tasKU_data)
+                self.assertFalse(is_works_data_request(message))
+                self.assertFalse(classify_message(message).needs_works_data)
 
     def test_new_plans_override_data_signals_except_reminder_operations(self):
         for message in (
@@ -190,7 +190,7 @@ class TaskuIntentGuardTests(unittest.TestCase):
             "saya ingin membuat jadwal saya minggu ini",
         ):
             with self.subTest(message=message):
-                self.assertFalse(classify_message(message).needs_tasKU_data)
+                self.assertFalse(classify_message(message).needs_works_data)
         message = "buat jadwal belajar saya dan pasang pengingat untuk mulai"
         self.assertEqual(classify_intent(message), "REMINDER_QUERY")
 
@@ -217,16 +217,16 @@ class TaskuIntentGuardTests(unittest.TestCase):
             "tunjukkan agenda bulan ini", "sebutkan agenda hari kamis",
         ):
             with self.subTest(message=message):
-                self.assertTrue(classify_message(message).needs_tasKU_data)
+                self.assertTrue(classify_message(message).needs_works_data)
         for message in (
             "apa itu tugas akhir?", "jelaskan konsep deadline driven development",
             "jelaskan konsep agenda apa saja", "apa itu daftar agenda besok?",
             "lihat ide acara", "sebutkan tugas untuk belajar mandiri",
         ):
             with self.subTest(message=message):
-                self.assertFalse(classify_message(message).needs_tasKU_data)
+                self.assertFalse(classify_message(message).needs_works_data)
 
-    def test_general_requests_do_not_get_tasku_planner_sections(self):
+    def test_general_requests_do_not_get_works_planner_sections(self):
         for message in (
             "bantu susun jadwal belajar untuk ujian besok",
             "dari catatan ini, tuliskan keputusan: 'tugas saya besok di aula'",
@@ -235,7 +235,7 @@ class TaskuIntentGuardTests(unittest.TestCase):
             with self.subTest(message=message):
                 route = classify_message(message)
                 plan = build_response_plan(message, route)
-                self.assertNotEqual(plan.response_intent, "tasku_data")
+                self.assertNotEqual(plan.response_intent, "works_data")
                 self.assertNotIn("relevant_items", plan.optional_sections)
                 self.assertNotIn("material_deadlines", plan.optional_sections)
 

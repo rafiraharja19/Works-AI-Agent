@@ -370,7 +370,7 @@ export function ChatArtifactDiagram({
     const container = diagramContainerRef.current;
     if (!container) return;
     container.querySelectorAll<SVGGElement>("[class~='node']").forEach((node) => {
-      node.classList.toggle("tasku-node-selected", node.id === selectedNodeId);
+      node.classList.toggle("works-node-selected", node.id === selectedNodeId);
     });
   }, [selectedNodeId, svg]);
 
@@ -565,7 +565,7 @@ export function ChatArtifactDiagram({
       >
         {fittedSvg ? (
           <>
-            <style>{`.tasku-node-selected rect, .tasku-node-selected polygon, .tasku-node-selected circle, .tasku-node-selected ellipse, .tasku-node-selected path { stroke: var(--accent) !important; stroke-width: 3px !important; }`}</style>
+            <style>{`.works-node-selected rect, .works-node-selected polygon, .works-node-selected circle, .works-node-selected ellipse, .works-node-selected path { stroke: var(--accent) !important; stroke-width: 3px !important; }`}</style>
             <div
               className="m-auto shrink-0"
               style={
@@ -644,7 +644,7 @@ export function ChatArtifactDiagram({
           >
             {fittedSvg ? (
               <>
-                <style>{`.tasku-node-selected rect, .tasku-node-selected polygon, .tasku-node-selected circle, .tasku-node-selected ellipse, .tasku-node-selected path { stroke: var(--accent) !important; stroke-width: 3px !important; }`}</style>
+                <style>{`.works-node-selected rect, .works-node-selected polygon, .works-node-selected circle, .works-node-selected ellipse, .works-node-selected path { stroke: var(--accent) !important; stroke-width: 3px !important; }`}</style>
                 <div
                   className="m-auto shrink-0"
                   style={

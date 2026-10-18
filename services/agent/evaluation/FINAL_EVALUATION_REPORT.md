@@ -1,6 +1,6 @@
 # FINAL EVALUATION REPORT — AI Response Quality (Phase 1–12)
 
-Tanggal: 2026-09-25 · Repo: `tasku-buddy-backend` (branch `ai-context-refactor`, HEAD lokal saat laporan ini ditulis; belum di-push) ·
+Tanggal: 2026-09-25 · Repo: `services/agent` (branch `ai-context-refactor`, HEAD lokal saat laporan ini ditulis; belum di-push) ·
 Spesifikasi: `Docs/AI_TEXT_RESPONSE_FINAL_SPEC.md` v1.1.0.
 
 ## Kesimpulan (jujur)
@@ -74,7 +74,7 @@ Ringkasan dari `.orchestration/phase-103.md` (aturan Phase 4: 0 critical, rata-r
 | simple_stable / complex_stable | LAYAK | LAYAK | Claude (C) | APPROVED -> 3.1 |
 | file_extraction / long_format_artifact | LAYAK | LAYAK | Claude (C) | APPROVED -> 3.5 |
 | multi_source_ambiguity | TIDAK (AM-005 critical) | LAYAK | Claude (C) | APPROVED -> 3.5 |
-| tasku_data | belum dibenchmark | belum | - | UNBENCHMARKED_DEFAULT (3.1) |
+| works_data | belum dibenchmark | belum | - | UNBENCHMARKED_DEFAULT (3.1) |
 Alasan routing final: registry hanya memakai kelayakan menurut aturan Phase 4; kelas tanpa model layak tetap diarahkan ke default yang paling dekat
 tetapi DITANDAI tidak disetujui dan dijaga gate (blokir bila gagal). (C) = bergantung penilai Claude; wajib diverifikasi ulang Codex
 (`python run_pending_reviews.py --calibration` lalu `python run_pending_reviews.py`) setelah kuota pulih (2026-09-27 08:26).
@@ -95,8 +95,8 @@ Urutan: hentikan rollout (`AI_CANARY_MODE=off`) -> router/profil (`AI_ROUTING_MO
 Drill terhadap infrastruktur nyata (Render env, DB) belum dilakukan.
 
 ## 6. Jejak deployment
-- Backend lokal: HEAD `ai-context-refactor` (commit terakhir tercatat di `Docs/AI_RESPONSE_IMPLEMENTATION_AUDIT.md`); frontend `redesign-tasku-buddy`; database `main`. Semua commit lokal, tidak di-push.
-- Backend dideploy (`https://tasku-bot-gemini-render.onrender.com/health`, diperiksa 2026-09-25): `{"status":"healthy"}` — TANPA field `build`/`rollout` yang ditambahkan Phase 12,
+- Backend lokal: HEAD `ai-context-refactor` (commit terakhir tercatat di `Docs/AI_RESPONSE_IMPLEMENTATION_AUDIT.md`); frontend `redesign-works`; database `main`. Semua commit lokal, tidak di-push.
+- Backend dideploy (`https://works-bot-gemini-render.onrender.com/health`, diperiksa 2026-09-25): `{"status":"healthy"}` — TANPA field `build`/`rollout` yang ditambahkan Phase 12,
   jadi build yang berjalan adalah build LAMA (Phase 5–12 belum terdeploy). Commit yang berjalan tidak dapat dibuktikan: **NOT VERIFIED**. Setelah deploy, `/health` memuat `build.commit`
   (`RENDER_GIT_COMMIT`) + snapshot rollout untuk audit; bandingkan dengan SHA sumber.
 

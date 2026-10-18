@@ -15,7 +15,7 @@ proyek uji — migrasi/uji SQL dijalankan lewat koneksi Postgres langsung (`psyc
 
 ## Yang sudah terverifikasi tanpa ini
 - Model Gemini + Tavily nyata dengan auth/DB dipalsukan: `evaluation/live_verify.py` (9/9, lihat `FINAL_EVALUATION_REPORT.md` bagian 2b).
-- RLS/migrasi/constraint di Postgres asli lokal (tanpa Docker): `tasku-buddy-database/supabase/tests/local-verify/`.
+- RLS/migrasi/constraint di Postgres asli lokal (tanpa Docker): `docs/reference/supabase/tests/local-verify/`.
 
 ## Yang hanya bisa dibuktikan dengan auth + DB nyata
 1. Simpan pesan v2 (`segments`, `response_protocol_version=2`, dual-write) lewat PostgREST nyata dan urutan segmen sama setelah dibaca ulang.
@@ -70,7 +70,7 @@ flowchart TD
 Target saat ini adalah proyek uji `elmnqfufqbjhjmuaydur`; guard skrip menolak ref lain. Jalankan dari root backend dengan provider tiruan:
 
 ```text
-Backend/ai/.venv/Scripts/python.exe Backend/ai/scripts/manual/r06_integrated_e2e.py --env-file test-project.env --frontend-dir ../tasku-buddy-frontend --output .orchestration/r06-integrated-e2e.json
+Backend/ai/.venv/Scripts/python.exe Backend/ai/scripts/manual/r06_integrated_e2e.py --env-file test-project.env --frontend-dir ../apps/ui --output .orchestration/r06-integrated-e2e.json
 ```
 
 Run final PASS mencakup persistence legacy/v1/v2, reload tanpa duplikasi, arsip/search/undo dengan dua subscriber Realtime, lampiran Storage, edit/switch/regenerate/fork tree, ask-user reload/retry, job riset idempoten/restart lease/cancel/SSE, ekspor DOCX, isolasi pengguna, dan cleanup `profiles/conversations/storage_objects = 0`. Provider AI tidak dipanggil. Tiga migrasi koreksi R06 diterapkan hanya pada proyek uji; produksi tetap menunggu paket R08 dan persetujuan rilis.

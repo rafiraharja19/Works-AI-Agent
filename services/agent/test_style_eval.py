@@ -41,7 +41,7 @@ class StyleCasesTests(unittest.TestCase):
                         self.assertGreater(value, 0)
                     else:
                         self.assertIs(type(value), bool)
-                self.assertFalse(case["expect"].get("route_tasku") and case["expect"].get("route_not_tasku"))
+                self.assertFalse(case["expect"].get("route_works") and case["expect"].get("route_not_works"))
 
     def test_policy_coverage_and_family_split(self) -> None:
         counts = Counter(case["pol"] for case in self.cases)
@@ -59,16 +59,16 @@ class StyleCasesTests(unittest.TestCase):
     def test_special_groups(self) -> None:
         groups = {
             name: [case for case in self.cases if case["family"].startswith(name + "-")]
-            for name in ("route_guard", "route_tasku", "single_fact", "concept_layered", "limits", "derivation")
+            for name in ("route_guard", "route_works", "single_fact", "concept_layered", "limits", "derivation")
         }
-        minima = {"route_guard": 15, "route_tasku": 8, "single_fact": 15, "concept_layered": 5, "limits": 10, "derivation": 10}
+        minima = {"route_guard": 15, "route_works": 8, "single_fact": 15, "concept_layered": 5, "limits": 10, "derivation": 10}
         for name, minimum in minima.items():
             self.assertGreaterEqual(len(groups[name]), minimum, name)
         for case in groups["route_guard"]:
-            self.assertIs(case["expect"].get("route_not_tasku"), True)
+            self.assertIs(case["expect"].get("route_not_works"), True)
             self.assertRegex(case["turns"][0].casefold(), r"\b(jadwal|besok|tanggal|tugas|deadline|pengingat|acara)\b")
-        for case in groups["route_tasku"]:
-            self.assertIs(case["expect"].get("route_tasku"), True)
+        for case in groups["route_works"]:
+            self.assertIs(case["expect"].get("route_works"), True)
         for case in groups["single_fact"]:
             self.assertIs(case["expect"].get("single_fact"), True)
             self.assertIs(case["expect"].get("use_headings"), False)
@@ -258,9 +258,9 @@ class StyleMetricsTests(unittest.TestCase):
 class StyleProbeTests(unittest.TestCase):
     def test_two_expect_examples(self) -> None:
         direct = {"response_intent": "factual", "single_fact": True, "use_headings": False, "requires_calculation": False, "optional_sections": ["definition_or_direct_fact"]}
-        self.assertEqual(probe.evaluate_expect({"route_not_tasku": True, "single_fact": True, "use_headings": False}, direct), {"route_not_tasku": True, "single_fact": True, "use_headings": True})
-        tasku = {**direct, "response_intent": "tasku_data", "single_fact": False, "optional_sections": ["definition", "analogy"]}
-        self.assertEqual(probe.evaluate_expect({"route_tasku": True, "layered": True, "requires_calculation": True}, tasku), {"route_tasku": True, "layered": True, "requires_calculation": False})
+        self.assertEqual(probe.evaluate_expect({"route_not_works": True, "single_fact": True, "use_headings": False}, direct), {"route_not_works": True, "single_fact": True, "use_headings": True})
+        works = {**direct, "response_intent": "works_data", "single_fact": False, "optional_sections": ["definition", "analogy"]}
+        self.assertEqual(probe.evaluate_expect({"route_works": True, "layered": True, "requires_calculation": True}, works), {"route_works": True, "layered": True, "requires_calculation": False})
         with self.assertRaises(ValueError):
             probe.evaluate_expect({"typo": True}, direct)
 

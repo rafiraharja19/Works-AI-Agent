@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/lib/auth-context";
 import { supabase } from "@/integrations/supabase/client";
-import type { EventCategory } from "@/lib/tasku-data";
+import type { EventCategory } from "@/lib/works-data";
 
 export interface Completion {
   id: string;

@@ -2,7 +2,7 @@
  * Phase 207: menjalankan Python di browser pengguna dengan Pyodide (v314.0.7, Python 3.14.2).
  *
  * Keamanan: kode berjalan di Web Worker di dalam iframe `sandbox="allow-scripts"` TANPA `allow-same-origin`
- * (origin opak), sehingga tidak bisa membaca localStorage/sesi TasKU atau DOM induk. Loop tak berujung tidak
+ * (origin opak), sehingga tidak bisa membaca localStorage/sesi Works atau DOM induk. Loop tak berujung tidak
  * membekukan halaman, dan `stop()` membuang iframe (worker ikut mati). Modul ini dimuat malas oleh tombol Jalankan.
  */
 

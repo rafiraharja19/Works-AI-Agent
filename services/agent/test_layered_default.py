@@ -45,7 +45,7 @@ class LayeredDefaultTests(unittest.TestCase):
                 self.assertEqual(plan.detail_profile, "brief")
                 self.assertEqual(route.response_profile, "compact")
 
-    def test_casual_chat_and_tasku_data_stay_brief(self):
+    def test_casual_chat_and_works_data_stay_brief(self):
         for message in ("Halo", "Terima kasih", "Apa agenda saya besok?"):
             with self.subTest(message=message):
                 _, plan = _plan(message)

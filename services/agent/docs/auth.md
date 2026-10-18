@@ -1,4 +1,4 @@
-# 🔐 Autentikasi & Otorisasi TasKU
+# 🔐 Autentikasi & Otorisasi Works
 
 Pada Phase 244, `get_current_user` menjadi dependency sinkron (`def`). FastAPI menjalankannya di threadpool agar validasi token dan pembacaan peran yang sinkron tidak menahan event loop. Kontrak Bearer token, respons 401, dan pembacaan peran tetap sama.
 

@@ -12,7 +12,7 @@ class ReleaseGuardTests(unittest.TestCase):
     def test_production_foundation_disables_all_opt_ins(self) -> None:
         env = {
             "RENDER": "true",
-            "TASKU_RELEASE_STAGE": "foundation",
+            "WORKS_RELEASE_STAGE": "foundation",
             "AI_CONVERSATION_TREE": "on",
             "AI_RESPONSE_OUTLINE": "true",
             "AI_ARTIFACT_TOOLS": "on",
@@ -28,7 +28,7 @@ class ReleaseGuardTests(unittest.TestCase):
         with mock.patch.dict(os.environ, {
             "RENDER": "",
             "APP_ENV": "test",
-            "TASKU_RELEASE_STAGE": "foundation",
+            "WORKS_RELEASE_STAGE": "foundation",
         }, clear=False):
             self.assertFalse(release_guard.foundation_locked())
             self.assertTrue(release_guard.allow_opt_in(True, "research"))
@@ -36,7 +36,7 @@ class ReleaseGuardTests(unittest.TestCase):
     def test_production_stages_only_unlock_their_capabilities(self) -> None:
         with mock.patch.dict(os.environ, {
             "RENDER": "true",
-            "TASKU_RELEASE_STAGE": "tree",
+            "WORKS_RELEASE_STAGE": "tree",
         }, clear=False):
             self.assertFalse(release_guard.foundation_locked())
             self.assertTrue(release_guard.allow_opt_in(True, "tree"))
@@ -44,21 +44,21 @@ class ReleaseGuardTests(unittest.TestCase):
             self.assertFalse(release_guard.allow_opt_in(True, "outline"))
         with mock.patch.dict(os.environ, {
             "RENDER": "true",
-            "TASKU_RELEASE_STAGE": "research",
+            "WORKS_RELEASE_STAGE": "research",
         }, clear=False):
             self.assertTrue(release_guard.allow_opt_in(True, "tree"))
             self.assertTrue(release_guard.allow_opt_in(True, "research"))
             self.assertFalse(release_guard.allow_opt_in(True, "artifact_tools"))
         with mock.patch.dict(os.environ, {
             "RENDER": "true",
-            "TASKU_RELEASE_STAGE": "canary",
+            "WORKS_RELEASE_STAGE": "canary",
         }, clear=False):
             self.assertTrue(release_guard.allow_opt_in(True, "protocol_v2"))
 
     def test_unknown_stage_fails_closed_to_foundation(self) -> None:
         with mock.patch.dict(os.environ, {
             "RENDER": "true",
-            "TASKU_RELEASE_STAGE": "typo",
+            "WORKS_RELEASE_STAGE": "typo",
         }, clear=False):
             self.assertEqual(release_guard.stage(), "foundation")
             self.assertTrue(release_guard.foundation_locked())

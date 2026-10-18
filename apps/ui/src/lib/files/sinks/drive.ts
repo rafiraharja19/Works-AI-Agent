@@ -14,7 +14,7 @@ import { sanitizeFileName } from "./local";
 
 /**
  * Simpan ke Drive pengguna (scope `drive.file`) ke folder yang dipilih lewat Picker (diingat di
- * browser ini). Blob diunggah langsung dari browser; server TasKU tidak terlibat.
+ * browser ini). Blob diunggah langsung dari browser; server Works tidak terlibat.
  */
 export const driveSink: FileSink = {
   id: "drive",

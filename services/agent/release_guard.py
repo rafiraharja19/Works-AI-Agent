@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import os
 
-STAGE_ENV = "TASKU_RELEASE_STAGE"
+STAGE_ENV = "WORKS_RELEASE_STAGE"
 FOUNDATION_STAGE = "foundation"
 STAGES = (FOUNDATION_STAGE, "tree", "research", "canary")
 _STAGE_INDEX = {name: index for index, name in enumerate(STAGES)}

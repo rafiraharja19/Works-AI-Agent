@@ -69,9 +69,9 @@ class RepresentationChecksTests(unittest.TestCase):
                 self.assertNotIn(ANALOGY_CHECK, _plan(message).completion_checks)
         self.assertNotIn("analogy", _plan(NO_ANALOGY[-1]).optional_sections)
 
-    def test_analogy_code_tasku_and_casual_intents_are_excluded(self) -> None:
+    def test_analogy_code_works_and_casual_intents_are_excluded(self) -> None:
         message = CASES[("ST-POL24-001", 1)]
-        for intent, expected in (("TASK_QUERY", "tasku_data"), ("CASUAL_CHAT", "casual")):
+        for intent, expected in (("TASK_QUERY", "works_data"), ("CASUAL_CHAT", "casual")):
             with self.subTest(intent=intent):
                 route = replace(classify_message(message), intent=intent)
                 plan = build_response_plan(message, route)

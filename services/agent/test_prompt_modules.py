@@ -12,7 +12,7 @@ from prompt_builder import RICH_DYNAMIC_SYSTEM_INSTRUCTION, build_prompt
 from schemas import ContextResult, FileContext, RouteResult
 
 CORPUS = json.loads((Path(__file__).resolve().parent / "evaluation" / "fixtures" / "depth_corpus.json").read_text(encoding="utf-8"))
-ROUTE = RouteResult(intent="GENERAL_KNOWLEDGE", complexity="LOW", needs_tasKU_data=False, model="gemini-3.1-flash-lite")
+ROUTE = RouteResult(intent="GENERAL_KNOWLEDGE", complexity="LOW", needs_works_data=False, model="gemini-3.1-flash-lite")
 
 
 def _build(message: str, route: RouteResult = ROUTE, assembly: str = "dynamic", file_context=None):
