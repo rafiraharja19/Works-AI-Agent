@@ -98,19 +98,23 @@ class PendingQuestionMetadataTests(unittest.TestCase):
         path = [PATH[0], {"id": "u-later", "conversation_id": "c1", "role": "user"}, PATH[1]]
         self.assertIsNotNone(self.public(path=path))
 
-    def test_repository_read_filters_both_owner_and_conversation(self):
-        db = mock.Mock()
-        query = db.table.return_value
-        query.select.return_value = query
-        query.eq.return_value = query
-        query.limit.return_value = query
-        query.execute.return_value.data = [self.row]
-        with mock.patch.object(pending, "supabase", db):
-            self.assertEqual(pending.load_conversation_pending_question("owner", "c1"), self.row)
-        self.assertEqual(query.eq.call_args_list, [mock.call("user_id", "owner"), mock.call("conversation_id", "c1")])
-        query.update.assert_not_called()
-        query.delete.assert_not_called()
-        self.assertNotIn("*", query.select.call_args.args[0])
+    def test_repository_read_returns_internal_checkpoint_for_the_conversation(self):
+        from store import db
+
+        db.reset(":memory:")
+        self.addCleanup(db.close)
+        conversation = db.insert("conversations", {})["id"]
+        other = db.insert("conversations", {})["id"]
+        state = {**valid_state(), "tree_parent_id": "u1", "tree_expected_leaf_id": "a1"}
+        db.insert("pending_tool_calls", {
+            "id": "p1", "conversation_id": conversation, "tool_name": "ask_user_question",
+            "state": state, "questions": self.row["questions"]})
+        row = pending.load_conversation_pending_question("owner", conversation)
+        self.assertEqual((row["id"], row["conversation_id"], row["status"]), ("p1", conversation, "pending"))
+        self.assertEqual(row["questions"], self.row["questions"])
+        self.assertNotIn("attempt_id", row)
+        self.assertIsNone(pending.load_conversation_pending_question("owner", other))
+        self.assertEqual(db.scalar("SELECT count(*) FROM pending_tool_calls"), 1)  # membaca tidak menulis/menghapus
 
 
 class PendingQuestionEndpointTests(unittest.TestCase):
@@ -194,23 +198,29 @@ class PendingQuestionResumeTests(unittest.TestCase):
 
 
 class BindingClaimTests(unittest.TestCase):
-    def test_claim_uses_generation_rpc_with_tree_binding(self):
-        db = mock.Mock()
-        db.rpc.return_value.execute.return_value = mock.Mock(data=[{**checkpoint(), "outcome": "claimed", "attempt_id": "a"}])
-        expected = {"conversation_id": "c1", "tree_parent_id": "u1", "tree_expected_leaf_id": "a1"}
-        with mock.patch.object(pending, "supabase", db):
-            claimed = pending.claim_pending_tool_call("owner", "p1", conversation_id="c1", expected_tree=expected)
-        self.assertEqual(claimed["attempt_id"], "a")
-        db.rpc.assert_called_once_with("pending_tool_call_claim", {
-            "p_user_id": "owner", "p_conversation_id": "c1", "p_pending_id": "p1",
-            "p_expected_parent": "u1", "p_expected_leaf": "a1", "p_lease_seconds": pending._lease_seconds(),
-        })
+    """Klaim memakai binding pohon pada SQLite sungguhan (lihat juga test_resume_guard.PendingClaimTests)."""
 
-    def test_rpc_branch_change_is_not_mutated_by_python(self):
-        db = mock.Mock()
-        db.rpc.return_value.execute.return_value = mock.Mock(data=[{"outcome": "branch_changed"}])
-        with mock.patch.object(pending, "supabase", db), self.assertRaises(pending.PendingBranchChanged):
-            pending.claim_pending_tool_call("owner", "p1", conversation_id="c1")
+    def setUp(self):
+        from store import db
+
+        db.reset(":memory:")
+        self.addCleanup(db.close)
+        self.conversation = db.insert("conversations", {})["id"]
+        self.user = db.insert("messages", {"conversation_id": self.conversation, "role": "user", "content": "q"})["id"]
+        db.execute("UPDATE conversations SET active_leaf_id = ? WHERE id = ?", (self.user, self.conversation))
+        state = {**valid_state(), "tree_parent_id": self.user, "tree_expected_leaf_id": self.user}
+        self.pending_id = pending.save_pending_tool_call("owner", self.conversation, "ask_user_question", state)
+
+    def test_claim_uses_tree_binding(self):
+        expected = {"conversation_id": self.conversation, "tree_parent_id": self.user, "tree_expected_leaf_id": self.user}
+        claimed = pending.claim_pending_tool_call("owner", self.pending_id, conversation_id=self.conversation, expected_tree=expected)
+        self.assertTrue(claimed["attempt_id"])
+
+    def test_branch_change_is_not_mutated_by_python(self):
+        expected = {"conversation_id": self.conversation, "tree_parent_id": "lain", "tree_expected_leaf_id": self.user}
+        with self.assertRaises(pending.PendingBranchChanged):
+            pending.claim_pending_tool_call("owner", self.pending_id, conversation_id=self.conversation, expected_tree=expected)
+        self.assertIsNotNone(pending.load_pending_tool_call("owner", self.pending_id))
 
 
 if __name__ == "__main__":

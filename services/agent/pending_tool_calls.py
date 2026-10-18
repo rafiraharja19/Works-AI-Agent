@@ -3,10 +3,11 @@ pending_tool_calls.py
 
 Helper simpan/muat/hapus state Gemini yang dijeda (`resumable_state` dari
 generate_agentic_stream/resume_agentic_stream di gemini_client.py) lewat
-tabel Supabase `public.pending_tool_calls` (lihat migrasi
-20260916120000_pending_tool_calls.sql). Modul ini TIDAK memanggil Gemini
+tabel SQLite `pending_tool_calls` (store/schema.sql); klaim/ganti/lepas/finalisasi
+atomik ada di `store.rpc`. Modul ini TIDAK memanggil Gemini
 sama sekali -- murni CRUD state, dipakai main.py untuk menjembatani SSE
-per-request yang stateless.
+per-request yang stateless. Parameter ``user_id`` dipertahankan untuk pemanggil tetapi
+tidak dipakai (satu pengguna; auth dihapus di Fase 1b).
 """
 
 import logging
@@ -14,7 +15,7 @@ import os
 from datetime import datetime, timezone
 from typing import Any, Dict, Optional
 
-from rag import supabase
+from store import db, rpc
 from ask_user_args import sanitize_ask_args, validate_ask_args
 from resume_guard import validate_resumable_state
 
@@ -23,12 +24,9 @@ logger = logging.getLogger(__name__)
 
 def load_conversation_pending_question(user_id: str, conversation_id: str) -> Optional[dict]:
     """Baca checkpoint internal dengan kedua filter pemilik; tidak melakukan klaim/tulis."""
-    result = (
-        supabase.table("pending_tool_calls")
-        .select("id, conversation_id, tool_name, questions, state, status, lease_expires_at")
-        .eq("user_id", user_id).eq("conversation_id", conversation_id).limit(1).execute()
-    )
-    return result.data[0] if result.data else None
+    return db.row(
+        "SELECT id, conversation_id, tool_name, questions, state, status, lease_expires_at "
+        "FROM pending_tool_calls WHERE conversation_id = ?", (conversation_id,))
 
 
 def pending_question_matches_path(state: dict, conversation: dict, path: list[dict]) -> bool:
@@ -141,66 +139,38 @@ def save_pending_tool_call(
     conversation/parent/leaf yang sama.
     """
 
-    expected_parent = state.get("tree_parent_id")
     expected_leaf = state.get("tree_expected_leaf_id")
-    params = {
-        "p_user_id": user_id,
-        "p_conversation_id": conversation_id,
-        "p_tool_name": tool_name,
-        "p_state": state,
-        "p_questions": extract_questions(state),
-        "p_expected_pending_id": expected_pending_id,
-        "p_attempt_id": attempt_id,
-        "p_expected_parent": expected_parent,
-        "p_expected_leaf": expected_leaf,
-    }
     try:
-        result = supabase.rpc("pending_tool_call_replace", params).execute()
+        row = rpc.pending_tool_call_replace(
+            conversation_id, tool_name, state, extract_questions(state),
+            expected_pending_id=expected_pending_id, attempt_id=attempt_id, expected_leaf=expected_leaf,
+        )
     except Exception as exc:
         raise PendingResumeCapabilityUnavailable("pending_resume_generation_unavailable") from exc
-    row = (result.data or [None])[0]
-    if not isinstance(row, dict) or row.get("outcome") != "replaced" or not row.get("id"):
-        raise PendingGenerationChanged(str(row.get("outcome") if isinstance(row, dict) else "unknown"))
+    if row.get("outcome") != "replaced" or not row.get("id"):
+        raise PendingGenerationChanged(str(row.get("outcome") or "unknown"))
     return str(row["id"])
 
 
 def load_pending_tool_call(
     user_id: str, pending_id: str
 ) -> Optional[Dict[str, Any]]:
-    """Ambil satu pending tool call MILIK user ini. None kalau tidak ada
-    atau bukan miliknya -- filter user_id WAJIB, service_role key
-    melewati RLS."""
+    """Ambil satu pending tool call; None kalau tidak ada."""
 
-    result = (
-        supabase.table("pending_tool_calls")
-        .select("id, conversation_id, tool_name, state")
-        .eq("id", pending_id)
-        .eq("user_id", user_id)
-        .limit(1)
-        .execute()
-    )
-    if not result.data:
-        return None
-    return result.data[0]
+    return db.row("SELECT id, conversation_id, tool_name, state FROM pending_tool_calls WHERE id = ?", (pending_id,))
 
 
 def load_pending_receipt(user_id: str, pending_id: str) -> Optional[dict]:
     """Ambil hasil kanonik untuk retry HTTP setelah finalisasi sudah commit."""
     try:
-        result = (
-            supabase.table("pending_tool_call_receipts")
-            .select("response")
-            .eq("user_id", user_id)
-            .eq("pending_id", pending_id)
-            .order("created_at", desc=True)
-            .limit(1)
-            .execute()
-        )
+        found = db.row(
+            "SELECT response FROM pending_tool_call_receipts WHERE pending_id = ? ORDER BY created_at DESC LIMIT 1",
+            (pending_id,))
     except Exception as exc:
         raise PendingResumeCapabilityUnavailable("pending_resume_generation_unavailable") from exc
-    if not result.data:
+    if not found:
         return None
-    response = result.data[0].get("response")
+    response = found.get("response")
     return response if isinstance(response, dict) else None
 
 
@@ -217,7 +187,7 @@ class PendingGenerationChanged(Exception):
 
 
 class PendingResumeCapabilityUnavailable(Exception):
-    """Database belum memiliki RPC R02; tidak ada fallback mutasi lama."""
+    """Operasi checkpoint ke database lokal gagal; tidak ada fallback mutasi lama."""
 
 
 def _lease_seconds() -> int:
@@ -230,23 +200,17 @@ def _lease_seconds() -> int:
 def claim_pending_tool_call(
     user_id: str, pending_id: str, *, conversation_id: str, expected_tree: Optional[dict] = None
 ) -> Optional[Dict[str, Any]]:
-    """Klaim melalui RPC R02; tidak pernah kembali ke DELETE/upsert legacy."""
+    """Klaim atomik lewat ``store.rpc``; tidak pernah kembali ke DELETE/upsert legacy."""
 
-    params = {
-        "p_user_id": user_id,
-        "p_conversation_id": conversation_id,
-        "p_pending_id": pending_id,
-        "p_expected_parent": expected_tree.get("tree_parent_id") if expected_tree else None,
-        "p_expected_leaf": expected_tree.get("tree_expected_leaf_id") if expected_tree else None,
-        "p_lease_seconds": _lease_seconds(),
-    }
     try:
-        result = supabase.rpc("pending_tool_call_claim", params).execute()
+        row = rpc.pending_tool_call_claim(
+            conversation_id, pending_id,
+            expected_parent=expected_tree.get("tree_parent_id") if expected_tree else None,
+            expected_leaf=expected_tree.get("tree_expected_leaf_id") if expected_tree else None,
+            lease_seconds=_lease_seconds(),
+        )
     except Exception as exc:
         raise PendingResumeCapabilityUnavailable("pending_resume_generation_unavailable") from exc
-    row = (result.data or [None])[0]
-    if not isinstance(row, dict):
-        return None
     outcome = row.get("outcome")
     if outcome == "claimed":
         return row
@@ -266,41 +230,26 @@ def release_pending_tool_call(user_id: str, conversation_id: str, pending_id: st
     if not attempt_id:
         return False
     try:
-        result = supabase.rpc("pending_tool_call_release", {
-            "p_user_id": user_id, "p_conversation_id": conversation_id,
-            "p_pending_id": pending_id, "p_attempt_id": attempt_id,
-        }).execute()
+        return rpc.pending_tool_call_release(conversation_id, pending_id, attempt_id)
     except Exception as exc:
         raise PendingResumeCapabilityUnavailable("pending_resume_generation_unavailable") from exc
-    return bool(result.data)
 
 
 def finalize_pending_tool_call(
     user_id: str, conversation_id: str, pending_id: str, attempt_id: str,
     expected_leaf_id: Optional[str], message: dict, receipt: dict, *, unread: bool,
 ) -> dict:
-    """Simpan pesan, CAS leaf, receipt, hapus checkpoint dan status dalam satu transaksi RPC."""
+    """Simpan pesan, CAS leaf, receipt, hapus checkpoint dan status dalam satu transaksi."""
 
     try:
-        result = supabase.rpc("pending_tool_call_finalize", {
-            "p_user_id": user_id, "p_conversation_id": conversation_id,
-            "p_pending_id": pending_id, "p_attempt_id": attempt_id,
-            "p_expected_leaf": expected_leaf_id, "p_message": message,
-            "p_receipt": receipt, "p_unread": unread,
-        }).execute()
+        return rpc.pending_tool_call_finalize(
+            conversation_id, pending_id, attempt_id, expected_leaf_id, message, receipt, unread=unread)
     except Exception as exc:
         raise PendingResumeCapabilityUnavailable("pending_resume_generation_unavailable") from exc
-    row = (result.data or [None])[0]
-    if not isinstance(row, dict):
-        raise PendingGenerationChanged("missing_finalize_result")
-    return row
 
 
 def delete_pending_tool_call(user_id: str, pending_id: str) -> None:
-    """Hapus satu pending tool call MILIK user ini -- dipanggil setelah
-    berhasil di-resume, supaya tidak bisa dipakai ulang/dobel. Filter
-    user_id WAJIB, service_role key melewati RLS."""
+    """Hapus satu pending tool call -- dipanggil setelah berhasil di-resume,
+    supaya tidak bisa dipakai ulang/dobel."""
 
-    supabase.table("pending_tool_calls").delete().eq("id", pending_id).eq(
-        "user_id", user_id
-    ).execute()
+    db.execute("DELETE FROM pending_tool_calls WHERE id = ?", (pending_id,))

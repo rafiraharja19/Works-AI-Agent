@@ -44,6 +44,7 @@ with (
 ):
     import main
     import auth
+    import conversations
     import pending_tool_calls
 
 
@@ -160,135 +161,203 @@ class ResumeGuardTests(unittest.TestCase):
         self.assertEqual(result["contents"][0]["parts"][0]["text"], text)
 
 
-class FakeRpcClient:
-    """Catat panggilan `supabase.rpc(name, params).execute()` tanpa mengakses Supabase (kontrak generation R02)."""
+class PendingStoreTestCase(unittest.TestCase):
+    """Checkpoint ask_user pada SQLite :memory: sungguhan: percakapan, pesan user sebagai induk, dan daun aktif."""
 
-    def __init__(self, data: Any = None, error: Exception | None = None) -> None:
-        self.data = data
-        self.error = error
-        self.calls: list[tuple[str, dict[str, Any]]] = []
+    def setUp(self) -> None:
+        from store import db
 
-    def rpc(self, name: str, params: dict[str, Any]) -> "FakeRpcClient":
-        self.calls.append((name, params))
-        return self
+        db.reset(":memory:")
+        self.addCleanup(db.close)
+        self.db = db
+        self.cid = db.insert("conversations", {})["id"]
+        self.user_message = db.insert("messages", {"conversation_id": self.cid, "role": "user", "content": "tanya"})["id"]
+        self.assertTrue(conversations.advance_active_leaf(self.cid, None, self.user_message))
+        self.state = {**valid_state(), "tree_parent_id": self.user_message, "tree_expected_leaf_id": self.user_message}
 
-    def execute(self) -> Any:
-        if self.error is not None:
-            raise self.error
-        return mock.Mock(data=self.data)
+    def save(self, **kwargs: Any) -> str:
+        return pending_tool_calls.save_pending_tool_call("u1", self.cid, "ask_user_question", self.state, **kwargs)
+
+    def claim(self, pending_id: str, **kwargs: Any) -> Any:
+        return pending_tool_calls.claim_pending_tool_call("u1", pending_id, conversation_id=self.cid, **kwargs)
+
+    def expected_tree(self) -> dict[str, str]:
+        return {"tree_parent_id": self.user_message, "tree_expected_leaf_id": self.user_message}
 
 
-class PendingRpcClaimTests(unittest.TestCase):
-    """Adapter klaim memetakan setiap `outcome` RPC `pending_tool_call_claim`; tidak ada fallback ke DELETE/upsert lama.
+class PendingClaimTests(PendingStoreTestCase):
+    """Klaim memetakan setiap `outcome` pending_tool_call_claim; tidak ada fallback ke DELETE/upsert lama."""
 
-    Menggantikan dua kelas lama (`PendingClaimTests`/`LeaseClaimTests`, di-skip sejak R02) yang menguji jalur DELETE/UPDATE yang
-    sudah dihapus. Kontrak SQL-nya diuji di `supabase/tests/pending_tool_call_generation_fencing.sql`.
-    """
+    def test_claimed_returns_row_with_attempt_and_lease(self) -> None:
+        pending_id = self.save()
+        claimed = self.claim(pending_id)
+        self.assertEqual((claimed["outcome"], claimed["id"], claimed["conversation_id"]), ("claimed", pending_id, self.cid))
+        self.assertTrue(claimed["attempt_id"])
+        self.assertEqual(claimed["state"]["tree_parent_id"], self.user_message)
+        row = self.db.row("SELECT * FROM pending_tool_calls WHERE id = ?", (pending_id,))
+        self.assertEqual((row["status"], row["attempt_id"]), ("running", claimed["attempt_id"]))
+        self.assertGreater(row["lease_expires_at"], self.db.now_iso(25))
 
-    def claim(self, client: FakeRpcClient, **kwargs: Any) -> Any:
-        with mock.patch.object(pending_tool_calls, "supabase", client):
-            return pending_tool_calls.claim_pending_tool_call("u1", "p1", conversation_id="c1", **kwargs)
-
-    def test_claimed_returns_row_with_attempt_and_sends_owner_scoped_params(self) -> None:
-        row = {"outcome": "claimed", "id": "p1", "attempt_id": "a1", "state": valid_state()}
-        client = FakeRpcClient([row])
-        self.assertIs(self.claim(client), row)
-        (name, params), = client.calls
-        self.assertEqual(name, "pending_tool_call_claim")
-        self.assertEqual((params["p_user_id"], params["p_conversation_id"], params["p_pending_id"]), ("u1", "c1", "p1"))
-        self.assertIsNone(params["p_expected_parent"])
-        self.assertIsNone(params["p_expected_leaf"])
-        self.assertGreaterEqual(params["p_lease_seconds"], 30)
-
-    def test_expected_tree_binding_is_forwarded(self) -> None:
-        client = FakeRpcClient([{"outcome": "claimed", "id": "p1"}])
-        self.claim(client, expected_tree={"tree_parent_id": "m1", "tree_expected_leaf_id": "m2"})
-        params = client.calls[0][1]
-        self.assertEqual((params["p_expected_parent"], params["p_expected_leaf"]), ("m1", "m2"))
-
-    def test_running_lease_raises_resume_in_progress(self) -> None:
+    def test_double_claim_is_rejected_with_resume_in_progress(self) -> None:
+        pending_id = self.save()
+        self.claim(pending_id)
         with self.assertRaises(pending_tool_calls.ResumeInProgress):
-            self.claim(FakeRpcClient([{"outcome": "running", "id": "p1"}]))
+            self.claim(pending_id)
 
-    def test_changed_branch_raises_and_is_not_treated_as_missing(self) -> None:
+    def test_expired_lease_can_be_claimed_again(self) -> None:
+        pending_id = self.save()
+        first = self.claim(pending_id)
+        self.db.execute("UPDATE pending_tool_calls SET lease_expires_at = ? WHERE id = ?", (self.db.now_iso(-1), pending_id))
+        second = self.claim(pending_id)
+        self.assertNotEqual(first["attempt_id"], second["attempt_id"])
+
+    def test_expected_tree_binding_matches_or_raises_branch_changed(self) -> None:
+        pending_id = self.save()
+        self.assertEqual(self.claim(pending_id, expected_tree=self.expected_tree())["outcome"], "claimed")
+        self.db.execute("UPDATE pending_tool_calls SET status = 'pending', attempt_id = NULL, lease_expires_at = NULL")
         with self.assertRaises(pending_tool_calls.PendingBranchChanged):
-            self.claim(FakeRpcClient([{"outcome": "branch_changed", "id": "p1"}]))
+            self.claim(pending_id, expected_tree={"tree_parent_id": "m1", "tree_expected_leaf_id": self.user_message})
+        with self.assertRaises(pending_tool_calls.PendingBranchChanged):
+            self.claim(pending_id, expected_tree={"tree_parent_id": self.user_message, "tree_expected_leaf_id": "m2"})
 
-    def test_missing_or_unknown_outcome_returns_none(self) -> None:
-        for data in ([], None, [{"outcome": "not_found"}], [{"outcome": "tidak-dikenal"}], ["bukan dict"]):
-            with self.subTest(data=data):
-                self.assertIsNone(self.claim(FakeRpcClient(data)))
+    def test_moved_leaf_is_branch_changed_not_missing(self) -> None:
+        pending_id = self.save()
+        newer = self.db.insert("messages", {"conversation_id": self.cid, "role": "assistant", "content": "x", "parent_id": self.user_message})["id"]
+        self.assertTrue(conversations.advance_active_leaf(self.cid, self.user_message, newer))
+        with self.assertRaises(pending_tool_calls.PendingBranchChanged):
+            self.claim(pending_id, expected_tree=self.expected_tree())
+
+    def test_unknown_pending_or_conversation_returns_none(self) -> None:
+        pending_id = self.save()
+        self.assertIsNone(self.claim("tidak-ada"))
+        self.assertIsNone(pending_tool_calls.claim_pending_tool_call("u1", pending_id, conversation_id="tidak-ada"))
 
     def test_finalized_returns_receipt_for_idempotent_retry(self) -> None:
-        receipt = {"message_id": "m1", "message": "Jawaban"}
-        result = self.claim(FakeRpcClient([{"outcome": "finalized", "receipt": receipt}]))
-        self.assertEqual(result, {"receipt": receipt, "conversation_id": "c1"})
+        pending_id = self.save()
+        claimed = self.claim(pending_id)
+        pending_tool_calls.finalize_pending_tool_call(
+            "u1", self.cid, pending_id, claimed["attempt_id"], self.user_message, {"content": "Jawaban"}, {"message": "Jawaban"}, unread=True)
+        result = self.claim(pending_id)
+        self.assertEqual(result["conversation_id"], self.cid)
+        self.assertEqual(result["receipt"]["message"], "Jawaban")
+        self.assertEqual(pending_tool_calls.load_pending_receipt("u1", pending_id)["message"], "Jawaban")
+        self.assertIsNone(pending_tool_calls.load_pending_receipt("u1", "tidak-ada"))
 
-    def test_rpc_failure_is_not_swallowed_and_never_falls_back_to_delete(self) -> None:
-        client = FakeRpcClient(error=RuntimeError("koneksi putus"))
-        with self.assertRaises(pending_tool_calls.PendingResumeCapabilityUnavailable) as raised:
-            self.claim(client)
+    def test_database_failure_is_not_swallowed_and_never_falls_back_to_delete(self) -> None:
+        pending_id = self.save()
+        with mock.patch.object(pending_tool_calls.rpc, "pending_tool_call_claim", side_effect=RuntimeError("koneksi putus")):
+            with self.assertRaises(pending_tool_calls.PendingResumeCapabilityUnavailable) as raised:
+                self.claim(pending_id)
         self.assertIsInstance(raised.exception.__cause__, RuntimeError)
-        self.assertEqual([name for name, _ in client.calls], ["pending_tool_call_claim"])
+        self.assertIsNotNone(pending_tool_calls.load_pending_tool_call("u1", pending_id))
 
     def test_lease_seconds_clamped_and_invalid_env_falls_back(self) -> None:
         for raw, expected in (("10", 30), ("900", 900), ("abc", 300)):
             with self.subTest(raw=raw), mock.patch.dict(os.environ, {"PENDING_RESUME_LEASE_SECONDS": raw}):
-                client = FakeRpcClient([{"outcome": "claimed", "id": "p1"}])
-                self.claim(client)
-                self.assertEqual(client.calls[0][1]["p_lease_seconds"], expected)
+                self.assertEqual(pending_tool_calls._lease_seconds(), expected)
 
 
-class PendingRpcReleaseFinalizeTests(unittest.TestCase):
-    """Release dan finalize hanya sah untuk attempt yang sama (fencing lewat RPC), bukan UPDATE/DELETE langsung."""
+class PendingReleaseFinalizeTests(PendingStoreTestCase):
+    """Release dan finalize hanya sah untuk attempt yang sama (fencing lewat attempt_id)."""
 
-    def release(self, client: FakeRpcClient, attempt_id: str | None = "a1") -> bool:
-        with mock.patch.object(pending_tool_calls, "supabase", client):
-            return pending_tool_calls.release_pending_tool_call("u1", "c1", "p1", attempt_id)
+    def release(self, pending_id: str, attempt_id: str | None) -> bool:
+        return pending_tool_calls.release_pending_tool_call("u1", self.cid, pending_id, attempt_id)
+
+    def finalize(self, pending_id: str, attempt_id: str, leaf: str | None = None) -> dict[str, Any]:
+        return pending_tool_calls.finalize_pending_tool_call(
+            "u1", self.cid, pending_id, attempt_id, leaf or self.user_message,
+            {"content": "Jawaban", "parent_id": self.user_message}, {"message": "Jawaban"}, unread=True)
 
     def test_release_without_attempt_does_nothing(self) -> None:
-        client = FakeRpcClient(True)
-        self.assertFalse(self.release(client, attempt_id=None))
-        self.assertEqual(client.calls, [])
+        pending_id = self.save()
+        claimed = self.claim(pending_id)
+        self.assertFalse(self.release(pending_id, None))
+        self.assertEqual(self.db.row("SELECT status FROM pending_tool_calls WHERE id = ?", (pending_id,))["status"], "running")
+        self.assertTrue(self.release(pending_id, claimed["attempt_id"]))
 
     def test_release_is_fenced_by_attempt_id_and_reports_whether_it_applied(self) -> None:
-        client = FakeRpcClient(True)
-        self.assertTrue(self.release(client))
-        name, params = client.calls[0]
-        self.assertEqual(name, "pending_tool_call_release")
-        self.assertEqual(params, {"p_user_id": "u1", "p_conversation_id": "c1", "p_pending_id": "p1", "p_attempt_id": "a1"})
-        self.assertFalse(self.release(FakeRpcClient(False)))  # attempt lain sudah mengambil alih: tidak ada yang dilepas
+        pending_id = self.save()
+        claimed = self.claim(pending_id)
+        self.assertFalse(self.release(pending_id, "attempt-lain"))
+        self.assertTrue(self.release(pending_id, claimed["attempt_id"]))
+        self.assertFalse(self.release(pending_id, claimed["attempt_id"]))  # sudah dilepas
+        row = self.db.row("SELECT status, attempt_id FROM pending_tool_calls WHERE id = ?", (pending_id,))
+        self.assertEqual((row["status"], row["attempt_id"]), ("pending", None))
 
     def test_release_failure_is_reported_not_swallowed(self) -> None:
-        with self.assertRaises(pending_tool_calls.PendingResumeCapabilityUnavailable):
-            self.release(FakeRpcClient(error=RuntimeError("db mati")))
+        with mock.patch.object(pending_tool_calls.rpc, "pending_tool_call_release", side_effect=RuntimeError("db mati")):
+            with self.assertRaises(pending_tool_calls.PendingResumeCapabilityUnavailable):
+                self.release("p1", "a1")
 
-    def finalize(self, client: FakeRpcClient) -> dict[str, Any]:
-        with mock.patch.object(pending_tool_calls, "supabase", client):
-            return pending_tool_calls.finalize_pending_tool_call(
-                "u1", "c1", "p1", "a1", "leaf-1", {"content": "Jawaban"}, {"message": "Jawaban"}, unread=True,
-            )
+    def test_finalize_is_one_atomic_step_with_leaf_message_and_receipt(self) -> None:
+        pending_id = self.save()
+        claimed = self.claim(pending_id)
+        result = self.finalize(pending_id, claimed["attempt_id"])
+        self.assertEqual(result["outcome"], "finalized")
+        message = self.db.row("SELECT * FROM messages WHERE id = ?", (result["message_id"],))
+        self.assertEqual((message["content"], message["parent_id"]), ("Jawaban", self.user_message))
+        self.assertEqual(self.db.row("SELECT active_leaf_id, ai_status FROM conversations WHERE id = ?", (self.cid,)),
+                         {"active_leaf_id": message["id"], "ai_status": "idle"})
+        self.assertIsNone(pending_tool_calls.load_pending_tool_call("u1", pending_id))
+        self.assertEqual(result["receipt"], {"message": "Jawaban", "message_id": message["id"]})
 
-    def test_finalize_sends_one_atomic_rpc_with_leaf_message_and_receipt(self) -> None:
-        row = {"outcome": "finalized", "message_id": "m1", "receipt": {"message": "Jawaban"}}
-        client = FakeRpcClient([row])
-        self.assertIs(self.finalize(client), row)
-        name, params = client.calls[0]
-        self.assertEqual(name, "pending_tool_call_finalize")
-        self.assertEqual(params["p_attempt_id"], "a1")
-        self.assertEqual(params["p_expected_leaf"], "leaf-1")
-        self.assertEqual(params["p_message"], {"content": "Jawaban"})
-        self.assertEqual(params["p_receipt"], {"message": "Jawaban"})
-        self.assertIs(params["p_unread"], True)
+    def test_finalize_with_stale_attempt_is_stale_and_changes_nothing(self) -> None:
+        pending_id = self.save()
+        self.claim(pending_id)
+        self.assertEqual(self.finalize(pending_id, "attempt-lain")["outcome"], "stale")
+        self.assertEqual(self.finalize(pending_id, "attempt-lain", leaf="lain")["outcome"], "stale")
+        self.assertEqual(self.db.scalar("SELECT count(*) FROM messages WHERE role = 'assistant'"), 0)
+        self.assertIsNotNone(pending_tool_calls.load_pending_tool_call("u1", pending_id))
 
-    def test_finalize_without_result_means_generation_changed(self) -> None:
-        for data in ([], None, ["bukan dict"]):
-            with self.subTest(data=data), self.assertRaises(pending_tool_calls.PendingGenerationChanged):
-                self.finalize(FakeRpcClient(data))
+    def test_finalize_failure_is_capability_unavailable(self) -> None:
+        with mock.patch.object(pending_tool_calls.rpc, "pending_tool_call_finalize", side_effect=RuntimeError("timeout")):
+            with self.assertRaises(pending_tool_calls.PendingResumeCapabilityUnavailable):
+                self.finalize("p1", "a1")
 
-    def test_finalize_rpc_failure_is_capability_unavailable(self) -> None:
-        with self.assertRaises(pending_tool_calls.PendingResumeCapabilityUnavailable):
-            self.finalize(FakeRpcClient(error=RuntimeError("timeout")))
+
+class PendingSaveAndDeleteTests(PendingStoreTestCase):
+    def test_save_stores_questions_next_to_state_and_marks_conversation_awaiting_input(self) -> None:
+        pending_id = self.save()
+        row = self.db.row("SELECT * FROM pending_tool_calls WHERE id = ?", (pending_id,))
+        self.assertEqual(row["questions"], pending_tool_calls.extract_questions(self.state))
+        self.assertEqual(row["state"], self.state)
+        self.assertEqual(self.db.row("SELECT ai_status FROM conversations WHERE id = ?", (self.cid,))["ai_status"], "awaiting_input")
+
+    def test_second_save_without_expected_generation_is_rejected(self) -> None:
+        self.save()
+        with self.assertRaises(pending_tool_calls.PendingGenerationChanged):
+            self.save()
+        self.assertEqual(self.db.scalar("SELECT count(*) FROM pending_tool_calls"), 1)
+
+    def test_repause_rotates_the_generation_for_the_claiming_attempt_only(self) -> None:
+        old_id = self.save()
+        claimed = self.claim(old_id)
+        with self.assertRaises(pending_tool_calls.PendingGenerationChanged):
+            self.save(expected_pending_id=old_id, attempt_id="attempt-lain")
+        new_id = self.save(expected_pending_id=old_id, attempt_id=claimed["attempt_id"])
+        self.assertNotEqual(new_id, old_id)
+        self.assertIsNone(pending_tool_calls.load_pending_tool_call("u1", old_id))
+
+    def test_save_for_moved_leaf_is_rejected(self) -> None:
+        self.state["tree_expected_leaf_id"] = "daun-lama"
+        with self.assertRaises(pending_tool_calls.PendingGenerationChanged):
+            self.save()
+
+    def test_database_error_becomes_capability_unavailable(self) -> None:
+        with mock.patch.object(pending_tool_calls.rpc, "pending_tool_call_replace", side_effect=RuntimeError("disk penuh")):
+            with self.assertRaises(pending_tool_calls.PendingResumeCapabilityUnavailable):
+                self.save()
+
+    def test_load_and_delete(self) -> None:
+        pending_id = self.save()
+        loaded = pending_tool_calls.load_pending_tool_call("u1", pending_id)
+        self.assertEqual((loaded["id"], loaded["conversation_id"], loaded["tool_name"]), (pending_id, self.cid, "ask_user_question"))
+        conversation_row = pending_tool_calls.load_conversation_pending_question("u1", self.cid)
+        self.assertEqual((conversation_row["id"], conversation_row["status"]), (pending_id, "pending"))
+        self.assertNotIn("attempt_id", conversation_row)
+        pending_tool_calls.delete_pending_tool_call("u1", pending_id)
+        self.assertIsNone(pending_tool_calls.load_pending_tool_call("u1", pending_id))
+        self.assertIsNone(pending_tool_calls.load_conversation_pending_question("u1", self.cid))
 
 
 class AskUserResponseEndpointTests(unittest.TestCase):
