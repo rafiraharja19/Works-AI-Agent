@@ -228,7 +228,7 @@ class IntentSweepTests(unittest.TestCase):
                         self.assertEqual(_intent(message), expected)
 
     def test_both_flags_off_match_phase230_intents_for_every_corpus_turn(self) -> None:
-        previous = json.loads((EVALUATION_DIR / "results" / "style-probe-phase230.json").read_text(encoding="utf-8"))
+        previous = json.loads((EVALUATION_DIR / "fixtures" / "style-probe-phase230.json").read_text(encoding="utf-8"))
         # Snapshot Phase 230: matikan juga fitur intent sesudahnya (Phase 232 writing) agar perbandingan terisolasi.
         with mock.patch.dict(
             os.environ,
