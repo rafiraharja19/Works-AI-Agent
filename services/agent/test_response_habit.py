@@ -171,6 +171,56 @@ class RichHabitTests(unittest.TestCase):
         self.assertEqual(store.calls, 0)
 
 
+class SqliteHabitStoreTests(unittest.TestCase):
+    """Store produksi pada SQLite :memory: sungguhan."""
+
+    def setUp(self):
+        from store import db
+
+        db.reset(":memory:")
+        self.addCleanup(db.close)
+        self.db = db
+
+    def conversation(self, last_message_at):
+        return self.db.insert("conversations", {"last_message_at": last_message_at})["id"]
+
+    def say(self, conversation_id, role, content, at):
+        return self.db.insert("messages", {"conversation_id": conversation_id, "role": role, "content": content, "created_at": at})
+
+    def test_empty_database_has_no_history(self):
+        self.assertEqual(rh.SqliteHabitStore().recent_user_messages("u1"), [])
+
+    def test_only_user_messages_newest_first_across_recent_conversations(self):
+        old = self.conversation("2026-10-01T00:00:00.000000+00:00")
+        new = self.conversation("2026-10-02T00:00:00.000000+00:00")
+        self.say(old, "user", "lama", "2026-10-01T00:00:01.000000+00:00")
+        self.say(new, "user", "baru", "2026-10-02T00:00:01.000000+00:00")
+        self.say(new, "assistant", "jawab", "2026-10-02T00:00:02.000000+00:00")
+        found = rh.SqliteHabitStore().recent_user_messages("u1")
+        self.assertEqual([(r["conversation_id"], r["text"]) for r in found], [(new, "baru"), (old, "lama")])
+
+    def test_windows_limit_conversations_and_messages(self):
+        for index in range(rh.WINDOW_CONVERSATIONS + 3):
+            cid = self.conversation(f"2026-10-{index + 1:02d}T00:00:00.000000+00:00")
+            self.say(cid, "user", f"pesan {index}", f"2026-10-{index + 1:02d}T00:00:01.000000+00:00")
+        found = rh.SqliteHabitStore().recent_user_messages("u1")
+        self.assertEqual(len(found), rh.WINDOW_CONVERSATIONS)
+        self.assertEqual(found[0]["text"], f"pesan {rh.WINDOW_CONVERSATIONS + 2}")
+        cid = self.conversation("2026-11-01T00:00:00.000000+00:00")
+        for index in range(rh.WINDOW_MESSAGES + 5):
+            self.say(cid, "user", f"x{index}", f"2026-11-01T00:{index // 60:02d}:{index % 60:02d}.000000+00:00")
+        self.assertEqual(len(rh.SqliteHabitStore().recent_user_messages("u1")), rh.WINDOW_MESSAGES)
+
+    def test_default_store_detects_a_brief_habit_end_to_end(self):
+        for index, conversation_at in enumerate(("2026-10-01", "2026-10-02", "2026-10-03")):
+            cid = self.conversation(f"{conversation_at}T00:00:00.000000+00:00")
+            for turn, text in enumerate(("Jawab singkat saja", "ringkas ya", "apa itu x", "singkat dong")):
+                self.say(cid, "user", text, f"{conversation_at}T00:00:{turn + 1:02d}.000000+00:00")
+        rh.clear_cache()
+        self.addCleanup(rh.clear_cache)
+        self.assertTrue(rh.prefers_brief_for_user("u1", memory=FakeMemory()))
+
+
 _depth_legacy_patch = mock.patch.dict(os.environ, {"AI_DEPTH_POLICY": "legacy"})
 
 

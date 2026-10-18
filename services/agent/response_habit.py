@@ -19,6 +19,7 @@ from response_planner import (
     _BRIEF_TERMS, _DETAILED_TERMS, _contains_any,
     depth_policy_enabled, rich_brief_requested,
 )
+from store import db
 
 import logging
 
@@ -87,34 +88,22 @@ class HabitStore(Protocol):
     def recent_user_messages(self, user_id: str) -> list[dict]: ...
 
 
-class SupabaseHabitStore:
-    def __init__(self, client: Any = None) -> None:
-        if client is None:
-            from rag import supabase as client  # impor malas agar modul ini dapat dites tanpa konfigurasi
-        self.db = client
+class SqliteHabitStore:
+    """Pesan pengguna terbaru dari percakapan terbaru di SQLite lokal (`user_id` tidak dipakai: satu pengguna)."""
 
     def recent_user_messages(self, user_id: str) -> list[dict]:
-        convs = (
-            self.db.table("conversations")
-            .select("id")
-            .eq("user_id", user_id)
-            .order("last_message_at", desc=True)
-            .limit(WINDOW_CONVERSATIONS)
-            .execute()
-        )
-        ids = [row["id"] for row in (convs.data or [])]
+        ids = [
+            row["id"]
+            for row in db.rows("SELECT id FROM conversations ORDER BY last_message_at DESC LIMIT ?", (WINDOW_CONVERSATIONS,))
+        ]
         if not ids:
             return []
-        rows = (
-            self.db.table("messages")
-            .select("conversation_id, content, created_at")
-            .in_("conversation_id", ids)
-            .eq("role", "user")
-            .order("created_at", desc=True)
-            .limit(WINDOW_MESSAGES)
-            .execute()
+        rows = db.rows(
+            f"SELECT conversation_id, content FROM messages WHERE conversation_id IN ({', '.join('?' for _ in ids)}) "
+            "AND role = 'user' ORDER BY created_at DESC LIMIT ?",
+            (*ids, WINDOW_MESSAGES),
         )
-        return [{"conversation_id": r["conversation_id"], "text": r.get("content") or ""} for r in (rows.data or [])]
+        return [{"conversation_id": r["conversation_id"], "text": r.get("content") or ""} for r in rows]
 
 
 def prefers_brief_for_user(
@@ -150,7 +139,7 @@ def _compute(user_id: str, memory: Any, store: Optional[HabitStore]) -> bool:
         return True
     if explicit in {"detailed", "standard"}:
         return False
-    return brief_habit_from_messages((store or SupabaseHabitStore()).recent_user_messages(user_id))
+    return brief_habit_from_messages((store or SqliteHabitStore()).recent_user_messages(user_id))
 
 
 def clear_cache() -> None:
