@@ -14,6 +14,18 @@ Disalin pada 2026-10-18 dengan `git archive` (isi commit, bukan working tree; pe
 
 Migrasi di `docs/reference/` hanya referensi untuk menulis skema SQLite (Fase 1a); tidak diterapkan ke database mana pun.
 
+## Kode dari proyek open source lain
+
+Belum ada kode yang disalin dari Hermes Agent atau OpenClaw. Keduanya berlisensi MIT, sehingga salinan wajib mencantumkan
+copyright dan teks lisensinya (letakkan teks MIT di `THIRD_PARTY_NOTICES.md` bila nanti ada salinan pertama). Tambahkan satu baris
+per salinan memakai format berikut:
+
+| Tujuan di Works | Sumber (repo dan path) | Commit | Lisensi dan copyright holder |
+|---|---|---|---|
+| _(belum ada)_ | `nousresearch/hermes-agent` atau `openclaw/openclaw` | _hash_ | MIT; Nous Research (2025) atau OpenClaw Foundation (2026) |
+
+Nama dan merek proyek tersebut tidak ikut berlisensi. Lisensi dependensi pihak ketiga mereka diperiksa terpisah.
+
 ## Rebranding
 
 Setelah disalin, semua nama TasKU / TasKU Buddy diganti menjadi Works (identifier, env var `TASKU_*` → `WORKS_*`,
