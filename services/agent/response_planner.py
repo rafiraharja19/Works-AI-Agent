@@ -1796,7 +1796,7 @@ def _rich_missing_parameters(message: str) -> tuple[str, ...]:
     if re.search(r"\b(?:esai|makalah|proposal|presentasi|surat)\b", message, re.I):
         # A topic/purpose is material; an unspecified font, format, or word count is not.
         if not re.search(r"\b(?:tentang|topik|bertema|untuk posisi|lamaran|pelestarian|anggaran|audiens)\b", message, re.I):
-            return ("tujuan/topik: tugas kuliah, pekerjaan, kegiatan pribadi, atau pakai asumsi wajar/lewati; beri topik jika diketahui",)
+            return ("tujuan/topik: pekerjaan, proyek, kegiatan pribadi, atau pakai asumsi wajar/lewati; beri topik jika diketahui",)
     return ()
 
 

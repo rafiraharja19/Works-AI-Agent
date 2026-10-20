@@ -1,13 +1,13 @@
 {
   "schema_version": "1.0.0",
-  "prompt_version": "phase3-2.7.3",
-  "prompt_hash": "e3170a1be2a90ef8a279b99033ccd5bc099aa2daa1953b8f535895c643476084",
+  "prompt_version": "phase3-2.7.4",
+  "prompt_hash": "d23b4be4309c7c08227114f9723ff5d4cf39490750d01f3afdce86f5178d3695",
   "frozen_at_utc": "2026-10-18T00:00:00.000000Z",
-  "legacy_base_chars": 9644,
-  "target_base_chars": 7796,
-  "dynamic_instruction_chars": 37734,
+  "legacy_base_chars": 9677,
+  "target_base_chars": 7959,
+  "dynamic_instruction_chars": 37726,
   "benchmark_rule": "Phase 4 runners must reject a prompt hash mismatch before sending live requests.",
-  "previous_prompt_version": "phase3-2.7.2",
-  "previous_prompt_hash": "334db1a26b698af680caa0c2842a8a37e7d246a3b9bead629d05107f9761567e",
-  "change_note": "Fase 1a Works: aturan data aplikasi (RULES 9-14) ditulis ulang tanpa retrieval RAG; nama layanan penyimpanan lama dihapus dari daftar larangan; bagian 'TAS-KU DATA' di prompt dinamis dan instruksi Works-data dihapus bersama rag.py."
+  "previous_prompt_version": "phase3-2.7.3",
+  "previous_prompt_hash": "e3170a1be2a90ef8a279b99033ccd5bc099aa2daa1953b8f535895c643476084",
+  "change_note": "Fase 2 Works: persona diganti dari asisten produktivitas mahasiswa menjadi agent AI serbaguna (identitas, daftar peran, contoh topik, kuis, pengingat)."
 }

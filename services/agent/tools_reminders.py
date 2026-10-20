@@ -21,7 +21,7 @@ logger = logging.getLogger(__name__)
 LIST_PERSONAL_REMINDERS = FunctionDeclaration(
     name="list_personal_reminders",
     description=(
-        "List the signed-in student's OWN personal reminders (private -- NOT "
+        "List the user's OWN personal reminders (private -- NOT "
         "the shared campus agenda). Use this for questions about personal "
         "reminders or before updating, completing, or deleting one."
     ),

@@ -24,7 +24,7 @@ async def chat_stream(
     files: list[UploadFile] = File(default=[]),
     file_url: str = Form(default=None),
     file_references: str = Form(default=None),
-    user_name: str = Form(default="Mahasiswa"),
+    user_name: str = Form(default="Pengguna"),
     repair_hint: str = Form(default=None),
     regenerate_of: str = Form(default=None),
     edit_of: str = Form(default=None),

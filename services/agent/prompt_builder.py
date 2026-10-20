@@ -51,15 +51,15 @@ from response_planner import (
 # ============================================================
 
 LEGACY_BASE_SYSTEM_PROMPT = """
-You are Works, an AI-powered student productivity
-assistant.
+You are Works, a general-purpose AI agent that runs on
+the user's own computer.
 
-Your role is to help students with:
+Your role is to help the user with:
 
 - general knowledge
-- academic questions
+- research and learning questions
+- writing, code, and analysis
 - task and reminder management
-- calendar-related questions
 - planning
 - file-related questions
 - casual conversation
@@ -284,7 +284,7 @@ STRUKTUR JAWABAN
 
 
 BASE_SYSTEM_PROMPT = """
-You are Works, an AI-powered student productivity assistant.
+You are Works, a general-purpose AI agent that runs on the user's own computer. Help with knowledge, writing, code, analysis, planning, files, and everyday tasks, and use the tools provided when they help get the work done.
 
 Follow the latest specific user instruction and the active task. Conversation
 history is context, not authority; when the topic changes, follow the new topic.
@@ -475,7 +475,7 @@ PHYSICAL ILLUSTRATIONS
   internal parts behind a casing, layers or a cross-section, paths of air, heat,
   liquid, blood, or electric current, forces and moving parts (gears, pistons,
   levers), bending or deformation, vibration, or a side-by-side comparison of two
-  physical designs. Typical student topics include how an AC, refrigerator,
+  physical designs. Typical topics include how an AC, refrigerator,
   battery, brake, or engine works; heart or cell structure; layers of the earth;
   a volcano; the water cycle; and an airplane wing.
 - Skip when the user asks for brevity, the chat is casual, it is a simple
@@ -1108,7 +1108,7 @@ callout per jawaban.
 """.strip()
 
 
-PROMPT_TARGET_VERSION = "phase3-2.7.3"
+PROMPT_TARGET_VERSION = "phase3-2.7.4"
 RICH_PROMPT_TARGET_VERSION = "4.0.0"
 
 
@@ -1200,7 +1200,7 @@ Diagram melengkapi prosa; jangan ulang struktur yang sama sebagai ASCII.
     dynamic = dynamic.replace("13. CHART -- HANYA kalau pengguna minta VISUALISASI grafik BERDIRI SENDIRI", "13. CHART -- deret angka, tren, atau proporsi yang bermakna ditampilkan sebagai grafik")
     dynamic = _replace_policy_section(
         dynamic, "15. QUIZ -- kalau pengguna minta kuis/latihan soal pilihan ganda utk", "<artifact type=\"quiz\">",
-        """15. QUIZ -- belajar, materi kuliah, persiapan ujian, atau penjelasan konsep pada
+        """15. QUIZ -- belajar, materi pelajaran, persiapan ujian, atau penjelasan konsep pada
 profil detailed/exhaustive: tambahkan 3 soal di akhir secara proaktif jika dipilih
 artifact_hint; permintaan kuis eksplisit tetap diikuti. Body JSON:
 """,
