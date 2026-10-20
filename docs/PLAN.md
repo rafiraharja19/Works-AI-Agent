@@ -11,7 +11,7 @@ Satu-satunya sumber **status dan tugas**. Alasan keputusan dan arsitektur ada di
 - Commit: `git -c user.name="RAFI RAHARJA" commit`. Repo TasKU (`D:\VSCode\TaskuBuddyWebDevelopment`) dan Supabase MCP tidak disentuh. File Python LF.
 
 **Gerbang global** (berlaku di setiap fase, tidak diulang di bawah):
-1. `cd services/agent && .venv/Scripts/python.exe run_offline_tests.py` → 0 gagal.
+1. `cd services/agent && .venv/Scripts/python.exe run_offline_tests.py` → 0 gagal. Wajib memakai `.venv` proyek (Python sistem tidak punya `sqlite_vec`/`mcp` dan menghasilkan kegagalan palsu); uji loopback HTTP butuh `NO_PROXY=127.0.0.1,localhost`.
 2. `rg -i supabase` dan `rg -i tasku` hanya menemukan `docs/history`, `docs/reference`, `docs/PROVENANCE.md`, dan dokumen backend lama yang berbanner sejarah.
 3. Ada test untuk perilaku baru (SQLite `:memory:` sungguhan atau provider palsu, bukan mock tipis).
 
@@ -23,12 +23,12 @@ Satu-satunya sumber **status dan tugas**. Alasan keputusan dan arsitektur ada di
 | 0 | Selesai | Dasar | Monorepo, salinan, rebranding | — | — |
 | 1a | Selesai | Dasar | `services/agent/store/` SQLite, 14 fungsi RPC, Supabase dihapus | 0 | 1866 test lulus |
 | 1b | Selesai | Dasar | Kunci backend + sisa 1a | 1a | Lihat 1b |
-| 2 | Sebagian (lihat 2) | Inti | Provider netral | 1b | Lihat 2 |
-| 3 | Sebagian (lihat 3) | Inti | Run Manager, event, channel layer | 2 | Lihat 3 |
-| 4 | Sebagian (lihat 4) | Kemampuan | Izin, audit, `Executor`, tool lokal, MCP | 3 | Lihat 4 |
-| 5 | Selesai backend (UI di Fase 8) | Kemampuan | Cron, subagent, notifikasi | 4 | Lihat 5 |
-| 6 | Sebagian (lihat 6) | Kemampuan | FTS5 dan memori vektor | 3 | Lihat 6 |
-| 7 | Sebagian (lihat 7) | Kemampuan | Skill agentskills.io | 4, 6 | Lihat 7 |
+| 2 | Selesai backend (sisa: lihat Sisa terbuka) | Inti | Provider netral | 1b | Lihat 2 |
+| 3 | Selesai backend (sisa: lihat Sisa terbuka) | Inti | Run Manager, event, channel layer | 2 | Lihat 3 |
+| 4 | Selesai backend (sisa: lihat Sisa terbuka) | Kemampuan | Izin, audit, `Executor`, tool lokal, MCP | 3 | Lihat 4 |
+| 5 | Selesai backend (sisa: lihat Sisa terbuka) | Kemampuan | Cron, subagent, notifikasi | 4 | Lihat 5 |
+| 6 | Selesai backend (sisa: lihat Sisa terbuka) | Kemampuan | FTS5 dan memori vektor | 3 | Lihat 6 |
+| 7 | Selesai backend (sisa: lihat Sisa terbuka) | Kemampuan | Skill agentskills.io | 4, 6 | Lihat 7 |
 | 8 | Belum | Permukaan | UI lepas cloud, Electron | 7 (5 untuk halaman tugas) | Lihat 8 (sub-fase 8a–8f) |
 | 9 | Belum | Pengawasan | Supervisor, pengembangan mandiri | 8 | [design/self-improvement.md](design/self-improvement.md) bagian 9 |
 | 10 | Belum | Permukaan | Telegram dan Tailscale | 8 | Lihat 10 |
@@ -45,10 +45,27 @@ Fase 5 dan 6 tidak saling bergantung; urutan keduanya bebas setelah Fase 4 (6 ha
 | # | Langkah | Gerbang |
 |---|---|---|
 | A1 | Fast-forward `fase-5c-subagent-aman` ke `integrasi-fase-1-7` | suite penuh hijau |
-| A2 | Rapikan dokumen: status Fase 2–7 di tabel (sisa yang tersisa dipindah ke fase pemiliknya), hapus nama cabang dari baris **Status**, catat bahwa test wajib memakai `services/agent/.venv` (Python sistem tidak punya `sqlite_vec`/`mcp`) | tabel tanpa "Sebagian" yang tak jelas; `test_docs_sync` hijau |
+| A2 (selesai) | Rapikan dokumen: status Fase 2–7 di tabel (sisa yang tersisa dipindah ke fase pemiliknya), hapus nama cabang dari baris **Status**, catat bahwa test wajib memakai `services/agent/.venv` (Python sistem tidak punya `sqlite_vec`/`mcp`) | tabel tanpa "Sebagian" yang tak jelas; `test_docs_sync` hijau |
 | A3 | B0 sebagai test permanen: fixture DB skema 1a → migrasi 0002–0010 tanpa kehilangan data; lalu sekali pada salinan `works.db` nyata pemilik | versi 10, jumlah data sama, `integrity_check` ok |
 | A4 | B1: `scripts/manual/live_providers.py` untuk Gemini dan Groq (kunci lewat variabel lingkungan) | chat, tool call, fallback utuh |
 | A5 | PR `integrasi-fase-1-7` → `main` (merge commit, bukan squash), tag `v0.1-backend`; hapus cabang/worktree lama atas izin | `main` = backend Fase 1–7 |
+
+**Sisa terbuka** (satu-satunya daftar; dipindahkan dari baris Status tiap fase). Kolom Pemilik = tempat item dikerjakan; "tunda" = tidak dikerjakan sampai pemilik memintanya.
+| Dari | Item | Pemilik |
+|---|---|---|
+| 2 | unggah file Gemini, gambar, TTS masih memakai SDK langsung (`gemini_client.client`) | 8b (audit; pindah ke adapter bila menghambat) |
+| 3 | anggaran token per tugas (umum, di luar batas subagent) | 8-API |
+| 3 | `request_approval` aksi staged (`/api/chat/action-response`) lewat channel layer | Fase 10 (butuh kanal Telegram) |
+| 3 | tugas riset belum lewat Run Manager | 8b |
+| 4 | spike Docker nyata (`DockerExecutor` baru diuji dengan runner palsu; daemon harus hidup) | 8f (B7) |
+| 4 | aksi staged lama belum memakai `audit_log` | 8-API |
+| 4 | tool browser lewat server MCP Playwright (belum dipasang) | tunda |
+| 4 | OAuth MCP jarak jauh | tunda |
+| 4, 5, 6, 7 | UI persetujuan/folder/MCP, jadwal, subagent, memori, skill | 8c, 8d, 8e |
+| 5 | notifikasi OS dan autostart | 8f |
+| 6 | penyisipan otomatis memori ke prompt; ambang jarak vektor default | 8e (setelah B5) |
+| 7 | pencarian semantik skill untuk koleksi besar | tunda |
+| 7 | aktivasi skill otomatis | Fase 9 |
 
 **Tahap B: Fase 8** (lihat bagian Fase 8). **Tahap C:** Fase 9, 10 setelah 8; Fase 11 hanya butuh 7, jadi boleh dikerjakan (backend saja) paralel dengan Fase 8 bila ada kapasitas.
 
@@ -78,7 +95,7 @@ Catatan: tidak perlu `pyproject.toml`; dependensi tetap di `requirements.lock` (
 - Pindahkan modul Gemini satu per satu; tiap modul lulus test-nya dulu.
 - Tinjau persona prompt (masih asisten mahasiswa) → agent pribadi umum; hash prompt di `evaluation/prompt_target.json` ikut diperbarui.
 **Tidak termasuk:** endpoint stop dan penegakan anggaran (Fase 3); `MAX_TOOL_ITERATIONS` dibiarkan.
-**Status (branch `fase-2-provider-netral`):** selesai: tipe/pesan/tool netral, `GeminiAdapter`, `OpenAICompatAdapter`, `AnthropicAdapter`, loop agentik dan pause/resume netral, pemanggil one-shot (`generate_once`), tabel provider + `provider_router.py` (kuota harian, fallback lintas provider). Sudah juga: `apply_role_override` (opt-in lewat `role_routes` peran `agent_step`, dipasang di `stream_response`), `resume_guard` menerima model terdaftar, `app_state` dihapus. Sisa: (b) unggah file Gemini, gambar, TTS masih SDK langsung (`gemini_client.client`); (c) ~~persona~~ selesai: agent AI serbaguna, `PROMPT_TARGET_VERSION` `phase3-2.7.4`, manifest dan snapshot diperbarui; (d) ~~uji nyata~~ selesai 2026-10-20 dengan `scripts/manual/live_providers.py` (Groq `openai/gpt-oss-120b` dan Gemini `gemini-3.1-flash-lite`: generate, stream, tool call dipaksa + hasil, keluaran terstruktur, semua OK); (e) ~~penghapusan `user_id` dan `works_data`~~ selesai. Rincian: `services/agent/docs/providers.md`.
+**Status:** selesai: tipe/pesan/tool netral, `GeminiAdapter`, `OpenAICompatAdapter`, `AnthropicAdapter`, loop agentik dan pause/resume netral, pemanggil one-shot (`generate_once`), tabel provider + `provider_router.py` (kuota harian, fallback lintas provider). Sudah juga: `apply_role_override` (opt-in lewat `role_routes` peran `agent_step`, dipasang di `stream_response`), `resume_guard` menerima model terdaftar, `app_state` dihapus. Persona agent AI serbaguna (`PROMPT_TARGET_VERSION` `phase3-2.7.4`); `user_id` dan `works_data` dihapus. Uji nyata 2026-10-20 dengan `scripts/manual/live_providers.py` (Groq `openai/gpt-oss-120b` dan Gemini `gemini-3.1-flash-lite`: generate, stream, tool call, keluaran terstruktur, semua OK). Rincian: `services/agent/docs/providers.md`.
 **Gerbang:** provider palsu: fallback saat 429, konversi skema, resume netral; satu tugas multi-langkah nyata di Groq dan di Gemini.
 
 ## Fase 3: Run Manager, event, channel layer
@@ -91,7 +108,7 @@ Catatan: tidak perlu `pyproject.toml`; dependensi tetap di `requirements.lock` (
 - Channel layer (`receive_message`, `send_event`, `request_approval`) dengan kanal `desktop`; persetujuan memakai ulang `pending_tool_calls` + `ActionArtifact`.
 - Klien uji CLI *(baru)* untuk memverifikasi runtime tanpa UI.
 **Tidak termasuk:** tool lokal, izin berlapis, kanal lain.
-**Status (branch `fase-3-run-manager`):** selesai: `run_manager.py` (tugas lepas dari HTTP, log event memori + `agent_events`, `Last-Event-ID`, stop, anggaran waktu, incognito hanya memori, tandai `interrupted` saat start), `channels.py` (`Principal`, `ChannelLayer`), `routers/tasks.py`, `scripts/works_cli.py`, anggaran langkah `AGENT_MAX_TOOL_STEPS`. Sisa: anggaran token per tugas; `request_approval` untuk aksi staged (`/api/chat/action-response`) lewat channel layer (Fase 4); tugas riset belum lewat Run Manager. Rincian: `services/agent/docs/run-manager.md`.
+**Status:** selesai: `run_manager.py` (tugas lepas dari HTTP, log event memori + `agent_events`, `Last-Event-ID`, stop, anggaran waktu, incognito hanya memori, tandai `interrupted` saat start), `channels.py` (`Principal`, `ChannelLayer`), `routers/tasks.py`, `scripts/works_cli.py`, anggaran langkah `AGENT_MAX_TOOL_STEPS`. Rincian: `services/agent/docs/run-manager.md`.
 **Gerbang:** klien diputus saat tugas jalan → tugas selesai, sambung ulang menerima semua event; stop dan anggaran habis menghasilkan status jelas; test chat lama tetap lulus.
 
 ## Fase 4: Izin, audit, `Executor`, tool lokal, MCP
@@ -104,7 +121,7 @@ Catatan: tidak perlu `pyproject.toml`; dependensi tetap di `requirements.lock` (
 - MCP client: stdio + Streamable HTTP, persetujuan pemasangan, environment minimal.
 - Penandaan data tidak tepercaya untuk keluaran tool, hasil web search, dan teks file (hanya `research/stages.py:512` yang melakukannya sekarang).
 **Tidak termasuk:** cron, subagent, skill, OAuth MCP jarak jauh.
-**Status (branch `fase-4-izin-executor-mcp`):** selesai: `permissions.py` + `allowed_folders`, `audit_log` append-only, `executor.py` (host + Docker dengan argv dikeraskan), `tools_local.py` (`list_dir`/`read_file` otomatis; `write_file`/`run_shell` lewat kartu persetujuan yang memakai jeda `ask_user_question`), `mcp_manager.py` (stdio + Streamable HTTP, persetujuan pemasangan, env minimal, `mcp_call` lewat persetujuan), `untrusted.py`, `routers/admin.py`. Sisa: (a) spike Docker nyata (daemon Docker Desktop sedang berhenti; `DockerExecutor` baru diuji dengan runner palsu); (b) tool browser (diputuskan lewat server MCP Playwright, belum dipasang); (c) UI persetujuan/folder/MCP (Fase 8); (d) aksi staged lama (`/api/chat/action-response`) belum memakai `audit_log`; (e) OAuth MCP jarak jauh. Rincian: `services/agent/docs/tools-and-permissions.md`.
+**Status:** selesai: `permissions.py` + `allowed_folders`, `audit_log` append-only, `executor.py` (host + Docker dengan argv dikeraskan), `tools_local.py` (`list_dir`/`read_file` otomatis; `write_file`/`run_shell` lewat kartu persetujuan yang memakai jeda `ask_user_question`), `mcp_manager.py` (stdio + Streamable HTTP, persetujuan pemasangan, env minimal, `mcp_call` lewat persetujuan), `untrusted.py`, `routers/admin.py`. Rincian: `services/agent/docs/tools-and-permissions.md`.
 **Gerbang:** folder di luar izin ditolak; shell tanpa persetujuan tidak jalan; kontainer tanpa jaringan, non-root, tanpa Docker socket; MCP yang ditolak tidak muncul di agent; instruksi di dalam hasil web tidak memicu tool; persetujuan dicatat dengan kanalnya.
 
 ## Fase 5: Cron, subagent, notifikasi
@@ -113,11 +130,11 @@ Catatan: tidak perlu `pyproject.toml`; dependensi tetap di `requirements.lock` (
 **Isi:** `agent_tasks` terjadwal dengan batas model/tool per job; subagent terisolasi dengan anggaran dan izin sendiri; notifikasi selesai/gagal/menunggu persetujuan lewat channel layer.
 **Tidak termasuk:** kanal baru (Fase 10).
 **Keputusan pemilik (2026-10-21):** tugas terjadwal diatur pengguna lewat UI (tambah, ubah, hapus, jeda, jalankan sekarang), tidak tertanam di kode; tujuan notifikasi dipilih per tugas; agent hidup otomatis di latar belakang saat laptop menyala (Electron: startup Windows + tray, **dimajukan dari Fase 10 ke Fase 8**).
-**Status (branch `fase-5-jadwal`):** selesai backend tugas terjadwal: `schedule.py` (once/interval/daily/weekly/cron), `scheduler.py` (tick, catch-up, anti-tumpuk, eksekusi lewat channel layer kanal `scheduler`, hasil `needs_approval` tanpa eksekusi otomatis), `notifier.py` (kanal + kejadian pilihan pengguna), `routers/schedule.py`, migrasi `0007`. Sisa: UI (Fase 8); notifikasi OS dan autostart (Fase 8). Rincian: `services/agent/docs/scheduler.md`.
-**Status subagent (branch `fase-5b-subagent`):** selesai backend subagent paralel: tool `delegate`, profil + checklist tool + pengaturan global yang dapat diubah lewat API (profil bawaan Peneliti/Peringkas bisa diubah, dihapus, diduplikasi, di-reset), izin ≤ induk, tindakan berisiko → `needs_approval` ke induk, maks 3 paralel, model murah (peran `subagent` → `light`), tanpa artifact/diagram. Sisa: UI Pengaturan > Subagent (Fase 8).
-**Status pengerasan subagent (branch `fase-5c-subagent-aman`):** peringatan GUI untuk kombinasi tool baca-lokal + `web_search` (tidak memblokir; `warnings` pada profil dan `GET /api/subagents/tool-warnings`); tindakan berisiko oleh subagent kini dikembalikan sebagai `proposed_action` + temuan, dan **agent utama yang melaksanakannya** setelah persetujuan; pagar biaya token `max_tokens_per_subagent`/`max_tokens_per_task` (default 0 = tanpa batas untuk pengujian; GUI di 8c). Urutan merge dan rencana uji: [design/merge-dan-uji.md](design/merge-dan-uji.md).
-**Status rahasia (branch `fase-5c-subagent-aman`, 8c-0):** `secret_store.py` + `/api/secrets` + migrasi 0010: API key Gemini/Groq/Anthropic/Tavily (dan token MCP lewat `secret:nama`) dapat diganti dari GUI tanpa restart; master key di Windows Credential Manager; GUI menang atas `.env`; `backup_database` tidak membawa nilai rahasia. Rincian: `services/agent/docs/secrets.md`.
-**Status integrasi (branch `integrasi-fase-1-7`):** gabungan fase 5/5b dengan 7. `capabilities.gather` ikut menawarkan `delegate`; subagent boleh memakai `use_skill` (read-only, ≤ induk) dan memuat isi skill profilnya (`skills`, hanya skill aktif dan utuh hash-nya) ke instruksi tanpa menambah izin; `propose_skill` terkunci. Runner migrasi kini mengisi celah nomor lewat `schema_migrations` (0006 skill terlambat bergabung setelah 0007/0008). Test: `test_integration_5_7.py`. Rincian: `services/agent/docs/subagents.md`.
+**Status:** selesai backend tugas terjadwal: `schedule.py` (once/interval/daily/weekly/cron), `scheduler.py` (tick, catch-up, anti-tumpuk, eksekusi lewat channel layer kanal `scheduler`, hasil `needs_approval` tanpa eksekusi otomatis), `notifier.py` (kanal + kejadian pilihan pengguna), `routers/schedule.py`, migrasi `0007`. Rincian: `services/agent/docs/scheduler.md`.
+**Status subagent:** selesai backend subagent paralel: tool `delegate`, profil + checklist tool + pengaturan global yang dapat diubah lewat API (profil bawaan Peneliti/Peringkas bisa diubah, dihapus, diduplikasi, di-reset), izin ≤ induk, tindakan berisiko → `needs_approval` ke induk, maks 3 paralel, model murah (peran `subagent` → `light`), tanpa artifact/diagram.
+**Status pengerasan subagent:** peringatan GUI untuk kombinasi tool baca-lokal + `web_search` (tidak memblokir; `warnings` pada profil dan `GET /api/subagents/tool-warnings`); tindakan berisiko oleh subagent kini dikembalikan sebagai `proposed_action` + temuan, dan **agent utama yang melaksanakannya** setelah persetujuan; pagar biaya token `max_tokens_per_subagent`/`max_tokens_per_task` (default 0 = tanpa batas untuk pengujian; GUI di 8c). Urutan merge dan rencana uji: [design/merge-dan-uji.md](design/merge-dan-uji.md).
+**Status rahasia (8c-0):** `secret_store.py` + `/api/secrets` + migrasi 0010: API key Gemini/Groq/Anthropic/Tavily (dan token MCP lewat `secret:nama`) dapat diganti dari GUI tanpa restart; master key di Windows Credential Manager; GUI menang atas `.env`; `backup_database` tidak membawa nilai rahasia. Rincian: `services/agent/docs/secrets.md`.
+**Status integrasi:** gabungan fase 5/5b dengan 7. `capabilities.gather` ikut menawarkan `delegate`; subagent boleh memakai `use_skill` (read-only, ≤ induk) dan memuat isi skill profilnya (`skills`, hanya skill aktif dan utuh hash-nya) ke instruksi tanpa menambah izin; `propose_skill` terkunci. Runner migrasi kini mengisi celah nomor lewat `schema_migrations` (0006 skill terlambat bergabung setelah 0007/0008). Test: `test_integration_5_7.py`. Rincian: `services/agent/docs/subagents.md`.
 **Gerbang:** job jalan setelah backend restart; subagent tidak bisa melebihi izin induk dan berhenti saat anggaran habis.
 
 ## Fase 6: FTS5 dan memori
@@ -127,7 +144,7 @@ Catatan: tidak perlu `pyproject.toml`; dependensi tetap di `requirements.lock` (
 - Tabel virtual `messages_fts` *(baru)* — satu tabel untuk pencarian pesan di UI (`search_messages`) **dan** pencarian sesi lama oleh agent.
 - `agent_memories` *(baru)* dengan `sqlite-vec`: ekstraksi setelah tugas, pencarian semantik, disisipkan sebagai data. `account_memory.py` tetap untuk preferensi.
 **Tidak termasuk:** halaman UI (Fase 8), skill.
-**Status (branch `fase-6-fts-memori`):** selesai: `messages_fts` + `GET /api/search`, `agent_memory.py` (FTS + sqlite-vec 0.1.9 + RRF, dedupe, hapus total), embedding lewat provider (`gemini-embedding-001`, 768 dim; diverifikasi live: kueri tanpa kata yang sama menemukan memori yang benar), `tools_memory.py`, `memory_extract.py` (opt-in), `/api/memories*`. Sisa: penyisipan otomatis memori ke prompt; ambang jarak vektor default; halaman UI (Fase 8). Rincian: `services/agent/docs/memory.md`.
+**Status:** selesai: `messages_fts` + `GET /api/search`, `agent_memory.py` (FTS + sqlite-vec 0.1.9 + RRF, dedupe, hapus total), embedding lewat provider (`gemini-embedding-001`, 768 dim; diverifikasi live: kueri tanpa kata yang sama menemukan memori yang benar), `tools_memory.py`, `memory_extract.py` (opt-in), `/api/memories*`. Rincian: `services/agent/docs/memory.md`.
 **Gerbang:** memori yang dihapus tidak muncul lagi; pencarian pesan menemukan teks yang benar dan tidak membocorkan percakapan terhapus.
 
 ## Fase 7: Skill agentskills.io
@@ -140,7 +157,7 @@ Catatan: tidak perlu `pyproject.toml`; dependensi tetap di `requirements.lock` (
 - Agent mengusulkan skill setelah tugas multi-langkah; **setiap skill baru wajib disetujui**.
 - Pasang dari folder/zip/URL git; pembaruan menampilkan diff dan butuh persetujuan; versi lama disimpan; tabel alias tool; pindai rahasia; catat asal+hash. Tidak menarik otomatis dari marketplace.
 **Tidak termasuk:** aktivasi otomatis (Fase 9), plugin.
-**Status (branch `fase-7-skill`):** selesai: `skill_format.py` (validator sesuai spesifikasi agentskills.io + keamanan), `skills_store.py` (antrean persetujuan, pasang folder/zip/git, diff, versi + rollback, cek integritas hash), `tools_skills.py` (`use_skill`, `propose_skill` maks 3/tugas, `report_skill_outcome`), `capabilities.py` (kemampuan dinamis dikumpulkan di thread), `routers/skills.py`; daftar skill masuk prompt. Sisa: pencarian semantik skill (embedding) untuk koleksi besar; halaman UI (Fase 8); aktivasi otomatis (Fase 9). Rincian: `services/agent/docs/skills.md`.
+**Status:** selesai: `skill_format.py` (validator sesuai spesifikasi agentskills.io + keamanan), `skills_store.py` (antrean persetujuan, pasang folder/zip/git, diff, versi + rollback, cek integritas hash), `tools_skills.py` (`use_skill`, `propose_skill` maks 3/tugas, `report_skill_outcome`), `capabilities.py` (kemampuan dinamis dikumpulkan di thread), `routers/skills.py`; daftar skill masuk prompt. Rincian: `services/agent/docs/skills.md`.
 **Gerbang:** skill valid terpasang, tidak valid ditolak; `allowed-tools` tidak menambah izin; pembaruan menampilkan diff.
 
 ## Fase 8: UI lepas cloud dan Electron
