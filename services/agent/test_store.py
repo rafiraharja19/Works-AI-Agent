@@ -30,11 +30,12 @@ class StoreTestCase(unittest.TestCase):
 class MigrationRunnerTests(unittest.TestCase):
     def test_baseline_creates_schema_and_sets_version(self):
         conn = sqlite3.connect(":memory:")
-        self.assertEqual(migrate.migrate(conn), 1)
-        self.assertEqual(migrate.current_version(conn), 1)
+        latest = migrate.latest_version()
+        self.assertEqual(migrate.migrate(conn), latest)
+        self.assertEqual(migrate.current_version(conn), latest)
         tables = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
         self.assertTrue({"conversations", "messages", "pending_tool_calls", "research_jobs", "schema_migrations"} <= tables)
-        self.assertEqual(migrate.migrate(conn), 1)  # idempoten
+        self.assertEqual(migrate.migrate(conn), latest)  # idempoten
 
     def test_numbered_migrations_apply_once_in_order(self):
         with tempfile.TemporaryDirectory() as folder:

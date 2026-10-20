@@ -11,11 +11,11 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 | Modul | Peran | Dokumen |
 |---|---|---|
 | `main.py` | Perakit aplikasi FastAPI: membuat `app`, memasang router (`routers/*`), middleware (batas unggahan, CORS), lifespan penyapu, titik masuk `python main.py`. Tanpa logika endpoint | [architecture.md](architecture.md), [api-endpoints.md](api-endpoints.md) |
-| `app_state.py` | Klien Gemini bersama (`client`) untuk jalur chat; test mem-patch `client` di modul pemakainya | [architecture.md](architecture.md) |
 | `app_logging.py` | `_log_exception_frames`: traceback tanpa pesan exception | [error-handling.md](error-handling.md) |
 | `routers/health.py` | Endpoint `GET /` dan `GET /health` (commit deploy + snapshot rollout + capability flag deep_research) | [api-endpoints.md](api-endpoints.md) |
 | `routers/tts.py` | Endpoint `POST /api/tts` | [api-endpoints.md](api-endpoints.md) |
 | `routers/exports.py` | Endpoint `POST /api/export/document` dan `/api/export/table` + nama berkas/Content-Disposition | [api-endpoints.md](api-endpoints.md) |
+| `routers/files.py` | `GET /api/files/{path}`: sajikan `ai-generated/` dan `chat-uploads/` dari folder files lewat `chat_files.blob_path` (menolak traversal) | [api-endpoints.md](api-endpoints.md) |
 | `routers/reminders.py` | Endpoint `POST /api/reminders/quick-create` | [api-endpoints.md](api-endpoints.md) |
 | `routers/chat_actions.py` | Endpoint `POST /api/chat/action-response`: setujui/tolak operasi artifact `action`, idempoten per `(message_id, op_id)` | [architecture.md](architecture.md) |
 | `chat_pipeline/files.py` | Persiapan chat: parser riwayat incognito, berkas sementara (suffix aman), unggah ke Gemini (`prepare_file_contexts`), resolusi referensi berkas | [file-processing.md](file-processing.md) |
@@ -42,6 +42,49 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 | `store/db.py` | Koneksi SQLite tunggal (WAL, RLock), `transaction()`, helper baris dengan dekode JSON/boolean, lokasi DB/folder files lewat env | [database.md](database.md) |
 | `store/migrate.py` | Runner migrasi bernomor (`schema.sql` = versi 1, `migrations/NNNN_*.sql`) | [database.md](database.md) |
 | `store/rpc.py` | Fungsi bertransaksi pengganti RPC Postgres: pohon percakapan, checkpoint ask_user, job riset, sapu status basi | [database.md](database.md) |
+| `run_manager.py` | Run Manager (Fase 3): menjalankan generator frame tugas agent lepas dari HTTP, log event (memori + SQLite), langganan `Last-Event-ID`, stop, anggaran waktu | [run-manager.md](run-manager.md) |
+| `channels.py` | Channel layer: `Principal`, `ChannelLayer.receive_message/start_chat/start_resume/subscribe/stop/pending_approval/answer_approval` | [run-manager.md](run-manager.md) |
+| `routers/tasks.py` | `GET /api/tasks`, `GET /api/tasks/{id}`, `GET /api/tasks/{id}/events`, `POST /api/tasks/{id}/stop` | [api-endpoints.md](api-endpoints.md) |
+| `store/tasks.py` | Tabel `agent_tasks` dan `agent_events` (buat, tambah event, selesai, interrupted, retensi) | [run-manager.md](run-manager.md) |
+| `permissions.py` | Kebijakan izin tool (Fase 4): tingkat `read`/`write`/`exec`, keputusan per kanal, `resolve_path` terbatas pada folder yang diizinkan | [tools-and-permissions.md](tools-and-permissions.md) |
+| `executor.py` | `Executor`: `HostExecutor` (timeout, batas keluaran, env minimal) dan `DockerExecutor` (kontainer dikeraskan, argv diperiksa `hardening_problems`) | [tools-and-permissions.md](tools-and-permissions.md) |
+| `store/audit.py` | `audit_log` append-only dan `allowed_folders` | [tools-and-permissions.md](tools-and-permissions.md) |
+| `tools_local.py` | Tool lokal `list_dir`/`read_file` (otomatis), `write_file`/`run_shell` (lewat persetujuan); `run_approval` mengeksekusi setelah disetujui; semua keputusan masuk `audit_log` | [tools-and-permissions.md](tools-and-permissions.md) |
+| `untrusted.py` | `mark()`: menandai hasil tool bermuatan luar sebagai data tidak tepercaya | [tools-and-permissions.md](tools-and-permissions.md) |
+| `run_context.py` | `RunContext` (kanal, id tugas, percakapan) pada ContextVar, diisi Run Manager, dibaca tool/audit | [run-manager.md](run-manager.md) |
+| `mcp_manager.py` | Klien MCP (stdio + Streamable HTTP) lewat SDK `mcp`: hanya server `approved`, env minimal, tool `<server>__<tool>`, loop event di thread sendiri, dispatcher | [tools-and-permissions.md](tools-and-permissions.md) |
+| `routers/admin.py` | Folder yang diizinkan, log audit, dan persetujuan pemasangan server MCP | [api-endpoints.md](api-endpoints.md) |
+| `store/mcp.py` | Registri server MCP (`mcp_servers`) | [tools-and-permissions.md](tools-and-permissions.md) |
+| `agent_memory.py` | Memori agent: tambah/dedupe/hapus total, pencarian hibrida FTS + sqlite-vec (RRF), backfill embedding | [memory.md](memory.md) |
+| `tools_memory.py` | Tool `memory_search` / `memory_save` (batas 5 simpan per tugas, redaksi rahasia, audit) | [memory.md](memory.md) |
+| `memory_extract.py` | Ekstraksi memori setelah giliran (opt-in `AGENT_MEMORY_EXTRACT`) | [memory.md](memory.md) |
+| `routers/search_memory.py` | `GET /api/search`, `/api/memories*` | [api-endpoints.md](api-endpoints.md) |
+| `store/search.py` | Pencarian pesan FTS5 (`search_messages`) dan sanitasi kueri | [memory.md](memory.md) |
+| `skill_format.py` | Parser + validator `SKILL.md` (agentskills.io), hash pohon, alias nama tool; murni | [skills.md](skills.md) |
+| `skills_store.py` | Antrean persetujuan, pasang (folder/zip/git), diff, versi + rollback, integritas hash, daftar prompt | [skills.md](skills.md) |
+| `tools_skills.py` | Tool `use_skill` / `propose_skill` / `report_skill_outcome` | [skills.md](skills.md) |
+| `capabilities.py` | Kemampuan dinamis per giliran (tool lokal/memori/skill/MCP + blok skill), dikumpulkan di thread | [skills.md](skills.md) |
+| `routers/skills.py` | `/api/skills*`, `/api/skill-proposals*` | [api-endpoints.md](api-endpoints.md) |
+| `schedule.py` | Mesin jadwal murni: validasi + `next_run` untuk `once`/`interval`/`daily`/`weekly`/`cron` (parser cron sendiri), pratinjau | [scheduler.md](scheduler.md) |
+| `scheduler.py` | Scheduler tugas terjadwal: tick tiap 15 dtk, catch-up/skip, anti-tumpuk, eksekusi lewat channel layer (kanal `scheduler`), ringkasan hasil, notifikasi | [scheduler.md](scheduler.md) |
+| `notifier.py` | Fan-out notifikasi ke kanal yang dipilih pengguna per tugas | [scheduler.md](scheduler.md) |
+| `routers/schedule.py` | API tugas terjadwal, riwayat, pratinjau, dan notifikasi (+ stream desktop) | [api-endpoints.md](api-endpoints.md) |
+| `store/jobs.py` | Tabel `scheduled_jobs`, `job_runs`, `notifications` | [scheduler.md](scheduler.md) |
+| `subagents.py` | Subagent paralel: katalog tool, izin = profil ∩ dipilih ∩ induk, tool `delegate`, thread pool, needs_approval, deadline/cancel | [subagents.md](subagents.md) |
+| `routers/subagents.py` | API pengaturan, profil (checklist tool), katalog tool, dan riwayat subagent | [api-endpoints.md](api-endpoints.md) |
+| `store/subagents.py` | Tabel `subagent_profiles`, `subagent_settings`, `subagent_runs`; profil bawaan (seed sekali, bisa diubah/reset) | [subagents.md](subagents.md) |
+| `secret_store.py` | Rahasia/API key dari GUI: Fernet, master key di Windows Credential Manager, GUI menang atas `.env`, tanpa nilai di API/audit/backup | [secrets.md](secrets.md) |
+| `routers/secrets.py` | API status/isi/hapus/uji rahasia | [api-endpoints.md](api-endpoints.md) |
+| `store/maintenance.py` | Backup konsisten `VACUUM INTO` dan penyapu blob yatim di `files/` (jalan sekali saat start, dengan masa tenggang) | [database.md](database.md) |
+| `providers/base.py` | Antarmuka `ProviderAdapter` (`stream`, `generate`), `TurnRequest`, `Delta`, `GenerateResult`, mode tool (`auto`/`none`/`any`) | [providers.md](providers.md) |
+| `providers/messages.py` | Pesan netral (dict JSON: `text`, `file`, `inline`, `tool_call`, `tool_result`, `provider_data` opak) | [providers.md](providers.md) |
+| `providers/tools.py` | `FunctionDeclaration` dan `Tool` netral (pengganti `google.genai.types` di deklarasi tool) | [providers.md](providers.md) |
+| `providers/schema.py` | `to_json_schema`: skema tool gaya Gemini (`OBJECT`) -> JSON Schema | [providers.md](providers.md) |
+| `providers/errors.py` | `ProviderError` dan `classify_error` (quota/transient/permanent) | [providers.md](providers.md) |
+| `providers/gemini.py` | `GeminiAdapter`: satu-satunya penerjemah pesan/tool netral <-> tipe SDK Gemini | [providers.md](providers.md) |
+| `providers/common.py` | Bagian bersama adapter HTTP: SSE, pemetaan galat HTTP/transport ke `ProviderError`, bentuk telemetri, pasangan id tool, skema terstruktur | [providers.md](providers.md) |
+| `providers/openai_compat.py` | `OpenAICompatAdapter` (Chat Completions): Groq, OpenRouter, Ollama, LM Studio, vLLM | [providers.md](providers.md) |
+| `providers/anthropic.py` | `AnthropicAdapter` (Messages API): streaming SSE, tool use, keluaran terstruktur lewat tool paksa | [providers.md](providers.md) |
 | `conversation_status.py` | Lampu status sidebar (idle/generating/awaiting/unread) + penyapu status basi | [conversation.md](conversation.md) |
 | `pending_tool_calls.py` | Discovery scoped/whitelist questions + validasi parent/path/leaf (282-FE2); wrapper RPC R02 untuk replace generation, claim/release berpagar, finalisasi atomik, dan receipt replay `ask_user_question` | [conversation.md](conversation.md), [database.md](database.md) |
 | `resume_guard.py` | Validasi state jeda sebelum dilanjutkan | [conversation.md](conversation.md) |
@@ -108,6 +151,8 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 | `chat_files.py` | Simpan lampiran chat (bucket `chat-uploads`) | [file-processing.md](file-processing.md) |
 | `chat_file_memory.py` | Ingatan berkas per percakapan, buka berkas lama | [file-processing.md](file-processing.md) |
 | `file_uri_tokens.py` | Token HMAC untuk referensi berkas Gemini terikat pengguna (Phase 276; opt-in `FILE_URI_SIGNING_SECRET`) | [security-model.md](security-model.md), [environment.md](environment.md) |
+| `local_access.py` | Kunci akses backend lokal (Fase 1b): `LocalAccessMiddleware` memeriksa `Host` loopback, `Origin` terdaftar, dan token Bearer `WORKS_API_TOKEN` (kecuali `/health`); gagal tertutup | [security-model.md](security-model.md) |
+| `provider_router.py` | Provider sebagai data (tabel `providers`, `provider_models`, `role_routes`, `provider_usage`): adapter per model, `QuotaGuardedAdapter` (batas harian + pencatatan pemakaian), urutan model per peran | [providers.md](providers.md) |
 | `request_context.py` | Id request untuk korelasi log (Phase 272): `RequestIdMiddleware` (header `X-Request-ID`, ContextVar) + `LogRecord.request_id`; penghitung panggilan provider per giliran `begin_provider_call_count`/`record_provider_call`/`provider_call_purpose` -> telemetry `provider_calls` (Phase 284) | [error-handling.md](error-handling.md), [architecture.md](architecture.md) |
 | `url_fetch.py` | Unduh `file_url` dengan daftar host diizinkan | [file-processing.md](file-processing.md) |
 | `storage_utils.py` | Unggah gambar AI ke bucket `ai-generated` | [architecture.md](architecture.md) |

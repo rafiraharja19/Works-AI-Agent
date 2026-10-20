@@ -1,0 +1,201 @@
+# Rencana Works
+
+Satu-satunya sumber **status dan tugas**. Alasan keputusan dan arsitektur ada di [ARCHITECTURE.md](ARCHITECTURE.md). Isi `docs/history/` adalah arsip: jangan dipakai sebagai instruksi.
+
+## Aturan kerja
+- Satu fakta di satu tempat; dokumen lain cukup menautkan. Status hanya di tabel di bawah.
+- Satu fase = satu branch `fase-N-slug`, commit per modul. Push dan merge hanya dengan izin pemilik.
+- Mulai tiap fase dengan **Audit** miliknya (baca-saja, hasilnya dicatat di commit/PR), lalu **Isi**. Jangan mengerjakan yang ada di **Tidak termasuk**.
+- Baca hanya dokumen di baris **Baca** fase itu.
+- Nama yang belum ada di repo ditandai *(baru)*. Path lain di dokumen ini ada di repo.
+- Commit: `git -c user.name="RAFI RAHARJA" commit`. Repo TasKU (`D:\VSCode\TaskuBuddyWebDevelopment`) dan Supabase MCP tidak disentuh. File Python LF.
+
+**Gerbang global** (berlaku di setiap fase, tidak diulang di bawah):
+1. `cd services/agent && .venv/Scripts/python.exe run_offline_tests.py` → 0 gagal. Wajib memakai `.venv` proyek (Python sistem tidak punya `sqlite_vec`/`mcp` dan menghasilkan kegagalan palsu); uji loopback HTTP butuh `NO_PROXY=127.0.0.1,localhost`.
+2. `rg -i supabase` dan `rg -i tasku` hanya menemukan `docs/history`, `docs/reference`, `docs/PROVENANCE.md`, dan dokumen backend lama yang berbanner sejarah.
+3. Ada test untuk perilaku baru (SQLite `:memory:` sungguhan atau provider palsu, bukan mock tipis).
+
+**Glosarium:** *fase* = satuan kerja di tabel; *gerbang* = syarat selesai; *tugas* = baris `agent_tasks` *(baru)*; *event* = baris `agent_events` *(baru)*; *kanal* = desktop / web-remote / telegram; *persetujuan* = jawaban pemilik atas aksi berisiko; *`Executor`* = antarmuka eksekusi host/Docker; *kandidat* = tool atau kode inti yang belum lolos pipeline.
+
+## Tabel fase
+| Fase | Status | Lapisan | Isi ringkas | Bergantung | Gerbang khusus |
+|---|---|---|---|---|---|
+| 0 | Selesai | Dasar | Monorepo, salinan, rebranding | — | — |
+| 1a | Selesai | Dasar | `services/agent/store/` SQLite, 14 fungsi RPC, Supabase dihapus | 0 | 1866 test lulus |
+| 1b | Selesai | Dasar | Kunci backend + sisa 1a | 1a | Lihat 1b |
+| 2 | Selesai backend (sisa: lihat Sisa terbuka) | Inti | Provider netral | 1b | Lihat 2 |
+| 3 | Selesai backend (sisa: lihat Sisa terbuka) | Inti | Run Manager, event, channel layer | 2 | Lihat 3 |
+| 4 | Selesai backend (sisa: lihat Sisa terbuka) | Kemampuan | Izin, audit, `Executor`, tool lokal, MCP | 3 | Lihat 4 |
+| 5 | Selesai backend (sisa: lihat Sisa terbuka) | Kemampuan | Cron, subagent, notifikasi | 4 | Lihat 5 |
+| 6 | Selesai backend (sisa: lihat Sisa terbuka) | Kemampuan | FTS5 dan memori vektor | 3 | Lihat 6 |
+| 7 | Selesai backend (sisa: lihat Sisa terbuka) | Kemampuan | Skill agentskills.io | 4, 6 | Lihat 7 |
+| 8 | Belum | Permukaan | UI lepas cloud, Electron | 7 (5 untuk halaman tugas) | Lihat 8 (sub-fase 8a–8f) |
+| 9 | Belum | Pengawasan | Supervisor, pengembangan mandiri | 8 | [design/self-improvement.md](design/self-improvement.md) bagian 9 |
+| 10 | Belum | Permukaan | Telegram dan Tailscale | 8 | Lihat 10 |
+| 11 | Belum | Permukaan | Plugin sebagai paket | 7 | Lihat 11 |
+
+Urutan: dasar (data, kunci) → inti (provider, runtime) → kemampuan → permukaan (UI, kanal). Run Manager (3) sebelum tool (4) agar perintah shell tidak putus saat klien putus; UI (8) setelah API stabil agar tidak dikerjakan dua kali. Konsekuensi: belum ada UI yang bisa dipakai sampai Fase 8; fase 2–7 diuji lewat test API dan klien uji CLI.
+Fase 5 dan 6 tidak saling bergantung; urutan keduanya bebas setelah Fase 4 (6 hanya butuh 3).
+
+## Urutan berikutnya
+**Keputusan pemilik (2026-10-20):** (1) merge ke `main` **cepat**: setelah suite offline hijau + B0 + B1, uji nyata lain di `main` lewat cabang `fix-*`; (2) uji nyata B2–B8 **tidak** lewat skrip sementara, tetapi menjadi gerbang sub-fase 8 yang memakai fiturnya (sekali uji, lewat UI); (3) UI desktop = **SPA statis** (fungsi server TanStack Start dihapus, semua data lewat FastAPI lokal); (4) teks UI **bahasa Inggris saja**, i18n dihapus (bisa ditambah lagi nanti); pesan galat backend tetap seperti sekarang.
+**Aturan cabang:** setelah A5 semua pekerjaan (termasuk side chat) bercabang dari `main`; tidak ada lagi cabang bertumpuk di atas cabang fase lain.
+
+**Tahap A: konsolidasi backend** (satu cabang `integrasi-fase-1-7`; tiap push/merge atas izin pemilik)
+| # | Langkah | Gerbang |
+|---|---|---|
+| A1 | Fast-forward `fase-5c-subagent-aman` ke `integrasi-fase-1-7` | suite penuh hijau |
+| A2 (selesai) | Rapikan dokumen: status Fase 2–7 di tabel (sisa yang tersisa dipindah ke fase pemiliknya), hapus nama cabang dari baris **Status**, catat bahwa test wajib memakai `services/agent/.venv` (Python sistem tidak punya `sqlite_vec`/`mcp`) | tabel tanpa "Sebagian" yang tak jelas; `test_docs_sync` hijau |
+| A3 (selesai: `test_migration_upgrade.py`, 6 test; belum ada `works.db` nyata di mesin ini, jadi uji salinan nyata dilakukan pemilik bila ada) | B0 sebagai test permanen: fixture DB skema 1a → migrasi 0002–0010 tanpa kehilangan data; lalu sekali pada salinan `works.db` nyata pemilik | versi 10, jumlah data sama, `integrity_check` ok |
+| A4 (selesai 2026-10-21: Groq `openai/gpt-oss-120b` dan Gemini `gemini-3.1-flash-lite`, 5/5 OK masing-masing; fallback 429 teruji lewat provider palsu di test offline, bukan lewat jaringan) | B1: `scripts/manual/live_providers.py` untuk Gemini dan Groq (kunci lewat variabel lingkungan) | chat, tool call, fallback utuh |
+| A5 | PR `integrasi-fase-1-7` → `main` (merge commit, bukan squash), tag `v0.1-backend`; hapus cabang/worktree lama atas izin | `main` = backend Fase 1–7 |
+
+**Sisa terbuka** (satu-satunya daftar; dipindahkan dari baris Status tiap fase). Kolom Pemilik = tempat item dikerjakan; "tunda" = tidak dikerjakan sampai pemilik memintanya.
+| Dari | Item | Pemilik |
+|---|---|---|
+| 2 | unggah file Gemini, gambar, TTS masih memakai SDK langsung (`gemini_client.client`) | 8b (audit; pindah ke adapter bila menghambat) |
+| 3 | anggaran token per tugas (umum, di luar batas subagent) | 8-API |
+| 3 | `request_approval` aksi staged (`/api/chat/action-response`) lewat channel layer | Fase 10 (butuh kanal Telegram) |
+| 3 | tugas riset belum lewat Run Manager | 8b |
+| 4 | spike Docker nyata (`DockerExecutor` baru diuji dengan runner palsu; daemon harus hidup) | 8f (B7) |
+| 4 | aksi staged lama belum memakai `audit_log` | 8-API |
+| 4 | tool browser lewat server MCP Playwright (belum dipasang) | tunda |
+| 4 | OAuth MCP jarak jauh | tunda |
+| 4, 5, 6, 7 | UI persetujuan/folder/MCP, jadwal, subagent, memori, skill | 8c, 8d, 8e |
+| 5 | notifikasi OS dan autostart | 8f |
+| 6 | penyisipan otomatis memori ke prompt; ambang jarak vektor default | 8e (setelah B5) |
+| 7 | pencarian semantik skill untuk koleksi besar | tunda |
+| 7 | aktivasi skill otomatis | Fase 9 |
+
+**Tahap B: Fase 8** (lihat bagian Fase 8). **Tahap C:** Fase 9, 10 setelah 8; Fase 11 hanya butuh 7, jadi boleh dikerjakan (backend saja) paralel dengan Fase 8 bila ada kapasitas.
+
+## Fase 1b: Kunci backend dan sisa 1a
+**Baca:** [ARCHITECTURE.md](ARCHITECTURE.md) bagian 3–4; `services/agent/docs/database.md`.
+**Audit:** daftar semua rute (`rg "@router\.|@app\." services/agent`) dan model ancaman singkat (siapa yang bisa memanggil backend: situs web di browser, proses lokal lain).
+**Isi:**
+- Bind hanya `127.0.0.1`; hapus pilihan `0.0.0.0` berbasis `RENDER` di `services/agent/main.py:189-190`; hapus logika `RENDER`/`APP_ENV` lain yang tersisa.
+- Token acak per sesi (dari env/argumen yang diberikan peluncur), wajib di setiap rute kecuali `/health`; pemeriksaan `Origin`; sesuaikan `CORS_ALLOWED_ORIGINS` di `config.py`. Port acak dipilih peluncur.
+- Rute `/api/files/...` untuk menyajikan lampiran dan gambar AI dari `files_dir` (memakai `blob_path` yang menolak traversal).
+- Kode mati `works_data` / `RouteResult.needs_works_data` dan seluruh parameter `user_id` / `current_user` sudah dihapus (Fase 2, branch `fase-2-provider-netral`); kohort canary per-pengguna di `rollout.py` disederhanakan menjadi `off`/`all`; HMAC `file_uri_tokens` tidak lagi memuat pengguna.
+- **Dialihkan:** penghapusan parameter `user_id` (±230 acuan di 28 file produksi, 73 di 25 file test; termasuk kohort canary `rollout.py` dan HMAC `file_uri_tokens.py`) dikerjakan di Fase 2 dan 3 pada modul yang memang disentuh di sana (Fase 2: modul Gemini; Fase 3: `chat_pipeline`, `routers/*`), bukan sebagai sapuan terpisah yang akan disentuh dua kali. Fase 3 selesai dengan `rg user_id` hanya di kolom/skema.
+- `store/maintenance.py`: penyapu blob yatim (jalan saat start) dan `backup_database` (`VACUUM INTO`); tombol backup di Fase 8.
+**Tidak termasuk:** UI, Electron, provider, runtime tugas.
+**Gerbang:** request tanpa token atau dari origin asing → 401/403; `python main.py` tidak pernah bind ke `0.0.0.0`; `blob_path` menolak `..`; file backup bisa dibuka dan lolos `PRAGMA integrity_check`. Test: `test_local_access.py`, `test_files_route.py`, `test_store_maintenance.py`.
+Catatan: tidak perlu `pyproject.toml`; dependensi tetap di `requirements.lock` (uv pip).
+
+## Fase 2: Provider netral
+**Baca:** [ARCHITECTURE.md](ARCHITECTURE.md) bagian 6.
+**Audit:** peta ±23 modul non-tes yang mengimpor `google.genai` / `gemini_client` / `app_state` (`rg -l "google.genai|gemini_client|app_state" services/agent --glob '!test_*'`), lengkap dengan fungsi yang dipanggil. Cek lisensi/dukungan Python 3.14 bila mempertimbangkan LiteLLM.
+**Isi:**
+- Antarmuka provider, format pesan netral, tool → JSON Schema.
+- Tiga adapter; `GeminiAdapter` dulu (dari kode yang ada), lalu OpenAI-compat, lalu Anthropic.
+- Provider sebagai data *(tabel baru lewat migrasi `0002`+)*: `base_url`, referensi kunci, model, kemampuan; menggantikan `model_registry.py`.
+- Router per peran, fallback 429, penghitung kuota.
+- Pause/resume `ask_user` (`pending_tool_calls`) menyimpan riwayat format netral.
+- Pindahkan modul Gemini satu per satu; tiap modul lulus test-nya dulu.
+- Tinjau persona prompt (masih asisten mahasiswa) → agent pribadi umum; hash prompt di `evaluation/prompt_target.json` ikut diperbarui.
+**Tidak termasuk:** endpoint stop dan penegakan anggaran (Fase 3); `MAX_TOOL_ITERATIONS` dibiarkan.
+**Status:** selesai: tipe/pesan/tool netral, `GeminiAdapter`, `OpenAICompatAdapter`, `AnthropicAdapter`, loop agentik dan pause/resume netral, pemanggil one-shot (`generate_once`), tabel provider + `provider_router.py` (kuota harian, fallback lintas provider). Sudah juga: `apply_role_override` (opt-in lewat `role_routes` peran `agent_step`, dipasang di `stream_response`), `resume_guard` menerima model terdaftar, `app_state` dihapus. Persona agent AI serbaguna (`PROMPT_TARGET_VERSION` `phase3-2.7.4`); `user_id` dan `works_data` dihapus. Uji nyata 2026-10-20 dengan `scripts/manual/live_providers.py` (Groq `openai/gpt-oss-120b` dan Gemini `gemini-3.1-flash-lite`: generate, stream, tool call, keluaran terstruktur, semua OK). Rincian: `services/agent/docs/providers.md`.
+**Gerbang:** provider palsu: fallback saat 429, konversi skema, resume netral; satu tugas multi-langkah nyata di Groq dan di Gemini.
+
+## Fase 3: Run Manager, event, channel layer
+**Baca:** [ARCHITECTURE.md](ARCHITECTURE.md) bagian 4.
+**Audit:** titik di mana loop agent terikat generator SSE (`chat_pipeline/stream_response.py:434,753,757`, `chat_pipeline/resume_response.py:146,331,335`) dan pola lease/checkpoint di `research/` + `store/rpc.py`.
+**Isi:**
+- Tabel `agent_tasks`, `agent_events` *(baru)*; Run Manager meniru `research/` (lease, checkpoint, cancel).
+- Langganan SSE dengan `Last-Event-ID`; adaptor agar format SSE v1/v2 yang dipakai UI tetap sama.
+- Endpoint stop; penegakan anggaran langkah/token/waktu menggantikan `MAX_TOOL_ITERATIONS = 4` (`gemini_client.py:76`).
+- Channel layer (`receive_message`, `send_event`, `request_approval`) dengan kanal `desktop`; persetujuan memakai ulang `pending_tool_calls` + `ActionArtifact`.
+- Klien uji CLI *(baru)* untuk memverifikasi runtime tanpa UI.
+**Tidak termasuk:** tool lokal, izin berlapis, kanal lain.
+**Status:** selesai: `run_manager.py` (tugas lepas dari HTTP, log event memori + `agent_events`, `Last-Event-ID`, stop, anggaran waktu, incognito hanya memori, tandai `interrupted` saat start), `channels.py` (`Principal`, `ChannelLayer`), `routers/tasks.py`, `scripts/works_cli.py`, anggaran langkah `AGENT_MAX_TOOL_STEPS`. Rincian: `services/agent/docs/run-manager.md`.
+**Gerbang:** klien diputus saat tugas jalan → tugas selesai, sambung ulang menerima semua event; stop dan anggaran habis menghasilkan status jelas; test chat lama tetap lulus.
+
+## Fase 4: Izin, audit, `Executor`, tool lokal, MCP
+**Baca:** [ARCHITECTURE.md](ARCHITECTURE.md) bagian 5.
+**Audit:** pilih versi SDK Python `mcp` (dukung spesifikasi lama dan 2026-07-28); spike `docker run --rm --network none` di WSL2; cek Playwright di Windows.
+**Isi:**
+- Tabel `audit_log`, `mcp_servers` *(baru)*; tingkat izin baca/tulis/shell per kanal; pemakaian ulang pola `ask_user` dan staged action.
+- `Executor` host dan Docker (pengerasan sesuai ARCHITECTURE bagian 5).
+- Tool file (folder diizinkan, path dinormalisasi), shell (timeout, batas output), browser (Playwright, profil terpisah).
+- MCP client: stdio + Streamable HTTP, persetujuan pemasangan, environment minimal.
+- Penandaan data tidak tepercaya untuk keluaran tool, hasil web search, dan teks file (hanya `research/stages.py:512` yang melakukannya sekarang).
+**Tidak termasuk:** cron, subagent, skill, OAuth MCP jarak jauh.
+**Status:** selesai: `permissions.py` + `allowed_folders`, `audit_log` append-only, `executor.py` (host + Docker dengan argv dikeraskan), `tools_local.py` (`list_dir`/`read_file` otomatis; `write_file`/`run_shell` lewat kartu persetujuan yang memakai jeda `ask_user_question`), `mcp_manager.py` (stdio + Streamable HTTP, persetujuan pemasangan, env minimal, `mcp_call` lewat persetujuan), `untrusted.py`, `routers/admin.py`. Rincian: `services/agent/docs/tools-and-permissions.md`.
+**Gerbang:** folder di luar izin ditolak; shell tanpa persetujuan tidak jalan; kontainer tanpa jaringan, non-root, tanpa Docker socket; MCP yang ditolak tidak muncul di agent; instruksi di dalam hasil web tidak memicu tool; persetujuan dicatat dengan kanalnya.
+
+## Fase 5: Cron, subagent, notifikasi
+**Baca:** [ARCHITECTURE.md](ARCHITECTURE.md) bagian 4–5.
+**Audit:** kebutuhan jadwal nyata pemilik (hanya jadwal yang dipakai yang dibangun).
+**Isi:** `agent_tasks` terjadwal dengan batas model/tool per job; subagent terisolasi dengan anggaran dan izin sendiri; notifikasi selesai/gagal/menunggu persetujuan lewat channel layer.
+**Tidak termasuk:** kanal baru (Fase 10).
+**Keputusan pemilik (2026-10-21):** tugas terjadwal diatur pengguna lewat UI (tambah, ubah, hapus, jeda, jalankan sekarang), tidak tertanam di kode; tujuan notifikasi dipilih per tugas; agent hidup otomatis di latar belakang saat laptop menyala (Electron: startup Windows + tray, **dimajukan dari Fase 10 ke Fase 8**).
+**Status:** selesai backend tugas terjadwal: `schedule.py` (once/interval/daily/weekly/cron), `scheduler.py` (tick, catch-up, anti-tumpuk, eksekusi lewat channel layer kanal `scheduler`, hasil `needs_approval` tanpa eksekusi otomatis), `notifier.py` (kanal + kejadian pilihan pengguna), `routers/schedule.py`, migrasi `0007`. Rincian: `services/agent/docs/scheduler.md`.
+**Status subagent:** selesai backend subagent paralel: tool `delegate`, profil + checklist tool + pengaturan global yang dapat diubah lewat API (profil bawaan Peneliti/Peringkas bisa diubah, dihapus, diduplikasi, di-reset), izin ≤ induk, tindakan berisiko → `needs_approval` ke induk, maks 3 paralel, model murah (peran `subagent` → `light`), tanpa artifact/diagram.
+**Status pengerasan subagent:** peringatan GUI untuk kombinasi tool baca-lokal + `web_search` (tidak memblokir; `warnings` pada profil dan `GET /api/subagents/tool-warnings`); tindakan berisiko oleh subagent kini dikembalikan sebagai `proposed_action` + temuan, dan **agent utama yang melaksanakannya** setelah persetujuan; pagar biaya token `max_tokens_per_subagent`/`max_tokens_per_task` (default 0 = tanpa batas untuk pengujian; GUI di 8c). Urutan merge dan rencana uji: [design/merge-dan-uji.md](design/merge-dan-uji.md).
+**Status rahasia (8c-0):** `secret_store.py` + `/api/secrets` + migrasi 0010: API key Gemini/Groq/Anthropic/Tavily (dan token MCP lewat `secret:nama`) dapat diganti dari GUI tanpa restart; master key di Windows Credential Manager; GUI menang atas `.env`; `backup_database` tidak membawa nilai rahasia. Rincian: `services/agent/docs/secrets.md`.
+**Status integrasi:** gabungan fase 5/5b dengan 7. `capabilities.gather` ikut menawarkan `delegate`; subagent boleh memakai `use_skill` (read-only, ≤ induk) dan memuat isi skill profilnya (`skills`, hanya skill aktif dan utuh hash-nya) ke instruksi tanpa menambah izin; `propose_skill` terkunci. Runner migrasi kini mengisi celah nomor lewat `schema_migrations` (0006 skill terlambat bergabung setelah 0007/0008). Test: `test_integration_5_7.py`. Rincian: `services/agent/docs/subagents.md`.
+**Gerbang:** job jalan setelah backend restart; subagent tidak bisa melebihi izin induk dan berhenti saat anggaran habis.
+
+## Fase 6: FTS5 dan memori
+**Baca:** [ARCHITECTURE.md](ARCHITECTURE.md) bagian 3 dan 7.
+**Audit:** `sqlite-vec` di Python 3.14/Windows (wheel tersedia?); model embedding lewat provider Fase 2; cara memori Hermes (README resmi).
+**Isi:**
+- Tabel virtual `messages_fts` *(baru)* — satu tabel untuk pencarian pesan di UI (`search_messages`) **dan** pencarian sesi lama oleh agent.
+- `agent_memories` *(baru)* dengan `sqlite-vec`: ekstraksi setelah tugas, pencarian semantik, disisipkan sebagai data. `account_memory.py` tetap untuk preferensi.
+**Tidak termasuk:** halaman UI (Fase 8), skill.
+**Status:** selesai: `messages_fts` + `GET /api/search`, `agent_memory.py` (FTS + sqlite-vec 0.1.9 + RRF, dedupe, hapus total), embedding lewat provider (`gemini-embedding-001`, 768 dim; diverifikasi live: kueri tanpa kata yang sama menemukan memori yang benar), `tools_memory.py`, `memory_extract.py` (opt-in), `/api/memories*`. Rincian: `services/agent/docs/memory.md`.
+**Gerbang:** memori yang dihapus tidak muncul lagi; pencarian pesan menemukan teks yang benar dan tidak membocorkan percakapan terhapus.
+
+## Fase 7: Skill agentskills.io
+**Baca:** [ARCHITECTURE.md](ARCHITECTURE.md) bagian 5 dan 7; spesifikasi agentskills.io.
+**Audit:** validator `skills-ref` (pakai atau tiru), kompatibilitas alias nama tool dari Claude Code.
+**Isi:**
+- Folder `%APPDATA%\Works\skills\<nama>\SKILL.md` sebagai sumber kebenaran; `agent_skills` *(baru)* hanya indeks (versi, hash, asal, status, penghitung, embedding).
+- Frontmatter: `name` ≤64 huruf kecil/tanda hubung sama dengan nama folder, `description` ≤1.024; field tak dikenal dibiarkan di `metadata`.
+- Progressive disclosure: nama+deskripsi di prompt, tool `use_skill` memuat isi; `scripts/` hanya lewat tool shell dengan izin biasa.
+- Agent mengusulkan skill setelah tugas multi-langkah; **setiap skill baru wajib disetujui**.
+- Pasang dari folder/zip/URL git; pembaruan menampilkan diff dan butuh persetujuan; versi lama disimpan; tabel alias tool; pindai rahasia; catat asal+hash. Tidak menarik otomatis dari marketplace.
+**Tidak termasuk:** aktivasi otomatis (Fase 9), plugin.
+**Status:** selesai: `skill_format.py` (validator sesuai spesifikasi agentskills.io + keamanan), `skills_store.py` (antrean persetujuan, pasang folder/zip/git, diff, versi + rollback, cek integritas hash), `tools_skills.py` (`use_skill`, `propose_skill` maks 3/tugas, `report_skill_outcome`), `capabilities.py` (kemampuan dinamis dikumpulkan di thread), `routers/skills.py`; daftar skill masuk prompt. Rincian: `services/agent/docs/skills.md`.
+**Gerbang:** skill valid terpasang, tidak valid ditolak; `allowed-tools` tidak menambah izin; pembaruan menampilkan diff.
+
+## Fase 8: UI lepas cloud dan Electron
+**Baca:** [ARCHITECTURE.md](ARCHITECTURE.md) bagian 2–4.
+**Audit (awal 8a):** spike `npm install` + `vite build` di `apps/ui` (22 file masih menyentuh supabase/`useAuth`/`_authenticated`, 81 file memakai i18n, fungsi server TanStack Start di `bootstrap.functions.ts`, `client.server.ts`); inventaris semua panggilan data UI → daftar endpoint yang belum ada (masukan untuk 8-API); pilih cara membundel Python (embeddable Python + uv, atau PyInstaller); daftar tabel yang masih dibaca UI (`visual_events`, `ai_response_feedback`).
+**Tidak termasuk (seluruh Fase 8):** Telegram, Tailscale, pairing, keep-awake (Fase 10); terjemahan pesan galat backend.
+**Pembagian:** tiap sub-fase = satu cabang `fase-8x-slug` dari `main`, satu PR kecil, bisa dijalankan dan diaudit sendiri. Aturan: (1) **hanya 8-API yang mengubah backend**; sub-fase UI yang menemukan kekurangan endpoint mencatatnya ke 8-API, bukan menambal sendiri; (2) tiap sub-fase UI diakhiri uji manual di 375px dan 1280px; (3) halaman baru memakai komponen bersama dari 8a; (4) teks UI bahasa Inggris, langsung di komponen (tanpa i18n).
+
+| Sub | Isi | Bergantung | Paralel dengan | Gerbang (bukti) |
+|---|---|---|---|---|
+| 8a Fondasi | TanStack Start → **SPA statis** (hapus fungsi server); lepas `supabase-js`/`useAuth`/`_authenticated`/i18n/`tasku-data`/`compress`; klien API tunggal (base URL + token sesi, tangani 401/putus); layout dasar 375px; halaman kosong + health; **smoke Electron minimal** (memuat build statis dengan CSP ketat, tanpa bundel Python) | A5 | 8-API | `vite build` bersih tanpa server Node; `rg supabase\|useAuth\|_authenticated\|i18n apps/ui` kosong; UI tampil di browser dan di Electron minimal, terhubung ke backend lokal |
+| 8-API | **Backend saja:** CRUD provider/model/peran (di atas `provider_router.py`), route backup (di atas `store/maintenance.py`), dan endpoint lain dari inventaris 8a; semua lewat izin + `audit_log` | A5 | 8a | test baru hijau; `test_route_inventory` + `docs/api-endpoints.md` sinkron |
+| 8b Chat | Percakapan, streaming SSE (`Last-Event-ID`, sambung ulang), stop, upload, gambar AI lewat `/api/files`, kartu persetujuan (`ask_user_question`), Pyodide lokal + CSP | 8a, 8-API | — | chat, stream, upload, persetujuan jalan; sambung ulang tanpa event hilang; riwayat terbuka offline; **uji nyata B2 (subagent paralel) dan B3 (persetujuan lintas subagent)** |
+| 8c Pengaturan | Provider/model/peran, kunci API (`/api/secrets`), izin folder, server MCP, subagent (profil, checklist + peringatan, paralel, pagar token), preferensi | 8b | 8d, 8e | semua nilai diubah dan dibaca ulang; peringatan `read_and_outbound` tampil; batas token 0 = tanpa batas jelas; **B6 keamanan** |
+| 8d Tugas | Daftar tugas agent, tugas terjadwal (tambah/ubah/hapus/jeda/jalankan sekarang, tujuan notifikasi), riwayat subagent, log audit | 8b | 8c, 8e | stop tugas berfungsi; **B4: job dari UI jalan setelah restart** |
+| 8e Pengetahuan | Memori (cari/hapus), skill (antrean, diff, rollback), pencarian pesan, backup | 8b | 8c, 8d | file backup bisa dibuka; **B5: memori dan skill nyata** |
+| 8f Desktop | Electron penuh (`apps/desktop`): jalankan backend, tunggu `/health`, port+token lewat preload, matikan saat tutup; Python dibundel; `safeStorage`; autostart + tray + notifikasi OS | 8a–8e | — | instalasi bersih menjalankan chat tanpa terminal; renderer tidak memegang API key; backend mati saat aplikasi ditutup; **B7 Docker** (bila daemon hidup) dan **B8 beban** |
+
+**Alasan urutan:** 8a dan 8-API tidak menyentuh file yang sama, jadi dikerjakan bersamaan; risiko Electron/CSP diuji sejak 8a (smoke) sehingga 8f hanya pengemasan. 8c, 8d, 8e hanya mengubah UI setelah 8-API selesai, jadi boleh paralel di sesi terpisah (titik bentrok: navigasi dan berkas rute). Uji nyata dilakukan di sub-fase yang membangun fiturnya, sekali, lewat UI. Tabel UI (`visual_events`, `ai_response_feedback`) dibuat lewat migrasi (mulai **0011**) hanya di sub-fase yang membutuhkannya.
+**Gerbang akhir Fase 8:** chat, streaming, upload, Pyodide jalan; riwayat terbuka saat offline; tidak ada sisa `supabase-js`/`useAuth`/`_authenticated`; renderer tidak memegang API key; UI dapat dipakai di 375px.
+
+## Fase 9: Pengembangan mandiri
+Seluruh spesifikasi, alur, flag CLI, dan gerbang ada di [design/self-improvement.md](design/self-improvement.md). **Tidak termasuk:** agent mengubah supervisor.
+
+## Fase 10: Telegram dan Tailscale
+**Baca:** [ARCHITECTURE.md](ARCHITECTURE.md) bagian 4–5.
+**Audit:** batas API bot Telegram; `tailscale serve` di mesin pemilik; kesiapan UI di HP (hanya uji, UI sudah responsif dari Fase 8).
+**Isi:**
+- Kanal `telegram` (long polling, allowlist ID, `/stop` `/status` `/tasks` `/new`, tombol inline) dan `web-remote` di atas channel layer.
+- Listener remote `127.0.0.1` port tetap lewat `tailscale serve` (tanpa Funnel); UI statis dilayani backend; pairing QR sekali pakai → token perangkat ter-hash, kedaluwarsa, bisa dicabut; origin tailnet diizinkan.
+- Keep-awake selama akses remote aktif (autostart dan tray sudah di 8f).
+- Kunci API di mesin tanpa Windows Credential Manager (mis. Docker/Linux) tetap lewat `.env`; `/api/secrets` menolak isi kunci di sana (lihat `services/agent/docs/secrets.md`).
+**Tidak termasuk:** kanal lain, perubahan inti Run Manager.
+**Gerbang:** ID di luar allowlist ditolak; persetujuan tombol tercatat dengan kanal; token dicabut ditolak; listener tak terjangkau dari luar tailnet dan Funnel nonaktif; UI diuji di 375px.
+
+## Fase 11: Plugin sebagai paket
+**Baca:** [ARCHITECTURE.md](ARCHITECTURE.md) bagian 5, 7.
+**Audit:** format plugin Claude Code (skill + `.mcp.json`) dan lisensinya sebelum menjanjikan impor.
+**Isi:** paket = manifest + skill + konfigurasi MCP, dipasang dari git/zip dengan persetujuan; kode berjalan sebagai server MCP di proses terpisah.
+**Tidak termasuk:** Plugin SDK ala OpenClaw.
+**Gerbang:** plugin tidak terpasang tanpa persetujuan; kode plugin tidak berjalan di proses agent.

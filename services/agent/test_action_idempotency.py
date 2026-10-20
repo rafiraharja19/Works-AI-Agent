@@ -120,14 +120,14 @@ class ActionIdempotencyTests(unittest.TestCase):
             [{"id": "op-1", "status": "applied", "detail": "Sudah diproses sebelumnya."}],
         )
         self.assertEqual(first.json()["summary"], second.json()["summary"])
-        self.apply.assert_called_once_with("local", self.operation)
+        self.apply.assert_called_once_with(self.operation)
         self.assert_one_summary()
 
     def test_parallel_posts_apply_once_and_pending_is_failed(self) -> None:
         entered = threading.Event()
         release = threading.Event()
 
-        def blocked_apply(user_id: str, operation: dict[str, Any]) -> dict[str, str]:
+        def blocked_apply(operation: dict[str, Any]) -> dict[str, str]:
             entered.set()
             if not release.wait(timeout=5):
                 raise AssertionError("Eksekusi paralel tidak dilepas oleh test.")
@@ -226,25 +226,25 @@ class ActionIdempotencyTests(unittest.TestCase):
         }
         response = self.post(payload_override=override)
         self.assertEqual(response.status_code, 200)
-        self.apply.assert_called_once_with("local", {**self.operation, "payload": override})
+        self.apply.assert_called_once_with({**self.operation, "payload": override})
         self.assertEqual(self.operation["payload"]["title"], "Judul asli")
 
     def test_explicit_null_due_at_overrides_original_deadline(self) -> None:
         response = self.post(payload_override={"due_at": None})
         self.assertEqual(response.status_code, 200)
         expected = {**self.operation["payload"], "due_at": None}
-        self.apply.assert_called_once_with("local", {**self.operation, "payload": expected})
+        self.apply.assert_called_once_with({**self.operation, "payload": expected})
 
     def test_title_only_override_preserves_other_original_fields(self) -> None:
         response = self.post(payload_override={"title": "Judul baru"})
         self.assertEqual(response.status_code, 200)
         expected = {**self.operation["payload"], "title": "Judul baru"}
-        self.apply.assert_called_once_with("local", {**self.operation, "payload": expected})
+        self.apply.assert_called_once_with({**self.operation, "payload": expected})
 
     def test_override_has_no_new_text_length_limit(self) -> None:
         title = "Judul panjang " * 10_000
         self.assertEqual(self.post(payload_override={"title": title}).status_code, 200)
-        self.assertEqual(self.apply.call_args.args[1]["payload"]["title"], title)
+        self.assertEqual(self.apply.call_args.args[0]["payload"]["title"], title)
 
     def test_unexpected_apply_exception_releases_claim_and_retry_can_apply(self) -> None:
         failure = RuntimeError("Eksekusi palsu gagal.")
@@ -314,34 +314,34 @@ class ActionIdempotencyTests(unittest.TestCase):
         self.touch.assert_not_called()
 
     def test_helpers_claim_once_and_release_only_pending_rows(self) -> None:
-        self.assertTrue(action_decisions.claim_decision("u1", "m1", "op-1", "approve"))
-        self.assertFalse(action_decisions.claim_decision("u1", "m1", "op-1", "reject"))  # PK sama: ditolak, keputusan pertama menang
-        self.assertEqual(action_decisions.get_decision("u1", "m1", "op-1")["decision"], "approve")
-        action_decisions.release_decision("u1", "m1", "op-1")
-        self.assertIsNone(action_decisions.get_decision("u1", "m1", "op-1"))
+        self.assertTrue(action_decisions.claim_decision("m1", "op-1", "approve"))
+        self.assertFalse(action_decisions.claim_decision("m1", "op-1", "reject"))  # PK sama: ditolak, keputusan pertama menang
+        self.assertEqual(action_decisions.get_decision("m1", "op-1")["decision"], "approve")
+        action_decisions.release_decision("m1", "op-1")
+        self.assertIsNone(action_decisions.get_decision("m1", "op-1"))
 
         for op_id, status in (("op-1", "applied"), ("op-2", "failed"), ("op-3", "rejected")):
             with self.subTest(status=status):
-                self.assertTrue(action_decisions.claim_decision("u1", "m1", op_id, "approve"))
-                action_decisions.finish_decision("u1", "m1", op_id, status, "Hasil final")
-                action_decisions.release_decision("u1", "m1", op_id)  # baris terminal tidak boleh hilang
-                action_decisions.finish_decision("u1", "m1", op_id, "failed", "Timpa")  # dan tidak boleh ditimpa
-                row = action_decisions.get_decision("u1", "m1", op_id)
+                self.assertTrue(action_decisions.claim_decision("m1", op_id, "approve"))
+                action_decisions.finish_decision("m1", op_id, status, "Hasil final")
+                action_decisions.release_decision("m1", op_id)  # baris terminal tidak boleh hilang
+                action_decisions.finish_decision("m1", op_id, "failed", "Timpa")  # dan tidak boleh ditimpa
+                row = action_decisions.get_decision("m1", op_id)
                 self.assertEqual(row["status"], status)
                 self.assertEqual(row["detail"], "Hasil final")
-        self.assertTrue(action_decisions.claim_decision("u1", "m2", "op-1", "approve"))
+        self.assertTrue(action_decisions.claim_decision("m2", "op-1", "approve"))
 
     def test_claim_is_atomic_across_threads(self) -> None:
         with ThreadPoolExecutor(max_workers=8) as executor:
-            results = list(executor.map(lambda _: action_decisions.claim_decision("u1", "m1", "op-x", "approve"), range(8)))
+            results = list(executor.map(lambda _: action_decisions.claim_decision("m1", "op-x", "approve"), range(8)))
         self.assertEqual(results.count(True), 1)
 
     def test_unknown_message_cannot_be_claimed(self) -> None:
         with self.assertRaises(sqlite3.IntegrityError):
-            action_decisions.claim_decision("u1", "tidak-ada", "op-1", "approve")
+            action_decisions.claim_decision("tidak-ada", "op-1", "approve")
 
     def test_deleting_the_message_removes_its_decisions(self) -> None:
-        action_decisions.claim_decision("u1", "m1", "op-1", "approve")
+        action_decisions.claim_decision("m1", "op-1", "approve")
         db.execute("DELETE FROM messages WHERE id = 'm1'")
         self.assertEqual(decision_rows(), {})
 

@@ -17,7 +17,6 @@ def plan(message: str, intent: str = "general", prefers_brief: bool = False):
     route = RouteResult(
         intent=intent,
         complexity="standard",
-        needs_works_data=False,
         model="m",
         prefers_brief=prefers_brief,
     )
@@ -106,7 +105,7 @@ class PhysicalAidPlannerTests(unittest.TestCase):
             _PHYSICAL_COMPLETION_CHECK,
             plan("jelaskan cara kerja AC", prefers_brief=True).completion_checks,
         )
-        for intent in ("casual", "works_data", "file_analysis", "translation", "summary"):
+        for intent in ("casual", "file_analysis", "translation", "summary"):
             with self.subTest(intent=intent):
                 self.assertFalse(_physical_aid("jelaskan cara kerja AC", intent, "layered_default"))
         self.assertNotIn(
@@ -144,7 +143,7 @@ class BriefNoDiagramTests(unittest.TestCase):
         from response_planner import _BRIEF_NO_DIAGRAM_CHECK, build_response_plan
         from schemas import RouteResult
 
-        route = RouteResult(intent="GENERAL_KNOWLEDGE", complexity="MEDIUM", needs_works_data=False, model="m")
+        route = RouteResult(intent="GENERAL_KNOWLEDGE", complexity="MEDIUM", model="m")
         plan = build_response_plan("singkat saja: bagaimana cara kerja AC?", route)
         self.assertEqual(plan.detail_profile, "brief")
         self.assertIn(_BRIEF_NO_DIAGRAM_CHECK, plan.completion_checks)

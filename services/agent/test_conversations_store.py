@@ -19,21 +19,21 @@ class ConversationStoreTests(unittest.TestCase):
         return mock.patch.dict(os.environ, {"AI_CONVERSATION_TREE": "on"})
 
     def test_get_or_create_creates_then_finds(self) -> None:
-        created = conversations.get_or_create_conversation(None, "u1")
+        created = conversations.get_or_create_conversation(None)
         self.assertEqual((created["archived"], created["ai_status"]), (False, "idle"))
-        found = conversations.get_or_create_conversation(created["id"], "u1")
+        found = conversations.get_or_create_conversation(created["id"])
         self.assertEqual(found["id"], created["id"])
         self.assertNotIn("active_leaf_id", found)  # kolom pohon hanya dibaca saat flag aktif
         with self.tree_on():
-            self.assertIn("active_leaf_id", conversations.get_or_create_conversation(created["id"], "u1"))
+            self.assertIn("active_leaf_id", conversations.get_or_create_conversation(created["id"]))
 
     def test_unknown_conversation_is_404(self) -> None:
         with self.assertRaises(HTTPException) as raised:
-            conversations.get_or_create_conversation("tidak-ada", "u1")
+            conversations.get_or_create_conversation("tidak-ada")
         self.assertEqual(raised.exception.status_code, 404)
 
     def test_insert_message_stores_only_given_fields_and_json(self) -> None:
-        cid = conversations.get_or_create_conversation(None, "u1")["id"]
+        cid = conversations.get_or_create_conversation(None)["id"]
         plain = conversations.insert_message(cid, "user", "halo")
         self.assertEqual((plain["role"], plain["content"], plain["response_protocol_version"]), ("user", "halo", 1))
         self.assertIsNone(plain["artifacts"])
@@ -45,14 +45,14 @@ class ConversationStoreTests(unittest.TestCase):
                          ([{"type": "table"}], [{"kind": "text"}], plain["id"], 2))
 
     def test_insert_message_rejects_foreign_parent(self) -> None:
-        first = conversations.get_or_create_conversation(None, "u1")["id"]
-        second = conversations.get_or_create_conversation(None, "u1")["id"]
+        first = conversations.get_or_create_conversation(None)["id"]
+        second = conversations.get_or_create_conversation(None)["id"]
         parent = conversations.insert_message(first, "user", "x")
         with self.assertRaises(Exception):
             conversations.insert_message(second, "user", "y", parent_id=parent["id"])
 
     def test_recent_messages_are_chronological_and_limited(self) -> None:
-        cid = conversations.get_or_create_conversation(None, "u1")["id"]
+        cid = conversations.get_or_create_conversation(None)["id"]
         for index in range(5):
             conversations.insert_message(cid, "user" if index % 2 == 0 else "assistant", f"pesan {index}")
         history = conversations.get_recent_messages(cid, 3)
@@ -61,7 +61,7 @@ class ConversationStoreTests(unittest.TestCase):
         self.assertEqual(conversations.get_recent_messages(cid, 0), [])
 
     def test_recent_messages_follow_active_path_in_tree_mode(self) -> None:
-        cid = conversations.get_or_create_conversation(None, "u1")["id"]
+        cid = conversations.get_or_create_conversation(None)["id"]
         root = conversations.insert_message(cid, "user", "akar")
         old = conversations.insert_message(cid, "assistant", "lama", parent_id=root["id"])
         new = conversations.insert_message(cid, "assistant", "baru", parent_id=root["id"])
@@ -75,22 +75,22 @@ class ConversationStoreTests(unittest.TestCase):
         self.assertIsNone(conversations.set_active_branch(cid, "tidak-ada"))
 
     def test_get_path_to_message_and_owned_message(self) -> None:
-        cid = conversations.get_or_create_conversation(None, "u1")["id"]
+        cid = conversations.get_or_create_conversation(None)["id"]
         a = conversations.insert_message(cid, "user", "a")
         b = conversations.insert_message(cid, "assistant", "b", parent_id=a["id"])
         conversations.insert_message(cid, "assistant", "cabang", parent_id=a["id"])
         self.assertEqual([m["content"] for m in conversations.get_path_to_message(cid, b["id"])], ["a", "b"])
-        self.assertEqual(conversations.get_owned_message(cid, b["id"], "u1")["content"], "b")
-        for call in (lambda: conversations.get_path_to_message(cid, "x"), lambda: conversations.get_owned_message(cid, "x", "u1"),
-                     lambda: conversations.get_owned_message("x", b["id"], "u1")):
+        self.assertEqual(conversations.get_owned_message(cid, b["id"])["content"], "b")
+        for call in (lambda: conversations.get_path_to_message(cid, "x"), lambda: conversations.get_owned_message(cid, "x"),
+                     lambda: conversations.get_owned_message("x", b["id"])):
             with self.assertRaises(HTTPException) as raised:
                 call()
             self.assertEqual(raised.exception.status_code, 404)
 
     def test_summary_title_touch_and_unarchive(self) -> None:
-        cid = conversations.get_or_create_conversation(None, "u1")["id"]
+        cid = conversations.get_or_create_conversation(None)["id"]
         leaf = conversations.insert_message(cid, "user", "x")["id"]
-        conversations.save_conversation_summary(cid, "u1", "ringkas", "2026-10-18T00:00:00+00:00", leaf)
+        conversations.save_conversation_summary(cid, "ringkas", "2026-10-18T00:00:00+00:00", leaf)
         conversations.set_conversation_title(cid, "Judul")
         conversations.touch_conversation(cid)
         row = db.row("SELECT * FROM conversations WHERE id = ?", (cid,))
@@ -99,14 +99,14 @@ class ConversationStoreTests(unittest.TestCase):
         self.assertTrue(row["last_message_at"])
 
     def test_find_research_result_message_matches_job_marker(self) -> None:
-        cid = conversations.get_or_create_conversation(None, "u1")["id"]
+        cid = conversations.get_or_create_conversation(None)["id"]
         conversations.insert_message(cid, "assistant", "lain", stages=[{"name": "deep_research", "job_id": "j-lain"}])
         target = conversations.insert_message(cid, "assistant", "hasil", stages=[{"name": "deep_research", "job_id": "j-1"}])
         self.assertEqual(conversations.find_research_result_message(cid, "j-1")["id"], target["id"])
         self.assertIsNone(conversations.find_research_result_message(cid, "j-2"))
 
     def test_persist_research_report_is_written_once_and_marks_status(self) -> None:
-        cid = conversations.get_or_create_conversation(None, "u1")["id"]
+        cid = conversations.get_or_create_conversation(None)["id"]
         request = conversations.insert_message(cid, "user", "riset")
         conversations.advance_active_leaf(cid, None, request["id"])
         job = {"id": "j-1", "conversation_id": cid, "request_message_id": request["id"], "options": {}}

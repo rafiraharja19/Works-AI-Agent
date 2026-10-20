@@ -27,14 +27,14 @@ class _Repository:
         self.created.append(payload)
         return {"id": "job-1", **payload}
 
-    def get_owned(self, job_id, _user):
+    def get_owned(self, job_id):
         return self.owned if job_id == "job-1" else None
 
-    def request_cancel(self, job_id, _user):
+    def request_cancel(self, job_id):
         return job_id == "job-1"
 
-    def list_owned(self, conversation_id, user_id):
-        self.list_scope = (conversation_id, user_id)
+    def list_owned(self, conversation_id):
+        self.list_scope = (conversation_id,)
         return [self.owned] if self.owned else []
 
 
@@ -71,7 +71,6 @@ class ResearchRouteTests(unittest.TestCase):
         with patch_main("_enabled", lambda: True), patch_main("repository", self.repo), patch_main("get_or_create_conversation", lambda *_args: {"id": "c-1"}), patch_main("get_owned_message", lambda *_args: {"id": "m-request", "role": "user"}), patch_main("touch_conversation", touch):
             result = asyncio.run(research.create_research_job(self.body))
         self.assertEqual(result, {"job_id": "job-1"})
-        self.assertEqual(self.repo.created[0]["user_id"], "local")
         touch.assert_called_once_with("c-1")
 
     def test_metadata_failure_does_not_reject_an_already_durable_job(self):
@@ -91,7 +90,7 @@ class ResearchRouteTests(unittest.TestCase):
         self.repo.owned.update({"updated_at": "2026-10-09T11:00:00Z", "status": "done"})
 
         async def first_frame():
-            stream = research._events("job-1", "u-1", None)
+            stream = research._events("job-1", None)
             return await anext(stream)
 
         with patch_main("repository", self.repo):
@@ -111,8 +110,8 @@ class ResearchRouteTests(unittest.TestCase):
         owner = mock.Mock(return_value={"id": "c-1"})
         with mock.patch.object(research, "_enabled", return_value=True), mock.patch.object(research, "repository", self.repo), mock.patch.object(research, "get_or_create_conversation", owner):
             result = asyncio.run(research.list_research_jobs("c-1"))
-        owner.assert_called_once_with("c-1", "local")
-        self.assertEqual(self.repo.list_scope, ("c-1", "local"))
+        owner.assert_called_once_with("c-1")
+        self.assertEqual(self.repo.list_scope, ("c-1",))
         self.assertEqual(result["jobs"][0]["id"], "job-1")
 
     def test_discovery_foreign_conversation_does_not_query_jobs(self):
@@ -151,7 +150,7 @@ class ResearchRouteTests(unittest.TestCase):
             "search_candidates": [{"url": "https://example.org", "content": "private result"}],
             "report": "private report", "passages": {"p1": "private passage"}}})
         async def collect():
-            return [frame async for frame in research._events("job-1", "u-1", None)]
+            return [frame async for frame in research._events("job-1", None)]
         with mock.patch.object(research, "repository", self.repo):
             frames = asyncio.run(collect())
         self.assertEqual(len(frames), 1)
@@ -166,7 +165,7 @@ class ResearchRouteTests(unittest.TestCase):
     def test_sse_last_event_id_suppresses_unchanged_terminal(self):
         self.repo.owned.update(status="done", updated_at="stamp")
         async def collect():
-            return [frame async for frame in research._events("job-1", "u-1", "stamp:done")]
+            return [frame async for frame in research._events("job-1", "stamp:done")]
         with mock.patch.object(research, "repository", self.repo):
             self.assertEqual(asyncio.run(collect()), [])
 

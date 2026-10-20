@@ -1,0 +1,195 @@
+"""Adapter Anthropic Messages API (Claude)."""
+
+from __future__ import annotations
+
+import json
+from typing import Any, Callable, Iterator, Optional
+
+import httpx
+
+from providers.base import (
+    TOOL_MODE_ANY,
+    TOOL_MODE_NONE,
+    Delta,
+    GenerateResult,
+    ProviderAdapter,
+    TurnRequest,
+)
+from providers.common import (
+    DEFAULT_TIMEOUT_SECONDS,
+    build_client,
+    iter_sse,
+    map_transport_error,
+    pair_tool_ids,
+    parse_structured,
+    raise_for_status,
+    schema_dict,
+    telemetry_chunk,
+)
+from providers.messages import Message, Part, text_part, tool_call_part
+
+API_VERSION = "2023-06-01"
+DEFAULT_MAX_TOKENS = 4096  # Messages API mewajibkan max_tokens
+STRUCTURED_TOOL = "respond_json"  # keluaran terstruktur dipaksa lewat satu tool, karena API tidak punya response_format
+
+
+def to_anthropic_messages(messages: list[Message]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    for msg in pair_tool_ids(messages):
+        blocks: list[dict[str, Any]] = []
+        for p in msg["parts"]:
+            kind = p["type"]
+            if kind == "text":
+                if p.get("text"):
+                    blocks.append({"type": "text", "text": p["text"]})
+            elif kind == "inline":
+                block_type = "image" if p["mime_type"].startswith("image/") else "document"
+                blocks.append({"type": block_type, "source": {"type": "base64", "media_type": p["mime_type"], "data": p["data"]}})
+            elif kind == "file":
+                raise ValueError("rujukan file khusus provider (Gemini Files) tidak didukung adapter ini; kirim inline")
+            elif kind == "tool_call":
+                blocks.append({"type": "tool_use", "id": p["id"], "name": p["name"], "input": p.get("args") or {}})
+            elif kind == "tool_result":
+                blocks.append({"type": "tool_result", "tool_use_id": p["id"], "content": json.dumps(p.get("response") or {}, ensure_ascii=False)})
+        if not blocks:
+            continue
+        # tool_result harus mendahului teks dalam pesan user yang sama.
+        blocks.sort(key=lambda b: 0 if b["type"] == "tool_result" else 1)
+        role = "assistant" if msg["role"] == "assistant" else "user"
+        if out and out[-1]["role"] == role:  # API menuntut peran bergantian
+            out[-1]["content"].extend(blocks)
+        else:
+            out.append({"role": role, "content": blocks})
+    return out
+
+
+class AnthropicAdapter(ProviderAdapter):
+    name = "anthropic"
+
+    def __init__(
+        self,
+        api_key_getter: Callable[[], Optional[str]],
+        base_url: str = "https://api.anthropic.com",
+        client: Optional[httpx.Client] = None,
+        timeout: float = DEFAULT_TIMEOUT_SECONDS,
+    ) -> None:
+        self.base_url = base_url.rstrip("/")
+        self._api_key_getter = api_key_getter
+        self._client = client
+        self._timeout = timeout
+
+    def _headers(self) -> dict[str, str]:
+        return {"content-type": "application/json", "anthropic-version": API_VERSION, "x-api-key": self._api_key_getter() or ""}
+
+    def _body(self, request: TurnRequest, stream: bool) -> dict[str, Any]:
+        body: dict[str, Any] = {
+            "model": request.model,
+            "max_tokens": request.max_output_tokens or DEFAULT_MAX_TOKENS,
+            "messages": to_anthropic_messages(request.messages),
+            "stream": stream,
+        }
+        if request.system_instruction:
+            body["system"] = request.system_instruction
+        if request.temperature is not None:
+            body["temperature"] = request.temperature
+        tools = [
+            {"name": d.name, "description": d.description, "input_schema": d.json_schema}
+            for tool in (request.tools or [])
+            for d in tool.function_declarations
+        ]
+        if request.response_schema is not None:
+            tools.append({"name": STRUCTURED_TOOL, "description": "Kirim jawaban akhir sebagai JSON sesuai skema.", "input_schema": schema_dict(request.response_schema)})
+            body["tool_choice"] = {"type": "tool", "name": STRUCTURED_TOOL}
+        elif tools:
+            if request.tool_mode == TOOL_MODE_NONE:
+                body["tool_choice"] = {"type": "none"}
+            elif request.tool_mode == TOOL_MODE_ANY:
+                names = request.allowed_tools or []
+                body["tool_choice"] = {"type": "tool", "name": names[0]} if len(names) == 1 else {"type": "any"}
+            else:
+                body["tool_choice"] = {"type": "auto"}
+        if tools:
+            body["tools"] = tools
+        return body
+
+    def generate(self, request: TurnRequest) -> GenerateResult:
+        client = build_client(self._client, self._timeout)
+        try:
+            response = client.post(f"{self.base_url}/v1/messages", json=self._body(request, stream=False), headers=self._headers())
+        except httpx.HTTPError as exc:
+            raise map_transport_error(exc) from exc
+        raise_for_status(response)
+        data = response.json()
+        texts: list[str] = []
+        calls: list[Part] = []
+        parsed: Any = None
+        for block in data.get("content") or []:
+            if block.get("type") == "text":
+                texts.append(block.get("text", ""))
+            elif block.get("type") == "tool_use":
+                if block.get("name") == STRUCTURED_TOOL and request.response_schema is not None:
+                    parsed = parse_structured(request.response_schema, json.dumps(block.get("input") or {}))
+                else:
+                    calls.append(tool_call_part(block["name"], block.get("input") or {}, block.get("id")))
+        usage = data.get("usage") or {}
+        raw = telemetry_chunk(data.get("model"), usage.get("input_tokens"), usage.get("output_tokens"), data.get("stop_reason"))
+        return GenerateResult(text="".join(texts), tool_calls=calls, raw=raw, parsed=parsed)
+
+    def stream(self, request: TurnRequest) -> Iterator[Delta]:
+        client = build_client(self._client, self._timeout)
+        blocks: dict[int, dict[str, Any]] = {}
+        model: Optional[str] = None
+        input_tokens = output_tokens = None
+        stop_reason: Optional[str] = None
+        try:
+            with client.stream("POST", f"{self.base_url}/v1/messages", json=self._body(request, stream=True), headers=self._headers()) as response:
+                raise_for_status(response)
+                for event_name, data in iter_sse(response):
+                    event = json.loads(data)
+                    kind = event.get("type") or event_name
+                    if kind == "message_start":
+                        message = event.get("message") or {}
+                        model = message.get("model")
+                        input_tokens = (message.get("usage") or {}).get("input_tokens")
+                    elif kind == "content_block_start":
+                        block = event.get("content_block") or {}
+                        blocks[event["index"]] = {"type": block.get("type"), "id": block.get("id"), "name": block.get("name"), "text": "", "json": ""}
+                    elif kind == "content_block_delta":
+                        delta = event.get("delta") or {}
+                        slot = blocks.setdefault(event["index"], {"type": "text", "id": None, "name": None, "text": "", "json": ""})
+                        if delta.get("type") == "text_delta":
+                            slot["text"] += delta.get("text", "")
+                            yield Delta(text=delta.get("text", ""), raw=telemetry_chunk(model))
+                        elif delta.get("type") == "input_json_delta":
+                            slot["json"] += delta.get("partial_json", "")
+                    elif kind == "message_delta":
+                        stop_reason = (event.get("delta") or {}).get("stop_reason") or stop_reason
+                        output_tokens = (event.get("usage") or {}).get("output_tokens", output_tokens)
+                    elif kind == "error":
+                        error = event.get("error") or {}
+                        raise ProviderErrorFromEvent.build(error)
+        except httpx.HTTPError as exc:
+            raise map_transport_error(exc) from exc
+        parts: list[Part] = []
+        for _, slot in sorted(blocks.items()):
+            if slot["type"] == "text" and slot["text"]:
+                parts.append(text_part(slot["text"]))
+            elif slot["type"] == "tool_use":
+                try:
+                    args = json.loads(slot["json"]) if slot["json"] else {}
+                except ValueError:
+                    args = {}
+                parts.append(tool_call_part(slot["name"], args if isinstance(args, dict) else {}, slot["id"]))
+        yield Delta(parts=parts, raw=telemetry_chunk(model, input_tokens, output_tokens, stop_reason))
+
+
+class ProviderErrorFromEvent:
+    """Galat di tengah stream (``event: error``) dipetakan ke ``ProviderError`` (overloaded -> 529/transient)."""
+
+    @staticmethod
+    def build(error: dict[str, Any]):
+        from providers.errors import ProviderError
+
+        kind = error.get("type", "")
+        status = {"overloaded_error": 529, "rate_limit_error": 429, "api_error": 500}.get(kind)
+        return ProviderError(f"{kind}: {str(error.get('message', ''))[:200]}", status=status, kind="transient" if status in (500, 529) else None)

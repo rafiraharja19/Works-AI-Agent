@@ -150,23 +150,23 @@ class SaveNotesTests(unittest.TestCase):
         self.mid = db.insert("messages", {"conversation_id": self.cid, "role": "assistant", "content": "x"})["id"]
 
     def test_upserts_with_conflict_key(self):
-        self.assertTrue(en.save_notes(self.mid, "u1", [{"id": "n1"}]))
-        self.assertTrue(en.save_notes(self.mid, "u1", [{"id": "n2", "body": "isi \u00e9"}]))
+        self.assertTrue(en.save_notes(self.mid, [{"id": "n1"}]))
+        self.assertTrue(en.save_notes(self.mid, [{"id": "n2", "body": "isi \u00e9"}]))
         rows = self.db.rows("SELECT * FROM message_explain_notes")
         self.assertEqual(len(rows), 1)
         self.assertEqual((rows[0]["message_id"], rows[0]["notes"]), (self.mid, [{"id": "n2", "body": "isi \u00e9"}]))
 
     def test_failure_is_swallowed_and_empty_skips(self):
-        self.assertFalse(en.save_notes("pesan-tidak-ada", "u1", [{"id": "n1"}]))  # FK ke messages gagal -> fail-open
-        self.assertFalse(en.save_notes(self.mid, "u1", []))
-        self.assertFalse(en.save_notes("", "u1", [{"id": "n1"}]))
+        self.assertFalse(en.save_notes("pesan-tidak-ada", [{"id": "n1"}]))  # FK ke messages gagal -> fail-open
+        self.assertFalse(en.save_notes(self.mid, []))
+        self.assertFalse(en.save_notes("", [{"id": "n1"}]))
         self.assertEqual(self.db.scalar("SELECT count(*) FROM message_explain_notes"), 0)
 
     def test_oversized_notes_are_rejected_without_raising(self):
-        self.assertFalse(en.save_notes(self.mid, "u1", [{"body": "x" * 70000}]))
+        self.assertFalse(en.save_notes(self.mid, [{"body": "x" * 70000}]))
 
     def test_notes_disappear_with_their_message(self):
-        en.save_notes(self.mid, "u1", [{"id": "n1"}])
+        en.save_notes(self.mid, [{"id": "n1"}])
         self.db.execute("DELETE FROM messages WHERE id = ?", (self.mid,))
         self.assertEqual(self.db.scalar("SELECT count(*) FROM message_explain_notes"), 0)
 

@@ -52,7 +52,7 @@ class AskUserGuidanceTests(unittest.TestCase):
     def test_tool_declaration_keeps_original_shape(self):
         # Phase 151: `description` opsi dijadikan required (Phase 146) membuat model meratakan struktur `questions` pada
         # pipeline asli; deklarasi dikembalikan ke bentuk awal dan kedalaman diatur lewat blok prompt.
-        params = ASK_USER_QUESTION.parameters.model_dump(exclude_none=True)
+        params = ASK_USER_QUESTION.json_schema
         option_schema = params["properties"]["questions"]["items"]["properties"]["options"]["items"]
         self.assertEqual(option_schema["required"], ["label"])
 

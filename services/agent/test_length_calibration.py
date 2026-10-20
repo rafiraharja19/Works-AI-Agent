@@ -29,7 +29,7 @@ _ADDITIONAL_DETAILED_MESSAGES = (
 
 def _plan(message: str, *, complexity: str = "LOW") -> ResponsePlan:
     route = RouteResult(
-        intent="general", complexity=complexity, needs_works_data=False, model="m"
+        intent="general", complexity=complexity, model="m"
     )
     return build_response_plan(message, route)
 

@@ -21,7 +21,6 @@ from chat_pipeline import stream_response
 import storage_utils
 from schemas import ContextResult, ImageArtifact, RouteResult
 
-USER = str(uuid.UUID(int=1))
 CONVERSATION = str(uuid.UUID(int=10))
 
 
@@ -40,7 +39,7 @@ class FilesDirTestCase(unittest.TestCase):
 
 class UploadTests(FilesDirTestCase):
     def test_saved_conversation_returns_url_and_exact_stored_path(self) -> None:
-        url, path = storage_utils.upload_ai_generated_image(USER, CONVERSATION, b"png")
+        url, path = storage_utils.upload_ai_generated_image(CONVERSATION, b"png")
         self.assertEqual(path.split("/")[:2], ["ai-generated", CONVERSATION])
         self.assertTrue(path.endswith(".png"))
         uuid.UUID(path.split("/")[2][:-4])
@@ -49,12 +48,12 @@ class UploadTests(FilesDirTestCase):
         self.assertEqual(ImageArtifact(url=url, storage_path=path).model_dump()["storage_path"], path)
 
     def test_incognito_uses_its_own_folder(self) -> None:
-        _, path = storage_utils.upload_ai_generated_image(USER, None, b"png")
+        _, path = storage_utils.upload_ai_generated_image(None, b"png")
         self.assertEqual(path.split("/")[:2], ["ai-generated", "incognito"])
         uuid.UUID(path.split("/")[2][:-4])
 
     def test_non_png_content_type_uses_bin_extension(self) -> None:
-        _, path = storage_utils.upload_ai_generated_image(USER, CONVERSATION, b"x", content_type="image/webp")
+        _, path = storage_utils.upload_ai_generated_image(CONVERSATION, b"x", content_type="image/webp")
         self.assertTrue(path.endswith(".bin"))
 
     def test_invalid_retention_falls_back_to_24_hours(self) -> None:
@@ -65,12 +64,12 @@ class UploadTests(FilesDirTestCase):
             self.assertEqual(storage_utils.incognito_retention_hours(), 6)
 
     def test_unique_uploads(self) -> None:
-        paths = {storage_utils.upload_ai_generated_image(USER, None, b"a")[1] for _ in range(5)}
+        paths = {storage_utils.upload_ai_generated_image(None, b"a")[1] for _ in range(5)}
         self.assertEqual(len(paths), 5)
 
     def test_write_failure_uses_http_exception(self) -> None:
         with mock.patch("builtins.open", side_effect=OSError("disk penuh")), self.assertRaises(HTTPException) as error:
-            storage_utils.upload_ai_generated_image(USER, CONVERSATION, b"png")
+            storage_utils.upload_ai_generated_image(CONVERSATION, b"png")
         self.assertEqual(error.exception.status_code, 502)
 
     def test_old_artifact_validates_and_optional_field_dump_matches_other_fields(self) -> None:
@@ -140,7 +139,7 @@ class ImageStreamTests(unittest.IsolatedAsyncioTestCase):
             saved.append(kwargs)
             return {"id": str(uuid.uuid4()), "created_at": "2026-10-07T12:00:00+00:00"}
 
-        route: RouteResult = RouteResult("GENERAL_CHAT", "LOW", False, "model-palsu", task_kind="IMAGE_GEN")
+        route: RouteResult = RouteResult("GENERAL_CHAT", "LOW", "model-palsu", task_kind="IMAGE_GEN")
         with ExitStack() as stack:
             stack.enter_context(mock.patch.dict(os.environ, {
                 "AI_CANARY_MODE": "all", "AI_IMAGE_INCOGNITO_RETENTION_HOURS": "6",
@@ -165,7 +164,7 @@ class ImageStreamTests(unittest.IsolatedAsyncioTestCase):
                 stack.enter_context(patch_main(name, replacement))
             frames: list[dict[str, Any]] = [json.loads(frame.strip()[5:]) async for frame in stream_response._stream_chat_response(
                 message="Buatkan gambar kucing", conversation={"id": conversation_id, "running_summary": None},
-                user_name="Uji", file_refs=[], file_context=None, current_user={"user_id": USER},
+                user_name="Uji", file_refs=[], file_context=None,
                 temporary_file_paths=[], incognito=conversation_id is None, client_history=[], protocol_version=protocol,
             )]
             if conversation_id is None:

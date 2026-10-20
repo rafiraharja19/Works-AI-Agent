@@ -14,7 +14,7 @@ from unittest import mock
 
 import httpx
 from google.genai import types
-from test_stream_offload import _MODEL, _RESUME_BODY, _USER, _frames, _pending, _stream_patches
+from test_stream_offload import _MODEL, _RESUME_BODY, _frames, _pending, _stream_patches
 from chat_pipeline import stream_response, resume_response
 from chat_pipeline.finalize import ResponseFinalizer
 import response_segments
@@ -26,7 +26,7 @@ from schemas import ContextResult, RouteResult
 _GENERATE = gemini_client.generate_agentic_stream
 _RESUME = gemini_client.resume_agentic_stream
 _MESSAGE = "Jelaskan diagram Mermaid alur cache dengan langkah rinci."
-_ROUTE = replace(RouteResult("GENERAL_CHAT", "LOW", False, _MODEL), routing_mode="adaptive")
+_ROUTE = replace(RouteResult("GENERAL_CHAT", "LOW", _MODEL), routing_mode="adaptive")
 _ENV = {"AI_ARTIFACT_TOOLS": "on", "AI_RESPONSE_OUTLINE": "false", "AI_DEPTH_POLICY": "rich", "AI_CAPABILITY_REPAIR": "false"}
 _DIAGRAM = {"title": "Alur cache", "mermaid": "flowchart TD\n A[Permintaan] --> B{Cache valid?}\n B -->|Ya| C[Hasil tersimpan]\n B -->|Tidak| D[Ambil sumber]"}
 _PROSE = "Diagram berikut memperlihatkan alur cache — periksa masa berlaku sebelum menggunakan hasil tersimpan. " * 7
@@ -230,9 +230,9 @@ class DrawingDiagramHookTests(unittest.IsolatedAsyncioTestCase):
         provider = _Provider([_call("render_diagram", _DIAGRAM, text="")])
         with mock.patch.object(gemini_client, "client", SimpleNamespace(models=provider)), mock.patch.object(gemini_client, "validate_render_call", wraps=artifact_tools.validate_call) as validate:
             iterator = gemini_client._run_agentic_loop(
-                sdk_contents=[types.Content(role="user", parts=[types.Part(text="Diagram")])],
+                messages=[{"role": "user", "parts": [{"type": "text", "text": "Diagram"}]}],
                 model=_MODEL, tools=[artifact_tools.tool_for(["diagram"])], tool_dispatcher=lambda *a, **kw: ({}, None),
-                user_id="u-test", system_instruction="Test", temperature=0.7, staged_operations=[],
+                system_instruction="Test", temperature=0.7, staged_operations=[],
             )
             self.assertEqual(next(iterator), ("__diagram_progress__", True))
             validate.assert_not_called()
@@ -310,7 +310,7 @@ class DrawingDiagramHookTests(unittest.IsolatedAsyncioTestCase):
                 pending["state"]["plan_summary"] = {"artifact_hint": ["diagram"]}
                 provider = _Provider([_call("render_diagram", _DIAGRAM)])
                 with _stream_patches({"generate_agentic_stream": _GENERATE, "resume_agentic_stream": _RESUME, "build_prompt": lambda **_: prompt, "classify_message": lambda **_: _ROUTE}), mock.patch.dict(os.environ, _ENV), mock.patch.object(gemini_client, "client", SimpleNamespace(models=provider)), mock.patch.object(gemini_client, "validate_render_call", wraps=artifact_tools.validate_call) as validate:
-                    generator = resume_response._stream_ask_user_response(pending, _RESUME_BODY["answers"], _USER) if resume else stream_response._stream_chat_response(message=_MESSAGE, conversation={"id": "conversation-1", "title": "Test"}, user_name="Test", file_refs=[], file_context=None, current_user=_USER, temporary_file_paths=[])
+                    generator = resume_response._stream_ask_user_response(pending, _RESUME_BODY["answers"]) if resume else stream_response._stream_chat_response(message=_MESSAGE, conversation={"id": "conversation-1", "title": "Test"}, user_name="Test", file_refs=[], file_context=None, temporary_file_paths=[])
                     while True:
                         frame = json.loads((await anext(generator))[5:])
                         if frame.get("stage") == "drawing_diagram":

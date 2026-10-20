@@ -13,7 +13,8 @@ import json
 import logging
 from account_memory import AccountMemory, enabled as account_memory_enabled, preferences_block_for
 from app_logging import _log_exception_frames
-from app_state import client
+import provider_router
+from gemini_client import client
 from chat_file_memory import (
     OPEN_FILE_TOOL,
     format_stored_files_block,
@@ -35,7 +36,7 @@ from chat_pipeline.helpers import (
 )
 from chat_pipeline.finalize import ResponseFinalizer, persist_response, terminal_frame
 from chat_pipeline.sse import _sse
-from config import TAVILY_API_KEY
+from web_search import tavily_configured
 from context_manager import FETCH_TURNS, build_context
 from conversation_status import STATUS_AWAITING_INPUT, STATUS_GENERATING, STATUS_IDLE, set_ai_status
 from conversation_summary import generate_summary_text, schedule_summary_refresh
@@ -82,6 +83,8 @@ from schemas import FileContext, ImageArtifact
 from secret_redaction import redact_secrets
 from storage_utils import upload_ai_generated_image
 from tools_ask_user_question import ASK_USER_QUESTION_TOOL
+import capabilities
+import memory_extract
 from tools_calculator import CALCULATOR_TOOL
 from tools_reminders import PERSONAL_REMINDERS_TOOL
 from tools_web_search import WEB_SEARCH_TOOL
@@ -92,16 +95,16 @@ from web_search import trim_sources_for_ui
 logger = logging.getLogger(__name__)
 
 
-def _schedule_stream_idle(conversation_id: Optional[str], user_id: str) -> None:
+def _schedule_stream_idle(conversation_id: Optional[str]) -> None:
     """Jadwalkan status akhir tanpa menunggu I/O ketika generator sedang ditutup."""
     from functools import partial
 
     try:
         loop = asyncio.get_running_loop()
     except RuntimeError:
-        set_ai_status(conversation_id, user_id, STATUS_IDLE)
+        set_ai_status(conversation_id, STATUS_IDLE)
     else:
-        loop.run_in_executor(None, partial(set_ai_status, conversation_id, user_id, STATUS_IDLE))
+        loop.run_in_executor(None, partial(set_ai_status, conversation_id, STATUS_IDLE))
 
 
 async def _stream_chat_response(
@@ -110,7 +113,6 @@ async def _stream_chat_response(
     user_name: Optional[str],
     file_refs: list,
     file_context,
-    current_user: dict,
     temporary_file_paths: list,
     incognito: bool = False,
     client_history: Optional[list] = None,
@@ -138,7 +140,7 @@ async def _stream_chat_response(
     disengaja untuk mode ini, bukan bug.
     """
 
-    rollout_cohort = begin_rollout_request(current_user["user_id"])
+    rollout_cohort = begin_rollout_request()
     from contextlib import aclosing
     from stream_runtime import aiter_in_thread
 
@@ -154,24 +156,25 @@ async def _stream_chat_response(
     error_type = "response_error" if protocol_version >= 2 else "error"
     # Lampu status sidebar: incognito tidak punya baris percakapan (id None). Status akhir ditulis tepat sekali.
     status_conversation_id = None if incognito else conversation["id"]
-    status_user_id = current_user["user_id"]
     status_settled = False
 
     try:
-        await asyncio.to_thread(set_ai_status, status_conversation_id, status_user_id, STATUS_GENERATING, unread=False)
+        await asyncio.to_thread(set_ai_status, status_conversation_id, STATUS_GENERATING, unread=False)
         # id percakapan sejak frame pertama: klien perlu tahu id percakapan BARU sebelum stream selesai
         # (stream yang ditinggalkan pengguna harus bisa dipasang kembali). Incognito tidak punya id.
         yield _sse(
             {"type": "status", "stage": "routing", **({"conversation_id": status_conversation_id} if status_conversation_id else {})}
         )
         # Kebiasaan ringkas terpelajar (Phase 145); incognito tidak membaca riwayat apa pun.
-        prefers_brief = False if incognito else await asyncio.to_thread(prefers_brief_for_user, current_user["user_id"])
+        prefers_brief = False if incognito else await asyncio.to_thread(prefers_brief_for_user)
         route = classify_message(
             message=message,
             has_file=bool(file_refs),
             file_count=len(file_refs),
             prefers_brief=prefers_brief,
         )
+        if route.task_kind == "TEXT":
+            route = await provider_router.apply_role_override_async(route)  # opt-in: hanya bila `role_routes` berisi peran agent_step
         telemetry.record_route(route)
         side_redirect = side_chat_mode and (side_chat.needs_main_chat(message) or route.task_kind == "IMAGE_GEN")
 
@@ -217,7 +220,7 @@ async def _stream_chat_response(
 
         # Ingatan file: daftar file tersimpan percakapan ini (bukan incognito).
         stored_files = (
-            await asyncio.to_thread(list_conversation_files, current_user["user_id"], conversation["id"]) if not incognito else []
+            await asyncio.to_thread(list_conversation_files, conversation["id"]) if not incognito else []
         )
         file_resolution = prepare_file_turn(file_context, message)
         file_info = (
@@ -230,7 +233,8 @@ async def _stream_chat_response(
             else None
         )
         # Memori akun: True hanya bila blok preferensi benar-benar disuntikkan ke prompt jawaban ini.
-        account_preferences_text = "" if incognito else await asyncio.to_thread(preferences_block_for, current_user["user_id"])
+        account_preferences_text = "" if incognito else await asyncio.to_thread(preferences_block_for)
+        caps = await asyncio.to_thread(capabilities.gather, message, not incognito)
         memory_used = bool(account_preferences_text.strip())
         prompt = build_prompt(
             message=message,
@@ -240,8 +244,10 @@ async def _stream_chat_response(
             file_context=file_context,
             stored_files_text=format_stored_files_block(stored_files),
             account_preferences_text=account_preferences_text,
-            web_search_available=bool(TAVILY_API_KEY),
+            web_search_available=tavily_configured(),
         )
+        if caps.skills_block:
+            prompt = dataclasses.replace(prompt, system_instruction=prompt.system_instruction + chr(10) * 2 + caps.skills_block)
         calc_tool_mode = (
             calc_model.tool_enabled() and "calc.interactive" in getattr(prompt, "prompt_modules", ()) and not side_chat_mode
         )
@@ -271,7 +277,6 @@ async def _stream_chat_response(
             if upload_candidates:
                 try:
                     stored_attachments = await asyncio.to_thread(store_chat_files,
-                        user_id=current_user["user_id"],
                         conversation_id=conversation["id"],
                         candidates=upload_candidates,
                         on_stored=lambda entry, data: schedule_digest(
@@ -296,7 +301,7 @@ async def _stream_chat_response(
             if conversation.get("archived"):
                 # Phase 284 M5: mengirim pesan memulihkan percakapan terarsip (best-effort, tidak menggagalkan chat).
                 try:
-                    await asyncio.to_thread(unarchive_conversation, conversation["id"], current_user["user_id"])
+                    await asyncio.to_thread(unarchive_conversation, conversation["id"])
                 except Exception as exc:
                     logger.warning(f"pemulihan arsip dilewati: {type(exc).__name__}")
             if stored_attachments:
@@ -309,7 +314,7 @@ async def _stream_chat_response(
                 try:
                     saved_preferences = await asyncio.to_thread(
                         lambda: AccountMemory().auto_save(
-                            current_user["user_id"], message, conversation["id"], user_message["id"]
+                            message, conversation["id"], user_message["id"]
                         )
                     )
                     for saved in saved_preferences:
@@ -348,7 +353,6 @@ async def _stream_chat_response(
                     detail="Pembuatan gambar sedang tidak tersedia. Coba lagi beberapa saat lagi.",
                 ) from None
             image_upload = await asyncio.to_thread(upload_ai_generated_image,
-                user_id=current_user["user_id"],
                 conversation_id=conversation["id"],
                 data=image_bytes,
             )
@@ -396,6 +400,7 @@ async def _stream_chat_response(
                 agentic_tools = [WEB_SEARCH_TOOL, CALCULATOR_TOOL]
             elif not incognito:
                 agentic_tools.append(ASK_USER_QUESTION_TOOL)
+                agentic_tools.extend(caps.tools())  # memori, skill, file/shell lokal (persetujuan), server MCP
                 if stored_files:
                     agentic_tools.append(OPEN_FILE_TOOL)
             if calc_tool_mode:
@@ -418,7 +423,6 @@ async def _stream_chat_response(
                     # Repair tidak pernah memakai tool berefek samping (pengingat/ruang/berkas/tanya user).
                     tools=readonly_tools if only_readonly_tools else agentic_tools,
                     tool_dispatcher=_make_agentic_dispatcher(message, route.task_risk, calc_session),
-                    user_id=current_user["user_id"],
                     file_refs=file_refs,
                     telemetry=telemetry,
                     max_output_tokens=route.max_output_tokens,
@@ -440,7 +444,7 @@ async def _stream_chat_response(
                 calculation=route.needs_calculation,
                 plan=getattr(prompt, "response_plan", None),
                 currentness=route.currentness,
-                web_expected=bool(TAVILY_API_KEY),
+                web_expected=tavily_configured(),
                 file_info=file_info,
             ))) as agentic_items:
                 async for item in agentic_items:
@@ -484,7 +488,7 @@ async def _stream_chat_response(
                             "risk": route.task_risk,
                             "calculation": route.needs_calculation,
                             "currentness": route.currentness,
-                            "web_expected": bool(TAVILY_API_KEY),
+                            "web_expected": tavily_configured(),
                             "file_info": file_info,
                         }
                         response_plan = getattr(prompt, "response_plan", None)
@@ -513,13 +517,12 @@ async def _stream_chat_response(
                             yield _sse(event)
                         pending_id = await asyncio.to_thread(save_pending_tool_call,
                             # Stage diagram live is closed before the pause card is emitted.
-                            user_id=current_user["user_id"],
                             conversation_id=conversation["id"],
                             tool_name=paused_tool_name,
                             state=resumable_state,
                         )
                         telemetry.mark_paused()
-                        await asyncio.to_thread(set_ai_status, status_conversation_id, status_user_id, STATUS_AWAITING_INPUT)
+                        await asyncio.to_thread(set_ai_status, status_conversation_id, STATUS_AWAITING_INPUT)
                         status_settled = True
                         yield _sse({
                             "type": "ask_user_question",
@@ -652,7 +655,6 @@ async def _stream_chat_response(
                 assistant_created_at = assistant_message.get("created_at")
                 schedule_summary_refresh(
                     conversation,
-                    current_user["user_id"],
                     fetch_fn=lambda cid, limit: get_recent_messages(conversation_id=cid, limit=limit),
                     save_fn=save_conversation_summary,
                     generate_fn=generate_summary_text,
@@ -664,7 +666,7 @@ async def _stream_chat_response(
                 _log_exception_frames()
 
         # Jawaban sudah final: idle + belum dibaca. Ditulis SEBELUM frame done (dan chip/judul yang bisa lambat).
-        await asyncio.to_thread(set_ai_status, status_conversation_id, status_user_id, STATUS_IDLE, unread=not save_failed)
+        await asyncio.to_thread(set_ai_status, status_conversation_id, STATUS_IDLE, unread=not save_failed)
         status_settled = True
 
         yield _sse(terminal_frame(protocol_version, {
@@ -680,7 +682,7 @@ async def _stream_chat_response(
             "web_sources": web_sources,
             "images": images,
             "message": clean_message,
-            "file_uris": [file_uri_tokens.sign(current_user["user_id"], getattr(ref, "uri", None)) for ref in file_refs] if file_refs else [],
+            "file_uris": [file_uri_tokens.sign(getattr(ref, "uri", None)) for ref in file_refs] if file_refs else [],
             "save_failed": save_failed,
         }, include_v1_protocol_fields=True))
         telemetry.mark_final(clean_message)
@@ -734,9 +736,13 @@ async def _stream_chat_response(
                 notes = []
             if notes:
                 await asyncio.to_thread(
-                    explain_notes.save_notes, assistant_message_id, current_user["user_id"], notes
+                    explain_notes.save_notes, assistant_message_id, notes
                 )
                 yield _sse({"type": "explain_notes", "message_id": assistant_message_id, "notes": notes})
+
+        if not incognito and not save_failed and memory_extract.enabled():
+            # Opt-in (AGENT_MEMORY_EXTRACT): ekstraksi memori setelah giliran selesai; gagal = diam.
+            await asyncio.to_thread(memory_extract.extract_and_store, message, clean_message, conversation_id=conversation["id"])
 
         if (
             not incognito
@@ -789,7 +795,7 @@ async def _stream_chat_response(
             pending_explain.cancel()
         if not status_settled:
             # Error / batal / koneksi putus: jadwalkan IDLE tanpa menunggu I/O saat penutupan.
-            _schedule_stream_idle(status_conversation_id, status_user_id)
+            _schedule_stream_idle(status_conversation_id)
         telemetry.emit()
         for path in temporary_file_paths:
             cleanup_temp_file(path)
@@ -817,7 +823,6 @@ def _prepare_chat_stream(
     user_name: str,
     repair_hint: Optional[str],
     x_response_protocol: Optional[str],
-    current_user: dict,
     regenerate_of: Optional[str] = None,
     edit_of: Optional[str] = None,
     side_chat_of: Optional[str] = None,
@@ -866,7 +871,7 @@ def _prepare_chat_stream(
 
     try:
         parsed_file_references = [
-            file_uri_tokens.verify(current_user["user_id"], reference) for reference in parsed_file_references
+            file_uri_tokens.verify(reference) for reference in parsed_file_references
         ]
     except file_uri_tokens.InvalidFileReference:
         raise HTTPException(status_code=400, detail="Referensi berkas tidak valid. Unggah ulang berkasnya.") from None
@@ -876,7 +881,7 @@ def _prepare_chat_stream(
     conversation: dict = {"id": None, "running_summary": None}
     if side_chat_mode:
         # /btw: kepemilikan dicek dulu; konteks = jalur induk sampai anchor + riwayat side chat. Tanpa penulisan apa pun.
-        get_or_create_conversation(conversation_id=side_chat_of, user_id=current_user["user_id"])
+        get_or_create_conversation(conversation_id=side_chat_of)
         if tree_mode_enabled() and side_anchor:
             parent_rows = get_path_to_message(side_chat_of, side_anchor)
             parent_history = [
@@ -896,7 +901,6 @@ def _prepare_chat_stream(
             # Cek kepemilikan sebelum berkas di-resolve atau diunggah.
             conversation = get_or_create_conversation(
                 conversation_id=conversation_id,
-                user_id=current_user["user_id"],
             )
 
     tree_requested = bool(regenerate_of or edit_of)
@@ -914,10 +918,10 @@ def _prepare_chat_stream(
         tree_expected_leaf_id = conversation.get("active_leaf_id")
         tree_context_leaf_id = tree_parent_id
         if regenerate_of:
-            target = get_owned_message(conversation["id"], regenerate_of, current_user["user_id"])
+            target = get_owned_message(conversation["id"], regenerate_of)
             if target.get("role") != "assistant" or not target.get("parent_id"):
                 raise HTTPException(status_code=422, detail={"code": "invalid_branch_target", "message": "regenerate_of harus menunjuk jawaban asisten bercabang."})
-            parent = get_owned_message(conversation["id"], target["parent_id"], current_user["user_id"])
+            parent = get_owned_message(conversation["id"], target["parent_id"])
             if parent.get("role") != "user":
                 raise HTTPException(status_code=422, detail={"code": "invalid_branch_target", "message": "Jawaban target tidak memiliki pesan pengguna sebagai induk."})
             tree_operation = "regenerate"
@@ -931,7 +935,7 @@ def _prepare_chat_stream(
             message = str(parent.get("content") or "")
             skip_user_persist = True
         elif edit_of:
-            target = get_owned_message(conversation["id"], edit_of, current_user["user_id"])
+            target = get_owned_message(conversation["id"], edit_of)
             if target.get("role") != "user":
                 raise HTTPException(status_code=422, detail={"code": "invalid_branch_target", "message": "edit_of harus menunjuk pesan pengguna."})
             tree_operation = "edit"
@@ -983,7 +987,6 @@ def _prepare_chat_stream(
             # Percakapan baru hanya dibuat setelah seluruh berkas siap dibaca.
             conversation = get_or_create_conversation(
                 conversation_id=None,
-                user_id=current_user["user_id"],
             )
 
         return dict(
@@ -992,7 +995,6 @@ def _prepare_chat_stream(
             user_name=user_name,
             file_refs=uploaded_file_refs,
             file_context=file_context,
-            current_user=current_user,
             temporary_file_paths=temporary_file_paths,
             incognito=is_incognito,
             client_history=client_history,

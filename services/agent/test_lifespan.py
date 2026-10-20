@@ -149,21 +149,41 @@ class LifespanTests(unittest.TestCase):
         entrypoint: ast.stmt = source.body[-1]
         self.assertIsInstance(entrypoint, ast.If)
         code = compile(ast.Module(body=[entrypoint], type_ignores=[]), main.__file__, "exec")
-        cases: tuple[tuple[dict[str, str], str, int, bool], ...] = (
-            ({}, "127.0.0.1", 8000, False),
-            ({"HOST": "0.0.0.0", "PORT": "9012", "UVICORN_RELOAD": "1"}, "0.0.0.0", 9012, True),
-            ({"UVICORN_RELOAD": "0"}, "127.0.0.1", 8000, False),
-            ({"RENDER": "true"}, "0.0.0.0", 8000, False),
-            ({"RENDER": "true", "HOST": "127.0.0.1"}, "127.0.0.1", 8000, False),
-            ({"UVICORN_RELOAD": "true"}, "127.0.0.1", 8000, False),
-            ({"UVICORN_RELOAD": " 1 "}, "127.0.0.1", 8000, False),
+        namespace = {
+            "__name__": "__main__",
+            "os": os,
+            "configured_token": main.configured_token,
+            "local_access_disabled": main.local_access_disabled,
+        }
+        token = {"WORKS_API_TOKEN": "t"}
+        # Host selalu loopback: HOST dan RENDER tidak lagi berpengaruh.
+        cases: tuple[tuple[dict[str, str], int, bool], ...] = (
+            ({}, 8000, False),
+            ({"HOST": "0.0.0.0", "PORT": "9012", "UVICORN_RELOAD": "1"}, 9012, True),
+            ({"RENDER": "true"}, 8000, False),
+            ({"UVICORN_RELOAD": "true"}, 8000, False),
+            ({"UVICORN_RELOAD": " 1 "}, 8000, False),
         )
-        for environment, host, port, reload in cases:
+        for environment, port, reload in cases:
             with self.subTest(environment=environment), mock.patch.dict(
-                os.environ, {**_OFFLINE_ENV, **environment}, clear=True
+                os.environ, {**_OFFLINE_ENV, **token, **environment}, clear=True
             ), mock.patch("uvicorn.run") as run:
-                exec(code, {"__name__": "__main__", "os": os})
-                run.assert_called_once_with("main:app", host=host, port=port, reload=reload)
+                exec(code, dict(namespace))
+                run.assert_called_once_with("main:app", host="127.0.0.1", port=port, reload=reload)
+
+    def test_main_menolak_berjalan_tanpa_token(self) -> None:
+        source: ast.Module = ast.parse(Path(main.__file__).read_text(encoding="utf-8"))
+        code = compile(ast.Module(body=[source.body[-1]], type_ignores=[]), main.__file__, "exec")
+        namespace = {
+            "__name__": "__main__",
+            "os": os,
+            "configured_token": main.configured_token,
+            "local_access_disabled": main.local_access_disabled,
+        }
+        with mock.patch.dict(os.environ, dict(_OFFLINE_ENV), clear=True), mock.patch("uvicorn.run") as run:
+            with self.assertRaises(SystemExit):
+                exec(code, namespace)
+            run.assert_not_called()
 
 
 if __name__ == "__main__":

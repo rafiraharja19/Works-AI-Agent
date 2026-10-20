@@ -32,35 +32,35 @@ class HelperTests(unittest.TestCase):
         return self.db.row("SELECT ai_status, unread, updated_at FROM conversations WHERE id = ?", (self.cid,))
 
     def test_writes_status_and_unread(self):
-        self.assertTrue(cs.set_ai_status(self.cid, "u1", cs.STATUS_GENERATING, unread=True))
+        self.assertTrue(cs.set_ai_status(self.cid, cs.STATUS_GENERATING, unread=True))
         row = self.state()
         self.assertEqual((row["ai_status"], row["unread"]), ("generating", True))
 
     def test_unread_omitted_when_none(self):
-        cs.set_ai_status(self.cid, "u1", cs.STATUS_GENERATING, unread=True)
-        cs.set_ai_status(self.cid, "u1", cs.STATUS_IDLE)
+        cs.set_ai_status(self.cid, cs.STATUS_GENERATING, unread=True)
+        cs.set_ai_status(self.cid, cs.STATUS_IDLE)
         row = self.state()
         self.assertEqual((row["ai_status"], row["unread"]), ("idle", True))
 
     def test_status_change_does_not_move_conversation_in_the_sidebar(self):
         self.db.execute("UPDATE conversations SET title = 'judul' WHERE id = ?", (self.cid,))
         before = self.state()["updated_at"]
-        cs.set_ai_status(self.cid, "u1", cs.STATUS_GENERATING, unread=False)
-        cs.set_ai_status(self.cid, "u1", cs.STATUS_IDLE, unread=True)
+        cs.set_ai_status(self.cid, cs.STATUS_GENERATING, unread=False)
+        cs.set_ai_status(self.cid, cs.STATUS_IDLE, unread=True)
         self.assertEqual(self.state()["updated_at"], before)
 
     def test_incognito_has_no_conversation_so_no_write(self):
-        self.assertFalse(cs.set_ai_status(None, "u1", cs.STATUS_GENERATING))
+        self.assertFalse(cs.set_ai_status(None, cs.STATUS_GENERATING))
         self.assertEqual(self.db.scalar("SELECT count(*) FROM conversations WHERE ai_status <> 'idle'"), 0)
 
     def test_unknown_conversation_reports_false(self):
-        self.assertFalse(cs.set_ai_status("tidak-ada", "u1", cs.STATUS_IDLE))
+        self.assertFalse(cs.set_ai_status("tidak-ada", cs.STATUS_IDLE))
 
     def test_invalid_status_fails_softly_and_never_raises(self):
-        self.assertFalse(cs.set_ai_status(self.cid, "u1", "bukan-status"))
+        self.assertFalse(cs.set_ai_status(self.cid, "bukan-status"))
         self.assertEqual(self.state()["ai_status"], "idle")
         with mock.patch.object(cs.db, "execute", side_effect=RuntimeError("db mati")):
-            self.assertFalse(cs.set_ai_status(self.cid, "u1", cs.STATUS_IDLE))
+            self.assertFalse(cs.set_ai_status(self.cid, cs.STATUS_IDLE))
 
     def test_stale_reset_sweeps_old_generating_rows_and_returns_count(self):
         stale, fresh = self.cid, self.db.insert("conversations", {})["id"]
@@ -113,7 +113,7 @@ def _chat_patches(calls, stream, insert):
         patch_main("insert_message", insert),
         patch_main("_maybe_generate_title", lambda **k: None),
         patch_main("save_pending_tool_call", lambda **k: "pending-1"),
-        patch_main("set_ai_status", lambda cid, uid, status, unread=None, client=None: calls.append((cid, status, unread))),
+        patch_main("set_ai_status", lambda cid, status, unread=None, client=None: calls.append((cid, status, unread))),
         mock.patch.dict(os.environ, {"AI_CANARY_MODE": "all"}),
     ]
 
@@ -130,7 +130,6 @@ def run_chat(stream, incognito=False, close_after=None, insert=None):
             user_name="Uji",
             file_refs=[],
             file_context=None,
-            current_user={"user_id": "u1"},
             temporary_file_paths=[],
             incognito=incognito,
             client_history=[] if incognito else None,
@@ -184,13 +183,13 @@ class ChatStreamStatusTests(unittest.TestCase):
 
         calls = []
         patches = _chat_patches(calls, _answer_stream, insert)
-        patches[-2] = patch_main("set_ai_status", lambda cid, uid, status, unread=None, client=None: order.append(status)
+        patches[-2] = patch_main("set_ai_status", lambda cid, status, unread=None, client=None: order.append(status)
         )
 
         async def collect():
             async for raw in stream_response._stream_chat_response(
                 message="halo", conversation={"id": "c1", "running_summary": None}, user_name="Uji", file_refs=[],
-                file_context=None, current_user={"user_id": "u1"}, temporary_file_paths=[], protocol_version=1,
+                file_context=None,temporary_file_paths=[], protocol_version=1,
             ):
                 if '"type": "done"' in raw or '"type":"done"' in raw:
                     order.append("done-frame")
@@ -249,7 +248,7 @@ def run_resume(resume, insert=None, close_after=None):
         return "pending-2"
 
     def finalize_pending(
-        _user_id, conversation_id, _pending_id, _attempt_id, _expected_leaf,
+        conversation_id, _pending_id, _attempt_id, _expected_leaf,
         message, receipt, unread=True,
     ):
         row = (insert or (lambda **kw: {"id": "m-2"}))(
@@ -272,7 +271,7 @@ def run_resume(resume, insert=None, close_after=None):
         patch_main("touch_conversation", lambda *a, **k: None),
         patch_main("save_pending_tool_call", save_pending),
         patch_main("finalize_pending_tool_call", finalize_pending),
-        patch_main("set_ai_status", lambda cid, uid, status, unread=None, client=None: calls.append((cid, status, unread))),
+        patch_main("set_ai_status", lambda cid, status, unread=None, client=None: calls.append((cid, status, unread))),
     ]
 
     async def collect():
@@ -285,7 +284,6 @@ def run_resume(resume, insert=None, close_after=None):
                 "state": {"model": "m", "contents": []},
             },
             answers=[{"question": "Pilih?", "selected": ["A"]}],
-            current_user={"user_id": "u1"},
         )
         try:
             async for raw in gen:

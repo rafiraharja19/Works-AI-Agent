@@ -4,12 +4,12 @@ Dokumentasi interaktif (`/docs`, `/redoc`, `/openapi.json`) mati di produksi sec
 otomatis FastAPI `/docs`, `/redoc`, `/openapi.json`) tercatat di sini sebagai `METHOD /path`. Perubahan endpoint → perbarui tabel ini
 dan [error-handling.md](error-handling.md).
 
-Semua endpoint di bawah memakai `Authorization: Bearer <access_token Supabase>` kecuali ditandai publik. Batas body: unggahan chat
+Semua endpoint di bawah memakai `Authorization: Bearer <WORKS_API_TOKEN>` (token sesi lokal; lihat `local_access.py`) kecuali ditandai publik. `Host` harus loopback dan `Origin` (bila ada) harus terdaftar, jika tidak 403; tanpa token 401 (503 bila token belum dikonfigurasi). Batas body: unggahan chat
 `MAX_UPLOAD_REQUEST_MB` (30 MB), endpoint lain `MAX_JSON_BODY_MB` (10 MB) → 413 `request_too_large`. Tidak ada batas panjang pesan (K3).
 
 | Endpoint | Auth | Fungsi | Galat yang mungkin (selain 413 body besar) |
 |---|---|---|---|
-| `GET /` | publik | Penanda layanan hidup | — |
+| `GET /` | Bearer | Penanda layanan hidup | — |
 | `GET /health` | publik | Status + commit deploy (`RENDER_GIT_COMMIT`) + `features.deep_research` boolean (flag saja, bukan readiness DB) + mode tanda tangan URI berkas `file_uri_signing` (`off`/`compat`/`enforced`, Phase 284) | — |
 | `POST /api/chat/stream` | Bearer | Chat SSE (form-data: `message`, `files`, `file_url`, `file_references`, `conversation_id`, `incognito`, `history`, `repair_hint`; header `X-Response-Protocol`) | 400 (pesan/berkas/`file_references` salah atau tanda tangan referensi tidak sah, Phase 276), 401, 404 (percakapan bukan milik), 413, 422 (berkas belum terbaca), 429 (burst/kuota), 502 (unggah Gemini gagal) |
 | `POST /api/chat/ask-user-response` | Bearer | Lanjutkan turn `ask_user_question` melalui RPC R02: klaim generation + attempt berpagar, finalisasi atomik atau receipt replay. Header opsional `X-Response-Protocol: 2` mengaktifkan segmen v2; tanpa header frame resume v1 tetap sama | 400 (state tidak valid), 401, 404, 409 (`resume_in_progress`/`pending_branch_changed`), 429 (kuota sebelum klaim), 503 (kapabilitas R02 tidak tersedia) |
@@ -18,6 +18,66 @@ Semua endpoint di bawah memakai `Authorization: Bearer <access_token Supabase>` 
 | `POST /api/tts` | Bearer | Teks → audio; kuota harian `tts_calls` (Phase 284) | 400, 401, 429, 502 |
 | `POST /api/export/document` | Bearer | Markdown → PDF/DOCX (tanpa HTML mentah/gambar jarak jauh); PDF dirender di subproses | 401, 413 (konten terlalu panjang untuk PDF; DOCX masih boleh), 422 (body tidak valid), 502 (konversi gagal), 503 (+`Retry-After: 5`; slot PDF penuh), 504 (render PDF melewati batas waktu) |
 | `POST /api/export/table` | Bearer | Tabel → XLSX | 401, 422 (body tidak valid), 502 |
+| `GET /api/tasks` | Bearer | Daftar tugas agent terbaru (`?conversation_id=`, `?limit=`) | 401 |
+| `GET /api/tasks/{task_id}` | Bearer | Status satu tugas (`running`/`completed`/`failed`/`cancelled`/`interrupted`/`budget_exceeded`) | 401, 404 |
+| `GET /api/tasks/{task_id}/events` | Bearer | Ikuti event tugas (SSE, tiap frame membawa `id:`); sambung ulang dengan header `Last-Event-ID` atau `?after=` | 401, 404 |
+| `POST /api/tasks/{task_id}/stop` | Bearer | Hentikan tugas yang berjalan | 401, 404, 409 (sudah selesai) |
+| `GET /api/permissions/folders` | Bearer | Daftar folder yang diizinkan untuk tool file/shell | 401 |
+| `POST /api/permissions/folders` | Bearer | Izinkan folder (`path`, `access`: `read`/`readwrite`); dicatat di audit sebagai aksi pengguna | 400, 401, 422 |
+| `DELETE /api/permissions/folders` | Bearer | Cabut izin folder (`?path=`) | 401, 404 |
+| `GET /api/audit` | Bearer | Log audit append-only (`?limit=`, `?tool=`) | 401 |
+| `GET /api/mcp/servers` | Bearer | Daftar server MCP + status runtime | 401 |
+| `POST /api/mcp/servers` | Bearer | Daftarkan server MCP (status `pending`, belum dijalankan) | 400, 401, 409, 422 |
+| `POST /api/mcp/servers/{server_id}/approve` | Bearer | Setujui pemasangan lalu sambungkan | 401, 404 |
+| `POST /api/mcp/servers/{server_id}/deny` | Bearer | Tolak dan putus | 401, 404 |
+| `DELETE /api/mcp/servers/{server_id}` | Bearer | Hapus server MCP | 401, 404 |
+| `GET /api/search` | Bearer | Pencarian teks penuh pesan (FTS5): `?q=`, `?limit=`, `?conversation_id=`; bentuk baris seperti RPC lama + `snippet`, `role` | 401, 422 |
+| `GET /api/memories` | Bearer | Daftar memori agent (`?limit=`, `?offset=`, `?kind=`) + total | 401 |
+| `GET /api/memories/search` | Bearer | Cari memori (FTS + vektor), tanpa menaikkan pemakaian | 401, 422 |
+| `POST /api/memories` | Bearer | Tambah memori manual (`content`, `kind`, `importance`; sumber `user`) | 400, 401, 422 |
+| `DELETE /api/memories/{memory_id}` | Bearer | Hapus total satu memori (baris, indeks teks, vektor) | 401, 404 |
+| `GET /api/skills` | Bearer | Daftar skill aktif (hash, revisi, penghitung pakai/sukses/gagal) | 401 |
+| `GET /api/skills/{name}` | Bearer | Detail skill + instruksi (tidak dihitung sebagai pemakaian) + riwayat versi | 401, 404 |
+| `POST /api/skills/install` | Bearer | Pasang dari `folder`/`zip`/`git(https)` ke ANTREAN persetujuan (tidak pernah langsung aktif); respons memuat laporan validasi + diff pembaruan | 400, 401, 422 |
+| `GET /api/skill-proposals` | Bearer | Antrean usulan (dari pengguna atau agent) | 401 |
+| `POST /api/skill-proposals/{name}/approve` | Bearer | Setujui usulan (validasi ulang + cek hash) | 401, 409 |
+| `POST /api/skill-proposals/{name}/reject` | Bearer | Tolak usulan | 401, 404 |
+| `POST /api/skills/{name}/rollback` | Bearer | Pulihkan isi revisi sebelumnya sebagai revisi baru | 401, 409 |
+| `POST /api/skills/{name}/enabled` | Bearer | Aktif/nonaktifkan | 401, 404 |
+| `POST /api/skills/{name}/feedback` | Bearer | Catat hasil (`success`) | 401, 404 |
+| `DELETE /api/skills/{name}` | Bearer | Hapus skill beserta versi lamanya | 401, 404 |
+| `GET /api/schedule/jobs` | Bearer | Daftar tugas terjadwal (`?status=active/paused/done`) | 401, 422 |
+| `POST /api/schedule/jobs` | Bearer | Buat tugas: `name`, `instruction`, `schedule_kind` + `schedule_spec`, `catch_up`, `max_seconds`, `max_steps`, `notify` | 400, 401, 422 |
+| `GET /api/schedule/jobs/{job_id}` | Bearer | Detail tugas | 401, 404 |
+| `PATCH /api/schedule/jobs/{job_id}` | Bearer | Ubah sebagian kolom (mengubah jadwal menghitung ulang waktu berikutnya) | 400, 401, 404, 422 |
+| `DELETE /api/schedule/jobs/{job_id}` | Bearer | Hapus tugas beserta riwayatnya | 401, 404 |
+| `POST /api/schedule/jobs/{job_id}/pause` | Bearer | Tahan jadwal | 401, 404 |
+| `POST /api/schedule/jobs/{job_id}/resume` | Bearer | Lanjutkan (dihitung dari sekarang, tanpa mengejar yang terlewat) | 400, 401, 404 |
+| `POST /api/schedule/jobs/{job_id}/run-now` | Bearer | Jalankan sekarang tanpa menggeser jadwal | 401, 404, 409 (masih berjalan) |
+| `GET /api/schedule/jobs/{job_id}/runs` | Bearer | Riwayat eksekusi tugas | 401, 404 |
+| `POST /api/schedule/runs/{run_id}/stop` | Bearer | Hentikan eksekusi yang sedang berjalan | 401, 404, 409 |
+| `POST /api/schedule/preview` | Bearer | Pratinjau waktu berikutnya untuk formulir (tanpa menyimpan) | 400, 401, 422 |
+| `GET /api/subagents/settings` | Bearer | Pengaturan global subagent (aktif, `max_parallel`, `max_per_task`, `max_items_per_call`, `default_profile`, `max_tokens_per_subagent`, `max_tokens_per_task`; 0 = tanpa batas) | 401 |
+| `PUT /api/subagents/settings` | Bearer | Ubah sebagian pengaturan global | 400, 401, 422 |
+| `GET /api/subagents/tool-warnings` | Bearer | Peringatan kombinasi tool berisiko untuk checklist (`?tools=a,b`), tanpa menyimpan | 401 |
+| `GET /api/subagents/tools` | Bearer | Katalog tool untuk checklist: dapat dipilih, butuh persetujuan, terkunci + alasan | 401 |
+| `GET /api/subagents/profiles` | Bearer | Daftar profil subagent | 401 |
+| `POST /api/subagents/profiles` | Bearer | Buat profil (`id`, `name`, `instruction`, `tools`, `model`, batas) | 400, 401, 422 |
+| `GET /api/subagents/profiles/{profile_id}` | Bearer | Detail profil | 401, 404 |
+| `PATCH /api/subagents/profiles/{profile_id}` | Bearer | Ubah profil (`model: null` = ikut model peran) | 400, 401, 404, 422 |
+| `DELETE /api/subagents/profiles/{profile_id}` | Bearer | Hapus profil (termasuk bawaan) | 401, 404 |
+| `POST /api/subagents/profiles/{profile_id}/duplicate` | Bearer | Duplikasi profil ke `new_id` | 400, 401, 422 |
+| `POST /api/subagents/profiles-reset-defaults` | Bearer | Kembalikan Peneliti dan Peringkas ke nilai asli | 401 |
+| `GET /api/subagents/runs` | Bearer | Riwayat subagent (`?parent_task_id=`, `limit`) | 401, 422 |
+| `GET /api/secrets` | Bearer | Status semua rahasia/API key (sumber `gui`/`env`/`none`, 4 karakter terakhir); nilai tidak pernah dikembalikan | 401 |
+| `PUT /api/secrets/{name}` | Bearer | Isi/ganti rahasia dari GUI (terenkripsi; menang atas `.env`; klien provider dibangun ulang tanpa restart) | 400, 401, 422 |
+| `DELETE /api/secrets/{name}` | Bearer | Hapus rahasia GUI (kembali ke `.env` bila ada) | 400, 401, 404 |
+| `POST /api/secrets/{name}/test` | Bearer | Uji kunci ke penyedia (Gemini/Groq/Anthropic/Tavily); tidak mengembalikan kunci | 400, 401 |
+| `GET /api/notifications/channels` | Bearer | Kanal notifikasi yang tersedia/direncanakan dan kejadian yang bisa dipilih | 401 |
+| `GET /api/notifications` | Bearer | Daftar notifikasi (`?channel=`, `?unread=`, `?limit=`) | 401 |
+| `POST /api/notifications/read` | Bearer | Tandai dibaca (`id` kosong = semua) | 401, 422 |
+| `GET /api/notifications/stream` | Bearer | SSE notifikasi kanal `desktop` (`id:` = id notifikasi; `Last-Event-ID` / `?after=`) | 401 |
+| `GET /api/files/{path}` | Bearer | Sajikan blob lokal; hanya `ai-generated/` dan `chat-uploads/`, header `nosniff` + CSP sandbox | 401, 404 (tidak ada, di luar folder, atau path traversal) |
 | `GET /api/memory/preferences` | Bearer | Daftar preferensi akun | 401, 403, 503 |
 | `PUT /api/memory/preferences/{key}` | Bearer | Ubah preferensi | 400, 401, 403, 409, 503 |
 | `DELETE /api/memory/preferences/{key}` | Bearer | Hapus keras preferensi | 401, 403, 404 |

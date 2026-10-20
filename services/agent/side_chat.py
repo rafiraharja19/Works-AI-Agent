@@ -104,15 +104,15 @@ def validate_pin_messages(messages: object) -> list[dict]:
     return clean
 
 
-def get_pin(user_id: str, conversation_id: str) -> Optional[dict]:
-    """Pin side chat percakapan ini (satu per percakapan); ``user_id`` tidak dipakai (satu pengguna)."""
+def get_pin(conversation_id: str) -> Optional[dict]:
+    """Pin side chat percakapan ini (satu per percakapan)."""
     return db.row(
         "SELECT id, conversation_id, anchor_message_id, messages, updated_at FROM side_chats WHERE conversation_id = ?",
         (conversation_id,),
     )
 
 
-def put_pin(user_id: str, conversation_id: str, anchor_message_id: str, messages: list[dict]) -> dict:
+def put_pin(conversation_id: str, anchor_message_id: str, messages: list[dict]) -> dict:
     """Simpan/ganti pin (upsert per percakapan) dan kembalikan barisnya."""
     return db.row(
         "INSERT INTO side_chats (id, conversation_id, anchor_message_id, messages, created_at, updated_at) "
@@ -123,5 +123,5 @@ def put_pin(user_id: str, conversation_id: str, anchor_message_id: str, messages
     )  # type: ignore[return-value]
 
 
-def delete_pin(user_id: str, conversation_id: str) -> None:
+def delete_pin(conversation_id: str) -> None:
     db.execute("DELETE FROM side_chats WHERE conversation_id = ?", (conversation_id,))

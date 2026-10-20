@@ -223,7 +223,6 @@ class StreamIntegrationTests(unittest.TestCase):
                 user_name="Uji",
                 file_refs=[],
                 file_context=None,
-                current_user={"user_id": "u1"},
                 temporary_file_paths=[],
                 incognito=True,
                 client_history=[],
@@ -248,7 +247,7 @@ class StreamIntegrationTests(unittest.TestCase):
         def fake_stream(**kwargs):
             seen["tools"] = [d.name for t in kwargs["tools"] for d in (t.function_declarations or [])]
             seen["force"] = kwargs.get("force_first_tool")
-            result, _ = kwargs["tool_dispatcher"]("u1", ct.CALC_TOOL_NAME, NPV)
+            result, _ = kwargs["tool_dispatcher"](ct.CALC_TOOL_NAME, NPV)
             yield ("__tool_result__", ct.CALC_TOOL_NAME, result)
             yield "NPV-nya [[val:npv|Rp 1]].\n\n[[calc:e6]]"
 
@@ -499,7 +498,7 @@ class ScenarioTests(unittest.TestCase):
         self.assertNotIn("scenarios", model)  # perubahan pada deret dibuang
 
     def test_tool_schema_and_dispatch_accept_scenarios(self):
-        self.assertIn("scenarios", ct.CALC_DECL.parameters_json_schema["properties"])
+        self.assertIn("scenarios", ct.CALC_DECL.json_schema["properties"])
         session = ct.CalcSession()
         result, _ = session.dispatch(
             ct.CALC_TOOL_NAME,

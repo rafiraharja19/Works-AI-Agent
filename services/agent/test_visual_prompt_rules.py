@@ -9,7 +9,7 @@ import unittest
 from prompt_builder import BASE_SYSTEM_PROMPT, DYNAMIC_SYSTEM_INSTRUCTION, build_prompt
 from schemas import ContextResult, RouteResult
 
-ROUTE = RouteResult(intent="general", complexity="standard", needs_works_data=False, model="m")
+ROUTE = RouteResult(intent="general", complexity="standard", model="m")
 
 SECTION_START = "VISUAL EXPLANATION\n\n- Trigger"
 SECTION_END = "ARTIFACT PROTOCOLS"

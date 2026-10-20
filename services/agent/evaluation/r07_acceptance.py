@@ -162,7 +162,6 @@ class ProviderLedger:
 def bounded_provider_calls(ledger: ProviderLedger) -> Iterator[None]:
     """Patch only provider adapters; application planning/gating remains real."""
 
-    import app_state
     import gemini_client
     import tools_web_search
     import web_search
@@ -209,8 +208,6 @@ def bounded_provider_calls(ledger: ProviderLedger) -> Iterator[None]:
 
     with contextlib.ExitStack() as stack:
         patch_models(stack, gemini_client.client.models)
-        if app_state.client.models is not gemini_client.client.models:
-            patch_models(stack, app_state.client.models)
         stack.enter_context(mock.patch.object(web_search, "_tavily_request", side_effect=tavily_request))
         stack.enter_context(mock.patch.object(web_search, "tavily_extract", side_effect=tavily_extract))
         stack.enter_context(mock.patch.object(tools_web_search, "tavily_extract", side_effect=tavily_extract))

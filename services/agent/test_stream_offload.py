@@ -57,7 +57,6 @@ with (
 
 
 _MODEL: str = "gemini-3.1-flash-lite"
-_USER: dict[str, str] = {"user_id": "user-1"}
 _CONVERSATION: dict[str, Any] = {"id": "conversation-1", "running_summary": None, "title": "Judul uji"}
 _CHAT_BODY: dict[str, str] = {"message": "Halo", "conversation_id": "conversation-1"}
 _RESUME_BODY: dict[str, Any] = {
@@ -166,7 +165,7 @@ def _stream_patches(overrides: dict[str, Any] | None = None) -> Iterator[None]:
         "prepare_file_contexts": mock.Mock(return_value=([], [], [])),
         "set_ai_status": mock.Mock(return_value=True),
         "prefers_brief_for_user": mock.Mock(return_value=False),
-        "classify_message": mock.Mock(return_value=RouteResult("GENERAL_CHAT", "LOW", False, _MODEL)),
+        "classify_message": mock.Mock(return_value=RouteResult("GENERAL_CHAT", "LOW", _MODEL)),
         "get_recent_messages": mock.Mock(return_value=[]),
         "build_context": mock.Mock(return_value=ContextResult(recent_history=[])),
         "list_conversation_files": mock.Mock(return_value=[]),
@@ -188,7 +187,7 @@ def _stream_patches(overrides: dict[str, Any] | None = None) -> Iterator[None]:
     replacements.update(overrides or {})
     if not overrides or "finalize_pending_tool_call" not in overrides:
         def finalize_pending(
-            _user_id: str, conversation_id: str, _pending_id: str,
+            conversation_id: str, _pending_id: str,
             _attempt_id: str, _expected_leaf: str | None,
             message: dict[str, Any], receipt: dict[str, Any], unread: bool = True,
         ) -> dict[str, Any]:
@@ -452,9 +451,9 @@ class StreamIntegrationTests(unittest.IsolatedAsyncioTestCase):
                 await asyncio.sleep(0.02)
                 # Menghitung waktu penjadwalan juga mencegah PASS palsu bila loop baru
                 # sempat mengirim health setelah seluruh stream sinkron selesai.
-                # Ambang 0,5 dtk (bukan 0,2): membuat thread worker saat tiga stream mulai bersamaan dapat tertunda ratusan ms
+                # Ambang 0,8 dtk (bukan 0,2; sebelumnya 0,5 sempat flaky ~0,506 dtk di mesin sibuk): membuat thread worker saat tiga stream mulai bersamaan dapat tertunda ratusan ms
                 # oleh kontensi GIL di mesin yang sibuk; bug yang dijaga (I/O sinkron di event loop) memblokir >= 1 dtk per chunk.
-                self.assertLess(time.monotonic() - scheduled, 0.5, "Event loop tertahan sebelum GET /health.")
+                self.assertLess(time.monotonic() - scheduled, 0.8, "Event loop tertahan sebelum GET /health.")
                 active_before: int = active_count()
                 started: float = time.monotonic()
                 response: httpx.Response = await client.get("/health")
@@ -665,9 +664,9 @@ class StreamIntegrationTests(unittest.IsolatedAsyncioTestCase):
                         return result
                     return call
 
-                def begin(user_id: str) -> str:
+                def begin() -> str:
                     record("begin")
-                    return rollout.begin_request(user_id)
+                    return rollout.begin_request()
 
                 def insert(**kwargs: Any) -> dict[str, str]:
                     record("insert:" + kwargs["role"])
@@ -686,7 +685,7 @@ class StreamIntegrationTests(unittest.IsolatedAsyncioTestCase):
                     record("agentic")
                     yield from _simple_agentic()
 
-                route: RouteResult = RouteResult("GENERAL_CHAT", "LOW", True, _MODEL, task_kind="IMAGE_GEN" if image else "TEXT")
+                route: RouteResult = RouteResult("GENERAL_CHAT", "LOW", _MODEL, task_kind="IMAGE_GEN" if image else "TEXT")
                 overrides: dict[str, Any] = {
                     "begin_rollout_request": begin,
                     "set_ai_status": recorded("status", True),
@@ -711,7 +710,7 @@ class StreamIntegrationTests(unittest.IsolatedAsyncioTestCase):
                 with _stream_patches(overrides), mock.patch.dict(os.environ, {"AI_CANARY_MODE": "off"}):
                     raw: list[str] = [frame async for frame in stream_response._stream_chat_response(
                         message="Halo", conversation=conversation, user_name="Uji", file_refs=[],
-                        file_context=None, current_user=_USER, temporary_file_paths=[],
+                        file_context=None, temporary_file_paths=[],
                         upload_candidates=[{"name": "uji.txt", "path": "jalur-temp-palsu", "mime_type": "text/plain"}],
                     )]
                 expected_calls: list[str] = [
@@ -752,7 +751,7 @@ class StreamIntegrationTests(unittest.IsolatedAsyncioTestCase):
                     finally:
                         closed.set()
 
-                def status(conversation_id: str, user_id: str, value: str, **kwargs: Any) -> bool:
+                def status(conversation_id: str, value: str, **kwargs: Any) -> bool:
                     if value == conversation_status.STATUS_IDLE:
                         idle_threads.append(threading.get_ident())
                         idle_started.set()
@@ -762,10 +761,10 @@ class StreamIntegrationTests(unittest.IsolatedAsyncioTestCase):
 
                 with _stream_patches({"generate_agentic_stream": blocked_agentic, "resume_agentic_stream": blocked_agentic, "set_ai_status": status}):
                     stream: AsyncIterator[str] = (
-                        resume_response._stream_ask_user_response(_pending(), _RESUME_BODY["answers"], _USER)
+                        resume_response._stream_ask_user_response(_pending(), _RESUME_BODY["answers"])
                         if resume else stream_response._stream_chat_response(
                             message="Halo", conversation=_CONVERSATION.copy(), user_name="Uji", file_refs=[],
-                            file_context=None, current_user=_USER, temporary_file_paths=[],
+                            file_context=None, temporary_file_paths=[],
                         )
                     )
 

@@ -111,14 +111,5 @@ class LogPrivacyTests(unittest.TestCase):
         self.assert_clean(text)
 
 
-class BoundedMemoryTests(unittest.TestCase):
-    def test_habit_cache_is_bounded(self) -> None:
-        with mock.patch.object(response_habit, "MAX_CACHE_ENTRIES", 3), mock.patch.dict(response_habit._cache, {}, clear=True):
-            for index in range(6):
-                response_habit._cache_put(f"u{index}", 1000.0 + index, True, 0.0)
-            self.assertLessEqual(len(response_habit._cache), 3)
-            self.assertIn("u5", response_habit._cache)
-
-
 if __name__ == "__main__":
     unittest.main()

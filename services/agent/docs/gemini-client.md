@@ -28,7 +28,7 @@ MAX_TOOL_ITERATIONS = 4
 ## Timeout HTTP (Phase 244)
 
 `build_client()` membuat klien dengan `http_options={"timeout": AI_GEMINI_HTTP_TIMEOUT_MS}`.
-Klien modul `gemini_client.py` dan klien modul `app_state.py` sama-sama dibuat melalui factory ini.
+Klien modul `gemini_client.py` dibuat melalui factory ini dan dipakai bersama oleh `chat_pipeline`.
 Atribut `gemini_client.client` tetap tersedia untuk pemanggil dan patch pada pengujian.
 
 `AI_GEMINI_HTTP_TIMEOUT_MS` dibaca dari environment saat `gemini_client.py` diimpor, dalam
@@ -103,7 +103,7 @@ flowchart LR
 **Ini yang benar-benar dipakai `/api/chat/stream`** (jalur chat utama produksi). Beda mencolok dari `generate_stream()`:
 
 ```python
-def generate_agentic_stream(contents, model, tool_dispatcher, user_id, system_instruction=None, tools=None, file_refs=None, temperature=0.7):
+def generate_agentic_stream(contents, model, tool_dispatcher, system_instruction=None, tools=None, file_refs=None, temperature=0.7):
     for _ in range(MAX_TOOL_ITERATIONS):  # loop maks 4x kalau model terus manggil tool
         stream = client.models.generate_content_stream(model=model, contents=sdk_contents, config=GenerateContentConfig(system_instruction=..., tools=tools))
         # yield tiap potongan teks

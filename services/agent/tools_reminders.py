@@ -1,15 +1,14 @@
 """Native function-calling tools untuk personal reminder pribadi user.
 
 Tool baca mengeksekusi query nyata ke tabel SQLite ``personal_reminders``
-(``user_id`` diterima untuk kontrak dispatcher tetapi tidak dipakai: satu
-pengguna). Tool tulis hanya memvalidasi dan melakukan staging; mutasi baru
+Tool tulis hanya memvalidasi dan melakukan staging; mutasi baru
 terjadi lewat ``apply_operation`` setelah pengguna menyetujui.
 """
 
 from datetime import datetime
 from typing import Any, Dict, Optional, Tuple
 
-from google.genai import types
+from providers.tools import FunctionDeclaration, Tool
 
 from store import db
 
@@ -18,10 +17,10 @@ import logging
 logger = logging.getLogger(__name__)
 
 
-LIST_PERSONAL_REMINDERS = types.FunctionDeclaration(
+LIST_PERSONAL_REMINDERS = FunctionDeclaration(
     name="list_personal_reminders",
     description=(
-        "List the signed-in student's OWN personal reminders (private -- NOT "
+        "List the user's OWN personal reminders (private -- NOT "
         "the shared campus agenda). Use this for questions about personal "
         "reminders or before updating, completing, or deleting one."
     ),
@@ -42,7 +41,7 @@ LIST_PERSONAL_REMINDERS = types.FunctionDeclaration(
     },
 )
 
-GET_PERSONAL_REMINDER = types.FunctionDeclaration(
+GET_PERSONAL_REMINDER = FunctionDeclaration(
     name="get_personal_reminder",
     description="Get one personal reminder's full detail by its id.",
     parameters={
@@ -52,7 +51,7 @@ GET_PERSONAL_REMINDER = types.FunctionDeclaration(
     },
 )
 
-CREATE_PERSONAL_REMINDER = types.FunctionDeclaration(
+CREATE_PERSONAL_REMINDER = FunctionDeclaration(
     name="create_personal_reminder",
     description=(
         "Propose creating a new personal reminder. It is staged and shown "
@@ -73,7 +72,7 @@ CREATE_PERSONAL_REMINDER = types.FunctionDeclaration(
     },
 )
 
-UPDATE_PERSONAL_REMINDER = types.FunctionDeclaration(
+UPDATE_PERSONAL_REMINDER = FunctionDeclaration(
     name="update_personal_reminder",
     description=(
         "Propose changes to an existing personal reminder. Call list first "
@@ -92,7 +91,7 @@ UPDATE_PERSONAL_REMINDER = types.FunctionDeclaration(
     },
 )
 
-COMPLETE_PERSONAL_REMINDER = types.FunctionDeclaration(
+COMPLETE_PERSONAL_REMINDER = FunctionDeclaration(
     name="complete_personal_reminder",
     description="Propose marking a personal reminder done or not done. Staged for approval.",
     parameters={
@@ -105,7 +104,7 @@ COMPLETE_PERSONAL_REMINDER = types.FunctionDeclaration(
     },
 )
 
-DELETE_PERSONAL_REMINDER = types.FunctionDeclaration(
+DELETE_PERSONAL_REMINDER = FunctionDeclaration(
     name="delete_personal_reminder",
     description=(
         "Propose deleting a specific personal reminder. This destructive "
@@ -118,7 +117,7 @@ DELETE_PERSONAL_REMINDER = types.FunctionDeclaration(
     },
 )
 
-PERSONAL_REMINDERS_TOOL = types.Tool(
+PERSONAL_REMINDERS_TOOL = Tool(
     function_declarations=[
         LIST_PERSONAL_REMINDERS,
         GET_PERSONAL_REMINDER,
@@ -141,7 +140,7 @@ def _parse_due_at(value: Optional[str]) -> Optional[str]:
 
 
 def execute_list_personal_reminders(
-    user_id: str, args: Dict[str, Any]
+    args: Dict[str, Any]
 ) -> Tuple[Dict[str, Any], Optional[Dict[str, Any]]]:
     status = args.get("status", "all")
     limit = min(int(args.get("limit") or 20), 50)
@@ -155,7 +154,7 @@ def execute_list_personal_reminders(
 
 
 def execute_get_personal_reminder(
-    user_id: str, args: Dict[str, Any]
+    args: Dict[str, Any]
 ) -> Tuple[Dict[str, Any], Optional[Dict[str, Any]]]:
     reminder_id = args.get("reminder_id")
     reminder = db.row("SELECT * FROM personal_reminders WHERE id = ?", (reminder_id,))
@@ -165,7 +164,7 @@ def execute_get_personal_reminder(
 
 
 def execute_create_personal_reminder(
-    user_id: str, args: Dict[str, Any]
+    args: Dict[str, Any]
 ) -> Tuple[Dict[str, Any], Optional[Dict[str, Any]]]:
     title = (args.get("title") or "").strip()
     if not title:
@@ -191,7 +190,7 @@ def _find_reminder(reminder_id: Any) -> Optional[Dict[str, Any]]:
 
 
 def execute_update_personal_reminder(
-    user_id: str, args: Dict[str, Any]
+    args: Dict[str, Any]
 ) -> Tuple[Dict[str, Any], Optional[Dict[str, Any]]]:
     reminder_id = args.get("reminder_id")
     existing = _find_reminder(reminder_id)
@@ -215,7 +214,7 @@ def execute_update_personal_reminder(
 
 
 def execute_complete_personal_reminder(
-    user_id: str, args: Dict[str, Any]
+    args: Dict[str, Any]
 ) -> Tuple[Dict[str, Any], Optional[Dict[str, Any]]]:
     reminder_id = args.get("reminder_id")
     is_completed = bool(args.get("is_completed", True))
@@ -231,7 +230,7 @@ def execute_complete_personal_reminder(
 
 
 def execute_delete_personal_reminder(
-    user_id: str, args: Dict[str, Any]
+    args: Dict[str, Any]
 ) -> Tuple[Dict[str, Any], Optional[Dict[str, Any]]]:
     reminder_id = args.get("reminder_id")
     existing = _find_reminder(reminder_id)
@@ -255,7 +254,7 @@ TOOL_EXECUTORS = {
 
 
 def dispatch_tool_call(
-    user_id: str, name: str, args: Dict[str, Any]
+    name: str, args: Dict[str, Any]
 ) -> Tuple[Dict[str, Any], Optional[Dict[str, Any]]]:
     """Titik masuk tunggal untuk ``generate_agentic_stream``."""
 
@@ -263,14 +262,13 @@ def dispatch_tool_call(
     if executor is None:
         return {"error": f"Tool tidak dikenal: {name}"}, None
     try:
-        return executor(user_id, args)
+        return executor(args)
     except Exception as exc:
         logger.warning(f"{name} error: {type(exc).__name__}")
         return {"error": "Terjadi kendala saat memproses permintaan ini."}, None
 
 
 def apply_operation(
-    user_id: str,
     operation: Dict[str, Any],
 ) -> Dict[str, Any]:
     """Eksekusi nyata satu operasi personal_reminder yang disetujui user."""

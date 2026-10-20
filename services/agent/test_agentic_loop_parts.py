@@ -14,6 +14,7 @@ from types import SimpleNamespace
 from google.genai import types
 
 import gemini_client
+from providers.gemini import legacy_contents_to_neutral, to_sdk_contents
 from gemini_client import _is_empty_text_part, _run_agentic_loop
 
 SIGNATURE = b"\x01\x02\xfe\xffthought-signature"
@@ -53,8 +54,8 @@ def _install_fake_client(streams: list) -> _FakeModels:
     return fake
 
 
-def _user(text: str) -> types.Content:
-    return types.Content(role="user", parts=[types.Part(text=text)])
+def _user(text: str) -> dict:
+    return {"role": "user", "parts": [{"type": "text", "text": text}]}
 
 
 def _part_kinds(content: types.Content) -> list:
@@ -99,11 +100,10 @@ def test_state_jeda_memuat_function_call_dan_signature() -> None:
 
     items = list(
         _run_agentic_loop(
-            sdk_contents=contents,
+            messages=contents,
             model="m",
             tools=[ask_tool],
             tool_dispatcher=lambda *a, **k: ({}, None),
-            user_id="u",
             system_instruction=None,
             temperature=0.7,
             staged_operations=[],
@@ -115,15 +115,13 @@ def test_state_jeda_memuat_function_call_dan_signature() -> None:
     state = paused[0][3]
 
     model_turn = state["contents"][-1]
-    assert model_turn["role"] == "model"
-    kinds = [
-        "function_call" if p.get("function_call") else "text" for p in model_turn["parts"]
-    ]
-    assert kinds == ["function_call"], kinds
-    assert model_turn["parts"][0]["thought_signature"], "thought_signature hilang"
+    assert model_turn["role"] == "assistant"
+    kinds = [p["type"] for p in model_turn["parts"]]
+    assert kinds == ["tool_call"], kinds
+    assert model_turn["parts"][0]["provider_data"]["thought_signature"], "thought_signature hilang"
 
     # Round-trip seperti resume_agentic_stream: signature harus kembali identik.
-    restored = types.Content.model_validate(model_turn)
+    restored = to_sdk_contents(legacy_contents_to_neutral(state["contents"]))[-1]
     assert restored.parts[0].thought_signature == SIGNATURE
 
 
@@ -142,11 +140,10 @@ def test_riwayat_tool_biasa_memuat_function_call_pada_iterasi_berikutnya() -> No
 
     items = list(
         _run_agentic_loop(
-            sdk_contents=[_user("Berita AI terbaru")],
+            messages=[_user("Berita AI terbaru")],
             model="m",
             tools=[search_tool],
-            tool_dispatcher=lambda uid, name, args: ({"results": []}, None),
-            user_id="u",
+            tool_dispatcher=lambda name, args: ({"results": []}, None),
             system_instruction=None,
             temperature=0.7,
             staged_operations=[],
@@ -185,11 +182,10 @@ def test_teks_pembuka_sebelum_function_call_tetap_disimpan() -> None:
 
     list(
         _run_agentic_loop(
-            sdk_contents=[_user("cari x")],
+            messages=[_user("cari x")],
             model="m",
             tools=[search_tool],
-            tool_dispatcher=lambda uid, name, args: ({"results": []}, None),
-            user_id="u",
+            tool_dispatcher=lambda name, args: ({"results": []}, None),
             system_instruction=None,
             temperature=0.7,
             staged_operations=[],
@@ -215,17 +211,16 @@ def test_tool_tidak_dideklarasikan_ditolak_tanpa_dispatch() -> None:
         )
         dispatched: list[str] = []
 
-        def dispatcher(uid: str, name: str, args: dict) -> tuple[dict, None]:
+        def dispatcher(name: str, args: dict) -> tuple[dict, None]:
             dispatched.append(name)
             return {"content": "Isi file palsu."}, None
 
         items = list(
             _run_agentic_loop(
-                sdk_contents=[_user("Baca file ini")],
+                messages=[_user("Baca file ini")],
                 model="m",
                 tools=tools,
                 tool_dispatcher=dispatcher,
-                user_id="u",
                 system_instruction=None,
                 temperature=0.7,
                 staged_operations=[],
@@ -275,17 +270,16 @@ def test_giliran_campuran_hanya_dispatch_tool_sah_dan_menjaga_urutan() -> None:
         )
         dispatched: list[str] = []
 
-        def dispatcher(uid: str, name: str, args: dict) -> tuple[dict, None]:
+        def dispatcher(name: str, args: dict) -> tuple[dict, None]:
             dispatched.append(name)
             return {"result": 2}, None
 
         items = list(
             _run_agentic_loop(
-                sdk_contents=[_user("Hitung 1 + 1")],
+                messages=[_user("Hitung 1 + 1")],
                 model="m",
                 tools=[calculate_tool],
                 tool_dispatcher=dispatcher,
-                user_id="u",
                 system_instruction=None,
                 temperature=0.7,
                 staged_operations=[],

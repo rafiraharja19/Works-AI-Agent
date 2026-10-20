@@ -10,7 +10,7 @@ from datetime import datetime
 from urllib.parse import urlparse
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
-from google.genai import types
+from providers.tools import FunctionDeclaration, Tool
 
 from source_policy import annotate_results, assess_sources
 from web_search import sanitize_domains, tavily_extract, tavily_search
@@ -20,7 +20,7 @@ import logging
 logger = logging.getLogger(__name__)
 
 
-WEB_SEARCH_DECL = types.FunctionDeclaration(
+WEB_SEARCH_DECL = FunctionDeclaration(
     name="web_search",
     description=(
         "Search the public web for current, factual, or verifiable "
@@ -68,7 +68,7 @@ WEB_SEARCH_DECL = types.FunctionDeclaration(
     },
 )
 
-WEB_SEARCH_TOOL = types.Tool(function_declarations=[WEB_SEARCH_DECL])
+WEB_SEARCH_TOOL = Tool(function_declarations=[WEB_SEARCH_DECL])
 
 
 def dispatch_web_search_tool_call(

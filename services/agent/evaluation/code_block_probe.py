@@ -177,7 +177,6 @@ def install_stubs():
         patch_main("get_or_create_conversation",
             lambda *a, **k: {
                 "id": "stub-conv",
-                "user_id": k.get("user_id"),
                 "running_summary": None,
                 "title": None,
             },

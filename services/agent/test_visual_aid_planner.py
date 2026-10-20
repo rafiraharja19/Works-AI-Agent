@@ -14,7 +14,7 @@ from schemas import RouteResult
 
 def plan(message: str, intent: str = "general", prefers_brief: bool = False):
     route = RouteResult(
-        intent=intent, complexity="standard", needs_works_data=False, model="m", prefers_brief=prefers_brief
+        intent=intent, complexity="standard", model="m", prefers_brief=prefers_brief
     )
     return build_response_plan(message=message, route=route, file_context=None)
 

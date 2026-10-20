@@ -29,7 +29,7 @@ with (
 _NOT_APP_MODULES = {"run_offline_tests.py"}
 
 
-_APP_PACKAGES = ("routers", "chat_pipeline", "research", "store")  # paket aplikasi, termasuk worker riset Phase 293
+_APP_PACKAGES = ("routers", "chat_pipeline", "research", "store", "providers")  # paket aplikasi, termasuk worker riset Phase 293
 
 
 def _app_modules() -> set[str]:

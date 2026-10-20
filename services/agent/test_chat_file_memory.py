@@ -56,16 +56,14 @@ class PureTests(unittest.TestCase):
     def test_digest_uses_fallback_model_and_truncates(self) -> None:
         calls = []
 
-        class C:
-            class models:
-                @staticmethod
-                def generate_content(model, contents):
-                    calls.append(model)
-                    if model == memory.DIGEST_MODELS[0]:
-                        raise RuntimeError("gemma gagal")
-                    return type("R", (), {"text": "x" * 2000})()
+        def fake_generate(model, messages):
+            calls.append(model)
+            self.assertEqual([p["type"] for p in messages[0]["parts"]], ["inline", "text"])
+            if model == memory.DIGEST_MODELS[0]:
+                raise RuntimeError("gemma gagal")
+            return type("R", (), {"text": "x" * 2000})()
 
-        digest = memory.generate_digest("a.pdf", "application/pdf", b"data", client=C)
+        digest = memory.generate_digest("a.pdf", "application/pdf", b"data", generate=fake_generate)
         self.assertEqual(calls, memory.DIGEST_MODELS)
         self.assertEqual(len(digest), memory.DIGEST_MAX_CHARS)
 
@@ -82,13 +80,13 @@ class ListFilesTests(MemoryTestCase):
         self.add_file("f3", conversation_id=other, storage_path=f"chat-uploads/{other}/f3")
         self.add_file("f4", status="expired")
         self.add_file("f5", status="deleted")
-        self.assertEqual([r["id"] for r in memory.list_conversation_files("u1", self.cid)], ["f2", "f1"])
-        self.assertEqual(set(memory.list_conversation_files("u1", self.cid)[0]), {"id", "name", "mime_type", "size", "digest", "created_at"})
+        self.assertEqual([r["id"] for r in memory.list_conversation_files(self.cid)], ["f2", "f1"])
+        self.assertEqual(set(memory.list_conversation_files(self.cid)[0]), {"id", "name", "mime_type", "size", "digest", "created_at"})
 
     def test_list_is_limited(self) -> None:
         for index in range(memory.LIST_LIMIT + 3):
             self.add_file(f"f{index}", blob=None)
-        self.assertEqual(len(memory.list_conversation_files("u1", self.cid)), memory.LIST_LIMIT)
+        self.assertEqual(len(memory.list_conversation_files(self.cid)), memory.LIST_LIMIT)
 
     def test_tree_mode_lists_only_files_on_the_active_path(self) -> None:
         root = db.insert("messages", {"conversation_id": self.cid, "role": "user", "content": "q"})["id"]
@@ -98,14 +96,14 @@ class ListFilesTests(MemoryTestCase):
         self.add_file("off-path", message_id=side)
         self.add_file("unlinked")
         with mock.patch.dict(os.environ, {"AI_CONVERSATION_TREE": "on"}):
-            self.assertEqual(memory.list_conversation_files("u1", self.cid), [])  # belum ada daun aktif
+            self.assertEqual(memory.list_conversation_files(self.cid), [])  # belum ada daun aktif
             rpc.advance_active_leaf(self.cid, None, kept)
-            self.assertEqual([r["id"] for r in memory.list_conversation_files("u1", self.cid)], ["on-path"])
-        self.assertEqual({r["id"] for r in memory.list_conversation_files("u1", self.cid)}, {"on-path", "off-path", "unlinked"})
+            self.assertEqual([r["id"] for r in memory.list_conversation_files(self.cid)], ["on-path"])
+        self.assertEqual({r["id"] for r in memory.list_conversation_files(self.cid)}, {"on-path", "off-path", "unlinked"})
 
     def test_database_failure_gives_empty_list(self) -> None:
         with mock.patch.object(memory.db, "rows", side_effect=RuntimeError("db mati")):
-            self.assertEqual(memory.list_conversation_files("u1", self.cid), [])
+            self.assertEqual(memory.list_conversation_files(self.cid), [])
 
 
 class OpenFileTests(MemoryTestCase):
@@ -117,7 +115,7 @@ class OpenFileTests(MemoryTestCase):
             seen.update(models=models, data=data, mime=mime, prompt=prompt)
             return "jawaban"
 
-        out, staged = memory.dispatch_open_file_tool_call("u1", {"file_id": "f1", "question": "apa isinya?"}, answer=answer)
+        out, staged = memory.dispatch_open_file_tool_call({"file_id": "f1", "question": "apa isinya?"}, answer=answer)
         self.assertEqual(out, {"file": "a.pdf", "answer": "jawaban"})
         self.assertIsNone(staged)
         self.assertEqual((seen["data"], seen["mime"]), (b"isi", "application/pdf"))
@@ -131,23 +129,23 @@ class OpenFileTests(MemoryTestCase):
         never = lambda *a: (_ for _ in ()).throw(AssertionError("tidak boleh dipanggil"))  # noqa: E731
         for args in ({"file_id": "f2", "question": "q"}, {"file_id": "f3", "question": "q"}, {"file_id": "zzz", "question": "q"},
                      {"file_id": "f6", "question": "q"}, {"file_id": "f1"}, {}):
-            out, _ = memory.dispatch_open_file_tool_call("u1", args, answer=never)
+            out, _ = memory.dispatch_open_file_tool_call(args, answer=never)
             self.assertIn("error", out, args)
             self.assertNotIn("answer", out)
 
     def test_open_file_with_missing_blob_is_a_soft_error(self) -> None:
         self.add_file(blob=None)
-        out, _ = memory.dispatch_open_file_tool_call("u1", {"file_id": "f1", "question": "q"}, answer=lambda *a: "x")
+        out, _ = memory.dispatch_open_file_tool_call({"file_id": "f1", "question": "q"}, answer=lambda *a: "x")
         self.assertIn("error", out)
 
     def test_open_file_model_failure_is_soft(self) -> None:
         self.add_file()
-        out, _ = memory.dispatch_open_file_tool_call("u1", {"file_id": "f1", "question": "q"}, answer=lambda *a: None)
+        out, _ = memory.dispatch_open_file_tool_call({"file_id": "f1", "question": "q"}, answer=lambda *a: None)
         self.assertIn("error", out)
 
     def test_open_file_never_reads_outside_the_files_folder(self) -> None:
         self.add_file(blob=None, storage_path="../../rahasia.txt")
-        out, _ = memory.dispatch_open_file_tool_call("u1", {"file_id": "f1", "question": "q"}, answer=lambda *a: "bocor")
+        out, _ = memory.dispatch_open_file_tool_call({"file_id": "f1", "question": "q"}, answer=lambda *a: "bocor")
         self.assertIn("error", out)
         self.assertNotIn("answer", out)
 

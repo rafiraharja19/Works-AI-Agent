@@ -1,0 +1,45 @@
+# Lapisan provider (Fase 2)
+
+Kode di `providers/` menerjemahkan satu bentuk API LLM ke antarmuka netral. Sisa aplikasi hanya melihat tipe netral; tipe SDK
+(`google.genai.types`) hanya boleh muncul di `providers/gemini.py` dan kode kapabilitas khusus Gemini (gambar, TTS, unggah file).
+
+| Konsep | Bentuk | Berkas |
+|---|---|---|
+| Pesan | `{"role": "user"/"assistant", "parts": [...]}`; part `text`, `file`, `inline`, `tool_call`, `tool_result` | `providers/messages.py` |
+| Tool | `FunctionDeclaration(name, description, parameters)` + `Tool(function_declarations=[...])`; `json_schema` menormalkan `OBJECT` -> `object` | `providers/tools.py`, `providers/schema.py` |
+| Permintaan | `TurnRequest(model, messages, system_instruction, tools, temperature, max_output_tokens, tool_mode, allowed_tools)` | `providers/base.py` |
+| Keluaran | `Delta(text, parts, raw)` per potongan stream; `GenerateResult(text, tool_calls, raw)` | `providers/base.py` |
+| Galat | `classify_error` -> `quota` / `transient` / `permanent` | `providers/errors.py` |
+
+`provider_data` pada part model adalah representasi asli provider (mis. `thought_signature` Gemini). Ia harus ikut disimpan di riwayat dan
+state pause/resume, dan hanya dibaca oleh adapter yang sama; adapter lain mengabaikannya.
+
+## Pause/resume `ask_user_question`
+`resumable_state["contents"]` di `pending_tool_calls` berisi pesan netral (bukan dump SDK). `gemini_client.resume_agentic_stream` memanggil
+`providers.gemini.legacy_contents_to_neutral`, sehingga state lama berformat Gemini (`function_call` di dalam part) tetap bisa dilanjutkan.
+
+## Status migrasi (Fase 2)
+Sudah netral: loop agentik, `generate`, `generate_stream`, `generate_forced_tool_calls`, `generate_once` (ringkasan, digest file, riset) lewat `GeminiAdapter`, deklarasi tool.
+Adapter lain: `OpenAICompatAdapter` dan `AnthropicAdapter` (httpx, diuji dengan transport palsu; belum dipanggil oleh pipeline sampai router provider selesai).
+Raw chunk adapter HTTP dibentuk ulang menjadi bentuk Gemini (`usage_metadata`, `candidates[0].finish_reason`) oleh `providers.common.telemetry_chunk` agar `ResponseTelemetry` tidak berubah.
+Belum: pemanggil one-shot `client.models.generate_content` (`conversation_summary`, `chat_file_memory`, `research/stages`),
+unggah file Gemini (`chat_pipeline/files.py`), gambar/TTS (`gemini_client.generate_image`, `generate_speech`).
+
+## Provider sebagai data (`provider_router.py`, migrasi `0002_providers.sql`)
+| Tabel | Isi |
+|---|---|
+| `providers` | `id`, `kind` (`gemini`/`openai_compat`/`anthropic`), `base_url`, `api_key_ref` (hanya referensi `env:NAMA`, bukan rahasia), `enabled`, `daily_request_limit`. Baris `gemini` di-seed oleh migrasi |
+| `provider_models` | `model_id` (nama di aplikasi, unik), `provider_id`, `remote_name` (dikirim ke API), `capabilities` (JSON), harga opsional |
+| `role_routes` | Urutan model per peran (`agent_step`, `vision`, `light`, ...): posisi 0 utama, sisanya fallback |
+| `provider_usage` | Pemakaian harian (UTC) per provider: permintaan dan token |
+
+`gemini_client._adapter(model)` memanggil `provider_router.adapter_for_model`: model terdaftar memakai adapter provider-nya, model tak terdaftar
+(nama Gemini warisan) jatuh ke provider `gemini`. Adapter dibungkus `QuotaGuardedAdapter`: batas harian habis -> `ProviderError(kind="quota")`,
+yang oleh `_stream_with_recovery` diperlakukan seperti 429 (pindah ke `fallback_model`, yang boleh milik provider lain).
+Cara menambah provider OpenAI-compatible: `provider_router.upsert_provider(...)`, `upsert_model(...)`, `set_role_route(...)`; belum ada UI/endpoint (Fase 8).
+
+## Belum dikerjakan di Fase 2
+* Pemilihan model default tetap `model_registry`/`router.py` (Gemini). Override opt-in: bila `role_routes` berisi peran `agent_step`, `provider_router.apply_role_override` mengganti model utama/fallback giliran TEXT (dipasang di `chat_pipeline/stream_response.py`).
+* Kapabilitas khusus Gemini tetap langsung ke SDK: unggah file (`chat_pipeline/files.py` memakai `gemini_client.client`; `app_state.py` sudah dihapus), gambar dan TTS.
+* Rahasia hanya `env:`; `safeStorage` menyusul di Fase 8.
+* Uji nyata Groq dan Gemini (butuh kunci API milik pemilik).

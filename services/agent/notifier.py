@@ -1,0 +1,33 @@
+"""Pengiriman notifikasi tugas terjadwal ke kanal yang DIPILIH pengguna per tugas (Fase 5).
+
+Satu notifikasi menjadi satu baris per kanal terpilih di tabel ``notifications``:
+
+* ``history``: daftar di aplikasi (``GET /api/notifications``).
+* ``desktop``: dikirim ke pelanggan ``GET /api/notifications/stream`` (Electron menampilkannya sebagai notifikasi OS).
+* ``telegram`` (Fase 10): belum tersedia; gateway nanti mengambil baris ``delivered_at IS NULL`` miliknya. Memilihnya sekarang ditolak.
+
+Tujuan baru ditambahkan dengan mendaftarkannya di ``store.jobs.NOTIFY_CHANNELS_AVAILABLE``; tugas yang sudah ada tidak berubah.
+"""
+
+from __future__ import annotations
+
+import logging
+from typing import Any
+
+from store import jobs as job_store
+
+logger = logging.getLogger(__name__)
+
+
+def notify(job: dict[str, Any], run: dict[str, Any], event: str, title: str, body: str = "") -> list[int]:
+    """Catat notifikasi ``event`` untuk tiap kanal yang dipilih tugas bila ``event`` termasuk yang diminta. Mengembalikan id baris."""
+    policy = job.get("notify") or job_store.DEFAULT_NOTIFY
+    if event not in policy.get("on", []):
+        return []
+    ids: list[int] = []
+    for channel in policy.get("channels", []):
+        try:
+            ids.append(job_store.add_notification(channel, event, title, body, job.get("id"), run.get("id")))
+        except Exception as exc:  # noqa: BLE001 - notifikasi gagal tidak boleh menjatuhkan scheduler
+            logger.warning("notifikasi %s gagal: %s", channel, type(exc).__name__)
+    return ids

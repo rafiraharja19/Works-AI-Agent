@@ -28,7 +28,6 @@ def _route(complexity: str = "LOW") -> RouteResult:
     return RouteResult(
         intent="GENERAL_KNOWLEDGE",
         complexity=complexity,
-        needs_works_data=False,
         model="gemini-3.1-flash-lite-preview",
     )
 

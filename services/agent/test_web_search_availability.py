@@ -11,7 +11,7 @@ from prompt_builder import build_prompt
 from response_planner import build_response_plan
 from schemas import ContextResult, RouteResult
 
-ROUTE = RouteResult(intent="general", complexity="standard", needs_works_data=False, model="m")
+ROUTE = RouteResult(intent="general", complexity="standard", model="m")
 CONTEXT = ContextResult(recent_history=[], current_intent="general", summary=None)
 CURRENT = "Apa kebijakan bagasi Garuda Indonesia untuk kelas ekonomi penerbangan domestik saat ini?"
 STABLE = "Apa itu opportunity cost?"
@@ -74,7 +74,7 @@ class CallerWiringTests(unittest.TestCase):
         self.assertNotIn("def run_new_chat_pipeline(", self.source)
 
     def test_streaming_pipeline_follows_tavily_key(self):
-        self.assertIn("web_search_available=bool(TAVILY_API_KEY)", self.source)
+        self.assertIn("web_search_available=tavily_configured()", self.source)
 
 
 if __name__ == "__main__":

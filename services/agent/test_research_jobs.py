@@ -123,10 +123,10 @@ class ResearchRepositoryTests(unittest.TestCase):
         job = self.create()
         self.assertEqual(self.create()["id"], job["id"])
         self.assertEqual(self.repo.get(job["id"])["options"], {"a": 1})
-        self.assertEqual(self.repo.get_owned(job["id"], "u-1")["id"], job["id"])
-        self.assertEqual(self.repo.get_existing("u-1", "k1")["id"], job["id"])
+        self.assertEqual(self.repo.get_owned(job["id"])["id"], job["id"])
+        self.assertEqual(self.repo.get_existing("k1")["id"], job["id"])
         self.assertIsNone(self.repo.get("tidak-ada"))
-        self.assertIsNone(self.repo.get_existing("u-1", "tidak-ada"))
+        self.assertIsNone(self.repo.get_existing("tidak-ada"))
 
     def test_create_enforces_the_active_job_limit(self):
         self.create("k1")
@@ -148,9 +148,9 @@ class ResearchRepositoryTests(unittest.TestCase):
 
     def test_request_cancel_marks_job_and_unknown_job_is_false(self):
         job = self.create()
-        self.assertTrue(self.repo.request_cancel(job["id"], "u-1"))
+        self.assertTrue(self.repo.request_cancel(job["id"]))
         self.assertTrue(self.repo.get(job["id"])["cancel_requested"])
-        self.assertFalse(self.repo.request_cancel("tidak-ada", "u-1"))
+        self.assertFalse(self.repo.request_cancel("tidak-ada"))
 
     def test_discovery_returns_active_and_latest_terminal_newest_first(self):
         other = db.insert("conversations", {})["id"]
@@ -161,14 +161,14 @@ class ResearchRepositoryTests(unittest.TestCase):
                                            "completed_at": db.now_iso(), "created_at": "2026-10-09T13:00:00.000000+00:00"})
         active = db.insert("research_jobs", {"conversation_id": self.cid, "idempotency_key": "act", "query": "q", "status": "persisting",
                                              "created_at": "2026-10-09T12:00:00.000000+00:00"})
-        rows = self.repo.list_owned(self.cid, "u-1")
+        rows = self.repo.list_owned(self.cid)
         self.assertEqual([row["id"] for row in rows], [done["id"], active["id"]])  # hanya 1 terminal terbaru; job percakapan lain tidak ikut
         self.assertNotIn(old["id"], [row["id"] for row in rows])
 
     def test_discovery_caps_active_jobs_at_four(self):
         for index in range(6):
             db.insert("research_jobs", {"conversation_id": self.cid, "idempotency_key": f"a{index}", "query": "q"})
-        self.assertEqual(len(self.repo.list_owned(self.cid, "u-1")), 4)
+        self.assertEqual(len(self.repo.list_owned(self.cid)), 4)
 
     def test_database_failure_during_claim_is_fail_closed_but_worker_stays_alive(self):
         self.create()

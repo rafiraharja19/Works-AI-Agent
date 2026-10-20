@@ -334,15 +334,6 @@ def classify_message(
     )
 
     # --------------------------------------------------------
-    # 3. Works Data Requirement
-    #
-    # Retrieval data agenda kelas (rag.py) sudah dihapus; field dipertahankan
-    # agar konstruktor RouteResult tetap sama dan selalu False.
-    # --------------------------------------------------------
-
-    needs_works_data = False
-
-    # --------------------------------------------------------
     # 4. Model
     #
     # Mode legacy: panjang teks (rollback). Mode registry (default): profil tugas
@@ -355,7 +346,6 @@ def classify_message(
         return RouteResult(
             intent=intent,
             complexity=complexity,
-            needs_works_data=needs_works_data,
             model=model,
             fallback_model=legacy_fallback(model),
             fallback_verified=False,
@@ -396,7 +386,6 @@ def classify_message(
     return RouteResult(
         intent=intent,
         complexity=complexity,
-        needs_works_data=needs_works_data,
         model=decision.primary,
         task_kind=task_kind,
         task_class=profile.task_class,

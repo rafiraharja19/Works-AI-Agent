@@ -15,6 +15,7 @@ from urllib.parse import urlsplit
 from ascii_repair import repair_answer
 from citation_policy import build_source_index, citation_numbers, has_citation_marker, validate_citations
 from model_registry import MODEL_35
+from providers.messages import message, text_part
 from request_context import provider_call_purpose, record_provider_call
 from schemas import ResearchClaims, ResearchPlan
 from source_policy import annotate_results, classify_source_tier, parse_dates
@@ -194,19 +195,15 @@ class GeminiResearchProvider:
     """Adapter satu-panggilan tanpa fallback untuk output riset yang dapat diaudit."""
 
     def __call__(self, purpose: str, prompt: str, schema: type | None = None) -> Any:
-        from app_state import client
-        from google.genai import types
+        from gemini_client import generate_once
 
-        config: dict[str, Any] = {"temperature": 0.1}
-        if schema is not None:
-            config.update({"response_mime_type": "application/json", "response_schema": schema})
         with provider_call_purpose(f"research_{purpose}"):
             record_provider_call("generate")
-            response = client.models.generate_content(model=MODEL_35, contents=prompt, config=types.GenerateContentConfig(**config))
-        parsed = getattr(response, "parsed", None)
+            result = generate_once(MODEL_35, [message("user", [text_part(prompt)])], temperature=0.1, response_schema=schema)
+        parsed = result.parsed
         if parsed is not None:
             return parsed.model_dump() if hasattr(parsed, "model_dump") else parsed
-        text = str(getattr(response, "text", "") or "").strip()
+        text = str(result.text or "").strip()
         if not text:
             raise RuntimeError("research_empty_response")
         return json.loads(text) if schema is not None else text

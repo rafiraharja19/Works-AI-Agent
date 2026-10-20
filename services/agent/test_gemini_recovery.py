@@ -96,7 +96,7 @@ class RecoveryTests(unittest.TestCase):
         fake = FakeModels(script)
         gemini_client.client = SimpleNamespace(models=fake)
 
-        def dispatcher(_user, name, _args):
+        def dispatcher(name, _args):
             self.dispatched.append(name)
             return {"ok": True}, None
 
@@ -107,7 +107,6 @@ class RecoveryTests(unittest.TestCase):
                 contents=[{"role": "user", "text": "hi"}],
                 model=PRIMARY,
                 tool_dispatcher=dispatcher,
-                user_id="u",
                 tools=tools,
                 telemetry=telemetry,
                 fallback_model=fallback,

@@ -17,7 +17,7 @@ _STAGE_INDEX = {name: index for index, name in enumerate(STAGES)}
 
 
 def production_environment() -> bool:
-    return bool(os.getenv("RENDER")) or os.getenv("APP_ENV", "").strip().lower() == "production"
+    return os.getenv("APP_ENV", "").strip().lower() == "production"
 
 
 def stage() -> str:

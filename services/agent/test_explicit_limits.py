@@ -372,7 +372,7 @@ class PlannerGateTests(unittest.TestCase):
 
     def test_legacy_has_planner_limits_but_gate_is_off(self) -> None:
         with mock.patch.dict(os.environ, {"AI_CANARY_MODE": "off"}):
-            rollout.begin_request("phase218-fixture")
+            rollout.begin_request()
             plan = self.plan("Jelaskan inflasi maksimal 80 kata")
             self.assertEqual(plan.explicit_limits, {"max_words": 80})
             self.assertIn("maksimal 80 kata", " ".join(plan.completion_checks))

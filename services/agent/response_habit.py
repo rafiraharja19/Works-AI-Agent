@@ -36,19 +36,13 @@ MIN_BRIEF_RATIO = 0.4
 CACHE_TTL_SECONDS = 600
 FAILURE_CACHE_SECONDS = 60
 
-_cache: dict[str, tuple[float, bool]] = {}
+_cache: dict[str, tuple[float, bool]] = {}  # kunci: kebijakan kedalaman aktif ("rich" / "legacy")
 _cache_lock = threading.Lock()
-MAX_CACHE_ENTRIES = 10_000  # batas memori (Phase 261)
 
 
-def _cache_put(user_id: str, expires_at: float, value: bool, current: float) -> None:
+def _cache_put(cache_key: str, expires_at: float, value: bool, current: float) -> None:
     with _cache_lock:
-        if user_id not in _cache and len(_cache) >= MAX_CACHE_ENTRIES:
-            for key in [k for k, (exp, _) in _cache.items() if exp <= current]:
-                del _cache[key]
-            while len(_cache) >= MAX_CACHE_ENTRIES:
-                del _cache[next(iter(_cache))]
-        _cache[user_id] = (expires_at, value)
+        _cache[cache_key] = (expires_at, value)
 
 
 def enabled() -> bool:
@@ -85,13 +79,13 @@ def brief_habit_from_messages(rows: list[dict]) -> bool:
 
 
 class HabitStore(Protocol):
-    def recent_user_messages(self, user_id: str) -> list[dict]: ...
+    def recent_user_messages(self) -> list[dict]: ...
 
 
 class SqliteHabitStore:
-    """Pesan pengguna terbaru dari percakapan terbaru di SQLite lokal (`user_id` tidak dipakai: satu pengguna)."""
+    """Pesan pengguna terbaru dari percakapan terbaru di SQLite lokal ."""
 
-    def recent_user_messages(self, user_id: str) -> list[dict]:
+    def recent_user_messages(self) -> list[dict]:
         ids = [
             row["id"]
             for row in db.rows("SELECT id FROM conversations ORDER BY last_message_at DESC LIMIT ?", (WINDOW_CONVERSATIONS,))
@@ -107,20 +101,19 @@ class SqliteHabitStore:
 
 
 def prefers_brief_for_user(
-    user_id: Optional[str],
     *,
     memory: Any = None,
     store: Optional[HabitStore] = None,
     now: Callable[[], float] = time.time,
 ) -> bool:
-    if not user_id or not enabled():
+    if not enabled():
         return False
-    cache_key = f"rich:{user_id}" if depth_policy_enabled() else user_id
+    cache_key = "rich" if depth_policy_enabled() else "legacy"
     cached = _cache.get(cache_key)
     if cached and cached[0] > now():
         return cached[1]
     try:
-        value = _compute(user_id, memory, store)
+        value = _compute(memory, store)
     except Exception as exc:  # pragma: no cover - jaringan/DB; tidak boleh menggagalkan chat
         logger.warning(f"dilewati: {type(exc).__name__}")
         _cache_put(cache_key, now() + FAILURE_CACHE_SECONDS, False, now())
@@ -129,17 +122,17 @@ def prefers_brief_for_user(
     return value
 
 
-def _compute(user_id: str, memory: Any, store: Optional[HabitStore]) -> bool:
+def _compute(memory: Any, store: Optional[HabitStore]) -> bool:
     if memory is None:
         from account_memory import AccountMemory
 
         memory = AccountMemory()
-    explicit = memory.active_values(user_id).get("response_length")
+    explicit = memory.active_values().get("response_length")
     if explicit == "brief":
         return True
     if explicit in {"detailed", "standard"}:
         return False
-    return brief_habit_from_messages((store or SqliteHabitStore()).recent_user_messages(user_id))
+    return brief_habit_from_messages((store or SqliteHabitStore()).recent_user_messages())
 
 
 def clear_cache() -> None:

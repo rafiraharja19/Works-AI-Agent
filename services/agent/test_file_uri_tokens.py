@@ -36,51 +36,50 @@ class TokenTests(unittest.TestCase):
         os.environ.pop("FILE_URI_SIGNING_ENFORCE", None)
 
     def test_round_trip_for_the_same_user(self) -> None:
-        token = tokens.sign("local", URI)
+        token = tokens.sign(URI)
         self.assertTrue(token.startswith(URI + "~sig="))
-        self.assertEqual(tokens.verify("local", token), URI)
+        self.assertEqual(tokens.verify(token), URI)
 
     def test_other_users_tampered_and_truncated_tokens_are_rejected(self) -> None:
-        token = tokens.sign("local", URI)
+        token = tokens.sign(URI)
         mac = token.rsplit("~sig=", 1)[1]
         bad = (
-            ("user-b", token),
-            ("local", token[:-1] + ("0" if token[-1] != "0" else "1")),
-            ("local", token[:-4]),
-            ("local", URI.replace("abc123", "zzz999") + "~sig=" + mac),
-            ("local", "~sig=" + mac),
-            ("local", URI + "~sig="),
+            token[:-1] + ("0" if token[-1] != "0" else "1"),
+            token[:-4],
+            URI.replace("abc123", "zzz999") + "~sig=" + mac,
+            "~sig=" + mac,
+            URI + "~sig=",
         )
-        for user, candidate in bad:
-            with self.subTest(candidate=candidate[-12:], user=user), self.assertRaises(tokens.InvalidFileReference):
-                tokens.verify(user, candidate)
+        for candidate in bad:
+            with self.subTest(candidate=candidate[-12:]), self.assertRaises(tokens.InvalidFileReference):
+                tokens.verify(candidate)
 
     def test_legacy_unsigned_uri_is_accepted_until_enforcement(self) -> None:
-        self.assertEqual(tokens.verify("local", URI), URI)
+        self.assertEqual(tokens.verify(URI), URI)
         with mock.patch.dict(os.environ, {"FILE_URI_SIGNING_ENFORCE": "true"}):
             with self.assertRaises(tokens.InvalidFileReference):
-                tokens.verify("local", URI)
-            self.assertEqual(tokens.verify("local", tokens.sign("local", URI)), URI)
+                tokens.verify(URI)
+            self.assertEqual(tokens.verify(tokens.sign(URI)), URI)
 
     def test_without_a_secret_nothing_changes_and_leftover_suffix_is_stripped(self) -> None:
-        token = tokens.sign("local", URI)
+        token = tokens.sign(URI)
         with mock.patch.dict(os.environ, {"FILE_URI_SIGNING_SECRET": ""}):
             self.assertFalse(tokens.signing_enabled())
-            self.assertEqual(tokens.sign("local", URI), URI)
-            self.assertIsNone(tokens.sign("local", None))
-            self.assertEqual(tokens.verify("local", URI), URI)
-            self.assertEqual(tokens.verify("local", token), URI)  # rollback: klien masih membawa token lama
+            self.assertEqual(tokens.sign(URI), URI)
+            self.assertIsNone(tokens.sign(None))
+            self.assertEqual(tokens.verify(URI), URI)
+            self.assertEqual(tokens.verify(token), URI)  # rollback: klien masih membawa token lama
             with mock.patch.dict(os.environ, {"FILE_URI_SIGNING_ENFORCE": "true"}):
-                self.assertEqual(tokens.verify("local", URI), URI)  # enforce tanpa secret tidak mengunci pengguna
+                self.assertEqual(tokens.verify(URI), URI)  # enforce tanpa secret tidak mengunci pengguna
 
     def test_different_secret_invalidates_old_tokens(self) -> None:
-        token = tokens.sign("local", URI)
+        token = tokens.sign(URI)
         with mock.patch.dict(os.environ, {"FILE_URI_SIGNING_SECRET": "rahasia-lain"}), self.assertRaises(tokens.InvalidFileReference):
-            tokens.verify("local", token)
+            tokens.verify(token)
 
     def test_empty_uri_is_passed_through(self) -> None:
-        self.assertIsNone(tokens.sign("local", None))
-        self.assertEqual(tokens.sign("local", ""), "")
+        self.assertIsNone(tokens.sign(None))
+        self.assertEqual(tokens.sign(""), "")
 
 
 class EndpointTests(unittest.TestCase):
@@ -89,7 +88,6 @@ class EndpointTests(unittest.TestCase):
         self.addCleanup(stack.close)
         stack.enter_context(mock.patch.dict(os.environ, {**_OFFLINE_ENV, **SECRET_ENV}))
         os.environ.pop("FILE_URI_SIGNING_ENFORCE", None)
-        self.user = {"user_id": "local"}
         stack.enter_context(mock.patch.object(main, "ai_status_sweep_enabled", return_value=False))
         self.resolve = stack.enter_context(patch_main("resolve_file_reference", return_value=None))
         self.client = stack.enter_context(TestClient(main.app))
@@ -99,16 +97,16 @@ class EndpointTests(unittest.TestCase):
 
         return self.client.post("/api/chat/stream", data={"message": "Halo", "incognito": "true", "file_references": json.dumps(references)})
 
-    def test_foreign_or_tampered_reference_is_rejected_before_any_gemini_call(self) -> None:
-        foreign = tokens.sign("user-b", URI)
-        response = self.post([foreign])
+    def test_tampered_reference_is_rejected_before_any_gemini_call(self) -> None:
+        tampered = tokens.sign(URI)[:-1] + "0"
+        response = self.post([tampered])
         self.assertEqual(response.status_code, 400)
         self.assertIn("tidak valid", response.json()["detail"])
         self.assertNotIn("sig=", response.text)
         self.resolve.assert_not_called()
 
     def test_valid_token_resolves_the_bare_uri(self) -> None:
-        response = self.post([tokens.sign("local", URI)])
+        response = self.post([tokens.sign(URI)])
         self.assertEqual(response.status_code, 400)  # resolve palsu mengembalikan None -> 400 'tidak dapat di-resolve'
         self.assertIn("di-resolve", response.json()["detail"])
         self.resolve.assert_called_once_with(URI)
@@ -134,9 +132,7 @@ class EndpointTests(unittest.TestCase):
         done = next(frame for frame in frames if frame["type"] == "done")
         self.assertEqual(len(done["file_uris"]), 1)
         self.assertTrue(done["file_uris"][0].startswith(URI + "~sig="))
-        self.assertEqual(tokens.verify("local", done["file_uris"][0]), URI)
-        with self.assertRaises(tokens.InvalidFileReference):
-            tokens.verify("user-2", done["file_uris"][0])
+        self.assertEqual(tokens.verify(done["file_uris"][0]), URI)
 
 
 class SigningModeTests(unittest.TestCase):

@@ -8,6 +8,12 @@ from request_context import provider_call_purpose
 from secret_redaction import redact_secrets
 from calc_tool import CALC_TOOL_NAMES, CalcSession
 from tools_calculator import CALCULATOR_TOOL_NAMES, dispatch_calculator_tool_call
+from tools_local import LOCAL_TOOL_NAMES, dispatch_local_tool_call
+import mcp_manager
+import subagents
+from tools_memory import MEMORY_TOOL_NAMES, dispatch_memory_tool_call
+from tools_skills import SKILL_TOOL_NAMES, dispatch_skill_tool_call
+import untrusted
 from tools_reminders import dispatch_tool_call
 from tools_web_search import WebSearchSession, dispatch_web_search_tool_call
 from typing import Optional
@@ -23,25 +29,36 @@ def _make_agentic_dispatcher(user_message: str = "", risk: str = "low", calc_ses
 
     session = WebSearchSession(user_message=user_message, risk=risk)
 
-    def dispatch(user_id: str, name: str, args: dict):
+    def dispatch(name: str, args: dict):
         if name in WEB_SEARCH_TOOL_NAMES:
-            return session.dispatch(name, args)
+            response, staged = session.dispatch(name, args)
+            return untrusted.mark(response, "web_search"), staged
         if name in CALC_TOOL_NAMES:
             # Tool define_calculation (Calc v2): sesi dibagi antar pass (repair gate) agar model valid tidak hilang.
             return (calc_session or CalcSession()).dispatch(name, args)
-        return _dispatch_any_tool_call(user_id, name, args)
+        return _dispatch_any_tool_call(name, args)
 
     return dispatch
 
 
-def _dispatch_any_tool_call(user_id: str, name: str, args: dict):
+def _dispatch_any_tool_call(name: str, args: dict):
     if name in CALCULATOR_TOOL_NAMES:
         return dispatch_calculator_tool_call(name, args)
     if name in WEB_SEARCH_TOOL_NAMES:
         return dispatch_web_search_tool_call(name, args)
     if name in OPEN_FILE_TOOL_NAMES:
-        return dispatch_open_file_tool_call(user_id, args)
-    return dispatch_tool_call(user_id, name, args)
+        return dispatch_open_file_tool_call(args)
+    if name in SKILL_TOOL_NAMES:
+        return dispatch_skill_tool_call(name, args)
+    if name == "delegate":
+        return subagents.dispatch_delegate_tool_call(name, args)
+    if name in MEMORY_TOOL_NAMES:
+        return dispatch_memory_tool_call(name, args)
+    if name in LOCAL_TOOL_NAMES:
+        return dispatch_local_tool_call(name, args)
+    if name in mcp_manager.manager.tool_names():
+        return mcp_manager.dispatch_mcp_tool_call(name, args)
+    return dispatch_tool_call(name, args)
 
 
 def _dedupe_by_key(items: list, key: str) -> list:

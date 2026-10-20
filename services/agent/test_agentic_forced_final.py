@@ -73,7 +73,7 @@ class FakeModels:
         return iter([call_chunk()])
 
 
-def dispatcher(_user_id, _name, _args):
+def dispatcher(_name, _args):
     return {"results": []}, None
 
 
@@ -94,7 +94,6 @@ class ForcedFinalAnswerTests(unittest.TestCase):
                 contents=[{"role": "user", "text": "cari sesuatu"}],
                 model="m",
                 tool_dispatcher=dispatcher,
-                user_id="u",
                 system_instruction="sys",
                 tools=list(tools) if tools else None,
                 telemetry=telemetry,
@@ -217,7 +216,6 @@ class NormalPathUnchangedTests(unittest.TestCase):
                     contents=[{"role": "user", "text": "halo"}],
                     model="m",
                     tool_dispatcher=dispatcher,
-                    user_id="u",
                     tools=[TOOL],
                 )
             )

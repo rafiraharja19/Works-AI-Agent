@@ -42,13 +42,10 @@ def _warn(message: str) -> None:
 
 def set_ai_status(
     conversation_id: Optional[str],
-    user_id: str,
     status: str,
     unread: Optional[bool] = None,
 ) -> bool:
-    """Tulis status percakapan. Mengembalikan True bila baris ada dan berhasil ditulis. Tidak pernah melempar.
-
-    `user_id` tidak dipakai (satu pengguna)."""
+    """Tulis status percakapan. Mengembalikan True bila baris ada dan berhasil ditulis. Tidak pernah melempar."""
 
     if not conversation_id:
         return False

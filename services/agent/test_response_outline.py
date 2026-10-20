@@ -11,7 +11,7 @@ from pathlib import Path
 from unittest import mock
 
 import httpx
-from test_stream_offload import _MODEL, _RESUME_BODY, _USER, _frames, _pending, _stream_patches
+from test_stream_offload import _MODEL, _RESUME_BODY, _frames, _pending, _stream_patches
 from chat_pipeline import stream_response, resume_response
 from prompt_builder import build_prompt, compute_prompt_target_hash
 from response_outline import _CATALOG, build_outline, enabled, render_heading_hint, validate_outline
@@ -19,7 +19,7 @@ from response_planner import build_response_plan
 from schemas import ContextResult, PromptResult, RouteResult
 
 MESSAGE = "Jelaskan bagaimana cache bekerja dengan contoh penerapan."
-ROUTE = replace(RouteResult("GENERAL_CHAT", "LOW", False, _MODEL), routing_mode="adaptive")
+ROUTE = replace(RouteResult("GENERAL_CHAT", "LOW", _MODEL), routing_mode="adaptive")
 ENV = {"AI_RESPONSE_OUTLINE": "true", "AI_RESPONSE_PLANNER_ENABLED": "true", "AI_DEPTH_POLICY": "rich", "AI_CAPABILITY_REPAIR": "false"}
 
 
@@ -235,8 +235,8 @@ class OutlinePipelineTests(unittest.IsolatedAsyncioTestCase):
             pending["state"]["response_outline"] = outline
             for generator in [stream_response._stream_chat_response(
                 message=MESSAGE, conversation={"id": "conversation-1", "title": "test"}, user_name="Test",
-                file_refs=[], file_context=None, current_user=_USER, temporary_file_paths=[],
-            ), resume_response._stream_ask_user_response(pending, _RESUME_BODY["answers"], _USER)]:
+                file_refs=[], file_context=None, temporary_file_paths=[],
+            ), resume_response._stream_ask_user_response(pending, _RESUME_BODY["answers"])]:
                 while True:
                     raw = await anext(generator)
                     if '"type": "response_outline"' in raw:

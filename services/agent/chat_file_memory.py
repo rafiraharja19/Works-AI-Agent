@@ -13,11 +13,13 @@ File <= batas simpan sehingga dikirim INLINE; cache URI Gemini 48 jam tidak dipe
 bersifat lunak (digest kosong / error dikembalikan ke model), tidak pernah menjatuhkan chat.
 """
 
+import base64
 import os
 import threading
 from typing import Any, Callable, Dict, Optional, Tuple
 
-from google.genai import types
+from providers.messages import inline_part, message, text_part
+from providers.tools import FunctionDeclaration, Tool
 
 from chat_files import read_blob
 from request_context import record_provider_call
@@ -46,22 +48,14 @@ def inline_supported(mime_type: Optional[str]) -> bool:
     return mime == "application/pdf" or mime == "application/json" or mime.startswith(("image/", "text/"))
 
 
-def _genai_client():
-    from gemini_client import client  # impor malas: tes tidak butuh kunci API
-
-    return client
-
-
-def _ask(models: list, data: bytes, mime_type: str, prompt: str, client=None) -> Optional[str]:
-    client = client or _genai_client()
+def _ask(models: list, data: bytes, mime_type: str, prompt: str, generate=None) -> Optional[str]:
+    if generate is None:
+        from gemini_client import generate_once as generate  # impor malas: tes tidak butuh kunci API
+    messages = [message("user", [inline_part(mime_type, base64.b64encode(data).decode("ascii")), text_part(prompt)])]
     for model in models:
         try:
             record_provider_call("file_digest")
-            response = client.models.generate_content(
-                model=model,
-                contents=[types.Part.from_bytes(data=data, mime_type=mime_type), prompt],
-            )
-            text = (getattr(response, "text", None) or "").strip()
+            text = (generate(model=model, messages=messages).text or "").strip()
             if text:
                 return text
         except Exception as exc:
@@ -69,11 +63,11 @@ def _ask(models: list, data: bytes, mime_type: str, prompt: str, client=None) ->
     return None
 
 
-def generate_digest(name: str, mime_type: Optional[str], data: bytes, client=None) -> Optional[str]:
+def generate_digest(name: str, mime_type: Optional[str], data: bytes, generate=None) -> Optional[str]:
     if not data or not inline_supported(mime_type):
         return None
     prompt = f"{DIGEST_PROMPT}\n\nNama file: {name}"
-    text = _ask(DIGEST_MODELS, data, mime_type or "application/octet-stream", prompt, client)
+    text = _ask(DIGEST_MODELS, data, mime_type or "application/octet-stream", prompt, generate)
     return text[:DIGEST_MAX_CHARS] if text else None
 
 
@@ -94,7 +88,7 @@ def schedule_digest(file_id: str, name: str, mime_type: Optional[str], data: byt
     return thread
 
 
-def list_conversation_files(user_id: str, conversation_id: str) -> list:
+def list_conversation_files(conversation_id: str) -> list:
     """File tersimpan pada percakapan ini (pada mode pohon: hanya yang terkait pesan di jalur aktif), terbaru dulu."""
     try:
         sql = (
@@ -129,7 +123,7 @@ def format_stored_files_block(rows: list) -> str:
     return "\n".join(lines)
 
 
-OPEN_FILE_DECL = types.FunctionDeclaration(
+OPEN_FILE_DECL = FunctionDeclaration(
     name="open_file",
     description=(
         "Baca file yang PERNAH diunggah pengguna di percakapan ini (lihat daftar STORED FILES) dan jawab "
@@ -146,12 +140,11 @@ OPEN_FILE_DECL = types.FunctionDeclaration(
     },
 )
 
-OPEN_FILE_TOOL = types.Tool(function_declarations=[OPEN_FILE_DECL])
+OPEN_FILE_TOOL = Tool(function_declarations=[OPEN_FILE_DECL])
 OPEN_FILE_TOOL_NAMES = {"open_file"}
 
 
 def dispatch_open_file_tool_call(
-    user_id: str,
     args: Dict[str, Any],
     answer: Optional[Callable[..., Optional[str]]] = None,
 ) -> Tuple[Dict[str, Any], Optional[Dict[str, Any]]]:

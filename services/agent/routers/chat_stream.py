@@ -4,12 +4,11 @@ import asyncio
 from chat_pipeline.stream_response import (
     _cleanup_chat_preparation,
     _prepare_chat_stream,
-    _stream_chat_response,
 )
-from config import LOCAL_USER
 from fastapi import APIRouter
 from fastapi import File, Form, Header, UploadFile
 from fastapi.responses import StreamingResponse
+from channels import DESKTOP, layer
 from typing import Optional
 
 router = APIRouter()
@@ -24,7 +23,7 @@ async def chat_stream(
     files: list[UploadFile] = File(default=[]),
     file_url: str = Form(default=None),
     file_references: str = Form(default=None),
-    user_name: str = Form(default="Mahasiswa"),
+    user_name: str = Form(default="Pengguna"),
     repair_hint: str = Form(default=None),
     regenerate_of: str = Form(default=None),
     edit_of: str = Form(default=None),
@@ -59,7 +58,6 @@ async def chat_stream(
         user_name=user_name,
         repair_hint=repair_hint,
         x_response_protocol=x_response_protocol,
-        current_user=LOCAL_USER,
         regenerate_of=regenerate_of,
         edit_of=edit_of,
         side_chat_of=side_chat_of,
@@ -71,14 +69,17 @@ async def chat_stream(
     try:
         await preparation_ready.wait()
         prepared = preparation.result()
-        # Respons dan frame SSE dibuat di event loop; generator mengambil alih berkas.
+        # Tugas berjalan di Run Manager (lepas dari koneksi ini); respons hanya berlangganan log event-nya.
+        # Generator mengambil alih berkas sementara. Incognito/side chat tidak pernah disimpan.
+        run = await layer.start_chat(DESKTOP, prepared)
         return StreamingResponse(
-            _stream_chat_response(**prepared),
+            layer.subscribe(run.id),
             media_type="text/event-stream",
             headers={
                 "Cache-Control": "no-cache",
                 "X-Accel-Buffering": "no",
                 "Connection": "keep-alive",
+                "X-Task-Id": run.id,
             },
         )
     except BaseException:

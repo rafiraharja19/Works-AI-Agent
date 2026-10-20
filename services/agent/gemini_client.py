@@ -17,6 +17,7 @@ This module does NOT:
 
 
 import io
+import json
 import os
 import re
 import time
@@ -27,6 +28,12 @@ from google import genai
 from google.genai import types
 
 from ask_user_args import sanitize_ask_args, validate_ask_args
+from providers.base import TOOL_MODE_ANY, TOOL_MODE_NONE, TurnRequest
+from providers.errors import classify_error
+from providers.gemini import is_empty_text_part as _is_empty_text_part, legacy_contents_to_neutral
+from providers.messages import Message, from_turns, message, text_part, tool_result_part
+from providers.tools import Tool, declaration_names
+import provider_router
 from request_context import record_provider_call
 from artifact_tools import RENDER_TOOL_NAMES, validate_call as validate_render_call
 from config import GEMINI_API_KEY
@@ -41,6 +48,20 @@ logger = logging.getLogger(__name__)
 # CLIENT
 # ============================================================
 
+def max_tool_iterations() -> int:
+    """Anggaran langkah tool per giliran: anggaran tugas (``RunContext.max_steps``, mis. tugas terjadwal), lalu env ``AGENT_MAX_TOOL_STEPS`` (1-50), lalu ``MAX_TOOL_ITERATIONS``."""
+    import run_context
+
+    task_steps = run_context.current().max_steps
+    if isinstance(task_steps, int) and not isinstance(task_steps, bool):
+        return min(max(task_steps, 1), 50)
+    try:
+        value = int(os.getenv("AGENT_MAX_TOOL_STEPS", ""))
+    except ValueError:
+        return MAX_TOOL_ITERATIONS
+    return min(max(value, 1), 50)
+
+
 def _env_positive_int(name: str, default: int) -> int:
     try:
         value: int = int(os.getenv(name, default))
@@ -53,14 +74,49 @@ AI_GEMINI_HTTP_TIMEOUT_MS: int = _env_positive_int("AI_GEMINI_HTTP_TIMEOUT_MS", 
 
 
 def build_client() -> genai.Client:
-    """Buat klien Gemini dengan timeout HTTP dalam milidetik."""
+    """Buat klien Gemini dengan timeout HTTP dalam milidetik. Kunci: GUI (secret_store) menang atas .env."""
+    import secret_store
+
+    key = secret_store.resolve_env("GEMINI_API_KEY") or GEMINI_API_KEY or "kunci-gemini-belum-diisi"
     return genai.Client(
-        api_key=GEMINI_API_KEY,
+        api_key=key,
         http_options={"timeout": AI_GEMINI_HTTP_TIMEOUT_MS},
     )
 
 
-client = build_client()
+class LiveClient:
+    """Penunjuk ke klien Gemini yang berlaku. ``rebuild()`` dipanggil saat kunci diganti di GUI sehingga semua modul yang
+    sudah mengimpor ``client`` langsung memakai kunci baru tanpa restart."""
+
+    def __init__(self) -> None:
+        self._real = build_client()
+
+    def rebuild(self) -> None:
+        self._real = build_client()
+
+    def __getattr__(self, name: str):
+        return getattr(self._real, name)
+
+
+client = LiveClient()
+
+
+def refresh_client(secret_name: str = "gemini_api_key") -> None:
+    """Bangun ulang klien Gemini bila yang berubah adalah kuncinya (pemanggil balik ``secret_store.on_change``)."""
+    if secret_name != "gemini_api_key":
+        return
+    live = client
+    if isinstance(live, LiveClient):
+        live.rebuild()
+
+
+def _register_secret_listener() -> None:
+    import secret_store
+
+    secret_store.on_change(refresh_client)
+
+
+_register_secret_listener()
 
 
 # ============================================================
@@ -73,7 +129,7 @@ FALLBACK_MODELS = [
     "gemini-3.5-flash-lite",
 ]
 
-MAX_TOOL_ITERATIONS = 4
+MAX_TOOL_ITERATIONS = 4  # default anggaran langkah; ditimpa env AGENT_MAX_TOOL_STEPS lewat max_tool_iterations()
 # Phase 287: giliran yang hanya memanggil tool render valid setelah menulis sebanyak ini dianggap selesai (tanpa lanjutan).
 RENDER_FINAL_MIN_CHARS = 400
 
@@ -99,28 +155,55 @@ FORCED_FINAL_ANSWER_NUDGE = (
 def _build_contents(
     contents: list,
     file_refs: Optional[list] = None,
-) -> list:
-    """Convert plain multi-turn payloads into Gemini SDK contents."""
+) -> list[Message]:
+    """Giliran polos dari prompt_builder -> pesan netral (rujukan file ditempel di giliran terakhir)."""
 
-    sdk_contents = [
-        types.Content(
-            role=turn.get("role", "user"),
-            parts=[types.Part.from_text(text=turn.get("text", ""))],
+    return from_turns(contents, file_refs)
+
+
+EMBED_DIMENSIONS = 768
+
+
+def embed_model() -> str:
+    return (os.getenv("WORKS_EMBED_MODEL") or "gemini-embedding-001").strip()
+
+
+def embed_texts(texts: list[str], model: Optional[str] = None) -> list[list[float]]:
+    """Embedding ``EMBED_DIMENSIONS`` dimensi lewat provider model embedding (``WORKS_EMBED_MODEL``). Melempar bila provider gagal."""
+    name = model or embed_model()
+    record_provider_call("embed")
+    vectors = _adapter(name).embed(name, texts, EMBED_DIMENSIONS)
+    if len(vectors) != len(texts) or any(len(v) != EMBED_DIMENSIONS for v in vectors):
+        raise RuntimeError("embedding tidak berdimensi " + str(EMBED_DIMENSIONS))
+    return vectors
+
+
+def generate_once(
+    model: str,
+    messages: list[Message],
+    system_instruction: Optional[str] = None,
+    temperature: Optional[float] = None,
+    max_output_tokens: Optional[int] = None,
+    response_schema: Any = None,
+):
+    """Satu panggilan non-stream tanpa fallback/telemetri; mengembalikan ``GenerateResult``. Dipakai pemanggil one-shot internal."""
+
+    return _adapter(model).generate(
+        TurnRequest(
+            model=model,
+            messages=messages,
+            system_instruction=system_instruction,
+            temperature=temperature,
+            max_output_tokens=max_output_tokens,
+            response_schema=response_schema,
         )
-        for turn in contents
-    ]
+    )
 
-    if file_refs and sdk_contents:
-        file_parts = [
-            types.Part.from_uri(
-                file_uri=file_ref.uri,
-                mime_type=getattr(file_ref, "mime_type", None),
-            )
-            for file_ref in file_refs
-        ]
-        sdk_contents[-1].parts[0:0] = file_parts
 
-    return sdk_contents
+def _adapter(model: str = ""):
+    """Adapter provider untuk ``model`` (tabel ``provider_models``; model tak terdaftar = Gemini bawaan)."""
+    # Getter menunjuk ke global modul ini supaya test yang mengganti ``gemini_client.client`` tetap berlaku.
+    return provider_router.adapter_for_model(model, lambda: client)
 
 
 # ============================================================
@@ -143,17 +226,13 @@ def _generate_once(
     No fallback is performed here.
     """
 
-    sdk_contents = _build_contents(
-        contents=contents,
-        file_refs=file_refs,
+    request = TurnRequest(
+        model=model,
+        messages=_build_contents(contents=contents, file_refs=file_refs),
+        system_instruction=system_instruction,
+        temperature=temperature,
+        max_output_tokens=max_output_tokens,
     )
-
-    config_kwargs = {
-        "system_instruction": system_instruction,
-        "temperature": temperature,
-    }
-    if max_output_tokens is not None:
-        config_kwargs["max_output_tokens"] = max_output_tokens
 
     attempt_id = (
         telemetry.start_generation_attempt(
@@ -167,14 +246,10 @@ def _generate_once(
 
     try:
         record_provider_call("generate")
-        response = client.models.generate_content(
-            model=model,
-            contents=sdk_contents,
-            config=types.GenerateContentConfig(**config_kwargs),
-        )
-        text = getattr(response, "text", None)
+        result = _adapter(model).generate(request)
+        text = result.text or None
         if telemetry and attempt_id is not None:
-            telemetry.observe_generation_chunk(attempt_id, response, text=text)
+            telemetry.observe_generation_chunk(attempt_id, result.raw, text=text)
 
         if not text:
             raise RuntimeError("Gemini returned an empty response.")
@@ -191,7 +266,7 @@ def _generate_once(
 def generate_forced_tool_calls(
     contents: list,
     model: str,
-    tool: "types.Tool",
+    tool: Tool,
     function_names: list[str],
     system_instruction: Optional[str] = None,
     temperature: float = 0.3,
@@ -202,34 +277,19 @@ def generate_forced_tool_calls(
     pemanggil (perbaikan terarah) bersifat best-effort.
     """
 
-    sdk_contents = _build_contents(contents=contents, file_refs=None)
     record_provider_call("generate")
-    response = client.models.generate_content(
-        model=model,
-        contents=sdk_contents,
-        config=types.GenerateContentConfig(
+    result = _adapter(model).generate(
+        TurnRequest(
+            model=model,
+            messages=_build_contents(contents=contents, file_refs=None),
             system_instruction=system_instruction,
             temperature=temperature,
             tools=[tool],
-            # Pipeline hanya membutuhkan payload function_call. AFC SDK tidak
-            # mempunyai fungsi Python render_* untuk dijalankan dan sebelumnya
-            # mencoba remote call tambahan sampai timeout.
-            automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True),
-            tool_config=types.ToolConfig(
-                function_calling_config=types.FunctionCallingConfig(
-                    mode="ANY", allowed_function_names=list(function_names)
-                )
-            ),
-        ),
+            tool_mode=TOOL_MODE_ANY,
+            allowed_tools=list(function_names),
+        )
     )
-    calls: list[tuple[str, dict]] = []
-    for candidate in getattr(response, "candidates", None) or []:
-        content = getattr(candidate, "content", None)
-        for part in getattr(content, "parts", None) or []:
-            call = getattr(part, "function_call", None)
-            if call is not None and call.name in function_names:
-                calls.append((call.name, dict(call.args or {})))
-    return calls
+    return [(call["name"], dict(call["args"])) for call in result.tool_calls if call["name"] in function_names]
 
 
 # ============================================================
@@ -381,7 +441,7 @@ def generate_stream(
     ]
 
     for candidate in models_to_try:
-        sdk_contents = _build_contents(
+        messages = _build_contents(
             contents=contents,
             file_refs=[file_ref] if file_ref is not None else None,
         )
@@ -398,20 +458,15 @@ def generate_stream(
 
         try:
             record_provider_call("stream")
-            stream = client.models.generate_content_stream(
-                model=candidate,
-                contents=sdk_contents,
-                config=types.GenerateContentConfig(
-                    system_instruction=system_instruction,
-                    temperature=temperature,
-                ),
+            stream = _adapter(candidate).stream(
+                TurnRequest(model=candidate, messages=messages, system_instruction=system_instruction, temperature=temperature)
             )
 
-            for chunk in stream:
-                text = getattr(chunk, "text", None)
+            for delta in stream:
+                text = delta.text
 
                 if telemetry and attempt_id is not None:
-                    telemetry.observe_generation_chunk(attempt_id, chunk, text=text)
+                    telemetry.observe_generation_chunk(attempt_id, delta.raw, text=text)
 
                 if text:
                     yielded_any = True
@@ -449,26 +504,6 @@ def generate_stream(
 
 TRANSIENT_RETRIES_DEFAULT = 1
 TRANSIENT_RETRY_DELAY_SECONDS = 0.5
-_TRANSIENT_STATUS = {500, 502, 503, 504}
-_QUOTA_STATUS = {429}
-_TRANSIENT_MARKERS = (
-    "internal", "unavailable", "deadline", "timeout", "timed out", "connection", "overloaded",
-)
-
-
-def classify_error(exc: BaseException) -> str:
-    """'quota' | 'transient' | 'permanent'. Kuota (429) tidak diulang pada model yang
-    sama (kuota harian tidak pulih dalam detik) tetapi boleh pindah model."""
-
-    code = getattr(exc, "code", None) or getattr(exc, "status_code", None)
-    text = str(exc).lower()
-    if code in _QUOTA_STATUS or "resource_exhausted" in text or "429" in text:
-        return "quota"
-    if code in _TRANSIENT_STATUS or isinstance(exc, (TimeoutError, ConnectionError)):
-        return "transient"
-    if any(marker in text for marker in _TRANSIENT_MARKERS):
-        return "transient"
-    return "permanent"
 
 
 def _env_float(name: str, default: float) -> float:
@@ -528,13 +563,14 @@ class RecoveryState:
 
 def _stream_with_recovery(
     state: RecoveryState,
-    sdk_contents: list,
-    config_factory,
+    request_factory,
     telemetry: Optional[ResponseTelemetry],
     mode: str,
     sleep=time.sleep,
 ):
-    """Yield chunk stream; pulih hanya SEBELUM chunk pertama diserahkan ke pemanggil."""
+    """Yield Delta provider; pulih hanya SEBELUM delta pertama diserahkan ke pemanggil.
+
+    ``request_factory(model)`` membangun ``TurnRequest`` untuk model yang sedang dipakai (berubah saat fallback)."""
 
     while True:
         state.attempt_id = (
@@ -549,14 +585,9 @@ def _stream_with_recovery(
         delivered = False
         try:
             record_provider_call("agentic_stream")
-            stream = client.models.generate_content_stream(
-                model=state.model,
-                contents=sdk_contents,
-                config=config_factory(),
-            )
-            for chunk in stream:
+            for delta in _adapter(state.model).stream(request_factory(state.model)):
                 delivered = True
-                yield chunk
+                yield delta
             return
         except Exception as exc:
             if telemetry and state.attempt_id is not None:
@@ -608,32 +639,14 @@ PAUSE_TOOL_NAMES = {"ask_user_question"}
 MAX_ASK_ROUNDS = 2
 
 
-_NON_TEXT_PART_FIELDS = (
-    "function_call",
-    "function_response",
-    "inline_data",
-    "file_data",
-    "executable_code",
-    "code_execution_result",
-    "thought_signature",
-)
+def _json_safe(value: Any) -> Any:
+    """Salinan JSON murni (state pause disimpan di DB sebagai JSON)."""
 
-
-def _is_empty_text_part(part) -> bool:
-    """True untuk part yang hanya berisi text kosong (chunk penutup stream
-    Gemini). Part seperti ini tidak boleh dikirim balik sebagai riwayat, dan
-    tidak boleh menimpa part function_call yang datang lebih awal."""
-
-    if getattr(part, "text", None) != "":
-        return False
-
-    return not any(
-        getattr(part, field, None) for field in _NON_TEXT_PART_FIELDS
-    )
+    return json.loads(json.dumps(value, default=str))
 
 
 def _forced_final_answer(
-    sdk_contents: list,
+    messages: list[Message],
     model: str,
     tools,
     system_instruction: Optional[str],
@@ -649,23 +662,15 @@ def _forced_final_answer(
     return generator = True bila ada teks non-kosong yang dihasilkan.
     """
 
-    config_kwargs = {
-        "system_instruction": system_instruction,
-        "temperature": temperature,
-        "max_output_tokens": max_output_tokens,
-    }
-    if tools:
-        config_kwargs["tools"] = tools
-        config_kwargs["tool_config"] = types.ToolConfig(
-            function_calling_config=types.FunctionCallingConfig(mode="NONE"),
-        )
-
-    forced_contents = list(sdk_contents) + [
-        types.Content(
-            role="user",
-            parts=[types.Part.from_text(text=FORCED_FINAL_ANSWER_NUDGE)],
-        )
-    ]
+    request = TurnRequest(
+        model=model,
+        messages=list(messages) + [message("user", [text_part(FORCED_FINAL_ANSWER_NUDGE)])],
+        system_instruction=system_instruction,
+        temperature=temperature,
+        max_output_tokens=max_output_tokens,
+        tools=tools or None,
+        tool_mode=TOOL_MODE_NONE if tools else "auto",
+    )
     for _try in range(FORCED_FINAL_MAX_ATTEMPTS):
         attempt_id = (
             telemetry.start_generation_attempt(
@@ -680,15 +685,10 @@ def _forced_final_answer(
 
         try:
             record_provider_call("forced_final")
-            stream = client.models.generate_content_stream(
-                model=model,
-                contents=forced_contents,
-                config=types.GenerateContentConfig(**config_kwargs),
-            )
-            for chunk in stream:
-                text = getattr(chunk, "text", None)
+            for delta in _adapter(model).stream(request):
+                text = delta.text
                 if telemetry and attempt_id is not None:
-                    telemetry.observe_generation_chunk(attempt_id, chunk, text=text)
+                    telemetry.observe_generation_chunk(attempt_id, delta.raw, text=text)
                 if text:
                     if text.strip():
                         produced = True
@@ -712,11 +712,10 @@ def _forced_final_answer(
 
 
 def _run_agentic_loop(
-    sdk_contents: list,
+    messages: list[Message],
     model: str,
     tools,
     tool_dispatcher,
-    user_id: str,
     system_instruction: Optional[str],
     temperature: float,
     staged_operations: list,
@@ -730,18 +729,18 @@ def _run_agentic_loop(
 ):
     """Loop bersama dipakai `generate_agentic_stream` (mulai baru) dan
     `resume_agentic_stream` (lanjut dari state tersimpan). Mutasi
-    `sdk_contents`/`staged_operations` in-place, yield item dengan
-    konvensi yang sama seperti sebelumnya, DITAMBAH satu kemungkinan
-    baru: untuk tool di `PAUSE_TOOL_NAMES`, TIDAK di-dispatch dan TIDAK
-    yield `__tool_call__`/`__tool_result__` -- sebagai gantinya yield
-    SATU item `("__paused__", tool_name, args, resumable_state)` lalu
-    generator BERHENTI TOTAL (return, tidak lanjut iterasi, tidak
-    panggil Gemini lagi).
+    `messages`/`staged_operations` in-place (pesan netral, lihat
+    `providers/messages.py`), yield item dengan konvensi yang sama seperti
+    sebelumnya, DITAMBAH satu kemungkinan baru: untuk tool di
+    `PAUSE_TOOL_NAMES`, TIDAK di-dispatch dan TIDAK yield
+    `__tool_call__`/`__tool_result__` -- sebagai gantinya yield SATU item
+    `("__paused__", tool_name, args, resumable_state)` lalu generator
+    BERHENTI TOTAL (return, tidak lanjut iterasi, tidak panggil model lagi).
 
-    Keterbatasan yang disengaja: kalau Gemini memanggil tool di
+    Keterbatasan yang disengaja: kalau model memanggil tool di
     `PAUSE_TOOL_NAMES` BERSAMAAN dengan tool lain dalam giliran yang
     sama, tool lain itu TIDAK di-dispatch sama sekali (diam-diam
-    diabaikan) -- prompt tool ini sudah eksplisit menyuruh Gemini
+    diabaikan) -- prompt tool ini sudah eksplisit menyuruh model
     memanggilnya SENDIRIAN, jadi kasus ini seharusnya tidak terjadi;
     kalau ternyata terjadi (mis. model yang lebih lemah tidak patuh),
     ini kemungkinan penyebab bug harus dicek dulu di sini sebelum
@@ -757,66 +756,47 @@ def _run_agentic_loop(
     recovery = RecoveryState(model, fallback_model, transient_retries, patient_window_seconds)
     render_failures: dict[str, int] = {}
 
-    for iteration in range(MAX_TOOL_ITERATIONS):
+    for iteration in range(max_tool_iterations()):
         recovery.new_call()
-        function_calls = []
-        model_parts = []
+        function_calls: list[dict] = []
+        model_parts: list[dict] = []
         turn_text_chars = 0
 
-        # Kegagalan di tengah keluaran tetap dilempar (interrupted); recovery hanya
-        # sebelum chunk pertama (lihat `_stream_with_recovery`).
-        for chunk in _stream_with_recovery(
-            recovery,
-            sdk_contents,
-            lambda: types.GenerateContentConfig(
+        def request_factory(model_name: str, _iteration: int = iteration) -> TurnRequest:
+            # Calc v2: panggilan tool pertama dipaksa (mis. define_calculation) hanya pada iterasi awal.
+            forced = bool(force_first_tool) and _iteration == 0
+            return TurnRequest(
+                model=model_name,
+                messages=messages,
                 system_instruction=system_instruction,
                 temperature=temperature,
                 tools=tools,
                 max_output_tokens=max_output_tokens,
-                # Calc v2: panggilan tool pertama dipaksa (mis. define_calculation) hanya pada iterasi awal.
-                **(
-                    {
-                        "tool_config": types.ToolConfig(
-                            function_calling_config=types.FunctionCallingConfig(
-                                mode="ANY", allowed_function_names=[force_first_tool]
-                            )
-                        )
-                    }
-                    if force_first_tool and iteration == 0
-                    else {}
-                ),
-            ),
-            telemetry,
-            "agentic_stream",
-        ):
-            if isinstance(chunk, RetryWait):
+                tool_mode=TOOL_MODE_ANY if forced else "auto",
+                allowed_tools=[force_first_tool] if forced else None,
+            )
+
+        # Kegagalan di tengah keluaran tetap dilempar (interrupted); recovery hanya
+        # sebelum delta pertama (lihat `_stream_with_recovery`).
+        for delta in _stream_with_recovery(recovery, request_factory, telemetry, "agentic_stream"):
+            if isinstance(delta, RetryWait):
                 # Pemanggil (async) menunggu tanpa memblokir event loop, lalu stream dilanjutkan.
-                yield ("__retry_wait__", chunk.delay, chunk.attempt)
+                yield ("__retry_wait__", delta.delay, delta.attempt)
                 continue
             attempt_id = recovery.attempt_id
-            text = getattr(chunk, "text", None)
+            text = delta.text
 
             if telemetry and attempt_id is not None:
-                telemetry.observe_generation_chunk(attempt_id, chunk, text=text)
+                telemetry.observe_generation_chunk(attempt_id, delta.raw, text=text)
 
             if text:
                 turn_text_chars += len(text)
                 yield text
 
-            candidates = getattr(chunk, "candidates", None)
-
-            if candidates and candidates[0].content:
-                content = candidates[0].content
-
-                for part in content.parts or []:
-                    if _is_empty_text_part(part):
-                        continue
-
-                    model_parts.append(part)
-
-                    function_call = getattr(part, "function_call", None)
-                    if function_call:
-                        function_calls.append(function_call)
+            for part in delta.parts:
+                model_parts.append(part)
+                if part.get("type") == "tool_call":
+                    function_calls.append(part)
 
         model = recovery.model
         attempt_id = recovery.attempt_id
@@ -827,39 +807,34 @@ def _run_agentic_loop(
                 cause=(ResponseTerminationCause.TOOL_CALL if function_calls else None),
             )
             for function_call in function_calls:
-                telemetry.record_tool_call(function_call.name)
+                telemetry.record_tool_call(function_call["name"])
 
         if not function_calls:
             yield ("__staged__", staged_operations)
             return
 
-        # Kumpulkan SEMUA part dari SEMUA chunk, bukan hanya chunk terakhir:
+        # Kumpulkan SEMUA part dari SEMUA delta, bukan hanya yang terakhir:
         # Gemini mengirim function_call (+ thought_signature) di chunk awal
         # dan menutup stream dengan chunk berisi text kosong. Menyimpan chunk
         # terakhir saja membuat function_call hilang dari riwayat, sehingga
         # function_response berikutnya yatim dan model mengulang pertanyaan.
-        # Jangan rekonstruksi part function_call: Gemini mewajibkan
-        # thought_signature-nya ikut dikirim pada request berikutnya.
-        model_content = types.Content(role="model", parts=model_parts)
-        sdk_contents.append(model_content)
+        # Jangan rekonstruksi part function_call: `provider_data`-nya memuat
+        # thought_signature yang wajib ikut dikirim pada request berikutnya.
+        messages.append(message("assistant", model_parts))
 
-        allowed_tool_names = {
-            declaration.name
-            for tool in (tools or [])
-            for declaration in (tool.function_declarations or [])
-        }
+        allowed_tool_names = declaration_names(tools)
 
         unavailable_dispatch_names: set[str] = {
-            fc.name
+            fc["name"]
             for fc in function_calls
-            if fc.name not in allowed_tool_names and fc.name not in PAUSE_TOOL_NAMES
+            if fc["name"] not in allowed_tool_names and fc["name"] not in PAUSE_TOOL_NAMES
         }
 
         pause_call = next(
             (
                 fc
                 for fc in function_calls
-                if fc.name in PAUSE_TOOL_NAMES and fc.name in allowed_tool_names
+                if fc["name"] in PAUSE_TOOL_NAMES and fc["name"] in allowed_tool_names
             ),
             None,
         )
@@ -868,17 +843,17 @@ def _run_agentic_loop(
             # Argumen dari model tidak bisa dipercaya (Phase 151): sanitasi lalu validasi. Tidak valid -> JANGAN pause (UI
             # akan menampilkan kartu kosong/crash); balas function_response error agar model mengulang dengan bentuk benar
             # atau menjawab teks. Tetap dibatasi MAX_TOOL_ITERATIONS.
-            paused_args = sanitize_ask_args(dict(pause_call.args or {}))
-            invalid_message = validate_ask_args(paused_args) if pause_call.name == "ask_user_question" else None
+            paused_args = sanitize_ask_args(dict(pause_call["args"] or {}))
+            invalid_message = validate_ask_args(paused_args) if pause_call["name"] == "ask_user_question" else None
             if invalid_message is not None:
                 logger.warning("argumen ask_user_question tidak valid (ditolak validasi)")
-                sdk_contents.append(
-                    types.Content(
-                        role="user",
-                        parts=[
-                            types.Part.from_function_response(
-                                name=pause_call.name,
-                                response={
+                messages.append(
+                    message(
+                        "user",
+                        [
+                            tool_result_part(
+                                pause_call["name"],
+                                {
                                     "error": "invalid_arguments",
                                     "message": invalid_message
                                     + " Panggil ulang tool dengan bentuk yang benar, atau jawab langsung dengan teks biasa."
@@ -890,8 +865,8 @@ def _run_agentic_loop(
                 )
                 continue
             resumable_state = {
-                "tool_name": pause_call.name,
-                "contents": [c.model_dump(mode="json") for c in sdk_contents],
+                "tool_name": pause_call["name"],
+                "contents": _json_safe(messages),
                 "model": model,
                 "system_instruction": system_instruction,
                 "ask_round": ask_round + 1,
@@ -900,7 +875,7 @@ def _run_agentic_loop(
             }
             yield (
                 "__paused__",
-                pause_call.name,
+                pause_call["name"],
                 paused_args,
                 resumable_state,
             )
@@ -909,7 +884,7 @@ def _run_agentic_loop(
         unavailable_calls = [
             fc
             for fc in function_calls
-            if fc.name in PAUSE_TOOL_NAMES and fc.name not in allowed_tool_names
+            if fc["name"] in PAUSE_TOOL_NAMES and fc["name"] not in allowed_tool_names
         ]
 
         if unavailable_calls:
@@ -925,9 +900,9 @@ def _run_agentic_loop(
             # model dipaksa lanjut dengan teks biasa pada iterasi
             # berikutnya (tetap dibatasi MAX_TOOL_ITERATIONS di atas).
             response_parts = [
-                types.Part.from_function_response(
-                    name=fc.name,
-                    response={
+                tool_result_part(
+                    fc["name"],
+                    {
                         "error": "tool_unavailable",
                         "message": (
                             "Tool ini sudah tidak tersedia untuk permintaan "
@@ -939,20 +914,22 @@ def _run_agentic_loop(
                 )
                 for fc in unavailable_calls
             ]
-            sdk_contents.append(types.Content(role="user", parts=response_parts))
+            messages.append(message("user", response_parts))
             continue
 
         response_parts = []
         render_only, render_all_valid = True, True
 
-        for function_call in function_calls:
-            if function_call.name in RENDER_TOOL_NAMES and function_call.name not in unavailable_dispatch_names:
-                diagram_call = function_call.name == "render_diagram"
+        for call_index, function_call in enumerate(function_calls):
+            name = function_call["name"]
+            call_args = dict(function_call["args"] or {})
+            if name in RENDER_TOOL_NAMES and name not in unavailable_dispatch_names:
+                diagram_call = name == "render_diagram"
                 if diagram_call:
                     # R01: suspend before validation so async caller can publish actual work stage.
                     yield ("__diagram_progress__", True)
                 # Phase 287: artifact lewat tool render -- divalidasi skema Pydantic yang sama dengan jalur tag.
-                payload, error = validate_render_call(function_call.name, dict(function_call.args or {}))
+                payload, error = validate_render_call(name, call_args)
                 if payload is not None:
                     yield ("__artifact__", payload)
                     render_response = {
@@ -962,8 +939,8 @@ def _run_agentic_loop(
                     }
                 else:
                     render_all_valid = False
-                    failures = render_failures.get(function_call.name, 0) + 1
-                    render_failures[function_call.name] = failures
+                    failures = render_failures.get(name, 0) + 1
+                    render_failures[name] = failures
                     render_response = {
                         "error": "invalid_arguments",
                         "message": error + (
@@ -972,20 +949,18 @@ def _run_agentic_loop(
                         ),
                     }
                     if telemetry:
-                        telemetry.record_render_failure(function_call.name)
+                        telemetry.record_render_failure(name)
                 if diagram_call:
                     yield ("__diagram_progress__", False)
-                response_parts.append(
-                    types.Part.from_function_response(name=function_call.name, response=render_response)
-                )
+                response_parts.append(tool_result_part(name, render_response))
                 continue
             render_only = False
-            if function_call.name in unavailable_dispatch_names:
+            if name in unavailable_dispatch_names:
                 # Penolakan tetap mengikuti urutan panggilan tanpa mencapai dispatcher.
                 response_parts.append(
-                    types.Part.from_function_response(
-                        name=function_call.name,
-                        response={
+                    tool_result_part(
+                        name,
+                        {
                             "error": "tool_unavailable",
                             "message": (
                                 "Tool ini tidak tersedia untuk permintaan ini. "
@@ -997,23 +972,38 @@ def _run_agentic_loop(
                 )
                 continue
 
-            yield ("__tool_call__", function_call.name)
+            yield ("__tool_call__", name)
 
             function_response, staged = tool_dispatcher(
-                user_id,
-                function_call.name,
-                dict(function_call.args or {}),
+                name,
+                call_args,
             )
-            yield ("__tool_result__", function_call.name, function_response)
+            approval = function_response.pop("__approval__", None) if isinstance(function_response, dict) else None
+            if approval is not None:
+                # Tool berefek samping (tulis file/shell) butuh persetujuan: jeda dengan kartu ask_user_question. Hasil tool ini diisi
+                # saat resume; panggilan lain di giliran yang sama ditunda agar setiap tool_call tetap punya hasil.
+                slot = len(response_parts)
+                response_parts.append(None)
+                for later in function_calls[call_index + 1:]:
+                    response_parts.append(tool_result_part(later["name"], {"error": "deferred", "message": "Ditunda: menunggu persetujuan tindakan sebelumnya. Panggil ulang bila masih perlu."}))
+                paused_question = approval.pop("question")
+                resumable_state = {
+                    "tool_name": "ask_user_question",
+                    "contents": _json_safe(messages),
+                    "model": model,
+                    "system_instruction": system_instruction,
+                    "ask_round": ask_round,
+                    "max_output_tokens": max_output_tokens,
+                    "fallback_model": recovery.fallback_model if not recovery.fallback_used else None,
+                    "approval": {**approval, "slot": slot, "results": _json_safe(response_parts)},
+                }
+                yield ("__paused__", "ask_user_question", paused_question, resumable_state)
+                return
+            yield ("__tool_result__", name, function_response)
             if telemetry:
                 telemetry.record_tool_result()
 
-            response_parts.append(
-                types.Part.from_function_response(
-                    name=function_call.name,
-                    response=function_response,
-                )
-            )
+            response_parts.append(tool_result_part(name, function_response))
 
             if staged is not None:
                 staged_operations.append(staged)
@@ -1023,13 +1013,13 @@ def _run_agentic_loop(
             yield ("__staged__", staged_operations)
             return
 
-        sdk_contents.append(types.Content(role="user", parts=response_parts))
+        messages.append(message("user", response_parts))
 
     # Batas iterasi tool tercapai tanpa jawaban teks: paksa jawaban akhir tanpa
     # tool. Pesan menyerah hanya bila panggilan ini juga tidak menghasilkan teks.
     logger.warning("batas iterasi tool tercapai; jawaban akhir dipaksa tanpa tool")
     produced_final = yield from _forced_final_answer(
-        sdk_contents=sdk_contents,
+        messages=messages,
         model=model,
         tools=tools,
         system_instruction=system_instruction,
@@ -1048,7 +1038,6 @@ def generate_agentic_stream(
     contents: list,
     model: str,
     tool_dispatcher,
-    user_id: str,
     system_instruction: Optional[str] = None,
     tools: Optional[list] = None,
     file_refs: Optional[list] = None,
@@ -1065,17 +1054,17 @@ def generate_agentic_stream(
     Yield potongan teks akhir, penanda ``("__tool_call__", name)`` tepat
     sebelum tiap function call di-dispatch, penanda
     ``("__tool_result__", name, function_response)`` tepat setelah
-    dispatch, lalu penanda ``("__staged__", operations)`` di akhir. Model
-    content dipertahankan apa adanya agar thought signature function-call
-    tetap ikut pada giliran lanjutan.
+    dispatch, lalu penanda ``("__staged__", operations)`` di akhir. Part
+    model dipertahankan apa adanya (``provider_data``) agar thought
+    signature function-call tetap ikut pada giliran lanjutan.
 
     KHUSUS tool di `PAUSE_TOOL_NAMES` (saat ini hanya "ask_user_question"):
     TIDAK di-dispatch, TIDAK yield `__tool_call__`/`__tool_result__` untuk
     tool itu. Sebagai gantinya yield SATU item
     ``("__paused__", tool_name, args, resumable_state)`` lalu generator
-    BERHENTI TOTAL (tidak lanjut iterasi, tidak panggil Gemini lagi).
+    BERHENTI TOTAL (tidak lanjut iterasi, tidak panggil model lagi).
     `resumable_state` adalah dict `{"tool_name": str, "contents":
-    [...dict...], "model": str, "system_instruction": str|None}` --
+    [...pesan netral...], "model": str, "system_instruction": str|None}` --
     representasi lengkap yang dibutuhkan `resume_agentic_stream()` untuk
     melanjutkan generation persis di titik ini setelah user menjawab.
     """
@@ -1083,15 +1072,14 @@ def generate_agentic_stream(
     if not contents:
         return
 
-    sdk_contents = _build_contents(contents=contents, file_refs=file_refs)
+    messages = _build_contents(contents=contents, file_refs=file_refs)
     staged_operations: list = []
 
     yield from _run_agentic_loop(
-        sdk_contents=sdk_contents,
+        messages=messages,
         model=model,
         tools=tools,
         tool_dispatcher=tool_dispatcher,
-        user_id=user_id,
         system_instruction=system_instruction,
         temperature=temperature,
         staged_operations=staged_operations,
@@ -1108,7 +1096,6 @@ def resume_agentic_stream(
     resumable_state: dict,
     function_response: dict,
     tool_dispatcher,
-    user_id: str,
     tools: Optional[list] = None,
     temperature: float = 0.7,
     telemetry: Optional[ResponseTelemetry] = None,
@@ -1120,10 +1107,11 @@ def resume_agentic_stream(
     """Lanjutkan generation yang dijeda `generate_agentic_stream` tepat di
     titik tool call yang di-pause (mis. ask_user_question).
     `resumable_state` HARUS persis nilai yang di-yield lewat penanda
-    ``__paused__`` (lihat docstring `generate_agentic_stream`).
-    `function_response` adalah jawaban user, dikemas jadi
-    `Part.from_function_response` dengan `name` diambil dari
-    `resumable_state["tool_name"]` sebelum dilanjutkan ke Gemini. Yield
+    ``__paused__`` (lihat docstring `generate_agentic_stream`); state lama
+    berformat Gemini (``function_call`` di dalam part) dikonversi otomatis.
+    `function_response` adalah jawaban user, dikemas jadi part
+    ``tool_result`` dengan `name` diambil dari
+    `resumable_state["tool_name"]` sebelum dilanjutkan ke model. Yield
     item dengan konvensi PERSIS SAMA seperti `generate_agentic_stream`
     (termasuk kemungkinan `__paused__` lagi kalau model bertanya lagi).
 
@@ -1131,27 +1119,26 @@ def resume_agentic_stream(
     di-pause untuk rangkaian tool-call ini) dibaca untuk menegakkan
     `MAX_ASK_ROUNDS` di KODE, bukan cuma lewat instruksi prompt: begitu
     batas tercapai, tool-tool di `PAUSE_TOOL_NAMES` DIHAPUS dari daftar
-    `tools` yang dikirim ke Gemini sehingga model secara fisik tidak bisa
+    `tools` yang dikirim ke model sehingga model secara fisik tidak bisa
     memanggilnya lagi (bukan cuma "diminta tidak") -- jaminan ini tidak
     bergantung pada kepatuhan model kecil terhadap instruksi soft di
     prompt_builder.py.
     """
 
-    sdk_contents = [
-        types.Content.model_validate(item)
-        for item in resumable_state["contents"]
-    ]
-    sdk_contents.append(
-        types.Content(
-            role="user",
-            parts=[
-                types.Part.from_function_response(
-                    name=resumable_state["tool_name"],
-                    response=function_response,
-                )
-            ],
+    messages = legacy_contents_to_neutral(resumable_state["contents"])
+    approval = resumable_state.get("approval")
+    if approval:
+        # Jeda persetujuan tool lokal: eksekusi (atau tolak) tool yang tertunda, lalu lanjutkan dengan hasilnya.
+        import tools_local
+
+        approved = tools_local.is_approved((function_response or {}).get("answers"))
+        parts = list(approval["results"])
+        parts[approval["slot"]] = tool_result_part(approval["tool"], tools_local.run_approval(approval, approved))
+        messages.append(message("user", parts))
+    else:
+        messages.append(
+            message("user", [tool_result_part(resumable_state["tool_name"], function_response)])
         )
-    )
 
     ask_round = resumable_state.get("ask_round", 0)
     effective_max_output_tokens = (
@@ -1180,11 +1167,10 @@ def resume_agentic_stream(
         )
 
     yield from _run_agentic_loop(
-        sdk_contents=sdk_contents,
+        messages=messages,
         model=resumable_state["model"],
         tools=effective_tools,
         tool_dispatcher=tool_dispatcher,
-        user_id=user_id,
         system_instruction=effective_system_instruction,
         temperature=temperature,
         staged_operations=[],

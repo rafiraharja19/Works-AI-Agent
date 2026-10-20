@@ -266,8 +266,8 @@ def generate_notes(
         return []
 
 
-def save_notes(message_id: str, user_id: str, notes: list[dict]) -> bool:
-    """Upsert ke `message_explain_notes` (SQLite). False bila gagal (fail-open). `user_id` tidak dipakai (satu pengguna)."""
+def save_notes(message_id: str, notes: list[dict]) -> bool:
+    """Upsert ke `message_explain_notes` (SQLite). False bila gagal (fail-open)."""
     if not notes or not message_id:
         return False
     try:

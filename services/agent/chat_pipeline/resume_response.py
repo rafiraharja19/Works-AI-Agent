@@ -36,6 +36,7 @@ from resume_guard import validate_resumable_state
 from rollout import COHORT_LEGACY, begin_request as begin_rollout_request
 from schemas import AskUserQuestionResponseRequest
 from tools_ask_user_question import ASK_USER_QUESTION_TOOL
+import capabilities
 from tools_calculator import CALCULATOR_TOOL
 from tools_reminders import PERSONAL_REMINDERS_TOOL
 from tools_web_search import WEB_SEARCH_TOOL
@@ -46,7 +47,6 @@ logger = logging.getLogger(__name__)
 async def _stream_ask_user_response(
     pending: dict,
     answers: list,
-    current_user: dict,
     protocol_version: int = 1,
 ):
     """Lanjutkan turn yang dijeda tool ask_user_question (lihat
@@ -64,7 +64,7 @@ async def _stream_ask_user_response(
         yield _sse(terminal_frame(protocol_version, pending["receipt"], include_v1_protocol_fields=False))
         return
 
-    rollout_cohort = begin_rollout_request(current_user["user_id"])
+    rollout_cohort = begin_rollout_request()
     if rollout_cohort == COHORT_LEGACY:
         protocol_version = 1
     from contextlib import aclosing
@@ -96,7 +96,6 @@ async def _stream_ask_user_response(
         ]
     }
 
-    status_user_id = current_user["user_id"]
     status_settled = False
     # Phase 284 M1: checkpoint (baris jeda yang diklaim) dihapus hanya setelah jawaban tersimpan atau digantikan jeda baru;
     # selain itu dikembalikan ke `pending` di `finally` agar pengguna bisa mengirim ulang jawabannya.
@@ -105,7 +104,7 @@ async def _stream_ask_user_response(
     checkpoint_resolved = False
 
     try:
-        await asyncio.to_thread(set_ai_status, conversation_id, status_user_id, STATUS_GENERATING, unread=False)
+        await asyncio.to_thread(set_ai_status, conversation_id, STATUS_GENERATING, unread=False)
         response_outline = (
             validate_outline(resumable_state.get("response_outline"))
             if outline_enabled() and rollout_cohort != COHORT_LEGACY else None
@@ -131,6 +130,7 @@ async def _stream_ask_user_response(
             CALCULATOR_TOOL,
             ASK_USER_QUESTION_TOOL,
         ]
+        agentic_tools.extend((await asyncio.to_thread(capabilities.gather, "", True)).tools())
         plan_summary = resumable_state.get("plan_summary")
         if artifact_tools_enabled() and isinstance(plan_summary, dict):
             render_tool = render_tool_for(plan_summary.get("artifact_hint") or ())
@@ -148,7 +148,6 @@ async def _stream_ask_user_response(
                 resumable_state=resumable_state,
                 function_response=function_response,
                 tool_dispatcher=_make_agentic_dispatcher(risk=str(saved_gate.get("risk") or "low")),
-                user_id=current_user["user_id"],
                 tools=agentic_tools,
                 telemetry=telemetry,
                 transient_retries=1,
@@ -197,7 +196,6 @@ async def _stream_ask_user_response(
                     # RPC mengunci conversation→checkpoint, merotasi id, lalu
                     # menjadikan checkpoint baru pending dalam satu transaksi.
                     new_pending_id = await asyncio.to_thread(save_pending_tool_call,
-                        user_id=current_user["user_id"],
                         conversation_id=conversation_id,
                         tool_name=paused_tool_name,
                         state=new_resumable_state,
@@ -263,7 +261,7 @@ async def _stream_ask_user_response(
             }
             finalized_row = await asyncio.to_thread(
                 finalize_pending_tool_call,
-                status_user_id, conversation_id, pending_id, attempt_id,
+                conversation_id, pending_id, attempt_id,
                 resumable_state.get("tree_expected_leaf_id"),
                 {
                     "content": clean_message,
@@ -294,7 +292,7 @@ async def _stream_ask_user_response(
         # hanya attempt yang masih menjadi pemilik boleh melepas checkpoint.
         if save_failed:
             try:
-                await asyncio.to_thread(release_pending_tool_call, status_user_id, conversation_id, pending_id, attempt_id)
+                await asyncio.to_thread(release_pending_tool_call, conversation_id, pending_id, attempt_id)
                 checkpoint_resolved = True
             except Exception as exc:
                 logger.warning("checkpoint ask_user gagal dilepas (%s)", type(exc).__name__)
@@ -356,14 +354,14 @@ async def _stream_ask_user_response(
         if "finalizer" in locals():
             finalizer.close_diagram()
         if not status_settled:
-            _schedule_stream_idle(conversation_id, status_user_id)
+            _schedule_stream_idle(conversation_id)
         if not checkpoint_resolved and attempt_id:
-            _schedule_checkpoint_release(status_user_id, conversation_id, pending_id, attempt_id)
+            _schedule_checkpoint_release(conversation_id, pending_id, attempt_id)
         telemetry.emit()
 
 
 def _schedule_checkpoint_release(
-    user_id: str, conversation_id: str, pending_id: Optional[str], attempt_id: str
+    conversation_id: str, pending_id: Optional[str], attempt_id: str
 ) -> None:
     """Kembalikan checkpoint ke `pending` tanpa menunggu I/O ketika generator sedang ditutup (galat/putus/batal)."""
     from functools import partial
@@ -372,7 +370,7 @@ def _schedule_checkpoint_release(
         if not pending_id:
             return
         try:
-            release_pending_tool_call(user_id, conversation_id, pending_id, attempt_id)
+            release_pending_tool_call(conversation_id, pending_id, attempt_id)
         except Exception as exc:  # noqa: BLE001 - lease tetap kedaluwarsa sendiri bila pelepasan gagal
             logger.warning("pelepasan checkpoint ask_user gagal (%s)", type(exc).__name__)
 
@@ -386,19 +384,17 @@ def _schedule_checkpoint_release(
 
 def _prepare_ask_user_response(
     body: AskUserQuestionResponseRequest,
-    current_user: dict,
 ) -> dict:
     """Muat, validasi state, cek kepemilikan, lalu klaim -- semua di thread yang sama.
 
     Phase 284 M1 (AUD-001): validasi terjadi SEBELUM klaim, dan klaim tidak lagi menghapus baris (lihat
     `pending_tool_calls.claim_pending_tool_call`), sehingga kegagalan di mana pun tidak menghilangkan kartu pertanyaan.
     """
-    user_id = current_user["user_id"]
-    pending = load_pending_tool_call(user_id, body.pending_id)
+    pending = load_pending_tool_call(body.pending_id)
 
     if pending is None:
         try:
-            receipt = load_pending_receipt(user_id, body.pending_id)
+            receipt = load_pending_receipt(body.pending_id)
         except PendingResumeCapabilityUnavailable:
             raise HTTPException(
                 status_code=503,
@@ -428,7 +424,7 @@ def _prepare_ask_user_response(
     conversation_id = pending.get("conversation_id")
     if not conversation_id:
         raise HTTPException(status_code=404, detail="Percakapan tidak ditemukan.")
-    conversation = get_or_create_conversation(conversation_id=conversation_id, user_id=user_id)
+    conversation = get_or_create_conversation(conversation_id=conversation_id)
     # Check tree checkpoints again before quota/claim. Legacy states without tree metadata keep their old path.
     expected_tree = None
     if resumable_state.get("tree_parent_id") is not None or resumable_state.get("tree_expected_leaf_id") is not None:
@@ -447,7 +443,7 @@ def _prepare_ask_user_response(
 
     try:
         claimed = claim_pending_tool_call(
-            user_id, body.pending_id, conversation_id=conversation_id,
+            body.pending_id, conversation_id=conversation_id,
             **({"expected_tree": expected_tree} if expected_tree else {}),
         )
     except PendingBranchChanged:

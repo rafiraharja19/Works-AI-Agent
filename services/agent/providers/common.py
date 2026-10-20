@@ -1,0 +1,118 @@
+"""Bagian bersama adapter HTTP (OpenAI-compatible, Anthropic): klien httpx, SSE, pemetaan galat, bentuk telemetri, skema terstruktur."""
+
+from __future__ import annotations
+
+import json
+from types import SimpleNamespace
+from typing import Any, Iterator, Optional
+
+import httpx
+
+from providers.errors import ProviderError
+from providers.messages import Message
+
+DEFAULT_TIMEOUT_SECONDS = 120.0
+
+# finish_reason provider -> nama gaya Gemini yang dipahami ``ResponseTelemetry``.
+_FINISH_MAP = {
+    "stop": "STOP", "tool_calls": "STOP", "end_turn": "STOP", "tool_use": "STOP", "stop_sequence": "STOP", "pause_turn": "STOP",
+    "length": "MAX_TOKENS", "max_tokens": "MAX_TOKENS",
+    "content_filter": "SAFETY", "refusal": "SAFETY",
+}
+
+
+def telemetry_chunk(
+    model: Optional[str] = None,
+    input_tokens: Optional[int] = None,
+    output_tokens: Optional[int] = None,
+    finish_reason: Optional[str] = None,
+) -> SimpleNamespace:
+    """Objek berbentuk potongan Gemini (``usage_metadata``, ``candidates``) agar telemetri tidak perlu tahu provider."""
+    usage = None
+    if input_tokens is not None or output_tokens is not None:
+        total = (input_tokens or 0) + (output_tokens or 0)
+        usage = SimpleNamespace(prompt_token_count=input_tokens, candidates_token_count=output_tokens, total_token_count=total)
+    candidates = []
+    if finish_reason:
+        candidates = [SimpleNamespace(finish_reason=_FINISH_MAP.get(finish_reason, finish_reason.upper()))]
+    return SimpleNamespace(model_version=model, usage_metadata=usage, candidates=candidates)
+
+
+def raise_for_status(response: httpx.Response) -> None:
+    if response.status_code < 400:
+        return
+    response.read()
+    try:
+        detail = response.json()
+        detail = (detail.get("error") or detail) if isinstance(detail, dict) else detail
+        message = detail.get("message") if isinstance(detail, dict) else str(detail)
+    except ValueError:
+        message = response.text
+    raise ProviderError(f"HTTP {response.status_code}: {str(message)[:300]}", status=response.status_code)
+
+
+def map_transport_error(exc: Exception) -> ProviderError:
+    if isinstance(exc, httpx.TimeoutException):
+        return ProviderError(f"timeout: {type(exc).__name__}", kind="transient")
+    return ProviderError(f"connection: {type(exc).__name__}", kind="transient")
+
+
+def iter_sse(response: httpx.Response) -> Iterator[tuple[Optional[str], str]]:
+    """Hasilkan (event, data) dari respons ``text/event-stream``."""
+    event: Optional[str] = None
+    data: list[str] = []
+    for line in response.iter_lines():
+        if line == "":
+            if data:
+                yield event, "\n".join(data)
+            event, data = None, []
+        elif line.startswith("event:"):
+            event = line[6:].strip()
+        elif line.startswith("data:"):
+            data.append(line[5:].lstrip())
+    if data:
+        yield event, "\n".join(data)
+
+
+def schema_dict(schema: Any) -> dict[str, Any]:
+    """Kelas Pydantic atau dict -> JSON Schema."""
+    if hasattr(schema, "model_json_schema"):
+        return schema.model_json_schema()
+    return dict(schema)
+
+
+def parse_structured(schema: Any, text: str) -> Any:
+    """Teks JSON -> dict, atau instans Pydantic bila ``schema`` kelas Pydantic."""
+    data = json.loads(text)
+    if hasattr(schema, "model_validate"):
+        return schema.model_validate(data)
+    return data
+
+
+def build_client(client: Optional[httpx.Client], timeout: float) -> httpx.Client:
+    return client or httpx.Client(timeout=timeout)
+
+
+def call_id_for(counter: list[int]) -> str:
+    counter[0] += 1
+    return f"call_{counter[0]}"
+
+
+def pair_tool_ids(messages: list[Message]) -> list[Message]:
+    """Salinan pesan dengan ``id`` terisi di tiap tool_call/tool_result (FIFO per nama) agar format ber-ID bisa dibentuk."""
+    counter = [0]
+    pending: dict[str, list[str]] = {}
+    out: list[Message] = []
+    for msg in messages:
+        parts = []
+        for part in msg.get("parts", []):
+            part = dict(part)
+            if part.get("type") == "tool_call":
+                part["id"] = part.get("id") or call_id_for(counter)
+                pending.setdefault(part["name"], []).append(part["id"])
+            elif part.get("type") == "tool_result":
+                queue = pending.get(part["name"])
+                part["id"] = part.get("id") or (queue.pop(0) if queue else call_id_for(counter))
+            parts.append(part)
+        out.append({"role": msg.get("role"), "parts": parts})
+    return out

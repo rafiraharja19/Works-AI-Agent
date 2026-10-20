@@ -19,6 +19,7 @@ import os
 from collections.abc import AsyncIterator
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
+from typing import Optional
 
 from config import AI_DEEP_RESEARCH, CORS_ALLOWED_ORIGINS, is_production_environment
 from file_uri_tokens import warn_if_unsafe as warn_file_uri_signing
@@ -29,18 +30,35 @@ from conversation_status import (
 )
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from local_access import LocalAccessMiddleware, configured_token, disabled as local_access_disabled
 from memory_routes import router as memory_router
 from request_context import RequestIdMiddleware, install_log_record_factory
 from storage_utils import purge_incognito_images
+import gemini_client
+import secret_store
+import mcp_manager
+import scheduler as scheduler_module
+from run_manager import manager as run_manager, task_retention_days
+from store import subagents as subagent_store
+from store import tasks as task_store
+from store.maintenance import sweep_orphan_blobs
+from routers.admin import router as admin_router
 from routers.chat_actions import router as chat_actions_router
 from routers.chat_resume import router as chat_resume_router
 from routers.chat_stream import router as chat_stream_router
 from routers.conversation_tree import router as conversation_tree_router
 from routers.exports import router as exports_router
+from routers.files import router as files_router
 from routers.health import router as health_router
 from routers.reminders import router as reminders_router
 from routers.side_chat import router as side_chat_router
 from routers.research import router as research_router
+from routers.schedule import router as schedule_router
+from routers.subagents import router as subagents_router
+from routers.secrets import router as secrets_router
+from routers.search_memory import router as search_memory_router
+from routers.skills import router as skills_router
+from routers.tasks import router as tasks_router
 from routers.tts import router as tts_router
 from upload_limits import BodySizeLimitMiddleware, UploadSizeLimitMiddleware
 
@@ -57,14 +75,13 @@ logging.basicConfig(
 
 
 def api_docs_enabled() -> bool:
-    """`/docs`, `/redoc`, `/openapi.json` (Phase 281): env `ENABLE_API_DOCS` menang; tanpa env, mati di produksi (RENDER/APP_ENV=production)."""
+    """`/docs`, `/redoc`, `/openapi.json` (Phase 281): env `ENABLE_API_DOCS` menang; tanpa env, mati bila APP_ENV=production."""
     raw = (os.getenv("ENABLE_API_DOCS") or "").strip().lower()
     if raw in ("1", "true", "yes", "on"):
         return True
     if raw in ("0", "false", "no", "off"):
         return False
-    production = bool(os.getenv("RENDER")) or (os.getenv("APP_ENV") or "").strip().lower() == "production"
-    return not production
+    return not is_production_environment()
 
 
 DEFAULT_IO_POOL_SIZE = 64
@@ -91,10 +108,28 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.sweeper_tasks = tasks
     app.state.ai_status_sweeper = None
     app.state.research_worker = None
+    mcp_connect: Optional[asyncio.Task] = None
+    scheduler_task: Optional[asyncio.Task] = None
 
     try:
         # Gambar incognito tidak boleh bertahan di disk: sapu yang melewati retensi setiap aplikasi mulai (best-effort).
         await asyncio.to_thread(purge_incognito_images)
+        # Blob tanpa baris DB (percakapan/lampiran sudah dihapus) disapu sekali per start, setelah masa tenggang.
+        await asyncio.to_thread(sweep_orphan_blobs)
+        # Tugas agent yang masih 'running' dari proses sebelumnya tidak bisa dilanjutkan; tandai, lalu buang log lama.
+        await asyncio.to_thread(task_store.mark_interrupted)
+        await asyncio.to_thread(subagent_store.mark_interrupted_runs)
+        # Kunci Gemini yang diisi lewat GUI baru terbaca setelah database siap: bangun ulang klien sekali saat start.
+        await asyncio.to_thread(secret_store.warm)
+        await asyncio.to_thread(gemini_client.refresh_client)
+        await asyncio.to_thread(task_store.purge_older_than, task_retention_days())
+
+        # Server MCP yang sudah disetujui disambungkan di latar belakang (maks 30 dtk per server); gagal tidak menghalangi start.
+        mcp_connect = asyncio.create_task(asyncio.to_thread(mcp_manager.manager.connect_approved))
+
+        # Tugas terjadwal (Fase 5): scheduler berjalan selama aplikasi hidup; mati bila AGENT_SCHEDULER=off.
+        if scheduler_module.enabled():
+            scheduler_task = asyncio.create_task(scheduler_module.scheduler.loop())
 
         if ai_status_sweep_enabled():
             app.state.ai_status_sweeper = asyncio.create_task(stale_sweeper_loop())
@@ -113,6 +148,14 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         for task in tasks:
             task.cancel()
         await asyncio.gather(*tasks, return_exceptions=True)
+        if scheduler_task is not None:
+            scheduler_task.cancel()
+            await asyncio.gather(scheduler_task, return_exceptions=True)
+        await scheduler_module.scheduler.shutdown()
+        await run_manager.shutdown()
+        if mcp_connect is not None:
+            await asyncio.gather(mcp_connect, return_exceptions=True)
+        await asyncio.to_thread(mcp_manager.manager.shutdown)
         io_pool.shutdown(wait=False)
 
 
@@ -138,8 +181,16 @@ app.include_router(chat_actions_router)
 app.include_router(health_router)
 app.include_router(tts_router)
 app.include_router(exports_router)
+app.include_router(files_router)
 app.include_router(reminders_router)
 app.include_router(research_router)
+app.include_router(tasks_router)
+app.include_router(admin_router)
+app.include_router(schedule_router)
+app.include_router(subagents_router)
+app.include_router(secrets_router)
+app.include_router(search_memory_router)
+app.include_router(skills_router)
 
 
 # ============================================================
@@ -150,6 +201,9 @@ app.include_router(research_router)
 
 app.add_middleware(UploadSizeLimitMiddleware)
 app.add_middleware(BodySizeLimitMiddleware)
+
+# Kunci akses (Fase 1b): di dalam CORS agar preflight dijawab CORS dan penolakan tetap membawa header CORS.
+app.add_middleware(LocalAccessMiddleware, allowed_origins=CORS_ALLOWED_ORIGINS)
 
 
 # ============================================================
@@ -182,12 +236,17 @@ app.add_middleware(RequestIdMiddleware)
 
 if __name__ == "__main__":
 
+    import sys
+
     import uvicorn
+
+    if not configured_token() and not local_access_disabled():
+        sys.exit("WORKS_API_TOKEN belum diset: backend menolak berjalan tanpa token sesi (lihat docs/PLAN.md, Fase 1b).")
 
     uvicorn.run(
         "main:app",
-        # Di Render (variabel RENDER diset) default 0.0.0.0 agar `python main.py` tetap terjangkau; lokal 127.0.0.1.
-        host=os.getenv("HOST") or ("0.0.0.0" if os.getenv("RENDER") else "127.0.0.1"),
+        # Selalu loopback; akses jarak jauh baru lewat listener terpisah (Fase 10), bukan lewat bind lain.
+        host="127.0.0.1",
         port=int(os.getenv("PORT", "8000")),
         reload=os.getenv("UVICORN_RELOAD", "0") == "1",
     )

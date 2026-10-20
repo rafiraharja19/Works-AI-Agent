@@ -160,7 +160,7 @@ class FlagTests(unittest.TestCase):
         import rollout
         def check():
             with mock.patch.dict(os.environ, {"AI_CANARY_MODE": "off", fc.FLAG_ENV: "on"}):
-                self.assertEqual(rollout.begin_request("uji-chip"), "legacy")
+                self.assertEqual(rollout.begin_request(), "legacy")
                 self.assertTrue(rollout.is_legacy_request())
                 self.assertTrue(fc.enabled())
         contextvars.copy_context().run(check)

@@ -18,6 +18,7 @@ import os
 import re
 from dataclasses import dataclass, field
 from typing import Any, Callable, Iterable, Optional
+from providers.messages import message, text_part
 from request_context import record_provider_call
 
 import logging
@@ -202,16 +203,16 @@ def update_summary(
     return SummaryOutcome(previous_summary, False, "gagal")  # pragma: no cover
 
 
-def generate_summary_text(prompt: str, client: Any = None) -> Optional[str]:
-    """Panggil model ringkas; gagal lunak (None)."""
+def generate_summary_text(prompt: str, generate: Any = None) -> Optional[str]:
+    """Panggil model ringkas; gagal lunak (None). ``generate(model=, messages=)`` -> ``GenerateResult`` (default: gemini_client)."""
 
-    if client is None:
-        from gemini_client import client  # impor malas: tes tidak butuh kunci API
+    if generate is None:
+        from gemini_client import generate_once as generate  # impor malas: tes tidak butuh kunci API
+    messages = [message("user", [text_part(prompt)])]
     for model in SUMMARY_MODELS:
         try:
             record_provider_call("summary")
-            response = client.models.generate_content(model=model, contents=prompt)
-            text = (getattr(response, "text", None) or "").strip()
+            text = (generate(model=model, messages=messages).text or "").strip()
             if text:
                 return text
         except Exception as exc:
@@ -221,7 +222,6 @@ def generate_summary_text(prompt: str, client: Any = None) -> Optional[str]:
 
 def refresh_summary(
     conversation_id: str,
-    user_id: str,
     previous_summary: Optional[str],
     summary_upto: Optional[str],
     summary_leaf_id: Optional[str] = None,
@@ -252,15 +252,15 @@ def refresh_summary(
     if outcome.updated and outcome.summary and pending[-1].get("created_at"):
         if tree_mode_enabled():
             save_fn(
-                conversation_id, user_id, outcome.summary, str(pending[-1]["created_at"]),
+                conversation_id, outcome.summary, str(pending[-1]["created_at"]),
                 str(pending[-1].get("id")),
             )
         else:
-            save_fn(conversation_id, user_id, outcome.summary, str(pending[-1]["created_at"]))
+            save_fn(conversation_id, outcome.summary, str(pending[-1]["created_at"]))
     return outcome
 
 
-def schedule_summary_refresh(conversation: dict, user_id: str, **kwargs: Any):
+def schedule_summary_refresh(conversation: dict, **kwargs: Any):
     """Jalankan ``refresh_summary`` di thread latar (tidak memblokir stream; semua kegagalan lunak)."""
 
     import threading
@@ -268,7 +268,7 @@ def schedule_summary_refresh(conversation: dict, user_id: str, **kwargs: Any):
     def work() -> None:
         try:
             refresh_summary(
-                conversation["id"], user_id, conversation.get("running_summary"), conversation.get("summary_upto"),
+                conversation["id"], conversation.get("running_summary"), conversation.get("summary_upto"),
                 conversation.get("summary_leaf_id"), **kwargs
             )
         except Exception as exc:

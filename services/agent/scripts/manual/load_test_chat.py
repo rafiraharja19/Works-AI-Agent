@@ -74,7 +74,7 @@ def build_patches(s: Synthetic):
         patch_main("get_or_create_conversation", s.db(lambda: dict(conversation))),
         patch_main("set_ai_status", s.db(True)),
         patch_main("prefers_brief_for_user", s.db(False)),
-        patch_main("classify_message", mock.Mock(return_value=RouteResult("GENERAL_CHAT", "LOW", False, MODEL))),
+        patch_main("classify_message", mock.Mock(return_value=RouteResult("GENERAL_CHAT", "LOW", MODEL))),
         patch_main("get_recent_messages", s.db([])),
         patch_main("build_context", mock.Mock(return_value=ContextResult(recent_history=[]))),
         patch_main("list_conversation_files", s.db([])),

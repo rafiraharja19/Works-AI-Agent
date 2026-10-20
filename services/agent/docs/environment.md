@@ -5,10 +5,10 @@ tercatat di sini. Menambah/mengubah variabel → perbarui tabel ini (dan [deploy
 **Jangan menulis nilai rahasia di repo atau dokumen.** `.env` dimuat `python-dotenv` (dimatikan oleh `PYTHON_DOTENV_DISABLED=1` di
 `run_offline_tests.py`).
 
-## Wajib
+## Kunci API (tidak lagi wajib di .env; boleh diisi dari GUI)
 | Variabel | Arti |
 |---|---|
-| `GEMINI_API_KEY` | Kunci Google Gemini |
+| `GEMINI_API_KEY` | Kunci Google Gemini (cadangan; kunci yang diisi di GUI/`/api/secrets` menang, lihat [secrets.md](secrets.md)) |
 
 ## Data lokal (Fase 1a)
 | Variabel | Default | Arti |
@@ -27,11 +27,28 @@ tercatat di sini. Menambah/mengubah variabel → perbarui tabel ini (dan [deploy
 | `AI_RESPONSE_OUTLINE` | `false` | Phase 281C-BE: metadata outline dan hint H2 kondisional dari plan rich eligible; nilai aktif `1/true/yes/on`, checkpoint divalidasi ulang, rollout produksi terpisah |
 | `AI_GEMINI_PATIENT_WINDOW_SECONDS` | `60` | Jendela retry sabar untuk error transien Gemini sebelum ada keluaran; `0` = mati (`gemini_client.py`, `Docs/gemini-client.md` §2b) |
 | `AI_GEMINI_PATIENT_INTERVAL_SECONDS` | `5` | Jeda antar percobaan retry sabar |
-| `TAVILY_API_KEY` | kosong | Mengaktifkan web/image search; kosong = fitur mati |
+| `TAVILY_API_KEY` | kosong | Mengaktifkan web/image search; kosong = fitur mati (kunci dari GUI menang atas nilai ini) |
 | `CORS_ALLOWED_ORIGINS` | bila kosong: produksi = 4 origin https bawaan, dev = + localhost | Origin diizinkan, dipisah koma. Set eksplisit di produksi (Phase 265) |
 | `RENDER` | diset Render | Penanda lingkungan produksi (memengaruhi default CORS) |
 | `APP_ENV` | kosong | `production` memaksa perilaku produksi di luar Render |
-| `HOST` / `PORT` | `127.0.0.1` / `8000` | Hanya untuk `python main.py` (pengembangan); produksi memakai start command Uvicorn |
+| `AGENT_TASK_MAX_SECONDS` | `900` | Anggaran waktu dinding satu tugas agent (Run Manager); lewat batas = status `budget_exceeded` |
+| `AGENT_MAX_TOOL_STEPS` | `4` | Anggaran langkah tool per giliran (1-50); habis = jawaban akhir dipaksa tanpa tool |
+| `AGENT_RUN_KEEP_SECONDS` | `600` | Berapa lama tugas selesai tetap dapat diikuti dari memori (sesudahnya dari log di SQLite) |
+| `AGENT_TASK_RETENTION_DAYS` | `7` | Log tugas (`agent_tasks`/`agent_events`) yang lebih tua dibuang saat backend mulai |
+| `WORKS_EXEC_BACKEND` | `host` | Backend eksekusi shell: `host` atau `docker` (`executor.get_executor`) |
+| `WORKS_TELEGRAM_EXEC` | mati | `on` mengizinkan perintah shell (dengan konfirmasi tombol) dari kanal Telegram |
+| `AGENT_MEMORY_TOOLS` | `on` | `off` mencabut tool `memory_search`/`memory_save` dari agent |
+| `AGENT_MEMORY_EXTRACT` | mati | `on` mengaktifkan ekstraksi memori setelah tiap giliran (satu panggilan model tambahan) |
+| `AGENT_MEMORY_EXTRACT_MODEL` | `gemini-3.1-flash-lite` | Model ekstraksi memori |
+| `WORKS_EMBED_MODEL` | `gemini-embedding-001` | Model embedding memori (768 dimensi); dapat berupa model terdaftar di `provider_models` |
+| `WORKS_MEMORY_MAX_DISTANCE` | kosong | Batas jarak vektor; kosong = tetangga terdekat selalu ikut (RRF) |
+| `WORKS_SKILLS_DIR` | `<WORKS_DATA_DIR>/skills` | Folder skill (sumber kebenaran); `.staging/` antrean, `.versions/` arsip rollback |
+| `AGENT_SKILLS` | `on` | `off` mematikan tool skill dan daftar skill di prompt |
+| `AGENT_SCHEDULER` | `on` | `off` mematikan scheduler tugas terjadwal |
+| `WORKS_TIMEZONE` | zona lokal mesin | Nama zona IANA untuk jadwal (mis. `Asia/Jakarta`; butuh paket `tzdata` di Windows) |
+| `PORT` | `8000` | Port `python main.py`; bind selalu `127.0.0.1` (peluncur memilih port acak) |
+| `WORKS_API_TOKEN` | — | Token sesi (wajib). Klien mengirim `Authorization: Bearer <token>`; tanpa token semua rute selain `/health` ditolak dan `python main.py` menolak berjalan |
+| `WORKS_DISABLE_LOCAL_ACCESS` | — | `1` mematikan pemeriksaan token/origin/host. Hanya untuk test offline |
 | `UVICORN_RELOAD` | `0` | `1` mengaktifkan reload (pengembangan saja) |
 | `LOG_LEVEL` | `INFO` | Level logging aplikasi (`DEBUG`/`INFO`/`WARNING`/`ERROR`); log tidak pernah memuat isi pesan, nama/URL berkas, argumen tool, atau kunci (Phase 261) |
 | `RENDER_GIT_COMMIT`, `GIT_COMMIT`, `SOURCE_VERSION`, `RENDER_SERVICE_NAME` | — | Diisi platform; ditampilkan di `/health` |
@@ -46,7 +63,7 @@ tercatat di sini. Menambah/mengubah variabel → perbarui tabel ini (dan [deploy
 | `MAX_JSON_BODY_MB` | `10` | Jaring pengaman memori body endpoint non-chat (bukan batas panjang teks) |
 | `AI_HISTORY_TOKEN_BUDGET` | bawaan modul | Anggaran token riwayat konteks |
 | `AI_WEB_SNIPPET_MAX_CHARS` | `1500` | Potongan snippet hasil web search |
-| `FILE_URI_SIGNING_SECRET` | kosong (mati) | Rahasia HMAC untuk menandatangani `file_uris` di frame `done` dan memverifikasi `file_references` (Phase 276). Diisi = token `<uri>~sig=<hmac>` terikat `user_id`; URI polos lama tetap diterima sampai `FILE_URI_SIGNING_ENFORCE=true` |
+| `FILE_URI_SIGNING_SECRET` | kosong (mati) | Rahasia HMAC untuk menandatangani `file_uris` di frame `done` dan memverifikasi `file_references` (Phase 276). Diisi = token `<uri>~sig=<hmac>` ; URI polos lama tetap diterima sampai `FILE_URI_SIGNING_ENFORCE=true` |
 | `FILE_URI_SIGNING_ENFORCE` | `false` | `true` menolak URI polos (400) bila secret terisi; aktifkan setelah klien lama hilang |
 | `ASYNC_THREAD_POOL_SIZE` | `64` | Thread maksimum executor `asyncio.to_thread` per worker (dijepit 4–256); lihat [capacity.md](capacity.md) (Phase 275) |
 | `GEMINI_IMAGE_MODELS` | `gemini-2.5-flash-image,gemini-3.1-flash-lite-image,gemini-3.1-flash-image-preview` | Urutan model gambar yang dicoba (dipisah koma; nama tak sah diabaikan) — Phase 278 |

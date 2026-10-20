@@ -1,0 +1,284 @@
+"""Run Manager (Fase 3): jalankan generator tugas agent LEPAS dari koneksi HTTP.
+
+Sebelumnya loop agent hidup di dalam generator SSE milik response, sehingga klien yang putus (mis. HP kehilangan sinyal)
+membatalkan giliran. Sekarang:
+
+* ``RunManager.start`` menjalankan generator frame di ``asyncio.Task`` milik manager dan mencatat tiap frame ke log
+  (memori; plus tabel ``agent_events`` untuk tugas yang boleh disimpan);
+* klien (desktop, browser HP, Telegram) hanya ``subscribe`` ke log itu: putus lalu sambung lagi dengan ``Last-Event-ID``
+  menerima semua frame sesudah id tersebut, tanpa kehilangan satu pun;
+* ``stop`` membatalkan tugas; ``max_seconds`` adalah anggaran waktu dinding.
+
+Tugas incognito/side chat (``persistent=False``) hanya ada di memori: tidak pernah menyentuh database.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import logging
+import os
+import time
+import uuid
+from collections.abc import AsyncIterator
+from concurrent.futures import ThreadPoolExecutor
+from functools import partial
+from dataclasses import dataclass, field
+from typing import Any, Optional
+
+import threading
+import run_context
+from store import tasks as task_store
+
+logger = logging.getLogger(__name__)
+
+DEFAULT_MAX_SECONDS = 900.0
+DEFAULT_KEEP_SECONDS = 600.0
+FLUSH_INTERVAL_SECONDS = 0.5
+KEEPALIVE_SECONDS = 15.0
+
+STATUS_RUNNING = "running"
+
+
+def _env_float(name: str, default: float) -> float:
+    try:
+        value = float(os.getenv(name, default))
+    except ValueError:
+        return default
+    return value if value > 0 else default
+
+
+def max_seconds() -> float:
+    return _env_float("AGENT_TASK_MAX_SECONDS", DEFAULT_MAX_SECONDS)
+
+
+def task_retention_days() -> int:
+    try:
+        return int(os.getenv("AGENT_TASK_RETENTION_DAYS", "7"))
+    except ValueError:
+        return 7
+
+
+def keep_seconds() -> float:
+    return _env_float("AGENT_RUN_KEEP_SECONDS", DEFAULT_KEEP_SECONDS)
+
+
+def _frame(payload: dict[str, Any]) -> str:
+    return f"data: {json.dumps(payload, ensure_ascii=False)}\n\n"
+
+
+def sse_event(seq: int, frame: str) -> str:
+    """Frame dengan ``id:`` SSE agar klien bisa menyambung lagi lewat ``Last-Event-ID``."""
+    return f"id: {seq}\n{frame}"
+
+
+@dataclass
+class Run:
+    id: str
+    kind: str
+    conversation_id: Optional[str]
+    persistent: bool
+    channel: str = "desktop"
+    status: str = STATUS_RUNNING
+    events: list[str] = field(default_factory=list)  # frame ke-n punya seq n+1
+    subscribers: set[asyncio.Queue] = field(default_factory=set)
+    task: Optional[asyncio.Task] = None
+    stop_requested: bool = False
+    started: bool = False
+    max_steps: Optional[int] = None
+    cancel_event: threading.Event = field(default_factory=threading.Event)
+    unflushed: list[tuple[int, str]] = field(default_factory=list)
+
+    @property
+    def finished(self) -> bool:
+        return self.status != STATUS_RUNNING
+
+
+class RunManager:
+    def __init__(self) -> None:
+        self.runs: dict[str, Run] = {}
+        self._flusher: Optional[asyncio.Task] = None
+        self._flusher_loop: Optional[asyncio.AbstractEventLoop] = None
+        # Satu thread tetap untuk semua I/O log tugas: membuat thread baru per panggilan (asyncio.to_thread) saat beberapa
+        # stream mulai bersamaan bisa menahan event loop ratusan ms oleh kontensi GIL.
+        self._io = ThreadPoolExecutor(max_workers=1, thread_name_prefix="run-io")
+
+    async def _run_io(self, fn, *args):
+        return await asyncio.get_running_loop().run_in_executor(self._io, partial(fn, *args))
+
+    # --- memulai ---------------------------------------------------------------------------------------------------
+
+    async def start(
+        self,
+        kind: str,
+        stream: AsyncIterator[str],
+        *,
+        conversation_id: Optional[str] = None,
+        persistent: bool = True,
+        channel: str = "desktop",
+        seconds: Optional[float] = None,
+        max_steps: Optional[int] = None,
+    ) -> Run:
+        run = Run(id=str(uuid.uuid4()), kind=kind, conversation_id=conversation_id, persistent=persistent, channel=channel, max_steps=max_steps)
+        if persistent:
+            await self._run_io(task_store.create, run.id, kind, conversation_id, channel)
+        self.runs[run.id] = run
+        self._ensure_flusher()
+        run.task = asyncio.create_task(self._drive(run, stream, seconds if seconds is not None else max_seconds()))
+        return run
+
+    def _ensure_flusher(self) -> None:
+        loop = asyncio.get_running_loop()
+        if self._flusher is None or self._flusher.done() or self._flusher_loop is not loop:
+            self._flusher_loop = loop
+            self._flusher = loop.create_task(self._flush_loop())
+
+    async def _flush_loop(self) -> None:
+        while True:
+            await asyncio.sleep(FLUSH_INTERVAL_SECONDS)
+            for run in list(self.runs.values()):
+                await self._flush(run)
+
+    async def _flush(self, run: Run) -> None:
+        if not run.persistent or not run.unflushed:
+            return
+        batch, run.unflushed = run.unflushed, []
+        try:
+            await self._run_io(task_store.append_events, run.id, batch)
+        except Exception as exc:  # event log gagal tidak boleh menjatuhkan tugas; frame tetap ada di memori
+            logger.warning("gagal menyimpan event tugas: %s", type(exc).__name__)
+
+    # --- menjalankan -----------------------------------------------------------------------------------------------
+
+    async def _emit(self, run: Run, frame: str) -> None:
+        run.events.append(frame)
+        seq = len(run.events)
+        if run.persistent:
+            run.unflushed.append((seq, frame))
+        for queue in run.subscribers:
+            queue.put_nowait((seq, frame))
+
+    async def _drive(self, run: Run, stream: AsyncIterator[str], seconds: float) -> None:
+        status, error = "completed", None
+        run_context.set_current(run_context.RunContext(channel=run.channel, task_id=run.id, conversation_id=run.conversation_id, max_steps=run.max_steps, cancel_event=run.cancel_event))
+        try:
+            run.started = True
+            if run.stop_requested:  # stop datang sebelum tugas sempat berjalan: jangan jalankan generatornya
+                raise asyncio.CancelledError()
+            async with asyncio.timeout(seconds):
+                async for frame in stream:
+                    await self._emit(run, frame)
+        except TimeoutError:
+            run.cancel_event.set()
+            status, error = "budget_exceeded", "max_seconds"
+            await self._emit(run, _frame({"type": "task_status", "status": "budget_exceeded", "message": "Batas waktu tugas tercapai."}))
+        except asyncio.CancelledError:
+            run.cancel_event.set()
+            if run.stop_requested:
+                status = "cancelled"
+                await self._emit(run, _frame({"type": "task_status", "status": "cancelled", "message": "Tugas dihentikan."}))
+            else:  # shutdown aplikasi
+                status, error = "interrupted", "shutdown"
+                await self._emit(run, _frame({"type": "task_status", "status": "interrupted", "message": "Tugas terhenti."}))
+        except Exception as exc:
+            status, error = "failed", type(exc).__name__
+            logger.error("tugas %s gagal: %s", run.id, type(exc).__name__)
+            await self._emit(run, _frame({"type": "task_status", "status": "failed", "message": "Maaf, terjadi kendala saat memproses pesan kamu."}))
+        finally:
+            run.cancel_event.set()  # menghentikan pekerjaan turunan (subagent) yang mungkin masih berjalan di thread
+            await self._close_stream(stream)
+            run.status = status
+            await self._flush(run)
+            if run.persistent:
+                try:
+                    await self._run_io(task_store.finish, run.id, status, error)
+                except Exception as exc:
+                    logger.warning("gagal menutup catatan tugas: %s", type(exc).__name__)
+            for queue in run.subscribers:
+                queue.put_nowait(None)
+            asyncio.get_running_loop().call_later(keep_seconds(), self.runs.pop, run.id, None)
+
+    @staticmethod
+    async def _close_stream(stream: AsyncIterator[str]) -> None:
+        close = getattr(stream, "aclose", None)
+        if close is None:
+            return
+        try:
+            await asyncio.shield(close())
+        except BaseException as exc:  # noqa: BLE001 - penutupan best-effort
+            if isinstance(exc, (KeyboardInterrupt, SystemExit)):
+                raise
+
+    # --- kontrol ---------------------------------------------------------------------------------------------------
+
+    def get(self, run_id: str) -> Optional[Run]:
+        return self.runs.get(run_id)
+
+    def stop(self, run_id: str) -> bool:
+        """Minta tugas berhenti. False bila tidak ada tugas hidup dengan id itu."""
+        run = self.runs.get(run_id)
+        if run is None or run.finished or run.task is None:
+            return False
+        run.stop_requested = True
+        if run.started:  # belum mulai: _drive melihat stop_requested di langkah pertamanya (cancel() sekarang akan membuangnya tanpa finalisasi)
+            run.task.cancel()
+        return True
+
+    async def shutdown(self) -> None:
+        for run in list(self.runs.values()):
+            if run.task is not None and not run.task.done():
+                run.task.cancel()
+        for run in list(self.runs.values()):
+            if run.task is not None:
+                try:
+                    await run.task
+                except BaseException:  # noqa: BLE001
+                    pass
+        if self._flusher is not None and not self._flusher.done():
+            self._flusher.cancel()
+
+    # --- langganan -------------------------------------------------------------------------------------------------
+
+    async def subscribe(self, run_id: str, last_event_id: int = 0) -> AsyncIterator[str]:
+        """Frame SSE (dengan ``id:``) sesudah ``last_event_id``. Tugas hidup: replay lalu ikuti; selesai/lama: replay dari log."""
+        run = self.runs.get(run_id)
+        if run is None:
+            async for item in self._replay_from_store(run_id, last_event_id):
+                yield item
+            return
+        queue: asyncio.Queue = asyncio.Queue()
+        backlog = list(enumerate(run.events[last_event_id:], start=last_event_id + 1))
+        finished = run.finished
+        if not finished:
+            run.subscribers.add(queue)  # tanpa await antara snapshot dan pendaftaran: tidak ada frame yang terlewat/ganda
+        try:
+            for seq, frame in backlog:
+                yield sse_event(seq, frame)
+            if finished:
+                return
+            while True:
+                try:
+                    item = await asyncio.wait_for(queue.get(), KEEPALIVE_SECONDS)
+                except TimeoutError:
+                    yield ": keepalive\n\n"
+                    continue
+                if item is None:
+                    return
+                yield sse_event(*item)
+        finally:
+            run.subscribers.discard(queue)
+
+    async def _replay_from_store(self, run_id: str, last_event_id: int) -> AsyncIterator[str]:
+        row = await asyncio.to_thread(task_store.get, run_id)
+        if row is None:
+            return
+        for seq, frame in await asyncio.to_thread(task_store.events_after, run_id, last_event_id):
+            yield sse_event(seq, frame)
+        if row["status"] == "running":  # tercatat berjalan tetapi tidak hidup di proses ini: sisa proses lama
+            await asyncio.to_thread(task_store.mark_interrupted, run_id)
+            row = await asyncio.to_thread(task_store.get, run_id)
+        if row["status"] == "interrupted" and int(row["last_seq"]) >= last_event_id:
+            yield sse_event(int(row["last_seq"]) + 1, _frame({"type": "task_status", "status": "interrupted", "message": "Tugas terhenti karena aplikasi dimulai ulang."}))
+
+
+manager = RunManager()

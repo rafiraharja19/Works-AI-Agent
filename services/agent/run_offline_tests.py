@@ -17,6 +17,7 @@ os.environ.update(
         "GEMINI_API_KEY": "offline-dummy-key",
         "TAVILY_API_KEY": "",
         "WORKS_DB_PATH": ":memory:",
+        "WORKS_DISABLE_LOCAL_ACCESS": "1",
         "RETENTION_SWEEP_ENABLED": "false",
         "HTTP_PROXY": "http://127.0.0.1:9",
         "HTTPS_PROXY": "http://127.0.0.1:9",

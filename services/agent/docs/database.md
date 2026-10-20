@@ -15,6 +15,15 @@ Tidak ada Supabase, RLS, atau `user_id`: aplikasi dipakai satu orang. Dokumen da
 | Berkas | Isi |
 |---|---|
 | `store/schema.sql` | Skema dasar (versi 1): `conversations`, `messages`, `pending_tool_calls`, `pending_tool_call_receipts`, `chat_files`, `account_preferences`, `message_explain_notes`, `side_chats`, `action_decisions`, `research_jobs`, `personal_reminders`, beserta trigger |
+| `store/migrations/0002_providers.sql` | Fase 2: `providers`, `provider_models`, `role_routes`, `provider_usage` (lihat [providers.md](providers.md)) |
+| `store/migrations/0003_agent_tasks.sql` | Fase 3: `agent_tasks`, `agent_events` (lihat [run-manager.md](run-manager.md)) |
+| `store/migrations/0004_permissions_audit_mcp.sql` | Fase 4: `allowed_folders`, `audit_log` (append-only lewat trigger), `mcp_servers` |
+| `store/migrations/0005_search_memory.sql` | Fase 6: `messages_fts` (FTS5, trigger), `agent_memories` + `agent_memories_fts`; vektor `agent_memory_vec` dibuat saat runtime bila sqlite-vec ada |
+| `store/migrations/0006_skills.sql` | Fase 7: `agent_skills` (indeks), `agent_skill_proposals` (antrean), `agent_skill_versions` (rollback) |
+| `store/migrations/0007_scheduled_jobs.sql` | Fase 5: `scheduled_jobs`, `job_runs`, `notifications` (0006 disisakan untuk skill, Fase 7) |
+| `store/migrations/0008_subagents.sql` | Fase 5: `subagent_profiles`, `subagent_settings`, `subagent_runs` |
+| `store/migrations/0009_subagent_tokens.sql` | Fase 5: kolom `subagent_runs.tokens` (pemakaian token tiap subagent) |
+| `store/migrations/0010_secrets.sql` | Fase 8c-0: `secrets` (nilai terenkripsi; dikosongkan di backup) |
 | `store/migrate.py` | Runner migrasi bernomor: `schema.sql` = versi 1, lalu `store/migrations/NNNN_nama.sql` (NNNN >= 0002), masing-masing sekali dalam satu transaksi; `PRAGMA user_version` dan tabel `schema_migrations` mencatat versi. Skema lebih baru dari kode ditolak |
 | `store/db.py` | Satu koneksi bersama (RLock, `check_same_thread=False`, WAL, `foreign_keys=ON`), `transaction()` (`BEGIN IMMEDIATE`, bersarang bergabung), helper `rows/row/scalar/insert`, dekode kolom JSON/boolean otomatis |
 | `store/rpc.py` | Pengganti RPC Postgres sebagai fungsi Python bertransaksi (lihat di bawah) |
@@ -31,5 +40,5 @@ Semantiknya sama dengan versi Postgres (CAS daun aktif, lease + `attempt_id`/`fe
 ## Perbedaan penting dari versi Postgres
 - `messages.parent_id` memakai FK komposit tanpa `ON DELETE CASCADE` (cascade rekursif SQLite dibatasi 1000 tingkat); pesan hanya dihapus bersama percakapannya.
 - `updated_at` dan `ai_status_at` dikelola trigger; perubahan yang hanya menyentuh `ai_status`/`unread` tidak menggeser `updated_at`.
-- Menghapus percakapan menandai `chat_files` miliknya `deleted` dan mengosongkan `conversation_id`; blob di disk belum dibersihkan otomatis (penyapu file tidak dibawa; tindak lanjut).
+- Menghapus percakapan menandai `chat_files` miliknya `deleted` dan mengosongkan `conversation_id`; blob di disk disapu oleh `store/maintenance.sweep_orphan_blobs` saat aplikasi mulai (blob tanpa baris `chat_files` berstatus `stored`, atau milik percakapan yang sudah dihapus, setelah masa tenggang 1 jam). Backup konsisten: `store/maintenance.backup_database(tujuan)` (`VACUUM INTO`).
 - `webapp_storage`, `visual_events`, dan `ai_response_feedback` (ditulis langsung oleh frontend lama) belum ada; ditambahkan di Fase 1b bila UI memerlukannya.

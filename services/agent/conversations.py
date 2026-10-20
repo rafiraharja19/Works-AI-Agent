@@ -1,7 +1,6 @@
 """Percakapan dan pesan di SQLite lokal (``store``).
 
-Parameter ``user_id`` dipertahankan agar pemanggil tidak berubah, tetapi tidak dipakai: aplikasi satu pengguna
-dan auth sudah dihapus.
+Aplikasi satu pengguna: tidak ada kepemilikan per pengguna.
 """
 
 import sqlite3
@@ -19,7 +18,6 @@ _MESSAGE_FIELDS = (
 
 def get_or_create_conversation(
     conversation_id: Optional[str],
-    user_id: str,
 ) -> dict:
     """Ambil percakapan milik user atau buat percakapan baru."""
 
@@ -91,7 +89,7 @@ def get_path_to_message(conversation_id: str, message_id: str) -> list[dict]:
     return path
 
 
-def save_conversation_summary(conversation_id: str, user_id: str, summary: str, summary_upto: str, summary_leaf_id: Optional[str] = None) -> None:
+def save_conversation_summary(conversation_id: str, summary: str, summary_upto: str, summary_leaf_id: Optional[str] = None) -> None:
     """Simpan ringkasan ke kolom existing ``running_summary``/``summary_upto`` (hanya untuk percakapan milik user)."""
 
     payload: dict[str, Any] = {"running_summary": summary, "summary_upto": summary_upto}
@@ -104,7 +102,6 @@ def save_conversation_summary(conversation_id: str, user_id: str, summary: str, 
 def get_owned_message(
     conversation_id: str,
     message_id: str,
-    user_id: str,
 ) -> dict:
     """Ambil pesan dari percakapan milik user tanpa membocorkan keberadaan data."""
 
@@ -230,7 +227,7 @@ def persist_research_report(job: dict, material: dict) -> Optional[str]:
     touch_conversation(conversation_id)
     # Worker tidak dapat mengetahui tab aktif saat selesai; klien boleh memberi
     # acknowledgement ``conversation_open`` agar hasil langsung terbaca.
-    set_ai_status(conversation_id, "", STATUS_IDLE, unread=not bool((job.get("options") or {}).get("conversation_open")))
+    set_ai_status(conversation_id, STATUS_IDLE, unread=not bool((job.get("options") or {}).get("conversation_open")))
     return str(inserted["id"])
 
 
@@ -239,7 +236,7 @@ def set_active_branch(conversation_id: str, message_id: str) -> Optional[str]:
     return str(leaf) if leaf else None
 
 
-def fork_conversation_from_message(conversation: dict, message_id: str, user_id: str, *, max_messages: int = 500) -> dict:
+def fork_conversation_from_message(conversation: dict, message_id: str, *, max_messages: int = 500) -> dict:
     """Salin jalur akar→message sebagai percakapan baru milik user yang sama.
 
     Payload message (artifact, segmen, sumber web, protocol version dan
@@ -273,7 +270,7 @@ def fork_conversation_from_message(conversation: dict, message_id: str, user_id:
     return {"conversation": target, "path": get_active_path(target["id"]), "attachments_copied": False}
 
 
-def unarchive_conversation(conversation_id: str, user_id: str) -> None:
+def unarchive_conversation(conversation_id: str) -> None:
     """Phase 284 M5: pesan PENGGUNA baru di percakapan terarsip memulihkannya (jawaban asisten/status/judul tidak)."""
 
     db.execute("UPDATE conversations SET archived = 0 WHERE id = ? AND archived = 1", (conversation_id,))

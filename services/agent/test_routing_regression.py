@@ -162,7 +162,6 @@ class RemovedWorksIntentTests(unittest.TestCase):
         for message in self.FORMER_WORKS_MESSAGES:
             with self.subTest(message=message):
                 self.assertNotIn(classify_intent(message), self.REMOVED)
-                self.assertFalse(classify_message(message).needs_works_data)
 
     def test_generic_writing_requests_stay_general(self):
         for message in (

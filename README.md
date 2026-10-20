@@ -5,9 +5,9 @@ AI agent desktop pribadi yang berjalan lokal: chat, file lokal, terminal, otomat
 | Folder | Isi |
 |---|---|
 | `apps/ui` | Renderer React (UI chat) |
-| `apps/desktop` | Shell Electron (Fase 1b) |
+| `apps/desktop` | Shell Electron (Fase 8) |
 | `services/agent` | Backend FastAPI lokal |
-| `docs/AUDIT.md` | Audit dan rencana bertahap |
+| `docs/PLAN.md` | Rencana, status, dan tugas per fase (arsitektur: `docs/ARCHITECTURE.md`) |
 | `docs/PROVENANCE.md` | Asal setiap salinan kode |
 
 ## Menjalankan test backend

@@ -1,0 +1,299 @@
+"""Profil, pengaturan, dan riwayat subagent (tabel ``subagent_*``). Validasi nilai ada di sini; katalog tool ada di ``subagents.py``."""
+
+from __future__ import annotations
+
+import json
+import re
+from typing import Any, Optional
+
+from store import db
+
+PROFILE_FIELDS = ("name", "description", "instruction", "model", "tools", "skills", "max_seconds", "max_steps", "max_result_chars")
+_ID = re.compile(r"^[a-z0-9][a-z0-9-]{0,31}$")
+_MODEL = re.compile(r"^[A-Za-z0-9._:/@-]{1,100}$")
+
+DEFAULT_SETTINGS: dict[str, Any] = {
+    "enabled": True,
+    "max_parallel": 3,
+    "max_per_task": 6,
+    "max_items_per_call": 5,
+    "default_profile": "peneliti",
+    "max_tokens_per_subagent": 0,  # 0 = tanpa batas (default untuk pengujian; diatur pengguna di GUI)
+    "max_tokens_per_task": 0,  # total semua subagent dalam satu tugas induk; 0 = tanpa batas
+}
+SETTING_LIMITS = {
+    "max_parallel": (1, 5),
+    "max_per_task": (1, 20),
+    "max_items_per_call": (1, 10),
+    "max_tokens_per_subagent": (0, 50_000_000),
+    "max_tokens_per_task": (0, 50_000_000),
+}
+
+BUILTIN_PROFILES: list[dict[str, Any]] = [
+    {
+        "id": "peneliti",
+        "name": "Peneliti",
+        "description": "Mencari dan membaca sumber, menghitung sederhana, lalu melaporkan temuan ringkas.",
+        "instruction": (
+            "Kamu subagent peneliti. Kerjakan SATU sub-tugas yang diberikan: cari informasi (web, file yang diizinkan, memori), "
+            "hitung bila perlu, lalu laporkan temuan dalam poin ringkas beserta sumbernya (URL atau nama file). "
+            "Jangan mengarang; bila tidak ketemu, katakan apa yang tidak ditemukan. Jawab dalam bahasa instruksi."
+        ),
+        "model": None,
+        "tools": ["web_search", "calculate", "read_file", "list_dir", "memory_search"],
+        "skills": [],
+        "max_seconds": 120,
+        "max_steps": 6,
+        "max_result_chars": 2000,
+    },
+    {
+        "id": "peringkas",
+        "name": "Peringkas",
+        "description": "Meringkas atau menulis ulang teks yang diberikan di instruksi, tanpa tool.",
+        "instruction": (
+            "Kamu subagent peringkas. Ringkas atau tulis ulang teks yang diberikan di instruksi sesuai permintaan, secara padat dan setia pada "
+            "isinya. Jangan menambah fakta baru."
+        ),
+        "model": None,
+        "tools": [],
+        "skills": [],
+        "max_seconds": 60,
+        "max_steps": 2,
+        "max_result_chars": 1500,
+    },
+]
+
+
+class SubagentConfigError(ValueError):
+    """Konfigurasi subagent tidak valid (pesan aman ditampilkan ke pengguna)."""
+
+
+# --- pengaturan ----------------------------------------------------------------------------------------------------
+
+
+def _check_setting(key: str, value: Any) -> Any:
+    if key == "enabled":
+        if not isinstance(value, bool):
+            raise SubagentConfigError("'enabled' harus true/false.")
+        return value
+    if key in SETTING_LIMITS:
+        low, high = SETTING_LIMITS[key]
+        if isinstance(value, bool) or not isinstance(value, int) or not low <= value <= high:
+            raise SubagentConfigError(f"'{key}' harus bilangan bulat {low}-{high}.")
+        return value
+    if key == "default_profile":
+        if not isinstance(value, str) or get_profile(value) is None:
+            raise SubagentConfigError("'default_profile' harus id profil yang ada.")
+        return value
+    raise SubagentConfigError(f"Pengaturan tidak dikenal: {key}")
+
+
+def get_settings() -> dict[str, Any]:
+    stored = {row["key"]: row["value"] for row in db.rows("SELECT key, value FROM subagent_settings")}
+    settings = dict(DEFAULT_SETTINGS)
+    for key in DEFAULT_SETTINGS:
+        if key in stored:
+            value = stored[key]
+            settings[key] = json.loads(value) if isinstance(value, str) else value
+    return settings
+
+
+def update_settings(changes: dict[str, Any]) -> dict[str, Any]:
+    clean = {key: _check_setting(key, value) for key, value in changes.items()}
+    with db.transaction():
+        for key, value in clean.items():
+            db.execute(
+                "INSERT INTO subagent_settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at",
+                (key, json.dumps(value), db.now_iso()),
+            )
+    return get_settings()
+
+
+# --- profil --------------------------------------------------------------------------------------------------------
+
+
+def _decode(row: Optional[dict[str, Any]]) -> Optional[dict[str, Any]]:
+    if row is None:
+        return None
+    row = dict(row)
+    for key in ("tools", "skills"):
+        if isinstance(row.get(key), str):
+            row[key] = json.loads(row[key])
+    row["builtin"] = bool(row.get("builtin"))
+    return row
+
+
+def _validated(fields: dict[str, Any], valid_tools: Optional[set[str]] = None) -> dict[str, Any]:
+    out: dict[str, Any] = {}
+    if "name" in fields:
+        name = str(fields["name"] or "").strip()
+        if not 1 <= len(name) <= 80:
+            raise SubagentConfigError("Nama harus 1-80 karakter.")
+        out["name"] = name
+    if "description" in fields:
+        text = str(fields["description"] or "").strip()
+        if len(text) > 300:
+            raise SubagentConfigError("Deskripsi maksimal 300 karakter.")
+        out["description"] = text
+    if "instruction" in fields:
+        text = str(fields["instruction"] or "").strip()
+        if not 1 <= len(text) <= 4000:
+            raise SubagentConfigError("Instruksi harus 1-4000 karakter.")
+        out["instruction"] = text
+    if "model" in fields:
+        model = fields["model"]
+        if model in (None, ""):
+            out["model"] = None
+        elif isinstance(model, str) and _MODEL.match(model):
+            out["model"] = model
+        else:
+            raise SubagentConfigError("Nama model tidak valid.")
+    for key in ("tools", "skills"):
+        if key in fields:
+            value = fields[key]
+            if not isinstance(value, list) or any(not isinstance(item, str) or not item for item in value) or len(value) > 100:
+                raise SubagentConfigError(f"'{key}' harus daftar nama (maks 100).")
+            value = list(dict.fromkeys(value))
+            if key == "tools" and valid_tools is not None:
+                unknown = [item for item in value if item not in valid_tools]
+                if unknown:
+                    raise SubagentConfigError(f"Tool tidak dapat dipakai subagent: {', '.join(unknown)}")
+            out[key] = value
+    for key, low, high in (("max_seconds", 10, 900), ("max_steps", 1, 20), ("max_result_chars", 200, 8000)):
+        if key in fields:
+            value = fields[key]
+            if isinstance(value, bool) or not isinstance(value, int) or not low <= value <= high:
+                raise SubagentConfigError(f"{key} harus bilangan bulat {low}-{high}.")
+            out[key] = value
+    return out
+
+
+def create_profile(profile_id: str, fields: dict[str, Any], valid_tools: Optional[set[str]] = None, builtin: bool = False) -> dict[str, Any]:
+    if not _ID.match(profile_id or ""):
+        raise SubagentConfigError("id profil harus huruf kecil/angka/tanda hubung, maks 32 karakter.")
+    if get_profile(profile_id) is not None:
+        raise SubagentConfigError("Profil dengan id itu sudah ada.")
+    for required in ("name", "instruction"):
+        if required not in fields:
+            raise SubagentConfigError(f"'{required}' wajib diisi.")
+    values = _validated(fields, valid_tools)
+    db.insert(
+        "subagent_profiles",
+        {
+            "id": profile_id,
+            "builtin": int(builtin),
+            **{k: v for k, v in values.items() if k not in ("tools", "skills")},
+            "tools": json.dumps(values.get("tools", [])),
+            "skills": json.dumps(values.get("skills", [])),
+        },
+    )
+    return get_profile(profile_id)  # type: ignore[return-value]
+
+
+def get_profile(profile_id: str) -> Optional[dict[str, Any]]:
+    return _decode(db.row("SELECT * FROM subagent_profiles WHERE id = ?", (profile_id,)))
+
+
+def list_profiles() -> list[dict[str, Any]]:
+    return [_decode(row) for row in db.rows("SELECT * FROM subagent_profiles ORDER BY builtin DESC, name, id")]  # type: ignore[misc]
+
+
+def update_profile(profile_id: str, changes: dict[str, Any], valid_tools: Optional[set[str]] = None) -> Optional[dict[str, Any]]:
+    if get_profile(profile_id) is None:
+        return None
+    unknown = set(changes) - set(PROFILE_FIELDS)
+    if unknown:
+        raise SubagentConfigError(f"Kolom tidak dikenal: {', '.join(sorted(unknown))}")
+    values = _validated(changes, valid_tools)
+    for key in ("tools", "skills"):
+        if key in values:
+            values[key] = json.dumps(values[key])
+    if values:
+        assignments = ", ".join(f"{column} = ?" for column in values)
+        db.execute(f"UPDATE subagent_profiles SET {assignments}, updated_at = ? WHERE id = ?", (*values.values(), db.now_iso(), profile_id))
+    return get_profile(profile_id)
+
+
+def delete_profile(profile_id: str) -> bool:
+    # Bila profil default terhapus, pengaturan tetap menunjuk id itu; ``subagents.resolve_profile`` jatuh ke profil pertama yang ada.
+    return db.execute("DELETE FROM subagent_profiles WHERE id = ?", (profile_id,)).rowcount > 0
+
+
+def duplicate_profile(profile_id: str, new_id: str, new_name: Optional[str] = None) -> dict[str, Any]:
+    source = get_profile(profile_id)
+    if source is None:
+        raise SubagentConfigError("Profil sumber tidak ada.")
+    fields = {k: source[k] for k in PROFILE_FIELDS}
+    fields["name"] = (new_name or f"{source['name']} (salinan)")[:80]
+    return create_profile(new_id, fields)
+
+
+def ensure_defaults() -> None:
+    """Buat profil bawaan SEKALI (penanda ``defaults_seeded``). Profil yang kemudian dihapus tidak dibuat ulang otomatis."""
+    seeded = db.row("SELECT value FROM subagent_settings WHERE key = 'defaults_seeded'")
+    if seeded is not None:
+        return
+    with db.transaction():
+        for profile in BUILTIN_PROFILES:
+            if get_profile(profile["id"]) is None:
+                create_profile(profile["id"], {k: v for k, v in profile.items() if k != "id"}, builtin=True)
+        db.execute("INSERT INTO subagent_settings (key, value) VALUES ('defaults_seeded', 'true')")
+
+
+def reset_defaults() -> list[dict[str, Any]]:
+    """Kembalikan profil bawaan ke nilai aslinya (membuat ulang yang terhapus). Profil buatan pengguna tidak disentuh."""
+    restored = []
+    with db.transaction():
+        for profile in BUILTIN_PROFILES:
+            fields = {k: v for k, v in profile.items() if k != "id"}
+            if get_profile(profile["id"]) is None:
+                restored.append(create_profile(profile["id"], fields, builtin=True))
+            else:
+                restored.append(update_profile(profile["id"], fields))  # type: ignore[arg-type]
+        db.execute("INSERT INTO subagent_settings (key, value) VALUES ('defaults_seeded', 'true') ON CONFLICT (key) DO NOTHING")
+    return restored
+
+
+# --- riwayat -------------------------------------------------------------------------------------------------------
+
+
+def create_run(parent_task_id: Optional[str], conversation_id: Optional[str], profile: dict[str, Any], instruction: str, model: Optional[str], tools: list[str]) -> dict[str, Any]:
+    return db.insert(
+        "subagent_runs",
+        {"parent_task_id": parent_task_id, "conversation_id": conversation_id, "profile_id": profile["id"], "profile_name": profile["name"], "instruction": instruction[:8000], "model": model, "tools": json.dumps(tools)},
+    )
+
+
+def finish_run(run_id: str, status: str, result_text: Optional[str] = None, error: Optional[str] = None, tokens: Optional[int] = None) -> None:
+    db.execute(
+        "UPDATE subagent_runs SET status = ?, result_text = ?, error = ?, tokens = ?, finished_at = ? WHERE id = ?",
+        (status, (result_text or "")[:8000] or None, error, tokens, db.now_iso(), run_id),
+    )
+
+
+def task_tokens(parent_task_id: Optional[str]) -> int:
+    """Total token yang sudah dipakai semua subagent pada satu tugas induk."""
+    if not parent_task_id:
+        return 0
+    return int(db.scalar("SELECT coalesce(sum(tokens), 0) FROM subagent_runs WHERE parent_task_id = ?", (parent_task_id,)) or 0)
+
+
+def list_runs(parent_task_id: Optional[str] = None, limit: int = 100) -> list[dict[str, Any]]:
+    if parent_task_id:
+        rows = db.rows("SELECT * FROM subagent_runs WHERE parent_task_id = ? ORDER BY created_at, id LIMIT ?", (parent_task_id, limit))
+    else:
+        rows = db.rows("SELECT * FROM subagent_runs ORDER BY created_at DESC, id DESC LIMIT ?", (limit,))
+    for row in rows:
+        if isinstance(row.get("tools"), str):
+            row["tools"] = json.loads(row["tools"])
+    return rows
+
+
+def count_runs(parent_task_id: Optional[str]) -> int:
+    if not parent_task_id:
+        return 0
+    return int(db.scalar("SELECT count(*) FROM subagent_runs WHERE parent_task_id = ?", (parent_task_id,)) or 0)
+
+
+def mark_interrupted_runs() -> int:
+    return db.execute("UPDATE subagent_runs SET status = 'cancelled', error = 'backend_restarted', finished_at = ? WHERE status = 'running'", (db.now_iso(),)).rowcount

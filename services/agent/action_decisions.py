@@ -1,6 +1,5 @@
 """Klaim atomik dan status keputusan action yang disimpan di SQLite lokal (tabel ``action_decisions``).
 
-Parameter ``user_id`` dipertahankan untuk pemanggil tetapi tidak dipakai (satu pengguna).
 """
 
 from typing import Any, Literal
@@ -9,7 +8,6 @@ from store import db
 
 
 def claim_decision(
-    user_id: str,
     message_id: str,
     op_id: str,
     decision: Literal["approve", "reject"],
@@ -25,7 +23,6 @@ def claim_decision(
 
 
 def finish_decision(
-    user_id: str,
     message_id: str,
     op_id: str,
     status: Literal["applied", "rejected", "failed"],
@@ -39,13 +36,13 @@ def finish_decision(
     )
 
 
-def get_decision(user_id: str, message_id: str, op_id: str) -> dict[str, Any] | None:
+def get_decision(message_id: str, op_id: str) -> dict[str, Any] | None:
     """Baca keputusan operasi."""
 
     return db.row("SELECT * FROM action_decisions WHERE message_id = ? AND op_id = ?", (message_id, op_id))
 
 
-def release_decision(user_id: str, message_id: str, op_id: str) -> None:
+def release_decision(message_id: str, op_id: str) -> None:
     """Lepas klaim pending setelah exception eksekusi (baris terminal tidak disentuh)."""
 
     db.execute("DELETE FROM action_decisions WHERE message_id = ? AND op_id = ? AND status = 'pending'", (message_id, op_id))

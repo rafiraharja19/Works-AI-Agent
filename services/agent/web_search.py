@@ -13,7 +13,7 @@ from urllib.parse import urlparse
 
 import requests
 
-from config import TAVILY_API_KEY
+import secret_store
 
 import logging
 
@@ -80,12 +80,22 @@ def _domain_from_url(url: str) -> str:
         return ""
 
 
+def tavily_key() -> str | None:
+    """Kunci Tavily: GUI menang atas .env (dibaca tiap panggilan sehingga perubahan langsung berlaku)."""
+    return secret_store.resolve_env("TAVILY_API_KEY")
+
+
+def tavily_configured() -> bool:
+    return bool(tavily_key())
+
+
 def _tavily_request(query: str, num: int, extra_params: dict) -> dict:
-    if not TAVILY_API_KEY:
+    api_key = tavily_key()
+    if not api_key:
         return {}
 
     payload = {
-        "api_key": TAVILY_API_KEY,
+        "api_key": api_key,
         "query": query,
         "search_depth": "basic",
         "max_results": max(1, min(num, 10)),
@@ -169,9 +179,10 @@ def tavily_extract(url: str, query: str = "", max_chars: int = EXTRACT_MAX_CHARS
     Mengembalikan string kosong bila gagal -- tidak pernah raise. Baris gambar/markdown navigasi dibuang.
     """
 
-    if not TAVILY_API_KEY or not url:
+    api_key = tavily_key()
+    if not api_key or not url:
         return ""
-    payload = {"api_key": TAVILY_API_KEY, "urls": [url], "extract_depth": "basic"}
+    payload = {"api_key": api_key, "urls": [url], "extract_depth": "basic"}
     if query:
         payload["query"] = query
         payload["chunks_per_source"] = 3

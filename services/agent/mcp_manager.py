@@ -1,0 +1,280 @@
+"""Klien MCP (Fase 4): stdio dan Streamable HTTP lewat SDK resmi ``mcp``.
+
+* Hanya server berstatus ``approved`` (persetujuan pemasangan oleh pengguna) yang dijalankan. Server stdio = eksekusi kode lokal:
+  prosesnya mendapat environment minimal ditambah variabel yang dirujuk eksplisit lewat ``env_refs`` (``env:NAMA``).
+* Tool dinamai ``<server>__<tool>`` (karakter selain huruf/angka/garis bawah diganti ``_``) agar tidak bentrok.
+* Tool hanya-baca (``readOnlyHint``) dari server ber-``trust=read`` berjalan otomatis; selainnya lewat kartu persetujuan
+  (``mcp_call`` di ``tools_local.run_approval``). Hasil selalu ditandai data tidak tepercaya.
+* Loop agent bersifat sinkron (berjalan di thread), sedangkan SDK async: manager memiliki satu event loop di thread sendiri, dan
+  tiap server hidup di task-nya sendiri (konteks anyio harus dibuka dan ditutup di task yang sama).
+"""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+import re
+import threading
+from dataclasses import dataclass, field
+from typing import Any, Optional
+
+import executor
+import untrusted
+from providers.tools import FunctionDeclaration, Tool
+from store import mcp as mcp_store
+
+logger = logging.getLogger(__name__)
+
+CONNECT_TIMEOUT_SECONDS = 30.0
+CALL_TIMEOUT_SECONDS = 60.0
+MAX_RESULT_CHARS = 20_000
+MAX_TOOLS_PER_SERVER = 50
+_NAME_SAFE = re.compile(r"[^A-Za-z0-9_]")
+
+
+@dataclass
+class _Connection:
+    server: dict[str, Any]
+    client: Any = None
+    tools: list[Any] = field(default_factory=list)
+    task: Optional[asyncio.Task] = None
+    ready: Optional[asyncio.Event] = None
+    stop: Optional[asyncio.Event] = None
+    error: Optional[str] = None
+
+
+def _declared_name(server_id: str, tool_name: str, taken: set[str]) -> str:
+    base = _NAME_SAFE.sub("_", f"{server_id}__{tool_name}")[:60]
+    name, counter = base, 1
+    while name in taken:
+        counter += 1
+        name = f"{base}_{counter}"
+    taken.add(name)
+    return name
+
+
+def _result_to_dict(result: Any) -> dict[str, Any]:
+    texts, other = [], 0
+    for block in getattr(result, "content", None) or []:
+        text = getattr(block, "text", None)
+        if isinstance(text, str):
+            texts.append(text)
+        else:
+            other += 1
+    content = "\n".join(texts)
+    out: dict[str, Any] = {"is_error": bool(getattr(result, "is_error", False)), "content": content[:MAX_RESULT_CHARS], "truncated": len(content) > MAX_RESULT_CHARS}
+    structured = getattr(result, "structured_content", None)
+    if structured is not None:
+        out["structured"] = structured
+    if other:
+        out["non_text_blocks"] = other
+    return out
+
+
+class McpManager:
+    def __init__(self) -> None:
+        self._loop: Optional[asyncio.AbstractEventLoop] = None
+        self._thread: Optional[threading.Thread] = None
+        self._lock = threading.RLock()
+        self._connections: dict[str, _Connection] = {}
+        self._registry: dict[str, tuple[str, str]] = {}  # nama terdeklarasi -> (server_id, nama tool asli)
+        self._read_only: dict[str, bool] = {}
+
+    # --- thread/loop -----------------------------------------------------------------------------------------------
+
+    def _ensure_loop(self) -> asyncio.AbstractEventLoop:
+        with self._lock:
+            if self._loop is None or self._loop.is_closed():
+                loop = asyncio.new_event_loop()
+                ready = threading.Event()
+
+                def run() -> None:
+                    asyncio.set_event_loop(loop)
+                    loop.call_soon(ready.set)
+                    loop.run_forever()
+
+                self._thread = threading.Thread(target=run, name="mcp-loop", daemon=True)
+                self._thread.start()
+                ready.wait(5)
+                self._loop = loop
+            return self._loop
+
+    def _submit(self, coro, timeout: float):
+        return asyncio.run_coroutine_threadsafe(coro, self._ensure_loop()).result(timeout)
+
+    # --- koneksi ---------------------------------------------------------------------------------------------------
+
+    def _client_for(self, server: dict[str, Any]):
+        from mcp.client.client import Client
+        from mcp.client.stdio import StdioServerParameters
+
+        if server["transport"] == "http":
+            return Client(server["url"])
+        from provider_router import resolve_secret
+
+        extra = {name: value for name, ref in (server.get("env_refs") or {}).items() if (value := resolve_secret(ref)) is not None}
+        params = StdioServerParameters(command=server["command"], args=list(server.get("args") or []), env=executor.minimal_env(extra), cwd=server.get("cwd") or None)
+        return Client(params)
+
+    async def _serve(self, connection: _Connection) -> None:
+        try:
+            async with self._client_for(connection.server) as client:
+                connection.client = client
+                listing = await client.list_tools()
+                connection.tools = list(listing.tools)[:MAX_TOOLS_PER_SERVER]
+                connection.ready.set()  # type: ignore[union-attr]
+                await connection.stop.wait()  # type: ignore[union-attr]
+        except Exception as exc:  # noqa: BLE001 - server rusak tidak boleh menjatuhkan aplikasi
+            connection.error = type(exc).__name__
+            logger.warning("server MCP %s gagal: %s", connection.server["id"], connection.error)
+        finally:
+            connection.client = None
+            connection.ready.set()  # type: ignore[union-attr]
+
+    async def _connect(self, server: dict[str, Any]) -> _Connection:
+        connection = _Connection(server=server, ready=asyncio.Event(), stop=asyncio.Event())
+        connection.task = asyncio.create_task(self._serve(connection))
+        try:
+            await asyncio.wait_for(connection.ready.wait(), CONNECT_TIMEOUT_SECONDS)
+        except TimeoutError:
+            connection.error = "timeout"
+            connection.stop.set()
+        return connection
+
+    def connect(self, server_id: str) -> bool:
+        """Jalankan satu server yang sudah ``approved``. False bila tidak disetujui atau gagal tersambung."""
+        server = mcp_store.get(server_id)
+        if server is None or server["status"] != "approved":
+            return False
+        self.disconnect(server_id)
+        try:
+            connection = self._submit(self._connect(server), CONNECT_TIMEOUT_SECONDS + 5)
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("tidak dapat menyambung server MCP %s: %s", server_id, type(exc).__name__)
+            return False
+        with self._lock:
+            self._connections[server_id] = connection
+            self._rebuild_registry()
+        return connection.client is not None
+
+    def disconnect(self, server_id: str) -> None:
+        with self._lock:
+            connection = self._connections.pop(server_id, None)
+            self._rebuild_registry()
+        if connection is None:
+            return
+        loop = self._loop
+
+        async def stop() -> None:
+            connection.stop.set()  # type: ignore[union-attr]
+            if connection.task is not None:
+                await asyncio.wait_for(asyncio.shield(connection.task), 10)
+
+        if loop is not None and not loop.is_closed():
+            try:
+                self._submit(stop(), 15)
+            except Exception as exc:  # noqa: BLE001
+                logger.warning("gagal menutup server MCP %s: %s", server_id, type(exc).__name__)
+
+    def connect_approved(self) -> dict[str, bool]:
+        return {server["id"]: self.connect(server["id"]) for server in mcp_store.list_servers("approved")}
+
+    def shutdown(self) -> None:
+        for server_id in list(self._connections):
+            self.disconnect(server_id)
+        loop = self._loop
+        if loop is not None and not loop.is_closed():
+            loop.call_soon_threadsafe(loop.stop)
+
+    # --- registri tool ---------------------------------------------------------------------------------------------
+
+    def _rebuild_registry(self) -> None:
+        taken: set[str] = set()
+        registry: dict[str, tuple[str, str]] = {}
+        read_only: dict[str, bool] = {}
+        for server_id, connection in sorted(self._connections.items()):
+            if connection.client is None:
+                continue
+            trusted = connection.server.get("trust") == "read"
+            for tool in connection.tools:
+                declared = _declared_name(server_id, tool.name, taken)
+                registry[declared] = (server_id, tool.name)
+                annotations = getattr(tool, "annotations", None)
+                read_only[declared] = bool(trusted and getattr(annotations, "read_only_hint", False))
+        self._registry, self._read_only = registry, read_only
+
+    def tool(self) -> Optional[Tool]:
+        """Satu ``Tool`` netral berisi semua tool server yang tersambung (None bila tidak ada)."""
+        with self._lock:
+            declarations = []
+            for declared, (server_id, tool_name) in self._registry.items():
+                connection = self._connections[server_id]
+                original = next((t for t in connection.tools if t.name == tool_name), None)
+                if original is None:
+                    continue
+                description = f"[MCP:{server_id}] {(getattr(original, 'description', None) or '')}".strip()
+                schema = getattr(original, "input_schema", None) or {"type": "object", "properties": {}}
+                declarations.append(FunctionDeclaration(name=declared, description=description[:1000], parameters=schema))
+        return Tool(function_declarations=declarations) if declarations else None
+
+    def tool_names(self) -> set[str]:
+        with self._lock:
+            return set(self._registry)
+
+    def status(self) -> list[dict[str, Any]]:
+        with self._lock:
+            return [
+                {"id": sid, "connected": c.client is not None, "tools": len(c.tools), "error": c.error}
+                for sid, c in sorted(self._connections.items())
+            ]
+
+    # --- panggilan -------------------------------------------------------------------------------------------------
+
+    def call(self, server_id: str, tool_name: str, arguments: dict[str, Any], timeout: float = CALL_TIMEOUT_SECONDS) -> dict[str, Any]:
+        """Panggil tool pada server yang tersambung. Tidak pernah melempar; galat menjadi ``{"error": ...}``."""
+        server = mcp_store.get(server_id)
+        if server is None or server["status"] != "approved":
+            return {"error": "server_not_approved", "message": "Server MCP tidak disetujui."}
+        with self._lock:
+            connection = self._connections.get(server_id)
+        if connection is None or connection.client is None:
+            return {"error": "server_unavailable", "message": "Server MCP tidak tersambung."}
+
+        async def invoke() -> Any:
+            return await connection.client.call_tool(tool_name, arguments)
+
+        try:
+            return _result_to_dict(self._submit(invoke(), timeout))
+        except Exception as exc:  # noqa: BLE001
+            return {"error": "mcp_call_failed", "message": f"Panggilan MCP gagal: {type(exc).__name__}"}
+
+    def classify(self, declared_name: str) -> Optional[dict[str, Any]]:
+        with self._lock:
+            target = self._registry.get(declared_name)
+            if target is None:
+                return None
+            server_id, tool_name = target
+            return {"server": server_id, "tool": tool_name, "auto": self._read_only.get(declared_name, False), "transport": self._connections[server_id].server["transport"]}
+
+
+manager = McpManager()
+
+
+def dispatch_mcp_tool_call(declared_name: str, args: dict[str, Any]) -> tuple[dict[str, Any], None]:
+    """Dispatcher loop agent untuk tool MCP: hanya-baca tepercaya langsung jalan, selainnya minta persetujuan."""
+    import tools_local
+
+    info = manager.classify(declared_name)
+    if info is None:
+        return {"error": "unknown_tool", "message": f"Tool MCP tidak dikenal: {declared_name}"}, None
+    arguments = args if isinstance(args, dict) else {}
+    if info["auto"]:
+        tools_local.audit_event("mcp_call", "allowed", f"{info['server']}:{info['tool']}", {"transport": info["transport"]})
+        result = manager.call(info["server"], info["tool"], arguments)
+        return untrusted.mark(result, f"mcp:{info['server']}"), None
+    return tools_local.request_approval(
+        "mcp_call",
+        {"server": info["server"], "tool": info["tool"], "arguments": arguments},
+        f"Panggil tool MCP {info['server']}:{info['tool']}",
+        str(arguments)[: tools_local.PREVIEW_CHARS],
+    ), None

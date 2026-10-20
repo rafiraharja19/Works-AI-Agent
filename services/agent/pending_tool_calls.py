@@ -6,8 +6,7 @@ generate_agentic_stream/resume_agentic_stream di gemini_client.py) lewat
 tabel SQLite `pending_tool_calls` (store/schema.sql); klaim/ganti/lepas/finalisasi
 atomik ada di `store.rpc`. Modul ini TIDAK memanggil Gemini
 sama sekali -- murni CRUD state, dipakai main.py untuk menjembatani SSE
-per-request yang stateless. Parameter ``user_id`` dipertahankan untuk pemanggil tetapi
-tidak dipakai (satu pengguna; auth dihapus di Fase 1b).
+per-request yang stateless.
 """
 
 import logging
@@ -22,7 +21,7 @@ from resume_guard import validate_resumable_state
 logger = logging.getLogger(__name__)
 
 
-def load_conversation_pending_question(user_id: str, conversation_id: str) -> Optional[dict]:
+def load_conversation_pending_question(conversation_id: str) -> Optional[dict]:
     """Baca checkpoint internal dengan kedua filter pemilik; tidak melakukan klaim/tulis."""
     return db.row(
         "SELECT id, conversation_id, tool_name, questions, state, status, lease_expires_at "
@@ -124,7 +123,6 @@ def extract_questions(state: Any) -> Optional[list]:
 
 
 def save_pending_tool_call(
-    user_id: str,
     conversation_id: str,
     tool_name: str,
     state: Dict[str, Any],
@@ -153,14 +151,14 @@ def save_pending_tool_call(
 
 
 def load_pending_tool_call(
-    user_id: str, pending_id: str
+    pending_id: str
 ) -> Optional[Dict[str, Any]]:
     """Ambil satu pending tool call; None kalau tidak ada."""
 
     return db.row("SELECT id, conversation_id, tool_name, state FROM pending_tool_calls WHERE id = ?", (pending_id,))
 
 
-def load_pending_receipt(user_id: str, pending_id: str) -> Optional[dict]:
+def load_pending_receipt(pending_id: str) -> Optional[dict]:
     """Ambil hasil kanonik untuk retry HTTP setelah finalisasi sudah commit."""
     try:
         found = db.row(
@@ -198,7 +196,7 @@ def _lease_seconds() -> int:
 
 
 def claim_pending_tool_call(
-    user_id: str, pending_id: str, *, conversation_id: str, expected_tree: Optional[dict] = None
+    pending_id: str, *, conversation_id: str, expected_tree: Optional[dict] = None
 ) -> Optional[Dict[str, Any]]:
     """Klaim atomik lewat ``store.rpc``; tidak pernah kembali ke DELETE/upsert legacy."""
 
@@ -223,7 +221,7 @@ def claim_pending_tool_call(
     return None
 
 
-def release_pending_tool_call(user_id: str, conversation_id: str, pending_id: str, attempt_id: Optional[str]) -> bool:
+def release_pending_tool_call(conversation_id: str, pending_id: str, attempt_id: Optional[str]) -> bool:
     """Kembalikan baris yang diklaim attempt ini ke `pending` (gagal sebelum jawaban tersimpan). Fencing: hanya attempt yang
     sama yang boleh melepas. Tanpa `attempt_id` (jalur DELETE lama) tidak ada yang bisa dikembalikan."""
 
@@ -236,7 +234,7 @@ def release_pending_tool_call(user_id: str, conversation_id: str, pending_id: st
 
 
 def finalize_pending_tool_call(
-    user_id: str, conversation_id: str, pending_id: str, attempt_id: str,
+    conversation_id: str, pending_id: str, attempt_id: str,
     expected_leaf_id: Optional[str], message: dict, receipt: dict, *, unread: bool,
 ) -> dict:
     """Simpan pesan, CAS leaf, receipt, hapus checkpoint dan status dalam satu transaksi."""
@@ -248,7 +246,7 @@ def finalize_pending_tool_call(
         raise PendingResumeCapabilityUnavailable("pending_resume_generation_unavailable") from exc
 
 
-def delete_pending_tool_call(user_id: str, pending_id: str) -> None:
+def delete_pending_tool_call(pending_id: str) -> None:
     """Hapus satu pending tool call -- dipanggil setelah berhasil di-resume,
     supaya tidak bisa dipakai ulang/dobel."""
 

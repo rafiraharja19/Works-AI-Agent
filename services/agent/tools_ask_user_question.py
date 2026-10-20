@@ -1,9 +1,9 @@
 """Deklarasi native function-calling untuk pertanyaan klarifikasi ke user."""
 
-from google.genai import types
+from providers.tools import FunctionDeclaration, Tool
 
 
-ASK_USER_QUESTION = types.FunctionDeclaration(
+ASK_USER_QUESTION = FunctionDeclaration(
     name="ask_user_question",
     description=(
         "Tanyakan 1-4 pertanyaan ke user untuk menyelesaikan ambiguitas "
@@ -95,4 +95,4 @@ ASK_USER_QUESTION = types.FunctionDeclaration(
     },
 )
 
-ASK_USER_QUESTION_TOOL = types.Tool(function_declarations=[ASK_USER_QUESTION])
+ASK_USER_QUESTION_TOOL = Tool(function_declarations=[ASK_USER_QUESTION])
