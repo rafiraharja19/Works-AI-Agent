@@ -13,7 +13,7 @@ Semua endpoint di bawah memakai `Authorization: Bearer <WORKS_API_TOKEN>` (token
 | `GET /health` | publik | Status + commit deploy (`RENDER_GIT_COMMIT`) + `features.deep_research` boolean (flag saja, bukan readiness DB) + mode tanda tangan URI berkas `file_uri_signing` (`off`/`compat`/`enforced`, Phase 284) | — |
 | `POST /api/chat/stream` | Bearer | Chat SSE (form-data: `message`, `files`, `file_url`, `file_references`, `conversation_id`, `incognito`, `history`, `repair_hint`; header `X-Response-Protocol`) | 400 (pesan/berkas/`file_references` salah atau tanda tangan referensi tidak sah, Phase 276), 401, 404 (percakapan bukan milik), 413, 422 (berkas belum terbaca), 429 (burst/kuota), 502 (unggah Gemini gagal) |
 | `POST /api/chat/ask-user-response` | Bearer | Lanjutkan turn `ask_user_question` melalui RPC R02: klaim generation + attempt berpagar, finalisasi atomik atau receipt replay. Header opsional `X-Response-Protocol: 2` mengaktifkan segmen v2; tanpa header frame resume v1 tetap sama | 400 (state tidak valid), 401, 404, 409 (`resume_in_progress`/`pending_branch_changed`), 429 (kuota sebelum klaim), 503 (kapabilitas R02 tidak tersedia) |
-| `POST /api/chat/action-response` | Bearer | Setujui/tolak operasi artifact `action`; idempoten per `(message_id, op_id)` lewat `action_decisions`; `payload_override` divalidasi | 400, 401, 404, 422 |
+| `POST /api/chat/action-response` | Bearer | Setujui/tolak operasi artifact `action`; idempoten per `(message_id, op_id)` lewat `action_decisions`; tiap keputusan baru dicatat di `audit_log` (tool `action:<resource>.<kind>`, tanpa isi payload); `payload_override` divalidasi | 400, 401, 404, 422 |
 | `POST /api/reminders/quick-create` | Bearer | Buat pengingat cepat | 400, 401 |
 | `POST /api/tts` | Bearer | Teks → audio; kuota harian `tts_calls` (Phase 284) | 400, 401, 429, 502 |
 | `POST /api/export/document` | Bearer | Markdown → PDF/DOCX (tanpa HTML mentah/gambar jarak jauh); PDF dirender di subproses | 401, 413 (konten terlalu panjang untuk PDF; DOCX masih boleh), 422 (body tidak valid), 502 (konversi gagal), 503 (+`Retry-After: 5`; slot PDF penuh), 504 (render PDF melewati batas waktu) |
@@ -58,6 +58,19 @@ Semua endpoint di bawah memakai `Authorization: Bearer <WORKS_API_TOKEN>` (token
 | `PATCH /api/reminders/{reminder_id}` | Bearer | Ubah kolom yang dikirim (`null` mengosongkan detail/category/due_at) | 401, 404, 422 |
 | `POST /api/reminders/{reminder_id}/complete` | Bearer | Tandai selesai/belum (`is_completed`, bawaan true); mengisi/menghapus `completed_at` | 401, 404 |
 | `DELETE /api/reminders/{reminder_id}` | Bearer | Hapus pengingat | 401, 404 |
+| `GET /api/providers` | Bearer | Daftar provider LLM: `kind`, `base_url`, `api_key_ref`, `has_key` (hanya ada/tidak, nilai tidak pernah dikembalikan), `enabled`, batas harian, pemakaian hari ini, `builtin` | 401 |
+| `PUT /api/providers/{provider_id}` | Bearer | Buat/ubah provider (`kind` gemini/openai_compat/anthropic, `base_url` wajib untuk openai_compat, `api_key_ref` hanya `env:NAMA` atau `secret:nama`); dicatat di audit | 400, 401, 422 |
+| `DELETE /api/providers/{provider_id}` | Bearer | Hapus provider beserta model dan rute perannya; provider bawaan `gemini` ditolak | 401, 404, 409 (`builtin_provider`) |
+| `GET /api/models` | Bearer | Daftar model terdaftar (`remote_name`, kemampuan, harga per juta token) | 401 |
+| `PUT /api/models/{model_id}` | Bearer | Buat/ubah model (id boleh memuat `/`); provider harus terdaftar | 400, 401, 422 |
+| `DELETE /api/models/{model_id}` | Bearer | Hapus model dan rute perannya | 401, 404 |
+| `GET /api/roles` | Bearer | Rute peran: `{peran: [model utama, fallback...]}` | 401 |
+| `PUT /api/roles/{role}` | Bearer | Atur urutan model satu peran (maks 8, tanpa ganda, semua terdaftar); daftar kosong menghapus rute | 400, 401, 422 |
+| `GET /api/backups` | Bearer | Daftar backup di folder `backups/` data aplikasi | 401 |
+| `POST /api/backups` | Bearer | Buat backup database (`VACUUM INTO`, tanpa rahasia); tujuan tetap, klien tidak memilih path; dicatat di audit | 401 |
+| `DELETE /api/backups/{name}` | Bearer | Hapus satu backup (nama harus `works-YYYYMMDD-HHMMSS[-n].db`) | 401, 404 |
+| `GET /api/settings/budget` | Bearer | Anggaran token per tugas `max_tokens_per_task` (0 = tanpa batas) | 401 |
+| `PUT /api/settings/budget` | Bearer | Ubah anggaran (0-50.000.000); loop tool berhenti dengan pemberitahuan setelah putaran yang membuat total token dilaporkan provider mencapai batas; dicatat di audit | 401, 422 |
 | `GET /api/search` | Bearer | Pencarian teks penuh pesan (FTS5): `?q=`, `?limit=`, `?conversation_id=`; bentuk baris seperti RPC lama + `snippet`, `role` | 401, 422 |
 | `GET /api/memories` | Bearer | Daftar memori agent (`?limit=`, `?offset=`, `?kind=`) + total | 401 |
 | `GET /api/memories/search` | Bearer | Cari memori (FTS + vektor), tanpa menaikkan pemakaian | 401, 422 |

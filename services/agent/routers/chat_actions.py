@@ -8,6 +8,31 @@ from fastapi import HTTPException
 from schemas import ActionResponseRequest
 from tools_reminders import apply_operation
 
+import logging
+
+from store import audit
+
+logger = logging.getLogger(__name__)
+
+_AUDIT_DECISION = {"applied": "executed", "rejected": "denied", "failed": "failed"}
+
+
+def _audit_decision(conversation_id: str, message_id: str, operation: dict, decision: str, outcome: dict) -> None:
+    """Catat keputusan pengguna atas operasi action di audit_log (tanpa isi payload; hanya jenis, sumber daya, dan hasil)."""
+    try:
+        audit.record(
+            f"action:{operation.get('resource', '?')}.{operation.get('kind', '?')}",
+            "write",
+            _AUDIT_DECISION.get(outcome.get("status"), "failed"),
+            summary=str(operation.get("summary") or "")[:300],
+            detail={"message_id": message_id, "op_id": operation.get("id"), "user_decision": decision, "status": outcome.get("status")},
+            conversation_id=conversation_id,
+            actor="user",
+        )
+    except Exception as exc:  # noqa: BLE001 - audit tidak boleh menggagalkan keputusan yang sudah dijalankan
+        logger.warning("gagal mencatat audit keputusan aksi: %s", type(exc).__name__)
+
+
 router = APIRouter()
 
 
@@ -99,6 +124,7 @@ def chat_action_response(
             finish_decision(
                 body.message_id, op_id, outcome["status"], outcome.get("detail")
             )
+            _audit_decision(body.conversation_id, body.message_id, operation, decision.decision, outcome)
             result = {
                 "id": op_id,
                 "status": outcome["status"],

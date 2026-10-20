@@ -25,6 +25,7 @@ Tidak ada Supabase, RLS, atau `user_id`: aplikasi dipakai satu orang. Dokumen da
 | `store/migrations/0009_subagent_tokens.sql` | Fase 5: kolom `subagent_runs.tokens` (pemakaian token tiap subagent) |
 | `store/migrations/0010_secrets.sql` | Fase 8c-0: `secrets` (nilai terenkripsi; dikosongkan di backup) |
 | `store/migrations/0011_response_feedback.sql` | Fase 8-API-1: `ai_response_feedback` (suka/tidak suka + komentar, satu baris per pesan, ikut terhapus dengan pesannya) |
+| `store/migrations/0012_app_settings.sql` | Fase 8-API-2: `app_settings` (pengaturan umum JSON, mis. `max_tokens_per_task`) |
 | `store/migrate.py` | Runner migrasi bernomor: `schema.sql` = versi 1, lalu `store/migrations/NNNN_nama.sql` (NNNN >= 0002), masing-masing sekali dalam satu transaksi; `PRAGMA user_version` dan tabel `schema_migrations` mencatat versi. Skema lebih baru dari kode ditolak |
 | `store/db.py` | Satu koneksi bersama (RLock, `check_same_thread=False`, WAL, `foreign_keys=ON`), `transaction()` (`BEGIN IMMEDIATE`, bersarang bergabung), helper `rows/row/scalar/insert`, dekode kolom JSON/boolean otomatis |
 | `store/rpc.py` | Pengganti RPC Postgres sebagai fungsi Python bertransaksi (lihat di bawah) |

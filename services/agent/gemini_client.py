@@ -62,6 +62,23 @@ def max_tool_iterations() -> int:
     return min(max(value, 1), 50)
 
 
+TOKEN_BUDGET_NOTICE = "\n\n_Batas token untuk tugas ini sudah tercapai, jadi saya berhenti di sini. Kamu bisa mengubahnya di Pengaturan._"
+
+
+def token_budget_exceeded(telemetry: Any) -> bool:
+    """Anggaran token per tugas (Pengaturan, 0 = tanpa batas) dibandingkan dengan token yang dilaporkan provider sejauh ini."""
+    if telemetry is None:
+        return False
+    from store import app_settings
+
+    budget = app_settings.max_tokens_per_task()
+    if not budget:
+        return False
+    from subagents import tokens_used
+
+    return tokens_used(telemetry) >= budget
+
+
 def _env_positive_int(name: str, default: int) -> int:
     try:
         value: int = int(os.getenv(name, default))
@@ -757,6 +774,11 @@ def _run_agentic_loop(
     render_failures: dict[str, int] = {}
 
     for iteration in range(max_tool_iterations()):
+        if iteration > 0 and token_budget_exceeded(telemetry):
+            logger.info("anggaran token per tugas tercapai; loop tool dihentikan")
+            yield TOKEN_BUDGET_NOTICE
+            yield ("__staged__", staged_operations)
+            return
         recovery.new_call()
         function_calls: list[dict] = []
         model_parts: list[dict] = []
