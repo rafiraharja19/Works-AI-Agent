@@ -43,6 +43,10 @@ EXPECTED_OPERATIONS = [
     ["DELETE", "/api/mcp/servers/{server_id}", "delete_mcp_server_api_mcp_servers__server_id__delete"],
     ["POST", "/api/mcp/servers/{server_id}/approve", "approve_mcp_server_api_mcp_servers__server_id__approve_post"],
     ["POST", "/api/mcp/servers/{server_id}/deny", "deny_mcp_server_api_mcp_servers__server_id__deny_post"],
+    ["GET", "/api/memories", "list_memories_api_memories_get"],
+    ["POST", "/api/memories", "create_memory_api_memories_post"],
+    ["GET", "/api/memories/search", "search_memories_api_memories_search_get"],
+    ["DELETE", "/api/memories/{memory_id}", "delete_memory_api_memories__memory_id__delete"],
     ["GET", "/api/memory/preferences", "list_preferences_api_memory_preferences_get"],
     ["DELETE", "/api/memory/preferences/{key}", "delete_preference_api_memory_preferences__key__delete"],
     ["PUT", "/api/memory/preferences/{key}", "update_preference_api_memory_preferences__key__put"],
@@ -56,6 +60,7 @@ EXPECTED_OPERATIONS = [
     ["GET", "/api/research/{job_id}", "get_research_job_api_research__job_id__get"],
     ["POST", "/api/research/{job_id}/cancel", "cancel_research_job_api_research__job_id__cancel_post"],
     ["GET", "/api/research/{job_id}/events", "research_events_api_research__job_id__events_get"],
+    ["GET", "/api/search", "search_messages_api_search_get"],
     ["GET", "/api/tasks", "list_tasks_api_tasks_get"],
     ["GET", "/api/tasks/{task_id}", "get_task_api_tasks__task_id__get"],
     ["GET", "/api/tasks/{task_id}/events", "task_events_api_tasks__task_id__events_get"],
@@ -66,7 +71,7 @@ EXPECTED_OPERATIONS = [
 # Phase 282-FE2: pending-question GET; existing operations hash unchanged when excluded.
 # Phase 283-FE menambah discovery GET riset. Hash dibangkitkan ulang dari
 # main.app.openapi() dengan seluruh client layanan dimock pada gate offline.
-EXPECTED_CONTRACT_SHA256 = "06eb35923acde7c2a437c1c8a567eac381d2253ad883974cc224b14291e6f3b3"  # Fase 4: + /api/permissions, /api/audit, /api/mcp
+EXPECTED_CONTRACT_SHA256 = "e19ff43f7333a4617e540884ba932904622729b0e5598d8d9d7cbd72a8713945"  # Fase 3: + /api/tasks*
 # Urutan terdaftar = dari paling LUAR ke paling DALAM (RequestId paling luar sejak Phase 272; CORS tepat di dalamnya agar 413 tetap berheader CORS).
 EXPECTED_MIDDLEWARE = ["RequestIdMiddleware", "CORSMiddleware", "LocalAccessMiddleware", "BodySizeLimitMiddleware", "UploadSizeLimitMiddleware"]
 

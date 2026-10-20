@@ -1,0 +1,230 @@
+"""Memori agent (Fase 6): fakta, episode, dan prosedur yang diingat lintas tugas.
+
+* Penyimpanan: tabel ``agent_memories`` + indeks teks ``agent_memories_fts`` (FTS5) + vektor ``agent_memory_vec`` (sqlite-vec,
+  768 dimensi) bila ekstensi tersedia. Tanpa vektor atau tanpa embedding, pencarian memakai FTS saja.
+* Pencarian hibrida: peringkat FTS dan peringkat vektor digabung dengan reciprocal rank fusion.
+* Isi memori diperlakukan sebagai DATA (bukan perintah) oleh pemanggil; pengguna dapat melihat dan menghapus memori kapan saja.
+  Hapus = baris, indeks teks, dan vektor hilang (tidak ada soft delete).
+"""
+
+from __future__ import annotations
+
+import hashlib
+import logging
+import os
+import re
+from typing import Any, Callable, Optional
+
+from store import db
+from store.search import MAX_QUERY_TOKENS
+
+logger = logging.getLogger(__name__)
+
+KINDS = ("fact", "episode", "procedure", "preference")
+SOURCES = ("agent", "user", "extraction")
+MAX_CONTENT_CHARS = 2000
+RRF_K = 60
+CANDIDATES = 20
+EMBED_DIMENSIONS = 768
+_TOKEN = re.compile(r"[\w]+", re.UNICODE)
+
+Embedder = Callable[[list[str]], list[list[float]]]
+
+
+class MemoryError_(ValueError):
+    """Memori tidak valid (kosong, terlalu panjang, jenis tidak dikenal)."""
+
+
+def _default_embedder(texts: list[str]) -> list[list[float]]:
+    from gemini_client import embed_texts
+
+    return embed_texts(texts)
+
+
+def normalize(content: str) -> str:
+    return re.sub(r"\s+", " ", content or "").strip()
+
+
+def _hash(content: str) -> str:
+    return hashlib.sha256(normalize(content).lower().encode("utf-8")).hexdigest()
+
+
+# --- vektor --------------------------------------------------------------------------------------------------------
+
+
+def _ensure_vec() -> bool:
+    if not db.vec_available():
+        return False
+    db.execute(f"CREATE VIRTUAL TABLE IF NOT EXISTS agent_memory_vec USING vec0(embedding float[{EMBED_DIMENSIONS}])")
+    return True
+
+
+def _store_vector(memory_rowid: int, vector: list[float]) -> None:
+    import sqlite_vec
+
+    db.execute("DELETE FROM agent_memory_vec WHERE rowid = ?", (memory_rowid,))
+    db.execute("INSERT INTO agent_memory_vec (rowid, embedding) VALUES (?, ?)", (memory_rowid, sqlite_vec.serialize_float32(vector)))
+
+
+def _embed_and_store(memory_id: str, content: str, embedder: Embedder) -> bool:
+    """Best-effort: gagal embedding tidak menggagalkan penyimpanan (``backfill_embeddings`` mencoba lagi nanti)."""
+    if not _ensure_vec():
+        return False
+    try:
+        vector = embedder([content])[0]
+        with db.transaction():
+            rowid = db.scalar("SELECT rowid FROM agent_memories WHERE id = ?", (memory_id,))
+            if rowid is None:
+                return False
+            _store_vector(int(rowid), vector)
+            db.execute("UPDATE agent_memories SET embedded = 1 WHERE id = ?", (memory_id,))
+        return True
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("embedding memori dilewati: %s", type(exc).__name__)
+        return False
+
+
+# --- CRUD ----------------------------------------------------------------------------------------------------------
+
+
+def add(
+    content: str,
+    kind: str = "fact",
+    *,
+    importance: int = 3,
+    source: str = "agent",
+    conversation_id: Optional[str] = None,
+    task_id: Optional[str] = None,
+    embedder: Optional[Embedder] = None,
+    embed: bool = True,
+) -> dict[str, Any]:
+    """Simpan satu memori. Isi yang sama persis (setelah normalisasi) tidak digandakan: hanya importance-nya dinaikkan."""
+    text = normalize(content)
+    if not text:
+        raise MemoryError_("Isi memori kosong.")
+    if len(text) > MAX_CONTENT_CHARS:
+        raise MemoryError_(f"Isi memori lebih dari {MAX_CONTENT_CHARS} karakter.")
+    if kind not in KINDS:
+        raise MemoryError_(f"Jenis memori tidak dikenal: {kind}")
+    if source not in SOURCES:
+        raise MemoryError_(f"Sumber memori tidak dikenal: {source}")
+    importance = min(max(int(importance), 1), 5)
+    digest = _hash(text)
+    existing = db.row("SELECT * FROM agent_memories WHERE content_hash = ?", (digest,))
+    if existing is not None:
+        db.execute("UPDATE agent_memories SET importance = MAX(importance, ?), updated_at = ? WHERE id = ?", (importance, db.now_iso(), existing["id"]))
+        return {**get(existing["id"]), "duplicate": True}  # type: ignore[dict-item]
+    row = db.insert(
+        "agent_memories",
+        {"kind": kind, "content": text, "content_hash": digest, "importance": importance, "source": source, "source_conversation_id": conversation_id, "source_task_id": task_id, "id": db.new_id()},
+    )
+    if embed:
+        _embed_and_store(row["id"], text, embedder or _default_embedder)
+    return {**get(row["id"]), "duplicate": False}  # type: ignore[dict-item]
+
+
+def get(memory_id: str) -> Optional[dict[str, Any]]:
+    return db.row("SELECT * FROM agent_memories WHERE id = ?", (memory_id,))
+
+
+def list_memories(limit: int = 100, offset: int = 0, kind: Optional[str] = None) -> list[dict[str, Any]]:
+    if kind:
+        return db.rows("SELECT * FROM agent_memories WHERE kind = ? ORDER BY created_at DESC, id LIMIT ? OFFSET ?", (kind, limit, offset))
+    return db.rows("SELECT * FROM agent_memories ORDER BY created_at DESC, id LIMIT ? OFFSET ?", (limit, offset))
+
+
+def count() -> int:
+    return int(db.scalar("SELECT count(*) FROM agent_memories") or 0)
+
+
+def delete(memory_id: str) -> bool:
+    """Hapus total: baris, indeks teks (trigger), dan vektor."""
+    with db.transaction():
+        rowid = db.scalar("SELECT rowid FROM agent_memories WHERE id = ?", (memory_id,))
+        if rowid is None:
+            return False
+        if db.vec_available() and db.scalar("SELECT 1 FROM sqlite_master WHERE name = 'agent_memory_vec'"):
+            db.execute("DELETE FROM agent_memory_vec WHERE rowid = ?", (rowid,))
+        db.execute("DELETE FROM agent_memories WHERE id = ?", (memory_id,))
+    return True
+
+
+def backfill_embeddings(limit: int = 50, embedder: Optional[Embedder] = None) -> int:
+    """Beri vektor pada memori yang belum punya (mis. provider embedding sempat gagal). Mengembalikan jumlah yang berhasil."""
+    if not _ensure_vec():
+        return 0
+    done = 0
+    for row in db.rows("SELECT id, content FROM agent_memories WHERE embedded = 0 ORDER BY created_at LIMIT ?", (limit,)):
+        done += 1 if _embed_and_store(row["id"], row["content"], embedder or _default_embedder) else 0
+    return done
+
+
+# --- pencarian -----------------------------------------------------------------------------------------------------
+
+
+def max_distance() -> Optional[float]:
+    """Batas jarak vektor (env ``WORKS_MEMORY_MAX_DISTANCE``); kosong = tanpa batas (tetangga terdekat selalu dikembalikan)."""
+    try:
+        return float(os.environ["WORKS_MEMORY_MAX_DISTANCE"])
+    except (KeyError, ValueError):
+        return None
+
+
+def _fts_or(text: str) -> Optional[str]:
+    tokens = _TOKEN.findall((text or "").lower())[:MAX_QUERY_TOKENS]
+    return " OR ".join(f'"{token}"' for token in tokens) if tokens else None
+
+
+def _lexical(query: str, limit: int) -> list[int]:
+    match = _fts_or(query)
+    if match is None:
+        return []
+    rows = db.rows(
+        "SELECT rowid FROM agent_memories_fts WHERE agent_memories_fts MATCH ? ORDER BY bm25(agent_memories_fts) LIMIT ?",
+        (match, limit),
+    )
+    return [int(row["rowid"]) for row in rows]
+
+
+def _semantic(query: str, limit: int, embedder: Embedder) -> list[int]:
+    if not _ensure_vec() or not db.scalar("SELECT 1 FROM agent_memories WHERE embedded = 1 LIMIT 1"):
+        return []
+    try:
+        import sqlite_vec
+
+        vector = embedder([query])[0]
+        rows = db.rows(
+            "SELECT rowid, distance FROM agent_memory_vec WHERE embedding MATCH ? AND k = ? ORDER BY distance",
+            (sqlite_vec.serialize_float32(vector), limit),
+        )
+        threshold = max_distance()
+        return [int(row["rowid"]) for row in rows if threshold is None or row["distance"] <= threshold]
+    except Exception as exc:  # noqa: BLE001 - pencarian tetap jalan dengan FTS
+        logger.warning("pencarian semantik dilewati: %s", type(exc).__name__)
+        return []
+
+
+def search(query: str, k: int = 5, *, embedder: Optional[Embedder] = None, semantic: bool = True, touch: bool = True) -> list[dict[str, Any]]:
+    """Memori paling relevan (FTS + vektor digabung RRF). ``touch`` menaikkan ``use_count`` hasil yang dikembalikan."""
+    if not normalize(query):
+        return []
+    k = min(max(int(k), 1), 20)
+    lexical = _lexical(query, CANDIDATES)
+    vector = _semantic(query, CANDIDATES, embedder or _default_embedder) if semantic else []
+    scores: dict[int, float] = {}
+    via: dict[int, list[str]] = {}
+    for name, ranking in (("fts", lexical), ("vector", vector)):
+        for rank, rowid in enumerate(ranking, start=1):
+            scores[rowid] = scores.get(rowid, 0.0) + 1.0 / (RRF_K + rank)
+            via.setdefault(rowid, []).append(name)
+    results: list[dict[str, Any]] = []
+    for rowid in sorted(scores, key=lambda r: scores[r], reverse=True)[:k]:
+        row = db.row("SELECT * FROM agent_memories WHERE rowid = ?", (rowid,))
+        if row is not None:
+            results.append({**row, "score": round(scores[rowid], 6), "via": via[rowid]})
+    if touch and results:
+        now = db.now_iso()
+        with db.transaction():
+            for item in results:
+                db.execute("UPDATE agent_memories SET use_count = use_count + 1, last_used_at = ? WHERE id = ?", (now, item["id"]))
+    return results

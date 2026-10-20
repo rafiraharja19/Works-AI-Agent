@@ -49,6 +49,7 @@ from routers.health import router as health_router
 from routers.reminders import router as reminders_router
 from routers.side_chat import router as side_chat_router
 from routers.research import router as research_router
+from routers.search_memory import router as search_memory_router
 from routers.tasks import router as tasks_router
 from routers.tts import router as tts_router
 from upload_limits import BodySizeLimitMiddleware, UploadSizeLimitMiddleware
@@ -164,6 +165,7 @@ app.include_router(reminders_router)
 app.include_router(research_router)
 app.include_router(tasks_router)
 app.include_router(admin_router)
+app.include_router(search_memory_router)
 
 
 # ============================================================

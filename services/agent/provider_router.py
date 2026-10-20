@@ -217,6 +217,10 @@ class QuotaGuardedAdapter(ProviderAdapter):
             _record_tokens(self.provider_id, delta.raw)
             yield delta
 
+    def embed(self, model: str, texts: list[str], dimensions: int) -> list[list[float]]:
+        prepared = self._prepare(TurnRequest(model=model, messages=[]))
+        return self.inner.embed(prepared.model, texts, dimensions)
+
     def generate(self, request: TurnRequest) -> GenerateResult:
         result = self.inner.generate(self._prepare(request))
         _record_tokens(self.provider_id, result.raw)

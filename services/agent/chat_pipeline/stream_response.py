@@ -85,6 +85,8 @@ from storage_utils import upload_ai_generated_image
 from tools_ask_user_question import ASK_USER_QUESTION_TOOL
 from tools_local import LOCAL_TOOL, local_tools_available
 import mcp_manager
+import memory_extract
+from tools_memory import MEMORY_TOOL, memory_tools_enabled
 from tools_calculator import CALCULATOR_TOOL
 from tools_reminders import PERSONAL_REMINDERS_TOOL
 from tools_web_search import WEB_SEARCH_TOOL
@@ -397,6 +399,8 @@ async def _stream_chat_response(
                 agentic_tools = [WEB_SEARCH_TOOL, CALCULATOR_TOOL]
             elif not incognito:
                 agentic_tools.append(ASK_USER_QUESTION_TOOL)
+                if memory_tools_enabled():
+                    agentic_tools.append(MEMORY_TOOL)  # Fase 6: memory_search / memory_save
                 if local_tools_available():
                     agentic_tools.append(LOCAL_TOOL)  # Fase 4: file/shell lokal; tulis/shell lewat kartu persetujuan
                 if (mcp_tool := mcp_manager.manager.tool()) is not None:
@@ -739,6 +743,10 @@ async def _stream_chat_response(
                     explain_notes.save_notes, assistant_message_id, notes
                 )
                 yield _sse({"type": "explain_notes", "message_id": assistant_message_id, "notes": notes})
+
+        if not incognito and not save_failed and memory_extract.enabled():
+            # Opt-in (AGENT_MEMORY_EXTRACT): ekstraksi memori setelah giliran selesai; gagal = diam.
+            await asyncio.to_thread(memory_extract.extract_and_store, message, clean_message, conversation_id=conversation["id"])
 
         if (
             not incognito

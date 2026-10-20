@@ -58,3 +58,7 @@ class ProviderAdapter(ABC):
     @abstractmethod
     def generate(self, request: TurnRequest) -> GenerateResult:
         """Satu panggilan non-stream."""
+
+    def embed(self, model: str, texts: list[str], dimensions: int) -> list[list[float]]:
+        """Embedding teks (``dimensions`` dimensi). Tidak semua provider mendukungnya."""
+        raise NotImplementedError(f"{self.name} tidak mendukung embedding")

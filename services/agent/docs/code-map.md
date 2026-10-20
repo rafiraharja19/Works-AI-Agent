@@ -55,6 +55,11 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 | `mcp_manager.py` | Klien MCP (stdio + Streamable HTTP) lewat SDK `mcp`: hanya server `approved`, env minimal, tool `<server>__<tool>`, loop event di thread sendiri, dispatcher | [tools-and-permissions.md](tools-and-permissions.md) |
 | `routers/admin.py` | Folder yang diizinkan, log audit, dan persetujuan pemasangan server MCP | [api-endpoints.md](api-endpoints.md) |
 | `store/mcp.py` | Registri server MCP (`mcp_servers`) | [tools-and-permissions.md](tools-and-permissions.md) |
+| `agent_memory.py` | Memori agent: tambah/dedupe/hapus total, pencarian hibrida FTS + sqlite-vec (RRF), backfill embedding | [memory.md](memory.md) |
+| `tools_memory.py` | Tool `memory_search` / `memory_save` (batas 5 simpan per tugas, redaksi rahasia, audit) | [memory.md](memory.md) |
+| `memory_extract.py` | Ekstraksi memori setelah giliran (opt-in `AGENT_MEMORY_EXTRACT`) | [memory.md](memory.md) |
+| `routers/search_memory.py` | `GET /api/search`, `/api/memories*` | [api-endpoints.md](api-endpoints.md) |
+| `store/search.py` | Pencarian pesan FTS5 (`search_messages`) dan sanitasi kueri | [memory.md](memory.md) |
 | `store/maintenance.py` | Backup konsisten `VACUUM INTO` dan penyapu blob yatim di `files/` (jalan sekali saat start, dengan masa tenggang) | [database.md](database.md) |
 | `providers/base.py` | Antarmuka `ProviderAdapter` (`stream`, `generate`), `TurnRequest`, `Delta`, `GenerateResult`, mode tool (`auto`/`none`/`any`) | [providers.md](providers.md) |
 | `providers/messages.py` | Pesan netral (dict JSON: `text`, `file`, `inline`, `tool_call`, `tool_result`, `provider_data` opak) | [providers.md](providers.md) |

@@ -138,6 +138,10 @@ class GeminiAdapter(ProviderAdapter):
                         parts.append(part_to_neutral(part))
             yield Delta(text=getattr(chunk, "text", None), parts=parts, raw=chunk)
 
+    def embed(self, model: str, texts: list[str], dimensions: int) -> list[list[float]]:
+        response = self.client.models.embed_content(model=model, contents=texts, config=types.EmbedContentConfig(output_dimensionality=dimensions))
+        return [list(item.values) for item in response.embeddings]
+
     def generate(self, request: TurnRequest) -> GenerateResult:
         response = self.client.models.generate_content(
             model=request.model,

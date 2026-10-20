@@ -31,6 +31,11 @@ Semua endpoint di bawah memakai `Authorization: Bearer <WORKS_API_TOKEN>` (token
 | `POST /api/mcp/servers/{server_id}/approve` | Bearer | Setujui pemasangan lalu sambungkan | 401, 404 |
 | `POST /api/mcp/servers/{server_id}/deny` | Bearer | Tolak dan putus | 401, 404 |
 | `DELETE /api/mcp/servers/{server_id}` | Bearer | Hapus server MCP | 401, 404 |
+| `GET /api/search` | Bearer | Pencarian teks penuh pesan (FTS5): `?q=`, `?limit=`, `?conversation_id=`; bentuk baris seperti RPC lama + `snippet`, `role` | 401, 422 |
+| `GET /api/memories` | Bearer | Daftar memori agent (`?limit=`, `?offset=`, `?kind=`) + total | 401 |
+| `GET /api/memories/search` | Bearer | Cari memori (FTS + vektor), tanpa menaikkan pemakaian | 401, 422 |
+| `POST /api/memories` | Bearer | Tambah memori manual (`content`, `kind`, `importance`; sumber `user`) | 400, 401, 422 |
+| `DELETE /api/memories/{memory_id}` | Bearer | Hapus total satu memori (baris, indeks teks, vektor) | 401, 404 |
 | `GET /api/files/{path}` | Bearer | Sajikan blob lokal; hanya `ai-generated/` dan `chat-uploads/`, header `nosniff` + CSP sandbox | 401, 404 (tidak ada, di luar folder, atau path traversal) |
 | `GET /api/memory/preferences` | Bearer | Daftar preferensi akun | 401, 403, 503 |
 | `PUT /api/memory/preferences/{key}` | Bearer | Ubah preferensi | 400, 401, 403, 409, 503 |

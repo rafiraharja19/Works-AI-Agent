@@ -121,6 +121,23 @@ def _build_contents(
     return from_turns(contents, file_refs)
 
 
+EMBED_DIMENSIONS = 768
+
+
+def embed_model() -> str:
+    return (os.getenv("WORKS_EMBED_MODEL") or "gemini-embedding-001").strip()
+
+
+def embed_texts(texts: list[str], model: Optional[str] = None) -> list[list[float]]:
+    """Embedding ``EMBED_DIMENSIONS`` dimensi lewat provider model embedding (``WORKS_EMBED_MODEL``). Melempar bila provider gagal."""
+    name = model or embed_model()
+    record_provider_call("embed")
+    vectors = _adapter(name).embed(name, texts, EMBED_DIMENSIONS)
+    if len(vectors) != len(texts) or any(len(v) != EMBED_DIMENSIONS for v in vectors):
+        raise RuntimeError("embedding tidak berdimensi " + str(EMBED_DIMENSIONS))
+    return vectors
+
+
 def generate_once(
     model: str,
     messages: list[Message],

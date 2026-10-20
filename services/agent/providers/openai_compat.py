@@ -136,6 +136,16 @@ class OpenAICompatAdapter(ProviderAdapter):
         parsed = parse_structured(request.response_schema, text) if request.response_schema is not None and text else None
         return GenerateResult(text=text, tool_calls=calls, raw=raw, parsed=parsed)
 
+    def embed(self, model: str, texts: list[str], dimensions: int) -> list[list[float]]:
+        client = build_client(self._client, self._timeout)
+        try:
+            response = client.post(f"{self.base_url}/embeddings", json={"model": model, "input": texts, "dimensions": dimensions}, headers=self._headers())
+        except httpx.HTTPError as exc:
+            raise map_transport_error(exc) from exc
+        raise_for_status(response)
+        items = sorted(response.json().get("data") or [], key=lambda item: item.get("index", 0))
+        return [list(item["embedding"]) for item in items]
+
     def stream(self, request: TurnRequest) -> Iterator[Delta]:
         client, context = self._post(self._body(request, stream=True), stream=True)
         text_chunks: list[str] = []

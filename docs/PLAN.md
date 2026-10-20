@@ -27,7 +27,7 @@ Satu-satunya sumber **status dan tugas**. Alasan keputusan dan arsitektur ada di
 | 3 | Sebagian (lihat 3) | Inti | Run Manager, event, channel layer | 2 | Lihat 3 |
 | 4 | Sebagian (lihat 4) | Kemampuan | Izin, audit, `Executor`, tool lokal, MCP | 3 | Lihat 4 |
 | 5 | Belum | Kemampuan | Cron, subagent, notifikasi | 4 | Lihat 5 |
-| 6 | Belum | Kemampuan | FTS5 dan memori vektor | 3 | Lihat 6 |
+| 6 | Sebagian (lihat 6) | Kemampuan | FTS5 dan memori vektor | 3 | Lihat 6 |
 | 7 | Belum | Kemampuan | Skill agentskills.io | 4, 6 | Lihat 7 |
 | 8 | Belum | Permukaan | UI lepas cloud, Electron | 7 (5 untuk halaman tugas) | Lihat 8 |
 | 9 | Belum | Pengawasan | Supervisor, pengembangan mandiri | 8 | [design/self-improvement.md](design/self-improvement.md) bagian 9 |
@@ -106,6 +106,7 @@ Catatan: tidak perlu `pyproject.toml`; dependensi tetap di `requirements.lock` (
 - Tabel virtual `messages_fts` *(baru)* — satu tabel untuk pencarian pesan di UI (`search_messages`) **dan** pencarian sesi lama oleh agent.
 - `agent_memories` *(baru)* dengan `sqlite-vec`: ekstraksi setelah tugas, pencarian semantik, disisipkan sebagai data. `account_memory.py` tetap untuk preferensi.
 **Tidak termasuk:** halaman UI (Fase 8), skill.
+**Status (branch `fase-6-fts-memori`):** selesai: `messages_fts` + `GET /api/search`, `agent_memory.py` (FTS + sqlite-vec 0.1.9 + RRF, dedupe, hapus total), embedding lewat provider (`gemini-embedding-001`, 768 dim; diverifikasi live: kueri tanpa kata yang sama menemukan memori yang benar), `tools_memory.py`, `memory_extract.py` (opt-in), `/api/memories*`. Sisa: penyisipan otomatis memori ke prompt; ambang jarak vektor default; halaman UI (Fase 8). Rincian: `services/agent/docs/memory.md`.
 **Gerbang:** memori yang dihapus tidak muncul lagi; pencarian pesan menemukan teks yang benar dan tidak membocorkan percakapan terhapus.
 
 ## Fase 7: Skill agentskills.io

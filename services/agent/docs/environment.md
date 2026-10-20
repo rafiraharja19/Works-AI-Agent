@@ -37,6 +37,11 @@ tercatat di sini. Menambah/mengubah variabel → perbarui tabel ini (dan [deploy
 | `AGENT_TASK_RETENTION_DAYS` | `7` | Log tugas (`agent_tasks`/`agent_events`) yang lebih tua dibuang saat backend mulai |
 | `WORKS_EXEC_BACKEND` | `host` | Backend eksekusi shell: `host` atau `docker` (`executor.get_executor`) |
 | `WORKS_TELEGRAM_EXEC` | mati | `on` mengizinkan perintah shell (dengan konfirmasi tombol) dari kanal Telegram |
+| `AGENT_MEMORY_TOOLS` | `on` | `off` mencabut tool `memory_search`/`memory_save` dari agent |
+| `AGENT_MEMORY_EXTRACT` | mati | `on` mengaktifkan ekstraksi memori setelah tiap giliran (satu panggilan model tambahan) |
+| `AGENT_MEMORY_EXTRACT_MODEL` | `gemini-3.1-flash-lite` | Model ekstraksi memori |
+| `WORKS_EMBED_MODEL` | `gemini-embedding-001` | Model embedding memori (768 dimensi); dapat berupa model terdaftar di `provider_models` |
+| `WORKS_MEMORY_MAX_DISTANCE` | kosong | Batas jarak vektor; kosong = tetangga terdekat selalu ikut (RRF) |
 | `PORT` | `8000` | Port `python main.py`; bind selalu `127.0.0.1` (peluncur memilih port acak) |
 | `WORKS_API_TOKEN` | — | Token sesi (wajib). Klien mengirim `Authorization: Bearer <token>`; tanpa token semua rute selain `/health` ditolak dan `python main.py` menolak berjalan |
 | `WORKS_DISABLE_LOCAL_ACCESS` | — | `1` mematikan pemeriksaan token/origin/host. Hanya untuk test offline |

@@ -18,6 +18,7 @@ Tidak ada Supabase, RLS, atau `user_id`: aplikasi dipakai satu orang. Dokumen da
 | `store/migrations/0002_providers.sql` | Fase 2: `providers`, `provider_models`, `role_routes`, `provider_usage` (lihat [providers.md](providers.md)) |
 | `store/migrations/0003_agent_tasks.sql` | Fase 3: `agent_tasks`, `agent_events` (lihat [run-manager.md](run-manager.md)) |
 | `store/migrations/0004_permissions_audit_mcp.sql` | Fase 4: `allowed_folders`, `audit_log` (append-only lewat trigger), `mcp_servers` |
+| `store/migrations/0005_search_memory.sql` | Fase 6: `messages_fts` (FTS5, trigger), `agent_memories` + `agent_memories_fts`; vektor `agent_memory_vec` dibuat saat runtime bila sqlite-vec ada |
 | `store/migrate.py` | Runner migrasi bernomor: `schema.sql` = versi 1, lalu `store/migrations/NNNN_nama.sql` (NNNN >= 0002), masing-masing sekali dalam satu transaksi; `PRAGMA user_version` dan tabel `schema_migrations` mencatat versi. Skema lebih baru dari kode ditolak |
 | `store/db.py` | Satu koneksi bersama (RLock, `check_same_thread=False`, WAL, `foreign_keys=ON`), `transaction()` (`BEGIN IMMEDIATE`, bersarang bergabung), helper `rows/row/scalar/insert`, dekode kolom JSON/boolean otomatis |
 | `store/rpc.py` | Pengganti RPC Postgres sebagai fungsi Python bertransaksi (lihat di bawah) |

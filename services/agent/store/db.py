@@ -101,6 +101,29 @@ def decode_row(row: Optional[sqlite3.Row]) -> Optional[dict[str, Any]]:
 # --- koneksi -------------------------------------------------------------------------------------------------------
 
 
+VEC_LOADED: set[int] = set()  # id() koneksi yang berhasil memuat sqlite-vec
+
+
+def _load_vec(conn: sqlite3.Connection) -> bool:
+    """Muat ekstensi sqlite-vec bila terpasang (opsional: memori jatuh ke FTS tanpa ini)."""
+    try:
+        import sqlite_vec
+
+        conn.enable_load_extension(True)
+        try:
+            sqlite_vec.load(conn)
+        finally:
+            conn.enable_load_extension(False)
+        VEC_LOADED.add(id(conn))
+        return True
+    except Exception:  # noqa: BLE001 - paket tidak ada, ekstensi tidak didukung build SQLite, dst.
+        return False
+
+
+def vec_available() -> bool:
+    return id(connection()) in VEC_LOADED
+
+
 def _open(path: str) -> sqlite3.Connection:
     if path != MEMORY:
         Path(path).parent.mkdir(parents=True, exist_ok=True)
@@ -111,6 +134,7 @@ def _open(path: str) -> sqlite3.Connection:
     if path != MEMORY:
         conn.execute("PRAGMA journal_mode = WAL")
         conn.execute("PRAGMA synchronous = NORMAL")
+    _load_vec(conn)
     migrate(conn)
     return conn
 
@@ -128,6 +152,7 @@ def reset(path: Optional[str] = None) -> sqlite3.Connection:
     global _conn, _depth
     with _lock:
         if _conn is not None:
+            VEC_LOADED.discard(id(_conn))
             _conn.close()
         _conn, _depth = None, 0
         _conn = _open(path if path is not None else db_path())
@@ -138,6 +163,7 @@ def close() -> None:
     global _conn, _depth
     with _lock:
         if _conn is not None:
+            VEC_LOADED.discard(id(_conn))
             _conn.close()
         _conn, _depth = None, 0
 

@@ -1,6 +1,7 @@
 # Dependency terkunci (Phase 252): hasil pip freeze venv BERSIH Python 3.14.6 dari requirements.txt pada 2026-10-07,
 # diverifikasi run_offline_tests.py (84 modul / 1.188 test, 0 gagal). Perbarui hanya setelah suite offline lulus lagi.
 # Fase 4 (2026-10-21): + mcp 2.3.0 beserta dependensinya (klien MCP stdio dan Streamable HTTP).
+# Fase 6 (2026-10-21): + sqlite-vec 0.1.9 (pencarian vektor memori; opsional saat runtime).
 aiohappyeyeballs==2.7.1
 aiohttp==3.14.4
 aiosignal==1.4.0
@@ -68,6 +69,7 @@ rpds-py==2026.9.1
 six==1.17.0
 sniffio==1.3.1
 soupsieve==2.10
+sqlite-vec==0.1.9
 sse-starlette==3.5.0
 starlette==1.7.0
 svglib==2.3.0
