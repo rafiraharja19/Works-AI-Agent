@@ -47,6 +47,17 @@ Semua endpoint di bawah memakai `Authorization: Bearer <WORKS_API_TOKEN>` (token
 | `GET /api/schedule/jobs/{job_id}/runs` | Bearer | Riwayat eksekusi tugas | 401, 404 |
 | `POST /api/schedule/runs/{run_id}/stop` | Bearer | Hentikan eksekusi yang sedang berjalan | 401, 404, 409 |
 | `POST /api/schedule/preview` | Bearer | Pratinjau waktu berikutnya untuk formulir (tanpa menyimpan) | 400, 401, 422 |
+| `GET /api/subagents/settings` | Bearer | Pengaturan global subagent (aktif, `max_parallel`, `max_per_task`, `max_items_per_call`, `default_profile`) | 401 |
+| `PUT /api/subagents/settings` | Bearer | Ubah sebagian pengaturan global | 400, 401, 422 |
+| `GET /api/subagents/tools` | Bearer | Katalog tool untuk checklist: dapat dipilih, butuh persetujuan, terkunci + alasan | 401 |
+| `GET /api/subagents/profiles` | Bearer | Daftar profil subagent | 401 |
+| `POST /api/subagents/profiles` | Bearer | Buat profil (`id`, `name`, `instruction`, `tools`, `model`, batas) | 400, 401, 422 |
+| `GET /api/subagents/profiles/{profile_id}` | Bearer | Detail profil | 401, 404 |
+| `PATCH /api/subagents/profiles/{profile_id}` | Bearer | Ubah profil (`model: null` = ikut model peran) | 400, 401, 404, 422 |
+| `DELETE /api/subagents/profiles/{profile_id}` | Bearer | Hapus profil (termasuk bawaan) | 401, 404 |
+| `POST /api/subagents/profiles/{profile_id}/duplicate` | Bearer | Duplikasi profil ke `new_id` | 400, 401, 422 |
+| `POST /api/subagents/profiles-reset-defaults` | Bearer | Kembalikan Peneliti dan Peringkas ke nilai asli | 401 |
+| `GET /api/subagents/runs` | Bearer | Riwayat subagent (`?parent_task_id=`, `limit`) | 401, 422 |
 | `GET /api/notifications/channels` | Bearer | Kanal notifikasi yang tersedia/direncanakan dan kejadian yang bisa dipilih | 401 |
 | `GET /api/notifications` | Bearer | Daftar notifikasi (`?channel=`, `?unread=`, `?limit=`) | 401 |
 | `POST /api/notifications/read` | Bearer | Tandai dibaca (`id` kosong = semua) | 401, 422 |

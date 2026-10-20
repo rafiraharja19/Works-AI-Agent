@@ -38,6 +38,7 @@ from schemas import AskUserQuestionResponseRequest
 from tools_ask_user_question import ASK_USER_QUESTION_TOOL
 from tools_local import LOCAL_TOOL, local_tools_available
 import mcp_manager
+import subagents
 from tools_memory import MEMORY_TOOL, memory_tools_enabled
 from tools_calculator import CALCULATOR_TOOL
 from tools_reminders import PERSONAL_REMINDERS_TOOL
@@ -134,6 +135,8 @@ async def _stream_ask_user_response(
         ]
         if memory_tools_enabled():
             agentic_tools.append(MEMORY_TOOL)
+        if (delegate := await asyncio.to_thread(subagents.delegate_tool)) is not None:
+            agentic_tools.append(delegate)
         if local_tools_available():
             agentic_tools.append(LOCAL_TOOL)
         if (mcp_tool := mcp_manager.manager.tool()) is not None:

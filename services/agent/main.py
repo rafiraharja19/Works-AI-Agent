@@ -37,6 +37,7 @@ from storage_utils import purge_incognito_images
 import mcp_manager
 import scheduler as scheduler_module
 from run_manager import manager as run_manager, task_retention_days
+from store import subagents as subagent_store
 from store import tasks as task_store
 from store.maintenance import sweep_orphan_blobs
 from routers.admin import router as admin_router
@@ -51,6 +52,7 @@ from routers.reminders import router as reminders_router
 from routers.side_chat import router as side_chat_router
 from routers.research import router as research_router
 from routers.schedule import router as schedule_router
+from routers.subagents import router as subagents_router
 from routers.search_memory import router as search_memory_router
 from routers.tasks import router as tasks_router
 from routers.tts import router as tts_router
@@ -112,6 +114,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         await asyncio.to_thread(sweep_orphan_blobs)
         # Tugas agent yang masih 'running' dari proses sebelumnya tidak bisa dilanjutkan; tandai, lalu buang log lama.
         await asyncio.to_thread(task_store.mark_interrupted)
+        await asyncio.to_thread(subagent_store.mark_interrupted_runs)
         await asyncio.to_thread(task_store.purge_older_than, task_retention_days())
 
         # Server MCP yang sudah disetujui disambungkan di latar belakang (maks 30 dtk per server); gagal tidak menghalangi start.
@@ -177,6 +180,7 @@ app.include_router(research_router)
 app.include_router(tasks_router)
 app.include_router(admin_router)
 app.include_router(schedule_router)
+app.include_router(subagents_router)
 app.include_router(search_memory_router)
 
 

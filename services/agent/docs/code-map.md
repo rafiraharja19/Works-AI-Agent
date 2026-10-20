@@ -65,6 +65,9 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 | `notifier.py` | Fan-out notifikasi ke kanal yang dipilih pengguna per tugas | [scheduler.md](scheduler.md) |
 | `routers/schedule.py` | API tugas terjadwal, riwayat, pratinjau, dan notifikasi (+ stream desktop) | [api-endpoints.md](api-endpoints.md) |
 | `store/jobs.py` | Tabel `scheduled_jobs`, `job_runs`, `notifications` | [scheduler.md](scheduler.md) |
+| `subagents.py` | Subagent paralel: katalog tool, izin = profil ∩ dipilih ∩ induk, tool `delegate`, thread pool, needs_approval, deadline/cancel | [subagents.md](subagents.md) |
+| `routers/subagents.py` | API pengaturan, profil (checklist tool), katalog tool, dan riwayat subagent | [api-endpoints.md](api-endpoints.md) |
+| `store/subagents.py` | Tabel `subagent_profiles`, `subagent_settings`, `subagent_runs`; profil bawaan (seed sekali, bisa diubah/reset) | [subagents.md](subagents.md) |
 | `store/maintenance.py` | Backup konsisten `VACUUM INTO` dan penyapu blob yatim di `files/` (jalan sekali saat start, dengan masa tenggang) | [database.md](database.md) |
 | `providers/base.py` | Antarmuka `ProviderAdapter` (`stream`, `generate`), `TurnRequest`, `Delta`, `GenerateResult`, mode tool (`auto`/`none`/`any`) | [providers.md](providers.md) |
 | `providers/messages.py` | Pesan netral (dict JSON: `text`, `file`, `inline`, `tool_call`, `tool_result`, `provider_data` opak) | [providers.md](providers.md) |

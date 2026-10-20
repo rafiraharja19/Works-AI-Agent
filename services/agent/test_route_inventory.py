@@ -76,6 +76,17 @@ EXPECTED_OPERATIONS = [
     ["POST", "/api/schedule/preview", "preview_api_schedule_preview_post"],
     ["POST", "/api/schedule/runs/{run_id}/stop", "stop_run_api_schedule_runs__run_id__stop_post"],
     ["GET", "/api/search", "search_messages_api_search_get"],
+    ["GET", "/api/subagents/profiles", "list_profiles_api_subagents_profiles_get"],
+    ["POST", "/api/subagents/profiles", "create_profile_api_subagents_profiles_post"],
+    ["POST", "/api/subagents/profiles-reset-defaults", "reset_defaults_api_subagents_profiles_reset_defaults_post"],
+    ["DELETE", "/api/subagents/profiles/{profile_id}", "delete_profile_api_subagents_profiles__profile_id__delete"],
+    ["GET", "/api/subagents/profiles/{profile_id}", "get_profile_api_subagents_profiles__profile_id__get"],
+    ["PATCH", "/api/subagents/profiles/{profile_id}", "update_profile_api_subagents_profiles__profile_id__patch"],
+    ["POST", "/api/subagents/profiles/{profile_id}/duplicate", "duplicate_profile_api_subagents_profiles__profile_id__duplicate_post"],
+    ["GET", "/api/subagents/runs", "list_runs_api_subagents_runs_get"],
+    ["GET", "/api/subagents/settings", "get_settings_api_subagents_settings_get"],
+    ["PUT", "/api/subagents/settings", "update_settings_api_subagents_settings_put"],
+    ["GET", "/api/subagents/tools", "tool_catalog_api_subagents_tools_get"],
     ["GET", "/api/tasks", "list_tasks_api_tasks_get"],
     ["GET", "/api/tasks/{task_id}", "get_task_api_tasks__task_id__get"],
     ["GET", "/api/tasks/{task_id}/events", "task_events_api_tasks__task_id__events_get"],
@@ -86,7 +97,7 @@ EXPECTED_OPERATIONS = [
 # Phase 282-FE2: pending-question GET; existing operations hash unchanged when excluded.
 # Phase 283-FE menambah discovery GET riset. Hash dibangkitkan ulang dari
 # main.app.openapi() dengan seluruh client layanan dimock pada gate offline.
-EXPECTED_CONTRACT_SHA256 = "23efeea46a8d883796113b876bf5d6b3390c9113845742894bfe64a294cbd650"  # Fase 3: + /api/tasks*
+EXPECTED_CONTRACT_SHA256 = "4063bf0f6e2fed04f43d0602442342cbfbf9ae76af0df7512865f22bc5a8f19c"  # Fase 5: + /api/subagents*
 # Urutan terdaftar = dari paling LUAR ke paling DALAM (RequestId paling luar sejak Phase 272; CORS tepat di dalamnya agar 413 tetap berheader CORS).
 EXPECTED_MIDDLEWARE = ["RequestIdMiddleware", "CORSMiddleware", "LocalAccessMiddleware", "BodySizeLimitMiddleware", "UploadSizeLimitMiddleware"]
 

@@ -26,6 +26,7 @@ from functools import partial
 from dataclasses import dataclass, field
 from typing import Any, Optional
 
+import threading
 import run_context
 from store import tasks as task_store
 
@@ -85,6 +86,7 @@ class Run:
     stop_requested: bool = False
     started: bool = False
     max_steps: Optional[int] = None
+    cancel_event: threading.Event = field(default_factory=threading.Event)
     unflushed: list[tuple[int, str]] = field(default_factory=list)
 
     @property
@@ -158,7 +160,7 @@ class RunManager:
 
     async def _drive(self, run: Run, stream: AsyncIterator[str], seconds: float) -> None:
         status, error = "completed", None
-        run_context.set_current(run_context.RunContext(channel=run.channel, task_id=run.id, conversation_id=run.conversation_id, max_steps=run.max_steps))
+        run_context.set_current(run_context.RunContext(channel=run.channel, task_id=run.id, conversation_id=run.conversation_id, max_steps=run.max_steps, cancel_event=run.cancel_event))
         try:
             run.started = True
             if run.stop_requested:  # stop datang sebelum tugas sempat berjalan: jangan jalankan generatornya
@@ -167,9 +169,11 @@ class RunManager:
                 async for frame in stream:
                     await self._emit(run, frame)
         except TimeoutError:
+            run.cancel_event.set()
             status, error = "budget_exceeded", "max_seconds"
             await self._emit(run, _frame({"type": "task_status", "status": "budget_exceeded", "message": "Batas waktu tugas tercapai."}))
         except asyncio.CancelledError:
+            run.cancel_event.set()
             if run.stop_requested:
                 status = "cancelled"
                 await self._emit(run, _frame({"type": "task_status", "status": "cancelled", "message": "Tugas dihentikan."}))
@@ -181,6 +185,7 @@ class RunManager:
             logger.error("tugas %s gagal: %s", run.id, type(exc).__name__)
             await self._emit(run, _frame({"type": "task_status", "status": "failed", "message": "Maaf, terjadi kendala saat memproses pesan kamu."}))
         finally:
+            run.cancel_event.set()  # menghentikan pekerjaan turunan (subagent) yang mungkin masih berjalan di thread
             await self._close_stream(stream)
             run.status = status
             await self._flush(run)
