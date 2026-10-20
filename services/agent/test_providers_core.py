@@ -97,6 +97,20 @@ class GeminiAdapterTests(unittest.TestCase):
         self.assertEqual(config.tool_config.function_calling_config.allowed_function_names, ["weather"])
         self.assertTrue(config.automatic_function_calling.disable)
 
+    def test_response_schema_requests_json_and_returns_parsed(self) -> None:
+        response = SimpleNamespace(text='{"a": 1}', parsed={"a": 1}, candidates=[])
+        adapter, models = self.make(response=response)
+        result = adapter.generate(TurnRequest(model="m", messages=[msg.message("user", [msg.text_part("x")])], response_schema=dict, temperature=0.1))
+        config = models.generate_content.call_args.kwargs["config"]
+        self.assertEqual(config.response_mime_type, "application/json")
+        self.assertEqual(config.temperature, 0.1)
+        self.assertEqual(result.parsed, {"a": 1})
+
+    def test_temperature_omitted_when_none(self) -> None:
+        adapter, models = self.make(response=SimpleNamespace(text="x", candidates=[]))
+        adapter.generate(TurnRequest(model="m", messages=[msg.message("user", [msg.text_part("x")])]))
+        self.assertIsNone(models.generate_content.call_args.kwargs["config"].temperature)
+
     def test_generate_returns_text_and_forced_calls(self) -> None:
         call = types.Part(function_call=types.FunctionCall(name="weather", args={"kota": "X"}))
         response = SimpleNamespace(text=None, candidates=[SimpleNamespace(content=SimpleNamespace(parts=[call]))])

@@ -111,6 +111,28 @@ def _build_contents(
     return from_turns(contents, file_refs)
 
 
+def generate_once(
+    model: str,
+    messages: list[Message],
+    system_instruction: Optional[str] = None,
+    temperature: Optional[float] = None,
+    max_output_tokens: Optional[int] = None,
+    response_schema: Any = None,
+):
+    """Satu panggilan non-stream tanpa fallback/telemetri; mengembalikan ``GenerateResult``. Dipakai pemanggil one-shot internal."""
+
+    return _adapter().generate(
+        TurnRequest(
+            model=model,
+            messages=messages,
+            system_instruction=system_instruction,
+            temperature=temperature,
+            max_output_tokens=max_output_tokens,
+            response_schema=response_schema,
+        )
+    )
+
+
 def _adapter() -> GeminiAdapter:
     # Getter menunjuk ke global modul ini supaya test yang mengganti ``gemini_client.client`` tetap berlaku.
     return GeminiAdapter(lambda: client)

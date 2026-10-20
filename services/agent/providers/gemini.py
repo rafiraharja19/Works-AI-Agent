@@ -102,7 +102,12 @@ class GeminiAdapter(ProviderAdapter):
         return self._client_getter()
 
     def _config(self, request: TurnRequest) -> types.GenerateContentConfig:
-        kwargs: dict[str, Any] = {"system_instruction": request.system_instruction, "temperature": request.temperature}
+        kwargs: dict[str, Any] = {"system_instruction": request.system_instruction}
+        if request.temperature is not None:
+            kwargs["temperature"] = request.temperature
+        if request.response_schema is not None:
+            kwargs["response_mime_type"] = "application/json"
+            kwargs["response_schema"] = request.response_schema
         if request.max_output_tokens is not None:
             kwargs["max_output_tokens"] = request.max_output_tokens
         tools = _to_sdk_tools(request.tools)
@@ -144,7 +149,7 @@ class GeminiAdapter(ProviderAdapter):
             for part in getattr(getattr(candidate, "content", None), "parts", None) or []:
                 if getattr(part, "function_call", None):
                     calls.append(part_to_neutral(part))
-        return GenerateResult(text=getattr(response, "text", None) or "", tool_calls=calls, raw=response)
+        return GenerateResult(text=getattr(response, "text", None) or "", tool_calls=calls, raw=response, parsed=getattr(response, "parsed", None))
 
 
 def legacy_contents_to_neutral(contents: list[dict]) -> list[Message]:

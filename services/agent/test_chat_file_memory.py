@@ -56,16 +56,14 @@ class PureTests(unittest.TestCase):
     def test_digest_uses_fallback_model_and_truncates(self) -> None:
         calls = []
 
-        class C:
-            class models:
-                @staticmethod
-                def generate_content(model, contents):
-                    calls.append(model)
-                    if model == memory.DIGEST_MODELS[0]:
-                        raise RuntimeError("gemma gagal")
-                    return type("R", (), {"text": "x" * 2000})()
+        def fake_generate(model, messages):
+            calls.append(model)
+            self.assertEqual([p["type"] for p in messages[0]["parts"]], ["inline", "text"])
+            if model == memory.DIGEST_MODELS[0]:
+                raise RuntimeError("gemma gagal")
+            return type("R", (), {"text": "x" * 2000})()
 
-        digest = memory.generate_digest("a.pdf", "application/pdf", b"data", client=C)
+        digest = memory.generate_digest("a.pdf", "application/pdf", b"data", generate=fake_generate)
         self.assertEqual(calls, memory.DIGEST_MODELS)
         self.assertEqual(len(digest), memory.DIGEST_MAX_CHARS)
 

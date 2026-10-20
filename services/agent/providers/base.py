@@ -20,10 +20,11 @@ class TurnRequest:
     messages: list[Message]
     system_instruction: Optional[str] = None
     tools: Optional[list[Tool]] = None
-    temperature: float = 0.7
+    temperature: Optional[float] = None  # None = default provider
     max_output_tokens: Optional[int] = None
     tool_mode: str = TOOL_MODE_AUTO
     allowed_tools: Optional[list[str]] = None
+    response_schema: Any = None  # kelas Pydantic atau dict JSON Schema: minta keluaran JSON terstruktur
 
 
 @dataclass
@@ -44,6 +45,7 @@ class GenerateResult:
     text: str
     tool_calls: list[Part] = field(default_factory=list)
     raw: Any = None
+    parsed: Any = None  # hasil terstruktur bila ``response_schema`` diminta
 
 
 class ProviderAdapter(ABC):

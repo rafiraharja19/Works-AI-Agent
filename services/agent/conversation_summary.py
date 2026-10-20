@@ -18,6 +18,7 @@ import os
 import re
 from dataclasses import dataclass, field
 from typing import Any, Callable, Iterable, Optional
+from providers.messages import message, text_part
 from request_context import record_provider_call
 
 import logging
@@ -202,16 +203,16 @@ def update_summary(
     return SummaryOutcome(previous_summary, False, "gagal")  # pragma: no cover
 
 
-def generate_summary_text(prompt: str, client: Any = None) -> Optional[str]:
-    """Panggil model ringkas; gagal lunak (None)."""
+def generate_summary_text(prompt: str, generate: Any = None) -> Optional[str]:
+    """Panggil model ringkas; gagal lunak (None). ``generate(model=, messages=)`` -> ``GenerateResult`` (default: gemini_client)."""
 
-    if client is None:
-        from gemini_client import client  # impor malas: tes tidak butuh kunci API
+    if generate is None:
+        from gemini_client import generate_once as generate  # impor malas: tes tidak butuh kunci API
+    messages = [message("user", [text_part(prompt)])]
     for model in SUMMARY_MODELS:
         try:
             record_provider_call("summary")
-            response = client.models.generate_content(model=model, contents=prompt)
-            text = (getattr(response, "text", None) or "").strip()
+            text = (generate(model=model, messages=messages).text or "").strip()
             if text:
                 return text
         except Exception as exc:
