@@ -19,6 +19,8 @@ state pause/resume, dan hanya dibaca oleh adapter yang sama; adapter lain mengab
 `providers.gemini.legacy_contents_to_neutral`, sehingga state lama berformat Gemini (`function_call` di dalam part) tetap bisa dilanjutkan.
 
 ## Status migrasi (Fase 2)
-Sudah netral: loop agentik, `generate`, `generate_stream`, `generate_forced_tool_calls` (lewat `GeminiAdapter`), deklarasi tool.
+Sudah netral: loop agentik, `generate`, `generate_stream`, `generate_forced_tool_calls`, `generate_once` (ringkasan, digest file, riset) lewat `GeminiAdapter`, deklarasi tool.
+Adapter lain: `OpenAICompatAdapter` dan `AnthropicAdapter` (httpx, diuji dengan transport palsu; belum dipanggil oleh pipeline sampai router provider selesai).
+Raw chunk adapter HTTP dibentuk ulang menjadi bentuk Gemini (`usage_metadata`, `candidates[0].finish_reason`) oleh `providers.common.telemetry_chunk` agar `ResponseTelemetry` tidak berubah.
 Belum: pemanggil one-shot `client.models.generate_content` (`conversation_summary`, `chat_file_memory`, `research/stages`),
-unggah file Gemini (`chat_pipeline/files.py`), gambar/TTS (`gemini_client.generate_image`, `generate_speech`), adapter OpenAI-compat dan Anthropic.
+unggah file Gemini (`chat_pipeline/files.py`), gambar/TTS (`gemini_client.generate_image`, `generate_speech`).

@@ -50,6 +50,9 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 | `providers/schema.py` | `to_json_schema`: skema tool gaya Gemini (`OBJECT`) -> JSON Schema | [providers.md](providers.md) |
 | `providers/errors.py` | `ProviderError` dan `classify_error` (quota/transient/permanent) | [providers.md](providers.md) |
 | `providers/gemini.py` | `GeminiAdapter`: satu-satunya penerjemah pesan/tool netral <-> tipe SDK Gemini | [providers.md](providers.md) |
+| `providers/common.py` | Bagian bersama adapter HTTP: SSE, pemetaan galat HTTP/transport ke `ProviderError`, bentuk telemetri, pasangan id tool, skema terstruktur | [providers.md](providers.md) |
+| `providers/openai_compat.py` | `OpenAICompatAdapter` (Chat Completions): Groq, OpenRouter, Ollama, LM Studio, vLLM | [providers.md](providers.md) |
+| `providers/anthropic.py` | `AnthropicAdapter` (Messages API): streaming SSE, tool use, keluaran terstruktur lewat tool paksa | [providers.md](providers.md) |
 | `conversation_status.py` | Lampu status sidebar (idle/generating/awaiting/unread) + penyapu status basi | [conversation.md](conversation.md) |
 | `pending_tool_calls.py` | Discovery scoped/whitelist questions + validasi parent/path/leaf (282-FE2); wrapper RPC R02 untuk replace generation, claim/release berpagar, finalisasi atomik, dan receipt replay `ask_user_question` | [conversation.md](conversation.md), [database.md](database.md) |
 | `resume_guard.py` | Validasi state jeda sebelum dilanjutkan | [conversation.md](conversation.md) |
