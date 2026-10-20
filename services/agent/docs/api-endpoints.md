@@ -4,12 +4,12 @@ Dokumentasi interaktif (`/docs`, `/redoc`, `/openapi.json`) mati di produksi sec
 otomatis FastAPI `/docs`, `/redoc`, `/openapi.json`) tercatat di sini sebagai `METHOD /path`. Perubahan endpoint → perbarui tabel ini
 dan [error-handling.md](error-handling.md).
 
-Semua endpoint di bawah memakai `Authorization: Bearer <access_token Supabase>` kecuali ditandai publik. Batas body: unggahan chat
+Semua endpoint di bawah memakai `Authorization: Bearer <WORKS_API_TOKEN>` (token sesi lokal; lihat `local_access.py`) kecuali ditandai publik. `Host` harus loopback dan `Origin` (bila ada) harus terdaftar, jika tidak 403; tanpa token 401 (503 bila token belum dikonfigurasi). Batas body: unggahan chat
 `MAX_UPLOAD_REQUEST_MB` (30 MB), endpoint lain `MAX_JSON_BODY_MB` (10 MB) → 413 `request_too_large`. Tidak ada batas panjang pesan (K3).
 
 | Endpoint | Auth | Fungsi | Galat yang mungkin (selain 413 body besar) |
 |---|---|---|---|
-| `GET /` | publik | Penanda layanan hidup | — |
+| `GET /` | Bearer | Penanda layanan hidup | — |
 | `GET /health` | publik | Status + commit deploy (`RENDER_GIT_COMMIT`) + `features.deep_research` boolean (flag saja, bukan readiness DB) + mode tanda tangan URI berkas `file_uri_signing` (`off`/`compat`/`enforced`, Phase 284) | — |
 | `POST /api/chat/stream` | Bearer | Chat SSE (form-data: `message`, `files`, `file_url`, `file_references`, `conversation_id`, `incognito`, `history`, `repair_hint`; header `X-Response-Protocol`) | 400 (pesan/berkas/`file_references` salah atau tanda tangan referensi tidak sah, Phase 276), 401, 404 (percakapan bukan milik), 413, 422 (berkas belum terbaca), 429 (burst/kuota), 502 (unggah Gemini gagal) |
 | `POST /api/chat/ask-user-response` | Bearer | Lanjutkan turn `ask_user_question` melalui RPC R02: klaim generation + attempt berpagar, finalisasi atomik atau receipt replay. Header opsional `X-Response-Protocol: 2` mengaktifkan segmen v2; tanpa header frame resume v1 tetap sama | 400 (state tidak valid), 401, 404, 409 (`resume_in_progress`/`pending_branch_changed`), 429 (kuota sebelum klaim), 503 (kapabilitas R02 tidak tersedia) |
@@ -18,6 +18,7 @@ Semua endpoint di bawah memakai `Authorization: Bearer <access_token Supabase>` 
 | `POST /api/tts` | Bearer | Teks → audio; kuota harian `tts_calls` (Phase 284) | 400, 401, 429, 502 |
 | `POST /api/export/document` | Bearer | Markdown → PDF/DOCX (tanpa HTML mentah/gambar jarak jauh); PDF dirender di subproses | 401, 413 (konten terlalu panjang untuk PDF; DOCX masih boleh), 422 (body tidak valid), 502 (konversi gagal), 503 (+`Retry-After: 5`; slot PDF penuh), 504 (render PDF melewati batas waktu) |
 | `POST /api/export/table` | Bearer | Tabel → XLSX | 401, 422 (body tidak valid), 502 |
+| `GET /api/files/{path}` | Bearer | Sajikan blob lokal; hanya `ai-generated/` dan `chat-uploads/`, header `nosniff` + CSP sandbox | 401, 404 (tidak ada, di luar folder, atau path traversal) |
 | `GET /api/memory/preferences` | Bearer | Daftar preferensi akun | 401, 403, 503 |
 | `PUT /api/memory/preferences/{key}` | Bearer | Ubah preferensi | 400, 401, 403, 409, 503 |
 | `DELETE /api/memory/preferences/{key}` | Bearer | Hapus keras preferensi | 401, 403, 404 |

@@ -38,6 +38,7 @@ from routers.chat_resume import router as chat_resume_router
 from routers.chat_stream import router as chat_stream_router
 from routers.conversation_tree import router as conversation_tree_router
 from routers.exports import router as exports_router
+from routers.files import router as files_router
 from routers.health import router as health_router
 from routers.reminders import router as reminders_router
 from routers.side_chat import router as side_chat_router
@@ -138,6 +139,7 @@ app.include_router(chat_actions_router)
 app.include_router(health_router)
 app.include_router(tts_router)
 app.include_router(exports_router)
+app.include_router(files_router)
 app.include_router(reminders_router)
 app.include_router(research_router)
 

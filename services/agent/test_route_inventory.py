@@ -36,6 +36,7 @@ EXPECTED_OPERATIONS = [
     ["PUT", "/api/conversations/{conversation_id}/side-chat", "pin_side_chat_api_conversations__conversation_id__side_chat_put"],
     ["POST", "/api/export/document", "export_document_api_export_document_post"],
     ["POST", "/api/export/table", "export_table_api_export_table_post"],
+    ["GET", "/api/files/{path}", "get_file_api_files__path__get"],
     ["GET", "/api/memory/preferences", "list_preferences_api_memory_preferences_get"],
     ["DELETE", "/api/memory/preferences/{key}", "delete_preference_api_memory_preferences__key__delete"],
     ["PUT", "/api/memory/preferences/{key}", "update_preference_api_memory_preferences__key__put"],
@@ -52,7 +53,7 @@ EXPECTED_OPERATIONS = [
 # Phase 282-FE2: pending-question GET; existing operations hash unchanged when excluded.
 # Phase 283-FE menambah discovery GET riset. Hash dibangkitkan ulang dari
 # main.app.openapi() dengan seluruh client layanan dimock pada gate offline.
-EXPECTED_CONTRACT_SHA256 = "57ee20a49da9161daf2b7b515f9722ab28b8fbb45fd2ff8775a26e5408e76d6e"  # Fase 1a: deskripsi /api/tts dan /api/chat/stream tidak lagi menyebut layanan cloud
+EXPECTED_CONTRACT_SHA256 = "2a14489e4eaa063fa1d42dbcb6b5d300c52452a5632c2230c8e9f5ecbb2a3142"  # Fase 1b: + GET /api/files/{path}
 # Urutan terdaftar = dari paling LUAR ke paling DALAM (RequestId paling luar sejak Phase 272; CORS tepat di dalamnya agar 413 tetap berheader CORS).
 EXPECTED_MIDDLEWARE = ["RequestIdMiddleware", "CORSMiddleware", "LocalAccessMiddleware", "BodySizeLimitMiddleware", "UploadSizeLimitMiddleware"]
 

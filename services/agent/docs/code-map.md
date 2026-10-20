@@ -16,6 +16,7 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 | `routers/health.py` | Endpoint `GET /` dan `GET /health` (commit deploy + snapshot rollout + capability flag deep_research) | [api-endpoints.md](api-endpoints.md) |
 | `routers/tts.py` | Endpoint `POST /api/tts` | [api-endpoints.md](api-endpoints.md) |
 | `routers/exports.py` | Endpoint `POST /api/export/document` dan `/api/export/table` + nama berkas/Content-Disposition | [api-endpoints.md](api-endpoints.md) |
+| `routers/files.py` | `GET /api/files/{path}`: sajikan `ai-generated/` dan `chat-uploads/` dari folder files lewat `chat_files.blob_path` (menolak traversal) | [api-endpoints.md](api-endpoints.md) |
 | `routers/reminders.py` | Endpoint `POST /api/reminders/quick-create` | [api-endpoints.md](api-endpoints.md) |
 | `routers/chat_actions.py` | Endpoint `POST /api/chat/action-response`: setujui/tolak operasi artifact `action`, idempoten per `(message_id, op_id)` | [architecture.md](architecture.md) |
 | `chat_pipeline/files.py` | Persiapan chat: parser riwayat incognito, berkas sementara (suffix aman), unggah ke Gemini (`prepare_file_contexts`), resolusi referensi berkas | [file-processing.md](file-processing.md) |
