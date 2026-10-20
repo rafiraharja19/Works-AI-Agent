@@ -58,6 +58,9 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 | `agent_memory.py` | Memori agent: tambah/dedupe/hapus total, pencarian hibrida FTS + sqlite-vec (RRF), backfill embedding | [memory.md](memory.md) |
 | `tools_memory.py` | Tool `memory_search` / `memory_save` (batas 5 simpan per tugas, redaksi rahasia, audit) | [memory.md](memory.md) |
 | `memory_extract.py` | Ekstraksi memori setelah giliran (opt-in `AGENT_MEMORY_EXTRACT`) | [memory.md](memory.md) |
+| `routers/conversations.py` | `/api/conversations*`, `/api/messages/*` (catatan, keputusan aksi, umpan balik), `/api/pending-tool-calls/*` | [api-endpoints.md](api-endpoints.md) |
+| `store/chat_data.py` | Akses data percakapan/pesan untuk UI (pengganti PostgREST Supabase) | [api-endpoints.md](api-endpoints.md) |
+| `store/personal_reminders.py` | CRUD pengingat pribadi untuk UI (tindakan langsung pengguna) | [api-endpoints.md](api-endpoints.md) |
 | `routers/search_memory.py` | `GET /api/search`, `/api/memories*` | [api-endpoints.md](api-endpoints.md) |
 | `store/search.py` | Pencarian pesan FTS5 (`search_messages`) dan sanitasi kueri | [memory.md](memory.md) |
 | `skill_format.py` | Parser + validator `SKILL.md` (agentskills.io), hash pohon, alias nama tool; murni | [skills.md](skills.md) |
