@@ -1,8 +1,8 @@
 """Runner migrasi bernomor.
 
-``schema.sql`` adalah versi 1. Migrasi berikutnya berupa ``store/migrations/NNNN_nama.sql`` (NNNN > 1, tanpa celah
-yang tidak diurutkan); tiap file dijalankan sekali dalam satu transaksi, dicatat di ``schema_migrations``, dan
-``PRAGMA user_version`` ikut naik. Skema yang lebih baru dari kode (user_version terlalu tinggi) ditolak.
+``schema.sql`` adalah versi 1. Migrasi berikutnya berupa ``store/migrations/NNNN_nama.sql`` (NNNN > 1; celah nomor boleh);
+tiap file yang belum tercatat di ``schema_migrations`` dijalankan sekali dalam satu transaksi (nomor kecil yang terlambat
+bergabung tetap terpasang), dan ``PRAGMA user_version`` = nomor tertinggi yang terpasang. Skema yang lebih baru dari kode (user_version terlalu tinggi) ditolak.
 """
 
 from __future__ import annotations
@@ -41,7 +41,7 @@ def current_version(conn: sqlite3.Connection) -> int:
     return int(conn.execute("PRAGMA user_version").fetchone()[0])
 
 
-def _apply(conn: sqlite3.Connection, version: int, name: str, script: str) -> None:
+def _apply(conn: sqlite3.Connection, version: int, name: str, script: str, user_version: int | None = None) -> None:
     # executescript() melakukan COMMIT implisit; BEGIN/COMMIT ada di dalam skrip agar tetap atomik.
     conn.executescript(
         "BEGIN IMMEDIATE;\n"
@@ -49,7 +49,7 @@ def _apply(conn: sqlite3.Connection, version: int, name: str, script: str) -> No
         "CREATE TABLE IF NOT EXISTS schema_migrations (version INTEGER PRIMARY KEY, name TEXT NOT NULL, "
         "applied_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%f000+00:00', 'now')));\n"
         f"INSERT INTO schema_migrations (version, name) VALUES ({int(version)}, '{name.replace(chr(39), '')}');\n"
-        f"PRAGMA user_version = {int(version)};\n"
+        f"PRAGMA user_version = {int(user_version if user_version is not None else version)};\n"
         "COMMIT;"
     )
 
@@ -65,10 +65,13 @@ def migrate(conn: sqlite3.Connection, directory: Path = MIGRATIONS_DIR) -> int:
         if version < 1:
             _apply(conn, 1, "schema", BASELINE.read_text(encoding="utf-8"))
             version = 1
+        # Isi juga celah: cabang yang digabung belakangan dapat membawa nomor lebih kecil daripada yang sudah terpasang (mis. 0006
+        # milik skill bergabung setelah 0007/0008 jadwal-subagent). Yang sudah tercatat di schema_migrations dilewati.
+        applied = {int(row[0]) for row in conn.execute("SELECT version FROM schema_migrations")}
         for number, path in files:
-            if number > version:
-                _apply(conn, number, path.stem, path.read_text(encoding="utf-8"))
-                version = number
+            if number not in applied:
+                version = max(version, number)
+                _apply(conn, number, path.stem, path.read_text(encoding="utf-8"), user_version=version)
     except sqlite3.Error:
         if conn.in_transaction:
             conn.execute("ROLLBACK")

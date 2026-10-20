@@ -44,6 +44,8 @@ tercatat di sini. Menambah/mengubah variabel → perbarui tabel ini (dan [deploy
 | `WORKS_MEMORY_MAX_DISTANCE` | kosong | Batas jarak vektor; kosong = tetangga terdekat selalu ikut (RRF) |
 | `WORKS_SKILLS_DIR` | `<WORKS_DATA_DIR>/skills` | Folder skill (sumber kebenaran); `.staging/` antrean, `.versions/` arsip rollback |
 | `AGENT_SKILLS` | `on` | `off` mematikan tool skill dan daftar skill di prompt |
+| `AGENT_SCHEDULER` | `on` | `off` mematikan scheduler tugas terjadwal |
+| `WORKS_TIMEZONE` | zona lokal mesin | Nama zona IANA untuk jadwal (mis. `Asia/Jakarta`; butuh paket `tzdata` di Windows) |
 | `PORT` | `8000` | Port `python main.py`; bind selalu `127.0.0.1` (peluncur memilih port acak) |
 | `WORKS_API_TOKEN` | — | Token sesi (wajib). Klien mengirim `Authorization: Bearer <token>`; tanpa token semua rute selain `/health` ditolak dan `python main.py` menolak berjalan |
 | `WORKS_DISABLE_LOCAL_ACCESS` | — | `1` mematikan pemeriksaan token/origin/host. Hanya untuk test offline |

@@ -26,7 +26,7 @@ Satu-satunya sumber **status dan tugas**. Alasan keputusan dan arsitektur ada di
 | 2 | Sebagian (lihat 2) | Inti | Provider netral | 1b | Lihat 2 |
 | 3 | Sebagian (lihat 3) | Inti | Run Manager, event, channel layer | 2 | Lihat 3 |
 | 4 | Sebagian (lihat 4) | Kemampuan | Izin, audit, `Executor`, tool lokal, MCP | 3 | Lihat 4 |
-| 5 | Belum | Kemampuan | Cron, subagent, notifikasi | 4 | Lihat 5 |
+| 5 | Selesai backend (UI di Fase 8) | Kemampuan | Cron, subagent, notifikasi | 4 | Lihat 5 |
 | 6 | Sebagian (lihat 6) | Kemampuan | FTS5 dan memori vektor | 3 | Lihat 6 |
 | 7 | Sebagian (lihat 7) | Kemampuan | Skill agentskills.io | 4, 6 | Lihat 7 |
 | 8 | Belum | Permukaan | UI lepas cloud, Electron | 7 (5 untuk halaman tugas) | Lihat 8 |
@@ -97,6 +97,10 @@ Catatan: tidak perlu `pyproject.toml`; dependensi tetap di `requirements.lock` (
 **Audit:** kebutuhan jadwal nyata pemilik (hanya jadwal yang dipakai yang dibangun).
 **Isi:** `agent_tasks` terjadwal dengan batas model/tool per job; subagent terisolasi dengan anggaran dan izin sendiri; notifikasi selesai/gagal/menunggu persetujuan lewat channel layer.
 **Tidak termasuk:** kanal baru (Fase 10).
+**Keputusan pemilik (2026-10-21):** tugas terjadwal diatur pengguna lewat UI (tambah, ubah, hapus, jeda, jalankan sekarang), tidak tertanam di kode; tujuan notifikasi dipilih per tugas; agent hidup otomatis di latar belakang saat laptop menyala (Electron: startup Windows + tray, **dimajukan dari Fase 10 ke Fase 8**).
+**Status (branch `fase-5-jadwal`):** selesai backend tugas terjadwal: `schedule.py` (once/interval/daily/weekly/cron), `scheduler.py` (tick, catch-up, anti-tumpuk, eksekusi lewat channel layer kanal `scheduler`, hasil `needs_approval` tanpa eksekusi otomatis), `notifier.py` (kanal + kejadian pilihan pengguna), `routers/schedule.py`, migrasi `0007`. Sisa: UI (Fase 8); notifikasi OS dan autostart (Fase 8). Rincian: `services/agent/docs/scheduler.md`.
+**Status subagent (branch `fase-5b-subagent`):** selesai backend subagent paralel: tool `delegate`, profil + checklist tool + pengaturan global yang dapat diubah lewat API (profil bawaan Peneliti/Peringkas bisa diubah, dihapus, diduplikasi, di-reset), izin ≤ induk, tindakan berisiko → `needs_approval` ke induk, maks 3 paralel, model murah (peran `subagent` → `light`), tanpa artifact/diagram. Sisa: UI Pengaturan > Subagent (Fase 8).
+**Status integrasi (branch `integrasi-fase-1-7`):** gabungan fase 5/5b dengan 7. `capabilities.gather` ikut menawarkan `delegate`; subagent boleh memakai `use_skill` (read-only, ≤ induk) dan memuat isi skill profilnya (`skills`, hanya skill aktif dan utuh hash-nya) ke instruksi tanpa menambah izin; `propose_skill` terkunci. Runner migrasi kini mengisi celah nomor lewat `schema_migrations` (0006 skill terlambat bergabung setelah 0007/0008). Test: `test_integration_5_7.py`. Rincian: `services/agent/docs/subagents.md`.
 **Gerbang:** job jalan setelah backend restart; subagent tidak bisa melebihi izin induk dan berhenti saat anggaran habis.
 
 ## Fase 6: FTS5 dan memori

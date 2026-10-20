@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from typing import Optional
 
 import mcp_manager
+import subagents
 import skills_store
 import tools_local
 import tools_memory
@@ -23,6 +24,7 @@ class Capabilities:
     memory_tools: bool = False
     skill_tools: bool = False
     mcp_tool: Optional[Tool] = None
+    delegate_tool: Optional[Tool] = None
     skills_block: str = ""
 
     def tools(self) -> list[Tool]:
@@ -32,6 +34,8 @@ class Capabilities:
             extra.append(tools_memory.MEMORY_TOOL)
         if self.skill_tools:
             extra.append(tools_skills.SKILL_TOOL)
+        if self.delegate_tool is not None:
+            extra.append(self.delegate_tool)  # Fase 5: subagent paralel
         if self.local_tools:
             extra.append(tools_local.LOCAL_TOOL)
         if self.mcp_tool is not None:
@@ -52,5 +56,6 @@ def gather(message: str = "", enabled: bool = True) -> Capabilities:
         memory_tools=tools_memory.memory_tools_enabled(),
         skill_tools=skill_tools,
         mcp_tool=mcp_manager.manager.tool(),
+        delegate_tool=subagents.delegate_tool(),
         skills_block=skills_store.prompt_block(message) if skill_tools else "",
     )

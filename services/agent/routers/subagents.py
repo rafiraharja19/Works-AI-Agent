@@ -1,0 +1,180 @@
+"""Pengaturan subagent (Fase 5) untuk GUI: pengaturan global, profil (termasuk checklist tool), katalog tool, dan riwayat.
+
+Semua nilai disimpan di database dan dapat diubah pengguna; kebijakan keamanan yang tidak boleh diubah (izin <= induk, tanpa subagent
+bersarang, tindakan berisiko tidak otomatis, tanpa artifact) ada di ``subagents.py`` dan tidak muncul sebagai opsi.
+"""
+
+import asyncio
+from typing import Any, Optional
+
+from fastapi import APIRouter, HTTPException, Query
+from pydantic import BaseModel, ConfigDict, Field
+
+import subagents
+from store import subagents as store
+
+router = APIRouter()
+
+
+class SettingsUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    enabled: Optional[bool] = None
+    max_parallel: Optional[int] = None
+    max_per_task: Optional[int] = None
+    max_items_per_call: Optional[int] = None
+    default_profile: Optional[str] = None
+
+
+class ProfileCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    id: str = Field(min_length=1, max_length=32)
+    name: str = Field(min_length=1, max_length=80)
+    description: str = Field(default="", max_length=300)
+    instruction: str = Field(min_length=1, max_length=4000)
+    model: Optional[str] = Field(default=None, max_length=100)
+    tools: list[str] = Field(default_factory=list)
+    skills: list[str] = Field(default_factory=list)
+    max_seconds: int = 120
+    max_steps: int = 6
+    max_result_chars: int = 2000
+
+
+class ProfileUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: Optional[str] = Field(default=None, max_length=80)
+    description: Optional[str] = Field(default=None, max_length=300)
+    instruction: Optional[str] = Field(default=None, max_length=4000)
+    model: Optional[str] = Field(default=None, max_length=100)
+    tools: Optional[list[str]] = None
+    skills: Optional[list[str]] = None
+    max_seconds: Optional[int] = None
+    max_steps: Optional[int] = None
+    max_result_chars: Optional[int] = None
+
+
+class DuplicateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    new_id: str = Field(min_length=1, max_length=32)
+    name: Optional[str] = Field(default=None, max_length=80)
+
+
+def _bad(exc: Exception) -> HTTPException:
+    return HTTPException(status_code=400, detail=str(exc))
+
+
+def _ready() -> None:
+    store.ensure_defaults()
+
+
+@router.get("/api/subagents/settings")
+async def get_settings() -> dict:
+    def load() -> dict:
+        _ready()
+        return store.get_settings()
+
+    return await asyncio.to_thread(load)
+
+
+@router.put("/api/subagents/settings")
+async def update_settings(body: SettingsUpdate) -> dict:
+    changes = body.model_dump(exclude_unset=True)
+    changes = {key: value for key, value in changes.items() if value is not None}
+
+    def save() -> dict:
+        _ready()
+        return store.update_settings(changes)
+
+    try:
+        return await asyncio.to_thread(save)
+    except store.SubagentConfigError as exc:
+        raise _bad(exc) from None
+
+
+@router.get("/api/subagents/tools")
+async def tool_catalog() -> dict:
+    """Katalog untuk checklist di GUI: tool yang bisa dipilih (dengan tingkat izin dan penanda 'butuh persetujuan'), dan yang terkunci beserta alasannya."""
+
+    def load() -> dict:
+        ceiling = subagents.parent_ceiling()
+        return {"tools": [{**item, "available_to_parent": item["name"] in ceiling} for item in subagents.catalog()]}
+
+    return await asyncio.to_thread(load)
+
+
+@router.get("/api/subagents/profiles")
+async def list_profiles() -> dict:
+    def load() -> list:
+        _ready()
+        return store.list_profiles()
+
+    return {"profiles": await asyncio.to_thread(load)}
+
+
+@router.post("/api/subagents/profiles", status_code=201)
+async def create_profile(body: ProfileCreate) -> dict:
+    fields = body.model_dump(exclude={"id"})
+
+    def create() -> dict:
+        _ready()
+        return store.create_profile(body.id, fields, subagents.selectable_tool_names())
+
+    try:
+        return await asyncio.to_thread(create)
+    except store.SubagentConfigError as exc:
+        raise _bad(exc) from None
+
+
+@router.get("/api/subagents/profiles/{profile_id}")
+async def get_profile(profile_id: str) -> dict:
+    profile = await asyncio.to_thread(store.get_profile, profile_id)
+    if profile is None:
+        raise HTTPException(status_code=404, detail="Profil tidak ditemukan.")
+    return profile
+
+
+@router.patch("/api/subagents/profiles/{profile_id}")
+async def update_profile(profile_id: str, body: ProfileUpdate) -> dict:
+    changes = body.model_dump(exclude_unset=True)
+    if "model" in changes and changes["model"] is None:
+        changes["model"] = None  # eksplisit: kembali ke model peran
+
+    def save() -> Optional[dict[str, Any]]:
+        return store.update_profile(profile_id, changes, subagents.selectable_tool_names())
+
+    try:
+        profile = await asyncio.to_thread(save)
+    except store.SubagentConfigError as exc:
+        raise _bad(exc) from None
+    if profile is None:
+        raise HTTPException(status_code=404, detail="Profil tidak ditemukan.")
+    return profile
+
+
+@router.delete("/api/subagents/profiles/{profile_id}")
+async def delete_profile(profile_id: str) -> dict:
+    if not await asyncio.to_thread(store.delete_profile, profile_id):
+        raise HTTPException(status_code=404, detail="Profil tidak ditemukan.")
+    return {"removed": True}
+
+
+@router.post("/api/subagents/profiles/{profile_id}/duplicate", status_code=201)
+async def duplicate_profile(profile_id: str, body: DuplicateRequest) -> dict:
+    try:
+        return await asyncio.to_thread(store.duplicate_profile, profile_id, body.new_id, body.name)
+    except store.SubagentConfigError as exc:
+        raise _bad(exc) from None
+
+
+@router.post("/api/subagents/profiles-reset-defaults")
+async def reset_defaults() -> dict:
+    """Kembalikan profil bawaan (Peneliti, Peringkas) ke nilai aslinya; profil buatan pengguna tidak disentuh."""
+    return {"profiles": await asyncio.to_thread(store.reset_defaults)}
+
+
+@router.get("/api/subagents/runs")
+async def list_runs(parent_task_id: Optional[str] = Query(default=None), limit: int = Query(default=100, ge=1, le=500)) -> dict:
+    return {"runs": await asyncio.to_thread(store.list_runs, parent_task_id, limit)}

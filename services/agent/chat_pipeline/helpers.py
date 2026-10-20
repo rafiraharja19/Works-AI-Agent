@@ -10,6 +10,7 @@ from calc_tool import CALC_TOOL_NAMES, CalcSession
 from tools_calculator import CALCULATOR_TOOL_NAMES, dispatch_calculator_tool_call
 from tools_local import LOCAL_TOOL_NAMES, dispatch_local_tool_call
 import mcp_manager
+import subagents
 from tools_memory import MEMORY_TOOL_NAMES, dispatch_memory_tool_call
 from tools_skills import SKILL_TOOL_NAMES, dispatch_skill_tool_call
 import untrusted
@@ -49,6 +50,8 @@ def _dispatch_any_tool_call(name: str, args: dict):
         return dispatch_open_file_tool_call(args)
     if name in SKILL_TOOL_NAMES:
         return dispatch_skill_tool_call(name, args)
+    if name == "delegate":
+        return subagents.dispatch_delegate_tool_call(name, args)
     if name in MEMORY_TOOL_NAMES:
         return dispatch_memory_tool_call(name, args)
     if name in LOCAL_TOOL_NAMES:

@@ -22,7 +22,8 @@ from run_manager import Run, RunManager, manager as default_manager
 CHANNEL_DESKTOP = "desktop"
 CHANNEL_WEB_REMOTE = "web-remote"
 CHANNEL_TELEGRAM = "telegram"
-KNOWN_CHANNELS = (CHANNEL_DESKTOP, CHANNEL_WEB_REMOTE, CHANNEL_TELEGRAM)
+CHANNEL_SCHEDULER = "scheduler"  # tugas terjadwal (Fase 5)
+KNOWN_CHANNELS = (CHANNEL_DESKTOP, CHANNEL_WEB_REMOTE, CHANNEL_TELEGRAM, CHANNEL_SCHEDULER)
 
 LOCAL_PRINCIPAL_ID = "local"
 
@@ -48,7 +49,7 @@ class ChannelLayer:
 
     # --- memulai tugas ---------------------------------------------------------------------------------------------
 
-    async def start_chat(self, principal: Principal, prepared: dict[str, Any]) -> Run:
+    async def start_chat(self, principal: Principal, prepared: dict[str, Any], *, seconds: Optional[float] = None, max_steps: Optional[int] = None) -> Run:
         """Mulai giliran chat dari hasil ``_prepare_chat_stream``. Incognito/side chat tidak pernah disimpan."""
         from chat_pipeline.stream_response import _stream_chat_response
 
@@ -58,6 +59,8 @@ class ChannelLayer:
             conversation_id=(prepared.get("conversation") or {}).get("id"),
             persistent=not (prepared.get("incognito") or prepared.get("side_chat_mode")),
             channel=principal.channel,
+            seconds=seconds,
+            max_steps=max_steps,
         )
 
     async def receive_message(
@@ -70,6 +73,8 @@ class ChannelLayer:
         incognito: bool = False,
         user_name: str = "Pengguna",
         protocol: Optional[str] = "2",
+        seconds: Optional[float] = None,
+        max_steps: Optional[int] = None,
     ) -> Run:
         """Pesan masuk dari kanal mana pun (tanpa HTTP): siapkan konteks lalu jalankan sebagai tugas."""
         from chat_pipeline.stream_response import _prepare_chat_stream
@@ -87,7 +92,7 @@ class ChannelLayer:
             repair_hint=None,
             x_response_protocol=protocol,
         )
-        return await self.start_chat(principal, prepared)
+        return await self.start_chat(principal, prepared, seconds=seconds, max_steps=max_steps)
 
     async def start_resume(self, principal: Principal, pending: dict[str, Any], answers: list[dict], protocol_version: int) -> Run:
         from chat_pipeline.resume_response import _stream_ask_user_response

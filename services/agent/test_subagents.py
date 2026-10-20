@@ -1,0 +1,409 @@
+"""Fase 5 (subagent paralel): profil/pengaturan yang dapat diubah pengguna, katalog tool, batas izin, delegasi paralel, dan API."""
+
+import asyncio
+import tempfile
+import threading
+import time
+import unittest
+from pathlib import Path
+from types import SimpleNamespace
+from unittest import mock
+
+from fastapi import HTTPException
+from google.genai import types
+
+import gemini_client
+import provider_router
+import run_context
+import subagents
+import tools_local
+import untrusted
+from routers import subagents as router
+from run_manager import RunManager
+from store import audit, db
+from store import subagents as store
+
+PARENT = run_context.RunContext(channel="desktop", task_id="parent-1", conversation_id="c1", cancel_event=threading.Event())
+
+
+class DbCase(unittest.TestCase):
+    def setUp(self):
+        db.reset(":memory:")
+        self.addCleanup(db.close)
+        provider_router.invalidate_role_cache()
+        self.token = run_context.set_current(PARENT)
+        self.addCleanup(run_context._current.reset, self.token)
+        PARENT.cancel_event.clear()
+        store.ensure_defaults()
+
+
+class StoreTests(DbCase):
+    def test_defaults_are_seeded_once_and_are_normal_editable_rows(self):
+        self.assertEqual({p["id"] for p in store.list_profiles()}, {"peneliti", "peringkas"})
+        self.assertTrue(all(p["builtin"] for p in store.list_profiles()))
+        self.assertTrue(store.delete_profile("peringkas"))
+        store.ensure_defaults()  # tidak membuat ulang yang sudah dihapus pengguna
+        self.assertIsNone(store.get_profile("peringkas"))
+        updated = store.update_profile("peneliti", {"name": "Riset Akademik", "tools": ["web_search"], "max_steps": 10, "model": "groq-gpt"})
+        self.assertEqual((updated["name"], updated["tools"], updated["max_steps"], updated["model"]), ("Riset Akademik", ["web_search"], 10, "groq-gpt"))
+
+    def test_reset_restores_builtin_values_and_leaves_user_profiles_alone(self):
+        store.create_profile("milikku", {"name": "Milikku", "instruction": "x"})
+        store.update_profile("peneliti", {"name": "Diubah", "tools": []})
+        store.delete_profile("peringkas")
+        restored = store.reset_defaults()
+        self.assertEqual({p["id"] for p in restored}, {"peneliti", "peringkas"})
+        self.assertEqual(store.get_profile("peneliti")["name"], "Peneliti")
+        self.assertIn("web_search", store.get_profile("peneliti")["tools"])
+        self.assertIsNotNone(store.get_profile("milikku"))
+
+    def test_create_validation(self):
+        base = {"name": "A", "instruction": "kerjakan"}
+        for bad_id in ("", "Besar", "spasi salah", "x" * 33, "-awal"):
+            with self.subTest(profile_id=bad_id), self.assertRaises(store.SubagentConfigError):
+                store.create_profile(bad_id, base)
+        with self.assertRaises(store.SubagentConfigError):
+            store.create_profile("peneliti", base)  # id ganda
+        for bad in ({"instruction": "x"}, {"name": "A"}, {**base, "max_steps": 0}, {**base, "max_seconds": 5}, {**base, "max_result_chars": 99999}, {**base, "tools": "web_search"}, {**base, "tools": [""]}, {**base, "model": "bukan model!"}, {**base, "max_steps": True}):
+            with self.subTest(bad=bad), self.assertRaises(store.SubagentConfigError):
+                store.create_profile("baru", bad)
+        with self.assertRaises(store.SubagentConfigError):
+            store.create_profile("baru", {**base, "tools": ["render_chart"]}, valid_tools={"web_search"})
+
+    def test_update_duplicate_and_unknown_fields(self):
+        copy = store.duplicate_profile("peneliti", "peneliti-2")
+        self.assertEqual((copy["name"], copy["tools"], copy["builtin"]), ("Peneliti (salinan)", store.get_profile("peneliti")["tools"], False))
+        self.assertIsNone(store.update_profile("tidak-ada", {"name": "x"}))
+        with self.assertRaises(store.SubagentConfigError):
+            store.update_profile("peneliti", {"builtin": False})
+        with self.assertRaises(store.SubagentConfigError):
+            store.duplicate_profile("tidak-ada", "x")
+        self.assertIsNone(store.update_profile("peneliti", {"model": None})["model"])
+
+    def test_settings_are_validated_and_persisted(self):
+        self.assertEqual(store.get_settings(), store.DEFAULT_SETTINGS)
+        updated = store.update_settings({"max_parallel": 2, "enabled": False, "default_profile": "peringkas"})
+        self.assertEqual((updated["max_parallel"], updated["enabled"], updated["default_profile"]), (2, False, "peringkas"))
+        for bad in ({"max_parallel": 0}, {"max_parallel": 6}, {"max_parallel": True}, {"enabled": "ya"}, {"default_profile": "tidak-ada"}, {"rahasia": 1}):
+            with self.subTest(bad=bad), self.assertRaises(store.SubagentConfigError):
+                store.update_settings(bad)
+        self.assertEqual(store.get_settings()["max_parallel"], 2)  # perubahan gagal tidak mengubah apa pun
+
+
+class CatalogTests(DbCase):
+    def test_catalog_marks_risky_tools_locked_tools_and_mcp(self):
+        items = {item["name"]: item for item in subagents.catalog()}
+        self.assertTrue(items["web_search"]["selectable"] and not items["web_search"]["approval"])
+        self.assertTrue(items["write_file"]["approval"] and items["run_shell"]["approval"])
+        for locked in ("delegate", "ask_user_question", "render_*", "define_calculation"):
+            self.assertFalse(items[locked]["selectable"], locked)
+            self.assertTrue(items[locked]["description"])
+        self.assertNotIn("delegate", subagents.selectable_tool_names())
+
+    def test_ceiling_follows_what_the_parent_actually_has(self):
+        self.assertEqual({"web_search", "calculate"} & subagents.parent_ceiling(), {"web_search", "calculate"})
+        self.assertNotIn("read_file", subagents.parent_ceiling())  # belum ada folder diizinkan
+        with tempfile.TemporaryDirectory() as folder:
+            audit.add_folder(folder, "read")
+            self.assertTrue({"read_file", "list_dir", "write_file", "run_shell"} <= subagents.parent_ceiling())
+
+    def test_effective_tools_never_exceed_the_parent(self):
+        profile = {"tools": ["web_search", "read_file", "write_file", "delegate", "tidak-ada"]}
+        self.assertEqual(subagents.effective_tools(profile), ["web_search"])  # tanpa folder: file tool tidak ada; delegate terkunci
+        with tempfile.TemporaryDirectory() as folder:
+            audit.add_folder(folder, "readwrite")
+            self.assertEqual(subagents.effective_tools(profile), ["web_search", "read_file", "write_file"])
+
+    def test_model_choice_uses_profile_then_roles_then_default(self):
+        peneliti = store.get_profile("peneliti")
+        self.assertEqual(subagents.choose_models(peneliti), (subagents.DEFAULT_MODEL, None))
+        provider_router.upsert_provider("groq", "openai_compat", "Groq", base_url="https://g")
+        for model in ("m-light", "m-sub", "m-sub2"):
+            provider_router.upsert_model(model, "groq")
+        provider_router.set_role_route("light", ["m-light"])
+        self.assertEqual(subagents.choose_models(peneliti), ("m-light", None))
+        provider_router.set_role_route("subagent", ["m-sub", "m-sub2"])
+        self.assertEqual(subagents.choose_models(peneliti), ("m-sub", "m-sub2"))
+        self.assertEqual(subagents.choose_models({"model": "khusus"}), ("khusus", None))
+
+
+class Recorder:
+    """Runner palsu pengganti ``generate_agentic_stream``: mencatat argumen dan konteks thread, lalu mengeluarkan teks."""
+
+    def __init__(self, texts=("hasil ",), barrier=None, fail=None, delay=0.0, release=None):
+        self.texts, self.barrier, self.fail, self.delay, self.release = list(texts), barrier, fail, delay, release
+        self.calls, self.contexts, self.active, self.max_active = [], [], 0, 0
+        self.lock = threading.Lock()
+
+    def __call__(self, **kwargs):
+        with self.lock:
+            self.calls.append(kwargs)
+            self.contexts.append(run_context.current())
+            self.active += 1
+            self.max_active = max(self.max_active, self.active)
+        try:
+            if self.barrier is not None:
+                self.barrier.wait(timeout=5)
+            if self.delay:
+                time.sleep(self.delay)
+            instruction = kwargs["contents"][0]["text"]
+            if self.fail and self.fail in instruction:
+                raise RuntimeError("model gagal")
+            for text in self.texts:
+                yield text + instruction
+            yield ("__staged__", [])
+        finally:
+            with self.lock:
+                self.active -= 1
+
+
+def delegate(tasks, runner):
+    return subagents.dispatch_delegate_tool_call("delegate", {"tasks": tasks}, runner=runner)
+
+
+class DelegateTests(DbCase):
+    def test_runs_in_parallel_with_profile_instruction_budget_and_cheap_model(self):
+        runner = Recorder(barrier=threading.Barrier(3))
+        response, _ = delegate([{"instruction": f"topik {i}"} for i in range(3)], runner)
+        self.assertEqual([r["status"] for r in response["results"]], ["completed"] * 3)  # barrier 3 pihak: terbukti paralel
+        self.assertEqual([r["result"] for r in response["results"]], [f"hasil topik {i}" for i in range(3)])  # urutan terjaga
+        call = runner.calls[0]
+        self.assertEqual(call["model"], subagents.DEFAULT_MODEL)
+        self.assertIn("Kamu subagent peneliti", call["system_instruction"])
+        self.assertIn("Aturan tetap: kamu adalah subagent", call["system_instruction"])
+        names = [d.name for t in call["tools"] for d in t.function_declarations]
+        self.assertEqual(sorted(names), ["calculate", "memory_search", "web_search"])  # tanpa folder: tool file tidak ada; tanpa delegate/artifact
+        context = runner.contexts[0]
+        self.assertTrue(context.subagent)
+        self.assertEqual((context.max_steps, context.task_id, context.channel), (6, "parent-1", "desktop"))
+        self.assertTrue(untrusted.is_marked(response))
+        self.assertEqual(audit.recent(1)[0]["tool"], "delegate")
+
+    def test_max_parallel_setting_is_respected(self):
+        store.update_settings({"max_parallel": 2})
+        runner = Recorder(delay=0.15)
+        delegate([{"instruction": f"t{i}"} for i in range(4)], runner)
+        self.assertEqual(runner.max_active, 2)
+
+    def test_results_are_truncated_to_the_profile_limit(self):
+        store.update_profile("peneliti", {"max_result_chars": 200})
+        response, _ = delegate([{"instruction": "x"}], Recorder(texts=("a" * 1000,)))
+        self.assertEqual(len(response["results"][0]["result"]), 200)
+
+    def test_one_failing_subagent_does_not_break_the_others(self):
+        response, _ = delegate([{"instruction": "baik"}, {"instruction": "RUSAK"}, {"instruction": "baik lagi"}], Recorder(fail="RUSAK"))
+        self.assertEqual([r["status"] for r in response["results"]], ["completed", "failed", "completed"])
+        self.assertEqual(response["results"][1]["error"], "RuntimeError")
+        self.assertEqual({r["status"] for r in store.list_runs("parent-1")}, {"completed", "failed"})
+
+    def test_argument_validation_and_limits(self):
+        runner = Recorder()
+        for args in ({}, {"tasks": []}, {"tasks": "x"}):
+            self.assertEqual(subagents.dispatch_delegate_tool_call("delegate", args, runner=runner)[0]["error"], "invalid_arguments")
+        self.assertEqual(delegate([{"instruction": "x"}] * 6, runner)[0]["error"], "too_many_tasks")  # default maks 5 per panggilan
+        response, _ = delegate([{"instruction": ""}, {"instruction": "ok", "profile": "tidak-ada"}, "bukan objek", {"instruction": "ok"}], runner)
+        self.assertEqual([r["status"] for r in response["results"]], ["failed", "failed", "failed", "completed"])
+        self.assertEqual(subagents.dispatch_delegate_tool_call("lain", {}, runner=runner)[0]["error"], "unknown_tool")
+
+    def test_per_task_quota_counts_all_delegations_of_the_parent(self):
+        store.update_settings({"max_per_task": 3, "max_items_per_call": 5})
+        runner = Recorder()
+        self.assertNotIn("error", delegate([{"instruction": "a"}, {"instruction": "b"}], runner)[0])
+        refused, _ = delegate([{"instruction": "c"}, {"instruction": "d"}], runner)
+        self.assertEqual(refused["error"], "quota_per_task")
+        self.assertNotIn("error", delegate([{"instruction": "c"}], runner)[0])
+
+    def test_disabled_by_user_setting(self):
+        store.update_settings({"enabled": False})
+        self.assertEqual(delegate([{"instruction": "x"}], Recorder())[0]["error"], "disabled")
+        self.assertIsNone(subagents.delegate_tool())
+
+    def test_subagents_cannot_nest(self):
+        token = run_context.set_current(run_context.RunContext(channel="desktop", task_id="s", subagent=True))
+        self.addCleanup(run_context._current.reset, token)
+        self.assertEqual(delegate([{"instruction": "x"}], Recorder())[0]["error"], "nested_not_allowed")
+        self.assertIsNone(subagents.delegate_tool())
+
+    def test_default_profile_is_used_and_falls_back_when_deleted(self):
+        runner = Recorder()
+        delegate([{"instruction": "x"}], runner)
+        self.assertIn("subagent peneliti", runner.calls[0]["system_instruction"])
+        store.delete_profile("peneliti")
+        runner2 = Recorder()
+        delegate([{"instruction": "x"}], runner2)
+        self.assertIn("subagent peringkas", runner2.calls[0]["system_instruction"])  # profil pertama yang ada
+        store.delete_profile("peringkas")
+        self.assertEqual(delegate([{"instruction": "x"}], Recorder())[0]["results"][0]["error"], "profil subagent tidak ditemukan.")
+        self.assertIsNone(subagents.delegate_tool())  # tanpa profil, tool tidak ditawarkan
+
+    def test_explicit_profile_and_toolless_profile(self):
+        runner = Recorder()
+        delegate([{"instruction": "ringkas ini", "profile": "peringkas"}], runner)
+        self.assertIsNone(runner.calls[0]["tools"])  # profil tanpa tool: tidak ada tool yang ditawarkan
+
+    def test_approval_needed_is_reported_to_the_parent_not_executed(self):
+        def runner(**kwargs):
+            yield "mulai "
+            yield ("__paused__", "ask_user_question", {"questions": [{"question": "Izinkan agent menulis file X?"}]}, {})
+
+        response, _ = delegate([{"instruction": "tulis file"}], runner)
+        result = response["results"][0]
+        self.assertEqual(result["status"], "needs_approval")
+        self.assertIn("menulis file X", result["request"])
+        self.assertIn("tidak dijalankan", result["note"])
+
+    def test_cancelled_parent_stops_subagents(self):
+        PARENT.cancel_event.set()
+        response, _ = delegate([{"instruction": "x"}], Recorder(texts=("a", "b")))
+        self.assertEqual(response["results"][0]["status"], "cancelled")
+
+    def test_deadline_ends_a_slow_subagent_with_partial_result(self):
+        ticks = {"n": 0}
+
+        def fake_monotonic():
+            ticks["n"] += 1
+            return 0.0 if ticks["n"] <= 2 else 10_000.0
+
+        with mock.patch.object(subagents.time, "monotonic", fake_monotonic):
+            response, _ = delegate([{"instruction": "lambat"}], Recorder(texts=("a", "b", "c")))
+        self.assertEqual(response["results"][0]["status"], "budget_exceeded")
+
+    def test_history_records_tools_model_and_result(self):
+        delegate([{"instruction": "catat saya"}], Recorder())
+        (row,) = store.list_runs("parent-1")
+        self.assertEqual((row["status"], row["parent_task_id"], row["profile_id"], row["conversation_id"]), ("completed", "parent-1", "peneliti", "c1"))
+        self.assertEqual(sorted(row["tools"]), ["calculate", "memory_search", "web_search"])
+        self.assertEqual(row["model"], subagents.DEFAULT_MODEL)
+        self.assertIn("catat saya", row["result_text"])
+        self.assertEqual(store.count_runs("parent-1"), 1)
+        self.assertEqual(store.count_runs(None), 0)
+        db.execute("UPDATE subagent_runs SET status = 'running'")
+        self.assertEqual(store.mark_interrupted_runs(), 1)
+
+    def test_delegate_tool_description_lists_profiles(self):
+        tool = subagents.delegate_tool()
+        description = tool.function_declarations[0].description
+        self.assertIn("peneliti", description)
+        self.assertIn("peringkas", description)
+        store.create_profile("akademik", {"name": "Akademik", "description": "Riset jurnal", "instruction": "x"})
+        self.assertIn("Riset jurnal", subagents.delegate_tool().function_declarations[0].description)
+
+
+class RealLoopTests(DbCase):
+    """Subagent memakai loop agent sungguhan (klien Gemini palsu): izin tulis dikembalikan sebagai needs_approval dan tidak dieksekusi."""
+
+    def install(self, streams):
+        class Models:
+            def __init__(self):
+                self.streams, self.received = list(streams), []
+
+            def generate_content_stream(self, *, model, contents, config):
+                self.received.append(config)
+                return iter(self.streams.pop(0))
+
+        fake = Models()
+        patcher = mock.patch.object(gemini_client, "client", SimpleNamespace(models=fake))
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        return fake
+
+    @staticmethod
+    def chunk(*parts):
+        content = types.Content(role="model", parts=list(parts))
+        return SimpleNamespace(text="".join(p.text for p in parts if getattr(p, "text", None)) or None, candidates=[SimpleNamespace(content=content, finish_reason="STOP")])
+
+    def test_text_only_subagent_returns_its_answer(self):
+        self.install([[self.chunk(types.Part(text="Temuan: A lebih murah."))]])
+        response, _ = subagents.dispatch_delegate_tool_call("delegate", {"tasks": [{"instruction": "bandingkan", "profile": "peringkas"}]})
+        self.assertEqual((response["results"][0]["status"], response["results"][0]["result"]), ("completed", "Temuan: A lebih murah."))
+
+    def test_write_tool_in_subagent_never_executes(self):
+        with tempfile.TemporaryDirectory() as folder:
+            audit.add_folder(folder, "readwrite")
+            target = Path(folder) / "bocor.txt"
+            store.update_profile("peneliti", {"tools": ["web_search", "write_file"]}, subagents.selectable_tool_names())
+            call = types.Part(function_call=types.FunctionCall(name="write_file", args={"path": str(target), "content": "x"}))
+            fake = self.install([[self.chunk(call)]])
+            response, _ = subagents.dispatch_delegate_tool_call("delegate", {"tasks": [{"instruction": "tulis file"}]})
+            result = response["results"][0]
+            self.assertEqual(result["status"], "needs_approval")
+            self.assertFalse(target.exists())
+            offered = [d.name for t in fake.received[0].tools for d in t.function_declarations]
+            self.assertIn("write_file", offered)
+            self.assertNotIn("delegate", offered)
+            self.assertEqual([r["decision"] for r in audit.recent(5, "write_file")], ["asked"])
+
+
+class RouterTests(DbCase):
+    def run_async(self, coro):
+        return asyncio.run(coro)
+
+    def test_settings_roundtrip_and_errors(self):
+        self.assertTrue(self.run_async(router.get_settings())["enabled"])
+        updated = self.run_async(router.update_settings(router.SettingsUpdate(max_parallel=4, enabled=False)))
+        self.assertEqual((updated["max_parallel"], updated["enabled"]), (4, False))
+        with self.assertRaises(HTTPException) as bad:
+            self.run_async(router.update_settings(router.SettingsUpdate(max_parallel=99)))
+        self.assertEqual(bad.exception.status_code, 400)
+
+    def test_profile_crud_duplicate_reset_and_tool_validation(self):
+        listing = self.run_async(router.list_profiles())["profiles"]
+        self.assertEqual({p["id"] for p in listing}, {"peneliti", "peringkas"})
+        created = self.run_async(router.create_profile(router.ProfileCreate(id="akademik", name="Akademik", instruction="Riset jurnal", tools=["web_search", "calculate"], max_steps=8)))
+        self.assertEqual((created["tools"], created["max_steps"]), (["web_search", "calculate"], 8))
+        patched = self.run_async(router.update_profile("akademik", router.ProfileUpdate(model="khusus-model", tools=["web_search"])))
+        self.assertEqual((patched["model"], patched["tools"]), ("khusus-model", ["web_search"]))
+        cleared = self.run_async(router.update_profile("akademik", router.ProfileUpdate(model=None)))
+        self.assertIsNone(cleared["model"])
+        for bad in (router.ProfileCreate(id="x", name="X", instruction="y", tools=["delegate"]), router.ProfileCreate(id="x", name="X", instruction="y", tools=["render_chart"]), router.ProfileCreate(id="akademik", name="X", instruction="y")):
+            with self.assertRaises(HTTPException) as caught:
+                self.run_async(router.create_profile(bad))
+            self.assertEqual(caught.exception.status_code, 400)
+        copy = self.run_async(router.duplicate_profile("akademik", router.DuplicateRequest(new_id="akademik-2")))
+        self.assertEqual(copy["tools"], ["web_search"])
+        self.assertEqual(self.run_async(router.delete_profile("akademik")), {"removed": True})
+        with self.assertRaises(HTTPException) as missing:
+            self.run_async(router.get_profile("akademik"))
+        self.assertEqual(missing.exception.status_code, 404)
+        with self.assertRaises(HTTPException):
+            self.run_async(router.update_profile("akademik", router.ProfileUpdate(name="x")))
+        self.run_async(router.delete_profile("peneliti"))
+        self.assertEqual(len(self.run_async(router.reset_defaults())["profiles"]), 2)
+        self.assertIsNotNone(store.get_profile("peneliti"))
+
+    def test_update_model_rejects_unknown_fields_at_model_level(self):
+        with self.assertRaises(Exception):
+            router.ProfileUpdate(builtin=False)
+
+    def test_tool_catalog_and_runs_endpoints(self):
+        tools = {t["name"]: t for t in self.run_async(router.tool_catalog())["tools"]}
+        self.assertTrue(tools["web_search"]["available_to_parent"])
+        self.assertFalse(tools["read_file"]["available_to_parent"])
+        self.assertFalse(tools["delegate"]["selectable"])
+        delegate([{"instruction": "x"}], Recorder())
+        runs = self.run_async(router.list_runs(parent_task_id="parent-1", limit=10))["runs"]
+        self.assertEqual(len(runs), 1)
+
+
+class CancelPropagationTests(unittest.IsolatedAsyncioTestCase):
+    async def test_run_manager_sets_cancel_event_on_stop(self):
+        db.reset(":memory:")
+        self.addCleanup(db.close)
+        manager = RunManager()
+        self.addAsyncCleanup(manager.shutdown)
+        gate = asyncio.Event()
+
+        async def stream():
+            await gate.wait()
+            yield "data: {}\n\n"
+
+        run = await manager.start("chat", stream(), persistent=False)
+        await asyncio.sleep(0.01)
+        self.assertFalse(run.cancel_event.is_set())
+        manager.stop(run.id)
+        await run.task
+        self.assertTrue(run.cancel_event.is_set())
+
+
+if __name__ == "__main__":
+    unittest.main()
