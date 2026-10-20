@@ -52,7 +52,7 @@ def _run(streams):
     fake = _FakeModels(streams)
     with mock.patch.object(gemini_client, "client", SimpleNamespace(models=fake)):
         items = list(_run_agentic_loop(
-            sdk_contents=[types.Content(role="user", parts=[types.Part(text="Apa itu fotosintesis?")])],
+            messages=[{"role": "user", "parts": [{"type": "text", "text": "Apa itu fotosintesis?"}]}],
             model="m", tools=[artifact_tools.tool_for(["quiz"])],
             tool_dispatcher=lambda *a, **k: ({}, None), user_id="u", system_instruction=None,
             temperature=0.7, staged_operations=[],

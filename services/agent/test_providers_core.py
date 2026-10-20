@@ -9,7 +9,7 @@ from google.genai import types
 from providers import messages as msg
 from providers.base import TOOL_MODE_ANY, TOOL_MODE_NONE, TurnRequest
 from providers.errors import ProviderError, classify_error
-from providers.gemini import GeminiAdapter, is_empty_text_part, to_sdk_contents
+from providers.gemini import GeminiAdapter, is_empty_text_part, legacy_contents_to_neutral, to_sdk_contents
 from providers.schema import to_json_schema
 from providers.tools import FunctionDeclaration, Tool, declaration_names
 
@@ -104,6 +104,23 @@ class GeminiAdapterTests(unittest.TestCase):
         result = adapter.generate(TurnRequest(model="m", messages=[msg.message("user", [msg.text_part("x")])], tools=[Tool([WEATHER])], tool_mode=TOOL_MODE_ANY, allowed_tools=["weather"]))
         self.assertEqual([c["name"] for c in result.tool_calls], ["weather"])
         self.assertEqual(result.text, "")
+
+
+class LegacyStateTests(unittest.TestCase):
+    def test_legacy_gemini_dump_is_converted_and_keeps_signature(self) -> None:
+        call = types.Part(function_call=types.FunctionCall(name="ask_user_question", args={"q": 1}), thought_signature=b"sig")
+        legacy = [
+            types.Content(role="user", parts=[types.Part(text="halo")]).model_dump(mode="json"),
+            types.Content(role="model", parts=[call]).model_dump(mode="json"),
+        ]
+        neutral = legacy_contents_to_neutral(legacy)
+        self.assertEqual([m["role"] for m in neutral], ["user", "assistant"])
+        self.assertEqual(neutral[1]["parts"][0]["type"], "tool_call")
+        self.assertEqual(to_sdk_contents(neutral)[1].parts[0].thought_signature, b"sig")
+
+    def test_neutral_state_passes_through_unchanged(self) -> None:
+        state = [msg.message("user", [msg.text_part("x")]), msg.message("assistant", [msg.tool_call_part("f", {"a": 1})])]
+        self.assertEqual(legacy_contents_to_neutral(state), state)
 
 
 if __name__ == "__main__":

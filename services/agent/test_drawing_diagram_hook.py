@@ -230,7 +230,7 @@ class DrawingDiagramHookTests(unittest.IsolatedAsyncioTestCase):
         provider = _Provider([_call("render_diagram", _DIAGRAM, text="")])
         with mock.patch.object(gemini_client, "client", SimpleNamespace(models=provider)), mock.patch.object(gemini_client, "validate_render_call", wraps=artifact_tools.validate_call) as validate:
             iterator = gemini_client._run_agentic_loop(
-                sdk_contents=[types.Content(role="user", parts=[types.Part(text="Diagram")])],
+                messages=[{"role": "user", "parts": [{"type": "text", "text": "Diagram"}]}],
                 model=_MODEL, tools=[artifact_tools.tool_for(["diagram"])], tool_dispatcher=lambda *a, **kw: ({}, None),
                 user_id="u-test", system_instruction="Test", temperature=0.7, staged_operations=[],
             )

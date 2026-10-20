@@ -15,7 +15,7 @@ from providers.base import (
     ProviderAdapter,
     TurnRequest,
 )
-from providers.messages import Message, Part, text_part, tool_call_part
+from providers.messages import Message, Part, normalize_role, text_part, tool_call_part, tool_result_part
 from providers.tools import Tool
 
 # Part yang bukan teks; part yang hanya berisi teks kosong (penutup stream Gemini) tidak boleh masuk riwayat.
@@ -83,7 +83,7 @@ def _to_sdk_tools(tools: Optional[list[Any]]) -> Optional[list[types.Tool]]:
 
 def part_to_neutral(part: Any) -> Part:
     """Part SDK -> part netral, dengan representasi aslinya di ``provider_data``."""
-    raw = part.model_dump(mode="json", exclude_none=True)
+    raw = part.model_dump(mode="json", exclude_none=True) if hasattr(part, "model_dump") else None
     call = getattr(part, "function_call", None)
     if call:
         return tool_call_part(call.name, dict(call.args or {}), getattr(call, "id", None), provider_data=raw)
@@ -145,3 +145,25 @@ class GeminiAdapter(ProviderAdapter):
                 if getattr(part, "function_call", None):
                     calls.append(part_to_neutral(part))
         return GenerateResult(text=getattr(response, "text", None) or "", tool_calls=calls, raw=response)
+
+
+def legacy_contents_to_neutral(contents: list[dict]) -> list[Message]:
+    """State pause lama menyimpan ``Content.model_dump`` Gemini; ubah ke pesan netral. Pesan netral dikembalikan apa adanya (salinan)."""
+    converted: list[Message] = []
+    for item in contents:
+        parts = item.get("parts") or []
+        if all(isinstance(part, dict) and "type" in part for part in parts):
+            converted.append({"role": item.get("role", "user"), "parts": [dict(part) for part in parts]})
+            continue
+        neutral_parts: list[Part] = []
+        for part in parts:
+            call = part.get("function_call")
+            response = part.get("function_response")
+            if call:
+                neutral_parts.append(tool_call_part(call.get("name", ""), call.get("args") or {}, call.get("id"), provider_data=part))
+            elif response:
+                neutral_parts.append(tool_result_part(response.get("name", ""), response.get("response") or {}, response.get("id")))
+            else:
+                neutral_parts.append(text_part(part.get("text") or "", provider_data=part))
+        converted.append({"role": normalize_role(item.get("role")), "parts": neutral_parts})
+    return converted
