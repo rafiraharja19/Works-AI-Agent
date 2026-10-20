@@ -499,7 +499,7 @@ class ScenarioTests(unittest.TestCase):
         self.assertNotIn("scenarios", model)  # perubahan pada deret dibuang
 
     def test_tool_schema_and_dispatch_accept_scenarios(self):
-        self.assertIn("scenarios", ct.CALC_DECL.parameters_json_schema["properties"])
+        self.assertIn("scenarios", ct.CALC_DECL.json_schema["properties"])
         session = ct.CalcSession()
         result, _ = session.dispatch(
             ct.CALC_TOOL_NAME,

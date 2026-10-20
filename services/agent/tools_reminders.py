@@ -9,7 +9,7 @@ terjadi lewat ``apply_operation`` setelah pengguna menyetujui.
 from datetime import datetime
 from typing import Any, Dict, Optional, Tuple
 
-from google.genai import types
+from providers.tools import FunctionDeclaration, Tool
 
 from store import db
 
@@ -18,7 +18,7 @@ import logging
 logger = logging.getLogger(__name__)
 
 
-LIST_PERSONAL_REMINDERS = types.FunctionDeclaration(
+LIST_PERSONAL_REMINDERS = FunctionDeclaration(
     name="list_personal_reminders",
     description=(
         "List the signed-in student's OWN personal reminders (private -- NOT "
@@ -42,7 +42,7 @@ LIST_PERSONAL_REMINDERS = types.FunctionDeclaration(
     },
 )
 
-GET_PERSONAL_REMINDER = types.FunctionDeclaration(
+GET_PERSONAL_REMINDER = FunctionDeclaration(
     name="get_personal_reminder",
     description="Get one personal reminder's full detail by its id.",
     parameters={
@@ -52,7 +52,7 @@ GET_PERSONAL_REMINDER = types.FunctionDeclaration(
     },
 )
 
-CREATE_PERSONAL_REMINDER = types.FunctionDeclaration(
+CREATE_PERSONAL_REMINDER = FunctionDeclaration(
     name="create_personal_reminder",
     description=(
         "Propose creating a new personal reminder. It is staged and shown "
@@ -73,7 +73,7 @@ CREATE_PERSONAL_REMINDER = types.FunctionDeclaration(
     },
 )
 
-UPDATE_PERSONAL_REMINDER = types.FunctionDeclaration(
+UPDATE_PERSONAL_REMINDER = FunctionDeclaration(
     name="update_personal_reminder",
     description=(
         "Propose changes to an existing personal reminder. Call list first "
@@ -92,7 +92,7 @@ UPDATE_PERSONAL_REMINDER = types.FunctionDeclaration(
     },
 )
 
-COMPLETE_PERSONAL_REMINDER = types.FunctionDeclaration(
+COMPLETE_PERSONAL_REMINDER = FunctionDeclaration(
     name="complete_personal_reminder",
     description="Propose marking a personal reminder done or not done. Staged for approval.",
     parameters={
@@ -105,7 +105,7 @@ COMPLETE_PERSONAL_REMINDER = types.FunctionDeclaration(
     },
 )
 
-DELETE_PERSONAL_REMINDER = types.FunctionDeclaration(
+DELETE_PERSONAL_REMINDER = FunctionDeclaration(
     name="delete_personal_reminder",
     description=(
         "Propose deleting a specific personal reminder. This destructive "
@@ -118,7 +118,7 @@ DELETE_PERSONAL_REMINDER = types.FunctionDeclaration(
     },
 )
 
-PERSONAL_REMINDERS_TOOL = types.Tool(
+PERSONAL_REMINDERS_TOOL = Tool(
     function_declarations=[
         LIST_PERSONAL_REMINDERS,
         GET_PERSONAL_REMINDER,

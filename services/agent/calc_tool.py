@@ -17,7 +17,7 @@ import math
 import re
 from typing import Any, Callable, Optional, Union
 
-from google.genai import types
+from providers.tools import FunctionDeclaration, Tool
 
 import calc_functions
 import calc_model
@@ -110,14 +110,14 @@ _SCENARIO_SCHEMA = {
     "required": ["id", "label", "changes"],
 }
 
-CALC_DECL = types.FunctionDeclaration(
+CALC_DECL = FunctionDeclaration(
     name=CALC_TOOL_NAME,
     description=(
         "Definisikan rumus interaktif untuk jawaban ini (variabel + persamaan berlapis). Panggil SATU KALI sebelum menulis jawaban "
         "akhir untuk soal hitungan berumus (boleh SATU panggilan lanjutan untuk menambah persamaan tanpa menghilangkan id lama). Balasan tool memuat token [[calc:id]] dan [[val:id|nilai]] yang HARUS disalin persis ke "
         "jawaban. Maks 24 variabel dan 16 persamaan."
     ),
-    parameters_json_schema={
+    parameters={
         "type": "object",
         "properties": {
             "variables": {"type": "array", "items": _VARIABLE_SCHEMA},
@@ -127,7 +127,7 @@ CALC_DECL = types.FunctionDeclaration(
         "required": ["variables", "equations"],
     },
 )
-CALC_TOOL = types.Tool(function_declarations=[CALC_DECL])
+CALC_TOOL = Tool(function_declarations=[CALC_DECL])
 
 
 # ----------------------------------------------------------------------------------------------------------------------

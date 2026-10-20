@@ -73,7 +73,7 @@ def _to_sdk_tools(tools: Optional[list[Any]]) -> Optional[list[types.Tool]]:
         converted.append(
             types.Tool(
                 function_declarations=[
-                    types.FunctionDeclaration(name=decl.name, description=decl.description, parameters=decl.parameters)
+                    types.FunctionDeclaration(name=decl.name, description=decl.description, parameters_json_schema=decl.json_schema)
                     for decl in tool.function_declarations
                 ]
             )

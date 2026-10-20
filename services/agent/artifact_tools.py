@@ -12,7 +12,7 @@ import copy
 import os
 from typing import Any, Iterable, Optional
 
-from google.genai import types
+from providers.tools import FunctionDeclaration, Tool
 from pydantic import ValidationError
 
 from artifacts import JSON_MODEL_BY_TYPE, validate_artifact_tag
@@ -104,21 +104,21 @@ def parameters_schema(kind: str) -> dict:
     return {"type": "object", "properties": properties, "required": required}
 
 
-def declaration(kind: str) -> types.FunctionDeclaration:
-    return types.FunctionDeclaration(
+def declaration(kind: str) -> FunctionDeclaration:
+    return FunctionDeclaration(
         name=TOOL_BY_TYPE[kind],
         description=_DESCRIPTIONS[kind],
-        parameters_json_schema=parameters_schema(kind),
+        parameters=parameters_schema(kind),
     )
 
 
-def tool_for(kinds: Iterable[str]) -> Optional[types.Tool]:
-    """Satu `types.Tool` berisi deklarasi render untuk tipe yang didukung; None bila tidak ada."""
+def tool_for(kinds: Iterable[str]) -> Optional[Tool]:
+    """Satu `Tool` berisi deklarasi render untuk tipe yang didukung; None bila tidak ada."""
 
     supported = [kind for kind in dict.fromkeys(kinds) if kind in TOOL_BY_TYPE]
     if not supported:
         return None
-    return types.Tool(function_declarations=[declaration(kind) for kind in supported])
+    return Tool(function_declarations=[declaration(kind) for kind in supported])
 
 
 def validate_call(name: str, args: dict) -> tuple[Optional[Any], Optional[str]]:

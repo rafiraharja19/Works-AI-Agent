@@ -12,7 +12,7 @@ import re
 from decimal import Decimal, DivisionByZero, InvalidOperation, localcontext
 from typing import Any, Dict, Optional, Tuple
 
-from google.genai import types
+from providers.tools import FunctionDeclaration, Tool
 
 from safe_math import (  # noqa: F401  (diekspor ulang untuk kompatibilitas)
     MAX_ABS_EXPONENT,
@@ -27,7 +27,7 @@ MAX_EXPRESSIONS = 20
 MAX_EXPRESSION_LENGTH = 300
 
 
-CALCULATOR_DECL = types.FunctionDeclaration(
+CALCULATOR_DECL = FunctionDeclaration(
     name="calculate",
     description=(
         "Evaluate arithmetic deterministically. MUST be called before answering "
@@ -63,7 +63,7 @@ CALCULATOR_DECL = types.FunctionDeclaration(
     },
 )
 
-CALCULATOR_TOOL = types.Tool(function_declarations=[CALCULATOR_DECL])
+CALCULATOR_TOOL = Tool(function_declarations=[CALCULATOR_DECL])
 CALCULATOR_TOOL_NAMES = {"calculate"}
 
 

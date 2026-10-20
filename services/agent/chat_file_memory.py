@@ -18,6 +18,7 @@ import threading
 from typing import Any, Callable, Dict, Optional, Tuple
 
 from google.genai import types
+from providers.tools import FunctionDeclaration, Tool
 
 from chat_files import read_blob
 from request_context import record_provider_call
@@ -129,7 +130,7 @@ def format_stored_files_block(rows: list) -> str:
     return "\n".join(lines)
 
 
-OPEN_FILE_DECL = types.FunctionDeclaration(
+OPEN_FILE_DECL = FunctionDeclaration(
     name="open_file",
     description=(
         "Baca file yang PERNAH diunggah pengguna di percakapan ini (lihat daftar STORED FILES) dan jawab "
@@ -146,7 +147,7 @@ OPEN_FILE_DECL = types.FunctionDeclaration(
     },
 )
 
-OPEN_FILE_TOOL = types.Tool(function_declarations=[OPEN_FILE_DECL])
+OPEN_FILE_TOOL = Tool(function_declarations=[OPEN_FILE_DECL])
 OPEN_FILE_TOOL_NAMES = {"open_file"}
 
 
