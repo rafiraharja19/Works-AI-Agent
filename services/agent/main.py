@@ -33,6 +33,7 @@ from local_access import LocalAccessMiddleware, configured_token, disabled as lo
 from memory_routes import router as memory_router
 from request_context import RequestIdMiddleware, install_log_record_factory
 from storage_utils import purge_incognito_images
+from store.maintenance import sweep_orphan_blobs
 from routers.chat_actions import router as chat_actions_router
 from routers.chat_resume import router as chat_resume_router
 from routers.chat_stream import router as chat_stream_router
@@ -96,6 +97,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     try:
         # Gambar incognito tidak boleh bertahan di disk: sapu yang melewati retensi setiap aplikasi mulai (best-effort).
         await asyncio.to_thread(purge_incognito_images)
+        # Blob tanpa baris DB (percakapan/lampiran sudah dihapus) disapu sekali per start, setelah masa tenggang.
+        await asyncio.to_thread(sweep_orphan_blobs)
 
         if ai_status_sweep_enabled():
             app.state.ai_status_sweeper = asyncio.create_task(stale_sweeper_loop())

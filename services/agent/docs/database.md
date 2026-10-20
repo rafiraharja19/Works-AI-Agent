@@ -31,5 +31,5 @@ Semantiknya sama dengan versi Postgres (CAS daun aktif, lease + `attempt_id`/`fe
 ## Perbedaan penting dari versi Postgres
 - `messages.parent_id` memakai FK komposit tanpa `ON DELETE CASCADE` (cascade rekursif SQLite dibatasi 1000 tingkat); pesan hanya dihapus bersama percakapannya.
 - `updated_at` dan `ai_status_at` dikelola trigger; perubahan yang hanya menyentuh `ai_status`/`unread` tidak menggeser `updated_at`.
-- Menghapus percakapan menandai `chat_files` miliknya `deleted` dan mengosongkan `conversation_id`; blob di disk belum dibersihkan otomatis (penyapu file tidak dibawa; tindak lanjut).
+- Menghapus percakapan menandai `chat_files` miliknya `deleted` dan mengosongkan `conversation_id`; blob di disk disapu oleh `store/maintenance.sweep_orphan_blobs` saat aplikasi mulai (blob tanpa baris `chat_files` berstatus `stored`, atau milik percakapan yang sudah dihapus, setelah masa tenggang 1 jam). Backup konsisten: `store/maintenance.backup_database(tujuan)` (`VACUUM INTO`).
 - `webapp_storage`, `visual_events`, dan `ai_response_feedback` (ditulis langsung oleh frontend lama) belum ada; ditambahkan di Fase 1b bila UI memerlukannya.
