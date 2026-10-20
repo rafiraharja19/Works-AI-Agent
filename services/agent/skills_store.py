@@ -1,0 +1,415 @@
+"""Penyimpanan, pemasangan, pembaruan, dan penggunaan skill (Fase 7).
+
+Aturan inti (lihat docs/skills.md):
+
+* Folder ``<data>/skills/<name>/`` adalah sumber kebenaran; SQLite hanya indeks. Hash isi dicatat saat disetujui dan diperiksa tiap
+  ``use_skill``: skill yang berubah di luar alur persetujuan ditandai ``tampered`` dan tidak dipakai.
+* Skill baru DAN pembaruan selalu lewat antrean (``stage`` -> ``approve``/``reject``); sebelum disetujui isinya hanya ada di ``.staging``.
+* Pembaruan menampilkan diff; versi lama disimpan untuk ``rollback``. Tidak ada pembaruan diam-diam dan tidak ada tarikan otomatis
+  dari marketplace.
+* ``allowed-tools`` hanya dicatat sebagai permintaan; skill tidak pernah menambah izin.
+"""
+
+from __future__ import annotations
+
+import difflib
+import json
+import os
+import re
+import shutil
+import stat
+import subprocess
+import tempfile
+import zipfile
+from pathlib import Path
+from typing import Any, Callable, Optional, Sequence
+
+import skill_format
+from store import audit, db
+
+MAX_ZIP_ENTRIES = 500
+MAX_DIFF_CHARS = 20_000
+MAX_LISTED_SKILLS = 40
+MAX_SKILL_FILE_CHARS = 20_000
+GIT_TIMEOUT_SECONDS = 120
+
+
+class SkillError(ValueError):
+    """Operasi skill ditolak (validasi, status, atau integritas)."""
+
+
+# --- lokasi --------------------------------------------------------------------------------------------------------
+
+
+def skills_dir() -> Path:
+    configured = os.getenv("WORKS_SKILLS_DIR", "").strip()
+    return Path(configured) if configured else db.data_dir() / "skills"
+
+
+def staging_dir() -> Path:
+    return skills_dir() / ".staging"
+
+
+def versions_dir() -> Path:
+    return skills_dir() / ".versions"
+
+
+def _rmtree(path: Path) -> None:
+    def onerror(func, target, _exc):  # file read-only (mis. objek .git di Windows)
+        os.chmod(target, stat.S_IWRITE)
+        func(target)
+
+    if path.exists():
+        shutil.rmtree(path, onerror=onerror)
+
+
+def _copy_tree(src: Path, dst: Path) -> None:
+    _rmtree(dst)
+    shutil.copytree(src, dst, symlinks=False, ignore=shutil.ignore_patterns(".git"))
+
+
+# --- diff ----------------------------------------------------------------------------------------------------------
+
+
+def _read_texts(root: Path) -> dict[str, Optional[str]]:
+    out: dict[str, Optional[str]] = {}
+    for path in sorted(p for p in root.rglob("*") if p.is_file()):
+        try:
+            out[path.relative_to(root).as_posix()] = path.read_bytes().decode("utf-8")
+        except UnicodeDecodeError:
+            out[path.relative_to(root).as_posix()] = None
+    return out
+
+
+def diff_dirs(old: Path, new: Path) -> str:
+    """Diff terpadu semua file (biner hanya dilaporkan berubah/tidak), dipotong ke MAX_DIFF_CHARS."""
+    before, after = _read_texts(old), _read_texts(new)
+    chunks: list[str] = []
+    for name in sorted(set(before) | set(after)):
+        a, b = before.get(name), after.get(name)
+        if name in before and name not in after:
+            chunks.append(f"--- {name} (dihapus)\n")
+        elif name not in before:
+            chunks.append(f"+++ {name} (baru)\n" + ("".join("+" + line for line in (b or "").splitlines(True)) if b is not None else "[biner]\n"))
+        elif a != b:
+            if a is None or b is None:
+                chunks.append(f"~~~ {name} (biner berubah)\n")
+            else:
+                chunks.append("".join(difflib.unified_diff(a.splitlines(True), b.splitlines(True), f"lama/{name}", f"baru/{name}")))
+    text = "\n".join(chunks)
+    return text[:MAX_DIFF_CHARS] + ("\n[... diff dipotong ...]" if len(text) > MAX_DIFF_CHARS else "")
+
+
+# --- sumber --------------------------------------------------------------------------------------------------------
+
+
+def _find_skill_root(base: Path) -> Path:
+    if (base / skill_format.SKILL_FILE).is_file():
+        return base
+    candidates = [p for p in base.iterdir() if p.is_dir() and not p.name.startswith(".") and (p / skill_format.SKILL_FILE).is_file()]
+    if len(candidates) == 1:
+        return candidates[0]
+    raise SkillError("SKILL.md tidak ditemukan di akar sumber (atau ada lebih dari satu skill).")
+
+
+def extract_zip(path: Path, dest: Path) -> Path:
+    """Ekstrak zip dengan aman (zip-slip, symlink, jumlah/ukuran) lalu kembalikan folder skill-nya."""
+    with zipfile.ZipFile(path) as archive:
+        infos = archive.infolist()
+        if len(infos) > MAX_ZIP_ENTRIES:
+            raise SkillError("Zip berisi terlalu banyak entri.")
+        if sum(i.file_size for i in infos) > skill_format.MAX_TOTAL_BYTES * 2:
+            raise SkillError("Isi zip terlalu besar.")
+        root = dest.resolve()
+        for info in infos:
+            if (info.external_attr >> 16) & 0o170000 == stat.S_IFLNK:
+                raise SkillError(f"Zip memuat symlink: {info.filename}")
+            target = (dest / info.filename).resolve()
+            if root != target and root not in target.parents:
+                raise SkillError(f"Entri zip keluar dari folder tujuan: {info.filename}")
+        archive.extractall(dest)
+    return _find_skill_root(dest)
+
+
+GitRunner = Callable[[Sequence[str], float], subprocess.CompletedProcess]
+
+
+def _git_runner(argv: Sequence[str], timeout: float) -> subprocess.CompletedProcess:
+    import executor
+
+    env = executor.minimal_env({"GIT_TERMINAL_PROMPT": "0", "GIT_CONFIG_NOSYSTEM": "1"})
+    return subprocess.run(list(argv), capture_output=True, timeout=timeout, env=env)
+
+
+def fetch_git(url: str, dest: Path, subdir: Optional[str] = None, runner: GitRunner = _git_runner) -> tuple[Path, str]:
+    """Clone dangkal ``https://`` ke ``dest`` (tanpa hook, tanpa protokol file/ssh). Mengembalikan (folder skill, commit)."""
+    if not re.match(r"^https://[^\s/]+/\S+$", url or ""):
+        raise SkillError("Hanya URL git https:// yang didukung.")
+    checkout = dest / "repo"
+    result = runner(
+        ["git", "-c", "core.hooksPath=NUL" if os.name == "nt" else "core.hooksPath=/dev/null", "-c", "protocol.allow=never", "-c", "protocol.https.allow=always",
+         "clone", "--depth", "1", "--single-branch", "--no-tags", "--", url, str(checkout)],
+        GIT_TIMEOUT_SECONDS,
+    )
+    if result.returncode != 0:
+        raise SkillError("git clone gagal.")
+    head = runner(["git", "-C", str(checkout), "rev-parse", "HEAD"], 30)
+    commit = (head.stdout or b"").decode("utf-8", errors="replace").strip()[:40] if head.returncode == 0 else ""
+    base = checkout / subdir if subdir else checkout
+    if subdir and (".." in Path(subdir).parts or Path(subdir).is_absolute()):
+        raise SkillError("subdir tidak valid.")
+    if not base.is_dir():
+        raise SkillError("subdir tidak ditemukan di repo.")
+    return _find_skill_root(base), commit
+
+
+# --- antrean persetujuan -------------------------------------------------------------------------------------------
+
+
+def _json(value: Any) -> str:
+    return json.dumps(value, ensure_ascii=False)
+
+
+def _declared_name(src: Path) -> str:
+    frontmatter, _body, problem = skill_format.split_frontmatter((src / skill_format.SKILL_FILE).read_text(encoding="utf-8", errors="replace"))
+    name = (frontmatter or {}).get("name") if not problem else None
+    if not skill_format.valid_name(name):
+        raise SkillError(problem or "name tidak valid di frontmatter.")
+    return name
+
+
+def stage(src: Path, *, source: str, origin: Optional[str] = None, proposed_by: str = "user", task_id: Optional[str] = None) -> dict[str, Any]:
+    """Validasi lalu taruh di antrean. Mengembalikan ``{"ok", "report", "proposal"?}``; yang tidak valid tidak masuk antrean."""
+    src = Path(src)
+    if not (src / skill_format.SKILL_FILE).is_file():
+        return {"ok": False, "report": {"errors": ["SKILL.md tidak ditemukan."]}}
+    try:
+        name = _declared_name(src)
+    except SkillError as exc:
+        return {"ok": False, "report": {"errors": [str(exc)]}}
+    target = staging_dir() / name
+    _copy_tree(src, target)
+    report = skill_format.validate_skill_dir(target)  # nama folder staging = name, jadi aturan "sama dengan folder" tetap diuji
+    if not report.ok:
+        _rmtree(target)
+        return {"ok": False, "report": report.as_dict()}
+    live = skills_dir() / name
+    existing = db.row("SELECT content_hash FROM agent_skills WHERE name = ?", (name,))
+    if existing is not None and existing["content_hash"] == report.tree_hash:
+        _rmtree(target)
+        return {"ok": True, "unchanged": True, "report": report.as_dict()}
+    kind = "update" if existing is not None else "new"
+    diff = diff_dirs(live, target) if kind == "update" and live.is_dir() else None
+    db.execute("DELETE FROM agent_skill_proposals WHERE name = ?", (name,))
+    db.execute(
+        "INSERT INTO agent_skill_proposals (name, kind, description, staged_hash, source, origin, requested_tools, warnings, diff, proposed_by, task_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        (name, kind, report.description, report.tree_hash, source, origin, _json(report.requested_tools), _json(report.warnings), diff, proposed_by, task_id),
+    )
+    audit.record(f"skill:{name}", "admin", "asked", summary=f"{kind} skill dari {source}", detail={"proposed_by": proposed_by, "hash": report.tree_hash[:16]}, actor="user" if proposed_by == "user" else "agent", task_id=task_id)
+    return {"ok": True, "report": report.as_dict(), "proposal": get_proposal(name)}
+
+
+def get_proposal(name: str) -> Optional[dict[str, Any]]:
+    row = db.row("SELECT * FROM agent_skill_proposals WHERE name = ?", (name,))
+    return _decode(row)
+
+
+def list_proposals() -> list[dict[str, Any]]:
+    return [_decode(r) for r in db.rows("SELECT * FROM agent_skill_proposals ORDER BY created_at")]  # type: ignore[misc]
+
+
+def _decode(row: Optional[dict[str, Any]]) -> Optional[dict[str, Any]]:
+    if row is None:
+        return None
+    row = dict(row)
+    for key in ("requested_tools", "warnings"):
+        if isinstance(row.get(key), str):
+            row[key] = json.loads(row[key])
+    return row
+
+
+def approve(name: str) -> dict[str, Any]:
+    proposal = get_proposal(name)
+    if proposal is None:
+        raise SkillError("Tidak ada usulan untuk skill itu.")
+    staged = staging_dir() / name
+    report = skill_format.validate_skill_dir(staged)
+    if not report.ok or report.tree_hash != proposal["staged_hash"]:
+        raise SkillError("Isi staging berubah sejak diusulkan atau tidak lagi valid; ajukan ulang.")
+    live = skills_dir() / name
+    existing = db.row("SELECT * FROM agent_skills WHERE name = ?", (name,))
+    revision = 1
+    with db.transaction():
+        if existing is not None:
+            _archive(name, existing, live)
+            revision = int(existing["revision"]) + 1
+        skills_dir().mkdir(parents=True, exist_ok=True)
+        _copy_tree(staged, live)
+        db.execute(
+            "INSERT INTO agent_skills (name, description, revision, content_hash, source, origin, license, requested_tools, enabled, tampered, approved_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, 0, ?) ON CONFLICT (name) DO UPDATE SET description = excluded.description, revision = excluded.revision, "
+            "content_hash = excluded.content_hash, source = excluded.source, origin = excluded.origin, license = excluded.license, "
+            "requested_tools = excluded.requested_tools, tampered = 0, approved_at = excluded.approved_at, updated_at = excluded.approved_at",
+            (name, report.description, revision, report.tree_hash, proposal["source"], proposal["origin"], report.license, _json(report.requested_tools), db.now_iso()),
+        )
+        db.execute("DELETE FROM agent_skill_proposals WHERE name = ?", (name,))
+    _rmtree(staged)
+    audit.record(f"skill:{name}", "admin", "approved", summary=f"setujui skill rev {revision}", detail={"hash": report.tree_hash[:16], "kind": proposal["kind"]}, actor="user")
+    return get(name)  # type: ignore[return-value]
+
+
+def reject(name: str) -> bool:
+    removed = db.execute("DELETE FROM agent_skill_proposals WHERE name = ?", (name,)).rowcount > 0
+    _rmtree(staging_dir() / name)
+    if removed:
+        audit.record(f"skill:{name}", "admin", "denied", summary="tolak usulan skill", actor="user")
+    return removed
+
+
+def _archive(name: str, row: dict[str, Any], live: Path) -> None:
+    if live.is_dir():
+        _copy_tree(live, versions_dir() / name / str(row["revision"]))
+        db.execute(
+            "INSERT OR REPLACE INTO agent_skill_versions (name, revision, content_hash, description) VALUES (?, ?, ?, ?)",
+            (name, row["revision"], row["content_hash"], row["description"]),
+        )
+
+
+def rollback(name: str) -> dict[str, Any]:
+    """Kembalikan isi revisi sebelumnya sebagai revisi BARU (riwayat tetap maju)."""
+    row = db.row("SELECT * FROM agent_skills WHERE name = ?", (name,))
+    previous = db.row("SELECT * FROM agent_skill_versions WHERE name = ? AND revision < ? ORDER BY revision DESC LIMIT 1", (name, row["revision"] if row else 0))
+    if row is None or previous is None:
+        raise SkillError("Tidak ada versi sebelumnya.")
+    source_dir = versions_dir() / name / str(previous["revision"])
+    report = skill_format.validate_skill_dir(source_dir, expected_name=name)
+    if not report.ok or report.tree_hash != previous["content_hash"]:
+        raise SkillError("Arsip versi sebelumnya rusak.")
+    live = skills_dir() / name
+    new_revision = int(row["revision"]) + 1
+    with db.transaction():
+        _archive(name, row, live)
+        _copy_tree(source_dir, live)
+        db.execute(
+            "UPDATE agent_skills SET revision = ?, content_hash = ?, description = ?, tampered = 0, updated_at = ? WHERE name = ?",
+            (new_revision, previous["content_hash"], report.description, db.now_iso(), name),
+        )
+    audit.record(f"skill:{name}", "admin", "approved", summary=f"rollback ke isi rev {previous['revision']}", actor="user")
+    return get(name)  # type: ignore[return-value]
+
+
+def remove(name: str) -> bool:
+    removed = db.execute("DELETE FROM agent_skills WHERE name = ?", (name,)).rowcount > 0
+    db.execute("DELETE FROM agent_skill_versions WHERE name = ?", (name,))
+    for folder in (skills_dir() / name, versions_dir() / name, staging_dir() / name):
+        _rmtree(folder)
+    db.execute("DELETE FROM agent_skill_proposals WHERE name = ?", (name,))
+    if removed:
+        audit.record(f"skill:{name}", "admin", "denied", summary="hapus skill", actor="user")
+    return removed
+
+
+# --- pemasangan dari sumber ----------------------------------------------------------------------------------------
+
+
+def install(source: str, location: str, *, subdir: Optional[str] = None, git_runner: GitRunner = _git_runner) -> dict[str, Any]:
+    """Pasang dari ``folder`` | ``zip`` | ``git``. Hasilnya SELALU masuk antrean persetujuan (tidak pernah langsung aktif)."""
+    if source not in ("folder", "zip", "git"):
+        raise SkillError("source harus folder, zip, atau git.")
+    with tempfile.TemporaryDirectory(prefix="works-skill-") as scratch:
+        scratch_path = Path(scratch)
+        origin = location
+        if source == "folder":
+            src = Path(location).expanduser()
+            if not src.is_dir():
+                raise SkillError("Folder sumber tidak ada.")
+            src = _find_skill_root(src)
+        elif source == "zip":
+            archive = Path(location).expanduser()
+            if not archive.is_file():
+                raise SkillError("File zip tidak ada.")
+            try:
+                src = extract_zip(archive, scratch_path / "zip")
+            except zipfile.BadZipFile as exc:
+                raise SkillError("Zip tidak valid.") from exc
+        else:
+            src, commit = fetch_git(location, scratch_path, subdir, git_runner)
+            origin = f"{location}@{commit}" if commit else location
+        return stage(src, source=source, origin=origin)
+
+
+# --- indeks dan pemakaian ------------------------------------------------------------------------------------------
+
+
+def get(name: str) -> Optional[dict[str, Any]]:
+    return _decode(db.row("SELECT * FROM agent_skills WHERE name = ?", (name,)))
+
+
+def list_skills() -> list[dict[str, Any]]:
+    return [_decode(r) for r in db.rows("SELECT * FROM agent_skills ORDER BY name")]  # type: ignore[misc]
+
+
+def versions(name: str) -> list[dict[str, Any]]:
+    return db.rows("SELECT * FROM agent_skill_versions WHERE name = ? ORDER BY revision DESC", (name,))
+
+
+def set_enabled(name: str, enabled: bool) -> bool:
+    return db.execute("UPDATE agent_skills SET enabled = ? WHERE name = ?", (int(enabled), name)).rowcount > 0
+
+
+def record_outcome(name: str, success: bool) -> bool:
+    column = "success_count" if success else "fail_count"
+    return db.execute(f"UPDATE agent_skills SET {column} = {column} + 1 WHERE name = ?", (name,)).rowcount > 0
+
+
+def usable(name: str) -> dict[str, Any]:
+    """Baris skill bila aktif, tidak dimatikan, dan isinya masih sama dengan yang disetujui; selain itu ``SkillError``."""
+    row = get(name)
+    if row is None:
+        raise SkillError("Skill tidak ditemukan.")
+    if not row["enabled"]:
+        raise SkillError("Skill dimatikan.")
+    if row["tampered"]:
+        raise SkillError("Skill berubah di luar persetujuan; setujui ulang atau rollback.")
+    folder = skills_dir() / name
+    if not folder.is_dir() or skill_format.tree_hash(folder) != row["content_hash"]:
+        db.execute("UPDATE agent_skills SET tampered = 1 WHERE name = ?", (name,))
+        audit.record(f"skill:{name}", "admin", "blocked", summary="hash skill tidak cocok", actor="system")
+        raise SkillError("Skill berubah di luar persetujuan; tidak dipakai.")
+    return row
+
+
+def load(name: str, file: Optional[str] = None, count: bool = True) -> dict[str, Any]:
+    """Isi ``SKILL.md`` (tanpa frontmatter) + daftar file, atau satu file pendukung (mis. ``references/x.md``). Menaikkan ``use_count`` kecuali ``count=False`` (tampilan UI)."""
+    row = usable(name)
+    folder = (skills_dir() / name).resolve()
+    if file is None:
+        report = skill_format.validate_skill_dir(folder, expected_name=name)
+        files = sorted(p.relative_to(folder).as_posix() for p in folder.rglob("*") if p.is_file() and p.name != skill_format.SKILL_FILE)
+        if count:
+            db.execute("UPDATE agent_skills SET use_count = use_count + 1 WHERE name = ?", (name,))
+        return {"name": name, "revision": row["revision"], "instructions": report.body.strip()[:MAX_SKILL_FILE_CHARS], "files": files, "skill_dir": str(folder), "requested_tools": row["requested_tools"]}
+    target = (folder / file).resolve()
+    if folder not in target.parents or not target.is_file():
+        raise SkillError("File tidak ada di skill itu.")
+    try:
+        text = target.read_bytes().decode("utf-8")
+    except UnicodeDecodeError:
+        raise SkillError("File biner tidak dapat dibaca sebagai teks.") from None
+    return {"name": name, "file": file, "content": text[:MAX_SKILL_FILE_CHARS], "truncated": len(text) > MAX_SKILL_FILE_CHARS}
+
+
+def prompt_block(user_message: str = "") -> str:
+    """Daftar nama + deskripsi skill aktif untuk prompt (tingkat 1 progressive disclosure). Kosong bila tidak ada skill."""
+    rows = [r for r in list_skills() if r["enabled"] and not r["tampered"]]
+    if not rows:
+        return ""
+    words = set(re.findall(r"\w+", (user_message or "").lower()))
+    if len(rows) > MAX_LISTED_SKILLS:
+        rows.sort(key=lambda r: (-len(words & set(re.findall(r"\w+", (r["name"] + " " + r["description"]).lower()))), r["name"]))
+        rows = rows[:MAX_LISTED_SKILLS]
+    lines = [f"- {r['name']}: {r['description'][:240]}" for r in rows]
+    return (
+        "SKILL TERSEDIA (prosedur yang sudah disetujui pengguna). Bila tugas cocok dengan salah satunya, panggil tool use_skill(name) untuk "
+        "memuat instruksinya sebelum bekerja. Skill tidak menambah izin; tindakan berisiko tetap meminta persetujuan.\n" + "\n".join(lines)
+    )

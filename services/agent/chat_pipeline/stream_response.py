@@ -83,10 +83,8 @@ from schemas import FileContext, ImageArtifact
 from secret_redaction import redact_secrets
 from storage_utils import upload_ai_generated_image
 from tools_ask_user_question import ASK_USER_QUESTION_TOOL
-from tools_local import LOCAL_TOOL, local_tools_available
-import mcp_manager
+import capabilities
 import memory_extract
-from tools_memory import MEMORY_TOOL, memory_tools_enabled
 from tools_calculator import CALCULATOR_TOOL
 from tools_reminders import PERSONAL_REMINDERS_TOOL
 from tools_web_search import WEB_SEARCH_TOOL
@@ -236,6 +234,7 @@ async def _stream_chat_response(
         )
         # Memori akun: True hanya bila blok preferensi benar-benar disuntikkan ke prompt jawaban ini.
         account_preferences_text = "" if incognito else await asyncio.to_thread(preferences_block_for)
+        caps = await asyncio.to_thread(capabilities.gather, message, not incognito)
         memory_used = bool(account_preferences_text.strip())
         prompt = build_prompt(
             message=message,
@@ -247,6 +246,8 @@ async def _stream_chat_response(
             account_preferences_text=account_preferences_text,
             web_search_available=bool(TAVILY_API_KEY),
         )
+        if caps.skills_block:
+            prompt = dataclasses.replace(prompt, system_instruction=prompt.system_instruction + chr(10) * 2 + caps.skills_block)
         calc_tool_mode = (
             calc_model.tool_enabled() and "calc.interactive" in getattr(prompt, "prompt_modules", ()) and not side_chat_mode
         )
@@ -399,12 +400,7 @@ async def _stream_chat_response(
                 agentic_tools = [WEB_SEARCH_TOOL, CALCULATOR_TOOL]
             elif not incognito:
                 agentic_tools.append(ASK_USER_QUESTION_TOOL)
-                if memory_tools_enabled():
-                    agentic_tools.append(MEMORY_TOOL)  # Fase 6: memory_search / memory_save
-                if local_tools_available():
-                    agentic_tools.append(LOCAL_TOOL)  # Fase 4: file/shell lokal; tulis/shell lewat kartu persetujuan
-                if (mcp_tool := mcp_manager.manager.tool()) is not None:
-                    agentic_tools.append(mcp_tool)  # server MCP yang disetujui
+                agentic_tools.extend(caps.tools())  # memori, skill, file/shell lokal (persetujuan), server MCP
                 if stored_files:
                     agentic_tools.append(OPEN_FILE_TOOL)
             if calc_tool_mode:

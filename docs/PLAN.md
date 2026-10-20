@@ -28,7 +28,7 @@ Satu-satunya sumber **status dan tugas**. Alasan keputusan dan arsitektur ada di
 | 4 | Sebagian (lihat 4) | Kemampuan | Izin, audit, `Executor`, tool lokal, MCP | 3 | Lihat 4 |
 | 5 | Belum | Kemampuan | Cron, subagent, notifikasi | 4 | Lihat 5 |
 | 6 | Sebagian (lihat 6) | Kemampuan | FTS5 dan memori vektor | 3 | Lihat 6 |
-| 7 | Belum | Kemampuan | Skill agentskills.io | 4, 6 | Lihat 7 |
+| 7 | Sebagian (lihat 7) | Kemampuan | Skill agentskills.io | 4, 6 | Lihat 7 |
 | 8 | Belum | Permukaan | UI lepas cloud, Electron | 7 (5 untuk halaman tugas) | Lihat 8 |
 | 9 | Belum | Pengawasan | Supervisor, pengembangan mandiri | 8 | [design/self-improvement.md](design/self-improvement.md) bagian 9 |
 | 10 | Belum | Permukaan | Telegram dan Tailscale | 8 | Lihat 10 |
@@ -119,6 +119,7 @@ Catatan: tidak perlu `pyproject.toml`; dependensi tetap di `requirements.lock` (
 - Agent mengusulkan skill setelah tugas multi-langkah; **setiap skill baru wajib disetujui**.
 - Pasang dari folder/zip/URL git; pembaruan menampilkan diff dan butuh persetujuan; versi lama disimpan; tabel alias tool; pindai rahasia; catat asal+hash. Tidak menarik otomatis dari marketplace.
 **Tidak termasuk:** aktivasi otomatis (Fase 9), plugin.
+**Status (branch `fase-7-skill`):** selesai: `skill_format.py` (validator sesuai spesifikasi agentskills.io + keamanan), `skills_store.py` (antrean persetujuan, pasang folder/zip/git, diff, versi + rollback, cek integritas hash), `tools_skills.py` (`use_skill`, `propose_skill` maks 3/tugas, `report_skill_outcome`), `capabilities.py` (kemampuan dinamis dikumpulkan di thread), `routers/skills.py`; daftar skill masuk prompt. Sisa: pencarian semantik skill (embedding) untuk koleksi besar; halaman UI (Fase 8); aktivasi otomatis (Fase 9). Rincian: `services/agent/docs/skills.md`.
 **Gerbang:** skill valid terpasang, tidak valid ditolak; `allowed-tools` tidak menambah izin; pembaruan menampilkan diff.
 
 ## Fase 8: UI lepas cloud dan Electron

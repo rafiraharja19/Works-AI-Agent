@@ -36,6 +36,16 @@ Semua endpoint di bawah memakai `Authorization: Bearer <WORKS_API_TOKEN>` (token
 | `GET /api/memories/search` | Bearer | Cari memori (FTS + vektor), tanpa menaikkan pemakaian | 401, 422 |
 | `POST /api/memories` | Bearer | Tambah memori manual (`content`, `kind`, `importance`; sumber `user`) | 400, 401, 422 |
 | `DELETE /api/memories/{memory_id}` | Bearer | Hapus total satu memori (baris, indeks teks, vektor) | 401, 404 |
+| `GET /api/skills` | Bearer | Daftar skill aktif (hash, revisi, penghitung pakai/sukses/gagal) | 401 |
+| `GET /api/skills/{name}` | Bearer | Detail skill + instruksi (tidak dihitung sebagai pemakaian) + riwayat versi | 401, 404 |
+| `POST /api/skills/install` | Bearer | Pasang dari `folder`/`zip`/`git(https)` ke ANTREAN persetujuan (tidak pernah langsung aktif); respons memuat laporan validasi + diff pembaruan | 400, 401, 422 |
+| `GET /api/skill-proposals` | Bearer | Antrean usulan (dari pengguna atau agent) | 401 |
+| `POST /api/skill-proposals/{name}/approve` | Bearer | Setujui usulan (validasi ulang + cek hash) | 401, 409 |
+| `POST /api/skill-proposals/{name}/reject` | Bearer | Tolak usulan | 401, 404 |
+| `POST /api/skills/{name}/rollback` | Bearer | Pulihkan isi revisi sebelumnya sebagai revisi baru | 401, 409 |
+| `POST /api/skills/{name}/enabled` | Bearer | Aktif/nonaktifkan | 401, 404 |
+| `POST /api/skills/{name}/feedback` | Bearer | Catat hasil (`success`) | 401, 404 |
+| `DELETE /api/skills/{name}` | Bearer | Hapus skill beserta versi lamanya | 401, 404 |
 | `GET /api/files/{path}` | Bearer | Sajikan blob lokal; hanya `ai-generated/` dan `chat-uploads/`, header `nosniff` + CSP sandbox | 401, 404 (tidak ada, di luar folder, atau path traversal) |
 | `GET /api/memory/preferences` | Bearer | Daftar preferensi akun | 401, 403, 503 |
 | `PUT /api/memory/preferences/{key}` | Bearer | Ubah preferensi | 400, 401, 403, 409, 503 |
