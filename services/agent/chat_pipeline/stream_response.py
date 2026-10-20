@@ -172,7 +172,7 @@ async def _stream_chat_response(
             prefers_brief=prefers_brief,
         )
         if route.task_kind == "TEXT":
-            route = provider_router.apply_role_override(route)  # opt-in: hanya bila `role_routes` berisi peran agent_step
+            route = await provider_router.apply_role_override_async(route)  # opt-in: hanya bila `role_routes` berisi peran agent_step
         telemetry.record_route(route)
         side_redirect = side_chat_mode and (side_chat.needs_main_chat(message) or route.task_kind == "IMAGE_GEN")
 

@@ -47,13 +47,17 @@ EXPECTED_OPERATIONS = [
     ["GET", "/api/research/{job_id}", "get_research_job_api_research__job_id__get"],
     ["POST", "/api/research/{job_id}/cancel", "cancel_research_job_api_research__job_id__cancel_post"],
     ["GET", "/api/research/{job_id}/events", "research_events_api_research__job_id__events_get"],
+    ["GET", "/api/tasks", "list_tasks_api_tasks_get"],
+    ["GET", "/api/tasks/{task_id}", "get_task_api_tasks__task_id__get"],
+    ["GET", "/api/tasks/{task_id}/events", "task_events_api_tasks__task_id__events_get"],
+    ["POST", "/api/tasks/{task_id}/stop", "stop_task_api_tasks__task_id__stop_post"],
     ["POST", "/api/tts", "text_to_speech_api_tts_post"],
     ["GET", "/health", "health_health_get"],
 ]
 # Phase 282-FE2: pending-question GET; existing operations hash unchanged when excluded.
 # Phase 283-FE menambah discovery GET riset. Hash dibangkitkan ulang dari
 # main.app.openapi() dengan seluruh client layanan dimock pada gate offline.
-EXPECTED_CONTRACT_SHA256 = "2a14489e4eaa063fa1d42dbcb6b5d300c52452a5632c2230c8e9f5ecbb2a3142"  # Fase 1b: + GET /api/files/{path}
+EXPECTED_CONTRACT_SHA256 = "e4a770805355a16375161a77064bc8ab90112a7bd6168f4f11086c13cca8f3a8"  # Fase 3: + /api/tasks*
 # Urutan terdaftar = dari paling LUAR ke paling DALAM (RequestId paling luar sejak Phase 272; CORS tepat di dalamnya agar 413 tetap berheader CORS).
 EXPECTED_MIDDLEWARE = ["RequestIdMiddleware", "CORSMiddleware", "LocalAccessMiddleware", "BodySizeLimitMiddleware", "UploadSizeLimitMiddleware"]
 

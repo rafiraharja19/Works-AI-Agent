@@ -42,6 +42,10 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 | `store/db.py` | Koneksi SQLite tunggal (WAL, RLock), `transaction()`, helper baris dengan dekode JSON/boolean, lokasi DB/folder files lewat env | [database.md](database.md) |
 | `store/migrate.py` | Runner migrasi bernomor (`schema.sql` = versi 1, `migrations/NNNN_*.sql`) | [database.md](database.md) |
 | `store/rpc.py` | Fungsi bertransaksi pengganti RPC Postgres: pohon percakapan, checkpoint ask_user, job riset, sapu status basi | [database.md](database.md) |
+| `run_manager.py` | Run Manager (Fase 3): menjalankan generator frame tugas agent lepas dari HTTP, log event (memori + SQLite), langganan `Last-Event-ID`, stop, anggaran waktu | [run-manager.md](run-manager.md) |
+| `channels.py` | Channel layer: `Principal`, `ChannelLayer.receive_message/start_chat/start_resume/subscribe/stop/pending_approval/answer_approval` | [run-manager.md](run-manager.md) |
+| `routers/tasks.py` | `GET /api/tasks`, `GET /api/tasks/{id}`, `GET /api/tasks/{id}/events`, `POST /api/tasks/{id}/stop` | [api-endpoints.md](api-endpoints.md) |
+| `store/tasks.py` | Tabel `agent_tasks` dan `agent_events` (buat, tambah event, selesai, interrupted, retensi) | [run-manager.md](run-manager.md) |
 | `store/maintenance.py` | Backup konsisten `VACUUM INTO` dan penyapu blob yatim di `files/` (jalan sekali saat start, dengan masa tenggang) | [database.md](database.md) |
 | `providers/base.py` | Antarmuka `ProviderAdapter` (`stream`, `generate`), `TurnRequest`, `Delta`, `GenerateResult`, mode tool (`auto`/`none`/`any`) | [providers.md](providers.md) |
 | `providers/messages.py` | Pesan netral (dict JSON: `text`, `file`, `inline`, `tool_call`, `tool_result`, `provider_data` opak) | [providers.md](providers.md) |

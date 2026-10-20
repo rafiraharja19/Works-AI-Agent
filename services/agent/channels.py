@@ -1,0 +1,130 @@
+"""Channel layer (Fase 3): satu antarmuka antara kanal (desktop, web-remote, Telegram) dan Run Manager.
+
+Kanal tidak menyentuh pipeline chat langsung. Mereka memakai tiga hal:
+
+* ``receive_message(principal, text, files)``: mulai satu giliran agent dan dapatkan ``Run``;
+* ``subscribe(run_id, after)`` / ``stop(run_id)``: ikuti dan hentikan tugas lewat log event (``Last-Event-ID``);
+* ``pending_approval(conversation_id)`` / ``answer_approval(principal, pending_id, answers)``: persetujuan (pertanyaan
+  ``ask_user_question``) yang memakai ulang ``pending_tool_calls``, sehingga dapat dijawab dari kanal mana pun.
+
+Kanal ``desktop`` (HTTP/SSE) sudah memakainya; ``web-remote`` dan ``telegram`` ditambahkan di Fase 10 tanpa mengubah inti.
+"""
+
+from __future__ import annotations
+
+import asyncio
+from collections.abc import AsyncIterator, Sequence
+from dataclasses import dataclass
+from typing import Any, Optional
+
+from run_manager import Run, RunManager, manager as default_manager
+
+CHANNEL_DESKTOP = "desktop"
+CHANNEL_WEB_REMOTE = "web-remote"
+CHANNEL_TELEGRAM = "telegram"
+KNOWN_CHANNELS = (CHANNEL_DESKTOP, CHANNEL_WEB_REMOTE, CHANNEL_TELEGRAM)
+
+LOCAL_PRINCIPAL_ID = "local"
+
+
+@dataclass(frozen=True)
+class Principal:
+    """Siapa yang berbicara dan lewat kanal apa. ``id`` = identitas di kanal itu (``local`` untuk desktop)."""
+
+    channel: str
+    id: str = LOCAL_PRINCIPAL_ID
+
+    def __post_init__(self) -> None:
+        if self.channel not in KNOWN_CHANNELS:
+            raise ValueError(f"kanal tidak dikenal: {self.channel}")
+
+
+DESKTOP = Principal(CHANNEL_DESKTOP)
+
+
+class ChannelLayer:
+    def __init__(self, run_manager: Optional[RunManager] = None) -> None:
+        self.runs = run_manager or default_manager
+
+    # --- memulai tugas ---------------------------------------------------------------------------------------------
+
+    async def start_chat(self, principal: Principal, prepared: dict[str, Any]) -> Run:
+        """Mulai giliran chat dari hasil ``_prepare_chat_stream``. Incognito/side chat tidak pernah disimpan."""
+        from chat_pipeline.stream_response import _stream_chat_response
+
+        return await self.runs.start(
+            "chat",
+            _stream_chat_response(**prepared),
+            conversation_id=(prepared.get("conversation") or {}).get("id"),
+            persistent=not (prepared.get("incognito") or prepared.get("side_chat_mode")),
+            channel=principal.channel,
+        )
+
+    async def receive_message(
+        self,
+        principal: Principal,
+        text: str,
+        *,
+        files: Sequence[Any] = (),
+        conversation_id: Optional[str] = None,
+        incognito: bool = False,
+        user_name: str = "Pengguna",
+        protocol: Optional[str] = "2",
+    ) -> Run:
+        """Pesan masuk dari kanal mana pun (tanpa HTTP): siapkan konteks lalu jalankan sebagai tugas."""
+        from chat_pipeline.stream_response import _prepare_chat_stream
+
+        prepared = await asyncio.to_thread(
+            _prepare_chat_stream,
+            message=text,
+            conversation_id=conversation_id,
+            incognito="true" if incognito else "false",
+            history="[]",
+            files=list(files),
+            file_url=None,
+            file_references=None,
+            user_name=user_name,
+            repair_hint=None,
+            x_response_protocol=protocol,
+        )
+        return await self.start_chat(principal, prepared)
+
+    async def start_resume(self, principal: Principal, pending: dict[str, Any], answers: list[dict], protocol_version: int) -> Run:
+        from chat_pipeline.resume_response import _stream_ask_user_response
+
+        return await self.runs.start(
+            "resume",
+            _stream_ask_user_response(pending=pending, answers=answers, protocol_version=protocol_version),
+            conversation_id=pending.get("conversation_id"),
+            channel=principal.channel,
+        )
+
+    # --- mengikuti dan menghentikan --------------------------------------------------------------------------------
+
+    def subscribe(self, run_id: str, after: int = 0) -> AsyncIterator[str]:
+        return self.runs.subscribe(run_id, after)
+
+    def stop(self, run_id: str) -> bool:
+        return self.runs.stop(run_id)
+
+    # --- persetujuan -----------------------------------------------------------------------------------------------
+
+    async def pending_approval(self, conversation_id: str) -> Optional[dict[str, Any]]:
+        """Pertanyaan/persetujuan yang menunggu di percakapan (bentuk publik, tanpa state privat), atau None."""
+        from routers.chat_resume import _read_pending_question
+
+        result = await asyncio.to_thread(_read_pending_question, conversation_id)
+        return result.get("pending_question")
+
+    async def answer_approval(self, principal: Principal, pending_id: str, answers: list[dict], protocol: Optional[str] = "2") -> Run:
+        """Jawab persetujuan dari kanal mana pun dan lanjutkan tugas yang dijeda."""
+        from chat_pipeline.resume_response import _prepare_ask_user_response
+        from response_segments import negotiate_protocol
+        from schemas import AskUserQuestionResponseRequest
+
+        body = AskUserQuestionResponseRequest(pending_id=pending_id, answers=answers)
+        pending = await asyncio.to_thread(_prepare_ask_user_response, body)
+        return await self.start_resume(principal, pending, [a.model_dump() for a in body.answers], negotiate_protocol(protocol))
+
+
+layer = ChannelLayer()

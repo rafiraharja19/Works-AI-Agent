@@ -48,6 +48,15 @@ logger = logging.getLogger(__name__)
 # CLIENT
 # ============================================================
 
+def max_tool_iterations() -> int:
+    """Anggaran langkah tool per giliran: env ``AGENT_MAX_TOOL_STEPS`` (1-50), default ``MAX_TOOL_ITERATIONS``."""
+    try:
+        value = int(os.getenv("AGENT_MAX_TOOL_STEPS", ""))
+    except ValueError:
+        return MAX_TOOL_ITERATIONS
+    return min(max(value, 1), 50)
+
+
 def _env_positive_int(name: str, default: int) -> int:
     try:
         value: int = int(os.getenv(name, default))
@@ -80,7 +89,7 @@ FALLBACK_MODELS = [
     "gemini-3.5-flash-lite",
 ]
 
-MAX_TOOL_ITERATIONS = 4
+MAX_TOOL_ITERATIONS = 4  # default anggaran langkah; ditimpa env AGENT_MAX_TOOL_STEPS lewat max_tool_iterations()
 # Phase 287: giliran yang hanya memanggil tool render valid setelah menulis sebanyak ini dianggap selesai (tanpa lanjutan).
 RENDER_FINAL_MIN_CHARS = 400
 
@@ -690,7 +699,7 @@ def _run_agentic_loop(
     recovery = RecoveryState(model, fallback_model, transient_retries, patient_window_seconds)
     render_failures: dict[str, int] = {}
 
-    for iteration in range(MAX_TOOL_ITERATIONS):
+    for iteration in range(max_tool_iterations()):
         recovery.new_call()
         function_calls: list[dict] = []
         model_parts: list[dict] = []

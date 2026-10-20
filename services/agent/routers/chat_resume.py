@@ -1,7 +1,7 @@
 """Endpoint lanjutan ask_user_question: `POST /api/chat/ask-user-response` (Phase 266)."""
 
 import asyncio
-from chat_pipeline.resume_response import _prepare_ask_user_response, _stream_ask_user_response
+from chat_pipeline.resume_response import _prepare_ask_user_response
 from fastapi import APIRouter, Header, HTTPException
 from conversations import get_active_path, get_or_create_conversation
 from pending_tool_calls import load_conversation_pending_question, public_pending_question
@@ -9,6 +9,7 @@ from tree_mode import enabled as tree_mode_enabled
 from fastapi.responses import StreamingResponse
 from schemas import AskUserQuestionResponseRequest
 from response_segments import negotiate_protocol
+from channels import DESKTOP, layer
 
 router = APIRouter()
 
@@ -42,16 +43,19 @@ async def chat_ask_user_response(
 
     pending = await asyncio.to_thread(_prepare_ask_user_response, body)
 
+    run = await layer.start_resume(
+        DESKTOP,
+        pending,
+        [answer.model_dump() for answer in body.answers],
+        negotiate_protocol(x_response_protocol),
+    )
     return StreamingResponse(
-        _stream_ask_user_response(
-            pending=pending,
-            answers=[answer.model_dump() for answer in body.answers],
-            protocol_version=negotiate_protocol(x_response_protocol),
-        ),
+        layer.subscribe(run.id),
         media_type="text/event-stream",
         headers={
             "Cache-Control": "no-cache",
             "X-Accel-Buffering": "no",
             "Connection": "keep-alive",
+            "X-Task-Id": run.id,
         },
     )

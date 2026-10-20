@@ -52,6 +52,8 @@ class RouterTestCase(unittest.TestCase):
     def setUp(self):
         db.reset(":memory:")
         self.addCleanup(db.close)
+        provider_router.invalidate_role_cache()
+        self.addCleanup(provider_router.invalidate_role_cache)
         self.fake = FakeGeminiModels()
         original = gemini_client.client
         gemini_client.client = SimpleNamespace(models=self.fake)
@@ -134,7 +136,7 @@ class RoleRouteTests(RouterTestCase):
         self.assertEqual(provider_router.model_capabilities("tidak-ada"), {})
 
 
-class RoleOverrideTests(RouterTestCase):
+class RoleOverrideTests(RouterTestCase, unittest.IsolatedAsyncioTestCase):
     def route(self):
         from schemas import RouteResult
 
@@ -143,6 +145,18 @@ class RoleOverrideTests(RouterTestCase):
     def test_no_role_route_keeps_registry_route(self):
         route = self.route()
         self.assertIs(provider_router.apply_role_override(route), route)
+
+    async def test_async_override_uses_a_short_lived_snapshot(self):
+        provider_router.upsert_provider("groq", "openai_compat", "Groq", base_url="https://g")
+        provider_router.upsert_model("groq-a", "groq")
+        route = self.route()
+        self.assertIs(await provider_router.apply_role_override_async(route), route)  # belum ada rute peran
+        provider_router.set_role_route("agent_step", ["groq-a"])  # menulis = membuang snapshot
+        self.assertEqual((await provider_router.apply_role_override_async(route)).model, "groq-a")
+        db.execute("DELETE FROM role_routes")  # tanpa invalidasi: snapshot segar dipakai tanpa menyentuh DB
+        self.assertEqual((await provider_router.apply_role_override_async(route)).model, "groq-a")
+        provider_router.invalidate_role_cache()
+        self.assertIs(await provider_router.apply_role_override_async(route), route)
 
     def test_role_route_replaces_models_and_clamps_output_budget(self):
         provider_router.upsert_provider("groq", "openai_compat", "Groq", base_url="https://g")

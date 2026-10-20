@@ -33,6 +33,8 @@ from local_access import LocalAccessMiddleware, configured_token, disabled as lo
 from memory_routes import router as memory_router
 from request_context import RequestIdMiddleware, install_log_record_factory
 from storage_utils import purge_incognito_images
+from run_manager import manager as run_manager, task_retention_days
+from store import tasks as task_store
 from store.maintenance import sweep_orphan_blobs
 from routers.chat_actions import router as chat_actions_router
 from routers.chat_resume import router as chat_resume_router
@@ -44,6 +46,7 @@ from routers.health import router as health_router
 from routers.reminders import router as reminders_router
 from routers.side_chat import router as side_chat_router
 from routers.research import router as research_router
+from routers.tasks import router as tasks_router
 from routers.tts import router as tts_router
 from upload_limits import BodySizeLimitMiddleware, UploadSizeLimitMiddleware
 
@@ -99,6 +102,9 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         await asyncio.to_thread(purge_incognito_images)
         # Blob tanpa baris DB (percakapan/lampiran sudah dihapus) disapu sekali per start, setelah masa tenggang.
         await asyncio.to_thread(sweep_orphan_blobs)
+        # Tugas agent yang masih 'running' dari proses sebelumnya tidak bisa dilanjutkan; tandai, lalu buang log lama.
+        await asyncio.to_thread(task_store.mark_interrupted)
+        await asyncio.to_thread(task_store.purge_older_than, task_retention_days())
 
         if ai_status_sweep_enabled():
             app.state.ai_status_sweeper = asyncio.create_task(stale_sweeper_loop())
@@ -117,6 +123,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         for task in tasks:
             task.cancel()
         await asyncio.gather(*tasks, return_exceptions=True)
+        await run_manager.shutdown()
         io_pool.shutdown(wait=False)
 
 
@@ -145,6 +152,7 @@ app.include_router(exports_router)
 app.include_router(files_router)
 app.include_router(reminders_router)
 app.include_router(research_router)
+app.include_router(tasks_router)
 
 
 # ============================================================

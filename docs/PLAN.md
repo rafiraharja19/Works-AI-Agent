@@ -24,7 +24,7 @@ Satu-satunya sumber **status dan tugas**. Alasan keputusan dan arsitektur ada di
 | 1a | Selesai | Dasar | `services/agent/store/` SQLite, 14 fungsi RPC, Supabase dihapus | 0 | 1866 test lulus |
 | 1b | Selesai | Dasar | Kunci backend + sisa 1a | 1a | Lihat 1b |
 | 2 | Sebagian (lihat 2) | Inti | Provider netral | 1b | Lihat 2 |
-| 3 | Belum | Inti | Run Manager, event, channel layer | 2 | Lihat 3 |
+| 3 | Sebagian (lihat 3) | Inti | Run Manager, event, channel layer | 2 | Lihat 3 |
 | 4 | Belum | Kemampuan | Izin, audit, `Executor`, tool lokal, MCP | 3 | Lihat 4 |
 | 5 | Belum | Kemampuan | Cron, subagent, notifikasi | 4 | Lihat 5 |
 | 6 | Belum | Kemampuan | FTS5 dan memori vektor | 3 | Lihat 6 |
@@ -76,6 +76,7 @@ Catatan: tidak perlu `pyproject.toml`; dependensi tetap di `requirements.lock` (
 - Channel layer (`receive_message`, `send_event`, `request_approval`) dengan kanal `desktop`; persetujuan memakai ulang `pending_tool_calls` + `ActionArtifact`.
 - Klien uji CLI *(baru)* untuk memverifikasi runtime tanpa UI.
 **Tidak termasuk:** tool lokal, izin berlapis, kanal lain.
+**Status (branch `fase-3-run-manager`):** selesai: `run_manager.py` (tugas lepas dari HTTP, log event memori + `agent_events`, `Last-Event-ID`, stop, anggaran waktu, incognito hanya memori, tandai `interrupted` saat start), `channels.py` (`Principal`, `ChannelLayer`), `routers/tasks.py`, `scripts/works_cli.py`, anggaran langkah `AGENT_MAX_TOOL_STEPS`. Sisa: anggaran token per tugas; `request_approval` untuk aksi staged (`/api/chat/action-response`) lewat channel layer (Fase 4); tugas riset belum lewat Run Manager. Rincian: `services/agent/docs/run-manager.md`.
 **Gerbang:** klien diputus saat tugas jalan → tugas selesai, sambung ulang menerima semua event; stop dan anggaran habis menghasilkan status jelas; test chat lama tetap lulus.
 
 ## Fase 4: Izin, audit, `Executor`, tool lokal, MCP

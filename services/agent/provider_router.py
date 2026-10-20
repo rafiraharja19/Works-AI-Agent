@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import dataclasses
 import os
+import time
 from datetime import datetime, timezone
 from typing import Any, Callable, Iterator, Optional
 
@@ -51,6 +52,7 @@ def upsert_provider(
         "api_key_ref = excluded.api_key_ref, enabled = excluded.enabled, daily_request_limit = excluded.daily_request_limit",
         (provider_id, kind, name, base_url, api_key_ref, int(enabled), daily_request_limit),
     )
+    invalidate_role_cache()
 
 
 def upsert_model(model_id: str, provider_id: str, remote_name: Optional[str] = None, capabilities: Optional[dict] = None) -> None:
@@ -60,6 +62,7 @@ def upsert_model(model_id: str, provider_id: str, remote_name: Optional[str] = N
         "capabilities = excluded.capabilities",
         (model_id, provider_id, remote_name or model_id, db.dumps(capabilities or {})),
     )
+    invalidate_role_cache()
 
 
 def set_role_route(role: str, model_ids: list[str]) -> None:
@@ -67,6 +70,33 @@ def set_role_route(role: str, model_ids: list[str]) -> None:
         db.execute("DELETE FROM role_routes WHERE role = ?", (role,))
         for position, model_id in enumerate(model_ids):
             db.execute("INSERT INTO role_routes (role, position, model_id) VALUES (?, ?, ?)", (role, position, model_id))
+    invalidate_role_cache()
+
+
+# Snapshot ``{peran: [model...]}`` berumur pendek: jalur chat (event loop) tidak boleh menunggu kunci DB tiap pesan.
+ROLE_CACHE_SECONDS = 5.0
+_role_cache: Optional[tuple[float, dict[str, list[str]]]] = None
+
+
+def invalidate_role_cache() -> None:
+    global _role_cache
+    _role_cache = None
+
+
+def _load_role_snapshot() -> dict[str, list[str]]:
+    global _role_cache
+    snapshot: dict[str, list[str]] = {}
+    for row in db.rows(
+        "SELECT r.role, r.model_id FROM role_routes r JOIN provider_models m ON m.model_id = r.model_id "
+        "JOIN providers p ON p.id = m.provider_id WHERE p.enabled = 1 ORDER BY r.role, r.position"
+    ):
+        snapshot.setdefault(row["role"], []).append(row["model_id"])
+    _role_cache = (time.monotonic() + ROLE_CACHE_SECONDS, snapshot)
+    return snapshot
+
+
+def role_snapshot_fresh() -> bool:
+    return _role_cache is not None and _role_cache[0] > time.monotonic()
 
 
 def models_for_role(role: str) -> list[str]:
@@ -94,6 +124,19 @@ def apply_role_override(route: Any, role: str = AGENT_STEP_ROLE) -> Any:
     Batas output dijepit ke ``max_output_tokens`` kapabilitas model bila terdata.
     """
     models = models_for_role(role)
+    return _override(route, role, models)
+
+
+async def apply_role_override_async(route: Any, role: str = AGENT_STEP_ROLE) -> Any:
+    """Seperti ``apply_role_override`` tetapi aman dipanggil dari event loop: snapshot segar dibaca tanpa DB, selebihnya di thread."""
+    import asyncio
+
+    if not role_snapshot_fresh():
+        await asyncio.to_thread(_load_role_snapshot)
+    return _override(route, role, list((_role_cache[1] if _role_cache else {}).get(role, [])))
+
+
+def _override(route: Any, role: str, models: list[str]) -> Any:
     if not models:
         return route
     changes: dict[str, Any] = {
