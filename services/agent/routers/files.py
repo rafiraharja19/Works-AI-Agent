@@ -7,6 +7,7 @@ from fastapi.responses import FileResponse
 
 from chat_files import CHAT_FILES_DIRNAME, blob_path
 from storage_utils import AI_GENERATED_DIRNAME
+from store import db
 
 router = APIRouter()
 
@@ -30,5 +31,27 @@ async def get_file(path: str):
     return FileResponse(
         target,
         media_type=media_type,
+        headers={"X-Content-Type-Options": "nosniff", "Content-Security-Policy": "sandbox", "Cache-Control": "private, no-store"},
+    )
+
+
+@router.get("/api/chat-files/{file_id}/content")
+async def get_chat_file_content(file_id: str):
+    """Isi lampiran chat menurut id (UI mengunduh/pratinjau tanpa mengetahui path blob). 404 id tidak dikenal; 410 sudah kedaluwarsa/dihapus."""
+
+    row = db.row("SELECT name, mime_type, storage_path, status FROM chat_files WHERE id = ?", (file_id,))
+    if row is None:
+        raise _NOT_FOUND
+    if row["status"] != "stored" or not row.get("storage_path"):
+        raise HTTPException(status_code=410, detail={"code": "file_expired", "message": "File sudah kedaluwarsa atau dihapus."})
+    try:
+        target = blob_path(row["storage_path"])
+    except ValueError:
+        raise _NOT_FOUND from None
+    if not target.is_file():
+        raise HTTPException(status_code=410, detail={"code": "file_expired", "message": "File sudah kedaluwarsa atau dihapus."})
+    return FileResponse(
+        target,
+        media_type=row.get("mime_type") or mimetypes.guess_type(target.name)[0] or "application/octet-stream",
         headers={"X-Content-Type-Options": "nosniff", "Content-Security-Policy": "sandbox", "Cache-Control": "private, no-store"},
     )

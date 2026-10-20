@@ -71,7 +71,8 @@ Semua endpoint di bawah memakai `Authorization: Bearer <WORKS_API_TOKEN>` (token
 | `DELETE /api/backups/{name}` | Bearer | Hapus satu backup (nama harus `works-YYYYMMDD-HHMMSS[-n].db`) | 401, 404 |
 | `GET /api/settings/budget` | Bearer | Anggaran token per tugas `max_tokens_per_task` (0 = tanpa batas) | 401 |
 | `PUT /api/settings/budget` | Bearer | Ubah anggaran (0-50.000.000); loop tool berhenti dengan pemberitahuan setelah putaran yang membuat total token dilaporkan provider mencapai batas; dicatat di audit | 401, 422 |
-| `GET /api/search` | Bearer | Pencarian teks penuh pesan (FTS5): `?q=`, `?limit=`, `?conversation_id=`; bentuk baris seperti RPC lama + `snippet`, `role` | 401, 422 |
+| `GET /api/chat-files/{file_id}/content` | Bearer | Isi lampiran chat menurut id (Content-Type dari metadata; `nosniff` + CSP sandbox); UI mengunduh/pratinjau lewat sini | 401, 404 (id tak dikenal / path di luar folder files), 410 (`file_expired`: kedaluwarsa/dihapus/blob hilang) |
+| `GET /api/search` | Bearer | Pencarian teks penuh pesan (FTS5): `?q=`, `?limit=`, `?conversation_id=`; bentuk baris seperti RPC lama + `snippet`, `role`, `archived` | 401, 422 |
 | `GET /api/memories` | Bearer | Daftar memori agent (`?limit=`, `?offset=`, `?kind=`) + total | 401 |
 | `GET /api/memories/search` | Bearer | Cari memori (FTS + vektor), tanpa menaikkan pemakaian | 401, 422 |
 | `POST /api/memories` | Bearer | Tambah memori manual (`content`, `kind`, `importance`; sumber `user`) | 400, 401, 422 |

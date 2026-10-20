@@ -29,6 +29,7 @@ EXPECTED_OPERATIONS = [
     ["GET", "/api/backups", "get_backups_api_backups_get"],
     ["POST", "/api/backups", "post_backup_api_backups_post"],
     ["DELETE", "/api/backups/{name}", "remove_backup_api_backups__name__delete"],
+    ["GET", "/api/chat-files/{file_id}/content", "get_chat_file_content_api_chat_files__file_id__content_get"],
     ["POST", "/api/chat/action-response", "chat_action_response_api_chat_action_response_post"],
     ["POST", "/api/chat/ask-user-response", "chat_ask_user_response_api_chat_ask_user_response_post"],
     ["POST", "/api/chat/stream", "chat_stream_api_chat_stream_post"],
@@ -152,7 +153,7 @@ EXPECTED_OPERATIONS = [
 # Phase 282-FE2: pending-question GET; existing operations hash unchanged when excluded.
 # Phase 283-FE menambah discovery GET riset. Hash dibangkitkan ulang dari
 # main.app.openapi() dengan seluruh client layanan dimock pada gate offline.
-EXPECTED_CONTRACT_SHA256 = "68264f9869980c71573e49bb1e65800da66b71e4f3a816c37b20836e2306f1e0"  # Fase 3: + /api/tasks*
+EXPECTED_CONTRACT_SHA256 = "2783fd799ffdbbb5fa963e4b5ed329023def5bc3de4d80b165f48435820e3c5e"  # Fase 3: + /api/tasks*
 # Urutan terdaftar = dari paling LUAR ke paling DALAM (RequestId paling luar sejak Phase 272; CORS tepat di dalamnya agar 413 tetap berheader CORS).
 EXPECTED_MIDDLEWARE = ["RequestIdMiddleware", "CORSMiddleware", "LocalAccessMiddleware", "BodySizeLimitMiddleware", "UploadSizeLimitMiddleware"]
 

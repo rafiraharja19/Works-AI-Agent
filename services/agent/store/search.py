@@ -31,7 +31,7 @@ def search_messages(query: str, limit: int = 20, conversation_id: Optional[str] 
         return []
     limit = min(max(int(limit), 1), MAX_LIMIT)
     sql = (
-        "SELECT m.conversation_id, m.id AS message_id, c.title, m.content, -bm25(messages_fts) AS rank, m.created_at, m.role, "
+        "SELECT m.conversation_id, m.id AS message_id, c.title, m.content, -bm25(messages_fts) AS rank, m.created_at, m.role, c.archived AS archived, "
         f"snippet(messages_fts, 0, '[', ']', '…', {SNIPPET_TOKENS}) AS snippet "
         "FROM messages_fts JOIN messages m ON m.rowid = messages_fts.rowid JOIN conversations c ON c.id = m.conversation_id "
         "WHERE messages_fts MATCH ?"
