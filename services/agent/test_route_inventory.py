@@ -29,8 +29,21 @@ EXPECTED_OPERATIONS = [
     ["POST", "/api/chat/action-response", "chat_action_response_api_chat_action_response_post"],
     ["POST", "/api/chat/ask-user-response", "chat_ask_user_response_api_chat_ask_user_response_post"],
     ["POST", "/api/chat/stream", "chat_stream_api_chat_stream_post"],
+    ["DELETE", "/api/conversations", "delete_all_api_conversations_delete"],
+    ["GET", "/api/conversations", "list_conversations_api_conversations_get"],
+    ["POST", "/api/conversations", "create_conversation_api_conversations_post"],
+    ["POST", "/api/conversations/archive-all", "archive_all_api_conversations_archive_all_post"],
+    ["GET", "/api/conversations/latest", "latest_conversation_api_conversations_latest_get"],
+    ["GET", "/api/conversations/titles", "search_titles_api_conversations_titles_get"],
+    ["DELETE", "/api/conversations/{conversation_id}", "delete_conversation_api_conversations__conversation_id__delete"],
+    ["GET", "/api/conversations/{conversation_id}", "read_conversation_api_conversations__conversation_id__get"],
+    ["PATCH", "/api/conversations/{conversation_id}", "patch_conversation_api_conversations__conversation_id__patch"],
     ["POST", "/api/conversations/{conversation_id}/active-branch", "activate_branch_api_conversations__conversation_id__active_branch_post"],
+    ["GET", "/api/conversations/{conversation_id}/active-path", "active_path_api_conversations__conversation_id__active_path_get"],
+    ["POST", "/api/conversations/{conversation_id}/archive", "archive_conversation_api_conversations__conversation_id__archive_post"],
     ["POST", "/api/conversations/{conversation_id}/fork", "fork_branch_api_conversations__conversation_id__fork_post"],
+    ["DELETE", "/api/conversations/{conversation_id}/messages", "delete_messages_from_api_conversations__conversation_id__messages_delete"],
+    ["GET", "/api/conversations/{conversation_id}/messages", "list_messages_api_conversations__conversation_id__messages_get"],
     ["GET", "/api/conversations/{conversation_id}/pending-question", "conversation_pending_question_api_conversations__conversation_id__pending_question_get"],
     ["DELETE", "/api/conversations/{conversation_id}/side-chat", "unpin_side_chat_api_conversations__conversation_id__side_chat_delete"],
     ["GET", "/api/conversations/{conversation_id}/side-chat", "read_side_chat_api_conversations__conversation_id__side_chat_get"],
@@ -112,7 +125,7 @@ EXPECTED_OPERATIONS = [
 # Phase 282-FE2: pending-question GET; existing operations hash unchanged when excluded.
 # Phase 283-FE menambah discovery GET riset. Hash dibangkitkan ulang dari
 # main.app.openapi() dengan seluruh client layanan dimock pada gate offline.
-EXPECTED_CONTRACT_SHA256 = "be60bd2a9ab487783da79ee264483700f62570829fe2bc22f82b6af077bad387"  # Integrasi fase 1-7 (+ /api/subagents/tool-warnings, /api/secrets)
+EXPECTED_CONTRACT_SHA256 = "4899f2d556b1511b01a94e5431f24ded4b7608374c47053d3246ad57a68e2a3c"  # Fase 8-API-1: + /api/conversations*
 # Urutan terdaftar = dari paling LUAR ke paling DALAM (RequestId paling luar sejak Phase 272; CORS tepat di dalamnya agar 413 tetap berheader CORS).
 EXPECTED_MIDDLEWARE = ["RequestIdMiddleware", "CORSMiddleware", "LocalAccessMiddleware", "BodySizeLimitMiddleware", "UploadSizeLimitMiddleware"]
 

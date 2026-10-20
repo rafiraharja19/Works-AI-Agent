@@ -47,6 +47,7 @@ from routers.chat_actions import router as chat_actions_router
 from routers.chat_resume import router as chat_resume_router
 from routers.chat_stream import router as chat_stream_router
 from routers.conversation_tree import router as conversation_tree_router
+from routers.conversations import router as conversations_router
 from routers.exports import router as exports_router
 from routers.files import router as files_router
 from routers.health import router as health_router
@@ -175,6 +176,7 @@ app = FastAPI(
 app.include_router(memory_router)
 app.include_router(chat_resume_router)
 app.include_router(chat_stream_router)
+app.include_router(conversations_router)
 app.include_router(conversation_tree_router)
 app.include_router(side_chat_router)
 app.include_router(chat_actions_router)

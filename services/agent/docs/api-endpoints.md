@@ -31,6 +31,19 @@ Semua endpoint di bawah memakai `Authorization: Bearer <WORKS_API_TOKEN>` (token
 | `POST /api/mcp/servers/{server_id}/approve` | Bearer | Setujui pemasangan lalu sambungkan | 401, 404 |
 | `POST /api/mcp/servers/{server_id}/deny` | Bearer | Tolak dan putus | 401, 404 |
 | `DELETE /api/mcp/servers/{server_id}` | Bearer | Hapus server MCP | 401, 404 |
+| `GET /api/conversations` | Bearer | Daftar percakapan: `?archived=` (bawaan false), `?q=` (judul, tanpa huruf besar/kecil), `?limit=` (1-100, bawaan 30), `?offset=`; urut `updated_at` lalu `id` menurun; `has_more` | 401, 422 |
+| `GET /api/conversations/latest` | Bearer | Percakapan tidak terarsip dengan pesan terbaru, atau `null` | 401 |
+| `GET /api/conversations/titles` | Bearer | Cari judul di semua percakapan (termasuk arsip): `?q=`, `?limit=` | 401, 422 |
+| `POST /api/conversations/archive-all` | Bearer | Arsip/pulihkan semua (`archived`); `pinned` tidak berubah; mengembalikan jumlah yang diubah | 401, 422 |
+| `DELETE /api/conversations` | Bearer | Hapus SEMUA percakapan; wajib `?confirm=all` | 400 (`confirm_required`), 401 |
+| `POST /api/conversations` | Bearer | Buat percakapan kosong | 401 |
+| `GET /api/conversations/{conversation_id}` | Bearer | Satu percakapan (semua kolom) | 401, 404 |
+| `PATCH /api/conversations/{conversation_id}` | Bearer | Ubah `title` (dipangkas 300 karakter, `null` mengosongkan), `pinned`, `unread`; kunci lain ditolak | 401, 404, 422 |
+| `POST /api/conversations/{conversation_id}/archive` | Bearer | Arsip/pulihkan; `expected_updated_at` + `expected_archived` opsional = compare-and-set (undo tidak menimpa perubahan baru) | 401, 404, 409 (`archive_conflict`), 422 |
+| `DELETE /api/conversations/{conversation_id}` | Bearer | Hapus percakapan beserta pesannya | 401, 404 |
+| `GET /api/conversations/{conversation_id}/messages` | Bearer | Semua pesan (semua cabang), tertua dulu | 401, 404 |
+| `GET /api/conversations/{conversation_id}/active-path` | Bearer | Pesan jalur cabang aktif (akar -> daun) dengan `sibling_index`/`sibling_count`, plus `active_leaf_id` | 401, 404 |
+| `DELETE /api/conversations/{conversation_id}/messages` | Bearer | Hapus pesan mulai `?from_created_at=` (inklusif), untuk edit/ulang pesan; mengembalikan jumlah | 401, 404, 422 |
 | `GET /api/search` | Bearer | Pencarian teks penuh pesan (FTS5): `?q=`, `?limit=`, `?conversation_id=`; bentuk baris seperti RPC lama + `snippet`, `role` | 401, 422 |
 | `GET /api/memories` | Bearer | Daftar memori agent (`?limit=`, `?offset=`, `?kind=`) + total | 401 |
 | `GET /api/memories/search` | Bearer | Cari memori (FTS + vektor), tanpa menaikkan pemakaian | 401, 422 |
