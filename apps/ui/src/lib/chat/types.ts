@@ -1,5 +1,4 @@
 import type { ResponseOutline } from "./outline";
-import type { Reminder } from "../reminders";
 import type { AttachmentIssue } from "../upload-limits";
 import type { ResponseSegment } from "../chat-segments";
 import type { ResponseVersion, StreamStatus } from "../stream-status";
@@ -48,7 +47,6 @@ export type ChatMessage = {
   renderKey?: string;
   role: "user" | "bot";
   text: string;
-  results?: Reminder[];
   error?: boolean;
   suggestions?: FileSuggestion[];
   /** Rekomendasi lanjutan sementara dari ekor stream; tidak dipersistenkan. */

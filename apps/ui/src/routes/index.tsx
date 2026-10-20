@@ -44,6 +44,7 @@ function StatusPage() {
     event.preventDefault();
     saveConnection({ apiBase: base.trim(), token: token.trim() || null });
     void queryClient.invalidateQueries();
+    window.location.reload(); // alamat/token dibaca saat modul chat dimuat
   }
 
   const backend = health.isSuccess ? "online" : health.isPending ? "checking" : "offline";
@@ -97,6 +98,7 @@ function StatusPage() {
               onClick={() => {
                 clearConnection();
                 setToken("");
+                window.location.reload();
               }}
             >
               Forget

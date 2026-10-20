@@ -10,7 +10,6 @@ import {
   segmentsForMessage,
   type ResponseSegment,
 } from "@/lib/chat-segments";
-import { useVisualEvents } from "@/lib/visual-events";
 
 type ActionResult = {
   ok: boolean;
@@ -95,7 +94,6 @@ export function ChatSegmentList({
   onRespondToAction: (decisions: ActionDecisionInput[]) => Promise<ActionResult>;
 }) {
   const { t } = useI18n();
-  const track = useVisualEvents(message.id);
   const segments = segmentsForMessage(message);
   const lastMarkdownIndex = segments.reduce(
     (last, segment, index) => (segment.type === "markdown" ? index : last),
@@ -180,16 +178,6 @@ export function ChatSegmentList({
           >
             <VisualBoundary
               fallback={fallback}
-              onError={() =>
-                track(
-                  typeof artifact.type === "string" && artifact.type ? artifact.type : "other",
-                  "render_error",
-                  {
-                    detail: "boundary",
-                    key: segment.id,
-                  },
-                )
-              }
             >
               <ChatArtifactBlock
                 artifact={artifact}

@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { appSupabase } from "@/lib/db/app-supabase";
+import { apiJson } from "@/lib/api";
 
 /** Keputusan akhir satu operasi, berbentuk sama dengan hasil `/api/chat/action-response`. */
 export type StoredActionDecision = {
@@ -8,7 +8,6 @@ export type StoredActionDecision = {
 };
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const FINAL_STATUSES = new Set(["applied", "rejected", "failed"]);
 
 export function actionDecisionsQueryKey(messageId: string | undefined) {
   return ["action_decisions", messageId] as const;
@@ -26,20 +25,14 @@ export function useActionDecisions(messageId: string | undefined) {
     enabled: typeof messageId === "string" && UUID_PATTERN.test(messageId),
     retry: false,
     queryFn: async (): Promise<Record<string, StoredActionDecision>> => {
-      const { data, error } = await appSupabase
-        .from("action_decisions")
-        .select("op_id, status, detail")
-        .eq("message_id", messageId as string);
-      if (error) return {};
-      const decisions: Record<string, StoredActionDecision> = {};
-      for (const row of data ?? []) {
-        if (!FINAL_STATUSES.has(row.status)) continue;
-        decisions[row.op_id] = {
-          status: row.status as StoredActionDecision["status"],
-          detail: row.detail ?? undefined,
-        };
+      try {
+        const body = await apiJson<{ decisions: Record<string, StoredActionDecision> }>(
+          `/api/messages/${encodeURIComponent(messageId as string)}/action-decisions`,
+        );
+        return body.decisions;
+      } catch {
+        return {};
       }
-      return decisions;
     },
   });
 }

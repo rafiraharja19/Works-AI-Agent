@@ -1,10 +1,6 @@
 import { useEffect } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { categoryKeys, categoryMeta } from "@/lib/works-data";
-import { remindersQuery, searchReminders } from "@/lib/reminders";
 import { useI18n } from "@/lib/i18n";
 import { MAX_FILES_PER_MESSAGE } from "@/lib/upload-limits";
-import { useAuth } from "@/lib/auth-context";
 import { researchSession, useResearchSession } from "./research/session";
 import { EMPTY_RESEARCH_STATE } from "./research/controller";
 import {
@@ -29,13 +25,12 @@ import {
   refreshResearchConversation,
 } from "@/lib/chat-store";
 
-export const chatSuggestions = [...categoryKeys.map((c) => categoryMeta[c].keyword), "!semua"];
+/** Satu pengguna lokal: penanda tetap untuk sesi riset. */
+const LOCAL_USER = "local";
 
 /** Shared chat behaviour for the full-page bot and the floating widget. */
 export function useWorksChat() {
   const { t } = useI18n();
-  const { user, profile } = useAuth();
-  const { data: events = [] } = useQuery(remindersQuery);
   const {
     messages,
     conversations,
@@ -52,7 +47,7 @@ export function useWorksChat() {
     fileReferences,
   } = useChatStore();
   const researchSnapshot = useResearchSession();
-  const research = researchSession.matches(user?.id, conversationId, incognito)
+  const research = researchSession.matches(LOCAL_USER, conversationId, incognito)
     ? researchSnapshot
     : EMPTY_RESEARCH_STATE;
   const researchBusy = researchSession.isBusy(conversationId);
@@ -66,7 +61,7 @@ export function useWorksChat() {
     attachments.length > 0 ||
     fileReferences.length > 0;
 
-  const researchUserId = user?.id;
+  const researchUserId = LOCAL_USER;
   useEffect(() => {
     researchSession.setContext(
       researchUserId ? { userId: researchUserId, conversationId, incognito } : null,
@@ -83,7 +78,7 @@ export function useWorksChat() {
     void initChat();
   }, []);
 
-  const userName = profile?.full_name?.trim() || user?.email || t("common.student");
+  const userName = t("common.student");
 
   useEffect(() => {
     setUploadErrorMessages({
@@ -94,22 +89,11 @@ export function useWorksChat() {
     });
   }, [t]);
 
-  const localAnswer = (raw: string) => {
-    const q = raw.trim();
-    if (!q.startsWith("!")) return null;
-    const results = searchReminders(q, events);
-    if (results.length === 0) {
-      return { text: t("bot.noResult", { q, list: chatSuggestions.join(", ") }) };
-    }
-    return { text: t("bot.found", { n: results.length, q }), results };
-  };
-
   const send = (raw: string) => {
     return sendChatMessage({
       text: raw,
       userName,
       errorText: t("bot.error"),
-      localAnswer: () => localAnswer(raw),
     });
   };
 
@@ -118,7 +102,6 @@ export function useWorksChat() {
       messageId,
       userName,
       errorText: t("bot.error"),
-      localAnswer,
     });
 
   const repairDiagram = (messageId: string, failedCode: string, error?: string) =>
@@ -130,7 +113,6 @@ export function useWorksChat() {
       newText,
       userName,
       errorText: t("bot.error"),
-      localAnswer,
     });
 
   const canEditMessage = (messageId: string) => {

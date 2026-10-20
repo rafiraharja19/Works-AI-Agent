@@ -13,7 +13,6 @@ import {
   removeConversation,
   useChatStore,
 } from "@/lib/chat-store";
-import { useAuth } from "@/lib/auth-context";
 import { useI18n } from "@/lib/i18n";
 
 export type ArchiveServices = {
@@ -43,7 +42,6 @@ export function ChatArchiveDialog({
   services?: ArchiveServices;
 }) {
   const { t } = useI18n();
-  const { user } = useAuth();
   const { archiveRevision, conversationId, liveConversationIds } = useChatStore();
   const [query, setQuery] = useState("");
   const [rows, setRows] = useState<ConversationRow[]>([]);
@@ -55,8 +53,7 @@ export function ChatArchiveDialog({
   const [reload, setReload] = useState(0);
   const [bulkTarget, setBulkTarget] = useState<boolean | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ConversationRow | null>(null);
-  const owner = useRef(user?.id);
-  owner.current = user?.id;
+  const owner = useRef("local");
   useEffect(() => {
     setOffset(0);
     setRows([]);
@@ -64,7 +61,7 @@ export function ChatArchiveDialog({
     setDeleteTarget(null);
     setBulkTarget(null);
     setBusy(false);
-  }, [open, user?.id]);
+  }, [open]);
   useEffect(() => {
     setOffset(0);
     setReload((value) => value + 1);
@@ -100,7 +97,7 @@ export function ChatArchiveDialog({
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [open, query, offset, reload, services, user?.id]);
+  }, [open, query, offset, reload, services]);
   const refresh = () => {
     setOffset(0);
     setReload((value) => value + 1);

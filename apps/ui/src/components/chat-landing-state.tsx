@@ -1,19 +1,12 @@
-import { useEffect, useMemo, useState } from "react";
-import { addDays } from "date-fns";
-import { useQuery } from "@tanstack/react-query";
-import { CalendarClock } from "lucide-react";
+import { useEffect, useState } from "react";
 import { useI18n } from "@/lib/i18n";
-import { useAuth } from "@/lib/auth-context";
 import { useWorksChat } from "@/lib/use-works-chat";
 import { ChatComposer } from "@/components/chat-composer";
 import { ChatResearchProgress } from "@/components/chat-research-progress";
 import { researchSession } from "@/lib/research/session";
-import { remindersQuery, isReminderVisible } from "@/lib/reminders";
-import { completionsQuery } from "@/lib/completions";
 
 export function ChatLandingState() {
   const { t } = useI18n();
-  const { user, profile } = useAuth();
   const {
     send,
     pending,
@@ -32,21 +25,6 @@ export function ChatLandingState() {
     t("bot.landingPlaceholderGreeting"),
     t("bot.landingPlaceholderExam"),
   ];
-  const firstName = profile?.full_name?.trim().split(/\s+/)[0];
-  const { data: events = [] } = useQuery(remindersQuery);
-  const { data: completions = [] } = useQuery(completionsQuery(user?.id));
-  const dueThisWeekCount = useMemo(() => {
-    const now = new Date();
-    const weekAhead = addDays(now, 7);
-    const completedIds = new Set(completions.map((c) => c.reminder_id));
-    return events.filter((event) => {
-      if (completedIds.has(event.id)) return false;
-      if (!isReminderVisible(event, now)) return false;
-      const at = new Date(event.at);
-      return at >= now && at <= weekAhead;
-    }).length;
-  }, [events, completions]);
-
   useEffect(() => {
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     let interval: number | undefined;
@@ -74,9 +52,7 @@ export function ChatLandingState() {
   return (
     <div className="flex w-full max-w-3xl flex-col items-center justify-center gap-6 px-3 py-12 text-center sm:px-6 sm:py-16">
       <h1 className="font-display text-2xl font-bold text-foreground sm:text-3xl">
-        {firstName
-          ? t("bot.landingGreeting", { name: firstName })
-          : t("bot.landingGreetingNeutral")}
+        {t("bot.landingGreetingNeutral")}
       </h1>
 
       <ChatResearchProgress
@@ -118,25 +94,12 @@ export function ChatLandingState() {
         </section>
       </div>
 
-      {dueThisWeekCount > 0 && (
-        <button
-          type="button"
-          onClick={() => void send(t("bot.proactivePlanPrompt"))}
-          className="flex min-h-10 items-center gap-2 rounded-lg border border-accent/40 bg-accent/10 px-4 py-2 text-xs font-medium text-accent-link transition-colors hover:bg-accent/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-        >
-          <CalendarClock className="size-3.5" aria-hidden="true" />
-          {t("bot.proactiveDueThisWeek", { n: String(dueThisWeekCount) })}
-        </button>
-      )}
-
       {/* Suggestion chips */}
       <div className="flex flex-wrap justify-center gap-2">
         {[
           t("bot.suggestSchedule"),
           t("bot.suggestTasks"),
           t("bot.suggestPlan"),
-          "!tugas",
-          "!lomba",
         ].map((suggestion, idx) => (
           <button
             key={idx}

@@ -1,0 +1,73 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ApiError, apiFetch, apiJson, getConnection, saveConnection, clearConnection } from "./api";
+
+function memoryStorage() {
+  const data = new Map<string, string>();
+  return {
+    getItem: (key: string) => data.get(key) ?? null,
+    setItem: (key: string, value: string) => void data.set(key, value),
+    removeItem: (key: string) => void data.delete(key),
+  };
+}
+
+beforeEach(() => {
+  vi.stubGlobal("window", { localStorage: memoryStorage() });
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe("getConnection", () => {
+  it("memakai alamat bawaan tanpa token", () => {
+    expect(getConnection()).toEqual({ apiBase: "http://127.0.0.1:8000", token: null });
+  });
+
+  it("window.works (Electron) menang atas localStorage dan membuang garis miring akhir", () => {
+    saveConnection({ apiBase: "http://127.0.0.1:9999", token: "dari-storage" });
+    (window as unknown as { works: unknown }).works = { apiBase: "http://127.0.0.1:7777/", token: "dari-preload" };
+    expect(getConnection()).toEqual({ apiBase: "http://127.0.0.1:7777", token: "dari-preload" });
+  });
+
+  it("saveConnection dan clearConnection bekerja lewat localStorage", () => {
+    saveConnection({ apiBase: "http://127.0.0.1:1234", token: "t" });
+    expect(getConnection()).toEqual({ apiBase: "http://127.0.0.1:1234", token: "t" });
+    clearConnection();
+    expect(getConnection().token).toBeNull();
+  });
+});
+
+describe("apiFetch / apiJson", () => {
+  it("menambahkan header Bearer dan mengirim JSON", async () => {
+    saveConnection({ apiBase: "http://127.0.0.1:8000", token: "rahasia" });
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ ok: true }), { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    const body = await apiJson<{ ok: boolean }>("/api/x", { method: "POST", json: { a: 1 } });
+    expect(body.ok).toBe(true);
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe("http://127.0.0.1:8000/api/x");
+    const headers = new Headers(init.headers);
+    expect(headers.get("Authorization")).toBe("Bearer rahasia");
+    expect(headers.get("Content-Type")).toBe("application/json");
+    expect(init.body).toBe('{"a":1}');
+  });
+
+  it("401 menjadi ApiError unauthorized dan memberi tahu pendengar", async () => {
+    vi.stubGlobal("fetch", async () => new Response(JSON.stringify({ detail: { code: "token_required" } }), { status: 401 }));
+    await expect(apiFetch("/api/x")).rejects.toMatchObject({ kind: "unauthorized", status: 401, code: "token_required" });
+  });
+
+  it("galat HTTP lain membawa status, kode, dan pesan dari detail", async () => {
+    vi.stubGlobal("fetch", async () => new Response(JSON.stringify({ detail: { code: "archive_conflict", message: "berubah" } }), { status: 409 }));
+    const error = await apiFetch("/api/x").catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error).toMatchObject({ kind: "http", status: 409, code: "archive_conflict", message: "berubah" });
+  });
+
+  it("jaringan putus menjadi ApiError offline", async () => {
+    vi.stubGlobal("fetch", async () => {
+      throw new TypeError("Failed to fetch");
+    });
+    await expect(apiFetch("/api/x")).rejects.toMatchObject({ kind: "offline" });
+  });
+});

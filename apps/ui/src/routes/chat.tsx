@@ -64,24 +64,6 @@ function getViewportMode(): ViewportMode {
 }
 
 export const Route = createFileRoute("/chat")({
-  head: () => ({
-    meta: [
-      { title: "Works — Chat AI & Cari Jadwal Kampus" },
-      {
-        name: "description",
-        content:
-          "Chat dengan Works: ketik !tugas, !lomba, atau !seminar untuk menarik detail jadwal kampus, atau tanya apa saja ke asisten AI.",
-      },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-      { property: "og:title", content: "Works — Chat AI & Cari Jadwal Kampus" },
-      { name: "twitter:title", content: "Works — Chat AI & Cari Jadwal Kampus" },
-      {
-        name: "twitter:description",
-        content: "Asisten chat Works untuk menemukan tugas, lomba, dan agenda kampus.",
-      },
-    ],
-  }),
   component: BotPage,
 });
 

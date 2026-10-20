@@ -76,7 +76,7 @@ export function ChatHistorySearchModal({
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSelect?: (id: string, messageId?: string) => Promise<void>;
-  /** Injeksi pencarian untuk fixture dev; produksi memakai Supabase. */
+  /** Injeksi pencarian untuk fixture dev; produksi memakai backend lokal. */
   searchFns?: {
     titles: typeof searchConversationTitles;
     contents: typeof searchMessageContents;

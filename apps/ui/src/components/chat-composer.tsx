@@ -191,7 +191,6 @@ export function ChatComposer({
   const commands: Array<{ label: string; insertText?: string; run?: () => void }> = [
     { label: t("bot.slashCreateReminder"), insertText: t("bot.slashCreateReminderText") },
     { label: t("bot.slashMyReminders"), insertText: t("bot.slashMyRemindersText") },
-    { label: t("bot.slashRoomTasks"), insertText: t("bot.slashRoomTasksText") },
     { label: t("bot.slashExplain"), insertText: t("bot.slashExplainText") },
     ...(onSideChat ? [{ label: t("bot.slashBtw"), run: onSideChat }] : []),
   ];
