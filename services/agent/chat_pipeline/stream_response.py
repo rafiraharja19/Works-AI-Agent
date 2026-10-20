@@ -83,6 +83,7 @@ from schemas import FileContext, ImageArtifact
 from secret_redaction import redact_secrets
 from storage_utils import upload_ai_generated_image
 from tools_ask_user_question import ASK_USER_QUESTION_TOOL
+from tools_local import LOCAL_TOOL, local_tools_available
 from tools_calculator import CALCULATOR_TOOL
 from tools_reminders import PERSONAL_REMINDERS_TOOL
 from tools_web_search import WEB_SEARCH_TOOL
@@ -395,6 +396,8 @@ async def _stream_chat_response(
                 agentic_tools = [WEB_SEARCH_TOOL, CALCULATOR_TOOL]
             elif not incognito:
                 agentic_tools.append(ASK_USER_QUESTION_TOOL)
+                if local_tools_available():
+                    agentic_tools.append(LOCAL_TOOL)  # Fase 4: file/shell lokal; tulis/shell lewat kartu persetujuan
                 if stored_files:
                     agentic_tools.append(OPEN_FILE_TOOL)
             if calc_tool_mode:

@@ -8,6 +8,8 @@ from request_context import provider_call_purpose
 from secret_redaction import redact_secrets
 from calc_tool import CALC_TOOL_NAMES, CalcSession
 from tools_calculator import CALCULATOR_TOOL_NAMES, dispatch_calculator_tool_call
+from tools_local import LOCAL_TOOL_NAMES, dispatch_local_tool_call
+import untrusted
 from tools_reminders import dispatch_tool_call
 from tools_web_search import WebSearchSession, dispatch_web_search_tool_call
 from typing import Optional
@@ -25,7 +27,8 @@ def _make_agentic_dispatcher(user_message: str = "", risk: str = "low", calc_ses
 
     def dispatch(name: str, args: dict):
         if name in WEB_SEARCH_TOOL_NAMES:
-            return session.dispatch(name, args)
+            response, staged = session.dispatch(name, args)
+            return untrusted.mark(response, "web_search"), staged
         if name in CALC_TOOL_NAMES:
             # Tool define_calculation (Calc v2): sesi dibagi antar pass (repair gate) agar model valid tidak hilang.
             return (calc_session or CalcSession()).dispatch(name, args)
@@ -41,6 +44,8 @@ def _dispatch_any_tool_call(name: str, args: dict):
         return dispatch_web_search_tool_call(name, args)
     if name in OPEN_FILE_TOOL_NAMES:
         return dispatch_open_file_tool_call(args)
+    if name in LOCAL_TOOL_NAMES:
+        return dispatch_local_tool_call(name, args)
     return dispatch_tool_call(name, args)
 
 

@@ -26,6 +26,7 @@ from functools import partial
 from dataclasses import dataclass, field
 from typing import Any, Optional
 
+import run_context
 from store import tasks as task_store
 
 logger = logging.getLogger(__name__)
@@ -155,6 +156,7 @@ class RunManager:
 
     async def _drive(self, run: Run, stream: AsyncIterator[str], seconds: float) -> None:
         status, error = "completed", None
+        run_context.set_current(run_context.RunContext(channel=run.channel, task_id=run.id, conversation_id=run.conversation_id))
         try:
             run.started = True
             if run.stop_requested:  # stop datang sebelum tugas sempat berjalan: jangan jalankan generatornya

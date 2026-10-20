@@ -1,0 +1,29 @@
+"""Konteks tugas yang sedang berjalan (kanal, id tugas, percakapan) untuk log audit dan kebijakan izin.
+
+Diisi oleh ``RunManager._drive`` pada ``ContextVar``; thread yang dibuat ``aiter_in_thread`` menyalin konteks itu, sehingga tool
+yang berjalan di dalam generator dapat membacanya tanpa parameter tambahan.
+"""
+
+from __future__ import annotations
+
+from contextvars import ContextVar
+from dataclasses import dataclass
+from typing import Optional
+
+
+@dataclass(frozen=True)
+class RunContext:
+    channel: str = "desktop"
+    task_id: Optional[str] = None
+    conversation_id: Optional[str] = None
+
+
+_current: ContextVar[RunContext] = ContextVar("works_run_context", default=RunContext())
+
+
+def set_current(context: RunContext):
+    return _current.set(context)
+
+
+def current() -> RunContext:
+    return _current.get()

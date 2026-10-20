@@ -863,7 +863,7 @@ def _run_agentic_loop(
         response_parts = []
         render_only, render_all_valid = True, True
 
-        for function_call in function_calls:
+        for call_index, function_call in enumerate(function_calls):
             name = function_call["name"]
             call_args = dict(function_call["args"] or {})
             if name in RENDER_TOOL_NAMES and name not in unavailable_dispatch_names:
@@ -921,6 +921,27 @@ def _run_agentic_loop(
                 name,
                 call_args,
             )
+            approval = function_response.pop("__approval__", None) if isinstance(function_response, dict) else None
+            if approval is not None:
+                # Tool berefek samping (tulis file/shell) butuh persetujuan: jeda dengan kartu ask_user_question. Hasil tool ini diisi
+                # saat resume; panggilan lain di giliran yang sama ditunda agar setiap tool_call tetap punya hasil.
+                slot = len(response_parts)
+                response_parts.append(None)
+                for later in function_calls[call_index + 1:]:
+                    response_parts.append(tool_result_part(later["name"], {"error": "deferred", "message": "Ditunda: menunggu persetujuan tindakan sebelumnya. Panggil ulang bila masih perlu."}))
+                paused_question = approval.pop("question")
+                resumable_state = {
+                    "tool_name": "ask_user_question",
+                    "contents": _json_safe(messages),
+                    "model": model,
+                    "system_instruction": system_instruction,
+                    "ask_round": ask_round,
+                    "max_output_tokens": max_output_tokens,
+                    "fallback_model": recovery.fallback_model if not recovery.fallback_used else None,
+                    "approval": {**approval, "slot": slot, "results": _json_safe(response_parts)},
+                }
+                yield ("__paused__", "ask_user_question", paused_question, resumable_state)
+                return
             yield ("__tool_result__", name, function_response)
             if telemetry:
                 telemetry.record_tool_result()
@@ -1048,9 +1069,19 @@ def resume_agentic_stream(
     """
 
     messages = legacy_contents_to_neutral(resumable_state["contents"])
-    messages.append(
-        message("user", [tool_result_part(resumable_state["tool_name"], function_response)])
-    )
+    approval = resumable_state.get("approval")
+    if approval:
+        # Jeda persetujuan tool lokal: eksekusi (atau tolak) tool yang tertunda, lalu lanjutkan dengan hasilnya.
+        import tools_local
+
+        approved = tools_local.is_approved((function_response or {}).get("answers"))
+        parts = list(approval["results"])
+        parts[approval["slot"]] = tool_result_part(approval["tool"], tools_local.run_approval(approval, approved))
+        messages.append(message("user", parts))
+    else:
+        messages.append(
+            message("user", [tool_result_part(resumable_state["tool_name"], function_response)])
+        )
 
     ask_round = resumable_state.get("ask_round", 0)
     effective_max_output_tokens = (

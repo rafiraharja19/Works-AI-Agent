@@ -49,6 +49,9 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 | `permissions.py` | Kebijakan izin tool (Fase 4): tingkat `read`/`write`/`exec`, keputusan per kanal, `resolve_path` terbatas pada folder yang diizinkan | [tools-and-permissions.md](tools-and-permissions.md) |
 | `executor.py` | `Executor`: `HostExecutor` (timeout, batas keluaran, env minimal) dan `DockerExecutor` (kontainer dikeraskan, argv diperiksa `hardening_problems`) | [tools-and-permissions.md](tools-and-permissions.md) |
 | `store/audit.py` | `audit_log` append-only dan `allowed_folders` | [tools-and-permissions.md](tools-and-permissions.md) |
+| `tools_local.py` | Tool lokal `list_dir`/`read_file` (otomatis), `write_file`/`run_shell` (lewat persetujuan); `run_approval` mengeksekusi setelah disetujui; semua keputusan masuk `audit_log` | [tools-and-permissions.md](tools-and-permissions.md) |
+| `untrusted.py` | `mark()`: menandai hasil tool bermuatan luar sebagai data tidak tepercaya | [tools-and-permissions.md](tools-and-permissions.md) |
+| `run_context.py` | `RunContext` (kanal, id tugas, percakapan) pada ContextVar, diisi Run Manager, dibaca tool/audit | [run-manager.md](run-manager.md) |
 | `store/maintenance.py` | Backup konsisten `VACUUM INTO` dan penyapu blob yatim di `files/` (jalan sekali saat start, dengan masa tenggang) | [database.md](database.md) |
 | `providers/base.py` | Antarmuka `ProviderAdapter` (`stream`, `generate`), `TurnRequest`, `Delta`, `GenerateResult`, mode tool (`auto`/`none`/`any`) | [providers.md](providers.md) |
 | `providers/messages.py` | Pesan netral (dict JSON: `text`, `file`, `inline`, `tool_call`, `tool_result`, `provider_data` opak) | [providers.md](providers.md) |
