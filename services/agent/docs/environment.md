@@ -35,6 +35,8 @@ tercatat di sini. Menambah/mengubah variabel → perbarui tabel ini (dan [deploy
 | `AGENT_MAX_TOOL_STEPS` | `4` | Anggaran langkah tool per giliran (1-50); habis = jawaban akhir dipaksa tanpa tool |
 | `AGENT_RUN_KEEP_SECONDS` | `600` | Berapa lama tugas selesai tetap dapat diikuti dari memori (sesudahnya dari log di SQLite) |
 | `AGENT_TASK_RETENTION_DAYS` | `7` | Log tugas (`agent_tasks`/`agent_events`) yang lebih tua dibuang saat backend mulai |
+| `WORKS_EXEC_BACKEND` | `host` | Backend eksekusi shell: `host` atau `docker` (`executor.get_executor`) |
+| `WORKS_TELEGRAM_EXEC` | mati | `on` mengizinkan perintah shell (dengan konfirmasi tombol) dari kanal Telegram |
 | `PORT` | `8000` | Port `python main.py`; bind selalu `127.0.0.1` (peluncur memilih port acak) |
 | `WORKS_API_TOKEN` | — | Token sesi (wajib). Klien mengirim `Authorization: Bearer <token>`; tanpa token semua rute selain `/health` ditolak dan `python main.py` menolak berjalan |
 | `WORKS_DISABLE_LOCAL_ACCESS` | — | `1` mematikan pemeriksaan token/origin/host. Hanya untuk test offline |

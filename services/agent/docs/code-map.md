@@ -46,6 +46,9 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 | `channels.py` | Channel layer: `Principal`, `ChannelLayer.receive_message/start_chat/start_resume/subscribe/stop/pending_approval/answer_approval` | [run-manager.md](run-manager.md) |
 | `routers/tasks.py` | `GET /api/tasks`, `GET /api/tasks/{id}`, `GET /api/tasks/{id}/events`, `POST /api/tasks/{id}/stop` | [api-endpoints.md](api-endpoints.md) |
 | `store/tasks.py` | Tabel `agent_tasks` dan `agent_events` (buat, tambah event, selesai, interrupted, retensi) | [run-manager.md](run-manager.md) |
+| `permissions.py` | Kebijakan izin tool (Fase 4): tingkat `read`/`write`/`exec`, keputusan per kanal, `resolve_path` terbatas pada folder yang diizinkan | [tools-and-permissions.md](tools-and-permissions.md) |
+| `executor.py` | `Executor`: `HostExecutor` (timeout, batas keluaran, env minimal) dan `DockerExecutor` (kontainer dikeraskan, argv diperiksa `hardening_problems`) | [tools-and-permissions.md](tools-and-permissions.md) |
+| `store/audit.py` | `audit_log` append-only dan `allowed_folders` | [tools-and-permissions.md](tools-and-permissions.md) |
 | `store/maintenance.py` | Backup konsisten `VACUUM INTO` dan penyapu blob yatim di `files/` (jalan sekali saat start, dengan masa tenggang) | [database.md](database.md) |
 | `providers/base.py` | Antarmuka `ProviderAdapter` (`stream`, `generate`), `TurnRequest`, `Delta`, `GenerateResult`, mode tool (`auto`/`none`/`any`) | [providers.md](providers.md) |
 | `providers/messages.py` | Pesan netral (dict JSON: `text`, `file`, `inline`, `tool_call`, `tool_result`, `provider_data` opak) | [providers.md](providers.md) |

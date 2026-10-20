@@ -451,9 +451,9 @@ class StreamIntegrationTests(unittest.IsolatedAsyncioTestCase):
                 await asyncio.sleep(0.02)
                 # Menghitung waktu penjadwalan juga mencegah PASS palsu bila loop baru
                 # sempat mengirim health setelah seluruh stream sinkron selesai.
-                # Ambang 0,5 dtk (bukan 0,2): membuat thread worker saat tiga stream mulai bersamaan dapat tertunda ratusan ms
+                # Ambang 0,8 dtk (bukan 0,2; sebelumnya 0,5 sempat flaky ~0,506 dtk di mesin sibuk): membuat thread worker saat tiga stream mulai bersamaan dapat tertunda ratusan ms
                 # oleh kontensi GIL di mesin yang sibuk; bug yang dijaga (I/O sinkron di event loop) memblokir >= 1 dtk per chunk.
-                self.assertLess(time.monotonic() - scheduled, 0.5, "Event loop tertahan sebelum GET /health.")
+                self.assertLess(time.monotonic() - scheduled, 0.8, "Event loop tertahan sebelum GET /health.")
                 active_before: int = active_count()
                 started: float = time.monotonic()
                 response: httpx.Response = await client.get("/health")

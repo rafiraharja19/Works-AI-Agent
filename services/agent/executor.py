@@ -1,0 +1,219 @@
+"""Antarmuka eksekusi (``Executor``) dengan dua implementasi: host dan kontainer Docker (Fase 4).
+
+* ``HostExecutor``: proses lokal dengan timeout, batas keluaran, environment minimal (tanpa kunci API), dan pembunuhan pohon
+  proses saat timeout. Hanya dipakai setelah persetujuan pengguna dan di dalam folder yang diizinkan.
+* ``DockerExecutor``: kontainer pakai-buang yang dikeraskan: tanpa jaringan (default), root filesystem read-only, non-root,
+  semua capability dibuang, ``no-new-privileges``, batas CPU/memori/proses, workspace di-mount (read-only kecuali diminta), dan
+  TIDAK PERNAH memakai ``--privileged`` atau me-mount socket Docker. ``hardening_problems`` memeriksa argv sebelum dijalankan.
+
+Tool yang tidak tepercaya dan seluruh pipeline pengembangan mandiri (Fase 9) wajib lewat ``DockerExecutor``.
+"""
+
+from __future__ import annotations
+
+import os
+import shutil
+import subprocess
+import sys
+import threading
+import uuid
+from abc import ABC, abstractmethod
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Callable, Optional, Sequence
+
+DEFAULT_TIMEOUT_SECONDS = 60.0
+MAX_TIMEOUT_SECONDS = 600.0
+MAX_OUTPUT_BYTES = 64 * 1024
+TRUNCATION_MARKER = "\n[... keluaran dipotong ...]"
+
+# Variabel yang boleh diwariskan ke proses anak. Kunci API dan rahasia lain sengaja tidak ada.
+SAFE_ENV_NAMES = ("PATH", "SystemRoot", "SYSTEMROOT", "COMSPEC", "PATHEXT", "TEMP", "TMP", "TMPDIR", "LANG", "LC_ALL", "USERPROFILE", "HOME", "OS", "PROCESSOR_ARCHITECTURE", "NUMBER_OF_PROCESSORS")
+
+
+class ExecutorError(RuntimeError):
+    """Executor tidak dapat dipakai (mis. Docker tidak berjalan)."""
+
+
+@dataclass
+class ExecResult:
+    exit_code: Optional[int]
+    stdout: str
+    stderr: str
+    timed_out: bool = False
+    truncated: bool = False
+    backend: str = "host"
+
+    @property
+    def ok(self) -> bool:
+        return self.exit_code == 0 and not self.timed_out
+
+
+def clamp_timeout(seconds: Optional[float]) -> float:
+    try:
+        value = float(seconds) if seconds is not None else DEFAULT_TIMEOUT_SECONDS
+    except (TypeError, ValueError):
+        value = DEFAULT_TIMEOUT_SECONDS
+    return min(max(value, 1.0), MAX_TIMEOUT_SECONDS)
+
+
+def minimal_env(extra: Optional[dict[str, str]] = None) -> dict[str, str]:
+    env = {name: os.environ[name] for name in SAFE_ENV_NAMES if name in os.environ}
+    if extra:
+        env.update(extra)
+    return env
+
+
+def _cap(data: bytes, limit: int) -> tuple[str, bool]:
+    truncated = len(data) > limit
+    text = data[:limit].decode("utf-8", errors="replace")
+    return (text + TRUNCATION_MARKER if truncated else text), truncated
+
+
+class Executor(ABC):
+    name = "executor"
+
+    @abstractmethod
+    def run(self, command: str, cwd: Path, *, timeout: Optional[float] = None, max_output: int = MAX_OUTPUT_BYTES, writable: bool = True) -> ExecResult:
+        """Jalankan perintah shell di ``cwd``. Tidak pernah melempar karena perintahnya gagal; hanya ``ExecutorError`` bila executor mati."""
+
+
+# --- host ----------------------------------------------------------------------------------------------------------
+
+
+def _shell_argv(command: str) -> list[str]:
+    if sys.platform == "win32":
+        # Teruskan kode keluar perintah native (PowerShell -Command hanya memberi 0/1) dan galat cmdlet.
+        wrapped = command + "\n$__ok = $?; if ($LASTEXITCODE) { exit $LASTEXITCODE }; if (-not $__ok) { exit 1 }"
+        return ["powershell", "-NoProfile", "-NonInteractive", "-Command", wrapped]
+    return ["/bin/sh", "-c", command]
+
+
+def _kill_tree(process: subprocess.Popen) -> None:
+    try:
+        if sys.platform == "win32":
+            subprocess.run(["taskkill", "/PID", str(process.pid), "/T", "/F"], capture_output=True, timeout=10)
+        else:
+            process.kill()
+    except Exception:  # noqa: BLE001 - best effort
+        process.kill()
+
+
+class HostExecutor(Executor):
+    name = "host"
+
+    def run(self, command: str, cwd: Path, *, timeout: Optional[float] = None, max_output: int = MAX_OUTPUT_BYTES, writable: bool = True) -> ExecResult:
+        limit = clamp_timeout(timeout)
+        try:
+            process = subprocess.Popen(
+                _shell_argv(command),
+                cwd=str(cwd),
+                env=minimal_env(),
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+            )
+        except OSError as exc:
+            return ExecResult(exit_code=None, stdout="", stderr=f"Gagal memulai proses: {type(exc).__name__}", backend=self.name)
+        timed_out = False
+        try:
+            out, err = process.communicate(timeout=limit)
+        except subprocess.TimeoutExpired:
+            timed_out = True
+            _kill_tree(process)
+            out, err = process.communicate()
+        stdout, cut_out = _cap(out or b"", max_output)
+        stderr, cut_err = _cap(err or b"", max_output)
+        return ExecResult(exit_code=None if timed_out else process.returncode, stdout=stdout, stderr=stderr, timed_out=timed_out, truncated=cut_out or cut_err, backend=self.name)
+
+
+# --- Docker --------------------------------------------------------------------------------------------------------
+
+DEFAULT_IMAGE = "python:3.12-slim"
+FORBIDDEN_DOCKER_ARGS = ("--privileged", "docker.sock", "--pid=host", "--net=host", "--network=host", "--ipc=host", "--cap-add", "--device")
+REQUIRED_DOCKER_ARGS = ("--rm", "--read-only", "--cap-drop", "ALL", "no-new-privileges", "--pids-limit", "--memory", "--cpus", "--user")
+
+Runner = Callable[[Sequence[str], float], subprocess.CompletedProcess]
+
+
+def _default_runner(argv: Sequence[str], timeout: float) -> subprocess.CompletedProcess:
+    return subprocess.run(list(argv), capture_output=True, timeout=timeout)
+
+
+def docker_available(runner: Runner = _default_runner) -> bool:
+    if shutil.which("docker") is None:
+        return False
+    try:
+        return runner(["docker", "version", "--format", "{{.Server.Version}}"], 10).returncode == 0
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def build_docker_argv(
+    command: str,
+    workspace: Path,
+    *,
+    container: str,
+    image: str = DEFAULT_IMAGE,
+    network: bool = False,
+    writable: bool = False,
+    memory: str = "512m",
+    cpus: str = "1",
+    pids: int = 128,
+) -> list[str]:
+    argv = [
+        "docker", "run", "--rm", "--name", container,
+        "--read-only", "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
+        "--pids-limit", str(pids), "--memory", memory, "--cpus", cpus,
+        "--user", "1000:1000", "--tmpfs", "/tmp:rw,size=64m",
+        "-v", f"{workspace}:/workspace:{'rw' if writable else 'ro'}", "-w", "/workspace",
+    ]
+    argv += [] if network else ["--network", "none"]
+    return argv + [image, "sh", "-c", command]
+
+
+def hardening_problems(argv: Sequence[str]) -> list[str]:
+    """Daftar pelanggaran pengerasan pada argv ``docker run`` (kosong = aman)."""
+    joined = " ".join(argv)
+    problems = [f"argumen terlarang: {bad}" for bad in FORBIDDEN_DOCKER_ARGS if bad in joined]
+    problems += [f"argumen wajib hilang: {need}" for need in REQUIRED_DOCKER_ARGS if need not in argv and need not in joined]
+    for index, arg in enumerate(argv):
+        if arg == "--network" and index + 1 < len(argv) and argv[index + 1] != "none":
+            problems.append("jaringan tidak dimatikan")
+    return problems
+
+
+class DockerExecutor(Executor):
+    name = "docker"
+
+    def __init__(self, image: str = DEFAULT_IMAGE, network: bool = False, runner: Runner = _default_runner) -> None:
+        self.image, self.network, self._runner = image, network, runner
+
+    def run(self, command: str, cwd: Path, *, timeout: Optional[float] = None, max_output: int = MAX_OUTPUT_BYTES, writable: bool = True) -> ExecResult:
+        limit = clamp_timeout(timeout)
+        container = f"works-{uuid.uuid4().hex[:12]}"
+        argv = build_docker_argv(command, cwd, container=container, image=self.image, network=self.network, writable=writable)
+        problems = hardening_problems(argv)
+        if problems:  # tidak boleh terjadi; gagal tertutup bila konfigurasi dilonggarkan
+            raise ExecutorError("; ".join(problems))
+        try:
+            completed = self._runner(argv, limit)
+        except subprocess.TimeoutExpired:
+            self._runner(["docker", "kill", container], 15)
+            return ExecResult(exit_code=None, stdout="", stderr="Waktu habis.", timed_out=True, backend=self.name)
+        except FileNotFoundError as exc:
+            raise ExecutorError("Docker tidak ditemukan.") from exc
+        stderr_text = (completed.stderr or b"").decode("utf-8", errors="replace")
+        if completed.returncode == 125 or "Cannot connect to the Docker daemon" in stderr_text or "failed to connect to the docker API" in stderr_text:
+            raise ExecutorError("Docker tidak berjalan.")
+        stdout, cut_out = _cap(completed.stdout or b"", max_output)
+        stderr, cut_err = _cap(completed.stderr or b"", max_output)
+        return ExecResult(exit_code=completed.returncode, stdout=stdout, stderr=stderr, truncated=cut_out or cut_err, backend=self.name)
+
+
+def get_executor(backend: Optional[str] = None) -> Executor:
+    """``WORKS_EXEC_BACKEND`` = ``host`` (default) atau ``docker``."""
+    choice = (backend or os.getenv("WORKS_EXEC_BACKEND") or "host").strip().lower()
+    if choice == "docker":
+        return DockerExecutor()
+    return HostExecutor()

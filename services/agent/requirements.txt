@@ -12,3 +12,4 @@ htmldocx==0.0.6
 openpyxl==3.1.5
 requests
 httpx
+mcp
