@@ -23,7 +23,7 @@ Satu-satunya sumber **status dan tugas**. Alasan keputusan dan arsitektur ada di
 | 0 | Selesai | Dasar | Monorepo, salinan, rebranding | — | — |
 | 1a | Selesai | Dasar | `services/agent/store/` SQLite, 14 fungsi RPC, Supabase dihapus | 0 | 1866 test lulus |
 | 1b | Selesai, kecuali `user_id` (dialihkan, lihat 1b) | Dasar | Kunci backend + sisa 1a | 1a | Lihat 1b |
-| 2 | Belum | Inti | Provider netral | 1b | Lihat 2 |
+| 2 | Sebagian (lihat 2) | Inti | Provider netral | 1b | Lihat 2 |
 | 3 | Belum | Inti | Run Manager, event, channel layer | 2 | Lihat 3 |
 | 4 | Belum | Kemampuan | Izin, audit, `Executor`, tool lokal, MCP | 3 | Lihat 4 |
 | 5 | Belum | Kemampuan | Cron, subagent, notifikasi | 4 | Lihat 5 |
@@ -63,6 +63,7 @@ Catatan: tidak perlu `pyproject.toml`; dependensi tetap di `requirements.lock` (
 - Pindahkan modul Gemini satu per satu; tiap modul lulus test-nya dulu.
 - Tinjau persona prompt (masih asisten mahasiswa) → agent pribadi umum; hash prompt di `evaluation/prompt_target.json` ikut diperbarui.
 **Tidak termasuk:** endpoint stop dan penegakan anggaran (Fase 3); `MAX_TOOL_ITERATIONS` dibiarkan.
+**Status (branch `fase-2-provider-netral`):** selesai: tipe/pesan/tool netral, `GeminiAdapter`, `OpenAICompatAdapter`, `AnthropicAdapter`, loop agentik dan pause/resume netral, pemanggil one-shot (`generate_once`), tabel provider + `provider_router.py` (kuota harian, fallback lintas provider). Sisa: (a) `models_for_role` belum dipakai pemilih model pipeline (`model_registry`/`router.py`); (b) kapabilitas khusus Gemini (unggah file `chat_pipeline/files.py`, gambar, TTS) masih SDK langsung lewat `app_state.client`; (c) tinjau persona prompt + perbarui hash `evaluation/prompt_target.json`; (d) uji nyata Groq dan Gemini oleh pemilik; (e) penghapusan `user_id` di modul yang disentuh. Rincian: `services/agent/docs/providers.md`.
 **Gerbang:** provider palsu: fallback saat 429, konversi skema, resume netral; satu tugas multi-langkah nyata di Groq dan di Gemini.
 
 ## Fase 3: Run Manager, event, channel layer

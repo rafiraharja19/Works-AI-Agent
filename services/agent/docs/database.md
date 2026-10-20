@@ -15,6 +15,7 @@ Tidak ada Supabase, RLS, atau `user_id`: aplikasi dipakai satu orang. Dokumen da
 | Berkas | Isi |
 |---|---|
 | `store/schema.sql` | Skema dasar (versi 1): `conversations`, `messages`, `pending_tool_calls`, `pending_tool_call_receipts`, `chat_files`, `account_preferences`, `message_explain_notes`, `side_chats`, `action_decisions`, `research_jobs`, `personal_reminders`, beserta trigger |
+| `store/migrations/0002_providers.sql` | Fase 2: `providers`, `provider_models`, `role_routes`, `provider_usage` (lihat [providers.md](providers.md)) |
 | `store/migrate.py` | Runner migrasi bernomor: `schema.sql` = versi 1, lalu `store/migrations/NNNN_nama.sql` (NNNN >= 0002), masing-masing sekali dalam satu transaksi; `PRAGMA user_version` dan tabel `schema_migrations` mencatat versi. Skema lebih baru dari kode ditolak |
 | `store/db.py` | Satu koneksi bersama (RLock, `check_same_thread=False`, WAL, `foreign_keys=ON`), `transaction()` (`BEGIN IMMEDIATE`, bersarang bergabung), helper `rows/row/scalar/insert`, dekode kolom JSON/boolean otomatis |
 | `store/rpc.py` | Pengganti RPC Postgres sebagai fungsi Python bertransaksi (lihat di bawah) |

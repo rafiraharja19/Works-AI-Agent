@@ -24,3 +24,22 @@ Adapter lain: `OpenAICompatAdapter` dan `AnthropicAdapter` (httpx, diuji dengan 
 Raw chunk adapter HTTP dibentuk ulang menjadi bentuk Gemini (`usage_metadata`, `candidates[0].finish_reason`) oleh `providers.common.telemetry_chunk` agar `ResponseTelemetry` tidak berubah.
 Belum: pemanggil one-shot `client.models.generate_content` (`conversation_summary`, `chat_file_memory`, `research/stages`),
 unggah file Gemini (`chat_pipeline/files.py`), gambar/TTS (`gemini_client.generate_image`, `generate_speech`).
+
+## Provider sebagai data (`provider_router.py`, migrasi `0002_providers.sql`)
+| Tabel | Isi |
+|---|---|
+| `providers` | `id`, `kind` (`gemini`/`openai_compat`/`anthropic`), `base_url`, `api_key_ref` (hanya referensi `env:NAMA`, bukan rahasia), `enabled`, `daily_request_limit`. Baris `gemini` di-seed oleh migrasi |
+| `provider_models` | `model_id` (nama di aplikasi, unik), `provider_id`, `remote_name` (dikirim ke API), `capabilities` (JSON), harga opsional |
+| `role_routes` | Urutan model per peran (`agent_step`, `vision`, `light`, ...): posisi 0 utama, sisanya fallback |
+| `provider_usage` | Pemakaian harian (UTC) per provider: permintaan dan token |
+
+`gemini_client._adapter(model)` memanggil `provider_router.adapter_for_model`: model terdaftar memakai adapter provider-nya, model tak terdaftar
+(nama Gemini warisan) jatuh ke provider `gemini`. Adapter dibungkus `QuotaGuardedAdapter`: batas harian habis -> `ProviderError(kind="quota")`,
+yang oleh `_stream_with_recovery` diperlakukan seperti 429 (pindah ke `fallback_model`, yang boleh milik provider lain).
+Cara menambah provider OpenAI-compatible: `provider_router.upsert_provider(...)`, `upsert_model(...)`, `set_role_route(...)`; belum ada UI/endpoint (Fase 8).
+
+## Belum dikerjakan di Fase 2
+* Pipeline masih memilih model lewat `model_registry`/`router.py` (Gemini); `models_for_role` belum dipakai pemilih model.
+* Kapabilitas khusus Gemini tetap langsung ke SDK: unggah file (`chat_pipeline/files.py`, `app_state.client`), gambar dan TTS.
+* Rahasia hanya `env:`; `safeStorage` menyusul di Fase 8.
+* Uji nyata Groq dan Gemini (butuh kunci API milik pemilik).

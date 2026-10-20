@@ -1,0 +1,193 @@
+"""Provider sebagai data: pilih adapter per model, jaga kuota harian, dan urutkan model per peran (Fase 2).
+
+* ``adapter_for_model(model_id)``: model terdaftar di tabel ``provider_models`` memakai adapter provider-nya; model yang
+  tidak terdaftar (mis. nama Gemini warisan) jatuh ke provider ``gemini`` bawaan (baris yang di-seed migrasi 0002), sehingga kode lama tidak berubah.
+* ``QuotaGuardedAdapter``: menolak panggilan (galat ``quota``) bila ``daily_request_limit`` provider habis, dan mencatat
+  pemakaian. Galat ``quota`` memicu fallback ke model lain di ``gemini_client`` seperti biasa.
+* ``models_for_role(role)``: urutan model (utama lalu fallback) dari tabel ``role_routes``.
+"""
+
+from __future__ import annotations
+
+import os
+from datetime import datetime, timezone
+from typing import Any, Callable, Iterator, Optional
+
+from providers.base import Delta, GenerateResult, ProviderAdapter, TurnRequest
+from providers.errors import ProviderError
+from store import db
+
+DEFAULT_PROVIDER_ID = "gemini"
+
+
+
+def resolve_secret(ref: Optional[str]) -> Optional[str]:
+    """``env:NAMA`` -> nilai variabel lingkungan. Referensi lain (mis. safeStorage) belum didukung dan menghasilkan None."""
+    if ref and ref.startswith("env:"):
+        return os.getenv(ref[4:]) or None
+    return None
+
+
+def today() -> str:
+    return datetime.now(timezone.utc).strftime("%Y-%m-%d")
+
+
+# --- data ----------------------------------------------------------------------------------------------------------
+
+
+def upsert_provider(
+    provider_id: str,
+    kind: str,
+    name: str,
+    base_url: Optional[str] = None,
+    api_key_ref: Optional[str] = None,
+    enabled: bool = True,
+    daily_request_limit: Optional[int] = None,
+) -> None:
+    db.execute(
+        "INSERT INTO providers (id, kind, name, base_url, api_key_ref, enabled, daily_request_limit) VALUES (?, ?, ?, ?, ?, ?, ?) "
+        "ON CONFLICT (id) DO UPDATE SET kind = excluded.kind, name = excluded.name, base_url = excluded.base_url, "
+        "api_key_ref = excluded.api_key_ref, enabled = excluded.enabled, daily_request_limit = excluded.daily_request_limit",
+        (provider_id, kind, name, base_url, api_key_ref, int(enabled), daily_request_limit),
+    )
+
+
+def upsert_model(model_id: str, provider_id: str, remote_name: Optional[str] = None, capabilities: Optional[dict] = None) -> None:
+    db.execute(
+        "INSERT INTO provider_models (model_id, provider_id, remote_name, capabilities) VALUES (?, ?, ?, ?) "
+        "ON CONFLICT (model_id) DO UPDATE SET provider_id = excluded.provider_id, remote_name = excluded.remote_name, "
+        "capabilities = excluded.capabilities",
+        (model_id, provider_id, remote_name or model_id, db.dumps(capabilities or {})),
+    )
+
+
+def set_role_route(role: str, model_ids: list[str]) -> None:
+    with db.transaction():
+        db.execute("DELETE FROM role_routes WHERE role = ?", (role,))
+        for position, model_id in enumerate(model_ids):
+            db.execute("INSERT INTO role_routes (role, position, model_id) VALUES (?, ?, ?)", (role, position, model_id))
+
+
+def models_for_role(role: str) -> list[str]:
+    """Model aktif untuk peran, berurutan; model milik provider yang dimatikan dilewati."""
+    return [
+        row["model_id"]
+        for row in db.rows(
+            "SELECT r.model_id FROM role_routes r JOIN provider_models m ON m.model_id = r.model_id "
+            "JOIN providers p ON p.id = m.provider_id WHERE r.role = ? AND p.enabled = 1 ORDER BY r.position",
+            (role,),
+        )
+    ]
+
+
+def model_capabilities(model_id: str) -> dict[str, Any]:
+    row = db.row("SELECT capabilities FROM provider_models WHERE model_id = ?", (model_id,))
+    if row is None:
+        return {}
+    value = row["capabilities"]
+    import json
+
+    return json.loads(value) if isinstance(value, str) else (value or {})
+
+
+# --- kuota ---------------------------------------------------------------------------------------------------------
+
+
+def usage_today(provider_id: str) -> dict[str, int]:
+    row = db.row("SELECT requests, input_tokens, output_tokens FROM provider_usage WHERE provider_id = ? AND day = ?", (provider_id, today()))
+    return {"requests": 0, "input_tokens": 0, "output_tokens": 0} if row is None else {k: int(row[k]) for k in ("requests", "input_tokens", "output_tokens")}
+
+
+def _reserve_request(provider_id: str, limit: Optional[int]) -> None:
+    """Catat satu permintaan, atau lempar galat kuota bila batas harian sudah tercapai (atomik)."""
+    with db.transaction():
+        if limit is not None and usage_today(provider_id)["requests"] >= limit:
+            raise ProviderError(f"kuota harian provider {provider_id} habis ({limit} permintaan)", status=429, kind="quota")
+        db.execute(
+            "INSERT INTO provider_usage (provider_id, day, requests) VALUES (?, ?, 1) "
+            "ON CONFLICT (provider_id, day) DO UPDATE SET requests = requests + 1",
+            (provider_id, today()),
+        )
+
+
+def _record_tokens(provider_id: str, raw: Any) -> None:
+    usage = getattr(raw, "usage_metadata", None)
+    if usage is None:
+        return
+    input_tokens = getattr(usage, "prompt_token_count", None)
+    output_tokens = getattr(usage, "candidates_token_count", None)
+    if not isinstance(input_tokens, int) and not isinstance(output_tokens, int):
+        return
+    db.execute(
+        "UPDATE provider_usage SET input_tokens = input_tokens + ?, output_tokens = output_tokens + ? WHERE provider_id = ? AND day = ?",
+        (input_tokens if isinstance(input_tokens, int) else 0, output_tokens if isinstance(output_tokens, int) else 0, provider_id, today()),
+    )
+
+
+class QuotaGuardedAdapter(ProviderAdapter):
+    """Membungkus adapter: nama model lokal -> ``remote_name``, batas harian, dan pencatatan pemakaian."""
+
+    def __init__(self, inner: ProviderAdapter, provider_id: str, daily_request_limit: Optional[int]) -> None:
+        self.inner = inner
+        self.provider_id = provider_id
+        self.name = inner.name
+        self._limit = daily_request_limit
+
+    def _prepare(self, request: TurnRequest) -> TurnRequest:
+        _reserve_request(self.provider_id, self._limit)
+        row = db.row("SELECT remote_name FROM provider_models WHERE model_id = ?", (request.model,))
+        if row is None or row["remote_name"] == request.model:
+            return request
+        return TurnRequest(**{**request.__dict__, "model": row["remote_name"]})
+
+    def stream(self, request: TurnRequest) -> Iterator[Delta]:
+        for delta in self.inner.stream(self._prepare(request)):
+            _record_tokens(self.provider_id, delta.raw)
+            yield delta
+
+    def generate(self, request: TurnRequest) -> GenerateResult:
+        result = self.inner.generate(self._prepare(request))
+        _record_tokens(self.provider_id, result.raw)
+        return result
+
+
+# --- adapter -------------------------------------------------------------------------------------------------------
+
+ClientGetter = Callable[[], Any]
+
+
+def _build(row: dict, gemini_client_getter: Optional[ClientGetter]) -> ProviderAdapter:
+    kind = row["kind"]
+    key_getter = lambda ref=row.get("api_key_ref"): resolve_secret(ref)  # noqa: E731 - dibaca saat panggilan
+    if kind == "gemini":
+        from providers.gemini import GeminiAdapter
+
+        if gemini_client_getter is None:
+            raise RuntimeError("provider Gemini butuh getter klien SDK dari pemanggil")
+        return GeminiAdapter(gemini_client_getter)
+    if kind == "openai_compat":
+        from providers.openai_compat import OpenAICompatAdapter
+
+        return OpenAICompatAdapter(row["base_url"] or "", key_getter)
+    if kind == "anthropic":
+        from providers.anthropic import AnthropicAdapter
+
+        return AnthropicAdapter(key_getter, row["base_url"] or "https://api.anthropic.com")
+    raise ValueError(f"jenis provider tidak dikenal: {kind}")
+
+
+def _adapter_for_provider(provider_id: str, gemini_client_getter: Optional[ClientGetter]) -> ProviderAdapter:
+    # Tanpa cache: membangun adapter murah, dan konfigurasi (batas, kunci, URL) selalu terbaca segar dari DB.
+    row = db.row("SELECT * FROM providers WHERE id = ?", (provider_id,))
+    if row is None:
+        raise ValueError(f"provider tidak terdaftar: {provider_id}")
+    if not row.get("enabled", 1):
+        raise ProviderError(f"provider {provider_id} dinonaktifkan", kind="permanent")
+    return QuotaGuardedAdapter(_build(row, gemini_client_getter), provider_id, row.get("daily_request_limit"))
+
+
+def adapter_for_model(model_id: str, gemini_client_getter: Optional[ClientGetter] = None) -> ProviderAdapter:
+    """``gemini_client_getter``: getter klien SDK, diberikan pemanggil pada tiap panggilan (bukan didaftarkan global, supaya
+    modul ``gemini_client`` yang dimuat ulang/ditambal test tidak saling menimpa)."""
+    row = db.row("SELECT provider_id FROM provider_models WHERE model_id = ?", (model_id,))
+    return _adapter_for_provider(row["provider_id"] if row else DEFAULT_PROVIDER_ID, gemini_client_getter)

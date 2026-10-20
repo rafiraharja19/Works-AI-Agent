@@ -30,9 +30,10 @@ from google.genai import types
 from ask_user_args import sanitize_ask_args, validate_ask_args
 from providers.base import TOOL_MODE_ANY, TOOL_MODE_NONE, TurnRequest
 from providers.errors import classify_error
-from providers.gemini import GeminiAdapter, is_empty_text_part as _is_empty_text_part, legacy_contents_to_neutral
+from providers.gemini import is_empty_text_part as _is_empty_text_part, legacy_contents_to_neutral
 from providers.messages import Message, from_turns, message, text_part, tool_result_part
 from providers.tools import Tool, declaration_names
+import provider_router
 from request_context import record_provider_call
 from artifact_tools import RENDER_TOOL_NAMES, validate_call as validate_render_call
 from config import GEMINI_API_KEY
@@ -121,7 +122,7 @@ def generate_once(
 ):
     """Satu panggilan non-stream tanpa fallback/telemetri; mengembalikan ``GenerateResult``. Dipakai pemanggil one-shot internal."""
 
-    return _adapter().generate(
+    return _adapter(model).generate(
         TurnRequest(
             model=model,
             messages=messages,
@@ -133,9 +134,10 @@ def generate_once(
     )
 
 
-def _adapter() -> GeminiAdapter:
+def _adapter(model: str = ""):
+    """Adapter provider untuk ``model`` (tabel ``provider_models``; model tak terdaftar = Gemini bawaan)."""
     # Getter menunjuk ke global modul ini supaya test yang mengganti ``gemini_client.client`` tetap berlaku.
-    return GeminiAdapter(lambda: client)
+    return provider_router.adapter_for_model(model, lambda: client)
 
 
 # ============================================================
@@ -178,7 +180,7 @@ def _generate_once(
 
     try:
         record_provider_call("generate")
-        result = _adapter().generate(request)
+        result = _adapter(model).generate(request)
         text = result.text or None
         if telemetry and attempt_id is not None:
             telemetry.observe_generation_chunk(attempt_id, result.raw, text=text)
@@ -210,7 +212,7 @@ def generate_forced_tool_calls(
     """
 
     record_provider_call("generate")
-    result = _adapter().generate(
+    result = _adapter(model).generate(
         TurnRequest(
             model=model,
             messages=_build_contents(contents=contents, file_refs=None),
@@ -390,7 +392,7 @@ def generate_stream(
 
         try:
             record_provider_call("stream")
-            stream = _adapter().stream(
+            stream = _adapter(candidate).stream(
                 TurnRequest(model=candidate, messages=messages, system_instruction=system_instruction, temperature=temperature)
             )
 
@@ -517,7 +519,7 @@ def _stream_with_recovery(
         delivered = False
         try:
             record_provider_call("agentic_stream")
-            for delta in _adapter().stream(request_factory(state.model)):
+            for delta in _adapter(state.model).stream(request_factory(state.model)):
                 delivered = True
                 yield delta
             return
@@ -617,7 +619,7 @@ def _forced_final_answer(
 
         try:
             record_provider_call("forced_final")
-            for delta in _adapter().stream(request):
+            for delta in _adapter(model).stream(request):
                 text = delta.text
                 if telemetry and attempt_id is not None:
                     telemetry.observe_generation_chunk(attempt_id, delta.raw, text=text)
