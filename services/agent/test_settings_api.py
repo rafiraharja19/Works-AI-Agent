@@ -1,0 +1,271 @@
+"""REST pengaturan untuk UI (Fase 8-API-2): provider/model/peran, backup, anggaran token, audit keputusan aksi."""
+
+import os
+import tempfile
+import unittest
+from pathlib import Path
+from types import SimpleNamespace
+from unittest import mock
+
+from fastapi.testclient import TestClient
+
+import gemini_client
+import main
+import provider_router
+from store import app_settings, db
+
+
+class ApiCase(unittest.TestCase):
+    def setUp(self):
+        db.reset(":memory:")
+        self.addCleanup(db.close)
+        self.addCleanup(provider_router.invalidate_role_cache)
+        self.client = TestClient(main.app)
+
+    def audit_tools(self):
+        return [row["tool"] for row in db.rows("SELECT tool FROM audit_log ORDER BY id")]
+
+
+class ProviderTests(ApiCase):
+    def put(self, provider_id="groq", **extra):
+        body = {"kind": "openai_compat", "name": "Groq", "base_url": "https://api.groq.com/openai/v1/", "api_key_ref": "env:GROQ_API_KEY", **extra}
+        return self.client.put(f"/api/providers/{provider_id}", json=body)
+
+    def test_builtin_gemini_is_listed_without_secrets(self):
+        providers = self.client.get("/api/providers").json()["providers"]
+        gemini = next(p for p in providers if p["id"] == "gemini")
+        self.assertTrue(gemini["builtin"])
+        self.assertIn("has_key", gemini)
+        self.assertEqual(gemini["usage_today"], {"requests": 0, "input_tokens": 0, "output_tokens": 0})
+
+    def test_put_creates_normalizes_url_and_reports_key_presence_only(self):
+        with mock.patch.dict(os.environ, {"GROQ_API_KEY": "gsk_rahasia_banget"}):
+            row = self.put().json()["provider"]
+        self.assertEqual((row["id"], row["kind"], row["base_url"], row["enabled"]), ("groq", "openai_compat", "https://api.groq.com/openai/v1", True))
+        self.assertTrue(row["has_key"])
+        self.assertNotIn("gsk_rahasia_banget", str(self.client.get("/api/providers").json()))
+        self.assertIn("providers", self.audit_tools())
+
+    def test_put_without_key_has_key_false_and_updates_in_place(self):
+        with mock.patch.dict(os.environ, {"GROQ_API_KEY": ""}):
+            self.assertFalse(self.put().json()["provider"]["has_key"])
+            self.assertEqual(self.put(name="Groq Cloud", enabled=False, daily_request_limit=500).json()["provider"]["name"], "Groq Cloud")
+        self.assertEqual(db.scalar("SELECT count(*) FROM providers WHERE id = 'groq'"), 1)
+        self.assertEqual(db.scalar("SELECT daily_request_limit FROM providers WHERE id = 'groq'"), 500)
+
+    def test_validation_errors(self):
+        self.assertEqual(self.put("Bad Id").status_code, 400)
+        self.assertEqual(self.put(kind="mystery").status_code, 400)
+        self.assertEqual(self.put(base_url=None).status_code, 400)  # openai_compat wajib base_url
+        self.assertEqual(self.put(base_url="ftp://x").status_code, 400)
+        self.assertEqual(self.put(api_key_ref="sk-langsung-nilai-kunci").status_code, 400)  # nilai kunci tidak boleh disimpan di sini
+        self.assertEqual(self.put(daily_request_limit=0).status_code, 422)
+        self.assertEqual(self.client.put("/api/providers/gemini", json={"kind": "openai_compat", "name": "x", "base_url": "https://a.b"}).status_code, 400)
+        self.assertEqual(db.scalar("SELECT count(*) FROM providers"), 1)
+
+    def test_delete_custom_provider_cascades_but_builtin_is_protected(self):
+        self.put()
+        self.client.put("/api/models/llama-x", json={"provider_id": "groq"})
+        self.client.put("/api/roles/light", json={"models": ["llama-x"]})
+        self.assertEqual(self.client.delete("/api/providers/groq").json(), {"deleted": True})
+        self.assertEqual(db.scalar("SELECT count(*) FROM provider_models"), 0)
+        self.assertEqual(self.client.get("/api/roles").json()["roles"], {})
+        self.assertEqual(self.client.delete("/api/providers/groq").status_code, 404)
+        response = self.client.delete("/api/providers/gemini")
+        self.assertEqual((response.status_code, response.json()["detail"]["code"]), (409, "builtin_provider"))
+
+
+class ModelAndRoleTests(ApiCase):
+    def setUp(self):
+        super().setUp()
+        self.client.put("/api/providers/groq", json={"kind": "openai_compat", "name": "Groq", "base_url": "https://api.groq.com/openai/v1"})
+
+    def test_model_crud_with_slashes_in_id_and_prices(self):
+        response = self.client.put("/api/models/openai/gpt-oss-120b", json={"provider_id": "groq", "remote_name": "openai/gpt-oss-120b", "capabilities": {"tools": True}, "input_usd_per_mtok": 0.15, "output_usd_per_mtok": 0.6})
+        self.assertEqual(response.status_code, 200)
+        model = response.json()["model"]
+        self.assertEqual((model["model_id"], model["capabilities"], model["input_usd_per_mtok"]), ("openai/gpt-oss-120b", {"tools": True}, 0.15))
+        self.assertEqual([m["model_id"] for m in self.client.get("/api/models").json()["models"]], ["openai/gpt-oss-120b"])
+        self.assertEqual(self.client.delete("/api/models/openai/gpt-oss-120b").json(), {"deleted": True})
+        self.assertEqual(self.client.delete("/api/models/openai/gpt-oss-120b").status_code, 404)
+
+    def test_model_requires_known_provider_and_valid_values(self):
+        self.assertEqual(self.client.put("/api/models/m1", json={"provider_id": "tidak-ada"}).status_code, 400)
+        self.assertEqual(self.client.put("/api/models/m1", json={"provider_id": "groq", "input_usd_per_mtok": -1}).status_code, 422)
+        self.assertEqual(self.client.put("/api/models/m1", json={"provider_id": "groq", "bogus": 1}).status_code, 422)
+
+    def test_remote_name_defaults_to_model_id_and_is_used_by_router(self):
+        self.client.put("/api/models/alias-lokal", json={"provider_id": "groq", "remote_name": "nama-remote"})
+        self.assertEqual(self.client.get("/api/models").json()["models"][0]["remote_name"], "nama-remote")
+        self.client.put("/api/models/sama", json={"provider_id": "groq"})
+        sama = next(m for m in self.client.get("/api/models").json()["models"] if m["model_id"] == "sama")
+        self.assertEqual(sama["remote_name"], "sama")
+
+    def test_role_route_order_validation_and_clearing(self):
+        for model_id in ("a", "b"):
+            self.client.put(f"/api/models/{model_id}", json={"provider_id": "groq"})
+        self.assertEqual(self.client.put("/api/roles/agent_step", json={"models": ["b", "a"]}).json(), {"role": "agent_step", "models": ["b", "a"]})
+        self.assertEqual(provider_router.models_for_role("agent_step"), ["b", "a"])  # router memakai urutan baru langsung
+        self.assertEqual(self.client.put("/api/roles/agent_step", json={"models": ["a", "a"]}).status_code, 400)
+        self.assertEqual(self.client.put("/api/roles/agent_step", json={"models": ["a", "tak-ada"]}).status_code, 400)
+        self.assertEqual(self.client.put("/api/roles/Bad Role", json={"models": []}).status_code, 400)
+        self.assertEqual(self.client.put("/api/roles/agent_step", json={"models": ["x"] * 9}).status_code, 422)
+        self.assertEqual(self.client.get("/api/roles").json()["roles"], {"agent_step": ["b", "a"]})  # gagal tidak mengubah rute
+        self.assertEqual(self.client.put("/api/roles/agent_step", json={"models": []}).json()["models"], [])
+        self.assertEqual(self.client.get("/api/roles").json()["roles"], {})
+
+    def test_disabling_provider_removes_its_models_from_role_resolution(self):
+        self.client.put("/api/models/a", json={"provider_id": "groq"})
+        self.client.put("/api/roles/light", json={"models": ["a"]})
+        self.client.put("/api/providers/groq", json={"kind": "openai_compat", "name": "Groq", "base_url": "https://api.groq.com/openai/v1", "enabled": False})
+        self.assertEqual(provider_router.models_for_role("light"), [])
+
+
+class BackupTests(ApiCase):
+    def setUp(self):
+        super().setUp()
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        patcher = mock.patch.dict(os.environ, {"WORKS_DATA_DIR": self.tmp.name})
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def test_create_list_and_delete_backup_inside_app_folder(self):
+        db.insert("conversations", {"title": "ikut backup"})
+        created = self.client.post("/api/backups")
+        self.assertEqual(created.status_code, 201)
+        backup = created.json()["backup"]
+        self.assertTrue(Path(backup["path"]).is_file())
+        self.assertEqual(Path(backup["path"]).parent, Path(self.tmp.name) / "backups")
+        self.assertGreater(backup["size"], 0)
+        names = [b["name"] for b in self.client.get("/api/backups").json()["backups"]]
+        self.assertEqual(names, [backup["name"]])
+        self.assertEqual(self.client.delete(f"/api/backups/{backup['name']}").json(), {"deleted": True})
+        self.assertFalse(Path(backup["path"]).exists())
+        self.assertEqual(self.client.get("/api/backups").json()["backups"], [])
+        self.assertEqual(self.audit_tools().count("backup"), 2)
+
+    def test_backup_is_a_valid_database_with_data_and_without_secrets(self):
+        import sqlite3
+
+        db.insert("conversations", {"title": "ikut backup"})
+        db.execute("INSERT INTO secrets (name, ciphertext, last4, created_at, updated_at) VALUES ('gemini_api_key', 'xxx', 'abcd', 'n', 'n')")
+        backup = self.client.post("/api/backups").json()["backup"]
+        conn = sqlite3.connect(backup["path"])
+        try:
+            self.assertEqual(conn.execute("PRAGMA integrity_check").fetchone()[0], "ok")
+            self.assertEqual(conn.execute("SELECT title FROM conversations").fetchone()[0], "ikut backup")
+            self.assertEqual(conn.execute("SELECT count(*) FROM secrets").fetchone()[0], 0)
+        finally:
+            conn.close()
+
+    def test_two_backups_in_one_second_do_not_collide(self):
+        first = self.client.post("/api/backups").json()["backup"]["name"]
+        second = self.client.post("/api/backups").json()["backup"]["name"]
+        self.assertNotEqual(first, second)
+
+    def test_delete_rejects_unknown_and_path_like_names(self):
+        self.assertEqual(self.client.delete("/api/backups/works-20260101-000000.db").status_code, 404)
+        outside = Path(self.tmp.name) / "rahasia.db"
+        outside.write_text("x")
+        self.assertEqual(self.client.delete("/api/backups/..%2Frahasia.db").status_code, 404)
+        self.assertEqual(self.client.delete("/api/backups/rahasia.db").status_code, 404)
+        self.assertTrue(outside.exists())
+
+
+class BudgetTests(ApiCase):
+    def test_default_zero_set_read_and_validate(self):
+        self.assertEqual(self.client.get("/api/settings/budget").json(), {"max_tokens_per_task": 0})
+        self.assertEqual(self.client.put("/api/settings/budget", json={"max_tokens_per_task": 120000}).json(), {"max_tokens_per_task": 120000})
+        self.assertEqual(app_settings.max_tokens_per_task(), 120000)
+        self.assertEqual(self.client.put("/api/settings/budget", json={"max_tokens_per_task": -1}).status_code, 422)
+        self.assertEqual(self.client.put("/api/settings/budget", json={"max_tokens_per_task": 1.5}).status_code, 422)
+        self.assertEqual(self.client.put("/api/settings/budget", json={"other": 1}).status_code, 422)
+        self.assertEqual(app_settings.max_tokens_per_task(), 120000)
+        self.assertIn("settings", self.audit_tools())
+
+    @staticmethod
+    def telemetry(*totals):
+        return mock.MagicMock(attempts=[SimpleNamespace(total_tokens=t, input_tokens=None, output_tokens=None) for t in totals])
+
+    def test_exceeded_only_when_budget_set_and_reported_tokens_reach_it(self):
+        self.assertFalse(gemini_client.token_budget_exceeded(self.telemetry(10**9)))  # 0 = tanpa batas
+        app_settings.update_settings({"max_tokens_per_task": 1000})
+        self.assertFalse(gemini_client.token_budget_exceeded(self.telemetry(400, 500)))
+        self.assertTrue(gemini_client.token_budget_exceeded(self.telemetry(400, 600)))
+        self.assertFalse(gemini_client.token_budget_exceeded(None))  # tanpa telemetri tidak ada yang bisa dihitung
+
+    def test_agent_loop_stops_between_tool_rounds_when_budget_is_reached(self):
+        from providers import messages as msg
+        from providers.base import Delta
+        from providers.tools import FunctionDeclaration, Tool
+
+        app_settings.update_settings({"max_tokens_per_task": 100})
+        telemetry = self.telemetry(150)  # sudah melewati batas setelah putaran pertama
+        calls = {"n": 0}
+
+        def fake_stream(recovery, request_factory, tel, label):
+            calls["n"] += 1
+            yield Delta(text="", parts=[{"type": "tool_call", "name": "ping", "args": {}, "id": "1"}], raw=None)
+
+        tool = Tool([FunctionDeclaration(name="ping", description="x", parameters={"type": "OBJECT", "properties": {}})])
+        with mock.patch.object(gemini_client, "_stream_with_recovery", fake_stream), mock.patch.object(gemini_client, "max_tool_iterations", return_value=5):
+            frames = list(
+                gemini_client._run_agentic_loop(
+                    [msg.message("user", [msg.text_part("tes")])], "m", [tool], lambda name, args: ({"ok": True}, None), "", 0.1, [], telemetry=telemetry
+                )
+            )
+        self.assertEqual(calls["n"], 1)  # putaran kedua tidak pernah dimulai
+        self.assertIn(gemini_client.TOKEN_BUDGET_NOTICE, frames)
+        self.assertEqual(frames[-1], ("__staged__", []))
+
+    def test_agent_loop_keeps_going_without_a_budget(self):
+        from providers import messages as msg
+        from providers.base import Delta
+        from providers.tools import FunctionDeclaration, Tool
+
+        calls = {"n": 0}
+
+        def fake_stream(recovery, request_factory, tel, label):
+            calls["n"] += 1
+            if calls["n"] < 3:
+                yield Delta(text="", parts=[{"type": "tool_call", "name": "ping", "args": {}, "id": str(calls["n"])}], raw=None)
+            else:
+                yield Delta(text="selesai", parts=[], raw=None)
+
+        tool = Tool([FunctionDeclaration(name="ping", description="x", parameters={"type": "OBJECT", "properties": {}})])
+        with mock.patch.object(gemini_client, "_stream_with_recovery", fake_stream), mock.patch.object(gemini_client, "max_tool_iterations", return_value=5):
+            frames = list(gemini_client._run_agentic_loop([msg.message("user", [msg.text_part("tes")])], "m", [tool], lambda name, args: ({"ok": True}, None), "", 0.1, [], telemetry=self.telemetry(10**9)))
+        self.assertEqual(calls["n"], 3)
+        self.assertIn("selesai", frames)
+
+
+class ActionAuditTests(ApiCase):
+    def make_action(self):
+        cid = db.insert("conversations", {})["id"]
+        operation = {"id": "op-1", "kind": "create", "resource": "personal_reminder", "summary": "Buat reminder uji.", "payload": {"title": "Uji audit"}}
+        mid = db.insert("messages", {"conversation_id": cid, "role": "assistant", "content": "x", "artifacts": [{"type": "action", "operations": [operation]}]})["id"]
+        return cid, mid
+
+    def respond(self, cid, mid, decision):
+        return self.client.post("/api/chat/action-response", json={"conversation_id": cid, "message_id": mid, "decisions": [{"id": "op-1", "decision": decision}]})
+
+    def test_approved_action_is_audited_as_executed_without_payload_content(self):
+        cid, mid = self.make_action()
+        self.assertEqual(self.respond(cid, mid, "approve").json()["results"][0]["status"], "applied")
+        row = db.row("SELECT * FROM audit_log WHERE tool LIKE 'action:%'")
+        self.assertEqual((row["tool"], row["tier"], row["decision"], row["actor"], row["conversation_id"]), ("action:personal_reminder.create", "write", "executed", "user", cid))
+        self.assertNotIn("Uji audit", row["detail"] or "")
+        self.assertIn("op-1", row["detail"])
+
+    def test_rejected_action_is_audited_as_denied_and_repeat_is_not_audited_twice(self):
+        cid, mid = self.make_action()
+        self.respond(cid, mid, "reject")
+        self.respond(cid, mid, "reject")  # idempoten: keputusan lama dikembalikan
+        rows = db.rows("SELECT decision FROM audit_log WHERE tool LIKE 'action:%'")
+        self.assertEqual([r["decision"] for r in rows], ["denied"])
+        self.assertEqual(db.scalar("SELECT count(*) FROM personal_reminders"), 0)
+
+
+if __name__ == "__main__":
+    unittest.main()

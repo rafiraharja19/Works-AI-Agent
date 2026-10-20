@@ -60,6 +60,11 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 | `memory_extract.py` | Ekstraksi memori setelah giliran (opt-in `AGENT_MEMORY_EXTRACT`) | [memory.md](memory.md) |
 | `routers/conversations.py` | `/api/conversations*`, `/api/messages/*` (catatan, keputusan aksi, umpan balik), `/api/pending-tool-calls/*` | [api-endpoints.md](api-endpoints.md) |
 | `store/chat_data.py` | Akses data percakapan/pesan untuk UI (pengganti PostgREST Supabase) | [api-endpoints.md](api-endpoints.md) |
+| `provider_admin.py` | Validasi dan CRUD provider/model/rute peran untuk UI (rahasia tidak dikembalikan) | [providers.md](providers.md) |
+| `routers/providers.py` | `/api/providers*`, `/api/models*`, `/api/roles*` | [api-endpoints.md](api-endpoints.md) |
+| `routers/backups.py` | `/api/backups*`: backup database ke folder tetap | [api-endpoints.md](api-endpoints.md) |
+| `routers/budget.py` | `/api/settings/budget`: anggaran token per tugas | [api-endpoints.md](api-endpoints.md) |
+| `store/app_settings.py` | Pengaturan aplikasi umum (tabel `app_settings`) | [database.md](database.md) |
 | `store/personal_reminders.py` | CRUD pengingat pribadi untuk UI (tindakan langsung pengguna) | [api-endpoints.md](api-endpoints.md) |
 | `routers/search_memory.py` | `GET /api/search`, `/api/memories*` | [api-endpoints.md](api-endpoints.md) |
 | `store/search.py` | Pencarian pesan FTS5 (`search_messages`) dan sanitasi kueri | [memory.md](memory.md) |

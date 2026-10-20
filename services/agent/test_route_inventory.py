@@ -26,6 +26,9 @@ with (
 EXPECTED_OPERATIONS = [
     ["GET", "/", "root__get"],
     ["GET", "/api/audit", "get_audit_api_audit_get"],
+    ["GET", "/api/backups", "get_backups_api_backups_get"],
+    ["POST", "/api/backups", "post_backup_api_backups_post"],
+    ["DELETE", "/api/backups/{name}", "remove_backup_api_backups__name__delete"],
     ["POST", "/api/chat/action-response", "chat_action_response_api_chat_action_response_post"],
     ["POST", "/api/chat/ask-user-response", "chat_ask_user_response_api_chat_ask_user_response_post"],
     ["POST", "/api/chat/stream", "chat_stream_api_chat_stream_post"],
@@ -71,6 +74,9 @@ EXPECTED_OPERATIONS = [
     ["GET", "/api/messages/{message_id}/feedback", "read_feedback_api_messages__message_id__feedback_get"],
     ["PATCH", "/api/messages/{message_id}/feedback", "patch_feedback_comment_api_messages__message_id__feedback_patch"],
     ["PUT", "/api/messages/{message_id}/feedback", "put_feedback_api_messages__message_id__feedback_put"],
+    ["GET", "/api/models", "list_models_api_models_get"],
+    ["DELETE", "/api/models/{model_id}", "delete_model_api_models__model_id__delete"],
+    ["PUT", "/api/models/{model_id}", "put_model_api_models__model_id__put"],
     ["GET", "/api/notifications", "list_notifications_api_notifications_get"],
     ["GET", "/api/notifications/channels", "notification_channels_api_notifications_channels_get"],
     ["POST", "/api/notifications/read", "read_notifications_api_notifications_read_post"],
@@ -79,6 +85,9 @@ EXPECTED_OPERATIONS = [
     ["DELETE", "/api/permissions/folders", "remove_folder_api_permissions_folders_delete"],
     ["GET", "/api/permissions/folders", "list_folders_api_permissions_folders_get"],
     ["POST", "/api/permissions/folders", "add_folder_api_permissions_folders_post"],
+    ["GET", "/api/providers", "list_providers_api_providers_get"],
+    ["DELETE", "/api/providers/{provider_id}", "delete_provider_api_providers__provider_id__delete"],
+    ["PUT", "/api/providers/{provider_id}", "put_provider_api_providers__provider_id__put"],
     ["GET", "/api/reminders", "list_reminders_api_reminders_get"],
     ["POST", "/api/reminders", "create_reminder_api_reminders_post"],
     ["POST", "/api/reminders/quick-create", "quick_create_reminder_api_reminders_quick_create_post"],
@@ -91,6 +100,8 @@ EXPECTED_OPERATIONS = [
     ["GET", "/api/research/{job_id}", "get_research_job_api_research__job_id__get"],
     ["POST", "/api/research/{job_id}/cancel", "cancel_research_job_api_research__job_id__cancel_post"],
     ["GET", "/api/research/{job_id}/events", "research_events_api_research__job_id__events_get"],
+    ["GET", "/api/roles", "list_roles_api_roles_get"],
+    ["PUT", "/api/roles/{role}", "put_role_api_roles__role__put"],
     ["GET", "/api/schedule/jobs", "list_jobs_api_schedule_jobs_get"],
     ["POST", "/api/schedule/jobs", "create_job_api_schedule_jobs_post"],
     ["DELETE", "/api/schedule/jobs/{job_id}", "delete_job_api_schedule_jobs__job_id__delete"],
@@ -107,6 +118,8 @@ EXPECTED_OPERATIONS = [
     ["DELETE", "/api/secrets/{name}", "delete_secret_api_secrets__name__delete"],
     ["PUT", "/api/secrets/{name}", "put_secret_api_secrets__name__put"],
     ["POST", "/api/secrets/{name}/test", "test_secret_api_secrets__name__test_post"],
+    ["GET", "/api/settings/budget", "get_budget_api_settings_budget_get"],
+    ["PUT", "/api/settings/budget", "put_budget_api_settings_budget_put"],
     ["GET", "/api/skill-proposals", "list_skill_proposals_api_skill_proposals_get"],
     ["POST", "/api/skill-proposals/{name}/approve", "approve_skill_api_skill_proposals__name__approve_post"],
     ["POST", "/api/skill-proposals/{name}/reject", "reject_skill_api_skill_proposals__name__reject_post"],
@@ -139,7 +152,7 @@ EXPECTED_OPERATIONS = [
 # Phase 282-FE2: pending-question GET; existing operations hash unchanged when excluded.
 # Phase 283-FE menambah discovery GET riset. Hash dibangkitkan ulang dari
 # main.app.openapi() dengan seluruh client layanan dimock pada gate offline.
-EXPECTED_CONTRACT_SHA256 = "efae480e63ed5cc3474ccab6f738297946ef185172815467187dadce8207cb9d"  # Fase 8-API-1: + /api/conversations*, /api/messages*, /api/reminders*
+EXPECTED_CONTRACT_SHA256 = "68264f9869980c71573e49bb1e65800da66b71e4f3a816c37b20836e2306f1e0"  # Fase 3: + /api/tasks*
 # Urutan terdaftar = dari paling LUAR ke paling DALAM (RequestId paling luar sejak Phase 272; CORS tepat di dalamnya agar 413 tetap berheader CORS).
 EXPECTED_MIDDLEWARE = ["RequestIdMiddleware", "CORSMiddleware", "LocalAccessMiddleware", "BodySizeLimitMiddleware", "UploadSizeLimitMiddleware"]
 

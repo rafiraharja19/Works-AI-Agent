@@ -1,0 +1,108 @@
+"""Provider, model, dan rute peran untuk UI (Fase 8-API-2). Semua perubahan dicatat di `audit_log` sebagai tindakan pengguna."""
+
+import asyncio
+from typing import Any, Optional
+
+from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel, ConfigDict, Field
+
+import provider_admin
+from store import audit
+
+router = APIRouter()
+
+
+class ProviderBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    kind: str = Field(max_length=32)
+    name: str = Field(min_length=1, max_length=100)
+    base_url: Optional[str] = Field(default=None, max_length=1024)
+    api_key_ref: Optional[str] = Field(default=None, max_length=100)
+    enabled: bool = True
+    daily_request_limit: Optional[int] = Field(default=None, ge=1, le=100_000_000)
+
+
+class ModelBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    provider_id: str = Field(max_length=32)
+    remote_name: Optional[str] = Field(default=None, max_length=200)
+    capabilities: dict[str, Any] = Field(default_factory=dict)
+    input_usd_per_mtok: Optional[float] = Field(default=None, ge=0)
+    output_usd_per_mtok: Optional[float] = Field(default=None, ge=0)
+
+
+class RoleBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    models: list[str] = Field(max_length=provider_admin.MAX_ROLE_MODELS)
+
+
+def _audit(summary: str, **detail: Any) -> None:
+    audit.record("providers", "admin", "approved", summary=summary, detail=detail or None, actor="user")
+
+
+def _translate(exc: Exception) -> HTTPException:
+    if isinstance(exc, provider_admin.NotFound):
+        return HTTPException(status_code=404, detail="Tidak ditemukan.")
+    if isinstance(exc, provider_admin.InUse):
+        return HTTPException(status_code=409, detail={"code": "builtin_provider", "message": str(exc)})
+    return HTTPException(status_code=400, detail=str(exc))
+
+
+async def _run(func, *args, **kwargs):
+    try:
+        return await asyncio.to_thread(func, *args, **kwargs)
+    except (provider_admin.AdminError, provider_admin.NotFound, provider_admin.InUse) as exc:
+        raise _translate(exc) from None
+
+
+@router.get("/api/providers")
+async def list_providers() -> dict:
+    return {"providers": await asyncio.to_thread(provider_admin.list_providers)}
+
+
+@router.put("/api/providers/{provider_id}")
+async def put_provider(provider_id: str, body: ProviderBody) -> dict:
+    provider = await _run(provider_admin.put_provider, provider_id, **body.model_dump())
+    await asyncio.to_thread(_audit, f"simpan provider {provider_id}", provider=provider_id, kind=body.kind, enabled=body.enabled, api_key_ref=body.api_key_ref)
+    return {"provider": provider}
+
+
+@router.delete("/api/providers/{provider_id}")
+async def delete_provider(provider_id: str) -> dict:
+    await _run(provider_admin.delete_provider, provider_id)
+    await asyncio.to_thread(_audit, f"hapus provider {provider_id}", provider=provider_id)
+    return {"deleted": True}
+
+
+@router.get("/api/models")
+async def list_models() -> dict:
+    return {"models": await asyncio.to_thread(provider_admin.list_models)}
+
+
+@router.put("/api/models/{model_id:path}")
+async def put_model(model_id: str, body: ModelBody) -> dict:
+    model = await _run(provider_admin.put_model, model_id, **body.model_dump())
+    await asyncio.to_thread(_audit, f"simpan model {model_id}", model=model_id, provider=body.provider_id)
+    return {"model": model}
+
+
+@router.delete("/api/models/{model_id:path}")
+async def delete_model(model_id: str) -> dict:
+    await _run(provider_admin.delete_model, model_id)
+    await asyncio.to_thread(_audit, f"hapus model {model_id}", model=model_id)
+    return {"deleted": True}
+
+
+@router.get("/api/roles")
+async def list_roles() -> dict:
+    return {"roles": await asyncio.to_thread(provider_admin.list_roles)}
+
+
+@router.put("/api/roles/{role}")
+async def put_role(role: str, body: RoleBody) -> dict:
+    models = await _run(provider_admin.put_role, role, body.models)
+    await asyncio.to_thread(_audit, f"atur rute peran {role}", role=role, models=models)
+    return {"role": role, "models": models}

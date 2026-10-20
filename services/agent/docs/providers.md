@@ -43,3 +43,7 @@ Cara menambah provider OpenAI-compatible: `provider_router.upsert_provider(...)`
 * Kapabilitas khusus Gemini tetap langsung ke SDK: unggah file (`chat_pipeline/files.py` memakai `gemini_client.client`; `app_state.py` sudah dihapus), gambar dan TTS.
 * Rahasia hanya `env:`; `safeStorage` menyusul di Fase 8.
 * Uji nyata Groq dan Gemini (butuh kunci API milik pemilik).
+
+## API pengelolaan (Fase 8-API-2)
+
+`/api/providers*`, `/api/models*`, `/api/roles*` (lihat [api-endpoints.md](api-endpoints.md)) membungkus `provider_admin.py`: validasi id/URL/`api_key_ref` (hanya `env:NAMA` atau `secret:nama`, nilai kunci tidak pernah disimpan atau dikembalikan; `has_key` menunjukkan ada/tidak), provider bawaan `gemini` tidak dapat dihapus, dan tiap perubahan dicatat di `audit_log`. Perubahan berlaku langsung (adapter dibangun segar per panggilan; cache rute peran dibatalkan).
