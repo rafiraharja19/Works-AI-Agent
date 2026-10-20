@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { appSupabase as supabase } from "@/lib/db/app-supabase";
-import { useAuth } from "@/lib/auth-context";
+import { apiJson } from "@/lib/api";
 
 export type FeedbackValue = "like" | "dislike";
 export const FEEDBACK_REASON_SLUGS = [
@@ -35,91 +34,60 @@ export function parseFeedbackComment(raw: string): FeedbackComment {
 }
 
 /**
- * One feedback row per (user, message). Toggling the same value removes it,
- * switching value updates the existing row thanks to the unique constraint.
+ * Satu baris umpan balik per pesan. Memilih nilai yang sama menghapusnya; mengganti nilai memperbarui baris yang ada
+ * (komentar dipertahankan).
  */
 export function useAiFeedback(messageId: string) {
-  const { user } = useAuth();
   const [value, setValue] = useState<FeedbackValue | null>(null);
   const [saving, setSaving] = useState(false);
+  const url = `/api/messages/${encodeURIComponent(messageId)}/feedback`;
 
   useEffect(() => {
     let alive = true;
-    if (!user) {
-      setValue(null);
-      return;
-    }
-    void supabase
-      .from("ai_response_feedback")
-      .select("feedback")
-      .eq("user_id", user.id)
-      .eq("message_id", messageId)
-      .maybeSingle()
-      .then(({ data, error }) => {
-        if (error) console.error("[ai_response_feedback] load", error);
-        if (alive && data) setValue(data.feedback as FeedbackValue);
-      });
+    apiJson<{ feedback: { feedback: FeedbackValue } | null }>(url)
+      .then(({ feedback }) => {
+        if (alive) setValue(feedback ? feedback.feedback : null);
+      })
+      .catch((error) => console.error("[ai_response_feedback] load", error));
     return () => {
       alive = false;
     };
-  }, [user, messageId]);
+  }, [url]);
 
   const submit = useCallback(
     async (next: FeedbackValue): Promise<boolean> => {
-      if (!user) return false;
       const previous = value;
       const target = previous === next ? null : next;
       setValue(target);
       setSaving(true);
       try {
-        if (target === null) {
-          const { error } = await supabase
-            .from("ai_response_feedback")
-            .delete()
-            .eq("user_id", user.id)
-            .eq("message_id", messageId);
-          if (error) throw error;
-        } else {
-          const { error } = await supabase
-            .from("ai_response_feedback")
-            .upsert(
-              { user_id: user.id, message_id: messageId, feedback: target },
-              { onConflict: "user_id,message_id" },
-            );
-          if (error) throw error;
-        }
+        if (target === null) await apiJson(url, { method: "DELETE" });
+        else await apiJson(url, { method: "PUT", json: { value: target } });
         return true;
       } catch (error) {
         console.error("[ai_response_feedback] save", error);
-        setValue(previous); // revert the icon state on failure
+        setValue(previous); // kembalikan ikon bila gagal
         return false;
       } finally {
         setSaving(false);
       }
     },
-    [user, value, messageId],
+    [value, url],
   );
 
   const saveComment = useCallback(
     async (comment: FeedbackComment | string): Promise<boolean> => {
-      if (!user) return false;
-      const serialized =
-        typeof comment === "string" ? comment : serializeFeedbackComment(comment);
+      const serialized = typeof comment === "string" ? comment : serializeFeedbackComment(comment);
       try {
-        const { error } = await supabase
-          .from("ai_response_feedback")
-          .update({ comment: serialized })
-          .eq("user_id", user.id)
-          .eq("message_id", messageId);
-        if (error) throw error;
+        await apiJson(url, { method: "PATCH", json: { comment: serialized } });
         return true;
       } catch (error) {
         console.error("[ai_response_feedback] save comment", error);
         return false;
       }
     },
-    [user, messageId],
+    [url],
   );
 
-  return { value, submit, saveComment, saving, enabled: Boolean(user) };
+  return { value, submit, saveComment, saving, enabled: true };
 }

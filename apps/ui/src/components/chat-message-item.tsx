@@ -100,7 +100,6 @@ export function ChatMessageItem({
     final &&
     Boolean(isLast) &&
     m.role === "bot" &&
-    !m.results &&
     !m.suggestions &&
     !m.source &&
     !m.error &&

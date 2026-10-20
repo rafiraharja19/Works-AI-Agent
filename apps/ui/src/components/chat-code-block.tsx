@@ -47,12 +47,10 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { GoogleDriveIcon } from "@/components/files/google-drive-icon";
 import { availableSinks, preloadSinks } from "@/lib/files/save-file";
 import { useSaveFile } from "@/lib/files/use-save-file";
 import { CODE_HEADER_BG, CODE_TEXT_SIZE } from "@/lib/code-surface";
 import { useI18n } from "@/lib/i18n";
-import { useTrackVisualView, useVisualEvents } from "@/lib/visual-events";
 import {
   type CodeBlockDescription,
   type CodeBlockKind,
@@ -273,7 +271,6 @@ function CodeBlockMenu({
   const trigger = useRef<HTMLButtonElement>(null);
   const expanding = useRef(false);
   const options = codeBlockMenuFor(meta, code);
-  const hasDrive = availableSinks().some((sink) => sink.id === "drive");
   const getBlob = async () =>
     new Blob([downloadBlobText(code)], { type: "text/plain;charset=utf-8" });
   const name = downloadNameFor(meta, language, title);
@@ -346,16 +343,6 @@ function CodeBlockMenu({
           <Download className="size-4" aria-hidden />
           {t("bot.codeDownload")}
         </DropdownMenuItem>
-        {hasDrive && (
-          <DropdownMenuItem
-            disabled={busy}
-            className="gap-2"
-            onSelect={() => void save(getBlob, name, "drive")}
-          >
-            <GoogleDriveIcon className="size-4" aria-hidden />
-            {t("files.save.toDrive")}
-          </DropdownMenuItem>
-        )}
         {files && files.length >= 2 && (
           <DropdownMenuItem
             disabled={busy}
@@ -998,7 +985,6 @@ export function CodeBlock({
   files?: TitledFile[];
 }) {
   const { t } = useI18n();
-  const track = useVisualEvents();
   const asciiVisualRef = useRef(false);
   // Phase 206b: tepi kotak diagram yang meleset dirapikan sekali; tampilan, Salin, Unduh, dan Cari memakai hasilnya.
   const code = useMemo(
@@ -1049,7 +1035,6 @@ export function CodeBlock({
     setActiveMatch(0);
   };
   const openFrom = (opener: HTMLElement) => {
-    if (asciiVisualRef.current) track("ascii", "expand");
     openerRef.current = opener;
     focusSearchRef.current = false;
     resetSearch();
@@ -1065,7 +1050,6 @@ export function CodeBlock({
   // P2-2: hanya visual ASCII (diagram/pohon) yang dicatat, bukan kode biasa; tanpa isi kode.
   const asciiVisual = meta.kind === "diagram" || meta.role === "tree";
   asciiVisualRef.current = asciiVisual;
-  useTrackVisualView(track, "ascii", `${code.length}:${code.slice(0, 24)}`, asciiVisual);
   const hints = useMemo(() => expandHints(code), [code]);
   const menuOptions = useMemo(() => codeBlockMenuFor(meta, code), [meta, code]);
 
@@ -1252,7 +1236,6 @@ export function CodeBlock({
           meta={meta}
           code={code}
           onExpand={canExpand ? openFrom : undefined}
-          onCopied={asciiVisual ? () => track("ascii", "copy") : undefined}
           runButton={
             runButton || previewButton ? (
               <>
@@ -1365,7 +1348,6 @@ export function CodeBlock({
               sublabel={viewTitle ? viewBaseLabel : undefined}
               meta={viewMeta}
               code={viewCode}
-              onCopied={asciiVisual ? () => track("ascii", "copy") : undefined}
               reserveClose
               toolbar={
                 editing ? (

@@ -1,35 +1,21 @@
-/** Akses tabel `message_explain_notes` (Phase 301) untuk riwayat percakapan; parser murni ada di `explain-notes.ts`. */
+/** Catatan Explain per pesan lewat backend lokal (`GET /api/messages/explain-notes`); parser murni ada di `explain-notes.ts`. */
 
-import { appSupabase } from "@/lib/db/app-supabase";
+import { apiJson } from "@/lib/api";
 import { parseExplainNotes, type ExplainNote } from "./explain-notes";
 
-type NotesRow = { message_id: string; notes: unknown };
+const BATCH = 100;
 
-/**
- * Ambil catatan untuk sekumpulan pesan (RLS membatasi ke pemilik). Kegagalan apa pun (tabel belum ada, jaringan)
- * menghasilkan peta kosong: riwayat tetap terbuka tanpa kartu.
- */
+/** Ambil catatan untuk sekumpulan pesan. Kegagalan apa pun (jaringan, backend mati) menghasilkan peta kosong: riwayat tetap terbuka tanpa kartu. */
 export async function fetchExplainNotes(messageIds: string[]): Promise<Map<string, ExplainNote[]>> {
   const result = new Map<string, ExplainNote[]>();
   const unique = [...new Set(messageIds.filter(Boolean))];
-  if (unique.length === 0) return result;
   try {
-    // Tabel baru belum ada di tipe yang dihasilkan Lovable; akses dibatasi di sini. Semua kegagalan = tanpa kartu.
-    const table = (
-      appSupabase as unknown as {
-        from(name: "message_explain_notes"): {
-          select(columns: string): {
-            in(column: string, values: string[]): PromiseLike<{ data: NotesRow[] | null; error: unknown }>;
-          };
-        };
-      }
-    ).from("message_explain_notes");
-    for (let offset = 0; offset < unique.length; offset += 100) {
-      const { data, error } = await table.select("message_id, notes").in("message_id", unique.slice(offset, offset + 100));
-      if (error) return result;
-      for (const row of data ?? []) {
-        const notes = parseExplainNotes(row.notes);
-        if (notes.length > 0) result.set(row.message_id, notes);
+    for (let offset = 0; offset < unique.length; offset += BATCH) {
+      const ids = unique.slice(offset, offset + BATCH).map(encodeURIComponent).join(",");
+      const { notes } = await apiJson<{ notes: Record<string, unknown> }>(`/api/messages/explain-notes?ids=${ids}`);
+      for (const [messageId, raw] of Object.entries(notes)) {
+        const parsed = parseExplainNotes(raw);
+        if (parsed.length > 0) result.set(messageId, parsed);
       }
     }
   } catch {

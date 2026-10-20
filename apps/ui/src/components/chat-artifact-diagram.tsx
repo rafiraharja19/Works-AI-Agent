@@ -13,7 +13,8 @@ import {
   ZoomOut,
 } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
-import type { VisualDetail } from "@/lib/visual-events";
+/** Kode rincian peristiwa visual (tidak lagi dicatat; prop onEvent dipertahankan untuk pemanggil). */
+type VisualDetail = string;
 import { SaveMenu } from "@/components/files/save-menu";
 
 type DiagramArtifactData = { title?: string; content: string };

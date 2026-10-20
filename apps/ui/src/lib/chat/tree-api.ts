@@ -1,6 +1,5 @@
-import { appSupabase } from "@/lib/db/app-supabase";
+import { ApiError, apiFetch, apiJson } from "@/lib/api";
 import { listMessages, type MessageRow } from "@/lib/conversations";
-import { CHAT_API_BASE, getAuthHeaders } from "@/lib/chat-sse";
 import { withExplainNotes } from "@/lib/explain-notes-api";
 import { mapRow } from "./persistence";
 import { withLoadRetry } from "./load-retry";
@@ -14,15 +13,6 @@ export function treeOptIn(): boolean {
 }
 
 export class TreeUnavailableError extends Error {}
-
-/** Fallback hanya untuk skema/RPC yang belum ada; auth, jaringan dan graf rusak tetap gagal aman. */
-export function missingTreeSchema(error: { code?: string; message?: string }): boolean {
-  return (
-    error.code === "PGRST202" ||
-    ((error.code === "42703" || error.code === "PGRST204") &&
-      /parent_id|active_leaf_id|conversation_active_path/.test(error.message ?? ""))
-  );
-}
 
 export type LoadedChat = { messages: ReturnType<typeof mapRow>[]; tree: ConversationTree | null };
 
@@ -49,44 +39,17 @@ async function readConversationChatRaw(conversationId: string): Promise<LoadedCh
 }
 
 async function readTreeChat(conversationId: string): Promise<LoadedChat> {
-  // Pembacaan RLS tanpa mutasi untuk mendeteksi kapabilitas.
-  const { data: path, error } = await appSupabase.rpc("conversation_active_path", {
-    p_conversation_id: conversationId,
-  });
-  if (error) {
-    if (missingTreeSchema(error)) {
-      const rows = await listMessages(conversationId);
-      // RPC hilang pada skema yang sudah memiliki graph bukan bukti mode linear.
-      if (rows.some((row) => row.parent_id !== undefined))
-        throw new TreeUnavailableError("Incomplete tree schema");
-      return { messages: rows.map(mapRow), tree: null };
-    }
-    throw error;
-  }
-  const rows: MessageRow[] = [];
-  for (let offset = 0; ; offset += 500) {
-    const { data, error: listError } = await appSupabase
-      .from("messages")
-      .select("*")
-      .eq("conversation_id", conversationId)
-      .order("created_at", { ascending: true })
-      .order("id", { ascending: true })
-      .range(offset, offset + 499);
-    if (listError) throw listError;
-    rows.push(...(data ?? []));
-    if ((data?.length ?? 0) < 500) break;
-  }
+  const enc = encodeURIComponent(conversationId);
+  const { messages: path } = await apiJson<{ messages: Array<{ id: string }> }>(`/api/conversations/${enc}/active-path`);
+  const rows: MessageRow[] = await listMessages(conversationId);
   const nodes: TreeNode[] = rows.map((row) => {
     if (row.parent_id !== null && typeof row.parent_id !== "string")
       throw new Error("Missing tree metadata");
     return { ...mapRow(row), conversationId: row.conversation_id, parentId: row.parent_id };
   });
-  const tree: ConversationTree = { conversationId, nodes, activeLeafId: path?.at(-1)?.id ?? null };
+  const tree: ConversationTree = { conversationId, nodes, activeLeafId: path.at(-1)?.id ?? null };
   const messages = treePath(tree);
-  if (
-    messages.length !== path?.length ||
-    messages.some((node, index) => node.id !== path?.[index]?.id)
-  )
+  if (messages.length !== path.length || messages.some((node, index) => node.id !== path[index]?.id))
     throw new Error(INCONSISTENT_PATH);
   return { messages, tree };
 }
@@ -96,16 +59,18 @@ async function treeRequest(
   operation: "active-branch" | "fork",
   messageId: string,
 ) {
-  const response = await fetch(
-    `${CHAT_API_BASE}/api/conversations/${encodeURIComponent(conversationId)}/${operation}`,
-    {
+  let response: Response;
+  try {
+    response = await apiFetch(`/api/conversations/${encodeURIComponent(conversationId)}/${operation}`, {
       method: "POST",
-      headers: { ...(await getAuthHeaders()), "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ message_id: messageId }),
-    },
-  );
-  if (response.status === 409) throw new TreeUnavailableError("Tree unavailable");
-  if (!response.ok) throw new Error(`Tree request failed: ${response.status}`);
+    });
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 409) throw new TreeUnavailableError("Tree unavailable");
+    if (error instanceof ApiError && error.status !== undefined) throw new Error(`Tree request failed: ${error.status}`);
+    throw error;
+  }
   const data = (await response.json()) as {
     conversation_id?: unknown;
     active_leaf_id?: unknown;

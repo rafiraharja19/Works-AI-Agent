@@ -1,12 +1,6 @@
 import type { ReactNode } from "react";
 import { useI18n } from "@/lib/i18n";
 import type { ActionDecisionInput } from "@/lib/chat-sse";
-import {
-  useTrackVisualView,
-  useVisualEvents,
-  type VisualDetail,
-  type VisualEvent,
-} from "@/lib/visual-events";
 import { ChatArtifactCard, artifactTypeLabel } from "@/components/chat-artifact-card";
 import { ChatArtifactFrame } from "@/components/chat-artifact-frame";
 import { ChatArtifactTable } from "@/components/chat-artifact-table";
@@ -98,20 +92,10 @@ export function ChatArtifactBlock({
 }) {
   const { t } = useI18n();
   const type = typeof artifact.type === "string" ? artifact.type : "";
-  const visualType = type || "other";
-  const track = useVisualEvents(messageId);
-  useTrackVisualView(track, visualType, artifactKey, type !== "" && type !== "action");
   const onOpenPanel = (target: Record<string, unknown>) => {
-    track(visualType, "expand");
     openPanelProp(target);
   };
-  const onRepairDiagram = onRepairDiagramProp
-    ? (failedCode: string, error?: string) => {
-        track("diagram", "repair");
-        onRepairDiagramProp(failedCode, error);
-      }
-    : undefined;
-  const onDiagramEvent = (event: VisualEvent, detail?: VisualDetail) => track("diagram", event, { detail });
+  const onRepairDiagram = onRepairDiagramProp;
   const title =
     typeof artifact.title === "string" && artifact.title
       ? artifact.title
@@ -146,7 +130,6 @@ export function ChatArtifactBlock({
         onRepair={onRepairDiagram}
         variant="inline"
         onExpand={() => onOpenPanel(artifact)}
-        onEvent={onDiagramEvent}
       />
     );
   }

@@ -1,7 +1,7 @@
 import { toast } from "sonner";
 import { CHAT_API_BASE, getAuthHeaders } from "@/lib/chat-sse";
 
-/** Memory preferensi akun (Phase 9). Semua akses lewat backend; token Supabase pengguna dipakai sebagai otorisasi. */
+/** Memory preferensi akun (Phase 9). Semua akses lewat backend; token sesi lokal dipakai sebagai otorisasi. */
 const MEMORY_ENDPOINT = `${CHAT_API_BASE}/api/memory/preferences`;
 
 export type AccountPreference = {

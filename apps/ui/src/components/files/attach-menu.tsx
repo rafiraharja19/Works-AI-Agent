@@ -50,7 +50,7 @@ export function AttachMenu({
   onFiles: (files: File[]) => void;
   accept?: string;
   maxFiles?: number;
-  /** Batasi sumber yang ditampilkan (mis. Tools: local + drive). */
+  /** Batasi sumber yang ditampilkan (mis. hanya local). */
   only?: readonly SourceId[];
   disabled?: boolean;
   className?: string;

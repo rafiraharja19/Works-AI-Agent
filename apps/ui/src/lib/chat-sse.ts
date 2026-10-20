@@ -1,13 +1,10 @@
 import type { ResponseOutline } from "./chat/outline";
-import { supabase } from "@/integrations/supabase/client";
+import { ApiError, authHeaders, getConnection } from "@/lib/api";
 import type { ResponseSegment, SegmentEvent } from "@/lib/chat-segments";
 
-// Works hanya bicara ke backend lokal; port dan token sesi diberikan Electron di Fase 1b.
-const LOCAL_CHAT_API_BASE = "http://127.0.0.1:8000";
-
-export const CHAT_API_BASE = (
-  import.meta.env["VITE_CHAT_API_BASE"] ?? LOCAL_CHAT_API_BASE
-).replace(/\/$/, "");
+// Works hanya bicara ke backend lokal; alamat dan token sesi datang dari klien API tunggal (`api.ts`). Nilai dibaca saat modul
+// dimuat, jadi mengubah sambungan di halaman Status memuat ulang halaman.
+export const CHAT_API_BASE = getConnection().apiBase;
 export const CHAT_STREAM_ENDPOINT = `${CHAT_API_BASE}/api/chat/stream`;
 export const ACTION_RESPONSE_ENDPOINT = `${CHAT_API_BASE}/api/chat/action-response`;
 export const ASK_USER_RESPONSE_ENDPOINT = `${CHAT_API_BASE}/api/chat/ask-user-response`;
@@ -17,11 +14,9 @@ export const DOCUMENT_EXPORT_ENDPOINT = `${CHAT_API_BASE}/api/export/document`;
 export const TABLE_EXPORT_ENDPOINT = `${CHAT_API_BASE}/api/export/table`;
 
 export async function getAuthHeaders(): Promise<Record<string, string>> {
-  const { data, error } = await supabase.auth.getSession();
-  if (error) throw new Error("Unable to retrieve authentication session");
-  const token = data.session?.access_token;
-  if (!token) throw new Error("Authentication required");
-  return { Authorization: `Bearer ${token}` };
+  const headers = authHeaders();
+  if (!headers.Authorization) throw new ApiError("unauthorized", "Session token required");
+  return headers;
 }
 
 export async function fetchTtsAudio(text: string): Promise<Blob> {
@@ -215,9 +210,14 @@ export function parseSseChunks(buffer: string): { frames: SseFrame[]; rest: stri
   const rest = parts.pop() ?? "";
 
   for (const part of parts) {
-    const line = part.trim();
-    if (!line.startsWith("data:")) continue;
-    const jsonText = line.slice(5).trim();
+    // Backend menambahkan baris `id: N` sebelum `data:` (Last-Event-ID); baris lain (id, komentar) diabaikan.
+    const dataLines = part
+      .split("\n")
+      .map((line) => line.replace(/\r$/, ""))
+      .filter((line) => line.startsWith("data:"))
+      .map((line) => line.slice(5).replace(/^ /, ""));
+    if (dataLines.length === 0) continue;
+    const jsonText = dataLines.join("\n").trim();
     if (!jsonText) continue;
     try {
       frames.push(JSON.parse(jsonText) as SseFrame);

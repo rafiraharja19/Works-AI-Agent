@@ -1,32 +1,53 @@
-import { appSupabase as supabase } from "@/lib/db/app-supabase";
-import type { Tables } from "@/lib/db/database.types";
+import { ApiError, apiFetch, apiJson } from "@/lib/api";
 
-export type ConversationRow = Tables<"conversations"> & { active_leaf_id?: string | null };
-export type MessageRow = Tables<"messages"> & { parent_id?: string | null };
+type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
+
+export type ConversationRow = {
+  id: string;
+  title: string | null;
+  archived: boolean;
+  pinned: boolean;
+  unread: boolean;
+  ai_status: string;
+  ai_status_at: string;
+  running_summary: string | null;
+  summary_upto: string | null;
+  last_message_at: string | null;
+  created_at: string;
+  updated_at: string;
+  active_leaf_id?: string | null;
+};
+
+export type MessageRow = {
+  id: string;
+  conversation_id: string;
+  parent_id?: string | null;
+  role: string;
+  content: string;
+  artifacts: Json | null;
+  attachments: Json | null;
+  images: Json | null;
+  image_url: string | null;
+  model: string | null;
+  response_protocol_version: number;
+  route: string | null;
+  segments: Json | null;
+  sources: Json | null;
+  stages: Json | null;
+  web_sources: Json | null;
+  created_at: string;
+};
+
+const enc = encodeURIComponent;
 
 export async function listConversations(limit = 30): Promise<ConversationRow[]> {
-  const { data, error } = await supabase
-    .from("conversations")
-    .select("*")
-    .eq("archived", false)
-    .order("updated_at", { ascending: false })
-    .order("id", { ascending: false })
-    .limit(limit);
-  if (error) throw error;
-  return data ?? [];
+  const body = await apiJson<{ conversations: ConversationRow[] }>(`/api/conversations?limit=${limit}`);
+  return body.conversations;
 }
 
 /** Percakapan paling baru dipakai untuk resume saat /bot dibuka. */
 export async function getLatestConversation(): Promise<ConversationRow | null> {
-  const { data, error } = await supabase
-    .from("conversations")
-    .select("*")
-    .eq("archived", false)
-    .order("last_message_at", { ascending: false, nullsFirst: false })
-    .limit(1)
-    .maybeSingle();
-  if (error) throw error;
-  return data;
+  return (await apiJson<{ conversation: ConversationRow | null }>("/api/conversations/latest")).conversation;
 }
 
 export type ConversationTitleMatch = {
@@ -36,25 +57,13 @@ export type ConversationTitleMatch = {
   archived: boolean;
 };
 
-export async function searchConversationTitles(
-  query: string,
-  limit = 20,
-): Promise<ConversationTitleMatch[]> {
+export async function searchConversationTitles(query: string, limit = 20): Promise<ConversationTitleMatch[]> {
   const trimmed = query.trim();
   if (!trimmed) return [];
-  const { data, error } = await supabase
-    .from("conversations")
-    .select("id, title, updated_at, archived")
-    .ilike("title", `%${trimmed}%`)
-    .order("updated_at", { ascending: false })
-    .limit(limit);
-  if (error) throw error;
-  return (data ?? []).map((row) => ({
-    conversationId: row.id,
-    title: row.title,
-    updatedAt: row.updated_at,
-    archived: row.archived,
-  }));
+  const body = await apiJson<{ results: Array<{ id: string; title: string | null; updated_at: string; archived: boolean }> }>(
+    `/api/conversations/titles?q=${enc(trimmed)}&limit=${limit}`,
+  );
+  return body.results.map((row) => ({ conversationId: row.id, title: row.title, updatedAt: row.updated_at, archived: row.archived }));
 }
 
 export type MessageContentMatch = {
@@ -66,46 +75,29 @@ export type MessageContentMatch = {
   archived: boolean;
 };
 
-export async function searchMessageContents(
-  query: string,
-  limit = 20,
-): Promise<MessageContentMatch[]> {
+export async function searchMessageContents(query: string, limit = 20): Promise<MessageContentMatch[]> {
   const trimmed = query.trim();
   if (!trimmed) return [];
-  const { data, error } = await supabase.rpc("search_messages", {
-    p_query: trimmed,
-    p_limit: limit,
-  });
-  if (error) throw error;
-  const ids = [...new Set((data ?? []).map((row) => row.conversation_id))];
-  if (!ids.length) return [];
-  // Satu kueri metadata untuk SEMUA hasil; tidak ada kueri per pesan.
-  const { data: metadata, error: metadataError } = await supabase
-    .from("conversations")
-    .select("id, archived")
-    .in("id", ids);
-  if (metadataError) throw metadataError;
-  const archiveById = new Map((metadata ?? []).map((row) => [row.id, row.archived]));
-  return (data ?? [])
-    .filter((row) => archiveById.has(row.conversation_id))
-    .map((row) => ({
-      conversationId: row.conversation_id,
-      messageId: row.message_id,
-      title: row.title,
-      content: row.content,
-      createdAt: row.created_at,
-      archived: archiveById.get(row.conversation_id) ?? false,
-    }));
+  const body = await apiJson<{
+    results: Array<{ conversation_id: string; message_id: string; title: string | null; content: string; created_at: string; archived: boolean }>;
+  }>(`/api/search?q=${enc(trimmed.slice(0, 200))}&limit=${limit}`);
+  return body.results.map((row) => ({
+    conversationId: row.conversation_id,
+    messageId: row.message_id,
+    title: row.title,
+    content: row.content,
+    createdAt: row.created_at,
+    archived: Boolean(row.archived),
+  }));
 }
 
 export async function getConversation(id: string): Promise<ConversationRow | null> {
-  const { data, error } = await supabase
-    .from("conversations")
-    .select("*")
-    .eq("id", id)
-    .maybeSingle();
-  if (error) throw error;
-  return data;
+  try {
+    return (await apiJson<{ conversation: ConversationRow }>(`/api/conversations/${enc(id)}`)).conversation;
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) return null;
+    throw error;
+  }
 }
 
 export const ARCHIVE_PAGE_SIZE = 30;
@@ -118,14 +110,11 @@ export async function listArchivedConversations(
 ): Promise<{ rows: ConversationRow[]; hasMore: boolean }> {
   const offset = Math.max(0, options.offset ?? 0);
   const limit = Math.min(100, Math.max(1, options.limit ?? ARCHIVE_PAGE_SIZE));
-  let query = supabase.from("conversations").select("*").eq("archived", true);
-  if (options.query?.trim()) query = query.ilike("title", `%${options.query.trim()}%`);
-  const { data, error } = await query
-    .order("updated_at", { ascending: false })
-    .order("id", { ascending: false })
-    .range(offset, offset + limit);
-  if (error) throw error;
-  return { rows: (data ?? []).slice(0, limit), hasMore: (data?.length ?? 0) > limit };
+  const q = options.query?.trim() ? `&q=${enc(options.query.trim())}` : "";
+  const body = await apiJson<{ conversations: ConversationRow[]; has_more: boolean }>(
+    `/api/conversations?archived=true&limit=${limit}&offset=${offset}${q}`,
+  );
+  return { rows: body.conversations, hasMore: body.has_more };
 }
 
 export class ArchiveConflictError extends Error {
@@ -139,203 +128,100 @@ export async function setConversationArchived(
   conversation: Pick<ConversationRow, "id" | "updated_at" | "archived">,
   archived: boolean,
 ): Promise<ConversationRow> {
-  const { data: userData, error: userError } = await supabase.auth.getUser();
-  if (userError || !userData.user) throw new Error("Not authenticated");
-  const { data, error } = await supabase
-    .from("conversations")
-    .update({ archived })
-    .eq("id", conversation.id)
-    .eq("user_id", userData.user.id)
-    .eq("updated_at", conversation.updated_at)
-    .eq("archived", conversation.archived)
-    .select("*")
-    .maybeSingle();
-  if (error) throw error;
-  if (!data) throw new ArchiveConflictError();
-  return data;
+  try {
+    const body = await apiJson<{ conversation: ConversationRow }>(`/api/conversations/${enc(conversation.id)}/archive`, {
+      method: "POST",
+      json: { archived, expected_updated_at: conversation.updated_at, expected_archived: conversation.archived },
+    });
+    return body.conversation;
+  } catch (error) {
+    if (error instanceof ApiError && (error.status === 409 || error.status === 404)) throw new ArchiveConflictError();
+    throw error;
+  }
 }
 
 /** Intent massal eksplisit; tidak mengubah pinned atau membatalkan worker AI. */
 export async function setAllConversationsArchived(archived: boolean): Promise<number> {
-  const { data: userData, error: userError } = await supabase.auth.getUser();
-  if (userError || !userData.user) throw new Error("Not authenticated");
-  const { count, data, error } = await supabase
-    .from("conversations")
-    .update({ archived }, { count: "exact" })
-    .eq("user_id", userData.user.id)
-    .eq("archived", !archived)
-    .select("id");
-  if (error) throw error;
-  return count ?? data?.length ?? 0;
+  const body = await apiJson<{ updated: number }>("/api/conversations/archive-all", { method: "POST", json: { archived } });
+  return body.updated;
 }
 
 export type ChatFileDownloadError = "expired" | "forbidden" | "network" | "unknown";
 export type ChatFileDownloadResult = { blob: Blob } | { error: ChatFileDownloadError };
 
 function chatFileDownloadError(error: unknown): ChatFileDownloadError {
-  if (error instanceof TypeError) return "network";
-  if (!error || typeof error !== "object") return "unknown";
-  const details = error as {
-    status?: unknown;
-    statusCode?: unknown;
-    code?: unknown;
-    message?: unknown;
-  };
-  const status = Number(details.status ?? details.statusCode);
-  const code = String(details.code ?? "");
-  const message = String(details.message ?? "").toLowerCase();
-  if (status === 401 || status === 403 || code === "42501") return "forbidden";
-  if (status === 404 || code === "PGRST116" || message.includes("not found")) return "expired";
-  if (message.includes("network") || message.includes("failed to fetch")) return "network";
+  if (error instanceof ApiError) {
+    if (error.kind === "offline") return "network";
+    if (error.kind === "unauthorized") return "forbidden";
+    if (error.status === 404 || error.status === 410) return "expired";
+  }
   return "unknown";
 }
 
-/**
- * Unduh file lampiran tersimpan sebagai Blob lewat sesi login pengguna sendiri (RLS Storage yang menegakkan
- * akses; tidak ada signed URL). Kegagalan dibedakan agar UI dapat memberi jalan keluar yang tepat.
- */
+/** Unduh file lampiran tersimpan sebagai Blob lewat backend lokal. Kegagalan dibedakan agar UI dapat memberi jalan keluar yang tepat. */
 export async function downloadChatFile(fileId: string): Promise<ChatFileDownloadResult> {
-  // Tipe Supabase yang dihasilkan belum memuat `chat_files`; bentuk kueri dipersempit secara manual.
-  const filesTable = (
-    supabase as unknown as {
-      from(table: "chat_files"): {
-        select(columns: string): {
-          eq(
-            column: string,
-            value: string,
-          ): {
-            maybeSingle(): PromiseLike<{
-              data: { storage_path: string | null; status: string } | null;
-              error: unknown;
-            }>;
-          };
-        };
-      };
-    }
-  ).from("chat_files");
   try {
-    const { data: row, error } = await filesTable
-      .select("storage_path, status")
-      .eq("id", fileId)
-      .maybeSingle();
-    if (error) return { error: chatFileDownloadError(error) };
-    if (!row || row.status !== "stored" || !row.storage_path) return { error: "expired" };
-    const { data, error: downloadError } = await supabase.storage
-      .from("chat-uploads")
-      .download(row.storage_path);
-    if (downloadError) return { error: chatFileDownloadError(downloadError) };
-    return data ? { blob: data } : { error: "unknown" };
+    const response = await apiFetch(`/api/chat-files/${enc(fileId)}/content`);
+    return { blob: await response.blob() };
   } catch (error) {
     return { error: chatFileDownloadError(error) };
   }
 }
 
 export async function listMessages(conversationId: string): Promise<MessageRow[]> {
-  const { data, error } = await supabase
-    .from("messages")
-    .select("*")
-    .eq("conversation_id", conversationId)
-    .order("created_at", { ascending: true });
-  if (error) throw error;
-  return data ?? [];
+  return (await apiJson<{ messages: MessageRow[] }>(`/api/conversations/${enc(conversationId)}/messages`)).messages;
 }
 
 export async function createConversation(): Promise<ConversationRow> {
-  const { data: userData, error: userError } = await supabase.auth.getUser();
-  if (userError || !userData.user) throw new Error("Not authenticated");
-  const { data, error } = await supabase
-    .from("conversations")
-    .insert({ user_id: userData.user.id })
-    .select()
-    .single();
-  if (error) throw error;
-  return data;
+  return (await apiJson<{ conversation: ConversationRow }>("/api/conversations", { method: "POST" })).conversation;
 }
 
 export async function renameConversation(conversationId: string, title: string): Promise<void> {
-  const { error } = await supabase.from("conversations").update({ title }).eq("id", conversationId);
-  if (error) throw error;
+  await apiJson(`/api/conversations/${enc(conversationId)}`, { method: "PATCH", json: { title } });
 }
 
-export async function setConversationPinned(
-  conversationId: string,
-  pinned: boolean,
-): Promise<void> {
-  const { error } = await supabase
-    .from("conversations")
-    .update({ pinned })
-    .eq("id", conversationId);
-  if (error) throw error;
+export async function setConversationPinned(conversationId: string, pinned: boolean): Promise<void> {
+  await apiJson(`/api/conversations/${enc(conversationId)}`, { method: "PATCH", json: { pinned } });
 }
 
 export async function deleteConversation(conversationId: string): Promise<void> {
-  const { data, error } = await supabase
-    .from("conversations")
-    .delete()
-    .eq("id", conversationId)
-    .select("id");
-  if (error) throw error;
-  if (!data?.length) throw new Error("Conversation not found or could not be deleted");
+  try {
+    await apiJson(`/api/conversations/${enc(conversationId)}`, { method: "DELETE" });
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) throw new Error("Conversation not found or could not be deleted");
+    throw error;
+  }
 }
 
 export async function deleteAllConversations(): Promise<void> {
-  const { data: userData, error: userError } = await supabase.auth.getUser();
-  if (userError || !userData.user) throw new Error("Not authenticated");
-  const { error } = await supabase
-    .from("conversations")
-    .delete()
-    .eq("user_id", userData.user.id)
-    .select("id");
-  if (error) throw error;
+  await apiJson("/api/conversations?confirm=all", { method: "DELETE" });
 }
 
 /** Hapus baris dari timestamp ini (inklusif) saat edit/retry pesan. */
-export async function deleteMessagesFrom(
-  conversationId: string,
-  fromCreatedAtIso: string,
-): Promise<void> {
-  const { error } = await supabase
-    .from("messages")
-    .delete()
-    .eq("conversation_id", conversationId)
-    .gte("created_at", fromCreatedAtIso);
-  if (error) throw error;
+export async function deleteMessagesFrom(conversationId: string, fromCreatedAtIso: string): Promise<void> {
+  await apiJson(`/api/conversations/${enc(conversationId)}/messages?from_created_at=${enc(fromCreatedAtIso)}`, { method: "DELETE" });
 }
 
-/** Batalkan satu pending tool call (mis. ask_user_question yang ditutup
- * user) -- RLS di tabel ini memastikan hanya baris milik user sendiri
- * yang bisa dihapus. */
+/** Batalkan satu pending tool call (mis. ask_user_question yang ditutup user). */
 export async function deletePendingToolCall(pendingId: string): Promise<void> {
-  const { error } = await supabase.from("pending_tool_calls").delete().eq("id", pendingId);
-  if (error) throw error;
+  await apiJson(`/api/pending-tool-calls/${enc(pendingId)}`, { method: "DELETE" });
 }
 
 /**
- * Satu pending tool call milik percakapan (RLS membatasi ke baris pemilik); null bila tidak ada.
- * Hanya kolom yang diizinkan klien (Phase 271): `state` (system prompt, riwayat model) TIDAK terbaca dari browser;
+ * Satu pending tool call milik percakapan; null bila tidak ada.
+ * Hanya kolom yang diizinkan klien: `state` (system prompt, riwayat model) tidak pernah dikirim backend;
  * daftar pertanyaan tersedia di kolom `questions` yang diisi backend.
  */
 export async function getPendingToolCall(
   conversationId: string,
 ): Promise<{ id: string; tool_name: string; questions: unknown } | null> {
-  const { data, error } = await supabase
-    .from("pending_tool_calls")
-    .select("id, tool_name, questions")
-    .eq("conversation_id", conversationId)
-    .limit(1)
-    .maybeSingle();
-  if (error) throw error;
-  return data ?? null;
+  const body = await apiJson<{ pending: { id: string; tool_name: string; questions: unknown } | null }>(
+    `/api/conversations/${enc(conversationId)}/pending-tool-call`,
+  );
+  return body.pending;
 }
 
 /** Tandai percakapan sudah/belum dibaca (lampu hijau menyala terus di sidebar). */
-export async function setConversationUnread(
-  conversationId: string,
-  unread: boolean,
-): Promise<void> {
-  const { error } = await supabase
-    .from("conversations")
-    .update({ unread })
-    .eq("id", conversationId);
-  if (error) throw error;
+export async function setConversationUnread(conversationId: string, unread: boolean): Promise<void> {
+  await apiJson(`/api/conversations/${enc(conversationId)}`, { method: "PATCH", json: { unread } });
 }

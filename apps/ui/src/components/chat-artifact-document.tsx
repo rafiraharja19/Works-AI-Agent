@@ -1,4 +1,3 @@
-import { GoogleDriveIcon } from "@/components/files/google-drive-icon";
 import { useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -10,8 +9,6 @@ import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n";
 import { downloadBlob, downloadTextFile } from "@/lib/download-file";
 import { ExportRequestError, fetchDocumentExport } from "@/lib/chat-sse";
-import { isDriveConfigured } from "@/lib/files/google/config";
-import { useDriveFolder, useSaveFile } from "@/lib/files/use-save-file";
 import { collectTitledFiles } from "@/lib/code-block-meta";
 import {
   isBlockCode,
@@ -32,9 +29,6 @@ export function ChatArtifactDocument({ artifact }: { artifact: Record<string, un
   const { t } = useI18n();
   const [exportingFormat, setExportingFormat] = useState<"pdf" | "docx" | null>(null);
   const [exportOpen, setExportOpen] = useState(false);
-  const driveSave = useSaveFile();
-  const driveFolder = useDriveFolder();
-  const driveAvailable = isDriveConfigured();
   const [copied, setCopied] = useState(false);
   const contentRef = useRef<HTMLDivElement>(null);
 
@@ -52,17 +46,6 @@ export function ChatArtifactDocument({ artifact }: { artifact: Record<string, un
   const handleDownloadMarkdown = () => {
     downloadTextFile(`${name}.md`, artifact.content, "text/markdown;charset=utf-8;");
     setExportOpen(false);
-  };
-
-  // Blob dokumen per format (dipakai "Simpan ke Drive"; unduhan lokal di bawah tetap alur lamanya).
-  const documentBlob = (format: "md" | "pdf" | "docx") => async () =>
-    format === "md"
-      ? new Blob([artifact.content], { type: "text/markdown;charset=utf-8;" })
-      : fetchDocumentExport({ title: name, content: artifact.content, format });
-
-  const saveToDrive = (format: "md" | "pdf" | "docx") => {
-    setExportOpen(false);
-    void driveSave.save(documentBlob(format), `${name}.${format}`, "drive");
   };
 
   const handleExport = async (format: "pdf" | "docx") => {
@@ -144,44 +127,6 @@ export function ChatArtifactDocument({ artifact }: { artifact: Record<string, un
                   {exportingFormat === "docx" && <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />}Word
                   <ChevronRight className="ml-auto size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
                 </button>
-                {driveAvailable && (
-                  <>
-                    <p className="mt-1 flex items-center gap-2 px-2 pb-0.5 pt-2 text-[10px] font-semibold text-muted-foreground">
-                      <GoogleDriveIcon className="size-4 shrink-0" aria-hidden />
-                      <span className="min-w-0 truncate">
-                        Google Drive · {driveFolder ? driveFolder.name : t("files.save.folderAsk")}
-                      </span>
-                    </p>
-                    {(["md", "pdf", "docx"] as const).map((format) => (
-                      <button
-                        key={format}
-                        type="button"
-                        role="menuitem"
-                        disabled={driveSave.busy}
-                        onClick={() => saveToDrive(format)}
-                        className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-xs hover:bg-accent/10 disabled:opacity-50"
-                      >
-                        {format === "md" ? "Markdown" : format === "pdf" ? "PDF" : "Word"}
-                        <ChevronRight className="ml-auto size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
-                      </button>
-                    ))}
-                    {driveFolder && (
-                      <button
-                        type="button"
-                        role="menuitem"
-                        disabled={driveSave.busy}
-                        onClick={() => {
-                          setExportOpen(false);
-                          void driveSave.changeFolder();
-                        }}
-                        className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-xs text-muted-foreground hover:bg-accent/10 disabled:opacity-50"
-                      >
-                        <FolderOpen className="size-4 shrink-0" aria-hidden="true" />
-                        {t("files.save.changeFolder")}
-                      </button>
-                    )}
-                  </>
-                )}
               </div>
             )}
           </div>

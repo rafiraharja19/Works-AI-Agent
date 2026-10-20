@@ -20,8 +20,8 @@ export class FileSourceError extends Error {
   }
 }
 
-/** Tujuan penyimpanan file hasil. `drive` didaftarkan di Phase 170. */
-export type SinkId = "local" | "drive";
+/** Tujuan penyimpanan file hasil. Saat ini hanya unduhan lokal. */
+export type SinkId = "local";
 
 export type SaveResult =
   | { ok: true; url?: string; folderName?: string }
@@ -29,11 +29,11 @@ export type SaveResult =
 
 export interface FileSink {
   readonly id: SinkId;
-  /** Opsional: tujuan yang butuh konfigurasi (Drive) tersembunyi bila `false`. */
+  /** Opsional: tujuan yang butuh konfigurasi tersembunyi bila `false`. */
   available?(): boolean;
   /**
    * Opsional: dipanggil SINKRON dari handler klik, SEBELUM Blob dibuat (export bisa memakan waktu).
-   * Dipakai Drive untuk meminta token dan memilih folder sementara gestur pengguna masih berlaku.
+   * Untuk tujuan yang butuh gestur pengguna sebelum Blob siap.
    * Hasilnya diteruskan sebagai `context` ke `save`.
    */
   prepare?(): Promise<unknown>;
@@ -42,8 +42,8 @@ export interface FileSink {
   save(blob: Blob, name: string, context?: unknown): Promise<SaveResult>;
 }
 
-/** Sumber file untuk pintu masuk: pemilih lokal, kamera, Drive. */
-export type SourceId = "local" | "camera" | "drive";
+/** Sumber file untuk pintu masuk: pemilih lokal dan kamera. */
+export type SourceId = "local" | "camera";
 
 export interface PickOptions {
   /** Nilai atribut `accept` (MIME/ekstensi dipisah koma). */
@@ -51,7 +51,7 @@ export interface PickOptions {
   multiple?: boolean;
   /** Sisa slot lampiran; sumber boleh memotong hasil, konsumen tetap memvalidasi. */
   maxFiles?: number;
-  /** Sumber yang mengunduh (Drive) melapor kemajuan: `done` dari `total` berkas. */
+  /** Sumber yang mengunduh melapor kemajuan: `done` dari `total` berkas. */
   onProgress?: (done: number, total: number) => void;
   /** Satu berkas dilewati (mis. terlalu besar) tanpa membatalkan berkas lain. */
   onSkipped?: (name: string, error: FileSourceError) => void;

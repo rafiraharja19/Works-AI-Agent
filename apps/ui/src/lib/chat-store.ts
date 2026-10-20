@@ -13,7 +13,6 @@ import {
   type ReferenceMap,
 } from "./chat-foundation/references";
 import { getActionPromptTranslations, type TranslationKey } from "@/lib/i18n";
-import { appSupabase } from "@/lib/db/app-supabase";
 import { toast } from "sonner";
 import { notifyPreferenceSaved } from "@/lib/account-memory";
 import {
@@ -29,7 +28,6 @@ import {
   isValidSegment,
 } from "@/lib/chat-segments";
 import { parseExplainNotes } from "@/lib/explain-notes";
-import type { Reminder } from "@/lib/reminders";
 import {
   ChatUploadError,
   streamChat,
@@ -130,8 +128,8 @@ let conversationListRequestId = 0;
 let treeReadId = 0;
 let sessionEpoch = 0;
 let editOperation: SessionTicket | null = null;
-let accountId: string | null | undefined;
-let authWatching = false;
+// Satu pengguna lokal: tidak ada pergantian akun, jadi penanda pemilik selalu sama.
+const accountId = null;
 let referenceSession = 0;
 let activeReferenceScope = referenceScope(null, false, referenceSession);
 let referenceScopes: ReferenceMap = new Map();
@@ -160,44 +158,7 @@ function isCurrent(ticket: SessionTicket) {
 
 function foundationError(key: TranslationKey) {
   const labels = getActionPromptTranslations(key);
-  return labels[typeof document !== "undefined" && document.documentElement.lang === "en" ? 1 : 0];
-}
-
-function watchAccount() {
-  if (authWatching || typeof window === "undefined") return;
-  authWatching = true;
-  appSupabase.auth.onAuthStateChange((_event, session) => {
-    const nextAccountId = session?.user.id ?? null;
-    if (accountId === undefined) {
-      accountId = nextAccountId;
-      return;
-    }
-    if (accountId === nextAccountId) return;
-    accountId = nextAccountId;
-    researchSession.setContext(null, {
-      prepare: async () => null,
-      refresh: async () => false,
-    });
-    ++sessionEpoch;
-    ++conversationListRequestId;
-    detachAttachedRun();
-    for (const run of runs.values()) {
-      run.revoked = true;
-      run.controller.abort();
-    }
-    runs.clear();
-    deletedConversationIds.clear();
-    referenceScopes = new Map();
-    selectReferenceScope(null, false);
-    versionCarry = null;
-    setState({ ...serverSnapshot, open: state.open });
-    // Hindari panggilan Auth di dalam callback sinkron SDK.
-    if (nextAccountId)
-      setTimeout(() => {
-        void initChat();
-        void refreshConversationList();
-      }, 0);
-  });
+  return labels[0];
 }
 
 function setState(next: ChatState) {
@@ -646,7 +607,6 @@ async function restoreQuestionInBackground(conversationId: string, loaded: Loade
 
 /** Muat percakapan terakhir sekali saat /bot pertama dibuka. */
 export async function initChat() {
-  watchAccount();
   if (state.initialized) return;
   ++sessionEpoch;
   const ticket = sessionTicket();
@@ -776,34 +736,51 @@ function applyConversationChange(payload: {
   }
 }
 
+const STATUS_POLL_MS = 4000;
 let statusSyncRefs = 0;
 let statusSyncTeardown: (() => void) | null = null;
 
 /**
- * Langganan Realtime baris `conversations` milik pengguna (RLS membatasi) agar lampu status sidebar berubah tanpa
- * muat ulang. Dihitung referensi: banyak pemanggil berbagi satu kanal. Setiap (re)connect memuat ulang daftar untuk
- * menutup event yang terlewat.
+ * Polling ringan backend lokal agar lampu status sidebar berubah tanpa muat ulang. Dihitung referensi: banyak pemanggil
+ * berbagi satu timer; tab tersembunyi tidak melakukan polling.
  */
 export function startConversationStatusSync(): () => void {
   statusSyncRefs += 1;
   if (statusSyncRefs === 1) {
-    const channel = appSupabase
-      .channel("conversations-status")
-      .on("postgres_changes", { event: "*", schema: "public", table: "conversations" }, (payload) =>
-        applyConversationChange(
-          payload as unknown as Parameters<typeof applyConversationChange>[0],
-        ),
-      )
-      .subscribe((status) => {
-        if (status === "SUBSCRIBED") void refreshConversationList();
-      });
+    void refreshConversationList();
+    const poll = async () => {
+      if (document.hidden) return;
+      void refreshConversationList();
+      const activeId = state.conversationId;
+      if (!activeId) return;
+      try {
+        const row = await getConversation(activeId);
+        const current = state.activeConversation;
+        if (
+          row &&
+          !deletedConversationIds.has(row.id) &&
+          state.conversationId === activeId &&
+          (!current ||
+            current.updated_at !== row.updated_at ||
+            current.ai_status !== row.ai_status ||
+            current.active_leaf_id !== row.active_leaf_id)
+        )
+          applyConversationChange({ eventType: "UPDATE", new: row, old: {} });
+      } catch {
+        // backend sementara tidak terjangkau: coba lagi pada putaran berikutnya
+      }
+    };
+    const timer = window.setInterval(() => void poll(), STATUS_POLL_MS);
     const onVisible = () => {
-      if (!document.hidden) maybeMarkViewedRead();
+      if (!document.hidden) {
+        maybeMarkViewedRead();
+        void poll();
+      }
     };
     document.addEventListener("visibilitychange", onVisible);
     statusSyncTeardown = () => {
+      window.clearInterval(timer);
       document.removeEventListener("visibilitychange", onVisible);
-      void appSupabase.removeChannel(channel);
     };
   }
   let released = false;
@@ -1722,7 +1699,7 @@ function describeAttachments(list: ChatAttachment[]): MessageAttachment[] {
 export async function sendChatMessage(options: {
   text: string;
   userName: string;
-  localAnswer?: () => { text: string; results?: Reminder[] } | null;
+  localAnswer?: () => { text: string } | null;
   errorText: string;
   repairHint?: RepairHint;
 }): Promise<boolean> {
@@ -1758,7 +1735,6 @@ export async function sendChatMessage(options: {
           id: uid(),
           role: "bot",
           text: local.text,
-          results: local.results,
           createdAt: Date.now(),
           streamStatus: "final",
           source: "local",
@@ -1828,7 +1804,7 @@ async function truncateAndResend(options: {
   fromIndex: number;
   text: string;
   userName: string;
-  localAnswer?: () => { text: string; results?: Reminder[] } | null;
+  localAnswer?: () => { text: string } | null;
   errorText: string;
   repairHint?: RepairHint;
   recoverAttachments?: MessageAttachment[];
@@ -2188,7 +2164,7 @@ export async function editAndResend(options: {
   messageId: string;
   newText: string;
   userName: string;
-  localAnswer?: (text: string) => { text: string; results?: Reminder[] } | null;
+  localAnswer?: (text: string) => { text: string } | null;
   errorText: string;
 }): Promise<EditAndResendResult> {
   if (researchSession.isBusy(state.conversationId)) return { ok: false, reason: "send_failed" };
@@ -2217,7 +2193,7 @@ export async function editAndResend(options: {
 export async function retryChatMessage(options: {
   messageId: string;
   userName: string;
-  localAnswer?: (prompt: string) => { text: string; results?: Reminder[] } | null;
+  localAnswer?: (prompt: string) => { text: string } | null;
   errorText: string;
 }): Promise<boolean> {
   if (researchSession.isBusy(state.conversationId)) return false;
@@ -2597,7 +2573,7 @@ export function pinActiveQuestion(pinned: boolean) {
 }
 
 /** Batalkan pertanyaan aktif -- hapus baris pending_tool_calls di
- * Supabase (best-effort, kartu tetap hilang dari UI terlepas hasilnya)
+ * database lokal (best-effort, kartu tetap hilang dari UI terlepas hasilnya)
  * lalu bersihkan state. Dipanggil langsung dari tombol close, atau
  * otomatis dari sendChatMessage saat user kirim pesan lain sementara
  * pertanyaan disematkan. */
