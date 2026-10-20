@@ -9,7 +9,7 @@ Aturan: file > CHAT_FILE_STORE_MAX_MB (default 2) tidak disimpan (tetap diproses
 kuota total CHAT_FILES_QUOTA_MB (default 50) dihitung dari baris `stored`,
 retensi CHAT_FILE_RETENTION_DAYS (default 7; <= 0 = tanpa kedaluwarsa).
 Incognito tidak pernah memanggil modul ini. Penyapu file kedaluwarsa tidak dibawa ke Works (lihat
-docs/AUDIT.md); `expires_at` hanya menandai file yang tidak lagi disuntikkan ke prompt.
+docs/PLAN.md, Fase 1b); `expires_at` hanya menandai file yang tidak lagi disuntikkan ke prompt.
 """
 
 import hashlib

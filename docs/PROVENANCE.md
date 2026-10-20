@@ -33,9 +33,9 @@ teks UI, nama di prompt AI, kelas CSS, kunci penyimpanan, dokumen, dan test). Ha
 dikunci di `services/agent/evaluation/prompt_target.json` ikut diperbarui karena teks prompt berubah.
 Persona prompt (asisten produktivitas mahasiswa) belum diganti; itu dikerjakan di Fase 2.
 
-Pengecualian yang sengaja masih menyebut TasKU: file ini, `docs/AUDIT.md`, dan `docs/reference/`.
+Pengecualian yang sengaja masih menyebut TasKU: file ini, `docs/history`, dan `docs/reference/`.
 Pemeriksaan:
 
 ```bash
-git grep -n "tasku\|Tasku\|TASKU\|TasKU" -- . ':!docs/PROVENANCE.md' ':!docs/AUDIT.md' ':!docs/reference'
+git grep -n "tasku\|Tasku\|TASKU\|TasKU" -- . ':!docs/PROVENANCE.md' ':!docs/history' ':!docs/reference'
 ```
