@@ -13,6 +13,7 @@ import json
 import logging
 from account_memory import AccountMemory, enabled as account_memory_enabled, preferences_block_for
 from app_logging import _log_exception_frames
+import provider_router
 from gemini_client import client
 from chat_file_memory import (
     OPEN_FILE_TOOL,
@@ -172,6 +173,8 @@ async def _stream_chat_response(
             file_count=len(file_refs),
             prefers_brief=prefers_brief,
         )
+        if route.task_kind == "TEXT":
+            route = provider_router.apply_role_override(route)  # opt-in: hanya bila `role_routes` berisi peran agent_step
         telemetry.record_route(route)
         side_redirect = side_chat_mode and (side_chat.needs_main_chat(message) or route.task_kind == "IMAGE_GEN")
 

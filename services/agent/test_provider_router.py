@@ -134,6 +134,37 @@ class RoleRouteTests(RouterTestCase):
         self.assertEqual(provider_router.model_capabilities("tidak-ada"), {})
 
 
+class RoleOverrideTests(RouterTestCase):
+    def route(self):
+        from schemas import RouteResult
+
+        return RouteResult("GENERAL_CHAT", "LOW", False, "gemini-3.1-flash-lite", max_output_tokens=4000, fallback_model="gemini-3.5-flash-lite", fallback_verified=True)
+
+    def test_no_role_route_keeps_registry_route(self):
+        route = self.route()
+        self.assertIs(provider_router.apply_role_override(route), route)
+
+    def test_role_route_replaces_models_and_clamps_output_budget(self):
+        provider_router.upsert_provider("groq", "openai_compat", "Groq", base_url="https://g")
+        provider_router.upsert_model("groq-a", "groq", capabilities={"max_output_tokens": 1000})
+        provider_router.upsert_model("groq-b", "groq")
+        provider_router.set_role_route("agent_step", ["groq-a", "groq-b"])
+        route = provider_router.apply_role_override(self.route())
+        self.assertEqual((route.model, route.fallback_model, route.fallback_verified), ("groq-a", "groq-b", False))
+        self.assertEqual(route.max_output_tokens, 1000)
+        self.assertIn("[role:agent_step]", route.route_reason)
+
+    def test_resume_guard_accepts_registered_models_only(self):
+        from resume_guard import validate_resumable_state
+
+        state = {"tool_name": "ask_user_question", "contents": [{"role": "user", "parts": []}], "model": "groq-a", "system_instruction": "s"}
+        with self.assertRaises(ValueError):
+            validate_resumable_state(state)
+        provider_router.upsert_provider("groq", "openai_compat", "Groq", base_url="https://g")
+        provider_router.upsert_model("groq-a", "groq")
+        self.assertEqual(validate_resumable_state(state)["model"], "groq-a")
+
+
 class CrossProviderFallbackTests(RouterTestCase):
     def test_quota_exhausted_primary_provider_falls_back_to_gemini_in_agentic_stream(self):
         provider_router.upsert_provider("groq", "openai_compat", "Groq", base_url="https://api.groq.test/v1", daily_request_limit=1)

@@ -9,6 +9,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 import os
 from datetime import datetime, timezone
 from typing import Any, Callable, Iterator, Optional
@@ -78,6 +79,34 @@ def models_for_role(role: str) -> list[str]:
             (role,),
         )
     ]
+
+
+def is_registered_model(model_id: Any) -> bool:
+    return isinstance(model_id, str) and db.row("SELECT 1 AS ok FROM provider_models WHERE model_id = ?", (model_id,)) is not None
+
+
+AGENT_STEP_ROLE = "agent_step"
+
+
+def apply_role_override(route: Any, role: str = AGENT_STEP_ROLE) -> Any:
+    """Bila peran punya urutan model di ``role_routes``, ganti model utama/fallback pada ``route`` (salinan); jika tidak, kembalikan apa adanya.
+
+    Batas output dijepit ke ``max_output_tokens`` kapabilitas model bila terdata.
+    """
+    models = models_for_role(role)
+    if not models:
+        return route
+    changes: dict[str, Any] = {
+        "model": models[0],
+        "fallback_model": models[1] if len(models) > 1 else None,
+        "fallback_verified": False,
+        "route_reason": f"{getattr(route, 'route_reason', '')} [role:{role}]".strip(),
+    }
+    cap = model_capabilities(models[0]).get("max_output_tokens")
+    current = getattr(route, "max_output_tokens", None)
+    if isinstance(cap, int) and isinstance(current, int) and current > cap:
+        changes["max_output_tokens"] = cap
+    return dataclasses.replace(route, **changes)
 
 
 def model_capabilities(model_id: str) -> dict[str, Any]:

@@ -4,6 +4,7 @@ from copy import deepcopy
 from typing import Any
 
 import model_registry
+import provider_router
 
 
 def validate_resumable_state(state: Any) -> dict:
@@ -20,12 +21,12 @@ def validate_resumable_state(state: Any) -> dict:
         raise ValueError(invalid_message)
 
     model = state.get("model")
-    if not isinstance(model, str) or model not in model_registry.MODELS:
+    if not isinstance(model, str) or not (model in model_registry.MODELS or provider_router.is_registered_model(model)):
         raise ValueError(invalid_message)
 
     fallback_model = state.get("fallback_model")
     if fallback_model is not None and (
-        not isinstance(fallback_model, str) or fallback_model not in model_registry.MODELS
+        not isinstance(fallback_model, str) or not (fallback_model in model_registry.MODELS or provider_router.is_registered_model(fallback_model))
     ):
         raise ValueError(invalid_message)
 
