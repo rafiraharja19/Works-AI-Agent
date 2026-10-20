@@ -25,6 +25,7 @@ with (
 
 EXPECTED_OPERATIONS = [
     ["GET", "/", "root__get"],
+    ["GET", "/api/audit", "get_audit_api_audit_get"],
     ["POST", "/api/chat/action-response", "chat_action_response_api_chat_action_response_post"],
     ["POST", "/api/chat/ask-user-response", "chat_ask_user_response_api_chat_ask_user_response_post"],
     ["POST", "/api/chat/stream", "chat_stream_api_chat_stream_post"],
@@ -37,10 +38,18 @@ EXPECTED_OPERATIONS = [
     ["POST", "/api/export/document", "export_document_api_export_document_post"],
     ["POST", "/api/export/table", "export_table_api_export_table_post"],
     ["GET", "/api/files/{path}", "get_file_api_files__path__get"],
+    ["GET", "/api/mcp/servers", "list_mcp_servers_api_mcp_servers_get"],
+    ["POST", "/api/mcp/servers", "add_mcp_server_api_mcp_servers_post"],
+    ["DELETE", "/api/mcp/servers/{server_id}", "delete_mcp_server_api_mcp_servers__server_id__delete"],
+    ["POST", "/api/mcp/servers/{server_id}/approve", "approve_mcp_server_api_mcp_servers__server_id__approve_post"],
+    ["POST", "/api/mcp/servers/{server_id}/deny", "deny_mcp_server_api_mcp_servers__server_id__deny_post"],
     ["GET", "/api/memory/preferences", "list_preferences_api_memory_preferences_get"],
     ["DELETE", "/api/memory/preferences/{key}", "delete_preference_api_memory_preferences__key__delete"],
     ["PUT", "/api/memory/preferences/{key}", "update_preference_api_memory_preferences__key__put"],
     ["POST", "/api/memory/preferences/{key}/undo", "undo_preference_api_memory_preferences__key__undo_post"],
+    ["DELETE", "/api/permissions/folders", "remove_folder_api_permissions_folders_delete"],
+    ["GET", "/api/permissions/folders", "list_folders_api_permissions_folders_get"],
+    ["POST", "/api/permissions/folders", "add_folder_api_permissions_folders_post"],
     ["POST", "/api/reminders/quick-create", "quick_create_reminder_api_reminders_quick_create_post"],
     ["GET", "/api/research", "list_research_jobs_api_research_get"],
     ["POST", "/api/research", "create_research_job_api_research_post"],
@@ -57,7 +66,7 @@ EXPECTED_OPERATIONS = [
 # Phase 282-FE2: pending-question GET; existing operations hash unchanged when excluded.
 # Phase 283-FE menambah discovery GET riset. Hash dibangkitkan ulang dari
 # main.app.openapi() dengan seluruh client layanan dimock pada gate offline.
-EXPECTED_CONTRACT_SHA256 = "e4a770805355a16375161a77064bc8ab90112a7bd6168f4f11086c13cca8f3a8"  # Fase 3: + /api/tasks*
+EXPECTED_CONTRACT_SHA256 = "06eb35923acde7c2a437c1c8a567eac381d2253ad883974cc224b14291e6f3b3"  # Fase 4: + /api/permissions, /api/audit, /api/mcp
 # Urutan terdaftar = dari paling LUAR ke paling DALAM (RequestId paling luar sejak Phase 272; CORS tepat di dalamnya agar 413 tetap berheader CORS).
 EXPECTED_MIDDLEWARE = ["RequestIdMiddleware", "CORSMiddleware", "LocalAccessMiddleware", "BodySizeLimitMiddleware", "UploadSizeLimitMiddleware"]
 

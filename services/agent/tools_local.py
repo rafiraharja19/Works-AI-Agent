@@ -91,7 +91,7 @@ RUN_SHELL = FunctionDeclaration(
 
 LOCAL_TOOL = Tool(function_declarations=[LIST_DIR, READ_FILE, WRITE_FILE, RUN_SHELL])
 LOCAL_TOOL_NAMES = {"list_dir", "read_file", "write_file", "run_shell"}
-TIERS = {"list_dir": TIER_READ, "read_file": TIER_READ, "write_file": TIER_WRITE, "run_shell": TIER_EXEC}
+TIERS = {"list_dir": TIER_READ, "read_file": TIER_READ, "write_file": TIER_WRITE, "run_shell": TIER_EXEC, "mcp_call": TIER_EXEC}
 
 
 def local_tools_available() -> bool:
@@ -102,7 +102,7 @@ def local_tools_available() -> bool:
         return False
 
 
-def _audit(tool: str, decision: str, summary: str, detail: Optional[dict] = None, actor: str = "agent") -> None:
+def audit_event(tool: str, decision: str, summary: str, detail: Optional[dict] = None, actor: str = "agent") -> None:
     context = run_context.current()
     try:
         audit.record(tool, TIERS[tool], decision, summary=summary, detail=detail, channel=context.channel, task_id=context.task_id, conversation_id=context.conversation_id, actor=actor)
@@ -132,7 +132,7 @@ def dispatch_local_tool_call(name: str, args: dict[str, Any]) -> tuple[dict[str,
         if name == "run_shell":
             return _prepare_shell(args), None
     except PermissionDenied as exc:
-        _audit(name, "blocked", str(exc), {"path": str(args.get("path") or args.get("cwd") or "")[:200]})
+        audit_event(name, "blocked", str(exc), {"path": str(args.get("path") or args.get("cwd") or "")[:200]})
         return _error("permission_denied", str(exc)), None
     return _error("unknown_tool", f"Tool lokal tidak dikenal: {name}"), None
 
@@ -148,7 +148,7 @@ def _list_dir(args: dict) -> dict:
         except OSError:
             size = None
         entries.append({"name": entry.name, "type": "dir" if entry.is_dir() else "file", "size": size})
-    _audit("list_dir", "allowed", f"list {folder.name}", {"count": len(entries)})
+    audit_event("list_dir", "allowed", f"list {folder.name}", {"count": len(entries)})
     return untrusted.mark({"path": str(folder), "entries": entries, "truncated": len(entries) >= MAX_LIST_ENTRIES}, f"folder:{folder}")
 
 
@@ -166,7 +166,7 @@ def _read_file(args: dict) -> dict:
     if b"\x00" in data[:8192]:
         return _error("binary_file", "File biner tidak dapat dibaca sebagai teks.")
     text = data.decode("utf-8", errors="replace")
-    _audit("read_file", "allowed", f"read {path.name}", {"bytes": len(data)})
+    audit_event("read_file", "allowed", f"read {path.name}", {"bytes": len(data)})
     return untrusted.mark({"path": str(path), "content": text[:limit], "truncated": len(text) > limit, "total_chars": len(text)}, f"file:{path}")
 
 
@@ -182,7 +182,7 @@ def _prepare_write(args: dict) -> dict:
         return _error("exists", "File sudah ada; set overwrite=true bila memang ingin menimpa.")
     if path.is_dir():
         return _error("is_directory", "Path adalah folder.")
-    return _approval("write_file", {"path": str(path), "content": content, "overwrite": overwrite}, f"Tulis file {path} ({len(content)} karakter)", _preview(content))
+    return request_approval("write_file", {"path": str(path), "content": content, "overwrite": overwrite}, f"Tulis file {path} ({len(content)} karakter)", _preview(content))
 
 
 def _prepare_shell(args: dict) -> dict:
@@ -193,22 +193,22 @@ def _prepare_shell(args: dict) -> dict:
         return _error("too_large", f"Perintah lebih dari {MAX_COMMAND_CHARS} karakter.")
     cwd = resolve_cwd(str(args.get("cwd") or ""))
     timeout = executor_module.clamp_timeout(args.get("timeout_seconds"))
-    return _approval("run_shell", {"command": command, "cwd": str(cwd), "timeout_seconds": timeout}, f"Jalankan di {cwd}", command[:PREVIEW_CHARS])
+    return request_approval("run_shell", {"command": command, "cwd": str(cwd), "timeout_seconds": timeout}, f"Jalankan di {cwd}", command[:PREVIEW_CHARS])
 
 
 def _preview(text: str) -> str:
     return text[:PREVIEW_CHARS] + ("…" if len(text) > PREVIEW_CHARS else "")
 
 
-def _approval(tool: str, args: dict, summary: str, preview: str) -> dict:
+def request_approval(tool: str, args: dict, summary: str, preview: str) -> dict:
     """Putuskan menurut kebijakan: ditolak langsung, atau minta persetujuan (belum eksekusi)."""
     context = run_context.current()
     decision = decide(TIERS[tool], context.channel)
     if decision.action == ACTION_DENY:
-        _audit(tool, "blocked", decision.reason, {"channel": context.channel})
+        audit_event(tool, "blocked", decision.reason, {"channel": context.channel})
         return _error("denied_by_policy", decision.reason)
     assert decision.action == ACTION_ASK
-    _audit(tool, "asked", summary, {k: v for k, v in args.items() if k != "content"})
+    audit_event(tool, "asked", summary, {k: v for k, v in args.items() if k != "content"})
     approval = {"tool": tool, "args": args, "tier": TIERS[tool], "summary": summary, "preview": preview}
     approval["question"] = approval_question(approval)
     return {"__approval__": approval}
@@ -247,21 +247,23 @@ def is_approved(answers: Any) -> bool:
 def run_approval(approval: dict[str, Any], approved: bool) -> dict[str, Any]:
     """Hasil tool untuk model setelah pengguna menjawab. Tidak pernah melempar."""
     tool, args = approval.get("tool"), approval.get("args") or {}
-    if tool not in ("write_file", "run_shell"):
+    if tool not in ("write_file", "run_shell", "mcp_call"):
         return _error("invalid_approval", "Persetujuan tidak valid.")
     if not approved:
-        _audit(tool, "denied", "ditolak pengguna", None, actor="user")
+        audit_event(tool, "denied", "ditolak pengguna", None, actor="user")
         return _error("denied_by_user", "Pengguna menolak tindakan ini. Jangan coba lagi tanpa diminta; jelaskan alternatifnya.")
-    _audit(tool, "approved", approval.get("summary", ""), None, actor="user")
+    audit_event(tool, "approved", approval.get("summary", ""), None, actor="user")
     try:
         if tool == "write_file":
             return _do_write(args)
+        if tool == "mcp_call":
+            return _do_mcp(args)
         return _do_shell(args)
     except PermissionDenied as exc:  # jalur diperiksa ulang saat eksekusi
-        _audit(tool, "blocked", str(exc))
+        audit_event(tool, "blocked", str(exc))
         return _error("permission_denied", str(exc))
     except Exception as exc:  # noqa: BLE001
-        _audit(tool, "failed", type(exc).__name__)
+        audit_event(tool, "failed", type(exc).__name__)
         return _error("execution_failed", f"Gagal: {type(exc).__name__}")
 
 
@@ -273,7 +275,7 @@ def _do_write(args: dict) -> dict:
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "w" if args.get("overwrite") else "x", encoding="utf-8", newline="") as handle:
         handle.write(content)
-    _audit("write_file", "executed", f"write {path.name}", {"chars": len(content)})
+    audit_event("write_file", "executed", f"write {path.name}", {"chars": len(content)})
     return {"ok": True, "path": str(path), "chars": len(content)}
 
 
@@ -283,10 +285,20 @@ def _do_shell(args: dict) -> dict:
     try:
         result = executor_module.get_executor().run(command, Path(cwd), timeout=args.get("timeout_seconds"))
     except executor_module.ExecutorError as exc:
-        _audit("run_shell", "failed", "executor tidak tersedia", {"reason": str(exc)[:200]})
+        audit_event("run_shell", "failed", "executor tidak tersedia", {"reason": str(exc)[:200]})
         return _error("executor_unavailable", f"Executor tidak tersedia: {exc}")
-    _audit("run_shell", "executed" if result.ok else "failed", f"exit={result.exit_code}", {"backend": result.backend, "timed_out": result.timed_out})
+    audit_event("run_shell", "executed" if result.ok else "failed", f"exit={result.exit_code}", {"backend": result.backend, "timed_out": result.timed_out})
     return untrusted.mark(
         {"exit_code": result.exit_code, "stdout": result.stdout, "stderr": result.stderr, "timed_out": result.timed_out, "truncated": result.truncated, "backend": result.backend},
         f"shell:{cwd}",
     )
+
+
+def _do_mcp(args: dict) -> dict:
+    from mcp_manager import manager
+
+    server, tool = str(args.get("server") or ""), str(args.get("tool") or "")
+    arguments = args.get("arguments") if isinstance(args.get("arguments"), dict) else {}
+    result = manager.call(server, tool, arguments)
+    audit_event("mcp_call", "failed" if "error" in result or result.get("is_error") else "executed", f"{server}:{tool}")
+    return untrusted.mark(result, f"mcp:{server}")

@@ -46,3 +46,15 @@ Tool ditawarkan ke model hanya bila minimal satu folder sudah diizinkan dan perc
 ## Data tidak tepercaya (`untrusted.py`)
 Hasil `read_file`, `list_dir`, `run_shell`, dan `web_search` diberi `untrusted_notice` + `source`. Penegakan ada di kode (tool berefek samping selalu
 minta persetujuan), bukan di prompt, sehingga instruksi tersembunyi di file/web tidak dapat memicu tindakan tanpa persetujuan.
+
+## MCP (`mcp_manager.py`, `store/mcp.py`)
+* SDK resmi `mcp` 2.3.0 (Python 3.14/Windows teruji); mendukung stdio dan Streamable HTTP, dengan negosiasi versi protokol lama dan baru oleh SDK.
+* **Pemasangan butuh persetujuan:** `POST /api/mcp/servers` hanya mendaftar (`pending`); proses baru dijalankan setelah `POST /api/mcp/servers/{id}/approve`
+  oleh pengguna. Agent tidak punya tool untuk mendaftar atau menyetujui server. Menolak/menghapus memutus server.
+* **Server stdio = eksekusi kode lokal:** environment minimal (`executor.minimal_env`) + hanya variabel yang dirujuk `env_refs` (`{"NAMA": "env:SUMBER"}`);
+  kunci API aplikasi tidak pernah diwariskan.
+* Tool dinamai `<server>__<tool>` (karakter selain huruf/angka/garis bawah menjadi `_`, maks 60). Skema tool MCP (JSON Schema) langsung dipakai.
+* **Izin:** tool `readOnlyHint` dari server ber-`trust=read` berjalan otomatis; semua selainnya lewat kartu persetujuan (`mcp_call`, tingkat `exec`). Hasil ditandai tidak tepercaya.
+* Loop agent sinkron, SDK async: manager memegang event loop di thread `mcp-loop`; tiap server hidup di task sendiri (konteks anyio harus dibuka/ditutup di task yang sama).
+* Kegagalan server (crash, timeout 30 dtk) tidak menjatuhkan aplikasi; tool-nya tidak muncul. OAuth untuk server HTTP jarak jauh belum ada.
+* Browser (Playwright): tidak dibuat sebagai tool bawaan; dipasang sebagai server MCP (mis. server Playwright MCP) lewat jalur persetujuan di atas.

@@ -9,6 +9,7 @@ from secret_redaction import redact_secrets
 from calc_tool import CALC_TOOL_NAMES, CalcSession
 from tools_calculator import CALCULATOR_TOOL_NAMES, dispatch_calculator_tool_call
 from tools_local import LOCAL_TOOL_NAMES, dispatch_local_tool_call
+import mcp_manager
 import untrusted
 from tools_reminders import dispatch_tool_call
 from tools_web_search import WebSearchSession, dispatch_web_search_tool_call
@@ -46,6 +47,8 @@ def _dispatch_any_tool_call(name: str, args: dict):
         return dispatch_open_file_tool_call(args)
     if name in LOCAL_TOOL_NAMES:
         return dispatch_local_tool_call(name, args)
+    if name in mcp_manager.manager.tool_names():
+        return mcp_manager.dispatch_mcp_tool_call(name, args)
     return dispatch_tool_call(name, args)
 
 

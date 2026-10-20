@@ -22,6 +22,15 @@ Semua endpoint di bawah memakai `Authorization: Bearer <WORKS_API_TOKEN>` (token
 | `GET /api/tasks/{task_id}` | Bearer | Status satu tugas (`running`/`completed`/`failed`/`cancelled`/`interrupted`/`budget_exceeded`) | 401, 404 |
 | `GET /api/tasks/{task_id}/events` | Bearer | Ikuti event tugas (SSE, tiap frame membawa `id:`); sambung ulang dengan header `Last-Event-ID` atau `?after=` | 401, 404 |
 | `POST /api/tasks/{task_id}/stop` | Bearer | Hentikan tugas yang berjalan | 401, 404, 409 (sudah selesai) |
+| `GET /api/permissions/folders` | Bearer | Daftar folder yang diizinkan untuk tool file/shell | 401 |
+| `POST /api/permissions/folders` | Bearer | Izinkan folder (`path`, `access`: `read`/`readwrite`); dicatat di audit sebagai aksi pengguna | 400, 401, 422 |
+| `DELETE /api/permissions/folders` | Bearer | Cabut izin folder (`?path=`) | 401, 404 |
+| `GET /api/audit` | Bearer | Log audit append-only (`?limit=`, `?tool=`) | 401 |
+| `GET /api/mcp/servers` | Bearer | Daftar server MCP + status runtime | 401 |
+| `POST /api/mcp/servers` | Bearer | Daftarkan server MCP (status `pending`, belum dijalankan) | 400, 401, 409, 422 |
+| `POST /api/mcp/servers/{server_id}/approve` | Bearer | Setujui pemasangan lalu sambungkan | 401, 404 |
+| `POST /api/mcp/servers/{server_id}/deny` | Bearer | Tolak dan putus | 401, 404 |
+| `DELETE /api/mcp/servers/{server_id}` | Bearer | Hapus server MCP | 401, 404 |
 | `GET /api/files/{path}` | Bearer | Sajikan blob lokal; hanya `ai-generated/` dan `chat-uploads/`, header `nosniff` + CSP sandbox | 401, 404 (tidak ada, di luar folder, atau path traversal) |
 | `GET /api/memory/preferences` | Bearer | Daftar preferensi akun | 401, 403, 503 |
 | `PUT /api/memory/preferences/{key}` | Bearer | Ubah preferensi | 400, 401, 403, 409, 503 |

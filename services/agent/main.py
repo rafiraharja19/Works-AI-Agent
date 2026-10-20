@@ -19,6 +19,7 @@ import os
 from collections.abc import AsyncIterator
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
+from typing import Optional
 
 from config import AI_DEEP_RESEARCH, CORS_ALLOWED_ORIGINS, is_production_environment
 from file_uri_tokens import warn_if_unsafe as warn_file_uri_signing
@@ -33,9 +34,11 @@ from local_access import LocalAccessMiddleware, configured_token, disabled as lo
 from memory_routes import router as memory_router
 from request_context import RequestIdMiddleware, install_log_record_factory
 from storage_utils import purge_incognito_images
+import mcp_manager
 from run_manager import manager as run_manager, task_retention_days
 from store import tasks as task_store
 from store.maintenance import sweep_orphan_blobs
+from routers.admin import router as admin_router
 from routers.chat_actions import router as chat_actions_router
 from routers.chat_resume import router as chat_resume_router
 from routers.chat_stream import router as chat_stream_router
@@ -96,6 +99,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.sweeper_tasks = tasks
     app.state.ai_status_sweeper = None
     app.state.research_worker = None
+    mcp_connect: Optional[asyncio.Task] = None
 
     try:
         # Gambar incognito tidak boleh bertahan di disk: sapu yang melewati retensi setiap aplikasi mulai (best-effort).
@@ -105,6 +109,9 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         # Tugas agent yang masih 'running' dari proses sebelumnya tidak bisa dilanjutkan; tandai, lalu buang log lama.
         await asyncio.to_thread(task_store.mark_interrupted)
         await asyncio.to_thread(task_store.purge_older_than, task_retention_days())
+
+        # Server MCP yang sudah disetujui disambungkan di latar belakang (maks 30 dtk per server); gagal tidak menghalangi start.
+        mcp_connect = asyncio.create_task(asyncio.to_thread(mcp_manager.manager.connect_approved))
 
         if ai_status_sweep_enabled():
             app.state.ai_status_sweeper = asyncio.create_task(stale_sweeper_loop())
@@ -124,6 +131,9 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             task.cancel()
         await asyncio.gather(*tasks, return_exceptions=True)
         await run_manager.shutdown()
+        if mcp_connect is not None:
+            await asyncio.gather(mcp_connect, return_exceptions=True)
+        await asyncio.to_thread(mcp_manager.manager.shutdown)
         io_pool.shutdown(wait=False)
 
 
@@ -153,6 +163,7 @@ app.include_router(files_router)
 app.include_router(reminders_router)
 app.include_router(research_router)
 app.include_router(tasks_router)
+app.include_router(admin_router)
 
 
 # ============================================================

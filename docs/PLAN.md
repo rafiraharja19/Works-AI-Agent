@@ -25,7 +25,7 @@ Satu-satunya sumber **status dan tugas**. Alasan keputusan dan arsitektur ada di
 | 1b | Selesai | Dasar | Kunci backend + sisa 1a | 1a | Lihat 1b |
 | 2 | Sebagian (lihat 2) | Inti | Provider netral | 1b | Lihat 2 |
 | 3 | Sebagian (lihat 3) | Inti | Run Manager, event, channel layer | 2 | Lihat 3 |
-| 4 | Belum | Kemampuan | Izin, audit, `Executor`, tool lokal, MCP | 3 | Lihat 4 |
+| 4 | Sebagian (lihat 4) | Kemampuan | Izin, audit, `Executor`, tool lokal, MCP | 3 | Lihat 4 |
 | 5 | Belum | Kemampuan | Cron, subagent, notifikasi | 4 | Lihat 5 |
 | 6 | Belum | Kemampuan | FTS5 dan memori vektor | 3 | Lihat 6 |
 | 7 | Belum | Kemampuan | Skill agentskills.io | 4, 6 | Lihat 7 |
@@ -89,6 +89,7 @@ Catatan: tidak perlu `pyproject.toml`; dependensi tetap di `requirements.lock` (
 - MCP client: stdio + Streamable HTTP, persetujuan pemasangan, environment minimal.
 - Penandaan data tidak tepercaya untuk keluaran tool, hasil web search, dan teks file (hanya `research/stages.py:512` yang melakukannya sekarang).
 **Tidak termasuk:** cron, subagent, skill, OAuth MCP jarak jauh.
+**Status (branch `fase-4-izin-executor-mcp`):** selesai: `permissions.py` + `allowed_folders`, `audit_log` append-only, `executor.py` (host + Docker dengan argv dikeraskan), `tools_local.py` (`list_dir`/`read_file` otomatis; `write_file`/`run_shell` lewat kartu persetujuan yang memakai jeda `ask_user_question`), `mcp_manager.py` (stdio + Streamable HTTP, persetujuan pemasangan, env minimal, `mcp_call` lewat persetujuan), `untrusted.py`, `routers/admin.py`. Sisa: (a) spike Docker nyata (daemon Docker Desktop sedang berhenti; `DockerExecutor` baru diuji dengan runner palsu); (b) tool browser (diputuskan lewat server MCP Playwright, belum dipasang); (c) UI persetujuan/folder/MCP (Fase 8); (d) aksi staged lama (`/api/chat/action-response`) belum memakai `audit_log`; (e) OAuth MCP jarak jauh. Rincian: `services/agent/docs/tools-and-permissions.md`.
 **Gerbang:** folder di luar izin ditolak; shell tanpa persetujuan tidak jalan; kontainer tanpa jaringan, non-root, tanpa Docker socket; MCP yang ditolak tidak muncul di agent; instruksi di dalam hasil web tidak memicu tool; persetujuan dicatat dengan kanalnya.
 
 ## Fase 5: Cron, subagent, notifikasi
