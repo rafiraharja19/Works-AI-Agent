@@ -37,6 +37,21 @@ Satu-satunya sumber **status dan tugas**. Alasan keputusan dan arsitektur ada di
 Urutan: dasar (data, kunci) → inti (provider, runtime) → kemampuan → permukaan (UI, kanal). Run Manager (3) sebelum tool (4) agar perintah shell tidak putus saat klien putus; UI (8) setelah API stabil agar tidak dikerjakan dua kali. Konsekuensi: belum ada UI yang bisa dipakai sampai Fase 8; fase 2–7 diuji lewat test API dan klien uji CLI.
 Fase 5 dan 6 tidak saling bergantung; urutan keduanya bebas setelah Fase 4 (6 hanya butuh 3).
 
+## Urutan berikutnya
+**Keputusan pemilik (2026-10-20):** (1) merge ke `main` **cepat**: setelah suite offline hijau + B0 + B1, uji nyata lain di `main` lewat cabang `fix-*`; (2) uji nyata B2–B8 **tidak** lewat skrip sementara, tetapi menjadi gerbang sub-fase 8 yang memakai fiturnya (sekali uji, lewat UI); (3) UI desktop = **SPA statis** (fungsi server TanStack Start dihapus, semua data lewat FastAPI lokal); (4) teks UI **bahasa Inggris saja**, i18n dihapus (bisa ditambah lagi nanti); pesan galat backend tetap seperti sekarang.
+**Aturan cabang:** setelah A5 semua pekerjaan (termasuk side chat) bercabang dari `main`; tidak ada lagi cabang bertumpuk di atas cabang fase lain.
+
+**Tahap A: konsolidasi backend** (satu cabang `integrasi-fase-1-7`; tiap push/merge atas izin pemilik)
+| # | Langkah | Gerbang |
+|---|---|---|
+| A1 | Fast-forward `fase-5c-subagent-aman` ke `integrasi-fase-1-7` | suite penuh hijau |
+| A2 | Rapikan dokumen: status Fase 2–7 di tabel (sisa yang tersisa dipindah ke fase pemiliknya), hapus nama cabang dari baris **Status**, catat bahwa test wajib memakai `services/agent/.venv` (Python sistem tidak punya `sqlite_vec`/`mcp`) | tabel tanpa "Sebagian" yang tak jelas; `test_docs_sync` hijau |
+| A3 | B0 sebagai test permanen: fixture DB skema 1a → migrasi 0002–0010 tanpa kehilangan data; lalu sekali pada salinan `works.db` nyata pemilik | versi 10, jumlah data sama, `integrity_check` ok |
+| A4 | B1: `scripts/manual/live_providers.py` untuk Gemini dan Groq (kunci lewat variabel lingkungan) | chat, tool call, fallback utuh |
+| A5 | PR `integrasi-fase-1-7` → `main` (merge commit, bukan squash), tag `v0.1-backend`; hapus cabang/worktree lama atas izin | `main` = backend Fase 1–7 |
+
+**Tahap B: Fase 8** (lihat bagian Fase 8). **Tahap C:** Fase 9, 10 setelah 8; Fase 11 hanya butuh 7, jadi boleh dikerjakan (backend saja) paralel dengan Fase 8 bila ada kapasitas.
+
 ## Fase 1b: Kunci backend dan sisa 1a
 **Baca:** [ARCHITECTURE.md](ARCHITECTURE.md) bagian 3–4; `services/agent/docs/database.md`.
 **Audit:** daftar semua rute (`rg "@router\.|@app\." services/agent`) dan model ancaman singkat (siapa yang bisa memanggil backend: situs web di browser, proses lokal lain).
@@ -130,20 +145,21 @@ Catatan: tidak perlu `pyproject.toml`; dependensi tetap di `requirements.lock` (
 
 ## Fase 8: UI lepas cloud dan Electron
 **Baca:** [ARCHITECTURE.md](ARCHITECTURE.md) bagian 2–4.
-**Audit:** spike `npm install` + `vite build` di `apps/ui` (21 file masih menyentuh supabase) untuk mengukur sisa pekerjaan; pilih cara membundel Python (embeddable Python + uv, atau PyInstaller); daftar tabel yang masih dibaca UI (`visual_events`, `ai_response_feedback`).
-**Tidak termasuk (seluruh Fase 8):** Telegram, Tailscale, pairing (Fase 10).
-**Pembagian:** Fase 8 dipecah menjadi sub-fase kecil. Tiap sub-fase = satu cabang `fase-8x-slug` dari `main`, satu PR kecil, dan **bisa dijalankan serta diaudit sendiri**. Aturan: (1) tidak ada sub-fase yang mengubah backend selain menambah endpoint yang memang dibutuhkan (dengan test dan dokumen sinkron); (2) setiap sub-fase diakhiri uji manual di 375px dan 1280px; (3) halaman baru memakai komponen bersama dari 8a, bukan salinan.
+**Audit (awal 8a):** spike `npm install` + `vite build` di `apps/ui` (22 file masih menyentuh supabase/`useAuth`/`_authenticated`, 81 file memakai i18n, fungsi server TanStack Start di `bootstrap.functions.ts`, `client.server.ts`); inventaris semua panggilan data UI → daftar endpoint yang belum ada (masukan untuk 8-API); pilih cara membundel Python (embeddable Python + uv, atau PyInstaller); daftar tabel yang masih dibaca UI (`visual_events`, `ai_response_feedback`).
+**Tidak termasuk (seluruh Fase 8):** Telegram, Tailscale, pairing, keep-awake (Fase 10); terjemahan pesan galat backend.
+**Pembagian:** tiap sub-fase = satu cabang `fase-8x-slug` dari `main`, satu PR kecil, bisa dijalankan dan diaudit sendiri. Aturan: (1) **hanya 8-API yang mengubah backend**; sub-fase UI yang menemukan kekurangan endpoint mencatatnya ke 8-API, bukan menambal sendiri; (2) tiap sub-fase UI diakhiri uji manual di 375px dan 1280px; (3) halaman baru memakai komponen bersama dari 8a; (4) teks UI bahasa Inggris, langsung di komponen (tanpa i18n).
 
-| Sub | Isi | Bergantung | Gerbang (bukti) |
-|---|---|---|---|
-| 8a Fondasi | Lepas `supabase-js`/`useAuth`/`_authenticated`/i18n/`tasku-data`/`compress`; klien API tunggal (base URL + token sesi, tangani 401/putus); layout dasar responsif 375px; halaman kosong + health | audit | `vite build` bersih; `rg supabase\|useAuth\|_authenticated apps/ui` kosong; UI terhubung ke backend lokal dan menampilkan status |
-| 8b Chat | Percakapan, streaming SSE (`Last-Event-ID`, sambung ulang), stop, upload lampiran, gambar AI lewat `/api/files`, kartu persetujuan (`ask_user_question`), Pyodide lokal + CSP | 8a | Chat, stream, upload, persetujuan jalan; klien putus lalu sambung tanpa event hilang; riwayat terbuka offline |
-| 8c Pengaturan | Provider/model/peran, **Kunci API** (backend `/api/secrets` sudah ada: terenkripsi, master key di Credential Manager, GUI menang atas `.env`, tidak ikut backup; UI di sini), izin folder, server MCP, **Subagent** (profil, checklist tool + peringatan, pengaturan paralel, **pagar biaya token**), preferensi | 8b | Semua nilai dapat diubah dan dibaca ulang; peringatan `read_and_outbound` tampil; batas token 0 = tanpa batas tampil jelas |
-| 8d Tugas | Daftar tugas agent, tugas terjadwal (tambah/ubah/hapus/jeda/jalankan sekarang, pilih tujuan notifikasi), riwayat subagent, log audit | 8b | Job dibuat lewat UI jalan setelah restart; stop tugas berfungsi |
-| 8e Pengetahuan | Memori (cari/hapus), skill (antrean persetujuan, diff, rollback), pencarian pesan, backup | 8b | Hapus memori hilang dari pencarian; skill baru butuh persetujuan; file backup bisa dibuka |
-| 8f Desktop | Electron (`apps/desktop`): jalankan backend, tunggu `/health`, port+token lewat preload, matikan saat tutup; Python dibundel; `safeStorage`; autostart + tray + notifikasi OS | 8a–8e | Instalasi bersih menjalankan chat tanpa terminal; renderer tidak memegang API key; backend mati saat aplikasi ditutup |
+| Sub | Isi | Bergantung | Paralel dengan | Gerbang (bukti) |
+|---|---|---|---|---|
+| 8a Fondasi | TanStack Start → **SPA statis** (hapus fungsi server); lepas `supabase-js`/`useAuth`/`_authenticated`/i18n/`tasku-data`/`compress`; klien API tunggal (base URL + token sesi, tangani 401/putus); layout dasar 375px; halaman kosong + health; **smoke Electron minimal** (memuat build statis dengan CSP ketat, tanpa bundel Python) | A5 | 8-API | `vite build` bersih tanpa server Node; `rg supabase\|useAuth\|_authenticated\|i18n apps/ui` kosong; UI tampil di browser dan di Electron minimal, terhubung ke backend lokal |
+| 8-API | **Backend saja:** CRUD provider/model/peran (di atas `provider_router.py`), route backup (di atas `store/maintenance.py`), dan endpoint lain dari inventaris 8a; semua lewat izin + `audit_log` | A5 | 8a | test baru hijau; `test_route_inventory` + `docs/api-endpoints.md` sinkron |
+| 8b Chat | Percakapan, streaming SSE (`Last-Event-ID`, sambung ulang), stop, upload, gambar AI lewat `/api/files`, kartu persetujuan (`ask_user_question`), Pyodide lokal + CSP | 8a, 8-API | — | chat, stream, upload, persetujuan jalan; sambung ulang tanpa event hilang; riwayat terbuka offline; **uji nyata B2 (subagent paralel) dan B3 (persetujuan lintas subagent)** |
+| 8c Pengaturan | Provider/model/peran, kunci API (`/api/secrets`), izin folder, server MCP, subagent (profil, checklist + peringatan, paralel, pagar token), preferensi | 8b | 8d, 8e | semua nilai diubah dan dibaca ulang; peringatan `read_and_outbound` tampil; batas token 0 = tanpa batas jelas; **B6 keamanan** |
+| 8d Tugas | Daftar tugas agent, tugas terjadwal (tambah/ubah/hapus/jeda/jalankan sekarang, tujuan notifikasi), riwayat subagent, log audit | 8b | 8c, 8e | stop tugas berfungsi; **B4: job dari UI jalan setelah restart** |
+| 8e Pengetahuan | Memori (cari/hapus), skill (antrean, diff, rollback), pencarian pesan, backup | 8b | 8c, 8d | file backup bisa dibuka; **B5: memori dan skill nyata** |
+| 8f Desktop | Electron penuh (`apps/desktop`): jalankan backend, tunggu `/health`, port+token lewat preload, matikan saat tutup; Python dibundel; `safeStorage`; autostart + tray + notifikasi OS | 8a–8e | — | instalasi bersih menjalankan chat tanpa terminal; renderer tidak memegang API key; backend mati saat aplikasi ditutup; **B7 Docker** (bila daemon hidup) dan **B8 beban** |
 
-**Alasan urutan:** 8a–8e dapat dikembangkan dan diuji di browser biasa terhadap backend lokal (feedback cepat, mudah diaudit); Electron (8f) terakhir karena paling berisiko dan tidak mengubah logika UI. Tabel UI (`visual_events`, `ai_response_feedback`) dibuat lewat migrasi (mulai 0010) hanya di sub-fase yang membutuhkannya.
+**Alasan urutan:** 8a dan 8-API tidak menyentuh file yang sama, jadi dikerjakan bersamaan; risiko Electron/CSP diuji sejak 8a (smoke) sehingga 8f hanya pengemasan. 8c, 8d, 8e hanya mengubah UI setelah 8-API selesai, jadi boleh paralel di sesi terpisah (titik bentrok: navigasi dan berkas rute). Uji nyata dilakukan di sub-fase yang membangun fiturnya, sekali, lewat UI. Tabel UI (`visual_events`, `ai_response_feedback`) dibuat lewat migrasi (mulai **0011**) hanya di sub-fase yang membutuhkannya.
 **Gerbang akhir Fase 8:** chat, streaming, upload, Pyodide jalan; riwayat terbuka saat offline; tidak ada sisa `supabase-js`/`useAuth`/`_authenticated`; renderer tidak memegang API key; UI dapat dipakai di 375px.
 
 ## Fase 9: Pengembangan mandiri
@@ -155,7 +171,8 @@ Seluruh spesifikasi, alur, flag CLI, dan gerbang ada di [design/self-improvement
 **Isi:**
 - Kanal `telegram` (long polling, allowlist ID, `/stop` `/status` `/tasks` `/new`, tombol inline) dan `web-remote` di atas channel layer.
 - Listener remote `127.0.0.1` port tetap lewat `tailscale serve` (tanpa Funnel); UI statis dilayani backend; pairing QR sekali pakai → token perangkat ter-hash, kedaluwarsa, bisa dicabut; origin tailnet diizinkan.
-- Autostart, tray tanpa jendela, keep-awake.
+- Keep-awake selama akses remote aktif (autostart dan tray sudah di 8f).
+- Kunci API di mesin tanpa Windows Credential Manager (mis. Docker/Linux) tetap lewat `.env`; `/api/secrets` menolak isi kunci di sana (lihat `services/agent/docs/secrets.md`).
 **Tidak termasuk:** kanal lain, perubahan inti Run Manager.
 **Gerbang:** ID di luar allowlist ditolak; persetujuan tombol tercatat dengan kanal; token dicabut ditolak; listener tak terjangkau dari luar tailnet dan Funnel nonaktif; UI diuji di 375px.
 
