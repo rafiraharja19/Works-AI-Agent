@@ -44,6 +44,12 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 | `store/migrate.py` | Runner migrasi bernomor (`schema.sql` = versi 1, `migrations/NNNN_*.sql`) | [database.md](database.md) |
 | `store/rpc.py` | Fungsi bertransaksi pengganti RPC Postgres: pohon percakapan, checkpoint ask_user, job riset, sapu status basi | [database.md](database.md) |
 | `store/maintenance.py` | Backup konsisten `VACUUM INTO` dan penyapu blob yatim di `files/` (jalan sekali saat start, dengan masa tenggang) | [database.md](database.md) |
+| `providers/base.py` | Antarmuka `ProviderAdapter` (`stream`, `generate`), `TurnRequest`, `Delta`, `GenerateResult`, mode tool (`auto`/`none`/`any`) | [providers.md](providers.md) |
+| `providers/messages.py` | Pesan netral (dict JSON: `text`, `file`, `inline`, `tool_call`, `tool_result`, `provider_data` opak) | [providers.md](providers.md) |
+| `providers/tools.py` | `FunctionDeclaration` dan `Tool` netral (pengganti `google.genai.types` di deklarasi tool) | [providers.md](providers.md) |
+| `providers/schema.py` | `to_json_schema`: skema tool gaya Gemini (`OBJECT`) -> JSON Schema | [providers.md](providers.md) |
+| `providers/errors.py` | `ProviderError` dan `classify_error` (quota/transient/permanent) | [providers.md](providers.md) |
+| `providers/gemini.py` | `GeminiAdapter`: satu-satunya penerjemah pesan/tool netral <-> tipe SDK Gemini | [providers.md](providers.md) |
 | `conversation_status.py` | Lampu status sidebar (idle/generating/awaiting/unread) + penyapu status basi | [conversation.md](conversation.md) |
 | `pending_tool_calls.py` | Discovery scoped/whitelist questions + validasi parent/path/leaf (282-FE2); wrapper RPC R02 untuk replace generation, claim/release berpagar, finalisasi atomik, dan receipt replay `ask_user_question` | [conversation.md](conversation.md), [database.md](database.md) |
 | `resume_guard.py` | Validasi state jeda sebelum dilanjutkan | [conversation.md](conversation.md) |
