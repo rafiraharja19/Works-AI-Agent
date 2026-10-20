@@ -1,13 +1,11 @@
 import { canUseSectionFollowup } from "@/lib/chat/sections";
 import { useCallback, useState } from "react";
-import { AgendaResultCard } from "@/components/agenda-result-card";
 import { ChatActionBar } from "@/components/chat-actions";
 import { ChatActivityStrip } from "@/components/chat-activity-strip";
 import { MessageAttachmentTiles } from "@/components/chat-attachment-tile";
 import { ChatBotResponse } from "@/components/chat-bot-response";
 import { ChatReadingMode, type ReadingMessage } from "@/components/chat-reading-mode";
 import { ChatFollowUpChips } from "@/components/chat-follow-up-chips";
-import { ChatSourcePanel } from "@/components/chat-source-panel";
 import { ChatSuggestionChips } from "@/components/chat-suggestions";
 import { ChatUserMessage } from "@/components/chat-user-message";
 import { ChatBranchControls, ChatForkButton } from "./chat-branch-controls";
@@ -170,7 +168,6 @@ export function ChatMessageItem({
         />
       )}
       {placement === "standalone" && <div className="flex pl-1">{forkButton}</div>}
-      {m.role === "bot" && m.sources?.length ? <ChatSourcePanel sources={m.sources} /> : null}
       {m.role === "bot" && m.webSources?.length ? (
         <ChatWebSourcePanel sources={m.webSources} />
       ) : null}
@@ -204,13 +201,6 @@ export function ChatMessageItem({
           disabled={pending}
           onPick={onSend}
         />
-      )}
-      {m.results && (
-        <div className="space-y-2">
-          {m.results.map((event) => (
-            <AgendaResultCard key={event.id} event={event} />
-          ))}
-        </div>
       )}
     </div>
   );
