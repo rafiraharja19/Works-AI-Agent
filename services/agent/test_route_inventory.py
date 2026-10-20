@@ -51,6 +51,10 @@ EXPECTED_OPERATIONS = [
     ["DELETE", "/api/memory/preferences/{key}", "delete_preference_api_memory_preferences__key__delete"],
     ["PUT", "/api/memory/preferences/{key}", "update_preference_api_memory_preferences__key__put"],
     ["POST", "/api/memory/preferences/{key}/undo", "undo_preference_api_memory_preferences__key__undo_post"],
+    ["GET", "/api/notifications", "list_notifications_api_notifications_get"],
+    ["GET", "/api/notifications/channels", "notification_channels_api_notifications_channels_get"],
+    ["POST", "/api/notifications/read", "read_notifications_api_notifications_read_post"],
+    ["GET", "/api/notifications/stream", "stream_notifications_api_notifications_stream_get"],
     ["DELETE", "/api/permissions/folders", "remove_folder_api_permissions_folders_delete"],
     ["GET", "/api/permissions/folders", "list_folders_api_permissions_folders_get"],
     ["POST", "/api/permissions/folders", "add_folder_api_permissions_folders_post"],
@@ -60,6 +64,17 @@ EXPECTED_OPERATIONS = [
     ["GET", "/api/research/{job_id}", "get_research_job_api_research__job_id__get"],
     ["POST", "/api/research/{job_id}/cancel", "cancel_research_job_api_research__job_id__cancel_post"],
     ["GET", "/api/research/{job_id}/events", "research_events_api_research__job_id__events_get"],
+    ["GET", "/api/schedule/jobs", "list_jobs_api_schedule_jobs_get"],
+    ["POST", "/api/schedule/jobs", "create_job_api_schedule_jobs_post"],
+    ["DELETE", "/api/schedule/jobs/{job_id}", "delete_job_api_schedule_jobs__job_id__delete"],
+    ["GET", "/api/schedule/jobs/{job_id}", "get_job_api_schedule_jobs__job_id__get"],
+    ["PATCH", "/api/schedule/jobs/{job_id}", "update_job_api_schedule_jobs__job_id__patch"],
+    ["POST", "/api/schedule/jobs/{job_id}/pause", "pause_job_api_schedule_jobs__job_id__pause_post"],
+    ["POST", "/api/schedule/jobs/{job_id}/resume", "resume_job_api_schedule_jobs__job_id__resume_post"],
+    ["POST", "/api/schedule/jobs/{job_id}/run-now", "run_job_now_api_schedule_jobs__job_id__run_now_post"],
+    ["GET", "/api/schedule/jobs/{job_id}/runs", "list_runs_api_schedule_jobs__job_id__runs_get"],
+    ["POST", "/api/schedule/preview", "preview_api_schedule_preview_post"],
+    ["POST", "/api/schedule/runs/{run_id}/stop", "stop_run_api_schedule_runs__run_id__stop_post"],
     ["GET", "/api/search", "search_messages_api_search_get"],
     ["GET", "/api/tasks", "list_tasks_api_tasks_get"],
     ["GET", "/api/tasks/{task_id}", "get_task_api_tasks__task_id__get"],
@@ -71,7 +86,7 @@ EXPECTED_OPERATIONS = [
 # Phase 282-FE2: pending-question GET; existing operations hash unchanged when excluded.
 # Phase 283-FE menambah discovery GET riset. Hash dibangkitkan ulang dari
 # main.app.openapi() dengan seluruh client layanan dimock pada gate offline.
-EXPECTED_CONTRACT_SHA256 = "e19ff43f7333a4617e540884ba932904622729b0e5598d8d9d7cbd72a8713945"  # Fase 3: + /api/tasks*
+EXPECTED_CONTRACT_SHA256 = "23efeea46a8d883796113b876bf5d6b3390c9113845742894bfe64a294cbd650"  # Fase 3: + /api/tasks*
 # Urutan terdaftar = dari paling LUAR ke paling DALAM (RequestId paling luar sejak Phase 272; CORS tepat di dalamnya agar 413 tetap berheader CORS).
 EXPECTED_MIDDLEWARE = ["RequestIdMiddleware", "CORSMiddleware", "LocalAccessMiddleware", "BodySizeLimitMiddleware", "UploadSizeLimitMiddleware"]
 

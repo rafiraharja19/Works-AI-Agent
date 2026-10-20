@@ -60,6 +60,11 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 | `memory_extract.py` | Ekstraksi memori setelah giliran (opt-in `AGENT_MEMORY_EXTRACT`) | [memory.md](memory.md) |
 | `routers/search_memory.py` | `GET /api/search`, `/api/memories*` | [api-endpoints.md](api-endpoints.md) |
 | `store/search.py` | Pencarian pesan FTS5 (`search_messages`) dan sanitasi kueri | [memory.md](memory.md) |
+| `schedule.py` | Mesin jadwal murni: validasi + `next_run` untuk `once`/`interval`/`daily`/`weekly`/`cron` (parser cron sendiri), pratinjau | [scheduler.md](scheduler.md) |
+| `scheduler.py` | Scheduler tugas terjadwal: tick tiap 15 dtk, catch-up/skip, anti-tumpuk, eksekusi lewat channel layer (kanal `scheduler`), ringkasan hasil, notifikasi | [scheduler.md](scheduler.md) |
+| `notifier.py` | Fan-out notifikasi ke kanal yang dipilih pengguna per tugas | [scheduler.md](scheduler.md) |
+| `routers/schedule.py` | API tugas terjadwal, riwayat, pratinjau, dan notifikasi (+ stream desktop) | [api-endpoints.md](api-endpoints.md) |
+| `store/jobs.py` | Tabel `scheduled_jobs`, `job_runs`, `notifications` | [scheduler.md](scheduler.md) |
 | `store/maintenance.py` | Backup konsisten `VACUUM INTO` dan penyapu blob yatim di `files/` (jalan sekali saat start, dengan masa tenggang) | [database.md](database.md) |
 | `providers/base.py` | Antarmuka `ProviderAdapter` (`stream`, `generate`), `TurnRequest`, `Delta`, `GenerateResult`, mode tool (`auto`/`none`/`any`) | [providers.md](providers.md) |
 | `providers/messages.py` | Pesan netral (dict JSON: `text`, `file`, `inline`, `tool_call`, `tool_result`, `provider_data` opak) | [providers.md](providers.md) |

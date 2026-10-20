@@ -36,6 +36,21 @@ Semua endpoint di bawah memakai `Authorization: Bearer <WORKS_API_TOKEN>` (token
 | `GET /api/memories/search` | Bearer | Cari memori (FTS + vektor), tanpa menaikkan pemakaian | 401, 422 |
 | `POST /api/memories` | Bearer | Tambah memori manual (`content`, `kind`, `importance`; sumber `user`) | 400, 401, 422 |
 | `DELETE /api/memories/{memory_id}` | Bearer | Hapus total satu memori (baris, indeks teks, vektor) | 401, 404 |
+| `GET /api/schedule/jobs` | Bearer | Daftar tugas terjadwal (`?status=active/paused/done`) | 401, 422 |
+| `POST /api/schedule/jobs` | Bearer | Buat tugas: `name`, `instruction`, `schedule_kind` + `schedule_spec`, `catch_up`, `max_seconds`, `max_steps`, `notify` | 400, 401, 422 |
+| `GET /api/schedule/jobs/{job_id}` | Bearer | Detail tugas | 401, 404 |
+| `PATCH /api/schedule/jobs/{job_id}` | Bearer | Ubah sebagian kolom (mengubah jadwal menghitung ulang waktu berikutnya) | 400, 401, 404, 422 |
+| `DELETE /api/schedule/jobs/{job_id}` | Bearer | Hapus tugas beserta riwayatnya | 401, 404 |
+| `POST /api/schedule/jobs/{job_id}/pause` | Bearer | Tahan jadwal | 401, 404 |
+| `POST /api/schedule/jobs/{job_id}/resume` | Bearer | Lanjutkan (dihitung dari sekarang, tanpa mengejar yang terlewat) | 400, 401, 404 |
+| `POST /api/schedule/jobs/{job_id}/run-now` | Bearer | Jalankan sekarang tanpa menggeser jadwal | 401, 404, 409 (masih berjalan) |
+| `GET /api/schedule/jobs/{job_id}/runs` | Bearer | Riwayat eksekusi tugas | 401, 404 |
+| `POST /api/schedule/runs/{run_id}/stop` | Bearer | Hentikan eksekusi yang sedang berjalan | 401, 404, 409 |
+| `POST /api/schedule/preview` | Bearer | Pratinjau waktu berikutnya untuk formulir (tanpa menyimpan) | 400, 401, 422 |
+| `GET /api/notifications/channels` | Bearer | Kanal notifikasi yang tersedia/direncanakan dan kejadian yang bisa dipilih | 401 |
+| `GET /api/notifications` | Bearer | Daftar notifikasi (`?channel=`, `?unread=`, `?limit=`) | 401 |
+| `POST /api/notifications/read` | Bearer | Tandai dibaca (`id` kosong = semua) | 401, 422 |
+| `GET /api/notifications/stream` | Bearer | SSE notifikasi kanal `desktop` (`id:` = id notifikasi; `Last-Event-ID` / `?after=`) | 401 |
 | `GET /api/files/{path}` | Bearer | Sajikan blob lokal; hanya `ai-generated/` dan `chat-uploads/`, header `nosniff` + CSP sandbox | 401, 404 (tidak ada, di luar folder, atau path traversal) |
 | `GET /api/memory/preferences` | Bearer | Daftar preferensi akun | 401, 403, 503 |
 | `PUT /api/memory/preferences/{key}` | Bearer | Ubah preferensi | 400, 401, 403, 409, 503 |

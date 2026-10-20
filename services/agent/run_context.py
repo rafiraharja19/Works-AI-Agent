@@ -16,6 +16,7 @@ class RunContext:
     channel: str = "desktop"
     task_id: Optional[str] = None
     conversation_id: Optional[str] = None
+    max_steps: Optional[int] = None  # anggaran langkah tool khusus tugas ini (menimpa AGENT_MAX_TOOL_STEPS)
 
 
 _current: ContextVar[RunContext] = ContextVar("works_run_context", default=RunContext())

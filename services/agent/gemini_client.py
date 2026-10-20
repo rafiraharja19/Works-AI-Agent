@@ -49,7 +49,12 @@ logger = logging.getLogger(__name__)
 # ============================================================
 
 def max_tool_iterations() -> int:
-    """Anggaran langkah tool per giliran: env ``AGENT_MAX_TOOL_STEPS`` (1-50), default ``MAX_TOOL_ITERATIONS``."""
+    """Anggaran langkah tool per giliran: anggaran tugas (``RunContext.max_steps``, mis. tugas terjadwal), lalu env ``AGENT_MAX_TOOL_STEPS`` (1-50), lalu ``MAX_TOOL_ITERATIONS``."""
+    import run_context
+
+    task_steps = run_context.current().max_steps
+    if isinstance(task_steps, int) and not isinstance(task_steps, bool):
+        return min(max(task_steps, 1), 50)
     try:
         value = int(os.getenv("AGENT_MAX_TOOL_STEPS", ""))
     except ValueError:

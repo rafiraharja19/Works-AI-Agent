@@ -1,0 +1,264 @@
+"""Akses tabel ``scheduled_jobs``, ``job_runs``, dan ``notifications`` (Fase 5)."""
+
+from __future__ import annotations
+
+import json
+from datetime import datetime, timezone
+from typing import Any, Optional
+
+import schedule
+from store import db
+
+JOB_FIELDS = ("name", "instruction", "schedule_kind", "schedule_spec", "catch_up", "max_seconds", "max_steps", "notify")
+
+NOTIFY_CHANNELS_AVAILABLE = ("history", "desktop")
+NOTIFY_CHANNELS_PLANNED = ("telegram",)  # Fase 10: bisa dipilih setelah gateway ada
+NOTIFY_EVENTS = ("completed", "failed", "needs_approval", "missed")
+DEFAULT_NOTIFY = {"channels": ["history"], "on": ["completed", "failed", "needs_approval"]}
+
+
+class JobError(ValueError):
+    """Permintaan tugas terjadwal tidak valid (pesan aman ditampilkan)."""
+
+
+def normalize_notify(value: Any) -> dict[str, Any]:
+    if value is None:
+        return json.loads(json.dumps(DEFAULT_NOTIFY))
+    if not isinstance(value, dict):
+        raise JobError("'notify' harus berupa objek {channels, on}.")
+    channels = value.get("channels", DEFAULT_NOTIFY["channels"])
+    events = value.get("on", DEFAULT_NOTIFY["on"])
+    if not isinstance(channels, list) or not isinstance(events, list):
+        raise JobError("'notify.channels' dan 'notify.on' harus daftar.")
+    for channel in channels:
+        if channel in NOTIFY_CHANNELS_PLANNED:
+            raise JobError(f"Kanal '{channel}' belum tersedia.")
+        if channel not in NOTIFY_CHANNELS_AVAILABLE:
+            raise JobError(f"Kanal notifikasi tidak dikenal: {channel}")
+    for event in events:
+        if event not in NOTIFY_EVENTS:
+            raise JobError(f"Kejadian notifikasi tidak dikenal: {event}")
+    return {"channels": list(dict.fromkeys(channels)), "on": list(dict.fromkeys(events))}
+
+
+def _decode(row: Optional[dict[str, Any]]) -> Optional[dict[str, Any]]:
+    if row is None:
+        return None
+    row = dict(row)
+    for key in ("schedule_spec", "notify"):
+        if isinstance(row.get(key), str):
+            row[key] = json.loads(row[key])
+    return row
+
+
+def _validated(fields: dict[str, Any]) -> dict[str, Any]:
+    """Validasi semua kolom yang diberikan; mengembalikan nilai siap simpan."""
+    out: dict[str, Any] = {}
+    if "name" in fields:
+        name = str(fields["name"] or "").strip()
+        if not 1 <= len(name) <= 120:
+            raise JobError("Nama harus 1-120 karakter.")
+        out["name"] = name
+    if "instruction" in fields:
+        text = str(fields["instruction"] or "").strip()
+        if not 1 <= len(text) <= 8000:
+            raise JobError("Instruksi harus 1-8000 karakter.")
+        out["instruction"] = text
+    if "catch_up" in fields:
+        if fields["catch_up"] not in ("skip", "run_once"):
+            raise JobError("catch_up harus 'skip' atau 'run_once'.")
+        out["catch_up"] = fields["catch_up"]
+    for key, low, high in (("max_seconds", 10, 3600), ("max_steps", 1, 50)):
+        if key in fields:
+            value = fields[key]
+            if isinstance(value, bool) or not isinstance(value, int) or not low <= value <= high:
+                raise JobError(f"{key} harus bilangan bulat {low}-{high}.")
+            out[key] = value
+    if "notify" in fields:
+        out["notify"] = normalize_notify(fields["notify"])
+    return out
+
+
+def _next_after(kind: str, spec: dict[str, Any], after: datetime) -> Optional[str]:
+    try:
+        return schedule.iso(schedule.next_run(kind, spec, after))
+    except schedule.ScheduleError as exc:
+        raise JobError(str(exc)) from None
+
+
+def create_job(
+    name: str,
+    instruction: str,
+    schedule_kind: str,
+    schedule_spec: dict[str, Any],
+    *,
+    catch_up: str = "run_once",
+    max_seconds: int = 600,
+    max_steps: int = 4,
+    notify: Optional[dict[str, Any]] = None,
+    now: Optional[datetime] = None,
+) -> dict[str, Any]:
+    values = _validated({"name": name, "instruction": instruction, "catch_up": catch_up, "max_seconds": max_seconds, "max_steps": max_steps, "notify": notify})
+    try:
+        spec = schedule.validate(schedule_kind, schedule_spec)
+    except schedule.ScheduleError as exc:
+        raise JobError(str(exc)) from None
+    moment = now or datetime.now(timezone.utc)
+    next_run_at = _next_after(schedule_kind, spec, moment)
+    if next_run_at is None:
+        raise JobError("Waktu jadwal sudah lewat.")
+    row = db.insert(
+        "scheduled_jobs",
+        {**values, "notify": json.dumps(values["notify"]), "schedule_kind": schedule_kind, "schedule_spec": json.dumps(spec), "next_run_at": next_run_at},
+    )
+    return get_job(row["id"])  # type: ignore[return-value]
+
+
+def get_job(job_id: str) -> Optional[dict[str, Any]]:
+    return _decode(db.row("SELECT * FROM scheduled_jobs WHERE id = ?", (job_id,)))
+
+
+def list_jobs(status: Optional[str] = None) -> list[dict[str, Any]]:
+    if status:
+        rows = db.rows("SELECT * FROM scheduled_jobs WHERE status = ? ORDER BY created_at, id", (status,))
+    else:
+        rows = db.rows("SELECT * FROM scheduled_jobs ORDER BY created_at, id")
+    return [_decode(row) for row in rows]  # type: ignore[misc]
+
+
+def update_job(job_id: str, changes: dict[str, Any], now: Optional[datetime] = None) -> Optional[dict[str, Any]]:
+    """Ubah sebagian kolom. Mengubah jadwal menghitung ulang ``next_run_at`` dan mengaktifkan kembali tugas sekali yang sudah selesai."""
+    job = get_job(job_id)
+    if job is None:
+        return None
+    unknown = set(changes) - set(JOB_FIELDS)
+    if unknown:
+        raise JobError(f"Kolom tidak dikenal: {', '.join(sorted(unknown))}")
+    values = _validated({k: v for k, v in changes.items() if k not in ("schedule_kind", "schedule_spec")})
+    sets: dict[str, Any] = dict(values)
+    if "notify" in sets:
+        sets["notify"] = json.dumps(sets["notify"])
+    if "schedule_kind" in changes or "schedule_spec" in changes:
+        kind = changes.get("schedule_kind", job["schedule_kind"])
+        try:
+            spec = schedule.validate(kind, changes.get("schedule_spec", job["schedule_spec"]))
+        except schedule.ScheduleError as exc:
+            raise JobError(str(exc)) from None
+        next_run_at = _next_after(kind, spec, now or datetime.now(timezone.utc))
+        if next_run_at is None:
+            raise JobError("Waktu jadwal sudah lewat.")
+        sets.update(schedule_kind=kind, schedule_spec=json.dumps(spec), next_run_at=next_run_at)
+        if job["status"] == "done":
+            sets["status"] = "active"
+    if sets:
+        assignments = ", ".join(f"{column} = ?" for column in sets)
+        db.execute(f"UPDATE scheduled_jobs SET {assignments}, updated_at = ? WHERE id = ?", (*sets.values(), db.now_iso(), job_id))
+    return get_job(job_id)
+
+
+def set_status(job_id: str, status: str, now: Optional[datetime] = None) -> Optional[dict[str, Any]]:
+    """``paused`` menahan jadwal; ``active`` melanjutkan dan menghitung ulang waktu berikutnya dari sekarang (tanpa mengejar yang terlewat)."""
+    job = get_job(job_id)
+    if job is None:
+        return None
+    if status not in ("active", "paused"):
+        raise JobError("Status harus 'active' atau 'paused'.")
+    if status == "active":
+        next_run_at = _next_after(job["schedule_kind"], job["schedule_spec"], now or datetime.now(timezone.utc))
+        if next_run_at is None:
+            raise JobError("Waktu jadwal sudah lewat; ubah jadwalnya dulu.")
+        db.execute("UPDATE scheduled_jobs SET status = 'active', next_run_at = ?, updated_at = ? WHERE id = ?", (next_run_at, db.now_iso(), job_id))
+    else:
+        db.execute("UPDATE scheduled_jobs SET status = 'paused', updated_at = ? WHERE id = ?", (db.now_iso(), job_id))
+    return get_job(job_id)
+
+
+def delete_job(job_id: str) -> bool:
+    return db.execute("DELETE FROM scheduled_jobs WHERE id = ?", (job_id,)).rowcount > 0
+
+
+def due_jobs(now_iso: str) -> list[dict[str, Any]]:
+    rows = db.rows("SELECT * FROM scheduled_jobs WHERE status = 'active' AND next_run_at IS NOT NULL AND next_run_at <= ? ORDER BY next_run_at", (now_iso,))
+    return [_decode(row) for row in rows]  # type: ignore[misc]
+
+
+def advance(job_id: str, next_run_at: Optional[str], last_run_at: Optional[str] = None) -> None:
+    """Majukan jadwal setelah satu firing; ``next_run_at=None`` menandai tugas selesai (``done``)."""
+    if next_run_at is None:
+        db.execute("UPDATE scheduled_jobs SET status = 'done', next_run_at = NULL, last_run_at = COALESCE(?, last_run_at), updated_at = ? WHERE id = ?", (last_run_at, db.now_iso(), job_id))
+    else:
+        db.execute("UPDATE scheduled_jobs SET next_run_at = ?, last_run_at = COALESCE(?, last_run_at), updated_at = ? WHERE id = ?", (next_run_at, last_run_at, db.now_iso(), job_id))
+
+
+# --- riwayat eksekusi ----------------------------------------------------------------------------------------------
+
+
+def create_run(job_id: str, trigger: str, scheduled_for: Optional[str], status: str = "running", error: Optional[str] = None) -> dict[str, Any]:
+    started = db.now_iso() if status == "running" else None
+    return db.insert("job_runs", {"job_id": job_id, "trigger": trigger, "scheduled_for": scheduled_for, "status": status, "started_at": started, "error": error, "finished_at": None if status == "running" else db.now_iso()})
+
+
+def attach_task(run_id: str, task_id: str) -> None:
+    db.execute("UPDATE job_runs SET task_id = ? WHERE id = ?", (task_id, run_id))
+
+
+def finish_run(run_id: str, status: str, *, result_text: Optional[str] = None, error: Optional[str] = None, conversation_id: Optional[str] = None) -> None:
+    db.execute(
+        "UPDATE job_runs SET status = ?, finished_at = ?, result_text = ?, error = ?, conversation_id = COALESCE(?, conversation_id) WHERE id = ?",
+        (status, db.now_iso(), (result_text or "")[:4000] or None, error, conversation_id, run_id),
+    )
+
+
+def get_run(run_id: str) -> Optional[dict[str, Any]]:
+    return db.row("SELECT * FROM job_runs WHERE id = ?", (run_id,))
+
+
+def list_runs(job_id: str, limit: int = 50) -> list[dict[str, Any]]:
+    return db.rows("SELECT * FROM job_runs WHERE job_id = ? ORDER BY created_at DESC, id DESC LIMIT ?", (job_id, limit))
+
+
+def running_run(job_id: str) -> Optional[dict[str, Any]]:
+    return db.row("SELECT * FROM job_runs WHERE job_id = ? AND status = 'running' ORDER BY created_at DESC LIMIT 1", (job_id,))
+
+
+def mark_interrupted_runs() -> int:
+    """Saat backend mulai: eksekusi yang masih 'running' dari proses lama tidak dapat dilanjutkan."""
+    now = db.now_iso()
+    return db.execute("UPDATE job_runs SET status = 'interrupted', finished_at = ?, error = 'backend_restarted' WHERE status = 'running'", (now,)).rowcount
+
+
+# --- notifikasi ----------------------------------------------------------------------------------------------------
+
+
+def add_notification(channel: str, event: str, title: str, body: str, job_id: Optional[str] = None, run_id: Optional[str] = None) -> int:
+    cursor = db.execute(
+        "INSERT INTO notifications (job_id, run_id, event, channel, title, body) VALUES (?, ?, ?, ?, ?, ?)",
+        (job_id, run_id, event, channel, title[:200], body[:1000]),
+    )
+    return int(cursor.lastrowid)
+
+
+def list_notifications(channel: Optional[str] = None, unread_only: bool = False, limit: int = 100) -> list[dict[str, Any]]:
+    sql, params = "SELECT * FROM notifications WHERE 1 = 1", []
+    if channel:
+        sql += " AND channel = ?"
+        params.append(channel)
+    if unread_only:
+        sql += " AND read_at IS NULL"
+    return db.rows(sql + " ORDER BY id DESC LIMIT ?", (*params, limit))
+
+
+def notifications_after(channel: str, after_id: int, limit: int = 100) -> list[dict[str, Any]]:
+    return db.rows("SELECT * FROM notifications WHERE channel = ? AND id > ? ORDER BY id LIMIT ?", (channel, max(after_id, 0), limit))
+
+
+def mark_delivered(notification_id: int) -> None:
+    db.execute("UPDATE notifications SET delivered_at = ? WHERE id = ? AND delivered_at IS NULL", (db.now_iso(), notification_id))
+
+
+def mark_read(notification_id: Optional[int] = None) -> int:
+    """Tandai satu notifikasi (atau semuanya bila ``None``) sudah dibaca."""
+    now = db.now_iso()
+    if notification_id is None:
+        return db.execute("UPDATE notifications SET read_at = ? WHERE read_at IS NULL", (now,)).rowcount
+    return db.execute("UPDATE notifications SET read_at = ? WHERE id = ? AND read_at IS NULL", (now, notification_id)).rowcount

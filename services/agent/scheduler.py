@@ -1,0 +1,204 @@
+"""Scheduler tugas terjadwal (Fase 5).
+
+Setiap ``TICK_SECONDS`` scheduler mengambil tugas aktif yang ``next_run_at``-nya sudah lewat dan menjalankannya sebagai giliran chat biasa
+lewat channel layer (kanal ``scheduler``), sehingga memakai Run Manager: stop, anggaran waktu/langkah, log event, dan percakapan baru berjudul
+nama tugas. Aturan:
+
+* Tugas terjadwal berjalan tanpa pengguna hadir: tindakan berisiko (tulis file/shell/MCP) berhenti di kartu persetujuan dan menunggu pengguna
+  (status ``needs_approval``); tidak pernah dieksekusi otomatis.
+* Jadwal yang terlewat lebih dari ``LATE_GRACE_SECONDS`` (laptop mati/tidur): ``catch_up=run_once`` menjalankan SATU kali sekarang,
+  ``skip`` hanya mencatat ``skipped``; keduanya lalu maju ke jadwal berikutnya tanpa mengejar semua yang terlewat.
+* Eksekusi yang masih berjalan saat jadwal berikutnya tiba tidak ditumpuk (dicatat ``skipped``).
+* Hasil dan pemberitahuan dikirim ke kanal yang dipilih pengguna per tugas (``notifier``).
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import logging
+import os
+from collections.abc import Awaitable, Callable
+from datetime import datetime, timezone
+from typing import Any, Optional
+
+import notifier
+import schedule
+from conversations import set_conversation_title
+from channels import Principal
+from run_manager import Run
+from store import jobs as job_store
+
+logger = logging.getLogger(__name__)
+
+TICK_SECONDS = 15.0
+LATE_GRACE_SECONDS = 120.0
+MAX_PARALLEL_JOBS = 2
+
+def enabled() -> bool:
+    return (os.getenv("AGENT_SCHEDULER") or "on").strip().lower() not in {"off", "0", "false", "no"}
+
+
+StartRun = Callable[[dict[str, Any]], Awaitable[Run]]
+
+
+def _frames(run: Run) -> list[dict[str, Any]]:
+    out = []
+    for frame in run.events:
+        try:
+            out.append(json.loads(frame[len("data: "):]))
+        except ValueError:
+            continue
+    return out
+
+
+def summarize(run: Run) -> tuple[str, Optional[str], Optional[str]]:
+    """(status job_runs, teks hasil, galat) dari status dan frame sebuah Run."""
+    frames = _frames(run)
+    if any(f.get("type") == "ask_user_question" for f in frames):
+        return "needs_approval", None, None
+    errors = [f for f in frames if f.get("type") in ("error", "response_error")]
+    text = next((f.get("message") or f.get("content") for f in reversed(frames) if f.get("type") in ("done", "response_done") and (f.get("message") or f.get("content"))), None)
+    if errors and not text:
+        return "failed", None, str(errors[-1].get("message") or "error")[:500]
+    mapping = {"completed": "completed", "failed": "failed", "cancelled": "cancelled", "budget_exceeded": "budget_exceeded", "interrupted": "interrupted"}
+    status = mapping.get(run.status, "failed")
+    return status, text if isinstance(text, str) else None, None if status == "completed" else status
+
+
+async def default_start_run(job: dict[str, Any]) -> Run:
+    """Jalankan instruksi tugas sebagai giliran chat baru (percakapan baru) di kanal ``scheduler``."""
+    from channels import layer
+
+    run = await layer.receive_message(
+        Principal("scheduler", job["id"]),
+        job["instruction"],
+        user_name="Jadwal",
+        protocol="1",
+        seconds=float(job["max_seconds"]),
+        max_steps=int(job["max_steps"]),
+    )
+    if run.conversation_id:
+        try:
+            await asyncio.to_thread(set_conversation_title, run.conversation_id, f"Jadwal: {job['name']}"[:200])
+        except Exception as exc:  # noqa: BLE001 - judul hanya kosmetik
+            logger.warning("judul percakapan jadwal dilewati: %s", type(exc).__name__)
+    return run
+
+
+class Scheduler:
+    def __init__(self, start_run: Optional[StartRun] = None, tick_seconds: float = TICK_SECONDS, grace_seconds: float = LATE_GRACE_SECONDS) -> None:
+        self._start_run = start_run or default_start_run
+        self.tick_seconds = tick_seconds
+        self.grace_seconds = grace_seconds
+        self._watchers: set[asyncio.Task] = set()
+        self._semaphore: Optional[asyncio.Semaphore] = None
+
+    # --- siklus ----------------------------------------------------------------------------------------------------
+
+    async def loop(self) -> None:
+        await asyncio.to_thread(job_store.mark_interrupted_runs)
+        while True:
+            try:
+                await self.tick()
+            except asyncio.CancelledError:
+                raise
+            except Exception as exc:  # noqa: BLE001 - scheduler tidak boleh mati
+                logger.warning("tick scheduler gagal: %s", type(exc).__name__)
+            await asyncio.sleep(self.tick_seconds)
+
+    async def shutdown(self) -> None:
+        for watcher in list(self._watchers):
+            watcher.cancel()
+        await asyncio.gather(*self._watchers, return_exceptions=True)
+
+    async def wait_idle(self) -> None:
+        """Tunggu semua eksekusi yang sedang diawasi selesai (untuk test dan shutdown rapi)."""
+        while self._watchers:
+            await asyncio.gather(*list(self._watchers), return_exceptions=True)
+
+    # --- tick ------------------------------------------------------------------------------------------------------
+
+    async def tick(self, now: Optional[datetime] = None) -> list[str]:
+        """Proses semua tugas yang jatuh tempo. Mengembalikan id ``job_runs`` yang dibuat."""
+        moment = now or datetime.now(timezone.utc)
+        due = await asyncio.to_thread(job_store.due_jobs, schedule.iso(moment))
+        created: list[str] = []
+        for job in due:
+            run_id = await self._fire(job, moment)
+            if run_id:
+                created.append(run_id)
+        return created
+
+    async def _fire(self, job: dict[str, Any], now: datetime) -> Optional[str]:
+        scheduled_for = job["next_run_at"]
+        due_at = schedule.parse_iso(scheduled_for)
+        late = (now - due_at).total_seconds() if due_at else 0.0
+        trigger = "schedule"
+        next_run = await asyncio.to_thread(self._next_after, job, now)
+        if await asyncio.to_thread(job_store.running_run, job["id"]):
+            run = await asyncio.to_thread(job_store.create_run, job["id"], trigger, scheduled_for, "skipped", "overlap")
+            await asyncio.to_thread(job_store.advance, job["id"], next_run)
+            return run["id"]
+        if late > self.grace_seconds:
+            if job["catch_up"] == "skip":
+                run = await asyncio.to_thread(job_store.create_run, job["id"], "catch_up", scheduled_for, "skipped", "missed")
+                await asyncio.to_thread(job_store.advance, job["id"], next_run)
+                await asyncio.to_thread(notifier.notify, job, run, "missed", f"{job['name']}: terlewat", "Jadwal terlewat karena aplikasi tidak aktif; dilewati.")
+                return run["id"]
+            trigger = "catch_up"
+        run_id = await self._launch(job, trigger, scheduled_for)
+        await asyncio.to_thread(job_store.advance, job["id"], next_run, schedule.iso(now))
+        return run_id
+
+    @staticmethod
+    def _next_after(job: dict[str, Any], now: datetime) -> Optional[str]:
+        try:
+            return schedule.iso(schedule.next_run(job["schedule_kind"], job["schedule_spec"], now))
+        except schedule.ScheduleError:
+            return None
+
+    async def run_now(self, job_id: str) -> Optional[str]:
+        """Jalankan segera (tombol "Jalankan sekarang"); tidak menggeser jadwal. None bila tugas tidak ada."""
+        job = await asyncio.to_thread(job_store.get_job, job_id)
+        if job is None:
+            return None
+        if await asyncio.to_thread(job_store.running_run, job_id):
+            return ""
+        return await self._launch(job, "manual", None)
+
+    # --- eksekusi --------------------------------------------------------------------------------------------------
+
+    async def _launch(self, job: dict[str, Any], trigger: str, scheduled_for: Optional[str]) -> str:
+        run_row = await asyncio.to_thread(job_store.create_run, job["id"], trigger, scheduled_for)
+        try:
+            run = await self._start_run(job)
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("tugas terjadwal gagal dimulai: %s", type(exc).__name__)
+            await asyncio.to_thread(job_store.finish_run, run_row["id"], "failed", error=f"start_failed:{type(exc).__name__}")
+            await asyncio.to_thread(notifier.notify, job, run_row, "failed", f"{job['name']}: gagal dimulai", "Tugas tidak dapat dimulai.")
+            return run_row["id"]
+        await asyncio.to_thread(job_store.attach_task, run_row["id"], run.id)
+        watcher = asyncio.create_task(self._watch(job, run_row["id"], run))
+        self._watchers.add(watcher)
+        watcher.add_done_callback(self._watchers.discard)
+        return run_row["id"]
+
+    async def _watch(self, job: dict[str, Any], run_id: str, run: Run) -> None:
+        try:
+            if run.task is not None:
+                await asyncio.shield(run.task)
+        except asyncio.CancelledError:
+            raise
+        except Exception:  # noqa: BLE001 - kegagalan sudah tercermin di run.status
+            pass
+        status, text, error = summarize(run)
+        await asyncio.to_thread(job_store.finish_run, run_id, status, result_text=text, error=error, conversation_id=run.conversation_id)
+        row = await asyncio.to_thread(job_store.get_run, run_id)
+        event = {"completed": "completed", "needs_approval": "needs_approval"}.get(status, "failed")
+        title = {"completed": f"{job['name']}: selesai", "needs_approval": f"{job['name']}: butuh persetujuan"}.get(event, f"{job['name']}: gagal ({status})")
+        body = (text or error or "Buka percakapan untuk melanjutkan.") if event == "needs_approval" else (text or error or "")
+        await asyncio.to_thread(notifier.notify, job, row or {"id": run_id}, event, title, body)
+
+
+scheduler = Scheduler()

@@ -35,6 +35,7 @@ from memory_routes import router as memory_router
 from request_context import RequestIdMiddleware, install_log_record_factory
 from storage_utils import purge_incognito_images
 import mcp_manager
+import scheduler as scheduler_module
 from run_manager import manager as run_manager, task_retention_days
 from store import tasks as task_store
 from store.maintenance import sweep_orphan_blobs
@@ -49,6 +50,7 @@ from routers.health import router as health_router
 from routers.reminders import router as reminders_router
 from routers.side_chat import router as side_chat_router
 from routers.research import router as research_router
+from routers.schedule import router as schedule_router
 from routers.search_memory import router as search_memory_router
 from routers.tasks import router as tasks_router
 from routers.tts import router as tts_router
@@ -101,6 +103,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.ai_status_sweeper = None
     app.state.research_worker = None
     mcp_connect: Optional[asyncio.Task] = None
+    scheduler_task: Optional[asyncio.Task] = None
 
     try:
         # Gambar incognito tidak boleh bertahan di disk: sapu yang melewati retensi setiap aplikasi mulai (best-effort).
@@ -113,6 +116,10 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
         # Server MCP yang sudah disetujui disambungkan di latar belakang (maks 30 dtk per server); gagal tidak menghalangi start.
         mcp_connect = asyncio.create_task(asyncio.to_thread(mcp_manager.manager.connect_approved))
+
+        # Tugas terjadwal (Fase 5): scheduler berjalan selama aplikasi hidup; mati bila AGENT_SCHEDULER=off.
+        if scheduler_module.enabled():
+            scheduler_task = asyncio.create_task(scheduler_module.scheduler.loop())
 
         if ai_status_sweep_enabled():
             app.state.ai_status_sweeper = asyncio.create_task(stale_sweeper_loop())
@@ -131,6 +138,10 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         for task in tasks:
             task.cancel()
         await asyncio.gather(*tasks, return_exceptions=True)
+        if scheduler_task is not None:
+            scheduler_task.cancel()
+            await asyncio.gather(scheduler_task, return_exceptions=True)
+        await scheduler_module.scheduler.shutdown()
         await run_manager.shutdown()
         if mcp_connect is not None:
             await asyncio.gather(mcp_connect, return_exceptions=True)
@@ -165,6 +176,7 @@ app.include_router(reminders_router)
 app.include_router(research_router)
 app.include_router(tasks_router)
 app.include_router(admin_router)
+app.include_router(schedule_router)
 app.include_router(search_memory_router)
 
 
