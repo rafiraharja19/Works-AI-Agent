@@ -38,7 +38,7 @@ class MigrationOrderTests(unittest.TestCase):
         numbers = [number for number, _ in migrate.migration_files()]
         self.assertEqual(numbers, sorted(numbers))
         self.assertEqual(len(numbers), len(set(numbers)))
-        self.assertEqual(numbers, list(range(2, 11)))  # 0002..0010 tanpa celah: 0006 = skill, 0007-0009 = jadwal + subagent, 0010 = rahasia
+        self.assertEqual(numbers, list(range(2, migrate.latest_version() + 1)))  # tanpa celah: 0006 = skill, 0007-0009 = jadwal + subagent, 0010 = rahasia, 0011+ = Fase 8
 
     def test_a_database_that_missed_a_lower_migration_still_gets_it(self):
         import sqlite3
@@ -52,13 +52,14 @@ class MigrationOrderTests(unittest.TestCase):
                     shutil.copy(path, partial / path.name)
             conn = sqlite3.connect(":memory:")
             conn.isolation_level = None
-            migrate.migrate(conn, partial)  # DB cabang jadwal: 0007-0010 sudah terpasang, 0006 belum ada
-            self.assertEqual(migrate.current_version(conn), 10)
+            migrate.migrate(conn, partial)  # DB cabang jadwal: semua selain 0006 terpasang
+            latest = migrate.latest_version()
+            self.assertEqual(migrate.current_version(conn), latest)
             self.assertIsNone(conn.execute("SELECT name FROM sqlite_master WHERE name = 'agent_skills'").fetchone())
-            self.assertEqual(migrate.migrate(conn), 10)  # kode penuh: 0006 diisi, versi tetap 10
+            self.assertEqual(migrate.migrate(conn), latest)  # kode penuh: 0006 diisi, versi tetap
             self.assertIsNotNone(conn.execute("SELECT name FROM sqlite_master WHERE name = 'agent_skills'").fetchone())
             applied = [r[0] for r in conn.execute("SELECT version FROM schema_migrations ORDER BY version")]
-            self.assertEqual(applied, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
+            self.assertEqual(applied, list(range(1, latest + 1)))
 
 
 class CapabilitiesDelegateTests(IntegrationCase):

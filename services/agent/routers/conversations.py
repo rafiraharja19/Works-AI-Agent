@@ -1,7 +1,7 @@
 """REST percakapan dan pesan untuk UI (Fase 8-API-1): daftar, buat, ubah, arsip, hapus, pesan, jalur aktif."""
 
 import asyncio
-from typing import Optional
+from typing import Literal, Optional
 
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field
@@ -126,3 +126,73 @@ async def active_path(conversation_id: str) -> dict:
 async def delete_messages_from(conversation_id: str, from_created_at: str = Query(min_length=1, max_length=64)) -> dict:
     _found(await asyncio.to_thread(chat_data.get_conversation, conversation_id))
     return {"deleted": await asyncio.to_thread(chat_data.delete_messages_from, conversation_id, from_created_at)}
+
+
+# --- pertanyaan tertunda, catatan penjelasan, keputusan aksi, umpan balik --------------------------------------------
+
+
+class FeedbackRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    value: Literal["like", "dislike"]
+
+
+class FeedbackCommentRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    comment: Optional[str] = Field(default=None, max_length=chat_data.MAX_COMMENT_CHARS)
+
+
+def _message_found(message_id: str) -> None:
+    if not chat_data.message_exists(message_id):
+        raise HTTPException(status_code=404, detail="Pesan tidak ditemukan.")
+
+
+@router.get("/api/conversations/{conversation_id}/pending-tool-call")
+async def read_pending_tool_call(conversation_id: str) -> dict:
+    _found(await asyncio.to_thread(chat_data.get_conversation, conversation_id))
+    return {"pending": await asyncio.to_thread(chat_data.pending_tool_call, conversation_id)}
+
+
+@router.delete("/api/pending-tool-calls/{pending_id}")
+async def cancel_pending_tool_call(pending_id: str) -> dict:
+    outcome = await asyncio.to_thread(chat_data.delete_pending_tool_call, pending_id)
+    if outcome == "not_found":
+        raise HTTPException(status_code=404, detail="Pertanyaan tertunda tidak ditemukan.")
+    if outcome == "running":
+        raise HTTPException(status_code=409, detail={"code": "pending_running", "message": "Pertanyaan ini sedang diproses."})
+    return {"deleted": True}
+
+
+@router.get("/api/messages/explain-notes")
+async def read_explain_notes(ids: str = Query(min_length=1, max_length=chat_data.MAX_NOTE_IDS * 40)) -> dict:
+    return {"notes": await asyncio.to_thread(chat_data.explain_notes, [part.strip() for part in ids.split(",")])}
+
+
+@router.get("/api/messages/{message_id}/action-decisions")
+async def read_action_decisions(message_id: str) -> dict:
+    return {"decisions": await asyncio.to_thread(chat_data.action_decisions, message_id)}
+
+
+@router.get("/api/messages/{message_id}/feedback")
+async def read_feedback(message_id: str) -> dict:
+    return {"feedback": await asyncio.to_thread(chat_data.get_feedback, message_id)}
+
+
+@router.put("/api/messages/{message_id}/feedback")
+async def put_feedback(message_id: str, body: FeedbackRequest) -> dict:
+    await asyncio.to_thread(_message_found, message_id)
+    return {"feedback": await asyncio.to_thread(chat_data.set_feedback, message_id, body.value)}
+
+
+@router.patch("/api/messages/{message_id}/feedback")
+async def patch_feedback_comment(message_id: str, body: FeedbackCommentRequest) -> dict:
+    row = await asyncio.to_thread(chat_data.set_feedback_comment, message_id, body.comment)
+    if row is None:
+        raise HTTPException(status_code=404, detail="Umpan balik belum ada untuk pesan ini.")
+    return {"feedback": row}
+
+
+@router.delete("/api/messages/{message_id}/feedback")
+async def remove_feedback(message_id: str) -> dict:
+    return {"deleted": await asyncio.to_thread(chat_data.delete_feedback, message_id)}

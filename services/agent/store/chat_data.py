@@ -119,3 +119,72 @@ def delete_messages_from(conversation_id: str, from_created_at: str) -> int:
     """Hapus pesan percakapan mulai dari cap waktu ini (inklusif), untuk edit/ulang pesan."""
     with db.transaction() as conn:
         return conn.execute("DELETE FROM messages WHERE conversation_id = ? AND created_at >= ?", (conversation_id, from_created_at)).rowcount
+
+
+# --- pertanyaan tertunda, catatan penjelasan, keputusan aksi, umpan balik --------------------------------------------
+
+MAX_NOTE_IDS = 200
+FINAL_ACTION_STATUSES = ("applied", "rejected", "failed")
+MAX_COMMENT_CHARS = 4000
+
+
+def message_exists(message_id: str) -> bool:
+    return db.row("SELECT 1 AS x FROM messages WHERE id = ?", (message_id,)) is not None
+
+
+def pending_tool_call(conversation_id: str) -> Optional[dict[str, Any]]:
+    """Satu pertanyaan tertunda per percakapan. ``state`` (prompt sistem, riwayat model) TIDAK pernah dikembalikan."""
+    return db.row("SELECT id, tool_name, questions, status FROM pending_tool_calls WHERE conversation_id = ?", (conversation_id,))
+
+
+def delete_pending_tool_call(pending_id: str) -> str:
+    """``deleted`` | ``not_found`` | ``running`` (sedang diproses: tidak boleh dibatalkan dari sini)."""
+    found = db.row("SELECT status FROM pending_tool_calls WHERE id = ?", (pending_id,))
+    if found is None:
+        return "not_found"
+    if found["status"] == "running":
+        return "running"
+    deleted = db.execute("DELETE FROM pending_tool_calls WHERE id = ? AND status = 'pending'", (pending_id,)).rowcount
+    return "deleted" if deleted else "running"
+
+
+def explain_notes(message_ids: list[str]) -> dict[str, Any]:
+    """Catatan penjelasan per pesan; pesan tanpa catatan tidak muncul."""
+    unique = list(dict.fromkeys(i for i in message_ids if i))[:MAX_NOTE_IDS]
+    if not unique:
+        return {}
+    marks = ", ".join("?" for _ in unique)
+    rows = db.rows(f"SELECT message_id, notes FROM message_explain_notes WHERE message_id IN ({marks})", unique)
+    return {row["message_id"]: row["notes"] for row in rows}
+
+
+def action_decisions(message_id: str) -> dict[str, dict[str, Any]]:
+    """Keputusan akhir per ``op_id``; baris ``pending`` diabaikan agar operasi tetap bisa diklik."""
+    marks = ", ".join("?" for _ in FINAL_ACTION_STATUSES)
+    rows = db.rows(f"SELECT op_id, status, detail FROM action_decisions WHERE message_id = ? AND status IN ({marks})", (message_id, *FINAL_ACTION_STATUSES))
+    return {row["op_id"]: {"status": row["status"], **({"detail": row["detail"]} if row.get("detail") else {})} for row in rows}
+
+
+def get_feedback(message_id: str) -> Optional[dict[str, Any]]:
+    return db.row("SELECT message_id, feedback, comment, created_at, updated_at FROM ai_response_feedback WHERE message_id = ?", (message_id,))
+
+
+def set_feedback(message_id: str, feedback: str) -> dict[str, Any]:
+    """Satu baris per pesan; mengganti nilai mempertahankan komentar."""
+    db.execute(
+        "INSERT INTO ai_response_feedback (message_id, feedback) VALUES (?, ?) ON CONFLICT (message_id) DO UPDATE SET feedback = excluded.feedback",
+        (message_id, feedback),
+    )
+    return get_feedback(message_id)  # type: ignore[return-value]
+
+
+def set_feedback_comment(message_id: str, comment: Optional[str]) -> Optional[dict[str, Any]]:
+    """``None`` bila belum ada umpan balik (komentar menempel pada suka/tidak suka)."""
+    text = (comment or "").strip()[:MAX_COMMENT_CHARS] or None
+    if db.execute("UPDATE ai_response_feedback SET comment = ? WHERE message_id = ?", (text, message_id)).rowcount == 0:
+        return None
+    return get_feedback(message_id)
+
+
+def delete_feedback(message_id: str) -> bool:
+    return db.execute("DELETE FROM ai_response_feedback WHERE message_id = ?", (message_id,)).rowcount > 0
