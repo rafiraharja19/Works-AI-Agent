@@ -250,7 +250,7 @@ class DelegateTests(DbCase):
         result = response["results"][0]
         self.assertEqual(result["status"], "needs_approval")
         self.assertIn("menulis file X", result["request"])
-        self.assertIn("tidak dijalankan", result["note"])
+        self.assertIn("TIDAK menjalankan", result["note"])
 
     def test_cancelled_parent_stops_subagents(self):
         PARENT.cancel_event.set()
@@ -287,6 +287,92 @@ class DelegateTests(DbCase):
         self.assertIn("peringkas", description)
         store.create_profile("akademik", {"name": "Akademik", "description": "Riset jurnal", "instruction": "x"})
         self.assertIn("Riset jurnal", subagents.delegate_tool().function_declarations[0].description)
+
+
+class WarningTests(DbCase):
+    def test_read_plus_outbound_warns_but_is_allowed(self):
+        codes = lambda tools: {w["code"] for w in subagents.tool_warnings(tools)}  # noqa: E731
+        self.assertEqual(codes(["web_search", "read_file"]), {"read_and_outbound"})
+        self.assertEqual(codes(["web_search", "memory_search"]), {"read_and_outbound"})
+        self.assertEqual(codes(["web_search", "calculate"]), set())
+        self.assertEqual(codes(["read_file", "list_dir"]), set())
+        self.assertEqual(codes(["write_file"]), {"needs_approval"})
+        created = asyncio.run(router.create_profile(router.ProfileCreate(id="gabung", name="G", instruction="x", tools=["web_search", "read_file"])))
+        self.assertEqual([w["code"] for w in created["warnings"]], ["read_and_outbound"])  # tidak diblokir
+        listing = {p["id"]: p for p in asyncio.run(router.list_profiles())["profiles"]}
+        self.assertIn("read_and_outbound", {w["code"] for w in listing["peneliti"]["warnings"]})
+        self.assertEqual(listing["peringkas"]["warnings"], [])
+        live = asyncio.run(router.tool_warnings(tools="web_search, read_file"))
+        self.assertEqual([w["code"] for w in live["warnings"]], ["read_and_outbound"])
+
+
+class ProposedActionTests(DbCase):
+    def test_pause_carries_the_proposed_action_and_partial_findings(self):
+        state = {"approval": {"tool": "write_file", "args": {"path": "C:/x.txt", "content": "c" * 9000}, "summary": "Tulis x.txt"}}
+
+        def runner(**kwargs):
+            yield "Temuan: A. "
+            yield ("__paused__", "ask_user_question", {"questions": [{"question": "Izinkan?"}]}, state)
+
+        response, _ = delegate([{"instruction": "simpan hasil"}], runner)
+        result = response["results"][0]
+        self.assertEqual(result["status"], "needs_approval")
+        self.assertEqual(result["result"], "Temuan: A.")
+        action = result["proposed_action"]
+        self.assertEqual((action["tool"], action["summary"]), ("write_file", "Tulis x.txt"))
+        self.assertEqual((len(action["args"]["content"]), action["args"]["content_truncated"]), (8000, True))
+        self.assertIn("laksanakan sendiri", result["note"])
+        self.assertIn("proposed_action", result["note"])
+
+
+def token_runner(per_step, steps=5):
+    """Runner palsu yang melaporkan pemakaian token lewat telemetri seperti provider sungguhan."""
+
+    def runner(**kwargs):
+        telemetry = kwargs["telemetry"]
+        for i in range(steps):
+            attempt = telemetry.start_generation_attempt(model="m", mode="agentic_stream")
+            telemetry.attempts[attempt - 1].total_tokens = per_step
+            telemetry.finish_generation_attempt(attempt)
+            yield f"langkah{i} "
+
+    return runner
+
+
+class TokenBudgetTests(DbCase):
+    def test_default_is_unlimited_and_usage_is_recorded(self):
+        self.assertEqual((store.get_settings()["max_tokens_per_subagent"], store.get_settings()["max_tokens_per_task"]), (0, 0))
+        response, _ = delegate([{"instruction": "x"}], token_runner(1000))
+        self.assertEqual(response["results"][0]["status"], "completed")
+        self.assertEqual(response["results"][0]["tokens"], 5000)
+        self.assertEqual(store.list_runs("parent-1")[0]["tokens"], 5000)
+        self.assertEqual(store.task_tokens("parent-1"), 5000)
+
+    def test_per_subagent_limit_stops_the_run(self):
+        store.update_settings({"max_tokens_per_subagent": 2500})
+        response, _ = delegate([{"instruction": "x"}], token_runner(1000))
+        result = response["results"][0]
+        self.assertEqual((result["status"], result["budget"]), ("budget_exceeded", "tokens"))
+
+    def test_per_task_limit_counts_all_subagents_and_blocks_new_ones(self):
+        store.update_settings({"max_tokens_per_task": 6000})
+        first, _ = delegate([{"instruction": "a"}], token_runner(1000))  # 5000 < 6000: selesai
+        self.assertEqual(first["results"][0]["status"], "completed")
+        second, _ = delegate([{"instruction": "b"}], token_runner(1000))  # sisa 1000: berhenti
+        self.assertEqual(second["results"][0]["status"], "budget_exceeded")
+        blocked, _ = delegate([{"instruction": "c"}], token_runner(1000))
+        self.assertEqual(blocked["error"], "token_budget")
+
+    def test_limits_are_validated_and_zero_means_unlimited_again(self):
+        for bad in (-1, 10**9, True, "1000"):
+            with self.subTest(bad=bad), self.assertRaises(store.SubagentConfigError):
+                store.update_settings({"max_tokens_per_task": bad})
+        store.update_settings({"max_tokens_per_subagent": 100})
+        store.update_settings({"max_tokens_per_subagent": 0})
+        response, _ = delegate([{"instruction": "x"}], token_runner(1000))
+        self.assertEqual(response["results"][0]["status"], "completed")
+        updated = asyncio.run(router.update_settings(router.SettingsUpdate(max_tokens_per_task=0, max_tokens_per_subagent=4000)))
+        self.assertEqual((updated["max_tokens_per_task"], updated["max_tokens_per_subagent"]), (0, 4000))
 
 
 class RealLoopTests(DbCase):

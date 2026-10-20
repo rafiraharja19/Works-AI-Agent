@@ -18,8 +18,16 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "max_per_task": 6,
     "max_items_per_call": 5,
     "default_profile": "peneliti",
+    "max_tokens_per_subagent": 0,  # 0 = tanpa batas (default untuk pengujian; diatur pengguna di GUI)
+    "max_tokens_per_task": 0,  # total semua subagent dalam satu tugas induk; 0 = tanpa batas
 }
-SETTING_LIMITS = {"max_parallel": (1, 5), "max_per_task": (1, 20), "max_items_per_call": (1, 10)}
+SETTING_LIMITS = {
+    "max_parallel": (1, 5),
+    "max_per_task": (1, 20),
+    "max_items_per_call": (1, 10),
+    "max_tokens_per_subagent": (0, 50_000_000),
+    "max_tokens_per_task": (0, 50_000_000),
+}
 
 BUILTIN_PROFILES: list[dict[str, Any]] = [
     {
@@ -256,8 +264,18 @@ def create_run(parent_task_id: Optional[str], conversation_id: Optional[str], pr
     )
 
 
-def finish_run(run_id: str, status: str, result_text: Optional[str] = None, error: Optional[str] = None) -> None:
-    db.execute("UPDATE subagent_runs SET status = ?, result_text = ?, error = ?, finished_at = ? WHERE id = ?", (status, (result_text or "")[:8000] or None, error, db.now_iso(), run_id))
+def finish_run(run_id: str, status: str, result_text: Optional[str] = None, error: Optional[str] = None, tokens: Optional[int] = None) -> None:
+    db.execute(
+        "UPDATE subagent_runs SET status = ?, result_text = ?, error = ?, tokens = ?, finished_at = ? WHERE id = ?",
+        (status, (result_text or "")[:8000] or None, error, tokens, db.now_iso(), run_id),
+    )
+
+
+def task_tokens(parent_task_id: Optional[str]) -> int:
+    """Total token yang sudah dipakai semua subagent pada satu tugas induk."""
+    if not parent_task_id:
+        return 0
+    return int(db.scalar("SELECT coalesce(sum(tokens), 0) FROM subagent_runs WHERE parent_task_id = ?", (parent_task_id,)) or 0)
 
 
 def list_runs(parent_task_id: Optional[str] = None, limit: int = 100) -> list[dict[str, Any]]:

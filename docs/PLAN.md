@@ -29,7 +29,7 @@ Satu-satunya sumber **status dan tugas**. Alasan keputusan dan arsitektur ada di
 | 5 | Selesai backend (UI di Fase 8) | Kemampuan | Cron, subagent, notifikasi | 4 | Lihat 5 |
 | 6 | Sebagian (lihat 6) | Kemampuan | FTS5 dan memori vektor | 3 | Lihat 6 |
 | 7 | Sebagian (lihat 7) | Kemampuan | Skill agentskills.io | 4, 6 | Lihat 7 |
-| 8 | Belum | Permukaan | UI lepas cloud, Electron | 7 (5 untuk halaman tugas) | Lihat 8 |
+| 8 | Belum | Permukaan | UI lepas cloud, Electron | 7 (5 untuk halaman tugas) | Lihat 8 (sub-fase 8a–8f) |
 | 9 | Belum | Pengawasan | Supervisor, pengembangan mandiri | 8 | [design/self-improvement.md](design/self-improvement.md) bagian 9 |
 | 10 | Belum | Permukaan | Telegram dan Tailscale | 8 | Lihat 10 |
 | 11 | Belum | Permukaan | Plugin sebagai paket | 7 | Lihat 11 |
@@ -100,6 +100,7 @@ Catatan: tidak perlu `pyproject.toml`; dependensi tetap di `requirements.lock` (
 **Keputusan pemilik (2026-10-21):** tugas terjadwal diatur pengguna lewat UI (tambah, ubah, hapus, jeda, jalankan sekarang), tidak tertanam di kode; tujuan notifikasi dipilih per tugas; agent hidup otomatis di latar belakang saat laptop menyala (Electron: startup Windows + tray, **dimajukan dari Fase 10 ke Fase 8**).
 **Status (branch `fase-5-jadwal`):** selesai backend tugas terjadwal: `schedule.py` (once/interval/daily/weekly/cron), `scheduler.py` (tick, catch-up, anti-tumpuk, eksekusi lewat channel layer kanal `scheduler`, hasil `needs_approval` tanpa eksekusi otomatis), `notifier.py` (kanal + kejadian pilihan pengguna), `routers/schedule.py`, migrasi `0007`. Sisa: UI (Fase 8); notifikasi OS dan autostart (Fase 8). Rincian: `services/agent/docs/scheduler.md`.
 **Status subagent (branch `fase-5b-subagent`):** selesai backend subagent paralel: tool `delegate`, profil + checklist tool + pengaturan global yang dapat diubah lewat API (profil bawaan Peneliti/Peringkas bisa diubah, dihapus, diduplikasi, di-reset), izin ≤ induk, tindakan berisiko → `needs_approval` ke induk, maks 3 paralel, model murah (peran `subagent` → `light`), tanpa artifact/diagram. Sisa: UI Pengaturan > Subagent (Fase 8).
+**Status pengerasan subagent (branch `fase-5c-subagent-aman`):** peringatan GUI untuk kombinasi tool baca-lokal + `web_search` (tidak memblokir; `warnings` pada profil dan `GET /api/subagents/tool-warnings`); tindakan berisiko oleh subagent kini dikembalikan sebagai `proposed_action` + temuan, dan **agent utama yang melaksanakannya** setelah persetujuan; pagar biaya token `max_tokens_per_subagent`/`max_tokens_per_task` (default 0 = tanpa batas untuk pengujian; GUI di 8c). Urutan merge dan rencana uji: [design/merge-dan-uji.md](design/merge-dan-uji.md).
 **Status integrasi (branch `integrasi-fase-1-7`):** gabungan fase 5/5b dengan 7. `capabilities.gather` ikut menawarkan `delegate`; subagent boleh memakai `use_skill` (read-only, ≤ induk) dan memuat isi skill profilnya (`skills`, hanya skill aktif dan utuh hash-nya) ke instruksi tanpa menambah izin; `propose_skill` terkunci. Runner migrasi kini mengisi celah nomor lewat `schema_migrations` (0006 skill terlambat bergabung setelah 0007/0008). Test: `test_integration_5_7.py`. Rincian: `services/agent/docs/subagents.md`.
 **Gerbang:** job jalan setelah backend restart; subagent tidak bisa melebihi izin induk dan berhenti saat anggaran habis.
 
@@ -129,14 +130,20 @@ Catatan: tidak perlu `pyproject.toml`; dependensi tetap di `requirements.lock` (
 ## Fase 8: UI lepas cloud dan Electron
 **Baca:** [ARCHITECTURE.md](ARCHITECTURE.md) bagian 2–4.
 **Audit:** spike `npm install` + `vite build` di `apps/ui` (21 file masih menyentuh supabase) untuk mengukur sisa pekerjaan; pilih cara membundel Python (embeddable Python + uv, atau PyInstaller); daftar tabel yang masih dibaca UI (`visual_events`, `ai_response_feedback`).
-**Isi:**
-- Ganti semua akses `supabase-js`, `useAuth`, `_authenticated`, i18n (68 impor), `tasku-data`, `compress` dengan endpoint/langganan event backend; hapus `@supabase/supabase-js`.
-- Buat tabel yang masih dibutuhkan UI lewat migrasi; buang yang tidak.
-- Electron *(baru di `apps/desktop`)*: jalankan backend, tunggu `/health`, beri port+token lewat preload, matikan backend saat tutup; Python dibundel; `safeStorage`; Pyodide lokal + CSP.
-- Halaman: daftar tugas, persetujuan, memori, skill, backup.
-- Tata letak nyaman mulai 375px sejak awal.
-**Tidak termasuk:** Telegram, Tailscale, pairing (Fase 10).
-**Gerbang:** chat, streaming, upload, Pyodide jalan; riwayat terbuka saat offline; tidak ada sisa `supabase-js`/`useAuth`/`_authenticated`; renderer tidak memegang API key; UI dapat dipakai di 375px.
+**Tidak termasuk (seluruh Fase 8):** Telegram, Tailscale, pairing (Fase 10).
+**Pembagian:** Fase 8 dipecah menjadi sub-fase kecil. Tiap sub-fase = satu cabang `fase-8x-slug` dari `main`, satu PR kecil, dan **bisa dijalankan serta diaudit sendiri**. Aturan: (1) tidak ada sub-fase yang mengubah backend selain menambah endpoint yang memang dibutuhkan (dengan test dan dokumen sinkron); (2) setiap sub-fase diakhiri uji manual di 375px dan 1280px; (3) halaman baru memakai komponen bersama dari 8a, bukan salinan.
+
+| Sub | Isi | Bergantung | Gerbang (bukti) |
+|---|---|---|---|
+| 8a Fondasi | Lepas `supabase-js`/`useAuth`/`_authenticated`/i18n/`tasku-data`/`compress`; klien API tunggal (base URL + token sesi, tangani 401/putus); layout dasar responsif 375px; halaman kosong + health | audit | `vite build` bersih; `rg supabase\|useAuth\|_authenticated apps/ui` kosong; UI terhubung ke backend lokal dan menampilkan status |
+| 8b Chat | Percakapan, streaming SSE (`Last-Event-ID`, sambung ulang), stop, upload lampiran, gambar AI lewat `/api/files`, kartu persetujuan (`ask_user_question`), Pyodide lokal + CSP | 8a | Chat, stream, upload, persetujuan jalan; klien putus lalu sambung tanpa event hilang; riwayat terbuka offline |
+| 8c Pengaturan | Provider/model/peran, kunci API (disimpan di backend, renderer tidak memegang), izin folder, server MCP, **Subagent** (profil, checklist tool + peringatan, pengaturan paralel, **pagar biaya token**), preferensi | 8b | Semua nilai dapat diubah dan dibaca ulang; peringatan `read_and_outbound` tampil; batas token 0 = tanpa batas tampil jelas |
+| 8d Tugas | Daftar tugas agent, tugas terjadwal (tambah/ubah/hapus/jeda/jalankan sekarang, pilih tujuan notifikasi), riwayat subagent, log audit | 8b | Job dibuat lewat UI jalan setelah restart; stop tugas berfungsi |
+| 8e Pengetahuan | Memori (cari/hapus), skill (antrean persetujuan, diff, rollback), pencarian pesan, backup | 8b | Hapus memori hilang dari pencarian; skill baru butuh persetujuan; file backup bisa dibuka |
+| 8f Desktop | Electron (`apps/desktop`): jalankan backend, tunggu `/health`, port+token lewat preload, matikan saat tutup; Python dibundel; `safeStorage`; autostart + tray + notifikasi OS | 8a–8e | Instalasi bersih menjalankan chat tanpa terminal; renderer tidak memegang API key; backend mati saat aplikasi ditutup |
+
+**Alasan urutan:** 8a–8e dapat dikembangkan dan diuji di browser biasa terhadap backend lokal (feedback cepat, mudah diaudit); Electron (8f) terakhir karena paling berisiko dan tidak mengubah logika UI. Tabel UI (`visual_events`, `ai_response_feedback`) dibuat lewat migrasi (mulai 0010) hanya di sub-fase yang membutuhkannya.
+**Gerbang akhir Fase 8:** chat, streaming, upload, Pyodide jalan; riwayat terbuka saat offline; tidak ada sisa `supabase-js`/`useAuth`/`_authenticated`; renderer tidak memegang API key; UI dapat dipakai di 375px.
 
 ## Fase 9: Pengembangan mandiri
 Seluruh spesifikasi, alur, flag CLI, dan gerbang ada di [design/self-improvement.md](design/self-improvement.md). **Tidak termasuk:** agent mengubah supervisor.

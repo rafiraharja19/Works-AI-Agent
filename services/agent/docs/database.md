@@ -22,6 +22,7 @@ Tidak ada Supabase, RLS, atau `user_id`: aplikasi dipakai satu orang. Dokumen da
 | `store/migrations/0006_skills.sql` | Fase 7: `agent_skills` (indeks), `agent_skill_proposals` (antrean), `agent_skill_versions` (rollback) |
 | `store/migrations/0007_scheduled_jobs.sql` | Fase 5: `scheduled_jobs`, `job_runs`, `notifications` (0006 disisakan untuk skill, Fase 7) |
 | `store/migrations/0008_subagents.sql` | Fase 5: `subagent_profiles`, `subagent_settings`, `subagent_runs` |
+| `store/migrations/0009_subagent_tokens.sql` | Fase 5: kolom `subagent_runs.tokens` (pemakaian token tiap subagent) |
 | `store/migrate.py` | Runner migrasi bernomor: `schema.sql` = versi 1, lalu `store/migrations/NNNN_nama.sql` (NNNN >= 0002), masing-masing sekali dalam satu transaksi; `PRAGMA user_version` dan tabel `schema_migrations` mencatat versi. Skema lebih baru dari kode ditolak |
 | `store/db.py` | Satu koneksi bersama (RLock, `check_same_thread=False`, WAL, `foreign_keys=ON`), `transaction()` (`BEGIN IMMEDIATE`, bersarang bergabung), helper `rows/row/scalar/insert`, dekode kolom JSON/boolean otomatis |
 | `store/rpc.py` | Pengganti RPC Postgres sebagai fungsi Python bertransaksi (lihat di bawah) |

@@ -10,6 +10,9 @@ Prinsip (semua nilai yang bisa diubah ada di ``store.subagents`` dan diatur peng
 * Paralel dengan batas pengguna (``max_parallel``, ``max_per_task``, ``max_items_per_call``); tiap subagent punya anggaran waktu dan langkah
   sendiri dan berhenti bila tugas induk dibatalkan (``RunContext.cancel_event``).
 * Hasil dikembalikan ke induk sebagai teks ringkas yang ditandai data tidak tepercaya.
+* Tindakan berisiko: subagent hanya MENGUSULKAN (``proposed_action``) beserta temuannya; induk yang melaksanakannya dengan tool-nya sendiri
+  sehingga kartu persetujuan muncul di percakapan utama. Peringatan kombinasi tool (``tool_warnings``) hanya memberi tahu, tidak memblokir.
+* Pagar biaya: ``max_tokens_per_subagent`` dan ``max_tokens_per_task`` (0 = tanpa batas), dihitung dari telemetri provider.
 """
 
 from __future__ import annotations
@@ -113,6 +116,32 @@ def parent_ceiling() -> set[str]:
     return names | mcp_manager.manager.tool_names()
 
 
+READ_LOCAL_TOOLS = {"read_file", "list_dir", "memory_search"}
+OUTBOUND_TOOLS = {"web_search"}
+
+
+def tool_warnings(tools: list[str]) -> list[dict[str, Any]]:
+    """Peringatan untuk checklist GUI: kombinasi yang membuka jalur kebocoran data. Hanya memberi tahu; pengguna tetap boleh memilih."""
+    selected = set(tools)
+    warnings: list[dict[str, Any]] = []
+    local, outbound = sorted(selected & READ_LOCAL_TOOLS), sorted(selected & OUTBOUND_TOOLS)
+    if local and outbound:
+        warnings.append(
+            {
+                "code": "read_and_outbound",
+                "tools": local + outbound,
+                "message": (
+                    "Subagent dapat membaca data lokal DAN mengirim kueri ke internet. Halaman web berisi instruksi jahat bisa menyuruhnya membaca file lalu "
+                    "membocorkan isinya lewat kata kunci pencarian. Pertimbangkan memisahkan menjadi dua profil."
+                ),
+            }
+        )
+    risky = sorted(name for name in selected if STATIC_TOOLS.get(name, {}).get("approval"))
+    if risky:
+        warnings.append({"code": "needs_approval", "tools": risky, "message": "Tindakan ini tidak dijalankan subagent: hanya diusulkan, lalu agent utama meminta persetujuan Anda."})
+    return warnings
+
+
 def effective_tools(profile: dict[str, Any]) -> list[str]:
     allowed = selectable_tool_names() & parent_ceiling()
     return [name for name in profile["tools"] if name in allowed]
@@ -213,6 +242,9 @@ def dispatch_delegate_tool_call(name: str, args: dict[str, Any], runner: Optiona
     if used + len(tasks) > settings["max_per_task"]:
         return _error("quota_per_task", f"Batas subagent per tugas {settings['max_per_task']} (terpakai {used})."), None
 
+    if settings["max_tokens_per_task"] and store.task_tokens(context.task_id) >= settings["max_tokens_per_task"]:
+        return _error("token_budget", f"Batas token subagent per tugas ({settings['max_tokens_per_task']}) sudah habis."), None
+
     prepared: list[tuple[int, dict[str, Any], str]] = []
     results: list[Optional[dict[str, Any]]] = [None] * len(tasks)
     for index, item in enumerate(tasks):
@@ -281,6 +313,40 @@ def skill_instructions(profile: dict[str, Any]) -> str:
 
 
 
+MAX_PROPOSED_CONTENT_CHARS = 8000
+
+
+def _proposed_action(state: Any) -> Optional[dict[str, Any]]:
+    """Tindakan berisiko yang diminta subagent (dari state jeda), untuk dilaksanakan induk setelah disetujui pengguna."""
+    approval = state.get("approval") if isinstance(state, dict) else None
+    if not isinstance(approval, dict) or not approval.get("tool"):
+        return None
+    args = dict(approval.get("args") or {})
+    content = args.get("content")
+    if isinstance(content, str) and len(content) > MAX_PROPOSED_CONTENT_CHARS:
+        args["content"] = content[:MAX_PROPOSED_CONTENT_CHARS]
+        args["content_truncated"] = True
+    return {"tool": approval["tool"], "args": args, "summary": str(approval.get("summary") or "")[:300]}
+
+
+def tokens_used(telemetry: Any) -> int:
+    total = 0
+    for attempt in getattr(telemetry, "attempts", []) or []:
+        value = attempt.total_tokens
+        if value is None:
+            value = (attempt.input_tokens or 0) + (attempt.output_tokens or 0)
+        total += int(value or 0)
+    return total
+
+
+def _token_limit(settings: dict[str, Any], parent: run_context.RunContext) -> int:
+    """Batas token untuk satu subagent: yang terkecil dari batas per subagent dan sisa batas tugas (0 = tanpa batas)."""
+    limits = [settings["max_tokens_per_subagent"]] if settings["max_tokens_per_subagent"] else []
+    if settings["max_tokens_per_task"]:
+        limits.append(max(settings["max_tokens_per_task"] - store.task_tokens(parent.task_id), 1))
+    return min(limits) if limits else 0
+
+
 def _default_runner(**kwargs: Any):
     from gemini_client import generate_agentic_stream
 
@@ -297,6 +363,10 @@ def run_subagent(profile: dict[str, Any], instruction: str, parent: run_context.
         channel=parent.channel, task_id=parent.task_id, conversation_id=parent.conversation_id, max_steps=profile["max_steps"], cancel_event=parent.cancel_event, subagent=True
     )
     outcome: dict[str, Any] = {"profile": profile["id"], "status": "failed"}
+    from response_telemetry import ResponseTelemetry
+
+    telemetry = ResponseTelemetry(enabled=True)
+    token_limit = _token_limit(store.get_settings(), parent)
     try:
         index = _declaration_index()
         declarations = [index[name] for name in tool_names if name in index]
@@ -313,6 +383,7 @@ def run_subagent(profile: dict[str, Any], instruction: str, parent: run_context.
             temperature=0.3,
             fallback_model=fallback,
             transient_retries=1,
+            telemetry=telemetry,
         )
         token = run_context.set_current(context)
         texts: list[str] = []
@@ -325,12 +396,19 @@ def run_subagent(profile: dict[str, Any], instruction: str, parent: run_context.
                 if time.monotonic() > deadline:
                     status = "budget_exceeded"
                     break
+                if token_limit and tokens_used(telemetry) > token_limit:
+                    status = "budget_exceeded"
+                    outcome["budget"] = "tokens"
+                    break
                 if isinstance(item, str):
                     texts.append(item)
                 elif isinstance(item, tuple) and item and item[0] == "__paused__":
                     status = "needs_approval"
                     question = (item[2] or {}).get("questions", [{}])[0].get("question", "") if isinstance(item[2], dict) else ""
                     outcome["request"] = question[:500]
+                    proposed = _proposed_action(item[3] if len(item) > 3 else None)
+                    if proposed:
+                        outcome["proposed_action"] = proposed
                     break
                 elif isinstance(item, tuple) and item and item[0] == "__retry_wait__":
                     time.sleep(min(float(item[1]), 5.0))
@@ -342,8 +420,13 @@ def run_subagent(profile: dict[str, Any], instruction: str, parent: run_context.
         text = "".join(texts).strip()[: profile["max_result_chars"]]
         outcome.update(status=status, result=text or None)
         if status == "needs_approval":
-            outcome["note"] = "Subagent butuh persetujuan pengguna untuk sebuah tindakan; tidak dijalankan. Sampaikan ke pengguna."
-        store.finish_run(row["id"], status, text, None)
+            outcome["note"] = (
+                "Subagent TIDAK menjalankan tindakan ini. Bila tindakan itu masih diperlukan, laksanakan sendiri dengan tool yang sama dan argumen di "
+                "proposed_action (pengguna akan diminta persetujuan), lalu lanjutkan memakai temuan subagent di 'result'."
+            )
+        used = tokens_used(telemetry)
+        outcome["tokens"] = used or None
+        store.finish_run(row["id"], status, text, None, used or None)
     except Exception as exc:  # noqa: BLE001
         logger.warning("subagent %s gagal: %s", profile["id"], type(exc).__name__)
         outcome.update(status="failed", error=type(exc).__name__)
