@@ -26,7 +26,7 @@ from schemas import ContextResult, RouteResult
 _GENERATE = gemini_client.generate_agentic_stream
 _RESUME = gemini_client.resume_agentic_stream
 _MESSAGE = "Jelaskan diagram Mermaid alur cache dengan langkah rinci."
-_ROUTE = replace(RouteResult("GENERAL_CHAT", "LOW", False, _MODEL), routing_mode="adaptive")
+_ROUTE = replace(RouteResult("GENERAL_CHAT", "LOW", _MODEL), routing_mode="adaptive")
 _ENV = {"AI_ARTIFACT_TOOLS": "on", "AI_RESPONSE_OUTLINE": "false", "AI_DEPTH_POLICY": "rich", "AI_CAPABILITY_REPAIR": "false"}
 _DIAGRAM = {"title": "Alur cache", "mermaid": "flowchart TD\n A[Permintaan] --> B{Cache valid?}\n B -->|Ya| C[Hasil tersimpan]\n B -->|Tidak| D[Ambil sumber]"}
 _PROSE = "Diagram berikut memperlihatkan alur cache — periksa masa berlaku sebelum menggunakan hasil tersimpan. " * 7

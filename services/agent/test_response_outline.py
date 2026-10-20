@@ -19,7 +19,7 @@ from response_planner import build_response_plan
 from schemas import ContextResult, PromptResult, RouteResult
 
 MESSAGE = "Jelaskan bagaimana cache bekerja dengan contoh penerapan."
-ROUTE = replace(RouteResult("GENERAL_CHAT", "LOW", False, _MODEL), routing_mode="adaptive")
+ROUTE = replace(RouteResult("GENERAL_CHAT", "LOW", _MODEL), routing_mode="adaptive")
 ENV = {"AI_RESPONSE_OUTLINE": "true", "AI_RESPONSE_PLANNER_ENABLED": "true", "AI_DEPTH_POLICY": "rich", "AI_CAPABILITY_REPAIR": "false"}
 
 

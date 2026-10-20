@@ -140,7 +140,7 @@ class ImageStreamTests(unittest.IsolatedAsyncioTestCase):
             saved.append(kwargs)
             return {"id": str(uuid.uuid4()), "created_at": "2026-10-07T12:00:00+00:00"}
 
-        route: RouteResult = RouteResult("GENERAL_CHAT", "LOW", False, "model-palsu", task_kind="IMAGE_GEN")
+        route: RouteResult = RouteResult("GENERAL_CHAT", "LOW", "model-palsu", task_kind="IMAGE_GEN")
         with ExitStack() as stack:
             stack.enter_context(mock.patch.dict(os.environ, {
                 "AI_CANARY_MODE": "all", "AI_IMAGE_INCOGNITO_RETENTION_HOURS": "6",

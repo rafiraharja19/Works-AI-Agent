@@ -6,7 +6,7 @@ from prompt_builder import build_prompt
 from schemas import ContextResult, FileContext, RouteResult
 from secret_redaction import REDACTED
 
-ROUTE = RouteResult(intent="GENERAL_KNOWLEDGE", complexity="LOW", needs_works_data=False, model="gemini-3.1-flash-lite")
+ROUTE = RouteResult(intent="GENERAL_KNOWLEDGE", complexity="LOW", model="gemini-3.1-flash-lite")
 SENTINEL = "synthetic-sentinel-284"
 
 

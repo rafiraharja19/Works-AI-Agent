@@ -65,7 +65,7 @@ class DepthPolicyMatrixTests(unittest.TestCase):
                         self.assertIn(artifact, plan.artifact_hint)
 
     def test_simpler_language_keeps_length_and_diagram(self):
-        route = RouteResult(intent="GENERAL_KNOWLEDGE", complexity="LOW", needs_works_data=False, model="gemini-3.1-flash-lite")
+        route = RouteResult(intent="GENERAL_KNOWLEDGE", complexity="LOW", model="gemini-3.1-flash-lite")
         with mock.patch.dict(os.environ, {"AI_DEPTH_POLICY": "rich"}):
             plain = build_response_plan("Jelaskan cara kerja internet", route)
             simple = build_response_plan("Jelaskan cara kerja internet dengan bahasa sederhana", route)
@@ -74,7 +74,7 @@ class DepthPolicyMatrixTests(unittest.TestCase):
         self.assertEqual(simple.visual_aid, plain.visual_aid)
 
     def test_explicit_brief_still_wins(self):
-        route = RouteResult(intent="GENERAL_KNOWLEDGE", complexity="LOW", needs_works_data=False, model="gemini-3.1-flash-lite")
+        route = RouteResult(intent="GENERAL_KNOWLEDGE", complexity="LOW", model="gemini-3.1-flash-lite")
         with mock.patch.dict(os.environ, {"AI_DEPTH_POLICY": "rich"}):
             plan = build_response_plan("Jelaskan cara kerja internet, singkat saja", route)
         self.assertEqual(plan.length_profile, "brief")

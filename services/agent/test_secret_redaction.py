@@ -12,7 +12,7 @@ from prompt_builder import build_prompt
 from schemas import ContextResult, RouteResult
 from secret_redaction import REDACTED, redact_secrets
 
-ROUTE = RouteResult(intent="general", complexity="standard", needs_works_data=False, model="m")
+ROUTE = RouteResult(intent="general", complexity="standard", model="m")
 
 
 class PositiveTests(unittest.TestCase):

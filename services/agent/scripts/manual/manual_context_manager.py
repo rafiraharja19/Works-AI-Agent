@@ -46,10 +46,6 @@ def test_message(message: str):
     print(
         f"complexity={route.complexity}"
     )
-    print(
-        f"needs_works_data="
-        f"{route.needs_works_data}"
-    )
 
     print("\nCONTEXT:")
     print(

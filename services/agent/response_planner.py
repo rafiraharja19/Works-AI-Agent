@@ -532,7 +532,7 @@ def _derivation_mode(
 ) -> str | None:
     """`full` = langkah lengkap satu transformasi per baris; `brief` = inti hitungan satu-dua baris; None = tidak."""
 
-    if intent in {"code", "works_data", "casual"} or simple_arithmetic:
+    if intent in {"code", "casual"} or simple_arithmetic:
         return None
     prose = strip_code_payload(message)
     if _NON_MATH_TECH_RE.search(prose) or _ERROR_NAME_RE.search(prose):
@@ -1015,7 +1015,7 @@ _EXPLICIT_DIAGRAM_RE = re.compile(
     re.IGNORECASE,
 )
 
-_VISUAL_SKIP_INTENTS = {"casual", "works_data", "file_analysis", "translation", "summary"}
+_VISUAL_SKIP_INTENTS = {"casual", "file_analysis", "translation", "summary"}
 
 
 # Ilustrasi fisik (Phase 204): cue umum perlu dibedakan dari struktur software.
@@ -1160,7 +1160,7 @@ def _detail_profile(
     if _has_explicit_detail_request(message):
         return "detailed"
     # Obrolan santai, data Works, dan kebiasaan ringkas terpelajar = singkat; selain itu lengkap berlapis.
-    if intent in {"casual", "works_data"} or prefers_brief:
+    if intent in {"casual"} or prefers_brief:
         return "brief"
     if route_complexity.upper() == "HIGH":
         return "detailed"
@@ -1465,7 +1465,6 @@ def _optional_sections(
         "analysis": ["main_finding", "evidence", "assumptions", "limitations"],
         "calculation": ["assumptions", "formula", "substitution", "result", "what_if"],
         "file_analysis": ["extracted_data", "analysis", "uncertainty"],
-        "works_data": ["relevant_items", "material_deadlines"],
         "writing": ["deliverable"],
     }
     sections.extend(
@@ -1599,7 +1598,6 @@ _RICH_CONTRACTS: dict[str, tuple[str, ...]] = {
     "tutorial": ("prerequisites", "steps", "verification", "troubleshooting"),
     "calculation": ("inputs", "formula", "result"),
     "recommendation": ("recommendation", "criteria", "choice_conditions"),
-    "works_data": ("data", "summary", "next_step"),
     "code": ("code", "usage", "verification"),
 }
 
@@ -1617,7 +1615,7 @@ def rich_brief_requested(message: str) -> bool:
 
 def _rich_intent(message: str, legacy_intent: str) -> str:
     # Kode yang ditempel/permintaan kode sudah dikenali classifier lama; jangan diturunkan menjadi debugging/explanation.
-    if legacy_intent in {"casual", "works_data", "file_analysis", "translation", "code"}:
+    if legacy_intent in {"casual", "file_analysis", "translation", "code"}:
         return legacy_intent
     prose = strip_code_payload(message)
     if re.search(r"\b(?:konflik sumber|sumber bertentangan|sumber.*berbeda)\b", prose, re.I):
@@ -1658,8 +1656,6 @@ def _rich_length_profile(message: str, intent: str, count: int, route: RouteResu
         return "brief"
     if intent == "casual":
         return "brief"
-    if intent == "works_data":
-        return "standard"
     explicit_detail = bool(_RICH_DETAIL_RE.search(message))
     if explicit_detail or route.complexity.upper() == "HIGH" or count >= 3:
         profile = "exhaustive"
@@ -1708,7 +1704,7 @@ def _rich_code_language(message: str, intent: str) -> str:
         (r"\b(?:python|rekursi|recursion|pemrograman|programming)\b", "python"),
         (r"\b(?:json|konfigurasi|configuration)\b", "json"),
     )
-    if intent in {"casual", "planning", "writing", "works_data"} or _RICH_WAIT_RE.search(prose):
+    if intent in {"casual", "planning", "writing"} or _RICH_WAIT_RE.search(prose):
         return "none"
     # Bahasa blok kode yang ditempel pengguna lebih andal daripada kata kunci prosa.
     fence = re.search(r"^\s*(?:`{3,}|~{3,})[ \t]*([A-Za-z][\w+#.-]*)", message, re.MULTILINE)
@@ -1801,7 +1797,7 @@ def _rich_missing_parameters(message: str) -> tuple[str, ...]:
 
 
 def _rich_clarify_policy(message: str, intent: str, length: str, ask_round: int, answered: bool) -> str:
-    if length == "brief" or intent in {"casual", "works_data"} or ask_round > 0 or answered or _RICH_DIRECT_RE.search(message):
+    if length == "brief" or intent in {"casual"} or ask_round > 0 or answered or _RICH_DIRECT_RE.search(message):
         return "never"
     if _rich_missing_parameters(message):
         return "ask_first"
@@ -1971,7 +1967,7 @@ def build_response_plan(
     use_headings = (
         detail_profile != "brief"
         and not compact_limits
-        and intent not in {"casual", "works_data", "writing"}
+        and intent not in {"casual", "writing"}
         and not _is_single_fact_lookup(message)
     )
     if simple_fact_v2 and (
@@ -2008,13 +2004,13 @@ def build_response_plan(
     if intent == "writing":
         completion_checks.append(_WRITING_COMPLETION_CHECK)
     completion_checks.extend(_explicit_limit_checks(limits))
-    if _diagnosis_checks_enabled() and intent not in {"works_data", "casual"}:
+    if _diagnosis_checks_enabled() and intent not in {"casual"}:
         prose = strip_code_payload(message)
         if _is_work_check(prose):
             completion_checks.append(_DIAGNOSIS_CHECK)
         if _missing_input(prose):
             completion_checks.append(_MISSING_INPUT_CHECK)
-    if _tempo_checks_enabled() and intent not in {"code", "works_data", "casual"}:
+    if _tempo_checks_enabled() and intent not in {"code", "casual"}:
         prose = strip_code_payload(message)
         if _is_staged_request(prose):
             completion_checks.append(_TEMPO_CHECK)
@@ -2029,7 +2025,7 @@ def build_response_plan(
             # umum) menggeser bagian "Hubungan" yang wajib (audit live Phase 228).
             dropped = {"common_mistakes"} if analogy_requested else {"common_mistakes", "analogy"}
             sections = tuple(section for section in sections if section not in dropped)
-        if intent not in {"code", "works_data", "casual"} and ("analogy" in sections or analogy_requested):
+        if intent not in {"code", "casual"} and ("analogy" in sections or analogy_requested):
             completion_checks.append(_ANALOGY_BOUNDARY_CHECK)
         if multi_representation:
             completion_checks.append(_MULTI_REPRESENTATION_CHECK)
@@ -2093,7 +2089,7 @@ def build_response_plan(
     if (
         source_access_checks_enabled()
         and not requires_web_search
-        and intent not in {"works_data", "casual", "code"}
+        and intent not in {"casual", "code"}
         and _SOURCE_REQUEST_RE.search(message)
     ):
         completion_checks.append(

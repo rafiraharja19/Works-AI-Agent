@@ -138,7 +138,7 @@ class RoleOverrideTests(RouterTestCase):
     def route(self):
         from schemas import RouteResult
 
-        return RouteResult("GENERAL_CHAT", "LOW", False, "gemini-3.1-flash-lite", max_output_tokens=4000, fallback_model="gemini-3.5-flash-lite", fallback_verified=True)
+        return RouteResult("GENERAL_CHAT", "LOW", "gemini-3.1-flash-lite", max_output_tokens=4000, fallback_model="gemini-3.5-flash-lite", fallback_verified=True)
 
     def test_no_role_route_keeps_registry_route(self):
         route = self.route()

@@ -10,7 +10,6 @@
                       "route":  {
                                     "intent":  "GENERAL_KNOWLEDGE",
                                     "complexity":  "LOW",
-                                    "needs_works_data":  false,
                                     "model":  "gemini-3.1-flash-lite",
                                     "prefers_brief":  false
                                 },
@@ -36,7 +35,6 @@
                       "route":  {
                                     "intent":  "GENERAL_KNOWLEDGE",
                                     "complexity":  "LOW",
-                                    "needs_works_data":  false,
                                     "model":  "gemini-3.1-flash-lite",
                                     "prefers_brief":  false
                                 },
@@ -62,7 +60,6 @@
                       "route":  {
                                     "intent":  "GENERAL_KNOWLEDGE",
                                     "complexity":  "LOW",
-                                    "needs_works_data":  false,
                                     "model":  "gemini-3.1-flash-lite",
                                     "prefers_brief":  false
                                 },
@@ -87,7 +84,6 @@
                       "route":  {
                                     "intent":  "GENERAL_KNOWLEDGE",
                                     "complexity":  "LOW",
-                                    "needs_works_data":  false,
                                     "model":  "gemini-3.1-flash-lite",
                                     "prefers_brief":  false
                                 },
@@ -113,7 +109,6 @@
                       "route":  {
                                     "intent":  "GENERAL_KNOWLEDGE",
                                     "complexity":  "LOW",
-                                    "needs_works_data":  false,
                                     "model":  "gemini-3.1-flash-lite",
                                     "prefers_brief":  false
                                 },
@@ -140,7 +135,6 @@
                       "route":  {
                                     "intent":  "GENERAL_KNOWLEDGE",
                                     "complexity":  "LOW",
-                                    "needs_works_data":  false,
                                     "model":  "gemini-3.1-flash-lite",
                                     "prefers_brief":  false
                                 },
@@ -166,7 +160,6 @@
                       "route":  {
                                     "intent":  "GENERAL_KNOWLEDGE",
                                     "complexity":  "LOW",
-                                    "needs_works_data":  false,
                                     "model":  "gemini-3.1-flash-lite",
                                     "prefers_brief":  false
                                 },
@@ -192,7 +185,6 @@
                       "route":  {
                                     "intent":  "GENERAL_KNOWLEDGE",
                                     "complexity":  "LOW",
-                                    "needs_works_data":  false,
                                     "model":  "gemini-3.1-flash-lite",
                                     "prefers_brief":  false
                                 },
@@ -218,7 +210,6 @@
                       "route":  {
                                     "intent":  "GENERAL_KNOWLEDGE",
                                     "complexity":  "LOW",
-                                    "needs_works_data":  false,
                                     "model":  "gemini-3.1-flash-lite",
                                     "prefers_brief":  false
                                 },
@@ -245,7 +236,6 @@
                       "route":  {
                                     "intent":  "GENERAL_KNOWLEDGE",
                                     "complexity":  "LOW",
-                                    "needs_works_data":  false,
                                     "model":  "gemini-3.1-flash-lite",
                                     "prefers_brief":  false
                                 },
@@ -271,7 +261,6 @@
                       "route":  {
                                     "intent":  "GENERAL_KNOWLEDGE",
                                     "complexity":  "LOW",
-                                    "needs_works_data":  false,
                                     "model":  "gemini-3.1-flash-lite",
                                     "prefers_brief":  false
                                 },
@@ -299,7 +288,6 @@
                       "route":  {
                                     "intent":  "GENERAL_KNOWLEDGE",
                                     "complexity":  "LOW",
-                                    "needs_works_data":  false,
                                     "model":  "gemini-3.1-flash-lite",
                                     "prefers_brief":  false
                                 },
@@ -325,7 +313,6 @@
                       "route":  {
                                     "intent":  "GENERAL_KNOWLEDGE",
                                     "complexity":  "LOW",
-                                    "needs_works_data":  false,
                                     "model":  "gemini-3.1-flash-lite",
                                     "prefers_brief":  false
                                 },
@@ -352,7 +339,6 @@
                       "route":  {
                                     "intent":  "GENERAL_KNOWLEDGE",
                                     "complexity":  "LOW",
-                                    "needs_works_data":  false,
                                     "model":  "gemini-3.1-flash-lite",
                                     "prefers_brief":  false
                                 },
@@ -378,7 +364,6 @@
                       "route":  {
                                     "intent":  "GENERAL_KNOWLEDGE",
                                     "complexity":  "LOW",
-                                    "needs_works_data":  false,
                                     "model":  "gemini-3.1-flash-lite",
                                     "prefers_brief":  false
                                 },
@@ -405,7 +390,6 @@
                       "route":  {
                                     "intent":  "GENERAL_KNOWLEDGE",
                                     "complexity":  "LOW",
-                                    "needs_works_data":  false,
                                     "model":  "gemini-3.1-flash-lite",
                                     "prefers_brief":  false
                                 },
@@ -431,7 +415,6 @@
                       "route":  {
                                     "intent":  "CASUAL_CHAT",
                                     "complexity":  "LOW",
-                                    "needs_works_data":  false,
                                     "model":  "gemini-3.1-flash-lite",
                                     "prefers_brief":  false
                                 },
@@ -456,7 +439,6 @@
                       "route":  {
                                     "intent":  "CASUAL_CHAT",
                                     "complexity":  "LOW",
-                                    "needs_works_data":  false,
                                     "model":  "gemini-3.1-flash-lite",
                                     "prefers_brief":  false
                                 },
@@ -481,7 +463,6 @@
                       "route":  {
                                     "intent":  "GENERAL_KNOWLEDGE",
                                     "complexity":  "LOW",
-                                    "needs_works_data":  false,
                                     "model":  "gemini-3.1-flash-lite",
                                     "prefers_brief":  false
                                 },
@@ -506,7 +487,6 @@
                       "route":  {
                                     "intent":  "GENERAL_KNOWLEDGE",
                                     "complexity":  "LOW",
-                                    "needs_works_data":  false,
                                     "model":  "gemini-3.1-flash-lite",
                                     "prefers_brief":  false
                                 },
@@ -531,7 +511,6 @@
                       "route":  {
                                     "intent":  "GENERAL_KNOWLEDGE",
                                     "complexity":  "LOW",
-                                    "needs_works_data":  false,
                                     "model":  "gemini-3.1-flash-lite",
                                     "prefers_brief":  false
                                 },
@@ -556,7 +535,6 @@
                       "route":  {
                                     "intent":  "GENERAL_KNOWLEDGE",
                                     "complexity":  "LOW",
-                                    "needs_works_data":  false,
                                     "model":  "gemini-3.1-flash-lite",
                                     "prefers_brief":  false
                                 },
@@ -583,7 +561,6 @@
                       "route":  {
                                     "intent":  "GENERAL_KNOWLEDGE",
                                     "complexity":  "LOW",
-                                    "needs_works_data":  false,
                                     "model":  "gemini-3.1-flash-lite",
                                     "prefers_brief":  false
                                 },
@@ -608,7 +585,6 @@
                       "route":  {
                                     "intent":  "GENERAL_KNOWLEDGE",
                                     "complexity":  "LOW",
-                                    "needs_works_data":  false,
                                     "model":  "gemini-3.1-flash-lite",
                                     "prefers_brief":  false
                                 },
@@ -633,7 +609,6 @@
                       "route":  {
                                     "intent":  "GENERAL_KNOWLEDGE",
                                     "complexity":  "LOW",
-                                    "needs_works_data":  false,
                                     "model":  "gemini-3.1-flash-lite",
                                     "prefers_brief":  false
                                 },
@@ -658,7 +633,6 @@
                       "route":  {
                                     "intent":  "GENERAL_KNOWLEDGE",
                                     "complexity":  "LOW",
-                                    "needs_works_data":  false,
                                     "model":  "gemini-3.1-flash-lite",
                                     "prefers_brief":  false
                                 },
@@ -685,7 +659,6 @@
                       "route":  {
                                     "intent":  "GENERAL_KNOWLEDGE",
                                     "complexity":  "LOW",
-                                    "needs_works_data":  false,
                                     "model":  "gemini-3.1-flash-lite",
                                     "prefers_brief":  false
                                 },
@@ -711,7 +684,6 @@
                       "route":  {
                                     "intent":  "GENERAL_KNOWLEDGE",
                                     "complexity":  "LOW",
-                                    "needs_works_data":  false,
                                     "model":  "gemini-3.1-flash-lite",
                                     "prefers_brief":  false
                                 },
@@ -737,7 +709,6 @@
                       "route":  {
                                     "intent":  "GENERAL_KNOWLEDGE",
                                     "complexity":  "LOW",
-                                    "needs_works_data":  false,
                                     "model":  "gemini-3.1-flash-lite",
                                     "prefers_brief":  false
                                 },
@@ -762,7 +733,6 @@
                       "route":  {
                                     "intent":  "GENERAL_KNOWLEDGE",
                                     "complexity":  "LOW",
-                                    "needs_works_data":  false,
                                     "model":  "gemini-3.1-flash-lite",
                                     "prefers_brief":  false
                                 },
@@ -787,7 +757,6 @@
                       "route":  {
                                     "intent":  "TASK_QUERY",
                                     "complexity":  "LOW",
-                                    "needs_works_data":  true,
                                     "model":  "gemini-3.1-flash-lite",
                                     "prefers_brief":  false
                                 },
@@ -812,7 +781,6 @@
                       "route":  {
                                     "intent":  "GENERAL_KNOWLEDGE",
                                     "complexity":  "LOW",
-                                    "needs_works_data":  false,
                                     "model":  "gemini-3.1-flash-lite",
                                     "prefers_brief":  false
                                 },
@@ -837,7 +805,6 @@
                       "route":  {
                                     "intent":  "GENERAL_KNOWLEDGE",
                                     "complexity":  "LOW",
-                                    "needs_works_data":  false,
                                     "model":  "gemini-3.1-flash-lite",
                                     "prefers_brief":  false
                                 },
@@ -862,7 +829,6 @@
                       "route":  {
                                     "intent":  "GENERAL_KNOWLEDGE",
                                     "complexity":  "LOW",
-                                    "needs_works_data":  false,
                                     "model":  "gemini-3.1-flash-lite",
                                     "prefers_brief":  false
                                 },
@@ -888,7 +854,6 @@
                       "route":  {
                                     "intent":  "GENERAL_KNOWLEDGE",
                                     "complexity":  "LOW",
-                                    "needs_works_data":  false,
                                     "model":  "gemini-3.1-flash-lite",
                                     "prefers_brief":  false
                                 },
@@ -914,7 +879,6 @@
                       "route":  {
                                     "intent":  "GENERAL_KNOWLEDGE",
                                     "complexity":  "LOW",
-                                    "needs_works_data":  false,
                                     "model":  "gemini-3.1-flash-lite",
                                     "prefers_brief":  false
                                 },
@@ -939,7 +903,6 @@
                       "route":  {
                                     "intent":  "GENERAL_KNOWLEDGE",
                                     "complexity":  "LOW",
-                                    "needs_works_data":  false,
                                     "model":  "gemini-3.1-flash-lite",
                                     "prefers_brief":  false
                                 },
@@ -964,7 +927,6 @@
                       "route":  {
                                     "intent":  "GENERAL_KNOWLEDGE",
                                     "complexity":  "LOW",
-                                    "needs_works_data":  false,
                                     "model":  "gemini-3.1-flash-lite",
                                     "prefers_brief":  false
                                 },
@@ -989,7 +951,6 @@
                       "route":  {
                                     "intent":  "GENERAL_KNOWLEDGE",
                                     "complexity":  "LOW",
-                                    "needs_works_data":  false,
                                     "model":  "gemini-3.1-flash-lite",
                                     "prefers_brief":  false
                                 },
@@ -1014,7 +975,6 @@
                       "route":  {
                                     "intent":  "GENERAL_KNOWLEDGE",
                                     "complexity":  "LOW",
-                                    "needs_works_data":  false,
                                     "model":  "gemini-3.1-flash-lite",
                                     "prefers_brief":  false
                                 },
@@ -1039,7 +999,6 @@
                       "route":  {
                                     "intent":  "GENERAL_KNOWLEDGE",
                                     "complexity":  "LOW",
-                                    "needs_works_data":  false,
                                     "model":  "gemini-3.1-flash-lite",
                                     "prefers_brief":  false
                                 },
@@ -1066,7 +1025,6 @@
                       "route":  {
                                     "intent":  "GENERAL_KNOWLEDGE",
                                     "complexity":  "LOW",
-                                    "needs_works_data":  false,
                                     "model":  "gemini-3.1-flash-lite",
                                     "prefers_brief":  false
                                 },
@@ -1092,7 +1050,6 @@
                       "route":  {
                                     "intent":  "GENERAL_KNOWLEDGE",
                                     "complexity":  "LOW",
-                                    "needs_works_data":  false,
                                     "model":  "gemini-3.1-flash-lite",
                                     "prefers_brief":  false
                                 },
@@ -1117,7 +1074,6 @@
                       "route":  {
                                     "intent":  "GENERAL_KNOWLEDGE",
                                     "complexity":  "LOW",
-                                    "needs_works_data":  false,
                                     "model":  "gemini-3.1-flash-lite",
                                     "prefers_brief":  false
                                 },
@@ -1142,7 +1098,6 @@
                       "route":  {
                                     "intent":  "GENERAL_KNOWLEDGE",
                                     "complexity":  "LOW",
-                                    "needs_works_data":  false,
                                     "model":  "gemini-3.1-flash-lite",
                                     "prefers_brief":  false
                                 },
@@ -1167,7 +1122,6 @@
                       "route":  {
                                     "intent":  "GENERAL_KNOWLEDGE",
                                     "complexity":  "LOW",
-                                    "needs_works_data":  false,
                                     "model":  "gemini-3.1-flash-lite",
                                     "prefers_brief":  false
                                 },
@@ -1192,7 +1146,6 @@
                       "route":  {
                                     "intent":  "GENERAL_KNOWLEDGE",
                                     "complexity":  "LOW",
-                                    "needs_works_data":  false,
                                     "model":  "gemini-3.1-flash-lite",
                                     "prefers_brief":  false
                                 },
@@ -1218,7 +1171,6 @@
                       "route":  {
                                     "intent":  "GENERAL_KNOWLEDGE",
                                     "complexity":  "LOW",
-                                    "needs_works_data":  false,
                                     "model":  "gemini-3.1-flash-lite",
                                     "prefers_brief":  false
                                 },
@@ -1245,7 +1197,6 @@
                       "route":  {
                                     "intent":  "GENERAL_KNOWLEDGE",
                                     "complexity":  "LOW",
-                                    "needs_works_data":  false,
                                     "model":  "gemini-3.1-flash-lite",
                                     "prefers_brief":  false
                                 },
@@ -1270,7 +1221,6 @@
                       "route":  {
                                     "intent":  "GENERAL_KNOWLEDGE",
                                     "complexity":  "LOW",
-                                    "needs_works_data":  false,
                                     "model":  "gemini-3.1-flash-lite",
                                     "prefers_brief":  false
                                 },
@@ -1295,7 +1245,6 @@
                       "route":  {
                                     "intent":  "GENERAL_KNOWLEDGE",
                                     "complexity":  "LOW",
-                                    "needs_works_data":  false,
                                     "model":  "gemini-3.1-flash-lite",
                                     "prefers_brief":  false
                                 },
@@ -1320,7 +1269,6 @@
                       "route":  {
                                     "intent":  "GENERAL_KNOWLEDGE",
                                     "complexity":  "LOW",
-                                    "needs_works_data":  false,
                                     "model":  "gemini-3.1-flash-lite",
                                     "prefers_brief":  false
                                 },
@@ -1346,7 +1294,6 @@
                       "route":  {
                                     "intent":  "GENERAL_KNOWLEDGE",
                                     "complexity":  "LOW",
-                                    "needs_works_data":  false,
                                     "model":  "gemini-3.1-flash-lite",
                                     "prefers_brief":  false
                                 },
@@ -1371,7 +1318,6 @@
                       "route":  {
                                     "intent":  "GENERAL_KNOWLEDGE",
                                     "complexity":  "LOW",
-                                    "needs_works_data":  false,
                                     "model":  "gemini-3.1-flash-lite",
                                     "prefers_brief":  false
                                 },
@@ -1398,7 +1344,6 @@
                       "route":  {
                                     "intent":  "GENERAL_KNOWLEDGE",
                                     "complexity":  "LOW",
-                                    "needs_works_data":  false,
                                     "model":  "gemini-3.1-flash-lite",
                                     "prefers_brief":  false
                                 },
@@ -1423,7 +1368,6 @@
                       "route":  {
                                     "intent":  "GENERAL_KNOWLEDGE",
                                     "complexity":  "LOW",
-                                    "needs_works_data":  false,
                                     "model":  "gemini-3.1-flash-lite",
                                     "prefers_brief":  false
                                 },
@@ -1448,7 +1392,6 @@
                       "route":  {
                                     "intent":  "GENERAL_KNOWLEDGE",
                                     "complexity":  "LOW",
-                                    "needs_works_data":  false,
                                     "model":  "gemini-3.1-flash-lite",
                                     "prefers_brief":  false
                                 },
@@ -1473,7 +1416,6 @@
                       "route":  {
                                     "intent":  "GENERAL_KNOWLEDGE",
                                     "complexity":  "LOW",
-                                    "needs_works_data":  false,
                                     "model":  "gemini-3.1-flash-lite",
                                     "prefers_brief":  false
                                 },
@@ -1499,7 +1441,6 @@
                       "route":  {
                                     "intent":  "GENERAL_KNOWLEDGE",
                                     "complexity":  "LOW",
-                                    "needs_works_data":  false,
                                     "model":  "gemini-3.1-flash-lite",
                                     "prefers_brief":  false
                                 },
@@ -1526,7 +1467,6 @@
                       "route":  {
                                     "intent":  "GENERAL_KNOWLEDGE",
                                     "complexity":  "LOW",
-                                    "needs_works_data":  false,
                                     "model":  "gemini-3.1-flash-lite",
                                     "prefers_brief":  false
                                 },
@@ -1553,7 +1493,6 @@
                       "route":  {
                                     "intent":  "GENERAL_KNOWLEDGE",
                                     "complexity":  "LOW",
-                                    "needs_works_data":  false,
                                     "model":  "gemini-3.1-flash-lite",
                                     "prefers_brief":  false
                                 },
@@ -1580,7 +1519,6 @@
                       "route":  {
                                     "intent":  "GENERAL_KNOWLEDGE",
                                     "complexity":  "LOW",
-                                    "needs_works_data":  false,
                                     "model":  "gemini-3.1-flash-lite",
                                     "prefers_brief":  false
                                 },
@@ -1606,7 +1544,6 @@
                       "route":  {
                                     "intent":  "GENERAL_KNOWLEDGE",
                                     "complexity":  "LOW",
-                                    "needs_works_data":  false,
                                     "model":  "gemini-3.1-flash-lite",
                                     "prefers_brief":  false
                                 },
@@ -1635,7 +1572,6 @@
                       "route":  {
                                     "intent":  "GENERAL_KNOWLEDGE",
                                     "complexity":  "LOW",
-                                    "needs_works_data":  false,
                                     "model":  "gemini-3.1-flash-lite",
                                     "prefers_brief":  true
                                 },
@@ -1660,7 +1596,6 @@
                       "route":  {
                                     "intent":  "GENERAL_KNOWLEDGE",
                                     "complexity":  "LOW",
-                                    "needs_works_data":  false,
                                     "model":  "gemini-3.1-flash-lite",
                                     "prefers_brief":  false
                                 },
@@ -1685,7 +1620,6 @@
                       "route":  {
                                     "intent":  "GENERAL_KNOWLEDGE",
                                     "complexity":  "LOW",
-                                    "needs_works_data":  false,
                                     "model":  "gemini-3.1-flash-lite",
                                     "prefers_brief":  false
                                 },
@@ -1724,7 +1658,6 @@
                       "route":  {
                                     "intent":  "GENERAL_KNOWLEDGE",
                                     "complexity":  "LOW",
-                                    "needs_works_data":  false,
                                     "model":  "gemini-3.1-flash-lite",
                                     "prefers_brief":  false
                                 }
@@ -1750,7 +1683,6 @@
                       "route":  {
                                     "intent":  "GENERAL_KNOWLEDGE",
                                     "complexity":  "LOW",
-                                    "needs_works_data":  false,
                                     "model":  "gemini-3.1-flash-lite",
                                     "prefers_brief":  false
                                 }
@@ -1779,7 +1711,6 @@
                       "route":  {
                                     "intent":  "GENERAL_KNOWLEDGE",
                                     "complexity":  "LOW",
-                                    "needs_works_data":  false,
                                     "model":  "gemini-3.1-flash-lite",
                                     "prefers_brief":  false
                                 }

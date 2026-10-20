@@ -16,7 +16,7 @@ from schemas import PromptResult, QuizArtifact, RouteResult
 
 import test_stream_offload as harness
 
-ROUTE = RouteResult(intent="GENERAL_KNOWLEDGE", complexity="LOW", needs_works_data=False, model="gemini-3.1-flash-lite")
+ROUTE = RouteResult(intent="GENERAL_KNOWLEDGE", complexity="LOW", model="gemini-3.1-flash-lite")
 VALID_QUIZ_ARGS = {
     "title": "Kuis", "questions": [{
         "id": "q1", "prompt": "Apa?", "options": [{"id": "a", "text": "A", "rationale": "salah"}, {"id": "b", "text": "B", "rationale": "benar"}],

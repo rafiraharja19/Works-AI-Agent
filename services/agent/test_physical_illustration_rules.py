@@ -93,7 +93,7 @@ class PhysicalIllustrationRuleTests(unittest.TestCase):
         self.assertEqual(len(re.findall(r"^```text\n", section, re.M)), 4)
 
     def test_build_prompt_includes_physical_and_image_guidance(self):
-        route = RouteResult(intent="general", complexity="standard", needs_works_data=False, model="m")
+        route = RouteResult(intent="general", complexity="standard", model="m")
         result = build_prompt(message="Bagaimana cara kerja AC?", route=route,
                               context=ContextResult(recent_history=[]))
         self.assertIn("PHYSICAL ILLUSTRATIONS", result.system_instruction)

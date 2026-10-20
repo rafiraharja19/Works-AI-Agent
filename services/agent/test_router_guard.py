@@ -23,7 +23,6 @@ def test_payload_terjemahan_tidak_memicu_data_works() -> None:
     ):
         hasil = classify_message(message)
         assert hasil.intent not in REMOVED_INTENTS, message
-        assert hasil.needs_works_data is False, message
 
 
 def test_intent_non_works_tidak_berubah() -> None:
@@ -59,7 +58,6 @@ def test_phase216_permintaan_umum_tidak_memicu_data_works() -> None:
     )
     for number, message in enumerate(messages, 1):
         hasil = classify_message(message)
-        assert hasil.needs_works_data is False, (number, message, hasil.intent)
         assert hasil.intent not in REMOVED_INTENTS, (number, message)
 
 
@@ -74,7 +72,6 @@ def test_permintaan_agenda_dulu_kini_menjadi_intent_biasa() -> None:
     ):
         hasil = classify_message(message)
         assert hasil.intent not in REMOVED_INTENTS, (message, hasil.intent)
-        assert hasil.needs_works_data is False, message
 
 
 def test_modul_router_tidak_lagi_mengekspor_simbol_agenda_kelas() -> None:

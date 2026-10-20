@@ -63,7 +63,7 @@ LEGACY_SUFFIXES = {
         "single source only, lower your certainty, and point to the official source or a professional."
     ),
 }
-ROUTE = RouteResult(intent="general", complexity="standard", needs_works_data=False, model="m")
+ROUTE = RouteResult(intent="general", complexity="standard", model="m")
 FESTIVAL = "Berita terbaru festival film Jakarta"
 MEDIA_RESULTS = [
     {

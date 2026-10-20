@@ -119,7 +119,7 @@ class WritingIntentTests(unittest.TestCase):
             ("CASUAL_CHAT", "casual"),
         ):
             with self.subTest(intent=intent):
-                route = RouteResult(intent=intent, complexity="LOW", needs_works_data=False, model="m")
+                route = RouteResult(intent=intent, complexity="LOW", model="m")
                 plan = build_response_plan(message, route, FileContext(available=intent == "FILE_ANALYSIS"))
                 self.assertEqual(plan.response_intent, expected)
                 self.assertNotIn(WRITING_CHECK, plan.completion_checks)

@@ -14,7 +14,7 @@ from schemas import ContextResult, RouteResult
 
 
 def plan(message: str):
-    route = RouteResult(intent="general", complexity="LOW", needs_works_data=False, model="m")
+    route = RouteResult(intent="general", complexity="LOW", model="m")
     return build_response_plan(message, route)
 
 
@@ -170,7 +170,7 @@ class CodeFormatPlannerTests(unittest.TestCase):
         self.assertNotIn("Show the change", check)
 
     def test_contract_reaches_system_prompt(self):
-        route = RouteResult(intent="general", complexity="LOW", needs_works_data=False, model="m")
+        route = RouteResult(intent="general", complexity="LOW", model="m")
         result = build_prompt("Buat proyek Flask 3 file", route, ContextResult(recent_history=[]))
         self.assertIn(_CODE_FORMAT_COMPLETION_CHECK, result.system_instruction)
         self.assertIn("Put each file's path in the fence info string", result.system_instruction)

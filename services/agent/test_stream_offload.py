@@ -166,7 +166,7 @@ def _stream_patches(overrides: dict[str, Any] | None = None) -> Iterator[None]:
         "prepare_file_contexts": mock.Mock(return_value=([], [], [])),
         "set_ai_status": mock.Mock(return_value=True),
         "prefers_brief_for_user": mock.Mock(return_value=False),
-        "classify_message": mock.Mock(return_value=RouteResult("GENERAL_CHAT", "LOW", False, _MODEL)),
+        "classify_message": mock.Mock(return_value=RouteResult("GENERAL_CHAT", "LOW", _MODEL)),
         "get_recent_messages": mock.Mock(return_value=[]),
         "build_context": mock.Mock(return_value=ContextResult(recent_history=[])),
         "list_conversation_files": mock.Mock(return_value=[]),
@@ -686,7 +686,7 @@ class StreamIntegrationTests(unittest.IsolatedAsyncioTestCase):
                     record("agentic")
                     yield from _simple_agentic()
 
-                route: RouteResult = RouteResult("GENERAL_CHAT", "LOW", True, _MODEL, task_kind="IMAGE_GEN" if image else "TEXT")
+                route: RouteResult = RouteResult("GENERAL_CHAT", "LOW", _MODEL, task_kind="IMAGE_GEN" if image else "TEXT")
                 overrides: dict[str, Any] = {
                     "begin_rollout_request": begin,
                     "set_ai_status": recorded("status", True),

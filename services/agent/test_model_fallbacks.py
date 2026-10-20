@@ -205,7 +205,7 @@ class ImageErrorMessageTests(unittest.TestCase):
         import test_stream_offload as offload
 
         failing = mock.Mock(side_effect=gemini_client.ImageGenerationError("Semua model gambar gagal: m=ApiError:429"))
-        route = offload.RouteResult("GENERAL_CHAT", "LOW", False, "gemini-3.1-flash-lite", task_kind="IMAGE_GEN")
+        route = offload.RouteResult("GENERAL_CHAT", "LOW", "gemini-3.1-flash-lite", task_kind="IMAGE_GEN")
         overrides = {"generate_image": failing, "classify_message": mock.Mock(return_value=route)}
         with offload._stream_patches(overrides), mock.patch.object(main, "ai_status_sweep_enabled", return_value=False):
             with TestClient(main.app) as client:
