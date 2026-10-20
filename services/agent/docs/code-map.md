@@ -73,6 +73,8 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 | `subagents.py` | Subagent paralel: katalog tool, izin = profil ∩ dipilih ∩ induk, tool `delegate`, thread pool, needs_approval, deadline/cancel | [subagents.md](subagents.md) |
 | `routers/subagents.py` | API pengaturan, profil (checklist tool), katalog tool, dan riwayat subagent | [api-endpoints.md](api-endpoints.md) |
 | `store/subagents.py` | Tabel `subagent_profiles`, `subagent_settings`, `subagent_runs`; profil bawaan (seed sekali, bisa diubah/reset) | [subagents.md](subagents.md) |
+| `secret_store.py` | Rahasia/API key dari GUI: Fernet, master key di Windows Credential Manager, GUI menang atas `.env`, tanpa nilai di API/audit/backup | [secrets.md](secrets.md) |
+| `routers/secrets.py` | API status/isi/hapus/uji rahasia | [api-endpoints.md](api-endpoints.md) |
 | `store/maintenance.py` | Backup konsisten `VACUUM INTO` dan penyapu blob yatim di `files/` (jalan sekali saat start, dengan masa tenggang) | [database.md](database.md) |
 | `providers/base.py` | Antarmuka `ProviderAdapter` (`stream`, `generate`), `TurnRequest`, `Delta`, `GenerateResult`, mode tool (`auto`/`none`/`any`) | [providers.md](providers.md) |
 | `providers/messages.py` | Pesan netral (dict JSON: `text`, `file`, `inline`, `tool_call`, `tool_result`, `provider_data` opak) | [providers.md](providers.md) |

@@ -69,6 +69,10 @@ Semua endpoint di bawah memakai `Authorization: Bearer <WORKS_API_TOKEN>` (token
 | `POST /api/subagents/profiles/{profile_id}/duplicate` | Bearer | Duplikasi profil ke `new_id` | 400, 401, 422 |
 | `POST /api/subagents/profiles-reset-defaults` | Bearer | Kembalikan Peneliti dan Peringkas ke nilai asli | 401 |
 | `GET /api/subagents/runs` | Bearer | Riwayat subagent (`?parent_task_id=`, `limit`) | 401, 422 |
+| `GET /api/secrets` | Bearer | Status semua rahasia/API key (sumber `gui`/`env`/`none`, 4 karakter terakhir); nilai tidak pernah dikembalikan | 401 |
+| `PUT /api/secrets/{name}` | Bearer | Isi/ganti rahasia dari GUI (terenkripsi; menang atas `.env`; klien provider dibangun ulang tanpa restart) | 400, 401, 422 |
+| `DELETE /api/secrets/{name}` | Bearer | Hapus rahasia GUI (kembali ke `.env` bila ada) | 400, 401, 404 |
+| `POST /api/secrets/{name}/test` | Bearer | Uji kunci ke penyedia (Gemini/Groq/Anthropic/Tavily); tidak mengembalikan kunci | 400, 401 |
 | `GET /api/notifications/channels` | Bearer | Kanal notifikasi yang tersedia/direncanakan dan kejadian yang bisa dipilih | 401 |
 | `GET /api/notifications` | Bearer | Daftar notifikasi (`?channel=`, `?unread=`, `?limit=`) | 401 |
 | `POST /api/notifications/read` | Bearer | Tandai dibaca (`id` kosong = semua) | 401, 422 |

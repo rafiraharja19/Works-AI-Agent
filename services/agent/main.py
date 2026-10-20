@@ -34,6 +34,8 @@ from local_access import LocalAccessMiddleware, configured_token, disabled as lo
 from memory_routes import router as memory_router
 from request_context import RequestIdMiddleware, install_log_record_factory
 from storage_utils import purge_incognito_images
+import gemini_client
+import secret_store
 import mcp_manager
 import scheduler as scheduler_module
 from run_manager import manager as run_manager, task_retention_days
@@ -53,6 +55,7 @@ from routers.side_chat import router as side_chat_router
 from routers.research import router as research_router
 from routers.schedule import router as schedule_router
 from routers.subagents import router as subagents_router
+from routers.secrets import router as secrets_router
 from routers.search_memory import router as search_memory_router
 from routers.skills import router as skills_router
 from routers.tasks import router as tasks_router
@@ -116,6 +119,9 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         # Tugas agent yang masih 'running' dari proses sebelumnya tidak bisa dilanjutkan; tandai, lalu buang log lama.
         await asyncio.to_thread(task_store.mark_interrupted)
         await asyncio.to_thread(subagent_store.mark_interrupted_runs)
+        # Kunci Gemini yang diisi lewat GUI baru terbaca setelah database siap: bangun ulang klien sekali saat start.
+        await asyncio.to_thread(secret_store.warm)
+        await asyncio.to_thread(gemini_client.refresh_client)
         await asyncio.to_thread(task_store.purge_older_than, task_retention_days())
 
         # Server MCP yang sudah disetujui disambungkan di latar belakang (maks 30 dtk per server); gagal tidak menghalangi start.
@@ -182,6 +188,7 @@ app.include_router(tasks_router)
 app.include_router(admin_router)
 app.include_router(schedule_router)
 app.include_router(subagents_router)
+app.include_router(secrets_router)
 app.include_router(search_memory_router)
 app.include_router(skills_router)
 

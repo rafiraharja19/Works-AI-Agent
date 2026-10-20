@@ -5,10 +5,10 @@ tercatat di sini. Menambah/mengubah variabel → perbarui tabel ini (dan [deploy
 **Jangan menulis nilai rahasia di repo atau dokumen.** `.env` dimuat `python-dotenv` (dimatikan oleh `PYTHON_DOTENV_DISABLED=1` di
 `run_offline_tests.py`).
 
-## Wajib
+## Kunci API (tidak lagi wajib di .env; boleh diisi dari GUI)
 | Variabel | Arti |
 |---|---|
-| `GEMINI_API_KEY` | Kunci Google Gemini |
+| `GEMINI_API_KEY` | Kunci Google Gemini (cadangan; kunci yang diisi di GUI/`/api/secrets` menang, lihat [secrets.md](secrets.md)) |
 
 ## Data lokal (Fase 1a)
 | Variabel | Default | Arti |
@@ -27,7 +27,7 @@ tercatat di sini. Menambah/mengubah variabel → perbarui tabel ini (dan [deploy
 | `AI_RESPONSE_OUTLINE` | `false` | Phase 281C-BE: metadata outline dan hint H2 kondisional dari plan rich eligible; nilai aktif `1/true/yes/on`, checkpoint divalidasi ulang, rollout produksi terpisah |
 | `AI_GEMINI_PATIENT_WINDOW_SECONDS` | `60` | Jendela retry sabar untuk error transien Gemini sebelum ada keluaran; `0` = mati (`gemini_client.py`, `Docs/gemini-client.md` §2b) |
 | `AI_GEMINI_PATIENT_INTERVAL_SECONDS` | `5` | Jeda antar percobaan retry sabar |
-| `TAVILY_API_KEY` | kosong | Mengaktifkan web/image search; kosong = fitur mati |
+| `TAVILY_API_KEY` | kosong | Mengaktifkan web/image search; kosong = fitur mati (kunci dari GUI menang atas nilai ini) |
 | `CORS_ALLOWED_ORIGINS` | bila kosong: produksi = 4 origin https bawaan, dev = + localhost | Origin diizinkan, dipisah koma. Set eksplisit di produksi (Phase 265) |
 | `RENDER` | diset Render | Penanda lingkungan produksi (memengaruhi default CORS) |
 | `APP_ENV` | kosong | `production` memaksa perilaku produksi di luar Render |

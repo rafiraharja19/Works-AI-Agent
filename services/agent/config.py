@@ -25,11 +25,10 @@ TAVILY_API_KEY = os.getenv("TAVILY_API_KEY")
 
 
 # =========================
-# Validation
+# Validation (kunci API kini bisa diisi dari GUI, jadi tidak lagi wajib saat impor)
 # =========================
 
-if not GEMINI_API_KEY:
-    raise RuntimeError("GEMINI_API_KEY belum diset")
+# Kunci Gemini boleh belum ada di .env: pengguna dapat mengisinya lewat GUI (secret_store, menang atas .env).
 
 
 # =========================

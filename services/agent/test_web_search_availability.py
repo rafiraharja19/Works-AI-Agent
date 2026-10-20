@@ -74,7 +74,7 @@ class CallerWiringTests(unittest.TestCase):
         self.assertNotIn("def run_new_chat_pipeline(", self.source)
 
     def test_streaming_pipeline_follows_tavily_key(self):
-        self.assertIn("web_search_available=bool(TAVILY_API_KEY)", self.source)
+        self.assertIn("web_search_available=tavily_configured()", self.source)
 
 
 if __name__ == "__main__":

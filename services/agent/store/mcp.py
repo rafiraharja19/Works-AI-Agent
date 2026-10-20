@@ -34,8 +34,8 @@ def add_server(
     if transport == "http" and not (url or "").startswith(("http://", "https://")):
         raise ValueError("server http butuh url http(s)")
     for name, ref in (env_refs or {}).items():
-        if not re.match(r"^[A-Za-z_][A-Za-z0-9_]*$", name) or not str(ref).startswith("env:"):
-            raise ValueError("env_refs harus {NAMA: 'env:SUMBER'}; nilai rahasia tidak disimpan")
+        if not re.match(r"^[A-Za-z_][A-Za-z0-9_]*$", name) or not str(ref).startswith(("env:", "secret:")):
+            raise ValueError("env_refs harus {NAMA: 'env:SUMBER'} atau {NAMA: 'secret:nama'}; nilai rahasia tidak disimpan")
     db.insert(
         "mcp_servers",
         {

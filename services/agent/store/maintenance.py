@@ -21,6 +21,7 @@ def backup_database(destination: str | Path) -> Path:
     """Salin database yang konsisten ke ``destination`` (``VACUUM INTO``; aman saat aplikasi berjalan).
 
     Menolak menimpa file yang sudah ada. Hanya database; folder ``files/`` disalin terpisah oleh pemanggil.
+    Backup **tidak membawa rahasia**: tabel ``secrets`` dikosongkan di salinan (API key diisi ulang di GUI saat restore); ``.env`` bukan bagian backup.
     """
     target = Path(destination)
     if target.exists():
@@ -28,7 +29,24 @@ def backup_database(destination: str | Path) -> Path:
     target.parent.mkdir(parents=True, exist_ok=True)
     with db._lock:  # noqa: SLF001 - VACUUM tidak boleh berjalan di dalam transaksi aplikasi
         db.connection().execute("VACUUM INTO ?", (str(target),))
+    _strip_secrets(target)
     return target
+
+
+def _strip_secrets(target: Path) -> None:
+    """Hapus nilai rahasia dari salinan backup, lalu padatkan agar sisa halaman terenkripsi ikut hilang."""
+    import sqlite3
+
+    conn = sqlite3.connect(str(target))
+    try:
+        conn.isolation_level = None
+        try:
+            conn.execute("DELETE FROM secrets")
+        except sqlite3.OperationalError:  # database tanpa tabel secrets (sebelum migrasi 0010)
+            return
+        conn.execute("VACUUM")
+    finally:
+        conn.close()
 
 
 def sweep_orphan_blobs(now: float | None = None, grace_seconds: float = ORPHAN_GRACE_SECONDS) -> int:

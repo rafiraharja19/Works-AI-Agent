@@ -248,7 +248,7 @@ class GeminiHttpTimeoutTests(unittest.TestCase):
                 ):
                     spec.loader.exec_module(isolated_module)
                     self.assertEqual(isolated_module.AI_GEMINI_HTTP_TIMEOUT_MS, expected_timeout)
-                    self.assertIs(isolated_module.client, mock.sentinel.gemini_client)
+                    self.assertIs(isolated_module.client._real, mock.sentinel.gemini_client)  # LiveClient menunjuk klien asli
                     constructor.assert_called_once_with(
                         api_key=gemini_client.GEMINI_API_KEY,
                         http_options={"timeout": expected_timeout},

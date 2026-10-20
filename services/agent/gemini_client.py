@@ -74,14 +74,49 @@ AI_GEMINI_HTTP_TIMEOUT_MS: int = _env_positive_int("AI_GEMINI_HTTP_TIMEOUT_MS", 
 
 
 def build_client() -> genai.Client:
-    """Buat klien Gemini dengan timeout HTTP dalam milidetik."""
+    """Buat klien Gemini dengan timeout HTTP dalam milidetik. Kunci: GUI (secret_store) menang atas .env."""
+    import secret_store
+
+    key = secret_store.resolve_env("GEMINI_API_KEY") or GEMINI_API_KEY or "kunci-gemini-belum-diisi"
     return genai.Client(
-        api_key=GEMINI_API_KEY,
+        api_key=key,
         http_options={"timeout": AI_GEMINI_HTTP_TIMEOUT_MS},
     )
 
 
-client = build_client()
+class LiveClient:
+    """Penunjuk ke klien Gemini yang berlaku. ``rebuild()`` dipanggil saat kunci diganti di GUI sehingga semua modul yang
+    sudah mengimpor ``client`` langsung memakai kunci baru tanpa restart."""
+
+    def __init__(self) -> None:
+        self._real = build_client()
+
+    def rebuild(self) -> None:
+        self._real = build_client()
+
+    def __getattr__(self, name: str):
+        return getattr(self._real, name)
+
+
+client = LiveClient()
+
+
+def refresh_client(secret_name: str = "gemini_api_key") -> None:
+    """Bangun ulang klien Gemini bila yang berubah adalah kuncinya (pemanggil balik ``secret_store.on_change``)."""
+    if secret_name != "gemini_api_key":
+        return
+    live = client
+    if isinstance(live, LiveClient):
+        live.rebuild()
+
+
+def _register_secret_listener() -> None:
+    import secret_store
+
+    secret_store.on_change(refresh_client)
+
+
+_register_secret_listener()
 
 
 # ============================================================

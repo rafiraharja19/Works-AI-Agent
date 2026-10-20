@@ -24,9 +24,16 @@ DEFAULT_PROVIDER_ID = "gemini"
 
 
 def resolve_secret(ref: Optional[str]) -> Optional[str]:
-    """``env:NAMA`` -> nilai variabel lingkungan. Referensi lain (mis. safeStorage) belum didukung dan menghasilkan None."""
+    """``env:NAMA`` -> rahasia GUI bernama ``nama`` bila ada, kalau tidak variabel lingkungan; ``secret:nama`` -> rahasia GUI saja."""
+    import secret_store
+
     if ref and ref.startswith("env:"):
-        return os.getenv(ref[4:]) or None
+        return secret_store.resolve_env(ref[4:])
+    if ref and ref.startswith("secret:"):
+        try:
+            return secret_store.get(ref[7:])
+        except Exception:  # noqa: BLE001
+            return None
     return None
 
 

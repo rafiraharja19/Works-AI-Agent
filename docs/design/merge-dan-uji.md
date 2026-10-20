@@ -24,7 +24,7 @@ Dokumen kerja untuk pemilik. Status fase tetap hanya di tabel [PLAN.md](../PLAN.
 **Pembersihan sesudahnya:** cabang `fase-*` yang sudah ada di `main` dan worktree `.claude/worktrees/*` dihapus atas izin pemilik; `docs/audit-hermes-openclaw` dan `fase-0-scaffold` sudah ada di garis yang sama.
 
 **Risiko merge dan penanganan:**
-- Migrasi bernomor: 0002–0009 tanpa celah, runner mengisi celah lewat `schema_migrations` (`test_integration_5_7.py`). Fase 8 mulai dari 0010.
+- Migrasi bernomor: 0002–0010 tanpa celah, runner mengisi celah lewat `schema_migrations` (`test_integration_5_7.py`). Fase 8 mulai dari 0011.
 - Inventori OpenAPI/dokumen: `test_route_inventory` dan `test_docs_sync` pasti gagal di tiap perubahan rute; regenerasi lewat skrip `gen.py` hanya setelah perubahan rute disengaja.
 - Satu-satunya perubahan yang menyentuh data pengguna di `main` adalah migrasi; DB lama (Fase 1a) harus naik versi tanpa kehilangan data (uji B0).
 
@@ -34,7 +34,7 @@ Tujuannya: membuktikan perilaku di luar test offline (yang memakai provider pals
 
 | Tahap | Uji | Lulus bila | Bila gagal |
 |---|---|---|---|
-| B0 Data | Salin `works.db` Fase 1a ke folder sementara, jalankan backend (migrasi 0002–0009) | versi 9, jumlah percakapan/pesan sama, `PRAGMA integrity_check` ok | perbaiki migrasi; tidak boleh ada `DROP` data |
+| B0 Data | Salin `works.db` Fase 1a ke folder sementara, jalankan backend (migrasi 0002–0010) | versi 10, jumlah percakapan/pesan sama, `PRAGMA integrity_check` ok | perbaiki migrasi; tidak boleh ada `DROP` data |
 | B1 Provider nyata | `services/agent/scripts/manual/live_providers.py` untuk Gemini dan Groq: chat, tool call, fallback saat 429 palsu | respons + tool call utuh; fallback berpindah model | perbaiki adapter di `providers/`, tambah test kasus yang meleset |
 | B2 Subagent nyata | Satu tugas riset 3 topik paralel (profil Peneliti, model peran `subagent`), dengan batas token **0 (tanpa batas)** lalu dicatat pemakaian di `subagent_runs.tokens` | 3 hasil, `tokens` terisi, tak ada 429 tak tertangani, waktu < jumlah sekuensial | bila 429: turunkan `max_parallel` default atau tambah jeda; bila `tokens` NULL: provider tak melapor, catat di dokumen |
 | B3 Persetujuan lintas subagent | Minta subagent menyimpan temuan ke file | subagent → `needs_approval` + `proposed_action`; agent utama memanggil `write_file`; kartu persetujuan muncul; menolak → file tidak ada | perbaiki prompt `note`/`SAFETY_SUFFIX`; tambah test di `test_subagents.py` |
