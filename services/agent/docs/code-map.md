@@ -11,7 +11,6 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 | Modul | Peran | Dokumen |
 |---|---|---|
 | `main.py` | Perakit aplikasi FastAPI: membuat `app`, memasang router (`routers/*`), middleware (batas unggahan, CORS), lifespan penyapu, titik masuk `python main.py`. Tanpa logika endpoint | [architecture.md](architecture.md), [api-endpoints.md](api-endpoints.md) |
-| `app_state.py` | Klien Gemini bersama (`client`) untuk jalur chat; test mem-patch `client` di modul pemakainya | [architecture.md](architecture.md) |
 | `app_logging.py` | `_log_exception_frames`: traceback tanpa pesan exception | [error-handling.md](error-handling.md) |
 | `routers/health.py` | Endpoint `GET /` dan `GET /health` (commit deploy + snapshot rollout + capability flag deep_research) | [api-endpoints.md](api-endpoints.md) |
 | `routers/tts.py` | Endpoint `POST /api/tts` | [api-endpoints.md](api-endpoints.md) |

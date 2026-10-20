@@ -13,7 +13,7 @@ import json
 import logging
 from account_memory import AccountMemory, enabled as account_memory_enabled, preferences_block_for
 from app_logging import _log_exception_frames
-from app_state import client
+from gemini_client import client
 from chat_file_memory import (
     OPEN_FILE_TOOL,
     format_stored_files_block,

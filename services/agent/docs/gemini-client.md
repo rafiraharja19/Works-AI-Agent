@@ -28,7 +28,7 @@ MAX_TOOL_ITERATIONS = 4
 ## Timeout HTTP (Phase 244)
 
 `build_client()` membuat klien dengan `http_options={"timeout": AI_GEMINI_HTTP_TIMEOUT_MS}`.
-Klien modul `gemini_client.py` dan klien modul `app_state.py` sama-sama dibuat melalui factory ini.
+Klien modul `gemini_client.py` dibuat melalui factory ini dan dipakai bersama oleh `chat_pipeline`.
 Atribut `gemini_client.client` tetap tersedia untuk pemanggil dan patch pada pengujian.
 
 `AI_GEMINI_HTTP_TIMEOUT_MS` dibaca dari environment saat `gemini_client.py` diimpor, dalam

@@ -40,6 +40,6 @@ Cara menambah provider OpenAI-compatible: `provider_router.upsert_provider(...)`
 
 ## Belum dikerjakan di Fase 2
 * Pipeline masih memilih model lewat `model_registry`/`router.py` (Gemini); `models_for_role` belum dipakai pemilih model.
-* Kapabilitas khusus Gemini tetap langsung ke SDK: unggah file (`chat_pipeline/files.py`, `app_state.client`), gambar dan TTS.
+* Kapabilitas khusus Gemini tetap langsung ke SDK: unggah file (`chat_pipeline/files.py` memakai `gemini_client.client`), gambar dan TTS.
 * Rahasia hanya `env:`; `safeStorage` menyusul di Fase 8.
 * Uji nyata Groq dan Gemini (butuh kunci API milik pemilik).

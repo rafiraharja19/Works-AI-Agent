@@ -6,7 +6,7 @@ import os
 import re
 import shutil
 import tempfile
-from app_state import client
+from gemini_client import client
 from fastapi import HTTPException, UploadFile
 from schemas import FileContext
 from typing import Optional

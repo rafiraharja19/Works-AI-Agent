@@ -13,7 +13,7 @@ Dokumen ini menjelaskan arsitektur teknis backend Works (`Backend/ai/`) per kond
 | `main.py` | Perakit aplikasi FastAPI (Phase 266): `app`, router, middleware (urutan luar→dalam: `RequestIdMiddleware`, CORS, `BodySizeLimitMiddleware`, `UploadSizeLimitMiddleware`), lifespan penyapu, titik masuk `python main.py` |
 | `routers/*` | Endpoint per domain: `health`, `tts`, `exports`, `reminders`, `chat_actions` (`/api/chat/action-response`), `chat_stream` (`/api/chat/stream`), `chat_resume` (`/api/chat/ask-user-response`) |
 | `chat_pipeline/*` | Alur chat: `stream_response` (persiapan + generator SSE), `resume_response` (lanjutan ask_user_question), `finalize` (finalisasi segment/artifact/persistensi terminal bersama), `files` (riwayat, berkas, unggah Gemini), `helpers` (dispatcher tool, sumber UI, judul), `sse` (format frame) |
-| `app_state.py`, `app_logging.py` | Klien Gemini bersama (`client`) dan pencatat frame exception tanpa pesan |
+| `app_logging.py` | Pencatat frame exception tanpa pesan |
 | `stream_runtime.py` | Jembatan iterator sinkron ke async dalam satu thread daemon per stream, dengan konteks, backpressure, dan cleanup |
 | `router.py` | Klasifikasi intent & complexity, pemilihan model (`select_model`) |
 | `context_manager.py` | Follow-up detection, ekstraksi topik, seleksi riwayat relevan |
@@ -96,7 +96,7 @@ Jalur resume meneruskan negosiasi header ke generator. Saat normal stream berhen
 gate karena konteks parsial); state jeda lama tetap kompatibel dengan melewati pemeriksaan. Claim/complete/release checkpoint Phase 284
 tetap mengelilingi persistensi final dan jeda kedua.
 
-Klien Gemini pada `app_state.py` dan `gemini_client.py` dibuat melalui `gemini_client.build_client()`
+Klien Gemini (`gemini_client.client`, dipakai juga oleh `chat_pipeline`) dibuat melalui `gemini_client.build_client()`
 dengan timeout HTTP default `120000` ms. Override environment dan validasi nilainya
 tercatat di [Gemini Client](gemini-client.md#timeout-http-phase-244).
 
