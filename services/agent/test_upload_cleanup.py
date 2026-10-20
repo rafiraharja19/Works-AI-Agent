@@ -49,13 +49,11 @@ with (
 ):
     import conversations
     import main
-    from config import LOCAL_USER_ID
     from store import db
     import shutil
     from chat_pipeline import files as file_helpers
     from upload_limits import MAX_FILES_PER_MESSAGE
 
-_USER_ID: str = LOCAL_USER_ID
 
 
 class UploadCleanupTests(unittest.TestCase):
@@ -214,7 +212,7 @@ class UploadCleanupTests(unittest.TestCase):
         response: Response = self._post(data={"conversation_id": "other-c1"})
         self.assertEqual(response.status_code, 404, response.text)
         self.assertEqual(response.json()["detail"], "Percakapan tidak ditemukan.")
-        self.conversation.assert_called_once_with(conversation_id="other-c1", user_id=_USER_ID)
+        self.conversation.assert_called_once_with(conversation_id="other-c1")
         self.gemini.files.upload.assert_not_called()
         self.tempfile.assert_not_called()
         self.wait_readable.assert_not_called()
@@ -249,7 +247,7 @@ class UploadCleanupTests(unittest.TestCase):
         self.assertIn('"type": "done"', response.text)
         self.assertEqual(self.events, ["upload", "readable", "create", "stream"])
         self.assertEqual(self.created, 1)
-        self.conversation.assert_called_once_with(conversation_id=None, user_id=_USER_ID)
+        self.conversation.assert_called_once_with(conversation_id=None)
         self.gemini.files.upload.assert_called_once()
         self.wait_readable.assert_called_once()
         self.assertEqual(self.stream_arguments[0]["conversation"]["id"], db.scalar("SELECT id FROM conversations WHERE id <> 'own-c1'"))
@@ -343,7 +341,7 @@ class UploadCleanupTests(unittest.TestCase):
         self.assertEqual(response.json()["detail"], "Gagal membuat percakapan baru.")
         self.assertEqual(self.events, ["upload", "readable", "create"])
         self.assertEqual(self.created, 0)
-        self.conversation.assert_called_once_with(conversation_id=None, user_id=_USER_ID)
+        self.conversation.assert_called_once_with(conversation_id=None)
         self.stream.assert_not_called()
         self._assert_temp_empty()
 
@@ -371,7 +369,7 @@ class UploadCleanupTests(unittest.TestCase):
         self.gemini.files.upload.assert_not_called()
         self.tempfile.assert_not_called()
         self.assertLess(self.events.index("readable"), self.events.index("create"))
-        self.conversation.assert_called_once_with(conversation_id=None, user_id=_USER_ID)
+        self.conversation.assert_called_once_with(conversation_id=None)
         self.assertEqual(len(self.stream_arguments[0]["file_refs"]), MAX_FILES_PER_MESSAGE)
         self._assert_temp_empty()
 
@@ -380,7 +378,7 @@ class UploadCleanupTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200, response.text)
         self.gemini.files.upload.assert_called_once()
         self.gemini.files.get.assert_not_called()
-        self.conversation.assert_called_once_with(conversation_id=None, user_id=_USER_ID)
+        self.conversation.assert_called_once_with(conversation_id=None)
         self._assert_temp_empty()
 
     def test_incognito_ignores_conversation_id_without_lookup_or_creation(self) -> None:
@@ -396,7 +394,7 @@ class UploadCleanupTests(unittest.TestCase):
     def test_existing_owned_conversation_is_checked_before_upload_without_insert(self) -> None:
         response: Response = self._post(data={"conversation_id": "own-c1"})
         self.assertEqual(response.status_code, 200, response.text)
-        self.conversation.assert_called_once_with(conversation_id="own-c1", user_id=_USER_ID)
+        self.conversation.assert_called_once_with(conversation_id="own-c1")
         self.assertEqual(self.events, ["ownership", "upload", "readable", "stream"])
         self.assertEqual(self.created, 0)
         self.assertEqual(self.stream_arguments[0]["conversation"]["id"], "own-c1")

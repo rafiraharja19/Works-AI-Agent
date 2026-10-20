@@ -88,7 +88,7 @@ def schedule_digest(file_id: str, name: str, mime_type: Optional[str], data: byt
     return thread
 
 
-def list_conversation_files(user_id: str, conversation_id: str) -> list:
+def list_conversation_files(conversation_id: str) -> list:
     """File tersimpan pada percakapan ini (pada mode pohon: hanya yang terkait pesan di jalur aktif), terbaru dulu."""
     try:
         sql = (
@@ -145,7 +145,6 @@ OPEN_FILE_TOOL_NAMES = {"open_file"}
 
 
 def dispatch_open_file_tool_call(
-    user_id: str,
     args: Dict[str, Any],
     answer: Optional[Callable[..., Optional[str]]] = None,
 ) -> Tuple[Dict[str, Any], Optional[Dict[str, Any]]]:

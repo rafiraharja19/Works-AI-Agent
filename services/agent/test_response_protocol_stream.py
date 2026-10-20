@@ -57,7 +57,6 @@ def run_stream(raw, protocol, saved, chunk=11, canary="all", prelude=()):
             user_name="Uji",
             file_refs=[],
             file_context=None,
-            current_user={"user_id": "u1"},
             temporary_file_paths=[],
             protocol_version=protocol,
         ):

@@ -103,7 +103,7 @@ flowchart LR
 **Ini yang benar-benar dipakai `/api/chat/stream`** (jalur chat utama produksi). Beda mencolok dari `generate_stream()`:
 
 ```python
-def generate_agentic_stream(contents, model, tool_dispatcher, user_id, system_instruction=None, tools=None, file_refs=None, temperature=0.7):
+def generate_agentic_stream(contents, model, tool_dispatcher, system_instruction=None, tools=None, file_refs=None, temperature=0.7):
     for _ in range(MAX_TOOL_ITERATIONS):  # loop maks 4x kalau model terus manggil tool
         stream = client.models.generate_content_stream(model=model, contents=sdk_contents, config=GenerateContentConfig(system_instruction=..., tools=tools))
         # yield tiap potongan teks

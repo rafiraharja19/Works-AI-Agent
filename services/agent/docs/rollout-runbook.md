@@ -9,9 +9,7 @@ jadi deploy pertama tidak mengubah perilaku produksi. Jangan mengganti 100% traf
 ## Flag dan kohort (environment backend)
 | Variabel | Nilai | Efek |
 |---|---|---|
-| `AI_CANARY_MODE` | `off` (default) / `allowlist` / `percent` / `all` | siapa yang memakai perilaku baru |
-| `AI_CANARY_USER_IDS` | id dipisah koma | anggota kohort pada mode `allowlist` |
-| `AI_CANARY_PERCENT` | 0–100 | kohort stabil (hash user_id) pada mode `percent` |
+| `AI_CANARY_MODE` | `off` (default) / `all` | apakah perilaku baru dipakai. Mode per-pengguna (`allowlist`, `percent`) dihapus karena aplikasi satu pengguna |
 | `AI_RESPONSE_PROTOCOL_MAX` | `2` (default) / `1` | `1` = kill switch protokol: semua klien v1 |
 | `AI_ROUTING_MODE` | `registry` (default) / `legacy` | routing registry vs legacy (di dalam kohort canary) |
 | `AI_QUALITY_GATE`, `AI_QUALITY_GATE_OFF_CLASSES` | `on`/`off`, daftar kelas | gate adaptif |
@@ -29,13 +27,7 @@ Sumber: `rollout.py` (`is_legacy_request`), `model_registry.routing_mode()`, tab
 flowchart TD
     REQ["Request chat"] --> MODE{"AI_CANARY_MODE"}
     MODE -- "off (default)" --> LEG["kohort legacy: perilaku lama"]
-    MODE -- "allowlist" --> AL{"user_id di AI_CANARY_USER_IDS?"}
-    MODE -- "percent" --> PC{"hash(user_id) di bawah AI_CANARY_PERCENT?"}
     MODE -- "all" --> NEW
-    AL -- "ya" --> NEW
-    AL -- "tidak" --> LEG
-    PC -- "ya" --> NEW
-    PC -- "tidak" --> LEG
     NEW["kohort canary: perilaku baru, flag per-fitur berlaku"] --> PROTO{"Header X-Response-Protocol 2 dan AI_RESPONSE_PROTOCOL_MAX >= 2?"}
     PROTO -- "ya" --> V2["protokol v2 (segmen)"]
     PROTO -- "tidak" --> V1["protokol v1"]
@@ -46,7 +38,7 @@ flowchart TD
 ## Langkah canary (setelah persetujuan deploy)
 1. Pra-syarat (BELUM terpenuhi per 2026-09-25): migrasi database diterapkan dan diuji di Supabase lokal/branch (`supabase/tests/*.sql`), verifikasi live dengan akun uji, kelas (C) diverifikasi ulang Codex.
 2. Deploy dengan `AI_CANARY_MODE` tidak diset (legacy untuk semua). Periksa `GET /health`: `build.commit` harus sama dengan SHA sumber yang dimaksud; `rollout.canary_mode = "off"`.
-3. Aktifkan internal: `AI_CANARY_MODE=allowlist`, `AI_CANARY_USER_IDS=<id akun internal>`. Lalu bila stabil `percent` kecil (mis. 5 → 20 → 50).
+3. Aktifkan: `AI_CANARY_MODE=all` (satu pengguna, tanpa kohort bertahap).
 4. Kumpulkan >= 7 hari kalender DAN >= 100 respons eligible (yang tercapai terakhir). Evaluasi: `python evaluation/telemetry_report.py --log render.log --feedback feedback.json --days <n>`.
 5. Review sampel kualitas inti kohort canary vs legacy (rubrik Phase 4); penurunan rata-rata > 0,10 = gagal.
 6. Hanya bila semua kriteria PASS dan Anda menyetujui: `AI_CANARY_MODE=all`.

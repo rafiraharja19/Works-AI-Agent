@@ -1,6 +1,5 @@
 """Endpoint pengingat cepat: `POST /api/reminders/quick-create` (Phase 266)."""
 
-from config import LOCAL_USER_ID
 from fastapi import APIRouter
 from fastapi import HTTPException
 from schemas import QuickCreateReminderRequest
@@ -23,7 +22,6 @@ def quick_create_reminder(
         raise HTTPException(status_code=400, detail="title wajib diisi.")
 
     outcome = apply_operation(
-        LOCAL_USER_ID,
         {
             "kind": "create",
             "resource": "personal_reminder",

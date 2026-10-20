@@ -17,15 +17,15 @@ class UnarchiveConversationTests(unittest.TestCase):
         return db.row("SELECT archived FROM conversations WHERE id = ?", (conversation_id,))["archived"]
 
     def test_update_restores_only_the_archived_conversation(self) -> None:
-        conversations.unarchive_conversation(self.archived, "u1")
+        conversations.unarchive_conversation(self.archived)
         self.assertFalse(self.archived_flag(self.archived))
         self.assertFalse(self.archived_flag(self.active))
         other = db.insert("conversations", {"archived": True})["id"]
-        conversations.unarchive_conversation(self.archived, "u1")
+        conversations.unarchive_conversation(self.archived)
         self.assertTrue(self.archived_flag(other))
 
     def test_ownership_lookup_reads_archived_flag(self) -> None:
-        row = conversations.get_or_create_conversation(self.archived, "u1")
+        row = conversations.get_or_create_conversation(self.archived)
         self.assertIs(row["archived"], True)
         self.assertEqual(row["id"], self.archived)
 
@@ -36,7 +36,7 @@ class UnarchiveConversationTests(unittest.TestCase):
 
     def test_title_and_summary_updates_never_change_archived(self) -> None:
         conversations.set_conversation_title(self.archived, "judul")
-        conversations.save_conversation_summary(self.archived, "u1", "ringkasan", db.now_iso())
+        conversations.save_conversation_summary(self.archived, "ringkasan", db.now_iso())
         row = db.row("SELECT archived, title, running_summary FROM conversations WHERE id = ?", (self.archived,))
         self.assertEqual((row["archived"], row["title"], row["running_summary"]), (True, "judul", "ringkasan"))
 

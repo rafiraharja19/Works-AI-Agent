@@ -124,9 +124,8 @@ class TargetPromptClient:
                     file_refs=None,
                     tools=[self._calculator_tool],
                     tool_dispatcher=(
-                        lambda _user_id, name, args: self._dispatch_calculator(name, args)
+                        lambda name, args: self._dispatch_calculator(name, args)
                     ),
-                    user_id="phase3-evaluation",
                 ):
                     if isinstance(item, str):
                         chunks.append(item)

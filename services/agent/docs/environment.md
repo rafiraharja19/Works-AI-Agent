@@ -48,7 +48,7 @@ tercatat di sini. Menambah/mengubah variabel → perbarui tabel ini (dan [deploy
 | `MAX_JSON_BODY_MB` | `10` | Jaring pengaman memori body endpoint non-chat (bukan batas panjang teks) |
 | `AI_HISTORY_TOKEN_BUDGET` | bawaan modul | Anggaran token riwayat konteks |
 | `AI_WEB_SNIPPET_MAX_CHARS` | `1500` | Potongan snippet hasil web search |
-| `FILE_URI_SIGNING_SECRET` | kosong (mati) | Rahasia HMAC untuk menandatangani `file_uris` di frame `done` dan memverifikasi `file_references` (Phase 276). Diisi = token `<uri>~sig=<hmac>` terikat `user_id`; URI polos lama tetap diterima sampai `FILE_URI_SIGNING_ENFORCE=true` |
+| `FILE_URI_SIGNING_SECRET` | kosong (mati) | Rahasia HMAC untuk menandatangani `file_uris` di frame `done` dan memverifikasi `file_references` (Phase 276). Diisi = token `<uri>~sig=<hmac>` ; URI polos lama tetap diterima sampai `FILE_URI_SIGNING_ENFORCE=true` |
 | `FILE_URI_SIGNING_ENFORCE` | `false` | `true` menolak URI polos (400) bila secret terisi; aktifkan setelah klien lama hilang |
 | `ASYNC_THREAD_POOL_SIZE` | `64` | Thread maksimum executor `asyncio.to_thread` per worker (dijepit 4–256); lihat [capacity.md](capacity.md) (Phase 275) |
 | `GEMINI_IMAGE_MODELS` | `gemini-2.5-flash-image,gemini-3.1-flash-lite-image,gemini-3.1-flash-image-preview` | Urutan model gambar yang dicoba (dipisah koma; nama tak sah diabaikan) — Phase 278 |

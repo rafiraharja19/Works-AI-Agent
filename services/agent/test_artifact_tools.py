@@ -54,7 +54,7 @@ def _run(streams):
         items = list(_run_agentic_loop(
             messages=[{"role": "user", "parts": [{"type": "text", "text": "Apa itu fotosintesis?"}]}],
             model="m", tools=[artifact_tools.tool_for(["quiz"])],
-            tool_dispatcher=lambda *a, **k: ({}, None), user_id="u", system_instruction=None,
+            tool_dispatcher=lambda *a, **k: ({}, None), system_instruction=None,
             temperature=0.7, staged_operations=[],
         ))
     return items, fake.calls

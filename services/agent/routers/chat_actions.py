@@ -3,7 +3,6 @@
 from action_decisions import claim_decision, finish_decision, get_decision, release_decision
 from app_logging import _log_exception_frames
 from conversations import get_owned_message, insert_message, touch_conversation
-from config import LOCAL_USER_ID
 from fastapi import APIRouter
 from fastapi import HTTPException
 from schemas import ActionResponseRequest
@@ -18,11 +17,9 @@ def chat_action_response(
 ) -> dict:
     """Eksekusi keputusan user atas artifact action tanpa memanggil Gemini."""
 
-    user_id: str = LOCAL_USER_ID
     message = get_owned_message(
         conversation_id=body.conversation_id,
         message_id=body.message_id,
-        user_id=user_id,
     )
 
     artifacts_list = message.get("artifacts") or []
@@ -62,8 +59,8 @@ def chat_action_response(
 
         # Kunci berasal dari artifact server, bukan ID bebas dari request.
         op_id: str = operation["id"]
-        if not claim_decision(user_id, body.message_id, op_id, decision.decision):
-            stored: dict = get_decision(user_id, body.message_id, op_id) or {}
+        if not claim_decision(body.message_id, op_id, decision.decision):
+            stored: dict = get_decision(body.message_id, op_id) or {}
             stored_status: str = stored.get("status", "pending")
             result: dict = {
                 "id": op_id,
@@ -90,17 +87,17 @@ def chat_action_response(
                     }
 
                 try:
-                    outcome = apply_operation(user_id, merged_operation)
+                    outcome = apply_operation(merged_operation)
                 except Exception:
                     try:
-                        release_decision(user_id, body.message_id, op_id)
+                        release_decision(body.message_id, op_id)
                     except Exception:
                         # Exception pelepasan tidak mengganti exception eksekusi asal.
                         _log_exception_frames()
                     raise
 
             finish_decision(
-                user_id, body.message_id, op_id, outcome["status"], outcome.get("detail")
+                body.message_id, op_id, outcome["status"], outcome.get("detail")
             )
             result = {
                 "id": op_id,

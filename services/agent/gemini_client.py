@@ -650,7 +650,6 @@ def _run_agentic_loop(
     model: str,
     tools,
     tool_dispatcher,
-    user_id: str,
     system_instruction: Optional[str],
     temperature: float,
     staged_operations: list,
@@ -910,7 +909,6 @@ def _run_agentic_loop(
             yield ("__tool_call__", name)
 
             function_response, staged = tool_dispatcher(
-                user_id,
                 name,
                 call_args,
             )
@@ -953,7 +951,6 @@ def generate_agentic_stream(
     contents: list,
     model: str,
     tool_dispatcher,
-    user_id: str,
     system_instruction: Optional[str] = None,
     tools: Optional[list] = None,
     file_refs: Optional[list] = None,
@@ -996,7 +993,6 @@ def generate_agentic_stream(
         model=model,
         tools=tools,
         tool_dispatcher=tool_dispatcher,
-        user_id=user_id,
         system_instruction=system_instruction,
         temperature=temperature,
         staged_operations=staged_operations,
@@ -1013,7 +1009,6 @@ def resume_agentic_stream(
     resumable_state: dict,
     function_response: dict,
     tool_dispatcher,
-    user_id: str,
     tools: Optional[list] = None,
     temperature: float = 0.7,
     telemetry: Optional[ResponseTelemetry] = None,
@@ -1079,7 +1074,6 @@ def resume_agentic_stream(
         model=resumable_state["model"],
         tools=effective_tools,
         tool_dispatcher=tool_dispatcher,
-        user_id=user_id,
         system_instruction=effective_system_instruction,
         temperature=temperature,
         staged_operations=[],

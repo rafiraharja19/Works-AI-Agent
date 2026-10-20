@@ -1,14 +1,12 @@
 """API memory preferensi akun (Phase 9): lihat, ubah, hard-delete, dan Undo penyimpanan otomatis.
 
-Semua operasi memakai ``user_id`` dari token terautentikasi (bukan dari body), tabel diakses lewat service role backend
-dan SELALU difilter per user (RLS adalah lapis kedua). Key yang diterima ditentukan allowlist ``account_memory.ALLOWED_KEYS``.
+Satu pengguna lokal. Key yang diterima ditentukan allowlist ``account_memory.ALLOWED_KEYS``.
 """
 
 from __future__ import annotations
 
 from typing import Any, Optional
 
-from config import LOCAL_USER_ID
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
@@ -53,25 +51,25 @@ def _translate(exc: Exception) -> HTTPException:
     return HTTPException(status_code=400, detail=str(exc))
 
 
-def handle_list(memory: AccountMemory, user_id: str) -> dict[str, Any]:
+def handle_list(memory: AccountMemory) -> dict[str, Any]:
     if not enabled():
         return {"enabled": False, "preferences": [], "allowed_keys": _describe_keys()}
-    return {"enabled": True, "preferences": memory.list(user_id), "allowed_keys": _describe_keys()}
+    return {"enabled": True, "preferences": memory.list(), "allowed_keys": _describe_keys()}
 
 
-def handle_update(memory: AccountMemory, user_id: str, key: str, value: str) -> dict[str, Any]:
+def handle_update(memory: AccountMemory, key: str, value: str) -> dict[str, Any]:
     _require_enabled()
     try:
-        saved = memory.set(user_id, key, value)
+        saved = memory.set(key, value)
     except (PreferenceError, OwnershipError, ConflictError) as exc:
         raise _translate(exc)
     return {"key": saved.key, "value": saved.value, "version": saved.version}
 
 
-def handle_delete(memory: AccountMemory, user_id: str, key: str) -> dict[str, Any]:
+def handle_delete(memory: AccountMemory, key: str) -> dict[str, Any]:
     # Hapus tetap diizinkan saat fitur dimatikan: pengguna harus selalu dapat mencabut datanya.
     try:
-        deleted = memory.delete(user_id, key)
+        deleted = memory.delete(key)
     except PreferenceError as exc:
         raise _translate(exc)
     if not deleted:
@@ -79,10 +77,10 @@ def handle_delete(memory: AccountMemory, user_id: str, key: str) -> dict[str, An
     return {"deleted": True, "key": key}
 
 
-def handle_undo(memory: AccountMemory, user_id: str, key: str, body: PreferenceUndo) -> dict[str, Any]:
+def handle_undo(memory: AccountMemory, key: str, body: PreferenceUndo) -> dict[str, Any]:
     _require_enabled()
     try:
-        restored = memory.undo(user_id, key, body.expected_version, body.previous_value)
+        restored = memory.undo(key, body.expected_version, body.previous_value)
     except (PreferenceError, ConflictError) as exc:
         raise _translate(exc)
     if restored is None:
@@ -92,19 +90,19 @@ def handle_undo(memory: AccountMemory, user_id: str, key: str, body: PreferenceU
 
 @router.get("/preferences")
 def list_preferences():
-    return handle_list(AccountMemory(), LOCAL_USER_ID)
+    return handle_list(AccountMemory())
 
 
 @router.put("/preferences/{key}")
 def update_preference(key: str, body: PreferenceUpdate):
-    return handle_update(AccountMemory(), LOCAL_USER_ID, key, body.value)
+    return handle_update(AccountMemory(), key, body.value)
 
 
 @router.delete("/preferences/{key}")
 def delete_preference(key: str):
-    return handle_delete(AccountMemory(), LOCAL_USER_ID, key)
+    return handle_delete(AccountMemory(), key)
 
 
 @router.post("/preferences/{key}/undo")
 def undo_preference(key: str, body: PreferenceUndo):
-    return handle_undo(AccountMemory(), LOCAL_USER_ID, key, body)
+    return handle_undo(AccountMemory(), key, body)

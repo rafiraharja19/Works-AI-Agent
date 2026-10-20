@@ -37,14 +37,13 @@ def incognito_retention_hours() -> int:
 
 
 def upload_ai_generated_image(
-    user_id: str,
     conversation_id: str | None,
     data: bytes,
     content_type: str = "image/png",
 ) -> tuple[str, str]:
     """Simpan gambar dan kembalikan (URL relatif, path relatif terhadap folder files).
 
-    `user_id` tidak dipakai (satu pengguna); ID percakapan None berarti incognito.
+    ID percakapan None berarti incognito.
     """
     extension: str = "png" if content_type == "image/png" else "bin"
     segment: str = conversation_id if conversation_id is not None else INCOGNITO_SEGMENT

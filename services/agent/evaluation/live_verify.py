@@ -30,7 +30,6 @@ from test_support_patching import patch_main  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 from telemetry_report import parse_lines  # noqa: E402
 
-USER = {"user_id": "00000000-0000-0000-0000-0000000000aa", "email": "live-verify@example.test"}
 
 CSV_SALES = "produk,jumlah,harga\nKopi,10,25000\nTeh,4,18000\nRoti,7,12000\nSusu,3,30000\nGula,5,15000\n"  # total = 250000+72000+84000+90000+75000 = 571000
 

@@ -47,7 +47,7 @@ def legacy_route(message: str = "Halo", *, explicit_mode: bool = False) -> Route
                 os.environ["AI_ROUTING_MODE"] = "legacy"
             else:
                 os.environ.pop("AI_ROUTING_MODE", None)
-                rollout.begin_request("u1")
+                rollout.begin_request()
             return classify_message(message)
 
     return in_context(build)
@@ -100,7 +100,7 @@ def broken_after(chunks: list[SimpleNamespace], exc: Exception) -> Iterator[Simp
     raise exc
 
 
-def unexpected_tool(_user_id: str, name: str, _args: dict[str, Any]) -> Any:
+def unexpected_tool(name: str, _args: dict[str, Any]) -> Any:
     raise AssertionError(f"Pemanggilan tool tidak diharapkan: {name}")
 
 
@@ -188,7 +188,6 @@ class LegacyStreamRecoveryTests(unittest.TestCase):
                 transient_retries=0,
                 patient_window_seconds=gemini_client.PATIENT_RETRY_WINDOW_SECONDS,
                 tool_dispatcher=unexpected_tool,
-                user_id="u1",
             ):
                 items.append(item)
         except Exception as exc:

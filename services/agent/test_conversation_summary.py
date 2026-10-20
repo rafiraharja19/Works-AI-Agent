@@ -20,7 +20,7 @@ from conversation_summary import (
 )
 from fastapi import HTTPException
 from memory_routes import PreferenceUndo, handle_delete, handle_list, handle_undo, handle_update
-from test_account_memory import FakeStore, USER_A, USER_B
+from test_account_memory import FakeStore
 
 # Korpus konteks panjang sintetis: keputusan, angka, dan hal yang belum diketahui tersebar di banyak turn.
 CORPUS = [
@@ -138,20 +138,19 @@ class TriggerTests(unittest.TestCase):
         saved = {}
         with mock.patch("context_manager.history_token_budget", return_value=1000):
             outcome = refresh_summary(
-                "conv-1", "user-1", None, None,
+                "conv-1", None, None,
                 fetch_fn=lambda cid, limit: long_msgs,
-                save_fn=lambda cid, uid, summary, upto: saved.update(cid=cid, uid=uid, summary=summary, upto=upto),
+                save_fn=lambda cid, summary, upto: saved.update(cid=cid, summary=summary, upto=upto),
                 generate_fn=lambda prompt: "Keputusan:\n- Keputusan tetap isi.\nFakta:\n- isi\nBelum diketahui:\n- tidak ada\nReferensi:\n- turn 1",
             )
         self.assertTrue(outcome.updated)
         self.assertEqual(saved["cid"], "conv-1")
-        self.assertEqual(saved["uid"], "user-1")
         self.assertLess(saved["upto"], long_msgs[-1]["created_at"])  # jendela recent tidak ikut terangkum
         self.assertTrue(msgs)
 
     def test_refresh_does_nothing_when_not_needed(self):
         called = []
-        outcome = refresh_summary("c", "u", None, None, fetch_fn=lambda cid, limit: CORPUS[:4], save_fn=lambda *a: called.append(a), generate_fn=lambda p: called.append(p))
+        outcome = refresh_summary("c", None, None, fetch_fn=lambda cid, limit: CORPUS[:4], save_fn=lambda *a: called.append(a), generate_fn=lambda p: called.append(p))
         self.assertIsNone(outcome)
         self.assertEqual(called, [])
 
@@ -190,45 +189,38 @@ class MemoryRoutesTests(unittest.TestCase):
         self.memory = AccountMemory(FakeStore())
 
     def test_crud_flow_and_key_catalog(self):
-        self.assertEqual(handle_list(self.memory, USER_A)["preferences"], [])
-        self.assertTrue(any(k["key"] == "tone" for k in handle_list(self.memory, USER_A)["allowed_keys"]))
-        handle_update(self.memory, USER_A, "tone", "formal")
-        self.assertEqual(handle_list(self.memory, USER_A)["preferences"][0]["value"], "formal")
-        self.assertEqual(handle_delete(self.memory, USER_A, "tone"), {"deleted": True, "key": "tone"})
+        self.assertEqual(handle_list(self.memory)["preferences"], [])
+        self.assertTrue(any(k["key"] == "tone" for k in handle_list(self.memory)["allowed_keys"]))
+        handle_update(self.memory, "tone", "formal")
+        self.assertEqual(handle_list(self.memory)["preferences"][0]["value"], "formal")
+        self.assertEqual(handle_delete(self.memory, "tone"), {"deleted": True, "key": "tone"})
 
     def test_error_mapping(self):
         with self.assertRaises(HTTPException) as bad:
-            handle_update(self.memory, USER_A, "unknown_key", "x")
+            handle_update(self.memory, "unknown_key", "x")
         self.assertEqual(bad.exception.status_code, 400)
         with self.assertRaises(HTTPException) as missing:
-            handle_delete(self.memory, USER_A, "tone")
+            handle_delete(self.memory, "tone")
         self.assertEqual(missing.exception.status_code, 404)
 
     def test_undo_conflict_is_409_and_success_paths(self):
-        [saved] = self.memory.auto_save(USER_A, "Mulai sekarang jawab singkat")
-        result = handle_undo(self.memory, USER_A, saved.key, PreferenceUndo(expected_version=saved.version, previous_value=None))
+        [saved] = self.memory.auto_save("Mulai sekarang jawab singkat")
+        result = handle_undo(self.memory, saved.key, PreferenceUndo(expected_version=saved.version, previous_value=None))
         self.assertTrue(result["removed"])
-        [saved] = self.memory.auto_save(USER_A, "Mulai sekarang jawab singkat")
-        handle_update(self.memory, USER_A, "response_length", "standard")
+        [saved] = self.memory.auto_save("Mulai sekarang jawab singkat")
+        handle_update(self.memory, "response_length", "standard")
         with self.assertRaises(HTTPException) as conflict:
-            handle_undo(self.memory, USER_A, saved.key, PreferenceUndo(expected_version=saved.version))
+            handle_undo(self.memory, saved.key, PreferenceUndo(expected_version=saved.version))
         self.assertEqual(conflict.exception.status_code, 409)
 
-    def test_user_b_cannot_touch_user_a(self):
-        handle_update(self.memory, USER_A, "tone", "formal")
-        self.assertEqual(handle_list(self.memory, USER_B)["preferences"], [])
-        with self.assertRaises(HTTPException):
-            handle_delete(self.memory, USER_B, "tone")
-        self.assertEqual(self.memory.active_values(USER_A), {"tone": "formal"})
-
     def test_flag_off_blocks_writes_but_not_deletes(self):
-        handle_update(self.memory, USER_A, "tone", "formal")
+        handle_update(self.memory, "tone", "formal")
         with mock.patch.dict(os.environ, {"AI_ACCOUNT_MEMORY": "off"}):
-            self.assertFalse(handle_list(self.memory, USER_A)["enabled"])
+            self.assertFalse(handle_list(self.memory)["enabled"])
             with self.assertRaises(HTTPException) as blocked:
-                handle_update(self.memory, USER_A, "tone", "casual")
+                handle_update(self.memory, "tone", "casual")
             self.assertEqual(blocked.exception.status_code, 503)
-            self.assertTrue(handle_delete(self.memory, USER_A, "tone")["deleted"])
+            self.assertTrue(handle_delete(self.memory, "tone")["deleted"])
 
 
 if __name__ == "__main__":

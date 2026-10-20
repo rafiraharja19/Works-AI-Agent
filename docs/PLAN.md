@@ -22,7 +22,7 @@ Satu-satunya sumber **status dan tugas**. Alasan keputusan dan arsitektur ada di
 |---|---|---|---|---|---|
 | 0 | Selesai | Dasar | Monorepo, salinan, rebranding | — | — |
 | 1a | Selesai | Dasar | `services/agent/store/` SQLite, 14 fungsi RPC, Supabase dihapus | 0 | 1866 test lulus |
-| 1b | Selesai, kecuali `user_id` (dialihkan, lihat 1b) | Dasar | Kunci backend + sisa 1a | 1a | Lihat 1b |
+| 1b | Selesai | Dasar | Kunci backend + sisa 1a | 1a | Lihat 1b |
 | 2 | Sebagian (lihat 2) | Inti | Provider netral | 1b | Lihat 2 |
 | 3 | Belum | Inti | Run Manager, event, channel layer | 2 | Lihat 3 |
 | 4 | Belum | Kemampuan | Izin, audit, `Executor`, tool lokal, MCP | 3 | Lihat 4 |
@@ -44,7 +44,7 @@ Fase 5 dan 6 tidak saling bergantung; urutan keduanya bebas setelah Fase 4 (6 ha
 - Bind hanya `127.0.0.1`; hapus pilihan `0.0.0.0` berbasis `RENDER` di `services/agent/main.py:189-190`; hapus logika `RENDER`/`APP_ENV` lain yang tersisa.
 - Token acak per sesi (dari env/argumen yang diberikan peluncur), wajib di setiap rute kecuali `/health`; pemeriksaan `Origin`; sesuaikan `CORS_ALLOWED_ORIGINS` di `config.py`. Port acak dipilih peluncur.
 - Rute `/api/files/...` untuk menyajikan lampiran dan gambar AI dari `files_dir` (memakai `blob_path` yang menolak traversal).
-- **Koreksi:** kode mati `works_data` / `RouteResult.needs_works_data` MASIH ada (±30 file termasuk test dan fixture JSON); sebelumnya salah dicatat selesai. Dikerjakan bersama penghapusan `user_id` (sapuan router/planner/test), bukan sendiri.
+- Kode mati `works_data` / `RouteResult.needs_works_data` dan seluruh parameter `user_id` / `current_user` sudah dihapus (Fase 2, branch `fase-2-provider-netral`); kohort canary per-pengguna di `rollout.py` disederhanakan menjadi `off`/`all`; HMAC `file_uri_tokens` tidak lagi memuat pengguna.
 - **Dialihkan:** penghapusan parameter `user_id` (±230 acuan di 28 file produksi, 73 di 25 file test; termasuk kohort canary `rollout.py` dan HMAC `file_uri_tokens.py`) dikerjakan di Fase 2 dan 3 pada modul yang memang disentuh di sana (Fase 2: modul Gemini; Fase 3: `chat_pipeline`, `routers/*`), bukan sebagai sapuan terpisah yang akan disentuh dua kali. Fase 3 selesai dengan `rg user_id` hanya di kolom/skema.
 - `store/maintenance.py`: penyapu blob yatim (jalan saat start) dan `backup_database` (`VACUUM INTO`); tombol backup di Fase 8.
 **Tidak termasuk:** UI, Electron, provider, runtime tugas.
@@ -63,7 +63,7 @@ Catatan: tidak perlu `pyproject.toml`; dependensi tetap di `requirements.lock` (
 - Pindahkan modul Gemini satu per satu; tiap modul lulus test-nya dulu.
 - Tinjau persona prompt (masih asisten mahasiswa) → agent pribadi umum; hash prompt di `evaluation/prompt_target.json` ikut diperbarui.
 **Tidak termasuk:** endpoint stop dan penegakan anggaran (Fase 3); `MAX_TOOL_ITERATIONS` dibiarkan.
-**Status (branch `fase-2-provider-netral`):** selesai: tipe/pesan/tool netral, `GeminiAdapter`, `OpenAICompatAdapter`, `AnthropicAdapter`, loop agentik dan pause/resume netral, pemanggil one-shot (`generate_once`), tabel provider + `provider_router.py` (kuota harian, fallback lintas provider). Sudah juga: `apply_role_override` (opt-in lewat `role_routes` peran `agent_step`, dipasang di `stream_response`), `resume_guard` menerima model terdaftar, `app_state` dihapus. Sisa: (b) unggah file Gemini, gambar, TTS masih SDK langsung (`gemini_client.client`); (c) ~~persona~~ selesai: agent AI serbaguna, `PROMPT_TARGET_VERSION` `phase3-2.7.4`, manifest dan snapshot diperbarui; (d) ~~uji nyata~~ selesai 2026-10-20 dengan `scripts/manual/live_providers.py` (Groq `openai/gpt-oss-120b` dan Gemini `gemini-3.1-flash-lite`: generate, stream, tool call dipaksa + hasil, keluaran terstruktur, semua OK); (e) penghapusan `user_id` dan `works_data`/`needs_works_data` (lihat koreksi di 1b). Rincian: `services/agent/docs/providers.md`.
+**Status (branch `fase-2-provider-netral`):** selesai: tipe/pesan/tool netral, `GeminiAdapter`, `OpenAICompatAdapter`, `AnthropicAdapter`, loop agentik dan pause/resume netral, pemanggil one-shot (`generate_once`), tabel provider + `provider_router.py` (kuota harian, fallback lintas provider). Sudah juga: `apply_role_override` (opt-in lewat `role_routes` peran `agent_step`, dipasang di `stream_response`), `resume_guard` menerima model terdaftar, `app_state` dihapus. Sisa: (b) unggah file Gemini, gambar, TTS masih SDK langsung (`gemini_client.client`); (c) ~~persona~~ selesai: agent AI serbaguna, `PROMPT_TARGET_VERSION` `phase3-2.7.4`, manifest dan snapshot diperbarui; (d) ~~uji nyata~~ selesai 2026-10-20 dengan `scripts/manual/live_providers.py` (Groq `openai/gpt-oss-120b` dan Gemini `gemini-3.1-flash-lite`: generate, stream, tool call dipaksa + hasil, keluaran terstruktur, semua OK); (e) ~~penghapusan `user_id` dan `works_data`~~ selesai. Rincian: `services/agent/docs/providers.md`.
 **Gerbang:** provider palsu: fallback saat 429, konversi skema, resume netral; satu tugas multi-langkah nyata di Groq dan di Gemini.
 
 ## Fase 3: Run Manager, event, channel layer

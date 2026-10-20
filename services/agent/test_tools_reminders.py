@@ -16,7 +16,7 @@ class ReminderTestCase(unittest.TestCase):
         return db.insert("personal_reminders", {"title": title, **fields})
 
     def call(self, name, **args):
-        return tr.dispatch_tool_call("u1", name, args)
+        return tr.dispatch_tool_call(name, args)
 
 
 class ReadToolTests(ReminderTestCase):
@@ -80,7 +80,7 @@ class StagingTests(ReminderTestCase):
 
 class ApplyOperationTests(ReminderTestCase):
     def apply(self, kind, payload):
-        return tr.apply_operation("u1", {"kind": kind, "resource": "personal_reminder", "payload": payload})
+        return tr.apply_operation({"kind": kind, "resource": "personal_reminder", "payload": payload})
 
     def test_create_stores_row_with_defaults(self) -> None:
         outcome = self.apply("create", {"title": " Bayar UKT ", "detail": "d", "category": "Kuliah", "due_at": "2026-10-09T09:00:00+07:00"})

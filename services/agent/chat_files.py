@@ -85,7 +85,6 @@ def _used_bytes() -> int:
 
 
 def store_chat_files(
-    user_id: str,
     conversation_id: str,
     candidates: list[dict],
     on_stored=None,
@@ -94,8 +93,7 @@ def store_chat_files(
     `candidates`: [{"name", "mime_type", "path"}] (path = berkas sementara di disk).
     Mengembalikan daftar metadata untuk `messages.attachments`:
     [{"file_id"?, "name", "mime_type", "size", "stored": bool}]. Urutan sama dengan input.
-    `user_id` hanya untuk log (satu pengguna).
-    """
+        """
     limit = store_max_bytes()
     quota = quota_bytes()
     used: Optional[int] = None
@@ -119,7 +117,7 @@ def store_chat_files(
             if used is None:
                 used = _used_bytes()
             if used + len(data) > quota:
-                logger.warning(f"kuota penyimpanan penuh; berkas tidak disimpan (user_id={user_id})")
+                logger.warning(f"kuota penyimpanan penuh; berkas tidak disimpan")
                 continue
             file_id = str(uuid.uuid4())
             path = f"{CHAT_FILES_DIRNAME}/{conversation_id}/{file_id}"

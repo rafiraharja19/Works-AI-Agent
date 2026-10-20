@@ -33,9 +33,9 @@ Memori file (`chat_file_memory.list_conversation_files`) dalam mode pohon hanya 
 
 ## Membuat / Melanjutkan Percakapan
 
-`conversations.py: get_or_create_conversation(conversation_id, user_id)`:
-- `conversation_id` dikirim & valid milik user → ambil row (`id, user_id, running_summary, title`)
-- `conversation_id` tidak ada / kosong → `INSERT` baris baru (`user_id` saja, kolom lain default)
+`conversations.py: get_or_create_conversation(conversation_id)`:
+- `conversation_id` dikirim & ada → ambil row (`id, running_summary, title`)
+- `conversation_id` tidak ada / kosong → `INSERT` baris baru (kolom default)
 - `conversation_id` dikirim tapi TIDAK ditemukan/bukan milik user → `HTTPException(404)`
 
 ## Mode Incognito -- percakapan yang TIDAK PERNAH disimpan

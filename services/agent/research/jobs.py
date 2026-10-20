@@ -17,8 +17,6 @@ MAX_ACTIVE_JOBS = 2
 
 class ResearchJobsRepository:
     """Adapter sinkron yang gagal-tertutup untuk operasi worker.
-
-    Parameter ``user_id`` pada metode baca dipertahankan untuk pemanggil, tetapi tidak dipakai (satu pengguna).
     """
 
     def __init__(self) -> None:
@@ -65,13 +63,13 @@ class ResearchJobsRepository:
     def finish(self, job_id: str, fence: int, status: str, result_message_id: str | None = None, error: dict[str, Any] | None = None) -> bool:
         return self._fenced("research_job_finish", job_id, fence, status, result_message_id, error)
 
-    def get_owned(self, job_id: str, user_id: str) -> dict[str, Any] | None:
+    def get_owned(self, job_id: str) -> dict[str, Any] | None:
         return db.row("SELECT * FROM research_jobs WHERE id = ?", (job_id,))
 
     def get(self, job_id: str) -> dict[str, Any] | None:
         return db.row("SELECT * FROM research_jobs WHERE id = ?", (job_id,))
 
-    def list_owned(self, conversation_id: str, user_id: str) -> list[dict[str, Any]]:
+    def list_owned(self, conversation_id: str) -> list[dict[str, Any]]:
         """Discovery terbatas: job aktif serta terminal terbaru untuk reload hasil."""
         rows: list[dict[str, Any]] = []
         for statuses, limit in ((ACTIVE_STATUSES, 4), (TERMINAL_STATUSES, 1)):
@@ -84,7 +82,7 @@ class ResearchJobsRepository:
         unique = {str(row["id"]): row for row in rows}
         return sorted(unique.values(), key=lambda row: str(row.get("created_at") or ""), reverse=True)
 
-    def get_existing(self, user_id: str, idempotency_key: str) -> dict[str, Any] | None:
+    def get_existing(self, idempotency_key: str) -> dict[str, Any] | None:
         return db.row("SELECT * FROM research_jobs WHERE idempotency_key = ?", (idempotency_key,))
 
     def create(self, payload: dict[str, Any]) -> dict[str, Any]:
@@ -94,5 +92,5 @@ class ResearchJobsRepository:
             payload.get("options") or {}, payload["idempotency_key"], MAX_ACTIVE_JOBS, payload.get("budget") or {},
         )
 
-    def request_cancel(self, job_id: str, user_id: str) -> bool:
+    def request_cancel(self, job_id: str) -> bool:
         return db.execute("UPDATE research_jobs SET cancel_requested = 1 WHERE id = ?", (job_id,)).rowcount > 0

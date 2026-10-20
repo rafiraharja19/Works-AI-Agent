@@ -104,7 +104,6 @@ def test_state_jeda_memuat_function_call_dan_signature() -> None:
             model="m",
             tools=[ask_tool],
             tool_dispatcher=lambda *a, **k: ({}, None),
-            user_id="u",
             system_instruction=None,
             temperature=0.7,
             staged_operations=[],
@@ -144,8 +143,7 @@ def test_riwayat_tool_biasa_memuat_function_call_pada_iterasi_berikutnya() -> No
             messages=[_user("Berita AI terbaru")],
             model="m",
             tools=[search_tool],
-            tool_dispatcher=lambda uid, name, args: ({"results": []}, None),
-            user_id="u",
+            tool_dispatcher=lambda name, args: ({"results": []}, None),
             system_instruction=None,
             temperature=0.7,
             staged_operations=[],
@@ -187,8 +185,7 @@ def test_teks_pembuka_sebelum_function_call_tetap_disimpan() -> None:
             messages=[_user("cari x")],
             model="m",
             tools=[search_tool],
-            tool_dispatcher=lambda uid, name, args: ({"results": []}, None),
-            user_id="u",
+            tool_dispatcher=lambda name, args: ({"results": []}, None),
             system_instruction=None,
             temperature=0.7,
             staged_operations=[],
@@ -214,7 +211,7 @@ def test_tool_tidak_dideklarasikan_ditolak_tanpa_dispatch() -> None:
         )
         dispatched: list[str] = []
 
-        def dispatcher(uid: str, name: str, args: dict) -> tuple[dict, None]:
+        def dispatcher(name: str, args: dict) -> tuple[dict, None]:
             dispatched.append(name)
             return {"content": "Isi file palsu."}, None
 
@@ -224,7 +221,6 @@ def test_tool_tidak_dideklarasikan_ditolak_tanpa_dispatch() -> None:
                 model="m",
                 tools=tools,
                 tool_dispatcher=dispatcher,
-                user_id="u",
                 system_instruction=None,
                 temperature=0.7,
                 staged_operations=[],
@@ -274,7 +270,7 @@ def test_giliran_campuran_hanya_dispatch_tool_sah_dan_menjaga_urutan() -> None:
         )
         dispatched: list[str] = []
 
-        def dispatcher(uid: str, name: str, args: dict) -> tuple[dict, None]:
+        def dispatcher(name: str, args: dict) -> tuple[dict, None]:
             dispatched.append(name)
             return {"result": 2}, None
 
@@ -284,7 +280,6 @@ def test_giliran_campuran_hanya_dispatch_tool_sah_dan_menjaga_urutan() -> None:
                 model="m",
                 tools=[calculate_tool],
                 tool_dispatcher=dispatcher,
-                user_id="u",
                 system_instruction=None,
                 temperature=0.7,
                 staged_operations=[],

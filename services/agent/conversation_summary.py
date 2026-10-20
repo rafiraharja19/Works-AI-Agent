@@ -222,7 +222,6 @@ def generate_summary_text(prompt: str, generate: Any = None) -> Optional[str]:
 
 def refresh_summary(
     conversation_id: str,
-    user_id: str,
     previous_summary: Optional[str],
     summary_upto: Optional[str],
     summary_leaf_id: Optional[str] = None,
@@ -253,15 +252,15 @@ def refresh_summary(
     if outcome.updated and outcome.summary and pending[-1].get("created_at"):
         if tree_mode_enabled():
             save_fn(
-                conversation_id, user_id, outcome.summary, str(pending[-1]["created_at"]),
+                conversation_id, outcome.summary, str(pending[-1]["created_at"]),
                 str(pending[-1].get("id")),
             )
         else:
-            save_fn(conversation_id, user_id, outcome.summary, str(pending[-1]["created_at"]))
+            save_fn(conversation_id, outcome.summary, str(pending[-1]["created_at"]))
     return outcome
 
 
-def schedule_summary_refresh(conversation: dict, user_id: str, **kwargs: Any):
+def schedule_summary_refresh(conversation: dict, **kwargs: Any):
     """Jalankan ``refresh_summary`` di thread latar (tidak memblokir stream; semua kegagalan lunak)."""
 
     import threading
@@ -269,7 +268,7 @@ def schedule_summary_refresh(conversation: dict, user_id: str, **kwargs: Any):
     def work() -> None:
         try:
             refresh_summary(
-                conversation["id"], user_id, conversation.get("running_summary"), conversation.get("summary_upto"),
+                conversation["id"], conversation.get("running_summary"), conversation.get("summary_upto"),
                 conversation.get("summary_leaf_id"), **kwargs
             )
         except Exception as exc:

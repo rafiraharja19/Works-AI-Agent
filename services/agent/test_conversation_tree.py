@@ -68,7 +68,7 @@ class ConversationTreePipelineTests(unittest.TestCase):
         }
         args = {
             "message": "Pesan baru", "conversation": conversation, "user_name": "Uji",
-            "file_refs": [], "file_context": None, "current_user": {"user_id": "u-1"},
+            "file_refs": [], "file_context": None, 
             "temporary_file_paths": [], "protocol_version": 1,
             "tree_parent_id": "leaf-awal", "tree_expected_leaf_id": "leaf-awal",
         }
@@ -105,7 +105,7 @@ class ConversationTreePipelineTests(unittest.TestCase):
             return stream_response._prepare_chat_stream(
                 message="Pesan pengganti", conversation_id="c-1", incognito="false", history="[]",
                 files=[], file_url=None, file_references=None, user_name="Uji", repair_hint=None,
-                x_response_protocol=None, current_user={"user_id": "u-1"},
+                x_response_protocol=None,
                 regenerate_of=regenerate_of, edit_of=edit_of,
             )
 
@@ -116,7 +116,7 @@ class ConversationTreePipelineTests(unittest.TestCase):
                     stream_response._prepare_chat_stream(
                         message="", conversation_id="c-1", incognito="false", history="[]", files=[], file_url=None,
                         file_references=None, user_name="Uji", repair_hint=None, x_response_protocol=None,
-                        current_user={"user_id": "u-1"}, regenerate_of="a-1",
+regenerate_of="a-1",
                     )
                 with ExitStack() as stack:
                     stack.enter_context(patch_main("get_or_create_conversation", lambda **_kwargs: {
@@ -125,7 +125,6 @@ class ConversationTreePipelineTests(unittest.TestCase):
                     prepared = stream_response._prepare_chat_stream(
                         message="Pesan linear", conversation_id="c-1", incognito="false", history="[]", files=[], file_url=None,
                         file_references=None, user_name="Uji", repair_hint=None, x_response_protocol=None,
-                        current_user={"user_id": "u-1"},
                     )
                 self.assertIsNone(prepared["tree_parent_id"])
                 self.assertFalse(prepared["tree_context_explicit"])
@@ -133,7 +132,7 @@ class ConversationTreePipelineTests(unittest.TestCase):
             stream_response._prepare_chat_stream(
                 message="x", conversation_id="c-1", incognito="false", history="[]", files=[], file_url=None,
                 file_references=None, user_name="Uji", repair_hint=None, x_response_protocol=None,
-                current_user={"user_id": "u-1"}, regenerate_of="a-1", edit_of="u-1",
+regenerate_of="a-1", edit_of="u-1",
             )
 
     def test_incognito_rejects_branch(self):
@@ -141,7 +140,7 @@ class ConversationTreePipelineTests(unittest.TestCase):
             stream_response._prepare_chat_stream(
                 message="x", conversation_id=None, incognito="true", history="[]", files=[], file_url=None,
                 file_references=None, user_name="Uji", repair_hint=None, x_response_protocol=None,
-                current_user={"user_id": "u-1"}, regenerate_of="a-1",
+regenerate_of="a-1",
             )
 
     def test_normal_turn_freezes_parent_and_advances_twice(self):
@@ -296,7 +295,7 @@ class ConversationTreeResumeTests(unittest.TestCase):
             return harness._insert_message(**kwargs)
 
         def finalize(
-            _user_id, conversation_id, _pending_id, _attempt_id, expected_leaf,
+            conversation_id, _pending_id, _attempt_id, expected_leaf,
             message, receipt, unread=True,
         ):
             row = insert(
@@ -356,7 +355,7 @@ class ConversationForkTests(unittest.TestCase):
     def test_fork_remaps_parents_and_keeps_payload_without_copying_files(self):
         import conversations
 
-        result = conversations.fork_conversation_from_message(self.source, self.second["id"], "u-1")
+        result = conversations.fork_conversation_from_message(self.source, self.second["id"])
         target = result["conversation"]
         self.assertNotEqual(target["id"], self.source["id"])
         self.assertEqual(target["title"], "Cabang dari Belajar")
@@ -378,10 +377,10 @@ class ConversationForkTests(unittest.TestCase):
         import conversations
 
         with self.assertRaises(HTTPException) as archived:
-            conversations.fork_conversation_from_message({**self.source, "archived": True}, self.second["id"], "u-1")
+            conversations.fork_conversation_from_message({**self.source, "archived": True}, self.second["id"])
         self.assertEqual(archived.exception.status_code, 409)
         with self.assertRaises(HTTPException) as too_long:
-            conversations.fork_conversation_from_message(self.source, self.second["id"], "u-1", max_messages=1)
+            conversations.fork_conversation_from_message(self.source, self.second["id"], max_messages=1)
         self.assertEqual(too_long.exception.status_code, 413)
         self.assertEqual(self.db.scalar("SELECT count(*) FROM conversations"), 1)
 
@@ -389,7 +388,7 @@ class ConversationForkTests(unittest.TestCase):
         import conversations
 
         with self.assertRaises(HTTPException) as unknown:
-            conversations.fork_conversation_from_message(self.source, "tidak-ada", "u-1")
+            conversations.fork_conversation_from_message(self.source, "tidak-ada")
         self.assertEqual(unknown.exception.status_code, 404)
 
 

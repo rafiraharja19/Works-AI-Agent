@@ -311,7 +311,7 @@ class BenchmarkClient:
         else:
             web_session = WebSearchSession(search_fn=fixture_search, auto_second=False, auto_extract=False)
 
-        def dispatch(_user_id: str, name: str, args: dict[str, Any]):
+        def dispatch(name: str, args: dict[str, Any]):
             if name == "calculate":
                 return self.dispatch_calculator(name, args)
             if name == "web_search":
@@ -331,7 +331,6 @@ class BenchmarkClient:
             system_instruction=system_instruction,
             tools=tools,
             tool_dispatcher=dispatch,
-            user_id="phase4-benchmark",
             file_refs=None,
             temperature=TEMPERATURE,
             telemetry=telemetry,

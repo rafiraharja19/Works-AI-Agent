@@ -175,7 +175,6 @@ class CrossProviderFallbackTests(RouterTestCase):
                 contents=[{"role": "user", "text": "hai"}],
                 model="groq-gpt",
                 tool_dispatcher=lambda *a: ({}, None),
-                user_id="u",
                 fallback_model="gemini-fallback",
             )
         )

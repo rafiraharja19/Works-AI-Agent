@@ -169,10 +169,10 @@ class PendingStoreTestCase(unittest.TestCase):
         self.state = {**valid_state(), "tree_parent_id": self.user_message, "tree_expected_leaf_id": self.user_message}
 
     def save(self, **kwargs: Any) -> str:
-        return pending_tool_calls.save_pending_tool_call("u1", self.cid, "ask_user_question", self.state, **kwargs)
+        return pending_tool_calls.save_pending_tool_call(self.cid, "ask_user_question", self.state, **kwargs)
 
     def claim(self, pending_id: str, **kwargs: Any) -> Any:
-        return pending_tool_calls.claim_pending_tool_call("u1", pending_id, conversation_id=self.cid, **kwargs)
+        return pending_tool_calls.claim_pending_tool_call(pending_id, conversation_id=self.cid, **kwargs)
 
     def expected_tree(self) -> dict[str, str]:
         return {"tree_parent_id": self.user_message, "tree_expected_leaf_id": self.user_message}
@@ -223,18 +223,18 @@ class PendingClaimTests(PendingStoreTestCase):
     def test_unknown_pending_or_conversation_returns_none(self) -> None:
         pending_id = self.save()
         self.assertIsNone(self.claim("tidak-ada"))
-        self.assertIsNone(pending_tool_calls.claim_pending_tool_call("u1", pending_id, conversation_id="tidak-ada"))
+        self.assertIsNone(pending_tool_calls.claim_pending_tool_call(pending_id, conversation_id="tidak-ada"))
 
     def test_finalized_returns_receipt_for_idempotent_retry(self) -> None:
         pending_id = self.save()
         claimed = self.claim(pending_id)
         pending_tool_calls.finalize_pending_tool_call(
-            "u1", self.cid, pending_id, claimed["attempt_id"], self.user_message, {"content": "Jawaban"}, {"message": "Jawaban"}, unread=True)
+            self.cid, pending_id, claimed["attempt_id"], self.user_message, {"content": "Jawaban"}, {"message": "Jawaban"}, unread=True)
         result = self.claim(pending_id)
         self.assertEqual(result["conversation_id"], self.cid)
         self.assertEqual(result["receipt"]["message"], "Jawaban")
-        self.assertEqual(pending_tool_calls.load_pending_receipt("u1", pending_id)["message"], "Jawaban")
-        self.assertIsNone(pending_tool_calls.load_pending_receipt("u1", "tidak-ada"))
+        self.assertEqual(pending_tool_calls.load_pending_receipt(pending_id)["message"], "Jawaban")
+        self.assertIsNone(pending_tool_calls.load_pending_receipt("tidak-ada"))
 
     def test_database_failure_is_not_swallowed_and_never_falls_back_to_delete(self) -> None:
         pending_id = self.save()
@@ -242,7 +242,7 @@ class PendingClaimTests(PendingStoreTestCase):
             with self.assertRaises(pending_tool_calls.PendingResumeCapabilityUnavailable) as raised:
                 self.claim(pending_id)
         self.assertIsInstance(raised.exception.__cause__, RuntimeError)
-        self.assertIsNotNone(pending_tool_calls.load_pending_tool_call("u1", pending_id))
+        self.assertIsNotNone(pending_tool_calls.load_pending_tool_call(pending_id))
 
     def test_lease_seconds_clamped_and_invalid_env_falls_back(self) -> None:
         for raw, expected in (("10", 30), ("900", 900), ("abc", 300)):
@@ -254,11 +254,11 @@ class PendingReleaseFinalizeTests(PendingStoreTestCase):
     """Release dan finalize hanya sah untuk attempt yang sama (fencing lewat attempt_id)."""
 
     def release(self, pending_id: str, attempt_id: str | None) -> bool:
-        return pending_tool_calls.release_pending_tool_call("u1", self.cid, pending_id, attempt_id)
+        return pending_tool_calls.release_pending_tool_call(self.cid, pending_id, attempt_id)
 
     def finalize(self, pending_id: str, attempt_id: str, leaf: str | None = None) -> dict[str, Any]:
         return pending_tool_calls.finalize_pending_tool_call(
-            "u1", self.cid, pending_id, attempt_id, leaf or self.user_message,
+            self.cid, pending_id, attempt_id, leaf or self.user_message,
             {"content": "Jawaban", "parent_id": self.user_message}, {"message": "Jawaban"}, unread=True)
 
     def test_release_without_attempt_does_nothing(self) -> None:
@@ -291,7 +291,7 @@ class PendingReleaseFinalizeTests(PendingStoreTestCase):
         self.assertEqual((message["content"], message["parent_id"]), ("Jawaban", self.user_message))
         self.assertEqual(self.db.row("SELECT active_leaf_id, ai_status FROM conversations WHERE id = ?", (self.cid,)),
                          {"active_leaf_id": message["id"], "ai_status": "idle"})
-        self.assertIsNone(pending_tool_calls.load_pending_tool_call("u1", pending_id))
+        self.assertIsNone(pending_tool_calls.load_pending_tool_call(pending_id))
         self.assertEqual(result["receipt"], {"message": "Jawaban", "message_id": message["id"]})
 
     def test_finalize_with_stale_attempt_is_stale_and_changes_nothing(self) -> None:
@@ -300,7 +300,7 @@ class PendingReleaseFinalizeTests(PendingStoreTestCase):
         self.assertEqual(self.finalize(pending_id, "attempt-lain")["outcome"], "stale")
         self.assertEqual(self.finalize(pending_id, "attempt-lain", leaf="lain")["outcome"], "stale")
         self.assertEqual(self.db.scalar("SELECT count(*) FROM messages WHERE role = 'assistant'"), 0)
-        self.assertIsNotNone(pending_tool_calls.load_pending_tool_call("u1", pending_id))
+        self.assertIsNotNone(pending_tool_calls.load_pending_tool_call(pending_id))
 
     def test_finalize_failure_is_capability_unavailable(self) -> None:
         with mock.patch.object(pending_tool_calls.rpc, "pending_tool_call_finalize", side_effect=RuntimeError("timeout")):
@@ -329,7 +329,7 @@ class PendingSaveAndDeleteTests(PendingStoreTestCase):
             self.save(expected_pending_id=old_id, attempt_id="attempt-lain")
         new_id = self.save(expected_pending_id=old_id, attempt_id=claimed["attempt_id"])
         self.assertNotEqual(new_id, old_id)
-        self.assertIsNone(pending_tool_calls.load_pending_tool_call("u1", old_id))
+        self.assertIsNone(pending_tool_calls.load_pending_tool_call(old_id))
 
     def test_save_for_moved_leaf_is_rejected(self) -> None:
         self.state["tree_expected_leaf_id"] = "daun-lama"
@@ -343,14 +343,14 @@ class PendingSaveAndDeleteTests(PendingStoreTestCase):
 
     def test_load_and_delete(self) -> None:
         pending_id = self.save()
-        loaded = pending_tool_calls.load_pending_tool_call("u1", pending_id)
+        loaded = pending_tool_calls.load_pending_tool_call(pending_id)
         self.assertEqual((loaded["id"], loaded["conversation_id"], loaded["tool_name"]), (pending_id, self.cid, "ask_user_question"))
-        conversation_row = pending_tool_calls.load_conversation_pending_question("u1", self.cid)
+        conversation_row = pending_tool_calls.load_conversation_pending_question(self.cid)
         self.assertEqual((conversation_row["id"], conversation_row["status"]), (pending_id, "pending"))
         self.assertNotIn("attempt_id", conversation_row)
-        pending_tool_calls.delete_pending_tool_call("u1", pending_id)
-        self.assertIsNone(pending_tool_calls.load_pending_tool_call("u1", pending_id))
-        self.assertIsNone(pending_tool_calls.load_conversation_pending_question("u1", self.cid))
+        pending_tool_calls.delete_pending_tool_call(pending_id)
+        self.assertIsNone(pending_tool_calls.load_pending_tool_call(pending_id))
+        self.assertIsNone(pending_tool_calls.load_conversation_pending_question(self.cid))
 
 
 class AskUserResponseEndpointTests(unittest.TestCase):
@@ -394,7 +394,7 @@ class AskUserResponseEndpointTests(unittest.TestCase):
         response = self.client.post("/api/chat/ask-user-response", json=self.body)
         self.assertEqual(response.status_code, 404)
         self.assertEqual(response.json()["detail"], "Pertanyaan ini tidak ditemukan atau sudah tidak berlaku.")
-        self.load.assert_called_once_with("local", "p1")
+        self.load.assert_called_once_with("p1")
         self.claim.assert_not_called()
         self.conversation.assert_not_called()
         self.resume.assert_not_called()
@@ -403,7 +403,7 @@ class AskUserResponseEndpointTests(unittest.TestCase):
         self.claim.side_effect = lambda *a, **k: None
         response = self.client.post("/api/chat/ask-user-response", json=self.body)
         self.assertEqual(response.status_code, 404)
-        self.claim.assert_called_once_with("local", "p1", conversation_id="c1")
+        self.claim.assert_called_once_with("p1", conversation_id="c1")
         self.resume.assert_not_called()
 
     def test_claim_in_progress_returns_409(self) -> None:
@@ -435,7 +435,7 @@ class AskUserResponseEndpointTests(unittest.TestCase):
             response = self.client.post("/api/chat/ask-user-response", json=self.body)
         self.assertEqual(response.status_code, 200)
         self.assertEqual(self.frames(response)[-1]["type"], "error")
-        self.release.assert_called_once_with("local", "c1", "p1", "a1")
+        self.release.assert_called_once_with("c1", "p1", "a1")
         # The failure is injected at the transactional finalizer itself; the
         # fixture-level mock is deliberately bypassed by this test.
         self.finalize.assert_not_called()
@@ -450,7 +450,7 @@ class AskUserResponseEndpointTests(unittest.TestCase):
         deadline = time.monotonic() + 2
         while not self.release.called and time.monotonic() < deadline:
             time.sleep(0.01)
-        self.release.assert_called_once_with("local", "c1", "p1", "a1")
+        self.release.assert_called_once_with("c1", "p1", "a1")
         self.finalize.assert_not_called()
 
     def test_invalid_model_returns_400_without_resume(self) -> None:
@@ -480,7 +480,7 @@ class AskUserResponseEndpointTests(unittest.TestCase):
         self.conversation.side_effect = HTTPException(status_code=404, detail="Percakapan tidak ditemukan.")
         response = self.client.post("/api/chat/ask-user-response", json=self.body)
         self.assertEqual(response.status_code, 404)
-        self.conversation.assert_called_once_with(conversation_id="c1", user_id="local")
+        self.conversation.assert_called_once_with(conversation_id="c1")
         self.resume.assert_not_called()
 
     def test_empty_conversation_never_creates_a_conversation(self) -> None:
@@ -497,7 +497,7 @@ class AskUserResponseEndpointTests(unittest.TestCase):
         response = self.client.post("/api/chat/ask-user-response", json=self.body)
         self.assertEqual(response.status_code, 200)
         self.assertTrue(response.headers["content-type"].startswith("text/event-stream"))
-        self.conversation.assert_called_once_with(conversation_id="c1", user_id="local")
+        self.conversation.assert_called_once_with(conversation_id="c1")
         self.resume.assert_called_once()
         state = self.resume.call_args.kwargs["resumable_state"]
         self.assertIsNot(state, original_state)
@@ -517,7 +517,7 @@ class AskUserResponseEndpointTests(unittest.TestCase):
         second = self.client.post("/api/chat/ask-user-response", json=self.body)
         self.assertEqual(first.status_code, 200)
         self.assertEqual(second.status_code, 404)
-        self.assertEqual(self.claim.call_args_list, [mock.call("local", "p1", conversation_id="c1"), mock.call("local", "p1", conversation_id="c1")])
+        self.assertEqual(self.claim.call_args_list, [mock.call("p1", conversation_id="c1"), mock.call("p1", conversation_id="c1")])
         # Kepemilikan dicek sebelum klaim, jadi request kedua juga memeriksanya.
         self.assertEqual(self.conversation.call_count, 2)
         self.resume.assert_called_once()

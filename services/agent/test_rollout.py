@@ -21,7 +21,7 @@ import quality_gate
 import rollout
 from account_memory import AccountMemory, preferences_block_for
 from response_segments import build_segments, negotiate_protocol, segments_for_row, validate_persistable
-from test_account_memory import USER_A, FakeStore
+from test_account_memory import FakeStore
 
 
 def in_context(fn):
@@ -47,40 +47,27 @@ class CohortTests(unittest.TestCase):
             self.assertEqual(rollout.protocol_cap(), 1)
             self.assertTrue(rollout.snapshot()["foundation_lock"])
             self.assertEqual(rollout.snapshot()["release_stage"], "foundation")
-            self.assertEqual(rollout.cohort_for("u1"), rollout.COHORT_LEGACY)
+            self.assertEqual(rollout.cohort_for(), rollout.COHORT_LEGACY)
 
     def test_invalid_mode_falls_back_to_off(self):
         with mock.patch.dict(os.environ, {"AI_CANARY_MODE": "yolo"}):
             self.assertEqual(rollout.mode(), "off")
 
-    def test_allowlist(self):
-        with mock.patch.dict(os.environ, {"AI_CANARY_MODE": "allowlist", "AI_CANARY_USER_IDS": " u1 , u2 "}):
-            self.assertEqual(rollout.cohort_for("u1"), "canary")
-            self.assertEqual(rollout.cohort_for("u2"), "canary")
-            self.assertEqual(rollout.cohort_for("u3"), "legacy")
-            self.assertEqual(rollout.cohort_for(None), "legacy")
+    def test_removed_per_user_modes_fall_back_to_off(self):
+        for value in ("allowlist", "percent"):
+            with mock.patch.dict(os.environ, {"AI_CANARY_MODE": value}):
+                self.assertEqual(rollout.mode(), "off")
+                self.assertEqual(rollout.cohort_for(), "legacy")
 
-    def test_percent_is_stable_and_roughly_proportional(self):
-        with mock.patch.dict(os.environ, {"AI_CANARY_MODE": "percent", "AI_CANARY_PERCENT": "20"}):
-            users = [f"user-{i}" for i in range(2000)]
-            first = [rollout.cohort_for(u) for u in users]
-            self.assertEqual(first, [rollout.cohort_for(u) for u in users])  # stabil
-            share = first.count("canary") / len(users)
-            self.assertTrue(0.15 <= share <= 0.25, share)
-        with mock.patch.dict(os.environ, {"AI_CANARY_MODE": "percent", "AI_CANARY_PERCENT": "0"}):
-            self.assertEqual(rollout.cohort_for("user-1"), "legacy")
-        with mock.patch.dict(os.environ, {"AI_CANARY_MODE": "percent", "AI_CANARY_PERCENT": "100"}):
-            self.assertEqual(rollout.cohort_for("user-1"), "canary")
-
-    def test_all_mode_and_no_user(self):
+    def test_all_mode(self):
         with mock.patch.dict(os.environ, {"AI_CANARY_MODE": "all"}):
-            self.assertEqual(rollout.cohort_for(None), "canary")
+            self.assertEqual(rollout.cohort_for(), "canary")
 
-    def test_snapshot_exposes_no_user_ids_or_secrets(self):
-        with mock.patch.dict(os.environ, {"AI_CANARY_MODE": "allowlist", "AI_CANARY_USER_IDS": "secret-user-id"}):
-            text = json.dumps(rollout.snapshot())
-            self.assertNotIn("secret-user-id", text)
-            self.assertEqual(rollout.snapshot()["canary_allowlist_size"], 1)
+    def test_snapshot_exposes_mode_without_user_data(self):
+        with mock.patch.dict(os.environ, {"AI_CANARY_MODE": "all"}):
+            snapshot = rollout.snapshot()
+            self.assertEqual(snapshot["canary_mode"], "all")
+            self.assertNotIn("canary_allowlist_size", snapshot)
 
 
 class LegacyCohortBehaviourTests(unittest.TestCase):
@@ -89,7 +76,7 @@ class LegacyCohortBehaviourTests(unittest.TestCase):
     def test_every_new_behaviour_is_off_for_legacy_requests(self):
         def check():
             with mock.patch.dict(os.environ, {"AI_CANARY_MODE": "off"}):
-                rollout.begin_request("u1")
+                rollout.begin_request()
                 self.assertTrue(rollout.is_legacy_request())
                 self.assertEqual(model_registry.routing_mode(), "legacy")
                 self.assertFalse(quality_gate.gate_enabled("calculation"))
@@ -103,8 +90,8 @@ class LegacyCohortBehaviourTests(unittest.TestCase):
 
     def test_every_new_behaviour_is_on_for_canary_requests(self):
         def check():
-            with mock.patch.dict(os.environ, {"AI_CANARY_MODE": "allowlist", "AI_CANARY_USER_IDS": "u1"}):
-                self.assertEqual(rollout.begin_request("u1"), "canary")
+            with mock.patch.dict(os.environ, {"AI_CANARY_MODE": "all"}):
+                self.assertEqual(rollout.begin_request(), "canary")
                 self.assertFalse(rollout.is_legacy_request())
                 self.assertEqual(model_registry.routing_mode(), "registry")
                 self.assertTrue(quality_gate.gate_enabled("calculation"))
@@ -118,10 +105,11 @@ class LegacyCohortBehaviourTests(unittest.TestCase):
 
     def test_context_does_not_leak_between_requests(self):
         def check():
-            with mock.patch.dict(os.environ, {"AI_CANARY_MODE": "allowlist", "AI_CANARY_USER_IDS": "u1"}):
-                rollout.begin_request("u2")
+            with mock.patch.dict(os.environ, {"AI_CANARY_MODE": "off"}):
+                rollout.begin_request()
                 self.assertTrue(rollout.is_legacy_request())
-                rollout.begin_request("u1")
+            with mock.patch.dict(os.environ, {"AI_CANARY_MODE": "all"}):
+                rollout.begin_request()
                 self.assertFalse(rollout.is_legacy_request())
 
         in_context(check)
@@ -130,7 +118,7 @@ class LegacyCohortBehaviourTests(unittest.TestCase):
     def test_per_feature_flags_still_apply_on_top_of_the_cohort(self):
         def check():
             with mock.patch.dict(os.environ, {"AI_CANARY_MODE": "all", "AI_QUALITY_GATE": "off", "AI_ACCOUNT_MEMORY": "off"}):
-                rollout.begin_request("u1")
+                rollout.begin_request()
                 self.assertFalse(quality_gate.gate_enabled("calculation"))
                 self.assertFalse(account_memory.enabled())
                 self.assertTrue(file_extraction.enabled())
@@ -164,15 +152,15 @@ class RollbackDrillTests(unittest.TestCase):
     def test_memory_rollback_keeps_data_but_stops_reads_and_writes(self):
         store = FakeStore()
         memory = AccountMemory(store)
-        memory.set(USER_A, "tone", "formal")
+        memory.set("tone", "formal")
         with mock.patch.dict(os.environ, {"AI_ACCOUNT_MEMORY": "off"}):
-            self.assertEqual(preferences_block_for(USER_A, memory), "")  # tidak dibaca ke prompt
-            self.assertEqual(memory.auto_save(USER_A, "Mulai sekarang jawab singkat"), [])  # tidak menulis
-            self.assertEqual(store.rows[(USER_A, "tone")]["preference_value"], "formal")  # data dipertahankan
-            self.assertEqual(memory.list(USER_A)[0]["value"], "formal")  # pengguna tetap dapat melihat/menghapus
-            self.assertTrue(memory.delete(USER_A, "tone"))
+            self.assertEqual(preferences_block_for(memory), "")  # tidak dibaca ke prompt
+            self.assertEqual(memory.auto_save("Mulai sekarang jawab singkat"), [])  # tidak menulis
+            self.assertEqual(store.rows["tone"]["preference_value"], "formal")  # data dipertahankan
+            self.assertEqual(memory.list()[0]["value"], "formal")  # pengguna tetap dapat melihat/menghapus
+            self.assertTrue(memory.delete("tone"))
         with mock.patch.dict(os.environ, {"AI_ACCOUNT_MEMORY": "on"}):
-            self.assertEqual(memory.active_values(USER_A), {})
+            self.assertEqual(memory.active_values(), {})
 
     def test_router_rollback_restores_legacy_model_choice(self):
         with mock.patch.dict(os.environ, {"AI_ROUTING_MODE": "legacy", "AI_CANARY_MODE": "all"}):
@@ -184,7 +172,7 @@ class RollbackDrillTests(unittest.TestCase):
         def check():
             env = {"AI_CANARY_MODE": "all", "AI_ROUTING_MODE": "legacy"}
             with mock.patch.dict(os.environ, env):
-                rollout.begin_request("u1")
+                rollout.begin_request()
                 self.assertEqual(model_registry.routing_mode(), "legacy")
                 self.assertEqual(negotiate_protocol("2"), 2)  # protokol belum dimatikan
                 self.assertTrue(account_memory.enabled())  # memory belum dimatikan
@@ -239,14 +227,14 @@ class HttpEndpointTests(unittest.TestCase):
         frames = [json.loads(line[5:]) for line in response.text.splitlines() if line.startswith("data:")]
         return response.status_code, frames, saved
 
-    def test_canary_user_with_v2_header_gets_segments(self):
-        status, frames, saved = self.request({"AI_CANARY_MODE": "allowlist", "AI_CANARY_USER_IDS": "local"}, "2")
+    def test_canary_mode_with_v2_header_gets_segments(self):
+        status, frames, saved = self.request({"AI_CANARY_MODE": "all"}, "2")
         self.assertEqual(status, 200)
         self.assertEqual(frames[-1]["type"], "response_done")
         self.assertEqual(saved["response_protocol_version"], 2)
 
-    def test_non_canary_user_gets_legacy_even_with_v2_header(self):
-        status, frames, saved = self.request({"AI_CANARY_MODE": "allowlist", "AI_CANARY_USER_IDS": "someone-else"}, "2")
+    def test_off_mode_gets_legacy_even_with_v2_header(self):
+        status, frames, saved = self.request({"AI_CANARY_MODE": "off"}, "2")
         self.assertEqual(status, 200)
         self.assertEqual(frames[-1]["type"], "done")
         self.assertNotIn("segment_start", [f["type"] for f in frames])
@@ -270,12 +258,11 @@ class HttpEndpointTests(unittest.TestCase):
         import main
         from fastapi.testclient import TestClient
 
-        with mock.patch.dict(os.environ, {"RENDER_GIT_COMMIT": "abc123", "AI_CANARY_MODE": "allowlist", "AI_CANARY_USER_IDS": "hidden"}):
+        with mock.patch.dict(os.environ, {"RENDER_GIT_COMMIT": "abc123", "AI_CANARY_MODE": "all"}):
             body = TestClient(main.app).get("/health").json()
         self.assertEqual(body["status"], "healthy")
         self.assertEqual(body["build"]["commit"], "abc123")
-        self.assertEqual(body["rollout"]["canary_mode"], "allowlist")
-        self.assertNotIn("hidden", json.dumps(body))
+        self.assertEqual(body["rollout"]["canary_mode"], "all")
 
 
 if __name__ == "__main__":

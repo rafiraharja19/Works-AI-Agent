@@ -6,7 +6,6 @@ from chat_pipeline.stream_response import (
     _prepare_chat_stream,
     _stream_chat_response,
 )
-from config import LOCAL_USER
 from fastapi import APIRouter
 from fastapi import File, Form, Header, UploadFile
 from fastapi.responses import StreamingResponse
@@ -59,7 +58,6 @@ async def chat_stream(
         user_name=user_name,
         repair_hint=repair_hint,
         x_response_protocol=x_response_protocol,
-        current_user=LOCAL_USER,
         regenerate_of=regenerate_of,
         edit_of=edit_of,
         side_chat_of=side_chat_of,

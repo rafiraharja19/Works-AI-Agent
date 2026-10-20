@@ -40,7 +40,7 @@ class FakeStore:
     def __init__(self, data=None, error=None):
         self.data, self.error, self.calls = data or [], error, 0
 
-    def recent_user_messages(self, user_id):
+    def recent_user_messages(self):
         self.calls += 1
         if self.error:
             raise self.error
@@ -51,7 +51,7 @@ class FakeMemory:
     def __init__(self, values=None):
         self.values = values or {}
 
-    def active_values(self, user_id):
+    def active_values(self):
         return self.values
 
 
@@ -96,30 +96,29 @@ class PrefersBriefForUserTests(unittest.TestCase):
 
     def test_explicit_preference_wins_over_history(self):
         store = FakeStore(habit_rows())
-        self.assertTrue(rh.prefers_brief_for_user("u1", memory=FakeMemory({"response_length": "brief"}), store=FakeStore([])))
+        self.assertTrue(rh.prefers_brief_for_user(memory=FakeMemory({"response_length": "brief"}), store=FakeStore([])))
         rh.clear_cache()
-        self.assertFalse(rh.prefers_brief_for_user("u1", memory=FakeMemory({"response_length": "detailed"}), store=store))
+        self.assertFalse(rh.prefers_brief_for_user(memory=FakeMemory({"response_length": "detailed"}), store=store))
         self.assertEqual(store.calls, 0)
 
     def test_history_habit_is_used_without_explicit_preference(self):
-        self.assertTrue(rh.prefers_brief_for_user("u1", memory=FakeMemory(), store=FakeStore(habit_rows())))
+        self.assertTrue(rh.prefers_brief_for_user(memory=FakeMemory(), store=FakeStore(habit_rows())))
 
     def test_cache_avoids_second_store_call(self):
         store = FakeStore(habit_rows())
         clock = [1000.0]
-        rh.prefers_brief_for_user("u1", memory=FakeMemory(), store=store, now=lambda: clock[0])
-        rh.prefers_brief_for_user("u1", memory=FakeMemory(), store=store, now=lambda: clock[0] + 10)
+        rh.prefers_brief_for_user(memory=FakeMemory(), store=store, now=lambda: clock[0])
+        rh.prefers_brief_for_user(memory=FakeMemory(), store=store, now=lambda: clock[0] + 10)
         self.assertEqual(store.calls, 1)
-        rh.prefers_brief_for_user("u1", memory=FakeMemory(), store=store, now=lambda: clock[0] + rh.CACHE_TTL_SECONDS + 1)
+        rh.prefers_brief_for_user(memory=FakeMemory(), store=store, now=lambda: clock[0] + rh.CACHE_TTL_SECONDS + 1)
         self.assertEqual(store.calls, 2)
 
     def test_store_failure_means_no_habit(self):
-        self.assertFalse(rh.prefers_brief_for_user("u1", memory=FakeMemory(), store=FakeStore(error=RuntimeError("db"))))
+        self.assertFalse(rh.prefers_brief_for_user(memory=FakeMemory(), store=FakeStore(error=RuntimeError("db"))))
 
-    def test_flag_off_and_missing_user(self):
+    def test_flag_off(self):
         with mock.patch.dict(os.environ, {rh.FLAG_ENV: "off"}):
-            self.assertFalse(rh.prefers_brief_for_user("u1", memory=FakeMemory(), store=FakeStore(habit_rows())))
-        self.assertFalse(rh.prefers_brief_for_user(None, memory=FakeMemory(), store=FakeStore(habit_rows())))
+            self.assertFalse(rh.prefers_brief_for_user(memory=FakeMemory(), store=FakeStore(habit_rows())))
 
 
 class RichHabitTests(unittest.TestCase):
@@ -160,14 +159,14 @@ class RichHabitTests(unittest.TestCase):
     def test_legacy_and_rich_cache_entries_are_isolated(self):
         store = FakeStore(habit_rows())
         with mock.patch.dict(os.environ, {"AI_DEPTH_POLICY": "legacy"}):
-            self.assertTrue(rh.prefers_brief_for_user("same-user", memory=FakeMemory(), store=store, now=lambda: 1000))
-        self.assertFalse(rh.prefers_brief_for_user("same-user", memory=FakeMemory(), store=store, now=lambda: 1001))
-        self.assertFalse(rh.prefers_brief_for_user("same-user", memory=FakeMemory(), store=store, now=lambda: 1002))
+            self.assertTrue(rh.prefers_brief_for_user(memory=FakeMemory(), store=store, now=lambda: 1000))
+        self.assertFalse(rh.prefers_brief_for_user(memory=FakeMemory(), store=store, now=lambda: 1001))
+        self.assertFalse(rh.prefers_brief_for_user(memory=FakeMemory(), store=store, now=lambda: 1002))
         self.assertEqual(store.calls, 2)
 
     def test_explicit_preference_is_resolved_without_history_io(self):
         store = FakeStore(error=AssertionError("history must not be fetched"))
-        self.assertTrue(rh.prefers_brief_for_user("u-rich", memory=FakeMemory({"response_length": "brief"}), store=store))
+        self.assertTrue(rh.prefers_brief_for_user(memory=FakeMemory({"response_length": "brief"}), store=store))
         self.assertEqual(store.calls, 0)
 
 
@@ -188,7 +187,7 @@ class SqliteHabitStoreTests(unittest.TestCase):
         return self.db.insert("messages", {"conversation_id": conversation_id, "role": role, "content": content, "created_at": at})
 
     def test_empty_database_has_no_history(self):
-        self.assertEqual(rh.SqliteHabitStore().recent_user_messages("u1"), [])
+        self.assertEqual(rh.SqliteHabitStore().recent_user_messages(), [])
 
     def test_only_user_messages_newest_first_across_recent_conversations(self):
         old = self.conversation("2026-10-01T00:00:00.000000+00:00")
@@ -196,20 +195,20 @@ class SqliteHabitStoreTests(unittest.TestCase):
         self.say(old, "user", "lama", "2026-10-01T00:00:01.000000+00:00")
         self.say(new, "user", "baru", "2026-10-02T00:00:01.000000+00:00")
         self.say(new, "assistant", "jawab", "2026-10-02T00:00:02.000000+00:00")
-        found = rh.SqliteHabitStore().recent_user_messages("u1")
+        found = rh.SqliteHabitStore().recent_user_messages()
         self.assertEqual([(r["conversation_id"], r["text"]) for r in found], [(new, "baru"), (old, "lama")])
 
     def test_windows_limit_conversations_and_messages(self):
         for index in range(rh.WINDOW_CONVERSATIONS + 3):
             cid = self.conversation(f"2026-10-{index + 1:02d}T00:00:00.000000+00:00")
             self.say(cid, "user", f"pesan {index}", f"2026-10-{index + 1:02d}T00:00:01.000000+00:00")
-        found = rh.SqliteHabitStore().recent_user_messages("u1")
+        found = rh.SqliteHabitStore().recent_user_messages()
         self.assertEqual(len(found), rh.WINDOW_CONVERSATIONS)
         self.assertEqual(found[0]["text"], f"pesan {rh.WINDOW_CONVERSATIONS + 2}")
         cid = self.conversation("2026-11-01T00:00:00.000000+00:00")
         for index in range(rh.WINDOW_MESSAGES + 5):
             self.say(cid, "user", f"x{index}", f"2026-11-01T00:{index // 60:02d}:{index % 60:02d}.000000+00:00")
-        self.assertEqual(len(rh.SqliteHabitStore().recent_user_messages("u1")), rh.WINDOW_MESSAGES)
+        self.assertEqual(len(rh.SqliteHabitStore().recent_user_messages()), rh.WINDOW_MESSAGES)
 
     def test_default_store_detects_a_brief_habit_end_to_end(self):
         for index, conversation_at in enumerate(("2026-10-01", "2026-10-02", "2026-10-03")):
@@ -218,7 +217,7 @@ class SqliteHabitStoreTests(unittest.TestCase):
                 self.say(cid, "user", text, f"{conversation_at}T00:00:{turn + 1:02d}.000000+00:00")
         rh.clear_cache()
         self.addCleanup(rh.clear_cache)
-        self.assertTrue(rh.prefers_brief_for_user("u1", memory=FakeMemory()))
+        self.assertTrue(rh.prefers_brief_for_user(memory=FakeMemory()))
 
 
 _depth_legacy_patch = mock.patch.dict(os.environ, {"AI_DEPTH_POLICY": "legacy"})

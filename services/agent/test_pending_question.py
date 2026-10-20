@@ -108,11 +108,11 @@ class PendingQuestionMetadataTests(unittest.TestCase):
         db.insert("pending_tool_calls", {
             "id": "p1", "conversation_id": conversation, "tool_name": "ask_user_question",
             "state": state, "questions": self.row["questions"]})
-        row = pending.load_conversation_pending_question("owner", conversation)
+        row = pending.load_conversation_pending_question(conversation)
         self.assertEqual((row["id"], row["conversation_id"], row["status"]), ("p1", conversation, "pending"))
         self.assertEqual(row["questions"], self.row["questions"])
         self.assertNotIn("attempt_id", row)
-        self.assertIsNone(pending.load_conversation_pending_question("owner", other))
+        self.assertIsNone(pending.load_conversation_pending_question(other))
         self.assertEqual(db.scalar("SELECT count(*) FROM pending_tool_calls"), 1)  # membaca tidak menulis/menghapus
 
 
@@ -149,7 +149,7 @@ class PendingQuestionEndpointTests(unittest.TestCase):
             self.assertEqual(response.status_code, 200)
             self.assertEqual(response.json()["conversation_id"], "c1")
             self.assertEqual(response.json()["pending_question"] is None, row is None)
-            load.assert_called_once_with("local", "c1")
+            load.assert_called_once_with("c1")
 
 
 class PendingQuestionResumeTests(unittest.TestCase):
@@ -161,7 +161,7 @@ class PendingQuestionResumeTests(unittest.TestCase):
              mock.patch.object(resume, "claim_pending_tool_call", self.claim), \
              mock.patch("tree_mode.enabled", return_value=tree):
             body = AskUserQuestionResponseRequest(pending_id="p1", answers=[{"question": "Jadwal?", "selected": ["Pagi"]}])
-            return resume._prepare_ask_user_response(body, {"user_id": "local"})
+            return resume._prepare_ask_user_response(body)
 
     def test_leaf_changed_before_resume_rejects_before_claim(self):
         with self.assertRaises(HTTPException) as error:
@@ -179,7 +179,7 @@ class PendingQuestionResumeTests(unittest.TestCase):
         result = self.prepare()
         self.assertEqual(result["state"]["tree_expected_leaf_id"], "a1")
         self.claim.assert_called_once_with(
-            "local", "p1", conversation_id="c1",
+            "p1", conversation_id="c1",
             expected_tree={"conversation_id": "c1", "tree_parent_id": "u1", "tree_expected_leaf_id": "a1"},
         )
 
@@ -201,18 +201,18 @@ class BindingClaimTests(unittest.TestCase):
         self.user = db.insert("messages", {"conversation_id": self.conversation, "role": "user", "content": "q"})["id"]
         db.execute("UPDATE conversations SET active_leaf_id = ? WHERE id = ?", (self.user, self.conversation))
         state = {**valid_state(), "tree_parent_id": self.user, "tree_expected_leaf_id": self.user}
-        self.pending_id = pending.save_pending_tool_call("owner", self.conversation, "ask_user_question", state)
+        self.pending_id = pending.save_pending_tool_call(self.conversation, "ask_user_question", state)
 
     def test_claim_uses_tree_binding(self):
         expected = {"conversation_id": self.conversation, "tree_parent_id": self.user, "tree_expected_leaf_id": self.user}
-        claimed = pending.claim_pending_tool_call("owner", self.pending_id, conversation_id=self.conversation, expected_tree=expected)
+        claimed = pending.claim_pending_tool_call(self.pending_id, conversation_id=self.conversation, expected_tree=expected)
         self.assertTrue(claimed["attempt_id"])
 
     def test_branch_change_is_not_mutated_by_python(self):
         expected = {"conversation_id": self.conversation, "tree_parent_id": "lain", "tree_expected_leaf_id": self.user}
         with self.assertRaises(pending.PendingBranchChanged):
-            pending.claim_pending_tool_call("owner", self.pending_id, conversation_id=self.conversation, expected_tree=expected)
-        self.assertIsNotNone(pending.load_pending_tool_call("owner", self.pending_id))
+            pending.claim_pending_tool_call(self.pending_id, conversation_id=self.conversation, expected_tree=expected)
+        self.assertIsNotNone(pending.load_pending_tool_call(self.pending_id))
 
 
 if __name__ == "__main__":

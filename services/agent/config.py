@@ -11,16 +11,6 @@ load_dotenv()
 
 
 # =========================
-# Pengguna tunggal (aplikasi lokal)
-# =========================
-
-# Works dipakai satu orang tanpa login. Banyak fungsi masih menerima parameter `user_id`
-# (sisa desain multi-pengguna); nilainya selalu ini sampai parameter itu dihapus bertahap.
-LOCAL_USER_ID = "local"
-LOCAL_USER = {"user_id": LOCAL_USER_ID, "email": None, "roles": []}
-
-
-# =========================
 # Gemini
 # =========================
 

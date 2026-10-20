@@ -4,7 +4,6 @@ import asyncio
 
 import side_chat
 from conversations import get_owned_message
-from config import LOCAL_USER_ID
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 from store import db
@@ -19,16 +18,15 @@ class SideChatPinRequest(BaseModel):
     messages: list[dict]
 
 
-def _owned_conversation(conversation_id: str, user_id: str) -> None:
+def _owned_conversation(conversation_id: str) -> None:
     if db.row("SELECT id FROM conversations WHERE id = ?", (conversation_id,)) is None:
         raise HTTPException(status_code=404, detail=_NOT_FOUND)
 
 
 @router.get("/api/conversations/{conversation_id}/side-chat")
 async def read_side_chat(conversation_id: str) -> dict:
-    user_id = LOCAL_USER_ID
-    await asyncio.to_thread(_owned_conversation, conversation_id, user_id)
-    pin = await asyncio.to_thread(side_chat.get_pin, user_id, conversation_id)
+    await asyncio.to_thread(_owned_conversation, conversation_id)
+    pin = await asyncio.to_thread(side_chat.get_pin, conversation_id)
     return {"side_chat": pin}
 
 
@@ -37,22 +35,20 @@ async def pin_side_chat(
     conversation_id: str,
     body: SideChatPinRequest,
 ) -> dict:
-    user_id = LOCAL_USER_ID
     try:
         messages = side_chat.validate_pin_messages(body.messages)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from None
     # Anchor harus pesan asisten milik percakapan ini (juga memeriksa kepemilikan percakapan).
-    anchor = await asyncio.to_thread(get_owned_message, conversation_id, body.anchor_message_id, user_id)
+    anchor = await asyncio.to_thread(get_owned_message, conversation_id, body.anchor_message_id)
     if anchor.get("role") != "assistant":
         raise HTTPException(status_code=422, detail="anchor_message_id harus menunjuk jawaban asisten.")
-    pin = await asyncio.to_thread(side_chat.put_pin, user_id, conversation_id, body.anchor_message_id, messages)
+    pin = await asyncio.to_thread(side_chat.put_pin, conversation_id, body.anchor_message_id, messages)
     return {"side_chat": pin}
 
 
 @router.delete("/api/conversations/{conversation_id}/side-chat")
 async def unpin_side_chat(conversation_id: str) -> dict:
-    user_id = LOCAL_USER_ID
-    await asyncio.to_thread(_owned_conversation, conversation_id, user_id)
-    await asyncio.to_thread(side_chat.delete_pin, user_id, conversation_id)
+    await asyncio.to_thread(_owned_conversation, conversation_id)
+    await asyncio.to_thread(side_chat.delete_pin, conversation_id)
     return {"deleted": True}

@@ -33,11 +33,9 @@ MAX_MESSAGE_CHARS = 400
 MAX_PREFERENCES_PER_USER = 30
 CACHE_TTL_ENV = "ACCOUNT_MEMORY_CACHE_TTL_SECONDS"
 DEFAULT_CACHE_TTL_SECONDS = 60.0
-MAX_CACHED_USERS = 10_000
-
-# Cache blok prompt per pengguna (Phase 268): menghemat satu query sinkron per pesan chat. Ditulis-tembus: setiap
-# penulisan lewat AccountMemory (set/delete/undo) membuang entri pengguna itu, jadi basi hanya mungkin lintas proses (<= TTL).
-_block_cache: dict[str, tuple[float, str]] = {}
+# Cache blok prompt (Phase 268): menghemat satu query sinkron per pesan chat. Ditulis-tembus: setiap penulisan lewat
+# AccountMemory (set/delete/undo) membuang entri, jadi basi hanya mungkin lintas proses (<= TTL).
+_block_cache: Optional[tuple[float, str]] = None
 _block_cache_lock = threading.Lock()
 
 
@@ -50,35 +48,28 @@ def _cache_ttl_seconds() -> float:
     return min(max(value, 0.0), 3600.0)
 
 
-def invalidate_preferences_cache(user_id: Optional[str] = None) -> None:
-    """Buang cache blok preferensi satu pengguna (atau semuanya bila ``user_id`` kosong)."""
+def invalidate_preferences_cache() -> None:
+    """Buang cache blok preferensi."""
+    global _block_cache
     with _block_cache_lock:
-        if user_id is None:
-            _block_cache.clear()
-        else:
-            _block_cache.pop(user_id, None)
+        _block_cache = None
 
 
-def _cache_get(user_id: str) -> Optional[str]:
+def _cache_get() -> Optional[str]:
+    global _block_cache
     with _block_cache_lock:
-        entry = _block_cache.get(user_id)
-        if entry is None:
+        if _block_cache is None:
             return None
-        if entry[0] <= time.monotonic():
-            del _block_cache[user_id]
+        if _block_cache[0] <= time.monotonic():
+            _block_cache = None
             return None
-        return entry[1]
+        return _block_cache[1]
 
 
-def _cache_put(user_id: str, block: str, ttl: float) -> None:
-    now = time.monotonic()
+def _cache_put(block: str, ttl: float) -> None:
+    global _block_cache
     with _block_cache_lock:
-        if user_id not in _block_cache and len(_block_cache) >= MAX_CACHED_USERS:
-            for key in [key for key, (expires, _) in _block_cache.items() if expires <= now]:
-                del _block_cache[key]
-            while len(_block_cache) >= MAX_CACHED_USERS:
-                del _block_cache[next(iter(_block_cache))]
-        _block_cache[user_id] = (now + ttl, block)
+        _block_cache = (time.monotonic() + ttl, block)
 
 
 class PreferenceError(ValueError):
@@ -255,25 +246,24 @@ def detect_preferences(message: str) -> list[Candidate]:
 # ------------------------------------------------------------------
 
 class Store(Protocol):
-    def list(self, user_id: str) -> list[dict]: ...
-    def get(self, user_id: str, key: str) -> Optional[dict]: ...
-    def upsert(self, user_id: str, key: str, value: str, version: int, source_conversation_id: Optional[str], source_message_id: Optional[str]) -> dict: ...
-    def delete(self, user_id: str, key: str) -> bool: ...
-    def owns_conversation(self, user_id: str, conversation_id: str) -> bool: ...
-    def owns_message(self, user_id: str, conversation_id: str, message_id: str) -> bool: ...
+    def list(self) -> list[dict]: ...
+    def get(self, key: str) -> Optional[dict]: ...
+    def upsert(self, key: str, value: str, version: int, source_conversation_id: Optional[str], source_message_id: Optional[str]) -> dict: ...
+    def delete(self, key: str) -> bool: ...
+    def owns_conversation(self, conversation_id: str) -> bool: ...
+    def owns_message(self, conversation_id: str, message_id: str) -> bool: ...
 
 
 class SqliteStore:
-    """Akses tabel ``account_preferences`` di SQLite lokal. ``user_id`` diterima untuk kontrak ``Store`` tetapi diabaikan
-    (satu pengguna); ``owns_*`` kini berarti "ada di database"."""
+    """Akses tabel ``account_preferences`` di SQLite lokal. Satu pengguna; ``owns_*`` berarti "ada di database"."""
 
-    def list(self, user_id: str) -> list[dict]:
+    def list(self) -> list[dict]:
         return db.rows("SELECT * FROM account_preferences ORDER BY preference_key")
 
-    def get(self, user_id: str, key: str) -> Optional[dict]:
+    def get(self, key: str) -> Optional[dict]:
         return db.row("SELECT * FROM account_preferences WHERE preference_key = ?", (key,))
 
-    def upsert(self, user_id, key, value, version, source_conversation_id, source_message_id) -> dict:
+    def upsert(self, key, value, version, source_conversation_id, source_message_id) -> dict:
         # preference_value adalah JSON string (constraint json_type = 'text').
         return db.row(
             "INSERT INTO account_preferences (id, preference_key, preference_value, version, source_conversation_id, "
@@ -284,13 +274,13 @@ class SqliteStore:
             (db.new_id(), key, db.dumps(value), version, source_conversation_id, source_message_id, db.now_iso(), db.now_iso()),
         )  # type: ignore[return-value]
 
-    def delete(self, user_id: str, key: str) -> bool:
+    def delete(self, key: str) -> bool:
         return db.execute("DELETE FROM account_preferences WHERE preference_key = ?", (key,)).rowcount > 0
 
-    def owns_conversation(self, user_id: str, conversation_id: str) -> bool:
+    def owns_conversation(self, conversation_id: str) -> bool:
         return db.row("SELECT id FROM conversations WHERE id = ?", (conversation_id,)) is not None
 
-    def owns_message(self, user_id: str, conversation_id: str, message_id: str) -> bool:
+    def owns_message(self, conversation_id: str, message_id: str) -> bool:
         return db.row("SELECT id FROM messages WHERE id = ? AND conversation_id = ?", (message_id, conversation_id)) is not None
 
 
@@ -324,8 +314,8 @@ class AccountMemory:
         self.store = store or SqliteStore()
 
     # -- pembacaan -------------------------------------------------
-    def list(self, user_id: str) -> list[dict]:
-        return [self._public(r) for r in self.store.list(user_id) if r.get("preference_key") in ALLOWED_KEYS]
+    def list(self) -> list[dict]:
+        return [self._public(r) for r in self.store.list() if r.get("preference_key") in ALLOWED_KEYS]
 
     @staticmethod
     def _public(row: dict) -> dict:
@@ -339,11 +329,11 @@ class AccountMemory:
             "source_conversation_id": row.get("source_conversation_id"),
         }
 
-    def active_values(self, user_id: str) -> dict[str, str]:
+    def active_values(self) -> dict[str, str]:
         """Nilai preferensi valid untuk prompt; baris dengan key/nilai di luar allowlist diabaikan."""
 
         values: dict[str, str] = {}
-        for row in self.store.list(user_id):
+        for row in self.store.list():
             try:
                 key, value = validate_preference(row.get("preference_key"), _value_of(row))
             except PreferenceError:
@@ -352,17 +342,16 @@ class AccountMemory:
         return values
 
     # -- provenance ------------------------------------------------
-    def _verify_source(self, user_id: str, conversation_id: Optional[str], message_id: Optional[str]) -> None:
-        if conversation_id and not self.store.owns_conversation(user_id, conversation_id):
+    def _verify_source(self, conversation_id: Optional[str], message_id: Optional[str]) -> None:
+        if conversation_id and not self.store.owns_conversation(conversation_id):
             raise OwnershipError("percakapan sumber bukan milik pengguna")
         if message_id:
-            if not conversation_id or not self.store.owns_message(user_id, conversation_id, message_id):
+            if not conversation_id or not self.store.owns_message(conversation_id, message_id):
                 raise OwnershipError("pesan sumber bukan milik pengguna")
 
     # -- penulisan -------------------------------------------------
     def set(
         self,
-        user_id: str,
         key: str,
         value: Any,
         *,
@@ -370,26 +359,25 @@ class AccountMemory:
         source_message_id: Optional[str] = None,
     ) -> SavedPreference:
         key, cleaned = validate_preference(key, value)
-        self._verify_source(user_id, source_conversation_id, source_message_id)
-        current = self.store.get(user_id, key)
-        if current is None and len(self.store.list(user_id)) >= MAX_PREFERENCES_PER_USER:
+        self._verify_source(source_conversation_id, source_message_id)
+        current = self.store.get(key)
+        if current is None and len(self.store.list()) >= MAX_PREFERENCES_PER_USER:
             raise PreferenceError("jumlah preferensi maksimum tercapai")
         version = (int(current.get("version") or 0) + 1) if current else 1
-        row = self.store.upsert(user_id, key, cleaned, version, source_conversation_id, source_message_id)
-        invalidate_preferences_cache(user_id)
+        row = self.store.upsert(key, cleaned, version, source_conversation_id, source_message_id)
+        invalidate_preferences_cache()
         return SavedPreference(key, cleaned, _value_of(current), int(row.get("version", version)))
 
-    def delete(self, user_id: str, key: str) -> bool:
+    def delete(self, key: str) -> bool:
         if key not in ALLOWED_KEYS:
             raise PreferenceError("key preferensi tidak dikenal")
         try:
-            return self.store.delete(user_id, key)
+            return self.store.delete(key)
         finally:
-            invalidate_preferences_cache(user_id)
+            invalidate_preferences_cache()
 
     def auto_save(
         self,
-        user_id: str,
         message: str,
         conversation_id: Optional[str] = None,
         message_id: Optional[str] = None,
@@ -400,18 +388,18 @@ class AccountMemory:
             return []
         saved: list[SavedPreference] = []
         for candidate in detect_preferences(message):
-            current = self.store.get(user_id, candidate.key)
+            current = self.store.get(candidate.key)
             if _value_of(current) == candidate.value:
                 continue
             try:
                 saved.append(
-                    self.set(user_id, candidate.key, candidate.value, source_conversation_id=conversation_id, source_message_id=message_id)
+                    self.set(candidate.key, candidate.value, source_conversation_id=conversation_id, source_message_id=message_id)
                 )
             except (PreferenceError, OwnershipError):
                 continue
         return saved
 
-    def undo(self, user_id: str, key: str, expected_version: int, previous_value: Optional[str]) -> Optional[SavedPreference]:
+    def undo(self, key: str, expected_version: int, previous_value: Optional[str]) -> Optional[SavedPreference]:
         """Batalkan penyimpanan otomatis: kembalikan nilai sebelumnya, atau hapus baris baru bila belum ada nilai sebelumnya.
 
         Ditolak (``ConflictError``) bila preferensi sudah berubah sejak penyimpanan otomatis (versi tidak cocok).
@@ -419,18 +407,18 @@ class AccountMemory:
 
         if key not in ALLOWED_KEYS:
             raise PreferenceError("key preferensi tidak dikenal")
-        current = self.store.get(user_id, key)
+        current = self.store.get(key)
         if current is None:
             return None
         if int(current.get("version") or 0) != int(expected_version):
             raise ConflictError("preferensi sudah berubah sejak disimpan otomatis")
         if previous_value is None:
-            self.store.delete(user_id, key)
-            invalidate_preferences_cache(user_id)
+            self.store.delete(key)
+            invalidate_preferences_cache()
             return None
         _, cleaned = validate_preference(key, previous_value)
-        row = self.store.upsert(user_id, key, cleaned, int(expected_version) + 1, current.get("source_conversation_id"), current.get("source_message_id"))
-        invalidate_preferences_cache(user_id)
+        row = self.store.upsert(key, cleaned, int(expected_version) + 1, current.get("source_conversation_id"), current.get("source_message_id"))
+        invalidate_preferences_cache()
         return SavedPreference(key, cleaned, _value_of(current), int(row.get("version", int(expected_version) + 1)))
 
 
@@ -472,22 +460,22 @@ def render_preferences_block(values: dict[str, str]) -> str:
     )
 
 
-def preferences_block_for(user_id: Optional[str], memory: Optional[AccountMemory] = None) -> str:
-    """Blok prompt untuk user, kosong bila fitur mati/tanpa user/gagal (memory tidak boleh menggagalkan chat)."""
+def preferences_block_for(memory: Optional[AccountMemory] = None) -> str:
+    """Blok prompt preferensi, kosong bila fitur mati/gagal (memory tidak boleh menggagalkan chat)."""
 
-    if not user_id or not enabled():
+    if not enabled():
         return ""
     # Cache hanya untuk jalur produksi (tanpa ``memory`` eksplisit); gagal baca tidak pernah di-cache.
     ttl = _cache_ttl_seconds() if memory is None else 0.0
     if ttl > 0:
-        cached = _cache_get(user_id)
+        cached = _cache_get()
         if cached is not None:
             return cached
     try:
-        block = render_preferences_block((memory or AccountMemory()).active_values(user_id))
+        block = render_preferences_block((memory or AccountMemory()).active_values())
     except Exception as exc:  # pragma: no cover - jaringan/DB
         logger.warning(f"preferensi dilewati: {type(exc).__name__}")
         return ""
     if ttl > 0:
-        _cache_put(user_id, block, ttl)
+        _cache_put(block, ttl)
     return block

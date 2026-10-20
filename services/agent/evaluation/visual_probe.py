@@ -59,7 +59,7 @@ def install_stubs():
         patch_main("list_conversation_files", lambda *a, **k: []),
         patch_main("_maybe_generate_title", lambda **k: None),
         patch_main("get_or_create_conversation",
-            lambda *a, **k: {"id": "stub-conv", "user_id": k.get("user_id"), "running_summary": None, "title": None},
+            lambda *a, **k: {"id": "stub-conv", "running_summary": None, "title": None},
         ),
         patch_main("get_recent_messages", lambda **k: []),
         patch_main("insert_message", lambda **k: {"id": "stub-msg", "created_at": "2026-10-01T00:00:00Z"}),

@@ -2,7 +2,7 @@
 
 Backend mengirim `file_uris` pada frame `done` dan menerimanya kembali di `file_references`. Tanpa ikatan ke pengguna, URI berkas Gemini milik
 orang lain yang bocor/ditebak bisa dipakai pengguna lain. Bila `FILE_URI_SIGNING_SECRET` diisi, setiap URI keluar sebagai `<uri>~sig=<hmac>` di mana
-HMAC-SHA256 dihitung atas `user_id` + URI; saat kembali, tanda tangan harus cocok dengan pengguna pemanggil. Klien memperlakukan nilai ini sebagai string opak.
+HMAC-SHA256 dihitung atas URI; saat kembali, tanda tangan harus cocok. Klien memperlakukan nilai ini sebagai string opak.
 
 Peluncuran bertahap (kompatibel mundur): (1) isi secret → token bertanda tangan dikirim, URI polos lama MASIH diterima; (2) setelah klien lama hilang,
 set `FILE_URI_SIGNING_ENFORCE=true` → URI polos ditolak (400). Tanpa secret fitur mati dan perilaku tidak berubah (akhiran `~sig=` yang tersisa dibuang agar rollback aman).
@@ -61,19 +61,19 @@ def warn_if_unsafe(production: bool) -> Optional[str]:
     return message
 
 
-def _mac(secret: bytes, user_id: str, uri: str) -> str:
-    return hmac.new(secret, f"{user_id}\n{uri}".encode("utf-8"), hashlib.sha256).hexdigest()[:_MAC_HEX_CHARS]
+def _mac(secret: bytes, uri: str) -> str:
+    return hmac.new(secret, uri.encode("utf-8"), hashlib.sha256).hexdigest()[:_MAC_HEX_CHARS]
 
 
-def sign(user_id: str, uri: Optional[str]) -> Optional[str]:
+def sign(uri: Optional[str]) -> Optional[str]:
     """URI → token untuk klien (URI apa adanya bila penandatanganan mati atau URI kosong)."""
     secret = _secret()
     if not secret or not uri:
         return uri
-    return f"{uri}{SEPARATOR}{_mac(secret, user_id, uri)}"
+    return f"{uri}{SEPARATOR}{_mac(secret, uri)}"
 
 
-def verify(user_id: str, reference: str) -> str:
+def verify(reference: str) -> str:
     """Token dari klien → URI polos. Lempar `InvalidFileReference` bila tanda tangan salah atau (mode ketat) tidak ada."""
     secret = _secret()
     uri, separator, presented = reference.rpartition(SEPARATOR)
@@ -83,6 +83,6 @@ def verify(user_id: str, reference: str) -> str:
         return reference
     if not secret:
         return uri  # penandatanganan dimatikan (rollback): buang akhiran, terima URI polos
-    if not uri or not hmac.compare_digest(_mac(secret, user_id, uri), presented):
+    if not uri or not hmac.compare_digest(_mac(secret, uri), presented):
         raise InvalidFileReference("tanda tangan referensi berkas tidak cocok")
     return uri
