@@ -29,7 +29,7 @@ Satu-satunya sumber **status dan tugas**. Alasan keputusan dan arsitektur ada di
 | 5 | Selesai backend (sisa: lihat Sisa terbuka) | Kemampuan | Cron, subagent, notifikasi | 4 | Lihat 5 |
 | 6 | Selesai backend (sisa: lihat Sisa terbuka) | Kemampuan | FTS5 dan memori vektor | 3 | Lihat 6 |
 | 7 | Selesai backend (sisa: lihat Sisa terbuka) | Kemampuan | Skill agentskills.io | 4, 6 | Lihat 7 |
-| 8 | Belum | Permukaan | UI lepas cloud, Electron | 7 (5 untuk halaman tugas) | Lihat 8 (sub-fase 8a–8f) |
+| 8 | Sedang: 8-API-1/2 selesai, 8a kerangka selesai | Permukaan | UI lepas cloud, Electron | 7 (5 untuk halaman tugas) | Lihat 8 (sub-fase 8a–8f) |
 | 9 | Belum | Pengawasan | Supervisor, pengembangan mandiri | 8 | [design/self-improvement.md](design/self-improvement.md) bagian 9 |
 | 10 | Belum | Permukaan | Telegram dan Tailscale | 8 | Lihat 10 |
 | 11 | Belum | Permukaan | Plugin sebagai paket | 7 | Lihat 11 |
@@ -54,11 +54,11 @@ Fase 5 dan 6 tidak saling bergantung; urutan keduanya bebas setelah Fase 4 (6 ha
 | Dari | Item | Pemilik |
 |---|---|---|
 | 2 | unggah file Gemini, gambar, TTS masih memakai SDK langsung (`gemini_client.client`) | 8b (audit; pindah ke adapter bila menghambat) |
-| 3 | anggaran token per tugas (umum, di luar batas subagent) | 8-API-2 |
+| 3 | ~~anggaran token per tugas (umum, di luar batas subagent)~~ selesai (8-API-2: `/api/settings/budget`) | UI di 8c |
 | 3 | `request_approval` aksi staged (`/api/chat/action-response`) lewat channel layer | Fase 10 (butuh kanal Telegram) |
 | 3 | tugas riset belum lewat Run Manager | 8b |
 | 4 | spike Docker nyata (`DockerExecutor` baru diuji dengan runner palsu; daemon harus hidup) | 8f (B7) |
-| 4 | aksi staged lama belum memakai `audit_log` | 8-API-2 |
+| 4 | ~~aksi staged lama belum memakai `audit_log`~~ selesai (8-API-2) | — |
 | 4 | tool browser lewat server MCP Playwright (belum dipasang) | tunda |
 | 4 | OAuth MCP jarak jauh | tunda |
 | 4, 5, 6, 7 | UI persetujuan/folder/MCP, jadwal, subagent, memori, skill | 8c, 8d, 8e |
@@ -178,6 +178,9 @@ Catatan: tidak perlu `pyproject.toml`; dependensi tetap di `requirements.lock` (
 | 8e Pengetahuan | Memori (cari/hapus), skill (antrean, diff, rollback), pencarian pesan, backup | 8b | 8c, 8d | file backup bisa dibuka; **B5: memori dan skill nyata** |
 | 8f Desktop | Electron penuh (`apps/desktop`): jalankan backend, tunggu `/health`, port+token lewat preload, matikan saat tutup; Python dibundel; `safeStorage`; autostart + tray + notifikasi OS | 8a–8e | — | instalasi bersih menjalankan chat tanpa terminal; renderer tidak memegang API key; backend mati saat aplikasi ditutup; **B7 Docker** (bila daemon hidup) dan **B8 beban** |
 
+**Status 8-API-1 (selesai backend):** REST percakapan dan pesan (`/api/conversations*`), pertanyaan tertunda, catatan penjelasan, keputusan aksi, umpan balik respons (migrasi 0011), dan pengingat pribadi (`/api/reminders*`); lampiran lewat `/api/files`, pencarian pesan lewat `/api/search`. **Kejadian visual (`visual_events`) dibuang**: telemetri ke diri sendiri tidak berguna di aplikasi lokal; 8a menghapus `visual-events.ts`.
+**Status 8-API-2 (selesai backend):** provider/model/peran (`/api/providers*`, `/api/models*`, `/api/roles*`; rahasia tidak dikembalikan), backup (`/api/backups*`, tujuan tetap), anggaran token per tugas (migrasi 0012, `/api/settings/budget`; loop tool berhenti saat token yang dilaporkan provider mencapai batas), dan keputusan aksi tercatat di `audit_log`. Daftar rute: `services/agent/docs/api-endpoints.md`.
+**Status 8a (kerangka selesai, data belum):** `apps/ui` kini SPA statis yang dapat dibangun (`npm run dev|build|typecheck` di `apps/ui`; Vite + TanStack Router file-based, hash history, tanpa server Node; `vite build` ±1 detik, typecheck 0 galat). Klien API tunggal `src/lib/api.ts` (alamat + token dari `window.works` Electron, atau localStorage mode dev; token tidak ikut build); halaman Status menampilkan backend/token. Dihapus: komponen agenda kelas dan tautan ke halaman lama. **Belum:** halaman chat lama dipindah ke `src/legacy/chat-page.tsx` (rute `/chat` masih placeholder) karena masih memakai Supabase/i18n; sisa 8a = mengganti akses data modul demi modul ke REST, lepas i18n (teks Inggris), `compress`, Google Drive, `visual-events`, lalu smoke Electron.
 **Alasan urutan:** 8a dan 8-API-1/8-API-2 tidak menyentuh file yang sama, jadi dikerjakan bersamaan; risiko Electron/CSP diuji sejak 8a (smoke) sehingga 8f hanya pengemasan. 8c, 8d, 8e hanya mengubah UI setelah 8-API-2 selesai, jadi boleh paralel di sesi terpisah (titik bentrok: navigasi dan berkas rute). Uji nyata dilakukan di sub-fase yang membangun fiturnya, sekali, lewat UI. Tabel UI (`visual_events`, `ai_response_feedback`) dibuat lewat migrasi (mulai **0011**) hanya di sub-fase yang membutuhkannya.
 **Gerbang akhir Fase 8:** chat, streaming, upload, Pyodide jalan; riwayat terbuka saat offline; tidak ada sisa `supabase-js`/`useAuth`/`_authenticated`; renderer tidak memegang API key; UI dapat dipakai di 375px.
 

@@ -63,7 +63,7 @@ function getViewportMode(): ViewportMode {
   return "mobile";
 }
 
-export const Route = createFileRoute("/_authenticated/works")({
+export const Route = createFileRoute("/chat")({
   head: () => ({
     meta: [
       { title: "Works — Chat AI & Cari Jadwal Kampus" },
@@ -95,7 +95,7 @@ function BotPage() {
     scope: string;
     answers: AskUserQuestionAnswerInput[];
   } | null>(null);
-  const search = useSearch({ from: "/_authenticated/works" }) as { q?: string };
+  const search = useSearch({ from: "/chat" }) as { q?: string };
   const {
     messages,
     pending,

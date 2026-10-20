@@ -431,13 +431,7 @@ export function ChatComposer({
             {blocked && (
               <p role="alert" className="mt-2 text-xs text-destructive-text">
                 <span className="font-semibold">{t("bot.fileTooLarge")}.</span>{" "}
-                {t("bot.fileTooLargeHint", { max: MAX_PROCESS_FILE_BYTES / MB })}{" "}
-                <Link
-                  to="/workstools"
-                  className="inline-flex min-h-6 items-center font-medium underline underline-offset-2"
-                >
-                  {t("bot.openCompress")}
-                </Link>
+                {t("bot.fileTooLargeHint", { max: MAX_PROCESS_FILE_BYTES / MB })}
               </p>
             )}
           </div>

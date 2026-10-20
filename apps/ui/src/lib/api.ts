@@ -1,0 +1,132 @@
+/**
+ * Klien API tunggal ke backend lokal Works. Satu-satunya tempat yang tahu alamat dan token sesi.
+ *
+ * Sumber konfigurasi (urutan): `window.works` (diberikan Electron lewat preload) -> localStorage (mode browser/dev, diisi
+ * lewat halaman Status) -> `VITE_WORKS_API_BASE` -> http://127.0.0.1:8000. Token TIDAK pernah ikut build.
+ */
+
+export type ConnectionConfig = { apiBase: string; token: string | null };
+
+declare global {
+  interface Window {
+    works?: { apiBase?: string; token?: string };
+  }
+}
+
+const STORAGE_KEY = "works.connection";
+const DEFAULT_BASE = "http://127.0.0.1:8000";
+
+function readStored(): Partial<ConnectionConfig> {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    return raw ? (JSON.parse(raw) as Partial<ConnectionConfig>) : {};
+  } catch {
+    return {};
+  }
+}
+
+export function getConnection(): ConnectionConfig {
+  const injected = typeof window !== "undefined" ? window.works : undefined;
+  const stored = typeof window !== "undefined" ? readStored() : {};
+  const base = injected?.apiBase || stored.apiBase || import.meta.env["VITE_WORKS_API_BASE"] || DEFAULT_BASE;
+  return { apiBase: String(base).replace(/\/+$/, ""), token: injected?.token || stored.token || null };
+}
+
+/** Hanya untuk mode browser/dev; di Electron sambungan datang dari preload dan tidak disimpan. */
+export function saveConnection(config: ConnectionConfig): void {
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
+  } catch {
+    // penyimpanan tidak tersedia: sambungan berlaku sampai halaman dimuat ulang
+  }
+  notify();
+}
+
+export function clearConnection(): void {
+  try {
+    window.localStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // diabaikan
+  }
+  notify();
+}
+
+export type ApiErrorKind = "offline" | "unauthorized" | "http";
+
+export class ApiError extends Error {
+  constructor(
+    readonly kind: ApiErrorKind,
+    message: string,
+    readonly status?: number,
+    readonly code?: string,
+  ) {
+    super(message);
+    this.name = "ApiError";
+  }
+}
+
+const listeners = new Set<() => void>();
+
+/** Dipanggil saat sambungan berubah atau backend menjawab 401; UI memakainya untuk menampilkan status. */
+export function subscribeConnection(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+function notify(): void {
+  listeners.forEach((listener) => listener());
+}
+
+export function authHeaders(): Record<string, string> {
+  const { token } = getConnection();
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
+export function apiUrl(path: string): string {
+  return `${getConnection().apiBase}${path.startsWith("/") ? path : `/${path}`}`;
+}
+
+async function errorFrom(response: Response): Promise<ApiError> {
+  let code: string | undefined;
+  let message = `Request failed (${response.status})`;
+  try {
+    const body = (await response.clone().json()) as { detail?: unknown };
+    const detail = body.detail;
+    if (typeof detail === "string") message = detail;
+    else if (detail && typeof detail === "object") {
+      const record = detail as { code?: string; message?: string };
+      code = record.code;
+      message = record.message ?? code ?? message;
+    }
+  } catch {
+    // badan bukan JSON
+  }
+  if (response.status === 401 || response.status === 503) {
+    notify();
+    return new ApiError("unauthorized", message, response.status, code);
+  }
+  return new ApiError("http", message, response.status, code);
+}
+
+/** fetch ke backend dengan token sesi. Melempar `ApiError` (offline / unauthorized / http); tidak pernah mengembalikan respons gagal. */
+export async function apiFetch(path: string, init: RequestInit = {}): Promise<Response> {
+  const headers = new Headers(init.headers);
+  for (const [name, value] of Object.entries(authHeaders())) if (!headers.has(name)) headers.set(name, value);
+  let response: Response;
+  try {
+    response = await fetch(apiUrl(path), { ...init, headers });
+  } catch (error) {
+    if (error instanceof DOMException && error.name === "AbortError") throw error;
+    throw new ApiError("offline", "Cannot reach the Works backend.");
+  }
+  if (!response.ok) throw await errorFrom(response);
+  return response;
+}
+
+export async function apiJson<T>(path: string, init: RequestInit & { json?: unknown } = {}): Promise<T> {
+  const { json, ...rest } = init;
+  const headers = new Headers(rest.headers);
+  if (json !== undefined) headers.set("Content-Type", "application/json");
+  const response = await apiFetch(path, { ...rest, headers, body: json !== undefined ? JSON.stringify(json) : rest.body });
+  return (await response.json()) as T;
+}

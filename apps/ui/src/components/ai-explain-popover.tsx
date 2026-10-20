@@ -85,12 +85,6 @@ export function AiExplainPopover() {
         <p className="text-muted-foreground">{t("bot.explainMemoryNotUsed")}</p>
       )}
       <p className="text-xs leading-relaxed text-muted-foreground">{t("bot.explainFallible")}</p>
-      <Link
-        to="/profile"
-        className="inline-flex min-h-9 items-center text-xs font-medium text-accent-link underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-      >
-        {t("bot.explainMemorySettings")}
-      </Link>
     </div>
   );
 }
