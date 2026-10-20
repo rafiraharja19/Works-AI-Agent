@@ -22,7 +22,7 @@ Satu-satunya sumber **status dan tugas**. Alasan keputusan dan arsitektur ada di
 |---|---|---|---|---|---|
 | 0 | Selesai | Dasar | Monorepo, salinan, rebranding | — | — |
 | 1a | Selesai | Dasar | `services/agent/store/` SQLite, 14 fungsi RPC, Supabase dihapus | 0 | 1866 test lulus |
-| 1b | **Berikutnya** | Dasar | Kunci backend + sisa 1a | 1a | Lihat 1b |
+| 1b | Selesai, kecuali `user_id` (dialihkan, lihat 1b) | Dasar | Kunci backend + sisa 1a | 1a | Lihat 1b |
 | 2 | Belum | Inti | Provider netral | 1b | Lihat 2 |
 | 3 | Belum | Inti | Run Manager, event, channel layer | 2 | Lihat 3 |
 | 4 | Belum | Kemampuan | Izin, audit, `Executor`, tool lokal, MCP | 3 | Lihat 4 |
@@ -44,10 +44,11 @@ Fase 5 dan 6 tidak saling bergantung; urutan keduanya bebas setelah Fase 4 (6 ha
 - Bind hanya `127.0.0.1`; hapus pilihan `0.0.0.0` berbasis `RENDER` di `services/agent/main.py:189-190`; hapus logika `RENDER`/`APP_ENV` lain yang tersisa.
 - Token acak per sesi (dari env/argumen yang diberikan peluncur), wajib di setiap rute kecuali `/health`; pemeriksaan `Origin`; sesuaikan `CORS_ALLOWED_ORIGINS` di `config.py`. Port acak dipilih peluncur.
 - Rute `/api/files/...` untuk menyajikan lampiran dan gambar AI dari `files_dir` (memakai `blob_path` yang menolak traversal).
-- Bersih sisa 1a: hapus parameter `user_id` yang tidak dipakai (±57 file), `LOCAL_USER_ID` bila tak lagi perlu; hapus kode mati `works_data` / `RouteResult.needs_works_data` di planner.
-- Penyapu blob yatim (file di `files/` tanpa baris `chat_files`) dan fungsi backup `VACUUM INTO` *(baru)* (tombolnya di Fase 8).
+- Bersih sisa 1a: kode mati `works_data` / `needs_works_data` (sudah tidak ada di kode; selesai).
+- **Dialihkan:** penghapusan parameter `user_id` (±230 acuan di 28 file produksi, 73 di 25 file test; termasuk kohort canary `rollout.py` dan HMAC `file_uri_tokens.py`) dikerjakan di Fase 2 dan 3 pada modul yang memang disentuh di sana (Fase 2: modul Gemini; Fase 3: `chat_pipeline`, `routers/*`), bukan sebagai sapuan terpisah yang akan disentuh dua kali. Fase 3 selesai dengan `rg user_id` hanya di kolom/skema.
+- `store/maintenance.py`: penyapu blob yatim (jalan saat start) dan `backup_database` (`VACUUM INTO`); tombol backup di Fase 8.
 **Tidak termasuk:** UI, Electron, provider, runtime tugas.
-**Gerbang:** request tanpa token atau dari origin asing → 401/403; `python main.py` tidak pernah bind ke `0.0.0.0`; `blob_path` menolak `..`; file backup bisa dibuka dan lolos `PRAGMA integrity_check`; `rg "user_id" services/agent` hanya di kolom/skema yang memang ada.
+**Gerbang:** request tanpa token atau dari origin asing → 401/403; `python main.py` tidak pernah bind ke `0.0.0.0`; `blob_path` menolak `..`; file backup bisa dibuka dan lolos `PRAGMA integrity_check`. Test: `test_local_access.py`, `test_files_route.py`, `test_store_maintenance.py`.
 Catatan: tidak perlu `pyproject.toml`; dependensi tetap di `requirements.lock` (uv pip).
 
 ## Fase 2: Provider netral
