@@ -46,36 +46,26 @@ if not GEMINI_API_KEY:
 # CORS
 # =========================
 
-_PRODUCTION_CORS_ORIGINS = [
-    "https://workshub.app",
-    "https://www.workshub.app",
-    "https://rafiraharja19-works.rafiraharja19.workers.dev",
-    "https://works-development.rafiraharja19.workers.dev",
-]
-_DEV_CORS_ORIGINS = [
+# Hanya renderer lokal: dev server Vite dan Electron (app://works). Origin lain ditolak oleh `local_access`.
+_LOCAL_CORS_ORIGINS = [
     "http://localhost:5173",
-    "http://localhost:3000",
-    "http://localhost:8080",
+    "http://127.0.0.1:5173",
+    "app://works",
 ]
 
 
 def is_production_environment() -> bool:
-    """True di Render (variabel RENDER diset platform) atau bila APP_ENV=production."""
-    return bool(os.getenv("RENDER")) or os.getenv("APP_ENV", "").strip().lower() == "production"
+    """True bila APP_ENV=production."""
+    return os.getenv("APP_ENV", "").strip().lower() == "production"
 
 
-def resolve_cors_origins(raw: str | None, production: bool) -> list[str]:
-    """CORS_ALLOWED_ORIGINS bila diset; bila kosong: produksi = origin https saja, selain itu + localhost (dev)."""
+def resolve_cors_origins(raw: str | None) -> list[str]:
+    """CORS_ALLOWED_ORIGINS bila diset (daftar dipisah koma); bila kosong: origin renderer lokal."""
     configured = [origin.strip() for origin in (raw or "").split(",") if origin.strip()]
-    if configured:
-        return configured
-    if production:
-        logger.warning("CORS_ALLOWED_ORIGINS belum diset di produksi; memakai daftar origin produksi bawaan tanpa localhost.")
-        return list(_PRODUCTION_CORS_ORIGINS)
-    return _PRODUCTION_CORS_ORIGINS + _DEV_CORS_ORIGINS
+    return configured or list(_LOCAL_CORS_ORIGINS)
 
 
-CORS_ALLOWED_ORIGINS = resolve_cors_origins(os.getenv("CORS_ALLOWED_ORIGINS"), is_production_environment())
+CORS_ALLOWED_ORIGINS = resolve_cors_origins(os.getenv("CORS_ALLOWED_ORIGINS"))
 
 
 # =========================

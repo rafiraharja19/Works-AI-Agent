@@ -54,7 +54,7 @@ EXPECTED_OPERATIONS = [
 # main.app.openapi() dengan seluruh client layanan dimock pada gate offline.
 EXPECTED_CONTRACT_SHA256 = "57ee20a49da9161daf2b7b515f9722ab28b8fbb45fd2ff8775a26e5408e76d6e"  # Fase 1a: deskripsi /api/tts dan /api/chat/stream tidak lagi menyebut layanan cloud
 # Urutan terdaftar = dari paling LUAR ke paling DALAM (RequestId paling luar sejak Phase 272; CORS tepat di dalamnya agar 413 tetap berheader CORS).
-EXPECTED_MIDDLEWARE = ["RequestIdMiddleware", "CORSMiddleware", "BodySizeLimitMiddleware", "UploadSizeLimitMiddleware"]
+EXPECTED_MIDDLEWARE = ["RequestIdMiddleware", "CORSMiddleware", "LocalAccessMiddleware", "BodySizeLimitMiddleware", "UploadSizeLimitMiddleware"]
 
 
 class RouteInventoryTests(unittest.TestCase):

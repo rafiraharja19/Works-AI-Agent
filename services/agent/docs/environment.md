@@ -31,7 +31,9 @@ tercatat di sini. Menambah/mengubah variabel → perbarui tabel ini (dan [deploy
 | `CORS_ALLOWED_ORIGINS` | bila kosong: produksi = 4 origin https bawaan, dev = + localhost | Origin diizinkan, dipisah koma. Set eksplisit di produksi (Phase 265) |
 | `RENDER` | diset Render | Penanda lingkungan produksi (memengaruhi default CORS) |
 | `APP_ENV` | kosong | `production` memaksa perilaku produksi di luar Render |
-| `HOST` / `PORT` | `127.0.0.1` / `8000` | Hanya untuk `python main.py` (pengembangan); produksi memakai start command Uvicorn |
+| `PORT` | `8000` | Port `python main.py`; bind selalu `127.0.0.1` (peluncur memilih port acak) |
+| `WORKS_API_TOKEN` | — | Token sesi (wajib). Klien mengirim `Authorization: Bearer <token>`; tanpa token semua rute selain `/health` ditolak dan `python main.py` menolak berjalan |
+| `WORKS_DISABLE_LOCAL_ACCESS` | — | `1` mematikan pemeriksaan token/origin/host. Hanya untuk test offline |
 | `UVICORN_RELOAD` | `0` | `1` mengaktifkan reload (pengembangan saja) |
 | `LOG_LEVEL` | `INFO` | Level logging aplikasi (`DEBUG`/`INFO`/`WARNING`/`ERROR`); log tidak pernah memuat isi pesan, nama/URL berkas, argumen tool, atau kunci (Phase 261) |
 | `RENDER_GIT_COMMIT`, `GIT_COMMIT`, `SOURCE_VERSION`, `RENDER_SERVICE_NAME` | — | Diisi platform; ditampilkan di `/health` |

@@ -108,6 +108,7 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 | `chat_files.py` | Simpan lampiran chat (bucket `chat-uploads`) | [file-processing.md](file-processing.md) |
 | `chat_file_memory.py` | Ingatan berkas per percakapan, buka berkas lama | [file-processing.md](file-processing.md) |
 | `file_uri_tokens.py` | Token HMAC untuk referensi berkas Gemini terikat pengguna (Phase 276; opt-in `FILE_URI_SIGNING_SECRET`) | [security-model.md](security-model.md), [environment.md](environment.md) |
+| `local_access.py` | Kunci akses backend lokal (Fase 1b): `LocalAccessMiddleware` memeriksa `Host` loopback, `Origin` terdaftar, dan token Bearer `WORKS_API_TOKEN` (kecuali `/health`); gagal tertutup | [security-model.md](security-model.md) |
 | `request_context.py` | Id request untuk korelasi log (Phase 272): `RequestIdMiddleware` (header `X-Request-ID`, ContextVar) + `LogRecord.request_id`; penghitung panggilan provider per giliran `begin_provider_call_count`/`record_provider_call`/`provider_call_purpose` -> telemetry `provider_calls` (Phase 284) | [error-handling.md](error-handling.md), [architecture.md](architecture.md) |
 | `url_fetch.py` | Unduh `file_url` dengan daftar host diizinkan | [file-processing.md](file-processing.md) |
 | `storage_utils.py` | Unggah gambar AI ke bucket `ai-generated` | [architecture.md](architecture.md) |

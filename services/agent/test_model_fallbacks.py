@@ -157,23 +157,23 @@ class TtsFallbackTests(unittest.TestCase):
 class ApiDocsSwitchTests(unittest.TestCase):
     def check(self, env: dict, expected: bool) -> None:
         with mock.patch.dict(os.environ, env, clear=False):
-            for name in ("ENABLE_API_DOCS", "RENDER", "APP_ENV"):
+            for name in ("ENABLE_API_DOCS", "APP_ENV"):
                 if name not in env:
                     os.environ.pop(name, None)
             self.assertEqual(main.api_docs_enabled(), expected, env)
 
     def test_defaults_open_locally_and_closed_in_production(self) -> None:
         self.check({}, True)
-        self.check({"RENDER": "true"}, False)
+        self.check({"APP_ENV": "production"}, False)
         self.check({"APP_ENV": "production"}, False)
         self.check({"APP_ENV": "development"}, True)
 
     def test_explicit_switch_wins_in_both_directions(self) -> None:
-        self.check({"ENABLE_API_DOCS": "true", "RENDER": "true"}, True)
+        self.check({"ENABLE_API_DOCS": "true", "APP_ENV": "production"}, True)
         self.check({"ENABLE_API_DOCS": "1"}, True)
         self.check({"ENABLE_API_DOCS": "false"}, False)
         self.check({"ENABLE_API_DOCS": "off", "APP_ENV": "development"}, False)
-        self.check({"ENABLE_API_DOCS": "bukan-boolean", "RENDER": "true"}, False)
+        self.check({"ENABLE_API_DOCS": "bukan-boolean", "APP_ENV": "production"}, False)
 
     def test_app_uses_the_switch_and_openapi_method_still_works(self) -> None:
         with open(os.path.join(os.path.dirname(__file__), "main.py"), encoding="utf-8") as handle:

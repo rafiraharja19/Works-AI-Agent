@@ -38,7 +38,7 @@ class CohortTests(unittest.TestCase):
 
     def test_production_foundation_stage_overrides_stale_rollout_env(self):
         with mock.patch.dict(os.environ, {
-            "RENDER": "true",
+            "APP_ENV": "production",
             "AI_CANARY_MODE": "all",
             "AI_RESPONSE_PROTOCOL_MAX": "2",
         }, clear=False):

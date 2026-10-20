@@ -29,6 +29,7 @@ from conversation_status import (
 )
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from local_access import LocalAccessMiddleware, configured_token, disabled as local_access_disabled
 from memory_routes import router as memory_router
 from request_context import RequestIdMiddleware, install_log_record_factory
 from storage_utils import purge_incognito_images
@@ -57,14 +58,13 @@ logging.basicConfig(
 
 
 def api_docs_enabled() -> bool:
-    """`/docs`, `/redoc`, `/openapi.json` (Phase 281): env `ENABLE_API_DOCS` menang; tanpa env, mati di produksi (RENDER/APP_ENV=production)."""
+    """`/docs`, `/redoc`, `/openapi.json` (Phase 281): env `ENABLE_API_DOCS` menang; tanpa env, mati bila APP_ENV=production."""
     raw = (os.getenv("ENABLE_API_DOCS") or "").strip().lower()
     if raw in ("1", "true", "yes", "on"):
         return True
     if raw in ("0", "false", "no", "off"):
         return False
-    production = bool(os.getenv("RENDER")) or (os.getenv("APP_ENV") or "").strip().lower() == "production"
-    return not production
+    return not is_production_environment()
 
 
 DEFAULT_IO_POOL_SIZE = 64
@@ -151,6 +151,9 @@ app.include_router(research_router)
 app.add_middleware(UploadSizeLimitMiddleware)
 app.add_middleware(BodySizeLimitMiddleware)
 
+# Kunci akses (Fase 1b): di dalam CORS agar preflight dijawab CORS dan penolakan tetap membawa header CORS.
+app.add_middleware(LocalAccessMiddleware, allowed_origins=CORS_ALLOWED_ORIGINS)
+
 
 # ============================================================
 # CORS
@@ -182,12 +185,17 @@ app.add_middleware(RequestIdMiddleware)
 
 if __name__ == "__main__":
 
+    import sys
+
     import uvicorn
+
+    if not configured_token() and not local_access_disabled():
+        sys.exit("WORKS_API_TOKEN belum diset: backend menolak berjalan tanpa token sesi (lihat docs/PLAN.md, Fase 1b).")
 
     uvicorn.run(
         "main:app",
-        # Di Render (variabel RENDER diset) default 0.0.0.0 agar `python main.py` tetap terjangkau; lokal 127.0.0.1.
-        host=os.getenv("HOST") or ("0.0.0.0" if os.getenv("RENDER") else "127.0.0.1"),
+        # Selalu loopback; akses jarak jauh baru lewat listener terpisah (Fase 10), bukan lewat bind lain.
+        host="127.0.0.1",
         port=int(os.getenv("PORT", "8000")),
         reload=os.getenv("UVICORN_RELOAD", "0") == "1",
     )
