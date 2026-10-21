@@ -25,8 +25,8 @@ di-quote sehingga operator FTS (`NEAR`, `OR`, `col:`) tidak dapat disuntikkan.
 Opt-in (`AGENT_MEMORY_EXTRACT=on`): satu panggilan model kecil setelah giliran selesai, maks 3 butir, input disamarkan; gagal = diam.
 
 ## Batas yang diketahui
-* Tanpa `WORKS_MEMORY_MAX_DISTANCE`, pencarian vektor selalu mengembalikan tetangga terdekat walau tidak relevan; karena itu penyisipan otomatis (di bawah) mengabaikan jalur vektor sampai ambang diisi. Nilai ambang yang baik bergantung pada model embedding dan belum dikalibrasi dengan data nyata.
+* Ambang jarak vektor bawaan 0.5, dikalibrasi 2026-10-21 dengan embedding nyata (`gemini-embedding-001`, 4 memori): kueri terkait memberi jarak terdekat 0.32-0.47, kueri tidak terkait 0.54-0.56. Sampel kecil; kalibrasi ulang bila model embedding diganti (`WORKS_MEMORY_MAX_DISTANCE`, `off` = tanpa batas). Kata pendek (<3 huruf) diabaikan di jalur teks karena mencocokkan hampir semua memori.
 
 ## Penyisipan otomatis ke prompt (`agent_memory.recall_block`)
-Tiap giliran (bukan incognito/side chat), sampai 3 memori yang relevan disisipkan ke instruksi sistem di bawah bingkai "data tidak tepercaya". Relevan = berbagi minimal 2 kata bermakna (≥4 huruf) dengan pesan, atau lolos `WORKS_MEMORY_MAX_DISTANCE` bila diisi. Maks 1500 karakter, 500 per butir; `use_count` naik. Gagal = diam. Matikan dengan `WORKS_MEMORY_AUTOINJECT=off`. `memory_search` tetap tersedia untuk pencarian yang lebih luas.
+Tiap giliran (bukan incognito/side chat), sampai 3 memori yang relevan disisipkan ke instruksi sistem di bawah bingkai "data tidak tepercaya". Relevan = berbagi minimal 2 kata bermakna (≥4 huruf) dengan pesan, atau lolos ambang jarak vektor. Maks 1500 karakter, 500 per butir; `use_count` naik. Gagal = diam. Matikan dengan `WORKS_MEMORY_AUTOINJECT=off`. `memory_search` tetap tersedia untuk pencarian yang lebih luas.
 * Konten web/file yang diracuni dapat mencoba memicu `memory_save`: dibatasi jumlahnya, diaudit, dan terlihat/terhapus oleh pengguna.

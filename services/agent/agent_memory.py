@@ -162,16 +162,28 @@ def backfill_embeddings(limit: int = 50, embedder: Optional[Embedder] = None) ->
 # --- pencarian -----------------------------------------------------------------------------------------------------
 
 
+# Dikalibrasi 2026-10-21 dengan embedding nyata (gemini-embedding-001, 768 dimensi, 4 memori): kueri yang terkait memberi jarak terdekat
+# 0.32-0.47, kueri yang tidak terkait 0.54-0.56. 0.5 memisahkan keduanya; sampel kecil, jadi ubah lewat env bila model embedding diganti.
+DEFAULT_MAX_DISTANCE = 0.5
+
+
 def max_distance() -> Optional[float]:
-    """Batas jarak vektor (env ``WORKS_MEMORY_MAX_DISTANCE``); kosong = tanpa batas (tetangga terdekat selalu dikembalikan)."""
-    try:
-        return float(os.environ["WORKS_MEMORY_MAX_DISTANCE"])
-    except (KeyError, ValueError):
+    """Batas jarak vektor: env ``WORKS_MEMORY_MAX_DISTANCE``; tidak diisi = ``DEFAULT_MAX_DISTANCE``; ``off``/kosong = tanpa batas."""
+    raw = os.environ.get("WORKS_MEMORY_MAX_DISTANCE")
+    if raw is None:
+        return DEFAULT_MAX_DISTANCE
+    if raw.strip().lower() in ("", "off", "none", "0"):
         return None
+    try:
+        return float(raw)
+    except ValueError:
+        return DEFAULT_MAX_DISTANCE
 
 
 def _fts_or(text: str) -> Optional[str]:
-    tokens = _TOKEN.findall((text or "").lower())[:MAX_QUERY_TOKENS]
+    tokens = _TOKEN.findall((text or "").lower())
+    meaningful = [token for token in tokens if len(token) >= 3]  # "di", "ke", "a" mencocokkan hampir semua memori dan hanya menambah derau
+    tokens = (meaningful or tokens)[:MAX_QUERY_TOKENS]
     return " OR ".join(f'"{token}"' for token in tokens) if tokens else None
 
 
@@ -223,9 +235,9 @@ def _significant(text: str) -> set[str]:
 def recall_block(query: str, *, embedder: Optional[Embedder] = None) -> str:
     """Blok memori yang relevan untuk disisipkan ke prompt giliran ini, atau "" bila tidak ada yang cukup relevan.
 
-    Relevan = berbagi minimal ``RECALL_MIN_SHARED_TOKENS`` kata bermakna dengan pesan, atau (hanya bila ``WORKS_MEMORY_MAX_DISTANCE``
-    diisi) lolos ambang jarak vektor. Tanpa ambang, tetangga vektor terdekat TIDAK ikut: ia selalu ada walau tidak relevan dan hanya
-    menambah derau (dan permukaan injeksi) ke setiap prompt. Isi memori adalah data tidak tepercaya (dapat berasal dari web/file).
+    Relevan = berbagi minimal ``RECALL_MIN_SHARED_TOKENS`` kata bermakna dengan pesan, atau lolos ambang jarak vektor
+    (``max_distance``). Dengan ambang dimatikan (``off``), tetangga vektor terdekat TIDAK ikut: ia selalu ada walau tidak relevan dan
+    hanya menambah derau (dan permukaan injeksi) ke setiap prompt. Isi memori adalah data tidak tepercaya (dapat berasal dari web/file).
     """
     if not autoinject_enabled() or not normalize(query):
         return ""

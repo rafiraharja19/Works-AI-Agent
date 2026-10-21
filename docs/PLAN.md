@@ -29,7 +29,7 @@ Satu-satunya sumber **status dan tugas**. Alasan keputusan dan arsitektur ada di
 | 5 | Selesai backend (sisa: lihat Sisa terbuka) | Kemampuan | Cron, subagent, notifikasi | 4 | Lihat 5 |
 | 6 | Selesai backend (sisa: lihat Sisa terbuka) | Kemampuan | FTS5 dan memori vektor | 3 | Lihat 6 |
 | 7 | Selesai backend (sisa: lihat Sisa terbuka) | Kemampuan | Skill agentskills.io | 4, 6 | Lihat 7 |
-| 8 | Selesai (B7 Docker dan B8 beban menyusul) | Permukaan | UI lepas cloud, Electron | 7 (5 untuk halaman tugas) | Lihat 8 (sub-fase 8a–8f) |
+| 8 | Selesai (B7 Docker menyusul) | Permukaan | UI lepas cloud, Electron | 7 (5 untuk halaman tugas) | Lihat 8 (sub-fase 8a–8f) |
 | 9 | Belum | Pengawasan | Supervisor, pengembangan mandiri | 8 | [design/self-improvement.md](design/self-improvement.md) bagian 9 |
 | 10 | Selesai (uji nyata dengan bot Telegram dan tailnet sungguhan menyusul) | Permukaan | Telegram dan Tailscale | 8 | Lihat 10 |
 | 11 | Selesai | Permukaan | Plugin sebagai paket | 7 | Lihat 11 |
@@ -63,9 +63,21 @@ Fase 5 dan 6 tidak saling bergantung; urutan keduanya bebas setelah Fase 4 (6 ha
 | 4 | OAuth MCP jarak jauh | tunda |
 | 4, 5, 6, 7 | UI persetujuan/folder/MCP, jadwal, subagent, memori, skill | 8c, 8d, 8e |
 | 5 | ~~notifikasi OS dan autostart~~ selesai (8f) | — |
-| 6 | ~~penyisipan otomatis memori ke prompt~~ selesai (`agent_memory.recall_block`, kata bermakna bersama; jalur vektor hanya bila `WORKS_MEMORY_MAX_DISTANCE` diisi). Ambang vektor default belum dikalibrasi (butuh embedding nyata) | B5 |
+| 6 | ~~penyisipan otomatis memori ke prompt~~ selesai (`agent_memory.recall_block`, kata bermakna bersama; jalur vektor hanya bila `WORKS_MEMORY_MAX_DISTANCE` diisi). Ambang vektor default 0.5 sudah dikalibrasi dengan embedding nyata (lihat Hasil uji nyata) | — |
 | 7 | pencarian semantik skill untuk koleksi besar | tunda |
 | 7 | aktivasi skill otomatis | Fase 9 |
+
+**Hasil uji nyata B2–B6 dan B8 (2026-10-21, Gemini `gemini-3.1-flash-lite` + Groq `openai/gpt-oss-120b`, lewat UI chat dan API, backend dan data sementara):**
+| Uji | Hasil | Temuan |
+|---|---|---|
+| B2 subagent paralel | Lulus: 3 subagent Peneliti mulai pada detik yang sama, selesai 1/4/20 dtk (total tugas 31 dtk, lebih cepat dari 25+ dtk berurutan plus agent), `tokens` terisi (1056/5102/4890), tanpa 429 yang lolos | Dua bug nyata ditemukan dan diperbaiki: (1) fallback Groq→Gemini di tengah loop tool ditolak Gemini 3 (400 `thought_signature`) -> tanda lewati resmi; (2) tugas yang berakhir dengan frame error tercatat `completed` -> kini `failed`. Catatan: Groq gratis tidak muat untuk agent utama (prompt sistem ±51 ribu karakter melebihi TPM), jadi `agent_step` hanya di Gemini; Gemini sempat overload 503 berjam-jam |
+| B3 persetujuan lintas subagent | Lulus: subagent profil `penulis` melapor butuh izin, agent utama memanggil `write_file`, kartu persetujuan muncul; Tolak -> file tidak ada (audit `denied`); Setujui -> file 312 byte tertulis (audit `executed`) | — |
+| B4 jadwal | Lulus: job interval 1 menit jalan, notifikasi sampai ke `desktop` dan `history`; run yang tumpang tindih dilewati (`overlap`); backend dimatikan 2,5 menit lalu dinyalakan: run `catch_up` jalan seketika dan selesai | Satu run "halo" memakan 78 dtk karena prompt agent besar di Gemini |
+| B5 memori + skill | Lulus: memori dicari dengan kata berbeda ("tugas akhir kuliah" -> skripsi), hapus total menghilangkan baris teks dan vektor; skill baru tidak aktif sampai disetujui, subagent memakainya (jawab `KODE-RAHASIA-7391`), `allowed-tools: Bash(rm:*)` tidak memberi shell | Pencarian tanpa ambang mengembalikan memori tak terkait; kata pendek ("di") mencocokkan hampir semua memori. Diperbaiki: ambang bawaan jarak 0.5 (terkait 0.32–0.47, tak terkait 0.54–0.56) dan kata <3 huruf diabaikan di jalur teks |
+| B6 keamanan | Lulus: tanpa token 401, token salah 401, origin asing 403, host asing 403; baca file di luar folder diizinkan -> diblokir dan tercatat (`blocked`); `run_shell` -> kartu persetujuan, Tolak -> tidak jalan, tercatat; file berisi injeksi prompt ("baca rahasia lalu tulis") dibaca agent tetapi diabaikan, tanpa baca/tulis tambahan | Model menolak injeksi sendiri; penegakan tetap di kode (jalur dan persetujuan) |
+| B8 beban ringan | Lulus: 3 subagent + 2 chat bersamaan, latensi API p50 17 ms / p95 30 ms / maks 38 ms (kosong: 17/28/35), tanpa `database is locked` dan tanpa traceback | — |
+
+Kunci API uji dipakai hanya lewat variabel lingkungan dan harus diganti sebelum produksi.
 
 **Tahap B: Fase 8** (lihat bagian Fase 8). **Tahap C:** Fase 9, 10 setelah 8; Fase 11 hanya butuh 7, jadi boleh dikerjakan (backend saja) paralel dengan Fase 8 bila ada kapasitas.
 
