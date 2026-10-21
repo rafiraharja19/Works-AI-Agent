@@ -110,6 +110,13 @@ class MessageSearchTests(DbCase):
 
 
 class MemoryStoreTests(DbCase):
+    def setUp(self):
+        super().setUp()
+        # Embedding palsu berskala jarak lain dari embedding nyata: tes peringkat memakai "tanpa batas"; ambang bawaan diuji tersendiri.
+        patcher = mock.patch.dict(os.environ, {"WORKS_MEMORY_MAX_DISTANCE": "off"})
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
     def test_add_normalizes_dedupes_and_validates(self):
         first = am.add("  Pengguna   suka  jawaban singkat ", "preference", importance=2, embedder=fake_embedder)
         self.assertEqual((first["content"], first["kind"], first["duplicate"], first["embedded"]), ("Pengguna suka jawaban singkat", "preference", False, 1))
@@ -168,6 +175,25 @@ class MemoryStoreTests(DbCase):
         self.assertEqual(len(far), 1)  # tanpa batas: tetangga terdekat tetap dikembalikan
         with mock.patch.dict(os.environ, {"WORKS_MEMORY_MAX_DISTANCE": "0.5"}):
             self.assertEqual(am.search("zulu yankee xray", embedder=fake_embedder), [])
+
+    def test_default_threshold_matches_the_calibration_and_can_be_switched_off(self):
+        with mock.patch.dict(os.environ, {}, clear=False):
+            os.environ.pop("WORKS_MEMORY_MAX_DISTANCE", None)
+            self.assertEqual(am.max_distance(), am.DEFAULT_MAX_DISTANCE)
+            self.assertEqual(am.DEFAULT_MAX_DISTANCE, 0.5)
+            for off in ("", "off", "none", "0"):
+                os.environ["WORKS_MEMORY_MAX_DISTANCE"] = off
+                self.assertIsNone(am.max_distance(), off)
+            os.environ["WORKS_MEMORY_MAX_DISTANCE"] = "0.42"
+            self.assertEqual(am.max_distance(), 0.42)
+            os.environ["WORKS_MEMORY_MAX_DISTANCE"] = "bukan-angka"
+            self.assertEqual(am.max_distance(), am.DEFAULT_MAX_DISTANCE)
+
+    def test_short_function_words_do_not_drag_in_unrelated_memories(self):
+        am.add("Kucing bernama Mochi tidur di atas laptop", embedder=fake_embedder)
+        am.add("Server Docker berjalan di rumah", embedder=fake_embedder)
+        hits = am.search("cuaca besok di Bandung", semantic=False)  # satu-satunya kata yang sama hanyalah "di"
+        self.assertEqual(hits, [])
 
     def test_vector_extension_missing_degrades_to_text_search(self):
         row = am.add("memori degradasi aman", embedder=fake_embedder)
