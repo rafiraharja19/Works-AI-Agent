@@ -2,7 +2,7 @@
 
 import os
 from config import AI_DEEP_RESEARCH
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 from file_uri_tokens import mode as file_uri_signing_mode
 from rollout import snapshot as rollout_snapshot
 
@@ -19,7 +19,10 @@ async def root():
 
 
 @router.get("/health")
-async def health():
+async def health(request: Request):
+    blocked = getattr(request.app.state, "db_blocked", None)
+    if blocked:  # database lebih baru dari aplikasi: tetap 200 agar peluncur tahu backend hidup, tetapi status memberi tahu sebabnya
+        return {"status": "blocked", "code": blocked["code"], "found": blocked["found"], "supported": blocked["supported"]}
     # Jejak deployment (Phase 12): commit yang benar-benar berjalan + konfigurasi rollout, tanpa secret/daftar user.
     return {
         "status": "healthy",

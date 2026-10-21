@@ -42,7 +42,9 @@ import secret_store
 import mcp_manager
 import scheduler as scheduler_module
 from run_manager import manager as run_manager, task_retention_days
+from store import db as store_db
 from store import subagents as subagent_store
+from store.migrate import SchemaTooNew
 from store import tasks as task_store
 from store.maintenance import sweep_orphan_blobs
 from routers.admin import router as admin_router
@@ -107,6 +109,9 @@ def io_pool_size() -> int:
     return min(max(value, 4), 256)
 
 
+logger = logging.getLogger(__name__)
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     """Kelola executor I/O dan penyapu aktif; tunggu pembatalan semuanya saat shutdown."""
@@ -122,6 +127,22 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     mcp_connect: Optional[asyncio.Task] = None
     scheduler_task: Optional[asyncio.Task] = None
     parent_watcher = parent_watch.start_from_env()  # aplikasi desktop: keluar sendiri bila Electron mati mendadak
+    app.state.db_blocked = None
+
+    try:
+        await asyncio.to_thread(store_db.connection)  # membuka DB + migrasi (dengan backup pra-migrasi)
+    except SchemaTooNew as exc:
+        # Data dibuat oleh versi Works yang lebih baru: JANGAN menyentuhnya. Tetap hidup dalam mode terkunci agar /health dan UI
+        # dapat menjelaskan sebabnya, daripada mati tanpa pesan.
+        logger.error("database lebih baru dari aplikasi (versi %s > %s): mode terkunci", exc.found, exc.supported)
+        app.state.db_blocked = {"code": "db_newer", "found": exc.found, "supported": exc.supported}
+        try:
+            yield
+        finally:
+            if parent_watcher is not None:
+                parent_watcher.set()
+            io_pool.shutdown(wait=False)
+        return
 
     try:
         # Gambar incognito tidak boleh bertahan di disk: sapu yang melewati retensi setiap aplikasi mulai (best-effort).
@@ -241,6 +262,31 @@ app.state.telegram_service = TelegramService()
 
 app.add_middleware(UploadSizeLimitMiddleware)
 app.add_middleware(BodySizeLimitMiddleware)
+
+DB_NEWER_MESSAGE = "Your data was created by a newer version of Works. Install the latest version of Works to open it."
+
+
+class DbNewerGuard:
+    """Mode terkunci (ASGI murni, tanpa ``BaseHTTPMiddleware`` agar stream SSE tidak melambat): database lebih baru dari aplikasi.
+
+    Hanya ``/`` dan ``/health`` dijawab; rute lain 503 dengan kode ``db_newer``."""
+
+    def __init__(self, asgi_app) -> None:
+        self.app = asgi_app
+
+    async def __call__(self, scope, receive, send):
+        blocked = getattr(app.state, "db_blocked", None)
+        if blocked and scope["type"] == "http" and scope["path"] not in {"/", "/health"} and scope["method"] != "OPTIONS":
+            from fastapi.responses import JSONResponse
+
+            response = JSONResponse(status_code=503, content={"detail": {"code": blocked["code"], "message": DB_NEWER_MESSAGE}})
+            await response(scope, receive, send)
+            return
+        await self.app(scope, receive, send)
+
+
+app.add_middleware(DbNewerGuard)
+
 
 # Kunci akses (Fase 1b): di dalam CORS agar preflight dijawab CORS dan penolakan tetap membawa header CORS.
 app.add_middleware(LocalAccessMiddleware, allowed_origins=CORS_ALLOWED_ORIGINS)

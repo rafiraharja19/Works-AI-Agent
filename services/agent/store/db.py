@@ -19,7 +19,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Iterator, Mapping, Optional, Sequence
 
-from store.migrate import migrate
+from store.migrate import SchemaTooNew, current_version, has_pending, migrate
 
 MEMORY = ":memory:"
 
@@ -135,8 +135,34 @@ def _open(path: str) -> sqlite3.Connection:
         conn.execute("PRAGMA journal_mode = WAL")
         conn.execute("PRAGMA synchronous = NORMAL")
     _load_vec(conn)
-    migrate(conn)
+    try:
+        if path != MEMORY and has_pending(conn):
+            pre_migration_backup(conn, Path(path))
+        migrate(conn)
+    except BaseException:
+        conn.close()
+        raise
     return conn
+
+
+def pre_migration_backup(conn: sqlite3.Connection, path: Path) -> Path:
+    """Salinan pengaman DB sebelum migrasi (``<data>/backups/works-<stamp>-pre-migrate-v<N>.db``, tanpa rahasia).
+
+    Gagal membuat salinan = migrasi dibatalkan (lebih baik tidak mulai daripada mengubah data tanpa jalan kembali).
+    """
+    folder = path.parent / "backups"
+    folder.mkdir(parents=True, exist_ok=True)
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
+    target = folder / f"works-{stamp}-pre-migrate-v{current_version(conn)}.db"
+    counter = 1
+    while target.exists():
+        counter += 1
+        target = folder / f"works-{stamp}-{counter}-pre-migrate-v{current_version(conn)}.db"
+    conn.execute("VACUUM INTO ?", (str(target),))
+    from store.maintenance import _strip_secrets  # impor lambat: maintenance mengimpor modul ini
+
+    _strip_secrets(target)
+    return target
 
 
 def connection() -> sqlite3.Connection:

@@ -104,3 +104,94 @@ class UpgradeFromPhase1aTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PreMigrationBackupTests(unittest.TestCase):
+    """12.0: migrasi tidak pernah mengubah data tanpa jalan kembali."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.path = Path(self.tmp.name) / "works.db"
+        self.addCleanup(db.close)
+
+    def backups(self) -> list[Path]:
+        return sorted((Path(self.tmp.name) / "backups").glob("works-*-pre-migrate-v*.db"))
+
+    def test_old_database_gets_a_backup_with_the_old_data_before_migrating(self):
+        build_v1_database(self.path)
+        db.reset(str(self.path))
+        found = self.backups()
+        self.assertEqual(len(found), 1)
+        self.assertTrue(found[0].name.endswith("-pre-migrate-v1.db"))
+        copy = sqlite3.connect(str(found[0]))
+        try:
+            self.assertEqual(copy.execute("PRAGMA user_version").fetchone()[0], 1)  # salinan = keadaan SEBELUM migrasi
+            self.assertEqual(copy.execute("SELECT count(*) FROM messages").fetchone()[0], 12)
+        finally:
+            copy.close()
+
+    def test_backup_does_not_carry_secrets(self):
+        build_v1_database(self.path)
+        db.reset(str(self.path))
+        copy = sqlite3.connect(str(self.backups()[0]))
+        try:
+            tables = {row[0] for row in copy.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+            self.assertNotIn("secrets", tables)  # salinan pra-migrasi v1 belum punya tabel rahasia
+        finally:
+            copy.close()
+
+    def test_up_to_date_database_and_fresh_database_make_no_backup(self):
+        db.reset(str(self.path))  # DB baru: tidak ada yang perlu diselamatkan
+        self.assertEqual(self.backups(), [])
+        db.reset(str(self.path))  # sudah terbaru: tidak ada migrasi tertunda
+        self.assertEqual(self.backups(), [])
+
+    def test_memory_database_never_writes_backups(self):
+        db.reset(":memory:")
+        self.assertEqual(self.backups(), [])
+
+
+class DatabaseNewerThanAppTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.path = Path(self.tmp.name) / "works.db"
+        build_v1_database(self.path)
+        raw = sqlite3.connect(str(self.path))
+        raw.execute(f"PRAGMA user_version = {migrate.latest_version() + 50}")
+        raw.commit()
+        raw.close()
+        self.addCleanup(db.close)
+
+    def test_opening_raises_schema_too_new_and_leaves_the_file_untouched(self):
+        with self.assertRaises(migrate.SchemaTooNew) as caught:
+            db.reset(str(self.path))
+        self.assertEqual(caught.exception.found, migrate.latest_version() + 50)
+        db.close()
+        check = sqlite3.connect(str(self.path))
+        try:
+            self.assertEqual(check.execute("PRAGMA user_version").fetchone()[0], migrate.latest_version() + 50)
+        finally:
+            check.close()
+        self.assertEqual(list((Path(self.tmp.name) / "backups").glob("*")) if (Path(self.tmp.name) / "backups").exists() else [], [])
+
+    def test_backend_stays_up_in_blocked_mode_and_explains_why(self):
+        import os
+        from unittest import mock
+
+        from fastapi.testclient import TestClient
+
+        import main
+
+        db.close()
+        with mock.patch.dict(os.environ, {"WORKS_DB_PATH": str(self.path)}):
+            with TestClient(main.app, base_url="http://127.0.0.1:8000") as client:
+                health = client.get("/health")
+                self.assertEqual(health.status_code, 200)
+                self.assertEqual(health.json()["status"], "blocked")
+                self.assertEqual(health.json()["code"], "db_newer")
+                other = client.get("/api/conversations")
+                self.assertEqual(other.status_code, 503)
+                self.assertEqual(other.json()["detail"]["code"], "db_newer")
+        main.app.state.db_blocked = None

@@ -151,7 +151,11 @@ class BackupTests(ApiCase):
         db.insert("conversations", {"title": "ikut backup"})
         db.execute("INSERT INTO secrets (name, ciphertext, last4, created_at, updated_at) VALUES ('gemini_api_key', 'xxx', 'abcd', 'n', 'n')")
         backup = self.client.post("/api/backups").json()["backup"]
-        conn = sqlite3.connect(backup["path"])
+        import zipfile
+
+        with zipfile.ZipFile(backup["path"]) as archive:  # backup lengkap = ZIP (works.db + files/)
+            archive.extract("works.db", self.tmp.name)
+        conn = sqlite3.connect(str(Path(self.tmp.name) / "works.db"))
         try:
             self.assertEqual(conn.execute("PRAGMA integrity_check").fetchone()[0], "ok")
             self.assertEqual(conn.execute("SELECT title FROM conversations").fetchone()[0], "ikut backup")

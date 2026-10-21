@@ -181,7 +181,7 @@ EXPECTED_OPERATIONS = [
 # main.app.openapi() dengan seluruh client layanan dimock pada gate offline.
 EXPECTED_CONTRACT_SHA256 = "a9673afd01e79fd6c270c6f5cf05a01649ef673ebae76e562f4e1816143913ea"  # Fase 9.5: + skill-requests, restore; approve/reject pindah ke supervisor router
 # Urutan terdaftar = dari paling LUAR ke paling DALAM (RequestId paling luar sejak Phase 272; CORS tepat di dalamnya agar 413 tetap berheader CORS).
-EXPECTED_MIDDLEWARE = ["RequestIdMiddleware", "CORSMiddleware", "LocalAccessMiddleware", "BodySizeLimitMiddleware", "UploadSizeLimitMiddleware"]
+EXPECTED_MIDDLEWARE = ["RequestIdMiddleware", "CORSMiddleware", "LocalAccessMiddleware", "DbNewerGuard", "BodySizeLimitMiddleware", "UploadSizeLimitMiddleware"]
 
 
 class RouteInventoryTests(unittest.TestCase):

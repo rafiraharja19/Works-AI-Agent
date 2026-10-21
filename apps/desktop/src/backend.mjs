@@ -67,6 +67,18 @@ function rotateLog(path) {
   }
 }
 
+/** Backend hidup tetapi menolak membuka data (mis. database dibuat versi Works yang lebih baru). */
+export class BlockedError extends Error {
+  constructor(code) {
+    super(
+      code === "db_newer"
+        ? "Your data was created by a newer version of Works. Install the latest version of Works to open it. Nothing was changed."
+        : `Works cannot open your data (${code ?? "unknown"}).`,
+    );
+    this.code = code;
+  }
+}
+
 export class BackendProcess extends EventEmitter {
   /** @param {{ python: string, agentDir: string, port: number, token: string, env: Record<string,string|undefined>, logPath: string }} options */
   constructor({ python, agentDir, port, token, env, logPath }) {
@@ -115,8 +127,13 @@ export class BackendProcess extends EventEmitter {
       if (this.exitInfo) throw new Error(`Backend berhenti saat dimulai (kode ${this.exitInfo.code ?? "?"}). Lihat ${this.logPath}`);
       try {
         const response = await fetchImpl(`${this.origin}/health`, { signal: AbortSignal.timeout(2000) });
-        if (response.ok) return;
-      } catch {
+        if (response.ok) {
+          const body = await response.json().catch(() => ({}));
+          if (body?.status === "blocked") throw new BlockedError(body.code);
+          return;
+        }
+      } catch (error) {
+        if (error instanceof BlockedError) throw error;
         // belum siap
       }
       await new Promise((resolveWait) => setTimeout(resolveWait, 300));

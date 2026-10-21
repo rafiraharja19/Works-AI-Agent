@@ -1,0 +1,98 @@
+"""Backup lengkap = database + folder ``files/`` (lampiran dan gambar AI) dalam satu ZIP tanpa kompresi (Fase 12.0).
+
+Backup ``.db`` lama tetap bisa dipulihkan (hanya database). Backup tidak membawa rahasia (lihat ``maintenance.backup_database``).
+"""
+
+from __future__ import annotations
+
+import shutil
+import tempfile
+import zipfile
+from pathlib import Path, PurePosixPath
+
+from store import db
+from store.maintenance import RestoreError, backup_database, restore_database
+
+DB_ENTRY = "works.db"
+FILES_PREFIX = "files/"
+
+
+def create_bundle(destination: str | Path) -> Path:
+    """Tulis ZIP berisi ``works.db`` (konsisten, tanpa rahasia) dan seluruh ``files/``. Menolak menimpa file yang ada."""
+    target = Path(destination)
+    if target.exists():
+        raise FileExistsError(f"backup tujuan sudah ada: {target}")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    root = db.files_dir()
+    with tempfile.TemporaryDirectory(prefix="works-bundle-") as scratch:
+        snapshot = backup_database(Path(scratch) / DB_ENTRY)
+        partial = target.with_name(target.name + ".part")
+        try:
+            with zipfile.ZipFile(partial, "w", compression=zipfile.ZIP_STORED, allowZip64=True) as archive:
+                archive.write(snapshot, DB_ENTRY)
+                if root.is_dir():
+                    for path in sorted(root.rglob("*")):
+                        if path.is_file() and not path.is_symlink():
+                            archive.write(path, FILES_PREFIX + path.relative_to(root).as_posix())
+            partial.replace(target)
+        finally:
+            partial.unlink(missing_ok=True)
+    return target
+
+
+def _safe_entries(archive: zipfile.ZipFile) -> list[zipfile.ZipInfo]:
+    """Hanya ``works.db`` dan ``files/...`` yang boleh ada; nama dengan ``..``, jalur mutlak, atau huruf drive ditolak."""
+    entries: list[zipfile.ZipInfo] = []
+    for info in archive.infolist():
+        if info.is_dir():
+            continue
+        name = info.filename
+        parts = PurePosixPath(name).parts
+        if name != DB_ENTRY and not (name.startswith(FILES_PREFIX) and len(parts) >= 2):
+            raise RestoreError("Berkas ZIP ini bukan backup Works.")
+        if name.startswith("/") or "\\" in name or ".." in parts or ":" in parts[0]:
+            raise RestoreError("Backup memuat jalur yang tidak aman.")
+        entries.append(info)
+    if not any(info.filename == DB_ENTRY for info in entries):
+        raise RestoreError("Berkas ZIP ini bukan backup Works.")
+    return entries
+
+
+def restore_bundle(source: str | Path, safety_copy: str | Path) -> dict:
+    """Pulihkan database dan ``files/`` dari ZIP. Keadaan sekarang disimpan dulu ke ``safety_copy`` (ZIP juga).
+
+    Urutan: periksa ZIP dan database di dalamnya (tanpa menyentuh data) → simpan salinan pengaman → timpa database →
+    ganti isi ``files/``. Melempar ``RestoreError`` sebelum menyentuh apa pun bila backup tidak layak.
+    """
+    source = Path(source)
+    if not source.is_file():
+        raise RestoreError("Backup tidak ditemukan.")
+    try:
+        archive = zipfile.ZipFile(source)
+    except zipfile.BadZipFile as exc:
+        raise RestoreError("Berkas ini bukan ZIP yang valid.") from exc
+    with archive, tempfile.TemporaryDirectory(prefix="works-restore-") as scratch:
+        entries = _safe_entries(archive)
+        if archive.testzip() is not None:
+            raise RestoreError("Backup rusak (pemeriksaan ZIP gagal).")
+        staged = Path(scratch) / DB_ENTRY
+        with archive.open(DB_ENTRY) as src, staged.open("wb") as out:
+            shutil.copyfileobj(src, out)
+        # Pemeriksaan database dilakukan restore_database SEBELUM menimpa; salinan pengaman ZIP dibuat setelah lolos periksa.
+        create_bundle(safety_copy)
+        summary = restore_database(staged, Path(scratch) / "db-safety.db")
+        root = db.files_dir()
+        if root.is_dir():
+            for child in root.iterdir():
+                shutil.rmtree(child) if child.is_dir() and not child.is_symlink() else child.unlink()
+        root.mkdir(parents=True, exist_ok=True)
+        restored = 0
+        for info in entries:
+            if info.filename == DB_ENTRY:
+                continue
+            dest = root / PurePosixPath(info.filename).relative_to("files")
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            with archive.open(info) as src, dest.open("wb") as out:
+                shutil.copyfileobj(src, out)
+            restored += 1
+    return {**summary, "files_restored": restored}

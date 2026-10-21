@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { backendEnv, generateToken, findFreePort, resolveAgentDir, resolvePython } from "../src/backend.mjs";
+import { BackendProcess, BlockedError, backendEnv, generateToken, findFreePort, resolveAgentDir, resolvePython } from "../src/backend.mjs";
 import { quitDialogOptions, restartDecision, runningTasks } from "../src/lifecycle.mjs";
 import { DEFAULT_SETTINGS, DEFAULT_STATE, applySettingsPatch, loadSettings, loadState, normalizeSettings, saveSettings, saveState, startupStatus } from "../src/settings.mjs";
 import { trayMenuTemplate } from "../src/tray-menu.mjs";
@@ -220,4 +220,12 @@ test("keep-awake: laptop dijaga bangun hanya selama jalan masuk jarak jauh benar
   assert.equal(needsKeepAwake({ enabled: false, listener: { running: false } }, { enabled: true, running: true }), true);
   assert.equal(needsKeepAwake({ enabled: true, listener: { running: false } }, { enabled: true, running: false }), false); // menyala di pengaturan tetapi belum terhubung
   assert.equal(needsKeepAwake(null, undefined), false);
+});
+
+test("waitHealthy: backend yang terkunci (database lebih baru) gagal cepat dengan pesan jelas, bukan menunggu timeout", async () => {
+  const backend = new BackendProcess({ python: "x", agentDir: "x", port: 1, token: "t", env: {}, logPath: join(tmpdir(), "x.log") });
+  const blocked = async () => ({ ok: true, json: async () => ({ status: "blocked", code: "db_newer" }) });
+  await assert.rejects(backend.waitHealthy(5000, blocked), (error) => error instanceof BlockedError && /newer version of Works/.test(error.message));
+  const healthy = async () => ({ ok: true, json: async () => ({ status: "healthy" }) });
+  await backend.waitHealthy(5000, healthy);
 });

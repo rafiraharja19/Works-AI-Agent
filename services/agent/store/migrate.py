@@ -17,6 +17,15 @@ MIGRATIONS_DIR = STORE_DIR / "migrations"
 _NAME = re.compile(r"^(\d{4})_[a-z0-9_]+\.sql$")
 
 
+class SchemaTooNew(RuntimeError):
+    """Database dibuat oleh versi Works yang lebih baru daripada kode ini; tidak boleh dibuka atau diubah."""
+
+    def __init__(self, found: int, supported: int) -> None:
+        super().__init__(f"skema DB versi {found} lebih baru dari kode (versi {supported})")
+        self.found = found
+        self.supported = supported
+
+
 def migration_files(directory: Path = MIGRATIONS_DIR) -> list[tuple[int, Path]]:
     found: list[tuple[int, Path]] = []
     if directory.is_dir():
@@ -54,13 +63,25 @@ def _apply(conn: sqlite3.Connection, version: int, name: str, script: str, user_
     )
 
 
+def has_pending(conn: sqlite3.Connection, directory: Path = MIGRATIONS_DIR) -> bool:
+    """True bila DB yang SUDAH berisi (versi >= 1) masih punya migrasi yang belum terpasang. DB kosong baru bukan 'pending'."""
+    version = current_version(conn)
+    if version < 1 or version > latest_version(directory):  # kosong, atau lebih baru dari kode (ditolak migrate, bukan dicadangkan)
+        return False
+    try:
+        applied = {int(row[0]) for row in conn.execute("SELECT version FROM schema_migrations")}
+    except sqlite3.Error:
+        applied = set()
+    return any(number not in applied for number, _ in migration_files(directory))
+
+
 def migrate(conn: sqlite3.Connection, directory: Path = MIGRATIONS_DIR) -> int:
     """Bawa skema ke versi terbaru; mengembalikan versi akhir."""
     files = migration_files(directory)
     target = files[-1][0] if files else 1
     version = current_version(conn)
     if version > target:
-        raise RuntimeError(f"skema DB versi {version} lebih baru dari kode (versi {target})")
+        raise SchemaTooNew(version, target)
     try:
         if version < 1:
             _apply(conn, 1, "schema", BASELINE.read_text(encoding="utf-8"))
