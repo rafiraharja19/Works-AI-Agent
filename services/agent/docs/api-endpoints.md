@@ -105,6 +105,9 @@ Semua endpoint di bawah memakai `Authorization: Bearer <WORKS_API_TOKEN>` (token
 | `GET /api/supervisor/skill-requests` | Bearer (desktop) | Permintaan skill dari agent beserta status dan temuan | 401 |
 | `POST /api/supervisor/skill-requests/process` | Bearer (desktop) | Proses satu permintaan sekarang (selain worker latar) | 401 |
 | `POST /api/skills/{name}/restore` | Bearer (desktop) | Pulihkan skill yang dihapus lunak | 401, 404 |
+| `GET /api/supervisor/tools` | Bearer (desktop) | Kandidat tool yang menunggu persetujuan (izin manifest, perubahan izin vs versi aktif, hasil tiap tahap, penghalang) dan daftar tool terdaftar | 401 |
+| `POST /api/supervisor/tools/{name}/approve` | Bearer (desktop) | Setujui kandidat tool: semua tahap wajib lulus, isi disimpan tak berubah (hash dicek), versi diaktifkan di registry (belum dijalankan; runtime di 9.6b) | 401, 404, 409 |
+| `POST /api/supervisor/tools/{name}/reject` | Bearer (desktop) | Tolak kandidat tool | 401, 404 |
 | `POST /api/skills/{name}/enabled` | Bearer | Aktif/nonaktifkan | 401, 404 |
 | `POST /api/skills/{name}/feedback` | Bearer | Catat hasil (`success`) | 401, 404 |
 | `DELETE /api/skills/{name}` | Bearer | Hapus skill beserta versi lamanya | 401, 404 |

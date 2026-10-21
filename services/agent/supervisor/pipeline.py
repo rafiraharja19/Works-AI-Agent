@@ -81,10 +81,12 @@ def evaluate(
 # --- penilai Claude (9.4) ------------------------------------------------------------------------------------------
 
 JUDGE_STAGE = "penilai"
-TOOL_STATIC = ("layout", "manifest", "code", "dependencies", "name", "secrets", "injection")
+FUNCTION_STAGE = "uji-fungsi"
+INDEPENDENT_STAGE = "uji-independen"
+TOOL_STATIC = ("layout", "manifest", "code", "dependencies", "tests", "name", "secrets", "injection")
 SKILL_STATIC = ("layout", "skill", "name", "secrets", "injection")
 REQUIRED_STAGES = {
-    "tool": tuple(STATIC_STAGE_PREFIX + stage for stage in TOOL_STATIC) + (CONTAINER_STAGE, JUDGE_STAGE),
+    "tool": tuple(STATIC_STAGE_PREFIX + stage for stage in TOOL_STATIC) + (CONTAINER_STAGE, FUNCTION_STAGE, JUDGE_STAGE, INDEPENDENT_STAGE),
     "skill": tuple(STATIC_STAGE_PREFIX + stage for stage in SKILL_STATIC) + (JUDGE_STAGE,),
 }
 JUDGE_TASKS = {
@@ -114,7 +116,28 @@ def activate(name: str, version: int, kind: str, *, actor: str = "user") -> dict
     return registry.activate(name, version, actor=actor, required_stages=REQUIRED_STAGES[kind])
 
 
-def judge_stage(name: str, version: int, candidate_dir: Path, kind: str, *, judge: Any = None) -> dict[str, Any]:
+def function_tests_stage(name: str, version: int, candidate_dir: Path, *, tester: Any = None) -> dict[str, Any]:
+    """Tes tulisan agent di kontainer (tool). Gagal sungguhan -> ditolak; Docker tak tersedia -> tetap kandidat, bisa diulang."""
+    from supervisor import tool_tests
+
+    row = registry.get_version(name, version)
+    if row is None or row["status"] != "kandidat":
+        raise registry.RegistryError("hanya kandidat terdaftar yang bisa diuji")
+    gate_stages = [stage for stage in REQUIRED_STAGES["tool"] if stage.startswith(STATIC_STAGE_PREFIX)]
+    unmet = [stage for stage in gate_stages if not _latest(row).get(stage)]
+    if unmet:
+        raise registry.RegistryError("gerbang belum lulus: " + ", ".join(unmet))
+    result = tool_tests.run_unit_tests(Path(candidate_dir), executor=tester)
+    registry.record_test(name, version, FUNCTION_STAGE, result.passed, "; ".join(result.findings)[:1400])
+    if result.passed:
+        return {"status": "kandidat", "passed": True, "retryable": False}
+    unavailable = any(f.startswith("unavailable") for f in result.findings)
+    if not unavailable:
+        registry.reject(name, version, "tes agent gagal")
+    return {"status": "kandidat" if unavailable else "ditolak", "passed": False, "retryable": unavailable, "findings": result.findings}
+
+
+def judge_stage(name: str, version: int, candidate_dir: Path, kind: str, *, judge: Any = None, tester: Any = None) -> dict[str, Any]:
     """Jalankan penilai Claude untuk kandidat yang SUDAH lulus semua gerbang. Vonis tidak pernah menimpa gerbang.
 
     * gerbang belum lulus -> ``RegistryError`` (penilai tidak dipanggil: tidak membuang kuota untuk yang pasti ditolak);
@@ -127,7 +150,7 @@ def judge_stage(name: str, version: int, candidate_dir: Path, kind: str, *, judg
     row = registry.get_version(name, version)
     if row is None or row["status"] != "kandidat":
         raise registry.RegistryError("hanya kandidat terdaftar yang bisa dinilai")
-    gate_stages = [stage for stage in REQUIRED_STAGES[kind] if stage != JUDGE_STAGE]
+    gate_stages = [stage for stage in REQUIRED_STAGES[kind] if stage not in (JUDGE_STAGE, INDEPENDENT_STAGE)]
     latest = _latest(row)
     unmet = [stage for stage in gate_stages if not latest.get(stage)]
     if unmet:
@@ -144,6 +167,17 @@ def judge_stage(name: str, version: int, candidate_dir: Path, kind: str, *, judg
         return {"status": "kandidat", "passed": False, "retryable": True, "reason": result.error, "result": result}
     if result.passed:
         registry.record_test(name, version, JUDGE_STAGE, True, detail)
+        if kind == "tool":  # kasus uji independen tulisan penilai dijalankan supervisor di kontainer tanpa jaringan
+            from supervisor import tool_tests
+
+            ran = tool_tests.run_independent_cases(Path(candidate_dir), row["manifest"], result.independent_cases, executor=tester)
+            gate = ran["gate"]
+            registry.record_test(name, version, INDEPENDENT_STAGE, gate.passed, "; ".join(gate.findings)[:1400])
+            if not gate.passed:
+                if any(f.startswith("unavailable") for f in gate.findings):
+                    return {"status": "kandidat", "passed": False, "retryable": True, "reason": gate.findings[0], "result": result}
+                registry.reject(name, version, "kasus uji independen gagal")
+                return {"status": "ditolak", "passed": False, "retryable": False, "result": result, "findings": gate.findings}
         return {"status": "kandidat", "passed": True, "retryable": False, "result": result}
     registry.record_test(name, version, JUDGE_STAGE, False, detail)
     registry.reject(name, version, f"penilai: {result.verdict}" + (" (injeksi)" if result.injection_detected else ""))

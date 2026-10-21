@@ -21,7 +21,7 @@ import skill_format
 import skills_store
 from store import audit
 from store import skill_requests as requests_store
-from supervisor import pipeline, registry
+from supervisor import gates, pipeline, registry
 
 logger = logging.getLogger(__name__)
 
@@ -104,7 +104,78 @@ def _process_authoring(request: dict[str, Any], judge: Any, container_gate: Any)
     return requests_store.update(request["id"], status="menunggu_persetujuan", registry_version=version, report={**request.get("report", {}), "findings": [], "note": "menunggu persetujuan pengguna"})
 
 
-def process_one(judge: Any = None, container_gate: Any = None) -> Optional[dict[str, Any]]:
+def _wait(request: dict[str, Any], version: int, reason: Optional[str]) -> dict[str, Any]:
+    attempts = request["attempts"] + 1
+    if attempts >= MAX_ATTEMPTS:
+        return _finish(request, "gagal", [], f"infrastruktur tidak tersedia setelah {attempts} percobaan: {reason}", registry_version=version, attempts=attempts)
+    return requests_store.update(request["id"], status="menunggu_penilai", attempts=attempts, report={**request.get("report", {}), "note": f"menunggu: {reason}"}, registry_version=version)
+
+
+def _process_tool_delete(request: dict[str, Any]) -> dict[str, Any]:
+    name = request["name"]
+    try:
+        restored = registry.withdraw(name, actor="system")
+    except registry.RegistryError:
+        return _finish(request, "ditolak", note="tidak ada versi aktif untuk ditarik")
+    note = f"versi aktif ditarik; v{restored['version']} aktif kembali" if restored else "versi aktif ditarik"
+    return _finish(request, "selesai", note=note)
+
+
+def _process_tool(request: dict[str, Any], judge: Any, container_gate: Any, tester: Any) -> dict[str, Any]:
+    """Kandidat tool: gerbang + kontainer -> tes agent -> penilai -> kasus independen -> menunggu persetujuan pengguna (tool belum dijalankan di 9.6a)."""
+    name, folder = request["name"], request.get("folder")
+    if not folder or not Path(folder).is_dir():
+        return _finish(request, "gagal", note="calon folder tool hilang")
+    candidate = Path(folder)
+    content_hash = skill_format.tree_hash(candidate)
+    manifest = gates.load_manifest(candidate)[0] or {}
+    try:
+        row = registry.get_version(name, request["registry_version"]) if request.get("registry_version") else None
+        if row is None or row["status"] != "kandidat" or row["content_hash"] != content_hash:
+            row = registry.propose(name, "tool", content_hash, manifest, proposed_by="agent")
+            requests_store.update(request["id"], registry_version=row["version"])
+    except registry.RegistryError as exc:
+        return _finish(request, "gagal", note=str(exc))
+    version = row["version"]
+    latest = {t["stage"]: t["passed"] for t in row["tests"]}
+    static_and_container = [s for s in pipeline.REQUIRED_STAGES["tool"] if s.startswith(pipeline.STATIC_STAGE_PREFIX)]
+    if not all(latest.get(stage) for stage in static_and_container):
+        evaluated = pipeline.evaluate(name, version, candidate, "tool", container_gate=container_gate)
+        if not evaluated["passed"] and not evaluated["retryable"]:
+            return _finish(request, "ditolak", _flatten(evaluated["report"]), "gerbang atau uji kontainer menolak; perbaiki lalu ajukan lagi", registry_version=version)
+        if evaluated["retryable"]:
+            return _wait(request, version, "Docker tidak tersedia")
+        latest = {t["stage"]: t["passed"] for t in registry.get_version(name, version)["tests"]}
+    if not latest.get(pipeline.FUNCTION_STAGE):
+        tested = pipeline.function_tests_stage(name, version, candidate, tester=tester)
+        if tested["status"] == "ditolak":
+            return _finish(request, "ditolak", tested.get("findings", []), "tes yang kamu tulis gagal; perbaiki kode atau tes", registry_version=version)
+        if tested["retryable"]:
+            return _wait(request, version, "Docker tidak tersedia")
+    if not latest.get(pipeline.JUDGE_STAGE) or not latest.get(pipeline.INDEPENDENT_STAGE):
+        judged = pipeline.judge_stage(name, version, candidate, "tool", judge=judge, tester=tester)
+        if judged["status"] == "ditolak":
+            result = judged["result"]
+            findings = judged.get("findings") or [*result.bugs_found, *result.reasons][:MAX_FINDINGS]
+            return _finish(request, "ditolak", findings, "penilai atau kasus uji independen menolak" + (" (indikasi injeksi)" if result.injection_detected else ""), registry_version=version)
+        if judged["retryable"]:
+            return _wait(request, version, judged.get("reason"))
+    audit.record(f"tool:{name}", "admin", "asked", summary="lolos pipeline supervisor; menunggu persetujuan pengguna", detail={"version": version, "request": request["id"]}, actor="system")
+    return requests_store.update(request["id"], status="menunggu_persetujuan", registry_version=version, report={**request.get("report", {}), "findings": [], "note": "menunggu persetujuan pengguna"})
+
+
+def tool_link(name: str) -> Optional[dict[str, Any]]:
+    """Permintaan tool yang menunggu persetujuan untuk ``name`` beserta versi kandidat registry-nya (hash cocok dengan folder), atau None."""
+    for request in requests_store.recent(50):
+        if request["name"] == name and request["item_kind"] == "tool" and request["status"] == "menunggu_persetujuan" and request["registry_version"]:
+            row = registry.get_version(name, request["registry_version"])
+            folder = request.get("folder")
+            if row is not None and row["status"] == "kandidat" and folder and Path(folder).is_dir() and skill_format.tree_hash(Path(folder)) == row["content_hash"]:
+                return {"request": request, "version": row["version"], "row": row}
+    return None
+
+
+def process_one(judge: Any = None, container_gate: Any = None, tester: Any = None) -> Optional[dict[str, Any]]:
     """Proses satu permintaan tertua yang siap. Mengembalikan baris hasilnya atau None bila tidak ada."""
     request = requests_store.next_pending()
     if request is None:
@@ -112,6 +183,10 @@ def process_one(judge: Any = None, container_gate: Any = None) -> Optional[dict[
     requests_store.update(request["id"], status="diproses")
     request = requests_store.get(request["id"])  # type: ignore[assignment]
     try:
+        if request.get("item_kind") == "tool":
+            if request["kind"] == "delete":
+                return _process_tool_delete(request)
+            return _process_tool(request, judge, container_gate, tester)
         if request["kind"] == "delete":
             return _process_delete(request)
         return _process_authoring(request, judge, container_gate)

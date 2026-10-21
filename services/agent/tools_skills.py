@@ -22,6 +22,7 @@ import yaml
 import run_context
 import skill_format
 import skills_store
+import tool_authoring
 from store import skill_requests
 from providers.tools import FunctionDeclaration, Tool
 from store import audit
@@ -106,12 +107,12 @@ DELETE_SKILL = FunctionDeclaration(
 )
 SKILL_REQUESTS = FunctionDeclaration(
     name="skill_requests",
-    description="Lihat status permintaan skill terbaru (diterima, ditolak beserta temuan yang perlu diperbaiki, menunggu persetujuan, selesai).",
+    description="Lihat status permintaan skill dan tool terbaru (diterima, ditolak beserta temuan yang perlu diperbaiki, menunggu persetujuan, selesai).",
     parameters={"type": "OBJECT", "properties": {}},
 )
 
-SKILL_TOOL = Tool(function_declarations=[USE_SKILL, PROPOSE_SKILL, CREATE_SKILL, UPDATE_SKILL, DELETE_SKILL, SKILL_REQUESTS, REPORT_SKILL_OUTCOME])
-SKILL_TOOL_NAMES = {"use_skill", "propose_skill", "create_skill", "update_skill", "delete_skill", "skill_requests", "report_skill_outcome"}
+SKILL_TOOL = Tool(function_declarations=[USE_SKILL, PROPOSE_SKILL, CREATE_SKILL, UPDATE_SKILL, DELETE_SKILL, SKILL_REQUESTS, REPORT_SKILL_OUTCOME, *tool_authoring.DECLARATIONS])
+SKILL_TOOL_NAMES = {"use_skill", "propose_skill", "create_skill", "update_skill", "delete_skill", "skill_requests", "report_skill_outcome"} | tool_authoring.NAMES
 SIMILARITY_THRESHOLD = 0.5
 
 
@@ -147,6 +148,9 @@ def dispatch_skill_tool_call(name: str, args: dict[str, Any]) -> tuple[dict[str,
             return _submit(args, None), None  # alias lama: create bila belum ada, update bila sudah ada
         if name in ("create_skill", "update_skill"):
             return _submit(args, "create" if name == "create_skill" else "update"), None
+        if name in tool_authoring.NAMES:
+            result = tool_authoring.dispatch(name, args)
+            return result, None
         if name == "delete_skill":
             return _delete(args), None
         if name == "skill_requests":
