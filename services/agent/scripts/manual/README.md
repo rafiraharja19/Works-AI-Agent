@@ -10,6 +10,7 @@ python scripts/manual/manual_gemini_file.py
 python scripts/manual/manual_router.py
 python scripts/manual/manual_context_manager.py
 python scripts/manual/manual_list_models.py
+python scripts/manual/live_docker.py   # B7: butuh daemon Docker hidup; membuktikan pengerasan DockerExecutor
 ```
 
 | Skrip | Tujuan |
