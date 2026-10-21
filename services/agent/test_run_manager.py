@@ -155,6 +155,19 @@ class StopBudgetFailureTests(RunManagerTestCase):
         self.assertEqual(json.loads(run.events[0][len("data: "):])["n"], 1)
         self.assertEqual(json.loads(run.events[-1][len("data: "):])["status"], "failed")
 
+    async def test_stream_that_ends_with_an_error_frame_is_recorded_as_failed(self):
+        """B2: pipeline chat mengubah galat provider menjadi frame error lalu selesai normal; tugas tidak boleh tercatat completed."""
+
+        async def stream():
+            yield 'data: {"type": "status", "stage": "generating"}\n\n'
+            yield 'data: {"type": "error", "message": "Maaf, terjadi kendala."}\n\n'
+
+        run = await self.started(stream())
+        await self.wait_done(run)
+        self.assertEqual(run.status, "failed")
+        row = task_store.get(run.id)
+        self.assertEqual((row["status"], row["error"]), ("failed", "stream_error"))
+
 
 class PersistenceTests(RunManagerTestCase):
     async def test_persistent_run_is_replayable_from_the_database_after_restart(self):
