@@ -183,6 +183,7 @@ class DockerExecutorTests(unittest.TestCase):
         self.assertTrue(any(a.endswith(":/workspace:ro") for a in argv))
         self.assertEqual(argv[-3:], ["sh", "-c", "echo hi"])
         self.assertNotIn("--privileged", argv)
+        self.assertEqual(argv[argv.index("--memory-swap") + 1], argv[argv.index("--memory") + 1])  # tanpa swap: batas memori benar-benar mematikan (B7)
 
     def test_writable_workspace_is_rw_but_still_hardened(self):
         argv = self.argv(writable=True)
@@ -195,6 +196,10 @@ class DockerExecutorTests(unittest.TestCase):
             with self.subTest(extra=extra):
                 self.assertTrue(executor.hardening_problems(base[:2] + extra + base[2:]))
         self.assertTrue(executor.hardening_problems([a for a in base if a != "--read-only"]))
+        no_swap_limit = list(base)
+        index = no_swap_limit.index("--memory-swap")
+        del no_swap_limit[index : index + 2]
+        self.assertTrue(executor.hardening_problems(no_swap_limit))
         self.assertTrue(executor.hardening_problems(base + ["--network", "bridge"]))
 
     def test_run_uses_runner_and_returns_result(self):
