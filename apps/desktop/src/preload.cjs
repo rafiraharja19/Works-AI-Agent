@@ -1,0 +1,21 @@
+"use strict";
+// Preload (sandbox + contextIsolation): satu-satunya jembatan renderer <-> proses utama. Renderer hanya menerima alamat backend
+// dan token sesi (acak, per proses) serta beberapa perintah sempit; tidak ada Node, tidak ada API key.
+
+const { contextBridge, ipcRenderer } = require("electron");
+
+const connection = ipcRenderer.sendSync("works:connection");
+
+contextBridge.exposeInMainWorld("works", {
+  apiBase: connection.apiBase,
+  token: connection.token,
+  desktop: {
+    version: connection.version,
+    platform: connection.platform,
+    getPrefs: () => ipcRenderer.invoke("desktop:get-prefs"),
+    setPref: (key, value) => ipcRenderer.invoke("desktop:set-pref", key, value),
+    openFolder: (which) => ipcRenderer.invoke("desktop:open-folder", which),
+    testNotification: () => ipcRenderer.invoke("desktop:test-notification"),
+    restartBackend: () => ipcRenderer.invoke("desktop:restart-backend"),
+  },
+});

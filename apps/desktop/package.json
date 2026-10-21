@@ -1,0 +1,19 @@
+{
+  "name": "@works/desktop",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Works - agent AI pribadi (shell Electron)",
+  "type": "module",
+  "main": "src/main.mjs",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/units.test.mjs",
+    "test:e2e": "node test/e2e.mjs",
+    "bundle:python": "node scripts/bundle-python.mjs",
+    "stage": "node scripts/stage-app.mjs",
+    "test:packaged": "node test/packaged-smoke.mjs"
+  },
+  "devDependencies": {
+    "electron": "^44.9.2"
+  }
+}
