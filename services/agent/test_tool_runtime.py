@@ -8,6 +8,7 @@ from types import SimpleNamespace
 from unittest import mock
 
 import executor as host_executor
+import tool_net
 import tool_runtime
 from routers import supervisor as router
 from store import db
@@ -101,7 +102,7 @@ class FailClosedTests(RuntimeCase):
     def test_manifest_asking_for_network_mounts_or_env_is_refused(self):
         # Gerbang kode menolak izin berlebih saat pengajuan; runtime tetap gagal tertutup bila manifest aktif entah bagaimana memintanya.
         self.approve()
-        for extra in ({"network": ["api.example.com"]}, {"mounts": [{"path": "data", "access": "ro"}]}, {"env": ["NOTES_TOKEN"]}):
+        for extra in ({"mounts": [{"path": "data", "access": "ro"}]}, {"env": ["NOTES_TOKEN"]}):
             with self.subTest(extra=extra):
                 manifest = {**registry.active("penjumlah")["manifest"], **extra}
                 db.execute("UPDATE registry_versions SET manifest = ? WHERE name = 'penjumlah'", (json.dumps(manifest),))
@@ -130,6 +131,109 @@ class FailClosedTests(RuntimeCase):
         tool_runtime.run("penjumlah", "add_numbers", {}, executor=FakeRunner(timed_out=True))
         decisions = [r["decision"] for r in db.rows("SELECT decision FROM audit_log WHERE tool = 'run_tool:penjumlah' ORDER BY id")]
         self.assertEqual(decisions, ["executed", "failed"])
+
+
+class FakeNet:
+    def __init__(self, hosts, fail=None):
+        self.hosts, self.fail, self.name, self.env, self.closed = hosts, fail, "works-tool-abc", {"HTTPS_PROXY": "http://10.0.0.2:3128"}, False
+
+    def __enter__(self):
+        if self.fail:
+            raise self.fail
+        return self
+
+    def __exit__(self, *exc):
+        self.closed = True
+
+
+NET_CODE = "import urllib.request\n\n\ndef add_numbers(a, b):\n    return a + b\n\n\ndef fetch():\n    return urllib.request.urlopen('https://api.example.com/x').read().decode()\n"
+
+
+class NetworkTests(RuntimeCase):
+    def approve_net(self):
+        self.approve(code=NET_CODE, network=["api.example.com"])
+
+    def test_tool_with_domains_runs_on_the_proxy_network_and_it_is_torn_down(self):
+        self.approve_net()
+        made = []
+        with mock.patch.object(host_executor, "DockerExecutor") as docker:
+            docker.return_value = FakeRunner()
+            result = tool_runtime.run("penjumlah", "add_numbers", {"a": 1, "b": 2}, network_factory=lambda hosts: made.append(FakeNet(hosts)) or made[-1])
+        self.assertEqual(result["result"], 3)
+        self.assertEqual(made[0].hosts, ["api.example.com"])
+        docker.assert_called_once_with(network=False, network_name="works-tool-abc", env={"HTTPS_PROXY": "http://10.0.0.2:3128"})
+        self.assertTrue(made[0].closed)
+
+    def test_tool_without_domains_never_touches_the_network_setup(self):
+        self.approve()
+        result = tool_runtime.run("penjumlah", "add_numbers", {"a": 1, "b": 2}, executor=FakeRunner(), network_factory=lambda hosts: self.fail("jaringan tidak boleh dibuat"))
+        self.assertTrue(result["ok"])
+
+    def test_proxy_failure_is_reported_and_nothing_runs(self):
+        self.approve_net()
+        runner = FakeRunner()
+        result = tool_runtime.run("penjumlah", "add_numbers", {}, executor=runner, network_factory=lambda hosts: FakeNet(hosts, fail=tool_net.ToolNetError("proxy mati")))
+        self.assertEqual(result["error"], "sandbox_unavailable")
+        self.assertEqual(runner.calls, [])
+
+
+class Completed:
+    def __init__(self, out="", code=0, err=""):
+        self.stdout, self.returncode, self.stderr = out.encode(), code, err.encode()
+
+
+class ToolNetTests(unittest.TestCase):
+    def docker(self, fail_on=None, existing=()):
+        calls = []
+
+        def run(argv, timeout):
+            calls.append(list(argv[1:]))
+            if fail_on and argv[1:3] == fail_on:
+                return Completed(code=1, err="gagal")
+            if argv[1:3] == ["network", "ls"]:
+                return Completed(chr(10).join(existing))
+            if argv[1] == "logs":
+                return Completed("proxy listening 3128 ['api.example.com']")
+            if argv[1] == "inspect":
+                return Completed("172.30.0.2")
+            return Completed()
+
+        return run, calls
+
+    def test_hosts_must_be_real_public_domains(self):
+        self.assertEqual(tool_net.valid_hosts(["API.Example.com", "api.example.com"]), ["api.example.com"])
+        for bad in (["1.2.3.4"], ["localhost"], ["db.internal"], ["x.local"], ["a b.com"], [], "api.example.com", [5]):
+            with self.assertRaises(tool_net.ToolNetError, msg=str(bad)):
+                tool_net.valid_hosts(bad)
+
+    def test_builds_internal_network_and_proxy_then_removes_both(self):
+        run, calls = self.docker()
+        with tool_net.ToolNetwork(["api.example.com"], runner=run) as net:
+            self.assertTrue(net.name.startswith("works-tool-"))
+            self.assertEqual(net.env["HTTPS_PROXY"], "http://172.30.0.2:3128")
+            create = next(c for c in calls if c[:2] == ["network", "create"] and "--internal" in c)
+            self.assertEqual(create[-1], net.name)
+            start = next(c for c in calls if c[0] == "run")
+            self.assertIn("ALLOW_HOSTS=api.example.com", start)
+            self.assertTrue({"--read-only", "--cap-drop", "no-new-privileges"} <= set(start))
+            self.assertNotIn("--privileged", start)
+        self.assertIn(["rm", "-f", next(c for c in calls if c[0] == "run")[next(c for c in calls if c[0] == "run").index("--name") + 1]], calls)
+        self.assertIn(["network", "rm", net.name], calls)
+
+    def test_cleans_up_when_setup_fails_midway(self):
+        run, calls = self.docker(fail_on=["network", "connect"])
+        with self.assertRaises(tool_net.ToolNetError):
+            with tool_net.ToolNetwork(["api.example.com"], runner=run):
+                self.fail("tidak boleh masuk")
+        self.assertTrue(any(c[:2] == ["rm", "-f"] for c in calls))
+        self.assertTrue(any(c[:2] == ["network", "rm"] for c in calls))
+
+    def test_executor_accepts_only_tool_networks(self):
+        argv = host_executor.build_docker_argv("true", __import__("pathlib").Path("/w"), container="c", network_name="works-tool-abc", env={"HTTPS_PROXY": "http://10.0.0.2:3128"})
+        self.assertEqual(host_executor.hardening_problems(argv), [])
+        self.assertIn("HTTPS_PROXY=http://10.0.0.2:3128", argv)
+        argv[argv.index("--network") + 1] = "bridge"
+        self.assertTrue(host_executor.hardening_problems(argv))
 
 
 if __name__ == "__main__":
