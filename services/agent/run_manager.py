@@ -160,6 +160,7 @@ class RunManager:
 
     async def _drive(self, run: Run, stream: AsyncIterator[str], seconds: float) -> None:
         status, error = "completed", None
+        saw_error = False
         run_context.set_current(run_context.RunContext(channel=run.channel, task_id=run.id, conversation_id=run.conversation_id, max_steps=run.max_steps, cancel_event=run.cancel_event))
         try:
             run.started = True
@@ -167,7 +168,11 @@ class RunManager:
                 raise asyncio.CancelledError()
             async with asyncio.timeout(seconds):
                 async for frame in stream:
+                    if frame.startswith('data: {"type": "error"'):
+                        saw_error = True  # pipeline chat mengubah galat provider menjadi frame error lalu selesai normal
                     await self._emit(run, frame)
+            if saw_error:
+                status, error = "failed", "stream_error"  # B2: tugas yang berakhir dengan frame error tidak boleh tercatat "completed"
         except TimeoutError:
             run.cancel_event.set()
             status, error = "budget_exceeded", "max_seconds"
