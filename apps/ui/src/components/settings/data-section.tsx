@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { backupsApi, budgetApi } from "@/lib/settings-api";
 import { formatSize } from "@/lib/upload-limits";
 import { Card, Empty, Field, QueryState, inputClass, useAction } from "@/components/kit";
+import { restoreApi, type RestoreSummary } from "@/lib/knowledge-api";
 
 function BudgetCard() {
   const queryClient = useQueryClient();
@@ -44,6 +45,21 @@ function BackupCard() {
   const query = useQuery({ queryKey: ["backups"], queryFn: backupsApi.list });
   const { busy, run } = useAction();
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["backups"] });
+  const [restored, setRestored] = useState<RestoreSummary | null>(null);
+
+  async function restore(name: string) {
+    const ok = window.confirm(
+      `Restore ${name}?\n\nThis REPLACES your current conversations, memories, schedules and settings with the ones in this backup. ` +
+        "A safety copy of what you have now is saved first, so you can undo it. API keys on this computer are kept.\n\nFinish or stop running tasks before continuing.",
+    );
+    if (!ok) return;
+    let summary: RestoreSummary | null = null;
+    if (await run(async () => { summary = await restoreApi.restore(name); })) {
+      setRestored(summary);
+      await refresh();
+      await queryClient.invalidateQueries();
+    }
+  }
 
   return (
     <Card
@@ -66,6 +82,9 @@ function BackupCard() {
                     {new Date(backup.created_at).toLocaleString()} · {formatSize(backup.size)}
                   </p>
                 </div>
+                <Button size="sm" variant="outline" disabled={busy} onClick={() => void restore(backup.name)}>
+                  Restore
+                </Button>
                 <Button
                   size="sm"
                   variant="outline"
@@ -82,6 +101,11 @@ function BackupCard() {
         ) : (
           <Empty>No backups yet.</Empty>
         )}
+        {restored ? (
+          <p role="status" className="mt-3 rounded-md border border-emerald-500/40 bg-emerald-500/10 p-2 text-sm">
+            Restored {restored.conversations} conversations and {restored.messages} messages. Your previous data was saved as {restored.safety_copy}. Please restart Works so every part of the app picks up the restored data.
+          </p>
+        ) : null}
         {query.data ? <p className="mt-3 break-all text-xs text-muted-foreground">Saved in: {query.data.folder}</p> : null}
       </QueryState>
     </Card>

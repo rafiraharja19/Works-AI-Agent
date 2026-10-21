@@ -7,13 +7,15 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel, ConfigDict
 
 from store import audit, db
-from store.maintenance import backup_database
+from run_manager import manager as run_manager
+from store.maintenance import RestoreError, backup_database, restore_database
 
 router = APIRouter()
 
-NAME_PATTERN = re.compile(r"^works-\d{8}-\d{6}(-\d+)?\.db$")
+NAME_PATTERN = re.compile(r"^works-\d{8}-\d{6}(-\d+)?(-before-restore)?\.db$")
 
 
 def backups_dir() -> Path:
@@ -71,3 +73,42 @@ async def remove_backup(name: str) -> dict:
     if not await asyncio.to_thread(delete_backup, name):
         raise HTTPException(status_code=404, detail="Backup tidak ditemukan.")
     return {"deleted": True}
+
+
+class RestoreRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    confirm: str
+
+
+def restore_backup(name: str) -> dict:
+    """Pulihkan database dari satu backup. Salinan pengaman database sekarang dibuat dulu (``-before-restore``)."""
+    if not NAME_PATTERN.match(name) or not (backups_dir() / name).is_file():
+        raise HTTPException(status_code=404, detail="Backup tidak ditemukan.")
+    if any(not run.finished for run in list(run_manager.runs.values())):
+        raise HTTPException(status_code=409, detail={"code": "tasks_running", "message": "Masih ada tugas yang berjalan; hentikan atau tunggu selesai dulu."})
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
+    safety = backups_dir() / f"works-{stamp}-before-restore.db"
+    counter = 1
+    while safety.exists():
+        counter += 1
+        safety = backups_dir() / f"works-{stamp}-{counter}-before-restore.db"
+    try:
+        summary = restore_database(backups_dir() / name, safety)
+    except RestoreError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from None
+    audit.record("backup", "admin", "approved", summary="pulihkan database dari backup", detail={"name": name, "safety_copy": safety.name, **summary}, actor="user")
+    try:
+        import provider_router
+
+        provider_router.invalidate_role_cache()
+    except Exception:  # noqa: BLE001 - cache hanya optimasi
+        pass
+    return {**summary, "safety_copy": safety.name, "restart_recommended": True}
+
+
+@router.post("/api/backups/{name}/restore")
+async def restore_endpoint(name: str, body: RestoreRequest) -> dict:
+    if body.confirm != "restore":
+        raise HTTPException(status_code=400, detail={"code": "confirm_required", "message": 'Kirim {"confirm": "restore"} untuk memulihkan; ini menimpa data sekarang.'})
+    return await asyncio.to_thread(restore_backup, name)

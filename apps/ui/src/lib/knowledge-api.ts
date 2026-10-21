@@ -1,0 +1,105 @@
+/** Klien tipis untuk memori agent, skill, dan pemulihan backup. (Pencarian pesan memakai `searchMessageContents` di conversations.ts.) */
+
+import { apiJson } from "@/lib/api";
+
+const enc = encodeURIComponent;
+
+// --- memori -------------------------------------------------------------------------------------------------------------
+
+export type MemoryKind = "fact" | "episode" | "procedure" | "preference";
+
+export type Memory = {
+  id: string;
+  kind: MemoryKind;
+  content: string;
+  importance: number;
+  source: string;
+  use_count: number;
+  created_at: string;
+  last_used_at: string | null;
+  score?: number;
+  via?: string[];
+};
+
+export const memoryApi = {
+  list: async (kind?: MemoryKind, offset = 0, limit = 50) =>
+    apiJson<{ memories: Memory[]; total: number }>(`/api/memories?limit=${limit}&offset=${offset}${kind ? `&kind=${kind}` : ""}`),
+  search: async (q: string) => (await apiJson<{ memories: Memory[] }>(`/api/memories/search?q=${enc(q)}&k=10`)).memories,
+  add: (content: string, kind: MemoryKind, importance: number) =>
+    apiJson<Memory & { duplicate: boolean }>("/api/memories", { method: "POST", json: { content, kind, importance } }),
+  remove: (id: string) => apiJson(`/api/memories/${enc(id)}`, { method: "DELETE" }),
+};
+
+// --- skill --------------------------------------------------------------------------------------------------------------
+
+export type Skill = {
+  name: string;
+  description: string;
+  revision: number;
+  source: string;
+  origin: string | null;
+  license: string | null;
+  requested_tools: string[];
+  enabled: boolean;
+  tampered: boolean;
+  use_count: number;
+  success_count: number;
+  fail_count: number;
+  approved_at: string | null;
+  versions?: Array<{ revision: number }>;
+  content?: { instructions?: string } | null;
+};
+
+export type SkillProposal = {
+  name: string;
+  kind: "new" | "update";
+  description: string;
+  source: string;
+  origin: string | null;
+  requested_tools: string[];
+  warnings: string[];
+  diff: string | null;
+  proposed_by: string;
+  created_at: string;
+  content?: string | null;
+  files?: Array<{ path: string; size: number }>;
+};
+
+export type InstallResult = { ok: boolean; unchanged?: boolean; report: { errors?: string[] }; proposal?: SkillProposal };
+
+export const skillsApi = {
+  list: async () => (await apiJson<{ skills: Skill[] }>("/api/skills")).skills,
+  detail: (name: string) => apiJson<Skill>(`/api/skills/${enc(name)}`),
+  proposals: async () => (await apiJson<{ proposals: SkillProposal[] }>("/api/skill-proposals")).proposals,
+  proposal: (name: string) => apiJson<SkillProposal>(`/api/skill-proposals/${enc(name)}`),
+  install: (source: "folder" | "zip" | "git", location: string, subdir?: string) =>
+    apiJson<InstallResult>("/api/skills/install", { method: "POST", json: { source, location, ...(subdir ? { subdir } : {}) } }),
+  approve: (name: string) => apiJson(`/api/skill-proposals/${enc(name)}/approve`, { method: "POST" }),
+  reject: (name: string) => apiJson(`/api/skill-proposals/${enc(name)}/reject`, { method: "POST" }),
+  rollback: (name: string) => apiJson(`/api/skills/${enc(name)}/rollback`, { method: "POST" }),
+  setEnabled: (name: string, enabled: boolean) => apiJson(`/api/skills/${enc(name)}/enabled`, { method: "POST", json: { enabled } }),
+  remove: (name: string) => apiJson(`/api/skills/${enc(name)}`, { method: "DELETE" }),
+};
+
+// --- pemulihan backup ---------------------------------------------------------------------------------------------------
+
+export type RestoreSummary = { restored_version: number; conversations: number; messages: number; secrets_kept: number; safety_copy: string; restart_recommended: boolean };
+
+export const restoreApi = {
+  restore: (name: string) => apiJson<RestoreSummary>(`/api/backups/${enc(name)}/restore`, { method: "POST", json: { confirm: "restore" } }),
+};
+
+/** Pecah cuplikan pencarian ber-sorotan (`[kata]`) menjadi potongan teks biasa dan sorotan. */
+export function splitHighlight(snippet: string): Array<{ text: string; mark: boolean }> {
+  const parts: Array<{ text: string; mark: boolean }> = [];
+  const pattern = /\[([^\]]*)\]/g;
+  let last = 0;
+  for (const match of snippet.matchAll(pattern)) {
+    const index = match.index ?? 0;
+    if (index > last) parts.push({ text: snippet.slice(last, index), mark: false });
+    parts.push({ text: match[1], mark: true });
+    last = index + match[0].length;
+  }
+  if (last < snippet.length) parts.push({ text: snippet.slice(last), mark: false });
+  return parts;
+}

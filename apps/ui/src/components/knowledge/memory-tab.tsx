@@ -1,0 +1,162 @@
+import { useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Badge, Card, Empty, Field, QueryState, inputClass, textareaClass, useAction } from "@/components/kit";
+import { memoryApi, type Memory, type MemoryKind } from "@/lib/knowledge-api";
+
+const KINDS: Array<{ id: MemoryKind; label: string; hint: string }> = [
+  { id: "preference", label: "Preference", hint: "How you like things done" },
+  { id: "fact", label: "Fact", hint: "Something true about you or your work" },
+  { id: "procedure", label: "Procedure", hint: "A way of doing something" },
+  { id: "episode", label: "Episode", hint: "Something that happened" },
+];
+
+function MemoryRow({ memory, onDelete, busy }: { memory: Memory; onDelete: () => void; busy: boolean }) {
+  return (
+    <li className="py-3 first:pt-0">
+      <p className="whitespace-pre-wrap break-words text-sm">{memory.content}</p>
+      <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+        <Badge>{KINDS.find((kind) => kind.id === memory.kind)?.label ?? memory.kind}</Badge>
+        <span>importance {memory.importance}/5</span>
+        <span>{memory.source === "user" ? "added by you" : "learned by the agent"}</span>
+        <span>{new Date(memory.created_at).toLocaleDateString()}</span>
+        {memory.use_count > 0 ? <span>used {memory.use_count}×</span> : null}
+        {memory.via ? <span>match: {memory.via.join(" + ")}</span> : null}
+        <Button size="sm" variant="outline" className="ml-auto" disabled={busy} onClick={onDelete}>
+          Delete
+        </Button>
+      </div>
+    </li>
+  );
+}
+
+function AddMemory() {
+  const queryClient = useQueryClient();
+  const { busy, run } = useAction();
+  const [content, setContent] = useState("");
+  const [kind, setKind] = useState<MemoryKind>("preference");
+  const [importance, setImportance] = useState("3");
+
+  return (
+    <form
+      className="mt-3 grid gap-3 rounded-lg border border-border p-3 sm:grid-cols-2"
+      onSubmit={async (event) => {
+        event.preventDefault();
+        let duplicate = false;
+        const ok = await run(async () => {
+          duplicate = (await memoryApi.add(content.trim(), kind, Number(importance))).duplicate;
+        });
+        if (ok) {
+          toast.success(duplicate ? "Already remembered" : "Memory saved");
+          setContent("");
+          await queryClient.invalidateQueries({ queryKey: ["memories"] });
+        }
+      }}
+    >
+      <Field className="sm:col-span-2" label="Something for the agent to remember" hint="Never put passwords or keys here. Memories are shown to the model when relevant.">
+        <textarea className={textareaClass} value={content} onChange={(e) => setContent(e.target.value)} required maxLength={2000} placeholder="I prefer short answers in Indonesian." />
+      </Field>
+      <Field label="Type" hint={KINDS.find((item) => item.id === kind)?.hint}>
+        <select className={inputClass} value={kind} onChange={(e) => setKind(e.target.value as MemoryKind)}>
+          {KINDS.map((item) => (
+            <option key={item.id} value={item.id}>
+              {item.label}
+            </option>
+          ))}
+        </select>
+      </Field>
+      <Field label="Importance">
+        <select className={inputClass} value={importance} onChange={(e) => setImportance(e.target.value)}>
+          {[1, 2, 3, 4, 5].map((value) => (
+            <option key={value} value={value}>
+              {value}
+            </option>
+          ))}
+        </select>
+      </Field>
+      <div className="flex justify-end sm:col-span-2">
+        <Button type="submit" disabled={busy || !content.trim()}>
+          Save memory
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+export function MemoryTab() {
+  const queryClient = useQueryClient();
+  const { busy, run } = useAction();
+  const [kind, setKind] = useState<MemoryKind | "">("");
+  const [draft, setDraft] = useState("");
+  const [query, setQuery] = useState("");
+  const [adding, setAdding] = useState(false);
+  const [limit, setLimit] = useState(50);
+
+  const list = useQuery({ queryKey: ["memories", kind, limit], queryFn: () => memoryApi.list(kind || undefined, 0, limit), enabled: !query });
+  const found = useQuery({ queryKey: ["memories-search", query], queryFn: () => memoryApi.search(query), enabled: Boolean(query) });
+  const active = query ? found : list;
+  const items = query ? found.data : list.data?.memories;
+  const total = list.data?.total ?? 0;
+
+  async function remove(memory: Memory) {
+    if (!window.confirm("Delete this memory? The agent will forget it completely.")) return;
+    if (await run(() => memoryApi.remove(memory.id), "Memory deleted")) {
+      await queryClient.invalidateQueries({ queryKey: ["memories"] });
+      await queryClient.invalidateQueries({ queryKey: ["memories-search"] });
+    }
+  }
+
+  return (
+    <Card
+      title="Memory"
+      description="What the agent remembers about you between conversations. Deleting a memory removes it everywhere, including its search index."
+      actions={<Button size="sm" onClick={() => setAdding(!adding)}>{adding ? "Close" : "Add memory"}</Button>}
+    >
+      {adding ? <AddMemory /> : null}
+      <form
+        className="mt-3 flex flex-wrap items-end gap-2"
+        onSubmit={(event) => {
+          event.preventDefault();
+          setQuery(draft.trim());
+        }}
+      >
+        <Field label="Search memories" className="flex-1 basis-48">
+          <input className={inputClass} value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Describe it in your own words" />
+        </Field>
+        <Field label="Type">
+          <select className={inputClass} value={kind} onChange={(e) => setKind(e.target.value as MemoryKind | "")} disabled={Boolean(query)}>
+            <option value="">All</option>
+            {KINDS.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.label}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Button type="submit" variant="outline">Search</Button>
+        {query ? (
+          <Button type="button" variant="ghost" onClick={() => { setQuery(""); setDraft(""); }}>
+            Clear
+          </Button>
+        ) : null}
+      </form>
+      <div className="mt-3">
+        <QueryState query={active}>
+          {items && items.length > 0 ? (
+            <>
+              <ul className="divide-y divide-border">{items.map((memory) => <MemoryRow key={memory.id} memory={memory} busy={busy} onDelete={() => void remove(memory)} />)}</ul>
+              {!query && total > items.length ? (
+                <Button className="mt-3" variant="outline" onClick={() => setLimit(limit + 50)}>
+                  Show more ({items.length} of {total})
+                </Button>
+              ) : null}
+            </>
+          ) : (
+            <Empty>{query ? "Nothing matches." : "No memories yet. The agent saves things when you ask it to remember them."}</Empty>
+          )}
+        </QueryState>
+      </div>
+    </Card>
+  );
+}

@@ -29,6 +29,7 @@ EXPECTED_OPERATIONS = [
     ["GET", "/api/backups", "get_backups_api_backups_get"],
     ["POST", "/api/backups", "post_backup_api_backups_post"],
     ["DELETE", "/api/backups/{name}", "remove_backup_api_backups__name__delete"],
+    ["POST", "/api/backups/{name}/restore", "restore_endpoint_api_backups__name__restore_post"],
     ["GET", "/api/chat-files/{file_id}/content", "get_chat_file_content_api_chat_files__file_id__content_get"],
     ["POST", "/api/chat/action-response", "chat_action_response_api_chat_action_response_post"],
     ["POST", "/api/chat/ask-user-response", "chat_ask_user_response_api_chat_ask_user_response_post"],
@@ -122,6 +123,7 @@ EXPECTED_OPERATIONS = [
     ["GET", "/api/settings/budget", "get_budget_api_settings_budget_get"],
     ["PUT", "/api/settings/budget", "put_budget_api_settings_budget_put"],
     ["GET", "/api/skill-proposals", "list_skill_proposals_api_skill_proposals_get"],
+    ["GET", "/api/skill-proposals/{name}", "get_skill_proposal_api_skill_proposals__name__get"],
     ["POST", "/api/skill-proposals/{name}/approve", "approve_skill_api_skill_proposals__name__approve_post"],
     ["POST", "/api/skill-proposals/{name}/reject", "reject_skill_api_skill_proposals__name__reject_post"],
     ["GET", "/api/skills", "list_skills_api_skills_get"],
@@ -153,7 +155,7 @@ EXPECTED_OPERATIONS = [
 # Phase 282-FE2: pending-question GET; existing operations hash unchanged when excluded.
 # Phase 283-FE menambah discovery GET riset. Hash dibangkitkan ulang dari
 # main.app.openapi() dengan seluruh client layanan dimock pada gate offline.
-EXPECTED_CONTRACT_SHA256 = "2783fd799ffdbbb5fa963e4b5ed329023def5bc3de4d80b165f48435820e3c5e"  # Fase 3: + /api/tasks*
+EXPECTED_CONTRACT_SHA256 = "f6829092df78173f6330484560333c4ed6bc5e71d390f09cf5cdecf1a6928054"  # Fase 3: + /api/tasks*
 # Urutan terdaftar = dari paling LUAR ke paling DALAM (RequestId paling luar sejak Phase 272; CORS tepat di dalamnya agar 413 tetap berheader CORS).
 EXPECTED_MIDDLEWARE = ["RequestIdMiddleware", "CORSMiddleware", "LocalAccessMiddleware", "BodySizeLimitMiddleware", "UploadSizeLimitMiddleware"]
 

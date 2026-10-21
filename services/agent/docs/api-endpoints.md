@@ -68,7 +68,8 @@ Semua endpoint di bawah memakai `Authorization: Bearer <WORKS_API_TOKEN>` (token
 | `PUT /api/roles/{role}` | Bearer | Atur urutan model satu peran (maks 8, tanpa ganda, semua terdaftar); daftar kosong menghapus rute | 400, 401, 422 |
 | `GET /api/backups` | Bearer | Daftar backup di folder `backups/` data aplikasi | 401 |
 | `POST /api/backups` | Bearer | Buat backup database (`VACUUM INTO`, tanpa rahasia); tujuan tetap, klien tidak memilih path; dicatat di audit | 401 |
-| `DELETE /api/backups/{name}` | Bearer | Hapus satu backup (nama harus `works-YYYYMMDD-HHMMSS[-n].db`) | 401, 404 |
+| `DELETE /api/backups/{name}` | Bearer | Hapus satu backup (nama harus `works-YYYYMMDD-HHMMSS[-n][-before-restore].db`) | 401, 404 |
+| `POST /api/backups/{name}/restore` | Bearer | Pulihkan database dari satu backup; body `{"confirm": "restore"}` wajib. Memeriksa backup (integritas, skema Works, tidak lebih baru dari kode), menyimpan salinan pengaman `works-<waktu>-before-restore.db`, menimpa database aktif lewat API backup SQLite, mempertahankan API key komputer ini, menaikkan skema bila backup lebih lama; ditolak saat ada tugas berjalan. Disarankan memulai ulang aplikasi sesudahnya | 400 (`confirm_required`, backup rusak/bukan Works/lebih baru), 401, 404, 409 (`tasks_running`), 422 |
 | `GET /api/settings/budget` | Bearer | Anggaran token per tugas `max_tokens_per_task` (0 = tanpa batas) | 401 |
 | `PUT /api/settings/budget` | Bearer | Ubah anggaran (0-50.000.000); loop tool berhenti dengan pemberitahuan setelah putaran yang membuat total token dilaporkan provider mencapai batas; dicatat di audit | 401, 422 |
 | `GET /api/chat-files/{file_id}/content` | Bearer | Isi lampiran chat menurut id (Content-Type dari metadata; `nosniff` + CSP sandbox); UI mengunduh/pratinjau lewat sini | 401, 404 (id tak dikenal / path di luar folder files), 410 (`file_expired`: kedaluwarsa/dihapus/blob hilang) |
@@ -78,6 +79,7 @@ Semua endpoint di bawah memakai `Authorization: Bearer <WORKS_API_TOKEN>` (token
 | `POST /api/memories` | Bearer | Tambah memori manual (`content`, `kind`, `importance`; sumber `user`) | 400, 401, 422 |
 | `DELETE /api/memories/{memory_id}` | Bearer | Hapus total satu memori (baris, indeks teks, vektor) | 401, 404 |
 | `GET /api/skills` | Bearer | Daftar skill aktif (hash, revisi, penghitung pakai/sukses/gagal) | 401 |
+| `GET /api/skill-proposals/{name}` | Bearer | Usulan beserta isi yang akan dipasang: `SKILL.md` (maks 20.000 karakter), daftar berkas, `diff` untuk pembaruan, peringatan; untuk ditinjau sebelum menyetujui | 401, 404 |
 | `GET /api/skills/{name}` | Bearer | Detail skill + instruksi (tidak dihitung sebagai pemakaian) + riwayat versi | 401, 404 |
 | `POST /api/skills/install` | Bearer | Pasang dari `folder`/`zip`/`git(https)` ke ANTREAN persetujuan (tidak pernah langsung aktif); respons memuat laporan validasi + diff pembaruan | 400, 401, 422 |
 | `GET /api/skill-proposals` | Bearer | Antrean usulan (dari pengguna atau agent) | 401 |

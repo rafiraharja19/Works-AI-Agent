@@ -99,3 +99,59 @@ def _prune_empty_dirs(folder: Path) -> None:
             path.rmdir()  # hanya berhasil bila kosong
         except OSError:
             pass
+
+
+class RestoreError(RuntimeError):
+    """Backup tidak dapat dipulihkan; pesan aman ditampilkan ke pengguna."""
+
+
+def restore_database(source: str | Path, safety_copy: str | Path) -> dict:
+    """Pulihkan database aktif dari ``source`` (hasil ``backup_database``).
+
+    Urutan yang menjaga data: (1) periksa backup (``integrity_check``, berisi skema Works, tidak lebih baru dari kode); (2) simpan salinan
+    pengaman database SEKARANG ke ``safety_copy``; (3) timpa isi koneksi aktif lewat API backup SQLite saat kunci DB dipegang;
+    (4) kembalikan baris ``secrets`` milik komputer ini (backup tidak membawa rahasia, jadi API key tidak hilang); (5) naikkan skema
+    bila backup lebih lama. Mengembalikan ringkasan; melempar ``RestoreError`` sebelum menyentuh data bila backup tidak layak.
+    """
+    import sqlite3
+
+    from store import migrate
+
+    source = Path(source)
+    if not source.is_file():
+        raise RestoreError("Backup tidak ditemukan.")
+    probe = sqlite3.connect(f"file:{source.as_posix()}?mode=ro", uri=True)
+    try:
+        try:
+            if probe.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
+                raise RestoreError("Backup rusak (pemeriksaan integritas gagal).")
+            if probe.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'conversations'").fetchone() is None:
+                raise RestoreError("Berkas ini bukan backup Works.")
+            version = int(probe.execute("PRAGMA user_version").fetchone()[0])
+        except sqlite3.DatabaseError as exc:
+            raise RestoreError("Berkas ini bukan database yang valid.") from exc
+    finally:
+        probe.close()
+    if version > migrate.latest_version():
+        raise RestoreError("Backup dibuat oleh versi Works yang lebih baru; perbarui aplikasi dulu.")
+
+    backup_database(safety_copy)
+    with db._lock:  # noqa: SLF001 - tidak boleh ada transaksi aplikasi lain selama penimpaan
+        live = db.connection()
+        try:
+            saved_secrets = [tuple(row) for row in live.execute("SELECT name, ciphertext, last4, created_at, updated_at FROM secrets")]
+        except sqlite3.OperationalError:
+            saved_secrets = []
+        source_conn = sqlite3.connect(str(source))
+        try:
+            source_conn.backup(live)
+        finally:
+            source_conn.close()
+        live.execute("PRAGMA journal_mode = WAL")
+        live.execute("PRAGMA foreign_keys = ON")
+        migrate.migrate(live)
+        live.execute("DELETE FROM secrets")
+        live.executemany("INSERT INTO secrets (name, ciphertext, last4, created_at, updated_at) VALUES (?, ?, ?, ?, ?)", saved_secrets)
+        conversations = int(live.execute("SELECT count(*) FROM conversations").fetchone()[0])
+        messages = int(live.execute("SELECT count(*) FROM messages").fetchone()[0])
+    return {"restored_version": version, "conversations": conversations, "messages": messages, "secrets_kept": len(saved_secrets)}

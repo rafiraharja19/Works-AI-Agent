@@ -15,6 +15,9 @@ function RootLayout() {
           <Link to="/chat" className="inline-flex min-h-11 items-center px-2 underline-offset-4 hover:underline [&.active]:font-semibold">
             Chat
           </Link>
+          <Link to="/knowledge" search={{ tab: "memory" }} className="inline-flex min-h-11 items-center px-2 underline-offset-4 hover:underline [&.active]:font-semibold">
+            Knowledge
+          </Link>
           <Link to="/tasks" search={{ tab: "scheduled" }} className="inline-flex min-h-11 items-center px-2 underline-offset-4 hover:underline [&.active]:font-semibold">
             Tasks
           </Link>
