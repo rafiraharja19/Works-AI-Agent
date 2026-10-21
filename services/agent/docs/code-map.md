@@ -82,7 +82,11 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 | `supervisor/gates.py` | Gerbang deterministik kandidat: layout, manifest, nama, rahasia, kode (AST), dependensi terkunci + lisensi, skill, dan uji kontainer tanpa jaringan (jalur terlindungi) | [self-improvement.md](../../../docs/design/self-improvement.md) |
 | `supervisor/pipeline.py` | Evaluasi kandidat: jalankan gerbang, catat ke registry, tolak bila gagal; kontainer tak tersedia = tetap kandidat (bisa diulang) (jalur terlindungi) | [self-improvement.md](../../../docs/design/self-improvement.md) |
 | `supervisor/skill_worker.py` | Memproses permintaan skill dari agent: registry -> gerbang -> penilai -> antrean persetujuan pengguna; hapus lunak skill buatan agent; worker latar (jalur terlindungi) | [self-improvement.md](../../../docs/design/self-improvement.md) |
+| `supervisor/manifest.py` | Ringkasan izin manifest tool dan perbandingan antarversi (penambahan domain/mount/env/batas) untuk kartu persetujuan (jalur terlindungi) | [self-improvement.md](../../../docs/design/self-improvement.md) |
+| `supervisor/tool_tests.py` | Uji fungsi kandidat tool di kontainer tanpa jaringan: tes agent (`unittest`) dan kasus uji independen penilai lewat harness supervisor (jalur terlindungi) | [self-improvement.md](../../../docs/design/self-improvement.md) |
+| `supervisor/tool_store.py` | Penyimpanan versi tool yang disetujui, tak berubah dan terhash (`<data>/tools/<nama>/v<versi>/`) (jalur terlindungi) | [self-improvement.md](../../../docs/design/self-improvement.md) |
 | `tools_skills.py` | Tool `use_skill` / `propose_skill` / `report_skill_outcome` | [skills.md](skills.md) |
+| `tool_authoring.py` | Tool agent `create_tool`/`update_tool`/`delete_tool`: hanya menulis permintaan untuk supervisor (tanpa mengimpor `supervisor`) | [self-improvement.md](../../../docs/design/self-improvement.md) |
 | `capabilities.py` | Kemampuan dinamis per giliran (tool lokal/memori/skill/MCP + blok skill), dikumpulkan di thread | [skills.md](skills.md) |
 | `routers/skills.py` | `/api/skills*`, `/api/skill-proposals*` | [api-endpoints.md](api-endpoints.md) |
 | `routers/plugins.py` | `/api/plugins*`: ajukan, setujui, tolak, lepas | [plugins.md](plugins.md) |

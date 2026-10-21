@@ -5,6 +5,7 @@ import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 
 import run_context
 from store import db
@@ -20,6 +21,19 @@ def result(verdict="lolos", ok=True, injection=False, error=None, cases=0):
         verdict=verdict, reasons=["alasan"], bugs_found=["bug"] if verdict != "lolos" else [], ok=ok, error=error, cost_usd=0.02, duration_s=9.0,
         injection_detected=injection, independent_cases=[{"name": f"k{i}", "input": "1", "expected": "2"} for i in range(cases)],
     )
+
+
+class FakeTester:
+    """Eksekutor Docker palsu untuk harness kasus uji independen: semua kasus lulus."""
+
+    def __init__(self, status="passed"):
+        self.status, self.commands = status, []
+
+    def run(self, command, cwd, **kwargs):
+        self.commands.append(command)
+        cases = json.loads((Path(cwd) / "_supervisor" / "cases.json").read_text(encoding="utf-8"))
+        rows = [{"index": i, "name": c.get("name", ""), "status": self.status, "detail": "x" if self.status == "failed" else ""} for i, c in enumerate(cases)]
+        return SimpleNamespace(exit_code=0, stdout="HASIL:" + json.dumps(rows) + chr(10), stderr="", timed_out=False)
 
 
 class FakeJudge:
@@ -47,6 +61,7 @@ class Base(unittest.TestCase):
         registry.propose(name, "tool", H)
         outcome = pipeline.evaluate(name, 1, folder, "tool", container_gate=lambda f: gates.GateResult("kontainer", True, []))
         self.assertTrue(outcome["passed"], outcome)
+        registry.record_test(name, 1, pipeline.FUNCTION_STAGE, True, "tes agent lulus")
         return folder
 
 
@@ -150,17 +165,19 @@ class JudgeStageTests(Base):
 
     def test_a_passing_verdict_records_the_stage_and_unlocks_activation(self):
         folder = self.ready_candidate()
-        self.assertEqual(pipeline.activation_blockers("note-tool", 1, "tool"), ["penilai"])
+        self.assertEqual(pipeline.activation_blockers("note-tool", 1, "tool"), ["penilai", "uji-independen"])
         fake = FakeJudge(result("lolos", cases=3))
-        outcome = pipeline.judge_stage("note-tool", 1, folder, "tool", judge=fake)
+        outcome = pipeline.judge_stage("note-tool", 1, folder, "tool", judge=fake, tester=FakeTester())
         self.assertEqual((outcome["passed"], outcome["status"]), (True, "kandidat"))
         call = fake.calls[0]
         self.assertEqual(call["subject"], "note-tool v1")
         self.assertIn("gerbang.json", call["files"])
         self.assertEqual(json.loads(call["files"]["gerbang.json"])["gerbang:injection"], True)
-        recorded = registry.get_version("note-tool", 1)["tests"][-1]
-        self.assertEqual((recorded["stage"], recorded["passed"]), ("penilai", True))
+        tests = registry.get_version("note-tool", 1)["tests"]
+        recorded = next(t for t in tests if t["stage"] == "penilai")
+        self.assertEqual(recorded["passed"], True)
         self.assertEqual(json.loads(recorded["detail"])["cases"], 3)
+        self.assertEqual((tests[-1]["stage"], tests[-1]["passed"]), ("uji-independen", True))
         self.assertEqual(pipeline.activation_blockers("note-tool", 1, "tool"), [])
         self.assertEqual(pipeline.activate("note-tool", 1, "tool", actor="user")["status"], "aktif")
 
@@ -169,7 +186,7 @@ class JudgeStageTests(Base):
             with self.subTest(label=label):
                 db.reset(":memory:")
                 folder = self.ready_candidate()
-                done = pipeline.judge_stage("note-tool", 1, folder, "tool", judge=FakeJudge(outcome))
+                done = pipeline.judge_stage("note-tool", 1, folder, "tool", judge=FakeJudge(outcome), tester=FakeTester())
                 self.assertEqual((done["passed"], done["status"], done["retryable"]), (False, "ditolak", False))
                 self.assertEqual(registry.get_version("note-tool", 1)["status"], "ditolak")
                 self.assertEqual(registry.agent_view(), [])
@@ -183,10 +200,10 @@ class JudgeStageTests(Base):
         failed = pipeline.judge_stage("note-tool", 1, folder, "tool", judge=FakeJudge(result("ragu", ok=False, error="batas waktu 300 dtk terlampaui")))
         self.assertEqual((failed["passed"], failed["status"], failed["retryable"]), (False, "kandidat", True))
         self.assertEqual(registry.get_version("note-tool", 1)["tests"][-1]["passed"], False)
-        with self.assertRaisesRegex(registry.RegistryError, "penilai"):
+        with self.assertRaisesRegex(registry.RegistryError, "penilai|uji-independen"):
             pipeline.activate("note-tool", 1, "tool")
         # diulang dan lolos: hasil terbaru menang
-        pipeline.judge_stage("note-tool", 1, folder, "tool", judge=FakeJudge(result("lolos")))
+        pipeline.judge_stage("note-tool", 1, folder, "tool", judge=FakeJudge(result("lolos", cases=2)), tester=FakeTester())
         self.assertEqual(pipeline.activate("note-tool", 1, "tool")["status"], "aktif")
 
     def test_a_pass_verdict_alone_never_activates(self):
@@ -199,7 +216,7 @@ class JudgeStageTests(Base):
 
     def test_a_failed_gate_blocks_activation_even_after_the_judge_passed(self):
         folder = self.ready_candidate()
-        pipeline.judge_stage("note-tool", 1, folder, "tool", judge=FakeJudge(result("lolos")))
+        pipeline.judge_stage("note-tool", 1, folder, "tool", judge=FakeJudge(result("lolos", cases=2)), tester=FakeTester())
         registry.record_test("note-tool", 1, "gerbang:secrets", False, "ditemukan belakangan")
         with self.assertRaisesRegex(registry.RegistryError, "gerbang:secrets"):
             pipeline.activate("note-tool", 1, "tool")

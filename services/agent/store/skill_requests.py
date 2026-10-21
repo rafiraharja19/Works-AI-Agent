@@ -37,10 +37,14 @@ def open_for(name: str) -> Optional[dict[str, Any]]:
     return _decode(db.row(f"SELECT * FROM skill_requests WHERE name = ? AND status IN ({marks}) ORDER BY id DESC LIMIT 1", (name, *ACTIVE_STATUSES)))
 
 
-def create(name: str, kind: str, *, task_id: Optional[str] = None, reason: str = "", source_folder: Optional[Path] = None) -> dict[str, Any]:
+def count_for_task(task_id: str, item_kind: str) -> int:
+    return int(db.scalar("SELECT COUNT(*) FROM skill_requests WHERE task_id = ? AND item_kind = ?", (task_id, item_kind)))
+
+
+def create(name: str, kind: str, *, task_id: Optional[str] = None, reason: str = "", source_folder: Optional[Path] = None, item_kind: str = "skill") -> dict[str, Any]:
     """Catat permintaan. ``source_folder`` (create/update) disalin ke folder permintaan milik supervisor."""
     with db.transaction():
-        cursor = db.execute("INSERT INTO skill_requests (name, kind, task_id, reason) VALUES (?, ?, ?, ?)", (name, kind, task_id, reason[:500]))
+        cursor = db.execute("INSERT INTO skill_requests (name, kind, task_id, reason, item_kind) VALUES (?, ?, ?, ?, ?)", (name, kind, task_id, reason[:500], item_kind))
         request_id = int(cursor.lastrowid)
         if source_folder is not None:
             target = requests_dir() / str(request_id)

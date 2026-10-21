@@ -29,7 +29,11 @@ NAME_RE = registry.NAME_RE
 HOST_RE = re.compile(r"^(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$")
 ENV_RE = re.compile(r"^[A-Z][A-Z0-9_]{0,63}$")
 INTERNAL_SUFFIXES = (".local", ".internal", ".localhost", ".lan", ".home", ".corp")
-MANIFEST_KEYS = {"name", "description", "entry", "network", "mounts", "env", "cpu", "memory_mb", "timeout_seconds"}
+MANIFEST_KEYS = {"name", "description", "entry", "functions", "network", "mounts", "env", "cpu", "memory_mb", "timeout_seconds"}
+STDLIB_ONLY = True  # 9.6a: uji berjalan di image python polos; dependensi pihak ketiga baru didukung di 9.6b (image per tool)
+FUNCTION_NAME_RE = re.compile(r"^[a-z][a-z0-9_]{0,63}$")
+CALLABLE_RE = re.compile(r"^([a-z_][a-z0-9_]*):([A-Za-z_][A-Za-z0-9_]*)$")
+MAX_FUNCTIONS = 10
 ALLOWED_LICENSES = {"MIT", "BSD-2-Clause", "BSD-3-Clause", "Apache-2.0", "ISC", "PSF-2.0", "MPL-2.0", "Python-2.0", "0BSD", "Unlicense"}
 EXTRA_DENIED_ENV = {"GITHUB_TOKEN", "GH_TOKEN", "AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_SESSION_TOKEN", "OPENAI_API_KEY", "ANTHROPIC_API_KEY", "CLAUDE_CODE_OAUTH_TOKEN", "WORKS_API_TOKEN", "TELEGRAM_BOT_TOKEN"}
 
@@ -184,6 +188,39 @@ def load_manifest(root: Path) -> tuple[Optional[dict[str, Any]], list[str]]:
     return data, []
 
 
+def _function_problems(root: Path, functions: Any) -> list[str]:
+    """``functions``: tool yang diekspos, tiap satu ``{"name", "callable": "modul:fungsi"}`` dengan fungsi tingkat-modul yang benar-benar ada."""
+    if not isinstance(functions, list) or not 1 <= len(functions) <= MAX_FUNCTIONS:
+        return [f"functions wajib daftar 1-{MAX_FUNCTIONS} item"]
+    problems: list[str] = []
+    seen: set[str] = set()
+    for item in functions:
+        if not isinstance(item, dict) or set(item) != {"name", "callable"}:
+            problems.append("setiap function harus punya tepat name dan callable")
+            continue
+        name, target = item["name"], item["callable"]
+        if not isinstance(name, str) or not FUNCTION_NAME_RE.match(name) or name in seen:
+            problems.append(f"nama function tidak valid atau ganda: {name!r}")
+            continue
+        seen.add(name)
+        match = CALLABLE_RE.match(target) if isinstance(target, str) else None
+        if match is None:
+            problems.append(f"callable harus 'modul:fungsi': {target!r}")
+            continue
+        module_file = root / f"{match.group(1)}.py"
+        if not module_file.is_file():
+            problems.append(f"modul tidak ada: {match.group(1)}.py")
+            continue
+        try:
+            tree = ast.parse(module_file.read_text(encoding="utf-8"))
+        except (SyntaxError, UnicodeDecodeError):
+            continue  # gerbang code melaporkan galat sintaks
+        defined = {node.name for node in tree.body if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))}
+        if match.group(2) not in defined:
+            problems.append(f"fungsi tidak ditemukan di {match.group(1)}.py: {match.group(2)}")
+    return problems
+
+
 def gate_manifest(root: Path) -> tuple[GateResult, Optional[dict[str, Any]]]:
     manifest, problems = load_manifest(root)
     if manifest is None:
@@ -201,6 +238,7 @@ def gate_manifest(root: Path) -> tuple[GateResult, Optional[dict[str, Any]]]:
         problems.append("entry harus berkas .py relatif di dalam kandidat")
     elif not (root / entry).is_file():
         problems.append(f"entry tidak ada: {entry}")
+    problems += _function_problems(root, manifest.get("functions"))
     network = manifest.get("network", [])
     if not isinstance(network, list) or len(network) > 10:
         problems.append("network harus daftar maks 10 domain")
@@ -352,12 +390,24 @@ def gate_code(root: Path, manifest: dict[str, Any]) -> GateResult:
     return _result("code", findings)
 
 
+def gate_tests(root: Path) -> GateResult:
+    """Tool wajib membawa tes sendiri (``tests/test_*.py``); dijalankan di kontainer pada tahap ``uji-fungsi``."""
+    tests = root / "tests"
+    found = sorted(tests.glob("test_*.py")) if tests.is_dir() else []
+    return _result("tests", [] if found else ["tests/test_*.py tidak ada: tool wajib membawa tes"])
+
+
 def gate_dependencies(root: Path, manifest: dict[str, Any]) -> GateResult:
     _findings, third_party = analyze_python(root, manifest)
     lock = root / "requirements.lock"
     if not lock.is_file():
-        return GateResult("dependencies", not third_party, [] if not third_party else ["requirements.lock wajib bila ada pustaka pihak ketiga"])
+        if not third_party:
+            return GateResult("dependencies", True, [])
+        note = "9.6a hanya mendukung pustaka standar" if STDLIB_ONLY else "requirements.lock wajib bila ada pustaka pihak ketiga"
+        return GateResult("dependencies", False, [f"{note} ({', '.join(sorted(third_party)[:6])})"])
     items, problems = parse_lock(lock.read_text(encoding="utf-8"))
+    if STDLIB_ONLY and third_party:
+        problems.append("9.6a hanya mendukung pustaka standar (pustaka pihak ketiga: " + ", ".join(sorted(third_party)[:6]) + ")")
     if not items and third_party:
         problems.append("requirements.lock kosong padahal ada pustaka pihak ketiga")
     return _result("dependencies", problems)
@@ -403,6 +453,7 @@ def run_static_gates(candidate_dir: Path, kind: str, *, taken_names: Iterable[st
         if manifest is not None and manifest_result.passed:
             report.results.append(gate_code(root, manifest))
             report.results.append(gate_dependencies(root, manifest))
+            report.results.append(gate_tests(root))
     else:
         report.results.append(GateResult("layout", False, [f"jenis tidak dikenal: {kind}"]))
         return report

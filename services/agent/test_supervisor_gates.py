@@ -15,6 +15,7 @@ from supervisor import gates, pipeline, registry
 
 GOOD_CODE = "import json\n\n\ndef add(a: int, b: int) -> int:\n    return a + b\n\n\nif __name__ == '__main__':\n    print(json.dumps(add(1, 2)))\n"
 SKILL = "---\nname: {name}\ndescription: Merangkum catatan. Gunakan saat pengguna menyebut catatan.\n{extra}---\n# Langkah\n1. Baca catatan.\n"
+GOOD_TESTS = "import unittest\n\nimport server\n\n\nclass AddTest(unittest.TestCase):\n    def test_add(self):\n        self.assertEqual(server.add(1, 2), 3)\n"
 LOCK_OK = "requests==2.32.3 --hash=sha256:" + "a" * 64 + "  # license: Apache-2.0\n"
 SECRET_VALUE = "AIzaSyD" + "x" * 33
 
@@ -22,14 +23,22 @@ SECRET_VALUE = "AIzaSyD" + "x" * 33
 def make_tool(root: Path, name="note-tool", manifest=None, files=None) -> Path:
     folder = root / name
     folder.mkdir(parents=True, exist_ok=True)
-    base = {"name": name, "description": "Menjumlahkan dua angka.", "entry": "server.py", "network": [], "mounts": [], "env": [], "cpu": 0.5, "memory_mb": 128, "timeout_seconds": 30}
+    base = {
+        "name": name, "description": "Menjumlahkan dua angka.", "entry": "server.py", "functions": [{"name": "add", "callable": "server:add"}],
+        "network": [], "mounts": [], "env": [], "cpu": 0.5, "memory_mb": 128, "timeout_seconds": 30,
+    }
     base.update(manifest or {})
     (folder / "manifest.json").write_text(json.dumps(base), encoding="utf-8")
     (folder / "server.py").write_text(GOOD_CODE, encoding="utf-8")
+    (folder / "tests").mkdir(exist_ok=True)
+    (folder / "tests" / "test_tool.py").write_text(GOOD_TESTS, encoding="utf-8")
     for relative, content in (files or {}).items():
         path = folder / relative
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(content, encoding="utf-8")
+    server = folder / "server.py"
+    if "def add(" not in server.read_text(encoding="utf-8"):  # helper: manifest.functions selalu menunjuk add
+        server.write_text(server.read_text(encoding="utf-8") + "\n\ndef add(a, b):\n    return a + b\n", encoding="utf-8")
     return folder
 
 
@@ -50,7 +59,7 @@ class ToolGateTests(Base):
     def test_clean_tool_passes_every_static_gate(self):
         report, failed = self.failed(make_tool(self.root))
         self.assertEqual((failed, report.passed), ([], True))
-        self.assertEqual([r.name for r in report.results], ["layout", "manifest", "code", "dependencies", "name", "secrets", "injection"])
+        self.assertEqual([r.name for r in report.results], ["layout", "manifest", "code", "dependencies", "tests", "name", "secrets", "injection"])
 
     def test_manifest_violations(self):
         cases = {
@@ -138,6 +147,15 @@ class DependencyTests(Base):
             files["requirements.lock"] = lock
         return make_tool(self.root, manifest={"network": ["api.example.com"]}, files=files)
 
+    def test_9_6a_accepts_the_standard_library_only(self):
+        for lock in (None, LOCK_OK):
+            with self.subTest(lock=bool(lock)):
+                report = gates.run_static_gates(self.tool_with_requests(lock) if lock else self.tool_with_requests(), "tool")
+                result = next(r for r in report.results if r.name == "dependencies")
+                self.assertFalse(result.passed)
+                self.assertTrue(any("pustaka standar" in f for f in result.findings), result.findings)
+
+    @mock.patch.object(gates, "STDLIB_ONLY", False)
     def test_third_party_needs_a_hashed_licensed_lock(self):
         self.assertIn("dependencies", self.failed(self.tool_with_requests())[1])
         bad = {
@@ -282,7 +300,7 @@ class PipelineTests(Base):
         outcome = pipeline.evaluate("note-tool", 1, folder, "tool", container_gate=self.ok_container)
         self.assertEqual((outcome["passed"], outcome["status"]), (True, "kandidat"))
         stages = [t["stage"] for t in registry.get_version("note-tool", 1)["tests"]]
-        self.assertEqual(stages, ["gerbang:layout", "gerbang:manifest", "gerbang:code", "gerbang:dependencies", "gerbang:name", "gerbang:secrets", "gerbang:injection", "gerbang:kontainer"])
+        self.assertEqual(stages, ["gerbang:layout", "gerbang:manifest", "gerbang:code", "gerbang:dependencies", "gerbang:tests", "gerbang:name", "gerbang:secrets", "gerbang:injection", "gerbang:kontainer"])
         self.assertEqual(registry.activate("note-tool", 1)["status"], "aktif")
 
     def test_failed_static_gate_rejects_and_hides_the_candidate(self):

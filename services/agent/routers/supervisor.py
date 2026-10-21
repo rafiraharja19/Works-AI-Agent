@@ -2,12 +2,13 @@
 tool yang menyentuh modul ``supervisor`` (diuji sebagai batas impor)."""
 
 import asyncio
+from pathlib import Path
 
 from fastapi import APIRouter, HTTPException
 
 import skills_store
 from store import skill_requests
-from supervisor import judge_runner, limits, pipeline, registry, skill_worker
+from supervisor import judge_runner, limits, manifest as manifest_view, pipeline, registry, skill_worker, tool_store
 
 router = APIRouter()
 worker = skill_worker.SkillWorker()
@@ -92,4 +93,76 @@ async def reject_skill(name: str) -> dict:
 
     if not await asyncio.to_thread(run):
         raise HTTPException(status_code=404, detail="Tidak ada usulan untuk skill itu.")
+    return {"rejected": True}
+
+
+# --- tool buatan agent (9.6a): tinjau izin, setujui, tolak ---------------------------------------------------------
+
+
+def _tool_card(link: dict) -> dict:
+    row = link["row"]
+    active = registry.active(row["name"])
+    return {
+        "name": row["name"],
+        "version": row["version"],
+        "request_id": link["request"]["id"],
+        "description": (row["manifest"] or {}).get("description"),
+        "permissions": manifest_view.summary(row["manifest"]),
+        "changes": manifest_view.diff(active["manifest"] if active else None, row["manifest"]),
+        "active_version": active["version"] if active else None,
+        "tests": [{"stage": t["stage"], "passed": t["passed"], "detail": (t["detail"] or "")[:300]} for t in row["tests"]],
+        "blockers": pipeline.activation_blockers(row["name"], row["version"], "tool"),
+        "runs_now": False,  # 9.6a: belum ada runtime; tool yang disetujui tersimpan dan aktif di registry, dijalankan di 9.6b
+    }
+
+
+@router.get("/api/supervisor/tools")
+async def list_tools() -> dict:
+    def collect() -> dict:
+        waiting = []
+        for request in skill_requests.recent(50):
+            if request["item_kind"] == "tool" and request["status"] == "menunggu_persetujuan":
+                link = skill_worker.tool_link(request["name"])
+                if link is not None and link["request"]["id"] == request["id"]:
+                    waiting.append(_tool_card(link))
+        tools = [item for item in registry.list_all() if item["kind"] == "tool"]
+        return {"waiting": waiting, "tools": tools}
+
+    return await asyncio.to_thread(collect)
+
+
+@router.post("/api/supervisor/tools/{name}/approve")
+async def approve_tool(name: str) -> dict:
+    """Setujui kandidat tool: semua tahap wajib harus lulus; isi disimpan tak berubah (hash dicek) lalu versi diaktifkan di registry."""
+
+    def run() -> dict:
+        link = skill_worker.tool_link(name)
+        if link is None:
+            raise HTTPException(status_code=404, detail="Tidak ada kandidat tool yang menunggu persetujuan untuk nama itu.")
+        card = _tool_card(link)
+        if card["blockers"]:
+            raise HTTPException(status_code=409, detail="Belum lolos pipeline supervisor: " + ", ".join(card["blockers"]))
+        tool_store.store_version(name, link["version"], Path(link["request"]["folder"]))
+        pipeline.activate(name, link["version"], "tool", actor="user")
+        skill_requests.update(link["request"]["id"], status="selesai")
+        return {**card, "approved": True, "blockers": [], "storage": tool_store.describe(name, link["version"])}
+
+    try:
+        return await asyncio.to_thread(run)
+    except (registry.RegistryError, tool_store.ToolStoreError) as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from None
+
+
+@router.post("/api/supervisor/tools/{name}/reject")
+async def reject_tool(name: str) -> dict:
+    def run() -> bool:
+        link = skill_worker.tool_link(name)
+        if link is None:
+            return False
+        registry.reject(name, link["version"], "ditolak pengguna", actor="user")
+        skill_requests.update(link["request"]["id"], status="ditolak", report={**link["request"]["report"], "note": "ditolak pengguna"})
+        return True
+
+    if not await asyncio.to_thread(run):
+        raise HTTPException(status_code=404, detail="Tidak ada kandidat tool yang menunggu persetujuan untuk nama itu.")
     return {"rejected": True}
