@@ -1,0 +1,169 @@
+import { useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Button } from "@/components/ui/button";
+import { Badge, Card, Empty, Field, QueryState, inputClass, useAction } from "@/components/kit";
+import { apiJson } from "@/lib/api";
+
+type McpComponent = { id: string; transport: "stdio" | "http"; command?: string; args?: string[]; url?: string; env_refs?: Record<string, string> };
+type SkillComponent = { name: string; description: string; requested_tools?: string[] };
+type Components = { skills?: SkillComponent[]; mcp_servers?: McpComponent[]; ignored?: string[]; warnings?: string[] };
+type PluginRow = { name: string; version: string; description: string; license: string | null; origin: string | null; components: Components; kind?: "new" | "update" };
+type PluginList = { installed: PluginRow[]; proposals: PluginRow[] };
+
+function commandLine(server: McpComponent): string {
+  return server.transport === "stdio" ? [server.command, ...(server.args ?? [])].join(" ") : (server.url ?? "");
+}
+
+function Components({ components }: { components: Components }) {
+  const skills = components.skills ?? [];
+  const servers = components.mcp_servers ?? [];
+  return (
+    <div className="mt-2 space-y-3 text-sm">
+      {skills.length ? (
+        <div>
+          <p className="font-medium">Skills ({skills.length})</p>
+          <ul className="mt-1 list-disc space-y-0.5 pl-5 text-muted-foreground">
+            {skills.map((skill) => (
+              <li key={skill.name}>
+                <span className="font-mono text-foreground">{skill.name}</span>: {skill.description}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+      {servers.length ? (
+        <div>
+          <p className="font-medium">MCP servers ({servers.length}) — these programs will run on your computer</p>
+          <ul className="mt-1 space-y-1.5">
+            {servers.map((server) => (
+              <li key={server.id} className="rounded border border-border bg-muted/40 p-2">
+                <span className="font-mono text-xs font-semibold">{server.id}</span> <Badge>{server.transport}</Badge>
+                <code className="mt-1 block break-all text-xs">{commandLine(server)}</code>
+                {server.env_refs && Object.keys(server.env_refs).length ? <p className="mt-1 text-xs text-muted-foreground">Reads from your environment: {Object.values(server.env_refs).join(", ")}</p> : null}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+      {components.ignored?.length ? <p className="text-xs text-muted-foreground">Not imported (never run): {components.ignored.join(", ")}</p> : null}
+      {components.warnings?.length ? (
+        <ul className="list-disc space-y-0.5 pl-5 text-xs text-amber-600 dark:text-amber-400">
+          {components.warnings.map((warning) => (
+            <li key={warning}>{warning}</li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
+  );
+}
+
+export function PluginsSection() {
+  const queryClient = useQueryClient();
+  const query = useQuery({ queryKey: ["plugins"], queryFn: () => apiJson<PluginList>("/api/plugins") });
+  const { busy, run } = useAction();
+  const [source, setSource] = useState<"folder" | "zip" | "git">("folder");
+  const [location, setLocation] = useState("");
+  const refresh = () => Promise.all([queryClient.invalidateQueries({ queryKey: ["plugins"] }), queryClient.invalidateQueries({ queryKey: ["skills"] }), queryClient.invalidateQueries({ queryKey: ["mcp-servers"] })]);
+
+  return (
+    <div className="flex flex-col gap-4">
+      <Card title="Add a plugin" description="A plugin bundles skills and MCP servers. Nothing is activated until you approve it below.">
+        <form
+          className="flex flex-col gap-3"
+          onSubmit={async (event) => {
+            event.preventDefault();
+            if (await run(() => apiJson("/api/plugins/install", { method: "POST", json: { source, location: location.trim() } }), "Plugin is waiting for your approval")) {
+              setLocation("");
+              await refresh();
+            }
+          }}
+        >
+          <Field label="Source">
+            <select className={inputClass} value={source} onChange={(event) => setSource(event.target.value as typeof source)}>
+              <option value="folder">Folder on this computer</option>
+              <option value="zip">Zip file on this computer</option>
+              <option value="git">Git repository (https)</option>
+            </select>
+          </Field>
+          <Field label={source === "git" ? "Repository URL" : "Path"} hint={source === "git" ? "Only https:// URLs; no hooks are run." : "Full path on this computer."}>
+            <input className={inputClass} value={location} onChange={(event) => setLocation(event.target.value)} placeholder={source === "git" ? "https://github.com/owner/plugin" : "C:\\plugins\\my-plugin"} autoCapitalize="none" spellCheck={false} required />
+          </Field>
+          <div>
+            <Button type="submit" disabled={busy || !location.trim()}>
+              Review plugin
+            </Button>
+          </div>
+        </form>
+      </Card>
+
+      <QueryState query={query}>
+        {query.data ? (
+          <>
+            <Card title="Waiting for approval" description="Read what each plugin will install. MCP servers start programs on your computer.">
+              {query.data.proposals.length === 0 ? (
+                <Empty>No plugins are waiting.</Empty>
+              ) : (
+                <ul className="space-y-4">
+                  {query.data.proposals.map((plugin) => (
+                    <li key={plugin.name} className="rounded-lg border border-border p-3">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-semibold">{plugin.name}</span>
+                        <Badge>{plugin.version}</Badge>
+                        <Badge tone={plugin.kind === "update" ? "warn" : "neutral"}>{plugin.kind === "update" ? "Update" : "New"}</Badge>
+                        {plugin.license ? <Badge>{plugin.license}</Badge> : null}
+                      </div>
+                      <p className="mt-1 text-sm text-muted-foreground">{plugin.description}</p>
+                      {plugin.origin ? <p className="break-all text-xs text-muted-foreground">From {plugin.origin}</p> : null}
+                      <Components components={plugin.components} />
+                      <div className="mt-3 flex gap-2">
+                        <Button disabled={busy} onClick={async () => (await run(() => apiJson(`/api/plugins/${plugin.name}/approve`, { method: "POST" }), "Plugin installed")) && (await refresh())}>
+                          Approve and install
+                        </Button>
+                        <Button variant="outline" disabled={busy} onClick={async () => (await run(() => apiJson(`/api/plugins/${plugin.name}/reject`, { method: "POST" }), "Plugin rejected")) && (await refresh())}>
+                          Reject
+                        </Button>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Card>
+
+            <Card title="Installed plugins">
+              {query.data.installed.length === 0 ? (
+                <Empty>No plugins installed.</Empty>
+              ) : (
+                <ul className="space-y-4">
+                  {query.data.installed.map((plugin) => (
+                    <li key={plugin.name} className="rounded-lg border border-border p-3">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-semibold">{plugin.name}</span>
+                        <Badge>{plugin.version}</Badge>
+                        {plugin.license ? <Badge>{plugin.license}</Badge> : null}
+                      </div>
+                      <p className="mt-1 text-sm text-muted-foreground">{plugin.description}</p>
+                      <Components components={plugin.components} />
+                      <div className="mt-3">
+                        <Button
+                          variant="outline"
+                          disabled={busy}
+                          onClick={async () => {
+                            if (window.confirm(`Remove ${plugin.name}? Its skills and MCP servers are removed too.`)) {
+                              if (await run(() => apiJson(`/api/plugins/${plugin.name}`, { method: "DELETE" }), "Plugin removed")) await refresh();
+                            }
+                          }}
+                        >
+                          Remove
+                        </Button>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Card>
+          </>
+        ) : null}
+      </QueryState>
+    </div>
+  );
+}
