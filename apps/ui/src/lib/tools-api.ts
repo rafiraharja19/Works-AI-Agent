@@ -34,6 +34,7 @@ export type ToolCard = {
   blockers: string[];
   runs_now: boolean;
   unsupported: string | null;
+  env_set: Record<string, boolean>;
 };
 
 export type RegistryTool = { name: string; kind: string; versions: { version: number; status: string }[] };
@@ -42,5 +43,6 @@ export const toolsApi = {
   list: () => apiJson<{ waiting: ToolCard[]; tools: RegistryTool[] }>("/api/supervisor/tools"),
   approve: (name: string) => apiJson(`/api/supervisor/tools/${enc(name)}/approve`, { method: "POST" }),
   reject: (name: string) => apiJson(`/api/supervisor/tools/${enc(name)}/reject`, { method: "POST" }),
+  setEnv: (name: string, variable: string, value: string) => apiJson(`/api/supervisor/tools/${enc(name)}/env/${enc(variable)}`, { method: "PUT", json: { value } }),
   withdraw: (name: string) => apiJson(`/api/supervisor/registry/${enc(name)}/withdraw`, { method: "POST" }),
 };

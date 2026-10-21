@@ -10,6 +10,7 @@ from unittest import mock
 import executor as host_executor
 import tool_net
 import tool_runtime
+from fastapi import HTTPException
 from routers import supervisor as router
 from store import db
 from supervisor import registry
@@ -67,7 +68,7 @@ class ListAndRunTests(RuntimeCase):
         with mock.patch.object(host_executor, "DockerExecutor") as docker:
             docker.return_value = FakeRunner()
             tool_runtime.run("penjumlah", "add_numbers", {"a": 1, "b": 2})
-        docker.assert_called_once_with(network=False)
+        docker.assert_called_once_with(network=False, network_name=None, env=None, mounts=None)
 
     def test_dispatch_through_the_agent_tool_surface(self):
         self.approve()
@@ -99,10 +100,9 @@ class FailClosedTests(RuntimeCase):
         shutil.rmtree(tool_runtime.version_dir("penjumlah", 1))
         self.assertEqual(tool_runtime.run("penjumlah", "add_numbers", {"a": 1, "b": 2}, executor=FakeRunner())["error"], "tampered")
 
-    def test_manifest_asking_for_network_mounts_or_env_is_refused(self):
-        # Gerbang kode menolak izin berlebih saat pengajuan; runtime tetap gagal tertutup bila manifest aktif entah bagaimana memintanya.
+    def test_malformed_mounts_or_env_in_the_active_manifest_are_refused(self):
         self.approve()
-        for extra in ({"mounts": [{"path": "data", "access": "ro"}]}, {"env": ["NOTES_TOKEN"]}):
+        for extra in ({"mounts": [{"path": "../etc", "access": "rw"}]}, {"mounts": [{"path": "/etc", "access": "ro"}]}, {"mounts": [{"path": "data", "access": "x"}]}, {"env": [5]}):
             with self.subTest(extra=extra):
                 manifest = {**registry.active("penjumlah")["manifest"], **extra}
                 db.execute("UPDATE registry_versions SET manifest = ? WHERE name = 'penjumlah'", (json.dumps(manifest),))
@@ -161,7 +161,7 @@ class NetworkTests(RuntimeCase):
             result = tool_runtime.run("penjumlah", "add_numbers", {"a": 1, "b": 2}, network_factory=lambda hosts: made.append(FakeNet(hosts)) or made[-1])
         self.assertEqual(result["result"], 3)
         self.assertEqual(made[0].hosts, ["api.example.com"])
-        docker.assert_called_once_with(network=False, network_name="works-tool-abc", env={"HTTPS_PROXY": "http://10.0.0.2:3128"})
+        docker.assert_called_once_with(network=False, network_name="works-tool-abc", env={"HTTPS_PROXY": "http://10.0.0.2:3128"}, mounts=None)
         self.assertTrue(made[0].closed)
 
     def test_tool_without_domains_never_touches_the_network_setup(self):
@@ -175,6 +175,66 @@ class NetworkTests(RuntimeCase):
         result = tool_runtime.run("penjumlah", "add_numbers", {}, executor=runner, network_factory=lambda hosts: FakeNet(hosts, fail=tool_net.ToolNetError("proxy mati")))
         self.assertEqual(result["error"], "sandbox_unavailable")
         self.assertEqual(runner.calls, [])
+
+
+class MountEnvTests(RuntimeCase):
+    def setUp(self):
+        super().setUp()
+        import secret_store
+        self.secrets = secret_store
+        self.secrets.set_backend(secret_store.MemoryBackend())
+        self.addCleanup(lambda: self.secrets.set_backend(secret_store.MemoryBackend()))
+
+    def approve_with(self, **extra):
+        code = "def add_numbers(a, b):" + chr(10) + "    return a + b" + chr(10)
+        self.approve(code=code, **extra)
+
+    def test_mounts_become_per_tool_folders_under_mnt(self):
+        self.approve_with(mounts=[{"path": "data", "access": "rw"}, {"path": "ref/notes", "access": "ro"}])
+        with mock.patch.object(host_executor, "DockerExecutor") as docker:
+            docker.return_value = FakeRunner()
+            tool_runtime.run("penjumlah", "add_numbers", {"a": 1, "b": 2})
+        mounts = docker.call_args.kwargs["mounts"]
+        self.assertEqual([(m[1], m[2]) for m in mounts], [("/mnt/data", "rw"), ("/mnt/ref/notes", "ro")])
+        base = (tool_runtime.data_root() / "penjumlah").resolve()
+        self.assertTrue(all(Path(m[0]).is_dir() and Path(m[0]).resolve().is_relative_to(base) for m in mounts))
+
+    def test_env_values_come_only_from_the_secret_store_and_missing_ones_block_the_run(self):
+        self.approve_with(env=["NOTES_TOKEN"])
+        runner = FakeRunner()
+        missing = tool_runtime.run("penjumlah", "add_numbers", {"a": 1, "b": 2}, executor=runner)
+        self.assertEqual(missing["error"], "missing_env")
+        self.assertIn("NOTES_TOKEN", missing["message"])
+        self.assertEqual(runner.calls, [])
+        with mock.patch.dict("os.environ", {"NOTES_TOKEN": "dari-host"}):  # variabel host TIDAK boleh dipakai
+            self.assertEqual(tool_runtime.run("penjumlah", "add_numbers", {}, executor=runner)["error"], "missing_env")
+        self.secrets.put(tool_runtime.env_secret_name("penjumlah", "NOTES_TOKEN"), "rahasia-uji")
+        with mock.patch.object(host_executor, "DockerExecutor") as docker:
+            docker.return_value = FakeRunner()
+            tool_runtime.run("penjumlah", "add_numbers", {"a": 1, "b": 2})
+        self.assertEqual(docker.call_args.kwargs["env"], {"NOTES_TOKEN": "rahasia-uji"})
+
+    def test_env_endpoints_only_accept_declared_variables_and_never_return_values(self):
+        self.approve_with(env=["NOTES_TOKEN"])
+        body = router.ToolEnvBody(value="rahasia-uji")
+        with self.assertRaises(HTTPException) as caught:
+            asyncio.run(router.set_tool_env("penjumlah", "LAIN", body))
+        self.assertEqual(caught.exception.status_code, 404)
+        reply = asyncio.run(router.set_tool_env("penjumlah", "NOTES_TOKEN", body))
+        self.assertNotIn("rahasia-uji", json.dumps(reply))
+        listing = asyncio.run(router.list_tools())
+        self.assertNotIn("rahasia-uji", json.dumps(listing))
+        self.assertEqual(tool_runtime.env_status("penjumlah", registry.active("penjumlah")["manifest"]), {"NOTES_TOKEN": True})
+        asyncio.run(router.clear_tool_env("penjumlah", "NOTES_TOKEN"))
+        self.assertEqual(tool_runtime.env_status("penjumlah", registry.active("penjumlah")["manifest"]), {"NOTES_TOKEN": False})
+
+    def test_mounts_and_env_combine_with_the_proxy_environment(self):
+        self.approve(code=NET_CODE, network=["api.example.com"], env=["NOTES_TOKEN"])
+        self.secrets.put(tool_runtime.env_secret_name("penjumlah", "NOTES_TOKEN"), "rahasia-uji")
+        with mock.patch.object(host_executor, "DockerExecutor") as docker:
+            docker.return_value = FakeRunner()
+            tool_runtime.run("penjumlah", "add_numbers", {"a": 1, "b": 2}, network_factory=lambda hosts: FakeNet(hosts))
+        self.assertEqual(docker.call_args.kwargs["env"], {"HTTPS_PROXY": "http://10.0.0.2:3128", "NOTES_TOKEN": "rahasia-uji"})
 
 
 class Completed:
