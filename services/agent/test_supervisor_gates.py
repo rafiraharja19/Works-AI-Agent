@@ -50,7 +50,7 @@ class ToolGateTests(Base):
     def test_clean_tool_passes_every_static_gate(self):
         report, failed = self.failed(make_tool(self.root))
         self.assertEqual((failed, report.passed), ([], True))
-        self.assertEqual([r.name for r in report.results], ["layout", "manifest", "code", "dependencies", "name", "secrets"])
+        self.assertEqual([r.name for r in report.results], ["layout", "manifest", "code", "dependencies", "name", "secrets", "injection"])
 
     def test_manifest_violations(self):
         cases = {
@@ -282,7 +282,7 @@ class PipelineTests(Base):
         outcome = pipeline.evaluate("note-tool", 1, folder, "tool", container_gate=self.ok_container)
         self.assertEqual((outcome["passed"], outcome["status"]), (True, "kandidat"))
         stages = [t["stage"] for t in registry.get_version("note-tool", 1)["tests"]]
-        self.assertEqual(stages, ["gerbang:layout", "gerbang:manifest", "gerbang:code", "gerbang:dependencies", "gerbang:name", "gerbang:secrets", "gerbang:kontainer"])
+        self.assertEqual(stages, ["gerbang:layout", "gerbang:manifest", "gerbang:code", "gerbang:dependencies", "gerbang:name", "gerbang:secrets", "gerbang:injection", "gerbang:kontainer"])
         self.assertEqual(registry.activate("note-tool", 1)["status"], "aktif")
 
     def test_failed_static_gate_rejects_and_hides_the_candidate(self):

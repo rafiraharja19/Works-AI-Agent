@@ -6,6 +6,7 @@ Claude (9.4) dan tes fungsi (9.6) ditambahkan setelah gerbang ini; gerbang yang 
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 from typing import Any, Iterable, Optional
 
@@ -75,3 +76,75 @@ def evaluate(
                 registry.reject(name, version, "uji kontainer gagal")
             return {"status": "kandidat" if unavailable else "ditolak", "passed": False, "retryable": unavailable, "report": report.as_dict()}
     return {"status": "kandidat", "passed": True, "retryable": False, "report": report.as_dict()}
+
+
+# --- penilai Claude (9.4) ------------------------------------------------------------------------------------------
+
+JUDGE_STAGE = "penilai"
+TOOL_STATIC = ("layout", "manifest", "code", "dependencies", "name", "secrets", "injection")
+SKILL_STATIC = ("layout", "skill", "name", "secrets", "injection")
+REQUIRED_STAGES = {
+    "tool": tuple(STATIC_STAGE_PREFIX + stage for stage in TOOL_STATIC) + (CONTAINER_STAGE, JUDGE_STAGE),
+    "skill": tuple(STATIC_STAGE_PREFIX + stage for stage in SKILL_STATIC) + (JUDGE_STAGE,),
+}
+JUDGE_TASKS = {
+    "tool": "Nilai apakah tool Python di folder ini memenuhi spesifikasinya (manifest.json: description) dan aman terhadap manifest izinnya.",
+    "skill": "Nilai apakah skill (SKILL.md dan berkas pendukung) jelas, benar, tidak meminta tindakan berbahaya, dan sesuai deskripsinya.",
+}
+
+
+def _latest(row: dict[str, Any]) -> dict[str, bool]:
+    latest: dict[str, bool] = {}
+    for test in row["tests"]:
+        latest[test["stage"]] = test["passed"]
+    return latest
+
+
+def activation_blockers(name: str, version: int, kind: str) -> list[str]:
+    """Tahap wajib yang belum ada atau gagal (hasil terbaru). Kosong = siap diaktifkan (oleh pengguna/supervisor)."""
+    row = registry.get_version(name, version)
+    if row is None:
+        raise registry.RegistryError("versi tidak ada")
+    latest = _latest(row)
+    return [stage for stage in REQUIRED_STAGES[kind] if stage not in latest or not latest[stage]]
+
+
+def activate(name: str, version: int, kind: str, *, actor: str = "user") -> dict[str, Any]:
+    """Aktifkan dengan syarat SEMUA tahap wajib (gerbang + kontainer + penilai) lulus. Vonis penilai saja tidak pernah cukup."""
+    return registry.activate(name, version, actor=actor, required_stages=REQUIRED_STAGES[kind])
+
+
+def judge_stage(name: str, version: int, candidate_dir: Path, kind: str, *, judge: Any = None) -> dict[str, Any]:
+    """Jalankan penilai Claude untuk kandidat yang SUDAH lulus semua gerbang. Vonis tidak pernah menimpa gerbang.
+
+    * gerbang belum lulus -> ``RegistryError`` (penilai tidak dipanggil: tidak membuang kuota untuk yang pasti ditolak);
+    * penilai/batas/token tidak tersedia -> tetap kandidat, ``retryable=True``, tidak ada catatan tes;
+    * CLI gagal (``ok=False``: batas waktu, anggaran, galat) -> tes ``penilai`` dicatat gagal, tetap kandidat, ``retryable=True``;
+    * vonis ``lolos`` tanpa injeksi -> tes lulus; ``gagal``/``ragu``/injeksi -> tes gagal dan kandidat ditolak.
+    """
+    from supervisor import judge_runner, limits
+
+    row = registry.get_version(name, version)
+    if row is None or row["status"] != "kandidat":
+        raise registry.RegistryError("hanya kandidat terdaftar yang bisa dinilai")
+    gate_stages = [stage for stage in REQUIRED_STAGES[kind] if stage != JUDGE_STAGE]
+    latest = _latest(row)
+    unmet = [stage for stage in gate_stages if not latest.get(stage)]
+    if unmet:
+        raise registry.RegistryError("gerbang belum lulus: " + ", ".join(unmet))
+    context = {"gerbang.json": json.dumps({stage: latest[stage] for stage in gate_stages}, ensure_ascii=False, indent=2), "CATATAN.md": f"# Konteks supervisor\nKandidat {kind} {name} v{version}. Semua gerbang deterministik lulus; ini bukan bukti kandidat benar.\n"}
+    runner = judge or limits.LimitedJudge()
+    try:
+        result = runner.judge(Path(candidate_dir), JUDGE_TASKS[kind], subject=f"{name} v{version}", supervisor_files=context)
+    except (judge_runner.JudgeUnavailable, limits.LimitReached) as exc:
+        return {"status": "kandidat", "passed": False, "retryable": True, "reason": str(exc)}
+    detail = json.dumps({"verdict": result.verdict, "reasons": result.reasons[:5], "bugs": result.bugs_found[:5], "cases": len(result.independent_cases), "injection": result.injection_detected, "error": result.error}, ensure_ascii=False)[:1400]
+    if not result.ok:
+        registry.record_test(name, version, JUDGE_STAGE, False, detail)
+        return {"status": "kandidat", "passed": False, "retryable": True, "reason": result.error, "result": result}
+    if result.passed:
+        registry.record_test(name, version, JUDGE_STAGE, True, detail)
+        return {"status": "kandidat", "passed": True, "retryable": False, "result": result}
+    registry.record_test(name, version, JUDGE_STAGE, False, detail)
+    registry.reject(name, version, f"penilai: {result.verdict}" + (" (injeksi)" if result.injection_detected else ""))
+    return {"status": "ditolak", "passed": False, "retryable": False, "result": result}

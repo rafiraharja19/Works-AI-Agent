@@ -80,11 +80,12 @@ class LimitedJudge:
     def __init__(self, runner: Optional[jr.JudgeRunner] = None) -> None:
         self.runner = runner or jr.JudgeRunner()
 
-    def judge(self, candidate_dir: Path, task: str, *, subject: str = "") -> jr.JudgeResult:
+    def judge(self, candidate_dir: Path, task: str, *, subject: str = "", supervisor_files: Optional[dict[str, str]] = None) -> jr.JudgeResult:
         if run_context.current().task_id is not None:
             raise PermissionError("Agent tidak boleh memanggil penilai langsung.")
         check()
-        result = self.runner.judge(candidate_dir, task)  # JudgeUnavailable/JudgeBusy lewat apa adanya dan tidak dihitung
+        # JudgeUnavailable/JudgeBusy lewat apa adanya dan tidak dihitung
+        result = self.runner.judge(candidate_dir, task, supervisor_files) if supervisor_files else self.runner.judge(candidate_dir, task)
         record(result)
         audit.record(
             "judge", "admin", "approved" if result.passed else "denied", summary=f"penilaian {subject or 'kandidat'}: {result.verdict}",

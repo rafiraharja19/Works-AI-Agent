@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import json
 import re
-from typing import Any, Optional
+from typing import Any, Iterable, Optional
 
 import run_context
 from store import audit, db
@@ -122,8 +122,12 @@ def reject(name: str, version: int, reason: str = "", *, actor: str = "system") 
     return get_version(name, version)  # type: ignore[return-value]
 
 
-def activate(name: str, version: int, *, actor: str = "system") -> dict[str, Any]:
-    """Aktifkan kandidat yang SEMUA tesnya lulus (dan ada minimal satu tes). Versi aktif sebelumnya menjadi ``diganti``."""
+def activate(name: str, version: int, *, actor: str = "system", required_stages: Optional[Iterable[str]] = None) -> dict[str, Any]:
+    """Aktifkan kandidat yang SEMUA tesnya lulus (dan ada minimal satu tes). Versi aktif sebelumnya menjadi ``diganti``.
+
+    ``required_stages``: tahap yang HARUS ada dan lulus (hasil terbaru); pipeline mengisinya supaya vonis penilai saja tidak cukup dan
+    tidak pernah menggantikan gerbang deterministik.
+    """
     _guard_not_agent()
     if actor not in ("system", "user"):
         raise RegistryError("aktivasi hanya oleh supervisor atau pengguna")
@@ -135,6 +139,9 @@ def activate(name: str, version: int, *, actor: str = "system") -> dict[str, Any
     latest: dict[str, bool] = {}
     for test in row["tests"]:  # hasil terbaru per tahap yang menentukan (tahap yang gagal karena infrastruktur boleh diulang)
         latest[test["stage"]] = test["passed"]
+    missing = [stage for stage in (required_stages or ()) if stage not in latest]
+    if missing:
+        raise RegistryError("tahap wajib belum ada: " + ", ".join(missing))
     failed = [stage for stage, passed in latest.items() if not passed]
     if failed:
         raise RegistryError("ada tes yang gagal: " + ", ".join(failed))
