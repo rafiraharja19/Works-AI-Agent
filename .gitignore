@@ -32,3 +32,4 @@ Thumbs.db
 apps/ui/public/pyodide/
 apps/desktop/build/
 apps/desktop/dist-app/
+apps/desktop/dist-installer/

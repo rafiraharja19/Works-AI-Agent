@@ -48,6 +48,7 @@ tercatat di sini. Menambah/mengubah variabel → perbarui tabel ini (dan [deploy
 | `WORKS_TIMEZONE` | zona lokal mesin | Nama zona IANA untuk jadwal (mis. `Asia/Jakarta`; butuh paket `tzdata` di Windows) |
 | `PORT` | `8000` | Port `python main.py`; bind selalu `127.0.0.1` (peluncur memilih port acak) |
 | `WORKS_API_TOKEN` | — | Token sesi (wajib). Klien mengirim `Authorization: Bearer <token>`; tanpa token semua rute selain `/health` ditolak dan `python main.py` menolak berjalan |
+| `WORKS_PARENT_PID` | — | PID proses induk (diisi aplikasi desktop). Bila ada, backend memantaunya (`parent_watch.py`) dan keluar sendiri dalam ±2 detik setelah induk mati mendadak, supaya tidak jadi proses yatim. Kosong/bukan angka = tidak dipantau |
 | `WORKS_DISABLE_LOCAL_ACCESS` | — | `1` mematikan pemeriksaan token/origin/host. Hanya untuk test offline |
 | `UVICORN_RELOAD` | `0` | `1` mengaktifkan reload (pengembangan saja) |
 | `LOG_LEVEL` | `INFO` | Level logging aplikasi (`DEBUG`/`INFO`/`WARNING`/`ERROR`); log tidak pernah memuat isi pesan, nama/URL berkas, argumen tool, atau kunci (Phase 261) |

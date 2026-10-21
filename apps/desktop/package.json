@@ -11,9 +11,12 @@
     "test:e2e": "node test/e2e.mjs",
     "bundle:python": "node scripts/bundle-python.mjs",
     "stage": "node scripts/stage-app.mjs",
-    "test:packaged": "node test/packaged-smoke.mjs"
+    "test:packaged": "node test/packaged-smoke.mjs",
+    "dist": "electron-builder --win --publish never",
+    "test:installed": "node test/installed-smoke.mjs"
   },
   "devDependencies": {
-    "electron": "^44.9.2"
+    "electron": "44.9.2",
+    "electron-builder": "^26.15.3"
   }
 }

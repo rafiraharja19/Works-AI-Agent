@@ -75,3 +75,13 @@ Proses utama berlangganan `GET /api/notifications/stream` (SSE, kanal `desktop`,
 
 ## 9. Di luar 8f
 Telegram, Tailscale, pairing, dan keep-awake remote (Fase 10); macOS/Linux; pembaruan otomatis aplikasi (belum diputuskan).
+
+## 10. Hasil spike dan penyimpangan dari rencana (dicatat 2026-10-21)
+- **Python:** bukan embeddable. `scripts/bundle-python.mjs` menyalin instalasi CPython 3.14 yang dipakai venv backend lalu memasang `requirements.lock` dengan `uv pip install --target Lib/site-packages` (±138 MB, ±40 dtk). Alasan: embeddable tidak membawa `venv`/`ensurepip`/ `pip` dan memerlukan `._pth`; salinan penuh menjalankan `sqlite-vec` dan `cryptography` tanpa penyesuaian. Backend mulai sehat dalam ±5 dtk di mesin ini. Kekurangan: versi Python mengikuti mesin build.
+- **Installer:** `electron-builder` 26 (`electron-builder.yml`, `npm run dist`): NSIS satu klik, per-pengguna, tanpa admin, `signAndEditExecutable: false` (tanpa tanda tangan kode, tanpa unduhan winCodeSign), data pengguna tidak dihapus saat uninstall. Versi Electron dipin ke 44.9.2 (electron-builder menolak rentang). Hasil ±164 MB. Uji `npm run test:installed`: instal senyap (`/S /D=`) ke folder sementara, jalankan dengan PATH hanya `System32`, backend memakai Python bundel, uninstall senyap menghapus aplikasi.
+- **Backend yatim:** `services/agent/parent_watch.py` (env `WORKS_PARENT_PID`). Uji e2e mematikan Electron dengan `TerminateProcess` tanpa `taskkill /T`; backend keluar sendiri ≤ 15 dtk. Di Windows pemeriksaan hidup memakai `OpenProcess`/`WaitForSingleObject` (`os.kill(pid, 0)` justru membunuh proses).
+- **Crash backend:** dialog Restart / Show log / Quit (restart dibatasi 3 kali per 60 dtk; tidak ada restart otomatis diam-diam). Tanpa Restart bila batas tercapai.
+- **Petunjuk tray:** notifikasi OS satu kali ("Works is still running in the tray") saat X pertama kali; status disimpan di `desktop-state.json`, terpisah dari `desktop-settings.json`.
+- **Uji X:** WM_CLOSE dikirim ke jendela Electron sungguhan (bukan `Target.closeTarget`, yang menghancurkan halaman tanpa melewati penangan `close`). Proses uji tidak boleh memakai `windowsHide: true` (jendela pertama Electron ikut tersembunyi).
+- **Favicon:** aplikasi desktop tidak meminta favicon ke Google (CSP memblokirnya dan permintaan itu membocorkan domain); inisial domain dipakai.
+- **Belum teruji:** login Windows sungguhan dengan `--hidden` (butuh reboot), tampilan visual tray, dialog Quit dengan tugas panjang sungguhan (keputusan dan teks diuji sebagai unit).

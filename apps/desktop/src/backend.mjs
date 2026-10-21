@@ -50,8 +50,9 @@ export function resolveAgentDir({ resourcesPath, repoRoot, packaged, exists = ex
 }
 
 /** Lingkungan proses backend: warisi lingkungan pengguna, tetapi token dan port ditentukan di sini, bukan dari luar. */
-export function backendEnv(base, { port, token }) {
-  const env = { ...base, PORT: String(port), WORKS_API_TOKEN: token, PYTHONUNBUFFERED: "1", PYTHONUTF8: "1" };
+export function backendEnv(base, { port, token, parentPid = process.pid }) {
+  // WORKS_PARENT_PID: backend memantau proses ini dan keluar sendiri bila ia mati mendadak (services/agent/parent_watch.py).
+  const env = { ...base, PORT: String(port), WORKS_API_TOKEN: token, WORKS_PARENT_PID: String(parentPid), PYTHONUNBUFFERED: "1", PYTHONUTF8: "1" };
   delete env.ELECTRON_RUN_AS_NODE;
   delete env.WORKS_DISABLE_LOCAL_ACCESS; // kunci akses tidak boleh dimatikan lewat lingkungan pengguna
   delete env.UVICORN_RELOAD;
@@ -91,6 +92,8 @@ export class BackendProcess extends EventEmitter {
     const log = createWriteStream(this.logPath, { flags: "a" });
     log.write(`\n=== ${new Date().toISOString()} start backend ${this.python} di ${this.agentDir} (port ${this.port}) ===\n`);
     this.child = spawn(this.python, ["main.py"], { cwd: this.agentDir, env: this.env, windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
+    log.write(`pid backend: ${this.child.pid}\n`);
+    this.pid = this.child.pid;
     this.child.stdout.pipe(log, { end: false });
     this.child.stderr.pipe(log, { end: false });
     this.child.once("error", (error) => {

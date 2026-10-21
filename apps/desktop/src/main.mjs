@@ -1,14 +1,19 @@
-/** Proses utama Electron untuk Works: menyalakan backend lokal, memuat UI statis lewat app://works, tray, autostart, notifikasi OS. */
+/**
+ * Proses utama Electron untuk Works. Rancangan lengkap: docs/design/8f-desktop.md.
+ * Menyalakan backend lokal, memuat UI statis lewat app://works, tray (Open Works / Close window / Quit), autostart, notifikasi OS.
+ */
 
 import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, net, Notification, protocol, session, shell, Tray } from "electron";
 import { appendFileSync, existsSync } from "node:fs";
-import { join, dirname } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { BackendProcess, findFreePort, generateToken, resolveAgentDir, resolvePython } from "./backend.mjs";
-import { applyPrefChange, loadPrefs, savePrefs } from "./config.mjs";
 import { buildCsp } from "./csp.mjs";
+import { quitDialogOptions, restartDecision, runningTasks } from "./lifecycle.mjs";
 import { notificationText, watchNotifications } from "./notifications.mjs";
+import { applySettingsPatch, loadSettings, loadState, saveSettings, saveState, startupStatus } from "./settings.mjs";
 import { mimeFor, resolveStaticPath, responseHeaders } from "./static-files.mjs";
+import { trayMenuTemplate } from "./tray-menu.mjs";
 
 const SCHEME = "app";
 const HOST = "works";
@@ -21,30 +26,42 @@ const startHidden = process.argv.includes("--hidden");
 
 protocol.registerSchemesAsPrivileged([{ scheme: SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true } }]);
 
-// Port debug hanya untuk pengembangan/uji (tidak pernah di aplikasi terpasang).
+// Port debug dan jawaban dialog palsu hanya untuk pengembangan/uji (tidak pernah di aplikasi terpasang).
 if (!app.isPackaged && process.env.WORKS_DEBUG_PORT) app.commandLine.appendSwitch("remote-debugging-port", process.env.WORKS_DEBUG_PORT);
 
 const dataRoot = process.env.WORKS_DATA_DIR || join(app.getPath("appData"), "Works");
 app.setPath("userData", join(dataRoot, "desktop"));
 app.setAppUserModelId("com.works.desktop");
 
+const settingsPath = () => join(app.getPath("userData"), "desktop-settings.json");
+const statePath = () => join(app.getPath("userData"), "desktop-state.json");
+const logsDir = () => join(app.getPath("userData"), "logs");
+
 const state = {
-  /** @type {import("./backend.mjs").BackendProcess | null} */ backend: null,
+  /** @type {BackendProcess | null} */ backend: null,
   /** @type {BrowserWindow | null} */ window: null,
   /** @type {Tray | null} */ tray: null,
   /** @type {AbortController | null} */ notifier: null,
-  prefs: loadPrefs(join(app.getPath("userData"), "prefs.json")),
+  settings: loadSettings(settingsPath()),
+  persisted: loadState(statePath()),
   connection: { apiBase: "", token: "", version: app.getVersion(), platform: process.platform },
+  restartHistory: /** @type {number[]} */ ([]),
   quitting: false,
+  backendStopped: false,
 };
-const prefsPath = () => join(app.getPath("userData"), "prefs.json");
-const logsDir = () => join(app.getPath("userData"), "logs");
+
+// --- dialog (jawaban palsu hanya untuk uji, tidak di aplikasi terpasang) --------------------------------------------------------
+
+async function ask(options, testVariable) {
+  if (!app.isPackaged && process.env[testVariable] !== undefined) return Number(process.env[testVariable]);
+  const result = await dialog.showMessageBox(state.window && state.window.isVisible() ? state.window : undefined, options);
+  return result.response;
+}
 
 // --- UI statis lewat app://works -------------------------------------------------------------------------------------------------
 
 function uiRoot() {
-  const configured = process.env.WORKS_UI_DIR;
-  const candidates = [configured, app.isPackaged ? join(process.resourcesPath, "ui") : null, join(repoRoot, "apps", "ui", "dist")].filter(Boolean);
+  const candidates = [process.env.WORKS_UI_DIR, app.isPackaged ? join(process.resourcesPath, "ui") : null, join(repoRoot, "apps", "ui", "dist")].filter(Boolean);
   return candidates.find((candidate) => existsSync(join(candidate, "index.html"))) ?? null;
 }
 
@@ -58,7 +75,7 @@ function registerAppProtocol() {
     if (!existsSync(file) && !/\.[a-z0-9]+$/i.test(url.pathname)) file = join(root, "index.html"); // rute tanpa ekstensi
     if (!existsSync(file)) return new Response("Not found", { status: 404 });
     const upstream = await net.fetch(pathToFileURL(file).toString());
-    const csp = buildCsp({ backendOrigin: state.backend.origin, allowRemoteImages: state.prefs.allowRemoteImages, sandboxFrame: url.pathname === "/python-frame.html" });
+    const csp = buildCsp({ backendOrigin: state.backend.origin, allowRemoteImages: state.settings.allowRemoteImages, sandboxFrame: url.pathname === "/python-frame.html" });
     return new Response(upstream.body, { status: 200, headers: responseHeaders(url.pathname, mimeFor(file), csp) });
   });
 }
@@ -98,14 +115,20 @@ function createWindow() {
       if (/^https:\/\//i.test(url)) void shell.openExternal(url);
     }
   });
+  // Tombol X: "Close window" bila tetap berjalan di tray (bawaan), selain itu sama dengan Quit (dengan dialog bila ada tugas berjalan).
   window.on("close", (event) => {
-    if (!state.quitting && state.prefs.keepRunningOnClose) {
-      event.preventDefault();
+    if (state.quitting) return;
+    event.preventDefault();
+    if (state.settings.keepRunningOnClose) {
       window.hide();
-    }
+      showTrayHintOnce();
+    } else void requestQuit();
   });
+  window.on("show", refreshTray);
+  window.on("hide", refreshTray);
   window.on("closed", () => {
     state.window = null;
+    refreshTray();
   });
   if (!startHidden) window.once("ready-to-show", () => window.show());
   state.window = window;
@@ -118,6 +141,14 @@ function showWindow(hash) {
   if (window.isMinimized()) window.restore();
   window.focus();
   if (hash) void window.webContents.executeJavaScript(`location.hash = ${JSON.stringify(hash)}`).catch(() => undefined);
+}
+
+/** Satu kali saja: pengguna perlu tahu bahwa menutup jendela tidak mengakhiri Works. */
+function showTrayHintOnce() {
+  if (state.persisted.trayHintShown) return;
+  state.persisted = { ...state.persisted, trayHintShown: true };
+  saveState(statePath(), state.persisted);
+  osNotify("Works is still running in the tray", "Scheduled tasks keep working. Use Quit in the tray menu to stop Works.", "#/");
 }
 
 // --- backend ---------------------------------------------------------------------------------------------------------------------
@@ -143,18 +174,35 @@ async function startBackend() {
   await backend.waitHealthy();
 }
 
+/** Layar "Works stopped": Restart / Show log / Quit. Restart ditawarkan paling banyak 3 kali dalam 60 detik; tidak ada restart diam-diam. */
 async function onBackendCrashed(info) {
-  const choice = await dialog.showMessageBox({
-    type: "error",
-    title: "Works",
-    message: "The Works backend stopped unexpectedly.",
-    detail: `Exit code: ${info.code ?? info.error ?? "unknown"}\nLog: ${join(logsDir(), "backend.log")}`,
-    buttons: ["Restart", "Quit"],
-    defaultId: 0,
-    cancelId: 1,
-  });
-  if (choice.response === 0) await restartBackend();
-  else quitApp();
+  stopNotifier();
+  for (;;) {
+    const decision = restartDecision(state.restartHistory, Date.now());
+    const buttons = decision.allowed ? ["Restart", "Show log", "Quit"] : ["Show log", "Quit"];
+    const response = await ask(
+      {
+        type: "error",
+        title: "Works",
+        message: decision.allowed ? "The Works agent stopped unexpectedly." : "The Works agent keeps stopping.",
+        detail: `Exit code: ${info.code ?? info.error ?? "unknown"}\nLog: ${join(logsDir(), "backend.log")}`,
+        buttons,
+        defaultId: 0,
+        cancelId: buttons.length - 1,
+      },
+      "WORKS_TEST_CRASH_RESPONSE",
+    );
+    const choice = buttons[response] ?? "Quit";
+    if (choice === "Show log") {
+      void shell.openPath(logsDir());
+      continue;
+    }
+    if (choice === "Restart") {
+      state.restartHistory = decision.history;
+      await restartBackend();
+    } else quitApp();
+    return;
+  }
 }
 
 async function restartBackend() {
@@ -177,6 +225,35 @@ async function loadUi() {
   return window.loadURL(`${APP_ORIGIN}/index.html`);
 }
 
+async function backendFetch(path, init = {}) {
+  return fetch(`${state.backend.origin}${path}`, { ...init, headers: { Authorization: `Bearer ${state.connection.token}` }, signal: AbortSignal.timeout(5000) });
+}
+
+// --- Quit ------------------------------------------------------------------------------------------------------------------------
+
+function quitApp() {
+  state.quitting = true;
+  app.quit();
+}
+
+/** Quit: bila ada tugas berjalan, tanya dulu; "Stop tasks and quit" menghentikan tugas lewat backend lalu keluar. */
+async function requestQuit() {
+  if (state.quitting) return;
+  let running = [];
+  try {
+    const response = await backendFetch("/api/tasks?limit=100");
+    running = runningTasks((await response.json()).tasks);
+  } catch {
+    // backend tidak terjangkau: tidak ada tugas yang bisa ditanyakan
+  }
+  if (running.length > 0) {
+    const response = await ask(quitDialogOptions(running.length), "WORKS_TEST_QUIT_RESPONSE");
+    if (response !== 0) return; // Cancel
+    await Promise.allSettled(running.map((task) => backendFetch(`/api/tasks/${encodeURIComponent(task.id)}/stop`, { method: "POST" })));
+  }
+  quitApp();
+}
+
 // --- notifikasi OS ---------------------------------------------------------------------------------------------------------------
 
 function osNotify(title, body, hash = "#/tasks?tab=notifications") {
@@ -190,19 +267,22 @@ function osNotify(title, body, hash = "#/tasks?tab=notifications") {
 
 function startNotifier() {
   stopNotifier();
-  if (!state.prefs.osNotifications || !state.backend) return;
+  if (!state.backend) return;
   const controller = new AbortController();
   state.notifier = controller;
   void watchNotifications({
     origin: state.backend.origin,
     token: state.connection.token,
-    after: state.prefs.lastNotifiedId,
+    after: state.persisted.lastNotifiedId,
     signal: controller.signal,
     onNotification: (item) => {
-      if (Number.isInteger(item.id) && item.id > state.prefs.lastNotifiedId) {
-        state.prefs = { ...state.prefs, lastNotifiedId: item.id };
-        savePrefs(prefsPath(), state.prefs);
+      if (Number.isInteger(item.id) && item.id > state.persisted.lastNotifiedId) {
+        state.persisted = { ...state.persisted, lastNotifiedId: item.id };
+        saveState(statePath(), state.persisted);
       }
+      // Id selalu dimajukan (tidak ada ledakan notifikasi lama saat dinyalakan lagi); yang ditampilkan mengikuti pengaturan.
+      if (!state.settings.notifications) return;
+      if (state.settings.notifyEvents[item.event] === false) return;
       osNotify(item.title, item.body);
     },
   });
@@ -217,69 +297,68 @@ function stopNotifier() {
 
 function applyAutostart() {
   if (!app.isPackaged && process.env.WORKS_ALLOW_DEV_AUTOSTART !== "1") return; // jangan mendaftarkan electron.exe pengembangan ke Windows
-  app.setLoginItemSettings({ openAtLogin: state.prefs.autostart, args: ["--hidden"] });
+  app.setLoginItemSettings({ openAtLogin: state.settings.autostart, args: state.settings.startInTray ? ["--hidden"] : [] });
 }
 
-function quitApp() {
-  state.quitting = true;
-  app.quit();
+function refreshTray() {
+  if (!state.tray) return;
+  state.tray.setContextMenu(
+    Menu.buildFromTemplate(
+      trayMenuTemplate({
+        windowVisible: Boolean(state.window?.isVisible()),
+        onOpen: () => showWindow(),
+        onClose: () => state.window?.close(),
+        onQuit: () => void requestQuit(),
+      }),
+    ),
+  );
 }
 
 function buildTray() {
-  const image = nativeImage.createFromPath(iconPath).resize({ width: 16, height: 16 });
-  const tray = new Tray(image);
+  const tray = new Tray(nativeImage.createFromPath(iconPath).resize({ width: 16, height: 16 }));
   tray.setToolTip("Works");
-  const render = () =>
-    tray.setContextMenu(
-      Menu.buildFromTemplate([
-        { label: "Open Works", click: () => showWindow() },
-        { label: "Notifications", click: () => showWindow("#/tasks?tab=notifications") },
-        { type: "separator" },
-        {
-          label: "Start with Windows",
-          type: "checkbox",
-          checked: state.prefs.autostart,
-          click: (item) => updatePref("autostart", item.checked).then(render),
-        },
-        { label: "Keep running when the window is closed", type: "checkbox", checked: state.prefs.keepRunningOnClose, click: (item) => updatePref("keepRunningOnClose", item.checked).then(render) },
-        { type: "separator" },
-        { label: "Quit Works", click: quitApp },
-      ]),
-    );
-  render();
   tray.on("click", () => showWindow());
   state.tray = tray;
-  state.renderTray = render;
+  refreshTray();
 }
 
-async function updatePref(key, value) {
-  state.prefs = applyPrefChange(state.prefs, key, value);
-  savePrefs(prefsPath(), state.prefs);
-  if (key === "autostart") applyAutostart();
-  if (key === "osNotifications") (value ? startNotifier : stopNotifier)();
-  if (key === "allowRemoteImages") state.window?.webContents.reloadIgnoringCache(); // CSP dibangun per dokumen
-  state.renderTray?.();
-  return state.prefs;
+function currentSettingsView() {
+  return {
+    settings: state.settings,
+    startup: startupStatus(app.getLoginItemSettings(), app.isPackaged),
+    packaged: app.isPackaged,
+    version: app.getVersion(),
+    platform: process.platform,
+  };
+}
+
+function updateSettings(patch) {
+  const previous = state.settings;
+  state.settings = applySettingsPatch(previous, patch);
+  saveSettings(settingsPath(), state.settings);
+  if (state.settings.autostart !== previous.autostart || state.settings.startInTray !== previous.startInTray) applyAutostart();
+  if (state.settings.allowRemoteImages !== previous.allowRemoteImages) state.window?.webContents.reloadIgnoringCache(); // CSP dibangun per dokumen
+  return currentSettingsView();
 }
 
 function assertTrusted(event) {
-  const url = event.senderFrame?.url ?? "";
-  if (!isTrustedUrl(url)) throw new Error("pengirim tidak dipercaya");
+  if (!isTrustedUrl(event.senderFrame?.url ?? "")) throw new Error("pengirim tidak dipercaya");
 }
 
 function registerIpc() {
   ipcMain.on("works:connection", (event) => {
     event.returnValue = isTrustedUrl(event.senderFrame?.url ?? "") ? state.connection : { apiBase: "", token: "", version: "", platform: "" };
   });
-  ipcMain.handle("desktop:get-prefs", (event) => (assertTrusted(event), { ...state.prefs, packaged: app.isPackaged }));
-  ipcMain.handle("desktop:set-pref", (event, key, value) => (assertTrusted(event), updatePref(key, value)));
+  ipcMain.handle("desktop:get-settings", (event) => (assertTrusted(event), currentSettingsView()));
+  ipcMain.handle("desktop:set-settings", (event, patch) => (assertTrusted(event), updateSettings(patch)));
+  ipcMain.handle("desktop:quit", (event) => (assertTrusted(event), requestQuit()));
   ipcMain.handle("desktop:open-folder", async (event, which) => {
     assertTrusted(event);
     const target = which === "logs" ? logsDir() : which === "data" ? dataRoot : null;
     if (!target) throw new Error("folder tidak dikenal");
     return shell.openPath(target);
   });
-  ipcMain.handle("desktop:test-notification", (event) => (assertTrusted(event), osNotify("Works", "Notifications are working.", "#/settings?section=app")));
+  ipcMain.handle("desktop:test-notification", (event) => (assertTrusted(event), osNotify("Works", "Notifications are working.", "#/settings?section=desktop")));
   ipcMain.handle("desktop:restart-backend", async (event) => (assertTrusted(event), restartBackend()));
 }
 
@@ -303,10 +382,11 @@ if (!app.requestSingleInstanceLock()) {
       event.preventDefault();
       state.backendStopped = true;
       stopNotifier();
+      state.tray?.destroy();
       void state.backend.stop().finally(() => app.quit());
     }
   });
-  // Jendela hanya benar-benar tertutup bila "tetap berjalan di tray" dimatikan (atau saat keluar): saat itu aplikasi selesai.
+  // Jendela hanya benar-benar tertutup saat Quit (X dicegat di atas): aplikasi selesai.
   app.on("window-all-closed", () => app.quit());
 
   app.whenReady().then(async () => {
@@ -320,7 +400,7 @@ if (!app.requestSingleInstanceLock()) {
       await startBackend();
     } catch (error) {
       window.loadURL(SPLASH("Works could not start", String(error?.message ?? error)));
-      if (startHidden) window.show();
+      window.show();
       return;
     }
     registerAppProtocol();

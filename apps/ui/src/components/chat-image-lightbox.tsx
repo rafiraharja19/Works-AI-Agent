@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { ChevronLeft, ChevronRight, ExternalLink, X } from "lucide-react";
 import { useModalPanelFocus } from "@/hooks/use-modal-panel-focus";
 import { useI18n } from "@/lib/i18n";
+import { domainInitial, faviconUrl, faviconsAvailable } from "@/lib/favicon-cache";
 import type { ImageResult } from "@/lib/chat-sse";
 
 export type LightboxImage = Pick<ImageResult, "image_url"> &
@@ -100,11 +101,13 @@ export function ChatImageLightbox({
           </span>
           {image.source_url && image.source_domain && (
             <>
-              <img
-                src={`https://www.google.com/s2/favicons?domain=${image.source_domain}`}
-                alt=""
-                className="size-3.5 rounded-sm"
-              />
+              {faviconsAvailable() ? (
+                <img src={faviconUrl(image.source_domain)} alt="" className="size-3.5 rounded-sm" />
+              ) : (
+                <span aria-hidden="true" className="inline-flex size-3.5 items-center justify-center rounded-sm bg-muted text-[0.6rem] font-semibold text-muted-foreground">
+                  {domainInitial(image.source_domain)}
+                </span>
+              )}
               <span className="break-all text-muted-foreground">{image.source_domain}</span>
               <a
                 href={image.source_url}

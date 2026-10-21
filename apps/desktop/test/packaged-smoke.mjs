@@ -11,7 +11,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const exe = join(here, "..", "dist-app", "Works", "Works.exe");
+const exe = process.env.WORKS_APP_EXE ?? join(here, "..", "dist-app", "Works", "Works.exe");
 if (!existsSync(exe)) {
   console.error("Belum disusun: jalankan `node scripts/stage-app.mjs`.");
   process.exit(2);
@@ -19,6 +19,7 @@ if (!existsSync(exe)) {
 const sleep = (ms) => new Promise((resolveSleep) => setTimeout(resolveSleep, ms));
 const dataDir = mkdtempSync(join(tmpdir(), "works-packaged-"));
 const env = { ...process.env, WORKS_DATA_DIR: dataDir };
+if (process.env.WORKS_SMOKE_PATH) env.Path = env.PATH = process.env.WORKS_SMOKE_PATH; // PATH tanpa Python/Node: bukti aplikasi tidak bergantung pada mesin
 for (const name of ["WORKS_PYTHON", "WORKS_UI_URL", "WORKS_UI_DIR", "WORKS_DEBUG_PORT", "GEMINI_API_KEY"]) delete env[name];
 
 const child = spawn(exe, ["--hidden"], { env, stdio: "ignore", windowsHide: true });

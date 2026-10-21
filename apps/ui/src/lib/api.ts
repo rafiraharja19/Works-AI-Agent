@@ -7,23 +7,38 @@
 
 export type ConnectionConfig = { apiBase: string; token: string | null };
 
-/** Preferensi aplikasi desktop (lihat apps/desktop/src/config.mjs). */
-export type DesktopPrefs = {
+export type NotifyEvent = "completed" | "failed" | "needs_approval" | "missed";
+
+/** Pengaturan aplikasi desktop (lihat apps/desktop/src/settings.mjs). */
+export type DesktopSettings = {
   autostart: boolean;
+  startInTray: boolean;
   keepRunningOnClose: boolean;
+  notifications: boolean;
+  notifyEvents: Record<NotifyEvent, boolean>;
   allowRemoteImages: boolean;
-  osNotifications: boolean;
+};
+
+export type DesktopSettingsPatch = Partial<Omit<DesktopSettings, "notifyEvents">> & { notifyEvents?: Partial<Record<NotifyEvent, boolean>> };
+
+/** `startup` dibaca dari Windows, bukan dari saklar: "blocked" = dimatikan pengguna di Task Manager. */
+export type DesktopSettingsView = {
+  settings: DesktopSettings;
+  startup: "on" | "off" | "blocked" | "unavailable";
   packaged: boolean;
+  version: string;
+  platform: string;
 };
 
 /** Jembatan Electron (apps/desktop/src/preload.cjs); tidak ada di browser biasa. */
 export type DesktopBridge = {
   version: string;
   platform: string;
-  getPrefs(): Promise<DesktopPrefs>;
-  setPref(key: Exclude<keyof DesktopPrefs, "packaged">, value: boolean): Promise<DesktopPrefs>;
-  openFolder(which: "data" | "logs"): Promise<string>;
+  getSettings(): Promise<DesktopSettingsView>;
+  setSettings(patch: DesktopSettingsPatch): Promise<DesktopSettingsView>;
+  quit(): Promise<void>;
   testNotification(): Promise<void>;
+  openFolder(which: "data" | "logs"): Promise<string>;
   restartBackend(): Promise<void>;
 };
 
