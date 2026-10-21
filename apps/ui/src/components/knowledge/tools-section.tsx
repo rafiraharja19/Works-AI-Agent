@@ -1,6 +1,7 @@
+import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { Badge, Card, Empty, QueryState, useAction } from "@/components/kit";
+import { Badge, Card, Empty, QueryState, inputClass, useAction } from "@/components/kit";
 import { toolsApi, type RegistryTool, type ToolCard } from "@/lib/tools-api";
 
 function Permissions({ card }: { card: ToolCard }) {
@@ -38,6 +39,47 @@ function Permissions({ card }: { card: ToolCard }) {
   );
 }
 
+function EnvFields({ card, onSaved }: { card: ToolCard; onSaved: () => Promise<unknown> }) {
+  const { busy, run } = useAction();
+  const [values, setValues] = useState<Record<string, string>>({});
+  const variables = Object.keys(card.env_set);
+  if (variables.length === 0) return null;
+  return (
+    <div className="mt-2 rounded-lg border border-border p-2">
+      <p className="text-sm font-medium">Values this tool needs</p>
+      <p className="text-xs text-muted-foreground">Stored encrypted and given only to this tool's container. They are never shown again.</p>
+      {variables.map((variable) => (
+        <div key={variable} className="mt-2 flex flex-wrap items-center gap-2">
+          <label className="w-44 font-mono text-xs" htmlFor={`env-${card.name}-${variable}`}>{variable}</label>
+          <Badge tone={card.env_set[variable] ? "good" : "warn"}>{card.env_set[variable] ? "Set" : "Not set"}</Badge>
+          <input
+            id={`env-${card.name}-${variable}`}
+            type="password"
+            autoComplete="off"
+            className={`${inputClass} max-w-xs`}
+            placeholder={card.env_set[variable] ? "Enter a new value to replace it" : "Value"}
+            value={values[variable] ?? ""}
+            onChange={(event) => setValues({ ...values, [variable]: event.target.value })}
+          />
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={busy || !(values[variable] ?? "").trim()}
+            onClick={async () => {
+              if (await run(() => toolsApi.setEnv(card.name, variable, values[variable]), `${variable} saved`)) {
+                setValues({ ...values, [variable]: "" });
+                await onSaved();
+              }
+            }}
+          >
+            Save
+          </Button>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function WaitingCard({ card }: { card: ToolCard }) {
   const queryClient = useQueryClient();
   const { busy, run } = useAction();
@@ -60,7 +102,8 @@ function WaitingCard({ card }: { card: ToolCard }) {
           </li>
         ))}
       </ul>
-      {!card.runs_now ? <p className="mt-2 text-xs text-muted-foreground">It can be approved, but it cannot run yet: it asks for folders or environment variables, which the sandbox does not support yet.</p> : null}
+      <EnvFields card={card} onSaved={refresh} />
+      {!card.runs_now ? <p className="mt-2 text-xs text-muted-foreground">It can be approved, but it cannot run yet: its requested permissions are not valid for the sandbox.</p> : null}
       {blocked ? (
         <p role="alert" className="mt-2 text-xs text-destructive-text">
           Not approvable yet — missing or failed checks: {card.blockers.join(", ")}.

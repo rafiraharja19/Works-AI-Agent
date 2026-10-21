@@ -131,6 +131,7 @@ class HostExecutor(Executor):
 
 DEFAULT_IMAGE = "python:3.12-slim"
 TOOL_NETWORK_PREFIX = "works-tool-"
+EXTRA_MOUNT_ROOT = "/mnt/"
 FORBIDDEN_DOCKER_ARGS = ("--privileged", "docker.sock", "--pid=host", "--net=host", "--network=host", "--ipc=host", "--cap-add", "--device")
 REQUIRED_DOCKER_ARGS = ("--rm", "--read-only", "--cap-drop", "ALL", "no-new-privileges", "--pids-limit", "--memory", "--memory-swap", "--cpus", "--user")
 
@@ -160,6 +161,7 @@ def build_docker_argv(
     network: bool = False,
     network_name: Optional[str] = None,
     env: Optional[dict[str, str]] = None,
+    mounts: Optional[Sequence[tuple[str, str, str]]] = None,
     writable: bool = False,
     memory: str = "512m",
     cpus: str = "1",
@@ -178,6 +180,8 @@ def build_docker_argv(
         argv += ["--network", "none"]
     for key, value in (env or {}).items():
         argv += ["-e", f"{key}={value}"]
+    for host, container_path, mode in mounts or ():  # folder data tool (Fase 9.6e): hanya di bawah /mnt/, mode ro/rw
+        argv += ["-v", f"{host}:{container_path}:{mode}"]
     return argv + [image, "sh", "-c", command]
 
 
@@ -187,6 +191,10 @@ def hardening_problems(argv: Sequence[str]) -> list[str]:
     problems = [f"argumen terlarang: {bad}" for bad in FORBIDDEN_DOCKER_ARGS if bad in joined]
     problems += [f"argumen wajib hilang: {need}" for need in REQUIRED_DOCKER_ARGS if need not in argv and need not in joined]
     for index, arg in enumerate(argv):
+        if arg == "-v" and index + 1 < len(argv):
+            target = argv[index + 1].rsplit(":", 2)[-2:-1]  # host:container:mode; host boleh memuat "C:" sehingga dipotong dari kanan
+            if not target or not (target[0] == "/workspace" or target[0].startswith(EXTRA_MOUNT_ROOT)):
+                problems.append("mount di luar /workspace dan /mnt/")
         if arg == "--network" and index + 1 < len(argv) and argv[index + 1] != "none" and not argv[index + 1].startswith(TOOL_NETWORK_PREFIX):
             problems.append("jaringan tidak dimatikan")
     return problems
@@ -195,8 +203,8 @@ def hardening_problems(argv: Sequence[str]) -> list[str]:
 class DockerExecutor(Executor):
     name = "docker"
 
-    def __init__(self, image: str = DEFAULT_IMAGE, network: bool = False, runner: Optional[Runner] = None, network_name: Optional[str] = None, env: Optional[dict[str, str]] = None) -> None:
-        self.image, self.network, self._injected_runner, self.network_name, self.env = image, network, runner, network_name, env
+    def __init__(self, image: str = DEFAULT_IMAGE, network: bool = False, runner: Optional[Runner] = None, network_name: Optional[str] = None, env: Optional[dict[str, str]] = None, mounts: Optional[Sequence[tuple[str, str, str]]] = None) -> None:
+        self.image, self.network, self._injected_runner, self.network_name, self.env, self.mounts = image, network, runner, network_name, env, mounts
 
     @property
     def _runner(self) -> Runner:
@@ -206,7 +214,7 @@ class DockerExecutor(Executor):
     def run(self, command: str, cwd: Path, *, timeout: Optional[float] = None, max_output: int = MAX_OUTPUT_BYTES, writable: bool = True) -> ExecResult:
         limit = clamp_timeout(timeout)
         container = f"works-{uuid.uuid4().hex[:12]}"
-        argv = build_docker_argv(command, cwd, container=container, image=self.image, network=self.network, network_name=self.network_name, env=self.env, writable=writable)
+        argv = build_docker_argv(command, cwd, container=container, image=self.image, network=self.network, network_name=self.network_name, env=self.env, mounts=self.mounts, writable=writable)
         problems = hardening_problems(argv)
         if problems:  # tidak boleh terjadi; gagal tertutup bila konfigurasi dilonggarkan
             raise ExecutorError("; ".join(problems))

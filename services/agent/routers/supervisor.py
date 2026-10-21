@@ -5,8 +5,10 @@ import asyncio
 from pathlib import Path
 
 from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel, Field
 
 import skills_store
+import secret_store
 import tool_runtime
 from store import skill_requests
 from supervisor import judge_runner, limits, manifest as manifest_view, pipeline, registry, skill_worker, tool_store
@@ -115,6 +117,7 @@ def _tool_card(link: dict) -> dict:
         "blockers": pipeline.activation_blockers(row["name"], row["version"], "tool"),
         "runs_now": tool_runtime.unsupported(row["manifest"]) is None,  # 9.6b: bisa dijalankan kecuali manifest meminta mount/env (belum didukung)
         "unsupported": tool_runtime.unsupported(row["manifest"]),
+        "env_set": tool_runtime.env_status(row["name"], row["manifest"]),  # hanya sudah/belum diisi, tidak pernah nilainya
     }
 
 
@@ -168,3 +171,33 @@ async def reject_tool(name: str) -> dict:
     if not await asyncio.to_thread(run):
         raise HTTPException(status_code=404, detail="Tidak ada kandidat tool yang menunggu persetujuan untuk nama itu.")
     return {"rejected": True}
+
+
+class ToolEnvBody(BaseModel):
+    value: str = Field(min_length=1, max_length=4096)
+
+
+def _declared_env(name: str, variable: str) -> bool:
+    """Variabel harus tercantum di manifest versi aktif atau kandidat yang menunggu; selain itu tidak ada tempat untuk menyimpannya."""
+    manifests = [row["manifest"] for row in registry.versions(name) if row["status"] in ("aktif", "kandidat")]
+    return any(variable in (manifest.get("env") or []) for manifest in manifests)
+
+
+@router.put("/api/supervisor/tools/{name}/env/{variable}")
+async def set_tool_env(name: str, variable: str, body: ToolEnvBody) -> dict:
+    """Isi nilai variabel lingkungan yang diminta tool. Nilai disimpan terenkripsi (``secret_store``) dan hanya disuntikkan ke kontainer tool itu."""
+    if not await asyncio.to_thread(_declared_env, name, variable):
+        raise HTTPException(status_code=404, detail="Variabel itu tidak diminta oleh tool tersebut.")
+    try:
+        await asyncio.to_thread(secret_store.put, tool_runtime.env_secret_name(name, variable), body.value)
+    except secret_store.SecretError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from None
+    return {"name": name, "variable": variable, "set": True}
+
+
+@router.delete("/api/supervisor/tools/{name}/env/{variable}")
+async def clear_tool_env(name: str, variable: str) -> dict:
+    if not await asyncio.to_thread(_declared_env, name, variable):
+        raise HTTPException(status_code=404, detail="Variabel itu tidak diminta oleh tool tersebut.")
+    await asyncio.to_thread(secret_store.delete, tool_runtime.env_secret_name(name, variable))
+    return {"name": name, "variable": variable, "set": False}

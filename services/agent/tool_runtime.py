@@ -4,13 +4,15 @@ Kode tool tidak pernah berjalan di proses backend. Tiap panggilan = satu kontain
 non-root, tanpa capability, batas memori/proses/waktu) dengan kode dari salinan tersimpan ``<data>/tools/<nama>/v<versi>/``. Sebelum dijalankan hash
 folder dicocokkan dengan registry; berbeda = ditolak. Tarik (``ditarik``/``diganti``) berlaku segera: tidak ada kontainer yang hidup terus.
 
-Jaringan (9.6c): domain di manifest dijangkau lewat proxy allowlist per panggilan (``tool_net``); tanpa domain = tanpa jaringan. Mount dan variabel
-lingkungan yang diminta manifest ditolak saat dijalankan (gagal tertutup; belum didukung). Modul ini tidak mengimpor ``supervisor`` (hanya membaca registry lewat SQL).
+Jaringan (9.6c): domain di manifest dijangkau lewat proxy allowlist per panggilan (``tool_net``); tanpa domain = tanpa jaringan. Mount (9.6e): folder
+data per tool di ``<data>/tool-data/<nama>/`` dipasang di ``/mnt/<path>`` (ro/rw). Env: nilainya hanya dari ``secret_store`` yang diisi pengguna untuk tool itu
+(bukan lingkungan host); belum diisi = ``missing_env``. Modul ini tidak mengimpor ``supervisor`` (hanya membaca registry lewat SQL).
 """
 
 from __future__ import annotations
 
 import contextlib
+import hashlib
 import json
 import shutil
 import tempfile
@@ -19,6 +21,7 @@ from typing import Any, Optional
 
 import executor as host_executor
 import run_context
+import secret_store
 import skill_format
 import tool_net
 import untrusted
@@ -117,13 +120,57 @@ def list_active() -> list[dict[str, Any]]:
     return items
 
 
+def _safe_relative(value: Any) -> bool:
+    if not isinstance(value, str) or not value or "\x00" in value or value.startswith(("/", "\\", "~")) or ":" in value:
+        return False
+    return ".." not in value.replace("\\", "/").split("/")
+
+
 def unsupported(manifest: dict[str, Any]) -> Optional[str]:
-    """Alasan tool belum bisa dijalankan (gagal tertutup), atau ``None``."""
-    if manifest.get("mounts"):
-        return "tool meminta mount; belum didukung runtime"
-    if manifest.get("env"):
-        return "tool meminta variabel lingkungan; belum didukung runtime"
+    """Alasan manifest tidak bisa dijalankan (gagal tertutup), atau ``None``. Mount dan env didukung sejak 9.6e; di sini hanya bentuknya diperiksa ulang."""
+    mounts, env = manifest.get("mounts") or [], manifest.get("env") or []
+    if len(mounts) > 5 or any(not isinstance(m, dict) or not _safe_relative(m.get("path")) or m.get("access") not in ("ro", "rw") for m in mounts):
+        return "mount pada manifest tidak valid"
+    if len(env) > 10 or any(not isinstance(e, str) for e in env):
+        return "env pada manifest tidak valid"
     return None
+
+
+def data_root() -> Path:
+    return db.data_dir() / "tool-data"
+
+
+def env_secret_name(tool: str, variable: str) -> str:
+    """Nama rahasia deterministik di ``secret_store``; sengaja BUKAN ``resolve_env`` agar variabel lingkungan host tidak pernah bocor ke tool."""
+    return "tool_env_" + hashlib.sha256(f"{tool}:{variable}".encode("utf-8")).hexdigest()[:16]
+
+
+def prepare_mounts(name: str, manifest: dict[str, Any]) -> list[tuple[str, str, str]]:
+    """Folder data per tool di ``<data>/tool-data/<nama>/<path>`` dipasang di ``/mnt/<path>``. Tidak pernah keluar dari folder tool itu."""
+    base = (data_root() / name).resolve()
+    prepared = []
+    for mount in manifest.get("mounts") or []:
+        host = (base / mount["path"]).resolve()
+        if not host.is_relative_to(base):
+            raise ValueError("mount keluar dari folder data tool")
+        host.mkdir(parents=True, exist_ok=True)
+        prepared.append((host.as_posix(), "/mnt/" + mount["path"].replace("\\", "/").strip("/"), mount["access"]))
+    return prepared
+
+
+def collect_env(name: str, manifest: dict[str, Any]) -> tuple[dict[str, str], list[str]]:
+    values, missing = {}, []
+    for variable in manifest.get("env") or []:
+        value = secret_store.get(env_secret_name(name, variable))
+        if value:
+            values[variable] = value
+        else:
+            missing.append(variable)
+    return values, missing
+
+
+def env_status(name: str, manifest: dict[str, Any]) -> dict[str, bool]:
+    return {variable: bool(secret_store.get(env_secret_name(name, variable))) for variable in manifest.get("env") or []}
 
 
 def _timeout(manifest: dict[str, Any]) -> float:
@@ -157,6 +204,14 @@ def run(name: str, function: str, args: dict[str, Any], executor: Any = None, ne
         _audit(name, "blocked", "salinan tersimpan hilang atau berubah di luar persetujuan")
         return _error("tampered", "Isi tool tidak cocok dengan versi yang disetujui; tidak dijalankan.")
     domains = manifest.get("network") or []
+    values, missing = collect_env(name, manifest)
+    if missing:
+        _audit(name, "blocked", "variabel lingkungan belum diisi: " + ", ".join(missing))
+        return _error("missing_env", "Variabel belum diisi pengguna: " + ", ".join(missing))
+    try:
+        mounts = prepare_mounts(name, manifest)
+    except (OSError, ValueError) as exc:
+        return _error("sandbox_unavailable", f"Folder data tool tidak dapat disiapkan: {type(exc).__name__}")
     with tempfile.TemporaryDirectory(prefix="works-run-") as scratch:
         copy = Path(scratch) / "tool"
         shutil.copytree(stored, copy, symlinks=False)
@@ -166,7 +221,9 @@ def run(name: str, function: str, args: dict[str, Any], executor: Any = None, ne
         try:
             # Jaringan hanya untuk domain di manifest: proxy allowlist + jaringan internal per panggilan, dibuang setelahnya.
             with (network_factory or tool_net.ToolNetwork)(domains) if domains else contextlib.nullcontext() as net:
-                runner = executor or (host_executor.DockerExecutor(network=False, network_name=net.name, env=net.env) if net else host_executor.DockerExecutor(network=False))
+                runner = executor or host_executor.DockerExecutor(
+                    network=False, network_name=net.name if net else None, env={**(net.env if net else {}), **values} or None, mounts=mounts or None
+                )
                 result = runner.run(CALL_COMMAND, copy, timeout=_timeout(manifest), writable=False)
         except (host_executor.ExecutorError, tool_net.ToolNetError) as exc:
             _audit(name, "failed", "sandbox atau jaringan tidak tersedia")

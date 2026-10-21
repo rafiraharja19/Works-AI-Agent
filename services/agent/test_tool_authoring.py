@@ -253,8 +253,8 @@ class ApprovalTests(Case):
         self.assertEqual(card["permissions"]["functions"], ["add_numbers"])
         self.assertEqual(card["permissions"]["limits"]["memory_mb"], 256)
         self.assertEqual((card["changes"]["is_new"], card["changes"]["widens"], card["changes"]["has_rw_mount"]), (True, True, True))
-        self.assertEqual((card["blockers"], card["runs_now"]), ([], False))  # mount dan env belum didukung runtime
-        self.assertIn("mount", card["unsupported"])
+        self.assertEqual((card["blockers"], card["runs_now"], card["unsupported"]), ([], True, None))
+        self.assertEqual(card["env_set"], {"NOTES_TOKEN": False})  # hanya status isi, tidak pernah nilainya
 
     def test_approval_stores_an_immutable_hashed_copy_and_activates(self):
         self.waiting()
