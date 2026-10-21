@@ -28,6 +28,8 @@ logger = logging.getLogger(__name__)
 MAX_ATTEMPTS = 5
 POLL_SECONDS = 20
 MAX_FINDINGS = 12
+MAX_FIX_ROUNDS = 3  # putaran penilai-fixer per permintaan (keputusan pemilik 2026-10-21); setelah itu ditolak dan dilaporkan ke agent
+UNFIXABLE_PREFIXES = ("secrets", "injection", "layout", "gerbang:secrets", "gerbang:injection", "gerbang:layout")
 
 
 def _flatten(report: dict[str, Any]) -> list[str]:
@@ -121,12 +123,46 @@ def _process_tool_delete(request: dict[str, Any]) -> dict[str, Any]:
     return _finish(request, "selesai", note=note)
 
 
-def _process_tool(request: dict[str, Any], judge: Any, container_gate: Any, tester: Any, builder: Any = None) -> dict[str, Any]:
+def _fix_or_finish(request: dict[str, Any], candidate: Path, findings: list[str], note: str, version: int, ctx: dict[str, Any], *, fixable: bool = True) -> dict[str, Any]:
+    """Kandidat ditolak: bila fixer tersedia dan putaran belum habis, perbaiki di salinan lalu jalankan pipeline LENGKAP dari awal (versi registry baru).
+
+    Fixer tidak pernah dipercaya: hasilnya hanya kandidat baru. Rahasia, injeksi, dan tata letak yang rusak tidak diperbaiki (ditolak apa adanya).
+    """
+    fixer = ctx.get("fixer")
+    rounds = int((request.get("report") or {}).get("fix_rounds", 0))
+    blocked = (not fixable) or any(f.lower().startswith(UNFIXABLE_PREFIXES) for f in findings)
+    if fixer is None or blocked or rounds >= MAX_FIX_ROUNDS:
+        suffix = f" (setelah {rounds} putaran perbaikan)" if rounds else ""
+        return _finish(request, "ditolak", findings, note + suffix, registry_version=version)
+    manifest = gates.load_manifest(candidate)[0] or {}
+    task = f"Perbaiki tool {request['name']} agar memenuhi spesifikasinya: {manifest.get('description', '')}"[:1500]
+    try:
+        fixed = fixer.fix(candidate, findings, task, subject=f"{request['name']} putaran {rounds + 1}")
+    except Exception as exc:  # noqa: BLE001 - fixer tidak tersedia/batas/token: penolakan awal tetap benar
+        logger.info("fixer tidak dipakai: %s", type(exc).__name__)
+        return _finish(request, "ditolak", findings, note + " (fixer tidak tersedia)", registry_version=version)
+    if not fixed.ok or fixed.unfixable or fixed.output_dir is None:
+        reason = fixed.error or fixed.summary or "fixer tidak dapat memperbaiki"
+        return _finish(request, "ditolak", [*findings, f"fixer: {reason}"][:MAX_FINDINGS], note + " (perbaikan otomatis gagal)", registry_version=version)
+    try:
+        shutil.rmtree(candidate)
+        shutil.copytree(fixed.output_dir, candidate, symlinks=False)
+        shutil.rmtree(candidate.parent / "deps", ignore_errors=True)  # requirements bisa berubah: dependensi dibangun ulang
+    finally:
+        shutil.rmtree(fixed.output_dir, ignore_errors=True)
+    report = {**(request.get("report") or {}), "fix_rounds": rounds + 1, "last_findings": findings[:MAX_FINDINGS]}
+    audit.record(f"tool:{request['name']}", "admin", "asked", summary=f"putaran perbaikan {rounds + 1}: kandidat baru masuk pipeline penuh", detail={"request": request["id"], "from_version": version}, actor="system")
+    refreshed = requests_store.update(request["id"], status="diproses", report=report, registry_version=None)
+    return _process_tool(refreshed, ctx["judge"], ctx["container_gate"], ctx["tester"], ctx.get("builder"), fixer)
+
+
+def _process_tool(request: dict[str, Any], judge: Any, container_gate: Any, tester: Any, builder: Any = None, fixer: Any = None) -> dict[str, Any]:
     """Kandidat tool: gerbang + kontainer -> tes agent -> penilai -> kasus independen -> menunggu persetujuan pengguna (tool belum dijalankan di 9.6a)."""
     name, folder = request["name"], request.get("folder")
     if not folder or not Path(folder).is_dir():
         return _finish(request, "gagal", note="calon folder tool hilang")
     candidate = Path(folder)
+    ctx = {"judge": judge, "container_gate": container_gate, "tester": tester, "builder": builder, "fixer": fixer}
     content_hash = skill_format.tree_hash(candidate)
     manifest = gates.load_manifest(candidate)[0] or {}
     try:
@@ -142,20 +178,20 @@ def _process_tool(request: dict[str, Any], judge: Any, container_gate: Any, test
     if not all(latest.get(stage) for stage in static_and_container):
         evaluated = pipeline.evaluate(name, version, candidate, "tool", container_gate=container_gate)
         if not evaluated["passed"] and not evaluated["retryable"]:
-            return _finish(request, "ditolak", _flatten(evaluated["report"]), "gerbang atau uji kontainer menolak; perbaiki lalu ajukan lagi", registry_version=version)
+            return _fix_or_finish(request, candidate, _flatten(evaluated["report"]), "gerbang atau uji kontainer menolak; perbaiki lalu ajukan lagi", version, ctx)
         if evaluated["retryable"]:
             return _wait(request, version, "Docker tidak tersedia")
         latest = {t["stage"]: t["passed"] for t in registry.get_version(name, version)["tests"]}
     if not latest.get(pipeline.DEPS_STAGE):
         built = pipeline.deps_stage(name, version, candidate, builder=builder)
         if built["status"] == "ditolak":
-            return _finish(request, "ditolak", built.get("findings", []), "dependensi ditolak (lisensi, paket terlarang, atau versi tidak cocok)", registry_version=version)
+            return _fix_or_finish(request, candidate, built.get("findings", []), "dependensi ditolak (lisensi, paket terlarang, atau versi tidak cocok)", version, ctx)
         if built["retryable"]:
             return _wait(request, version, "PyPI atau Docker tidak tersedia")
     if not latest.get(pipeline.FUNCTION_STAGE):
         tested = pipeline.function_tests_stage(name, version, candidate, tester=tester)
         if tested["status"] == "ditolak":
-            return _finish(request, "ditolak", tested.get("findings", []), "tes yang kamu tulis gagal; perbaiki kode atau tes", registry_version=version)
+            return _fix_or_finish(request, candidate, tested.get("findings", []), "tes yang kamu tulis gagal; perbaiki kode atau tes", version, ctx)
         if tested["retryable"]:
             return _wait(request, version, "Docker tidak tersedia")
     if not latest.get(pipeline.JUDGE_STAGE) or not latest.get(pipeline.INDEPENDENT_STAGE):
@@ -163,7 +199,7 @@ def _process_tool(request: dict[str, Any], judge: Any, container_gate: Any, test
         if judged["status"] == "ditolak":
             result = judged["result"]
             findings = judged.get("findings") or [*result.bugs_found, *result.reasons][:MAX_FINDINGS]
-            return _finish(request, "ditolak", findings, "penilai atau kasus uji independen menolak" + (" (indikasi injeksi)" if result.injection_detected else ""), registry_version=version)
+            return _fix_or_finish(request, candidate, findings, "penilai atau kasus uji independen menolak" + (" (indikasi injeksi)" if result.injection_detected else ""), version, ctx, fixable=not result.injection_detected)
         if judged["retryable"]:
             return _wait(request, version, judged.get("reason"))
     audit.record(f"tool:{name}", "admin", "asked", summary="lolos pipeline supervisor; menunggu persetujuan pengguna", detail={"version": version, "request": request["id"]}, actor="system")
@@ -181,7 +217,7 @@ def tool_link(name: str) -> Optional[dict[str, Any]]:
     return None
 
 
-def process_one(judge: Any = None, container_gate: Any = None, tester: Any = None, builder: Any = None) -> Optional[dict[str, Any]]:
+def process_one(judge: Any = None, container_gate: Any = None, tester: Any = None, builder: Any = None, fixer: Any = None) -> Optional[dict[str, Any]]:
     """Proses satu permintaan tertua yang siap. Mengembalikan baris hasilnya atau None bila tidak ada."""
     request = requests_store.next_pending()
     if request is None:
@@ -192,7 +228,7 @@ def process_one(judge: Any = None, container_gate: Any = None, tester: Any = Non
         if request.get("item_kind") == "tool":
             if request["kind"] == "delete":
                 return _process_tool_delete(request)
-            return _process_tool(request, judge, container_gate, tester, builder)
+            return _process_tool(request, judge, container_gate, tester, builder, fixer)
         if request["kind"] == "delete":
             return _process_delete(request)
         return _process_authoring(request, judge, container_gate)
@@ -235,10 +271,21 @@ class SkillWorker:
     async def _loop(self) -> None:
         while True:
             try:
-                handled = await asyncio.to_thread(process_one)
+                handled = await asyncio.to_thread(lambda: process_one(fixer=default_fixer()))
             except asyncio.CancelledError:
                 raise
             except Exception as exc:  # noqa: BLE001
                 logger.warning("worker skill: %s", type(exc).__name__)
                 handled = None
             await asyncio.sleep(1 if handled else self.poll_seconds)
+
+
+def default_fixer() -> Any:
+    """Fixer produksi (``LimitedFixer``); ``WORKS_FIXER=off`` mematikannya. Tes memanggil ``process_one`` tanpa fixer sehingga tidak pernah menyentuh Claude."""
+    import os
+
+    if (os.getenv("WORKS_FIXER") or "on").strip().lower() in {"off", "0", "false", "no"}:
+        return None
+    from supervisor import limits
+
+    return limits.LimitedFixer()
