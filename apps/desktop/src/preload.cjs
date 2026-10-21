@@ -12,10 +12,11 @@ contextBridge.exposeInMainWorld("works", {
   desktop: {
     version: connection.version,
     platform: connection.platform,
-    getPrefs: () => ipcRenderer.invoke("desktop:get-prefs"),
-    setPref: (key, value) => ipcRenderer.invoke("desktop:set-pref", key, value),
-    openFolder: (which) => ipcRenderer.invoke("desktop:open-folder", which),
+    getSettings: () => ipcRenderer.invoke("desktop:get-settings"),
+    setSettings: (patch) => ipcRenderer.invoke("desktop:set-settings", patch),
+    quit: () => ipcRenderer.invoke("desktop:quit"),
     testNotification: () => ipcRenderer.invoke("desktop:test-notification"),
+    openFolder: (which) => ipcRenderer.invoke("desktop:open-folder", which),
     restartBackend: () => ipcRenderer.invoke("desktop:restart-backend"),
   },
 });

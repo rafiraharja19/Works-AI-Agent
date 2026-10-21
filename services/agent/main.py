@@ -23,6 +23,7 @@ from typing import Optional
 
 from config import AI_DEEP_RESEARCH, CORS_ALLOWED_ORIGINS, is_production_environment
 from file_uri_tokens import warn_if_unsafe as warn_file_uri_signing
+import parent_watch
 
 from conversation_status import (
     stale_sweeper_loop,
@@ -114,6 +115,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.research_worker = None
     mcp_connect: Optional[asyncio.Task] = None
     scheduler_task: Optional[asyncio.Task] = None
+    parent_watcher = parent_watch.start_from_env()  # aplikasi desktop: keluar sendiri bila Electron mati mendadak
 
     try:
         # Gambar incognito tidak boleh bertahan di disk: sapu yang melewati retensi setiap aplikasi mulai (best-effort).
@@ -148,6 +150,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
         yield
     finally:
+        if parent_watcher is not None:
+            parent_watcher.set()
         # Batalkan semuanya sebelum menunggu agar shutdown tidak saling mengunci.
         for task in tasks:
             task.cancel()

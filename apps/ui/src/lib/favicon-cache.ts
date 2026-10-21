@@ -9,6 +9,16 @@ const listeners = new Set<() => void>();
 
 const FAVICON_SIZE = 32;
 
+/** Aplikasi desktop tidak meminta favicon ke luar (CSP memblokir gambar web dan permintaan itu membocorkan domain); tampil inisial domain. */
+export function faviconsAvailable(): boolean {
+  return typeof window === "undefined" || !window.works?.desktop;
+}
+
+/** Huruf pertama domain (tanpa "www.") untuk lencana pengganti favicon. */
+export function domainInitial(domain: string): string {
+  return (domain.replace(/^www\./i, "")[0] ?? "?").toUpperCase();
+}
+
 /** Sumber favicon (layanan Google s2, keputusan user 2026-10-05). */
 export function faviconUrl(domain: string): string {
   return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=${FAVICON_SIZE}`;
@@ -45,6 +55,7 @@ export function markFaviconFailed(domain: string) {
 /** Muat favicon di latar (sekali per domain) supaya status diketahui sebelum dirender. */
 export function ensureFavicon(domain: string) {
   if (statuses.has(domain) || typeof Image === "undefined") return;
+  if (!faviconsAvailable()) return markFaviconFailed(domain);
   statuses.set(domain, "loading");
   const image = new Image();
   image.onload = () => recordFaviconLoad(domain, image);

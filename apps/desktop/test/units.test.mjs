@@ -4,7 +4,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { backendEnv, generateToken, findFreePort, resolveAgentDir, resolvePython } from "../src/backend.mjs";
-import { DEFAULT_PREFS, applyPrefChange, loadPrefs, normalizePrefs, savePrefs } from "../src/config.mjs";
+import { quitDialogOptions, restartDecision, runningTasks } from "../src/lifecycle.mjs";
+import { DEFAULT_SETTINGS, DEFAULT_STATE, applySettingsPatch, loadSettings, loadState, normalizeSettings, saveSettings, saveState, startupStatus } from "../src/settings.mjs";
+import { trayMenuTemplate } from "../src/tray-menu.mjs";
 import { buildCsp } from "../src/csp.mjs";
 import { notificationText, parseSse, watchNotifications } from "../src/notifications.mjs";
 import { mimeFor, resolveStaticPath, responseHeaders } from "../src/static-files.mjs";
@@ -65,20 +67,75 @@ test("berkas statis: MIME dan header (CSP hanya untuk HTML, ACAO hanya untuk /py
   assert.equal(wasm["X-Content-Type-Options"], "nosniff");
 });
 
-test("preferensi: bawaan, normalisasi, simpan atomik, dan perubahan hanya untuk kunci boolean yang dikenal", () => {
-  const dir = mkdtempSync(join(tmpdir(), "works-prefs-"));
-  const path = join(dir, "sub", "prefs.json");
-  assert.deepEqual(loadPrefs(path), DEFAULT_PREFS); // belum ada
+test("pengaturan: bawaan, normalisasi, simpan atomik, dan patch hanya untuk kunci boolean yang dikenal", () => {
+  const dir = mkdtempSync(join(tmpdir(), "works-settings-"));
+  const path = join(dir, "sub", "desktop-settings.json");
+  assert.deepEqual(loadSettings(path), DEFAULT_SETTINGS); // belum ada
   writeFileSync(join(dir, "rusak.json"), "{bukan json");
-  assert.deepEqual(loadPrefs(join(dir, "rusak.json")), DEFAULT_PREFS);
-  assert.deepEqual(normalizePrefs({ autostart: "ya", keepRunningOnClose: false, lastNotifiedId: -3, intruder: true }), { ...DEFAULT_PREFS, keepRunningOnClose: false });
-  savePrefs(path, { ...DEFAULT_PREFS, autostart: true, lastNotifiedId: 7 });
-  assert.deepEqual(JSON.parse(readFileSync(path, "utf8")), { ...DEFAULT_PREFS, autostart: true, lastNotifiedId: 7 });
-  assert.deepEqual(loadPrefs(path).autostart, true);
-  assert.equal(applyPrefChange(DEFAULT_PREFS, "autostart", true).autostart, true);
-  for (const [key, value] of [["lastNotifiedId", true], ["autostart", "true"], ["__proto__", true], ["unknown", true]]) {
-    assert.throws(() => applyPrefChange(DEFAULT_PREFS, key, value), /tidak valid/, key);
+  assert.deepEqual(loadSettings(join(dir, "rusak.json")), DEFAULT_SETTINGS);
+  const normalized = normalizeSettings({ autostart: "ya", keepRunningOnClose: false, notifyEvents: { missed: true, intruder: true, failed: "x" }, intruder: true });
+  assert.equal(normalized.autostart, false);
+  assert.equal(normalized.keepRunningOnClose, false);
+  assert.deepEqual(normalized.notifyEvents, { ...DEFAULT_SETTINGS.notifyEvents, missed: true });
+  assert.equal(normalized.intruder, undefined);
+  saveSettings(path, { ...DEFAULT_SETTINGS, autostart: true });
+  assert.equal(JSON.parse(readFileSync(path, "utf8")).autostart, true);
+  assert.equal(loadSettings(path).autostart, true);
+  const patched = applySettingsPatch(DEFAULT_SETTINGS, { startInTray: false, notifyEvents: { missed: true } });
+  assert.equal(patched.startInTray, false);
+  assert.equal(patched.notifyEvents.missed, true);
+  assert.equal(DEFAULT_SETTINGS.notifyEvents.missed, false); // bawaan tidak ikut berubah
+  for (const bad of [{ autostart: "true" }, { __proto__x: true }, { unknown: true }, { notifyEvents: { nope: true } }, { notifyEvents: { failed: 1 } }, null, []]) {
+    assert.throws(() => applySettingsPatch(DEFAULT_SETTINGS, bad), /tidak valid/, JSON.stringify(bad));
   }
+});
+
+test("state: id notifikasi terakhir dan petunjuk tray tersimpan terpisah dari pengaturan", () => {
+  const dir = mkdtempSync(join(tmpdir(), "works-state-"));
+  const path = join(dir, "desktop-state.json");
+  assert.deepEqual(loadState(path), DEFAULT_STATE);
+  saveState(path, { lastNotifiedId: 9, trayHintShown: true, intruder: 1 });
+  assert.deepEqual(loadState(path), { lastNotifiedId: 9, trayHintShown: true });
+  assert.deepEqual(loadState(join(dir, "none.json")), DEFAULT_STATE);
+});
+
+test("startup: status dibaca dari OS, bukan dari saklar", () => {
+  assert.equal(startupStatus({ openAtLogin: true }, false), "unavailable"); // build pengembangan
+  assert.equal(startupStatus({ openAtLogin: false }, true), "off");
+  assert.equal(startupStatus({ openAtLogin: true, executableWillLaunchAtLogin: true }, true), "on");
+  assert.equal(startupStatus({ openAtLogin: true, executableWillLaunchAtLogin: false }, true), "blocked"); // dimatikan di Task Manager
+});
+
+test("tray: Open Works / Close window / Quit; Close window hanya aktif saat jendela terlihat", () => {
+  const calls = [];
+  const handlers = { onOpen: () => calls.push("open"), onClose: () => calls.push("close"), onQuit: () => calls.push("quit") };
+  const visible = trayMenuTemplate({ windowVisible: true, ...handlers });
+  const hidden = trayMenuTemplate({ windowVisible: false, ...handlers });
+  const items = (template) => template.filter((item) => item.type !== "separator");
+  assert.deepEqual(items(visible).map((item) => item.label), ["Open Works", "Close window", "Quit"]);
+  assert.equal(items(visible)[1].enabled, true);
+  assert.equal(items(hidden)[1].enabled, false);
+  for (const item of items(visible)) item.click();
+  assert.deepEqual(calls, ["open", "close", "quit"]);
+});
+
+test("siklus hidup: dialog Quit menghitung tugas berjalan; restart dibatasi 3 kali per menit", () => {
+  const tasks = [{ id: "a", status: "running" }, { id: "b", status: "completed" }, { id: 3, status: "running" }, null];
+  assert.deepEqual(runningTasks(tasks).map((task) => task.id), ["a"]);
+  assert.deepEqual(runningTasks(undefined), []);
+  const one = quitDialogOptions(1);
+  assert.match(one.message, /^1 task is running/);
+  assert.match(quitDialogOptions(2).message, /^2 tasks are running/);
+  assert.deepEqual(one.buttons, ["Stop tasks and quit", "Cancel"]);
+  assert.equal(one.cancelId, 1);
+  let history = [];
+  for (const now of [0, 1000, 2000]) {
+    const decision = restartDecision(history, now);
+    assert.equal(decision.allowed, true);
+    history = decision.history;
+  }
+  assert.equal(restartDecision(history, 3000).allowed, false);
+  assert.equal(restartDecision(history, 61_000).allowed, true); // jendela 60 detik bergeser
 });
 
 test("backend: token acak berbeda, port bebas loopback, lingkungan tidak bisa dibajak", async () => {
@@ -93,6 +150,7 @@ test("backend: token acak berbeda, port bebas loopback, lingkungan tidak bisa di
   assert.equal(env.ELECTRON_RUN_AS_NODE, undefined);
   assert.equal(env.UVICORN_RELOAD, undefined);
   assert.equal(env.PATH, "p");
+  assert.equal(backendEnv({}, { port, token: "t", parentPid: 4242 }).WORKS_PARENT_PID, "4242"); // watchdog backend
 });
 
 test("backend: urutan pencarian Python dan kode agent", () => {

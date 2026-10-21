@@ -5,7 +5,7 @@
  * Jalankan: `npm run test:e2e` di apps/desktop. Tidak butuh internet (Python hanya menjalankan print dengan inti Pyodide lokal).
  */
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
@@ -36,7 +36,7 @@ if (!env.WORKS_PYTHON) {
   if (found) env.WORKS_PYTHON = found;
 }
 
-const electron = spawn(electronPath, [desktopDir], { env, stdio: "ignore", windowsHide: true });
+const electron = spawn(electronPath, [desktopDir], { env, stdio: "ignore", windowsHide: false /* windowsHide menyembunyikan jendela pertama Electron; uji X butuh jendela yang terlihat */ });
 let exited = false;
 electron.once("exit", () => {
   exited = true;
@@ -71,6 +71,40 @@ async function waitFor(check, { timeout = 90_000, interval = 400, label = "kondi
 
 let page;
 let apiBase = "";
+
+/** Sama dengan menekan tombol X: mengirim WM_CLOSE ke jendela utama Electron (peristiwa "close" jendela, bisa dicegat proses utama). */
+function closeWindowLikeX() {
+  const csharp = [
+    "using System; using System.Text; using System.Runtime.InteropServices;",
+    "public class W {",
+    "  delegate bool Cb(IntPtr h, IntPtr l);",
+    "  [DllImport(\"user32.dll\")] static extern bool EnumWindows(Cb cb, IntPtr l);",
+    "  [DllImport(\"user32.dll\")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);",
+    "  [DllImport(\"user32.dll\")] static extern bool IsWindowVisible(IntPtr h);",
+    "  [DllImport(\"user32.dll\")] static extern int GetClassName(IntPtr h, StringBuilder s, int n);",
+    "  [DllImport(\"user32.dll\")] static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);",
+    "  public static int Close(uint target) { int n = 0; EnumWindows((h, l) => { uint pid; GetWindowThreadProcessId(h, out pid); var c = new StringBuilder(64); GetClassName(h, c, 64); if (pid == target && IsWindowVisible(h) && c.ToString() == \"Chrome_WidgetWin_1\") { PostMessage(h, 0x10, IntPtr.Zero, IntPtr.Zero); n++; } return true; }, IntPtr.Zero); return n; }",
+    "}",
+  ].join(" ");
+  const output = execFileSync("powershell", ["-NoProfile", "-Command", "Add-Type '" + csharp + "'; [W]::Close(" + electron.pid + ")"], { stdio: "pipe" }).toString().trim();
+  assert.ok(Number(output) >= 1, "jendela Electron tidak ditemukan untuk ditutup: " + JSON.stringify(output));
+}
+
+function backendPid(dir) {
+  const log = join(dir, "desktop", "logs", "backend.log");
+  if (!existsSync(log)) return null;
+  const all = [...readFileSync(log, "utf8").matchAll(/pid backend: (\d+)/g)];
+  return all.length ? Number(all.at(-1)[1]) : null;
+}
+
+function isAlive(pid) {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+}
 try {
   console.log(`Electron ${electronPath}\ndata: ${dataDir}`);
   await step("jendela UI app://works terbuka setelah backend sehat", async () => {
@@ -90,7 +124,7 @@ try {
     apiBase = info.base;
     assert.match(info.base, /^http:\/\/127\.0\.0\.1:\d+$/);
     assert.ok(info.token >= 40);
-    assert.deepEqual(info.keys, ["getPrefs", "openFolder", "platform", "restartBackend", "setPref", "testNotification", "version"]);
+    assert.deepEqual(info.keys, ["getSettings", "openFolder", "platform", "quit", "restartBackend", "setSettings", "testNotification", "version"]);
     assert.deepEqual([info.require, info.process, info.module], ["undefined", "undefined", "undefined"]);
   });
 
@@ -119,7 +153,7 @@ try {
   });
 
   await step("semua halaman utama tampil tanpa pelanggaran CSP atau galat skrip", async () => {
-    const routes = ["#/chat", "#/settings?section=models", "#/settings?section=app", "#/tasks?tab=scheduled", "#/knowledge?tab=skills", "#/"];
+    const routes = ["#/chat", "#/settings?section=models", "#/settings?section=desktop", "#/tasks?tab=scheduled", "#/knowledge?tab=skills", "#/"];
     for (const route of routes) {
       await page.evaluate(`location.hash = ${JSON.stringify(route)}`);
       await sleep(1200);
@@ -128,14 +162,22 @@ try {
     assert.deepEqual(problems.filter((text) => !/ERR_|Failed to load resource/.test(text)), []);
   });
 
-  await step("tab App tampil di Settings desktop dan preferensi dapat dibaca/diubah dengan validasi", async () => {
-    await page.evaluate(`location.hash = '#/settings?section=app'`);
-    await waitFor(() => page.evaluate(`document.body.innerText.includes('Keep Works running')`), { timeout: 15_000, label: "tab App" });
-    const prefs = await page.evaluate(`window.works.desktop.getPrefs()`);
-    assert.equal(prefs.keepRunningOnClose, true);
-    assert.equal(prefs.packaged, false);
-    const rejected = await page.evaluate(`window.works.desktop.setPref('lastNotifiedId', true).then(() => 'diterima', (e) => 'ditolak')`);
-    assert.equal(rejected, "ditolak");
+  await step("tab Desktop tampil di Settings; pengaturan dapat dibaca/diubah dengan validasi dan status startup dari OS", async () => {
+    await page.evaluate(`location.hash = '#/settings?section=desktop'`);
+    await waitFor(() => page.evaluate(`document.body.innerText.includes('Keep Works running') && document.body.innerText.includes('Quit Works')`), { timeout: 15_000, label: "tab Desktop" });
+    const view = await page.evaluate(`window.works.desktop.getSettings()`);
+    assert.equal(view.settings.keepRunningOnClose, true);
+    assert.equal(view.settings.startInTray, true);
+    assert.equal(view.settings.autostart, false);
+    assert.equal(view.startup, "unavailable"); // build pengembangan tidak mendaftarkan diri ke Windows
+    assert.equal(view.packaged, false);
+    for (const bad of ["{ lastNotifiedId: 1 }", "{ autostart: 'ya' }", "{ notifyEvents: { nope: true } }"]) {
+      const rejected = await page.evaluate(`window.works.desktop.setSettings(${bad}).then(() => 'diterima', () => 'ditolak')`);
+      assert.equal(rejected, "ditolak", bad);
+    }
+    const changed = await page.evaluate(`window.works.desktop.setSettings({ notifyEvents: { missed: true } })`);
+    assert.equal(changed.settings.notifyEvents.missed, true);
+    await page.evaluate(`window.works.desktop.setSettings({ notifyEvents: { missed: false } })`);
   });
 
   await step("Python berjalan di iframe sandbox dengan inti Pyodide lokal (app://works/pyodide/)", async () => {
@@ -177,15 +219,49 @@ try {
     assert.equal(after, before);
   });
 
-  await step("menutup jendela tanpa tray-keep mengakhiri aplikasi dan mematikan backend", async () => {
-    await page.evaluate(`window.works.desktop.setPref('keepRunningOnClose', false)`);
-    const reachableBefore = await fetch(`${apiBase}/health`).then((r) => r.ok, () => false);
-    assert.equal(reachableBefore, true);
-    const browser = new WebSocket((await (await fetch(`http://127.0.0.1:${debugPort}/json/version`)).json()).webSocketDebuggerUrl);
-    await new Promise((resolveOpen) => browser.addEventListener("open", resolveOpen, { once: true }));
-    browser.send(JSON.stringify({ id: 1, method: "Browser.close" }));
+  await step("tombol X menyembunyikan jendela ke tray (backend tetap hidup) dan petunjuk tray muncul sekali", async () => {
+    closeWindowLikeX();
+    await waitFor(async () => (await page.evaluate("document.visibilityState")) === "hidden", { timeout: 10_000, label: "jendela tersembunyi" });
+    assert.equal(exited, false);
+    assert.equal(await fetch(`${apiBase}/health`).then((r) => r.ok, () => false), true);
+    const hints = readFileSync(notifyLog, "utf8").split(/\r?\n/).filter((entry) => entry.includes("still running in the tray"));
+    assert.equal(hints.length, 1);
+  });
+
+  await step("tray: mematikan keepRunningOnClose membuat X sama dengan Quit; backend ikut mati", async () => {
+    // Membuka Works lagi (instance kedua) harus memunculkan jendela yang tersembunyi, bukan memulai aplikasi kedua.
+    const second = spawn(electronPath, [desktopDir], { env, stdio: "ignore", windowsHide: true });
+    await waitFor(async () => (await page.evaluate("document.visibilityState")) === "visible", { timeout: 15_000, label: "jendela muncul lagi" });
+    await waitFor(() => second.exitCode !== null, { timeout: 15_000, label: "instance kedua keluar" });
+    await page.evaluate(`window.works.desktop.setSettings({ keepRunningOnClose: false })`);
+    closeWindowLikeX();
     await waitFor(() => exited, { timeout: 30_000, label: "proses Electron berhenti" });
     await waitFor(async () => !(await fetch(`${apiBase}/health`, { signal: AbortSignal.timeout(1500) }).then((r) => r.ok, () => false)), { timeout: 20_000, label: "backend mati" });
+    const pid = backendPid(dataDir);
+    assert.ok(pid, "pid backend tidak ada di backend.log");
+    assert.equal(isAlive(pid), false, "proses backend masih hidup setelah Quit");
+  });
+
+  await step("Electron dimatikan paksa (tanpa Quit): watchdog membuat backend keluar sendiri", async () => {
+    const orphanData = mkdtempSync(join(tmpdir(), "works-e2e-orphan-"));
+    const child = spawn(electronPath, [desktopDir], { env: { ...env, WORKS_DATA_DIR: orphanData, WORKS_DEBUG_PORT: "" }, stdio: "ignore", windowsHide: true });
+    try {
+      const log = join(orphanData, "desktop", "logs", "backend.log");
+      const port = await waitFor(() => (existsSync(log) ? /\(port (\d+)\)/.exec(readFileSync(log, "utf8"))?.[1] : null), { timeout: 30_000, label: "log backend" });
+      await waitFor(() => fetch(`http://127.0.0.1:${port}/health`).then((r) => r.ok, () => false), { timeout: 60_000, label: "backend sehat" });
+      const pid = backendPid(orphanData);
+      assert.ok(pid && isAlive(pid));
+      process.kill(child.pid); // TerminateProcess: tanpa handler, tanpa taskkill /T, anak tidak ikut mati
+      await waitFor(() => !isAlive(pid), { timeout: 15_000, label: "backend keluar sendiri" });
+    } finally {
+      try {
+        child.kill();
+      } catch {
+        // sudah mati
+      }
+      await sleep(1000);
+      rmSync(orphanData, { recursive: true, force: true });
+    }
   });
 } finally {
   page?.close();

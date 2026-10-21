@@ -2,6 +2,8 @@ import { useSyncExternalStore, type ReactNode } from "react";
 import { Link2 } from "lucide-react";
 import { splitLinks } from "@/lib/link-detect";
 import {
+  domainInitial,
+  faviconsAvailable,
   faviconStatus,
   faviconUrl,
   markFaviconFailed,
@@ -19,6 +21,13 @@ export function LinkFavicon({ domain }: { domain: string }) {
     () => faviconStatus(domain),
     () => undefined,
   );
+  if (!faviconsAvailable()) {
+    return (
+      <span aria-hidden="true" className={`${ICON_CLASS} bg-muted text-center text-[0.7em] font-semibold leading-[1.05em] text-muted-foreground`} data-favicon-initial="">
+        {domainInitial(domain)}
+      </span>
+    );
+  }
   if (status === "error") {
     return <Link2 aria-hidden="true" className={`${ICON_CLASS} p-px`} data-favicon-fallback="" />;
   }

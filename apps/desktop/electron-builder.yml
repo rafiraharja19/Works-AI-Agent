@@ -1,0 +1,47 @@
+# Installer NSIS per-pengguna (tanpa admin). Hanya Windows. Rancangan: docs/design/8f-desktop.md.
+# Prasyarat: `npm run build` di apps/ui dan `npm run bundle:python`. Jalankan: `npm run dist`.
+appId: com.works.desktop
+productName: Works
+copyright: Works
+electronVersion: 44.9.2
+directories:
+  output: dist-installer
+  buildResources: assets
+files:
+  - package.json
+  - src/**/*
+  - assets/icon.png
+extraResources:
+  - from: ../ui/dist
+    to: ui
+  - from: ../../services/agent
+    to: agent
+    filter:
+      - "**/*"
+      - "!.venv/**"
+      - "!**/__pycache__/**"
+      - "!evaluation/**"
+      - "!docs/**"
+      - "!scripts/**"
+      - "!test_*.py"
+      - "!run_offline_tests.py"
+      - "!*.log"
+      - "!*.db"
+      - "!*.db-wal"
+      - "!*.db-shm"
+      - "!.env"
+  - from: build/python
+    to: python
+win:
+  target:
+    - target: nsis
+      arch: x64
+  icon: assets/icon.png
+  signAndEditExecutable: false # tanpa tanda tangan kode; juga menghindari unduhan winCodeSign
+nsis:
+  oneClick: true
+  perMachine: false
+  allowElevation: false
+  deleteAppDataOnUninstall: false # data pengguna (works.db, files, backups) tidak ikut terhapus saat uninstall
+  runAfterFinish: true
+  artifactName: Works-Setup-${version}.${ext}
