@@ -29,6 +29,7 @@ import {
   MAX_PROCESS_FILE_BYTES,
   MB,
   formatMB,
+  formatSize,
 } from "@/lib/upload-limits";
 
 type SpeechResultLike = { transcript?: string };
@@ -409,8 +410,8 @@ export function ChatComposer({
                   compressionLabel={
                     attachment.file && attachment.originalSize
                       ? t("bot.compressionResult", {
-                          before: formatMB(attachment.originalSize),
-                          after: formatMB(attachment.file.size),
+                          before: formatSize(attachment.originalSize),
+                          after: formatSize(attachment.file.size),
                         })
                       : undefined
                   }

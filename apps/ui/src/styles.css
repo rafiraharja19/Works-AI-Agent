@@ -94,21 +94,6 @@
   --color-ring: var(--accent);
 
   /* Category colors */
-  --color-cat-tugas: var(--cat-tugas);
-  --color-cat-tugas-foreground: var(--cat-tugas-foreground);
-  --color-cat-ujian: var(--cat-ujian);
-  --color-cat-ujian-foreground: var(--cat-ujian-foreground);
-  --color-cat-competition: var(--cat-competition);
-  --color-cat-competition-foreground: var(--cat-competition-foreground);
-  --color-cat-seminar: var(--cat-seminar);
-  --color-cat-seminar-foreground: var(--cat-seminar-foreground);
-  --color-cat-announcement: var(--cat-announcement);
-  --color-cat-announcement-foreground: var(--cat-announcement-foreground);
-  --color-cat-tugas-border: var(--cat-tugas-border);
-  --color-cat-ujian-border: var(--cat-ujian-border);
-  --color-cat-competition-border: var(--cat-competition-border);
-  --color-cat-seminar-border: var(--cat-seminar-border);
-  --color-cat-announcement-border: var(--cat-announcement-border);
 
   --color-chat-bubble: var(--bg-elev);
   --color-chat-bubble-foreground: var(--fg);
@@ -177,21 +162,6 @@
   --code-fg: #ececec;
   --glow: rgba(16, 163, 127, 0.15);
 
-  --cat-tugas: rgba(6, 182, 212, 0.18);
-  --cat-tugas-foreground: #06b6d4;
-  --cat-tugas-border: rgba(6, 182, 212, 0.35);
-  --cat-ujian: rgba(239, 68, 68, 0.18);
-  --cat-ujian-foreground: #f87171;
-  --cat-ujian-border: rgba(239, 68, 68, 0.35);
-  --cat-competition: rgba(249, 115, 22, 0.18);
-  --cat-competition-foreground: #fb923c;
-  --cat-competition-border: rgba(249, 115, 22, 0.35);
-  --cat-seminar: rgba(168, 85, 247, 0.18);
-  --cat-seminar-foreground: #c084fc;
-  --cat-seminar-border: rgba(168, 85, 247, 0.35);
-  --cat-announcement: rgba(34, 197, 94, 0.18);
-  --cat-announcement-foreground: #4ade80;
-  --cat-announcement-border: rgba(34, 197, 94, 0.35);
 }
 
 /* Light Theme (Warm Beige & Terracotta) */
@@ -249,21 +219,6 @@
   --code-fg: #f3ecdc;
   --glow: rgba(194, 65, 12, 0.12);
 
-  --cat-tugas: rgba(14, 116, 144, 0.12);
-  --cat-tugas-foreground: #0e7490;
-  --cat-tugas-border: rgba(14, 116, 144, 0.3);
-  --cat-ujian: rgba(220, 38, 38, 0.12);
-  --cat-ujian-foreground: #dc2626;
-  --cat-ujian-border: rgba(220, 38, 38, 0.3);
-  --cat-competition: rgba(194, 65, 12, 0.12);
-  --cat-competition-foreground: #c2410c;
-  --cat-competition-border: rgba(194, 65, 12, 0.3);
-  --cat-seminar: rgba(126, 34, 206, 0.12);
-  --cat-seminar-foreground: #7e22ce;
-  --cat-seminar-border: rgba(126, 34, 206, 0.3);
-  --cat-announcement: rgba(21, 128, 61, 0.12);
-  --cat-announcement-foreground: #15803d;
-  --cat-announcement-border: rgba(21, 128, 61, 0.3);
 }
 
 /* Mode kontras lebih dapat dipicu OS atau fixture dev. Token ini sengaja

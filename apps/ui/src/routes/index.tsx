@@ -59,7 +59,7 @@ function StatusPage() {
           : "error";
 
   return (
-    <div className="mx-auto flex w-full max-w-xl flex-col gap-6 px-4 py-6">
+    <div className="mx-auto flex min-h-0 w-full max-w-xl flex-col gap-6 overflow-y-auto px-4 py-6">
       <h1 className="font-display text-2xl">Status</h1>
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
         <dt className="text-muted-foreground">Backend</dt>

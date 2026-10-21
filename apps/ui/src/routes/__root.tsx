@@ -4,19 +4,19 @@ export const Route = createRootRoute({ component: RootLayout });
 
 function RootLayout() {
   return (
-    <div className="flex min-h-dvh flex-col bg-background text-foreground">
-      <header className="flex items-center gap-4 border-b px-4 py-3">
+    <div className="flex h-dvh flex-col overflow-hidden bg-background text-foreground">
+      <header className="flex items-center gap-2 border-b px-4">
         <span className="font-display text-lg">Works</span>
         <nav className="flex gap-3 text-sm">
-          <Link to="/" className="underline-offset-4 hover:underline [&.active]:font-semibold">
+          <Link to="/" className="inline-flex min-h-11 items-center px-2 underline-offset-4 hover:underline [&.active]:font-semibold">
             Status
           </Link>
-          <Link to="/chat" className="underline-offset-4 hover:underline [&.active]:font-semibold">
+          <Link to="/chat" className="inline-flex min-h-11 items-center px-2 underline-offset-4 hover:underline [&.active]:font-semibold">
             Chat
           </Link>
         </nav>
       </header>
-      <main className="flex-1">
+      <main className="relative flex min-h-0 flex-1 flex-col">
         <Outlet />
       </main>
     </div>

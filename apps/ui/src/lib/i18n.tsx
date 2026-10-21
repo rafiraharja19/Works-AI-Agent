@@ -80,12 +80,11 @@ const en = {
   "bot.scrollBottom": "Jump to latest",
 
 
-  "cat.tugas": "Task",
-  "cat.ujian": "Exam",
-  "cat.competition": "Competition",
-  "cat.seminar": "Seminar",
-  "cat.announcement": "Announcement",
   "cat.pribadi": "Personal",
+  "cat.work": "Work",
+  "cat.finance": "Finance",
+  "cat.health": "Health",
+  "cat.other": "Other",
 
 
 
@@ -158,7 +157,6 @@ const en = {
   "bot.stageToolWebSearch": "Searching the web",
   "bot.stageRetrying": "AI server is busy, retrying…",
   "bot.stageStarting": "Starting…",
-  "bot.stageWaking": "The server is waking up, please wait a moment…",
   "bot.stageCancel": "Cancel",
   "bot.stageCancelled": "Cancelled",
   "bot.stageInterrupted": "Interrupted",
@@ -615,7 +613,7 @@ const en = {
   "bot.answerQuestionFirst": "Answer the question above or pin it first",
   "bot.attachHelp":
     "Supported types: images, PDF, DOCX, XLSX, PPTX, CSV, TXT, MD. Up to {max} MB after compression per file, with {n} files per message.",
-  "bot.compressionResult": "{before} MB → {after} MB",
+  "bot.compressionResult": "{before} → {after}",
   "bot.slashHint": "Type / for quick commands",
   "bot.slashMyReminders": "My personal reminders",
   "bot.slashMyRemindersText": "What personal reminders of mine are still pending?",

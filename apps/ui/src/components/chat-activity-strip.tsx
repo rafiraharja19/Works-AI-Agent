@@ -22,7 +22,6 @@ function stageLabel(stage: string, t: Translate): string {
 }
 
 // Server di hosting hemat bisa tidur saat idle; bila belum ada tahap apa pun setelah ini, beri tahu pengguna alasannya.
-const WAKING_NOTICE_AFTER_MS = 8000;
 
 function formatDurationSeconds(ms: number): string {
   return String(Math.max(1, Math.round(ms / 1000)));
@@ -74,9 +73,7 @@ export function ChatActivityStrip({
   const headerLabel = streaming
     ? currentStage
       ? stageLabel(currentStage, t)
-      : elapsedMs >= WAKING_NOTICE_AFTER_MS
-        ? t("bot.stageWaking")
-        : t("bot.stageStarting")
+      : t("bot.stageStarting")
     : cancelled || status === "cancelled"
       ? t("bot.stageCancelled")
       : status === "interrupted"

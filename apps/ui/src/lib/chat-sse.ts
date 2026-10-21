@@ -203,30 +203,37 @@ export type SseFrame =
     }
   | { type: "error"; message: string };
 
-/** Pecah buffer SSE menjadi frame terparsi dan sisa yang belum lengkap. */
-export function parseSseChunks(buffer: string): { frames: SseFrame[]; rest: string } {
-  const frames: SseFrame[] = [];
+export type SseEvent = { id: number | null; frame: SseFrame };
+
+/** Pecah buffer SSE menjadi event (frame + `id:` bila ada) dan sisa yang belum lengkap. */
+export function parseSseEvents(buffer: string): { events: SseEvent[]; rest: string } {
+  const events: SseEvent[] = [];
   const parts = buffer.split("\n\n");
   const rest = parts.pop() ?? "";
 
   for (const part of parts) {
-    // Backend menambahkan baris `id: N` sebelum `data:` (Last-Event-ID); baris lain (id, komentar) diabaikan.
-    const dataLines = part
-      .split("\n")
-      .map((line) => line.replace(/\r$/, ""))
-      .filter((line) => line.startsWith("data:"))
-      .map((line) => line.slice(5).replace(/^ /, ""));
+    // Backend menambahkan baris `id: N` sebelum `data:` (Last-Event-ID); komentar (keepalive) diabaikan.
+    const lines = part.split("\n").map((line) => line.replace(/\r$/, ""));
+    const dataLines = lines.filter((line) => line.startsWith("data:")).map((line) => line.slice(5).replace(/^ /, ""));
     if (dataLines.length === 0) continue;
     const jsonText = dataLines.join("\n").trim();
     if (!jsonText) continue;
+    const idLine = lines.find((line) => line.startsWith("id:"));
+    const id = idLine ? Number.parseInt(idLine.slice(3).trim(), 10) : Number.NaN;
     try {
-      frames.push(JSON.parse(jsonText) as SseFrame);
+      events.push({ id: Number.isFinite(id) ? id : null, frame: JSON.parse(jsonText) as SseFrame });
     } catch {
       // Frame korup tidak menghentikan stream lain yang masih valid.
     }
   }
 
-  return { frames, rest };
+  return { events, rest };
+}
+
+/** Pecah buffer SSE menjadi frame terparsi dan sisa yang belum lengkap. */
+export function parseSseChunks(buffer: string): { frames: SseFrame[]; rest: string } {
+  const { events, rest } = parseSseEvents(buffer);
+  return { frames: events.map((event) => event.frame), rest };
 }
 
 export type StreamChatOptions = {
@@ -245,14 +252,30 @@ export type StreamChatOptions = {
   /** Phase 303 (/btw): giliran sampingan tanpa penulisan; konteks = percakapan sampai anchor + riwayat side chat. */
   sideChat?: { conversationId: string; anchorMessageId: string | null; history: Array<{ role: "user" | "model"; text: string }> };
   signal?: AbortSignal;
+  /** Dipanggil begitu backend memberi id tugas (untuk stop sungguhan). */
+  onTaskId?: (taskId: string) => void;
 };
 
 export type RepairHint = { kind: "diagram"; failedCode: string; error?: string };
 
-/** Baca satu Response SSE sampai selesai, yield frame terparsi satu per
- * satu. Diekstrak dari streamChat supaya streamAskUserResponse tidak
- * duplikasi loop pembaca stream -- perilaku identik, bukan refactor logic. */
-async function* consumeSse(response: Response): AsyncGenerator<SseFrame> {
+/** Frame yang menutup satu giliran; stream yang berakhir tanpa salah satunya dianggap terputus. */
+const TERMINAL_FRAME_TYPES = new Set([
+  "done",
+  "response_done",
+  "error",
+  "response_error",
+  "ask_user_question",
+  "task_status",
+  "side_chat_redirect",
+]);
+const MAX_RESUMES = 6;
+const RESUME_BACKOFF_MS = 400;
+
+function isAbort(error: unknown): boolean {
+  return error instanceof DOMException && error.name === "AbortError";
+}
+
+async function* readSse(response: Response, onEvent: (event: SseEvent) => void): AsyncGenerator<SseFrame> {
   if (!response.body) throw new Error("Response body kosong.");
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
@@ -266,17 +289,80 @@ async function* consumeSse(response: Response): AsyncGenerator<SseFrame> {
         break;
       }
       buffer += decoder.decode(value, { stream: true });
-      const { frames, rest } = parseSseChunks(buffer);
+      const { events, rest } = parseSseEvents(buffer);
       buffer = rest;
-      for (const frame of frames) yield frame;
+      for (const event of events) {
+        onEvent(event);
+        yield event.frame;
+      }
     }
     if (buffer.trim()) {
-      const { frames } = parseSseChunks(`${buffer}\n\n`);
-      for (const frame of frames) yield frame;
+      const { events } = parseSseEvents(`${buffer}\n\n`);
+      for (const event of events) {
+        onEvent(event);
+        yield event.frame;
+      }
     }
   } finally {
     if (!finished) await reader.cancel().catch(() => undefined);
     reader.releaseLock();
+  }
+}
+
+/**
+ * Baca satu Response SSE sampai selesai, yield frame terparsi satu per satu. Bila stream putus sebelum frame penutup dan
+ * backend memberi `X-Task-Id`, sambungkan ulang ke `/api/tasks/{id}/events?after=<id terakhir>` (tugas tetap berjalan di
+ * backend walau klien terputus) sehingga tidak ada frame yang hilang.
+ */
+async function* consumeSse(response: Response, signal?: AbortSignal): AsyncGenerator<SseFrame> {
+  const taskId = response.headers.get("X-Task-Id");
+  let lastId = 0;
+  let sawTerminal = false;
+  const track = (event: SseEvent) => {
+    if (event.id !== null) lastId = event.id;
+    if (TERMINAL_FRAME_TYPES.has((event.frame as { type?: string }).type ?? "")) sawTerminal = true;
+  };
+
+  let current = response;
+  for (let attempt = 0; ; attempt += 1) {
+    let failure: unknown = null;
+    try {
+      yield* readSse(current, track);
+    } catch (error) {
+      if (isAbort(error) || signal?.aborted) throw error;
+      failure = error;
+    }
+    if (sawTerminal || !taskId || signal?.aborted) {
+      if (failure) throw failure;
+      return;
+    }
+    if (attempt >= MAX_RESUMES) {
+      if (failure) throw failure;
+      return;
+    }
+    await new Promise((resolve) => setTimeout(resolve, RESUME_BACKOFF_MS * (attempt + 1)));
+    try {
+      current = await fetch(`${CHAT_API_BASE}/api/tasks/${encodeURIComponent(taskId)}/events?after=${lastId}`, {
+        headers: await getAuthHeaders(),
+        signal,
+      });
+    } catch (error) {
+      if (isAbort(error) || signal?.aborted) throw error;
+      continue;
+    }
+    if (!current.ok) {
+      if (current.status === 404) return;
+      continue;
+    }
+  }
+}
+
+/** Minta backend menghentikan tugas (stop sungguhan, bukan sekadar memutus koneksi). Galat diabaikan: tugas mungkin sudah selesai. */
+export async function stopTask(taskId: string): Promise<void> {
+  try {
+    await fetch(`${CHAT_API_BASE}/api/tasks/${encodeURIComponent(taskId)}/stop`, { method: "POST", headers: await getAuthHeaders() });
+  } catch {
+    // diabaikan
   }
 }
 
@@ -372,7 +458,9 @@ export async function* streamChat(options: StreamChatOptions): AsyncGenerator<Ss
     signal: options.signal,
   });
   if (!res.ok) await throwForFailedResponse(res);
-  for await (const frame of consumeSse(res)) {
+  const chatTaskId = res.headers.get("X-Task-Id");
+  if (chatTaskId) options.onTaskId?.(chatTaskId);
+  for await (const frame of consumeSse(res, options.signal)) {
     yield normalizeV2Frame(frame);
   }
 }
@@ -438,6 +526,7 @@ export async function* streamAskUserResponse(params: {
   pendingId: string;
   answers: AskUserQuestionAnswerInput[];
   signal?: AbortSignal;
+  onTaskId?: (taskId: string) => void;
 }): AsyncGenerator<SseFrame> {
   const headers = await getAuthHeaders();
   const res = await fetch(ASK_USER_RESPONSE_ENDPOINT, {
@@ -447,7 +536,9 @@ export async function* streamAskUserResponse(params: {
     signal: params.signal,
   });
   if (!res.ok) throw new Error(`Ask-user-response request failed: ${res.status}`);
-  for await (const frame of consumeSse(res)) yield normalizeV2Frame(frame);
+  const resumeTaskId = res.headers.get("X-Task-Id");
+  if (resumeTaskId) params.onTaskId?.(resumeTaskId);
+  for await (const frame of consumeSse(res, params.signal)) yield normalizeV2Frame(frame);
 }
 
 /**

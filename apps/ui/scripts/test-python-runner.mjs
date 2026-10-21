@@ -10,9 +10,10 @@ const bundle = await build({
   write: false,
 });
 const moduleUrl = `data:text/javascript;base64,${Buffer.from(bundle.outputFiles[0].text).toString("base64")}`;
-const { importedModules, isStandalonePython, PYODIDE_INDEX_URL } = await import(moduleUrl);
+const { importedModules, isStandalonePython, pyodideIndexUrl } = await import(moduleUrl);
 
-assert.equal(PYODIDE_INDEX_URL, "https://cdn.jsdelivr.net/pyodide/v314.0.7/full/");
+assert.equal(pyodideIndexUrl("http://127.0.0.1:5173/#/chat", true), "http://127.0.0.1:5173/pyodide/");
+assert.equal(pyodideIndexUrl("http://127.0.0.1:5173/", false), "https://cdn.jsdelivr.net/pyodide/v314.0.7/full/");
 
 assert.deepEqual(
   importedModules(

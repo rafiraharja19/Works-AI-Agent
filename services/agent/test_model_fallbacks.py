@@ -186,7 +186,7 @@ class ApiDocsSwitchTests(unittest.TestCase):
 
 
 class CorsExposeHeaderTests(unittest.TestCase):
-    def test_request_id_header_is_exposed_to_the_browser(self) -> None:
+    def test_request_id_and_task_id_headers_are_exposed_to_the_browser(self) -> None:
         with mock.patch.object(main, "ai_status_sweep_enabled", return_value=False):
             with TestClient(main.app) as client:
                 response = client.get("/health", headers={"Origin": "http://localhost:5173"})
@@ -194,8 +194,9 @@ class CorsExposeHeaderTests(unittest.TestCase):
         origin_allowed = response.headers.get("access-control-allow-origin")
         if origin_allowed:  # origin uji hanya diizinkan bila ada di CORS_ALLOWED_ORIGINS
             self.assertIn("X-Request-ID", exposed)
+            self.assertIn("X-Task-Id", exposed)  # UI memakainya untuk stop sungguhan dan sambung ulang SSE
         with open(os.path.join(os.path.dirname(__file__), "main.py"), encoding="utf-8") as handle:
-            self.assertIn('expose_headers=["X-Request-ID"]', handle.read())
+            self.assertIn('expose_headers=["X-Request-ID", "X-Task-Id"]', handle.read())
 
 
 class ImageErrorMessageTests(unittest.TestCase):

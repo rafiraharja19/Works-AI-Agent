@@ -4,7 +4,6 @@ import { AlertTriangle } from "lucide-react";
 import { actionDecisionsQueryKey, useActionDecisions } from "@/lib/action-decisions";
 import { useI18n, type Translate } from "@/lib/i18n";
 import type { ActionDecisionInput } from "@/lib/chat-sse";
-import { categoryKeys, categoryMeta } from "@/lib/works-data";
 
 type ActionOperationData = {
   id: string;
@@ -41,8 +40,11 @@ type ActionResponse = {
 
 function categoryOptions(t: Translate): Array<{ value: string; label: string }> {
   return [
-    ...categoryKeys.map((key) => ({ value: key, label: t(categoryMeta[key].labelKey) })),
     { value: "pribadi", label: t("cat.pribadi") },
+    { value: "pekerjaan", label: t("cat.work") },
+    { value: "keuangan", label: t("cat.finance") },
+    { value: "kesehatan", label: t("cat.health") },
+    { value: "lainnya", label: t("cat.other") },
   ];
 }
 

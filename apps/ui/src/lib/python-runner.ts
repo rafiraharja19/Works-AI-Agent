@@ -7,7 +7,21 @@
  */
 
 export const PYODIDE_VERSION = "314.0.7";
-export const PYODIDE_INDEX_URL = `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/`;
+/** CDN resmi Pyodide: dipakai di mode browser/dev dan untuk wheel paket (numpy, matplotlib, ...). */
+export const PYODIDE_PACKAGE_CDN = `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/`;
+
+/**
+ * Lokasi runtime Pyodide. Di aplikasi desktop (Electron menyediakan `window.works`) inti Pyodide dilayani dari aplikasi
+ * sendiri (`public/pyodide`, disiapkan `scripts/prepare-pyodide.mjs`) sehingga CSP tidak perlu membuka CDN untuk skrip.
+ * Di browser biasa (pengembangan) dipakai CDN: iframe sandbox beroigin opak diblokir Chrome saat mengambil berkas dari
+ * loopback (Local Network Access), jadi inti lokal hanya bisa dipakai lewat protokol aplikasi Electron.
+ */
+export function pyodideIndexUrl(
+  base: string = typeof document !== "undefined" ? document.baseURI : "http://localhost/",
+  desktop: boolean = typeof window !== "undefined" && Boolean(window.works),
+): string {
+  return desktop ? new URL("pyodide/", base).href : PYODIDE_PACKAGE_CDN;
+}
 export const RUN_TIMEOUT_MS = 30_000;
 export const BOOT_TIMEOUT_MS = 120_000;
 
@@ -222,7 +236,7 @@ function createRunner(): Runner {
         {
           type: "init",
           channel,
-          indexURL: PYODIDE_INDEX_URL,
+          indexURL: pyodideIndexUrl(),
           workerSource: `(${workerMain.toString()})();`,
         },
         "*",
