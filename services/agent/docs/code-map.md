@@ -78,6 +78,8 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 | `supervisor/judge_runner.py` | Penilai Claude Code di kontainer: argv terkeras, flag baca-saja terukur, token hanya lewat lingkungan, gagal tertutup, satu sekaligus, batas waktu/anggaran (jalur terlindungi) | [self-improvement.md](../../../docs/design/self-improvement.md) |
 | `supervisor/registry.py` | Registry versi/hash/manifest/status dan riwayat tes; hanya versi aktif terlihat agent; agent hanya boleh `propose`; rollback saat ditarik (jalur terlindungi) | [self-improvement.md](../../../docs/design/self-improvement.md) |
 | `supervisor/limits.py` | Batas penilai: 20 per 24 jam, jeda saat batas paket tercapai, pencatatan pemakaian, `LimitedJudge` (jalur terlindungi) | [self-improvement.md](../../../docs/design/self-improvement.md) |
+| `supervisor/gates.py` | Gerbang deterministik kandidat: layout, manifest, nama, rahasia, kode (AST), dependensi terkunci + lisensi, skill, dan uji kontainer tanpa jaringan (jalur terlindungi) | [self-improvement.md](../../../docs/design/self-improvement.md) |
+| `supervisor/pipeline.py` | Evaluasi kandidat: jalankan gerbang, catat ke registry, tolak bila gagal; kontainer tak tersedia = tetap kandidat (bisa diulang) (jalur terlindungi) | [self-improvement.md](../../../docs/design/self-improvement.md) |
 | `tools_skills.py` | Tool `use_skill` / `propose_skill` / `report_skill_outcome` | [skills.md](skills.md) |
 | `capabilities.py` | Kemampuan dinamis per giliran (tool lokal/memori/skill/MCP + blok skill), dikumpulkan di thread | [skills.md](skills.md) |
 | `routers/skills.py` | `/api/skills*`, `/api/skill-proposals*` | [api-endpoints.md](api-endpoints.md) |
