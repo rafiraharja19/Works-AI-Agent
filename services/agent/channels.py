@@ -43,6 +43,14 @@ class Principal:
 DESKTOP = Principal(CHANNEL_DESKTOP)
 
 
+def principal_for(request: Any) -> Principal:
+    """Principal permintaan HTTP: ``web-remote`` hanya bila gerbang remote yang menandai scope (klien tidak bisa memalsukannya)."""
+    scope = getattr(request, "scope", None) or {}
+    if scope.get("works_channel") == CHANNEL_WEB_REMOTE:
+        return Principal(CHANNEL_WEB_REMOTE, str(scope.get("works_device") or "remote"))
+    return DESKTOP
+
+
 class ChannelLayer:
     def __init__(self, run_manager: Optional[RunManager] = None) -> None:
         self.runs = run_manager or default_manager

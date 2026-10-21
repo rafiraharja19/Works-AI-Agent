@@ -2,14 +2,14 @@
 
 import asyncio
 from chat_pipeline.resume_response import _prepare_ask_user_response
-from fastapi import APIRouter, Header, HTTPException
+from fastapi import APIRouter, Header, HTTPException, Request
 from conversations import get_active_path, get_or_create_conversation
 from pending_tool_calls import load_conversation_pending_question, public_pending_question
 from tree_mode import enabled as tree_mode_enabled
 from fastapi.responses import StreamingResponse
 from schemas import AskUserQuestionResponseRequest
 from response_segments import negotiate_protocol
-from channels import DESKTOP, layer
+from channels import layer, principal_for
 
 router = APIRouter()
 
@@ -36,6 +36,7 @@ async def conversation_pending_question(conversation_id: str) -> dict:
 
 @router.post("/api/chat/ask-user-response")
 async def chat_ask_user_response(
+    request: Request,
     body: AskUserQuestionResponseRequest,
     x_response_protocol: str | None = Header(default=None),
 ):
@@ -44,7 +45,7 @@ async def chat_ask_user_response(
     pending = await asyncio.to_thread(_prepare_ask_user_response, body)
 
     run = await layer.start_resume(
-        DESKTOP,
+        principal_for(request),
         pending,
         [answer.model_dump() for answer in body.answers],
         negotiate_protocol(x_response_protocol),

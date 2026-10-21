@@ -72,6 +72,15 @@ Semua endpoint di bawah memakai `Authorization: Bearer <WORKS_API_TOKEN>` (token
 | `POST /api/backups/{name}/restore` | Bearer | Pulihkan database dari satu backup; body `{"confirm": "restore"}` wajib. Memeriksa backup (integritas, skema Works, tidak lebih baru dari kode), menyimpan salinan pengaman `works-<waktu>-before-restore.db`, menimpa database aktif lewat API backup SQLite, mempertahankan API key komputer ini, menaikkan skema bila backup lebih lama; ditolak saat ada tugas berjalan. Disarankan memulai ulang aplikasi sesudahnya | 400 (`confirm_required`, backup rusak/bukan Works/lebih baru), 401, 404, 409 (`tasks_running`), 422 |
 | `GET /api/settings/budget` | Bearer | Anggaran token per tugas `max_tokens_per_task` (0 = tanpa batas) | 401 |
 | `PUT /api/settings/budget` | Bearer | Ubah anggaran (0-50.000.000); loop tool berhenti dengan pemberitahuan setelah putaran yang membuat total token dilaporkan provider mencapai batas; dicatat di audit | 401, 422 |
+| `GET /api/remote` | Bearer (desktop) | Status akses jarak jauh: aktif, nama host tailnet, listener (jalan/port/galat), perintah `tailscale serve`, URL, daftar perangkat | 401 |
+| `PUT /api/remote` | Bearer (desktop) | Ubah `remote_enabled` / `remote_hostname` (nama host wajib sebelum diaktifkan); listener menyala/mati saat itu juga; dicatat di audit | 400, 401, 422 |
+| `POST /api/remote/pairing` | Bearer (desktop) | Kode pairing perangkat sekali pakai (5 menit) dalam URL `https://<host>/#/pair?code=…`; kode polos hanya ada di respons ini | 401, 409 (remote nonaktif) |
+| `DELETE /api/remote/devices/{device_id}` | Bearer (desktop) | Cabut satu perangkat; token langsung ditolak | 401, 404 |
+| `POST /api/remote/revoke-all` | Bearer (desktop) | Cabut semua perangkat | 401 |
+| `GET /api/telegram` | Bearer (desktop) | Status kanal Telegram: aktif, token terpasang (tanpa nilai), ID yang diizinkan, berjalan/galat | 401 |
+| `PUT /api/telegram` | Bearer (desktop) | Aktif/nonaktifkan kanal (token bot diisi lewat `/api/secrets/telegram_bot_token`) | 400, 401, 422 |
+| `POST /api/telegram/pairing` | Bearer (desktop) | Kode 8 karakter sekali pakai (5 menit); pemilik mengirim `/pair KODE` ke bot untuk mendaftarkan ID-nya | 401 |
+| `DELETE /api/telegram/ids/{telegram_id}` | Bearer (desktop) | Hapus satu ID dari daftar putih | 401, 404 |
 | `GET /api/chat-files/{file_id}/content` | Bearer | Isi lampiran chat menurut id (Content-Type dari metadata; `nosniff` + CSP sandbox); UI mengunduh/pratinjau lewat sini | 401, 404 (id tak dikenal / path di luar folder files), 410 (`file_expired`: kedaluwarsa/dihapus/blob hilang) |
 | `GET /api/search` | Bearer | Pencarian teks penuh pesan (FTS5): `?q=`, `?limit=`, `?conversation_id=`; bentuk baris seperti RPC lama + `snippet`, `role`, `archived` | 401, 422 |
 | `GET /api/memories` | Bearer | Daftar memori agent (`?limit=`, `?offset=`, `?kind=`) + total | 401 |

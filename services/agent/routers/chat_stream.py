@@ -6,9 +6,9 @@ from chat_pipeline.stream_response import (
     _prepare_chat_stream,
 )
 from fastapi import APIRouter
-from fastapi import File, Form, Header, UploadFile
+from fastapi import File, Form, Header, Request, UploadFile
 from fastapi.responses import StreamingResponse
-from channels import DESKTOP, layer
+from channels import layer, principal_for
 from typing import Optional
 
 router = APIRouter()
@@ -16,6 +16,7 @@ router = APIRouter()
 
 @router.post("/api/chat/stream")
 async def chat_stream(
+    request: Request,
     message: str = Form(default=""),
     conversation_id: str = Form(default=None),
     incognito: str = Form(default="false"),
@@ -71,7 +72,7 @@ async def chat_stream(
         prepared = preparation.result()
         # Tugas berjalan di Run Manager (lepas dari koneksi ini); respons hanya berlangganan log event-nya.
         # Generator mengambil alih berkas sementara. Incognito/side chat tidak pernah disimpan.
-        run = await layer.start_chat(DESKTOP, prepared)
+        run = await layer.start_chat(principal_for(request), prepared)
         return StreamingResponse(
             layer.subscribe(run.id),
             media_type="text/event-stream",
