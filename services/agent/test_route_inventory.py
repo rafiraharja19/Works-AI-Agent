@@ -142,6 +142,7 @@ EXPECTED_OPERATIONS = [
     ["GET", "/api/skills/{name}", "get_skill_api_skills__name__get"],
     ["POST", "/api/skills/{name}/enabled", "set_skill_enabled_api_skills__name__enabled_post"],
     ["POST", "/api/skills/{name}/feedback", "skill_feedback_api_skills__name__feedback_post"],
+    ["POST", "/api/skills/{name}/restore", "restore_skill_api_skills__name__restore_post"],
     ["POST", "/api/skills/{name}/rollback", "rollback_skill_api_skills__name__rollback_post"],
     ["GET", "/api/subagents/profiles", "list_profiles_api_subagents_profiles_get"],
     ["POST", "/api/subagents/profiles", "create_profile_api_subagents_profiles_post"],
@@ -157,6 +158,8 @@ EXPECTED_OPERATIONS = [
     ["GET", "/api/subagents/tools", "tool_catalog_api_subagents_tools_get"],
     ["GET", "/api/supervisor", "supervisor_status_api_supervisor_get"],
     ["POST", "/api/supervisor/registry/{name}/withdraw", "withdraw_api_supervisor_registry__name__withdraw_post"],
+    ["GET", "/api/supervisor/skill-requests", "list_skill_requests_api_supervisor_skill_requests_get"],
+    ["POST", "/api/supervisor/skill-requests/process", "process_skill_request_api_supervisor_skill_requests_process_post"],
     ["GET", "/api/tasks", "list_tasks_api_tasks_get"],
     ["GET", "/api/tasks/{task_id}", "get_task_api_tasks__task_id__get"],
     ["GET", "/api/tasks/{task_id}/events", "task_events_api_tasks__task_id__events_get"],
@@ -171,7 +174,7 @@ EXPECTED_OPERATIONS = [
 # Phase 282-FE2: pending-question GET; existing operations hash unchanged when excluded.
 # Phase 283-FE menambah discovery GET riset. Hash dibangkitkan ulang dari
 # main.app.openapi() dengan seluruh client layanan dimock pada gate offline.
-EXPECTED_CONTRACT_SHA256 = "5db911ba2aa5a46af25c65ddd79dba90df4740122ca7a64d92cb872b007dd2f3"  # Fase 9.2: + /api/supervisor*
+EXPECTED_CONTRACT_SHA256 = "c70198847609d2e8c8b0bd6b19facff1f4dd7c6d2a2809e11ea5fd999532bc5d"  # Fase 9.5: + skill-requests, restore; approve/reject pindah ke supervisor router
 # Urutan terdaftar = dari paling LUAR ke paling DALAM (RequestId paling luar sejak Phase 272; CORS tepat di dalamnya agar 413 tetap berheader CORS).
 EXPECTED_MIDDLEWARE = ["RequestIdMiddleware", "CORSMiddleware", "LocalAccessMiddleware", "BodySizeLimitMiddleware", "UploadSizeLimitMiddleware"]
 

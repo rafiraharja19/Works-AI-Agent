@@ -1,0 +1,163 @@
+"""Pemroses permintaan skill dari agent (Fase 9.5), dijalankan supervisor, bukan agent.
+
+Alur satu permintaan ``create``/``update``: daftarkan kandidat di registry -> gerbang deterministik (``pipeline.evaluate``) -> penilai Claude
+(``pipeline.judge_stage``) -> bila semua lulus, ajukan ke antrean persetujuan PENGGUNA (``skills_store.stage``). Tidak ada yang aktif sebelum
+pengguna menyetujui, dan persetujuan itu sendiri memeriksa ``pipeline.activation_blockers`` (lihat ``routers/supervisor.py``).
+``delete``: hapus lunak skill buatan agent (bisa dipulihkan pemilik) dan tarik dari registry.
+
+Kegagalan yang bisa diperbaiki agent (gerbang/penilai menolak) dikembalikan sebagai ``findings`` pada permintaan (dibaca tool ``skill_requests``).
+Kegagalan infrastruktur (penilai tidak tersedia, batas kuota) membuat permintaan menunggu dan dicoba lagi, maksimal ``MAX_ATTEMPTS`` kali.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+import shutil
+from pathlib import Path
+from typing import Any, Optional
+
+import skill_format
+import skills_store
+from store import audit
+from store import skill_requests as requests_store
+from supervisor import pipeline, registry
+
+logger = logging.getLogger(__name__)
+
+MAX_ATTEMPTS = 5
+POLL_SECONDS = 20
+MAX_FINDINGS = 12
+
+
+def _flatten(report: dict[str, Any]) -> list[str]:
+    out: list[str] = []
+    for result in report.get("results", []):
+        if not result.get("passed"):
+            out += [f"{result['name']}: {finding}" for finding in result.get("findings", [])] or [f"{result['name']}: gagal"]
+    return out[:MAX_FINDINGS]
+
+
+def _finish(request: dict[str, Any], status: str, findings: Optional[list[str]] = None, note: Optional[str] = None, **extra: Any) -> dict[str, Any]:
+    report = {**request.get("report", {}), "findings": (findings or [])[:MAX_FINDINGS]}
+    if note:
+        report["note"] = note
+    if status in ("ditolak", "gagal", "selesai") and request.get("folder"):
+        shutil.rmtree(Path(request["folder"]).parent, ignore_errors=True)  # calon folder tidak diperlukan lagi
+    return requests_store.update(request["id"], status=status, report=report, **extra)
+
+
+def _process_delete(request: dict[str, Any]) -> dict[str, Any]:
+    name = request["name"]
+    row = skills_store.get(name)
+    if row is None or row["source"] != "proposed" or row.get("deleted_at"):
+        return _finish(request, "ditolak", note="skill tidak ada, sudah dihapus, atau bukan buatan agent")
+    skills_store.soft_delete(name, actor="system", reason=request.get("reason") or "")
+    try:
+        registry.withdraw(name, actor="system")
+    except registry.RegistryError:
+        pass  # tidak terdaftar di registry (mis. dibuat sebelum 9.5): hapus lunak sudah cukup
+    return _finish(request, "selesai", note="dihapus lunak; pemilik dapat memulihkan")
+
+
+def _process_authoring(request: dict[str, Any], judge: Any, container_gate: Any) -> dict[str, Any]:
+    name, folder = request["name"], request.get("folder")
+    if not folder or not Path(folder).is_dir():
+        return _finish(request, "gagal", note="calon folder skill hilang")
+    candidate = Path(folder)
+    content_hash = skill_format.tree_hash(candidate)
+    installed = skills_store.get(name)
+    if installed is not None and not installed.get("deleted_at") and installed["content_hash"] == content_hash:
+        return _finish(request, "selesai", note="tidak berubah dari skill terpasang")
+    try:
+        version_row = registry.get_version(name, request["registry_version"]) if request.get("registry_version") else None
+        if version_row is None or version_row["status"] != "kandidat" or version_row["content_hash"] != content_hash:
+            frontmatter, _body, _problem = skill_format.split_frontmatter((candidate / skill_format.SKILL_FILE).read_text(encoding="utf-8", errors="replace"))
+            description = str((frontmatter or {}).get("description", ""))[:300]
+            version_row = registry.propose(name, "skill", content_hash, {"description": description}, proposed_by="agent")
+            requests_store.update(request["id"], registry_version=version_row["version"])
+    except registry.RegistryError as exc:
+        return _finish(request, "gagal", note=str(exc))
+    version = version_row["version"]
+    latest = {t["stage"]: t["passed"] for t in version_row["tests"]}
+    if not all(latest.get(stage) for stage in pipeline.REQUIRED_STAGES["skill"] if stage != pipeline.JUDGE_STAGE):
+        evaluated = pipeline.evaluate(name, version, candidate, "skill", container=False, container_gate=container_gate)
+        if not evaluated["passed"]:
+            return _finish(request, "ditolak", _flatten(evaluated["report"]), "gerbang otomatis menolak; perbaiki lalu ajukan lagi", registry_version=version)
+    judged = pipeline.judge_stage(name, version, candidate, "skill", judge=judge)
+    if judged["status"] == "ditolak":
+        result = judged["result"]
+        findings = [*result.bugs_found, *result.reasons][:MAX_FINDINGS]
+        return _finish(request, "ditolak", findings, "penilai menolak" + (" (indikasi injeksi)" if result.injection_detected else ""), registry_version=version)
+    if judged["retryable"]:
+        attempts = request["attempts"] + 1
+        if attempts >= MAX_ATTEMPTS:
+            return _finish(request, "gagal", [], f"penilai tidak tersedia setelah {attempts} percobaan: {judged.get('reason')}", registry_version=version, attempts=attempts)
+        return requests_store.update(request["id"], status="menunggu_penilai", attempts=attempts, report={**request.get("report", {}), "note": f"menunggu penilai: {judged.get('reason')}"})
+    staged = skills_store.stage(candidate, source="proposed", origin="agent", proposed_by="agent", task_id=request.get("task_id"))
+    if not staged["ok"]:
+        return _finish(request, "gagal", staged["report"].get("errors", []), "gagal diajukan ke antrean pengguna", registry_version=version)
+    if staged.get("unchanged"):
+        registry.reject(name, version, "isi sama dengan skill terpasang")
+        return _finish(request, "selesai", note="tidak berubah dari skill terpasang", registry_version=version)
+    audit.record(f"skill:{name}", "admin", "asked", summary="lolos pipeline supervisor; menunggu persetujuan pengguna", detail={"version": version, "request": request["id"]}, actor="system")
+    return requests_store.update(request["id"], status="menunggu_persetujuan", registry_version=version, report={**request.get("report", {}), "findings": [], "note": "menunggu persetujuan pengguna"})
+
+
+def process_one(judge: Any = None, container_gate: Any = None) -> Optional[dict[str, Any]]:
+    """Proses satu permintaan tertua yang siap. Mengembalikan baris hasilnya atau None bila tidak ada."""
+    request = requests_store.next_pending()
+    if request is None:
+        return None
+    requests_store.update(request["id"], status="diproses")
+    request = requests_store.get(request["id"])  # type: ignore[assignment]
+    try:
+        if request["kind"] == "delete":
+            return _process_delete(request)
+        return _process_authoring(request, judge, container_gate)
+    except Exception as exc:  # noqa: BLE001 - satu permintaan buruk tidak boleh menghentikan worker
+        logger.warning("permintaan skill %s gagal diproses: %s", request["id"], type(exc).__name__)
+        return _finish(request, "gagal", note=f"galat internal: {type(exc).__name__}")
+
+
+def link_for_proposal(name: str) -> Optional[dict[str, Any]]:
+    """Permintaan yang menjadi sumber usulan pengguna ``name`` (status menunggu persetujuan, hash cocok), atau None."""
+    proposal = skills_store.get_proposal(name)
+    if proposal is None:
+        return None
+    for request in requests_store.recent(50):
+        if request["name"] == name and request["status"] == "menunggu_persetujuan" and request["registry_version"]:
+            row = registry.get_version(name, request["registry_version"])
+            if row is not None and row["status"] == "kandidat" and row["content_hash"] == proposal["staged_hash"]:
+                return {"request": request, "version": row["version"]}
+    return None
+
+
+class SkillWorker:
+    def __init__(self, poll_seconds: float = POLL_SECONDS) -> None:
+        self.poll_seconds = poll_seconds
+        self.task: Optional[asyncio.Task] = None
+
+    def start(self) -> None:
+        loop = asyncio.get_running_loop()
+        if self.task is not None and (self.task.done() or self.task.get_loop() is not loop):
+            self.task = None  # sisa dari event loop lain (mis. lifespan berulang di tes)
+        if self.task is None:
+            self.task = loop.create_task(self._loop())
+
+    async def stop(self) -> None:
+        task, self.task = self.task, None
+        if task is not None and task.get_loop() is asyncio.get_running_loop():
+            task.cancel()
+            await asyncio.gather(task, return_exceptions=True)
+
+    async def _loop(self) -> None:
+        while True:
+            try:
+                handled = await asyncio.to_thread(process_one)
+            except asyncio.CancelledError:
+                raise
+            except Exception as exc:  # noqa: BLE001
+                logger.warning("worker skill: %s", type(exc).__name__)
+                handled = None
+            await asyncio.sleep(1 if handled else self.poll_seconds)

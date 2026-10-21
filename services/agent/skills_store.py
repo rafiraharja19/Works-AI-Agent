@@ -375,11 +375,29 @@ def install(source: str, location: str, *, subdir: Optional[str] = None, git_run
 
 
 def get(name: str) -> Optional[dict[str, Any]]:
-    return _decode(db.row("SELECT * FROM agent_skills WHERE name = ?", (name,)))
+    return _decode(db.row("SELECT s.*, d.deleted_at AS deleted_at FROM agent_skills s LEFT JOIN skill_deleted d ON d.name = s.name WHERE s.name = ?", (name,)))
 
 
-def list_skills() -> list[dict[str, Any]]:
-    return [_decode(r) for r in db.rows("SELECT * FROM agent_skills ORDER BY name")]  # type: ignore[misc]
+def list_skills(include_deleted: bool = False) -> list[dict[str, Any]]:
+    where = "" if include_deleted else " WHERE d.deleted_at IS NULL"
+    return [_decode(r) for r in db.rows(f"SELECT s.*, d.deleted_at AS deleted_at FROM agent_skills s LEFT JOIN skill_deleted d ON d.name = s.name{where} ORDER BY s.name")]  # type: ignore[misc]
+
+
+def soft_delete(name: str, *, actor: str = "user", reason: str = "") -> bool:
+    """Hapus lunak: skill tidak dipakai dan tidak tampil, folder dan versi tetap ada sehingga bisa dipulihkan (``restore``)."""
+    if db.row("SELECT 1 FROM agent_skills WHERE name = ?", (name,)) is None:
+        return False
+    changed = db.execute("INSERT OR IGNORE INTO skill_deleted (name, deleted_at) VALUES (?, ?)", (name, db.now_iso())).rowcount > 0
+    if changed:
+        audit.record(f"skill:{name}", "admin", "denied", summary="hapus lunak skill", detail={"reason": reason[:300]} if reason else None, actor=actor)
+    return changed
+
+
+def restore(name: str, *, actor: str = "user") -> bool:
+    changed = db.execute("DELETE FROM skill_deleted WHERE name = ?", (name,)).rowcount > 0
+    if changed:
+        audit.record(f"skill:{name}", "admin", "approved", summary="pulihkan skill", actor=actor)
+    return changed
 
 
 def versions(name: str) -> list[dict[str, Any]]:
@@ -400,6 +418,8 @@ def usable(name: str) -> dict[str, Any]:
     row = get(name)
     if row is None:
         raise SkillError("Skill tidak ditemukan.")
+    if row.get("deleted_at"):
+        raise SkillError("Skill dihapus (bisa dipulihkan pemilik).")
     if not row["enabled"]:
         raise SkillError("Skill dimatikan.")
     if row["tampered"]:

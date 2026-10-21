@@ -44,7 +44,7 @@ class TmpCase(unittest.TestCase):
         self.root = Path(self.tmp.name).resolve()
         self.src = self.root / "sumber"
         self.src.mkdir()
-        patcher = mock.patch.dict(os.environ, {"WORKS_SKILLS_DIR": str(self.root / "skills")})
+        patcher = mock.patch.dict(os.environ, {"WORKS_SKILLS_DIR": str(self.root / "skills"), "WORKS_DATA_DIR": str(self.root / "data")})
         patcher.start()
         self.addCleanup(patcher.stop)
 

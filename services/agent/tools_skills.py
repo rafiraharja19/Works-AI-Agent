@@ -15,13 +15,14 @@ import re
 import tempfile
 from collections import OrderedDict
 from pathlib import Path
-from typing import Any
+from typing import Any, Optional
 
 import yaml
 
 import run_context
 import skill_format
 import skills_store
+from store import skill_requests
 from providers.tools import FunctionDeclaration, Tool
 from store import audit
 
@@ -74,8 +75,44 @@ REPORT_SKILL_OUTCOME = FunctionDeclaration(
     },
 )
 
-SKILL_TOOL = Tool(function_declarations=[USE_SKILL, PROPOSE_SKILL, REPORT_SKILL_OUTCOME])
-SKILL_TOOL_NAMES = {"use_skill", "propose_skill", "report_skill_outcome"}
+SKILL_SHAPE = {
+    "type": "OBJECT",
+    "properties": {
+        "name": {"type": "STRING", "description": "huruf kecil/angka/tanda hubung, maks 64 karakter."},
+        "description": {"type": "STRING", "description": "Apa yang dilakukan skill dan kapan dipakai (maks 1024 karakter)."},
+        "instructions": {"type": "STRING", "description": "Isi SKILL.md (Markdown): langkah-langkah, contoh, kasus tepi."},
+        "references": {"type": "OBJECT", "description": "Opsional: {\"nama.md\": \"isi\"} disimpan di references/ (maks 5 file)."},
+    },
+    "required": ["name", "description", "instructions"],
+}
+CREATE_SKILL = FunctionDeclaration(
+    name="create_skill",
+    description=(
+        "Buat skill baru dari prosedur yang terbukti berguna. WAJIB cari dulu: bila skill yang mirip sudah ada (lihat daftar SKILL TERSEDIA), "
+        "pakai update_skill. Permintaan diperiksa supervisor (gerbang otomatis + penilai) lalu menunggu persetujuan pengguna; tidak ada yang aktif "
+        "sebelum disetujui. Skill tidak boleh meminta izin (allowed-tools) dan tidak boleh memuat scripts/. Pakai skill_requests untuk melihat hasilnya."
+    ),
+    parameters=SKILL_SHAPE,
+)
+UPDATE_SKILL = FunctionDeclaration(
+    name="update_skill",
+    description="Usulkan perubahan pada skill yang sudah ada (isi lengkap yang baru). Melewati pemeriksaan yang sama; versi aktif tidak berubah sampai pengguna menyetujui.",
+    parameters=SKILL_SHAPE,
+)
+DELETE_SKILL = FunctionDeclaration(
+    name="delete_skill",
+    description="Minta penghapusan skill buatan agent yang sudah tidak berguna. Hapus lunak: pemilik bisa memulihkannya. Skill pasangan pengguna tidak bisa dihapus agent.",
+    parameters={"type": "OBJECT", "properties": {"name": {"type": "STRING"}, "reason": {"type": "STRING", "description": "Alasan singkat."}}, "required": ["name"]},
+)
+SKILL_REQUESTS = FunctionDeclaration(
+    name="skill_requests",
+    description="Lihat status permintaan skill terbaru (diterima, ditolak beserta temuan yang perlu diperbaiki, menunggu persetujuan, selesai).",
+    parameters={"type": "OBJECT", "properties": {}},
+)
+
+SKILL_TOOL = Tool(function_declarations=[USE_SKILL, PROPOSE_SKILL, CREATE_SKILL, UPDATE_SKILL, DELETE_SKILL, SKILL_REQUESTS, REPORT_SKILL_OUTCOME])
+SKILL_TOOL_NAMES = {"use_skill", "propose_skill", "create_skill", "update_skill", "delete_skill", "skill_requests", "report_skill_outcome"}
+SIMILARITY_THRESHOLD = 0.5
 
 
 def skill_tools_enabled() -> bool:
@@ -107,7 +144,13 @@ def dispatch_skill_tool_call(name: str, args: dict[str, Any]) -> tuple[dict[str,
             ok = skills_store.record_outcome(str(args.get("name") or ""), bool(args.get("success")))
             return ({"ok": True} if ok else _error("not_found", "Skill tidak ditemukan.")), None
         if name == "propose_skill":
-            return _propose(args), None
+            return _submit(args, None), None  # alias lama: create bila belum ada, update bila sudah ada
+        if name in ("create_skill", "update_skill"):
+            return _submit(args, "create" if name == "create_skill" else "update"), None
+        if name == "delete_skill":
+            return _delete(args), None
+        if name == "skill_requests":
+            return _requests(), None
     except skills_store.SkillError as exc:
         return _error("skill_unavailable", str(exc)), None
     except Exception as exc:  # noqa: BLE001
@@ -116,12 +159,36 @@ def dispatch_skill_tool_call(name: str, args: dict[str, Any]) -> tuple[dict[str,
     return _error("unknown_tool", f"Tool skill tidak dikenal: {name}"), None
 
 
-def _propose(args: dict[str, Any]) -> dict[str, Any]:
+_WORD = re.compile(r"[^\W_]{3,}", re.UNICODE)
+
+
+def _words(text: str) -> set[str]:
+    return {w.lower() for w in _WORD.findall(text or "")}
+
+
+def similar_skills(name: str, description: str) -> list[str]:
+    """Nama skill aktif lain yang deskripsinya mirip (Jaccard >= ambang): dasar kewajiban 'cari dulu sebelum membuat'."""
+    mine = _words(name.replace("-", " ") + " " + description)
+    found = []
+    for row in skills_store.list_skills():
+        if row["name"] == name:
+            continue
+        theirs = _words(row["name"].replace("-", " ") + " " + row["description"])
+        if mine and theirs and len(mine & theirs) / len(mine | theirs) >= SIMILARITY_THRESHOLD:
+            found.append(row["name"])
+    return found
+
+
+def _submit(args: dict[str, Any], kind: Optional[str]) -> dict[str, Any]:
+    """Validasi bentuk, tulis calon folder, dan catat PERMINTAAN untuk supervisor. Tidak ada yang diaktifkan atau diajukan ke pengguna di sini."""
     context = run_context.current()
     key = context.task_id or ""
     if _proposals.get(key, 0) >= MAX_PROPOSALS_PER_TASK:
-        _audit("propose_skill", "write", "blocked", "batas usulan per tugas")
-        return _error("limit_reached", f"Maksimal {MAX_PROPOSALS_PER_TASK} usulan skill per tugas.")
+        _audit("create_skill", "write", "blocked", "batas permintaan per tugas")
+        return _error("limit_reached", f"Maksimal {MAX_PROPOSALS_PER_TASK} permintaan skill per tugas.")
+    if skill_requests.count_last_day() >= skill_requests.MAX_PER_DAY:
+        _audit("create_skill", "write", "blocked", "batas permintaan harian")
+        return _error("limit_reached", f"Batas {skill_requests.MAX_PER_DAY} permintaan skill per 24 jam tercapai.")
     name = str(args.get("name") or "")
     description = str(args.get("description") or "").strip()
     instructions = str(args.get("instructions") or "")
@@ -136,6 +203,20 @@ def _propose(args: dict[str, Any]) -> dict[str, Any]:
         isinstance(k, str) and re.fullmatch(r"[\w.-]{1,60}\.md", k) and isinstance(v, str) for k, v in references.items()
     ):
         return _error("invalid_arguments", f"references harus {{nama.md: isi}} (maks {MAX_REFERENCE_FILES} file .md).")
+    existing = skills_store.get(name)
+    if kind is None:
+        kind = "update" if existing is not None else "create"
+    if kind == "create" and existing is not None:
+        return _error("already_exists", f"Skill {name} sudah ada: pakai update_skill.")
+    if kind == "update" and existing is None:
+        return _error("not_found", f"Skill {name} belum ada: pakai create_skill.")
+    if kind == "create":
+        similar = similar_skills(name, description)
+        if similar:
+            _audit("create_skill", "write", "blocked", f"mirip skill yang ada: {name}", {"similar": similar[:5]})
+            return _error("similar_exists", "Sudah ada skill yang mirip: " + ", ".join(similar[:5]) + ". Pakai/perbarui itu (update_skill) daripada membuat baru.")
+    if skill_requests.open_for(name) is not None:
+        return _error("request_open", f"Sudah ada permintaan terbuka untuk {name}; tunggu hasilnya (skill_requests).")
     frontmatter = yaml.safe_dump({"name": name, "description": description, "metadata": {"proposed-by": "agent"}}, allow_unicode=True, sort_keys=False)
     with tempfile.TemporaryDirectory(prefix="works-propose-") as scratch:
         folder = Path(scratch) / name
@@ -145,15 +226,36 @@ def _propose(args: dict[str, Any]) -> dict[str, Any]:
             (folder / "references" / file_name).write_text(content, encoding="utf-8")
         if not references:
             (folder / "references").rmdir()
-        result = skills_store.stage(folder, source="proposed", origin="agent", proposed_by="agent", task_id=context.task_id)
-    if not result["ok"]:
-        errors = result["report"].get("errors", [])
-        _audit("propose_skill", "write", "blocked", "usulan tidak valid", {"errors": errors[:3]})
-        return _error("invalid_skill", "; ".join(errors[:3]) or "Skill tidak valid.")
+        row = skill_requests.create(name, kind, task_id=context.task_id, source_folder=folder)
     _proposals[key] = _proposals.get(key, 0) + 1
     while len(_proposals) > 500:
         _proposals.popitem(last=False)
-    if result.get("unchanged"):
-        return {"ok": True, "status": "tidak_berubah"}
-    _audit("propose_skill", "write", "asked", f"usulan {name}", {"kind": result["proposal"]["kind"]})
-    return {"ok": True, "status": "menunggu_persetujuan_pengguna", "kind": result["proposal"]["kind"]}
+    _audit("create_skill" if kind == "create" else "update_skill", "write", "asked", f"permintaan {kind} {name}", {"request": row["id"]})
+    return {"ok": True, "status": "diterima_supervisor", "request_id": row["id"], "kind": kind, "next": "Supervisor memeriksa lalu mengajukan ke pengguna. Lihat skill_requests."}
+
+
+def _delete(args: dict[str, Any]) -> dict[str, Any]:
+    name = str(args.get("name") or "")
+    row = skills_store.get(name)
+    if row is None or row.get("deleted_at"):
+        return _error("not_found", "Skill tidak ditemukan.")
+    if row["source"] != "proposed":
+        _audit("delete_skill", "write", "blocked", f"bukan skill buatan agent: {name}")
+        return _error("not_allowed", "Agent hanya boleh menghapus skill buatan agent; minta pengguna menghapus yang lain.")
+    if skill_requests.open_for(name) is not None:
+        return _error("request_open", f"Sudah ada permintaan terbuka untuk {name}.")
+    context = run_context.current()
+    created = skill_requests.create(name, "delete", task_id=context.task_id, reason=str(args.get("reason") or ""))
+    _audit("delete_skill", "write", "asked", f"permintaan hapus {name}", {"request": created["id"]})
+    return {"ok": True, "status": "diterima_supervisor", "request_id": created["id"], "kind": "delete"}
+
+
+def _requests() -> dict[str, Any]:
+    context = run_context.current()
+    rows = skill_requests.recent(10, task_id=context.task_id) if context.task_id else skill_requests.recent(10)
+    return {
+        "requests": [
+            {"id": r["id"], "name": r["name"], "kind": r["kind"], "status": r["status"], "findings": (r["report"].get("findings") or [])[:8], "note": r["report"].get("note")}
+            for r in rows
+        ]
+    }
