@@ -329,22 +329,6 @@ Struktur memori per pengguna berbatas 10.000 entri: `usage._last_request_at` (bu
 
 `409 tree_disabled` berarti flag atau migrasi DB belum siap. `400 tree_incognito_unsupported` menolak cabang pada incognito. `400/422 invalid_branch_target` menolak pasangan parameter, peran target, atau target yang bukan milik percakapan. `409 conversation_archived` menolak fork arsip dan `413 fork_path_too_long` menolak jalur fork di atas 500 pesan.
 
-# Phase 294 — galat Riset Mendalam B
-
-- **404 `research_disabled`**: flag `AI_DEEP_RESEARCH` mati; endpoint sengaja tidak diekspos.
-- **404 `research_not_found`**: ID tidak ada atau bukan milik pemanggil (tidak membedakan keduanya).
-- **422 `research_request_message_invalid`**: `request_message_id` ada tetapi bukan pesan pengguna; laporan tidak boleh menjadi child pesan asisten.
-- **422 validasi request**: `POST /api/research` menolak field di luar kontrak, termasuk `incognito`, `attachments`, dan state ask-user; mode tersebut tidak didukung oleh mesin job riset.
-- **429 `research_daily_limit`**: RPC kuota menolak pembuatan job baru; job/idempotency lama tetap tidak berubah.
-- **503 `research_unavailable`**: tabel atau operasi database tidak dapat dibaca/ditulis. Worker **tidak** memproses job bila claim, heartbeat, checkpoint, atau finish RPC gagal; tidak ada fallback fail-open.
-- **Laporan parsial**: batas waktu/anggaran, 429 provider, halaman gagal dibaca, atau perbaikan kualitas yang tetap gagal tidak dibuang. Hasil diberi label `parsial` dan alasan checkpoint; hanya pembatalan pengguna yang terminal `cancelled`.
-- **`invalid_plan`**: JSON rencana gagal validasi dua kali (percobaan awal + satu perbaikan). Worker checkpoint error lalu finish `failed`; ia tidak mencari atau membuat laporan dari rencana rekaan.
-- Pembaca halaman memakai kode internal tanpa URL/IP pada respons (`unsafe_url`, `dns_failed`, `fetch_failed`, `page_too_large`, `unsupported_content`, `http_status`). URL dengan userinfo, port selain 80/443, atau resolusi non-publik selalu ditolak sebelum koneksi.
-
-## Phase 283-FE — discovery riset
-
-`GET /api/research` memerlukan Bearer yang valid (401 bila hilang/tidak valid); `conversation_id` kosong/hilang/>200 karakter ditolak 422. Flag off menghasilkan 404 `research_disabled` sebelum akses DB. Percakapan tidak ada/bukan milik pemanggil tetap 404 tanpa query job. Kegagalan pembacaan conversation/jobs menghasilkan 503 `research_unavailable`, bukan daftar kosong yang mengklaim tidak ada job. `/health.features.deep_research=true` tidak menjamin database siap dan tidak menyembunyikan galat endpoint.
-
 ## Phase 282-FE2 — galat discovery/resume pohon
 
 GET /api/conversations/{conversation_id}/pending-question: 401 tanpa Bearer valid, 404 conversation bukan milik pengguna, 409 tree_disabled, 503 pending_question_unavailable. Baris pending invalid/legacy/off-path/lease aktif menghasilkan 200 dengan pending_question:null, bukan kartu kosong. Pesan 503 generik tidak mengandung exception database/state privat. Resume checkpoint pohon yang daun/parent-nya berubah menghasilkan409 pending_branch_changed SEBELUM quota check/claim sehingga checkpoint tidak dihapus. Kegagalan verifikasi storage menghasilkan503; klien perlu memuat ulang dan tidak boleh membuka jalur legacy karena error ini.

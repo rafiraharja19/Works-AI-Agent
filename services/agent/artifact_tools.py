@@ -16,7 +16,6 @@ from providers.tools import FunctionDeclaration, Tool
 from pydantic import ValidationError
 
 from artifacts import JSON_MODEL_BY_TYPE, validate_artifact_tag
-from release_guard import allow_opt_in
 
 FLAG_ENV = "AI_ARTIFACT_TOOLS"
 
@@ -46,7 +45,7 @@ _DESCRIPTIONS = {
 
 def enabled() -> bool:
     requested = os.getenv(FLAG_ENV, "off").strip().lower() in {"1", "true", "on", "yes"}
-    return allow_opt_in(requested, "artifact_tools")
+    return requested
 
 
 def _inline_refs(node: Any, defs: dict) -> Any:

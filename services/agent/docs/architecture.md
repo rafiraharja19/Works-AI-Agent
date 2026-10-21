@@ -551,32 +551,6 @@ sequenceDiagram
   API->>DB: conversation_active_path untuk konteks aktif
 ```
 
-# Phase 294 — Riset Mendalam B
-
-Jalur riset dipisahkan dari SSE chat: `routers/research.py` hanya membuat/membaca/membatalkan job tersimpan, sedangkan satu `ResearchWorker` per proses API (hanya ketika `AI_DEEP_RESEARCH=on`) mengambilnya lewat RPC lease berpagar. Tidak seperti `sweeper_lease.py`, kegagalan claim/heartbeat/checkpoint/finish adalah **fail-closed**. Worker tidak menjalankan tahap sebelum heartbeat fence valid, dan tidak melanjutkan setelah RPC mengembalikan false. Phase 294 menjalankan tahap nyata dan mencatat setiap hasil mahal sebelum tahap berikutnya.
-
-```mermaid
-flowchart LR
-  C[Klien pemilik] -->|POST idempotent| A[routers/research]
-  A -->|quota research_jobs + insert| J[(research_jobs)]
-  H[health features.deep_research flag] --> C
-  C -->|GET discovery conversation owner + bounded active/terminal| A
-  C -->|GET/SSE/cancel milik sendiri| A
-  A --> J
-  L[main lifespan: flag on] --> W[ResearchWorker]
-  W -->|claim owner + lease| J
-  J -->|row + fence atau kosong| W
-  W -->|heartbeat fence| J
-  W -->|checkpoint per operasi| S[plan search read notes reconcile synthesize quality persist]
-  S -->|checkpoint + budget + fence| J
-  J -->|false/error| X[Worker berhenti fail-closed]
-  J -->|cancel_requested| K[finish cancelled]
-```
-
-Detail RPC, status, anggaran, dan pembaca halaman publik ada di [research.md](research.md). `url_fetch.py` tetap khusus lampiran ber-allowlist dan tidak berada pada alur ini.
-
-Phase 283-FE menambahkan discovery read-only dan metadata SSE untuk reload UI; scope conversation/request dikirim tanpa mengubah worker/stage. REST tetap memberi checkpoint durable milik pemanggil, SSE hanya metadata UI. `/health` melaporkan flag, bukan kesiapan migrasi.
-
 ## Phase 282-FE2 — discovery checkpoint aman
 
 routers/chat_resume menambah GET /api/conversations/{conversation_id}/pending-question di threadpool. pending_tool_calls memuat row terikat user/conversation, memvalidasi resumable_state privat serta mencocokkan parent-user/path/expected leaf, lalu mengembalikan whitelist pertanyaan bounded. Kegagalan storage fail closed503; bukan fallback legacy. _prepare_ask_user_response mengecek ulang path untuk tree checkpoint sebelum quota/claim; alur lama tanpa tree metadata tetap sama. Discovery tidak membuat provider call.

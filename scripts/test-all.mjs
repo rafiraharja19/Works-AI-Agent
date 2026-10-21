@@ -1,0 +1,36 @@
+// Menjalankan SEMUA suite otomatis (tanpa uji live/Docker): backend offline, typecheck + vitest UI, unit desktop.
+// Pemakaian: `npm run test:all` dari root. Berhenti di kegagalan pertama dan melaporkan suite yang gagal.
+import { spawnSync } from "node:child_process";
+import { existsSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+const win = process.platform === "win32";
+const venvPython = join(root, "services", "agent", ".venv", win ? "Scripts/python.exe" : "bin/python");
+const python = process.env.WORKS_PYTHON || (existsSync(venvPython) ? venvPython : null);
+if (!python) {
+  console.error("Python proyek tidak ditemukan: buat services/agent/.venv (pip install -r requirements.lock) atau set WORKS_PYTHON.");
+  process.exit(2);
+}
+const npm = win ? "npm.cmd" : "npm";
+const env = { ...process.env, NO_PROXY: "127.0.0.1,localhost" }; // uji loopback HTTP tidak boleh lewat proxy
+
+const suites = [
+  { name: "backend (offline)", cmd: python, args: ["run_offline_tests.py"], cwd: join(root, "services", "agent") },
+  { name: "ui typecheck", cmd: npm, args: ["run", "typecheck", "-w", "@works/ui"], cwd: root },
+  { name: "ui vitest", cmd: npm, args: ["test", "-w", "@works/ui"], cwd: root },
+  { name: "desktop unit", cmd: npm, args: ["test", "-w", "@works/desktop"], cwd: root },
+];
+
+const only = process.argv.slice(2);
+for (const suite of suites) {
+  if (only.length && !only.some((word) => suite.name.includes(word))) continue;
+  console.log(`\n=== ${suite.name} ===`);
+  const result = spawnSync(suite.cmd, suite.args, { cwd: suite.cwd, env, stdio: "inherit", shell: win });
+  if (result.status !== 0) {
+    console.error(`\nGAGAL: ${suite.name} (kode ${result.status})`);
+    process.exit(result.status ?? 1);
+  }
+}
+console.log("\nSEMUA SUITE LULUS");

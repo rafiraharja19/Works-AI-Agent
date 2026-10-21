@@ -172,6 +172,3 @@ def classify_currentness(message: str) -> Currentness:
             return Currentness(CURRENT_REQUIRED, "topik yang berubah")
     return Currentness(STABLE, "")
 
-
-def currentness_label(message: str) -> str:
-    return classify_currentness(message).label

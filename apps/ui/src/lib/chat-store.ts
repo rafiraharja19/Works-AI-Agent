@@ -1,5 +1,4 @@
 import { ResponseOutlineGate } from "@/lib/chat/outline";
-import { researchSession } from "@/lib/research/session";
 import { getPendingTreeQuestion } from "./chat/pending-question";
 import { useSyncExternalStore } from "react";
 import { prepareScopedEdit } from "./chat-foundation/edit";
@@ -826,56 +825,6 @@ export function startNewConversation() {
     pending: false,
     lastRequest: null,
   });
-}
-
-/** Prepare persistence only. Research POST owns the request message and tree CAS. */
-export async function prepareResearchConversation(
-  adopt?: (conversationId: string) => void,
-): Promise<string | null> {
-  if (
-    state.incognito ||
-    state.pending ||
-    state.treeBusy ||
-    state.treeStale ||
-    state.activeQuestion ||
-    state.attachments.length ||
-    state.fileReferences.length
-  )
-    return null;
-  const ticket = sessionTicket();
-  if (state.conversationId) return state.conversationId;
-  const conversation = await createConversation();
-  if (!isCurrent(ticket) || state.incognito || deletedConversationIds.has(conversation.id))
-    return null;
-  adopt?.(conversation.id);
-  setState({
-    ...state,
-    conversationId: conversation.id,
-    activeConversation: conversation,
-    fileReferences: selectReferenceScope(conversation.id, false),
-  });
-  void refreshConversationList();
-  return conversation.id;
-}
-
-/** Refresh the server's active path without navigating, clearing drafts or activating a branch. */
-export async function refreshResearchConversation(
-  conversationId: string,
-  resultMessageId: string | null,
-) {
-  const ticket = sessionTicket();
-  if (
-    state.conversationId !== conversationId ||
-    state.incognito ||
-    state.pending ||
-    state.activeQuestion
-  )
-    return false;
-  const loaded = await readConversationChat(conversationId);
-  if (!isCurrent(ticket) || deletedConversationIds.has(conversationId)) return false;
-  setState({ ...state, messages: loaded.messages, tree: loaded.tree, lastRequest: null });
-  void refreshConversationList();
-  return !resultMessageId || loaded.messages.some((message) => message.id === resultMessageId);
 }
 
 export async function loadConversation(conversationId: string, focusMessageId?: string) {
@@ -1715,7 +1664,6 @@ export async function sendChatMessage(options: {
 }): Promise<boolean> {
   const text = options.text.trim();
   if (
-    researchSession.isBusy(state.conversationId) ||
     (!text && state.attachments.length === 0) ||
     state.pending ||
     state.treeBusy ||
@@ -1828,7 +1776,6 @@ async function truncateAndResend(options: {
 }): Promise<boolean> {
   if (
     !options.text.trim() ||
-    researchSession.isBusy(state.conversationId) ||
     state.pending ||
     options.fromIndex < 0 ||
     (editOperation && isCurrent(editOperation))
@@ -1998,7 +1945,6 @@ async function refreshTreeMessages(conversationId: string, completedMessageId?: 
 
 export async function selectConversationBranch(messageId: string): Promise<boolean> {
   if (
-    researchSession.isBusy(state.conversationId) ||
     !state.tree ||
     state.incognito ||
     state.pending ||
@@ -2051,7 +1997,6 @@ export async function selectConversationBranch(messageId: string): Promise<boole
 
 export async function forkConversationAt(messageId: string): Promise<boolean> {
   if (
-    researchSession.isBusy(state.conversationId) ||
     !state.tree ||
     state.incognito ||
     state.pending ||
@@ -2098,7 +2043,6 @@ async function resendTreeMessage(options: {
 }): Promise<EditAndResendResult> {
   const tree = state.tree;
   if (
-    researchSession.isBusy(state.conversationId) ||
     !tree ||
     state.incognito ||
     state.pending ||
@@ -2177,7 +2121,6 @@ export async function editAndResend(options: {
   localAnswer?: (text: string) => { text: string } | null;
   errorText: string;
 }): Promise<EditAndResendResult> {
-  if (researchSession.isBusy(state.conversationId)) return { ok: false, reason: "send_failed" };
   if (state.tree && !state.incognito) return resendTreeMessage({ ...options, edit: true });
   const index = state.messages.findIndex(
     (message) => message.id === options.messageId && message.role === "user",
@@ -2206,7 +2149,6 @@ export async function retryChatMessage(options: {
   localAnswer?: (prompt: string) => { text: string } | null;
   errorText: string;
 }): Promise<boolean> {
-  if (researchSession.isBusy(state.conversationId)) return false;
   if (state.tree && !state.incognito)
     return (await resendTreeMessage({ ...options, edit: false })).ok;
   const request = state.lastRequest;
@@ -2249,7 +2191,6 @@ export async function repairDiagramInPlace(options: {
   userName: string;
   errorText: string;
 }): Promise<boolean> {
-  if (researchSession.isBusy(state.conversationId)) return false;
   if (state.tree && !state.incognito)
     return (
       await resendTreeMessage({
@@ -2292,7 +2233,6 @@ export async function respondToAction(options: {
   messageId: string;
   decisions: ActionDecisionInput[];
 }): Promise<{ ok: boolean; results?: Array<{ id: string; status: string; detail?: string }> }> {
-  if (researchSession.isBusy(state.conversationId)) return { ok: false };
   const conversationId = state.conversationId;
   const ticket = sessionTicket();
   if (!conversationId) return { ok: false };
@@ -2558,8 +2498,7 @@ export async function respondToAskUserQuestion(
     !question ||
     state.pending ||
     state.treeBusy ||
-    state.treeStale ||
-    researchSession.isBusy(state.conversationId)
+    state.treeStale
   )
     return false;
   ++sessionEpoch;

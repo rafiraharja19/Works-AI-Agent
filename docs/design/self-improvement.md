@@ -64,7 +64,7 @@ Tugas diterima → cek skill dan tool yang ada → bila belum cukup, buat skill 
 - Setiap aktivasi tercatat di `audit_log` (versi, hash, vonis, kanal). Pemilik bisa menarik tool; registry kembali ke versi aktif sebelumnya.
 - Dari kanal remote agent boleh mengusulkan tool, tetapi persetujuan pertama lewat kanal yang sudah dipasangkan.
 
-## 8. Pembaruan Agent Core oleh agent (diizinkan, Claude sebagai penilai dan pemberi perbaikan)
+## 8. Pembaruan Agent Core oleh agent (DILEWATI: 9.8 tidak dikerjakan atas keputusan pemilik 2026-10-21; bagian ini hanya arsip rancangan)
 Agent tidak pernah mengubah versi yang sedang berjalan.
 1. **Kandidat di salinan terpisah:** supervisor membuat clone/worktree baru dari versi aktif di luar folder yang berjalan; agent menulis hanya di branch kandidat.
 2. **Gerbang deterministik:** seluruh test offline backend dan UI, lint, type check, pemindaian rahasia, pemeriksaan jalur terlindungi. Gagal satu = ditolak.
@@ -76,7 +76,7 @@ Agent tidak pernah mengubah versi yang sedang berjalan.
 **Jalur terlindungi** (tidak bisa diubah agent maupun fixer): kode supervisor, konfigurasi gerbang dan pipeline tes, kebijakan dan manifest izin, kode registry, `audit_log`, konfigurasi sandbox Docker. Diff yang menyentuhnya ditolak otomatis atau diteruskan sebagai usulan untuk commit manusia.
 **Di luar cakupan:** agent mengubah supervisor sendiri.
 
-## 9. Gerbang uji Fase 9
+## 9. Gerbang uji Fase 9 (gerbang pembaruan inti, bagian 8, tidak berlaku karena 9.8 dilewati)
 - Kandidat gagal gerbang deterministik ditolak walau penilai bilang lolos.
 - Kontainer tool tanpa jaringan kecuali domain di manifest; tidak bisa membaca di luar workspace/mount; tanpa akses Docker socket.
 - Manifest sama → aktif otomatis; tambah izin → menunggu persetujuan.

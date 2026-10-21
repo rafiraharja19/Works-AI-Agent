@@ -1,21 +1,18 @@
-"""Sakelar Phase 292 conversation tree.
+"""Sakelar percakapan bercabang (pohon): edit/regenerate membuat cabang baru.
 
 Skema SQLite lokal (`store/schema.sql`) selalu memuat kolom/fungsi pohon (`parent_id`, `active_leaf_id`,
-`summary_leaf_id`, `store.rpc.conversation_active_path`), jadi tidak ada lagi deteksi kapabilitas seperti pada
-Postgres bersama: hanya flag `AI_CONVERSATION_TREE` yang menentukan.
+`summary_leaf_id`, `store.rpc.conversation_active_path`), jadi tidak ada deteksi kapabilitas. Fase 12: **menyala bawaan**;
+`AI_CONVERSATION_TREE=off` mematikannya.
 """
 
 import os
 
-from release_guard import allow_opt_in
-
 
 def flag_enabled() -> bool:
-    requested = os.getenv("AI_CONVERSATION_TREE", "off").strip().lower() in ("1", "true", "yes", "on")
-    return allow_opt_in(requested, "tree")
+    return os.getenv("AI_CONVERSATION_TREE", "on").strip().lower() in ("1", "true", "yes", "on")
 
 
 def enabled() -> bool:
-    """True bila flag pohon aktif."""
+    """True bila percakapan bercabang aktif."""
 
     return flag_enabled()

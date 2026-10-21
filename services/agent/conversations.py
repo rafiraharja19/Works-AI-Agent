@@ -171,66 +171,6 @@ def advance_active_leaf(conversation_id: str, expected_parent_id: Optional[str],
     return rpc.advance_active_leaf(conversation_id, expected_parent_id, new_message_id)
 
 
-def find_research_result_message(conversation_id: str, research_job_id: str) -> Optional[dict]:
-    """Temukan hasil riset yang mungkin sudah tersimpan sebelum crash checkpoint.
-
-    Tidak mengandalkan kolom DB baru: marker job berada di ``stages`` dan
-    fence worker memastikan hanya satu pemilik lease yang dapat menulisnya.
-    """
-
-    rows = db.rows("SELECT id, stages FROM messages WHERE conversation_id = ?", (conversation_id,))
-    for row in rows:
-        for stage in row.get("stages") or []:
-            if isinstance(stage, dict) and stage.get("name") == "deep_research" and str(stage.get("job_id")) == str(research_job_id):
-                return row
-    return None
-
-
-def persist_research_report(job: dict, material: dict) -> Optional[str]:
-    """Simpan laporan v2 sekali saja, sebagai child pesan permintaan riset."""
-
-    conversation_id = str(job.get("conversation_id") or "")
-    request_message_id = str(job.get("request_message_id") or "")
-    if not conversation_id or not request_message_id:
-        return None
-    existing = find_research_result_message(conversation_id, str(job.get("id") or ""))
-    if existing:
-        return str(existing["id"])
-    from conversation_status import STATUS_IDLE, set_ai_status
-    from response_segments import build_segments
-    from tree_mode import enabled as tree_enabled
-
-    content = str(material.get("report") or "").strip()
-    if not content:
-        return None
-    segment_result = build_segments(content)
-    web_sources = [
-        {
-            **{key: source.get(key) for key in ("n", "title", "url", "domain", "source_tier", "retrieved_at", "published_at", "content_hash", "reason")},
-            "snippet": str(source.get("excerpt") or "")[:400],
-        }
-        for source in material.get("read_sources") or [] if source.get("included")
-    ]
-    inserted = insert_message(
-        conversation_id=conversation_id,
-        role="assistant",
-        content=segment_result.content,
-        route="deep_research",
-        stages=[{"name": "deep_research", "job_id": str(job.get("id") or "")}],
-        web_sources=web_sources,
-        segments=segment_result.segments,
-        response_protocol_version=2,
-        parent_id=request_message_id,
-    )
-    if tree_enabled():
-        advance_active_leaf(conversation_id, request_message_id, str(inserted["id"]))
-    touch_conversation(conversation_id)
-    # Worker tidak dapat mengetahui tab aktif saat selesai; klien boleh memberi
-    # acknowledgement ``conversation_open`` agar hasil langsung terbaca.
-    set_ai_status(conversation_id, STATUS_IDLE, unread=not bool((job.get("options") or {}).get("conversation_open")))
-    return str(inserted["id"])
-
-
 def set_active_branch(conversation_id: str, message_id: str) -> Optional[str]:
     leaf = rpc.set_active_branch(conversation_id, message_id)
     return str(leaf) if leaf else None

@@ -29,7 +29,7 @@ with (
 _NOT_APP_MODULES = {"run_offline_tests.py"}
 
 
-_APP_PACKAGES = ("routers", "chat_pipeline", "research", "store", "providers", "supervisor")  # paket aplikasi, termasuk worker riset Phase 293
+_APP_PACKAGES = ("routers", "chat_pipeline", "store", "providers", "supervisor")  # paket aplikasi
 
 
 def _app_modules() -> set[str]:
@@ -94,14 +94,15 @@ class DocsSyncTests(unittest.TestCase):
 
     def test_every_environment_variable_is_in_environment_doc(self) -> None:
         pattern = re.compile(
-            r"(?:getenv|_env_number|environ\.get)\(\s*\"([A-Z][A-Z0-9_]+)\""
+            r"(?:getenv|environ\.get|\w*_env\w*)\(\s*\"([A-Z][A-Z0-9_]+)\""  # os.getenv(...), helper _env_*(...)
             r"|environ\[\s*\"([A-Z][A-Z0-9_]+)\"\s*\]"
+            r"|[A-Z_]*ENV\s*(?::\s*\w+\s*)?=\s*\"([A-Z][A-Z0-9_]{3,})\""  # konstanta nama env: FLAG_ENV = "AI_..."
         )
         names: set[str] = set()
         for module in _app_modules():
             text = (AI_DIR / module).read_text(encoding="utf-8")
-            for first, second in pattern.findall(text):
-                names.add(first or second)
+            for first, second, third in pattern.findall(text):
+                names.add(first or second or third)
         doc = _read("environment.md")
         missing = sorted(name for name in names if f"`{name}`" not in doc)
         self.assertEqual(

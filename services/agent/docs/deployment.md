@@ -139,10 +139,4 @@ langkah freeze, kembali ke root repo dan jalankan `pip freeze` menggunakan
 interpreter venv tersebut. Saat memvalidasi lock, gunakan venv bersih kedua dan
 ganti sumber instalasi menjadi `Backend/ai/requirements.lock`.
 
-## Pengunci tahap rilis produksi
-
-`WORKS_RELEASE_STAGE` default ke `foundation`. Pada Render atau `APP_ENV=production`, capability dibuka berurutan: `foundation` menahan semuanya; `tree` hanya membuka pohon; `research` juga membuka riset; `canary` membuka canary, protokol respons v2, outline, dan artifact tools. Nilai kosong/tidak dikenal gagal aman ke `foundation`. Ini menjaga deploy R09 aman ketika environment hosting masih memuat flag fase lama. Tahap berikutnya harus mengubah nilai ini secara eksplisit bersama flag fitur dan verifikasi live pada fase yang sama.
-
-## Checkpoint rilis R11
-
-R09-R11 menerapkan scope produksi yang disetujui user melalui Render existing srv-d9spq8mgekts73957s70. Tiga migrasi riset diterapkan terpisah dan diverifikasi; worker memakai lifespan existing. Restart service dilakukan saat job aktif dan hasil tetap tersimpan, namun takeover fence karena lease expiry dibuktikan melalui rehearsal SQL produksi rollback, bukan restart hard-kill. Rollback riset mematikan flag dan menjaga graph reader/jobs/results; laporan scope dan bukti ada pada report-R11-RELEASE-RESEARCH.md di folder Astra root container.
+> Dokumen ini berasal dari versi hosting lama. Works kini aplikasi desktop lokal: tidak ada tahap rilis produksi, Render, atau canary (dihapus di Fase 12); pemasangan lewat installer, lihat [apps/desktop/README.md](../../../apps/desktop/README.md).

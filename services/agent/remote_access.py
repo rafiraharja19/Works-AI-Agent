@@ -261,7 +261,3 @@ class RemoteGateway:
     async def _json(status: int, code: str, scope: Scope, receive: Receive, send: Send) -> None:
         await JSONResponse({"detail": {"code": code}}, status_code=status, headers={"Cache-Control": "no-store"})(scope, receive, send)
 
-
-def channel_for(request_scope: Scope) -> str:
-    """Kanal permintaan: ``web-remote`` hanya bila gerbang yang mengisinya; selain itu ``desktop``."""
-    return CHANNEL if request_scope.get("works_channel") == CHANNEL else "desktop"

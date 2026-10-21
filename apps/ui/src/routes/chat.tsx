@@ -12,8 +12,6 @@ import { ChatExplainGutter } from "@/components/chat-explain-gutter";
 import { ChatSideChatHost } from "@/components/chat-side-chat";
 import { useOpenSideChat } from "@/hooks/use-open-side-chat";
 import { toast } from "sonner";
-import { ChatResearchProgress } from "@/components/chat-research-progress";
-import { researchSession } from "@/lib/research/session";
 import { ChatDropZone } from "@/components/chat-dropzone";
 import { ChatLandingState } from "@/components/chat-landing-state";
 import { ChatHistorySidebar } from "@/components/chat-history-sidebar";
@@ -90,11 +88,7 @@ function BotPage() {
     conversationId,
     respondToAction,
     activeQuestion,
-    research,
-    researchBusy,
-    researchBlocked,
     chatStreaming,
-    sendResearch,
     respondToAskUserQuestion,
     pinActiveQuestion,
     closeActiveQuestion,
@@ -284,7 +278,7 @@ function BotPage() {
       setActiveArtifact(newOnes[newOnes.length - 1].artifact);
     }
   }, [messages, artifactEntries, conversationId, activeArtifact]);
-  const isLanding = messages.length === 0 && !chatStreaming && !research.job;
+  const isLanding = messages.length === 0 && !chatStreaming ;
   useEffect(() => {
     // Percakapan baru/kosong: preview file dari percakapan sebelumnya ikut ditutup.
     if (isLanding) closeFilePreview();
@@ -542,23 +536,9 @@ function BotPage() {
                         }
                       />
                     </ChatMessageViewport>
-                    {m.id === research.job?.requestMessageId && (
-                      <ChatResearchProgress
-                        state={research}
-                        onCancel={() => void researchSession.cancel()}
-                        onRetry={() => void researchSession.retry()}
-                      />
-                    )}
                   </AiExplainabilityProvider>
                 );
               })}
-              {!messages.some((message) => message.id === research.job?.requestMessageId) && (
-                <ChatResearchProgress
-                  state={research}
-                  onCancel={() => void researchSession.cancel()}
-                  onRetry={() => void researchSession.retry()}
-                />
-              )}
               {completedQuestions?.scope === getChatDraftScope() && (
                 <ChatQuestionAnswerSummary answers={completedQuestions.answers} />
               )}
@@ -608,12 +588,7 @@ function BotPage() {
             onStop={cancelStream}
             attachments={attachments}
             prefill={prefill}
-            onSend={research.selected ? sendResearch : send}
-            researchAvailable={research.available}
-            researchSelected={research.selected}
-            researchJobId={research.job?.id}
-            researchDisabled={researchBlocked || researchBusy}
-            onResearchToggle={(selected) => researchSession.setSelected(selected)}
+            onSend={send}
             onSideChat={() => openBtw()}
           />
         </>

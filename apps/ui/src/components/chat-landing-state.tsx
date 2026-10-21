@@ -2,8 +2,6 @@ import { useEffect, useState } from "react";
 import { useI18n } from "@/lib/i18n";
 import { useWorksChat } from "@/lib/use-works-chat";
 import { ChatComposer } from "@/components/chat-composer";
-import { ChatResearchProgress } from "@/components/chat-research-progress";
-import { researchSession } from "@/lib/research/session";
 
 export function ChatLandingState() {
   const { t } = useI18n();
@@ -12,10 +10,6 @@ export function ChatLandingState() {
     pending,
     attachments,
     prefill,
-    research,
-    researchBusy,
-    researchBlocked,
-    sendResearch,
   } = useWorksChat();
   const [placeholderIndex, setPlaceholderIndex] = useState(0);
   const animatedPlaceholders = [
@@ -23,7 +17,7 @@ export function ChatLandingState() {
     t("bot.landingPlaceholderTasks"),
     t("bot.landingPlaceholderPlan"),
     t("bot.landingPlaceholderGreeting"),
-    t("bot.landingPlaceholderExam"),
+    t("bot.landingPlaceholderExplain"),
   ];
   useEffect(() => {
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -55,22 +49,12 @@ export function ChatLandingState() {
         {t("bot.landingGreetingNeutral")}
       </h1>
 
-      <ChatResearchProgress
-        state={research}
-        onCancel={() => void researchSession.cancel()}
-        onRetry={() => void researchSession.retry()}
-      />
       <ChatComposer
         variant="landing"
         pending={pending}
         attachments={attachments}
         prefill={prefill}
-        onSend={research.selected ? sendResearch : send}
-        researchAvailable={research.available}
-        researchSelected={research.selected}
-        researchJobId={research.job?.id}
-        researchDisabled={researchBlocked || researchBusy}
-        onResearchToggle={(selected) => researchSession.setSelected(selected)}
+        onSend={send}
         placeholder={animatedPlaceholders[placeholderIndex]}
       />
 
@@ -79,7 +63,7 @@ export function ChatLandingState() {
           <h2 className="text-sm font-semibold text-foreground">{t("bot.landingCanHelpTitle")}</h2>
           <ul className="mt-2 space-y-2 text-xs leading-relaxed text-muted-foreground">
             <li>{t("bot.landingCanHelpSchedule")}</li>
-            <li>{t("bot.landingCanHelpStudy")}</li>
+            <li>{t("bot.landingCanHelpResearch")}</li>
             <li>{t("bot.landingCanHelpFiles")}</li>
             <li>{t("bot.landingCanHelpWeb")}</li>
           </ul>

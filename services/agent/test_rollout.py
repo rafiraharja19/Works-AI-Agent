@@ -36,19 +36,6 @@ class CohortTests(unittest.TestCase):
             os.environ.pop("AI_CANARY_MODE", None)
             self.assertEqual(rollout.mode(), "off")
 
-    def test_production_foundation_stage_overrides_stale_rollout_env(self):
-        with mock.patch.dict(os.environ, {
-            "APP_ENV": "production",
-            "AI_CANARY_MODE": "all",
-            "AI_RESPONSE_PROTOCOL_MAX": "2",
-        }, clear=False):
-            os.environ.pop("WORKS_RELEASE_STAGE", None)
-            self.assertEqual(rollout.mode(), "off")
-            self.assertEqual(rollout.protocol_cap(), 1)
-            self.assertTrue(rollout.snapshot()["foundation_lock"])
-            self.assertEqual(rollout.snapshot()["release_stage"], "foundation")
-            self.assertEqual(rollout.cohort_for(), rollout.COHORT_LEGACY)
-
     def test_invalid_mode_falls_back_to_off(self):
         with mock.patch.dict(os.environ, {"AI_CANARY_MODE": "yolo"}):
             self.assertEqual(rollout.mode(), "off")
@@ -254,15 +241,15 @@ class HttpEndpointTests(unittest.TestCase):
         status, frames, saved = self.request({"AI_CANARY_MODE": "all"}, None)
         self.assertEqual(frames[-1]["type"], "done")
 
-    def test_health_reports_build_and_rollout_without_secrets(self):
+    def test_health_reports_build_without_secrets(self):
         import main
         from fastapi.testclient import TestClient
 
-        with mock.patch.dict(os.environ, {"RENDER_GIT_COMMIT": "abc123", "AI_CANARY_MODE": "all"}):
+        with mock.patch.dict(os.environ, {"GIT_COMMIT": "abc123", "AI_CANARY_MODE": "all"}):
             body = TestClient(main.app).get("/health").json()
         self.assertEqual(body["status"], "healthy")
         self.assertEqual(body["build"]["commit"], "abc123")
-        self.assertEqual(body["rollout"]["canary_mode"], "all")
+        self.assertNotIn("rollout", body)  # tidak ada lagi jejak rollout hosting di /health
 
 
 if __name__ == "__main__":

@@ -148,7 +148,6 @@ sequenceDiagram
 
 ## Outline saat pause/resume (Phase 281C-BE)
 
-R11: POST riset baru melakukan touch last_message_at best-effort setelah job durable diterima, bukan menunggu hasil akhir. Ini memungkinkan getLatestConversation frontend memulihkan job aktif setelah reload. Alur lease/fence dan diagram penerimaan ada pada research.md; kegagalan touch tidak membatalkan job.
 
 Normal menyimpan `response_outline` publik yang sudah divalidasi pada `resumable_state` ketika ask_user_question menjeda giliran. Resume tidak memanggil planner ulang: metadata divalidasi terhadap katalog statis, lalu dikirim maksimal sekali sebelum content bila flag aktif dan cohort nonlegacy. Re-pause membawa metadata bersih yang sama; checkpoint lama/malformed/flag-off tidak direkonstruksi. Metadata tidak menjadi kolom/payload messages atau bagian content. Klaim lease, filter pemilik, pengikat cabang dan release/complete checkpoint Phase 282-FE2 tetap existing. Keterbatasan generation/revision CAS same-binding tetap belum terselesaikan.
 

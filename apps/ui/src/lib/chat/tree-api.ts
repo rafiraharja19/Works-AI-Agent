@@ -6,10 +6,7 @@ import { withLoadRetry } from "./load-retry";
 import { treePath, type ConversationTree, type TreeNode } from "./tree";
 
 export function treeOptIn(): boolean {
-  return (
-    ["tree", "research", "canary"].includes(import.meta.env["VITE_WORKS_RELEASE_STAGE"] ?? "") &&
-    import.meta.env["VITE_CONVERSATION_TREE"] === "true"
-  );
+  return import.meta.env["VITE_CONVERSATION_TREE"] !== "false"; // menyala bawaan (Fase 12); "false" mematikan
 }
 
 export class TreeUnavailableError extends Error {}

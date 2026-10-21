@@ -12,7 +12,7 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 |---|---|---|
 | `main.py` | Perakit aplikasi FastAPI: membuat `app`, memasang router (`routers/*`), middleware (batas unggahan, CORS), lifespan penyapu, titik masuk `python main.py`. Tanpa logika endpoint | [architecture.md](architecture.md), [api-endpoints.md](api-endpoints.md) |
 | `app_logging.py` | `_log_exception_frames`: traceback tanpa pesan exception | [error-handling.md](error-handling.md) |
-| `routers/health.py` | Endpoint `GET /` dan `GET /health` (commit deploy + snapshot rollout + capability flag deep_research) | [api-endpoints.md](api-endpoints.md) |
+| `routers/health.py` | Endpoint `GET /` dan `GET /health` (status, commit build, mode tanda tangan URI; `blocked` bila DB lebih baru dari aplikasi) | [api-endpoints.md](api-endpoints.md) |
 | `routers/tts.py` | Endpoint `POST /api/tts` | [api-endpoints.md](api-endpoints.md) |
 | `routers/exports.py` | Endpoint `POST /api/export/document` dan `/api/export/table` + nama berkas/Content-Disposition | [api-endpoints.md](api-endpoints.md) |
 | `routers/files.py` | `GET /api/files/{path}`: sajikan `ai-generated/` dan `chat-uploads/` dari folder files lewat `chat_files.blob_path` (menolak traversal) | [api-endpoints.md](api-endpoints.md) |
@@ -30,7 +30,6 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 | `upload_limits.py` | Batas unggahan chat + batas body JSON non-chat (middleware ASGI) | [error-handling.md](error-handling.md) |
 | `stream_runtime.py` | Jembatan iterator sinkron → async dengan satu thread per stream | [architecture.md](architecture.md) |
 | `rollout.py` | Kohort canary/legacy per permintaan (ContextVar) | [rollout-runbook.md](rollout-runbook.md) |
-| `release_guard.py` | Pengunci tahap rilis produksi; tahap fondasi menahan canary/protokol dan seluruh opt-in berisiko walau environment hosting lama aktif | [environment.md](environment.md), [deployment.md](deployment.md), [rollout-runbook.md](rollout-runbook.md) |
 
 ## Routing, konteks, RAG
 | Modul | Peran | Dokumen |
@@ -195,19 +194,13 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 | `memory_routes.py` | API memori preferensi (lihat/ubah/hapus/undo) | [account-memory.md](account-memory.md) |
 # Phase 292
 
-| `tree_mode.py` | Flag `AI_CONVERSATION_TREE` + probe kapabilitas DB sekali per proses, fail-closed ke jalur linear | [conversation.md](conversation.md), [environment.md](environment.md) |
+| `tree_mode.py` | Flag `AI_CONVERSATION_TREE` (menyala bawaan sejak Fase 12; `off` = jalur linear) | [conversation.md](conversation.md), [environment.md](environment.md) |
 | `side_chat.py` | Side Chat /btw: riwayat, heuristik pengalihan ke main chat, validasi dan penyimpanan pin | [api-endpoints.md](api-endpoints.md) |
 | `routers/side_chat.py` | Endpoint pin Side Chat (`GET/PUT/DELETE /api/conversations/{id}/side-chat`) | [api-endpoints.md](api-endpoints.md) |
 | `routers/conversation_tree.py` | Endpoint aktivasi cabang dan fork jalur pesan | [api-endpoints.md](api-endpoints.md) |
 
 # Phase 294 — Riset Mendalam B
 
-| `research/jobs.py` | Repositori `research_jobs`: claim/heartbeat/checkpoint/finish RPC berpagar, pembacaan milik pengguna, discovery terbatas owner+conversation, dan fail-closed bila DB/RPC gagal | [research.md](research.md), [database.md](database.md) |
-| `research/worker.py` | Worker latar opt-in: klaim lease, heartbeat, checkpoint tahap, restart, cancel, dan penghentian saat fence kalah | [research.md](research.md), [architecture.md](architecture.md) |
-| `research/budget.py` | Anggaran deterministik sub-pertanyaan, pencarian, fetch, provider call, dan waktu | [research.md](research.md), [capacity.md](capacity.md) |
-| `research/stages.py` | Tahap durable Phase 294: plan JSON Gemini, pencarian/ranking, pembacaan halaman, catatan passage, rekonsiliasi, sintesis, gate provenance, dan persistensi idempoten | [research.md](research.md), [web-search-citations.md](web-search-citations.md) |
-| `research/page_reader.py` | Pembaca halaman publik ber-transport injektabel, validasi SSRF setiap redirect, DNS pinning, batas ukuran/jenis konten | [research.md](research.md), [security-model.md](security-model.md) |
-| `routers/research.py` | Endpoint buat, discovery owner+conversation, status, SSE metadata UI, dan batal job riset; 404 ketika `AI_DEEP_RESEARCH=off` | [api-endpoints.md](api-endpoints.md), [research.md](research.md) |
 
 ## QA hook diagram (Phase 281C-DIAGRAM-QA)
 

@@ -9,9 +9,9 @@ const listeners = new Set<() => void>();
 
 const FAVICON_SIZE = 32;
 
-/** Aplikasi desktop tidak meminta favicon ke luar (CSP memblokir gambar web dan permintaan itu membocorkan domain); tampil inisial domain. */
+/** Works tidak meminta favicon ke layanan luar (membocorkan domain yang dibaca); selalu tampil inisial domain. */
 export function faviconsAvailable(): boolean {
-  return typeof window === "undefined" || !window.works?.desktop;
+  return false;
 }
 
 /** Huruf pertama domain (tanpa "www.") untuk lencana pengganti favicon. */

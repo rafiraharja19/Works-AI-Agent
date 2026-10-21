@@ -796,14 +796,6 @@ def model_errors(model: dict) -> list[str]:
 
 
 # Pembungkus tunggal (galat pertama atau None) untuk pemanggil/tes lama.
-def latex_marker_error(model: dict) -> Optional[str]:
-    return next(iter(latex_marker_errors(model)), None)
-
-
-def hardcoded_input_error(model: dict) -> Optional[str]:
-    return next(iter(hardcoded_input_errors(model)), None)
-
-
 def percent_error(model: dict) -> Optional[str]:
     return next(iter(percent_errors(model)), None)
 

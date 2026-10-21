@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { changeLevel, continueList, indentOnDetect, type ListEdit } from "@/lib/composer-list";
 import { Link } from "@tanstack/react-router";
-import { Mic, Plus, Send, Square, Telescope, X } from "lucide-react";
+import { Mic, Plus, Send, Square } from "lucide-react";
 import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n";
 import { useShortcut } from "@/hooks/use-shortcut";
@@ -13,9 +13,7 @@ import {
   type ComposerEditorHandle,
 } from "@/components/composer-editor";
 import { ComposerAttachmentTile } from "@/components/chat-attachment-tile";
-import { researchLabels } from "@/lib/research/labels";
 import { AttachMenu } from "@/components/files/attach-menu";
-import { researchModeState } from "@/lib/files/attach-modes";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import {
   artifactDraftAction,
@@ -56,11 +54,6 @@ export function ChatComposer({
   onSend,
   variant = "chat",
   placeholder,
-  researchAvailable = false,
-  researchSelected = false,
-  researchDisabled = false,
-  onResearchToggle,
-  researchJobId,
   onSideChat,
 }: {
   pending?: boolean;
@@ -73,22 +66,10 @@ export function ChatComposer({
   onSend: (text: string) => Promise<boolean>;
   variant?: "chat" | "landing";
   placeholder?: string;
-  researchAvailable?: boolean;
-  researchSelected?: boolean;
-  researchDisabled?: boolean;
-  onResearchToggle?: (selected: boolean) => void;
-  researchJobId?: string | null;
   /** Phase 308: perintah slash `/btw` (membuka Side Chat); tanpa prop ini perintahnya tidak muncul. */
   onSideChat?: () => void;
 }) {
   const { t, lang } = useI18n();
-  const researchText = researchLabels(lang);
-  const researchMode = researchModeState({
-    available: researchAvailable,
-    selected: researchSelected,
-    disabled: researchDisabled,
-    streaming,
-  });
   const [input, setInput] = useState("");
   const [listening, setListening] = useState(false);
   const [keyboardInset, setKeyboardInset] = useState(0);
@@ -120,16 +101,6 @@ export function ChatComposer({
   const draftScope = getChatDraftScope();
   const inputRef = useRef(input);
   inputRef.current = input;
-  const researchDraftRef = useRef<{ text: string; scope: string } | null>(null);
-  useEffect(() => {
-    const draft = researchDraftRef.current;
-    if (!researchJobId || !draft || draft.scope !== getChatDraftScope()) return;
-    if (inputRef.current.trim() === draft.text) {
-      inputRef.current = "";
-      setInput("");
-    }
-    researchDraftRef.current = null;
-  }, [researchJobId]);
   const [suggestion, setSuggestion] = useState<ArtifactDraft | null>(null);
   const [artifactHint, setArtifactHint] = useState(false);
   const insertedArtifactDraft = useRef<ArtifactDraft | null>(null);
@@ -215,18 +186,12 @@ export function ChatComposer({
     const value = input.trim();
     if (awaitingAnswer || streaming || (!value && !attachments.length) || blocked || compressing)
       return;
-    if (researchSelected) {
-      const scope = getChatDraftScope();
-      researchDraftRef.current = { text: value, scope };
-      const accepted = await onSend(value);
-      if (!accepted || scope !== getChatDraftScope() || inputRef.current.trim() !== value) return;
-    }
     setInput("");
     inputRef.current = "";
     insertedArtifactDraft.current = null;
     setArtifactHint(false);
     setShowSlashMenu(false);
-    if (!researchSelected) await onSend(value);
+    await onSend(value);
   };
   const handleChange = ({ value, caret, typedSpace }: ComposerChange) => {
     const detected = typedSpace ? indentOnDetect(value, caret) : null;
@@ -455,27 +420,6 @@ export function ChatComposer({
             {t("bot.artifactDraftHint")}
           </p>
         )}
-        {researchSelected && (
-          <div className="mb-2 px-1">
-            <button
-              type="button"
-              onClick={() => onResearchToggle?.(false)}
-              disabled={!researchMode.removable}
-              aria-label={researchText.chipRemove}
-              title={researchDisabled ? researchText.textOnly : researchText.modeHint}
-              className="min-h-9 inline-flex items-center gap-2 rounded-lg border border-accent bg-accent/10 px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50"
-            >
-              <Telescope className="size-4" aria-hidden />
-              {researchText.toggle}
-              <X className="size-4" aria-hidden />
-            </button>
-          </div>
-        )}
-        {researchSelected && researchDisabled && (
-          <p role="status" className="mb-1 px-1 text-xs text-composer-muted">
-            {researchText.textOnly}
-          </p>
-        )}
         <form
           onSubmit={(event) => {
             event.preventDefault();
@@ -490,21 +434,6 @@ export function ChatComposer({
             disabled={awaitingAnswer}
             label={t("bot.attach")}
             describedBy="attachment-help"
-            modes={
-              researchMode.visible
-                ? [
-                    {
-                      id: "deep-research",
-                      label: researchText.toggle,
-                      hint: researchText.modeHint,
-                      icon: Telescope,
-                      checked: researchMode.checked,
-                      disabled: researchMode.disabled,
-                      onToggle: (next) => onResearchToggle?.(next),
-                    },
-                  ]
-                : undefined
-            }
             modeSectionLabel={t("bot.attachModeSection")}
             title={t("bot.attachHelp", {
               max: MAX_PROCESS_FILE_BYTES / MB,
@@ -558,7 +487,7 @@ export function ChatComposer({
           ) : (
             <button
               type="submit"
-              disabled={!canSubmit || (researchSelected && researchDisabled)}
+              disabled={!canSubmit}
               aria-label={t("bot.send")}
               title={blocked ? t("bot.sendBlocked") : undefined}
               className="flex size-10 shrink-0 items-center justify-center rounded-full bg-send text-send-foreground transition-colors hover:bg-send/90 disabled:cursor-not-allowed disabled:bg-composer-foreground/10 disabled:text-composer-muted"

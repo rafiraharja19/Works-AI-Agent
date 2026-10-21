@@ -76,8 +76,3 @@ def ensure_egress(runner: Optional[Runner] = None, proxy_dir: Path = PROXY_DIR) 
         raise EgressError("Alamat proxy di jaringan internal tidak ditemukan.")
     return f"http://{address}:{PROXY_PORT}"
 
-
-def stop_egress(runner: Optional[Runner] = None) -> None:
-    run = runner or _default_runner
-    _docker(run, "rm", "-f", PROXY_NAME, check=False)
-    _docker(run, "network", "rm", INTERNAL_NETWORK, EGRESS_NETWORK, check=False)
