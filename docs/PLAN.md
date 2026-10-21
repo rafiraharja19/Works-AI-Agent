@@ -207,7 +207,7 @@ Catatan: tidak perlu `pyproject.toml`; dependensi tetap di `requirements.lock` (
 
 ## Fase 9: Pengembangan mandiri
 Seluruh spesifikasi, alur, flag CLI, dan gerbang ada di [design/self-improvement.md](design/self-improvement.md). **Tidak termasuk:** agent mengubah supervisor.
-**Fase kecil (keputusan pemilik 2026-10-21; rincian dan gerbang di [design/self-improvement.md](design/self-improvement.md) bagian 10):** 9.0 audit → 9.1 image dan kontainer penilai → 9.2 supervisor dasar → 9.3 gerbang deterministik → 9.4 penilai Claude → 9.5 skill otomatis → 9.6 tool MCP di kontainer → 9.7 fixer → 9.8 pembaruan inti (opsional). Kredensial awal: token langganan (`claude setup-token`), dibatasi (5 menit, 1 sekaligus, 20 per hari, 3 putaran); jalur API key tersedia. **Status:** 9.0 sedang dikerjakan.
+**Fase kecil (keputusan pemilik 2026-10-21; rincian dan gerbang di [design/self-improvement.md](design/self-improvement.md) bagian 10):** 9.0 audit → 9.1 image dan kontainer penilai → 9.2 supervisor dasar → 9.3 gerbang deterministik → 9.4 penilai Claude → 9.5 skill otomatis → 9.6 tool MCP di kontainer → 9.7 fixer → 9.8 pembaruan inti (opsional). Kredensial awal: token langganan (`claude setup-token`), dibatasi (5 menit, 1 sekaligus, 20 per hari, 3 putaran); jalur API key tersedia. **Status:** 9.0 selesai (audit nyata; hasil di bagian 10 dokumen desain); berikutnya 9.1.
 
 ## Fase 10: Telegram dan Tailscale
 **Baca:** [ARCHITECTURE.md](ARCHITECTURE.md) bagian 4–5.
