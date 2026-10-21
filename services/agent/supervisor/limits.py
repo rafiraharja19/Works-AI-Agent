@@ -92,3 +92,36 @@ class LimitedJudge:
             detail={"ok": result.ok, "error": result.error, "cost_usd": result.cost_usd, "duration_s": round(result.duration_s, 1)}, actor="system",
         )
         return result
+
+
+def record_fix(result: Any, detail: Optional[str] = None) -> None:
+    """Panggilan fixer dihitung pada batas harian yang sama dengan penilai (``kind='judge'``, ``verdict='fix'``)."""
+    db.execute(
+        "INSERT INTO judge_usage (kind, verdict, ok, cost_usd, duration_s, detail) VALUES ('judge', 'fix', ?, ?, ?, ?)",
+        (1 if result.ok else 0, result.cost_usd, result.duration_s, (detail or result.error or "")[:300] or None),
+    )
+    if not result.ok and result.error and PLAN_LIMIT_PATTERN.search(result.error):
+        db.execute("INSERT INTO judge_usage (kind, ok, detail) VALUES ('plan_limit', 0, ?)", (result.error[:300],))
+
+
+class LimitedFixer:
+    """Fixer dengan batas harian dan jeda yang sama dengan penilai; satu-satunya pintu yang dipakai pipeline supervisor."""
+
+    def __init__(self, runner: Optional[Any] = None) -> None:
+        if runner is None:
+            from supervisor import fixer_runner
+
+            runner = fixer_runner.FixerRunner()
+        self.runner = runner
+
+    def fix(self, candidate_dir: Path, findings: Any, task: str, *, subject: str = "") -> Any:
+        if run_context.current().task_id is not None:
+            raise PermissionError("Agent tidak boleh memanggil fixer langsung.")
+        check()
+        result = self.runner.fix(candidate_dir, findings, task)
+        record_fix(result)
+        audit.record(
+            "fixer", "admin", "approved" if result.ok and not result.unfixable else "denied", summary=f"perbaikan {subject or 'kandidat'}",
+            detail={"ok": result.ok, "unfixable": result.unfixable, "error": result.error, "cost_usd": result.cost_usd, "duration_s": round(result.duration_s, 1)}, actor="system",
+        )
+        return result
