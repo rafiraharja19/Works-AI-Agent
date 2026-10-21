@@ -6,6 +6,7 @@
  */
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
+import http from "node:http";
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
@@ -28,7 +29,9 @@ if (!existsSync(join(uiDist, "index.html"))) {
 const dataDir = mkdtempSync(join(tmpdir(), "works-e2e-"));
 const debugPort = 19000 + Math.floor(Math.random() * 900);
 const notifyLog = join(dataDir, "notifications.log");
-const env = { ...process.env, WORKS_DATA_DIR: dataDir, WORKS_DEBUG_PORT: String(debugPort), WORKS_TEST_NOTIFY_LOG: notifyLog };
+const remotePort = 20000 + Math.floor(Math.random() * 900);
+const REMOTE_HOST = "laptop.test-net.ts.net";
+const env = { ...process.env, WORKS_DATA_DIR: dataDir, WORKS_DEBUG_PORT: String(debugPort), WORKS_TEST_NOTIFY_LOG: notifyLog, WORKS_REMOTE_PORT: String(remotePort) };
 delete env.ELECTRON_RUN_AS_NODE;
 if (!env.WORKS_PYTHON) {
   const candidates = [join(repoRoot, "services", "agent", ".venv", "Scripts", "python.exe"), "D:/VSCode/Works-AI-Agent/services/agent/.venv/Scripts/python.exe"];
@@ -88,6 +91,19 @@ function closeWindowLikeX() {
   ].join(" ");
   const output = execFileSync("powershell", ["-NoProfile", "-Command", "Add-Type '" + csharp + "'; [W]::Close(" + electron.pid + ")"], { stdio: "pipe" }).toString().trim();
   assert.ok(Number(output) >= 1, "jendela Electron tidak ditemukan untuk ditutup: " + JSON.stringify(output));
+}
+
+/** Permintaan ke listener remote dengan header Host tailnet (Node fetch tidak mengizinkan mengubah Host). */
+function remoteRequest(method, path, { headers = {}, body } = {}) {
+  return new Promise((resolveRequest, reject) => {
+    const request = http.request({ host: "127.0.0.1", port: remotePort, method, path, headers: { Host: REMOTE_HOST, ...headers } }, (response) => {
+      const chunks = [];
+      response.on("data", (chunk) => chunks.push(chunk));
+      response.on("end", () => resolveRequest({ status: response.statusCode, headers: response.headers, text: Buffer.concat(chunks).toString("utf8") }));
+    });
+    request.on("error", reject);
+    request.end(body);
+  });
 }
 
 function backendPid(dir) {
@@ -208,6 +224,36 @@ try {
     assert.equal(created.run, 202);
     const line = await waitFor(() => (existsSync(notifyLog) ? readFileSync(notifyLog, "utf8").split(/\r?\n/).find((entry) => entry.includes("Uji notifikasi")) : null), { timeout: 60_000, label: "notifikasi OS" });
     assert.match(JSON.parse(line).title, /Uji notifikasi/);
+  });
+
+  await step("akses jarak jauh: pairing perangkat, rute chat terbuka, pengaturan dan rahasia tertutup, UI dilayani ber-CSP", async () => {
+    const view = await page.evaluate(`(async () => {
+      const headers = { Authorization: 'Bearer ' + window.works.token, 'Content-Type': 'application/json' };
+      const put = await fetch(window.works.apiBase + '/api/remote', { method: 'PUT', headers, body: JSON.stringify({ remote_hostname: ${JSON.stringify(REMOTE_HOST)}, remote_enabled: true }) }).then((r) => r.json());
+      const pairing = await fetch(window.works.apiBase + '/api/remote/pairing', { method: 'POST', headers }).then((r) => r.json());
+      return { listener: put.listener, url: pairing.url };
+    })()`);
+    assert.equal(view.listener.running, true, JSON.stringify(view.listener));
+    const code = new URL(view.url.replace("/#/", "/")).searchParams.get("code");
+    assert.ok(code && code.length >= 20);
+    const jsonHeaders = { "Content-Type": "application/json" };
+    const paired = await remoteRequest("POST", "/api/remote/pair", { headers: jsonHeaders, body: JSON.stringify({ code, name: "e2e" }) });
+    assert.equal(paired.status, 200, paired.text);
+    const token = JSON.parse(paired.text).token;
+    const auth = { Authorization: "Bearer " + token };
+    assert.equal((await remoteRequest("POST", "/api/remote/pair", { headers: jsonHeaders, body: JSON.stringify({ code, name: "ulang" }) })).status, 401); // kode sekali pakai
+    assert.equal((await remoteRequest("GET", "/api/conversations", { headers: auth })).status, 200);
+    assert.equal((await remoteRequest("GET", "/api/secrets", { headers: auth })).status, 403);
+    assert.equal((await remoteRequest("PUT", "/api/remote", { headers: { ...auth, ...jsonHeaders }, body: "{}" })).status, 403);
+    assert.equal((await remoteRequest("GET", "/api/conversations")).status, 401);
+    assert.equal((await remoteRequest("GET", "/api/conversations", { headers: { Host: "evil.example.com", ...auth } })).status, 403);
+    assert.equal((await remoteRequest("GET", "/api/conversations", { headers: { ...auth, "Tailscale-Funnel-Request": "?1" } })).status, 403);
+    const ui = await remoteRequest("GET", "/");
+    assert.equal(ui.status, 200);
+    assert.match(ui.headers["content-security-policy"], /script-src 'self' 'wasm-unsafe-eval'/);
+    assert.equal(await page.evaluate(`fetch(window.works.apiBase + '/api/remote/devices/x', { method: 'DELETE', headers: { Authorization: 'Bearer ' + window.works.token } }).then((r) => r.status)`), 404); // desktop tetap bisa mengelola
+    await page.evaluate(`fetch(window.works.apiBase + '/api/remote', { method: 'PUT', headers: { Authorization: 'Bearer ' + window.works.token, 'Content-Type': 'application/json' }, body: JSON.stringify({ remote_enabled: false }) })`);
+    await waitFor(() => remoteRequest("GET", "/health").then(() => false, () => true), { timeout: 15_000, label: "listener remote mati" });
   });
 
   await step("navigasi keluar diblokir dan window.open tidak membuka jendela baru", async () => {

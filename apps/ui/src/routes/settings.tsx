@@ -4,6 +4,7 @@ import { DataSection } from "@/components/settings/data-section";
 import { DesktopSection, desktopAvailable } from "@/components/settings/desktop-section";
 import { KeysSection } from "@/components/settings/keys-section";
 import { ProvidersSection } from "@/components/settings/providers-section";
+import { RemoteSection } from "@/components/settings/remote-section";
 import { SubagentsSection } from "@/components/settings/subagents-section";
 import { cn } from "@/lib/utils";
 
@@ -14,6 +15,7 @@ const SECTIONS = [
   { id: "subagents", label: "Subagents", component: SubagentsSection },
   { id: "data", label: "Budget & backups", component: DataSection },
   { id: "desktop", label: "Desktop", component: DesktopSection },
+  { id: "remote", label: "Remote", component: RemoteSection },
 ] as const;
 
 type SectionId = (typeof SECTIONS)[number]["id"];
@@ -28,8 +30,8 @@ export const Route = createFileRoute("/settings")({
 function SettingsPage() {
   const { section } = Route.useSearch();
   const navigate = useNavigate({ from: "/settings" });
-  // Tab "Desktop" hanya ada di aplikasi desktop (jembatan Electron).
-  const sections = SECTIONS.filter((item) => item.id !== "desktop" || desktopAvailable());
+  // Tab "Desktop" dan "Remote" hanya ada di aplikasi desktop (jembatan Electron).
+  const sections = SECTIONS.filter((item) => (item.id !== "desktop" && item.id !== "remote") || desktopAvailable());
   const active = sections.find((item) => item.id === section) ?? sections[0];
   const Active = active.component;
 

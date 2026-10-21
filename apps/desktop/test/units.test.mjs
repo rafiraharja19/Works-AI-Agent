@@ -213,3 +213,11 @@ test("notifikasi: watcher mengirim notifikasi baru, mengikuti id terakhir, dan m
   assert.equal(urls[0], `${ORIGIN}/api/notifications/stream?after=2`);
   assert.equal(urls[2], `${ORIGIN}/api/notifications/stream?after=3`); // lanjut dari id terakhir, bukan dari awal
 });
+
+test("keep-awake: laptop dijaga bangun hanya selama jalan masuk jarak jauh benar-benar menyala", async () => {
+  const { needsKeepAwake } = await import("../src/keep-awake.mjs");
+  assert.equal(needsKeepAwake({ enabled: true, listener: { running: true } }, { enabled: false, running: false }), true);
+  assert.equal(needsKeepAwake({ enabled: false, listener: { running: false } }, { enabled: true, running: true }), true);
+  assert.equal(needsKeepAwake({ enabled: true, listener: { running: false } }, { enabled: true, running: false }), false); // menyala di pengaturan tetapi belum terhubung
+  assert.equal(needsKeepAwake(null, undefined), false);
+});
