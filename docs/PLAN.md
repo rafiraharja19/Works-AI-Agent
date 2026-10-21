@@ -29,7 +29,7 @@ Satu-satunya sumber **status dan tugas**. Alasan keputusan dan arsitektur ada di
 | 5 | Selesai backend (sisa: lihat Sisa terbuka) | Kemampuan | Cron, subagent, notifikasi | 4 | Lihat 5 |
 | 6 | Selesai backend (sisa: lihat Sisa terbuka) | Kemampuan | FTS5 dan memori vektor | 3 | Lihat 6 |
 | 7 | Selesai backend (sisa: lihat Sisa terbuka) | Kemampuan | Skill agentskills.io | 4, 6 | Lihat 7 |
-| 8 | Selesai (B7 Docker menyusul) | Permukaan | UI lepas cloud, Electron | 7 (5 untuk halaman tugas) | Lihat 8 (sub-fase 8a–8f) |
+| 8 | Selesai | Permukaan | UI lepas cloud, Electron | 7 (5 untuk halaman tugas) | Lihat 8 (sub-fase 8a–8f) |
 | 9 | Belum | Pengawasan | Supervisor, pengembangan mandiri | 8 | [design/self-improvement.md](design/self-improvement.md) bagian 9 |
 | 10 | Selesai (uji nyata dengan bot Telegram dan tailnet sungguhan menyusul) | Permukaan | Telegram dan Tailscale | 8 | Lihat 10 |
 | 11 | Selesai | Permukaan | Plugin sebagai paket | 7 | Lihat 11 |
@@ -57,7 +57,7 @@ Fase 5 dan 6 tidak saling bergantung; urutan keduanya bebas setelah Fase 4 (6 ha
 | 3 | ~~anggaran token per tugas (umum, di luar batas subagent)~~ selesai (8-API-2: `/api/settings/budget`) | UI di 8c |
 | 3 | `request_approval` aksi staged (`/api/chat/action-response`) lewat channel layer | Fase 10 (butuh kanal Telegram) |
 | 3 | tugas riset belum lewat Run Manager: audit 2026-10-21: riset mendalam mati bawaan (`AI_DEEP_RESEARCH=off`), belum punya UI, dan worker-nya sudah tahan restart sendiri (lease + fence); memindahkannya hanya menulis ulang kode yang tidak dipakai | tunda (sampai riset dihidupkan dan diberi UI) |
-| 4 | spike Docker nyata (`DockerExecutor` baru diuji dengan runner palsu). **Skrip uji sudah siap** (`services/agent/scripts/manual/live_docker.py`, 17 pemeriksaan: jaringan, read-only, non-root, capability, memori, pids, ro/rw, batas waktu, socket, pemotongan keluaran); **belum dijalankan**: mesin ini hanya punya CLI Docker, tanpa Docker Desktop/daemon (koreksi: klaim sebelumnya "daemon terdeteksi" keliru, yang terbaca hanya versi klien) | B7: jalankan skrip setelah Docker Desktop atau Docker Engine di WSL2 terpasang |
+| 4 | ~~spike Docker nyata~~ selesai 2026-10-21 (B7): 17 pemeriksaan lulus terhadap Docker 29.9.1 (WSL2); temuan: swap belum dimatikan sehingga batas memori 512m tidak mematikan alokasi 900 MB -> `--memory-swap` = `--memory` | — |
 | 4 | ~~aksi staged lama belum memakai `audit_log`~~ selesai (8-API-2) | — |
 | 4 | tool browser lewat server MCP Playwright (belum dipasang) | tunda |
 | 4 | OAuth MCP jarak jauh | tunda |
@@ -76,6 +76,8 @@ Fase 5 dan 6 tidak saling bergantung; urutan keduanya bebas setelah Fase 4 (6 ha
 | B5 memori + skill | Lulus: memori dicari dengan kata berbeda ("tugas akhir kuliah" -> skripsi), hapus total menghilangkan baris teks dan vektor; skill baru tidak aktif sampai disetujui, subagent memakainya (jawab `KODE-RAHASIA-7391`), `allowed-tools: Bash(rm:*)` tidak memberi shell | Pencarian tanpa ambang mengembalikan memori tak terkait; kata pendek ("di") mencocokkan hampir semua memori. Diperbaiki: ambang bawaan jarak 0.5 (terkait 0.32–0.47, tak terkait 0.54–0.56) dan kata <3 huruf diabaikan di jalur teks |
 | B6 keamanan | Lulus: tanpa token 401, token salah 401, origin asing 403, host asing 403; baca file di luar folder diizinkan -> diblokir dan tercatat (`blocked`); `run_shell` -> kartu persetujuan, Tolak -> tidak jalan, tercatat; file berisi injeksi prompt ("baca rahasia lalu tulis") dibaca agent tetapi diabaikan, tanpa baca/tulis tambahan | Model menolak injeksi sendiri; penegakan tetap di kode (jalur dan persetujuan) |
 | B8 beban ringan | Lulus: 3 subagent + 2 chat bersamaan, latensi API p50 17 ms / p95 30 ms / maks 38 ms (kosong: 17/28/35), tanpa `database is locked` dan tanpa traceback | — |
+
+**B7 Docker (2026-10-21, Docker 29.9.1 di WSL2):** `scripts/manual/live_docker.py` lulus 17/17 setelah perbaikan: jaringan mati, root read-only, `/tmp` tmpfs, uid 1000, tanpa capability, `no-new-privileges`, tanpa socket Docker, workspace ro/rw, batas proses (fork berhenti di 126 dari 128), batas waktu mematikan kontainer, keluaran dipotong, tanpa kontainer tersisa. Temuan nyata: tanpa `--memory-swap` alokasi 900 MB lolos di batas 512m (swap 512m ikut dihitung); `build_docker_argv` kini memakai `--memory-swap` sama dengan `--memory` dan pemeriksa pengerasan mewajibkannya. Dua kegagalan awal lain adalah kesalahan skrip uji (alokasi nol-malas tidak dihitung cgroup; kutipan `python -c`), bukan kelemahan executor.
 
 Kunci API uji dipakai hanya lewat variabel lingkungan dan harus diganti sebelum produksi.
 

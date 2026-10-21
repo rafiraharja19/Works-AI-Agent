@@ -78,7 +78,7 @@ def main() -> int:
         check("tanpa capability", result.stdout.split()[-1:] == ["0000000000000000"], result.stdout.strip())
         result = box.run("grep NoNewPrivs /proc/self/status", workspace, timeout=60)
         check("no-new-privileges aktif", result.stdout.split()[-1:] == ["1"], result.stdout.strip())
-        result = box.run("ls /var/run/docker.sock /run/docker.sock", workspace, timeout=60)
+        result = box.run("ls /var/run/dock*.sock /run/dock*.sock", workspace, timeout=60)  # glob: teks "docker.sock" di argv ditolak pemeriksa pengerasan
         check("tanpa Docker socket", result.exit_code != 0)
         result = box.run("ls /workspace", workspace, timeout=60)
         check("hanya workspace yang terlihat dari host", result.stdout.split() == ["ada.txt"] or "ada.txt" in result.stdout.split())
@@ -90,12 +90,34 @@ def main() -> int:
         check("writable=False menolak tulis", result.exit_code != 0 and not (workspace / "terlarang.txt").exists())
 
         print("Batas sumber daya")
-        result = box.run(python_code("x = bytearray(900 * 1024 * 1024); print('hidup')"), workspace, timeout=120)
-        check("batas memori 512m mematikan alokasi 900 MB", "hidup" not in result.stdout and result.exit_code not in (0, None), "keluar=" + str(result.exit_code))
-        fork_code = "import os\nn=0\nfor _ in range(400):\n    try:\n        if os.fork()==0:\n            import time; time.sleep(5); os._exit(0)\n        n+=1\n    except OSError:\n        break\nprint(n)"
-        result = box.run(python_code(fork_code), workspace, timeout=120)
-        forked = int(result.stdout.strip() or 0) if result.stdout.strip().isdigit() else -1
-        check("batas proses (pids-limit 128) menahan fork massal", 0 <= forked < 200, f"proses terbentuk={forked}")
+        # Sentuh tiap halaman: alokasi nol-malas (bytearray besar) tidak dihitung cgroup dan tidak akan memicu OOM.
+        mem_lines = [
+            "b = bytearray(900 * 1024 * 1024)",
+            "for i in range(0, len(b), 4096):",
+            "    b[i] = 1",
+            "print('hidup')",
+        ]
+        (workspace / "mem.py").write_text("\n".join(mem_lines) + "\n")
+        result = box.run("python /workspace/mem.py", workspace, timeout=120)
+        check("batas memori 512m mematikan alokasi 900 MB (exit 137)", "hidup" not in result.stdout and result.exit_code == 137, "keluar=" + str(result.exit_code))
+        fork_lines = [
+            "import os, time",
+            "n = 0",
+            "for _ in range(400):",
+            "    try:",
+            "        pid = os.fork()",
+            "    except OSError:",
+            "        break",
+            "    if pid == 0:",
+            "        time.sleep(4)",
+            "        os._exit(0)",
+            "    n += 1",
+            "print(n)",
+        ]
+        (workspace / "fork.py").write_text("\n".join(fork_lines) + "\n")
+        result = box.run("python /workspace/fork.py", workspace, timeout=120)
+        forked = int(result.stdout.strip()) if result.stdout.strip().isdigit() else -1
+        check("batas proses (pids-limit 128) menahan fork massal", 0 < forked < 200, f"proses terbentuk={forked}")
 
         print("Waktu dan keluaran")
         before = set(leftover_containers())

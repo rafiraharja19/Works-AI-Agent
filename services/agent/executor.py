@@ -131,7 +131,7 @@ class HostExecutor(Executor):
 
 DEFAULT_IMAGE = "python:3.12-slim"
 FORBIDDEN_DOCKER_ARGS = ("--privileged", "docker.sock", "--pid=host", "--net=host", "--network=host", "--ipc=host", "--cap-add", "--device")
-REQUIRED_DOCKER_ARGS = ("--rm", "--read-only", "--cap-drop", "ALL", "no-new-privileges", "--pids-limit", "--memory", "--cpus", "--user")
+REQUIRED_DOCKER_ARGS = ("--rm", "--read-only", "--cap-drop", "ALL", "no-new-privileges", "--pids-limit", "--memory", "--memory-swap", "--cpus", "--user")
 
 Runner = Callable[[Sequence[str], float], subprocess.CompletedProcess]
 
@@ -140,7 +140,8 @@ def _default_runner(argv: Sequence[str], timeout: float) -> subprocess.Completed
     return subprocess.run(list(argv), capture_output=True, timeout=timeout)
 
 
-def docker_available(runner: Runner = _default_runner) -> bool:
+def docker_available(runner: Optional[Runner] = None) -> bool:
+    runner = runner or _default_runner
     if shutil.which("docker") is None:
         return False
     try:
@@ -164,7 +165,7 @@ def build_docker_argv(
     argv = [
         "docker", "run", "--rm", "--name", container,
         "--read-only", "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
-        "--pids-limit", str(pids), "--memory", memory, "--cpus", cpus,
+        "--pids-limit", str(pids), "--memory", memory, "--memory-swap", memory, "--cpus", cpus,  # swap = memori: tanpa ini 512m + 512m swap lolos (B7)
         "--user", "1000:1000", "--tmpfs", "/tmp:rw,size=64m",
         "-v", f"{workspace}:/workspace:{'rw' if writable else 'ro'}", "-w", "/workspace",
     ]
@@ -186,8 +187,13 @@ def hardening_problems(argv: Sequence[str]) -> list[str]:
 class DockerExecutor(Executor):
     name = "docker"
 
-    def __init__(self, image: str = DEFAULT_IMAGE, network: bool = False, runner: Runner = _default_runner) -> None:
-        self.image, self.network, self._runner = image, network, runner
+    def __init__(self, image: str = DEFAULT_IMAGE, network: bool = False, runner: Optional[Runner] = None) -> None:
+        self.image, self.network, self._injected_runner = image, network, runner
+
+    @property
+    def _runner(self) -> Runner:
+        # Dicari saat dipanggil (bukan diikat saat definisi) supaya tes yang mengganti ``_default_runner`` benar-benar berlaku, dengan atau tanpa daemon.
+        return self._injected_runner or _default_runner
 
     def run(self, command: str, cwd: Path, *, timeout: Optional[float] = None, max_output: int = MAX_OUTPUT_BYTES, writable: bool = True) -> ExecResult:
         limit = clamp_timeout(timeout)
