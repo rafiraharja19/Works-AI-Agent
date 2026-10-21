@@ -30,7 +30,6 @@ HOST_RE = re.compile(r"^(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z
 ENV_RE = re.compile(r"^[A-Z][A-Z0-9_]{0,63}$")
 INTERNAL_SUFFIXES = (".local", ".internal", ".localhost", ".lan", ".home", ".corp")
 MANIFEST_KEYS = {"name", "description", "entry", "functions", "network", "mounts", "env", "cpu", "memory_mb", "timeout_seconds"}
-STDLIB_ONLY = True  # 9.6a: uji berjalan di image python polos; dependensi pihak ketiga baru didukung di 9.6b (image per tool)
 FUNCTION_NAME_RE = re.compile(r"^[a-z][a-z0-9_]{0,63}$")
 CALLABLE_RE = re.compile(r"^([a-z_][a-z0-9_]*):([A-Za-z_][A-Za-z0-9_]*)$")
 MAX_FUNCTIONS = 10
@@ -398,18 +397,19 @@ def gate_tests(root: Path) -> GateResult:
 
 
 def gate_dependencies(root: Path, manifest: dict[str, Any]) -> GateResult:
+    """Pustaka pihak ketiga hanya lewat ``requirements.txt`` (``paket==versi``); supervisor membangun kunci hash dan memeriksa lisensi dari metadata (``deps_build``)."""
+    from supervisor import deps_build
+
     _findings, third_party = analyze_python(root, manifest)
-    lock = root / "requirements.lock"
-    if not lock.is_file():
-        if not third_party:
-            return GateResult("dependencies", True, [])
-        note = "9.6a hanya mendukung pustaka standar" if STDLIB_ONLY else "requirements.lock wajib bila ada pustaka pihak ketiga"
-        return GateResult("dependencies", False, [f"{note} ({', '.join(sorted(third_party)[:6])})"])
-    items, problems = parse_lock(lock.read_text(encoding="utf-8"))
-    if STDLIB_ONLY and third_party:
-        problems.append("9.6a hanya mendukung pustaka standar (pustaka pihak ketiga: " + ", ".join(sorted(third_party)[:6]) + ")")
-    if not items and third_party:
-        problems.append("requirements.lock kosong padahal ada pustaka pihak ketiga")
+    problems: list[str] = []
+    if (root / "requirements.lock").is_file():
+        problems.append("requirements.lock tidak dipakai: tulis requirements.txt, kunci hash dibuat supervisor")
+    requirements = root / "requirements.txt"
+    if requirements.is_file():
+        _items, req_problems = deps_build.parse_requirements(requirements)
+        problems += req_problems
+    elif third_party:
+        problems.append("ada pustaka pihak ketiga (" + ", ".join(sorted(third_party)[:6]) + ") tetapi requirements.txt tidak ada")
     return _result("dependencies", problems)
 
 

@@ -147,30 +147,26 @@ class DependencyTests(Base):
             files["requirements.lock"] = lock
         return make_tool(self.root, manifest={"network": ["api.example.com"]}, files=files)
 
-    def test_9_6a_accepts_the_standard_library_only(self):
-        for lock in (None, LOCK_OK):
-            with self.subTest(lock=bool(lock)):
-                report = gates.run_static_gates(self.tool_with_requests(lock) if lock else self.tool_with_requests(), "tool")
-                result = next(r for r in report.results if r.name == "dependencies")
-                self.assertFalse(result.passed)
-                self.assertTrue(any("pustaka standar" in f for f in result.findings), result.findings)
-
-    @mock.patch.object(gates, "STDLIB_ONLY", False)
-    def test_third_party_needs_a_hashed_licensed_lock(self):
+    def test_third_party_imports_need_requirements_txt(self):
         self.assertIn("dependencies", self.failed(self.tool_with_requests())[1])
+
+    def test_valid_requirements_txt_is_accepted_and_the_agent_written_lock_is_not(self):
+        code = "import requests\nrequests.get('https://api.example.com')\n"
+        folder = make_tool(self.root / "ok", manifest={"network": ["api.example.com"]}, files={"server.py": code, "requirements.txt": "requests==2.32.3\n# komentar\n"})
+        self.assertEqual(self.failed(folder)[1], [])
+        self.assertIn("dependencies", self.failed(self.tool_with_requests(LOCK_OK))[1])  # kunci tulisan kandidat tidak dipercaya
+
+    def test_loose_pins_options_denied_and_too_many_packages_are_rejected(self):
         bad = {
-            "tanpa hash": "requests==2.32.3  # license: MIT\n",
-            "tanpa versi": "requests --hash=sha256:" + "a" * 64 + "  # license: MIT\n",
-            "rentang": "requests>=2 --hash=sha256:" + "a" * 64 + "  # license: MIT\n",
-            "lisensi tak dikenal": "requests==2.32.3 --hash=sha256:" + "a" * 64 + "  # license: GPL-3.0\n",
-            "tanpa lisensi": "requests==2.32.3 --hash=sha256:" + "a" * 64 + "\n",
-            "kosong": "# kosong\n",
+            "rentang": "requests>=2\n", "tanpa versi": "requests\n", "opsi": "--index-url https://evil.example.com/simple\nrequests==2.32.3\n",
+            "url": "requests @ https://evil.example.com/x.whl\n", "ditolak": "paramiko==3.4.0\n", "ganda": "requests==2.32.3\nrequests==2.32.2\n",
+            "terlalu banyak": "".join(f"pkg{n}==1.0\n" for n in range(6)),
         }
-        for label, lock in bad.items():
+        code = "import requests\nrequests.get('https://api.example.com')\n"
+        for label, text in bad.items():
             with self.subTest(label=label):
-                folder = make_tool(self.root / label.replace(" ", "_"), manifest={"network": ["api.example.com"]}, files={"server.py": "import requests\nrequests.get('https://api.example.com')\n", "requirements.lock": lock})
+                folder = make_tool(self.root / label.replace(" ", "_"), manifest={"network": ["api.example.com"]}, files={"server.py": code, "requirements.txt": text})
                 self.assertIn("dependencies", self.failed(folder)[1], label)
-        self.assertEqual(self.failed(self.tool_with_requests(LOCK_OK))[1], [])
 
     def test_continuation_lines_and_multiple_hashes(self):
         lock = "requests==2.32.3 \\\n    --hash=sha256:" + "a" * 64 + " \\\n    --hash=sha256:" + "b" * 64 + "  # license: MIT\n"

@@ -39,6 +39,7 @@ import json
 import sys
 
 sys.path.insert(0, "/workspace")
+sys.path.append("/mnt/deps")
 call = json.load(open("/workspace/_run/call.json", encoding="utf-8"))
 try:
     module_name, function_name = call["callable"].split(":")
@@ -76,6 +77,43 @@ def tools_dir() -> Path:
 
 def version_dir(name: str, version: int) -> Path:
     return tools_dir() / name / f"v{version}"
+
+
+def deps_root() -> Path:
+    return db.data_dir() / "tool-deps"
+
+
+def deps_version_dir(name: str, version: int) -> Path:
+    return deps_root() / name / f"v{version}"
+
+
+class DepsError(Exception):
+    pass
+
+
+def recorded_deps_hash(row: dict[str, Any]) -> Optional[str]:
+    """Hash ``site`` yang dicatat supervisor di tahap ``dependensi`` (hasil terbaru) pada registry; None = tool tanpa dependensi."""
+    detail = None
+    for test in db.rows("SELECT json_extract(value, '$.stage') AS stage, json_extract(value, '$.detail') AS detail FROM registry_versions, json_each(registry_versions.tests) WHERE name = ? AND version = ?", (row["name"], row["version"])):
+        if test["stage"] == "dependensi":
+            detail = test["detail"]
+    if detail and detail.startswith("hash="):
+        return detail[5:69]
+    return None
+
+
+def deps_site(row: dict[str, Any]) -> Optional[Path]:
+    """Folder ``site`` terverifikasi untuk versi aktif (None bila tanpa dependensi). ``DepsError`` bila ada yang tidak cocok dengan catatan registry."""
+    expected = recorded_deps_hash(row)
+    target = deps_version_dir(row["name"], row["version"])
+    if expected is None:
+        if target.exists():
+            raise DepsError("dependensi tersimpan padahal registry mencatat tanpa dependensi")
+        return None
+    site = target / "site"
+    if not site.is_dir() or skill_format.tree_hash(site) != expected:
+        raise DepsError("dependensi hilang atau berubah di luar persetujuan")
+    return site
 
 
 def _error(code: str, message: str) -> dict[str, Any]:
@@ -203,6 +241,11 @@ def run(name: str, function: str, args: dict[str, Any], executor: Any = None, ne
     if not stored.is_dir() or skill_format.tree_hash(stored) != row["content_hash"]:
         _audit(name, "blocked", "salinan tersimpan hilang atau berubah di luar persetujuan")
         return _error("tampered", "Isi tool tidak cocok dengan versi yang disetujui; tidak dijalankan.")
+    try:
+        site = deps_site(row)
+    except DepsError as exc:
+        _audit(name, "blocked", str(exc))
+        return _error("tampered", "Dependensi tool tidak cocok dengan versi yang disetujui; tidak dijalankan.")
     domains = manifest.get("network") or []
     values, missing = collect_env(name, manifest)
     if missing:
@@ -222,7 +265,7 @@ def run(name: str, function: str, args: dict[str, Any], executor: Any = None, ne
             # Jaringan hanya untuk domain di manifest: proxy allowlist + jaringan internal per panggilan, dibuang setelahnya.
             with (network_factory or tool_net.ToolNetwork)(domains) if domains else contextlib.nullcontext() as net:
                 runner = executor or host_executor.DockerExecutor(
-                    network=False, network_name=net.name if net else None, env={**(net.env if net else {}), **values} or None, mounts=mounts or None
+                    network=False, network_name=net.name if net else None, env={**(net.env if net else {}), **values} or None, mounts=([*(mounts or []), (site.resolve().as_posix(), "/mnt/deps", "ro")] if site else mounts) or None
                 )
                 result = runner.run(CALL_COMMAND, copy, timeout=_timeout(manifest), writable=False)
         except (host_executor.ExecutorError, tool_net.ToolNetError) as exc:

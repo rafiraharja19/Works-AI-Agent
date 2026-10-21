@@ -83,10 +83,11 @@ def evaluate(
 JUDGE_STAGE = "penilai"
 FUNCTION_STAGE = "uji-fungsi"
 INDEPENDENT_STAGE = "uji-independen"
+DEPS_STAGE = "dependensi"
 TOOL_STATIC = ("layout", "manifest", "code", "dependencies", "tests", "name", "secrets", "injection")
 SKILL_STATIC = ("layout", "skill", "name", "secrets", "injection")
 REQUIRED_STAGES = {
-    "tool": tuple(STATIC_STAGE_PREFIX + stage for stage in TOOL_STATIC) + (CONTAINER_STAGE, FUNCTION_STAGE, JUDGE_STAGE, INDEPENDENT_STAGE),
+    "tool": tuple(STATIC_STAGE_PREFIX + stage for stage in TOOL_STATIC) + (CONTAINER_STAGE, DEPS_STAGE, FUNCTION_STAGE, JUDGE_STAGE, INDEPENDENT_STAGE),
     "skill": tuple(STATIC_STAGE_PREFIX + stage for stage in SKILL_STATIC) + (JUDGE_STAGE,),
 }
 JUDGE_TASKS = {
@@ -116,6 +117,35 @@ def activate(name: str, version: int, kind: str, *, actor: str = "user") -> dict
     return registry.activate(name, version, actor=actor, required_stages=REQUIRED_STAGES[kind])
 
 
+def candidate_site(candidate_dir: Path) -> Optional[Path]:
+    """Folder ``site`` hasil bangunan dependensi untuk kandidat ini (saudara folder kandidat), atau None bila tanpa dependensi."""
+    site = Path(candidate_dir).parent / "deps" / "site"
+    return site if site.is_dir() else None
+
+
+def deps_stage(name: str, version: int, candidate_dir: Path, *, builder: Any = None) -> dict[str, Any]:
+    """Bangun dependensi pihak ketiga (bila ada ``requirements.txt``) dan catat tahap ``dependensi`` dengan hash hasil bangunan.
+
+    Gagal sungguhan (lisensi, paket terlarang, hash/versi tak cocok) -> ditolak; PyPI/Docker tak tersedia -> tetap kandidat, bisa diulang.
+    """
+    from supervisor import deps_build
+
+    row = registry.get_version(name, version)
+    if row is None or row["status"] != "kandidat":
+        raise registry.RegistryError("hanya kandidat terdaftar yang bisa dibangun dependensinya")
+    unmet = [stage for stage in REQUIRED_STAGES["tool"] if stage.startswith(STATIC_STAGE_PREFIX) and not _latest(row).get(stage)]
+    if unmet:
+        raise registry.RegistryError("gerbang belum lulus: " + ", ".join(unmet))
+    result = (builder or deps_build.build)(Path(candidate_dir), Path(candidate_dir).parent / "deps")
+    if result.retryable:
+        return {"status": "kandidat", "passed": False, "retryable": True, "findings": result.findings}
+    registry.record_test(name, version, DEPS_STAGE, result.passed, result.detail if result.passed else "; ".join(result.findings)[:1400])
+    if result.passed:
+        return {"status": "kandidat", "passed": True, "retryable": False}
+    registry.reject(name, version, "dependensi ditolak")
+    return {"status": "ditolak", "passed": False, "retryable": False, "findings": result.findings}
+
+
 def function_tests_stage(name: str, version: int, candidate_dir: Path, *, tester: Any = None) -> dict[str, Any]:
     """Tes tulisan agent di kontainer (tool). Gagal sungguhan -> ditolak; Docker tak tersedia -> tetap kandidat, bisa diulang."""
     from supervisor import tool_tests
@@ -127,7 +157,7 @@ def function_tests_stage(name: str, version: int, candidate_dir: Path, *, tester
     unmet = [stage for stage in gate_stages if not _latest(row).get(stage)]
     if unmet:
         raise registry.RegistryError("gerbang belum lulus: " + ", ".join(unmet))
-    result = tool_tests.run_unit_tests(Path(candidate_dir), executor=tester)
+    result = tool_tests.run_unit_tests(Path(candidate_dir), executor=tester, deps_dir=candidate_site(candidate_dir))
     registry.record_test(name, version, FUNCTION_STAGE, result.passed, "; ".join(result.findings)[:1400])
     if result.passed:
         return {"status": "kandidat", "passed": True, "retryable": False}
@@ -170,7 +200,7 @@ def judge_stage(name: str, version: int, candidate_dir: Path, kind: str, *, judg
         if kind == "tool":  # kasus uji independen tulisan penilai dijalankan supervisor di kontainer tanpa jaringan
             from supervisor import tool_tests
 
-            ran = tool_tests.run_independent_cases(Path(candidate_dir), row["manifest"], result.independent_cases, executor=tester)
+            ran = tool_tests.run_independent_cases(Path(candidate_dir), row["manifest"], result.independent_cases, executor=tester, deps_dir=candidate_site(candidate_dir))
             gate = ran["gate"]
             registry.record_test(name, version, INDEPENDENT_STAGE, gate.passed, "; ".join(gate.findings)[:1400])
             if not gate.passed:

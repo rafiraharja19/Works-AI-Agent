@@ -121,7 +121,7 @@ def _process_tool_delete(request: dict[str, Any]) -> dict[str, Any]:
     return _finish(request, "selesai", note=note)
 
 
-def _process_tool(request: dict[str, Any], judge: Any, container_gate: Any, tester: Any) -> dict[str, Any]:
+def _process_tool(request: dict[str, Any], judge: Any, container_gate: Any, tester: Any, builder: Any = None) -> dict[str, Any]:
     """Kandidat tool: gerbang + kontainer -> tes agent -> penilai -> kasus independen -> menunggu persetujuan pengguna (tool belum dijalankan di 9.6a)."""
     name, folder = request["name"], request.get("folder")
     if not folder or not Path(folder).is_dir():
@@ -146,6 +146,12 @@ def _process_tool(request: dict[str, Any], judge: Any, container_gate: Any, test
         if evaluated["retryable"]:
             return _wait(request, version, "Docker tidak tersedia")
         latest = {t["stage"]: t["passed"] for t in registry.get_version(name, version)["tests"]}
+    if not latest.get(pipeline.DEPS_STAGE):
+        built = pipeline.deps_stage(name, version, candidate, builder=builder)
+        if built["status"] == "ditolak":
+            return _finish(request, "ditolak", built.get("findings", []), "dependensi ditolak (lisensi, paket terlarang, atau versi tidak cocok)", registry_version=version)
+        if built["retryable"]:
+            return _wait(request, version, "PyPI atau Docker tidak tersedia")
     if not latest.get(pipeline.FUNCTION_STAGE):
         tested = pipeline.function_tests_stage(name, version, candidate, tester=tester)
         if tested["status"] == "ditolak":
@@ -175,7 +181,7 @@ def tool_link(name: str) -> Optional[dict[str, Any]]:
     return None
 
 
-def process_one(judge: Any = None, container_gate: Any = None, tester: Any = None) -> Optional[dict[str, Any]]:
+def process_one(judge: Any = None, container_gate: Any = None, tester: Any = None, builder: Any = None) -> Optional[dict[str, Any]]:
     """Proses satu permintaan tertua yang siap. Mengembalikan baris hasilnya atau None bila tidak ada."""
     request = requests_store.next_pending()
     if request is None:
@@ -186,7 +192,7 @@ def process_one(judge: Any = None, container_gate: Any = None, tester: Any = Non
         if request.get("item_kind") == "tool":
             if request["kind"] == "delete":
                 return _process_tool_delete(request)
-            return _process_tool(request, judge, container_gate, tester)
+            return _process_tool(request, judge, container_gate, tester, builder)
         if request["kind"] == "delete":
             return _process_delete(request)
         return _process_authoring(request, judge, container_gate)
