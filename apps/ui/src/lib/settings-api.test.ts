@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ApiError } from "./api";
-import { describeError } from "../components/settings/kit";
+import { describeError } from "../components/kit";
 import { parseEnvRefs } from "./settings-api";
 
 describe("parseEnvRefs", () => {
