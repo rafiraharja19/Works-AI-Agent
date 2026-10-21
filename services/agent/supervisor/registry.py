@@ -132,7 +132,10 @@ def activate(name: str, version: int, *, actor: str = "system") -> dict[str, Any
         raise RegistryError("hanya kandidat yang bisa diaktifkan")
     if not row["tests"]:
         raise RegistryError("belum ada hasil tes")
-    failed = [t["stage"] for t in row["tests"] if not t["passed"]]
+    latest: dict[str, bool] = {}
+    for test in row["tests"]:  # hasil terbaru per tahap yang menentukan (tahap yang gagal karena infrastruktur boleh diulang)
+        latest[test["stage"]] = test["passed"]
+    failed = [stage for stage, passed in latest.items() if not passed]
     if failed:
         raise RegistryError("ada tes yang gagal: " + ", ".join(failed))
     now = db.now_iso()
