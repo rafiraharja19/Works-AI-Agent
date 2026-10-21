@@ -46,6 +46,7 @@ export type Skill = {
   success_count: number;
   fail_count: number;
   approved_at: string | null;
+  deleted_at?: string | null;
   versions?: Array<{ revision: number }>;
   content?: { instructions?: string } | null;
 };
@@ -79,6 +80,9 @@ export const skillsApi = {
   rollback: (name: string) => apiJson(`/api/skills/${enc(name)}/rollback`, { method: "POST" }),
   setEnabled: (name: string, enabled: boolean) => apiJson(`/api/skills/${enc(name)}/enabled`, { method: "POST", json: { enabled } }),
   remove: (name: string) => apiJson(`/api/skills/${enc(name)}`, { method: "DELETE" }),
+  /** Skill buatan agent yang dihapus lunak (Fase 9.5); folder dan versinya masih ada sehingga bisa dipulihkan. */
+  deleted: async () => (await apiJson<{ skills: Skill[] }>("/api/skills?include_deleted=true")).skills.filter((skill) => Boolean(skill.deleted_at)),
+  restore: (name: string) => apiJson(`/api/skills/${enc(name)}/restore`, { method: "POST" }),
 };
 
 // --- pemulihan backup ---------------------------------------------------------------------------------------------------

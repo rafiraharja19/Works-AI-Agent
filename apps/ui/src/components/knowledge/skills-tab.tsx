@@ -159,6 +159,36 @@ function SkillRow({ skill }: { skill: Skill }) {
   );
 }
 
+function DeletedSkills() {
+  const queryClient = useQueryClient();
+  const { busy, run } = useAction();
+  const deleted = useQuery({ queryKey: ["skills", "deleted"], queryFn: skillsApi.deleted });
+  if (!deleted.data?.length) return null;
+  return (
+    <Card title={`Deleted skills (${deleted.data.length})`} description="Skills the agent asked to delete. Nothing is lost: restore one to turn it back on.">
+      <ul className="divide-y divide-border">
+        {deleted.data.map((skill) => (
+          <li key={skill.name} className="flex flex-wrap items-center gap-2 py-3 first:pt-0">
+            <span className="font-medium">{skill.name}</span>
+            <span className="text-xs text-muted-foreground">deleted {skill.deleted_at ? new Date(skill.deleted_at).toLocaleString() : ""}</span>
+            <p className="basis-full text-sm text-muted-foreground">{skill.description}</p>
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={busy}
+              onClick={async () => {
+                if (await run(() => skillsApi.restore(skill.name), "Skill restored")) await queryClient.invalidateQueries({ queryKey: ["skills"] });
+              }}
+            >
+              Restore
+            </Button>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
 function InstallForm() {
   const queryClient = useQueryClient();
   const { busy, run } = useAction();
@@ -234,6 +264,7 @@ export function SkillsTab() {
           </QueryState>
         </div>
       </Card>
+      <DeletedSkills />
     </div>
   );
 }
