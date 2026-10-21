@@ -62,6 +62,21 @@ def _is_within(child: str, parent: str) -> bool:
         return False
 
 
+# Jalur terlindungi (Fase 9.2, docs/design/self-improvement.md bagian 8): tidak dapat DITULIS lewat tool agent walau foldernya diizinkan
+# ``readwrite``; membaca tetap boleh. Isinya: kode supervisor dan registry, kebijakan izin, kode eksekusi/sandbox, dan audit.
+PROTECTED_RELATIVE = ("supervisor", "permissions.py", "executor.py", "local_access.py", "store/audit.py", "store/migrations")
+
+
+def protected_paths() -> list[Path]:
+    root = Path(__file__).resolve().parent
+    return [(root / relative).resolve() for relative in PROTECTED_RELATIVE]
+
+
+def is_protected(path: Path | str) -> bool:
+    candidate = Path(audit.normalize(str(path)))
+    return any(_is_within(str(candidate), audit.normalize(str(protected))) for protected in protected_paths())
+
+
 def resolve_path(path: str, access: str = "read") -> Path:
     """Path absolut kanonik bila berada di folder yang diizinkan dengan akses cukup; selain itu ``PermissionDenied``.
 
@@ -75,6 +90,8 @@ def resolve_path(path: str, access: str = "read") -> Path:
             continue
         if access == "readwrite" and folder["access"] != "readwrite":
             continue
+        if access == "readwrite" and is_protected(canonical):
+            raise PermissionDenied("Jalur terlindungi: tidak dapat diubah oleh agent.")
         return Path(canonical)
     raise PermissionDenied("Path di luar folder yang diizinkan.")
 

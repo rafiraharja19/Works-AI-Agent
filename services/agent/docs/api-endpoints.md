@@ -100,6 +100,8 @@ Semua endpoint di bawah memakai `Authorization: Bearer <WORKS_API_TOKEN>` (token
 | `POST /api/plugins/{name}/approve` | Bearer (desktop) | Setujui: pasang skill, daftarkan dan sambungkan server MCP; tolak bila isi staging berubah atau ada konflik | 400, 401 |
 | `POST /api/plugins/{name}/reject` | Bearer (desktop) | Tolak usulan dan hapus staging | 401, 404 |
 | `DELETE /api/plugins/{name}` | Bearer (desktop) | Lepas plugin beserta skill dan server miliknya | 401, 404 |
+| `GET /api/supervisor` | Bearer (desktop) | Status penilai: token terisi (tanpa nilai), batas dan pemakaian 24 jam, image/anggaran, registry beserta versi dan riwayat tes | 401 |
+| `POST /api/supervisor/registry/{name}/withdraw` | Bearer (desktop) | Tarik versi aktif; versi sebelumnya aktif kembali | 401, 404 |
 | `POST /api/skills/{name}/enabled` | Bearer | Aktif/nonaktifkan | 401, 404 |
 | `POST /api/skills/{name}/feedback` | Bearer | Catat hasil (`success`) | 401, 404 |
 | `DELETE /api/skills/{name}` | Bearer | Hapus skill beserta versi lamanya | 401, 404 |

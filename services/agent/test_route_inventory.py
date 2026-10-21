@@ -155,6 +155,8 @@ EXPECTED_OPERATIONS = [
     ["PUT", "/api/subagents/settings", "update_settings_api_subagents_settings_put"],
     ["GET", "/api/subagents/tool-warnings", "tool_warnings_api_subagents_tool_warnings_get"],
     ["GET", "/api/subagents/tools", "tool_catalog_api_subagents_tools_get"],
+    ["GET", "/api/supervisor", "supervisor_status_api_supervisor_get"],
+    ["POST", "/api/supervisor/registry/{name}/withdraw", "withdraw_api_supervisor_registry__name__withdraw_post"],
     ["GET", "/api/tasks", "list_tasks_api_tasks_get"],
     ["GET", "/api/tasks/{task_id}", "get_task_api_tasks__task_id__get"],
     ["GET", "/api/tasks/{task_id}/events", "task_events_api_tasks__task_id__events_get"],
@@ -169,7 +171,7 @@ EXPECTED_OPERATIONS = [
 # Phase 282-FE2: pending-question GET; existing operations hash unchanged when excluded.
 # Phase 283-FE menambah discovery GET riset. Hash dibangkitkan ulang dari
 # main.app.openapi() dengan seluruh client layanan dimock pada gate offline.
-EXPECTED_CONTRACT_SHA256 = "728ea8f5fd5d56ec08ebc76441afd4d9dfa08e067ff1cf2b52e9d467237eebe6"  # Fase 11: + /api/plugins*
+EXPECTED_CONTRACT_SHA256 = "5db911ba2aa5a46af25c65ddd79dba90df4740122ca7a64d92cb872b007dd2f3"  # Fase 9.2: + /api/supervisor*
 # Urutan terdaftar = dari paling LUAR ke paling DALAM (RequestId paling luar sejak Phase 272; CORS tepat di dalamnya agar 413 tetap berheader CORS).
 EXPECTED_MIDDLEWARE = ["RequestIdMiddleware", "CORSMiddleware", "LocalAccessMiddleware", "BodySizeLimitMiddleware", "UploadSizeLimitMiddleware"]
 
