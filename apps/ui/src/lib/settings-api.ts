@@ -1,0 +1,208 @@
+/** Klien tipis untuk endpoint pengaturan backend (provider, kunci API, izin folder, MCP, subagent, anggaran, backup). */
+
+import { apiJson } from "@/lib/api";
+
+const enc = encodeURIComponent;
+
+// --- provider, model, peran -------------------------------------------------------------------------------------------
+
+export type ProviderKind = "gemini" | "openai_compat" | "anthropic";
+
+export type Provider = {
+  id: string;
+  kind: ProviderKind;
+  name: string;
+  base_url: string | null;
+  api_key_ref: string | null;
+  has_key: boolean;
+  enabled: boolean;
+  daily_request_limit: number | null;
+  builtin: boolean;
+  usage_today: { requests: number; input_tokens: number; output_tokens: number };
+};
+
+export type ProviderInput = {
+  kind: ProviderKind;
+  name: string;
+  base_url: string | null;
+  api_key_ref: string | null;
+  enabled: boolean;
+  daily_request_limit: number | null;
+};
+
+export type ModelEntry = {
+  model_id: string;
+  provider_id: string;
+  remote_name: string;
+  capabilities: Record<string, unknown>;
+  input_usd_per_mtok: number | null;
+  output_usd_per_mtok: number | null;
+};
+
+export type ModelInput = {
+  provider_id: string;
+  remote_name: string | null;
+  capabilities: Record<string, unknown>;
+  input_usd_per_mtok: number | null;
+  output_usd_per_mtok: number | null;
+};
+
+export const providersApi = {
+  list: async () => (await apiJson<{ providers: Provider[] }>("/api/providers")).providers,
+  save: (id: string, input: ProviderInput) => apiJson<{ provider: Provider }>(`/api/providers/${enc(id)}`, { method: "PUT", json: input }),
+  remove: (id: string) => apiJson(`/api/providers/${enc(id)}`, { method: "DELETE" }),
+  models: async () => (await apiJson<{ models: ModelEntry[] }>("/api/models")).models,
+  saveModel: (id: string, input: ModelInput) => apiJson(`/api/models/${id.split("/").map(enc).join("/")}`, { method: "PUT", json: input }),
+  removeModel: (id: string) => apiJson(`/api/models/${id.split("/").map(enc).join("/")}`, { method: "DELETE" }),
+  roles: async () => (await apiJson<{ roles: Record<string, string[]> }>("/api/roles")).roles,
+  saveRole: (role: string, models: string[]) => apiJson(`/api/roles/${enc(role)}`, { method: "PUT", json: { models } }),
+};
+
+// --- kunci API ----------------------------------------------------------------------------------------------------------
+
+export type SecretStatus = {
+  name: string;
+  label: string;
+  known: boolean;
+  env_name: string | null;
+  source: "gui" | "env" | "none";
+  stored: boolean;
+  decryptable: boolean;
+  last4: string | null;
+  updated_at: string | null;
+  env_present: boolean;
+};
+
+export const secretsApi = {
+  list: async () => (await apiJson<{ secrets: SecretStatus[]; storage: string }>("/api/secrets")),
+  save: (name: string, value: string) => apiJson(`/api/secrets/${enc(name)}`, { method: "PUT", json: { value } }),
+  remove: (name: string) => apiJson(`/api/secrets/${enc(name)}`, { method: "DELETE" }),
+  test: (name: string) => apiJson<{ ok: boolean; detail: string }>(`/api/secrets/${enc(name)}/test`, { method: "POST" }),
+};
+
+// --- izin folder --------------------------------------------------------------------------------------------------------
+
+export type AllowedFolder = { path: string; access: "read" | "readwrite"; created_at?: string };
+
+export const foldersApi = {
+  list: async () => (await apiJson<{ folders: AllowedFolder[] }>("/api/permissions/folders")).folders,
+  add: (path: string, access: AllowedFolder["access"]) => apiJson("/api/permissions/folders", { method: "POST", json: { path, access } }),
+  remove: (path: string) => apiJson(`/api/permissions/folders?path=${enc(path)}`, { method: "DELETE" }),
+};
+
+// --- MCP ----------------------------------------------------------------------------------------------------------------
+
+export type McpServer = {
+  id: string;
+  transport: "stdio" | "http";
+  command: string | null;
+  args: string[];
+  cwd: string | null;
+  url: string | null;
+  env_refs: Record<string, string>;
+  trust: "read" | "ask";
+  status: "pending" | "approved" | "denied" | "disabled";
+  runtime?: { connected?: boolean; tools?: unknown[]; error?: string | null } | null;
+};
+
+export type McpServerInput = {
+  id: string;
+  transport: "stdio" | "http";
+  command: string | null;
+  args: string[];
+  cwd: string | null;
+  url: string | null;
+  env_refs: Record<string, string>;
+  trust: "read" | "ask";
+};
+
+/** Baris `NAME=secret:key` / `NAME=env:KEY` menjadi peta env_refs; nilai mentah ditolak agar rahasia tidak tersimpan di konfigurasi MCP. */
+export function parseEnvRefs(text: string): { value: Record<string, string>; error: string | null } {
+  const value: Record<string, string> = {};
+  for (const line of text.split("\n").map((l) => l.trim()).filter(Boolean)) {
+    const index = line.indexOf("=");
+    const name = index > 0 ? line.slice(0, index).trim() : "";
+    const ref = index > 0 ? line.slice(index + 1).trim() : "";
+    if (!name || !/^(env|secret):[A-Za-z0-9_]+$/.test(ref)) return { value, error: `Use NAME=secret:key_name (line: ${line.slice(0, 40)})` };
+    value[name] = ref;
+  }
+  return { value, error: null };
+}
+
+export const mcpApi = {
+  list: async () => (await apiJson<{ servers: McpServer[] }>("/api/mcp/servers")).servers,
+  add: (input: McpServerInput) => apiJson("/api/mcp/servers", { method: "POST", json: input }),
+  approve: (id: string) => apiJson<{ connected: boolean }>(`/api/mcp/servers/${enc(id)}/approve`, { method: "POST" }),
+  deny: (id: string) => apiJson(`/api/mcp/servers/${enc(id)}/deny`, { method: "POST" }),
+  remove: (id: string) => apiJson(`/api/mcp/servers/${enc(id)}`, { method: "DELETE" }),
+};
+
+// --- subagent -----------------------------------------------------------------------------------------------------------
+
+export type SubagentSettings = {
+  enabled: boolean;
+  max_parallel: number;
+  max_per_task: number;
+  max_items_per_call: number;
+  default_profile: string;
+  max_tokens_per_subagent: number;
+  max_tokens_per_task: number;
+};
+
+export type ToolWarning = { code: string; tools: string[]; message: string };
+
+export type SubagentProfile = {
+  id: string;
+  name: string;
+  description: string;
+  instruction: string;
+  model: string | null;
+  tools: string[];
+  skills: string[];
+  max_seconds: number;
+  max_steps: number;
+  max_result_chars: number;
+  builtin: boolean;
+  warnings?: ToolWarning[];
+};
+
+export type SubagentTool = {
+  name: string;
+  selectable: boolean;
+  source: string;
+  tier: string;
+  approval: boolean;
+  description: string;
+  reason?: string;
+  available_to_parent: boolean;
+};
+
+export type ProfileInput = Pick<SubagentProfile, "name" | "description" | "instruction" | "model" | "tools" | "skills" | "max_seconds" | "max_steps" | "max_result_chars">;
+
+export const subagentsApi = {
+  settings: () => apiJson<SubagentSettings>("/api/subagents/settings"),
+  saveSettings: (changes: Partial<SubagentSettings>) => apiJson<SubagentSettings>("/api/subagents/settings", { method: "PUT", json: changes }),
+  tools: async () => (await apiJson<{ tools: SubagentTool[] }>("/api/subagents/tools")).tools,
+  profiles: async () => (await apiJson<{ profiles: SubagentProfile[] }>("/api/subagents/profiles")).profiles,
+  warnings: async (tools: string[]) => (await apiJson<{ warnings: ToolWarning[] }>(`/api/subagents/tool-warnings?tools=${enc(tools.join(","))}`)).warnings ?? [],
+  create: (id: string, input: ProfileInput) => apiJson("/api/subagents/profiles", { method: "POST", json: { id, ...input } }),
+  update: (id: string, input: Partial<ProfileInput>) => apiJson(`/api/subagents/profiles/${enc(id)}`, { method: "PATCH", json: input }),
+  remove: (id: string) => apiJson(`/api/subagents/profiles/${enc(id)}`, { method: "DELETE" }),
+  duplicate: (id: string, newId: string) => apiJson(`/api/subagents/profiles/${enc(id)}/duplicate`, { method: "POST", json: { new_id: newId } }),
+  resetDefaults: () => apiJson("/api/subagents/profiles-reset-defaults", { method: "POST" }),
+};
+
+// --- anggaran token dan backup -------------------------------------------------------------------------------------------
+
+export const budgetApi = {
+  get: () => apiJson<{ max_tokens_per_task: number }>("/api/settings/budget"),
+  save: (max_tokens_per_task: number) => apiJson<{ max_tokens_per_task: number }>("/api/settings/budget", { method: "PUT", json: { max_tokens_per_task } }),
+};
+
+export type BackupEntry = { name: string; size: number; created_at: string };
+
+export const backupsApi = {
+  list: () => apiJson<{ backups: BackupEntry[]; folder: string }>("/api/backups"),
+  create: () => apiJson<{ backup: BackupEntry & { path: string } }>("/api/backups", { method: "POST" }),
+  remove: (name: string) => apiJson(`/api/backups/${enc(name)}`, { method: "DELETE" }),
+};

@@ -1,4 +1,5 @@
 import { Link, Outlet, createRootRoute } from "@tanstack/react-router";
+import { Toaster } from "sonner";
 
 export const Route = createRootRoute({ component: RootLayout });
 
@@ -14,11 +15,15 @@ function RootLayout() {
           <Link to="/chat" className="inline-flex min-h-11 items-center px-2 underline-offset-4 hover:underline [&.active]:font-semibold">
             Chat
           </Link>
+          <Link to="/settings" search={{ section: "models" }} className="inline-flex min-h-11 items-center px-2 underline-offset-4 hover:underline [&.active]:font-semibold">
+            Settings
+          </Link>
         </nav>
       </header>
       <main className="relative flex min-h-0 flex-1 flex-col">
         <Outlet />
       </main>
+      <Toaster position="bottom-right" richColors closeButton />
     </div>
   );
 }

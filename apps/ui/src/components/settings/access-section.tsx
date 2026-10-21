@@ -1,0 +1,229 @@
+import { useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Button } from "@/components/ui/button";
+import { foldersApi, mcpApi, parseEnvRefs, type AllowedFolder, type McpServer, type McpServerInput } from "@/lib/settings-api";
+import { Badge, Card, Empty, Field, QueryState, inputClass, textareaClass, useAction } from "./kit";
+
+function FoldersCard() {
+  const queryClient = useQueryClient();
+  const query = useQuery({ queryKey: ["folders"], queryFn: foldersApi.list });
+  const { busy, run } = useAction();
+  const [path, setPath] = useState("");
+  const [access, setAccess] = useState<AllowedFolder["access"]>("read");
+  const refresh = () => queryClient.invalidateQueries({ queryKey: ["folders"] });
+
+  return (
+    <Card title="Allowed folders" description="The only places the agent may read or write files and run commands in. Everything else is refused. Read-only folders can never be written.">
+      <QueryState query={query}>
+        {query.data && query.data.length > 0 ? (
+          <ul className="divide-y divide-border">
+            {query.data.map((folder) => (
+              <li key={folder.path} className="flex flex-wrap items-center gap-2 py-3 first:pt-0">
+                <span className="min-w-0 flex-1 basis-56 break-all font-mono text-sm">{folder.path}</span>
+                <Badge tone={folder.access === "readwrite" ? "warn" : "good"}>{folder.access === "readwrite" ? "Read & write" : "Read only"}</Badge>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={busy}
+                  onClick={async () => {
+                    if (await run(() => foldersApi.remove(folder.path), "Folder access revoked")) await refresh();
+                  }}
+                >
+                  Revoke
+                </Button>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <Empty>No folders allowed yet, so file and shell tools are unavailable.</Empty>
+        )}
+        <form
+          className="mt-3 flex flex-wrap items-end gap-2"
+          onSubmit={async (event) => {
+            event.preventDefault();
+            if (await run(() => foldersApi.add(path.trim(), access), "Folder allowed")) {
+              setPath("");
+              await refresh();
+            }
+          }}
+        >
+          <Field label="Folder path" className="flex-1 basis-64">
+            <input className={inputClass} value={path} onChange={(e) => setPath(e.target.value)} required placeholder="D:\Projects\notes" />
+          </Field>
+          <Field label="Access">
+            <select className={inputClass} value={access} onChange={(e) => setAccess(e.target.value as AllowedFolder["access"])}>
+              <option value="read">Read only</option>
+              <option value="readwrite">Read & write</option>
+            </select>
+          </Field>
+          <Button type="submit" disabled={busy || !path.trim()}>
+            Allow folder
+          </Button>
+        </form>
+      </QueryState>
+    </Card>
+  );
+}
+
+const MCP_STATUS: Record<McpServer["status"], { label: string; tone: "good" | "warn" | "bad" | "neutral" }> = {
+  pending: { label: "Waiting for approval", tone: "warn" },
+  approved: { label: "Approved", tone: "good" },
+  denied: { label: "Denied", tone: "bad" },
+  disabled: { label: "Disabled", tone: "neutral" },
+};
+
+function McpForm({ onDone }: { onDone: () => void }) {
+  const queryClient = useQueryClient();
+  const { busy, run } = useAction();
+  const [form, setForm] = useState({ id: "", transport: "stdio" as "stdio" | "http", command: "", args: "", cwd: "", url: "", env: "", trust: "ask" as "ask" | "read" });
+  const set = <K extends keyof typeof form>(key: K, value: (typeof form)[K]) => setForm((current) => ({ ...current, [key]: value }));
+  const env = parseEnvRefs(form.env);
+
+  return (
+    <form
+      className="mt-3 grid gap-3 rounded-lg border border-border p-3 sm:grid-cols-2"
+      onSubmit={async (event) => {
+        event.preventDefault();
+        const input: McpServerInput = {
+          id: form.id.trim(),
+          transport: form.transport,
+          command: form.transport === "stdio" ? form.command.trim() : null,
+          args: form.transport === "stdio" ? form.args.split("\n").map((a) => a.trim()).filter(Boolean) : [],
+          cwd: form.cwd.trim() || null,
+          url: form.transport === "http" ? form.url.trim() : null,
+          env_refs: env.value,
+          trust: form.trust,
+        };
+        if (await run(() => mcpApi.add(input), "Server registered. It will not run until you approve it.")) {
+          await queryClient.invalidateQueries({ queryKey: ["mcp"] });
+          onDone();
+        }
+      }}
+    >
+      <Field label="ID" hint="Lowercase letters, digits, and -.">
+        <input className={inputClass} value={form.id} onChange={(e) => set("id", e.target.value.toLowerCase())} required pattern="[a-z0-9][a-z0-9-]{0,31}" placeholder="playwright" />
+      </Field>
+      <Field label="Transport">
+        <select className={inputClass} value={form.transport} onChange={(e) => set("transport", e.target.value as "stdio" | "http")}>
+          <option value="stdio">Local program (stdio)</option>
+          <option value="http">Remote URL (HTTP)</option>
+        </select>
+      </Field>
+      {form.transport === "stdio" ? (
+        <>
+          <Field label="Command">
+            <input className={inputClass} value={form.command} onChange={(e) => set("command", e.target.value)} required placeholder="npx" />
+          </Field>
+          <Field label="Working folder" hint="Optional.">
+            <input className={inputClass} value={form.cwd} onChange={(e) => set("cwd", e.target.value)} />
+          </Field>
+          <Field className="sm:col-span-2" label="Arguments" hint="One per line.">
+            <textarea className={textareaClass} value={form.args} onChange={(e) => set("args", e.target.value)} spellCheck={false} placeholder={"@playwright/mcp@latest"} />
+          </Field>
+        </>
+      ) : (
+        <Field className="sm:col-span-2" label="URL">
+          <input className={inputClass} value={form.url} onChange={(e) => set("url", e.target.value)} required inputMode="url" placeholder="https://example.com/mcp" />
+        </Field>
+      )}
+      <Field className="sm:col-span-2" label="Environment secrets" hint={env.error ?? "One per line: NAME=secret:key_name. Values come from the API keys tab; nothing else is passed to the server."}>
+        <textarea className={textareaClass} value={form.env} onChange={(e) => set("env", e.target.value)} spellCheck={false} aria-invalid={Boolean(env.error)} />
+      </Field>
+      <Field label="Trust" hint="“Ask” means every tool call needs your approval; “Read” lets read-only tools run on their own.">
+        <select className={inputClass} value={form.trust} onChange={(e) => set("trust", e.target.value as "ask" | "read")}>
+          <option value="ask">Ask every time</option>
+          <option value="read">Allow read-only tools</option>
+        </select>
+      </Field>
+      <div className="flex items-end justify-end gap-2">
+        <Button type="button" variant="outline" onClick={onDone}>
+          Cancel
+        </Button>
+        <Button type="submit" disabled={busy || Boolean(env.error)}>
+          Register
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+function McpCard() {
+  const queryClient = useQueryClient();
+  const query = useQuery({ queryKey: ["mcp"], queryFn: mcpApi.list });
+  const { busy, run } = useAction();
+  const [adding, setAdding] = useState(false);
+  const refresh = () => queryClient.invalidateQueries({ queryKey: ["mcp"] });
+
+  return (
+    <Card
+      title="MCP servers"
+      description="External tool servers. A server never runs until you approve it, and approving it lets it run the command shown below on this computer."
+      actions={<Button size="sm" onClick={() => setAdding(true)}>Register server</Button>}
+    >
+      <QueryState query={query}>
+        {query.data && query.data.length > 0 ? (
+          <ul className="divide-y divide-border">
+            {query.data.map((server) => {
+              const status = MCP_STATUS[server.status];
+              const tools = server.runtime?.tools?.length;
+              return (
+                <li key={server.id} className="py-3 first:pt-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-medium">{server.id}</span>
+                    <Badge tone={status.tone}>{status.label}</Badge>
+                    {server.status === "approved" ? <Badge tone={server.runtime?.connected ? "good" : "warn"}>{server.runtime?.connected ? `Connected${tools !== undefined ? ` · ${tools} tools` : ""}` : "Not connected"}</Badge> : null}
+                    <Badge>{server.trust === "read" ? "Read-only tools auto-run" : "Ask every time"}</Badge>
+                  </div>
+                  <p className="mt-1 break-all font-mono text-xs text-muted-foreground">{server.transport === "stdio" ? [server.command, ...server.args].filter(Boolean).join(" ") : server.url}</p>
+                  {Object.keys(server.env_refs).length > 0 ? <p className="mt-1 text-xs text-muted-foreground">Secrets: {Object.entries(server.env_refs).map(([k, v]) => `${k}=${v}`).join(", ")}</p> : null}
+                  {server.runtime?.error ? <p className="mt-1 text-xs text-destructive-text">{server.runtime.error}</p> : null}
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {server.status !== "approved" ? (
+                      <Button
+                        size="sm"
+                        disabled={busy}
+                        onClick={async () => {
+                          if (!window.confirm(`Approve "${server.id}"? It will run this on your computer:\n\n${server.transport === "stdio" ? [server.command, ...server.args].join(" ") : server.url}`)) return;
+                          if (await run(() => mcpApi.approve(server.id), "Server approved")) await refresh();
+                        }}
+                      >
+                        Approve
+                      </Button>
+                    ) : null}
+                    {server.status !== "denied" ? (
+                      <Button size="sm" variant="outline" disabled={busy} onClick={async () => (await run(() => mcpApi.deny(server.id), "Server denied")) && (await refresh())}>
+                        Deny
+                      </Button>
+                    ) : null}
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={busy}
+                      onClick={async () => {
+                        if (window.confirm(`Delete server "${server.id}"?`) && (await run(() => mcpApi.remove(server.id), "Server deleted"))) await refresh();
+                      }}
+                    >
+                      Delete
+                    </Button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <Empty>No MCP servers registered.</Empty>
+        )}
+        {adding ? <McpForm onDone={() => setAdding(false)} /> : null}
+      </QueryState>
+    </Card>
+  );
+}
+
+export function AccessSection() {
+  return (
+    <div className="flex flex-col gap-4">
+      <FoldersCard />
+      <McpCard />
+    </div>
+  );
+}

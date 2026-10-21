@@ -1,0 +1,298 @@
+import { useEffect, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Button } from "@/components/ui/button";
+import { providersApi, subagentsApi, type SubagentProfile, type SubagentSettings, type SubagentTool, type ToolWarning } from "@/lib/settings-api";
+import { Badge, Card, Checkbox, Empty, Field, QueryState, inputClass, textareaClass, useAction } from "./kit";
+
+function toInt(text: string): number {
+  return Number.parseInt(text, 10);
+}
+
+function SettingsCard({ settings, profiles }: { settings: SubagentSettings; profiles: SubagentProfile[] }) {
+  const queryClient = useQueryClient();
+  const { busy, run } = useAction();
+  const [form, setForm] = useState({
+    enabled: settings.enabled,
+    max_parallel: String(settings.max_parallel),
+    max_per_task: String(settings.max_per_task),
+    max_items_per_call: String(settings.max_items_per_call),
+    default_profile: settings.default_profile,
+    max_tokens_per_subagent: String(settings.max_tokens_per_subagent),
+    max_tokens_per_task: String(settings.max_tokens_per_task),
+  });
+  const set = <K extends keyof typeof form>(key: K, value: (typeof form)[K]) => setForm((current) => ({ ...current, [key]: value }));
+  const numbers = [form.max_parallel, form.max_per_task, form.max_items_per_call, form.max_tokens_per_subagent, form.max_tokens_per_task].map(toInt);
+  const invalid = numbers.some((n) => !Number.isInteger(n) || n < 0);
+
+  return (
+    <Card title="Subagents" description="Helpers the main agent can delegate sub-tasks to. They never get more permissions than the main agent, and risky actions come back to you for approval.">
+      <form
+        className="grid gap-3 sm:grid-cols-2"
+        onSubmit={async (event) => {
+          event.preventDefault();
+          const ok = await run(
+            () =>
+              subagentsApi.saveSettings({
+                enabled: form.enabled,
+                max_parallel: toInt(form.max_parallel),
+                max_per_task: toInt(form.max_per_task),
+                max_items_per_call: toInt(form.max_items_per_call),
+                default_profile: form.default_profile,
+                max_tokens_per_subagent: toInt(form.max_tokens_per_subagent),
+                max_tokens_per_task: toInt(form.max_tokens_per_task),
+              }),
+            "Subagent settings saved",
+          );
+          if (ok) await queryClient.invalidateQueries({ queryKey: ["subagent-settings"] });
+        }}
+      >
+        <div className="sm:col-span-2">
+          <Checkbox checked={form.enabled} onChange={(value) => set("enabled", value)} label="Allow the agent to use subagents" />
+        </div>
+        <Field label="Run in parallel (max)" hint="How many subagents work at the same time (1–3).">
+          <input className={inputClass} value={form.max_parallel} onChange={(e) => set("max_parallel", e.target.value)} inputMode="numeric" />
+        </Field>
+        <Field label="Per task (max)" hint="Total subagents one task may start.">
+          <input className={inputClass} value={form.max_per_task} onChange={(e) => set("max_per_task", e.target.value)} inputMode="numeric" />
+        </Field>
+        <Field label="Items per call (max)">
+          <input className={inputClass} value={form.max_items_per_call} onChange={(e) => set("max_items_per_call", e.target.value)} inputMode="numeric" />
+        </Field>
+        <Field label="Default profile">
+          <select className={inputClass} value={form.default_profile} onChange={(e) => set("default_profile", e.target.value)}>
+            {profiles.map((profile) => (
+              <option key={profile.id} value={profile.id}>
+                {profile.name}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field label="Token limit per subagent" hint="0 = no limit. Counted from the tokens the provider reports.">
+          <input className={inputClass} value={form.max_tokens_per_subagent} onChange={(e) => set("max_tokens_per_subagent", e.target.value)} inputMode="numeric" />
+        </Field>
+        <Field label="Token limit for all subagents in one task" hint="0 = no limit.">
+          <input className={inputClass} value={form.max_tokens_per_task} onChange={(e) => set("max_tokens_per_task", e.target.value)} inputMode="numeric" />
+        </Field>
+        <div className="flex justify-end sm:col-span-2">
+          <Button type="submit" disabled={busy || invalid}>
+            Save settings
+          </Button>
+        </div>
+      </form>
+    </Card>
+  );
+}
+
+const EMPTY_PROFILE = { id: "", name: "", description: "", instruction: "", model: "", tools: [] as string[], max_seconds: "120", max_steps: "6", max_result_chars: "2000" };
+
+function ProfileForm({ initial, tools, models, onDone }: { initial?: SubagentProfile; tools: SubagentTool[]; models: string[]; onDone: () => void }) {
+  const queryClient = useQueryClient();
+  const { busy, run } = useAction();
+  const editing = Boolean(initial);
+  const [form, setForm] = useState(
+    initial
+      ? { id: initial.id, name: initial.name, description: initial.description, instruction: initial.instruction, model: initial.model ?? "", tools: initial.tools, max_seconds: String(initial.max_seconds), max_steps: String(initial.max_steps), max_result_chars: String(initial.max_result_chars) }
+      : EMPTY_PROFILE,
+  );
+  const [warnings, setWarnings] = useState<ToolWarning[]>(initial?.warnings ?? []);
+  const set = <K extends keyof typeof form>(key: K, value: (typeof form)[K]) => setForm((current) => ({ ...current, [key]: value }));
+  const toolKey = form.tools.join(",");
+
+  useEffect(() => {
+    let alive = true;
+    subagentsApi
+      .warnings(toolKey ? toolKey.split(",") : [])
+      .then((next) => alive && setWarnings(next))
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [toolKey]);
+
+  const numbers = [form.max_seconds, form.max_steps, form.max_result_chars].map(toInt);
+  const invalid = numbers.some((n) => !Number.isInteger(n) || n < 1) || !form.name.trim() || !form.instruction.trim() || (!editing && !/^[a-z0-9][a-z0-9_-]{0,31}$/.test(form.id));
+  const selectable = tools.filter((tool) => tool.selectable);
+  const locked = tools.filter((tool) => !tool.selectable);
+
+  return (
+    <form
+      className="mt-3 grid gap-3 rounded-lg border border-border p-3 sm:grid-cols-2"
+      onSubmit={async (event) => {
+        event.preventDefault();
+        const input = {
+          name: form.name.trim(),
+          description: form.description.trim(),
+          instruction: form.instruction.trim(),
+          model: form.model || null,
+          tools: form.tools,
+          skills: initial?.skills ?? [],
+          max_seconds: numbers[0],
+          max_steps: numbers[1],
+          max_result_chars: numbers[2],
+        };
+        const ok = await run(() => (editing ? subagentsApi.update(form.id, input) : subagentsApi.create(form.id.trim(), input)), editing ? "Profile saved" : "Profile created");
+        if (ok) {
+          await queryClient.invalidateQueries({ queryKey: ["subagent-profiles"] });
+          onDone();
+        }
+      }}
+    >
+      <Field label="ID" hint="Lowercase letters, digits, - and _.">
+        <input className={inputClass} value={form.id} disabled={editing} onChange={(e) => set("id", e.target.value.toLowerCase())} required />
+      </Field>
+      <Field label="Name">
+        <input className={inputClass} value={form.name} onChange={(e) => set("name", e.target.value)} required maxLength={80} />
+      </Field>
+      <Field className="sm:col-span-2" label="Description">
+        <input className={inputClass} value={form.description} onChange={(e) => set("description", e.target.value)} maxLength={300} />
+      </Field>
+      <Field className="sm:col-span-2" label="Instruction" hint="What this helper is and how it should report back.">
+        <textarea className={textareaClass} value={form.instruction} onChange={(e) => set("instruction", e.target.value)} required maxLength={4000} />
+      </Field>
+      <Field label="Model" hint="Default = the “subagent” role, then “light”.">
+        <select className={inputClass} value={form.model} onChange={(e) => set("model", e.target.value)}>
+          <option value="">Default</option>
+          {models.map((model) => (
+            <option key={model} value={model}>
+              {model}
+            </option>
+          ))}
+        </select>
+      </Field>
+      <div className="grid grid-cols-3 gap-2">
+        <Field label="Seconds">
+          <input className={inputClass} value={form.max_seconds} onChange={(e) => set("max_seconds", e.target.value)} inputMode="numeric" />
+        </Field>
+        <Field label="Steps">
+          <input className={inputClass} value={form.max_steps} onChange={(e) => set("max_steps", e.target.value)} inputMode="numeric" />
+        </Field>
+        <Field label="Result chars">
+          <input className={inputClass} value={form.max_result_chars} onChange={(e) => set("max_result_chars", e.target.value)} inputMode="numeric" />
+        </Field>
+      </div>
+      <fieldset className="sm:col-span-2">
+        <legend className="text-sm font-medium">Tools</legend>
+        <div className="mt-1 grid gap-x-4 sm:grid-cols-2">
+          {selectable.map((tool) => (
+            <Checkbox
+              key={tool.name}
+              checked={form.tools.includes(tool.name)}
+              onChange={(checked) => set("tools", checked ? [...form.tools, tool.name] : form.tools.filter((name) => name !== tool.name))}
+              label={
+                <span>
+                  <span className="font-mono">{tool.name}</span> {tool.approval ? <Badge tone="warn">needs approval</Badge> : null}
+                  <span className="block text-xs text-muted-foreground">{tool.description}</span>
+                </span>
+              }
+            />
+          ))}
+        </div>
+        {locked.length > 0 ? (
+          <p className="mt-2 text-xs text-muted-foreground">
+            Not available to subagents: {locked.map((tool) => tool.name).join(", ")}.
+          </p>
+        ) : null}
+        {warnings.map((warning) => (
+          <p key={warning.code} role="alert" className="mt-2 rounded-md border border-amber-500/40 bg-amber-500/10 p-2 text-sm text-amber-700 dark:text-amber-300">
+            ⚠ {warning.message}
+          </p>
+        ))}
+      </fieldset>
+      <div className="flex justify-end gap-2 sm:col-span-2">
+        <Button type="button" variant="outline" onClick={onDone}>
+          Cancel
+        </Button>
+        <Button type="submit" disabled={busy || invalid}>
+          {editing ? "Save profile" : "Create profile"}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+function ProfilesCard({ profiles }: { profiles: SubagentProfile[] }) {
+  const queryClient = useQueryClient();
+  const { busy, run } = useAction();
+  const toolsQuery = useQuery({ queryKey: ["subagent-tools"], queryFn: subagentsApi.tools });
+  const modelsQuery = useQuery({ queryKey: ["models"], queryFn: providersApi.models });
+  const [editing, setEditing] = useState<SubagentProfile | "new" | null>(null);
+  const refresh = () => queryClient.invalidateQueries({ queryKey: ["subagent-profiles"] });
+
+  return (
+    <Card
+      title="Subagent profiles"
+      description="Each profile picks the tools a helper may use."
+      actions={
+        <div className="flex gap-2">
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={busy}
+            onClick={async () => {
+              if (window.confirm("Restore the built-in profiles to their defaults? Your changes to them are lost; your own profiles stay.") && (await run(() => subagentsApi.resetDefaults(), "Built-in profiles restored"))) await refresh();
+            }}
+          >
+            Restore defaults
+          </Button>
+          <Button size="sm" onClick={() => setEditing("new")}>New profile</Button>
+        </div>
+      }
+    >
+      {profiles.length === 0 ? <Empty>No profiles.</Empty> : null}
+      <ul className="divide-y divide-border">
+        {profiles.map((profile) => (
+          <li key={profile.id} className="py-3 first:pt-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-medium">{profile.name}</span>
+              <span className="font-mono text-xs text-muted-foreground">{profile.id}</span>
+              {profile.builtin ? <Badge>Built-in</Badge> : null}
+              {profile.warnings?.length ? <Badge tone="warn">⚠ risky tool mix</Badge> : null}
+            </div>
+            <p className="mt-1 text-sm text-muted-foreground">{profile.description}</p>
+            <p className="mt-1 break-words font-mono text-xs text-muted-foreground">{profile.tools.join(", ") || "no tools"}</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <Button size="sm" variant="outline" onClick={() => setEditing(profile)}>
+                Edit
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={busy}
+                onClick={async () => {
+                  const newId = window.prompt("ID for the copy (lowercase letters, digits, - and _):", `${profile.id}-copy`);
+                  if (newId && (await run(() => subagentsApi.duplicate(profile.id, newId.trim()), "Profile duplicated"))) await refresh();
+                }}
+              >
+                Duplicate
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={busy}
+                onClick={async () => {
+                  if (window.confirm(`Delete profile "${profile.name}"?`) && (await run(() => subagentsApi.remove(profile.id), "Profile deleted"))) await refresh();
+                }}
+              >
+                Delete
+              </Button>
+            </div>
+          </li>
+        ))}
+      </ul>
+      {editing && toolsQuery.data ? (
+        <ProfileForm key={editing === "new" ? "new" : editing.id} initial={editing === "new" ? undefined : editing} tools={toolsQuery.data} models={modelsQuery.data?.map((model) => model.model_id) ?? []} onDone={() => setEditing(null)} />
+      ) : null}
+    </Card>
+  );
+}
+
+export function SubagentsSection() {
+  const settings = useQuery({ queryKey: ["subagent-settings"], queryFn: subagentsApi.settings });
+  const profiles = useQuery({ queryKey: ["subagent-profiles"], queryFn: subagentsApi.profiles });
+  return (
+    <div className="flex flex-col gap-4">
+      <QueryState query={settings}>{settings.data && profiles.data ? <SettingsCard key={JSON.stringify(settings.data)} settings={settings.data} profiles={profiles.data} /> : null}</QueryState>
+      <QueryState query={profiles}>{profiles.data ? <ProfilesCard profiles={profiles.data} /> : null}</QueryState>
+    </div>
+  );
+}
