@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import shutil
 from pathlib import Path
-from typing import Any
+from typing import Any, Optional
 
 import skill_format
 import tool_runtime
@@ -26,6 +26,24 @@ def tools_dir() -> Path:
 
 def version_dir(name: str, version: int) -> Path:
     return tool_runtime.version_dir(name, version)
+
+
+def store_deps(name: str, version: int, deps_dir: Path) -> Optional[Path]:
+    """Salin ``deps_dir`` (``site`` + ``deps.json`` hasil bangunan supervisor) bila registry mencatat dependensi; hash harus sama dengan catatan."""
+    row = registry.get_version(name, version)
+    expected = tool_runtime.recorded_deps_hash(row) if row else None
+    deps_dir = Path(deps_dir)
+    if expected is None:
+        return None
+    site = deps_dir / "site"
+    if not site.is_dir() or skill_format.tree_hash(site) != expected:
+        raise ToolStoreError("dependensi tidak sama dengan hash yang dicatat supervisor")
+    target = tool_runtime.deps_version_dir(name, version)
+    if target.exists():
+        raise ToolStoreError("dependensi versi itu sudah tersimpan")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copytree(deps_dir, target, symlinks=False)
+    return target
 
 
 def store_version(name: str, version: int, source_folder: Path) -> Path:

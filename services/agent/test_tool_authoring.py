@@ -228,11 +228,11 @@ class WorkerTests(Case):
         self.assertEqual(waiting["status"], "menunggu_penilai")
         self.assertEqual(registry.get_version("penjumlah", 1)["status"], "kandidat")
 
-    def test_standard_library_only_in_this_phase(self):
+    def test_third_party_imports_without_requirements_are_rejected(self):
         self.request(code="import requests\n\n\ndef add_numbers(a, b):\n    return requests.get('https://x.example.com')\n", network=["x.example.com"])
         done = self.process()
         self.assertEqual(done["status"], "ditolak")
-        self.assertTrue(any("pustaka standar" in f for f in done["report"]["findings"]))
+        self.assertTrue(any("requirements.txt" in f for f in done["report"]["findings"]))
 
 
 class ApprovalTests(Case):

@@ -148,6 +148,7 @@ async def approve_tool(name: str) -> dict:
         if card["blockers"]:
             raise HTTPException(status_code=409, detail="Belum lolos pipeline supervisor: " + ", ".join(card["blockers"]))
         tool_store.store_version(name, link["version"], Path(link["request"]["folder"]))
+        tool_store.store_deps(name, link["version"], Path(link["request"]["folder"]).parent / "deps")
         pipeline.activate(name, link["version"], "tool", actor="user")
         skill_requests.update(link["request"]["id"], status="selesai")
         return {**card, "approved": True, "blockers": [], "storage": tool_store.describe(name, link["version"])}

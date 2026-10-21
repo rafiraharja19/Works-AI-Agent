@@ -25,6 +25,7 @@ MAX_PER_TASK = 2
 NAME_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")
 FUNCTION_RE = re.compile(r"^[a-z][a-z0-9_]{0,63}$")
 SIMILARITY_THRESHOLD = 0.5
+REQUIREMENT_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*==[A-Za-z0-9._+!]+$")
 _WORD = re.compile(r"[^\W_]{3,}", re.UNICODE)
 
 TOOL_SHAPE = {
@@ -35,6 +36,7 @@ TOOL_SHAPE = {
         "code": {"type": "STRING", "description": "Isi server.py: modul Python berisi fungsi tingkat-modul. Hanya pustaka standar; tanpa subprocess/eval/exec/jaringan di luar manifest."},
         "tests": {"type": "STRING", "description": "Isi tests/test_tool.py (unittest) yang menguji fungsi di server.py; wajib."},
         "functions": {"type": "ARRAY", "items": {"type": "STRING"}, "description": "Nama fungsi di server.py yang diekspos sebagai tool (1-10). Argumen dan hasil harus berupa JSON."},
+        "requirements": {"type": "ARRAY", "items": {"type": "STRING"}, "description": "Opsional: pustaka pihak ketiga persis 'paket==versi' (maks 5; wheel dari PyPI; lisensi MIT/BSD/Apache dll). Supervisor yang mengunci hash dan memeriksa lisensi."},
         "network": {"type": "ARRAY", "items": {"type": "STRING"}, "description": "Domain yang boleh dihubungi (kosong = tanpa jaringan)."},
         "mounts": {"type": "ARRAY", "items": {"type": "OBJECT"}, "description": "Opsional: [{path: relatif, access: ro|rw}] di workspace tool."},
         "env": {"type": "ARRAY", "items": {"type": "STRING"}, "description": "Opsional: nama variabel lingkungan yang dibutuhkan (rahasia host tidak diizinkan)."},
@@ -146,6 +148,9 @@ def _submit(args: dict[str, Any], kind: str) -> dict[str, Any]:
     manifest, problem = _manifest(args)
     if manifest is None:
         return _error("invalid_arguments", problem or "manifest tidak valid.")
+    requirements = args.get("requirements") or []
+    if not isinstance(requirements, list) or len(requirements) > 5 or not all(isinstance(r, str) and REQUIREMENT_RE.match(r.strip()) for r in requirements):
+        return _error("invalid_arguments", "requirements harus daftar maks 5 item 'paket==versi'.")
     if context.task_id and skill_requests.count_for_task(context.task_id, "tool") >= MAX_PER_TASK:
         _audit("create_tool", "blocked", "batas permintaan tool per tugas")
         return _error("limit_reached", f"Maksimal {MAX_PER_TASK} permintaan tool per tugas.")
@@ -169,6 +174,8 @@ def _submit(args: dict[str, Any], kind: str) -> dict[str, Any]:
         (folder / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
         (folder / "server.py").write_text(code, encoding="utf-8")
         (folder / "tests" / "test_tool.py").write_text(tests, encoding="utf-8")
+        if requirements:
+            (folder / "requirements.txt").write_text(chr(10).join(r.strip() for r in requirements) + chr(10), encoding="utf-8")
         row = skill_requests.create(tool_name, kind, task_id=context.task_id, source_folder=folder, item_kind="tool")
     _audit(f"{kind}_tool", "asked", f"permintaan {kind} tool {tool_name}", {"request": row["id"]})
     return {"ok": True, "status": "diterima_supervisor", "request_id": row["id"], "kind": kind, "next": "Supervisor memeriksa dan menjalankan tes di kontainer; lihat skill_requests."}

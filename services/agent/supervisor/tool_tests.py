@@ -17,7 +17,7 @@ from typing import Any, Optional
 import executor as host_executor
 from supervisor.gates import GateResult
 
-UNIT_COMMAND = "PYTHONPATH=/workspace python -B -m unittest discover -s /workspace/tests -q"
+UNIT_COMMAND = "PYTHONPATH=/workspace:/mnt/deps python -B -m unittest discover -s /workspace/tests -q"
 HARNESS_COMMAND = "python -B /workspace/_supervisor/harness.py"
 MAX_CASES = 10
 RESULT_MARK = "HASIL:"
@@ -28,6 +28,7 @@ import json
 import sys
 
 sys.path.insert(0, "/workspace")
+sys.path.append("/mnt/deps")
 functions = json.load(open("/workspace/_supervisor/functions.json", encoding="utf-8"))
 cases = json.load(open("/workspace/_supervisor/cases.json", encoding="utf-8"))
 out = []
@@ -59,18 +60,22 @@ print("HASIL:" + json.dumps(out))
 '''
 
 
-def _executor(executor: Any = None) -> Any:
-    return executor or host_executor.DockerExecutor(network=False)
+def _executor(executor: Any = None, deps_dir: Optional[Path] = None) -> Any:
+    """Tanpa jaringan; dependensi hasil bangunan supervisor (``deps_dir`` = folder ``site``) dipasang hanya-baca di ``/mnt/deps``."""
+    if executor:
+        return executor
+    mounts = [(Path(deps_dir).resolve().as_posix(), "/mnt/deps", "ro")] if deps_dir else None
+    return host_executor.DockerExecutor(network=False, mounts=mounts)
 
 
 def _detail(result: Any) -> str:
     return " ".join((result.stderr or result.stdout or "gagal").split())[:300]
 
 
-def run_unit_tests(candidate_dir: Path, executor: Any = None) -> GateResult:
+def run_unit_tests(candidate_dir: Path, executor: Any = None, deps_dir: Optional[Path] = None) -> GateResult:
     """Jalankan ``tests/test_*.py`` milik kandidat. Lulus bila exit 0, ``OK``, dan minimal satu tes berjalan. Docker tidak ada = ``unavailable``."""
     try:
-        result = _executor(executor).run(UNIT_COMMAND, Path(candidate_dir), timeout=TIMEOUT_SECONDS, writable=False)
+        result = _executor(executor, deps_dir).run(UNIT_COMMAND, Path(candidate_dir), timeout=TIMEOUT_SECONDS, writable=False)
     except host_executor.ExecutorError as exc:
         return GateResult("uji-fungsi", False, [f"unavailable: {exc}"])
     output = (result.stderr or "") + (result.stdout or "")
@@ -84,7 +89,7 @@ def run_unit_tests(candidate_dir: Path, executor: Any = None) -> GateResult:
     return GateResult("uji-fungsi", True, [])
 
 
-def run_independent_cases(candidate_dir: Path, manifest: dict[str, Any], cases: list[dict[str, str]], executor: Any = None) -> dict[str, Any]:
+def run_independent_cases(candidate_dir: Path, manifest: dict[str, Any], cases: list[dict[str, str]], executor: Any = None, deps_dir: Optional[Path] = None) -> dict[str, Any]:
     """Jalankan kasus uji penilai (``input`` = JSON ``{"function", "args"}``, ``expected`` = nilai JSON) lewat harness supervisor.
 
     Lulus bila minimal satu kasus dapat dijalankan dan tidak ada yang gagal. Kasus yang tidak terbaca dilewati dan dilaporkan.
@@ -100,7 +105,7 @@ def run_independent_cases(candidate_dir: Path, manifest: dict[str, Any], cases: 
         (extra / "functions.json").write_text(json.dumps(functions), encoding="utf-8")
         (extra / "cases.json").write_text(json.dumps(selected, ensure_ascii=False), encoding="utf-8")
         try:
-            result = _executor(executor).run(HARNESS_COMMAND, copy, timeout=TIMEOUT_SECONDS, writable=False)
+            result = _executor(executor, deps_dir).run(HARNESS_COMMAND, copy, timeout=TIMEOUT_SECONDS, writable=False)
         except host_executor.ExecutorError as exc:
             return {"gate": GateResult("uji-independen", False, [f"unavailable: {exc}"]), "results": []}
     marked = [line for line in (result.stdout or "").splitlines() if line.startswith(RESULT_MARK)]

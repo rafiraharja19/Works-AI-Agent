@@ -61,6 +61,7 @@ class Base(unittest.TestCase):
         registry.propose(name, "tool", H)
         outcome = pipeline.evaluate(name, 1, folder, "tool", container_gate=lambda f: gates.GateResult("kontainer", True, []))
         self.assertTrue(outcome["passed"], outcome)
+        registry.record_test(name, 1, pipeline.DEPS_STAGE, True, "tanpa dependensi")
         registry.record_test(name, 1, pipeline.FUNCTION_STAGE, True, "tes agent lulus")
         return folder
 
