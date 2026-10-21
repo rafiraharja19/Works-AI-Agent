@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Badge, Card, Empty, Field, QueryState, inputClass, useAction } from "@/components/kit";
+import { ToolsSection } from "@/components/knowledge/tools-section";
 import { skillsApi, type Skill, type SkillProposal } from "@/lib/knowledge-api";
 
 function DiffView({ diff }: { diff: string }) {
@@ -220,6 +221,7 @@ export function SkillsTab() {
           {proposals.data && proposals.data.length > 0 ? <ul className="divide-y divide-border">{proposals.data.map((proposal) => <ProposalCard key={proposal.name} proposal={proposal} />)}</ul> : <Empty>Nothing is waiting.</Empty>}
         </QueryState>
       </Card>
+      <ToolsSection />
       <Card
         title="Installed skills"
         description="Reusable know-how in the agentskills.io format that the agent can load when a task matches."

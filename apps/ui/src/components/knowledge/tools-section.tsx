@@ -1,0 +1,134 @@
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Button } from "@/components/ui/button";
+import { Badge, Card, Empty, QueryState, useAction } from "@/components/kit";
+import { toolsApi, type RegistryTool, type ToolCard } from "@/lib/tools-api";
+
+function Permissions({ card }: { card: ToolCard }) {
+  const { permissions: p, changes: c } = card;
+  const rows: [string, string][] = [
+    ["Internet", p.network.length ? p.network.join(", ") : "none"],
+    ["Folders", p.mounts.length ? p.mounts.map((m) => `${m.path} (${m.access === "rw" ? "read and write" : "read only"})`).join(", ") : "none"],
+    ["Environment variables", p.env.length ? p.env.join(", ") : "none"],
+    ["Functions", p.functions.join(", ") || "none"],
+    ["Limits", Object.entries(p.limits).map(([key, value]) => `${key.replace(/_/g, " ")} ${value}`).join(" · ")],
+  ];
+  const more = [
+    c.network_added.length ? `new internet access to ${c.network_added.join(", ")}` : "",
+    c.mounts_added.length ? `new folders ${c.mounts_added.map((m) => `${m.path} (${m.access})`).join(", ")}` : "",
+    c.env_added.length ? `new variables ${c.env_added.join(", ")}` : "",
+    Object.keys(c.limits_increased).length ? `higher limits (${Object.keys(c.limits_increased).join(", ")})` : "",
+  ].filter(Boolean);
+  return (
+    <>
+      <dl className="mt-2 grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[10rem_1fr]">
+        {rows.map(([label, value]) => (
+          <div key={label} className="contents">
+            <dt className="text-muted-foreground">{label}</dt>
+            <dd className="break-words">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      {c.widens && !c.is_new ? (
+        <p role="alert" className="mt-2 rounded-md border border-amber-500/40 bg-amber-500/10 p-2 text-xs text-amber-700 dark:text-amber-300">
+          ⚠ This version asks for more than the active one: {more.join("; ")}.
+        </p>
+      ) : null}
+      {c.has_rw_mount ? <p className="mt-2 text-xs text-amber-700 dark:text-amber-300">⚠ It can change files in a folder you gave it.</p> : null}
+    </>
+  );
+}
+
+function WaitingCard({ card }: { card: ToolCard }) {
+  const queryClient = useQueryClient();
+  const { busy, run } = useAction();
+  const refresh = () => queryClient.invalidateQueries({ queryKey: ["supervisor-tools"] });
+  const blocked = card.blockers.length > 0;
+  return (
+    <li className="py-3 first:pt-0">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="font-medium">{card.name}</span>
+        <span className="text-xs text-muted-foreground">v{card.version}</span>
+        <Badge tone={card.changes.is_new ? "neutral" : "warn"}>{card.changes.is_new ? "New" : `Update of v${card.active_version}`}</Badge>
+        <Badge>proposed by the agent</Badge>
+      </div>
+      <p className="mt-1 text-sm text-muted-foreground">{card.description}</p>
+      <Permissions card={card} />
+      <ul className="mt-2 flex flex-wrap gap-1.5">
+        {card.tests.map((test) => (
+          <li key={test.stage} title={test.detail || undefined}>
+            <Badge tone={test.passed ? "good" : "bad"}>{test.stage}</Badge>
+          </li>
+        ))}
+      </ul>
+      {!card.runs_now ? <p className="mt-2 text-xs text-muted-foreground">It can be approved, but it cannot run yet: it asks for folders or environment variables, which the sandbox does not support yet.</p> : null}
+      {blocked ? (
+        <p role="alert" className="mt-2 text-xs text-destructive-text">
+          Not approvable yet — missing or failed checks: {card.blockers.join(", ")}.
+        </p>
+      ) : null}
+      <div className="mt-2 flex flex-wrap gap-2">
+        <Button
+          size="sm"
+          disabled={busy || blocked}
+          onClick={async () => {
+            if (window.confirm(`Approve tool "${card.name}"? The agent will be able to run it with exactly the permissions listed above.`) && (await run(() => toolsApi.approve(card.name), "Tool approved"))) await refresh();
+          }}
+        >
+          Approve
+        </Button>
+        <Button size="sm" variant="outline" disabled={busy} onClick={async () => (await run(() => toolsApi.reject(card.name), "Tool rejected")) && (await refresh())}>
+          Reject
+        </Button>
+      </div>
+    </li>
+  );
+}
+
+function ActiveRow({ tool }: { tool: RegistryTool }) {
+  const queryClient = useQueryClient();
+  const { busy, run } = useAction();
+  const active = tool.versions.find((version) => version.status === "aktif");
+  if (!active) return null;
+  const hasPrevious = tool.versions.some((version) => version.status === "diganti");
+  return (
+    <li className="flex flex-wrap items-center gap-2 py-3 first:pt-0">
+      <span className="font-medium">{tool.name}</span>
+      <span className="text-xs text-muted-foreground">v{active.version}</span>
+      <Badge tone="good">Active</Badge>
+      <Button
+        size="sm"
+        variant="outline"
+        className="ml-auto"
+        disabled={busy}
+        onClick={async () => {
+          const message = `Withdraw "${tool.name}"? The agent can no longer run it${hasPrevious ? " (the previous version becomes active again)" : ""}.`;
+          if (window.confirm(message) && (await run(() => toolsApi.withdraw(tool.name), "Tool withdrawn"))) await queryClient.invalidateQueries({ queryKey: ["supervisor-tools"] });
+        }}
+      >
+        Withdraw
+      </Button>
+    </li>
+  );
+}
+
+export function ToolsSection() {
+  const tools = useQuery({ queryKey: ["supervisor-tools"], queryFn: toolsApi.list, refetchInterval: 8000 });
+  const active = tools.data?.tools.filter((tool) => tool.versions.some((version) => version.status === "aktif")) ?? [];
+  return (
+    <>
+      <Card
+        title={`Tools waiting for your approval${tools.data?.waiting.length ? ` (${tools.data.waiting.length})` : ""}`}
+        description="Tools the agent wrote for itself. Each one was already checked and tested in an isolated container; you decide what it may do."
+      >
+        <QueryState query={tools}>
+          {tools.data && tools.data.waiting.length > 0 ? <ul className="divide-y divide-border">{tools.data.waiting.map((card) => <WaitingCard key={card.name} card={card} />)}</ul> : <Empty>Nothing is waiting.</Empty>}
+        </QueryState>
+      </Card>
+      <Card title="Agent tools in use" description="Approved tools run one call at a time in a locked-down container. Withdrawing one takes effect immediately.">
+        <QueryState query={tools}>
+          {active.length > 0 ? <ul className="divide-y divide-border">{active.map((tool) => <ActiveRow key={tool.name} tool={tool} />)}</ul> : <Empty>No agent-made tools yet.</Empty>}
+        </QueryState>
+      </Card>
+    </>
+  );
+}
