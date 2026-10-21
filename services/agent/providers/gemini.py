@@ -30,6 +30,9 @@ _NON_TEXT_PART_FIELDS = (
 )
 
 
+SKIP_THOUGHT_SIGNATURE = b"skip_thought_signature_validator"
+
+
 def is_empty_text_part(part: Any) -> bool:
     if getattr(part, "text", None) != "":
         return False
@@ -49,7 +52,9 @@ def _to_sdk_part(part: Part) -> types.Part:
     if kind == "inline":
         return types.Part.from_bytes(data=base64.b64decode(part["data"]), mime_type=part["mime_type"])
     if kind == "tool_call":
-        return types.Part(function_call=types.FunctionCall(name=part["name"], args=dict(part.get("args") or {})))
+        # Panggilan tool yang berasal dari provider lain (fallback Groq -> Gemini di tengah loop tool) tidak punya thought_signature, dan
+        # Gemini 3 menolaknya (400). Nilai ini adalah pintasan resmi untuk riwayat yang tidak dihasilkan Gemini (B2, 2026-10-21).
+        return types.Part(function_call=types.FunctionCall(name=part["name"], args=dict(part.get("args") or {})), thought_signature=SKIP_THOUGHT_SIGNATURE)
     if kind == "tool_result":
         return types.Part.from_function_response(name=part["name"], response=part.get("response") or {})
     raise ValueError(f"tipe part tidak dikenal: {kind!r}")
