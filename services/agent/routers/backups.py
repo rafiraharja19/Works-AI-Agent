@@ -11,11 +11,12 @@ from pydantic import BaseModel, ConfigDict
 
 from store import audit, db
 from run_manager import manager as run_manager
-from store.maintenance import RestoreError, backup_database, restore_database
+from store.bundle import create_bundle, restore_bundle
+from store.maintenance import RestoreError, restore_database
 
 router = APIRouter()
 
-NAME_PATTERN = re.compile(r"^works-\d{8}-\d{6}(-\d+)?(-before-restore)?\.db$")
+NAME_PATTERN = re.compile(r"^works-\d{8}-\d{6}(-\d+)?(-before-restore|-pre-migrate-v\d+)?\.(db|zip)$")
 
 
 def backups_dir() -> Path:
@@ -38,11 +39,11 @@ def list_backups() -> list[dict]:
 def create_backup() -> dict:
     stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
     folder = backups_dir()
-    target, counter = folder / f"works-{stamp}.db", 1
+    target, counter = folder / f"works-{stamp}.zip", 1
     while target.exists():  # dua backup dalam detik yang sama
         counter += 1
-        target = folder / f"works-{stamp}-{counter}.db"
-    backup_database(target)
+        target = folder / f"works-{stamp}-{counter}.zip"
+    create_bundle(target)
     audit.record("backup", "admin", "approved", summary="buat backup database", detail={"name": target.name}, actor="user")
     return {**_describe(target), "path": str(target)}
 
@@ -88,13 +89,15 @@ def restore_backup(name: str) -> dict:
     if any(not run.finished for run in list(run_manager.runs.values())):
         raise HTTPException(status_code=409, detail={"code": "tasks_running", "message": "Masih ada tugas yang berjalan; hentikan atau tunggu selesai dulu."})
     stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
-    safety = backups_dir() / f"works-{stamp}-before-restore.db"
+    bundle = name.endswith(".zip")  # ZIP = database + files/ ; .db lama = hanya database
+    suffix = "zip" if bundle else "db"
+    safety = backups_dir() / f"works-{stamp}-before-restore.{suffix}"
     counter = 1
     while safety.exists():
         counter += 1
-        safety = backups_dir() / f"works-{stamp}-{counter}-before-restore.db"
+        safety = backups_dir() / f"works-{stamp}-{counter}-before-restore.{suffix}"
     try:
-        summary = restore_database(backups_dir() / name, safety)
+        summary = (restore_bundle if bundle else restore_database)(backups_dir() / name, safety)
     except RestoreError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from None
     audit.record("backup", "admin", "approved", summary="pulihkan database dari backup", detail={"name": name, "safety_copy": safety.name, **summary}, actor="user")

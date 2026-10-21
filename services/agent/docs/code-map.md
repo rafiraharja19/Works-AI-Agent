@@ -110,6 +110,7 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 | `secret_store.py` | Rahasia/API key dari GUI: Fernet, master key di Windows Credential Manager, GUI menang atas `.env`, tanpa nilai di API/audit/backup | [secrets.md](secrets.md) |
 | `routers/secrets.py` | API status/isi/hapus/uji rahasia | [api-endpoints.md](api-endpoints.md) |
 | `store/maintenance.py` | Backup konsisten `VACUUM INTO` dan penyapu blob yatim di `files/` (jalan sekali saat start, dengan masa tenggang) | [database.md](database.md) |
+| `store/bundle.py` | Backup lengkap ZIP (`works.db` + `files/`, tanpa kompresi) dan pemulihannya; nama entri ZIP divalidasi | [database.md](database.md) |
 | `providers/base.py` | Antarmuka `ProviderAdapter` (`stream`, `generate`), `TurnRequest`, `Delta`, `GenerateResult`, mode tool (`auto`/`none`/`any`) | [providers.md](providers.md) |
 | `providers/messages.py` | Pesan netral (dict JSON: `text`, `file`, `inline`, `tool_call`, `tool_result`, `provider_data` opak) | [providers.md](providers.md) |
 | `providers/tools.py` | `FunctionDeclaration` dan `Tool` netral (pengganti `google.genai.types` di deklarasi tool) | [providers.md](providers.md) |

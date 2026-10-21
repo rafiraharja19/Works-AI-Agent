@@ -138,7 +138,7 @@ class RestoreEndpointTests(FileDbCase):
         db.execute("DELETE FROM conversations")
         body = self.client.post(f"/api/backups/{name}/restore", json={"confirm": "restore"}).json()
         self.assertEqual((body["conversations"], body["restart_recommended"]), (1, True))
-        self.assertTrue(body["safety_copy"].endswith("-before-restore.db"))
+        self.assertTrue(body["safety_copy"].endswith("-before-restore.zip"))
         names = [b["name"] for b in self.client.get("/api/backups").json()["backups"]]
         self.assertIn(body["safety_copy"], names)  # salinan pengaman muncul di daftar dan bisa dipulihkan balik
         self.assertEqual(self.titles(), ["dari backup"])
@@ -202,11 +202,84 @@ class StagedSkillViewTests(unittest.TestCase):
         self.assertEqual(self.client.get("/api/skill-proposals/ringkas-rapat").status_code, 404)
 
 
+class BundleBackupTests(FileDbCase):
+    """12.0: backup lengkap = database + files/ ; lampiran ikut pulih."""
+
+    def write_file(self, rel: str, data: bytes) -> Path:
+        path = db.files_dir() / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+        return path
+
+    def test_zip_backup_restores_attachments_deleted_after_the_backup(self):
+        import zipfile
+
+        from store.bundle import create_bundle, restore_bundle
+
+        db.insert("conversations", {"title": "ada lampiran"})
+        keep = self.write_file("chat-uploads/a.bin", b"isi-a")
+        bundle = create_bundle(self.root / "b.zip")
+        with zipfile.ZipFile(bundle) as archive:
+            self.assertEqual(sorted(archive.namelist()), ["files/chat-uploads/a.bin", "works.db"])
+            self.assertTrue(all(i.compress_type == zipfile.ZIP_STORED for i in archive.infolist()))
+        keep.unlink()
+        self.write_file("ai-generated/x/baru.png", b"tidak ada di backup")
+        db.execute("DELETE FROM conversations")
+        summary = restore_bundle(bundle, self.root / "safety.zip")
+        self.assertEqual(summary["files_restored"], 1)
+        self.assertEqual(keep.read_bytes(), b"isi-a")
+        self.assertFalse((db.files_dir() / "ai-generated" / "x" / "baru.png").exists())
+        self.assertEqual(self.titles(), ["ada lampiran"])
+        with zipfile.ZipFile(self.root / "safety.zip") as safety:  # keadaan SEBELUM pulih ikut diselamatkan, termasuk file-nya
+            self.assertIn("files/ai-generated/x/baru.png", safety.namelist())
+
+    def test_unsafe_or_foreign_zip_is_rejected_before_touching_anything(self):
+        import zipfile
+
+        from store.bundle import restore_bundle
+
+        db.insert("conversations", {"title": "aman"})
+        keep = self.write_file("chat-uploads/a.bin", b"x")
+        for label, name in (("traversal", "files/../../evil.txt"), ("asing", "readme.txt"), ("mutlak", "/files/x")):
+            with self.subTest(label):
+                bad = self.root / f"{label}.zip"
+                with zipfile.ZipFile(bad, "w") as archive:
+                    archive.writestr("works.db", b"x")
+                    archive.writestr(name, b"jahat")
+                with self.assertRaises(RestoreError):
+                    restore_bundle(bad, self.root / "s.zip")
+        self.assertFalse((self.root / "s.zip").exists())
+        self.assertEqual(self.titles(), ["aman"])
+        self.assertTrue(keep.exists())
+
+    def test_api_creates_zip_and_restores_files_through_the_endpoint(self):
+        client = TestClient(main.app)
+        db.insert("conversations", {"title": "via api"})
+        keep = self.write_file("chat-uploads/z.bin", b"zzz")
+        name = client.post("/api/backups").json()["backup"]["name"]
+        self.assertTrue(name.endswith(".zip"))
+        keep.unlink()
+        body = client.post(f"/api/backups/{name}/restore", json={"confirm": "restore"}).json()
+        self.assertEqual(body["files_restored"], 1)
+        self.assertEqual(keep.read_bytes(), b"zzz")
+
+    def test_old_db_backups_still_restore_without_touching_files(self):
+        keep = self.write_file("chat-uploads/a.bin", b"tetap")
+        db.insert("conversations", {"title": "lama"})
+        old = backup_database(self.root / "backups" / "works-20260101-000000.db")
+        db.execute("DELETE FROM conversations")
+        client = TestClient(main.app)
+        body = client.post(f"/api/backups/{old.name}/restore", json={"confirm": "restore"}).json()
+        self.assertTrue(body["safety_copy"].endswith("-before-restore.db"))
+        self.assertEqual(self.titles(), ["lama"])
+        self.assertEqual(keep.read_bytes(), b"tetap")
+
+
 class BackupNamePatternTests(unittest.TestCase):
     def test_accepts_regular_numbered_and_safety_names_only(self):
         from routers.backups import NAME_PATTERN
 
-        for ok in ("works-20261021-010203.db", "works-20261021-010203-2.db", "works-20261021-010203-before-restore.db", "works-20261021-010203-2-before-restore.db"):
+        for ok in ("works-20261021-010203.zip", "works-20261021-010203-before-restore.zip", "works-20261021-010203-pre-migrate-v17.db", "works-20261021-010203.db", "works-20261021-010203-2.db", "works-20261021-010203-before-restore.db", "works-20261021-010203-2-before-restore.db"):
             self.assertTrue(NAME_PATTERN.match(ok), ok)
         for bad in ("works.db", "../works-20261021-010203.db", "works-20261021-010203-evil.db", "works-20261021-010203.db.bak"):
             self.assertFalse(NAME_PATTERN.match(bad), bad)

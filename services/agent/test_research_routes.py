@@ -1,6 +1,7 @@
 """Kontrak endpoint riset tanpa DB/jaringan nyata."""
 
 import asyncio
+import types
 import json
 import unittest
 from unittest import mock
@@ -173,7 +174,7 @@ class ResearchRouteTests(unittest.TestCase):
         from routers import health
         for enabled in (False, True):
             with self.subTest(enabled=enabled), mock.patch.object(health, "AI_DEEP_RESEARCH", enabled):
-                self.assertIs(asyncio.run(health.health())["features"]["deep_research"], enabled)
+                self.assertIs(asyncio.run(health.health(types.SimpleNamespace(app=types.SimpleNamespace(state=types.SimpleNamespace(db_blocked=None)))))["features"]["deep_research"], enabled)
 
 
 if __name__ == "__main__":
