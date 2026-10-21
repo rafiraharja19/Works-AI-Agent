@@ -30,7 +30,7 @@ Satu-satunya sumber **status dan tugas**. Alasan keputusan dan arsitektur ada di
 | 6 | Selesai backend (sisa: lihat Sisa terbuka) | Kemampuan | FTS5 dan memori vektor | 3 | Lihat 6 |
 | 7 | Selesai backend (sisa: lihat Sisa terbuka) | Kemampuan | Skill agentskills.io | 4, 6 | Lihat 7 |
 | 8 | Selesai | Permukaan | UI lepas cloud, Electron | 7 (5 untuk halaman tugas) | Lihat 8 (sub-fase 8a–8f) |
-| 9 | Selesai 9.0–9.7 (9.8 pembaruan inti menunggu keputusan pemilik; token nyata untuk `live_fixer.py` menyusul) | Pengawasan | Supervisor, pengembangan mandiri | 8 | [design/self-improvement.md](design/self-improvement.md) bagian 9 dan 10 |
+| 9 | Selesai 9.0–9.7; 9.8 dilewati atas keputusan pemilik 2026-10-21 (agent tidak mengubah kode inti; pembaruan inti tetap lewat commit manusia). `live_fixer.py` dijalankan pemilik dengan token nyata | Pengawasan | Supervisor, pengembangan mandiri | 8 | [design/self-improvement.md](design/self-improvement.md) bagian 9 dan 10 |
 | 10 | Selesai (uji nyata dengan bot Telegram dan tailnet sungguhan menyusul) | Permukaan | Telegram dan Tailscale | 8 | Lihat 10 |
 | 11 | Selesai | Permukaan | Plugin sebagai paket | 7 | Lihat 11 |
 
@@ -65,7 +65,7 @@ Fase 5 dan 6 tidak saling bergantung; urutan keduanya bebas setelah Fase 4 (6 ha
 | 5 | ~~notifikasi OS dan autostart~~ selesai (8f) | — |
 | 6 | ~~penyisipan otomatis memori ke prompt~~ selesai (`agent_memory.recall_block`, kata bermakna bersama; jalur vektor hanya bila `WORKS_MEMORY_MAX_DISTANCE` diisi). Ambang vektor default 0.5 sudah dikalibrasi dengan embedding nyata (lihat Hasil uji nyata) | — |
 | 7 | pencarian semantik skill untuk koleksi besar | tunda |
-| 7 | aktivasi skill otomatis | Fase 9 |
+| 7 | ~~aktivasi skill otomatis~~ selesai (9.5, lewat supervisor dan persetujuan pengguna) | — |
 
 **Hasil uji nyata B2–B6 dan B8 (2026-10-21, Gemini `gemini-3.1-flash-lite` + Groq `openai/gpt-oss-120b`, lewat UI chat dan API, backend dan data sementara):**
 | Uji | Hasil | Temuan |
