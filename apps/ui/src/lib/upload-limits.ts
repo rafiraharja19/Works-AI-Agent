@@ -43,3 +43,10 @@ export function formatMB(bytes: number): string {
   const value = bytes / MB;
   return value >= 10 ? String(Math.round(value)) : (Math.round(value * 10) / 10).toString();
 }
+
+/** Ukuran berkas untuk ditampilkan dengan satuan yang sesuai (B/KB/MB). */
+export function formatSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < MB) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${formatMB(bytes)} MB`;
+}

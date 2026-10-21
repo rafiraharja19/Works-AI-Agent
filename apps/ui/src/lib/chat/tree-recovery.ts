@@ -1,5 +1,5 @@
 /**
- * Pemulihan senyap cabang yang basi (`treeStale`): kegagalan sementara (backend gratis cold start, jaringan putus)
+ * Pemulihan senyap cabang yang basi (`treeStale`): kegagalan sementara (backend lokal baru dimulai ulang, jaringan putus)
  * diulang di latar dengan jeda bertahap, tanpa banner. Banner hanya jadi jaring pengaman setelah semua percobaan habis.
  */
 export const TREE_RECOVERY_DELAYS_MS = [1000, 2000, 4000, 8000, 15000] as const;

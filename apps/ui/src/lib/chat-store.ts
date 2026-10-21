@@ -32,6 +32,7 @@ import {
   ChatUploadError,
   streamChat,
   streamAskUserResponse,
+  stopTask,
   sanitizeAskUserQuestions,
   submitActionResponse,
   type ActionDecisionInput,
@@ -317,6 +318,8 @@ type ChatRun = {
   referenceScope: string;
   revoked?: boolean;
   controller: AbortController;
+  /** Id tugas di backend (header X-Task-Id); dipakai untuk stop sungguhan. */
+  taskId?: string;
   /** true = percakapan stream ini sedang tampil; state global adalah slice-nya. */
   attached: boolean;
   /** Incognito tidak punya riwayat untuk dibuka kembali: pindah tampilan membatalkannya, tidak melepasnya. */
@@ -586,7 +589,7 @@ function listedAiStatus(conversationId: string): string | null {
 }
 
 /**
- * Mode pohon: pesan sudah tampil; status pertanyaan tertunda (backend, bisa lambat saat cold start) menyusul di
+ * Mode pohon: pesan sudah tampil; status pertanyaan tertunda (backend lokal, bisa lambat saat baru dimulai) menyusul di
  * latar. Selama menunggu, `treeBusy` menahan kirim/cabang (gerbang yang sama dengan sebelumnya), tetapi pengguna
  * sudah bisa membaca percakapan dan berpindah. Hasil dibuang bila tujuan sudah berganti.
  */
@@ -1397,6 +1400,9 @@ async function runStream(params: {
       regenerateOf: params.regenerateOf,
       editOf: params.editOf,
       signal: controller.signal,
+      onTaskId: (taskId) => {
+        run.taskId = taskId;
+      },
     })) {
       if (run.revoked) break;
       // Sesudah final hanya frame chip dan catatan Explain yang boleh memperbarui pesan.
@@ -1679,7 +1685,11 @@ async function runStream(params: {
 
 /** Batalkan stream yang sedang berjalan (no-op kalau tidak ada). */
 export function cancelStream() {
-  attachedRun()?.controller.abort();
+  const run = attachedRun();
+  if (!run) return;
+  // Run Manager melepas tugas dari koneksi HTTP: memutus fetch saja tidak menghentikan pekerjaan di backend.
+  if (run.taskId) void stopTask(run.taskId);
+  run.controller.abort();
 }
 
 function describeAttachments(list: ChatAttachment[]): MessageAttachment[] {
@@ -2338,6 +2348,9 @@ async function runResumeStream(params: {
       pendingId: params.pendingId,
       answers: params.answers,
       signal: controller.signal,
+      onTaskId: (taskId) => {
+        run.taskId = taskId;
+      },
     })) {
       if (run.finalized && frame.type !== "follow_ups") continue;
       const responseOutline = outlineGate.receive(frame);

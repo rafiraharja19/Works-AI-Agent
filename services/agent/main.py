@@ -225,7 +225,7 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
     # Header id request (Phase 272) harus terbaca dari JavaScript agar dapat ditampilkan di laporan bug pengguna.
-    expose_headers=["X-Request-ID"],
+    expose_headers=["X-Request-ID", "X-Task-Id"],
 )
 
 

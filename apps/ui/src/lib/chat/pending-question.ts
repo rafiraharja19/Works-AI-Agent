@@ -89,7 +89,7 @@ export const PENDING_QUESTION_TIMEOUT_MS = 60_000;
 export async function getPendingTreeQuestion(
   tree: ConversationTree,
 ): Promise<PendingTreeQuestion | null> {
-  // Backend gratis bisa tidur; beri waktu cold start, tetapi jangan menggantung selamanya.
+  // Backend lokal mungkin masih memulai; beri waktu, tetapi jangan menggantung selamanya.
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), PENDING_QUESTION_TIMEOUT_MS);
   try {
