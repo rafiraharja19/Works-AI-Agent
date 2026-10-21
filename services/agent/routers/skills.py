@@ -40,8 +40,8 @@ def _bad_request(exc: Exception) -> HTTPException:
 
 
 @router.get("/api/skills")
-async def list_skills() -> dict:
-    return {"skills": await asyncio.to_thread(skills_store.list_skills)}
+async def list_skills(include_deleted: bool = False) -> dict:
+    return {"skills": await asyncio.to_thread(skills_store.list_skills, include_deleted)}
 
 
 @router.get("/api/skill-proposals")
@@ -83,19 +83,15 @@ async def install_skill(body: InstallRequest) -> dict:
     return result
 
 
-@router.post("/api/skill-proposals/{name}/approve")
-async def approve_skill(name: str) -> dict:
-    try:
-        return await asyncio.to_thread(skills_store.approve, name)
-    except skills_store.SkillError as exc:
-        raise HTTPException(status_code=409, detail=str(exc)) from None
+# Setujui/tolak usulan ada di routers/supervisor.py: usulan buatan agent harus lolos pipeline supervisor sebelum bisa disetujui.
 
 
-@router.post("/api/skill-proposals/{name}/reject")
-async def reject_skill(name: str) -> dict:
-    if not await asyncio.to_thread(skills_store.reject, name):
-        raise HTTPException(status_code=404, detail="Tidak ada usulan untuk skill itu.")
-    return {"rejected": True}
+@router.post("/api/skills/{name}/restore")
+async def restore_skill(name: str) -> dict:
+    """Pulihkan skill yang dihapus lunak (oleh agent atau pengguna)."""
+    if not await asyncio.to_thread(skills_store.restore, name):
+        raise HTTPException(status_code=404, detail="Tidak ada skill terhapus dengan nama itu.")
+    return {"restored": True}
 
 
 @router.post("/api/skills/{name}/rollback")

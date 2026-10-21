@@ -5,9 +5,21 @@ import asyncio
 
 from fastapi import APIRouter, HTTPException
 
-from supervisor import judge_runner, limits, registry
+import skills_store
+from store import skill_requests
+from supervisor import judge_runner, limits, pipeline, registry, skill_worker
 
 router = APIRouter()
+worker = skill_worker.SkillWorker()
+
+
+def start_worker() -> None:
+    """Dipanggil lifespan: memproses permintaan skill dari agent di latar (tugas asyncio milik supervisor, bukan milik tugas agent)."""
+    worker.start()
+
+
+async def stop_worker() -> None:
+    await worker.stop()
 
 
 @router.get("/api/supervisor")
@@ -31,3 +43,53 @@ async def withdraw(name: str) -> dict:
     except registry.RegistryError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from None
     return {"withdrawn": True, "restored": restored}
+
+
+@router.get("/api/supervisor/skill-requests")
+async def list_skill_requests(limit: int = 20) -> dict:
+    return {"requests": await asyncio.to_thread(skill_requests.recent, max(1, min(limit, 100)))}
+
+
+@router.post("/api/supervisor/skill-requests/process")
+async def process_skill_request() -> dict:
+    """Proses satu permintaan sekarang (selain worker latar). Berguna bila pemilik ingin segera melihat hasilnya."""
+    handled = await asyncio.to_thread(skill_worker.process_one)
+    return {"processed": handled}
+
+
+@router.post("/api/skill-proposals/{name}/approve")
+async def approve_skill(name: str) -> dict:
+    """Setujui usulan skill. Usulan buatan agent yang berasal dari pipeline supervisor hanya bisa disetujui bila SEMUA tahap wajib lulus; setelahnya
+    versi registry diaktifkan. Usulan lain (dipasang pengguna sendiri) memakai alur lama."""
+
+    def run() -> dict:
+        link = skill_worker.link_for_proposal(name)
+        if link is not None:
+            blockers = pipeline.activation_blockers(name, link["version"], "skill")
+            if blockers:
+                raise skills_store.SkillError("Belum lolos pipeline supervisor: " + ", ".join(blockers))
+        result = skills_store.approve(name)
+        if link is not None:
+            pipeline.activate(name, link["version"], "skill", actor="user")
+            skill_requests.update(link["request"]["id"], status="selesai")
+        return result
+
+    try:
+        return await asyncio.to_thread(run)
+    except (skills_store.SkillError, registry.RegistryError) as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from None
+
+
+@router.post("/api/skill-proposals/{name}/reject")
+async def reject_skill(name: str) -> dict:
+    def run() -> bool:
+        link = skill_worker.link_for_proposal(name)
+        removed = skills_store.reject(name)
+        if removed and link is not None:
+            registry.reject(name, link["version"], "ditolak pengguna", actor="user")
+            skill_requests.update(link["request"]["id"], status="ditolak", report={**link["request"]["report"], "note": "ditolak pengguna"})
+        return removed
+
+    if not await asyncio.to_thread(run):
+        raise HTTPException(status_code=404, detail="Tidak ada usulan untuk skill itu.")
+    return {"rejected": True}

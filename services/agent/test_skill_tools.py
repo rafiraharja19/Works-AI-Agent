@@ -16,6 +16,8 @@ import gemini_client
 import skills_store as ss
 import tools_skills as ts
 from routers import skills as router
+from routers import supervisor as sup_router
+from store import skill_requests
 from store import audit, db
 from test_skills import VALID, write_skill
 
@@ -66,27 +68,28 @@ class UseSkillTests(SkillToolCase):
         self.assertEqual(ts.dispatch_skill_tool_call("report_skill_outcome", {"name": "x", "success": True})[0]["error"], "not_found")
 
     def test_agent_has_no_tool_to_approve_install_or_enable(self):
-        self.assertEqual(ts.SKILL_TOOL_NAMES, {"use_skill", "propose_skill", "report_skill_outcome"})
+        self.assertEqual(ts.SKILL_TOOL_NAMES, {"use_skill", "propose_skill", "create_skill", "update_skill", "delete_skill", "skill_requests", "report_skill_outcome"})
         self.assertEqual(ts.dispatch_skill_tool_call("approve_skill", {"name": "x"})[0]["error"], "unknown_tool")
 
 
 class ProposeSkillTests(SkillToolCase):
+    """Sejak 9.5 agent hanya menulis PERMINTAAN; supervisor yang memeriksa dan mengajukan ke pengguna (lihat test_skill_authoring)."""
+
     ARGS = {"name": "rekap-rapat", "description": "Membuat rekap rapat. Gunakan saat pengguna menempelkan catatan rapat.", "instructions": "# Langkah\n1. Ringkas keputusan.\n2. Daftar tindak lanjut."}
 
-    def test_proposal_is_queued_not_activated(self):
+    def test_request_is_recorded_not_staged_or_activated(self):
         result, _ = ts.dispatch_skill_tool_call("propose_skill", {**self.ARGS, "references": {"contoh.md": "contoh keluaran"}})
-        self.assertEqual((result["ok"], result["status"], result["kind"]), (True, "menunggu_persetujuan_pengguna", "new"))
+        self.assertEqual((result["ok"], result["status"], result["kind"]), (True, "diterima_supervisor", "create"))
         self.assertIsNone(ss.get("rekap-rapat"))
-        proposal = ss.get_proposal("rekap-rapat")
-        self.assertEqual(proposal["proposed_by"], "agent")
-        staged = ss.staging_dir() / "rekap-rapat"
-        self.assertIn("proposed-by: agent", (staged / "SKILL.md").read_text(encoding="utf-8"))
-        self.assertEqual((staged / "references" / "contoh.md").read_text(), "contoh keluaran")
-        self.assertEqual([(r["tool"], r["decision"], r["actor"]) for r in audit.recent(2)][0][:2], ("propose_skill", "asked"))
-        approved = ss.approve("rekap-rapat")  # hanya pengguna yang bisa memanggil ini (API)
-        self.assertEqual(approved["revision"], 1)
+        self.assertEqual(ss.list_proposals(), [])  # belum ada usulan untuk pengguna: supervisor dulu
+        request = skill_requests.get(result["request_id"])
+        self.assertEqual((request["name"], request["kind"], request["status"]), ("rekap-rapat", "create", "baru"))
+        folder = Path(request["folder"])
+        self.assertIn("proposed-by: agent", (folder / "SKILL.md").read_text(encoding="utf-8"))
+        self.assertEqual((folder / "references" / "contoh.md").read_text(), "contoh keluaran")
+        self.assertEqual([(r["tool"], r["decision"]) for r in audit.recent(2)][0], ("create_skill", "asked"))
 
-    def test_invalid_proposals_are_rejected_with_reasons(self):
+    def test_malformed_requests_are_rejected_with_reasons(self):
         for bad, code in (
             ({**self.ARGS, "name": "Rekap Rapat"}, "invalid_arguments"),
             ({**self.ARGS, "description": ""}, "invalid_arguments"),
@@ -94,26 +97,23 @@ class ProposeSkillTests(SkillToolCase):
             ({**self.ARGS, "instructions": "x" * (ts.MAX_INSTRUCTION_CHARS + 1)}, "too_large"),
             ({**self.ARGS, "references": {"../x.md": "a"}}, "invalid_arguments"),
             ({**self.ARGS, "references": {f"f{i}.md": "a" for i in range(6)}}, "invalid_arguments"),
-            ({**self.ARGS, "instructions": "Pakai kunci AIzaSyA1234567890abcdefghijklmnopqrstuv"}, "invalid_skill"),
-            ({**self.ARGS, "description": "x" * 1025}, "invalid_skill"),
         ):
             with self.subTest(args=str(bad)[:60]):
                 self.assertEqual(ts.dispatch_skill_tool_call("propose_skill", bad)[0]["error"], code)
-        self.assertEqual(ss.list_proposals(), [])
+        self.assertEqual(skill_requests.recent(), [])
 
-    def test_proposals_are_capped_per_task(self):
+    def test_requests_are_capped_per_task(self):
         for index in range(ts.MAX_PROPOSALS_PER_TASK):
-            self.assertTrue(ts.dispatch_skill_tool_call("propose_skill", {**self.ARGS, "name": f"skill-{index}"})[0]["ok"])
-        blocked = ts.dispatch_skill_tool_call("propose_skill", {**self.ARGS, "name": "skill-9"})[0]
+            self.assertTrue(ts.dispatch_skill_tool_call("propose_skill", {**self.ARGS, "name": f"skill-{index}", "description": f"Skill nomor {index} tentang topik unik {index * 7919}."})[0]["ok"])
+        blocked = ts.dispatch_skill_tool_call("propose_skill", {**self.ARGS, "name": "skill-9", "description": "Skill lain tentang hal berbeda."})[0]
         self.assertEqual(blocked["error"], "limit_reached")
-        self.assertEqual(len(ss.list_proposals()), ts.MAX_PROPOSALS_PER_TASK)
+        self.assertEqual(len(skill_requests.recent()), ts.MAX_PROPOSALS_PER_TASK)
 
-    def test_proposing_an_existing_name_becomes_an_update_with_diff(self):
+    def test_proposing_an_existing_name_becomes_an_update_request(self):
         self.install(name="rekap-rapat", description="Lama.", body=VALID.format(name="rekap-rapat", description="Lama.", extra="") + "\nbaris lama\n")
         result, _ = ts.dispatch_skill_tool_call("propose_skill", self.ARGS)
         self.assertEqual(result["kind"], "update")
-        self.assertIn("baris lama", ss.get_proposal("rekap-rapat")["diff"])
-        self.assertEqual(ss.get("rekap-rapat")["description"], "Lama.")  # skill aktif tidak berubah sebelum disetujui
+        self.assertEqual(ss.get("rekap-rapat")["description"], "Lama.")  # skill aktif tidak berubah
 
 
 class CapabilitiesTests(SkillToolCase):
@@ -148,10 +148,10 @@ class RouterTests(SkillToolCase):
         self.assertEqual(queued["proposal"]["kind"], "new")
         self.assertEqual(self.run_async(router.list_skills()), {"skills": []})
         self.assertEqual(len(self.run_async(router.list_skill_proposals())["proposals"]), 1)
-        approved = self.run_async(router.approve_skill("pdf-tools"))
+        approved = self.run_async(sup_router.approve_skill("pdf-tools"))
         self.assertEqual(approved["revision"], 1)
         with self.assertRaises(HTTPException) as again:
-            self.run_async(router.approve_skill("pdf-tools"))
+            self.run_async(sup_router.approve_skill("pdf-tools"))
         self.assertEqual(again.exception.status_code, 409)
         detail = self.run_async(router.get_skill("pdf-tools"))
         self.assertIn("Lakukan hal pertama", detail["content"]["instructions"])
@@ -162,10 +162,10 @@ class RouterTests(SkillToolCase):
         self.run_async(router.skill_feedback("pdf-tools", router.FeedbackRequest(success=True)))
         (folder / "references" / "REF.md").write_text("v2\n")
         self.run_async(router.install_skill(router.InstallRequest(source="folder", location=str(folder))))
-        self.run_async(router.approve_skill("pdf-tools"))
+        self.run_async(sup_router.approve_skill("pdf-tools"))
         self.assertEqual(self.run_async(router.rollback_skill("pdf-tools"))["revision"], 3)
         self.assertEqual(self.run_async(router.delete_skill("pdf-tools")), {"removed": True})
-        for call in (router.delete_skill("pdf-tools"), router.get_skill("pdf-tools"), router.reject_skill("pdf-tools")):
+        for call in (router.delete_skill("pdf-tools"), router.get_skill("pdf-tools"), sup_router.reject_skill("pdf-tools")):
             with self.assertRaises(HTTPException) as missing:
                 self.run_async(call)
             self.assertEqual(missing.exception.status_code, 404)
@@ -185,7 +185,7 @@ class RouterTests(SkillToolCase):
     def test_reject_proposal(self):
         folder = write_skill(self.src)
         self.run_async(router.install_skill(router.InstallRequest(source="folder", location=str(folder))))
-        self.assertEqual(self.run_async(router.reject_skill("pdf-tools")), {"rejected": True})
+        self.assertEqual(self.run_async(sup_router.reject_skill("pdf-tools")), {"rejected": True})
         self.assertEqual(ss.list_proposals(), [])
 
 

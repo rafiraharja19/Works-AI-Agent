@@ -68,6 +68,7 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 | `routers/telegram.py` | `/api/telegram*`: aktif/nonaktif kanal Telegram, daftar ID yang diizinkan, kode pairing `/pair` | [remote.md](remote.md) |
 | `store/app_settings.py` | Pengaturan aplikasi umum (tabel `app_settings`) | [database.md](database.md) |
 | `store/remote.py` | Perangkat berpasangan (token ter-hash), kode pairing sekali pakai, pengaturan remote/Telegram, percakapan per chat Telegram | [remote.md](remote.md), [database.md](database.md) |
+| `store/skill_requests.py` | Permintaan skill dari agent (jembatan data agent -> supervisor; agent hanya menulis di sini) | [self-improvement.md](../../../docs/design/self-improvement.md) |
 | `store/personal_reminders.py` | CRUD pengingat pribadi untuk UI (tindakan langsung pengguna) | [api-endpoints.md](api-endpoints.md) |
 | `routers/search_memory.py` | `GET /api/search`, `/api/memories*` | [api-endpoints.md](api-endpoints.md) |
 | `store/search.py` | Pencarian pesan FTS5 (`search_messages`) dan sanitasi kueri | [memory.md](memory.md) |
@@ -80,6 +81,7 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 | `supervisor/limits.py` | Batas penilai: 20 per 24 jam, jeda saat batas paket tercapai, pencatatan pemakaian, `LimitedJudge` (jalur terlindungi) | [self-improvement.md](../../../docs/design/self-improvement.md) |
 | `supervisor/gates.py` | Gerbang deterministik kandidat: layout, manifest, nama, rahasia, kode (AST), dependensi terkunci + lisensi, skill, dan uji kontainer tanpa jaringan (jalur terlindungi) | [self-improvement.md](../../../docs/design/self-improvement.md) |
 | `supervisor/pipeline.py` | Evaluasi kandidat: jalankan gerbang, catat ke registry, tolak bila gagal; kontainer tak tersedia = tetap kandidat (bisa diulang) (jalur terlindungi) | [self-improvement.md](../../../docs/design/self-improvement.md) |
+| `supervisor/skill_worker.py` | Memproses permintaan skill dari agent: registry -> gerbang -> penilai -> antrean persetujuan pengguna; hapus lunak skill buatan agent; worker latar (jalur terlindungi) | [self-improvement.md](../../../docs/design/self-improvement.md) |
 | `tools_skills.py` | Tool `use_skill` / `propose_skill` / `report_skill_outcome` | [skills.md](skills.md) |
 | `capabilities.py` | Kemampuan dinamis per giliran (tool lokal/memori/skill/MCP + blok skill), dikumpulkan di thread | [skills.md](skills.md) |
 | `routers/skills.py` | `/api/skills*`, `/api/skill-proposals*` | [api-endpoints.md](api-endpoints.md) |
