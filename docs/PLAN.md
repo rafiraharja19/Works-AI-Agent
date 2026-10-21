@@ -57,7 +57,7 @@ Fase 5 dan 6 tidak saling bergantung; urutan keduanya bebas setelah Fase 4 (6 ha
 | 3 | ~~anggaran token per tugas (umum, di luar batas subagent)~~ selesai (8-API-2: `/api/settings/budget`) | UI di 8c |
 | 3 | `request_approval` aksi staged (`/api/chat/action-response`) lewat channel layer | Fase 10 (butuh kanal Telegram) |
 | 3 | tugas riset belum lewat Run Manager: audit 2026-10-21: riset mendalam mati bawaan (`AI_DEEP_RESEARCH=off`), belum punya UI, dan worker-nya sudah tahan restart sendiri (lease + fence); memindahkannya hanya menulis ulang kode yang tidak dipakai | tunda (sampai riset dihidupkan dan diberi UI) |
-| 4 | spike Docker nyata (`DockerExecutor` baru diuji dengan runner palsu; daemon harus hidup) | 8f (B7) |
+| 4 | spike Docker nyata (`DockerExecutor` baru diuji dengan runner palsu). **Skrip uji sudah siap** (`services/agent/scripts/manual/live_docker.py`, 17 pemeriksaan: jaringan, read-only, non-root, capability, memori, pids, ro/rw, batas waktu, socket, pemotongan keluaran); **belum dijalankan**: mesin ini hanya punya CLI Docker, tanpa Docker Desktop/daemon (koreksi: klaim sebelumnya "daemon terdeteksi" keliru, yang terbaca hanya versi klien) | B7: jalankan skrip setelah Docker Desktop atau Docker Engine di WSL2 terpasang |
 | 4 | ~~aksi staged lama belum memakai `audit_log`~~ selesai (8-API-2) | — |
 | 4 | tool browser lewat server MCP Playwright (belum dipasang) | tunda |
 | 4 | OAuth MCP jarak jauh | tunda |
