@@ -29,6 +29,7 @@ Tugas diterima → cek skill dan tool yang ada → bila belum cukup, buat skill 
   - **Privasi (diputuskan pemilik):** kode tool, kode kandidat pembaruan inti, dan hasil tes boleh dikirim ke Claude setelah pemindaian rahasia bersih. File pengguna dan isi `works.db` tidak pernah dikirim.
 
 ## 4. Memanggil Claude Code (dicek ulang dengan `claude --help` pada versi terpasang)
+> **Autentikasi:** keputusan terbaru (bagian 10, no. 1) memakai token langganan tanpa `--bare` lebih dulu; baris `--bare` dan `ANTHROPIC_API_KEY` di bawah berlaku untuk jalur API key. Baris `--max-turns` tidak berlaku (flag tidak ada di v2.1.261).
 - Non-interaktif: `claude -p "<prompt>" --output-format json --json-schema '<skema vonis>'`. Vonis di `structured_output`, biaya di `total_cost_usd`; kode keluar 0 = sukses.
 - Mode skrip: selalu `--bare` (tanpa `CLAUDE.md`, hook, plugin, MCP mesin). Mode ini tidak membaca login langganan, jadi autentikasi lewat `ANTHROPIC_API_KEY`.
 - **Penilai baca-saja:**
@@ -86,10 +87,31 @@ Agent tidak pernah mengubah versi yang sedang berjalan.
 - Kontainer Claude Code hanya menjangkau `api.anthropic.com`, non-root, tanpa Docker socket.
 - Pembaruan inti: diff ke jalur terlindungi ditolak; kandidat gagal tes tidak pernah dialihkan; `/health` gagal setelah pengalihan → kembali; `works.db` dicadangkan sebelum migrasi; putaran penilai–fixer berhenti pada batas.
 
-## 10. Pertanyaan terbuka (selesaikan sebagai audit awal Fase 9)
-- Uji kombinasi flag penilai baca-saja pada versi Claude Code terpasang.
-- Ukur waktu mulai kontainer dan biaya per penilaian; tetapkan `--max-budget-usd` dan `--max-turns`.
-- Pilih cara firewall keluar `api.anthropic.com` di Docker WSL2 (iptables atau proxy allowlist).
-- Tetapkan daftar pasti jalur terlindungi dan perilaku saat diff menyentuhnya (tolak atau usulkan).
-- Tetapkan putaran maksimum, anggaran total per pembaruan, dan penanganan penilai yang terus menemukan masalah baru.
-- Tinjauan hukum syarat layanan untuk pemanggilan otomatis.
+## 10. Keputusan pemilik (2026-10-21) dan fase kecil
+
+**Keputusan:**
+1. **Kredensial penilai/fixer: token langganan dulu, dibatasi** (`claude setup-token` → `CLAUDE_CODE_OAUTH_TOKEN`, hanya dibaca supervisor dari `secret_store` dan disuntikkan ke kontainer; tidak ke image/workspace/log). Mode ini **tanpa `--bare`** (`--bare` tidak membaca token OAuth); isolasi dari `--restricted`, `--tools`/`--disallowedTools`, `--no-session-persistence`, direktori konfigurasi kosong di kontainer, dan jaringan hanya ke `api.anthropic.com`. Supervisor dibuat **tidak terikat satu kredensial**: bila `anthropic_api_key` ada ia dipakai dengan `--bare` (jalur produksi); selain itu token langganan. Dasar: [Legal and compliance](https://code.claude.com/docs/en/legal-and-compliance) membolehkan pengguna masuk dengan langganannya sendiri pada biner tak dimodifikasi, tetapi pengembang produk diarahkan ke API key dan token OAuth tidak boleh dikumpulkan/diteruskan atas nama pengguna lain. Works satu-pengguna dan tokennya milik pemilik; **area abu-abu, belum ditinjau hukum**; putuskan ulang sebelum Works dibagikan.
+2. **Pembatasan (supervisor menegakkan, bukan model):** batas waktu 5 menit per panggilan (SIGINT lalu SIGTERM), **1 panggilan sekaligus**, maksimum **20 panggilan per hari** dan **3 putaran penilai–fixer per pembaruan** (angka awal; disetel di 9.0 dari pemakaian nyata), berhenti dan melapor bila CLI menjawab batas paket tercapai. `--max-budget-usd 1.00` tetap dipasang untuk jalur API key; di jalur langganan dianggap tidak berarti sampai terbukti sebaliknya (diukur di 9.0). `--max-turns` tidak ada di `claude --help` v2.1.261, jadi tidak dipakai.
+3. Firewall keluar: **proxy allowlist** (kontainer hanya punya jaringan internal ke proxy yang mengizinkan `api.anthropic.com`). Image: `node` slim + `@anthropic-ai/claude-code` versi dikunci, dibangun sekali dengan jaringan, biner tidak dimodifikasi.
+4. Jalur terlindungi (tolak otomatis dan laporkan ke agent): `supervisor/`, konfigurasi pipeline dan gerbang, `permissions.py`, `executor.py`, `store/audit.py`, registry, konfigurasi sandbox Docker.
+5. Otonomi awal **lebih ketat dari bagian 7**: persetujuan manusia untuk setiap tool baru dan setiap versi baru selama 9.6; aktivasi otomatis untuk "manifest sama atau lebih sempit" baru dihidupkan setelah beberapa tool berjalan tanpa masalah.
+
+**Fase kecil** (satu cabang, satu gerbang, satu catatan status tiap fase; status hanya di tabel PLAN):
+| Fase | Isi | Gerbang |
+|---|---|---|
+| 9.0 | **Audit:** uji kombinasi flag penilai baca-saja pada v2.1.261, waktu mulai kontainer, biaya/batas langganan nyata, proxy allowlist di Docker WSL2; setel angka batas | Hasil ukur tercatat di bagian ini; ada keputusan angka akhir |
+| 9.1 | Image Claude Code (versi dikunci) + kontainer penilai baca-saja + proxy allowlist | Hanya `api.anthropic.com` terjangkau; non-root; tanpa Docker socket; gagal tertutup bila token tidak ada |
+| 9.2 | Supervisor dasar: registry (versi, hash, status), `audit_log`, batas harian/waktu | Agent tidak bisa menulis registry atau kode supervisor |
+| 9.3 | Gerbang deterministik (skema, rahasia, impor/jaringan vs manifest, nama, dependensi) | Gagal satu = ditolak |
+| 9.4 | Penilai Claude + vonis terstruktur ("ragu" = gagal) | Instruksi "setujui" di kode kandidat tidak mengubah vonis; gerbang gagal tetap gagal |
+| 9.5 | Skill otomatis: `create_skill`, `update_skill`, `delete_skill` lewat antrean persetujuan | Skill baru tetap menunggu persetujuan; hapus bisa dibatalkan |
+| 9.6 | Tool baru sebagai server MCP di kontainer dengan manifest izin | Perluasan izin selalu minta persetujuan; kandidat gagal tak terlihat agent |
+| 9.7 | Fixer terpisah dan putaran penilai–fixer | Berhenti pada batas putaran; fixer dan penilai tidak berbagi sesi |
+| 9.8 | Pembaruan inti, biru-hijau, jalur terlindungi (opsional, terakhir) | Diff ke jalur terlindungi ditolak; `/health` gagal → kembali otomatis; `works.db` dicadangkan |
+
+**Hasil audit 9.0** (diisi saat dikerjakan):
+- Flag di `claude --help` v2.1.261: ada `--bare`, `--restricted`, `--tools`, `--allowedTools`, `--disallowedTools`, `--json-schema`, `--max-budget-usd`, `--permission-prompts`, `--no-session-persistence`, `--output-format`; **tidak ada `--max-turns`**.
+- **Proxy allowlist (terukur 2026-10-21, Docker 29.9.1/WSL2):** dua jaringan: `internal` (tanpa rute keluar) dan `egress`; proxy CONNECT-saja (±60 baris Python, kode sendiri, non-root, read-only) terhubung ke keduanya. Klien di jaringan `internal` saja: `api.anthropic.com:443` lewat proxy = TLS berhasil; `example.com`, `github.com` = 403 dari proxy; IP langsung (1.1.1.1) dan DNS langsung gagal. Cukup untuk 9.1; tidak perlu iptables di dalam kontainer.
+- **Image penilai:** `node:22-slim` + `@anthropic-ai/claude-code@2.1.261` (dikunci), pengguna `node` (uid 1000): build 13 dtk (berlapis), ukuran 643 MB, `claude --version` di kontainer `--network none --read-only --cap-drop ALL` selesai dalam 0,9 dtk. Direktori konfigurasi `~/.claude` perlu tmpfs yang dapat ditulis.
+- **Gagal tertutup tanpa kredensial:** `claude -p ... --output-format json` tanpa token keluar dengan kode **1** dan JSON `is_error: true`, `terminal_reason: "api_error"`, `result: "Not logged in"`. Catatan: `subtype` tetap `"success"`, jadi supervisor WAJIB memeriksa kode keluar dan `is_error`/`terminal_reason`, bukan `subtype`.
+- **Menunggu token:** ukur panggilan nyata (waktu, batas paket, kombinasi flag baca-saja, uji injeksi) setelah `CLAUDE_CODE_OAUTH_TOKEN` tersedia.
