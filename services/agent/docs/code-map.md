@@ -74,6 +74,8 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 | `skill_format.py` | Parser + validator `SKILL.md` (agentskills.io), hash pohon, alias nama tool; murni | [skills.md](skills.md) |
 | `skills_store.py` | Antrean persetujuan, pasang (folder/zip/git), diff, versi + rollback, integritas hash, daftar prompt | [skills.md](skills.md) |
 | `plugin_store.py` | Plugin sebagai paket: validasi manifest/skill/.mcp.json, antrean persetujuan, pasang/perbarui/lepas komponen (skill + server MCP); tanpa eksekusi kode plugin | [plugins.md](plugins.md) |
+| `supervisor/egress.py` | Jaringan Docker `internal`/`egress` dan proxy keluar allowlist untuk kontainer penilai Fase 9 (jalur terlindungi) | [self-improvement.md](../../../docs/design/self-improvement.md) |
+| `supervisor/judge_runner.py` | Penilai Claude Code di kontainer: argv terkeras, flag baca-saja terukur, token hanya lewat lingkungan, gagal tertutup, satu sekaligus, batas waktu/anggaran (jalur terlindungi) | [self-improvement.md](../../../docs/design/self-improvement.md) |
 | `tools_skills.py` | Tool `use_skill` / `propose_skill` / `report_skill_outcome` | [skills.md](skills.md) |
 | `capabilities.py` | Kemampuan dinamis per giliran (tool lokal/memori/skill/MCP + blok skill), dikumpulkan di thread | [skills.md](skills.md) |
 | `routers/skills.py` | `/api/skills*`, `/api/skill-proposals*` | [api-endpoints.md](api-endpoints.md) |
