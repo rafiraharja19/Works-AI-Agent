@@ -4,12 +4,13 @@ Kode tool tidak pernah berjalan di proses backend. Tiap panggilan = satu kontain
 non-root, tanpa capability, batas memori/proses/waktu) dengan kode dari salinan tersimpan ``<data>/tools/<nama>/v<versi>/``. Sebelum dijalankan hash
 folder dicocokkan dengan registry; berbeda = ditolak. Tarik (``ditarik``/``diganti``) berlaku segera: tidak ada kontainer yang hidup terus.
 
-Batas jujur tahap ini: tool yang manifest-nya meminta jaringan, mount, atau variabel lingkungan ditolak saat dijalankan (gagal tertutup);
-jaringan per domain butuh proxy per tool (sub-fase berikut). Modul ini tidak mengimpor ``supervisor`` (hanya membaca registry lewat SQL).
+Jaringan (9.6c): domain di manifest dijangkau lewat proxy allowlist per panggilan (``tool_net``); tanpa domain = tanpa jaringan. Mount dan variabel
+lingkungan yang diminta manifest ditolak saat dijalankan (gagal tertutup; belum didukung). Modul ini tidak mengimpor ``supervisor`` (hanya membaca registry lewat SQL).
 """
 
 from __future__ import annotations
 
+import contextlib
 import json
 import shutil
 import tempfile
@@ -19,6 +20,7 @@ from typing import Any, Optional
 import executor as host_executor
 import run_context
 import skill_format
+import tool_net
 import untrusted
 from providers.tools import FunctionDeclaration
 from store import audit, db
@@ -117,8 +119,6 @@ def list_active() -> list[dict[str, Any]]:
 
 def unsupported(manifest: dict[str, Any]) -> Optional[str]:
     """Alasan tool belum bisa dijalankan (gagal tertutup), atau ``None``."""
-    if manifest.get("network"):
-        return "tool meminta jaringan; jaringan per domain belum didukung runtime"
     if manifest.get("mounts"):
         return "tool meminta mount; belum didukung runtime"
     if manifest.get("env"):
@@ -133,7 +133,7 @@ def _timeout(manifest: dict[str, Any]) -> float:
         return float(DEFAULT_TIMEOUT_SECONDS)
 
 
-def run(name: str, function: str, args: dict[str, Any], executor: Any = None) -> dict[str, Any]:
+def run(name: str, function: str, args: dict[str, Any], executor: Any = None, network_factory: Any = None) -> dict[str, Any]:
     """Jalankan satu fungsi tool aktif. Selalu mengembalikan dict (galat sebagai ``error``); tidak melempar."""
     row = active_version(name)
     if row is None:
@@ -156,7 +156,7 @@ def run(name: str, function: str, args: dict[str, Any], executor: Any = None) ->
     if not stored.is_dir() or skill_format.tree_hash(stored) != row["content_hash"]:
         _audit(name, "blocked", "salinan tersimpan hilang atau berubah di luar persetujuan")
         return _error("tampered", "Isi tool tidak cocok dengan versi yang disetujui; tidak dijalankan.")
-    runner = executor or host_executor.DockerExecutor(network=False)
+    domains = manifest.get("network") or []
     with tempfile.TemporaryDirectory(prefix="works-run-") as scratch:
         copy = Path(scratch) / "tool"
         shutil.copytree(stored, copy, symlinks=False)
@@ -164,9 +164,12 @@ def run(name: str, function: str, args: dict[str, Any], executor: Any = None) ->
         (copy / "_run" / "harness.py").write_text(HARNESS, encoding="utf-8")
         (copy / "_run" / "call.json").write_text(json.dumps({"callable": callable_by_name[function], "args": args}), encoding="utf-8")
         try:
-            result = runner.run(CALL_COMMAND, copy, timeout=_timeout(manifest), writable=False)
-        except host_executor.ExecutorError as exc:
-            _audit(name, "failed", "executor tidak tersedia")
+            # Jaringan hanya untuk domain di manifest: proxy allowlist + jaringan internal per panggilan, dibuang setelahnya.
+            with (network_factory or tool_net.ToolNetwork)(domains) if domains else contextlib.nullcontext() as net:
+                runner = executor or (host_executor.DockerExecutor(network=False, network_name=net.name, env=net.env) if net else host_executor.DockerExecutor(network=False))
+                result = runner.run(CALL_COMMAND, copy, timeout=_timeout(manifest), writable=False)
+        except (host_executor.ExecutorError, tool_net.ToolNetError) as exc:
+            _audit(name, "failed", "sandbox atau jaringan tidak tersedia")
             return _error("sandbox_unavailable", f"Kontainer tidak tersedia: {exc}")
     if result.timed_out:
         _audit(name, "failed", f"{function}: waktu habis")
