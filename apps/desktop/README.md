@@ -6,7 +6,8 @@ Shell Electron untuk Works. Satu proses utama yang:
 2. memuat UI statis (`apps/ui/dist`) lewat protokol `app://works` dengan **CSP ketat** (tanpa `eval`/skrip inline, hanya bicara ke dirinya dan backend lokal);
 3. memberi renderer alamat+token lewat preload (`window.works`; renderer tanpa Node, tanpa API key);
 4. menaruh ikon di tray (**Open Works / Close window / Quit**): tombol X hanya menyembunyikan jendela, Quit menghentikan semuanya (bertanya dulu bila ada tugas berjalan), autostart Windows opt-in, dan notifikasi OS untuk tugas terjadwal; semua diatur di Settings > Desktop;
-5. mematikan backend beserta anak prosesnya saat aplikasi keluar, dan backend keluar sendiri bila Electron mati mendadak (`WORKS_PARENT_PID`).
+5. menahan laptop agar tidak tidur selama akses jarak jauh/Telegram menyala (keep-awake);
+6. mematikan backend beserta anak prosesnya saat aplikasi keluar, dan backend keluar sendiri bila Electron mati mendadak (`WORKS_PARENT_PID`).
 
 Rancangan lengkap dan keputusan: [docs/design/8f-desktop.md](../../docs/design/8f-desktop.md).
 
@@ -23,8 +24,8 @@ cd apps/desktop && npm start          # butuh Python backend: services/agent/.ve
 
 | Perintah | Isi |
 |---|---|
-| `npm test` | 16 uji unit (CSP, path statis, pengaturan, state, status startup, template tray, dialog Quit dan batas restart, token/port/lingkungan backend, parser dan watcher notifikasi) |
-| `npm run test:e2e` | Menyalakan Electron + backend sungguhan dan memeriksa lewat CDP: jembatan `window.works`, token wajib, CSP, semua halaman tanpa pelanggaran, Python di iframe sandbox dengan inti Pyodide lokal, notifikasi OS, navigasi keluar diblokir, X menyembunyikan ke tray, instance kedua memunculkan jendela, X dengan keep-running mati = Quit dan backend mati, kill paksa Electron tidak meninggalkan backend yatim (13 langkah; tanpa internet; membuka jendela sungguhan sebentar) |
+| `npm test` | 17 uji unit (CSP, path statis, pengaturan, state, status startup, template tray, dialog Quit dan batas restart, token/port/lingkungan backend, parser dan watcher notifikasi) |
+| `npm run test:e2e` | Menyalakan Electron + backend sungguhan dan memeriksa lewat CDP: jembatan `window.works`, token wajib, CSP, semua halaman tanpa pelanggaran, Python di iframe sandbox dengan inti Pyodide lokal, notifikasi OS, navigasi keluar diblokir, X menyembunyikan ke tray, instance kedua memunculkan jendela, X dengan keep-running mati = Quit dan backend mati, kill paksa Electron tidak meninggalkan backend yatim (14 langkah, termasuk alur akses jarak jauh; tanpa internet; membuka jendela sungguhan sebentar) |
 | `npm run test:packaged` | Asap untuk hasil `stage`: backend dijalankan Python yang dibundel, tolak tanpa token/origin asing, mati bersama aplikasi |
 | `npm run test:installed` | Instal senyap installer NSIS ke folder sementara, asap dengan PATH tanpa Python/Node, uninstall senyap (butuh `npm run dist` dulu) |
 

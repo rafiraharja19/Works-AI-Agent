@@ -60,10 +60,20 @@ function readStored(): Partial<ConnectionConfig> {
   }
 }
 
+/**
+ * UI yang dilayani gerbang remote (Fase 10) lewat HTTPS tailnet: bukan Electron, bukan server dev. Backend ada di origin yang sama
+ * dan hanya menerima token perangkat hasil pairing (halaman /pair).
+ */
+export function isRemoteBrowser(): boolean {
+  if (typeof window === "undefined" || window.works?.desktop || import.meta.env.DEV) return false;
+  return /^https?:$/.test(window.location.protocol) && !import.meta.env["VITE_WORKS_API_BASE"];
+}
+
 export function getConnection(): ConnectionConfig {
   const injected = typeof window !== "undefined" ? window.works : undefined;
   const stored = typeof window !== "undefined" ? readStored() : {};
-  const base = injected?.apiBase || stored.apiBase || import.meta.env["VITE_WORKS_API_BASE"] || DEFAULT_BASE;
+  const sameOrigin = isRemoteBrowser() ? window.location.origin : undefined;
+  const base = injected?.apiBase || stored.apiBase || sameOrigin || import.meta.env["VITE_WORKS_API_BASE"] || DEFAULT_BASE;
   return { apiBase: String(base).replace(/\/+$/, ""), token: injected?.token || stored.token || null };
 }
 

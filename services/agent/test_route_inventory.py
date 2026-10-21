@@ -97,6 +97,11 @@ EXPECTED_OPERATIONS = [
     ["GET", "/api/reminders/{reminder_id}", "read_reminder_api_reminders__reminder_id__get"],
     ["PATCH", "/api/reminders/{reminder_id}", "patch_reminder_api_reminders__reminder_id__patch"],
     ["POST", "/api/reminders/{reminder_id}/complete", "complete_reminder_api_reminders__reminder_id__complete_post"],
+    ["GET", "/api/remote", "get_remote_api_remote_get"],
+    ["PUT", "/api/remote", "put_remote_api_remote_put"],
+    ["DELETE", "/api/remote/devices/{device_id}", "revoke_device_api_remote_devices__device_id__delete"],
+    ["POST", "/api/remote/pairing", "create_pairing_api_remote_pairing_post"],
+    ["POST", "/api/remote/revoke-all", "revoke_all_api_remote_revoke_all_post"],
     ["GET", "/api/research", "list_research_jobs_api_research_get"],
     ["POST", "/api/research", "create_research_job_api_research_post"],
     ["GET", "/api/research/{job_id}", "get_research_job_api_research__job_id__get"],
@@ -149,13 +154,17 @@ EXPECTED_OPERATIONS = [
     ["GET", "/api/tasks/{task_id}", "get_task_api_tasks__task_id__get"],
     ["GET", "/api/tasks/{task_id}/events", "task_events_api_tasks__task_id__events_get"],
     ["POST", "/api/tasks/{task_id}/stop", "stop_task_api_tasks__task_id__stop_post"],
+    ["GET", "/api/telegram", "get_telegram_api_telegram_get"],
+    ["PUT", "/api/telegram", "put_telegram_api_telegram_put"],
+    ["DELETE", "/api/telegram/ids/{telegram_id}", "remove_id_api_telegram_ids__telegram_id__delete"],
+    ["POST", "/api/telegram/pairing", "telegram_pairing_api_telegram_pairing_post"],
     ["POST", "/api/tts", "text_to_speech_api_tts_post"],
     ["GET", "/health", "health_health_get"],
 ]
 # Phase 282-FE2: pending-question GET; existing operations hash unchanged when excluded.
 # Phase 283-FE menambah discovery GET riset. Hash dibangkitkan ulang dari
 # main.app.openapi() dengan seluruh client layanan dimock pada gate offline.
-EXPECTED_CONTRACT_SHA256 = "f6829092df78173f6330484560333c4ed6bc5e71d390f09cf5cdecf1a6928054"  # Fase 3: + /api/tasks*
+EXPECTED_CONTRACT_SHA256 = "e3816232cb5f7ef1f045f00c8228b5344a81efabd38d782ece4a5d7eaba571eb"  # Fase 10: + /api/remote*, /api/telegram*
 # Urutan terdaftar = dari paling LUAR ke paling DALAM (RequestId paling luar sejak Phase 272; CORS tepat di dalamnya agar 413 tetap berheader CORS).
 EXPECTED_MIDDLEWARE = ["RequestIdMiddleware", "CORSMiddleware", "LocalAccessMiddleware", "BodySizeLimitMiddleware", "UploadSizeLimitMiddleware"]
 

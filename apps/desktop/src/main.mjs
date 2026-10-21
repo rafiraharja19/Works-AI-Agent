@@ -3,12 +3,13 @@
  * Menyalakan backend lokal, memuat UI statis lewat app://works, tray (Open Works / Close window / Quit), autostart, notifikasi OS.
  */
 
-import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, net, Notification, protocol, session, shell, Tray } from "electron";
+import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, net, Notification, powerSaveBlocker, protocol, session, shell, Tray } from "electron";
 import { appendFileSync, existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { BackendProcess, findFreePort, generateToken, resolveAgentDir, resolvePython } from "./backend.mjs";
 import { buildCsp } from "./csp.mjs";
+import { needsKeepAwake } from "./keep-awake.mjs";
 import { quitDialogOptions, restartDecision, runningTasks } from "./lifecycle.mjs";
 import { notificationText, watchNotifications } from "./notifications.mjs";
 import { applySettingsPatch, loadSettings, loadState, saveSettings, saveState, startupStatus } from "./settings.mjs";
@@ -48,6 +49,8 @@ const state = {
   restartHistory: /** @type {number[]} */ ([]),
   quitting: false,
   backendStopped: false,
+  /** @type {number | null} */ awakeId: null,
+  /** @type {NodeJS.Timeout | null} */ awakeTimer: null,
 };
 
 // --- dialog (jawaban palsu hanya untuk uji, tidak di aplikasi terpasang) --------------------------------------------------------
@@ -161,7 +164,7 @@ async function startBackend() {
     agentDir: resolveAgentDir({ resourcesPath: process.resourcesPath, repoRoot, packaged: app.isPackaged }),
     port,
     token,
-    env: process.env,
+    env: { ...process.env, WORKS_UI_DIR: uiRoot() ?? "" }, // listener remote melayani UI yang sama dengan aplikasi
     logPath: join(logsDir(), "backend.log"),
   });
   state.backend = backend;
@@ -293,6 +296,36 @@ function stopNotifier() {
   state.notifier = null;
 }
 
+// --- keep-awake -----------------------------------------------------------------------------------------------------------------
+
+/** Cegah laptop tidur selama akses jarak jauh/Telegram menyala; dilepas begitu keduanya mati. Status dibaca dari backend tiap 30 dtk. */
+async function refreshKeepAwake() {
+  let wanted = false;
+  if (state.backend && !state.quitting) {
+    try {
+      const [remote, telegram] = await Promise.all([backendFetch("/api/remote").then((r) => r.json()), backendFetch("/api/telegram").then((r) => r.json())]);
+      wanted = needsKeepAwake(remote, telegram);
+    } catch {
+      wanted = false; // backend tidak terjangkau: tidak ada yang perlu dijaga
+    }
+  }
+  if (wanted && state.awakeId === null) {
+    state.awakeId = powerSaveBlocker.start("prevent-app-suspension");
+    state.tray?.setToolTip("Works (remote access on)");
+  } else if (!wanted && state.awakeId !== null) {
+    powerSaveBlocker.stop(state.awakeId);
+    state.awakeId = null;
+    state.tray?.setToolTip("Works");
+  }
+}
+
+function startKeepAwake() {
+  if (state.awakeTimer) return;
+  state.awakeTimer = setInterval(() => void refreshKeepAwake(), 30_000);
+  state.awakeTimer.unref();
+  void refreshKeepAwake();
+}
+
 // --- tray, autostart, perintah dari renderer -------------------------------------------------------------------------------------
 
 function applyAutostart() {
@@ -405,6 +438,7 @@ if (!app.requestSingleInstanceLock()) {
     }
     registerAppProtocol();
     startNotifier();
+    startKeepAwake();
     await loadUi();
   });
 }

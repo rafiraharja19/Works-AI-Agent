@@ -1,0 +1,267 @@
+"""Gerbang akses jarak jauh (Fase 10): listener terpisah di ``127.0.0.1`` yang dipublikasikan ``tailscale serve`` (tanpa Funnel).
+
+Gerbang ini adalah **satu-satunya** jalan masuk dari luar mesin, jadi semua keputusan keamanan ada di sini dan diuji satu per satu:
+
+1. Permintaan dari Funnel (header ``Tailscale-Funnel-Request``) ditolak: akses hanya dari tailnet.
+2. ``Host`` harus nama tailnet yang dikonfigurasi (atau loopback untuk uji lokal); ``Origin`` (bila ada) harus origin sendiri.
+3. Semua ``/api/*`` memerlukan token perangkat (hasil pairing; disimpan sebagai hash, kedaluwarsa, dapat dicabut) dan
+   hanya rute pada daftar putih ``ALLOWED`` yang diteruskan. Pengaturan, rahasia, folder, MCP, backup, jadwal tulis, dan
+   pairing tidak tersedia dari jauh.
+4. Yang diteruskan ke aplikasi utama diberi identitas baru: ``Host`` loopback, token sesi internal, dan kunci scope
+   ``works_channel = "web-remote"`` (klien tidak dapat mengisinya karena bukan header).
+5. UI statis dilayani tanpa autentikasi (tidak memuat rahasia) dengan CSP ketat yang sama dengan aplikasi desktop.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import re
+from pathlib import Path
+from typing import Any, Callable, Optional
+
+from starlette.responses import FileResponse, JSONResponse
+from starlette.types import ASGIApp, Receive, Scope, Send
+
+from local_access import LOOPBACK_HOSTS, configured_token
+from store import audit, remote
+
+CHANNEL = "web-remote"
+MAX_PAIR_BODY_BYTES = 4096
+
+_GET = frozenset({"GET", "HEAD"})
+_ID = r"[^/]+"
+
+# (metode, pola path lengkap). Hanya ini yang boleh dari perangkat jauh; selebihnya 403 ``not_available_remotely``.
+ALLOWED: tuple[tuple[frozenset[str], re.Pattern[str]], ...] = tuple(
+    (methods, re.compile(f"^{pattern}$"))
+    for methods, pattern in (
+        (_GET, r"/api/conversations(/latest|/titles)?"),
+        (frozenset({"POST"}), r"/api/conversations"),
+        (_GET, rf"/api/conversations/{_ID}(/active-path|/messages|/pending-tool-call)?"),
+        (frozenset({"PATCH"}), rf"/api/conversations/{_ID}"),
+        (frozenset({"POST"}), rf"/api/conversations/{_ID}/archive"),
+        (frozenset({"POST"}), r"/api/chat/(stream|ask-user-response|action-response)"),
+        (_GET, r"/api/(chat-files|files)/.+"),
+        (_GET, rf"/api/messages/{_ID}/(action-decisions|feedback)"),
+        (_GET, r"/api/messages/explain-notes"),
+        (_GET, r"/api/tasks(/[^/]+(/events)?)?"),
+        (frozenset({"POST"}), rf"/api/tasks/{_ID}/stop"),
+        (_GET, r"/api/notifications(/stream|/channels)?"),
+        (frozenset({"POST"}), r"/api/notifications/read"),
+        (_GET, r"/api/schedule/jobs(/[^/]+(/runs)?)?"),
+        (_GET, r"/api/(memories|memories/search|search|skills|skills/[^/]+)"),
+        (_GET, r"/api/(models|roles|providers)"),
+        (frozenset({"POST"}), r"/api/tts"),
+    )
+)
+
+# Satu-satunya rute tanpa token perangkat selain berkas statis.
+PUBLIC_API = {("GET", "/health"), ("HEAD", "/health"), ("POST", "/api/remote/pair")}
+
+
+def is_allowed(method: str, path: str) -> bool:
+    method = method.upper()
+    return any(method in methods and pattern.match(path) for methods, pattern in ALLOWED)
+
+
+def _hostname(value: str) -> str:
+    value = value.strip().lower()
+    if value.startswith("["):
+        return value.split("]", 1)[0] + "]"
+    return value.split(":", 1)[0]
+
+
+def csp(*, sandbox_frame: bool) -> str:
+    directives = {
+        "default-src": "'none'",
+        "script-src": "'self' 'wasm-unsafe-eval'" + (" 'unsafe-eval'" if sandbox_frame else ""),
+        "style-src": "'self' 'unsafe-inline'",
+        "img-src": "'self' data: blob:",
+        "media-src": "'self' blob: data:",
+        "font-src": "'self' data:",
+        "connect-src": "'self' https://cdn.jsdelivr.net/pyodide/",
+        "worker-src": "'self' blob: data:",
+        "frame-src": "'self' blob: data: about:",
+        "object-src": "'none'",
+        "base-uri": "'self'",
+        "form-action": "'none'",
+        "frame-ancestors": "'self'" if sandbox_frame else "'none'",
+    }
+    return "; ".join(f"{name} {value}" for name, value in directives.items())
+
+
+class RemoteGateway:
+    """ASGI: autentikasi + daftar putih + penggantian identitas di depan aplikasi utama."""
+
+    def __init__(
+        self,
+        inner: ASGIApp,
+        *,
+        ui_dir: Optional[Path] = None,
+        settings: Callable[[], dict[str, Any]] = remote.get_settings,
+        session_token: Callable[[], str] = configured_token,
+        listen_port: int = 0,
+    ) -> None:
+        self.inner = inner
+        self.ui_dir = Path(ui_dir).resolve() if ui_dir else None
+        self.settings = settings
+        self.session_token = session_token
+        self.listen_port = listen_port
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] == "lifespan":
+            while True:
+                message = await receive()
+                if message["type"] == "lifespan.startup":
+                    await send({"type": "lifespan.startup.complete"})
+                elif message["type"] == "lifespan.shutdown":
+                    await send({"type": "lifespan.shutdown.complete"})
+                    return
+        if scope["type"] != "http":
+            return  # WebSocket tidak dipakai; sambungan ditutup
+        headers = {name.decode("latin-1").lower(): value.decode("latin-1") for name, value in scope.get("headers", [])}
+        denial = self._network_denial(headers)
+        if denial is not None:
+            await self._json(denial[0], denial[1], scope, receive, send)
+            return
+        method, path = scope["method"].upper(), scope["path"]
+        if path.startswith("/api/") or path == "/health":
+            await self._api(scope, receive, send, headers, method, path)
+        elif method in _GET:
+            await self._static(scope, receive, send, path)
+        else:
+            await self._json(405, "method_not_allowed", scope, receive, send)
+
+    # --- pemeriksaan jaringan -------------------------------------------------------------------------------------
+
+    def _network_denial(self, headers: dict[str, str]) -> Optional[tuple[int, str]]:
+        if "tailscale-funnel-request" in headers:
+            return 403, "funnel_not_allowed"
+        configured = self.settings().get("remote_hostname") or ""
+        host = _hostname(headers.get("host", ""))
+        if host not in LOOPBACK_HOSTS and not (configured and host == configured):
+            return 403, "host_not_allowed"
+        origin = headers.get("origin")
+        if origin is not None:
+            allowed = {f"http://{name}:{self.listen_port}" for name in ("127.0.0.1", "localhost")}
+            if configured:
+                allowed.add(f"https://{configured}")
+            if origin not in allowed:
+                return 403, "origin_not_allowed"
+        return None
+
+    # --- API --------------------------------------------------------------------------------------------------------
+
+    async def _api(self, scope: Scope, receive: Receive, send: Send, headers: dict[str, str], method: str, path: str) -> None:
+        if not self.settings().get("remote_enabled"):
+            await self._json(503, "remote_disabled", scope, receive, send)
+            return
+        if (method, path) == ("POST", "/api/remote/pair"):
+            await self._pair(scope, receive, send, headers)
+            return
+        if (method, path) in PUBLIC_API:
+            await self._forward(scope, receive, send, device=None)
+            return
+        scheme, _, supplied = headers.get("authorization", "").partition(" ")
+        device = await asyncio.to_thread(remote.verify_token, supplied.strip()) if scheme.lower() == "bearer" else None
+        if device is None:
+            await self._json(401, "device_token_required", scope, receive, send)
+            return
+        if not is_allowed(method, path):
+            await asyncio.to_thread(self._audit_denied, method, path, device)
+            await self._json(403, "not_available_remotely", scope, receive, send)
+            return
+        await self._forward(scope, receive, send, device=device)
+
+    @staticmethod
+    def _audit_denied(method: str, path: str, device: dict[str, Any]) -> None:
+        try:
+            audit.record("remote_request", "admin", "blocked", summary=f"{method} {path}", detail={"device": device["id"]}, channel=CHANNEL, actor="user")
+        except Exception:  # noqa: BLE001 - audit tidak boleh mengubah hasil penolakan
+            pass
+
+    @staticmethod
+    def _audit_paired(device: dict[str, Any]) -> None:
+        try:
+            audit.record("remote_pair", "admin", "allowed", summary=f"perangkat dipasangkan: {device['name']}", detail={"device": device["id"]}, channel=CHANNEL, actor="user")
+        except Exception:  # noqa: BLE001
+            pass
+
+    async def _pair(self, scope: Scope, receive: Receive, send: Send, headers: dict[str, str]) -> None:
+        if remote.limiter.locked():
+            await self._json(429, "too_many_attempts", scope, receive, send)
+            return
+        body = b""
+        while True:
+            message = await receive()
+            body += message.get("body", b"")
+            if len(body) > MAX_PAIR_BODY_BYTES:
+                await self._json(413, "body_too_large", scope, receive, send)
+                return
+            if not message.get("more_body"):
+                break
+        try:
+            data = json.loads(body or b"{}")
+            code, name = str(data.get("code", "")), str(data.get("name", ""))
+        except (ValueError, AttributeError):
+            await self._json(400, "invalid_body", scope, receive, send)
+            return
+        device = await asyncio.to_thread(remote.redeem_device, code, name)
+        if device is None:  # pesan sama untuk kode salah, kedaluwarsa, terpakai, atau batas perangkat: tanpa petunjuk bagi penebak
+            await self._json(401, "pairing_failed", scope, receive, send)
+            return
+        await asyncio.to_thread(self._audit_paired, device)
+        await JSONResponse({"token": device["token"], "device": {"id": device["id"], "name": device["name"]}, "expires_at": device["expires_at"]}, headers={"Cache-Control": "no-store"})(scope, receive, send)
+
+    async def _forward(self, scope: Scope, receive: Receive, send: Send, *, device: Optional[dict[str, Any]]) -> None:
+        """Teruskan dengan identitas internal. Header klien yang menentukan identitas dibuang."""
+        drop = {b"authorization", b"host", b"origin", b"cookie", b"x-forwarded-for", b"x-forwarded-host", b"x-forwarded-proto"}
+        headers = [(name, value) for name, value in scope["headers"] if name.lower() not in drop and not name.lower().startswith((b"tailscale-", b"x-works-"))]
+        headers.append((b"host", b"127.0.0.1"))
+        token = self.session_token()
+        if token:
+            headers.append((b"authorization", f"Bearer {token}".encode()))
+        inner_scope = dict(scope)
+        inner_scope["headers"] = headers
+        inner_scope["works_channel"] = CHANNEL
+        inner_scope["works_device"] = device["id"] if device else None
+        await self.inner(inner_scope, receive, send)
+
+    # --- UI statis --------------------------------------------------------------------------------------------------
+
+    async def _static(self, scope: Scope, receive: Receive, send: Send, path: str) -> None:
+        if self.ui_dir is None or not (self.ui_dir / "index.html").is_file():
+            await self._json(404, "ui_not_available", scope, receive, send)
+            return
+        from urllib.parse import unquote
+
+        relative = unquote(path).lstrip("/")
+        if "\x00" in relative or "\\" in relative:
+            await self._json(404, "not_found", scope, receive, send)
+            return
+        target = (self.ui_dir / (relative or "index.html")).resolve()
+        if self.ui_dir != target and self.ui_dir not in target.parents:
+            await self._json(404, "not_found", scope, receive, send)
+            return
+        if not target.is_file():
+            if "." in Path(relative).name:
+                await self._json(404, "not_found", scope, receive, send)
+                return
+            target = self.ui_dir / "index.html"  # rute SPA
+        headers = {"X-Content-Type-Options": "nosniff", "Cache-Control": "no-cache"}
+        if target.suffix.lower() in (".html", ".htm"):
+            headers["Content-Security-Policy"] = csp(sandbox_frame=target.name == "python-frame.html")
+            headers["Referrer-Policy"] = "no-referrer"
+        if relative.startswith("pyodide/"):
+            headers["Access-Control-Allow-Origin"] = "*"  # iframe sandbox beroigin opak memuat inti Pyodide
+        await FileResponse(target, headers=headers)(scope, receive, send)
+
+    @staticmethod
+    async def _json(status: int, code: str, scope: Scope, receive: Receive, send: Send) -> None:
+        await JSONResponse({"detail": {"code": code}}, status_code=status, headers={"Cache-Control": "no-store"})(scope, receive, send)
+
+
+def channel_for(request_scope: Scope) -> str:
+    """Kanal permintaan: ``web-remote`` hanya bila gerbang yang mengisinya; selain itu ``desktop``."""
+    return CHANNEL if request_scope.get("works_channel") == CHANNEL else "desktop"

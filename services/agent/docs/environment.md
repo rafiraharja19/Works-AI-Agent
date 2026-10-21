@@ -49,6 +49,8 @@ tercatat di sini. Menambah/mengubah variabel → perbarui tabel ini (dan [deploy
 | `PORT` | `8000` | Port `python main.py`; bind selalu `127.0.0.1` (peluncur memilih port acak) |
 | `WORKS_API_TOKEN` | — | Token sesi (wajib). Klien mengirim `Authorization: Bearer <token>`; tanpa token semua rute selain `/health` ditolak dan `python main.py` menolak berjalan |
 | `WORKS_PARENT_PID` | — | PID proses induk (diisi aplikasi desktop). Bila ada, backend memantaunya (`parent_watch.py`) dan keluar sendiri dalam ±2 detik setelah induk mati mendadak, supaya tidak jadi proses yatim. Kosong/bukan angka = tidak dipantau |
+| `WORKS_REMOTE_PORT` | `8765` | Port tetap listener remote di `127.0.0.1` (dipublikasikan `tailscale serve`; tidak pernah bind selain loopback). Di luar 1024-65535 dianggap bawaan |
+| `WORKS_UI_DIR` | — | Folder UI statis yang dilayani listener remote (aplikasi desktop mengisinya dengan `resources/ui`); kosong = build repo `apps/ui/dist` bila ada |
 | `WORKS_DISABLE_LOCAL_ACCESS` | — | `1` mematikan pemeriksaan token/origin/host. Hanya untuk test offline |
 | `UVICORN_RELOAD` | `0` | `1` mengaktifkan reload (pengembangan saja) |
 | `LOG_LEVEL` | `INFO` | Level logging aplikasi (`DEBUG`/`INFO`/`WARNING`/`ERROR`); log tidak pernah memuat isi pesan, nama/URL berkas, argumen tool, atau kunci (Phase 261) |

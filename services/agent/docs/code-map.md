@@ -64,7 +64,10 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 | `routers/providers.py` | `/api/providers*`, `/api/models*`, `/api/roles*` | [api-endpoints.md](api-endpoints.md) |
 | `routers/backups.py` | `/api/backups*`: backup database ke folder tetap | [api-endpoints.md](api-endpoints.md) |
 | `routers/budget.py` | `/api/settings/budget`: anggaran token per tugas | [api-endpoints.md](api-endpoints.md) |
+| `routers/remote.py` | `/api/remote*`: pengaturan akses jarak jauh, kode pairing perangkat, daftar/cabut perangkat (hanya listener desktop) | [remote.md](remote.md) |
+| `routers/telegram.py` | `/api/telegram*`: aktif/nonaktif kanal Telegram, daftar ID yang diizinkan, kode pairing `/pair` | [remote.md](remote.md) |
 | `store/app_settings.py` | Pengaturan aplikasi umum (tabel `app_settings`) | [database.md](database.md) |
+| `store/remote.py` | Perangkat berpasangan (token ter-hash), kode pairing sekali pakai, pengaturan remote/Telegram, percakapan per chat Telegram | [remote.md](remote.md), [database.md](database.md) |
 | `store/personal_reminders.py` | CRUD pengingat pribadi untuk UI (tindakan langsung pengguna) | [api-endpoints.md](api-endpoints.md) |
 | `routers/search_memory.py` | `GET /api/search`, `/api/memories*` | [api-endpoints.md](api-endpoints.md) |
 | `store/search.py` | Pencarian pesan FTS5 (`search_messages`) dan sanitasi kueri | [memory.md](memory.md) |
@@ -77,6 +80,9 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 | `scheduler.py` | Scheduler tugas terjadwal: tick tiap 15 dtk, catch-up/skip, anti-tumpuk, eksekusi lewat channel layer (kanal `scheduler`), ringkasan hasil, notifikasi | [scheduler.md](scheduler.md) |
 | `notifier.py` | Fan-out notifikasi ke kanal yang dipilih pengguna per tugas | [scheduler.md](scheduler.md) |
 | `parent_watch.py` | Watchdog induk: bila `WORKS_PARENT_PID` diisi, utas latar memeriksa induk tiap 2 detik dan menutup database lalu keluar bila induk mati (Windows: OpenProcess; jangan `os.kill(pid, 0)`, itu membunuh proses) | [environment.md](environment.md) |
+| `remote_access.py` | `RemoteGateway`: satu-satunya jalan masuk dari luar mesin (tolak Funnel/host/origin asing, token perangkat, daftar putih rute, penggantian identitas ke `web-remote`, UI statis ber-CSP) | [remote.md](remote.md) |
+| `remote_server.py` | Siklus hidup listener remote (uvicorn kedua di 127.0.0.1, mengikuti pengaturan `remote_enabled`) | [remote.md](remote.md) |
+| `telegram_gateway.py` | Kanal Telegram: long polling, daftar putih ID, `/pair`, perintah, jawaban, tombol persetujuan inline; `TelegramService` menyala/mati mengikuti pengaturan | [remote.md](remote.md) |
 | `routers/schedule.py` | API tugas terjadwal, riwayat, pratinjau, dan notifikasi (+ stream desktop) | [api-endpoints.md](api-endpoints.md) |
 | `store/jobs.py` | Tabel `scheduled_jobs`, `job_runs`, `notifications` | [scheduler.md](scheduler.md) |
 | `subagents.py` | Subagent paralel: katalog tool, izin = profil ∩ dipilih ∩ induk, tool `delegate`, thread pool, needs_approval, deadline/cancel | [subagents.md](subagents.md) |

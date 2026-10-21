@@ -1,0 +1,85 @@
+"""Pengaturan akses jarak jauh untuk aplikasi desktop (Fase 10). Hanya lewat listener desktop (token sesi); rute ini TIDAK ada di
+daftar putih listener remote, jadi perangkat jauh tidak dapat memasangkan perangkat lain atau mengubah pengaturan."""
+
+import asyncio
+from typing import Optional
+
+from fastapi import APIRouter, HTTPException, Request
+from pydantic import BaseModel, ConfigDict, Field
+
+from store import audit, remote
+
+router = APIRouter()
+
+
+class RemoteSettings(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    remote_enabled: Optional[bool] = None
+    remote_hostname: Optional[str] = Field(default=None, max_length=253)
+
+
+def _audit(summary: str, detail: Optional[dict] = None) -> None:
+    try:
+        audit.record("remote_admin", "admin", "approved", summary=summary, detail=detail, actor="user")
+    except Exception:  # noqa: BLE001
+        pass
+
+
+async def _status(request: Request) -> dict:
+    listener = request.app.state.remote_listener
+    settings = await asyncio.to_thread(remote.get_settings)
+    devices = await asyncio.to_thread(remote.list_devices)
+    hostname = settings["remote_hostname"]
+    return {
+        "enabled": settings["remote_enabled"],
+        "hostname": hostname,
+        "listener": listener.status(),
+        "serve_command": f"tailscale serve --bg --https=443 http://127.0.0.1:{listener.port}",
+        "url": f"https://{hostname}/" if hostname else None,
+        "devices": devices,
+    }
+
+
+@router.get("/api/remote")
+async def get_remote(request: Request) -> dict:
+    return await _status(request)
+
+
+@router.put("/api/remote")
+async def put_remote(body: RemoteSettings, request: Request) -> dict:
+    changes = body.model_dump(exclude_none=True)
+    try:
+        await asyncio.to_thread(remote.update_settings, changes)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from None
+    await request.app.state.remote_listener.apply()
+    await asyncio.to_thread(_audit, "ubah pengaturan akses jarak jauh", changes)
+    return await _status(request)
+
+
+@router.post("/api/remote/pairing")
+async def create_pairing(request: Request) -> dict:
+    """Kode sekali pakai (5 menit) untuk memasangkan satu perangkat. Kode polos hanya ada di respons ini."""
+    settings = await asyncio.to_thread(remote.get_settings)
+    if not settings["remote_enabled"]:
+        raise HTTPException(status_code=409, detail="Aktifkan akses jarak jauh dulu.")
+    pairing = await asyncio.to_thread(remote.create_pairing, "device")
+    hostname = settings["remote_hostname"]
+    await asyncio.to_thread(_audit, "buat kode pairing perangkat")
+    return {"expires_at": pairing["expires_at"], "url": f"https://{hostname}/#/pair?code={pairing['code']}"}
+
+
+@router.delete("/api/remote/devices/{device_id}")
+async def revoke_device(device_id: str) -> dict:
+    if not await asyncio.to_thread(remote.revoke_device, device_id):
+        raise HTTPException(status_code=404, detail="Perangkat tidak ditemukan atau sudah dicabut.")
+    await asyncio.to_thread(_audit, "cabut perangkat", {"device_id": device_id})
+    return {"revoked": True}
+
+
+@router.post("/api/remote/revoke-all")
+async def revoke_all() -> dict:
+    count = await asyncio.to_thread(remote.revoke_all)
+    await asyncio.to_thread(_audit, "cabut semua perangkat", {"count": count})
+    return {"revoked": count}

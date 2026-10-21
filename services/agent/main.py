@@ -24,6 +24,8 @@ from typing import Optional
 from config import AI_DEEP_RESEARCH, CORS_ALLOWED_ORIGINS, is_production_environment
 from file_uri_tokens import warn_if_unsafe as warn_file_uri_signing
 import parent_watch
+from remote_server import RemoteListener
+from telegram_gateway import TelegramService
 
 from conversation_status import (
     stale_sweeper_loop,
@@ -56,6 +58,8 @@ from routers.exports import router as exports_router
 from routers.files import router as files_router
 from routers.health import router as health_router
 from routers.reminders import router as reminders_router
+from routers.remote import router as remote_router
+from routers.telegram import router as telegram_router
 from routers.side_chat import router as side_chat_router
 from routers.research import router as research_router
 from routers.schedule import router as schedule_router
@@ -137,6 +141,16 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         if scheduler_module.enabled():
             scheduler_task = asyncio.create_task(scheduler_module.scheduler.loop())
 
+        await app.state.remote_listener.apply()
+        await app.state.telegram_service.apply()
+        loop = asyncio.get_running_loop()
+
+        def _secret_changed(name: str) -> None:  # token bot diisi/dihapus lewat GUI: nyalakan/matikan Telegram tanpa restart
+            if name == "telegram_bot_token":
+                asyncio.run_coroutine_threadsafe(app.state.telegram_service.apply(), loop)
+
+        secret_store.on_change(_secret_changed)
+
         if ai_status_sweep_enabled():
             app.state.ai_status_sweeper = asyncio.create_task(stale_sweeper_loop())
             tasks.append(app.state.ai_status_sweeper)
@@ -152,6 +166,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     finally:
         if parent_watcher is not None:
             parent_watcher.set()
+        await app.state.telegram_service.stop()
+        await app.state.remote_listener.stop()
         # Batalkan semuanya sebelum menunggu agar shutdown tidak saling mengunci.
         for task in tasks:
             task.cancel()
@@ -203,6 +219,12 @@ app.include_router(subagents_router)
 app.include_router(secrets_router)
 app.include_router(search_memory_router)
 app.include_router(skills_router)
+app.include_router(remote_router)
+app.include_router(telegram_router)
+
+# Listener remote (Fase 10): menyala/mati mengikuti pengaturan; bind hanya 127.0.0.1 (lihat remote_access.py).
+app.state.remote_listener = RemoteListener(app)
+app.state.telegram_service = TelegramService()
 
 
 # ============================================================
