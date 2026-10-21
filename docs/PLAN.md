@@ -46,7 +46,7 @@ Fase 5 dan 6 tidak saling bergantung; urutan keduanya bebas setelah Fase 4 (6 ha
 |---|---|---|
 | A1 | Fast-forward `fase-5c-subagent-aman` ke `integrasi-fase-1-7` | suite penuh hijau |
 | A2 (selesai) | Rapikan dokumen: status Fase 2–7 di tabel (sisa yang tersisa dipindah ke fase pemiliknya), hapus nama cabang dari baris **Status**, catat bahwa test wajib memakai `services/agent/.venv` (Python sistem tidak punya `sqlite_vec`/`mcp`) | tabel tanpa "Sebagian" yang tak jelas; `test_docs_sync` hijau |
-| A3 (selesai: `test_migration_upgrade.py`, 6 test; belum ada `works.db` nyata di mesin ini, jadi uji salinan nyata dilakukan pemilik bila ada) | B0 sebagai test permanen: fixture DB skema 1a → migrasi 0002–0010 tanpa kehilangan data; lalu sekali pada salinan `works.db` nyata pemilik | versi 10, jumlah data sama, `integrity_check` ok |
+| A3 (selesai: `test_migration_upgrade.py`, 6 test; keputusan pemilik 2026-10-21: cukup dengan data tiruan, tanpa salinan `works.db` nyata) | B0 sebagai test permanen: fixture DB skema 1a → migrasi 0002–0010 tanpa kehilangan data; lalu sekali pada salinan `works.db` nyata pemilik | versi 10, jumlah data sama, `integrity_check` ok |
 | A4 (selesai 2026-10-21: Groq `openai/gpt-oss-120b` dan Gemini `gemini-3.1-flash-lite`, 5/5 OK masing-masing; fallback 429 teruji lewat provider palsu di test offline, bukan lewat jaringan) | B1: `scripts/manual/live_providers.py` untuk Gemini dan Groq (kunci lewat variabel lingkungan) | chat, tool call, fallback utuh |
 | A5 | PR `integrasi-fase-1-7` → `main` (merge commit, bukan squash), tag `v0.1-backend`; hapus cabang/worktree lama atas izin | `main` = backend Fase 1–7 |
 
