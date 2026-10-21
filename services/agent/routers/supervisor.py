@@ -7,6 +7,7 @@ from pathlib import Path
 from fastapi import APIRouter, HTTPException
 
 import skills_store
+import tool_runtime
 from store import skill_requests
 from supervisor import judge_runner, limits, manifest as manifest_view, pipeline, registry, skill_worker, tool_store
 
@@ -112,7 +113,8 @@ def _tool_card(link: dict) -> dict:
         "active_version": active["version"] if active else None,
         "tests": [{"stage": t["stage"], "passed": t["passed"], "detail": (t["detail"] or "")[:300]} for t in row["tests"]],
         "blockers": pipeline.activation_blockers(row["name"], row["version"], "tool"),
-        "runs_now": False,  # 9.6a: belum ada runtime; tool yang disetujui tersimpan dan aktif di registry, dijalankan di 9.6b
+        "runs_now": tool_runtime.unsupported(row["manifest"]) is None,  # 9.6b: bisa dijalankan kecuali manifest meminta mount/env (belum didukung)
+        "unsupported": tool_runtime.unsupported(row["manifest"]),
     }
 
 
