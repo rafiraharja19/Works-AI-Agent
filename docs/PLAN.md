@@ -30,7 +30,7 @@ Satu-satunya sumber **status dan tugas**. Alasan keputusan dan arsitektur ada di
 | 6 | Selesai backend (sisa: lihat Sisa terbuka) | Kemampuan | FTS5 dan memori vektor | 3 | Lihat 6 |
 | 7 | Selesai backend (sisa: lihat Sisa terbuka) | Kemampuan | Skill agentskills.io | 4, 6 | Lihat 7 |
 | 8 | Selesai | Permukaan | UI lepas cloud, Electron | 7 (5 untuk halaman tugas) | Lihat 8 (sub-fase 8a–8f) |
-| 9 | Belum | Pengawasan | Supervisor, pengembangan mandiri | 8 | [design/self-improvement.md](design/self-improvement.md) bagian 9 |
+| 9 | **Berikutnya** (dipecah 9.0–9.8; status per sub-fase di bagian Fase 9) | Pengawasan | Supervisor, pengembangan mandiri | 8 | [design/self-improvement.md](design/self-improvement.md) bagian 9 dan 10 |
 | 10 | Selesai (uji nyata dengan bot Telegram dan tailnet sungguhan menyusul) | Permukaan | Telegram dan Tailscale | 8 | Lihat 10 |
 | 11 | Selesai | Permukaan | Plugin sebagai paket | 7 | Lihat 11 |
 
@@ -207,6 +207,7 @@ Catatan: tidak perlu `pyproject.toml`; dependensi tetap di `requirements.lock` (
 
 ## Fase 9: Pengembangan mandiri
 Seluruh spesifikasi, alur, flag CLI, dan gerbang ada di [design/self-improvement.md](design/self-improvement.md). **Tidak termasuk:** agent mengubah supervisor.
+**Fase kecil (keputusan pemilik 2026-10-21; rincian dan gerbang di [design/self-improvement.md](design/self-improvement.md) bagian 10):** 9.0 audit → 9.1 image dan kontainer penilai → 9.2 supervisor dasar → 9.3 gerbang deterministik → 9.4 penilai Claude → 9.5 skill otomatis → 9.6 tool MCP di kontainer → 9.7 fixer → 9.8 pembaruan inti (opsional). Kredensial awal: token langganan (`claude setup-token`), dibatasi (5 menit, 1 sekaligus, 20 per hari, 3 putaran); jalur API key tersedia. **Status:** 9.0 selesai (audit nyata; hasil di bagian 10 dokumen desain); berikutnya 9.1.
 
 ## Fase 10: Telegram dan Tailscale
 **Baca:** [ARCHITECTURE.md](ARCHITECTURE.md) bagian 4–5.
