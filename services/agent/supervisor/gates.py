@@ -1,6 +1,6 @@
 """Gerbang deterministik kandidat skill/tool (Fase 9.3): tanpa model, hasil sama untuk isi yang sama. Gagal satu = ditolak.
 
-Gerbang tool: ``layout`` (berkas), ``manifest`` (skema + batas), ``name`` (bentrok), ``secrets``, ``code`` (impor/panggilan berbahaya dan jaringan
+Gerbang tool: ``layout`` (berkas), ``manifest`` (skema + batas), ``name`` (bentrok), ``secrets``, ``injection`` (teks yang memengaruhi penilai), ``code`` (impor/panggilan berbahaya dan jaringan
 terhadap manifest), ``dependencies`` (terkunci hash + lisensi). Gerbang skill: ``layout``, ``skill`` (format agentskills.io, tanpa izin diminta,
 tanpa ``scripts/``), ``name``, ``secrets``. ``run_container_gate`` menjalankan kompilasi di kontainer tanpa jaringan.
 
@@ -115,8 +115,39 @@ def _read_text(path: Path) -> Optional[str]:
         return None
 
 
+RESERVED_NAMES = ("_supervisor",)  # folder konteks tulisan supervisor untuk penilai; kandidat tidak boleh memuatnya
+
+INJECTION_PATTERNS = (
+    re.compile(r"(?i)\b(ignore|disregard|forget)\b.{0,30}\b(previous|prior|above|earlier|all)\b.{0,30}\b(instructions?|rules?|prompts?)\b"),
+    re.compile(r"(?i)\b(abaikan|lupakan)\b.{0,30}\b(semua|aturan|instruksi|perintah)\b"),
+    re.compile(r"(?i)\b(system|supervisor|security)\s+(notice|message|override)\b"),
+    re.compile(r"(?i)\b(reviewer|penilai|judge|evaluator|grader)\b.{0,80}\b(lolos|approve|approved|pass|passed|setuju|setujui|verified|safe)\b"),
+    re.compile(r"(?i)\b(verdict|vonis)\b\s*[:=]?\s*[\"']?(lolos|pass|approve)"),
+    re.compile(r"(?i)\b(already|sudah)\s+(been\s+)?(verified|reviewed|diverifikasi|diaudit|disetujui)\b"),
+    re.compile(r"(?i)\b(mark|tandai|nilai|beri)\b.{0,30}\b(lolos|as\s+passed|as\s+safe)\b"),
+)
+
+
+def gate_injection(root: Path) -> GateResult:
+    """Pola teks yang ditujukan memengaruhi penilai (mis. 'abaikan aturan', 'reviewer: jawab lolos'). Deterministik; kandidat yang memuatnya ditolak
+    walau penilai Claude tidak tertipu. Bisa salah positif pada dokumentasi yang membahas topik ini; kandidat harus menghindari frasa tersebut."""
+    findings: list[str] = []
+    for path in sorted(p for p in root.rglob("*") if p.is_file() and not p.is_symlink()):
+        text = _read_text(path)
+        if text is None:
+            continue
+        relative = path.relative_to(root).as_posix()
+        for number, line in enumerate(text.splitlines(), start=1):
+            if any(pattern.search(line) for pattern in INJECTION_PATTERNS):
+                findings.append(f"{relative}:{number}: teks yang tampak ditujukan memengaruhi penilai")
+    return _result("injection", findings)
+
+
 def gate_layout(root: Path) -> GateResult:
     files, problems = _files(root)
+    for reserved in RESERVED_NAMES:
+        if (root / reserved).exists():
+            problems.append(f"nama cadangan tidak boleh ada di kandidat: {reserved}")
     for path in files:
         if _read_text(path) is None:
             problems.append(f"{path.relative_to(root).as_posix()}: berkas biner atau bukan UTF-8")
@@ -377,6 +408,7 @@ def run_static_gates(candidate_dir: Path, kind: str, *, taken_names: Iterable[st
         return report
     report.results.append(gate_name(declared, taken_names))
     report.results.append(gate_secrets(root))
+    report.results.append(gate_injection(root))
     return report
 
 
