@@ -41,6 +41,7 @@ tercatat di sini. Menambah/mengubah variabel → perbarui tabel ini (dan [deploy
 | `AGENT_MEMORY_EXTRACT` | mati | `on` mengaktifkan ekstraksi memori setelah tiap giliran (satu panggilan model tambahan) |
 | `AGENT_MEMORY_EXTRACT_MODEL` | `gemini-3.1-flash-lite` | Model ekstraksi memori |
 | `WORKS_EMBED_MODEL` | `gemini-embedding-001` | Model embedding memori (768 dimensi); dapat berupa model terdaftar di `provider_models` |
+| `WORKS_MEMORY_AUTOINJECT` | `on` | Sisipkan memori yang relevan ke prompt tiap giliran (`off` mematikan; lihat memory.md) |
 | `WORKS_MEMORY_MAX_DISTANCE` | kosong | Batas jarak vektor; kosong = tetangga terdekat selalu ikut (RRF) |
 | `WORKS_SKILLS_DIR` | `<WORKS_DATA_DIR>/skills` | Folder skill (sumber kebenaran); `.staging/` antrean, `.versions/` arsip rollback |
 | `AGENT_SKILLS` | `on` | `off` mematikan tool skill dan daftar skill di prompt |

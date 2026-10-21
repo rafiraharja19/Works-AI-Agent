@@ -53,17 +53,17 @@ Fase 5 dan 6 tidak saling bergantung; urutan keduanya bebas setelah Fase 4 (6 ha
 **Sisa terbuka** (satu-satunya daftar; dipindahkan dari baris Status tiap fase). Kolom Pemilik = tempat item dikerjakan; "tunda" = tidak dikerjakan sampai pemilik memintanya.
 | Dari | Item | Pemilik |
 |---|---|---|
-| 2 | unggah file Gemini, gambar, TTS masih memakai SDK langsung (`gemini_client.client`) | 8b (audit; pindah ke adapter bila menghambat) |
+| 2 | ~~unggah file Gemini, gambar, TTS memakai SDK langsung~~ audit 2026-10-21: unggah file tidak memakai SDK (lokal); hanya gambar AI dan TTS yang Gemini-saja (`generate_image`, `generate_speech`), tanpa padanan di provider lain, jadi adapter netral hanya menambah lapisan tanpa implementasi kedua | tunda (sampai ada provider kedua untuk gambar/TTS) |
 | 3 | ~~anggaran token per tugas (umum, di luar batas subagent)~~ selesai (8-API-2: `/api/settings/budget`) | UI di 8c |
 | 3 | `request_approval` aksi staged (`/api/chat/action-response`) lewat channel layer | Fase 10 (butuh kanal Telegram) |
-| 3 | tugas riset belum lewat Run Manager | 8b |
+| 3 | tugas riset belum lewat Run Manager: audit 2026-10-21: riset mendalam mati bawaan (`AI_DEEP_RESEARCH=off`), belum punya UI, dan worker-nya sudah tahan restart sendiri (lease + fence); memindahkannya hanya menulis ulang kode yang tidak dipakai | tunda (sampai riset dihidupkan dan diberi UI) |
 | 4 | spike Docker nyata (`DockerExecutor` baru diuji dengan runner palsu; daemon harus hidup) | 8f (B7) |
 | 4 | ~~aksi staged lama belum memakai `audit_log`~~ selesai (8-API-2) | — |
 | 4 | tool browser lewat server MCP Playwright (belum dipasang) | tunda |
 | 4 | OAuth MCP jarak jauh | tunda |
 | 4, 5, 6, 7 | UI persetujuan/folder/MCP, jadwal, subagent, memori, skill | 8c, 8d, 8e |
 | 5 | ~~notifikasi OS dan autostart~~ selesai (8f) | — |
-| 6 | penyisipan otomatis memori ke prompt; ambang jarak vektor default | 8e (setelah B5) |
+| 6 | ~~penyisipan otomatis memori ke prompt~~ selesai (`agent_memory.recall_block`, kata bermakna bersama; jalur vektor hanya bila `WORKS_MEMORY_MAX_DISTANCE` diisi). Ambang vektor default belum dikalibrasi (butuh embedding nyata) | B5 |
 | 7 | pencarian semantik skill untuk koleksi besar | tunda |
 | 7 | aktivasi skill otomatis | Fase 9 |
 

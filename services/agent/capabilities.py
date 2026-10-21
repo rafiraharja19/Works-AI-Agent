@@ -9,6 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Optional
 
+import agent_memory
 import mcp_manager
 import subagents
 import skills_store
@@ -26,6 +27,7 @@ class Capabilities:
     mcp_tool: Optional[Tool] = None
     delegate_tool: Optional[Tool] = None
     skills_block: str = ""
+    memory_block: str = ""  # memori relevan yang disisipkan otomatis (Fase 6 sisa)
 
     def tools(self) -> list[Tool]:
         """Tool tambahan menurut urutan tetap."""
@@ -58,4 +60,5 @@ def gather(message: str = "", enabled: bool = True) -> Capabilities:
         mcp_tool=mcp_manager.manager.tool(),
         delegate_tool=subagents.delegate_tool(),
         skills_block=skills_store.prompt_block(message) if skill_tools else "",
+        memory_block=agent_memory.recall_block(message) if message else "",
     )
