@@ -71,6 +71,8 @@ export type MessageContentMatch = {
   messageId: string;
   title: string | null;
   content: string;
+  snippet?: string;
+  role?: string;
   createdAt: string;
   archived: boolean;
 };
@@ -79,13 +81,15 @@ export async function searchMessageContents(query: string, limit = 20): Promise<
   const trimmed = query.trim();
   if (!trimmed) return [];
   const body = await apiJson<{
-    results: Array<{ conversation_id: string; message_id: string; title: string | null; content: string; created_at: string; archived: boolean }>;
+    results: Array<{ conversation_id: string; message_id: string; title: string | null; content: string; snippet?: string; role?: string; created_at: string; archived: boolean }>;
   }>(`/api/search?q=${enc(trimmed.slice(0, 200))}&limit=${limit}`);
   return body.results.map((row) => ({
     conversationId: row.conversation_id,
     messageId: row.message_id,
     title: row.title,
     content: row.content,
+    snippet: row.snippet,
+    role: row.role,
     createdAt: row.created_at,
     archived: Boolean(row.archived),
   }));

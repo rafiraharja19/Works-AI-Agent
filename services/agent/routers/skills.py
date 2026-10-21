@@ -49,6 +49,15 @@ async def list_skill_proposals() -> dict:
     return {"proposals": await asyncio.to_thread(skills_store.list_proposals)}
 
 
+@router.get("/api/skill-proposals/{name}")
+async def get_skill_proposal(name: str) -> dict:
+    """Usulan + isi yang akan dipasang (SKILL.md terpotong 20.000 karakter, daftar berkas) untuk ditinjau sebelum menyetujui."""
+    view = await asyncio.to_thread(skills_store.staged_view, name)
+    if view is None:
+        raise HTTPException(status_code=404, detail="Tidak ada usulan untuk skill itu.")
+    return view
+
+
 @router.get("/api/skills/{name}")
 async def get_skill(name: str) -> dict:
     row = await asyncio.to_thread(skills_store.get, name)

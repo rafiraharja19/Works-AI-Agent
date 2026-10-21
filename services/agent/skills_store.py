@@ -218,6 +218,28 @@ def list_proposals() -> list[dict[str, Any]]:
     return [_decode(r) for r in db.rows("SELECT * FROM agent_skill_proposals ORDER BY created_at")]  # type: ignore[misc]
 
 
+MAX_VIEW_CHARS = 20_000
+MAX_VIEW_FILES = 200
+
+
+def staged_view(name: str) -> Optional[dict[str, Any]]:
+    """Usulan beserta isi yang akan disetujui (``SKILL.md`` dan daftar berkas), supaya pengguna melihat apa yang dipasang."""
+    proposal = get_proposal(name)
+    if proposal is None:
+        return None
+    staged = staging_dir() / name
+    files: list[dict[str, Any]] = []
+    content: Optional[str] = None
+    if staged.is_dir():
+        for path in sorted(staged.rglob("*")):
+            if path.is_file() and len(files) < MAX_VIEW_FILES:
+                files.append({"path": path.relative_to(staged).as_posix(), "size": path.stat().st_size})
+        skill_file = staged / skill_format.SKILL_FILE
+        if skill_file.is_file():
+            content = skill_file.read_text(encoding="utf-8", errors="replace")[:MAX_VIEW_CHARS]
+    return {**proposal, "content": content, "files": files}
+
+
 def _decode(row: Optional[dict[str, Any]]) -> Optional[dict[str, Any]]:
     if row is None:
         return None
