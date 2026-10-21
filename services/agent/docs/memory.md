@@ -25,6 +25,8 @@ di-quote sehingga operator FTS (`NEAR`, `OR`, `col:`) tidak dapat disuntikkan.
 Opt-in (`AGENT_MEMORY_EXTRACT=on`): satu panggilan model kecil setelah giliran selesai, maks 3 butir, input disamarkan; gagal = diam.
 
 ## Batas yang diketahui
-* Memori belum disisipkan otomatis ke prompt; agent memanggil `memory_search` sendiri.
-* Tanpa `WORKS_MEMORY_MAX_DISTANCE`, pencarian vektor selalu mengembalikan tetangga terdekat walau tidak relevan.
+* Tanpa `WORKS_MEMORY_MAX_DISTANCE`, pencarian vektor selalu mengembalikan tetangga terdekat walau tidak relevan; karena itu penyisipan otomatis (di bawah) mengabaikan jalur vektor sampai ambang diisi. Nilai ambang yang baik bergantung pada model embedding dan belum dikalibrasi dengan data nyata.
+
+## Penyisipan otomatis ke prompt (`agent_memory.recall_block`)
+Tiap giliran (bukan incognito/side chat), sampai 3 memori yang relevan disisipkan ke instruksi sistem di bawah bingkai "data tidak tepercaya". Relevan = berbagi minimal 2 kata bermakna (≥4 huruf) dengan pesan, atau lolos `WORKS_MEMORY_MAX_DISTANCE` bila diisi. Maks 1500 karakter, 500 per butir; `use_count` naik. Gagal = diam. Matikan dengan `WORKS_MEMORY_AUTOINJECT=off`. `memory_search` tetap tersedia untuk pencarian yang lebih luas.
 * Konten web/file yang diracuni dapat mencoba memicu `memory_save`: dibatasi jumlahnya, diaudit, dan terlihat/terhapus oleh pengguna.
