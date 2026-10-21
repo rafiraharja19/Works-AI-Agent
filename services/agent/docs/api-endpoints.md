@@ -95,6 +95,11 @@ Semua endpoint di bawah memakai `Authorization: Bearer <WORKS_API_TOKEN>` (token
 | `POST /api/skill-proposals/{name}/approve` | Bearer | Setujui usulan (validasi ulang + cek hash) | 401, 409 |
 | `POST /api/skill-proposals/{name}/reject` | Bearer | Tolak usulan | 401, 404 |
 | `POST /api/skills/{name}/rollback` | Bearer | Pulihkan isi revisi sebelumnya sebagai revisi baru | 401, 409 |
+| `GET /api/plugins` | Bearer (desktop) | Plugin terpasang dan usulan yang menunggu persetujuan (komponen: skill, perintah server MCP, yang tidak diimpor, peringatan) | 401 |
+| `POST /api/plugins/install` | Bearer (desktop) | Ajukan plugin dari `folder`/`zip`/`git` (https); hanya masuk antrean, belum aktif | 400, 401, 422 |
+| `POST /api/plugins/{name}/approve` | Bearer (desktop) | Setujui: pasang skill, daftarkan dan sambungkan server MCP; tolak bila isi staging berubah atau ada konflik | 400, 401 |
+| `POST /api/plugins/{name}/reject` | Bearer (desktop) | Tolak usulan dan hapus staging | 401, 404 |
+| `DELETE /api/plugins/{name}` | Bearer (desktop) | Lepas plugin beserta skill dan server miliknya | 401, 404 |
 | `POST /api/skills/{name}/enabled` | Bearer | Aktif/nonaktifkan | 401, 404 |
 | `POST /api/skills/{name}/feedback` | Bearer | Catat hasil (`success`) | 401, 404 |
 | `DELETE /api/skills/{name}` | Bearer | Hapus skill beserta versi lamanya | 401, 404 |

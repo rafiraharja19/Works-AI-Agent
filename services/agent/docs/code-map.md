@@ -73,9 +73,11 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 | `store/search.py` | Pencarian pesan FTS5 (`search_messages`) dan sanitasi kueri | [memory.md](memory.md) |
 | `skill_format.py` | Parser + validator `SKILL.md` (agentskills.io), hash pohon, alias nama tool; murni | [skills.md](skills.md) |
 | `skills_store.py` | Antrean persetujuan, pasang (folder/zip/git), diff, versi + rollback, integritas hash, daftar prompt | [skills.md](skills.md) |
+| `plugin_store.py` | Plugin sebagai paket: validasi manifest/skill/.mcp.json, antrean persetujuan, pasang/perbarui/lepas komponen (skill + server MCP); tanpa eksekusi kode plugin | [plugins.md](plugins.md) |
 | `tools_skills.py` | Tool `use_skill` / `propose_skill` / `report_skill_outcome` | [skills.md](skills.md) |
 | `capabilities.py` | Kemampuan dinamis per giliran (tool lokal/memori/skill/MCP + blok skill), dikumpulkan di thread | [skills.md](skills.md) |
 | `routers/skills.py` | `/api/skills*`, `/api/skill-proposals*` | [api-endpoints.md](api-endpoints.md) |
+| `routers/plugins.py` | `/api/plugins*`: ajukan, setujui, tolak, lepas | [plugins.md](plugins.md) |
 | `schedule.py` | Mesin jadwal murni: validasi + `next_run` untuk `once`/`interval`/`daily`/`weekly`/`cron` (parser cron sendiri), pratinjau | [scheduler.md](scheduler.md) |
 | `scheduler.py` | Scheduler tugas terjadwal: tick tiap 15 dtk, catch-up/skip, anti-tumpuk, eksekusi lewat channel layer (kanal `scheduler`), ringkasan hasil, notifikasi | [scheduler.md](scheduler.md) |
 | `notifier.py` | Fan-out notifikasi ke kanal yang dipilih pengguna per tugas | [scheduler.md](scheduler.md) |

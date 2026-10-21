@@ -87,6 +87,11 @@ EXPECTED_OPERATIONS = [
     ["DELETE", "/api/permissions/folders", "remove_folder_api_permissions_folders_delete"],
     ["GET", "/api/permissions/folders", "list_folders_api_permissions_folders_get"],
     ["POST", "/api/permissions/folders", "add_folder_api_permissions_folders_post"],
+    ["GET", "/api/plugins", "list_plugins_api_plugins_get"],
+    ["POST", "/api/plugins/install", "install_plugin_api_plugins_install_post"],
+    ["DELETE", "/api/plugins/{name}", "remove_plugin_api_plugins__name__delete"],
+    ["POST", "/api/plugins/{name}/approve", "approve_plugin_api_plugins__name__approve_post"],
+    ["POST", "/api/plugins/{name}/reject", "reject_plugin_api_plugins__name__reject_post"],
     ["GET", "/api/providers", "list_providers_api_providers_get"],
     ["DELETE", "/api/providers/{provider_id}", "delete_provider_api_providers__provider_id__delete"],
     ["PUT", "/api/providers/{provider_id}", "put_provider_api_providers__provider_id__put"],
@@ -164,7 +169,7 @@ EXPECTED_OPERATIONS = [
 # Phase 282-FE2: pending-question GET; existing operations hash unchanged when excluded.
 # Phase 283-FE menambah discovery GET riset. Hash dibangkitkan ulang dari
 # main.app.openapi() dengan seluruh client layanan dimock pada gate offline.
-EXPECTED_CONTRACT_SHA256 = "e3816232cb5f7ef1f045f00c8228b5344a81efabd38d782ece4a5d7eaba571eb"  # Fase 10: + /api/remote*, /api/telegram*
+EXPECTED_CONTRACT_SHA256 = "728ea8f5fd5d56ec08ebc76441afd4d9dfa08e067ff1cf2b52e9d467237eebe6"  # Fase 11: + /api/plugins*
 # Urutan terdaftar = dari paling LUAR ke paling DALAM (RequestId paling luar sejak Phase 272; CORS tepat di dalamnya agar 413 tetap berheader CORS).
 EXPECTED_MIDDLEWARE = ["RequestIdMiddleware", "CORSMiddleware", "LocalAccessMiddleware", "BodySizeLimitMiddleware", "UploadSizeLimitMiddleware"]
 

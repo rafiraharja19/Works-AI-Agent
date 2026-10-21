@@ -114,6 +114,12 @@ def _find_skill_root(base: Path) -> Path:
 
 def extract_zip(path: Path, dest: Path) -> Path:
     """Ekstrak zip dengan aman (zip-slip, symlink, jumlah/ukuran) lalu kembalikan folder skill-nya."""
+    safe_extract_zip(path, dest)
+    return _find_skill_root(dest)
+
+
+def safe_extract_zip(path: Path, dest: Path) -> None:
+    """Ekstrak zip ke ``dest`` dengan penjagaan zip-slip, symlink, jumlah entri, dan ukuran. Dipakai skill dan plugin."""
     with zipfile.ZipFile(path) as archive:
         infos = archive.infolist()
         if len(infos) > MAX_ZIP_ENTRIES:
@@ -128,7 +134,6 @@ def extract_zip(path: Path, dest: Path) -> Path:
             if root != target and root not in target.parents:
                 raise SkillError(f"Entri zip keluar dari folder tujuan: {info.filename}")
         archive.extractall(dest)
-    return _find_skill_root(dest)
 
 
 GitRunner = Callable[[Sequence[str], float], subprocess.CompletedProcess]
@@ -143,6 +148,12 @@ def _git_runner(argv: Sequence[str], timeout: float) -> subprocess.CompletedProc
 
 def fetch_git(url: str, dest: Path, subdir: Optional[str] = None, runner: GitRunner = _git_runner) -> tuple[Path, str]:
     """Clone dangkal ``https://`` ke ``dest`` (tanpa hook, tanpa protokol file/ssh). Mengembalikan (folder skill, commit)."""
+    base, commit = clone_git(url, dest, subdir, runner)
+    return _find_skill_root(base), commit
+
+
+def clone_git(url: str, dest: Path, subdir: Optional[str] = None, runner: GitRunner = _git_runner) -> tuple[Path, str]:
+    """Clone dangkal ``https://`` dan kembalikan (folder dasar/subdir, commit); pemanggil yang menafsirkan isinya."""
     if not re.match(r"^https://[^\s/]+/\S+$", url or ""):
         raise SkillError("Hanya URL git https:// yang didukung.")
     checkout = dest / "repo"
@@ -160,7 +171,7 @@ def fetch_git(url: str, dest: Path, subdir: Optional[str] = None, runner: GitRun
         raise SkillError("subdir tidak valid.")
     if not base.is_dir():
         raise SkillError("subdir tidak ditemukan di repo.")
-    return _find_skill_root(base), commit
+    return base, commit
 
 
 # --- antrean persetujuan -------------------------------------------------------------------------------------------
