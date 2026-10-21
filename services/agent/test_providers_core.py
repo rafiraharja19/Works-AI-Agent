@@ -73,6 +73,15 @@ class GeminiAdapterTests(unittest.TestCase):
         self.assertEqual(sdk[0].parts[0].thought_signature, b"\x00sig")
         self.assertEqual(sdk[1].parts[0].function_response.response, {"suhu": 20})
 
+    def test_tool_call_from_another_provider_gets_the_skip_signature(self) -> None:
+        """Fallback Groq -> Gemini di tengah loop tool: panggilan tanpa provider_data wajib membawa tanda lewati (B2: Gemini 3 menolak 400)."""
+        from providers.gemini import SKIP_THOUGHT_SIGNATURE
+
+        foreign = msg.message("assistant", [{"type": "tool_call", "name": "calculate", "args": {"expression": "2+2"}}])
+        sdk = to_sdk_contents([foreign])
+        self.assertEqual(sdk[0].parts[0].thought_signature, SKIP_THOUGHT_SIGNATURE)
+        self.assertEqual(sdk[0].parts[0].function_call.name, "calculate")
+
     def test_stream_skips_empty_text_part_and_passes_text_and_raw(self) -> None:
         empty = types.Part.from_text(text="")
         self.assertTrue(is_empty_text_part(empty))
