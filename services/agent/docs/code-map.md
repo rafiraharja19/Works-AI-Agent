@@ -76,10 +76,13 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 | `plugin_store.py` | Plugin sebagai paket: validasi manifest/skill/.mcp.json, antrean persetujuan, pasang/perbarui/lepas komponen (skill + server MCP); tanpa eksekusi kode plugin | [plugins.md](plugins.md) |
 | `supervisor/egress.py` | Jaringan Docker `internal`/`egress` dan proxy keluar allowlist untuk kontainer penilai Fase 9 (jalur terlindungi) | [self-improvement.md](../../../docs/design/self-improvement.md) |
 | `supervisor/judge_runner.py` | Penilai Claude Code di kontainer: argv terkeras, flag baca-saja terukur, token hanya lewat lingkungan, gagal tertutup, satu sekaligus, batas waktu/anggaran (jalur terlindungi) | [self-improvement.md](../../../docs/design/self-improvement.md) |
+| `supervisor/registry.py` | Registry versi/hash/manifest/status dan riwayat tes; hanya versi aktif terlihat agent; agent hanya boleh `propose`; rollback saat ditarik (jalur terlindungi) | [self-improvement.md](../../../docs/design/self-improvement.md) |
+| `supervisor/limits.py` | Batas penilai: 20 per 24 jam, jeda saat batas paket tercapai, pencatatan pemakaian, `LimitedJudge` (jalur terlindungi) | [self-improvement.md](../../../docs/design/self-improvement.md) |
 | `tools_skills.py` | Tool `use_skill` / `propose_skill` / `report_skill_outcome` | [skills.md](skills.md) |
 | `capabilities.py` | Kemampuan dinamis per giliran (tool lokal/memori/skill/MCP + blok skill), dikumpulkan di thread | [skills.md](skills.md) |
 | `routers/skills.py` | `/api/skills*`, `/api/skill-proposals*` | [api-endpoints.md](api-endpoints.md) |
 | `routers/plugins.py` | `/api/plugins*`: ajukan, setujui, tolak, lepas | [plugins.md](plugins.md) |
+| `routers/supervisor.py` | `/api/supervisor*`: status penilai/batas/registry dan tarik versi (hanya pemilik) | [self-improvement.md](../../../docs/design/self-improvement.md) |
 | `schedule.py` | Mesin jadwal murni: validasi + `next_run` untuk `once`/`interval`/`daily`/`weekly`/`cron` (parser cron sendiri), pratinjau | [scheduler.md](scheduler.md) |
 | `scheduler.py` | Scheduler tugas terjadwal: tick tiap 15 dtk, catch-up/skip, anti-tumpuk, eksekusi lewat channel layer (kanal `scheduler`), ringkasan hasil, notifikasi | [scheduler.md](scheduler.md) |
 | `notifier.py` | Fan-out notifikasi ke kanal yang dipilih pengguna per tugas | [scheduler.md](scheduler.md) |

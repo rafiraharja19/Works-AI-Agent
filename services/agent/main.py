@@ -53,6 +53,7 @@ from routers.conversation_tree import router as conversation_tree_router
 from routers.conversations import router as conversations_router
 from routers.plugins import router as plugins_router
 from routers.providers import router as providers_router
+from routers.supervisor import router as supervisor_router
 from routers.backups import router as backups_router
 from routers.budget import router as budget_router
 from routers.exports import router as exports_router
@@ -222,6 +223,7 @@ app.include_router(search_memory_router)
 app.include_router(skills_router)
 app.include_router(remote_router)
 app.include_router(plugins_router)
+app.include_router(supervisor_router)
 app.include_router(telegram_router)
 
 # Listener remote (Fase 10): menyala/mati mengikuti pengaturan; bind hanya 127.0.0.1 (lihat remote_access.py).
