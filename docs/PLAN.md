@@ -32,7 +32,7 @@ Satu-satunya sumber **status dan tugas**. Alasan keputusan dan arsitektur ada di
 | 8 | Selesai (B7 Docker dan B8 beban menyusul) | Permukaan | UI lepas cloud, Electron | 7 (5 untuk halaman tugas) | Lihat 8 (sub-fase 8a–8f) |
 | 9 | Belum | Pengawasan | Supervisor, pengembangan mandiri | 8 | [design/self-improvement.md](design/self-improvement.md) bagian 9 |
 | 10 | Selesai (uji nyata dengan bot Telegram dan tailnet sungguhan menyusul) | Permukaan | Telegram dan Tailscale | 8 | Lihat 10 |
-| 11 | Belum | Permukaan | Plugin sebagai paket | 7 | Lihat 11 |
+| 11 | Selesai | Permukaan | Plugin sebagai paket | 7 | Lihat 11 |
 
 Urutan: dasar (data, kunci) → inti (provider, runtime) → kemampuan → permukaan (UI, kanal). Run Manager (3) sebelum tool (4) agar perintah shell tidak putus saat klien putus; UI (8) setelah API stabil agar tidak dikerjakan dua kali. Konsekuensi: belum ada UI yang bisa dipakai sampai Fase 8; fase 2–7 diuji lewat test API dan klien uji CLI.
 Fase 5 dan 6 tidak saling bergantung; urutan keduanya bebas setelah Fase 4 (6 hanya butuh 3).
@@ -212,3 +212,4 @@ Seluruh spesifikasi, alur, flag CLI, dan gerbang ada di [design/self-improvement
 **Isi:** paket = manifest + skill + konfigurasi MCP, dipasang dari git/zip dengan persetujuan; kode berjalan sebagai server MCP di proses terpisah.
 **Tidak termasuk:** Plugin SDK ala OpenClaw.
 **Gerbang:** plugin tidak terpasang tanpa persetujuan; kode plugin tidak berjalan di proses agent.
+**Status 11 (selesai):** rincian di [services/agent/docs/plugins.md](../services/agent/docs/plugins.md). Format yang dibaca: `.claude-plugin/plugin.json`, `skills/*/SKILL.md`, `.mcp.json` (subset format plugin Claude Code dari dokumentasi publik, belum diverifikasi ulang ke versi terbaru). `commands/`, `agents/`, `hooks/` tidak diimpor dan tidak dijalankan. Antrean persetujuan (`plugin_proposals`) menampilkan semua komponen, termasuk perintah server MCP apa adanya; `approve` memasang skill lewat `skills_store` dan mendaftarkan server MCP `approved` dengan `trust=ask`; `${CLAUDE_PLUGIN_ROOT}` diganti, env literal tidak disimpan, konflik membatalkan tanpa sisa. Kode plugin hanya berjalan sebagai server MCP stdio di proses terpisah (kode `plugin_store.py` bebas `exec`/`eval`/`subprocess`, diuji). UI: Settings > Plugins (terverifikasi di browser: ajukan, kartu persetujuan, setujui, terpasang). 21 test baru (2338 hijau). **Belum:** server MCP plugin nyata diuji sambung (hanya server palsu), `sse`/OAuth dilewati, pembaruan otomatis tidak ada (sengaja).

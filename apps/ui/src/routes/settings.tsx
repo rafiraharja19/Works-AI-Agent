@@ -3,6 +3,7 @@ import { AccessSection } from "@/components/settings/access-section";
 import { DataSection } from "@/components/settings/data-section";
 import { DesktopSection, desktopAvailable } from "@/components/settings/desktop-section";
 import { KeysSection } from "@/components/settings/keys-section";
+import { PluginsSection } from "@/components/settings/plugins-section";
 import { ProvidersSection } from "@/components/settings/providers-section";
 import { RemoteSection } from "@/components/settings/remote-section";
 import { SubagentsSection } from "@/components/settings/subagents-section";
@@ -13,6 +14,7 @@ const SECTIONS = [
   { id: "keys", label: "API keys", component: KeysSection },
   { id: "access", label: "Folders & MCP", component: AccessSection },
   { id: "subagents", label: "Subagents", component: SubagentsSection },
+  { id: "plugins", label: "Plugins", component: PluginsSection },
   { id: "data", label: "Budget & backups", component: DataSection },
   { id: "desktop", label: "Desktop", component: DesktopSection },
   { id: "remote", label: "Remote", component: RemoteSection },
