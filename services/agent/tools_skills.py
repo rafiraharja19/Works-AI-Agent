@@ -23,6 +23,7 @@ import run_context
 import skill_format
 import skills_store
 import tool_authoring
+import tool_runtime
 from store import skill_requests
 from providers.tools import FunctionDeclaration, Tool
 from store import audit
@@ -111,8 +112,8 @@ SKILL_REQUESTS = FunctionDeclaration(
     parameters={"type": "OBJECT", "properties": {}},
 )
 
-SKILL_TOOL = Tool(function_declarations=[USE_SKILL, PROPOSE_SKILL, CREATE_SKILL, UPDATE_SKILL, DELETE_SKILL, SKILL_REQUESTS, REPORT_SKILL_OUTCOME, *tool_authoring.DECLARATIONS])
-SKILL_TOOL_NAMES = {"use_skill", "propose_skill", "create_skill", "update_skill", "delete_skill", "skill_requests", "report_skill_outcome"} | tool_authoring.NAMES
+SKILL_TOOL = Tool(function_declarations=[USE_SKILL, PROPOSE_SKILL, CREATE_SKILL, UPDATE_SKILL, DELETE_SKILL, SKILL_REQUESTS, REPORT_SKILL_OUTCOME, *tool_authoring.DECLARATIONS, *tool_runtime.DECLARATIONS])
+SKILL_TOOL_NAMES = {"use_skill", "propose_skill", "create_skill", "update_skill", "delete_skill", "skill_requests", "report_skill_outcome"} | tool_authoring.NAMES | tool_runtime.NAMES
 SIMILARITY_THRESHOLD = 0.5
 
 
@@ -151,6 +152,8 @@ def dispatch_skill_tool_call(name: str, args: dict[str, Any]) -> tuple[dict[str,
         if name in tool_authoring.NAMES:
             result = tool_authoring.dispatch(name, args)
             return result, None
+        if name in tool_runtime.NAMES:
+            return tool_runtime.dispatch(name, args), None
         if name == "delete_skill":
             return _delete(args), None
         if name == "skill_requests":

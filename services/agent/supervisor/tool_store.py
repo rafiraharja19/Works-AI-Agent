@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any
 
 import skill_format
-from store import db
+import tool_runtime
 from supervisor import registry
 
 
@@ -21,11 +21,11 @@ class ToolStoreError(Exception):
 
 
 def tools_dir() -> Path:
-    return db.data_dir() / "tools"
+    return tool_runtime.tools_dir()
 
 
 def version_dir(name: str, version: int) -> Path:
-    return tools_dir() / name / f"v{version}"
+    return tool_runtime.version_dir(name, version)
 
 
 def store_version(name: str, version: int, source_folder: Path) -> Path:

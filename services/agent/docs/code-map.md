@@ -87,6 +87,7 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 | `supervisor/tool_store.py` | Penyimpanan versi tool yang disetujui, tak berubah dan terhash (`<data>/tools/<nama>/v<versi>/`) (jalur terlindungi) | [self-improvement.md](../../../docs/design/self-improvement.md) |
 | `tools_skills.py` | Tool `use_skill` / `propose_skill` / `report_skill_outcome` | [skills.md](skills.md) |
 | `tool_authoring.py` | Tool agent `create_tool`/`update_tool`/`delete_tool`: hanya menulis permintaan untuk supervisor (tanpa mengimpor `supervisor`) | [self-improvement.md](../../../docs/design/self-improvement.md) |
+| `tool_runtime.py` | Tool agent `list_tools`/`run_tool`: menjalankan fungsi tool aktif per panggilan di kontainer Docker tanpa jaringan, setelah hash salinan tersimpan dicocokkan dengan registry (tanpa mengimpor `supervisor`) | [self-improvement.md](../../../docs/design/self-improvement.md) |
 | `capabilities.py` | Kemampuan dinamis per giliran (tool lokal/memori/skill/MCP + blok skill), dikumpulkan di thread | [skills.md](skills.md) |
 | `routers/skills.py` | `/api/skills*`, `/api/skill-proposals*` | [api-endpoints.md](api-endpoints.md) |
 | `routers/plugins.py` | `/api/plugins*`: ajukan, setujui, tolak, lepas | [plugins.md](plugins.md) |
