@@ -30,7 +30,7 @@ docs/               PLAN.md, ARCHITECTURE.md, design/, PROVENANCE.md, reference/
 - Folder data: `%APPDATA%\Works` (env `WORKS_DATA_DIR`): `works.db` (WAL) dan `files/`. Detail skema dan konvensi: `services/agent/docs/database.md`.
 - Satu koneksi bersama, penulis serial (`BEGIN IMMEDIATE`). Perubahan skema hanya lewat file migrasi bernomor baru; `schema.sql` (versi 1) tidak diedit.
 - Vektor (memori, skill): `sqlite-vec`. Pencarian teks: FTS5.
-- Rahasia (API key, token bot, kunci Tailscale): `safeStorage` Electron; tidak pernah di renderer, repo, atau `works.db`.
+- Rahasia (API key, token bot, kunci Tailscale): dikelola **backend** (`secret_store.py`: Fernet, master key di Windows Credential Manager; lihat `services/agent/docs/secrets.md`); tidak pernah di renderer, repo, atau backup. Electron tidak menyimpan rahasia (`safeStorage` tidak dipakai; token sesi backend hanya ada di memori).
 - Cloud hanya untuk: LLM, Tavily (web/image search), MCP jarak jauh yang ditambahkan pemilik, Telegram.
 
 ## 4. Runtime

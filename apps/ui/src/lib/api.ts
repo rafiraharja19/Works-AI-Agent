@@ -7,9 +7,29 @@
 
 export type ConnectionConfig = { apiBase: string; token: string | null };
 
+/** Preferensi aplikasi desktop (lihat apps/desktop/src/config.mjs). */
+export type DesktopPrefs = {
+  autostart: boolean;
+  keepRunningOnClose: boolean;
+  allowRemoteImages: boolean;
+  osNotifications: boolean;
+  packaged: boolean;
+};
+
+/** Jembatan Electron (apps/desktop/src/preload.cjs); tidak ada di browser biasa. */
+export type DesktopBridge = {
+  version: string;
+  platform: string;
+  getPrefs(): Promise<DesktopPrefs>;
+  setPref(key: Exclude<keyof DesktopPrefs, "packaged">, value: boolean): Promise<DesktopPrefs>;
+  openFolder(which: "data" | "logs"): Promise<string>;
+  testNotification(): Promise<void>;
+  restartBackend(): Promise<void>;
+};
+
 declare global {
   interface Window {
-    works?: { apiBase?: string; token?: string };
+    works?: { apiBase?: string; token?: string; desktop?: DesktopBridge };
   }
 }
 

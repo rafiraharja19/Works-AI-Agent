@@ -16,12 +16,18 @@ export const PYODIDE_PACKAGE_CDN = `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_
  * Di browser biasa (pengembangan) dipakai CDN: iframe sandbox beroigin opak diblokir Chrome saat mengambil berkas dari
  * loopback (Local Network Access), jadi inti lokal hanya bisa dipakai lewat protokol aplikasi Electron.
  */
+function isDesktop(): boolean {
+  return typeof window !== "undefined" && Boolean(window.works);
+}
+
 export function pyodideIndexUrl(
   base: string = typeof document !== "undefined" ? document.baseURI : "http://localhost/",
-  desktop: boolean = typeof window !== "undefined" && Boolean(window.works),
+  desktop: boolean = isDesktop(),
 ): string {
   return desktop ? new URL("pyodide/", base).href : PYODIDE_PACKAGE_CDN;
 }
+import frameSource from "./python-frame.js?raw";
+
 export const RUN_TIMEOUT_MS = 30_000;
 export const BOOT_TIMEOUT_MS = 120_000;
 
@@ -48,38 +54,11 @@ export interface RunHandle {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// Kode yang berjalan DI DALAM iframe dan worker. Fungsi ini diserialisasi lewat toString(), jadi tidak boleh
-// merujuk variabel di luar dirinya sendiri.
+// Kode worker (`workerMain`) diserialisasi lewat toString(), jadi tidak boleh merujuk variabel di luar dirinya sendiri.
+// Skrip iframe ada di python-frame.js (satu sumber untuk srcdoc dan untuk dokumen statis aplikasi desktop).
 // ---------------------------------------------------------------------------------------------------------------
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
-function iframeMain() {
-  let channel = "";
-  let worker: Worker | null = null;
-  const toParent = (message: Record<string, unknown>) =>
-    parent.postMessage({ ...message, channel }, "*");
-  window.addEventListener("message", (event: MessageEvent) => {
-    const data = event.data as Record<string, any> | null;
-    if (!data || event.source !== parent) return;
-    if (data.type === "init" && !worker) {
-      channel = String(data.channel);
-      const source = String(data.workerSource);
-      // Pyodide >= 314 hanya mendukung module worker. Di origin opak (iframe sandbox), module worker dari blob URL
-      // gagal dimuat, sedangkan data URL berhasil (diuji 2026-10-04), jadi data URL dipakai langsung.
-      worker = new Worker("data:text/javascript;charset=utf-8," + encodeURIComponent(source), {
-        type: "module",
-      });
-      worker.onmessage = (inner: MessageEvent) => toParent(inner.data as Record<string, unknown>);
-      worker.onerror = (inner: ErrorEvent) =>
-        toParent({ type: "fatal", message: String(inner.message || "worker error") });
-      worker.postMessage({ type: "boot", indexURL: data.indexURL });
-      return;
-    }
-    if (data.channel === channel && worker) worker.postMessage(data);
-  });
-  parent.postMessage({ type: "iframe-ready" }, "*");
-}
-
 function workerMain() {
   const scope = self as any;
   let pyodide: any = null;
@@ -207,7 +186,12 @@ function createRunner(): Runner {
   iframe.tabIndex = -1;
   iframe.style.cssText =
     "position:fixed;width:0;height:0;border:0;opacity:0;pointer-events:none;left:-9999px;top:0;";
-  iframe.srcdoc = `<!doctype html><meta charset="utf-8"><script>(${iframeMain.toString()})();</script>`;
+  if (isDesktop()) {
+    // CSP aplikasi desktop melarang skrip inline (srcdoc mewarisinya): muat dokumen statis milik aplikasi.
+    iframe.src = new URL("python-frame.html", document.baseURI).href;
+  } else {
+    iframe.srcdoc = `<!doctype html><meta charset="utf-8"><script>${frameSource}</script>`;
+  }
 
   let resolveBoot: () => void = () => undefined;
   let rejectBoot: (error: Error) => void = () => undefined;

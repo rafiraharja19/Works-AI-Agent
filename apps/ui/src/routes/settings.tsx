@@ -1,5 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { AccessSection } from "@/components/settings/access-section";
+import { AppSection, desktopAvailable } from "@/components/settings/app-section";
 import { DataSection } from "@/components/settings/data-section";
 import { KeysSection } from "@/components/settings/keys-section";
 import { ProvidersSection } from "@/components/settings/providers-section";
@@ -12,6 +13,7 @@ const SECTIONS = [
   { id: "access", label: "Folders & MCP", component: AccessSection },
   { id: "subagents", label: "Subagents", component: SubagentsSection },
   { id: "data", label: "Budget & backups", component: DataSection },
+  { id: "app", label: "App", component: AppSection },
 ] as const;
 
 type SectionId = (typeof SECTIONS)[number]["id"];
@@ -26,22 +28,24 @@ export const Route = createFileRoute("/settings")({
 function SettingsPage() {
   const { section } = Route.useSearch();
   const navigate = useNavigate({ from: "/settings" });
-  const active = SECTIONS.find((item) => item.id === section) ?? SECTIONS[0];
+  // Tab "App" hanya ada di aplikasi desktop (jembatan Electron).
+  const sections = SECTIONS.filter((item) => item.id !== "app" || desktopAvailable());
+  const active = sections.find((item) => item.id === section) ?? sections[0];
   const Active = active.component;
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <nav aria-label="Settings sections" className="shrink-0 overflow-x-auto border-b border-border px-2 sm:px-4">
         <ul className="flex min-w-max gap-1">
-          {SECTIONS.map((item) => (
+          {sections.map((item) => (
             <li key={item.id}>
               <button
                 type="button"
-                aria-current={item.id === section ? "page" : undefined}
+                aria-current={item.id === active.id ? "page" : undefined}
                 onClick={() => void navigate({ search: { section: item.id }, replace: true })}
                 className={cn(
                   "min-h-11 border-b-2 px-3 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
-                  item.id === section ? "border-accent font-semibold text-foreground" : "border-transparent text-muted-foreground hover:text-foreground",
+                  item.id === active.id ? "border-accent font-semibold text-foreground" : "border-transparent text-muted-foreground hover:text-foreground",
                 )}
               >
                 {item.label}
