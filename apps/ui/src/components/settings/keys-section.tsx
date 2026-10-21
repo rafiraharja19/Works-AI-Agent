@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { secretsApi, type SecretStatus } from "@/lib/settings-api";
-import { Badge, Card, Empty, QueryState, inputClass, useAction } from "./kit";
+import { Badge, Card, Empty, QueryState, inputClass, useAction } from "@/components/kit";
 
 function statusBadge(secret: SecretStatus) {
   if (secret.source === "gui") return <Badge tone="good">Saved in the app{secret.last4 ? ` · …${secret.last4}` : ""}</Badge>;

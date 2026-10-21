@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { foldersApi, mcpApi, parseEnvRefs, type AllowedFolder, type McpServer, type McpServerInput } from "@/lib/settings-api";
-import { Badge, Card, Empty, Field, QueryState, inputClass, textareaClass, useAction } from "./kit";
+import { Badge, Card, Empty, Field, QueryState, inputClass, textareaClass, useAction } from "@/components/kit";
 
 function FoldersCard() {
   const queryClient = useQueryClient();

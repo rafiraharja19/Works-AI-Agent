@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { backupsApi, budgetApi } from "@/lib/settings-api";
 import { formatSize } from "@/lib/upload-limits";
-import { Card, Empty, Field, QueryState, inputClass, useAction } from "./kit";
+import { Card, Empty, Field, QueryState, inputClass, useAction } from "@/components/kit";
 
 function BudgetCard() {
   const queryClient = useQueryClient();
