@@ -175,7 +175,7 @@ def execute_create_personal_reminder(
         return {"error": "due_at harus format ISO 8601 yang valid."}, None
 
     payload = {"title": title, "detail": args.get("detail"), "category": args.get("category"), "due_at": due_at}
-    summary = f'Buat reminder baru: "{title}"'
+    summary = f'Create a new reminder: "{title}"'
     if due_at:
         summary += f" ({due_at})"
     return {"status": "staged", "summary": summary}, {
@@ -207,7 +207,7 @@ def execute_update_personal_reminder(
             payload[field] = args[field]
     if due_at is not None:
         payload["due_at"] = due_at
-    summary = f'Ubah reminder "{existing["title"]}"'
+    summary = f'Change reminder "{existing["title"]}"'
     return {"status": "staged", "summary": summary}, {
         "kind": "update", "resource": "personal_reminder", "summary": summary, "payload": payload,
     }
@@ -222,7 +222,7 @@ def execute_complete_personal_reminder(
     if existing is None:
         return {"error": "Reminder tidak ditemukan atau bukan milik kamu."}, None
     verb = "selesai" if is_completed else "belum selesai"
-    summary = f'Tandai reminder "{existing["title"]}" sebagai {verb}'
+    summary = f'Mark reminder "{existing["title"]}" as {verb}'
     return {"status": "staged", "summary": summary}, {
         "kind": "complete", "resource": "personal_reminder", "summary": summary,
         "payload": {"reminder_id": reminder_id, "is_completed": is_completed},
@@ -236,7 +236,7 @@ def execute_delete_personal_reminder(
     existing = _find_reminder(reminder_id)
     if existing is None:
         return {"error": "Reminder tidak ditemukan atau bukan milik kamu."}, None
-    summary = f'Hapus reminder "{existing["title"]}"'
+    summary = f'Delete reminder "{existing["title"]}"'
     return {"status": "staged", "summary": summary}, {
         "kind": "delete", "resource": "personal_reminder", "summary": summary,
         "payload": {"reminder_id": reminder_id},

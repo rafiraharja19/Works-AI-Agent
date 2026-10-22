@@ -32,8 +32,8 @@ SETTING_LIMITS = {
 BUILTIN_PROFILES: list[dict[str, Any]] = [
     {
         "id": "peneliti",
-        "name": "Peneliti",
-        "description": "Mencari dan membaca sumber, menghitung sederhana, lalu melaporkan temuan ringkas.",
+        "name": "Researcher",
+        "description": "Searches and reads sources, does simple calculations, then reports short findings.",
         "instruction": (
             "Kamu subagent peneliti. Kerjakan SATU sub-tugas yang diberikan: cari informasi (web, file yang diizinkan, memori), "
             "hitung bila perlu, lalu laporkan temuan dalam poin ringkas beserta sumbernya (URL atau nama file). "
@@ -48,8 +48,8 @@ BUILTIN_PROFILES: list[dict[str, Any]] = [
     },
     {
         "id": "peringkas",
-        "name": "Peringkas",
-        "description": "Meringkas atau menulis ulang teks yang diberikan di instruksi, tanpa tool.",
+        "name": "Summarizer",
+        "description": "Summarizes or rewrites the text given in the instructions, without tools.",
         "instruction": (
             "Kamu subagent peringkas. Ringkas atau tulis ulang teks yang diberikan di instruksi sesuai permintaan, secara padat dan setia pada "
             "isinya. Jangan menambah fakta baru."
@@ -74,18 +74,18 @@ class SubagentConfigError(ValueError):
 def _check_setting(key: str, value: Any) -> Any:
     if key == "enabled":
         if not isinstance(value, bool):
-            raise SubagentConfigError("'enabled' harus true/false.")
+            raise SubagentConfigError("'enabled' must be true or false.")
         return value
     if key in SETTING_LIMITS:
         low, high = SETTING_LIMITS[key]
         if isinstance(value, bool) or not isinstance(value, int) or not low <= value <= high:
-            raise SubagentConfigError(f"'{key}' harus bilangan bulat {low}-{high}.")
+            raise SubagentConfigError(f"'{key}' must be an integer from {low} to {high}.")
         return value
     if key == "default_profile":
         if not isinstance(value, str) or get_profile(value) is None:
-            raise SubagentConfigError("'default_profile' harus id profil yang ada.")
+            raise SubagentConfigError("'default_profile' must be the id of an existing profile.")
         return value
-    raise SubagentConfigError(f"Pengaturan tidak dikenal: {key}")
+    raise SubagentConfigError(f"Unknown setting: {key}")
 
 
 def get_settings() -> dict[str, Any]:
@@ -128,17 +128,17 @@ def _validated(fields: dict[str, Any], valid_tools: Optional[set[str]] = None) -
     if "name" in fields:
         name = str(fields["name"] or "").strip()
         if not 1 <= len(name) <= 80:
-            raise SubagentConfigError("Nama harus 1-80 karakter.")
+            raise SubagentConfigError("The name must be 1-80 characters.")
         out["name"] = name
     if "description" in fields:
         text = str(fields["description"] or "").strip()
         if len(text) > 300:
-            raise SubagentConfigError("Deskripsi maksimal 300 karakter.")
+            raise SubagentConfigError("The description can be at most 300 characters.")
         out["description"] = text
     if "instruction" in fields:
         text = str(fields["instruction"] or "").strip()
         if not 1 <= len(text) <= 4000:
-            raise SubagentConfigError("Instruksi harus 1-4000 karakter.")
+            raise SubagentConfigError("The instructions must be 1-4000 characters.")
         out["instruction"] = text
     if "model" in fields:
         model = fields["model"]
@@ -147,35 +147,35 @@ def _validated(fields: dict[str, Any], valid_tools: Optional[set[str]] = None) -
         elif isinstance(model, str) and _MODEL.match(model):
             out["model"] = model
         else:
-            raise SubagentConfigError("Nama model tidak valid.")
+            raise SubagentConfigError("The model name is not valid.")
     for key in ("tools", "skills"):
         if key in fields:
             value = fields[key]
             if not isinstance(value, list) or any(not isinstance(item, str) or not item for item in value) or len(value) > 100:
-                raise SubagentConfigError(f"'{key}' harus daftar nama (maks 100).")
+                raise SubagentConfigError(f"'{key}' must be a list of names (at most 100).")
             value = list(dict.fromkeys(value))
             if key == "tools" and valid_tools is not None:
                 unknown = [item for item in value if item not in valid_tools]
                 if unknown:
-                    raise SubagentConfigError(f"Tool tidak dapat dipakai subagent: {', '.join(unknown)}")
+                    raise SubagentConfigError(f"These tools cannot be used by a subagent: {', '.join(unknown)}")
             out[key] = value
     for key, low, high in (("max_seconds", 10, 900), ("max_steps", 1, 20), ("max_result_chars", 200, 8000)):
         if key in fields:
             value = fields[key]
             if isinstance(value, bool) or not isinstance(value, int) or not low <= value <= high:
-                raise SubagentConfigError(f"{key} harus bilangan bulat {low}-{high}.")
+                raise SubagentConfigError(f"{key} must be an integer from {low} to {high}.")
             out[key] = value
     return out
 
 
 def create_profile(profile_id: str, fields: dict[str, Any], valid_tools: Optional[set[str]] = None, builtin: bool = False) -> dict[str, Any]:
     if not _ID.match(profile_id or ""):
-        raise SubagentConfigError("id profil harus huruf kecil/angka/tanda hubung, maks 32 karakter.")
+        raise SubagentConfigError("The profile id must use lowercase letters, digits, or hyphens, at most 32 characters.")
     if get_profile(profile_id) is not None:
-        raise SubagentConfigError("Profil dengan id itu sudah ada.")
+        raise SubagentConfigError("A profile with that id already exists.")
     for required in ("name", "instruction"):
         if required not in fields:
-            raise SubagentConfigError(f"'{required}' wajib diisi.")
+            raise SubagentConfigError(f"'{required}' is required.")
     values = _validated(fields, valid_tools)
     db.insert(
         "subagent_profiles",
@@ -203,7 +203,7 @@ def update_profile(profile_id: str, changes: dict[str, Any], valid_tools: Option
         return None
     unknown = set(changes) - set(PROFILE_FIELDS)
     if unknown:
-        raise SubagentConfigError(f"Kolom tidak dikenal: {', '.join(sorted(unknown))}")
+        raise SubagentConfigError(f"Unknown fields: {', '.join(sorted(unknown))}")
     values = _validated(changes, valid_tools)
     for key in ("tools", "skills"):
         if key in values:
@@ -222,9 +222,9 @@ def delete_profile(profile_id: str) -> bool:
 def duplicate_profile(profile_id: str, new_id: str, new_name: Optional[str] = None) -> dict[str, Any]:
     source = get_profile(profile_id)
     if source is None:
-        raise SubagentConfigError("Profil sumber tidak ada.")
+        raise SubagentConfigError("The source profile does not exist.")
     fields = {k: source[k] for k in PROFILE_FIELDS}
-    fields["name"] = (new_name or f"{source['name']} (salinan)")[:80]
+    fields["name"] = (new_name or f"{source['name']} (copy)")[:80]
     return create_profile(new_id, fields)
 
 

@@ -52,6 +52,7 @@ from conversations import (
     touch_conversation,
     unarchive_conversation,
 )
+from api_errors import detail_message
 from tree_mode import enabled as tree_mode_enabled
 from fastapi import HTTPException, UploadFile
 from file_extraction import build_roster, prepare_file_turn, wait_until_readable
@@ -352,7 +353,7 @@ async def _stream_chat_response(
                 logger.error(f"IMAGE GENERATION ERROR: {exc}")
                 raise HTTPException(
                     status_code=503,
-                    detail="Pembuatan gambar sedang tidak tersedia. Coba lagi beberapa saat lagi.",
+                    detail={"code": "image_generation_unavailable", "message": "Image generation is unavailable right now. Please try again in a moment."},
                 ) from None
             image_upload = await asyncio.to_thread(upload_ai_generated_image,
                 conversation_id=conversation["id"],
@@ -775,7 +776,7 @@ async def _stream_chat_response(
         if "finalizer" in locals():
             for event in finalizer.close_diagram():
                 yield _sse(event)
-        yield _sse({"type": error_type, "message": str(exc.detail)})
+        yield _sse({"type": error_type, "message": detail_message(exc.detail)})
 
     except Exception as exc:
         telemetry.mark_error(exc)
@@ -786,7 +787,7 @@ async def _stream_chat_response(
                 yield _sse(event)
         yield _sse({
             "type": error_type,
-            "message": "Maaf, terjadi kendala saat memproses pesan kamu.",
+            "message": "Sorry, something went wrong while processing your message.",
         })
 
     finally:
@@ -835,18 +836,18 @@ def _prepare_chat_stream(
 
     message = (message or "").strip()
     if side_chat_of and (regenerate_of or edit_of):
-        raise HTTPException(status_code=400, detail={"code": "side_chat_unsupported", "message": "Side chat tidak mendukung cabang percakapan."})
+        raise HTTPException(status_code=400, detail={"code": "side_chat_unsupported", "message": "Side chat does not support conversation branches."})
     if regenerate_of and edit_of:
-        raise HTTPException(status_code=400, detail={"code": "invalid_branch_target", "message": "regenerate_of dan edit_of tidak dapat dipakai bersamaan."})
+        raise HTTPException(status_code=400, detail={"code": "invalid_branch_target", "message": "regenerate_of and edit_of cannot be used together."})
     requested_incognito = incognito.strip().lower() in ("true", "1", "yes")
     if requested_incognito and (regenerate_of or edit_of):
-        raise HTTPException(status_code=400, detail={"code": "tree_incognito_unsupported", "message": "Mode incognito tidak mendukung cabang percakapan."})
+        raise HTTPException(status_code=400, detail={"code": "tree_incognito_unsupported", "message": "Incognito mode does not support conversation branches."})
     if (regenerate_of or edit_of) and not tree_mode_enabled():
-        raise HTTPException(status_code=409, detail={"code": "tree_disabled", "message": "Pohon percakapan belum aktif atau migrasi database belum tersedia."})
+        raise HTTPException(status_code=409, detail={"code": "tree_disabled", "message": "Conversation branching is turned off or the database migration is not available."})
     if not message and not files and not regenerate_of:
         raise HTTPException(
             status_code=400,
-            detail="Message atau file diperlukan.",
+            detail="A message or a file is required.",
         )
 
     # Sebelum kuota harian dikonsumsi dan sebelum file diunggah ke Gemini.
@@ -863,12 +864,12 @@ def _prepare_chat_stream(
     ):
         raise HTTPException(
             status_code=400,
-            detail="file_references harus berupa JSON list yang hanya berisi string.",
+            detail="file_references must be a JSON list containing only strings.",
         )
     if len(parsed_file_references) > MAX_FILES_PER_MESSAGE:
         raise HTTPException(
             status_code=400,
-            detail=f"Maksimal {MAX_FILES_PER_MESSAGE} referensi berkas pada file_references per pesan.",
+            detail=f"At most {MAX_FILES_PER_MESSAGE} file references per message in file_references.",
         )
 
     try:
@@ -876,7 +877,7 @@ def _prepare_chat_stream(
             file_uri_tokens.verify(reference) for reference in parsed_file_references
         ]
     except file_uri_tokens.InvalidFileReference:
-        raise HTTPException(status_code=400, detail="Referensi berkas tidak valid. Unggah ulang berkasnya.") from None
+        raise HTTPException(status_code=400, detail="The file reference is not valid. Upload the file again.") from None
 
     side_chat_mode = bool(side_chat_of)
     is_incognito = requested_incognito or side_chat_mode
@@ -907,7 +908,7 @@ def _prepare_chat_stream(
 
     tree_requested = bool(regenerate_of or edit_of)
     if tree_requested and not conversation_id:
-        raise HTTPException(status_code=400, detail={"code": "invalid_branch_target", "message": "conversation_id diperlukan untuk operasi cabang."})
+        raise HTTPException(status_code=400, detail={"code": "invalid_branch_target", "message": "conversation_id is required for branch operations."})
 
     tree_operation = "none"
     tree_parent_id = None
@@ -922,10 +923,10 @@ def _prepare_chat_stream(
         if regenerate_of:
             target = get_owned_message(conversation["id"], regenerate_of)
             if target.get("role") != "assistant" or not target.get("parent_id"):
-                raise HTTPException(status_code=422, detail={"code": "invalid_branch_target", "message": "regenerate_of harus menunjuk jawaban asisten bercabang."})
+                raise HTTPException(status_code=422, detail={"code": "invalid_branch_target", "message": "regenerate_of must point to a branched assistant answer."})
             parent = get_owned_message(conversation["id"], target["parent_id"])
             if parent.get("role") != "user":
-                raise HTTPException(status_code=422, detail={"code": "invalid_branch_target", "message": "Jawaban target tidak memiliki pesan pengguna sebagai induk."})
+                raise HTTPException(status_code=422, detail={"code": "invalid_branch_target", "message": "The target answer has no user message as its parent."})
             tree_operation = "regenerate"
             tree_parent_id = target["parent_id"]
             # Pipeline menambahkan pesan pengguna ini sebagai giliran saat ini,
@@ -939,7 +940,7 @@ def _prepare_chat_stream(
         elif edit_of:
             target = get_owned_message(conversation["id"], edit_of)
             if target.get("role") != "user":
-                raise HTTPException(status_code=422, detail={"code": "invalid_branch_target", "message": "edit_of harus menunjuk pesan pengguna."})
+                raise HTTPException(status_code=422, detail={"code": "invalid_branch_target", "message": "edit_of must point to a user message."})
             tree_operation = "edit"
             tree_parent_id = target.get("parent_id")
             tree_context_leaf_id = target.get("parent_id")
@@ -956,7 +957,7 @@ def _prepare_chat_stream(
                 if resolved is None:
                     raise HTTPException(
                         status_code=400,
-                        detail="File reference tidak dapat di-resolve oleh Gemini.",
+                        detail="The file reference could not be resolved by Gemini.",
                     )
                 uploaded_file_refs.append(resolved)
                 file_contexts.append(FileContext.from_gemini_file(resolved))
@@ -976,7 +977,7 @@ def _prepare_chat_stream(
             if unreadable:
                 raise HTTPException(
                     status_code=422,
-                    detail="Berkas belum dapat dibaca: " + ", ".join(unreadable) + ". Coba unggah ulang.",
+                    detail="These files could not be read yet: " + ", ".join(unreadable) + ". Try uploading them again.",
                 )
 
         # Berkas unggahan langsung (bukan file_url) berurutan sama dengan temporary_file_paths.

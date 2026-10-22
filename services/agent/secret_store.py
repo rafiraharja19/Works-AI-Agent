@@ -30,9 +30,9 @@ KNOWN_SECRETS: dict[str, str] = {
     "gemini_api_key": "Google Gemini",
     "groq_api_key": "Groq",
     "anthropic_api_key": "Anthropic",
-    "tavily_api_key": "Tavily (pencarian web)",
-    "telegram_bot_token": "Telegram bot (Fase 10)",
-    "claude_code_oauth_token": "Token Claude Code untuk penilai Fase 9 (claude setup-token)",
+    "tavily_api_key": "Tavily (web search)",
+    "telegram_bot_token": "Telegram bot",
+    "claude_code_oauth_token": "Claude Code token for the reviewer (claude setup-token)",
 }
 
 
@@ -120,12 +120,12 @@ def _fernet() -> Fernet:
         raise
     except Exception as exc:  # noqa: BLE001 - detail OS tidak perlu bocor ke API
         logger.warning("master key tidak tersedia: %s", type(exc).__name__)
-        raise SecretError("Penyimpanan kunci Windows (Credential Manager) tidak tersedia.") from None
+        raise SecretError("Windows key storage (Credential Manager) is not available.") from None
 
 
 def _check_name(name: str) -> str:
     if not isinstance(name, str) or not NAME_RE.match(name):
-        raise SecretError("Nama rahasia harus huruf kecil/angka/garis bawah (maks 64) dan diawali huruf.")
+        raise SecretError("A secret name must use lowercase letters, digits, or underscores (at most 64) and start with a letter.")
     return name
 
 
@@ -139,10 +139,10 @@ def env_to_name(env_name: str) -> str:
 def put(name: str, value: str) -> dict[str, Any]:
     name = _check_name(name)
     if not isinstance(value, str) or not value.strip():
-        raise SecretError("Nilai tidak boleh kosong.")
+        raise SecretError("The value cannot be empty.")
     value = value.strip()
     if len(value) > MAX_VALUE_CHARS:
-        raise SecretError(f"Nilai terlalu panjang (maks {MAX_VALUE_CHARS} karakter).")
+        raise SecretError(f"The value is too long (at most {MAX_VALUE_CHARS} characters).")
     with _lock:
         token = _fernet().encrypt(value.encode("utf-8")).decode("ascii")
         now = db.now_iso()

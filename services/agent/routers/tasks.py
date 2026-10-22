@@ -4,6 +4,7 @@ import asyncio
 from typing import Optional
 
 from fastapi import APIRouter, Header, HTTPException, Query
+from api_errors import api_error
 from fastapi.responses import StreamingResponse
 
 from run_manager import manager
@@ -39,7 +40,7 @@ async def get_task(task_id: str) -> dict:
     row = await asyncio.to_thread(task_store.get, task_id)
     live = _live_or_stored(task_id)
     if row is None and live is None:
-        raise HTTPException(status_code=404, detail="Tugas tidak ditemukan.")
+        raise api_error(404, "task_not_found", "Task not found.")
     return _public(row) if live is None or row is not None else live
 
 
@@ -51,7 +52,7 @@ async def task_events(
 ) -> StreamingResponse:
     """Langganan event. Sambung ulang dengan header ``Last-Event-ID`` (atau ``?after=``): hanya frame sesudah id itu yang dikirim."""
     if manager.get(task_id) is None and await asyncio.to_thread(task_store.get, task_id) is None:
-        raise HTTPException(status_code=404, detail="Tugas tidak ditemukan.")
+        raise api_error(404, "task_not_found", "Task not found.")
     try:
         start = int(last_event_id) if last_event_id not in (None, "") else after
     except ValueError:
@@ -64,5 +65,5 @@ async def stop_task(task_id: str) -> dict:
     if manager.stop(task_id):
         return {"id": task_id, "stopping": True}
     if manager.get(task_id) is None and await asyncio.to_thread(task_store.get, task_id) is None:
-        raise HTTPException(status_code=404, detail="Tugas tidak ditemukan.")
-    raise HTTPException(status_code=409, detail="Tugas sudah selesai atau tidak berjalan.")
+        raise api_error(404, "task_not_found", "Task not found.")
+    raise api_error(409, "task_not_running", "The task has already finished or is not running.")

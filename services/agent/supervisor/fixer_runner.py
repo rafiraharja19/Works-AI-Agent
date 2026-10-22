@@ -210,7 +210,7 @@ class FixerRunner(jr.JudgeRunner):
                     self._kill(container)
                     return FixResult(error=f"batas waktu {int(self.timeout)} dtk terlampaui", duration_s=time.monotonic() - started)
                 except FileNotFoundError as exc:
-                    raise jr.JudgeUnavailable("Docker tidak ditemukan.") from exc
+                    raise jr.JudgeUnavailable("Docker was not found.") from exc
                 result = parse_fix_output(completed.stdout or b"", completed.returncode, time.monotonic() - started)
                 if not result.ok or result.unfixable:
                     return result

@@ -24,18 +24,18 @@ def add_server(
 ) -> dict[str, Any]:
     """Daftarkan server dengan status ``pending`` (belum dijalankan sampai pengguna menyetujui)."""
     if not _ID.match(server_id or ""):
-        raise ValueError("id server harus huruf kecil/angka/tanda hubung, maks 32 karakter")
+        raise ValueError("the server id must use lowercase letters, digits, or hyphens, at most 32 characters")
     if transport not in ("stdio", "http"):
-        raise ValueError("transport harus 'stdio' atau 'http'")
+        raise ValueError("transport must be 'stdio' or 'http'")
     if trust not in ("read", "ask"):
-        raise ValueError("trust harus 'read' atau 'ask'")
+        raise ValueError("trust must be 'read' or 'ask'")
     if transport == "stdio" and not (command or "").strip():
-        raise ValueError("server stdio butuh command")
+        raise ValueError("a stdio server needs a command")
     if transport == "http" and not (url or "").startswith(("http://", "https://")):
-        raise ValueError("server http butuh url http(s)")
+        raise ValueError("an http server needs an http(s) url")
     for name, ref in (env_refs or {}).items():
         if not re.match(r"^[A-Za-z_][A-Za-z0-9_]*$", name) or not str(ref).startswith(("env:", "secret:")):
-            raise ValueError("env_refs harus {NAMA: 'env:SUMBER'} atau {NAMA: 'secret:nama'}; nilai rahasia tidak disimpan")
+            raise ValueError("env_refs must be {NAME: 'env:SOURCE'} or {NAME: 'secret:name'}; secret values are not stored")
     db.insert(
         "mcp_servers",
         {
@@ -76,7 +76,7 @@ def list_servers(status: Optional[str] = None) -> list[dict[str, Any]]:
 
 def set_status(server_id: str, status: str) -> bool:
     if status not in ("pending", "approved", "denied", "disabled"):
-        raise ValueError("status tidak valid")
+        raise ValueError("the status is not valid")
     approved_at = db.now_iso() if status == "approved" else None
     return db.execute("UPDATE mcp_servers SET status = ?, approved_at = ? WHERE id = ?", (status, approved_at, server_id)).rowcount > 0
 

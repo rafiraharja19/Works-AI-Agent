@@ -137,23 +137,23 @@ def get_settings() -> dict[str, Any]:
 def _validate(key: str, value: Any) -> Any:
     if key in ("remote_enabled", "telegram_enabled"):
         if not isinstance(value, bool):
-            raise ValueError(f"{key} harus boolean")
+            raise ValueError(f"{key} must be true or false")
         return value
     if key == "remote_hostname":
         if not isinstance(value, str) or (value.strip() and not HOSTNAME_RE.match(value.strip().lower())):
-            raise ValueError("nama host tidak valid (contoh: laptop.tailnet-name.ts.net)")
+            raise ValueError("the host name is not valid (example: laptop.tailnet-name.ts.net)")
         return value.strip().lower()
     if key == "telegram_allowed_ids":
         if not isinstance(value, list) or len(value) > 20 or any(isinstance(item, bool) or not isinstance(item, int) or item <= 0 for item in value):
-            raise ValueError("telegram_allowed_ids harus daftar ID Telegram (bilangan bulat positif, maks 20)")
+            raise ValueError("telegram_allowed_ids must be a list of Telegram IDs (positive integers, at most 20)")
         return sorted(set(value))
-    raise ValueError(f"pengaturan tidak dikenal: {key}")
+    raise ValueError(f"unknown setting: {key}")
 
 
 def update_settings(changes: dict[str, Any]) -> dict[str, Any]:
     clean = {key: _validate(key, value) for key, value in changes.items()}
     if clean.get("remote_enabled") and not (clean.get("remote_hostname") or get_settings()["remote_hostname"]):
-        raise ValueError("isi nama host tailnet sebelum mengaktifkan akses jarak jauh")
+        raise ValueError("enter the tailnet host name before turning on remote access")
     with db.transaction():
         for key, value in clean.items():
             db.execute(
@@ -178,7 +178,7 @@ def telegram_allowed(telegram_id: Any) -> bool:
 def create_pairing(kind: str, *, ttl_seconds: int = PAIRING_TTL_SECONDS) -> dict[str, Any]:
     """Kode baru (polos hanya dikembalikan di sini). ``device`` = token URL panjang untuk QR; ``telegram`` = 8 karakter untuk diketik."""
     if kind not in ("device", "telegram"):
-        raise ValueError("jenis pairing tidak dikenal")
+        raise ValueError("unknown pairing kind")
     code = secrets.token_urlsafe(24) if kind == "device" else "".join(secrets.choice(CODE_ALPHABET) for _ in range(8))
     expires = _at(ttl_seconds)
     with db.transaction():

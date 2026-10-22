@@ -5,6 +5,7 @@ import asyncio
 from typing import Optional
 
 from fastapi import APIRouter, HTTPException, Request
+from api_errors import api_error
 from pydantic import BaseModel, ConfigDict, Field
 
 from store import audit, remote
@@ -63,7 +64,7 @@ async def create_pairing(request: Request) -> dict:
     """Kode sekali pakai (5 menit) untuk memasangkan satu perangkat. Kode polos hanya ada di respons ini."""
     settings = await asyncio.to_thread(remote.get_settings)
     if not settings["remote_enabled"]:
-        raise HTTPException(status_code=409, detail="Aktifkan akses jarak jauh dulu.")
+        raise api_error(409, "remote_disabled", "Turn on remote access first.")
     pairing = await asyncio.to_thread(remote.create_pairing, "device")
     hostname = settings["remote_hostname"]
     await asyncio.to_thread(_audit, "buat kode pairing perangkat")
@@ -73,7 +74,7 @@ async def create_pairing(request: Request) -> dict:
 @router.delete("/api/remote/devices/{device_id}")
 async def revoke_device(device_id: str) -> dict:
     if not await asyncio.to_thread(remote.revoke_device, device_id):
-        raise HTTPException(status_code=404, detail="Perangkat tidak ditemukan atau sudah dicabut.")
+        raise api_error(404, "device_not_found", "Device not found or already revoked.")
     await asyncio.to_thread(_audit, "cabut perangkat", {"device_id": device_id})
     return {"revoked": True}
 

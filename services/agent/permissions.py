@@ -50,7 +50,7 @@ def decide(tier: str, channel: str = "desktop") -> Decision:
         return Decision(ACTION_ALLOW)
     if tier in (TIER_WRITE, TIER_EXEC, TIER_NETWORK):
         if channel == "telegram" and tier == TIER_EXEC and not telegram_exec_enabled():
-            return Decision(ACTION_DENY, "Perintah shell dinonaktifkan untuk kanal Telegram.")
+            return Decision(ACTION_DENY, "Shell commands are turned off for the Telegram channel.")
         return Decision(ACTION_ASK, "Butuh persetujuan pengguna.")
     return Decision(ACTION_DENY, f"Tingkat izin tidak dikenal: {tier}")
 

@@ -37,11 +37,11 @@ def _default_runner(argv: Sequence[str], timeout: float) -> subprocess.Completed
 def valid_hosts(hosts: object) -> list[str]:
     """Domain bersih (huruf kecil, bukan IP/internal) atau ``ToolNetError``. Pemeriksaan kedua setelah gerbang manifest."""
     if not isinstance(hosts, list) or not hosts or len(hosts) > 10:
-        raise ToolNetError("daftar domain tidak valid")
+        raise ToolNetError("the domain list is not valid")
     cleaned = []
     for host in hosts:
         if not isinstance(host, str) or not HOST_RE.match(host.lower()) or host.lower().endswith((".local", ".internal", ".localhost")):
-            raise ToolNetError(f"domain tidak valid: {host!r}")
+            raise ToolNetError(f"the domain is not valid: {host!r}")
         cleaned.append(host.lower())
     return sorted(set(cleaned))
 
@@ -61,11 +61,11 @@ class ToolNetwork:
         try:
             done = self._run(["docker", *args], timeout)
         except FileNotFoundError as exc:
-            raise ToolNetError("Docker tidak ditemukan.") from exc
+            raise ToolNetError("Docker was not found.") from exc
         except subprocess.TimeoutExpired as exc:
-            raise ToolNetError("Docker tidak menjawab tepat waktu.") from exc
+            raise ToolNetError("Docker did not answer in time.") from exc
         if check and done.returncode != 0:
-            raise ToolNetError("Perintah docker gagal: " + (done.stderr or b"").decode("utf-8", errors="replace").strip()[:200])
+            raise ToolNetError("A docker command failed: " + (done.stderr or b"").decode("utf-8", errors="replace").strip()[:200])
         return (done.stdout or b"").decode("utf-8", errors="replace").strip()
 
     def __enter__(self) -> "ToolNetwork":
@@ -85,7 +85,7 @@ class ToolNetwork:
             self._wait_ready()
             address = self._docker("inspect", "-f", "{{(index .NetworkSettings.Networks \"" + self.name + "\").IPAddress}}", self._proxy)
             if not address or not address.replace(".", "").isdigit():
-                raise ToolNetError("Alamat proxy tidak ditemukan.")
+                raise ToolNetError("The proxy address was not found.")
             url = f"http://{address}:{PROXY_PORT}"
             self.env = {"HTTPS_PROXY": url, "https_proxy": url}
             return self
@@ -100,7 +100,7 @@ class ToolNetwork:
             if "proxy listening" in logs:
                 return
             time.sleep(0.2)
-        raise ToolNetError("Proxy keluar tidak siap.")
+        raise ToolNetError("The outbound proxy is not ready.")
 
     def close(self) -> None:
         if self._made_proxy:

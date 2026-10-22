@@ -166,7 +166,7 @@ class RunnerTests(Workspace):
     def test_missing_image_docker_proxy_and_candidate_are_unavailable(self):
         with self.assertRaisesRegex(jr.JudgeUnavailable, "build"):
             self.runner(Recorder(image_ok=False)).judge(self.candidate, "x")
-        with self.assertRaisesRegex(jr.JudgeUnavailable, "Docker tidak ditemukan"):
+        with self.assertRaisesRegex(jr.JudgeUnavailable, "Docker was not found"):
             self.runner(Recorder(raises=FileNotFoundError())).judge(self.candidate, "x")
         broken = jr.JudgeRunner(runner=Recorder(), ensure_proxy=mock.Mock(side_effect=egress.EgressError("mati")), token_provider=lambda: TOKEN)
         with self.assertRaisesRegex(jr.JudgeUnavailable, "Proxy"):

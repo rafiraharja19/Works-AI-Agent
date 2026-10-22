@@ -50,12 +50,12 @@ def normalize(path: str) -> str:
 
 def add_folder(path: str, access: str = "read") -> dict[str, Any]:
     if access not in ("read", "readwrite"):
-        raise ValueError("access harus 'read' atau 'readwrite'")
+        raise ValueError("access must be 'read' or 'readwrite'")
     canonical = normalize(path)
     if not os.path.isdir(canonical):
-        raise ValueError(f"bukan folder: {path}")
+        raise ValueError(f"not a folder: {path}")
     if canonical == os.path.normcase(os.path.realpath(os.path.splitdrive(canonical)[0] + os.sep)):
-        raise ValueError("akar drive tidak boleh diizinkan")
+        raise ValueError("a drive root cannot be allowed")
     db.execute(
         "INSERT INTO allowed_folders (id, path, access) VALUES (?, ?, ?) ON CONFLICT (path) DO UPDATE SET access = excluded.access",
         (db.new_id(), canonical, access),

@@ -211,7 +211,7 @@ class JudgeStageTests(Base):
         """Vonis menimpa gerbang? Tidak: tanpa tahap gerbang, aktivasi lewat pipeline ditolak walau penilai lolos."""
         registry.propose("kosong", "tool", H)
         registry.record_test("kosong", 1, "penilai", True, "lolos")
-        with self.assertRaisesRegex(registry.RegistryError, "tahap wajib belum ada"):
+        with self.assertRaisesRegex(registry.RegistryError, "required stages are missing"):
             pipeline.activate("kosong", 1, "tool")
         self.assertEqual(registry.agent_view(), [])
 

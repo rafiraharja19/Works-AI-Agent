@@ -181,7 +181,7 @@ def _reserve_request(provider_id: str, limit: Optional[int]) -> None:
     """Catat satu permintaan, atau lempar galat kuota bila batas harian sudah tercapai (atomik)."""
     with db.transaction():
         if limit is not None and usage_today(provider_id)["requests"] >= limit:
-            raise ProviderError(f"kuota harian provider {provider_id} habis ({limit} permintaan)", status=429, kind="quota")
+            raise ProviderError(f"the daily quota of provider {provider_id} is used up ({limit} requests)", status=429, kind="quota")
         db.execute(
             "INSERT INTO provider_usage (provider_id, day, requests) VALUES (?, ?, 1) "
             "ON CONFLICT (provider_id, day) DO UPDATE SET requests = requests + 1",
@@ -256,16 +256,16 @@ def _build(row: dict, gemini_client_getter: Optional[ClientGetter]) -> ProviderA
         from providers.anthropic import AnthropicAdapter
 
         return AnthropicAdapter(key_getter, row["base_url"] or "https://api.anthropic.com")
-    raise ValueError(f"jenis provider tidak dikenal: {kind}")
+    raise ValueError(f"unknown provider kind: {kind}")
 
 
 def _adapter_for_provider(provider_id: str, gemini_client_getter: Optional[ClientGetter]) -> ProviderAdapter:
     # Tanpa cache: membangun adapter murah, dan konfigurasi (batas, kunci, URL) selalu terbaca segar dari DB.
     row = db.row("SELECT * FROM providers WHERE id = ?", (provider_id,))
     if row is None:
-        raise ValueError(f"provider tidak terdaftar: {provider_id}")
+        raise ValueError(f"provider is not registered: {provider_id}")
     if not row.get("enabled", 1):
-        raise ProviderError(f"provider {provider_id} dinonaktifkan", kind="permanent")
+        raise ProviderError(f"provider {provider_id} is turned off", kind="permanent")
     return QuotaGuardedAdapter(_build(row, gemini_client_getter), provider_id, row.get("daily_request_limit"))
 
 

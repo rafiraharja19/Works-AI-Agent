@@ -7,6 +7,7 @@ import asyncio
 from typing import Literal, Optional
 
 from fastapi import APIRouter, HTTPException
+from api_errors import api_error
 from pydantic import BaseModel, ConfigDict, Field
 
 import mcp_manager
@@ -58,7 +59,7 @@ async def approve_plugin(name: str) -> dict:
 @router.post("/api/plugins/{name}/reject")
 async def reject_plugin(name: str) -> dict:
     if not await asyncio.to_thread(plugin_store.reject, name):
-        raise HTTPException(status_code=404, detail="Tidak ada usulan untuk plugin itu.")
+        raise api_error(404, "plugin_proposal_not_found", "There is no proposal for that plugin.")
     return {"rejected": True}
 
 
@@ -66,7 +67,7 @@ async def reject_plugin(name: str) -> dict:
 async def remove_plugin(name: str) -> dict:
     installed = await asyncio.to_thread(plugin_store.get, name)
     if installed is None:
-        raise HTTPException(status_code=404, detail="Plugin tidak terpasang.")
+        raise api_error(404, "plugin_not_installed", "That plugin is not installed.")
     for server_id in installed["installed_servers"]:
         await asyncio.to_thread(mcp_manager.manager.disconnect, server_id)
     await asyncio.to_thread(plugin_store.remove, name)

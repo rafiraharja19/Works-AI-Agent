@@ -34,9 +34,9 @@ def _docker(runner: Runner, *args: str, timeout: float = 60, check: bool = True)
     try:
         completed = runner(["docker", *args], timeout)
     except FileNotFoundError as exc:
-        raise EgressError("Docker tidak ditemukan.") from exc
+        raise EgressError("Docker was not found.") from exc
     except subprocess.TimeoutExpired as exc:
-        raise EgressError("Docker tidak menjawab tepat waktu.") from exc
+        raise EgressError("Docker did not answer in time.") from exc
     if check and completed.returncode != 0:
         raise EgressError("Perintah docker gagal: " + (completed.stderr or b"").decode("utf-8", errors="replace").strip()[:200])
     return (completed.stdout or b"").decode("utf-8", errors="replace").strip()
@@ -67,7 +67,7 @@ def ensure_egress(runner: Optional[Runner] = None, proxy_dir: Path = PROXY_DIR) 
         try:
             started = run(argv, 120)
         except FileNotFoundError as exc:
-            raise EgressError("Docker tidak ditemukan.") from exc
+            raise EgressError("Docker was not found.") from exc
         if started.returncode != 0:
             raise EgressError("Proxy keluar gagal dijalankan: " + (started.stderr or b"").decode("utf-8", errors="replace").strip()[:200])
         _docker(run, "network", "connect", INTERNAL_NETWORK, PROXY_NAME)

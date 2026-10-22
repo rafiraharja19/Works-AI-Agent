@@ -21,7 +21,7 @@ def create_bundle(destination: str | Path) -> Path:
     """Tulis ZIP berisi ``works.db`` (konsisten, tanpa rahasia) dan seluruh ``files/``. Menolak menimpa file yang ada."""
     target = Path(destination)
     if target.exists():
-        raise FileExistsError(f"backup tujuan sudah ada: {target}")
+        raise FileExistsError(f"the backup destination already exists: {target}")
     target.parent.mkdir(parents=True, exist_ok=True)
     root = db.files_dir()
     with tempfile.TemporaryDirectory(prefix="works-bundle-") as scratch:
@@ -49,12 +49,12 @@ def _safe_entries(archive: zipfile.ZipFile) -> list[zipfile.ZipInfo]:
         name = info.filename
         parts = PurePosixPath(name).parts
         if name != DB_ENTRY and not (name.startswith(FILES_PREFIX) and len(parts) >= 2):
-            raise RestoreError("Berkas ZIP ini bukan backup Works.")
+            raise RestoreError("This ZIP file is not a Works backup.")
         if name.startswith("/") or "\\" in name or ".." in parts or ":" in parts[0]:
-            raise RestoreError("Backup memuat jalur yang tidak aman.")
+            raise RestoreError("The backup contains an unsafe path.")
         entries.append(info)
     if not any(info.filename == DB_ENTRY for info in entries):
-        raise RestoreError("Berkas ZIP ini bukan backup Works.")
+        raise RestoreError("This ZIP file is not a Works backup.")
     return entries
 
 
@@ -66,15 +66,15 @@ def restore_bundle(source: str | Path, safety_copy: str | Path) -> dict:
     """
     source = Path(source)
     if not source.is_file():
-        raise RestoreError("Backup tidak ditemukan.")
+        raise RestoreError("Backup not found.")
     try:
         archive = zipfile.ZipFile(source)
     except zipfile.BadZipFile as exc:
-        raise RestoreError("Berkas ini bukan ZIP yang valid.") from exc
+        raise RestoreError("This file is not a valid ZIP.") from exc
     with archive, tempfile.TemporaryDirectory(prefix="works-restore-") as scratch:
         entries = _safe_entries(archive)
         if archive.testzip() is not None:
-            raise RestoreError("Backup rusak (pemeriksaan ZIP gagal).")
+            raise RestoreError("The backup is damaged (the ZIP check failed).")
         staged = Path(scratch) / DB_ENTRY
         with archive.open(DB_ENTRY) as src, staged.open("wb") as out:
             shutil.copyfileobj(src, out)

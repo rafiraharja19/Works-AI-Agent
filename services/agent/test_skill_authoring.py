@@ -264,7 +264,7 @@ class SoftDeleteTests(Case):
         self.assertEqual((done["id"], done["status"]), (row["id"], "selesai"))
         self.assertIsNone(next((s for s in ss.list_skills() if s["name"] == "rekap-rapat"), None))
         self.assertEqual(len(ss.list_skills(include_deleted=True)), 1)
-        with self.assertRaisesRegex(ss.SkillError, "dihapus"):
+        with self.assertRaisesRegex(ss.SkillError, "was deleted"):
             ss.usable("rekap-rapat")
         self.assertEqual(ss.prompt_block("rekap rapat"), "")
         self.assertEqual(registry.agent_view(), [])

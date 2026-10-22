@@ -2464,7 +2464,7 @@ async function runResumeStream(params: {
       });
     } else {
       patchRunMessage(run, params.botMessageId, {
-        text: "Maaf, terjadi kendala saat memproses jawabanmu.",
+        text: "Sorry, something went wrong while processing your answer.",
         error: true,
         streaming: false,
         streamStatus: "failed",

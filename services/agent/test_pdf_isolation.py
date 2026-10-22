@@ -181,7 +181,7 @@ class EndpointMappingTests(unittest.TestCase):
             with self.subTest(error=type(error).__name__):
                 response = self.post_pdf(error)
                 self.assertEqual(response.status_code, status)
-                self.assertEqual(response.json()["detail"], str(error))
+                self.assertEqual(response.json()["detail"]["message"], str(error))
         self.assertEqual(self.post_pdf(pdf_isolation.PdfRenderBusy("sibuk")).headers.get("retry-after"), "5")
 
     def test_pdf_endpoint_returns_a_real_pdf_and_docx_is_unaffected(self) -> None:

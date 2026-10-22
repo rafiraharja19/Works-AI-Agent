@@ -25,7 +25,7 @@ def backup_database(destination: str | Path) -> Path:
     """
     target = Path(destination)
     if target.exists():
-        raise FileExistsError(f"backup tujuan sudah ada: {target}")
+        raise FileExistsError(f"the backup destination already exists: {target}")
     target.parent.mkdir(parents=True, exist_ok=True)
     with db._lock:  # noqa: SLF001 - VACUUM tidak boleh berjalan di dalam transaksi aplikasi
         db.connection().execute("VACUUM INTO ?", (str(target),))
@@ -119,21 +119,21 @@ def restore_database(source: str | Path, safety_copy: str | Path) -> dict:
 
     source = Path(source)
     if not source.is_file():
-        raise RestoreError("Backup tidak ditemukan.")
+        raise RestoreError("Backup not found.")
     probe = sqlite3.connect(f"file:{source.as_posix()}?mode=ro", uri=True)
     try:
         try:
             if probe.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
-                raise RestoreError("Backup rusak (pemeriksaan integritas gagal).")
+                raise RestoreError("The backup is damaged (the integrity check failed).")
             if probe.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'conversations'").fetchone() is None:
-                raise RestoreError("Berkas ini bukan backup Works.")
+                raise RestoreError("This file is not a Works backup.")
             version = int(probe.execute("PRAGMA user_version").fetchone()[0])
         except sqlite3.DatabaseError as exc:
-            raise RestoreError("Berkas ini bukan database yang valid.") from exc
+            raise RestoreError("This file is not a valid database.") from exc
     finally:
         probe.close()
     if version > migrate.latest_version():
-        raise RestoreError("Backup dibuat oleh versi Works yang lebih baru; perbarui aplikasi dulu.")
+        raise RestoreError("This backup was made by a newer version of Works; update the app first.")
 
     backup_database(safety_copy)
     with db._lock:  # noqa: SLF001 - tidak boleh ada transaksi aplikasi lain selama penimpaan

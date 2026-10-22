@@ -69,25 +69,25 @@ def active(name: str) -> Optional[dict[str, Any]]:
 def propose(name: str, kind: str, content_hash: str, manifest: Optional[dict[str, Any]] = None, *, proposed_by: str = "agent") -> dict[str, Any]:
     """Daftarkan versi baru sebagai ``kandidat`` (belum terlihat agent, belum aktif). Satu-satunya operasi yang boleh dari agent."""
     if not NAME_RE.match(name or ""):
-        raise RegistryError("nama harus huruf kecil/angka/tanda hubung, maks 64 karakter")
+        raise RegistryError("the name must use lowercase letters, digits, or hyphens, at most 64 characters")
     if kind not in KINDS:
-        raise RegistryError("kind harus skill atau tool")
+        raise RegistryError("kind must be skill or tool")
     if not HASH_RE.match(content_hash or ""):
-        raise RegistryError("content_hash harus SHA-256 heksadesimal")
+        raise RegistryError("content_hash must be a hexadecimal SHA-256")
     if proposed_by not in ("agent", "user", "system"):
-        raise RegistryError("proposed_by tidak valid")
+        raise RegistryError("proposed_by is not valid")
     manifest_json = json.dumps(manifest or {}, ensure_ascii=False, sort_keys=True)
     if len(manifest_json) > 20_000:
-        raise RegistryError("manifest terlalu besar")
+        raise RegistryError("the manifest is too large")
     with db.transaction():
         existing = db.row("SELECT kind FROM registry_items WHERE name = ?", (name,))
         if existing is not None and existing["kind"] != kind:
-            raise RegistryError(f"{name} sudah terdaftar sebagai {existing['kind']}")
+            raise RegistryError(f"{name} is already registered as {existing['kind']}")
         if existing is None:
             db.execute("INSERT INTO registry_items (name, kind) VALUES (?, ?)", (name, kind))
         duplicate = db.row("SELECT version FROM registry_versions WHERE name = ? AND content_hash = ? AND status IN ('kandidat', 'aktif')", (name, content_hash))
         if duplicate is not None:
-            raise RegistryError(f"isi yang sama sudah menjadi versi {duplicate['version']}")
+            raise RegistryError(f"the same content is already version {duplicate['version']}")
         version = int(db.scalar("SELECT COALESCE(MAX(version), 0) FROM registry_versions WHERE name = ?", (name,))) + 1
         db.execute(
             "INSERT INTO registry_versions (name, version, content_hash, manifest, status, proposed_by) VALUES (?, ?, ?, ?, 'kandidat', ?)",
@@ -101,12 +101,12 @@ def record_test(name: str, version: int, stage: str, passed: bool, detail: str =
     _guard_not_agent()
     row = get_version(name, version)
     if row is None or row["status"] != "kandidat":
-        raise RegistryError("hanya kandidat yang bisa menerima hasil tes")
+        raise RegistryError("only a candidate can receive test results")
     if not stage or len(stage) > 40:
-        raise RegistryError("nama tahap tes tidak valid")
+        raise RegistryError("the test stage name is not valid")
     tests = row["tests"]
     if len(tests) >= MAX_TESTS:
-        raise RegistryError("terlalu banyak catatan tes")
+        raise RegistryError("too many test records")
     tests.append({"stage": stage, "passed": bool(passed), "detail": (detail or "")[:MAX_TEST_DETAIL_CHARS], "at": db.now_iso()})
     db.execute("UPDATE registry_versions SET tests = ? WHERE name = ? AND version = ?", (json.dumps(tests, ensure_ascii=False), name, version))
     return get_version(name, version)  # type: ignore[return-value]
@@ -116,7 +116,7 @@ def reject(name: str, version: int, reason: str = "", *, actor: str = "system") 
     _guard_not_agent()
     row = get_version(name, version)
     if row is None or row["status"] != "kandidat":
-        raise RegistryError("hanya kandidat yang bisa ditolak")
+        raise RegistryError("only a candidate can be rejected")
     db.execute("UPDATE registry_versions SET status = 'ditolak', decided_at = ? WHERE name = ? AND version = ?", (db.now_iso(), name, version))
     _audit(name, "denied", f"tolak {name} v{version}", {"reason": reason[:300]}, actor=actor)
     return get_version(name, version)  # type: ignore[return-value]
@@ -130,21 +130,21 @@ def activate(name: str, version: int, *, actor: str = "system", required_stages:
     """
     _guard_not_agent()
     if actor not in ("system", "user"):
-        raise RegistryError("aktivasi hanya oleh supervisor atau pengguna")
+        raise RegistryError("only the supervisor or the user can activate")
     row = get_version(name, version)
     if row is None or row["status"] != "kandidat":
-        raise RegistryError("hanya kandidat yang bisa diaktifkan")
+        raise RegistryError("only a candidate can be activated")
     if not row["tests"]:
-        raise RegistryError("belum ada hasil tes")
+        raise RegistryError("there are no test results yet")
     latest: dict[str, bool] = {}
     for test in row["tests"]:  # hasil terbaru per tahap yang menentukan (tahap yang gagal karena infrastruktur boleh diulang)
         latest[test["stage"]] = test["passed"]
     missing = [stage for stage in (required_stages or ()) if stage not in latest]
     if missing:
-        raise RegistryError("tahap wajib belum ada: " + ", ".join(missing))
+        raise RegistryError("required stages are missing: " + ", ".join(missing))
     failed = [stage for stage, passed in latest.items() if not passed]
     if failed:
-        raise RegistryError("ada tes yang gagal: " + ", ".join(failed))
+        raise RegistryError("some tests failed: " + ", ".join(failed))
     now = db.now_iso()
     with db.transaction():
         db.execute("UPDATE registry_versions SET status = 'diganti', decided_at = ? WHERE name = ? AND status = 'aktif'", (now, name))
@@ -158,7 +158,7 @@ def withdraw(name: str, *, actor: str = "user") -> Optional[dict[str, Any]]:
     _guard_not_agent()
     current = active(name)
     if current is None:
-        raise RegistryError("tidak ada versi aktif")
+        raise RegistryError("there is no active version")
     now = db.now_iso()
     with db.transaction():
         db.execute("UPDATE registry_versions SET status = 'ditarik', decided_at = ? WHERE name = ? AND version = ?", (now, name, current["version"]))

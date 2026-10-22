@@ -4,6 +4,7 @@ from action_decisions import claim_decision, finish_decision, get_decision, rele
 from app_logging import _log_exception_frames
 from conversations import get_owned_message, insert_message, touch_conversation
 from fastapi import APIRouter
+from api_errors import api_error
 from fastapi import HTTPException
 from schemas import ActionResponseRequest
 from tools_reminders import apply_operation
@@ -54,10 +55,7 @@ def chat_action_response(
     )
 
     if artifact.get("type") != "action":
-        raise HTTPException(
-            status_code=400,
-            detail="Pesan ini tidak memuat action yang bisa disetujui.",
-        )
+        raise api_error(400, "no_approvable_action", "This message has no action that can be approved.")
 
     operations_by_id = {
         operation["id"]: operation

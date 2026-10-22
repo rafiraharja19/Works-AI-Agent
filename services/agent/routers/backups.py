@@ -7,6 +7,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from fastapi import APIRouter, HTTPException
+from api_errors import api_error
 from pydantic import BaseModel, ConfigDict
 
 from store import audit, db
@@ -72,7 +73,7 @@ async def post_backup() -> dict:
 @router.delete("/api/backups/{name}")
 async def remove_backup(name: str) -> dict:
     if not await asyncio.to_thread(delete_backup, name):
-        raise HTTPException(status_code=404, detail="Backup tidak ditemukan.")
+        raise api_error(404, "backup_not_found", "Backup not found.")
     return {"deleted": True}
 
 
@@ -85,9 +86,9 @@ class RestoreRequest(BaseModel):
 def restore_backup(name: str) -> dict:
     """Pulihkan database dari satu backup. Salinan pengaman database sekarang dibuat dulu (``-before-restore``)."""
     if not NAME_PATTERN.match(name) or not (backups_dir() / name).is_file():
-        raise HTTPException(status_code=404, detail="Backup tidak ditemukan.")
+        raise api_error(404, "backup_not_found", "Backup not found.")
     if any(not run.finished for run in list(run_manager.runs.values())):
-        raise HTTPException(status_code=409, detail={"code": "tasks_running", "message": "Masih ada tugas yang berjalan; hentikan atau tunggu selesai dulu."})
+        raise HTTPException(status_code=409, detail={"code": "tasks_running", "message": "Tasks are still running; stop them or wait for them to finish first."})
     stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
     bundle = name.endswith(".zip")  # ZIP = database + files/ ; .db lama = hanya database
     suffix = "zip" if bundle else "db"
@@ -113,5 +114,5 @@ def restore_backup(name: str) -> dict:
 @router.post("/api/backups/{name}/restore")
 async def restore_endpoint(name: str, body: RestoreRequest) -> dict:
     if body.confirm != "restore":
-        raise HTTPException(status_code=400, detail={"code": "confirm_required", "message": 'Kirim {"confirm": "restore"} untuk memulihkan; ini menimpa data sekarang.'})
+        raise HTTPException(status_code=400, detail={"code": "confirm_required", "message": 'Send {"confirm": "restore"} to restore; this replaces your current data.'})
     return await asyncio.to_thread(restore_backup, name)

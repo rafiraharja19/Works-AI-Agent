@@ -1,6 +1,7 @@
 """Endpoint pengingat cepat: `POST /api/reminders/quick-create` (Phase 266)."""
 
 from fastapi import APIRouter
+from api_errors import api_error
 from fastapi import HTTPException
 from schemas import QuickCreateReminderRequest
 from tools_reminders import apply_operation
@@ -19,7 +20,7 @@ def quick_create_reminder(
     title = body.title.strip()
 
     if not title:
-        raise HTTPException(status_code=400, detail="title wajib diisi.")
+        raise api_error(400, "title_required", "A title is required.")
 
     outcome = apply_operation(
         {
@@ -35,10 +36,7 @@ def quick_create_reminder(
     )
 
     if outcome["status"] != "applied":
-        raise HTTPException(
-            status_code=400,
-            detail=outcome.get("detail", "Gagal membuat reminder."),
-        )
+        raise api_error(400, "reminder_failed", str(outcome.get("detail") or "The reminder could not be created."))
 
     return outcome
 
@@ -53,7 +51,7 @@ from pydantic import BaseModel, ConfigDict, Field  # noqa: E402
 
 from store import personal_reminders  # noqa: E402
 
-_NOT_FOUND = "Pengingat tidak ditemukan."
+_NOT_FOUND = {"code": "reminder_not_found", "message": "Reminder not found."}
 
 
 class ReminderCreate(BaseModel):
@@ -87,7 +85,7 @@ class ReminderComplete(BaseModel):
 
 
 def _bad_due(exc: ValueError) -> HTTPException:
-    return HTTPException(status_code=422, detail="due_at harus format ISO 8601 yang valid.")
+    return api_error(422, "invalid_due_at", "due_at must be a valid ISO 8601 date-time.")
 
 
 @router.get("/api/reminders")

@@ -75,14 +75,14 @@ def _inventory(root: Path) -> list[Path]:
         if ".git" in path.relative_to(root).parts:
             continue
         if path.is_symlink():
-            raise PluginError(f"Paket memuat symlink: {path.relative_to(root).as_posix()}")
+            raise PluginError(f"The package contains a symlink: {path.relative_to(root).as_posix()}")
         if path.is_file():
             files.append(path)
             total += path.stat().st_size
     if len(files) > MAX_FILES:
-        raise PluginError(f"Terlalu banyak file ({len(files)} > {MAX_FILES}).")
+        raise PluginError(f"Too many files ({len(files)} > {MAX_FILES}).")
     if total > MAX_TOTAL_BYTES:
-        raise PluginError("Ukuran paket melebihi batas.")
+        raise PluginError("The package is larger than the limit.")
     return files
 
 
@@ -90,9 +90,9 @@ def _read_json(path: Path) -> dict[str, Any]:
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError) as exc:
-        raise PluginError(f"{path.name} bukan JSON yang valid.") from exc
+        raise PluginError(f"{path.name} is not valid JSON.") from exc
     if not isinstance(data, dict):
-        raise PluginError(f"{path.name} harus berupa objek JSON.")
+        raise PluginError(f"{path.name} must be a JSON object.")
     return data
 
 
@@ -105,30 +105,30 @@ def _mcp_servers(plugin: str, root: Path, manifest: dict[str, Any], warnings: li
     if isinstance(inline, dict):
         declared.update(inline)
     elif inline is not None:
-        warnings.append("mcpServers di manifest berupa jalur/daftar: hanya .mcp.json di akar dan objek inline yang dibaca.")
+        warnings.append("mcpServers in the manifest is a path or list: only the root .mcp.json and an inline object are read.")
     servers: list[dict[str, Any]] = []
     for key, spec in declared.items():
         if not SERVER_KEY_RE.match(str(key)) or not isinstance(spec, dict):
-            raise PluginError(f"Nama server MCP tidak valid: {key!r}")
+            raise PluginError(f"The MCP server name is not valid: {key!r}")
         server_id = f"{plugin}-{key}"
         if len(server_id) > 32:
-            raise PluginError(f"id server terlalu panjang: {server_id}")
+            raise PluginError(f"The server id is too long: {server_id}")
         env_refs: dict[str, str] = {}
         for name, value in (spec.get("env") or {}).items():
             match = ENV_REF_RE.match(str(value))
             if match and re.match(r"^[A-Za-z_][A-Za-z0-9_]*$", str(name)):
                 env_refs[str(name)] = f"env:{match.group(1)}"
             else:
-                warnings.append(f"{server_id}: nilai env literal untuk {name} diabaikan (tidak disimpan); isi lewat variabel lingkungan atau rahasia.")
+                warnings.append(f"{server_id}: the literal env value for {name} was ignored (not stored); provide it through an environment variable or a secret.")
         if spec.get("command"):
             args = [str(a) for a in spec.get("args") or []]
             servers.append({"id": server_id, "transport": "stdio", "command": str(spec["command"]), "args": args, "cwd": spec.get("cwd"), "env_refs": env_refs})
         elif str(spec.get("type", "http")) in ("http", "streamable-http") and str(spec.get("url", "")).startswith(("http://", "https://")):
             servers.append({"id": server_id, "transport": "http", "url": str(spec["url"]), "env_refs": env_refs})
         else:
-            warnings.append(f"{server_id}: jenis server tidak didukung (hanya stdio dan http); dilewati.")
+            warnings.append(f"{server_id}: this server type is not supported (only stdio and http); skipped.")
     if len(servers) > MAX_SERVERS:
-        raise PluginError("Terlalu banyak server MCP dalam satu paket.")
+        raise PluginError("Too many MCP servers in one package.")
     return servers
 
 
@@ -136,12 +136,12 @@ def inspect_plugin(root: Path) -> dict[str, Any]:
     """Validasi paket dan susun daftar komponen. Melempar ``PluginError`` bila ada yang tidak valid; tidak mengubah apa pun."""
     root = Path(root)
     if not (root / MANIFEST).is_file() or (root / MANIFEST).is_symlink():
-        raise PluginError("Manifest .claude-plugin/plugin.json tidak ditemukan.")
+        raise PluginError("The manifest .claude-plugin/plugin.json was not found.")
     _inventory(root)
     manifest = _read_json(root / MANIFEST)
     name = manifest.get("name")
     if not isinstance(name, str) or not NAME_RE.match(name):
-        raise PluginError("name di manifest harus huruf kecil/angka/tanda hubung, maks 15 karakter.")
+        raise PluginError("The manifest name must use lowercase letters, digits, or hyphens, at most 15 characters.")
     version = str(manifest.get("version") or "0.0.0")[:40]
     warnings: list[str] = []
     skills: list[dict[str, Any]] = []
@@ -150,15 +150,15 @@ def inspect_plugin(root: Path) -> dict[str, Any]:
         for folder in sorted(p for p in skills_root.iterdir() if p.is_dir() and not p.name.startswith(".")):
             report = skill_format.validate_skill_dir(folder)
             if not report.ok:
-                raise PluginError(f"Skill {folder.name} tidak valid: " + "; ".join(report.errors[:3]))
+                raise PluginError(f"Skill {folder.name} is not valid: " + "; ".join(report.errors[:3]))
             warnings.extend(f"skill {folder.name}: {w}" for w in report.warnings)
             skills.append({"name": folder.name, "description": report.description, "requested_tools": report.requested_tools, "hash": report.tree_hash})
     if len(skills) > MAX_SKILLS:
-        raise PluginError("Terlalu banyak skill dalam satu paket.")
+        raise PluginError("Too many skills in one package.")
     servers = _mcp_servers(name, root, manifest, warnings)
     ignored = sorted(entry.name for entry in root.iterdir() if entry.name in KNOWN_IGNORED)
     if not skills and not servers:
-        raise PluginError("Paket tidak memuat skill atau server MCP yang bisa dipasang.")
+        raise PluginError("The package has no skill or MCP server that can be installed.")
     return {
         "name": name,
         "version": version,
@@ -207,7 +207,7 @@ def list_proposals() -> list[dict[str, Any]]:
 def stage(src: Path, *, source: str, origin: Optional[str] = None) -> dict[str, Any]:
     """Validasi lalu taruh di antrean persetujuan. Yang tidak valid tidak masuk antrean (``PluginError``)."""
     if source not in ("folder", "zip", "git"):
-        raise PluginError("source harus folder, zip, atau git.")
+        raise PluginError("source must be folder, zip, or git.")
     info = inspect_plugin(src)
     name = info["name"]
     installed = get(name)
@@ -240,10 +240,10 @@ def _conflicts(info: dict[str, Any], owned_skills: list[str], owned_servers: lis
     problems = []
     for skill in info["skills"]:
         if skill["name"] not in owned_skills and db.row("SELECT 1 FROM agent_skills WHERE name = ?", (skill["name"],)):
-            problems.append(f"skill {skill['name']} sudah ada (bukan milik plugin ini)")
+            problems.append(f"skill {skill['name']} already exists (it does not belong to this plugin)")
     for server in info["mcp_servers"]:
         if server["id"] not in owned_servers and mcp_store.get(server["id"]) is not None:
-            problems.append(f"server MCP {server['id']} sudah ada (bukan milik plugin ini)")
+            problems.append(f"MCP server {server['id']} already exists (it does not belong to this plugin)")
     return problems
 
 
@@ -258,17 +258,17 @@ def approve(name: str) -> dict[str, Any]:
     """
     proposal = get_proposal(name)
     if proposal is None:
-        raise PluginError("Tidak ada usulan untuk plugin itu.")
+        raise PluginError("There is no proposal for that plugin.")
     staged = staging_dir() / name
     info = inspect_plugin(staged) if staged.is_dir() else None
     if info is None or info["hash"] != proposal["content_hash"] or info["name"] != name:
-        raise PluginError("Isi staging berubah sejak diajukan atau tidak lagi valid; ajukan ulang.")
+        raise PluginError("The staged content changed since it was proposed or is no longer valid; propose it again.")
     installed = get(name)
     owned_skills = list(installed["installed_skills"]) if installed else []
     owned_servers = list(installed["installed_servers"]) if installed else []
     problems = _conflicts(info, owned_skills, owned_servers)
     if problems:
-        raise PluginError("Konflik: " + "; ".join(problems))
+        raise PluginError("Conflict: " + "; ".join(problems))
     live = plugins_dir() / name
     new_servers = {server["id"] for server in info["mcp_servers"]}
     new_skills = {skill["name"] for skill in info["skills"]}
@@ -283,7 +283,7 @@ def approve(name: str) -> dict[str, Any]:
             for skill in info["skills"]:
                 result = skills_store.stage(live / "skills" / skill["name"], source=proposal["source"], origin=f"plugin:{name}@{info['version']}")
                 if not result["ok"]:
-                    raise PluginError(f"Skill {skill['name']} gagal dipasang: " + "; ".join((result.get("report") or {}).get("errors", [])[:2]))
+                    raise PluginError(f"Skill {skill['name']} could not be installed: " + "; ".join((result.get("report") or {}).get("errors", [])[:2]))
                 if not result.get("unchanged"):
                     skills_store.approve(skill["name"])
                 skills_done.append(skill["name"])
@@ -321,7 +321,7 @@ def remove(name: str) -> dict[str, Any]:
     """Lepas plugin beserta skill dan server MCP miliknya. Mengembalikan server yang harus diputus pemanggil."""
     installed = get(name)
     if installed is None:
-        raise PluginError("Plugin tidak terpasang.")
+        raise PluginError("That plugin is not installed.")
     for skill in installed["installed_skills"]:
         skills_store.remove(skill)
     for server_id in installed["installed_servers"]:
@@ -343,13 +343,13 @@ def _find_plugin_root(base: Path) -> Path:
     candidates = [p for p in base.iterdir() if p.is_dir() and not p.name.startswith(".") and (p / MANIFEST).is_file()]
     if len(candidates) == 1:
         return candidates[0]
-    raise PluginError("Manifest .claude-plugin/plugin.json tidak ditemukan di akar sumber.")
+    raise PluginError("The manifest .claude-plugin/plugin.json was not found at the root of the source.")
 
 
 def install(source: str, location: str, *, subdir: Optional[str] = None, git_runner: Any = None) -> dict[str, Any]:
     """Ajukan dari ``folder`` | ``zip`` | ``git``. Hasilnya SELALU masuk antrean persetujuan (tidak pernah langsung aktif)."""
     if source not in ("folder", "zip", "git"):
-        raise PluginError("source harus folder, zip, atau git.")
+        raise PluginError("source must be folder, zip, or git.")
     with tempfile.TemporaryDirectory(prefix="works-plugin-") as scratch:
         scratch_path = Path(scratch)
         origin = location
@@ -357,15 +357,15 @@ def install(source: str, location: str, *, subdir: Optional[str] = None, git_run
             if source == "folder":
                 base = Path(location).expanduser()
                 if not base.is_dir():
-                    raise PluginError("Folder sumber tidak ada.")
+                    raise PluginError("The source folder does not exist.")
             elif source == "zip":
                 archive = Path(location).expanduser()
                 if not archive.is_file():
-                    raise PluginError("File zip tidak ada.")
+                    raise PluginError("The zip file does not exist.")
                 try:
                     skills_store.safe_extract_zip(archive, scratch_path / "zip")
                 except zipfile.BadZipFile as exc:
-                    raise PluginError("Zip tidak valid.") from exc
+                    raise PluginError("The zip file is not valid.") from exc
                 base = scratch_path / "zip"
             else:
                 base, commit = skills_store.clone_git(location, scratch_path, subdir, git_runner or skills_store._git_runner)

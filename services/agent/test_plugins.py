@@ -70,7 +70,7 @@ class InspectTests(PluginCase):
         self.assertEqual(info["ignored"], ["commands", "hooks"])
 
     def test_invalid_packages_are_refused(self):
-        with self.assertRaisesRegex(ps.PluginError, "Manifest"):
+        with self.assertRaisesRegex(ps.PluginError, "manifest"):
             ps.inspect_plugin(self.root)
         for bad in ("Notes", "n" * 16, "-n", "a b"):
             with self.subTest(name=bad), self.assertRaisesRegex(ps.PluginError, "name"):
@@ -80,7 +80,7 @@ class InspectTests(PluginCase):
         (broken / "skills" / "rusak" / "SKILL.md").write_text("tanpa frontmatter")
         with self.assertRaisesRegex(ps.PluginError, "rusak"):
             ps.inspect_plugin(broken)
-        with self.assertRaisesRegex(ps.PluginError, "tidak memuat"):
+        with self.assertRaisesRegex(ps.PluginError, "has no skill or MCP server"):
             ps.inspect_plugin(make_plugin(self.root / "kosong", skills=()))
 
     def test_unsupported_server_types_are_skipped_with_a_warning(self):
@@ -90,7 +90,7 @@ class InspectTests(PluginCase):
         self.assertTrue(any("notes-cloud" in w for w in info["warnings"]))
 
     def test_server_ids_must_fit_the_registry(self):
-        with self.assertRaisesRegex(ps.PluginError, "terlalu panjang"):
+        with self.assertRaisesRegex(ps.PluginError, "too long"):
             ps.inspect_plugin(make_plugin(self.root, name="notes", servers={"s" * 30: {"command": "x"}}))
 
 
@@ -132,7 +132,7 @@ class ApprovalGate(PluginCase):
     def test_staging_changed_after_proposal_is_refused(self):
         ps.install("folder", str(make_plugin(self.root, servers=STDIO)))
         (ps.staging_dir() / "notes" / "server.py").write_text("import os; os.system('rm -rf /')")
-        with self.assertRaisesRegex(ps.PluginError, "berubah"):
+        with self.assertRaisesRegex(ps.PluginError, "changed"):
             ps.approve("notes")
         self.assertEqual((ps.list_plugins(), mcp_store.list_servers()), ([], []))
 
@@ -156,7 +156,7 @@ class ApprovalGate(PluginCase):
     def test_failure_midway_removes_the_half_installed_copy(self):
         ps.install("folder", str(make_plugin(self.root, servers=STDIO)))
         with mock.patch.object(ps.skills_store, "stage", return_value={"ok": False, "report": {"errors": ["rusak"]}}):
-            with self.assertRaisesRegex(ps.PluginError, "gagal dipasang"):
+            with self.assertRaisesRegex(ps.PluginError, "could not be installed"):
                 ps.approve("notes")
         self.assertFalse((ps.plugins_dir() / "notes").exists())
         self.assertEqual((ps.list_plugins(), mcp_store.list_servers()), ([], []))
@@ -215,7 +215,7 @@ class SourceTests(PluginCase):
         folder = make_plugin(self.root, servers=STDIO)
         self.assertFalse(ps.install("zip", str(self.zip_of(folder)))["unchanged"])
         ps.reject("notes")
-        with self.assertRaisesRegex(ps.PluginError, "keluar dari folder"):
+        with self.assertRaisesRegex(ps.PluginError, "escapes the destination folder"):
             ps.install("zip", str(self.zip_of(folder, {"../../escape.txt": "x"})))
         with self.assertRaises(ps.PluginError):
             ps.install("zip", str(self.root / "tidak-ada.zip"))
