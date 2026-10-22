@@ -257,3 +257,31 @@ class HttpEndpointTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class WaitBrieflyTests(unittest.IsolatedAsyncioTestCase):
+    async def test_slow_job_does_not_hold_the_caller_but_still_finishes(self):
+        import asyncio
+        import time
+
+        from chat_pipeline.helpers import wait_briefly
+
+        finished = []
+
+        def slow():
+            time.sleep(0.6)
+            finished.append(True)
+
+        job = asyncio.ensure_future(asyncio.to_thread(slow))
+        started = time.monotonic()
+        self.assertFalse(await wait_briefly(job, 0.1))
+        self.assertLess(time.monotonic() - started, 0.4)
+        await job  # tidak dibatalkan: judul tetap selesai sendiri
+        self.assertEqual(finished, [True])
+
+    async def test_fast_job_reports_done(self):
+        import asyncio
+
+        from chat_pipeline.helpers import wait_briefly
+
+        self.assertTrue(await wait_briefly(asyncio.ensure_future(asyncio.sleep(0)), 1.0))

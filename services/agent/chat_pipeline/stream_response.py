@@ -33,6 +33,7 @@ from chat_pipeline.helpers import (
     _dedupe_by_key,
     _make_agentic_dispatcher,
     _maybe_generate_title,
+    wait_briefly,
 )
 from chat_pipeline.finalize import ResponseFinalizer, persist_response, terminal_frame
 from chat_pipeline.sse import _sse
@@ -94,6 +95,7 @@ from upload_limits import MAX_FILES_PER_MESSAGE, validate_uploads
 from web_search import trim_sources_for_ui
 
 logger = logging.getLogger(__name__)
+TITLE_WAIT_SECONDS = 6.0  # batas tunggu judul otomatis setelah jawaban selesai (D12)
 
 
 def _schedule_stream_idle(conversation_id: Optional[str]) -> None:
@@ -753,11 +755,15 @@ async def _stream_chat_response(
             and len(history) == 0
             and not conversation.get("title")
         ):
-            await asyncio.to_thread(_maybe_generate_title,
+            # Judul tidak boleh menahan penutupan stream (pemanggilan model bisa retry puluhan detik): tunggu sebentar,
+            # sisanya selesai sendiri di thread dan menyimpan judul saat siap.
+            title_job = asyncio.ensure_future(asyncio.to_thread(_maybe_generate_title,
                 conversation_id=conversation["id"],
                 user_message=message,
                 assistant_message=clean_message,
-            )
+            ))
+            if not await wait_briefly(title_job, TITLE_WAIT_SECONDS):
+                logger.info("AUTO-TITLE: stream ditutup tanpa menunggu judul")
 
     except asyncio.CancelledError:
         telemetry.mark_cancelled()

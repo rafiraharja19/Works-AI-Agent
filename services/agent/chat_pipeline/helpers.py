@@ -1,5 +1,6 @@
 """Fungsi bantu jalur chat: dispatcher tool agentik, sumber RAG untuk UI, judul otomatis (Phase 266)."""
 
+import asyncio
 import logging
 from chat_file_memory import OPEN_FILE_TOOL_NAMES, dispatch_open_file_tool_call
 from conversations import set_conversation_title
@@ -72,6 +73,16 @@ def _dedupe_by_key(items: list, key: str) -> list:
         seen.add(value)
         deduped.append(item)
     return deduped
+
+
+async def wait_briefly(job: "asyncio.Future", seconds: float) -> bool:
+    """Tunggu `job` paling lama `seconds`; job TIDAK dibatalkan saat waktu habis. True bila sudah selesai."""
+
+    try:
+        await asyncio.wait_for(asyncio.shield(job), seconds)
+        return True
+    except asyncio.TimeoutError:
+        return False
 
 
 def _maybe_generate_title(
