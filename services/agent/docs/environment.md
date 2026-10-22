@@ -99,7 +99,7 @@ tercatat di sini. Menambah/mengubah variabel → perbarui tabel ini (dan [deploy
 |---|---|
 | `AI_RESPONSE_PLANNER_ENABLED` | Response planner |
 | `AI_CONVERSATION_TREE` | `on` (default sejak Fase 12). Percakapan bercabang: edit dan regenerate membuat cabang baru; `off` mematikannya (UI: `VITE_CONVERSATION_TREE=false`). |
-| `AI_CANARY_MODE` | `off` (default) atau `all`. `off`: SEMUA permintaan chat memakai perilaku legacy (routing registry, quality gate, ringkasan percakapan, jendela konteks adaptif, ekstraksi berkas, memori akun, planner/outline, protokol v2 dimatikan per permintaan); `all`: perilaku baru aktif, masing-masing masih bisa dimatikan oleh flag di bawah (`rollout.py`) |
+| `AI_CANARY_MODE` | `all` (default) atau `off`. `off`: SEMUA permintaan chat memakai perilaku legacy, termasuk konteks hanya 6 pesan terakhir (routing registry, quality gate, ringkasan percakapan, jendela konteks adaptif, ekstraksi berkas, memori akun, planner/outline, protokol v2 dimatikan per permintaan); `all` (default sejak Fase 12, uji B9): perilaku baru aktif, masing-masing masih bisa dimatikan oleh flag di bawah (`rollout.py`) |
 | `AI_RESPONSE_PROTOCOL_MAX` | `2`. `1` memaksa protokol respons v1 untuk semua klien (kill switch) |
 | `AI_ROUTING_MODE` | `registry` (default). Mode routing model (`model_registry.py`) |
 | `AI_QUALITY_GATE` | `on` (default); `off`/`0`/`false`/`disabled` mematikan gate kualitas jawaban |

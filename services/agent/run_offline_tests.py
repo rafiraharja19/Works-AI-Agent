@@ -18,6 +18,7 @@ os.environ.update(
         "TAVILY_API_KEY": "",
         "WORKS_DB_PATH": ":memory:",
         "WORKS_DISABLE_LOCAL_ACCESS": "1",
+        "AI_CANARY_MODE": "off",  # bawaan produksi = all (Fase 12); test lama menguji perilaku legacy, test lain menyalakannya sendiri
         "AI_CONVERSATION_TREE": "off",  # bawaan produksi = on (Fase 12); test lama menguji jalur linear, test pohon menyalakannya sendiri
         "RETENTION_SWEEP_ENABLED": "false",
         "HTTP_PROXY": "http://127.0.0.1:9",
@@ -136,6 +137,13 @@ def main(argv: list[str] | None = None) -> int:
     )
     if not paths:
         parser.error("Tidak ada modul test yang cocok dengan filter.")
+
+    # Di CI suite pernah macet tanpa keluaran (Fase 12): cetak jejak semua thread lalu keluar agar penyebabnya terlihat.
+    # Suite penuh selesai ±2-5 menit; 20 menit pasti macet. Nonaktif di luar CI.
+    if os.environ.get("CI"):
+        import faulthandler
+
+        faulthandler.dump_traceback_later(20 * 60, exit=True)
 
     loader: unittest.TestLoader = unittest.TestLoader()
     suite: unittest.TestSuite = unittest.TestSuite()
