@@ -21,4 +21,17 @@ describe("ChatActivityStrip", () => {
     renderWithApp(<ChatActivityStrip stages={["retrying"]} streaming startedAt={Date.now() - 20000} onCancel={() => {}} />);
     expect((await screen.findAllByText(/busy, retrying/)).length).toBeGreaterThan(0);
   });
+
+  it("announces diagram drawing while active and completion only when the answer is final", async () => {
+    const { unmount } = renderWithApp(<ChatActivityStrip stages={["generating", "drawing_diagram"]} streaming startedAt={Date.now() - 2000} onCancel={() => {}} />);
+    expect((await screen.findAllByText(/diagram/i)).length).toBeGreaterThan(0);
+    unmount();
+    renderWithApp(<ChatActivityStrip stages={["generating", "drawing_diagram"]} streaming={false} status="final" durationMs={4000} startedAt={Date.now() - 4000} onCancel={() => {}} />);
+    expect((await screen.findAllByText(/Done/)).length).toBeGreaterThan(0);
+  });
+
+  it("renders nothing for a failed answer", () => {
+    const { container } = renderWithApp(<ChatActivityStrip stages={["generating"]} streaming={false} status="failed" startedAt={Date.now()} onCancel={() => {}} />);
+    expect(container.querySelector("[aria-live]")).toBeNull();
+  });
 });

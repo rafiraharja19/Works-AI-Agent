@@ -27,6 +27,8 @@ export const memoryApi = {
   search: async (q: string) => (await apiJson<{ memories: Memory[] }>(`/api/memories/search?q=${enc(q)}&k=10`)).memories,
   add: (content: string, kind: MemoryKind, importance: number) =>
     apiJson<Memory & { duplicate: boolean }>("/api/memories", { method: "POST", json: { content, kind, importance } }),
+  update: (id: string, changes: { content?: string; kind?: MemoryKind; importance?: number }) =>
+    apiJson<Memory>(`/api/memories/${enc(id)}`, { method: "PATCH", json: changes }),
   remove: (id: string) => apiJson(`/api/memories/${enc(id)}`, { method: "DELETE" }),
 };
 

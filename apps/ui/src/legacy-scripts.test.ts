@@ -9,15 +9,9 @@ const root = fileURLToPath(new URL("../", import.meta.url));
 const dir = `${root}scripts/`;
 const scripts = readdirSync(dir).filter((name) => /^test-.*\.(ts|mjs)$/.test(name)).sort();
 
-// Hutang yang diketahui (Fase 12.6): skrip ini menguji kode hidup tetapi harapannya tertinggal dari perubahan sejak migrasi lokal
-// (producer diagram/outline, chat-foundation, tahap gambar diagram). Dilewati secara EKSPLISIT sampai diperbarui atau dihapus
-// (lihat "Sisa terbuka" di docs/PLAN.md); skrip lain wajib lulus.
-const KNOWN_STALE = new Set(["test-chat-diagram-producer.ts", "test-chat-foundation.ts", "test-chat-producer-outline.ts", "test-drawing-diagram-stage.ts"]);
-
 describe("legacy assert scripts", () => {
   for (const name of scripts) {
-    const run = KNOWN_STALE.has(name) ? it.skip : it;
-    run(name, () => {
+    it(name, () => {
       const result = spawnSync(process.execPath, [`${dir}${name}`], { cwd: root, encoding: "utf8", timeout: 120_000 });
       expect(result.status, `${result.stdout}\n${result.stderr}`.slice(-1500)).toBe(0);
     }, 130_000);

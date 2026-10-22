@@ -13,7 +13,67 @@ const KINDS: Array<{ id: MemoryKind; label: string; hint: string }> = [
   { id: "episode", label: "Episode", hint: "Something that happened" },
 ];
 
-function MemoryRow({ memory, onDelete, busy }: { memory: Memory; onDelete: () => void; busy: boolean }) {
+function EditMemory({ memory, busy, onSave, onCancel }: { memory: Memory; busy: boolean; onSave: (changes: { content: string; kind: MemoryKind; importance: number }) => void; onCancel: () => void }) {
+  const [content, setContent] = useState(memory.content);
+  const [kind, setKind] = useState<MemoryKind>(memory.kind);
+  const [importance, setImportance] = useState(String(memory.importance));
+  return (
+    <form
+      className="grid gap-3 sm:grid-cols-2"
+      onSubmit={(event) => {
+        event.preventDefault();
+        onSave({ content: content.trim(), kind, importance: Number(importance) });
+      }}
+    >
+      <Field className="sm:col-span-2" label="Memory">
+        <textarea className={textareaClass} value={content} onChange={(e) => setContent(e.target.value)} required maxLength={2000} />
+      </Field>
+      <Field label="Type">
+        <select className={inputClass} value={kind} onChange={(e) => setKind(e.target.value as MemoryKind)}>
+          {KINDS.map((item) => (
+            <option key={item.id} value={item.id}>
+              {item.label}
+            </option>
+          ))}
+        </select>
+      </Field>
+      <Field label="Importance">
+        <select className={inputClass} value={importance} onChange={(e) => setImportance(e.target.value)}>
+          {[1, 2, 3, 4, 5].map((value) => (
+            <option key={value} value={value}>
+              {value}
+            </option>
+          ))}
+        </select>
+      </Field>
+      <div className="flex justify-end gap-2 sm:col-span-2">
+        <Button type="button" variant="ghost" disabled={busy} onClick={onCancel}>
+          Cancel
+        </Button>
+        <Button type="submit" disabled={busy || !content.trim()}>
+          Save changes
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+function MemoryRow({ memory, onDelete, onSave, busy }: { memory: Memory; onDelete: () => void; onSave: (changes: { content: string; kind: MemoryKind; importance: number }) => Promise<boolean>; busy: boolean }) {
+  const [editing, setEditing] = useState(false);
+  if (editing) {
+    return (
+      <li className="py-3 first:pt-0">
+        <EditMemory
+          memory={memory}
+          busy={busy}
+          onCancel={() => setEditing(false)}
+          onSave={async (changes) => {
+            if (await onSave(changes)) setEditing(false);
+          }}
+        />
+      </li>
+    );
+  }
   return (
     <li className="py-3 first:pt-0">
       <p className="whitespace-pre-wrap break-words text-sm">{memory.content}</p>
@@ -24,7 +84,10 @@ function MemoryRow({ memory, onDelete, busy }: { memory: Memory; onDelete: () =>
         <span>{new Date(memory.created_at).toLocaleDateString()}</span>
         {memory.use_count > 0 ? <span>used {memory.use_count}×</span> : null}
         {memory.via ? <span>match: {memory.via.join(" + ")}</span> : null}
-        <Button size="sm" variant="outline" className="ml-auto" disabled={busy} onClick={onDelete}>
+        <Button size="sm" variant="outline" className="ml-auto" disabled={busy} onClick={() => setEditing(true)}>
+          Edit
+        </Button>
+        <Button size="sm" variant="outline" disabled={busy} onClick={onDelete}>
           Delete
         </Button>
       </div>
@@ -100,6 +163,15 @@ export function MemoryTab() {
   const items = query ? found.data : list.data?.memories;
   const total = list.data?.total ?? 0;
 
+  async function save(memory: Memory, changes: { content: string; kind: MemoryKind; importance: number }) {
+    const ok = await run(() => memoryApi.update(memory.id, changes), "Memory updated");
+    if (ok) {
+      await queryClient.invalidateQueries({ queryKey: ["memories"] });
+      await queryClient.invalidateQueries({ queryKey: ["memories-search"] });
+    }
+    return ok;
+  }
+
   async function remove(memory: Memory) {
     if (!(await confirmAction("Delete this memory? The agent will forget it completely."))) return;
     if (await run(() => memoryApi.remove(memory.id), "Memory deleted")) {
@@ -146,7 +218,7 @@ export function MemoryTab() {
         <QueryState query={active}>
           {items && items.length > 0 ? (
             <>
-              <ul className="divide-y divide-border">{items.map((memory) => <MemoryRow key={memory.id} memory={memory} busy={busy} onDelete={() => void remove(memory)} />)}</ul>
+              <ul className="divide-y divide-border">{items.map((memory) => <MemoryRow key={memory.id} memory={memory} busy={busy} onDelete={() => void remove(memory)} onSave={(changes) => save(memory, changes)} />)}</ul>
               {!query && total > items.length ? (
                 <Button className="mt-3" variant="outline" onClick={() => setLimit(limit + 50)}>
                   Show more ({items.length} of {total})

@@ -101,13 +101,13 @@ def add(
     """Simpan satu memori. Isi yang sama persis (setelah normalisasi) tidak digandakan: hanya importance-nya dinaikkan."""
     text = normalize(content)
     if not text:
-        raise MemoryError_("Isi memori kosong.")
+        raise MemoryError_("The memory text is empty.")
     if len(text) > MAX_CONTENT_CHARS:
-        raise MemoryError_(f"Isi memori lebih dari {MAX_CONTENT_CHARS} karakter.")
+        raise MemoryError_(f"The memory text is longer than {MAX_CONTENT_CHARS} characters.")
     if kind not in KINDS:
-        raise MemoryError_(f"Jenis memori tidak dikenal: {kind}")
+        raise MemoryError_(f"Unknown memory kind: {kind}")
     if source not in SOURCES:
-        raise MemoryError_(f"Sumber memori tidak dikenal: {source}")
+        raise MemoryError_(f"Unknown memory source: {source}")
     importance = min(max(int(importance), 1), 5)
     digest = _hash(text)
     existing = db.row("SELECT * FROM agent_memories WHERE content_hash = ?", (digest,))
@@ -125,6 +125,50 @@ def add(
 
 def get(memory_id: str) -> Optional[dict[str, Any]]:
     return db.row("SELECT * FROM agent_memories WHERE id = ?", (memory_id,))
+
+
+def update(
+    memory_id: str,
+    *,
+    content: Optional[str] = None,
+    kind: Optional[str] = None,
+    importance: Optional[int] = None,
+    embedder: Optional[Embedder] = None,
+) -> Optional[dict[str, Any]]:
+    """Ubah isi/jenis/penting satu memori (Fase 12, D10). None bila tidak ada. Isi yang menjadi sama dengan memori LAIN ditolak.
+
+    Isi baru dihitung ulang hash dan vektornya; indeks teks mengikuti lewat trigger. Gagal embedding tidak menggagalkan ubahan
+    (`embedded` dikembalikan ke 0 dan `backfill_embeddings` mencoba lagi).
+    """
+    current = get(memory_id)
+    if current is None:
+        return None
+    changes: dict[str, Any] = {}
+    if content is not None:
+        text = normalize(content)
+        if not text:
+            raise MemoryError_("The memory text is empty.")
+        if len(text) > MAX_CONTENT_CHARS:
+            raise MemoryError_(f"The memory text is longer than {MAX_CONTENT_CHARS} characters.")
+        digest = _hash(text)
+        clash = db.scalar("SELECT id FROM agent_memories WHERE content_hash = ? AND id <> ?", (digest, memory_id))
+        if clash is not None:
+            raise MemoryError_("Another memory already has this text.")
+        if text != current["content"]:
+            changes.update({"content": text, "content_hash": digest, "embedded": 0})
+    if kind is not None:
+        if kind not in KINDS:
+            raise MemoryError_(f"Unknown memory kind: {kind}")
+        changes["kind"] = kind
+    if importance is not None:
+        changes["importance"] = min(max(int(importance), 1), 5)
+    if changes:
+        changes["updated_at"] = db.now_iso()
+        assignments = ", ".join(f"{column} = ?" for column in changes)
+        db.execute(f"UPDATE agent_memories SET {assignments} WHERE id = ?", (*changes.values(), memory_id))
+        if "content" in changes:
+            _embed_and_store(memory_id, changes["content"], embedder or _default_embedder)
+    return get(memory_id)
 
 
 def list_memories(limit: int = 100, offset: int = 0, kind: Optional[str] = None) -> list[dict[str, Any]]:
