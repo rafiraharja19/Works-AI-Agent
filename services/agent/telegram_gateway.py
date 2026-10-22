@@ -182,7 +182,7 @@ class TelegramGateway:
         """ID di luar daftar putih: tidak dibalas, kecuali ``/pair KODE`` yang valid. Kejadian dicatat paling sering sekali per 10 menit per ID."""
         command, _, argument = text.partition(" ")
         if command.lower().split("@")[0] == "/pair" and argument.strip():
-            if await asyncio.to_thread(remote.consume_code, argument.strip(), "telegram"):
+            if await asyncio.to_thread(remote.consume_code, argument.strip(), "telegram", f"tg:{sender}"):
                 await asyncio.to_thread(remote.allow_telegram_id, sender)
                 await asyncio.to_thread(self._audit, "pair", "allowed", f"ID Telegram dipasangkan: {sender}")
                 await self._send(sender, "Paired. " + HELP_TEXT)

@@ -11,6 +11,7 @@ HP ─► tailscale serve (HTTPS, tailnet saja) ─► 127.0.0.1:WORKS_REMOTE_PO
 * Permintaan yang diteruskan memakai `Host` loopback dan token sesi internal; kanalnya `web-remote` (diisi gerbang lewat scope ASGI, bukan header, jadi tidak dapat dipalsukan klien). Izin tool sama dengan desktop: tulis/shell tetap meminta persetujuan.
 * **Pairing:** desktop membuat kode sekali pakai (5 menit, disimpan sebagai hash) dalam URL/QR. Perangkat menukarnya di `POST /api/remote/pair` dengan token perangkat acak 256 bit (hanya hash yang disimpan; berlaku 30 hari; dapat dicabut; maks 20). Lima tebakan salah dalam semenit mengunci pairing.
 * **Menyalakan:** isi nama host tailnet (mis. `laptop.tailnet-abc.ts.net`), aktifkan, lalu jalankan sekali di terminal: `tailscale serve --bg --https=443 http://127.0.0.1:8765`. Jangan pernah memakai `tailscale funnel`.
+* **Pembatas laju (Fase 12.3), per sumber** (entri TERAKHIR `X-Forwarded-For` yang ditambahkan `tailscale serve`, selain itu alamat soket): tebakan kode pairing salah 5/menit per sumber (plus cadangan global 30/menit), token perangkat salah 10/menit per sumber, dan 300 permintaan/menit per perangkat; lewat batas = 429. Satu sumber yang terkunci tidak mengunci sumber lain.
 * UI statis dilayani gerbang dengan CSP ketat yang sama dengan aplikasi desktop; perangkat memakai alamat dan token dari localStorage.
 
 ## Telegram

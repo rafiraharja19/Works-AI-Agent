@@ -26,6 +26,11 @@ async def stop_worker() -> None:
     await worker.stop()
 
 
+def prune_tool_versions(keep_inactive: int) -> dict:
+    """Untuk retensi data: buang versi tool lama yang tidak aktif (lihat ``tool_store.gc_versions``)."""
+    return tool_store.gc_versions(keep_inactive)
+
+
 @router.get("/api/supervisor")
 async def supervisor_status() -> dict:
     def collect() -> dict:

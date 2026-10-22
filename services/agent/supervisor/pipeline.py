@@ -186,6 +186,9 @@ def judge_stage(name: str, version: int, candidate_dir: Path, kind: str, *, judg
     if unmet:
         raise registry.RegistryError("gerbang belum lulus: " + ", ".join(unmet))
     context = {"gerbang.json": json.dumps({stage: latest[stage] for stage in gate_stages}, ensure_ascii=False, indent=2), "CATATAN.md": f"# Konteks supervisor\nKandidat {kind} {name} v{version}. Semua gerbang deterministik lulus; ini bukan bukti kandidat benar.\n"}
+    lock = Path(candidate_dir).parent / "deps" / "deps.lock"  # dibangun supervisor (bukan tulisan kandidat): paket, versi, lisensi, hash
+    if kind == "tool" and lock.is_file():
+        context["deps.lock"] = lock.read_text(encoding="utf-8", errors="replace")[:20000]
     runner = judge or limits.LimitedJudge()
     try:
         result = runner.judge(Path(candidate_dir), JUDGE_TASKS[kind], subject=f"{name} v{version}", supervisor_files=context)

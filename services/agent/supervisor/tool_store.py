@@ -75,3 +75,25 @@ def verify(name: str, version: int) -> Path:
 def describe(name: str, version: int) -> dict[str, Any]:
     target = version_dir(name, version)
     return {"path": str(target), "stored": target.is_dir()}
+
+
+def gc_versions(keep_inactive: int) -> dict[str, int]:
+    """Buang folder versi tool (dan dependensinya) yang TIDAK aktif, menyisakan ``keep_inactive`` versi tidak aktif terbaru per tool.
+
+    Versi aktif tidak pernah dibuang, dan versi sebelumnya (kandidat tarik/rollback) tetap ada selama ``keep_inactive`` >= 1.
+    Folder tanpa baris registry dibiarkan (bukan milik kita untuk dihapus).
+    """
+    removed = {"tools": 0, "deps": 0}
+    root = tools_dir()
+    if not root.is_dir():
+        return removed
+    for tool_dir in sorted(p for p in root.iterdir() if p.is_dir()):
+        known = {int(v["version"]): v["status"] for v in registry.versions(tool_dir.name)}
+        stored = sorted((int(p.name[1:]) for p in tool_dir.iterdir() if p.is_dir() and p.name[1:].isdigit()), reverse=True)
+        inactive = [number for number in stored if number in known and known[number] != "aktif"]
+        for number in inactive[max(keep_inactive, 0):]:
+            for folder, key in ((version_dir(tool_dir.name, number), "tools"), (tool_runtime.deps_version_dir(tool_dir.name, number), "deps")):
+                if folder.is_dir():
+                    shutil.rmtree(folder, ignore_errors=True)
+                    removed[key] += 1
+    return removed

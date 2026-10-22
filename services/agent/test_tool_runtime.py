@@ -289,11 +289,62 @@ class ToolNetTests(unittest.TestCase):
         self.assertTrue(any(c[:2] == ["network", "rm"] for c in calls))
 
     def test_executor_accepts_only_tool_networks(self):
-        argv = host_executor.build_docker_argv("true", __import__("pathlib").Path("/w"), container="c", network_name="works-tool-abc", env={"HTTPS_PROXY": "http://10.0.0.2:3128"})
+        argv = host_executor.build_docker_argv("true", __import__("pathlib").Path("/w"), container="c", network_name="works-tool-abc", env_file="/tmp/e.env")
         self.assertEqual(host_executor.hardening_problems(argv), [])
-        self.assertIn("HTTPS_PROXY=http://10.0.0.2:3128", argv)
+        self.assertEqual(argv[argv.index("--env-file") + 1], "/tmp/e.env")
         argv[argv.index("--network") + 1] = "bridge"
         self.assertTrue(host_executor.hardening_problems(argv))
+
+
+class EnvFileTests(unittest.TestCase):
+    """12.3: nilai env tool (bisa rahasia) tidak boleh ada di argv `docker run`."""
+
+    def run_with(self, env, runner):
+        ex = host_executor.DockerExecutor(runner=runner, env=env)
+        return ex.run("true", __import__("pathlib").Path("/w"), timeout=5)
+
+    def test_secret_values_never_appear_in_argv_and_the_file_is_removed_afterwards(self):
+        import os as _os
+
+        seen = {}
+
+        def runner(argv, timeout):
+            self.assertNotIn("rahasia-123", " ".join(argv))
+            self.assertNotIn("-e", argv)
+            path = argv[argv.index("--env-file") + 1]
+            seen["path"] = path
+            seen["text"] = open(path, encoding="utf-8").read()
+            seen["mode"] = _os.stat(path).st_mode & 0o777
+            return __import__("subprocess").CompletedProcess(argv, 0, b"", b"")
+
+        self.run_with({"API_TOKEN": "rahasia-123", "HTTPS_PROXY": "http://10.0.0.2:3128"}, runner)
+        self.assertIn("API_TOKEN=rahasia-123", seen["text"])
+        self.assertFalse(_os.path.exists(seen["path"]))
+        if _os.name != "nt":
+            self.assertEqual(seen["mode"], 0o600)
+
+    def test_file_is_removed_even_when_the_run_fails(self):
+        import os as _os
+
+        paths = []
+
+        def runner(argv, timeout):
+            paths.append(argv[argv.index("--env-file") + 1])
+            raise RuntimeError("boom")
+
+        with self.assertRaises(RuntimeError):
+            self.run_with({"A": "b"}, runner)
+        self.assertFalse(_os.path.exists(paths[0]))
+
+    def test_multiline_values_and_bad_names_are_rejected_before_anything_runs(self):
+        for env in ({"A": "x" + chr(10) + "y"}, {"A": "x" + chr(13) + "y"}, {"1BAD": "x"}, {"A B": "x"}):
+            with self.subTest(env), self.assertRaises(host_executor.ExecutorError):
+                self.run_with(env, lambda argv, timeout: self.fail("tidak boleh jalan"))
+
+    def test_hardening_rejects_inline_env_values(self):
+        argv = host_executor.build_docker_argv("true", __import__("pathlib").Path("/w"), container="c")
+        argv[argv.index("--user"):argv.index("--user")] = ["-e", "SECRET=x"]
+        self.assertTrue(any("env-file" in p for p in host_executor.hardening_problems(argv)))
 
 
 if __name__ == "__main__":

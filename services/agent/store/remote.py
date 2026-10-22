@@ -1,7 +1,8 @@
 """Akses jarak jauh (Fase 10): perangkat berpasangan, kode pairing sekali pakai, dan pengaturan remote/Telegram.
 
 * Token perangkat dan kode pairing **tidak pernah disimpan polos**: hanya hash SHA-256 (token acak 256 bit, jadi hash cepat cukup).
-* Kode pairing sekali pakai dan kedaluwarsa pendek; menebak dibatasi ``FailureLimiter``.
+* Kode pairing sekali pakai dan kedaluwarsa pendek; menebak dibatasi per SUMBER (``source_limiter``) plus batas global yang longgar
+  (``limiter``) sebagai cadangan terhadap penebak terdistribusi. Satu sumber yang salah menebak tidak mengunci pairing untuk yang lain.
 * Perangkat kedaluwarsa dan dapat dicabut; token yang dicabut/kedaluwarsa langsung ditolak.
 """
 
@@ -64,7 +65,59 @@ class FailureLimiter:
             self._failures.clear()
 
 
-limiter = FailureLimiter()
+limiter = FailureLimiter(limit=30)  # cadangan global: jauh di atas batas per sumber, hanya menahan penebakan terdistribusi
+
+
+class KeyedLimiter:
+    """Batas per kunci (sumber/perangkat): ``limit`` kejadian dalam ``window`` detik mengunci KUNCI ITU saja sampai jendela lewat.
+
+    Jumlah kunci dibatasi (``max_keys``); kunci terlama dibuang agar memori tidak tumbuh oleh sumber yang berganti-ganti.
+    """
+
+    def __init__(self, limit: int, window: float = 60.0, max_keys: int = 512, clock=time.monotonic) -> None:
+        self.limit, self.window, self.max_keys, self.clock = limit, window, max_keys, clock
+        self._events: dict[str, list[float]] = {}
+        self._lock = threading.Lock()
+
+    def _recent(self, key: str) -> list[float]:
+        cutoff = self.clock() - self.window
+        events = [moment for moment in self._events.get(key, []) if moment > cutoff]
+        if events:
+            self._events[key] = events
+        else:
+            self._events.pop(key, None)
+        return events
+
+    def locked(self, key: str) -> bool:
+        with self._lock:
+            return len(self._recent(key)) >= self.limit
+
+    def record(self, key: str) -> None:
+        with self._lock:
+            events = self._recent(key)
+            events.append(self.clock())
+            self._events[key] = events
+            while len(self._events) > self.max_keys:
+                self._events.pop(next(iter(self._events)))
+
+    def reset(self, key: Optional[str] = None) -> None:
+        with self._lock:
+            if key is None:
+                self._events.clear()
+            else:
+                self._events.pop(key, None)
+
+
+source_limiter = KeyedLimiter(limit=5)  # tebakan kode pairing salah per sumber
+token_limiter = KeyedLimiter(limit=10)  # token perangkat salah per sumber
+request_limiter = KeyedLimiter(limit=300)  # permintaan per perangkat per menit (UI polling normal ±60)
+
+
+def reset_limiters() -> None:
+    limiter.reset()
+    source_limiter.reset()
+    token_limiter.reset()
+    request_limiter.reset()
 
 
 # --- pengaturan ----------------------------------------------------------------------------------------------------
@@ -134,12 +187,16 @@ def create_pairing(kind: str, *, ttl_seconds: int = PAIRING_TTL_SECONDS) -> dict
     return {"code": code, "kind": kind, "expires_at": expires}
 
 
-def consume_code(code: str, kind: str) -> bool:
-    """Tandai kode terpakai bila ada, jenis cocok, belum terpakai, dan belum kedaluwarsa. Atomik (satu UPDATE). Kegagalan dicatat ke limiter."""
-    if limiter.locked():
+def consume_code(code: str, kind: str, source: str = "local") -> bool:
+    """Tandai kode terpakai bila ada, jenis cocok, belum terpakai, dan belum kedaluwarsa. Atomik (satu UPDATE).
+
+    Kegagalan dicatat ke ``source_limiter`` (per sumber) dan ``limiter`` (cadangan global); sumber yang terkunci tidak mengunci sumber lain.
+    """
+    if limiter.locked() or source_limiter.locked(source):
         return False
     if not isinstance(code, str) or not 6 <= len(code.strip()) <= 128:
         limiter.fail()
+        source_limiter.record(source)
         return False
     normalized = code.strip().upper() if kind == "telegram" else code.strip()
     cursor = db.execute(
@@ -148,20 +205,21 @@ def consume_code(code: str, kind: str) -> bool:
     )
     if cursor.rowcount != 1:
         limiter.fail()
+        source_limiter.record(source)
         return False
-    limiter.reset()
+    source_limiter.reset(source)
     return True
 
 
 # --- perangkat -----------------------------------------------------------------------------------------------------
 
 
-def redeem_device(code: str, name: str) -> Optional[dict[str, Any]]:
+def redeem_device(code: str, name: str, source: str = "local") -> Optional[dict[str, Any]]:
     """Tukar kode pairing menjadi token perangkat. Token polos hanya ada di nilai kembalian ini."""
     clean_name = " ".join((name or "").split())[:60] or "Device"
     if db.scalar("SELECT COUNT(*) FROM remote_devices WHERE revoked_at IS NULL AND expires_at > ?", (_at(),)) >= MAX_DEVICES:
         return None
-    if not consume_code(code, "device"):
+    if not consume_code(code, "device", source):
         return None
     token = secrets.token_urlsafe(32)
     device_id = db.new_id()

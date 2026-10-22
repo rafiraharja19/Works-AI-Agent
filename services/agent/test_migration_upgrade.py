@@ -152,6 +152,42 @@ class PreMigrationBackupTests(unittest.TestCase):
         self.assertEqual(self.backups(), [])
 
 
+class UpgradeFromMiddleVersionTests(unittest.TestCase):
+    """12.3: bukan hanya dari v1; DB di versi tengah (mis. 0010) naik ke terbaru tanpa kehilangan data dan dengan backup pra-migrasi."""
+
+    def test_v10_database_upgrades_with_data_and_a_matching_backup(self):
+        import shutil
+
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+            root = Path(tmp)
+            subset = root / "migrations-sampai-0010"
+            subset.mkdir()
+            for number, path in migrate.migration_files():
+                if number <= 10:
+                    shutil.copy(path, subset / path.name)
+            path = root / "works.db"
+            conn = sqlite3.connect(str(path), isolation_level=None)
+            conn.execute("PRAGMA foreign_keys = ON")
+            self.assertEqual(migrate.migrate(conn, subset), 10)
+            conn.execute("INSERT INTO conversations (id, title) VALUES ('c1', 'dari v10')")
+            conn.execute("INSERT INTO messages (id, conversation_id, role, content) VALUES ('m1', 'c1', 'user', 'halo')")
+            conn.close()
+            self.addCleanup(db.close)
+            db.reset(str(path))
+            self.assertEqual(migrate.current_version(db.connection()), migrate.latest_version())
+            self.assertEqual(db.scalar("SELECT title FROM conversations WHERE id = 'c1'"), "dari v10")
+            self.assertEqual(db.scalar("SELECT content FROM messages WHERE id = 'm1'"), "halo")
+            self.assertEqual(db.connection().execute("PRAGMA integrity_check").fetchone()[0], "ok")
+            backups = list((root / "backups").glob("works-*-pre-migrate-v10.db"))
+            self.assertEqual(len(backups), 1)
+            copy = sqlite3.connect(str(backups[0]))
+            try:
+                self.assertEqual(copy.execute("PRAGMA user_version").fetchone()[0], 10)
+                self.assertEqual(copy.execute("SELECT title FROM conversations").fetchone()[0], "dari v10")
+            finally:
+                copy.close()
+
+
 class DatabaseNewerThanAppTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
