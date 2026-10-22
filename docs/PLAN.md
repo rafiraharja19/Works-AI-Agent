@@ -60,7 +60,7 @@ Fase 5 dan 6 tidak saling bergantung; urutan keduanya bebas setelah Fase 4 (6 ha
 | 3 | tugas riset belum lewat Run Manager: audit 2026-10-21: riset mendalam mati bawaan (`AI_DEEP_RESEARCH=off`), belum punya UI, dan worker-nya sudah tahan restart sendiri (lease + fence); memindahkannya hanya menulis ulang kode yang tidak dipakai | tunda (sampai riset dihidupkan dan diberi UI) |
 | 4 | ~~spike Docker nyata~~ selesai 2026-10-21 (B7): 17 pemeriksaan lulus terhadap Docker 29.9.1 (WSL2); temuan: swap belum dimatikan sehingga batas memori 512m tidak mematikan alokasi 900 MB -> `--memory-swap` = `--memory` | — |
 | 4 | ~~aksi staged lama belum memakai `audit_log`~~ selesai (8-API-2) | — |
-| 4 | tool browser lewat server MCP Playwright (belum dipasang) | tunda |
+| 4 | ~~tool browser lewat server MCP Playwright~~ selesai (Fase 12 D10: plugin `plugins/playwright`, uji nyata `live_plugin_playwright.py` 7/7) | — |
 | 4 | OAuth MCP jarak jauh | tunda |
 | 4, 5, 6, 7 | UI persetujuan/folder/MCP, jadwal, subagent, memori, skill | 8c, 8d, 8e |
 | 5 | ~~notifikasi OS dan autostart~~ selesai (8f) | — |

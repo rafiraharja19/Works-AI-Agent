@@ -29,5 +29,8 @@ Subset format plugin Claude Code (dari dokumentasi publik; belum diverifikasi ul
 * Skill dan plugin tidak menambah izin; tool server MCP tetap lewat persetujuan (`trust=ask`). Zip: penjagaan zip-slip, symlink, jumlah/ukuran (dipakai bersama skill). Git: hanya `https://`, tanpa hook.
 * Rute `/api/plugins*` tidak ada di daftar putih akses jarak jauh, dan agent tidak punya tool untuk memasang plugin.
 
+## Plugin bawaan repo
+`plugins/playwright` (Fase 12, D10): alat browser lewat server MCP resmi Playwright (`@playwright/mcp`, versi dikunci, Edge headless, profil terisolasi) plus skill `browser-use` berisi aturan pakai. Dipasang dari Settings > Plugins > folder; perintah `npx.cmd` terlihat apa adanya di kartu persetujuan dan setiap panggilan tool tetap `trust=ask`. Uji nyata: `scripts/manual/live_plugin_playwright.py` (lulus 7/7 pada 2026-10-22).
+
 ## Lisensi
 Plugin membawa lisensinya sendiri (`license` di manifest ditampilkan saat persetujuan). Works tidak menyalin kode plugin ke repo ini; format yang dibaca adalah antarmuka yang didokumentasikan publik.
