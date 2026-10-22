@@ -21,6 +21,14 @@ class MemoryCreate(BaseModel):
     importance: int = Field(default=3, ge=1, le=5)
 
 
+class MemoryUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    content: Optional[str] = Field(default=None, min_length=1, max_length=agent_memory.MAX_CONTENT_CHARS)
+    kind: Optional[Literal["fact", "episode", "procedure", "preference"]] = None
+    importance: Optional[int] = Field(default=None, ge=1, le=5)
+
+
 @router.get("/api/search")
 async def search_messages(q: str = Query(min_length=1, max_length=200), limit: int = Query(default=20, ge=1, le=100), conversation_id: Optional[str] = Query(default=None)) -> dict:
     """Pencarian teks penuh pada pesan (pengganti RPC search_messages)."""
@@ -45,6 +53,17 @@ async def create_memory(body: MemoryCreate) -> dict:
         return await asyncio.to_thread(agent_memory.add, body.content, body.kind, importance=body.importance, source="user")
     except agent_memory.MemoryError_ as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from None
+
+
+@router.patch("/api/memories/{memory_id}")
+async def update_memory(memory_id: str, body: MemoryUpdate) -> dict:
+    try:
+        updated = await asyncio.to_thread(agent_memory.update, memory_id, content=body.content, kind=body.kind, importance=body.importance)
+    except agent_memory.MemoryError_ as exc:
+        raise api_error(409 if "already" in str(exc) else 400, "memory_invalid", str(exc)) from None
+    if updated is None:
+        raise api_error(404, "memory_not_found", "Memory not found.")
+    return updated
 
 
 @router.delete("/api/memories/{memory_id}")

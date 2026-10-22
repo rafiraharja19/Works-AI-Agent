@@ -91,6 +91,7 @@ Semua endpoint di bawah memakai `Authorization: Bearer <WORKS_API_TOKEN>` (token
 | `GET /api/memories` | Bearer | Daftar memori agent (`?limit=`, `?offset=`, `?kind=`) + total | 401 |
 | `GET /api/memories/search` | Bearer | Cari memori (FTS + vektor), tanpa menaikkan pemakaian | 401, 422 |
 | `POST /api/memories` | Bearer | Tambah memori manual (`content`, `kind`, `importance`; sumber `user`) | 400, 401, 422 |
+| `PATCH /api/memories/{memory_id}` | Bearer | Ubah isi/jenis/penting satu memori (hash, vektor, dan indeks teks dihitung ulang; isi sama dengan memori lain = 409) | 400, 401, 404, 409, 422 |
 | `DELETE /api/memories/{memory_id}` | Bearer | Hapus total satu memori (baris, indeks teks, vektor) | 401, 404 |
 | `GET /api/skills` | Bearer | Daftar skill aktif (hash, revisi, penghitung pakai/sukses/gagal) | 401 |
 | `GET /api/skill-proposals/{name}` | Bearer | Usulan beserta isi yang akan dipasang: `SKILL.md` (maks 20.000 karakter), daftar berkas, `diff` untuk pembaruan, peringatan; untuk ditinjau sebelum menyetujui | 401, 404 |

@@ -282,6 +282,25 @@ class UsageTests(TmpCase):
         self.assertIn("- kalkulus-tool: Menghitung integral kalkulus.", block)  # yang relevan lolos batas
         self.assertEqual(block.count("\n- "), ss.MAX_LISTED_SKILLS)
 
+    def test_prompt_block_uses_meaning_when_an_embedder_is_given_and_survives_its_failure(self):
+        # Kata pesan tidak ada yang sama dengan deskripsi: hanya kemiripan makna (vektor palsu) yang bisa memilih skill ini.
+        for index in range(ss.MAX_LISTED_SKILLS + 5):
+            self.install(write_skill(self.src, name=f"skill-{index:02d}", description="Umum saja."))
+        self.install(write_skill(self.src, name="pajak-helper", description="Spreadsheet formulas"))
+
+        def embedder(texts):
+            return [[1.0, 0.0] if ("Spreadsheet" in text or "tabel" in text) else [0.0, 1.0] for text in texts]
+
+        block = ss.prompt_block("buatkan tabel untuk laporan", embedder=embedder)
+        self.assertIn("- pajak-helper: Spreadsheet formulas", block)
+        self.assertEqual(block.count("\n- "), ss.MAX_LISTED_SKILLS)
+
+        def broken(texts):
+            raise RuntimeError("provider down")
+
+        fallback = ss.prompt_block("buatkan tabel untuk laporan", embedder=broken)  # jatuh ke kecocokan kata, tanpa galat
+        self.assertEqual(fallback.count("\n- "), ss.MAX_LISTED_SKILLS)
+
     def test_requested_tools_never_change_permissions(self):
         self.install(write_skill(self.src, extra="allowed-tools: Bash Write\n"))
         row = ss.get("pdf-tools")

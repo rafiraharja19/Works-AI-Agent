@@ -1,4 +1,4 @@
-// Menjalankan SEMUA suite otomatis (tanpa uji live/Docker): backend offline, typecheck + vitest UI, unit desktop.
+// Menjalankan SEMUA suite otomatis (tanpa uji live/Docker): backend offline, typecheck + lint + vitest UI, unit desktop.
 // Pemakaian: `npm run test:all` dari root. Berhenti di kegagalan pertama dan melaporkan suite yang gagal.
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
@@ -19,6 +19,7 @@ const env = { ...process.env, NO_PROXY: "127.0.0.1,localhost" }; // uji loopback
 const suites = [
   { name: "backend (offline)", cmd: python, args: ["run_offline_tests.py"], cwd: join(root, "services", "agent") },
   { name: "ui typecheck", cmd: npm, args: ["run", "typecheck", "-w", "@works/ui"], cwd: root },
+  { name: "ui lint", cmd: npm, args: ["run", "lint", "-w", "@works/ui"], cwd: root }, // 0 galat; peringatan boleh (belum dibersihkan)
   { name: "ui vitest", cmd: npm, args: ["test", "-w", "@works/ui"], cwd: root },
   { name: "desktop unit", cmd: npm, args: ["test", "-w", "@works/desktop"], cwd: root },
 ];
