@@ -2,10 +2,12 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { ActivityTab } from "@/components/tasks/activity-tab";
 import { JobsTab } from "@/components/tasks/jobs-tab";
 import { AuditTab, NotificationsTab } from "@/components/tasks/log-tabs";
+import { RemindersTab } from "@/components/tasks/reminders-tab";
 import { cn } from "@/lib/utils";
 
 const TABS = [
   { id: "scheduled", label: "Scheduled", component: JobsTab },
+  { id: "reminders", label: "Reminders", component: RemindersTab },
   { id: "activity", label: "Activity", component: ActivityTab },
   { id: "notifications", label: "Notifications", component: NotificationsTab },
   { id: "audit", label: "Audit log", component: AuditTab },

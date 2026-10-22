@@ -81,7 +81,7 @@ export function ConfirmDialog({
       >
         <AlertDialogHeader>
           <AlertDialogTitle>{title}</AlertDialogTitle>
-          <AlertDialogDescription>{description}</AlertDialogDescription>
+          <AlertDialogDescription className="whitespace-pre-line">{description}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           {/* `.btn-secondary` (CSS tak berlapis) memaksa mono + kapital; sufiks `!` menyamakan huruf dengan tombol aksi. */}

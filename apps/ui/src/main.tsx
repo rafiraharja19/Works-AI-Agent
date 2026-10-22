@@ -2,11 +2,21 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { RouterProvider, createHashHistory, createRouter } from "@tanstack/react-router";
+import { ApiError } from "@/lib/api";
 import { routeTree } from "./routeTree.gen";
 import "./styles.css";
 
+// Gangguan sesaat (backend restart) tidak boleh membuat halaman macet sampai reload: coba ulang ringan, segarkan saat jendela kembali.
+// Token ditolak (401) tidak diulang: percuma sampai pengguna menyambung ulang.
 const queryClient = new QueryClient({
-  defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } },
+  defaultOptions: {
+    queries: {
+      retry: (failureCount, error) => failureCount < 2 && !(error instanceof ApiError && error.kind === "unauthorized"),
+      retryDelay: (attempt) => Math.min(1000 * 2 ** attempt, 4000),
+      refetchOnWindowFocus: true,
+      staleTime: 5000,
+    },
+  },
 });
 
 // Hash history: berjalan sama dari server dev, file build, maupun protokol app:// di Electron.

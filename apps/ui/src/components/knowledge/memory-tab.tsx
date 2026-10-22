@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Badge, Card, Empty, Field, QueryState, inputClass, textareaClass, useAction } from "@/components/kit";
 import { memoryApi, type Memory, type MemoryKind } from "@/lib/knowledge-api";
+import { confirmAction } from "@/lib/confirm";
 
 const KINDS: Array<{ id: MemoryKind; label: string; hint: string }> = [
   { id: "preference", label: "Preference", hint: "How you like things done" },
@@ -100,7 +101,7 @@ export function MemoryTab() {
   const total = list.data?.total ?? 0;
 
   async function remove(memory: Memory) {
-    if (!window.confirm("Delete this memory? The agent will forget it completely.")) return;
+    if (!(await confirmAction("Delete this memory? The agent will forget it completely."))) return;
     if (await run(() => memoryApi.remove(memory.id), "Memory deleted")) {
       await queryClient.invalidateQueries({ queryKey: ["memories"] });
       await queryClient.invalidateQueries({ queryKey: ["memories-search"] });

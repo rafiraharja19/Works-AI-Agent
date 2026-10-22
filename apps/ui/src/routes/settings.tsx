@@ -1,6 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { AccessSection } from "@/components/settings/access-section";
 import { DataSection } from "@/components/settings/data-section";
+import { DiagnosticsSection } from "@/components/settings/diagnostics-section";
 import { DesktopSection, desktopAvailable } from "@/components/settings/desktop-section";
 import { KeysSection } from "@/components/settings/keys-section";
 import { PluginsSection } from "@/components/settings/plugins-section";
@@ -18,6 +19,7 @@ const SECTIONS = [
   { id: "data", label: "Budget & backups", component: DataSection },
   { id: "desktop", label: "Desktop", component: DesktopSection },
   { id: "remote", label: "Remote", component: RemoteSection },
+  { id: "diagnostics", label: "Diagnostics", component: DiagnosticsSection },
 ] as const;
 
 type SectionId = (typeof SECTIONS)[number]["id"];

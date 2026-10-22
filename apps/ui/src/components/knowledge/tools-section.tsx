@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Badge, Card, Empty, QueryState, inputClass, useAction } from "@/components/kit";
 import { toolsApi, type RegistryTool, type ToolCard } from "@/lib/tools-api";
+import { confirmAction } from "@/lib/confirm";
 
 function Permissions({ card }: { card: ToolCard }) {
   const { permissions: p, changes: c } = card;
@@ -74,6 +75,18 @@ function EnvFields({ card, onSaved }: { card: ToolCard; onSaved: () => Promise<u
           >
             Save
           </Button>
+          {card.env_set[variable] ? (
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={busy}
+              onClick={async () => {
+                if ((await confirmAction(`Remove the stored value of ${variable}? The tool stops working until you set it again.`)) && (await run(() => toolsApi.clearEnv(card.name, variable), `${variable} removed`))) await onSaved();
+              }}
+            >
+              Remove
+            </Button>
+          ) : null}
         </div>
       ))}
     </div>
@@ -114,7 +127,7 @@ function WaitingCard({ card }: { card: ToolCard }) {
           size="sm"
           disabled={busy || blocked}
           onClick={async () => {
-            if (window.confirm(`Approve tool "${card.name}"? The agent will be able to run it with exactly the permissions listed above.`) && (await run(() => toolsApi.approve(card.name), "Tool approved"))) await refresh();
+            if ((await confirmAction(`Approve tool "${card.name}"? The agent will be able to run it with exactly the permissions listed above.`)) && (await run(() => toolsApi.approve(card.name), "Tool approved"))) await refresh();
           }}
         >
           Approve
@@ -145,7 +158,7 @@ function ActiveRow({ tool }: { tool: RegistryTool }) {
         disabled={busy}
         onClick={async () => {
           const message = `Withdraw "${tool.name}"? The agent can no longer run it${hasPrevious ? " (the previous version becomes active again)" : ""}.`;
-          if (window.confirm(message) && (await run(() => toolsApi.withdraw(tool.name), "Tool withdrawn"))) await queryClient.invalidateQueries({ queryKey: ["supervisor-tools"] });
+          if ((await confirmAction(message)) && (await run(() => toolsApi.withdraw(tool.name), "Tool withdrawn"))) await queryClient.invalidateQueries({ queryKey: ["supervisor-tools"] });
         }}
       >
         Withdraw

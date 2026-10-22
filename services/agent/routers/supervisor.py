@@ -77,7 +77,7 @@ async def approve_skill(name: str) -> dict:
         if link is not None:
             blockers = pipeline.activation_blockers(name, link["version"], "skill")
             if blockers:
-                raise skills_store.SkillError("Belum lolos pipeline supervisor: " + ", ".join(blockers))
+                raise skills_store.SkillError("The candidate has not passed the supervisor pipeline yet: " + ", ".join(blockers))
         result = skills_store.approve(name)
         if link is not None:
             pipeline.activate(name, link["version"], "skill", actor="user")
@@ -127,15 +127,23 @@ def _tool_card(link: dict) -> dict:
     }
 
 
+def waiting_tool_cards() -> list[dict]:
+    """Kartu persetujuan kandidat tool yang menunggu pengguna (dipakai halaman Knowledge dan inbox; hanya router ini yang menyentuh paket supervisor)."""
+    waiting = []
+    for request in skill_requests.recent(50):
+        if request["item_kind"] == "tool" and request["status"] == "menunggu_persetujuan":
+            link = skill_worker.tool_link(request["name"])
+            if link is not None and link["request"]["id"] == request["id"]:
+                card = _tool_card(link)
+                card["updated_at"] = request.get("updated_at")
+                waiting.append(card)
+    return waiting
+
+
 @router.get("/api/supervisor/tools")
 async def list_tools() -> dict:
     def collect() -> dict:
-        waiting = []
-        for request in skill_requests.recent(50):
-            if request["item_kind"] == "tool" and request["status"] == "menunggu_persetujuan":
-                link = skill_worker.tool_link(request["name"])
-                if link is not None and link["request"]["id"] == request["id"]:
-                    waiting.append(_tool_card(link))
+        waiting = waiting_tool_cards()
         tools = [item for item in registry.list_all() if item["kind"] == "tool"]
         return {"waiting": waiting, "tools": tools}
 

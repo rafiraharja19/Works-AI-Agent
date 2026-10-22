@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { backupsApi, budgetApi } from "@/lib/settings-api";
+import { backupsApi, budgetApi, retentionApi, type RetentionSettings } from "@/lib/settings-api";
 import { formatSize } from "@/lib/upload-limits";
 import { Card, Empty, Field, QueryState, inputClass, useAction } from "@/components/kit";
 import { restoreApi, type RestoreSummary } from "@/lib/knowledge-api";
+import { confirmAction } from "@/lib/confirm";
 
 function BudgetCard() {
   const queryClient = useQueryClient();
@@ -40,6 +41,73 @@ function BudgetCard() {
   );
 }
 
+const RETENTION_FIELDS: { key: keyof RetentionSettings; label: string; hint: string; min: number; max: number }[] = [
+  { key: "log_days", label: "Keep history for (days)", hint: "Notifications, job runs, subagent runs and usage records older than this are deleted.", min: 7, max: 3650 },
+  { key: "audit_days", label: "Keep audit log for (days)", hint: "The audit log is append-only; only entries older than this are removed.", min: 30, max: 3650 },
+  { key: "backups_keep", label: "Backups to keep", hint: "Older backups (including automatic ones made before updates) are deleted.", min: 1, max: 100 },
+  { key: "tool_versions_keep", label: "Old tool versions to keep", hint: "Per tool, besides the active version.", min: 0, max: 20 },
+];
+
+function RetentionCard() {
+  const queryClient = useQueryClient();
+  const query = useQuery({ queryKey: ["retention"], queryFn: retentionApi.get });
+  const { busy, run } = useAction();
+  const [draft, setDraft] = useState<Partial<Record<keyof RetentionSettings, string>>>({});
+  const [report, setReport] = useState<string | null>(null);
+  const values = RETENTION_FIELDS.map((field) => {
+    const text = draft[field.key] ?? String(query.data?.[field.key] ?? "");
+    const number = Number(text);
+    return { field, text, number, invalid: !Number.isInteger(number) || number < field.min || number > field.max };
+  });
+  const changed = RETENTION_FIELDS.some((field) => draft[field.key] !== undefined);
+  const invalid = values.some((item) => item.invalid);
+
+  return (
+    <Card title="Data cleanup" description="Works removes old history automatically when it starts and once a day. Your conversations, memories and skills are never removed by this.">
+      <QueryState query={query}>
+        <form
+          className="grid gap-3 sm:grid-cols-2"
+          onSubmit={async (event) => {
+            event.preventDefault();
+            const changes = Object.fromEntries(values.filter((item) => draft[item.field.key] !== undefined).map((item) => [item.field.key, item.number]));
+            if (await run(() => retentionApi.save(changes), "Cleanup settings saved")) {
+              setDraft({});
+              await queryClient.invalidateQueries({ queryKey: ["retention"] });
+            }
+          }}
+        >
+          {values.map((item) => (
+            <Field key={item.field.key} label={item.field.label} hint={item.invalid ? `Enter a whole number from ${item.field.min} to ${item.field.max}.` : item.field.hint}>
+              <input className={inputClass} value={item.text} inputMode="numeric" onChange={(event) => setDraft((current) => ({ ...current, [item.field.key]: event.target.value }))} />
+            </Field>
+          ))}
+          <div className="flex flex-wrap items-center gap-2 sm:col-span-2">
+            <Button type="submit" disabled={busy || invalid || !changed}>
+              Save
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={busy}
+              onClick={async () => {
+                let result: Awaited<ReturnType<typeof retentionApi.pruneNow>> | null = null;
+                if (await run(async () => { result = await retentionApi.pruneNow(); })) {
+                  const done = result as Awaited<ReturnType<typeof retentionApi.pruneNow>> | null;
+                  const rows = Object.values(done?.tables ?? {}).reduce((sum, count) => sum + count, 0);
+                  setReport(`Removed ${rows} old records, ${done?.backups ?? 0} old backups and ${(done?.tool_versions?.tools ?? 0) + (done?.tool_versions?.deps ?? 0)} old tool folders.`);
+                }
+              }}
+            >
+              Clean up now
+            </Button>
+          </div>
+          {report ? <p role="status" className="text-sm text-muted-foreground sm:col-span-2">{report}</p> : null}
+        </form>
+      </QueryState>
+    </Card>
+  );
+}
+
 function BackupCard() {
   const queryClient = useQueryClient();
   const query = useQuery({ queryKey: ["backups"], queryFn: backupsApi.list });
@@ -48,10 +116,10 @@ function BackupCard() {
   const [restored, setRestored] = useState<RestoreSummary | null>(null);
 
   async function restore(name: string) {
-    const ok = window.confirm(
+    const ok = (await confirmAction(
       `Restore ${name}?\n\nThis REPLACES your current conversations, memories, schedules and settings with the ones in this backup. ` +
         "A safety copy of what you have now is saved first, so you can undo it. API keys on this computer are kept.\n\nFinish or stop running tasks before continuing.",
-    );
+    ));
     if (!ok) return;
     let summary: RestoreSummary | null = null;
     if (await run(async () => { summary = await restoreApi.restore(name); })) {
@@ -90,7 +158,7 @@ function BackupCard() {
                   variant="outline"
                   disabled={busy}
                   onClick={async () => {
-                    if (window.confirm(`Delete ${backup.name}?`) && (await run(() => backupsApi.remove(backup.name), "Backup deleted"))) await refresh();
+                    if ((await confirmAction(`Delete ${backup.name}?`)) && (await run(() => backupsApi.remove(backup.name), "Backup deleted"))) await refresh();
                   }}
                 >
                   Delete
@@ -116,6 +184,7 @@ export function DataSection() {
   return (
     <div className="flex flex-col gap-4">
       <BudgetCard />
+      <RetentionCard />
       <BackupCard />
     </div>
   );

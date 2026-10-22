@@ -199,6 +199,15 @@ export const budgetApi = {
   save: (max_tokens_per_task: number) => apiJson<{ max_tokens_per_task: number }>("/api/settings/budget", { method: "PUT", json: { max_tokens_per_task } }),
 };
 
+export type RetentionSettings = { log_days: number; audit_days: number; backups_keep: number; tool_versions_keep: number };
+export type PruneReport = { settings: RetentionSettings; tables?: Record<string, number>; backups?: number; temp?: number; tool_versions?: { tools: number; deps: number } };
+
+export const retentionApi = {
+  get: () => apiJson<RetentionSettings>("/api/settings/retention"),
+  save: (changes: Partial<RetentionSettings>) => apiJson<RetentionSettings>("/api/settings/retention", { method: "PUT", json: changes }),
+  pruneNow: () => apiJson<PruneReport>("/api/maintenance/prune", { method: "POST" }),
+};
+
 export type BackupEntry = { name: string; size: number; created_at: string };
 
 export const backupsApi = {

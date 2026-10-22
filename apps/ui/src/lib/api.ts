@@ -96,7 +96,7 @@ export function clearConnection(): void {
   notify();
 }
 
-export type ApiErrorKind = "offline" | "unauthorized" | "http";
+export type ApiErrorKind = "offline" | "unauthorized" | "unavailable" | "http";
 
 export class ApiError extends Error {
   constructor(
@@ -146,10 +146,11 @@ async function errorFrom(response: Response): Promise<ApiError> {
   } catch {
     // badan bukan JSON
   }
-  if (response.status === 401 || response.status === 503) {
+  if (response.status === 401) {
     notify();
     return new ApiError("unauthorized", message, response.status, code);
   }
+  if (response.status === 503) return new ApiError("unavailable", message, response.status, code); // backend hidup tetapi menolak (mis. data dibuat versi lebih baru)
   return new ApiError("http", message, response.status, code);
 }
 

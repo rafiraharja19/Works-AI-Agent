@@ -27,13 +27,9 @@ assert.deepEqual(
 
 // 2) Setiap modul Prism benar-benar ada di node_modules
 for (const [language, moduleName] of Object.entries(PRISM_MODULE_FOR)) {
-  const file = fileURLToPath(
-    new URL(
-      `../node_modules/react-syntax-highlighter/dist/esm/languages/prism/${moduleName}.js`,
-      import.meta.url,
-    ),
-  );
-  assert.ok(existsSync(file), `modul Prism hilang untuk ${language}: ${moduleName}`);
+  const relative = `react-syntax-highlighter/dist/esm/languages/prism/${moduleName}.js`;
+  const candidates = [`../node_modules/${relative}`, `../../../node_modules/${relative}`].map((path) => fileURLToPath(new URL(path, import.meta.url)));
+  assert.ok(candidates.some((file) => existsSync(file)), `modul Prism hilang untuk ${language}: ${moduleName}`);
 }
 
 // 3) Setiap modul yang dipetakan di-import & didaftarkan di prism-light.ts (cegah lupa mendaftar)

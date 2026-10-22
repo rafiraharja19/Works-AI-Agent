@@ -68,6 +68,7 @@ export type JobRun = {
   trigger: "schedule" | "manual" | "catch_up";
   status: string;
   task_id: string | null;
+  conversation_id?: string | null;
   result_text: string | null;
   error: string | null;
 };
@@ -84,6 +85,7 @@ export type AppNotification = {
   title: string;
   body: string;
   read_at: string | null;
+  conversation_id?: string | null;
 };
 
 export const scheduleApi = {
@@ -137,7 +139,7 @@ export type AuditEntry = {
 };
 
 export const historyApi = {
-  subagentRuns: async () => (await apiJson<{ runs: SubagentRun[] }>("/api/subagents/runs?limit=100")).runs,
+  subagentRuns: async (parentTaskId?: string) => (await apiJson<{ runs: SubagentRun[] }>(`/api/subagents/runs?limit=100${parentTaskId ? `&parent_task_id=${enc(parentTaskId)}` : ""}`)).runs,
   audit: async (tool?: string) => (await apiJson<{ entries: AuditEntry[] }>(`/api/audit?limit=200${tool ? `&tool=${enc(tool)}` : ""}`)).entries,
 };
 

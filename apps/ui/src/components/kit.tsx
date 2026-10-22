@@ -72,7 +72,8 @@ export function Checkbox({ checked, onChange, label, disabled }: { checked: bool
 export function describeError(error: unknown): string {
   if (error instanceof ApiError) {
     if (error.kind === "offline") return "Cannot reach the Works backend.";
-    if (error.kind === "unauthorized") return "The session token was rejected. Reconnect on the Status page.";
+    if (error.kind === "unauthorized") return "The session token was rejected. Reconnect in Settings > Diagnostics.";
+    if (error.kind === "unavailable") return error.message || "The Works backend is temporarily unavailable.";
     return error.message;
   }
   return error instanceof Error ? error.message : "Something went wrong.";
@@ -97,8 +98,21 @@ export function useAction() {
   return { busy, run };
 }
 
-export function QueryState({ query, children }: { query: { isPending: boolean; isError: boolean; error: unknown }; children: ReactNode }) {
+export function ErrorNotice({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
+  return (
+    <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-destructive-text">
+      <span>{describeError(error)}</span>
+      {onRetry ? (
+        <button type="button" onClick={onRetry} className="min-h-9 rounded-[4px] border border-border px-3 text-foreground hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+          Retry
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+export function QueryState({ query, children }: { query: { isPending: boolean; isError: boolean; error: unknown; refetch?: () => unknown }; children: ReactNode }) {
   if (query.isPending) return <p className="text-sm text-muted-foreground">Loading…</p>;
-  if (query.isError) return <p role="alert" className="text-sm text-destructive-text">{describeError(query.error)}</p>;
+  if (query.isError) return <ErrorNotice error={query.error} onRetry={query.refetch ? () => void query.refetch?.() : undefined} />;
   return <>{children}</>;
 }

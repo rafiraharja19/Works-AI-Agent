@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -49,6 +50,11 @@ function TaskRow({ task }: { task: AgentTask }) {
           {task.error ? ` · ${task.error}` : ""}
         </p>
       </div>
+      {task.conversation_id ? (
+        <Link to="/chat" search={{ c: task.conversation_id }} className="text-xs underline underline-offset-4">
+          Open conversation
+        </Link>
+      ) : null}
       {task.status === "running" ? (
         <Button size="sm" variant="outline" disabled={busy} onClick={async () => (await run(() => tasksApi.stop(task.id), "Stopping…")) && (await queryClient.invalidateQueries({ queryKey: ["agent-tasks"] }))}>
           Stop
@@ -101,7 +107,7 @@ function SubagentRunRow({ run }: { run: SubagentRun }) {
 }
 
 function SubagentRunsCard() {
-  const query = useQuery({ queryKey: ["subagent-runs"], queryFn: historyApi.subagentRuns, refetchInterval: 8000 });
+  const query = useQuery({ queryKey: ["subagent-runs"], queryFn: () => historyApi.subagentRuns(), refetchInterval: 8000 });
   return (
     <Card title="Subagent history" description="Helpers the agent delegated work to, with what they were asked and what they returned.">
       <QueryState query={query}>
