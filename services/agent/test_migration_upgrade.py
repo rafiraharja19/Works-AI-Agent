@@ -45,8 +45,16 @@ def build_v1_database(path: Path, conversations: int = 3, messages_per_conversat
         conn.close()
 
 
-def snapshot(conn: sqlite3.Connection) -> dict[str, list[tuple]]:
-    return {table: [tuple(row) for row in conn.execute(f"SELECT * FROM {table} ORDER BY 1, 2")] for table in TABLES_V1}
+def v1_columns(conn: sqlite3.Connection) -> dict[str, list[str]]:
+    return {table: [row[1] for row in conn.execute(f"PRAGMA table_info({table})")] for table in TABLES_V1}
+
+
+def snapshot(conn: sqlite3.Connection, columns: dict[str, list[str]] | None = None) -> dict[str, list[tuple]]:
+    """Isi tabel v1. `columns` membatasi ke kolom yang ada di v1 (migrasi baru boleh menambah kolom tanpa mengubah baris lama)."""
+    return {
+        table: [tuple(row) for row in conn.execute(f"SELECT {', '.join(columns[table]) if columns else '*'} FROM {table} ORDER BY 1, 2")]
+        for table in TABLES_V1
+    }
 
 
 class UpgradeFromPhase1aTests(unittest.TestCase):
@@ -56,6 +64,7 @@ class UpgradeFromPhase1aTests(unittest.TestCase):
         self.path = Path(self.tmp.name) / "works.db"
         build_v1_database(self.path)
         raw = sqlite3.connect(str(self.path))
+        self.columns = v1_columns(raw)
         self.before = snapshot(raw)
         self.assertEqual(raw.execute("PRAGMA user_version").fetchone()[0], 1)
         raw.close()
@@ -65,7 +74,7 @@ class UpgradeFromPhase1aTests(unittest.TestCase):
         db.reset(str(self.path))
         conn = db.connection()
         self.assertEqual(migrate.current_version(conn), migrate.latest_version())
-        self.assertEqual(snapshot(conn), self.before)
+        self.assertEqual(snapshot(conn, self.columns), self.before)
         self.assertEqual(db.scalar("SELECT count(*) FROM conversations"), 3)
         self.assertEqual(db.scalar("SELECT count(*) FROM messages"), 12)
 

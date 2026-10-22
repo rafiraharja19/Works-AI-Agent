@@ -359,6 +359,8 @@ class ConversationForkTests(unittest.TestCase):
         target = result["conversation"]
         self.assertNotEqual(target["id"], self.source["id"])
         self.assertEqual(target["title"], "Branch of Belajar")
+        self.assertEqual(target["forked_from_id"], self.source["id"])  # asal tercatat untuk lencana dan tautan kembali di UI
+        self.assertEqual(target["forked_from_title"], "Belajar")
         path = result["path"]
         self.assertEqual([row["content"] for row in path], ["Halo", "Hai"])  # pesan setelah titik fork tidak ikut
         self.assertIsNone(path[0]["parent_id"])

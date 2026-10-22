@@ -16,6 +16,8 @@ export type ConversationRow = {
   created_at: string;
   updated_at: string;
   active_leaf_id?: string | null;
+  forked_from_id?: string | null;
+  forked_from_title?: string | null;
 };
 
 export type MessageRow = {

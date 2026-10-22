@@ -18,6 +18,7 @@ import { ChatHistorySidebar } from "@/components/chat-history-sidebar";
 import { SetupBanner } from "@/components/setup-banner";
 import { ChatHistorySearchModal } from "@/components/chat-history-search-modal";
 import { ChatArchiveDialog, ChatArchiveBanner } from "@/components/chat-archive-dialog";
+import { ChatForkOrigin } from "@/components/chat-fork-origin";
 import { ShortcutHelpDialog } from "@/components/shortcut-help-dialog";
 import { ChatArtifactPanel } from "@/components/chat-artifact-panel";
 import type { ArtifactEntry } from "@/components/chat-artifact-panel";
@@ -458,6 +459,11 @@ function BotPage() {
       data-chat-page=""
       className="relative flex h-full min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden"
     >
+      {activeConversation?.forked_from_id && (
+        <div className="shrink-0 px-4 pt-2">
+          <ChatForkOrigin conversation={activeConversation} />
+        </div>
+      )}
       {activeConversation?.archived && (
         <div className="shrink-0 px-4 pt-2">
           <ChatArchiveBanner conversation={activeConversation} />

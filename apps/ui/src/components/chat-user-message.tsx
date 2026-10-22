@@ -7,6 +7,7 @@ import { LinkifiedText } from "@/components/inline-link";
 import { MessageTimestamp } from "@/lib/format-message-time";
 import { useI18n } from "@/lib/i18n";
 import type { ChatMessage, EditAndResendResult } from "@/lib/chat-store";
+import { setEditNotice } from "@/lib/edit-notice";
 import { useWorksChat } from "@/lib/use-works-chat";
 
 type ChatUserMessageProps = {
@@ -89,6 +90,7 @@ export function ChatUserMessage({
     const result = await resend(message.id, nextText);
     setSubmitting(false);
     if (result === true || (typeof result === "object" && result.ok)) {
+      setEditNotice(message.id);
       setEditing(false);
       return;
     }

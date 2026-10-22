@@ -234,6 +234,11 @@ export function ChatHistorySidebar({
           className="min-w-0 flex-1 truncate py-1 text-left"
         >
           {conversation.title || t("bot.newChatTitle")}
+          {conversation.forked_from_id ? (
+            <span className="ml-2 rounded border border-border px-1 text-[10px] uppercase tracking-wide text-muted-foreground">
+              {t("bot.treeBranchBadge")}
+            </span>
+          ) : null}
         </button>
       )}
       {editingId !== conversation.id && (

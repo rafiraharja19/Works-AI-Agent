@@ -191,7 +191,10 @@ def fork_conversation_from_message(conversation: dict, message_id: str, *, max_m
     if len(source_path) > max_messages:
         raise HTTPException(status_code=413, detail={"code": "fork_path_too_long", "message": f"The fork path exceeds the limit of {max_messages} messages."})
     title = f"Branch of {conversation.get('title') or 'conversation'}"
-    target = db.insert("conversations", {"title": title})
+    target = db.insert(
+        "conversations",
+        {"title": title, "forked_from_id": conversation["id"], "forked_from_title": conversation.get("title")},
+    )
     id_map: dict[str, str] = {}
     expected: Optional[str] = None
     for source in source_path:
