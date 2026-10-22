@@ -138,6 +138,13 @@ def main(argv: list[str] | None = None) -> int:
     if not paths:
         parser.error("Tidak ada modul test yang cocok dengan filter.")
 
+    # Di CI suite pernah macet tanpa keluaran (Fase 12): cetak jejak semua thread lalu keluar agar penyebabnya terlihat.
+    # Suite penuh selesai ±2-5 menit; 20 menit pasti macet. Nonaktif di luar CI.
+    if os.environ.get("CI"):
+        import faulthandler
+
+        faulthandler.dump_traceback_later(20 * 60, exit=True)
+
     loader: unittest.TestLoader = unittest.TestLoader()
     suite: unittest.TestSuite = unittest.TestSuite()
     guard: NetworkGuard = NetworkGuard()
