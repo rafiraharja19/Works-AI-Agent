@@ -31,6 +31,14 @@ pada HTTPS ke sumber yang Anda tetapkan serta hash SHA-512 di `latest.yml`. Jang
 * Otomatis: 30 detik setelah mulai dan tiap 6 jam, hanya bila sumber ditetapkan; diam bila sudah terbaru.
 * Log: `desktop.log` di folder logs (Settings > Desktop > Open logs folder).
 
+## Sumber pembaruan Cloudflare R2 (dipakai sejak 1.1.0)
+Bucket `works-updates` (APAC) di akun Cloudflare pemilik; alamat publik bawaan `https://pub-8f2a8cf8c6fd45dda5668d2f3e1e8c5f.r2.dev`. Unggah dengan
+`node scripts/publish-update.mjs --bucket works-updates --url <alamat-publik>` (butuh `npx wrangler login` sekali; installer dan blockmap diunggah dulu,
+`latest.yml` terakhir, lalu diverifikasi dari alamat publik).
+**Catatan jaringan:** dari jaringan Telkomsel pemilik, domain bersama `*.r2.dev`, `*.workers.dev`, dan `*.pages.dev` tidak bisa diakses (sertifikat milik halaman blokir
+operator). Pembaruan otomatis dari `r2.dev` karena itu gagal di jaringan tersebut. Perbaikan yang benar: domain sendiri yang dikelola Cloudflare, lalu
+Custom Domain pada bucket (mis. `updates.<domain>`); atau sumber lain yang terjangkau. Selama `WORKS_UPDATE_FEED` tidak diisi, aplikasi tidak menghubungi siapa pun.
+
 ## Menerbitkan versi baru
 1. Naikkan `version` di `apps/desktop/package.json`, bangun (`npm run build` di `apps/ui`, `npm run bundle:python`, `npm run dist`).
-2. Unggah `latest.yml`, `.exe`, dan `.blockmap` ke sumber (timpa `latest.yml` terakhir agar versi baru terlihat).
+2. `node scripts/publish-update.mjs --bucket works-updates --url <alamat-publik>` (atau unggah manual `.exe`, `.blockmap`, lalu `latest.yml` terakhir).
