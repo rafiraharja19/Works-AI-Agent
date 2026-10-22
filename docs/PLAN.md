@@ -33,7 +33,7 @@ Satu-satunya sumber **status dan tugas**. Alasan keputusan dan arsitektur ada di
 | 9 | Selesai 9.0–9.7; 9.8 dilewati atas keputusan pemilik 2026-10-21 (agent tidak mengubah kode inti; pembaruan inti tetap lewat commit manusia). `live_fixer.py` dijalankan pemilik dengan token nyata: SEMUA LULUS (kandidat berbug diperbaiki fixer, lolos pipeline penuh pada versi 2, `fix_rounds` = 1, belum aktif sebelum persetujuan, pemakaian tercatat) | Pengawasan | Supervisor, pengembangan mandiri | 8 | [design/self-improvement.md](design/self-improvement.md) bagian 9 dan 10 |
 | 10 | Selesai (uji nyata dengan bot Telegram dan tailnet sungguhan menyusul) | Permukaan | Telegram dan Tailscale | 8 | Lihat 10 |
 | 11 | Selesai | Permukaan | Plugin sebagai paket | 7 | Lihat 11 |
-| 12 | **Berjalan** (12.0 selesai) | Penutup | Uji nyata dan siap pakai: pengaman data, kebersihan, CI, uji nyata, keamanan, bahasa pesan, Telegram, alur UI, rilis | 11 | Lihat Fase 12 |
+| 12 | **Selesai** (12.0–12.7, tag `v1.0`; sisa: uji pemilik B1–B12) | Penutup | Uji nyata dan siap pakai: pengaman data, kebersihan, CI, uji nyata, keamanan, bahasa pesan, Telegram, alur UI, rilis | 11 | Lihat Fase 12 |
 
 Urutan: dasar (data, kunci) → inti (provider, runtime) → kemampuan → permukaan (UI, kanal). Run Manager (3) sebelum tool (4) agar perintah shell tidak putus saat klien putus; UI (8) setelah API stabil agar tidak dikerjakan dua kali. Konsekuensi: belum ada UI yang bisa dipakai sampai Fase 8; fase 2–7 diuji lewat test API dan klien uji CLI.
 Fase 5 dan 6 tidak saling bergantung; urutan keduanya bebas setelah Fase 4 (6 hanya butuh 3).
