@@ -3,8 +3,8 @@
 Perilaku baru Phase 5-11 (routing registry, quality gate, kontrak berkas, memory preferensi, ringkasan percakapan,
 jendela konteks adaptif, protokol segmen v2) diaktifkan PER PERMINTAAN menurut kohort, bukan langsung untuk semua traffic:
 
-- ``AI_CANARY_MODE=off`` (DEFAULT bila tidak diset): semua permintaan memakai perilaku legacy (aman saat deploy pertama).
-- ``all``: semua permintaan memakai perilaku baru (hanya setelah gate canary lulus).
+- ``AI_CANARY_MODE=all`` (DEFAULT bila tidak diset, keputusan pemilik setelah uji B9): semua permintaan memakai perilaku baru.
+- ``off``: semua permintaan memakai perilaku legacy (rollback cepat; konteks hanya 6 pesan terakhir).
 Satu pengguna: kohort per-user (allowlist/persentase) sudah dihapus; hanya ``off`` dan ``all``.
 
 Kohort ditentukan sekali per permintaan lewat ``begin_request`` (ContextVar) dan dibaca oleh helper flag masing-masing modul
@@ -22,6 +22,7 @@ MODE_ENV = "AI_CANARY_MODE"
 PROTOCOL_MAX_ENV = "AI_RESPONSE_PROTOCOL_MAX"
 
 MODES = ("off", "all")
+DEFAULT_MODE = "all"  # Fase 12 (uji B9): konteks legacy hanya 6 pesan terakhir dan agent lupa fakta lama; `off` tetap ada untuk rollback
 COHORT_CANARY = "canary"
 COHORT_LEGACY = "legacy"
 
@@ -29,7 +30,10 @@ _legacy_request: ContextVar[bool] = ContextVar("ai_legacy_request", default=Fals
 
 
 def mode() -> str:
-    value = (os.getenv(MODE_ENV) or "off").strip().lower()
+    raw = os.getenv(MODE_ENV)
+    if raw is None or not raw.strip():
+        return DEFAULT_MODE
+    value = raw.strip().lower()
     return value if value in MODES else "off"
 
 

@@ -3,13 +3,13 @@
 > **Catatan Fase 1a (Works):** Supabase, auth (`auth.py`), kuota (`usage.py`), penyapu cloud, `tools_rooms.py`, dan retrieval agenda kelas (`rag.py` beserta intent `REMINDER_QUERY`/`TASK_QUERY`/`CALENDAR_QUERY`) sudah dihapus. Bagian dokumen ini yang menyebutnya adalah catatan sejarah; data kini di SQLite lokal ([database.md](database.md)).
 
 ## Prinsip
-Perilaku baru Phase 5–11 diaktifkan PER PERMINTAAN menurut kohort (`rollout.py`). Pagar tahap rilis produksi (`WORKS_RELEASE_STAGE`) dihapus di Fase 12 (tidak bermakna untuk aplikasi desktop). Tanpa konfigurasi (`AI_CANARY_MODE` tidak diset) semua pengguna memakai perilaku legacy,
+Perilaku baru Phase 5–11 diaktifkan PER PERMINTAAN menurut kohort (`rollout.py`). Pagar tahap rilis produksi (`WORKS_RELEASE_STAGE`) dihapus di Fase 12 (tidak bermakna untuk aplikasi desktop). Sejak Fase 12 (keputusan pemilik setelah uji B9) tanpa konfigurasi (`AI_CANARY_MODE` tidak diset) semua permintaan memakai perilaku BARU (`all`); `AI_CANARY_MODE=off` adalah rollback ke perilaku legacy (konteks hanya 6 pesan terakhir). Bagian "Langkah canary" di bawah adalah sisa era SaaS dan tidak dipakai lagi;
 jadi deploy pertama tidak mengubah perilaku produksi. Jangan mengganti 100% traffic sebelum gate canary lulus dan Anda menyetujuinya secara eksplisit.
 
 ## Flag dan kohort (environment backend)
 | Variabel | Nilai | Efek |
 |---|---|---|
-| `AI_CANARY_MODE` | `off` (default) / `all` | apakah perilaku baru dipakai. Mode per-pengguna (`allowlist`, `percent`) dihapus karena aplikasi satu pengguna |
+| `AI_CANARY_MODE` | `all` (default) / `off` | apakah perilaku baru dipakai. Mode per-pengguna (`allowlist`, `percent`) dihapus karena aplikasi satu pengguna |
 | `AI_RESPONSE_PROTOCOL_MAX` | `2` (default) / `1` | `1` = kill switch protokol: semua klien v1 |
 | `AI_ROUTING_MODE` | `registry` (default) / `legacy` | routing registry vs legacy (di dalam kohort canary) |
 | `AI_QUALITY_GATE`, `AI_QUALITY_GATE_OFF_CLASSES` | `on`/`off`, daftar kelas | gate adaptif |
