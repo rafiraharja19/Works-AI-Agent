@@ -31,10 +31,13 @@ def in_context(fn):
 
 
 class CohortTests(unittest.TestCase):
-    def test_default_mode_is_off_and_everyone_is_legacy(self):
+    def test_default_mode_is_all(self):
         with mock.patch.dict(os.environ, {}, clear=False):
             os.environ.pop("AI_CANARY_MODE", None)
-            self.assertEqual(rollout.mode(), "off")
+            self.assertEqual(rollout.mode(), "all")
+            self.assertEqual(rollout.cohort_for(), "canary")
+        with mock.patch.dict(os.environ, {"AI_CANARY_MODE": "  "}):
+            self.assertEqual(rollout.mode(), "all")
 
     def test_invalid_mode_falls_back_to_off(self):
         with mock.patch.dict(os.environ, {"AI_CANARY_MODE": "yolo"}):
@@ -227,11 +230,11 @@ class HttpEndpointTests(unittest.TestCase):
         self.assertNotIn("segment_start", [f["type"] for f in frames])
         self.assertIsNone(saved.get("segments"))
 
-    def test_default_deploy_is_legacy_for_everyone(self):
+    def test_default_deploy_uses_new_behaviour_for_everyone(self):
         env = {k: v for k, v in os.environ.items() if k != "AI_CANARY_MODE"}
         with mock.patch.dict(os.environ, env, clear=True):
             status, frames, saved = self.request({}, "2")
-        self.assertEqual(frames[-1]["type"], "done")
+        self.assertEqual(frames[-1]["type"], "response_done")
 
     def test_protocol_kill_switch_forces_v1_for_canary_users(self):
         status, frames, saved = self.request({"AI_CANARY_MODE": "all", "AI_RESPONSE_PROTOCOL_MAX": "1"}, "2")
