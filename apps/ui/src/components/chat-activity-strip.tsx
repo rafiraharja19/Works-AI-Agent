@@ -23,6 +23,8 @@ function stageLabel(stage: string, t: Translate): string {
 
 // Server di hosting hemat bisa tidur saat idle; bila belum ada tahap apa pun setelah ini, beri tahu pengguna alasannya.
 
+const SLOW_AFTER_MS = 15_000;
+
 function formatDurationSeconds(ms: number): string {
   return String(Math.max(1, Math.round(ms / 1000)));
 }
@@ -70,10 +72,14 @@ export function ChatActivityStrip({
   if (!streaming && stages.length === 0) return null;
 
   const currentStage = stages[stages.length - 1];
+  // Tanpa kemajuan >15 dtk (mis. server AI lambat atau mencoba ulang): beri tahu alasannya, bukan hanya penghitung waktu.
+  const slow = streaming && elapsedMs >= SLOW_AFTER_MS && currentStage !== "retrying";
   const headerLabel = streaming
-    ? currentStage
-      ? stageLabel(currentStage, t)
-      : t("bot.stageStarting")
+    ? slow
+      ? t("bot.stageSlow")
+      : currentStage
+        ? stageLabel(currentStage, t)
+        : t("bot.stageStarting")
     : cancelled || status === "cancelled"
       ? t("bot.stageCancelled")
       : status === "interrupted"

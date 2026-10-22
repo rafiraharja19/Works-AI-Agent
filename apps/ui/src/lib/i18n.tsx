@@ -156,6 +156,7 @@ const en = {
   "bot.stageSaving": "Saving",
   "bot.stageToolWebSearch": "Searching the web",
   "bot.stageRetrying": "AI server is busy, retrying…",
+  "bot.stageSlow": "The AI server is responding slowly, still working…",
   "bot.stageStarting": "Starting…",
   "bot.stageCancel": "Cancel",
   "bot.stageCancelled": "Cancelled",
