@@ -18,5 +18,6 @@ contextBridge.exposeInMainWorld("works", {
     testNotification: () => ipcRenderer.invoke("desktop:test-notification"),
     openFolder: (which) => ipcRenderer.invoke("desktop:open-folder", which),
     restartBackend: () => ipcRenderer.invoke("desktop:restart-backend"),
+    checkUpdates: () => ipcRenderer.invoke("desktop:check-updates"),
   },
 });

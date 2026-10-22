@@ -40,6 +40,7 @@ export type DesktopBridge = {
   testNotification(): Promise<void>;
   openFolder(which: "data" | "logs"): Promise<string>;
   restartBackend(): Promise<void>;
+  checkUpdates(): Promise<"unconfigured" | "current" | "declined" | "downloaded" | "busy" | "error" | "unavailable">;
 };
 
 declare global {

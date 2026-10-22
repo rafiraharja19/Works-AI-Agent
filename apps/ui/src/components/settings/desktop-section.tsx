@@ -121,6 +121,9 @@ function Tools({ bridge }: { bridge: DesktopBridge }) {
         <Button variant="outline" disabled={busy} onClick={() => run(() => bridge.openFolder("logs"))}>
           Open logs folder
         </Button>
+        <Button variant="outline" disabled={busy} onClick={() => run(() => bridge.checkUpdates())}>
+          Check for updates
+        </Button>
         <Button
           variant="outline"
           disabled={busy}

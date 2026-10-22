@@ -6,6 +6,7 @@
 
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
+import { validateFeedUrl } from "./updates.mjs";
 
 export const NOTIFY_EVENTS = ["completed", "failed", "needs_approval", "missed"];
 
@@ -22,6 +23,8 @@ export const DEFAULT_SETTINGS = Object.freeze({
   notifyEvents: Object.freeze({ completed: true, failed: true, needs_approval: true, missed: false }),
   /** Izinkan gambar dari web di jawaban (dapat menyelundupkan data lewat URL; lihat csp.mjs). */
   allowRemoteImages: false,
+  /** Sumber pembaruan (HTTPS). Hanya dari berkas ini atau WORKS_UPDATE_FEED; renderer tidak boleh mengubahnya. Kosong = pembaruan mati. */
+  updateFeedUrl: "",
 });
 
 export const DEFAULT_STATE = Object.freeze({ lastNotifiedId: 0, trayHintShown: false });
@@ -33,6 +36,7 @@ export function normalizeSettings(raw) {
   const settings = { ...DEFAULT_SETTINGS, notifyEvents: { ...DEFAULT_SETTINGS.notifyEvents } };
   if (!raw || typeof raw !== "object") return settings;
   for (const key of BOOLEAN_KEYS) if (typeof raw[key] === "boolean") settings[key] = raw[key];
+  settings.updateFeedUrl = validateFeedUrl(raw.updateFeedUrl) ?? "";
   if (raw.notifyEvents && typeof raw.notifyEvents === "object") {
     for (const event of NOTIFY_EVENTS) if (typeof raw.notifyEvents[event] === "boolean") settings.notifyEvents[event] = raw.notifyEvents[event];
   }

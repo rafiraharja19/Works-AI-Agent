@@ -1,0 +1,99 @@
+/**
+ * Pembaruan aplikasi (Fase 12, D10). Sumber pembaruan adalah folder HTTPS berisi `latest.yml` dan installer (format electron-updater, penyedia
+ * "generic"). Tidak ada sumber bawaan: pembaruan mati sampai pemilik mengisi `WORKS_UPDATE_FEED` (lingkungan) atau `updateFeedUrl` di
+ * `desktop-settings.json`. Renderer TIDAK boleh mengubahnya (lihat applySettingsPatch): sumber pembaruan yang bisa diganti dari halaman
+ * sama dengan jalan masuk menjalankan kode sembarang. Tanpa tanda tangan kode, keaslian hanya bersandar pada HTTPS ke sumber itu.
+ * Tidak pernah mengunduh atau memasang diam-diam: selalu bertanya dulu.
+ */
+
+const LOOPBACK = new Set(["127.0.0.1", "localhost", "[::1]"]);
+
+/** @returns {string | null} URL sumber yang sah (berakhir "/"), atau null bila kosong/tidak aman. */
+export function validateFeedUrl(raw) {
+  if (typeof raw !== "string" || !raw.trim()) return null;
+  let url;
+  try {
+    url = new URL(raw.trim());
+  } catch {
+    return null;
+  }
+  if (url.username || url.password || url.search || url.hash) return null; // tanpa kredensial/parameter di URL
+  const secure = url.protocol === "https:";
+  const local = url.protocol === "http:" && LOOPBACK.has(url.hostname);
+  if (!secure && !local) return null; // http hanya untuk uji lokal
+  return url.href.endsWith("/") ? url.href : `${url.href}/`;
+}
+
+/** Lingkungan lebih diutamakan daripada berkas pengaturan. */
+export function resolveFeedUrl({ env = {}, settings = {} } = {}) {
+  return validateFeedUrl(env.WORKS_UPDATE_FEED) ?? validateFeedUrl(settings.updateFeedUrl);
+}
+
+export const CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;
+
+/** Perbandingan versi numerik "a.b.c" (awalan/akhiran prarilis diabaikan). */
+export function isNewer(candidate, current) {
+  const parts = (value) => String(value).split("-")[0].split(".").map((piece) => Number.parseInt(piece, 10) || 0);
+  const a = parts(candidate);
+  const b = parts(current);
+  for (let index = 0; index < Math.max(a.length, b.length); index += 1) {
+    const difference = (a[index] ?? 0) - (b[index] ?? 0);
+    if (difference !== 0) return difference > 0;
+  }
+  return false;
+}
+
+/**
+ * @param {{
+ *   updater: { autoDownload: boolean, autoInstallOnAppQuit: boolean, allowDowngrade: boolean, setFeedURL: (o: object) => void,
+ *              checkForUpdates: () => Promise<{ updateInfo?: { version: string } } | null>, downloadUpdate: () => Promise<unknown> },
+ *   feedUrl: string | null,
+ *   currentVersion: string,
+ *   ask: (o: { message: string, detail: string, buttons: string[] }) => Promise<number>,
+ *   inform: (o: { message: string, detail: string }) => Promise<void>,
+ *   requestQuit: () => Promise<unknown>,
+ *   log?: (line: string) => void,
+ * }} options
+ */
+export function createUpdateController({ updater, feedUrl, currentVersion, ask, inform, requestQuit, log = () => {} }) {
+  let busy = false;
+  if (feedUrl) {
+    updater.autoDownload = false; // selalu bertanya dulu
+    updater.autoInstallOnAppQuit = false;
+    updater.allowDowngrade = false;
+    updater.setFeedURL({ provider: "generic", url: feedUrl });
+  }
+
+  /** @param {{ manual?: boolean }} [options] */
+  async function check({ manual = false } = {}) {
+    if (!feedUrl) {
+      if (manual) await inform({ message: "Updates are not set up", detail: "This copy of Works has no update source. Install new versions from the installer you were given." });
+      return "unconfigured";
+    }
+    if (busy) return "busy";
+    busy = true;
+    try {
+      const result = await updater.checkForUpdates();
+      const version = result?.updateInfo?.version;
+      if (!version || !isNewer(version, currentVersion)) {
+        if (manual) await inform({ message: "Works is up to date", detail: `You have version ${currentVersion}.` });
+        return "current";
+      }
+      const choice = await ask({ message: `Works ${version} is available`, detail: `You have ${currentVersion}. Download the update now? Your data stays where it is.`, buttons: ["Download", "Later"] });
+      if (choice !== 0) return "declined";
+      await updater.downloadUpdate();
+      const restart = await ask({ message: `Works ${version} is ready`, detail: "Restart now to install it? Running tasks are checked before Works closes.", buttons: ["Restart and install", "Install when I quit"] });
+      updater.autoInstallOnAppQuit = true; // pada Quit berikutnya installer jalan
+      if (restart === 0) await requestQuit();
+      return "downloaded";
+    } catch (error) {
+      log(`update check failed: ${error?.message ?? error}`);
+      if (manual) await inform({ message: "Could not check for updates", detail: String(error?.message ?? error).slice(0, 300) });
+      return "error";
+    } finally {
+      busy = false;
+    }
+  }
+
+  return { check, enabled: Boolean(feedUrl) };
+}

@@ -15,6 +15,7 @@ import { notificationText, watchNotifications } from "./notifications.mjs";
 import { applySettingsPatch, loadSettings, loadState, saveSettings, saveState, startupStatus } from "./settings.mjs";
 import { mimeFor, resolveStaticPath, responseHeaders } from "./static-files.mjs";
 import { trayMenuTemplate } from "./tray-menu.mjs";
+import { CHECK_INTERVAL_MS, createUpdateController, resolveFeedUrl } from "./updates.mjs";
 
 const SCHEME = "app";
 const HOST = "works";
@@ -342,9 +343,38 @@ function refreshTray() {
         onOpen: () => showWindow(),
         onClose: () => state.window?.close(),
         onQuit: () => void requestQuit(),
+        onCheckUpdates: app.isPackaged ? () => void state.updates?.check({ manual: true }) : undefined,
       }),
     ),
   );
+}
+
+function logLine(line) {
+  try {
+    appendFileSync(join(logsDir(), "desktop.log"), `${new Date().toISOString()} ${line}
+`);
+  } catch {
+    // log hanya bantuan diagnosis
+  }
+}
+
+/** Pembaruan (D10): hanya aplikasi terpasang; sumbernya dari WORKS_UPDATE_FEED atau desktop-settings.json, tidak dari renderer. */
+async function setupUpdates() {
+  if (!app.isPackaged) return;
+  const { default: electronUpdater } = await import("electron-updater");
+  const box = (options) => dialog.showMessageBox(state.window ?? undefined, { type: "info", noLink: true, defaultId: 0, cancelId: options.buttons?.length ? options.buttons.length - 1 : 0, ...options });
+  state.updates = createUpdateController({
+    updater: electronUpdater.autoUpdater,
+    feedUrl: resolveFeedUrl({ env: process.env, settings: state.settings }),
+    currentVersion: app.getVersion(),
+    ask: async (options) => (await box(options)).response,
+    inform: async (options) => void (await box({ ...options, buttons: ["OK"] })),
+    requestQuit: () => requestQuit(),
+    log: (line) => logLine(line),
+  });
+  if (!state.updates.enabled) return;
+  setTimeout(() => void state.updates.check(), 30_000).unref();
+  setInterval(() => void state.updates.check(), CHECK_INTERVAL_MS).unref();
 }
 
 function buildTray() {
@@ -392,6 +422,7 @@ function registerIpc() {
     return shell.openPath(target);
   });
   ipcMain.handle("desktop:test-notification", (event) => (assertTrusted(event), osNotify("Works", "Notifications are working.", "#/settings?section=desktop")));
+  ipcMain.handle("desktop:check-updates", async (event) => (assertTrusted(event), state.updates ? state.updates.check({ manual: true }) : "unavailable"));
   ipcMain.handle("desktop:restart-backend", async (event) => (assertTrusted(event), restartBackend()));
 }
 
@@ -440,5 +471,6 @@ if (!app.requestSingleInstanceLock()) {
     startNotifier();
     startKeepAwake();
     await loadUi();
+    void setupUpdates().then(() => refreshTray()).catch((error) => logLine(`update setup failed: ${error?.message ?? error}`));
   });
 }

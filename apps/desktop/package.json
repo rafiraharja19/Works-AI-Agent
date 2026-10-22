@@ -13,10 +13,14 @@
     "stage": "node scripts/stage-app.mjs",
     "test:packaged": "node test/packaged-smoke.mjs",
     "dist": "electron-builder --win --publish never",
-    "test:installed": "node test/installed-smoke.mjs"
+    "test:installed": "node test/installed-smoke.mjs",
+    "test:update-feed": "node test/update-feed-smoke.mjs"
   },
   "devDependencies": {
     "electron": "44.9.2",
     "electron-builder": "^26.15.3"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.9"
   }
 }
