@@ -1,10 +1,11 @@
 # Pembaruan aplikasi (Fase 12, D10)
 
-Works memeriksa pembaruan hanya bila **pemilik menetapkan sumbernya**. Tanpa sumber, pembaruan mati dan tidak ada koneksi apa pun yang dibuat.
+Works memeriksa pembaruan dari satu sumber milik pemilik: bawaan `https://updates.test48957390457093.sbs/` (sejak 1.1.1; di 1.1.0 sumber harus ditetapkan sendiri).
+Untuk mematikan sepenuhnya, isi `WORKS_UPDATE_FEED=off` (atau `"updateFeedUrl": "off"`): tidak ada koneksi apa pun yang dibuat.
 Tidak pernah mengunduh atau memasang diam-diam: selalu muncul dialog "Works X is available — Download / Later", lalu "Restart and install /
 Install when I quit". Data (`%APPDATA%\Works`) tidak tersentuh oleh installer.
 
-## Menetapkan sumber
+## Mengganti atau mematikan sumber
 Sumber = folder **HTTPS** berisi tiga berkas hasil `npm run dist` (di `apps/desktop/dist-installer/`): `latest.yml`, `Works-Setup-<versi>.exe`,
 dan `Works-Setup-<versi>.exe.blockmap`. Letakkan di tempat yang bisa dibaca aplikasi (server pribadi, penyimpanan objek, atau halaman statis).
 Pilih salah satu cara menetapkan alamatnya (lingkungan menang):
@@ -35,9 +36,9 @@ pada HTTPS ke sumber yang Anda tetapkan serta hash SHA-512 di `latest.yml`. Jang
 Bucket `works-updates` (APAC) di akun Cloudflare pemilik; alamat publik bawaan `https://pub-8f2a8cf8c6fd45dda5668d2f3e1e8c5f.r2.dev`. Unggah dengan
 `node scripts/publish-update.mjs --bucket works-updates --url <alamat-publik>` (butuh `npx wrangler login` sekali; installer dan blockmap diunggah dulu,
 `latest.yml` terakhir, lalu diverifikasi dari alamat publik).
-**Catatan jaringan:** dari jaringan Telkomsel pemilik, domain bersama `*.r2.dev`, `*.workers.dev`, dan `*.pages.dev` tidak bisa diakses (sertifikat milik halaman blokir
-operator). Pembaruan otomatis dari `r2.dev` karena itu gagal di jaringan tersebut. Perbaikan yang benar: domain sendiri yang dikelola Cloudflare, lalu
-Custom Domain pada bucket (mis. `updates.<domain>`); atau sumber lain yang terjangkau. Selama `WORKS_UPDATE_FEED` tidak diisi, aplikasi tidak menghubungi siapa pun.
+**Alamat yang dipakai:** Custom Domain `updates.test48957390457093.sbs` pada bucket `works-updates` (zona Cloudflare milik pemilik). Domain bersama
+`*.r2.dev`, `*.workers.dev`, dan `*.pages.dev` TIDAK dipakai karena tidak bisa diakses dari jaringan Telkomsel pemilik (sertifikat milik halaman blokir operator);
+domain sendiri terjangkau dan bersertifikat valid (diuji dengan curl dan Node, 2026-10-22).
 
 ## Menerbitkan versi baru
 1. Naikkan `version` di `apps/desktop/package.json`, bangun (`npm run build` di `apps/ui`, `npm run bundle:python`, `npm run dist`).

@@ -1,12 +1,16 @@
 /**
  * Pembaruan aplikasi (Fase 12, D10). Sumber pembaruan adalah folder HTTPS berisi `latest.yml` dan installer (format electron-updater, penyedia
- * "generic"). Tidak ada sumber bawaan: pembaruan mati sampai pemilik mengisi `WORKS_UPDATE_FEED` (lingkungan) atau `updateFeedUrl` di
- * `desktop-settings.json`. Renderer TIDAK boleh mengubahnya (lihat applySettingsPatch): sumber pembaruan yang bisa diganti dari halaman
+ * "generic"). Sumber bawaan = domain pemilik (`DEFAULT_FEED_URL`); dapat diganti lewat `WORKS_UPDATE_FEED` (lingkungan) atau `updateFeedUrl` di
+ * `desktop-settings.json`, dan dimatikan dengan nilai `off`. Renderer TIDAK boleh mengubahnya (lihat applySettingsPatch): sumber pembaruan yang bisa diganti dari halaman
  * sama dengan jalan masuk menjalankan kode sembarang. Tanpa tanda tangan kode, keaslian hanya bersandar pada HTTPS ke sumber itu.
  * Tidak pernah mengunduh atau memasang diam-diam: selalu bertanya dulu.
  */
 
 const LOOPBACK = new Set(["127.0.0.1", "localhost", "[::1]"]);
+
+/** Sumber bawaan (milik pemilik, Cloudflare R2 lewat domain sendiri). `off` di WORKS_UPDATE_FEED atau updateFeedUrl mematikan pembaruan. */
+export const DEFAULT_FEED_URL = "https://updates.test48957390457093.sbs/";
+const isOff = (value) => typeof value === "string" && value.trim().toLowerCase() === "off";
 
 /** @returns {string | null} URL sumber yang sah (berakhir "/"), atau null bila kosong/tidak aman. */
 export function validateFeedUrl(raw) {
@@ -24,9 +28,13 @@ export function validateFeedUrl(raw) {
   return url.href.endsWith("/") ? url.href : `${url.href}/`;
 }
 
-/** Lingkungan lebih diutamakan daripada berkas pengaturan. */
+/** Urutan: lingkungan, berkas pengaturan, lalu sumber bawaan. Nilai "off" (di mana pun lebih dulu) mematikan; nilai tidak aman dilewati. */
 export function resolveFeedUrl({ env = {}, settings = {} } = {}) {
-  return validateFeedUrl(env.WORKS_UPDATE_FEED) ?? validateFeedUrl(settings.updateFeedUrl);
+  if (isOff(env.WORKS_UPDATE_FEED)) return null;
+  const fromEnv = validateFeedUrl(env.WORKS_UPDATE_FEED);
+  if (fromEnv) return fromEnv;
+  if (isOff(settings.updateFeedUrl)) return null;
+  return validateFeedUrl(settings.updateFeedUrl) ?? DEFAULT_FEED_URL;
 }
 
 export const CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;
