@@ -241,7 +241,7 @@ function quitApp() {
 }
 
 /** Quit: bila ada tugas berjalan, tanya dulu; "Stop tasks and quit" menghentikan tugas lewat backend lalu keluar. */
-async function requestQuit() {
+async function requestQuit({ install = false } = {}) {
   if (state.quitting) return;
   let running = [];
   try {
@@ -255,6 +255,7 @@ async function requestQuit() {
     if (response !== 0) return; // Cancel
     await Promise.allSettled(running.map((task) => backendFetch(`/api/tasks/${encodeURIComponent(task.id)}/stop`, { method: "POST" })));
   }
+  state.installUpdateOnQuit = install && Boolean(state.updates); // "Restart and install": setelah backend berhenti, pasang pembaruan
   quitApp();
 }
 
@@ -358,6 +359,15 @@ function logLine(line) {
   }
 }
 
+/** Kemajuan unduhan pembaruan: bilah tugas di jendela, petunjuk tray, dan satu notifikasi OS di awal dan akhir (dialog saja terasa mati). */
+function showUpdateStatus({ phase, percent, version }) {
+  const progress = phase === "downloading" ? Math.max(0, Math.min(100, percent ?? 0)) / 100 : -1;
+  state.window?.setProgressBar(progress);
+  state.tray?.setToolTip(phase === "downloading" ? `Works - downloading update ${Math.round(progress * 100)}%` : "Works");
+  if (phase === "downloading" && percent === 0 && version) osNotify("Works", `Downloading Works ${version}…`, "#/settings?section=desktop");
+  if (phase === "ready" && version) osNotify("Works", `Works ${version} is ready to install.`, "#/settings?section=desktop");
+}
+
 /** Pembaruan (D10): hanya aplikasi terpasang; sumbernya dari WORKS_UPDATE_FEED atau desktop-settings.json, tidak dari renderer. */
 async function setupUpdates() {
   if (!app.isPackaged) return;
@@ -369,9 +379,11 @@ async function setupUpdates() {
     currentVersion: app.getVersion(),
     ask: async (options) => (await box(options)).response,
     inform: async (options) => void (await box({ ...options, buttons: ["OK"] })),
-    requestQuit: () => requestQuit(),
+    requestQuit: (options) => requestQuit(options),
+    onStatus: showUpdateStatus,
     log: (line) => logLine(line),
   });
+  electronUpdater.autoUpdater.logger = { info: (m) => logLine(`updater: ${m}`), warn: (m) => logLine(`updater warn: ${m}`), error: (m) => logLine(`updater error: ${m}`), debug: () => {} };
   if (!state.updates.enabled) return;
   setTimeout(() => void state.updates.check(), 30_000).unref();
   setInterval(() => void state.updates.check(), CHECK_INTERVAL_MS).unref();
@@ -447,7 +459,16 @@ if (!app.requestSingleInstanceLock()) {
       state.backendStopped = true;
       stopNotifier();
       state.tray?.destroy();
-      void state.backend.stop().finally(() => app.quit());
+      void state.backend.stop().finally(() => {
+        if (!state.installUpdateOnQuit) return app.quit();
+        try {
+          state.updates.installNow();
+        } catch (error) {
+          logLine(`update install failed: ${error?.message ?? error}`);
+          app.quit();
+        }
+        setTimeout(() => app.quit(), 8000).unref(); // jaring pengaman bila updater tidak menutup aplikasi
+      });
     }
   });
   // Jendela hanya benar-benar tertutup saat Quit (X dicegat di atas): aplikasi selesai.
