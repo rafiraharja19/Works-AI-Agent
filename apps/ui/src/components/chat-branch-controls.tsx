@@ -7,6 +7,7 @@ import { ChatBubble } from "./chat-markdown";
 import { IconButton } from "./icon-button";
 import { useI18n } from "@/lib/i18n";
 import { treeSiblings, type ConversationTree, type TreeNode } from "@/lib/chat/tree";
+import { clearEditNotice, useEditNotice } from "@/lib/edit-notice";
 
 const button =
   "inline-flex min-h-10 min-w-10 items-center justify-center gap-1 rounded-lg px-2 text-xs text-muted-foreground hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-40 disabled:cursor-not-allowed";
@@ -47,14 +48,39 @@ export function ChatBranchControls({
 }) {
   const { t } = useI18n();
   const [compare, setCompare] = useState(false);
+  const editedFrom = useEditNotice();
   const siblings = treeSiblings(tree, messageId);
   const index = siblings.findIndex((node) => node.id === messageId);
   if (index < 0 || siblings.length <= 1) return null;
   const version = t("bot.treeVersion", { n: index + 1, total: siblings.length });
+  // Catatan hanya di versi hasil suntingan: versi lamanya masih ada di sibling dan bukan versi yang sedang tampil.
+  const showEditNote =
+    siblings[index].role === "user" && editedFrom !== null && editedFrom !== messageId && siblings.some((node) => node.id === editedFrom);
   return (
     <div
       className={`flex flex-wrap items-center gap-1 ${siblings[index].role === "user" ? "justify-end" : ""}`}
     >
+      {showEditNote ? (
+        <div
+          role="status"
+          className="mb-1 flex w-full flex-wrap items-center justify-end gap-2 rounded-lg border border-border bg-secondary/50 px-3 py-2 text-xs text-foreground"
+        >
+          <span>{t("bot.treeEditedNote")}</span>
+          <button
+            type="button"
+            className={button}
+            disabled={disabled}
+            onClick={async () => {
+              if (await onSelect(editedFrom)) clearEditNotice();
+            }}
+          >
+            {t("bot.treeUndoEdit")}
+          </button>
+          <button type="button" className={button} onClick={clearEditNotice} aria-label={t("common.close")}>
+            ×
+          </button>
+        </div>
+      ) : null}
       <button
         type="button"
         className={button}

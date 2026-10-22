@@ -21,6 +21,11 @@ const en = {
   "bot.treePrevious": "Previous version",
   "bot.treeNext": "Next version",
   "bot.treeUse": "Use this version",
+  "bot.treeBranchBadge": "Branch",
+  "bot.treeBranchedFrom": "Branched from {title}.",
+  "bot.treeOpenOriginal": "Open original",
+  "bot.treeEditedNote": "Edited. The previous version is kept.",
+  "bot.treeUndoEdit": "Undo",
   "bot.treeCompareNote":
     "Compare answers or user messages. Choosing a version opens its branch and continuation.",
   "bot.treeLeft": "Left version",

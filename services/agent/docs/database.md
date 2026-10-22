@@ -30,6 +30,7 @@ Tidak ada Supabase, RLS, atau `user_id`: aplikasi dipakai satu orang. Dokumen da
 | `store/migrations/0015_registry.sql` | Fase 9.2: `registry_items`, `registry_versions` (satu aktif per nama), `judge_usage` (batas penilai) |
 | `store/migrations/0016_skill_authoring.sql` | Fase 9.5: `skill_requests` (permintaan agent ke supervisor), tabel `skill_deleted` (hapus lunak) |
 | `store/migrations/0017_tool_authoring.sql` | Fase 9.6a: kolom `skill_requests.item_kind` (skill atau tool) |
+| `store/migrations/0018_fork_origin.sql` | Fase 12 (D2): kolom `conversations.forked_from_id` dan `forked_from_title` (asal percakapan hasil fork) |
 | `store/migrate.py` | Runner migrasi bernomor: `schema.sql` = versi 1, lalu `store/migrations/NNNN_nama.sql` (NNNN >= 0002), masing-masing sekali dalam satu transaksi; `PRAGMA user_version` dan tabel `schema_migrations` mencatat versi. Skema lebih baru dari kode ditolak |
 | `store/db.py` | Satu koneksi bersama (RLock, `check_same_thread=False`, WAL, `foreign_keys=ON`), `transaction()` (`BEGIN IMMEDIATE`, bersarang bergabung), helper `rows/row/scalar/insert`, dekode kolom JSON/boolean otomatis |
 | `store/rpc.py` | Pengganti RPC Postgres sebagai fungsi Python bertransaksi (lihat di bawah) |
