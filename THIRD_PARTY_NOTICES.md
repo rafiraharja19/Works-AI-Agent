@@ -1,0 +1,149 @@
+# Pemberitahuan pihak ketiga
+
+Works memakai perangkat lunak sumber terbuka berikut. Daftar dibuat dari `services/agent/requirements.lock` (Python, seluruh dependensi terkunci)
+dan `dependencies` di `apps/ui/package.json` serta `apps/desktop/package.json` (npm, dependensi langsung). Tiap paket tetap tunduk pada
+lisensi dan hak cipta pemiliknya; teks lengkap ada di paket masing-masing (folder `*.dist-info/` atau `node_modules/<paket>/LICENSE`).
+Runtime bawaan installer: Python (PSF License), Electron (MIT, berikut Chromium dan lisensinya di `LICENSES.chromium.html`).
+
+Belum ada kode yang disalin dari proyek lain di luar daftar ini (lihat [docs/PROVENANCE.md](docs/PROVENANCE.md)).
+
+## Python (86 paket)
+
+| Paket | Versi | Lisensi |
+|---|---|---|
+| aiohappyeyeballs | 2.7.1 | Python Software Foundation License |
+| aiohttp | 3.14.4 | Apache-2.0 AND MIT |
+| aiosignal | 1.4.0 | Apache Software License |
+| annotated-doc | 0.0.5 | MIT |
+| annotated-types | 0.8.0 | MIT |
+| anyio | 4.15.1 | MIT |
+| arabic-reshaper | 3.0.1 | MIT |
+| asn1crypto | 1.5.1 | MIT License |
+| attrs | 26.1.0 | MIT |
+| beautifulsoup4 | 4.15.0 | MIT License |
+| certifi | 2026.7.22 | Mozilla Public License 2.0 (MPL 2.0) |
+| cffi | 2.1.1 | MIT-0 |
+| charset-normalizer | 3.5.2 | MIT |
+| click | 8.5.0 | BSD-3-Clause |
+| cryptography | 50.0.2 | Apache-2.0 OR BSD-3-Clause |
+| cssselect2 | 0.10.1 | BSD License |
+| distro | 1.9.0 | Apache Software License |
+| et-xmlfile | 2.0.0 | MIT License |
+| fastapi | 0.142.2 | MIT |
+| frozenlist | 1.8.0 | Apache-2.0 |
+| google-api-core | 2.41.0 | Apache Software License |
+| google-auth | 2.60.0 | Apache Software License |
+| google-genai | 2.28.0 | Apache-2.0 |
+| googleapis-common-protos | 1.75.5 | Apache-2.0 |
+| h11 | 0.16.0 | MIT License |
+| html5lib | 1.1 | MIT License |
+| htmldocx | 0.0.6 | MIT License |
+| httpcore | 1.0.9 | BSD-3-Clause |
+| httpcore2 | 2.15.1 | BSD-3-Clause |
+| httpx | 0.28.1 | BSD License |
+| httpx2 | 2.15.1 | BSD-3-Clause |
+| idna | 3.20 | BSD-3-Clause |
+| jsonschema | 4.26.0 | MIT |
+| jsonschema-specifications | 2025.9.1 | MIT |
+| lxml | 6.1.3 | BSD-3-Clause |
+| markdown | 3.10.3 | BSD-3-Clause |
+| mcp | 2.3.0 | MIT License |
+| mcp-types | 2.3.0 | MIT License |
+| multidict | 6.9.1 | Apache License 2.0 |
+| openpyxl | 3.1.5 | MIT License |
+| opentelemetry-api | 1.45.1 | Apache-2.0 |
+| oscrypto | 1.3.0 | MIT License |
+| pillow | 12.3.0 | MIT-CMU |
+| propcache | 0.5.4 | Apache-2.0 |
+| proto-plus | 1.29.0 | Apache Software License |
+| protobuf | 7.36.2 | 3-Clause BSD License |
+| pyasn1 | 0.6.4 | BSD-2-Clause |
+| pyasn1-modules | 0.4.2 | BSD License |
+| pycparser | 3.0 | BSD-3-Clause |
+| pydantic | 2.13.5 | MIT |
+| pydantic-core | 2.46.5 | MIT |
+| pyhanko | 0.37.0 | MIT |
+| pyhanko-certvalidator | 0.32.1 | MIT |
+| pyjwt | 2.15.1 | MIT |
+| pypdf | 6.19.0 | BSD-3-Clause |
+| python-bidi | 0.6.11 | GNU Library or Lesser General Public License (LGPL) |
+| python-docx | 1.2.0 | MIT License |
+| python-dotenv | 1.2.4 | BSD-3-Clause |
+| python-multipart | 0.0.32 | Apache-2.0 |
+| pywin32 | 312 | Python Software Foundation License |
+| pyyaml | 6.0.3 | MIT License |
+| referencing | 0.37.0 | MIT |
+| reportlab | 5.0.1 | BSD License |
+| requests | 2.34.2 | Apache Software License |
+| rpds-py | 2026.9.1 | MIT |
+| six | 1.17.0 | MIT License |
+| sniffio | 1.3.1 | MIT License, Apache Software License |
+| soupsieve | 2.10 | MIT |
+| sqlite-vec | 0.1.9 | MIT License, Apache License, Version 2.0 |
+| sse-starlette | 3.5.0 | BSD-3-Clause |
+| starlette | 1.7.0 | BSD-3-Clause |
+| svglib | 2.3.0 | LGPL-3.0-or-later |
+| tenacity | 9.1.4 | Apache Software License |
+| tinycss2 | 1.5.1 | BSD License |
+| truststore | 0.10.5 | MIT |
+| typing-extensions | 4.16.0 | PSF-2.0 |
+| typing-inspection | 0.4.4 | MIT |
+| tzdata | 2026.5 | Apache-2.0 |
+| tzlocal | 5.4.4 | MIT |
+| uritools | 6.1.3 | MIT |
+| urllib3 | 2.8.0 | MIT |
+| uvicorn | 0.54.0 | BSD-3-Clause |
+| webencodings | 0.6.1 | BSD License |
+| websockets | 15.0.1 | BSD License |
+| xhtml2pdf | 0.2.20 | Apache Software License |
+| yarl | 1.25.1 | Apache-2.0 |
+
+## npm (45 paket langsung)
+
+| Paket | Versi | Lisensi |
+|---|---|---|
+| @radix-ui/react-alert-dialog | 1.2.1 | MIT |
+| @radix-ui/react-dialog | 1.3.1 | MIT |
+| @radix-ui/react-dropdown-menu | 2.2.1 | MIT |
+| @radix-ui/react-popover | 1.3.1 | MIT |
+| @radix-ui/react-radio-group | 1.5.1 | MIT |
+| @radix-ui/react-slot | 1.5.0 | MIT |
+| @radix-ui/react-tooltip | 1.4.1 | MIT |
+| @tailwindcss/typography | 0.5.20 | MIT |
+| @tailwindcss/vite | 4.3.3 | MIT |
+| @tanstack/react-query | 5.104.5 | MIT |
+| @tanstack/react-router | 1.170.41 | MIT |
+| @tanstack/react-table | 8.21.3 | MIT |
+| @types/react-syntax-highlighter | 15.5.13 | MIT |
+| browser-image-compression | 2.0.2 | MIT |
+| class-variance-authority | 0.7.1 | Apache-2.0 |
+| clsx | 2.1.1 | MIT |
+| date-fns | 4.4.0 | MIT |
+| embla-carousel-react | 8.6.0 | MIT |
+| fflate | 0.8.3 | MIT |
+| framer-motion | 13.5.1 | MIT |
+| jszip | 3.10.2 | (MIT OR GPL-3.0-or-later) |
+| katex | 0.18.10 | MIT |
+| lucide-react | 0.575.0 | ISC |
+| mammoth | 1.13.0 | BSD-2-Clause |
+| mathjs | 15.2.0 | Apache-2.0 |
+| mermaid | 12.2.0 | MIT |
+| pdf-lib | 1.17.1 | MIT |
+| pdfjs-dist | 6.4.299 | Apache-2.0 |
+| pyodide | 314.0.7 | MPL-2.0 |
+| qrcode | 1.5.4 | MIT |
+| react | 19.3.1 | MIT |
+| react-dom | 19.3.1 | MIT |
+| react-markdown | 10.1.0 | MIT |
+| react-syntax-highlighter | 16.1.2 | MIT |
+| read-excel-file | 9.3.12 | MIT |
+| recharts | 2.15.4 | MIT |
+| rehype-katex | 7.0.1 | MIT |
+| remark-gfm | 4.0.1 | MIT |
+| remark-math | 6.0.0 | MIT |
+| remark-parse | 11.0.0 | MIT |
+| sonner | 2.0.8 | MIT |
+| tailwind-merge | 3.7.0 | MIT |
+| tailwindcss | 4.3.3 | MIT |
+| tw-animate-css | 1.4.0 | MIT |
+| unified | 11.0.5 | MIT |
