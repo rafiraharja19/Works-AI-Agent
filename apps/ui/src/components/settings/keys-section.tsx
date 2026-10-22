@@ -15,7 +15,11 @@ function SecretRow({ secret }: { secret: SecretStatus }) {
   const [value, setValue] = useState("");
   const [result, setResult] = useState<{ ok: boolean; detail: string } | null>(null);
   const { busy, run } = useAction();
-  const refresh = () => queryClient.invalidateQueries({ queryKey: ["secrets"] });
+  const refresh = () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: ["secrets"] }),
+      queryClient.invalidateQueries({ queryKey: ["setup-status"] }),
+    ]);
 
   const test = useMutation({ mutationFn: () => secretsApi.test(secret.name), onSuccess: setResult });
 
@@ -27,6 +31,9 @@ function SecretRow({ secret }: { secret: SecretStatus }) {
         {secret.stored && !secret.decryptable ? <Badge tone="bad">Cannot decrypt on this computer</Badge> : null}
         <span className="ml-auto font-mono text-xs text-muted-foreground">{secret.name}</span>
       </div>
+      {secret.name === "groq_api_key" ? (
+        <p className="text-xs text-muted-foreground">Groq is used only after you add it as a provider under Models.</p>
+      ) : null}
       <form
         className="flex flex-wrap gap-2"
         onSubmit={async (event) => {
