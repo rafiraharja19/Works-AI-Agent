@@ -1,0 +1,49 @@
+# Uji nyata Fase 12.2
+
+Satu-satunya catatan hasil uji nyata Fase 12. Setiap temuan ditriase dengan aturan di [PLAN.md](PLAN.md) (Fase 12): bug fitur yang ada → 12.3 (backend) atau 12.6 (UI); cocok dengan item terencana → sub-fase item itu; fitur baru atau perubahan desain → "tunda", diputuskan pemilik setelah Fase 12.
+
+Tanggal uji: 2026-10-22. Mesin: Windows 11, Docker 29.9.1, Node 24. Tidak ada kunci LLM (Gemini/Groq/Claude) dan tidak ada token bot Telegram di sesi Claude, jadi uji yang membutuhkannya ada di bagian "Dijalankan pemilik".
+
+## A. Dijalankan Claude (tanpa kunci)
+
+| # | Uji | Cara | Hasil |
+|---|---|---|---|
+| A1 | Plugin dengan server MCP sungguhan | `scripts/manual/live_plugin_mcp.py` (server resmi `@modelcontextprotocol/server-everything` lewat `npx`) | **Lulus 7/7**: masuk antrean dan belum aktif; server belum terdaftar sebelum persetujuan; terdaftar `approved` dengan `trust=ask`; tersambung; 22 tool terdaftar; `echo` mengembalikan "Echo: halo works"; dicabut dan server hilang. Catatan: mencabut plugin tanpa memutus server dulu gagal di Windows (folder terkunci proses server); jalur API (`DELETE /api/plugins/{nama}`) sudah memutus dulu |
+| A2 | Backup/restore baru dengan lampiran (backend nyata) | Backend nyata + `curl`: `POST /api/backups`, hapus lampiran, `POST /api/backups/{nama}/restore` | **Lulus**: ZIP berisi `works.db` dan `files/chat-uploads/uji.txt`; lampiran yang dihapus pulih (`files_restored: 1`); salinan pengaman `…-before-restore.zip` dibuat |
+| A3 | Walkthrough UI 17 layar terhadap backend nyata | Vite + backend, browser; lebar pane 578px dan 375px | Semua layar termuat tanpa galat JavaScript dan tanpa overflow halaman. Temuan T1–T5 di bawah |
+| A4 | Pengaman data (12.0) | Test otomatis + backend nyata | DB lebih baru → mode terkunci; backup pra-migrasi dibuat (lihat `test_migration_upgrade.py`) |
+| A5 | Installer NSIS bersih | `npm run dist` + `npm run test:installed` | Lihat bagian "Hasil installer" di bawah |
+
+## B. Dijalankan pemilik (butuh akun/perangkat/kunci)
+
+Tempel hasil (OK/GAGAL + catatan) di kolom kanan, lalu minta Claude menriase.
+
+| # | Uji | Langkah | Hasil pemilik |
+|---|---|---|---|
+| B1 | Telegram: token dan polling | Buat bot di @BotFather. `$env:TELEGRAM_BOT_TOKEN="…"` lalu `cd services/agent; .venv\Scripts\python.exe scripts/manual/live_telegram.py` | |
+| B2 | Telegram: pairing dan allowlist | Di aplikasi: Settings > API keys isi `telegram_bot_token`; Settings > Remote buat kode; kirim `/pair KODE` ke bot. Dari akun Telegram lain kirim pesan: harus **tidak dibalas** | |
+| B3 | Telegram: perintah dan persetujuan | Kirim pesan biasa, `/status`, `/tasks`, `/new`, `/stop` saat tugas jalan. Minta agent menulis file: tombol Approve/Deny muncul; cek Settings/Tasks > Audit log kanal `telegram`. Pastikan shell tidak jalan dari Telegram | |
+| B4 | Tailscale + HP | `tailscale serve --bg --https=443 http://127.0.0.1:8765`; Settings > Remote isi nama host tailnet, aktifkan, pindai QR dari HP; chat dari HP; cabut perangkat lalu coba lagi (harus ditolak); pastikan Funnel mati | |
+| B5 | UI di HP 375px | Dari HP (B4): chat, Tasks, Knowledge terbuka; nav tidak terpotong (diketahui terpotong, lihat T3) | |
+| B6 | Autostart `--hidden` setelah reboot | Settings > Desktop aktifkan autostart + start in tray; restart Windows; ikon tray muncul tanpa jendela, backend jalan | |
+| B7 | Tray dan notifikasi OS (visual) | Buat jadwal 1 menit (Tasks > Scheduled); notifikasi Windows muncul; klik membuka halaman yang benar; menu tray Open/Close window/Quit | |
+| B8 | Dialog Quit dengan tugas panjang | Mulai tugas panjang di chat, pilih Quit dari tray: dialog "N tasks are running" muncul; Cancel membiarkan jalan; Quit menghentikan tugas | |
+| B9 | Perilaku baru chat (keputusan) | Lihat T6: nyalakan `AI_CANARY_MODE=all`, bandingkan kualitas jawaban dengan bawaan | |
+| B10 | Pohon percakapan (UI lama) | Chat dengan kunci Gemini/Groq: edit pesan, regenerate, pindah cabang, fork. Catat apa yang janggal dan tampilan yang diinginkan | |
+| B11 | Subagent/jadwal/memori dengan LLM | Ulangi B2–B5 lama bila perlu (sudah lulus 2026-10-21) setelah perubahan 12.x | |
+| B12 | Rotasi kunci sebelum produksi | Putar (rotate) semua kunci/token yang pernah ditempel di chat sebelum produksi | |
+
+## C. Temuan dan triase
+
+| ID | Temuan | Jenis | Ditangani di |
+|---|---|---|---|
+| T1 | Settings > API keys menampilkan label berbahasa Indonesia dan jargon internal ("Token Claude Code untuk penilai Fase 9 (claude setup-token)", "Telegram bot (Fase 10)") | bug fitur yang ada | 12.4 |
+| T2 | Profil subagent bawaan ("Peringkas") berdeskripsi bahasa Indonesia | bug fitur yang ada | 12.4 |
+| T3 | Navigasi atas terpotong di 375px pada semua halaman (tautan melewati lebar layar; halaman memotong overflow) | bug fitur yang ada (terencana) | 12.6 |
+| T4 | Tanpa provider/kunci, halaman Chat tampil seperti siap pakai dan baru gagal saat kirim; halaman awal `#/` adalah Status teknis | terencana | 12.6 (wizard, `/` = chat) |
+| T5 | ESLint UI tidak bisa jalan (`eslint-plugin-prettier` tidak terpasang) sehingga `lint` tidak masuk `test:all` | bug fitur yang ada | tunda: perbaiki config atau hapus ESLint di 12.7 (keputusan kecil, bukan sub-fase baru) |
+| T6 | `AI_CANARY_MODE` bawaan `off`: SEMUA permintaan chat memakai perilaku legacy; quality gate, ringkasan percakapan, jendela konteks adaptif, ekstraksi berkas, memori akun, planner/outline dan protokol v2 mati per permintaan walau flag fiturnya `on`. Apakah perilaku baru dinyalakan bawaan butuh perbandingan kualitas nyata (B9) | keputusan pemilik | setelah B9; bukan sub-fase baru |
+| T7 | Mencabut plugin di Windows dengan server MCP masih hidup mengunci folder plugin; hanya terjadi bila `plugin_store.remove` dipanggil tanpa memutus server (API sudah benar) | catatan | tidak ada perubahan |
+
+## Hasil installer
+`npm run dist` menghasilkan `Works-Setup-0.1.0.exe` (±164 MB, tanpa tanda tangan kode). `npm run test:installed` **lulus 8/8**: instalasi senyap tanpa admin, resources python/agent/ui terpasang, backend dinyalakan Python bawaan dan siap, `/health` publik dan rute lain menolak tanpa token, data di folder data (bukan folder aplikasi), keluar aplikasi mematikan backend, uji asap PATH tanpa Python/Node, uninstall bersih. Dijalankan terhadap kode `main` setelah 12.0 dan 12.1 (pohon percakapan bawaan menyala).
