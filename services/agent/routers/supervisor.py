@@ -12,19 +12,30 @@ import skills_store
 import secret_store
 import tool_runtime
 from store import skill_requests
-from supervisor import judge_runner, limits, manifest as manifest_view, pipeline, registry, skill_worker, tool_store
+from supervisor import host as worker_host, judge_runner, limits, manifest as manifest_view, pipeline, registry, skill_worker, tool_store
 
 router = APIRouter()
-worker = skill_worker.SkillWorker()
+worker = skill_worker.SkillWorker()  # mode inline (test, atau WORKS_SUPERVISOR_MODE=inline)
+host = worker_host.WorkerHost()  # mode proses anak (bawaan untuk aplikasi nyata)
 
 
 def start_worker() -> None:
-    """Dipanggil lifespan: memproses permintaan skill dari agent di latar (tugas asyncio milik supervisor, bukan milik tugas agent)."""
-    worker.start()
+    """Dipanggil lifespan: memproses permintaan skill dari agent di latar, sebagai proses anak terpisah (supervisor/host.py) atau inline."""
+    if worker_host.process_mode():
+        host.start()
+    else:
+        worker.start()
 
 
 async def stop_worker() -> None:
+    await host.stop()
     await worker.stop()
+
+
+def worker_status() -> dict:
+    if worker_host.process_mode():
+        return host.status()
+    return {"mode": "inline", "running": worker.task is not None and not worker.task.done(), "pid": None, "restarts": 0, "failed": False}
 
 
 def prune_tool_versions(keep_inactive: int) -> dict:
@@ -40,6 +51,7 @@ async def supervisor_status() -> dict:
             "limits": limits.status(),
             "judge": {"image": judge_runner.IMAGE, "timeout_seconds": judge_runner.TIMEOUT_SECONDS, "max_budget_usd": judge_runner.MAX_BUDGET_USD},
             "registry": registry.list_all(),
+            "worker": worker_status(),
         }
 
     return await asyncio.to_thread(collect)
@@ -62,7 +74,11 @@ async def list_skill_requests(limit: int = 20) -> dict:
 
 @router.post("/api/supervisor/skill-requests/process")
 async def process_skill_request() -> dict:
-    """Proses satu permintaan sekarang (selain worker latar). Berguna bila pemilik ingin segera melihat hasilnya."""
+    """Proses antrean sekarang (selain polling worker latar). Mode proses anak: anak dibangunkan dan hasilnya dilihat di daftar permintaan
+    (`processed` null); mode inline: satu permintaan diproses di sini dan `processed` memuatnya."""
+    if worker_host.process_mode():
+        await asyncio.to_thread(host.nudge)
+        return {"processed": None, "queued": True}
     handled = await asyncio.to_thread(skill_worker.process_one)
     return {"processed": handled}
 

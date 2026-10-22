@@ -183,7 +183,7 @@ EXPECTED_OPERATIONS = [
 # Phase 282-FE2: pending-question GET; existing operations hash unchanged when excluded.
 # Phase 283-FE menambah discovery GET riset. Hash dibangkitkan ulang dari
 # main.app.openapi() dengan seluruh client layanan dimock pada gate offline.
-EXPECTED_CONTRACT_SHA256 = "970affda13d0858c22816d17e0846499f351e656beebd0230906c6afb374e253"  # Fase 12 (D10): + PATCH /api/memories/{id}, + OAuth server MCP;  # Fase 9.5: + skill-requests, restore; approve/reject pindah ke supervisor router
+EXPECTED_CONTRACT_SHA256 = "d7c2ddc7829f724cb9037a4748d0e0bebc5f7a82b0340dd82772deadd700c48b"  # Fase 12 (D10): + PATCH /api/memories/{id}, + OAuth server MCP, deskripsi proses worker;  # Fase 9.5: + skill-requests, restore; approve/reject pindah ke supervisor router
 # Urutan terdaftar = dari paling LUAR ke paling DALAM (RequestId paling luar sejak Phase 272; CORS tepat di dalamnya agar 413 tetap berheader CORS).
 EXPECTED_MIDDLEWARE = ["RequestIdMiddleware", "CORSMiddleware", "LocalAccessMiddleware", "DbNewerGuard", "BodySizeLimitMiddleware", "UploadSizeLimitMiddleware"]
 
