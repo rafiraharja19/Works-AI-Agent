@@ -35,6 +35,7 @@ tercatat di sini. Menambah/mengubah variabel → perbarui tabel ini (dan [deploy
 | `AGENT_RUN_KEEP_SECONDS` | `600` | Berapa lama tugas selesai tetap dapat diikuti dari memori (sesudahnya dari log di SQLite) |
 | `AGENT_TASK_RETENTION_DAYS` | `7` | Log tugas (`agent_tasks`/`agent_events`) yang lebih tua dibuang saat backend mulai |
 | `WORKS_EXEC_BACKEND` | `host` | Backend eksekusi shell: `host` atau `docker` (`executor.get_executor`) |
+| `WORKS_SUPERVISOR_MODE` | `process` | `process`: worker supervisor (gerbang, penilai, fixer) berjalan sebagai proses anak terpisah tanpa kunci penyedia dan tanpa token sesi backend (`supervisor/host.py`); `inline`: di proses backend seperti sebelum Fase 12. Database `:memory:` (test) selalu inline |
 | `WORKS_FIXER` | `on` | `off` mematikan putaran perbaikan otomatis kandidat tool oleh fixer Claude (supervisor, Fase 9.7); kandidat yang ditolak langsung dikembalikan ke agent |
 | `WORKS_TELEGRAM_EXEC` | mati | `on` mengizinkan perintah shell (dengan konfirmasi tombol) dari kanal Telegram |
 | `AGENT_MEMORY_TOOLS` | `on` | `off` mencabut tool `memory_search`/`memory_save` dari agent |

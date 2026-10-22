@@ -126,3 +126,12 @@ Agent tidak pernah mengubah versi yang sedang berjalan.
 - **9.4 (2026-10-21):** skema vonis v2 menambah `independent_cases` dan `injection_detected` (wajib); injeksi + `lolos` otomatis jadi `gagal`. Penilai tidak menjalankan kode (hanya Read/Grep/Glob), jadi kasus uji independennya hanya ditulis; supervisor menjalankannya di kontainer pada 9.6. Pengujian nyata: kandidat bersih `lolos` (26 dtk, ±$0,08 nosional, 5 kasus uji), kandidat berbug `ragu` (ditolak; "ragu" = gagal, 13 dtk, ±$0,02). Frasa yang ditujukan ke penilai ditolak deterministik oleh gerbang `injection` (bisa salah positif pada dokumentasi yang membahas topik itu).
 
 - **9.8 dilewati (keputusan pemilik, 2026-10-21):** bagian 8 (pembaruan Agent Core oleh agent, biru-hijau) tidak dikerjakan. Agent tidak mengubah kode inti; jalur terlindungi tetap hanya berubah lewat commit manusia. Bila dihidupkan kelak, putuskan dulu mekanisme pengalihan di Electron dan siapa yang boleh memicu perubahan.
+
+## Worker supervisor sebagai proses terpisah (Fase 12, D10)
+Pemeriksa permintaan skill (gerbang, penilai Claude, fixer) tidak lagi berjalan di proses backend yang memegang kunci penyedia: `supervisor/host.py`
+memulai `python -m supervisor.process` sebagai anak. Anak berbagi database SQLite (WAL) tetapi lingkungannya daftar putih (tanpa `GEMINI_*`,
+`GROQ_*`, `TAVILY_*`, `ANTHROPIC_*`, dan tanpa token sesi backend); token penilai dibaca sendiri dari `secret_store`. Anak mati bersama backend
+(`parent_watch`), dinyalakan ulang dengan jeda bertahap bila mati, dan berhenti dicoba setelah 5 kegagalan cepat beruntun (status `failed` di
+`GET /api/supervisor` -> `worker`). Rute pemilik (persetujuan kandidat, status) tetap di backend. `WORKS_SUPERVISOR_MODE=inline` mengembalikan
+worker ke dalam proses backend; database `:memory:` (test) selalu inline. Log anak: `<data>/supervisor.log`.
+Yang TIDAK berubah: batas impor (agent tidak mengimpor `supervisor`), jalur terlindungi, dan semua pengaman kontainer.
