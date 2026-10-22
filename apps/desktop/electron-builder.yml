@@ -46,4 +46,4 @@ nsis:
   deleteAppDataOnUninstall: false # data pengguna (works.db, files, backups) tidak ikut terhapus saat uninstall
   runAfterFinish: true
   artifactName: Works-Setup-${version}.${ext}
-  include: build/installer.nsh # pesan uninstall: letak data pengguna
+  include: installer/installer.nsh # pesan uninstall: letak data pengguna
