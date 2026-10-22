@@ -7,7 +7,7 @@ import { BackendProcess, BlockedError, RotatingLog, backendEnv, generateToken, f
 import { quitDialogOptions, restartDecision, runningTasks } from "../src/lifecycle.mjs";
 import { DEFAULT_SETTINGS, DEFAULT_STATE, applySettingsPatch, loadSettings, loadState, normalizeSettings, saveSettings, saveState, startupStatus } from "../src/settings.mjs";
 import { trayMenuTemplate } from "../src/tray-menu.mjs";
-import { createUpdateController, isNewer, resolveFeedUrl, validateFeedUrl } from "../src/updates.mjs";
+import { DEFAULT_FEED_URL, createUpdateController, isNewer, resolveFeedUrl, validateFeedUrl } from "../src/updates.mjs";
 import { buildCsp } from "../src/csp.mjs";
 import { notificationText, parseSse, watchNotifications } from "../src/notifications.mjs";
 import { mimeFor, resolveStaticPath, responseHeaders } from "../src/static-files.mjs";
@@ -248,14 +248,19 @@ test("RotatingLog: lewat batas ukuran saat berjalan memindahkan ke .1 dan terus 
 
 // --- pembaruan (D10) ---------------------------------------------------------------------------------------------------------------
 
-test("sumber pembaruan: hanya HTTPS (http hanya loopback), tanpa kredensial/parameter, bawaan kosong", () => {
+test("sumber pembaruan: hanya HTTPS (http hanya loopback), tanpa kredensial/parameter, bawaan = domain pemilik, dan bisa dimatikan", () => {
   assert.equal(validateFeedUrl("https://updates.example.com/works"), "https://updates.example.com/works/");
   assert.equal(validateFeedUrl("http://127.0.0.1:8099/feed/"), "http://127.0.0.1:8099/feed/");
   for (const bad of ["", "  ", "http://updates.example.com/", "ftp://x/", "https://user:pw@x.com/", "https://x.com/?token=1", "file:///C:/x/", "bukan url", 42, null, undefined]) {
     assert.equal(validateFeedUrl(bad), null, String(bad));
   }
   assert.equal(DEFAULT_SETTINGS.updateFeedUrl, "");
-  assert.equal(resolveFeedUrl({ env: {}, settings: {} }), null);
+  assert.match(DEFAULT_FEED_URL, /^https:\/\/updates\.test48957390457093\.sbs\/$/);
+  assert.equal(resolveFeedUrl({ env: {}, settings: {} }), DEFAULT_FEED_URL);
+  assert.equal(resolveFeedUrl({ env: { WORKS_UPDATE_FEED: "off" }, settings: { updateFeedUrl: "https://b.example/y/" } }), null); // off di lingkungan mematikan
+  assert.equal(resolveFeedUrl({ env: {}, settings: { updateFeedUrl: "OFF" } }), null);
+  assert.equal(resolveFeedUrl({ env: { WORKS_UPDATE_FEED: "ftp://x/" }, settings: {} }), DEFAULT_FEED_URL); // nilai tidak aman dilewati, bukan mematikan
+  assert.equal(normalizeSettings({ updateFeedUrl: "off" }).updateFeedUrl, "off");
   assert.equal(resolveFeedUrl({ env: { WORKS_UPDATE_FEED: "https://a.example/x" }, settings: { updateFeedUrl: "https://b.example/y/" } }), "https://a.example/x/"); // lingkungan menang
   assert.equal(resolveFeedUrl({ env: { WORKS_UPDATE_FEED: "http://evil.example/" }, settings: { updateFeedUrl: "https://b.example/y/" } }), "https://b.example/y/"); // yang tidak aman dilewati
 });

@@ -1,6 +1,6 @@
 // Mengunggah hasil `npm run dist` ke sumber pembaruan di Cloudflare R2 dan memverifikasinya dari alamat publik (docs/updates.md).
 //
-//   node scripts/publish-update.mjs --bucket works-updates --url https://pub-xxxx.r2.dev [--dry-run]
+//   node scripts/publish-update.mjs --bucket works-updates [--url https://updates.test48957390457093.sbs] [--dry-run]
 //
 // Prasyarat: `npx wrangler login` sekali (OAuth di browser; tidak ada kunci/token yang disimpan di repo). Urutan unggah: .exe dan .blockmap dulu,
 // `latest.yml` TERAKHIR, supaya klien tidak pernah melihat latest.yml yang menunjuk ke installer yang belum ada. Setelah itu `latest.yml` dibaca
@@ -16,10 +16,10 @@ const out = join(here, "..", "dist-installer");
 const args = process.argv.slice(2);
 const option = (name) => (args.includes(name) ? args[args.indexOf(name) + 1] : undefined);
 const bucket = option("--bucket");
-const publicUrl = (option("--url") ?? "").replace(/\/+$/, "");
+const publicUrl = (option("--url") ?? "https://updates.test48957390457093.sbs").replace(/\/+$/, "");
 const dryRun = args.includes("--dry-run");
 if (!bucket || !/^https:\/\//.test(publicUrl)) {
-  console.error("Pakai: node scripts/publish-update.mjs --bucket <nama> --url https://<alamat-publik> [--dry-run]");
+  console.error("Pakai: node scripts/publish-update.mjs --bucket <nama> [--url https://<alamat-publik>] [--dry-run]");
   process.exit(2);
 }
 

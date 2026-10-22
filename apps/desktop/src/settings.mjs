@@ -23,7 +23,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   notifyEvents: Object.freeze({ completed: true, failed: true, needs_approval: true, missed: false }),
   /** Izinkan gambar dari web di jawaban (dapat menyelundupkan data lewat URL; lihat csp.mjs). */
   allowRemoteImages: false,
-  /** Sumber pembaruan (HTTPS). Hanya dari berkas ini atau WORKS_UPDATE_FEED; renderer tidak boleh mengubahnya. Kosong = pembaruan mati. */
+  /** Sumber pembaruan (HTTPS). Hanya dari berkas ini atau WORKS_UPDATE_FEED; renderer tidak boleh mengubahnya. Kosong = sumber bawaan; "off" = pembaruan mati. */
   updateFeedUrl: "",
 });
 
@@ -36,7 +36,7 @@ export function normalizeSettings(raw) {
   const settings = { ...DEFAULT_SETTINGS, notifyEvents: { ...DEFAULT_SETTINGS.notifyEvents } };
   if (!raw || typeof raw !== "object") return settings;
   for (const key of BOOLEAN_KEYS) if (typeof raw[key] === "boolean") settings[key] = raw[key];
-  settings.updateFeedUrl = validateFeedUrl(raw.updateFeedUrl) ?? "";
+  settings.updateFeedUrl = typeof raw.updateFeedUrl === "string" && raw.updateFeedUrl.trim().toLowerCase() === "off" ? "off" : (validateFeedUrl(raw.updateFeedUrl) ?? "");
   if (raw.notifyEvents && typeof raw.notifyEvents === "object") {
     for (const event of NOTIFY_EVENTS) if (typeof raw.notifyEvents[event] === "boolean") settings.notifyEvents[event] = raw.notifyEvents[event];
   }
