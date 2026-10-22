@@ -7,6 +7,7 @@ import { BackendProcess, BlockedError, RotatingLog, backendEnv, generateToken, f
 import { quitDialogOptions, restartDecision, runningTasks } from "../src/lifecycle.mjs";
 import { DEFAULT_SETTINGS, DEFAULT_STATE, applySettingsPatch, loadSettings, loadState, normalizeSettings, saveSettings, saveState, startupStatus } from "../src/settings.mjs";
 import { trayMenuTemplate } from "../src/tray-menu.mjs";
+import { createUpdateController, isNewer, resolveFeedUrl, validateFeedUrl } from "../src/updates.mjs";
 import { buildCsp } from "../src/csp.mjs";
 import { notificationText, parseSse, watchNotifications } from "../src/notifications.mjs";
 import { mimeFor, resolveStaticPath, responseHeaders } from "../src/static-files.mjs";
@@ -243,4 +244,140 @@ test("RotatingLog: lewat batas ukuran saat berjalan memindahkan ke .1 dan terus 
   assert.match(current, /baris-11/);
   assert.match(previous, /baris-/);
   assert.ok(!existsSync(`${path}.2`), "hanya satu salinan lama");
+});
+
+// --- pembaruan (D10) ---------------------------------------------------------------------------------------------------------------
+
+test("sumber pembaruan: hanya HTTPS (http hanya loopback), tanpa kredensial/parameter, bawaan kosong", () => {
+  assert.equal(validateFeedUrl("https://updates.example.com/works"), "https://updates.example.com/works/");
+  assert.equal(validateFeedUrl("http://127.0.0.1:8099/feed/"), "http://127.0.0.1:8099/feed/");
+  for (const bad of ["", "  ", "http://updates.example.com/", "ftp://x/", "https://user:pw@x.com/", "https://x.com/?token=1", "file:///C:/x/", "bukan url", 42, null, undefined]) {
+    assert.equal(validateFeedUrl(bad), null, String(bad));
+  }
+  assert.equal(DEFAULT_SETTINGS.updateFeedUrl, "");
+  assert.equal(resolveFeedUrl({ env: {}, settings: {} }), null);
+  assert.equal(resolveFeedUrl({ env: { WORKS_UPDATE_FEED: "https://a.example/x" }, settings: { updateFeedUrl: "https://b.example/y/" } }), "https://a.example/x/"); // lingkungan menang
+  assert.equal(resolveFeedUrl({ env: { WORKS_UPDATE_FEED: "http://evil.example/" }, settings: { updateFeedUrl: "https://b.example/y/" } }), "https://b.example/y/"); // yang tidak aman dilewati
+});
+
+test("sumber pembaruan tidak bisa diubah dari renderer, dan berkas yang rusak dinormalkan", () => {
+  assert.throws(() => applySettingsPatch(DEFAULT_SETTINGS, { updateFeedUrl: "https://evil.example/" }), /tidak valid/);
+  assert.equal(normalizeSettings({ updateFeedUrl: "http://evil.example/" }).updateFeedUrl, "");
+  assert.equal(normalizeSettings({ updateFeedUrl: "https://ok.example/w" }).updateFeedUrl, "https://ok.example/w/");
+  const kept = applySettingsPatch(normalizeSettings({ updateFeedUrl: "https://ok.example/w" }), { autostart: true });
+  assert.equal(kept.updateFeedUrl, "https://ok.example/w/"); // perubahan lain tidak menghapusnya
+});
+
+test("isNewer membandingkan versi numerik", () => {
+  assert.ok(isNewer("1.0.1", "1.0.0"));
+  assert.ok(isNewer("1.10.0", "1.9.9"));
+  assert.ok(isNewer("2.0", "1.9.9"));
+  assert.ok(!isNewer("1.0.0", "1.0.0"));
+  assert.ok(!isNewer("0.9.9", "1.0.0"));
+});
+
+function fakeUpdater({ version = "1.1.0", fail = false } = {}) {
+  const calls = [];
+  return {
+    calls,
+    autoDownload: true,
+    autoInstallOnAppQuit: true,
+    allowDowngrade: true,
+    setFeedURL: (options) => calls.push(["feed", options]),
+    checkForUpdates: async () => {
+      calls.push(["check"]);
+      if (fail) throw new Error("jaringan putus");
+      return version ? { updateInfo: { version } } : null;
+    },
+    downloadUpdate: async () => calls.push(["download"]),
+  };
+}
+
+function controller({ updater, feedUrl = "https://u.example/w/", answers = [0, 0] } = {}) {
+  const asked = [];
+  const informed = [];
+  const quits = [];
+  const queue = [...answers];
+  const api = createUpdateController({
+    updater,
+    feedUrl,
+    currentVersion: "1.0.0",
+    ask: async (options) => (asked.push(options), queue.shift() ?? 1),
+    inform: async (options) => void informed.push(options),
+    requestQuit: async () => void quits.push(true),
+  });
+  return { api, asked, informed, quits };
+}
+
+test("pembaruan: tanpa sumber tidak melakukan apa pun diam-diam, dan memberi tahu bila diminta manual", async () => {
+  const updater = fakeUpdater();
+  const { api, informed } = controller({ updater, feedUrl: null });
+  assert.equal(api.enabled, false);
+  assert.equal(await api.check(), "unconfigured");
+  assert.equal(informed.length, 0);
+  assert.equal(await api.check({ manual: true }), "unconfigured");
+  assert.match(informed[0].message, /not set up/);
+  assert.deepEqual(updater.calls, []); // tidak menghubungi siapa pun
+});
+
+test("pembaruan: sumber dipasang aman (tanpa unduh otomatis) dan versi sama tidak mengganggu", async () => {
+  const updater = fakeUpdater({ version: "1.0.0" });
+  const { api, asked, informed } = controller({ updater });
+  assert.deepEqual(updater.calls[0], ["feed", { provider: "generic", url: "https://u.example/w/" }]);
+  assert.equal(updater.autoDownload, false);
+  assert.equal(updater.autoInstallOnAppQuit, false);
+  assert.equal(updater.allowDowngrade, false);
+  assert.equal(await api.check(), "current");
+  assert.equal(asked.length, 0);
+  assert.equal(informed.length, 0); // pemeriksaan otomatis diam bila sudah terbaru
+  assert.equal(await api.check({ manual: true }), "current");
+  assert.match(informed[0].message, /up to date/);
+});
+
+test("pembaruan: selalu bertanya dulu; menolak berarti tidak mengunduh", async () => {
+  const updater = fakeUpdater();
+  const { api, asked } = controller({ updater, answers: [1] });
+  assert.equal(await api.check(), "declined");
+  assert.match(asked[0].message, /1\.1\.0 is available/);
+  assert.ok(!updater.calls.some(([name]) => name === "download"));
+});
+
+test("pembaruan: unduh lalu mulai ulang lewat requestQuit (yang memeriksa tugas berjalan)", async () => {
+  const updater = fakeUpdater();
+  const { api, quits } = controller({ updater, answers: [0, 0] });
+  assert.equal(await api.check(), "downloaded");
+  assert.ok(updater.calls.some(([name]) => name === "download"));
+  assert.equal(updater.autoInstallOnAppQuit, true);
+  assert.equal(quits.length, 1);
+});
+
+test("pembaruan: pilih 'Install when I quit' tidak menutup aplikasi", async () => {
+  const updater = fakeUpdater();
+  const { api, quits } = controller({ updater, answers: [0, 1] });
+  assert.equal(await api.check(), "downloaded");
+  assert.equal(updater.autoInstallOnAppQuit, true);
+  assert.equal(quits.length, 0);
+});
+
+test("pembaruan: galat jaringan diam saat otomatis, dilaporkan saat manual, dan tidak menumpuk pemeriksaan", async () => {
+  const updater = fakeUpdater({ fail: true });
+  const { api, informed } = controller({ updater });
+  assert.equal(await api.check(), "error");
+  assert.equal(informed.length, 0);
+  assert.equal(await api.check({ manual: true }), "error");
+  assert.match(informed[0].message, /Could not check/);
+  let release;
+  const slow = fakeUpdater();
+  slow.checkForUpdates = () => new Promise((resolve) => (release = () => resolve(null)));
+  const second = controller({ updater: slow });
+  const first = second.api.check();
+  assert.equal(await second.api.check(), "busy");
+  release();
+  assert.equal(await first, "current");
+});
+
+test("menu tray memuat 'Check for updates…' hanya bila disediakan", () => {
+  const labels = (options) => trayMenuTemplate({ windowVisible: true, onOpen() {}, onClose() {}, onQuit() {}, ...options }).map((item) => item.label).filter(Boolean);
+  assert.deepEqual(labels({}), ["Open Works", "Close window", "Quit"]);
+  assert.deepEqual(labels({ onCheckUpdates() {} }), ["Open Works", "Close window", "Check for updates…", "Quit"]);
 });
