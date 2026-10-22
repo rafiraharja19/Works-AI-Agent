@@ -28,8 +28,8 @@ Tempel hasil (OK/GAGAL + catatan) di kolom kanan, lalu minta Claude menriase.
 | B6 | Autostart `--hidden` setelah reboot | Settings > Desktop aktifkan autostart + start in tray; restart Windows; ikon tray muncul tanpa jendela, backend jalan | |
 | B7 | Tray dan notifikasi OS (visual) | Buat jadwal 1 menit (Tasks > Scheduled); notifikasi Windows muncul; klik membuka halaman yang benar; menu tray Open/Close window/Quit | |
 | B8 | Dialog Quit dengan tugas panjang | Mulai tugas panjang di chat, pilih Quit dari tray: dialog "N tasks are running" muncul; Cancel membiarkan jalan; Quit menghentikan tugas | |
-| B9 | Perilaku baru chat (keputusan) | Lihat T6: nyalakan `AI_CANARY_MODE=all`, bandingkan kualitas jawaban dengan bawaan | |
-| B10 | Pohon percakapan (UI lama) | Chat dengan kunci Gemini/Groq: edit pesan, regenerate, pindah cabang, fork. Catat apa yang janggal dan tampilan yang diinginkan | |
+| B9 | Perilaku baru chat (keputusan) | Lihat T6: nyalakan `AI_CANARY_MODE=all`, bandingkan kualitas jawaban dengan bawaan | Dijalankan Claude 2026-10-22 (Gemini `gemini-3.1-flash-lite`, salinan data pemilik): satu prompt faktual yang sama pada `off` (2 dtk) dan `all` (4 dtk): keduanya 4 tahap, jawaban setara dan ringkas. Pada satu giliran sederhana TIDAK ada beda terlihat; manfaat `all` (ringkasan, konteks adaptif, ekstraksi berkas, memori akun) baru tampak pada percakapan panjang atau berkas lampiran, belum diuji. **Keputusan tetap di pemilik**; tanpa bukti keunggulan, bawaan `off` aman |
+| B10 | Pohon percakapan (UI lama) | Chat dengan kunci Gemini/Groq: edit pesan, regenerate, pindah cabang, fork. Catat apa yang janggal dan tampilan yang diinginkan | Fungsi diuji Claude (browser, backend nyata): regenerate membuat Version 2/2, panah Previous/Next pindah cabang, Compare versions ada; Edit message membuat cabang baru (teks "previous version and continuation are preserved") dan jawaban mengikuti suntingan; fork membuat percakapan "Branch of …". Temuan T11. **Selera tampilan tetap keputusan pemilik** |
 | B11 | Subagent/jadwal/memori dengan LLM | Ulangi B2–B5 lama bila perlu (sudah lulus 2026-10-21) setelah perubahan 12.x | |
 | B12 | Rotasi kunci sebelum produksi | Putar (rotate) semua kunci/token yang pernah ditempel di chat sebelum produksi | |
 
@@ -47,6 +47,24 @@ Tempel hasil (OK/GAGAL + catatan) di kolom kanan, lalu minta Claude menriase.
 | T8 | Rel riwayat chat (`fixed left-0 w-12`) menutupi sisi kiri konten chat dan banner di layar 375px (terlihat saat memeriksa secara visual, bukan lewat ukuran overflow) | bug fitur yang ada | 12.6 (selesai: konten diberi `pl-12` saat rel tampil) |
 | T9 | Hasil "Test" kunci di wizard/Settings menampilkan teks Indonesia ("Penyedia membalas 400") | bug fitur yang ada | 12.6 (selesai; teks `routers/secrets.py` bahasa Inggris) |
 | T10 | 4 skrip lama `apps/ui/scripts` (diagram producer, outline producer, chat-foundation, drawing diagram stage) menguji kode hidup tetapi harapannya tertinggal sejak migrasi lokal | utang uji | tunda: perbarui atau hapus (dilewati eksplisit di `legacy-scripts.test.ts`); 5 skrip yang menguji kode terhapus sudah dihapus |
+| T11 | Judul percakapan hasil fork berbahasa Indonesia ("Cabang dari …") dan galat konflik percakapan berbahasa Indonesia, terlewat di 12.4 | bug fitur yang ada | diperbaiki (teks Inggris) |
+| T12 | Gemini `flash-lite` sesekali `ServerError` sementara; jawaban tertunda ±25 dtk oleh retry (kode kita benar, penyedia yang lambat) | catatan | tidak ada perubahan |
+
+## D. Daftar perbaikan (dikerjakan SETELAH uji B1–B12 selesai)
+Dikumpulkan selama uji; belum dikerjakan. Setelah uji selesai, pemilik memilih mana yang masuk dan Claude mengerjakannya per aturan triase (bug fitur yang ada langsung; fitur baru/perubahan desain menunggu keputusan). Tambahkan temuan B1–B8 dan B11–B12 di sini juga.
+
+| # | Poin | Jenis | Asal |
+|---|---|---|---|
+| D1 | Keputusan `AI_CANARY_MODE`: pada satu giliran sederhana `off` dan `all` setara; bandingkan pada percakapan panjang dan berkas lampiran sebelum memutuskan | keputusan pemilik | B9 |
+| D2 | Tampilan pohon percakapan (versi, cabang, fork) menurut selera pemilik; fungsi sudah teruji | desain | B10 |
+| D3 | Saat Gemini `ServerError`, jawaban tertunda ±25 dtk oleh retry tanpa pemberitahuan di UI; pertimbangkan teks "provider busy, retrying" atau fallback ke provider lain lebih cepat | peningkatan | T12 |
+| D4 | Banner setup tidak hilang di halaman yang sama setelah kunci disimpan dari Settings (hanya hilang setelah pindah halaman/muat ulang) karena penyimpanan kunci tidak memvalidasi ulang query `setup-status` | bug kecil | B10 |
+| D5 | Periksa: `GET /api/setup/status` hanya melaporkan `gemini` sebagai provider berkunci padahal `groq_api_key` tersimpan di DB; pastikan Groq dihitung atau memang tidak terdekripsi | periksa | B10 |
+| D6 | `test_conversation_tree.py` (dan mungkin test lain) gagal bila dijalankan sendiri dengan `unittest` (403) karena butuh lingkungan `run_offline_tests.py`; dokumentasikan atau buat mandiri | utang uji | B10 |
+| D7 | Pesan uninstall (lokasi data) belum dilihat langsung; verifikasi manual saat uninstall nyata | verifikasi | 12.7 |
+| D8 | Tailscale belum terpasang di mesin pemilik (prasyarat B4/B5) | prasyarat | B4 |
+| D9 | Rotasi semua kunci uji sebelum produksi | wajib | B12 |
+| D10 | Ditunda resmi: supervisor sebagai proses terpisah; auto-update + tanda tangan kode; Playwright MCP; OAuth MCP jarak jauh; pencarian semantik skill; edit memori; unggah berkas Gemini/gambar/TTS netral; 4 skrip UI lama (T10); config ESLint (T5) | tunda | PLAN.md |
 
 ## Hasil installer
 `npm run dist` menghasilkan `Works-Setup-1.0.0.exe` (±164 MB, tanpa tanda tangan kode, ikon `.ico`, bundel Python dipasang dengan `--require-hashes`). `npm run test:installed` **lulus 8/8**: instalasi senyap tanpa admin, resources python/agent/ui terpasang, backend dinyalakan Python bawaan dan siap, `/health` publik dan rute lain menolak tanpa token, data di folder data (bukan folder aplikasi), keluar aplikasi mematikan backend, uji asap PATH tanpa Python/Node, uninstall bersih. Dijalankan ulang untuk rilis 1.0.0 (2026-10-22) terhadap kode setelah 12.6.

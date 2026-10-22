@@ -168,7 +168,7 @@ Bentuk frame SSE dan urutannya: [architecture.md](architecture.md) dan [response
 - `DELETE /api/conversations/{conversation_id}/side-chat` menghapus pin dan mengembalikan `{deleted: true}`.
 - `POST /api/chat/stream` juga menerima form `side_chat_of=<conversation_id>`, `side_anchor=<assistant_message_id>`, `side_history` (JSON `[{role,text}]`, maks 20 giliran) untuk Side Chat /btw (Phase 303): giliran tanpa penulisan apa pun (pesan, status, memori, chip, catatan Explain), konteks = percakapan sampai anchor + riwayat side chat, tool hanya `web_search` dan kalkulator, tanpa artifact/perbaikan kapabilitas/gambar. Pertanyaan tentang file/artifact main chat dijawab tanpa memanggil model dan menambah frame `{"type":"side_chat_redirect","question"}` sebelum `done`. Tidak boleh bersama `regenerate_of`/`edit_of` (`400 side_chat_unsupported`).
 - Frame SSE `explain_notes` (Phase 302): `{type, message_id, notes:[{id, block_index, anchor_quote, kind, title, body}]}` dikirim setelah `done` bila ada catatan.
-- `POST /api/conversations/{conversation_id}/fork` body sama membuat percakapan berjudul `Cabang dari <judul>` dari jalur akar menuju pesan target.
+- `POST /api/conversations/{conversation_id}/fork` body sama membuat percakapan berjudul `Branch of <judul>` dari jalur akar menuju pesan target.
 
 **Format galat (Fase 12.4):** semua galat HTTP berbentuk `{"detail": {"code": "...", "message": "..."}}`. `code` adalah pengenal stabil (huruf kecil/garis bawah; `http_<status>` untuk galat umum tanpa kode khusus), `message` kalimat bahasa Inggris untuk pengguna. Galat validasi request (422) memakai `code: validation_error` dengan daftar `errors`. Lihat `api_errors.py`.
 
