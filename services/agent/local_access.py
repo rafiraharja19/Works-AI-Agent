@@ -17,7 +17,7 @@ import os
 
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-OPEN_PATHS = frozenset({"/health"})
+OPEN_PATHS = frozenset({"/health", "/api/mcp/oauth/callback"})  # callback OAuth: dibuka browser tanpa token; hanya diterima bila `state` cocok (routers/admin.py)
 LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "[::1]"})
 
 

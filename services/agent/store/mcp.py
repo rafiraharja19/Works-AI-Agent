@@ -21,6 +21,7 @@ def add_server(
     url: Optional[str] = None,
     env_refs: Optional[dict[str, str]] = None,
     trust: str = "ask",
+    auth: str = "none",
 ) -> dict[str, Any]:
     """Daftarkan server dengan status ``pending`` (belum dijalankan sampai pengguna menyetujui)."""
     if not _ID.match(server_id or ""):
@@ -29,6 +30,13 @@ def add_server(
         raise ValueError("transport must be 'stdio' or 'http'")
     if trust not in ("read", "ask"):
         raise ValueError("trust must be 'read' or 'ask'")
+    if auth not in ("none", "oauth"):
+        raise ValueError("auth must be 'none' or 'oauth'")
+    if auth == "oauth":
+        if transport != "http":
+            raise ValueError("OAuth is only for http servers")
+        if not (url or "").startswith("https://") and not re.match(r"^http://(127\.0\.0\.1|localhost|\[::1\])(:\d+)?(/|$)", url or ""):
+            raise ValueError("an OAuth server needs an https url (http only for localhost)")
     if transport == "stdio" and not (command or "").strip():
         raise ValueError("a stdio server needs a command")
     if transport == "http" and not (url or "").startswith(("http://", "https://")):
@@ -47,6 +55,7 @@ def add_server(
             "url": url if transport == "http" else None,
             "env_refs": json.dumps(env_refs or {}),
             "trust": trust,
+            "auth": auth,
         },
     )
     return get(server_id)  # type: ignore[return-value]
