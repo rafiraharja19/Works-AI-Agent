@@ -1,0 +1,6 @@
+{
+  "name": "playwright",
+  "version": "1.0.0",
+  "description": "Browser tool for the agent (Playwright MCP): open pages, read them as text, click, and fill forms. Needs Node.js (npx) and Microsoft Edge.",
+  "license": "Apache-2.0"
+}

@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "browser": {
+      "command": "npx.cmd",
+      "args": ["-y", "@playwright/mcp@0.0.83", "--browser", "msedge", "--headless", "--isolated"]
+    }
+  }
+}
