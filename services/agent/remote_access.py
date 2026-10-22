@@ -91,6 +91,15 @@ def csp(*, sandbox_frame: bool) -> str:
     return "; ".join(f"{name} {value}" for name, value in directives.items())
 
 
+def _source(scope: Scope, headers: dict[str, str]) -> str:
+    """Sumber permintaan untuk pembatas laju: entri TERAKHIR ``X-Forwarded-For`` (ditambahkan ``tailscale serve``; entri sebelumnya bisa
+    dipalsukan klien) bila ada, selain itu alamat klien soket. Dipotong dan disanitasi: dipakai sebagai kunci dictionary saja."""
+    forwarded = headers.get("x-forwarded-for", "").split(",")[-1].strip()
+    client = scope.get("client")
+    raw = forwarded or (client[0] if client else "local")
+    return "".join(ch for ch in raw if ch.isalnum() or ch in ".:-_")[:64] or "local"
+
+
 class RemoteGateway:
     """ASGI: autentikasi + daftar putih + penggantian identitas di depan aplikasi utama."""
 
@@ -157,17 +166,26 @@ class RemoteGateway:
         if not self.settings().get("remote_enabled"):
             await self._json(503, "remote_disabled", scope, receive, send)
             return
+        source = _source(scope, headers)
         if (method, path) == ("POST", "/api/remote/pair"):
-            await self._pair(scope, receive, send, headers)
+            await self._pair(scope, receive, send, headers, source)
             return
         if (method, path) in PUBLIC_API:
             await self._forward(scope, receive, send, device=None)
             return
+        if remote.token_limiter.locked(source):
+            await self._json(429, "too_many_attempts", scope, receive, send)
+            return
         scheme, _, supplied = headers.get("authorization", "").partition(" ")
         device = await asyncio.to_thread(remote.verify_token, supplied.strip()) if scheme.lower() == "bearer" else None
         if device is None:
+            remote.token_limiter.record(source)  # token salah/tanpa token dihitung per sumber
             await self._json(401, "device_token_required", scope, receive, send)
             return
+        if remote.request_limiter.locked(device["id"]):
+            await self._json(429, "rate_limited", scope, receive, send)
+            return
+        remote.request_limiter.record(device["id"])
         if not is_allowed(method, path):
             await asyncio.to_thread(self._audit_denied, method, path, device)
             await self._json(403, "not_available_remotely", scope, receive, send)
@@ -188,8 +206,8 @@ class RemoteGateway:
         except Exception:  # noqa: BLE001
             pass
 
-    async def _pair(self, scope: Scope, receive: Receive, send: Send, headers: dict[str, str]) -> None:
-        if remote.limiter.locked():
+    async def _pair(self, scope: Scope, receive: Receive, send: Send, headers: dict[str, str], source: str = "local") -> None:
+        if remote.limiter.locked() or remote.source_limiter.locked(source):
             await self._json(429, "too_many_attempts", scope, receive, send)
             return
         body = b""
@@ -207,7 +225,7 @@ class RemoteGateway:
         except (ValueError, AttributeError):
             await self._json(400, "invalid_body", scope, receive, send)
             return
-        device = await asyncio.to_thread(remote.redeem_device, code, name)
+        device = await asyncio.to_thread(remote.redeem_device, code, name, source)
         if device is None:  # pesan sama untuk kode salah, kedaluwarsa, terpakai, atau batas perangkat: tanpa petunjuk bagi penebak
             await self._json(401, "pairing_failed", scope, receive, send)
             return

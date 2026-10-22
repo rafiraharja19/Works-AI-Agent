@@ -220,7 +220,11 @@ class FixerRunner(jr.JudgeRunner):
                     result.error = "perbaikan ditolak supervisor: " + "; ".join(problems)[:300]
                     return result
                 kept = Path(tempfile.mkdtemp(prefix="works-fixed-"))
-                shutil.copytree(out_dir, kept, dirs_exist_ok=True, symlinks=False)
+                try:
+                    shutil.copytree(out_dir, kept, dirs_exist_ok=True, symlinks=False)
+                except BaseException:
+                    shutil.rmtree(kept, ignore_errors=True)  # jangan tinggalkan folder yatim bila penyalinan gagal
+                    raise
                 result.output_dir = kept
                 return result
         finally:

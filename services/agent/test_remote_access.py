@@ -38,8 +38,8 @@ class RemoteCase(unittest.TestCase):
     def setUp(self):
         db.reset(":memory:")
         self.addCleanup(db.close)
-        store.limiter.reset()
-        self.addCleanup(store.limiter.reset)
+        store.reset_limiters()
+        self.addCleanup(store.reset_limiters)
 
 
 class StoreTests(RemoteCase):
@@ -71,8 +71,16 @@ class StoreTests(RemoteCase):
         pairing = store.create_pairing("device")
         for _ in range(5):
             self.assertIsNone(store.redeem_device("salah-salah-salah", "x"))
-        self.assertTrue(store.limiter.locked())
+        self.assertTrue(store.source_limiter.locked("local"))
         self.assertIsNone(store.redeem_device(pairing["code"], "x"))  # kode benar pun ditolak selama terkunci
+
+    def test_one_source_locking_itself_does_not_lock_pairing_for_others(self):
+        pairing = store.create_pairing("device")
+        for _ in range(5):
+            self.assertIsNone(store.redeem_device("salah-salah-salah", "x", "100.64.0.9"))
+        self.assertTrue(store.source_limiter.locked("100.64.0.9"))
+        self.assertIsNone(store.redeem_device(pairing["code"], "x", "100.64.0.9"))
+        self.assertIsNotNone(store.redeem_device(pairing["code"], "pemilik", "100.64.0.1"))  # sumber lain tetap bisa memasangkan
 
     def test_revoked_and_expired_devices_are_rejected(self):
         device = store.redeem_device(store.create_pairing("device")["code"], "a")
@@ -218,6 +226,33 @@ class PairingChecks(GatewayCase):
         for _ in range(5):
             self.assertEqual(self.client.post("/api/remote/pair", json={"code": "tebakan-tebakan", "name": "x"}).status_code, 401)
         self.assertEqual(self.client.post("/api/remote/pair", json={"code": "tebakan-tebakan", "name": "x"}).status_code, 429)
+
+    def test_a_guessing_source_is_locked_but_another_source_still_pairs(self):
+        attacker = {"x-forwarded-for": "100.64.0.9"}
+        for _ in range(5):
+            self.assertEqual(self.client.post("/api/remote/pair", json={"code": "tebakan-tebakan", "name": "x"}, headers=attacker).status_code, 401)
+        self.assertEqual(self.client.post("/api/remote/pair", json={"code": "tebakan-tebakan", "name": "x"}, headers=attacker).status_code, 429)
+        owner = {"x-forwarded-for": "100.64.0.1"}
+        code = store.create_pairing("device")["code"]
+        self.assertEqual(self.client.post("/api/remote/pair", json={"code": code, "name": "HP"}, headers=owner).status_code, 200)
+
+    def test_forged_leading_forwarded_for_entries_do_not_pick_the_source(self):
+        # tailscale serve menambahkan alamat peer di AKHIR; entri depan dari klien tidak boleh dipakai sebagai kunci
+        for _ in range(5):
+            self.client.post("/api/remote/pair", json={"code": "tebakan-tebakan", "name": "x"}, headers={"x-forwarded-for": "1.2.3.4, 100.64.0.9"})
+        self.assertEqual(self.client.post("/api/remote/pair", json={"code": "tebakan-tebakan", "name": "x"}, headers={"x-forwarded-for": "5.6.7.8, 100.64.0.9"}).status_code, 429)
+
+    def test_bad_device_tokens_are_counted_per_source_and_the_good_device_is_unaffected(self):
+        bad = {"Authorization": "Bearer salah-salah-salah-salah", "x-forwarded-for": "100.64.0.9"}
+        for _ in range(10):
+            self.assertEqual(self.client.get("/api/tasks", headers=bad).status_code, 401)
+        self.assertEqual(self.client.get("/api/tasks", headers=bad).status_code, 429)
+        self.assertEqual(self.client.get("/api/tasks", headers={**self.auth, "x-forwarded-for": "100.64.0.1"}).status_code, 200)
+
+    def test_a_device_is_rate_limited_per_minute(self):
+        with mock.patch.object(store.request_limiter, "limit", 3):
+            codes = [self.client.get("/api/tasks", headers=self.auth).status_code for _ in range(5)]
+        self.assertEqual(codes, [200, 200, 200, 429, 429])
 
     def test_pair_endpoint_rejects_garbage_bodies(self):
         self.assertEqual(self.client.post("/api/remote/pair", content=b"{bukan json").status_code, 400)

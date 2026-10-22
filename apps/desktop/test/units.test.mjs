@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { BackendProcess, BlockedError, backendEnv, generateToken, findFreePort, resolveAgentDir, resolvePython } from "../src/backend.mjs";
+import { BackendProcess, BlockedError, RotatingLog, backendEnv, generateToken, findFreePort, resolveAgentDir, resolvePython } from "../src/backend.mjs";
 import { quitDialogOptions, restartDecision, runningTasks } from "../src/lifecycle.mjs";
 import { DEFAULT_SETTINGS, DEFAULT_STATE, applySettingsPatch, loadSettings, loadState, normalizeSettings, saveSettings, saveState, startupStatus } from "../src/settings.mjs";
 import { trayMenuTemplate } from "../src/tray-menu.mjs";
@@ -228,4 +228,19 @@ test("waitHealthy: backend yang terkunci (database lebih baru) gagal cepat denga
   await assert.rejects(backend.waitHealthy(5000, blocked), (error) => error instanceof BlockedError && /newer version of Works/.test(error.message));
   const healthy = async () => ({ ok: true, json: async () => ({ status: "healthy" }) });
   await backend.waitHealthy(5000, healthy);
+});
+
+test("RotatingLog: lewat batas ukuran saat berjalan memindahkan ke .1 dan terus menulis tanpa kehilangan baris baru", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "works-log-"));
+  const path = join(dir, "backend.log");
+  const log = new RotatingLog(path, 100);
+  for (let i = 0; i < 12; i += 1) log.write(`baris-${String(i).padStart(2, "0")}-${"x".repeat(20)}
+`);
+  await new Promise((resolve) => log.end(resolve));
+  const current = readFileSync(path, "utf8");
+  const previous = readFileSync(`${path}.1`, "utf8");
+  assert.ok(current.length <= 100 + 40, "berkas aktif tidak melewati batas jauh");
+  assert.match(current, /baris-11/);
+  assert.match(previous, /baris-/);
+  assert.ok(!existsSync(`${path}.2`), "hanya satu salinan lama");
 });

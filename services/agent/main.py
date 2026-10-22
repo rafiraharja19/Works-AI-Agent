@@ -46,6 +46,7 @@ from store import db as store_db
 from store import subagents as subagent_store
 from store.migrate import SchemaTooNew
 from store import tasks as task_store
+from store import retention as retention_store
 from store.maintenance import sweep_orphan_blobs
 from routers.admin import router as admin_router
 from routers.chat_actions import router as chat_actions_router
@@ -55,7 +56,8 @@ from routers.conversation_tree import router as conversation_tree_router
 from routers.conversations import router as conversations_router
 from routers.plugins import router as plugins_router
 from routers.providers import router as providers_router
-from routers.supervisor import router as supervisor_router, start_worker as start_supervisor_worker, stop_worker as stop_supervisor_worker
+from routers.retention import router as retention_router
+from routers.supervisor import prune_tool_versions, router as supervisor_router, start_worker as start_supervisor_worker, stop_worker as stop_supervisor_worker
 from routers.backups import router as backups_router
 from routers.budget import router as budget_router
 from routers.exports import router as exports_router
@@ -111,6 +113,15 @@ def io_pool_size() -> int:
 logger = logging.getLogger(__name__)
 
 
+RETENTION_INTERVAL_SECONDS = 86400
+
+
+async def _retention_loop() -> None:
+    while True:
+        await asyncio.sleep(RETENTION_INTERVAL_SECONDS)
+        await asyncio.to_thread(retention_store.run_all, prune_tool_versions)
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     """Kelola executor I/O dan penyapu aktif; tunggu pembatalan semuanya saat shutdown."""
@@ -124,6 +135,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.ai_status_sweeper = None
     mcp_connect: Optional[asyncio.Task] = None
     scheduler_task: Optional[asyncio.Task] = None
+    retention_task: Optional[asyncio.Task] = None
     parent_watcher = parent_watch.start_from_env()  # aplikasi desktop: keluar sendiri bila Electron mati mendadak
     app.state.db_blocked = None
 
@@ -154,6 +166,9 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         await asyncio.to_thread(secret_store.warm)
         await asyncio.to_thread(gemini_client.refresh_client)
         await asyncio.to_thread(task_store.purge_older_than, task_retention_days())
+        # Retensi data (Fase 12.3): sekali saat start, lalu setiap hari. Gagal tidak menghalangi start.
+        await asyncio.to_thread(retention_store.run_all, prune_tool_versions)
+        retention_task = asyncio.create_task(_retention_loop())
 
         # Server MCP yang sudah disetujui disambungkan di latar belakang (maks 30 dtk per server); gagal tidak menghalangi start.
         mcp_connect = asyncio.create_task(asyncio.to_thread(mcp_manager.manager.connect_approved))
@@ -191,6 +206,9 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         if scheduler_task is not None:
             scheduler_task.cancel()
             await asyncio.gather(scheduler_task, return_exceptions=True)
+        if retention_task is not None:
+            retention_task.cancel()
+            await asyncio.gather(retention_task, return_exceptions=True)
         await scheduler_module.scheduler.shutdown()
         await run_manager.shutdown()
         if mcp_connect is not None:
@@ -237,6 +255,7 @@ app.include_router(skills_router)
 app.include_router(remote_router)
 app.include_router(plugins_router)
 app.include_router(supervisor_router)
+app.include_router(retention_router)
 app.include_router(telegram_router)
 
 # Listener remote (Fase 10): menyala/mati mengikuti pengaturan; bind hanya 127.0.0.1 (lihat remote_access.py).

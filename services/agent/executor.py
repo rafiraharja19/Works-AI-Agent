@@ -12,9 +12,11 @@ Tool yang tidak tepercaya dan seluruh pipeline pengembangan mandiri (Fase 9) waj
 from __future__ import annotations
 
 import os
+import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import threading
 import uuid
 from abc import ABC, abstractmethod
@@ -160,7 +162,7 @@ def build_docker_argv(
     image: str = DEFAULT_IMAGE,
     network: bool = False,
     network_name: Optional[str] = None,
-    env: Optional[dict[str, str]] = None,
+    env_file: Optional[str] = None,
     mounts: Optional[Sequence[tuple[str, str, str]]] = None,
     writable: bool = False,
     memory: str = "512m",
@@ -178,8 +180,8 @@ def build_docker_argv(
         argv += ["--network", network_name]  # jaringan internal milik proxy allowlist (Fase 9.6c); hanya nama berawalan ``works-tool-`` lolos hardening_problems
     elif not network:
         argv += ["--network", "none"]
-    for key, value in (env or {}).items():
-        argv += ["-e", f"{key}={value}"]
+    if env_file:
+        argv += ["--env-file", env_file]  # nilai (bisa rahasia) lewat berkas sementara, bukan argv: argv terlihat proses lokal lain selama panggilan
     for host, container_path, mode in mounts or ():  # folder data tool (Fase 9.6e): hanya di bawah /mnt/, mode ro/rw
         argv += ["-v", f"{host}:{container_path}:{mode}"]
     return argv + [image, "sh", "-c", command]
@@ -195,9 +197,35 @@ def hardening_problems(argv: Sequence[str]) -> list[str]:
             target = argv[index + 1].rsplit(":", 2)[-2:-1]  # host:container:mode; host boleh memuat "C:" sehingga dipotong dari kanan
             if not target or not (target[0] == "/workspace" or target[0].startswith(EXTRA_MOUNT_ROOT)):
                 problems.append("mount di luar /workspace dan /mnt/")
+        if arg == "-e" and index + 1 < len(argv) and "=" in argv[index + 1]:
+            problems.append("nilai environment lewat -e (gunakan --env-file)")
         if arg == "--network" and index + 1 < len(argv) and argv[index + 1] != "none" and not argv[index + 1].startswith(TOOL_NETWORK_PREFIX):
             problems.append("jaringan tidak dimatikan")
     return problems
+
+
+_ENV_KEY = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
+
+
+def write_env_file(env: dict[str, str]) -> str:
+    """Tulis ``KEY=VALUE`` ke berkas sementara milik pengguna saja (0600) dan kembalikan path-nya; pemanggil WAJIB menghapusnya.
+
+    Format ``--env-file`` Docker satu baris per variabel, jadi nilai berbaris-baru atau NUL ditolak (bukan dipotong diam-diam).
+    """
+    lines = []
+    for key, value in env.items():
+        if not _ENV_KEY.match(key) or any(ch in str(value) for ch in (chr(10), chr(13), chr(0))):
+            raise ExecutorError(f"Nilai environment tidak valid untuk {key}.")
+        lines.append(f"{key}={value}")
+    handle, path = tempfile.mkstemp(prefix="works-env-", suffix=".env")
+    try:
+        os.chmod(path, 0o600)
+        with os.fdopen(handle, "w", encoding="utf-8", newline=chr(10)) as out:
+            out.write(chr(10).join(lines) + chr(10))
+    except BaseException:
+        os.unlink(path)
+        raise
+    return path
 
 
 class DockerExecutor(Executor):
@@ -214,17 +242,25 @@ class DockerExecutor(Executor):
     def run(self, command: str, cwd: Path, *, timeout: Optional[float] = None, max_output: int = MAX_OUTPUT_BYTES, writable: bool = True) -> ExecResult:
         limit = clamp_timeout(timeout)
         container = f"works-{uuid.uuid4().hex[:12]}"
-        argv = build_docker_argv(command, cwd, container=container, image=self.image, network=self.network, network_name=self.network_name, env=self.env, mounts=self.mounts, writable=writable)
-        problems = hardening_problems(argv)
-        if problems:  # tidak boleh terjadi; gagal tertutup bila konfigurasi dilonggarkan
-            raise ExecutorError("; ".join(problems))
+        env_file = write_env_file(self.env) if self.env else None
         try:
-            completed = self._runner(argv, limit)
-        except subprocess.TimeoutExpired:
-            self._runner(["docker", "kill", container], 15)
-            return ExecResult(exit_code=None, stdout="", stderr="Waktu habis.", timed_out=True, backend=self.name)
-        except FileNotFoundError as exc:
-            raise ExecutorError("Docker tidak ditemukan.") from exc
+            argv = build_docker_argv(command, cwd, container=container, image=self.image, network=self.network, network_name=self.network_name, env_file=env_file, mounts=self.mounts, writable=writable)
+            problems = hardening_problems(argv)
+            if problems:  # tidak boleh terjadi; gagal tertutup bila konfigurasi dilonggarkan
+                raise ExecutorError("; ".join(problems))
+            try:
+                completed = self._runner(argv, limit)
+            except subprocess.TimeoutExpired:
+                self._runner(["docker", "kill", container], 15)
+                return ExecResult(exit_code=None, stdout="", stderr="Waktu habis.", timed_out=True, backend=self.name)
+            except FileNotFoundError as exc:
+                raise ExecutorError("Docker tidak ditemukan.") from exc
+        finally:
+            if env_file:
+                try:
+                    os.unlink(env_file)
+                except OSError:
+                    pass
         stderr_text = (completed.stderr or b"").decode("utf-8", errors="replace")
         if completed.returncode == 125 or "Cannot connect to the Docker daemon" in stderr_text or "failed to connect to the docker API" in stderr_text:
             raise ExecutorError("Docker tidak berjalan.")

@@ -215,6 +215,18 @@ class JudgeStageTests(Base):
             pipeline.activate("kosong", 1, "tool")
         self.assertEqual(registry.agent_view(), [])
 
+    def test_judge_receives_the_supervisor_built_deps_lock_only_when_dependencies_exist(self):
+        folder = self.ready_candidate()
+        fake = FakeJudge(result("lolos", cases=3))
+        pipeline.judge_stage("note-tool", 1, folder, "tool", judge=fake, tester=FakeTester())
+        self.assertNotIn("deps.lock", fake.calls[0]["files"])
+        deps = folder.parent / "deps"
+        deps.mkdir(exist_ok=True)
+        (deps / "deps.lock").write_text("six==1.16.0 sha256=abc license=MIT", encoding="utf-8")
+        fake2 = FakeJudge(result("lolos", cases=3))
+        pipeline.judge_stage("note-tool", 1, folder, "tool", judge=fake2, tester=FakeTester())
+        self.assertIn("six==1.16.0", fake2.calls[0]["files"]["deps.lock"])
+
     def test_a_failed_gate_blocks_activation_even_after_the_judge_passed(self):
         folder = self.ready_candidate()
         pipeline.judge_stage("note-tool", 1, folder, "tool", judge=FakeJudge(result("lolos", cases=2)), tester=FakeTester())

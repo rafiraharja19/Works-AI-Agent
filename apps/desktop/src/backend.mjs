@@ -4,6 +4,7 @@ import { spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { EventEmitter } from "node:events";
 import { createWriteStream, existsSync, mkdirSync, renameSync, statSync } from "node:fs";
+import { Writable } from "node:stream";
 import net from "node:net";
 import { dirname, join } from "node:path";
 
@@ -59,6 +60,36 @@ export function backendEnv(base, { port, token, parentPid = process.pid }) {
   return env;
 }
 
+/** Log yang berputar SAAT berjalan: lewat `maxBytes` berkas dipindah ke `<nama>.1` (satu salinan lama) dan dibuka lagi, jadi sesi panjang tidak membesar tanpa batas. */
+export class RotatingLog extends Writable {
+  constructor(path, maxBytes = MAX_LOG_BYTES) {
+    super();
+    this.path = path;
+    this.maxBytes = maxBytes;
+    this.size = existsSync(path) ? statSync(path).size : 0;
+    this.stream = createWriteStream(path, { flags: "a" });
+  }
+
+  _write(chunk, _encoding, callback) {
+    if (this.size + chunk.length > this.maxBytes && this.size > 0) {
+      this.stream.end();
+      try {
+        renameSync(this.path, `${this.path}.1`);
+      } catch {
+        // tidak bisa dipindah (mis. terkunci): lanjut menulis ke berkas yang sama
+      }
+      this.stream = createWriteStream(this.path, { flags: "a" });
+      this.size = 0;
+    }
+    this.size += chunk.length;
+    this.stream.write(chunk, callback);
+  }
+
+  _final(callback) {
+    this.stream.end(callback);
+  }
+}
+
 function rotateLog(path) {
   try {
     if (statSync(path).size > MAX_LOG_BYTES) renameSync(path, `${path}.1`);
@@ -101,7 +132,7 @@ export class BackendProcess extends EventEmitter {
   start() {
     mkdirSync(dirname(this.logPath), { recursive: true });
     rotateLog(this.logPath);
-    const log = createWriteStream(this.logPath, { flags: "a" });
+    const log = new RotatingLog(this.logPath);
     log.write(`\n=== ${new Date().toISOString()} start backend ${this.python} di ${this.agentDir} (port ${this.port}) ===\n`);
     this.child = spawn(this.python, ["main.py"], { cwd: this.agentDir, env: this.env, windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
     log.write(`pid backend: ${this.child.pid}\n`);
