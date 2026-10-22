@@ -19,6 +19,8 @@ HP ─► tailscale serve (HTTPS, tailnet saja) ─► 127.0.0.1:WORKS_REMOTE_PO
 * Hanya ID pada daftar putih dan hanya di chat pribadi yang dilayani; ID lain tidak dibalas. Mendaftarkan ID: desktop membuat kode 8 karakter, pemilik mengirim `/pair KODE` ke bot.
 * Perintah: `/new`, `/stop`, `/status`, `/tasks`. Persetujuan (tulis file, dll.) lewat tombol inline, tercatat di `audit_log` dengan kanal `telegram`. Shell nonaktif untuk Telegram kecuali `WORKS_TELEGRAM_EXEC=1`. Pertanyaan yang tidak dapat diungkapkan tombol (pilihan ganda, isian) diarahkan ke desktop.
 * Hanya teks jawaban yang dikirim (maks 3 pesan); lampiran dan isi file tidak dikirim.
+* **Notifikasi jadwal (Fase 12.5):** pilih `Telegram` sebagai tujuan notifikasi tugas terjadwal; gateway mengirim ringkasannya ke semua ID yang diizinkan (dicek tiap 15 detik, notifikasi lebih tua dari 24 jam dilewati).
+* **Aksi staged (Fase 12.5):** bila agent mengusulkan perubahan (mis. buat/ubah/hapus pengingat), bot menampilkan ringkasannya dengan tombol Approve all / Reject all; keputusan dijalankan idempoten dan dicatat di `audit_log` dengan kanal `telegram`. Pesan yang tidak tersimpan (incognito) diarahkan ke aplikasi desktop.
 
 ## Keep-awake
 Selama akses jarak jauh atau Telegram aktif, aplikasi desktop mencegah laptop tidur (`powerSaveBlocker`), sehingga HP tetap terjangkau. Dimatikan bersama saklarnya.

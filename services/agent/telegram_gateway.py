@@ -17,6 +17,7 @@ import asyncio
 import json
 import logging
 import time
+from datetime import datetime, timezone
 from typing import Any, Awaitable, Callable, Optional
 
 import httpx
@@ -24,6 +25,7 @@ import httpx
 import secret_store
 from channels import CHANNEL_TELEGRAM, Principal, layer as default_layer
 from store import audit, remote
+from store import jobs as job_store
 from store import tasks as task_store
 
 logging.getLogger("httpx").setLevel(logging.WARNING)  # URL berisi token bot
@@ -33,6 +35,9 @@ logger = logging.getLogger(__name__)
 API_BASE = "https://api.telegram.org"
 TOKEN_SECRET = "telegram_bot_token"
 POLL_TIMEOUT_SECONDS = 25
+NOTIFICATION_INTERVAL_SECONDS = 15
+NOTIFICATION_MAX_AGE_SECONDS = 86400  # lebih lama dari ini dianggap basi: ditandai terkirim tanpa dikirim
+ACTION_PREVIEW_ITEMS = 5
 MAX_MESSAGE_CHARS = 3800
 MAX_MESSAGES_PER_ANSWER = 3
 UNKNOWN_AUDIT_INTERVAL_SECONDS = 600
@@ -249,6 +254,8 @@ class TelegramGateway:
         """Ikuti satu tugas sampai selesai: kirim jawaban, atau tombol persetujuan bila agent berhenti bertanya."""
         self.active[chat_id] = run
         text, question, status = "", None, None
+        actions: Optional[dict[str, Any]] = None
+        done: dict[str, Any] = {}
         try:
             buffer = ""
             async for chunk in self.layer.subscribe(run.id):
@@ -261,6 +268,12 @@ class TelegramGateway:
                         question = payload
                     elif kind == "task_status":
                         status = payload
+                    elif kind == "artifacts":
+                        for item in payload.get("artifacts") or []:
+                            if isinstance(item, dict) and item.get("type") == "action" and item.get("operations"):
+                                actions = item
+                    elif kind in ("done", "response_done"):
+                        done = payload
         finally:
             self.active.pop(chat_id, None)
         if question is not None:
@@ -270,6 +283,102 @@ class TelegramGateway:
         else:
             for part in split_text(text):
                 await self._send(chat_id, part)
+        if actions is not None and question is None:
+            await self._send_actions(chat_id, actions, done)
+
+    # --- aksi staged (buat/ubah/hapus pengingat) lewat tombol ------------------------------------------------------
+
+    async def _send_actions(self, chat_id: int, action: dict[str, Any], done: dict[str, Any]) -> None:
+        """Agent mengusulkan perubahan: tampilkan ringkasannya dengan tombol Approve all / Reject all. Tanpa id pesan tersimpan (mis. incognito)
+        keputusan tidak mungkin dicatat, jadi pengguna diarahkan ke aplikasi desktop."""
+        operations = [op for op in action.get("operations") or [] if isinstance(op, dict)]
+        message_id, conversation_id = done.get("message_id"), done.get("conversation_id")
+        lines = [f"- {str(op.get('summary') or op.get('kind') or 'change')[:120]}" for op in operations[:ACTION_PREVIEW_ITEMS]]
+        if len(operations) > ACTION_PREVIEW_ITEMS:
+            lines.append(f"(+{len(operations) - ACTION_PREVIEW_ITEMS} more)")
+        body = "The agent proposes:\n" + "\n".join(lines)
+        if not message_id or not conversation_id:
+            await self._send(chat_id, body + "\n\nApprove these in the desktop app.")
+            return
+        markup = {"inline_keyboard": [[{"text": "Approve all", "callback_data": f"x:{message_id}:y"}, {"text": "Reject all", "callback_data": f"x:{message_id}:n"}]]}
+        await self._send(chat_id, split_text(body)[0], markup=markup)
+
+    async def _handle_action_callback(self, chat_id: int, message: dict[str, Any], data: str) -> None:
+        from api_errors import detail_message
+        from conversations import get_owned_message
+        from fastapi import HTTPException
+        from routers.chat_actions import apply_action_decisions
+        from schemas import ActionDecision, ActionResponseRequest
+
+        parts = data.split(":")
+        if len(parts) != 3 or parts[2] not in ("y", "n"):
+            return
+        message_id, approve = parts[1], parts[2] == "y"
+        conversation_id = await asyncio.to_thread(remote.get_chat_conversation, chat_id)
+        if not conversation_id:
+            await self._send(chat_id, "That request is no longer open.")
+            return
+        try:
+            stored = await asyncio.to_thread(get_owned_message, conversation_id=conversation_id, message_id=message_id)
+        except HTTPException as exc:
+            await self._send(chat_id, detail_message(exc.detail))
+            return
+        artifact = next((item for item in (stored.get("artifacts") or []) if isinstance(item, dict) and item.get("type") == "action"), None)
+        operations = [op for op in (artifact or {}).get("operations", []) if isinstance(op, dict) and op.get("id")]
+        if not operations:
+            await self._send(chat_id, "That request is no longer open.")
+            return
+        await self._edit_buttons_away(chat_id, message.get("message_id"), "approved" if approve else "rejected")
+        request = ActionResponseRequest(
+            conversation_id=conversation_id,
+            message_id=message_id,
+            decisions=[ActionDecision(id=str(op["id"]), decision="approve" if approve else "reject") for op in operations],
+        )
+        await asyncio.to_thread(self._audit, "action", "approved" if approve else "denied", f"{len(operations)} aksi: {'disetujui' if approve else 'ditolak'} lewat tombol", conversation_id)
+        result = await asyncio.to_thread(apply_action_decisions, request, CHANNEL_TELEGRAM)
+        await self._send(chat_id, str(result.get("summary") or "Done."))
+
+    # --- notifikasi tugas terjadwal --------------------------------------------------------------------------------
+
+    async def deliver_notifications(self) -> int:
+        """Kirim notifikasi kanal ``telegram`` yang belum terkirim ke semua ID yang diizinkan. Yang basi (>24 jam) ditandai terkirim tanpa dikirim;
+        tanpa ID yang diizinkan atau bila semua pengiriman gagal, baris dibiarkan untuk dicoba lagi."""
+        rows = await asyncio.to_thread(job_store.list_undelivered, "telegram", 20)
+        if not rows:
+            return 0
+        allowed = await asyncio.to_thread(lambda: remote.get_settings()["telegram_allowed_ids"])
+        now = datetime.now(timezone.utc)
+        sent = 0
+        for row in rows:
+            try:
+                age = (now - datetime.fromisoformat(row["created_at"])).total_seconds()
+            except (TypeError, ValueError):
+                age = 0.0
+            if age > NOTIFICATION_MAX_AGE_SECONDS:
+                await asyncio.to_thread(job_store.mark_delivered, row["id"])
+                continue
+            text = split_text(f"{row['title']}\n{row['body']}".strip(), max_parts=1)[0]
+            delivered = False
+            for chat_id in allowed:
+                try:
+                    await self._send(chat_id, text)
+                    delivered = True
+                except TelegramError as exc:
+                    logger.warning("notifikasi Telegram gagal dikirim: %s", exc)
+            if delivered:
+                await asyncio.to_thread(job_store.mark_delivered, row["id"])
+                sent += 1
+        return sent
+
+    async def deliver_forever(self, stop: asyncio.Event) -> None:
+        while not stop.is_set():
+            try:
+                await self.deliver_notifications()
+            except asyncio.CancelledError:
+                raise
+            except Exception as exc:  # noqa: BLE001 - pengiriman notifikasi tidak boleh menghentikan gateway
+                logger.warning("pengiriman notifikasi Telegram gagal: %s", type(exc).__name__)
+            await _sleep_or_stop(stop, NOTIFICATION_INTERVAL_SECONDS)
 
     # --- persetujuan lewat tombol ----------------------------------------------------------------------------------
 
@@ -296,6 +405,10 @@ class TelegramGateway:
         if chat_id != sender:
             return
         await self.client.call("answerCallbackQuery", callback_query_id=callback.get("id"))
+        if data.startswith("x:"):
+            if chat_id not in self.active:
+                await self._handle_action_callback(chat_id, message, data)
+            return
         try:
             kind, pending_id, index_text = data.split(":")
             index = int(index_text)
@@ -339,6 +452,7 @@ class TelegramService:
         self.client_factory = client_factory
         self.gateway: Optional[TelegramGateway] = None
         self.task: Optional[asyncio.Task] = None
+        self.delivery_task: Optional[asyncio.Task] = None
         self.stop_event: Optional[asyncio.Event] = None
         self.error: Optional[str] = None
 
@@ -365,14 +479,16 @@ class TelegramService:
         self.gateway = TelegramGateway(self.client_factory(token))
         self.stop_event = asyncio.Event()
         self.task = asyncio.create_task(self.gateway.run_forever(self.stop_event))
+        self.delivery_task = asyncio.create_task(self.gateway.deliver_forever(self.stop_event))
 
     async def stop(self) -> None:
-        gateway, task, stop = self.gateway, self.task, self.stop_event
-        self.gateway = self.task = self.stop_event = None
+        gateway, task, delivery, stop = self.gateway, self.task, self.delivery_task, self.stop_event
+        self.gateway = self.task = self.delivery_task = self.stop_event = None
         if stop is not None:
             stop.set()
-        if task is not None:
-            task.cancel()
-            await asyncio.gather(task, return_exceptions=True)
+        for running in (task, delivery):
+            if running is not None:
+                running.cancel()
+        await asyncio.gather(*(t for t in (task, delivery) if t is not None), return_exceptions=True)
         if gateway is not None:
             await gateway.shutdown()
