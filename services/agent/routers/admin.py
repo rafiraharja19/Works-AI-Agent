@@ -5,13 +5,16 @@ dapat dilakukan pengguna lewat UI/API, bukan oleh model dan bukan lewat kanal ch
 """
 
 import asyncio
+import threading
 from typing import Literal, Optional
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, HTTPException, Query, Request
+from fastapi.responses import HTMLResponse
 from api_errors import api_error
 from pydantic import BaseModel, ConfigDict, Field
 
 import mcp_manager
+import mcp_oauth
 from store import audit
 from store import mcp as mcp_store
 
@@ -36,6 +39,7 @@ class McpServerRequest(BaseModel):
     url: Optional[str] = Field(default=None, max_length=2048)
     env_refs: dict[str, str] = Field(default_factory=dict)
     trust: Literal["read", "ask"] = "ask"
+    auth: Literal["none", "oauth"] = "none"
 
 
 @router.get("/api/permissions/folders")
@@ -71,7 +75,16 @@ async def get_audit(limit: int = Query(default=100, ge=1, le=500), tool: Optiona
 async def list_mcp_servers() -> dict:
     servers = await asyncio.to_thread(mcp_store.list_servers)
     runtime = {item["id"]: item for item in mcp_manager.manager.status()}
-    return {"servers": [{**server, "runtime": runtime.get(server["id"])} for server in servers]}
+    return {"servers": [{**server, "runtime": runtime.get(server["id"]), "oauth": _oauth_view(server)} for server in servers]}
+
+
+def _oauth_view(server: dict) -> Optional[dict]:
+    """Status masuk OAuth untuk UI (tanpa token). `authorization_url` hanya untuk tautan cadangan saat browser tidak terbuka sendiri."""
+    if server.get("auth") != "oauth":
+        return None
+    flow = mcp_oauth.current(server["id"])
+    waiting = flow is not None and not flow.expired and not flow.result.done()
+    return {"signed_in": mcp_oauth.has_tokens(server["id"]), "waiting": waiting, "authorization_url": flow.authorization_url if waiting else None}
 
 
 @router.post("/api/mcp/servers", status_code=201)
@@ -79,7 +92,7 @@ async def add_mcp_server(body: McpServerRequest) -> dict:
     """Daftarkan server (status ``pending``): belum dijalankan sampai disetujui lewat ``/approve``."""
     try:
         server = await asyncio.to_thread(
-            mcp_store.add_server, body.id, body.transport, command=body.command, args=body.args, cwd=body.cwd, url=body.url, env_refs=body.env_refs, trust=body.trust
+            mcp_store.add_server, body.id, body.transport, command=body.command, args=body.args, cwd=body.cwd, url=body.url, env_refs=body.env_refs, trust=body.trust, auth=body.auth
         )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from None
@@ -111,5 +124,59 @@ async def delete_mcp_server(server_id: str) -> dict:
     await asyncio.to_thread(mcp_manager.manager.disconnect, server_id)
     if not await asyncio.to_thread(mcp_store.delete, server_id):
         raise api_error(404, "mcp_server_not_found", "Server not found.")
+    await asyncio.to_thread(mcp_oauth.forget, server_id)
     await asyncio.to_thread(audit.record, f"mcp:{server_id}", "admin", "denied", summary="hapus server MCP", actor="user")
     return {"removed": True}
+
+
+@router.post("/api/mcp/servers/{server_id}/oauth/start")
+async def start_mcp_oauth(server_id: str, request: Request) -> dict:
+    """Mulai masuk (sign in) ke server MCP OAuth: membuka browser sistem; hasilnya dibaca lewat `GET /api/mcp/servers`."""
+    server = await asyncio.to_thread(mcp_store.get, server_id)
+    if server is None:
+        raise api_error(404, "mcp_server_not_found", "Server not found.")
+    if server.get("auth") != "oauth":
+        raise api_error(400, "mcp_not_oauth", "This server does not use OAuth.")
+    if server["status"] != "approved":
+        raise api_error(409, "mcp_not_approved", "Approve the server before signing in.")
+    try:
+        flow = mcp_oauth.begin(server_id)
+    except mcp_oauth.OAuthError as exc:
+        raise api_error(409, "mcp_oauth_waiting", str(exc)) from None
+    redirect_uri = str(request.base_url).rstrip("/") + mcp_oauth.CALLBACK_PATH
+
+    def run() -> None:
+        try:
+            mcp_manager.manager.connect(server_id, flow=flow, redirect_uri=redirect_uri)
+        finally:
+            mcp_oauth.finish(server_id)
+
+    threading.Thread(target=run, name=f"mcp-oauth-{server_id}", daemon=True).start()
+    await asyncio.to_thread(audit.record, f"mcp:{server_id}", "admin", "approved", summary="mulai masuk OAuth server MCP", actor="user")
+    return {"status": "started"}
+
+
+@router.delete("/api/mcp/servers/{server_id}/oauth")
+async def sign_out_mcp_oauth(server_id: str) -> dict:
+    """Keluar: putuskan server dan hapus token serta data klien OAuth-nya."""
+    if await asyncio.to_thread(mcp_store.get, server_id) is None:
+        raise api_error(404, "mcp_server_not_found", "Server not found.")
+    await asyncio.to_thread(mcp_manager.manager.disconnect, server_id)
+    await asyncio.to_thread(mcp_oauth.forget, server_id)
+    await asyncio.to_thread(mcp_oauth.finish, server_id)
+    await asyncio.to_thread(audit.record, f"mcp:{server_id}", "admin", "denied", summary="keluar dari OAuth server MCP", actor="user")
+    return {"signed_out": True}
+
+
+_PAGE = "<!doctype html><meta charset=utf-8><title>Works</title><body style=\"font-family:system-ui;margin:3rem\"><h1>{title}</h1><p>{text}</p></body>"
+
+
+@router.get("/api/mcp/oauth/callback", response_class=HTMLResponse)
+async def mcp_oauth_callback(code: Optional[str] = Query(default=None, max_length=4096), state: Optional[str] = Query(default=None, max_length=512), error: Optional[str] = Query(default=None, max_length=200)) -> HTMLResponse:
+    """Tujuan pengalihan browser setelah login. Terbuka tanpa token sesi (browser tidak punya), tetapi hanya diterima bila `state` cocok
+    dengan alur yang sedang menunggu; teks halaman statis (tidak memantulkan parameter apa pun)."""
+    headers = {"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"}
+    server_id = await asyncio.to_thread(mcp_oauth.deliver, code, state, error)
+    if server_id is None:
+        return HTMLResponse(_PAGE.format(title="Sign-in not recognized", text="Nothing is waiting for this sign-in. Start it again from Works."), status_code=400, headers=headers)
+    return HTMLResponse(_PAGE.format(title="Signed in", text="You can close this tab and return to Works."), headers=headers)

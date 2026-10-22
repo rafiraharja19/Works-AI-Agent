@@ -22,6 +22,15 @@ Append-only: trigger SQLite menolak `UPDATE` dan `DELETE`. Mencatat kanal, tugas
 | `HostExecutor` (default, `WORKS_EXEC_BACKEND=host`) | PowerShell di Windows, `sh` di tempat lain; timeout (default 60 dtk, maks 600) membunuh pohon proses; keluaran dipotong (64 KB); environment minimal tanpa kunci API/token; stdin ditutup |
 | `DockerExecutor` (`WORKS_EXEC_BACKEND=docker`) | `docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges --pids-limit --memory --cpus --user 1000:1000`; workspace di-mount `ro` kecuali diminta `rw`; argv diperiksa `hardening_problems` (tanpa `--privileged`, `docker.sock`, `--net=host`, `--cap-add`, `--device`) |
 
+## Server MCP jarak jauh dengan OAuth (Fase 12, D10)
+Server `http` bisa didaftarkan dengan `auth: "oauth"` (url wajib `https://`; `http://` hanya localhost). Setelah disetujui, tombol **Sign in** membuka browser sistem
+ke halaman login server (OAuth 2.1 + PKCE + pendaftaran klien dinamis, lewat SDK `mcp`); browser kembali ke `http://127.0.0.1:<port>/api/mcp/oauth/callback`.
+* Token dan data klien OAuth hanya di `secret_store` (terenkripsi); tidak ada di tabel, log, atau respons API. **Sign out** atau menghapus server menghapusnya.
+* Callback terbuka tanpa token sesi (browser tidak punya) tetapi hanya menerima `state` dari alur yang sedang menunggu (satu per server, 5 menit); halaman balasan statis.
+* Koneksi otomatis saat start tidak pernah membuka browser: tanpa token tersimpan server hanya berstatus "needs sign-in". Token yang sudah kedaluwarsa di-refresh senyap (kedaluwarsa mutlak disimpan agar bertahan lewat restart).
+* Alamat otorisasi harus https (http hanya loopback) dan tanpa kredensial di URL. Panggilan tool tetap lewat persetujuan (`trust=ask`).
+* Uji: `test_mcp_oauth.py` dengan server MCP palsu berproteksi OAuth (kerangka server OAuth SDK) di loopback.
+
 Status uji Docker: `DockerExecutor` diuji dengan runner palsu (argv, timeout -> `docker kill`, daemon mati -> `ExecutorError`).
 Spike nyata belum bisa dijalankan: Docker Desktop terpasang tetapi daemon (distro WSL `docker-desktop`) sedang berhenti. Jalankan Docker Desktop lalu
 `docker run --rm --network none python:3.12-slim echo ok` untuk memverifikasi.

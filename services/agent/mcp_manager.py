@@ -41,6 +41,47 @@ class _Connection:
     ready: Optional[asyncio.Event] = None
     stop: Optional[asyncio.Event] = None
     error: Optional[str] = None
+    flow: Any = None  # mcp_oauth.Flow saat masuk interaktif (satu-satunya keadaan yang boleh membuka browser)
+    redirect_uri: Optional[str] = None
+
+
+def _is_oauth_failure(exc: BaseException) -> bool:
+    """Galat sign-in (juga yang terbungkus ExceptionGroup oleh anyio): perlu masuk lagi, bukan server rusak."""
+    import mcp_oauth
+
+    if isinstance(exc, mcp_oauth.OAuthError):
+        return True
+    return any(_is_oauth_failure(inner) for inner in getattr(exc, "exceptions", ()) or ())
+
+
+class _OAuthTransport:
+    """Transport Streamable HTTP dengan penyedia OAuth; klien httpx ditutup bersama koneksinya."""
+
+    def __init__(self, url: str, provider: Any) -> None:
+        self._url, self._provider = url, provider
+        self._http: Any = None
+        self._inner: Any = None
+
+    async def __aenter__(self):  # noqa: ANN204
+        import httpx2
+        from mcp.client.streamable_http import streamable_http_client
+
+        self._http = httpx2.AsyncClient(auth=self._provider, timeout=30.0)
+        await self._http.__aenter__()
+        try:
+            self._inner = streamable_http_client(self._url, http_client=self._http)
+            return await self._inner.__aenter__()
+        except BaseException:
+            await self._http.__aexit__(None, None, None)
+            raise
+
+    async def __aexit__(self, *exc_info):  # noqa: ANN002, ANN204
+        try:
+            if self._inner is not None:
+                await self._inner.__aexit__(*exc_info)
+        finally:
+            if self._http is not None:
+                await self._http.__aexit__(*exc_info)
 
 
 def _declared_name(server_id: str, tool_name: str, taken: set[str]) -> str:
@@ -104,11 +145,16 @@ class McpManager:
 
     # --- koneksi ---------------------------------------------------------------------------------------------------
 
-    def _client_for(self, server: dict[str, Any]):
+    def _client_for(self, server: dict[str, Any], connection: Optional[_Connection] = None):
         from mcp.client.client import Client
         from mcp.client.stdio import StdioServerParameters
 
         if server["transport"] == "http":
+            if server.get("auth") == "oauth":
+                import mcp_oauth
+
+                provider = mcp_oauth.build_provider(server, (connection.redirect_uri if connection else None) or "http://127.0.0.1/", connection.flow if connection else None)
+                return Client(_OAuthTransport(server["url"], provider))
             return Client(server["url"])
         from provider_router import resolve_secret
 
@@ -118,37 +164,53 @@ class McpManager:
 
     async def _serve(self, connection: _Connection) -> None:
         try:
-            async with self._client_for(connection.server) as client:
+            async with self._client_for(connection.server, connection) as client:
                 connection.client = client
                 listing = await client.list_tools()
                 connection.tools = list(listing.tools)[:MAX_TOOLS_PER_SERVER]
                 connection.ready.set()  # type: ignore[union-attr]
                 await connection.stop.wait()  # type: ignore[union-attr]
         except Exception as exc:  # noqa: BLE001 - server rusak tidak boleh menjatuhkan aplikasi
-            connection.error = type(exc).__name__
+            connection.error = "needs_sign_in" if _is_oauth_failure(exc) else type(exc).__name__
             logger.warning("server MCP %s gagal: %s", connection.server["id"], connection.error)
         finally:
             connection.client = None
             connection.ready.set()  # type: ignore[union-attr]
 
-    async def _connect(self, server: dict[str, Any]) -> _Connection:
-        connection = _Connection(server=server, ready=asyncio.Event(), stop=asyncio.Event())
+    async def _connect(self, server: dict[str, Any], flow: Any = None, redirect_uri: Optional[str] = None, timeout: float = CONNECT_TIMEOUT_SECONDS) -> _Connection:
+        connection = _Connection(server=server, ready=asyncio.Event(), stop=asyncio.Event(), flow=flow, redirect_uri=redirect_uri)
         connection.task = asyncio.create_task(self._serve(connection))
         try:
-            await asyncio.wait_for(connection.ready.wait(), CONNECT_TIMEOUT_SECONDS)
+            await asyncio.wait_for(connection.ready.wait(), timeout)
         except TimeoutError:
             connection.error = "timeout"
             connection.stop.set()
         return connection
 
-    def connect(self, server_id: str) -> bool:
-        """Jalankan satu server yang sudah ``approved``. False bila tidak disetujui atau gagal tersambung."""
+    def connect(self, server_id: str, *, flow: Any = None, redirect_uri: Optional[str] = None) -> bool:
+        """Jalankan satu server yang sudah ``approved``. False bila tidak disetujui atau gagal tersambung.
+
+        Server OAuth tanpa token tersimpan TIDAK dihubungi dan tidak membuka browser (status "needs_sign_in") kecuali ada `flow`
+        (masuk interaktif dari tombol Sign in).
+        """
         server = mcp_store.get(server_id)
         if server is None or server["status"] != "approved":
             return False
         self.disconnect(server_id)
+        if server.get("auth") == "oauth" and flow is None:
+            import mcp_oauth
+
+            if not mcp_oauth.has_tokens(server_id):
+                with self._lock:
+                    self._connections[server_id] = _Connection(server=server, error="needs_sign_in")
+                return False
+        timeout = CONNECT_TIMEOUT_SECONDS
+        if flow is not None:
+            import mcp_oauth
+
+            timeout = mcp_oauth.FLOW_TIMEOUT_SECONDS + CONNECT_TIMEOUT_SECONDS
         try:
-            connection = self._submit(self._connect(server), CONNECT_TIMEOUT_SECONDS + 5)
+            connection = self._submit(self._connect(server, flow, redirect_uri, timeout), timeout + 5)
         except Exception as exc:  # noqa: BLE001
             logger.warning("tidak dapat menyambung server MCP %s: %s", server_id, type(exc).__name__)
             return False
@@ -224,7 +286,7 @@ class McpManager:
     def status(self) -> list[dict[str, Any]]:
         with self._lock:
             return [
-                {"id": sid, "connected": c.client is not None, "tools": len(c.tools), "error": c.error}
+                {"id": sid, "connected": c.client is not None, "tools": len(c.tools), "error": c.error, "needs_sign_in": c.error == "needs_sign_in"}
                 for sid, c in sorted(self._connections.items())
             ]
 
