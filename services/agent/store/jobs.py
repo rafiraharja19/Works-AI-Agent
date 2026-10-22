@@ -11,8 +11,8 @@ from store import db
 
 JOB_FIELDS = ("name", "instruction", "schedule_kind", "schedule_spec", "catch_up", "max_seconds", "max_steps", "notify")
 
-NOTIFY_CHANNELS_AVAILABLE = ("history", "desktop")
-NOTIFY_CHANNELS_PLANNED = ("telegram",)  # Fase 10: bisa dipilih setelah gateway ada
+NOTIFY_CHANNELS_AVAILABLE = ("history", "desktop", "telegram")  # telegram: dikirim gateway ke ID yang diizinkan (Fase 12.5)
+NOTIFY_CHANNELS_PLANNED: tuple = ()
 NOTIFY_EVENTS = ("completed", "failed", "needs_approval", "missed")
 DEFAULT_NOTIFY = {"channels": ["history"], "on": ["completed", "failed", "needs_approval"]}
 
@@ -250,6 +250,11 @@ def list_notifications(channel: Optional[str] = None, unread_only: bool = False,
 
 def notifications_after(channel: str, after_id: int, limit: int = 100) -> list[dict[str, Any]]:
     return db.rows("SELECT * FROM notifications WHERE channel = ? AND id > ? ORDER BY id LIMIT ?", (channel, max(after_id, 0), limit))
+
+
+def list_undelivered(channel: str, limit: int = 20) -> list[dict[str, Any]]:
+    """Notifikasi kanal ``channel`` yang belum dikirim, terlama dulu (dipakai gateway Telegram)."""
+    return db.rows("SELECT * FROM notifications WHERE channel = ? AND delivered_at IS NULL ORDER BY id LIMIT ?", (channel, limit))
 
 
 def mark_delivered(notification_id: int) -> None:

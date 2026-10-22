@@ -27,7 +27,7 @@ Status eksekusi (`job_runs.status`): `running`, `completed`, `failed`, `cancelle
 
 ## Notifikasi
 Satu baris per kanal terpilih di `notifications`: `history` (daftar di aplikasi), `desktop` (stream SSE `GET /api/notifications/stream` untuk notifikasi OS di Electron).
-`telegram` terdaftar sebagai `planned` dan ditolak sampai gateway Fase 10 ada. Menambah tujuan baru = menambah nama di `store.jobs.NOTIFY_CHANNELS_AVAILABLE`.
+`telegram` bisa dipilih sejak Fase 12.5: gateway Telegram mengirim notifikasinya ke ID yang diizinkan (lihat remote.md). Menambah tujuan baru = menambah nama di `store.jobs.NOTIFY_CHANNELS_AVAILABLE`.
 
 ## Belum dikerjakan
 * UI "Tugas Terjadwal" dan notifikasi OS (Fase 8); aplikasi hidup otomatis saat laptop menyala (Electron, Fase 8).

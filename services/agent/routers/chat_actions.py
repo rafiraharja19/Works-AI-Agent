@@ -18,7 +18,7 @@ logger = logging.getLogger(__name__)
 _AUDIT_DECISION = {"applied": "executed", "rejected": "denied", "failed": "failed"}
 
 
-def _audit_decision(conversation_id: str, message_id: str, operation: dict, decision: str, outcome: dict) -> None:
+def _audit_decision(conversation_id: str, message_id: str, operation: dict, decision: str, outcome: dict, channel: str = "desktop") -> None:
     """Catat keputusan pengguna atas operasi action di audit_log (tanpa isi payload; hanya jenis, sumber daya, dan hasil)."""
     try:
         audit.record(
@@ -28,6 +28,7 @@ def _audit_decision(conversation_id: str, message_id: str, operation: dict, deci
             summary=str(operation.get("summary") or "")[:300],
             detail={"message_id": message_id, "op_id": operation.get("id"), "user_decision": decision, "status": outcome.get("status")},
             conversation_id=conversation_id,
+            channel=channel,
             actor="user",
         )
     except Exception as exc:  # noqa: BLE001 - audit tidak boleh menggagalkan keputusan yang sudah dijalankan
@@ -42,6 +43,11 @@ def chat_action_response(
     body: ActionResponseRequest,
 ) -> dict:
     """Eksekusi keputusan user atas artifact action tanpa memanggil Gemini."""
+    return apply_action_decisions(body)
+
+
+def apply_action_decisions(body: ActionResponseRequest, channel: str = "desktop") -> dict:
+    """Inti keputusan aksi. ``channel`` (desktop/telegram) dicatat di ``audit_log``; idempoten lewat ``action_decisions``."""
 
     message = get_owned_message(
         conversation_id=body.conversation_id,
@@ -75,7 +81,7 @@ def chat_action_response(
             results.append({
                 "id": decision.id,
                 "status": "failed",
-                "detail": "Operasi tidak ditemukan.",
+                "detail": "Operation not found.",
             })
             failed_count += 1
             continue
@@ -89,9 +95,9 @@ def chat_action_response(
                 "id": op_id,
                 "status": "failed" if stored_status == "pending" else stored_status,
                 "detail": (
-                    "Keputusan ini sedang diproses."
+                    "This decision is being processed."
                     if stored_status == "pending"
-                    else stored.get("detail") or "Sudah diproses sebelumnya."
+                    else stored.get("detail") or "Already processed earlier."
                 ),
             }
         else:
@@ -122,7 +128,7 @@ def chat_action_response(
             finish_decision(
                 body.message_id, op_id, outcome["status"], outcome.get("detail")
             )
-            _audit_decision(body.conversation_id, body.message_id, operation, decision.decision, outcome)
+            _audit_decision(body.conversation_id, body.message_id, operation, decision.decision, outcome, channel)
             result = {
                 "id": op_id,
                 "status": outcome["status"],
@@ -140,16 +146,16 @@ def chat_action_response(
     summary_parts = []
 
     if applied_count:
-        summary_parts.append(f"{applied_count} berhasil disimpan")
+        summary_parts.append(f"{applied_count} saved")
     if rejected_count:
-        summary_parts.append(f"{rejected_count} dibatalkan")
+        summary_parts.append(f"{rejected_count} cancelled")
     if failed_count:
-        summary_parts.append(f"{failed_count} gagal")
+        summary_parts.append(f"{failed_count} failed")
 
     summary_text = (
         "✅ " + ", ".join(summary_parts) + "."
         if summary_parts
-        else "Tidak ada operasi yang diproses."
+        else "No operations were processed."
     )
 
     if has_new_decisions:

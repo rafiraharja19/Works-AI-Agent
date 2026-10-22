@@ -151,7 +151,7 @@ class JobStoreTests(DbCase):
     def test_notify_choices_are_validated(self):
         job = self.make(notify={"channels": ["desktop", "history", "desktop"], "on": ["failed"]})
         self.assertEqual(job["notify"], {"channels": ["desktop", "history"], "on": ["failed"]})
-        for bad in ({"channels": ["telegram"]}, {"channels": ["fax"]}, {"on": ["selesai"]}, {"channels": "history"}, "history"):
+        for bad in ({"channels": ["fax"]}, {"on": ["selesai"]}, {"channels": "history"}, "history"):
             with self.subTest(bad=bad), self.assertRaises(js.JobError):
                 self.make(notify=bad)
         self.assertEqual(self.make(notify={"channels": []})["notify"]["channels"], [])  # tanpa notifikasi diperbolehkan
@@ -450,7 +450,7 @@ class RouterTests(DbCase):
             with self.assertRaises(HTTPException) as caught:
                 self.run_async(call())
             self.assertEqual(caught.exception.status_code, 404)
-        for body in (self.body(schedule_spec={"time": "99:99"}), self.body(notify={"channels": ["telegram"]}), self.body(schedule_kind="once", schedule_spec={"at": "2020-01-01T00:00+00:00"})):
+        for body in (self.body(schedule_spec={"time": "99:99"}), self.body(notify={"channels": ["fax"]}), self.body(schedule_kind="once", schedule_spec={"at": "2020-01-01T00:00+00:00"})):
             with self.assertRaises(HTTPException) as caught:
                 self.run_async(router.create_job(body))
             self.assertEqual(caught.exception.status_code, 400)
@@ -465,7 +465,7 @@ class RouterTests(DbCase):
         with self.assertRaises(HTTPException):
             self.run_async(router.preview(router.PreviewRequest(schedule_kind="cron", schedule_spec={"expr": "x"})))
         channels = self.run_async(router.notification_channels())
-        self.assertEqual((channels["available"], channels["planned"]), (["history", "desktop"], ["telegram"]))
+        self.assertEqual((channels["available"], channels["planned"]), (["history", "desktop", "telegram"], []))
         job = self.run_async(router.create_job(self.body()))
         js.create_run(job["id"], "manual", None, "skipped", "x")
         self.assertEqual(len(self.run_async(router.list_runs(job["id"], limit=10))["runs"]), 1)

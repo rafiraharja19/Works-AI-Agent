@@ -4,7 +4,7 @@ Satu notifikasi menjadi satu baris per kanal terpilih di tabel ``notifications``
 
 * ``history``: daftar di aplikasi (``GET /api/notifications``).
 * ``desktop``: dikirim ke pelanggan ``GET /api/notifications/stream`` (Electron menampilkannya sebagai notifikasi OS).
-* ``telegram`` (Fase 10): belum tersedia; gateway nanti mengambil baris ``delivered_at IS NULL`` miliknya. Memilihnya sekarang ditolak.
+* ``telegram`` (Fase 12.5): gateway Telegram mengambil baris ``delivered_at IS NULL`` miliknya dan mengirimnya ke ID yang diizinkan.
 
 Tujuan baru ditambahkan dengan mendaftarkannya di ``store.jobs.NOTIFY_CHANNELS_AVAILABLE``; tugas yang sudah ada tidak berubah.
 """

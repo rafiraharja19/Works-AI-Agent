@@ -117,7 +117,7 @@ class ActionIdempotencyTests(unittest.TestCase):
         self.assertEqual(first.json()["results"][0]["status"], "applied")
         self.assertEqual(
             second.json()["results"],
-            [{"id": "op-1", "status": "applied", "detail": "Sudah diproses sebelumnya."}],
+            [{"id": "op-1", "status": "applied", "detail": "Already processed earlier."}],
         )
         self.assertEqual(first.json()["summary"], second.json()["summary"])
         self.apply.assert_called_once_with(self.operation)
@@ -142,7 +142,7 @@ class ActionIdempotencyTests(unittest.TestCase):
                 self.assertEqual(second.status_code, 200)
                 self.assertEqual(
                     second.json()["results"],
-                    [{"id": "op-1", "status": "failed", "detail": "Keputusan ini sedang diproses."}],
+                    [{"id": "op-1", "status": "failed", "detail": "This decision is being processed."}],
                 )
                 self.insert.assert_not_called()
                 self.touch.assert_not_called()
@@ -188,7 +188,7 @@ class ActionIdempotencyTests(unittest.TestCase):
         self.assertEqual(mixed.status_code, 200)
         self.assertEqual(repeated.status_code, 200)
         self.assertEqual([row["status"] for row in mixed.json()["results"]], ["applied", "rejected"])
-        self.assertIn("1 berhasil disimpan, 1 dibatalkan", mixed.json()["summary"])
+        self.assertIn("1 saved, 1 cancelled", mixed.json()["summary"])
         self.assertEqual(repeated.json()["summary"], mixed.json()["summary"])
         self.apply.assert_called_once()
         self.assertEqual(self.insert.call_count, 2)
@@ -271,7 +271,7 @@ class ActionIdempotencyTests(unittest.TestCase):
         self.assertEqual(decision_rows()[("m1", "op-1")]["status"], "pending")
         repair_table("DELETE")
         retry = self.post()
-        self.assertEqual(retry.json()["results"][0]["detail"], "Keputusan ini sedang diproses.")
+        self.assertEqual(retry.json()["results"][0]["detail"], "This decision is being processed.")
         self.apply.assert_called_once()
         self.insert.assert_not_called()
         self.touch.assert_not_called()
@@ -281,7 +281,7 @@ class ActionIdempotencyTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(
             response.json()["results"],
-            [{"id": "op-999", "status": "failed", "detail": "Operasi tidak ditemukan."}],
+            [{"id": "op-999", "status": "failed", "detail": "Operation not found."}],
         )
         self.assertEqual(decision_rows(), {})
         self.apply.assert_not_called()
@@ -307,7 +307,7 @@ class ActionIdempotencyTests(unittest.TestCase):
         repair_table("UPDATE")
         retry = self.post()
         self.assertEqual(retry.status_code, 200)
-        self.assertEqual(retry.json()["results"][0]["detail"], "Keputusan ini sedang diproses.")
+        self.assertEqual(retry.json()["results"][0]["detail"], "This decision is being processed.")
         self.apply.assert_called_once()
         self.assertEqual(decision_rows()[("m1", "op-1")]["status"], "pending")  # klaim tidak dilepas
         self.insert.assert_not_called()
