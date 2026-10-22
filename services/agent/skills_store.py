@@ -452,14 +452,51 @@ def load(name: str, file: Optional[str] = None, count: bool = True) -> dict[str,
     return {"name": name, "file": file, "content": text[:MAX_SKILL_FILE_CHARS], "truncated": len(text) > MAX_SKILL_FILE_CHARS}
 
 
-def prompt_block(user_message: str = "") -> str:
-    """Daftar nama + deskripsi skill aktif untuk prompt (tingkat 1 progressive disclosure). Kosong bila tidak ada skill."""
+_SKILL_VECTORS: dict[str, tuple[str, list[float]]] = {}  # nama -> (hash teks, vektor); vektor skill dihitung sekali per perubahan deskripsi
+
+
+def _cosine(a: list[float], b: list[float]) -> float:
+    dot = sum(x * y for x, y in zip(a, b))
+    norm = (sum(x * x for x in a) ** 0.5) * (sum(y * y for y in b) ** 0.5)
+    return dot / norm if norm else 0.0
+
+
+def _semantic_scores(rows: list[dict[str, Any]], user_message: str, embedder: Callable[[list[str]], list[list[float]]]) -> Optional[dict[str, float]]:
+    """Kemiripan makna (cosine) pesan pengguna dengan tiap skill. None bila embedding gagal (pemanggil jatuh ke kecocokan kata)."""
+    query = (user_message or "").strip()
+    if not query:
+        return None
+    try:
+        texts = {r["name"]: f"{r['name']}: {r['description']}"[:600] for r in rows}
+        missing = [name for name, text in texts.items() if _SKILL_VECTORS.get(name, ("", []))[0] != text]
+        for start in range(0, len(missing), 50):
+            batch = missing[start : start + 50]
+            for name, vector in zip(batch, embedder([texts[name] for name in batch])):
+                _SKILL_VECTORS[name] = (texts[name], vector)
+        question = embedder([query[:500]])[0]
+        return {name: _cosine(question, _SKILL_VECTORS[name][1]) for name in texts}
+    except Exception:  # noqa: BLE001 - embedding hanya penambah relevansi, bukan syarat
+        return None
+
+
+def prompt_block(user_message: str = "", embedder: Optional[Callable[[list[str]], list[list[float]]]] = None) -> str:
+    """Daftar nama + deskripsi skill aktif untuk prompt (tingkat 1 progressive disclosure). Kosong bila tidak ada skill.
+
+    Bila skill melebihi batas daftar, yang masuk dipilih menurut relevansi: kecocokan kata, ditambah kemiripan makna (embedding)
+    bila `embedder` diberikan dan berhasil. Gagal embedding = hanya kecocokan kata.
+    """
     rows = [r for r in list_skills() if r["enabled"] and not r["tampered"]]
     if not rows:
         return ""
     words = set(re.findall(r"\w+", (user_message or "").lower()))
     if len(rows) > MAX_LISTED_SKILLS:
-        rows.sort(key=lambda r: (-len(words & set(re.findall(r"\w+", (r["name"] + " " + r["description"]).lower()))), r["name"]))
+        semantic = _semantic_scores(rows, user_message, embedder) if embedder is not None else None
+
+        def relevance(row: dict[str, Any]) -> float:
+            overlap = len(words & set(re.findall(r"\w+", (row["name"] + " " + row["description"]).lower())))
+            return overlap * 0.1 + (semantic[row["name"]] if semantic else 0.0)
+
+        rows.sort(key=lambda r: (-relevance(r), r["name"]))
         rows = rows[:MAX_LISTED_SKILLS]
     lines = [f"- {r['name']}: {r['description'][:240]}" for r in rows]
     return (

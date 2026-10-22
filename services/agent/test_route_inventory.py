@@ -68,6 +68,7 @@ EXPECTED_OPERATIONS = [
     ["POST", "/api/memories", "create_memory_api_memories_post"],
     ["GET", "/api/memories/search", "search_memories_api_memories_search_get"],
     ["DELETE", "/api/memories/{memory_id}", "delete_memory_api_memories__memory_id__delete"],
+    ["PATCH", "/api/memories/{memory_id}", "update_memory_api_memories__memory_id__patch"],
     ["GET", "/api/memory/preferences", "list_preferences_api_memory_preferences_get"],
     ["DELETE", "/api/memory/preferences/{key}", "delete_preference_api_memory_preferences__key__delete"],
     ["PUT", "/api/memory/preferences/{key}", "update_preference_api_memory_preferences__key__put"],
@@ -179,7 +180,7 @@ EXPECTED_OPERATIONS = [
 # Phase 282-FE2: pending-question GET; existing operations hash unchanged when excluded.
 # Phase 283-FE menambah discovery GET riset. Hash dibangkitkan ulang dari
 # main.app.openapi() dengan seluruh client layanan dimock pada gate offline.
-EXPECTED_CONTRACT_SHA256 = "eb201e8c477b5f999649ad849f23578444661a2949303ee1a1ed64ea7106e460"  # Fase 9.5: + skill-requests, restore; approve/reject pindah ke supervisor router
+EXPECTED_CONTRACT_SHA256 = "451adea1fe300679ccc3db098b7a8a598cc1eff32367d39f4bf5dce4cb7ba1be"  # Fase 12 (D10): + PATCH /api/memories/{id};  # Fase 9.5: + skill-requests, restore; approve/reject pindah ke supervisor router
 # Urutan terdaftar = dari paling LUAR ke paling DALAM (RequestId paling luar sejak Phase 272; CORS tepat di dalamnya agar 413 tetap berheader CORS).
 EXPECTED_MIDDLEWARE = ["RequestIdMiddleware", "CORSMiddleware", "LocalAccessMiddleware", "DbNewerGuard", "BodySizeLimitMiddleware", "UploadSizeLimitMiddleware"]
 

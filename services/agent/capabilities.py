@@ -19,6 +19,11 @@ import tools_skills
 from providers.tools import Tool
 
 
+def _skill_embedder(texts: list[str]) -> list[list[float]]:
+    """Embedding yang sama dengan memori; dibungkus agar patch `agent_memory._default_embedder` di test ikut berlaku."""
+    return agent_memory._default_embedder(texts)
+
+
 @dataclass(frozen=True)
 class Capabilities:
     local_tools: bool = False
@@ -59,6 +64,6 @@ def gather(message: str = "", enabled: bool = True) -> Capabilities:
         skill_tools=skill_tools,
         mcp_tool=mcp_manager.manager.tool(),
         delegate_tool=subagents.delegate_tool(),
-        skills_block=skills_store.prompt_block(message) if skill_tools else "",
+        skills_block=skills_store.prompt_block(message, embedder=_skill_embedder) if skill_tools else "",
         memory_block=agent_memory.recall_block(message) if message else "",
     )

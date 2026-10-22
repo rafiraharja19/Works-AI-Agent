@@ -158,6 +158,24 @@ class MemoryStoreTests(DbCase):
         self.assertEqual(db.scalar("SELECT count(*) FROM agent_memories_fts WHERE agent_memories_fts MATCH 'lombok'"), 0)
         self.assertNotIn(a["id"], [h["id"] for h in am.search("rahasia pribadi lombok", embedder=fake_embedder)])
 
+    def test_update_changes_text_index_vector_and_rejects_duplicates(self):
+        a = am.add("suka kopi hitam tanpa gula", embedder=fake_embedder)
+        other = am.add("hobi memancing di danau", embedder=fake_embedder)
+        updated = am.update(a["id"], content="suka teh melati hangat", kind="preference", importance=5, embedder=fake_embedder)
+        self.assertEqual((updated["content"], updated["kind"], updated["importance"], updated["embedded"]), ("suka teh melati hangat", "preference", 5, 1))
+        self.assertEqual(db.scalar("SELECT count(*) FROM agent_memories_fts WHERE agent_memories_fts MATCH 'kopi'"), 0)  # indeks teks mengikuti
+        self.assertEqual(db.scalar("SELECT count(*) FROM agent_memories_fts WHERE agent_memories_fts MATCH 'melati'"), 1)
+        self.assertEqual(db.scalar("SELECT count(*) FROM agent_memory_vec"), 2)  # vektor lama diganti, bukan ditambah
+        with self.assertRaises(am.MemoryError_):
+            am.update(other["id"], content="suka teh melati hangat", embedder=fake_embedder)  # sama dengan memori lain
+        with self.assertRaises(am.MemoryError_):
+            am.update(other["id"], content="   ")
+        with self.assertRaises(am.MemoryError_):
+            am.update(other["id"], kind="bukan-jenis")
+        self.assertIsNone(am.update("tidak-ada", content="x"))
+        same = am.update(other["id"], content="hobi memancing di danau", importance=2, embedder=fake_embedder)  # isi sama = hanya metadata
+        self.assertEqual(same["importance"], 2)
+
     def test_embedding_failure_does_not_block_saving_and_backfill_recovers(self):
         def broken(texts):
             raise RuntimeError("provider down")
@@ -308,6 +326,11 @@ class RouterTests(DbCase):
             found = self.run_async(router.search_memories(q="tema gelap", k=3))["memories"]
             self.assertEqual(found[0]["id"], created["id"])
             self.assertEqual(am.get(created["id"])["use_count"], 0)  # pencarian dari UI tidak menaikkan pemakaian
+            patched = self.run_async(router.update_memory(created["id"], router.MemoryUpdate(content="Suka tema terang", importance=4)))
+            self.assertEqual((patched["content"], patched["importance"]), ("Suka tema terang", 4))
+            with self.assertRaises(HTTPException) as bad:
+                self.run_async(router.update_memory("tidak-ada", router.MemoryUpdate(importance=2)))
+            self.assertEqual(bad.exception.status_code, 404)
         self.assertEqual(self.run_async(router.delete_memory(created["id"])), {"removed": True})
         with self.assertRaises(HTTPException) as missing:
             self.run_async(router.delete_memory(created["id"]))
