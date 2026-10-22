@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { foldersApi, mcpApi, parseEnvRefs, type AllowedFolder, type McpServer, type McpServerInput } from "@/lib/settings-api";
-import { Badge, Card, Empty, Field, QueryState, inputClass, textareaClass, useAction } from "@/components/kit";
+import { Badge, Card, Checkbox, Empty, Field, QueryState, inputClass, textareaClass, useAction } from "@/components/kit";
 import { confirmAction } from "@/lib/confirm";
 
 function FoldersCard() {
@@ -76,7 +76,7 @@ const MCP_STATUS: Record<McpServer["status"], { label: string; tone: "good" | "w
 function McpForm({ onDone }: { onDone: () => void }) {
   const queryClient = useQueryClient();
   const { busy, run } = useAction();
-  const [form, setForm] = useState({ id: "", transport: "stdio" as "stdio" | "http", command: "", args: "", cwd: "", url: "", env: "", trust: "ask" as "ask" | "read" });
+  const [form, setForm] = useState({ id: "", transport: "stdio" as "stdio" | "http", command: "", args: "", cwd: "", url: "", env: "", trust: "ask" as "ask" | "read", oauth: false });
   const set = <K extends keyof typeof form>(key: K, value: (typeof form)[K]) => setForm((current) => ({ ...current, [key]: value }));
   const env = parseEnvRefs(form.env);
 
@@ -94,6 +94,7 @@ function McpForm({ onDone }: { onDone: () => void }) {
           url: form.transport === "http" ? form.url.trim() : null,
           env_refs: env.value,
           trust: form.trust,
+          auth: form.transport === "http" && form.oauth ? "oauth" : "none",
         };
         if (await run(() => mcpApi.add(input), "Server registered. It will not run until you approve it.")) {
           await queryClient.invalidateQueries({ queryKey: ["mcp"] });
@@ -123,9 +124,15 @@ function McpForm({ onDone }: { onDone: () => void }) {
           </Field>
         </>
       ) : (
-        <Field className="sm:col-span-2" label="URL">
-          <input className={inputClass} value={form.url} onChange={(e) => set("url", e.target.value)} required inputMode="url" placeholder="https://example.com/mcp" />
-        </Field>
+        <>
+          <Field className="sm:col-span-2" label="URL">
+            <input className={inputClass} value={form.url} onChange={(e) => set("url", e.target.value)} required inputMode="url" placeholder="https://example.com/mcp" />
+          </Field>
+          <div className="sm:col-span-2">
+            <Checkbox checked={form.oauth} label="This server needs me to sign in (OAuth)" onChange={(value) => set("oauth", value)} />
+            <p className="mt-1 text-xs text-muted-foreground">After you approve it, press Sign in: your browser opens the server&apos;s login page. The URL must start with https://. Tokens are stored encrypted on this computer.</p>
+          </div>
+        </>
       )}
       <Field className="sm:col-span-2" label="Environment secrets" hint={env.error ?? "One per line: NAME=secret:key_name. Values come from the API keys tab; nothing else is passed to the server."}>
         <textarea className={textareaClass} value={form.env} onChange={(e) => set("env", e.target.value)} spellCheck={false} aria-invalid={Boolean(env.error)} />
@@ -150,7 +157,11 @@ function McpForm({ onDone }: { onDone: () => void }) {
 
 function McpCard() {
   const queryClient = useQueryClient();
-  const query = useQuery({ queryKey: ["mcp"], queryFn: mcpApi.list });
+  const query = useQuery({
+    queryKey: ["mcp"],
+    queryFn: mcpApi.list,
+    refetchInterval: (current) => (current.state.data?.some((server) => server.oauth?.waiting) ? 2000 : false), // sambil menunggu login di browser
+  });
   const { busy, run } = useAction();
   const [adding, setAdding] = useState(false);
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["mcp"] });
@@ -174,10 +185,21 @@ function McpCard() {
                     <Badge tone={status.tone}>{status.label}</Badge>
                     {server.status === "approved" ? <Badge tone={server.runtime?.connected ? "good" : "warn"}>{server.runtime?.connected ? `Connected${tools !== undefined ? ` · ${tools} tools` : ""}` : "Not connected"}</Badge> : null}
                     <Badge>{server.trust === "read" ? "Read-only tools auto-run" : "Ask every time"}</Badge>
+                    {server.auth === "oauth" ? <Badge tone={server.oauth?.signed_in ? "good" : "warn"}>{server.oauth?.waiting ? "Waiting for sign-in" : server.oauth?.signed_in ? "Signed in" : "Needs sign-in"}</Badge> : null}
                   </div>
                   <p className="mt-1 break-all font-mono text-xs text-muted-foreground">{server.transport === "stdio" ? [server.command, ...server.args].filter(Boolean).join(" ") : server.url}</p>
                   {Object.keys(server.env_refs).length > 0 ? <p className="mt-1 text-xs text-muted-foreground">Secrets: {Object.entries(server.env_refs).map(([k, v]) => `${k}=${v}`).join(", ")}</p> : null}
-                  {server.runtime?.error ? <p className="mt-1 text-xs text-destructive-text">{server.runtime.error}</p> : null}
+                  {server.runtime?.error && !server.runtime.needs_sign_in ? <p className="mt-1 text-xs text-destructive-text">{server.runtime.error}</p> : null}
+                  {server.oauth?.waiting ? (
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      Finish signing in in your browser.{" "}
+                      {server.oauth.authorization_url ? (
+                        <a className="underline" href={server.oauth.authorization_url} target="_blank" rel="noreferrer noopener">
+                          Browser did not open? Open the sign-in page.
+                        </a>
+                      ) : null}
+                    </p>
+                  ) : null}
                   <div className="mt-2 flex flex-wrap gap-2">
                     {server.status !== "approved" ? (
                       <Button
@@ -190,6 +212,17 @@ function McpCard() {
                       >
                         Approve
                       </Button>
+                    ) : null}
+                    {server.auth === "oauth" && server.status === "approved" && !server.oauth?.waiting ? (
+                      server.oauth?.signed_in && server.runtime?.connected ? (
+                        <Button size="sm" variant="outline" disabled={busy} onClick={async () => (await run(() => mcpApi.signOut(server.id), "Signed out")) && (await refresh())}>
+                          Sign out
+                        </Button>
+                      ) : (
+                        <Button size="sm" disabled={busy} onClick={async () => (await run(() => mcpApi.startOAuth(server.id), "Your browser is opening the sign-in page")) && (await refresh())}>
+                          Sign in
+                        </Button>
+                      )
                     ) : null}
                     {server.status !== "denied" ? (
                       <Button size="sm" variant="outline" disabled={busy} onClick={async () => (await run(() => mcpApi.deny(server.id), "Server denied")) && (await refresh())}>

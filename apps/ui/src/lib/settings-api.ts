@@ -102,7 +102,10 @@ export type McpServer = {
   env_refs: Record<string, string>;
   trust: "read" | "ask";
   status: "pending" | "approved" | "denied" | "disabled";
-  runtime?: { connected?: boolean; tools?: unknown[]; error?: string | null } | null;
+  auth?: "none" | "oauth";
+  /** Hanya untuk server OAuth. Tidak pernah memuat token. */
+  oauth?: { signed_in: boolean; waiting: boolean; authorization_url: string | null } | null;
+  runtime?: { connected?: boolean; tools?: unknown[]; error?: string | null; needs_sign_in?: boolean } | null;
 };
 
 export type McpServerInput = {
@@ -114,6 +117,7 @@ export type McpServerInput = {
   url: string | null;
   env_refs: Record<string, string>;
   trust: "read" | "ask";
+  auth?: "none" | "oauth";
 };
 
 /** Baris `NAME=secret:key` / `NAME=env:KEY` menjadi peta env_refs; nilai mentah ditolak agar rahasia tidak tersimpan di konfigurasi MCP. */
@@ -135,6 +139,8 @@ export const mcpApi = {
   approve: (id: string) => apiJson<{ connected: boolean }>(`/api/mcp/servers/${enc(id)}/approve`, { method: "POST" }),
   deny: (id: string) => apiJson(`/api/mcp/servers/${enc(id)}/deny`, { method: "POST" }),
   remove: (id: string) => apiJson(`/api/mcp/servers/${enc(id)}`, { method: "DELETE" }),
+  startOAuth: (id: string) => apiJson<{ status: string }>(`/api/mcp/servers/${enc(id)}/oauth/start`, { method: "POST" }),
+  signOut: (id: string) => apiJson(`/api/mcp/servers/${enc(id)}/oauth`, { method: "DELETE" }),
 };
 
 // --- subagent -----------------------------------------------------------------------------------------------------------
