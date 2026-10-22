@@ -62,6 +62,7 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 | `provider_admin.py` | Validasi dan CRUD provider/model/rute peran untuk UI (rahasia tidak dikembalikan) | [providers.md](providers.md) |
 | `routers/providers.py` | `/api/providers*`, `/api/models*`, `/api/roles*` | [api-endpoints.md](api-endpoints.md) |
 | `routers/backups.py` | `/api/backups*`: backup database ke folder tetap | [api-endpoints.md](api-endpoints.md) |
+| `api_errors.py` | Bentuk galat API seragam `{code, message}` (`api_error`, `detail_message`) dan handler global yang membungkus `HTTPException` bertipe teks | [api-endpoints.md](api-endpoints.md) |
 | `routers/budget.py` | `/api/settings/budget`: anggaran token per tugas | [api-endpoints.md](api-endpoints.md) |
 | `routers/retention.py` | `/api/settings/retention` dan `/api/maintenance/prune`: batas retensi data dan pembersihan manual | [api-endpoints.md](api-endpoints.md) |
 | `routers/remote.py` | `/api/remote*`: pengaturan akses jarak jauh, kode pairing perangkat, daftar/cabut perangkat (hanya listener desktop) | [remote.md](remote.md) |

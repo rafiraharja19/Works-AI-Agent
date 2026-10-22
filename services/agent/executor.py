@@ -215,7 +215,7 @@ def write_env_file(env: dict[str, str]) -> str:
     lines = []
     for key, value in env.items():
         if not _ENV_KEY.match(key) or any(ch in str(value) for ch in (chr(10), chr(13), chr(0))):
-            raise ExecutorError(f"Nilai environment tidak valid untuk {key}.")
+            raise ExecutorError(f"The environment value for {key} is not valid.")
         lines.append(f"{key}={value}")
     handle, path = tempfile.mkstemp(prefix="works-env-", suffix=".env")
     try:
@@ -252,9 +252,9 @@ class DockerExecutor(Executor):
                 completed = self._runner(argv, limit)
             except subprocess.TimeoutExpired:
                 self._runner(["docker", "kill", container], 15)
-                return ExecResult(exit_code=None, stdout="", stderr="Waktu habis.", timed_out=True, backend=self.name)
+                return ExecResult(exit_code=None, stdout="", stderr="Timed out.", timed_out=True, backend=self.name)
             except FileNotFoundError as exc:
-                raise ExecutorError("Docker tidak ditemukan.") from exc
+                raise ExecutorError("Docker was not found.") from exc
         finally:
             if env_file:
                 try:
@@ -263,7 +263,7 @@ class DockerExecutor(Executor):
                     pass
         stderr_text = (completed.stderr or b"").decode("utf-8", errors="replace")
         if completed.returncode == 125 or "Cannot connect to the Docker daemon" in stderr_text or "failed to connect to the docker API" in stderr_text:
-            raise ExecutorError("Docker tidak berjalan.")
+            raise ExecutorError("Docker is not running.")
         stdout, cut_out = _cap(completed.stdout or b"", max_output)
         stderr, cut_err = _cap(completed.stderr or b"", max_output)
         return ExecResult(exit_code=completed.returncode, stdout=stdout, stderr=stderr, truncated=cut_out or cut_err, backend=self.name)

@@ -40,12 +40,12 @@ def _describe_keys() -> list[dict[str, Any]]:
 
 def _require_enabled() -> None:
     if not enabled():
-        raise HTTPException(status_code=503, detail="Fitur memory preferensi sedang dimatikan.")
+        raise HTTPException(status_code=503, detail="The preference memory feature is turned off.")
 
 
 def _translate(exc: Exception) -> HTTPException:
     if isinstance(exc, OwnershipError):
-        return HTTPException(status_code=403, detail="Sumber preferensi bukan milik Anda.")
+        return HTTPException(status_code=403, detail="That preference source is not yours.")
     if isinstance(exc, ConflictError):
         return HTTPException(status_code=409, detail=str(exc))
     return HTTPException(status_code=400, detail=str(exc))
@@ -73,7 +73,7 @@ def handle_delete(memory: AccountMemory, key: str) -> dict[str, Any]:
     except PreferenceError as exc:
         raise _translate(exc)
     if not deleted:
-        raise HTTPException(status_code=404, detail="Preferensi tidak ditemukan.")
+        raise HTTPException(status_code=404, detail="Preference not found.")
     return {"deleted": True, "key": key}
 
 

@@ -180,7 +180,7 @@ class UploadCleanupTests(unittest.TestCase):
         self.fail_upload_number = 2
         response: Response = self._post(filenames=("pertama.txt", "kedua.txt"))
         self._assert_before_stream_failure(response, 502)
-        self.assertEqual(response.json()["detail"], "Gagal mengunggah berkas ke layanan AI. Coba lagi.")
+        self.assertEqual(response.json()["detail"]["message"], "Could not upload the file to the AI service. Please try again.")
         self.assertEqual(self.gemini.files.upload.call_count, 2)
         self.assertEqual(self.tempfile.call_count, 2)
         self.wait_readable.assert_not_called()
@@ -190,7 +190,7 @@ class UploadCleanupTests(unittest.TestCase):
         self.wait_readable.return_value = ["berkas.txt"]
         response: Response = self._post()
         self._assert_before_stream_failure(response, 422)
-        self.assertIn("berkas.txt", response.json()["detail"])
+        self.assertIn("berkas.txt", response.json()["detail"]["message"])
         self.gemini.files.upload.assert_called_once()
 
     def test_invalid_reference_shapes_are_400_before_upload(self) -> None:
@@ -201,7 +201,7 @@ class UploadCleanupTests(unittest.TestCase):
             with self.subTest(value=value):
                 response: Response = self._post(data={"file_references": json.dumps(value)})
                 self._assert_before_stream_failure(response, 400)
-                self.assertIn("file_references", response.json()["detail"])
+                self.assertIn("file_references", response.json()["detail"]["message"])
         self.gemini.files.upload.assert_not_called()
         self.gemini.files.get.assert_not_called()
         self.tempfile.assert_not_called()
@@ -211,7 +211,7 @@ class UploadCleanupTests(unittest.TestCase):
     def test_unknown_conversation_is_404_before_upload(self) -> None:
         response: Response = self._post(data={"conversation_id": "other-c1"})
         self.assertEqual(response.status_code, 404, response.text)
-        self.assertEqual(response.json()["detail"], "Percakapan tidak ditemukan.")
+        self.assertEqual(response.json()["detail"]["message"], "Conversation not found.")
         self.conversation.assert_called_once_with(conversation_id="other-c1")
         self.gemini.files.upload.assert_not_called()
         self.tempfile.assert_not_called()
@@ -292,7 +292,7 @@ class UploadCleanupTests(unittest.TestCase):
         self.fetch.side_effect = HTTPException(400, "URL berkas tidak diizinkan.")
         response: Response = self._post(data={"file_url": "https://example.invalid/berkas.txt"})
         self._assert_before_stream_failure(response, 400)
-        self.assertEqual(response.json()["detail"], "URL berkas tidak diizinkan.")
+        self.assertEqual(response.json()["detail"]["message"], "URL berkas tidak diizinkan.")
         self.gemini.files.upload.assert_called_once()
         self.fetch.assert_called_once_with("https://example.invalid/berkas.txt")
 
@@ -338,7 +338,7 @@ class UploadCleanupTests(unittest.TestCase):
         self.fail_create = True
         response: Response = self._post()
         self.assertEqual(response.status_code, 500, response.text)
-        self.assertEqual(response.json()["detail"], "Gagal membuat percakapan baru.")
+        self.assertEqual(response.json()["detail"]["message"], "Could not create a new conversation.")
         self.assertEqual(self.events, ["upload", "readable", "create"])
         self.assertEqual(self.created, 0)
         self.conversation.assert_called_once_with(conversation_id=None)

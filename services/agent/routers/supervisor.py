@@ -5,6 +5,7 @@ import asyncio
 from pathlib import Path
 
 from fastapi import APIRouter, HTTPException
+from api_errors import api_error
 from pydantic import BaseModel, Field
 
 import skills_store
@@ -100,7 +101,7 @@ async def reject_skill(name: str) -> dict:
         return removed
 
     if not await asyncio.to_thread(run):
-        raise HTTPException(status_code=404, detail="Tidak ada usulan untuk skill itu.")
+        raise api_error(404, "skill_proposal_not_found", "There is no proposal for that skill.")
     return {"rejected": True}
 
 
@@ -148,10 +149,10 @@ async def approve_tool(name: str) -> dict:
     def run() -> dict:
         link = skill_worker.tool_link(name)
         if link is None:
-            raise HTTPException(status_code=404, detail="Tidak ada kandidat tool yang menunggu persetujuan untuk nama itu.")
+            raise api_error(404, "tool_candidate_not_found", "No tool candidate is waiting for approval under that name.")
         card = _tool_card(link)
         if card["blockers"]:
-            raise HTTPException(status_code=409, detail="Belum lolos pipeline supervisor: " + ", ".join(card["blockers"]))
+            raise api_error(409, "pipeline_incomplete", "The candidate has not passed the supervisor pipeline yet: " + ", ".join(card["blockers"]))
         tool_store.store_version(name, link["version"], Path(link["request"]["folder"]))
         tool_store.store_deps(name, link["version"], Path(link["request"]["folder"]).parent / "deps")
         pipeline.activate(name, link["version"], "tool", actor="user")
@@ -175,7 +176,7 @@ async def reject_tool(name: str) -> dict:
         return True
 
     if not await asyncio.to_thread(run):
-        raise HTTPException(status_code=404, detail="Tidak ada kandidat tool yang menunggu persetujuan untuk nama itu.")
+        raise api_error(404, "tool_candidate_not_found", "No tool candidate is waiting for approval under that name.")
     return {"rejected": True}
 
 
@@ -193,7 +194,7 @@ def _declared_env(name: str, variable: str) -> bool:
 async def set_tool_env(name: str, variable: str, body: ToolEnvBody) -> dict:
     """Isi nilai variabel lingkungan yang diminta tool. Nilai disimpan terenkripsi (``secret_store``) dan hanya disuntikkan ke kontainer tool itu."""
     if not await asyncio.to_thread(_declared_env, name, variable):
-        raise HTTPException(status_code=404, detail="Variabel itu tidak diminta oleh tool tersebut.")
+        raise api_error(404, "env_variable_not_declared", "That variable is not requested by this tool.")
     try:
         await asyncio.to_thread(secret_store.put, tool_runtime.env_secret_name(name, variable), body.value)
     except secret_store.SecretError as exc:
@@ -204,6 +205,6 @@ async def set_tool_env(name: str, variable: str, body: ToolEnvBody) -> dict:
 @router.delete("/api/supervisor/tools/{name}/env/{variable}")
 async def clear_tool_env(name: str, variable: str) -> dict:
     if not await asyncio.to_thread(_declared_env, name, variable):
-        raise HTTPException(status_code=404, detail="Variabel itu tidak diminta oleh tool tersebut.")
+        raise api_error(404, "env_variable_not_declared", "That variable is not requested by this tool.")
     await asyncio.to_thread(secret_store.delete, tool_runtime.env_secret_name(name, variable))
     return {"name": name, "variable": variable, "set": False}

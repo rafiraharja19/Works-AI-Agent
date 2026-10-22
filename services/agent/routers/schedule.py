@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 from typing import Any, Literal, Optional
 
 from fastapi import APIRouter, Header, HTTPException, Query
+from api_errors import api_error
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -67,7 +68,7 @@ def _bad(exc: Exception) -> HTTPException:
 def _job_or_404(job_id: str) -> dict[str, Any]:
     job = job_store.get_job(job_id)
     if job is None:
-        raise HTTPException(status_code=404, detail="Tugas tidak ditemukan.")
+        raise api_error(404, "task_not_found", "Task not found.")
     return job
 
 
@@ -100,14 +101,14 @@ async def update_job(job_id: str, body: JobUpdate) -> dict:
     except job_store.JobError as exc:
         raise _bad(exc) from None
     if job is None:
-        raise HTTPException(status_code=404, detail="Tugas tidak ditemukan.")
+        raise api_error(404, "task_not_found", "Task not found.")
     return job
 
 
 @router.delete("/api/schedule/jobs/{job_id}")
 async def delete_job(job_id: str) -> dict:
     if not await asyncio.to_thread(job_store.delete_job, job_id):
-        raise HTTPException(status_code=404, detail="Tugas tidak ditemukan.")
+        raise api_error(404, "task_not_found", "Task not found.")
     return {"removed": True}
 
 
@@ -117,7 +118,7 @@ async def _set_status(job_id: str, status: str) -> dict:
     except job_store.JobError as exc:
         raise _bad(exc) from None
     if job is None:
-        raise HTTPException(status_code=404, detail="Tugas tidak ditemukan.")
+        raise api_error(404, "task_not_found", "Task not found.")
     return job
 
 
@@ -136,9 +137,9 @@ async def resume_job(job_id: str) -> dict:
 async def run_job_now(job_id: str) -> dict:
     run_id = await scheduler_module.scheduler.run_now(job_id)
     if run_id is None:
-        raise HTTPException(status_code=404, detail="Tugas tidak ditemukan.")
+        raise api_error(404, "task_not_found", "Task not found.")
     if run_id == "":
-        raise HTTPException(status_code=409, detail="Tugas ini masih berjalan.")
+        raise api_error(409, "task_still_running", "This job is still running.")
     return {"run_id": run_id}
 
 
@@ -152,9 +153,9 @@ async def list_runs(job_id: str, limit: int = Query(default=50, ge=1, le=200)) -
 async def stop_run(run_id: str) -> dict:
     run = await asyncio.to_thread(job_store.get_run, run_id)
     if run is None:
-        raise HTTPException(status_code=404, detail="Eksekusi tidak ditemukan.")
+        raise api_error(404, "run_not_found", "Run not found.")
     if run["status"] != "running" or not run.get("task_id") or not run_manager.stop(run["task_id"]):
-        raise HTTPException(status_code=409, detail="Eksekusi tidak sedang berjalan.")
+        raise api_error(409, "run_not_running", "That run is not running.")
     return {"run_id": run_id, "stopping": True}
 
 

@@ -2,6 +2,7 @@
 
 import logging
 from fastapi import APIRouter
+from api_errors import api_error
 from fastapi import HTTPException
 from fastapi.responses import Response
 from gemini_client import generate_speech
@@ -22,7 +23,7 @@ def text_to_speech(
 
     text = body.text.strip()
     if not text:
-        raise HTTPException(status_code=400, detail="text wajib diisi.")
+        raise api_error(400, "text_required", "Text is required.")
 
     begin_provider_call_count()
 
@@ -30,6 +31,6 @@ def text_to_speech(
         audio_bytes = generate_speech(text)
     except Exception as exc:
         logger.error(f"TTS ERROR: {type(exc).__name__}")
-        raise HTTPException(status_code=502, detail="Gagal membuat audio.")
+        raise api_error(502, "tts_failed", "The audio could not be generated.")
 
     return Response(content=audio_bytes, media_type="audio/wav")

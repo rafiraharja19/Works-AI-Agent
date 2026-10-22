@@ -91,26 +91,26 @@ class RestoreRejectionTests(FileDbCase):
         self.assertFalse((self.root / "safety.db").exists())  # ditolak sebelum menyentuh apa pun
 
     def test_missing_file(self):
-        self.assert_rejected_and_untouched(self.root / "tidak-ada.db", "tidak ditemukan")
+        self.assert_rejected_and_untouched(self.root / "tidak-ada.db", "not found")
 
     def test_not_a_database(self):
         junk = self.root / "junk.db"
         junk.write_bytes(b"ini bukan sqlite" * 100)
-        self.assert_rejected_and_untouched(junk, "bukan database")
+        self.assert_rejected_and_untouched(junk, "not a valid database")
 
     def test_database_without_works_schema(self):
         other = self.root / "other.db"
         conn = sqlite3.connect(str(other))
         conn.execute("CREATE TABLE x (a)")
         conn.close()
-        self.assert_rejected_and_untouched(other, "bukan backup Works")
+        self.assert_rejected_and_untouched(other, "not a Works backup")
 
     def test_backup_from_a_newer_app_version(self):
         newer = backup_database(self.root / "newer.db")
         conn = sqlite3.connect(str(newer))
         conn.execute(f"PRAGMA user_version = {migrate.latest_version() + 5}")
         conn.close()
-        self.assert_rejected_and_untouched(newer, "versi Works yang lebih baru")
+        self.assert_rejected_and_untouched(newer, "newer version of Works")
 
 
 class RestoreEndpointTests(FileDbCase):

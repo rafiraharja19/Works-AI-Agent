@@ -31,7 +31,7 @@ def get_or_create_conversation(
         if found is None:
             raise HTTPException(
                 status_code=404,
-                detail="Percakapan tidak ditemukan.",
+                detail="Conversation not found.",
             )
 
         return found
@@ -39,7 +39,7 @@ def get_or_create_conversation(
     try:
         return db.insert("conversations", {})
     except sqlite3.Error as exc:
-        raise HTTPException(status_code=500, detail="Gagal membuat percakapan baru.") from exc
+        raise HTTPException(status_code=500, detail="Could not create a new conversation.") from exc
 
 
 def get_recent_messages(conversation_id: str, limit: int) -> list:
@@ -84,7 +84,7 @@ def get_path_to_message(conversation_id: str, message_id: str) -> list[dict]:
         parent_id = current.get("parent_id")
         current = by_id.get(str(parent_id)) if parent_id else None
     if not path or str(path[0].get("id")) != str(message_id):
-        raise HTTPException(status_code=404, detail="Percakapan atau pesan tidak ditemukan.")
+        raise HTTPException(status_code=404, detail="Conversation or message not found.")
     path.reverse()
     return path
 
@@ -105,7 +105,7 @@ def get_owned_message(
 ) -> dict:
     """Ambil pesan dari percakapan milik user tanpa membocorkan keberadaan data."""
 
-    not_found_detail = "Percakapan atau pesan tidak ditemukan."
+    not_found_detail = "Conversation or message not found."
     if db.row("SELECT id FROM conversations WHERE id = ?", (conversation_id,)) is None:
         raise HTTPException(status_code=404, detail=not_found_detail)
 
@@ -186,10 +186,10 @@ def fork_conversation_from_message(conversation: dict, message_id: str, *, max_m
     """
 
     if conversation.get("archived"):
-        raise HTTPException(status_code=409, detail={"code": "conversation_archived", "message": "Percakapan terarsip tidak dapat di-fork."})
+        raise HTTPException(status_code=409, detail={"code": "conversation_archived", "message": "An archived conversation cannot be forked."})
     source_path = get_path_to_message(conversation["id"], message_id)
     if len(source_path) > max_messages:
-        raise HTTPException(status_code=413, detail={"code": "fork_path_too_long", "message": f"Jalur fork melebihi batas {max_messages} pesan."})
+        raise HTTPException(status_code=413, detail={"code": "fork_path_too_long", "message": f"The fork path exceeds the limit of {max_messages} messages."})
     title = f"Cabang dari {conversation.get('title') or 'percakapan'}"
     target = db.insert("conversations", {"title": title})
     id_map: dict[str, str] = {}

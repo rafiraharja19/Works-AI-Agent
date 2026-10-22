@@ -82,7 +82,7 @@ class LimitedJudge:
 
     def judge(self, candidate_dir: Path, task: str, *, subject: str = "", supervisor_files: Optional[dict[str, str]] = None) -> jr.JudgeResult:
         if run_context.current().task_id is not None:
-            raise PermissionError("Agent tidak boleh memanggil penilai langsung.")
+            raise PermissionError("The agent may not call the reviewer directly.")
         check()
         # JudgeUnavailable/JudgeBusy lewat apa adanya dan tidak dihitung
         result = self.runner.judge(candidate_dir, task, supervisor_files) if supervisor_files else self.runner.judge(candidate_dir, task)
@@ -116,7 +116,7 @@ class LimitedFixer:
 
     def fix(self, candidate_dir: Path, findings: Any, task: str, *, subject: str = "") -> Any:
         if run_context.current().task_id is not None:
-            raise PermissionError("Agent tidak boleh memanggil fixer langsung.")
+            raise PermissionError("The agent may not call the fixer directly.")
         check()
         result = self.runner.fix(candidate_dir, findings, task)
         record_fix(result)

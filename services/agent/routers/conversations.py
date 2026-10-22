@@ -4,13 +4,14 @@ import asyncio
 from typing import Literal, Optional
 
 from fastapi import APIRouter, HTTPException, Query
+from api_errors import api_error
 from pydantic import BaseModel, ConfigDict, Field
 
 from store import chat_data
 
 router = APIRouter()
 
-_NOT_FOUND = "Percakapan tidak ditemukan."
+_NOT_FOUND = {"code": "conversation_not_found", "message": "Conversation not found."}
 
 
 class ConversationPatch(BaseModel):
@@ -72,7 +73,7 @@ async def archive_all(body: ArchiveAllRequest) -> dict:
 @router.delete("/api/conversations")
 async def delete_all(confirm: str = Query(default="")) -> dict:
     if confirm != "all":
-        raise HTTPException(status_code=400, detail={"code": "confirm_required", "message": "Tambahkan ?confirm=all untuk menghapus semua percakapan."})
+        raise HTTPException(status_code=400, detail={"code": "confirm_required", "message": "Add ?confirm=all to delete all conversations."})
     return {"deleted": await asyncio.to_thread(chat_data.delete_all_conversations)}
 
 
@@ -145,7 +146,7 @@ class FeedbackCommentRequest(BaseModel):
 
 def _message_found(message_id: str) -> None:
     if not chat_data.message_exists(message_id):
-        raise HTTPException(status_code=404, detail="Pesan tidak ditemukan.")
+        raise api_error(404, "message_not_found", "Message not found.")
 
 
 @router.get("/api/conversations/{conversation_id}/pending-tool-call")
@@ -158,9 +159,9 @@ async def read_pending_tool_call(conversation_id: str) -> dict:
 async def cancel_pending_tool_call(pending_id: str) -> dict:
     outcome = await asyncio.to_thread(chat_data.delete_pending_tool_call, pending_id)
     if outcome == "not_found":
-        raise HTTPException(status_code=404, detail="Pertanyaan tertunda tidak ditemukan.")
+        raise api_error(404, "pending_question_not_found", "Pending question not found.")
     if outcome == "running":
-        raise HTTPException(status_code=409, detail={"code": "pending_running", "message": "Pertanyaan ini sedang diproses."})
+        raise HTTPException(status_code=409, detail={"code": "pending_running", "message": "This question is being processed."})
     return {"deleted": True}
 
 
@@ -189,7 +190,7 @@ async def put_feedback(message_id: str, body: FeedbackRequest) -> dict:
 async def patch_feedback_comment(message_id: str, body: FeedbackCommentRequest) -> dict:
     row = await asyncio.to_thread(chat_data.set_feedback_comment, message_id, body.comment)
     if row is None:
-        raise HTTPException(status_code=404, detail="Umpan balik belum ada untuk pesan ini.")
+        raise api_error(404, "feedback_not_found", "There is no feedback for this message yet.")
     return {"feedback": row}
 
 

@@ -4,6 +4,7 @@ import asyncio
 from typing import Any, Optional
 
 from fastapi import APIRouter, HTTPException
+from api_errors import api_error
 from pydantic import BaseModel, ConfigDict, Field
 
 import provider_admin
@@ -45,7 +46,7 @@ def _audit(summary: str, **detail: Any) -> None:
 
 def _translate(exc: Exception) -> HTTPException:
     if isinstance(exc, provider_admin.NotFound):
-        return HTTPException(status_code=404, detail="Tidak ditemukan.")
+        return api_error(404, "not_found", "Not found.")
     if isinstance(exc, provider_admin.InUse):
         return HTTPException(status_code=409, detail={"code": "builtin_provider", "message": str(exc)})
     return HTTPException(status_code=400, detail=str(exc))

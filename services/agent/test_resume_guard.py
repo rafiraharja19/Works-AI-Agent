@@ -393,7 +393,7 @@ class AskUserResponseEndpointTests(unittest.TestCase):
         self.load.side_effect = lambda *a: None
         response = self.client.post("/api/chat/ask-user-response", json=self.body)
         self.assertEqual(response.status_code, 404)
-        self.assertEqual(response.json()["detail"], "Pertanyaan ini tidak ditemukan atau sudah tidak berlaku.")
+        self.assertEqual(response.json()["detail"]["message"], "This question was not found or is no longer valid.")
         self.load.assert_called_once_with("p1")
         self.claim.assert_not_called()
         self.conversation.assert_not_called()
@@ -457,7 +457,7 @@ class AskUserResponseEndpointTests(unittest.TestCase):
         self.pending["state"]["model"] = "model-palsu"
         response = self.client.post("/api/chat/ask-user-response", json=self.body)
         self.assertEqual(response.status_code, 400)
-        self.assertEqual(response.json()["detail"], "Pertanyaan ini sudah tidak valid. Kirim ulang pertanyaanmu.")
+        self.assertEqual(response.json()["detail"]["message"], "This question is no longer valid. Please send your question again.")
         self.conversation.assert_not_called()
         self.resume.assert_not_called()
 
@@ -465,7 +465,7 @@ class AskUserResponseEndpointTests(unittest.TestCase):
         self.pending["tool_name"] = "web_search"
         response = self.client.post("/api/chat/ask-user-response", json=self.body)
         self.assertEqual(response.status_code, 400)
-        self.assertEqual(response.json()["detail"], "Pending tool call ini bukan ask_user_question.")
+        self.assertEqual(response.json()["detail"]["message"], "This pending tool call is not an ask_user_question.")
         self.conversation.assert_not_called()
         self.resume.assert_not_called()
 

@@ -5,6 +5,7 @@ import asyncio
 from typing import Optional
 
 from fastapi import APIRouter, HTTPException, Request
+from api_errors import api_error
 from pydantic import BaseModel, ConfigDict
 
 import secret_store
@@ -63,7 +64,7 @@ async def telegram_pairing() -> dict:
 async def remove_id(telegram_id: int, request: Request) -> dict:
     settings = await asyncio.to_thread(remote.get_settings)
     if telegram_id not in settings["telegram_allowed_ids"]:
-        raise HTTPException(status_code=404, detail="ID tidak ada di daftar.")
+        raise api_error(404, "telegram_id_not_found", "That ID is not on the list.")
     await asyncio.to_thread(remote.update_settings, {"telegram_allowed_ids": [item for item in settings["telegram_allowed_ids"] if item != telegram_id]})
     await asyncio.to_thread(_audit, "hapus ID Telegram", {"id": telegram_id})
     return await _status(request)

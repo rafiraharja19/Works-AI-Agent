@@ -131,14 +131,14 @@ def tool_warnings(tools: list[str]) -> list[dict[str, Any]]:
                 "code": "read_and_outbound",
                 "tools": local + outbound,
                 "message": (
-                    "Subagent dapat membaca data lokal DAN mengirim kueri ke internet. Halaman web berisi instruksi jahat bisa menyuruhnya membaca file lalu "
-                    "membocorkan isinya lewat kata kunci pencarian. Pertimbangkan memisahkan menjadi dua profil."
+                    "This subagent can read local data AND send queries to the internet. A web page with malicious instructions could make it read a file and then "
+                    "leak its contents through search keywords. Consider splitting it into two profiles."
                 ),
             }
         )
     risky = sorted(name for name in selected if STATIC_TOOLS.get(name, {}).get("approval"))
     if risky:
-        warnings.append({"code": "needs_approval", "tools": risky, "message": "Tindakan ini tidak dijalankan subagent: hanya diusulkan, lalu agent utama meminta persetujuan Anda."})
+        warnings.append({"code": "needs_approval", "tools": risky, "message": "The subagent does not run these actions: it only proposes them, and the main agent then asks for your approval."})
     return warnings
 
 

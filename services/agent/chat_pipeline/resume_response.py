@@ -301,7 +301,7 @@ async def _stream_ask_user_response(
         if not save_failed and canonical_receipt is not None:
             yield _sse(terminal_frame(protocol_version, canonical_receipt, include_v1_protocol_fields=False))
         else:
-            yield _sse({"type": "error", "message": "Maaf, jawaban belum dapat disimpan. Coba kirim ulang."})
+            yield _sse({"type": "error", "message": "Sorry, your answer could not be saved. Please send it again."})
         telemetry.mark_final(clean_message)
 
         # Chip best-effort sesudah terminal; resume tidak memiliki pesan awal terpisah, jadi gunakan konten jawaban user yang tersimpan.
@@ -347,7 +347,7 @@ async def _stream_ask_user_response(
                 yield _sse(event)
         yield _sse({
             "type": "error",
-            "message": "Maaf, terjadi kendala saat memproses jawabanmu.",
+            "message": "Sorry, something went wrong while processing your answer.",
         })
 
     finally:
@@ -398,19 +398,19 @@ def _prepare_ask_user_response(
         except PendingResumeCapabilityUnavailable:
             raise HTTPException(
                 status_code=503,
-                detail={"code": "pending_resume_generation_unavailable", "message": "Lanjutan belum tersedia. Muat ulang lalu coba lagi."},
+                detail={"code": "pending_resume_generation_unavailable", "message": "Resuming is not available yet. Reload and try again."},
             ) from None
         if receipt is not None:
             return {"receipt": receipt}
         raise HTTPException(
             status_code=404,
-            detail="Pertanyaan ini tidak ditemukan atau sudah tidak berlaku.",
+            detail="This question was not found or is no longer valid.",
         )
 
     if pending.get("tool_name") != "ask_user_question":
         raise HTTPException(
             status_code=400,
-            detail="Pending tool call ini bukan ask_user_question.",
+            detail="This pending tool call is not an ask_user_question.",
         )
 
     try:
@@ -418,12 +418,12 @@ def _prepare_ask_user_response(
     except ValueError:
         raise HTTPException(
             status_code=400,
-            detail="Pertanyaan ini sudah tidak valid. Kirim ulang pertanyaanmu.",
+            detail="This question is no longer valid. Please send your question again.",
         ) from None
 
     conversation_id = pending.get("conversation_id")
     if not conversation_id:
-        raise HTTPException(status_code=404, detail="Percakapan tidak ditemukan.")
+        raise HTTPException(status_code=404, detail="Conversation not found.")
     conversation = get_or_create_conversation(conversation_id=conversation_id)
     # Check tree checkpoints again before quota/claim. Legacy states without tree metadata keep their old path.
     expected_tree = None
@@ -434,9 +434,9 @@ def _prepare_ask_user_response(
                 resumable_state, conversation, get_active_path(conversation_id)
             )
         except Exception:
-            raise HTTPException(status_code=503, detail={"code": "pending_question_unavailable", "message": "Cabang belum dapat diverifikasi. Muat ulang percakapan."}) from None
+            raise HTTPException(status_code=503, detail={"code": "pending_question_unavailable", "message": "The branch could not be verified yet. Reload the conversation."}) from None
         if not matches:
-            raise HTTPException(status_code=409, detail={"code": "pending_branch_changed", "message": "Cabang percakapan berubah. Muat ulang sebelum menjawab."})
+            raise HTTPException(status_code=409, detail={"code": "pending_branch_changed", "message": "The conversation branch changed. Reload before answering."})
         expected_tree = {"conversation_id": conversation_id,
                          "tree_parent_id": resumable_state["tree_parent_id"],
                          "tree_expected_leaf_id": resumable_state["tree_expected_leaf_id"]}
@@ -447,21 +447,21 @@ def _prepare_ask_user_response(
             **({"expected_tree": expected_tree} if expected_tree else {}),
         )
     except PendingBranchChanged:
-        raise HTTPException(status_code=409, detail={"code": "pending_branch_changed", "message": "Pertanyaan pada cabang ini berubah. Muat ulang sebelum menjawab."}) from None
+        raise HTTPException(status_code=409, detail={"code": "pending_branch_changed", "message": "The question on this branch changed. Reload before answering."}) from None
     except ResumeInProgress:
         raise HTTPException(
             status_code=409,
-            detail={"code": "resume_in_progress", "message": "Jawabanmu sedang diproses. Tunggu sebentar."},
+            detail={"code": "resume_in_progress", "message": "Your answer is being processed. Please wait a moment."},
         ) from None
     except PendingResumeCapabilityUnavailable:
         raise HTTPException(
             status_code=503,
-            detail={"code": "pending_resume_generation_unavailable", "message": "Lanjutan belum tersedia. Muat ulang lalu coba lagi."},
+            detail={"code": "pending_resume_generation_unavailable", "message": "Resuming is not available yet. Reload and try again."},
         ) from None
     if claimed is None:
         raise HTTPException(
             status_code=404,
-            detail="Pertanyaan ini tidak ditemukan atau sudah tidak berlaku.",
+            detail="This question was not found or is no longer valid.",
         )
 
     if isinstance(claimed.get("receipt"), dict):
@@ -469,5 +469,5 @@ def _prepare_ask_user_response(
     try:
         claimed_state = validate_resumable_state(claimed.get("state"))
     except ValueError:
-        raise HTTPException(status_code=400, detail="Pertanyaan ini sudah tidak valid. Kirim ulang pertanyaanmu.") from None
+        raise HTTPException(status_code=400, detail="This question is no longer valid. Please send your question again.") from None
     return {**claimed, "state": claimed_state}

@@ -80,7 +80,7 @@ async def default_start_run(job: dict[str, Any]) -> Run:
     )
     if run.conversation_id:
         try:
-            await asyncio.to_thread(set_conversation_title, run.conversation_id, f"Jadwal: {job['name']}"[:200])
+            await asyncio.to_thread(set_conversation_title, run.conversation_id, f"Schedule: {job['name']}"[:200])
         except Exception as exc:  # noqa: BLE001 - judul hanya kosmetik
             logger.warning("judul percakapan jadwal dilewati: %s", type(exc).__name__)
     return run
@@ -144,7 +144,7 @@ class Scheduler:
             if job["catch_up"] == "skip":
                 run = await asyncio.to_thread(job_store.create_run, job["id"], "catch_up", scheduled_for, "skipped", "missed")
                 await asyncio.to_thread(job_store.advance, job["id"], next_run)
-                await asyncio.to_thread(notifier.notify, job, run, "missed", f"{job['name']}: terlewat", "Jadwal terlewat karena aplikasi tidak aktif; dilewati.")
+                await asyncio.to_thread(notifier.notify, job, run, "missed", f"{job['name']}: missed", "The schedule was missed because the app was not running; skipped.")
                 return run["id"]
             trigger = "catch_up"
         run_id = await self._launch(job, trigger, scheduled_for)
@@ -176,7 +176,7 @@ class Scheduler:
         except Exception as exc:  # noqa: BLE001
             logger.warning("tugas terjadwal gagal dimulai: %s", type(exc).__name__)
             await asyncio.to_thread(job_store.finish_run, run_row["id"], "failed", error=f"start_failed:{type(exc).__name__}")
-            await asyncio.to_thread(notifier.notify, job, run_row, "failed", f"{job['name']}: gagal dimulai", "Tugas tidak dapat dimulai.")
+            await asyncio.to_thread(notifier.notify, job, run_row, "failed", f"{job['name']}: failed to start", "The job could not be started.")
             return run_row["id"]
         await asyncio.to_thread(job_store.attach_task, run_row["id"], run.id)
         watcher = asyncio.create_task(self._watch(job, run_row["id"], run))
@@ -196,8 +196,8 @@ class Scheduler:
         await asyncio.to_thread(job_store.finish_run, run_id, status, result_text=text, error=error, conversation_id=run.conversation_id)
         row = await asyncio.to_thread(job_store.get_run, run_id)
         event = {"completed": "completed", "needs_approval": "needs_approval"}.get(status, "failed")
-        title = {"completed": f"{job['name']}: selesai", "needs_approval": f"{job['name']}: butuh persetujuan"}.get(event, f"{job['name']}: gagal ({status})")
-        body = (text or error or "Buka percakapan untuk melanjutkan.") if event == "needs_approval" else (text or error or "")
+        title = {"completed": f"{job['name']}: finished", "needs_approval": f"{job['name']}: needs approval"}.get(event, f"{job['name']}: failed ({status})")
+        body = (text or error or "Open the conversation to continue.") if event == "needs_approval" else (text or error or "")
         await asyncio.to_thread(notifier.notify, job, row or {"id": run_id}, event, title, body)
 
 

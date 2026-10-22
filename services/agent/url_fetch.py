@@ -37,7 +37,7 @@ _LOCAL_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
 
 
 def _bad_url() -> HTTPException:
-    return HTTPException(status_code=400, detail="file_url tidak diizinkan.")
+    return HTTPException(status_code=400, detail="That file_url is not allowed.")
 
 
 def allowed_hosts() -> frozenset:
@@ -123,14 +123,14 @@ def fetch_allowed_file(
         )
     except requests.RequestException as exc:
         logger.warning(f"gagal mengunduh file_url: {type(exc).__name__}")
-        raise HTTPException(status_code=502, detail="Tidak dapat mengunduh file dari tautan.")
+        raise HTTPException(status_code=502, detail="Could not download the file from the link.")
 
     try:
         if response.is_redirect or 300 <= response.status_code < 400:
             raise _bad_url()
         if response.status_code >= 400:
             logger.warning(f"unduhan file_url berstatus {response.status_code}")
-            raise HTTPException(status_code=502, detail="Tidak dapat mengunduh file dari tautan.")
+            raise HTTPException(status_code=502, detail="Could not download the file from the link.")
 
         declared = response.headers.get("content-length")
         if declared and declared.isdigit() and int(declared) > max_bytes:

@@ -53,7 +53,7 @@ class StoreTests(DbCase):
         store.delete_profile("peringkas")
         restored = store.reset_defaults()
         self.assertEqual({p["id"] for p in restored}, {"peneliti", "peringkas"})
-        self.assertEqual(store.get_profile("peneliti")["name"], "Peneliti")
+        self.assertEqual(store.get_profile("peneliti")["name"], "Researcher")
         self.assertIn("web_search", store.get_profile("peneliti")["tools"])
         self.assertIsNotNone(store.get_profile("milikku"))
 
@@ -72,7 +72,7 @@ class StoreTests(DbCase):
 
     def test_update_duplicate_and_unknown_fields(self):
         copy = store.duplicate_profile("peneliti", "peneliti-2")
-        self.assertEqual((copy["name"], copy["tools"], copy["builtin"]), ("Peneliti (salinan)", store.get_profile("peneliti")["tools"], False))
+        self.assertEqual((copy["name"], copy["tools"], copy["builtin"]), ("Researcher (copy)", store.get_profile("peneliti")["tools"], False))
         self.assertIsNone(store.update_profile("tidak-ada", {"name": "x"}))
         with self.assertRaises(store.SubagentConfigError):
             store.update_profile("peneliti", {"builtin": False})

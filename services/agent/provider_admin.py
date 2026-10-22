@@ -59,26 +59,26 @@ def get_provider(provider_id: str) -> Optional[dict[str, Any]]:
 def _check_url(kind: str, base_url: Optional[str]) -> Optional[str]:
     url = (base_url or "").strip() or None
     if kind == "openai_compat" and not url:
-        raise AdminError("base_url wajib untuk provider openai_compat.")
+        raise AdminError("base_url is required for an openai_compat provider.")
     if url and not re.match(r"^https?://[^\s]+$", url):
-        raise AdminError("base_url harus diawali http:// atau https://.")
+        raise AdminError("base_url must start with http:// or https://.")
     return url.rstrip("/") if url else None
 
 
 def put_provider(provider_id: str, *, kind: str, name: str, base_url: Optional[str], api_key_ref: Optional[str], enabled: bool, daily_request_limit: Optional[int]) -> dict[str, Any]:
     if not ID_PATTERN.match(provider_id):
-        raise AdminError("id provider: huruf kecil/angka/_/-, diawali huruf, maks 32 karakter.")
+        raise AdminError("Provider id: lowercase letters, digits, _ or -, starting with a letter, at most 32 characters.")
     if kind not in KINDS:
-        raise AdminError(f"jenis provider tidak dikenal: {kind}")
+        raise AdminError(f"Unknown provider kind: {kind}")
     if provider_id == BUILTIN_PROVIDER_ID and kind != "gemini":
-        raise AdminError("provider bawaan 'gemini' harus tetap berjenis gemini.")
+        raise AdminError("The built-in 'gemini' provider must stay of kind gemini.")
     if not name.strip():
-        raise AdminError("name wajib diisi.")
+        raise AdminError("name is required.")
     ref = (api_key_ref or "").strip() or None
     if ref and not KEY_REF_PATTERN.match(ref):
-        raise AdminError("api_key_ref harus berbentuk env:NAMA_VARIABEL atau secret:nama.")
+        raise AdminError("api_key_ref must look like env:VARIABLE_NAME or secret:name.")
     if daily_request_limit is not None and daily_request_limit < 1:
-        raise AdminError("daily_request_limit harus >= 1 atau kosong.")
+        raise AdminError("daily_request_limit must be at least 1 or empty.")
     provider_router.upsert_provider(provider_id, kind, name.strip(), _check_url(kind, base_url), ref, enabled, daily_request_limit)
     return get_provider(provider_id)  # type: ignore[return-value]
 
@@ -126,12 +126,12 @@ def get_model(model_id: str) -> Optional[dict[str, Any]]:
 
 def put_model(model_id: str, *, provider_id: str, remote_name: Optional[str], capabilities: dict[str, Any], input_usd_per_mtok: Optional[float], output_usd_per_mtok: Optional[float]) -> dict[str, Any]:
     if not MODEL_ID_PATTERN.match(model_id):
-        raise AdminError("model_id tidak valid (huruf, angka, . _ : / @ + -; maks 128).")
+        raise AdminError("model_id is not valid (letters, digits, . _ : / @ + -; at most 128).")
     if db.row("SELECT id FROM providers WHERE id = ?", (provider_id,)) is None:
-        raise AdminError(f"provider tidak terdaftar: {provider_id}")
+        raise AdminError(f"Provider is not registered: {provider_id}")
     for price in (input_usd_per_mtok, output_usd_per_mtok):
         if price is not None and price < 0:
-            raise AdminError("harga tidak boleh negatif.")
+            raise AdminError("The price cannot be negative.")
     provider_router.upsert_model(model_id, provider_id, (remote_name or "").strip() or model_id, capabilities or {})
     db.execute("UPDATE provider_models SET input_usd_per_mtok = ?, output_usd_per_mtok = ? WHERE model_id = ?", (input_usd_per_mtok, output_usd_per_mtok, model_id))
     return get_model(model_id)  # type: ignore[return-value]
@@ -156,13 +156,13 @@ def list_roles() -> dict[str, list[str]]:
 
 def put_role(role: str, model_ids: list[str]) -> list[str]:
     if not ROLE_PATTERN.match(role):
-        raise AdminError("nama peran: huruf kecil/angka/_, diawali huruf, maks 32 karakter.")
+        raise AdminError("Role name: lowercase letters, digits or _, starting with a letter, at most 32 characters.")
     if len(model_ids) > MAX_ROLE_MODELS:
-        raise AdminError(f"maksimal {MAX_ROLE_MODELS} model per peran.")
+        raise AdminError(f"At most {MAX_ROLE_MODELS} models per role.")
     if len(set(model_ids)) != len(model_ids):
-        raise AdminError("model ganda dalam satu peran.")
+        raise AdminError("A role cannot list the same model twice.")
     unknown = [model_id for model_id in model_ids if get_model(model_id) is None]
     if unknown:
-        raise AdminError(f"model belum terdaftar: {', '.join(unknown)}")
+        raise AdminError(f"These models are not registered: {', '.join(unknown)}")
     provider_router.set_role_route(role, model_ids)
     return list_roles().get(role, [])

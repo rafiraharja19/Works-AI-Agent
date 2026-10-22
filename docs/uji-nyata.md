@@ -37,8 +37,8 @@ Tempel hasil (OK/GAGAL + catatan) di kolom kanan, lalu minta Claude menriase.
 
 | ID | Temuan | Jenis | Ditangani di |
 |---|---|---|---|
-| T1 | Settings > API keys menampilkan label berbahasa Indonesia dan jargon internal ("Token Claude Code untuk penilai Fase 9 (claude setup-token)", "Telegram bot (Fase 10)") | bug fitur yang ada | 12.4 |
-| T2 | Profil subagent bawaan ("Peringkas") berdeskripsi bahasa Indonesia | bug fitur yang ada | 12.4 |
+| T1 | Settings > API keys menampilkan label berbahasa Indonesia dan jargon internal ("Token Claude Code untuk penilai Fase 9 (claude setup-token)", "Telegram bot (Fase 10)") | bug fitur yang ada | 12.4 (selesai) |
+| T2 | Profil subagent bawaan ("Peringkas") berdeskripsi bahasa Indonesia | bug fitur yang ada | 12.4 (selesai) |
 | T3 | Navigasi atas terpotong di 375px pada semua halaman (tautan melewati lebar layar; halaman memotong overflow) | bug fitur yang ada (terencana) | 12.6 |
 | T4 | Tanpa provider/kunci, halaman Chat tampil seperti siap pakai dan baru gagal saat kirim; halaman awal `#/` adalah Status teknis | terencana | 12.6 (wizard, `/` = chat) |
 | T5 | ESLint UI tidak bisa jalan (`eslint-plugin-prettier` tidak terpasang) sehingga `lint` tidak masuk `test:all` | bug fitur yang ada | tunda: perbaiki config atau hapus ESLint di 12.7 (keputusan kecil, bukan sub-fase baru) |

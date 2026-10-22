@@ -82,7 +82,7 @@ def markdown_to_pdf_bytes(title: str, content: str) -> bytes:
         resource_policy=_PDF_RESOURCE_POLICY,
     )
     if result.err:
-        raise DocumentExportError("Gagal membuat PDF dari konten dokumen.")
+        raise DocumentExportError("Could not create a PDF from the document content.")
     return buffer.getvalue()
 
 

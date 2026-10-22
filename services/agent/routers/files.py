@@ -3,6 +3,7 @@
 import mimetypes
 
 from fastapi import APIRouter, HTTPException
+from api_errors import api_error
 from fastapi.responses import FileResponse
 
 from chat_files import CHAT_FILES_DIRNAME, blob_path
@@ -12,7 +13,7 @@ from store import db
 router = APIRouter()
 
 _SERVED_ROOTS = (AI_GENERATED_DIRNAME, CHAT_FILES_DIRNAME)
-_NOT_FOUND = HTTPException(status_code=404, detail="File tidak ditemukan.")
+_NOT_FOUND = api_error(404, "file_not_found", "File not found.")
 
 
 @router.get("/api/files/{path:path}")
@@ -43,13 +44,13 @@ async def get_chat_file_content(file_id: str):
     if row is None:
         raise _NOT_FOUND
     if row["status"] != "stored" or not row.get("storage_path"):
-        raise HTTPException(status_code=410, detail={"code": "file_expired", "message": "File sudah kedaluwarsa atau dihapus."})
+        raise HTTPException(status_code=410, detail={"code": "file_expired", "message": "The file has expired or was deleted."})
     try:
         target = blob_path(row["storage_path"])
     except ValueError:
         raise _NOT_FOUND from None
     if not target.is_file():
-        raise HTTPException(status_code=410, detail={"code": "file_expired", "message": "File sudah kedaluwarsa atau dihapus."})
+        raise HTTPException(status_code=410, detail={"code": "file_expired", "message": "The file has expired or was deleted."})
     return FileResponse(
         target,
         media_type=row.get("mime_type") or mimetypes.guess_type(target.name)[0] or "application/octet-stream",

@@ -4,6 +4,7 @@ import asyncio
 from typing import Literal, Optional
 
 from fastapi import APIRouter, HTTPException, Query
+from api_errors import api_error
 from pydantic import BaseModel, ConfigDict, Field
 
 import agent_memory
@@ -49,5 +50,5 @@ async def create_memory(body: MemoryCreate) -> dict:
 @router.delete("/api/memories/{memory_id}")
 async def delete_memory(memory_id: str) -> dict:
     if not await asyncio.to_thread(agent_memory.delete, memory_id):
-        raise HTTPException(status_code=404, detail="Memori tidak ditemukan.")
+        raise api_error(404, "memory_not_found", "Memory not found.")
     return {"removed": True}

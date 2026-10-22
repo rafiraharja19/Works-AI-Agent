@@ -87,13 +87,13 @@ def render_pdf_isolated(title: str, content: str) -> bytes:
     if len(content) > limit:
         formatted_limit = f"{limit:,}".replace(",", ".")
         raise PdfContentTooLarge(
-            f"Dokumen terlalu panjang untuk diekspor ke PDF (maksimal {formatted_limit} karakter). "
-            "Unduh sebagai Word atau pecah dokumen menjadi beberapa bagian."
+            f"The document is too long to export to PDF (at most {formatted_limit} characters). "
+            "Download it as Word or split the document into several parts."
         )
 
     slots = _slot_semaphore()
     if not slots.acquire(timeout=_BUSY_WAIT_SECONDS):
-        raise PdfRenderBusy("Server sedang menyiapkan PDF lain. Coba lagi beberapa detik lagi.")
+        raise PdfRenderBusy("The app is preparing another PDF. Try again in a few seconds.")
     try:
         timeout = _timeout_seconds()
         payload = json.dumps({"title": title, "content": content}).encode("utf-8")
@@ -110,12 +110,12 @@ def render_pdf_isolated(title: str, content: str) -> bytes:
         except subprocess.TimeoutExpired:
             logger.warning("PDF render timeout after %.1fs (content_chars=%d)", timeout, len(content))
             raise PdfRenderTimeout(
-                "Dokumen terlalu besar atau rumit untuk diubah menjadi PDF dalam batas waktu. "
-                "Unduh sebagai Word atau pecah dokumen menjadi beberapa bagian."
+                "The document is too large or complex to turn into a PDF within the time limit. "
+                "Download it as Word or split the document into several parts."
             ) from None
         except OSError as exc:
             logger.error("PDF worker could not start: %s", type(exc).__name__)
-            raise DocumentExportError("Gagal membuat PDF dari konten dokumen.") from None
+            raise DocumentExportError("Could not create a PDF from the document content.") from None
     finally:
         slots.release()
 
@@ -125,5 +125,5 @@ def render_pdf_isolated(title: str, content: str) -> bytes:
             completed.returncode,
             completed.stderr[-80:].decode("ascii", "ignore").strip() or "unknown",
         )
-        raise DocumentExportError("Gagal membuat PDF dari konten dokumen.")
+        raise DocumentExportError("Could not create a PDF from the document content.")
     return completed.stdout

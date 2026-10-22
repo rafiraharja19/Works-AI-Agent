@@ -8,6 +8,7 @@ import asyncio
 from typing import Any, Optional
 
 from fastapi import APIRouter, HTTPException, Query
+from api_errors import api_error
 from pydantic import BaseModel, ConfigDict, Field
 
 import subagents
@@ -147,7 +148,7 @@ async def create_profile(body: ProfileCreate) -> dict:
 async def get_profile(profile_id: str) -> dict:
     profile = await asyncio.to_thread(store.get_profile, profile_id)
     if profile is None:
-        raise HTTPException(status_code=404, detail="Profil tidak ditemukan.")
+        raise api_error(404, "profile_not_found", "Profile not found.")
     return _annotated(profile)
 
 
@@ -165,14 +166,14 @@ async def update_profile(profile_id: str, body: ProfileUpdate) -> dict:
     except store.SubagentConfigError as exc:
         raise _bad(exc) from None
     if profile is None:
-        raise HTTPException(status_code=404, detail="Profil tidak ditemukan.")
+        raise api_error(404, "profile_not_found", "Profile not found.")
     return _annotated(profile)
 
 
 @router.delete("/api/subagents/profiles/{profile_id}")
 async def delete_profile(profile_id: str) -> dict:
     if not await asyncio.to_thread(store.delete_profile, profile_id):
-        raise HTTPException(status_code=404, detail="Profil tidak ditemukan.")
+        raise api_error(404, "profile_not_found", "Profile not found.")
     return {"removed": True}
 
 

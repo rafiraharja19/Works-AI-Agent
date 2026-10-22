@@ -8,6 +8,7 @@ import asyncio
 from typing import Literal, Optional
 
 from fastapi import APIRouter, HTTPException
+from api_errors import api_error
 from pydantic import BaseModel, ConfigDict, Field
 
 import skills_store
@@ -54,7 +55,7 @@ async def get_skill_proposal(name: str) -> dict:
     """Usulan + isi yang akan dipasang (SKILL.md terpotong 20.000 karakter, daftar berkas) untuk ditinjau sebelum menyetujui."""
     view = await asyncio.to_thread(skills_store.staged_view, name)
     if view is None:
-        raise HTTPException(status_code=404, detail="Tidak ada usulan untuk skill itu.")
+        raise api_error(404, "skill_proposal_not_found", "There is no proposal for that skill.")
     return view
 
 
@@ -62,7 +63,7 @@ async def get_skill_proposal(name: str) -> dict:
 async def get_skill(name: str) -> dict:
     row = await asyncio.to_thread(skills_store.get, name)
     if row is None:
-        raise HTTPException(status_code=404, detail="Skill tidak ditemukan.")
+        raise api_error(404, "skill_not_found", "Skill not found.")
     try:
         content = await asyncio.to_thread(skills_store.load, name, None, False) if row["enabled"] and not row["tampered"] else None
     except skills_store.SkillError:
@@ -90,7 +91,7 @@ async def install_skill(body: InstallRequest) -> dict:
 async def restore_skill(name: str) -> dict:
     """Pulihkan skill yang dihapus lunak (oleh agent atau pengguna)."""
     if not await asyncio.to_thread(skills_store.restore, name):
-        raise HTTPException(status_code=404, detail="Tidak ada skill terhapus dengan nama itu.")
+        raise api_error(404, "deleted_skill_not_found", "There is no deleted skill with that name.")
     return {"restored": True}
 
 
@@ -105,19 +106,19 @@ async def rollback_skill(name: str) -> dict:
 @router.post("/api/skills/{name}/enabled")
 async def set_skill_enabled(name: str, body: EnabledRequest) -> dict:
     if not await asyncio.to_thread(skills_store.set_enabled, name, body.enabled):
-        raise HTTPException(status_code=404, detail="Skill tidak ditemukan.")
+        raise api_error(404, "skill_not_found", "Skill not found.")
     return {"name": name, "enabled": body.enabled}
 
 
 @router.post("/api/skills/{name}/feedback")
 async def skill_feedback(name: str, body: FeedbackRequest) -> dict:
     if not await asyncio.to_thread(skills_store.record_outcome, name, body.success):
-        raise HTTPException(status_code=404, detail="Skill tidak ditemukan.")
+        raise api_error(404, "skill_not_found", "Skill not found.")
     return {"recorded": True}
 
 
 @router.delete("/api/skills/{name}")
 async def delete_skill(name: str) -> dict:
     if not await asyncio.to_thread(skills_store.remove, name):
-        raise HTTPException(status_code=404, detail="Skill tidak ditemukan.")
+        raise api_error(404, "skill_not_found", "Skill not found.")
     return {"removed": True}

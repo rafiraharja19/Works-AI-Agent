@@ -33,6 +33,7 @@ from conversation_status import (
 )
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from starlette.exceptions import HTTPException as StarletteHTTPException
 from local_access import LocalAccessMiddleware, configured_token, disabled as local_access_disabled
 from memory_routes import router as memory_router
 from request_context import RequestIdMiddleware, install_log_record_factory
@@ -56,6 +57,7 @@ from routers.conversation_tree import router as conversation_tree_router
 from routers.conversations import router as conversations_router
 from routers.plugins import router as plugins_router
 from routers.providers import router as providers_router
+from api_errors import normalize_http_exception
 from routers.retention import router as retention_router
 from routers.supervisor import prune_tool_versions, router as supervisor_router, start_worker as start_supervisor_worker, stop_worker as stop_supervisor_worker
 from routers.backups import router as backups_router
@@ -230,6 +232,7 @@ app = FastAPI(
     redoc_url="/redoc" if api_docs_enabled() else None,
     openapi_url="/openapi.json" if api_docs_enabled() else None,
 )
+app.add_exception_handler(StarletteHTTPException, normalize_http_exception)  # galat API selalu {code, message}
 app.include_router(memory_router)
 app.include_router(chat_resume_router)
 app.include_router(chat_stream_router)

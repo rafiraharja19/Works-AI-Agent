@@ -26,10 +26,10 @@ def update_settings(changes: dict[str, Any]) -> dict[str, Any]:
     clean: dict[str, Any] = {}
     for key, value in changes.items():
         if key not in DEFAULTS:
-            raise ValueError(f"pengaturan tidak dikenal: {key}")
+            raise ValueError(f"unknown setting: {key}")
         low, high = BOUNDS[key]
         if isinstance(value, bool) or not isinstance(value, int) or not low <= value <= high:
-            raise ValueError(f"{key} harus bilangan bulat {low}-{high}")
+            raise ValueError(f"{key} must be an integer from {low} to {high}")
         clean[key] = value
     with db.transaction():
         for key, value in clean.items():

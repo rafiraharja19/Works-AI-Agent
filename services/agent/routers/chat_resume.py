@@ -17,7 +17,7 @@ router = APIRouter()
 def _read_pending_question(conversation_id: str) -> dict:
     try:
         if not tree_mode_enabled():
-            raise HTTPException(status_code=409, detail={"code": "tree_disabled", "message": "Pohon percakapan belum tersedia."})
+            raise HTTPException(status_code=409, detail={"code": "tree_disabled", "message": "Conversation branching is not available yet."})
         conversation = get_or_create_conversation(conversation_id)
         pending = load_conversation_pending_question(conversation_id)
         path = get_active_path(conversation_id) if pending else []
@@ -25,7 +25,7 @@ def _read_pending_question(conversation_id: str) -> dict:
     except HTTPException:
         raise
     except Exception:
-        raise HTTPException(status_code=503, detail={"code": "pending_question_unavailable", "message": "Pertanyaan belum dapat dipulihkan. Muat ulang percakapan."}) from None
+        raise HTTPException(status_code=503, detail={"code": "pending_question_unavailable", "message": "The question could not be recovered yet. Reload the conversation."}) from None
 
 
 @router.get("/api/conversations/{conversation_id}/pending-question")

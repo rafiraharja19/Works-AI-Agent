@@ -270,7 +270,7 @@ class JudgeRunner:
                     self._kill(container)
                     return JudgeResult(error=f"batas waktu {int(self.timeout)} dtk terlampaui", duration_s=time.monotonic() - started)
                 except FileNotFoundError as exc:
-                    raise JudgeUnavailable("Docker tidak ditemukan.") from exc
+                    raise JudgeUnavailable("Docker was not found.") from exc
                 return parse_output(completed.stdout or b"", completed.returncode, time.monotonic() - started)
         finally:
             self._lock.release()

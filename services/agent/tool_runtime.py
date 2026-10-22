@@ -108,11 +108,11 @@ def deps_site(row: dict[str, Any]) -> Optional[Path]:
     target = deps_version_dir(row["name"], row["version"])
     if expected is None:
         if target.exists():
-            raise DepsError("dependensi tersimpan padahal registry mencatat tanpa dependensi")
+            raise DepsError("dependencies are stored although the registry records none")
         return None
     site = target / "site"
     if not site.is_dir() or skill_format.tree_hash(site) != expected:
-        raise DepsError("dependensi hilang atau berubah di luar persetujuan")
+        raise DepsError("the dependencies are missing or changed outside of an approval")
     return site
 
 
@@ -190,7 +190,7 @@ def prepare_mounts(name: str, manifest: dict[str, Any]) -> list[tuple[str, str, 
     for mount in manifest.get("mounts") or []:
         host = (base / mount["path"]).resolve()
         if not host.is_relative_to(base):
-            raise ValueError("mount keluar dari folder data tool")
+            raise ValueError("the mount escapes the tool data folder")
         host.mkdir(parents=True, exist_ok=True)
         prepared.append((host.as_posix(), "/mnt/" + mount["path"].replace("\\", "/").strip("/"), mount["access"]))
     return prepared

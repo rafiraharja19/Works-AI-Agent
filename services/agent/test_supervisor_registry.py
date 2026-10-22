@@ -43,16 +43,16 @@ class RegistryTests(Case):
             with self.subTest(args=args), self.assertRaises(reg.RegistryError):
                 reg.propose(*args)
         reg.propose("kinds", "tool", H1)
-        with self.assertRaisesRegex(reg.RegistryError, "sudah terdaftar sebagai tool"):
+        with self.assertRaisesRegex(reg.RegistryError, "already registered as tool"):
             reg.propose("kinds", "skill", H2)
-        with self.assertRaisesRegex(reg.RegistryError, "isi yang sama"):
+        with self.assertRaisesRegex(reg.RegistryError, "same content"):
             reg.propose("kinds", "tool", H1)
         with self.assertRaises(reg.RegistryError):
             reg.propose("big", "tool", H1, {"x": "y" * 30_000})
 
     def test_activation_needs_tests_and_all_must_pass(self):
         row = reg.propose("t", "tool", H1)
-        with self.assertRaisesRegex(reg.RegistryError, "belum ada hasil tes"):
+        with self.assertRaisesRegex(reg.RegistryError, "no test results yet"):
             reg.activate("t", row["version"])
         reg.record_test("t", row["version"], "gerbang", True)
         reg.record_test("t", row["version"], "penilai", False, "bug")

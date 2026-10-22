@@ -168,6 +168,8 @@ Bentuk frame SSE dan urutannya: [architecture.md](architecture.md) dan [response
 - Frame SSE `explain_notes` (Phase 302): `{type, message_id, notes:[{id, block_index, anchor_quote, kind, title, body}]}` dikirim setelah `done` bila ada catatan.
 - `POST /api/conversations/{conversation_id}/fork` body sama membuat percakapan berjudul `Cabang dari <judul>` dari jalur akar menuju pesan target.
 
+**Format galat (Fase 12.4):** semua galat HTTP berbentuk `{"detail": {"code": "...", "message": "..."}}`. `code` adalah pengenal stabil (huruf kecil/garis bawah; `http_<status>` untuk galat umum tanpa kode khusus), `message` kalimat bahasa Inggris untuk pengguna. Galat validasi request (422) memakai `code: validation_error` dengan daftar `errors`. Lihat `api_errors.py`.
+
 ## Phase 282-FE2 — pemulihan pertanyaan pada jalur pohon
 
 `GET /api/conversations/{conversation_id}/pending-question` memakai Bearer get_current_user, lalu memverifikasi tree_mode (flag dan kapabilitas DB), kepemilikan conversation, pending dengan filter user_id AND conversation_id, dan jalur aktif. Respons 200: {conversation_id, pending_question:null|{id,conversation_id,tool_name,questions,parent_message_id,expected_leaf_id}}. tool_name selalu ask_user_question. Endpoint read-only: tidak mengklaim, menyentuh status, mengurangi kuota, atau memanggil provider.

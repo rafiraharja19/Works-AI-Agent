@@ -109,7 +109,7 @@ def _find_skill_root(base: Path) -> Path:
     candidates = [p for p in base.iterdir() if p.is_dir() and not p.name.startswith(".") and (p / skill_format.SKILL_FILE).is_file()]
     if len(candidates) == 1:
         return candidates[0]
-    raise SkillError("SKILL.md tidak ditemukan di akar sumber (atau ada lebih dari satu skill).")
+    raise SkillError("SKILL.md was not found at the root of the source (or there is more than one skill).")
 
 
 def extract_zip(path: Path, dest: Path) -> Path:
@@ -123,16 +123,16 @@ def safe_extract_zip(path: Path, dest: Path) -> None:
     with zipfile.ZipFile(path) as archive:
         infos = archive.infolist()
         if len(infos) > MAX_ZIP_ENTRIES:
-            raise SkillError("Zip berisi terlalu banyak entri.")
+            raise SkillError("The zip has too many entries.")
         if sum(i.file_size for i in infos) > skill_format.MAX_TOTAL_BYTES * 2:
-            raise SkillError("Isi zip terlalu besar.")
+            raise SkillError("The zip contents are too large.")
         root = dest.resolve()
         for info in infos:
             if (info.external_attr >> 16) & 0o170000 == stat.S_IFLNK:
-                raise SkillError(f"Zip memuat symlink: {info.filename}")
+                raise SkillError(f"The zip contains a symlink: {info.filename}")
             target = (dest / info.filename).resolve()
             if root != target and root not in target.parents:
-                raise SkillError(f"Entri zip keluar dari folder tujuan: {info.filename}")
+                raise SkillError(f"A zip entry escapes the destination folder: {info.filename}")
         archive.extractall(dest)
 
 
@@ -155,7 +155,7 @@ def fetch_git(url: str, dest: Path, subdir: Optional[str] = None, runner: GitRun
 def clone_git(url: str, dest: Path, subdir: Optional[str] = None, runner: GitRunner = _git_runner) -> tuple[Path, str]:
     """Clone dangkal ``https://`` dan kembalikan (folder dasar/subdir, commit); pemanggil yang menafsirkan isinya."""
     if not re.match(r"^https://[^\s/]+/\S+$", url or ""):
-        raise SkillError("Hanya URL git https:// yang didukung.")
+        raise SkillError("Only https:// git URLs are supported.")
     checkout = dest / "repo"
     result = runner(
         ["git", "-c", "core.hooksPath=NUL" if os.name == "nt" else "core.hooksPath=/dev/null", "-c", "protocol.allow=never", "-c", "protocol.https.allow=always",
@@ -163,14 +163,14 @@ def clone_git(url: str, dest: Path, subdir: Optional[str] = None, runner: GitRun
         GIT_TIMEOUT_SECONDS,
     )
     if result.returncode != 0:
-        raise SkillError("git clone gagal.")
+        raise SkillError("git clone failed.")
     head = runner(["git", "-C", str(checkout), "rev-parse", "HEAD"], 30)
     commit = (head.stdout or b"").decode("utf-8", errors="replace").strip()[:40] if head.returncode == 0 else ""
     base = checkout / subdir if subdir else checkout
     if subdir and (".." in Path(subdir).parts or Path(subdir).is_absolute()):
-        raise SkillError("subdir tidak valid.")
+        raise SkillError("The subdirectory is not valid.")
     if not base.is_dir():
-        raise SkillError("subdir tidak ditemukan di repo.")
+        raise SkillError("The subdirectory was not found in the repository.")
     return base, commit
 
 
@@ -264,11 +264,11 @@ def _decode(row: Optional[dict[str, Any]]) -> Optional[dict[str, Any]]:
 def approve(name: str) -> dict[str, Any]:
     proposal = get_proposal(name)
     if proposal is None:
-        raise SkillError("Tidak ada usulan untuk skill itu.")
+        raise SkillError("There is no proposal for that skill.")
     staged = staging_dir() / name
     report = skill_format.validate_skill_dir(staged)
     if not report.ok or report.tree_hash != proposal["staged_hash"]:
-        raise SkillError("Isi staging berubah sejak diusulkan atau tidak lagi valid; ajukan ulang.")
+        raise SkillError("The staged content changed since it was proposed or is no longer valid; propose it again.")
     live = skills_dir() / name
     existing = db.row("SELECT * FROM agent_skills WHERE name = ?", (name,))
     revision = 1
@@ -313,11 +313,11 @@ def rollback(name: str) -> dict[str, Any]:
     row = db.row("SELECT * FROM agent_skills WHERE name = ?", (name,))
     previous = db.row("SELECT * FROM agent_skill_versions WHERE name = ? AND revision < ? ORDER BY revision DESC LIMIT 1", (name, row["revision"] if row else 0))
     if row is None or previous is None:
-        raise SkillError("Tidak ada versi sebelumnya.")
+        raise SkillError("There is no previous version.")
     source_dir = versions_dir() / name / str(previous["revision"])
     report = skill_format.validate_skill_dir(source_dir, expected_name=name)
     if not report.ok or report.tree_hash != previous["content_hash"]:
-        raise SkillError("Arsip versi sebelumnya rusak.")
+        raise SkillError("The archive of the previous version is damaged.")
     live = skills_dir() / name
     new_revision = int(row["revision"]) + 1
     with db.transaction():
@@ -348,23 +348,23 @@ def remove(name: str) -> bool:
 def install(source: str, location: str, *, subdir: Optional[str] = None, git_runner: GitRunner = _git_runner) -> dict[str, Any]:
     """Pasang dari ``folder`` | ``zip`` | ``git``. Hasilnya SELALU masuk antrean persetujuan (tidak pernah langsung aktif)."""
     if source not in ("folder", "zip", "git"):
-        raise SkillError("source harus folder, zip, atau git.")
+        raise SkillError("source must be folder, zip, or git.")
     with tempfile.TemporaryDirectory(prefix="works-skill-") as scratch:
         scratch_path = Path(scratch)
         origin = location
         if source == "folder":
             src = Path(location).expanduser()
             if not src.is_dir():
-                raise SkillError("Folder sumber tidak ada.")
+                raise SkillError("The source folder does not exist.")
             src = _find_skill_root(src)
         elif source == "zip":
             archive = Path(location).expanduser()
             if not archive.is_file():
-                raise SkillError("File zip tidak ada.")
+                raise SkillError("The zip file does not exist.")
             try:
                 src = extract_zip(archive, scratch_path / "zip")
             except zipfile.BadZipFile as exc:
-                raise SkillError("Zip tidak valid.") from exc
+                raise SkillError("The zip file is not valid.") from exc
         else:
             src, commit = fetch_git(location, scratch_path, subdir, git_runner)
             origin = f"{location}@{commit}" if commit else location
@@ -417,18 +417,18 @@ def usable(name: str) -> dict[str, Any]:
     """Baris skill bila aktif, tidak dimatikan, dan isinya masih sama dengan yang disetujui; selain itu ``SkillError``."""
     row = get(name)
     if row is None:
-        raise SkillError("Skill tidak ditemukan.")
+        raise SkillError("Skill not found.")
     if row.get("deleted_at"):
-        raise SkillError("Skill dihapus (bisa dipulihkan pemilik).")
+        raise SkillError("The skill was deleted (the owner can restore it).")
     if not row["enabled"]:
-        raise SkillError("Skill dimatikan.")
+        raise SkillError("The skill is turned off.")
     if row["tampered"]:
-        raise SkillError("Skill berubah di luar persetujuan; setujui ulang atau rollback.")
+        raise SkillError("The skill changed outside of an approval; approve it again or roll back.")
     folder = skills_dir() / name
     if not folder.is_dir() or skill_format.tree_hash(folder) != row["content_hash"]:
         db.execute("UPDATE agent_skills SET tampered = 1 WHERE name = ?", (name,))
         audit.record(f"skill:{name}", "admin", "blocked", summary="hash skill tidak cocok", actor="system")
-        raise SkillError("Skill berubah di luar persetujuan; tidak dipakai.")
+        raise SkillError("The skill changed outside of an approval; it is not used.")
     return row
 
 
@@ -444,11 +444,11 @@ def load(name: str, file: Optional[str] = None, count: bool = True) -> dict[str,
         return {"name": name, "revision": row["revision"], "instructions": report.body.strip()[:MAX_SKILL_FILE_CHARS], "files": files, "skill_dir": str(folder), "requested_tools": row["requested_tools"]}
     target = (folder / file).resolve()
     if folder not in target.parents or not target.is_file():
-        raise SkillError("File tidak ada di skill itu.")
+        raise SkillError("That file is not in the skill.")
     try:
         text = target.read_bytes().decode("utf-8")
     except UnicodeDecodeError:
-        raise SkillError("File biner tidak dapat dibaca sebagai teks.") from None
+        raise SkillError("A binary file cannot be read as text.") from None
     return {"name": name, "file": file, "content": text[:MAX_SKILL_FILE_CHARS], "truncated": len(text) > MAX_SKILL_FILE_CHARS}
 
 

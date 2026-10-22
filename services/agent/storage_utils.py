@@ -54,7 +54,7 @@ def upload_ai_generated_image(
         with open(target, "xb") as handle:
             handle.write(data)
     except OSError as exc:
-        raise HTTPException(status_code=502, detail="Gagal menyimpan gambar AI.") from exc
+        raise HTTPException(status_code=502, detail="Could not save the AI image.") from exc
     return FILES_URL_PREFIX + path, path
 
 

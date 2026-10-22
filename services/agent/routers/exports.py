@@ -6,6 +6,7 @@ import re
 import unicodedata
 from document_export import DocumentExportError, markdown_to_docx_bytes
 from fastapi import APIRouter
+from api_errors import api_error
 from fastapi import HTTPException
 from fastapi.responses import Response
 from pdf_isolation import PdfContentTooLarge, PdfRenderBusy, PdfRenderTimeout, render_pdf_isolated
@@ -61,7 +62,7 @@ def export_document(
         raise HTTPException(status_code=502, detail=str(exc))
     except Exception as exc:
         logger.error(f"DOCUMENT EXPORT ERROR: {type(exc).__name__}")
-        raise HTTPException(status_code=502, detail="Gagal mengekspor dokumen.")
+        raise api_error(502, "export_failed", "The document could not be exported.")
 
     filename = _safe_export_filename(body.title, body.format)
     return Response(
@@ -82,7 +83,7 @@ def export_table(
         file_bytes = table_to_xlsx_bytes(body.title, body.columns, body.rows)
     except Exception as exc:
         logger.error(f"TABLE EXPORT ERROR: {type(exc).__name__}")
-        raise HTTPException(status_code=502, detail="Gagal mengekspor tabel.")
+        raise api_error(502, "export_failed", "The table could not be exported.")
 
     filename = _safe_export_filename(body.title, "xlsx")
     return Response(

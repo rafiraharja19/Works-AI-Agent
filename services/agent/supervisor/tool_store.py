@@ -37,10 +37,10 @@ def store_deps(name: str, version: int, deps_dir: Path) -> Optional[Path]:
         return None
     site = deps_dir / "site"
     if not site.is_dir() or skill_format.tree_hash(site) != expected:
-        raise ToolStoreError("dependensi tidak sama dengan hash yang dicatat supervisor")
+        raise ToolStoreError("the dependencies do not match the hash recorded by the supervisor")
     target = tool_runtime.deps_version_dir(name, version)
     if target.exists():
-        raise ToolStoreError("dependensi versi itu sudah tersimpan")
+        raise ToolStoreError("the dependencies of that version are already stored")
     target.parent.mkdir(parents=True, exist_ok=True)
     shutil.copytree(deps_dir, target, symlinks=False)
     return target
@@ -50,12 +50,12 @@ def store_version(name: str, version: int, source_folder: Path) -> Path:
     """Salin kandidat ke penyimpanan tetap setelah memastikan isinya sama dengan hash registry. Tidak menimpa versi yang ada."""
     row = registry.get_version(name, version)
     if row is None:
-        raise ToolStoreError("versi tidak terdaftar")
+        raise ToolStoreError("the version is not registered")
     if skill_format.tree_hash(Path(source_folder)) != row["content_hash"]:
-        raise ToolStoreError("isi folder tidak sama dengan hash yang dinilai")
+        raise ToolStoreError("the folder contents do not match the reviewed hash")
     target = version_dir(name, version)
     if target.exists():
-        raise ToolStoreError("versi itu sudah tersimpan")
+        raise ToolStoreError("that version is already stored")
     target.parent.mkdir(parents=True, exist_ok=True)
     shutil.copytree(source_folder, target, symlinks=False, ignore=shutil.ignore_patterns(".git"))
     return target
@@ -66,9 +66,9 @@ def verify(name: str, version: int) -> Path:
     row = registry.get_version(name, version)
     target = version_dir(name, version)
     if row is None or not target.is_dir():
-        raise ToolStoreError("versi tidak tersimpan")
+        raise ToolStoreError("the version is not stored")
     if skill_format.tree_hash(target) != row["content_hash"]:
-        raise ToolStoreError("isi tool berubah di luar persetujuan")
+        raise ToolStoreError("the tool contents changed outside of an approval")
     return target
 
 

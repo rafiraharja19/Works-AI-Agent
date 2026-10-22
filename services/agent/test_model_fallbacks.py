@@ -214,9 +214,9 @@ class ImageErrorMessageTests(unittest.TestCase):
         frames = [json.loads(line[5:]) for line in response.text.splitlines() if line.startswith("data:")]
         errors = [frame for frame in frames if frame["type"] == "error"]
         self.assertEqual(len(errors), 1)
-        self.assertIn("gambar", errors[0]["message"].lower())
+        self.assertIn("image", errors[0]["message"].lower())
         self.assertNotIn("ApiError", errors[0]["message"])
-        self.assertNotIn("Maaf, terjadi kendala saat memproses pesan kamu.", errors[0]["message"])
+        self.assertNotIn("Sorry, something went wrong while processing your message.", errors[0]["message"])
 
 
 if __name__ == "__main__":

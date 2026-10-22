@@ -101,21 +101,21 @@ class EndpointTests(unittest.TestCase):
         tampered = tokens.sign(URI)[:-1] + "0"
         response = self.post([tampered])
         self.assertEqual(response.status_code, 400)
-        self.assertIn("tidak valid", response.json()["detail"])
+        self.assertIn("not valid", response.json()["detail"]["message"])
         self.assertNotIn("sig=", response.text)
         self.resolve.assert_not_called()
 
     def test_valid_token_resolves_the_bare_uri(self) -> None:
         response = self.post([tokens.sign(URI)])
         self.assertEqual(response.status_code, 400)  # resolve palsu mengembalikan None -> 400 'tidak dapat di-resolve'
-        self.assertIn("di-resolve", response.json()["detail"])
+        self.assertIn("could not be resolved", response.json()["detail"]["message"])
         self.resolve.assert_called_once_with(URI)
 
     def test_enforcement_rejects_plain_uri(self) -> None:
         with mock.patch.dict(os.environ, {"FILE_URI_SIGNING_ENFORCE": "true"}):
             response = self.post([URI])
         self.assertEqual(response.status_code, 400)
-        self.assertIn("tidak valid", response.json()["detail"])
+        self.assertIn("not valid", response.json()["detail"]["message"])
         self.resolve.assert_not_called()
 
     def test_done_frame_carries_signed_uris_bound_to_the_user(self) -> None:

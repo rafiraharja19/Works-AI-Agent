@@ -18,7 +18,7 @@ router = APIRouter()
 
 def _require_tree() -> None:
     if not tree_mode_enabled():
-        raise HTTPException(status_code=409, detail={"code": "tree_disabled", "message": "Pohon percakapan belum aktif atau migrasi database belum tersedia."})
+        raise HTTPException(status_code=409, detail={"code": "tree_disabled", "message": "Conversation branching is turned off or the database migration is not available."})
 
 
 @router.post("/api/conversations/{conversation_id}/active-branch")
@@ -30,7 +30,7 @@ async def activate_branch(
     await asyncio.to_thread(get_owned_message, conversation_id, body.message_id)
     leaf = await asyncio.to_thread(set_active_branch, conversation_id, body.message_id)
     if not leaf:
-        raise HTTPException(status_code=422, detail={"code": "invalid_branch_target", "message": "Pesan bukan target cabang yang valid."})
+        raise HTTPException(status_code=422, detail={"code": "invalid_branch_target", "message": "That message is not a valid branch target."})
     path = await asyncio.to_thread(get_active_path, conversation_id)
     return {"conversation_id": conversation_id, "active_leaf_id": leaf, "messages": path}
 

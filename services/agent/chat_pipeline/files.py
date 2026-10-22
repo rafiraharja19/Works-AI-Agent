@@ -132,7 +132,7 @@ def prepare_file_contexts(
             except Exception as exc:
                 raise HTTPException(
                     status_code=502,
-                    detail="Gagal mengunggah berkas ke layanan AI. Coba lagi.",
+                    detail="Could not upload the file to the AI service. Please try again.",
                 ) from exc
 
             uploaded_file_refs.append(uploaded_file_ref)
@@ -162,7 +162,7 @@ def prepare_file_contexts(
             except Exception as exc:
                 raise HTTPException(
                     status_code=502,
-                    detail="Gagal mengunggah berkas ke layanan AI. Coba lagi.",
+                    detail="Could not upload the file to the AI service. Please try again.",
                 ) from exc
 
             uploaded_file_refs.append(uploaded_file_ref)

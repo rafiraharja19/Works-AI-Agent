@@ -176,19 +176,19 @@ class RunManager:
         except TimeoutError:
             run.cancel_event.set()
             status, error = "budget_exceeded", "max_seconds"
-            await self._emit(run, _frame({"type": "task_status", "status": "budget_exceeded", "message": "Batas waktu tugas tercapai."}))
+            await self._emit(run, _frame({"type": "task_status", "status": "budget_exceeded", "message": "The task hit its time limit."}))
         except asyncio.CancelledError:
             run.cancel_event.set()
             if run.stop_requested:
                 status = "cancelled"
-                await self._emit(run, _frame({"type": "task_status", "status": "cancelled", "message": "Tugas dihentikan."}))
+                await self._emit(run, _frame({"type": "task_status", "status": "cancelled", "message": "The task was stopped."}))
             else:  # shutdown aplikasi
                 status, error = "interrupted", "shutdown"
-                await self._emit(run, _frame({"type": "task_status", "status": "interrupted", "message": "Tugas terhenti."}))
+                await self._emit(run, _frame({"type": "task_status", "status": "interrupted", "message": "The task was interrupted."}))
         except Exception as exc:
             status, error = "failed", type(exc).__name__
             logger.error("tugas %s gagal: %s", run.id, type(exc).__name__)
-            await self._emit(run, _frame({"type": "task_status", "status": "failed", "message": "Maaf, terjadi kendala saat memproses pesan kamu."}))
+            await self._emit(run, _frame({"type": "task_status", "status": "failed", "message": "Sorry, something went wrong while processing your message."}))
         finally:
             run.cancel_event.set()  # menghentikan pekerjaan turunan (subagent) yang mungkin masih berjalan di thread
             await self._close_stream(stream)
@@ -283,7 +283,7 @@ class RunManager:
             await asyncio.to_thread(task_store.mark_interrupted, run_id)
             row = await asyncio.to_thread(task_store.get, run_id)
         if row["status"] == "interrupted" and int(row["last_seq"]) >= last_event_id:
-            yield sse_event(int(row["last_seq"]) + 1, _frame({"type": "task_status", "status": "interrupted", "message": "Tugas terhenti karena aplikasi dimulai ulang."}))
+            yield sse_event(int(row["last_seq"]) + 1, _frame({"type": "task_status", "status": "interrupted", "message": "The task was interrupted because the app restarted."}))
 
 
 manager = RunManager()

@@ -5,12 +5,13 @@ import asyncio
 import side_chat
 from conversations import get_owned_message
 from fastapi import APIRouter, HTTPException
+from api_errors import api_error
 from pydantic import BaseModel
 from store import db
 
 router = APIRouter()
 
-_NOT_FOUND = "Percakapan atau pesan tidak ditemukan."
+_NOT_FOUND = {"code": "conversation_or_message_not_found", "message": "Conversation or message not found."}
 
 
 class SideChatPinRequest(BaseModel):
@@ -42,7 +43,7 @@ async def pin_side_chat(
     # Anchor harus pesan asisten milik percakapan ini (juga memeriksa kepemilikan percakapan).
     anchor = await asyncio.to_thread(get_owned_message, conversation_id, body.anchor_message_id)
     if anchor.get("role") != "assistant":
-        raise HTTPException(status_code=422, detail="anchor_message_id harus menunjuk jawaban asisten.")
+        raise api_error(422, "invalid_anchor", "anchor_message_id must point to an assistant answer.")
     pin = await asyncio.to_thread(side_chat.put_pin, conversation_id, body.anchor_message_id, messages)
     return {"side_chat": pin}
 

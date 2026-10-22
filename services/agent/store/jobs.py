@@ -25,19 +25,19 @@ def normalize_notify(value: Any) -> dict[str, Any]:
     if value is None:
         return json.loads(json.dumps(DEFAULT_NOTIFY))
     if not isinstance(value, dict):
-        raise JobError("'notify' harus berupa objek {channels, on}.")
+        raise JobError("'notify' must be an object {channels, on}.")
     channels = value.get("channels", DEFAULT_NOTIFY["channels"])
     events = value.get("on", DEFAULT_NOTIFY["on"])
     if not isinstance(channels, list) or not isinstance(events, list):
-        raise JobError("'notify.channels' dan 'notify.on' harus daftar.")
+        raise JobError("'notify.channels' and 'notify.on' must be lists.")
     for channel in channels:
         if channel in NOTIFY_CHANNELS_PLANNED:
-            raise JobError(f"Kanal '{channel}' belum tersedia.")
+            raise JobError(f"The channel '{channel}' is not available yet.")
         if channel not in NOTIFY_CHANNELS_AVAILABLE:
-            raise JobError(f"Kanal notifikasi tidak dikenal: {channel}")
+            raise JobError(f"Unknown notification channel: {channel}")
     for event in events:
         if event not in NOTIFY_EVENTS:
-            raise JobError(f"Kejadian notifikasi tidak dikenal: {event}")
+            raise JobError(f"Unknown notification event: {event}")
     return {"channels": list(dict.fromkeys(channels)), "on": list(dict.fromkeys(events))}
 
 
@@ -57,22 +57,22 @@ def _validated(fields: dict[str, Any]) -> dict[str, Any]:
     if "name" in fields:
         name = str(fields["name"] or "").strip()
         if not 1 <= len(name) <= 120:
-            raise JobError("Nama harus 1-120 karakter.")
+            raise JobError("The name must be 1-120 characters.")
         out["name"] = name
     if "instruction" in fields:
         text = str(fields["instruction"] or "").strip()
         if not 1 <= len(text) <= 8000:
-            raise JobError("Instruksi harus 1-8000 karakter.")
+            raise JobError("The instructions must be 1-8000 characters.")
         out["instruction"] = text
     if "catch_up" in fields:
         if fields["catch_up"] not in ("skip", "run_once"):
-            raise JobError("catch_up harus 'skip' atau 'run_once'.")
+            raise JobError("catch_up must be 'skip' or 'run_once'.")
         out["catch_up"] = fields["catch_up"]
     for key, low, high in (("max_seconds", 10, 3600), ("max_steps", 1, 50)):
         if key in fields:
             value = fields[key]
             if isinstance(value, bool) or not isinstance(value, int) or not low <= value <= high:
-                raise JobError(f"{key} harus bilangan bulat {low}-{high}.")
+                raise JobError(f"{key} must be an integer from {low} to {high}.")
             out[key] = value
     if "notify" in fields:
         out["notify"] = normalize_notify(fields["notify"])
@@ -106,7 +106,7 @@ def create_job(
     moment = now or datetime.now(timezone.utc)
     next_run_at = _next_after(schedule_kind, spec, moment)
     if next_run_at is None:
-        raise JobError("Waktu jadwal sudah lewat.")
+        raise JobError("The scheduled time has already passed.")
     row = db.insert(
         "scheduled_jobs",
         {**values, "notify": json.dumps(values["notify"]), "schedule_kind": schedule_kind, "schedule_spec": json.dumps(spec), "next_run_at": next_run_at},
@@ -133,7 +133,7 @@ def update_job(job_id: str, changes: dict[str, Any], now: Optional[datetime] = N
         return None
     unknown = set(changes) - set(JOB_FIELDS)
     if unknown:
-        raise JobError(f"Kolom tidak dikenal: {', '.join(sorted(unknown))}")
+        raise JobError(f"Unknown fields: {', '.join(sorted(unknown))}")
     values = _validated({k: v for k, v in changes.items() if k not in ("schedule_kind", "schedule_spec")})
     sets: dict[str, Any] = dict(values)
     if "notify" in sets:
@@ -146,7 +146,7 @@ def update_job(job_id: str, changes: dict[str, Any], now: Optional[datetime] = N
             raise JobError(str(exc)) from None
         next_run_at = _next_after(kind, spec, now or datetime.now(timezone.utc))
         if next_run_at is None:
-            raise JobError("Waktu jadwal sudah lewat.")
+            raise JobError("The scheduled time has already passed.")
         sets.update(schedule_kind=kind, schedule_spec=json.dumps(spec), next_run_at=next_run_at)
         if job["status"] == "done":
             sets["status"] = "active"
@@ -162,11 +162,11 @@ def set_status(job_id: str, status: str, now: Optional[datetime] = None) -> Opti
     if job is None:
         return None
     if status not in ("active", "paused"):
-        raise JobError("Status harus 'active' atau 'paused'.")
+        raise JobError("Status must be 'active' or 'paused'.")
     if status == "active":
         next_run_at = _next_after(job["schedule_kind"], job["schedule_spec"], now or datetime.now(timezone.utc))
         if next_run_at is None:
-            raise JobError("Waktu jadwal sudah lewat; ubah jadwalnya dulu.")
+            raise JobError("The scheduled time has already passed; change the schedule first.")
         db.execute("UPDATE scheduled_jobs SET status = 'active', next_run_at = ?, updated_at = ? WHERE id = ?", (next_run_at, db.now_iso(), job_id))
     else:
         db.execute("UPDATE scheduled_jobs SET status = 'paused', updated_at = ? WHERE id = ?", (db.now_iso(), job_id))

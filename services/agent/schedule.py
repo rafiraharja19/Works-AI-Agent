@@ -39,24 +39,24 @@ def local_tz() -> tzinfo:
 
             return ZoneInfo(name)
         except Exception as exc:  # noqa: BLE001
-            raise ScheduleError(f"WORKS_TIMEZONE tidak dikenal: {name}") from exc
+            raise ScheduleError(f"Unknown WORKS_TIMEZONE: {name}") from exc
     return datetime.now().astimezone().tzinfo or timezone.utc
 
 
 def _parse_local(value: Any, tz: tzinfo, field: str) -> datetime:
     if not isinstance(value, str) or not value.strip():
-        raise ScheduleError(f"'{field}' harus berupa tanggal-waktu ISO (mis. 2026-10-22T07:00).")
+        raise ScheduleError(f"'{field}' must be an ISO date-time (for example 2026-10-22T07:00).")
     try:
         parsed = datetime.fromisoformat(value.strip())
     except ValueError as exc:
-        raise ScheduleError(f"'{field}' bukan tanggal-waktu ISO yang valid.") from exc
+        raise ScheduleError(f"'{field}' is not a valid ISO date-time.") from exc
     return parsed.replace(tzinfo=tz) if parsed.tzinfo is None else parsed
 
 
 def _parse_time(value: Any) -> time:
     match = _TIME.match(value.strip()) if isinstance(value, str) else None
     if not match:
-        raise ScheduleError("'time' harus berformat HH:MM (00:00-23:59).")
+        raise ScheduleError("'time' must be formatted HH:MM (00:00-23:59).")
     return time(int(match.group(1)), int(match.group(2)))
 
 
@@ -70,23 +70,23 @@ def _parse_field(text: str, low: int, high: int, name: str, *, sunday_alias: boo
         if "/" in part:
             part, step_text = part.split("/", 1)
             if not step_text.isdigit() or int(step_text) < 1:
-                raise ScheduleError(f"Langkah cron tidak valid pada {name}.")
+                raise ScheduleError(f"The cron step is not valid in {name}.")
             step = int(step_text)
         if part in ("*", ""):
             start, end = low, high
         elif "-" in part:
             a, b = part.split("-", 1)
             if not (a.isdigit() and b.isdigit()):
-                raise ScheduleError(f"Rentang cron tidak valid pada {name}.")
+                raise ScheduleError(f"The cron range is not valid in {name}.")
             start, end = int(a), int(b)
         elif part.isdigit():
             start = int(part)
             end = high if step > 1 else start
         else:
-            raise ScheduleError(f"Nilai cron tidak valid pada {name}: {part}")
+            raise ScheduleError(f"The cron value is not valid in {name}: {part}")
         upper = 7 if sunday_alias else high
         if start < low or end > upper or start > end:
-            raise ScheduleError(f"Nilai cron di luar rentang pada {name}.")
+            raise ScheduleError(f"The cron value is out of range in {name}.")
         values.update(range(start, end + 1, step))
     if sunday_alias and 7 in values:
         values.discard(7)
@@ -96,10 +96,10 @@ def _parse_field(text: str, low: int, high: int, name: str, *, sunday_alias: boo
 
 def parse_cron(expr: Any) -> dict[str, Any]:
     if not isinstance(expr, str):
-        raise ScheduleError("'expr' harus berupa teks cron 5 field.")
+        raise ScheduleError("'expr' must be a 5-field cron string.")
     fields = expr.split()
     if len(fields) != 5:
-        raise ScheduleError("Cron harus 5 field: menit jam tanggal bulan hari-minggu.")
+        raise ScheduleError("Cron needs 5 fields: minute hour day month weekday.")
     minute = _parse_field(fields[0], 0, 59, "menit")
     hour = _parse_field(fields[1], 0, 23, "jam")
     dom = _parse_field(fields[2], 1, 31, "tanggal")
@@ -128,16 +128,16 @@ def _cron_day_matches(parsed: dict[str, Any], day: date) -> bool:
 def validate(kind: str, spec: Any) -> dict[str, Any]:
     """Spec yang sudah dinormalkan; melempar ``ScheduleError`` bila tidak valid."""
     if kind not in KINDS:
-        raise ScheduleError(f"Jenis jadwal tidak dikenal: {kind}")
+        raise ScheduleError(f"Unknown schedule kind: {kind}")
     if not isinstance(spec, dict):
-        raise ScheduleError("Spec jadwal harus berupa objek.")
+        raise ScheduleError("The schedule spec must be an object.")
     tz = local_tz()
     if kind == "once":
         return {"at": _parse_local(spec.get("at"), tz, "at").isoformat()}
     if kind == "interval":
         minutes = spec.get("every_minutes")
         if isinstance(minutes, bool) or not isinstance(minutes, int) or not 1 <= minutes <= MAX_INTERVAL_MINUTES:
-            raise ScheduleError(f"'every_minutes' harus bilangan bulat 1-{MAX_INTERVAL_MINUTES}.")
+            raise ScheduleError(f"'every_minutes' must be an integer from 1 to {MAX_INTERVAL_MINUTES}.")
         out: dict[str, Any] = {"every_minutes": minutes}
         if spec.get("start") not in (None, ""):
             out["start"] = _parse_local(spec["start"], tz, "start").isoformat()
@@ -148,7 +148,7 @@ def validate(kind: str, spec: Any) -> dict[str, Any]:
     if kind == "weekly":
         days = spec.get("days")
         if not isinstance(days, list) or not days or any(isinstance(d, bool) or not isinstance(d, int) or not 0 <= d <= 6 for d in days):
-            raise ScheduleError("'days' harus daftar hari 0-6 (0 = Senin).")
+            raise ScheduleError("'days' must be a list of weekdays 0-6 (0 = Monday).")
         parsed = _parse_time(spec.get("time"))
         return {"days": sorted(set(days)), "time": f"{parsed.hour:02d}:{parsed.minute:02d}"}
     parse_cron(spec.get("expr"))

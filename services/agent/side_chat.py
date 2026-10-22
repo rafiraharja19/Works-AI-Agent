@@ -87,16 +87,16 @@ def cut_at_anchor(rows: list[dict], anchor_id: Optional[str]) -> list[dict]:
 def validate_pin_messages(messages: object) -> list[dict]:
     """Validasi isi pin dari klien. Melempar ValueError bila bentuknya salah."""
     if not isinstance(messages, list) or len(messages) > MAX_PIN_MESSAGES:
-        raise ValueError("messages harus berupa daftar maksimal %d item" % MAX_PIN_MESSAGES)
+        raise ValueError("messages must be a list of at most %d items" % MAX_PIN_MESSAGES)
     clean: list[dict] = []
     for item in messages:
         if not isinstance(item, dict):
-            raise ValueError("item pesan tidak valid")
+            raise ValueError("a message item is not valid")
         role, content = item.get("role"), item.get("content")
         if role not in ("user", "assistant") or not isinstance(content, str) or not content.strip():
-            raise ValueError("role/content pesan tidak valid")
+            raise ValueError("a message role or content is not valid")
         if len(content) > MAX_TURN_CHARS:
-            raise ValueError("pesan terlalu panjang")
+            raise ValueError("a message is too long")
         entry = {"role": role, "content": content}
         if isinstance(item.get("created_at"), str):
             entry["created_at"] = item["created_at"][:40]

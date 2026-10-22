@@ -267,7 +267,7 @@ class ApprovalTests(Case):
         decisions = [r["decision"] for r in db.rows("SELECT decision FROM audit_log WHERE tool = 'registry:penjumlah' ORDER BY id")]
         self.assertEqual(decisions, ["asked", "approved"])
         (stored / "server.py").write_text(CODE + "# diubah", encoding="utf-8")
-        with self.assertRaisesRegex(tool_store.ToolStoreError, "berubah"):
+        with self.assertRaisesRegex(tool_store.ToolStoreError, "changed"):
             tool_store.verify("penjumlah", 1)
 
     def test_approval_is_blocked_by_missing_or_failed_stages(self):
@@ -276,7 +276,7 @@ class ApprovalTests(Case):
         with self.assertRaises(HTTPException) as caught:
             asyncio.run(router.approve_tool("penjumlah"))
         self.assertEqual(caught.exception.status_code, 409)
-        self.assertIn("uji-fungsi", caught.exception.detail)
+        self.assertIn("uji-fungsi", caught.exception.detail["message"])
         self.assertEqual(registry.agent_view(), [])
         self.assertFalse(tool_store.version_dir("penjumlah", 1).exists())
 
@@ -359,11 +359,11 @@ class ManifestAndStoreTests(Case):
 
         registry.propose("t", "tool", skill_format.tree_hash(folder), {})
         tool_store.store_version("t", 1, folder)
-        with self.assertRaisesRegex(tool_store.ToolStoreError, "sudah tersimpan"):
+        with self.assertRaisesRegex(tool_store.ToolStoreError, "already stored"):
             tool_store.store_version("t", 1, folder)
         (folder / "server.py").write_text(CODE + "#x", encoding="utf-8")
         registry.propose("t", "tool", "a" * 64, {})
-        with self.assertRaisesRegex(tool_store.ToolStoreError, "tidak sama"):
+        with self.assertRaisesRegex(tool_store.ToolStoreError, "do not match"):
             tool_store.store_version("t", 2, folder)
 
     def test_function_and_test_gates(self):

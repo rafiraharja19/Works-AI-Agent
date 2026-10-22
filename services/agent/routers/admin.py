@@ -8,6 +8,7 @@ import asyncio
 from typing import Literal, Optional
 
 from fastapi import APIRouter, HTTPException, Query
+from api_errors import api_error
 from pydantic import BaseModel, ConfigDict, Field
 
 import mcp_manager
@@ -56,7 +57,7 @@ async def add_folder(body: FolderRequest) -> dict:
 async def remove_folder(path: str = Query(min_length=1)) -> dict:
     removed = await asyncio.to_thread(audit.remove_folder, path)
     if not removed:
-        raise HTTPException(status_code=404, detail="Folder tidak terdaftar.")
+        raise api_error(404, "folder_not_found", "That folder is not on the allowed list.")
     await asyncio.to_thread(audit.record, "allowed_folders", "admin", "denied", summary="cabut izin folder", detail={"path": path}, actor="user")
     return {"removed": True}
 
@@ -83,14 +84,14 @@ async def add_mcp_server(body: McpServerRequest) -> dict:
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from None
     except Exception:  # id ganda dsb.
-        raise HTTPException(status_code=409, detail="Server dengan id itu sudah ada.") from None
+        raise api_error(409, "mcp_server_exists", "A server with that id already exists.") from None
     return server
 
 
 @router.post("/api/mcp/servers/{server_id}/approve")
 async def approve_mcp_server(server_id: str) -> dict:
     if not await asyncio.to_thread(mcp_store.set_status, server_id, "approved"):
-        raise HTTPException(status_code=404, detail="Server tidak ditemukan.")
+        raise api_error(404, "mcp_server_not_found", "Server not found.")
     await asyncio.to_thread(audit.record, f"mcp:{server_id}", "admin", "approved", summary="setujui pemasangan server MCP", actor="user")
     connected = await asyncio.to_thread(mcp_manager.manager.connect, server_id)
     return {"id": server_id, "status": "approved", "connected": connected}
@@ -100,7 +101,7 @@ async def approve_mcp_server(server_id: str) -> dict:
 async def deny_mcp_server(server_id: str) -> dict:
     await asyncio.to_thread(mcp_manager.manager.disconnect, server_id)
     if not await asyncio.to_thread(mcp_store.set_status, server_id, "denied"):
-        raise HTTPException(status_code=404, detail="Server tidak ditemukan.")
+        raise api_error(404, "mcp_server_not_found", "Server not found.")
     await asyncio.to_thread(audit.record, f"mcp:{server_id}", "admin", "denied", summary="tolak server MCP", actor="user")
     return {"id": server_id, "status": "denied"}
 
@@ -109,6 +110,6 @@ async def deny_mcp_server(server_id: str) -> dict:
 async def delete_mcp_server(server_id: str) -> dict:
     await asyncio.to_thread(mcp_manager.manager.disconnect, server_id)
     if not await asyncio.to_thread(mcp_store.delete, server_id):
-        raise HTTPException(status_code=404, detail="Server tidak ditemukan.")
+        raise api_error(404, "mcp_server_not_found", "Server not found.")
     await asyncio.to_thread(audit.record, f"mcp:{server_id}", "admin", "denied", summary="hapus server MCP", actor="user")
     return {"removed": True}

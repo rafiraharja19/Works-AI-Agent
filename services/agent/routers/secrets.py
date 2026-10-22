@@ -5,6 +5,7 @@ from typing import Any
 
 import httpx
 from fastapi import APIRouter, HTTPException
+from api_errors import api_error
 from pydantic import BaseModel, ConfigDict, Field
 
 import secret_store
@@ -52,7 +53,7 @@ async def delete_secret(name: str) -> dict:
     except secret_store.SecretError as exc:
         raise _bad(exc) from None
     if not removed:
-        raise HTTPException(status_code=404, detail="Rahasia tidak tersimpan di GUI.")
+        raise api_error(404, "secret_not_stored", "That secret is not stored in the app.")
     await asyncio.to_thread(_audit, "delete", name)
     return {"removed": True}
 
@@ -99,5 +100,5 @@ def check_key(name: str) -> dict[str, Any]:
 @router.post("/api/secrets/{name}/test")
 async def test_secret(name: str) -> dict:
     if not secret_store.NAME_RE.match(name):
-        raise HTTPException(status_code=400, detail="Nama rahasia tidak valid.")
+        raise api_error(400, "invalid_secret_name", "That secret name is not valid.")
     return await asyncio.to_thread(check_key, name)
