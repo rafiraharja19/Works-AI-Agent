@@ -33,6 +33,11 @@ extraResources:
       - "!.env"
   - from: build/python
     to: python
+# Hanya agar `npm run dist` menghasilkan latest.yml (+ .blockmap) untuk pembaruan. Alamat ini tidak pernah dihubungi: sumber pembaruan sebenarnya
+# ditetapkan saat jalan dari WORKS_UPDATE_FEED atau desktop-settings.json (lihat docs/updates.md); tanpa itu pembaruan mati.
+publish:
+  - provider: generic
+    url: https://updates.invalid/works/
 win:
   target:
     - target: nsis
