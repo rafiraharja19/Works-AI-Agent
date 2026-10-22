@@ -157,19 +157,6 @@ Bentuk frame SSE dan urutannya: [architecture.md](architecture.md) dan [response
 
 - `POST /api/chat/stream` menerima form opsional `regenerate_of=<assistant_message_id>` atau `edit_of=<user_message_id>` (tidak boleh keduanya). Keduanya memerlukan mode pohon non-incognito.
 
-# Phase 294 — endpoint Riset Mendalam B
-
-Semua rute berikut menjawab **404** `research_disabled` bila `AI_DEEP_RESEARCH=off`; tidak ada worker yang dimulai dalam kondisi itu. Semua memakai Bearer user, menolak job yang bukan miliknya sebagai **404**, dan tidak mendukung incognito karena `conversation_id` wajib ada.
-
-`POST /api/research` menerima `request_message_id` opsional. Bila diberikan, pesan itu harus berada pada percakapan pemilik dan laporan menjadi child-nya. Bila tidak diberikan, backend menyimpan `query` sebagai pesan pengguna terlebih dahulu (dan melakukan CAS daun aktif bila tree mode aktif); klien sebaiknya mengirim ID yang sudah tersimpan agar retry pembuatan tidak menduplikasi pesan permintaan.
-
-| Method / path | Respons berhasil | Kontrak |
-|---|---|---|
-| `POST /api/research` | `202 {job_id}` | Body hanya menerima `conversation_id`, `request_message_id` opsional, `query`, `options`, dan `idempotency_key`; field lain ditolak 422 agar incognito, lampiran, atau state ask-user tidak diam-diam dianggap didukung. Kunci yang sama per pengguna mengembalikan job lama tanpa membuat job kedua. |
-| `GET /api/research` | `200 {jobs:[...]}` | Query `conversation_id` wajib; validasi percakapan pemilik, maksimal empat job nonterminal dan satu terminal terbaru, urut `created_at` menurun. |
-| `GET /api/research/{job_id}` | `200` | Snapshot `id`, `conversation_id`, `request_message_id`, `query`, status, progres, checkpoint durable milik pengguna, budget, flag cancel, galat, result ID dan timestamps; tanpa lease/fence/internal owner. |
-| `GET /api/research/{job_id}/events` | `200 text/event-stream` | Polling DB ringan, event `progress`, komentar keepalive, dan menghormati `Last-Event-ID` sebagai marker snapshot terakhir. Stream berhenti pada `done`, `failed`, atau `cancelled`. Identitas/scope serta checkpoint UI dikirim; excerpt, claims, passages dan report tidak masuk SSE (lihat research.md). |
-| `POST /api/research/{job_id}/cancel` | `200 {job_id,cancel_requested:true}` | Menulis permintaan batal saja; worker pemegang fence menutup job pada batas tahap aman berikutnya. |
 - `POST /api/conversations/{conversation_id}/active-branch` body `{ "message_id": "..." }` mengaktifkan subtree dan mengembalikan jalur aktif.
 - `GET /api/conversations/{conversation_id}/side-chat` mengembalikan `{side_chat: {id, conversation_id, anchor_message_id, messages, updated_at} | null}` (Phase 303, pin /btw milik pengguna).
 - `PUT /api/conversations/{conversation_id}/side-chat` body `{anchor_message_id, messages:[{role: user|assistant, content, created_at?}]}` menyimpan pin (upsert; satu per pengguna per percakapan). `422` bila bentuk salah (maks 60 pesan, 8000 karakter per pesan) atau anchor bukan jawaban asisten; `404` bila bukan milik pengguna.

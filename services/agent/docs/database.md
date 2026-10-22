@@ -39,7 +39,7 @@ JSON = teks (kolom di `store.db.JSON_COLUMNS`); boolean = 0/1.
 
 ## Fungsi pengganti RPC (`store/rpc.py`)
 `conversation_active_path`, `advance_active_leaf`, `set_active_branch`, `reset_stale_ai_status`,
-`pending_tool_call_replace` / `claim` / `release` / `finalize`, `research_job_create` / `claim` / `heartbeat` / `checkpoint` / `finish`.
+`pending_tool_call_replace` / `claim` / `release` / `finalize`.
 Semantiknya sama dengan versi Postgres (CAS daun aktif, lease + `attempt_id`/`fence`, receipt idempoten); kunci baris `FOR UPDATE` diganti
 `BEGIN IMMEDIATE` (penulis serial).
 

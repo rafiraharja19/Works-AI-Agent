@@ -11,7 +11,7 @@ import {
   type MouseEvent,
 } from "react";
 import { splitLinks, type TextSegment } from "@/lib/link-detect";
-import { ensureFavicon, faviconStatus, faviconUrl, subscribeFavicons } from "@/lib/favicon-cache";
+import { ensureFavicon, faviconStatus, faviconUrl, faviconsAvailable, subscribeFavicons } from "@/lib/favicon-cache";
 
 // Editor teks polos berbasis contentEditable untuk Chat Composer (Phase 214, Inline Link Favicon).
 // Sumber kebenaran tetap string `value` + offset caret, sehingga util composer-list (list otomatis,
@@ -105,8 +105,8 @@ function placeCaret(root: HTMLElement, offset: number) {
 
 function applyFavicon(span: HTMLElement) {
   const domain = span.getAttribute(LINK_ATTR) ?? "";
-  span.dataset.favicon = faviconStatus(domain) === "error" ? "fallback" : "image";
-  span.style.setProperty("--composer-favicon", `url("${faviconUrl(domain)}")`);
+  span.dataset.favicon = faviconsAvailable() && faviconStatus(domain) !== "error" ? "image" : "fallback";
+  if (faviconsAvailable()) span.style.setProperty("--composer-favicon", `url("${faviconUrl(domain)}")`);
 }
 
 /** DOM sudah mencerminkan `segments` persis? Bila ya, tak perlu dibangun ulang (caret aman). */

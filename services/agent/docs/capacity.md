@@ -74,12 +74,6 @@ belum diterapkan); chat, lanjutan ask_user (`text_calls`), dan TTS (`tts_calls`)
 Baseline umum satu giliran chat biasa: 1 `agentic_stream` (+1 per iterasi tool/retry) + 1 `follow_up_chips` (+1 `title` pada giliran
 pertama). Pekerjaan latar belakang yang selesai setelah telemetry dikirim tidak masuk hitungan giliran itu.
 
-## Anggaran job Riset Mendalam (Phase 293)
-
-Riset bukan stream chat dan tidak boleh memakai batas provider chat sebagai proxy. Satu job menyimpan rencana/pemakaian maksimum: 6 sub-pertanyaan, 24 pencarian, 30 fetch, **9 panggilan provider**, dan 420 detik. Default 9 berarti 1 rencana + <=6 catatan + 1 sintesis + <=1 perbaikan. Penghitung dinaikkan sebelum operasi; reservasi yang melebihi batas ditolak. Bila bahan sudah ada, worker mensintesis bahan itu dan memberi label parsial; bila rencana tidak dapat divalidasi setelah satu perbaikan, job gagal terdokumentasi tanpa menembus batas.
-
-`RESEARCH_GLOBAL_CONCURRENCY=2` adalah batas lintas proses di fungsi claim database, bukan jumlah task Python. Kuota harian `research_jobs=5` dinaikkan atomik sekali pada pembuatan job. Phase 294 menaruh setiap panggilan dalam `provider_call_purpose("research_*")` serta memakai snapshot budget yang sama.
-
 ## Rekomendasi
 1. Pertahankan `ASYNC_THREAD_POOL_SIZE=64` (default) untuk 1–2 worker; naikkan ke 128 hanya bila TTFT melebihi lantai pada konkurensi target dan RAM cukup.
 2. Phase 274 (klien Supabase/Gemini async native) TIDAK dibenarkan oleh data ini: hambatan utama sudah teratasi dengan ukuran executor, dan CPU server rendah.

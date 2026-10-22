@@ -227,38 +227,6 @@ def count_scenarios(answer: str) -> int:
     return len({m.group(1).upper() for m in _SCENARIO_RE.finditer(answer or "")})
 
 
-def reconcile_research_sources(read_sources: list[dict], query: str) -> list[dict]:
-    """Catat konflik angka dan sumber lebih lama tanpa memilih satu fakta sebagai benar.
-
-    Ini khusus material Deep Research yang sudah dibaca; ia tidak mengubah
-    kebijakan rekonsiliasi lampiran di atas.
-    """
-
-    conflicts: list[dict] = []
-    dated: list[tuple[object, int]] = []
-    for source in read_sources:
-        dates = parse_dates(str(source.get("published_at") or ""))
-        if dates and isinstance(source.get("n"), int):
-            dated.append((max(dates), source["n"]))
-    if classify_currentness(query).required and dated:
-        newest = max(dated)[0]
-        for seen, source_n in dated:
-            if seen < newest:
-                conflicts.append({"kind": "currentness", "source_n": source_n, "newest": newest.isoformat(), "seen": seen.isoformat()})
-    values: dict[int, set[str]] = {}
-    for source in read_sources:
-        if not isinstance(source.get("n"), int):
-            continue
-        figures = set(re.findall(r"\b\d+(?:[.,]\d+)?%", str(source.get("excerpt") or "")))
-        if figures:
-            values[source["n"]] = figures
-    keys = list(values)
-    for left, right in zip(keys, keys[1:]):
-        if values[left].isdisjoint(values[right]):
-            conflicts.append({"kind": "possible_numeric_conflict", "sources": [left, right]})
-    return conflicts
-
-
 def is_single_question(answer: str) -> bool:
     """Tepat satu kalimat tanya, tanpa tabel/angka hasil hitung (klarifikasi murni lalu berhenti)."""
 

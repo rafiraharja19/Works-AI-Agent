@@ -3,7 +3,7 @@
 > **Catatan Fase 1a (Works):** Supabase, auth (`auth.py`), kuota (`usage.py`), penyapu cloud, `tools_rooms.py`, dan retrieval agenda kelas (`rag.py` beserta intent `REMINDER_QUERY`/`TASK_QUERY`/`CALENDAR_QUERY`) sudah dihapus. Bagian dokumen ini yang menyebutnya adalah catatan sejarah; data kini di SQLite lokal ([database.md](database.md)).
 
 ## Prinsip
-Perilaku baru Phase 5–11 diaktifkan PER PERMINTAAN menurut kohort (`rollout.py`). `WORKS_RELEASE_STAGE` menjadi pagar terluar pada produksi: `foundation` menahan semua capability; `tree` hanya membuka pohon; `research` juga membuka riset; `canary` baru mengizinkan kohort baru, protokol v2, outline, dan artifact tools. Nilai kosong/tidak dikenal gagal aman ke `foundation`, sehingga flag hosting lama tidak dapat melewati urutan fase. Tanpa konfigurasi (`AI_CANARY_MODE` tidak diset) semua pengguna memakai perilaku legacy,
+Perilaku baru Phase 5–11 diaktifkan PER PERMINTAAN menurut kohort (`rollout.py`). Pagar tahap rilis produksi (`WORKS_RELEASE_STAGE`) dihapus di Fase 12 (tidak bermakna untuk aplikasi desktop). Tanpa konfigurasi (`AI_CANARY_MODE` tidak diset) semua pengguna memakai perilaku legacy,
 jadi deploy pertama tidak mengubah perilaku produksi. Jangan mengganti 100% traffic sebelum gate canary lulus dan Anda menyetujuinya secara eksplisit.
 
 ## Flag dan kohort (environment backend)

@@ -21,7 +21,7 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
 from typing import Optional
 
-from config import AI_DEEP_RESEARCH, CORS_ALLOWED_ORIGINS, is_production_environment
+from config import CORS_ALLOWED_ORIGINS, is_production_environment
 from file_uri_tokens import warn_if_unsafe as warn_file_uri_signing
 import parent_watch
 from remote_server import RemoteListener
@@ -65,7 +65,6 @@ from routers.reminders import router as reminders_router
 from routers.remote import router as remote_router
 from routers.telegram import router as telegram_router
 from routers.side_chat import router as side_chat_router
-from routers.research import router as research_router
 from routers.schedule import router as schedule_router
 from routers.subagents import router as subagents_router
 from routers.secrets import router as secrets_router
@@ -123,7 +122,6 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     tasks: list[asyncio.Task[None]] = []
     app.state.sweeper_tasks = tasks
     app.state.ai_status_sweeper = None
-    app.state.research_worker = None
     mcp_connect: Optional[asyncio.Task] = None
     scheduler_task: Optional[asyncio.Task] = None
     parent_watcher = parent_watch.start_from_env()  # aplikasi desktop: keluar sendiri bila Electron mati mendadak
@@ -179,13 +177,6 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             app.state.ai_status_sweeper = asyncio.create_task(stale_sweeper_loop())
             tasks.append(app.state.ai_status_sweeper)
 
-        # Riset tidak memakai lease penyapu yang fail-open: worker mengklaim
-        # job dengan fence dan berhenti bila RPC/heartbeat gagal.
-        if AI_DEEP_RESEARCH:
-            from research.worker import ResearchWorker
-            app.state.research_worker = asyncio.create_task(ResearchWorker().loop())
-            tasks.append(app.state.research_worker)
-
         yield
     finally:
         if parent_watcher is not None:
@@ -236,7 +227,6 @@ app.include_router(tts_router)
 app.include_router(exports_router)
 app.include_router(files_router)
 app.include_router(reminders_router)
-app.include_router(research_router)
 app.include_router(tasks_router)
 app.include_router(admin_router)
 app.include_router(schedule_router)

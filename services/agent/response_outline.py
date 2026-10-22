@@ -4,7 +4,6 @@ import os
 import re
 from typing import Optional
 
-from release_guard import allow_opt_in
 from schemas import ResponsePlan
 
 # Katalog statis: tak ada judul dari pesan, file, riwayat atau instruksi privat.
@@ -55,7 +54,7 @@ _KINDS = frozenset({"summary", "definition", "analogy", "steps", "diagram", "exa
 
 def enabled() -> bool:
     requested = os.getenv("AI_RESPONSE_OUTLINE", "false").strip().lower() in {"1", "true", "yes", "on"}
-    return allow_opt_in(requested, "outline")
+    return requested
 
 
 def _language(message: str) -> Optional[int]:

@@ -61,7 +61,7 @@ class LifespanTests(unittest.TestCase):
                 name: "true" if active else "false"
                 for name, active in zip(_SWEEPER_ENV_NAMES, enabled)
             },
-            "RENDER_GIT_COMMIT": _COMMIT,
+            "GIT_COMMIT": _COMMIT,
         }
 
         def loop_for(name: str) -> Callable[[], Coroutine[Any, Any, None]]:

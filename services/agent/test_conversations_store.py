@@ -98,34 +98,6 @@ class ConversationStoreTests(unittest.TestCase):
                          ("ringkas", "2026-10-18T00:00:00+00:00", leaf, "Judul"))
         self.assertTrue(row["last_message_at"])
 
-    def test_find_research_result_message_matches_job_marker(self) -> None:
-        cid = conversations.get_or_create_conversation(None)["id"]
-        conversations.insert_message(cid, "assistant", "lain", stages=[{"name": "deep_research", "job_id": "j-lain"}])
-        target = conversations.insert_message(cid, "assistant", "hasil", stages=[{"name": "deep_research", "job_id": "j-1"}])
-        self.assertEqual(conversations.find_research_result_message(cid, "j-1")["id"], target["id"])
-        self.assertIsNone(conversations.find_research_result_message(cid, "j-2"))
-
-    def test_persist_research_report_is_written_once_and_marks_status(self) -> None:
-        cid = conversations.get_or_create_conversation(None)["id"]
-        request = conversations.insert_message(cid, "user", "riset")
-        conversations.advance_active_leaf(cid, None, request["id"])
-        job = {"id": "j-1", "conversation_id": cid, "request_message_id": request["id"], "options": {}}
-        material = {"report": "# Laporan\n\nIsi.", "read_sources": [
-            {"included": True, "n": 1, "title": "T", "url": "https://x.test", "domain": "x.test", "excerpt": "kutipan"},
-            {"included": False, "n": 2, "title": "Tidak"}]}
-        with self.tree_on():
-            first = conversations.persist_research_report(job, material)
-            again = conversations.persist_research_report(job, material)
-        self.assertEqual(first, again)
-        self.assertEqual(db.scalar("SELECT count(*) FROM messages WHERE route = 'deep_research'"), 1)
-        message = db.row("SELECT * FROM messages WHERE id = ?", (first,))
-        self.assertEqual((message["parent_id"], message["response_protocol_version"]), (request["id"], 2))
-        self.assertEqual([s["url"] for s in message["web_sources"]], ["https://x.test"])
-        conversation = db.row("SELECT * FROM conversations WHERE id = ?", (cid,))
-        self.assertEqual((conversation["active_leaf_id"], conversation["ai_status"], conversation["unread"]), (first, "idle", True))
-        self.assertIsNone(conversations.persist_research_report({**job, "request_message_id": ""}, material))
-        self.assertIsNone(conversations.persist_research_report({**job, "id": "j-2"}, {"report": "  "}))
-
 
 if __name__ == "__main__":
     unittest.main()

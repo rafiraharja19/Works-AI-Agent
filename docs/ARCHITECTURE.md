@@ -13,13 +13,13 @@ Dokumen rujukan, bukan daftar tugas. Tugas dan status ada di [PLAN.md](PLAN.md).
 | K6 | Provider LLM sebagai data, 3 adapter (bagian 5) | Satu kode untuk hampir semua provider |
 | K7 | Skill format [agentskills.io](https://agentskills.io/specification) | Bisa dipakai bersama Hermes dan Claude Code |
 | K8 | Kontrol dari HP: Telegram (long polling) + GUI lewat Tailscale Serve; Funnel tidak dipakai | Tanpa port terbuka ke internet |
-| K9 | Pengembangan mandiri (tool/skill/kode inti oleh agent) lewat supervisor dan Docker WSL2 | Lihat [design/self-improvement.md](design/self-improvement.md) |
+| K9 | Pengembangan mandiri (tool dan skill oleh agent) lewat supervisor dan Docker WSL2. Pembaruan kode inti oleh agent (9.8) dilewati atas keputusan pemilik 2026-10-21: kode inti hanya berubah lewat commit manusia | Lihat [design/self-improvement.md](design/self-improvement.md) |
 | K10 | Docker (backend WSL2) tersedia dan dipakai untuk eksekusi terisolasi | Dikonfirmasi pemilik 2026-10-20 |
 
 ## 2. Struktur repo (nyata)
 ```
-apps/ui/            React + Vite (salinan UI chat; masih memakai supabase-js sampai Fase 8)
-apps/desktop/       Electron (baru README; diisi di Fase 8)
+apps/ui/            SPA React + Vite + TanStack Router (hash history), semua data lewat REST backend lokal
+apps/desktop/       Electron (backend + UI statis `app://works`, tray, notifikasi OS, installer NSIS)
 services/agent/     FastAPI; dependensi di requirements.lock (uv pip)
   store/            SQLite: schema.sql, migrate.py, db.py, rpc.py, migrations/NNNN_*.sql
   docs/             dokumen backend per modul (database.md, code-map.md, ...)

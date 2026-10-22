@@ -1,6 +1,6 @@
 /**
  * 100% client-side file compression helpers.
- * Nothing here touches the network except loading the ffmpeg.wasm core from a CDN.
+ * Nothing here touches the network.
  * All heavy libraries are dynamically imported so they never enter the SSR bundle.
  */
 
@@ -526,188 +526,6 @@ async function compressPdf(
   );
 }
 
-/* ----------------------------- ffmpeg.wasm ------------------------------ */
-
-// Single-threaded core: works without COOP/COEP headers (Lovable hosting does
-// not let us set those), just slower on large videos.
-// Must be the ESM build: @ffmpeg/ffmpeg spawns a *module* worker, which `import()`s the core and
-// needs its default export. The UMD build has none -> "failed to import ffmpeg-core.js".
-const FFMPEG_BASE = "https://unpkg.com/@ffmpeg/core@0.12.10/dist/esm";
-
-type FFmpegInstance = Awaited<ReturnType<typeof loadFfmpeg>>;
-let ffmpegPromise: Promise<unknown> | null = null;
-
-async function loadFfmpeg(onProgress: CompressProgress) {
-  const { FFmpeg } = await import("@ffmpeg/ffmpeg");
-  const { toBlobURL } = await import("@ffmpeg/util");
-  const ffmpeg = new FFmpeg();
-  onProgress(null, "Memuat mesin FFmpeg (sekali saja)…");
-  await ffmpeg.load({
-    coreURL: await toBlobURL(`${FFMPEG_BASE}/ffmpeg-core.js`, "text/javascript"),
-    wasmURL: await toBlobURL(`${FFMPEG_BASE}/ffmpeg-core.wasm`, "application/wasm"),
-  });
-  return ffmpeg;
-}
-
-async function getFfmpeg(onProgress: CompressProgress) {
-  if (!ffmpegPromise) ffmpegPromise = loadFfmpeg(onProgress);
-  try {
-    return (await ffmpegPromise) as FFmpegInstance;
-  } catch (e) {
-    ffmpegPromise = null;
-    throw e;
-  }
-}
-
-async function terminateFfmpeg(ffmpeg: FFmpegInstance): Promise<void> {
-  // A terminated worker cannot be reused; the next call must load a fresh one.
-  ffmpegPromise = null;
-  try {
-    await ffmpeg.terminate();
-  } catch {
-    // A partly-initialised or already-terminated worker has no reusable state.
-  }
-}
-
-async function probeDuration(ffmpeg: FFmpegInstance, name: string): Promise<number> {
-  let seconds = 0;
-  const onLog = ({ message }: { message: string }) => {
-    const m = message.match(/Duration:\s*(\d+):(\d+):(\d+\.\d+)/);
-    if (m) seconds = +m[1] * 3600 + +m[2] * 60 + parseFloat(m[3]);
-  };
-  ffmpeg.on("log", onLog);
-  try {
-    await ffmpeg.exec(["-i", name]);
-  } catch {
-    /* ffmpeg exits non-zero when only probing */
-  }
-  ffmpeg.off("log", onLog);
-  return seconds;
-}
-
-async function compressMedia(
-  file: File,
-  targetMB: number,
-  kind: "video" | "audio",
-  onProgress: CompressProgress,
-  signal?: AbortSignal,
-): Promise<CompressResult> {
-  throwIfAborted(signal);
-  if (file.size <= targetMB * 1024 * 1024) {
-    onProgress(100, "File sudah lebih kecil dari target.");
-    return {
-      blob: file,
-      fileName: `compressed-${file.name}`,
-      originalSize: file.size,
-      reachedTarget: true,
-      grew: true,
-      note: "File sudah lebih kecil dari target.",
-    };
-  }
-
-  const { fetchFile } = await import("@ffmpeg/util");
-  const ffmpeg = await getFfmpeg(onProgress);
-  if (signal?.aborted) {
-    await terminateFfmpeg(ffmpeg);
-    throwIfAborted(signal);
-  }
-  const abortFfmpeg = () => void terminateFfmpeg(ffmpeg);
-  signal?.addEventListener("abort", abortFfmpeg, { once: true });
-
-  try {
-    const inputName = `input.${(file.name.split(".").pop() || "bin").toLowerCase()}`;
-    await ffmpeg.writeFile(inputName, await fetchFile(file));
-    throwIfAborted(signal);
-
-    onProgress(null, "Membaca durasi media…");
-    const duration = await probeDuration(ffmpeg, inputName);
-    throwIfAborted(signal);
-    if (!duration) throw new Error("Durasi media tidak terbaca, file mungkin rusak.");
-
-    // target_bitrate_kbps = (target_MB * 8192) / detik, sisakan 3% buffer container.
-    const targetBytes = targetMB * 1024 * 1024;
-    const initialKbps = Math.max(64, Math.floor(((targetMB * 8192) / duration) * 0.97));
-    const onProg = ({ progress }: { progress: number }) =>
-      onProgress(Math.min(99, Math.round(progress * 100)), "Encoding…");
-    ffmpeg.on("progress", onProg);
-
-    const encode = async (totalKbps: number, pass: number) => {
-      throwIfAborted(signal);
-      const outputName = `output-${pass}.${kind === "video" ? "mp4" : "mp3"}`;
-      onProgress(0, pass === 1 ? "Encoding…" : "Mengoreksi bitrate…");
-      if (kind === "video") {
-        const audioKbps = Math.min(128, Math.max(48, Math.round(totalKbps * 0.15)));
-        const videoKbps = Math.max(64, totalKbps - audioKbps);
-        await ffmpeg.exec([
-          "-i",
-          inputName,
-          "-c:v",
-          "libx264",
-          "-b:v",
-          `${videoKbps}k`,
-          "-maxrate",
-          `${videoKbps}k`,
-          "-bufsize",
-          `${videoKbps * 2}k`,
-          "-preset",
-          "ultrafast",
-          "-c:a",
-          "aac",
-          "-b:a",
-          `${audioKbps}k`,
-          outputName,
-        ]);
-      } else {
-        const audioKbps = Math.min(320, Math.max(32, totalKbps));
-        await ffmpeg.exec([
-          "-i",
-          inputName,
-          "-c:a",
-          "libmp3lame",
-          "-b:a",
-          `${audioKbps}k`,
-          outputName,
-        ]);
-      }
-      throwIfAborted(signal);
-      const bytes = (await ffmpeg.readFile(outputName)) as Uint8Array;
-      await ffmpeg.deleteFile(outputName).catch(() => {});
-      return new Blob([bytes as unknown as BlobPart], {
-        type: kind === "video" ? "video/mp4" : "audio/mpeg",
-      });
-    };
-
-    let blob: Blob;
-    try {
-      blob = await encode(initialKbps, 1);
-      if (Math.abs(blob.size - targetBytes) / targetBytes > 0.2) {
-        const correctedKbps = Math.max(
-          32,
-          Math.round(initialKbps * (targetBytes / blob.size) * 0.98),
-        );
-        blob = await encode(correctedKbps, 2);
-      }
-    } finally {
-      ffmpeg.off("progress", onProg);
-      await ffmpeg.deleteFile(inputName).catch(() => {});
-    }
-
-    const reachedTarget = blob.size <= targetBytes;
-    return {
-      blob,
-      fileName: `compressed-${replaceExt(file.name, kind === "video" ? "mp4" : "mp3")}`,
-      originalSize: file.size,
-      reachedTarget,
-      grew: blob.size >= file.size,
-      note: reachedTarget
-        ? undefined
-        : "Bitrate minimum media masih menghasilkan file di atas target.",
-    };
-  } finally {
-    signal?.removeEventListener("abort", abortFfmpeg);
-  }
-}
-
 /* -------------------------------- entry --------------------------------- */
 
 export async function compressFile(
@@ -729,9 +547,6 @@ export async function compressFile(
         return await compressImage(file, targetMB, onProgress, opts.signal, opts);
       case "pdf":
         return await compressPdf(file, targetMB, onProgress, opts.pdfContentKind, opts.signal);
-      case "video":
-      case "audio":
-        return await compressMedia(file, targetMB, inspection.kind, onProgress, opts.signal);
       default:
         throw new CompressError("UNSUPPORTED_TYPE");
     }

@@ -107,11 +107,6 @@ EXPECTED_OPERATIONS = [
     ["DELETE", "/api/remote/devices/{device_id}", "revoke_device_api_remote_devices__device_id__delete"],
     ["POST", "/api/remote/pairing", "create_pairing_api_remote_pairing_post"],
     ["POST", "/api/remote/revoke-all", "revoke_all_api_remote_revoke_all_post"],
-    ["GET", "/api/research", "list_research_jobs_api_research_get"],
-    ["POST", "/api/research", "create_research_job_api_research_post"],
-    ["GET", "/api/research/{job_id}", "get_research_job_api_research__job_id__get"],
-    ["POST", "/api/research/{job_id}/cancel", "cancel_research_job_api_research__job_id__cancel_post"],
-    ["GET", "/api/research/{job_id}/events", "research_events_api_research__job_id__events_get"],
     ["GET", "/api/roles", "list_roles_api_roles_get"],
     ["PUT", "/api/roles/{role}", "put_role_api_roles__role__put"],
     ["GET", "/api/schedule/jobs", "list_jobs_api_schedule_jobs_get"],
@@ -179,7 +174,7 @@ EXPECTED_OPERATIONS = [
 # Phase 282-FE2: pending-question GET; existing operations hash unchanged when excluded.
 # Phase 283-FE menambah discovery GET riset. Hash dibangkitkan ulang dari
 # main.app.openapi() dengan seluruh client layanan dimock pada gate offline.
-EXPECTED_CONTRACT_SHA256 = "a9673afd01e79fd6c270c6f5cf05a01649ef673ebae76e562f4e1816143913ea"  # Fase 9.5: + skill-requests, restore; approve/reject pindah ke supervisor router
+EXPECTED_CONTRACT_SHA256 = "5ca1bb1906dd8a8850324728d4b10c7d2f93eefd62c9b51db896c91905b168db"  # Fase 9.5: + skill-requests, restore; approve/reject pindah ke supervisor router
 # Urutan terdaftar = dari paling LUAR ke paling DALAM (RequestId paling luar sejak Phase 272; CORS tepat di dalamnya agar 413 tetap berheader CORS).
 EXPECTED_MIDDLEWARE = ["RequestIdMiddleware", "CORSMiddleware", "LocalAccessMiddleware", "DbNewerGuard", "BodySizeLimitMiddleware", "UploadSizeLimitMiddleware"]
 

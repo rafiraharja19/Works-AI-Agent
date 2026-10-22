@@ -1,4 +1,4 @@
-"""Akses data percakapan dan pesan untuk UI (Fase 8-API-1): pengganti PostgREST Supabase yang dulu dipakai ``apps/ui``.
+"""Akses data percakapan dan pesan untuk UI (Fase 8-API-1): pengganti akses data langsung ke penyimpanan awan yang dulu dipakai ``apps/ui``.
 
 Semua fungsi sinkron (panggil lewat ``asyncio.to_thread``). Bentuk baris = kolom tabel apa adanya (JSON dan boolean sudah didekode).
 """

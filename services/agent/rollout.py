@@ -18,8 +18,6 @@ import os
 from contextvars import ContextVar
 from typing import Optional
 
-from release_guard import allows as release_allows, foundation_locked, stage as release_stage
-
 MODE_ENV = "AI_CANARY_MODE"
 PROTOCOL_MAX_ENV = "AI_RESPONSE_PROTOCOL_MAX"
 
@@ -31,8 +29,6 @@ _legacy_request: ContextVar[bool] = ContextVar("ai_legacy_request", default=Fals
 
 
 def mode() -> str:
-    if not release_allows("canary"):
-        return "off"
     value = (os.getenv(MODE_ENV) or "off").strip().lower()
     return value if value in MODES else "off"
 
@@ -58,8 +54,6 @@ def is_legacy_request() -> bool:
 
 
 def protocol_cap() -> int:
-    if not release_allows("protocol_v2"):
-        return 1
     try:
         return max(1, int(os.getenv(PROTOCOL_MAX_ENV, "2")))
     except ValueError:
@@ -70,8 +64,6 @@ def snapshot() -> dict:
     """Ringkasan konfigurasi untuk audit deployment ."""
 
     return {
-        "release_stage": release_stage(),
-        "foundation_lock": foundation_locked(),
         "canary_mode": mode(),
         "protocol_max": protocol_cap(),
         "flags": {

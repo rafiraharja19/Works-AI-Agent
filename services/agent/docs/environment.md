@@ -23,7 +23,6 @@ tercatat di sini. Menambah/mengubah variabel → perbarui tabel ini (dan [deploy
 
 | Variabel | Default | Arti |
 |---|---|---|
-| `WORKS_RELEASE_STAGE` | `foundation` di produksi | Pengunci tahap rilis berurutan: `foundation` menahan semua opt-in; `tree` hanya membuka pohon; `research` juga membuka riset; `canary` membuka canary, protokol v2, outline, dan artifact tools. Nilai kosong/tidak dikenal gagal aman ke `foundation`. Lokal/test tidak dikunci. |
 | `AI_RESPONSE_OUTLINE` | `false` | Phase 281C-BE: metadata outline dan hint H2 kondisional dari plan rich eligible; nilai aktif `1/true/yes/on`, checkpoint divalidasi ulang, rollout produksi terpisah |
 | `AI_GEMINI_PATIENT_WINDOW_SECONDS` | `60` | Jendela retry sabar untuk error transien Gemini sebelum ada keluaran; `0` = mati (`gemini_client.py`, `Docs/gemini-client.md` §2b) |
 | `AI_GEMINI_PATIENT_INTERVAL_SECONDS` | `5` | Jeda antar percobaan retry sabar |
@@ -56,7 +55,7 @@ tercatat di sini. Menambah/mengubah variabel → perbarui tabel ini (dan [deploy
 | `WORKS_DISABLE_LOCAL_ACCESS` | — | `1` mematikan pemeriksaan token/origin/host. Hanya untuk test offline |
 | `UVICORN_RELOAD` | `0` | `1` mengaktifkan reload (pengembangan saja) |
 | `LOG_LEVEL` | `INFO` | Level logging aplikasi (`DEBUG`/`INFO`/`WARNING`/`ERROR`); log tidak pernah memuat isi pesan, nama/URL berkas, argumen tool, atau kunci (Phase 261) |
-| `RENDER_GIT_COMMIT`, `GIT_COMMIT`, `SOURCE_VERSION`, `RENDER_SERVICE_NAME` | — | Diisi platform; ditampilkan di `/health` |
+| `GIT_COMMIT`, `SOURCE_VERSION` | — | Opsional; commit build ditampilkan di `/health` |
 
 ## Kuota & batas
 | Variabel | Default | Arti |
@@ -99,7 +98,21 @@ tercatat di sini. Menambah/mengubah variabel → perbarui tabel ini (dan [deploy
 | Variabel | Arti |
 |---|---|
 | `AI_RESPONSE_PLANNER_ENABLED` | Response planner |
-| `AI_CONVERSATION_TREE` | `off` (default). Mengaktifkan pohon percakapan hanya bila probe kapabilitas DB menemukan kolom/RPC Phase 292; gagal probe kembali ke jalur linear. **Wajib tetap `off` di produksi sampai 282-FE dirilis**, karena frontend lama masih memuat semua `messages` langsung menurut waktu dan akan mencampurkan cabang. |
+| `AI_CONVERSATION_TREE` | `on` (default sejak Fase 12). Percakapan bercabang: edit dan regenerate membuat cabang baru; `off` mematikannya (UI: `VITE_CONVERSATION_TREE=false`). |
+| `AI_CANARY_MODE` | `off` (default) atau `all`. `off`: SEMUA permintaan chat memakai perilaku legacy (routing registry, quality gate, ringkasan percakapan, jendela konteks adaptif, ekstraksi berkas, memori akun, planner/outline, protokol v2 dimatikan per permintaan); `all`: perilaku baru aktif, masing-masing masih bisa dimatikan oleh flag di bawah (`rollout.py`) |
+| `AI_RESPONSE_PROTOCOL_MAX` | `2`. `1` memaksa protokol respons v1 untuk semua klien (kill switch) |
+| `AI_ROUTING_MODE` | `registry` (default). Mode routing model (`model_registry.py`) |
+| `AI_QUALITY_GATE` | `on` (default); `off`/`0`/`false`/`disabled` mematikan gate kualitas jawaban |
+| `AI_QUALITY_GATE_OFF_CLASSES` | kosong. Daftar kelas tugas (dipisah koma) yang gate-nya dimatikan |
+| `AI_CONTEXT_BUDGET` | `adaptive` (default); `legacy`/`off` kembali ke enam pesan terakhir |
+| `AI_CONVERSATION_SUMMARY` | `on` (default); `off` mematikan ringkasan berjalan |
+| `AI_FILE_EXTRACTION` | `on` (default); `off` mematikan ekstraksi isi berkas lampiran |
+| `AI_ACCOUNT_MEMORY` | `on` (default); `off` mematikan memori preferensi akun |
+| `AI_FOLLOW_UP_CHIPS` | `on` (default); `off` mematikan saran lanjutan |
+| `AI_GEMINI_HTTP_TIMEOUT_MS` | `120000`. Batas waktu HTTP klien Gemini per panggilan |
+| `CHAT_FILE_STORE_MAX_MB` | `2`. Berkas lampiran lebih besar tidak disimpan (tetap diproses AI) |
+| `CHAT_FILES_QUOTA_MB` | `50`. Kuota total berkas lampiran tersimpan |
+| `CLAUDE_CODE_OAUTH_TOKEN` | kosong. Token langganan Claude Code untuk penilai/fixer supervisor (dari `claude setup-token`); hanya diteruskan sebagai env ke kontainer penilai, tidak pernah ditulis ke berkas |
 | `AI_ASCII_REPAIR` | `on` (default) atau `off`. Phase 290: blok ```text ditahan sampai pagar penutup (maks 60 baris / 8000 karakter / 8 detik, lewat batas = dikeluarkan apa adanya) lalu dirapikan secara deterministik tanpa panggilan model; hasil yang tampil = yang tersimpan. Laporan di telemetry `ascii_repair`. `off` = kill switch. |
 | `AI_CAPABILITY_REPAIR` | `on` (default sejak Phase 291/B8) atau `off` (kill switch). Phase 288: bila jawaban `rich` kehilangan kapabilitas wajib rencana, satu perbaikan terarah sebelum finalisasi. Celah selalu dicatat di telemetry `capability_repair` walau flag off. Probe nyata 2026-10-09: 1/16 jawaban bercelah (quiz hilang) dan tertambal; 15/16 tanpa panggilan tambahan. |
 | `CAPABILITY_REPAIR_TIMEOUT_SECONDS` | `20` | Batas waktu perbaikan terarah (minimum 3); lewat batas -> jawaban utama apa adanya |
@@ -121,22 +134,3 @@ Interaksi Phase 280A: `AI_PLANNER_LENGTH_CALIBRATION` hanya menambah instruksi p
 tidak memangkas detailed/exhaustive. Batas eksplisit selalu dibaca oleh planner rich, termasuk saat `AI_EXPLICIT_LIMITS=0`;
 flag lama itu tetap mengendalikan pemeriksaan batas di gate. `AI_RESPONSE_PLANNER_ENABLED=false` memakai fallback prompt
 lama tanpa ResponsePlan; kebijakan rich tidak disisipkan. Flag dibaca per pemanggilan, tanpa mengubah file `.env`.
-# Phase 292 — pohon percakapan
-
-`AI_CONVERSATION_TREE=off` adalah default dan **wajib tetap off di produksi sampai 282-FE dirilis**. Frontend saat ini masih memuat `messages` langsung menurut waktu; bila flag dinyalakan lebih awal, semua cabang akan bercampur pada UI lama. Nilai `on` hanya aktif bila probe sekali-per-proses juga menemukan kolom `parent_id`/`active_leaf_id` serta RPC pohon; kegagalan kapabilitas kembali ke perilaku linear lama.
-
-# Phase 294 — Riset Mendalam B
-
-| Variabel | Default | Arti |
-|---|---:|---|
-| `AI_DEEP_RESEARCH` | `off` | Satu kill switch. `off` berarti tidak ada worker dan seluruh `/api/research*` menjawab 404. |
-| `RESEARCH_MAX_SUBQUESTIONS` | `6` | Batas sub-pertanyaan tersimpan pada budget job. |
-| `RESEARCH_MAX_SEARCHES` | `24` | Batas total pencarian per job. |
-| `RESEARCH_MAX_FETCHES` | `30` | Batas pembacaan halaman per job. |
-| `RESEARCH_MAX_PROVIDER_CALLS` | `9` | Batas total panggilan provider: 1 rencana + maksimal 6 catatan + 1 sintesis + maksimal 1 perbaikan; label telemetry harus `research_*`. |
-| `RESEARCH_TIME_CAP_SECONDS` | `420` | Batas waktu monotonic per job. |
-| `RESEARCH_GLOBAL_CONCURRENCY` | `2` | Batas job aktif lintas proses yang harus ditegakkan pada claim DB; jangan menggantinya dengan semaphore proses. |
-
-## Status rilis R11 (2026-10-12)
-
-Instruksi user R10/R11 mengizinkan produksi pohon dan riset. Konfigurasi Render aktual: WORKS_RELEASE_STAGE=research, AI_CONVERSATION_TREE=on, AI_DEEP_RESEARCH=on, AI_CANARY_MODE=off, protocol max1. Catatan default/larangan sebelum rilis di atas historis; gate cohort tetap mengikuti stage. R11 dapat menahan AI_DEEP_RESEARCH=off tanpa mematikan reader pohon atau menghapus jobs/results. Budget default9modelcalls/24search/30fetch/420detik tetap, tanpa upgrade provider/tier.

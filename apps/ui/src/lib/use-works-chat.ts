@@ -1,8 +1,6 @@
 import { useEffect } from "react";
 import { useI18n } from "@/lib/i18n";
 import { MAX_FILES_PER_MESSAGE } from "@/lib/upload-limits";
-import { researchSession, useResearchSession } from "./research/session";
-import { EMPTY_RESEARCH_STATE } from "./research/controller";
 import {
   cancelStream,
   closeActiveQuestion,
@@ -21,8 +19,6 @@ import {
   useChatStore,
   selectConversationBranch,
   forkConversationAt,
-  prepareResearchConversation,
-  refreshResearchConversation,
 } from "@/lib/chat-store";
 
 /** Satu pengguna lokal: penanda tetap untuk sesi riset. */
@@ -46,39 +42,13 @@ export function useWorksChat() {
     activeQuestion,
     fileReferences,
   } = useChatStore();
-  const researchSnapshot = useResearchSession();
-  const research = researchSession.matches(LOCAL_USER, conversationId, incognito)
-    ? researchSnapshot
-    : EMPTY_RESEARCH_STATE;
-  const researchBusy = researchSession.isBusy(conversationId);
-  const pending = streamingPending || treeBusy || treeStale || researchBusy;
-  const researchBlocked =
-    streamingPending ||
-    treeBusy ||
-    treeStale ||
-    incognito ||
-    Boolean(activeQuestion) ||
-    attachments.length > 0 ||
-    fileReferences.length > 0;
-
-  const researchUserId = LOCAL_USER;
-  useEffect(() => {
-    researchSession.setContext(
-      researchUserId ? { userId: researchUserId, conversationId, incognito } : null,
-      {
-        prepare: prepareResearchConversation,
-        refresh: refreshResearchConversation,
-      },
-    );
-  }, [researchUserId, conversationId, incognito]);
-
-  const sendResearch = async (text: string) => !researchBlocked && researchSession.start(text);
+  const pending = streamingPending || treeBusy || treeStale;
 
   useEffect(() => {
     void initChat();
   }, []);
 
-  const userName = t("common.student");
+  const userName = t("common.user");
 
   useEffect(() => {
     setUploadErrorMessages({
@@ -134,11 +104,7 @@ export function useWorksChat() {
 
   return {
     userName,
-    research,
-    researchBusy,
-    researchBlocked,
     chatStreaming: streamingPending,
-    sendResearch,
     tree,
     selectConversationBranch,
     forkConversationAt,

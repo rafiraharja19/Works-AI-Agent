@@ -1,17 +1,26 @@
 # Skrip manual backend
 
-Skrip di direktori ini memanggil layanan **NYATA** (Gemini atau edge-tts), dengan konfigurasi `.env` asli aplikasi untuk layanan yang memerlukannya. Jalankan hanya secara manual ketika memang ingin memanggil layanan tersebut. Skrip ini tidak dikumpulkan atau dijalankan oleh `run_offline_tests.py` dan bukan bagian dari gate audit backend.
+Skrip di direktori ini memanggil layanan **NYATA** (Gemini/Groq, Anthropic lewat Claude Code, Docker, PyPI, edge-tts) dan **tidak** dikumpulkan oleh `run_offline_tests.py` maupun `npm run test:all`. Kunci dan token diberikan lewat variabel lingkungan, tidak pernah ditulis ke berkas.
 
-Jalankan dari `Backend/ai/`; shim pada awal setiap skrip menambahkan direktori modul aplikasi ke `sys.path`:
+Jalankan dari `services/agent/` dengan Python proyek (`.venv`); shim di awal tiap skrip menambahkan direktori modul aplikasi ke `sys.path`:
 
 ```text
-python scripts/manual/manual_tts.py
-python scripts/manual/manual_gemini_file.py
-python scripts/manual/manual_router.py
-python scripts/manual/manual_context_manager.py
-python scripts/manual/manual_list_models.py
-python scripts/manual/live_docker.py   # B7: butuh daemon Docker hidup; membuktikan pengerasan DockerExecutor
+.venv/Scripts/python.exe scripts/manual/live_docker.py          # butuh daemon Docker: pengerasan DockerExecutor (B7)
+.venv/Scripts/python.exe scripts/manual/live_providers.py       # GROQ_API_KEY / GEMINI_API_KEY: chat, stream, tool call, fallback
+.venv/Scripts/python.exe scripts/manual/live_judge.py           # Docker (+ CLAUDE_CODE_OAUTH_TOKEN untuk uji penuh): penilai Claude
+.venv/Scripts/python.exe scripts/manual/live_gates.py           # Docker: gerbang deterministik supervisor
+.venv/Scripts/python.exe scripts/manual/live_pipeline.py        # Docker + token: pipeline lengkap kandidat
+.venv/Scripts/python.exe scripts/manual/live_skill_authoring.py # Docker + token: skill buatan agent
+.venv/Scripts/python.exe scripts/manual/live_tool_authoring.py  # Docker + token: tool buatan agent
+.venv/Scripts/python.exe scripts/manual/live_tool_runtime.py    # Docker: tool dijalankan di kontainer pakai-buang
+.venv/Scripts/python.exe scripts/manual/live_tool_network.py    # Docker: jaringan per domain manifest
+.venv/Scripts/python.exe scripts/manual/live_tool_mounts.py     # Docker: mount dan env tool
+.venv/Scripts/python.exe scripts/manual/live_tool_deps.py       # Docker + PyPI: dependensi pihak ketiga ber-hash
+.venv/Scripts/python.exe scripts/manual/live_fixer.py           # Docker + token: fixer dan putaran penilai-fixer
+.venv/Scripts/python.exe scripts/manual/load_test_chat.py       # B8: beban ringan terhadap backend yang sedang jalan
 ```
+
+Skrip lama (`manual_*`, `depth_*`, `phase310_*`) berasal dari versi hosting dan hanya dipertahankan sebagai eksperimen; kompatibilitasnya dengan API sekarang tidak dijamin. Hasil uji nyata yang lulus dicatat di `docs/PLAN.md`.
 
 | Skrip | Tujuan |
 |---|---|

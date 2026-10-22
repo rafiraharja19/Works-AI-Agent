@@ -40,7 +40,7 @@ Backend punya REST untuk chat, tugas, izin, MCP, memori, skill, jadwal, subagent
 
 Pemanggilan backend yang sudah ada di UI hanya `/api/research*` dan `/api/chat/action-response` (selain SSE chat lewat `chat-sse.ts`).
 
-## 5. Dampak ke rencana (usulan, menunggu keputusan pemilik)
+## 5. Dampak ke rencana (keputusan pemilik 2026-10-21 sudah diambil dan dicatat di PLAN.md, Fase 8)
 1. **8-API jauh lebih besar** daripada "CRUD provider + route backup": harus mencakup REST percakapan/pesan/pending/catatan penjelasan/umpan balik/pengingat, ditambah provider/model/peran dan backup. Usul: pecah menjadi **8-API-1 (data chat, blokir 8a/8b)** dan **8-API-2 (pengaturan: provider/model/peran, backup, anggaran token)** yang tetap paralel dengan UI.
 2. **8a harus membuat kerangka SPA** lebih dulu; gerbang "`vite build` bersih tanpa server Node" tetap benar tetapi dimulai dari nol (config, index.html, entry, router). Perlu keputusan: TanStack Router file-based (sesuai kode sekarang) tetap dipakai, tanpa TanStack Start.
 3. **Urutan di dalam 8a:** (a) kerangka + typecheck bersih + halaman health; (b) klien API tunggal; (c) ganti akses data per modul sejalan dengan tersedianya route 8-API-1 (percakapan → pesan → lainnya); (d) buang i18n/Supabase/compress/Google; (e) smoke Electron.
