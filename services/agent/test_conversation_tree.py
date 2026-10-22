@@ -358,7 +358,7 @@ class ConversationForkTests(unittest.TestCase):
         result = conversations.fork_conversation_from_message(self.source, self.second["id"])
         target = result["conversation"]
         self.assertNotEqual(target["id"], self.source["id"])
-        self.assertEqual(target["title"], "Cabang dari Belajar")
+        self.assertEqual(target["title"], "Branch of Belajar")
         path = result["path"]
         self.assertEqual([row["content"] for row in path], ["Halo", "Hai"])  # pesan setelah titik fork tidak ikut
         self.assertIsNone(path[0]["parent_id"])

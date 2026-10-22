@@ -88,7 +88,7 @@ def set_archived(conversation_id: str, archived: bool, *, expected_updated_at: O
         sql += " AND archived = ?"
         params.append(1 if expected_archived else 0)
     if db.execute(sql, params).rowcount == 0:
-        raise ConflictError("Percakapan berubah; muat ulang sebelum mencoba lagi.")
+        raise ConflictError("The conversation changed; reload it before trying again.")
     return get_conversation(conversation_id)
 
 
