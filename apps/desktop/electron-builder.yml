@@ -11,6 +11,7 @@ files:
   - package.json
   - src/**/*
   - assets/icon.png
+  - assets/icon.ico
 extraResources:
   - from: ../ui/dist
     to: ui
@@ -36,7 +37,7 @@ win:
   target:
     - target: nsis
       arch: x64
-  icon: assets/icon.png
+  icon: assets/icon.ico
   signAndEditExecutable: false # tanpa tanda tangan kode; juga menghindari unduhan winCodeSign
 nsis:
   oneClick: true
@@ -45,3 +46,4 @@ nsis:
   deleteAppDataOnUninstall: false # data pengguna (works.db, files, backups) tidak ikut terhapus saat uninstall
   runAfterFinish: true
   artifactName: Works-Setup-${version}.${ext}
+  include: installer/installer.nsh # pesan uninstall: letak data pengguna

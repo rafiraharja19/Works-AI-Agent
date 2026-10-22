@@ -43,7 +43,7 @@ cpSync(join(basePrefix, "Lib"), join(out, "Lib"), {
 mkdirSync(join(out, "Lib", "site-packages"), { recursive: true });
 
 // 2. Paket backend yang dikunci. `--target` menaruhnya langsung di site-packages bundel (tanpa pip/venv).
-run("uv", ["pip", "install", "--quiet", "--python", sourcePython, "--target", join(out, "Lib", "site-packages"), "-r", join(repoRoot, "services", "agent", "requirements.lock")], { stdio: ["ignore", "inherit", "inherit"] });
+run("uv", ["pip", "install", "--quiet", "--require-hashes", "--python", sourcePython, "--target", join(out, "Lib", "site-packages"), "-r", join(repoRoot, "services", "agent", "requirements.lock")], { stdio: ["ignore", "inherit", "inherit"] });
 
 // 3. Rapikan: cache bytecode, tes paket, dan metadata instalasi yang tidak dibutuhkan saat jalan.
 function prune(folder) {
