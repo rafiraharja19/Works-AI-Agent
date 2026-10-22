@@ -59,17 +59,19 @@ export function isNewer(candidate, current) {
  *   currentVersion: string,
  *   ask: (o: { message: string, detail: string, buttons: string[] }) => Promise<number>,
  *   inform: (o: { message: string, detail: string }) => Promise<void>,
- *   requestQuit: () => Promise<unknown>,
+ *   requestQuit: (options?: { install?: boolean }) => Promise<unknown>,
+ *   onStatus?: (status: { phase: "downloading" | "ready" | "idle", percent?: number, version?: string }) => void,
  *   log?: (line: string) => void,
  * }} options
  */
-export function createUpdateController({ updater, feedUrl, currentVersion, ask, inform, requestQuit, log = () => {} }) {
+export function createUpdateController({ updater, feedUrl, currentVersion, ask, inform, requestQuit, onStatus = () => {}, log = () => {} }) {
   let busy = false;
   if (feedUrl) {
     updater.autoDownload = false; // selalu bertanya dulu
     updater.autoInstallOnAppQuit = false;
     updater.allowDowngrade = false;
     updater.setFeedURL({ provider: "generic", url: feedUrl });
+    updater.on?.("download-progress", (progress) => onStatus({ phase: "downloading", percent: Math.round(progress?.percent ?? 0) }));
   }
 
   /** @param {{ manual?: boolean }} [options] */
@@ -89,10 +91,20 @@ export function createUpdateController({ updater, feedUrl, currentVersion, ask, 
       }
       const choice = await ask({ message: `Works ${version} is available`, detail: `You have ${currentVersion}. Download the update now? Your data stays where it is.`, buttons: ["Download", "Later"] });
       if (choice !== 0) return "declined";
-      await updater.downloadUpdate();
+      // Harus true SEBELUM unduhan selesai: electron-updater memasang penangan "pasang saat keluar" tepat saat unduhan selesai dan
+      // hanya bila bendera ini sudah true (menyetel setelahnya = installer tidak pernah jalan; ini bug 1.1.0/1.1.1).
+      updater.autoInstallOnAppQuit = true;
+      onStatus({ phase: "downloading", percent: 0, version });
+      try {
+        await updater.downloadUpdate();
+      } catch (error) {
+        updater.autoInstallOnAppQuit = false;
+        onStatus({ phase: "idle" });
+        throw error;
+      }
+      onStatus({ phase: "ready", version });
       const restart = await ask({ message: `Works ${version} is ready`, detail: "Restart now to install it? Running tasks are checked before Works closes.", buttons: ["Restart and install", "Install when I quit"] });
-      updater.autoInstallOnAppQuit = true; // pada Quit berikutnya installer jalan
-      if (restart === 0) await requestQuit();
+      if (restart === 0) await requestQuit({ install: true });
       return "downloaded";
     } catch (error) {
       log(`update check failed: ${error?.message ?? error}`);
@@ -103,5 +115,10 @@ export function createUpdateController({ updater, feedUrl, currentVersion, ask, 
     }
   }
 
-  return { check, enabled: Boolean(feedUrl) };
+  /** Dipanggil setelah backend berhenti pada "Restart and install": pasang senyap lalu jalankan lagi Works (tanpa menunggu hook keluar). */
+  function installNow() {
+    updater.quitAndInstall(true, true);
+  }
+
+  return { check, installNow, enabled: Boolean(feedUrl) };
 }

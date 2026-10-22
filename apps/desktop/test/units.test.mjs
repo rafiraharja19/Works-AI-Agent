@@ -281,27 +281,39 @@ test("isNewer membandingkan versi numerik", () => {
   assert.ok(!isNewer("0.9.9", "1.0.0"));
 });
 
-function fakeUpdater({ version = "1.1.0", fail = false } = {}) {
+function fakeUpdater({ version = "1.1.0", fail = false, failDownload = false } = {}) {
   const calls = [];
-  return {
+  const handlers = {};
+  const updater = {
     calls,
+    handlers,
+    quitHandlerAdded: false,
     autoDownload: true,
     autoInstallOnAppQuit: true,
     allowDowngrade: true,
     setFeedURL: (options) => calls.push(["feed", options]),
+    on: (name, handler) => void (handlers[name] = handler),
     checkForUpdates: async () => {
       calls.push(["check"]);
       if (fail) throw new Error("jaringan putus");
       return version ? { updateInfo: { version } } : null;
     },
-    downloadUpdate: async () => calls.push(["download"]),
+    downloadUpdate: async () => {
+      calls.push(["download"]);
+      if (failDownload) throw new Error("unduhan putus");
+      // Meniru electron-updater: penangan "pasang saat keluar" hanya dipasang bila bendera sudah true SAAT unduhan selesai.
+      updater.quitHandlerAdded = updater.autoInstallOnAppQuit;
+    },
+    quitAndInstall: (...args) => calls.push(["quitAndInstall", ...args]),
   };
+  return updater;
 }
 
 function controller({ updater, feedUrl = "https://u.example/w/", answers = [0, 0] } = {}) {
   const asked = [];
   const informed = [];
   const quits = [];
+  const statuses = [];
   const queue = [...answers];
   const api = createUpdateController({
     updater,
@@ -309,9 +321,10 @@ function controller({ updater, feedUrl = "https://u.example/w/", answers = [0, 0
     currentVersion: "1.0.0",
     ask: async (options) => (asked.push(options), queue.shift() ?? 1),
     inform: async (options) => void informed.push(options),
-    requestQuit: async () => void quits.push(true),
+    requestQuit: async (options) => void quits.push(options ?? {}),
+    onStatus: (status) => statuses.push(status),
   });
-  return { api, asked, informed, quits };
+  return { api, asked, informed, quits, statuses };
 }
 
 test("pembaruan: tanpa sumber tidak melakukan apa pun diam-diam, dan memberi tahu bila diminta manual", async () => {
@@ -352,15 +365,38 @@ test("pembaruan: unduh lalu mulai ulang lewat requestQuit (yang memeriksa tugas 
   const { api, quits } = controller({ updater, answers: [0, 0] });
   assert.equal(await api.check(), "downloaded");
   assert.ok(updater.calls.some(([name]) => name === "download"));
-  assert.equal(updater.autoInstallOnAppQuit, true);
-  assert.equal(quits.length, 1);
+  assert.equal(updater.quitHandlerAdded, true, "bendera pasang-saat-keluar harus true SEBELUM unduhan selesai, atau installer tidak pernah jalan");
+  assert.deepEqual(quits, [{ install: true }]);
+});
+
+test("pembaruan: installNow memasang senyap dan menjalankan Works lagi", () => {
+  const updater = fakeUpdater();
+  const { api } = controller({ updater });
+  api.installNow();
+  assert.deepEqual(updater.calls.at(-1), ["quitAndInstall", true, true]);
+});
+
+test("pembaruan: kemajuan unduhan diteruskan, dan unduhan gagal mengembalikan bendera serta menutup status", async () => {
+  const updater = fakeUpdater();
+  const { api, statuses } = controller({ updater, answers: [0, 1] });
+  const pending = api.check();
+  await new Promise((resolveWait) => setTimeout(resolveWait, 0));
+  updater.handlers["download-progress"]({ percent: 41.6 });
+  assert.equal(await pending, "downloaded");
+  assert.ok(statuses.some((status) => status.phase === "downloading" && status.percent === 42));
+  assert.ok(statuses.some((status) => status.phase === "ready"));
+  const broken = fakeUpdater({ failDownload: true });
+  const second = controller({ updater: broken, answers: [0] });
+  assert.equal(await second.api.check(), "error");
+  assert.equal(broken.autoInstallOnAppQuit, false);
+  assert.equal(second.statuses.at(-1).phase, "idle");
 });
 
 test("pembaruan: pilih 'Install when I quit' tidak menutup aplikasi", async () => {
   const updater = fakeUpdater();
   const { api, quits } = controller({ updater, answers: [0, 1] });
   assert.equal(await api.check(), "downloaded");
-  assert.equal(updater.autoInstallOnAppQuit, true);
+  assert.equal(updater.quitHandlerAdded, true);
   assert.equal(quits.length, 0);
 });
 
