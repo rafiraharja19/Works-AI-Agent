@@ -4,6 +4,7 @@ import { ArrowDown, ArrowUp, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { providersApi, type ModelEntry, type Provider, type ProviderKind } from "@/lib/settings-api";
 import { Badge, Card, Checkbox, Empty, Field, QueryState, inputClass, textareaClass, useAction } from "@/components/kit";
+import { confirmAction } from "@/lib/confirm";
 
 const KIND_LABEL: Record<ProviderKind, string> = { gemini: "Google Gemini", openai_compat: "OpenAI-compatible (Groq, OpenRouter, …)", anthropic: "Anthropic" };
 
@@ -128,7 +129,7 @@ function ProvidersCard() {
                   variant="outline"
                   disabled={busy}
                   onClick={async () => {
-                    if (!window.confirm(`Delete provider "${provider.name}" and its models?`)) return;
+                    if (!(await confirmAction(`Delete provider "${provider.name}" and its models?`))) return;
                     if (await run(() => providersApi.remove(provider.id), "Provider deleted")) {
                       await queryClient.invalidateQueries({ queryKey: ["providers"] });
                       await queryClient.invalidateQueries({ queryKey: ["models"] });
@@ -271,7 +272,7 @@ function ModelsCard() {
                   variant="outline"
                   disabled={busy}
                   onClick={async () => {
-                    if (!window.confirm(`Delete model "${model.model_id}"? It is also removed from roles.`)) return;
+                    if (!(await confirmAction(`Delete model "${model.model_id}"? It is also removed from roles.`))) return;
                     if (await run(() => providersApi.removeModel(model.model_id), "Model deleted")) {
                       await queryClient.invalidateQueries({ queryKey: ["models"] });
                       await queryClient.invalidateQueries({ queryKey: ["roles"] });

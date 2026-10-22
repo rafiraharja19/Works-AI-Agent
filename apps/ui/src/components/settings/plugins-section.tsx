@@ -3,6 +3,8 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Badge, Card, Empty, Field, QueryState, inputClass, useAction } from "@/components/kit";
 import { apiJson } from "@/lib/api";
+import { pluginsApi } from "@/lib/plugins-api";
+import { confirmAction } from "@/lib/confirm";
 
 type McpComponent = { id: string; transport: "stdio" | "http"; command?: string; args?: string[]; url?: string; env_refs?: Record<string, string> };
 type SkillComponent = { name: string; description: string; requested_tools?: string[] };
@@ -116,10 +118,10 @@ export function PluginsSection() {
                       {plugin.origin ? <p className="break-all text-xs text-muted-foreground">From {plugin.origin}</p> : null}
                       <Components components={plugin.components} />
                       <div className="mt-3 flex gap-2">
-                        <Button disabled={busy} onClick={async () => (await run(() => apiJson(`/api/plugins/${plugin.name}/approve`, { method: "POST" }), "Plugin installed")) && (await refresh())}>
+                        <Button disabled={busy} onClick={async () => (await run(() => pluginsApi.approve(plugin.name), "Plugin installed")) && (await refresh())}>
                           Approve and install
                         </Button>
-                        <Button variant="outline" disabled={busy} onClick={async () => (await run(() => apiJson(`/api/plugins/${plugin.name}/reject`, { method: "POST" }), "Plugin rejected")) && (await refresh())}>
+                        <Button variant="outline" disabled={busy} onClick={async () => (await run(() => pluginsApi.reject(plugin.name), "Plugin rejected")) && (await refresh())}>
                           Reject
                         </Button>
                       </div>
@@ -148,8 +150,8 @@ export function PluginsSection() {
                           variant="outline"
                           disabled={busy}
                           onClick={async () => {
-                            if (window.confirm(`Remove ${plugin.name}? Its skills and MCP servers are removed too.`)) {
-                              if (await run(() => apiJson(`/api/plugins/${plugin.name}`, { method: "DELETE" }), "Plugin removed")) await refresh();
+                            if ((await confirmAction(`Remove ${plugin.name}? Its skills and MCP servers are removed too.`))) {
+                              if (await run(() => pluginsApi.remove(plugin.name), "Plugin removed")) await refresh();
                             }
                           }}
                         >

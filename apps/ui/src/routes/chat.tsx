@@ -15,6 +15,7 @@ import { toast } from "sonner";
 import { ChatDropZone } from "@/components/chat-dropzone";
 import { ChatLandingState } from "@/components/chat-landing-state";
 import { ChatHistorySidebar } from "@/components/chat-history-sidebar";
+import { SetupBanner } from "@/components/setup-banner";
 import { ChatHistorySearchModal } from "@/components/chat-history-search-modal";
 import { ChatArchiveDialog, ChatArchiveBanner } from "@/components/chat-archive-dialog";
 import { ShortcutHelpDialog } from "@/components/shortcut-help-dialog";
@@ -62,6 +63,11 @@ function getViewportMode(): ViewportMode {
 }
 
 export const Route = createFileRoute("/chat")({
+  // q = pesan awal; c = buka percakapan itu (tautan dari Inbox, notifikasi, dan riwayat tugas)
+  validateSearch: (search: Record<string, unknown>): { q?: string; c?: string } => ({
+    q: typeof search.q === "string" ? search.q : undefined,
+    c: typeof search.c === "string" && search.c ? search.c : undefined,
+  }),
   component: BotPage,
 });
 
@@ -75,7 +81,7 @@ function BotPage() {
     scope: string;
     answers: AskUserQuestionAnswerInput[];
   } | null>(null);
-  const search = useSearch({ from: "/chat" }) as { q?: string };
+  const search = useSearch({ from: "/chat" });
   const {
     messages,
     pending,
@@ -290,6 +296,9 @@ function BotPage() {
   useEffect(() => {
     if (search.q && search.q.trim()) void send(search.q.trim());
   }, []);
+  useEffect(() => {
+    if (search.c && search.c !== conversationId) void loadConversation(search.c);
+  }, [search.c]);
   // Keputusan produk 2026-10-01: saat jawaban digenerate layar TIDAK mengikuti teks baru. Giliran baru
   // menyelaraskan pesan user ke atas layar (awal jawaban langsung terlihat di bawahnya); sesudah itu tidak ada
   // scroll otomatis, sehingga jawaban panjang tidak perlu digulir naik-turun dua kali (HP & desktop).
@@ -603,7 +612,8 @@ function BotPage() {
   return (
     <>
       <ChatArchiveDialog open={archiveOpen} onOpenChange={setArchiveOpen} />
-      <ChatDropZone className="relative h-full w-full overflow-hidden bg-background flex flex-col">
+      <ChatDropZone className={`relative h-full w-full overflow-hidden bg-background flex flex-col ${!historyPanelVisible ? "pl-12" : ""}`}>
+        <SetupBanner />
         {!historyPanelVisible && (
           <div
             className="fixed left-0 top-16 bottom-0 z-40 flex w-12 flex-col items-center border-r border-border bg-card/80 pt-3 shadow-sm backdrop-blur-sm"

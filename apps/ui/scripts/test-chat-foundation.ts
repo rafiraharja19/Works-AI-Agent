@@ -93,7 +93,7 @@ const modules: Record<string, string> = {
   "@/lib/compress": "export const detectKind = () => 'document';",
   "@/lib/chat-compress": "export const compressForChat = async file => ({ file });",
   "@/lib/chat-sse":
-    "export const CHAT_API_BASE = 'http://offline.invalid'; export const getAuthHeaders = async () => ({}); export class ChatUploadError extends Error {} export const streamChat = options => globalThis.__foundationMock.stream(options); export const streamAskUserResponse = streamChat; export const sanitizeAskUserQuestions = () => []; export const submitActionResponse = async () => ({ok:true});",
+    "export const CHAT_API_BASE = 'http://offline.invalid'; export const getAuthHeaders = async () => ({}); export class ChatUploadError extends Error {} export const streamChat = options => globalThis.__foundationMock.stream(options); export const streamAskUserResponse = streamChat; export const sanitizeAskUserQuestions = () => []; export const submitActionResponse = async () => ({ok:true}); export const stopTask = async () => {};",
   "@/lib/conversations": [
     "export const createConversation = async () => globalThis.__foundationMock.metadata('new-research');",
     "export const listMessages = id => globalThis.__foundationMock.list(id);",

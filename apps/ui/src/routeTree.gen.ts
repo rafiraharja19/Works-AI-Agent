@@ -11,9 +11,11 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ChatRouteImport } from './routes/chat'
+import { Route as InboxRouteImport } from './routes/inbox'
 import { Route as KnowledgeRouteImport } from './routes/knowledge'
 import { Route as PairRouteImport } from './routes/pair'
 import { Route as SettingsRouteImport } from './routes/settings'
+import { Route as SetupRouteImport } from './routes/setup'
 import { Route as TasksRouteImport } from './routes/tasks'
 
 const IndexRoute = IndexRouteImport.update({
@@ -24,6 +26,11 @@ const IndexRoute = IndexRouteImport.update({
 const ChatRoute = ChatRouteImport.update({
   id: '/chat',
   path: '/chat',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const InboxRoute = InboxRouteImport.update({
+  id: '/inbox',
+  path: '/inbox',
   getParentRoute: () => rootRouteImport,
 } as any)
 const KnowledgeRoute = KnowledgeRouteImport.update({
@@ -41,6 +48,11 @@ const SettingsRoute = SettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SetupRoute = SetupRouteImport.update({
+  id: '/setup',
+  path: '/setup',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TasksRoute = TasksRouteImport.update({
   id: '/tasks',
   path: '/tasks',
@@ -50,43 +62,75 @@ const TasksRoute = TasksRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/chat': typeof ChatRoute
+  '/inbox': typeof InboxRoute
   '/knowledge': typeof KnowledgeRoute
   '/pair': typeof PairRoute
   '/settings': typeof SettingsRoute
+  '/setup': typeof SetupRoute
   '/tasks': typeof TasksRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/chat': typeof ChatRoute
+  '/inbox': typeof InboxRoute
   '/knowledge': typeof KnowledgeRoute
   '/pair': typeof PairRoute
   '/settings': typeof SettingsRoute
+  '/setup': typeof SetupRoute
   '/tasks': typeof TasksRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/chat': typeof ChatRoute
+  '/inbox': typeof InboxRoute
   '/knowledge': typeof KnowledgeRoute
   '/pair': typeof PairRoute
   '/settings': typeof SettingsRoute
+  '/setup': typeof SetupRoute
   '/tasks': typeof TasksRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/chat' | '/knowledge' | '/pair' | '/settings' | '/tasks'
+  fullPaths:
+    | '/'
+    | '/chat'
+    | '/inbox'
+    | '/knowledge'
+    | '/pair'
+    | '/settings'
+    | '/setup'
+    | '/tasks'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/chat' | '/knowledge' | '/pair' | '/settings' | '/tasks'
+  to:
+    | '/'
+    | '/chat'
+    | '/inbox'
+    | '/knowledge'
+    | '/pair'
+    | '/settings'
+    | '/setup'
+    | '/tasks'
   id:
-    '__root__' | '/' | '/chat' | '/knowledge' | '/pair' | '/settings' | '/tasks'
+    | '__root__'
+    | '/'
+    | '/chat'
+    | '/inbox'
+    | '/knowledge'
+    | '/pair'
+    | '/settings'
+    | '/setup'
+    | '/tasks'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ChatRoute: typeof ChatRoute
+  InboxRoute: typeof InboxRoute
   KnowledgeRoute: typeof KnowledgeRoute
   PairRoute: typeof PairRoute
   SettingsRoute: typeof SettingsRoute
+  SetupRoute: typeof SetupRoute
   TasksRoute: typeof TasksRoute
 }
 
@@ -104,6 +148,13 @@ declare module '@tanstack/react-router' {
       path: '/chat'
       fullPath: '/chat'
       preLoaderRoute: typeof ChatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/inbox': {
+      id: '/inbox'
+      path: '/inbox'
+      fullPath: '/inbox'
+      preLoaderRoute: typeof InboxRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/knowledge': {
@@ -127,6 +178,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/setup': {
+      id: '/setup'
+      path: '/setup'
+      fullPath: '/setup'
+      preLoaderRoute: typeof SetupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/tasks': {
       id: '/tasks'
       path: '/tasks'
@@ -140,9 +198,11 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ChatRoute: ChatRoute,
+  InboxRoute: InboxRoute,
   KnowledgeRoute: KnowledgeRoute,
   PairRoute: PairRoute,
   SettingsRoute: SettingsRoute,
+  SetupRoute: SetupRoute,
   TasksRoute: TasksRoute,
 }
 export const routeTree = rootRouteImport

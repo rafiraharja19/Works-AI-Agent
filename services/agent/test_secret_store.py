@@ -237,9 +237,9 @@ class RouterTests(SecretCase):
             self.assertEqual(caught.exception.status_code, 400)
 
     def test_key_check_reports_without_leaking_the_key(self):
-        self.assertEqual(router.check_key("groq_api_key"), {"ok": False, "detail": "Belum diisi."})
+        self.assertEqual(router.check_key("groq_api_key"), {"ok": False, "detail": "No value has been set."})
         secret_store.put("groq_api_key", SECRET)
-        for code, ok, text in ((200, True, "diterima"), (401, False, "ditolak"), (429, True, "kuota"), (500, False, "500")):
+        for code, ok, text in ((200, True, "accepted"), (401, False, "rejected"), (429, True, "rate limiting"), (500, False, "500")):
             with self.subTest(code=code), mock.patch.object(router.httpx, "request") as request:
                 request.return_value.status_code = code
                 result = router.check_key("groq_api_key")
@@ -249,7 +249,7 @@ class RouterTests(SecretCase):
         self.assertEqual(request.call_args.kwargs["headers"]["authorization"], f"Bearer {SECRET}")
         with mock.patch.object(router.httpx, "request", side_effect=router.httpx.ConnectError("x")):
             self.assertFalse(router.check_key("groq_api_key")["ok"])
-        self.assertIn("Tidak ada uji", router.check_key("token_lain")["detail"] if secret_store.put("token_lain", "abcdefghijklmnop") else "")
+        self.assertIn("no automatic test", router.check_key("token_lain")["detail"] if secret_store.put("token_lain", "abcdefghijklmnop") else "")
 
 
 if __name__ == "__main__":

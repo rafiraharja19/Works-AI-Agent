@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -33,6 +34,11 @@ export function NotificationsTab() {
                   <span className="ml-auto text-xs text-muted-foreground">{new Date(item.created_at).toLocaleString()}</span>
                 </div>
                 {item.body ? <p className="mt-1 line-clamp-3 whitespace-pre-wrap break-words text-sm text-muted-foreground">{item.body}</p> : null}
+                {item.conversation_id ? (
+                  <Link to="/chat" search={{ c: item.conversation_id }} className="mt-1 mr-3 inline-block text-xs underline underline-offset-4">
+                    Open conversation
+                  </Link>
+                ) : null}
                 {!item.read_at ? (
                   <Button size="sm" variant="ghost" className="mt-1" disabled={busy} onClick={async () => (await run(() => scheduleApi.markRead(item.id))) && (await refresh())}>
                     Mark read

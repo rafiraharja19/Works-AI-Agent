@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Badge, Card, Empty, Field, QueryState, inputClass, useAction } from "@/components/kit";
 import { ToolsSection } from "@/components/knowledge/tools-section";
 import { skillsApi, type Skill, type SkillProposal } from "@/lib/knowledge-api";
+import { confirmAction } from "@/lib/confirm";
 
 function DiffView({ diff }: { diff: string }) {
   return (
@@ -55,7 +56,7 @@ function ProposalCard({ proposal }: { proposal: SkillProposal }) {
           disabled={busy || !open || !detail.data}
           title={open ? undefined : "Review the contents first"}
           onClick={async () => {
-            if (window.confirm(`Approve "${proposal.name}"? The agent will be able to use these instructions.`) && (await run(() => skillsApi.approve(proposal.name), "Skill approved"))) await refresh();
+            if ((await confirmAction(`Approve "${proposal.name}"? The agent will be able to use these instructions.`)) && (await run(() => skillsApi.approve(proposal.name), "Skill approved"))) await refresh();
           }}
         >
           Approve
@@ -124,7 +125,7 @@ function SkillRow({ skill }: { skill: Skill }) {
           disabled={busy || skill.revision < 2}
           title={skill.revision < 2 ? "No earlier version" : undefined}
           onClick={async () => {
-            if (window.confirm(`Roll "${skill.name}" back to its previous version?`) && (await run(() => skillsApi.rollback(skill.name), "Rolled back"))) await refresh();
+            if ((await confirmAction(`Roll "${skill.name}" back to its previous version?`)) && (await run(() => skillsApi.rollback(skill.name), "Rolled back"))) await refresh();
           }}
         >
           Roll back
@@ -134,7 +135,7 @@ function SkillRow({ skill }: { skill: Skill }) {
           variant="outline"
           disabled={busy}
           onClick={async () => {
-            if (window.confirm(`Delete skill "${skill.name}"?`) && (await run(() => skillsApi.remove(skill.name), "Skill deleted"))) await refresh();
+            if ((await confirmAction(`Delete skill "${skill.name}"?`)) && (await run(() => skillsApi.remove(skill.name), "Skill deleted"))) await refresh();
           }}
         >
           Delete

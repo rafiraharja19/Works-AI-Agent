@@ -239,13 +239,14 @@ def add_notification(channel: str, event: str, title: str, body: str, job_id: Op
 
 
 def list_notifications(channel: Optional[str] = None, unread_only: bool = False, limit: int = 100) -> list[dict[str, Any]]:
-    sql, params = "SELECT * FROM notifications WHERE 1 = 1", []
+    # conversation_id (dari eksekusi terkait) memungkinkan UI menautkan notifikasi ke percakapan hasilnya
+    sql, params = "SELECT n.*, r.conversation_id AS conversation_id FROM notifications n LEFT JOIN job_runs r ON r.id = n.run_id WHERE 1 = 1", []
     if channel:
-        sql += " AND channel = ?"
+        sql += " AND n.channel = ?"
         params.append(channel)
     if unread_only:
-        sql += " AND read_at IS NULL"
-    return db.rows(sql + " ORDER BY id DESC LIMIT ?", (*params, limit))
+        sql += " AND n.read_at IS NULL"
+    return db.rows(sql + " ORDER BY n.id DESC LIMIT ?", (*params, limit))
 
 
 def notifications_after(channel: str, after_id: int, limit: int = 100) -> list[dict[str, Any]]:

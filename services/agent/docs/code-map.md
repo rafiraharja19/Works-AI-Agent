@@ -65,6 +65,7 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 | `api_errors.py` | Bentuk galat API seragam `{code, message}` (`api_error`, `detail_message`) dan handler global yang membungkus `HTTPException` bertipe teks | [api-endpoints.md](api-endpoints.md) |
 | `routers/budget.py` | `/api/settings/budget`: anggaran token per tugas | [api-endpoints.md](api-endpoints.md) |
 | `routers/retention.py` | `/api/settings/retention` dan `/api/maintenance/prune`: batas retensi data dan pembersihan manual | [api-endpoints.md](api-endpoints.md) |
+| `routers/inbox.py` | `GET /api/inbox` (antrean persetujuan terpusat) dan `GET /api/setup/status` (kesiapan onboarding) | [api-endpoints.md](api-endpoints.md) |
 | `routers/remote.py` | `/api/remote*`: pengaturan akses jarak jauh, kode pairing perangkat, daftar/cabut perangkat (hanya listener desktop) | [remote.md](remote.md) |
 | `routers/telegram.py` | `/api/telegram*`: aktif/nonaktif kanal Telegram, daftar ID yang diizinkan, kode pairing `/pair` | [remote.md](remote.md) |
 | `store/app_settings.py` | Pengaturan aplikasi umum (tabel `app_settings`) | [database.md](database.md) |

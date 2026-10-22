@@ -1,0 +1,102 @@
+"""Fase 12.6: inbox persetujuan terpusat dan status kesiapan (onboarding)."""
+
+import json
+import unittest
+from unittest import mock
+
+from fastapi.testclient import TestClient
+
+import main
+from store import db
+from store import jobs as job_store
+from store import mcp as mcp_store
+from store import skill_requests
+from store.chat_data import create_conversation
+
+
+class InboxCase(unittest.TestCase):
+    def setUp(self):
+        db.reset(":memory:")
+        self.addCleanup(db.close)
+        self.client = TestClient(main.app)
+
+    def inbox(self):
+        response = self.client.get("/api/inbox")
+        self.assertEqual(response.status_code, 200)
+        return response.json()
+
+
+class InboxTests(InboxCase):
+    def test_empty_inbox(self):
+        self.assertEqual(self.inbox(), {"count": 0, "items": []})
+
+    def test_every_waiting_source_is_listed_with_a_link_and_counted(self):
+        mcp_store.add_server("notes", "stdio", command="python", args=["server.py"])
+        proposal = {"name": "recap", "description": "Recap meetings", "created_at": "2026-10-22T01:00:00.000000+00:00"}
+        plugin = {"name": "toolbox", "description": "Plugin pack", "created_at": "2026-10-22T02:00:00.000000+00:00"}
+        with mock.patch("routers.inbox.skills_store.list_proposals", return_value=[proposal]), mock.patch("routers.inbox.plugin_store.list_proposals", return_value=[plugin]):
+            body = self.inbox()
+        kinds = {item["kind"]: item for item in body["items"]}
+        self.assertEqual(set(kinds), {"skill", "mcp", "plugin"})
+        self.assertEqual(body["count"], 3)
+        self.assertEqual(kinds["skill"]["link"], {"route": "knowledge", "tab": "skills"})
+        self.assertEqual(kinds["mcp"]["link"], {"route": "settings", "section": "access"})
+        self.assertEqual(kinds["plugin"]["link"], {"route": "settings", "section": "plugins"})
+        self.assertTrue(all(item["actionable"] for item in body["items"]))
+
+    def test_tool_candidates_show_their_blockers(self):
+        card = {"name": "summer", "description": "Adds numbers", "blockers": ["penilai"], "updated_at": "2026-10-22T03:30:00.000000+00:00"}
+        with mock.patch("routers.supervisor.waiting_tool_cards", return_value=[card]):
+            item = self.inbox()["items"][0]
+        self.assertEqual((item["kind"], item["title"], item["detail"]), ("tool", "Tool: summer", "Not ready yet: penilai"))
+        self.assertEqual(item["link"], {"route": "knowledge", "tab": "skills"})
+
+    def test_pending_question_links_to_its_conversation(self):
+        conversation = create_conversation()
+        db.execute("UPDATE conversations SET title = 'Plan trip' WHERE id = ?", (conversation["id"],))
+        questions = [{"question": "Write file notes.txt?", "options": [{"label": "Allow"}, {"label": "Deny"}]}]
+        db.execute("INSERT INTO pending_tool_calls (id, conversation_id, tool_name, state, questions) VALUES ('p1', ?, 'write_file', '{}', ?)", (conversation["id"], json.dumps(questions)))
+        item = self.inbox()["items"][0]
+        self.assertEqual((item["kind"], item["title"], item["detail"]), ("question", "Question in: Plan trip", "Write file notes.txt?"))
+        self.assertEqual(item["link"], {"route": "chat", "conversation": conversation["id"]})
+
+    def test_a_scheduled_job_waiting_for_approval_is_named_after_the_job(self):
+        conversation = create_conversation()
+        job = job_store.create_job("Morning report", "Summarize", "interval", {"every_minutes": 60})
+        run = job_store.create_run(job["id"], "manual", None, status="needs_approval")
+        job_store.finish_run(run["id"], "needs_approval", conversation_id=conversation["id"])
+        db.execute("INSERT INTO pending_tool_calls (id, conversation_id, tool_name, state, questions) VALUES ('p2', ?, 'write_file', '{}', '[]')", (conversation["id"],))
+        item = self.inbox()["items"][0]
+        self.assertEqual(item["title"], "Scheduled job needs approval: Morning report")
+
+    def test_recent_rejected_agent_requests_are_shown_but_not_counted(self):
+        request = skill_requests.create("bad-skill", "create", reason="try")
+        skill_requests.update(request["id"], status="ditolak", report={"findings": ["secrets: API key in SKILL.md"]})
+        old = skill_requests.create("ancient", "create")
+        skill_requests.update(old["id"], status="ditolak")
+        db.execute("UPDATE skill_requests SET updated_at = '2020-01-01T00:00:00.000000+00:00' WHERE id = ?", (old["id"],))
+        body = self.inbox()
+        self.assertEqual(body["count"], 0)
+        self.assertEqual([item["id"] for item in body["items"]], [f"request:{request['id']}"])
+        self.assertIn("API key", body["items"][0]["detail"])
+        self.assertFalse(body["items"][0]["actionable"])
+
+
+class SetupStatusTests(InboxCase):
+    def test_not_ready_without_a_provider_key(self):
+        with mock.patch("provider_router.resolve_secret", return_value=None), mock.patch("routers.inbox.executor.docker_available", return_value=False):
+            body = self.client.get("/api/setup/status").json()
+        self.assertFalse(body["ready"])
+        self.assertEqual((body["providers_with_key"], body["folders"], body["docker"]), ([], 0, False))
+        self.assertEqual([(step["id"], step["done"], step["required"]) for step in body["steps"]], [("provider", False, True), ("folders", False, False), ("docker", False, False)])
+
+    def test_ready_once_an_enabled_provider_has_a_key(self):
+        with mock.patch("provider_router.resolve_secret", return_value="sk-test"), mock.patch("routers.inbox.executor.docker_available", return_value=True):
+            body = self.client.get("/api/setup/status").json()
+        self.assertTrue(body["ready"])
+        self.assertIn("gemini", body["providers_with_key"])
+        self.assertTrue(body["docker"])
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Badge, Card, Checkbox, QueryState, useAction } from "@/components/kit";
 import type { DesktopBridge, DesktopSettingsPatch, DesktopSettingsView, NotifyEvent } from "@/lib/api";
+import { confirmAction } from "@/lib/confirm";
 
 const EVENTS: { id: NotifyEvent; label: string }[] = [
   { id: "completed", label: "A task finishes" },
@@ -124,7 +125,7 @@ function Tools({ bridge }: { bridge: DesktopBridge }) {
           variant="outline"
           disabled={busy}
           onClick={async () => {
-            if (window.confirm("Restart the local agent? Running tasks are stopped and the window reloads.")) await run(() => bridge.restartBackend());
+            if ((await confirmAction("Restart the local agent? Running tasks are stopped and the window reloads."))) await run(() => bridge.restartBackend());
           }}
         >
           Restart the agent

@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { foldersApi, mcpApi, parseEnvRefs, type AllowedFolder, type McpServer, type McpServerInput } from "@/lib/settings-api";
 import { Badge, Card, Empty, Field, QueryState, inputClass, textareaClass, useAction } from "@/components/kit";
+import { confirmAction } from "@/lib/confirm";
 
 function FoldersCard() {
   const queryClient = useQueryClient();
@@ -183,7 +184,7 @@ function McpCard() {
                         size="sm"
                         disabled={busy}
                         onClick={async () => {
-                          if (!window.confirm(`Approve "${server.id}"? It will run this on your computer:\n\n${server.transport === "stdio" ? [server.command, ...server.args].join(" ") : server.url}`)) return;
+                          if (!(await confirmAction(`Approve "${server.id}"? It will run this on your computer:\n\n${server.transport === "stdio" ? [server.command, ...server.args].join(" ") : server.url}`))) return;
                           if (await run(() => mcpApi.approve(server.id), "Server approved")) await refresh();
                         }}
                       >
@@ -200,7 +201,7 @@ function McpCard() {
                       variant="outline"
                       disabled={busy}
                       onClick={async () => {
-                        if (window.confirm(`Delete server "${server.id}"?`) && (await run(() => mcpApi.remove(server.id), "Server deleted"))) await refresh();
+                        if ((await confirmAction(`Delete server "${server.id}"?`)) && (await run(() => mcpApi.remove(server.id), "Server deleted"))) await refresh();
                       }}
                     >
                       Delete

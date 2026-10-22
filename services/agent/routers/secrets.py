@@ -79,22 +79,22 @@ def _request_for(name: str, key: str) -> tuple[str, str, dict[str, str], dict[st
 def check_key(name: str) -> dict[str, Any]:
     key = secret_store.resolve_env(name.upper())
     if not key:
-        return {"ok": False, "detail": "Belum diisi."}
+        return {"ok": False, "detail": "No value has been set."}
     if name == "tavily_api_key":
         method, url, headers, body = "POST", "https://api.tavily.com/search", {}, {"api_key": key, "query": "test", "max_results": 1}
     elif name in CHECKS:
         method, url, headers, body = _request_for(name, key)
     else:
-        return {"ok": False, "detail": "Tidak ada uji otomatis untuk rahasia ini."}
+        return {"ok": False, "detail": "There is no automatic test for this secret."}
     try:
         response = httpx.request(method, url, headers=headers, json=body, timeout=15.0)
     except httpx.HTTPError as exc:
-        return {"ok": False, "detail": f"Tidak dapat menghubungi penyedia ({type(exc).__name__})."}
+        return {"ok": False, "detail": f"Could not reach the provider ({type(exc).__name__})."}
     if response.status_code in (401, 403):
-        return {"ok": False, "detail": "Kunci ditolak penyedia."}
+        return {"ok": False, "detail": "The provider rejected the key."}
     if response.status_code == 429:
-        return {"ok": True, "detail": "Kunci valid (penyedia sedang membatasi kuota)."}
-    return {"ok": response.status_code < 400, "detail": "Kunci diterima." if response.status_code < 400 else f"Penyedia membalas {response.status_code}."}
+        return {"ok": True, "detail": "The key is valid (the provider is rate limiting right now)."}
+    return {"ok": response.status_code < 400, "detail": "The key was accepted." if response.status_code < 400 else f"The provider answered {response.status_code}."}
 
 
 @router.post("/api/secrets/{name}/test")

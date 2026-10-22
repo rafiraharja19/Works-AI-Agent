@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { providersApi, subagentsApi, type SubagentProfile, type SubagentSettings, type SubagentTool, type ToolWarning } from "@/lib/settings-api";
 import { Badge, Card, Checkbox, Empty, Field, QueryState, inputClass, textareaClass, useAction } from "@/components/kit";
+import { confirmAction } from "@/lib/confirm";
 
 function toInt(text: string): number {
   return Number.parseInt(text, 10);
@@ -229,7 +230,7 @@ function ProfilesCard({ profiles }: { profiles: SubagentProfile[] }) {
             variant="outline"
             disabled={busy}
             onClick={async () => {
-              if (window.confirm("Restore the built-in profiles to their defaults? Your changes to them are lost; your own profiles stay.") && (await run(() => subagentsApi.resetDefaults(), "Built-in profiles restored"))) await refresh();
+              if ((await confirmAction("Restore the built-in profiles to their defaults? Your changes to them are lost; your own profiles stay.")) && (await run(() => subagentsApi.resetDefaults(), "Built-in profiles restored"))) await refresh();
             }}
           >
             Restore defaults
@@ -270,7 +271,7 @@ function ProfilesCard({ profiles }: { profiles: SubagentProfile[] }) {
                 variant="outline"
                 disabled={busy}
                 onClick={async () => {
-                  if (window.confirm(`Delete profile "${profile.name}"?`) && (await run(() => subagentsApi.remove(profile.id), "Profile deleted"))) await refresh();
+                  if ((await confirmAction(`Delete profile "${profile.name}"?`)) && (await run(() => subagentsApi.remove(profile.id), "Profile deleted"))) await refresh();
                 }}
               >
                 Delete

@@ -44,5 +44,6 @@ export const toolsApi = {
   approve: (name: string) => apiJson(`/api/supervisor/tools/${enc(name)}/approve`, { method: "POST" }),
   reject: (name: string) => apiJson(`/api/supervisor/tools/${enc(name)}/reject`, { method: "POST" }),
   setEnv: (name: string, variable: string, value: string) => apiJson(`/api/supervisor/tools/${enc(name)}/env/${enc(variable)}`, { method: "PUT", json: { value } }),
+  clearEnv: (name: string, variable: string) => apiJson(`/api/supervisor/tools/${enc(name)}/env/${enc(variable)}`, { method: "DELETE" }),
   withdraw: (name: string) => apiJson(`/api/supervisor/registry/${enc(name)}/withdraw`, { method: "POST" }),
 };

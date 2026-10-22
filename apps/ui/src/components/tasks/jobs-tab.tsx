@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -15,6 +16,7 @@ import {
   type ScheduleJob,
   type ScheduleKind,
 } from "@/lib/tasks-api";
+import { confirmAction } from "@/lib/confirm";
 
 const KIND_LABEL: Record<ScheduleKind, string> = { once: "Once", interval: "Every N minutes", daily: "Every day", weekly: "Certain weekdays", cron: "Cron expression" };
 const EVENT_LABEL: Record<NotifyEvent, string> = { completed: "Finished", failed: "Failed", needs_approval: "Needs my approval", missed: "Missed (app was off)" };
@@ -220,6 +222,11 @@ function RunsList({ job }: { job: ScheduleJob }) {
                       Stop
                     </Button>
                   ) : null}
+                  {item.conversation_id ? (
+                    <Link to="/chat" search={{ c: item.conversation_id }} className="text-xs underline underline-offset-4">
+                      Open conversation
+                    </Link>
+                  ) : null}
                 </div>
                 {item.result_text ? <p className="mt-1 line-clamp-4 whitespace-pre-wrap break-words text-muted-foreground">{item.result_text}</p> : null}
                 {item.error ? <p className="mt-1 text-destructive-text">{item.error}</p> : null}
@@ -294,7 +301,7 @@ export function JobsTab() {
                     variant="outline"
                     disabled={busy}
                     onClick={async () => {
-                      if (window.confirm(`Delete "${job.name}" and its history?`) && (await run(() => scheduleApi.remove(job.id), "Deleted"))) await refresh();
+                      if ((await confirmAction(`Delete "${job.name}" and its history?`)) && (await run(() => scheduleApi.remove(job.id), "Deleted"))) await refresh();
                     }}
                   >
                     Delete
