@@ -24,7 +24,7 @@ function FoldersCard() {
                 <Badge tone={folder.access === "readwrite" ? "warn" : "good"}>{folder.access === "readwrite" ? "Read & write" : "Read only"}</Badge>
                 <Button
                   size="sm"
-                  variant="outline"
+                  variant="secondary"
                   disabled={busy}
                   onClick={async () => {
                     if (await run(() => foldersApi.remove(folder.path), "Folder access revoked")) await refresh();
@@ -144,7 +144,7 @@ function McpForm({ onDone }: { onDone: () => void }) {
         </select>
       </Field>
       <div className="flex items-end justify-end gap-2">
-        <Button type="button" variant="outline" onClick={onDone}>
+        <Button type="button" variant="secondary" onClick={onDone}>
           Cancel
         </Button>
         <Button type="submit" disabled={busy || Boolean(env.error)}>
@@ -215,7 +215,7 @@ function McpCard() {
                     ) : null}
                     {server.auth === "oauth" && server.status === "approved" && !server.oauth?.waiting ? (
                       server.oauth?.signed_in && server.runtime?.connected ? (
-                        <Button size="sm" variant="outline" disabled={busy} onClick={async () => (await run(() => mcpApi.signOut(server.id), "Signed out")) && (await refresh())}>
+                        <Button size="sm" variant="secondary" disabled={busy} onClick={async () => (await run(() => mcpApi.signOut(server.id), "Signed out")) && (await refresh())}>
                           Sign out
                         </Button>
                       ) : (
@@ -225,13 +225,13 @@ function McpCard() {
                       )
                     ) : null}
                     {server.status !== "denied" ? (
-                      <Button size="sm" variant="outline" disabled={busy} onClick={async () => (await run(() => mcpApi.deny(server.id), "Server denied")) && (await refresh())}>
+                      <Button size="sm" variant="secondary" disabled={busy} onClick={async () => (await run(() => mcpApi.deny(server.id), "Server denied")) && (await refresh())}>
                         Deny
                       </Button>
                     ) : null}
                     <Button
                       size="sm"
-                      variant="outline"
+                      variant="secondary"
                       disabled={busy}
                       onClick={async () => {
                         if ((await confirmAction(`Delete server "${server.id}"?`)) && (await run(() => mcpApi.remove(server.id), "Server deleted"))) await refresh();

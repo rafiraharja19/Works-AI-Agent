@@ -335,6 +335,24 @@
     box-shadow 0.25s cubic-bezier(0.16, 1, 0.3, 1) !important;
 }
 
+/* Ukuran ikon (apple-design.md §7): 14 px untuk teks kecil, 16 px untuk toolbar dan tombol, 20 px untuk judul. */
+@utility icon-sm {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+@utility icon-md {
+  width: 1rem;
+  height: 1rem;
+}
+@utility icon-lg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+/* Garis ikon Lucide sedikit lebih tipis dari bawaan (2) agar sepadan dengan SF Symbols reguler. */
+svg.lucide {
+  stroke-width: 1.75;
+}
+
 /* === UTILITY CLASSES === */
 
 .font-display {
@@ -498,11 +516,14 @@
 
 /* Permukaan jawaban (kartu pertanyaan & saran file): batas kontrol >= 3:1,
  * tombol nonaktif tetap terbaca (tanpa opacity), input tanpa outline global. */
-.ask-surface .btn-secondary {
+.ask-surface .btn-secondary,
+.ask-surface [data-variant="secondary"] {
   border-color: var(--border-emphasis);
 }
 .ask-surface .btn-primary:disabled,
-.ask-surface .btn-secondary:disabled {
+.ask-surface .btn-secondary:disabled,
+.ask-surface [data-variant="primary"]:disabled,
+.ask-surface [data-variant="secondary"]:disabled {
   opacity: 1;
   cursor: not-allowed;
   transform: none;
@@ -514,12 +535,14 @@
   background: var(--disabled-bg);
   cursor: not-allowed;
 }
-.ask-surface .btn-primary:disabled {
+.ask-surface .btn-primary:disabled,
+.ask-surface [data-variant="primary"]:disabled {
   background: var(--disabled-bg);
   color: var(--disabled-fg);
   border: 1px solid var(--border-emphasis);
 }
-.ask-surface .btn-secondary:disabled {
+.ask-surface .btn-secondary:disabled,
+.ask-surface [data-variant="secondary"]:disabled {
   color: var(--disabled-fg);
   border-color: var(--border-strong);
   border-style: dashed;

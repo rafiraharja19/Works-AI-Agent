@@ -7,8 +7,8 @@ import { useSetupStatus } from "@/lib/inbox-api";
 import { setSetupSkipped } from "@/lib/setup-flag";
 
 const buttonClass =
-  "min-h-10 rounded-[4px] border border-border px-4 text-sm hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-60";
-const primaryClass = "min-h-10 rounded-[4px] bg-accent px-4 text-sm font-medium text-accent-foreground hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-60";
+  "min-h-10 rounded-md border border-border px-4 text-sm hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-60";
+const primaryClass = "min-h-10 rounded-md bg-accent px-4 text-sm font-medium text-accent-foreground hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-60";
 
 /** Wizard sekali jalan: kunci Gemini (diuji), folder opsional, selesai. Provider lain tetap diatur di Settings > Models. */
 export function SetupPage() {

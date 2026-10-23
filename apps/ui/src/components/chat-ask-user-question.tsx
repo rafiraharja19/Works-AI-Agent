@@ -2,6 +2,8 @@ import { useEffect, useId, useState, type KeyboardEvent } from "react";
 import { ChevronDown, ChevronUp, X } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import type { AskUserQuestionAnswerInput, AskUserQuestionItem } from "@/lib/chat-sse";
+import { Button } from "@/components/ui/button";
+import { IconButton } from "@/components/icon-button";
 
 type StepAnswer = { selected: string[]; otherText: string; otherActive?: boolean };
 
@@ -61,11 +63,11 @@ export function ChatAskUserQuestion({
 
   if (pinned) {
     return (
-      <button
-        type="button"
+      <Button
+        variant="plain"
         onClick={onPin}
         aria-label={t("bot.askUserQuestionUnpin")}
-        className="flex min-h-11 w-full items-center gap-2 rounded-lg border border-emphasis bg-card px-3 py-2 text-left shadow-lg transition-colors hover:border-foreground/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
+        className="h-auto min-h-11 w-full justify-start rounded-lg border border-emphasis bg-card px-3 py-2 text-left font-normal shadow-lg hover:border-foreground/40"
       >
         <span className="shrink-0 rounded-full bg-accent/10 px-2 py-0.5 text-xs font-semibold text-accent-link">
           {questions[stepIndex]?.header}
@@ -73,8 +75,8 @@ export function ChatAskUserQuestion({
         <span className="flex-1 truncate text-xs text-muted-foreground">
           {questions[stepIndex]?.question}
         </span>
-        <ChevronUp className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-      </button>
+        <ChevronUp className="shrink-0 text-muted-foreground" aria-hidden />
+      </Button>
     );
   }
 
@@ -166,24 +168,22 @@ export function ChatAskUserQuestion({
               })}
             </span>
           )}
-          <button
-            type="button"
+          <IconButton
+            size="sm"
             onClick={onPin}
-            aria-label={t("bot.askUserQuestionPin")}
+            label={t("bot.askUserQuestionPin")}
             disabled={disabled || submitting}
-            className="flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
           >
-            <ChevronDown className="size-4" aria-hidden />
-          </button>
-          <button
-            type="button"
+            <ChevronDown aria-hidden />
+          </IconButton>
+          <IconButton
+            size="sm"
             onClick={onClose}
-            aria-label={t("bot.askUserQuestionSkipClear")}
+            label={t("bot.askUserQuestionSkipClear")}
             disabled={disabled || submitting}
-            className="flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
           >
-            <X className="size-4" aria-hidden />
-          </button>
+            <X aria-hidden />
+          </IconButton>
         </div>
       </div>
       <p id={questionId} className="shrink-0 text-base font-semibold leading-snug text-foreground">
@@ -210,34 +210,24 @@ export function ChatAskUserQuestion({
       )}
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 pt-0.5">
         {stepIndex > 0 && (
-          <button
-            type="button"
-            disabled={disabled || submitting || stepIndex === 0}
-            onClick={back}
-            className="btn-secondary min-h-9 px-3 py-1.5 text-xs"
-          >
+          <Button variant="secondary" size="sm" disabled={disabled || submitting || stepIndex === 0} onClick={back} className="min-h-9">
             {t("bot.askUserQuestionBack")}
-          </button>
+          </Button>
         )}
         <div className="flex flex-wrap items-center justify-end gap-2">
-          <button
-            type="button"
-            disabled={disabled || submitting}
-            onClick={skip}
-            className="btn-secondary min-h-9 px-3 py-1.5 text-xs"
-          >
+          <Button variant="secondary" size="sm" disabled={disabled || submitting} onClick={skip} className="min-h-9">
             {t("bot.askUserQuestionSkip")}
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
+            size="sm"
             disabled={disabled || submitting || !hasSelection(answersByStep[stepIndex])}
             onClick={() =>
               commitAndAdvance(answersByStep[stepIndex] ?? { selected: [], otherText: "" })
             }
-            className="btn-primary min-h-9 px-3 py-1.5 text-xs"
+            className="min-h-9"
           >
             {isLast ? t("bot.askUserQuestionFinish") : t("bot.askUserQuestionNext")}
-          </button>
+          </Button>
         </div>
       </div>
     </div>
@@ -366,26 +356,28 @@ function RankOptions({
               )}
             </span>
             <div className="flex shrink-0 flex-col items-end gap-0.5">
-              <button
-                type="button"
+              <Button
+                variant="secondary"
+                size="sm"
                 disabled={disabled || index === 0}
                 onClick={() => move(index, -1)}
                 aria-label={t("bot.askUserQuestionRankUpItem", { item: option?.label ?? label })}
-                className="flex min-h-8 min-w-8 items-center justify-center gap-1 rounded border border-border px-2 py-1 text-xs text-muted-foreground transition-colors hover:border-foreground/40 hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 disabled:pointer-events-none disabled:opacity-30"
+                className="min-w-8 gap-1 px-2 text-muted-foreground"
               >
                 <span>{t("bot.askUserQuestionRankUp")}</span>
-                <ChevronUp className="size-3.5" aria-hidden />
-              </button>
-              <button
-                type="button"
+                <ChevronUp aria-hidden />
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
                 disabled={disabled || index === order.length - 1}
                 onClick={() => move(index, 1)}
                 aria-label={t("bot.askUserQuestionRankDownItem", { item: option?.label ?? label })}
-                className="flex min-h-8 min-w-8 items-center justify-center gap-1 rounded border border-border px-2 py-1 text-xs text-muted-foreground transition-colors hover:border-foreground/40 hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 disabled:pointer-events-none disabled:opacity-30"
+                className="min-w-8 gap-1 px-2 text-muted-foreground"
               >
                 <span>{t("bot.askUserQuestionRankDown")}</span>
-                <ChevronDown className="size-3.5" aria-hidden />
-              </button>
+                <ChevronDown aria-hidden />
+              </Button>
             </div>
           </div>
         );
@@ -453,7 +445,7 @@ function SelectOptions({
   };
 
   const focusedOption = (question.options ?? []).find((option) => option.label === focusedPreview);
-  const indicatorShape = question.multiSelect ? "rounded-[4px]" : "rounded-full";
+  const indicatorShape = question.multiSelect ? "rounded-sm" : "rounded-full";
 
   return (
     <div className="space-y-1.5">
@@ -463,9 +455,9 @@ function SelectOptions({
             ? selected.includes(option.label)
             : selected[0] === option.label && !otherActive;
           return (
-            <button
+            <Button
               key={option.label}
-              type="button"
+              variant="plain"
               disabled={disabled}
               role={question.multiSelect ? "checkbox" : "radio"}
               aria-checked={isSelected}
@@ -474,7 +466,7 @@ function SelectOptions({
               }
               onMouseEnter={() => setFocusedPreview(option.label)}
               onFocus={() => setFocusedPreview(option.label)}
-              className={`flex min-h-9 w-full items-start gap-2.5 rounded-lg border px-3 py-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 disabled:opacity-50 ${
+              className={`h-auto min-h-9 w-full items-start justify-start gap-2.5 whitespace-normal rounded-lg border px-3 py-2 text-left font-normal ${
                 isSelected
                   ? "border-accent bg-accent/10"
                   : "border-emphasis bg-background/40 hover:border-foreground/40"
@@ -486,7 +478,7 @@ function SelectOptions({
                 }`}
               >
                 {isSelected && question.multiSelect && (
-                  <span className="size-2.5 rounded-[1px] bg-accent" />
+                  <span className="size-2.5 rounded-xs bg-accent" />
                 )}
                 {isSelected && !question.multiSelect && (
                   <span className="size-2 rounded-full bg-accent" />
@@ -504,17 +496,17 @@ function SelectOptions({
                   </span>
                 )}
               </span>
-            </button>
+            </Button>
           );
         })}
-        <button
-          type="button"
+        <Button
+          variant="plain"
           disabled={disabled}
           role={question.multiSelect ? "checkbox" : "radio"}
           aria-checked={otherActive}
           onClick={pickOther}
           onMouseEnter={() => setFocusedPreview(null)}
-          className={`flex min-h-9 w-full items-center gap-2.5 rounded-lg border px-3 py-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 disabled:opacity-50 ${
+          className={`h-auto min-h-9 w-full justify-start gap-2.5 whitespace-normal rounded-lg border px-3 py-2 text-left font-normal ${
             otherActive
               ? "border-accent bg-accent/10"
               : "border-emphasis bg-background/40 hover:border-foreground/40"
@@ -526,7 +518,7 @@ function SelectOptions({
             }`}
           >
             {otherActive && question.multiSelect && (
-              <span className="size-2.5 rounded-[1px] bg-accent" />
+              <span className="size-2.5 rounded-xs bg-accent" />
             )}
             {otherActive && !question.multiSelect && (
               <span className="size-2 rounded-full bg-accent" />
@@ -537,7 +529,7 @@ function SelectOptions({
           >
             {t("bot.askUserQuestionOther")}
           </span>
-        </button>
+        </Button>
       </div>
       {(question.options ?? [])
         .filter(

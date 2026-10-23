@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Maximize2 } from "lucide-react";
 import { IconButton } from "@/components/icon-button";
+import { Card } from "@/components/kit";
 import { useI18n } from "@/lib/i18n";
 
 type ChatArtifactFrameProps = {
@@ -22,7 +23,7 @@ export function ChatArtifactFrame({
   const { t } = useI18n();
 
   return (
-    <section className="w-full max-w-3xl rounded-xl border border-border bg-card p-4">
+    <Card as="section" className="w-full max-w-3xl p-4 sm:p-4">
       <header className="mb-3 flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h3 className="truncate text-sm font-semibold text-foreground">{title}</h3>
@@ -38,7 +39,7 @@ export function ChatArtifactFrame({
                 label={t("bot.artifactExpandPanel")}
                 onClick={onExpand}
                 size="sm"
-                variant="outline"
+                variant="secondary"
                 showTooltip
               >
                 <Maximize2 aria-hidden="true" />
@@ -48,6 +49,6 @@ export function ChatArtifactFrame({
         )}
       </header>
       {children}
-    </section>
+    </Card>
   );
 }

@@ -121,7 +121,7 @@ export function PluginsSection() {
                         <Button disabled={busy} onClick={async () => (await run(() => pluginsApi.approve(plugin.name), "Plugin installed")) && (await refresh())}>
                           Approve and install
                         </Button>
-                        <Button variant="outline" disabled={busy} onClick={async () => (await run(() => pluginsApi.reject(plugin.name), "Plugin rejected")) && (await refresh())}>
+                        <Button variant="secondary" disabled={busy} onClick={async () => (await run(() => pluginsApi.reject(plugin.name), "Plugin rejected")) && (await refresh())}>
                           Reject
                         </Button>
                       </div>
@@ -147,7 +147,7 @@ export function PluginsSection() {
                       <Components components={plugin.components} />
                       <div className="mt-3">
                         <Button
-                          variant="outline"
+                          variant="secondary"
                           disabled={busy}
                           onClick={async () => {
                             if ((await confirmAction(`Remove ${plugin.name}? Its skills and MCP servers are removed too.`))) {

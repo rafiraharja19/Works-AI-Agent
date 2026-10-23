@@ -62,7 +62,7 @@ function ReminderForm({ initial, onDone, onCancel }: { initial?: Reminder; onDon
           {initial ? "Save" : "Add reminder"}
         </Button>
         {onCancel ? (
-          <Button type="button" variant="outline" onClick={onCancel}>
+          <Button type="button" variant="secondary" onClick={onCancel}>
             Cancel
           </Button>
         ) : null}
@@ -117,12 +117,12 @@ export function RemindersTab() {
           </span>
         </label>
         <div className="flex gap-2">
-          <Button size="sm" variant="outline" disabled={busy} onClick={() => setEditing(item.id)}>
+          <Button size="sm" variant="secondary" disabled={busy} onClick={() => setEditing(item.id)}>
             Edit
           </Button>
           <Button
             size="sm"
-            variant="outline"
+            variant="secondary"
             disabled={busy}
             onClick={async () => (await confirmAction(`Delete the reminder "${item.title}"?`)) && (await run(() => remindersApi.remove(item.id), "Reminder deleted")) && (await refresh())}
           >

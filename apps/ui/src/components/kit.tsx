@@ -2,35 +2,46 @@
 
 import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
 export const inputClass =
-  "h-10 w-full min-w-0 rounded-[4px] border border-border bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-60";
+  "h-10 w-full min-w-0 rounded-md border border-border bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-60";
 export const textareaClass = cn(inputClass, "h-auto min-h-24 py-2 leading-relaxed");
 
+/**
+ * Satu-satunya permukaan kartu (docs/design/apple-design.md §4): radius 10 px, garis `border`, latar `card`. Tanpa `title`
+ * tidak ada header. Jangan menumpuk kartu di dalam kartu; di dalam kartu, pisahkan bagian dengan jarak atau garis pemisah.
+ */
 export function Card({
   title,
   description,
   actions,
+  as: Tag = "section",
+  className,
   children,
 }: {
-  title: string;
+  title?: string;
   description?: string;
   actions?: ReactNode;
+  as?: "section" | "div" | "article";
+  className?: string;
   children: ReactNode;
 }) {
   return (
-    <section className="rounded-xl border border-border bg-card p-4 sm:p-5">
-      <header className="mb-3 flex flex-wrap items-start justify-between gap-2">
-        <div className="min-w-0">
-          <h2 className="text-base font-semibold text-foreground">{title}</h2>
-          {description ? <p className="mt-1 text-sm text-muted-foreground">{description}</p> : null}
-        </div>
-        {actions}
-      </header>
+    <Tag className={cn("rounded-lg border border-border bg-card p-4 sm:p-5", className)}>
+      {title ? (
+        <header className="mb-3 flex flex-wrap items-start justify-between gap-2">
+          <div className="min-w-0">
+            <h2 className="text-base font-semibold text-foreground">{title}</h2>
+            {description ? <p className="mt-1 text-sm text-muted-foreground">{description}</p> : null}
+          </div>
+          {actions}
+        </header>
+      ) : null}
       {children}
-    </section>
+    </Tag>
   );
 }
 
@@ -103,9 +114,9 @@ export function ErrorNotice({ error, onRetry }: { error: unknown; onRetry?: () =
     <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-destructive-text">
       <span>{describeError(error)}</span>
       {onRetry ? (
-        <button type="button" onClick={onRetry} className="min-h-9 rounded-[4px] border border-border px-3 text-foreground hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+        <Button variant="secondary" size="sm" onClick={onRetry} className="min-h-9">
           Retry
-        </button>
+        </Button>
       ) : null}
     </div>
   );

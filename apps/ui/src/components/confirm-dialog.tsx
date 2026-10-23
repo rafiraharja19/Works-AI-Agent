@@ -84,20 +84,12 @@ export function ConfirmDialog({
           <AlertDialogDescription className="whitespace-pre-line">{description}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          {/* `.btn-secondary` (CSS tak berlapis) memaksa mono + kapital; sufiks `!` menyamakan huruf dengan tombol aksi. */}
-          <AlertDialogCancel
-            ref={cancelRef}
-            disabled={pending}
-            className="font-sans! text-sm! font-medium! tracking-normal! normal-case!"
-          >
+          <AlertDialogCancel ref={cancelRef} disabled={pending}>
             {cancelLabel}
           </AlertDialogCancel>
-          {/* AlertDialogPrimitive.Action DIPAKAI LANGSUNG (bukan wrapper `AlertDialogAction` shadcn):
-              wrapper itu selalu menyisipkan `buttonVariants()` default (kelas `.btn-primary`, CSS TAK
-              BERLAPIS di styles.css) lewat asChild-merge Radix, yang SELALU menang atas utility
-              Tailwind manapun (termasuk `bg-destructive`) sesuai aturan CSS Cascade Layers -- terbukti
-              live: tombol "Hapus" tampil hijau accent, bukan merah destructive. buttonVariants() di sini
-              dipanggil FRESH dengan varian yang benar, satu-satunya sumber kelas pada tombol ini. */}
+          {/* AlertDialogPrimitive.Action DIPAKAI LANGSUNG (bukan wrapper `AlertDialogAction` shadcn): wrapper itu selalu
+              menyisipkan `buttonVariants()` bawaan (primary) lewat asChild-merge Radix, sehingga varian destructive tidak
+              bisa menang. buttonVariants() di sini dipanggil dengan varian yang benar dan menjadi satu-satunya sumber kelas. */}
           <AlertDialogPrimitive.Action asChild>
             <button
               type="button"
@@ -106,7 +98,7 @@ export function ConfirmDialog({
                 event.preventDefault();
                 void confirm();
               }}
-              className={cn(buttonVariants({ variant: destructive ? "destructive" : "default" }))}
+              className={cn(buttonVariants({ variant: destructive ? "destructive" : "primary" }))}
             >
               {pending && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
               {confirmLabel}

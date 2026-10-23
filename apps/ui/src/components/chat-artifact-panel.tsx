@@ -107,19 +107,19 @@ export function ChatArtifactPanel({
           <>
           {entries.length > 1 && (
             <div className="flex items-center gap-1">
-              <IconButton label={t("bot.artifactPrev")} onClick={goPrev} disabled={index <= 0} size="sm" variant="outline">
+              <IconButton label={t("bot.artifactPrev")} onClick={goPrev} disabled={index <= 0} size="sm" variant="secondary">
                 <ChevronLeft aria-hidden="true" />
               </IconButton>
               <span className="font-mono text-xs tabular-nums text-muted-foreground">
                 {index + 1}/{entries.length}
               </span>
-              <IconButton label={t("bot.artifactNext")} onClick={goNext} disabled={index >= entries.length - 1} size="sm" variant="outline">
+              <IconButton label={t("bot.artifactNext")} onClick={goNext} disabled={index >= entries.length - 1} size="sm" variant="secondary">
                 <ChevronRight aria-hidden="true" />
               </IconButton>
             </div>
           )}
           {onJumpToMessage && (
-            <IconButton label={t("bot.artifactJumpToMessage")} onClick={() => onJumpToMessage(active.messageId)} size="sm" variant="outline" showTooltip>
+            <IconButton label={t("bot.artifactJumpToMessage")} onClick={() => onJumpToMessage(active.messageId)} size="sm" variant="secondary" showTooltip>
               <MapPin aria-hidden="true" />
             </IconButton>
           )}

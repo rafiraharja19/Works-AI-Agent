@@ -8,7 +8,7 @@ export function SetupBanner() {
   return (
     <div role="status" className="flex flex-wrap items-center gap-2 border-b border-warning/40 bg-warning-bg px-4 py-2 text-sm">
       <span className="min-w-0 flex-1">Works is not connected to an AI provider yet, so it cannot answer.</span>
-      <Link to="/setup" className="inline-flex min-h-9 items-center rounded-[4px] border border-border bg-background px-3 hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+      <Link to="/setup" className="inline-flex min-h-9 items-center rounded-md border border-border bg-background px-3 hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
         Finish setup
       </Link>
     </div>

@@ -35,7 +35,7 @@ export function PanelHeader({
         <IconButton
           label={closeLabel}
           onClick={onClose}
-          variant={isToggle ? "solid" : "outline"}
+          variant={isToggle ? "primary" : "secondary"}
           className={
             isToggle
               ? "border border-accent/40 bg-accent/15 text-accent-link duration-300 hover:bg-accent/25 active:scale-90 [transition-timing-function:cubic-bezier(0.34,1.56,0.64,1)]"

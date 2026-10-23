@@ -424,7 +424,7 @@ export function ChatArtifactWebApp({
     <div className="w-full space-y-1">
       <div
         ref={containerRef}
-        className="relative w-full overflow-hidden rounded-lg border border-border bg-card"
+        className="relative w-full overflow-hidden rounded-lg"
         style={{ height: inlineHeight }}
       >
         {shouldMount ? (

@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Badge, Empty, QueryState } from "@/components/kit";
 import { KIND_LABEL, inboxApi, type InboxItem } from "@/lib/inbox-api";
 
-const linkClass = "inline-flex min-h-9 items-center rounded-[4px] border border-border px-3 text-sm hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
+const linkClass = "inline-flex min-h-9 items-center rounded-md border border-border px-3 text-sm hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
 
 /** Tautan ke tempat memutuskan: kartu persetujuan tetap di halaman masing-masing (Knowledge, Settings, chat). */
 function ReviewLink({ item }: { item: InboxItem }) {

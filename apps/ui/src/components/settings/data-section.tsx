@@ -87,7 +87,7 @@ function RetentionCard() {
             </Button>
             <Button
               type="button"
-              variant="outline"
+              variant="secondary"
               disabled={busy}
               onClick={async () => {
                 let result: Awaited<ReturnType<typeof retentionApi.pruneNow>> | null = null;
@@ -150,12 +150,12 @@ function BackupCard() {
                     {new Date(backup.created_at).toLocaleString()} · {formatSize(backup.size)}
                   </p>
                 </div>
-                <Button size="sm" variant="outline" disabled={busy} onClick={() => void restore(backup.name)}>
+                <Button size="sm" variant="secondary" disabled={busy} onClick={() => void restore(backup.name)}>
                   Restore
                 </Button>
                 <Button
                   size="sm"
-                  variant="outline"
+                  variant="secondary"
                   disabled={busy}
                   onClick={async () => {
                     if ((await confirmAction(`Delete ${backup.name}?`)) && (await run(() => backupsApi.remove(backup.name), "Backup deleted"))) await refresh();

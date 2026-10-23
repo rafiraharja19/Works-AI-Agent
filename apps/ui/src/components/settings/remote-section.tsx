@@ -62,7 +62,7 @@ function RemoteAccess() {
               }}
             />
             {shownHost.trim() !== data.hostname && !data.enabled ? (
-              <Button variant="outline" disabled={busy} onClick={async () => (await run(() => apiJson("/api/remote", { method: "PUT", json: { remote_hostname: shownHost.trim() } }), "Host name saved")) && (setHostname(null), await refresh())}>
+              <Button variant="secondary" disabled={busy} onClick={async () => (await run(() => apiJson("/api/remote", { method: "PUT", json: { remote_hostname: shownHost.trim() } }), "Host name saved")) && (setHostname(null), await refresh())}>
                 Save host name
               </Button>
             ) : null}
@@ -75,7 +75,7 @@ function RemoteAccess() {
                 <p className="text-muted-foreground">Publish it to your tailnet once (never use Funnel):</p>
                 <div className="flex flex-wrap items-center gap-2">
                   <code className="break-all rounded bg-muted px-2 py-1 text-xs">{data.serve_command}</code>
-                  <Button variant="outline" size="sm" onClick={() => navigator.clipboard?.writeText(data.serve_command).catch(() => undefined)}>
+                  <Button variant="secondary" size="sm" onClick={() => navigator.clipboard?.writeText(data.serve_command).catch(() => undefined)}>
                     Copy
                   </Button>
                 </div>
@@ -96,10 +96,10 @@ function RemoteAccess() {
                 <p className="text-sm">Scan with your phone camera. The code works once and expires at {new Date(pairing.expires_at).toLocaleTimeString()}.</p>
                 <Qr text={pairing.url} />
                 <div className="flex flex-wrap items-center gap-2">
-                  <Button variant="outline" size="sm" onClick={() => navigator.clipboard?.writeText(pairing.url).catch(() => undefined)}>
+                  <Button variant="secondary" size="sm" onClick={() => navigator.clipboard?.writeText(pairing.url).catch(() => undefined)}>
                     Copy link
                   </Button>
-                  <Button variant="ghost" size="sm" onClick={() => setPairing(null)}>
+                  <Button variant="plain" size="sm" onClick={() => setPairing(null)}>
                     Hide
                   </Button>
                 </div>
@@ -119,7 +119,7 @@ function RemoteAccess() {
                           <p className="font-medium">{device.name}</p>
                           <p className="text-xs text-muted-foreground">Last seen {when(device.last_seen_at)} · expires {when(device.expires_at)}</p>
                         </div>
-                        <Button variant="outline" size="sm" disabled={busy} onClick={async () => (await run(() => apiJson(`/api/remote/devices/${device.id}`, { method: "DELETE" }), "Device revoked")) && (await refresh())}>
+                        <Button variant="secondary" size="sm" disabled={busy} onClick={async () => (await run(() => apiJson(`/api/remote/devices/${device.id}`, { method: "DELETE" }), "Device revoked")) && (await refresh())}>
                           Revoke
                         </Button>
                       </li>
@@ -152,7 +152,7 @@ function Telegram() {
               <div className="flex gap-2">
                 <input className={inputClass} type="password" autoComplete="off" value={token} onChange={(event) => setToken(event.target.value)} placeholder={data.token_set ? "••••••••" : "123456:ABC…"} />
                 <Button
-                  variant="outline"
+                  variant="secondary"
                   disabled={busy || !token.trim()}
                   onClick={async () => {
                     if (await run(() => apiJson("/api/secrets/telegram_bot_token", { method: "PUT", json: { value: token.trim() } }), "Token saved")) {
@@ -202,7 +202,7 @@ function Telegram() {
                   {data.allowed_ids.map((id) => (
                     <li key={id} className="flex items-center justify-between gap-2 p-3 text-sm">
                       <span>Telegram ID {id}</span>
-                      <Button variant="outline" size="sm" disabled={busy} onClick={async () => (await run(() => apiJson(`/api/telegram/ids/${id}`, { method: "DELETE" }), "Account removed")) && (await refresh())}>
+                      <Button variant="secondary" size="sm" disabled={busy} onClick={async () => (await run(() => apiJson(`/api/telegram/ids/${id}`, { method: "DELETE" }), "Account removed")) && (await refresh())}>
                         Remove
                       </Button>
                     </li>

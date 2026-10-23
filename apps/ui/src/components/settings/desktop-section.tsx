@@ -106,11 +106,11 @@ function Tools({ bridge }: { bridge: DesktopBridge }) {
   return (
     <Card title="Maintenance" description="Where Works keeps its files, and quick fixes if something looks stuck.">
       <div className="flex flex-wrap gap-2">
-        <Button variant="outline" disabled={busy} onClick={() => run(() => bridge.testNotification(), "Test notification sent")}>
+        <Button variant="secondary" disabled={busy} onClick={() => run(() => bridge.testNotification(), "Test notification sent")}>
           Send a test notification
         </Button>
         <Button
-          variant="outline"
+          variant="secondary"
           disabled={busy}
           onClick={async () => {
             if (await run(() => bridge.openFolder("data"))) setOpened(true);
@@ -118,14 +118,14 @@ function Tools({ bridge }: { bridge: DesktopBridge }) {
         >
           Open data folder
         </Button>
-        <Button variant="outline" disabled={busy} onClick={() => run(() => bridge.openFolder("logs"))}>
+        <Button variant="secondary" disabled={busy} onClick={() => run(() => bridge.openFolder("logs"))}>
           Open logs folder
         </Button>
-        <Button variant="outline" disabled={busy} onClick={() => run(() => bridge.checkUpdates())}>
+        <Button variant="secondary" disabled={busy} onClick={() => run(() => bridge.checkUpdates())}>
           Check for updates
         </Button>
         <Button
-          variant="outline"
+          variant="secondary"
           disabled={busy}
           onClick={async () => {
             if ((await confirmAction("Restart the local agent? Running tasks are stopped and the window reloads."))) await run(() => bridge.restartBackend());

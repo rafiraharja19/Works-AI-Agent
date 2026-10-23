@@ -56,7 +56,7 @@ function TaskRow({ task }: { task: AgentTask }) {
         </Link>
       ) : null}
       {task.status === "running" ? (
-        <Button size="sm" variant="outline" disabled={busy} onClick={async () => (await run(() => tasksApi.stop(task.id), "Stopping…")) && (await queryClient.invalidateQueries({ queryKey: ["agent-tasks"] }))}>
+        <Button size="sm" variant="secondary" disabled={busy} onClick={async () => (await run(() => tasksApi.stop(task.id), "Stopping…")) && (await queryClient.invalidateQueries({ queryKey: ["agent-tasks"] }))}>
           Stop
         </Button>
       ) : null}
@@ -95,7 +95,7 @@ function SubagentRunRow({ run }: { run: SubagentRun }) {
       <p className="mt-1 line-clamp-2 whitespace-pre-wrap break-words text-sm">{run.instruction}</p>
       {run.result_text || run.error ? (
         <>
-          <Button size="sm" variant="ghost" className="mt-1" onClick={() => setOpen(!open)} aria-expanded={open}>
+          <Button size="sm" variant="plain" className="mt-1" onClick={() => setOpen(!open)} aria-expanded={open}>
             {open ? "Hide result" : "Show result"}
           </Button>
           {open ? <p className={`mt-1 whitespace-pre-wrap break-words text-sm ${run.error ? "text-destructive-text" : "text-muted-foreground"}`}>{run.error ?? run.result_text}</p> : null}

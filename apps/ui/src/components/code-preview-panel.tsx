@@ -1,11 +1,10 @@
 import { useMemo, useState } from "react";
 import { Eye, RotateCcw, X } from "lucide-react";
+import { ToolbarButton } from "@/components/toolbar-button";
 import { useI18n } from "@/lib/i18n";
 import { CODE_HEADER_BG } from "@/lib/code-surface";
 import { type PreviewKind, withPreviewCsp } from "@/lib/code-block-meta";
 
-const ACTION_CLASS =
-  "flex min-h-7 shrink-0 items-center gap-1 rounded-md px-2 py-0.5 transition-colors hover:bg-[var(--code-fg)]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
 
 /**
  * Phase 211: pratinjau HTML/SVG dari code block, hanya atas klik pengguna.
@@ -47,24 +46,21 @@ export function CodePreviewPanel({
         </span>
         <span className="flex items-center gap-1">
           {kind === "html" && (
-            <button
+            <ToolbarButton
               type="button"
-              className={ACTION_CLASS}
               onClick={() => setReloadKey((n) => n + 1)}
             >
-              <RotateCcw className="size-3" aria-hidden />
+              <RotateCcw aria-hidden />
               <span className="hidden sm:inline">{t("bot.codePreviewReload")}</span>
-            </button>
+            </ToolbarButton>
           )}
-          <button
+          <ToolbarButton
             type="button"
-            className={ACTION_CLASS}
             onClick={onClose}
-            aria-label={t("bot.codePreviewClose")}
-            title={t("bot.codePreviewClose")}
+            label={t("bot.codePreviewClose")}
           >
-            <X className="size-3" aria-hidden />
-          </button>
+            <X aria-hidden />
+          </ToolbarButton>
         </span>
       </div>
       <div

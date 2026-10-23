@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { Loader2, Play, RotateCcw, Square, X } from "lucide-react";
+import { ToolbarButton } from "@/components/toolbar-button";
 import { useI18n } from "@/lib/i18n";
 import { CODE_HEADER_BG, CODE_TEXT_SIZE } from "@/lib/code-surface";
 import type { RunEvent, RunHandle, RunResult, RunStage } from "@/lib/python-runner";
 
 const MAX_OUTPUT_CHARS = 200_000;
-const ACTION_CLASS =
-  "flex min-h-7 shrink-0 items-center gap-1 rounded-md px-2 py-0.5 transition-colors hover:bg-[var(--code-fg)]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
 
 type Chunk = { kind: "stdout" | "stderr"; text: string };
 
@@ -127,29 +126,26 @@ export function CodeRunPanel({
         </span>
         <span className="flex items-center gap-1">
           {running ? (
-            <button
+            <ToolbarButton
               type="button"
-              className={ACTION_CLASS}
               onClick={() => handleRef.current?.stop()}
             >
-              <Square className="size-3" aria-hidden />
+              <Square aria-hidden />
               <span>{t("bot.codeRunStop")}</span>
-            </button>
+            </ToolbarButton>
           ) : started ? (
-            <button type="button" className={ACTION_CLASS} onClick={() => setAttempt((n) => n + 1)}>
-              <RotateCcw className="size-3" aria-hidden />
+            <ToolbarButton type="button" onClick={() => setAttempt((n) => n + 1)}>
+              <RotateCcw aria-hidden />
               <span>{t("bot.codeRunAgain")}</span>
-            </button>
+            </ToolbarButton>
           ) : null}
-          <button
+          <ToolbarButton
             type="button"
-            className={ACTION_CLASS}
             onClick={onClose}
-            aria-label={t("bot.codeRunClose")}
-            title={t("bot.codeRunClose")}
+            label={t("bot.codeRunClose")}
           >
-            <X className="size-3" aria-hidden />
-          </button>
+            <X aria-hidden />
+          </ToolbarButton>
         </span>
       </div>
       {!started && (
@@ -164,14 +160,14 @@ export function CodeRunPanel({
             rows={3}
             className="w-full rounded-md border border-[var(--code-fg)]/25 bg-transparent p-2 font-mono text-[var(--code-fg)] focus:outline-none focus:ring-2 focus:ring-accent"
           />
-          <button
+          <ToolbarButton
             type="button"
-            className={`${ACTION_CLASS} border border-[var(--code-fg)]/25`}
+            className="border border-[var(--code-fg)]/25"
             onClick={() => setStarted(true)}
           >
-            <Play className="size-3" aria-hidden />
+            <Play aria-hidden />
             <span>{t("bot.codeRunStart")}</span>
-          </button>
+          </ToolbarButton>
         </div>
       )}
       {started && (

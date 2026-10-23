@@ -74,6 +74,7 @@ import {
   previewCode,
   toAsciiDiagram,
 } from "@/lib/code-block-meta";
+import { ToolbarButton } from "@/components/toolbar-button";
 import { normalizeBoxBorders } from "@/lib/box-normalize";
 import { setChatPrefill } from "@/lib/chat-store";
 import { isStandalonePython } from "@/lib/python-standalone";
@@ -99,8 +100,6 @@ const BODY_TEXT_SIZE = CODE_TEXT_SIZE;
 const DIAGRAM_FONT =
   '"Works Diagram Mono", "DejaVu Sans Mono", Menlo, Consolas, "Liberation Mono", monospace';
 const HEADER_BG = CODE_HEADER_BG;
-const ACTION_CLASS =
-  "flex min-h-7 shrink-0 items-center gap-1 rounded-md px-2 py-0.5 transition-colors hover:bg-[var(--code-fg)]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
 
 /**
  * Sorotan hasil Cari (Phase 200). Permukaan kode selalu gelap di kedua tema: semua cocok = kuning transparan,
@@ -285,15 +284,13 @@ function CodeBlockMenu({
       }}
     >
       <DropdownMenuTrigger asChild>
-        <button
+        <ToolbarButton
           ref={trigger}
           type="button"
-          className={ACTION_CLASS}
-          aria-label={t("bot.codeMoreActions")}
-          title={t("bot.codeMoreActions")}
+          label={t("bot.codeMoreActions")}
         >
-          <MoreHorizontal className="size-3.5" aria-hidden />
-        </button>
+          <MoreHorizontal aria-hidden />
+        </ToolbarButton>
       </DropdownMenuTrigger>
       <DropdownMenuContent
         data-chat-code-menu=""
@@ -419,12 +416,10 @@ function CodeBlockToolbar({
   const options = codeBlockMenuFor(meta, code);
   return (
     <>
-      <button
+      <ToolbarButton
         type="button"
         disabled={busy}
-        className={ACTION_CLASS}
-        aria-label={t("bot.codeDownload")}
-        title={t("bot.codeDownload")}
+        label={t("bot.codeDownload")}
         onClick={() =>
           void save(
             async () => new Blob([downloadBlobText(code)], { type: "text/plain;charset=utf-8" }),
@@ -433,49 +428,43 @@ function CodeBlockToolbar({
           )
         }
       >
-        <Download className="size-3" aria-hidden />
+        <Download aria-hidden />
         <span className="hidden sm:inline">{t("bot.codeDownload")}</span>
-      </button>
+      </ToolbarButton>
       {files && files.length >= 2 && (
-        <button
+        <ToolbarButton
           type="button"
           disabled={busy}
-          className={ACTION_CLASS}
-          aria-label={t("bot.codeDownloadAll", { count: String(files.length) })}
-          title={t("bot.codeDownloadAll", { count: String(files.length) })}
+          label={t("bot.codeDownloadAll", { count: String(files.length) })}
           onClick={() => void save(() => zipFilesBlob(files), "kode.zip", "local")}
         >
-          <FileArchive className="size-3" aria-hidden />
+          <FileArchive aria-hidden />
           <span className="hidden md:inline">
             {t("bot.codeDownloadAll", { count: String(files.length) })}
           </span>
-        </button>
+        </ToolbarButton>
       )}
       {options.canWrap && (overflowed || wrap) && (
-        <button
+        <ToolbarButton
           type="button"
-          className={ACTION_CLASS}
-          aria-pressed={wrap}
-          aria-label={t("bot.codeWrap")}
-          title={t("bot.codeWrap")}
+          pressed={wrap}
+          label={t("bot.codeWrap")}
           onClick={() => onWrap(!wrap)}
         >
-          <WrapText className="size-3" aria-hidden />
+          <WrapText aria-hidden />
           <span className="hidden sm:inline">{t("bot.codeWrap")}</span>
-        </button>
+        </ToolbarButton>
       )}
       {options.canLineNumbers && (
-        <button
+        <ToolbarButton
           type="button"
-          className={ACTION_CLASS}
-          aria-pressed={lineNumbers}
-          aria-label={t("bot.codeLineNumbers")}
-          title={t("bot.codeLineNumbers")}
+          pressed={lineNumbers}
+          label={t("bot.codeLineNumbers")}
           onClick={() => onLineNumbers(!lineNumbers)}
         >
-          <ListOrdered className="size-3" aria-hidden />
+          <ListOrdered aria-hidden />
           <span className="hidden sm:inline">{t("bot.codeLineNumbers")}</span>
-        </button>
+        </ToolbarButton>
       )}
     </>
   );
@@ -599,31 +588,30 @@ function CodeBlockHeader({
       <span className="flex shrink-0 items-center gap-1">
         {runButton}
         {onExpand && (
-          <button
+          <ToolbarButton
             type="button"
             onClick={(event) => onExpand(event.currentTarget)}
-            aria-label={`${t("bot.codeExpand")}: ${label}`}
-            className={`${ACTION_CLASS} ${menu ? "hidden sm:flex" : ""}`}
+            label={`${t("bot.codeExpand")}: ${label}`}
+            className={menu ? "hidden sm:flex" : undefined}
           >
-            <Maximize2 className="size-3" aria-hidden />
+            <Maximize2 aria-hidden />
             <span>{t("bot.codeExpand")}</span>
-          </button>
+          </ToolbarButton>
         )}
         {menu}
         {toolbar}
-        <button
+        <ToolbarButton
           type="button"
           onClick={() => void onCopy()}
-          aria-label={t("bot.copy")}
-          className={ACTION_CLASS}
+          label={t("bot.copy")}
         >
           {status === "copied" ? (
-            <Check className="size-3" aria-hidden />
+            <Check aria-hidden />
           ) : (
-            <Copy className="size-3" aria-hidden />
+            <Copy aria-hidden />
           )}
           <span className={reserveClose ? "hidden sm:inline" : undefined}>{buttonText}</span>
-        </button>
+        </ToolbarButton>
       </span>
       <span role="status" className="sr-only">
         {status === "idle" ? "" : buttonText}
@@ -920,36 +908,31 @@ function CodeSearchBar({
         {status}
       </span>
       <span className="flex items-center gap-1">
-        <button
+        <ToolbarButton
           type="button"
-          className={`${ACTION_CLASS} disabled:opacity-40`}
           disabled={total === 0}
           onClick={() => onStep(-1)}
-          aria-label={t("bot.codeSearchPrev")}
-          title={t("bot.codeSearchPrev")}
+          label={t("bot.codeSearchPrev")}
         >
-          <ChevronUp className="size-3.5" aria-hidden />
-        </button>
-        <button
+          <ChevronUp aria-hidden />
+        </ToolbarButton>
+        <ToolbarButton
           type="button"
-          className={`${ACTION_CLASS} disabled:opacity-40`}
           disabled={total === 0}
           onClick={() => onStep(1)}
-          aria-label={t("bot.codeSearchNext")}
-          title={t("bot.codeSearchNext")}
+          label={t("bot.codeSearchNext")}
         >
-          <ChevronDown className="size-3.5" aria-hidden />
-        </button>
-        <button
+          <ChevronDown aria-hidden />
+        </ToolbarButton>
+        <ToolbarButton
           type="button"
-          className={`${ACTION_CLASS} font-semibold ${caseSensitive ? "bg-[var(--code-fg)]/15" : ""}`}
-          aria-pressed={caseSensitive}
+          className="font-semibold"
+          pressed={caseSensitive}
           onClick={() => onCaseSensitive(!caseSensitive)}
-          aria-label={t("bot.codeSearchCase")}
-          title={t("bot.codeSearchCase")}
+          label={t("bot.codeSearchCase")}
         >
           Aa
-        </button>
+        </ToolbarButton>
       </span>
     </div>
   );
@@ -1146,31 +1129,27 @@ export function CodeBlock({
     setRunKey((key) => key + 1);
   };
   const previewButton = previewKind ? (
-    <button
+    <ToolbarButton
       type="button"
       onClick={() => setPreviewOpen((value) => !value)}
-      className={ACTION_CLASS}
-      aria-pressed={previewOpen}
-      aria-label={t("bot.codePreview")}
-      title={t("bot.codePreview")}
+      pressed={previewOpen}
+      label={t("bot.codePreview")}
       data-code-preview-button="true"
     >
-      <Eye className="size-3" aria-hidden />
+      <Eye aria-hidden />
       <span className="hidden sm:inline">{t("bot.codePreview")}</span>
-    </button>
+    </ToolbarButton>
   ) : undefined;
   const runButton = standalone ? (
-    <button
+    <ToolbarButton
       type="button"
       onClick={startRun}
-      className={ACTION_CLASS}
-      aria-label={t("bot.codeRun")}
-      title={t("bot.codeRun")}
+      label={t("bot.codeRun")}
       data-code-run-button="true"
     >
-      <Play className="size-3" aria-hidden />
+      <Play aria-hidden />
       <span className="hidden sm:inline">{t("bot.codeRun")}</span>
-    </button>
+    </ToolbarButton>
   ) : undefined;
 
   // Phase 205: diagram/pohon di layar sempit diperkecil (min 11 px) sebelum jatuh ke scroll horizontal.
@@ -1284,14 +1263,13 @@ export function CodeBlock({
           )}
         </div>
         {hints.tall && (
-          <button
-            type="button"
+          <ToolbarButton
             onClick={(event) => openFrom(event.currentTarget)}
-            className="w-full border-t border-border px-3 py-2 text-xs text-[var(--code-fg)] transition-colors hover:bg-[var(--code-fg)]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
+            className="w-full justify-center rounded-none border-t border-border px-3 py-2 text-footnote text-[var(--code-fg)] focus-visible:ring-inset"
             style={{ background: HEADER_BG }}
           >
             {t("bot.codeExpandAll", { count: String(hints.lineCount) })}
-          </button>
+          </ToolbarButton>
         )}
         {previewOpen && previewKind && (
           <Suspense fallback={null}>
@@ -1352,13 +1330,12 @@ export function CodeBlock({
               toolbar={
                 editing ? (
                   <>
-                    <button type="button" className={ACTION_CLASS} onClick={stopEditing}>
-                      <X className="size-3" aria-hidden />
+                    <ToolbarButton type="button" onClick={stopEditing}>
+                      <X aria-hidden />
                       <span>{t("bot.codeEditCancel")}</span>
-                    </button>
-                    <button
+                    </ToolbarButton>
+                    <ToolbarButton
                       type="button"
-                      className={ACTION_CLASS}
                       onClick={() => {
                         const fence = "`".repeat(
                           Math.max(
@@ -1377,26 +1354,24 @@ export function CodeBlock({
                         setOpen(false);
                       }}
                     >
-                      <Send className="size-3" aria-hidden />
+                      <Send aria-hidden />
                       <span className="hidden sm:inline">{t("bot.codeEditSend")}</span>
-                    </button>
+                    </ToolbarButton>
                   </>
                 ) : (
                   <>
-                    <button
+                    <ToolbarButton
                       type="button"
-                      className={ACTION_CLASS}
                       onClick={() => {
                         setEditText(viewCode);
                         setEditing(true);
                         resetSearch();
                       }}
-                      aria-label={t("bot.codeEdit")}
-                      title={t("bot.codeEdit")}
+                      label={t("bot.codeEdit")}
                     >
-                      <Pencil className="size-3" aria-hidden />
+                      <Pencil aria-hidden />
                       <span className="hidden sm:inline">{t("bot.codeEdit")}</span>
-                    </button>
+                    </ToolbarButton>
                     <CodeBlockToolbar {...viewActions} overflowed={dialogOverflow} />
                   </>
                 )
@@ -1410,21 +1385,18 @@ export function CodeBlock({
                 aria-label={t("bot.codeFiles")}
               >
                 {files.map((file, index) => (
-                  <button
+                  <ToolbarButton
                     key={file.title}
-                    type="button"
-                    aria-pressed={index === viewIndex}
+                    pressed={index === viewIndex}
                     onClick={() => {
                       setViewIndex(index);
                       resetSearch();
                       stopEditing();
                     }}
-                    className={`shrink-0 rounded-md px-2 py-1 font-mono transition-colors hover:bg-[var(--code-fg)]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
-                      index === viewIndex ? "bg-[var(--code-fg)]/15 font-semibold" : "opacity-75"
-                    }`}
+                    className={index === viewIndex ? "py-1 font-mono font-semibold" : "py-1 font-mono opacity-75"}
                   >
                     {file.title}
-                  </button>
+                  </ToolbarButton>
                 ))}
               </div>
             )}

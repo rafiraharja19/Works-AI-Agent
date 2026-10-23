@@ -16,6 +16,8 @@ import { useI18n } from "@/lib/i18n";
 /** Kode rincian peristiwa visual (tidak lagi dicatat; prop onEvent dipertahankan untuk pemanggil). */
 type VisualDetail = string;
 import { SaveMenu } from "@/components/files/save-menu";
+import { Button } from "@/components/ui/button";
+import { IconButton } from "@/components/icon-button";
 
 type DiagramArtifactData = { title?: string; content: string };
 
@@ -400,20 +402,13 @@ export function ChatArtifactDiagram({
           </pre>
         </details>
         {onRepair && (
-          <button
-            type="button"
-            onClick={() => onRepair(content, renderErrorMessage || undefined)}
-            className="min-h-8 rounded-lg border border-border px-2 py-1 text-xs font-medium text-foreground transition-colors hover:border-accent hover:bg-accent/10"
-          >
+          <Button variant="secondary" size="sm" onClick={() => onRepair(content, renderErrorMessage || undefined)}>
             {t("bot.artifactDiagramRepair")}
-          </button>
+          </Button>
         )}
       </div>
     );
   }
-
-  const iconBtn =
-    "flex size-9 items-center justify-center rounded-md border border-border text-muted-foreground transition-colors hover:border-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50";
 
   const pngFileName = `${artifact.title && typeof artifact.title === "string" ? artifact.title : "diagram"}.png`;
   const getPngBlob = () => {
@@ -475,81 +470,66 @@ export function ChatArtifactDiagram({
         disabled={!svg}
       >
         {() => (
-          <button
-            type="button"
-            aria-label={t("bot.artifactSaveAs", { format: "SVG" })}
-            className={`${iconBtn} disabled:opacity-40`}
+          <IconButton variant="secondary"
+            label={t("bot.artifactSaveAs", { format: "SVG" })}
           >
-            <Download className="size-3.5" />
-          </button>
+            <Download />
+          </IconButton>
         )}
       </SaveMenu>
       <SaveMenu getBlob={getPngBlob} name={pngFileName} disabled={!svg}>
         {() => (
-          <button
-            type="button"
-            aria-label={t("bot.artifactSaveAs", { format: "PNG" })}
+          <IconButton variant="secondary"
+            label={t("bot.artifactSaveAs", { format: "PNG" })}
             title={t("bot.artifactSaveAs", { format: "PNG" })}
-            className={`${iconBtn} disabled:opacity-40`}
           >
-            <ImageDown className="size-3.5" />
-          </button>
+            <ImageDown />
+          </IconButton>
         )}
       </SaveMenu>
-      <button
-        type="button"
+      <IconButton variant="secondary"
         onClick={() => void copySource()}
-        aria-label={t("bot.artifactCopySource")}
+        label={t("bot.artifactCopySource")}
         title={copied ? t("bot.copiedText") : t("bot.artifactCopySource")}
-        className={iconBtn}
       >
-        {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
-      </button>
-      <button
-        type="button"
+        {copied ? <Check /> : <Copy />}
+      </IconButton>
+      <IconButton variant="secondary"
         onClick={() => setZoom((zoomLevel) => Math.max(0.5, zoomLevel - 0.25))}
-        aria-label={t("bot.artifactZoomOut")}
-        className={iconBtn}
+        label={t("bot.artifactZoomOut")}
       >
-        <ZoomOut className="size-3.5" />
-      </button>
-      <button
-        type="button"
+        <ZoomOut />
+      </IconButton>
+      <IconButton variant="secondary"
         onClick={() => setZoom((zoomLevel) => Math.min(3, zoomLevel + 0.25))}
-        aria-label={t("bot.artifactZoomIn")}
-        className={iconBtn}
+        label={t("bot.artifactZoomIn")}
       >
-        <ZoomIn className="size-3.5" />
-      </button>
-      <button
-        type="button"
+        <ZoomIn />
+      </IconButton>
+      <IconButton variant="secondary"
         onClick={() => setZoom(1)}
-        aria-label={t("bot.artifactZoomReset")}
-        className={iconBtn}
+        label={t("bot.artifactZoomReset")}
       >
-        <RotateCcw className="size-3.5" />
-      </button>
-      <button
-        type="button"
+        <RotateCcw />
+      </IconButton>
+      <IconButton variant="secondary"
         onClick={() => {
           if (!fullscreen) onEventRef.current?.("expand", "fullscreen");
           setFullscreen((value) => !value);
         }}
-        aria-label={fullscreen ? t("bot.artifactFullscreenExit") : t("bot.artifactFullscreenEnter")}
-        className={iconBtn}
+        label={fullscreen ? t("bot.artifactFullscreenExit") : t("bot.artifactFullscreenEnter")}
       >
-        {fullscreen ? <Minimize2 className="size-3.5" /> : <Maximize2 className="size-3.5" />}
-      </button>
+        {fullscreen ? <Minimize2 /> : <Maximize2 />}
+      </IconButton>
       {fullscreen && (
-        <button
-          type="button"
+        <IconButton variant="secondary"
           onClick={() => setFullscreen(false)}
-          aria-label={t("bot.artifactFullscreenExit")}
+          label={t("bot.artifactFullscreenExit")}
           title={t("bot.artifactFullscreenExit")}
-          className={`${iconBtn} border-accent text-foreground hover:bg-accent/10`}
+          className="border-accent text-foreground hover:bg-accent/10"
         >
-          <X className="size-4" />
-        </button>
+          <X />
+        </IconButton>
       )}
     </div>
   );
@@ -589,15 +569,14 @@ export function ChatArtifactDiagram({
       <div className="group relative w-full min-w-0 max-w-3xl" data-chat-diagram="">
         <div className="absolute right-0 top-0 z-10 flex items-center gap-1 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100">
           {onExpand && (
-            <button
-              type="button"
+            <IconButton variant="secondary"
               onClick={onExpand}
-              aria-label={t("bot.artifactExpandPanel")}
+              label={t("bot.artifactExpandPanel")}
               title={t("bot.artifactExpandPanel")}
-              className={`${iconBtn} bg-background/80 backdrop-blur-sm`}
+              className="bg-background/80 backdrop-blur-sm"
             >
-              <Maximize2 className="size-3.5" />
-            </button>
+              <Maximize2 />
+            </IconButton>
           )}
           <SaveMenu
             getBlob={async () => new Blob([svg ?? ""], { type: "image/svg+xml;charset=utf-8;" })}
@@ -605,37 +584,34 @@ export function ChatArtifactDiagram({
             disabled={!svg}
           >
             {() => (
-              <button
-                type="button"
-                aria-label={t("bot.artifactSaveAs", { format: "SVG" })}
+              <IconButton variant="secondary"
+                label={t("bot.artifactSaveAs", { format: "SVG" })}
                 title={t("bot.artifactSaveAs", { format: "SVG" })}
-                className={`${iconBtn} bg-background/80 backdrop-blur-sm disabled:opacity-40`}
+                className="bg-background/80 backdrop-blur-sm"
               >
-                <Download className="size-3.5" />
-              </button>
+                <Download />
+              </IconButton>
             )}
           </SaveMenu>
           <SaveMenu getBlob={getPngBlob} name={pngFileName} disabled={!svg}>
             {() => (
-              <button
-                type="button"
-                aria-label={t("bot.artifactSaveAs", { format: "PNG" })}
+              <IconButton variant="secondary"
+                label={t("bot.artifactSaveAs", { format: "PNG" })}
                 title={t("bot.artifactSaveAs", { format: "PNG" })}
-                className={`${iconBtn} bg-background/80 backdrop-blur-sm disabled:opacity-40`}
+                className="bg-background/80 backdrop-blur-sm"
               >
-                <ImageDown className="size-3.5" />
-              </button>
+                <ImageDown />
+              </IconButton>
             )}
           </SaveMenu>
-          <button
-            type="button"
+          <IconButton variant="secondary"
             onClick={() => void copySource()}
-            aria-label={t("bot.artifactCopySource")}
+            label={t("bot.artifactCopySource")}
             title={copied ? t("bot.copiedText") : t("bot.artifactCopySource")}
-            className={`${iconBtn} bg-background/80 backdrop-blur-sm`}
+            className="bg-background/80 backdrop-blur-sm"
           >
-            {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
-          </button>
+            {copied ? <Check /> : <Copy />}
+          </IconButton>
         </div>
         {title && <p className="mb-1 pr-32 text-xs font-medium text-muted-foreground">{title}</p>}
         <div ref={measureRef} className="flex w-full">
@@ -664,14 +640,15 @@ export function ChatArtifactDiagram({
           </div>
         </div>
         {svgSize && svgSize.h * Math.max(0.6, fitScale) > 420 && (
-          <button
-            type="button"
-            className="mt-2 min-h-10 rounded-lg border border-border px-3 py-2 text-xs text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          <Button
+            variant="secondary"
+            size="sm"
+            className="mt-2 min-h-10 text-muted-foreground"
             onClick={() => setInlineFit((value) => !value)}
             aria-pressed={inlineFit}
           >
             {t("bot.diagramFit")}
-          </button>
+          </Button>
         )}
       </div>
     );
