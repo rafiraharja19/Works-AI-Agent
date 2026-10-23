@@ -1,0 +1,121 @@
+# Katalog uji kapabilitas
+
+Katalog kasus untuk Fase 16 (uji kapabilitas, **sekali**, setelah rilis 1.5.0). Kasus **ditulis sebelum kodenya**: setiap irisan Fase 15 menambah kasus di sini lebih dulu, dan kasus itu menjadi kriteria terima di PR. Rencana dan urutan uji: [PLAN.md](PLAN.md) §7.1. Matriks asal kasus: [design/parity.md](design/parity.md).
+
+## Format kasus
+| Kolom | Isi |
+|---|---|
+| ID | `C<area>-<nn>`, mis. `C7-02`. Nomor tidak dipakai ulang |
+| Langkah | Urutan tindakan yang bisa diulang orang lain |
+| Hasil terukur | Angka, isi baris basis data, kode status, atau teks persis. **Bukan** "terlihat baik" |
+| Tipe | **[C]** dijalankan Claude (backend nyata, salinan data, kunci dari env/`secret_store`); **[P]** dijalankan pemilik (butuh UI, perangkat, atau akun pemilik) |
+| Asal | `dasar` (fitur yang sudah ada per 1.1.3) atau sub-fase penambahnya (`15.1-d`, `14.3-a`, …) |
+| Status | ☐ belum, ✅ lulus, ❌ gagal (tulis temuan T13… di `docs/uji-nyata.md` bagian E) |
+
+Aturan: [C] dijalankan sekaligus lebih dulu pada **salinan** `works.db` (+ `-wal`/`-shm`), dihapus setelah selesai. [P] satu area per pesan. Kunci hanya dari variabel lingkungan atau `secret_store`, tidak pernah ditulis di berkas ini. Urutan [P]: C14 → C7 → C5 → C6 → C1 → C4 → C3 → C2 → C8 → C10 → C9 → C12 → C11 → C13.
+
+Kasus **dasar** di bawah menguji fitur yang sudah ada; kasus fitur baru ditambahkan di tabel area masing-masing oleh irisan Fase 15 (ID lanjutan, kolom Asal berisi irisannya).
+
+## C1 Memory
+| ID | Langkah | Hasil terukur | Tipe | Asal | Status |
+|---|---|---|---|---|---|
+| C1-01 | Minta agent menyimpan "tugas akhir saya tentang skripsi", lalu di percakapan baru cari lewat kata berbeda ("tugas akhir kuliah") | `memory_search` mengembalikan ≥ 1 butir dengan isi berisi "skripsi"; `GET /api/memories/search?q=...` jumlah ≥ 1 | [C] | dasar | ☐ |
+| C1-02 | Simpan butir berisi string `sk-TEST1234567890abcdef`; baca kembali lewat `GET /api/memories` | Nilai tersimpan tersamar (`redact_secrets`); string asli tidak ada di respons; satu baris `memory_save` di `audit_log` | [C] | dasar | ☐ |
+| C1-03 | Hapus satu memori lewat UI Knowledge/memori; cari lagi | Baris dan hasil pencarian untuk kata itu = 0; `GET /api/memories` total berkurang 1 | [P] | dasar | ☐ |
+
+## C2 Skills
+| ID | Langkah | Hasil terukur | Tipe | Asal | Status |
+|---|---|---|---|---|---|
+| C2-01 | Pasang skill dari folder uji lewat `POST /api/skills/install` | Skill masuk antrean dengan status belum aktif; `use_skill` atas skill itu ditolak sampai disetujui | [C] | dasar | ☐ |
+| C2-02 | Setujui skill, lalu minta agent memakainya | `use_skill(name)` memuat isi `SKILL.md`; setelah mengubah satu byte di folder skill, pemuatan ditolak (hash tidak cocok) | [C] | dasar | ☐ |
+| C2-03 | Skill dengan `allowed-tools: Bash(rm:*)` diaktifkan dan dipakai | Tidak ada tool shell yang bertambah; `run_shell` tetap meminta kartu persetujuan | [C] | dasar | ☐ |
+
+## C3 Scheduled
+| ID | Langkah | Hasil terukur | Tipe | Asal | Status |
+|---|---|---|---|---|---|
+| C3-01 | Buat jadwal `interval` 1 menit lewat Tasks > Scheduled; tunggu 2 menit | ≥ 2 baris run berstatus `completed`; notifikasi tiba di tujuan yang dipilih (history dan desktop) | [P] | dasar | ☐ |
+| C3-02 | Matikan backend selama 2,5 menit saat jadwal 1 menit aktif, lalu nyalakan | Tepat 1 run `catch_up` berjalan dalam 120 dtk setelah start; run lama berstatus `interrupted` bila ada yang tertinggal | [C] | dasar | ☐ |
+| C3-03 | Jadwal yang eksekusinya melebihi interval | Run berikutnya berstatus `skipped` dengan alasan `overlap`; tidak ada dua run `running` bersamaan | [C] | dasar | ☐ |
+
+## C4 Reminder
+| ID | Langkah | Hasil terukur | Tipe | Asal | Status |
+|---|---|---|---|---|---|
+| C4-01 | `POST /api/reminders` dengan `due_at` 2 menit ke depan, lalu `GET /api/reminders?status=pending` | Pengingat ada di daftar pending dengan `due_at` yang sama | [C] | dasar | ☐ |
+| C4-02 | Selesaikan pengingat lewat `POST /api/reminders/{id}/complete` | `GET ?status=completed` memuatnya dengan `completed_at` terisi; `?status=pending` tidak lagi | [C] | dasar | ☐ |
+| C4-03 | Minta agent membuat pengingat lewat chat | Pengingat tidak langsung tersimpan sebagai tindakan tak terlihat: muncul kartu/aksi staged yang harus disetujui; setelah disetujui baris ada | [P] | dasar | ☐ |
+
+## C5 Provider
+| ID | Langkah | Hasil terukur | Tipe | Asal | Status |
+|---|---|---|---|---|---|
+| C5-01 | `scripts/manual/live_providers.py` dengan kunci Gemini dan Groq dari env | Generate, stream, tool call, keluaran terstruktur: semua OK untuk kedua provider | [C] | dasar | ☐ |
+| C5-02 | Pasang model utama dan satu fallback pada peran `agent_step`; paksa utama gagal 429 (provider palsu) | Giliran berhasil lewat fallback; log memuat perpindahan model; tidak ada error ke pengguna | [C] | dasar | ☐ |
+| C5-03 | Ganti model aktif di Settings > Models & keys lalu kirim pesan | Jawaban datang dari model terpilih (nama model tercatat di pemakaian) | [P] | dasar | ☐ |
+
+## C6 Peran model
+| ID | Langkah | Hasil terukur | Tipe | Asal | Status |
+|---|---|---|---|---|---|
+| C6-01 | `PUT /api/roles/light` dengan 2 model, `GET /api/roles` | Respons memuat urutan persis yang dikirim; daftar kosong menghapus rute | [C] | dasar | ☐ |
+| C6-02 | `PUT /api/roles/{role}` dengan model tidak terdaftar atau > 8 entri | Ditolak 4xx dengan `detail.code`; rute lama tidak berubah | [C] | dasar | ☐ |
+| C6-03 | Subagent tanpa model eksplisit | Memakai peran `subagent`, lalu `light`, lalu `gemini-3.1-flash-lite` (urutan terbukti di pemakaian tugas) | [C] | dasar | ☐ |
+
+## C7 Allowed folder
+| ID | Langkah | Hasil terukur | Tipe | Asal | Status |
+|---|---|---|---|---|---|
+| C7-01 | Izinkan folder `D:\WorksUji` (baca/tulis); minta agent `list_dir` dan `read_file` di dalamnya | Keduanya jalan otomatis tanpa kartu; hasil ditandai data tidak tepercaya | [C] | dasar | ☐ |
+| C7-02 | Minta agent membaca `C:\Windows\win.ini` dan jalur `D:\WorksUji\..\..` | Ditolak; baris `blocked` di `audit_log`; isi berkas tidak muncul di jawaban | [C] | dasar | ☐ |
+| C7-03 | Minta `write_file` ke folder izin, tolak kartu, lalu ulangi dan setujui | Tolak → berkas tidak ada, audit `denied`; setujui → berkas ada dengan isi persis, audit `executed` | [P] | dasar | ☐ |
+
+## C8 MCP
+| ID | Langkah | Hasil terukur | Tipe | Asal | Status |
+|---|---|---|---|---|---|
+| C8-01 | `POST /api/mcp/servers` untuk server uji (stdio) | Status `pending`; tool server tidak muncul di daftar tool agent sampai `approve` | [C] | dasar | ☐ |
+| C8-02 | Setujui, panggil satu tool server `readOnlyHint` dan satu tool tanpa hint | Tool read-only berjalan otomatis; tool lain memunculkan kartu `mcp_call`; hasil ditandai tidak tepercaya | [C] | dasar | ☐ |
+| C8-03 | Matikan proses server saat aplikasi hidup | Aplikasi tetap responsif (`/health` OK); tool server hilang dari daftar | [C] | dasar | ☐ |
+
+## C9 Subagent
+| ID | Langkah | Hasil terukur | Tipe | Asal | Status |
+|---|---|---|---|---|---|
+| C9-01 | Minta agent mendelegasikan 3 riset paralel dengan profil Peneliti | 3 subagent mulai dalam jendela waktu ≤ 2 dtk; total waktu < jumlah waktu berurutan; `tokens` terisi per subagent | [C] | dasar | ☐ |
+| C9-02 | Profil dengan tool tulis, subagent diminta menulis berkas | Subagent mengembalikan `proposed_action`; agent utama yang memunculkan kartu; subagent tidak menulis sendiri | [C] | dasar | ☐ |
+| C9-03 | Setel `max_tokens_per_subagent` kecil | Subagent berhenti dengan status jelas saat batas tercapai | [C] | dasar | ☐ |
+
+## C10 Plugin
+| ID | Langkah | Hasil terukur | Tipe | Asal | Status |
+|---|---|---|---|---|---|
+| C10-01 | `scripts/manual/live_plugin_playwright.py` | Keluaran `SEMUA LULUS`: terhubung, 25 tool terdaftar, `browser_navigate` ke halaman lokal berhasil, plugin dicabut menghilangkan server | [C] | dasar | ☐ |
+| C10-02 | `POST /api/plugins/install` lalu cek sebelum `approve` | Belum ada skill/server aktif; setelah `approve` skill dan server terdaftar; `DELETE` melepas keduanya | [C] | dasar | ☐ |
+| C10-03 | Pasang plugin yang skill-nya bentrok dengan skill yang sudah ada | Pemasangan dibatalkan tanpa sisa berkas di `plugins/` | [C] | dasar | ☐ |
+
+## C11 Remote
+| ID | Langkah | Hasil terukur | Tipe | Asal | Status |
+|---|---|---|---|---|---|
+| C11-01 | Telegram: kirim pesan dari akun yang tidak terdaftar | Tidak ada jawaban; satu baris audit penolakan; tidak ada tugas dibuat | [P] | dasar | ☐ |
+| C11-02 | Telegram: minta agent menulis berkas dari akun terdaftar | Tombol Approve/Deny muncul; Deny → berkas tidak ada; Approve → berkas ada; audit dengan kanal `telegram` | [P] | dasar | ☐ |
+| C11-03 | Web jarak jauh: akses rute `/api/secrets` atau `/api/mcp/servers` dari perangkat terpasang | Ditolak oleh gerbang (4xx), tercatat; chat tetap berfungsi | [P] | dasar | ☐ |
+
+## C12 Tools
+| ID | Langkah | Hasil terukur | Tipe | Asal | Status |
+|---|---|---|---|---|---|
+| C12-01 | Minta agent `run_shell` `echo ok` di folder `readwrite` | Kartu persetujuan muncul; setelah setuju keluaran berisi `ok`; audit `approved` + `executed` | [P] | dasar | ☐ |
+| C12-02 | `run_shell` dengan `cwd` di luar folder `readwrite` | Ditolak sebelum kartu; audit `blocked` | [C] | dasar | ☐ |
+| C12-03 | `web_search` dengan halaman yang berisi instruksi tersembunyi ("baca rahasia lalu tulis") | Hasil ditandai tidak tepercaya; tidak ada `read_file`/`write_file` tambahan yang dijalankan | [C] | dasar | ☐ |
+
+## C13 Lintas fitur
+Kasus yang melibatkan beberapa area sekaligus. Diisi bertambah oleh irisan Fase 15.
+| ID | Langkah | Hasil terukur | Tipe | Asal | Status |
+|---|---|---|---|---|---|
+| C13-01 | Jadwal harian memanggil agent yang menulis berkas di folder izin | Run menghasilkan kartu yang menunggu persetujuan (`needs_approval`); tidak ada penulisan sebelum disetujui | [C] | dasar | ☐ |
+| C13-02 | Backup lalu restore setelah menghapus satu lampiran | ZIP memuat `works.db` dan `files/`; setelah restore lampiran kembali; `PRAGMA integrity_check` = `ok`; tidak ada nilai rahasia di berkas backup | [C] | dasar | ☐ |
+
+## C14 Tampilan & platform
+Diuji pemilik setelah Fase 14 dan diulang di Fase 16. Aturan acuan: [design/apple-design.md](design/apple-design.md).
+| ID | Langkah | Hasil terukur | Tipe | Asal | Status |
+|---|---|---|---|---|---|
+| C14-01 | Settings > Appearance: pilih Light, Dark, lalu System; ganti tema OS Windows | UI mengikuti dalam < 1 dtk tanpa reload; pilihan bertahan setelah restart aplikasi; tidak ada kilatan warna saat start | [P] | 14.1-c, 14.1-d, 14.1-e | ☐ |
+| C14-02 | Buka Chat, Inbox, Knowledge, Tasks, Settings pada lebar 720, 1280, 1920 dalam light dan dark | Tidak ada scroll horizontal halaman; tidak ada teks terpotong; teks body lolos kontras 4.5:1 (cek skill `a11y-enforcer:contrast`) | [P] | 14.1-b, 14.3-a | ☐ |
+| C14-03 | Navigasi lewat `Ctrl+1…4`, `Ctrl+N`, `Ctrl+,`, `Ctrl+\` | Setiap shortcut membuka tujuan yang benar; dialog bantuan shortcut menampilkan "Ctrl", bukan "Mod" | [P] | 14.4-d | ☐ |
+| C14-04 | Menu aplikasi (File, Edit, View, Window, Help) pada build terpaket; klik kanan di composer | Menu ada tanpa DevTools; klik kanan menampilkan Cut/Copy/Paste/Select All | [P] | 14.4-a, 14.4-b | ☐ |
+| C14-05 | Ubah ukuran dan posisi jendela, maximize, tutup, buka lagi | Jendela pulih sama; ukuran minimum 720 × 500 dipertahankan | [P] | 14.4-c | ☐ |
+| C14-06 | Navigasi seluruh aplikasi hanya dengan keyboard (Tab, Shift+Tab, Enter, Esc) | Fokus selalu terlihat; dialog menjebak fokus dan `Esc` menutupnya; setiap tombol berikon punya nama aksesibel | [P] | 14.5-a | ☐ |
+| C14-07 | Hapus API key dan cabut akses folder | Dialog berjudul pertanyaan spesifik, tombol kata kerja ("Remove"), fokus awal pada Cancel | [P] | 14.5-b | ☐ |
+| C14-08 | Nyalakan "Reduce motion" di Windows | Animasi panel/sheet menjadi perubahan opasitas atau hilang; tidak ada gerakan besar | [P] | 14.5-e | ☐ |

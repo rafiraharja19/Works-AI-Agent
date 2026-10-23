@@ -33,3 +33,6 @@ apps/ui/public/pyodide/
 apps/desktop/build/
 apps/desktop/dist-app/
 apps/desktop/dist-installer/
+
+# Data pratinjau UI (13.2-g)
+.preview-data/
