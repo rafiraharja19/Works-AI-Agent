@@ -372,7 +372,7 @@ Di luar daftar itu: **putuskan sendiri** memakai `apple-design.md` (UI) atau atu
 | ID | Keputusan bawaan | Alasan |
 |---|---|---|
 | D5 | Nomor fase: 13 Fondasi kerja, 14 UI Apple, 15 Kesetaraan, 16 Uji kapabilitas, 17 Item besar | Belum ada dokumen bernomor lama yang di-merge, jadi penomoran ulang tidak merusak apa pun |
-| D6 | Sentralisasi string ke `i18n.tsx` **tidak dikerjakan**; hanya teks Indonesia yang diterjemahkan | Lihat `docs/design/audit-ui-ux-apple.md` (area i18n) |
+| D6 | Sentralisasi string ke `i18n.tsx` **tidak dikerjakan**; hanya teks Indonesia yang diterjemahkan | Lihat `docs/design/audit-ui-ux-apple.md` A2 (Copy, di "Aspek umum lain") |
 | D7 | Ikon aplikasi: Claude membuat 2 opsi SVG di 14.4-e, pemilik memilih (pemilik boleh menjawab "tunda" → irisan dilewati) | Identitas = keputusan pemilik |
 | D8 | Semua angka di §3.4 dipakai apa adanya | Sekali putus, tidak ditanya lagi di tengah kerja |
 
@@ -519,7 +519,7 @@ Pane yang belum punya isi **tidak dibuat** sebelum sub-fasenya; peta ini hanya m
 ### 14.5 Aksesibilitas, state, copy, motion (`fase-14-5-a11y-copy`)
 | Irisan | Isi | Selesai bila |
 |---|---|---|
-| 14.5-a | Composer: cincin fokus `:focus-within` (`styles.css:839-846`). Label untuk ±8 kontrol di `docs/design/audit-ui-ux-apple.md` §12. Focus trap layar penuh diagram (pakai `hooks/use-modal-panel-focus.ts`). `useId` di `chat-artifact-table.tsx:86`. Ganti 4 `outline-none` tanpa pengganti. | `a11y-check` bersih pada berkas itu |
+| 14.5-a | Composer: cincin fokus `:focus-within` (`styles.css:839-846`). Label untuk ±8 kontrol di `docs/design/audit-ui-ux-apple.md` A2 area 12. Focus trap layar penuh diagram (pakai `hooks/use-modal-panel-focus.ts`). `useId` di `chat-artifact-table.tsx:86`. Ganti 4 `outline-none` tanpa pengganti. | `a11y-check` bersih pada berkas itu |
 | 14.5-b | `lib/confirm.tsx`: judul dan tombol wajib spesifik (tipe memaksa). Konfirmasi di `keys-section.tsx:70` ("Remove API key?" / "Remove") dan `access-section.tsx:30`. | Test komponen konfirmasi |
 | 14.5-c | *(baru)* `Spinner` (`role="status"`) menggantikan "Loading…"; *(baru)* `EmptyState` (ikon + satu kalimat + satu aksi) di tempat yang memakai teks putus-putus. | `rg "Loading…\|Loading\.\.\." apps/ui/src` hanya di dalam `Spinner` |
 | 14.5-d | Copy: terjemahkan teks Indonesia yang tampil (`PREFERENCE_TOAST_LABELS` `lib/chat-store.ts:1252`, ±40 pesan di `lib/calc/*`, `lib/compress.ts`, dll.); sentence case; elipsis "…". Test *(baru)* yang memindai string literal `apps/ui/src` (bukan komentar) untuk kata Indonesia umum (`gagal`, `tidak`, `berhasil`, `disimpan`, `urungkan`, `sedang`). | Test pemindai lulus |
@@ -652,7 +652,7 @@ Computer use, wake word + talk mode, workspace/worktree, kanban multi-agent, pan
 | Sub-fase | Irisan | Status |
 |---|---|---|
 | 13.1 | a b c d | ☑ (selesai 2026-10-23; v1.1.3) |
-| 13.2 | a ☑ · b c d e f g ☐ | ☐ |
+| 13.2 | a b c d e f g ☑ (menunggu tinjauan pemilik sebelum merge) | ☐ |
 | 14.1 | a b c d e f | ☐ |
 | 14.2 | a b c d e f | ☐ |
 | 14.3 | a b c d e(opsional) f g | ☐ |
