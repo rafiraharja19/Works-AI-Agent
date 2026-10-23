@@ -259,7 +259,7 @@ Hasil audit menyeluruh 2026-10-22 (backend, UI/alur, desktop/uji/rilis). Semua k
 
 ## Fase 13–17: Rencana induk
 Rencana ini menggantikan dua rencana terpisah (kesetaraan dengan OpenClaw/Hermes dan audit UI/UX Apple HIG). Urutan: **13 Fondasi → 14 UI Apple → 15 Kesetaraan → 16 Uji kapabilitas → 17 Item besar**. Satu sesi = satu irisan; satu PR = satu sub-fase; aturan di §0 mengikat.
-Path yang belum ada ditandai *(baru)* di tabel irisannya. Dibuat di 13.2: [`docs/design/audit-ui-ux-apple.md`](design/audit-ui-ux-apple.md) (ada), [`docs/design/apple-design.md`](design/apple-design.md) (ada), `docs/design/parity.md`, `docs/uji-kapabilitas.md`, `apps/ui/CLAUDE.md`, `AGENTS.md` *(baru semua)*; sampai 13.2 merge, rujukan ke berkas itu dibaca dari rencana induk di luar repo.
+Path yang belum ada ditandai *(baru)* di tabel irisannya. Dibuat di 13.2: [`docs/design/audit-ui-ux-apple.md`](design/audit-ui-ux-apple.md) (ada), [`docs/design/apple-design.md`](design/apple-design.md) (ada), [`docs/design/parity.md`](design/parity.md) (ada), `docs/uji-kapabilitas.md`, `apps/ui/CLAUDE.md`, `AGENTS.md` *(baru semua)*; sampai 13.2 merge, rujukan ke berkas itu dibaca dari rencana induk di luar repo.
 
 ## §0. Cara memakai Fase 13–17 (wajib dibaca sebelum setiap sesi)
 
@@ -533,7 +533,7 @@ Pane yang belum punya isi **tidak dibuat** sebelum sub-fasenya; peta ini hanya m
 
 
 ## §6. Fase 15: Kesetaraan (rilis 1.3.0 / 1.4.0 / 1.5.0)
-**Baca untuk seluruh fase:** `docs/design/parity.md`, `docs/uji-kapabilitas.md`, `services/agent/docs/tools-and-permissions.md`. UI baru wajib memakai komponen Fase 14 dan pane sesuai peta 13.2.
+**Baca untuk seluruh fase:** [`docs/design/parity.md`](design/parity.md) (ada), `docs/uji-kapabilitas.md`, `services/agent/docs/tools-and-permissions.md`. UI baru wajib memakai komponen Fase 14 dan pane sesuai peta 13.2.
 **Langkah pertama setiap irisan:** tambah kasus katalog (ID ditulis di commit). Kasus = kriteria terima di PR.
 **Skrip live** `services/agent/scripts/manual/live_<fitur>.py` hanya bila fitur butuh provider nyata; dijalankan [C] dengan kunci dari env, hasil dicatat di PR.
 
