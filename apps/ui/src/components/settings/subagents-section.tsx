@@ -194,7 +194,7 @@ function ProfileForm({ initial, tools, models, onDone }: { initial?: SubagentPro
           </p>
         ) : null}
         {warnings.map((warning) => (
-          <p key={warning.code} role="alert" className="mt-2 rounded-md border border-amber-500/40 bg-amber-500/10 p-2 text-sm text-amber-700 dark:text-amber-300">
+          <p key={warning.code} role="alert" className="mt-2 rounded-md border border-warning/40 bg-warning-bg p-2 text-sm text-warning">
             ⚠ {warning.message}
           </p>
         ))}

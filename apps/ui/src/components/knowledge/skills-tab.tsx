@@ -11,7 +11,7 @@ function DiffView({ diff }: { diff: string }) {
   return (
     <pre className="mt-2 max-h-72 overflow-auto rounded-md bg-secondary/50 p-2 text-xs leading-relaxed">
       {diff.split("\n").map((line, index) => (
-        <span key={index} className={line.startsWith("+") ? "block text-emerald-600 dark:text-emerald-400" : line.startsWith("-") ? "block text-destructive-text" : "block text-muted-foreground"}>
+        <span key={index} className={line.startsWith("+") ? "block text-success" : line.startsWith("-") ? "block text-destructive-text" : "block text-muted-foreground"}>
           {line || " "}
         </span>
       ))}
@@ -43,7 +43,7 @@ function ProposalCard({ proposal }: { proposal: SkillProposal }) {
         <p className="mt-1 text-xs text-muted-foreground">Asks for tools: {proposal.requested_tools.join(", ")} (a request only; it does not grant any permission).</p>
       ) : null}
       {proposal.warnings.map((warning) => (
-        <p key={warning} role="alert" className="mt-1 rounded-md border border-amber-500/40 bg-amber-500/10 p-2 text-xs text-amber-700 dark:text-amber-300">
+        <p key={warning} role="alert" className="mt-1 rounded-md border border-warning/40 bg-warning-bg p-2 text-xs text-warning">
           ⚠ {warning}
         </p>
       ))}

@@ -189,7 +189,7 @@ export function CodeRunPanel({
                 ? t("bot.codeRunNoOutput")
                 : chunks.map((chunk, index) =>
                     chunk.kind === "stderr" ? (
-                      <span key={index} className="text-red-300" data-code-run-stderr="true">
+                      <span key={index} className="text-status-danger" data-code-run-stderr="true">
                         {chunk.text}
                       </span>
                     ) : (

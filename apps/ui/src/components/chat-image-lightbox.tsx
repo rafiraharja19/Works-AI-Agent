@@ -104,7 +104,7 @@ export function ChatImageLightbox({
               {faviconsAvailable() ? (
                 <img src={faviconUrl(image.source_domain)} alt="" className="size-3.5 rounded-sm" />
               ) : (
-                <span aria-hidden="true" className="inline-flex size-3.5 items-center justify-center rounded-sm bg-muted text-[0.6rem] font-semibold text-muted-foreground">
+                <span aria-hidden="true" className="inline-flex size-3.5 items-center justify-center rounded-sm bg-muted text-caption font-semibold text-muted-foreground">
                   {domainInitial(image.source_domain)}
                 </span>
               )}

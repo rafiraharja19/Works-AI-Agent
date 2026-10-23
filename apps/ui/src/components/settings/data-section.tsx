@@ -170,7 +170,7 @@ function BackupCard() {
           <Empty>No backups yet.</Empty>
         )}
         {restored ? (
-          <p role="status" className="mt-3 rounded-md border border-emerald-500/40 bg-emerald-500/10 p-2 text-sm">
+          <p role="status" className="mt-3 rounded-md border border-success/40 bg-success-bg p-2 text-sm">
             Restored {restored.conversations} conversations and {restored.messages} messages. Your previous data was saved as {restored.safety_copy}. Please restart Works so every part of the app picks up the restored data.
           </p>
         ) : null}

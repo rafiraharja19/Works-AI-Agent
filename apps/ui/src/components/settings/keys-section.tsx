@@ -78,7 +78,7 @@ function SecretRow({ secret }: { secret: SecretStatus }) {
         ) : null}
       </form>
       {result ? (
-        <p role="status" className={`text-sm ${result.ok ? "text-emerald-600 dark:text-emerald-400" : "text-destructive-text"}`}>
+        <p role="status" className={`text-sm ${result.ok ? "text-success" : "text-destructive-text"}`}>
           {result.detail}
         </p>
       ) : null}

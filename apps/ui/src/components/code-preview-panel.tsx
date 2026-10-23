@@ -88,7 +88,7 @@ export function CodePreviewPanel({
           />
         )}
       </div>
-      <p className="bg-[var(--code-bg)] px-3 py-1.5 text-[11px] opacity-70">
+      <p className="bg-[var(--code-bg)] px-3 py-1.5 text-caption opacity-70">
         {t("bot.codePreviewNote")}
       </p>
     </section>

@@ -113,7 +113,7 @@ function ImageThumbnailCard({
         <span className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 bg-gradient-to-t from-black/70 to-transparent px-3 pb-2 pt-8">
           <span className="min-w-0">
             <span className="block truncate text-sm font-semibold text-white">{title}</span>
-            <span className="block font-mono text-[11px] uppercase tracking-wide text-white/80">{typeLabel}</span>
+            <span className="block font-mono text-caption uppercase tracking-wide text-white/80">{typeLabel}</span>
           </span>
           <PanelRightOpen
             className="size-4 shrink-0 text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"

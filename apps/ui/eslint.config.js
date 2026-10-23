@@ -4,6 +4,40 @@ import reactHooks from "eslint-plugin-react-hooks";
 import reactRefresh from "eslint-plugin-react-refresh";
 import tseslint from "typescript-eslint";
 
+/**
+ * Aturan desain (docs/design/apple-design.md §2 dan §10): kelas Tailwind di string/template hanya boleh memakai token.
+ * Dinyalakan bertahap: 14.1-f warna palet mentah dan text-[Npx] = error, rounded-[ dan transition-all = warn;
+ * 14.2-f rounded-[ jadi error; 14.5-e transition-all jadi error. Dua nama aturan karena satu aturan hanya punya satu severity.
+ */
+const PALETTE = "(amber|emerald|red|green|blue|yellow|orange|rose|sky|indigo|violet|purple|pink|teal|cyan|lime|fuchsia|stone|zinc|slate|gray|neutral)";
+const classTokens = {
+  meta: { schema: [{ type: "array" }] },
+  create(context) {
+    const checks = context.options[0].map(({ pattern, message }) => ({ re: new RegExp(pattern), message }));
+    const check = (node, text) => {
+      for (const { re, message } of checks) if (re.test(text)) context.report({ node, message });
+    };
+    return {
+      Literal: (node) => typeof node.value === "string" && check(node, node.value),
+      TemplateElement: (node) => check(node, node.value.raw),
+    };
+  },
+};
+const ERROR_CLASSES = [
+  {
+    pattern: String.raw`\b(text|bg|border|ring|from|to|via|fill|stroke|divide|outline|decoration|shadow)-` + PALETTE + String.raw`-[0-9]{2,3}\b`,
+    message: "Warna palet mentah dilarang: pakai token semantik (text-success, text-warning, bg-warning-bg, text-destructive-text, dst.). Lihat docs/design/apple-design.md §2.",
+  },
+  {
+    pattern: String.raw`\btext-\[[0-9.]+(px|rem)\]`,
+    message: "Ukuran teks arbitrer dilarang: pakai token teks (text-caption, text-footnote, text-callout, text-body, text-headline, text-title). Lihat apple-design.md §2.3.",
+  },
+];
+const WARN_CLASSES = [
+  { pattern: String.raw`\brounded(-[a-z]{1,2})?-\[`, message: "Radius arbitrer: pakai token radius (rounded-md 6px, rounded-lg 10px, rounded-xl 12px). Menjadi error di 14.2-f." },
+  { pattern: String.raw`\btransition-all\b`, message: "transition-all dilarang: sebut properti yang bergerak dan pakai durasi token. Menjadi error di 14.5-e." },
+];
+
 export default tseslint.config(
   { ignores: ["dist", ".output", ".vinxi", "supabase/functions"] },
   {
@@ -14,6 +48,7 @@ export default tseslint.config(
       globals: globals.browser,
     },
     plugins: {
+      works: { rules: { "class-tokens-error": classTokens, "class-tokens-warn": classTokens } },
       "react-hooks": reactHooks,
       "react-refresh": reactRefresh,
     },
@@ -31,6 +66,8 @@ export default tseslint.config(
           ],
         },
       ],
+      "works/class-tokens-error": ["error", ERROR_CLASSES],
+      "works/class-tokens-warn": ["warn", WARN_CLASSES],
       "react-refresh/only-export-components": ["warn", { allowConstantExport: true }],
       "@typescript-eslint/no-unused-vars": "off",
     },

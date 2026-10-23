@@ -365,7 +365,7 @@ function SideChatWindow({
             placeholder={t("bot.sideChatPlaceholder")}
             aria-label={t("bot.sideChatPlaceholder")}
             className={cn(
-              "max-h-32 min-h-9 flex-1 resize-none rounded-lg border border-border bg-background px-3 py-1.5 text-[13px]",
+              "max-h-32 min-h-9 flex-1 resize-none rounded-lg border border-border bg-background px-3 py-1.5 text-callout",
               // Tanpa cahaya/ring: fokus ditandai perubahan warna border saja.
               "focus-quiet outline-none transition-colors focus:border-accent",
             )}

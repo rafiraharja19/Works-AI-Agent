@@ -235,7 +235,7 @@ export function ChatHistorySidebar({
         >
           {conversation.title || t("bot.newChatTitle")}
           {conversation.forked_from_id ? (
-            <span className="ml-2 rounded border border-border px-1 text-[10px] uppercase tracking-wide text-muted-foreground">
+            <span className="ml-2 rounded border border-border px-1 text-caption uppercase tracking-wide text-muted-foreground">
               {t("bot.treeBranchBadge")}
             </span>
           ) : null}

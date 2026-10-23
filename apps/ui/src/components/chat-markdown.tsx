@@ -246,8 +246,8 @@ const EXTRACTION_STATUS_STYLES: Record<string, string> = {
   // Tabel kini berlatar gelap (seperti block kode) di KEDUA tema, jadi lencana memakai warna terang untuk permukaan gelap.
   // Status tetap dibedakan lewat TEKS, bukan hanya warna.
   confirmed: "border-[var(--code-fg)]/40 bg-[var(--code-fg)]/10 text-[var(--code-fg)]",
-  uncertain: "border-amber-400/60 bg-amber-400/15 text-amber-300",
-  unreadable: "border-red-400/60 bg-red-400/15 text-red-300",
+  uncertain: "border-warning/60 bg-warning-bg text-warning",
+  unreadable: "border-status-danger/60 bg-status-danger-bg text-destructive-text",
 };
 
 function extractionStatusOf(children: ReactNode): string | null {
@@ -365,7 +365,7 @@ export const ChatMarkdown = memo(function ChatMarkdown({
               rel="noopener noreferrer"
               title={source.title}
               aria-label={`${citeMatch?.[1]}. ${source.title} (${source.domain})`}
-              className="mx-0.5 inline-flex min-h-4 items-center gap-0.5 rounded border border-border bg-secondary px-1 py-0 align-middle text-[10px] leading-none font-medium text-muted-foreground no-underline! transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1 focus-visible:ring-offset-background"
+              className="mx-0.5 inline-flex min-h-4 items-center gap-0.5 rounded border border-border bg-secondary px-1 py-0 align-middle text-caption leading-none font-medium text-muted-foreground no-underline! transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1 focus-visible:ring-offset-background"
             >
               <img src={source.favicon} alt="" className="size-2.5 shrink-0 rounded-sm" />
               <span className="max-w-[6rem] truncate">{source.domain}</span>
