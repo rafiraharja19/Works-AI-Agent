@@ -13,6 +13,8 @@ import {
   removeConversation,
   useChatStore,
 } from "@/lib/chat-store";
+import { Button } from "@/components/ui/button";
+import { IconButton } from "@/components/icon-button";
 import { useI18n } from "@/lib/i18n";
 
 export type ArchiveServices = {
@@ -29,7 +31,7 @@ const production: ArchiveServices = {
   remove: removeConversation,
   open: loadConversation,
 };
-const control =
+const field =
   "min-h-10 rounded-lg border border-border px-3 py-2 text-sm text-foreground hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed";
 
 export function ChatArchiveDialog({
@@ -137,28 +139,28 @@ export function ChatArchiveDialog({
             value={query}
             aria-label={t("bot.archiveSearch")}
             placeholder={t("bot.archiveSearch")}
-            className={`${control} w-full bg-background`}
+            className={`${field} w-full bg-background`}
             onChange={(event) => {
               setQuery(event.target.value);
               setOffset(0);
             }}
           />
           <div className="flex flex-wrap gap-2">
-            <button className={control} disabled={busy} onClick={() => setBulkTarget(false)}>
+            <Button variant="secondary" className="min-h-10" disabled={busy} onClick={() => setBulkTarget(false)}>
               {t("bot.restoreAll")}
-            </button>
-            <button className={control} disabled={busy} onClick={() => setBulkTarget(true)}>
+            </Button>
+            <Button variant="secondary" className="min-h-10" disabled={busy} onClick={() => setBulkTarget(true)}>
               {t("bot.archiveAll")}
-            </button>
+            </Button>
           </div>
           <p className="text-xs text-muted-foreground">{t("bot.archiveRetention")}</p>
           <div className="min-h-0 overflow-y-auto overscroll-contain" aria-busy={loading || busy}>
             {failed && (
               <div role="alert" className="space-y-2">
                 <p>{t("bot.historySearchError")}</p>
-                <button className={control} onClick={refresh}>
+                <Button variant="secondary" className="min-h-10" onClick={refresh}>
                   {t("bot.historySearchRetry")}
-                </button>
+                </Button>
               </div>
             )}
             {!loading && !failed && !rows.length && (
@@ -195,8 +197,9 @@ export function ChatArchiveDialog({
                         aria-label={t("bot.pinnedSection")}
                       />
                     )}
-                    <button
-                      className="min-h-10 min-w-0 flex-1 truncate rounded-lg px-1 text-left text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                    <Button
+                      variant="plain"
+                      className="min-h-10 min-w-0 flex-1 justify-start px-1 text-left font-normal"
                       disabled={busy}
                       onClick={() =>
                         void mutate(async () => {
@@ -205,24 +208,26 @@ export function ChatArchiveDialog({
                         })
                       }
                     >
-                      {row.title || t("bot.newChatTitle")}
-                    </button>
-                    <button
-                      className={control}
+                      <span className="truncate">{row.title || t("bot.newChatTitle")}</span>
+                    </Button>
+                    <IconButton
+                      variant="secondary"
+                      className="size-10"
                       disabled={busy}
-                      aria-label={`${t("bot.restoreChat")}: ${row.title || t("bot.newChatTitle")}`}
+                      label={`${t("bot.restoreChat")}: ${row.title || t("bot.newChatTitle")}`}
                       onClick={() => void mutate(() => services.change(row, false))}
                     >
-                      <ArchiveRestore className="size-4" aria-hidden="true" />
-                    </button>
-                    <button
-                      className={control}
+                      <ArchiveRestore aria-hidden="true" />
+                    </IconButton>
+                    <IconButton
+                      variant="secondary"
+                      className="size-10"
                       disabled={busy}
-                      aria-label={`${t("common.delete")}: ${row.title || t("bot.newChatTitle")}`}
+                      label={`${t("common.delete")}: ${row.title || t("bot.newChatTitle")}`}
                       onClick={() => setDeleteTarget(row)}
                     >
-                      <Trash2 className="size-4" aria-hidden="true" />
-                    </button>
+                      <Trash2 aria-hidden="true" />
+                    </IconButton>
                   </li>
                 );
               })}
@@ -233,13 +238,14 @@ export function ChatArchiveDialog({
               </p>
             )}
             {hasMore && (
-              <button
-                className={`${control} mt-3 w-full`}
+              <Button
+                variant="secondary"
+                className="mt-3 min-h-10 w-full"
                 disabled={busy || loading}
                 onClick={() => setOffset(rows.length)}
               >
                 {t("bot.archiveMore")}
-              </button>
+              </Button>
             )}
           </div>
         </DialogContent>
@@ -303,8 +309,9 @@ export function ChatArchiveBanner({
     >
       <Archive className="size-4 shrink-0" aria-hidden="true" />
       <span className="min-w-0 flex-1">{t("bot.archiveBanner")}</span>
-      <button
-        className={control}
+      <Button
+        variant="secondary"
+        className="min-h-10"
         disabled={busy}
         onClick={() => {
           setBusy(true);
@@ -314,7 +321,7 @@ export function ChatArchiveBanner({
         }}
       >
         {t("bot.restoreChat")}
-      </button>
+      </Button>
       <p className="w-full text-xs text-muted-foreground">{t("bot.archiveRetention")}</p>
     </div>
   );
