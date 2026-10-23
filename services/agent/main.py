@@ -139,6 +139,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     mcp_connect: Optional[asyncio.Task] = None
     scheduler_task: Optional[asyncio.Task] = None
     retention_task: Optional[asyncio.Task] = None
+    secret_listener = None
     parent_watcher = parent_watch.start_from_env()  # aplikasi desktop: keluar sendiri bila Electron mati mendadak
     app.state.db_blocked = None
 
@@ -190,6 +191,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
                 asyncio.run_coroutine_threadsafe(app.state.telegram_service.apply(), loop)
 
         secret_store.on_change(_secret_changed)
+        secret_listener = _secret_changed
 
         if ai_status_sweep_enabled():
             app.state.ai_status_sweeper = asyncio.create_task(stale_sweeper_loop())
@@ -199,6 +201,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     finally:
         if parent_watcher is not None:
             parent_watcher.set()
+        if secret_listener is not None:  # loop ini akan tertutup; pendengar yang tersisa memanggil loop mati
+            secret_store.off_change(secret_listener)
         await stop_supervisor_worker()
         await app.state.telegram_service.stop()
         await app.state.remote_listener.stop()
