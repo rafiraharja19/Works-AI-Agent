@@ -654,7 +654,7 @@ Computer use, wake word + talk mode, workspace/worktree, kanban multi-agent, pan
 | 13.1 | a b c d | ☑ (selesai 2026-10-23; v1.1.3) |
 | 13.2 | a b c d e f g ☑ (menunggu tinjauan pemilik sebelum merge) | ☐ |
 | 14.1 | a b c d e f ☑ (audit selesai; PR menunggu CI) | ☐ |
-| 14.2 | a b ☑ · c d e f ☐ | ☐ |
+| 14.2 | a b c ☑ · d e f ☐ | ☐ |
 | 14.3 | a b c d e(opsional) f g | ☐ |
 | 14.4 | a b c d e | ☐ |
 | 14.5 | a b c d e | ☐ |

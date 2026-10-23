@@ -72,4 +72,9 @@ export default tseslint.config(
       "@typescript-eslint/no-unused-vars": "off",
     },
   },
+  {
+    // Tes boleh menyebut kelas terlarang sebagai string (untuk memastikan kode tidak memakainya).
+    files: ["**/*.test.{ts,tsx}"],
+    rules: { "works/class-tokens-error": "off", "works/class-tokens-warn": "off" },
+  },
 );
