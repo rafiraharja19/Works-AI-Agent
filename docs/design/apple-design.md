@@ -203,7 +203,22 @@ Baris bertanda "sudah ada" diambil dari `useShortcut(...)` di `apps/ui/src` per 
 
 **Penegakan otomatis:** ESLint `no-restricted-syntax` di `apps/ui` (dinyalakan bertahap: 14.1-f warna palet mentah dan `text-[Npx]` jadi error, `rounded-[` dan `transition-all` warn; 14.2-f `rounded-[` jadi error, `<button>` di luar `components/ui` warn; 14.5-e `transition-all` jadi error) dan `design-tokens.test.ts`.
 
-**Cara preview UI dengan data:** diisi di 13.2-g (cara UI dev server menemukan backend, konfigurasi `.claude/launch.json`).
+**Cara preview UI dengan data** (diverifikasi 2026-10-23: halaman Settings menampilkan provider "Google Gemini", rute peran, dll. dari backend, bukan galat):
+1. Jalankan backend: konfigurasi `works-backend-dev` di `.claude/launch.json` (relatif terhadap akar repo; folder data relatif mengikuti direktori kerja server) (`services/agent/main.py`, port 8000, `WORKS_API_TOKEN=preview-dev-token`, data terpisah di `.preview-data/` yang diabaikan git, sehingga data nyata di `%APPDATA%\Works` tidak tersentuh). Token dev ini hanya untuk localhost.
+   `.claude/launch.json` dikecualikan git (`.git/info/exclude`), jadi konfigurasinya dicatat di sini; tambahkan ke `configurations` bila belum ada:
+   ```json
+   {
+     "name": "works-backend-dev",
+     "runtimeExecutable": "services/agent/.venv/Scripts/python.exe",
+     "runtimeArgs": ["services/agent/main.py"],
+     "env": { "WORKS_API_TOKEN": "preview-dev-token", "WORKS_DATA_DIR": ".preview-data", "NO_PROXY": "127.0.0.1,localhost" },
+     "port": 8000
+   }
+   ```
+2. Jalankan UI: konfigurasi `works-ui-dev` (Vite, port 5173).
+3. Buka UI lewat `http://127.0.0.1:5173/` (bukan `localhost`: keduanya diizinkan CORS, tetapi navigasi pane pratinjau ke `localhost:5173` pernah ditolak). UI mencari backend lewat `getConnection()` (`apps/ui/src/lib/api.ts`): `window.works` (Electron) → `localStorage["works.connection"]` → `VITE_WORKS_API_BASE` → `http://127.0.0.1:8000`. Token tidak pernah masuk build, jadi isi sekali di konsol browser: `localStorage.setItem("works.connection", JSON.stringify({apiBase:"http://127.0.0.1:8000", token:"preview-dev-token"}))`, lalu muat ulang.
+4. Rute memakai hash: `http://127.0.0.1:5173/#/settings`, `#/chat`, `#/knowledge`, `#/tasks`. Tanpa kunci provider UI mengalihkan ke wizard `#/setup`; klik **Skip for now** untuk melewatinya.
+5. Untuk screenshot light/dark: setel `data-theme` setelah 14.1-c, atau emulasi `prefers-color-scheme` di pane pratinjau; lebar 720/1280/1920 lewat `resize_window`.
 
 **Alat bantu audit:** skill `vectorlab-ux-skills:ux-audit`, `a11y-enforcer:a11y-check`, `a11y-enforcer:contrast`.
 
