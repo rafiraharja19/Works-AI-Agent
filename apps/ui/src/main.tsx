@@ -4,6 +4,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { RouterProvider, createHashHistory, createRouter } from "@tanstack/react-router";
 import { ApiError } from "@/lib/api";
 import { routeTree } from "./routeTree.gen";
+import "@fontsource-variable/inter";
+import "@fontsource-variable/jetbrains-mono";
 import "./styles.css";
 
 // Gangguan sesaat (backend restart) tidak boleh membuat halaman macet sampai reload: coba ulang ringan, segarkan saat jendela kembali.
