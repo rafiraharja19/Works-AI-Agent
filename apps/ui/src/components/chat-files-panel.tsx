@@ -255,7 +255,7 @@ export function ChatFilesPanel({
                           <IconButton
                             label={t("bot.filesPreview")}
                             size="sm"
-                            variant="outline"
+                            variant="secondary"
                             showTooltip
                             onClick={() => preview(item)}
                           >
@@ -266,7 +266,7 @@ export function ChatFilesPanel({
                               <IconButton
                                 label={t("bot.previewDownload")}
                                 size="sm"
-                                variant="outline"
+                                variant="secondary"
                                 showTooltip
                               >
                                 <Download aria-hidden="true" />
@@ -278,7 +278,7 @@ export function ChatFilesPanel({
                       <IconButton
                         label={t("bot.artifactJumpToMessage")}
                         size="sm"
-                        variant="outline"
+                        variant="secondary"
                         showTooltip
                         onClick={() => onJumpToMessage?.(item.messageId)}
                       >
@@ -332,7 +332,7 @@ export function ChatFilesPanel({
                       <IconButton
                         label={t("bot.artifactJumpToMessage")}
                         size="sm"
-                        variant="outline"
+                        variant="secondary"
                         showTooltip
                         onClick={() => onJumpToMessage?.(entry.messageId)}
                       >

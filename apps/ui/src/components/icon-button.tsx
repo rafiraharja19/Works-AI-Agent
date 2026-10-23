@@ -2,24 +2,34 @@ import * as React from "react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
+/**
+ * Tombol berikon (docs/design/apple-design.md §4 dan §7). Varian selaras dengan Button: `plain` (bawaan), `secondary`, `primary`.
+ * Ikon di dalamnya memakai token 16 px (`icon-md`); butuh label karena tidak punya teks.
+ */
 type IconButtonProps = Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "aria-label"> & {
   label: string;
-  size?: "sm" | "md" | "lg";
-  variant?: "ghost" | "outline" | "solid";
+  size?: "sm" | "md";
+  variant?: "plain" | "secondary" | "primary";
   pressed?: boolean;
   destructive?: boolean;
   showTooltip?: boolean;
   tooltip?: string;
 };
 
-const sizes = { sm: "size-8", md: "size-9", lg: "size-10" } as const;
+const sizes = { sm: "size-8", md: "size-9" } as const;
+
+const variants = {
+  plain: "text-muted-foreground hover:bg-surface-2 hover:text-foreground active:bg-border",
+  secondary: "border border-border-strong bg-surface-2 text-muted-foreground hover:bg-border hover:text-foreground active:bg-border-strong",
+  primary: "bg-primary text-primary-foreground hover:bg-primary/90 active:bg-primary/80",
+} as const;
 
 export const IconButton = React.forwardRef<HTMLButtonElement, IconButtonProps>(
   (
     {
       label,
       size = "md",
-      variant = "ghost",
+      variant = "plain",
       pressed,
       destructive = false,
       showTooltip = false,
@@ -37,16 +47,13 @@ export const IconButton = React.forwardRef<HTMLButtonElement, IconButtonProps>(
         type={type}
         aria-label={label}
         aria-pressed={pressed}
+        data-variant={variant}
         className={cn(
-          "inline-flex shrink-0 items-center justify-center rounded-lg transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background aria-disabled:cursor-not-allowed aria-disabled:opacity-50 disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4",
+          "inline-flex shrink-0 items-center justify-center rounded-md transition-colors duration-(--duration-fast) ease-(--ease-standard) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-disabled:cursor-not-allowed aria-disabled:opacity-40 disabled:cursor-not-allowed disabled:opacity-40 [&_svg]:pointer-events-none [&_svg]:icon-md",
           sizes[size],
-          variant === "ghost" && "text-muted-foreground hover:bg-accent/10 hover:text-foreground",
-          variant === "outline" &&
-            "border border-border bg-card text-muted-foreground hover:border-accent hover:text-foreground",
-          variant === "solid" && "bg-accent text-accent-foreground hover:bg-accent/90",
+          variants[variant],
           pressed && "bg-accent/15 text-accent-link",
-          destructive &&
-            "border-destructive/40 bg-destructive/10 text-destructive-text hover:bg-destructive/20 hover:text-destructive-text",
+          destructive && "border-destructive/40 bg-destructive/10 text-destructive-text hover:bg-destructive/20 hover:text-destructive-text",
           className,
         )}
         {...props}

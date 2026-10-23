@@ -38,7 +38,7 @@ export function ChatArtifactFrame({
                 label={t("bot.artifactExpandPanel")}
                 onClick={onExpand}
                 size="sm"
-                variant="outline"
+                variant="secondary"
                 showTooltip
               >
                 <Maximize2 aria-hidden="true" />

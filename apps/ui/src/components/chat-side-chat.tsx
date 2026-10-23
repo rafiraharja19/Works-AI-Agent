@@ -324,7 +324,7 @@ function SideChatWindow({
                   onClick={() => setFiles((current) => current.filter((_, i) => i !== index))}
                   className="rounded-sm text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                 >
-                  <X className="size-3" aria-hidden="true" />
+                  <X className="icon-sm" aria-hidden="true" />
                 </button>
               </li>
             ))}
@@ -373,7 +373,7 @@ function SideChatWindow({
           <IconButton
             label={t("bot.sideChatSend")}
             size="sm"
-            variant="solid"
+            variant="primary"
             type="submit"
             disabled={session.pending || (!draft.trim() && files.length === 0)}
           >

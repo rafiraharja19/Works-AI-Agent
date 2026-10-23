@@ -142,7 +142,7 @@ export function ChatFilePreviewPanel({
           <>
             <SaveMenu getBlob={async () => (ready as { blob: Blob }).blob} name={file.name} disabled={!ready}>
               {() => (
-                <IconButton label={t("bot.previewDownload")} size="sm" variant="outline" showTooltip>
+                <IconButton label={t("bot.previewDownload")} size="sm" variant="secondary" showTooltip>
                   <Download aria-hidden="true" />
                 </IconButton>
               )}
@@ -150,7 +150,7 @@ export function ChatFilePreviewPanel({
             <IconButton
               label={expanded ? t("bot.previewCollapse") : t("bot.previewExpand")}
               size="sm"
-              variant="outline"
+              variant="secondary"
               showTooltip
               onClick={() => setExpanded((value) => !value)}
               aria-pressed={expanded}
