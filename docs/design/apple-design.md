@@ -1,0 +1,237 @@
+# Aturan desain Works (Apple HIG desktop)
+
+Satu-satunya tempat aturan desain UI ditulis. Berlaku untuk `apps/ui` dan UI `apps/desktop` (menu, jendela, tray). Audit asal aturan ini: [audit-ui-ux-apple.md](audit-ui-ux-apple.md). Pelaksanaan: Fase 14 di [../PLAN.md](../PLAN.md).
+
+## Sumber kebenaran
+Sumber kebenaran adalah **Apple Human Interface Guidelines untuk desktop (macOS)**, diterjemahkan menjadi aturan konkret di dokumen ini. Bila muncul kebutuhan yang tidak ada di sini (komponen baru, layar baru, kasus tepi), **tidak perlu rencana baru**: ikuti alur ini.
+1. Cari aturannya di dokumen ini.
+2. Bila tidak ada, buka halaman HIG terkait (tabel tautan di bagian akhir) dan tiru pola aplikasi Apple yang setara (Mail, Notes, Finder, System Settings).
+3. Implementasikan hanya dengan token di §2. Butuh token baru → tambahkan dulu ke tabel §2.
+4. Catat di §11 Keputusan.
+5. Lanjutkan. Berhenti dan tanya pemilik hanya bila keputusan menyentuh identitas (warna aksen, nama, ikon), menghapus fitur, atau bertentangan dengan keputusan pemilik yang tercatat.
+
+**Urutan kewenangan:** dokumen ini → halaman HIG yang ditautkan → contoh aplikasi bawaan Apple → rencana di `docs/PLAN.md`. Bila rencana bertentangan dengan HIG, HIG menang, dan penyimpangan dicatat di §11.
+
+**Pengecualian sah (hanya tiga):**
+1. Konvensi platform Windows menang untuk krom OS: tombol jendela, `Ctrl` pengganti `⌘`, menu bar di jendela.
+2. Lisensi: Inter menggantikan SF Pro, Lucide menggantikan SF Symbols.
+3. Keputusan pemilik yang tercatat: aksen systemBlue, Windows saja, teks UI bahasa Inggris.
+
+## 1. Prinsip
+- **Clarity:** teks terbaca, ikon jelas, fungsi tiap kontrol tidak perlu ditebak.
+- **Deference:** konten di depan, krom tenang. WAJIB: konten (pesan, berkas, tabel) mendapat ruang terbesar. JANGAN: efek dekoratif (glow, grid, titik melayang, kilap tombol, gradasi).
+- **Depth:** hierarki lewat material dan elevasi (latar tingkat 1–3, separator, shadow popover), bukan lewat warna tambahan.
+- WAJIB: satu warna aksen. JANGAN: warna aksen kedua atau palet mentah (`text-amber-700`, `bg-emerald-600`, dst.).
+- HIG: [Designing for macOS](https://developer.apple.com/design/human-interface-guidelines/designing-for-macos).
+
+## 2. Token
+Komponen hanya boleh memakai token. **JANGAN** nilai mentah: `text-[13px]`, `rounded-[7px]`, hex, `rgb()`, `transition-all`. Token ditulis di `apps/ui/src/styles.css` (blok `@theme` + `:root[data-theme=light]` + `:root[data-theme=dark]`).
+
+### 2.1 Warna
+Nilai light/dark. Kolom "Nama" memakai konvensi `--color-*` yang sudah ada di `styles.css` (Tailwind v4).
+
+| Peran | Nama | Light | Dark |
+|---|---|---|---|
+| Latar tingkat 1 (jendela, konten) | `background` | `#ffffff` | `#1c1c1e` |
+| Latar tingkat 2 (sidebar, kartu, grouped) | `surface` | `#f2f2f7` | `#2c2c2e` |
+| Latar tingkat 3 (hover, kontrol di atas kartu) | `surface-2` | `#e5e5ea` | `#3a3a3c` |
+| Label (teks utama) | `foreground` | `#000000` | `#ffffff` |
+| Label sekunder (hanya bila lolos kontras, lihat 2.2) | `muted-foreground` | `rgba(60,60,67,.75)` | `rgba(235,235,245,.6)` |
+| Label tersier (dekorasi: placeholder, disabled; bukan teks yang harus dibaca) | `tertiary` | `rgba(60,60,67,.3)` | `rgba(235,235,245,.3)` |
+| Separator | `border` | `rgba(60,60,67,.29)` | `rgba(84,84,88,.6)` |
+| Aksen (fokus, seleksi, ikon aktif; **bukan** teks atau isi tombol) | `accent` | `#007aff` | `#0a84ff` |
+| Aksen kuat (isi tombol primary, putih di atasnya) | `primary` | `#0066d6` | `#0066d6` |
+| Aksen untuk teks/tautan | `accent-link` | `#0062cc` | `#4da3ff` |
+| Bahaya (isi) | `destructive` | `#ff3b30` | `#ff453a` |
+| Bahaya (teks) | `destructive-text` | `#c81e14` | `#ff6961` |
+| Peringatan (isi) | `warning` | `#ff9500` | `#ff9f0a` |
+| Peringatan (teks) | `warning-text` | `#a84b00` | `#ff9f0a` |
+| Sukses (isi) | `success` | `#34c759` | `#30d158` |
+| Sukses (teks) | `success-text` | `#1a7f37` | `#30d158` |
+
+Aturan: status memakai warna sistem di atas, tidak ada warna status lain. Nama lama yang ganda digabung di 14.1-b; `--muted-foreground` wajib terdefinisi.
+
+### 2.2 Kontras (nilai dihitung, WCAG 2.x)
+Nilai murni Apple tidak semuanya lolos 4.5:1 untuk teks, sehingga dokumen ini memakai varian:
+
+| Pasangan | Rasio | Keputusan |
+|---|---|---|
+| Putih di atas `#007aff` (light) | 4.02 | Isi tombol primary memakai `primary` `#0066d6` → 5.42 |
+| Putih di atas `#0a84ff` (dark) | 3.65 | Sama: `primary` `#0066d6` |
+| `#007aff` sebagai teks di atas putih | 4.02 | Teks/tautan memakai `accent-link` `#0062cc` → ≥ 5.2 |
+| `#0a84ff` sebagai teks di atas `#2c2c2e` | 3.82 | `accent-link` dark `#4da3ff` → 5.31 |
+| Label sekunder Apple light `.6` | 3.44 | `.75` → 5.15 di atas putih, 4.61 di atas `surface` |
+| Merah `#ff3b30` sebagai teks di atas putih | 3.55 | `destructive-text` `#c81e14` → 5.75 |
+| Hijau `#34c759` / oranye `#ff9500` sebagai teks di atas putih | 2.22 / 2.20 | `success-text` `#1a7f37` → 5.08; `warning-text` `#a84b00` → 5.72 |
+| Merah `#ff453a` sebagai teks di atas `#2c2c2e` | 4.09 | `destructive-text` dark `#ff6961` → 4.94 |
+
+- WAJIB: teks yang harus dibaca ≥ 4.5:1 (≥ 3:1 untuk teks ≥ 18.66px tebal dan untuk ikon/garis penting).
+- JANGAN: memakai `tertiary` atau `accent`/`destructive`/`success`/`warning` (varian isi) sebagai warna teks.
+- Pasangan di tabel di atas dihitung ulang oleh `apps/ui/src/design-tokens.test.ts` *(baru, 14.1-b)*; bila hasil hitung berbeda dari tabel, test yang benar dan tabel ini diperbarui di commit yang sama (catat di §11).
+- Teks di atas `surface-2` memakai `foreground`; label sekunder tidak dipakai di atasnya.
+
+### 2.3 Tipografi
+- **Font:** Inter Variable (`@fontsource-variable/inter`, OFL), `font-feature-settings: "cv11","ss01"`, `-webkit-font-smoothing: antialiased`. Fraunces dihapus; heading memakai Inter semibold. Mono: JetBrains Mono (`@fontsource-variable/jetbrains-mono`) dengan cadangan `ui-monospace, "Cascadia Code"`.
+- **Skala (token `--text-*`):**
+
+| Token | Ukuran/berat |
+|---|---|
+| `large-title` | 26 / 600 |
+| `title` | 20 / 600 |
+| `headline` | 15 / 600 |
+| `body` | 14 / 400 |
+| `callout` | 13 / 400 |
+| `footnote` | 12 / 400 |
+| `caption` | 11 / 400 |
+
+Teks percakapan tetap memakai `--chat-*` (16px). WAJIB: hanya token di atas. JANGAN: `text-[Npx]`.
+
+### 2.4 Spasi, radius, shadow, motion, z-index
+- **Spasi:** kelipatan 4 (4/8/12/16/24/32). Penjajaran ikon dan teks secara optik.
+- **Radius:** kontrol 6px, kartu 10px, popover/dialog 12px, pill 999px. JANGAN `rounded-[…]`.
+- **Shadow:** dua token, `--shadow-popover` dan `--shadow-window`. Kartu biasa tanpa shadow (garis `border`).
+- **Motion:** dua token, `--ease-standard` dengan durasi 150 ms (state kontrol) dan 250 ms (panel, sheet). Tanpa overshoot. JANGAN `transition-all` atau efek kartu/tombol terangkat.
+- **z-index:** token berurutan: `content` < `sticky` < `sidebar-overlay` < `popover` < `dialog` < `toast`.
+
+## 3. Tata letak jendela
+- Struktur: **sidebar source list** (kiri) → **kolom konten** → inspector kanan opsional; **toolbar terpadu** per halaman (toggle sidebar, judul, aksi utama di kanan).
+- Chat memakai tiga kolom (sidebar aplikasi, riwayat percakapan, percakapan), pola Mail/Notes.
+- Ukuran jendela minimum **720 × 500**. Di bawah ~900px sidebar menjadi overlay; konten tidak boleh menggulir horizontal pada halaman.
+- Mica (`backgroundMaterial:'mica'`) pada sidebar di Windows 11 bersifat **opsional** (irisan 14.3-e) dengan cadangan warna solid `surface`; Windows 10 tetap solid.
+- HIG: [Windows](https://developer.apple.com/design/human-interface-guidelines/windows), [Sidebars](https://developer.apple.com/design/human-interface-guidelines/sidebars), [Toolbars](https://developer.apple.com/design/human-interface-guidelines/toolbars).
+
+### 3.1 Peta informasi
+- **Sidebar:** Chat, Inbox (dengan badge), Knowledge, Tasks; **Settings** di bagian bawah. `Ctrl+1…4` mengikuti urutan Chat, Inbox, Knowledge, Tasks.
+- **Knowledge dan Tasks:** segmented control di toolbar, bukan tab bergaris bawah.
+- **Settings** (daftar pane di kiri, gaya System Settings), urutan final:
+
+| # | Pane | Isi | Datang di |
+|---|---|---|---|
+| 1 | General | pengaturan umum | ada |
+| 2 | Appearance | tema System/Light/Dark, ukuran teks baca | 14.1 |
+| 3 | Models & keys | provider, kunci API, pool kunci | ada; pool 15.3 |
+| 4 | Usage | token, biaya, cache, kuota pembelajaran | 15.3 |
+| 5 | Personal | About me, Persona | 15.4 |
+| 6 | Approvals & safety | aturan persetujuan, smart approval | ada; 15.1 |
+| 7 | Access | folder diizinkan, MCP | ada |
+| 8 | Automation | jadwal, webhook, proactive check | ada; 15.5 |
+| 9 | Browser & vault | browser asli, brankas | 15.7 |
+| 10 | Plugins & skills | plugin dan skill | ada |
+| 11 | Remote | Telegram, Tailscale | ada |
+| 12 | Developer | server MCP, `execute_code` | ada; 15.8 |
+| 13 | Desktop | autostart, tray, pembaruan | ada |
+| 14 | Data | backup, retensi | ada |
+| 15 | Diagnostics | diagnostik | ada |
+
+Pane yang belum punya isi **tidak dibuat** sebelum sub-fasenya; peta ini hanya menjaga urutan dan pengelompokan tidak berubah.
+
+## 4. Komponen
+- **Tombol:** `primary` (isi `primary`, putih), `secondary`, `plain`, `destructive`. WAJIB: paling banyak **satu** primary per tampilan. Bawaan `type="button"`; disabled = opasitas 40%; ada state `active:`.
+- **Pilihan:** segmented control untuk 2–5 pilihan setara pada satu tampilan; tab hanya bila isi tiap tab berbeda jenis dan banyak. Toggle untuk pengaturan yang langsung berlaku; checkbox untuk pilihan yang dikirim bersama form.
+- **Lapisan:** popover untuk aksi ringan terikat pada pemicunya; sheet/dialog untuk keputusan yang memblokir; inspector untuk detail berdampingan. JANGAN dialog bersarang.
+- **Menu:** menu (DropdownMenu, navigasi panah) untuk daftar aksi; context menu untuk aksi pada objek. JANGAN menu buatan sendiri.
+- **Kartu:** satu `Card` (`kit.tsx`); JANGAN bingkai dalam di dalam kartu.
+- **Daftar/tabel:** baris dengan hover `surface-2`, seleksi memakai `accent` pada latar lembut, separator `border`.
+- **Form:** label di atas kontrol (satu kolom) atau di kiri pada panel Settings; penjajaran konsisten; pesan bantu di bawah kontrol.
+- Tombol berikon wajib `aria-label`; kontrol toolbar memakai `ToolbarButton`/`IconButton`, bukan `<button>` mentah di luar `components/ui`.
+- HIG: [Buttons](https://developer.apple.com/design/human-interface-guidelines/buttons), [Segmented controls](https://developer.apple.com/design/human-interface-guidelines/segmented-controls), [Popovers](https://developer.apple.com/design/human-interface-guidelines/popovers), [Sheets](https://developer.apple.com/design/human-interface-guidelines/sheets), [Alerts](https://developer.apple.com/design/human-interface-guidelines/alerts), [Context menus](https://developer.apple.com/design/human-interface-guidelines/context-menus), [Components](https://developer.apple.com/design/human-interface-guidelines/components).
+
+## 5. Menu dan keyboard
+- **Struktur menu baku** (`apps/desktop/src/app-menu.mjs` *(baru)*, berbasis `role`): File (New Chat `Ctrl+N`, Settings `Ctrl+,`, Close Window), Edit (role baku), View (Toggle Sidebar `Ctrl+\`, zoom, Full Screen; DevTools hanya bila `!app.isPackaged`), Window, Help (About Works, Check for Updates).
+- WAJIB: setiap perintah menu punya padanan di UI, dan sebaliknya.
+- Shortcut baru: ikuti konvensi (`Ctrl` untuk perintah, `Ctrl+Shift` untuk varian, tidak menimpa shortcut sistem/teks), daftarkan di registry (14.4-d), tulis di tabel di bawah. Tampilan lewat `formatShortcut()` tunggal ("Ctrl+Shift+N"); JANGAN "Mod+".
+
+| Shortcut | Aksi | Cakupan |
+|---|---|---|
+| `Ctrl+N` | New chat | global |
+| `Ctrl+,` | Buka Settings | global |
+| `Ctrl+1` … `Ctrl+4` | Chat, Inbox, Knowledge, Tasks | global |
+| `Ctrl+\` | Toggle sidebar | global |
+| `Ctrl+K` | Cari percakapan (sudah ada di `routes/chat.tsx`) | Chat |
+| `Ctrl+Shift+O` | New chat (sudah ada; `Ctrl+N` menjadi shortcut utama, `Ctrl+Shift+O` boleh dipertahankan sebagai alias) | Chat |
+| `Ctrl+Shift+A` | Buka arsip percakapan (sudah ada) | Chat |
+| `/` | Fokus ke composer (sudah ada) | Chat |
+| `Ctrl+/` | Bantuan shortcut (sudah ada; dialog pindah ke `__root.tsx` di 14.4-d) | global |
+| `Esc` | Hentikan respons / tutup popover dan dialog | lapisan teratas |
+
+Baris bertanda "sudah ada" diambil dari `useShortcut(...)` di `apps/ui/src` per 2026-10-23. 14.4-d menyatukannya di satu registry dan memperbaiki tabel ini bila kode berbeda (catat di §11).
+- HIG: [Menus](https://developer.apple.com/design/human-interface-guidelines/menus), [Keyboards](https://developer.apple.com/design/human-interface-guidelines/keyboards).
+
+## 6. Interaksi dan feedback
+- **State:** setiap kontrol punya hover, pressed (`active:`), focus (cincin `accent`), disabled, selected. JANGAN `outline-none` tanpa pengganti cincin fokus.
+- **Loading:** `Spinner` (`role="status"`); JANGAN teks "Loading…" polos. Tampilan dengan daftar memakai skeleton bila memuat > 300 ms.
+- **Empty state:** `EmptyState` = ikon + satu kalimat + satu aksi. JANGAN teks putus-putus.
+- **Error:** pesan menjelaskan apa yang terjadi dan apa yang bisa dilakukan; bukan kode mentah.
+- **Konfirmasi destruktif:** judul berupa pertanyaan spesifik ("Remove API key?"), tombol berupa kata kerja spesifik ("Remove"), default fokus ke Cancel. Utamakan **undo** dibanding konfirmasi bila operasinya bisa dibatalkan.
+- HIG: [Alerts](https://developer.apple.com/design/human-interface-guidelines/alerts), [Feedback](https://developer.apple.com/design/human-interface-guidelines/feedback).
+
+## 7. Ikon dan gambar
+- Lucide menggantikan SF Symbols. Ukuran mengikuti teks: **16** (toolbar/tombol), **14** (teks kecil), **20** (judul). `svg.lucide { stroke-width: 1.75 }`.
+- Ikon dekoratif `aria-hidden`; ikon yang berfungsi sebagai tombol punya label.
+- Ikon aplikasi: master SVG 1024, turunan `.ico` 16–256 dan PNG tray 16/32 khusus; pilihan ikon adalah keputusan pemilik (D7).
+- HIG: [App icons](https://developer.apple.com/design/human-interface-guidelines/app-icons), [SF Symbols](https://developer.apple.com/design/human-interface-guidelines/sf-symbols).
+
+## 8. Aksesibilitas
+- Kontras sesuai §2.2; target sentuh/klik ≥ 24 × 24 px (disarankan 32).
+- Fokus terlihat dan urutannya logis; dialog dan layar penuh memakai focus trap (`hooks/use-modal-panel-focus.ts`); `Esc` menutup.
+- Setiap kontrol punya nama aksesibel (label, `aria-label`, atau `useId` + `htmlFor`).
+- `prefers-reduced-motion`: motion dikurangi menjadi perubahan opasitas atau tanpa animasi. Mode kontras tinggi OS tidak boleh merusak batas kontrol.
+- HIG: [Accessibility](https://developer.apple.com/design/human-interface-guidelines/accessibility).
+
+## 9. Copy
+- **Teks UI bahasa Inggris** (keputusan pemilik 2026-10-20); pesan galat backend boleh tetap seperti sekarang.
+- Sentence case untuk label dan judul ("New chat", bukan "New Chat" pada label biasa); judul menu mengikuti konvensi menu Windows/macOS.
+- Elipsis "…" pada perintah yang membuka input lanjutan ("Rename…").
+- Kata kerja spesifik pada tombol ("Remove", "Save", bukan "OK"/"Yes").
+- JANGAN string Indonesia yang tampil ke pengguna; test pemindai (14.5-d) menjaganya.
+
+## 10. Checklist review (jawab ya/tidak di setiap PR UI)
+1. Hanya token §2 yang dipakai (tanpa hex, `text-[Npx]`, `rounded-[`, palet mentah, `transition-all`)?
+2. Tampilan benar di **light dan dark** (screenshot kedua tema)?
+3. Teks yang harus dibaca lolos 4.5:1 (§2.2)?
+4. Paling banyak satu tombol primary per tampilan?
+5. Semua kontrol berikon punya nama aksesibel, dan fokus terlihat?
+6. Semua state ada (hover, active, focus, disabled, loading, empty, error)?
+7. Konfirmasi destruktif memakai judul pertanyaan, tombol kata kerja, default Cancel?
+8. Semua teks bahasa Inggris, sentence case, elipsis tepat?
+9. Setiap perintah baru punya shortcut yang terdaftar (bila perlu) dan padanan menu?
+10. Berfungsi pada lebar 720, 1280, 1920 tanpa scroll horizontal halaman?
+11. Motion memakai token 150/250 ms dan menghormati reduced motion?
+12. Memakai komponen bersama (`Button`, `IconButton`, `ToolbarButton`, `Card`, `EmptyState`, `Spinner`, `ConfirmDialog`) bukan `<button>` mentah?
+13. Kasus tak tercakup aturan dicatat di §11?
+14. `npm run typecheck`, `lint`, dan `test` di `@works/ui` hijau (termasuk `design-tokens.test.ts`)?
+
+**Penegakan otomatis:** ESLint `no-restricted-syntax` di `apps/ui` (dinyalakan bertahap: 14.1-f warna palet mentah dan `text-[Npx]` jadi error, `rounded-[` dan `transition-all` warn; 14.2-f `rounded-[` jadi error, `<button>` di luar `components/ui` warn; 14.5-e `transition-all` jadi error) dan `design-tokens.test.ts`.
+
+**Cara preview UI dengan data:** diisi di 13.2-g (cara UI dev server menemukan backend, konfigurasi `.claude/launch.json`).
+
+**Alat bantu audit:** skill `vectorlab-ux-skills:ux-audit`, `a11y-enforcer:a11y-check`, `a11y-enforcer:contrast`.
+
+## 11. Keputusan
+| Tanggal | Kasus | Aturan HIG / dasar | Alasan |
+|---|---|---|---|
+| 2026-10-20 | Teks UI bahasa Inggris | Keputusan pemilik | Sudah tercatat di `docs/PLAN.md` |
+| 2026-10-23 | Arah desain Apple HIG desktop, aksen systemBlue, Windows saja, Inter dan Lucide | Keputusan pemilik | Pengecualian sah §Sumber kebenaran |
+| 2026-10-23 | Isi tombol primary, teks tautan, dan teks status memakai varian lebih gelap/terang (§2.2) | WCAG 2.x 1.4.3 (4.5:1); HIG Accessibility | Nilai sistem Apple gagal 4.5:1 untuk teks (hitung di §2.2). Aksen `#007aff`/`#0a84ff` tetap dipakai untuk fokus, seleksi, dan ikon. Perlu ditinjau pemilik di PR 13.2 karena menyentuh tampilan aksen |
+| 2026-10-23 | Latar tingkat 3 light `#e5e5ea`; token `surface-2` | Palet sistem Apple (systemGray5) | Lampiran desain hanya menetapkan tingkat 1–2 untuk light |
+| 2026-10-23 | Mica bersifat opsional | Konvensi platform Windows | Tidak semua mesin Windows 11 mendukung; harus punya cadangan solid |
+
+## Tautan HIG (14 area audit, semua halaman diperiksa ada pada 2026-10-23)
+| # | Area | Tautan |
+|---|---|---|
+| 1 | Struktur dan hierarki macOS | https://developer.apple.com/design/human-interface-guidelines/designing-for-macos |
+| 2 | Menu | https://developer.apple.com/design/human-interface-guidelines/menus |
+| 3 | Jendela | https://developer.apple.com/design/human-interface-guidelines/windows |
+| 4 | Sidebar | https://developer.apple.com/design/human-interface-guidelines/sidebars |
+| 5 | Toolbar | https://developer.apple.com/design/human-interface-guidelines/toolbars |
+| 6 | Keyboard | https://developer.apple.com/design/human-interface-guidelines/keyboards |
+| 7 | Dark Mode | https://developer.apple.com/design/human-interface-guidelines/dark-mode |
+| 8 | Warna | https://developer.apple.com/design/human-interface-guidelines/color |
+| 9 | Tipografi | https://developer.apple.com/design/human-interface-guidelines/typography |
+| 10 | Ikon aplikasi | https://developer.apple.com/design/human-interface-guidelines/app-icons |
+| 11 | Ikon antarmuka (SF Symbols → Lucide) | https://developer.apple.com/design/human-interface-guidelines/sf-symbols |
+| 12 | Aksesibilitas | https://developer.apple.com/design/human-interface-guidelines/accessibility |
+| 13 | Komponen | https://developer.apple.com/design/human-interface-guidelines/components |
+| 14 | App Store (belum relevan, lihat audit A0) | https://developer.apple.com/app-store/review/guidelines/ |
+
+Halaman yang dirujuk di §4–§6 (juga diperiksa ada): `buttons`, `segmented-controls`, `popovers`, `sheets`, `alerts`, `context-menus`, `feedback`, dengan jalur yang sama di `human-interface-guidelines/`.
