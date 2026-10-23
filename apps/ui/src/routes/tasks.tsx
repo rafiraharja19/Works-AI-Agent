@@ -3,6 +3,7 @@ import { ActivityTab } from "@/components/tasks/activity-tab";
 import { JobsTab } from "@/components/tasks/jobs-tab";
 import { AuditTab, NotificationsTab } from "@/components/tasks/log-tabs";
 import { RemindersTab } from "@/components/tasks/reminders-tab";
+import { AppToolbar } from "@/components/app-toolbar";
 import { cn } from "@/lib/utils";
 
 const TABS = [
@@ -30,6 +31,7 @@ function TasksPage() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
+      <AppToolbar title="Tasks" />
       <nav aria-label="Task sections" className="shrink-0 overflow-x-auto border-b border-border px-2 sm:px-4">
         <ul className="flex min-w-max gap-1">
           {TABS.map((item) => (

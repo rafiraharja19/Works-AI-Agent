@@ -45,9 +45,9 @@ export function ChatLandingState() {
 
   return (
     <div className="flex w-full max-w-3xl flex-col items-center justify-center gap-6 px-3 py-12 text-center sm:px-6 sm:py-16">
-      <h1 className="font-display text-2xl font-bold text-foreground sm:text-3xl">
+      <h2 className="font-display text-2xl font-bold text-foreground sm:text-3xl">
         {t("bot.landingGreetingNeutral")}
-      </h1>
+      </h2>
 
       <ChatComposer
         variant="landing"

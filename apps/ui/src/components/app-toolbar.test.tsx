@@ -1,0 +1,151 @@
+// @vitest-environment jsdom
+import { readFileSync } from "node:fs";
+import { URL as NodeURL } from "node:url";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { AppSidebar } from "@/components/app-sidebar";
+import { AppToolbar } from "@/components/app-toolbar";
+import { AppShellProvider, SIDEBAR_COLLAPSED_KEY, useAppShell } from "@/lib/app-shell";
+import { renderWithApp } from "@/test/render";
+
+function stubViewport(wide: boolean) {
+  const listeners = new Set<() => void>();
+  let isWide = wide;
+  Object.defineProperty(window, "matchMedia", {
+    configurable: true,
+    value: (query: string) => ({
+      get matches() {
+        return query.includes("768") ? isWide : false;
+      },
+      media: query,
+      addEventListener: (_: string, fn: () => void) => void listeners.add(fn),
+      removeEventListener: (_: string, fn: () => void) => void listeners.delete(fn),
+    }),
+  });
+  return {
+    resize(next: boolean) {
+      isWide = next;
+      for (const fn of [...listeners]) fn();
+    },
+  };
+}
+
+function ShellProbe() {
+  const shell = useAppShell();
+  return (
+    <p data-testid="probe">
+      {String(shell.sidebarVisible)}|{String(shell.overlayOpen)}
+    </p>
+  );
+}
+
+beforeEach(() => window.localStorage.clear());
+afterEach(cleanup);
+
+describe("AppToolbar", () => {
+  it("shows the page title as the page heading with a sidebar toggle and an actions slot", () => {
+    stubViewport(true);
+    render(
+      <AppShellProvider>
+        <AppToolbar title="Inbox" actions={<button type="button">Refresh</button>} />
+      </AppShellProvider>,
+    );
+    expect(screen.getByRole("heading", { level: 1, name: "Inbox" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Toggle sidebar" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Refresh" })).toBeTruthy();
+  });
+
+  it("toggle is wired to the shell: collapses and expands the docked sidebar on wide screens and persists it", () => {
+    stubViewport(true);
+    render(
+      <AppShellProvider>
+        <AppToolbar title="Chat" />
+        <ShellProbe />
+      </AppShellProvider>,
+    );
+    const toggle = screen.getByRole("button", { name: "Toggle sidebar" });
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByTestId("probe").textContent).toBe("true|false");
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.getByTestId("probe").textContent).toBe("false|false");
+    expect(window.localStorage.getItem(SIDEBAR_COLLAPSED_KEY)).toBe("1");
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    expect(window.localStorage.getItem(SIDEBAR_COLLAPSED_KEY)).toBe("0");
+  });
+
+  it("restores the collapsed state after a restart", () => {
+    stubViewport(true);
+    window.localStorage.setItem(SIDEBAR_COLLAPSED_KEY, "1");
+    render(
+      <AppShellProvider>
+        <ShellProbe />
+      </AppShellProvider>,
+    );
+    expect(screen.getByTestId("probe").textContent).toBe("false|false");
+  });
+
+  it("on narrow screens the toggle opens the overlay instead, and leaves the docked preference alone", () => {
+    stubViewport(false);
+    render(
+      <AppShellProvider>
+        <AppToolbar title="Chat" />
+        <ShellProbe />
+      </AppShellProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Toggle sidebar" }));
+    expect(screen.getByTestId("probe").textContent).toBe("true|true");
+    expect(window.localStorage.getItem(SIDEBAR_COLLAPSED_KEY)).toBeNull();
+  });
+
+  it("closes the overlay when the screen becomes wide", () => {
+    const viewport = stubViewport(false);
+    render(
+      <AppShellProvider>
+        <AppToolbar title="Chat" />
+        <ShellProbe />
+      </AppShellProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Toggle sidebar" }));
+    expect(screen.getByTestId("probe").textContent).toBe("true|true");
+    act(() => viewport.resize(true));
+    expect(screen.getByTestId("probe").textContent).toBe("true|false");
+  });
+});
+
+describe("AppSidebar collapsed", () => {
+  it("is not shown when collapsed on wide screens", async () => {
+    stubViewport(true);
+    renderWithApp(<AppSidebar pending={0} showSettings collapsed overlayOpen={false} onOverlayClose={vi.fn()} />, "/chat");
+    const aside = (await screen.findAllByRole("navigation", { hidden: true }))[0]!.closest("aside")!;
+    expect(aside.className).not.toContain("md:flex");
+    expect(aside.className).toContain("hidden");
+  });
+});
+
+describe("every page uses the toolbar", () => {
+  const read = (path: string) => readFileSync(new NodeURL(`../${path}`, import.meta.url), "utf8");
+
+  for (const file of ["routes/chat.tsx", "routes/knowledge.tsx", "routes/tasks.tsx", "routes/settings.tsx", "routes/pair.tsx", "components/inbox-page.tsx", "components/setup-page.tsx"]) {
+    it(`${file} renders AppToolbar and no second h1`, () => {
+      const source = read(file);
+      expect(source).toContain("<AppToolbar");
+      expect(source).not.toContain('<h1 className="font-display');
+    });
+  }
+
+  it("AppToolbar is the only place that renders an <h1>", () => {
+    const files = import.meta.glob("/src/**/*.tsx", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
+    const offenders = Object.entries(files)
+      .filter(([path, text]) => !path.endsWith(".test.tsx") && !path.endsWith("/components/app-toolbar.tsx") && /<h1[\s>]/.test(text))
+      .map(([path]) => path);
+    expect(offenders).toEqual([]);
+  });
+
+  it("the root layout no longer has its own narrow-screen top bar", () => {
+    const root = read("routes/__root.tsx");
+    expect(root).toContain("AppShellProvider");
+    expect(root).not.toContain("Open navigation");
+  });
+});

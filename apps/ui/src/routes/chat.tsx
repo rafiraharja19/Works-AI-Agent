@@ -12,6 +12,7 @@ import { ChatExplainGutter } from "@/components/chat-explain-gutter";
 import { ChatSideChatHost } from "@/components/chat-side-chat";
 import { useOpenSideChat } from "@/hooks/use-open-side-chat";
 import { toast } from "sonner";
+import { AppToolbar } from "@/components/app-toolbar";
 import { ChatDropZone } from "@/components/chat-dropzone";
 import { ChatLandingState } from "@/components/chat-landing-state";
 import { ChatHistorySidebar } from "@/components/chat-history-sidebar";
@@ -626,7 +627,9 @@ function BotPage() {
   return (
     <>
       <ChatArchiveDialog open={archiveOpen} onOpenChange={setArchiveOpen} />
-      <ChatDropZone className={`relative h-full w-full overflow-hidden bg-background flex flex-col ${!historyPanelVisible ? "pl-12" : ""}`}>
+      <div className="flex h-full min-h-0 w-full flex-col">
+      <AppToolbar title="Chat" />
+      <ChatDropZone className={`relative min-h-0 w-full flex-1 overflow-hidden bg-background flex flex-col ${!historyPanelVisible ? "pl-12" : ""}`}>
         <SetupBanner />
         {!historyPanelVisible && (
           <div
@@ -971,6 +974,7 @@ function BotPage() {
           </>
         )}
       </ChatDropZone>
+      </div>
       <ChatHistorySearchModal open={searchModalOpen} onOpenChange={setSearchModalOpen} />
       <ShortcutHelpDialog open={shortcutHelpOpen} onOpenChange={setShortcutHelpOpen} />
     </>

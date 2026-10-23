@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { ApiError, apiUrl, saveConnection } from "@/lib/api";
+import { AppToolbar } from "@/components/app-toolbar";
 
 export const Route = createFileRoute("/pair")({
   validateSearch: (search: Record<string, unknown>): { code?: string } => ({ code: typeof search.code === "string" ? search.code : undefined }),
@@ -37,11 +38,13 @@ function PairPage() {
   }, [code, navigate]);
 
   return (
+    <div className="flex min-h-0 flex-1 flex-col">
+    <AppToolbar title="Pair this device" />
     <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-3 px-4 py-10 text-center">
-      <h1 className="font-display text-2xl">Pair this device</h1>
       {state === "working" ? <p className="text-muted-foreground">Connecting…</p> : null}
       {state === "missing" ? <p className="text-muted-foreground">Open the pairing link or scan the QR code shown in Works on your computer (Settings &gt; Remote).</p> : null}
       {state === "failed" ? <p role="alert" className="text-destructive-text">This code was not accepted. It may have expired or been used. Create a new one on your computer and try again.</p> : null}
+    </div>
     </div>
   );
 }

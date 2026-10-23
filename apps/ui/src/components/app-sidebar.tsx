@@ -15,6 +15,8 @@ type AppSidebarProps = {
   pending: number;
   /** Settings tidak ditampilkan di browser jarak jauh. */
   showSettings: boolean;
+  /** Dilipat pengguna: sidebar menempel disembunyikan (layar lebar). */
+  collapsed?: boolean;
   overlayOpen: boolean;
   onOverlayClose: () => void;
 };
@@ -94,10 +96,10 @@ function SidebarOverlay({ pending, showSettings, onClose }: { pending: number; s
   );
 }
 
-export function AppSidebar({ pending, showSettings, overlayOpen, onOverlayClose }: AppSidebarProps) {
+export function AppSidebar({ pending, showSettings, collapsed = false, overlayOpen, onOverlayClose }: AppSidebarProps) {
   return (
     <>
-      <aside className="hidden w-52 shrink-0 flex-col border-r border-border bg-surface md:flex">
+      <aside className={cn("hidden w-52 shrink-0 flex-col border-r border-border bg-surface", !collapsed && "md:flex")}>
         <div className="px-4 pb-1 pt-3 text-headline">Works</div>
         <NavContent pending={pending} showSettings={showSettings} />
       </aside>

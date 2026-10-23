@@ -9,6 +9,7 @@ import { PluginsSection } from "@/components/settings/plugins-section";
 import { ProvidersSection } from "@/components/settings/providers-section";
 import { RemoteSection } from "@/components/settings/remote-section";
 import { SubagentsSection } from "@/components/settings/subagents-section";
+import { AppToolbar } from "@/components/app-toolbar";
 import { cn } from "@/lib/utils";
 
 const SECTIONS = [
@@ -43,6 +44,7 @@ function SettingsPage() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
+      <AppToolbar title="Settings" />
       <nav aria-label="Settings sections" className="shrink-0 overflow-x-auto border-b border-border px-2 sm:px-4">
         <ul className="flex min-w-max gap-1">
           {sections.map((item) => (
