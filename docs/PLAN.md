@@ -4,7 +4,8 @@ Satu-satunya sumber **status dan tugas**. Alasan keputusan dan arsitektur ada di
 
 ## Aturan kerja
 - Satu fakta di satu tempat; dokumen lain cukup menautkan. Status hanya di tabel di bawah.
-- Satu fase = satu branch `fase-N-slug`, commit per modul. Push dan merge hanya dengan izin pemilik.
+- Satu fase = satu branch `fase-N-slug`, commit per modul. Push dan merge hanya dengan izin pemilik. **Fase 13–17:** satu sub-fase = satu branch `fase-N-M-slug` dan satu PR, satu irisan = satu commit. Setelah PR 13.2 di-merge, Sonnet boleh push cabang fitur, membuka PR, dan merge (merge commit, bukan squash) setelah CI hijau dan audit sub-fase lulus, kecuali di titik BERHENTI (§0.5). Push langsung ke `main`, force push, dan hapus tag tetap dilarang (keputusan D2).
+- UI dan desain: ikuti `docs/design/apple-design.md` *(baru)*.
 - Mulai tiap fase dengan **Audit** miliknya (baca-saja, hasilnya dicatat di commit/PR), lalu **Isi**. Jangan mengerjakan yang ada di **Tidak termasuk**.
 - Baca hanya dokumen di baris **Baca** fase itu.
 - Nama yang belum ada di repo ditandai *(baru)*. Path lain di dokumen ini ada di repo.
@@ -33,6 +34,11 @@ Satu-satunya sumber **status dan tugas**. Alasan keputusan dan arsitektur ada di
 | 9 | Selesai 9.0–9.7; 9.8 dilewati atas keputusan pemilik 2026-10-21 (agent tidak mengubah kode inti; pembaruan inti tetap lewat commit manusia). `live_fixer.py` dijalankan pemilik dengan token nyata: SEMUA LULUS (kandidat berbug diperbaiki fixer, lolos pipeline penuh pada versi 2, `fix_rounds` = 1, belum aktif sebelum persetujuan, pemakaian tercatat) | Pengawasan | Supervisor, pengembangan mandiri | 8 | [design/self-improvement.md](design/self-improvement.md) bagian 9 dan 10 |
 | 10 | Selesai (uji nyata dengan bot Telegram dan tailnet sungguhan menyusul) | Permukaan | Telegram dan Tailscale | 8 | Lihat 10 |
 | 11 | Selesai | Permukaan | Plugin sebagai paket | 7 | Lihat 11 |
+| 13 | Berjalan (13.1 selesai, tag `v1.1.3`; 13.2 dokumen) | Fondasi | CI hijau, dokumen rencana dan aturan desain | 12 | Lihat Fase 13–17 §4 |
+| 14 | Belum | Permukaan | UI Apple: token, komponen, struktur, platform, a11y (rilis 1.2.0) | 13 | Lihat Fase 13–17 §5 |
+| 15 | Belum | Kemampuan | Kesetaraan OpenClaw/Hermes (rilis 1.3.0, 1.4.0, 1.5.0) | 14 | Lihat Fase 13–17 §6 |
+| 16 | Belum | Penutup | Uji kapabilitas sekali, setelah 1.5.0 | 15 | Lihat Fase 13–17 §7.1 |
+| 17 | Belum | Kemampuan | Item besar, masing-masing dengan ADR dan persetujuan | 16 | Lihat Fase 13–17 §7.3 |
 | 12 | **Selesai** (12.0–12.7, tag `v1.0`; sisa: uji pemilik B1–B12) | Penutup | Uji nyata dan siap pakai: pengaman data, kebersihan, CI, uji nyata, keamanan, bahasa pesan, Telegram, alur UI, rilis | 11 | Lihat Fase 12 |
 
 Urutan: dasar (data, kunci) → inti (provider, runtime) → kemampuan → permukaan (UI, kanal). Run Manager (3) sebelum tool (4) agar perintah shell tidak putus saat klien putus; UI (8) setelah API stabil agar tidak dikerjakan dua kali. Konsekuensi: belum ada UI yang bisa dipakai sampai Fase 8; fase 2–7 diuji lewat test API dan klien uji CLI.
@@ -250,3 +256,420 @@ Hasil audit menyeluruh 2026-10-22 (backend, UI/alur, desktop/uji/rilis). Semua k
 **Rilis 1.1.1-1.1.3 (2026-10-22/23):** sumber pembaruan bawaan di domain pemilik (`updates.test48957390457093.sbs`, R2); 1.1.0/1.1.1 punya bug (installer tidak pernah dipasang), diperbaiki di 1.1.2 dan DIBUKTIKAN pemilik lewat pembaruan nyata 1.1.2 -> 1.1.3 (dialog, kemajuan unduhan, pasang senyap, Works menyala lagi).
 **Rilis 1.1.0 (2026-10-22):** `docs/releases/1.1.0.md`; installer tidak ditandatangani; diunggah ke R2 `works-updates` (verifikasi unggahan lulus). Sumber pembaruan di `r2.dev` tidak terjangkau dari jaringan Telkomsel pemilik: perlu domain sendiri (lihat `docs/updates.md`).
 **Masih ditunda (butuh keputusan pemilik):** tanda tangan kode (butuh sertifikat); unggah file Gemini/gambar/TTS netral (tanpa provider kedua tidak ada gunanya); temuan uji nyata yang dinilai fitur baru.
+
+## Fase 13–17: Rencana induk
+Rencana ini menggantikan dua rencana terpisah (kesetaraan dengan OpenClaw/Hermes dan audit UI/UX Apple HIG). Urutan: **13 Fondasi → 14 UI Apple → 15 Kesetaraan → 16 Uji kapabilitas → 17 Item besar**. Satu sesi = satu irisan; satu PR = satu sub-fase; aturan di §0 mengikat.
+Path yang belum ada ditandai *(baru)* di tabel irisannya. Dibuat di 13.2: `docs/design/audit-ui-ux-apple.md`, `docs/design/apple-design.md`, `docs/design/parity.md`, `docs/uji-kapabilitas.md`, `apps/ui/CLAUDE.md`, `AGENTS.md` *(baru semua)*; sampai 13.2 merge, rujukan ke berkas itu dibaca dari rencana induk di luar repo.
+
+## §0. Cara memakai Fase 13–17 (wajib dibaca sebelum setiap sesi)
+
+### 0.1 Satuan kerja
+| Satuan | Arti | Wadah git | Gerbang |
+|---|---|---|---|
+| **Fase** | Kelompok besar (13–17) | — | Gerbang fase (§7) |
+| **Sub-fase** | Contoh `14.1`, `15.3` | Satu cabang `fase-N-M-slug` dari `main`, satu PR | Audit sub-fase + CI hijau |
+| **Irisan** | Contoh `14.1-b`, `15.1-d` | Satu commit (boleh 2–3 bila besar, tapi satu tujuan) | Gerbang lokal (§0.3) |
+
+Satu sesi Sonnet = **satu irisan** (atau beberapa irisan kecil berurutan dalam sub-fase yang sama). Jangan melompat ke sub-fase lain.
+
+### 0.2 Siklus satu irisan (urutan tetap, jangan dilewati)
+1. **Baca** hanya berkas di kolom "Baca" irisan itu, ditambah `docs/design/apple-design.md` bila irisan menyentuh UI.
+2. **Audit mini (baca-saja, ≤15 menit):** cocokkan setiap `file:line` dan asumsi di irisan dengan kode sekarang.
+   - Cocok → lanjut.
+   - Bergeser (nomor baris berubah, nama berganti) → lanjut, catat di pesan commit bagian `Audit:`.
+   - Asumsi salah sehingga cakupan berubah → **BERHENTI** (§0.5).
+3. **Tulis test/kasus dulu:**
+   - Fase 15: tambah kasus ke `docs/uji-kapabilitas.md` (ID, langkah, hasil terukur, [C]/[P], asal irisan).
+   - Semua fase: tulis test otomatis yang gagal dulu bila memungkinkan.
+4. **Implementasi** hanya isi irisan. Pakai ulang modul di §0.6.
+5. **Gerbang lokal** (§0.3) → semua hijau.
+6. **Dokumen ikut berubah** di commit yang sama (§0.4).
+7. **Commit:** `git -c user.name="RAFI RAHARJA" commit` dengan format:
+   ```
+   <sub-fase>-<huruf>: <ringkasan>        contoh: 15.1-d: checkpoint berkas sebelum tulis
+
+   Audit: <temuan audit mini atau "cocok">
+   Uji: <test/kasus yang ditambah>
+   Co-Authored-By: ...
+   ```
+8. Centang irisan di tabel status (§8).
+
+**Akhir sub-fase:** audit sub-fase (§0.7) → perbaikan → PR → CI hijau → merge (sesuai keputusan D2) → hapus cabang lokal.
+
+### 0.3 Gerbang lokal (jalankan sesuai yang disentuh)
+| Disentuh | Perintah | Syarat |
+|---|---|---|
+| `services/agent` | `cd services/agent && .venv/Scripts/python.exe run_offline_tests.py` (dengan `NO_PROXY=127.0.0.1,localhost`) | 0 gagal |
+| `apps/ui` | `npm run typecheck -w @works/ui && npm run lint -w @works/ui && npm run test -w @works/ui` | 0 galat, 0 gagal |
+| `apps/desktop` | `npm test -w @works/desktop` | 0 gagal |
+| Akhir sub-fase | `npm run test:all` dari root | hijau (sama dengan CI) |
+| UI terlihat berubah | Preview `works-ui-dev` + screenshot light & dark pada lebar 720/1280/1920 | lampirkan di PR |
+
+### 0.4 Dokumen yang wajib ikut berubah (dijaga `test_docs_sync.py` dan `test_route_inventory.py`)
+- Modul Python baru → `services/agent/docs/code-map.md`.
+- Rute API baru → `services/agent/docs/api-endpoints.md` + inventaris rute.
+- Variabel lingkungan baru → `services/agent/docs/environment.md`. **Utamakan pengaturan di DB/Settings**, bukan env baru.
+- Migrasi baru → `services/agent/docs/database.md`. Nomor berikutnya **0020**, diambil berurutan (sub-fase tidak paralel, jadi tidak bentrok).
+- Tool baru/berubah → `services/agent/docs/tools-and-permissions.md`.
+- Path yang belum ada di repo ditulis dengan tanda *(baru)* di `docs/PLAN.md`.
+
+### 0.5 Aturan BERHENTI (tanya pemilik, jangan menebak)
+Berhenti dan tulis pertanyaan singkat bila:
+1. Butuh **kunci, akun, atau token** yang tidak ada di §3.
+2. Keputusan **identitas**: warna aksen, nama, ikon aplikasi, teks merek.
+3. **Menghapus fitur** yang sudah ada, atau melonggarkan keamanan.
+4. Asumsi plan salah sehingga **cakupan berubah** (lebih dari ±30% kerja irisan).
+5. Gerbang lokal masih merah setelah **2 kali** percobaan perbaikan yang berbeda.
+6. Titik berhenti terjadwal: 13.2 (tinjau dokumen), 14.4-e (ikon), akhir Fase 14 (persetujuan visual), 15.7 (tinjauan keamanan), setiap ADR Fase 17, setiap rilis (uji auto-update).
+7. Menyentuh `D:\VSCode\TaskuBuddyWebDevelopment` atau Supabase MCP: **dilarang**, tidak perlu ditanya.
+
+Di luar daftar itu: **putuskan sendiri** memakai `apple-design.md` (UI) atau aturan §0.6, lalu catat di bagian Keputusan dokumen terkait.
+
+### 0.6 Aturan anti-bias
+1. **Kerjakan hanya isi irisan.** Kolom "Tidak termasuk" mengikat. Temuan di luar cakupan dicatat di PR bagian "Temuan lain", tidak dikerjakan.
+2. **Jangan refactor** berkas yang tidak disebut, kecuali perlu agar irisan jalan (catat alasannya).
+3. **Pakai ulang, jangan duplikasi:**
+   - Kartu persetujuan `request_approval` (`tools_local.py`); eksekusi shell/Docker `executor.py`; batas folder `permissions.py`; penandaan untrusted `untrusted.py`; antrean & gerbang `supervisor/*`; role model `provider_router.py`; jadwal `scheduler.py`; Telegram `telegram_gateway.py`; plugin `plugin_store.py`; klien MCP `mcp_manager.py`; path berkas aman `blob_path`.
+   - UI: hanya komponen dan token dari Fase 14 (`Button`, `IconButton`, `ToolbarButton`, `Card`, `EmptyState`, `Spinner`, `ConfirmDialog`, segmented control).
+4. **Dependensi baru hanya yang ada di §3.3.** Butuh yang lain → BERHENTI.
+5. **Fitur berisiko mati bawaan** dan dinyalakan di Settings: smart approval, hooks, `execute_code`, browser asli + brankas, proactive check. Blocklist keras tidak bisa dimatikan. Semua aksi tulis/eksekusi tetap lewat kartu dan tercatat di audit.
+6. **Teks UI bahasa Inggris, sentence case.** Pesan galat backend boleh tetap seperti sekarang (keputusan 2026-10-20).
+7. **Angka dan batas** diambil dari §3.4. Jangan mengarang angka baru.
+8. Kriteria "selesai" adalah kolom **Selesai bila**, bukan perasaan "sudah cukup".
+
+### 0.7 Audit sub-fase (sebelum PR)
+1. `git diff main...HEAD --stat`: hanya berkas yang wajar untuk sub-fase itu.
+2. Skill `code-review` level `medium` pada cabang. Perbaiki temuan yang benar.
+3. Sub-fase keamanan (15.1, 15.5, 15.7, 15.8): tambah skill `securitymaxxing:diff`.
+4. Sub-fase UI (Fase 14, dan irisan Fase 15 yang punya UI): checklist `apple-design.md` §10 + skill `a11y-enforcer:a11y-check` pada komponen yang berubah.
+5. Tulis ringkasan audit di deskripsi PR: kasus katalog (kriteria terima), hasil gerbang, screenshot, temuan lain.
+
+
+## §2. Keputusan
+
+### 2.1 Sudah tercatat (tidak dibahas ulang)
+| Tanggal | Keputusan | Sumber |
+|---|---|---|
+| 2026-10-20 | Teks UI bahasa Inggris saja; pesan galat backend tetap | `docs/PLAN.md` |
+| 2026-10-23 | Arah desain Apple HIG desktop; aksen **systemBlue**; **Windows saja**; Inter menggantikan SF Pro, Lucide menggantikan SF Symbols | Plan UI |
+| 2026-10-23 | Item besar (computer use, wake word, worktree, kanban, panel terminal, `set_theme`) setelah uji kapabilitas | Plan kesetaraan |
+| 2026-10-23 | Fitur keamanan yang boleh: browser asli + brankas, smart approval, hooks skrip lokal, `execute_code` RPC | Plan kesetaraan |
+| 2026-10-23 | Tanpa Discord, Gmail/IMAP, profil terpisah | Plan kesetaraan |
+| 2026-10-23 | Pembelajaran latar **nyala** dengan kuota harian; rollback hanya berkas di folder diizinkan | Plan kesetaraan |
+| 2026-10-23 | Implementasi dulu, uji kapabilitas **sekali** setelahnya; kasus ditulis sebelum kode | Plan kesetaraan |
+
+### 2.2 Keputusan hasil diskusi
+
+**Diputuskan pemilik 2026-10-23 (D1–D4):**
+| ID | Keputusan |
+|---|---|
+| D1 | **UI dulu** (Fase 14), lalu kesetaraan (Fase 15) |
+| D2 | **Izin tetap:** Sonnet boleh push cabang fitur, buka PR, dan merge (merge commit, bukan squash) setelah CI hijau + audit sub-fase lulus, kecuali di titik berhenti §0.5. Berlaku setelah 13.2 merge; aturan di `CLAUDE.md` dan `docs/PLAN.md` diubah di 13.2-a/f. Push ke `main` langsung, force push, dan hapus tag tetap dilarang |
+| D3 | **Satu PR per sub-fase**, satu commit per irisan |
+| D4 | **1.2.0 = UI**; 1.3.0 = 15.1–15.3; 1.4.0 = 15.4–15.6; 1.5.0 = 15.7–15.8 |
+
+**Ditetapkan dengan bawaan (pemilik bisa mengubahnya saat meninjau PR 13.2; setelah merge dianggap final):**
+| ID | Keputusan bawaan | Alasan |
+|---|---|---|
+| D5 | Nomor fase: 13 Fondasi kerja, 14 UI Apple, 15 Kesetaraan, 16 Uji kapabilitas, 17 Item besar | Belum ada dokumen bernomor lama yang di-merge, jadi penomoran ulang tidak merusak apa pun |
+| D6 | Sentralisasi string ke `i18n.tsx` **tidak dikerjakan**; hanya teks Indonesia yang diterjemahkan | Lihat `docs/design/audit-ui-ux-apple.md` (area i18n) |
+| D7 | Ikon aplikasi: Claude membuat 2 opsi SVG di 14.4-e, pemilik memilih (pemilik boleh menjawab "tunda" → irisan dilewati) | Identitas = keputusan pemilik |
+| D8 | Semua angka di §3.4 dipakai apa adanya | Sekali putus, tidak ditanya lagi di tengah kerja |
+
+
+## §3. Pra-syarat (siapkan sebelum mulai)
+
+### 3.1 Lingkungan (dicek di 13.1, sebelum kode apa pun)
+| Item | Cara cek | Dipakai di |
+|---|---|---|
+| `services/agent/.venv` lengkap | `.venv/Scripts/python.exe -c "import sqlite_vec, mcp"` | Semua |
+| Node + `npm ci` root | `npm run test:all` hijau di `main` | Semua |
+| `gh` login ke `rafiraharja19/Works-AI-Agent` | `gh auth status` | Semua PR |
+| Docker Desktop (WSL2) jalan | `docker info` | 15.8, Fase 16 |
+| `npx wrangler login` (R2 `works-updates`) | `npx wrangler whoami` | Setiap rilis |
+| Toolchain installer | `npm run dist -w @works/desktop` sukses sekali | Setiap rilis |
+| Edge atau Chrome terpasang | path `msedge.exe` ada | 15.7 |
+| Plugin `plugins/playwright` bisa jalan | `live_plugin_playwright.py` lulus | 15.2, 15.7 |
+
+### 3.2 Kunci dan akun (pemilik; disimpan lewat Settings > Keys atau env, **tidak pernah** di repo/chat)
+| Kunci/akun | Nama env (skrip live) | Wajib sebelum | Catatan |
+|---|---|---|---|
+| Gemini | `GEMINI_API_KEY`, `GEMINI_MODEL` | 15.2 | Visi, audio/video, TTS, edit gambar |
+| Gemini kunci kedua (atau kunci kedua provider mana pun) | — | 15.3-e | Uji rotasi pool kunci |
+| Anthropic **atau** OpenRouter | `ANTHROPIC_API_KEY` / `OPENROUTER_API_KEY` *(baru; dicatat di `environment.md`)* | 15.3-b | Uji prompt caching `cache_control` |
+| Groq | `GROQ_API_KEY`, `GROQ_MODEL` | 15.3-e | Fallback / role `light` |
+| Tavily | `TAVILY_API_KEY` | Fase 16 | Riset web |
+| Bot Telegram + chat pemilik sudah dipasangkan | `TELEGRAM_BOT_TOKEN` | 15.6 | Uji voice/foto/dokumen |
+| Tailscale (tailnet aktif) | — | 15.5-e, Fase 16 | Webhook dari jarak jauh |
+| `CLAUDE_CODE_OAUTH_TOKEN` | `CLAUDE_CODE_OAUTH_TOKEN` | Fase 16 | Sudah dipakai `live_fixer.py` |
+| Folder uji `D:\WorksUji` | — | 15.1 | Folder diizinkan untuk uji berkas/rollback |
+| Server MCP OAuth nyata | — | Fase 16 (opsional) | — |
+
+Uji brankas 15.7 **tidak** butuh akun situs nyata: dipakai halaman login lokal di `127.0.0.1` yang dijalankan skrip uji.
+
+### 3.3 Dependensi tetap (hanya ini yang boleh ditambah)
+| Paket | Sisi | Irisan | Alasan |
+|---|---|---|---|
+| `@fontsource-variable/inter` | UI | 14.1-a | Inter self-host (OFL) |
+| `@fontsource-variable/jetbrains-mono` | UI | 14.1-a | Font kode self-host (OFL) |
+| `pypdf` (eksplisit di `requirements.txt`) | Backend | 15.2-c | Saat ini hanya transitif lewat `xhtml2pdf` |
+| `trafilatura` (cadangan: `readability-lxml`) | Backend | 15.2-c | Ekstraksi artikel HTML. Audit mini wajib cek wheel Python 3.14 dan ukuran bundel; bila gagal pakai cadangan |
+| `keyring` | Backend | 15.7-b | Windows Credential Manager |
+| — | — | — | Diff: `difflib` (stdlib). Server MCP: paket `mcp` yang sudah ada. CDP: plugin Playwright yang sudah ada |
+
+### 3.4 Parameter bawaan (dikonfirmasi sekali lewat D8; semua bisa diubah di Settings kecuali yang ditandai 🔒)
+| Parameter | Nilai bawaan | Irisan |
+|---|---|---|
+| Tema bawaan | System | 14.1-c |
+| Lebar/tinggi minimum jendela | 720 × 500 | 14.4-c |
+| Timeout kartu persetujuan | 10 menit → **tolak** | 15.1-f |
+| Blocklist keras | 🔒 tidak bisa dimatikan | 15.1-f |
+| Smart approval | Mati | 15.1-g |
+| `read_file` | bawaan 400 baris, maks 2.000 baris per panggilan | 15.1-a |
+| `search_files` | maks 200 hasil, maks 1 MB per berkas yang dipindai | 15.1-b |
+| Proses latar | maks 4 bersamaan, buffer output 1 MB per proses | 15.1-h |
+| Ringkas output shell | > 8.000 karakter → diringkas role `light`; output utuh tetap tersimpan | 15.1-j |
+| Retensi checkpoint | 30 hari atau total 2 GB (yang lebih dulu) | 15.1-d |
+| `web_extract` | maks unduh 10 MB, timeout 30 dtk, maks teks 100.000 karakter; IP privat 🔒 ditolak | 15.2-c |
+| Lampiran audio/video | maks 25 MB | 15.2-d |
+| Cooldown pool kunci | 429 → `Retry-After` atau 60 dtk; 401/402 → nonaktif sampai diperbaiki pemilik | 15.3-e |
+| Kuota pembelajaran latar | 20 panggilan `light` per hari | 15.4-b |
+| Curator | Mingguan, saat idle ≥ 10 menit; tandai basi 14 hari, arsip 30 hari | 15.4-c |
+| `/goal` | maks 30 langkah, anggaran 200.000 token | 15.5-b |
+| Proactive check | Mati; jam aktif 08.00–21.00 bila dinyalakan; hanya saat idle | 15.5-d |
+| Webhook masuk | 30 permintaan/menit per hook; token acak 32 byte per hook | 15.5-e |
+| Katalog tool malas | aktif bila tool tersedia > 40 | 15.8-b |
+| `execute_code` | Mati; batas waktu 120 dtk, memori 512 MB, jaringan mati | 15.8-c |
+
+---
+
+## §4. Fase 13: Fondasi kerja (rilis: tag 1.1.3)
+
+### 13.1 Hijaukan CI dan tutup 1.1.3 (cabang yang sudah ada: `rilis-1-1-3`, PR #28)
+| Irisan | Isi | Baca | Selesai bila |
+|---|---|---|---|
+| 13.1-a | Perbaiki test yang berputar: di `FakeClient.call` (`test_telegram_gateway.py:26`), tambah `await asyncio.sleep(0)` sebelum mengembalikan `getUpdates`, sehingga `run_forever` melepas event loop seperti long-poll asli. Jangan ubah kode produksi kecuali audit mini membuktikan perlu. | `test_telegram_gateway.py`, `telegram_gateway.py:110-140, 460-490` | `test_telegram_gateway` lulus **20 kali berturut-turut** (loop lokal) dan dalam < 30 dtk |
+| 13.1-b | Selidiki peringatan `pendengar perubahan rahasia gagal: RuntimeError` (`main.py:190`, `run_coroutine_threadsafe` ke loop tertutup). Bila penyebabnya pendengar `secret_store` dari app test lama yang tidak dilepas: lepaskan pendengar saat shutdown app. Bila tidak berbahaya dan tidak terkait hang: catat saja di PR. | `main.py:170-200`, `secret_store.py` (pendengar) | Suite offline penuh 0 gagal; peringatan hilang atau alasannya tercatat |
+| 13.1-c | Push, tunggu CI PR #28 hijau. Merge PR #28 (izin pemilik — ini sebelum D2 berlaku). Tag `v1.1.3` pada merge commit, push tag. | — | CI `main` hijau; `git tag` memuat `v1.1.3` |
+| 13.1-d | Cek lingkungan §3.1 dan catat hasilnya (✅/❌) di deskripsi PR 13.2. Item ❌ dilaporkan ke pemilik. | §3.1 | Tabel cek terisi |
+
+**Tidak termasuk:** perubahan fitur Telegram, upgrade Node 20 actions (peringatan deprecation dicatat sebagai temuan lain).
+
+### 13.2 Dokumen rencana dan aturan desain (cabang `fase-13-2-rencana`, hanya dokumen) — **BERHENTI: pemilik meninjau PR sebelum merge**
+| Irisan | Isi | Selesai bila |
+|---|---|---|
+| 13.2-a | `docs/PLAN.md`: tambah baris Fase 13–17 di tabel fase; satu bagian per fase dengan format yang sudah dipakai (**Baca / Audit / Isi / Tidak termasuk / Gerbang**), isinya dipindah dari bagian ini (§4–§7, tabel status §8). Ubah butir "Push dan merge hanya dengan izin pemilik" sesuai D2. Tambah butir "UI dan desain: ikuti `docs/design/apple-design.md`". | `test_docs_sync` hijau; semua path baru bertanda *(baru)* |
+| 13.2-b | `docs/design/audit-ui-ux-apple.md` *(baru)*: salin **`docs/design/audit-ui-ux-apple.md`** apa adanya (termasuk paragraf pembukanya). | Berkas ada, tautan dari PLAN |
+| 13.2-c | `docs/design/apple-design.md` *(baru)* §1–11 sesuai **`docs/design/apple-design.md`**, **ditambah**: (1) tabel token final (nilai dari `docs/design/apple-design.md` "Arah desain dan nilai token final"); (2) **peta informasi**: sidebar = Chat, Inbox, Knowledge, Tasks (+ Settings di bawah), Ctrl+1…4 mengikuti urutan itu; pane Settings final termasuk pane yang baru muncul di Fase 15 (lihat daftar di bawah); (3) tabel shortcut; (4) checklist §10 memuat cara preview (13.2-g). | Setiap bagian punya aturan WAJIB/JANGAN, nilai token, dan tautan HIG |
+| 13.2-d | `docs/design/parity.md` *(baru)*: salin **`docs/design/parity.md`** (nomor sub-fase sudah memakai penomoran baru). | Matriks 17 baris + daftar "tidak dikejar" |
+| 13.2-e | `docs/uji-kapabilitas.md` *(baru)*: format kasus (ID `C<area>-<nn>`, langkah, hasil terukur, [C]/[P], asal irisan, status), area C1–C14 (C14 = Tampilan & platform), dan kasus dasar untuk fitur yang sudah ada (paling sedikit 2 per area C1–C12). | Setiap area punya ≥ 2 kasus dengan hasil terukur |
+| 13.2-f | `apps/ui/CLAUDE.md` *(baru)* (impor `@../../docs/design/apple-design.md` + 3 baris perintah), `AGENTS.md` *(baru)* (ringkasan aturan inti + aturan proyek umum), satu butir di `CLAUDE.md` root, bagian "Desain UI" di `README.md`. | Isi sesuai tabel "Agar aturan ikut ke setiap perubahan UI" di `docs/design/apple-design.md` |
+| 13.2-g | Pastikan cara preview UI dengan data: cek bagaimana UI dev server menemukan backend (token, port). Bila perlu, tambah konfigurasi kedua di `.claude/launch.json` untuk backend. Catat langkahnya di `apple-design.md` §10. | Screenshot halaman Settings dari preview menampilkan data, bukan galat |
+
+**Peta pane Settings final (dipakai 14.3-g dan Fase 15):**
+General · Appearance *(14.1)* · Models & keys (provider, pool kunci *15.3*) · Usage *(15.3)* · Personal (About me, Persona *15.4*) · Approvals & safety (aturan, smart approval *15.1*, hooks *15.5*) · Access (folder, MCP) · Automation (jadwal, webhook, proactive *15.5*) · Browser & vault *(15.7)* · Plugins & skills · Remote (Telegram, Tailscale) · Developer (server MCP, `execute_code` *15.8*) · Desktop · Data · Diagnostics.
+Pane yang belum punya isi **tidak dibuat** sebelum sub-fasenya; peta ini hanya memastikan urutan dan pengelompokan tidak berubah lagi.
+
+
+## §5. Fase 14: UI Apple (rilis 1.2.0)
+**Baca untuk seluruh fase:** `docs/design/apple-design.md`, `docs/design/audit-ui-ux-apple.md` (bagian yang disebut irisan).
+**Tidak termasuk untuk seluruh fase:** build Mac/`.icns`/notarisasi; memecah `chat-code-block.tsx`/`routes/chat.tsx` di luar yang perlu; fitur baru; sentralisasi i18n (D6).
+
+### 14.1 Token dan tema (`fase-14-1-token-tema`)
+| Irisan | Isi | Selesai bila |
+|---|---|---|
+| 14.1-a | Tambah `@fontsource-variable/inter` dan `@fontsource-variable/jetbrains-mono`; impor di `apps/ui/src/main.tsx`. `--font-display` → Inter (Fraunces dihapus). Tambah `-webkit-font-smoothing: antialiased` dan `font-feature-settings: "cv11","ss01"` di body. | Di preview: `document.fonts.check('16px "Inter Variable"')` = true; heading tidak lagi Georgia |
+| 14.1-b | Tulis ulang `styles.css`: blok `@theme` + `:root[data-theme=light]` + `:root[data-theme=dark]` dengan token `apple-design.md` §2 (warna semantik, skala teks `--text-*`, radius, shadow 2 token, motion 2 token, z-index). `@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *))`. Definisikan `--muted-foreground`. Gabungkan token ganda; petakan `--chart-*`. Hapus `.float-dot`, `.mouse-glow`, `.bg-grid`, kilap `.btn-primary`, `.theme-toggle`. Test *(baru)* `apps/ui/src/design-tokens.test.ts`: setiap token warna punya nilai light dan dark; pasangan teks/latar utama ≥ 4.5:1 (dihitung). | Test baru lulus; preview light & dark tampil tanpa warna rusak |
+| 14.1-c | *(baru)* `apps/ui/src/lib/theme.ts`: pilihan System/Light/Dark, kunci `localStorage` `works.theme`, `matchMedia('(prefers-color-scheme: dark)')`. Skrip kecil sebaris di `apps/ui/index.html` menyetel `data-theme` sebelum CSS dimuat. Test unit `theme.test.ts` (resolusi System, perubahan OS). | Ganti tema OS → UI ikut tanpa reload; tidak ada kilatan saat reload |
+| 14.1-d | Electron: IPC `theme:set` lewat preload yang ada; main menyimpan `theme` di `desktop-state.json`, menyetel `nativeTheme.themeSource`, memakai warna latar sesuai tema saat `new BrowserWindow` (`#1c1c1e` / `#ffffff`), splash memakai warna token. Test unit di `apps/desktop/test/units.test.mjs` untuk pemetaan tema → warna. | `npm test` desktop hijau; start aplikasi tidak berkedip (cek di 14.4 bersama build) |
+| 14.1-e | Settings: bagian **Appearance** (segmented Theme System/Light/Dark; ukuran teks baca memakai token `--chat-*`). Dibuat sebagai komponen pane yang bisa dipindah ke daftar pane di 14.3-g. | Pilihan tersimpan dan bertahan setelah restart |
+| 14.1-f | Ganti ±59 kelas palet mentah (`text-amber-700`, `text-emerald-600`, dll.) dan semua `text-[Npx]` dengan token semantik. Hex di `file-type-icon.tsx` dibiarkan. ESLint `no-restricted-syntax`: warna palet mentah dan `text-[Npx]` → **error**; `rounded-[` dan `transition-all` → **warn**. | `rg "text-\[\d+px\]\|text-(amber\|emerald\|red\|green\|blue)-\d" apps/ui/src` = 0 (kecuali `file-type-icon.tsx`); lint hijau |
+**Audit 14.1:** screenshot Chat, Settings, Knowledge, Tasks (light/dark × 720/1280/1920); skill `a11y-enforcer:contrast` untuk setiap pasangan token.
+
+### 14.2 Komponen dasar (`fase-14-2-komponen`)
+| Irisan | Isi | Selesai bila |
+|---|---|---|
+| 14.2-a | `components/ui/button.tsx`: varian `primary`/`secondary`/`plain`/`destructive`, ukuran `sm`/`md`, radius token, state `active:`, disabled 40%, bawaan `type="button"`. Ganti semua pemakaian varian lama (`accent`→`primary`, `outline_accent`→`secondary`, dst.; peta lengkap ditulis di commit). Test `button.test.tsx`. | Typecheck hijau; tidak ada varian lama tersisa |
+| 14.2-b | `components/icon-button.tsx` diselaraskan. Token ukuran ikon (16 toolbar/tombol, 14 teks kecil, 20 judul). CSS `svg.lucide { stroke-width: 1.75 }`. | Tidak ada ukuran ikon di luar 14/16/20 di berkas yang disentuh |
+| 14.2-c | *(baru)* `ToolbarButton`; ganti 3 salinan (`chat-code-block.tsx:103`, `code-preview-panel.tsx:8`, `code-run-panel.tsx:9`) dan semua `<button>` mentah di `chat-code-block.tsx`. | `rg "<button" chat-code-block.tsx` = 0 |
+| 14.2-d | Ganti `<button>` mentah di `chat-artifact-diagram.tsx`, `chat-ask-user-question.tsx`, `chat-archive-dialog.tsx`. | `<button` = 0 di ketiga berkas |
+| 14.2-e | Satu kartu: `kit.tsx` `Card` satu-satunya; `ChatArtifactFrame` memakainya; hapus bingkai dalam di ±12 artifact (`chat-artifact-chart.tsx:101`, `-table.tsx:201`, `-quiz.tsx:220`, `-options-card.tsx:34`, dan sisanya dari audit mini `rg "rounded-xl border bg-card" apps/ui/src/components/chat-artifact-*`). | Tidak ada bingkai ganda di screenshot artifact |
+| 14.2-f | Menu buatan di `chat-artifact-document.tsx:117` → `DropdownMenu` (navigasi panah). ESLint: `rounded-[` → **error**; `<button>` di luar `components/ui` → **warn** (sisa dikerjakan bertahap di masa depan, tidak di fase ini). | Lint hijau |
+
+### 14.3 Struktur aplikasi (`fase-14-3-struktur`)
+| Irisan | Isi | Selesai bila |
+|---|---|---|
+| 14.3-a | *(baru)* `AppSidebar` di `routes/__root.tsx`: Chat, Inbox (badge), Knowledge, Tasks dengan ikon; Settings di bawah. Mengganti header tautan teks. Mode overlay di layar sempit memakai pola `chat-history-sidebar.tsx` (`row-classes.ts` dipakai ulang). | Navigasi semua halaman lewat sidebar; header lama hilang |
+| 14.3-b | Chat: riwayat jadi kolom kedua (pola tiga kolom Mail/Notes). Hapus tombol "New conversation" ganda (`chat-history-sidebar.tsx:373`). | Satu tombol New chat |
+| 14.3-c | *(baru)* `AppToolbar` per halaman: toggle sidebar, judul, aksi utama di kanan. Masih di dalam halaman web (krom OS belum diubah). | Setiap halaman punya toolbar konsisten |
+| 14.3-d | Electron `titleBarStyle:'hidden'` + `titleBarOverlay` (warna mengikuti tema lewat IPC 14.1-d), wilayah drag `-webkit-app-region`. **Boleh dibatalkan:** bila drag/klik rusak dan tidak beres dalam 2 percobaan, revert irisan ini dan catat di Keputusan. | Jendela bisa digeser dari toolbar; tombol min/max/close asli bekerja |
+| 14.3-e | *(opsional)* `backgroundMaterial:'mica'` untuk sidebar di Windows 11 dengan fallback solid. Aturan pembatalan sama dengan 14.3-d. | Tampil di Win 11; Win 10/mesin lain tetap solid |
+| 14.3-f | Knowledge dan Tasks: tab bergaris bawah → segmented control di toolbar. | Tidak ada strip tab lama |
+| 14.3-g | Settings: daftar pane di kiri (gaya System Settings) sesuai peta 13.2. Pane yang ada sekarang dipindah; Appearance dari 14.1-e masuk. | Semua bagian lama tetap bisa dicapai; urutan sesuai peta |
+
+### 14.4 Platform: menu, jendela, keyboard, ikon (`fase-14-4-platform`)
+| Irisan | Isi | Selesai bila |
+|---|---|---|
+| 14.4-a | *(baru)* `apps/desktop/src/app-menu.mjs`: menu berbasis `role` — File (New Chat Ctrl+N, Settings Ctrl+,, Close Window), Edit (role baku), View (Toggle Sidebar Ctrl+\, Actual Size/Zoom, Full Screen; DevTools hanya `!app.isPackaged`), Window, Help (About Works, Check for Updates). Perintah dikirim ke UI lewat IPC. | Test unit: template menu terpaket tanpa DevTools |
+| 14.4-b | `webContents.on('context-menu')`: Cut/Copy/Paste/Select All + saran ejaan; spellcheck nyala (`en-US`). | Klik kanan di composer menampilkan menu |
+| 14.4-c | Simpan/pulihkan ukuran, posisi, maximize di `desktop-state.json` (validasi terhadap layar yang ada); min 720 × 500. | Test unit validasi layar; restart memulihkan jendela |
+| 14.4-d | `use-shortcut.ts`: satu registry global dengan cakupan dan prioritas; deteksi Mac via `userAgentData`/UA. Shortcut: Ctrl+N, Ctrl+,, Ctrl+1…4, Ctrl+\. `formatShortcut()` tunggal ("Ctrl+Shift+N" di Windows). Hapus "Mod+" di `i18n.tsx:681,683`. Dialog bantuan pindah ke `__root.tsx`. | `rg "Mod\+" apps/ui/src/lib/i18n.tsx` = 0; test registry |
+| 14.4-e | **BERHENTI (D7):** 2 opsi ikon SVG master 1024 → pemilik memilih → hasilkan `.ico` 16–256 dan PNG tray 16/32 khusus. Bila D7 = tunda, lewati. | Ikon terpasang di build |
+
+### 14.5 Aksesibilitas, state, copy, motion (`fase-14-5-a11y-copy`)
+| Irisan | Isi | Selesai bila |
+|---|---|---|
+| 14.5-a | Composer: cincin fokus `:focus-within` (`styles.css:839-846`). Label untuk ±8 kontrol di `docs/design/audit-ui-ux-apple.md` §12. Focus trap layar penuh diagram (pakai `hooks/use-modal-panel-focus.ts`). `useId` di `chat-artifact-table.tsx:86`. Ganti 4 `outline-none` tanpa pengganti. | `a11y-check` bersih pada berkas itu |
+| 14.5-b | `lib/confirm.tsx`: judul dan tombol wajib spesifik (tipe memaksa). Konfirmasi di `keys-section.tsx:70` ("Remove API key?" / "Remove") dan `access-section.tsx:30`. | Test komponen konfirmasi |
+| 14.5-c | *(baru)* `Spinner` (`role="status"`) menggantikan "Loading…"; *(baru)* `EmptyState` (ikon + satu kalimat + satu aksi) di tempat yang memakai teks putus-putus. | `rg "Loading…\|Loading\.\.\." apps/ui/src` hanya di dalam `Spinner` |
+| 14.5-d | Copy: terjemahkan teks Indonesia yang tampil (`PREFERENCE_TOAST_LABELS` `lib/chat-store.ts:1252`, ±40 pesan di `lib/calc/*`, `lib/compress.ts`, dll.); sentence case; elipsis "…". Test *(baru)* yang memindai string literal `apps/ui/src` (bukan komentar) untuk kata Indonesia umum (`gagal`, `tidak`, `berhasil`, `disimpan`, `urungkan`, `sedang`). | Test pemindai lulus |
+| 14.5-e | Motion: 18 kombinasi → 2 token; hapus `transition: all` dan efek angkat tombol. ESLint `transition-all` → **error**. | `rg "transition-all\|transition: all" apps/ui/src` = 0 |
+
+### Gerbang Fase 14 dan rilis 1.2.0
+1. Audit UI menyeluruh: skill `vectorlab-ux-skills:ux-audit` + checklist `apple-design.md` §10 + `a11y-enforcer:a11y-check`. Temuan → cabang `fix-14-…`.
+2. Build `win-unpacked`, cek: menu tanpa DevTools, klik kanan, jendela pulih, Ctrl+N/Ctrl+,, tanpa kilatan warna.
+3. **BERHENTI:** pemilik menyetujui tampilan (screenshot light/dark).
+4. Rilis (§7.2) versi **1.2.0**.
+
+
+## §6. Fase 15: Kesetaraan (rilis 1.3.0 / 1.4.0 / 1.5.0)
+**Baca untuk seluruh fase:** `docs/design/parity.md`, `docs/uji-kapabilitas.md`, `services/agent/docs/tools-and-permissions.md`. UI baru wajib memakai komponen Fase 14 dan pane sesuai peta 13.2.
+**Langkah pertama setiap irisan:** tambah kasus katalog (ID ditulis di commit). Kasus = kriteria terima di PR.
+**Skrip live** `services/agent/scripts/manual/live_<fitur>.py` hanya bila fitur butuh provider nyata; dijalankan [C] dengan kunci dari env, hasil dicatat di PR.
+
+### Kelompok A → rilis 1.3.0
+
+#### 15.1 Berkas dan terminal aman dan bisa dibatalkan (`fase-15-1-berkas-terminal`) — audit + `securitymaxxing:diff`
+| Irisan | Isi | Selesai bila |
+|---|---|---|
+| 15.1-a | `read_file` dengan `offset`/`limit` dan nomor baris (kompatibel dengan pemanggilan lama). | Test paginasi + berkas besar |
+| 15.1-b | `search_files` (nama + isi), hanya di folder diizinkan (`permissions.py`), batas §3.4. | Test di luar folder → ditolak + audit |
+| 15.1-c | `edit` (ganti teks; normalisasi whitespace/Unicode) dan `apply_patch` multi-berkas; backend membuat unified diff (`difflib`); kartu diff di UI. Lewat `request_approval`. | Test edit gagal bila teks tidak unik; kartu diff tampil |
+| 15.1-d | Checkpoint **tanpa git**: sebelum `write_file`/`edit`/`apply_patch`/`run_shell`, salin berkas target (yang ada di folder diizinkan) ke penyimpanan blob ber-hash di data dir + tabel `checkpoints` (migrasi 0020). Retensi §3.4. | Test: tulis → snapshot ada; retensi menghapus yang lama |
+| 15.1-e | UI "Rollback turn": daftar berkas berubah + diff, pulihkan semua atau satu berkas. Label: efek shell di luar folder diizinkan tidak bisa dibatalkan. | Kasus katalog rollback lulus |
+| 15.1-f | Kebijakan persetujuan: blocklist keras 🔒 di kode (`format`, `rm -rf /`, `del /s C:\`, dsb.; daftar di `services/agent/docs/tools-and-permissions.md`), aturan regex izinkan/tolak (pane Approvals & safety, migrasi), "Allow for this session", timeout → tolak. | Test: blocklist menang atas aturan izinkan |
+| 15.1-g | Smart approval (mati bawaan): role `light` mengklasifikasi; hanya risiko rendah yang lolos; tetap tercatat di audit. | Test dengan provider palsu: risiko tinggi tetap kartu |
+| 15.1-h | `run_shell background=true` + `process_manage` (list/status/output/wait/stop), notifikasi saat selesai, batas §3.4. | Test proses latar dihentikan bersih |
+| 15.1-i | Argumen `secrets=["secret:nama"]` → env proses; nilainya disensor dari output, log, audit. | Test: nilai tidak muncul di mana pun |
+| 15.1-j | Output shell panjang diringkas role `light`; output utuh bisa dibuka. | Test ambang |
+
+#### 15.2 Web, visi, media (`fase-15-2-web-visi-media`) — butuh Gemini (§3.2)
+| Irisan | Isi | Selesai bila |
+|---|---|---|
+| 15.2-a | Blok gambar MCP diteruskan sebagai bagian multimodal (`mcp_manager.py:97` saat ini membuangnya). | Screenshot Playwright terbaca model (live) |
+| 15.2-b | Tool `view_image` (berkas di folder diizinkan atau lampiran); role `vision` untuk turn bergambar (`provider_router.py`). | Test routing role |
+| 15.2-c | `web_extract`: HTML (`trafilatura`) dan PDF (`pypdf`) → teks; tolak IP privat (cek setelah resolusi DNS dan setelah redirect); batas §3.4; hasil ditandai `untrusted.py`. | Test SSRF (127.0.0.1, 10.x, 169.254.x, redirect ke privat) |
+| 15.2-d | Lampiran audio/video diterima (`upload-limits.ts`), ditranskripsi/dianalisis lewat Gemini. | Live: transkrip berkas uji |
+| 15.2-e | Tool `text_to_speech` (pakai ulang `generate_speech`) → berkas audio + pemutar di chat. | Live: audio terputar |
+| 15.2-f | `generate_image` mendukung edit (gambar masukan + instruksi). | Live: gambar hasil edit |
+
+#### 15.3 Konteks dan biaya (`fase-15-3-konteks-biaya`) — butuh Anthropic/OpenRouter dan kunci kedua
+| Irisan | Isi | Selesai bila |
+|---|---|---|
+| 15.3-a | Prefiks prompt stabil: tanggal/jam dipindah ke akhir (`prompt_builder.py`). Test: prefiks identik antar-turn. | Test lulus |
+| 15.3-b | Anthropic `cache_control`; Gemini implicit caching (explicit hanya bila implicit tidak cukup); telemetri cache hit di tabel pemakaian. | Live: turn ke-2 menunjukkan cache hit |
+| 15.3-c | Kompaksi: flush fakta penting ke memori sebelum ringkas; pangkas output tool lama; `/compact <fokus>`. | Test flush terjadi sebelum ringkas |
+| 15.3-d | `/model` per percakapan (kolom override, migrasi) + peringatan cache direset. | Test override hanya untuk percakapan itu |
+| 15.3-e | Pool kunci: beberapa `secret:` per provider, rotasi, cooldown §3.4. | Test 429 → kunci berikut; 401 → nonaktif |
+| 15.3-f | Pane **Usage**: token, biaya, cache per hari/model, kuota pembelajaran. | Angka cocok dengan tabel pemakaian di test |
+**Rilis 1.3.0** (§7.2).
+
+### Kelompok B → rilis 1.4.0
+
+#### 15.4 Belajar sendiri (`fase-15-4-belajar`)
+| Irisan | Isi | Selesai bila |
+|---|---|---|
+| 15.4-a | Tool `session_search` (FTS pesan + ringkasan). | Test pencarian lintas percakapan |
+| 15.4-b | Review latar setelah tugas multi-langkah / koreksi / buntu-lalu-berhasil; role `light`; kuota §3.4; hasil → antrean supervisor + persetujuan. | Test kuota habis → berhenti |
+| 15.4-c | Curator mingguan (§3.4) dengan snapshot + persetujuan untuk merge duplikat. | Test penandaan basi/arsip |
+| 15.4-d | `/learn <folder|URL>` → usul skill lewat antrean. | Test usul masuk antrean, belum aktif |
+| 15.4-e | Pane Personal: About me (USER.md, diff tiap perubahan agent) dan Persona (SOUL). | Kasus katalog lulus |
+| 15.4-f | `AGENTS.md`/`CLAUDE.md` dari folder diizinkan, dipindai `gates.gate_injection` sebelum masuk prompt. | Test injeksi → ditolak |
+| 15.4-g | Konsolidasi memori: promosi memori sering dipanggil, gabung duplikat (lewat persetujuan). | Test |
+
+#### 15.5 Otomasi, tujuan, hooks (`fase-15-5-otomasi`) — audit + `securitymaxxing:diff`
+| Irisan | Isi | Selesai bila |
+|---|---|---|
+| 15.5-a | Tool `todo` + kartu progres (tidak untuk subagent). | Test subagent tidak melihat tool |
+| 15.5-b | `/goal`: kerja lintas turn sampai judge `light` menyatakan selesai; batas §3.4. | Test batas langkah menghentikan |
+| 15.5-c | Tool `schedule_manage` (list/pause/resume/run-now/delete; tulis lewat kartu). | Test |
+| 15.5-d | Proactive check (mati bawaan; jam aktif; hanya idle). | Test di luar jam aktif tidak jalan |
+| 15.5-e | Webhook masuk `/api/hooks/{id}`: token per hook, rate limit §3.4, akses localhost/Tailscale lewat allowlist remote. | Test token salah 401, limit 429 |
+| 15.5-f | `/bg` sesi latar; `delegate async` → hasil ke inbox/percakapan. | Test |
+| 15.5-g | Workflow JSON yang bisa dilanjutkan (langkah + titik persetujuan), aman saat restart. | Test restart di tengah workflow |
+| 15.5-h | Hooks pre/post tool (skrip lokal disetujui pemilik, mati bawaan): blokir / minta persetujuan / catat; tidak bisa melonggarkan izin. | Test hook mencoba mengizinkan → diabaikan |
+
+#### 15.6 Telegram multimodal (`fase-15-6-telegram`) — butuh bot (§3.2)
+| Irisan | Isi | Selesai bila |
+|---|---|---|
+| 15.6-a | Voice note → transkrip; foto/dokumen → lampiran. | Live `live_telegram.py` diperluas |
+| 15.6-b | Balasan suara opsional. | Live |
+| 15.6-c | Tool `send_message` (teks/berkas/audio) hanya ke rute percakapan yang sedang berjalan. | Test rute lain → ditolak |
+**Rilis 1.4.0** (§7.2).
+
+### Kelompok C → rilis 1.5.0
+
+#### 15.7 Browser asli dan brankas (`fase-15-7-browser-brankas`) — **BERHENTI: tinjauan keamanan pemilik sebelum merge**
+| Irisan | Isi | Selesai bila |
+|---|---|---|
+| 15.7-a | Plugin Playwright menempel lewat CDP ke Edge/Chrome dengan profil Works terpisah; izin per situs; mati bawaan (pane Browser & vault). | Live: buka situs yang diizinkan; situs lain → kartu |
+| 15.7-b | Brankas di Windows Credential Manager (`keyring`): agent hanya menyebut nama; Works mengisi kolom; terikat domain; nilai tidak pernah ke model/log/audit. Uji pada halaman login lokal `127.0.0.1`. | Test: nilai tidak ada di prompt, log, audit; domain lain → ditolak |
+
+#### 15.8 Ekosistem (`fase-15-8-ekosistem`) — audit + `securitymaxxing:diff`
+| Irisan | Isi | Selesai bila |
+|---|---|---|
+| 15.8-a | *(baru)* `mcp_serve.py`: Works sebagai server MCP read-only (memori, pencarian, percakapan), token, hanya localhost. | Test tanpa token ditolak |
+| 15.8-b | Katalog tool malas (> 40 tool): `tool_search`, `tool_describe`, `dispatch_action`; izin per tool tetap. | Test izin tetap berlaku lewat dispatch |
+| 15.8-c | `execute_code` (mati bawaan): Python di Docker memanggil tool Works lewat RPC bertoken; tool berisiko tetap kartu. | Live Docker |
+| 15.8-d | Katalog sumber skill (repo git tepercaya), dipindai gerbang sebelum antrean. | Test |
+| 15.8-e | `import-agent`: MEMORY/USER/SOUL/skills dari OpenClaw, Hermes, Claude Code lewat antrean. Fixture contoh dibuat dari dokumentasi resmi. | Test fixture |
+| 15.8-f | Plugin `commands/` → slash command; plugin `hooks/` → mekanisme 15.5-h; tool `plugins_list`. | Test |
+**Rilis 1.5.0** (§7.2).
+
+
+## §7. Fase 16 dan 17, gerbang, rilis
+
+### 7.1 Fase 16: Uji kapabilitas (sekali, setelah 1.5.0)
+- Sumber: `docs/uji-kapabilitas.md`. Area C1–C12 (Memory, Skills, Scheduled, Reminder, Provider, Peran model, Allowed folder, MCP, Subagent, Plugin, Remote, Tools), C13 lintas fitur, **C14 Tampilan & platform** (tema, menu, shortcut, jendela, a11y).
+- Persiapan: §3.1–§3.2 lengkap.
+- **[C] dulu sekaligus** pada salinan DB (`works.db` + `-wal`/`-shm`, dihapus setelah selesai); kunci hanya dari env atau `secret_store`.
+- **[P] satu area per pesan**, hanya yang butuh UI/perangkat/akun pemilik. Urutan: C14 → C7 → C5 → C6 → C1 → C4 → C3 → C2 → C8 → C10 → C9 → C12 → C11 → C13.
+- Hasil di `docs/uji-nyata.md` bagian E (kasus, hasil, temuan T13…, matriks kesetaraan terkonfirmasi). Temuan kecil → cabang `fix-16-…`.
+
+### 7.2 Prosedur rilis (setiap 1.2.0 / 1.3.0 / 1.4.0 / 1.5.0)
+1. Cabang `rilis-X-Y-Z`: versi di `apps/desktop/package.json`, catatan `docs/releases/X.Y.Z.md`.
+2. `npm run dist -w @works/desktop`, `npm run test:packaged -w @works/desktop`, `npm run test:update-feed -w @works/desktop`.
+3. `node scripts/publish-update.mjs --bucket works-updates --url https://updates.test48957390457093.sbs/` (detail di `docs/updates.md`).
+4. **BERHENTI:** pemilik memastikan auto-update dari versi sebelumnya berhasil.
+5. PR → CI hijau → merge → tag `vX.Y.Z`.
+
+### 7.3 Fase 17: Item besar
+Computer use, wake word + talk mode, workspace/worktree, kanban multi-agent, panel terminal/preview, `set_theme` (memakai `lib/theme.ts` dari 14.1-c). Masing-masing: ADR di `docs/ARCHITECTURE.md` → **BERHENTI** untuk persetujuan → baru sub-fase implementasi.
+
+---
+
+## §8. Tabel status Fase 13–17 (satu-satunya tempat status; centang saat irisan/sub-fase selesai)
+| Sub-fase | Irisan | Status |
+|---|---|---|
+| 13.1 | a b c d | ☑ (selesai 2026-10-23; v1.1.3) |
+| 13.2 | a ☑ · b c d e f g ☐ | ☐ |
+| 14.1 | a b c d e f | ☐ |
+| 14.2 | a b c d e f | ☐ |
+| 14.3 | a b c d e(opsional) f g | ☐ |
+| 14.4 | a b c d e | ☐ |
+| 14.5 | a b c d e | ☐ |
+| Rilis 1.2.0 | — | ☐ |
+| 15.1 | a–j | ☐ |
+| 15.2 | a–f | ☐ |
+| 15.3 | a–f | ☐ |
+| Rilis 1.3.0 | — | ☐ |
+| 15.4 | a–g | ☐ |
+| 15.5 | a–h | ☐ |
+| 15.6 | a–c | ☐ |
+| Rilis 1.4.0 | — | ☐ |
+| 15.7 | a–b | ☐ |
+| 15.8 | a–f | ☐ |
+| Rilis 1.5.0 | — | ☐ |
+| 16 | C1–C14 | ☐ |
+| 17 | ADR per item | ☐ |
+
