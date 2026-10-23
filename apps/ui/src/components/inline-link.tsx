@@ -12,7 +12,7 @@ import {
 } from "@/lib/favicon-cache";
 
 /** Ukuran & latar putih kecil supaya logo gelap (mis. GitHub) tetap terlihat di bubble/tema gelap. */
-const ICON_CLASS = "mr-1 inline-block size-[1.05em] shrink-0 rounded-[3px] align-[-0.15em]";
+const ICON_CLASS = "mr-1 inline-block size-[1.05em] shrink-0 rounded-sm align-[-0.15em]";
 
 /** Favicon domain; ikon link bila favicon tidak tersedia atau gagal dimuat. Dekoratif (alt kosong). */
 export function LinkFavicon({ domain }: { domain: string }) {

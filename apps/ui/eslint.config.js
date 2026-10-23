@@ -6,8 +6,8 @@ import tseslint from "typescript-eslint";
 
 /**
  * Aturan desain (docs/design/apple-design.md §2 dan §10): kelas Tailwind di string/template hanya boleh memakai token.
- * Dinyalakan bertahap: 14.1-f warna palet mentah dan text-[Npx] = error, rounded-[ dan transition-all = warn;
- * 14.2-f rounded-[ jadi error; 14.5-e transition-all jadi error. Dua nama aturan karena satu aturan hanya punya satu severity.
+ * Dinyalakan bertahap: 14.1-f warna palet mentah dan text-[Npx] = error, transition-all = warn;
+ * 14.2-f rounded-[ jadi error dan <button> mentah di luar components/ui diperingatkan; 14.5-e transition-all jadi error. Dua nama aturan karena satu aturan hanya punya satu severity.
  */
 const PALETTE = "(amber|emerald|red|green|blue|yellow|orange|rose|sky|indigo|violet|purple|pink|teal|cyan|lime|fuchsia|stone|zinc|slate|gray|neutral)";
 const classTokens = {
@@ -32,9 +32,12 @@ const ERROR_CLASSES = [
     pattern: String.raw`\btext-\[[0-9.]+(px|rem)\]`,
     message: "Ukuran teks arbitrer dilarang: pakai token teks (text-caption, text-footnote, text-callout, text-body, text-headline, text-title). Lihat apple-design.md §2.3.",
   },
+  {
+    pattern: String.raw`\brounded(-[a-z]{1,2})?-\[`,
+    message: "Radius arbitrer dilarang: pakai token radius (rounded-xs 2px, rounded-sm 4px, rounded-md 6px kontrol, rounded-lg 10px kartu, rounded-xl 12px popover). Lihat apple-design.md §2.4.",
+  },
 ];
 const WARN_CLASSES = [
-  { pattern: String.raw`\brounded(-[a-z]{1,2})?-\[`, message: "Radius arbitrer: pakai token radius (rounded-md 6px, rounded-lg 10px, rounded-xl 12px). Menjadi error di 14.2-f." },
   { pattern: String.raw`\btransition-all\b`, message: "transition-all dilarang: sebut properti yang bergerak dan pakai durasi token. Menjadi error di 14.5-e." },
 ];
 
@@ -70,6 +73,20 @@ export default tseslint.config(
       "works/class-tokens-warn": ["warn", WARN_CLASSES],
       "react-refresh/only-export-components": ["warn", { allowConstantExport: true }],
       "@typescript-eslint/no-unused-vars": "off",
+    },
+  },
+  {
+    // <button> mentah: pakai Button / IconButton / ToolbarButton. Peringatan dulu; sisa tombol lama dirapikan bertahap.
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: ["src/components/ui/**", "src/components/icon-button.tsx", "src/components/toolbar-button.tsx", "**/*.test.{ts,tsx}"],
+    rules: {
+      "no-restricted-syntax": [
+        "warn",
+        {
+          selector: "JSXOpeningElement[name.name='button']",
+          message: "<button> mentah: pakai Button (components/ui/button), IconButton, atau ToolbarButton. Lihat apple-design.md §4.",
+        },
+      ],
     },
   },
   {

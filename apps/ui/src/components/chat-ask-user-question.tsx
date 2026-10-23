@@ -445,7 +445,7 @@ function SelectOptions({
   };
 
   const focusedOption = (question.options ?? []).find((option) => option.label === focusedPreview);
-  const indicatorShape = question.multiSelect ? "rounded-[4px]" : "rounded-full";
+  const indicatorShape = question.multiSelect ? "rounded-sm" : "rounded-full";
 
   return (
     <div className="space-y-1.5">
@@ -478,7 +478,7 @@ function SelectOptions({
                 }`}
               >
                 {isSelected && question.multiSelect && (
-                  <span className="size-2.5 rounded-[1px] bg-accent" />
+                  <span className="size-2.5 rounded-xs bg-accent" />
                 )}
                 {isSelected && !question.multiSelect && (
                   <span className="size-2 rounded-full bg-accent" />
@@ -518,7 +518,7 @@ function SelectOptions({
             }`}
           >
             {otherActive && question.multiSelect && (
-              <span className="size-2.5 rounded-[1px] bg-accent" />
+              <span className="size-2.5 rounded-xs bg-accent" />
             )}
             {otherActive && !question.multiSelect && (
               <span className="size-2 rounded-full bg-accent" />

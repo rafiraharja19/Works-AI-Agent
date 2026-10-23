@@ -3,8 +3,10 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 import { MathCode } from "@/components/math-code";
+import { Button } from "@/components/ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { mathKindOf } from "@/lib/math-render";
-import { Check, ChevronDown, ChevronRight, Copy, FolderOpen, Download, Loader2 } from "lucide-react";
+import { Check, ChevronDown, Copy, Download, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n";
 import { downloadBlob, downloadTextFile } from "@/lib/download-file";
@@ -90,53 +92,48 @@ export function ChatArtifactDocument({ artifact }: { artifact: Record<string, un
     window.requestAnimationFrame(() => document.querySelector<HTMLTextAreaElement>("textarea")?.focus());
   };
 
-  const toolbarButtonClass =
-    "flex min-h-8 items-center justify-center gap-1.5 rounded-lg border border-border bg-background/60 px-2 py-1 text-xs text-muted-foreground transition-colors hover:border-accent hover:bg-accent/10 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 disabled:cursor-default disabled:opacity-50";
-
   return (
     <div className="space-y-2">
-      <div
-        role="toolbar"
-        aria-label={t("bot.artifactExportOptions")}
-        className="border-b border-border pb-3"
-      >
+      <div role="toolbar" aria-label={t("bot.artifactExportOptions")} className="border-b border-border pb-3">
         <div className="flex flex-wrap items-center gap-2">
-          <div className="relative">
-            <button
-              type="button"
-              aria-expanded={exportOpen}
-              aria-haspopup="menu"
-              onClick={() => setExportOpen((open) => !open)}
-              className={toolbarButtonClass}
-            >
-              <Download className="size-3.5" aria-hidden="true" />
-              {t("bot.artifactDownload")}
-              <ChevronDown className="size-3.5" aria-hidden="true" />
-            </button>
-            {exportOpen && (
-              <div role="menu" className="absolute left-0 z-10 mt-1 min-w-40 rounded-lg border border-border bg-card p-1 shadow-lg">
-                <button type="button" role="menuitem" onClick={handleDownloadMarkdown} className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-xs hover:bg-accent/10 disabled:opacity-50">
-                  Markdown
-                  <ChevronRight className="ml-auto size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
-                </button>
-                <button type="button" role="menuitem" disabled={exportingFormat !== null} onClick={() => handleExport("pdf")} className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-xs hover:bg-accent/10 disabled:opacity-50">
-                  {exportingFormat === "pdf" && <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />}PDF
-                  <ChevronRight className="ml-auto size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
-                </button>
-                <button type="button" role="menuitem" disabled={exportingFormat !== null} onClick={() => handleExport("docx")} className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-xs hover:bg-accent/10 disabled:opacity-50">
-                  {exportingFormat === "docx" && <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />}Word
-                  <ChevronRight className="ml-auto size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
-                </button>
-              </div>
-            )}
-          </div>
-          <button type="button" onClick={() => void handleCopy()} className={toolbarButtonClass}>
-            {copied ? <Check className="size-3.5" aria-hidden="true" /> : <Copy className="size-3.5" aria-hidden="true" />}
+          <DropdownMenu open={exportOpen} onOpenChange={setExportOpen}>
+            <DropdownMenuTrigger asChild>
+              <Button variant="secondary" size="sm" className="gap-1.5 text-muted-foreground">
+                <Download aria-hidden="true" />
+                {t("bot.artifactDownload")}
+                <ChevronDown aria-hidden="true" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="min-w-40">
+              <DropdownMenuItem onSelect={handleDownloadMarkdown}>Markdown</DropdownMenuItem>
+              {/* Menu tetap terbuka selama ekspor berjalan (spinner di barisnya); handleExport menutupnya setelah selesai. */}
+              <DropdownMenuItem
+                disabled={exportingFormat !== null}
+                onSelect={(event) => {
+                  event.preventDefault();
+                  void handleExport("pdf");
+                }}
+              >
+                {exportingFormat === "pdf" && <Loader2 className="animate-spin" aria-hidden="true" />}PDF
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                disabled={exportingFormat !== null}
+                onSelect={(event) => {
+                  event.preventDefault();
+                  void handleExport("docx");
+                }}
+              >
+                {exportingFormat === "docx" && <Loader2 className="animate-spin" aria-hidden="true" />}Word
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <Button variant="secondary" size="sm" className="gap-1.5 text-muted-foreground" onClick={() => void handleCopy()}>
+            {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
             {copied ? t("bot.copiedText") : t("bot.artifactCopy")}
-          </button>
-          <button type="button" onClick={handleRequestRevision} className={toolbarButtonClass}>
+          </Button>
+          <Button variant="secondary" size="sm" className="text-muted-foreground" onClick={handleRequestRevision}>
             {t("bot.artifactRequestRevision")}
-          </button>
+          </Button>
         </div>
       </div>
       <div ref={contentRef} className="prose prose-sm max-w-none text-foreground dark:prose-invert">

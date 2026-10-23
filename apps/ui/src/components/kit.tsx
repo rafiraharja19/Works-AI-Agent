@@ -2,11 +2,12 @@
 
 import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
 export const inputClass =
-  "h-10 w-full min-w-0 rounded-[4px] border border-border bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-60";
+  "h-10 w-full min-w-0 rounded-md border border-border bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-60";
 export const textareaClass = cn(inputClass, "h-auto min-h-24 py-2 leading-relaxed");
 
 /**
@@ -113,9 +114,9 @@ export function ErrorNotice({ error, onRetry }: { error: unknown; onRetry?: () =
     <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-destructive-text">
       <span>{describeError(error)}</span>
       {onRetry ? (
-        <button type="button" onClick={onRetry} className="min-h-9 rounded-[4px] border border-border px-3 text-foreground hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+        <Button variant="secondary" size="sm" onClick={onRetry} className="min-h-9">
           Retry
-        </button>
+        </Button>
       ) : null}
     </div>
   );

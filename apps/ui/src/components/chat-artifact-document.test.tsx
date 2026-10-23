@@ -1,0 +1,83 @@
+// @vitest-environment jsdom
+import { readFileSync } from "node:fs";
+import { URL as NodeURL } from "node:url";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { ChatArtifactDocument } from "@/components/chat-artifact-document";
+import { downloadTextFile } from "@/lib/download-file";
+
+vi.mock("@/lib/download-file", () => ({ downloadTextFile: vi.fn(), downloadBlob: vi.fn() }));
+vi.mock("@/lib/chat-sse", async (importOriginal) => ({ ...(await importOriginal<object>()), fetchDocumentExport: vi.fn(async () => new Blob(["x"])) }));
+
+beforeAll(() => {
+  // Radix memakai API yang belum ada di jsdom.
+  Element.prototype.hasPointerCapture ??= () => false;
+  Element.prototype.setPointerCapture ??= () => undefined;
+  Element.prototype.releasePointerCapture ??= () => undefined;
+  Element.prototype.scrollIntoView ??= () => undefined;
+  globalThis.ResizeObserver ??= class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  } as unknown as typeof ResizeObserver;
+});
+
+afterEach(cleanup);
+
+const artifact = { type: "document", title: "Notes", content: "# Hello\n\nbody" };
+
+function openMenu() {
+  const trigger = screen.getByRole("button", { name: /download/i });
+  fireEvent.keyDown(trigger, { key: "Enter" });
+  return trigger;
+}
+
+describe("document download menu", () => {
+  it("is a real menu: trigger announces a menu and items are menuitems", async () => {
+    render(<ChatArtifactDocument artifact={artifact} />);
+    const trigger = screen.getByRole("button", { name: /download/i });
+    expect(trigger.getAttribute("aria-haspopup")).toBe("menu");
+    openMenu();
+    const items = await screen.findAllByRole("menuitem");
+    expect(items.map((item) => item.textContent?.trim())).toEqual(["Markdown", "PDF", "Word"]);
+  });
+
+  it("moves focus between items with the arrow keys", async () => {
+    render(<ChatArtifactDocument artifact={artifact} />);
+    openMenu();
+    const items = await screen.findAllByRole("menuitem");
+    await waitFor(() => expect(document.activeElement).toBe(items[0]));
+    fireEvent.keyDown(items[0]!, { key: "ArrowDown" });
+    await waitFor(() => expect(document.activeElement).toBe(items[1]));
+    fireEvent.keyDown(items[1]!, { key: "ArrowUp" });
+    await waitFor(() => expect(document.activeElement).toBe(items[0]));
+  });
+
+  it("Escape closes the menu", async () => {
+    render(<ChatArtifactDocument artifact={artifact} />);
+    openMenu();
+    const items = await screen.findAllByRole("menuitem");
+    fireEvent.keyDown(items[0]!, { key: "Escape" });
+    await waitFor(() => expect(screen.queryAllByRole("menuitem")).toHaveLength(0));
+  });
+
+  it("choosing Markdown downloads the file and closes the menu", async () => {
+    render(<ChatArtifactDocument artifact={artifact} />);
+    openMenu();
+    const [markdown] = await screen.findAllByRole("menuitem");
+    fireEvent.click(markdown!);
+    expect(downloadTextFile).toHaveBeenCalledWith("Notes.md", artifact.content, "text/markdown;charset=utf-8;");
+    await waitFor(() => expect(screen.queryAllByRole("menuitem")).toHaveLength(0));
+  });
+});
+
+describe("source", () => {
+  const source = readFileSync(new NodeURL("./chat-artifact-document.tsx", import.meta.url), "utf8");
+
+  it("no longer hand-rolls a menu or uses raw buttons", () => {
+    expect(source).not.toContain('role="menu"');
+    expect(source).not.toContain('role="menuitem"');
+    expect(source).not.toMatch(/<button\b/);
+    expect(source).toContain("DropdownMenu");
+  });
+});
