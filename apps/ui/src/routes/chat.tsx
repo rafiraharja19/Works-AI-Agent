@@ -56,10 +56,18 @@ const CHAT_CONTENT_WIDTH = "48rem";
 
 type ViewportMode = "mobile" | "medium" | "wide";
 
+/**
+ * Sidebar aplikasi (w-52 = 208 px, tampil mulai 768 px) mengambil ruang dari halaman chat, jadi breakpoint dihitung dari lebar
+ * AREA chat (jendela dikurangi sidebar), bukan lebar jendela. Di bawah 768 px sidebar tersembunyi dan chat memakai seluruh lebar.
+ */
+const APP_SIDEBAR_PX = 208;
+const WIDE_QUERY = `(min-width: ${1280 + APP_SIDEBAR_PX}px)`;
+const MEDIUM_QUERY = `(min-width: ${768 + APP_SIDEBAR_PX}px)`;
+
 function getViewportMode(): ViewportMode {
   if (typeof window === "undefined") return "mobile";
-  if (window.matchMedia("(min-width: 1280px)").matches) return "wide";
-  if (window.matchMedia("(min-width: 768px)").matches) return "medium";
+  if (window.matchMedia(WIDE_QUERY).matches) return "wide";
+  if (window.matchMedia(MEDIUM_QUERY).matches) return "medium";
   return "mobile";
 }
 
@@ -374,8 +382,8 @@ function BotPage() {
     if (activeArtifactId) setFilesOpen(false);
   }, [activeArtifactId]);
   useEffect(() => {
-    const mediumQuery = window.matchMedia("(min-width: 768px)");
-    const wideQuery = window.matchMedia("(min-width: 1280px)");
+    const mediumQuery = window.matchMedia(MEDIUM_QUERY);
+    const wideQuery = window.matchMedia(WIDE_QUERY);
     const updateViewportMode = () => setViewportMode(getViewportMode());
     updateViewportMode();
     mediumQuery.addEventListener("change", updateViewportMode);
@@ -622,7 +630,7 @@ function BotPage() {
         <SetupBanner />
         {!historyPanelVisible && (
           <div
-            className="fixed left-0 top-16 bottom-0 z-40 flex w-12 flex-col items-center border-r border-border bg-card/80 pt-3 shadow-sm backdrop-blur-sm"
+            className="absolute bottom-0 left-0 top-0 z-40 flex w-12 flex-col items-center border-r border-border bg-card/80 pt-3 shadow-sm backdrop-blur-sm"
             onMouseEnter={viewportMode === "wide" ? openSidebarPeek : undefined}
             onMouseLeave={viewportMode === "wide" ? scheduleCloseSidebarPeek : undefined}
           >
@@ -656,7 +664,7 @@ function BotPage() {
                   onMouseLeave={viewportMode === "wide" ? scheduleCloseFilesPeek : undefined}
                   aria-label={t("bot.filesToggle")}
                   data-files-toggle=""
-                  className="fixed top-20 right-4 z-40 flex size-10 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground shadow-sm transition-all duration-300 [transition-timing-function:cubic-bezier(0.34,1.56,0.64,1)] hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent active:scale-90"
+                  className="absolute right-4 top-4 z-40 flex size-10 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground shadow-sm transition-all duration-300 [transition-timing-function:cubic-bezier(0.34,1.56,0.64,1)] hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent active:scale-90"
                 >
                   <PanelRightOpen className="size-4" aria-hidden="true" />
                 </button>

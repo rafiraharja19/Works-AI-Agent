@@ -10,7 +10,6 @@ import {
   Pencil,
   Pin,
   PinOff,
-  Plus,
   Search,
   Trash2,
 } from "lucide-react";
@@ -369,17 +368,7 @@ export function ChatHistorySidebar({
           </Tooltip>
         </TooltipProvider>
       </div>
-      <div className="px-3 pt-3 pb-2">
-        <button
-          type="button"
-          onClick={() => startNewConversation()}
-          className="flex min-h-10 w-full items-center gap-2 rounded-lg border border-dashed border-border px-3 py-2 text-xs font-semibold text-muted-foreground transition-colors hover:border-accent hover:bg-accent/10 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-        >
-          <Plus className="size-4" aria-hidden="true" />
-          {t("bot.newConversation")}
-        </button>
-      </div>
-      <div className="px-3 pb-2">
+      <div className="px-3 pb-2 pt-3">
         <TooltipProvider>
           <Tooltip>
             <TooltipTrigger asChild>
