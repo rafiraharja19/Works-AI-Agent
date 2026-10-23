@@ -100,7 +100,7 @@ export function AppSidebar({ pending, showSettings, collapsed = false, overlayOp
   return (
     <>
       <aside className={cn("hidden w-52 shrink-0 flex-col border-r border-border bg-surface", !collapsed && "md:flex")}>
-        <div className="px-4 pb-1 pt-3 text-headline">Works</div>
+        <div className="app-toolbar-drag flex min-h-12 items-center px-4 text-headline">Works</div>
         <NavContent pending={pending} showSettings={showSettings} />
       </aside>
       {overlayOpen ? <SidebarOverlay pending={pending} showSettings={showSettings} onClose={onOverlayClose} /> : null}

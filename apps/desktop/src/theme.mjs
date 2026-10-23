@@ -22,6 +22,21 @@ export function resolveTheme(choice, osPrefersDark) {
   return normalized;
 }
 
+/** Tinggi toolbar halaman (AppToolbar `min-h-12`) = tinggi wilayah tombol jendela asli. */
+export const TOOLBAR_HEIGHT = 48;
+
+/** Warna tombol jendela asli (minimize/maximize/close) di atas toolbar: latar = latar toolbar, simbol = warna teks. */
+export function titleBarOverlay(resolved) {
+  const { background, foreground } = THEME_COLORS[resolved === "light" ? "light" : "dark"];
+  return { color: background, symbolColor: foreground, height: TOOLBAR_HEIGHT };
+}
+
+/** Opsi BrowserWindow untuk krom jendela. Windows saja yang didukung; platform lain tetap memakai bilah judul bawaan. */
+export function windowChrome(platform, resolved) {
+  if (platform !== "win32") return {};
+  return { titleBarStyle: "hidden", titleBarOverlay: titleBarOverlay(resolved) };
+}
+
 export function windowBackground(choice, osPrefersDark) {
   return THEME_COLORS[resolveTheme(choice, osPrefersDark)].background;
 }
@@ -34,7 +49,7 @@ export function splashHtml(message, detail = "", resolved = "dark") {
   return (
     "data:text/html;charset=utf-8," +
     encodeURIComponent(
-      `<!doctype html><meta charset="utf-8"><title>Works</title><style>body{margin:0;height:100vh;display:grid;place-items:center;background:${background};color:${foreground};font:15px system-ui,sans-serif}main{max-width:32rem;padding:2rem;text-align:center}h1{font-size:1.4rem;margin:0 0 .5rem}p{color:${muted};white-space:pre-wrap;word-break:break-word}</style><main><h1>${escapeHtml(message)}</h1><p>${escapeHtml(detail)}</p></main>`,
+      `<!doctype html><meta charset="utf-8"><title>Works</title><style>body{margin:0;height:100vh;display:grid;place-items:center;background:${background};color:${foreground};font:15px system-ui,sans-serif}main{max-width:32rem;padding:2rem;text-align:center}h1{font-size:1.4rem;margin:0 0 .5rem}p{color:${muted};white-space:pre-wrap;word-break:break-word}</style><div style="position:fixed;top:0;left:0;right:0;height:${TOOLBAR_HEIGHT}px;-webkit-app-region:drag"></div><main><h1>${escapeHtml(message)}</h1><p>${escapeHtml(detail)}</p></main>`,
     )
   );
 }

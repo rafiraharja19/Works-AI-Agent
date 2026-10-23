@@ -353,6 +353,22 @@ svg.lucide {
   stroke-width: 1.75;
 }
 
+/*
+ * Toolbar halaman = wilayah geser jendela di aplikasi desktop (Electron titleBarOverlay, tinggi 48 px). Kontrol di dalamnya tetap
+ * bisa diklik. Padding kanan menyisakan ruang untuk tombol minimize/maximize/close asli; di browser biasa env() tidak ada,
+ * hasilnya 0, dan yang berlaku hanya padding dasar.
+ */
+.app-toolbar {
+  -webkit-app-region: drag;
+  padding-right: max(0.5rem, calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw)));
+}
+.app-toolbar-drag {
+  -webkit-app-region: drag;
+}
+.app-toolbar :is(button, a, input, select, textarea, [role="button"], [data-no-drag]) {
+  -webkit-app-region: no-drag;
+}
+
 /* === UTILITY CLASSES === */
 
 .font-display {

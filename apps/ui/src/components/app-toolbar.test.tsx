@@ -149,3 +149,26 @@ describe("every page uses the toolbar", () => {
     expect(root).not.toContain("Open navigation");
   });
 });
+
+describe("window drag region (Electron titleBarOverlay)", () => {
+  const css = readFileSync(new NodeURL("../styles.css", import.meta.url), "utf8");
+
+  it("the toolbar element is the draggable region", () => {
+    stubViewport(true);
+    const { container } = render(
+      <AppShellProvider>
+        <AppToolbar title="Chat" />
+      </AppShellProvider>,
+    );
+    const header = container.querySelector("header")!;
+    expect(header.className).toContain("app-toolbar");
+    expect(header.className).toContain("min-h-12"); // 48 px = TOOLBAR_HEIGHT di apps/desktop/src/theme.mjs
+  });
+
+  it("styles.css makes it draggable, keeps controls clickable, and leaves room for the native window buttons", () => {
+    expect(css).toMatch(/\.app-toolbar\s*\{[^}]*-webkit-app-region:\s*drag/);
+    expect(css).toMatch(/\.app-toolbar[^{]*(button|a)[^{]*\{[^}]*-webkit-app-region:\s*no-drag/);
+    expect(css).toMatch(/env\(titlebar-area-x/);
+    expect(css).toMatch(/env\(titlebar-area-width/);
+  });
+});

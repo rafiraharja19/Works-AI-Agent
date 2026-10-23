@@ -10,7 +10,7 @@ import { useAppShell } from "@/lib/app-shell";
 export function AppToolbar({ title, actions }: { title: string; actions?: ReactNode }) {
   const { sidebarVisible, toggleSidebar } = useAppShell();
   return (
-    <header className="flex min-h-12 shrink-0 items-center gap-2 border-b border-border bg-background px-2 sm:px-3">
+    <header className="app-toolbar flex min-h-12 shrink-0 items-center gap-2 border-b border-border bg-background px-2 sm:px-3">
       <IconButton label="Toggle sidebar" size="sm" showTooltip aria-expanded={sidebarVisible} onClick={toggleSidebar}>
         <PanelLeft aria-hidden="true" />
       </IconButton>
