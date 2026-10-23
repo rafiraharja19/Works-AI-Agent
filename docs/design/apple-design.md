@@ -42,8 +42,15 @@ Nilai light/dark. Kolom "Nama" memakai konvensi `--color-*` yang sudah ada di `s
 | Aksen (fokus, seleksi, ikon aktif; **bukan** teks atau isi tombol) | `accent` | `#007aff` | `#0a84ff` |
 | Aksen kuat (isi tombol primary, putih di atasnya) | `primary` | `#0066d6` | `#0066d6` |
 | Aksen untuk teks/tautan | `accent-link` | `#0062cc` | `#4da3ff` |
-| Bahaya (isi) | `destructive` | `#ff3b30` | `#ff453a` |
+| Bahaya (isi tombol/badge, putih di atasnya) | `destructive` | `#d70015` | `#d70015` |
+| Bahaya (ikon dan titik status) | `status-danger` | `#ff3b30` | `#ff453a` |
 | Bahaya (teks) | `destructive-text` | `#c81e14` | `#ff6961` |
+| Batas kontrol (≥ 3:1 terhadap background) | `border-emphasis` | `#8e8e93` | `#8e8e93` |
+| Separator tebal | `border-strong` | `rgba(60,60,67,.4)` | `rgba(84,84,88,.9)` |
+| Teks/ikon nonaktif | `disabled-fg` / `disabled-bg` | `#636366` / `#e5e5ea` | `#98989f` / `#2c2c2e` |
+| Overlay modal | `overlay` | `rgba(0,0,0,.4)` | `rgba(0,0,0,.6)` |
+| Warna grafik 1–5 | `chart-1…5` | `#007aff #ff9500 #34c759 #af52de #ff2d55` | `#0a84ff #ff9f0a #30d158 #bf5af2 #ff375f` |
+| Blok kode | `code-bg` / `code-fg` | `#1c1c1e` / `#f2f2f7` | `#0d0d0f` / `#f2f2f7` |
 | Peringatan (isi) | `warning` | `#ff9500` | `#ff9f0a` |
 | Peringatan (teks) | `warning-text` | `#a84b00` | `#ff9f0a` |
 | Sukses (isi) | `success` | `#34c759` | `#30d158` |
@@ -228,6 +235,9 @@ Baris bertanda "sudah ada" diambil dari `useShortcut(...)` di `apps/ui/src` per 
 | 2026-10-20 | Teks UI bahasa Inggris | Keputusan pemilik | Sudah tercatat di `docs/PLAN.md` |
 | 2026-10-23 | Arah desain Apple HIG desktop, aksen systemBlue, Windows saja, Inter dan Lucide | Keputusan pemilik | Pengecualian sah §Sumber kebenaran |
 | 2026-10-23 | Isi tombol primary, teks tautan, dan teks status memakai varian lebih gelap/terang (§2.2) | WCAG 2.x 1.4.3 (4.5:1); HIG Accessibility | Nilai sistem Apple gagal 4.5:1 untuk teks (hitung di §2.2). Aksen `#007aff`/`#0a84ff` tetap dipakai untuk fokus, seleksi, dan ikon. Perlu ditinjau pemilik di PR 13.2 karena menyentuh tampilan aksen |
+| 2026-10-23 | Utilitas Tailwind `accent` (`text-accent`, `bg-accent/10`, `border-accent`) di-alias ke `accent-link`; systemBlue murni (`--accent`) hanya untuk cincin fokus (`ring`) | WCAG 1.4.3 | 31 pemakaian `text-accent` di kode adalah teks; alias menjaga kontras tanpa mengubah komponen (14.1-b) |
+| 2026-10-23 | Isi tombol `destructive` memakai `#d70015` (bukan `#ff3b30`) | WCAG 1.4.3 | Putih di atas `#ff3b30` hanya 3.55:1; `#d70015` 5.38:1. `#ff3b30` tetap untuk ikon/titik (`status-danger`) |
+| 2026-10-23 | Token `--accent-2` dihapus; `--fg-dim` digabung ke `--muted`; `--success`/`--warning`/`--info` menjadi alias `status-*-text` | Satu fakta di satu tempat | Warna aksen kedua dilarang (§1) |
 | 2026-10-23 | Latar tingkat 3 light `#e5e5ea`; token `surface-2` | Palet sistem Apple (systemGray5) | Lampiran desain hanya menetapkan tingkat 1–2 untuk light |
 | 2026-10-23 | Mica bersifat opsional | Konvensi platform Windows | Tidak semua mesin Windows 11 mendukung; harus punya cadangan solid |
 
