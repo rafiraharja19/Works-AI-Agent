@@ -13,6 +13,7 @@ import { ChatSideChatHost } from "@/components/chat-side-chat";
 import { useOpenSideChat } from "@/hooks/use-open-side-chat";
 import { toast } from "sonner";
 import { AppToolbar } from "@/components/app-toolbar";
+import { useAppShell } from "@/lib/app-shell";
 import { ChatDropZone } from "@/components/chat-dropzone";
 import { ChatLandingState } from "@/components/chat-landing-state";
 import { ChatHistorySidebar } from "@/components/chat-history-sidebar";
@@ -62,13 +63,14 @@ type ViewportMode = "mobile" | "medium" | "wide";
  * AREA chat (jendela dikurangi sidebar), bukan lebar jendela. Di bawah 768 px sidebar tersembunyi dan chat memakai seluruh lebar.
  */
 const APP_SIDEBAR_PX = 208;
-const WIDE_QUERY = `(min-width: ${1280 + APP_SIDEBAR_PX}px)`;
-const MEDIUM_QUERY = `(min-width: ${768 + APP_SIDEBAR_PX}px)`;
+// Sidebar yang dilipat pengguna (toggle di toolbar) tidak mengambil ruang, jadi breakpoint ikut bergeser.
+const wideQuery = (sidebarPx: number) => `(min-width: ${1280 + sidebarPx}px)`;
+const mediumQuery = (sidebarPx: number) => `(min-width: ${768 + sidebarPx}px)`;
 
-function getViewportMode(): ViewportMode {
+function getViewportMode(sidebarPx: number = APP_SIDEBAR_PX): ViewportMode {
   if (typeof window === "undefined") return "mobile";
-  if (window.matchMedia(WIDE_QUERY).matches) return "wide";
-  if (window.matchMedia(MEDIUM_QUERY).matches) return "medium";
+  if (window.matchMedia(wideQuery(sidebarPx)).matches) return "wide";
+  if (window.matchMedia(mediumQuery(sidebarPx)).matches) return "medium";
   return "mobile";
 }
 
@@ -128,10 +130,12 @@ function BotPage() {
   const prevMessageCountRef = useRef(0);
   const prevFirstMessageIdRef = useRef<string | null>(null);
   const lastUserMessageIdRef = useRef<string | null>(null);
-  const [viewportMode, setViewportMode] = useState<ViewportMode>(getViewportMode);
+  const { collapsed: appSidebarCollapsed } = useAppShell();
+  const appSidebarPx = appSidebarCollapsed ? 0 : APP_SIDEBAR_PX;
+  const [viewportMode, setViewportMode] = useState<ViewportMode>(() => getViewportMode(appSidebarPx));
   // Pergeseran kolom chat ke kiri (px) agar kartu Explain muat di kanan; dihitung ChatExplainGutter.
   const [explainShift, setExplainShift] = useState(0);
-  const [sidebarOpen, setSidebarOpen] = useState(() => getViewportMode() === "wide");
+  const [sidebarOpen, setSidebarOpen] = useState(() => getViewportMode(appSidebarPx) === "wide");
   const branchScope = tree
     ? `${tree.conversationId}:${tree.activeLeafId ?? "root"}`
     : conversationId;
@@ -383,17 +387,17 @@ function BotPage() {
     if (activeArtifactId) setFilesOpen(false);
   }, [activeArtifactId]);
   useEffect(() => {
-    const mediumQuery = window.matchMedia(MEDIUM_QUERY);
-    const wideQuery = window.matchMedia(WIDE_QUERY);
-    const updateViewportMode = () => setViewportMode(getViewportMode());
+    const mediumList = window.matchMedia(mediumQuery(appSidebarPx));
+    const wideList = window.matchMedia(wideQuery(appSidebarPx));
+    const updateViewportMode = () => setViewportMode(getViewportMode(appSidebarPx));
     updateViewportMode();
-    mediumQuery.addEventListener("change", updateViewportMode);
-    wideQuery.addEventListener("change", updateViewportMode);
+    mediumList.addEventListener("change", updateViewportMode);
+    wideList.addEventListener("change", updateViewportMode);
     return () => {
-      mediumQuery.removeEventListener("change", updateViewportMode);
-      wideQuery.removeEventListener("change", updateViewportMode);
+      mediumList.removeEventListener("change", updateViewportMode);
+      wideList.removeEventListener("change", updateViewportMode);
     };
-  }, []);
+  }, [appSidebarPx]);
   useEffect(() => {
     if (viewportMode === "wide") {
       setSidebarOpen(true);
