@@ -1,0 +1,88 @@
+// @vitest-environment jsdom
+import { readFileSync } from "node:fs";
+import { URL as NodeURL } from "node:url";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { RouterProvider, createMemoryHistory, createRouter } from "@tanstack/react-router";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { AppToolbar } from "@/components/app-toolbar";
+import { routeTree } from "@/routeTree.gen";
+import { stubBackend } from "@/test/render";
+
+beforeAll(() => {
+  globalThis.ResizeObserver ??= class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  } as unknown as typeof ResizeObserver;
+  Object.defineProperty(window, "matchMedia", {
+    configurable: true,
+    value: (query: string) => ({ matches: false, media: query, addEventListener: () => undefined, removeEventListener: () => undefined }),
+  });
+});
+
+afterEach(cleanup);
+
+async function renderAt(url: string) {
+  stubBackend({});
+  const router = createRouter({ routeTree, history: createMemoryHistory({ initialEntries: [url] }) });
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(
+    <QueryClientProvider client={client}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
+  return router;
+}
+
+describe("AppToolbar tabs slot", () => {
+  it("renders the tabs between the title and the actions", () => {
+    render(<AppToolbar title="Tasks" tabs={<div data-testid="tabs">tabs</div>} actions={<button type="button">Act</button>} />);
+    const header = screen.getByRole("banner");
+    const order = [...header.querySelectorAll("h1, [data-testid=tabs], button")].map((el) => el.getAttribute("data-testid") ?? el.tagName.toLowerCase());
+    expect(order).toEqual(["button", "h1", "tabs", "button"]); // toggle, judul, tab, aksi
+  });
+});
+
+describe("Knowledge page", () => {
+  it("shows its sections as a segmented control in the toolbar and switches with the URL", async () => {
+    const router = await renderAt("/knowledge?tab=skills");
+    const group = await screen.findByRole("radiogroup", { name: "Knowledge sections" });
+    expect(within(group).getAllByRole("radio").map((radio) => radio.textContent)).toEqual(["Memory", "Skills", "Search"]);
+    expect(within(group).getByRole("radio", { name: "Skills" }).getAttribute("aria-checked")).toBe("true");
+    expect(screen.getByRole("heading", { level: 1 }).closest("header")!.contains(group)).toBe(true);
+    fireEvent.click(within(group).getByRole("radio", { name: "Search" }));
+    await waitFor(() => expect(router.state.location.search).toMatchObject({ tab: "search" }));
+    expect(within(group).getByRole("radio", { name: "Search" }).getAttribute("aria-checked")).toBe("true");
+  });
+
+  it("has no underlined tab strip any more", async () => {
+    await renderAt("/knowledge?tab=memory");
+    await screen.findByRole("radiogroup", { name: "Knowledge sections" });
+    expect(screen.queryByRole("navigation", { name: "Knowledge sections" })).toBeNull();
+  });
+});
+
+describe("Tasks page", () => {
+  it("shows its five sections as a segmented control in the toolbar", async () => {
+    const router = await renderAt("/tasks?tab=scheduled");
+    const group = await screen.findByRole("radiogroup", { name: "Task sections" });
+    expect(within(group).getAllByRole("radio").map((radio) => radio.textContent)).toEqual(["Scheduled", "Reminders", "Activity", "Notifications", "Audit log"]);
+    fireEvent.click(within(group).getByRole("radio", { name: "Reminders" }));
+    await waitFor(() => expect(router.state.location.search).toMatchObject({ tab: "reminders" }));
+    expect(screen.queryByRole("navigation", { name: "Task sections" })).toBeNull();
+  });
+});
+
+describe("source", () => {
+  const read = (name: string) => readFileSync(new NodeURL(`./${name}`, import.meta.url), "utf8");
+
+  it("knowledge.tsx and tasks.tsx no longer draw underlined tabs", () => {
+    for (const file of ["knowledge.tsx", "tasks.tsx"]) {
+      const source = read(file);
+      expect(source, file).toContain("SegmentedControl");
+      expect(source, file).not.toContain("border-b-2");
+      expect(source, file).not.toContain("<nav");
+    }
+  });
+});

@@ -241,6 +241,7 @@ Baris bertanda "sudah ada" diambil dari `useShortcut(...)` di `apps/ui/src` per 
 | 2026-10-23 | Teks status di atas tint transparan (badge/banner: `status-*-bg` 12%) wajib ≥ 4.5:1 di atas background dan surface. Varian teks danger/info/success dipertajam (`#bc1b11`/`#ff7a72`, `#005ab8`/`#5aaaff`, `#187034`) dan tint diturunkan dari 16% ke 12% | WCAG 1.4.3 | Audit sub-fase 14.1: 6 pasangan gagal 4.0–4.4:1; ditambahkan ke `design-tokens.test.ts` |
 | 2026-10-23 | Latar tingkat 3 light `#e5e5ea`; token `surface-2` | Palet sistem Apple (systemGray5) | Lampiran desain hanya menetapkan tingkat 1–2 untuk light |
 | 2026-10-23 | Windows: bilah judul bawaan disembunyikan (`titleBarStyle:'hidden'` + `titleBarOverlay` 48 px); toolbar halaman (`.app-toolbar`) adalah wilayah geser dan menyisakan ruang untuk tombol jendela asli lewat `env(titlebar-area-*)` | Konvensi platform Windows; HIG Windows/Toolbars | Satu baris toolbar terpadu seperti aplikasi macOS. Boleh dibatalkan (revert) bila geser/klik rusak setelah 2 percobaan (plan 14.3-d) |
+| 2026-10-23 | Irisan 14.3-e (mica untuk sidebar Windows 11) **dilewati** atas keputusan pemilik | Plan 14.3-e menandainya opsional | Efek kosmetik yang tidak bisa dinilai tanpa Windows 11 dan perlu cadangan solid; sidebar tetap berlatar `surface`. Dapat diambil lagi nanti sebagai irisan terpisah |
 | 2026-10-23 | Mica bersifat opsional | Konvensi platform Windows | Tidak semua mesin Windows 11 mendukung; harus punya cadangan solid |
 
 ## Tautan HIG (14 area audit, semua halaman diperiksa ada pada 2026-10-23)
