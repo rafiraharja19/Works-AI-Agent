@@ -123,6 +123,14 @@ class StoreTests(SecretCase):
         secret_store.delete("groq_api_key")
         self.assertEqual(seen, ["groq_api_key", "groq_api_key"])
 
+    def test_off_change_detaches_listener(self):
+        seen = []
+        secret_store.on_change(seen.append)
+        secret_store.off_change(seen.append)
+        secret_store.off_change(seen.append)  # tidak terdaftar lagi: tidak error
+        secret_store.put("groq_api_key", SECRET)
+        self.assertEqual(seen, [])
+
 
 @unittest.skipUnless(os.name == "nt", "Credential Manager hanya ada di Windows")
 class RealCredentialManagerTests(unittest.TestCase):

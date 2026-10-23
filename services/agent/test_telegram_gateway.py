@@ -25,6 +25,7 @@ class FakeClient:
 
     async def call(self, method, **params):
         self.calls.append((method, params))
+        await asyncio.sleep(0)  # seperti long-poll asli: melepas event loop, jika tidak run_forever berputar tanpa henti
         if method == "getUpdates":
             updates, self.updates = self.updates, []
             return updates
@@ -274,6 +275,14 @@ class PollingAndServiceTests(GatewayCase):
         await asyncio.gather(*self.gateway._tasks)
         self.assertEqual(self.gateway.offset, 42)
         self.assertEqual(self.client.texts(), ["hai"])
+
+    async def test_run_forever_yields_to_event_loop(self):
+        stop = asyncio.Event()
+        task = asyncio.ensure_future(self.gateway.run_forever(stop))
+        await asyncio.sleep(0.05)  # tidak kembali bila polling menahan event loop
+        stop.set()
+        await asyncio.wait_for(task, timeout=5)
+        self.assertTrue(self.client.sent("getUpdates"))
 
     async def test_service_follows_settings_and_token(self):
         backend = secret_store.MemoryBackend()

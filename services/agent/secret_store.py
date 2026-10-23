@@ -109,6 +109,12 @@ def on_change(callback: Callable[[str], None]) -> None:
         _on_change.append(callback)
 
 
+def off_change(callback: Callable[[str], None]) -> None:
+    """Lepas pemanggil balik yang didaftarkan lewat ``on_change`` (mis. saat aplikasi shutdown)."""
+    if callback in _on_change:
+        _on_change.remove(callback)
+
+
 def _fernet() -> Fernet:
     try:
         key = _backend.get()
