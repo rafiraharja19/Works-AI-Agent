@@ -9,28 +9,38 @@ export const inputClass =
   "h-10 w-full min-w-0 rounded-[4px] border border-border bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-60";
 export const textareaClass = cn(inputClass, "h-auto min-h-24 py-2 leading-relaxed");
 
+/**
+ * Satu-satunya permukaan kartu (docs/design/apple-design.md §4): radius 10 px, garis `border`, latar `card`. Tanpa `title`
+ * tidak ada header. Jangan menumpuk kartu di dalam kartu; di dalam kartu, pisahkan bagian dengan jarak atau garis pemisah.
+ */
 export function Card({
   title,
   description,
   actions,
+  as: Tag = "section",
+  className,
   children,
 }: {
-  title: string;
+  title?: string;
   description?: string;
   actions?: ReactNode;
+  as?: "section" | "div" | "article";
+  className?: string;
   children: ReactNode;
 }) {
   return (
-    <section className="rounded-xl border border-border bg-card p-4 sm:p-5">
-      <header className="mb-3 flex flex-wrap items-start justify-between gap-2">
-        <div className="min-w-0">
-          <h2 className="text-base font-semibold text-foreground">{title}</h2>
-          {description ? <p className="mt-1 text-sm text-muted-foreground">{description}</p> : null}
-        </div>
-        {actions}
-      </header>
+    <Tag className={cn("rounded-lg border border-border bg-card p-4 sm:p-5", className)}>
+      {title ? (
+        <header className="mb-3 flex flex-wrap items-start justify-between gap-2">
+          <div className="min-w-0">
+            <h2 className="text-base font-semibold text-foreground">{title}</h2>
+            {description ? <p className="mt-1 text-sm text-muted-foreground">{description}</p> : null}
+          </div>
+          {actions}
+        </header>
+      ) : null}
       {children}
-    </section>
+    </Tag>
   );
 }
 

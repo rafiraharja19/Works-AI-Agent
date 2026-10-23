@@ -198,7 +198,7 @@ export function ChatArtifactTable({ artifact }: { artifact: Record<string, unkno
         </p>
       )}
       {chartData && chart && (
-        <div className="h-56 w-full rounded-xl border border-border bg-card p-2">
+        <div className="h-56 w-full">
           <ResponsiveContainer width="100%" height="100%">
             {chart.kind === "bar" ? (
               <BarChart data={chartData}>

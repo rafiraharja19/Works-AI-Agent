@@ -278,7 +278,7 @@ export function ChatArtifactParametricChart({
           </button>
         </div>
       )}
-      <div className="h-64 w-full rounded-xl border border-border bg-card p-2">
+      <div className="h-64 w-full">
         <ResponsiveContainer width="100%" height="100%">
           {chartKind === "line" ? (
             <LineChart data={curveData}>
@@ -420,7 +420,7 @@ export function ChatArtifactParametricChart({
         </div>
       )}
       {showAnalysis && seriesAnalysis.length > 0 && (
-        <div className="space-y-2 rounded-xl border border-border bg-card p-3 text-xs">
+        <div className="space-y-2 border-t border-border pt-3 text-xs">
           {seriesAnalysis.map((analysis) => (
             <div key={analysis.name}>
               <p className="mb-1 flex items-center gap-1.5 font-semibold text-foreground">

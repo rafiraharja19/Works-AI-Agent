@@ -98,7 +98,7 @@ export function ChatArtifactChart({ artifact }: { artifact: Record<string, unkno
   );
 
   return (
-    <div className="h-64 w-full rounded-xl border border-border bg-card p-2">
+    <div className="h-64 w-full">
       <ResponsiveContainer width="100%" height="100%">
         {kind === "pie" ? (
           <PieChart>

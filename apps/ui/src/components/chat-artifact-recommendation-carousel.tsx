@@ -107,7 +107,7 @@ export function ChatArtifactRecommendationCarousel({
         <CarouselContent>
           {items.map((item, index) => (
             <CarouselItem key={index}>
-              <div className="space-y-2 rounded-xl border border-border bg-card p-4">
+              <div className="space-y-2 rounded-lg bg-surface-2 p-4">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <h3 className="font-display text-sm font-bold text-foreground">{item.name}</h3>

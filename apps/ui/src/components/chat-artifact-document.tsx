@@ -98,7 +98,7 @@ export function ChatArtifactDocument({ artifact }: { artifact: Record<string, un
       <div
         role="toolbar"
         aria-label={t("bot.artifactExportOptions")}
-        className="rounded-lg border border-border bg-card/60 p-3"
+        className="border-b border-border pb-3"
       >
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative">
@@ -139,7 +139,7 @@ export function ChatArtifactDocument({ artifact }: { artifact: Record<string, un
           </button>
         </div>
       </div>
-      <div ref={contentRef} className="prose prose-sm max-w-none rounded-lg border border-border bg-card/60 p-4 text-foreground dark:prose-invert sm:p-6">
+      <div ref={contentRef} className="prose prose-sm max-w-none text-foreground dark:prose-invert">
         <ReactMarkdown
           remarkPlugins={[remarkGfm, remarkMath]}
           components={{

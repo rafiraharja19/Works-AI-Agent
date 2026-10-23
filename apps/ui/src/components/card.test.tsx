@@ -1,0 +1,86 @@
+// @vitest-environment jsdom
+import { readFileSync } from "node:fs";
+import { URL as NodeURL } from "node:url";
+import { cleanup, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+import { ChatArtifactFrame } from "@/components/chat-artifact-frame";
+import { Card } from "@/components/kit";
+
+afterEach(cleanup);
+
+const read = (name: string) => readFileSync(new NodeURL(`./${name}`, import.meta.url), "utf8");
+
+describe("Card", () => {
+  it("renders a titled section with description and actions", () => {
+    render(
+      <Card title="Theme" description="Pick one" actions={<button type="button">Act</button>}>
+        body
+      </Card>,
+    );
+    expect(screen.getByRole("heading", { name: "Theme" })).toBeTruthy();
+    expect(screen.getByText("Pick one")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Act" })).toBeTruthy();
+    expect(screen.getByText("body")).toBeTruthy();
+  });
+
+  it("is the one card surface: 10px radius token, border, card background", () => {
+    const { container } = render(<Card title="x">y</Card>);
+    const card = container.firstElementChild as HTMLElement;
+    expect(card.className).toContain("rounded-lg");
+    expect(card.className).toContain("border-border");
+    expect(card.className).toContain("bg-card");
+    expect(card.className).not.toContain("rounded-xl");
+  });
+
+  it("works without a header when no title is given, and accepts className and another element", () => {
+    const { container } = render(
+      <Card as="div" className="max-w-3xl">
+        content
+      </Card>,
+    );
+    const card = container.firstElementChild as HTMLElement;
+    expect(card.tagName).toBe("DIV");
+    expect(card.className).toContain("max-w-3xl");
+    expect(container.querySelector("header")).toBeNull();
+    expect(screen.getByText("content")).toBeTruthy();
+  });
+});
+
+describe("ChatArtifactFrame uses the shared Card", () => {
+  it("renders title, type label and content inside one card", () => {
+    const { container } = render(
+      <ChatArtifactFrame title="Sales" typeLabel="Chart">
+        <p>plot</p>
+      </ChatArtifactFrame>,
+    );
+    expect(screen.getByRole("heading", { name: "Sales" })).toBeTruthy();
+    expect(screen.getByText("Chart")).toBeTruthy();
+    expect(screen.getByText("plot")).toBeTruthy();
+    expect(container.querySelectorAll(".bg-card").length).toBe(1);
+  });
+
+  it("does not define its own card classes", () => {
+    const source = read("chat-artifact-frame.tsx");
+    expect(source).toContain('from "@/components/kit"');
+    expect(source).not.toMatch(/border border-border bg-card/);
+  });
+});
+
+describe("no double frame inside artifacts", () => {
+  const INNER = [
+    "chat-artifact-chart.tsx",
+    "chat-artifact-table.tsx",
+    "chat-artifact-quiz.tsx",
+    "chat-artifact-options-card.tsx",
+    "chat-artifact-parametric-chart.tsx",
+    "chat-artifact-recommendation-carousel.tsx",
+    "chat-artifact-document.tsx",
+    "chat-artifact-webapp.tsx",
+  ];
+  for (const file of INNER) {
+    // Kontrol kecil (input cari, pil, menu popover) boleh punya garis + latar; yang dilarang adalah wadah berpadding (kartu dalam kartu).
+    it(`${file} has no padded border + card container of its own`, () => {
+      expect(read(file)).not.toMatch(/border border-border bg-card(\/\d+)?( p-[2-6]|")/);
+    });
+  }
+});

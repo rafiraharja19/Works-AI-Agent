@@ -31,7 +31,7 @@ export function ChatArtifactOptionsCard({ artifact }: { artifact: Record<string,
   return (
     <div className="grid gap-3 sm:grid-cols-2">
       {artifact.options.map((option, index) => (
-        <div key={index} className="space-y-2 rounded-xl border border-border bg-card p-4">
+        <div key={index} className="space-y-2 rounded-lg bg-surface-2 p-4">
           <h4 className="font-display text-sm font-bold text-foreground">{option.title}</h4>
           <p className="text-xs text-muted-foreground">{option.description}</p>
           <ul className="space-y-1">

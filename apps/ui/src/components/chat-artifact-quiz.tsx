@@ -217,7 +217,7 @@ function QuizQuestionStep({
   );
 
   return (
-    <div className="space-y-3 rounded-xl border border-border bg-card p-4">
+    <div className="space-y-3">
       <p className="text-sm font-semibold text-foreground">{question.prompt}</p>
       <div className="flex flex-col gap-2">
         {question.options.map((option) => {
