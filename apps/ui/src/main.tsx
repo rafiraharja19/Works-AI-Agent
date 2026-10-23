@@ -7,6 +7,9 @@ import { routeTree } from "./routeTree.gen";
 import "@fontsource-variable/inter";
 import "@fontsource-variable/jetbrains-mono";
 import "./styles.css";
+import { initTheme } from "@/lib/theme";
+
+initTheme();
 
 // Gangguan sesaat (backend restart) tidak boleh membuat halaman macet sampai reload: coba ulang ringan, segarkan saat jendela kembali.
 // Token ditolak (401) tidak diulang: percuma sampai pengguna menyambung ulang.
