@@ -1,4 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { AppearanceSection } from "@/components/settings/appearance-section";
 import { AccessSection } from "@/components/settings/access-section";
 import { DataSection } from "@/components/settings/data-section";
 import { DiagnosticsSection } from "@/components/settings/diagnostics-section";
@@ -11,6 +12,7 @@ import { SubagentsSection } from "@/components/settings/subagents-section";
 import { cn } from "@/lib/utils";
 
 const SECTIONS = [
+  { id: "appearance", label: "Appearance", component: AppearanceSection },
   { id: "models", label: "Models", component: ProvidersSection },
   { id: "keys", label: "API keys", component: KeysSection },
   { id: "access", label: "Folders & MCP", component: AccessSection },

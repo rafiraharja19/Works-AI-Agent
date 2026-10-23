@@ -1003,6 +1003,14 @@
   --chat-block-gap: 0.875rem; /* 14px */
 }
 
+/* Ukuran teks baca pilihan pengguna (Settings > Appearance): hanya badan jawaban; heading tetap. */
+:root[data-text-size="small"] {
+  --chat-body-size: 0.9375rem; /* 15px */
+}
+:root[data-text-size="large"] {
+  --chat-body-size: 1.125rem; /* 18px */
+}
+
 /* Mobile: heading 26/22/18px; body tetap 16px. */
 @media (max-width: 767px) {
   :root {
