@@ -132,6 +132,8 @@ Teks percakapan tetap memakai `--chat-*` (16px). WAJIB: hanya token di atas. JAN
 
 Pane yang belum punya isi **tidak dibuat** sebelum sub-fasenya; peta ini hanya menjaga urutan dan pengelompokan tidak berubah.
 
+Implementasi per 14.3-g (`apps/ui/src/routes/settings.tsx`): daftar pane di kolom kiri (menjadi baris yang bisa digulir mendatar di layar sempit). Yang ada saat ini: Appearance, **Models & keys** (provider dan kunci API dalam satu pane; `?section=keys` lama diarahkan ke sini), Access, **Subagents** (belum ada di peta; ditaruh di posisi Automation sampai 15.5), Plugins & skills, Remote dan Desktop (hanya di aplikasi desktop), Data, Diagnostics. General, Usage, Personal, Approvals & safety, Automation, Browser & vault, dan Developer belum dibuat karena belum punya isi. `settings-panes.test.tsx` menjaga urutannya terhadap tabel ini.
+
 ## 4. Komponen
 - **Tombol:** `primary` (isi `primary`, putih), `secondary`, `plain`, `destructive`. WAJIB: paling banyak **satu** primary per tampilan. Bawaan `type="button"`; disabled = opasitas 40%; ada state `active:`.
 - **Pilihan:** segmented control untuk 2–5 pilihan setara pada satu tampilan; tab hanya bila isi tiap tab berbeda jenis dan banyak. Toggle untuk pengaturan yang langsung berlaku; checkbox untuk pilihan yang dikirim bersama form.

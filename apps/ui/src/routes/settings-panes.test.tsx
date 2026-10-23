@@ -1,0 +1,118 @@
+// @vitest-environment jsdom
+import { readFileSync } from "node:fs";
+import { URL as NodeURL } from "node:url";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { RouterProvider, createMemoryHistory, createRouter } from "@tanstack/react-router";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { routeTree } from "@/routeTree.gen";
+import { stubBackend } from "@/test/render";
+
+beforeAll(() => {
+  globalThis.ResizeObserver ??= class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  } as unknown as typeof ResizeObserver;
+  Object.defineProperty(window, "matchMedia", {
+    configurable: true,
+    value: (query: string) => ({ matches: false, media: query, addEventListener: () => undefined, removeEventListener: () => undefined }),
+  });
+});
+
+afterEach(() => {
+  cleanup();
+  delete (window as unknown as { works?: unknown }).works;
+});
+
+async function renderAt(url: string) {
+  stubBackend({});
+  const router = createRouter({ routeTree, history: createMemoryHistory({ initialEntries: [url] }) });
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(
+    <QueryClientProvider client={client}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
+  return router;
+}
+
+const paneLabels = (nav: HTMLElement) => within(nav).getAllByRole("link").map((link) => link.textContent?.trim());
+
+describe("Settings pane list", () => {
+  it("lists the panes as links in a left-hand list, in the order of the information map", async () => {
+    await renderAt("/settings?section=appearance");
+    const nav = await screen.findByRole("navigation", { name: "Settings panes" });
+    expect(paneLabels(nav)).toEqual(["Appearance", "Models & keys", "Access", "Subagents", "Plugins & skills", "Data", "Diagnostics"]);
+  });
+
+  it("adds Remote and Desktop (desktop app only) in their place in the map", async () => {
+    (window as unknown as { works: unknown }).works = { desktop: {} };
+    await renderAt("/settings?section=appearance");
+    const nav = await screen.findByRole("navigation", { name: "Settings panes" });
+    expect(paneLabels(nav)).toEqual(["Appearance", "Models & keys", "Access", "Subagents", "Plugins & skills", "Remote", "Desktop", "Data", "Diagnostics"]);
+  });
+
+  it("marks the current pane and shows its content", async () => {
+    await renderAt("/settings?section=appearance");
+    const nav = await screen.findByRole("navigation", { name: "Settings panes" });
+    expect(within(nav).getByRole("link", { name: "Appearance" }).getAttribute("aria-current")).toBe("page");
+    expect(await screen.findByRole("radiogroup", { name: "Theme" })).toBeTruthy();
+  });
+
+  it("clicking a pane changes the section in the URL and the content", async () => {
+    const router = await renderAt("/settings?section=appearance");
+    const nav = await screen.findByRole("navigation", { name: "Settings panes" });
+    fireEvent.click(within(nav).getByRole("link", { name: "Access" }));
+    await waitFor(() => expect(router.state.location.search).toMatchObject({ section: "access" }));
+    await waitFor(() => expect(within(nav).getByRole("link", { name: "Access" }).getAttribute("aria-current")).toBe("page"));
+    expect(screen.queryByRole("radiogroup", { name: "Theme" })).toBeNull();
+  });
+
+  it("Models & keys shows providers and API keys together", async () => {
+    await renderAt("/settings?section=models");
+    expect(await screen.findByRole("heading", { name: "Providers" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "API keys" })).toBeTruthy();
+  });
+
+  it("old links still work: section=keys opens Models & keys", async () => {
+    await renderAt("/settings?section=keys");
+    const nav = await screen.findByRole("navigation", { name: "Settings panes" });
+    expect(within(nav).getByRole("link", { name: "Models & keys" }).getAttribute("aria-current")).toBe("page");
+  });
+
+  it("an unknown section falls back to Models & keys", async () => {
+    await renderAt("/settings?section=nope");
+    const nav = await screen.findByRole("navigation", { name: "Settings panes" });
+    expect(within(nav).getByRole("link", { name: "Models & keys" }).getAttribute("aria-current")).toBe("page");
+  });
+
+  it("the toolbar has no tab strip of its own and the old tab strip is gone", async () => {
+    await renderAt("/settings?section=appearance");
+    await screen.findByRole("navigation", { name: "Settings panes" });
+    expect(screen.queryByRole("navigation", { name: "Settings sections" })).toBeNull();
+  });
+});
+
+describe("pane order follows docs/design/apple-design.md section 3.1", () => {
+  const doc = readFileSync(new NodeURL("../../../../docs/design/apple-design.md", import.meta.url), "utf8");
+  const mapOrder = [...doc.matchAll(/^\| \d+ \| ([A-Za-z&' ]+?) \|/gm)].map((match) => match[1]!.trim());
+
+  it("the panes that exist keep the relative order of the map", async () => {
+    (window as unknown as { works: unknown }).works = { desktop: {} };
+    await renderAt("/settings?section=appearance");
+    const nav = await screen.findByRole("navigation", { name: "Settings panes" });
+    const known = paneLabels(nav).filter((label) => mapOrder.includes(label!));
+    const positions = known.map((label) => mapOrder.indexOf(label!));
+    expect(positions).toEqual([...positions].sort((a, b) => a - b));
+    expect(known.length).toBeGreaterThanOrEqual(6);
+  });
+});
+
+describe("source", () => {
+  it("settings.tsx no longer draws the underlined tab strip", () => {
+    const source = readFileSync(new NodeURL("./settings.tsx", import.meta.url), "utf8");
+    expect(source).not.toContain("border-b-2");
+    expect(source).not.toContain("Settings sections");
+  });
+});

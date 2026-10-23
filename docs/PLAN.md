@@ -655,7 +655,7 @@ Computer use, wake word + talk mode, workspace/worktree, kanban multi-agent, pan
 | 13.2 | a b c d e f g ☑ (menunggu tinjauan pemilik sebelum merge) | ☐ |
 | 14.1 | a b c d e f ☑ (audit selesai; PR menunggu CI) | ☐ |
 | 14.2 | a b c d e f ☑ (menunggu audit sub-fase dan PR) | ☐ |
-| 14.3 | a b c d ☑ · e dilewati (keputusan pemilik) · f ☑ · g ☐ | ☐ |
+| 14.3 | a b c d f g ☑ · e dilewati (keputusan pemilik) (menunggu audit sub-fase dan PR) | ☐ |
 | 14.4 | a b c d e | ☐ |
 | 14.5 | a b c d e | ☐ |
 | Rilis 1.2.0 | — | ☐ |
