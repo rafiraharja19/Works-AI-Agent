@@ -94,6 +94,7 @@ const TEXT_PAIRS: Array<[string, string, string]> = [
   ["foreground di atas surface-2", "--fg", "--bg-elev-2"],
   ["label sekunder di atas background", "--muted", "--bg"],
   ["label sekunder di atas surface", "--muted", "--bg-elev"],
+  ["label sekunder di atas surface-2 (segmen tidak terpilih)", "--muted", "--bg-elev-2"],
   ["tautan di atas background", "--accent-link", "--bg"],
   ["tautan di atas surface", "--accent-link", "--bg-elev"],
   ["teks di atas tombol primary", "--primary-foreground", "--primary"],
@@ -105,6 +106,34 @@ const TEXT_PAIRS: Array<[string, string, string]> = [
   ["teks peringatan di atas background", "--status-warning-text", "--bg"],
   ["teks peringatan di atas surface", "--status-warning-text", "--bg-elev"],
 ];
+
+/** Badge/banner status: teks di atas tint transparan (token *-bg) yang dilapis di atas background atau surface. */
+function contrastOnTint(vars: Record<string, string>, fg: string, tint: string, base: string): number {
+  const baseColor = parseColor(vars[base]!);
+  const tinted = over(parseColor(vars[tint]!), baseColor);
+  const foreground = over(parseColor(vars[fg]!), tinted);
+  const [hi, lo] = [luminance(foreground), luminance(tinted)].sort((a, b) => b - a);
+  return (hi! + 0.05) / (lo! + 0.05);
+}
+
+const TINT_PAIRS: Array<[string, string, string]> = [
+  ["sukses", "--status-success-text", "--status-success-bg"],
+  ["peringatan", "--status-warning-text", "--status-warning-bg"],
+  ["bahaya", "--status-danger-text", "--status-danger-bg"],
+  ["info", "--status-info-text", "--status-info-bg"],
+];
+
+describe("kontras teks status di atas tint (WCAG 4.5:1)", () => {
+  for (const [themeName, theme] of [["dark", dark], ["light", light]] as const) {
+    for (const [label, fg, tint] of TINT_PAIRS) {
+      for (const base of ["--bg", "--bg-elev"]) {
+        it(`${themeName}: ${label} di atas ${base}`, () => {
+          expect(contrastOnTint(theme, fg, tint, base)).toBeGreaterThanOrEqual(4.5);
+        });
+      }
+    }
+  }
+});
 
 describe("kontras teks (WCAG 4.5:1)", () => {
   for (const [themeName, theme] of [["dark", dark], ["light", light]] as const) {
