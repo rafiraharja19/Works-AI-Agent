@@ -48,7 +48,7 @@ function ProposalCard({ proposal }: { proposal: SkillProposal }) {
         </p>
       ))}
       <div className="mt-2 flex flex-wrap gap-2">
-        <Button size="sm" variant="outline" onClick={() => setOpen(!open)} aria-expanded={open}>
+        <Button size="sm" variant="secondary" onClick={() => setOpen(!open)} aria-expanded={open}>
           {open ? "Hide contents" : "Review contents"}
         </Button>
         <Button
@@ -61,7 +61,7 @@ function ProposalCard({ proposal }: { proposal: SkillProposal }) {
         >
           Approve
         </Button>
-        <Button size="sm" variant="outline" disabled={busy} onClick={async () => (await run(() => skillsApi.reject(proposal.name), "Proposal rejected")) && (await refresh())}>
+        <Button size="sm" variant="secondary" disabled={busy} onClick={async () => (await run(() => skillsApi.reject(proposal.name), "Proposal rejected")) && (await refresh())}>
           Reject
         </Button>
       </div>
@@ -113,15 +113,15 @@ function SkillRow({ skill }: { skill: Skill }) {
       </p>
       {skill.tampered ? <p role="alert" className="mt-1 text-xs text-destructive-text">The files no longer match what you approved, so the agent cannot use this skill. Roll back or reinstall it.</p> : null}
       <div className="mt-2 flex flex-wrap gap-2">
-        <Button size="sm" variant="outline" disabled={busy} onClick={async () => (await run(() => skillsApi.setEnabled(skill.name, !skill.enabled), skill.enabled ? "Skill turned off" : "Skill turned on")) && (await refresh())}>
+        <Button size="sm" variant="secondary" disabled={busy} onClick={async () => (await run(() => skillsApi.setEnabled(skill.name, !skill.enabled), skill.enabled ? "Skill turned off" : "Skill turned on")) && (await refresh())}>
           {skill.enabled ? "Turn off" : "Turn on"}
         </Button>
-        <Button size="sm" variant="outline" onClick={() => setShowVersions(!showVersions)} aria-expanded={showVersions}>
+        <Button size="sm" variant="secondary" onClick={() => setShowVersions(!showVersions)} aria-expanded={showVersions}>
           Versions
         </Button>
         <Button
           size="sm"
-          variant="outline"
+          variant="secondary"
           disabled={busy || skill.revision < 2}
           title={skill.revision < 2 ? "No earlier version" : undefined}
           onClick={async () => {
@@ -132,7 +132,7 @@ function SkillRow({ skill }: { skill: Skill }) {
         </Button>
         <Button
           size="sm"
-          variant="outline"
+          variant="secondary"
           disabled={busy}
           onClick={async () => {
             if ((await confirmAction(`Delete skill "${skill.name}"?`)) && (await run(() => skillsApi.remove(skill.name), "Skill deleted"))) await refresh();
@@ -175,7 +175,7 @@ function DeletedSkills() {
             <p className="basis-full text-sm text-muted-foreground">{skill.description}</p>
             <Button
               size="sm"
-              variant="outline"
+              variant="secondary"
               disabled={busy}
               onClick={async () => {
                 if (await run(() => skillsApi.restore(skill.name), "Skill restored")) await queryClient.invalidateQueries({ queryKey: ["skills"] });

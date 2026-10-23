@@ -4,46 +4,44 @@ import { cva, type VariantProps } from "class-variance-authority";
 
 import { cn } from "@/lib/utils";
 
+/**
+ * Tombol (docs/design/apple-design.md §4). Empat varian: `primary` (aksi utama, paling banyak satu per tampilan), `secondary`,
+ * `plain` (tanpa bingkai, untuk aksi tersier) dan `destructive`. Ukuran `md` (bawaan) dan `sm`; `icon` untuk tombol persegi
+ * berikon. Hanya token desain; gerak memakai durasi dan kurva token.
+ */
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-[4px] text-sm font-medium cursor-pointer transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:pointer-events-none disabled:opacity-50 disabled:cursor-not-allowed [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium cursor-pointer select-none transition-colors duration-(--duration-fast) ease-(--ease-standard) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40 disabled:cursor-not-allowed [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
   {
     variants: {
       variant: {
-        default: "btn-primary",
-        destructive: "bg-destructive text-destructive-foreground shadow-sm hover:bg-destructive/90",
-        outline:
-          "btn-secondary",
-        secondary: "bg-secondary text-secondary-foreground shadow-sm hover:bg-secondary/80",
-        ghost: "hover:bg-secondary hover:text-foreground",
-        link: "text-accent underline-offset-4 hover:underline font-mono",
-        accent: "btn-primary",
-        outline_accent: "btn-secondary",
+        primary: "bg-primary text-primary-foreground hover:bg-primary/90 active:bg-primary/80",
+        secondary: "border border-border-strong bg-surface-2 text-foreground hover:bg-border active:bg-border-strong",
+        plain: "text-foreground hover:bg-surface-2 active:bg-border",
+        destructive: "bg-destructive text-destructive-foreground hover:bg-destructive/90 active:bg-destructive/80",
       },
       size: {
-        default: "h-9 px-4 py-2",
-        sm: "h-8 rounded-[3px] px-3 text-xs",
-        lg: "h-11 rounded-[4px] px-8 text-base",
-        icon: "h-9 w-9",
+        md: "h-9 px-4 py-2",
+        sm: "h-8 px-3 text-footnote",
+        icon: "size-9 p-0",
       },
     },
     defaultVariants: {
-      variant: "default",
-      size: "default",
+      variant: "primary",
+      size: "md",
     },
   },
 );
 
-export interface ButtonProps
-  extends React.ButtonHTMLAttributes<HTMLButtonElement>, VariantProps<typeof buttonVariants> {
+export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement>, VariantProps<typeof buttonVariants> {
   asChild?: boolean;
 }
 
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant, size, asChild = false, ...props }, ref) => {
+  ({ className, variant = "primary", size, asChild = false, type, ...props }, ref) => {
     const Comp = asChild ? Slot : "button";
-    return (
-      <Comp className={cn(buttonVariants({ variant, size, className }))} ref={ref} {...props} />
-    );
+    // Bawaan type="button" supaya tombol di dalam <form> tidak mengirim form tanpa sengaja; tidak dipaksakan pada elemen anak (asChild).
+    const typeProps = asChild ? { type } : { type: type ?? "button" };
+    return <Comp data-variant={variant} className={cn(buttonVariants({ variant, size }), className)} ref={ref} {...typeProps} {...props} />;
   },
 );
 Button.displayName = "Button";

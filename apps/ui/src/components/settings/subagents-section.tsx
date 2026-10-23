@@ -200,7 +200,7 @@ function ProfileForm({ initial, tools, models, onDone }: { initial?: SubagentPro
         ))}
       </fieldset>
       <div className="flex justify-end gap-2 sm:col-span-2">
-        <Button type="button" variant="outline" onClick={onDone}>
+        <Button type="button" variant="secondary" onClick={onDone}>
           Cancel
         </Button>
         <Button type="submit" disabled={busy || invalid}>
@@ -227,7 +227,7 @@ function ProfilesCard({ profiles }: { profiles: SubagentProfile[] }) {
         <div className="flex gap-2">
           <Button
             size="sm"
-            variant="outline"
+            variant="secondary"
             disabled={busy}
             onClick={async () => {
               if ((await confirmAction("Restore the built-in profiles to their defaults? Your changes to them are lost; your own profiles stay.")) && (await run(() => subagentsApi.resetDefaults(), "Built-in profiles restored"))) await refresh();
@@ -252,12 +252,12 @@ function ProfilesCard({ profiles }: { profiles: SubagentProfile[] }) {
             <p className="mt-1 text-sm text-muted-foreground">{profile.description}</p>
             <p className="mt-1 break-words font-mono text-xs text-muted-foreground">{profile.tools.join(", ") || "no tools"}</p>
             <div className="mt-2 flex flex-wrap gap-2">
-              <Button size="sm" variant="outline" onClick={() => setEditing(profile)}>
+              <Button size="sm" variant="secondary" onClick={() => setEditing(profile)}>
                 Edit
               </Button>
               <Button
                 size="sm"
-                variant="outline"
+                variant="secondary"
                 disabled={busy}
                 onClick={async () => {
                   const newId = window.prompt("ID for the copy (lowercase letters, digits, - and _):", `${profile.id}-copy`);
@@ -268,7 +268,7 @@ function ProfilesCard({ profiles }: { profiles: SubagentProfile[] }) {
               </Button>
               <Button
                 size="sm"
-                variant="outline"
+                variant="secondary"
                 disabled={busy}
                 onClick={async () => {
                   if ((await confirmAction(`Delete profile "${profile.name}"?`)) && (await run(() => subagentsApi.remove(profile.id), "Profile deleted"))) await refresh();

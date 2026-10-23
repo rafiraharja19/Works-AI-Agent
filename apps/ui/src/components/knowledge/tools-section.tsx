@@ -64,7 +64,7 @@ function EnvFields({ card, onSaved }: { card: ToolCard; onSaved: () => Promise<u
           />
           <Button
             size="sm"
-            variant="outline"
+            variant="secondary"
             disabled={busy || !(values[variable] ?? "").trim()}
             onClick={async () => {
               if (await run(() => toolsApi.setEnv(card.name, variable, values[variable]), `${variable} saved`)) {
@@ -78,7 +78,7 @@ function EnvFields({ card, onSaved }: { card: ToolCard; onSaved: () => Promise<u
           {card.env_set[variable] ? (
             <Button
               size="sm"
-              variant="outline"
+              variant="secondary"
               disabled={busy}
               onClick={async () => {
                 if ((await confirmAction(`Remove the stored value of ${variable}? The tool stops working until you set it again.`)) && (await run(() => toolsApi.clearEnv(card.name, variable), `${variable} removed`))) await onSaved();
@@ -132,7 +132,7 @@ function WaitingCard({ card }: { card: ToolCard }) {
         >
           Approve
         </Button>
-        <Button size="sm" variant="outline" disabled={busy} onClick={async () => (await run(() => toolsApi.reject(card.name), "Tool rejected")) && (await refresh())}>
+        <Button size="sm" variant="secondary" disabled={busy} onClick={async () => (await run(() => toolsApi.reject(card.name), "Tool rejected")) && (await refresh())}>
           Reject
         </Button>
       </div>
@@ -153,7 +153,7 @@ function ActiveRow({ tool }: { tool: RegistryTool }) {
       <Badge tone="good">Active</Badge>
       <Button
         size="sm"
-        variant="outline"
+        variant="secondary"
         className="ml-auto"
         disabled={busy}
         onClick={async () => {

@@ -190,7 +190,7 @@ function JobForm({ initial, onDone }: { initial?: ScheduleJob; onDone: () => voi
         ))}
       </fieldset>
       <div className="flex justify-end gap-2 sm:col-span-2">
-        <Button type="button" variant="outline" onClick={onDone}>
+        <Button type="button" variant="secondary" onClick={onDone}>
           Cancel
         </Button>
         <Button type="submit" disabled={busy || invalid}>
@@ -218,7 +218,7 @@ function RunsList({ job }: { job: ScheduleJob }) {
                     {new Date(item.started_at ?? item.scheduled_for ?? Date.now()).toLocaleString()} · {item.trigger.replace("_", " ")}
                   </span>
                   {item.status === "running" ? (
-                    <Button size="sm" variant="outline" disabled={busy} onClick={async () => (await run(() => scheduleApi.stopRun(item.id), "Stopping…")) && (await queryClient.invalidateQueries({ queryKey: ["job-runs", job.id] }))}>
+                    <Button size="sm" variant="secondary" disabled={busy} onClick={async () => (await run(() => scheduleApi.stopRun(item.id), "Stopping…")) && (await queryClient.invalidateQueries({ queryKey: ["job-runs", job.id] }))}>
                       Stop
                     </Button>
                   ) : null}
@@ -281,24 +281,24 @@ export function JobsTab() {
                     Run now
                   </Button>
                   {job.status === "active" ? (
-                    <Button size="sm" variant="outline" disabled={busy} onClick={async () => (await run(() => scheduleApi.pause(job.id), "Paused")) && (await refresh())}>
+                    <Button size="sm" variant="secondary" disabled={busy} onClick={async () => (await run(() => scheduleApi.pause(job.id), "Paused")) && (await refresh())}>
                       Pause
                     </Button>
                   ) : null}
                   {job.status === "paused" ? (
-                    <Button size="sm" variant="outline" disabled={busy} onClick={async () => (await run(() => scheduleApi.resume(job.id), "Resumed")) && (await refresh())}>
+                    <Button size="sm" variant="secondary" disabled={busy} onClick={async () => (await run(() => scheduleApi.resume(job.id), "Resumed")) && (await refresh())}>
                       Resume
                     </Button>
                   ) : null}
-                  <Button size="sm" variant="outline" onClick={() => setEditing(job)}>
+                  <Button size="sm" variant="secondary" onClick={() => setEditing(job)}>
                     Edit
                   </Button>
-                  <Button size="sm" variant="outline" onClick={() => setOpenRuns(openRuns === job.id ? null : job.id)}>
+                  <Button size="sm" variant="secondary" onClick={() => setOpenRuns(openRuns === job.id ? null : job.id)}>
                     {openRuns === job.id ? "Hide history" : "History"}
                   </Button>
                   <Button
                     size="sm"
-                    variant="outline"
+                    variant="secondary"
                     disabled={busy}
                     onClick={async () => {
                       if ((await confirmAction(`Delete "${job.name}" and its history?`)) && (await run(() => scheduleApi.remove(job.id), "Deleted"))) await refresh();

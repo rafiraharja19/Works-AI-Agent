@@ -17,7 +17,7 @@ export function NotificationsTab() {
       title="Notifications"
       description="What your scheduled tasks reported."
       actions={
-        <Button size="sm" variant="outline" disabled={busy || unread === 0} onClick={async () => (await run(() => scheduleApi.markRead())) && (await refresh())}>
+        <Button size="sm" variant="secondary" disabled={busy || unread === 0} onClick={async () => (await run(() => scheduleApi.markRead())) && (await refresh())}>
           Mark all read
         </Button>
       }
@@ -40,7 +40,7 @@ export function NotificationsTab() {
                   </Link>
                 ) : null}
                 {!item.read_at ? (
-                  <Button size="sm" variant="ghost" className="mt-1" disabled={busy} onClick={async () => (await run(() => scheduleApi.markRead(item.id))) && (await refresh())}>
+                  <Button size="sm" variant="plain" className="mt-1" disabled={busy} onClick={async () => (await run(() => scheduleApi.markRead(item.id))) && (await refresh())}>
                     Mark read
                   </Button>
                 ) : null}
@@ -85,7 +85,7 @@ function AuditRow({ entry }: { entry: AuditEntry }) {
       {entry.summary ? <p className="mt-1 break-words text-sm text-muted-foreground">{entry.summary}</p> : null}
       {detail ? (
         <>
-          <Button size="sm" variant="ghost" onClick={() => setOpen(!open)} aria-expanded={open}>
+          <Button size="sm" variant="plain" onClick={() => setOpen(!open)} aria-expanded={open}>
             {open ? "Hide details" : "Details"}
           </Button>
           {open ? <pre className="mt-1 max-h-60 overflow-auto whitespace-pre-wrap break-words rounded-md bg-secondary/50 p-2 text-xs">{detail}</pre> : null}
@@ -112,7 +112,7 @@ export function AuditTab() {
         <Field label="Filter by tool name" className="flex-1 basis-56">
           <input className={inputClass} value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="e.g. write_file or providers" />
         </Field>
-        <Button type="submit" variant="outline">
+        <Button type="submit" variant="secondary">
           Filter
         </Button>
       </form>

@@ -58,13 +58,13 @@ function SecretRow({ secret }: { secret: SecretStatus }) {
         <Button type="submit" disabled={busy || !value.trim()}>
           Save
         </Button>
-        <Button type="button" variant="outline" disabled={test.isPending || secret.source === "none"} onClick={() => test.mutate()}>
+        <Button type="button" variant="secondary" disabled={test.isPending || secret.source === "none"} onClick={() => test.mutate()}>
           {test.isPending ? "Testing…" : "Test"}
         </Button>
         {secret.stored ? (
           <Button
             type="button"
-            variant="outline"
+            variant="secondary"
             disabled={busy}
             onClick={async () => {
               if (await run(() => secretsApi.remove(secret.name), `${secret.label} key removed`)) {

@@ -46,7 +46,7 @@ export function SearchTab() {
                     <li key={match.conversationId} className="flex items-center gap-2 py-2">
                       <span className="min-w-0 flex-1 break-words text-sm">{match.title ?? "Untitled"}</span>
                       {match.archived ? <Badge>Archived</Badge> : null}
-                      <Button size="sm" variant="outline" onClick={() => open(match.conversationId)}>
+                      <Button size="sm" variant="secondary" onClick={() => open(match.conversationId)}>
                         Open
                       </Button>
                     </li>
@@ -81,7 +81,7 @@ export function SearchTab() {
                           ),
                         )}
                       </p>
-                      <Button size="sm" variant="outline" className="mt-1" onClick={() => open(match.conversationId, match.messageId)}>
+                      <Button size="sm" variant="secondary" className="mt-1" onClick={() => open(match.conversationId, match.messageId)}>
                         Open conversation
                       </Button>
                     </li>

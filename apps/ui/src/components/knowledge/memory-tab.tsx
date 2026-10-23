@@ -47,7 +47,7 @@ function EditMemory({ memory, busy, onSave, onCancel }: { memory: Memory; busy: 
         </select>
       </Field>
       <div className="flex justify-end gap-2 sm:col-span-2">
-        <Button type="button" variant="ghost" disabled={busy} onClick={onCancel}>
+        <Button type="button" variant="plain" disabled={busy} onClick={onCancel}>
           Cancel
         </Button>
         <Button type="submit" disabled={busy || !content.trim()}>
@@ -84,10 +84,10 @@ function MemoryRow({ memory, onDelete, onSave, busy }: { memory: Memory; onDelet
         <span>{new Date(memory.created_at).toLocaleDateString()}</span>
         {memory.use_count > 0 ? <span>used {memory.use_count}×</span> : null}
         {memory.via ? <span>match: {memory.via.join(" + ")}</span> : null}
-        <Button size="sm" variant="outline" className="ml-auto" disabled={busy} onClick={() => setEditing(true)}>
+        <Button size="sm" variant="secondary" className="ml-auto" disabled={busy} onClick={() => setEditing(true)}>
           Edit
         </Button>
-        <Button size="sm" variant="outline" disabled={busy} onClick={onDelete}>
+        <Button size="sm" variant="secondary" disabled={busy} onClick={onDelete}>
           Delete
         </Button>
       </div>
@@ -207,9 +207,9 @@ export function MemoryTab() {
             ))}
           </select>
         </Field>
-        <Button type="submit" variant="outline">Search</Button>
+        <Button type="submit" variant="secondary">Search</Button>
         {query ? (
-          <Button type="button" variant="ghost" onClick={() => { setQuery(""); setDraft(""); }}>
+          <Button type="button" variant="plain" onClick={() => { setQuery(""); setDraft(""); }}>
             Clear
           </Button>
         ) : null}
@@ -220,7 +220,7 @@ export function MemoryTab() {
             <>
               <ul className="divide-y divide-border">{items.map((memory) => <MemoryRow key={memory.id} memory={memory} busy={busy} onDelete={() => void remove(memory)} onSave={(changes) => save(memory, changes)} />)}</ul>
               {!query && total > items.length ? (
-                <Button className="mt-3" variant="outline" onClick={() => setLimit(limit + 50)}>
+                <Button className="mt-3" variant="secondary" onClick={() => setLimit(limit + 50)}>
                   Show more ({items.length} of {total})
                 </Button>
               ) : null}

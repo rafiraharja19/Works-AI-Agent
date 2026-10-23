@@ -498,11 +498,14 @@
 
 /* Permukaan jawaban (kartu pertanyaan & saran file): batas kontrol >= 3:1,
  * tombol nonaktif tetap terbaca (tanpa opacity), input tanpa outline global. */
-.ask-surface .btn-secondary {
+.ask-surface .btn-secondary,
+.ask-surface [data-variant="secondary"] {
   border-color: var(--border-emphasis);
 }
 .ask-surface .btn-primary:disabled,
-.ask-surface .btn-secondary:disabled {
+.ask-surface .btn-secondary:disabled,
+.ask-surface [data-variant="primary"]:disabled,
+.ask-surface [data-variant="secondary"]:disabled {
   opacity: 1;
   cursor: not-allowed;
   transform: none;
@@ -514,12 +517,14 @@
   background: var(--disabled-bg);
   cursor: not-allowed;
 }
-.ask-surface .btn-primary:disabled {
+.ask-surface .btn-primary:disabled,
+.ask-surface [data-variant="primary"]:disabled {
   background: var(--disabled-bg);
   color: var(--disabled-fg);
   border: 1px solid var(--border-emphasis);
 }
-.ask-surface .btn-secondary:disabled {
+.ask-surface .btn-secondary:disabled,
+.ask-surface [data-variant="secondary"]:disabled {
   color: var(--disabled-fg);
   border-color: var(--border-strong);
   border-style: dashed;

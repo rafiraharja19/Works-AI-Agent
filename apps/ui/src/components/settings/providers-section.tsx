@@ -79,7 +79,7 @@ function ProviderForm({ initial, onDone }: { initial?: Provider; onDone: () => v
       <div className="flex flex-wrap items-center gap-2 sm:col-span-2">
         <Checkbox checked={form.enabled} onChange={(value) => set("enabled", value)} label="Enabled" />
         <span className="flex-1" />
-        <Button type="button" variant="outline" onClick={onDone}>
+        <Button type="button" variant="secondary" onClick={onDone}>
           Cancel
         </Button>
         <Button type="submit" disabled={busy || Number.isNaN(limit)}>
@@ -120,13 +120,13 @@ function ProvidersCard() {
                   {provider.daily_request_limit ? ` / ${provider.daily_request_limit}` : ""} requests
                 </p>
               </div>
-              <Button size="sm" variant="outline" onClick={() => setEditing(provider)}>
+              <Button size="sm" variant="secondary" onClick={() => setEditing(provider)}>
                 Edit
               </Button>
               {!provider.builtin ? (
                 <Button
                   size="sm"
-                  variant="outline"
+                  variant="secondary"
                   disabled={busy}
                   onClick={async () => {
                     if (!(await confirmAction(`Delete provider "${provider.name}" and its models?`))) return;
@@ -223,7 +223,7 @@ function ModelForm({ providers, initial, onDone }: { providers: Provider[]; init
         <textarea className={textareaClass} value={form.capabilities} onChange={(e) => set("capabilities", e.target.value)} spellCheck={false} aria-invalid={capabilities === null} />
       </Field>
       <div className="flex justify-end gap-2 sm:col-span-2">
-        <Button type="button" variant="outline" onClick={onDone}>
+        <Button type="button" variant="secondary" onClick={onDone}>
           Cancel
         </Button>
         <Button type="submit" disabled={busy || invalid}>
@@ -264,12 +264,12 @@ function ModelsCard() {
                     {model.input_usd_per_mtok !== null || model.output_usd_per_mtok !== null ? ` · $${model.input_usd_per_mtok ?? "?"} / $${model.output_usd_per_mtok ?? "?"} per M tokens` : ""}
                   </p>
                 </div>
-                <Button size="sm" variant="outline" onClick={() => setEditing(model)}>
+                <Button size="sm" variant="secondary" onClick={() => setEditing(model)}>
                   Edit
                 </Button>
                 <Button
                   size="sm"
-                  variant="outline"
+                  variant="secondary"
                   disabled={busy}
                   onClick={async () => {
                     if (!(await confirmAction(`Delete model "${model.model_id}"? It is also removed from roles.`))) return;
@@ -326,13 +326,13 @@ function RoleEditor({ role, models, registered }: { role: string; models: string
           <li key={model} className="flex items-center gap-1 rounded-md bg-secondary/60 px-2 py-1 text-sm">
             <span className="w-5 text-xs text-muted-foreground">{index === 0 ? "1st" : `${index + 1}`}</span>
             <span className="min-w-0 flex-1 break-all">{model}</span>
-            <Button type="button" size="icon" variant="ghost" aria-label={`Move ${model} up`} disabled={index === 0} onClick={() => move(index, -1)}>
+            <Button type="button" size="icon" variant="plain" aria-label={`Move ${model} up`} disabled={index === 0} onClick={() => move(index, -1)}>
               <ArrowUp />
             </Button>
-            <Button type="button" size="icon" variant="ghost" aria-label={`Move ${model} down`} disabled={index === draft.length - 1} onClick={() => move(index, 1)}>
+            <Button type="button" size="icon" variant="plain" aria-label={`Move ${model} down`} disabled={index === draft.length - 1} onClick={() => move(index, 1)}>
               <ArrowDown />
             </Button>
-            <Button type="button" size="icon" variant="ghost" aria-label={`Remove ${model}`} onClick={() => setDraft((current) => current.filter((item) => item !== model))}>
+            <Button type="button" size="icon" variant="plain" aria-label={`Remove ${model}`} onClick={() => setDraft((current) => current.filter((item) => item !== model))}>
               <X />
             </Button>
           </li>
@@ -350,7 +350,7 @@ function RoleEditor({ role, models, registered }: { role: string; models: string
         </select>
         <Button
           type="button"
-          variant="outline"
+          variant="secondary"
           disabled={!adding}
           onClick={() => {
             setDraft((current) => [...current, adding]);
