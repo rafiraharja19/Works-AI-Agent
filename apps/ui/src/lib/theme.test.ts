@@ -113,6 +113,39 @@ describe("initTheme", () => {
   });
 });
 
+describe("sinkron ke aplikasi desktop", () => {
+  const calls: string[] = [];
+  beforeEach(() => {
+    calls.length = 0;
+    (window as unknown as { works?: unknown }).works = { desktop: { setTheme: (choice: string) => (calls.push(choice), Promise.resolve(choice)) } };
+  });
+  afterEach(() => {
+    delete (window as unknown as { works?: unknown }).works;
+  });
+  it("setThemeChoice meneruskan pilihan ke proses utama", () => {
+    installMatchMedia(false);
+    setThemeChoice("dark");
+    expect(calls).toEqual(["dark"]);
+  });
+  it("initTheme mengirim pilihan tersimpan sekali saat start", () => {
+    installMatchMedia(false);
+    window.localStorage.setItem(THEME_STORAGE_KEY, "light");
+    initTheme()();
+    expect(calls).toEqual(["light"]);
+  });
+  it("tanpa jembatan desktop (browser biasa) tidak error", () => {
+    delete (window as unknown as { works?: unknown }).works;
+    installMatchMedia(false);
+    expect(() => setThemeChoice("dark")).not.toThrow();
+  });
+  it("jembatan yang menolak (rejected) tidak menjatuhkan UI", async () => {
+    (window as unknown as { works?: unknown }).works = { desktop: { setTheme: () => Promise.reject(new Error("ipc")) } };
+    installMatchMedia(false);
+    expect(() => setThemeChoice("dark")).not.toThrow();
+    await Promise.resolve();
+  });
+});
+
 describe("theme-init.js (skrip sebelum CSS, tanpa kilatan)", () => {
   const script = readFileSync(new NodeURL("../../public/theme-init.js", import.meta.url), "utf8");
   const run = () => new Function(script)();

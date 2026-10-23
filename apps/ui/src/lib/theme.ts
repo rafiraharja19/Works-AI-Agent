@@ -40,6 +40,15 @@ export function applyTheme(choice: ThemeChoice): ResolvedTheme {
   return resolved;
 }
 
+/** Aplikasi desktop menyimpan pilihan juga di proses utama (warna latar jendela dan splash sebelum UI dimuat). Gagal tidak mengganggu. */
+function syncDesktop(choice: ThemeChoice): void {
+  try {
+    void window.works?.desktop?.setTheme?.(choice)?.catch(() => undefined);
+  } catch {
+    // bukan aplikasi desktop atau jembatan tidak tersedia
+  }
+}
+
 export function setThemeChoice(choice: ThemeChoice): void {
   try {
     window.localStorage.setItem(THEME_STORAGE_KEY, choice);
@@ -47,11 +56,14 @@ export function setThemeChoice(choice: ThemeChoice): void {
     // penyimpanan diblokir: pilihan tetap berlaku untuk sesi ini
   }
   applyTheme(choice);
+  syncDesktop(choice);
 }
 
 /** Pasang tema tersimpan dan ikuti perubahan tema OS selama pilihannya System. Mengembalikan fungsi pelepas. */
 export function initTheme(): () => void {
-  applyTheme(getThemeChoice());
+  const choice = getThemeChoice();
+  applyTheme(choice);
+  syncDesktop(choice);
   if (typeof window.matchMedia !== "function") return () => undefined;
   const query = window.matchMedia(DARK_QUERY);
   const onChange = () => {
