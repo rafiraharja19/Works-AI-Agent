@@ -6,6 +6,7 @@
 
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
+import { normalizeThemeChoice } from "./theme.mjs";
 import { validateFeedUrl } from "./updates.mjs";
 
 export const NOTIFY_EVENTS = ["completed", "failed", "needs_approval", "missed"];
@@ -27,7 +28,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   updateFeedUrl: "",
 });
 
-export const DEFAULT_STATE = Object.freeze({ lastNotifiedId: 0, trayHintShown: false });
+export const DEFAULT_STATE = Object.freeze({ lastNotifiedId: 0, trayHintShown: false, theme: "system" });
 
 const BOOLEAN_KEYS = ["autostart", "startInTray", "keepRunningOnClose", "notifications", "allowRemoteImages"];
 
@@ -48,6 +49,7 @@ export function normalizeState(raw) {
   if (raw && typeof raw === "object") {
     if (Number.isInteger(raw.lastNotifiedId) && raw.lastNotifiedId >= 0) state.lastNotifiedId = raw.lastNotifiedId;
     if (typeof raw.trayHintShown === "boolean") state.trayHintShown = raw.trayHintShown;
+    state.theme = normalizeThemeChoice(raw.theme);
   }
   return state;
 }

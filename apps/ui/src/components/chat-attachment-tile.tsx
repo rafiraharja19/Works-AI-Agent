@@ -100,7 +100,7 @@ export function ChatAttachmentTile({
         </div>
       )}
       {storageNotice && (
-        <span className="absolute bottom-1 left-1 inline-flex max-w-[calc(100%-0.5rem)] items-center gap-1 rounded bg-card/90 px-1 py-0.5 text-[10px] leading-tight text-muted-foreground">
+        <span className="absolute bottom-1 left-1 inline-flex max-w-[calc(100%-0.5rem)] items-center gap-1 rounded bg-card/90 px-1 py-0.5 text-caption leading-tight text-muted-foreground">
           <DatabaseZap className="size-3 shrink-0" aria-hidden />
           <span className="line-clamp-1">{storageNotice}</span>
         </span>

@@ -98,10 +98,12 @@ Belum ada kode yang disalin dari proyek lain di luar daftar ini (lihat [docs/PRO
 | xhtml2pdf | 0.2.20 | Apache Software License |
 | yarl | 1.25.1 | Apache-2.0 |
 
-## npm (45 paket langsung)
+## npm (47 paket langsung)
 
 | Paket | Versi | Lisensi |
 |---|---|---|
+| @fontsource-variable/inter | 5.3.0 | OFL-1.1 |
+| @fontsource-variable/jetbrains-mono | 5.3.0 | OFL-1.1 |
 | @radix-ui/react-alert-dialog | 1.2.1 | MIT |
 | @radix-ui/react-dialog | 1.3.1 | MIT |
 | @radix-ui/react-dropdown-menu | 2.2.1 | MIT |

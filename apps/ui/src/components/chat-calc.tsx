@@ -488,7 +488,7 @@ function SeriesEditor({ variableId }: { variableId: string }) {
         style={variable.shape ? { gridTemplateColumns: `repeat(${variable.shape[1]}, minmax(0, 1fr))` } : undefined}
       >
         {texts.map((text, index) => (
-          <label key={index} className={cn("flex flex-col gap-0.5 text-[11px] text-muted-foreground", !variable.shape && "w-24")}>
+          <label key={index} className={cn("flex flex-col gap-0.5 text-caption text-muted-foreground", !variable.shape && "w-24")}>
             <span className="tabular-nums">
               {variable.shape
                 ? `${Math.floor(index / variable.shape[1]) + 1},${(index % variable.shape[1]) + 1}`

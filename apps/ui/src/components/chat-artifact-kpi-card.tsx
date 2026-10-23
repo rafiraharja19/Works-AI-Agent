@@ -25,7 +25,7 @@ function isKpiCardArtifact(artifact: Record<string, unknown>): artifact is KpiCa
 
 const TREND_STYLE = {
   up: { Icon: TrendingUp, className: "text-status-success" },
-  down: { Icon: TrendingDown, className: "text-rose-500" },
+  down: { Icon: TrendingDown, className: "text-status-danger" },
   neutral: { Icon: Minus, className: "text-muted-foreground" },
 };
 

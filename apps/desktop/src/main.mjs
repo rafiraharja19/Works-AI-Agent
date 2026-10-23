@@ -3,7 +3,7 @@
  * Menyalakan backend lokal, memuat UI statis lewat app://works, tray (Open Works / Close window / Quit), autostart, notifikasi OS.
  */
 
-import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, net, Notification, powerSaveBlocker, protocol, session, shell, Tray } from "electron";
+import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, nativeTheme, net, Notification, powerSaveBlocker, protocol, session, shell, Tray } from "electron";
 import { appendFileSync, existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -14,6 +14,7 @@ import { quitDialogOptions, restartDecision, runningTasks } from "./lifecycle.mj
 import { notificationText, watchNotifications } from "./notifications.mjs";
 import { applySettingsPatch, loadSettings, loadState, saveSettings, saveState, startupStatus } from "./settings.mjs";
 import { mimeFor, resolveStaticPath, responseHeaders } from "./static-files.mjs";
+import { normalizeThemeChoice, resolveTheme, splashHtml, windowBackground } from "./theme.mjs";
 import { trayMenuTemplate } from "./tray-menu.mjs";
 import { CHECK_INTERVAL_MS, createUpdateController, resolveFeedUrl } from "./updates.mjs";
 
@@ -86,11 +87,8 @@ function registerAppProtocol() {
 
 // --- jendela ---------------------------------------------------------------------------------------------------------------------
 
-const SPLASH = (message, detail = "") =>
-  "data:text/html;charset=utf-8," +
-  encodeURIComponent(
-    `<!doctype html><meta charset="utf-8"><title>Works</title><style>body{margin:0;height:100vh;display:grid;place-items:center;background:#1f1b18;color:#f3e9dc;font:15px system-ui,sans-serif}main{max-width:32rem;padding:2rem;text-align:center}h1{font-size:1.4rem;margin:0 0 .5rem}p{opacity:.75;white-space:pre-wrap;word-break:break-word}</style><main><h1>${message}</h1><p>${detail}</p></main>`,
-  );
+const currentTheme = () => resolveTheme(state.persisted.theme, nativeTheme.shouldUseDarkColors);
+const SPLASH = (message, detail = "") => splashHtml(message, detail, currentTheme());
 
 function isTrustedUrl(url) {
   return url.startsWith(`${APP_ORIGIN}/`) || (devUiUrl !== null && url.startsWith(devUiUrl));
@@ -103,7 +101,7 @@ function createWindow() {
     minWidth: 360,
     minHeight: 560,
     show: false,
-    backgroundColor: "#1f1b18",
+    backgroundColor: windowBackground(state.persisted.theme, nativeTheme.shouldUseDarkColors),
     title: "Works",
     icon: iconPath,
     autoHideMenuBar: true,
@@ -420,12 +418,26 @@ function assertTrusted(event) {
   if (!isTrustedUrl(event.senderFrame?.url ?? "")) throw new Error("pengirim tidak dipercaya");
 }
 
+/** Pilihan tema dari renderer: disimpan, diteruskan ke Chromium (menu/dialog/scrollbar), dan dipakai untuk warna latar jendela. */
+function setTheme(choice) {
+  const theme = normalizeThemeChoice(choice);
+  if (state.persisted.theme !== theme) {
+    state.persisted.theme = theme;
+    saveState(statePath(), state.persisted);
+  }
+  nativeTheme.themeSource = theme;
+  state.window?.setBackgroundColor(windowBackground(theme, nativeTheme.shouldUseDarkColors));
+  return theme;
+}
+
 function registerIpc() {
   ipcMain.on("works:connection", (event) => {
     event.returnValue = isTrustedUrl(event.senderFrame?.url ?? "") ? state.connection : { apiBase: "", token: "", version: "", platform: "" };
   });
   ipcMain.handle("desktop:get-settings", (event) => (assertTrusted(event), currentSettingsView()));
   ipcMain.handle("desktop:set-settings", (event, patch) => (assertTrusted(event), updateSettings(patch)));
+  ipcMain.handle("desktop:get-theme", (event) => (assertTrusted(event), state.persisted.theme));
+  ipcMain.handle("desktop:set-theme", (event, choice) => (assertTrusted(event), setTheme(choice)));
   ipcMain.handle("desktop:quit", (event) => (assertTrusted(event), requestQuit()));
   ipcMain.handle("desktop:open-folder", async (event, which) => {
     assertTrusted(event);
@@ -475,6 +487,7 @@ if (!app.requestSingleInstanceLock()) {
   app.on("window-all-closed", () => app.quit());
 
   app.whenReady().then(async () => {
+    nativeTheme.themeSource = state.persisted.theme; // sebelum jendela dibuat: latar dan kontrol asli langsung sesuai pilihan
     registerIpc();
     configureSession();
     buildTray();

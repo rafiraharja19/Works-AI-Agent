@@ -76,7 +76,7 @@ export function SetupPage() {
             </Link>
           </div>
           {result ? (
-            <p role="status" className={result.ok ? "text-sm text-emerald-600 dark:text-emerald-400" : "text-sm text-destructive-text"}>
+            <p role="status" className={result.ok ? "text-sm text-success" : "text-sm text-destructive-text"}>
               {result.ok ? "The key works." : "The key was saved, but the test failed:"} {result.detail}
             </p>
           ) : null}

@@ -6,6 +6,7 @@ import test from "node:test";
 import { BackendProcess, BlockedError, RotatingLog, backendEnv, generateToken, findFreePort, resolveAgentDir, resolvePython } from "../src/backend.mjs";
 import { quitDialogOptions, restartDecision, runningTasks } from "../src/lifecycle.mjs";
 import { DEFAULT_SETTINGS, DEFAULT_STATE, applySettingsPatch, loadSettings, loadState, normalizeSettings, saveSettings, saveState, startupStatus } from "../src/settings.mjs";
+import { THEME_COLORS, THEME_CHOICES, normalizeThemeChoice, resolveTheme, splashHtml, windowBackground } from "../src/theme.mjs";
 import { trayMenuTemplate } from "../src/tray-menu.mjs";
 import { DEFAULT_FEED_URL, createUpdateController, isNewer, resolveFeedUrl, validateFeedUrl } from "../src/updates.mjs";
 import { buildCsp } from "../src/csp.mjs";
@@ -96,7 +97,7 @@ test("state: id notifikasi terakhir dan petunjuk tray tersimpan terpisah dari pe
   const path = join(dir, "desktop-state.json");
   assert.deepEqual(loadState(path), DEFAULT_STATE);
   saveState(path, { lastNotifiedId: 9, trayHintShown: true, intruder: 1 });
-  assert.deepEqual(loadState(path), { lastNotifiedId: 9, trayHintShown: true });
+  assert.deepEqual(loadState(path), { lastNotifiedId: 9, trayHintShown: true, theme: "system" });
   assert.deepEqual(loadState(join(dir, "none.json")), DEFAULT_STATE);
 });
 
@@ -421,4 +422,47 @@ test("menu tray memuat 'Check for updates…' hanya bila disediakan", () => {
   const labels = (options) => trayMenuTemplate({ windowVisible: true, onOpen() {}, onClose() {}, onQuit() {}, ...options }).map((item) => item.label).filter(Boolean);
   assert.deepEqual(labels({}), ["Open Works", "Close window", "Quit"]);
   assert.deepEqual(labels({ onCheckUpdates() {} }), ["Open Works", "Close window", "Check for updates…", "Quit"]);
+});
+
+test("tema: pilihan valid, bawaan System, dan resolusi mengikuti OS hanya untuk System", () => {
+  assert.deepEqual(THEME_CHOICES, ["system", "light", "dark"]);
+  assert.equal(normalizeThemeChoice("dark"), "dark");
+  for (const bad of [undefined, null, "sepia", 3, {}]) assert.equal(normalizeThemeChoice(bad), "system");
+  assert.equal(resolveTheme("system", true), "dark");
+  assert.equal(resolveTheme("system", false), "light");
+  assert.equal(resolveTheme("light", true), "light");
+  assert.equal(resolveTheme("dark", false), "dark");
+});
+
+test("tema: warna latar jendela sama dengan token UI (dark #1c1c1e, light #ffffff)", () => {
+  assert.equal(THEME_COLORS.dark.background, "#1c1c1e");
+  assert.equal(THEME_COLORS.light.background, "#ffffff");
+  assert.equal(windowBackground("dark", false), "#1c1c1e");
+  assert.equal(windowBackground("light", true), "#ffffff");
+  assert.equal(windowBackground("system", true), "#1c1c1e");
+  assert.equal(windowBackground("system", false), "#ffffff");
+});
+
+test("tema: splash memakai warna token dan men-escape pesan", () => {
+  const dark = splashHtml("Starting Works…", "detail", "dark");
+  assert.ok(dark.startsWith("data:text/html"));
+  assert.match(decodeURIComponent(dark), /background:#1c1c1e/);
+  assert.match(decodeURIComponent(splashHtml("x", "y", "light")), /background:#ffffff/);
+  const hostile = decodeURIComponent(splashHtml("<img src=x onerror=alert(1)>", "<b>&", "dark"));
+  assert.ok(!hostile.includes("<img"));
+  assert.ok(hostile.includes("&lt;img"));
+});
+
+test("tema: pilihan tersimpan di desktop-state.json, nilai rusak jatuh ke System", () => {
+  const dir = mkdtempSync(join(tmpdir(), "works-theme-"));
+  const path = join(dir, "desktop-state.json");
+  assert.equal(loadState(path).theme, "system");
+  saveState(path, { ...loadState(path), theme: "dark" });
+  assert.equal(loadState(path).theme, "dark");
+  assert.equal(JSON.parse(readFileSync(path, "utf8")).theme, "dark");
+  writeFileSync(path, JSON.stringify({ theme: "sepia", trayHintShown: true }));
+  const state = loadState(path);
+  assert.equal(state.theme, "system");
+  assert.equal(state.trayHintShown, true);
+  assert.equal(DEFAULT_STATE.theme, "system");
 });

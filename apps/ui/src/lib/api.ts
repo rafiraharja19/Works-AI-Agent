@@ -36,6 +36,8 @@ export type DesktopBridge = {
   platform: string;
   getSettings(): Promise<DesktopSettingsView>;
   setSettings(patch: DesktopSettingsPatch): Promise<DesktopSettingsView>;
+  getTheme(): Promise<"system" | "light" | "dark">;
+  setTheme(choice: "system" | "light" | "dark"): Promise<"system" | "light" | "dark">;
   quit(): Promise<void>;
   testNotification(): Promise<void>;
   openFolder(which: "data" | "logs"): Promise<string>;

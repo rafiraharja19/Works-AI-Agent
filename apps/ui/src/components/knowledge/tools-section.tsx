@@ -31,11 +31,11 @@ function Permissions({ card }: { card: ToolCard }) {
         ))}
       </dl>
       {c.widens && !c.is_new ? (
-        <p role="alert" className="mt-2 rounded-md border border-amber-500/40 bg-amber-500/10 p-2 text-xs text-amber-700 dark:text-amber-300">
+        <p role="alert" className="mt-2 rounded-md border border-warning/40 bg-warning-bg p-2 text-xs text-warning">
           ⚠ This version asks for more than the active one: {more.join("; ")}.
         </p>
       ) : null}
-      {c.has_rw_mount ? <p className="mt-2 text-xs text-amber-700 dark:text-amber-300">⚠ It can change files in a folder you gave it.</p> : null}
+      {c.has_rw_mount ? <p className="mt-2 text-xs text-warning">⚠ It can change files in a folder you gave it.</p> : null}
     </>
   );
 }

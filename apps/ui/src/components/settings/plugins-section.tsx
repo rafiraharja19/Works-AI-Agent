@@ -49,7 +49,7 @@ function Components({ components }: { components: Components }) {
       ) : null}
       {components.ignored?.length ? <p className="text-xs text-muted-foreground">Not imported (never run): {components.ignored.join(", ")}</p> : null}
       {components.warnings?.length ? (
-        <ul className="list-disc space-y-0.5 pl-5 text-xs text-amber-600 dark:text-amber-400">
+        <ul className="list-disc space-y-0.5 pl-5 text-xs text-warning">
           {components.warnings.map((warning) => (
             <li key={warning}>{warning}</li>
           ))}

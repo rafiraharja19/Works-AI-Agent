@@ -35,7 +35,7 @@ const COMPONENTS: Components = {
 export const ExplainRichText = memo(function ExplainRichText({ text, clamp = false }: { text: string; clamp?: boolean }) {
   return (
     <div
-      className={`explain-rich mt-1 text-[13px] leading-relaxed text-muted-foreground${clamp ? " line-clamp-4" : ""}`}
+      className={`explain-rich mt-1 text-callout leading-relaxed text-muted-foreground${clamp ? " line-clamp-4" : ""}`}
     >
       <ReactMarkdown remarkPlugins={PLUGINS} disallowedElements={DISALLOWED} unwrapDisallowed components={COMPONENTS}>
         {text}

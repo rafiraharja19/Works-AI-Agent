@@ -3,7 +3,7 @@
 @import "tw-animate-css";
 @plugin "@tailwindcss/typography";
 
-@custom-variant dark (&:is(.dark *));
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 /*
  * Font diagram teks self-host (Phase 203): subset DejaVu Sans Mono 17 KB (scripts/build-diagram-font.py).
@@ -18,23 +18,37 @@
 }
 
 /*
- * Design System - Works (/dev/log Editorial-Terminal Theme)
- * 3 Tema:
- * 1. Dark (Default / Warm Brownish-Black & Amber)
- * 2. Light (Warm Beige & Terracotta)
- * 3. System (Mengikuti preferensi OS)
+ * Design tokens Works: Apple HIG desktop (docs/design/apple-design.md §2).
+ * Tema ditentukan atribut data-theme pada <html> (light / dark). Tanpa atribut = dark.
+ * Komponen hanya memakai token ini; nilai mentah dilarang. Pasangan teks/latar dijaga design-tokens.test.ts.
  */
 
 @theme inline {
-  --font-display: "Fraunces", ui-serif, Georgia, serif;
-  --font-sans: "Inter", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, monospace;
-  --font-serif: "Fraunces", ui-serif, Georgia, serif;
+  --font-display: "Inter Variable", "Inter", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-sans: "Inter Variable", "Inter", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, "Cascadia Code", monospace;
+  --font-serif: "Inter Variable", "Inter", ui-sans-serif, sans-serif;
+
+  /* Skala teks macOS (apple-design.md §2.3). Utilitas: text-large-title, text-title, text-headline, text-body, text-callout, text-footnote, text-caption. */
+  --text-large-title: 1.625rem;
+  --text-large-title--line-height: 1.2;
+  --text-title: 1.25rem;
+  --text-title--line-height: 1.3;
+  --text-headline: 0.9375rem;
+  --text-headline--line-height: 1.4;
+  --text-body: 0.875rem;
+  --text-body--line-height: 1.5;
+  --text-callout: 0.8125rem;
+  --text-callout--line-height: 1.45;
+  --text-footnote: 0.75rem;
+  --text-footnote--line-height: 1.4;
+  --text-caption: 0.6875rem;
+  --text-caption--line-height: 1.3;
 
   --radius-xs: 2px;
   --radius-sm: 4px;
   --radius-md: 6px;
-  --radius-lg: 8px;
+  --radius-lg: 10px;
   --radius-xl: 12px;
   --radius-2xl: 16px;
 
@@ -42,24 +56,24 @@
   --color-surface: var(--bg-elev);
   --color-surface-2: var(--bg-elev-2);
   --color-foreground: var(--fg);
-  --color-foreground-dim: var(--fg-dim);
+  --color-foreground-dim: var(--muted);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted);
+  --color-tertiary: var(--tertiary);
 
   --color-card: var(--card);
   --color-card-foreground: var(--fg);
   --color-popover: var(--card);
   --color-popover-foreground: var(--fg);
 
-  --color-primary: var(--accent);
+  --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--bg-elev-2);
   --color-secondary-foreground: var(--fg);
 
-  --color-accent: var(--accent);
+  /* Utilitas accent (teks, tint, batas) memakai varian tautan agar lolos kontras; systemBlue murni hanya untuk cincin fokus. */
+  --color-accent: var(--accent-link);
   --color-accent-foreground: var(--accent-foreground);
-  --color-accent-2: var(--accent-2);
-  --color-accent-2-foreground: var(--bg);
 
   --color-accent-link: var(--accent-link);
   --color-destructive: var(--destructive);
@@ -93,183 +107,185 @@
   --color-input: var(--border-strong);
   --color-ring: var(--accent);
 
-  /* Category colors */
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
 
   --color-chat-bubble: var(--bg-elev);
   --color-chat-bubble-foreground: var(--fg);
   --color-composer: var(--bg-elev);
   --color-composer-foreground: var(--fg);
 
-  --color-send: var(--accent);
-  --color-send-foreground: var(--bg);
+  --color-send: var(--primary);
+  --color-send-foreground: var(--primary-foreground);
+
+  /* Motion: dua durasi, satu kurva, tanpa overshoot. 150 ms = state kontrol, 250 ms = panel dan sheet. */
+  --duration-fast: 150ms;
+  --duration-base: 250ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+
+  /* Shadow: hanya dua token. */
+  --shadow-popover: 0 8px 24px rgba(0, 0, 0, 0.18), 0 0 0 1px rgba(0, 0, 0, 0.06);
+  --shadow-window: 0 20px 48px rgba(0, 0, 0, 0.28), 0 0 0 1px rgba(0, 0, 0, 0.1);
 }
 
 /* === THEME VARIABLES === */
 
-/* Default: Dark Theme (Warm Brownish-Black) */
+/* Dark (bawaan) */
 :root,
 :root[data-theme="dark"] {
-  --bg: #212121;
-  --bg-elev: #2a2a2a;
-  --bg-elev-2: #333333;
-  --fg: #f2f2f2;
-  --fg-dim: #c2c2c2;
-  --muted: #a3a3a3;
-  --accent: #10a37f;
-  --primary-foreground: #212121;
-  --accent-foreground: #212121;
-  --accent-link: #19c37d; /* teks link/anchor, kontras >= 4.5:1 di atas card */
-  --accent-glow: rgba(25, 195, 125, 0.22); /* focus ring */
-  --destructive: #dc2626;
-  --destructive-foreground: #ffffff;
-  --destructive-text: #f87171;
-  --status-success: #4ade80;
-  --status-success-text: #86efac;
-  --status-success-bg: rgba(74, 222, 128, 0.14);
-  --success: #86efac;
-  --success-bg: rgba(74, 222, 128, 0.14);
-  --status-warning: #fbbf24;
-  --status-warning-text: #fcd34d;
-  --status-warning-bg: rgba(251, 191, 36, 0.14);
-  --warning: #fcd34d;
-  --warning-bg: rgba(251, 191, 36, 0.14);
-  --status-danger: #f87171;
-  --status-danger-text: #fca5a5;
-  --status-danger-bg: rgba(248, 113, 113, 0.14);
-  --status-info: #38bdf8;
-  --status-info-text: #7dd3fc;
-  --status-info-bg: rgba(56, 189, 248, 0.14);
-  --info: #7dd3fc;
-  --info-bg: rgba(56, 189, 248, 0.14);
-  --overlay: rgba(0, 0, 0, 0.6);
-  --chart-1: #3987e5;
-  --chart-2: #d95926;
-  --chart-3: #199e70;
-  --chart-4: #c98500;
-  --chart-5: #d55181;
-  --chart-axis: var(--muted);
-  --chart-grid: var(--border);
-  --accent-rgb: 16, 163, 127;
-  --accent-2: #1a8f78;
-  --accent-2-rgb: 26, 143, 120;
-  --border: #383838;
-  --border-strong: #4c4c4c;
-  --border-emphasis: #7a7a7a; /* batas kontrol interaktif >= 3:1 */
-  --disabled-fg: #a3a3a3;
-  --disabled-bg: #303030;
-  --card: #2a2a2a;
-  --code-bg: #0d0d0d;
-  --code-fg: #ececec;
-  --glow: rgba(16, 163, 127, 0.15);
-
-}
-
-/* Light Theme (Warm Beige & Terracotta) */
-:root[data-theme="light"] {
-  --bg: #f3ecdc;
-  --bg-elev: #faf3e1;
-  --bg-elev-2: #fffaee;
-  --fg: #1a1610;
-  --fg-dim: #3d362b;
-  --muted: #6b6358;
-  --accent: #c2410c;
+  --bg: #1c1c1e;
+  --bg-elev: #2c2c2e;
+  --bg-elev-2: #3a3a3c;
+  --card: #2c2c2e;
+  --fg: #ffffff;
+  --muted: rgba(235, 235, 245, 0.6);
+  --tertiary: rgba(235, 235, 245, 0.3);
+  --border: rgba(84, 84, 88, 0.6);
+  --border-strong: rgba(84, 84, 88, 0.9);
+  --border-emphasis: #8e8e93; /* batas kontrol interaktif >= 3:1 */
+  --accent: #0a84ff; /* systemBlue: cincin fokus, seleksi, ikon aktif */
+  --accent-link: #4da3ff; /* teks/tautan dan tint, kontras >= 4.5:1 di atas surface */
+  --accent-foreground: #000000;
+  --accent-glow: rgba(10, 132, 255, 0.3); /* cincin fokus */
+  --accent-rgb: 10, 132, 255;
+  --primary: #0066d6; /* isi tombol primary */
   --primary-foreground: #ffffff;
-  --accent-foreground: #ffffff;
-  --accent-link: #c2410c;
-  --accent-glow: rgba(194, 65, 12, 0.2);
-  --destructive: #b91c1c;
+  --destructive: #d70015;
   --destructive-foreground: #ffffff;
-  --destructive-text: #b91c1c;
-  --status-success: #15803d;
-  --status-success-text: #166534;
-  --status-success-bg: rgba(21, 128, 61, 0.12);
-  --success: #166534;
-  --success-bg: rgba(21, 128, 61, 0.12);
-  --status-warning: #a16207;
-  --status-warning-text: #854d0e;
-  --status-warning-bg: rgba(161, 98, 7, 0.12);
-  --warning: #854d0e;
-  --warning-bg: rgba(161, 98, 7, 0.12);
-  --status-danger: #b91c1c;
-  --status-danger-text: #b91c1c;
-  --status-danger-bg: rgba(185, 28, 28, 0.12);
-  --status-info: #0e7490;
-  --status-info-text: #155e75;
-  --status-info-bg: rgba(14, 116, 144, 0.12);
-  --info: #155e75;
-  --info-bg: rgba(14, 116, 144, 0.12);
-  --overlay: rgba(0, 0, 0, 0.5);
-  --chart-1: #2a78d6;
-  --chart-2: #eb6834;
-  --chart-3: #1baf7a;
-  --chart-4: #eda100;
-  --chart-5: #e87ba4;
+  --destructive-text: #ff7a72;
+  --status-success: #30d158;
+  --status-success-text: #30d158;
+  --status-success-bg: rgba(48, 209, 88, 0.12);
+  --status-warning: #ff9f0a;
+  --status-warning-text: #ff9f0a;
+  --status-warning-bg: rgba(255, 159, 10, 0.12);
+  --status-danger: #ff453a;
+  --status-danger-text: #ff7a72;
+  --status-danger-bg: rgba(255, 69, 58, 0.12);
+  --status-info: #0a84ff;
+  --status-info-text: #5aaaff;
+  --status-info-bg: rgba(10, 132, 255, 0.12);
+  --success: var(--status-success-text);
+  --success-bg: var(--status-success-bg);
+  --warning: var(--status-warning-text);
+  --warning-bg: var(--status-warning-bg);
+  --info: var(--status-info-text);
+  --info-bg: var(--status-info-bg);
+  --overlay: rgba(0, 0, 0, 0.6);
+  --chart-1: #0a84ff;
+  --chart-2: #ff9f0a;
+  --chart-3: #30d158;
+  --chart-4: #bf5af2;
+  --chart-5: #ff375f;
   --chart-axis: var(--muted);
   --chart-grid: var(--border);
-  --accent-rgb: 194, 65, 12;
-  --accent-2: #0e7490;
-  --accent-2-rgb: 14, 116, 144;
-  --border: rgba(26, 22, 16, 0.12);
-  --border-strong: rgba(26, 22, 16, 0.24);
-  --border-emphasis: #857e71; /* batas kontrol interaktif >= 3:1 */
-  --disabled-fg: #6b6358;
-  --disabled-bg: #efe6d2;
-  --card: #fffaee;
-  --code-bg: #1a1610;
-  --code-fg: #f3ecdc;
-  --glow: rgba(194, 65, 12, 0.12);
-
+  --disabled-fg: #98989f;
+  --disabled-bg: #2c2c2e;
+  --code-bg: #0d0d0f;
+  --code-fg: #f2f2f7;
 }
 
-/* Mode kontras lebih dapat dipicu OS atau fixture dev. Token ini sengaja
- * menguatkan teks sekunder dan seluruh batas kontrol, bukan hanya warna aksen. */
+/* Light */
+:root[data-theme="light"] {
+  --bg: #ffffff;
+  --bg-elev: #f2f2f7;
+  --bg-elev-2: #e5e5ea;
+  --card: #f2f2f7;
+  --fg: #000000;
+  --muted: rgba(60, 60, 67, 0.75);
+  --tertiary: rgba(60, 60, 67, 0.3);
+  --border: rgba(60, 60, 67, 0.29);
+  --border-strong: rgba(60, 60, 67, 0.4);
+  --border-emphasis: #8e8e93; /* batas kontrol interaktif >= 3:1 */
+  --accent: #007aff;
+  --accent-link: #0062cc;
+  --accent-foreground: #ffffff;
+  --accent-glow: rgba(0, 122, 255, 0.28);
+  --accent-rgb: 0, 122, 255;
+  --primary: #0066d6;
+  --primary-foreground: #ffffff;
+  --destructive: #d70015;
+  --destructive-foreground: #ffffff;
+  --destructive-text: #bc1b11;
+  --status-success: #34c759;
+  --status-success-text: #187034;
+  --status-success-bg: rgba(52, 199, 89, 0.12);
+  --status-warning: #ff9500;
+  --status-warning-text: #a84b00;
+  --status-warning-bg: rgba(255, 149, 0, 0.12);
+  --status-danger: #ff3b30;
+  --status-danger-text: #bc1b11;
+  --status-danger-bg: rgba(255, 59, 48, 0.12);
+  --status-info: #007aff;
+  --status-info-text: #005ab8;
+  --status-info-bg: rgba(0, 122, 255, 0.12);
+  --success: var(--status-success-text);
+  --success-bg: var(--status-success-bg);
+  --warning: var(--status-warning-text);
+  --warning-bg: var(--status-warning-bg);
+  --info: var(--status-info-text);
+  --info-bg: var(--status-info-bg);
+  --overlay: rgba(0, 0, 0, 0.4);
+  --chart-1: #007aff;
+  --chart-2: #ff9500;
+  --chart-3: #34c759;
+  --chart-4: #af52de;
+  --chart-5: #ff2d55;
+  --chart-axis: var(--muted);
+  --chart-grid: var(--border);
+  --disabled-fg: #636366;
+  --disabled-bg: #e5e5ea;
+  --code-bg: #1c1c1e;
+  --code-fg: #f2f2f7;
+}
+
+/* Mode kontras lebih (OS atau fixture dev): menguatkan teks sekunder, aksen, dan seluruh batas kontrol. */
 :root[data-contrast="more"]:not([data-theme="light"]) {
-  --fg-dim: #e5e5e5;
-  --muted: #d0d0d0;
-  --accent: #52d9b0;
-  --accent-link: #71e5c2;
-  --accent-rgb: 82, 217, 176;
-  --border: #969696;
-  --border-strong: #b5b5b5;
-  --border-emphasis: #e0e0e0;
-  --disabled-fg: #d0d0d0;
+  --muted: #d1d1d6;
+  --accent: #409cff;
+  --accent-link: #70b8ff;
+  --accent-rgb: 64, 156, 255;
+  --border: #98989d;
+  --border-strong: #b5b5ba;
+  --border-emphasis: #e5e5ea;
+  --disabled-fg: #d1d1d6;
 }
 
 :root[data-theme="light"][data-contrast="more"] {
-  --fg-dim: #2d281f;
-  --muted: #3d362b;
-  --accent: #8f2f09;
-  --accent-link: #8f2f09;
-  --accent-rgb: 143, 47, 9;
-  --border: #665e52;
-  --border-strong: #4e473c;
-  --border-emphasis: #2d281f;
-  --disabled-fg: #3d362b;
+  --muted: #3a3a3c;
+  --accent: #0040dd;
+  --accent-link: #0040dd;
+  --accent-rgb: 0, 64, 221;
+  --border: #6c6c70;
+  --border-strong: #48484a;
+  --border-emphasis: #1c1c1e;
+  --disabled-fg: #3a3a3c;
 }
 
 @media (prefers-contrast: more) {
   :root:not([data-theme="light"]) {
-    --fg-dim: #e5e5e5;
-    --muted: #d0d0d0;
-    --accent: #52d9b0;
-    --accent-link: #71e5c2;
-    --accent-rgb: 82, 217, 176;
-    --border: #969696;
-    --border-strong: #b5b5b5;
-    --border-emphasis: #e0e0e0;
-    --disabled-fg: #d0d0d0;
+    --muted: #d1d1d6;
+    --accent: #409cff;
+    --accent-link: #70b8ff;
+    --accent-rgb: 64, 156, 255;
+    --border: #98989d;
+    --border-strong: #b5b5ba;
+    --border-emphasis: #e5e5ea;
+    --disabled-fg: #d1d1d6;
   }
 
   :root[data-theme="light"] {
-    --fg-dim: #2d281f;
-    --muted: #3d362b;
-    --accent: #8f2f09;
-    --accent-link: #8f2f09;
-    --accent-rgb: 143, 47, 9;
-    --border: #665e52;
-    --border-strong: #4e473c;
-    --border-emphasis: #2d281f;
-    --disabled-fg: #3d362b;
+    --muted: #3a3a3c;
+    --accent: #0040dd;
+    --accent-link: #0040dd;
+    --accent-rgb: 0, 64, 221;
+    --border: #6c6c70;
+    --border-strong: #48484a;
+    --border-emphasis: #1c1c1e;
+    --disabled-fg: #3a3a3c;
   }
 }
 
@@ -287,6 +303,8 @@
     background-color: var(--bg);
     color: var(--fg);
     font-family: var(--font-sans);
+    font-feature-settings: "cv11", "ss01";
+    -webkit-font-smoothing: antialiased;
     margin: 0;
     overflow-x: hidden;
     position: relative;
@@ -299,6 +317,7 @@
   h5,
   h6 {
     font-family: var(--font-display);
+    font-weight: 600;
     letter-spacing: -0.03em;
   }
 }
@@ -335,59 +354,8 @@
   left: 0;
   height: 3px;
   width: 0%;
-  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+  background: var(--accent);
   z-index: 100;
-}
-
-/* Background Grid Pattern */
-.bg-grid {
-  background-image:
-    linear-gradient(var(--border) 1px, transparent 1px),
-    linear-gradient(90deg, var(--border) 1px, transparent 1px);
-  background-size: 56px 56px;
-  background-position: center center;
-}
-
-/* Floating Drifting Dots */
-.float-dot {
-  position: absolute;
-  border-radius: 50%;
-  filter: blur(60px);
-  opacity: 0.25;
-  animation: drift 16s ease-in-out infinite;
-  pointer-events: none;
-}
-@media (prefers-reduced-motion: reduce) {
-  .float-dot {
-    animation: none;
-  }
-}
-@keyframes drift {
-  0%,
-  100% {
-    transform: translate(0, 0) scale(1);
-  }
-  33% {
-    transform: translate(60px, -40px) scale(1.1);
-  }
-  66% {
-    transform: translate(-30px, 50px) scale(0.95);
-  }
-}
-
-/* Mouse Glow Follower */
-.mouse-glow {
-  position: absolute;
-  width: 700px;
-  height: 700px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(var(--accent-rgb), 0.06) 0%, transparent 60%);
-  pointer-events: none;
-  transform: translate(-50%, -50%);
-  opacity: 0;
-  transition: opacity 0.4s ease;
-  filter: blur(30px);
-  z-index: 1;
 }
 
 /* Blinking Cursor Caret */
@@ -481,39 +449,27 @@
 
 /* Buttons */
 .btn-primary {
-  background: var(--accent);
-  color: var(--bg);
+  background: var(--primary);
+  color: var(--primary-foreground);
   padding: 11px 20px;
   border: none;
-  border-radius: 4px;
+  border-radius: 6px;
   font-family: var(--font-mono);
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.08em;
   cursor: pointer;
   text-transform: uppercase;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard);
   display: inline-flex;
   align-items: center;
   gap: 8px;
   text-decoration: none;
-  position: relative;
-  overflow: hidden;
-}
-.btn-primary::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.15), transparent);
-  transform: translateX(-100%);
-  transition: transform 0.45s ease;
 }
 .btn-primary:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
-}
-.btn-primary:hover::before {
-  transform: translateX(100%);
+  background: color-mix(in srgb, var(--primary) 88%, black);
 }
 
 .btn-secondary {
@@ -536,9 +492,8 @@
 }
 .btn-secondary:hover {
   background: var(--border);
-  border-color: var(--fg-dim);
+  border-color: var(--muted);
   color: var(--fg);
-  transform: translateY(-2px);
 }
 
 /* Permukaan jawaban (kartu pertanyaan & saran file): batas kontrol >= 3:1,
@@ -563,9 +518,6 @@
   background: var(--disabled-bg);
   color: var(--disabled-fg);
   border: 1px solid var(--border-emphasis);
-}
-.ask-surface .btn-primary:disabled::before {
-  display: none;
 }
 .ask-surface .btn-secondary:disabled {
   color: var(--disabled-fg);
@@ -607,7 +559,7 @@
   left: 0;
   right: 0;
   height: 2px;
-  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+  background: var(--accent);
   transform: scaleX(0);
   transform-origin: left;
   transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1);
@@ -723,7 +675,7 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--accent-2);
+  background: var(--accent);
   animation: pulse-dot 2s ease-in-out infinite;
 }
 @keyframes pulse-dot {
@@ -911,63 +863,6 @@
   color: var(--muted);
 }
 
-/* Theme Toggle Capsule (Light / Dark / System) */
-.theme-toggle {
-  display: inline-flex;
-  background: var(--bg-elev);
-  border: 1px solid var(--border-strong);
-  border-radius: 999px;
-  padding: 2px;
-  gap: 2px;
-}
-.theme-btn {
-  border-radius: 999px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  cursor: pointer;
-  border: none;
-  background: transparent;
-  color: var(--fg-dim);
-  font-size: 11px;
-  font-family: var(--font-mono);
-  font-weight: 500;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  min-height: 24px;
-  padding: 5px 10px;
-  transition: all 0.25s ease;
-  white-space: nowrap;
-}
-.theme-btn-active {
-  background: var(--accent);
-  color: var(--accent-foreground);
-}
-.theme-btn-inactive {
-  color: var(--fg-dim);
-}
-.theme-btn-inactive:hover {
-  color: var(--fg);
-  background: var(--bg-elev-2);
-}
-/* Phones, tablets and small laptops (< xl): icon-only buttons so the sticky header fits (labels stay in aria-label/title).
-   Kept unlayered on purpose: .theme-btn above is unlayered, so Tailwind utilities cannot override it. */
-@media (max-width: 1279px) {
-  .theme-btn {
-    width: 2rem;
-    height: 2rem;
-    min-height: 2rem;
-    padding: 0;
-  }
-  .theme-btn-label {
-    display: none;
-  }
-  .theme-btn svg {
-    margin-right: 0;
-  }
-}
-
 /* Marquee Ticker */
 .marquee-wrap {
   overflow: hidden;
@@ -1124,6 +1019,14 @@
   --chat-block-gap: 0.875rem; /* 14px */
 }
 
+/* Ukuran teks baca pilihan pengguna (Settings > Appearance): hanya badan jawaban; heading tetap. */
+:root[data-text-size="small"] {
+  --chat-body-size: 0.9375rem; /* 15px */
+}
+:root[data-text-size="large"] {
+  --chat-body-size: 1.125rem; /* 18px */
+}
+
 /* Mobile: heading 26/22/18px; body tetap 16px. */
 @media (max-width: 767px) {
   :root {
@@ -1175,11 +1078,6 @@
   }
   [data-chat-code-menu] [role="menuitem"],
   [data-chat-history-menu] [role="menuitem"] {
-    min-height: 40px;
-  }
-  .theme-btn {
-    width: 40px;
-    height: 40px;
     min-height: 40px;
   }
   header button[aria-label^="Language:"] {
