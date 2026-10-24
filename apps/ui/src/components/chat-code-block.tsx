@@ -901,7 +901,7 @@ function CodeSearchBar({
           }}
           aria-label={t("bot.codeSearch")}
           placeholder={t("bot.codeSearch")}
-          className="min-h-8 w-full min-w-0 bg-transparent text-[var(--code-fg)] placeholder:text-[var(--code-fg)]/50 focus:outline-none"
+          className="min-h-8 w-full min-w-0 bg-transparent text-[var(--code-fg)] placeholder:text-[var(--code-fg)]/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
         />
       </label>
       <span aria-live="polite" className="min-w-16 tabular-nums">
@@ -1428,7 +1428,7 @@ export function CodeBlock({
                   autoFocus
                   aria-label={t("bot.codeEditLabel")}
                   data-code-editor="true"
-                  className="block h-full min-h-[50vh] w-full resize-none bg-[var(--code-bg)] p-4 text-[var(--code-fg)] focus:outline-none"
+                  className="block h-full min-h-[50vh] w-full resize-none bg-[var(--code-bg)] p-4 text-[var(--code-fg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
                   style={{
                     fontFamily: CODE_FONT,
                     fontSize: BODY_TEXT_SIZE,

@@ -1,4 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useModalPanelFocus } from "@/hooks/use-modal-panel-focus";
 import { createPortal } from "react-dom";
 import {
   Check,
@@ -351,15 +352,10 @@ export function ChatArtifactDiagram({
     setSelectedNodeId(null);
   }, [content]);
 
-  // Layar penuh: Esc keluar (tombol saja tidak cukup jika tersembunyi/terpotong).
-  useEffect(() => {
-    if (!fullscreen) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setFullscreen(false);
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [fullscreen]);
+  // Layar penuh = dialog modal: fokus awal di tombol keluar, Tab terjebak di dalam, Esc keluar, fokus kembali ke pemicu.
+  const fullscreenRef = useRef<HTMLDivElement>(null);
+  const exitFullscreenRef = useRef<HTMLButtonElement>(null);
+  useModalPanelFocus({ active: fullscreen, modal: true, containerRef: fullscreenRef, initialFocusRef: exitFullscreenRef, onClose: () => setFullscreen(false) });
 
   useEffect(() => {
     const measured = measureRef.current;
@@ -523,6 +519,7 @@ export function ChatArtifactDiagram({
       </IconButton>
       {fullscreen && (
         <IconButton variant="secondary"
+          ref={exitFullscreenRef}
           onClick={() => setFullscreen(false)}
           label={t("bot.artifactFullscreenExit")}
           title={t("bot.artifactFullscreenExit")}
@@ -660,6 +657,8 @@ export function ChatArtifactDiagram({
     // supaya fokus pada diagram, bukan melebar sepanjang layar.
     return createPortal(
       <div
+        ref={fullscreenRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-label={title ?? t("bot.artifactDiagramHint")}

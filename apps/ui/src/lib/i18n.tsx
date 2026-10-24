@@ -479,6 +479,8 @@ const en = {
   "bot.artifactActionFieldTitle": "Title",
   "bot.artifactActionFieldDetail": "Detail (optional)",
   "bot.artifactActionFieldCategoryNone": "No category",
+  "bot.artifactActionFieldCategory": "Category",
+  "bot.artifactActionFieldDueDate": "Due date",
   "bot.artifactActionApprove": "Approve",
   "bot.artifactActionReject": "Reject",
   "bot.artifactActionConfirmDelete": "Delete for sure?",

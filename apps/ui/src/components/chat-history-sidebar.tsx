@@ -210,6 +210,7 @@ export function ChatHistorySidebar({
       {editingId === conversation.id ? (
         <input
           autoFocus
+          aria-label={t("bot.renameChat")}
           value={editValue}
           onChange={(event) => setEditValue(event.target.value)}
           onBlur={() => void commitEdit()}

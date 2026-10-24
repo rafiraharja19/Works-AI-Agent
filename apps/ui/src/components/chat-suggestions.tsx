@@ -92,7 +92,7 @@ export function ChatSuggestionChips({
                 onChange={(e) => setCustom(e.target.value)}
                 placeholder={t("bot.suggestOtherPh")}
                 aria-label={t("bot.suggestOther")}
-                className="min-h-10 min-w-0 flex-1 rounded-xl bg-composer-foreground/10 px-2.5 py-2 text-xs outline-none placeholder:text-composer-muted"
+                className="min-h-10 min-w-0 flex-1 rounded-xl bg-composer-foreground/10 px-2.5 py-2 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent placeholder:text-composer-muted"
               />
               <button
                 type="submit"

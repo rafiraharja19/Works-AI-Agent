@@ -824,9 +824,13 @@ svg.lucide {
   font-weight: 500;
 }
 
-/* Composer: textarea tanpa border/outline/shadow di kondisi apa pun (fokus,
- * klik, keyboard, autofill). Pembungkusnya juga tidak punya highlight
- * hover/fokus; border-nya tetap netral. */
+/* Composer: isian tanpa border/outline/shadow di kondisi apa pun (fokus,
+ * klik, keyboard, autofill). Indikator fokus dipindah ke pembungkus (.composer-shell):
+ * cincin aksen muncul selama isian atau kontrol di dalamnya fokus. */
+.composer-shell:focus-within {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
 .composer-input,
 .composer-input:hover,
 .composer-input:focus,

@@ -207,6 +207,7 @@ export function ChatArtifactAction({
                       }))
                     }
                     placeholder={t("bot.artifactActionFieldTitle")}
+                    aria-label={t("bot.artifactActionFieldTitle")}
                     className="input-field w-full text-xs"
                   />
                   <textarea
@@ -218,12 +219,14 @@ export function ChatArtifactAction({
                       }))
                     }
                     placeholder={t("bot.artifactActionFieldDetail")}
+                    aria-label={t("bot.artifactActionFieldDetail")}
                     rows={2}
                     className="input-field w-full text-xs"
                   />
                   <div className="grid grid-cols-2 gap-2">
                     <select
                       value={categoryValue}
+                      aria-label={t("bot.artifactActionFieldCategory")}
                       onChange={(e) =>
                         setOverrides((prev) => ({
                           ...prev,
@@ -241,6 +244,7 @@ export function ChatArtifactAction({
                     </select>
                     <input
                       type="datetime-local"
+                      aria-label={t("bot.artifactActionFieldDueDate")}
                       value={dueAtValue}
                       onChange={(e) =>
                         setOverrides((prev) => ({
