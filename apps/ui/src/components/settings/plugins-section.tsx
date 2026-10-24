@@ -120,7 +120,7 @@ export function PluginsSection() {
                       {plugin.origin ? <p className="break-all text-xs text-muted-foreground">From {plugin.origin}</p> : null}
                       <Components components={plugin.components} />
                       <div className="mt-3 flex gap-2">
-                        <Button disabled={busy} onClick={async () => (await run(() => pluginsApi.approve(plugin.name), "Plugin installed")) && (await refresh())}>
+                        <Button variant="secondary" disabled={busy} onClick={async () => (await run(() => pluginsApi.approve(plugin.name), "Plugin installed")) && (await refresh())}>
                           Approve and install
                         </Button>
                         <Button variant="secondary" disabled={busy} onClick={async () => (await run(() => pluginsApi.reject(plugin.name), "Plugin rejected")) && (await refresh())}>

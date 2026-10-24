@@ -58,7 +58,7 @@ function SecretRow({ secret }: { secret: SecretStatus }) {
           value={value}
           onChange={(event) => setValue(event.target.value)}
         />
-        <Button type="submit" disabled={busy || !value.trim()}>
+        <Button type="submit" variant="secondary" disabled={busy || !value.trim()}>
           Save
         </Button>
         <Button type="button" variant="secondary" disabled={test.isPending || secret.source === "none"} onClick={() => test.mutate()}>

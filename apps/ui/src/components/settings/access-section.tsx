@@ -149,7 +149,7 @@ function McpForm({ onDone }: { onDone: () => void }) {
         <Button type="button" variant="secondary" onClick={onDone}>
           Cancel
         </Button>
-        <Button type="submit" disabled={busy || Boolean(env.error)}>
+        <Button type="submit" variant="secondary" disabled={busy || Boolean(env.error)}>
           Register
         </Button>
       </div>
@@ -172,7 +172,7 @@ function McpCard() {
     <Card
       title="MCP servers"
       description="External tool servers. A server never runs until you approve it, and approving it lets it run the command shown below on this computer."
-      actions={<Button size="sm" onClick={() => setAdding(true)}>Register server</Button>}
+      actions={<Button size="sm" variant="secondary" onClick={() => setAdding(true)}>Register server</Button>}
     >
       <QueryState query={query}>
         {query.data && query.data.length > 0 ? (
@@ -206,6 +206,7 @@ function McpCard() {
                     {server.status !== "approved" ? (
                       <Button
                         size="sm"
+                        variant="secondary"
                         disabled={busy}
                         onClick={async () => {
                           if (!(await confirmAction(`"${server.id}" will run this on your computer:\n\n${server.transport === "stdio" ? [server.command, ...server.args].join(" ") : server.url}`, { title: "Approve MCP server?", confirmLabel: "Approve" }))) return;
@@ -221,7 +222,7 @@ function McpCard() {
                           Sign out
                         </Button>
                       ) : (
-                        <Button size="sm" disabled={busy} onClick={async () => (await run(() => mcpApi.startOAuth(server.id), "Your browser is opening the sign-in page")) && (await refresh())}>
+                        <Button size="sm" variant="secondary" disabled={busy} onClick={async () => (await run(() => mcpApi.startOAuth(server.id), "Your browser is opening the sign-in page")) && (await refresh())}>
                           Sign in
                         </Button>
                       )

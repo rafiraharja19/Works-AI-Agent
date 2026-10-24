@@ -77,7 +77,7 @@ function SettingsCard({ settings, profiles }: { settings: SubagentSettings; prof
           <input className={inputClass} value={form.max_tokens_per_task} onChange={(e) => set("max_tokens_per_task", e.target.value)} inputMode="numeric" />
         </Field>
         <div className="flex justify-end sm:col-span-2">
-          <Button type="submit" disabled={busy || invalid}>
+          <Button type="submit" variant="secondary" disabled={busy || invalid}>
             Save settings
           </Button>
         </div>
@@ -205,7 +205,7 @@ function ProfileForm({ initial, tools, models, onDone }: { initial?: SubagentPro
         <Button type="button" variant="secondary" onClick={onDone}>
           Cancel
         </Button>
-        <Button type="submit" disabled={busy || invalid}>
+        <Button type="submit" variant="secondary" disabled={busy || invalid}>
           {editing ? "Save profile" : "Create profile"}
         </Button>
       </div>
