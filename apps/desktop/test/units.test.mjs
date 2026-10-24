@@ -8,6 +8,7 @@ import { quitDialogOptions, restartDecision, runningTasks } from "../src/lifecyc
 import { DEFAULT_SETTINGS, DEFAULT_STATE, applySettingsPatch, loadSettings, loadState, normalizeSettings, saveSettings, saveState, startupStatus } from "../src/settings.mjs";
 import { THEME_COLORS, THEME_CHOICES, TOOLBAR_HEIGHT, normalizeThemeChoice, resolveTheme, splashHtml, titleBarOverlay, windowBackground, windowChrome } from "../src/theme.mjs";
 import { SPELLCHECK_LANGUAGES, contextMenuTemplate } from "../src/context-menu.mjs";
+import { DEFAULT_WINDOW, MIN_WINDOW, normalizeWindowState, resolveWindowBounds } from "../src/window-state.mjs";
 import { MENU_COMMANDS, appMenuTemplate } from "../src/app-menu.mjs";
 import { trayMenuTemplate } from "../src/tray-menu.mjs";
 import { DEFAULT_FEED_URL, createUpdateController, isNewer, resolveFeedUrl, validateFeedUrl } from "../src/updates.mjs";
@@ -99,7 +100,7 @@ test("state: id notifikasi terakhir dan petunjuk tray tersimpan terpisah dari pe
   const path = join(dir, "desktop-state.json");
   assert.deepEqual(loadState(path), DEFAULT_STATE);
   saveState(path, { lastNotifiedId: 9, trayHintShown: true, intruder: 1 });
-  assert.deepEqual(loadState(path), { lastNotifiedId: 9, trayHintShown: true, theme: "system" });
+  assert.deepEqual(loadState(path), { lastNotifiedId: 9, trayHintShown: true, theme: "system", window: null });
   assert.deepEqual(loadState(join(dir, "none.json")), DEFAULT_STATE);
 });
 
@@ -556,4 +557,35 @@ test("menu klik kanan: teks yang dipilih di luar kolom isian hanya Copy dan Sele
   assert.deepEqual(contextMenuTemplate({ isEditable: false, selectionText: "x" }, actions).filter((item) => item.role).map((item) => item.role), ["copy", "selectAll"]);
   assert.deepEqual(contextMenuTemplate({ isEditable: false, selectionText: "" }, actions), []);
   assert.deepEqual([...SPELLCHECK_LANGUAGES], ["en-US"]);
+});
+
+const SCREEN = { x: 0, y: 0, width: 1920, height: 1040 };
+const SECOND = { x: 1920, y: 0, width: 1280, height: 1000 };
+
+test("jendela: keadaan tersimpan yang rusak jatuh ke bawaan; ukuran minimum 720 x 500", () => {
+  assert.equal(normalizeWindowState(null), null);
+  assert.equal(normalizeWindowState({ width: "x", height: 1 }), null);
+  assert.deepEqual(resolveWindowBounds(undefined, [SCREEN]), { ...DEFAULT_WINDOW, maximized: false });
+  assert.deepEqual(resolveWindowBounds({ width: 100, height: 100, x: 10, y: 10 }, [SCREEN]), { width: MIN_WINDOW.width, height: MIN_WINDOW.height, x: 10, y: 10, maximized: false });
+});
+
+test("jendela: posisi dan maximize dipulihkan bila masih terlihat di layar yang ada", () => {
+  const saved = { x: 2000, y: 100, width: 1000, height: 700, maximized: true };
+  assert.deepEqual(resolveWindowBounds(saved, [SCREEN, SECOND]), { ...saved });
+});
+
+test("jendela: monitor dicabut atau posisi di luar layar -> posisi dibuang (tengah), ukuran dipangkas ke layar terbesar", () => {
+  const saved = { x: 2000, y: 100, width: 3000, height: 2000, maximized: false };
+  assert.deepEqual(resolveWindowBounds(saved, [SCREEN]), { width: 1920, height: 1040, maximized: false });
+  assert.equal(resolveWindowBounds({ x: -5000, y: 0, width: 800, height: 600 }, [SCREEN]).x, undefined);
+  assert.equal(resolveWindowBounds({ x: 0, y: 5000, width: 800, height: 600 }, [SCREEN]).y, undefined);
+  assert.equal(resolveWindowBounds({ x: 1900, y: 10, width: 800, height: 600 }, [SCREEN]).x, undefined); // hanya 20 px terlihat
+});
+
+test("jendela: disimpan di desktop-state.json lewat normalizeState", () => {
+  const dir = mkdtempSync(join(tmpdir(), "works-window-"));
+  const path = join(dir, "desktop-state.json");
+  saveState(path, { ...DEFAULT_STATE, window: { x: 5, y: 6, width: 900, height: 600, maximized: false } });
+  assert.deepEqual(loadState(path).window, { x: 5, y: 6, width: 900, height: 600, maximized: false });
+  assert.equal(loadState(join(dir, "none.json")).window, null);
 });

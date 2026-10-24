@@ -3,7 +3,7 @@
  * Menyalakan backend lokal, memuat UI statis lewat app://works, tray (Open Works / Close window / Quit), autostart, notifikasi OS.
  */
 
-import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, nativeTheme, net, Notification, powerSaveBlocker, protocol, session, shell, Tray } from "electron";
+import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, nativeTheme, net, Notification, powerSaveBlocker, protocol, screen, session, shell, Tray } from "electron";
 import { appendFileSync, existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -18,6 +18,7 @@ import { applySettingsPatch, loadSettings, loadState, saveSettings, saveState, s
 import { mimeFor, resolveStaticPath, responseHeaders } from "./static-files.mjs";
 import { normalizeThemeChoice, resolveTheme, splashHtml, titleBarOverlay, windowBackground, windowChrome } from "./theme.mjs";
 import { trayMenuTemplate } from "./tray-menu.mjs";
+import { MIN_WINDOW, resolveWindowBounds } from "./window-state.mjs";
 import { CHECK_INTERVAL_MS, createUpdateController, resolveFeedUrl } from "./updates.mjs";
 
 const SCHEME = "app";
@@ -96,12 +97,20 @@ function isTrustedUrl(url) {
   return url.startsWith(`${APP_ORIGIN}/`) || (devUiUrl !== null && url.startsWith(devUiUrl));
 }
 
+/** Simpan ukuran, posisi, dan status maximize (ukuran normal, bukan ukuran layar penuh) ke desktop-state.json. */
+function saveWindowState(window) {
+  if (window.isDestroyed() || window.isMinimized() || window.isFullScreen()) return;
+  const { x, y, width, height } = window.getNormalBounds();
+  state.persisted = { ...state.persisted, window: { x, y, width, height, maximized: window.isMaximized() } };
+  saveState(statePath(), state.persisted);
+}
+
 function createWindow() {
+  const { maximized, ...bounds } = resolveWindowBounds(state.persisted.window, screen.getAllDisplays().map((display) => display.workArea));
   const window = new BrowserWindow({
-    width: 1280,
-    height: 860,
-    minWidth: 360,
-    minHeight: 560,
+    ...bounds,
+    minWidth: MIN_WINDOW.width,
+    minHeight: MIN_WINDOW.height,
     show: false,
     backgroundColor: windowBackground(state.persisted.theme, nativeTheme.shouldUseDarkColors),
     // Bilah judul bawaan disembunyikan; tombol jendela asli menempel di toolbar halaman (wilayah drag ada di CSS toolbar dan splash).
@@ -130,6 +139,7 @@ function createWindow() {
   });
   // Tombol X: "Close window" bila tetap berjalan di tray (bawaan), selain itu sama dengan Quit (dengan dialog bila ada tugas berjalan).
   window.on("close", (event) => {
+    saveWindowState(window); // perubahan terakhir (debounce belum jalan) ikut tersimpan, juga saat Quit
     if (state.quitting) return;
     event.preventDefault();
     if (state.settings.keepRunningOnClose) {
@@ -137,12 +147,21 @@ function createWindow() {
       showTrayHintOnce();
     } else void requestQuit();
   });
+  let saveTimer = null;
+  const scheduleSave = () => {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => saveWindowState(window), 500);
+  };
+  for (const event of ["resize", "move", "maximize", "unmaximize"]) window.on(event, scheduleSave);
+  window.on("hide", () => saveWindowState(window));
   window.on("show", refreshTray);
   window.on("hide", refreshTray);
   window.on("closed", () => {
+    clearTimeout(saveTimer);
     state.window = null;
     refreshTray();
   });
+  if (maximized) window.maximize();
   if (!startHidden) window.once("ready-to-show", () => window.show());
   state.window = window;
   return window;
