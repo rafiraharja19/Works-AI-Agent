@@ -287,6 +287,7 @@ function InputOptions({
       value={value}
       onChange={(event) => handleChange(event.target.value)}
       placeholder={t("bot.askUserQuestionOtherPlaceholder")}
+      aria-label={t("bot.askUserQuestionOtherPlaceholder")}
       className="input-field w-full text-sm"
     />
   );
@@ -552,6 +553,7 @@ function SelectOptions({
           value={otherText}
           onChange={(event) => changeOtherText(event.target.value)}
           placeholder={t("bot.askUserQuestionOtherPlaceholder")}
+          aria-label={t("bot.askUserQuestionOtherPlaceholder")}
           className="input-field w-full text-sm"
         />
       )}

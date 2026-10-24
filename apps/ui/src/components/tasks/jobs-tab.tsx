@@ -2,7 +2,9 @@ import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { Badge, Card, Checkbox, Empty, Field, QueryState, inputClass, textareaClass, useAction } from "@/components/kit";
+import { Badge, Card, Checkbox, Field, QueryState, inputClass, textareaClass, useAction } from "@/components/kit";
+import { CalendarClock } from "lucide-react";
+import { EmptyState } from "@/components/ui/empty-state";
 import {
   EMPTY_SCHEDULE,
   WEEKDAYS,
@@ -301,7 +303,7 @@ export function JobsTab() {
                     variant="secondary"
                     disabled={busy}
                     onClick={async () => {
-                      if ((await confirmAction(`Delete "${job.name}" and its history?`)) && (await run(() => scheduleApi.remove(job.id), "Deleted"))) await refresh();
+                      if ((await confirmAction(`"${job.name}" and its history are deleted.`, { title: "Delete scheduled task?", confirmLabel: "Delete", destructive: true })) && (await run(() => scheduleApi.remove(job.id), "Deleted"))) await refresh();
                     }}
                   >
                     Delete
@@ -312,7 +314,7 @@ export function JobsTab() {
             ))}
           </ul>
         ) : (
-          <Empty>No scheduled tasks yet. Create one to have the agent work on a schedule.</Empty>
+          <EmptyState icon={CalendarClock}>No scheduled tasks yet. Create one to have the agent work on a schedule.</EmptyState>
         )}
         {editing ? <JobForm key={editing === "new" ? "new" : editing.id} initial={editing === "new" ? undefined : editing} onDone={() => setEditing(null)} /> : null}
       </QueryState>

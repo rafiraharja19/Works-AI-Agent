@@ -210,6 +210,7 @@ export function ChatHistorySidebar({
       {editingId === conversation.id ? (
         <input
           autoFocus
+          aria-label={t("bot.renameChat")}
           value={editValue}
           onChange={(event) => setEditValue(event.target.value)}
           onBlur={() => void commitEdit()}
@@ -360,7 +361,7 @@ export function ChatHistorySidebar({
                 ref={closeButtonRef}
                 onClick={onClose}
                 label={toggleLabel}
-                className="border border-accent/40 bg-accent/15 text-accent-link duration-300 [transition-timing-function:cubic-bezier(0.34,1.56,0.64,1)] hover:bg-accent/25 active:scale-90"
+                className="border border-accent/40 bg-accent/15 text-accent-link transition-colors duration-(--duration-fast) ease-(--ease-standard) hover:bg-accent/25"
               >
                 <PanelLeftClose className="size-4" />
               </IconButton>

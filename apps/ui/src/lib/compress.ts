@@ -142,14 +142,14 @@ async function compressImage(
     : `compressed-${file.name}`;
 
   if (file.size <= targetBytes && !hasRequestedOutput) {
-    onProgress(100, "File sudah lebih kecil dari target.");
+    onProgress(100, "The file is already smaller than the target.");
     return {
       blob: file,
       fileName: outputFileName,
       originalSize: file.size,
       reachedTarget: true,
       grew: true,
-      note: "File sudah lebih kecil dari target.",
+      note: "The file is already smaller than the target.",
     };
   }
 
@@ -179,7 +179,7 @@ async function compressImage(
   for (let i = 0; i < 7 && (!best || best.size < targetBytes * TOLERANCE); i++) {
     throwIfAborted(signal);
     const q = (lo + hi) / 2;
-    onProgress(Math.round(((i + 1) / 7) * 95), "Mencari kualitas terbaik…");
+    onProgress(Math.round(((i + 1) / 7) * 95), "Finding the best quality…");
     const blob = await encode(q);
     throwIfAborted(signal);
     if (!smallest || blob.size < smallest.size) smallest = blob;
@@ -219,7 +219,7 @@ async function compressImage(
     grew: best.size >= file.size,
     note: reachedTarget
       ? undefined
-      : "Target tidak dapat dicapai tanpa menurunkan resolusi gambar lebih jauh.",
+      : "The target can't be reached without lowering the image resolution further.",
   };
 }
 
@@ -324,7 +324,7 @@ export async function renderPdfPass(
     canvas.width = Math.max(1, Math.floor(viewport.width));
     canvas.height = Math.max(1, Math.floor(viewport.height));
     const ctx = canvas.getContext("2d");
-    if (!ctx) throw new Error("Canvas tidak didukung di browser ini.");
+    if (!ctx) throw new Error("Canvas isn't supported in this browser.");
     ctx.fillStyle = "#ffffff";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     const renderTask = page.render({ canvas, canvasContext: ctx, viewport });
@@ -339,7 +339,7 @@ export async function renderPdfPass(
 
     const jpegBlob: Blob = await new Promise((resolve, reject) =>
       canvas.toBlob(
-        (b) => (b ? resolve(b) : reject(new Error("Gagal membuat gambar halaman."))),
+        (b) => (b ? resolve(b) : reject(new Error("Couldn't create the page image."))),
         "image/jpeg",
         quality,
       ),
@@ -369,14 +369,14 @@ async function compressPdf(
 
   const targetBytes = targetMB * 1024 * 1024;
   if (file.size <= targetBytes) {
-    onProgress(100, "File sudah lebih kecil dari target.");
+    onProgress(100, "The file is already smaller than the target.");
     return {
       blob: file,
       fileName: `compressed-${file.name}`,
       originalSize: file.size,
       reachedTarget: true,
       grew: true,
-      note: "File sudah lebih kecil dari target.",
+      note: "The file is already smaller than the target.",
     };
   }
 
@@ -399,10 +399,10 @@ async function compressPdf(
       });
       // PDF terenkripsi (termasuk owner-password) rusak bila disimpan ulang tanpa dekripsi.
       if (await pdfHasEncryption(file)) {
-        return keepOriginal("PDF terenkripsi/terproteksi tidak dikompres agar tidak rusak.");
+        return keepOriginal("Encrypted or protected PDFs are not compressed, to avoid damaging them.");
       }
       throwIfAborted(signal);
-      onProgress(60, "Mengoptimalkan struktur PDF berbasis teks…");
+      onProgress(60, "Optimizing the text-based PDF structure…");
       const textPdf = await PDFDocument.load(data);
       throwIfAborted(signal);
       const pageCount = textPdf.getPageCount();
@@ -418,7 +418,7 @@ async function compressPdf(
       // Validasi: hasil harus bisa dibuka ulang dengan jumlah halaman sama dan tidak lebih besar.
       const reopened = await PDFDocument.load(bytes).catch(() => null);
       if (!reopened || reopened.getPageCount() !== pageCount || blob.size >= file.size) {
-        return keepOriginal("PDF berbasis teks sudah optimal; file asli dipertahankan.");
+        return keepOriginal("The text-based PDF is already optimal; the original file was kept.");
       }
       const reachedTarget = blob.size <= targetBytes;
       return {
@@ -428,8 +428,8 @@ async function compressPdf(
         reachedTarget,
         grew: blob.size >= file.size,
         note: reachedTarget
-          ? "PDF berbasis teks dioptimalkan tanpa merasterisasi halaman."
-          : "PDF berbasis teks — tidak bisa dikecilkan ke target tanpa menurunkan kualitas teks",
+          ? "The text-based PDF was optimized without rasterizing pages."
+          : "Text-based PDF: it can't reach the target without lowering text quality",
       };
     } finally {
       await loadingTask.destroy();
@@ -448,7 +448,7 @@ async function compressPdf(
         const overall = ((completedPasses + page / total) / expectedPasses) * 100;
         onProgress(
           Math.min(99, Math.round(overall)),
-          `DPI ${Math.round(scale * 72)} · kualitas ${Math.round(quality * 100)}% · halaman ${page}/${total}`,
+          `DPI ${Math.round(scale * 72)} · quality ${Math.round(quality * 100)}% · page ${page}/${total}`,
         );
       },
       signal,
@@ -518,11 +518,11 @@ async function compressPdf(
   }
 
   if (bestUnder) return done(bestUnder, true);
-  if (!smallest) throw new Error("Gagal mengompres PDF.");
+  if (!smallest) throw new Error("Couldn't compress the PDF.");
   return done(
     smallest,
     false,
-    "Target tidak dapat dicapai meski kualitas gambar dan DPI sudah diturunkan.",
+    "The target can't be reached even after lowering image quality and DPI.",
   );
 }
 

@@ -128,7 +128,7 @@ function workerMain() {
               "if 'matplotlib.pyplot' in sys.modules:",
               "    import matplotlib.pyplot as plt",
               "    with warnings.catch_warnings():",
-              "        # Peringatan internal saat ekspor (bukan dari kode pengguna) tidak ikut ke stderr.",
+              "        # Internal export warnings (not from user code) stay out of stderr.",
               "        warnings.simplefilter('ignore')",
               "        for n in plt.get_fignums()[:6]:",
               "            buf = io.BytesIO()",

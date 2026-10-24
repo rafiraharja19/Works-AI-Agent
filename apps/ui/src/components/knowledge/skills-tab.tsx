@@ -2,7 +2,9 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Badge, Card, Empty, Field, QueryState, inputClass, useAction } from "@/components/kit";
+import { Badge, Card, Field, QueryState, inputClass, useAction } from "@/components/kit";
+import { CircleCheck, Sparkles } from "lucide-react";
+import { EmptyState } from "@/components/ui/empty-state";
 import { ToolsSection } from "@/components/knowledge/tools-section";
 import { skillsApi, type Skill, type SkillProposal } from "@/lib/knowledge-api";
 import { confirmAction } from "@/lib/confirm";
@@ -56,7 +58,7 @@ function ProposalCard({ proposal }: { proposal: SkillProposal }) {
           disabled={busy || !open || !detail.data}
           title={open ? undefined : "Review the contents first"}
           onClick={async () => {
-            if ((await confirmAction(`Approve "${proposal.name}"? The agent will be able to use these instructions.`)) && (await run(() => skillsApi.approve(proposal.name), "Skill approved"))) await refresh();
+            if ((await confirmAction(`The agent will be able to use the instructions in "${proposal.name}".`, { title: "Approve skill?", confirmLabel: "Approve" })) && (await run(() => skillsApi.approve(proposal.name), "Skill approved"))) await refresh();
           }}
         >
           Approve
@@ -125,7 +127,7 @@ function SkillRow({ skill }: { skill: Skill }) {
           disabled={busy || skill.revision < 2}
           title={skill.revision < 2 ? "No earlier version" : undefined}
           onClick={async () => {
-            if ((await confirmAction(`Roll "${skill.name}" back to its previous version?`)) && (await run(() => skillsApi.rollback(skill.name), "Rolled back"))) await refresh();
+            if ((await confirmAction(`"${skill.name}" returns to its previous version.`, { title: "Roll back skill?", confirmLabel: "Roll back" })) && (await run(() => skillsApi.rollback(skill.name), "Rolled back"))) await refresh();
           }}
         >
           Roll back
@@ -135,7 +137,7 @@ function SkillRow({ skill }: { skill: Skill }) {
           variant="secondary"
           disabled={busy}
           onClick={async () => {
-            if ((await confirmAction(`Delete skill "${skill.name}"?`)) && (await run(() => skillsApi.remove(skill.name), "Skill deleted"))) await refresh();
+            if ((await confirmAction(`"${skill.name}" is deleted with its history.`, { title: "Delete skill?", confirmLabel: "Delete", destructive: true })) && (await run(() => skillsApi.remove(skill.name), "Skill deleted"))) await refresh();
           }}
         >
           Delete
@@ -249,7 +251,7 @@ export function SkillsTab() {
     <div className="flex flex-col gap-4">
       <Card title={`Waiting for your approval${proposals.data?.length ? ` (${proposals.data.length})` : ""}`} description="New skills and updates — including ones the agent proposes itself — stay here until you read and approve them.">
         <QueryState query={proposals}>
-          {proposals.data && proposals.data.length > 0 ? <ul className="divide-y divide-border">{proposals.data.map((proposal) => <ProposalCard key={proposal.name} proposal={proposal} />)}</ul> : <Empty>Nothing is waiting.</Empty>}
+          {proposals.data && proposals.data.length > 0 ? <ul className="divide-y divide-border">{proposals.data.map((proposal) => <ProposalCard key={proposal.name} proposal={proposal} />)}</ul> : <EmptyState icon={CircleCheck}>Nothing is waiting.</EmptyState>}
         </QueryState>
       </Card>
       <ToolsSection />
@@ -261,7 +263,7 @@ export function SkillsTab() {
         {installing ? <InstallForm /> : null}
         <div className="mt-3">
           <QueryState query={skills}>
-            {skills.data && skills.data.length > 0 ? <ul className="divide-y divide-border">{skills.data.map((skill) => <SkillRow key={skill.name} skill={skill} />)}</ul> : <Empty>No skills installed yet.</Empty>}
+            {skills.data && skills.data.length > 0 ? <ul className="divide-y divide-border">{skills.data.map((skill) => <SkillRow key={skill.name} skill={skill} />)}</ul> : <EmptyState icon={Sparkles}>No skills installed yet.</EmptyState>}
           </QueryState>
         </div>
       </Card>

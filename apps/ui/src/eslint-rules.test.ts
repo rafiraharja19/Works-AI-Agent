@@ -31,10 +31,10 @@ describe("class token rules", () => {
     expect(found["works/class-tokens-warn"]).toBeUndefined();
   });
 
-  it("transition-all is still only a warning (error from 14.5-e)", async () => {
+  it("transition-all is an error (since 14.5-e)", async () => {
     const found = await severities('export const A = () => <p className="transition-all">x</p>;', COMPONENT);
-    expect(found["works/class-tokens-warn"]).toBe(1);
-    expect(found["works/class-tokens-error"]).toBeUndefined();
+    expect(found["works/class-tokens-error"]).toBe(2);
+    expect(found["works/class-tokens-warn"]).toBeUndefined();
   });
 
   it("token classes are accepted", async () => {

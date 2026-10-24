@@ -2,7 +2,9 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { foldersApi, mcpApi, parseEnvRefs, type AllowedFolder, type McpServer, type McpServerInput } from "@/lib/settings-api";
-import { Badge, Card, Checkbox, Empty, Field, QueryState, inputClass, textareaClass, useAction } from "@/components/kit";
+import { Badge, Card, Checkbox, Field, QueryState, inputClass, textareaClass, useAction } from "@/components/kit";
+import { FolderX, Plug } from "lucide-react";
+import { EmptyState } from "@/components/ui/empty-state";
 import { confirmAction } from "@/lib/confirm";
 
 function FoldersCard() {
@@ -27,7 +29,7 @@ function FoldersCard() {
                   variant="secondary"
                   disabled={busy}
                   onClick={async () => {
-                    if (await run(() => foldersApi.remove(folder.path), "Folder access revoked")) await refresh();
+                    if ((await confirmAction(`The agent can no longer read or write in ${folder.path}.`, { title: "Revoke folder access?", confirmLabel: "Revoke", destructive: true })) && (await run(() => foldersApi.remove(folder.path), "Folder access revoked"))) await refresh();
                   }}
                 >
                   Revoke
@@ -36,7 +38,7 @@ function FoldersCard() {
             ))}
           </ul>
         ) : (
-          <Empty>No folders allowed yet, so file and shell tools are unavailable.</Empty>
+          <EmptyState icon={FolderX}>No folders allowed yet, so file and shell tools are unavailable.</EmptyState>
         )}
         <form
           className="mt-3 flex flex-wrap items-end gap-2"
@@ -206,7 +208,7 @@ function McpCard() {
                         size="sm"
                         disabled={busy}
                         onClick={async () => {
-                          if (!(await confirmAction(`Approve "${server.id}"? It will run this on your computer:\n\n${server.transport === "stdio" ? [server.command, ...server.args].join(" ") : server.url}`))) return;
+                          if (!(await confirmAction(`"${server.id}" will run this on your computer:\n\n${server.transport === "stdio" ? [server.command, ...server.args].join(" ") : server.url}`, { title: "Approve MCP server?", confirmLabel: "Approve" }))) return;
                           if (await run(() => mcpApi.approve(server.id), "Server approved")) await refresh();
                         }}
                       >
@@ -234,7 +236,7 @@ function McpCard() {
                       variant="secondary"
                       disabled={busy}
                       onClick={async () => {
-                        if ((await confirmAction(`Delete server "${server.id}"?`)) && (await run(() => mcpApi.remove(server.id), "Server deleted"))) await refresh();
+                        if ((await confirmAction(`"${server.id}" is removed from your servers.`, { title: "Delete server?", confirmLabel: "Delete", destructive: true })) && (await run(() => mcpApi.remove(server.id), "Server deleted"))) await refresh();
                       }}
                     >
                       Delete
@@ -245,7 +247,7 @@ function McpCard() {
             })}
           </ul>
         ) : (
-          <Empty>No MCP servers registered.</Empty>
+          <EmptyState icon={Plug}>No MCP servers registered.</EmptyState>
         )}
         {adding ? <McpForm onDone={() => setAdding(false)} /> : null}
       </QueryState>

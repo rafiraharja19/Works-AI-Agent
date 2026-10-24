@@ -1,8 +1,11 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
+import { confirmAction } from "@/lib/confirm";
 import { secretsApi, type SecretStatus } from "@/lib/settings-api";
-import { Badge, Card, Empty, QueryState, inputClass, useAction } from "@/components/kit";
+import { Badge, Card, QueryState, inputClass, useAction } from "@/components/kit";
+import { KeyRound } from "lucide-react";
+import { EmptyState } from "@/components/ui/empty-state";
 
 function statusBadge(secret: SecretStatus) {
   if (secret.source === "gui") return <Badge tone="good">Saved in the app{secret.last4 ? ` · …${secret.last4}` : ""}</Badge>;
@@ -67,6 +70,7 @@ function SecretRow({ secret }: { secret: SecretStatus }) {
             variant="secondary"
             disabled={busy}
             onClick={async () => {
+              if (!(await confirmAction(`${secret.label} stops working until you add a new key.`, { title: "Remove API key?", confirmLabel: "Remove", destructive: true }))) return;
               if (await run(() => secretsApi.remove(secret.name), `${secret.label} key removed`)) {
                 setResult(null);
                 await refresh();
@@ -98,7 +102,7 @@ export function KeysSection() {
             <p className="mt-3 text-xs text-muted-foreground">Storage: {query.data.storage}. Backups never include keys.</p>
           </>
         ) : (
-          <Empty>No keys known.</Empty>
+          <EmptyState icon={KeyRound}>No keys known.</EmptyState>
         )}
       </QueryState>
     </Card>

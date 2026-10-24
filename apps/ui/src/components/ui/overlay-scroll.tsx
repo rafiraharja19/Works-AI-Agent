@@ -73,7 +73,7 @@ export function OverlayScroll({
         <div
           aria-hidden="true"
           style={{ top: thumb.top, height: thumb.height }}
-          className={`pointer-events-none absolute right-0.5 w-0.5 rounded-full bg-accent/60 transition-opacity duration-200 group-hover/overlay:opacity-100 ${
+          className={`pointer-events-none absolute right-0.5 w-0.5 rounded-full bg-accent/60 transition-opacity duration-(--duration-fast) ease-(--ease-standard) group-hover/overlay:opacity-100 ${
             active ? "opacity-100" : "opacity-0"
           }`}
         />

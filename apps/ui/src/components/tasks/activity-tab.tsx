@@ -2,7 +2,9 @@ import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { Badge, Card, Empty, QueryState, useAction } from "@/components/kit";
+import { Badge, Card, QueryState, useAction } from "@/components/kit";
+import { Bot, ListChecks } from "lucide-react";
+import { EmptyState } from "@/components/ui/empty-state";
 import { historyApi, tasksApi, type AgentTask, type SubagentRun, type TaskStatus } from "@/lib/tasks-api";
 
 const TONE: Record<string, "good" | "warn" | "bad" | "neutral"> = {
@@ -73,7 +75,7 @@ function TasksCard() {
   return (
     <Card title="Agent tasks" description="Every answer or scheduled run the agent worked on, newest first. A running task keeps going even if you close the chat; stop it here.">
       <QueryState query={query}>
-        {query.data && query.data.length > 0 ? <ul className="divide-y divide-border">{query.data.map((task) => <TaskRow key={task.id} task={task} />)}</ul> : <Empty>No tasks yet.</Empty>}
+        {query.data && query.data.length > 0 ? <ul className="divide-y divide-border">{query.data.map((task) => <TaskRow key={task.id} task={task} />)}</ul> : <EmptyState icon={ListChecks}>No tasks yet.</EmptyState>}
       </QueryState>
     </Card>
   );
@@ -111,7 +113,7 @@ function SubagentRunsCard() {
   return (
     <Card title="Subagent history" description="Helpers the agent delegated work to, with what they were asked and what they returned.">
       <QueryState query={query}>
-        {query.data && query.data.length > 0 ? <ul className="divide-y divide-border">{query.data.map((run) => <SubagentRunRow key={run.id} run={run} />)}</ul> : <Empty>No subagent runs yet.</Empty>}
+        {query.data && query.data.length > 0 ? <ul className="divide-y divide-border">{query.data.map((run) => <SubagentRunRow key={run.id} run={run} />)}</ul> : <EmptyState icon={Bot}>No subagent runs yet.</EmptyState>}
       </QueryState>
     </Card>
   );

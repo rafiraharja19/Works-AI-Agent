@@ -331,7 +331,7 @@ export function ChatComposer({
         }}
       />
       <div
-        className={`${variant === "landing" ? "max-w-2xl" : "max-w-[768px]"} relative mx-auto w-full rounded-2xl border border-emphasis bg-composer px-2 py-1.5 text-composer-foreground`}
+        className={`${variant === "landing" ? "max-w-2xl" : "max-w-[768px]"} composer-shell relative mx-auto w-full rounded-2xl border border-emphasis bg-composer px-2 py-1.5 text-composer-foreground`}
       >
         {showSlashMenu && (
           <div

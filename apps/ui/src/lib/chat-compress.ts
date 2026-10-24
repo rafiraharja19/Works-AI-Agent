@@ -55,14 +55,14 @@ async function encodeImage(bitmap: ImageBitmap, step: Step): Promise<Blob> {
   canvas.width = Math.max(1, Math.round(bitmap.width * ratio));
   canvas.height = Math.max(1, Math.round(bitmap.height * ratio));
   const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("Canvas tidak didukung di browser ini.");
+  if (!ctx) throw new Error("Canvas isn't supported in this browser.");
   // JPEG tidak punya alfa: latar putih agar PNG transparan tidak menjadi hitam.
   ctx.fillStyle = "#ffffff";
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
   const blob: Blob = await new Promise((resolve, reject) =>
     canvas.toBlob(
-      (b) => (b ? resolve(b) : reject(new Error("Gagal membuat gambar."))),
+      (b) => (b ? resolve(b) : reject(new Error("Couldn't create the image."))),
       "image/jpeg",
       step.quality,
     ),
@@ -78,7 +78,7 @@ async function compressImageByPolicy(file: File, limit: number): Promise<ChatCom
     const longest = Math.max(bitmap.width, bitmap.height);
     // Sudah kecil dan tidak besar: tidak ada alasan menyentuhnya.
     if (longest <= IMAGE_STEPS[0].maxSide && file.size <= limit) {
-      return { file, ok: true, changed: false, note: "Gambar sudah cukup kecil." };
+      return { file, ok: true, changed: false, note: "The image is already small enough." };
     }
     let best: Blob | null = null;
     for (const step of IMAGE_STEPS) {
@@ -87,10 +87,10 @@ async function compressImageByPolicy(file: File, limit: number): Promise<ChatCom
       if (blob.size <= limit) break;
     }
     if (!best || best.size >= file.size) {
-      return { file, ok: file.size <= limit, changed: false, note: "Gambar sudah optimal." };
+      return { file, ok: file.size <= limit, changed: false, note: "The image is already optimal." };
     }
     const out = withName(best, replaceExt(file.name, "jpg"), "image/jpeg");
-    return { file: out, ok: out.size <= limit, changed: true, note: "Gambar dikecilkan." };
+    return { file: out, ok: out.size <= limit, changed: true, note: "The image was made smaller." };
   } finally {
     bitmap.close();
   }
@@ -107,14 +107,14 @@ async function compressPdfByPolicy(
     changed: false,
     note,
   });
-  if (await pdfHasEncryption(file)) return keep("PDF terenkripsi tidak dikompres.");
+  if (await pdfHasEncryption(file)) return keep("Encrypted PDFs are not compressed.");
 
   const { pdfjs, loadingTask, doc } = await loadPdfjsDocument(file);
   try {
     const kind = await classifyPdfDocument(pdfjs, doc);
     // PDF teks: tidak dirasterisasi (merusak teks). Kecil sudah cukup; besar hanya bisa lossless.
     if (kind === "text") {
-      if (file.size <= limit) return keep("PDF teks dipertahankan.");
+      if (file.size <= limit) return keep("The text PDF was kept as is.");
       const { PDFDocument } = await import("pdf-lib");
       const source = new Uint8Array(await file.arrayBuffer());
       const pdf = await PDFDocument.load(source);
@@ -122,24 +122,24 @@ async function compressPdfByPolicy(
       const bytes = await pdf.save({ useObjectStreams: true });
       const reopened = await PDFDocument.load(bytes).catch(() => null);
       if (!reopened || reopened.getPageCount() !== pages || bytes.length >= file.size) {
-        return keep("PDF teks tidak bisa dikecilkan tanpa merusak teks.");
+        return keep("This text PDF can't be made smaller without damaging the text.");
       }
       const out = withName(new Blob([bytes as unknown as BlobPart]), file.name, "application/pdf");
-      return { file: out, ok: out.size <= limit, changed: true, note: "PDF teks dioptimalkan." };
+      return { file: out, ok: out.size <= limit, changed: true, note: "The text PDF was optimized." };
     }
 
     // PDF scan/gambar: mulai dari kebijakan bawaan, turun bertahap hanya bila masih > batas.
     let best: Blob | null = null;
     for (const [index, step] of PDF_STEPS.entries()) {
-      onProgress?.(`Mengompres PDF (${Math.round(step.scale * 72)} DPI)…`);
+      onProgress?.(`Compressing PDF (${Math.round(step.scale * 72)} DPI)…`);
       const blob = await renderPdfPass(doc, step.scale, step.quality);
       if (!best || blob.size < best.size) best = blob;
       if (blob.size <= limit) break;
       if (index === PDF_STEPS.length - 1) break;
     }
-    if (!best || best.size >= file.size) return keep("PDF sudah optimal.");
+    if (!best || best.size >= file.size) return keep("The PDF is already optimal.");
     const out = withName(best, file.name, "application/pdf");
-    return { file: out, ok: out.size <= limit, changed: true, note: "PDF dikecilkan." };
+    return { file: out, ok: out.size <= limit, changed: true, note: "The PDF was made smaller." };
   } finally {
     await loadingTask.destroy();
   }
@@ -159,8 +159,8 @@ export async function compressForChat(
     if (kind === "image") return await compressImageByPolicy(file, limit);
     if (kind === "pdf") return await compressPdfByPolicy(file, limit, opts.onProgress);
   } catch (error) {
-    const note = error instanceof Error ? error.message : "Kompres gagal.";
+    const note = error instanceof Error ? error.message : "Compression failed.";
     return { file, ok: file.size <= limit, changed: false, note };
   }
-  return { file, ok: file.size <= limit, changed: false, note: "Jenis file tidak dikompres." };
+  return { file, ok: file.size <= limit, changed: false, note: "This file type is not compressed." };
 }

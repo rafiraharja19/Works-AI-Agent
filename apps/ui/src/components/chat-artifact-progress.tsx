@@ -44,7 +44,7 @@ export function ChatArtifactProgress({ artifact }: { artifact: Record<string, un
               className="h-2 w-full overflow-hidden rounded-full bg-secondary"
             >
               <div
-                className="h-full rounded-full bg-accent transition-all"
+                className="h-full rounded-full bg-accent transition-[width] duration-(--duration-base) ease-(--ease-standard)"
                 style={{ width: `${clamped}%` }}
               />
             </div>

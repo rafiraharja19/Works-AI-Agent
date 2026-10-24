@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import {
   type ColumnDef,
   type SortingState,
@@ -83,7 +83,7 @@ export function ChatArtifactTable({ artifact }: { artifact: Record<string, unkno
   const chart = valid && isTableChart(artifact.chart) ? artifact.chart : null;
   const [sorting, setSorting] = useState<SortingState>([]);
   const [globalFilter, setGlobalFilter] = useState("");
-  const searchId = "artifact-table-search";
+  const searchId = useId();
 
   const columnDefs = useMemo<ColumnDef<string[]>[]>(
     () =>

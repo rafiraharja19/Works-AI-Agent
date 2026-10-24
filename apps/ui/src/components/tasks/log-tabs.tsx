@@ -2,7 +2,9 @@ import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { Badge, Card, Empty, Field, QueryState, inputClass, useAction } from "@/components/kit";
+import { Badge, Card, Field, QueryState, inputClass, useAction } from "@/components/kit";
+import { Bell, ScrollText } from "lucide-react";
+import { EmptyState } from "@/components/ui/empty-state";
 import { historyApi, scheduleApi, type AuditEntry } from "@/lib/tasks-api";
 
 export function NotificationsTab() {
@@ -48,7 +50,7 @@ export function NotificationsTab() {
             ))}
           </ul>
         ) : (
-          <Empty>No notifications yet.</Empty>
+          <EmptyState icon={Bell}>No notifications yet.</EmptyState>
         )}
       </QueryState>
     </Card>
@@ -117,7 +119,7 @@ export function AuditTab() {
         </Button>
       </form>
       <QueryState query={query}>
-        {query.data && query.data.length > 0 ? <ul className="divide-y divide-border">{query.data.map((entry) => <AuditRow key={entry.id} entry={entry} />)}</ul> : <Empty>No entries.</Empty>}
+        {query.data && query.data.length > 0 ? <ul className="divide-y divide-border">{query.data.map((entry) => <AuditRow key={entry.id} entry={entry} />)}</ul> : <EmptyState icon={ScrollText}>No entries.</EmptyState>}
       </QueryState>
     </Card>
   );

@@ -328,11 +328,11 @@
 .theme-anim *::before,
 .theme-anim *::after {
   transition:
-    background-color 0.25s cubic-bezier(0.16, 1, 0.3, 1),
-    color 0.25s cubic-bezier(0.16, 1, 0.3, 1),
-    border-color 0.25s cubic-bezier(0.16, 1, 0.3, 1),
-    fill 0.25s cubic-bezier(0.16, 1, 0.3, 1),
-    box-shadow 0.25s cubic-bezier(0.16, 1, 0.3, 1) !important;
+    background-color var(--duration-base) var(--ease-standard),
+    color var(--duration-base) var(--ease-standard),
+    border-color var(--duration-base) var(--ease-standard),
+    fill var(--duration-base) var(--ease-standard),
+    box-shadow var(--duration-base) var(--ease-standard) !important;
 }
 
 /* Ukuran ikon (apple-design.md §7): 14 px untuk teks kecil, 16 px untuk toolbar dan tombol, 20 px untuk judul. */
@@ -462,7 +462,7 @@ svg.lucide {
   position: relative;
   color: var(--fg-dim);
   text-decoration: none;
-  transition: color 0.3s ease;
+  transition: color var(--duration-fast) var(--ease-standard);
 }
 .hover-link:hover {
   color: var(--fg);
@@ -475,7 +475,7 @@ svg.lucide {
   width: 0;
   height: 1px;
   background: var(--accent);
-  transition: width 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: width var(--duration-base) var(--ease-standard);
 }
 .hover-link:hover::after {
   width: 100%;
@@ -518,7 +518,10 @@ svg.lucide {
   letter-spacing: 0.08em;
   cursor: pointer;
   text-transform: uppercase;
-  transition: all 0.3s ease;
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    border-color var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard);
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -587,9 +590,8 @@ svg.lucide {
   overflow: hidden;
   cursor: pointer;
   transition:
-    transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1),
-    box-shadow 0.45s cubic-bezier(0.4, 0, 0.2, 1),
-    border-color 0.4s ease;
+    box-shadow var(--duration-base) var(--ease-standard),
+    border-color var(--duration-base) var(--ease-standard);
 }
 .article-card::before {
   content: "";
@@ -601,7 +603,7 @@ svg.lucide {
   background: var(--accent);
   transform: scaleX(0);
   transform-origin: left;
-  transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: transform var(--duration-base) var(--ease-standard);
 }
 .article-card::after {
   content: "";
@@ -612,11 +614,10 @@ svg.lucide {
   height: 80px;
   background: radial-gradient(circle at bottom right, var(--glow), transparent 70%);
   opacity: 0;
-  transition: opacity 0.4s ease;
+  transition: opacity var(--duration-base) var(--ease-standard);
   pointer-events: none;
 }
 .article-card:hover {
-  transform: translateY(-6px);
   border-color: var(--border-strong);
   box-shadow: 0 20px 40px -20px rgba(0, 0, 0, 0.45);
 }
@@ -635,7 +636,7 @@ svg.lucide {
   opacity: 0.18;
   line-height: 0.9;
   letter-spacing: -0.04em;
-  transition: opacity 0.4s ease;
+  transition: opacity var(--duration-base) var(--ease-standard);
 }
 .article-card:hover .card-num {
   opacity: 0.45;
@@ -670,7 +671,10 @@ svg.lucide {
   font-family: var(--font-mono);
   border-radius: 3px;
   cursor: pointer;
-  transition: all 0.25s ease;
+  transition:
+    color var(--duration-fast) var(--ease-standard),
+    border-color var(--duration-fast) var(--ease-standard),
+    background-color var(--duration-fast) var(--ease-standard);
   position: relative;
   overflow: hidden;
   display: inline-flex;
@@ -703,12 +707,13 @@ svg.lucide {
   font-size: 11px;
   text-decoration: none;
   color: var(--fg);
-  transition: all 0.3s ease;
+  transition:
+    border-color var(--duration-fast) var(--ease-standard),
+    box-shadow var(--duration-fast) var(--ease-standard);
 }
 .stat-pill:hover {
   border-color: var(--accent);
   box-shadow: 0 0 0 2px rgba(var(--accent-rgb), 0.15);
-  transform: translateY(-1px);
 }
 .stat-dot {
   width: 6px;
@@ -779,7 +784,9 @@ svg.lucide {
   border-bottom: 1px solid var(--border);
   text-decoration: none;
   color: inherit;
-  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  transition:
+    padding-left var(--duration-base) var(--ease-standard),
+    border-bottom-color var(--duration-base) var(--ease-standard);
   cursor: pointer;
   position: relative;
 }
@@ -793,7 +800,7 @@ svg.lucide {
   background: var(--accent);
   border-radius: 50%;
   transform: translateY(-50%) scale(0);
-  transition: transform 0.3s ease;
+  transition: transform var(--duration-fast) var(--ease-standard);
 }
 .archive-item:hover {
   padding-left: 14px;
@@ -806,7 +813,7 @@ svg.lucide {
   color: var(--accent);
 }
 .archive-title {
-  transition: color 0.3s ease;
+  transition: color var(--duration-fast) var(--ease-standard);
 }
 
 /* System Tag */
@@ -824,9 +831,13 @@ svg.lucide {
   font-weight: 500;
 }
 
-/* Composer: textarea tanpa border/outline/shadow di kondisi apa pun (fokus,
- * klik, keyboard, autofill). Pembungkusnya juga tidak punya highlight
- * hover/fokus; border-nya tetap netral. */
+/* Composer: isian tanpa border/outline/shadow di kondisi apa pun (fokus,
+ * klik, keyboard, autofill). Indikator fokus dipindah ke pembungkus (.composer-shell):
+ * cincin aksen muncul selama kolom ketiknya fokus (bukan saat tombol di dalamnya diklik). */
+.composer-shell:has(.composer-input:focus-within) {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
 .composer-input,
 .composer-input:hover,
 .composer-input:focus,
@@ -891,7 +902,9 @@ svg.lucide {
   font-size: 13px;
   border-radius: 4px;
   outline: none;
-  transition: all 0.3s ease;
+  transition:
+    border-color var(--duration-fast) var(--ease-standard),
+    box-shadow var(--duration-fast) var(--ease-standard);
   width: 100%;
 }
 .input-field:focus {
@@ -932,8 +945,8 @@ svg.lucide {
   opacity: 0;
   transform: translateY(14px);
   transition:
-    opacity 0.4s cubic-bezier(0.4, 0, 0.2, 1),
-    transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    opacity var(--duration-base) var(--ease-standard),
+    transform var(--duration-base) var(--ease-standard);
 }
 .reveal.visible {
   opacity: 1;
@@ -1173,7 +1186,7 @@ svg.lucide {
   border-bottom: 1.5px dotted currentColor;
   border-radius: 3px;
   color: var(--accent-link);
-  transition: background-color 120ms ease;
+  transition: background-color var(--duration-fast) var(--ease-standard);
 }
 .calc-eq [data-var]:hover {
   background: color-mix(in srgb, var(--accent) 8%, transparent);

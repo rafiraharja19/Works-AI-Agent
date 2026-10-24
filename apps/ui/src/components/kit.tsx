@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/api";
 import { cn } from "@/lib/utils";
+import { Spinner } from "@/components/ui/spinner";
 
 export const inputClass =
   "h-10 w-full min-w-0 rounded-md border border-border bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-60";
@@ -66,10 +67,6 @@ export function Badge({ tone = "neutral", children }: { tone?: keyof typeof TONE
   return <span className={cn("inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium", TONES[tone])}>{children}</span>;
 }
 
-export function Empty({ children }: { children: ReactNode }) {
-  return <p className="rounded-lg border border-dashed border-border px-3 py-6 text-center text-sm text-muted-foreground">{children}</p>;
-}
-
 export function Checkbox({ checked, onChange, label, disabled }: { checked: boolean; onChange: (value: boolean) => void; label: ReactNode; disabled?: boolean }) {
   return (
     <label className={cn("flex min-h-10 cursor-pointer items-center gap-2 text-sm", disabled && "cursor-not-allowed opacity-60")}>
@@ -123,7 +120,7 @@ export function ErrorNotice({ error, onRetry }: { error: unknown; onRetry?: () =
 }
 
 export function QueryState({ query, children }: { query: { isPending: boolean; isError: boolean; error: unknown; refetch?: () => unknown }; children: ReactNode }) {
-  if (query.isPending) return <p className="text-sm text-muted-foreground">Loading…</p>;
+  if (query.isPending) return <Spinner />;
   if (query.isError) return <ErrorNotice error={query.error} onRetry={query.refetch ? () => void query.refetch?.() : undefined} />;
   return <>{children}</>;
 }

@@ -27,17 +27,17 @@ export async function captureFrame(
   video: HTMLVideoElement,
   { sequence = 1, now = new Date() }: { sequence?: number; now?: Date } = {},
 ): Promise<File> {
-  if (!video.videoWidth || !video.videoHeight) throw new Error("Video belum siap.");
+  if (!video.videoWidth || !video.videoHeight) throw new Error("The video isn't ready yet.");
   const { width, height } = scaleToFit(video.videoWidth, video.videoHeight);
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;
   const context = canvas.getContext("2d");
-  if (!context) throw new Error("Canvas tidak tersedia.");
+  if (!context) throw new Error("Canvas isn't available.");
   context.drawImage(video, 0, 0, width, height);
   const blob = await new Promise<Blob | null>((resolve) =>
     canvas.toBlob(resolve, "image/jpeg", PHOTO_QUALITY),
   );
-  if (!blob) throw new Error("Gagal menyimpan foto.");
+  if (!blob) throw new Error("Couldn't save the photo.");
   return new File([blob], photoFileName(now, sequence), { type: "image/jpeg" });
 }

@@ -2,7 +2,9 @@ import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { providersApi, subagentsApi, type SubagentProfile, type SubagentSettings, type SubagentTool, type ToolWarning } from "@/lib/settings-api";
-import { Badge, Card, Checkbox, Empty, Field, QueryState, inputClass, textareaClass, useAction } from "@/components/kit";
+import { Badge, Card, Checkbox, Field, QueryState, inputClass, textareaClass, useAction } from "@/components/kit";
+import { Bot } from "lucide-react";
+import { EmptyState } from "@/components/ui/empty-state";
 import { confirmAction } from "@/lib/confirm";
 
 function toInt(text: string): number {
@@ -230,7 +232,7 @@ function ProfilesCard({ profiles }: { profiles: SubagentProfile[] }) {
             variant="secondary"
             disabled={busy}
             onClick={async () => {
-              if ((await confirmAction("Restore the built-in profiles to their defaults? Your changes to them are lost; your own profiles stay.")) && (await run(() => subagentsApi.resetDefaults(), "Built-in profiles restored"))) await refresh();
+              if ((await confirmAction("Your changes to the built-in profiles are lost; your own profiles stay.", { title: "Restore built-in profiles?", confirmLabel: "Restore", destructive: true })) && (await run(() => subagentsApi.resetDefaults(), "Built-in profiles restored"))) await refresh();
             }}
           >
             Restore defaults
@@ -239,7 +241,7 @@ function ProfilesCard({ profiles }: { profiles: SubagentProfile[] }) {
         </div>
       }
     >
-      {profiles.length === 0 ? <Empty>No profiles.</Empty> : null}
+      {profiles.length === 0 ? <EmptyState icon={Bot}>No profiles.</EmptyState> : null}
       <ul className="divide-y divide-border">
         {profiles.map((profile) => (
           <li key={profile.id} className="py-3 first:pt-0">
@@ -271,7 +273,7 @@ function ProfilesCard({ profiles }: { profiles: SubagentProfile[] }) {
                 variant="secondary"
                 disabled={busy}
                 onClick={async () => {
-                  if ((await confirmAction(`Delete profile "${profile.name}"?`)) && (await run(() => subagentsApi.remove(profile.id), "Profile deleted"))) await refresh();
+                  if ((await confirmAction(`"${profile.name}" is deleted.`, { title: "Delete profile?", confirmLabel: "Delete", destructive: true })) && (await run(() => subagentsApi.remove(profile.id), "Profile deleted"))) await refresh();
                 }}
               >
                 Delete

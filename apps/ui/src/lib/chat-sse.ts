@@ -276,7 +276,7 @@ function isAbort(error: unknown): boolean {
 }
 
 async function* readSse(response: Response, onEvent: (event: SseEvent) => void): AsyncGenerator<SseFrame> {
-  if (!response.body) throw new Error("Response body kosong.");
+  if (!response.body) throw new Error("The response body is empty.");
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
   let buffer = "";

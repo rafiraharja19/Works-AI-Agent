@@ -2,7 +2,9 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
-import { Badge, Card, Empty, Field, QueryState, inputClass } from "@/components/kit";
+import { Badge, Card, Field, QueryState, inputClass } from "@/components/kit";
+import { SearchX } from "lucide-react";
+import { EmptyState } from "@/components/ui/empty-state";
 import { searchMessageContents, searchConversationTitles } from "@/lib/conversations";
 import { loadConversation } from "@/lib/chat-store";
 import { splitHighlight } from "@/lib/knowledge-api";
@@ -88,7 +90,7 @@ export function SearchTab() {
                   ))}
                 </ul>
               ) : (
-                <Empty>No messages match “{query}”.</Empty>
+                <EmptyState icon={SearchX}>No messages match “{query}”.</EmptyState>
               )}
             </QueryState>
           </section>

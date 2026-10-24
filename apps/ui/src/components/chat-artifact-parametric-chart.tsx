@@ -403,6 +403,7 @@ export function ChatArtifactParametricChart({
               </div>
               <input
                 type="range"
+                aria-label={param.label ?? param.name}
                 min={parseNumericCell(param.min) ?? 0}
                 max={parseNumericCell(param.max) ?? 100}
                 step={parseNumericCell(param.step ?? 1) ?? 1}

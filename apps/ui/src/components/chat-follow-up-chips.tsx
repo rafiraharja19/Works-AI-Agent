@@ -29,8 +29,8 @@ const ACTION_ICONS: Record<ActionChip["icon"], LucideIcon> = {
 
 const CHIP_STYLES = `
   @keyframes follow-up-chip-enter { from { opacity: 0; } to { opacity: 1; } }
-  .follow-up-chips .chip-enter { animation: follow-up-chip-enter 180ms ease-out both; }
-  .follow-up-chips .chip-topics { transition: height 180ms ease-out; }
+  .follow-up-chips .chip-enter { animation: follow-up-chip-enter var(--duration-fast) var(--ease-standard) both; }
+  .follow-up-chips .chip-topics { transition: height var(--duration-fast) var(--ease-standard); }
   @media (prefers-reduced-motion: reduce) {
     .follow-up-chips .chip-enter { animation: none !important; }
     .follow-up-chips .chip-topics, .follow-up-chips button { transition: none !important; }

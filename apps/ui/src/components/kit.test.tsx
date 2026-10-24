@@ -44,21 +44,31 @@ describe("QueryState / ErrorNotice", () => {
 });
 
 describe("confirmAction", () => {
-  it("resolves true on Confirm and false on Cancel, using the app dialog", async () => {
+  it("shows the given title and button label, focuses Cancel, and resolves true or false", async () => {
     render(<ConfirmHost />);
-    const first = confirmAction("Delete this thing?");
-    fireEvent.click(await screen.findByRole("button", { name: "Delete" }));
+    const first = confirmAction("The agent will forget it completely.", { title: "Delete memory?", confirmLabel: "Delete", destructive: true });
+    expect(await screen.findByRole("heading", { name: "Delete memory?" })).toBeTruthy();
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Cancel" })));
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
     await expect(first).resolves.toBe(true);
 
-    const second = confirmAction("Approve the plugin?");
+    const second = confirmAction("It can use these instructions.", { title: "Approve skill?", confirmLabel: "Approve" });
     fireEvent.click(await screen.findByRole("button", { name: "Cancel" }));
     await expect(second).resolves.toBe(false);
     await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
   });
 
+  it("requires a specific title and button label (enforced by the type)", () => {
+    // @ts-expect-error title and confirmLabel are mandatory: no generic "Are you sure?" / "Confirm"
+    void (() => confirmAction("Sure?"));
+    // @ts-expect-error confirmLabel is mandatory
+    void (() => confirmAction("Sure?", { title: "Remove API key?" }));
+    expect(true).toBe(true);
+  });
+
   it("falls back to window.confirm when no host is mounted", async () => {
     vi.stubGlobal("confirm", vi.fn(() => true));
-    await expect(confirmAction("Sure?")).resolves.toBe(true);
+    await expect(confirmAction("Sure?", { title: "Remove API key?", confirmLabel: "Remove" })).resolves.toBe(true);
     vi.unstubAllGlobals();
   });
 });

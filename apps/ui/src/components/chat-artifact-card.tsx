@@ -58,7 +58,7 @@ export function ChatArtifactCard({
       type="button"
       onClick={onOpen}
       aria-label={openLabel}
-      className="group flex w-full max-w-sm items-center gap-3 rounded-xl border border-border bg-card px-4 py-3 text-left transition-[border-color,background-color,transform] duration-200 hover:-translate-y-px hover:border-accent hover:bg-accent/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+      className="group flex w-full max-w-sm items-center gap-3 rounded-xl border border-border bg-card px-4 py-3 text-left transition-[border-color,background-color] duration-(--duration-fast) ease-(--ease-standard) hover:border-accent hover:bg-accent/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
     >
       <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent/10 text-accent-link">
         <Icon className="size-4" aria-hidden="true" />
@@ -95,7 +95,7 @@ function ImageThumbnailCard({
       type="button"
       onClick={onOpen}
       aria-label={openLabel}
-      className="group relative block w-full max-w-sm overflow-hidden rounded-xl border border-border bg-card text-left transition-[border-color,transform] duration-200 hover:-translate-y-px hover:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+      className="group relative block w-full max-w-sm overflow-hidden rounded-xl border border-border bg-card text-left transition-[border-color] duration-(--duration-fast) ease-(--ease-standard) hover:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
     >
       <span className="relative block aspect-[16/10] w-full bg-muted">
         {src ? (
@@ -103,7 +103,7 @@ function ImageThumbnailCard({
             src={src}
             alt={alt}
             loading="lazy"
-            className="size-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+            className="size-full object-cover"
           />
         ) : (
           <span className="flex size-full items-center justify-center text-muted-foreground">

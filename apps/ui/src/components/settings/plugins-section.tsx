@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { Badge, Card, Empty, Field, QueryState, inputClass, useAction } from "@/components/kit";
+import { Badge, Card, Field, QueryState, inputClass, useAction } from "@/components/kit";
+import { CircleCheck, Puzzle } from "lucide-react";
+import { EmptyState } from "@/components/ui/empty-state";
 import { apiJson } from "@/lib/api";
 import { pluginsApi } from "@/lib/plugins-api";
 import { confirmAction } from "@/lib/confirm";
@@ -103,7 +105,7 @@ export function PluginsSection() {
           <>
             <Card title="Waiting for approval" description="Read what each plugin will install. MCP servers start programs on your computer.">
               {query.data.proposals.length === 0 ? (
-                <Empty>No plugins are waiting.</Empty>
+                <EmptyState icon={CircleCheck}>No plugins are waiting.</EmptyState>
               ) : (
                 <ul className="space-y-4">
                   {query.data.proposals.map((plugin) => (
@@ -133,7 +135,7 @@ export function PluginsSection() {
 
             <Card title="Installed plugins">
               {query.data.installed.length === 0 ? (
-                <Empty>No plugins installed.</Empty>
+                <EmptyState icon={Puzzle}>No plugins installed.</EmptyState>
               ) : (
                 <ul className="space-y-4">
                   {query.data.installed.map((plugin) => (
@@ -150,7 +152,7 @@ export function PluginsSection() {
                           variant="secondary"
                           disabled={busy}
                           onClick={async () => {
-                            if ((await confirmAction(`Remove ${plugin.name}? Its skills and MCP servers are removed too.`))) {
+                            if ((await confirmAction(`${plugin.name} is removed along with its skills and MCP servers.`, { title: "Remove plugin?", confirmLabel: "Remove", destructive: true }))) {
                               if (await run(() => pluginsApi.remove(plugin.name), "Plugin removed")) await refresh();
                             }
                           }}

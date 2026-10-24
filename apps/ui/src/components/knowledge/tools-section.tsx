@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { Badge, Card, Empty, QueryState, inputClass, useAction } from "@/components/kit";
+import { Badge, Card, QueryState, inputClass, useAction } from "@/components/kit";
+import { CircleCheck, Wrench } from "lucide-react";
+import { EmptyState } from "@/components/ui/empty-state";
 import { toolsApi, type RegistryTool, type ToolCard } from "@/lib/tools-api";
 import { confirmAction } from "@/lib/confirm";
 
@@ -81,7 +83,7 @@ function EnvFields({ card, onSaved }: { card: ToolCard; onSaved: () => Promise<u
               variant="secondary"
               disabled={busy}
               onClick={async () => {
-                if ((await confirmAction(`Remove the stored value of ${variable}? The tool stops working until you set it again.`)) && (await run(() => toolsApi.clearEnv(card.name, variable), `${variable} removed`))) await onSaved();
+                if ((await confirmAction(`The tool stops working until you set ${variable} again.`, { title: "Remove stored value?", confirmLabel: "Remove", destructive: true })) && (await run(() => toolsApi.clearEnv(card.name, variable), `${variable} removed`))) await onSaved();
               }}
             >
               Remove
@@ -127,7 +129,7 @@ function WaitingCard({ card }: { card: ToolCard }) {
           size="sm"
           disabled={busy || blocked}
           onClick={async () => {
-            if ((await confirmAction(`Approve tool "${card.name}"? The agent will be able to run it with exactly the permissions listed above.`)) && (await run(() => toolsApi.approve(card.name), "Tool approved"))) await refresh();
+            if ((await confirmAction(`The agent will be able to run "${card.name}" with exactly the permissions listed above.`, { title: "Approve tool?", confirmLabel: "Approve" })) && (await run(() => toolsApi.approve(card.name), "Tool approved"))) await refresh();
           }}
         >
           Approve
@@ -157,8 +159,8 @@ function ActiveRow({ tool }: { tool: RegistryTool }) {
         className="ml-auto"
         disabled={busy}
         onClick={async () => {
-          const message = `Withdraw "${tool.name}"? The agent can no longer run it${hasPrevious ? " (the previous version becomes active again)" : ""}.`;
-          if ((await confirmAction(message)) && (await run(() => toolsApi.withdraw(tool.name), "Tool withdrawn"))) await queryClient.invalidateQueries({ queryKey: ["supervisor-tools"] });
+          const message = `The agent can no longer run "${tool.name}"${hasPrevious ? " (the previous version becomes active again)" : ""}.`;
+          if ((await confirmAction(message, { title: "Withdraw tool?", confirmLabel: "Withdraw", destructive: true })) && (await run(() => toolsApi.withdraw(tool.name), "Tool withdrawn"))) await queryClient.invalidateQueries({ queryKey: ["supervisor-tools"] });
         }}
       >
         Withdraw
@@ -177,12 +179,12 @@ export function ToolsSection() {
         description="Tools the agent wrote for itself. Each one was already checked and tested in an isolated container; you decide what it may do."
       >
         <QueryState query={tools}>
-          {tools.data && tools.data.waiting.length > 0 ? <ul className="divide-y divide-border">{tools.data.waiting.map((card) => <WaitingCard key={card.name} card={card} />)}</ul> : <Empty>Nothing is waiting.</Empty>}
+          {tools.data && tools.data.waiting.length > 0 ? <ul className="divide-y divide-border">{tools.data.waiting.map((card) => <WaitingCard key={card.name} card={card} />)}</ul> : <EmptyState icon={CircleCheck}>Nothing is waiting.</EmptyState>}
         </QueryState>
       </Card>
       <Card title="Agent tools in use" description="Approved tools run one call at a time in a locked-down container. Withdrawing one takes effect immediately.">
         <QueryState query={tools}>
-          {active.length > 0 ? <ul className="divide-y divide-border">{active.map((tool) => <ActiveRow key={tool.name} tool={tool} />)}</ul> : <Empty>No agent-made tools yet.</Empty>}
+          {active.length > 0 ? <ul className="divide-y divide-border">{active.map((tool) => <ActiveRow key={tool.name} tool={tool} />)}</ul> : <EmptyState icon={Wrench}>No agent-made tools yet.</EmptyState>}
         </QueryState>
       </Card>
     </>

@@ -37,9 +37,12 @@ const ERROR_CLASSES = [
     message: "Radius arbitrer dilarang: pakai token radius (rounded-xs 2px, rounded-sm 4px, rounded-md 6px kontrol, rounded-lg 10px kartu, rounded-xl 12px popover). Lihat apple-design.md §2.4.",
   },
 ];
-const WARN_CLASSES = [
-  { pattern: String.raw`\btransition-all\b`, message: "transition-all dilarang: sebut properti yang bergerak dan pakai durasi token. Menjadi error di 14.5-e." },
-];
+ERROR_CLASSES.push({
+  pattern: String.raw`\btransition-all\b`,
+  message: "transition-all dilarang: sebut properti yang bergerak (transition-colors, transition-[width], ...) dan pakai duration-(--duration-fast|base) ease-(--ease-standard). Lihat apple-design.md §2.4.",
+});
+// Tidak ada aturan yang masih berstatus peringatan; aturan baru yang dinyalakan bertahap masuk ke sini dulu.
+const WARN_CLASSES = [];
 
 export default tseslint.config(
   { ignores: ["dist", ".output", ".vinxi", "supabase/functions"] },
