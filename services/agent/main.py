@@ -59,6 +59,7 @@ from routers.plugins import router as plugins_router
 from routers.providers import router as providers_router
 from api_errors import normalize_http_exception
 from routers.inbox import router as inbox_router
+from routers.checkpoints import router as checkpoints_router
 from routers.retention import router as retention_router
 from routers.supervisor import prune_tool_versions, router as supervisor_router, start_worker as start_supervisor_worker, stop_worker as stop_supervisor_worker
 from routers.backups import router as backups_router
@@ -264,6 +265,7 @@ app.include_router(remote_router)
 app.include_router(plugins_router)
 app.include_router(supervisor_router)
 app.include_router(retention_router)
+app.include_router(checkpoints_router)
 app.include_router(inbox_router)
 app.include_router(telegram_router)
 

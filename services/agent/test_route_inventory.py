@@ -34,6 +34,9 @@ EXPECTED_OPERATIONS = [
     ["POST", "/api/chat/action-response", "chat_action_response_api_chat_action_response_post"],
     ["POST", "/api/chat/ask-user-response", "chat_ask_user_response_api_chat_ask_user_response_post"],
     ["POST", "/api/chat/stream", "chat_stream_api_chat_stream_post"],
+    ["GET", "/api/checkpoints", "list_checkpoints_api_checkpoints_get"],
+    ["POST", "/api/checkpoints/restore", "restore_checkpoints_api_checkpoints_restore_post"],
+    ["GET", "/api/checkpoints/{checkpoint_id}/diff", "checkpoint_diff_api_checkpoints__checkpoint_id__diff_get"],
     ["DELETE", "/api/conversations", "delete_all_api_conversations_delete"],
     ["GET", "/api/conversations", "list_conversations_api_conversations_get"],
     ["POST", "/api/conversations", "create_conversation_api_conversations_post"],
@@ -183,7 +186,7 @@ EXPECTED_OPERATIONS = [
 # Phase 282-FE2: pending-question GET; existing operations hash unchanged when excluded.
 # Phase 283-FE menambah discovery GET riset. Hash dibangkitkan ulang dari
 # main.app.openapi() dengan seluruh client layanan dimock pada gate offline.
-EXPECTED_CONTRACT_SHA256 = "d7c2ddc7829f724cb9037a4748d0e0bebc5f7a82b0340dd82772deadd700c48b"  # Fase 12 (D10): + PATCH /api/memories/{id}, + OAuth server MCP, deskripsi proses worker;  # Fase 9.5: + skill-requests, restore; approve/reject pindah ke supervisor router
+EXPECTED_CONTRACT_SHA256 = "347e58fde87404ef19fc412a3395ac65210b5618e5bce9979fff8b7ded58f74f"  # Fase 15.1-e: + GET /api/checkpoints, + GET /api/checkpoints/{id}/diff, + POST /api/checkpoints/restore; sebelumnya: Fase 12 (D10): + PATCH /api/memories/{id}, + OAuth server MCP, deskripsi proses worker;  # Fase 9.5: + skill-requests, restore; approve/reject pindah ke supervisor router
 # Urutan terdaftar = dari paling LUAR ke paling DALAM (RequestId paling luar sejak Phase 272; CORS tepat di dalamnya agar 413 tetap berheader CORS).
 EXPECTED_MIDDLEWARE = ["RequestIdMiddleware", "CORSMiddleware", "LocalAccessMiddleware", "DbNewerGuard", "BodySizeLimitMiddleware", "UploadSizeLimitMiddleware"]
 

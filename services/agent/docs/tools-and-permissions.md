@@ -75,7 +75,14 @@ Sebelum `write_file`, `edit`, `apply_patch`, dan `run_shell` benar-benar dieksek
 * **Retensi (PLAN 3.4):** 30 hari atau total blob 2 GB, yang lebih dulu (baris tertua dihapus lebih dulu). Dijalankan oleh `store.retention.run_all` (saat aplikasi mulai, tiap hari, dan `POST /api/maintenance/prune`),
   hasilnya di kunci `checkpoints` (`rows`, `blobs`). Blob tanpa baris dihapus; blob yang baru dibuat (< 10 menit) dibiarkan agar tidak bersaing dengan snapshot yang sedang berjalan. Berkas lebih besar dari 2 GB
   dicatat tanpa salinan (`blob_hash` kosong). Nilai 30 hari dan 2 GB tetap (belum ada pengaturan di Settings).
-* Checkpoint tidak ikut backup database (blob ada di `files/`). Pemulihan (rollback) ada di 15.1-e.
+* Checkpoint tidak ikut backup database (blob ada di `files/`).
+
+### Rollback giliran (15.1-e, `rollback.py`, `routers/checkpoints.py`)
+Giliran = satu `task_id`; berkas yang diubah beberapa kali dalam satu giliran dipulihkan ke checkpoint PALING AWAL. `restore` memeriksa ulang izin (folder `readwrite` yang masih diizinkan, bukan jalur
+terlindungi), menyimpan keadaan sekarang sebagai checkpoint `tool = "rollback"` (satu `task_id` `rollback:<acak>` per permintaan, jadi rollback tampil sebagai giliran sendiri dan bisa diurungkan), lalu menulis
+blob lewat berkas sementara + `os.replace` (berkas yang `existed = 0` dihapus). Berkas yang dilewati dilaporkan dengan alasan: `folder_not_allowed`, `no_copy` (lebih besar dari kuota), `blob_missing` (dipangkas
+retensi), `checkpoint_failed`, `not_a_file`, `write_failed`, `not_found`. Setiap pemulihan dicatat di `audit_log` (`tool` = `rollback`, aktor `user`). Efek `run_shell` yang tidak dicatat (berkas tidak disebut
+dalam perintah, atau di luar folder izin) tidak dapat dipulihkan.
 
 ### `search_files` (15.1-b)
 Argumen: `path` (folder awal, wajib, harus di folder izin dengan akses baca), `query` (teks, tanpa membedakan huruf besar/kecil; literal, bukan regex), `name` (pola nama berkas
