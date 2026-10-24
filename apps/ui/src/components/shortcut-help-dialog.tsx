@@ -1,19 +1,6 @@
-import { listShortcuts } from "@/hooks/use-shortcut";
+import { formatShortcut, listShortcuts } from "@/hooks/use-shortcut";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { useI18n } from "@/lib/i18n";
-
-function displayShortcut(combo: string) {
-  const mac = typeof navigator !== "undefined" && /Mac|iPhone|iPad|iPod/.test(navigator.platform);
-  return combo
-    .split("+")
-    .map((key) => {
-      if (key === "mod") return mac ? "⌘" : "Ctrl";
-      if (key === "shift") return "Shift";
-      if (key === "escape") return "Esc";
-      return key.toUpperCase();
-    })
-    .join(mac ? "" : " + ");
-}
 
 export function ShortcutHelpDialog({
   open,
@@ -38,7 +25,7 @@ export function ShortcutHelpDialog({
             >
               <span>{shortcut.description}</span>
               <kbd className="shrink-0 rounded border border-border bg-background px-1.5 py-0.5 font-mono text-xs text-foreground">
-                {displayShortcut(shortcut.combo)}
+                {formatShortcut(shortcut.combo)}
               </kbd>
             </li>
           ))}
