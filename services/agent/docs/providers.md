@@ -39,7 +39,7 @@ yang oleh `_stream_with_recovery` diperlakukan seperti 429 (pindah ke `fallback_
 Cara menambah provider OpenAI-compatible: `provider_router.upsert_provider(...)`, `upsert_model(...)`, `set_role_route(...)`; belum ada UI/endpoint (Fase 8).
 
 ## Belum dikerjakan di Fase 2
-* Pemilihan model default tetap `model_registry`/`router.py` (Gemini). Override opt-in: bila `role_routes` berisi peran `agent_step`, `provider_router.apply_role_override` mengganti model utama/fallback giliran TEXT (dipasang di `chat_pipeline/stream_response.py`).
+* Pemilihan model default tetap `model_registry`/`router.py` (Gemini). Override opt-in: giliran bergambar lebih dulu memakai peran `vision` (15.2-b) bila `role_routes` memilikinya; selain itu bila `role_routes` berisi peran `agent_step`, `provider_router.apply_role_override` mengganti model utama/fallback giliran TEXT (dipasang di `chat_pipeline/stream_response.py`).
 * Kapabilitas khusus Gemini tetap langsung ke SDK: unggah file (`chat_pipeline/files.py` memakai `gemini_client.client`; `app_state.py` sudah dihapus), gambar dan TTS.
 * Rahasia hanya `env:`; `safeStorage` menyusul di Fase 8.
 * Uji nyata Groq dan Gemini (butuh kunci API milik pemilik).

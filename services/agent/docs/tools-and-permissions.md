@@ -86,6 +86,10 @@ Urutan keputusan untuk `write_file`, `edit`, `apply_patch`, `run_shell`, dan `mc
 * **Batas waktu kartu**: `timeout_minutes` (bawaan 10, 1-1440, `PUT /api/approval-policy/settings`). Kartu mencatat `asked_at`; jawaban Setujui yang datang lebih lambat dari batas ditolak (`approval_expired`, audit `denied` dengan
   alasan timeout) dan tidak ada yang dijalankan. Kartu lama tanpa `asked_at` tidak kedaluwarsa.
 
+### Melihat gambar (15.2-b)
+* Tool `view_image` (tingkat baca) menerima TEPAT satu dari `path` (folder yang diizinkan, `resolve_path` mode baca) atau `attachment` (`file_id` lampiran gambar di percakapan ini yang belum kedaluwarsa). Jenis ditentukan dari isi berkas (png, jpeg, gif, webp); svg dan lainnya `not_an_image`; maks 3 MB (`too_large`). Gambar menyusul sebagai part inline lewat jalur yang sama dengan gambar hasil MCP (15.2-a); byte gambar tidak ada di hasil tool tersimpan atau audit.
+* Peran `vision` (`provider_router.apply_turn_role_async`): giliran dengan lampiran `image/*` memakai model peran `vision` bila rutenya ada; selain itu peran `agent_step` seperti sebelumnya.
+
 ### Output shell panjang (15.1-j, `shell_output.py`)
 * Bila stdout + stderr `run_shell` lebih dari 8.000 karakter (PLAN 3.4), hasil ke model berisi `summarized: true`, `summary` (model peran `light`, output diperlakukan sebagai data tak tepercaya; cadangan bila tanpa model atau gagal: 2.000 karakter awal + 2.000 akhir), `output_id`, `full_output_chars`, dan `exit_code`; `stdout`/`stderr` tidak ikut.
 * Salinan utuh (sudah disensor rahasianya, lihat 15.1-i) disimpan di `files/shell-output/<id>.txt` dan dibuang setelah 30 hari. Dibuka lewat tool `read_shell_output` (tingkat baca, maks 20.000 karakter per panggilan, lanjutkan dari `next_offset`) atau `GET /api/shell-output/{output_id}`. Audit `run_shell` mencatat `summarized`.
