@@ -35,7 +35,7 @@ Satu-satunya sumber **status dan tugas**. Alasan keputusan dan arsitektur ada di
 | 10 | Selesai (uji nyata dengan bot Telegram dan tailnet sungguhan menyusul) | Permukaan | Telegram dan Tailscale | 8 | Lihat 10 |
 | 11 | Selesai | Permukaan | Plugin sebagai paket | 7 | Lihat 11 |
 | 13 | Selesai (13.1 tag `v1.1.3`; 13.2 dokumen) | Fondasi | CI hijau, dokumen rencana dan aturan desain | 12 | Lihat Fase 13–17 §4 |
-| 14 | Berjalan (14.1–14.5 dan gerbang selesai; rilis 1.2.0 dibangun, menunggu publikasi dan konfirmasi auto-update pemilik) | Permukaan | UI Apple: token, komponen, struktur, platform, a11y (rilis 1.2.0) | 13 | Lihat Fase 13–17 §5 |
+| 14 | Selesai (14.1–14.5, gerbang, rilis 1.2.0 tag `v1.2.0`) | Permukaan | UI Apple: token, komponen, struktur, platform, a11y (rilis 1.2.0) | 13 | Lihat Fase 13–17 §5 |
 | 15 | Belum | Kemampuan | Kesetaraan OpenClaw/Hermes (rilis 1.3.0, 1.4.0, 1.5.0) | 14 | Lihat Fase 13–17 §6 |
 | 16 | Belum | Penutup | Uji kapabilitas sekali, setelah 1.5.0 | 15 | Lihat Fase 13–17 §7.1 |
 | 17 | Belum | Kemampuan | Item besar, masing-masing dengan ADR dan persetujuan | 16 | Lihat Fase 13–17 §7.3 |
@@ -658,7 +658,7 @@ Computer use, wake word + talk mode, workspace/worktree, kanban multi-agent, pan
 | 14.3 | a b c d f g · e dilewati (keputusan pemilik) | ☑ (audit selesai; PR #32 CI hijau) |
 | 14.4 | a b c d e | ☑ (PR #33 merged 2026-10-24) |
 | 14.5 | a b c d e | ☑ (merged 2026-10-24) |
-| Rilis 1.2.0 | — | ☐ (installer dibangun dan lolos test:packaged dan test:update-feed; publikasi R2 dan konfirmasi auto-update pemilik belum) |
+| Rilis 1.2.0 | — | ☑ (2026-10-24; auto-update 1.1.3 → 1.2.0 dikonfirmasi pemilik; tag `v1.2.0`) |
 | 15.1 | a–j | ☐ |
 | 15.2 | a–f | ☐ |
 | 15.3 | a–f | ☐ |
