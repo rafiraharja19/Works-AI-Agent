@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { Badge, Card, Empty, QueryState, inputClass, useAction } from "@/components/kit";
+import { Badge, Card, QueryState, inputClass, useAction } from "@/components/kit";
+import { CircleCheck, Wrench } from "lucide-react";
+import { EmptyState } from "@/components/ui/empty-state";
 import { toolsApi, type RegistryTool, type ToolCard } from "@/lib/tools-api";
 import { confirmAction } from "@/lib/confirm";
 
@@ -177,12 +179,12 @@ export function ToolsSection() {
         description="Tools the agent wrote for itself. Each one was already checked and tested in an isolated container; you decide what it may do."
       >
         <QueryState query={tools}>
-          {tools.data && tools.data.waiting.length > 0 ? <ul className="divide-y divide-border">{tools.data.waiting.map((card) => <WaitingCard key={card.name} card={card} />)}</ul> : <Empty>Nothing is waiting.</Empty>}
+          {tools.data && tools.data.waiting.length > 0 ? <ul className="divide-y divide-border">{tools.data.waiting.map((card) => <WaitingCard key={card.name} card={card} />)}</ul> : <EmptyState icon={CircleCheck}>Nothing is waiting.</EmptyState>}
         </QueryState>
       </Card>
       <Card title="Agent tools in use" description="Approved tools run one call at a time in a locked-down container. Withdrawing one takes effect immediately.">
         <QueryState query={tools}>
-          {active.length > 0 ? <ul className="divide-y divide-border">{active.map((tool) => <ActiveRow key={tool.name} tool={tool} />)}</ul> : <Empty>No agent-made tools yet.</Empty>}
+          {active.length > 0 ? <ul className="divide-y divide-border">{active.map((tool) => <ActiveRow key={tool.name} tool={tool} />)}</ul> : <EmptyState icon={Wrench}>No agent-made tools yet.</EmptyState>}
         </QueryState>
       </Card>
     </>

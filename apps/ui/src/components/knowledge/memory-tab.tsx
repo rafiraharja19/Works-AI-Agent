@@ -2,7 +2,9 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Badge, Card, Empty, Field, QueryState, inputClass, textareaClass, useAction } from "@/components/kit";
+import { Badge, Card, Field, QueryState, inputClass, textareaClass, useAction } from "@/components/kit";
+import { Brain } from "lucide-react";
+import { EmptyState } from "@/components/ui/empty-state";
 import { memoryApi, type Memory, type MemoryKind } from "@/lib/knowledge-api";
 import { confirmAction } from "@/lib/confirm";
 
@@ -226,7 +228,7 @@ export function MemoryTab() {
               ) : null}
             </>
           ) : (
-            <Empty>{query ? "Nothing matches." : "No memories yet. The agent saves things when you ask it to remember them."}</Empty>
+            <EmptyState icon={Brain}>{query ? "Nothing matches." : "No memories yet. The agent saves things when you ask it to remember them."}</EmptyState>
           )}
         </QueryState>
       </div>

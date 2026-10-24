@@ -2,7 +2,9 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { foldersApi, mcpApi, parseEnvRefs, type AllowedFolder, type McpServer, type McpServerInput } from "@/lib/settings-api";
-import { Badge, Card, Checkbox, Empty, Field, QueryState, inputClass, textareaClass, useAction } from "@/components/kit";
+import { Badge, Card, Checkbox, Field, QueryState, inputClass, textareaClass, useAction } from "@/components/kit";
+import { FolderX, Plug } from "lucide-react";
+import { EmptyState } from "@/components/ui/empty-state";
 import { confirmAction } from "@/lib/confirm";
 
 function FoldersCard() {
@@ -36,7 +38,7 @@ function FoldersCard() {
             ))}
           </ul>
         ) : (
-          <Empty>No folders allowed yet, so file and shell tools are unavailable.</Empty>
+          <EmptyState icon={FolderX}>No folders allowed yet, so file and shell tools are unavailable.</EmptyState>
         )}
         <form
           className="mt-3 flex flex-wrap items-end gap-2"
@@ -245,7 +247,7 @@ function McpCard() {
             })}
           </ul>
         ) : (
-          <Empty>No MCP servers registered.</Empty>
+          <EmptyState icon={Plug}>No MCP servers registered.</EmptyState>
         )}
         {adding ? <McpForm onDone={() => setAdding(false)} /> : null}
       </QueryState>

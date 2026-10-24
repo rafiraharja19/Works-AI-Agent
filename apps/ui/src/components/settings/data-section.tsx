@@ -3,7 +3,9 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { backupsApi, budgetApi, retentionApi, type RetentionSettings } from "@/lib/settings-api";
 import { formatSize } from "@/lib/upload-limits";
-import { Card, Empty, Field, QueryState, inputClass, useAction } from "@/components/kit";
+import { Card, Field, QueryState, inputClass, useAction } from "@/components/kit";
+import { DatabaseBackup } from "lucide-react";
+import { EmptyState } from "@/components/ui/empty-state";
 import { restoreApi, type RestoreSummary } from "@/lib/knowledge-api";
 import { confirmAction } from "@/lib/confirm";
 
@@ -168,7 +170,7 @@ function BackupCard() {
             ))}
           </ul>
         ) : (
-          <Empty>No backups yet.</Empty>
+          <EmptyState icon={DatabaseBackup}>No backups yet.</EmptyState>
         )}
         {restored ? (
           <p role="status" className="mt-3 rounded-md border border-success/40 bg-success-bg p-2 text-sm">

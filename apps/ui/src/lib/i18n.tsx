@@ -63,7 +63,6 @@ const en = {
   "common.cancel": "Cancel",
   "common.close": "Close",
   "common.delete": "Delete",
-  "common.loading": "Loading…",
   "common.processing": "Processing…",
   "common.user": "User",
   "bot.aiLabel": "Works",

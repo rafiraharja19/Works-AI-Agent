@@ -2,7 +2,9 @@ import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { providersApi, subagentsApi, type SubagentProfile, type SubagentSettings, type SubagentTool, type ToolWarning } from "@/lib/settings-api";
-import { Badge, Card, Checkbox, Empty, Field, QueryState, inputClass, textareaClass, useAction } from "@/components/kit";
+import { Badge, Card, Checkbox, Field, QueryState, inputClass, textareaClass, useAction } from "@/components/kit";
+import { Bot } from "lucide-react";
+import { EmptyState } from "@/components/ui/empty-state";
 import { confirmAction } from "@/lib/confirm";
 
 function toInt(text: string): number {
@@ -239,7 +241,7 @@ function ProfilesCard({ profiles }: { profiles: SubagentProfile[] }) {
         </div>
       }
     >
-      {profiles.length === 0 ? <Empty>No profiles.</Empty> : null}
+      {profiles.length === 0 ? <EmptyState icon={Bot}>No profiles.</EmptyState> : null}
       <ul className="divide-y divide-border">
         {profiles.map((profile) => (
           <li key={profile.id} className="py-3 first:pt-0">

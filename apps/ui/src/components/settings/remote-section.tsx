@@ -2,7 +2,9 @@ import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import QRCode from "qrcode";
 import { Button } from "@/components/ui/button";
-import { Badge, Card, Checkbox, Empty, Field, QueryState, inputClass, useAction } from "@/components/kit";
+import { Badge, Card, Checkbox, Field, QueryState, inputClass, useAction } from "@/components/kit";
+import { Smartphone, Users } from "lucide-react";
+import { EmptyState } from "@/components/ui/empty-state";
 import { apiJson } from "@/lib/api";
 
 type Device = { id: string; name: string; created_at: string; expires_at: string; last_seen_at: string | null; revoked_at: string | null };
@@ -108,7 +110,7 @@ function RemoteAccess() {
             <div>
               <h3 className="mb-2 text-sm font-semibold">Paired devices</h3>
               {data.devices.filter((device) => !device.revoked_at).length === 0 ? (
-                <Empty>No devices paired.</Empty>
+                <EmptyState icon={Smartphone}>No devices paired.</EmptyState>
               ) : (
                 <ul className="divide-y divide-border rounded-lg border border-border">
                   {data.devices
@@ -196,7 +198,7 @@ function Telegram() {
             <div>
               <h3 className="mb-2 text-sm font-semibold">Allowed accounts</h3>
               {data.allowed_ids.length === 0 ? (
-                <Empty>No accounts paired.</Empty>
+                <EmptyState icon={Users}>No accounts paired.</EmptyState>
               ) : (
                 <ul className="divide-y divide-border rounded-lg border border-border">
                   {data.allowed_ids.map((id) => (

@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Badge, Card, Empty, Field, QueryState, inputClass, useAction } from "@/components/kit";
+import { Badge, Card, Field, QueryState, inputClass, useAction } from "@/components/kit";
+import { AlarmClock } from "lucide-react";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Button } from "@/components/ui/button";
 import { confirmAction } from "@/lib/confirm";
 import { isoToLocalInput, localToIso, remindersApi, type Reminder } from "@/lib/reminders-api";
@@ -139,7 +141,7 @@ export function RemindersTab() {
         <ReminderForm onDone={() => void refresh()} />
       </Card>
       <Card title={`To do ${pending.length ? `(${pending.length})` : ""}`}>
-        <QueryState query={query}>{pending.length ? <ul className="divide-y divide-border">{pending.map(row)}</ul> : <Empty>No open reminders.</Empty>}</QueryState>
+        <QueryState query={query}>{pending.length ? <ul className="divide-y divide-border">{pending.map(row)}</ul> : <EmptyState icon={AlarmClock}>No open reminders.</EmptyState>}</QueryState>
       </Card>
       {completed.length ? (
         <Card title={`Done (${completed.length})`}>

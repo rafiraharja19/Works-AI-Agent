@@ -16,6 +16,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/icon-button";
 import { useI18n } from "@/lib/i18n";
+import { Spinner } from "@/components/ui/spinner";
 
 export type ArchiveServices = {
   list: typeof listArchivedConversations;
@@ -233,9 +234,7 @@ export function ChatArchiveDialog({
               })}
             </ul>
             {loading && (
-              <p role="status" className="py-3 text-sm text-muted-foreground">
-                {t("common.loading")}
-              </p>
+              <Spinner className="py-3" />
             )}
             {hasMore && (
               <Button

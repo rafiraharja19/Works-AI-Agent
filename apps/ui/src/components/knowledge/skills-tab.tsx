@@ -2,7 +2,9 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Badge, Card, Empty, Field, QueryState, inputClass, useAction } from "@/components/kit";
+import { Badge, Card, Field, QueryState, inputClass, useAction } from "@/components/kit";
+import { CircleCheck, Sparkles } from "lucide-react";
+import { EmptyState } from "@/components/ui/empty-state";
 import { ToolsSection } from "@/components/knowledge/tools-section";
 import { skillsApi, type Skill, type SkillProposal } from "@/lib/knowledge-api";
 import { confirmAction } from "@/lib/confirm";
@@ -249,7 +251,7 @@ export function SkillsTab() {
     <div className="flex flex-col gap-4">
       <Card title={`Waiting for your approval${proposals.data?.length ? ` (${proposals.data.length})` : ""}`} description="New skills and updates — including ones the agent proposes itself — stay here until you read and approve them.">
         <QueryState query={proposals}>
-          {proposals.data && proposals.data.length > 0 ? <ul className="divide-y divide-border">{proposals.data.map((proposal) => <ProposalCard key={proposal.name} proposal={proposal} />)}</ul> : <Empty>Nothing is waiting.</Empty>}
+          {proposals.data && proposals.data.length > 0 ? <ul className="divide-y divide-border">{proposals.data.map((proposal) => <ProposalCard key={proposal.name} proposal={proposal} />)}</ul> : <EmptyState icon={CircleCheck}>Nothing is waiting.</EmptyState>}
         </QueryState>
       </Card>
       <ToolsSection />
@@ -261,7 +263,7 @@ export function SkillsTab() {
         {installing ? <InstallForm /> : null}
         <div className="mt-3">
           <QueryState query={skills}>
-            {skills.data && skills.data.length > 0 ? <ul className="divide-y divide-border">{skills.data.map((skill) => <SkillRow key={skill.name} skill={skill} />)}</ul> : <Empty>No skills installed yet.</Empty>}
+            {skills.data && skills.data.length > 0 ? <ul className="divide-y divide-border">{skills.data.map((skill) => <SkillRow key={skill.name} skill={skill} />)}</ul> : <EmptyState icon={Sparkles}>No skills installed yet.</EmptyState>}
           </QueryState>
         </div>
       </Card>

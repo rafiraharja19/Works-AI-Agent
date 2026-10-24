@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowDown, ArrowUp, X } from "lucide-react";
+import { ArrowDown, ArrowUp, X, Cpu } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { providersApi, type ModelEntry, type Provider, type ProviderKind } from "@/lib/settings-api";
-import { Badge, Card, Checkbox, Empty, Field, QueryState, inputClass, textareaClass, useAction } from "@/components/kit";
+import { Badge, Card, Checkbox, Field, QueryState, inputClass, textareaClass, useAction } from "@/components/kit";
+import { EmptyState } from "@/components/ui/empty-state";
 import { confirmAction } from "@/lib/confirm";
 
 const KIND_LABEL: Record<ProviderKind, string> = { gemini: "Google Gemini", openai_compat: "OpenAI-compatible (Groq, OpenRouter, …)", anthropic: "Anthropic" };
@@ -285,7 +286,7 @@ function ModelsCard() {
             ))}
           </ul>
         ) : (
-          <Empty>No models registered yet.</Empty>
+          <EmptyState icon={Cpu}>No models registered yet.</EmptyState>
         )}
         {editing && providers.data ? <ModelForm key={editing === "new" ? "new" : editing.model_id} providers={providers.data} initial={editing === "new" ? undefined : editing} onDone={() => setEditing(null)} /> : null}
       </QueryState>

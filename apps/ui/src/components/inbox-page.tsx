@@ -1,6 +1,8 @@
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Badge, Empty, QueryState } from "@/components/kit";
+import { Badge, QueryState } from "@/components/kit";
+import { CircleCheck } from "lucide-react";
+import { EmptyState } from "@/components/ui/empty-state";
 import { AppToolbar } from "@/components/app-toolbar";
 import { KIND_LABEL, inboxApi, type InboxItem } from "@/lib/inbox-api";
 
@@ -53,7 +55,7 @@ export function InboxPage() {
               ))}
             </ul>
           ) : (
-            <Empty>Nothing is waiting for you.</Empty>
+            <EmptyState icon={CircleCheck}>Nothing is waiting for you.</EmptyState>
           )}
         </section>
         {recent.length ? (
