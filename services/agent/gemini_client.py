@@ -940,6 +940,7 @@ def _run_agentic_loop(
             continue
 
         response_parts = []
+        image_parts: list = []  # gambar dari hasil tool (mis. screenshot MCP): menyusul tool_result di giliran user yang sama
         render_only, render_all_valid = True, True
 
         for call_index, function_call in enumerate(function_calls):
@@ -1017,10 +1018,12 @@ def _run_agentic_loop(
                     "ask_round": ask_round,
                     "max_output_tokens": max_output_tokens,
                     "fallback_model": recovery.fallback_model if not recovery.fallback_used else None,
-                    "approval": {**approval, "slot": slot, "results": _json_safe(response_parts)},
+                    "approval": {**approval, "slot": slot, "results": _json_safe(response_parts), "image_parts": _json_safe(image_parts)},
                 }
                 yield ("__paused__", "ask_user_question", paused_question, resumable_state)
                 return
+            if isinstance(function_response, dict):
+                image_parts.extend(function_response.pop("__images__", None) or [])
             yield ("__tool_result__", name, function_response)
             if telemetry:
                 telemetry.record_tool_result()
@@ -1035,7 +1038,7 @@ def _run_agentic_loop(
             yield ("__staged__", staged_operations)
             return
 
-        messages.append(message("user", response_parts))
+        messages.append(message("user", response_parts + image_parts))
 
     # Batas iterasi tool tercapai tanpa jawaban teks: paksa jawaban akhir tanpa
     # tool. Pesan menyerah hanya bila panggilan ini juga tidak menghasilkan teks.
@@ -1155,8 +1158,12 @@ def resume_agentic_stream(
 
         choice = tools_local.approval_choice((function_response or {}).get("answers"))
         parts = list(approval["results"])
-        parts[approval["slot"]] = tool_result_part(approval["tool"], tools_local.run_approval(approval, choice != "deny", remember_for_session=choice == "session"))
-        messages.append(message("user", parts))
+        approved_result = tools_local.run_approval(approval, choice != "deny", remember_for_session=choice == "session")
+        images = list(approval.get("image_parts") or [])
+        if isinstance(approved_result, dict):
+            images.extend(approved_result.pop("__images__", None) or [])
+        parts[approval["slot"]] = tool_result_part(approval["tool"], approved_result)
+        messages.append(message("user", parts + images))
     else:
         messages.append(
             message("user", [tool_result_part(resumable_state["tool_name"], function_response)])

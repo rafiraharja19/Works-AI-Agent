@@ -155,5 +155,6 @@ minta persetujuan), bukan di prompt, sehingga instruksi tersembunyi di file/web 
 * Tool dinamai `<server>__<tool>` (karakter selain huruf/angka/garis bawah menjadi `_`, maks 60). Skema tool MCP (JSON Schema) langsung dipakai.
 * **Izin:** tool `readOnlyHint` dari server ber-`trust=read` berjalan otomatis; semua selainnya lewat kartu persetujuan (`mcp_call`, tingkat `exec`). Hasil ditandai tidak tepercaya.
 * Loop agent sinkron, SDK async: manager memegang event loop di thread `mcp-loop`; tiap server hidup di task sendiri (konteks anyio harus dibuka/ditutup di task yang sama).
+* **Gambar (15.2-a):** blok gambar di hasil tool (mis. screenshot Playwright; png/jpeg/webp/gif, base64 sah, maks 3 MB, maks 4 per hasil) diteruskan ke model sebagai part inline di giliran user yang sama, tepat setelah hasil tool. Hasil tool hanya memuat `images_attached`/`images_omitted`; byte gambar dibuang dari event hasil, riwayat, dan audit (kunci internal `__images__`).
 * Kegagalan server (crash, timeout 30 dtk) tidak menjatuhkan aplikasi; tool-nya tidak muncul. OAuth untuk server HTTP jarak jauh belum ada.
 * Browser (Playwright): tidak dibuat sebagai tool bawaan; dipasang sebagai server MCP (mis. server Playwright MCP) lewat jalur persetujuan di atas.
