@@ -54,10 +54,13 @@ MB = 1024 * 1024
 # Batas file yang BOLEH diproses AI (hasil kompres di frontend harus di bawah ini).
 MAX_UPLOAD_FILE_BYTES = int(_env_number("MAX_UPLOAD_FILE_MB", 10) * MB)
 MAX_FILES_PER_MESSAGE = int(_env_number("MAX_FILES_PER_MESSAGE", 5))
+# Audio dan video (15.2-d, PLAN 3.4): batas per berkas 25 MB; tidak dikompres di browser, diproses Gemini Files API.
+MAX_MEDIA_FILE_BYTES = int(_env_number("MAX_MEDIA_FILE_MB", 25) * MB)
+_MEDIA_EXTENSIONS = (".mp3", ".wav", ".m4a", ".aac", ".ogg", ".oga", ".flac", ".opus", ".mp4", ".m4v", ".mov", ".webm", ".mkv")
 # Batas total satu request (semua file + field lain). Sengaja lebih longgar
 # dari MAX_FILES_PER_MESSAGE x MAX_UPLOAD_FILE_BYTES supaya pemeriksaan per file
 # yang memberi pesan spesifik; ini hanya jaring pengaman awal.
-MAX_UPLOAD_REQUEST_BYTES = int(_env_number("MAX_UPLOAD_REQUEST_MB", 30) * MB)
+MAX_UPLOAD_REQUEST_BYTES = int(_env_number("MAX_UPLOAD_REQUEST_MB", 60) * MB)
 # Header/boundary multipart + field non-file (pesan, riwayat) ikut menambah ukuran.
 REQUEST_OVERHEAD_BYTES = 512 * 1024
 # Jaring pengaman memori body non-chat, bukan batas panjang pesan/teks (K3).
@@ -106,6 +109,14 @@ def _upload_size(upload: Any) -> Optional[int]:
         return None
 
 
+def is_media_upload(upload: Any) -> bool:
+    """Audio/video menurut tipe MIME klien atau (bila kosong/umum) ekstensi nama berkas."""
+    content_type = str(getattr(upload, "content_type", None) or "").lower()
+    if content_type.startswith(("audio/", "video/")):
+        return True
+    return str(getattr(upload, "filename", None) or "").lower().endswith(_MEDIA_EXTENSIONS)
+
+
 def validate_uploads(uploads: Iterable[Any]) -> None:
     """Tolak file yang melanggar batas. `uploads` boleh berisi None / UploadFile
     tanpa nama (form kosong) -- keduanya diabaikan."""
@@ -133,17 +144,18 @@ def validate_uploads(uploads: Iterable[Any]) -> None:
                 filename=name,
             )
 
-        if size is not None and size > MAX_UPLOAD_FILE_BYTES:
+        limit = MAX_MEDIA_FILE_BYTES if is_media_upload(upload) else MAX_UPLOAD_FILE_BYTES
+        if size is not None and size > limit:
             raise UploadLimitError(
                 413,
                 "file_too_large",
                 (
                     f"File \"{name}\" terlalu besar untuk diproses "
-                    f"({_format_mb(size)} MB; maksimal {_format_mb(MAX_UPLOAD_FILE_BYTES)} MB)."
+                    f"({_format_mb(size)} MB; maksimal {_format_mb(limit)} MB)."
                 ),
                 filename=name,
                 size=size,
-                max_bytes=MAX_UPLOAD_FILE_BYTES,
+                max_bytes=limit,
             )
 
 

@@ -123,6 +123,12 @@ def is_registered_model(model_id: Any) -> bool:
 
 
 AGENT_STEP_ROLE = "agent_step"
+VISION_ROLE = "vision"
+
+
+def turn_has_image(file_refs: Any) -> bool:
+    """Apakah lampiran giliran ini memuat gambar (menurut ``mime_type`` rujukan file)."""
+    return any(str(getattr(ref, "mime_type", None) or "").lower().startswith("image/") for ref in (file_refs or []))
 
 
 def apply_role_override(route: Any, role: str = AGENT_STEP_ROLE) -> Any:
@@ -141,6 +147,15 @@ async def apply_role_override_async(route: Any, role: str = AGENT_STEP_ROLE) -> 
     if not role_snapshot_fresh():
         await asyncio.to_thread(_load_role_snapshot)
     return _override(route, role, list((_role_cache[1] if _role_cache else {}).get(role, [])))
+
+
+async def apply_turn_role_async(route: Any, has_image: bool) -> Any:
+    """Giliran bergambar memakai peran ``vision`` bila punya rute; selainnya (atau tanpa rute vision) peran ``agent_step`` bila ada."""
+    if has_image:
+        routed = await apply_role_override_async(route, VISION_ROLE)
+        if routed is not route:
+            return routed
+    return await apply_role_override_async(route, AGENT_STEP_ROLE)
 
 
 def _override(route: Any, role: str, models: list[str]) -> Any:

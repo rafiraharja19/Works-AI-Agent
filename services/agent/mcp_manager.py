@@ -94,12 +94,41 @@ def _declared_name(server_id: str, tool_name: str, taken: set[str]) -> str:
     return name
 
 
+MAX_IMAGES = 4
+MAX_IMAGE_BYTES = 3_000_000  # setelah decode; screenshot layar penuh jauh di bawah ini
+IMAGE_MIME_TYPES = frozenset({"image/png", "image/jpeg", "image/webp", "image/gif"})
+
+
+def _image_part(block: Any) -> Optional[dict[str, Any]]:
+    """Part inline netral dari blok gambar MCP, atau None bila formatnya tidak dikenal, bukan base64 sah, atau terlalu besar."""
+    import base64
+    import binascii
+
+    data = getattr(block, "data", None)
+    mime = str(getattr(block, "mimeType", None) or getattr(block, "mime_type", None) or "").lower()
+    if not isinstance(data, str) or mime not in IMAGE_MIME_TYPES or len(data) * 3 // 4 > MAX_IMAGE_BYTES + 3:
+        return None
+    try:
+        raw = base64.b64decode(data, validate=True)
+    except (binascii.Error, ValueError):
+        return None
+    if not raw or len(raw) > MAX_IMAGE_BYTES:
+        return None
+    return {"type": "inline", "mime_type": mime, "data": data}
+
+
 def _result_to_dict(result: Any) -> dict[str, Any]:
-    texts, other = [], 0
+    texts, other, images, omitted = [], 0, [], 0
     for block in getattr(result, "content", None) or []:
         text = getattr(block, "text", None)
         if isinstance(text, str):
             texts.append(text)
+        elif getattr(block, "type", None) == "image":
+            part = _image_part(block) if len(images) < MAX_IMAGES else None
+            if part:
+                images.append(part)
+            else:
+                omitted += 1
         else:
             other += 1
     content = "\n".join(texts)
@@ -109,6 +138,12 @@ def _result_to_dict(result: Any) -> dict[str, Any]:
         out["structured"] = structured
     if other:
         out["non_text_blocks"] = other
+    if images:
+        # Kunci internal: loop agent memindahkannya ke part multimodal dan membuangnya dari hasil tool (tidak disimpan/dikirim ke UI).
+        out["__images__"] = images
+        out["images_attached"] = len(images)
+    if omitted:
+        out["images_omitted"] = omitted
     return out
 
 

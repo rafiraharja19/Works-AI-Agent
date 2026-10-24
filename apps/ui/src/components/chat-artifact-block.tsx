@@ -19,6 +19,7 @@ import { ChatArtifactWebApp } from "@/components/chat-artifact-webapp";
 import { ChatArtifactKpiCard } from "@/components/chat-artifact-kpi-card";
 import { ChatArtifactProgress } from "@/components/chat-artifact-progress";
 import { ChatArtifactStatus } from "@/components/chat-artifact-status";
+import { ChatArtifactAudio } from "@/components/chat-artifact-audio";
 import { ChatArtifactParametricChart } from "@/components/chat-artifact-parametric-chart";
 
 /**
@@ -42,6 +43,7 @@ export const INLINE_ARTIFACT_TYPES = new Set([
   "kpi-card",
   "progress",
   "status",
+  "audio",
   "parametric-chart",
 ]);
 
@@ -172,6 +174,10 @@ export function ChatArtifactBlock({
 
   if (type === "status") {
     return frame(<ChatArtifactStatus artifact={artifact} />);
+  }
+
+  if (type === "audio") {
+    return frame(<ChatArtifactAudio artifact={artifact} />);
   }
 
   if (type === "parametric-chart") {

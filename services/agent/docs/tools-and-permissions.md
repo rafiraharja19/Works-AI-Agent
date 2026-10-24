@@ -86,6 +86,23 @@ Urutan keputusan untuk `write_file`, `edit`, `apply_patch`, `run_shell`, dan `mc
 * **Batas waktu kartu**: `timeout_minutes` (bawaan 10, 1-1440, `PUT /api/approval-policy/settings`). Kartu mencatat `asked_at`; jawaban Setujui yang datang lebih lambat dari batas ditolak (`approval_expired`, audit `denied` dengan
   alasan timeout) dan tidak ada yang dijalankan. Kartu lama tanpa `asked_at` tidak kedaluwarsa.
 
+### Melihat gambar (15.2-b)
+* Tool `view_image` (tingkat baca) menerima TEPAT satu dari `path` (folder yang diizinkan, `resolve_path` mode baca) atau `attachment` (`file_id` lampiran gambar di percakapan ini yang belum kedaluwarsa). Jenis ditentukan dari isi berkas (png, jpeg, gif, webp); svg dan lainnya `not_an_image`; maks 3 MB (`too_large`). Gambar menyusul sebagai part inline lewat jalur yang sama dengan gambar hasil MCP (15.2-a); byte gambar tidak ada di hasil tool tersimpan atau audit.
+* Peran `vision` (`provider_router.apply_turn_role_async`): giliran dengan lampiran `image/*` memakai model peran `vision` bila rutenya ada; selain itu peran `agent_step` seperti sebelumnya.
+
+### Text to speech (15.2-e)
+* Tool `text_to_speech {text, voice?}` (tingkat baca, tanpa kartu; memakai kuota Gemini seperti `generate_image`): maks 5.000 karakter, `voice` nama suara bawaan Gemini (default `Kore`). Memanggil `generate_speech` (WAV 24 kHz mono), menyimpan ke `files/ai-generated/<percakapan>/<uuid>.wav` (incognito: `ai-generated/incognito/`, dibersihkan `purge_incognito_images`), dan mengembalikan hasil ringkas; kunci internal `__artifact__` dipindahkan loop agent menjadi event `__artifact__` bertipe `audio` (`schemas.AudioArtifact`: `storage_path` wajib `ai-generated/<id>/<uuid>.wav`, `text` transkrip, `duration_seconds`, `voice`).
+* UI: `ChatArtifactAudio` mengunduh berkas lewat API dengan token sesi (seperti gambar AI) dan memutar dari object URL; transkrip bisa dibuka. Artifact ikut disimpan di pesan sehingga pemutar tetap ada setelah muat ulang.
+* Maks 5 klip per tugas (`tts_limit`, audit `blocked`). Audit `text_to_speech`: `allowed`/`failed` dengan jumlah karakter, durasi, dan suara (isi teks tidak dicatat). Layanan gagal -> `tts_unavailable` tanpa artifact.
+
+### Web extract (15.2-c, `web_extract.py`)
+* Tool `web_extract {url}` (tingkat baca, tanpa kartu, seperti `web_search`): halaman web publik -> teks. HTML lewat `trafilatura` (cadangan: teks tampak lxml), PDF lewat `pypdf` (maks 200 halaman), `text/*` apa adanya; tipe lain `unsupported_type`. Hasil: `title`, `final_url`, `text`, `total_chars`, `truncated`; ditandai tidak tepercaya.
+* **Pagar SSRF:** hanya http/https port 80/443 tanpa kredensial atau karakter kontrol (URL <= 2.000 karakter); host di-resolve sekali per hop dan SEMUA alamat harus publik (`ipaddress.is_global`; IPv4-mapped IPv6 dinilai sebagai IPv4; loopback, privat, link-local `169.254.x`, CGNAT `100.64/10`, dokumentasi, multicast, reserved ditolak); sambungan dipin ke alamat tervalidasi (SNI dan Host tetap nama asli) sehingga tidak ada jendela DNS rebinding; redirect diikuti manual maks 5 dan tiap hop diperiksa ulang termasuk skema; proxy lingkungan diabaikan.
+* **Batas PLAN 3.4:** unduhan 10 MB (setelah dekompresi), 30 detik total, teks 100.000 karakter.
+* Audit `web_extract`: `allowed` / `blocked` (alamat/skema/port ditolak) / `failed`, hanya mencatat host (query dan path tidak disimpan karena bisa membawa token).
+* **Risiko yang tersisa:** URL adalah kanal keluar. Halaman berisi injeksi bisa membuat model memanggil URL penyerang dengan data di query. Kontrolnya: hasil ditandai tidak tepercaya, deskripsi tool melarang data pribadi di URL, dan semua panggilan terlihat di audit. Sama seperti `web_search`.
+* Dependensi baru (terkunci ber-hash di `requirements.lock`): `trafilatura` 2.0.0 + 10 paket (babel, courlan, dateparser, htmldate, justext, lxml-html-clean, python-dateutil, pytz, regex, tld); lisensi di `THIRD_PARTY_NOTICES.md`.
+
 ### Output shell panjang (15.1-j, `shell_output.py`)
 * Bila stdout + stderr `run_shell` lebih dari 8.000 karakter (PLAN 3.4), hasil ke model berisi `summarized: true`, `summary` (model peran `light`, output diperlakukan sebagai data tak tepercaya; cadangan bila tanpa model atau gagal: 2.000 karakter awal + 2.000 akhir), `output_id`, `full_output_chars`, dan `exit_code`; `stdout`/`stderr` tidak ikut.
 * Salinan utuh (sudah disensor rahasianya, lihat 15.1-i) disimpan di `files/shell-output/<id>.txt` dan dibuang setelah 30 hari. Dibuka lewat tool `read_shell_output` (tingkat baca, maks 20.000 karakter per panggilan, lanjutkan dari `next_offset`) atau `GET /api/shell-output/{output_id}`. Audit `run_shell` mencatat `summarized`.
@@ -155,5 +172,6 @@ minta persetujuan), bukan di prompt, sehingga instruksi tersembunyi di file/web 
 * Tool dinamai `<server>__<tool>` (karakter selain huruf/angka/garis bawah menjadi `_`, maks 60). Skema tool MCP (JSON Schema) langsung dipakai.
 * **Izin:** tool `readOnlyHint` dari server ber-`trust=read` berjalan otomatis; semua selainnya lewat kartu persetujuan (`mcp_call`, tingkat `exec`). Hasil ditandai tidak tepercaya.
 * Loop agent sinkron, SDK async: manager memegang event loop di thread `mcp-loop`; tiap server hidup di task sendiri (konteks anyio harus dibuka/ditutup di task yang sama).
+* **Gambar (15.2-a):** blok gambar di hasil tool (mis. screenshot Playwright; png/jpeg/webp/gif, base64 sah, maks 3 MB, maks 4 per hasil) diteruskan ke model sebagai part inline di giliran user yang sama, tepat setelah hasil tool. Hasil tool hanya memuat `images_attached`/`images_omitted`; byte gambar dibuang dari event hasil, riwayat, dan audit (kunci internal `__images__`).
 * Kegagalan server (crash, timeout 30 dtk) tidak menjatuhkan aplikasi; tool-nya tidak muncul. OAuth untuk server HTTP jarak jauh belum ada.
 * Browser (Playwright): tidak dibuat sebagai tool bawaan; dipasang sebagai server MCP (mis. server Playwright MCP) lewat jalur persetujuan di atas.

@@ -35,7 +35,7 @@ from providers.messages import Message, from_turns, message, text_part, tool_res
 from providers.tools import Tool, declaration_names
 import provider_router
 from request_context import record_provider_call
-from artifact_tools import RENDER_TOOL_NAMES, validate_call as validate_render_call
+from artifact_tools import RENDER_TOOL_NAMES, build_tool_artifact, validate_call as validate_render_call
 from config import GEMINI_API_KEY
 from response_telemetry import ResponseTelemetry, ResponseTerminationCause
 
@@ -940,6 +940,7 @@ def _run_agentic_loop(
             continue
 
         response_parts = []
+        image_parts: list = []  # gambar dari hasil tool (mis. screenshot MCP): menyusul tool_result di giliran user yang sama
         render_only, render_all_valid = True, True
 
         for call_index, function_call in enumerate(function_calls):
@@ -1017,11 +1018,17 @@ def _run_agentic_loop(
                     "ask_round": ask_round,
                     "max_output_tokens": max_output_tokens,
                     "fallback_model": recovery.fallback_model if not recovery.fallback_used else None,
-                    "approval": {**approval, "slot": slot, "results": _json_safe(response_parts)},
+                    "approval": {**approval, "slot": slot, "results": _json_safe(response_parts), "image_parts": _json_safe(image_parts)},
                 }
                 yield ("__paused__", "ask_user_question", paused_question, resumable_state)
                 return
+            tool_artifact = None
+            if isinstance(function_response, dict):
+                image_parts.extend(function_response.pop("__images__", None) or [])
+                tool_artifact = function_response.pop("__artifact__", None)  # mis. text_to_speech -> pemutar audio di chat
             yield ("__tool_result__", name, function_response)
+            if tool_artifact is not None and (built := build_tool_artifact(tool_artifact)) is not None:
+                yield ("__artifact__", built)
             if telemetry:
                 telemetry.record_tool_result()
 
@@ -1035,7 +1042,7 @@ def _run_agentic_loop(
             yield ("__staged__", staged_operations)
             return
 
-        messages.append(message("user", response_parts))
+        messages.append(message("user", response_parts + image_parts))
 
     # Batas iterasi tool tercapai tanpa jawaban teks: paksa jawaban akhir tanpa
     # tool. Pesan menyerah hanya bila panggilan ini juga tidak menghasilkan teks.
@@ -1155,8 +1162,12 @@ def resume_agentic_stream(
 
         choice = tools_local.approval_choice((function_response or {}).get("answers"))
         parts = list(approval["results"])
-        parts[approval["slot"]] = tool_result_part(approval["tool"], tools_local.run_approval(approval, choice != "deny", remember_for_session=choice == "session"))
-        messages.append(message("user", parts))
+        approved_result = tools_local.run_approval(approval, choice != "deny", remember_for_session=choice == "session")
+        images = list(approval.get("image_parts") or [])
+        if isinstance(approved_result, dict):
+            images.extend(approved_result.pop("__images__", None) or [])
+        parts[approval["slot"]] = tool_result_part(approval["tool"], approved_result)
+        messages.append(message("user", parts + images))
     else:
         messages.append(
             message("user", [tool_result_part(resumable_state["tool_name"], function_response)])
@@ -1248,16 +1259,18 @@ def _error_signature(exc: BaseException) -> str:
 def generate_image(
     prompt: str,
     telemetry: Optional[ResponseTelemetry] = None,
+    source_images: Optional[list[tuple[str, bytes]]] = None,
 ) -> bytes:
     """
     Generate satu gambar (PNG) dari prompt teks. Mencoba `image_models()` berurutan (env `GEMINI_IMAGE_MODELS`) dan
     mengembalikan bytes gambar mentah dari model pertama yang berhasil. Bila semua gagal: `ImageGenerationError`.
+    ``source_images`` = [(mime, bytes)] mengubah panggilan menjadi EDIT: ``prompt`` adalah instruksi dan gambar dikirim setelah teks (15.2-f).
     """
 
     failures: list[str] = []
     for index, model in enumerate(image_models()):
         try:
-            return _generate_image_once(prompt, model, telemetry, fallback=index > 0)
+            return _generate_image_once(prompt, model, telemetry, fallback=index > 0, source_images=source_images)
         except Exception as exc:
             signature = _error_signature(exc)
             failures.append(f"{model}={signature}")
@@ -1270,6 +1283,7 @@ def _generate_image_once(
     model: str,
     telemetry: Optional[ResponseTelemetry],
     fallback: bool,
+    source_images: Optional[list[tuple[str, bytes]]] = None,
 ) -> bytes:
     attempt_id = (
         telemetry.start_generation_attempt(
@@ -1288,7 +1302,7 @@ def _generate_image_once(
             contents=[
                 types.Content(
                     role="user",
-                    parts=[types.Part.from_text(text=prompt)],
+                    parts=[types.Part.from_text(text=prompt), *[types.Part.from_bytes(data=data, mime_type=mime) for mime, data in (source_images or [])]],
                 )
             ],
             config=types.GenerateContentConfig(response_modalities=["IMAGE"]),

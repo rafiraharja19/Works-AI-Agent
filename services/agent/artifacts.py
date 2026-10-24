@@ -30,6 +30,7 @@ from schemas import (
     KpiCardArtifact,
     ProgressArtifact,
     StatusArtifact,
+    AudioArtifact,
     ParametricChartArtifact,
     TERMINAL_ARTIFACT_TYPES,
 )
@@ -64,6 +65,7 @@ JSON_MODEL_BY_TYPE = {
     "kpi-card": KpiCardArtifact,
     "progress": ProgressArtifact,
     "status": StatusArtifact,
+    "audio": AudioArtifact,
     "parametric-chart": ParametricChartArtifact,
 }
 

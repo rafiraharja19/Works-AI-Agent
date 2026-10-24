@@ -8,6 +8,7 @@ import explain_notes
 import functools
 import file_uri_tokens
 import follow_up_chips
+import image_edit
 import side_chat
 import json
 import logging
@@ -56,7 +57,7 @@ from conversations import (
 from api_errors import detail_message
 from tree_mode import enabled as tree_mode_enabled
 from fastapi import HTTPException, UploadFile
-from file_extraction import build_roster, prepare_file_turn, wait_until_readable
+from file_extraction import build_roster, prepare_file_turn, ready_attempts, wait_until_readable
 from gemini_client import (
     PATIENT_RETRY_WINDOW_SECONDS,
     ImageGenerationError,
@@ -176,8 +177,15 @@ async def _stream_chat_response(
             file_count=len(file_refs),
             prefers_brief=prefers_brief,
         )
+        edit_sources: list = []
+        if route.task_kind in ("TEXT", "IMAGE_GEN") and not side_chat_mode:
+            # 15.2-f: permintaan mengubah gambar (lampiran atau gambar buatan sebelumnya) masuk jalur IMAGE_GEN sebagai edit.
+            edit_sources = await asyncio.to_thread(image_edit.resolve_sources, message, upload_candidates, conversation["id"])
+            if edit_sources and route.task_kind != "IMAGE_GEN":
+                route = dataclasses.replace(route, task_kind="IMAGE_GEN")
         if route.task_kind == "TEXT":
-            route = await provider_router.apply_role_override_async(route)  # opt-in: hanya bila `role_routes` berisi peran agent_step
+            # opt-in: hanya bila `role_routes` berisi peran agent_step; giliran bergambar lebih dulu memakai peran vision bila ada
+            route = await provider_router.apply_turn_role_async(route, provider_router.turn_has_image(file_refs))
         telemetry.record_route(route)
         side_redirect = side_chat_mode and (side_chat.needs_main_chat(message) or route.task_kind == "IMAGE_GEN")
 
@@ -350,7 +358,7 @@ async def _stream_chat_response(
 
         if route.task_kind == "IMAGE_GEN" and not side_redirect:
             try:
-                image_bytes = await asyncio.to_thread(generate_image, message, telemetry=telemetry)
+                image_bytes = await asyncio.to_thread(generate_image, message, telemetry=telemetry, **({"source_images": edit_sources} if edit_sources else {}))
             except ImageGenerationError as exc:
                 logger.error(f"IMAGE GENERATION ERROR: {exc}")
                 raise HTTPException(
@@ -371,7 +379,7 @@ async def _stream_chat_response(
                 storage_path=image_storage_path if conversation["id"] is not None else None,
                 alt=message,
             )]
-            clean_message = "Berikut gambar yang aku buat sesuai permintaanmu."
+            clean_message = "Berikut hasil editnya sesuai permintaanmu." if edit_sources else "Berikut gambar yang aku buat sesuai permintaanmu."
             for segment_event in finalizer.iter_accept_text(clean_message):
                 yield _sse(segment_event)
             for segment_event in finalizer.iter_accept_artifact(artifacts_list[0]):
@@ -979,7 +987,7 @@ def _prepare_chat_stream(
             file_context.instruction = message
             # Phase 8: SEMUA berkas terdaftar di prompt dan harus siap dibaca sebelum menjawab.
             file_context.files = build_roster(file_contexts)
-            unreadable = wait_until_readable(uploaded_file_refs, lambda name: client.files.get(name=name))
+            unreadable = wait_until_readable(uploaded_file_refs, lambda name: client.files.get(name=name), attempts=ready_attempts(uploaded_file_refs))
             if unreadable:
                 raise HTTPException(
                     status_code=422,

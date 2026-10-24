@@ -13,7 +13,7 @@ import {
   pdfHasEncryption,
   renderPdfPass,
 } from "@/lib/compress";
-import { MAX_PROCESS_FILE_BYTES } from "@/lib/upload-limits";
+import { maxProcessBytes } from "@/lib/upload-limits";
 
 export type ChatCompressResult = {
   file: File;
@@ -153,7 +153,7 @@ export async function compressForChat(
   file: File,
   opts: { limit?: number; onProgress?: (note: string) => void } = {},
 ): Promise<ChatCompressResult> {
-  const limit = opts.limit ?? MAX_PROCESS_FILE_BYTES;
+  const limit = opts.limit ?? maxProcessBytes(file);
   const kind = detectKind(file);
   try {
     if (kind === "image") return await compressImageByPolicy(file, limit);

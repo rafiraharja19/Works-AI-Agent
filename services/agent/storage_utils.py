@@ -58,6 +58,20 @@ def upload_ai_generated_image(
     return FILES_URL_PREFIX + path, path
 
 
+def upload_ai_generated_audio(conversation_id: str | None, data: bytes) -> tuple[str, str]:
+    """Simpan audio WAV hasil TTS di folder yang sama dengan gambar AI; (URL relatif, path relatif). ID None = incognito."""
+    segment: str = conversation_id if conversation_id is not None else INCOGNITO_SEGMENT
+    path: str = f"{AI_GENERATED_DIRNAME}/{segment}/{uuid.uuid4()}.wav"
+    try:
+        target: Path = db.files_dir() / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        with open(target, "xb") as handle:
+            handle.write(data)
+    except OSError as exc:
+        raise HTTPException(status_code=502, detail="Could not save the AI audio.") from exc
+    return FILES_URL_PREFIX + path, path
+
+
 def purge_incognito_images(now: float | None = None) -> int:
     """Hapus gambar incognito yang lebih tua dari retensi. Mengembalikan jumlah file terhapus; tidak pernah melempar."""
     folder: Path = db.files_dir() / AI_GENERATED_DIRNAME / INCOGNITO_SEGMENT

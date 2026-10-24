@@ -136,7 +136,7 @@ class UploadCleanupTests(unittest.TestCase):
         self.events.append("resolve")
         return self._gemini_file(name)
 
-    def _readable(self, refs: list[Any], fetch: Any) -> list[str]:
+    def _readable(self, refs: list[Any], fetch: Any, attempts: int = 10) -> list[str]:
         self.assertTrue(refs)
         self.events.append("readable")
         return []

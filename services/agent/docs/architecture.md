@@ -245,7 +245,7 @@ membuktikan apakah penyebab fisiknya tombol Cancel, tab ditutup, atau jaringan p
 
 ### Siklus hidup gambar AI (Phase 256)
 
-Cabang `IMAGE_GEN` menghasilkan bytes melalui `generate_image`, lalu memanggil
+Cabang `IMAGE_GEN` menghasilkan bytes melalui `generate_image` (15.2-f: bila pesan meminta MENGUBAH gambar dan ada gambar terlampir atau gambar buatan sebelumnya, `image_edit.resolve_sources` mengubah giliran TEXT menjadi `IMAGE_GEN` dan gambar dikirim sebagai `source_images` setelah instruksi), lalu memanggil
 `storage_utils.upload_ai_generated_image` dalam thread dengan `asyncio.to_thread`.
 Fungsi unggah mengembalikan `(url, storage_path)` dari bucket privat `ai-generated`.
 Folder pertama selalu berasal dari `current_user["user_id"]` hasil autentikasi;

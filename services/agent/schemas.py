@@ -1,3 +1,4 @@
+import re
 from datetime import datetime
 from dataclasses import dataclass, field
 from typing import Annotated, Any, List, Literal, Optional, Set, Union
@@ -600,6 +601,26 @@ class StatusArtifact(BaseModel):
     schema_version: str = "1.0"
     title: Optional[str] = None
     items: List[StatusItem] = Field(min_length=1, max_length=8)
+
+
+class AudioArtifact(BaseModel):
+    """Audio hasil tool ``text_to_speech`` (15.2-e). Berkas ada di ``<files>/ai-generated/<percakapan>/<uuid>.wav``; UI mengambilnya dengan token sesi."""
+
+    type: Literal["audio"] = "audio"
+    schema_version: str = "1.0"
+    title: Optional[str] = None
+    storage_path: str = Field(max_length=200)
+    mime_type: Literal["audio/wav"] = "audio/wav"
+    text: Optional[str] = Field(default=None, max_length=5000)
+    voice: Optional[str] = Field(default=None, max_length=32)
+    duration_seconds: Optional[float] = Field(default=None, ge=0, le=3600)
+
+    @field_validator("storage_path")
+    @classmethod
+    def _inside_ai_generated(cls, value: str) -> str:
+        if re.fullmatch(r"ai-generated/[A-Za-z0-9_-]{1,64}/[A-Za-z0-9-]{1,64}\.wav", value) is None:
+            raise ValueError("storage_path harus berkas .wav di dalam ai-generated/.")
+        return value
 
 
 class ParametricParam(BaseModel):

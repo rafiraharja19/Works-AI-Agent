@@ -7,7 +7,7 @@ Runtime bawaan installer: Python (PSF License), Electron (MIT, berikut Chromium 
 
 Belum ada kode yang disalin dari proyek lain di luar daftar ini (lihat [docs/PROVENANCE.md](docs/PROVENANCE.md)).
 
-## Python (86 paket)
+## Python (98 paket)
 
 | Paket | Versi | Lisensi |
 |---|---|---|
@@ -20,13 +20,16 @@ Belum ada kode yang disalin dari proyek lain di luar daftar ini (lihat [docs/PRO
 | arabic-reshaper | 3.0.1 | MIT |
 | asn1crypto | 1.5.1 | MIT License |
 | attrs | 26.1.0 | MIT |
+| babel | 2.18.0 | BSD-3-Clause |
 | beautifulsoup4 | 4.15.0 | MIT License |
 | certifi | 2026.7.22 | Mozilla Public License 2.0 (MPL 2.0) |
 | cffi | 2.1.1 | MIT-0 |
 | charset-normalizer | 3.5.2 | MIT |
 | click | 8.5.0 | BSD-3-Clause |
+| courlan | 1.4.0 | Apache-2.0 |
 | cryptography | 50.0.2 | Apache-2.0 OR BSD-3-Clause |
 | cssselect2 | 0.10.1 | BSD License |
+| dateparser | 1.4.3 | BSD-3-Clause |
 | distro | 1.9.0 | Apache Software License |
 | et-xmlfile | 2.0.0 | MIT License |
 | fastapi | 0.142.2 | MIT |
@@ -37,6 +40,7 @@ Belum ada kode yang disalin dari proyek lain di luar daftar ini (lihat [docs/PRO
 | googleapis-common-protos | 1.75.5 | Apache-2.0 |
 | h11 | 0.16.0 | MIT License |
 | html5lib | 1.1 | MIT License |
+| htmldate | 1.11.0 | Apache-2.0 |
 | htmldocx | 0.0.6 | MIT License |
 | httpcore | 1.0.9 | BSD-3-Clause |
 | httpcore2 | 2.15.1 | BSD-3-Clause |
@@ -45,7 +49,9 @@ Belum ada kode yang disalin dari proyek lain di luar daftar ini (lihat [docs/PRO
 | idna | 3.20 | BSD-3-Clause |
 | jsonschema | 4.26.0 | MIT |
 | jsonschema-specifications | 2025.9.1 | MIT |
+| justext | 3.0.2 | BSD-2-Clause |
 | lxml | 6.1.3 | BSD-3-Clause |
+| lxml-html-clean | 0.4.5 | BSD-3-Clause |
 | markdown | 3.10.3 | BSD-3-Clause |
 | mcp | 2.3.0 | MIT License |
 | mcp-types | 2.3.0 | MIT License |
@@ -67,12 +73,15 @@ Belum ada kode yang disalin dari proyek lain di luar daftar ini (lihat [docs/PRO
 | pyjwt | 2.15.1 | MIT |
 | pypdf | 6.19.0 | BSD-3-Clause |
 | python-bidi | 0.6.11 | GNU Library or Lesser General Public License (LGPL) |
+| python-dateutil | 3.0.0 | Apache-2.0 / BSD-3-Clause |
 | python-docx | 1.2.0 | MIT License |
 | python-dotenv | 1.2.4 | BSD-3-Clause |
 | python-multipart | 0.0.32 | Apache-2.0 |
+| pytz | 2026.5 | MIT |
 | pywin32 | 312 | Python Software Foundation License |
 | pyyaml | 6.0.3 | MIT License |
 | referencing | 0.37.0 | MIT |
+| regex | 2026.9.29 | Apache-2.0 AND CNRI-Python |
 | reportlab | 5.0.1 | BSD License |
 | requests | 2.34.2 | Apache Software License |
 | rpds-py | 2026.9.1 | MIT |
@@ -85,6 +94,8 @@ Belum ada kode yang disalin dari proyek lain di luar daftar ini (lihat [docs/PRO
 | svglib | 2.3.0 | LGPL-3.0-or-later |
 | tenacity | 9.1.4 | Apache Software License |
 | tinycss2 | 1.5.1 | BSD License |
+| tld | 0.13.2 | MPL-1.1 OR GPL-2.0-only OR LGPL-2.1-or-later (dipakai tanpa modifikasi) |
+| trafilatura | 2.0.0 | Apache-2.0 |
 | truststore | 0.10.5 | MIT |
 | typing-extensions | 4.16.0 | PSF-2.0 |
 | typing-inspection | 0.4.4 | MIT |
