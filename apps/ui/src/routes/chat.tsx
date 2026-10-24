@@ -21,7 +21,6 @@ import { SetupBanner } from "@/components/setup-banner";
 import { ChatHistorySearchModal } from "@/components/chat-history-search-modal";
 import { ChatArchiveDialog, ChatArchiveBanner } from "@/components/chat-archive-dialog";
 import { ChatForkOrigin } from "@/components/chat-fork-origin";
-import { ShortcutHelpDialog } from "@/components/shortcut-help-dialog";
 import { ChatArtifactPanel } from "@/components/chat-artifact-panel";
 import type { ArtifactEntry } from "@/components/chat-artifact-panel";
 import { ChatFilesPanel } from "@/components/chat-files-panel";
@@ -169,7 +168,6 @@ function BotPage() {
   const previewFile = useFilePreview();
   const [sidebarPeek, setSidebarPeek] = useState(false);
   const [searchModalOpen, setSearchModalOpen] = useState(false);
-  const [shortcutHelpOpen, setShortcutHelpOpen] = useState(false);
   const [filesPeek, setFilesPeek] = useState(false);
   const sidebarPeekTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const filesPeekTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -453,15 +451,11 @@ function BotPage() {
   useShortcut("mod+k", () => setSearchModalOpen(true), {
     description: t("bot.shortcutSearch"),
   });
-  useShortcut("mod+shift+o", () => startNewConversation(), {
-    description: t("bot.shortcutNewConversation"),
-  });
+  // Alias lama untuk Ctrl+N (shortcut global); tanpa deskripsi supaya bantuan tidak memuat dua baris New chat.
+  useShortcut("mod+shift+o", () => startNewConversation());
   useShortcut("mod+shift+a", () => setArchiveOpen(true), { description: t("bot.archiveTitle") });
   useShortcut("/", focusComposer, {
     description: t("bot.shortcutFocusComposer"),
-  });
-  useShortcut("mod+/", () => setShortcutHelpOpen(true), {
-    description: t("bot.shortcutHelp"),
   });
   const reuploadFile = () => {
     closeRightPanel();
@@ -980,7 +974,6 @@ function BotPage() {
       </ChatDropZone>
       </div>
       <ChatHistorySearchModal open={searchModalOpen} onOpenChange={setSearchModalOpen} />
-      <ShortcutHelpDialog open={shortcutHelpOpen} onOpenChange={setShortcutHelpOpen} />
     </>
   );
 }

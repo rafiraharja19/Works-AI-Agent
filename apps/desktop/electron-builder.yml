@@ -12,6 +12,8 @@ files:
   - src/**/*
   - assets/icon.png
   - assets/icon.ico
+  - assets/tray-16.png
+  - assets/tray-32.png
 extraResources:
   - from: ../ui/dist
     to: ui

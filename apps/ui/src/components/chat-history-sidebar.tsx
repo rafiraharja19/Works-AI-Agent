@@ -1,3 +1,4 @@
+import { formatShortcut } from "@/hooks/use-shortcut";
 import { useEffect, useRef, useState } from "react";
 import { isToday, isYesterday, subDays } from "date-fns";
 import {
@@ -349,7 +350,7 @@ export function ChatHistorySidebar({
             <TooltipContent className="flex items-center gap-2">
               <span>{t("bot.newConversation")}</span>
               <kbd className="font-mono text-xs text-muted-foreground">
-                {t("bot.shortcutNewConversationKeys")}
+                {formatShortcut("mod+n")}
               </kbd>
             </TooltipContent>
           </Tooltip>
@@ -388,7 +389,7 @@ export function ChatHistorySidebar({
             <TooltipContent className="flex items-center gap-2">
               <span>{t("bot.shortcutSearch")}</span>
               <kbd className="font-mono text-xs text-muted-foreground">
-                {t("bot.shortcutSearchKeys")}
+                {formatShortcut("mod+k")}
               </kbd>
             </TooltipContent>
           </Tooltip>

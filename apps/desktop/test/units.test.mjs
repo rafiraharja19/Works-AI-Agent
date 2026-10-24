@@ -7,6 +7,9 @@ import { BackendProcess, BlockedError, RotatingLog, backendEnv, generateToken, f
 import { quitDialogOptions, restartDecision, runningTasks } from "../src/lifecycle.mjs";
 import { DEFAULT_SETTINGS, DEFAULT_STATE, applySettingsPatch, loadSettings, loadState, normalizeSettings, saveSettings, saveState, startupStatus } from "../src/settings.mjs";
 import { THEME_COLORS, THEME_CHOICES, TOOLBAR_HEIGHT, normalizeThemeChoice, resolveTheme, splashHtml, titleBarOverlay, windowBackground, windowChrome } from "../src/theme.mjs";
+import { SPELLCHECK_LANGUAGES, contextMenuTemplate } from "../src/context-menu.mjs";
+import { DEFAULT_WINDOW, MIN_WINDOW, normalizeWindowState, resolveWindowBounds } from "../src/window-state.mjs";
+import { MENU_COMMANDS, appMenuTemplate } from "../src/app-menu.mjs";
 import { trayMenuTemplate } from "../src/tray-menu.mjs";
 import { DEFAULT_FEED_URL, createUpdateController, isNewer, resolveFeedUrl, validateFeedUrl } from "../src/updates.mjs";
 import { buildCsp } from "../src/csp.mjs";
@@ -97,7 +100,7 @@ test("state: id notifikasi terakhir dan petunjuk tray tersimpan terpisah dari pe
   const path = join(dir, "desktop-state.json");
   assert.deepEqual(loadState(path), DEFAULT_STATE);
   saveState(path, { lastNotifiedId: 9, trayHintShown: true, intruder: 1 });
-  assert.deepEqual(loadState(path), { lastNotifiedId: 9, trayHintShown: true, theme: "system" });
+  assert.deepEqual(loadState(path), { lastNotifiedId: 9, trayHintShown: true, theme: "system", window: null });
   assert.deepEqual(loadState(join(dir, "none.json")), DEFAULT_STATE);
 });
 
@@ -491,4 +494,119 @@ test("jendela: splash tanpa bilah judul tetap bisa digeser (wilayah drag setingg
   const html = decodeURIComponent(splashHtml("Starting", "x", "dark"));
   assert.match(html, /-webkit-app-region:drag/);
   assert.match(html, /height:48px/);
+});
+
+const flattenMenu = (items) => items.flatMap((item) => [item, ...(item.submenu ? flattenMenu(item.submenu) : [])]);
+
+test("menu aplikasi: build terpaket tidak memuat alat pengembang; build dev memuatnya", () => {
+  const packaged = flattenMenu(appMenuTemplate({ isPackaged: true, send: () => undefined }));
+  const dev = flattenMenu(appMenuTemplate({ isPackaged: false, send: () => undefined }));
+  assert.ok(!packaged.some((item) => item.role === "toggleDevTools" || item.role === "forceReload" || item.role === "reload"));
+  assert.ok(dev.some((item) => item.role === "toggleDevTools"));
+});
+
+test("menu aplikasi: bagian baku dan shortcut New Chat, Settings, Toggle Sidebar mengirim perintah ke UI", () => {
+  const sent = [];
+  const template = appMenuTemplate({ isPackaged: true, send: (command) => sent.push(command) });
+  assert.deepEqual(template.map((item) => item.label), ["File", "Edit", "View", "Window", "Help"]);
+  const items = flattenMenu(template);
+  const byLabel = (label) => items.find((item) => item.label === label);
+  assert.equal(byLabel("New Chat").accelerator, "CommandOrControl+N");
+  assert.equal(byLabel("Settings").accelerator, "CommandOrControl+,");
+  assert.equal(byLabel("Toggle Sidebar").accelerator, "CommandOrControl+\\");
+  for (const label of ["New Chat", "Settings", "Toggle Sidebar"]) byLabel(label).click();
+  assert.deepEqual(sent, ["new-chat", "settings", "toggle-sidebar"]);
+  // Tombol ditangani registry UI; menu hanya menampilkannya, supaya satu penekanan tidak menjalankan perintah dua kali.
+  for (const label of ["New Chat", "Settings", "Toggle Sidebar"]) assert.equal(byLabel(label).registerAccelerator, false);
+  assert.ok(sent.every((command) => MENU_COMMANDS.includes(command)));
+});
+
+test("menu aplikasi: Help hanya memuat About dan Check for Updates bila penangannya ada", () => {
+  const help = (options) => appMenuTemplate({ isPackaged: true, send: () => undefined, ...options }).find((item) => item.label === "Help").submenu.map((item) => item.label);
+  assert.deepEqual(help({}), []);
+  assert.deepEqual(help({ onAbout: () => undefined, onCheckUpdates: () => undefined }), ["About Works", "Check for Updates…"]);
+});
+
+test("menu klik kanan: kolom isian memuat Cut/Copy/Paste/Select All; Cut dan Copy mati tanpa seleksi", () => {
+  const actions = { replaceMisspelling: () => undefined, addToDictionary: () => undefined };
+  const menu = contextMenuTemplate({ isEditable: true, selectionText: "", editFlags: { canCut: true, canCopy: true, canPaste: true, canSelectAll: true } }, actions);
+  assert.deepEqual(menu.filter((item) => item.role).map((item) => item.role), ["cut", "copy", "paste", "selectAll"]);
+  assert.equal(menu.find((item) => item.role === "cut").enabled, false);
+  assert.equal(menu.find((item) => item.role === "paste").enabled, true);
+  const selected = contextMenuTemplate({ isEditable: true, selectionText: "abc" }, actions);
+  assert.equal(selected.find((item) => item.role === "copy").enabled, true);
+});
+
+test("menu klik kanan: kata salah eja menampilkan saran (maks 5) dan Add to dictionary di atas", () => {
+  const replaced = [];
+  const added = [];
+  const menu = contextMenuTemplate(
+    { isEditable: true, misspelledWord: "helo", dictionarySuggestions: ["hello", "help", "hero", "held", "helm", "heel"] },
+    { replaceMisspelling: (word) => replaced.push(word), addToDictionary: (word) => added.push(word) },
+  );
+  assert.deepEqual(menu.slice(0, 5).map((item) => item.label), ["hello", "help", "hero", "held", "helm"]);
+  menu[0].click();
+  menu.find((item) => item.label === "Add to dictionary").click();
+  assert.deepEqual(replaced, ["hello"]);
+  assert.deepEqual(added, ["helo"]);
+  const none = contextMenuTemplate({ isEditable: true, misspelledWord: "zzqx", dictionarySuggestions: [] }, { replaceMisspelling: () => undefined, addToDictionary: () => undefined });
+  assert.equal(none[0].label, "No suggestions");
+  assert.equal(none[0].enabled, false);
+});
+
+test("menu klik kanan: teks yang dipilih di luar kolom isian hanya Copy dan Select All; tanpa konteks kosong; ejaan en-US", () => {
+  const actions = { replaceMisspelling: () => undefined, addToDictionary: () => undefined };
+  assert.deepEqual(contextMenuTemplate({ isEditable: false, selectionText: "x" }, actions).filter((item) => item.role).map((item) => item.role), ["copy", "selectAll"]);
+  assert.deepEqual(contextMenuTemplate({ isEditable: false, selectionText: "" }, actions), []);
+  assert.deepEqual([...SPELLCHECK_LANGUAGES], ["en-US"]);
+});
+
+const SCREEN = { x: 0, y: 0, width: 1920, height: 1040 };
+const SECOND = { x: 1920, y: 0, width: 1280, height: 1000 };
+
+test("jendela: keadaan tersimpan yang rusak jatuh ke bawaan; ukuran minimum 720 x 500", () => {
+  assert.equal(normalizeWindowState(null), null);
+  assert.equal(normalizeWindowState({ width: "x", height: 1 }), null);
+  assert.deepEqual(resolveWindowBounds(undefined, [SCREEN]), { ...DEFAULT_WINDOW, maximized: false });
+  assert.deepEqual(resolveWindowBounds({ width: 100, height: 100, x: 10, y: 10 }, [SCREEN]), { width: MIN_WINDOW.width, height: MIN_WINDOW.height, x: 10, y: 10, maximized: false });
+});
+
+test("jendela: posisi dan maximize dipulihkan bila masih terlihat di layar yang ada", () => {
+  const saved = { x: 2000, y: 100, width: 1000, height: 700, maximized: true };
+  assert.deepEqual(resolveWindowBounds(saved, [SCREEN, SECOND]), { ...saved });
+});
+
+test("jendela: monitor dicabut atau posisi di luar layar -> posisi dibuang (tengah), ukuran dipangkas ke layar terbesar", () => {
+  const saved = { x: 2000, y: 100, width: 3000, height: 2000, maximized: false };
+  assert.deepEqual(resolveWindowBounds(saved, [SCREEN]), { width: 1920, height: 1040, maximized: false });
+  assert.equal(resolveWindowBounds({ x: -5000, y: 0, width: 800, height: 600 }, [SCREEN]).x, undefined);
+  assert.equal(resolveWindowBounds({ x: 0, y: 5000, width: 800, height: 600 }, [SCREEN]).y, undefined);
+  assert.equal(resolveWindowBounds({ x: 1900, y: 10, width: 800, height: 600 }, [SCREEN]).x, undefined); // hanya 20 px terlihat
+});
+
+test("jendela: disimpan di desktop-state.json lewat normalizeState", () => {
+  const dir = mkdtempSync(join(tmpdir(), "works-window-"));
+  const path = join(dir, "desktop-state.json");
+  saveState(path, { ...DEFAULT_STATE, window: { x: 5, y: 6, width: 900, height: 600, maximized: false } });
+  assert.deepEqual(loadState(path).window, { x: 5, y: 6, width: 900, height: 600, maximized: false });
+  assert.equal(loadState(join(dir, "none.json")).window, null);
+});
+
+test("ikon (14.4-e): .ico memuat 16-256, PNG tray 16 dan 32 ada, dan semuanya PNG sah", () => {
+  const assets = join(import.meta.dirname, "..", "assets");
+  const ico = readFileSync(join(assets, "icon.ico"));
+  assert.equal(ico.readUInt16LE(2), 1);
+  const count = ico.readUInt16LE(4);
+  const sizes = Array.from({ length: count }, (_, index) => ico[6 + index * 16] || 256);
+  assert.deepEqual(sizes, [16, 24, 32, 48, 64, 128, 256]);
+  const pngSize = (buffer) => [buffer.readUInt32BE(16), buffer.readUInt32BE(20)];
+  for (let index = 0; index < count; index += 1) {
+    const entry = 6 + index * 16;
+    const image = ico.subarray(ico.readUInt32LE(entry + 12), ico.readUInt32LE(entry + 12) + ico.readUInt32LE(entry + 8));
+    assert.deepEqual([...image.subarray(0, 4)], [0x89, 0x50, 0x4e, 0x47]);
+    assert.deepEqual(pngSize(image), [sizes[index], sizes[index]]);
+  }
+  assert.deepEqual(pngSize(readFileSync(join(assets, "tray-16.png"))), [16, 16]);
+  assert.deepEqual(pngSize(readFileSync(join(assets, "tray-32.png"))), [32, 32]);
+  assert.deepEqual(pngSize(readFileSync(join(assets, "icon.png"))), [256, 256]);
 });

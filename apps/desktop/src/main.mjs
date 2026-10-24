@@ -3,11 +3,13 @@
  * Menyalakan backend lokal, memuat UI statis lewat app://works, tray (Open Works / Close window / Quit), autostart, notifikasi OS.
  */
 
-import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, nativeTheme, net, Notification, powerSaveBlocker, protocol, session, shell, Tray } from "electron";
-import { appendFileSync, existsSync } from "node:fs";
+import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, nativeTheme, net, Notification, powerSaveBlocker, protocol, screen, session, shell, Tray } from "electron";
+import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { appMenuTemplate } from "./app-menu.mjs";
 import { BackendProcess, findFreePort, generateToken, resolveAgentDir, resolvePython } from "./backend.mjs";
+import { contextMenuTemplate, SPELLCHECK_LANGUAGES } from "./context-menu.mjs";
 import { buildCsp } from "./csp.mjs";
 import { needsKeepAwake } from "./keep-awake.mjs";
 import { quitDialogOptions, restartDecision, runningTasks } from "./lifecycle.mjs";
@@ -16,6 +18,7 @@ import { applySettingsPatch, loadSettings, loadState, saveSettings, saveState, s
 import { mimeFor, resolveStaticPath, responseHeaders } from "./static-files.mjs";
 import { normalizeThemeChoice, resolveTheme, splashHtml, titleBarOverlay, windowBackground, windowChrome } from "./theme.mjs";
 import { trayMenuTemplate } from "./tray-menu.mjs";
+import { MIN_WINDOW, resolveWindowBounds } from "./window-state.mjs";
 import { CHECK_INTERVAL_MS, createUpdateController, resolveFeedUrl } from "./updates.mjs";
 
 const SCHEME = "app";
@@ -94,12 +97,20 @@ function isTrustedUrl(url) {
   return url.startsWith(`${APP_ORIGIN}/`) || (devUiUrl !== null && url.startsWith(devUiUrl));
 }
 
+/** Simpan ukuran, posisi, dan status maximize (ukuran normal, bukan ukuran layar penuh) ke desktop-state.json. */
+function saveWindowState(window) {
+  if (window.isDestroyed() || window.isMinimized() || window.isFullScreen()) return;
+  const { x, y, width, height } = window.getNormalBounds();
+  state.persisted = { ...state.persisted, window: { x, y, width, height, maximized: window.isMaximized() } };
+  saveState(statePath(), state.persisted);
+}
+
 function createWindow() {
+  const { maximized, ...bounds } = resolveWindowBounds(state.persisted.window, screen.getAllDisplays().map((display) => display.workArea));
   const window = new BrowserWindow({
-    width: 1280,
-    height: 860,
-    minWidth: 360,
-    minHeight: 560,
+    ...bounds,
+    minWidth: MIN_WINDOW.width,
+    minHeight: MIN_WINDOW.height,
     show: false,
     backgroundColor: windowBackground(state.persisted.theme, nativeTheme.shouldUseDarkColors),
     // Bilah judul bawaan disembunyikan; tombol jendela asli menempel di toolbar halaman (wilayah drag ada di CSS toolbar dan splash).
@@ -107,11 +118,18 @@ function createWindow() {
     title: "Works",
     icon: iconPath,
     autoHideMenuBar: true,
-    webPreferences: { preload: join(here, "preload.cjs"), contextIsolation: true, sandbox: true, nodeIntegration: false, webSecurity: true, spellcheck: false },
+    webPreferences: { preload: join(here, "preload.cjs"), contextIsolation: true, sandbox: true, nodeIntegration: false, webSecurity: true, spellcheck: true },
   });
   window.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https:\/\//i.test(url)) void shell.openExternal(url); // tautan luar dibuka di browser, bukan di jendela ini
     return { action: "deny" };
+  });
+  window.webContents.on("context-menu", (_event, params) => {
+    const template = contextMenuTemplate(params, {
+      replaceMisspelling: (word) => window.webContents.replaceMisspelling(word),
+      addToDictionary: (word) => window.webContents.session.addWordToSpellCheckerDictionary(word),
+    });
+    if (template.length) Menu.buildFromTemplate(template).popup({ window });
   });
   window.webContents.on("will-navigate", (event, url) => {
     if (!isTrustedUrl(url) && !url.startsWith("data:text/html")) {
@@ -121,6 +139,7 @@ function createWindow() {
   });
   // Tombol X: "Close window" bila tetap berjalan di tray (bawaan), selain itu sama dengan Quit (dengan dialog bila ada tugas berjalan).
   window.on("close", (event) => {
+    saveWindowState(window); // perubahan terakhir (debounce belum jalan) ikut tersimpan, juga saat Quit
     if (state.quitting) return;
     event.preventDefault();
     if (state.settings.keepRunningOnClose) {
@@ -128,12 +147,21 @@ function createWindow() {
       showTrayHintOnce();
     } else void requestQuit();
   });
+  let saveTimer = null;
+  const scheduleSave = () => {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => saveWindowState(window), 500);
+  };
+  for (const event of ["resize", "move", "maximize", "unmaximize"]) window.on(event, scheduleSave);
+  window.on("hide", () => saveWindowState(window));
   window.on("show", refreshTray);
   window.on("hide", refreshTray);
   window.on("closed", () => {
+    clearTimeout(saveTimer);
     state.window = null;
     refreshTray();
   });
+  if (maximized) window.maximize();
   if (!startHidden) window.once("ready-to-show", () => window.show());
   state.window = window;
   return window;
@@ -390,7 +418,10 @@ async function setupUpdates() {
 }
 
 function buildTray() {
-  const tray = new Tray(nativeImage.createFromPath(iconPath).resize({ width: 16, height: 16 }));
+  // Ikon tray khusus: 16 px (100% DPI) dan 32 px (200% DPI), digambar terpisah supaya W tetap terbaca (14.4-e).
+  const trayImage = nativeImage.createFromPath(join(here, "..", "assets", "tray-16.png"));
+  trayImage.addRepresentation({ scaleFactor: 2, buffer: readFileSync(join(here, "..", "assets", "tray-32.png")) });
+  const tray = new Tray(trayImage);
   tray.setToolTip("Works");
   tray.on("click", () => showWindow());
   state.tray = tray;
@@ -439,6 +470,28 @@ function setTheme(choice) {
   return theme;
 }
 
+/** Menu aplikasi (14.4-a): perintah khusus dikirim ke UI (`desktop:command`); jendela yang tersembunyi di tray ditampilkan dulu. */
+function buildAppMenu() {
+  const sendCommand = (command) => {
+    const window = state.window ?? createWindow();
+    if (!window.isVisible()) window.show();
+    if (window.isMinimized()) window.restore();
+    window.focus();
+    window.webContents.send("desktop:command", command);
+  };
+  Menu.setApplicationMenu(
+    Menu.buildFromTemplate(
+      appMenuTemplate({
+        isPackaged: app.isPackaged,
+        send: sendCommand,
+        onClose: () => state.window?.close(),
+        onAbout: () => void dialog.showMessageBox(state.window ?? undefined, { type: "info", noLink: true, title: "About Works", message: "Works", detail: `Version ${app.getVersion()}`, buttons: ["OK"] }),
+        onCheckUpdates: app.isPackaged ? () => void state.updates?.check({ manual: true }) : undefined,
+      }),
+    ),
+  );
+}
+
 function registerIpc() {
   ipcMain.on("works:connection", (event) => {
     event.returnValue = isTrustedUrl(event.senderFrame?.url ?? "") ? state.connection : { apiBase: "", token: "", version: "", platform: "" };
@@ -460,6 +513,9 @@ function registerIpc() {
 }
 
 function configureSession() {
+  session.defaultSession.setSpellCheckerLanguages([...SPELLCHECK_LANGUAGES]);
+  // Tanpa unduhan kamus Hunspell dari CDN Google: ejaan memakai kamus OS; bila tidak tersedia, tidak ada saran (tidak ada permintaan keluar).
+  session.defaultSession.setSpellCheckerDictionaryDownloadURL("app://works/dictionaries/");
   const allowed = new Set(["media", "notifications", "clipboard-sanitized-write", "fullscreen"]);
   session.defaultSession.setPermissionRequestHandler((contents, permission, callback, details) => callback(allowed.has(permission) && isTrustedUrl(details.requestingUrl ?? contents.getURL())));
   session.defaultSession.setPermissionCheckHandler((contents, permission, origin) => allowed.has(permission) && isTrustedUrl(origin.endsWith("/") ? origin : `${origin}/`));
@@ -500,6 +556,7 @@ if (!app.requestSingleInstanceLock()) {
     registerIpc();
     configureSession();
     buildTray();
+    buildAppMenu();
     applyAutostart();
     const window = createWindow();
     window.loadURL(SPLASH("Starting Works…", "Starting the local agent. This can take a few seconds."));

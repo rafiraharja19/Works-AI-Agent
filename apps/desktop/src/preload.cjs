@@ -21,5 +21,11 @@ contextBridge.exposeInMainWorld("works", {
     openFolder: (which) => ipcRenderer.invoke("desktop:open-folder", which),
     restartBackend: () => ipcRenderer.invoke("desktop:restart-backend"),
     checkUpdates: () => ipcRenderer.invoke("desktop:check-updates"),
+    // Perintah dari menu aplikasi (new-chat, settings, toggle-sidebar); mengembalikan fungsi untuk berhenti mendengarkan.
+    onCommand: (listener) => {
+      const handler = (_event, command) => listener(command);
+      ipcRenderer.on("desktop:command", handler);
+      return () => ipcRenderer.removeListener("desktop:command", handler);
+    },
   },
 });
