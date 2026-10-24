@@ -70,7 +70,7 @@ export function stringLiterals(source: string): { text: string; line: number }[]
 }
 
 /** Pemindai ini bukan parser: regex literal yang mengandung kutip memicu literal "palsu" yang panjang atau berisi kode. */
-const looksLikeCode = (text: string) => text.length > 200 || /=>|\bfunction\b|\bconst\b|[;{}]\s*\n|\n\s*\* /.test(text); // pola terakhir: sisa blok komentar
+const looksLikeCode = (text: string) => /=>|\bfunction\b|\bconst\b|[;{}]\s*\n|\n\s*\* /.test(text); // pola terakhir: sisa blok komentar
 
 describe("14.5-d: teks UI berbahasa Inggris", () => {
   it("tidak ada literal string berkata Indonesia di apps/ui/src", () => {

@@ -57,7 +57,7 @@ describe("14.5-a: kontrol punya nama aksesibel", () => {
 
 describe("14.5-a: cincin fokus", () => {
   it("pembungkus composer menampilkan cincin saat isiannya fokus (:focus-within)", () => {
-    expect(read("styles.css")).toMatch(/\.composer-shell:focus-within\s*\{[^}]*box-shadow:[^}]*var\(--accent\)/);
+    expect(read("styles.css")).toMatch(/\.composer-shell:has\(\.composer-input:focus-within\)\s*\{[^}]*box-shadow:[^}]*var\(--accent\)/);
     expect(read("components/chat-composer.tsx")).toContain("composer-shell");
   });
 

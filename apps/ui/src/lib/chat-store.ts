@@ -1253,7 +1253,7 @@ const PREFERENCE_TOAST_LABELS = {
   saved: "Preference saved",
   undo: "Undo",
   undone: "Preferensi dikembalikan",
-  undoFailed: "Can't undo: the preference has changed since",
+  undoFailed: "Can't undo: the preference has changed",
 };
 
 const TOKEN_REVEAL_DELAY_MS = 30;

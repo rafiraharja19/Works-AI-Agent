@@ -833,8 +833,8 @@ svg.lucide {
 
 /* Composer: isian tanpa border/outline/shadow di kondisi apa pun (fokus,
  * klik, keyboard, autofill). Indikator fokus dipindah ke pembungkus (.composer-shell):
- * cincin aksen muncul selama isian atau kontrol di dalamnya fokus. */
-.composer-shell:focus-within {
+ * cincin aksen muncul selama kolom ketiknya fokus (bukan saat tombol di dalamnya diklik). */
+.composer-shell:has(.composer-input:focus-within) {
   box-shadow: 0 0 0 2px var(--accent);
 }
 

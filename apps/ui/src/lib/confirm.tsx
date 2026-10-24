@@ -10,7 +10,7 @@ let open: ((request: Request) => void) | null = null;
 /** Pengganti `window.confirm`: dialog aplikasi yang konsisten dan bisa diuji. Tanpa `<ConfirmHost />` (mis. di test) jatuh ke `window.confirm`. */
 export function confirmAction(message: string, options: ConfirmOptions): Promise<boolean> {
   const destructive = options.destructive ?? false;
-  if (!open) return Promise.resolve(typeof window !== "undefined" && typeof window.confirm === "function" ? window.confirm(message) : false);
+  if (!open) return Promise.resolve(typeof window !== "undefined" && typeof window.confirm === "function" ? window.confirm(`${options.title}\n\n${message}`) : false);
   return new Promise<boolean>((resolve) => {
     open?.({
       message,
