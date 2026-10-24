@@ -21,6 +21,8 @@ from typing import Any, Optional
 
 import approval_policy
 import process_manager
+import secret_store
+from secret_redaction import redact_values
 import smart_approval
 import executor as executor_module
 import run_context
@@ -169,6 +171,7 @@ RUN_SHELL = FunctionDeclaration(
             "command": {"type": "STRING", "description": "Perintah yang dijalankan."},
             "cwd": {"type": "STRING", "description": "Folder kerja (absolut)."},
             "timeout_seconds": {"type": "NUMBER", "description": "Batas waktu (default 60, maks 600)."},
+            "secrets": {"type": "ARRAY", "items": {"type": "STRING"}, "description": "Rahasia GUI yang disuntikkan sebagai variabel lingkungan, mis. [\"secret:github_token\"] -> $GITHUB_TOKEN (maks 8). Nilainya tidak pernah terlihat olehmu dan disensor dari keluaran; selalu butuh kartu persetujuan."},
             "background": {"type": "BOOLEAN", "description": "true = jalankan di latar (server dev, watcher, build panjang) dan segera kembali dengan process_id; kelola dengan process_manage. Maks 4 bersamaan."},
         },
         "required": ["command", "cwd"],
@@ -407,6 +410,49 @@ def _prepare_write(args: dict) -> dict:
     return request_approval("write_file", {"path": str(path), "content": content, "overwrite": overwrite}, f"Tulis file {path} ({len(content)} karakter)", _preview(content))
 
 
+MAX_SECRET_REFS = 8
+MIN_SECRET_CHARS = 4
+_SECRET_REF = re.compile(r"^secret:([a-z][a-z0-9_]{0,63})$")
+
+
+def _secret_env_name(ref: str) -> str:
+    return ref.split(":", 1)[1].upper()
+
+
+def _reserved_env_name(name: str) -> bool:
+    return name in {item.upper() for item in executor_module.SAFE_ENV_NAMES} or name.startswith(("LD_", "DYLD_", "PYTHON", "NODE_", "COMSPEC", "SYSTEM"))
+
+
+def _check_secret_refs(refs: Any) -> Any:
+    """Validasi bentuk dan keberadaan referensi; mengembalikan list ref yang sah atau dict galat. Nilai tidak disimpan di sini."""
+    if not isinstance(refs, list) or len(refs) > MAX_SECRET_REFS or not all(isinstance(ref, str) and _SECRET_REF.match(ref) for ref in refs):
+        return _error("invalid_arguments", f'secrets must be a list of at most {MAX_SECRET_REFS} references like "secret:name".')
+    for ref in refs:
+        if _reserved_env_name(_secret_env_name(ref)):
+            return _error("secret_name_reserved", f"{ref} would replace a system environment variable. Use another name.")
+    values = _secret_values(refs)
+    if "error" in values:
+        return values
+    return list(dict.fromkeys(refs))
+
+
+def _secret_values(refs: list) -> dict:
+    """{ENV_NAME: nilai} atau dict galat. Dipanggil saat eksekusi supaya nilai tidak pernah masuk kartu atau audit."""
+    resolved: dict[str, str] = {}
+    for ref in refs:
+        name = ref.split(":", 1)[1]
+        try:
+            value = secret_store.get(name)
+        except Exception:  # noqa: BLE001
+            value = None
+        if not value:
+            return _error("secret_not_found", f"No saved secret named {name}. Ask the user to add it in Settings.")
+        if len(value) < MIN_SECRET_CHARS:
+            return _error("secret_too_short", f"The secret {name} is too short to be injected safely.")
+        resolved[_secret_env_name(ref)] = value
+    return resolved
+
+
 def _prepare_shell(args: dict) -> dict:
     command = args.get("command")
     if not isinstance(command, str) or not command.strip():
@@ -416,10 +462,19 @@ def _prepare_shell(args: dict) -> dict:
     cwd = resolve_cwd(str(args.get("cwd") or ""))
     timeout = executor_module.clamp_timeout(args.get("timeout_seconds"))
     request = {"command": command, "cwd": str(cwd), "timeout_seconds": timeout}
+    preview = command[:PREVIEW_CHARS]
+    refs = args.get("secrets")
+    if refs is not None:
+        checked = _check_secret_refs(refs)
+        if isinstance(checked, dict):
+            return checked
+        if checked:
+            request["secrets"] = checked
+            preview += "\nSecrets (env): " + ", ".join(_secret_env_name(ref) for ref in checked)
     background = args.get("background") is True
     if background:
         request["background"] = True
-    return request_approval("run_shell", request, f"Jalankan di {cwd}" + (" (di latar)" if background else ""), command[:PREVIEW_CHARS])
+    return request_approval("run_shell", request, f"Jalankan di {cwd}" + (" (di latar)" if background else ""), preview)
 
 
 def _preview(text: str) -> str:
@@ -446,6 +501,8 @@ def request_approval(tool: str, args: dict, summary: str, preview: str, diff: Op
         return _error("denied_by_policy", decision.reason)
     assert decision.action == ACTION_ASK
     verdict = approval_policy.evaluate(tool, args, context.conversation_id)
+    if args.get("secrets") and verdict.kind in ("allow", "session"):  # rahasia selalu lewat kartu; blocklist dan aturan tolak tetap menang
+        verdict = approval_policy.Verdict("ask")
     if verdict.kind == "block":  # blocklist keras: menang atas aturan izinkan dan tidak bisa dimatikan
         audit_event(tool, "blocked", f"blocklist keras: {verdict.reason}", {"channel": context.channel})
         return _error("blocked_by_policy", f"Diblokir permanen oleh kebijakan keamanan: {verdict.reason}. Perintah ini tidak akan dijalankan dengan persetujuan apa pun.")
@@ -456,7 +513,7 @@ def request_approval(tool: str, args: dict, summary: str, preview: str, diff: Op
         # audit_log.actor hanya menerima agent/user/system: sumber persetujuan otomatis (rule/session) dicatat di detail.
         audit_event(tool, "approved", summary, {"source": "rule" if verdict.kind == "allow" else "session", "via": verdict.reason, **({"rule_id": verdict.rule_id} if verdict.rule_id else {})}, actor="system")
         return _execute_approved(tool, args)
-    if approval_policy.get_settings()["smart_approval"]:  # mati bawaan; hanya risiko rendah yang lolos tanpa kartu
+    if approval_policy.get_settings()["smart_approval"] and not args.get("secrets"):  # mati bawaan; hanya risiko rendah yang lolos tanpa kartu
         passed, why = smart_approval.allows(tool, args, summary)
         if passed:
             audit_event(tool, "approved", summary, {"source": "smart", "via": why}, actor="system")
@@ -547,7 +604,7 @@ def run_approval(approval: dict[str, Any], approved: bool, *, remember_for_sessi
         audit_event(tool, "denied", "ditolak: timeout, kartu persetujuan kedaluwarsa", None, actor="system")
         return _error("approval_expired", "Kartu persetujuan sudah kedaluwarsa sehingga tindakan tidak dijalankan. Minta lagi bila masih diperlukan.")
     audit_event(tool, "approved", approval.get("summary", ""), None, actor="user")
-    if remember_for_session and approval_policy.restrictions(tool, args) is None:
+    if remember_for_session and not args.get("secrets") and approval_policy.restrictions(tool, args) is None:
         approval_policy.remember_session(tool, args, run_context.current().conversation_id)
     return _execute_approved(tool, args)
 
@@ -816,25 +873,32 @@ def _do_shell(args: dict) -> dict:
     command = str(args.get("command") or "")
     if (blocked := _checkpoint("run_shell", shell_target_files(command, Path(cwd)))) is not None:
         return blocked
+    env: dict[str, str] = {}
+    if args.get("secrets"):
+        env = _secret_values(args["secrets"])
+        if "error" in env:
+            audit_event("run_shell", "failed", "rahasia tidak tersedia")
+            return env
     if args.get("background") is True:
-        return _start_background(command, Path(cwd))
+        return _start_background(command, Path(cwd), env)
     try:
-        result = executor_module.get_executor().run(command, Path(cwd), timeout=args.get("timeout_seconds"))
+        result = executor_module.get_executor().run(command, Path(cwd), timeout=args.get("timeout_seconds"), env=env or None)
     except executor_module.ExecutorError as exc:
         audit_event("run_shell", "failed", "executor tidak tersedia", {"reason": str(exc)[:200]})
         return _error("executor_unavailable", f"Executor tidak tersedia: {exc}")
+    secret_list = list(env.values())
     audit_event("run_shell", "executed" if result.ok else "failed", f"exit={result.exit_code}", {"backend": result.backend, "timed_out": result.timed_out})
     return untrusted.mark(
-        {"exit_code": result.exit_code, "stdout": result.stdout, "stderr": result.stderr, "timed_out": result.timed_out, "truncated": result.truncated, "backend": result.backend},
+        {"exit_code": result.exit_code, "stdout": redact_values(result.stdout, secret_list), "stderr": redact_values(result.stderr, secret_list), "timed_out": result.timed_out, "truncated": result.truncated, "backend": result.backend},
         f"shell:{cwd}",
     )
 
 
-def _start_background(command: str, cwd: Path) -> dict:
+def _start_background(command: str, cwd: Path, env: Optional[dict[str, str]] = None) -> dict:
     if executor_module.get_executor().name != "host":
         return _error("background_unsupported", "Background processes need the host executor (WORKS_EXEC_BACKEND=host).")
     try:
-        info = process_manager.start(command, cwd)
+        info = process_manager.start(command, cwd, env or None)
     except process_manager.TooManyProcesses as exc:
         audit_event("run_shell", "failed", "terlalu banyak proses latar")
         return _error("too_many_processes", str(exc))

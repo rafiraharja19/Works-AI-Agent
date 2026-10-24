@@ -97,6 +97,7 @@ class ProcInfo:
     done: threading.Event = field(default_factory=threading.Event)
     guard: threading.Lock = field(default_factory=threading.Lock)
     job: Any = None
+    secret_values: list = field(default_factory=list)  # nilai yang harus disensor dari keluaran
 
     def view(self) -> dict[str, Any]:
         return {"id": self.id, "command": self.command[:200], "cwd": self.cwd, "status": self.status, "exit_code": self.exit_code, "started_at": self.started_at, "finished_at": self.finished_at}
@@ -151,7 +152,7 @@ def _running() -> int:
     return sum(1 for item in _processes.values() if item.status == "running")
 
 
-def start(command: str, cwd: Path) -> ProcInfo:
+def start(command: str, cwd: Path, env: Optional[dict[str, str]] = None) -> ProcInfo:
     """Mulai proses latar. ``TooManyProcesses`` bila sudah 4 berjalan; ``OSError`` bila gagal dimulai."""
     with _lock:
         if _running() >= MAX_CONCURRENT:
@@ -160,13 +161,13 @@ def start(command: str, cwd: Path) -> ProcInfo:
         process = subprocess.Popen(
             executor_module._shell_argv(command),
             cwd=str(cwd),
-            env=executor_module.minimal_env(),
+            env=executor_module.minimal_env(env),
             stdin=subprocess.DEVNULL,
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
             creationflags=flags,
         )
-        info = ProcInfo(id=f"p{next(_counter)}", command=command, cwd=str(cwd), process=process, job=_make_job(process))
+        info = ProcInfo(id=f"p{next(_counter)}", command=command, cwd=str(cwd), process=process, job=_make_job(process), secret_values=list((env or {}).values()))
         _processes[info.id] = info
     threading.Thread(target=_pump, args=(info,), name=f"process-{info.id}", daemon=True).start()
     return info
@@ -184,7 +185,9 @@ def output(info: ProcInfo, max_chars: int = 65536) -> dict[str, Any]:
     with info.guard:
         data = bytes(info.buffer)
         dropped = info.dropped
-    text = data.decode("utf-8", errors="replace")
+    from secret_redaction import redact_values
+
+    text = redact_values(data.decode("utf-8", errors="replace"), info.secret_values)
     clipped = len(text) > max_chars
     return {"output": text[-max_chars:] if clipped else text, "dropped_bytes": dropped, "view_truncated": clipped}
 

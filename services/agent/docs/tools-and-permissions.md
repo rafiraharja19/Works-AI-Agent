@@ -86,6 +86,12 @@ Urutan keputusan untuk `write_file`, `edit`, `apply_patch`, `run_shell`, dan `mc
 * **Batas waktu kartu**: `timeout_minutes` (bawaan 10, 1-1440, `PUT /api/approval-policy/settings`). Kartu mencatat `asked_at`; jawaban Setujui yang datang lebih lambat dari batas ditolak (`approval_expired`, audit `denied` dengan
   alasan timeout) dan tidak ada yang dijalankan. Kartu lama tanpa `asked_at` tidak kedaluwarsa.
 
+### Rahasia untuk shell (15.1-i)
+* `run_shell` menerima `secrets: ["secret:nama", ...]` (maks 8). Tiap rahasia GUI (`secret_store`) menjadi variabel lingkungan proses bernama `NAMA` (huruf besar); nilainya dibaca baru saat eksekusi, sehingga tidak pernah ada di argumen kartu, audit, atau state jeda. Kartu hanya menampilkan nama variabel.
+* Ditolak tanpa kartu: bentuk salah atau lebih dari 8 (`invalid_arguments`), rahasia tidak ada (`secret_not_found`), nama yang akan menimpa variabel sistem seperti `path`, `home`, `python*`, `ld_*` (`secret_name_reserved`), nilai < 4 karakter karena tidak bisa disensor aman (`secret_too_short`).
+* Nilai disensor (`secret_redaction.redact_values`: mentah, URL-encoded, base64, JSON-escaped) dari stdout, stderr, dan keluaran proses latar; berlaku walau redaksi heuristik dimatikan.
+* Penggunaan `secrets` selalu lewat kartu: aturan izinkan, izin sesi (tidak diingat), dan smart approval dilewati; blocklist dan aturan tolak tetap menang. Docker menerima nilai lewat `--env-file` sementara.
+
 ### Proses latar (15.1-h, `process_manager.py`)
 * `run_shell` menerima `background: true`: lewat kartu persetujuan dan kebijakan yang sama (blocklist, aturan, izin sesi, smart approval), lalu proses dimulai di latar dan hasilnya langsung `{process_id, status: "running"}`. Hanya executor `host` (Docker -> `background_unsupported`).
 * Tool `process_manage` (tingkat baca, hanya untuk proses yang dimulai aplikasi ini): `list`, `status`, `output` (ekor buffer 1 MB; byte lama yang dibuang dihitung di `dropped_bytes`), `wait` (maks 60 dtk), `stop` (dicatat di audit). Keluarannya data tidak tepercaya.

@@ -76,7 +76,7 @@ class Executor(ABC):
     name = "executor"
 
     @abstractmethod
-    def run(self, command: str, cwd: Path, *, timeout: Optional[float] = None, max_output: int = MAX_OUTPUT_BYTES, writable: bool = True) -> ExecResult:
+    def run(self, command: str, cwd: Path, *, timeout: Optional[float] = None, max_output: int = MAX_OUTPUT_BYTES, writable: bool = True, env: Optional[dict[str, str]] = None) -> ExecResult:
         """Jalankan perintah shell di ``cwd``. Tidak pernah melempar karena perintahnya gagal; hanya ``ExecutorError`` bila executor mati."""
 
 
@@ -104,13 +104,13 @@ def _kill_tree(process: subprocess.Popen) -> None:
 class HostExecutor(Executor):
     name = "host"
 
-    def run(self, command: str, cwd: Path, *, timeout: Optional[float] = None, max_output: int = MAX_OUTPUT_BYTES, writable: bool = True) -> ExecResult:
+    def run(self, command: str, cwd: Path, *, timeout: Optional[float] = None, max_output: int = MAX_OUTPUT_BYTES, writable: bool = True, env: Optional[dict[str, str]] = None) -> ExecResult:
         limit = clamp_timeout(timeout)
         try:
             process = subprocess.Popen(
                 _shell_argv(command),
                 cwd=str(cwd),
-                env=minimal_env(),
+                env=minimal_env(env),
                 stdin=subprocess.DEVNULL,
                 stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,
@@ -239,10 +239,11 @@ class DockerExecutor(Executor):
         # Dicari saat dipanggil (bukan diikat saat definisi) supaya tes yang mengganti ``_default_runner`` benar-benar berlaku, dengan atau tanpa daemon.
         return self._injected_runner or _default_runner
 
-    def run(self, command: str, cwd: Path, *, timeout: Optional[float] = None, max_output: int = MAX_OUTPUT_BYTES, writable: bool = True) -> ExecResult:
+    def run(self, command: str, cwd: Path, *, timeout: Optional[float] = None, max_output: int = MAX_OUTPUT_BYTES, writable: bool = True, env: Optional[dict[str, str]] = None) -> ExecResult:
         limit = clamp_timeout(timeout)
         container = f"works-{uuid.uuid4().hex[:12]}"
-        env_file = write_env_file(self.env) if self.env else None
+        merged = {**(self.env or {}), **(env or {})}
+        env_file = write_env_file(merged) if merged else None
         try:
             argv = build_docker_argv(command, cwd, container=container, image=self.image, network=self.network, network_name=self.network_name, env_file=env_file, mounts=self.mounts, writable=writable)
             problems = hardening_problems(argv)
