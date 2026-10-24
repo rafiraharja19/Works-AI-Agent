@@ -48,7 +48,7 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 | `permissions.py` | Kebijakan izin tool (Fase 4): tingkat `read`/`write`/`exec`, keputusan per kanal, `resolve_path` terbatas pada folder yang diizinkan | [tools-and-permissions.md](tools-and-permissions.md) |
 | `executor.py` | `Executor`: `HostExecutor` (timeout, batas keluaran, env minimal) dan `DockerExecutor` (kontainer dikeraskan, argv diperiksa `hardening_problems`) | [tools-and-permissions.md](tools-and-permissions.md) |
 | `store/audit.py` | `audit_log` append-only dan `allowed_folders` | [tools-and-permissions.md](tools-and-permissions.md) |
-| `tools_local.py` | Tool lokal `list_dir`/`read_file` (otomatis), `write_file`/`run_shell` (lewat persetujuan); `run_approval` mengeksekusi setelah disetujui; semua keputusan masuk `audit_log` | [tools-and-permissions.md](tools-and-permissions.md) |
+| `tools_local.py` | Tool lokal `list_dir`/`read_file`/`search_files` (otomatis), `write_file`/`run_shell` (lewat persetujuan); `run_approval` mengeksekusi setelah disetujui; semua keputusan masuk `audit_log` | [tools-and-permissions.md](tools-and-permissions.md) |
 | `untrusted.py` | `mark()`: menandai hasil tool bermuatan luar sebagai data tidak tepercaya | [tools-and-permissions.md](tools-and-permissions.md) |
 | `run_context.py` | `RunContext` (kanal, id tugas, percakapan) pada ContextVar, diisi Run Manager, dibaca tool/audit | [run-manager.md](run-manager.md) |
 | `mcp_oauth.py` | OAuth server MCP jarak jauh: penyimpanan token terenkripsi (`secret_store`), alur masuk (browser sistem + callback ber-`state`), penyedia SDK dengan refresh senyap | [tools-and-permissions.md](tools-and-permissions.md) |
@@ -65,6 +65,9 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 | `routers/backups.py` | `/api/backups*`: backup database ke folder tetap | [api-endpoints.md](api-endpoints.md) |
 | `api_errors.py` | Bentuk galat API seragam `{code, message}` (`api_error`, `detail_message`) dan handler global yang membungkus `HTTPException` bertipe teks | [api-endpoints.md](api-endpoints.md) |
 | `routers/budget.py` | `/api/settings/budget`: anggaran token per tugas | [api-endpoints.md](api-endpoints.md) |
+| `routers/approvals.py` | `/api/approval-policy`, `/api/approval-rules`, `/api/approval-session`: aturan regex izinkan/tolak, batas waktu kartu, blocklist (hanya-baca), izin sesi (15.1-f) | [api-endpoints.md](api-endpoints.md) |
+| `routers/shell_output.py` | `/api/shell-output/{output_id}`: membuka output shell utuh yang diringkas (15.1-j) | [api-endpoints.md](api-endpoints.md) |
+| `routers/checkpoints.py` | `/api/checkpoints`: daftar giliran yang mengubah berkas, diff pemulihan, dan restore (15.1-e) | [api-endpoints.md](api-endpoints.md) |
 | `routers/retention.py` | `/api/settings/retention` dan `/api/maintenance/prune`: batas retensi data dan pembersihan manual | [api-endpoints.md](api-endpoints.md) |
 | `routers/inbox.py` | `GET /api/inbox` (antrean persetujuan terpusat) dan `GET /api/setup/status` (kesiapan onboarding) | [api-endpoints.md](api-endpoints.md) |
 | `routers/remote.py` | `/api/remote*`: pengaturan akses jarak jauh, kode pairing perangkat, daftar/cabut perangkat (hanya listener desktop) | [remote.md](remote.md) |
@@ -115,6 +118,7 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 | `secret_store.py` | Rahasia/API key dari GUI: Fernet, master key di Windows Credential Manager, GUI menang atas `.env`, tanpa nilai di API/audit/backup | [secrets.md](secrets.md) |
 | `routers/secrets.py` | API status/isi/hapus/uji rahasia | [api-endpoints.md](api-endpoints.md) |
 | `store/maintenance.py` | Backup konsisten `VACUUM INTO` dan penyapu blob yatim di `files/` (jalan sekali saat start, dengan masa tenggang) | [database.md](database.md) |
+| `store/checkpoints.py` | Checkpoint berkas tanpa git (15.1-d): `snapshot` menyalin berkas target ke blob ber-hash sebelum `write_file`/`edit`/`apply_patch`/`run_shell`; `prune` (30 hari atau 2 GB) | [tools-and-permissions.md](tools-and-permissions.md) |
 | `store/retention.py` | Retensi otomatis: pangkas tabel log/riwayat menurut umur (audit_log lewat pencopotan pemicu dalam satu transaksi), backup lama, berkas sementara `works-*`; dijalankan saat start dan harian | [database.md](database.md) |
 | `store/bundle.py` | Backup lengkap ZIP (`works.db` + `files/`, tanpa kompresi) dan pemulihannya; nama entri ZIP divalidasi | [database.md](database.md) |
 | `providers/base.py` | Antarmuka `ProviderAdapter` (`stream`, `generate`), `TurnRequest`, `Delta`, `GenerateResult`, mode tool (`auto`/`none`/`any`) | [providers.md](providers.md) |
@@ -128,6 +132,11 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 | `providers/anthropic.py` | `AnthropicAdapter` (Messages API): streaming SSE, tool use, keluaran terstruktur lewat tool paksa | [providers.md](providers.md) |
 | `conversation_status.py` | Lampu status sidebar (idle/generating/awaiting/unread) + penyapu status basi | [conversation.md](conversation.md) |
 | `pending_tool_calls.py` | Discovery scoped/whitelist questions + validasi parent/path/leaf (282-FE2); wrapper RPC R02 untuk replace generation, claim/release berpagar, finalisasi atomik, dan receipt replay `ask_user_question` | [conversation.md](conversation.md), [database.md](database.md) |
+| `rollback.py` | Rollback giliran dari checkpoint (15.1-e): `list_turns`, `diff_for`, `restore` (checkpoint `rollback` agar bisa diurungkan; hanya folder `readwrite` yang masih diizinkan) | [tools-and-permissions.md](tools-and-permissions.md) |
+| `approval_policy.py` | Kebijakan persetujuan (15.1-f): blocklist keras di kode, aturan regex izinkan/tolak, izin sesi, dan batas waktu kartu; urutan keputusan di docstring | [tools-and-permissions.md](tools-and-permissions.md) |
+| `smart_approval.py` | Smart approval (15.1-g): peran `light` menilai risiko; hanya `{"risk":"low"}` persis yang lolos tanpa kartu; mati bawaan | [tools-and-permissions.md](tools-and-permissions.md) |
+| `process_manager.py` | Proses latar (15.1-h): `run_shell background=true` dan tool `process_manage`; maks 4 bersamaan, buffer 1 MB, notifikasi selesai, Job Object di Windows agar berhenti bersih | [tools-and-permissions.md](tools-and-permissions.md) |
+| `shell_output.py` | Ringkas output shell > 8.000 karakter dengan peran `light` (cadangan: kutipan awal + akhir); output utuh disimpan di `files/shell-output/` 30 hari (15.1-j) | [tools-and-permissions.md](tools-and-permissions.md) |
 | `resume_guard.py` | Validasi state jeda sebelum dilanjutkan | [conversation.md](conversation.md) |
 | `ask_user_args.py` | Sanitasi argumen tool `ask_user_question` | [conversation.md](conversation.md) |
 

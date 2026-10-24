@@ -38,22 +38,112 @@ Spike nyata belum bisa dijalankan: Docker Desktop terpasang tetapi daemon (distr
 ## Tool lokal (`tools_local.py`)
 | Tool | Tingkat | Perilaku |
 |---|---|---|
-| `list_dir`, `read_file` | `read` | otomatis; hanya di folder yang diizinkan; hasil ditandai data tidak tepercaya; file biner/besar ditolak |
+| `list_dir`, `read_file` | `read` | otomatis; hanya di folder yang diizinkan; hasil ditandai data tidak tepercaya; file biner atau lebih dari 1 MB ditolak |
+| `search_files` | `read` | otomatis; hanya di folder yang diizinkan; cari menurut nama dan/atau isi (lihat bagian di bawah); hasil ditandai data tidak tepercaya |
 | `write_file` | `write` | tidak langsung dieksekusi: dispatcher mengembalikan penanda `__approval__`; tidak menimpa tanpa `overwrite=true` |
+| `edit` | `write` | ganti teks di file yang sudah ada lewat kartu persetujuan dengan diff (lihat bagian di bawah) |
+| `apply_patch` | `write` | beberapa penggantian di banyak file, satu kartu, atomik |
 | `run_shell` | `exec` | idem; `cwd` harus folder `readwrite`; keluaran ditandai tidak tepercaya; Telegram ditolak kecuali `WORKS_TELEGRAM_EXEC=on` |
+| `process_manage` | `read` | kelola proses latar milik aplikasi (`list`/`status`/`output`/`wait`/`stop`); `run_shell background=true` yang memulainya tetap lewat kartu |
+
+### `read_file`: berhalaman (15.1-a)
+Argumen `offset` (baris pertama, mulai 1) dan `limit` (jumlah baris; bawaan 400, maks 2.000, nilai di luar rentang dijepit, bukan angka -> bawaan). Bila `offset` atau
+`limit` diisi, `content` bernomor baris (`     12<tab>teks`, akhir baris asli dibuang); tanpa keduanya `content` mentah seperti sebelum 15.1-a (hanya membaca 400 baris
+pertama) dan batas karakter bawaan tetap 20.000 (`max_chars`, maks 50.000; panggilan berhalaman memakai 50.000). Hasil memuat `start_line`, `end_line`, `total_lines`,
+`total_chars`, `truncated`, dan `next_offset` (ada bila masih ada isi; bila terpotong di tengah baris oleh batas karakter, menunjuk baris yang sama). `offset` melewati akhir
+berkas -> galat `offset_out_of_range` dengan `total_lines`. Batas 1 MB per berkas tetap.
+
+### `edit` dan `apply_patch` (15.1-c)
+`edit(path, old_text, new_text, replace_all=false)`; `apply_patch(changes=[{path, old_text, new_text, replace_all}, ...])`. Folder harus `readwrite` dan bukan jalur terlindungi; file harus sudah ada,
+UTF-8, bukan biner, dan tidak lebih dari 1 MB; total teks `old_text`+`new_text` paling banyak 200.000 karakter (`MAX_WRITE_CHARS`). Membuat file baru tetap lewat `write_file`.
+* **Pencocokan:** persis dulu; bila tidak ada, lewat normalisasi (Unicode NFC, kutip dan garis lengkung -> lurus, `\r\n`/`\r` -> `\n`, deretan spasi/tab/spasi Unicode -> satu spasi, spasi di ujung baris diabaikan).
+  `old_text` harus cocok tepat satu kali: nol -> `not_found`; lebih dari satu -> `not_unique` dengan `matches` (kecuali `replace_all=true`). Teks pengganti memakai gaya akhir baris file (CRLF tetap CRLF);
+  teks di luar bagian yang cocok tidak disentuh.
+* **Kartu:** diff unified (`difflib`, nama relatif terhadap folder izin, dipotong 50.000 karakter) dikirim sebagai field `diff` pada pertanyaan persetujuan; UI menampilkannya sebagai kartu diff. Teks pertanyaan tetap memuat
+  ringkasan dan cuplikan diff 300 karakter untuk kanal tanpa kartu diff (Telegram). Diff hanya tampilan: saat eksekusi backend **menghitung ulang dari argumen terhadap isi file saat itu**; bila file berubah sejak kartu muncul
+  hasilnya `not_found`/`not_unique` dan tidak ada yang ditulis. Izin jalur diperiksa ulang saat eksekusi.
+* **Atomik:** semua perubahan divalidasi dan dihitung di memori lebih dulu (perubahan pada file yang sama berurutan); galat satu perubahan (`change` = nomornya) membatalkan semuanya. Penulisan lewat berkas sementara lalu
+  `os.replace`; kegagalan menulis membersihkan berkas sementara.
+* **Audit:** `asked` memuat path file saja (bukan `old_text`/`new_text`/`changes`), lalu `approved` dan `executed` (jumlah file dan penggantian).
+
+### Kebijakan persetujuan (15.1-f, `approval_policy.py`)
+Urutan keputusan untuk `write_file`, `edit`, `apply_patch`, `run_shell`, dan `mcp_call`, dari yang paling kuat:
+1. **Kebijakan kanal** (`permissions.decide`): mis. shell di Telegram ditolak kecuali `WORKS_TELEGRAM_EXEC=on`.
+2. **Blocklist keras** (🔒 di kode, tidak bisa dimatikan, menang atas aturan izinkan dan izin sesi): hasilnya `blocked_by_policy`, audit `blocked`, tidak ada kartu. Diperiksa lagi saat eksekusi kartu yang sudah disetujui.
+3. **Aturan tolak** (tabel `approval_rules`): `denied_by_rule` (dengan `rule_id`), audit `blocked`. Menang atas aturan izinkan dan izin sesi.
+4. **Aturan izinkan** atau **izin sesi**: jalan tanpa kartu; audit `approved` (aktor `system`, `detail.source` = `rule` atau `session`) lalu `executed`.
+5. **Smart approval** (15.1-g, `smart_approval.py`, mati bawaan; `smart_approval` di `PUT /api/approval-policy/settings`): hanya untuk `run_shell`, `write_file`, `edit`, `apply_patch`. Perintah dengan kata kerja berisiko (`rm`, `del`, `curl`, `git push`, `sudo`, `npm install`, dst.) langsung ke kartu; selain itu model peran `light` menerima tindakan sebagai data tak tepercaya dan harus menjawab persis `{"risk":"low"}`. Jawaban lain, galat, atau tidak ada model `light` = kartu. Lolos = audit `approved` (aktor `system`, `detail.source` = `smart`). Tidak pernah melonggarkan blocklist atau aturan tolak, dan `mcp_call` tidak pernah otomatis.
+6. Selain itu **kartu persetujuan** dengan tiga pilihan: Setujui, Setujui sesi ini, Tolak.
+
+* **Blocklist keras** (`approval_policy.hard_block`; daftar hanya-baca di `GET /api/approval-policy`). Perintah dipecah menjadi segmen (pemisah `; | & newline` di luar kutip), awalan seperti `sudo` dilewati, dan pembungkus
+  `powershell -Command`, `cmd /c`, `sh -c` diperiksa isinya. Yang diblokir: hapus rekursif (`rm -r`, `del`/`rd` dengan `/s`, `Remove-Item -Recurse`) pada akar drive, `/`, `~`, `$HOME`, `%USERPROFILE%`, atau folder sistem
+  (`C:\Windows`, `Users`, `Program Files`, `ProgramData`); `format X:`; `mkfs*`; `dd of=/dev/...`; `diskpart`; `cipher /w`; `vssadmin delete shadows`; `bcdedit /delete`; `reg delete HKLM...`; fork bomb;
+  `shutdown`, `Restart-Computer`, `Stop-Computer`, `reboot`, `poweroff`, `halt`. Pencocokan hanya pada posisi perintah, jadi teks seperti `echo format C:` atau `git format-patch` tidak ikut terblokir.
+* **Aturan regex** (`approval_rules`; pane Settings > Approvals & safety): `tool` = `run_shell` (dicocokkan ke perintah), `file` (path tiap berkas; aturan izinkan butuh SEMUA path cocok, aturan tolak cukup SATU),
+  atau `mcp_call` (`server:tool`). Pola dicari (`re.search`) tanpa membedakan huruf besar/kecil, maks 300 karakter, divalidasi saat dibuat. Hanya pengguna yang bisa mengubah aturan (agent tidak punya tool untuk itu).
+* **Izin sesi** ("Setujui sesi ini", disimpan di memori proses, hilang saat aplikasi ditutup atau lewat `DELETE /api/approval-session`): per percakapan. Tool berkas (`write_file`/`edit`/`apply_patch`) satu keluarga;
+  `run_shell` = folder kerja dan perintah yang sama persis; `mcp_call` = `server:tool`. Tidak pernah melewati blocklist atau aturan tolak.
+* **Batas waktu kartu**: `timeout_minutes` (bawaan 10, 1-1440, `PUT /api/approval-policy/settings`). Kartu mencatat `asked_at`; jawaban Setujui yang datang lebih lambat dari batas ditolak (`approval_expired`, audit `denied` dengan
+  alasan timeout) dan tidak ada yang dijalankan. Kartu lama tanpa `asked_at` tidak kedaluwarsa.
+
+### Output shell panjang (15.1-j, `shell_output.py`)
+* Bila stdout + stderr `run_shell` lebih dari 8.000 karakter (PLAN 3.4), hasil ke model berisi `summarized: true`, `summary` (model peran `light`, output diperlakukan sebagai data tak tepercaya; cadangan bila tanpa model atau gagal: 2.000 karakter awal + 2.000 akhir), `output_id`, `full_output_chars`, dan `exit_code`; `stdout`/`stderr` tidak ikut.
+* Salinan utuh (sudah disensor rahasianya, lihat 15.1-i) disimpan di `files/shell-output/<id>.txt` dan dibuang setelah 30 hari. Dibuka lewat tool `read_shell_output` (tingkat baca, maks 20.000 karakter per panggilan, lanjutkan dari `next_offset`) atau `GET /api/shell-output/{output_id}`. Audit `run_shell` mencatat `summarized`.
+* Gagal menyimpan = output dikembalikan apa adanya (tidak kehilangan data). Output proses latar tidak diringkas (punya `process_manage output`).
+
+
+### Rahasia untuk shell (15.1-i)
+* `run_shell` menerima `secrets: ["secret:nama", ...]` (maks 8). Tiap rahasia GUI (`secret_store`) menjadi variabel lingkungan proses bernama `NAMA` (huruf besar); nilainya dibaca baru saat eksekusi, sehingga tidak pernah ada di argumen kartu, audit, atau state jeda. Kartu hanya menampilkan nama variabel.
+* Ditolak tanpa kartu: bentuk salah atau lebih dari 8 (`invalid_arguments`), rahasia tidak ada (`secret_not_found`), nama yang akan menimpa variabel sistem seperti `path`, `home`, `python*`, `ld_*` (`secret_name_reserved`), nilai < 4 karakter karena tidak bisa disensor aman (`secret_too_short`).
+* Nilai disensor (`secret_redaction.redact_values`: mentah, URL-encoded, base64, JSON-escaped) dari stdout, stderr, dan keluaran proses latar; berlaku walau redaksi heuristik dimatikan.
+* Penggunaan `secrets` selalu lewat kartu: aturan izinkan, izin sesi (tidak diingat), dan smart approval dilewati; blocklist dan aturan tolak tetap menang. Docker menerima nilai lewat `--env-file` sementara.
+
+### Proses latar (15.1-h, `process_manager.py`)
+* `run_shell` menerima `background: true`: lewat kartu persetujuan dan kebijakan yang sama (blocklist, aturan, izin sesi, smart approval), lalu proses dimulai di latar dan hasilnya langsung `{process_id, status: "running"}`. Hanya executor `host` (Docker -> `background_unsupported`).
+* Tool `process_manage` (tingkat baca, hanya untuk proses yang dimulai aplikasi ini): `list`, `status`, `output` (ekor buffer 1 MB; byte lama yang dibuang dihitung di `dropped_bytes`), `wait` (maks 60 dtk), `stop` (dicatat di audit). Keluarannya data tidak tepercaya.
+* Batas PLAN 3.4: maks 4 proses berjalan bersamaan (`too_many_processes`), buffer 1 MB per proses. Stderr digabung ke stdout.
+* Proses yang selesai sendiri membuat notifikasi `completed`/`failed` (kanal `history` dan `desktop`). `stop` dan penutupan aplikasi (`stop_all` di shutdown) menghentikan seluruh pohon proses; di Windows lewat Job Object `KILL_ON_JOB_CLOSE` supaya keturunan yang lahir terlambat ikut mati.
+
+### Checkpoint berkas (15.1-d)
+Sebelum `write_file`, `edit`, `apply_patch`, dan `run_shell` benar-benar dieksekusi (setelah pengguna menyetujui, setelah izin jalur diperiksa ulang), berkas target disalin ke
+`files/checkpoints/<2 hex>/<sha256>` dan satu baris `checkpoints` per berkas dicatat (`tool`, `path`, `existed`, `blob_hash`, `size`, `conversation_id`, `task_id`, `channel`). Berkas dengan isi sama berbagi satu blob.
+* **Target:** `write_file` = berkas tujuan (`existed` = 0 bila belum ada, agar rollback dapat menghapusnya); `edit`/`apply_patch` = tiap berkas yang isinya berubah; `run_shell` = berkas yang SUDAH ADA dan disebut
+  dalam perintah (token relatif terhadap `cwd` atau absolut) di dalam folder izin mana pun. Itu tebakan terbaik: shell dapat mengubah berkas yang tidak disebutnya dan berkas baru yang dibuatnya tidak dicatat,
+  jadi efek shell tidak dijanjikan dapat dibatalkan seluruhnya (label di UI rollback, 15.1-e). Berkas di luar folder izin tidak pernah disalin.
+* **Gagal = batal:** bila checkpoint tidak bisa dibuat (disk penuh, izin, DB) tindakan dibatalkan dengan galat `checkpoint_failed`, audit `failed`, dan berkas tidak diubah.
+* **Retensi (PLAN 3.4):** 30 hari atau total blob 2 GB, yang lebih dulu (baris tertua dihapus lebih dulu). Dijalankan oleh `store.retention.run_all` (saat aplikasi mulai, tiap hari, dan `POST /api/maintenance/prune`),
+  hasilnya di kunci `checkpoints` (`rows`, `blobs`). Blob tanpa baris dihapus; blob yang baru dibuat (< 10 menit) dibiarkan agar tidak bersaing dengan snapshot yang sedang berjalan. Berkas lebih besar dari 2 GB
+  dicatat tanpa salinan (`blob_hash` kosong). Nilai 30 hari dan 2 GB tetap (belum ada pengaturan di Settings).
+* Checkpoint tidak ikut backup database (blob ada di `files/`).
+
+### Rollback giliran (15.1-e, `rollback.py`, `routers/checkpoints.py`)
+Giliran = satu `task_id`; berkas yang diubah beberapa kali dalam satu giliran dipulihkan ke checkpoint PALING AWAL. `restore` memeriksa ulang izin (folder `readwrite` yang masih diizinkan, bukan jalur
+terlindungi), menyimpan keadaan sekarang sebagai checkpoint `tool = "rollback"` (satu `task_id` `rollback:<acak>` per permintaan, jadi rollback tampil sebagai giliran sendiri dan bisa diurungkan), lalu menulis
+blob lewat berkas sementara + `os.replace` (berkas yang `existed = 0` dihapus). Berkas yang dilewati dilaporkan dengan alasan: `folder_not_allowed`, `no_copy` (lebih besar dari kuota), `blob_missing` (dipangkas
+retensi), `checkpoint_failed`, `not_a_file`, `write_failed`, `not_found`. Setiap pemulihan dicatat di `audit_log` (`tool` = `rollback`, aktor `user`). Efek `run_shell` yang tidak dicatat (berkas tidak disebut
+dalam perintah, atau di luar folder izin) tidak dapat dipulihkan.
+
+### `search_files` (15.1-b)
+Argumen: `path` (folder awal, wajib, harus di folder izin dengan akses baca), `query` (teks, tanpa membedakan huruf besar/kecil; literal, bukan regex), `name` (pola nama berkas
+glob, mis. `*.py`, menyaring berkas yang diperiksa) dan `in` (`both` bawaan, `names`, atau `content`). Minimal `query` atau `name` harus diisi; `name` tanpa `query` = daftar berkas yang
+cocok. Hasil: `results` berisi `{path, match: "name"}` atau `{path, match: "content", line, text}` (teks baris dipotong 200 karakter), `truncated`, `scanned_files`, `skipped_large`.
+Batas (PLAN 3.4): paling banyak 200 hasil (pencarian berhenti begitu penuh dan `truncated` = true; `skipped_large` hanya menghitung berkas yang sempat dikunjungi), berkas lebih dari
+1 MB dan berkas biner tidak dipindai. Folder `.git`, `node_modules`, `__pycache__`, `.venv`, `venv` dilewati; pintasan (symlink) berkas yang menunjuk ke luar folder izin tidak
+diikuti, dan pintasan folder tidak ditelusuri. Jalur di luar folder izin ditolak (`permission_denied`) dan dicatat `blocked` di `audit_log`. Audit `allowed` hanya memuat jumlah hasil,
+jumlah berkas dipindai, dan panjang query (bukan teks query atau isi berkas).
 
 Tool ditawarkan ke model hanya bila minimal satu folder sudah diizinkan dan percakapan bukan incognito/side chat.
 
 ### Alur persetujuan (memakai ulang jeda `ask_user_question`)
 1. Model memanggil `write_file`/`run_shell` -> dispatcher memeriksa jalur dan kebijakan, mencatat `asked`, lalu loop agent berhenti dengan kartu
    `ask_user_question` ("Persetujuan": opsi `Setujui` / `Tolak`). Panggilan lain di giliran yang sama dijawab `deferred`.
-2. State jeda membawa `approval` (`tool`, `args`, `slot`, `results`); `resume_guard` memvalidasinya (tool hanya `write_file`/`run_shell`, slot kosong).
+2. State jeda membawa `approval` (`tool`, `args`, `slot`, `results`); `resume_guard` memvalidasinya (tool hanya `write_file`/`edit`/`apply_patch`/`run_shell`/`mcp_call`, slot kosong).
 3. Jawaban `Setujui` (tepat itu; teks bebas atau jawaban lain = tolak) -> `run_approval` memeriksa ulang jalur lalu mengeksekusi, mencatat
    `approved` (aktor `user`) dan `executed`/`failed`; hasilnya masuk slot dan model melanjutkan. `Tolak` -> hasil `denied_by_user`.
 4. Kartu ini bisa dijawab dari kanal mana pun lewat `ChannelLayer.pending_approval/answer_approval` (Telegram memakai tombol inline di Fase 10).
 
 ## Data tidak tepercaya (`untrusted.py`)
-Hasil `read_file`, `list_dir`, `run_shell`, dan `web_search` diberi `untrusted_notice` + `source`. Penegakan ada di kode (tool berefek samping selalu
+Hasil `read_file`, `list_dir`, `search_files`, `run_shell`, dan `web_search` diberi `untrusted_notice` + `source`. Penegakan ada di kode (tool berefek samping selalu
 minta persetujuan), bukan di prompt, sehingga instruksi tersembunyi di file/web tidak dapat memicu tindakan tanpa persetujuan.
 
 ## MCP (`mcp_manager.py`, `store/mcp.py`)

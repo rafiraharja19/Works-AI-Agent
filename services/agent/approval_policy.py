@@ -1,0 +1,367 @@
+"""Kebijakan persetujuan tool (Fase 15.1-f): blocklist keras, aturan regex izinkan/tolak, izin sesi, dan batas waktu kartu.
+
+Urutan keputusan untuk tool berefek samping (``tools_local.request_approval``), dari yang paling kuat:
+1. kebijakan kanal (``permissions.decide``: mis. shell di Telegram) -> tolak;
+2. **blocklist keras** (``hard_block``): perintah yang dapat menghancurkan mesin; ada di kode, tidak bisa dimatikan, menang atas segalanya;
+3. aturan **tolak** (``approval_rules``) -> tolak; aturan tolak menang atas aturan izinkan dan izin sesi;
+4. aturan **izinkan** atau izin **sesi** ("Setujui sesi ini") -> jalan tanpa kartu, tetap tercatat di ``audit_log``;
+5. selain itu kartu persetujuan (kedaluwarsa setelah ``timeout_seconds``; jawaban terlambat = tolak).
+Aturan dibuat pengguna lewat API/UI; agent tidak punya tool untuk mengubahnya.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import threading
+from dataclasses import dataclass
+from typing import Any, Optional
+
+from store import db
+
+TOOL_FILE_FAMILY = frozenset({"write_file", "edit", "apply_patch"})
+RULE_TOOLS = ("run_shell", "file", "mcp_call")
+RULE_ACTIONS = ("allow", "deny")
+MAX_PATTERN_CHARS = 300
+MAX_NOTE_CHARS = 200
+MAX_TARGET_CHARS = 2000
+
+SETTING_KEY = "approval_timeout_minutes"
+SMART_KEY = "smart_approval_enabled"
+DEFAULT_TIMEOUT_MINUTES = 10  # PLAN 3.4
+TIMEOUT_BOUNDS = (1, 1440)
+
+
+# --- blocklist keras --------------------------------------------------------------------------------------------------
+
+_WRAPPERS = frozenset({"powershell", "pwsh", "cmd", "sh", "bash", "zsh", "dash"})
+_PREFIXES = frozenset({"sudo", "doas", "nohup", "time", "call", "exec", "command", "env", "start"})
+_INLINE_FLAGS = frozenset({"-c", "-command", "/c", "/k", "-lc"})
+_DELETE_COMMANDS = frozenset({"rm", "del", "erase", "rd", "rmdir", "remove-item", "ri"})
+_RECURSIVE_FLAGS = frozenset({"-r", "-recurse", "/s", "--recursive"})
+_ROOT_TARGET = re.compile(r"^(?:/|/\*|~/?|\$home/?|%userprofile%\\?)$", re.IGNORECASE)
+_WINDOWS_TARGET = re.compile(
+    r"^[a-z]:[\\/]?(?:\*(?:\.\*)?)?$|^[a-z]:[\\/](?:windows(?:[\\/]system32)?|users|program files(?: \(x86\))?|programdata)[\\/]?(?:\*(?:\.\*)?)?$",
+    re.IGNORECASE,
+)
+_FORK_BOMB = re.compile(r":\(\)\s*\{\s*:\s*\|\s*:\s*&\s*\}\s*;\s*:")
+_POWER_COMMANDS = frozenset({"shutdown", "restart-computer", "stop-computer", "reboot", "poweroff", "halt"})
+
+
+def _segments(command: str) -> list[list[str]]:
+    """Pecah perintah menjadi segmen (pemisah ``; | & newline`` di luar kutip) dan tiap segmen menjadi token tanpa kutip."""
+    segments: list[list[str]] = [[]]
+    token: list[str] = []
+    quote = ""
+    in_token = False
+
+    def end_token() -> None:
+        nonlocal in_token
+        if in_token:
+            segments[-1].append("".join(token))
+            token.clear()
+            in_token = False
+
+    for char in command:
+        if quote:
+            if char == quote:
+                quote = ""
+            else:
+                token.append(char)
+        elif char in "\"'":
+            quote = char
+            in_token = True
+        elif char in ";|&\n":
+            end_token()
+            if segments[-1]:
+                segments.append([])
+        elif char.isspace():
+            end_token()
+        else:
+            token.append(char)
+            in_token = True
+    end_token()
+    return [segment for segment in segments if segment]
+
+
+def _program(tokens: list[str]) -> tuple[str, list[str]]:
+    index = 0
+    while index < len(tokens) and tokens[index].lower() in _PREFIXES:
+        index += 1
+    if index >= len(tokens):
+        return "", []
+    name = re.split(r"[\\/]", tokens[index])[-1].lower()
+    name = name[:-4] if name.endswith((".exe", ".com", ".cmd", ".bat")) else name
+    return name, tokens[index + 1 :]
+
+
+def _is_critical(target: str) -> bool:
+    return bool(_ROOT_TARGET.match(target) or _WINDOWS_TARGET.match(target))
+
+
+def _segment_reason(name: str, args: list[str]) -> Optional[str]:
+    lowered = [arg.lower() for arg in args]
+    if name in _DELETE_COMMANDS:
+        recursive = any(arg in _RECURSIVE_FLAGS or (name == "rm" and re.fullmatch(r"-[a-z]*r[a-z]*", arg) is not None) for arg in lowered)
+        if recursive and any(_is_critical(arg) for arg in args):
+            return "delete_root"
+    if name == "format" and any(re.fullmatch(r"[a-z]:\\?", arg, re.IGNORECASE) for arg in args):
+        return "format_drive"
+    if name.startswith("mkfs"):
+        return "make_filesystem"
+    if name == "dd" and any(re.match(r"of=(?:/dev/|\\\\\.\\)", arg, re.IGNORECASE) for arg in args):
+        return "write_device"
+    if name == "diskpart":
+        return "diskpart"
+    if name == "cipher" and any(arg.startswith("/w") for arg in lowered):
+        return "wipe_free_space"
+    if name == "vssadmin" and "delete" in lowered and "shadows" in lowered:
+        return "delete_shadow_copies"
+    if name == "bcdedit" and "/delete" in lowered:
+        return "edit_boot_config"
+    if name == "reg" and "delete" in lowered and any(arg.startswith(("hklm", "hkey_local_machine")) for arg in lowered):
+        return "delete_registry_machine"
+    if name in _POWER_COMMANDS:
+        return "power_off"
+    return None
+
+
+def _scan(command: str, depth: int = 0) -> Optional[str]:
+    for tokens in _segments(command):
+        name, args = _program(tokens)
+        reason = _segment_reason(name, args)
+        if reason:
+            return reason
+        if name in _WRAPPERS and depth < 3:  # powershell -Command "...", cmd /c ..., sh -c '...'
+            for index, arg in enumerate(args):
+                if arg.lower() in _INLINE_FLAGS:
+                    nested = _scan(" ".join(args[index + 1 :]), depth + 1)
+                    if nested:
+                        return nested
+                    break
+    return None
+
+
+BLOCKLIST_DESCRIPTIONS: dict[str, str] = {
+    "delete_root": "Recursive delete of a drive root, the home folder, or a system folder (rm -rf /, del /s C:\\, Remove-Item C:\\ -Recurse)",
+    "format_drive": "Formatting a drive (format C:)",
+    "make_filesystem": "Creating a filesystem on a device (mkfs)",
+    "write_device": "Writing straight to a disk device (dd of=/dev/...)",
+    "diskpart": "Disk partitioning (diskpart)",
+    "wipe_free_space": "Wiping free disk space (cipher /w)",
+    "delete_shadow_copies": "Deleting Windows shadow copies (vssadmin delete shadows)",
+    "edit_boot_config": "Deleting boot configuration entries (bcdedit /delete)",
+    "delete_registry_machine": "Deleting machine registry keys (reg delete HKLM)",
+    "fork_bomb": "Fork bomb",
+    "power_off": "Shutting down or restarting the computer (shutdown, Restart-Computer, Stop-Computer)",
+}
+
+
+def hard_block(command: str) -> Optional[dict[str, str]]:
+    """``{"id", "description"}`` bila perintah masuk blocklist keras; ``None`` bila tidak. Tidak bisa dimatikan dan menang atas aturan izinkan."""
+    if not isinstance(command, str):
+        return None
+    reason = "fork_bomb" if _FORK_BOMB.search(command) else _scan(command)
+    return {"id": reason, "description": BLOCKLIST_DESCRIPTIONS[reason]} if reason else None
+
+
+def blocklist() -> list[dict[str, str]]:
+    return [{"id": key, "description": value} for key, value in BLOCKLIST_DESCRIPTIONS.items()]
+
+
+# --- aturan regex -----------------------------------------------------------------------------------------------------
+
+
+def rule_tool_for(tool: str) -> Optional[str]:
+    if tool == "run_shell":
+        return "run_shell"
+    if tool in TOOL_FILE_FAMILY:
+        return "file"
+    if tool == "mcp_call":
+        return "mcp_call"
+    return None
+
+
+def targets_for(tool: str, args: dict[str, Any]) -> list[str]:
+    """Teks yang dicocokkan aturan: perintah shell, path tiap berkas, atau ``server:tool`` MCP."""
+    if tool == "run_shell":
+        return [str(args.get("command") or "")[:MAX_TARGET_CHARS]]
+    if tool == "write_file" or tool == "edit":
+        return [str(args.get("path") or "")]
+    if tool == "apply_patch":
+        changes = args.get("changes")
+        return sorted({str(change.get("path") or "") for change in changes if isinstance(change, dict)}) if isinstance(changes, list) else []
+    if tool == "mcp_call":
+        return [f"{args.get('server') or ''}:{args.get('tool') or ''}"]
+    return []
+
+
+def _row_to_rule(row: dict[str, Any]) -> dict[str, Any]:
+    return {"id": row["id"], "created_at": row["created_at"], "action": row["action"], "tool": row["tool"], "pattern": row["pattern"], "note": row["note"], "enabled": bool(row["enabled"])}
+
+
+def list_rules() -> list[dict[str, Any]]:
+    return [_row_to_rule(row) for row in db.rows("SELECT * FROM approval_rules ORDER BY id")]
+
+
+def add_rule(action: str, tool: str, pattern: str, note: str = "") -> dict[str, Any]:
+    if action not in RULE_ACTIONS:
+        raise ValueError(f"action must be one of: {', '.join(RULE_ACTIONS)}")
+    if tool not in RULE_TOOLS:
+        raise ValueError(f"tool must be one of: {', '.join(RULE_TOOLS)}")
+    if not isinstance(pattern, str) or not pattern.strip() or len(pattern) > MAX_PATTERN_CHARS:
+        raise ValueError(f"pattern must be 1 to {MAX_PATTERN_CHARS} characters")
+    try:
+        re.compile(pattern)
+    except re.error as exc:
+        raise ValueError(f"invalid regular expression: {exc}") from None
+    if not isinstance(note, str) or len(note) > MAX_NOTE_CHARS:
+        raise ValueError(f"note must be at most {MAX_NOTE_CHARS} characters")
+    cursor = db.execute("INSERT INTO approval_rules (action, tool, pattern, note) VALUES (?, ?, ?, ?)", (action, tool, pattern, note.strip()))
+    return _row_to_rule(db.row("SELECT * FROM approval_rules WHERE id = ?", (cursor.lastrowid,)))
+
+
+def set_enabled(rule_id: int, enabled: bool) -> Optional[dict[str, Any]]:
+    if not db.execute("UPDATE approval_rules SET enabled = ? WHERE id = ?", (1 if enabled else 0, rule_id)).rowcount:
+        return None
+    return _row_to_rule(db.row("SELECT * FROM approval_rules WHERE id = ?", (rule_id,)))
+
+
+def delete_rule(rule_id: int) -> bool:
+    return bool(db.execute("DELETE FROM approval_rules WHERE id = ?", (rule_id,)).rowcount)
+
+
+def _matching(rule: dict[str, Any], target: str) -> bool:
+    try:
+        return re.search(rule["pattern"], target, re.IGNORECASE) is not None
+    except re.error:
+        return False
+
+
+def _enabled_rules(kind: str, action: str) -> list[dict[str, Any]]:
+    return [_row_to_rule(row) for row in db.rows("SELECT * FROM approval_rules WHERE tool = ? AND action = ? AND enabled = 1 ORDER BY id", (kind, action))]
+
+
+# --- izin sesi --------------------------------------------------------------------------------------------------------
+
+_session: dict[str, set[str]] = {}
+_session_lock = threading.Lock()
+
+
+def session_key(tool: str, args: dict[str, Any]) -> str:
+    """Kunci izin sesi: semua tool berkas satu keluarga, shell = perintah dan folder kerja yang sama persis, MCP = ``server:tool``."""
+    if tool in TOOL_FILE_FAMILY:
+        return "files"
+    if tool == "run_shell":
+        return f"shell:{args.get('cwd') or ''}:{str(args.get('command') or '').strip()}"
+    return f"mcp:{args.get('server') or ''}:{args.get('tool') or ''}"
+
+
+def remember_session(tool: str, args: dict[str, Any], conversation_id: Optional[str]) -> None:
+    with _session_lock:
+        _session.setdefault(conversation_id or "", set()).add(session_key(tool, args))
+
+
+def clear_session() -> int:
+    with _session_lock:
+        count = sum(len(keys) for keys in _session.values())
+        _session.clear()
+    return count
+
+
+def session_count() -> int:
+    with _session_lock:
+        return sum(len(keys) for keys in _session.values())
+
+
+def _session_allows(tool: str, args: dict[str, Any], conversation_id: Optional[str]) -> bool:
+    with _session_lock:
+        return session_key(tool, args) in _session.get(conversation_id or "", ())
+
+
+# --- keputusan --------------------------------------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class Verdict:
+    kind: str  # block | deny | allow | session | ask
+    reason: str = ""
+    rule_id: Optional[int] = None
+
+
+def restrictions(tool: str, args: dict[str, Any]) -> Optional[Verdict]:
+    """Hanya larangan (blocklist keras lalu aturan tolak): dipakai juga saat eksekusi kartu yang sudah disetujui."""
+    if tool == "run_shell":
+        blocked = hard_block(str(args.get("command") or ""))
+        if blocked:
+            return Verdict("block", blocked["description"])
+    kind = rule_tool_for(tool)
+    if kind:
+        targets = targets_for(tool, args)
+        for rule in _enabled_rules(kind, "deny"):
+            if any(_matching(rule, target) for target in targets):
+                return Verdict("deny", f"Denied by your rule: {rule['pattern']}", rule["id"])
+    return None
+
+
+def evaluate(tool: str, args: dict[str, Any], conversation_id: Optional[str] = None) -> Verdict:
+    """Keputusan lengkap untuk sebuah permintaan tool berefek samping (setelah kebijakan kanal)."""
+    restricted = restrictions(tool, args)
+    if restricted:
+        return restricted
+    kind = rule_tool_for(tool)
+    if kind:
+        targets = targets_for(tool, args)
+        if targets:
+            for rule in _enabled_rules(kind, "allow"):
+                if all(_matching(rule, target) for target in targets):
+                    return Verdict("allow", f"Allowed by your rule: {rule['pattern']}", rule["id"])
+    if _session_allows(tool, args, conversation_id):
+        return Verdict("session", "Allowed for this session")
+    return Verdict("ask")
+
+
+# --- pengaturan (batas waktu kartu) ----------------------------------------------------------------------------------
+
+
+def get_settings() -> dict[str, Any]:
+    row = db.row("SELECT value FROM app_settings WHERE key = ?", (SETTING_KEY,))
+    minutes = DEFAULT_TIMEOUT_MINUTES
+    if row:
+        try:
+            value = json.loads(row["value"]) if isinstance(row["value"], str) else row["value"]
+            if isinstance(value, int) and not isinstance(value, bool) and TIMEOUT_BOUNDS[0] <= value <= TIMEOUT_BOUNDS[1]:
+                minutes = value
+        except ValueError:
+            pass
+    smart = db.row("SELECT value FROM app_settings WHERE key = ?", (SMART_KEY,))
+    return {"timeout_minutes": minutes, "smart_approval": bool(smart) and str(smart["value"]).strip().lower() == "true"}
+
+
+def update_settings(changes: dict[str, Any]) -> dict[str, Any]:
+    unknown = set(changes) - {"timeout_minutes", "smart_approval"}
+    if unknown:
+        raise ValueError(f"unknown setting: {sorted(unknown)[0]}")
+    value = changes.get("timeout_minutes")
+    low, high = TIMEOUT_BOUNDS
+    if value is not None:
+        if isinstance(value, bool) or not isinstance(value, int) or not low <= value <= high:
+            raise ValueError(f"timeout_minutes must be an integer from {low} to {high}")
+        db.execute(
+            "INSERT INTO app_settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at",
+            (SETTING_KEY, json.dumps(value), db.now_iso()),
+        )
+    smart = changes.get("smart_approval")
+    if smart is not None:
+        if not isinstance(smart, bool):
+            raise ValueError("smart_approval must be true or false")
+        db.execute(
+            "INSERT INTO app_settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at",
+            (SMART_KEY, json.dumps(smart), db.now_iso()),
+        )
+    return get_settings()
+
+
+def timeout_seconds() -> int:
+    return get_settings()["timeout_minutes"] * 60
+

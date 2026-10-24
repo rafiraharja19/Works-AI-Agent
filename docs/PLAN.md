@@ -624,6 +624,7 @@ Pane yang belum punya isi **tidak dibuat** sebelum sub-fasenya; peta ini hanya m
 | 15.8-d | Katalog sumber skill (repo git tepercaya), dipindai gerbang sebelum antrean. | Test |
 | 15.8-e | `import-agent`: MEMORY/USER/SOUL/skills dari OpenClaw, Hermes, Claude Code lewat antrean. Fixture contoh dibuat dari dokumentasi resmi. | Test fixture |
 | 15.8-f | Plugin `commands/` → slash command; plugin `hooks/` → mekanisme 15.5-h; tool `plugins_list`. | Test |
+| 15.8-g | *(baru, permintaan pemilik 2026-10-24)* Layar **Tools** di pane Developer: tinjau semua tool (bawaan, MCP, buatan agent) dengan tingkat izin dan status; tambah server MCP; buat tool sendiri dari form (nama, deskripsi, parameter, kode) lewat jalur `create_tool` yang sama (gerbang, uji di kontainer, penilai, kartu persetujuan dengan izin manifest, versi terhash); aktif/nonaktif dan hapus dengan konfirmasi. | Test: tool buatan GUI melewati gerbang yang sama dengan tool buatan agent; UI tanpa string Indonesia |
 **Rilis 1.5.0** (§7.2).
 
 
@@ -659,7 +660,7 @@ Computer use, wake word + talk mode, workspace/worktree, kanban multi-agent, pan
 | 14.4 | a b c d e | ☑ (PR #33 merged 2026-10-24) |
 | 14.5 | a b c d e | ☑ (merged 2026-10-24) |
 | Rilis 1.2.0 | — | ☑ (2026-10-24; auto-update 1.1.3 → 1.2.0 dikonfirmasi pemilik; tag `v1.2.0`) |
-| 15.1 | a–j | ☐ |
+| 15.1 | a b c d e f g h i j ☑ | ☐ |
 | 15.2 | a–f | ☐ |
 | 15.3 | a–f | ☐ |
 | Rilis 1.3.0 | — | ☐ |
@@ -668,7 +669,7 @@ Computer use, wake word + talk mode, workspace/worktree, kanban multi-agent, pan
 | 15.6 | a–c | ☐ |
 | Rilis 1.4.0 | — | ☐ |
 | 15.7 | a–b | ☐ |
-| 15.8 | a–f | ☐ |
+| 15.8 | a–g | ☐ |
 | Rilis 1.5.0 | — | ☐ |
 | 16 | C1–C14 | ☐ |
 | 17 | ADR per item | ☐ |

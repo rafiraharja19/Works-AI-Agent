@@ -25,6 +25,12 @@ with (
 
 EXPECTED_OPERATIONS = [
     ["GET", "/", "root__get"],
+    ["GET", "/api/approval-policy", "get_policy_api_approval_policy_get"],
+    ["PUT", "/api/approval-policy/settings", "put_policy_settings_api_approval_policy_settings_put"],
+    ["POST", "/api/approval-rules", "create_rule_api_approval_rules_post"],
+    ["DELETE", "/api/approval-rules/{rule_id}", "remove_rule_api_approval_rules__rule_id__delete"],
+    ["PATCH", "/api/approval-rules/{rule_id}", "toggle_rule_api_approval_rules__rule_id__patch"],
+    ["DELETE", "/api/approval-session", "clear_session_api_approval_session_delete"],
     ["GET", "/api/audit", "get_audit_api_audit_get"],
     ["GET", "/api/backups", "get_backups_api_backups_get"],
     ["POST", "/api/backups", "post_backup_api_backups_post"],
@@ -34,6 +40,9 @@ EXPECTED_OPERATIONS = [
     ["POST", "/api/chat/action-response", "chat_action_response_api_chat_action_response_post"],
     ["POST", "/api/chat/ask-user-response", "chat_ask_user_response_api_chat_ask_user_response_post"],
     ["POST", "/api/chat/stream", "chat_stream_api_chat_stream_post"],
+    ["GET", "/api/checkpoints", "list_checkpoints_api_checkpoints_get"],
+    ["POST", "/api/checkpoints/restore", "restore_checkpoints_api_checkpoints_restore_post"],
+    ["GET", "/api/checkpoints/{checkpoint_id}/diff", "checkpoint_diff_api_checkpoints__checkpoint_id__diff_get"],
     ["DELETE", "/api/conversations", "delete_all_api_conversations_delete"],
     ["GET", "/api/conversations", "list_conversations_api_conversations_get"],
     ["POST", "/api/conversations", "create_conversation_api_conversations_post"],
@@ -136,6 +145,7 @@ EXPECTED_OPERATIONS = [
     ["GET", "/api/settings/retention", "get_retention_api_settings_retention_get"],
     ["PUT", "/api/settings/retention", "put_retention_api_settings_retention_put"],
     ["GET", "/api/setup/status", "get_setup_status_api_setup_status_get"],
+    ["GET", "/api/shell-output/{output_id}", "get_shell_output_api_shell_output__output_id__get"],
     ["GET", "/api/skill-proposals", "list_skill_proposals_api_skill_proposals_get"],
     ["GET", "/api/skill-proposals/{name}", "get_skill_proposal_api_skill_proposals__name__get"],
     ["POST", "/api/skill-proposals/{name}/approve", "approve_skill_api_skill_proposals__name__approve_post"],
@@ -183,7 +193,7 @@ EXPECTED_OPERATIONS = [
 # Phase 282-FE2: pending-question GET; existing operations hash unchanged when excluded.
 # Phase 283-FE menambah discovery GET riset. Hash dibangkitkan ulang dari
 # main.app.openapi() dengan seluruh client layanan dimock pada gate offline.
-EXPECTED_CONTRACT_SHA256 = "d7c2ddc7829f724cb9037a4748d0e0bebc5f7a82b0340dd82772deadd700c48b"  # Fase 12 (D10): + PATCH /api/memories/{id}, + OAuth server MCP, deskripsi proses worker;  # Fase 9.5: + skill-requests, restore; approve/reject pindah ke supervisor router
+EXPECTED_CONTRACT_SHA256 = "f53a4f252573990ac3704443eeb3d0d820e46a79f37fd0bfcf6150782a39b41f"  # Fase 15.1-j: + GET /api/shell-output/{output_id}; sebelumnya: Fase 15.1-f: + /api/approval-policy (GET, PUT /settings), /api/approval-rules (POST, PATCH, DELETE /{id}), DELETE /api/approval-session; sebelumnya: Fase 15.1-e: + GET /api/checkpoints, + GET /api/checkpoints/{id}/diff, + POST /api/checkpoints/restore; sebelumnya: Fase 12 (D10): + PATCH /api/memories/{id}, + OAuth server MCP, deskripsi proses worker;  # Fase 9.5: + skill-requests, restore; approve/reject pindah ke supervisor router
 # Urutan terdaftar = dari paling LUAR ke paling DALAM (RequestId paling luar sejak Phase 272; CORS tepat di dalamnya agar 413 tetap berheader CORS).
 EXPECTED_MIDDLEWARE = ["RequestIdMiddleware", "CORSMiddleware", "LocalAccessMiddleware", "DbNewerGuard", "BodySizeLimitMiddleware", "UploadSizeLimitMiddleware"]
 

@@ -41,6 +41,7 @@ from storage_utils import purge_incognito_images
 import gemini_client
 import secret_store
 import mcp_manager
+import process_manager
 import scheduler as scheduler_module
 from run_manager import manager as run_manager, task_retention_days
 from store import db as store_db
@@ -59,6 +60,9 @@ from routers.plugins import router as plugins_router
 from routers.providers import router as providers_router
 from api_errors import normalize_http_exception
 from routers.inbox import router as inbox_router
+from routers.approvals import router as approvals_router
+from routers.checkpoints import router as checkpoints_router
+from routers.shell_output import router as shell_output_router
 from routers.retention import router as retention_router
 from routers.supervisor import prune_tool_versions, router as supervisor_router, start_worker as start_supervisor_worker, stop_worker as stop_supervisor_worker
 from routers.backups import router as backups_router
@@ -220,6 +224,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         await run_manager.shutdown()
         if mcp_connect is not None:
             await asyncio.gather(mcp_connect, return_exceptions=True)
+        await asyncio.to_thread(process_manager.stop_all)
         await asyncio.to_thread(mcp_manager.manager.shutdown)
         io_pool.shutdown(wait=False)
 
@@ -264,6 +269,9 @@ app.include_router(remote_router)
 app.include_router(plugins_router)
 app.include_router(supervisor_router)
 app.include_router(retention_router)
+app.include_router(checkpoints_router)
+app.include_router(shell_output_router)
+app.include_router(approvals_router)
 app.include_router(inbox_router)
 app.include_router(telegram_router)
 

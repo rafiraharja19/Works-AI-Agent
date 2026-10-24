@@ -19,7 +19,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Callable, Optional
 
-from store import db
+from store import checkpoints, db
 
 logger = logging.getLogger(__name__)
 
@@ -160,6 +160,7 @@ def run_all(tool_gc: Optional[Callable[[int], dict]] = None, now: Optional[datet
         ("tables", lambda: prune_tables(settings, now)),
         ("backups", lambda: prune_backups(settings)),
         ("temp", prune_temp),
+        ("checkpoints", checkpoints.prune),
     ]
     if tool_gc is not None:
         steps.append(("tool_versions", lambda: tool_gc(settings["tool_versions_keep"])))

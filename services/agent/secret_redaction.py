@@ -59,6 +59,36 @@ def _field_sub(match: re.Match) -> str:
     return f"{name}{sep}{quote}{REDACTED}{quote}"
 
 
+def redact_values(text: str, values: list[str]) -> str:
+    """Ganti NILAI yang diketahui (rahasia yang disuntikkan ke proses) dan bentuk umum hasil olahannya: mentah, URL-encoded, base64, JSON-escaped.
+    Tidak bergantung pada ``AI_SECRET_REDACTION_ENABLED``: ini jaminan, bukan heuristik."""
+    if not text or not values:
+        return text
+    import base64
+    import json
+    import urllib.parse
+
+    forms: set[str] = set()
+    for value in values:
+        if not value:
+            continue
+        raw = value.encode("utf-8")
+        forms.update({
+            value,
+            urllib.parse.quote(value, safe=""),
+            urllib.parse.quote(value),
+            urllib.parse.quote_plus(value),
+            json.dumps(value, ensure_ascii=False)[1:-1],
+            base64.b64encode(raw).decode("ascii"),
+            base64.urlsafe_b64encode(raw).decode("ascii"),
+            base64.b64encode(raw).decode("ascii").rstrip("="),
+            base64.urlsafe_b64encode(raw).decode("ascii").rstrip("="),
+        })
+    for form in sorted((f for f in forms if f), key=len, reverse=True):
+        text = text.replace(form, REDACTED)
+    return text
+
+
 def redact_secrets(text: str) -> str:
     """Ganti nilai credential yang jelas dengan [REDACTED]; teks lain tidak diubah."""
 
