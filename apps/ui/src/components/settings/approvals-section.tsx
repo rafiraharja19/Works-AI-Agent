@@ -119,6 +119,17 @@ function BehaviourCard() {
             Save
           </Button>
         </form>
+        <div className="mt-4 border-t border-border pt-4">
+          <Checkbox
+            label="Smart approval"
+            checked={query.data?.settings.smart_approval ?? false}
+            disabled={busy}
+            onChange={async (enabled) => (await run(() => approvalsApi.setSmart(enabled), enabled ? "Smart approval on" : "Smart approval off")) && (await queryClient.invalidateQueries({ queryKey: ["approval-policy"] }))}
+          />
+          <p className="text-xs text-muted-foreground">
+            Off by default. When on, the Light model role judges simple shell commands and file changes, and only low-risk ones run without asking. Risky commands, anything the model is unsure about, MCP calls, always-blocked actions and deny rules still follow the normal rules. Every automatic approval is recorded in the audit log.
+          </p>
+        </div>
         <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-border pt-4">
           <p className="min-w-0 flex-1 basis-56 text-sm text-muted-foreground">
             {count === 1 ? "1 session approval" : `${count} session approvals`} active. They last until Works closes.

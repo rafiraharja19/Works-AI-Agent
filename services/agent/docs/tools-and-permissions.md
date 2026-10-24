@@ -71,7 +71,8 @@ Urutan keputusan untuk `write_file`, `edit`, `apply_patch`, `run_shell`, dan `mc
 2. **Blocklist keras** (🔒 di kode, tidak bisa dimatikan, menang atas aturan izinkan dan izin sesi): hasilnya `blocked_by_policy`, audit `blocked`, tidak ada kartu. Diperiksa lagi saat eksekusi kartu yang sudah disetujui.
 3. **Aturan tolak** (tabel `approval_rules`): `denied_by_rule` (dengan `rule_id`), audit `blocked`. Menang atas aturan izinkan dan izin sesi.
 4. **Aturan izinkan** atau **izin sesi**: jalan tanpa kartu; audit `approved` (aktor `system`, `detail.source` = `rule` atau `session`) lalu `executed`.
-5. Selain itu **kartu persetujuan** dengan tiga pilihan: Setujui, Setujui sesi ini, Tolak.
+5. **Smart approval** (15.1-g, `smart_approval.py`, mati bawaan; `smart_approval` di `PUT /api/approval-policy/settings`): hanya untuk `run_shell`, `write_file`, `edit`, `apply_patch`. Perintah dengan kata kerja berisiko (`rm`, `del`, `curl`, `git push`, `sudo`, `npm install`, dst.) langsung ke kartu; selain itu model peran `light` menerima tindakan sebagai data tak tepercaya dan harus menjawab persis `{"risk":"low"}`. Jawaban lain, galat, atau tidak ada model `light` = kartu. Lolos = audit `approved` (aktor `system`, `detail.source` = `smart`). Tidak pernah melonggarkan blocklist atau aturan tolak, dan `mcp_call` tidak pernah otomatis.
+6. Selain itu **kartu persetujuan** dengan tiga pilihan: Setujui, Setujui sesi ini, Tolak.
 
 * **Blocklist keras** (`approval_policy.hard_block`; daftar hanya-baca di `GET /api/approval-policy`). Perintah dipecah menjadi segmen (pemisah `; | & newline` di luar kutip), awalan seperti `sudo` dilewati, dan pembungkus
   `powershell -Command`, `cmd /c`, `sh -c` diperiksa isinya. Yang diblokir: hapus rekursif (`rm -r`, `del`/`rd` dengan `/s`, `Remove-Item -Recurse`) pada akar drive, `/`, `~`, `$HOME`, `%USERPROFILE%`, atau folder sistem

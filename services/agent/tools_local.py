@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import Any, Optional
 
 import approval_policy
+import smart_approval
 import executor as executor_module
 import run_context
 import untrusted
@@ -434,6 +435,11 @@ def request_approval(tool: str, args: dict, summary: str, preview: str, diff: Op
         # audit_log.actor hanya menerima agent/user/system: sumber persetujuan otomatis (rule/session) dicatat di detail.
         audit_event(tool, "approved", summary, {"source": "rule" if verdict.kind == "allow" else "session", "via": verdict.reason, **({"rule_id": verdict.rule_id} if verdict.rule_id else {})}, actor="system")
         return _execute_approved(tool, args)
+    if approval_policy.get_settings()["smart_approval"]:  # mati bawaan; hanya risiko rendah yang lolos tanpa kartu
+        passed, why = smart_approval.allows(tool, args, summary)
+        if passed:
+            audit_event(tool, "approved", summary, {"source": "smart", "via": why}, actor="system")
+            return _execute_approved(tool, args)
     audit_event(tool, "asked", summary, _audit_args(args))
     approval = {"tool": tool, "args": args, "tier": TIERS[tool], "summary": summary, "preview": preview, "asked_at": time.time()}
     approval["question"] = approval_question({**approval, "diff": diff} if diff else approval)

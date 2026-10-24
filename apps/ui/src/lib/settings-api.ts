@@ -224,7 +224,7 @@ export const backupsApi = {
 
 export type ApprovalRule = { id: number; created_at: string; action: "allow" | "deny"; tool: "run_shell" | "file" | "mcp_call"; pattern: string; note: string; enabled: boolean };
 export type ApprovalPolicy = {
-  settings: { timeout_minutes: number };
+  settings: { timeout_minutes: number; smart_approval: boolean };
   rules: ApprovalRule[];
   blocklist: { id: string; description: string }[];
   session_allowances: number;
@@ -233,6 +233,7 @@ export type ApprovalPolicy = {
 export const approvalsApi = {
   get: () => apiJson<ApprovalPolicy>("/api/approval-policy"),
   saveTimeout: (timeout_minutes: number) => apiJson("/api/approval-policy/settings", { method: "PUT", json: { timeout_minutes } }),
+  setSmart: (smart_approval: boolean) => apiJson("/api/approval-policy/settings", { method: "PUT", json: { smart_approval } }),
   addRule: (rule: Pick<ApprovalRule, "action" | "tool" | "pattern" | "note">) => apiJson<{ rule: ApprovalRule }>("/api/approval-rules", { method: "POST", json: rule }),
   setEnabled: (id: number, enabled: boolean) => apiJson(`/api/approval-rules/${id}`, { method: "PATCH", json: { enabled } }),
   removeRule: (id: number) => apiJson(`/api/approval-rules/${id}`, { method: "DELETE" }),

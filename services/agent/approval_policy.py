@@ -27,6 +27,7 @@ MAX_NOTE_CHARS = 200
 MAX_TARGET_CHARS = 2000
 
 SETTING_KEY = "approval_timeout_minutes"
+SMART_KEY = "smart_approval_enabled"
 DEFAULT_TIMEOUT_MINUTES = 10  # PLAN 3.4
 TIMEOUT_BOUNDS = (1, 1440)
 
@@ -323,7 +324,7 @@ def evaluate(tool: str, args: dict[str, Any], conversation_id: Optional[str] = N
 # --- pengaturan (batas waktu kartu) ----------------------------------------------------------------------------------
 
 
-def get_settings() -> dict[str, int]:
+def get_settings() -> dict[str, Any]:
     row = db.row("SELECT value FROM app_settings WHERE key = ?", (SETTING_KEY,))
     minutes = DEFAULT_TIMEOUT_MINUTES
     if row:
@@ -333,11 +334,12 @@ def get_settings() -> dict[str, int]:
                 minutes = value
         except ValueError:
             pass
-    return {"timeout_minutes": minutes}
+    smart = db.row("SELECT value FROM app_settings WHERE key = ?", (SMART_KEY,))
+    return {"timeout_minutes": minutes, "smart_approval": bool(smart) and str(smart["value"]).strip().lower() == "true"}
 
 
-def update_settings(changes: dict[str, Any]) -> dict[str, int]:
-    unknown = set(changes) - {"timeout_minutes"}
+def update_settings(changes: dict[str, Any]) -> dict[str, Any]:
+    unknown = set(changes) - {"timeout_minutes", "smart_approval"}
     if unknown:
         raise ValueError(f"unknown setting: {sorted(unknown)[0]}")
     value = changes.get("timeout_minutes")
@@ -348,6 +350,14 @@ def update_settings(changes: dict[str, Any]) -> dict[str, int]:
         db.execute(
             "INSERT INTO app_settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at",
             (SETTING_KEY, json.dumps(value), db.now_iso()),
+        )
+    smart = changes.get("smart_approval")
+    if smart is not None:
+        if not isinstance(smart, bool):
+            raise ValueError("smart_approval must be true or false")
+        db.execute(
+            "INSERT INTO app_settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at",
+            (SMART_KEY, json.dumps(smart), db.now_iso()),
         )
     return get_settings()
 

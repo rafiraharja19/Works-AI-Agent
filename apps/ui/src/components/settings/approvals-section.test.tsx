@@ -18,7 +18,7 @@ afterEach(() => {
 });
 
 const POLICY = {
-  settings: { timeout_minutes: 10 },
+  settings: { timeout_minutes: 10, smart_approval: false },
   rules: [{ id: 1, created_at: "2026-10-24T00:00:00Z", action: "allow", tool: "run_shell", pattern: "^git status", note: "Safe", enabled: true }],
   blocklist: [{ id: "delete_root", description: "Recursive delete of a drive root" }],
   session_allowances: 2,
@@ -39,6 +39,13 @@ describe("Approvals & safety pane", () => {
     fireEvent.change(await screen.findByLabelText(/^Pattern/), { target: { value: "^npm test" } });
     fireEvent.click(screen.getByRole("button", { name: "Add rule" }));
     await waitFor(() => expect(calls.find((call) => call.key === "POST /api/approval-rules")?.body).toMatchObject({ action: "allow", tool: "run_shell", pattern: "^npm test" }));
+  });
+
+  it("turns smart approval on", async () => {
+    const calls = stubBackend({ "GET /api/approval-policy": POLICY, "PUT /api/approval-policy/settings": {} });
+    renderWithApp(<ApprovalsSection />);
+    fireEvent.click(await screen.findByRole("checkbox", { name: "Smart approval" }));
+    await waitFor(() => expect(calls.find((call) => call.key === "PUT /api/approval-policy/settings")?.body).toEqual({ smart_approval: true }));
   });
 
   it("toggles a rule and clears session approvals", async () => {

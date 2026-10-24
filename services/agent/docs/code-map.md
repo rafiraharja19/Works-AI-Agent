@@ -133,6 +133,7 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 | `pending_tool_calls.py` | Discovery scoped/whitelist questions + validasi parent/path/leaf (282-FE2); wrapper RPC R02 untuk replace generation, claim/release berpagar, finalisasi atomik, dan receipt replay `ask_user_question` | [conversation.md](conversation.md), [database.md](database.md) |
 | `rollback.py` | Rollback giliran dari checkpoint (15.1-e): `list_turns`, `diff_for`, `restore` (checkpoint `rollback` agar bisa diurungkan; hanya folder `readwrite` yang masih diizinkan) | [tools-and-permissions.md](tools-and-permissions.md) |
 | `approval_policy.py` | Kebijakan persetujuan (15.1-f): blocklist keras di kode, aturan regex izinkan/tolak, izin sesi, dan batas waktu kartu; urutan keputusan di docstring | [tools-and-permissions.md](tools-and-permissions.md) |
+| `smart_approval.py` | Smart approval (15.1-g): peran `light` menilai risiko; hanya `{"risk":"low"}` persis yang lolos tanpa kartu; mati bawaan | [tools-and-permissions.md](tools-and-permissions.md) |
 | `resume_guard.py` | Validasi state jeda sebelum dilanjutkan | [conversation.md](conversation.md) |
 | `ask_user_args.py` | Sanitasi argumen tool `ask_user_question` | [conversation.md](conversation.md) |
 

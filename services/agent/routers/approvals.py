@@ -1,7 +1,7 @@
 """Kebijakan persetujuan (Fase 15.1-f): aturan regex izinkan/tolak, batas waktu kartu, daftar blocklist keras, dan izin sesi."""
 
 import asyncio
-from typing import Literal
+from typing import Literal, Optional
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
@@ -30,7 +30,8 @@ class RuleToggleBody(BaseModel):
 class PolicySettingsBody(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    timeout_minutes: int = Field(ge=policy.TIMEOUT_BOUNDS[0], le=policy.TIMEOUT_BOUNDS[1])
+    timeout_minutes: Optional[int] = Field(default=None, ge=policy.TIMEOUT_BOUNDS[0], le=policy.TIMEOUT_BOUNDS[1])
+    smart_approval: Optional[bool] = None
 
 
 def _not_found(rule_id: int) -> HTTPException:
@@ -48,10 +49,10 @@ async def get_policy() -> dict:
 @router.put("/api/approval-policy/settings")
 async def put_policy_settings(body: PolicySettingsBody) -> dict:
     try:
-        settings = await asyncio.to_thread(policy.update_settings, body.model_dump())
+        settings = await asyncio.to_thread(policy.update_settings, body.model_dump(exclude_none=True))
     except ValueError as exc:
         raise HTTPException(status_code=400, detail={"code": "invalid_settings", "message": str(exc)}) from None
-    await asyncio.to_thread(audit.record, "approvals:settings", "admin", "approved", summary="ubah batas waktu kartu persetujuan", detail=settings, actor="user")
+    await asyncio.to_thread(audit.record, "approvals:settings", "admin", "approved", summary="ubah pengaturan persetujuan", detail=settings, actor="user")
     return settings
 
 
