@@ -589,3 +589,22 @@ test("jendela: disimpan di desktop-state.json lewat normalizeState", () => {
   assert.deepEqual(loadState(path).window, { x: 5, y: 6, width: 900, height: 600, maximized: false });
   assert.equal(loadState(join(dir, "none.json")).window, null);
 });
+
+test("ikon (14.4-e): .ico memuat 16-256, PNG tray 16 dan 32 ada, dan semuanya PNG sah", () => {
+  const assets = join(import.meta.dirname, "..", "assets");
+  const ico = readFileSync(join(assets, "icon.ico"));
+  assert.equal(ico.readUInt16LE(2), 1);
+  const count = ico.readUInt16LE(4);
+  const sizes = Array.from({ length: count }, (_, index) => ico[6 + index * 16] || 256);
+  assert.deepEqual(sizes, [16, 24, 32, 48, 64, 128, 256]);
+  const pngSize = (buffer) => [buffer.readUInt32BE(16), buffer.readUInt32BE(20)];
+  for (let index = 0; index < count; index += 1) {
+    const entry = 6 + index * 16;
+    const image = ico.subarray(ico.readUInt32LE(entry + 12), ico.readUInt32LE(entry + 12) + ico.readUInt32LE(entry + 8));
+    assert.deepEqual([...image.subarray(0, 4)], [0x89, 0x50, 0x4e, 0x47]);
+    assert.deepEqual(pngSize(image), [sizes[index], sizes[index]]);
+  }
+  assert.deepEqual(pngSize(readFileSync(join(assets, "tray-16.png"))), [16, 16]);
+  assert.deepEqual(pngSize(readFileSync(join(assets, "tray-32.png"))), [32, 32]);
+  assert.deepEqual(pngSize(readFileSync(join(assets, "icon.png"))), [256, 256]);
+});

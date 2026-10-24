@@ -4,7 +4,7 @@
  */
 
 import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, nativeTheme, net, Notification, powerSaveBlocker, protocol, screen, session, shell, Tray } from "electron";
-import { appendFileSync, existsSync } from "node:fs";
+import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { appMenuTemplate } from "./app-menu.mjs";
@@ -418,7 +418,10 @@ async function setupUpdates() {
 }
 
 function buildTray() {
-  const tray = new Tray(nativeImage.createFromPath(iconPath).resize({ width: 16, height: 16 }));
+  // Ikon tray khusus: 16 px (100% DPI) dan 32 px (200% DPI), digambar terpisah supaya W tetap terbaca (14.4-e).
+  const trayImage = nativeImage.createFromPath(join(here, "..", "assets", "tray-16.png"));
+  trayImage.addRepresentation({ scaleFactor: 2, buffer: readFileSync(join(here, "..", "assets", "tray-32.png")) });
+  const tray = new Tray(trayImage);
   tray.setToolTip("Works");
   tray.on("click", () => showWindow());
   state.tray = tray;

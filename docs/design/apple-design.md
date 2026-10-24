@@ -245,6 +245,7 @@ Baris bertanda "sudah ada" diambil dari `useShortcut(...)` di `apps/ui/src` per 
 | 2026-10-23 | Windows: bilah judul bawaan disembunyikan (`titleBarStyle:'hidden'` + `titleBarOverlay` 48 px); toolbar halaman (`.app-toolbar`) adalah wilayah geser dan menyisakan ruang untuk tombol jendela asli lewat `env(titlebar-area-*)` | Konvensi platform Windows; HIG Windows/Toolbars | Satu baris toolbar terpadu seperti aplikasi macOS. Boleh dibatalkan (revert) bila geser/klik rusak setelah 2 percobaan (plan 14.3-d) |
 | 2026-10-23 | Irisan 14.3-e (mica untuk sidebar Windows 11) **dilewati** atas keputusan pemilik | Plan 14.3-e menandainya opsional | Efek kosmetik yang tidak bisa dinilai tanpa Windows 11 dan perlu cadangan solid; sidebar tetap berlatar `surface`. Dapat diambil lagi nanti sebagai irisan terpisah |
 | 2026-10-23 | Mica bersifat opsional | Konvensi platform Windows | Tidak semua mesin Windows 11 mendukung; harus punya cadangan solid |
+| 2026-10-24 | Ikon aplikasi: opsi A, huruf W putih di atas systemBlue (D7, dipilih pemilik). Master `apps/desktop/assets/icon.svg`; `icon.ico` 16–256 dan `tray-16/32.png` dihasilkan `scripts/make-icon.mjs`; ukuran ≤ 32 px memakai W lebih tebal dan lebar | Keputusan pemilik; HIG App icons | Menggantikan W oranye; selaras dengan aksen tunggal systemBlue |
 
 ## Tautan HIG (14 area audit, semua halaman diperiksa ada pada 2026-10-23)
 | # | Area | Tautan |
