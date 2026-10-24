@@ -47,6 +47,7 @@ STATIC_TOOLS: dict[str, dict[str, Any]] = {
     "calculate": {"tier": "read", "approval": False, "description": "Hitung ekspresi aritmetika dengan tepat."},
     "read_file": {"tier": "read", "approval": False, "description": "Baca file teks di folder yang diizinkan."},
     "list_dir": {"tier": "read", "approval": False, "description": "Daftar isi folder yang diizinkan."},
+    "search_files": {"tier": "read", "approval": False, "description": "Cari berkas menurut nama atau isi di folder yang diizinkan."},
     "memory_search": {"tier": "read", "approval": False, "description": "Cari memori jangka panjang."},
     "memory_save": {"tier": "write", "approval": False, "description": "Simpan memori (maks 5 per tugas, diaudit)."},
     "use_skill": {"tier": "read", "approval": False, "description": "Muat instruksi skill yang sudah disetujui (tidak menambah izin)."},
@@ -116,7 +117,7 @@ def parent_ceiling() -> set[str]:
     return names | mcp_manager.manager.tool_names()
 
 
-READ_LOCAL_TOOLS = {"read_file", "list_dir", "memory_search"}
+READ_LOCAL_TOOLS = {"read_file", "list_dir", "search_files", "memory_search"}
 OUTBOUND_TOOLS = {"web_search"}
 
 

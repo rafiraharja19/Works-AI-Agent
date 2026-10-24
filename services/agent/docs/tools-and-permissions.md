@@ -39,6 +39,7 @@ Spike nyata belum bisa dijalankan: Docker Desktop terpasang tetapi daemon (distr
 | Tool | Tingkat | Perilaku |
 |---|---|---|
 | `list_dir`, `read_file` | `read` | otomatis; hanya di folder yang diizinkan; hasil ditandai data tidak tepercaya; file biner atau lebih dari 1 MB ditolak |
+| `search_files` | `read` | otomatis; hanya di folder yang diizinkan; cari menurut nama dan/atau isi (lihat bagian di bawah); hasil ditandai data tidak tepercaya |
 | `write_file` | `write` | tidak langsung dieksekusi: dispatcher mengembalikan penanda `__approval__`; tidak menimpa tanpa `overwrite=true` |
 | `run_shell` | `exec` | idem; `cwd` harus folder `readwrite`; keluaran ditandai tidak tepercaya; Telegram ditolak kecuali `WORKS_TELEGRAM_EXEC=on` |
 
@@ -48,6 +49,15 @@ Argumen `offset` (baris pertama, mulai 1) dan `limit` (jumlah baris; bawaan 400,
 pertama) dan batas karakter bawaan tetap 20.000 (`max_chars`, maks 50.000; panggilan berhalaman memakai 50.000). Hasil memuat `start_line`, `end_line`, `total_lines`,
 `total_chars`, `truncated`, dan `next_offset` (ada bila masih ada isi; bila terpotong di tengah baris oleh batas karakter, menunjuk baris yang sama). `offset` melewati akhir
 berkas -> galat `offset_out_of_range` dengan `total_lines`. Batas 1 MB per berkas tetap.
+
+### `search_files` (15.1-b)
+Argumen: `path` (folder awal, wajib, harus di folder izin dengan akses baca), `query` (teks, tanpa membedakan huruf besar/kecil; literal, bukan regex), `name` (pola nama berkas
+glob, mis. `*.py`, menyaring berkas yang diperiksa) dan `in` (`both` bawaan, `names`, atau `content`). Minimal `query` atau `name` harus diisi; `name` tanpa `query` = daftar berkas yang
+cocok. Hasil: `results` berisi `{path, match: "name"}` atau `{path, match: "content", line, text}` (teks baris dipotong 200 karakter), `truncated`, `scanned_files`, `skipped_large`.
+Batas (PLAN 3.4): paling banyak 200 hasil (pencarian berhenti begitu penuh dan `truncated` = true; `skipped_large` hanya menghitung berkas yang sempat dikunjungi), berkas lebih dari
+1 MB dan berkas biner tidak dipindai. Folder `.git`, `node_modules`, `__pycache__`, `.venv`, `venv` dilewati; pintasan (symlink) berkas yang menunjuk ke luar folder izin tidak
+diikuti, dan pintasan folder tidak ditelusuri. Jalur di luar folder izin ditolak (`permission_denied`) dan dicatat `blocked` di `audit_log`. Audit `allowed` hanya memuat jumlah hasil,
+jumlah berkas dipindai, dan panjang query (bukan teks query atau isi berkas).
 
 Tool ditawarkan ke model hanya bila minimal satu folder sudah diizinkan dan percakapan bukan incognito/side chat.
 
@@ -60,7 +70,7 @@ Tool ditawarkan ke model hanya bila minimal satu folder sudah diizinkan dan perc
 4. Kartu ini bisa dijawab dari kanal mana pun lewat `ChannelLayer.pending_approval/answer_approval` (Telegram memakai tombol inline di Fase 10).
 
 ## Data tidak tepercaya (`untrusted.py`)
-Hasil `read_file`, `list_dir`, `run_shell`, dan `web_search` diberi `untrusted_notice` + `source`. Penegakan ada di kode (tool berefek samping selalu
+Hasil `read_file`, `list_dir`, `search_files`, `run_shell`, dan `web_search` diberi `untrusted_notice` + `source`. Penegakan ada di kode (tool berefek samping selalu
 minta persetujuan), bukan di prompt, sehingga instruksi tersembunyi di file/web tidak dapat memicu tindakan tanpa persetujuan.
 
 ## MCP (`mcp_manager.py`, `store/mcp.py`)

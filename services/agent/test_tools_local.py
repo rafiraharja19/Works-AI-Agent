@@ -147,6 +147,102 @@ class ReadToolTests(LocalToolCase):
         self.assertEqual(self.audit_rows("read_file"), [("read_file", "blocked"), ("read_file", "allowed")])
 
 
+class SearchToolTests(LocalToolCase):
+    def search(self, **args):
+        return tl.dispatch_local_tool_call("search_files", {"path": str(self.work), **args})[0]
+
+    def test_name_and_content_matches_skip_binary_files(self):  # C7-07
+        (self.work / "tagihan_mei.txt").write_text("isi apa saja", encoding="utf-8")
+        (self.work / "catatan.txt").write_bytes(b"satu\ndua\nlunasi tagihan listrik\nempat\n")
+        (self.work / "sub").mkdir()
+        (self.work / "sub" / "data.bin").write_bytes(b"\x00tagihan\x00")
+        result = self.search(query="tagihan")
+        found = sorted((Path(hit["path"]).name, hit["match"], hit.get("line")) for hit in result["results"])
+        self.assertEqual(found, [("catatan.txt", "content", 3), ("tagihan_mei.txt", "name", None)])
+        self.assertTrue(untrusted.is_marked(result))
+        self.assertFalse(result["truncated"])
+        self.assertEqual(self.audit_rows("search_files"), [("search_files", "allowed")])
+        detail = audit.recent(5, "search_files")[0]["detail"]
+        self.assertNotIn("lunasi", str(detail))
+        self.assertNotIn("tagihan", str(detail))
+
+    def test_content_hit_reports_line_number_and_trimmed_text(self):
+        (self.work / "panjang.txt").write_text("kosong\n" + "kata " * 100 + "KUNCI " + "z" * 400 + "\n", encoding="utf-8")
+        hit = self.search(query="kunci", **{"in": "content"})["results"][0]
+        self.assertEqual((hit["match"], hit["line"]), ("content", 2))
+        self.assertLessEqual(len(hit["text"]), 200)
+
+    def test_name_glob_filters_files_and_names_only_mode(self):
+        for name in ("a.py", "b.txt", "c.py"):
+            (self.work / name).write_text("def hasil(): pass", encoding="utf-8")
+        by_glob = self.search(name="*.py")
+        self.assertEqual(sorted(Path(hit["path"]).name for hit in by_glob["results"]), ["a.py", "c.py"])
+        content_in_py = self.search(query="hasil", name="*.py", **{"in": "content"})
+        self.assertEqual(sorted(Path(hit["path"]).name for hit in content_in_py["results"]), ["a.py", "c.py"])
+        names_only = self.search(query="b", **{"in": "names"})
+        self.assertEqual([Path(hit["path"]).name for hit in names_only["results"]], ["b.txt"])
+
+    def test_outside_folder_is_blocked_and_audited(self):  # C7-08
+        (self.outside / "tagihan.txt").write_text("tagihan")
+        for path in (str(self.outside), str(self.work / ".." / "luar")):
+            response, _ = tl.dispatch_local_tool_call("search_files", {"path": path, "query": "tagihan"})
+            self.assertEqual(response["error"], "permission_denied")
+            self.assertNotIn("results", response)
+        self.assertEqual(self.audit_rows("search_files"), [("search_files", "blocked")] * 2)
+
+    def test_symlink_leaving_the_folder_is_not_followed(self):
+        (self.outside / "rahasia.txt").write_text("tagihan rahasia", encoding="utf-8")
+        link = self.work / "pintasan.txt"
+        try:
+            link.symlink_to(self.outside / "rahasia.txt")
+        except (OSError, NotImplementedError):
+            self.skipTest("symlink tidak bisa dibuat di lingkungan ini")
+        self.assertEqual(self.search(query="tagihan")["results"], [])
+
+    def test_simulated_link_pointing_outside_is_skipped_but_one_inside_is_kept(self):
+        # Pembuatan symlink butuh hak khusus di Windows, jadi tautan disimulasikan: islink() benar dan jalur kanoniknya di luar / di dalam folder.
+        (self.work / "keluar.txt").write_text("tagihan dari luar", encoding="utf-8")
+        (self.work / "dalam.txt").write_text("tagihan dari dalam", encoding="utf-8")
+        real_normalize = audit.normalize
+        outside_target = str(self.outside / "rahasia.txt")
+
+        def fake_normalize(path):
+            return real_normalize(outside_target) if str(path).endswith("keluar.txt") else real_normalize(path)
+
+        with mock.patch.object(tl.os.path, "islink", side_effect=lambda path: str(path).endswith(("keluar.txt", "dalam.txt"))), mock.patch.object(tl.audit, "normalize", side_effect=fake_normalize):
+            result = self.search(query="tagihan", **{"in": "content"})
+        self.assertEqual([Path(hit["path"]).name for hit in result["results"]], ["dalam.txt"])
+
+    def test_result_cap_of_200_and_files_over_1mb_are_skipped(self):  # C7-09
+        for index in range(300):
+            (self.work / f"f{index:03d}.txt").write_text("kata kunci unik", encoding="utf-8")
+        (self.work / "a_raksasa.txt").write_bytes(b"kata kunci unik\n" + b"x" * 1_200_000)
+        result = self.search(query="kunci unik", **{"in": "content"})
+        self.assertEqual(len(result["results"]), 200)
+        self.assertTrue(result["truncated"])
+        self.assertEqual(result["skipped_large"], 1)
+        self.assertNotIn("a_raksasa.txt", [Path(hit["path"]).name for hit in result["results"]])
+
+    def test_invalid_arguments(self):
+        self.assertEqual(self.search()["error"], "invalid_arguments")
+        self.assertEqual(self.search(query="x", **{"in": "everything"})["error"], "invalid_arguments")
+        (self.work / "f.txt").write_text("x")
+        response, _ = tl.dispatch_local_tool_call("search_files", {"path": str(self.work / "f.txt"), "query": "x"})
+        self.assertEqual(response["error"], "not_a_directory")
+
+    def test_noise_directories_are_not_scanned(self):
+        (self.work / ".git").mkdir()
+        (self.work / ".git" / "config").write_text("kunci unik", encoding="utf-8")
+        (self.work / "node_modules").mkdir()
+        (self.work / "node_modules" / "paket.js").write_text("kunci unik", encoding="utf-8")
+        self.assertEqual(self.search(query="kunci unik")["results"], [])
+
+    def test_is_offered_as_a_read_tier_local_tool(self):
+        self.assertIn("search_files", tl.LOCAL_TOOL_NAMES)
+        self.assertEqual(tl.TIERS["search_files"], "read")
+        self.assertIn("search_files", [declaration.name for declaration in tl.LOCAL_TOOL.function_declarations])
+
+
 class ApprovalFlowTests(LocalToolCase):
     def test_write_is_not_executed_until_approved(self):
         target = self.work / "baru.txt"

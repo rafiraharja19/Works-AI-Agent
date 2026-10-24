@@ -48,7 +48,7 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 | `permissions.py` | Kebijakan izin tool (Fase 4): tingkat `read`/`write`/`exec`, keputusan per kanal, `resolve_path` terbatas pada folder yang diizinkan | [tools-and-permissions.md](tools-and-permissions.md) |
 | `executor.py` | `Executor`: `HostExecutor` (timeout, batas keluaran, env minimal) dan `DockerExecutor` (kontainer dikeraskan, argv diperiksa `hardening_problems`) | [tools-and-permissions.md](tools-and-permissions.md) |
 | `store/audit.py` | `audit_log` append-only dan `allowed_folders` | [tools-and-permissions.md](tools-and-permissions.md) |
-| `tools_local.py` | Tool lokal `list_dir`/`read_file` (otomatis), `write_file`/`run_shell` (lewat persetujuan); `run_approval` mengeksekusi setelah disetujui; semua keputusan masuk `audit_log` | [tools-and-permissions.md](tools-and-permissions.md) |
+| `tools_local.py` | Tool lokal `list_dir`/`read_file`/`search_files` (otomatis), `write_file`/`run_shell` (lewat persetujuan); `run_approval` mengeksekusi setelah disetujui; semua keputusan masuk `audit_log` | [tools-and-permissions.md](tools-and-permissions.md) |
 | `untrusted.py` | `mark()`: menandai hasil tool bermuatan luar sebagai data tidak tepercaya | [tools-and-permissions.md](tools-and-permissions.md) |
 | `run_context.py` | `RunContext` (kanal, id tugas, percakapan) pada ContextVar, diisi Run Manager, dibaca tool/audit | [run-manager.md](run-manager.md) |
 | `mcp_oauth.py` | OAuth server MCP jarak jauh: penyimpanan token terenkripsi (`secret_store`), alur masuk (browser sistem + callback ber-`state`), penyedia SDK dengan refresh senyap | [tools-and-permissions.md](tools-and-permissions.md) |
