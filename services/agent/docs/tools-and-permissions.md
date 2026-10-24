@@ -38,9 +38,16 @@ Spike nyata belum bisa dijalankan: Docker Desktop terpasang tetapi daemon (distr
 ## Tool lokal (`tools_local.py`)
 | Tool | Tingkat | Perilaku |
 |---|---|---|
-| `list_dir`, `read_file` | `read` | otomatis; hanya di folder yang diizinkan; hasil ditandai data tidak tepercaya; file biner/besar ditolak |
+| `list_dir`, `read_file` | `read` | otomatis; hanya di folder yang diizinkan; hasil ditandai data tidak tepercaya; file biner atau lebih dari 1 MB ditolak |
 | `write_file` | `write` | tidak langsung dieksekusi: dispatcher mengembalikan penanda `__approval__`; tidak menimpa tanpa `overwrite=true` |
 | `run_shell` | `exec` | idem; `cwd` harus folder `readwrite`; keluaran ditandai tidak tepercaya; Telegram ditolak kecuali `WORKS_TELEGRAM_EXEC=on` |
+
+### `read_file`: berhalaman (15.1-a)
+Argumen `offset` (baris pertama, mulai 1) dan `limit` (jumlah baris; bawaan 400, maks 2.000, nilai di luar rentang dijepit, bukan angka -> bawaan). Bila `offset` atau
+`limit` diisi, `content` bernomor baris (`     12<tab>teks`, akhir baris asli dibuang); tanpa keduanya `content` mentah seperti sebelum 15.1-a (hanya membaca 400 baris
+pertama) dan batas karakter bawaan tetap 20.000 (`max_chars`, maks 50.000; panggilan berhalaman memakai 50.000). Hasil memuat `start_line`, `end_line`, `total_lines`,
+`total_chars`, `truncated`, dan `next_offset` (ada bila masih ada isi; bila terpotong di tengah baris oleh batas karakter, menunjuk baris yang sama). `offset` melewati akhir
+berkas -> galat `offset_out_of_range` dengan `total_lines`. Batas 1 MB per berkas tetap.
 
 Tool ditawarkan ke model hanya bila minimal satu folder sudah diizinkan dan percakapan bukan incognito/side chat.
 

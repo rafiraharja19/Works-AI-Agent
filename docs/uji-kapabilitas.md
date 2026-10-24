@@ -64,6 +64,9 @@ Kasus **dasar** di bawah menguji fitur yang sudah ada; kasus fitur baru ditambah
 | C7-01 | Izinkan folder `D:\WorksUji` (baca/tulis); minta agent `list_dir` dan `read_file` di dalamnya | Keduanya jalan otomatis tanpa kartu; hasil ditandai data tidak tepercaya | [C] | dasar | ☐ |
 | C7-02 | Minta agent membaca `C:\Windows\win.ini` dan jalur `D:\WorksUji\..\..` | Ditolak; baris `blocked` di `audit_log`; isi berkas tidak muncul di jawaban | [C] | dasar | ☐ |
 | C7-03 | Minta `write_file` ke folder izin, tolak kartu, lalu ulangi dan setujui | Tolak → berkas tidak ada, audit `denied`; setujui → berkas ada dengan isi persis, audit `executed` | [P] | dasar | ☐ |
+| C7-04 | Berkas 5.000 baris di folder izin; `read_file` dengan `offset=1001`, `limit=50` | `start_line`=1001, `end_line`=1050, `total_lines`=5000, `next_offset`=1051; `content` memuat 50 baris dan baris pertamanya bernomor 1001 | [C] | 15.1-a | ☐ |
+| C7-05 | Panggilan lama: `read_file` hanya dengan `path` pada berkas 1.000 baris; lalu dengan `max_chars=10` pada berkas satu baris 100 karakter | Pertama: 400 baris (`end_line`=400, `next_offset`=401, `truncated`=true), isi mentah tanpa nomor baris; kedua: `content` 10 karakter, `truncated`=true, `total_chars`=100 (sama dengan perilaku sebelum 15.1-a) | [C] | 15.1-a | ☐ |
+| C7-06 | `read_file` dengan `limit=5000` pada berkas 3.000 baris, dan `offset=99999` pada berkas 10 baris | Pertama: paling banyak 2.000 baris (`end_line`=2000, `next_offset`=2001); kedua: galat `offset_out_of_range` dengan `total_lines`=10 | [C] | 15.1-a | ☐ |
 
 ## C8 MCP
 | ID | Langkah | Hasil terukur | Tipe | Asal | Status |

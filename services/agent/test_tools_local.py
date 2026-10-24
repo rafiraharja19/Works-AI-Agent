@@ -71,6 +71,81 @@ class ReadToolTests(LocalToolCase):
         self.assertEqual(tl.dispatch_local_tool_call("read_file", {"path": str(self.work / "bin.dat")})[0]["error"], "binary_file")
         self.assertEqual(tl.dispatch_local_tool_call("read_file", {"path": str(self.work)})[0]["error"], "not_a_file")
 
+    def numbered_file(self, name: str, lines: int) -> Path:
+        path = self.work / name
+        path.write_bytes(("\n".join(f"baris {i}" for i in range(1, lines + 1)) + "\n").encode("utf-8"))  # byte persis: write_text di Windows mengubah \n jadi \r\n
+        return path
+
+    def read(self, path: Path, **args):
+        return tl.dispatch_local_tool_call("read_file", {"path": str(path), **args})[0]
+
+    def test_offset_and_limit_return_numbered_lines_and_next_offset(self):  # C7-04
+        path = self.numbered_file("lima_ribu.txt", 5000)
+        response = self.read(path, offset=1001, limit=50)
+        self.assertEqual((response["start_line"], response["end_line"], response["total_lines"], response["next_offset"]), (1001, 1050, 5000, 1051))
+        lines = response["content"].split("\n")
+        self.assertEqual(len(lines), 50)
+        self.assertEqual(lines[0], "  1001\tbaris 1001")
+        self.assertEqual(lines[-1], "  1050\tbaris 1050")
+        self.assertTrue(response["truncated"])
+        self.assertTrue(untrusted.is_marked(response))
+
+    def test_last_page_has_no_next_offset(self):
+        path = self.numbered_file("sepuluh.txt", 10)
+        response = self.read(path, offset=6, limit=50)
+        self.assertEqual((response["start_line"], response["end_line"], response["total_lines"]), (6, 10, 10))
+        self.assertNotIn("next_offset", response)
+        self.assertFalse(response["truncated"])
+
+    def test_legacy_calls_keep_raw_content_and_default_to_400_lines(self):  # C7-05
+        path = self.numbered_file("seribu.txt", 1000)
+        response = self.read(path)
+        self.assertEqual((response["start_line"], response["end_line"], response["next_offset"], response["truncated"]), (1, 400, 401, True))
+        self.assertTrue(response["content"].startswith("baris 1\nbaris 2\n"))
+        self.assertNotIn("\t", response["content"])
+        (self.work / "satu.txt").write_text("a" * 100, encoding="utf-8")
+        legacy = self.read(self.work / "satu.txt", max_chars=10)
+        self.assertEqual((legacy["content"], legacy["truncated"], legacy["total_chars"]), ("a" * 10, True, 100))
+
+    def test_limit_is_clamped_to_2000_and_offset_past_the_end_is_an_error(self):  # C7-06
+        response = self.read(self.numbered_file("tigaribu.txt", 3000), limit=5000)
+        self.assertEqual((response["end_line"], response["next_offset"]), (2000, 2001))
+        small = self.read(self.numbered_file("sepuluh2.txt", 10), offset=99999)
+        self.assertEqual((small["error"], small["total_lines"]), ("offset_out_of_range", 10))
+
+    def test_invalid_offset_and_limit_fall_back_to_defaults(self):
+        path = self.numbered_file("dua_puluh.txt", 20)
+        response = self.read(path, offset="abc", limit=-3)
+        self.assertEqual(response["start_line"], 1)
+        self.assertGreaterEqual(response["end_line"], 1)
+
+    def test_char_cap_inside_a_page_reports_where_to_continue(self):
+        path = self.work / "panjang.txt"
+        path.write_text("\n".join("x" * 100 for _ in range(10)), encoding="utf-8")
+        response = self.read(path, offset=1, limit=10, max_chars=250)
+        self.assertTrue(response["truncated"])
+        self.assertLess(response["end_line"], 10)
+        self.assertIn(response["next_offset"], (response["end_line"], response["end_line"] + 1))
+
+    def test_crlf_files_are_numbered_without_carriage_returns_and_read_raw_when_unpaged(self):
+        path = self.work / "crlf.txt"
+        path.write_bytes(b"satu\r\ndua\r\ntiga\r\n")
+        paged = self.read(path, offset=2, limit=2)
+        self.assertEqual(paged["content"], "     2\tdua\n     3\ttiga")
+        self.assertEqual(self.read(path)["content"], "satu\r\ndua\r\ntiga\r\n")
+
+    def test_empty_file_reads_as_empty_content(self):
+        (self.work / "kosong.txt").write_text("", encoding="utf-8")
+        response = self.read(self.work / "kosong.txt")
+        self.assertEqual((response["content"], response["total_lines"], response["truncated"]), ("", 0, False))
+
+    def test_paginated_read_keeps_the_audit_and_permission_rules(self):
+        (self.outside / "x.txt").write_text("rahasia")
+        self.assertEqual(self.read(self.outside / "x.txt", offset=1, limit=5)["error"], "permission_denied")
+        self.numbered_file("ok.txt", 3)
+        self.read(self.work / "ok.txt", offset=2, limit=1)
+        self.assertEqual(self.audit_rows("read_file"), [("read_file", "blocked"), ("read_file", "allowed")])
+
 
 class ApprovalFlowTests(LocalToolCase):
     def test_write_is_not_executed_until_approved(self):

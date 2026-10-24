@@ -659,7 +659,7 @@ Computer use, wake word + talk mode, workspace/worktree, kanban multi-agent, pan
 | 14.4 | a b c d e | ☑ (PR #33 merged 2026-10-24) |
 | 14.5 | a b c d e | ☑ (merged 2026-10-24) |
 | Rilis 1.2.0 | — | ☑ (2026-10-24; auto-update 1.1.3 → 1.2.0 dikonfirmasi pemilik; tag `v1.2.0`) |
-| 15.1 | a–j | ☐ |
+| 15.1 | a ☑ · b–j | ☐ |
 | 15.2 | a–f | ☐ |
 | 15.3 | a–f | ☐ |
 | Rilis 1.3.0 | — | ☐ |
