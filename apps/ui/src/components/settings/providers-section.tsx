@@ -83,7 +83,7 @@ function ProviderForm({ initial, onDone }: { initial?: Provider; onDone: () => v
         <Button type="button" variant="secondary" onClick={onDone}>
           Cancel
         </Button>
-        <Button type="submit" disabled={busy || Number.isNaN(limit)}>
+        <Button type="submit" variant="secondary" disabled={busy || Number.isNaN(limit)}>
           {editing ? "Save changes" : "Add provider"}
         </Button>
       </div>
@@ -227,7 +227,7 @@ function ModelForm({ providers, initial, onDone }: { providers: Provider[]; init
         <Button type="button" variant="secondary" onClick={onDone}>
           Cancel
         </Button>
-        <Button type="submit" disabled={busy || invalid}>
+        <Button type="submit" variant="secondary" disabled={busy || invalid}>
           {editing ? "Save changes" : "Add model"}
         </Button>
       </div>
@@ -247,7 +247,7 @@ function ModelsCard() {
       title="Models"
       description="Models you registered. Gemini models that are not listed here still work through the built-in Gemini provider."
       actions={
-        <Button size="sm" disabled={!providers.data?.length} onClick={() => setEditing("new")}>
+        <Button size="sm" variant="secondary" disabled={!providers.data?.length} onClick={() => setEditing("new")}>
           Add model
         </Button>
       }
@@ -362,6 +362,7 @@ function RoleEditor({ role, models, registered }: { role: string; models: string
         </Button>
         <Button
           type="button"
+          variant="secondary"
           disabled={busy || !dirty}
           onClick={async () => {
             if (await run(() => providersApi.saveRole(role, draft), `Role "${role}" saved`)) await queryClient.invalidateQueries({ queryKey: ["roles"] });

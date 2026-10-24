@@ -34,7 +34,7 @@ function BudgetCard() {
           <Field label="Tokens per task" hint="0 = no limit. Providers that do not report token usage are not counted." className="flex-1 basis-56">
             <input className={inputClass} value={shown} onChange={(e) => setValue(e.target.value)} inputMode="numeric" />
           </Field>
-          <Button type="submit" disabled={busy || invalid || value === null}>
+          <Button type="submit" variant="secondary" disabled={busy || invalid || value === null}>
             Save
           </Button>
         </form>
@@ -84,7 +84,7 @@ function RetentionCard() {
             </Field>
           ))}
           <div className="flex flex-wrap items-center gap-2 sm:col-span-2">
-            <Button type="submit" disabled={busy || invalid || !changed}>
+            <Button type="submit" variant="secondary" disabled={busy || invalid || !changed}>
               Save
             </Button>
             <Button

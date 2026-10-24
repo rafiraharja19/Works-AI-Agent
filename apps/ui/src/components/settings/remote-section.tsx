@@ -181,6 +181,7 @@ function Telegram() {
             <p className="text-xs text-muted-foreground">Writing files and other actions ask for your approval with buttons in the chat, and shell commands are off for Telegram.</p>
             <div className="space-y-2">
               <Button
+                variant="secondary"
                 disabled={busy || !data.enabled}
                 onClick={async () => {
                   let created: { code: string; expires_at: string } | null = null;
