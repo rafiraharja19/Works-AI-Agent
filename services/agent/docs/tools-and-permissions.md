@@ -44,6 +44,7 @@ Spike nyata belum bisa dijalankan: Docker Desktop terpasang tetapi daemon (distr
 | `edit` | `write` | ganti teks di file yang sudah ada lewat kartu persetujuan dengan diff (lihat bagian di bawah) |
 | `apply_patch` | `write` | beberapa penggantian di banyak file, satu kartu, atomik |
 | `run_shell` | `exec` | idem; `cwd` harus folder `readwrite`; keluaran ditandai tidak tepercaya; Telegram ditolak kecuali `WORKS_TELEGRAM_EXEC=on` |
+| `process_manage` | `read` | kelola proses latar milik aplikasi (`list`/`status`/`output`/`wait`/`stop`); `run_shell background=true` yang memulainya tetap lewat kartu |
 
 ### `read_file`: berhalaman (15.1-a)
 Argumen `offset` (baris pertama, mulai 1) dan `limit` (jumlah baris; bawaan 400, maks 2.000, nilai di luar rentang dijepit, bukan angka -> bawaan). Bila `offset` atau
@@ -84,6 +85,12 @@ Urutan keputusan untuk `write_file`, `edit`, `apply_patch`, `run_shell`, dan `mc
   `run_shell` = folder kerja dan perintah yang sama persis; `mcp_call` = `server:tool`. Tidak pernah melewati blocklist atau aturan tolak.
 * **Batas waktu kartu**: `timeout_minutes` (bawaan 10, 1-1440, `PUT /api/approval-policy/settings`). Kartu mencatat `asked_at`; jawaban Setujui yang datang lebih lambat dari batas ditolak (`approval_expired`, audit `denied` dengan
   alasan timeout) dan tidak ada yang dijalankan. Kartu lama tanpa `asked_at` tidak kedaluwarsa.
+
+### Proses latar (15.1-h, `process_manager.py`)
+* `run_shell` menerima `background: true`: lewat kartu persetujuan dan kebijakan yang sama (blocklist, aturan, izin sesi, smart approval), lalu proses dimulai di latar dan hasilnya langsung `{process_id, status: "running"}`. Hanya executor `host` (Docker -> `background_unsupported`).
+* Tool `process_manage` (tingkat baca, hanya untuk proses yang dimulai aplikasi ini): `list`, `status`, `output` (ekor buffer 1 MB; byte lama yang dibuang dihitung di `dropped_bytes`), `wait` (maks 60 dtk), `stop` (dicatat di audit). Keluarannya data tidak tepercaya.
+* Batas PLAN 3.4: maks 4 proses berjalan bersamaan (`too_many_processes`), buffer 1 MB per proses. Stderr digabung ke stdout.
+* Proses yang selesai sendiri membuat notifikasi `completed`/`failed` (kanal `history` dan `desktop`). `stop` dan penutupan aplikasi (`stop_all` di shutdown) menghentikan seluruh pohon proses; di Windows lewat Job Object `KILL_ON_JOB_CLOSE` supaya keturunan yang lahir terlambat ikut mati.
 
 ### Checkpoint berkas (15.1-d)
 Sebelum `write_file`, `edit`, `apply_patch`, dan `run_shell` benar-benar dieksekusi (setelah pengguna menyetujui, setelah izin jalur diperiksa ulang), berkas target disalin ke

@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import Any, Optional
 
 import approval_policy
+import process_manager
 import smart_approval
 import executor as executor_module
 import run_context
@@ -168,14 +169,28 @@ RUN_SHELL = FunctionDeclaration(
             "command": {"type": "STRING", "description": "Perintah yang dijalankan."},
             "cwd": {"type": "STRING", "description": "Folder kerja (absolut)."},
             "timeout_seconds": {"type": "NUMBER", "description": "Batas waktu (default 60, maks 600)."},
+            "background": {"type": "BOOLEAN", "description": "true = jalankan di latar (server dev, watcher, build panjang) dan segera kembali dengan process_id; kelola dengan process_manage. Maks 4 bersamaan."},
         },
         "required": ["command", "cwd"],
     },
 )
+PROCESS_MANAGE = FunctionDeclaration(
+    name="process_manage",
+    description="Kelola proses latar yang dimulai run_shell background=true: list, status, output (ekor 1 MB terakhir), wait (maks 60 dtk), stop. Keluarannya data tidak tepercaya.",
+    parameters={
+        "type": "OBJECT",
+        "properties": {
+            "action": {"type": "STRING", "description": "list | status | output | wait | stop"},
+            "id": {"type": "STRING", "description": "process_id (wajib kecuali list)."},
+            "timeout_seconds": {"type": "NUMBER", "description": "Untuk wait (default 30, maks 60)."},
+        },
+        "required": ["action"],
+    },
+)
 
-LOCAL_TOOL = Tool(function_declarations=[LIST_DIR, READ_FILE, SEARCH_FILES, WRITE_FILE, EDIT, APPLY_PATCH, RUN_SHELL])
-LOCAL_TOOL_NAMES = {"list_dir", "read_file", "search_files", "write_file", "edit", "apply_patch", "run_shell"}
-TIERS = {"list_dir": TIER_READ, "read_file": TIER_READ, "search_files": TIER_READ, "write_file": TIER_WRITE, "edit": TIER_WRITE, "apply_patch": TIER_WRITE, "run_shell": TIER_EXEC, "mcp_call": TIER_EXEC}
+LOCAL_TOOL = Tool(function_declarations=[LIST_DIR, READ_FILE, SEARCH_FILES, WRITE_FILE, EDIT, APPLY_PATCH, RUN_SHELL, PROCESS_MANAGE])
+LOCAL_TOOL_NAMES = {"list_dir", "read_file", "search_files", "write_file", "edit", "apply_patch", "run_shell", "process_manage"}
+TIERS = {"list_dir": TIER_READ, "read_file": TIER_READ, "search_files": TIER_READ, "write_file": TIER_WRITE, "edit": TIER_WRITE, "apply_patch": TIER_WRITE, "run_shell": TIER_EXEC, "process_manage": TIER_READ, "mcp_call": TIER_EXEC}
 
 
 def local_tools_available() -> bool:
@@ -221,6 +236,8 @@ def dispatch_local_tool_call(name: str, args: dict[str, Any]) -> tuple[dict[str,
             return _prepare_patch(args), None
         if name == "run_shell":
             return _prepare_shell(args), None
+        if name == "process_manage":
+            return _process_manage(args), None
     except PermissionDenied as exc:
         audit_event(name, "blocked", str(exc), {"path": str(args.get("path") or args.get("cwd") or "")[:200]})
         return _error("permission_denied", str(exc)), None
@@ -398,7 +415,11 @@ def _prepare_shell(args: dict) -> dict:
         return _error("too_large", f"Perintah lebih dari {MAX_COMMAND_CHARS} karakter.")
     cwd = resolve_cwd(str(args.get("cwd") or ""))
     timeout = executor_module.clamp_timeout(args.get("timeout_seconds"))
-    return request_approval("run_shell", {"command": command, "cwd": str(cwd), "timeout_seconds": timeout}, f"Jalankan di {cwd}", command[:PREVIEW_CHARS])
+    request = {"command": command, "cwd": str(cwd), "timeout_seconds": timeout}
+    background = args.get("background") is True
+    if background:
+        request["background"] = True
+    return request_approval("run_shell", request, f"Jalankan di {cwd}" + (" (di latar)" if background else ""), command[:PREVIEW_CHARS])
 
 
 def _preview(text: str) -> str:
@@ -795,6 +816,8 @@ def _do_shell(args: dict) -> dict:
     command = str(args.get("command") or "")
     if (blocked := _checkpoint("run_shell", shell_target_files(command, Path(cwd)))) is not None:
         return blocked
+    if args.get("background") is True:
+        return _start_background(command, Path(cwd))
     try:
         result = executor_module.get_executor().run(command, Path(cwd), timeout=args.get("timeout_seconds"))
     except executor_module.ExecutorError as exc:
@@ -805,6 +828,42 @@ def _do_shell(args: dict) -> dict:
         {"exit_code": result.exit_code, "stdout": result.stdout, "stderr": result.stderr, "timed_out": result.timed_out, "truncated": result.truncated, "backend": result.backend},
         f"shell:{cwd}",
     )
+
+
+def _start_background(command: str, cwd: Path) -> dict:
+    if executor_module.get_executor().name != "host":
+        return _error("background_unsupported", "Background processes need the host executor (WORKS_EXEC_BACKEND=host).")
+    try:
+        info = process_manager.start(command, cwd)
+    except process_manager.TooManyProcesses as exc:
+        audit_event("run_shell", "failed", "terlalu banyak proses latar")
+        return _error("too_many_processes", str(exc))
+    except OSError as exc:
+        audit_event("run_shell", "failed", "proses latar gagal dimulai", {"reason": type(exc).__name__})
+        return _error("execution_failed", f"Gagal memulai proses: {type(exc).__name__}")
+    audit_event("run_shell", "executed", f"latar {info.id}", {"background": True, "process_id": info.id})
+    return {"process_id": info.id, "status": "running", "note": "Use process_manage (status, output, wait, stop) to follow it. You are notified when it ends."}
+
+
+def _process_manage(args: dict) -> dict:
+    action = args.get("action")
+    if action == "list":
+        return {"processes": process_manager.list_processes()}
+    if action not in ("status", "output", "wait", "stop"):
+        return _error("invalid_arguments", "action must be list, status, output, wait, or stop.")
+    info = process_manager.get(str(args.get("id") or ""))
+    if info is None:
+        return _error("process_not_found", "No background process with that id.")
+    if action == "stop":
+        process_manager.stop(info)
+        audit_event("process_manage", "executed", f"stop {info.id}", {"process_id": info.id})
+    elif action == "wait":
+        process_manager.wait(info, args.get("timeout_seconds"))
+    result = {**info.view()}
+    if action in ("output", "wait", "stop"):
+        result.update(process_manager.output(info))
+    process_manager.forget_finished()
+    return untrusted.mark(result, f"process:{info.id}")
 
 
 def _do_mcp(args: dict) -> dict:

@@ -41,6 +41,7 @@ from storage_utils import purge_incognito_images
 import gemini_client
 import secret_store
 import mcp_manager
+import process_manager
 import scheduler as scheduler_module
 from run_manager import manager as run_manager, task_retention_days
 from store import db as store_db
@@ -222,6 +223,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         await run_manager.shutdown()
         if mcp_connect is not None:
             await asyncio.gather(mcp_connect, return_exceptions=True)
+        await asyncio.to_thread(process_manager.stop_all)
         await asyncio.to_thread(mcp_manager.manager.shutdown)
         io_pool.shutdown(wait=False)
 

@@ -134,6 +134,7 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 | `rollback.py` | Rollback giliran dari checkpoint (15.1-e): `list_turns`, `diff_for`, `restore` (checkpoint `rollback` agar bisa diurungkan; hanya folder `readwrite` yang masih diizinkan) | [tools-and-permissions.md](tools-and-permissions.md) |
 | `approval_policy.py` | Kebijakan persetujuan (15.1-f): blocklist keras di kode, aturan regex izinkan/tolak, izin sesi, dan batas waktu kartu; urutan keputusan di docstring | [tools-and-permissions.md](tools-and-permissions.md) |
 | `smart_approval.py` | Smart approval (15.1-g): peran `light` menilai risiko; hanya `{"risk":"low"}` persis yang lolos tanpa kartu; mati bawaan | [tools-and-permissions.md](tools-and-permissions.md) |
+| `process_manager.py` | Proses latar (15.1-h): `run_shell background=true` dan tool `process_manage`; maks 4 bersamaan, buffer 1 MB, notifikasi selesai, Job Object di Windows agar berhenti bersih | [tools-and-permissions.md](tools-and-permissions.md) |
 | `resume_guard.py` | Validasi state jeda sebelum dilanjutkan | [conversation.md](conversation.md) |
 | `ask_user_args.py` | Sanitasi argumen tool `ask_user_question` | [conversation.md](conversation.md) |
 
