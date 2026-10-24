@@ -65,6 +65,25 @@ UTF-8, bukan biner, dan tidak lebih dari 1 MB; total teks `old_text`+`new_text` 
   `os.replace`; kegagalan menulis membersihkan berkas sementara.
 * **Audit:** `asked` memuat path file saja (bukan `old_text`/`new_text`/`changes`), lalu `approved` dan `executed` (jumlah file dan penggantian).
 
+### Kebijakan persetujuan (15.1-f, `approval_policy.py`)
+Urutan keputusan untuk `write_file`, `edit`, `apply_patch`, `run_shell`, dan `mcp_call`, dari yang paling kuat:
+1. **Kebijakan kanal** (`permissions.decide`): mis. shell di Telegram ditolak kecuali `WORKS_TELEGRAM_EXEC=on`.
+2. **Blocklist keras** (🔒 di kode, tidak bisa dimatikan, menang atas aturan izinkan dan izin sesi): hasilnya `blocked_by_policy`, audit `blocked`, tidak ada kartu. Diperiksa lagi saat eksekusi kartu yang sudah disetujui.
+3. **Aturan tolak** (tabel `approval_rules`): `denied_by_rule` (dengan `rule_id`), audit `blocked`. Menang atas aturan izinkan dan izin sesi.
+4. **Aturan izinkan** atau **izin sesi**: jalan tanpa kartu; audit `approved` (aktor `system`, `detail.source` = `rule` atau `session`) lalu `executed`.
+5. Selain itu **kartu persetujuan** dengan tiga pilihan: Setujui, Setujui sesi ini, Tolak.
+
+* **Blocklist keras** (`approval_policy.hard_block`; daftar hanya-baca di `GET /api/approval-policy`). Perintah dipecah menjadi segmen (pemisah `; | & newline` di luar kutip), awalan seperti `sudo` dilewati, dan pembungkus
+  `powershell -Command`, `cmd /c`, `sh -c` diperiksa isinya. Yang diblokir: hapus rekursif (`rm -r`, `del`/`rd` dengan `/s`, `Remove-Item -Recurse`) pada akar drive, `/`, `~`, `$HOME`, `%USERPROFILE%`, atau folder sistem
+  (`C:\Windows`, `Users`, `Program Files`, `ProgramData`); `format X:`; `mkfs*`; `dd of=/dev/...`; `diskpart`; `cipher /w`; `vssadmin delete shadows`; `bcdedit /delete`; `reg delete HKLM...`; fork bomb;
+  `shutdown`, `Restart-Computer`, `Stop-Computer`, `reboot`, `poweroff`, `halt`. Pencocokan hanya pada posisi perintah, jadi teks seperti `echo format C:` atau `git format-patch` tidak ikut terblokir.
+* **Aturan regex** (`approval_rules`; pane Settings > Approvals & safety): `tool` = `run_shell` (dicocokkan ke perintah), `file` (path tiap berkas; aturan izinkan butuh SEMUA path cocok, aturan tolak cukup SATU),
+  atau `mcp_call` (`server:tool`). Pola dicari (`re.search`) tanpa membedakan huruf besar/kecil, maks 300 karakter, divalidasi saat dibuat. Hanya pengguna yang bisa mengubah aturan (agent tidak punya tool untuk itu).
+* **Izin sesi** ("Setujui sesi ini", disimpan di memori proses, hilang saat aplikasi ditutup atau lewat `DELETE /api/approval-session`): per percakapan. Tool berkas (`write_file`/`edit`/`apply_patch`) satu keluarga;
+  `run_shell` = folder kerja dan perintah yang sama persis; `mcp_call` = `server:tool`. Tidak pernah melewati blocklist atau aturan tolak.
+* **Batas waktu kartu**: `timeout_minutes` (bawaan 10, 1-1440, `PUT /api/approval-policy/settings`). Kartu mencatat `asked_at`; jawaban Setujui yang datang lebih lambat dari batas ditolak (`approval_expired`, audit `denied` dengan
+  alasan timeout) dan tidak ada yang dijalankan. Kartu lama tanpa `asked_at` tidak kedaluwarsa.
+
 ### Checkpoint berkas (15.1-d)
 Sebelum `write_file`, `edit`, `apply_patch`, dan `run_shell` benar-benar dieksekusi (setelah pengguna menyetujui, setelah izin jalur diperiksa ulang), berkas target disalin ke
 `files/checkpoints/<2 hex>/<sha256>` dan satu baris `checkpoints` per berkas dicatat (`tool`, `path`, `existed`, `blob_hash`, `size`, `conversation_id`, `task_id`, `channel`). Berkas dengan isi sama berbagi satu blob.

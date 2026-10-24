@@ -65,6 +65,7 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 | `routers/backups.py` | `/api/backups*`: backup database ke folder tetap | [api-endpoints.md](api-endpoints.md) |
 | `api_errors.py` | Bentuk galat API seragam `{code, message}` (`api_error`, `detail_message`) dan handler global yang membungkus `HTTPException` bertipe teks | [api-endpoints.md](api-endpoints.md) |
 | `routers/budget.py` | `/api/settings/budget`: anggaran token per tugas | [api-endpoints.md](api-endpoints.md) |
+| `routers/approvals.py` | `/api/approval-policy`, `/api/approval-rules`, `/api/approval-session`: aturan regex izinkan/tolak, batas waktu kartu, blocklist (hanya-baca), izin sesi (15.1-f) | [api-endpoints.md](api-endpoints.md) |
 | `routers/checkpoints.py` | `/api/checkpoints`: daftar giliran yang mengubah berkas, diff pemulihan, dan restore (15.1-e) | [api-endpoints.md](api-endpoints.md) |
 | `routers/retention.py` | `/api/settings/retention` dan `/api/maintenance/prune`: batas retensi data dan pembersihan manual | [api-endpoints.md](api-endpoints.md) |
 | `routers/inbox.py` | `GET /api/inbox` (antrean persetujuan terpusat) dan `GET /api/setup/status` (kesiapan onboarding) | [api-endpoints.md](api-endpoints.md) |
@@ -131,6 +132,7 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 | `conversation_status.py` | Lampu status sidebar (idle/generating/awaiting/unread) + penyapu status basi | [conversation.md](conversation.md) |
 | `pending_tool_calls.py` | Discovery scoped/whitelist questions + validasi parent/path/leaf (282-FE2); wrapper RPC R02 untuk replace generation, claim/release berpagar, finalisasi atomik, dan receipt replay `ask_user_question` | [conversation.md](conversation.md), [database.md](database.md) |
 | `rollback.py` | Rollback giliran dari checkpoint (15.1-e): `list_turns`, `diff_for`, `restore` (checkpoint `rollback` agar bisa diurungkan; hanya folder `readwrite` yang masih diizinkan) | [tools-and-permissions.md](tools-and-permissions.md) |
+| `approval_policy.py` | Kebijakan persetujuan (15.1-f): blocklist keras di kode, aturan regex izinkan/tolak, izin sesi, dan batas waktu kartu; urutan keputusan di docstring | [tools-and-permissions.md](tools-and-permissions.md) |
 | `resume_guard.py` | Validasi state jeda sebelum dilanjutkan | [conversation.md](conversation.md) |
 | `ask_user_args.py` | Sanitasi argumen tool `ask_user_question` | [conversation.md](conversation.md) |
 

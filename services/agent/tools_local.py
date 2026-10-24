@@ -14,10 +14,12 @@ import difflib
 import fnmatch
 import os
 import re
+import time
 import unicodedata
 from pathlib import Path
 from typing import Any, Optional
 
+import approval_policy
 import executor as executor_module
 import run_context
 import untrusted
@@ -51,6 +53,7 @@ MAX_COMMAND_CHARS = 2000
 PREVIEW_CHARS = 300
 
 APPROVE_LABEL = "Setujui"
+SESSION_LABEL = "Setujui sesi ini"
 DENY_LABEL = "Tolak"
 
 LIST_DIR = FunctionDeclaration(
@@ -420,8 +423,19 @@ def request_approval(tool: str, args: dict, summary: str, preview: str, diff: Op
         audit_event(tool, "blocked", decision.reason, {"channel": context.channel})
         return _error("denied_by_policy", decision.reason)
     assert decision.action == ACTION_ASK
+    verdict = approval_policy.evaluate(tool, args, context.conversation_id)
+    if verdict.kind == "block":  # blocklist keras: menang atas aturan izinkan dan tidak bisa dimatikan
+        audit_event(tool, "blocked", f"blocklist keras: {verdict.reason}", {"channel": context.channel})
+        return _error("blocked_by_policy", f"Diblokir permanen oleh kebijakan keamanan: {verdict.reason}. Perintah ini tidak akan dijalankan dengan persetujuan apa pun.")
+    if verdict.kind == "deny":
+        audit_event(tool, "blocked", verdict.reason, {"rule_id": verdict.rule_id})
+        return {**_error("denied_by_rule", f"Ditolak oleh aturan pengguna ({verdict.reason}). Jangan coba lagi tanpa diminta; jelaskan alternatifnya."), "rule_id": verdict.rule_id}
+    if verdict.kind in ("allow", "session"):  # diizinkan aturan atau izin sesi: jalan tanpa kartu, tetap tercatat
+        # audit_log.actor hanya menerima agent/user/system: sumber persetujuan otomatis (rule/session) dicatat di detail.
+        audit_event(tool, "approved", summary, {"source": "rule" if verdict.kind == "allow" else "session", "via": verdict.reason, **({"rule_id": verdict.rule_id} if verdict.rule_id else {})}, actor="system")
+        return _execute_approved(tool, args)
     audit_event(tool, "asked", summary, _audit_args(args))
-    approval = {"tool": tool, "args": args, "tier": TIERS[tool], "summary": summary, "preview": preview}
+    approval = {"tool": tool, "args": args, "tier": TIERS[tool], "summary": summary, "preview": preview, "asked_at": time.time()}
     approval["question"] = approval_question({**approval, "diff": diff} if diff else approval)
     return {"__approval__": approval}
 
@@ -430,7 +444,7 @@ def request_approval(tool: str, args: dict, summary: str, preview: str, diff: Op
 
 
 def approval_question(approval: dict[str, Any]) -> dict[str, Any]:
-    """Argumen ``ask_user_question`` untuk kartu persetujuan (header maks 12 karakter, dua opsi)."""
+    """Argumen ``ask_user_question`` untuk kartu persetujuan (header maks 12 karakter, tiga opsi)."""
     detail = approval.get("preview") or ""
     text = f"Izinkan agent melakukan ini?\n{approval['summary']}" + (f"\n\n{detail}" if detail else "")
     item: dict[str, Any] = {
@@ -439,6 +453,7 @@ def approval_question(approval: dict[str, Any]) -> dict[str, Any]:
         "multiSelect": False,
         "options": [
             {"label": APPROVE_LABEL, "description": "Jalankan sekali ini."},
+            {"label": SESSION_LABEL, "description": "Izinkan tindakan serupa di percakapan ini sampai aplikasi ditutup."},
             {"label": DENY_LABEL, "description": "Jangan lakukan."},
         ],
     }
@@ -447,23 +462,36 @@ def approval_question(approval: dict[str, Any]) -> dict[str, Any]:
     return {"questions": [item]}
 
 
+def approval_choice(answers: Any) -> str:
+    """``approve`` / ``session`` / ``deny``. Hanya TEPAT satu opsi 'Setujui' atau 'Setujui sesi ini' yang berarti setuju (teks bebas atau jawaban lain = tolak)."""
+    if not isinstance(answers, list) or len(answers) != 1:
+        return "deny"
+    selected = answers[0].get("selected") if isinstance(answers[0], dict) else None
+    if selected == [APPROVE_LABEL]:
+        return "approve"
+    if selected == [SESSION_LABEL]:
+        return "session"
+    return "deny"
+
+
 def is_approved(answers: Any) -> bool:
     """Persetujuan hanya bila TEPAT opsi 'Setujui' yang dipilih (teks bebas atau jawaban lain = tolak)."""
-    if not isinstance(answers, list) or len(answers) != 1:
-        return False
-    selected = answers[0].get("selected") if isinstance(answers[0], dict) else None
-    return isinstance(selected, list) and selected == [APPROVE_LABEL]
+    return approval_choice(answers) == "approve"
 
 
-def run_approval(approval: dict[str, Any], approved: bool) -> dict[str, Any]:
-    """Hasil tool untuk model setelah pengguna menjawab. Tidak pernah melempar."""
-    tool, args = approval.get("tool"), approval.get("args") or {}
-    if tool not in ("write_file", "edit", "apply_patch", "run_shell", "mcp_call"):
-        return _error("invalid_approval", "Persetujuan tidak valid.")
-    if not approved:
-        audit_event(tool, "denied", "ditolak pengguna", None, actor="user")
-        return _error("denied_by_user", "Pengguna menolak tindakan ini. Jangan coba lagi tanpa diminta; jelaskan alternatifnya.")
-    audit_event(tool, "approved", approval.get("summary", ""), None, actor="user")
+def _approval_expired(approval: dict[str, Any]) -> bool:
+    asked_at = approval.get("asked_at")
+    return isinstance(asked_at, (int, float)) and not isinstance(asked_at, bool) and time.time() - asked_at > approval_policy.timeout_seconds()
+
+
+def _execute_approved(tool: str, args: dict[str, Any]) -> dict[str, Any]:
+    """Jalankan tool yang sudah disetujui (oleh pengguna, aturan, atau izin sesi). Larangan diperiksa ulang di sini dan tidak pernah melempar."""
+    restricted = approval_policy.restrictions(tool, args)
+    if restricted is not None:
+        audit_event(tool, "blocked", restricted.reason, {"rule_id": restricted.rule_id} if restricted.rule_id else None)
+        if restricted.kind == "block":
+            return _error("blocked_by_policy", f"Diblokir permanen oleh kebijakan keamanan: {restricted.reason}.")
+        return {**_error("denied_by_rule", f"Ditolak oleh aturan pengguna ({restricted.reason})."), "rule_id": restricted.rule_id}
     try:
         if tool == "write_file":
             return _do_write(args)
@@ -478,6 +506,23 @@ def run_approval(approval: dict[str, Any], approved: bool) -> dict[str, Any]:
     except Exception as exc:  # noqa: BLE001
         audit_event(tool, "failed", type(exc).__name__)
         return _error("execution_failed", f"Gagal: {type(exc).__name__}")
+
+
+def run_approval(approval: dict[str, Any], approved: bool, *, remember_for_session: bool = False) -> dict[str, Any]:
+    """Hasil tool untuk model setelah pengguna menjawab. Tidak pernah melempar. ``remember_for_session`` = pilihan 'Setujui sesi ini'."""
+    tool, args = approval.get("tool"), approval.get("args") or {}
+    if tool not in ("write_file", "edit", "apply_patch", "run_shell", "mcp_call"):
+        return _error("invalid_approval", "Persetujuan tidak valid.")
+    if not approved:
+        audit_event(tool, "denied", "ditolak pengguna", None, actor="user")
+        return _error("denied_by_user", "Pengguna menolak tindakan ini. Jangan coba lagi tanpa diminta; jelaskan alternatifnya.")
+    if _approval_expired(approval):
+        audit_event(tool, "denied", "ditolak: timeout, kartu persetujuan kedaluwarsa", None, actor="system")
+        return _error("approval_expired", "Kartu persetujuan sudah kedaluwarsa sehingga tindakan tidak dijalankan. Minta lagi bila masih diperlukan.")
+    audit_event(tool, "approved", approval.get("summary", ""), None, actor="user")
+    if remember_for_session and approval_policy.restrictions(tool, args) is None:
+        approval_policy.remember_session(tool, args, run_context.current().conversation_id)
+    return _execute_approved(tool, args)
 
 
 # --- checkpoint sebelum berkas diubah (15.1-d) ------------------------------------------------------------------------

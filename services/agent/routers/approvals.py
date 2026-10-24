@@ -1,0 +1,89 @@
+"""Kebijakan persetujuan (Fase 15.1-f): aturan regex izinkan/tolak, batas waktu kartu, daftar blocklist keras, dan izin sesi."""
+
+import asyncio
+from typing import Literal
+
+from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel, ConfigDict, Field
+
+import approval_policy as policy
+from store import audit
+
+router = APIRouter()
+
+
+class RuleBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    action: Literal["allow", "deny"]
+    tool: Literal["run_shell", "file", "mcp_call"]
+    pattern: str = Field(min_length=1, max_length=policy.MAX_PATTERN_CHARS)
+    note: str = Field(default="", max_length=policy.MAX_NOTE_CHARS)
+
+
+class RuleToggleBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    enabled: bool
+
+
+class PolicySettingsBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    timeout_minutes: int = Field(ge=policy.TIMEOUT_BOUNDS[0], le=policy.TIMEOUT_BOUNDS[1])
+
+
+def _not_found(rule_id: int) -> HTTPException:
+    return HTTPException(status_code=404, detail={"code": "rule_not_found", "message": f"Rule {rule_id} not found."})
+
+
+@router.get("/api/approval-policy")
+async def get_policy() -> dict:
+    def build() -> dict:
+        return {"settings": policy.get_settings(), "rules": policy.list_rules(), "blocklist": policy.blocklist(), "session_allowances": policy.session_count()}
+
+    return await asyncio.to_thread(build)
+
+
+@router.put("/api/approval-policy/settings")
+async def put_policy_settings(body: PolicySettingsBody) -> dict:
+    try:
+        settings = await asyncio.to_thread(policy.update_settings, body.model_dump())
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail={"code": "invalid_settings", "message": str(exc)}) from None
+    await asyncio.to_thread(audit.record, "approvals:settings", "admin", "approved", summary="ubah batas waktu kartu persetujuan", detail=settings, actor="user")
+    return settings
+
+
+@router.post("/api/approval-rules", status_code=201)
+async def create_rule(body: RuleBody) -> dict:
+    try:
+        rule = await asyncio.to_thread(policy.add_rule, body.action, body.tool, body.pattern, body.note)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail={"code": "invalid_rule", "message": str(exc)}) from None
+    await asyncio.to_thread(audit.record, "approvals:rule", "admin", "approved", summary=f"tambah aturan {body.action} {body.tool}", detail={"id": rule["id"], "action": body.action, "tool": body.tool}, actor="user")
+    return {"rule": rule}
+
+
+@router.patch("/api/approval-rules/{rule_id}")
+async def toggle_rule(rule_id: int, body: RuleToggleBody) -> dict:
+    rule = await asyncio.to_thread(policy.set_enabled, rule_id, body.enabled)
+    if rule is None:
+        raise _not_found(rule_id)
+    await asyncio.to_thread(audit.record, "approvals:rule", "admin", "approved", summary=f"{'aktifkan' if body.enabled else 'nonaktifkan'} aturan {rule_id}", detail={"id": rule_id, "enabled": body.enabled}, actor="user")
+    return {"rule": rule}
+
+
+@router.delete("/api/approval-rules/{rule_id}")
+async def remove_rule(rule_id: int) -> dict:
+    if not await asyncio.to_thread(policy.delete_rule, rule_id):
+        raise _not_found(rule_id)
+    await asyncio.to_thread(audit.record, "approvals:rule", "admin", "approved", summary=f"hapus aturan {rule_id}", detail={"id": rule_id}, actor="user")
+    return {"deleted": rule_id}
+
+
+@router.delete("/api/approval-session")
+async def clear_session() -> dict:
+    cleared = await asyncio.to_thread(policy.clear_session)
+    await asyncio.to_thread(audit.record, "approvals:session", "admin", "approved", summary="bersihkan izin sesi", detail={"cleared": cleared}, actor="user")
+    return {"cleared": cleared}

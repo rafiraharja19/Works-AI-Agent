@@ -1153,9 +1153,9 @@ def resume_agentic_stream(
         # Jeda persetujuan tool lokal: eksekusi (atau tolak) tool yang tertunda, lalu lanjutkan dengan hasilnya.
         import tools_local
 
-        approved = tools_local.is_approved((function_response or {}).get("answers"))
+        choice = tools_local.approval_choice((function_response or {}).get("answers"))
         parts = list(approval["results"])
-        parts[approval["slot"]] = tool_result_part(approval["tool"], tools_local.run_approval(approval, approved))
+        parts[approval["slot"]] = tool_result_part(approval["tool"], tools_local.run_approval(approval, choice != "deny", remember_for_session=choice == "session"))
         messages.append(message("user", parts))
     else:
         messages.append(
