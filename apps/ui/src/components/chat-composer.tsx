@@ -28,6 +28,7 @@ import {
   MB,
   formatMB,
   formatSize,
+  maxProcessBytes,
 } from "@/lib/upload-limits";
 
 type SpeechResultLike = { transcript?: string };
@@ -159,6 +160,8 @@ export function ChatComposer({
     description: t("bot.stop"),
   });
   const blocked = attachments.some((attachment) => attachment.issue);
+  const blockedLimits = attachments.filter((attachment) => attachment.issue && attachment.file).map((attachment) => maxProcessBytes(attachment.file as File));
+  const blockedMaxMB = (blockedLimits.length > 0 ? Math.min(...blockedLimits) : MAX_PROCESS_FILE_BYTES) / MB;
   const compressing = attachments.some((attachment) => attachment.compressing);
   const commands: Array<{ label: string; insertText?: string; run?: () => void }> = [
     { label: t("bot.slashCreateReminder"), insertText: t("bot.slashCreateReminderText") },
@@ -383,10 +386,10 @@ export function ChatComposer({
                   errorLabel={
                     !attachment.issue
                       ? undefined
-                      : attachment.file && attachment.file.size > MAX_PROCESS_FILE_BYTES
+                      : attachment.file && attachment.file.size > maxProcessBytes(attachment.file)
                         ? t("bot.fileSizeOver", {
                             size: formatMB(attachment.file.size),
-                            max: MAX_PROCESS_FILE_BYTES / MB,
+                            max: maxProcessBytes(attachment.file) / MB,
                           })
                         : t("bot.fileRejectedServer")
                   }
@@ -396,7 +399,7 @@ export function ChatComposer({
             {blocked && (
               <p role="alert" className="mt-2 text-xs text-destructive-text">
                 <span className="font-semibold">{t("bot.fileTooLarge")}.</span>{" "}
-                {t("bot.fileTooLargeHint", { max: MAX_PROCESS_FILE_BYTES / MB })}
+                {t("bot.fileTooLargeHint", { max: blockedMaxMB })}
               </p>
             )}
           </div>

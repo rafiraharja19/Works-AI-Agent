@@ -56,7 +56,7 @@ from conversations import (
 from api_errors import detail_message
 from tree_mode import enabled as tree_mode_enabled
 from fastapi import HTTPException, UploadFile
-from file_extraction import build_roster, prepare_file_turn, wait_until_readable
+from file_extraction import build_roster, prepare_file_turn, ready_attempts, wait_until_readable
 from gemini_client import (
     PATIENT_RETRY_WINDOW_SECONDS,
     ImageGenerationError,
@@ -980,7 +980,7 @@ def _prepare_chat_stream(
             file_context.instruction = message
             # Phase 8: SEMUA berkas terdaftar di prompt dan harus siap dibaca sebelum menjawab.
             file_context.files = build_roster(file_contexts)
-            unreadable = wait_until_readable(uploaded_file_refs, lambda name: client.files.get(name=name))
+            unreadable = wait_until_readable(uploaded_file_refs, lambda name: client.files.get(name=name), attempts=ready_attempts(uploaded_file_refs))
             if unreadable:
                 raise HTTPException(
                     status_code=422,

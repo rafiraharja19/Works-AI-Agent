@@ -62,9 +62,10 @@ tercatat di sini. Menambah/mengubah variabel → perbarui tabel ini (dan [deploy
 | Variabel | Default | Arti |
 |---|---|---|
 | `PENDING_RESUME_LEASE_SECONDS` | `300` | Phase 284: lama klaim checkpoint ask_user (`pending_tool_calls.status=running`) sebelum boleh diklaim ulang; minimum 30 |
-| `MAX_UPLOAD_FILE_MB` | `10` | Ukuran maksimum satu berkas unggahan |
+| `MAX_UPLOAD_FILE_MB` | `10` | Ukuran maksimum satu berkas unggahan (bukan audio/video) |
+| `MAX_MEDIA_FILE_MB` | `25` | Ukuran maksimum satu berkas audio/video (15.2-d); nilai yang sama harus ada di `upload-limits.ts` |
 | `MAX_FILES_PER_MESSAGE` | `5` | Jumlah berkas/`file_references` per pesan |
-| `MAX_UPLOAD_REQUEST_MB` | `30` | Ukuran total request unggahan chat |
+| `MAX_UPLOAD_REQUEST_MB` | `60` | Ukuran total request unggahan chat |
 | `MAX_JSON_BODY_MB` | `10` | Jaring pengaman memori body endpoint non-chat (bukan batas panjang teks) |
 | `AI_HISTORY_TOKEN_BUDGET` | bawaan modul | Anggaran token riwayat konteks |
 | `AI_WEB_SNIPPET_MAX_CHARS` | `1500` | Potongan snippet hasil web search |

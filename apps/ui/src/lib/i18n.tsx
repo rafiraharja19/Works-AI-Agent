@@ -619,7 +619,7 @@ const en = {
   "bot.stop": "Stop answer",
   "bot.answerQuestionFirst": "Answer the question above or pin it first",
   "bot.attachHelp":
-    "Supported types: images, PDF, DOCX, XLSX, PPTX, CSV, TXT, MD. Up to {max} MB after compression per file, with {n} files per message.",
+    "Supported types: images, audio, video, PDF, DOCX, XLSX, PPTX, CSV, TXT, MD. Up to {max} MB after compression per file (25 MB for audio and video), with {n} files per message.",
   "bot.compressionResult": "{before} → {after}",
   "bot.slashHint": "Type / for quick commands",
   "bot.slashMyReminders": "My personal reminders",

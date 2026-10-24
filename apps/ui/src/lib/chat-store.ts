@@ -40,7 +40,7 @@ import {
   type RepairHint,
   type UploadErrorCode,
 } from "@/lib/chat-sse";
-import { MAX_PROCESS_FILE_BYTES, issueForFile } from "@/lib/upload-limits";
+import { issueForFile, maxProcessBytes } from "@/lib/upload-limits";
 import { detectKind } from "@/lib/compress";
 import type { compressForChat } from "@/lib/chat-compress";
 import {
@@ -1124,7 +1124,7 @@ export function addCompressedChatAttachment(file: File) {
     } catch {
       result = {
         file: original,
-        ok: original.size <= MAX_PROCESS_FILE_BYTES,
+        ok: original.size <= maxProcessBytes(original),
         changed: false,
         note: "",
       };
@@ -1179,7 +1179,7 @@ function rollbackRejectedUpload(
     const flagged =
       error.code === "file_too_large" &&
       ((error.filename !== undefined && attachment.name === error.filename) ||
-        Boolean(attachment.file && attachment.file.size > MAX_PROCESS_FILE_BYTES));
+        Boolean(attachment.file && attachment.file.size > maxProcessBytes(attachment.file)));
     return flagged ? { ...attachment, issue: "too_large" as const } : attachment;
   });
   applySlice(run, {

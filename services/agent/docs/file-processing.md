@@ -72,7 +72,7 @@ Sebelumnya backend tidak punya batas ukuran/jumlah/tipe sama sekali. Sekarang du
 | | jumlah file > `MAX_FILES_PER_MESSAGE` | `too_many_files` / 400 |
 | | file kosong | `file_empty` / 400 |
 
-Default: 10 MB per file, 5 file per pesan, 30 MB per request; dapat diubah lewat environment (`MAX_UPLOAD_FILE_MB`,
+Default: 10 MB per file (**25 MB untuk audio/video**, 15.2-d: `MAX_MEDIA_FILE_MB`; dikenali dari MIME `audio/*`/`video/*` atau ekstensi mp3/wav/m4a/aac/ogg/flac/opus/mp4/mov/webm/mkv; tidak dikompres di browser, diunggah ke Gemini Files API dan ditunggu sampai `ACTIVE` hingga ±90 dtk), 5 file per pesan, 60 MB per request; dapat diubah lewat environment (`MAX_UPLOAD_FILE_MB`,
 `MAX_FILES_PER_MESSAGE`, `MAX_UPLOAD_REQUEST_MB`) tanpa mengubah kode. Semua galat berbentuk
 `{"detail": {"code": "...", "message": "...", ...}}` supaya frontend memetakan pesan yang tepat. Tipe file TIDAK dibatasi
 (keputusan produk: hanya ukuran); Gemini terbukti membaca DOCX/XLSX/ZIP dan menjawab sopan untuk biner tak dikenal.

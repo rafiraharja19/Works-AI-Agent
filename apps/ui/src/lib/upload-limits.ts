@@ -13,10 +13,28 @@ export const MB = 1024 * 1024;
 export const MAX_RAW_FILE_BYTES = 50 * MB;
 export const MAX_PROCESS_FILE_BYTES = 10 * MB;
 export const MAX_FILES_PER_MESSAGE = 5;
+/** Audio dan video: HARUS sama dengan `MAX_MEDIA_FILE_MB` backend (default 25). Tidak dikompres di browser. */
+export const MAX_MEDIA_FILE_BYTES = 25 * MB;
+
+const MEDIA_EXTENSIONS = [".mp3", ".wav", ".m4a", ".aac", ".ogg", ".oga", ".flac", ".opus", ".mp4", ".m4v", ".mov", ".webm", ".mkv"];
+
+/** Audio atau video, menurut tipe MIME atau (bila tipe kosong) ekstensi. */
+export function isMediaFile(file: Pick<File, "name" | "type">): boolean {
+  if (file.type.startsWith("audio/") || file.type.startsWith("video/")) return true;
+  const name = file.name.toLowerCase();
+  return MEDIA_EXTENSIONS.some((extension) => name.endsWith(extension));
+}
+
+/** Batas ukuran yang boleh diproses AI untuk berkas ini: 25 MB untuk audio/video, 10 MB untuk lainnya. */
+export function maxProcessBytes(file: Pick<File, "name" | "type">): number {
+  return isMediaFile(file) ? MAX_MEDIA_FILE_BYTES : MAX_PROCESS_FILE_BYTES;
+}
 
 /** Tipe yang dapat diproses oleh chat. Dipakai juga oleh atribut `accept` picker. */
 export const CHAT_ATTACHMENT_ACCEPT = [
   "image/*",
+  "audio/*",
+  "video/*",
   "application/pdf",
   "text/plain",
   "text/markdown",
@@ -30,12 +48,13 @@ export const CHAT_ATTACHMENT_ACCEPT = [
   ".docx",
   ".xlsx",
   ".pptx",
+  ...MEDIA_EXTENSIONS,
 ].join(",");
 
 export type AttachmentIssue = "too_large";
 
 export function issueForFile(file: File): AttachmentIssue | undefined {
-  return file.size > MAX_PROCESS_FILE_BYTES ? "too_large" : undefined;
+  return file.size > maxProcessBytes(file) ? "too_large" : undefined;
 }
 
 /** "12,4" (satu desimal di bawah 10, bulat di atasnya) untuk label ukuran. */

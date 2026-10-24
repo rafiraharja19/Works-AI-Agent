@@ -348,6 +348,18 @@ def prepare_file_turn(file_context: Any, message: str, message_files: Optional[I
     return resolution
 
 
+MEDIA_READY_ATTEMPTS = 90  # video/audio diproses Gemini lebih lama dari dokumen: tunggu hingga ±90 dtk
+DEFAULT_READY_ATTEMPTS = 10
+
+
+def ready_attempts(refs: Iterable[Any]) -> int:
+    """Jumlah percobaan tunggu (1 dtk each): lebih panjang bila ada audio/video."""
+    for ref in refs or []:
+        if str(getattr(ref, "mime_type", None) or "").lower().startswith(("audio/", "video/")):
+            return MEDIA_READY_ATTEMPTS
+    return DEFAULT_READY_ATTEMPTS
+
+
 def wait_until_readable(refs: Iterable[Any], get_fn, *, attempts: int = 10, sleep=None) -> list[str]:
     """Pastikan tiap berkas Gemini siap dibaca (bukan PROCESSING/FAILED). Kembalikan nama berkas yang GAGAL.
 
