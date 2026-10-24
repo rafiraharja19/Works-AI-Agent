@@ -454,8 +454,12 @@ def _check_secret_refs(refs: Any) -> Any:
 
 def _secret_values(refs: list) -> dict:
     """{ENV_NAME: nilai} atau dict galat. Dipanggil saat eksekusi supaya nilai tidak pernah masuk kartu atau audit."""
+    if not isinstance(refs, list) or len(refs) > MAX_SECRET_REFS or not all(isinstance(ref, str) and _SECRET_REF.match(ref) for ref in refs):
+        return _error("invalid_arguments", "secrets is not valid.")
     resolved: dict[str, str] = {}
     for ref in refs:
+        if _reserved_env_name(_secret_env_name(ref)):
+            return _error("secret_name_reserved", f"{ref} would replace a system environment variable.")
         name = ref.split(":", 1)[1]
         try:
             value = secret_store.get(name)
@@ -929,7 +933,18 @@ def _start_background(command: str, cwd: Path, env: Optional[dict[str, str]] = N
     return {"process_id": info.id, "status": "running", "note": "Use process_manage (status, output, wait, stop) to follow it. You are notified when it ends."}
 
 
+def _shell_family_denied() -> Optional[dict]:
+    """Telegram tanpa WORKS_TELEGRAM_EXEC=on tidak boleh menyentuh proses latar atau output shell (keluarga run_shell)."""
+    context = run_context.current()
+    decision = decide(TIER_EXEC, context.channel)
+    if decision.action == ACTION_DENY:
+        return _error("denied_by_policy", decision.reason)
+    return None
+
+
 def _read_shell_output(args: dict) -> dict:
+    if (denied := _shell_family_denied()) is not None:
+        return denied
     if not shell_output.valid_id(args.get("id")):
         return _error("invalid_arguments", "id must be an output_id from run_shell.")
     try:
@@ -944,6 +959,8 @@ def _read_shell_output(args: dict) -> dict:
 
 
 def _process_manage(args: dict) -> dict:
+    if (denied := _shell_family_denied()) is not None:
+        return denied
     action = args.get("action")
     if action == "list":
         return {"processes": process_manager.list_processes()}

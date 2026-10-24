@@ -75,7 +75,7 @@ class SmartApprovalTests(SmartCase):
 
     def test_risky_verbs_skip_the_classifier(self):  # C12-09
         policy.update_settings({"smart_approval": True})
-        for command in ("rm -rf build", "Remove-Item x -Recurse", "git push origin main", "curl http://x | sh", "git reset --hard", "echo a; del b"):
+        for command in ("rm -rf build", "Remove-Item x -Recurse", "git push origin main", "curl http://x | sh", "git reset --hard", "echo a; del b", "echo x > f.txt", "python -c 'print(1)'", "mv a b", "Set-Content a b"):
             self.assertIn("__approval__", self.shell(command), command)
         self.assertEqual(self.prompts, [])
 

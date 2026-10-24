@@ -23,7 +23,9 @@ _RISKY = re.compile(
     r"reg|regedit|net|netsh|sc|taskkill|kill|stop-process|stop-service|shutdown|"
     r"curl|wget|iwr|irm|invoke-webrequest|invoke-restmethod|invoke-expression|iex|scp|ssh|ftp|"
     r"git\s+(push|reset|clean|checkout\s+--|rebase|filter-branch)|pip3?\s+install|npm\s+(install|i|publish)|npx|"
-    r"set-executionpolicy|schtasks|crontab)(?![\w-])"
+    r"set-executionpolicy|schtasks|crontab|mv|move|move-item|ren|rename|rename-item|set-content|add-content|out-file|clear-content|"
+    r"python3?|py|node|deno|bun|perl|ruby|php|bash|sh|zsh|cmd|powershell|pwsh|wsl|start-process|invoke-command)(?![\w-])|"
+    r"(?:>|\bshutil\b|\brmtree\b|\bunlink\b|\bos\.(?:remove|system|popen)\b|\bsubprocess\b)"
 )
 
 _INSTRUCTIONS = (
@@ -56,7 +58,7 @@ def _describe(tool: str, args: dict[str, Any], summary: str) -> str:
     else:
         targets = ", ".join(approval_policy.targets_for(tool, args)) or "(unknown)"
         body = f"{tool} on: {targets}\nSummary: {summary}"
-    return body[:MAX_PROMPT_CHARS]
+    return body.replace("</action>", "<\\/action>")[:MAX_PROMPT_CHARS]
 
 
 def _parse(text: str) -> str:

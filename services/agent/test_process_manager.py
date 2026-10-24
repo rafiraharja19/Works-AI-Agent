@@ -105,6 +105,12 @@ class BackgroundTests(BackgroundCase):
         self.assertEqual((done["status"], done["exit_code"]), ("exited", 3))
         self.assertTrue(any(row["event"] == "failed" for row in jobs.list_notifications(None, False, 10)))
 
+    def test_telegram_cannot_touch_background_processes_or_shell_output(self):
+        token = run_context.set_current(run_context.RunContext(channel="telegram", task_id="t2", conversation_id="c2"))
+        self.addCleanup(run_context._current.reset, token)
+        self.assertEqual(self.manage(action="list")["error"], "denied_by_policy")
+        self.assertEqual(tl.dispatch_local_tool_call("read_shell_output", {"id": "a" * 32})[0]["error"], "denied_by_policy")
+
     def test_unknown_id_and_bad_action(self):
         self.assertEqual(self.manage(action="status", id="nope")["error"], "process_not_found")
         self.assertEqual(self.manage(action="explode")["error"], "invalid_arguments")
