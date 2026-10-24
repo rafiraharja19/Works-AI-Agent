@@ -138,6 +138,7 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 | `process_manager.py` | Proses latar (15.1-h): `run_shell background=true` dan tool `process_manage`; maks 4 bersamaan, buffer 1 MB, notifikasi selesai, Job Object di Windows agar berhenti bersih | [tools-and-permissions.md](tools-and-permissions.md) |
 | `shell_output.py` | Ringkas output shell > 8.000 karakter dengan peran `light` (cadangan: kutipan awal + akhir); output utuh disimpan di `files/shell-output/` 30 hari (15.1-j) | [tools-and-permissions.md](tools-and-permissions.md) |
 | `web_extract.py` | `web_extract`: halaman web publik -> teks (trafilatura/pypdf) dengan pagar SSRF (alamat publik saja, dipin, redirect diperiksa per hop) dan batas 10 MB / 30 dtk / 100.000 karakter (15.2-c) | [tools-and-permissions.md](tools-and-permissions.md) |
+| `image_edit.py` | Edit gambar lewat jalur `IMAGE_GEN` (15.2-f): deteksi permintaan edit (kata kerja edit, bukan pertanyaan), sumber = gambar terlampir atau gambar buatan Works di pesan asisten terakhir | [architecture.md](architecture.md) |
 | `resume_guard.py` | Validasi state jeda sebelum dilanjutkan | [conversation.md](conversation.md) |
 | `ask_user_args.py` | Sanitasi argumen tool `ask_user_question` | [conversation.md](conversation.md) |
 

@@ -1259,16 +1259,18 @@ def _error_signature(exc: BaseException) -> str:
 def generate_image(
     prompt: str,
     telemetry: Optional[ResponseTelemetry] = None,
+    source_images: Optional[list[tuple[str, bytes]]] = None,
 ) -> bytes:
     """
     Generate satu gambar (PNG) dari prompt teks. Mencoba `image_models()` berurutan (env `GEMINI_IMAGE_MODELS`) dan
     mengembalikan bytes gambar mentah dari model pertama yang berhasil. Bila semua gagal: `ImageGenerationError`.
+    ``source_images`` = [(mime, bytes)] mengubah panggilan menjadi EDIT: ``prompt`` adalah instruksi dan gambar dikirim setelah teks (15.2-f).
     """
 
     failures: list[str] = []
     for index, model in enumerate(image_models()):
         try:
-            return _generate_image_once(prompt, model, telemetry, fallback=index > 0)
+            return _generate_image_once(prompt, model, telemetry, fallback=index > 0, source_images=source_images)
         except Exception as exc:
             signature = _error_signature(exc)
             failures.append(f"{model}={signature}")
@@ -1281,6 +1283,7 @@ def _generate_image_once(
     model: str,
     telemetry: Optional[ResponseTelemetry],
     fallback: bool,
+    source_images: Optional[list[tuple[str, bytes]]] = None,
 ) -> bytes:
     attempt_id = (
         telemetry.start_generation_attempt(
@@ -1299,7 +1302,7 @@ def _generate_image_once(
             contents=[
                 types.Content(
                     role="user",
-                    parts=[types.Part.from_text(text=prompt)],
+                    parts=[types.Part.from_text(text=prompt), *[types.Part.from_bytes(data=data, mime_type=mime) for mime, data in (source_images or [])]],
                 )
             ],
             config=types.GenerateContentConfig(response_modalities=["IMAGE"]),
