@@ -652,10 +652,10 @@ Computer use, wake word + talk mode, workspace/worktree, kanban multi-agent, pan
 | Sub-fase | Irisan | Status |
 |---|---|---|
 | 13.1 | a b c d | ☑ (selesai 2026-10-23; v1.1.3) |
-| 13.2 | a b c d e f g ☑ (menunggu tinjauan pemilik sebelum merge) | ☐ |
-| 14.1 | a b c d e f ☑ (audit selesai; PR menunggu CI) | ☐ |
-| 14.2 | a b c d e f ☑ (menunggu audit sub-fase dan PR) | ☐ |
-| 14.3 | a b c d f g ☑ · e dilewati (keputusan pemilik) (menunggu audit sub-fase dan PR) | ☐ |
+| 13.2 | a b c d e f g | ☑ (PR #29 merged 2026-10-23) |
+| 14.1 | a b c d e f | ☑ (PR #30 merged 2026-10-23) |
+| 14.2 | a b c d e f | ☑ (PR #31 merged 2026-10-23) |
+| 14.3 | a b c d f g · e dilewati (keputusan pemilik) | ☑ (audit selesai; PR #32 CI hijau) |
 | 14.4 | a b c d e | ☐ |
 | 14.5 | a b c d e | ☐ |
 | Rilis 1.2.0 | — | ☐ |
