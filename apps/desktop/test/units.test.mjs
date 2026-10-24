@@ -7,6 +7,7 @@ import { BackendProcess, BlockedError, RotatingLog, backendEnv, generateToken, f
 import { quitDialogOptions, restartDecision, runningTasks } from "../src/lifecycle.mjs";
 import { DEFAULT_SETTINGS, DEFAULT_STATE, applySettingsPatch, loadSettings, loadState, normalizeSettings, saveSettings, saveState, startupStatus } from "../src/settings.mjs";
 import { THEME_COLORS, THEME_CHOICES, TOOLBAR_HEIGHT, normalizeThemeChoice, resolveTheme, splashHtml, titleBarOverlay, windowBackground, windowChrome } from "../src/theme.mjs";
+import { SPELLCHECK_LANGUAGES, contextMenuTemplate } from "../src/context-menu.mjs";
 import { MENU_COMMANDS, appMenuTemplate } from "../src/app-menu.mjs";
 import { trayMenuTemplate } from "../src/tray-menu.mjs";
 import { DEFAULT_FEED_URL, createUpdateController, isNewer, resolveFeedUrl, validateFeedUrl } from "../src/updates.mjs";
@@ -521,4 +522,38 @@ test("menu aplikasi: Help hanya memuat About dan Check for Updates bila penangan
   const help = (options) => appMenuTemplate({ isPackaged: true, send: () => undefined, ...options }).find((item) => item.label === "Help").submenu.map((item) => item.label);
   assert.deepEqual(help({}), []);
   assert.deepEqual(help({ onAbout: () => undefined, onCheckUpdates: () => undefined }), ["About Works", "Check for Updates…"]);
+});
+
+test("menu klik kanan: kolom isian memuat Cut/Copy/Paste/Select All; Cut dan Copy mati tanpa seleksi", () => {
+  const actions = { replaceMisspelling: () => undefined, addToDictionary: () => undefined };
+  const menu = contextMenuTemplate({ isEditable: true, selectionText: "", editFlags: { canCut: true, canCopy: true, canPaste: true, canSelectAll: true } }, actions);
+  assert.deepEqual(menu.filter((item) => item.role).map((item) => item.role), ["cut", "copy", "paste", "selectAll"]);
+  assert.equal(menu.find((item) => item.role === "cut").enabled, false);
+  assert.equal(menu.find((item) => item.role === "paste").enabled, true);
+  const selected = contextMenuTemplate({ isEditable: true, selectionText: "abc" }, actions);
+  assert.equal(selected.find((item) => item.role === "copy").enabled, true);
+});
+
+test("menu klik kanan: kata salah eja menampilkan saran (maks 5) dan Add to dictionary di atas", () => {
+  const replaced = [];
+  const added = [];
+  const menu = contextMenuTemplate(
+    { isEditable: true, misspelledWord: "helo", dictionarySuggestions: ["hello", "help", "hero", "held", "helm", "heel"] },
+    { replaceMisspelling: (word) => replaced.push(word), addToDictionary: (word) => added.push(word) },
+  );
+  assert.deepEqual(menu.slice(0, 5).map((item) => item.label), ["hello", "help", "hero", "held", "helm"]);
+  menu[0].click();
+  menu.find((item) => item.label === "Add to dictionary").click();
+  assert.deepEqual(replaced, ["hello"]);
+  assert.deepEqual(added, ["helo"]);
+  const none = contextMenuTemplate({ isEditable: true, misspelledWord: "zzqx", dictionarySuggestions: [] }, { replaceMisspelling: () => undefined, addToDictionary: () => undefined });
+  assert.equal(none[0].label, "No suggestions");
+  assert.equal(none[0].enabled, false);
+});
+
+test("menu klik kanan: teks yang dipilih di luar kolom isian hanya Copy dan Select All; tanpa konteks kosong; ejaan en-US", () => {
+  const actions = { replaceMisspelling: () => undefined, addToDictionary: () => undefined };
+  assert.deepEqual(contextMenuTemplate({ isEditable: false, selectionText: "x" }, actions).filter((item) => item.role).map((item) => item.role), ["copy", "selectAll"]);
+  assert.deepEqual(contextMenuTemplate({ isEditable: false, selectionText: "" }, actions), []);
+  assert.deepEqual([...SPELLCHECK_LANGUAGES], ["en-US"]);
 });

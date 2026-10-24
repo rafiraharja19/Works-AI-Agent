@@ -9,6 +9,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { appMenuTemplate } from "./app-menu.mjs";
 import { BackendProcess, findFreePort, generateToken, resolveAgentDir, resolvePython } from "./backend.mjs";
+import { contextMenuTemplate, SPELLCHECK_LANGUAGES } from "./context-menu.mjs";
 import { buildCsp } from "./csp.mjs";
 import { needsKeepAwake } from "./keep-awake.mjs";
 import { quitDialogOptions, restartDecision, runningTasks } from "./lifecycle.mjs";
@@ -108,11 +109,18 @@ function createWindow() {
     title: "Works",
     icon: iconPath,
     autoHideMenuBar: true,
-    webPreferences: { preload: join(here, "preload.cjs"), contextIsolation: true, sandbox: true, nodeIntegration: false, webSecurity: true, spellcheck: false },
+    webPreferences: { preload: join(here, "preload.cjs"), contextIsolation: true, sandbox: true, nodeIntegration: false, webSecurity: true, spellcheck: true },
   });
   window.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https:\/\//i.test(url)) void shell.openExternal(url); // tautan luar dibuka di browser, bukan di jendela ini
     return { action: "deny" };
+  });
+  window.webContents.on("context-menu", (_event, params) => {
+    const template = contextMenuTemplate(params, {
+      replaceMisspelling: (word) => window.webContents.replaceMisspelling(word),
+      addToDictionary: (word) => window.webContents.session.addWordToSpellCheckerDictionary(word),
+    });
+    if (template.length) Menu.buildFromTemplate(template).popup({ window });
   });
   window.webContents.on("will-navigate", (event, url) => {
     if (!isTrustedUrl(url) && !url.startsWith("data:text/html")) {
@@ -483,6 +491,7 @@ function registerIpc() {
 }
 
 function configureSession() {
+  session.defaultSession.setSpellCheckerLanguages([...SPELLCHECK_LANGUAGES]);
   const allowed = new Set(["media", "notifications", "clipboard-sanitized-write", "fullscreen"]);
   session.defaultSession.setPermissionRequestHandler((contents, permission, callback, details) => callback(allowed.has(permission) && isTrustedUrl(details.requestingUrl ?? contents.getURL())));
   session.defaultSession.setPermissionCheckHandler((contents, permission, origin) => allowed.has(permission) && isTrustedUrl(origin.endsWith("/") ? origin : `${origin}/`));
