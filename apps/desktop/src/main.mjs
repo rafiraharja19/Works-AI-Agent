@@ -18,7 +18,7 @@ import { applySettingsPatch, loadSettings, loadState, saveSettings, saveState, s
 import { mimeFor, resolveStaticPath, responseHeaders } from "./static-files.mjs";
 import { normalizeThemeChoice, resolveTheme, splashHtml, titleBarOverlay, windowBackground, windowChrome } from "./theme.mjs";
 import { trayMenuTemplate } from "./tray-menu.mjs";
-import { MIN_WINDOW, resolveWindowBounds } from "./window-state.mjs";
+import { MIN_WINDOW, resolveWindowBounds, windowChanged } from "./window-state.mjs";
 import { CHECK_INTERVAL_MS, createUpdateController, resolveFeedUrl } from "./updates.mjs";
 
 const SCHEME = "app";
@@ -46,6 +46,7 @@ const logsDir = () => join(app.getPath("userData"), "logs");
 const state = {
   /** @type {BackendProcess | null} */ backend: null,
   /** @type {BrowserWindow | null} */ window: null,
+  /** Keadaan jendela saat dipulihkan atau terakhir disimpan; pembanding agar jendela yang tidak diubah tidak ditulis ulang. */ windowBaseline: null,
   /** @type {Tray | null} */ tray: null,
   /** @type {AbortController | null} */ notifier: null,
   settings: loadSettings(settingsPath()),
@@ -97,11 +98,18 @@ function isTrustedUrl(url) {
   return url.startsWith(`${APP_ORIGIN}/`) || (devUiUrl !== null && url.startsWith(devUiUrl));
 }
 
-/** Simpan ukuran, posisi, dan status maximize (ukuran normal, bukan ukuran layar penuh) ke desktop-state.json. */
+/**
+ * Simpan ukuran, posisi, dan status maximize (ukuran normal, bukan ukuran layar penuh) ke desktop-state.json.
+ * Tidak menulis ulang bila pengguna belum mengubah jendela sejak dipulihkan: di Windows dengan skala DPI pecahan ukuran yang terbaca
+ * sedikit berbeda dari yang diset, jadi tanpa ini jendela tumbuh beberapa piksel setiap kali aplikasi dibuka lagi.
+ */
 function saveWindowState(window) {
   if (window.isDestroyed() || window.isMinimized() || window.isFullScreen()) return;
   const { x, y, width, height } = window.getNormalBounds();
-  state.persisted = { ...state.persisted, window: { x, y, width, height, maximized: window.isMaximized() } };
+  const current = { x, y, width, height, maximized: window.isMaximized() };
+  if (!windowChanged(state.windowBaseline, current)) return;
+  state.windowBaseline = current;
+  state.persisted = { ...state.persisted, window: current };
   saveState(statePath(), state.persisted);
 }
 
@@ -161,7 +169,13 @@ function createWindow() {
     state.window = null;
     refreshTray();
   });
+  if (bounds.x !== undefined && bounds.y !== undefined) window.setBounds({ x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height });
+  else {
+    window.setSize(bounds.width, bounds.height);
+    window.center();
+  }
   if (maximized) window.maximize();
+  state.windowBaseline = { ...window.getNormalBounds(), maximized: window.isMaximized() };
   if (!startHidden) window.once("ready-to-show", () => window.show());
   state.window = window;
   return window;

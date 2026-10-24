@@ -53,3 +53,13 @@ export function resolveWindowBounds(saved, workAreas) {
   }
   return result;
 }
+
+/**
+ * Apakah keadaan jendela sekarang berbeda dari pembanding (`null` = belum ada, selalu dianggap berubah)? Selisih sampai `tolerance` piksel
+ * diabaikan: pembulatan DIP/piksel di skala DPI pecahan membuat ukuran yang terbaca beberapa piksel berbeda dari yang diset.
+ */
+export function windowChanged(baseline, current, tolerance = 4) {
+  if (!baseline) return true;
+  if (baseline.maximized !== current.maximized) return true;
+  return ["x", "y", "width", "height"].some((key) => Math.abs(baseline[key] - current[key]) > tolerance);
+}
