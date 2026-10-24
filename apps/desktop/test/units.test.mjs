@@ -8,7 +8,7 @@ import { quitDialogOptions, restartDecision, runningTasks } from "../src/lifecyc
 import { DEFAULT_SETTINGS, DEFAULT_STATE, applySettingsPatch, loadSettings, loadState, normalizeSettings, saveSettings, saveState, startupStatus } from "../src/settings.mjs";
 import { THEME_COLORS, THEME_CHOICES, TOOLBAR_HEIGHT, normalizeThemeChoice, resolveTheme, splashHtml, titleBarOverlay, windowBackground, windowChrome } from "../src/theme.mjs";
 import { SPELLCHECK_LANGUAGES, contextMenuTemplate } from "../src/context-menu.mjs";
-import { DEFAULT_WINDOW, MIN_WINDOW, normalizeWindowState, resolveWindowBounds } from "../src/window-state.mjs";
+import { DEFAULT_WINDOW, MIN_WINDOW, normalizeWindowState, resolveWindowBounds, windowChanged } from "../src/window-state.mjs";
 import { MENU_COMMANDS, appMenuTemplate } from "../src/app-menu.mjs";
 import { trayMenuTemplate } from "../src/tray-menu.mjs";
 import { DEFAULT_FEED_URL, createUpdateController, isNewer, resolveFeedUrl, validateFeedUrl } from "../src/updates.mjs";
@@ -609,4 +609,14 @@ test("ikon (14.4-e): .ico memuat 16-256, PNG tray 16 dan 32 ada, dan semuanya PN
   assert.deepEqual(pngSize(readFileSync(join(assets, "tray-16.png"))), [16, 16]);
   assert.deepEqual(pngSize(readFileSync(join(assets, "tray-32.png"))), [32, 32]);
   assert.deepEqual(pngSize(readFileSync(join(assets, "icon.png"))), [256, 256]);
+});
+
+test("jendela: perubahan kecil akibat pembulatan DPI tidak menulis ulang keadaan (jendela tidak tumbuh tiap restart)", () => {
+  const base = { x: 100, y: 50, width: 1000, height: 700, maximized: false };
+  assert.equal(windowChanged(null, base), true);
+  assert.equal(windowChanged(base, { ...base, width: 1006, height: 707 }), true, "6 px melewati toleransi 4 px");
+  assert.equal(windowChanged(base, { ...base, width: 1003, height: 702 }), false);
+  assert.equal(windowChanged(base, { ...base }), false);
+  assert.equal(windowChanged(base, { ...base, x: 130 }), true);
+  assert.equal(windowChanged(base, { ...base, maximized: true }), true);
 });
