@@ -42,6 +42,8 @@ export type DesktopBridge = {
   testNotification(): Promise<void>;
   openFolder(which: "data" | "logs"): Promise<string>;
   restartBackend(): Promise<void>;
+  /** Perintah dari menu aplikasi; mengembalikan fungsi untuk berhenti mendengarkan. */
+  onCommand(listener: (command: string) => void): () => void;
   checkUpdates(): Promise<"unconfigured" | "current" | "declined" | "downloaded" | "busy" | "error" | "unavailable">;
 };
 

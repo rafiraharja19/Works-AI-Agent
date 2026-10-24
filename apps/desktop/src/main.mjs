@@ -7,6 +7,7 @@ import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, nativeTheme, ne
 import { appendFileSync, existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { appMenuTemplate } from "./app-menu.mjs";
 import { BackendProcess, findFreePort, generateToken, resolveAgentDir, resolvePython } from "./backend.mjs";
 import { buildCsp } from "./csp.mjs";
 import { needsKeepAwake } from "./keep-awake.mjs";
@@ -439,6 +440,28 @@ function setTheme(choice) {
   return theme;
 }
 
+/** Menu aplikasi (14.4-a): perintah khusus dikirim ke UI (`desktop:command`); jendela yang tersembunyi di tray ditampilkan dulu. */
+function buildAppMenu() {
+  const sendCommand = (command) => {
+    const window = state.window ?? createWindow();
+    if (!window.isVisible()) window.show();
+    if (window.isMinimized()) window.restore();
+    window.focus();
+    window.webContents.send("desktop:command", command);
+  };
+  Menu.setApplicationMenu(
+    Menu.buildFromTemplate(
+      appMenuTemplate({
+        isPackaged: app.isPackaged,
+        send: sendCommand,
+        onClose: () => state.window?.close(),
+        onAbout: () => void dialog.showMessageBox(state.window ?? undefined, { type: "info", noLink: true, title: "About Works", message: "Works", detail: `Version ${app.getVersion()}`, buttons: ["OK"] }),
+        onCheckUpdates: app.isPackaged ? () => void state.updates?.check({ manual: true }) : undefined,
+      }),
+    ),
+  );
+}
+
 function registerIpc() {
   ipcMain.on("works:connection", (event) => {
     event.returnValue = isTrustedUrl(event.senderFrame?.url ?? "") ? state.connection : { apiBase: "", token: "", version: "", platform: "" };
@@ -500,6 +523,7 @@ if (!app.requestSingleInstanceLock()) {
     registerIpc();
     configureSession();
     buildTray();
+    buildAppMenu();
     applyAutostart();
     const window = createWindow();
     window.loadURL(SPLASH("Starting Works…", "Starting the local agent. This can take a few seconds."));

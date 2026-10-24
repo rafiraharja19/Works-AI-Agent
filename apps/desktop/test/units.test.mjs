@@ -7,6 +7,7 @@ import { BackendProcess, BlockedError, RotatingLog, backendEnv, generateToken, f
 import { quitDialogOptions, restartDecision, runningTasks } from "../src/lifecycle.mjs";
 import { DEFAULT_SETTINGS, DEFAULT_STATE, applySettingsPatch, loadSettings, loadState, normalizeSettings, saveSettings, saveState, startupStatus } from "../src/settings.mjs";
 import { THEME_COLORS, THEME_CHOICES, TOOLBAR_HEIGHT, normalizeThemeChoice, resolveTheme, splashHtml, titleBarOverlay, windowBackground, windowChrome } from "../src/theme.mjs";
+import { MENU_COMMANDS, appMenuTemplate } from "../src/app-menu.mjs";
 import { trayMenuTemplate } from "../src/tray-menu.mjs";
 import { DEFAULT_FEED_URL, createUpdateController, isNewer, resolveFeedUrl, validateFeedUrl } from "../src/updates.mjs";
 import { buildCsp } from "../src/csp.mjs";
@@ -491,4 +492,33 @@ test("jendela: splash tanpa bilah judul tetap bisa digeser (wilayah drag setingg
   const html = decodeURIComponent(splashHtml("Starting", "x", "dark"));
   assert.match(html, /-webkit-app-region:drag/);
   assert.match(html, /height:48px/);
+});
+
+const flattenMenu = (items) => items.flatMap((item) => [item, ...(item.submenu ? flattenMenu(item.submenu) : [])]);
+
+test("menu aplikasi: build terpaket tidak memuat alat pengembang; build dev memuatnya", () => {
+  const packaged = flattenMenu(appMenuTemplate({ isPackaged: true, send: () => undefined }));
+  const dev = flattenMenu(appMenuTemplate({ isPackaged: false, send: () => undefined }));
+  assert.ok(!packaged.some((item) => item.role === "toggleDevTools" || item.role === "forceReload" || item.role === "reload"));
+  assert.ok(dev.some((item) => item.role === "toggleDevTools"));
+});
+
+test("menu aplikasi: bagian baku dan shortcut New Chat, Settings, Toggle Sidebar mengirim perintah ke UI", () => {
+  const sent = [];
+  const template = appMenuTemplate({ isPackaged: true, send: (command) => sent.push(command) });
+  assert.deepEqual(template.map((item) => item.label), ["File", "Edit", "View", "Window", "Help"]);
+  const items = flattenMenu(template);
+  const byLabel = (label) => items.find((item) => item.label === label);
+  assert.equal(byLabel("New Chat").accelerator, "CommandOrControl+N");
+  assert.equal(byLabel("Settings").accelerator, "CommandOrControl+,");
+  assert.equal(byLabel("Toggle Sidebar").accelerator, "CommandOrControl+\\");
+  for (const label of ["New Chat", "Settings", "Toggle Sidebar"]) byLabel(label).click();
+  assert.deepEqual(sent, ["new-chat", "settings", "toggle-sidebar"]);
+  assert.ok(sent.every((command) => MENU_COMMANDS.includes(command)));
+});
+
+test("menu aplikasi: Help hanya memuat About dan Check for Updates bila penangannya ada", () => {
+  const help = (options) => appMenuTemplate({ isPackaged: true, send: () => undefined, ...options }).find((item) => item.label === "Help").submenu.map((item) => item.label);
+  assert.deepEqual(help({}), []);
+  assert.deepEqual(help({ onAbout: () => undefined, onCheckUpdates: () => undefined }), ["About Works", "Check for Updates…"]);
 });
