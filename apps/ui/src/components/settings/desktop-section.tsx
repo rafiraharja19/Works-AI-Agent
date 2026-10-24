@@ -128,7 +128,7 @@ function Tools({ bridge }: { bridge: DesktopBridge }) {
           variant="secondary"
           disabled={busy}
           onClick={async () => {
-            if ((await confirmAction("Restart the local agent? Running tasks are stopped and the window reloads."))) await run(() => bridge.restartBackend());
+            if ((await confirmAction("Running tasks are stopped and the window reloads.", { title: "Restart local agent?", confirmLabel: "Restart", destructive: true }))) await run(() => bridge.restartBackend());
           }}
         >
           Restart the agent

@@ -150,7 +150,7 @@ export function PluginsSection() {
                           variant="secondary"
                           disabled={busy}
                           onClick={async () => {
-                            if ((await confirmAction(`Remove ${plugin.name}? Its skills and MCP servers are removed too.`))) {
+                            if ((await confirmAction(`${plugin.name} is removed along with its skills and MCP servers.`, { title: "Remove plugin?", confirmLabel: "Remove", destructive: true }))) {
                               if (await run(() => pluginsApi.remove(plugin.name), "Plugin removed")) await refresh();
                             }
                           }}

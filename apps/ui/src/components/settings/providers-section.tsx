@@ -129,7 +129,7 @@ function ProvidersCard() {
                   variant="secondary"
                   disabled={busy}
                   onClick={async () => {
-                    if (!(await confirmAction(`Delete provider "${provider.name}" and its models?`))) return;
+                    if (!(await confirmAction(`"${provider.name}" and its models are deleted.`, { title: "Delete provider?", confirmLabel: "Delete", destructive: true }))) return;
                     if (await run(() => providersApi.remove(provider.id), "Provider deleted")) {
                       await queryClient.invalidateQueries({ queryKey: ["providers"] });
                       await queryClient.invalidateQueries({ queryKey: ["models"] });
@@ -272,7 +272,7 @@ function ModelsCard() {
                   variant="secondary"
                   disabled={busy}
                   onClick={async () => {
-                    if (!(await confirmAction(`Delete model "${model.model_id}"? It is also removed from roles.`))) return;
+                    if (!(await confirmAction(`"${model.model_id}" is also removed from roles.`, { title: "Delete model?", confirmLabel: "Delete", destructive: true }))) return;
                     if (await run(() => providersApi.removeModel(model.model_id), "Model deleted")) {
                       await queryClient.invalidateQueries({ queryKey: ["models"] });
                       await queryClient.invalidateQueries({ queryKey: ["roles"] });

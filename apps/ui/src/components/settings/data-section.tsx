@@ -117,8 +117,9 @@ function BackupCard() {
 
   async function restore(name: string) {
     const ok = (await confirmAction(
-      `Restore ${name}?\n\nThis REPLACES your current conversations, memories, schedules and settings with the ones in this backup. ` +
+      `This REPLACES your current conversations, memories, schedules and settings with the ones in ${name}. ` +
         "A safety copy of what you have now is saved first, so you can undo it. API keys on this computer are kept.\n\nFinish or stop running tasks before continuing.",
+      { title: "Restore backup?", confirmLabel: "Restore", destructive: true },
     ));
     if (!ok) return;
     let summary: RestoreSummary | null = null;
@@ -158,7 +159,7 @@ function BackupCard() {
                   variant="secondary"
                   disabled={busy}
                   onClick={async () => {
-                    if ((await confirmAction(`Delete ${backup.name}?`)) && (await run(() => backupsApi.remove(backup.name), "Backup deleted"))) await refresh();
+                    if ((await confirmAction(`${backup.name} is deleted permanently.`, { title: "Delete backup?", confirmLabel: "Delete", destructive: true })) && (await run(() => backupsApi.remove(backup.name), "Backup deleted"))) await refresh();
                   }}
                 >
                   Delete

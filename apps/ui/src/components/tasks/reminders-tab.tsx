@@ -124,7 +124,7 @@ export function RemindersTab() {
             size="sm"
             variant="secondary"
             disabled={busy}
-            onClick={async () => (await confirmAction(`Delete the reminder "${item.title}"?`)) && (await run(() => remindersApi.remove(item.id), "Reminder deleted")) && (await refresh())}
+            onClick={async () => (await confirmAction(`"${item.title}" is deleted.`, { title: "Delete reminder?", confirmLabel: "Delete", destructive: true })) && (await run(() => remindersApi.remove(item.id), "Reminder deleted")) && (await refresh())}
           >
             Delete
           </Button>

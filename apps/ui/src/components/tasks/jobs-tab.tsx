@@ -301,7 +301,7 @@ export function JobsTab() {
                     variant="secondary"
                     disabled={busy}
                     onClick={async () => {
-                      if ((await confirmAction(`Delete "${job.name}" and its history?`)) && (await run(() => scheduleApi.remove(job.id), "Deleted"))) await refresh();
+                      if ((await confirmAction(`"${job.name}" and its history are deleted.`, { title: "Delete scheduled task?", confirmLabel: "Delete", destructive: true })) && (await run(() => scheduleApi.remove(job.id), "Deleted"))) await refresh();
                     }}
                   >
                     Delete

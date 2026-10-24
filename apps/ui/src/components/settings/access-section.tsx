@@ -27,7 +27,7 @@ function FoldersCard() {
                   variant="secondary"
                   disabled={busy}
                   onClick={async () => {
-                    if (await run(() => foldersApi.remove(folder.path), "Folder access revoked")) await refresh();
+                    if ((await confirmAction(`The agent can no longer read or write in ${folder.path}.`, { title: "Revoke folder access?", confirmLabel: "Revoke", destructive: true })) && (await run(() => foldersApi.remove(folder.path), "Folder access revoked"))) await refresh();
                   }}
                 >
                   Revoke
@@ -206,7 +206,7 @@ function McpCard() {
                         size="sm"
                         disabled={busy}
                         onClick={async () => {
-                          if (!(await confirmAction(`Approve "${server.id}"? It will run this on your computer:\n\n${server.transport === "stdio" ? [server.command, ...server.args].join(" ") : server.url}`))) return;
+                          if (!(await confirmAction(`"${server.id}" will run this on your computer:\n\n${server.transport === "stdio" ? [server.command, ...server.args].join(" ") : server.url}`, { title: "Approve MCP server?", confirmLabel: "Approve" }))) return;
                           if (await run(() => mcpApi.approve(server.id), "Server approved")) await refresh();
                         }}
                       >
@@ -234,7 +234,7 @@ function McpCard() {
                       variant="secondary"
                       disabled={busy}
                       onClick={async () => {
-                        if ((await confirmAction(`Delete server "${server.id}"?`)) && (await run(() => mcpApi.remove(server.id), "Server deleted"))) await refresh();
+                        if ((await confirmAction(`"${server.id}" is removed from your servers.`, { title: "Delete server?", confirmLabel: "Delete", destructive: true })) && (await run(() => mcpApi.remove(server.id), "Server deleted"))) await refresh();
                       }}
                     >
                       Delete

@@ -230,7 +230,7 @@ function ProfilesCard({ profiles }: { profiles: SubagentProfile[] }) {
             variant="secondary"
             disabled={busy}
             onClick={async () => {
-              if ((await confirmAction("Restore the built-in profiles to their defaults? Your changes to them are lost; your own profiles stay.")) && (await run(() => subagentsApi.resetDefaults(), "Built-in profiles restored"))) await refresh();
+              if ((await confirmAction("Your changes to the built-in profiles are lost; your own profiles stay.", { title: "Restore built-in profiles?", confirmLabel: "Restore", destructive: true })) && (await run(() => subagentsApi.resetDefaults(), "Built-in profiles restored"))) await refresh();
             }}
           >
             Restore defaults
@@ -271,7 +271,7 @@ function ProfilesCard({ profiles }: { profiles: SubagentProfile[] }) {
                 variant="secondary"
                 disabled={busy}
                 onClick={async () => {
-                  if ((await confirmAction(`Delete profile "${profile.name}"?`)) && (await run(() => subagentsApi.remove(profile.id), "Profile deleted"))) await refresh();
+                  if ((await confirmAction(`"${profile.name}" is deleted.`, { title: "Delete profile?", confirmLabel: "Delete", destructive: true })) && (await run(() => subagentsApi.remove(profile.id), "Profile deleted"))) await refresh();
                 }}
               >
                 Delete

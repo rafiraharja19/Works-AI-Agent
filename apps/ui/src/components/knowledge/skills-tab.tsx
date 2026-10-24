@@ -56,7 +56,7 @@ function ProposalCard({ proposal }: { proposal: SkillProposal }) {
           disabled={busy || !open || !detail.data}
           title={open ? undefined : "Review the contents first"}
           onClick={async () => {
-            if ((await confirmAction(`Approve "${proposal.name}"? The agent will be able to use these instructions.`)) && (await run(() => skillsApi.approve(proposal.name), "Skill approved"))) await refresh();
+            if ((await confirmAction(`The agent will be able to use the instructions in "${proposal.name}".`, { title: "Approve skill?", confirmLabel: "Approve" })) && (await run(() => skillsApi.approve(proposal.name), "Skill approved"))) await refresh();
           }}
         >
           Approve
@@ -125,7 +125,7 @@ function SkillRow({ skill }: { skill: Skill }) {
           disabled={busy || skill.revision < 2}
           title={skill.revision < 2 ? "No earlier version" : undefined}
           onClick={async () => {
-            if ((await confirmAction(`Roll "${skill.name}" back to its previous version?`)) && (await run(() => skillsApi.rollback(skill.name), "Rolled back"))) await refresh();
+            if ((await confirmAction(`"${skill.name}" returns to its previous version.`, { title: "Roll back skill?", confirmLabel: "Roll back" })) && (await run(() => skillsApi.rollback(skill.name), "Rolled back"))) await refresh();
           }}
         >
           Roll back
@@ -135,7 +135,7 @@ function SkillRow({ skill }: { skill: Skill }) {
           variant="secondary"
           disabled={busy}
           onClick={async () => {
-            if ((await confirmAction(`Delete skill "${skill.name}"?`)) && (await run(() => skillsApi.remove(skill.name), "Skill deleted"))) await refresh();
+            if ((await confirmAction(`"${skill.name}" is deleted with its history.`, { title: "Delete skill?", confirmLabel: "Delete", destructive: true })) && (await run(() => skillsApi.remove(skill.name), "Skill deleted"))) await refresh();
           }}
         >
           Delete

@@ -173,7 +173,7 @@ export function MemoryTab() {
   }
 
   async function remove(memory: Memory) {
-    if (!(await confirmAction("Delete this memory? The agent will forget it completely."))) return;
+    if (!(await confirmAction("The agent will forget it completely.", { title: "Delete memory?", confirmLabel: "Delete", destructive: true }))) return;
     if (await run(() => memoryApi.remove(memory.id), "Memory deleted")) {
       await queryClient.invalidateQueries({ queryKey: ["memories"] });
       await queryClient.invalidateQueries({ queryKey: ["memories-search"] });

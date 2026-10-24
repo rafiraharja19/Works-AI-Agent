@@ -657,7 +657,7 @@ Computer use, wake word + talk mode, workspace/worktree, kanban multi-agent, pan
 | 14.2 | a b c d e f | ☑ (PR #31 merged 2026-10-23) |
 | 14.3 | a b c d f g · e dilewati (keputusan pemilik) | ☑ (audit selesai; PR #32 CI hijau) |
 | 14.4 | a b c d e | ☑ (PR #33 merged 2026-10-24) |
-| 14.5 | a ☑ · b c d e | ☐ |
+| 14.5 | a b ☑ · c d e | ☐ |
 | Rilis 1.2.0 | — | ☐ |
 | 15.1 | a–j | ☐ |
 | 15.2 | a–f | ☐ |
