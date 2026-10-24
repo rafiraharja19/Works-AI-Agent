@@ -678,7 +678,6 @@ const en = {
   "bot.historyNoRecent": "No recent conversations yet.",
   "bot.historySearchResults": "Conversation search results",
   "bot.shortcutSearch": "Open history search",
-  "bot.shortcutNewConversation": "Start a new conversation",
   "bot.shortcutFocusComposer": "Focus the message field",
   "bot.shortcutHelp": "View keyboard shortcuts",
   "shortcut.newChat": "New chat",

@@ -516,6 +516,8 @@ test("menu aplikasi: bagian baku dan shortcut New Chat, Settings, Toggle Sidebar
   assert.equal(byLabel("Toggle Sidebar").accelerator, "CommandOrControl+\\");
   for (const label of ["New Chat", "Settings", "Toggle Sidebar"]) byLabel(label).click();
   assert.deepEqual(sent, ["new-chat", "settings", "toggle-sidebar"]);
+  // Tombol ditangani registry UI; menu hanya menampilkannya, supaya satu penekanan tidak menjalankan perintah dua kali.
+  for (const label of ["New Chat", "Settings", "Toggle Sidebar"]) assert.equal(byLabel(label).registerAccelerator, false);
   assert.ok(sent.every((command) => MENU_COMMANDS.includes(command)));
 });
 

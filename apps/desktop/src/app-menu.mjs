@@ -1,4 +1,8 @@
-/** Menu aplikasi Works (14.4-a): berbasis `role` bila ada; perintah khusus dikirim ke UI lewat `send(command)` (IPC `desktop:command`). */
+/**
+ * Menu aplikasi Works (14.4-a): berbasis `role` bila ada; perintah khusus dikirim ke UI lewat `send(command)` (IPC `desktop:command`).
+ * Accelerator perintah khusus hanya ditampilkan (`registerAccelerator: false`): tombolnya ditangani registry shortcut UI (hooks/use-shortcut.ts),
+ * jadi satu penekanan tidak pernah menjalankan perintah dua kali.
+ */
 
 export const MENU_COMMANDS = Object.freeze(["new-chat", "settings", "toggle-sidebar"]);
 
@@ -7,7 +11,7 @@ export const MENU_COMMANDS = Object.freeze(["new-chat", "settings", "toggle-side
  */
 export function appMenuTemplate({ isPackaged, platform = process.platform, send, onAbout, onCheckUpdates, onClose }) {
   const view = [
-    { label: "Toggle Sidebar", accelerator: "CommandOrControl+\\", click: () => send("toggle-sidebar") },
+    { label: "Toggle Sidebar", accelerator: "CommandOrControl+\\", registerAccelerator: false, click: () => send("toggle-sidebar") },
     { type: "separator" },
     { role: "resetZoom", label: "Actual Size" },
     { role: "zoomIn", label: "Zoom In" },
@@ -21,8 +25,8 @@ export function appMenuTemplate({ isPackaged, platform = process.platform, send,
     {
       label: "File",
       submenu: [
-        { label: "New Chat", accelerator: "CommandOrControl+N", click: () => send("new-chat") },
-        { label: "Settings", accelerator: "CommandOrControl+,", click: () => send("settings") },
+        { label: "New Chat", accelerator: "CommandOrControl+N", registerAccelerator: false, click: () => send("new-chat") },
+        { label: "Settings", accelerator: "CommandOrControl+,", registerAccelerator: false, click: () => send("settings") },
         { type: "separator" },
         onClose ? { label: "Close Window", accelerator: "CommandOrControl+W", click: onClose } : { role: "close", label: "Close Window" },
       ],

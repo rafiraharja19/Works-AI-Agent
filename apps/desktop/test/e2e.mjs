@@ -144,7 +144,8 @@ try {
     assert.deepEqual([info.require, info.process, info.module], ["undefined", "undefined", "undefined"]);
   });
 
-  await step("halaman Status: backend online dan token diterima", async () => {
+  await step("Settings > Diagnostics: backend online dan token diterima", async () => {
+    await page.evaluate(`location.hash = '#/settings?section=diagnostics'`);
     await waitFor(() => page.evaluate(`document.body.innerText.includes('online') && document.body.innerText.includes('accepted')`), { timeout: 40_000, label: "Status online/accepted" });
   });
 
@@ -333,7 +334,11 @@ try {
         // sudah mati
       }
       await sleep(1000);
-      rmSync(orphanData, { recursive: true, force: true });
+      try {
+        rmSync(orphanData, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 });
+      } catch {
+        // Windows: folder sementara masih terkunci proses supervisor yang tersisa; asersi uji sudah lulus, sisa folder tidak mengubah hasil
+      }
     }
   });
 } finally {

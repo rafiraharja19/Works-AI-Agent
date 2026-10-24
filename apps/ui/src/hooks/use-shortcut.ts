@@ -83,9 +83,10 @@ function outranks(a: Entry, b: Entry) {
 /** Pendaftaran yang berhak menangani event ini, atau undefined. Diekspor untuk uji. */
 export function resolveShortcut(event: KeyboardEvent): Entry | undefined {
   const inInput = isTextInput(event.target);
+  const mac = isMacPlatform();
   let best: Entry | undefined;
   for (const entry of entries.values()) {
-    if (!entry.enabled || (inInput && !entry.allowInInput) || !matches(event, entry.combo)) continue;
+    if (!entry.enabled || (inInput && !entry.allowInInput) || !matches(event, entry.combo, mac)) continue;
     if (!best || outranks(entry, best)) best = entry;
   }
   return best;
@@ -125,11 +126,12 @@ function toEntry(id: number, spec: ShortcutSpec): Entry {
 export function useShortcuts(specs: ShortcutSpec[]) {
   const specsRef = useRef(specs);
   specsRef.current = specs;
+  const idsRef = useRef<number[]>([]);
   const signature = specs.map((spec) => [spec.combo, spec.description, spec.scope, spec.priority, spec.enabled, spec.allowInInput].join("|")).join("\n");
 
   useEffect(() => {
     const ids = specsRef.current.map((spec, index) => {
-      const id = nextId++;
+      const id = (idsRef.current[index] ??= nextId++); // id tetap per posisi: pendaftaran ulang tidak mengubah urutan tie-break
       register(toEntry(id, { ...spec, handler: (event) => specsRef.current[index]?.handler(event) }));
       return id;
     });

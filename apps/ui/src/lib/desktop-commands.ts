@@ -1,6 +1,7 @@
-import { useNavigate } from "@tanstack/react-router";
+import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { useShortcuts } from "@/hooks/use-shortcut";
+import { isRemoteBrowser } from "@/lib/api";
 import { startNewConversation } from "@/lib/chat-store";
 
 export type AppCommand = "new-chat" | "settings" | "toggle-sidebar" | "go-chat" | "go-inbox" | "go-knowledge" | "go-tasks";
@@ -54,13 +55,19 @@ export const GLOBAL_SHORTCUTS: ReadonlyArray<readonly [combo: string, command: A
   ["mod+4", "go-tasks"],
 ];
 
-/** Shortcut global (cakupan `global`, juga di kolom isian): Ctrl+N, Ctrl+, Ctrl+\, Ctrl+1…4. */
+/** Rute alur masuk: shortcut global tidak boleh melewatinya (wizard awal dan pairing perangkat). */
+const ENTRY_ROUTES = ["/setup", "/pair"];
+
+/** Shortcut global (cakupan `global`, juga di kolom isian): Ctrl+N, Ctrl+, Ctrl+\, Ctrl+1…4. Mati di alur masuk; Settings mati di akses remote. */
 export function useGlobalShortcuts(toggleSidebar: () => void, descriptions: Record<AppCommand, string>) {
   const navigate = useNavigate();
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const inEntryFlow = ENTRY_ROUTES.some((route) => pathname.startsWith(route));
   useShortcuts(
     GLOBAL_SHORTCUTS.map(([combo, command]) => ({
       combo,
       scope: "global" as const,
+      enabled: !inEntryFlow && !(command === "settings" && isRemoteBrowser()),
       allowInInput: true,
       description: descriptions[command],
       handler: () => runAppCommand(command, navigate, toggleSidebar),

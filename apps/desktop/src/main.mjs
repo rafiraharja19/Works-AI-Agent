@@ -514,6 +514,8 @@ function registerIpc() {
 
 function configureSession() {
   session.defaultSession.setSpellCheckerLanguages([...SPELLCHECK_LANGUAGES]);
+  // Tanpa unduhan kamus Hunspell dari CDN Google: ejaan memakai kamus OS; bila tidak tersedia, tidak ada saran (tidak ada permintaan keluar).
+  session.defaultSession.setSpellCheckerDictionaryDownloadURL("app://works/dictionaries/");
   const allowed = new Set(["media", "notifications", "clipboard-sanitized-write", "fullscreen"]);
   session.defaultSession.setPermissionRequestHandler((contents, permission, callback, details) => callback(allowed.has(permission) && isTrustedUrl(details.requestingUrl ?? contents.getURL())));
   session.defaultSession.setPermissionCheckHandler((contents, permission, origin) => allowed.has(permission) && isTrustedUrl(origin.endsWith("/") ? origin : `${origin}/`));

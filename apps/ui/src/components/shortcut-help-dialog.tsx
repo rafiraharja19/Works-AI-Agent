@@ -18,9 +18,9 @@ export function ShortcutHelpDialog({
         <DialogTitle>{t("bot.shortcutHelpTitle")}</DialogTitle>
         <DialogDescription>{t("bot.shortcutHelpDescription")}</DialogDescription>
         <ul className="space-y-2" aria-label={t("bot.shortcutHelpTitle")}>
-          {shortcuts.map((shortcut) => (
+          {shortcuts.map((shortcut, index) => (
             <li
-              key={shortcut.combo}
+              key={`${shortcut.scope}-${shortcut.combo}-${index}`}
               className="flex items-center justify-between gap-4 rounded-lg bg-secondary/60 px-3 py-2 text-sm"
             >
               <span>{shortcut.description}</span>
