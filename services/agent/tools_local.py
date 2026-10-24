@@ -58,6 +58,8 @@ MAX_WRITE_CHARS = 200_000
 MAX_LIST_ENTRIES = 200
 MAX_COMMAND_CHARS = 2000
 TTS_MAX_CHARS = 5000
+TTS_MAX_PER_TASK = 5  # panggilan text_to_speech per tugas; mencegah putaran model menghabiskan kuota TTS
+_tts_calls: dict[str, int] = {}
 PREVIEW_CHARS = 300
 
 APPROVE_LABEL = "Setujui"
@@ -1003,6 +1005,13 @@ def _text_to_speech(args: dict) -> dict:
     if not isinstance(text, str) or not text.strip() or len(text) > TTS_MAX_CHARS or (voice is not None and not (isinstance(voice, str) and _TTS_VOICE.match(voice))):
         return _error("invalid_arguments", f"text must be 1 to {TTS_MAX_CHARS} characters and voice a plain voice name such as Kore.")
     text, voice = text.strip(), voice or "Kore"
+    task_id = run_context.current().task_id or ""
+    if _tts_calls.get(task_id, 0) >= TTS_MAX_PER_TASK:
+        audit_event("text_to_speech", "blocked", "batas per tugas", {"limit": TTS_MAX_PER_TASK})
+        return _error("tts_limit", f"At most {TTS_MAX_PER_TASK} speech clips per task. Ask the user before making more.")
+    if len(_tts_calls) > 200:
+        _tts_calls.clear()
+    _tts_calls[task_id] = _tts_calls.get(task_id, 0) + 1
     try:
         import gemini_client
 

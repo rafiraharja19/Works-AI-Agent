@@ -49,6 +49,7 @@ class SpeechCase(unittest.TestCase):
         patcher.start()
         self.addCleanup(patcher.stop)
         self.calls: list[tuple] = []
+        tl._tts_calls.clear()
         self.wav = make_wav(1.5)
 
         def fake_speech(text, voice_name="Kore"):
@@ -62,6 +63,10 @@ class SpeechCase(unittest.TestCase):
 
     def enter(self, conversation_id):
         token = run_context.set_current(run_context.RunContext(channel="desktop", task_id="t1", conversation_id=conversation_id))
+        self.addCleanup(run_context._current.reset, token)
+
+    def enter_task(self, task_id):
+        token = run_context.set_current(run_context.RunContext(channel="desktop", task_id=task_id, conversation_id="c1"))
         self.addCleanup(run_context._current.reset, token)
 
     def say(self, **args) -> dict:
@@ -104,6 +109,16 @@ class ToolTests(SpeechCase):
 
     def test_text_at_the_limit_is_accepted(self):  # C12-17
         self.assertNotIn("error", self.say(text="x" * tl.TTS_MAX_CHARS))
+
+    def test_at_most_five_clips_per_task(self):  # C12-17
+        tl._tts_calls.clear()
+        for _ in range(tl.TTS_MAX_PER_TASK):
+            self.assertNotIn("error", self.say(text="Halo"))
+        self.assertEqual(self.say(text="Halo lagi")["error"], "tts_limit")
+        self.assertEqual(len(self.calls), tl.TTS_MAX_PER_TASK)
+        self.assertEqual(audit.recent(1, "text_to_speech")[0]["decision"], "blocked")
+        self.enter_task("t-lain")
+        self.assertNotIn("error", self.say(text="Halo"))
 
     def test_service_failure_is_a_clean_error_without_artifact(self):  # C12-17
         self.speech.side_effect = RuntimeError("boom 429")

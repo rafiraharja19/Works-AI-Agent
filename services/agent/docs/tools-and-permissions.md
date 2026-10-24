@@ -93,7 +93,7 @@ Urutan keputusan untuk `write_file`, `edit`, `apply_patch`, `run_shell`, dan `mc
 ### Text to speech (15.2-e)
 * Tool `text_to_speech {text, voice?}` (tingkat baca, tanpa kartu; memakai kuota Gemini seperti `generate_image`): maks 5.000 karakter, `voice` nama suara bawaan Gemini (default `Kore`). Memanggil `generate_speech` (WAV 24 kHz mono), menyimpan ke `files/ai-generated/<percakapan>/<uuid>.wav` (incognito: `ai-generated/incognito/`, dibersihkan `purge_incognito_images`), dan mengembalikan hasil ringkas; kunci internal `__artifact__` dipindahkan loop agent menjadi event `__artifact__` bertipe `audio` (`schemas.AudioArtifact`: `storage_path` wajib `ai-generated/<id>/<uuid>.wav`, `text` transkrip, `duration_seconds`, `voice`).
 * UI: `ChatArtifactAudio` mengunduh berkas lewat API dengan token sesi (seperti gambar AI) dan memutar dari object URL; transkrip bisa dibuka. Artifact ikut disimpan di pesan sehingga pemutar tetap ada setelah muat ulang.
-* Audit `text_to_speech`: `allowed`/`failed` dengan jumlah karakter, durasi, dan suara (isi teks tidak dicatat). Layanan gagal -> `tts_unavailable` tanpa artifact.
+* Maks 5 klip per tugas (`tts_limit`, audit `blocked`). Audit `text_to_speech`: `allowed`/`failed` dengan jumlah karakter, durasi, dan suara (isi teks tidak dicatat). Layanan gagal -> `tts_unavailable` tanpa artifact.
 
 ### Web extract (15.2-c, `web_extract.py`)
 * Tool `web_extract {url}` (tingkat baca, tanpa kartu, seperti `web_search`): halaman web publik -> teks. HTML lewat `trafilatura` (cadangan: teks tampak lxml), PDF lewat `pypdf` (maks 200 halaman), `text/*` apa adanya; tipe lain `unsupported_type`. Hasil: `title`, `final_url`, `text`, `total_chars`, `truncated`; ditandai tidak tepercaya.
