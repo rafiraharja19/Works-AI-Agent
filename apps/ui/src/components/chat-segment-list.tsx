@@ -44,7 +44,7 @@ export class VisualBoundary extends Component<
 
   componentDidCatch(error: Error, info: ErrorInfo) {
     console.error(
-      "[chat-segments] renderer visual gagal, memakai teks pengganti",
+      "[chat-segments] visual renderer failed, using fallback text",
       error,
       info.componentStack,
     );

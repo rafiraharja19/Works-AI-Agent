@@ -185,7 +185,7 @@ async function renderMermaidOnce(
     }
     // parse() tidak menyentuh DOM: false = sintaks salah, bukan galat sementara.
     if ((await mermaid.parse(content, { suppressErrors: true })) === false) {
-      throw new MermaidSyntaxError("Sintaks Mermaid tidak valid");
+      throw new MermaidSyntaxError("Invalid Mermaid syntax");
     }
     const { svg } = await mermaid.render(renderId, content);
     return svg;

@@ -35,7 +35,7 @@ export const CALCULUS_HOOK_KEY = "__calculus";
 function rawCalculus(kind: "DERIV" | "INTEG") {
   const fn = (args: unknown[], _math: unknown, scope: { get: (key: string) => unknown }) => {
     const hook = scope.get(CALCULUS_HOOK_KEY);
-    if (typeof hook !== "function") throw new Error("Kalkulus numerik hanya tersedia di rumus interaktif.");
+    if (typeof hook !== "function") throw new Error("Numerical calculus is only available in interactive formulas.");
     return hook(kind, args, scope);
   };
   (fn as unknown as { rawArgs: boolean }).rawArgs = true;
@@ -105,13 +105,13 @@ export function compileSafeExpression(
   const trimmed = expression.trim();
 
   if (!trimmed) {
-    return { ok: false, reason: "Ekspresi kosong." };
+    return { ok: false, reason: "The expression is empty." };
   }
   if (trimmed.length > maxLength) {
-    return { ok: false, reason: `Ekspresi melebihi ${maxLength} karakter.` };
+    return { ok: false, reason: `The expression is longer than ${maxLength} characters.` };
   }
   if (!ALLOWED_CHARS_PATTERN.test(trimmed)) {
-    return { ok: false, reason: "Ekspresi mengandung karakter yang tidak diizinkan." };
+    return { ok: false, reason: "The expression contains characters that aren't allowed." };
   }
 
   const allowedIdentifiers = new Set([
@@ -124,7 +124,7 @@ export function compileSafeExpression(
   const identifiers = trimmed.match(IDENTIFIER_PATTERN) ?? [];
   for (const identifier of identifiers) {
     if (!allowedIdentifiers.has(identifier)) {
-      return { ok: false, reason: `Identifier "${identifier}" tidak diizinkan.` };
+      return { ok: false, reason: `The identifier "${identifier}" isn't allowed.` };
     }
   }
 
@@ -140,7 +140,7 @@ export function compileSafeExpression(
         // tidak ada state yang bisa bocor antar evaluasi.
         const result = compiled.evaluate({ ...extraFunctions, ...scope });
         if (typeof result !== "number" || !Number.isFinite(result)) {
-          throw new Error("Hasil evaluasi bukan angka valid.");
+          throw new Error("The result isn't a valid number.");
         }
         return result;
       },
@@ -148,7 +148,7 @@ export function compileSafeExpression(
   } catch (error) {
     return {
       ok: false,
-      reason: error instanceof Error ? error.message : "Ekspresi tidak valid.",
+      reason: error instanceof Error ? error.message : "The expression is invalid.",
     };
   }
 }
@@ -185,7 +185,7 @@ export function deriveSafeExpression(
       evaluate: (scope: Record<string, unknown>) => {
         const result = compiled.evaluate({ ...scope });
         if (typeof result !== "number" || !Number.isFinite(result)) {
-          throw new Error("Hasil turunan bukan angka valid.");
+          throw new Error("The derivative isn't a valid number.");
         }
         return result;
       },
@@ -193,7 +193,7 @@ export function deriveSafeExpression(
   } catch (error) {
     return {
       ok: false,
-      reason: error instanceof Error ? error.message : "Turunan tidak dapat dihitung.",
+      reason: error instanceof Error ? error.message : "The derivative can't be calculated.",
     };
   }
 }

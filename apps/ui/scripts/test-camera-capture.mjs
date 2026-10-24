@@ -62,7 +62,7 @@ assert.equal(drawn.type, "image/jpeg");
 assert.equal(drawn.quality, 0.85);
 assert.deepEqual(drawn.slice(1), [0, 0, 2000, 1500], "digambar tanpa mirror, ukuran diperkecil");
 
-await assert.rejects(() => frame.captureFrame({ videoWidth: 0, videoHeight: 0 }), /belum siap/);
+await assert.rejects(() => frame.captureFrame({ videoWidth: 0, videoHeight: 0 }), /isn.t ready/);
 
 // ---------- controller ----------
 await assert.rejects(() => controller.requestCamera(3), (e) => e.code === "unavailable", "tanpa host => unavailable");

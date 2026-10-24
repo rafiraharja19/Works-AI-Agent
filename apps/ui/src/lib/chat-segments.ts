@@ -197,7 +197,7 @@ function mdTable(columns: unknown[], rows: unknown[][]): string {
 export function artifactFallbackText(artifact: Record<string, unknown>): string {
   try {
     const title = typeof artifact.title === "string" && artifact.title ? `**${artifact.title}**\n\n` : "";
-    const note = "_Visual tidak dapat ditampilkan; berikut isi intinya._\n\n";
+    const note = "_This visual can't be shown; here is its content._\n\n";
     const columns = artifact.columns;
     const rows = artifact.rows;
     if (Array.isArray(columns) && Array.isArray(rows)) {
@@ -217,8 +217,8 @@ export function artifactFallbackText(artifact: Record<string, unknown>): string 
     if (typeof artifact.content === "string" && artifact.content.trim()) {
       return title + (artifact.type === "document" ? artifact.content : "```text\n" + artifact.content + "\n```");
     }
-    return title + "_Visual tidak dapat ditampilkan._";
+    return title + "_This visual can't be shown._";
   } catch {
-    return "_Visual tidak dapat ditampilkan._";
+    return "_This visual can't be shown._";
   }
 }

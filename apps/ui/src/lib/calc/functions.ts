@@ -21,7 +21,7 @@ function plain(value: unknown): CalcArg {
 
 function scalar(value: CalcArg, name: string): number {
   const arg = plain(value);
-  if (Array.isArray(arg)) throw new Error(`${name} harus angka tunggal, bukan deret`);
+  if (Array.isArray(arg)) throw new Error(`${name} must be a single number, not a series`);
   return arg;
 }
 
@@ -32,20 +32,20 @@ function deepFlatten(value: unknown): number[] {
 /** Deret untuk fungsi agregat: matriks diratakan baris demi baris (sama dengan backend yang menerima daftar datar). */
 function series(value: CalcArg, name: string): number[] {
   const arg = plain(value);
-  if (!Array.isArray(arg) || arg.length === 0) throw new Error(`${name} harus deret`);
+  if (!Array.isArray(arg) || arg.length === 0) throw new Error(`${name} must be a series`);
   return deepFlatten(arg);
 }
 
 /** Vektor 1 dimensi (bukan matriks). */
 function vector(value: CalcArg, name: string): number[] {
   const arg = plain(value);
-  if (!Array.isArray(arg) || arg.length === 0 || Array.isArray(arg[0])) throw new Error(`${name} harus vektor`);
+  if (!Array.isArray(arg) || arg.length === 0 || Array.isArray(arg[0])) throw new Error(`${name} must be a vector`);
   return arg as number[];
 }
 
 function integer(value: CalcArg, name: string): number {
   const number = scalar(value, name);
-  if (!Number.isFinite(number) || !Number.isInteger(number)) throw new Error(`${name} harus bilangan bulat`);
+  if (!Number.isFinite(number) || !Number.isInteger(number)) throw new Error(`${name} must be an integer`);
   return number;
 }
 
@@ -61,7 +61,7 @@ function total(values: number[]): number {
 
 function rate(value: CalcArg): number {
   const number = scalar(value, "rate");
-  if (!Number.isFinite(number) || number <= -1) throw new Error("rate harus > -1");
+  if (!Number.isFinite(number) || number <= -1) throw new Error("rate must be > -1");
   return number;
 }
 
@@ -143,7 +143,7 @@ function irr(...cashflows: CalcArg[]): number {
     previousRate = current;
     previous = value;
   }
-  throw new Error("IRR tidak ditemukan pada rentang -99% .. 1000%");
+  throw new Error("IRR wasn't found in the range -99% .. 1000%");
 }
 
 /** Cicilan per periode (akhir periode), positif untuk pv positif; rate = 0 -> pv/n. */
@@ -151,7 +151,7 @@ function pmt(r: CalcArg, n: CalcArg, pv: CalcArg): number {
   const base = rate(r);
   const periods = scalar(n, "n");
   const principal = scalar(pv, "pv");
-  if (!Number.isFinite(periods) || periods <= 0) throw new Error("n harus > 0");
+  if (!Number.isFinite(periods) || periods <= 0) throw new Error("n must be > 0");
   if (base === 0) return principal / periods;
   return (principal * base) / (1 - (1 + base) ** -periods);
 }
@@ -197,14 +197,14 @@ const std = (values: CalcArg) => Math.sqrt(variance(values));
 function at(values: CalcArg, i: CalcArg): number {
   const data = vector(values, "AT");
   const index = integer(i, "i");
-  if (index < 1 || index > data.length) throw new Error("indeks di luar deret");
+  if (index < 1 || index > data.length) throw new Error("index is outside the series");
   return data[index - 1];
 }
 
 function dot(a: CalcArg, b: CalcArg): number {
   const first = vector(a, "DOT");
   const second = vector(b, "DOT");
-  if (first.length !== second.length) throw new Error("panjang deret harus sama");
+  if (first.length !== second.length) throw new Error("the series must have the same length");
   return total(first.map((x, i) => x * second[i]));
 }
 
@@ -215,7 +215,7 @@ function cross(a: CalcArg, b: CalcArg, i: CalcArg): number {
   const second = vector(b, "CROSS");
   if (first.length !== 3 || second.length !== 3) throw new Error("CROSS butuh vektor 3 komponen");
   const index = integer(i, "i");
-  if (index < 1 || index > 3) throw new Error("komponen harus 1..3");
+  if (index < 1 || index > 3) throw new Error("the component must be 1..3");
   const j = index % 3;
   const k = (index + 1) % 3;
   return first[j] * second[k] - first[k] * second[j];
@@ -227,14 +227,14 @@ const SINGULAR_TOLERANCE = 1e-12;
 function matrix(value: CalcArg, name: string): number[][] {
   const arg = plain(value);
   if (!Array.isArray(arg) || arg.length === 0 || !arg.every((row) => Array.isArray(row) && row.length === (arg[0] as number[]).length)) {
-    throw new Error(`${name} harus matriks`);
+    throw new Error(`${name} must be a matrix`);
   }
   return arg as number[][];
 }
 
 function squareMatrix(value: CalcArg, name: string): number[][] {
   const m = matrix(value, name);
-  if (m.length !== m[0].length) throw new Error(`${name} harus matriks persegi`);
+  if (m.length !== m[0].length) throw new Error(`${name} must be a square matrix`);
   return m;
 }
 
@@ -295,10 +295,10 @@ function inv(value: CalcArg, i: CalcArg, j: CalcArg): number {
 function matmul(a: CalcArg, b: CalcArg, i: CalcArg, j: CalcArg): number {
   const left = matrix(a, "MATMUL");
   const right = matrix(b, "MATMUL");
-  if (left[0].length !== right.length) throw new Error("kolom A harus sama dengan baris B");
+  if (left[0].length !== right.length) throw new Error("the columns of A must equal the rows of B");
   const row = integer(i, "i");
   const col = integer(j, "j");
-  if (row < 1 || row > left.length || col < 1 || col > right[0].length) throw new Error("MATMUL: indeks di luar hasil");
+  if (row < 1 || row > left.length || col < 1 || col > right[0].length) throw new Error("MATMUL: index is outside the result");
   return total(left[row - 1].map((value, k) => value * right[k][col - 1]));
 }
 
@@ -306,7 +306,7 @@ function solve(a: CalcArg, b: CalcArg, i: CalcArg): number {
   const m = squareMatrix(a, "SOLVE");
   const arg = plain(b);
   const rhs = Array.isArray(arg) && Array.isArray(arg[0]) ? (arg as number[][]).map((row) => row[0]) : vector(b, "SOLVE");
-  if (rhs.length !== m.length) throw new Error("panjang b harus sama dengan ukuran A");
+  if (rhs.length !== m.length) throw new Error("the length of b must equal the size of A");
   const { solved } = gaussJordan(m, rhs.map((value) => [value]));
   if (solved.length === 0) throw new Error("matriks singular");
   const index = integer(i, "i");

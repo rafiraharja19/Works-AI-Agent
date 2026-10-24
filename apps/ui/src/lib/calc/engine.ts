@@ -79,7 +79,7 @@ export function compileModel(model: CalcModel): CompileResult {
   const done = new Set<string>();
   while (pending.length > 0) {
     const index = pending.findIndex((equation) => equation.deps.every((dep) => !derived.has(dep) || done.has(dep)));
-    if (index === -1) return { ok: false, reason: "ketergantungan persamaan melingkar" };
+    if (index === -1) return { ok: false, reason: "circular equation dependency" };
     const [next] = pending.splice(index, 1);
     order.push(next);
     done.add(next.target);
@@ -162,31 +162,31 @@ function calculusHook(compiled: CompiledModel, values: Map<string, BaseValue>) {
     local.set(xId, x);
     for (const equation of compiled.order) {
       if (!needed.has(equation.target)) continue;
-      if (equation.usesCalculus) throw new Error("DERIV/INTEG tidak boleh bersarang");
+      if (equation.usesCalculus) throw new Error("DERIV/INTEG can't be nested");
       const scope: Record<string, unknown> = {};
       for (const dep of equation.deps) scope[dep] = local.get(dep);
       local.set(equation.target, equation.evaluate(scope));
     }
     const result = local.get(fxId);
-    if (typeof result !== "number" || !Number.isFinite(result)) throw new Error("fx tidak menghasilkan angka");
+    if (typeof result !== "number" || !Number.isFinite(result)) throw new Error("fx doesn't produce a number");
     return result;
   };
 
   return (kind: "DERIV" | "INTEG", args: CalculusNode[], scope: unknown): number => {
     const [fxNode, xNode] = args;
     if (fxNode?.type !== "SymbolNode" || xNode?.type !== "SymbolNode" || !fxNode.name || !xNode.name) {
-      throw new Error(`${kind}: argumen pertama dan kedua harus id variabel`);
+      throw new Error(`${kind}: the first and second arguments must be variable ids`);
     }
     const fxId = fxNode.name;
     const xId = xNode.name;
     const xVariable = variableIds.get(xId);
-    if (!compiled.derived.has(fxId)) throw new Error(`${kind}: '${fxId}' harus variabel hasil`);
-    if (!xVariable || compiled.derived.has(xId) || xVariable.values) throw new Error(`${kind}: '${xId}' harus masukan skalar`);
+    if (!compiled.derived.has(fxId)) throw new Error(`${kind}: '${fxId}' must be a result variable`);
+    if (!xVariable || compiled.derived.has(xId) || xVariable.values) throw new Error(`${kind}: '${xId}' must be a scalar input`);
     const x0 = values.get(xId);
-    if (typeof x0 !== "number") throw new Error(`${kind}: '${xId}' belum terisi`);
+    if (typeof x0 !== "number") throw new Error(`${kind}: '${xId}' has no value yet`);
     const evaluateArg = (node: CalculusNode): number => {
       const value = node.compile().evaluate(scope);
-      if (typeof value !== "number" || !Number.isFinite(value)) throw new Error(`${kind}: batas harus angka`);
+      if (typeof value !== "number" || !Number.isFinite(value)) throw new Error(`${kind}: the bounds must be numbers`);
       return value;
     };
     const f = (x: number) => chainValue(fxId, xId, x);

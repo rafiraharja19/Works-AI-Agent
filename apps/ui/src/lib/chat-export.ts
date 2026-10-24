@@ -35,7 +35,7 @@ type ExportLabels = {
 
 const labelsByLang: Record<Lang, ExportLabels> = {
   id: {
-    user: "Anda",
+    user: "You",
     assistant: "Works",
     exportedAt: "Diekspor",
     attachments: "Lampiran",

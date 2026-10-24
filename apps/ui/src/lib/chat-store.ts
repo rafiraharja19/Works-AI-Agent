@@ -642,7 +642,7 @@ export async function initChat() {
     });
     if (loaded.tree) await restoreQuestionInBackground(latest.id, loaded);
   } catch (error) {
-    console.error("[chat] gagal memuat percakapan terakhir", error);
+    console.error("[chat] failed to load the last conversation", error);
     if (isCurrent(ticket)) toast.error(foundationError("bot.conversationLoadFailed"));
   }
 }
@@ -888,7 +888,7 @@ export async function loadConversation(conversationId: string, focusMessageId?: 
     });
     if (loaded.tree) await restoreQuestionInBackground(conversationId, loaded);
   } catch (error) {
-    console.error("[chat] gagal memuat percakapan", { conversationId, error });
+    console.error("[chat] failed to load the conversation", { conversationId, error });
     if (isCurrent(ticket)) toast.error(foundationError("bot.conversationLoadFailed"));
   }
 }
@@ -1152,10 +1152,10 @@ export function chatAttachmentCount(): number {
 }
 
 const DEFAULT_UPLOAD_ERRORS: Record<UploadErrorCode, string> = {
-  file_too_large: "File terlalu besar untuk diproses",
-  too_many_files: "Terlalu banyak file dalam satu pesan",
-  file_empty: "File kosong tidak bisa dikirim",
-  request_too_large: "Total ukuran file dalam satu pesan terlalu besar",
+  file_too_large: "This file is too large to process",
+  too_many_files: "Too many files in one message",
+  file_empty: "An empty file can't be sent",
+  request_too_large: "The files in one message are too large in total",
 };
 let uploadErrorMessages = DEFAULT_UPLOAD_ERRORS;
 
@@ -1250,10 +1250,10 @@ export function askAiAboutAttachment(options: {
  * jaringan -- reveal terasa lebih pelan & mudah diikuti mata.
  */
 const PREFERENCE_TOAST_LABELS = {
-  saved: "Preferensi disimpan",
-  undo: "Urungkan",
+  saved: "Preference saved",
+  undo: "Undo",
   undone: "Preferensi dikembalikan",
-  undoFailed: "Tidak bisa mengurungkan: preferensi sudah berubah",
+  undoFailed: "Can't undo: the preference has changed since",
 };
 
 const TOKEN_REVEAL_DELAY_MS = 30;
@@ -1505,7 +1505,7 @@ async function runStream(params: {
           memoryUsed: frame.memory_used ?? undefined,
           streamStatus: sawFinal ? "final" : "failed",
           followUpsState: initialFollowUpsState(sawFinal, wasIncognito, finalCleanText),
-          errorMessage: sawFinal ? undefined : "Jawaban tidak lengkap atau tidak valid.",
+          errorMessage: sawFinal ? undefined : "The answer is incomplete or invalid.",
           // Frame v1 (server lama atau setelah resume) menghapus segmen sementara: render kembali lewat adapter legacy.
           segments: finalSegments,
           protocolVersion: finalSegments ? 2 : 1,
@@ -2402,7 +2402,7 @@ async function runResumeStream(params: {
           streamStatus: sawFinal ? "final" : "failed",
           // Endpoint resume backend tidak pernah mengirim frame follow_ups: langsung chip aksi penuh.
           followUpsState: "none",
-          errorMessage: sawFinal ? undefined : "Jawaban tidak lengkap atau tidak valid.",
+          errorMessage: sawFinal ? undefined : "The answer is incomplete or invalid.",
           // Resume v1 memakai adapter teks; v2 mempertahankan segmen final tervalidasi.
           segments: finalSegments,
           protocolVersion: finalSegments ? 2 : 1,

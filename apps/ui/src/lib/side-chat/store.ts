@@ -211,7 +211,7 @@ export async function sendSideChat(
     }
   } catch (error) {
     if (abort.signal.aborted) return;
-    failed = error instanceof Error ? error.message : "Gagal";
+    failed = error instanceof Error ? error.message : "Failed";
   } finally {
     if (controller === abort) controller = null;
   }

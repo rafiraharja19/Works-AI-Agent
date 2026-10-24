@@ -53,15 +53,15 @@ function cleanText(value: unknown, limit: number): string {
 
 function parseUnits(raw: unknown): CalcUnit[] | string {
   if (raw === undefined || raw === null) return [];
-  if (!Array.isArray(raw) || raw.length > MAX_UNITS) return "units tidak valid";
+  if (!Array.isArray(raw) || raw.length > MAX_UNITS) return "units is invalid";
   const units: CalcUnit[] = [];
   for (const item of raw) {
-    if (!item || typeof item !== "object") return "satuan tidak valid";
+    if (!item || typeof item !== "object") return "unit is invalid";
     const { symbol, factor, offset } = item as Record<string, unknown>;
-    if (typeof symbol !== "string" || !UNIT_RE.test(symbol)) return "simbol satuan tidak valid";
+    if (typeof symbol !== "string" || !UNIT_RE.test(symbol)) return "unit symbol is invalid";
     const f = finite(factor);
     const o = offset === undefined ? 0 : finite(offset);
-    if (f === null || f <= 0 || o === null) return "factor/offset satuan tidak valid";
+    if (f === null || f <= 0 || o === null) return "unit factor/offset is invalid";
     units.push({ symbol, factor: f, offset: o });
   }
   return units;
@@ -77,11 +77,11 @@ export function normalizeLatex(latex: string): string {
 
 function parseSeries(raw: unknown): number[] | string | null {
   if (raw === undefined || raw === null) return null;
-  if (!Array.isArray(raw) || raw.length < 1 || raw.length > MAX_SERIES) return `values harus array 1..${MAX_SERIES} angka`;
+  if (!Array.isArray(raw) || raw.length < 1 || raw.length > MAX_SERIES) return `values must be an array of 1..${MAX_SERIES} numbers`;
   const numbers: number[] = [];
   for (const item of raw) {
     const number = finite(item);
-    if (number === null) return "values hanya boleh berisi angka";
+    if (number === null) return "values may only contain numbers";
     numbers.push(number);
   }
   return numbers;
@@ -94,9 +94,9 @@ function parseShape(raw: unknown, series: number[] | null): [number, number] | s
     Array.isArray(raw) &&
     raw.length === 2 &&
     raw.every((side) => typeof side === "number" && Number.isInteger(side) && side >= 1 && side <= MAX_MATRIX_SIDE);
-  if (!valid) return `shape harus [baris, kolom] dengan sisi 1..${MAX_MATRIX_SIDE}`;
+  if (!valid) return `shape must be [rows, columns] with sides of 1..${MAX_MATRIX_SIDE}`;
   const [rows, cols] = raw as [number, number];
-  return rows * cols === series.length ? [rows, cols] : "banyak values harus sama dengan baris*kolom";
+  return rows * cols === series.length ? [rows, cols] : "the number of values must equal rows * columns";
 }
 
 function hasCycle(depends: Map<string, Set<string>>): boolean {
@@ -116,31 +116,31 @@ function hasCycle(depends: Map<string, Set<string>>): boolean {
 
 /** Validasi + normalisasi objek hasil JSON.parse. Nilai awal variabel target dibuang (dihitung klien). */
 export function validateCalcModel(data: unknown): CalcParseResult {
-  if (!data || typeof data !== "object") return { ok: false, reason: "model bukan objek" };
+  if (!data || typeof data !== "object") return { ok: false, reason: "model is not an object" };
   const { variables: rawVariables, equations: rawEquations } = data as Record<string, unknown>;
   if (!Array.isArray(rawVariables) || rawVariables.length < 1 || rawVariables.length > MAX_VARIABLES)
-    return { ok: false, reason: "variables tidak valid" };
+    return { ok: false, reason: "variables is invalid" };
   if (!Array.isArray(rawEquations) || rawEquations.length < 1 || rawEquations.length > MAX_EQUATIONS)
-    return { ok: false, reason: "equations tidak valid" };
+    return { ok: false, reason: "equations is invalid" };
 
   const variables = new Map<string, CalcVariable>();
   for (const item of rawVariables) {
-    if (!item || typeof item !== "object") return { ok: false, reason: "variabel bukan objek" };
+    if (!item || typeof item !== "object") return { ok: false, reason: "variable is not an object" };
     const raw = item as Record<string, unknown>;
     const id = raw.id;
     if (typeof id !== "string" || !ID_RE.test(id) || RESERVED_IDS.has(id) || variables.has(id))
-      return { ok: false, reason: `id variabel tidak valid atau ganda: ${String(id)}` };
+      return { ok: false, reason: `variable id is invalid or duplicated: ${String(id)}` };
     const value = raw.value === null || raw.value === undefined ? null : finite(raw.value);
     if (raw.value !== null && raw.value !== undefined && value === null)
-      return { ok: false, reason: `value variabel ${id} bukan angka` };
+      return { ok: false, reason: `value of variable ${id} is not a number` };
     // Model sering mengirim "" untuk besaran tanpa satuan: samakan dengan tanpa satuan (paritas calc_model.py).
     const unit = raw.unit === null || raw.unit === undefined || (typeof raw.unit === "string" && !raw.unit.trim()) ? null : raw.unit;
     if (unit !== null && (typeof unit !== "string" || !UNIT_RE.test(unit)))
-      return { ok: false, reason: `unit variabel ${id} tidak valid` };
+      return { ok: false, reason: `unit of variable ${id} is invalid` };
     const units = parseUnits(raw.units);
     if (typeof units === "string") return { ok: false, reason: `${id}: ${units}` };
     const symbol = cleanText(raw.symbol ?? id, 40);
-    if (FORBIDDEN_LATEX_RE.test(symbol)) return { ok: false, reason: `symbol variabel ${id} tidak aman` };
+    if (FORBIDDEN_LATEX_RE.test(symbol)) return { ok: false, reason: `symbol of variable ${id} is unsafe` };
     const series = parseSeries(raw.values);
     if (typeof series === "string") return { ok: false, reason: `${id}: ${series}` };
     const shape = parseShape(raw.shape, series);
@@ -163,30 +163,30 @@ export function validateCalcModel(data: unknown): CalcParseResult {
   const equationIds = new Set<string>();
   const depends = new Map<string, Set<string>>();
   for (const item of rawEquations) {
-    if (!item || typeof item !== "object") return { ok: false, reason: "persamaan bukan objek" };
+    if (!item || typeof item !== "object") return { ok: false, reason: "equation is not an object" };
     const { id, target, expr, latex } = item as Record<string, unknown>;
     if (typeof id !== "string" || !ID_RE.test(id) || equationIds.has(id))
-      return { ok: false, reason: `id persamaan tidak valid atau ganda: ${String(id)}` };
+      return { ok: false, reason: `equation id is invalid or duplicated: ${String(id)}` };
     if (typeof target !== "string" || !variables.has(target) || targets.has(target))
-      return { ok: false, reason: `target persamaan ${id} tidak dikenal atau ganda` };
-    if (variables.get(target)?.values) return { ok: false, reason: `target persamaan ${id} adalah deret; hasil harus satu angka` };
-    if (typeof expr !== "string") return { ok: false, reason: `expr persamaan ${id} bukan teks` };
+      return { ok: false, reason: `target of equation ${id} is unknown or duplicated` };
+    if (variables.get(target)?.values) return { ok: false, reason: `target of equation ${id} is a series; the result must be one number` };
+    if (typeof expr !== "string") return { ok: false, reason: `expr of equation ${id} is not text` };
     const compiled = compileSafeExpression(expr, ids, MAX_EXPR_CHARS, CALC_FUNCTIONS, CALC_COMPILE_OPTIONS);
-    if (!compiled.ok) return { ok: false, reason: `expr persamaan ${id}: ${compiled.reason}` };
+    if (!compiled.ok) return { ok: false, reason: `expr of equation ${id}: ${compiled.reason}` };
     const used = new Set((expr.match(IDENTIFIER_RE) ?? []).filter((name) => variables.has(name)));
-    if (used.has(target)) return { ok: false, reason: `persamaan ${id} memakai targetnya sendiri` };
+    if (used.has(target)) return { ok: false, reason: `equation ${id} uses its own target` };
     if (typeof latex !== "string" || !latex.trim() || latex.length > MAX_LATEX)
-      return { ok: false, reason: `latex persamaan ${id} tidak valid` };
-    if (FORBIDDEN_LATEX_RE.test(latex)) return { ok: false, reason: `latex persamaan ${id} memuat perintah terlarang` };
+      return { ok: false, reason: `latex of equation ${id} is invalid` };
+    if (FORBIDDEN_LATEX_RE.test(latex)) return { ok: false, reason: `latex of equation ${id} contains a forbidden command` };
     for (const match of latex.matchAll(VAR_REF_RE)) {
-      if (!variables.has(match[1])) return { ok: false, reason: `latex persamaan ${id} merujuk variabel tidak dikenal` };
+      if (!variables.has(match[1])) return { ok: false, reason: `latex of equation ${id} refers to an unknown variable` };
     }
     targets.add(target);
     equationIds.add(id);
     depends.set(target, used);
     equations.push({ id, target, expr: expr.trim(), latex: normalizeLatex(latex.trim()) });
   }
-  if (hasCycle(depends)) return { ok: false, reason: "ketergantungan persamaan melingkar" };
+  if (hasCycle(depends)) return { ok: false, reason: "circular equation dependency" };
 
   // Skenario hanya pelengkap (sama dengan backend): bentuk yang salah dibuang, bukan menggagalkan model.
   const parsedScenarios = parseScenarios((data as Record<string, unknown>).scenarios, variables, targets);
@@ -228,23 +228,23 @@ export function resolveValueId(model: CalcModel | null | undefined, id: string):
 /** Skenario opsional; aturan SAMA dengan `calc_model._validate_scenarios`. Mengembalikan daftar atau teks alasan. */
 function parseScenarios(raw: unknown, variables: Map<string, CalcVariable>, targets: Set<string>): CalcScenario[] | string {
   if (raw === undefined || raw === null) return [];
-  if (!Array.isArray(raw) || raw.length > MAX_SCENARIOS) return `scenarios harus array 0..${MAX_SCENARIOS} objek`;
+  if (!Array.isArray(raw) || raw.length > MAX_SCENARIOS) return `scenarios must be an array of 0..${MAX_SCENARIOS} objects`;
   const scenarios: CalcScenario[] = [];
   const seen = new Set<string>();
   for (const item of raw) {
-    if (!item || typeof item !== "object") return "skenario bukan objek";
+    if (!item || typeof item !== "object") return "scenario is not an object";
     const { id, label, changes: rawChanges } = item as Record<string, unknown>;
-    if (typeof id !== "string" || !ID_RE.test(id) || seen.has(id)) return `id skenario tidak valid atau ganda: ${String(id)}`;
+    if (typeof id !== "string" || !ID_RE.test(id) || seen.has(id)) return `scenario id is invalid or duplicated: ${String(id)}`;
     if (!Array.isArray(rawChanges) || rawChanges.length < 1 || rawChanges.length > MAX_SCENARIO_CHANGES)
-      return `changes skenario ${id} tidak valid`;
+      return `changes of scenario ${id} is invalid`;
     const changes: CalcScenario["changes"] = [];
     for (const change of rawChanges) {
       const entry = change && typeof change === "object" ? (change as Record<string, unknown>) : {};
       const variable = typeof entry.id === "string" ? variables.get(entry.id) : undefined;
       const value = finite(entry.value);
-      if (!variable || targets.has(variable.id) || variable.values) return `skenario ${id}: variabel bukan masukan skalar`;
-      if (value === null) return `skenario ${id}: value ${variable.id} bukan angka`;
-      if (changes.some((existing) => existing.id === variable.id)) return `skenario ${id}: variabel ${variable.id} ganda`;
+      if (!variable || targets.has(variable.id) || variable.values) return `scenario ${id}: the variable is not a scalar input`;
+      if (value === null) return `scenario ${id}: value of ${variable.id} is not a number`;
+      if (changes.some((existing) => existing.id === variable.id)) return `scenario ${id}: variable ${variable.id} is duplicated`;
       changes.push({ id: variable.id, value });
     }
     seen.add(id);
@@ -275,12 +275,12 @@ export function extractCalcFence(markdown: string): string | null {
 export function parseCalcModel(markdown: string): CalcParseResult | null {
   const raw = extractCalcFence(markdown);
   if (raw === null) return null;
-  if (raw.length > MAX_FENCE) return { ok: false, reason: "blok terlalu besar" };
+  if (raw.length > MAX_FENCE) return { ok: false, reason: "block is too large" };
   let data: unknown;
   try {
     data = JSON.parse(raw);
   } catch {
-    return { ok: false, reason: "JSON tidak valid" };
+    return { ok: false, reason: "Invalid JSON" };
   }
   return validateCalcModel(data);
 }
