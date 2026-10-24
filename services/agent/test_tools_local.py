@@ -12,6 +12,7 @@ from google.genai import types
 
 import executor
 import gemini_client
+import resume_guard
 import run_context
 import tools_local as tl
 import untrusted
@@ -241,6 +242,182 @@ class SearchToolTests(LocalToolCase):
         self.assertIn("search_files", tl.LOCAL_TOOL_NAMES)
         self.assertEqual(tl.TIERS["search_files"], "read")
         self.assertIn("search_files", [declaration.name for declaration in tl.LOCAL_TOOL.function_declarations])
+
+
+class EditToolTests(LocalToolCase):
+    def write(self, name: str, data: bytes) -> Path:
+        path = self.work / name
+        path.write_bytes(data)
+        return path
+
+    def edit(self, path: Path, old: str, new: str, **extra):
+        return tl.dispatch_local_tool_call("edit", {"path": str(path), "old_text": old, "new_text": new, **extra})[0]
+
+    def approve(self, response: dict, approved: bool = True) -> dict:
+        approval = dict(response["__approval__"])
+        approval.pop("question", None)
+        return tl.run_approval(approval, approved=approved)
+
+    def test_edit_waits_for_approval_and_card_carries_a_unified_diff(self):  # C7-10
+        path = self.write("a.txt", b"satu\ndua\ntiga\n")
+        response = self.edit(path, "dua", "DUA BARU")
+        approval = response["__approval__"]
+        self.assertEqual((approval["tool"], approval["tier"]), ("edit", "write"))
+        self.assertEqual(path.read_bytes(), b"satu\ndua\ntiga\n")
+        question = approval["question"]["questions"][0]
+        self.assertIsNone(validate_ask_args(approval["question"]))
+        self.assertIn("--- a/a.txt", question["diff"])
+        self.assertIn("+++ b/a.txt", question["diff"])
+        self.assertIn("-dua", question["diff"])
+        self.assertIn("+DUA BARU", question["diff"])
+        self.assertIn("DUA BARU", question["question"])  # fallback teks untuk kanal tanpa kartu diff (Telegram)
+        self.assertNotIn("diff", approval)
+        self.assertEqual(self.audit_rows("edit"), [("edit", "asked")])
+        self.assertNotIn("DUA BARU", str(audit.recent(5)))
+        result = self.approve(response)
+        self.assertTrue(result["ok"])
+        self.assertEqual(path.read_bytes(), b"satu\nDUA BARU\ntiga\n")
+        self.assertEqual(self.audit_rows("edit"), [("edit", "asked"), ("edit", "approved"), ("edit", "executed")])
+
+    def test_denied_edit_leaves_the_file_alone(self):
+        path = self.write("tolak.txt", b"halo")
+        result = self.approve(self.edit(path, "halo", "dunia"), approved=False)
+        self.assertEqual(result["error"], "denied_by_user")
+        self.assertEqual(path.read_bytes(), b"halo")
+
+    def test_edit_fails_when_text_is_not_unique_unless_replace_all(self):  # C7-11
+        path = self.write("dua.txt", b"x = 1\ny = 2\nx = 1\n")
+        response = self.edit(path, "x = 1", "x = 9")
+        self.assertEqual((response["error"], response["matches"]), ("not_unique", 2))
+        self.assertNotIn("__approval__", response)
+        self.assertEqual(path.read_bytes(), b"x = 1\ny = 2\nx = 1\n")
+        result = self.approve(self.edit(path, "x = 1", "x = 9", replace_all=True))
+        self.assertEqual(result["replacements"], 2)
+        self.assertEqual(path.read_bytes(), b"x = 9\ny = 2\nx = 9\n")
+
+    def test_edit_reports_text_not_found(self):
+        path = self.write("a.txt", b"isi")
+        response = self.edit(path, "tidak ada", "x")
+        self.assertEqual(response["error"], "not_found")
+        self.assertEqual(path.read_bytes(), b"isi")
+
+    def test_normalized_match_handles_smart_quotes_trailing_spaces_nbsp_and_crlf(self):  # C7-12
+        path = self.write("norm.txt", "kata \u201cpertama\u201d   \r\nkedua\u00a0baris  \r\nketiga\r\n".encode("utf-8"))
+        response = self.edit(path, 'kata "pertama"\nkedua baris', "diganti")
+        self.assertIn("__approval__", response, response)
+        self.approve(response)
+        # Hanya teks yang cocok yang berubah: spasi akhir baris di luar kecocokan dibiarkan, akhir baris CRLF tetap CRLF.
+        self.assertEqual(path.read_bytes().decode("utf-8"), "diganti  \r\nketiga\r\n")
+
+    def test_new_text_follows_the_files_newline_style(self):
+        path = self.write("crlf.txt", b"a\r\nb\r\nc\r\n")
+        self.approve(self.edit(path, "b", "b1\nb2"))
+        self.assertEqual(path.read_bytes(), b"a\r\nb1\r\nb2\r\nc\r\n")
+
+    def test_unicode_composition_difference_still_matches(self):
+        path = self.write("uni.txt", "caf\u00e9 enak".encode("utf-8"))  # e + aksen sebagai satu titik kode
+        response = self.edit(path, "cafe\u0301", "kopi")  # e + aksen gabung
+        self.assertIn("__approval__", response, response)
+        self.approve(response)
+        self.assertEqual(path.read_bytes().decode("utf-8"), "kopi enak")
+
+    def test_invalid_arguments_and_unsuitable_files(self):
+        path = self.write("a.txt", b"isi")
+        self.assertEqual(self.edit(path, "", "x")["error"], "invalid_arguments")
+        self.assertEqual(self.edit(path, "isi", "isi")["error"], "no_change")
+        self.assertEqual(tl.dispatch_local_tool_call("edit", {"path": str(path), "old_text": 5, "new_text": "x"})[0]["error"], "invalid_arguments")
+        self.assertEqual(self.edit(self.work / "tidak_ada.txt", "a", "b")["error"], "not_a_file")
+        binary = self.write("b.bin", b"\x00\x01isi")
+        self.assertEqual(self.edit(binary, "isi", "x")["error"], "binary_file")
+        self.assertEqual(self.edit(path, "isi", "a" * (tl.MAX_WRITE_CHARS + 1))["error"], "too_large")
+        self.assertEqual(path.read_bytes(), b"isi")
+
+    def test_edit_respects_folder_permissions_and_audit(self):
+        outside = self.outside / "x.txt"
+        outside.write_text("rahasia")
+        self.assertEqual(self.edit(outside, "rahasia", "x")["error"], "permission_denied")
+        ro = self.root / "baca"
+        ro.mkdir()
+        audit.add_folder(str(ro), "read")
+        (ro / "r.txt").write_text("isi")
+        self.assertEqual(self.edit(ro / "r.txt", "isi", "x")["error"], "permission_denied")
+        self.assertEqual(self.audit_rows("edit"), [("edit", "blocked")] * 2)
+        self.assertEqual(outside.read_text(), "rahasia")
+
+    def test_file_changed_between_card_and_approval_is_not_overwritten(self):
+        path = self.write("berubah.txt", b"awal dan akhir")
+        response = self.edit(path, "awal", "baru")
+        path.write_bytes(b"sudah diubah orang lain")
+        result = self.approve(response)
+        self.assertEqual(result["error"], "not_found")
+        self.assertEqual(path.read_bytes(), b"sudah diubah orang lain")
+
+    def test_permission_is_rechecked_at_execution_time(self):
+        path = self.write("telat.txt", b"isi")
+        response = self.edit(path, "isi", "x")
+        audit.remove_folder(str(self.work))
+        self.assertEqual(self.approve(response)["error"], "permission_denied")
+        self.assertEqual(path.read_bytes(), b"isi")
+
+    def test_apply_patch_shows_one_diff_for_all_files_and_applies_them_together(self):  # C7-13
+        one = self.write("satu.txt", b"alfa\nbeta\n")
+        two = self.write("dua.txt", b"gamma\ndelta\n")
+        response, _ = tl.dispatch_local_tool_call(
+            "apply_patch",
+            {"changes": [{"path": str(one), "old_text": "alfa", "new_text": "ALFA"}, {"path": str(two), "old_text": "delta", "new_text": "DELTA"}]},
+        )
+        approval = response["__approval__"]
+        self.assertEqual(approval["tool"], "apply_patch")
+        diff = approval["question"]["questions"][0]["diff"]
+        for fragment in ("--- a/satu.txt", "+++ b/dua.txt", "-alfa", "+ALFA", "-delta", "+DELTA"):
+            self.assertIn(fragment, diff)
+        self.assertEqual(one.read_bytes(), b"alfa\nbeta\n")
+        result = self.approve(response)
+        self.assertEqual(result["files"], 2)
+        self.assertEqual((one.read_bytes(), two.read_bytes()), (b"ALFA\nbeta\n", b"gamma\nDELTA\n"))
+
+    def test_apply_patch_is_atomic_when_one_change_does_not_match(self):  # C7-13
+        one = self.write("satu.txt", b"alfa\n")
+        two = self.write("dua.txt", b"gamma\n")
+        response, _ = tl.dispatch_local_tool_call(
+            "apply_patch",
+            {"changes": [{"path": str(one), "old_text": "alfa", "new_text": "ALFA"}, {"path": str(two), "old_text": "tidak ada", "new_text": "x"}]},
+        )
+        self.assertEqual(response["error"], "not_found")
+        self.assertEqual(response["change"], 2)
+        self.assertNotIn("__approval__", response)
+        self.assertEqual((one.read_bytes(), two.read_bytes()), (b"alfa\n", b"gamma\n"))
+
+    def test_apply_patch_is_atomic_when_a_file_changes_before_approval(self):
+        one = self.write("satu.txt", b"alfa\n")
+        two = self.write("dua.txt", b"gamma\n")
+        response, _ = tl.dispatch_local_tool_call(
+            "apply_patch",
+            {"changes": [{"path": str(one), "old_text": "alfa", "new_text": "ALFA"}, {"path": str(two), "old_text": "gamma", "new_text": "GAMMA"}]},
+        )
+        two.write_bytes(b"orang lain")
+        self.assertEqual(self.approve(response)["error"], "not_found")
+        self.assertEqual((one.read_bytes(), two.read_bytes()), (b"alfa\n", b"orang lain"))
+
+    def test_apply_patch_applies_several_changes_to_the_same_file_in_order(self):
+        path = self.write("urut.txt", b"a\nb\nc\n")
+        response, _ = tl.dispatch_local_tool_call(
+            "apply_patch",
+            {"changes": [{"path": str(path), "old_text": "a", "new_text": "A"}, {"path": str(path), "old_text": "c", "new_text": "C"}]},
+        )
+        self.approve(response)
+        self.assertEqual(path.read_bytes(), b"A\nb\nC\n")
+
+    def test_apply_patch_validates_its_arguments(self):
+        for bad in ({}, {"changes": []}, {"changes": "x"}, {"changes": [{"path": "x"}]}, {"changes": [5]}):
+            self.assertEqual(tl.dispatch_local_tool_call("apply_patch", bad)[0]["error"], "invalid_arguments")
+
+    def test_tools_are_registered_as_write_tier_and_resumable(self):
+        for name in ("edit", "apply_patch"):
+            self.assertIn(name, tl.LOCAL_TOOL_NAMES)
+            self.assertEqual(tl.TIERS[name], "write")
+            self.assertIn(name, [declaration.name for declaration in tl.LOCAL_TOOL.function_declarations])
+            self.assertTrue(resume_guard._valid_approval({"tool": name, "args": {}, "slot": 0, "results": [None]}))
 
 
 class ApprovalFlowTests(LocalToolCase):

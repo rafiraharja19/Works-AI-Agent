@@ -151,6 +151,8 @@ export type AskUserQuestionItem = {
   /** Kalau diisi, pertanyaan ini input bebas ketik (bukan choice-based) --
    * "options" kosong, jawaban ditampung di AskUserQuestionAnswerInput.other_text. */
   input_type?: "text" | "number" | "date";
+  /** Unified diff untuk kartu persetujuan edit (hanya tampilan; backend menghitung ulang saat eksekusi). */
+  diff?: string;
   options: AskUserQuestionOption[];
 };
 
@@ -571,6 +573,7 @@ export function sanitizeAskUserQuestions(raw: unknown): AskUserQuestionItem[] {
       multiSelect: q.multiSelect === true,
       rank: q.rank === true,
       input_type: inputType,
+      ...(typeof q.diff === "string" && q.diff.trim() ? { diff: q.diff } : {}),
       options: inputType ? [] : options,
     });
   }

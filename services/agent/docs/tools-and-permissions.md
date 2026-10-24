@@ -41,6 +41,8 @@ Spike nyata belum bisa dijalankan: Docker Desktop terpasang tetapi daemon (distr
 | `list_dir`, `read_file` | `read` | otomatis; hanya di folder yang diizinkan; hasil ditandai data tidak tepercaya; file biner atau lebih dari 1 MB ditolak |
 | `search_files` | `read` | otomatis; hanya di folder yang diizinkan; cari menurut nama dan/atau isi (lihat bagian di bawah); hasil ditandai data tidak tepercaya |
 | `write_file` | `write` | tidak langsung dieksekusi: dispatcher mengembalikan penanda `__approval__`; tidak menimpa tanpa `overwrite=true` |
+| `edit` | `write` | ganti teks di file yang sudah ada lewat kartu persetujuan dengan diff (lihat bagian di bawah) |
+| `apply_patch` | `write` | beberapa penggantian di banyak file, satu kartu, atomik |
 | `run_shell` | `exec` | idem; `cwd` harus folder `readwrite`; keluaran ditandai tidak tepercaya; Telegram ditolak kecuali `WORKS_TELEGRAM_EXEC=on` |
 
 ### `read_file`: berhalaman (15.1-a)
@@ -49,6 +51,19 @@ Argumen `offset` (baris pertama, mulai 1) dan `limit` (jumlah baris; bawaan 400,
 pertama) dan batas karakter bawaan tetap 20.000 (`max_chars`, maks 50.000; panggilan berhalaman memakai 50.000). Hasil memuat `start_line`, `end_line`, `total_lines`,
 `total_chars`, `truncated`, dan `next_offset` (ada bila masih ada isi; bila terpotong di tengah baris oleh batas karakter, menunjuk baris yang sama). `offset` melewati akhir
 berkas -> galat `offset_out_of_range` dengan `total_lines`. Batas 1 MB per berkas tetap.
+
+### `edit` dan `apply_patch` (15.1-c)
+`edit(path, old_text, new_text, replace_all=false)`; `apply_patch(changes=[{path, old_text, new_text, replace_all}, ...])`. Folder harus `readwrite` dan bukan jalur terlindungi; file harus sudah ada,
+UTF-8, bukan biner, dan tidak lebih dari 1 MB; total teks `old_text`+`new_text` paling banyak 200.000 karakter (`MAX_WRITE_CHARS`). Membuat file baru tetap lewat `write_file`.
+* **Pencocokan:** persis dulu; bila tidak ada, lewat normalisasi (Unicode NFC, kutip dan garis lengkung -> lurus, `\r\n`/`\r` -> `\n`, deretan spasi/tab/spasi Unicode -> satu spasi, spasi di ujung baris diabaikan).
+  `old_text` harus cocok tepat satu kali: nol -> `not_found`; lebih dari satu -> `not_unique` dengan `matches` (kecuali `replace_all=true`). Teks pengganti memakai gaya akhir baris file (CRLF tetap CRLF);
+  teks di luar bagian yang cocok tidak disentuh.
+* **Kartu:** diff unified (`difflib`, nama relatif terhadap folder izin, dipotong 50.000 karakter) dikirim sebagai field `diff` pada pertanyaan persetujuan; UI menampilkannya sebagai kartu diff. Teks pertanyaan tetap memuat
+  ringkasan dan cuplikan diff 300 karakter untuk kanal tanpa kartu diff (Telegram). Diff hanya tampilan: saat eksekusi backend **menghitung ulang dari argumen terhadap isi file saat itu**; bila file berubah sejak kartu muncul
+  hasilnya `not_found`/`not_unique` dan tidak ada yang ditulis. Izin jalur diperiksa ulang saat eksekusi.
+* **Atomik:** semua perubahan divalidasi dan dihitung di memori lebih dulu (perubahan pada file yang sama berurutan); galat satu perubahan (`change` = nomornya) membatalkan semuanya. Penulisan lewat berkas sementara lalu
+  `os.replace`; kegagalan menulis membersihkan berkas sementara.
+* **Audit:** `asked` memuat path file saja (bukan `old_text`/`new_text`/`changes`), lalu `approved` dan `executed` (jumlah file dan penggantian).
 
 ### `search_files` (15.1-b)
 Argumen: `path` (folder awal, wajib, harus di folder izin dengan akses baca), `query` (teks, tanpa membedakan huruf besar/kecil; literal, bukan regex), `name` (pola nama berkas
@@ -64,7 +79,7 @@ Tool ditawarkan ke model hanya bila minimal satu folder sudah diizinkan dan perc
 ### Alur persetujuan (memakai ulang jeda `ask_user_question`)
 1. Model memanggil `write_file`/`run_shell` -> dispatcher memeriksa jalur dan kebijakan, mencatat `asked`, lalu loop agent berhenti dengan kartu
    `ask_user_question` ("Persetujuan": opsi `Setujui` / `Tolak`). Panggilan lain di giliran yang sama dijawab `deferred`.
-2. State jeda membawa `approval` (`tool`, `args`, `slot`, `results`); `resume_guard` memvalidasinya (tool hanya `write_file`/`run_shell`, slot kosong).
+2. State jeda membawa `approval` (`tool`, `args`, `slot`, `results`); `resume_guard` memvalidasinya (tool hanya `write_file`/`edit`/`apply_patch`/`run_shell`/`mcp_call`, slot kosong).
 3. Jawaban `Setujui` (tepat itu; teks bebas atau jawaban lain = tolak) -> `run_approval` memeriksa ulang jalur lalu mengeksekusi, mencatat
    `approved` (aktor `user`) dan `executed`/`failed`; hasilnya masuk slot dan model melanjutkan. `Tolak` -> hasil `denied_by_user`.
 4. Kartu ini bisa dijawab dari kanal mana pun lewat `ChannelLayer.pending_approval/answer_approval` (Telegram memakai tombol inline di Fase 10).

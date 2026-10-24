@@ -45,14 +45,15 @@ TOOL_ALIASES: dict[str, str] = {
     "shell": "run_shell",
     "read": "read_file",
     "write": "write_file",
-    "edit": "write_file",
+    "edit": "edit",
+    "multiedit": "apply_patch",
     "glob": "list_dir",
     "ls": "list_dir",
     "grep": "search_files",
     "websearch": "web_search",
     "web_search": "web_search",
 }
-WORKS_TOOLS = frozenset({"run_shell", "read_file", "write_file", "list_dir", "search_files", "web_search", "memory_search", "memory_save", "use_skill"})
+WORKS_TOOLS = frozenset({"run_shell", "read_file", "write_file", "edit", "apply_patch", "list_dir", "search_files", "web_search", "memory_search", "memory_save", "use_skill"})
 
 
 @dataclass

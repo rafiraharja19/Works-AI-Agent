@@ -1,7 +1,7 @@
 """Tool lokal agent (Fase 4): daftar folder, baca file, tulis file, dan shell.
 
 * ``list_dir`` / ``read_file`` / ``search_files``: tingkat ``read``, otomatis, terbatas pada folder yang diizinkan.
-* ``write_file`` / ``run_shell``: tingkat ``write`` / ``exec``. Dispatcher TIDAK mengeksekusi; ia mengembalikan penanda
+* ``write_file`` / ``edit`` / ``apply_patch`` / ``run_shell``: tingkat ``write`` / ``exec``. Dispatcher TIDAK mengeksekusi; ia mengembalikan penanda
   ``__approval__`` sehingga loop agent berhenti dengan kartu persetujuan (memakai ulang jeda ``ask_user_question``). Eksekusi
   baru terjadi di ``run_approval`` setelah pengguna menyetujui, dan jalur diperiksa ulang saat itu.
 
@@ -10,8 +10,10 @@ Semua hasil yang membawa isi luar diberi tanda data tidak tepercaya (``untrusted
 
 from __future__ import annotations
 
+import difflib
 import fnmatch
 import os
+import unicodedata
 from pathlib import Path
 from typing import Any, Optional
 
@@ -104,6 +106,51 @@ WRITE_FILE = FunctionDeclaration(
         "required": ["path", "content"],
     },
 )
+EDIT = FunctionDeclaration(
+    name="edit",
+    description=(
+        "Ganti teks di sebuah file yang sudah ada (folder readwrite). Butuh persetujuan pengguna; kartu persetujuan menampilkan diff. "
+        "old_text harus muncul tepat satu kali (kecuali replace_all=true); perbedaan spasi/akhir baris/tanda kutip lengkung ditoleransi. "
+        "Baca file dulu (read_file) supaya old_text tepat."
+    ),
+    parameters={
+        "type": "OBJECT",
+        "properties": {
+            "path": {"type": "STRING", "description": "Path file (absolut)."},
+            "old_text": {"type": "STRING", "description": "Teks yang diganti (tidak boleh kosong)."},
+            "new_text": {"type": "STRING", "description": "Teks pengganti."},
+            "replace_all": {"type": "BOOLEAN", "description": "Ganti semua kemunculan old_text (bawaan false: harus unik)."},
+        },
+        "required": ["path", "old_text", "new_text"],
+    },
+)
+APPLY_PATCH = FunctionDeclaration(
+    name="apply_patch",
+    description=(
+        "Terapkan beberapa penggantian teks sekaligus, di satu atau banyak file (folder readwrite). Satu kartu persetujuan memuat diff semua file; "
+        "semua perubahan diterapkan bersama atau tidak sama sekali. Tiap perubahan berlaku seperti edit (old_text harus unik)."
+    ),
+    parameters={
+        "type": "OBJECT",
+        "properties": {
+            "changes": {
+                "type": "ARRAY",
+                "description": "Daftar perubahan, diterapkan berurutan.",
+                "items": {
+                    "type": "OBJECT",
+                    "properties": {
+                        "path": {"type": "STRING", "description": "Path file (absolut)."},
+                        "old_text": {"type": "STRING", "description": "Teks yang diganti."},
+                        "new_text": {"type": "STRING", "description": "Teks pengganti."},
+                        "replace_all": {"type": "BOOLEAN", "description": "Ganti semua kemunculan."},
+                    },
+                    "required": ["path", "old_text", "new_text"],
+                },
+            }
+        },
+        "required": ["changes"],
+    },
+)
 RUN_SHELL = FunctionDeclaration(
     name="run_shell",
     description=(
@@ -121,9 +168,9 @@ RUN_SHELL = FunctionDeclaration(
     },
 )
 
-LOCAL_TOOL = Tool(function_declarations=[LIST_DIR, READ_FILE, SEARCH_FILES, WRITE_FILE, RUN_SHELL])
-LOCAL_TOOL_NAMES = {"list_dir", "read_file", "search_files", "write_file", "run_shell"}
-TIERS = {"list_dir": TIER_READ, "read_file": TIER_READ, "search_files": TIER_READ, "write_file": TIER_WRITE, "run_shell": TIER_EXEC, "mcp_call": TIER_EXEC}
+LOCAL_TOOL = Tool(function_declarations=[LIST_DIR, READ_FILE, SEARCH_FILES, WRITE_FILE, EDIT, APPLY_PATCH, RUN_SHELL])
+LOCAL_TOOL_NAMES = {"list_dir", "read_file", "search_files", "write_file", "edit", "apply_patch", "run_shell"}
+TIERS = {"list_dir": TIER_READ, "read_file": TIER_READ, "search_files": TIER_READ, "write_file": TIER_WRITE, "edit": TIER_WRITE, "apply_patch": TIER_WRITE, "run_shell": TIER_EXEC, "mcp_call": TIER_EXEC}
 
 
 def local_tools_available() -> bool:
@@ -163,6 +210,10 @@ def dispatch_local_tool_call(name: str, args: dict[str, Any]) -> tuple[dict[str,
             return _search_files(args), None
         if name == "write_file":
             return _prepare_write(args), None
+        if name == "edit":
+            return _prepare_edit(args), None
+        if name == "apply_patch":
+            return _prepare_patch(args), None
         if name == "run_shell":
             return _prepare_shell(args), None
     except PermissionDenied as exc:
@@ -349,7 +400,18 @@ def _preview(text: str) -> str:
     return text[:PREVIEW_CHARS] + ("…" if len(text) > PREVIEW_CHARS else "")
 
 
-def request_approval(tool: str, args: dict, summary: str, preview: str) -> dict:
+_AUDIT_HIDDEN_ARGS = frozenset({"content", "old_text", "new_text", "changes"})  # isi berkas tidak masuk audit
+
+
+def _audit_args(args: dict) -> dict:
+    detail = {key: value for key, value in args.items() if key not in _AUDIT_HIDDEN_ARGS}
+    changes = args.get("changes")
+    if isinstance(changes, list):
+        detail["files"] = sorted({str(change.get("path"))[:200] for change in changes if isinstance(change, dict)})
+    return detail
+
+
+def request_approval(tool: str, args: dict, summary: str, preview: str, diff: Optional[str] = None) -> dict:
     """Putuskan menurut kebijakan: ditolak langsung, atau minta persetujuan (belum eksekusi)."""
     context = run_context.current()
     decision = decide(TIERS[tool], context.channel)
@@ -357,9 +419,9 @@ def request_approval(tool: str, args: dict, summary: str, preview: str) -> dict:
         audit_event(tool, "blocked", decision.reason, {"channel": context.channel})
         return _error("denied_by_policy", decision.reason)
     assert decision.action == ACTION_ASK
-    audit_event(tool, "asked", summary, {k: v for k, v in args.items() if k != "content"})
+    audit_event(tool, "asked", summary, _audit_args(args))
     approval = {"tool": tool, "args": args, "tier": TIERS[tool], "summary": summary, "preview": preview}
-    approval["question"] = approval_question(approval)
+    approval["question"] = approval_question({**approval, "diff": diff} if diff else approval)
     return {"__approval__": approval}
 
 
@@ -370,19 +432,18 @@ def approval_question(approval: dict[str, Any]) -> dict[str, Any]:
     """Argumen ``ask_user_question`` untuk kartu persetujuan (header maks 12 karakter, dua opsi)."""
     detail = approval.get("preview") or ""
     text = f"Izinkan agent melakukan ini?\n{approval['summary']}" + (f"\n\n{detail}" if detail else "")
-    return {
-        "questions": [
-            {
-                "question": text,
-                "header": "Persetujuan",
-                "multiSelect": False,
-                "options": [
-                    {"label": APPROVE_LABEL, "description": "Jalankan sekali ini."},
-                    {"label": DENY_LABEL, "description": "Jangan lakukan."},
-                ],
-            }
-        ]
+    item: dict[str, Any] = {
+        "question": text,
+        "header": "Persetujuan",
+        "multiSelect": False,
+        "options": [
+            {"label": APPROVE_LABEL, "description": "Jalankan sekali ini."},
+            {"label": DENY_LABEL, "description": "Jangan lakukan."},
+        ],
     }
+    if approval.get("diff"):
+        item["diff"] = approval["diff"]  # hanya tampilan (kartu diff di UI); eksekusi menghitung ulang dari argumen
+    return {"questions": [item]}
 
 
 def is_approved(answers: Any) -> bool:
@@ -396,7 +457,7 @@ def is_approved(answers: Any) -> bool:
 def run_approval(approval: dict[str, Any], approved: bool) -> dict[str, Any]:
     """Hasil tool untuk model setelah pengguna menjawab. Tidak pernah melempar."""
     tool, args = approval.get("tool"), approval.get("args") or {}
-    if tool not in ("write_file", "run_shell", "mcp_call"):
+    if tool not in ("write_file", "edit", "apply_patch", "run_shell", "mcp_call"):
         return _error("invalid_approval", "Persetujuan tidak valid.")
     if not approved:
         audit_event(tool, "denied", "ditolak pengguna", None, actor="user")
@@ -405,6 +466,8 @@ def run_approval(approval: dict[str, Any], approved: bool) -> dict[str, Any]:
     try:
         if tool == "write_file":
             return _do_write(args)
+        if tool in ("edit", "apply_patch"):
+            return _do_changes(tool, args)
         if tool == "mcp_call":
             return _do_mcp(args)
         return _do_shell(args)
@@ -426,6 +489,210 @@ def _do_write(args: dict) -> dict:
         handle.write(content)
     audit_event("write_file", "executed", f"write {path.name}", {"chars": len(content)})
     return {"ok": True, "path": str(path), "chars": len(content)}
+
+
+# --- edit / apply_patch (15.1-c) -------------------------------------------------------------------------------------
+
+_QUOTE_FOLD = {
+    "\u2018": "'", "\u2019": "'", "\u201a": "'", "\u201b": "'", "\u2032": "'",
+    "\u201c": '"', "\u201d": '"', "\u201e": '"', "\u201f": '"', "\u2033": '"',
+    "\u2013": "-", "\u2014": "-", "\u2212": "-",
+}
+
+
+def _is_blank(char: str) -> bool:
+    return char in " \t\f\v" or unicodedata.category(char) == "Zs"
+
+
+def _normalize_with_spans(text: str) -> tuple[str, list[int], list[int]]:
+    """Bentuk ternormalisasi untuk pencocokan + rentang asli tiap karakter: Unicode NFC, kutip/garis lengkung -> lurus, akhir baris -> ``\\n``,
+    deretan spasi/tab/spasi Unicode -> satu spasi, dan spasi di ujung baris dibuang."""
+    out: list[str] = []
+    starts: list[int] = []
+    ends: list[int] = []
+    blank_start: Optional[int] = None
+    blank_end = 0
+    index, length = 0, len(text)
+    while index < length:
+        char = text[index]
+        if char in "\r\n":
+            stop = index + 1
+            if char == "\r" and stop < length and text[stop] == "\n":
+                stop += 1
+            blank_start = None  # spasi di ujung baris tidak dihitung
+            out.append("\n")
+            starts.append(index)
+            ends.append(stop)
+            index = stop
+            continue
+        stop = index + 1
+        while stop < length and unicodedata.combining(text[stop]):
+            stop += 1
+        if stop == index + 1 and _is_blank(char):
+            if blank_start is None:
+                blank_start = index
+            blank_end = stop
+            index = stop
+            continue
+        if blank_start is not None:
+            out.append(" ")
+            starts.append(blank_start)
+            ends.append(blank_end)
+            blank_start = None
+        for folded in unicodedata.normalize("NFC", text[index:stop]):
+            out.append(_QUOTE_FOLD.get(folded, folded))
+            starts.append(index)
+            ends.append(stop)
+        index = stop
+    return "".join(out), starts, ends
+
+
+def _exact_spans(text: str, needle: str) -> list[tuple[int, int]]:
+    spans, position = [], text.find(needle)
+    while position != -1:
+        spans.append((position, position + len(needle)))
+        position = text.find(needle, position + len(needle))
+    return spans
+
+
+def _normalized_spans(text: str, needle: str) -> list[tuple[int, int]]:
+    wanted = _normalize_with_spans(needle)[0]
+    if not wanted.strip():
+        return []
+    folded, starts, ends = _normalize_with_spans(text)
+    spans, position = [], folded.find(wanted)
+    while position != -1:
+        spans.append((starts[position], ends[position + len(wanted) - 1]))
+        position = folded.find(wanted, position + len(wanted))
+    return spans
+
+
+def _replace_text(text: str, old: str, new: str, replace_all: bool) -> dict[str, Any]:
+    """Ganti ``old`` di ``text``: cocok persis dulu, lalu lewat normalisasi. Galat: ``not_found`` / ``not_unique`` (dengan ``matches``)."""
+    spans = _exact_spans(text, old) or _normalized_spans(text, old)
+    if not spans:
+        return _error("not_found", "old_text tidak ditemukan di file. Baca file lagi (read_file) dan salin teksnya persis.")
+    if len(spans) > 1 and not replace_all:
+        return {**_error("not_unique", f"old_text muncul {len(spans)} kali; tambahkan konteks agar unik atau pakai replace_all=true."), "matches": len(spans)}
+    crlf = text.count("\r\n") * 2 > text.count("\n")
+    replacement = new.replace("\r\n", "\n").replace("\r", "\n")
+    if crlf:
+        replacement = replacement.replace("\n", "\r\n")
+    for start, end in reversed(spans):
+        text = text[:start] + replacement + text[end:]
+    return {"text": text, "replacements": len(spans)}
+
+
+def _plan_changes(changes: Any) -> tuple[Optional[dict[Path, dict[str, Any]]], Optional[dict[str, Any]], list[dict[str, Any]]]:
+    """Hitung isi baru semua berkas TANPA menulis. Mengembalikan (rencana per file, galat, perubahan dengan path kanonik).
+
+    Perubahan pada file yang sama diterapkan berurutan; galat satu perubahan membatalkan seluruhnya (``change`` = nomornya)."""
+    if not isinstance(changes, list) or not changes:
+        return None, _error("invalid_arguments", "changes harus berupa daftar perubahan yang tidak kosong."), []
+    plan: dict[Path, dict[str, Any]] = {}
+    normalized: list[dict[str, Any]] = []
+    total_chars = 0
+    for number, change in enumerate(changes, start=1):
+        fields = [change.get(key) if isinstance(change, dict) else None for key in ("path", "old_text", "new_text")]
+        if not all(isinstance(value, str) for value in fields) or not fields[1]:
+            return None, {**_error("invalid_arguments", "Tiap perubahan butuh path, old_text (tidak kosong), dan new_text berupa teks."), "change": number}, []
+        total_chars += len(fields[1]) + len(fields[2])
+        if total_chars > MAX_WRITE_CHARS:
+            return None, {**_error("too_large", f"Teks perubahan lebih dari {MAX_WRITE_CHARS} karakter."), "change": number}, []
+        path = resolve_path(fields[0], "readwrite")
+        if path not in plan:
+            if not path.is_file():
+                return None, {**_error("not_a_file", "Path bukan file yang sudah ada."), "change": number, "path": str(path)}, []
+            if path.stat().st_size > MAX_READ_BYTES:
+                return None, {**_error("too_large", f"File lebih besar dari {MAX_READ_BYTES} byte."), "change": number, "path": str(path)}, []
+            data = path.read_bytes()
+            if b"\x00" in data[:8192]:
+                return None, {**_error("binary_file", "File biner tidak dapat diedit sebagai teks."), "change": number, "path": str(path)}, []
+            try:
+                text = data.decode("utf-8")
+            except UnicodeDecodeError:
+                return None, {**_error("not_utf8", "File bukan UTF-8 sehingga tidak diedit (agar tidak rusak)."), "change": number, "path": str(path)}, []
+            plan[path] = {"before": text, "after": text, "replacements": 0}
+        outcome = _replace_text(plan[path]["after"], fields[1], fields[2], bool(change.get("replace_all")))
+        if "error" in outcome:
+            return None, {**outcome, "change": number, "path": str(path)}, []
+        plan[path]["after"] = outcome["text"]
+        plan[path]["replacements"] += outcome["replacements"]
+        normalized.append({"path": str(path), "old_text": fields[1], "new_text": fields[2], "replace_all": bool(change.get("replace_all"))})
+    if all(item["after"] == item["before"] for item in plan.values()):
+        return None, _error("no_change", "Perubahan tidak mengubah isi file."), []
+    return plan, None, normalized
+
+
+def _display_path(path: Path) -> str:
+    """Nama untuk diff: relatif terhadap folder izin yang memuatnya (garis miring biasa), selain itu nama file."""
+    canonical = audit.normalize(str(path))
+    for folder in audit.list_folders():
+        if _within(canonical, folder["path"]):
+            return os.path.relpath(canonical, folder["path"]).replace(os.sep, "/")
+    return path.name
+
+
+def _unified_diff(plan: dict[Path, dict[str, Any]]) -> str:
+    """Unified diff semua file yang berubah (difflib); dipotong di MAX_READ_CHARS."""
+    lines: list[str] = []
+    for path, item in plan.items():
+        if item["after"] == item["before"]:
+            continue
+        name = _display_path(path)
+        for line in difflib.unified_diff(item["before"].splitlines(keepends=True), item["after"].splitlines(keepends=True), fromfile=f"a/{name}", tofile=f"b/{name}", n=3):
+            lines.append(line if line.endswith("\n") else line + "\n")
+    diff = "".join(lines)
+    return diff if len(diff) <= MAX_READ_CHARS else diff[:MAX_READ_CHARS] + "\n… (diff dipotong)\n"
+
+
+def _prepare_changes(tool: str, approval_args: dict[str, Any], changes: Any) -> dict:
+    plan, error, normalized = _plan_changes(changes)
+    if error or plan is None:
+        return error or _error("invalid_arguments", "Perubahan tidak valid.")
+    diff = _unified_diff(plan)
+    names = ", ".join(_display_path(path) for path in plan)
+    stored = {"path": normalized[0]["path"], **{k: normalized[0][k] for k in ("old_text", "new_text", "replace_all")}} if tool == "edit" else {"changes": normalized}
+    return request_approval(tool, stored, f"Ubah {len(plan)} file: {names}", _preview(diff), diff=diff)
+
+
+def _prepare_edit(args: dict) -> dict:
+    change = {key: args.get(key) for key in ("path", "old_text", "new_text", "replace_all")}
+    return _prepare_changes("edit", args, [change])
+
+
+def _prepare_patch(args: dict) -> dict:
+    return _prepare_changes("apply_patch", args, args.get("changes"))
+
+
+def _do_changes(tool: str, args: dict) -> dict:
+    """Eksekusi setelah disetujui: hitung ulang dari argumen terhadap isi file SEKARANG (diff di kartu hanya tampilan), lalu tulis semua file."""
+    changes = [args] if tool == "edit" else args.get("changes")
+    plan, error, _ = _plan_changes(changes)  # izin jalur diperiksa ulang di sini (PermissionDenied ditangani run_approval)
+    if error or plan is None:
+        audit_event(tool, "failed", (error or {}).get("error", "invalid"))
+        return error or _error("invalid_arguments", "Perubahan tidak valid.")
+    temporary: list[tuple[Path, Path]] = []
+    try:
+        for path, item in plan.items():
+            if item["after"] == item["before"]:
+                continue
+            scratch = path.with_name(path.name + ".works-tmp")
+            scratch.write_bytes(item["after"].encode("utf-8"))
+            temporary.append((scratch, path))
+        for scratch, path in temporary:
+            os.replace(scratch, path)
+    except OSError as exc:
+        for scratch, _path in temporary:
+            try:
+                scratch.unlink()
+            except OSError:
+                pass
+        audit_event(tool, "failed", type(exc).__name__)
+        return _error("execution_failed", f"Gagal menulis file: {type(exc).__name__}")
+    replacements = sum(item["replacements"] for item in plan.values())
+    audit_event(tool, "executed", f"{tool} {len(plan)} file", {"files": len(plan), "replacements": replacements})
+    return {"ok": True, "files": len(plan), "replacements": replacements, "paths": [str(path) for path in plan]}
 
 
 def _do_shell(args: dict) -> dict:

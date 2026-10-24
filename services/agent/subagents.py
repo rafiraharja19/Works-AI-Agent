@@ -52,6 +52,8 @@ STATIC_TOOLS: dict[str, dict[str, Any]] = {
     "memory_save": {"tier": "write", "approval": False, "description": "Simpan memori (maks 5 per tugas, diaudit)."},
     "use_skill": {"tier": "read", "approval": False, "description": "Muat instruksi skill yang sudah disetujui (tidak menambah izin)."},
     "write_file": {"tier": "write", "approval": True, "description": "Tulis file (selalu butuh persetujuan Anda)."},
+    "edit": {"tier": "write", "approval": True, "description": "Ganti teks di file (selalu butuh persetujuan Anda)."},
+    "apply_patch": {"tier": "write", "approval": True, "description": "Terapkan beberapa penggantian teks di banyak file (selalu butuh persetujuan Anda)."},
     "run_shell": {"tier": "exec", "approval": True, "description": "Jalankan perintah shell (selalu butuh persetujuan Anda)."},
 }
 NOT_SELECTABLE: dict[str, str] = {

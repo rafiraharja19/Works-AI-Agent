@@ -4,8 +4,14 @@ import { useI18n } from "@/lib/i18n";
 import type { AskUserQuestionAnswerInput, AskUserQuestionItem } from "@/lib/chat-sse";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/icon-button";
+import { ChatDiffView } from "@/components/chat-diff-view";
 
 type StepAnswer = { selected: string[]; otherText: string; otherActive?: boolean };
+
+/** Kartu persetujuan dengan diff: teks pertanyaan hanya kepalanya (ringkasan); diff tampil di ChatDiffView, bukan diulang sebagai teks. */
+function headline(question: AskUserQuestionItem): string {
+  return question.diff ? question.question.split("\n\n")[0]! : question.question;
+}
 
 function hasSelection(answer?: StepAnswer): boolean {
   if (!answer) return false;
@@ -73,7 +79,7 @@ export function ChatAskUserQuestion({
           {questions[stepIndex]?.header}
         </span>
         <span className="flex-1 truncate text-xs text-muted-foreground">
-          {questions[stepIndex]?.question}
+          {questions[stepIndex] ? headline(questions[stepIndex]!) : ""}
         </span>
         <ChevronUp className="shrink-0 text-muted-foreground" aria-hidden />
       </Button>
@@ -186,10 +192,11 @@ export function ChatAskUserQuestion({
           </IconButton>
         </div>
       </div>
-      <p id={questionId} className="shrink-0 text-base font-semibold leading-snug text-foreground">
-        {question.question}
+      <p id={questionId} className="shrink-0 whitespace-pre-line text-base font-semibold leading-snug text-foreground">
+        {headline(question)}
       </p>
       <div className="min-h-0 flex-1 overflow-y-auto pr-1">
+        {question.diff ? <ChatDiffView diff={question.diff} className="mb-3" /> : null}
         <QuestionOptions
           key={stepIndex}
           question={question}

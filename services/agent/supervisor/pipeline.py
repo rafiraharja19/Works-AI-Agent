@@ -25,7 +25,7 @@ def taken_names(kind: str, exclude: Optional[str] = None) -> set[str]:
 
 BUILTIN_TOOL_NAMES = frozenset(
     {
-        "read_file", "write_file", "list_dir", "search_files", "run_shell", "memory_search", "memory_save", "use_skill", "delegate", "ask_user_question", "web_search",
+        "read_file", "write_file", "edit", "apply_patch", "list_dir", "search_files", "run_shell", "memory_search", "memory_save", "use_skill", "delegate", "ask_user_question", "web_search",
         "calculate", "propose_skill", "report_skill_outcome", "open_file", "personal_reminders", "define_calculation", "mcp",
     }
 )
