@@ -516,7 +516,7 @@ function BotPage() {
                 minHeight: turnMinHeight,
                 transform: explainShift ? `translateX(-${explainShift}px)` : undefined,
               }}
-              className="mx-auto max-w-3xl space-y-8 pt-4 pb-28 transition-transform duration-300 ease-out"
+              className="mx-auto max-w-3xl space-y-8 pt-4 pb-28 transition-transform duration-(--duration-base) ease-(--ease-standard)"
             >
               {messages.map((m, index) => {
                 const trigger = m.role === "bot" ? messages[index - 1] : undefined;
@@ -644,7 +644,7 @@ function BotPage() {
                     onMouseEnter={viewportMode === "wide" ? openSidebarPeek : undefined}
                     onMouseLeave={viewportMode === "wide" ? scheduleCloseSidebarPeek : undefined}
                     aria-label={t("bot.history")}
-                    className="flex size-10 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground shadow-sm transition-all duration-300 [transition-timing-function:cubic-bezier(0.34,1.56,0.64,1)] hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent active:scale-90"
+                    className="flex size-10 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground shadow-sm transition-colors duration-(--duration-fast) ease-(--ease-standard) hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                   >
                     <PanelLeftOpen className="size-4" aria-hidden="true" />
                   </button>
@@ -665,7 +665,7 @@ function BotPage() {
                   onMouseLeave={viewportMode === "wide" ? scheduleCloseFilesPeek : undefined}
                   aria-label={t("bot.filesToggle")}
                   data-files-toggle=""
-                  className="absolute right-4 top-4 z-40 flex size-10 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground shadow-sm transition-all duration-300 [transition-timing-function:cubic-bezier(0.34,1.56,0.64,1)] hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent active:scale-90"
+                  className="absolute right-4 top-4 z-40 flex size-10 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground shadow-sm transition-colors duration-(--duration-fast) ease-(--ease-standard) hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                 >
                   <PanelRightOpen className="size-4" aria-hidden="true" />
                 </button>
@@ -677,7 +677,7 @@ function BotPage() {
         {viewportMode === "wide" ? (
           <div className="relative z-10 flex-1 min-h-0 overflow-hidden">
             <div
-              className="h-full transition-[padding] duration-300 ease-out"
+              className="h-full transition-[padding] duration-(--duration-base) ease-(--ease-standard)"
               style={centerPadding}
             >
               {centerColumn}

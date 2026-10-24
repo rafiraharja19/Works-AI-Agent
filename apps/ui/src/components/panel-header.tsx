@@ -38,7 +38,7 @@ export function PanelHeader({
           variant={isToggle ? "primary" : "secondary"}
           className={
             isToggle
-              ? "border border-accent/40 bg-accent/15 text-accent-link duration-300 hover:bg-accent/25 active:scale-90 [transition-timing-function:cubic-bezier(0.34,1.56,0.64,1)]"
+              ? "border border-accent/40 bg-accent/15 text-accent-link transition-colors duration-(--duration-fast) ease-(--ease-standard) hover:bg-accent/25"
               : undefined
           }
           showTooltip

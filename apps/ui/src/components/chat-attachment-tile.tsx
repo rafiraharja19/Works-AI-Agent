@@ -53,7 +53,7 @@ export function ChatAttachmentTile({
             },
           }
         : {})}
-      className={`${onOpen ? "cursor-pointer shadow-sm transition-all duration-200 ease-out hover:-translate-y-0.5 hover:scale-[1.03] hover:shadow-[0_12px_24px_-8px_rgba(0,0,0,0.35),0_4px_10px_-4px_rgba(0,0,0,0.2),inset_0_1px_0_rgba(255,255,255,0.12)] active:translate-y-0 active:scale-100 active:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:hover:scale-100 " : ""}group relative flex size-28 shrink-0 flex-col justify-between overflow-hidden rounded-xl border p-2.5 text-left text-foreground ${
+      className={`${onOpen ? "cursor-pointer shadow-sm transition-shadow duration-(--duration-fast) ease-(--ease-standard) hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none " : ""}group relative flex size-28 shrink-0 flex-col justify-between overflow-hidden rounded-xl border p-2.5 text-left text-foreground ${
         error ? "border-destructive bg-destructive/10" : "border-emphasis bg-card"
       }`}
     >
