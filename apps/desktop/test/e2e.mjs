@@ -178,6 +178,33 @@ try {
     assert.deepEqual(problems.filter((text) => !/ERR_|Failed to load resource/.test(text)), []);
   });
 
+  await step("jendela Windows: bilah judul bawaan disembunyikan, toolbar jadi wilayah geser dengan ruang untuk tombol jendela asli", async () => {
+    await page.evaluate("location.hash = '#/settings?section=models'");
+    await sleep(1200);
+    const info = await page.evaluate(`(() => {
+      const header = document.querySelector("main header.app-toolbar");
+      const style = header && getComputedStyle(header);
+      const button = header && header.querySelector("button");
+      return {
+        found: !!header,
+        region: style && style.getPropertyValue("-webkit-app-region"),
+        buttonRegion: button && getComputedStyle(button).getPropertyValue("-webkit-app-region"),
+        height: header && Math.round(header.getBoundingClientRect().height),
+        paddingRight: style && parseFloat(style.paddingRight),
+        overlay: !!(navigator.windowControlsOverlay && navigator.windowControlsOverlay.visible),
+        platform: window.works.desktop.platform,
+      };
+    })()`);
+    assert.ok(info.found, "toolbar tidak ditemukan");
+    assert.equal(info.region, "drag");
+    assert.equal(info.buttonRegion, "no-drag");
+    assert.equal(info.height, 48);
+    if (info.platform === "win32") {
+      assert.ok(info.overlay, "titleBarOverlay tidak aktif");
+      assert.ok(info.paddingRight >= 80, `ruang tombol jendela terlalu sempit: ${info.paddingRight}px`);
+    }
+  });
+
   await step("tab Desktop tampil di Settings; pengaturan dapat dibaca/diubah dengan validasi dan status startup dari OS", async () => {
     await page.evaluate(`location.hash = '#/settings?section=desktop'`);
     await waitFor(() => page.evaluate(`document.body.innerText.includes('Keep Works running') && document.body.innerText.includes('Quit Works')`), { timeout: 15_000, label: "tab Desktop" });

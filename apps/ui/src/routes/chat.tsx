@@ -12,6 +12,8 @@ import { ChatExplainGutter } from "@/components/chat-explain-gutter";
 import { ChatSideChatHost } from "@/components/chat-side-chat";
 import { useOpenSideChat } from "@/hooks/use-open-side-chat";
 import { toast } from "sonner";
+import { AppToolbar } from "@/components/app-toolbar";
+import { useAppShell } from "@/lib/app-shell";
 import { ChatDropZone } from "@/components/chat-dropzone";
 import { ChatLandingState } from "@/components/chat-landing-state";
 import { ChatHistorySidebar } from "@/components/chat-history-sidebar";
@@ -56,10 +58,19 @@ const CHAT_CONTENT_WIDTH = "48rem";
 
 type ViewportMode = "mobile" | "medium" | "wide";
 
-function getViewportMode(): ViewportMode {
+/**
+ * Sidebar aplikasi (w-52 = 208 px, tampil mulai 768 px) mengambil ruang dari halaman chat, jadi breakpoint dihitung dari lebar
+ * AREA chat (jendela dikurangi sidebar), bukan lebar jendela. Di bawah 768 px sidebar tersembunyi dan chat memakai seluruh lebar.
+ */
+const APP_SIDEBAR_PX = 208;
+// Sidebar yang dilipat pengguna (toggle di toolbar) tidak mengambil ruang, jadi breakpoint ikut bergeser.
+const wideQuery = (sidebarPx: number) => `(min-width: ${1280 + sidebarPx}px)`;
+const mediumQuery = (sidebarPx: number) => `(min-width: ${768 + sidebarPx}px)`;
+
+function getViewportMode(sidebarPx: number = APP_SIDEBAR_PX): ViewportMode {
   if (typeof window === "undefined") return "mobile";
-  if (window.matchMedia("(min-width: 1280px)").matches) return "wide";
-  if (window.matchMedia("(min-width: 768px)").matches) return "medium";
+  if (window.matchMedia(wideQuery(sidebarPx)).matches) return "wide";
+  if (window.matchMedia(mediumQuery(sidebarPx)).matches) return "medium";
   return "mobile";
 }
 
@@ -119,10 +130,12 @@ function BotPage() {
   const prevMessageCountRef = useRef(0);
   const prevFirstMessageIdRef = useRef<string | null>(null);
   const lastUserMessageIdRef = useRef<string | null>(null);
-  const [viewportMode, setViewportMode] = useState<ViewportMode>(getViewportMode);
+  const { collapsed: appSidebarCollapsed } = useAppShell();
+  const appSidebarPx = appSidebarCollapsed ? 0 : APP_SIDEBAR_PX;
+  const [viewportMode, setViewportMode] = useState<ViewportMode>(() => getViewportMode(appSidebarPx));
   // Pergeseran kolom chat ke kiri (px) agar kartu Explain muat di kanan; dihitung ChatExplainGutter.
   const [explainShift, setExplainShift] = useState(0);
-  const [sidebarOpen, setSidebarOpen] = useState(() => getViewportMode() === "wide");
+  const [sidebarOpen, setSidebarOpen] = useState(() => getViewportMode(appSidebarPx) === "wide");
   const branchScope = tree
     ? `${tree.conversationId}:${tree.activeLeafId ?? "root"}`
     : conversationId;
@@ -374,17 +387,17 @@ function BotPage() {
     if (activeArtifactId) setFilesOpen(false);
   }, [activeArtifactId]);
   useEffect(() => {
-    const mediumQuery = window.matchMedia("(min-width: 768px)");
-    const wideQuery = window.matchMedia("(min-width: 1280px)");
-    const updateViewportMode = () => setViewportMode(getViewportMode());
+    const mediumList = window.matchMedia(mediumQuery(appSidebarPx));
+    const wideList = window.matchMedia(wideQuery(appSidebarPx));
+    const updateViewportMode = () => setViewportMode(getViewportMode(appSidebarPx));
     updateViewportMode();
-    mediumQuery.addEventListener("change", updateViewportMode);
-    wideQuery.addEventListener("change", updateViewportMode);
+    mediumList.addEventListener("change", updateViewportMode);
+    wideList.addEventListener("change", updateViewportMode);
     return () => {
-      mediumQuery.removeEventListener("change", updateViewportMode);
-      wideQuery.removeEventListener("change", updateViewportMode);
+      mediumList.removeEventListener("change", updateViewportMode);
+      wideList.removeEventListener("change", updateViewportMode);
     };
-  }, []);
+  }, [appSidebarPx]);
   useEffect(() => {
     if (viewportMode === "wide") {
       setSidebarOpen(true);
@@ -618,11 +631,13 @@ function BotPage() {
   return (
     <>
       <ChatArchiveDialog open={archiveOpen} onOpenChange={setArchiveOpen} />
-      <ChatDropZone className={`relative h-full w-full overflow-hidden bg-background flex flex-col ${!historyPanelVisible ? "pl-12" : ""}`}>
+      <div className="flex h-full min-h-0 w-full flex-col">
+      <AppToolbar title="Chat" />
+      <ChatDropZone className={`relative min-h-0 w-full flex-1 overflow-hidden bg-background flex flex-col ${!historyPanelVisible ? "pl-12" : ""}`}>
         <SetupBanner />
         {!historyPanelVisible && (
           <div
-            className="fixed left-0 top-16 bottom-0 z-40 flex w-12 flex-col items-center border-r border-border bg-card/80 pt-3 shadow-sm backdrop-blur-sm"
+            className="absolute bottom-0 left-0 top-0 z-40 flex w-12 flex-col items-center border-r border-border bg-card/80 pt-3 shadow-sm backdrop-blur-sm"
             onMouseEnter={viewportMode === "wide" ? openSidebarPeek : undefined}
             onMouseLeave={viewportMode === "wide" ? scheduleCloseSidebarPeek : undefined}
           >
@@ -656,7 +671,7 @@ function BotPage() {
                   onMouseLeave={viewportMode === "wide" ? scheduleCloseFilesPeek : undefined}
                   aria-label={t("bot.filesToggle")}
                   data-files-toggle=""
-                  className="fixed top-20 right-4 z-40 flex size-10 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground shadow-sm transition-all duration-300 [transition-timing-function:cubic-bezier(0.34,1.56,0.64,1)] hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent active:scale-90"
+                  className="absolute right-4 top-4 z-40 flex size-10 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground shadow-sm transition-all duration-300 [transition-timing-function:cubic-bezier(0.34,1.56,0.64,1)] hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent active:scale-90"
                 >
                   <PanelRightOpen className="size-4" aria-hidden="true" />
                 </button>
@@ -963,6 +978,7 @@ function BotPage() {
           </>
         )}
       </ChatDropZone>
+      </div>
       <ChatHistorySearchModal open={searchModalOpen} onOpenChange={setSearchModalOpen} />
       <ShortcutHelpDialog open={shortcutHelpOpen} onOpenChange={setShortcutHelpOpen} />
     </>

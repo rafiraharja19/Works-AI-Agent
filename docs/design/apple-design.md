@@ -132,6 +132,8 @@ Teks percakapan tetap memakai `--chat-*` (16px). WAJIB: hanya token di atas. JAN
 
 Pane yang belum punya isi **tidak dibuat** sebelum sub-fasenya; peta ini hanya menjaga urutan dan pengelompokan tidak berubah.
 
+Implementasi per 14.3-g (`apps/ui/src/routes/settings.tsx`): daftar pane di kolom kiri (menjadi baris yang bisa digulir mendatar di layar sempit). Yang ada saat ini: Appearance, **Models & keys** (provider dan kunci API dalam satu pane; `?section=keys` lama diarahkan ke sini), Access, **Subagents** (belum ada di peta; ditaruh di posisi Automation sampai 15.5), Plugins & skills, Remote dan Desktop (hanya di aplikasi desktop), Data, Diagnostics. General, Usage, Personal, Approvals & safety, Automation, Browser & vault, dan Developer belum dibuat karena belum punya isi. `settings-panes.test.tsx` menjaga urutannya terhadap tabel ini.
+
 ## 4. Komponen
 - **Tombol:** `primary` (isi `primary`, putih), `secondary`, `plain`, `destructive`. WAJIB: paling banyak **satu** primary per tampilan. Bawaan `type="button"`; disabled = opasitas 40%; ada state `active:`.
 - **Pilihan:** segmented control untuk 2–5 pilihan setara pada satu tampilan; tab hanya bila isi tiap tab berbeda jenis dan banyak. Toggle untuk pengaturan yang langsung berlaku; checkbox untuk pilihan yang dikirim bersama form.
@@ -240,6 +242,8 @@ Baris bertanda "sudah ada" diambil dari `useShortcut(...)` di `apps/ui/src` per 
 | 2026-10-23 | Token `--accent-2` dihapus; `--fg-dim` digabung ke `--muted`; `--success`/`--warning`/`--info` menjadi alias `status-*-text` | Satu fakta di satu tempat | Warna aksen kedua dilarang (§1) |
 | 2026-10-23 | Teks status di atas tint transparan (badge/banner: `status-*-bg` 12%) wajib ≥ 4.5:1 di atas background dan surface. Varian teks danger/info/success dipertajam (`#bc1b11`/`#ff7a72`, `#005ab8`/`#5aaaff`, `#187034`) dan tint diturunkan dari 16% ke 12% | WCAG 1.4.3 | Audit sub-fase 14.1: 6 pasangan gagal 4.0–4.4:1; ditambahkan ke `design-tokens.test.ts` |
 | 2026-10-23 | Latar tingkat 3 light `#e5e5ea`; token `surface-2` | Palet sistem Apple (systemGray5) | Lampiran desain hanya menetapkan tingkat 1–2 untuk light |
+| 2026-10-23 | Windows: bilah judul bawaan disembunyikan (`titleBarStyle:'hidden'` + `titleBarOverlay` 48 px); toolbar halaman (`.app-toolbar`) adalah wilayah geser dan menyisakan ruang untuk tombol jendela asli lewat `env(titlebar-area-*)` | Konvensi platform Windows; HIG Windows/Toolbars | Satu baris toolbar terpadu seperti aplikasi macOS. Boleh dibatalkan (revert) bila geser/klik rusak setelah 2 percobaan (plan 14.3-d) |
+| 2026-10-23 | Irisan 14.3-e (mica untuk sidebar Windows 11) **dilewati** atas keputusan pemilik | Plan 14.3-e menandainya opsional | Efek kosmetik yang tidak bisa dinilai tanpa Windows 11 dan perlu cadangan solid; sidebar tetap berlatar `surface`. Dapat diambil lagi nanti sebagai irisan terpisah |
 | 2026-10-23 | Mica bersifat opsional | Konvensi platform Windows | Tidak semua mesin Windows 11 mendukung; harus punya cadangan solid |
 
 ## Tautan HIG (14 area audit, semua halaman diperiksa ada pada 2026-10-23)

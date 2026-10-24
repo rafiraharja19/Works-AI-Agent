@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Badge, Empty, QueryState } from "@/components/kit";
+import { AppToolbar } from "@/components/app-toolbar";
 import { KIND_LABEL, inboxApi, type InboxItem } from "@/lib/inbox-api";
 
 const linkClass = "inline-flex min-h-9 items-center rounded-md border border-border px-3 text-sm hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
@@ -36,11 +37,10 @@ export function InboxPage() {
   const waiting = query.data?.items.filter((item) => item.actionable) ?? [];
   const recent = query.data?.items.filter((item) => !item.actionable) ?? [];
   return (
+    <div className="flex min-h-0 flex-1 flex-col">
+    <AppToolbar title="Inbox" />
     <div className="mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col gap-6 overflow-y-auto px-4 py-6">
-      <header>
-        <h1 className="font-display text-2xl">Inbox</h1>
-        <p className="mt-1 text-sm text-muted-foreground">Everything waiting for your decision, in one place. Nothing here runs until you approve it.</p>
-      </header>
+      <p className="text-sm text-muted-foreground">Everything waiting for your decision, in one place. Nothing here runs until you approve it.</p>
       <QueryState query={query}>
         <section aria-labelledby="waiting-title">
           <h2 id="waiting-title" className="mb-2 text-base font-semibold">
@@ -69,6 +69,7 @@ export function InboxPage() {
           </section>
         ) : null}
       </QueryState>
+    </div>
     </div>
   );
 }

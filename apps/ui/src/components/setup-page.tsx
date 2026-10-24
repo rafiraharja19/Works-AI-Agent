@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { Badge, Card, Field, inputClass, useAction } from "@/components/kit";
 import { foldersApi, secretsApi } from "@/lib/settings-api";
 import { useSetupStatus } from "@/lib/inbox-api";
+import { AppToolbar } from "@/components/app-toolbar";
 import { setSetupSkipped } from "@/lib/setup-flag";
 
 const buttonClass =
@@ -52,11 +53,10 @@ export function SetupPage() {
   }
 
   return (
+    <div className="flex min-h-0 flex-1 flex-col">
+    <AppToolbar title="Set up Works" />
     <div className="mx-auto flex min-h-0 w-full max-w-xl flex-1 flex-col gap-4 overflow-y-auto px-4 py-6">
-      <header>
-        <h1 className="font-display text-2xl">Set up Works</h1>
-        <p className="mt-1 text-sm text-muted-foreground">Two quick steps and you can start chatting. You can change everything later in Settings.</p>
-      </header>
+      <p className="text-sm text-muted-foreground">Two quick steps and you can start chatting. You can change everything later in Settings.</p>
 
       <Card
         title="1. Connect an AI provider"
@@ -123,6 +123,7 @@ export function SetupPage() {
           Skip for now
         </button>
       </div>
+    </div>
     </div>
   );
 }

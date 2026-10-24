@@ -6,7 +6,7 @@ import test from "node:test";
 import { BackendProcess, BlockedError, RotatingLog, backendEnv, generateToken, findFreePort, resolveAgentDir, resolvePython } from "../src/backend.mjs";
 import { quitDialogOptions, restartDecision, runningTasks } from "../src/lifecycle.mjs";
 import { DEFAULT_SETTINGS, DEFAULT_STATE, applySettingsPatch, loadSettings, loadState, normalizeSettings, saveSettings, saveState, startupStatus } from "../src/settings.mjs";
-import { THEME_COLORS, THEME_CHOICES, normalizeThemeChoice, resolveTheme, splashHtml, windowBackground } from "../src/theme.mjs";
+import { THEME_COLORS, THEME_CHOICES, TOOLBAR_HEIGHT, normalizeThemeChoice, resolveTheme, splashHtml, titleBarOverlay, windowBackground, windowChrome } from "../src/theme.mjs";
 import { trayMenuTemplate } from "../src/tray-menu.mjs";
 import { DEFAULT_FEED_URL, createUpdateController, isNewer, resolveFeedUrl, validateFeedUrl } from "../src/updates.mjs";
 import { buildCsp } from "../src/csp.mjs";
@@ -465,4 +465,30 @@ test("tema: pilihan tersimpan di desktop-state.json, nilai rusak jatuh ke System
   assert.equal(state.theme, "system");
   assert.equal(state.trayHintShown, true);
   assert.equal(DEFAULT_STATE.theme, "system");
+});
+
+test("jendela: bilah judul bawaan Windows disembunyikan dan tombol jendela asli menempel di toolbar", () => {
+  assert.equal(TOOLBAR_HEIGHT, 48); // sama dengan min-h-12 pada AppToolbar di UI
+  const dark = windowChrome("win32", "dark");
+  assert.equal(dark.titleBarStyle, "hidden");
+  assert.deepEqual(dark.titleBarOverlay, { color: "#1c1c1e", symbolColor: "#ffffff", height: 48 });
+  const light = windowChrome("win32", "light");
+  assert.deepEqual(light.titleBarOverlay, { color: "#ffffff", symbolColor: "#000000", height: 48 });
+});
+
+test("jendela: platform lain tetap memakai bilah judul bawaan (Windows saja yang didukung)", () => {
+  for (const platform of ["darwin", "linux"]) assert.deepEqual(windowChrome(platform, "dark"), {});
+});
+
+test("jendela: warna overlay mengikuti tema dan sama dengan latar toolbar", () => {
+  assert.equal(titleBarOverlay("dark").color, THEME_COLORS.dark.background);
+  assert.equal(titleBarOverlay("light").color, THEME_COLORS.light.background);
+  assert.equal(titleBarOverlay("dark").symbolColor, THEME_COLORS.dark.foreground);
+  assert.equal(titleBarOverlay("light").symbolColor, THEME_COLORS.light.foreground);
+});
+
+test("jendela: splash tanpa bilah judul tetap bisa digeser (wilayah drag setinggi toolbar)", () => {
+  const html = decodeURIComponent(splashHtml("Starting", "x", "dark"));
+  assert.match(html, /-webkit-app-region:drag/);
+  assert.match(html, /height:48px/);
 });

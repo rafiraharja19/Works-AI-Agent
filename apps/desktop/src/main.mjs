@@ -14,7 +14,7 @@ import { quitDialogOptions, restartDecision, runningTasks } from "./lifecycle.mj
 import { notificationText, watchNotifications } from "./notifications.mjs";
 import { applySettingsPatch, loadSettings, loadState, saveSettings, saveState, startupStatus } from "./settings.mjs";
 import { mimeFor, resolveStaticPath, responseHeaders } from "./static-files.mjs";
-import { normalizeThemeChoice, resolveTheme, splashHtml, windowBackground } from "./theme.mjs";
+import { normalizeThemeChoice, resolveTheme, splashHtml, titleBarOverlay, windowBackground, windowChrome } from "./theme.mjs";
 import { trayMenuTemplate } from "./tray-menu.mjs";
 import { CHECK_INTERVAL_MS, createUpdateController, resolveFeedUrl } from "./updates.mjs";
 
@@ -102,6 +102,8 @@ function createWindow() {
     minHeight: 560,
     show: false,
     backgroundColor: windowBackground(state.persisted.theme, nativeTheme.shouldUseDarkColors),
+    // Bilah judul bawaan disembunyikan; tombol jendela asli menempel di toolbar halaman (wilayah drag ada di CSS toolbar dan splash).
+    ...windowChrome(process.platform, currentTheme()),
     title: "Works",
     icon: iconPath,
     autoHideMenuBar: true,
@@ -427,6 +429,13 @@ function setTheme(choice) {
   }
   nativeTheme.themeSource = theme;
   state.window?.setBackgroundColor(windowBackground(theme, nativeTheme.shouldUseDarkColors));
+  if (process.platform === "win32") {
+    try {
+      state.window?.setTitleBarOverlay(titleBarOverlay(resolveTheme(theme, nativeTheme.shouldUseDarkColors)));
+    } catch (error) {
+      logLine(`setTitleBarOverlay gagal: ${error?.message ?? error}`); // jendela tanpa overlay (mis. diuji): abaikan
+    }
+  }
   return theme;
 }
 
