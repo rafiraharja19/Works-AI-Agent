@@ -43,14 +43,14 @@ describe("Settings pane list", () => {
   it("lists the panes as links in a left-hand list, in the order of the information map", async () => {
     await renderAt("/settings?section=appearance");
     const nav = await screen.findByRole("navigation", { name: "Settings panes" });
-    expect(paneLabels(nav)).toEqual(["Appearance", "Models & keys", "Access", "Subagents", "Plugins & skills", "Data", "Diagnostics"]);
+    expect(paneLabels(nav)).toEqual(["Appearance", "Models & keys", "Approvals & safety", "Access", "Subagents", "Plugins & skills", "Data", "Diagnostics"]);
   });
 
   it("adds Remote and Desktop (desktop app only) in their place in the map", async () => {
     (window as unknown as { works: unknown }).works = { desktop: {} };
     await renderAt("/settings?section=appearance");
     const nav = await screen.findByRole("navigation", { name: "Settings panes" });
-    expect(paneLabels(nav)).toEqual(["Appearance", "Models & keys", "Access", "Subagents", "Plugins & skills", "Remote", "Desktop", "Data", "Diagnostics"]);
+    expect(paneLabels(nav)).toEqual(["Appearance", "Models & keys", "Approvals & safety", "Access", "Subagents", "Plugins & skills", "Remote", "Desktop", "Data", "Diagnostics"]);
   });
 
   it("marks the current pane and shows its content", async () => {

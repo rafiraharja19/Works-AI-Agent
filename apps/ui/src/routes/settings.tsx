@@ -1,8 +1,9 @@
 import type { ComponentType } from "react";
 import { Link, createFileRoute } from "@tanstack/react-router";
-import { Activity, Database, FolderLock, KeyRound, Monitor, Palette, Puzzle, Smartphone, Users, type LucideIcon } from "lucide-react";
+import { Activity, Database, FolderLock, KeyRound, Monitor, Palette, Puzzle, ShieldCheck, Smartphone, Users, type LucideIcon } from "lucide-react";
 import { AppToolbar } from "@/components/app-toolbar";
 import { AppearanceSection } from "@/components/settings/appearance-section";
+import { ApprovalsSection } from "@/components/settings/approvals-section";
 import { AccessSection } from "@/components/settings/access-section";
 import { DataSection } from "@/components/settings/data-section";
 import { DiagnosticsSection } from "@/components/settings/diagnostics-section";
@@ -27,12 +28,13 @@ type Pane = { id: string; label: string; icon: LucideIcon; component: ComponentT
 
 /**
  * Daftar pane Settings, urutannya mengikuti peta informasi di docs/design/apple-design.md §3.1 (General, Usage, Personal,
- * Approvals & safety, Automation, Browser & vault, dan Developer belum dibuat: pane baru menunggu isinya, lihat Fase 15).
+ * Automation, Browser & vault, dan Developer belum dibuat: pane baru menunggu isinya, lihat Fase 15).
  * "Subagents" belum ada di peta; ditaruh di posisi Automation sampai 15.5 menggabungkannya.
  */
 const PANES = [
   { id: "appearance", label: "Appearance", icon: Palette, component: AppearanceSection },
   { id: "models", label: "Models & keys", icon: KeyRound, component: ModelsAndKeys },
+  { id: "approvals", label: "Approvals & safety", icon: ShieldCheck, component: ApprovalsSection },
   { id: "access", label: "Access", icon: FolderLock, component: AccessSection },
   { id: "subagents", label: "Subagents", icon: Users, component: SubagentsSection },
   { id: "plugins", label: "Plugins & skills", icon: Puzzle, component: PluginsSection },
