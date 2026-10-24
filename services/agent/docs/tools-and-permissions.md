@@ -86,6 +86,12 @@ Urutan keputusan untuk `write_file`, `edit`, `apply_patch`, `run_shell`, dan `mc
 * **Batas waktu kartu**: `timeout_minutes` (bawaan 10, 1-1440, `PUT /api/approval-policy/settings`). Kartu mencatat `asked_at`; jawaban Setujui yang datang lebih lambat dari batas ditolak (`approval_expired`, audit `denied` dengan
   alasan timeout) dan tidak ada yang dijalankan. Kartu lama tanpa `asked_at` tidak kedaluwarsa.
 
+### Output shell panjang (15.1-j, `shell_output.py`)
+* Bila stdout + stderr `run_shell` lebih dari 8.000 karakter (PLAN 3.4), hasil ke model berisi `summarized: true`, `summary` (model peran `light`, output diperlakukan sebagai data tak tepercaya; cadangan bila tanpa model atau gagal: 2.000 karakter awal + 2.000 akhir), `output_id`, `full_output_chars`, dan `exit_code`; `stdout`/`stderr` tidak ikut.
+* Salinan utuh (sudah disensor rahasianya, lihat 15.1-i) disimpan di `files/shell-output/<id>.txt` dan dibuang setelah 30 hari. Dibuka lewat tool `read_shell_output` (tingkat baca, maks 20.000 karakter per panggilan, lanjutkan dari `next_offset`) atau `GET /api/shell-output/{output_id}`. Audit `run_shell` mencatat `summarized`.
+* Gagal menyimpan = output dikembalikan apa adanya (tidak kehilangan data). Output proses latar tidak diringkas (punya `process_manage output`).
+
+
 ### Rahasia untuk shell (15.1-i)
 * `run_shell` menerima `secrets: ["secret:nama", ...]` (maks 8). Tiap rahasia GUI (`secret_store`) menjadi variabel lingkungan proses bernama `NAMA` (huruf besar); nilainya dibaca baru saat eksekusi, sehingga tidak pernah ada di argumen kartu, audit, atau state jeda. Kartu hanya menampilkan nama variabel.
 * Ditolak tanpa kartu: bentuk salah atau lebih dari 8 (`invalid_arguments`), rahasia tidak ada (`secret_not_found`), nama yang akan menimpa variabel sistem seperti `path`, `home`, `python*`, `ld_*` (`secret_name_reserved`), nilai < 4 karakter karena tidak bisa disensor aman (`secret_too_short`).
