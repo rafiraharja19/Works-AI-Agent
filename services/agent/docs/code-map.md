@@ -115,6 +115,7 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 | `secret_store.py` | Rahasia/API key dari GUI: Fernet, master key di Windows Credential Manager, GUI menang atas `.env`, tanpa nilai di API/audit/backup | [secrets.md](secrets.md) |
 | `routers/secrets.py` | API status/isi/hapus/uji rahasia | [api-endpoints.md](api-endpoints.md) |
 | `store/maintenance.py` | Backup konsisten `VACUUM INTO` dan penyapu blob yatim di `files/` (jalan sekali saat start, dengan masa tenggang) | [database.md](database.md) |
+| `store/checkpoints.py` | Checkpoint berkas tanpa git (15.1-d): `snapshot` menyalin berkas target ke blob ber-hash sebelum `write_file`/`edit`/`apply_patch`/`run_shell`; `prune` (30 hari atau 2 GB) | [tools-and-permissions.md](tools-and-permissions.md) |
 | `store/retention.py` | Retensi otomatis: pangkas tabel log/riwayat menurut umur (audit_log lewat pencopotan pemicu dalam satu transaksi), backup lama, berkas sementara `works-*`; dijalankan saat start dan harian | [database.md](database.md) |
 | `store/bundle.py` | Backup lengkap ZIP (`works.db` + `files/`, tanpa kompresi) dan pemulihannya; nama entri ZIP divalidasi | [database.md](database.md) |
 | `providers/base.py` | Antarmuka `ProviderAdapter` (`stream`, `generate`), `TurnRequest`, `Delta`, `GenerateResult`, mode tool (`auto`/`none`/`any`) | [providers.md](providers.md) |

@@ -13,6 +13,7 @@ from __future__ import annotations
 import difflib
 import fnmatch
 import os
+import re
 import unicodedata
 from pathlib import Path
 from typing import Any, Optional
@@ -32,7 +33,7 @@ from permissions import (
     resolve_path,
 )
 from providers.tools import FunctionDeclaration, Tool
-from store import audit
+from store import audit, checkpoints
 
 MAX_READ_BYTES = 1_000_000
 DEFAULT_READ_CHARS = 20_000
@@ -479,11 +480,52 @@ def run_approval(approval: dict[str, Any], approved: bool) -> dict[str, Any]:
         return _error("execution_failed", f"Gagal: {type(exc).__name__}")
 
 
+# --- checkpoint sebelum berkas diubah (15.1-d) ------------------------------------------------------------------------
+
+_SHELL_TOKEN = re.compile(r'"([^"]*)"|\'([^\']*)\'|(\S+)')
+
+
+def shell_target_files(command: str, cwd: Path) -> list[Path]:
+    """Berkas yang SUDAH ADA dan disebut dalam perintah shell (relatif terhadap ``cwd`` atau absolut) di dalam folder izin; dedupe.
+
+    Hanya tebakan terbaik: perintah dapat mengubah berkas yang tidak disebutnya (jokernya, folder, hasil skrip), dan berkas baru yang dibuat shell
+    tidak dicatat. Karena itu efek shell tidak dijanjikan dapat dibatalkan seluruhnya (label di UI rollback, 15.1-e)."""
+    found: dict[str, Path] = {}
+    for match in _SHELL_TOKEN.finditer(command):
+        token = (match.group(1) or match.group(2) or match.group(3) or "").strip().strip(";,|&()<>")
+        if not token or token.startswith(("-", "~")) or "\x00" in token or len(token) > 500:
+            continue
+        candidate = Path(token) if os.path.isabs(token) else Path(cwd) / token
+        try:
+            if not candidate.is_file():
+                continue
+            resolved = resolve_path(str(candidate), "read")
+        except (PermissionDenied, OSError, ValueError):
+            continue
+        found.setdefault(str(resolved), resolved)
+    return list(found.values())
+
+
+def _checkpoint(tool: str, paths: list[Path]) -> Optional[dict[str, Any]]:
+    """Simpan kondisi berkas sebelum diubah. Gagal -> galat ``checkpoint_failed`` dan tindakan dibatalkan (berkas tidak berubah tanpa jaring pengaman)."""
+    if not paths:
+        return None
+    context = run_context.current()
+    try:
+        checkpoints.snapshot(paths, tool=tool, conversation_id=context.conversation_id, task_id=context.task_id, channel=context.channel)
+    except Exception as exc:  # noqa: BLE001 - disk penuh, izin, atau DB: semuanya berarti tidak aman melanjutkan
+        audit_event(tool, "failed", "checkpoint gagal", {"reason": type(exc).__name__})
+        return _error("checkpoint_failed", "Checkpoint tidak bisa dibuat sehingga tindakan dibatalkan; berkas tidak diubah.")
+    return None
+
+
 def _do_write(args: dict) -> dict:
     path = resolve_path(str(args.get("path") or ""), "readwrite")
     content = str(args.get("content") or "")
     if path.exists() and not args.get("overwrite"):
         return _error("exists", "File sudah ada.")
+    if (blocked := _checkpoint("write_file", [path])) is not None:
+        return blocked
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "w" if args.get("overwrite") else "x", encoding="utf-8", newline="") as handle:
         handle.write(content)
@@ -672,6 +714,8 @@ def _do_changes(tool: str, args: dict) -> dict:
     if error or plan is None:
         audit_event(tool, "failed", (error or {}).get("error", "invalid"))
         return error or _error("invalid_arguments", "Perubahan tidak valid.")
+    if (blocked := _checkpoint(tool, [path for path, item in plan.items() if item["after"] != item["before"]])) is not None:
+        return blocked
     temporary: list[tuple[Path, Path]] = []
     try:
         for path, item in plan.items():
@@ -698,6 +742,8 @@ def _do_changes(tool: str, args: dict) -> dict:
 def _do_shell(args: dict) -> dict:
     cwd = resolve_cwd(str(args.get("cwd") or ""))
     command = str(args.get("command") or "")
+    if (blocked := _checkpoint("run_shell", shell_target_files(command, Path(cwd)))) is not None:
+        return blocked
     try:
         result = executor_module.get_executor().run(command, Path(cwd), timeout=args.get("timeout_seconds"))
     except executor_module.ExecutorError as exc:

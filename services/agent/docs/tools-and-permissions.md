@@ -65,6 +65,18 @@ UTF-8, bukan biner, dan tidak lebih dari 1 MB; total teks `old_text`+`new_text` 
   `os.replace`; kegagalan menulis membersihkan berkas sementara.
 * **Audit:** `asked` memuat path file saja (bukan `old_text`/`new_text`/`changes`), lalu `approved` dan `executed` (jumlah file dan penggantian).
 
+### Checkpoint berkas (15.1-d)
+Sebelum `write_file`, `edit`, `apply_patch`, dan `run_shell` benar-benar dieksekusi (setelah pengguna menyetujui, setelah izin jalur diperiksa ulang), berkas target disalin ke
+`files/checkpoints/<2 hex>/<sha256>` dan satu baris `checkpoints` per berkas dicatat (`tool`, `path`, `existed`, `blob_hash`, `size`, `conversation_id`, `task_id`, `channel`). Berkas dengan isi sama berbagi satu blob.
+* **Target:** `write_file` = berkas tujuan (`existed` = 0 bila belum ada, agar rollback dapat menghapusnya); `edit`/`apply_patch` = tiap berkas yang isinya berubah; `run_shell` = berkas yang SUDAH ADA dan disebut
+  dalam perintah (token relatif terhadap `cwd` atau absolut) di dalam folder izin mana pun. Itu tebakan terbaik: shell dapat mengubah berkas yang tidak disebutnya dan berkas baru yang dibuatnya tidak dicatat,
+  jadi efek shell tidak dijanjikan dapat dibatalkan seluruhnya (label di UI rollback, 15.1-e). Berkas di luar folder izin tidak pernah disalin.
+* **Gagal = batal:** bila checkpoint tidak bisa dibuat (disk penuh, izin, DB) tindakan dibatalkan dengan galat `checkpoint_failed`, audit `failed`, dan berkas tidak diubah.
+* **Retensi (PLAN 3.4):** 30 hari atau total blob 2 GB, yang lebih dulu (baris tertua dihapus lebih dulu). Dijalankan oleh `store.retention.run_all` (saat aplikasi mulai, tiap hari, dan `POST /api/maintenance/prune`),
+  hasilnya di kunci `checkpoints` (`rows`, `blobs`). Blob tanpa baris dihapus; blob yang baru dibuat (< 10 menit) dibiarkan agar tidak bersaing dengan snapshot yang sedang berjalan. Berkas lebih besar dari 2 GB
+  dicatat tanpa salinan (`blob_hash` kosong). Nilai 30 hari dan 2 GB tetap (belum ada pengaturan di Settings).
+* Checkpoint tidak ikut backup database (blob ada di `files/`). Pemulihan (rollback) ada di 15.1-e.
+
 ### `search_files` (15.1-b)
 Argumen: `path` (folder awal, wajib, harus di folder izin dengan akses baca), `query` (teks, tanpa membedakan huruf besar/kecil; literal, bukan regex), `name` (pola nama berkas
 glob, mis. `*.py`, menyaring berkas yang diperiksa) dan `in` (`both` bawaan, `names`, atau `content`). Minimal `query` atau `name` harus diisi; `name` tanpa `query` = daftar berkas yang
