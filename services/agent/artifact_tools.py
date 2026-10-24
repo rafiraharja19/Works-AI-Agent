@@ -138,6 +138,20 @@ def validate_call(name: str, args: dict) -> tuple[Optional[Any], Optional[str]]:
         return None, f"Argumen tidak valid di '{location}': {first.get('msg')}."
 
 
+def build_tool_artifact(data: Any) -> Optional[Any]:
+    """Artifact dari hasil tool biasa (kunci internal ``__artifact__``, mis. ``text_to_speech``), divalidasi skema yang sama; None bila tidak valid."""
+
+    if not isinstance(data, dict):
+        return None
+    model = JSON_MODEL_BY_TYPE.get(str(data.get("type") or ""))
+    if model is None:
+        return None
+    try:
+        return model.model_validate({**data, "schema_version": data.get("schema_version", "1.0")})
+    except ValidationError:
+        return None
+
+
 def short_module_text(kind: str) -> str:
     """Pengganti spesifikasi tag di prompt dinamis untuk tipe yang ditoolkan."""
 

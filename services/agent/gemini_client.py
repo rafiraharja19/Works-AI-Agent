@@ -35,7 +35,7 @@ from providers.messages import Message, from_turns, message, text_part, tool_res
 from providers.tools import Tool, declaration_names
 import provider_router
 from request_context import record_provider_call
-from artifact_tools import RENDER_TOOL_NAMES, validate_call as validate_render_call
+from artifact_tools import RENDER_TOOL_NAMES, build_tool_artifact, validate_call as validate_render_call
 from config import GEMINI_API_KEY
 from response_telemetry import ResponseTelemetry, ResponseTerminationCause
 
@@ -1022,9 +1022,13 @@ def _run_agentic_loop(
                 }
                 yield ("__paused__", "ask_user_question", paused_question, resumable_state)
                 return
+            tool_artifact = None
             if isinstance(function_response, dict):
                 image_parts.extend(function_response.pop("__images__", None) or [])
+                tool_artifact = function_response.pop("__artifact__", None)  # mis. text_to_speech -> pemutar audio di chat
             yield ("__tool_result__", name, function_response)
+            if tool_artifact is not None and (built := build_tool_artifact(tool_artifact)) is not None:
+                yield ("__artifact__", built)
             if telemetry:
                 telemetry.record_tool_result()
 

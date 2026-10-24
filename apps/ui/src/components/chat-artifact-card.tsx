@@ -20,6 +20,7 @@ const ARTIFACT_TYPE_KEYS: Record<string, TranslationKey> = {
   "kpi-card": "bot.artifactTypeKpiCard",
   progress: "bot.artifactTypeProgress",
   status: "bot.artifactTypeStatus",
+  audio: "bot.artifactTypeAudio",
   "parametric-chart": "bot.artifactTypeParametricChart",
 };
 
