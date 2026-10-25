@@ -14,6 +14,7 @@ from __future__ import annotations
 import logging
 from typing import Any
 
+import run_status
 from store import jobs as job_store
 
 logger = logging.getLogger(__name__)
@@ -27,7 +28,7 @@ def notify(job: dict[str, Any], run: dict[str, Any], event: str, title: str, bod
     ids: list[int] = []
     for channel in policy.get("channels", []):
         try:
-            ids.append(job_store.add_notification(channel, event, title, body, job.get("id"), run.get("id")))
+            ids.append(job_store.add_notification(channel, event, title, body, job.get("id"), run.get("id"), dedupe_key=run_status.dedupe_key("job_run", run["id"], event) if run.get("id") else None))
         except Exception as exc:  # noqa: BLE001 - notifikasi gagal tidak boleh menjatuhkan scheduler
             logger.warning("notifikasi %s gagal: %s", channel, type(exc).__name__)
     return ids

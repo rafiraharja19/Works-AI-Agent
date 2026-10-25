@@ -20,6 +20,7 @@ import uuid
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Callable, Optional
 
+import run_status
 from secret_redaction import redact_secrets
 from store import audit, db
 from store import jobs as job_store
@@ -87,7 +88,7 @@ def _finish(run_id: str, status: str, *, conversation_id: Optional[str] = None, 
     title = {"completed": f"Background task finished: {row['title']}", "needs_approval": f"Background task needs approval: {row['title']}"}.get(event, f"Background task {status}: {row['title']}")
     for channel in NOTIFY_CHANNELS:
         try:
-            job_store.add_notification(channel, event, title, redact_secrets(notify_body)[:900])
+            job_store.add_notification(channel, event, title, redact_secrets(notify_body)[:900], dedupe_key=run_status.dedupe_key("background_run", run_id, event))
         except Exception as exc:  # noqa: BLE001
             logger.warning("notifikasi tugas latar gagal: %s", type(exc).__name__)
     _cancel_events.pop(run_id, None)

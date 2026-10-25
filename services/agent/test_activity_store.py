@@ -139,5 +139,39 @@ class NotificationDedupeTests(ActivityCase):
         self.assertEqual(db.execute(insert, ("history", None)).rowcount, 1)
 
 
+    def test_add_notification_with_a_key_writes_once_per_channel(self):
+        import run_status
+        from store import jobs
+
+        key = run_status.dedupe_key("background_run", "b1", "completed")
+        self.assertEqual(key, "background_run:b1:completed")
+        self.assertEqual(run_status.dedupe_key("workflow_run", "w1", "needs_approval", 2), "workflow_run:w1:needs_approval:2")
+        first = jobs.add_notification("history", "completed", "Done", "", dedupe_key=key)
+        self.assertGreater(first, 0)
+        self.assertEqual(jobs.add_notification("history", "completed", "Done", "", dedupe_key=key), 0)
+        self.assertGreater(jobs.add_notification("desktop", "completed", "Done", "", dedupe_key=key), 0)
+        self.assertGreater(jobs.add_notification("history", "completed", "Plain", ""), 0)  # tanpa kunci: perilaku lama
+        self.assertEqual(db.row("SELECT COUNT(*) AS n FROM notifications")["n"], 3)
+
+    def test_a_restarted_workflow_notifies_again_for_a_later_step_but_not_twice_for_the_same_step(self):
+        import workflows
+
+        run = {"id": "w1", "name": "Flow", "current_step": 1}
+        for _ in range(2):
+            workflows._notify(run, "needs_approval", "Continue?")
+        workflows._notify({**run, "current_step": 2}, "needs_approval", "Continue?")
+        history = db.rows("SELECT dedupe_key FROM notifications WHERE channel = 'history' ORDER BY id")
+        self.assertEqual([row["dedupe_key"] for row in history], ["workflow_run:w1:needs_approval:1", "workflow_run:w1:needs_approval:2"])
+
+    def test_background_finish_notifies_history_and_desktop_once(self):
+        import background
+
+        db.execute("INSERT INTO background_runs (id, kind, title, instruction, status, created_at) VALUES ('b1', 'bg', 'Report', 'x', 'running', ?)", (db.now_iso(),))
+        background._finish("b1", "completed", notify_body="ok")
+        background._finish("b1", "completed", notify_body="ok")
+        rows = db.rows("SELECT channel, event, dedupe_key FROM notifications ORDER BY channel")
+        self.assertEqual([(row["channel"], row["event"], row["dedupe_key"]) for row in rows], [("desktop", "completed", "background_run:b1:completed"), ("history", "completed", "background_run:b1:completed")])
+
+
 if __name__ == "__main__":
     unittest.main()

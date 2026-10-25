@@ -27,6 +27,7 @@ from typing import Any, Callable, Optional
 
 from secret_redaction import redact_secrets
 from store import db
+import run_status
 from store import jobs as job_store
 
 logger = logging.getLogger(__name__)
@@ -169,7 +170,7 @@ def _notify(run: dict[str, Any], event: str, body: str = "") -> None:
     title = {"completed": f"Workflow finished: {run['name']}", "needs_approval": f"Workflow waiting for you: {run['name']}"}.get(event, f"Workflow stopped: {run['name']}")
     for channel in NOTIFY_CHANNELS:
         try:
-            job_store.add_notification(channel, event, title, redact_secrets(body)[:900])
+            job_store.add_notification(channel, event, title, redact_secrets(body)[:900], dedupe_key=run_status.dedupe_key("workflow_run", run["id"], event, run.get("current_step")))
         except Exception as exc:  # noqa: BLE001
             logger.warning("notifikasi workflow gagal: %s", type(exc).__name__)
 

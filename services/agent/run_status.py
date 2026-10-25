@@ -126,6 +126,11 @@ def from_process(info: dict[str, Any]) -> dict[str, Any]:
     return _entry("process", info.get("id"), status, reason, f"Process: {info.get('label') or 'background process'}", summary, info, updated=info.get("finished_at") or info.get("started_at"), created=info.get("started_at"), conversation_id=None)
 
 
+def dedupe_key(source: str, source_id: Any, status: str, step: Any = None) -> str:
+    """Kunci idempotensi notifikasi ``source:id:status[:step]``: peristiwa yang sama tidak menulis dua notifikasi (mis. setelah restart atau pemulihan)."""
+    return f"{source}:{source_id}:{status}" + (f":{step}" if step is not None else "")
+
+
 def sort_key(entry: dict[str, Any]) -> tuple[int, str]:
     """Urutan tampil: ``waiting`` > ``running`` > ``paused`` > ``failed`` > ``done`` > ``cancelled``, lalu yang terbaru dulu (kunci kedua dibalik oleh pemanggil)."""
     return DISPLAY_ORDER.index(entry["status"]) if entry["status"] in DISPLAY_ORDER else len(DISPLAY_ORDER), entry.get("updated_at") or ""
