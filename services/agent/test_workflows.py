@@ -388,6 +388,25 @@ class ApiTests(WfCase):
         approved = self.client.post(f"/api/workflows/runs/{response['id']}/reject").json()
         self.assertEqual(approved["status"], "cancelled")
 
+    def test_approving_and_resuming_through_the_endpoint_restart_the_driver_on_the_event_loop(self):  # C13-33
+        """Regresi: approve/resume dulu dijalankan di thread (``to_thread``) sehingga ``ensure_driver`` gagal dengan 'no running event loop' (HTTP 500)."""
+        workflow = self.workflow([{"id": "a", "type": "approval", "message": "Boleh?"}, {"id": "b", "type": "approval", "message": "Lagi?"}])
+
+        async def scenario():
+            run = await workflows_router.run_workflow(workflow["id"], workflows_router.RunBody(input=""))
+            await self.settle()
+            approved = await workflows_router.approve_run(run["id"])
+            await self.settle()
+            db.execute("UPDATE workflow_runs SET status = 'paused', error = 'backend_restarted' WHERE id = ?", (run["id"],))
+            resumed = await workflows_router.resume_run(run["id"])
+            await self.settle()
+            return run["id"], approved, resumed
+
+        run_id, approved, resumed = self.run_async(scenario())
+        self.assertEqual(approved["status"], "running")
+        self.assertEqual(resumed["status"], "running")
+        self.assertEqual(workflows.get_run(run_id)["status"], "waiting")  # berhenti lagi di langkah persetujuan kedua
+
 
 if __name__ == "__main__":
     unittest.main()
