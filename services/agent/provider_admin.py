@@ -142,8 +142,23 @@ def _capabilities(value: Any) -> dict[str, Any]:
     return value if isinstance(value, dict) else {}
 
 
+CHEAP_INPUT_USD_PER_MTOK = 1.0  # PLAN §3.4: cheap = harga input <= $1,00 per juta token
+
+
+def cost_label(row: dict[str, Any]) -> str:
+    """Label biaya turunan dari harga yang sudah ada (tanpa kolom): ``free`` (kedua harga 0), ``cheap`` (input <= ``CHEAP_INPUT_USD_PER_MTOK``),
+    ``paid`` (di atasnya), ``unpriced`` (harga input kosong: TIDAK dianggap gratis), dan ``default`` untuk model provider bawaan tanpa harga."""
+    inp, out = row.get("input_usd_per_mtok"), row.get("output_usd_per_mtok")
+    if inp is None:
+        return "default" if row.get("provider_id") == BUILTIN_PROVIDER_ID else "unpriced"
+    if inp == 0 and out == 0:
+        return "free"
+    return "cheap" if inp <= CHEAP_INPUT_USD_PER_MTOK else "paid"
+
+
 def _public_model(row: dict[str, Any]) -> dict[str, Any]:
     return {
+        "cost_label": cost_label(row),
         "model_id": row["model_id"],
         "provider_id": row["provider_id"],
         "remote_name": row["remote_name"],

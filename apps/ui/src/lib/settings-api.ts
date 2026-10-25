@@ -57,6 +57,8 @@ export type ModelEntry = {
   capabilities: Record<string, unknown>;
   input_usd_per_mtok: number | null;
   output_usd_per_mtok: number | null;
+  /** Turunan harga di backend (15.10-c): free, cheap (input ≤ $1 per juta token), paid, unpriced, atau default (model bawaan tanpa harga). */
+  cost_label?: "free" | "cheap" | "paid" | "unpriced" | "default";
 };
 
 export type ModelInput = {

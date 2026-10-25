@@ -6,6 +6,7 @@ import { providersApi, type KeyStrategy, type ModelEntry, type Provider, type Pr
 import { Badge, Card, Checkbox, Field, QueryState, inputClass, textareaClass, useAction } from "@/components/kit";
 import { EmptyState } from "@/components/ui/empty-state";
 import { confirmAction } from "@/lib/confirm";
+import { COST_TEXT, costOf, orderByCost } from "@/lib/model-cost";
 
 const KIND_LABEL: Record<ProviderKind, string> = { gemini: "Google Gemini", openai_compat: "OpenAI-compatible (Groq, OpenRouter, …)", anthropic: "Anthropic" };
 
@@ -295,7 +296,10 @@ function ModelsCard() {
             {query.data.map((model) => (
               <li key={model.model_id} className="flex flex-wrap items-center gap-2 py-3 first:pt-0">
                 <div className="min-w-0 flex-1 basis-48">
-                  <p className="break-all font-medium">{model.model_id}</p>
+                  <p className="flex flex-wrap items-center gap-2 break-all font-medium">
+                    {model.model_id}
+                    {model.cost_label ? <Badge tone={COST_TEXT[model.cost_label].tone}>{COST_TEXT[model.cost_label].label}</Badge> : null}
+                  </p>
                   <p className="text-xs text-muted-foreground">
                     {providers.data?.find((p) => p.id === model.provider_id)?.name ?? model.provider_id}
                     {model.remote_name !== model.model_id ? ` · ${model.remote_name}` : ""}
@@ -338,7 +342,7 @@ const ROLE_HINTS: Record<string, string> = {
   subagent: "Subagents",
 };
 
-function RoleEditor({ role, models, registered }: { role: string; models: string[]; registered: string[] }) {
+function RoleEditor({ role, models, registered, entries }: { role: string; models: string[]; registered: string[]; entries: ModelEntry[] }) {
   const queryClient = useQueryClient();
   const { busy, run } = useAction();
   const [draft, setDraft] = useState(models);
@@ -364,6 +368,7 @@ function RoleEditor({ role, models, registered }: { role: string; models: string
           <li key={model} className="flex items-center gap-1 rounded-md bg-secondary/60 px-2 py-1 text-sm">
             <span className="w-5 text-xs text-muted-foreground">{index === 0 ? "1st" : `${index + 1}`}</span>
             <span className="min-w-0 flex-1 break-all">{model}</span>
+            <Badge tone={COST_TEXT[costOf(model, entries)].tone}>{COST_TEXT[costOf(model, entries)].label}</Badge>
             <Button type="button" size="icon" variant="plain" aria-label={`Move ${model} up`} disabled={index === 0} onClick={() => move(index, -1)}>
               <ArrowUp />
             </Button>
@@ -397,6 +402,9 @@ function RoleEditor({ role, models, registered }: { role: string; models: string
         >
           Add
         </Button>
+        <Button type="button" variant="secondary" disabled={draft.length < 2 || orderByCost(draft, entries).join("|") === draft.join("|")} title="Cheapest first. Nothing changes until you save." onClick={() => setDraft((current) => orderByCost(current, entries))}>
+          Order by cost
+        </Button>
         <Button
           type="button"
           variant="secondary"
@@ -425,7 +433,7 @@ function RolesCard() {
       <QueryState query={query}>
         <ul className="divide-y divide-border">
           {names.map((role) => (
-            <RoleEditor key={`${role}:${(roles[role] ?? []).join("|")}`} role={role} models={roles[role] ?? []} registered={registered} />
+            <RoleEditor key={`${role}:${(roles[role] ?? []).join("|")}`} role={role} models={roles[role] ?? []} registered={registered} entries={models.data ?? []} />
           ))}
         </ul>
       </QueryState>
