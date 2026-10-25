@@ -689,7 +689,7 @@ Computer use, wake word + talk mode, workspace/worktree, kanban multi-agent, pan
 | 15.4 | a b c d e f g ☑ (live C1-04..C1-10 belum) | ☑ (PR #43 merged 2026-10-25) |
 | 15.9 | a–e *(setelah 15.4)* | ☐ |
 | 15.10 | a–e *(usulan; setelah 15.9)* | ☐ |
-| 15.5 | a ☑ (live C12-19 belum) · b–h | ☐ |
+| 15.5 | a b ☑ (live C12-19, C13-13 belum) · c–h | ☐ |
 | 15.6 | a–c | ☐ |
 | Rilis 1.4.0 | — | ☐ |
 | 15.7 | a–b | ☐ |

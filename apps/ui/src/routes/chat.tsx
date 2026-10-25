@@ -12,9 +12,12 @@ import { ChatExplainGutter } from "@/components/chat-explain-gutter";
 import { ChatSideChatHost } from "@/components/chat-side-chat";
 import { useOpenSideChat } from "@/hooks/use-open-side-chat";
 import { toast } from "sonner";
+import { useQueryClient } from "@tanstack/react-query";
 import { compactConversation } from "@/lib/compact-command";
 import { learnFromSource } from "@/lib/learn-command";
 import { ChatTodoProgress } from "@/components/chat-todo-progress";
+import { ChatGoalBar } from "@/components/chat-goal-bar";
+import { goalApi, type GoalCommand } from "@/lib/goal-command";
 import { getConversationModel, resolveModelArg, setConversationModel } from "@/lib/model-command";
 import { AppToolbar } from "@/components/app-toolbar";
 import { ChatFileChanges } from "@/components/chat-file-changes";
@@ -118,6 +121,7 @@ function BotPage() {
     userName,
   } = useWorksChat();
   const openSideChat = useOpenSideChat(conversationId, incognito);
+  const queryClient = useQueryClient();
   // `/compact [fokus]` (15.3-c) dijalankan sebagai perintah, bukan dikirim sebagai pesan.
   // `/model [nama]` (15.3-d): tanpa nama menampilkan pilihan; dengan nama mengganti model percakapan ini (`auto` = otomatis).
   const runModel = async (arg?: string): Promise<void> => {
@@ -160,6 +164,28 @@ function BotPage() {
       toast.success(t("bot.learnDone", { name: result.proposal.payload.name }), { id: loading });
     } catch (error) {
       toast.error(error instanceof Error && error.message ? error.message : t("bot.learnFailed"), { id: loading });
+    }
+  };
+  // `/goal [tujuan|clear]` (15.5-b): tujuan tersimpan per percakapan; ChatGoalBar yang menggerakkan giliran lanjutan.
+  const runGoal = async (command: GoalCommand): Promise<void> => {
+    if (incognito || !conversationId) {
+      toast.error(t("bot.goalNeedsConversation"));
+      return;
+    }
+    try {
+      if (command.kind === "set") {
+        await goalApi.set(conversationId, command.text);
+        toast.success(t("bot.goalSet"));
+      } else if (command.kind === "clear") {
+        await goalApi.clear(conversationId);
+        toast.success(t("bot.goalCleared"));
+      } else {
+        const current = await goalApi.get(conversationId);
+        toast.info(current ? t("bot.goalStatus", { text: current.text, phase: t(`bot.goal_${current.phase}`), steps: current.steps, max: current.max_steps }) : t("bot.goalNone"));
+      }
+      await queryClient.invalidateQueries({ queryKey: ["goal", conversationId] });
+    } catch (error) {
+      toast.error(error instanceof Error && error.message ? error.message : t("bot.goalNone"));
     }
   };
   const runCompact = async (focus?: string): Promise<void> => {
@@ -670,6 +696,7 @@ function BotPage() {
               />
             </div>
           )}
+          {!incognito ? <ChatGoalBar conversationId={conversationId} streaming={pending} onContinue={send} /> : null}
           {!incognito ? <ChatTodoProgress conversationId={conversationId} streaming={chatStreaming} /> : null}
           <ChatComposer
             streaming={pending}
@@ -683,6 +710,7 @@ function BotPage() {
             onCompact={runCompact}
             onModel={runModel}
             onLearn={runLearn}
+            onGoal={runGoal}
           />
         </>
       )}

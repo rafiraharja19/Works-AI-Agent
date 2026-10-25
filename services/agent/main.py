@@ -67,6 +67,7 @@ from routers.usage import router as usage_router
 from routers.learning import router as learning_router
 from routers.curator import router as curator_router
 from routers.personal import router as personal_router
+from routers.goal import router as goal_router
 from routers.project_instructions import router as project_instructions_router
 from routers.retention import router as retention_router
 from routers.supervisor import prune_tool_versions, router as supervisor_router, start_worker as start_supervisor_worker, stop_worker as stop_supervisor_worker
@@ -304,6 +305,7 @@ app.include_router(usage_router)
 app.include_router(learning_router)
 app.include_router(curator_router)
 app.include_router(personal_router)
+app.include_router(goal_router)
 app.include_router(project_instructions_router)
 app.include_router(approvals_router)
 app.include_router(inbox_router)

@@ -589,6 +589,13 @@ class ResponseTelemetry:
         known = [value for value in values if value is not None]
         return sum(known) if known else UNKNOWN
 
+    def turn_tokens(self) -> int:
+        """Token giliran ini: total yang dilaporkan provider, atau perkiraan dari panjang teks (~4 karakter per token) bila tidak dilaporkan."""
+        known = self._sum_known(self.attempts, "total_tokens")
+        if isinstance(known, int):
+            return known
+        return (self.system_instruction_chars + self.prompt_content_chars + self.output_chars) // 4
+
     def to_payload(self) -> dict[str, Any]:
         for attempt in self.attempts:
             if attempt.status == "in_progress":

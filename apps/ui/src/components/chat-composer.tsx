@@ -24,6 +24,7 @@ import { getChatDraftScope, useChatStore } from "@/lib/chat-store";
 import { parseCompactCommand } from "@/lib/compact-command";
 import { parseModelCommand } from "@/lib/model-command";
 import { parseLearnCommand } from "@/lib/learn-command";
+import { parseGoalCommand, type GoalCommand } from "@/lib/goal-command";
 import {
   CHAT_ATTACHMENT_ACCEPT,
   MAX_FILES_PER_MESSAGE,
@@ -62,6 +63,7 @@ export function ChatComposer({
   onCompact,
   onModel,
   onLearn,
+  onGoal,
 }: {
   pending?: boolean;
   streaming?: boolean;
@@ -81,6 +83,8 @@ export function ChatComposer({
   onModel?: (arg?: string) => Promise<void>;
   /** 15.4-d: perintah `/learn <folder|URL>`; tanpa prop ini entri menu tidak muncul dan teksnya dikirim apa adanya. */
   onLearn?: (source?: string) => Promise<void>;
+  /** 15.5-b: perintah `/goal [tujuan|clear]`; tanpa prop ini entri menu tidak muncul dan teksnya dikirim apa adanya. */
+  onGoal?: (command: GoalCommand) => Promise<void>;
 }) {
   const { t, lang } = useI18n();
   const [input, setInput] = useState("");
@@ -183,6 +187,7 @@ export function ChatComposer({
     ...(onCompact ? [{ label: t("bot.slashCompact"), insertText: "/compact " }] : []),
     ...(onModel ? [{ label: t("bot.slashModel"), insertText: "/model " }] : []),
     ...(onLearn ? [{ label: t("bot.slashLearn"), insertText: "/learn " }] : []),
+    ...(onGoal ? [{ label: t("bot.slashGoal"), insertText: "/goal " }] : []),
   ];
   const query = input.startsWith("/") ? input.slice(1).trim().toLocaleLowerCase() : "";
   const filtered = commands.filter((command) => command.label.toLocaleLowerCase().includes(query));
@@ -217,6 +222,11 @@ export function ChatComposer({
     const model = onModel ? parseModelCommand(value) : null;
     if (model && onModel) {
       await onModel(model.arg);
+      return;
+    }
+    const goalCommand = onGoal ? parseGoalCommand(value) : null;
+    if (goalCommand && onGoal) {
+      await onGoal(goalCommand);
       return;
     }
     const learnCommand = onLearn ? parseLearnCommand(value) : null;

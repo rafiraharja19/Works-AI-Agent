@@ -155,6 +155,8 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 | `project_instructions.py` | `AGENTS.md`/`CLAUDE.md` dari folder diizinkan (15.4-f): opt-in per folder, dipindai `injection_scan` setiap dibaca (injeksi = ditolak), disamarkan, dipotong, `prompt_block()` | [memory.md](memory.md) |
 | `routers/project_instructions.py` | `/api/project-instructions`: daftar folder + status berkas, nyalakan/matikan (15.4-f) | [api-endpoints.md](api-endpoints.md) |
 | `tools_todo.py` | Tool `todo` (15.5-a): daftar langkah per percakapan, divalidasi (maks 20 butir, satu `in_progress`), disamarkan; hanya agent utama di percakapan tersimpan, bukan subagent | [tools-and-permissions.md](tools-and-permissions.md) |
+| `goal.py` | `/goal` (15.5-b): tujuan lintas giliran per percakapan; fase, hakim `light` per giliran (`judge_after_turn`), batas 30 langkah / 200.000 token, blok prompt tujuan aktif | [tools-and-permissions.md](tools-and-permissions.md) |
+| `routers/goal.py` | `GET/PUT/DELETE /api/conversations/{id}/goal` (15.5-b) | [api-endpoints.md](api-endpoints.md) |
 | `routers/usage.py` | `GET /api/usage`: pemakaian per hari dan model untuk pane Usage (15.3-f) | [api-endpoints.md](api-endpoints.md) |
 | `resume_guard.py` | Validasi state jeda sebelum dilanjutkan | [conversation.md](conversation.md) |
 | `ask_user_args.py` | Sanitasi argumen tool `ask_user_question` | [conversation.md](conversation.md) |
