@@ -440,6 +440,10 @@ Uji brankas 15.7 **tidak** butuh akun situs nyata: dipakai halaman login lokal d
 | Webhook masuk | 30 permintaan/menit per hook; token acak 32 byte per hook | 15.5-e |
 | Katalog tool malas | aktif bila tool tersedia > 40 | 15.8-b |
 | `execute_code` | Mati; batas waktu 120 dtk, memori 512 MB, jaringan mati | 15.8-c |
+| Label biaya model | `free` = kedua harga 0; `cheap` = input ≤ $1,00 per juta token; `paid` = di atasnya; `unpriced` = harga kosong; model Gemini bawaan = `default` | 15.10-c |
+| Kompresi hasil tool | `off` \| `shadow` \| `on`; bawaan `off`; `on` ditolak sampai pemilik meninjau data bayangan; "string besar" = > 2.000 karakter | 15.10-b |
+| Retensi `background_runs`/`workflow_runs` | Selesai/gagal dihapus setelah `log_days` (90 hari) | 15.11-c |
+| Batas proses latar per jenis | `shell` 4, `agent` 1 | 15.13-d |
 
 ---
 
@@ -587,27 +591,36 @@ Pane yang belum punya isi **tidak dibuat** sebelum sub-fasenya; peta ini hanya m
 | 15.4-f | `AGENTS.md`/`CLAUDE.md` dari folder diizinkan, dipindai `gates.gate_injection` sebelum masuk prompt. | Test injeksi → ditolak |
 | 15.4-g | Konsolidasi memori: promosi memori sering dipanggil, gabung duplikat (lewat persetujuan). | Test |
 
-#### 15.9 Katalog skill dan tools eksternal (`fase-15-9-katalog`) — dikerjakan SETELAH 15.4 selesai, sebelum 15.5; audit + `securitymaxxing:diff`
-*(baru; keputusan pemilik diteruskan sesi samping "Checkpoint proyek terakhir", laporan audit: https://claude.ai/artifact/TeJXj7eLcYj7enFxb9bZS5; belum dikonfirmasi ulang di sesi ini)* Item berisiko (eksekusi/kredensial) **boleh** masuk katalog dengan tanda bahaya yang jelas; tidak disembunyikan dan tidak pernah aktif otomatis. Penomoran 15.9 hanya penanda; urutan kerja: 15.4 → 15.9 → 15.5. Tumpang tindih dengan 15.8-d dan 15.8-g diselesaikan di 15.9-e (satu layar Katalog).
+#### 15.13 Fondasi keamanan dan alat (`fase-15-13-fondasi`) — dikerjakan PERTAMA, sebelum 15.9; audit + `securitymaxxing:diff`
+*(baru, hasil audit ulang rencana 2026-10-25; rencana lengkap & alasan: lihat bagian Keputusan di bawah)* Menutup celah yang akan menghalangi 15.9–15.12. Tanpa migrasi. **Aturan batas impor** (`test_supervisor_registry.py`): modul di luar `supervisor/` tidak boleh mengimpor `supervisor.*`, jadi pola rahasia dipindah ke modul netral `secret_patterns.py`.
 | Irisan | Isi | Selesai bila |
 |---|---|---|
-| 15.9-a | Perbaikan importer: pemeriksaan kredensial di `skill_format` menolak hanya nilai berbentuk rahasia; ratakan metadata bersarang; potong deskripsi > 1024 dengan peringatan; tangani `disable-model-invocation`. | Test fixture skill nyata yang tadinya salah tolak kini masuk; rahasia sungguhan tetap ditolak |
-| 15.9-b | Skema manifes sidecar per item: sumber + SHA + lisensi + hash, jenis, tingkat risiko, kebutuhan runtime/env/API key, host tujuan data, skrip, catatan, status tinjauan. Risiko diturunkan dari analisis statis, bukan klaim README. | Test: README yang mengklaim aman tetapi berskrip eksekusi tetap berisiko tinggi |
-| 15.9-c | Kartu persetujuan menampilkan manifes; API key per item lewat brankas (tidak lewat chat, diikat ke satu server, dicabut kapan saja, disuntik sebagai env saat spawn). | Test nilai kunci tidak pernah ada di chat/log/model |
-| 15.9-d | MCP: pin perintah + versi, hash daftar tool, persetujuan ulang bila berubah (periksa dulu apakah sudah ada); sandbox Docker untuk skill ber-scripts. | Test perubahan daftar tool → minta persetujuan lagi |
-| 15.9-e | Layar Katalog (bersatu dengan 15.8-g) + tool `find_skill` agar prompt tidak membengkak + impor massal dari repo terpilih; prasyarat Node/uv didokumentasikan. | Test impor massal lewat antrean; UI tanpa string Indonesia |
+| 15.13-a | `test_tool_inventory.py`: semua nama tool yang dideklarasikan harus ada di `supervisor/pipeline.BUILTIN_TOOL_NAMES` dan di `subagents.STATIC_TOOLS` ∪ `NOT_SELECTABLE`; hapus nama palsu (`mcp`, `personal_reminders`), tambah yang hilang. | Tes gagal dulu lalu hijau; `gate_name("todo", …)` ditolak |
+| 15.13-b | `secret_patterns.py` (pola rahasia + `works_secret_names()`); `store/mcp.py`, `plugin_store.py`, `mcp_manager` menolak `env:`/`secret:` yang menunjuk rahasia Works (juga saat connect); ref hilang = peringatan; keluaran tool MCP diredaksi. | `env:GEMINI_API_KEY` ditolak, `env:GITHUB_TOKEN` boleh; nilai kunci tak muncul di hasil |
+| 15.13-c | `skill_format` memakai pola berbentuk pasti (placeholder dilewati), tidak bergantung `AI_SECRET_REDACTION_ENABLED`; `gates.gate_secrets` tetap ketat. | `token = os.environ.get()` lolos; kunci sungguhan ditolak |
+| 15.13-d | `process_manager`: mode argv tanpa PowerShell, stdin dari teks, `CREATE_NO_WINDOW`, batas per jenis (`shell` 4, `agent` 1), notifikasi tanpa teks perintah, PID tercatat untuk membunuh proses yatim. | Argv berbahaya tak sampai shell; notifikasi tak memuat perintah |
 
-#### 15.10 Efisiensi dan routing provider (`fase-15-10-provider`) — usulan; dikerjakan setelah 15.9, sebelum 15.5; audit + `securitymaxxing:diff`
-*(usulan hasil perbandingan dengan 9router, https://github.com/decolua/9router; menunggu persetujuan pemilik atas posisi dan atas butir "tidak termasuk")* **Baca:** `services/agent/docs/providers.md`, `services/agent/key_pool.py`, `services/agent/provider_router.py`, `services/agent/shell_output.py`, `docs/design/apple-design.md` (UI). Semua perubahan **aditif**: tanpa sakelar/pilihan baru perilaku lama tidak berubah, dan setiap kegagalan jatuh ke perilaku lama (fail-open).
-**Titik pasang (hasil audit kode, agar bersih):** kompresi di SATU tempat, yaitu saat hasil dispatch tool dibungkus `tool_result_part` di `gemini_client` (jalur normal, lanjutan setelah persetujuan, dan resume), sebelum disimpan ke riwayat/`pending_tool_calls`, sehingga riwayat, prompt cache, dan estimasi kompaksi memakai teks yang sama. Header kuota ditangkap di `providers/common.py` dan diteruskan ke `key_pool` lewat `KeyPoolAdapter._adapter(ref)` (satu-satunya tempat yang tahu `ref`). Strategi kunci hanya mengubah `key_pool.candidates`. Label biaya diturunkan dari `provider_models.*_usd_per_mtok` yang sudah ada (tanpa kolom baru) dan dipakai UI; urutan rute tetap diubah lewat `PUT /api/roles/{role}` yang sudah ada (tanpa rute baru).
+#### 15.9 Katalog skill dan tools eksternal (`fase-15-9-katalog`) — setelah 15.13; audit + `securitymaxxing:diff`
+*(keputusan pemilik: disetujui; laporan audit: https://claude.ai/artifact/TeJXj7eLcYj7enFxb9bZS5)* Item berisiko (eksekusi/kredensial) **boleh** masuk katalog dengan tanda bahaya yang jelas; tidak disembunyikan dan tidak pernah aktif otomatis. Urutan irisan: **a → d-MCP → b → c → d-Docker → e**. Migrasi 0038 (kolom MCP, tabel sidecar `catalog_items`, kolom `agent_skills.disable_model_invocation`). Antrean impor memakai status di `catalog_items`, bukan `skill_requests` (CHECK `kind` tak bisa diubah tanpa membangun ulang tabel). Tumpang tindih dengan 15.8-d dan 15.8-g diselesaikan di 15.9-e (satu layar Katalog).
+| Irisan | Isi | Selesai bila |
+|---|---|---|
+| 15.9-a | Perbaikan importer: ratakan metadata bersarang; potong deskripsi > 1024 dengan peringatan; `disable-model-invocation` → kolom + filter `prompt_block`; `name`/`description` opsional (diturunkan); cadangan parser YAML longgar; semua pesan importer kode+teks Inggris; fixture skill nyata di `services/agent/fixtures/skills/`. | Fixture skill nyata yang tadinya salah tolak kini masuk; rahasia sungguhan tetap ditolak; UI tanpa string Indonesia |
+| 15.9-b | Tabel sidecar `catalog_items` per item: sumber + SHA + lisensi + hash, jenis, risiko, runtime/env/API key, host data, skrip, catatan, status tinjauan. Risiko diturunkan dari analisis statis (`.sh/.ps1/.js` + Python), bukan klaim README. | README yang mengklaim aman tetapi berskrip eksekusi tetap berisiko tinggi |
+| 15.9-c | Kartu persetujuan menampilkan manifes; rahasia per server MCP lewat `PUT/DELETE /api/mcp/servers/{id}/env/{var}` (brankas, tidak lewat chat, diikat ke satu server, dicabut kapan saja, disuntik saat spawn). | Nilai kunci tidak pernah ada di chat/log/model |
+| 15.9-d | MCP: pin perintah + versi (`npx` wajib versi terkunci), hash SHA-256 daftar tool, `reapproval` bila berubah (belum ada di kode, dibangun di sini); skill ber-scripts berjalan di `DockerExecutor` dengan citra daftar putih. | Perubahan daftar tool → persetujuan ulang |
+| 15.9-e | Layar Katalog (bersatu dengan 15.8-g) + tool `find_skill` (prompt dibatasi 40 skill) + impor massal repo (maks 50 skill) lewat `catalog_items`; prasyarat Node/uv didokumentasikan. | Impor massal lewat antrean; UI tanpa string Indonesia |
+
+#### 15.10 Efisiensi dan routing provider (`fase-15-10-provider`) — setelah 15.9; audit + `securitymaxxing:diff`
+*(hasil perbandingan dengan 9router, https://github.com/decolua/9router. **Keputusan pemilik 2026-10-25: d, c, a+b disetujui; e DIBATALKAN. a+b hanya mode bayangan**: hitung token yang akan dihemat tanpa mengubah apa pun yang dilihat model, tinjau angka dari pemakaian nyata; bila hemat kecil (usul: < 10% token hasil tool atau < 3% total input) a+b tidak dipakai. Urutan irisan: d → c → a → b. Migrasi 0039.)* **Baca:** `services/agent/docs/providers.md`, `services/agent/key_pool.py`, `services/agent/provider_router.py`, `services/agent/shell_output.py`, `docs/design/apple-design.md` (UI). Semua perubahan **aditif**: tanpa sakelar/pilihan baru perilaku lama tidak berubah, dan setiap kegagalan jatuh ke perilaku lama (fail-open).
+**Titik pasang (hasil audit kode):** satu helper `_shadow_measure` dipanggil di DUA titik `gemini_client` tempat hasil sukses dibungkus `tool_result_part` (jalur normal dan lanjutan setelah persetujuan). Hasil yang sama juga di-yield ke UI dan dipakai `finalize`/`quality_gate`, jadi kompresi selalu pada **salinan**, tidak pernah pada dict asli. Strategi kunci hanya mengubah `key_pool.candidates`. Label biaya diturunkan dari `provider_models.*_usd_per_mtok` yang sudah ada (tanpa kolom baru) dan dipakai UI; urutan rute tetap diubah lewat `PUT /api/roles/{role}` yang sudah ada (tanpa rute baru).
 | Irisan | Isi | Selesai bila |
 |---|---|---|
 | 15.10-a | Modul murni `tool_compress.py`: deteksi jenis dari 1 KB pertama hasil tool (diff, grep/pencarian, listing, log berulang, ANSI/progress) dan filter yang tidak membuang informasi (dedup baris berulang dengan hitungan, buang ANSI/progress, rapatkan baris kosong, daftar panjang diringkas dengan penanda jumlah). Hanya nilai string besar (> ambang §3.4) dalam hasil tool; `error`, kutipan/sumber web (`quality_gate`), dan penanda `untrusted` tidak disentuh. Hasil lebih besar atau filter melempar = teks asli. | Test per filter + test properti: keluaran tidak pernah lebih panjang dari masukan, galat tidak merusak hasil, penanda `untrusted` dan field `error` utuh |
-| 15.10-b | Pasang `tool_compress` di titik tunggal di atas; sakelar di pane Usage (**mati bawaan sampai pemilik memutuskan**; header per-permintaan tidak ada karena Works bukan proxy); pencatatan token hemat per hari (tabel kecil, ikut retensi) dan tampilannya di Usage; `run_shell` tetap lewat `shell_output` (tidak diproses dua kali). | Test: sakelar mati = byte-identik dengan sekarang; resume setelah restart dan lanjutan setelah persetujuan memakai teks terkompresi yang sama; hitungan hemat tercatat |
+| 15.10-b | **Mode bayangan**: sakelar `off\|shadow\|on` (bawaan `off`; PUT `on` ditolak 400 sampai pemilik memutuskan); di mode `shadow` kompresi dijalankan pada salinan hanya untuk menghitung, dicatat ke `model_usage.saved_tokens`, tampil di Usage sebagai "would save"; model tetap menerima teks asli. Benchmark offline `scripts/manual/compress_benchmark.py` + data bayangan ≥ 7 hari → keputusan pemilik. `run_shell` tetap lewat `shell_output`. | Test: `shadow` menghasilkan masukan model byte-identik dengan `off`; hitungan hemat tercatat |
 | 15.10-c | Label biaya per model (`free` bila kedua harga 0, `cheap`/`paid` menurut ambang §3.4, `unpriced` bila harga kosong; model tanpa harga **tidak** dianggap gratis) tampil di Models & keys; tombol "Order by cost" di editor rute hanya mengusulkan urutan lalu disimpan lewat `PUT /api/roles/{role}`; tidak ada urutan ulang otomatis. | Test label untuk 4 kasus harga; tombol tidak mengubah apa pun sebelum disimpan; UI tanpa string Indonesia |
 | 15.10-d | Strategi kunci per provider: `round_robin` (bawaan, perilaku sekarang) atau `priority` (kunci utama dulu, yang lain hanya bila utama cooldown/nonaktif). Kolom baru `providers.key_strategy` (migrasi berikutnya yang kosong), field di `PUT /api/providers/{id}`, pilihan di UI kunci; kunci nonaktif/cooldown tetap dilewati. | Test: bawaan identik dengan sekarang; `priority` kembali ke utama setelah cooldown berakhir; kontrak/route inventory ikut diperbarui |
-| 15.10-e | Sisa kuota dari header respons sukses untuk adapter HTTP (OpenAI-compatible: `x-ratelimit-*`; Anthropic: `anthropic-ratelimit-*`; **Gemini lewat SDK tidak memberi header, jadi tidak dicakup**): disimpan di memori per (provider, kunci); kunci dengan sisa 0 dilewati sampai waktu reset (proaktif, mengurangi 429); tampil di daftar kunci (`remaining`, `reset_seconds`). Header hilang/aneh = diabaikan. | Test: header sisa 0 melewati kunci itu; header rusak tidak melempar; nilai kunci tidak pernah ikut tersimpan atau tercatat |
-**Tidak termasuk (keputusan pemilik):** login OAuth langganan, endpoint `/v1` untuk klien luar, mode keluaran singkat (Caveman/Ponytail), dan memakai 9router sebagai provider (risiko ketentuan provider; cukup didaftarkan manual sebagai provider `openai_compat` bila pemilik mau). Kasus katalog yang ditambahkan: C13-09 (a-b), C13-10 (c), C13-11 (d), C13-12 (e).
+| ~~15.10-e~~ | *Dibatalkan oleh pemilik (2026-10-25): sisa kuota dari header respons.* | — |
+**Tidak termasuk (keputusan pemilik):** login OAuth langganan, endpoint `/v1` untuk klien luar, mode keluaran singkat (Caveman/Ponytail), dan memakai 9router sebagai provider (risiko ketentuan provider; cukup didaftarkan manual sebagai provider `openai_compat` bila pemilik mau). Kasus katalog yang ditambahkan: C13-09 (a-b), C13-10 (c), C13-11 (d). Gerbang keputusan a+b tidak menghalangi 15.11/15.12/rilis (mode tetap `off`/`shadow`).
 
 #### 15.5 Otomasi, tujuan, hooks (`fase-15-5-otomasi`) — audit + `securitymaxxing:diff`
 | Irisan | Isi | Selesai bila |
@@ -629,9 +642,9 @@ Pane yang belum punya isi **tidak dibuat** sebelum sub-fasenya; peta ini hanya m
 | 15.6-c | Tool `send_message` (teks/berkas/audio) hanya ke rute percakapan yang sedang berjalan. | Test rute lain → ditolak |
 **Rilis 1.4.0** (§7.2).
 
-#### 15.11 Status run dan feed aktivitas (`fase-15-11-status`) — setelah 15.6, sebelum rilis 1.4.0; audit + `securitymaxxing:diff`
+#### 15.11 Status run dan feed aktivitas (`fase-15-11-status`) — setelah 15.10, sebelum rilis 1.4.0; audit + `securitymaxxing:diff`
 
-**Tujuan.** Setiap pekerjaan agent (chat, jadwal, subagent, proses latar, kelak agent eksternal) punya satu status yang sama, terlihat di satu layar, dan sampai ke kanal yang dipakai pengguna. Dikerjakan **setelah 15.6** supaya tidak bentrok dengan 15.5; 15.5-f (`/bg`, delegate async) tidak menunggunya dan memakai jalur inbox yang ada, lalu diselaraskan ke kamus status di sini.
+**Tujuan.** Setiap pekerjaan agent (chat, jadwal, subagent, proses latar, `/bg`, workflow, tujuan, kelak agent eksternal) punya satu status yang sama, terlihat di satu layar (**isi tab Activity di Tasks diganti**; tanpa entri sidebar dan tanpa `Ctrl+5`), dan sampai ke kanal yang dipakai pengguna. Migrasi 0040 (`seen_at` pada tabel run + `notifications.dedupe_key`). **Koreksi dari rencana lama:** `waiting` diturunkan dari `pending_tool_calls` dan status `needs_approval` (bukan frame baru di log Run, karena kartu izin memakai ulang jeda `ask_user_question` yang menutup Run); tidak ada tabel `activity_reads`; ada status `paused`.
 
 **Baca:** `services/agent/docs/` untuk `run_manager`, `notifier`, `inbox`; `apps/ui/src/routes/inbox.tsx`; `apps/desktop/src/notifications.mjs`; audit-orca-lanjutan §2-3 (A2).
 
@@ -639,28 +652,30 @@ Pane yang belum punya isi **tidak dibuat** sebelum sub-fasenya; peta ini hanya m
 | Status | Arti | Sumber |
 |---|---|---|
 | `running` | sedang bekerja | `Run.status` |
-| `waiting` | berhenti menunggu pengguna; `reason`: `approval` (kartu izin), `question` (`ask_user_question`), `auth` (kunci/login) | `pending_tool_calls`, frame tanya |
-| `done` | selesai normal | `completed` |
-| `failed` | gagal / `budget_exceeded` / `interrupted` | status akhir |
-| `cancelled` | dihentikan pengguna | `cancelled` |
-Plus `summary` (satu baris, disamarkan rahasia, maks 160 karakter) dan `updated_at`. Status lama di `agent_tasks` tidak diubah; kamus ini dipetakan di atasnya sehingga tidak ada migrasi data lama.
+| `waiting` | berhenti menunggu pengguna; `reason`: `approval` (kartu izin), `question` (`ask_user_question`), `auth` (kunci/login), `resume` | `pending_tool_calls`, `needs_approval` |
+| `paused` | dijeda (workflow, tujuan) | `workflow_runs`, `conversation_goals` |
+| `done` | selesai normal | `completed`, `skipped` |
+| `failed` | gagal / `budget_exceeded` / `interrupted` / `stream_error` / `shutdown` | status akhir |
+| `cancelled` | dihentikan pengguna | `cancelled`, `stopped` |
+Pemetaan lengkap per tabel (`agent_tasks`, `job_runs`, `subagent_runs`, `background_runs`, `workflow_runs`, `conversation_goals`, `pending_tool_calls`, Run di memori, proses) ada di rencana implementasi; `backend_restarted` ada di kolom `error`, bukan status. Plus `summary` (satu baris, disamarkan rahasia, maks 160 karakter) dan `updated_at`. Status lama di `agent_tasks` tidak diubah; kamus ini dipetakan di atasnya sehingga tidak ada migrasi data lama.
 
 | Irisan | Isi | Selesai bila |
 |---|---|---|
-| 15.11-a | Modul murni `run_status.py`: kamus di atas, `from_task(row)`, `from_job_run(row)`, `from_subagent_run(row)`, `from_process(info)`; urutan tampil (`waiting` > `running` > `failed` > `done`). Tanpa I/O. | Test pemetaan semua status lama; status tak dikenal jatuh ke `failed`, bukan galat |
-| 15.11-b | Event `run_status` di log event (frame baru, kompatibel: klien lama mengabaikan). Dipancarkan saat `running` -> `waiting` (izin/pertanyaan muncul) dan kembali. Tabel kecil `activity_reads` (kapan terakhir dibuka) untuk lencana belum dibaca. | Test: kartu izin memunculkan `waiting/approval`, jawaban mengembalikan `running`; log tahan restart; klien lama tidak rusak |
-| 15.11-c | `GET /api/activity` (`?status=`, `?limit=`): gabungan tugas chat, jadwal, subagent, proses latar; terbaru dulu, dikelompokkan menurut urutan tampil; `POST /api/activity/read`. Kamus rute: route inventory + `api-endpoints.md`. | Test gabungan 4 sumber; paginasi; `read` menurunkan hitungan belum dibaca |
-| 15.11-d | UI: entri **Activity** di sidebar (badge belum dibaca; `Ctrl+5`), daftar dikelompokkan menurut status dengan baris `summary`, klik membuka percakapan/tugas terkait, `Ctrl+F` memfilter. Pakai `Card`, `Badge`, `EmptyState`, token; satu tombol primary paling banyak. | Test UI; pemindai string Indonesia dan token hijau; tampilan 720/1280/1920 |
-| 15.11-e | Kanal: `waiting` dan `done` untuk pekerjaan latar menjadi notifikasi OS (aturan sekarang: hanya jadwal) dan pesan Telegram dengan tombol Approve/Deny yang sudah ada; ada sakelar per jenis di Settings > Automation (atau pane yang ada). Notifikasi tidak berisi isi tool, hanya `summary`. | Test: waiting latar -> satu notifikasi, tanpa duplikat saat restart; teks disanitasi (`notificationText`) |
-| 15.11-f | Tray: tooltip/menu menunjukkan jumlah `waiting`; klik membuka Activity. Kasus katalog live. | Test menu tray; kasus katalog C-baru |
+| 15.11-a | Modul murni `run_status.py`: kamus di atas, `from_task`, `from_job_run`, `from_subagent_run`, `from_background_run`, `from_workflow_run`, `from_goal`, `from_pending`, `from_process`; urutan tampil (`waiting` > `running` > `paused` > `failed` > `done`). Tanpa I/O. | Test pemetaan semua status lama; status tak dikenal jatuh ke `failed`, bukan galat |
+| 15.11-b | `waiting` diturunkan dari `pending_tool_calls` + `needs_approval` (tanpa frame baru di log Run). Belum dibaca memakai kolom `seen_at` (sudah ada di `background_runs`; migrasi 0040 menambah ke tabel run lain). | Test: kartu izin memunculkan `waiting/approval`, jawaban menghilangkannya; tahan restart |
+| 15.11-c | `GET /api/activity` (`?status=`, `?limit=`; jendela 7 hari = retensi terpendek) dan `POST /api/activity/read`; retensi `background_runs`/`workflow_runs` mengikuti `log_days`. Route inventory + `api-endpoints.md`. | Test gabungan sumber; paginasi; `read` menurunkan hitungan belum dibaca |
+| 15.11-d | UI: isi tab **Activity** di Tasks diganti feed terpadu dikelompokkan menurut status dengan baris `summary`; Stop dipertahankan untuk `running`; Inbox dan tab Workflows tetap. Pakai `Card`, `Badge`, `EmptyState`, token; satu tombol primary paling banyak. | Test UI; pemindai string Indonesia dan token hijau; tampilan 720/1280/1920 |
+| 15.11-e | Notifikasi: selesai/gagal tugas **latar** (background, workflow, agent coding) → notifikasi desktop (sakelar per event yang sudah ada) dan Telegram bila diaktifkan; chat aktif tidak. Kunci idempotensi `notifications.dedupe_key` agar restart tidak menggandakan. Notifikasi tidak berisi isi tool, hanya `summary`. | Test: waiting latar -> satu notifikasi, tanpa duplikat saat restart; teks disanitasi (`notificationText`) |
+| 15.11-f | Tray: `main.mjs` mengambil jumlah `waiting` dari `/api/activity` berkala; menu "Waiting for you (N)" membuka Activity. Kasus katalog live. | Test menu tray; kasus katalog C-baru |
 
-**Keputusan yang perlu pemilik (BERHENTI sebelum 15.11-e):** apakah `done` pekerjaan latar boleh membunyikan notifikasi OS (bawaan saya: ya untuk latar, tidak untuk chat aktif).
+**Keputusan pemilik (2026-10-25):** `done` pekerjaan latar membunyikan notifikasi desktop, chat aktif tidak. Titik BERHENTI 15.11-e dihapus.
 
 **Risiko:** pemetaan status dari kode lama bisa salah pada kasus tepi (resume, budget). Mitigasi: 15.11-a murni dan diuji lebar; jangan mengubah `Run.status`.
 
 *Sumber: [docs/design/rencana-status-dan-delegasi.md](design/rencana-status-dan-delegasi.md) (rencana lengkap), [audit-orca.md](design/audit-orca.md), [audit-orca-lanjutan.md](design/audit-orca-lanjutan.md).*
 
-#### 15.12 Delegasi ke agent coding eksternal (`fase-15-12-delegasi`) — setelah 15.11 dan 15.9; **BERHENTI: tinjauan keamanan pemilik sebelum merge**
+#### 15.12 Delegasi ke agent coding eksternal (`fase-15-12-delegasi`) — setelah 15.11 (15.13 dan 15.9 sudah lebih dulu); **BERHENTI: tinjauan keamanan pemilik sebelum merge**
+*Catatan implementasi (audit ulang 2026-10-25): token Claude Code **satu token bersama** dengan penilai (`claude_code_oauth_token`); kebocoran di host membuka token penilai, risikonya tertulis di kartu dan dokumen. Git via `subprocess` argv langsung (bukan `executor`), `core.hooksPath` kosong. Proses lewat `process_manager` mode argv `kind="agent"` (15.13-d). `coding_agent` masuk pengecualian izin sesi `tools_local.py` dan tidak boleh masuk `RULE_TOOLS`/`SMART_TOOLS`. Registri bertahap `tool_registry.py` tidak boleh mengimpor `tools_*`/`chat_pipeline` (aturan batas supervisor). Retensi `agent_runs` = `log_days`. Migrasi 0041.*
 **Keputusan pemilik 15.12 (2026-10-25):**
 1. Fitur delegasi agent coding eksternal **diinginkan**.
 2. Agent pertama **Claude Code**, diautentikasi **lewat token langganan, bukan API key** (lihat prinsip keamanan 3).
@@ -765,12 +780,13 @@ Computer use, wake word + talk mode, workspace/worktree, kanban multi-agent, pan
 | 15.3 | a b c d e f ☑ (live C13-04 sampai C13-07 belum) | ☑ (PR #40 merged 2026-10-25) |
 | Rilis 1.3.0 | — | ☑ (2026-10-25; auto-update 1.2.0 → 1.3.0 dikonfirmasi pemilik; tag `v1.3.0`; uji live fitur 15.1-15.3 yang butuh kunci masih tertunda, lihat `docs/releases/1.3.0.md`) |
 | 15.4 | a b c d e f g ☑ (live C1-04..C1-10 belum) | ☑ (PR #43 merged 2026-10-25) |
-| 15.9 | a–e *(setelah 15.4)* | ☐ |
-| 15.10 | a–e *(usulan; setelah 15.9)* | ☐ |
 | 15.5 | a b c d e f g h ☑ (live C12-19, C13-13, C3-04, C13-14..C13-18 belum) | ☑ (PR #44 merged 2026-10-25) |
-| 15.6 | a b c ☑ (live C11-04..C11-06 belum; audit sub-fase, PR, dan merge belum) | ☐ |
-| 15.11 | a–f *(setelah 15.6)* | ☐ |
-| 15.12 | 0, a–h *(setelah 15.11 dan 15.9; BERHENTI tinjauan keamanan)* | ☐ |
+| 15.6 | a b c ☑ (live C11-04..C11-06 belum) | ☑ (PR #45 merged 2026-10-25) |
+| 15.13 | a–d *(fondasi; pertama)* | ☐ |
+| 15.9 | a–e *(setelah 15.13; urutan a, d-MCP, b, c, d-Docker, e)* | ☐ |
+| 15.10 | d, c, a, b-bayangan *(setelah 15.9; e dibatalkan)* | ☐ |
+| 15.11 | a–f *(setelah 15.10)* | ☐ |
+| 15.12 | 0, a–h *(setelah 15.11; BERHENTI tinjauan keamanan)* | ☐ |
 | Rilis 1.4.0 | — | ☐ |
 | 15.7 | a–b | ☐ |
 | 15.8 | a–g | ☐ |

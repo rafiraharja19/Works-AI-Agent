@@ -24,7 +24,7 @@ from typing import Any, Optional
 
 import yaml
 
-from secret_redaction import redact_secrets
+import secret_patterns
 
 SKILL_FILE = "SKILL.md"
 MAX_NAME_CHARS = 64
@@ -182,7 +182,8 @@ def validate_skill_dir(root: Path, expected_name: Optional[str] = None) -> Skill
             text = path.read_bytes().decode("utf-8")
         except UnicodeDecodeError:
             continue  # biner (gambar, dst.): tidak dipindai
-        if redact_secrets(text) != text:
+        # Detektor berbentuk pasti (15.13-c); penyensor prompt ``redact_secrets`` salah menolak ``token = os.environ.get(..)`` dan mati bila sakelarnya dimatikan.
+        if secret_patterns.find_secrets(text, allow_placeholders=True):
             report.errors.append(f"File memuat kredensial: {relative}")
     if report.errors and any("terlalu" in e.lower() for e in report.errors):
         return report  # jangan parse file raksasa

@@ -28,6 +28,7 @@ import zipfile
 from pathlib import Path
 from typing import Any, Optional
 
+import secret_patterns
 import skill_format
 import skills_store
 from store import audit, db
@@ -117,6 +118,10 @@ def _mcp_servers(plugin: str, root: Path, manifest: dict[str, Any], warnings: li
         for name, value in (spec.get("env") or {}).items():
             match = ENV_REF_RE.match(str(value))
             if match and re.match(r"^[A-Za-z_][A-Za-z0-9_]*$", str(name)):
+                reason = secret_patterns.denied_ref_reason(f"env:{match.group(1)}")
+                if reason:
+                    warnings.append(f"{server_id}: the env mapping for {name} was ignored ({reason}).")
+                    continue
                 env_refs[str(name)] = f"env:{match.group(1)}"
             else:
                 warnings.append(f"{server_id}: the literal env value for {name} was ignored (not stored); provide it through an environment variable or a secret.")

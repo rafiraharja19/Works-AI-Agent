@@ -1,8 +1,10 @@
 """Proses latar (15.1-h): run_shell background=true + process_manage, batas 4 proses dan buffer 1 MB, notifikasi, berhenti bersih."""
 
 import os
+import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -130,6 +132,111 @@ class BackgroundTests(BackgroundCase):
         decisions = [row["decision"] for row in audit.recent(10, "run_shell")]
         self.assertIn("executed", decisions)
         self.assertEqual(audit.recent(1, "process_manage")[0]["decision"], "executed")
+
+
+class ArgvModeTests(unittest.TestCase):
+    """15.13-d: program langsung tanpa shell, prompt lewat stdin, batas per jenis, notifikasi tanpa perintah, catatan PID."""
+
+    def setUp(self):
+        db.reset(":memory:")
+        self.addCleanup(db.close)
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.work = Path(self.tmp.name).resolve()
+        patcher = mock.patch.dict(os.environ, {"WORKS_DATA_DIR": str(self.work / "data")})
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.addCleanup(pm.reset)
+
+    def run_argv(self, code: str, *extra: str, **kwargs) -> pm.ProcInfo:
+        info = pm.start("ignored display", self.work, argv=[sys.executable, "-c", code, *extra], **kwargs)
+        self.assertTrue(pm.wait(info, 30))
+        return info
+
+    def test_arguments_are_never_interpreted_by_a_shell(self):
+        hostile = 'a & echo PWNED; $(whoami) | more "quoted" `tick`'
+        info = self.run_argv("import sys;sys.stdout.write(sys.argv[1])", hostile)
+        self.assertEqual(pm.output(info)["output"], hostile)
+        self.assertEqual(info.exit_code, 0)
+
+    def test_prompt_goes_through_stdin_not_arguments(self):
+        prompt = "buat fungsi\nbaris kedua " + "x" * 200_000  # lebih besar dari buffer pipa
+        info = self.run_argv("import sys;d=sys.stdin.read();sys.stdout.write(str(len(d)))", stdin_text=prompt)
+        self.assertEqual(pm.output(info)["output"], str(len(prompt)))
+
+    def test_without_stdin_text_the_child_sees_end_of_input(self):
+        info = self.run_argv("import sys;sys.stdout.write(repr(sys.stdin.read()))")
+        self.assertEqual(pm.output(info)["output"], "''")
+
+    def test_bad_argv_is_rejected(self):
+        for argv in ([], [""], ["x", 1], ["a\x00b"]):
+            with self.subTest(argv=argv), self.assertRaises(ValueError):
+                pm.start("x", self.work, argv=argv)  # type: ignore[arg-type]
+        with self.assertRaises(ValueError):
+            pm.start("x", self.work, argv=[sys.executable], kind="other")
+
+    def test_notification_never_contains_the_command_or_the_prompt(self):
+        info = self.run_argv("print(1)", "--token=sk-secretsecretsecret1234567890", stdin_text="prompt rahasia", label="coding agent", kind="agent")
+        self.assertEqual(info.exit_code, 0)
+        rows = jobs.list_notifications(None, False, 10)
+        self.assertTrue(rows)
+        joined = " ".join(f"{row['title']} {row['body']}" for row in rows)
+        self.assertIn(info.id, joined)
+        self.assertIn("coding agent", joined)
+        for leaked in ("sk-secret", "prompt rahasia", "--token", "print(1)"):
+            self.assertNotIn(leaked, joined)
+
+    def test_shell_label_never_carries_a_leading_assignment_or_secret(self):
+        for command in ("API_KEY=abc123 run.sh", "$env:TOKEN='abc'; tool", "& 'C:\\x\\t.exe' --a", "  "):
+            with self.subTest(command=command):
+                label = pm._label_for(command)
+                self.assertNotIn("abc", label)
+                self.assertRegex(label, r"^[\w.\-]+$")
+
+    def test_argv_label_keeps_a_program_path_with_spaces(self):
+        info = pm.start("x", self.work, argv=[sys.executable, "-c", "print(1)"])
+        pm.wait(info, 30)
+        self.assertEqual(info.label, os.path.basename(sys.executable)[: pm.LABEL_CHARS])
+
+    def test_shell_notification_shows_only_the_program_name(self):
+        info = pm.start(py("print(1)"), self.work)
+        pm.wait(info, 30)
+        body = [row["body"] for row in jobs.list_notifications(None, False, 10)][0]
+        self.assertNotIn("print(1)", body)
+
+    def test_agent_kind_allows_one_at_a_time_and_does_not_use_the_shell_slots(self):
+        first = pm.start("a", self.work, argv=[sys.executable, "-c", "import time;time.sleep(60)"], kind="agent")
+        with self.assertRaises(pm.TooManyProcesses):
+            pm.start("b", self.work, argv=[sys.executable, "-c", "print(1)"], kind="agent")
+        shell = [pm.start("x", self.work, argv=[sys.executable, "-c", "import time;time.sleep(60)"]) for _ in range(pm.MAX_CONCURRENT)]
+        with self.assertRaises(pm.TooManyProcesses):
+            pm.start("y", self.work, argv=[sys.executable, "-c", "print(1)"])
+        pm.stop(first)
+        self.assertEqual(pm.start("c", self.work, argv=[sys.executable, "-c", "print(1)"], kind="agent").kind, "agent")
+        self.assertEqual(len(shell), pm.MAX_CONCURRENT)
+
+    def test_pid_is_recorded_while_running_and_removed_afterwards(self):
+        info = pm.start("a", self.work, argv=[sys.executable, "-c", "import time;time.sleep(60)"])
+        self.assertIn(info.process.pid, [item["pid"] for item in pm._read_pids()])
+        pm.stop(info)
+        self.assertNotIn(info.process.pid, [item["pid"] for item in pm._read_pids()])
+
+    @unittest.skipUnless(sys.platform == "win32", "pembuatan waktu proses hanya dibaca di Windows")
+    def test_reap_kills_a_matching_orphan_but_not_a_recycled_pid(self):
+        orphan = subprocess.Popen([sys.executable, "-c", "import time;time.sleep(60)"], creationflags=subprocess.CREATE_NO_WINDOW)
+        self.addCleanup(lambda: orphan.poll() is None and orphan.kill())
+        recycled = subprocess.Popen([sys.executable, "-c", "import time;time.sleep(60)"], creationflags=subprocess.CREATE_NO_WINDOW)
+        self.addCleanup(lambda: recycled.poll() is None and recycled.kill())
+        pm._write_pids([
+            {"pid": orphan.pid, "started_at": pm._started_at(orphan.pid), "label": "orphan"},
+            {"pid": recycled.pid, "started_at": pm._started_at(recycled.pid) - 3600, "label": "other"},  # PID dipakai ulang proses lain
+            {"pid": 999_999, "started_at": time.time(), "label": "gone"},
+        ])
+        self.assertEqual(pm.reap_orphans(), 1)
+        orphan.wait(10)
+        self.assertIsNotNone(orphan.poll())
+        self.assertIsNone(recycled.poll())
+        self.assertEqual(pm._read_pids(), [])
 
 
 if __name__ == "__main__":

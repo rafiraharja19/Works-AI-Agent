@@ -37,7 +37,7 @@ Dokumen ini menjelaskan arsitektur teknis backend Works (`Backend/ai/`) per kond
 | `pdf_isolation.py`, `pdf_worker.py` | Render PDF di subproses terpisah dengan batas waktu/konkurensi/ukuran (Phase 269) |
 | `table_export.py` | columns+rows → Excel (openpyxl) |
 | `storage_utils.py` | Upload gambar AI, signed URL, path stabil, dan retensi incognito |
-| `retention_sweeper.py` | Retensi otomatis (Phase 270): jeda `ask_user_question` > 7 hari dihapus + percakapan kembali `idle`; `visual_events` > 90 hari dihapus. Idempoten, dijalankan dari lifespan tiap `RETENTION_SWEEP_INTERVAL_HOURS` |
+| `retention_sweeper.py` *(usang: tidak ada di backend SQLite; retensi sekarang di `store/retention.py`)* | Retensi otomatis (Phase 270): jeda `ask_user_question` > 7 hari dihapus + percakapan kembali `idle`; `visual_events` > 90 hari dihapus. Idempoten, dijalankan dari lifespan tiap `RETENTION_SWEEP_INTERVAL_HOURS` |
 | `ai_generated_sweeper.py` | Pembersihan gambar incognito kedaluwarsa dan gambar percakapan terhapus melalui Storage API |
 | `config.py` | Env vars, `CORS_ALLOWED_ORIGINS`, konstanta rate limit |
 
@@ -486,7 +486,7 @@ flowchart LR
     LS -. penyapu + lease .-> SW[chat_files / ai_generated / ai_status / retention]
 ```
 
-Penyapu: tiap putaran meminta lease dulu (satu worker menyapu per interval; RPC gagal = tetap menyapu). `retention_sweeper` menghapus jeda `ask_user_question` > 7 hari (percakapan kembali `idle`) dan `visual_events` > 90 hari.
+*(Usang: era Postgres; `retention_sweeper` tidak ada di backend SQLite, lihat `store/retention.py`.)* Penyapu: tiap putaran meminta lease dulu (satu worker menyapu per interval; RPC gagal = tetap menyapu). `retention_sweeper` menghapus jeda `ask_user_question` > 7 hari (percakapan kembali `idle`) dan `visual_events` > 90 hari.
 
 ```mermaid
 flowchart TD

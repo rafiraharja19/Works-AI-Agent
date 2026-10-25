@@ -123,8 +123,8 @@ class StdioServerTests(McpCase):
         self.assertTrue(untrusted.is_marked(result))
 
     def test_server_environment_is_minimal_and_refs_are_injected(self):
-        self.stdio_server(trust="read", env_refs={"EXTRA_SETTING": "env:WORKS_TEST_SOURCE"})
-        with mock.patch.dict(os.environ, {"GEMINI_API_KEY": "rahasia", "WORKS_API_TOKEN": "token", "WORKS_TEST_SOURCE": "nilai-sumber"}):
+        self.stdio_server(trust="read", env_refs={"EXTRA_SETTING": "env:MCP_TEST_SOURCE"})
+        with mock.patch.dict(os.environ, {"GEMINI_API_KEY": "rahasia", "WORKS_API_TOKEN": "token", "MCP_TEST_SOURCE": "nilai-sumber"}):
             self.assertTrue(self.manager.connect("fixture"))
         results = {name: self.manager.call("fixture", "leak_env", {"name": name})["content"] for name in ("GEMINI_API_KEY", "WORKS_API_TOKEN", "EXTRA_SETTING")}
         self.assertEqual(results, {"GEMINI_API_KEY": "None", "WORKS_API_TOKEN": "None", "EXTRA_SETTING": "nilai-sumber"})

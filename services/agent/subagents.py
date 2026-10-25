@@ -63,7 +63,6 @@ NOT_SELECTABLE: dict[str, str] = {
     "render_*": "Artifact dan diagram hanya untuk model utama.",
     "define_calculation": "Rumus interaktif hanya untuk model utama.",
     "open_file": "Berkas lampiran dibuka oleh model utama.",
-    "personal_reminders": "Pengingat dibuat lewat model utama dengan persetujuan Anda.",
     "propose_skill": "Usulan skill hanya dari model utama.",
     "about_me_update": "Dokumen Tentang pengguna hanya diubah oleh model utama.",
     "todo": "Daftar tugas dan kartu progres hanya untuk model utama.",

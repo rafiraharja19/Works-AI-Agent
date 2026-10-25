@@ -1,12 +1,18 @@
-"""Proses latar untuk ``run_shell background=true`` dan tool ``process_manage`` (Fase 15.1-h).
+"""Proses latar untuk ``run_shell background=true`` dan tool ``process_manage`` (Fase 15.1-h), serta agent eksternal (15.13-d).
 
-Batas PLAN 3.4: maks 4 proses bersamaan, buffer keluaran 1 MB per proses (yang lama dibuang, jumlahnya dihitung di ``dropped``).
-Hanya executor ``host``. Stderr digabung ke stdout. Proses yang selesai sendiri membuat notifikasi (history + desktop);
-``stop_all`` dipanggil saat aplikasi berhenti supaya tidak ada proses yatim.
+Batas PLAN 3.4: maks 4 proses ``shell`` dan 1 proses ``agent`` bersamaan, buffer keluaran 1 MB per proses (yang lama dibuang, jumlahnya
+dihitung di ``dropped``). Hanya executor ``host``. Stderr digabung ke stdout. Proses yang selesai sendiri membuat notifikasi (history + desktop)
+TANPA teks perintah (bisa memuat rahasia atau prompt); ``stop_all`` dipanggil saat aplikasi berhenti supaya tidak ada proses yatim.
+
+Mode ``argv`` menjalankan program langsung tanpa shell (argumen tidak pernah ditafsirkan), dengan prompt lewat stdin. PID + waktu mulai tiap
+proses dicatat di ``background_pids.json`` supaya ``reap_orphans`` bisa membunuh sisa proses setelah backend mati mendadak.
 """
 
 import itertools
+import json
 import logging
+import os
+import re
 import subprocess
 import sys
 import threading
@@ -20,9 +26,12 @@ import executor as executor_module
 logger = logging.getLogger(__name__)
 
 MAX_CONCURRENT = 4
+KIND_LIMITS = {"shell": MAX_CONCURRENT, "agent": 1}
 BUFFER_BYTES = 1024 * 1024
 MAX_WAIT_SECONDS = 60.0
 NOTIFY_CHANNELS = ("history", "desktop")
+PID_FILE = "background_pids.json"
+LABEL_CHARS = 40
 
 _lock = threading.Lock()
 
@@ -98,6 +107,8 @@ class ProcInfo:
     guard: threading.Lock = field(default_factory=threading.Lock)
     job: Any = None
     secret_values: list = field(default_factory=list)  # nilai yang harus disensor dari keluaran
+    kind: str = "shell"
+    label: str = ""  # pengenal singkat untuk notifikasi; bukan perintah lengkap
 
     def view(self) -> dict[str, Any]:
         return {"id": self.id, "command": self.command[:200], "cwd": self.cwd, "status": self.status, "exit_code": self.exit_code, "started_at": self.started_at, "finished_at": self.finished_at}
@@ -112,7 +123,7 @@ def _notify(info: ProcInfo) -> None:
 
     event = "completed" if info.exit_code == 0 else "failed"
     title = f"Background process {'finished' if info.exit_code == 0 else 'failed'}"
-    body = f"{info.id}: {info.command[:120]} (exit {info.exit_code})"
+    body = f"{info.id}: {info.label} (exit {info.exit_code})"  # sengaja tanpa perintah: bisa memuat rahasia atau prompt
     for channel in NOTIFY_CHANNELS:
         try:
             jobs.add_notification(channel, event, title, body)
@@ -143,34 +154,169 @@ def _pump(info: ProcInfo) -> None:
         job, info.job = info.job, None
         info.status = "stopped" if stopped else "exited"
     _close_job(job, terminate=False)  # melepas handle; sisa keturunan ikut berakhir
+    _unregister_pid(info.process.pid)
     info.done.set()
     if not stopped:
         _notify(info)
 
 
-def _running() -> int:
-    return sum(1 for item in _processes.values() if item.status == "running")
+def _running(kind: str = "shell") -> int:
+    return sum(1 for item in _processes.values() if item.status == "running" and item.kind == kind)
 
 
-def start(command: str, cwd: Path, env: Optional[dict[str, str]] = None) -> ProcInfo:
-    """Mulai proses latar. ``TooManyProcesses`` bila sudah 4 berjalan; ``OSError`` bila gagal dimulai."""
+def _label_for(command: str) -> str:
+    """Nama program dari perintah (tanpa argumen): cukup untuk dikenali di notifikasi dan tidak membawa rahasia."""
+    from secret_redaction import redact_secrets
+
+    for token in command.replace("\\", "/").split():
+        token = token.strip("&'\"")
+        if token:
+            name = redact_secrets(token.rsplit("/", 1)[-1])
+            # Hanya nama program; token pertama seperti ``API_KEY=abc`` atau ``$env:X='abc';`` bisa memuat rahasia pendek.
+            return name[:LABEL_CHARS] if re.fullmatch(r"[\w.\-]+", name) else "command"
+    return "command"
+
+
+def _feed_stdin(process: subprocess.Popen, text: str) -> None:
+    try:
+        process.stdin.write(text.encode("utf-8"))  # type: ignore[union-attr]
+    except (OSError, ValueError):
+        pass  # proses sudah berhenti membaca
+    finally:
+        try:
+            process.stdin.close()  # type: ignore[union-attr]
+        except (OSError, ValueError):
+            pass
+
+
+def start(
+    command: str,
+    cwd: Path,
+    env: Optional[dict[str, str]] = None,
+    *,
+    argv: Optional[list[str]] = None,
+    stdin_text: Optional[str] = None,
+    kind: str = "shell",
+    label: Optional[str] = None,
+) -> ProcInfo:
+    """Mulai proses latar. ``TooManyProcesses`` bila batas jenisnya (``KIND_LIMITS``) penuh; ``OSError`` bila gagal dimulai.
+
+    ``argv`` menjalankan program langsung tanpa shell (``command`` hanya label tampilan, tidak pernah dieksekusi). ``stdin_text`` dikirim lewat
+    stdin (prompt tidak masuk argumen proses)."""
+    if kind not in KIND_LIMITS:
+        raise ValueError(f"unknown process kind: {kind}")
+    if argv is not None and (not argv or not all(isinstance(part, str) and part and "\x00" not in part for part in argv)):
+        raise ValueError("argv must be a non-empty list of non-empty strings")
     with _lock:
-        if _running() >= MAX_CONCURRENT:
-            raise TooManyProcesses(f"At most {MAX_CONCURRENT} background processes can run at once. Stop one first.")
-        flags = subprocess.CREATE_NEW_PROCESS_GROUP if sys.platform == "win32" else 0
+        if _running(kind) >= KIND_LIMITS[kind]:
+            raise TooManyProcesses(f"At most {KIND_LIMITS[kind]} background {kind} processes can run at once. Stop one first.")
+        flags = (subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.CREATE_NO_WINDOW) if sys.platform == "win32" else 0
         process = subprocess.Popen(
-            executor_module._shell_argv(command),
+            list(argv) if argv is not None else executor_module._shell_argv(command),
             cwd=str(cwd),
             env=executor_module.minimal_env(env),
-            stdin=subprocess.DEVNULL,
+            stdin=subprocess.PIPE if stdin_text is not None else subprocess.DEVNULL,
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
             creationflags=flags,
         )
-        info = ProcInfo(id=f"p{next(_counter)}", command=command, cwd=str(cwd), process=process, job=_make_job(process), secret_values=list((env or {}).values()))
+        shown = (label or (argv[0].replace("\\", "/").rsplit("/", 1)[-1] if argv is not None else _label_for(command)))[:LABEL_CHARS]  # jalur dengan spasi tetap utuh
+        info = ProcInfo(
+            id=f"p{next(_counter)}", command=shown if argv is not None else command, cwd=str(cwd), process=process, job=_make_job(process),
+            secret_values=list((env or {}).values()), kind=kind, label=shown,
+        )
         _processes[info.id] = info
+        _register_pid(process.pid, info.label)
+    if stdin_text is not None:
+        threading.Thread(target=_feed_stdin, args=(process, stdin_text), name=f"stdin-{info.id}", daemon=True).start()
     threading.Thread(target=_pump, args=(info,), name=f"process-{info.id}", daemon=True).start()
     return info
+
+
+# --- catatan PID dan proses yatim ----------------------------------------------------------------------------------
+
+
+def _pid_path() -> Path:
+    from store import db
+
+    return db.data_dir() / PID_FILE
+
+
+def _started_at(pid: int) -> Optional[float]:
+    """Waktu pembuatan proses (epoch, detik) atau None. Hanya Windows; dipakai untuk memastikan PID belum dipakai ulang proses lain."""
+    if sys.platform != "win32":
+        return None
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+        kernel.OpenProcess.restype = wintypes.HANDLE
+        kernel.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+        kernel.GetProcessTimes.argtypes = [wintypes.HANDLE] + [ctypes.POINTER(wintypes.FILETIME)] * 4
+        kernel.CloseHandle.argtypes = [wintypes.HANDLE]
+        handle = kernel.OpenProcess(0x1000, False, pid)  # PROCESS_QUERY_LIMITED_INFORMATION
+        if not handle:
+            return None
+        try:
+            created, exited, kernel_time, user_time = (wintypes.FILETIME() for _ in range(4))
+            if not kernel.GetProcessTimes(handle, ctypes.byref(created), ctypes.byref(exited), ctypes.byref(kernel_time), ctypes.byref(user_time)):
+                return None
+            return ((created.dwHighDateTime << 32) | created.dwLowDateTime) / 1e7 - 11644473600
+        finally:
+            kernel.CloseHandle(handle)
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _read_pids() -> list[dict[str, Any]]:
+    try:
+        data = json.loads(_pid_path().read_text(encoding="utf-8"))
+        return [item for item in data if isinstance(item, dict) and isinstance(item.get("pid"), int)] if isinstance(data, list) else []
+    except (OSError, ValueError):
+        return []
+
+
+def _write_pids(items: list[dict[str, Any]]) -> None:
+    try:
+        path = _pid_path()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        temporary = path.with_suffix(".tmp")
+        temporary.write_text(json.dumps(items), encoding="utf-8")
+        os.replace(temporary, path)
+    except OSError as exc:
+        logger.warning("catatan PID proses latar gagal ditulis: %s", type(exc).__name__)
+
+
+def _register_pid(pid: int, label: str) -> None:
+    items = [item for item in _read_pids() if item["pid"] != pid]
+    items.append({"pid": pid, "started_at": _started_at(pid) or time.time(), "label": label})
+    _write_pids(items)
+
+
+def _unregister_pid(pid: int) -> None:
+    with _lock:
+        items = _read_pids()
+        remaining = [item for item in items if item["pid"] != pid]
+        if len(remaining) != len(items):
+            _write_pids(remaining)
+
+
+def reap_orphans() -> int:
+    """Saat backend start: bunuh proses latar dari proses backend sebelumnya yang masih hidup. PID hanya dibunuh bila waktu pembuatannya
+    cocok dengan catatan (PID bisa dipakai ulang oleh proses lain). Mengembalikan jumlah yang dibunuh."""
+    killed = 0
+    for item in _read_pids():
+        created = _started_at(item["pid"])
+        if created is not None and abs(created - float(item.get("started_at", 0))) < 2.0:
+            try:
+                subprocess.run(["taskkill", "/PID", str(item["pid"]), "/T", "/F"], capture_output=True, timeout=15, creationflags=subprocess.CREATE_NO_WINDOW)  # type: ignore[attr-defined]
+                killed += 1
+            except (OSError, subprocess.SubprocessError):
+                pass
+    if _pid_path().exists():
+        _write_pids([])
+    return killed
 
 
 def get(process_id: str) -> Optional[ProcInfo]:
