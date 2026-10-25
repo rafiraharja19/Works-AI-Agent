@@ -254,3 +254,33 @@ export const approvalsApi = {
   removeRule: (id: number) => apiJson(`/api/approval-rules/${id}`, { method: "DELETE" }),
   clearSession: () => apiJson<{ cleared: number }>("/api/approval-session", { method: "DELETE" }),
 };
+
+// --- pemakaian (15.3-f) ---------------------------------------------------------------------------------------------------
+
+export type UsageRow = {
+  day: string;
+  provider_id: string;
+  model_id: string;
+  requests: number;
+  input_tokens: number;
+  output_tokens: number;
+  cached_tokens: number;
+  cache_write_tokens: number;
+  /** null = model belum punya harga (biaya tidak diketahui, bukan nol). */
+  cost_usd: number | null;
+  priced: boolean;
+  cache_hit_ratio: number;
+};
+
+export type UsageSnapshot = {
+  days: number;
+  from: string;
+  to: string;
+  rows: UsageRow[];
+  totals: { requests: number; input_tokens: number; output_tokens: number; cached_tokens: number; cache_write_tokens: number; cost_usd: number; cost_complete: boolean; cache_hit_ratio: number };
+  learning: { day: string; used: number; limit: number };
+};
+
+export const usageApi = {
+  get: (days: number) => apiJson<UsageSnapshot>(`/api/usage?days=${days}`),
+};

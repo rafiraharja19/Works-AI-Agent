@@ -19,6 +19,7 @@ Semua endpoint di bawah memakai `Authorization: Bearer <WORKS_API_TOKEN>` (token
 | `POST /api/export/document` | Bearer | Markdown → PDF/DOCX (tanpa HTML mentah/gambar jarak jauh); PDF dirender di subproses | 401, 413 (konten terlalu panjang untuk PDF; DOCX masih boleh), 422 (body tidak valid), 502 (konversi gagal), 503 (+`Retry-After: 5`; slot PDF penuh), 504 (render PDF melewati batas waktu) |
 | `POST /api/export/table` | Bearer | Tabel → XLSX | 401, 422 (body tidak valid), 502 |
 | `GET /api/tasks` | Bearer | Daftar tugas agent terbaru (`?conversation_id=`, `?limit=`) | 401 |
+| `GET /api/usage` | Bearer | Query `days` (1-90, bawaan 7): pemakaian per hari (UTC), provider, dan model dari `model_usage`: `requests`, `input_tokens`, `output_tokens`, `cached_tokens`, `cache_write_tokens`, `cost_usd` (`null` + `priced:false` bila model belum punya harga), `cache_hit_ratio`; `totals` (jumlah persis baris, `cost_complete`) dan `learning` (`used`/`limit` jatah panggilan pembelajaran latar hari ini) untuk pane Settings > Usage (15.3-f) | 401, 422 |
 | `GET /api/tasks/{task_id}` | Bearer | Status satu tugas (`running`/`completed`/`failed`/`cancelled`/`interrupted`/`budget_exceeded`) | 401, 404 |
 | `GET /api/tasks/{task_id}/events` | Bearer | Ikuti event tugas (SSE, tiap frame membawa `id:`); sambung ulang dengan header `Last-Event-ID` atau `?after=` | 401, 404 |
 | `POST /api/tasks/{task_id}/stop` | Bearer | Hentikan tugas yang berjalan | 401, 404, 409 (sudah selesai) |

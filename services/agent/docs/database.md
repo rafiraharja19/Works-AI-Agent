@@ -35,6 +35,7 @@ Tidak ada Supabase, RLS, atau `user_id`: aplikasi dipakai satu orang. Dokumen da
 | `store/migrations/0023_compact_upto.sql` | Fase 15.3-c: `conversations.compact_upto` (pesan sampai batas ini tercakup ringkasan hasil `/compact` dan tidak dikirim sebagai riwayat) |
 | `store/migrations/0024_model_override.sql` | Fase 15.3-d: `conversations.model_override` (model pilihan `/model` untuk satu percakapan; NULL = otomatis) |
 | `store/migrations/0025_key_pool.sql` | Fase 15.3-e: `providers.extra_key_refs` (kunci tambahan, JSON) dan tabel `provider_key_state` (kunci yang dinonaktifkan 401/402: hanya referensi + alasan) |
+| `store/migrations/0026_model_usage.sql` | Fase 15.3-f: `model_usage` (pemakaian per hari, provider, model: permintaan, token, cache, biaya daftar-harga, token tanpa harga) dan `learning_usage` (jatah panggilan pembelajaran latar per hari); dipangkas retensi seperti `provider_usage` |
 | `store/migrations/0020_checkpoints.sql` | Fase 15.1-d: `checkpoints` (salinan berkas sebelum diubah agent: path, `existed`, `blob_hash`, ukuran, percakapan dan tugas asal; blob di `files/checkpoints/`) |
 | `store/migrations/0019_mcp_oauth.sql` | Fase 12 (D10): kolom `mcp_servers.auth` (`none` atau `oauth`) |
 | `store/migrations/0018_fork_origin.sql` | Fase 12 (D2): kolom `conversations.forked_from_id` dan `forked_from_title` (asal percakapan hasil fork) |

@@ -266,7 +266,31 @@ def _reserve_request(provider_id: str, limit: Optional[int]) -> None:
         )
 
 
-def _record_tokens(provider_id: str, raw: Any) -> None:
+def _count_model_request(provider_id: str, model_id: str) -> None:
+    db.execute(
+        "INSERT INTO model_usage (day, provider_id, model_id, requests) VALUES (?, ?, ?, 1) "
+        "ON CONFLICT (day, provider_id, model_id) DO UPDATE SET requests = requests + 1",
+        (today(), provider_id, model_id),
+    )
+
+
+def _record_model_tokens(provider_id: str, model_id: str, input_tokens: int, output_tokens: int, cached: int, written: int) -> None:
+    """Token + biaya per model. Biaya memakai harga saat ini; tanpa harga lengkap, token dicatat di ``unpriced_tokens`` (bukan biaya nol)."""
+    price = db.row("SELECT input_usd_per_mtok, output_usd_per_mtok FROM provider_models WHERE model_id = ?", (model_id,))
+    priced = price is not None and price["input_usd_per_mtok"] is not None and price["output_usd_per_mtok"] is not None
+    cost = (input_tokens * price["input_usd_per_mtok"] + output_tokens * price["output_usd_per_mtok"]) / 1_000_000 if priced else 0.0
+    unpriced = 0 if priced else input_tokens + output_tokens
+    db.execute(
+        "INSERT INTO model_usage (day, provider_id, model_id, input_tokens, output_tokens, cached_tokens, cache_write_tokens, cost_usd, unpriced_tokens) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (day, provider_id, model_id) DO UPDATE SET "
+        "input_tokens = input_tokens + excluded.input_tokens, output_tokens = output_tokens + excluded.output_tokens, "
+        "cached_tokens = cached_tokens + excluded.cached_tokens, cache_write_tokens = cache_write_tokens + excluded.cache_write_tokens, "
+        "cost_usd = cost_usd + excluded.cost_usd, unpriced_tokens = unpriced_tokens + excluded.unpriced_tokens",
+        (today(), provider_id, model_id, input_tokens, output_tokens, cached, written, cost, unpriced),
+    )
+
+
+def _record_tokens(provider_id: str, raw: Any, model_id: Optional[str] = None) -> None:
     usage = getattr(raw, "usage_metadata", None)
     if usage is None:
         return
@@ -288,6 +312,14 @@ def _record_tokens(provider_id: str, raw: Any) -> None:
             today(),
         ),
     )
+    if model_id:
+        _record_model_tokens(
+            provider_id, model_id,
+            input_tokens if isinstance(input_tokens, int) else 0,
+            output_tokens if isinstance(output_tokens, int) else 0,
+            cached if isinstance(cached, int) and not isinstance(cached, bool) else 0,
+            written if isinstance(written, int) and not isinstance(written, bool) else 0,
+        )
 
 
 class QuotaGuardedAdapter(ProviderAdapter):
@@ -301,6 +333,7 @@ class QuotaGuardedAdapter(ProviderAdapter):
 
     def _prepare(self, request: TurnRequest) -> TurnRequest:
         _reserve_request(self.provider_id, self._limit)
+        _count_model_request(self.provider_id, request.model)
         row = db.row("SELECT remote_name FROM provider_models WHERE model_id = ?", (request.model,))
         if row is None or row["remote_name"] == request.model:
             return request
@@ -308,7 +341,7 @@ class QuotaGuardedAdapter(ProviderAdapter):
 
     def stream(self, request: TurnRequest) -> Iterator[Delta]:
         for delta in self.inner.stream(self._prepare(request)):
-            _record_tokens(self.provider_id, delta.raw)
+            _record_tokens(self.provider_id, delta.raw, request.model)
             yield delta
 
     def embed(self, model: str, texts: list[str], dimensions: int) -> list[list[float]]:
@@ -317,7 +350,7 @@ class QuotaGuardedAdapter(ProviderAdapter):
 
     def generate(self, request: TurnRequest) -> GenerateResult:
         result = self.inner.generate(self._prepare(request))
-        _record_tokens(self.provider_id, result.raw)
+        _record_tokens(self.provider_id, result.raw, request.model)
         return result
 
 

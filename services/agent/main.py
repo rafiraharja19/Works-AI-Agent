@@ -63,6 +63,7 @@ from routers.inbox import router as inbox_router
 from routers.approvals import router as approvals_router
 from routers.checkpoints import router as checkpoints_router
 from routers.shell_output import router as shell_output_router
+from routers.usage import router as usage_router
 from routers.retention import router as retention_router
 from routers.supervisor import prune_tool_versions, router as supervisor_router, start_worker as start_supervisor_worker, stop_worker as stop_supervisor_worker
 from routers.backups import router as backups_router
@@ -271,6 +272,7 @@ app.include_router(supervisor_router)
 app.include_router(retention_router)
 app.include_router(checkpoints_router)
 app.include_router(shell_output_router)
+app.include_router(usage_router)
 app.include_router(approvals_router)
 app.include_router(inbox_router)
 app.include_router(telegram_router)
