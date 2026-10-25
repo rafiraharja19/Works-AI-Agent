@@ -11,6 +11,7 @@ from typing import Optional
 
 import agent_memory
 import personal
+import project_instructions
 import mcp_manager
 import subagents
 import skills_store
@@ -35,6 +36,7 @@ class Capabilities:
     skills_block: str = ""
     memory_block: str = ""  # memori relevan yang disisipkan otomatis (Fase 6 sisa)
     personal_block: str = ""  # About me + Persona (15.4-e)
+    project_block: str = ""  # AGENTS.md / CLAUDE.md dari folder yang dinyalakan (15.4-f)
 
     def tools(self) -> list[Tool]:
         """Tool tambahan menurut urutan tetap."""
@@ -69,4 +71,5 @@ def gather(message: str = "", enabled: bool = True) -> Capabilities:
         skills_block=skills_store.prompt_block(message, embedder=_skill_embedder) if skill_tools else "",
         memory_block=agent_memory.recall_block(message) if message else "",
         personal_block=personal.prompt_block(),
+        project_block=project_instructions.prompt_block(),
     )

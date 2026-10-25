@@ -15,7 +15,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 import mcp_manager
 import mcp_oauth
-from store import audit
+from store import audit, db
 from store import mcp as mcp_store
 
 router = APIRouter()
@@ -62,6 +62,7 @@ async def remove_folder(path: str = Query(min_length=1)) -> dict:
     removed = await asyncio.to_thread(audit.remove_folder, path)
     if not removed:
         raise api_error(404, "folder_not_found", "That folder is not on the allowed list.")
+    await asyncio.to_thread(db.execute, "DELETE FROM instruction_folders WHERE path = ?", (audit.normalize(path),))  # instruksi proyek ikut mati (15.4-f)
     await asyncio.to_thread(audit.record, "allowed_folders", "admin", "denied", summary="cabut izin folder", detail={"path": path}, actor="user")
     return {"removed": True}
 

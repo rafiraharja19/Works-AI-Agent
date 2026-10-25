@@ -333,3 +333,13 @@ export const personalApi = {
   history: async (key: PersonalKey) => (await apiJson<{ versions: PersonalVersion[] }>(`/api/personal/${key}/history`)).versions,
   revert: (key: PersonalKey, versionId: number) => apiJson<PersonalDocument>(`/api/personal/${key}/revert`, { method: "POST", json: { version_id: versionId } }),
 };
+
+// --- instruksi proyek (15.4-f) ------------------------------------------------------------------------------------------------
+
+export type InstructionFile = { name: string; status: "ok" | "injection" | "too_large" | "unreadable"; chars: number; truncated: boolean; line: number | null };
+export type InstructionFolder = { path: string; access: "read" | "readwrite"; enabled: boolean; files: InstructionFile[] };
+
+export const projectInstructionsApi = {
+  get: () => apiJson<{ folders: InstructionFolder[]; max_folders: number }>("/api/project-instructions"),
+  set: (path: string, enabled: boolean) => apiJson<{ folder: InstructionFolder }>("/api/project-instructions", { method: "PUT", json: { path, enabled } }),
+};

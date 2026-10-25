@@ -100,6 +100,8 @@ Semua endpoint di bawah memakai `Authorization: Bearer <WORKS_API_TOKEN>` (token
 | `PUT /api/personal/{key}` | Bearer | Body `{content}` (`key` = `about_me`/`persona`; batas 2000/1500 karakter, rahasia disamarkan); tanpa perubahan = tanpa versi baru; dicatat di audit | 404, 422 |
 | `GET /api/personal/{key}/history` | Bearer | `?limit=` (1-50): versi terbaru dulu dengan `changed_by`, `changed_at`, dan `diff` terhadap versi sebelumnya | 422 |
 | `POST /api/personal/{key}/revert` | Bearer | Body `{version_id}`: isi dikembalikan ke versi itu sebagai versi baru atas nama pengguna | 404, 422 |
+| `GET /api/project-instructions` | Bearer | Instruksi proyek (15.4-f): tiap folder diizinkan dengan `enabled` dan berkas `AGENTS.md`/`CLAUDE.md` di akarnya (`name`, `status` ok/injection/too_large/unreadable, `line`, tanpa isi) plus `max_folders` | 401 |
+| `PUT /api/project-instructions` | Bearer | Body `{path, enabled}`: nyalakan/matikan instruksi folder itu di prompt (mati bawaan, maks 3); dicatat di audit | 404, 409, 422 |
 | `GET /api/approval-policy` | Bearer | Kebijakan persetujuan: `settings` (`timeout_minutes`, bawaan 10; `smart_approval`, bawaan false), `rules` (aturan regex izinkan/tolak), `blocklist` (blocklist keras, hanya-baca), `session_allowances` (jumlah izin sesi aktif) | 401 |
 | `PUT /api/approval-policy/settings` | Bearer | Ubah `timeout_minutes` (1-1440) dan/atau `smart_approval` (bool, mati bawaan): kartu persetujuan yang dijawab lebih lambat ditolak; dicatat di audit | 422 |
 | `POST /api/approval-rules` | Bearer | Body `{action: allow/deny, tool: run_shell/file/mcp_call, pattern (regex, maks 300), note?}`; regex salah -> 400; mengembalikan `{rule}` (201); dicatat di audit | 400, 422 |

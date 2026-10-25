@@ -152,6 +152,8 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 | `routers/curator.py` | `/api/curator*`: ringkasan, sakelar, jalankan sekarang, pulihkan run, antrean gabung duplikat (15.4-c) | [api-endpoints.md](api-endpoints.md) |
 | `personal.py` | Dokumen pribadi (15.4-e): About me (boleh diubah agent lewat `about_me_update`, terbatas dan dipindai injeksi) dan Persona (hanya pengguna), versi + selisih, kembalikan versi, `prompt_block()` | [memory.md](memory.md) |
 | `routers/personal.py` | `/api/personal*`: baca, simpan, riwayat dengan selisih, kembalikan versi (15.4-e) | [api-endpoints.md](api-endpoints.md) |
+| `project_instructions.py` | `AGENTS.md`/`CLAUDE.md` dari folder diizinkan (15.4-f): opt-in per folder, dipindai `injection_scan` setiap dibaca (injeksi = ditolak), disamarkan, dipotong, `prompt_block()` | [memory.md](memory.md) |
+| `routers/project_instructions.py` | `/api/project-instructions`: daftar folder + status berkas, nyalakan/matikan (15.4-f) | [api-endpoints.md](api-endpoints.md) |
 | `routers/usage.py` | `GET /api/usage`: pemakaian per hari dan model untuk pane Usage (15.3-f) | [api-endpoints.md](api-endpoints.md) |
 | `resume_guard.py` | Validasi state jeda sebelum dilanjutkan | [conversation.md](conversation.md) |
 | `ask_user_args.py` | Sanitasi argumen tool `ask_user_question` | [conversation.md](conversation.md) |
