@@ -36,7 +36,7 @@ class FindSecretsTests(unittest.TestCase):
         self.assertEqual(secret_patterns.find_secrets(text, allow_placeholders=True), [])
 
     def test_a_real_key_is_rejected_even_when_placeholders_are_allowed(self):
-        self.assertEqual(len(secret_patterns.find_secrets('api_key = "sk_live_4eC39HqLyjWDarjtT1zdp7dc"', allow_placeholders=True)), 1)
+        self.assertEqual(len(secret_patterns.find_secrets('api_key = "k3J9x2Qm7Lp4Vt8Rw1Zc"', allow_placeholders=True)), 1)
         self.assertEqual(len(secret_patterns.find_secrets("ghp_" + "a" * 36, allow_placeholders=True)), 1)
 
     def test_unquoted_yaml_values_are_found_for_skill_import_only(self):
@@ -58,6 +58,12 @@ class FindSecretsTests(unittest.TestCase):
 class DeniedRefTests(unittest.TestCase):
     def test_application_secrets_are_denied_for_env_and_secret_refs(self):
         for ref in ("env:GEMINI_API_KEY", "env:gemini_api_key", "env:CLAUDE_CODE_OAUTH_TOKEN", "env:TELEGRAM_BOT_TOKEN", "env:WORKS_ANYTHING", "secret:claude_code_oauth_token", "secret:gemini_api_key", "env:ANTHROPIC_API_KEY"):
+            with self.subTest(ref=ref):
+                self.assertIsNotNone(secret_patterns.denied_ref_reason(ref))
+
+    def test_whitespace_and_case_tricks_do_not_bypass_the_denylist(self):
+        # resolve_env memangkas spasi dan mengecilkan huruf sebelum mencari rahasia GUI, jadi ref seperti ini tetap membaca kunci aplikasi.
+        for ref in ("env: GEMINI_API_KEY", "env:gemini_api_key ", "env:\tClaude_Code_OAuth_Token", "secret: telegram_bot_token", "env: works_x"):
             with self.subTest(ref=ref):
                 self.assertIsNotNone(secret_patterns.denied_ref_reason(ref))
 

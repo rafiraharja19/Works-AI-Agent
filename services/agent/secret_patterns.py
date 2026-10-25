@@ -76,9 +76,9 @@ def denied_ref_reason(ref: object) -> Optional[str]:
     """Alasan penolakan bila ``ref`` (``env:NAMA`` / ``secret:nama``) menunjuk rahasia Works; None bila boleh."""
     text = str(ref or "")
     if text.startswith("env:"):
-        name = text[4:]
+        name = text[4:].strip()  # ``secret_store.resolve_env`` memangkas spasi lalu mencari rahasia GUI; tanpa ini ``env: GEMINI_API_KEY`` lolos
     elif text.startswith("secret:"):
-        name = text[7:]
+        name = text[7:].strip()
     else:
         return None
     upper = name.upper()

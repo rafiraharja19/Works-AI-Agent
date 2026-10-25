@@ -12,6 +12,7 @@ import itertools
 import json
 import logging
 import os
+import re
 import subprocess
 import sys
 import threading
@@ -170,7 +171,9 @@ def _label_for(command: str) -> str:
     for token in command.replace("\\", "/").split():
         token = token.strip("&'\"")
         if token:
-            return redact_secrets(token.rsplit("/", 1)[-1])[:LABEL_CHARS] or "command"
+            name = redact_secrets(token.rsplit("/", 1)[-1])
+            # Hanya nama program; token pertama seperti ``API_KEY=abc`` atau ``$env:X='abc';`` bisa memuat rahasia pendek.
+            return name[:LABEL_CHARS] if re.fullmatch(r"[\w.\-]+", name) else "command"
     return "command"
 
 

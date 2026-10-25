@@ -186,6 +186,13 @@ class ArgvModeTests(unittest.TestCase):
         for leaked in ("sk-secret", "prompt rahasia", "--token", "print(1)"):
             self.assertNotIn(leaked, joined)
 
+    def test_shell_label_never_carries_a_leading_assignment_or_secret(self):
+        for command in ("API_KEY=abc123 run.sh", "$env:TOKEN='abc'; tool", "& 'C:\\x\\t.exe' --a", "  "):
+            with self.subTest(command=command):
+                label = pm._label_for(command)
+                self.assertNotIn("abc", label)
+                self.assertRegex(label, r"^[\w.\-]+$")
+
     def test_argv_label_keeps_a_program_path_with_spaces(self):
         info = pm.start("x", self.work, argv=[sys.executable, "-c", "print(1)"])
         pm.wait(info, 30)
