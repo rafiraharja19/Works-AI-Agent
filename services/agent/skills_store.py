@@ -63,9 +63,26 @@ def _rmtree(path: Path) -> None:
         shutil.rmtree(path, onerror=onerror)
 
 
+def find_links(root: Path) -> list[str]:
+    """Jalur relatif symlink/junction di bawah ``root`` (``.git`` diabaikan). Tautan tidak diikuti dan tidak dimasuki."""
+    found: list[str] = []
+    for current, dirs, names in os.walk(root, followlinks=False):
+        kept = []
+        for entry in dirs:
+            path = Path(current) / entry
+            if path.is_symlink() or (hasattr(os.path, "isjunction") and os.path.isjunction(path)):
+                found.append(path.relative_to(root).as_posix())
+            elif entry != ".git":
+                kept.append(entry)
+        dirs[:] = kept
+        found += [(Path(current) / name).relative_to(root).as_posix() for name in names if (Path(current) / name).is_symlink()]
+    return sorted(found)
+
+
 def _copy_tree(src: Path, dst: Path) -> None:
     _rmtree(dst)
-    shutil.copytree(src, dst, symlinks=False, ignore=shutil.ignore_patterns(".git"))
+    # symlinks=True: tautan disalin sebagai tautan (bukan isi targetnya), sehingga validator melihat dan menolaknya; ``find_links`` memeriksa lebih dulu.
+    shutil.copytree(src, dst, symlinks=True, ignore=shutil.ignore_patterns(".git"))
 
 
 # --- diff ----------------------------------------------------------------------------------------------------------
@@ -156,6 +173,9 @@ def clone_git(url: str, dest: Path, subdir: Optional[str] = None, runner: GitRun
     """Clone dangkal ``https://`` dan kembalikan (folder dasar/subdir, commit); pemanggil yang menafsirkan isinya."""
     if not re.match(r"^https://[^\s/]+/\S+$", url or ""):
         raise SkillError("Only https:// git URLs are supported.")
+    authority = url.split("/", 3)[2]
+    if "@" in authority:  # ``https://user:token@host/...``: URL disimpan di katalog, asal skill, dan audit; kredensial tidak boleh ikut
+        raise SkillError("Do not put credentials in the repository URL.")
     checkout = dest / "repo"
     result = runner(
         ["git", "-c", "core.hooksPath=NUL" if os.name == "nt" else "core.hooksPath=/dev/null", "-c", "protocol.allow=never", "-c", "protocol.https.allow=always",
@@ -200,6 +220,9 @@ def stage(src: Path, *, source: str, origin: Optional[str] = None, proposed_by: 
         name = _declared_name(src)
     except SkillError as exc:
         return {"ok": False, "report": {"errors": [str(exc)]}}
+    links = find_links(src)
+    if links:  # sebelum menyalin: menyalin bisa mengikuti tautan ke berkas di luar sumber
+        return {"ok": False, "report": {"errors": ["link_not_allowed: symlinks and junctions are not allowed: " + ", ".join(links[:3])]}}
     target = staging_dir() / name
     _copy_tree(src, target)
     report = skill_format.validate_skill_dir(target)  # nama folder staging = name, jadi aturan "sama dengan folder" tetap diuji

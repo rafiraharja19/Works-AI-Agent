@@ -21,6 +21,7 @@ from typing import Any, Iterable, Optional
 
 MAX_FILE_BYTES = 512 * 1024
 MAX_FINDINGS = 60
+MAX_LINE_CHARS = 20_000
 SCRIPT_EXTS = {
     ".py": "python", ".sh": "bash", ".bash": "bash", ".zsh": "bash", ".ps1": "powershell", ".psm1": "powershell",
     ".js": "node", ".mjs": "node", ".cjs": "node", ".ts": "node", ".bat": "cmd", ".cmd": "cmd", ".rb": "ruby", ".pl": "perl", ".php": "php",
@@ -178,6 +179,9 @@ def scan_tree(root: Path, requested_tools: Iterable[str] = ()) -> dict[str, Any]
             for category, line in python_found:
                 add(category, relative, line)
         for number, line in enumerate(lines, start=1):
+            if len(line) > MAX_LINE_CHARS:  # mis. JS yang diminifikasi: batasi kerja regex dan tandai bahwa sisanya tidak diperiksa
+                add("unscanned", relative, number)
+                line = line[:MAX_LINE_CHARS]
             stripped = line.strip()
             if not stripped or stripped.startswith(("#", "//")) and not stripped.startswith("#!"):
                 continue

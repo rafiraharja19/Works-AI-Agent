@@ -232,6 +232,27 @@ class NetworkAndImageTests(Case):
         with self.assertRaises(ss.SkillError):
             skill_sandbox.run_script("converter", "scripts/net.sh")
 
+    def test_hosts_the_proxy_cannot_serve_are_dropped_one_by_one_not_fatal(self):
+        self.install(files={"scripts/net.sh": "curl https://api.example.com/x\n"})
+        item = self.catalog_item(status="approved")
+        db.execute("UPDATE catalog_items SET api_hosts = ? WHERE id = ?", ('["api.example.com", "localhost", "10.0.0.1", "box.local", "API.EXAMPLE.COM"]', item["id"]))
+        factory, created = self.fake_network()
+        result = skill_sandbox.run_script("converter", "scripts/net.sh", network_factory=factory)
+        self.assertEqual((created, result["network"], result.get("error")), ([["api.example.com"]], ["api.example.com"], None))
+        db.execute("UPDATE catalog_items SET api_hosts = ? WHERE id = ?", ('["localhost", "10.0.0.1"]', item["id"]))
+        created.clear()
+        skill_sandbox.run_script("converter", "scripts/net.sh", network_factory=factory)
+        self.assertEqual(created, [])  # tidak ada host sah: tanpa jaringan sama sekali
+
+    def test_a_link_planted_in_the_skill_folder_after_approval_stops_the_run(self):
+        self.install()
+        (ss.skills_dir() / "converter" / "planted").mkdir()
+        real = os.path.isjunction if hasattr(os.path, "isjunction") else (lambda p: False)
+        with mock.patch.object(os.path, "isjunction", side_effect=lambda p: Path(p).name == "planted" or real(p)):
+            result = skill_sandbox.run_script("converter", "scripts/convert.py")
+        self.assertEqual(result["error"], "tampered")
+        self.assertEqual(self.runner.calls, [])
+
     def test_an_approved_item_can_choose_another_allowed_image(self):
         self.install()
         self.catalog_item(image="node:22-slim")

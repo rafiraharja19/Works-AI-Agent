@@ -148,6 +148,84 @@ class ScanTests(Case):
         self.assertEqual(audit.recent(1, "catalog_import")[0]["decision"], "executed")
 
 
+class HardeningTests(Case):
+    """Temuan audit 15.9: id mentah dari URL, symlink di repo, dan kredensial di URL."""
+
+    def linked(self, name="linked"):
+        """Anggap folder bernama ``name`` sebagai junction (symlink tidak selalu boleh dibuat di Windows biasa)."""
+        real = os.path.isjunction if hasattr(os.path, "isjunction") else (lambda p: False)
+        return mock.patch.object(os.path, "isjunction", side_effect=lambda p: Path(p).name == name or real(p))
+
+    def test_an_id_that_is_not_a_uuid_never_reaches_the_disk(self):
+        keep = self.root / "data" / "keep.txt"
+        keep.parent.mkdir(parents=True, exist_ok=True)
+        keep.write_text("precious", encoding="utf-8")
+        (self.root / "data" / "catalog-cache").mkdir()
+        for bad in ("..", "../..", "a/b", "", "x"):
+            with self.subTest(item=bad):
+                with self.assertRaises(catalog_import.CatalogNotFound):
+                    catalog_import.cache_dir(bad)
+                self.assertFalse(catalog_import.remove(bad))
+        self.assertTrue(keep.is_file())
+        for call in (lambda: catalog_router.delete_catalog_item(".."), lambda: catalog_router.approve_catalog_item(".."), lambda: catalog_router.reject_catalog_item("..")):
+            with self.assertRaises(HTTPException) as caught:
+                run(call())
+            self.assertEqual(caught.exception.status_code, 404)
+        self.assertTrue(keep.is_file())
+
+    def test_links_are_found_without_following_them(self):
+        folder = self.add("skills/alpha")
+        (folder / "linked").mkdir()
+        (folder / "linked" / "inner.txt").write_text("x", encoding="utf-8")
+        self.assertEqual(ss.find_links(folder), [])
+        with self.linked():
+            self.assertEqual(ss.find_links(folder), ["linked"])
+
+    def test_a_skill_with_a_link_is_skipped_not_copied(self):
+        folder = self.add("skills/alpha")
+        (folder / "linked").mkdir()
+        self.add("skills/beta")
+        with self.linked():
+            result = self.scan()
+        self.assertEqual([item["name"] for item in result["queued"]], ["beta"])
+        self.assertEqual([(e["path"], e["code"]) for e in result["skipped"]], [("skills/alpha", "link_not_allowed")])
+
+    def test_stage_refuses_a_source_with_links_before_copying_anything(self):
+        folder = self.add("direct")
+        (folder / "linked").mkdir()
+        with self.linked():
+            staged = ss.stage(folder, source="folder", origin=str(folder))
+        self.assertFalse(staged["ok"])
+        self.assertTrue(staged["report"]["errors"][0].startswith("link_not_allowed"))
+        self.assertFalse((ss.staging_dir() / "direct").exists())
+
+    @unittest.skipUnless(hasattr(os, "symlink"), "no symlinks")
+    def test_a_real_symlink_to_a_host_file_is_not_followed(self):
+        secret = self.root / "host-secret.txt"
+        secret.write_text("TOP SECRET CONTENT", encoding="utf-8")
+        folder = self.add("skills/alpha")
+        try:
+            os.symlink(secret, folder / "notes.txt")
+        except (OSError, NotImplementedError):
+            self.skipTest("symlinks not permitted")
+        result = self.scan()
+        self.assertEqual(result["queued"], [])
+        self.assertEqual(result["skipped"][0]["code"], "link_not_allowed")
+        self.assertNotIn("TOP SECRET", "".join(p.read_text(errors="ignore") for p in (self.root / "data").rglob("*") if p.is_file()))
+
+    def test_credentials_in_the_repository_url_are_refused_everywhere(self):
+        self.add("a")
+        for url in ("https://user:ghp_secret@github.com/acme/skills", "https://token@github.com/acme/skills"):
+            with self.subTest(url=url), self.assertRaises(ss.SkillError) as caught:
+                self.scan(url=url)
+            self.assertIn("credentials", str(caught.exception))
+            self.assertNotIn("ghp_secret", str(caught.exception))
+        with self.assertRaises(ss.SkillError):
+            ss.install("git", "https://user:tok@github.com/acme/skills", git_runner=self.git)
+        self.assertEqual(self.git.calls, [])
+        self.assertEqual(catalog.list_items(), [])
+
+
 class ApproveTests(Case):
     def queue(self, relative="skills/beta", **kwargs):
         self.add(relative, **kwargs)

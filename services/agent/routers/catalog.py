@@ -62,9 +62,10 @@ async def approve_catalog_item(item_id: str) -> dict:
     """Pasang tepat salinan yang dinilai dan tandai disetujui (hanya skill)."""
     try:
         return catalog_import.summary(await asyncio.to_thread(catalog_import.approve, item_id))
+    except catalog_import.CatalogNotFound:
+        raise api_error(404, "catalog_item_not_found", "Catalog item not found.") from None
     except catalog_import.CatalogError as exc:
-        status = 404 if "no such" in str(exc) else 409
-        raise HTTPException(status_code=status, detail=str(exc)) from None
+        raise HTTPException(status_code=409, detail=str(exc)) from None
     except skills_store.SkillError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from None
 
@@ -73,8 +74,10 @@ async def approve_catalog_item(item_id: str) -> dict:
 async def reject_catalog_item(item_id: str) -> dict:
     try:
         return catalog_import.summary(await asyncio.to_thread(catalog_import.reject, item_id))
+    except catalog_import.CatalogNotFound:
+        raise api_error(404, "catalog_item_not_found", "Catalog item not found.") from None
     except catalog_import.CatalogError as exc:
-        raise HTTPException(status_code=404 if "no such" in str(exc) else 409, detail=str(exc)) from None
+        raise HTTPException(status_code=409, detail=str(exc)) from None
 
 
 @router.put("/api/catalog/{item_id}/image")

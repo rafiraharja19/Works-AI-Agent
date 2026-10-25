@@ -9,6 +9,7 @@ analisis statis, validasi, dan keputusan pemilik yang melihat risikonya. Kuota s
 
 from __future__ import annotations
 
+import re
 import tempfile
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -30,11 +31,21 @@ class CatalogError(ValueError):
     """Operasi katalog ditolak (kuota, status, integritas)."""
 
 
+class CatalogNotFound(CatalogError):
+    """Item katalog tidak ada (router memetakannya ke 404)."""
+
+
+_ITEM_ID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
+
+
 def cache_root() -> Path:
     return db.data_dir() / "catalog-cache"
 
 
 def cache_dir(item_id: str) -> Path:
+    """Folder salinan sebuah item. Id HARUS berbentuk uuid: id mentah dari URL (``..``) tidak boleh menjadi bagian jalur yang dihapus."""
+    if not _ITEM_ID.match(item_id or ""):
+        raise CatalogNotFound("There is no such catalog item.")
     return cache_root() / item_id
 
 
@@ -80,6 +91,10 @@ def scan_repo(url: str, subdir: Optional[str] = None, runner: Any = None) -> dic
             except skills_store.SkillError as exc:
                 skipped.append({"path": where, "code": "name_invalid", "message": str(exc)})
                 continue
+            links = skills_store.find_links(folder)
+            if links:  # sebelum menyalin: penyalinan bisa mengikuti tautan ke berkas di luar repo
+                skipped.append({"path": where, "code": "link_not_allowed", "message": "symlinks and junctions are not allowed: " + ", ".join(links[:3])})
+                continue
             staging = scratch_path / "validate" / str(number) / name
             skills_store._copy_tree(folder, staging)
             report = skill_format.validate_skill_dir(staging)
@@ -121,7 +136,7 @@ def approve(item_id: str) -> dict[str, Any]:
     """Pasang tepat salinan yang dinilai dan tandai ``approved``. Hanya skill; hanya dari ``new``/``queued``."""
     item = catalog.get(item_id)
     if item is None:
-        raise CatalogError("There is no such catalog item.")
+        raise CatalogNotFound("There is no such catalog item.")
     if item["kind"] != "skill":
         raise CatalogError("Only skills can be installed from the catalog for now.")
     if item["review_status"] not in ("new", "queued"):
@@ -145,7 +160,7 @@ def approve(item_id: str) -> dict[str, Any]:
 def reject(item_id: str) -> dict[str, Any]:
     item = catalog.get(item_id)
     if item is None:
-        raise CatalogError("There is no such catalog item.")
+        raise CatalogNotFound("There is no such catalog item.")
     if item["review_status"] == "approved":
         raise CatalogError("An approved item is removed by deleting the skill.")
     catalog.set_review_status(item_id, "rejected")
@@ -154,5 +169,7 @@ def reject(item_id: str) -> dict[str, Any]:
 
 
 def remove(item_id: str) -> bool:
+    if catalog.get(item_id) is None:  # tidak ada = tidak ada yang dihapus (juga tidak menyentuh disk)
+        return False
     skills_store._rmtree(cache_dir(item_id))
     return catalog.delete(item_id)

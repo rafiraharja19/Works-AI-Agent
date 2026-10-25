@@ -69,6 +69,17 @@ def _approved_item(name: str, content_hash: str) -> Optional[dict[str, Any]]:
     return None
 
 
+def _reachable_hosts(hosts: Any) -> list[str]:
+    """Host yang boleh dijangkau proxy: yang tidak valid untuk ``tool_net`` (localhost, IP, ``.local``) dibuang satu per satu, bukan menggagalkan seluruh panggilan."""
+    keep = []
+    for host in hosts if isinstance(hosts, list) else []:
+        try:
+            keep += tool_net.valid_hosts([host])
+        except tool_net.ToolNetError:
+            continue
+    return sorted(set(keep))[:10]  # batas proxy (tool_net.valid_hosts)
+
+
 def run_script(name: str, script: str, args: Optional[list[Any]] = None, *, timeout: Optional[float] = None, executor: Any = None, network_factory: Any = None) -> dict[str, Any]:
     """Jalankan satu skrip skill di sandbox. Mengembalikan dict (galat sebagai ``error``); ``SkillError`` dari ``usable`` dilempar ke pemanggil."""
     row = skills_store.usable(name)
@@ -96,12 +107,16 @@ def run_script(name: str, script: str, args: Optional[list[Any]] = None, *, time
     image = (item or {}).get("image") or DEFAULT_IMAGES[runtime[0]]
     if image not in host_executor.ALLOWED_IMAGES:
         return _error("image_not_allowed", "The configured container image is not on the allowed list.")
-    hosts = list((item or {}).get("api_hosts") or [])
+    links = skills_store.find_links(folder)
+    if links:  # tree_hash mengabaikan tautan, jadi tautan yang ditanam setelah persetujuan tidak terdeteksi di ``usable``; isi targetnya tidak boleh masuk sandbox
+        _audit(name, "blocked", "symlink in the skill folder")
+        return _error("tampered", "The skill folder contains links, so its scripts were not run.")
+    hosts = _reachable_hosts((item or {}).get("api_hosts") or [])
     limit = min(max(float(timeout or DEFAULT_TIMEOUT_SECONDS), 1.0), MAX_TIMEOUT_SECONDS)
     command = shlex.join([*runtime[1], relative, *arguments])
     with tempfile.TemporaryDirectory(prefix="works-skill-") as scratch:
         copy = Path(scratch) / "skill"
-        shutil.copytree(folder, copy, symlinks=False)
+        shutil.copytree(folder, copy, symlinks=True)
         try:
             with (network_factory or tool_net.ToolNetwork)(hosts) if hosts else contextlib.nullcontext() as net:
                 runner = executor or host_executor.DockerExecutor(image=image, network=False, network_name=net.name if net else None, env=(net.env if net else None) or None)

