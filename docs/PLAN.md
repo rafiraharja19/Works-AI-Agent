@@ -785,7 +785,7 @@ Computer use, wake word + talk mode, workspace/worktree, kanban multi-agent, pan
 | 15.13 | a b c d ☑ | ☑ (PR #46 merged 2026-10-25) |
 | 15.9 | a b c d(MCP+Docker) e ☑ (live C13-19..C13-28 belum) | ☑ (PR #47 merged 2026-10-25) |
 | 15.10 | d c a b(bayangan) ☑ (live C13-09..C13-12 belum; e dibatalkan) | ☑ (PR #48 merged 2026-10-25) |
-| 15.11 | a–f *(setelah 15.10)* | ☐ |
+| 15.11 | a–f ☑ (live C13-33 belum; Telegram tetap per jadwal) | ☐ (PR menunggu) |
 | 15.12 | 0, a–h *(setelah 15.11; BERHENTI tinjauan keamanan)* | ☐ |
 | Rilis 1.4.0 | — | ☐ |
 | 15.7 | a–b | ☐ |

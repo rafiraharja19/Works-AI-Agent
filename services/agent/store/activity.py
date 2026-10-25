@@ -34,16 +34,16 @@ def _entries(cutoff: str, processes: Iterable[dict[str, Any]]) -> list[dict[str,
     linked = {row["task_id"] for row in db.rows("SELECT task_id FROM job_runs WHERE task_id IS NOT NULL")}
     linked |= {row["task_id"] for row in db.rows("SELECT task_id FROM background_runs WHERE task_id IS NOT NULL")}
     entries: list[dict[str, Any]] = []
-    for row in _recent("agent_tasks", cutoff):
+    for row in _recent("agent_tasks", cutoff, columns="id, kind, conversation_id, status, error, created_at, updated_at, seen_at"):
         if row["id"] not in linked:  # giliran milik jadwal/tugas latar sudah tampil lewat barisnya sendiri
             entries.append(run_status.from_task(row))
     names = {row["id"]: row["name"] for row in db.rows("SELECT id, name FROM scheduled_jobs")}
-    for row in _recent("job_runs", cutoff):
+    for row in _recent("job_runs", cutoff, columns="id, job_id, status, conversation_id, error, substr(result_text, 1, 400) AS result_text, started_at, finished_at, created_at, seen_at"):
         entries.append(run_status.from_job_run(row, names.get(row["job_id"])))
-    entries += [run_status.from_subagent_run(row) for row in _recent("subagent_runs", cutoff)]
-    entries += [run_status.from_background_run(row) for row in _recent("background_runs", cutoff)]
+    entries += [run_status.from_subagent_run(row) for row in _recent("subagent_runs", cutoff, columns="id, conversation_id, profile_name, substr(instruction, 1, 400) AS instruction, status, error, created_at, finished_at, seen_at")]
+    entries += [run_status.from_background_run(row) for row in _recent("background_runs", cutoff, columns="id, title, conversation_id, status, error, created_at, finished_at, seen_at")]
     entries += [run_status.from_workflow_run(row) for row in _recent("workflow_runs", cutoff, columns="id, workflow_id, name, status, conversation_id, error, created_at, updated_at, finished_at, seen_at")]
-    for row in _recent("conversation_goals", cutoff, date_column="updated_at", status_column="phase"):
+    for row in _recent("conversation_goals", cutoff, columns="conversation_id, text, phase, reason, created_at, updated_at", date_column="updated_at", status_column="phase"):
         if row["phase"] not in ("waiting", "done"):  # waiting sudah tampil sebagai pertanyaan yang menunggu; done tidak perlu muncul
             entries.append(run_status.from_goal(row))
     covered = {item["conversation_id"] for item in entries if item["status"] == "waiting" and item["conversation_id"]}

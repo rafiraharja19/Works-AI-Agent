@@ -233,7 +233,8 @@ def mark_interrupted_runs() -> int:
 def add_notification(channel: str, event: str, title: str, body: str, job_id: Optional[str] = None, run_id: Optional[str] = None, dedupe_key: Optional[str] = None) -> int:
     """Tulis satu notifikasi. Dengan ``dedupe_key`` (lihat ``run_status.dedupe_key``) kunci yang sama pada kanal yang sama tidak ditulis dua kali dan hasilnya 0."""
     cursor = db.execute(
-        "INSERT OR IGNORE INTO notifications (job_id, run_id, event, channel, title, body, dedupe_key) VALUES (?, ?, ?, ?, ?, ?, ?)",
+        "INSERT INTO notifications (job_id, run_id, event, channel, title, body, dedupe_key) VALUES (?, ?, ?, ?, ?, ?, ?) "
+        "ON CONFLICT (dedupe_key, channel) WHERE dedupe_key IS NOT NULL DO NOTHING",  # hanya bentrok kunci yang diabaikan; pelanggaran lain tetap galat
         (job_id, run_id, event, channel, title[:200], body[:1000], dedupe_key),
     )
     return int(cursor.lastrowid) if cursor.rowcount else 0
