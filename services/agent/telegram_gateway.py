@@ -8,21 +8,33 @@ Aturan keamanan (diuji di ``test_telegram_gateway.py``):
 * Pesan dijalankan lewat channel layer sebagai kanal ``telegram``: izin menulis/shell tetap meminta persetujuan (tombol inline) dan
   shell mati sebagai bawaan untuk kanal ini (``permissions.decide``). Setiap persetujuan tercatat di ``audit_log`` dengan kanalnya.
 * Yang dikirim hanya teks jawaban. Lampiran, isi file, dan artifact tidak dikirim; jawaban dipotong agar tidak membanjiri chat.
+* Balasan suara (15.6-b, opsional, mati bawaan): setelah jawaban teks terkirim, jawaban pendek dibacakan lewat TTS dan dikirim sebagai pesan suara
+  (OGG/Opus bila ffmpeg tersedia di PATH) atau berkas WAV; hanya sebagai tambahan, kegagalan suara tidak pernah menghilangkan teks.
+* Pesan masuk (15.6-a): teks, pesan suara/audio, foto, dan dokumen dari ID yang sudah dipasangkan. Berkas diunduh lewat Bot API dengan batas ukuran
+  yang sama seperti unggahan di aplikasi (media 25 MB, lainnya 10 MB; diperiksa sebelum dan selama unduhan), nama berkas disanitasi, lalu
+  masuk pipeline chat sebagai lampiran biasa. ID yang tidak dikenal tidak pernah memicu unduhan.
 * Token bot hanya dibaca dari ``secret_store`` dan tidak pernah ditulis ke log (logger httpx dibisukan karena mencetak URL).
 """
 
 from __future__ import annotations
 
 import asyncio
+import io
 import json
 import logging
+import re
+import shutil
+import subprocess
 import time
 from datetime import datetime, timezone
 from typing import Any, Awaitable, Callable, Optional
 
 import httpx
+from fastapi import HTTPException
+from starlette.datastructures import Headers, UploadFile
 
 import secret_store
+import upload_limits
 from channels import CHANNEL_TELEGRAM, Principal, layer as default_layer
 from store import audit, remote
 from store import jobs as job_store
@@ -41,6 +53,13 @@ ACTION_PREVIEW_ITEMS = 5
 MAX_MESSAGE_CHARS = 3800
 MAX_MESSAGES_PER_ANSWER = 3
 UNKNOWN_AUDIT_INTERVAL_SECONDS = 600
+FILE_PATH_PATTERN = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9_./-]{0,200}$")
+VOICE_PROMPT = "The user sent the attached voice message. First write what they said as a one-line transcript starting with 🎤, then answer it."
+DEFAULTS_BY_KIND = {"photo": "Look at the attached photo.", "document": "I sent the attached file.", "audio": "I sent the attached audio. Tell me what it contains."}
+VOICE_MAX_CHARS = 1200  # jawaban lebih panjang tidak dibacakan (hemat kuota TTS, pesan suara panjang tidak nyaman)
+VOICE_MIN_CHARS = 5
+FFMPEG_TIMEOUT_SECONDS = 20
+UNSUPPORTED_TEXT = "I can read text, voice notes, audio, photos and documents. Send one of those."
 HELP_TEXT = "Works is ready. Send a message to chat with the agent.\n/new - start a new conversation\n/stop - stop the running task\n/status - what is running\n/tasks - recent tasks"
 
 
@@ -65,8 +84,101 @@ class TelegramClient:
             raise TelegramError(str(data.get("description", "error"))[:200])
         return data.get("result")
 
+    async def download(self, file_path: str, max_bytes: int) -> bytes:
+        """Unduh berkas hasil ``getFile`` dengan batas ukuran selama aliran. Pesan galat tidak memuat URL (berisi token)."""
+        if not FILE_PATH_PATTERN.match(file_path) or ".." in file_path.split("/"):
+            raise TelegramError("invalid_file_path")
+        data = bytearray()
+        try:
+            async with self._http.stream("GET", f"{API_BASE}/file/bot{self._token}/{file_path}") as response:
+                if response.status_code != 200:
+                    raise TelegramError(f"download_{response.status_code}")
+                async for chunk in response.aiter_bytes():
+                    data.extend(chunk)
+                    if len(data) > max_bytes:
+                        raise TelegramError("too_large")
+        except httpx.HTTPError as exc:
+            raise TelegramError(type(exc).__name__) from None
+        return bytes(data)
+
+    async def upload(self, method: str, field: str, filename: str, data: bytes, content_type: str, **params: Any) -> Any:
+        """Kirim berkas (multipart) ke metode Bot API seperti ``sendVoice``/``sendDocument``. Pesan galat tidak memuat URL."""
+        try:
+            response = await self._http.post(method, data={key: str(value) for key, value in params.items()}, files={field: (filename, data, content_type)})
+            payload = response.json()
+        except (httpx.HTTPError, ValueError) as exc:
+            raise TelegramError(type(exc).__name__) from None
+        if not payload.get("ok"):
+            raise TelegramError(str(payload.get("description", "error"))[:200])
+        return payload.get("result")
+
     async def close(self) -> None:
         await self._http.aclose()
+
+
+MIME_PATTERN = re.compile(r"^[a-z0-9][a-z0-9!#$&^_.+-]{0,60}/[a-z0-9][a-z0-9!#$&^_.+-]{0,100}$")
+
+
+def _clean_mime(value: Any, fallback: str) -> str:
+    """Tipe MIME dari pengirim hanya diterima bila bentuknya wajar (tanpa spasi, parameter, atau karakter kontrol); selain itu pakai bawaan."""
+    text = str(value or "").strip().lower()
+    return text if MIME_PATTERN.match(text) else fallback
+
+
+def _clean_name(name: Any, fallback: str) -> str:
+    """Nama berkas dari pengirim: hanya nama dasar, tanpa karakter kontrol atau pemisah jalur, maks 100 karakter."""
+    base = re.split(r"[\\/]", str(name or ""))[-1]
+    base = "".join(ch for ch in base if ch.isprintable() and ch not in '<>:"|?*').strip(" .")
+    return base[:100] or fallback
+
+
+def attachment_of(message: dict[str, Any]) -> Optional[dict[str, Any]]:
+    """Lampiran yang didukung dalam pesan Telegram: ``{kind, file_id, size, name, mime}``, atau None."""
+    voice, audio, photo, document = message.get("voice"), message.get("audio"), message.get("photo"), message.get("document")
+    if isinstance(voice, dict) and voice.get("file_id"):
+        return {"kind": "voice", "file_id": str(voice["file_id"]), "size": voice.get("file_size"), "name": "voice-message.ogg", "mime": _clean_mime(voice.get("mime_type"), "audio/ogg")}
+    if isinstance(audio, dict) and audio.get("file_id"):
+        return {"kind": "audio", "file_id": str(audio["file_id"]), "size": audio.get("file_size"), "name": _clean_name(audio.get("file_name"), "audio.mp3"), "mime": _clean_mime(audio.get("mime_type"), "audio/mpeg")}
+    if isinstance(photo, list) and photo:
+        sizes = [item for item in photo if isinstance(item, dict) and item.get("file_id")]
+        if sizes:
+            best = max(sizes, key=lambda item: (item.get("file_size") or 0, item.get("width") or 0))
+            return {"kind": "photo", "file_id": str(best["file_id"]), "size": best.get("file_size"), "name": "photo.jpg", "mime": "image/jpeg"}
+    if isinstance(document, dict) and document.get("file_id"):
+        return {"kind": "document", "file_id": str(document["file_id"]), "size": document.get("file_size"), "name": _clean_name(document.get("file_name"), "document"), "mime": _clean_mime(document.get("mime_type"), "application/octet-stream")}
+    return None
+
+
+def speakable(text: str) -> str:
+    """Teks jawaban yang layak dibacakan: blok kode diganti penanda, tautan jadi teksnya, tanda markdown dibuang."""
+    cleaned = re.sub(r"```.*?```", " (code omitted) ", text, flags=re.DOTALL)
+    cleaned = re.sub(r"!?\[([^\]]*)\]\([^)]*\)", r"\1", cleaned)
+    cleaned = re.sub(r"https?://\S+", " ", cleaned)
+    cleaned = re.sub(r"[`*_#>~|]+", " ", cleaned)
+    return re.sub(r"\s+", " ", cleaned).strip()
+
+
+def to_opus(wav: bytes) -> Optional[bytes]:
+    """WAV ke OGG/Opus lewat ffmpeg bila ada di PATH (tanpa shell, lewat pipa); None bila tidak ada atau gagal."""
+    exe = shutil.which("ffmpeg")
+    if not exe:
+        return None
+    try:
+        done = subprocess.run(
+            [exe, "-hide_banner", "-loglevel", "error", "-f", "wav", "-i", "pipe:0", "-c:a", "libopus", "-b:a", "32k", "-f", "ogg", "pipe:1"],
+            input=wav, capture_output=True, timeout=FFMPEG_TIMEOUT_SECONDS, shell=False,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0) if __import__("os").name == "nt" else 0,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return done.stdout if done.returncode == 0 and done.stdout.startswith(b"OggS") else None
+
+
+def compose_text(kind: str, caption: str) -> str:
+    """Teks pesan untuk agent: pesan suara selalu diberi instruksi transkrip (keterangan ditambahkan); jenis lain memakai keterangan atau kalimat bawaan."""
+    if kind == "voice":
+        return VOICE_PROMPT + (f"\nCaption: {caption}" if caption else "")
+    return caption or DEFAULTS_BY_KIND.get(kind, "I sent the attached file.")
 
 
 def split_text(text: str, limit: int = MAX_MESSAGE_CHARS, max_parts: int = MAX_MESSAGES_PER_ANSWER) -> list[str]:
@@ -109,6 +221,7 @@ class TelegramGateway:
         self.layer = channel_layer
         self.clock = clock
         self.active: dict[int, Any] = {}  # chat_id -> Run yang sedang berjalan
+        self._starting: set[int] = set()  # chat yang sedang mengunduh lampiran / memulai tugas (menutup celah balapan sebelum `active` terisi)
         self._unknown_audited: dict[int, float] = {}
         self._tasks: set[asyncio.Task] = set()
         self.offset = 0
@@ -174,14 +287,56 @@ class TelegramGateway:
             return  # grup dan kanal diabaikan sepenuhnya
         text = (message.get("text") or "").strip()
         if not remote.telegram_allowed(sender):
-            await self._unknown_sender(sender, text)
+            await self._unknown_sender(sender, text)  # lampiran dari ID tak dikenal tidak pernah diunduh
             return
-        if not text:
-            await self._send(sender, "Only text messages are supported here.")
+        attachment = attachment_of(message)
+        if attachment is not None:
+            await self._media(sender, attachment, (message.get("caption") or "").strip())
+        elif not text:
+            await self._send(sender, UNSUPPORTED_TEXT)
         elif text.startswith("/"):
             await self._command(sender, text)
         else:
             await self._chat(sender, text)
+
+    # --- lampiran masuk (15.6-a) -----------------------------------------------------------------------------------
+
+    async def _media(self, chat_id: int, attachment: dict[str, Any], caption: str) -> None:
+        if chat_id in self.active or chat_id in self._starting:
+            await self._send(chat_id, "Still working on the previous message. Send /stop to cancel it.")
+            return
+        self._starting.add(chat_id)  # dipegang sejak sebelum unduhan sampai tugas selesai: dua lampiran beruntun tidak berlomba
+        try:
+            await self._media_claimed(chat_id, attachment, caption)
+        finally:
+            self._starting.discard(chat_id)
+
+    async def _media_claimed(self, chat_id: int, attachment: dict[str, Any], caption: str) -> None:
+        limit = upload_limits.MAX_MEDIA_FILE_BYTES if attachment["kind"] in ("voice", "audio") else upload_limits.MAX_UPLOAD_FILE_BYTES
+        if isinstance(attachment.get("size"), int) and attachment["size"] > limit:
+            await self._send(chat_id, f"That file is too large. The limit is {limit // upload_limits.MB} MB.")
+            return
+        try:
+            await self.client.call("sendChatAction", chat_id=chat_id, action="typing")
+            info = await self.client.call("getFile", file_id=attachment["file_id"])
+            size = info.get("file_size") if isinstance(info, dict) else None
+            path = info.get("file_path") if isinstance(info, dict) else None
+            if isinstance(size, int) and size > limit:
+                await self._send(chat_id, f"That file is too large. The limit is {limit // upload_limits.MB} MB.")
+                return
+            if not isinstance(path, str):
+                raise TelegramError("no_file_path")
+            data = await self.client.download(path, limit)
+        except TelegramError as exc:
+            logger.warning("unduhan lampiran Telegram gagal: %s", exc)
+            await self._send(chat_id, "I could not download that file from Telegram. Please try again.")
+            return
+        if not data:
+            await self._send(chat_id, "That file is empty.")
+            return
+        upload = UploadFile(file=io.BytesIO(data), size=len(data), filename=attachment["name"], headers=Headers({"content-type": attachment["mime"]}))
+        await asyncio.to_thread(self._audit, "attachment", "allowed", f"lampiran {attachment['kind']} diterima ({len(data)} byte)")
+        await self._chat_claimed(chat_id, compose_text(attachment["kind"], caption), [upload], from_voice=attachment["kind"] == "voice")
 
     async def _unknown_sender(self, sender: int, text: str) -> None:
         """ID di luar daftar putih: tidak dibalas, kecuali ``/pair KODE`` yang valid. Kejadian dicatat paling sering sekali per 10 menit per ID."""
@@ -238,19 +393,33 @@ class TelegramGateway:
 
     # --- percakapan ------------------------------------------------------------------------------------------------
 
-    async def _chat(self, chat_id: int, text: str) -> None:
-        if chat_id in self.active:
+    async def _chat(self, chat_id: int, text: str, files: Optional[list[Any]] = None, *, from_voice: bool = False) -> None:
+        if chat_id in self.active or chat_id in self._starting:
             await self._send(chat_id, "Still working on the previous message. Send /stop to cancel it.")
             return
+        self._starting.add(chat_id)
+        try:
+            await self._chat_claimed(chat_id, text, files, from_voice=from_voice)
+        finally:
+            self._starting.discard(chat_id)
+
+    async def _chat_claimed(self, chat_id: int, text: str, files: Optional[list[Any]] = None, *, from_voice: bool = False) -> None:
         principal = Principal(CHANNEL_TELEGRAM, str(chat_id))
         conversation_id = await asyncio.to_thread(remote.get_chat_conversation, chat_id)
         await self.client.call("sendChatAction", chat_id=chat_id, action="typing")
-        run = await self.layer.receive_message(principal, text, conversation_id=conversation_id, protocol="1")
+        try:
+            if files:
+                run = await self.layer.receive_message(principal, text, conversation_id=conversation_id, protocol="1", files=files)
+            else:
+                run = await self.layer.receive_message(principal, text, conversation_id=conversation_id, protocol="1")
+        except HTTPException:
+            await self._send(chat_id, "That file can't be used here. Try a smaller file or a different type.")
+            return
         if run.conversation_id:
             await asyncio.to_thread(remote.set_chat_conversation, chat_id, run.conversation_id)
-        await self._follow(chat_id, run)
+        await self._follow(chat_id, run, from_voice=from_voice)
 
-    async def _follow(self, chat_id: int, run: Any) -> None:
+    async def _follow(self, chat_id: int, run: Any, *, from_voice: bool = False) -> None:
         """Ikuti satu tugas sampai selesai: kirim jawaban, atau tombol persetujuan bila agent berhenti bertanya."""
         self.active[chat_id] = run
         text, question, status = "", None, None
@@ -283,8 +452,67 @@ class TelegramGateway:
         else:
             for part in split_text(text):
                 await self._send(chat_id, part)
+            await self._voice_reply(chat_id, text, from_voice)
         if actions is not None and question is None:
             await self._send_actions(chat_id, actions, done)
+
+    # --- pengiriman keluar atas permintaan tool (15.6-c) ---------------------------------------------------------------
+
+    async def send_to_chat(self, chat_id: int, *, text: Optional[str] = None, file: Optional[tuple[str, str, bytes]] = None, speech: Optional[str] = None) -> list[str]:
+        """Kirim ke SATU chat yang masih ada di daftar putih. Mengembalikan jenis yang terkirim. Dipanggil ``tools_send`` (tujuan sudah dikunci di sana)."""
+        if not await asyncio.to_thread(remote.telegram_allowed, chat_id):
+            raise TelegramError("chat_not_allowed")
+        sent: list[str] = []
+        if text:
+            for part in split_text(text):
+                await self._send(chat_id, part)
+            sent.append("text")
+        if file is not None:
+            name, mime, data = file
+            if mime.startswith("image/") and mime != "image/svg+xml":
+                await self.client.upload("sendPhoto", "photo", name, data, mime, chat_id=chat_id)
+                sent.append("photo")
+            else:
+                await self.client.upload("sendDocument", "document", name, data, mime, chat_id=chat_id)
+                sent.append("file")
+        if speech:
+            import gemini_client
+
+            wav = await asyncio.to_thread(gemini_client.generate_speech, speakable(speech) or speech)
+            opus = await asyncio.to_thread(to_opus, wav)
+            if opus is not None:
+                await self.client.upload("sendVoice", "voice", "message.ogg", opus, "audio/ogg", chat_id=chat_id)
+            else:
+                await self.client.upload("sendDocument", "document", "message.wav", wav, "audio/wav", chat_id=chat_id, caption="🔊")
+            sent.append("voice" if opus is not None else "audio file")
+        return sent
+
+    # --- balasan suara (15.6-b) --------------------------------------------------------------------------------------
+
+    async def _voice_reply(self, chat_id: int, answer: str, from_voice: bool) -> None:
+        """Bacakan jawaban teks yang sudah terkirim bila pengguna menyalakannya. Tidak pernah melempar dan tidak pernah menggantikan teks."""
+        try:
+            mode = (await asyncio.to_thread(remote.get_settings))["telegram_voice_replies"]
+            if mode == "off" or (mode == "voice_notes" and not from_voice):
+                return
+            speech = speakable(answer)
+            if len(speech.replace("(code omitted)", "").strip()) < VOICE_MIN_CHARS or len(speech) > VOICE_MAX_CHARS:  # jawaban yang hanya kode tidak dibacakan
+                return
+            import gemini_client
+
+            await self.client.call("sendChatAction", chat_id=chat_id, action="record_voice")
+            wav = await asyncio.to_thread(gemini_client.generate_speech, speech)
+            opus = await asyncio.to_thread(to_opus, wav)
+            if opus is not None:
+                await self.client.upload("sendVoice", "voice", "reply.ogg", opus, "audio/ogg", chat_id=chat_id)
+            else:
+                await self.client.upload("sendDocument", "document", "reply.wav", wav, "audio/wav", chat_id=chat_id, caption="🔊")
+            await asyncio.to_thread(self._audit, "voice_reply", "allowed", f"balasan suara {len(speech)} karakter ({'opus' if opus else 'wav'})")
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:  # noqa: BLE001 - suara hanya tambahan
+            logger.warning("balasan suara Telegram dilewati: %s", type(exc).__name__)
+            await asyncio.to_thread(self._audit, "voice_reply", "failed", f"balasan suara gagal ({type(exc).__name__})")
 
     # --- aksi staged (buat/ubah/hapus pengingat) lewat tombol ------------------------------------------------------
 
@@ -445,6 +673,9 @@ async def _sleep_or_stop(stop: asyncio.Event, seconds: float) -> None:
         pass
 
 
+ACTIVE_SERVICE: Optional["TelegramService"] = None  # dipakai tool send_message (15.6-c) untuk menjangkau gateway yang sedang berjalan
+
+
 class TelegramService:
     """Menyalakan/mematikan gateway mengikuti pengaturan ``telegram_enabled`` dan keberadaan token bot."""
 
@@ -455,6 +686,7 @@ class TelegramService:
         self.delivery_task: Optional[asyncio.Task] = None
         self.stop_event: Optional[asyncio.Event] = None
         self.error: Optional[str] = None
+        self.loop: Optional[asyncio.AbstractEventLoop] = None
 
     @property
     def running(self) -> bool:
@@ -476,12 +708,18 @@ class TelegramService:
 
     async def start(self, token: str) -> None:
         await self.stop()
+        global ACTIVE_SERVICE
         self.gateway = TelegramGateway(self.client_factory(token))
+        self.loop = asyncio.get_running_loop()
+        ACTIVE_SERVICE = self
         self.stop_event = asyncio.Event()
         self.task = asyncio.create_task(self.gateway.run_forever(self.stop_event))
         self.delivery_task = asyncio.create_task(self.gateway.deliver_forever(self.stop_event))
 
     async def stop(self) -> None:
+        global ACTIVE_SERVICE
+        if ACTIVE_SERVICE is self:
+            ACTIVE_SERVICE = None
         gateway, task, delivery, stop = self.gateway, self.task, self.delivery_task, self.stop_event
         self.gateway = self.task = self.delivery_task = self.stop_event = None
         if stop is not None:

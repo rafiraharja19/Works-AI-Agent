@@ -96,6 +96,15 @@ def resolve_path(path: str, access: str = "read") -> Path:
     raise PermissionDenied("Path di luar folder yang diizinkan.")
 
 
+SECRET_FILE_PREFIXES = ("id_rsa", "id_ed25519", "credentials", "secrets", "secret")
+
+
+def is_secret_filename(name: str) -> bool:
+    """Nama berkas yang tampak berisi rahasia (``.env*``, kunci/sertifikat, ``credentials*``, ``secret*``): tidak dibaca ke model atau dikirim keluar."""
+    lowered = name.lower()
+    return lowered.startswith(".env") or lowered.endswith((".pem", ".key", ".pfx", ".p12")) or any(lowered.startswith(prefix) for prefix in SECRET_FILE_PREFIXES)
+
+
 def is_link_like(path: Path | str) -> bool:
     """Symlink atau junction Windows (``is_symlink`` saja tidak mengenali junction)."""
     return os.path.islink(path) or os.path.isjunction(path)

@@ -27,7 +27,6 @@ MAX_FILE_BYTES = 100_000
 MAX_TOTAL_CHARS = 40_000
 TEXT_SUFFIXES = {".md", ".markdown", ".txt", ".rst", ".py", ".js", ".ts", ".tsx", ".json", ".yaml", ".yml", ".toml", ".sh", ".ps1", ".sql", ".html", ".css"}
 SKIP_DIRS = {".git", "node_modules", ".venv", "venv", "__pycache__", "dist", "build", ".idea", ".vscode"}
-SECRET_NAMES = ("id_rsa", "id_ed25519", "credentials", "secrets", "secret")
 
 
 class LearnResult(BaseModel):
@@ -35,8 +34,7 @@ class LearnResult(BaseModel):
 
 
 def _is_secret_name(name: str) -> bool:
-    lowered = name.lower()
-    return lowered.startswith(".env") or lowered.endswith((".pem", ".key", ".pfx", ".p12")) or any(lowered.startswith(prefix) for prefix in SECRET_NAMES)
+    return permissions.is_secret_filename(name)
 
 
 def _stays_inside(path: Path, root: Path) -> bool:
