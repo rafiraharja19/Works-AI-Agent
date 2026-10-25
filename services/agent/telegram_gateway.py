@@ -116,6 +116,15 @@ class TelegramClient:
         await self._http.aclose()
 
 
+MIME_PATTERN = re.compile(r"^[a-z0-9][a-z0-9!#$&^_.+-]{0,60}/[a-z0-9][a-z0-9!#$&^_.+-]{0,100}$")
+
+
+def _clean_mime(value: Any, fallback: str) -> str:
+    """Tipe MIME dari pengirim hanya diterima bila bentuknya wajar (tanpa spasi, parameter, atau karakter kontrol); selain itu pakai bawaan."""
+    text = str(value or "").strip().lower()
+    return text if MIME_PATTERN.match(text) else fallback
+
+
 def _clean_name(name: Any, fallback: str) -> str:
     """Nama berkas dari pengirim: hanya nama dasar, tanpa karakter kontrol atau pemisah jalur, maks 100 karakter."""
     base = re.split(r"[\\/]", str(name or ""))[-1]
@@ -127,16 +136,16 @@ def attachment_of(message: dict[str, Any]) -> Optional[dict[str, Any]]:
     """Lampiran yang didukung dalam pesan Telegram: ``{kind, file_id, size, name, mime}``, atau None."""
     voice, audio, photo, document = message.get("voice"), message.get("audio"), message.get("photo"), message.get("document")
     if isinstance(voice, dict) and voice.get("file_id"):
-        return {"kind": "voice", "file_id": str(voice["file_id"]), "size": voice.get("file_size"), "name": "voice-message.ogg", "mime": str(voice.get("mime_type") or "audio/ogg")}
+        return {"kind": "voice", "file_id": str(voice["file_id"]), "size": voice.get("file_size"), "name": "voice-message.ogg", "mime": _clean_mime(voice.get("mime_type"), "audio/ogg")}
     if isinstance(audio, dict) and audio.get("file_id"):
-        return {"kind": "audio", "file_id": str(audio["file_id"]), "size": audio.get("file_size"), "name": _clean_name(audio.get("file_name"), "audio.mp3"), "mime": str(audio.get("mime_type") or "audio/mpeg")}
+        return {"kind": "audio", "file_id": str(audio["file_id"]), "size": audio.get("file_size"), "name": _clean_name(audio.get("file_name"), "audio.mp3"), "mime": _clean_mime(audio.get("mime_type"), "audio/mpeg")}
     if isinstance(photo, list) and photo:
         sizes = [item for item in photo if isinstance(item, dict) and item.get("file_id")]
         if sizes:
             best = max(sizes, key=lambda item: (item.get("file_size") or 0, item.get("width") or 0))
             return {"kind": "photo", "file_id": str(best["file_id"]), "size": best.get("file_size"), "name": "photo.jpg", "mime": "image/jpeg"}
     if isinstance(document, dict) and document.get("file_id"):
-        return {"kind": "document", "file_id": str(document["file_id"]), "size": document.get("file_size"), "name": _clean_name(document.get("file_name"), "document"), "mime": str(document.get("mime_type") or "application/octet-stream")}
+        return {"kind": "document", "file_id": str(document["file_id"]), "size": document.get("file_size"), "name": _clean_name(document.get("file_name"), "document"), "mime": _clean_mime(document.get("mime_type"), "application/octet-stream")}
     return None
 
 
@@ -212,6 +221,7 @@ class TelegramGateway:
         self.layer = channel_layer
         self.clock = clock
         self.active: dict[int, Any] = {}  # chat_id -> Run yang sedang berjalan
+        self._starting: set[int] = set()  # chat yang sedang mengunduh lampiran / memulai tugas (menutup celah balapan sebelum `active` terisi)
         self._unknown_audited: dict[int, float] = {}
         self._tasks: set[asyncio.Task] = set()
         self.offset = 0
@@ -292,10 +302,17 @@ class TelegramGateway:
     # --- lampiran masuk (15.6-a) -----------------------------------------------------------------------------------
 
     async def _media(self, chat_id: int, attachment: dict[str, Any], caption: str) -> None:
-        limit = upload_limits.MAX_MEDIA_FILE_BYTES if attachment["kind"] in ("voice", "audio") else upload_limits.MAX_UPLOAD_FILE_BYTES
-        if chat_id in self.active:
+        if chat_id in self.active or chat_id in self._starting:
             await self._send(chat_id, "Still working on the previous message. Send /stop to cancel it.")
             return
+        self._starting.add(chat_id)  # dipegang sejak sebelum unduhan sampai tugas selesai: dua lampiran beruntun tidak berlomba
+        try:
+            await self._media_claimed(chat_id, attachment, caption)
+        finally:
+            self._starting.discard(chat_id)
+
+    async def _media_claimed(self, chat_id: int, attachment: dict[str, Any], caption: str) -> None:
+        limit = upload_limits.MAX_MEDIA_FILE_BYTES if attachment["kind"] in ("voice", "audio") else upload_limits.MAX_UPLOAD_FILE_BYTES
         if isinstance(attachment.get("size"), int) and attachment["size"] > limit:
             await self._send(chat_id, f"That file is too large. The limit is {limit // upload_limits.MB} MB.")
             return
@@ -319,7 +336,7 @@ class TelegramGateway:
             return
         upload = UploadFile(file=io.BytesIO(data), size=len(data), filename=attachment["name"], headers=Headers({"content-type": attachment["mime"]}))
         await asyncio.to_thread(self._audit, "attachment", "allowed", f"lampiran {attachment['kind']} diterima ({len(data)} byte)")
-        await self._chat(chat_id, compose_text(attachment["kind"], caption), files=[upload], from_voice=attachment["kind"] == "voice")
+        await self._chat_claimed(chat_id, compose_text(attachment["kind"], caption), [upload], from_voice=attachment["kind"] == "voice")
 
     async def _unknown_sender(self, sender: int, text: str) -> None:
         """ID di luar daftar putih: tidak dibalas, kecuali ``/pair KODE`` yang valid. Kejadian dicatat paling sering sekali per 10 menit per ID."""
@@ -377,9 +394,16 @@ class TelegramGateway:
     # --- percakapan ------------------------------------------------------------------------------------------------
 
     async def _chat(self, chat_id: int, text: str, files: Optional[list[Any]] = None, *, from_voice: bool = False) -> None:
-        if chat_id in self.active:
+        if chat_id in self.active or chat_id in self._starting:
             await self._send(chat_id, "Still working on the previous message. Send /stop to cancel it.")
             return
+        self._starting.add(chat_id)
+        try:
+            await self._chat_claimed(chat_id, text, files, from_voice=from_voice)
+        finally:
+            self._starting.discard(chat_id)
+
+    async def _chat_claimed(self, chat_id: int, text: str, files: Optional[list[Any]] = None, *, from_voice: bool = False) -> None:
         principal = Principal(CHANNEL_TELEGRAM, str(chat_id))
         conversation_id = await asyncio.to_thread(remote.get_chat_conversation, chat_id)
         await self.client.call("sendChatAction", chat_id=chat_id, action="typing")

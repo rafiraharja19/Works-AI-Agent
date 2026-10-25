@@ -211,6 +211,73 @@ class SafetyTests(MediaCase):
         self.assertNotIn(OWNER, self.gateway.active)
 
 
+class RaceAndMimeTests(MediaCase):
+    def test_two_attachments_arriving_together_start_only_one_task(self):  # C11-04
+        self.add_file("v1", b"satu")
+        self.add_file("v2", b"dua")
+        gate = asyncio.Event()
+        original = self.client.download
+
+        async def slow_download(path, limit):
+            await gate.wait()  # unduhan pertama masih berjalan ketika pesan kedua tiba
+            return await original(path, limit)
+
+        self.client.download = slow_download
+
+        async def scenario():
+            first = asyncio.ensure_future(self.gateway.handle_update(media_message(OWNER, voice={"file_id": "v1"})))
+            await asyncio.sleep(0.05)
+            await self.gateway.handle_update(media_message(OWNER, voice={"file_id": "v2"}))
+            gate.set()
+            await first
+            await self.gateway.shutdown()
+
+        asyncio.run(scenario())
+        self.assertEqual(len(self.layer.received), 1)
+        self.assertEqual(self.layer.received[0]["files"][0][2], b"satu")
+        self.assertIn("Still working", self.client.texts()[0])
+        self.assertEqual(self.gateway._starting, set())
+
+    def test_a_text_message_during_an_attachment_download_is_held_back_too(self):  # C11-04
+        self.add_file("v1")
+        gate = asyncio.Event()
+        original = self.client.download
+
+        async def slow_download(path, limit):
+            await gate.wait()
+            return await original(path, limit)
+
+        self.client.download = slow_download
+
+        async def scenario():
+            first = asyncio.ensure_future(self.gateway.handle_update(media_message(OWNER, voice={"file_id": "v1"})))
+            await asyncio.sleep(0.05)
+            await self.gateway.handle_update({"update_id": 2, "message": {"from": {"id": OWNER}, "chat": {"id": OWNER, "type": "private"}, "text": "halo"}})
+            gate.set()
+            await first
+            await self.gateway.shutdown()
+
+        asyncio.run(scenario())
+        self.assertEqual([r["text"] for r in self.layer.received if "halo" in r["text"]], [])
+
+    def test_the_claim_is_released_after_a_failed_download(self):  # C11-04
+        self.client.download_error = tg.TelegramError("ConnectError")
+        self.add_file("v1")
+        self.run_update(media_message(OWNER, voice={"file_id": "v1"}))
+        self.assertEqual(self.gateway._starting, set())
+        self.client.download_error = None
+        self.run_update(media_message(OWNER, voice={"file_id": "v1"}))
+        self.assertEqual(len(self.layer.received), 1)
+
+    def test_odd_mime_types_from_the_sender_are_replaced_by_a_safe_default(self):  # C11-04
+        for bad in ("text/plain\r\nX-Evil: 1", "application/pdf; charset=x", "no-slash", "a b/c", "", None, "x/" + "y" * 200):
+            item = tg.attachment_of({"document": {"file_id": "d", "mime_type": bad}})
+            self.assertEqual(item["mime"], "application/octet-stream", repr(bad))
+        self.assertEqual(tg.attachment_of({"document": {"file_id": "d", "mime_type": "Application/PDF"}})["mime"], "application/pdf")
+        self.assertEqual(tg.attachment_of({"voice": {"file_id": "v", "mime_type": "bad type"}})["mime"], "audio/ogg")
+        self.assertEqual(tg.attachment_of({"audio": {"file_id": "a", "mime_type": "x"}})["mime"], "audio/mpeg")
+
+
 class AttachmentParsingTests(unittest.TestCase):
     def test_attachment_of_recognises_the_supported_kinds_only(self):  # C13-19
         self.assertEqual(tg.attachment_of({"voice": {"file_id": "a"}})["kind"], "voice")
