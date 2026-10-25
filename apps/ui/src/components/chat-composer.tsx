@@ -168,6 +168,7 @@ export function ChatComposer({
     { label: t("bot.slashMyReminders"), insertText: t("bot.slashMyRemindersText") },
     { label: t("bot.slashExplain"), insertText: t("bot.slashExplainText") },
     ...(onSideChat ? [{ label: t("bot.slashBtw"), run: onSideChat }] : []),
+    { label: t("bot.slashCompact"), insertText: "/compact " },
   ];
   const query = input.startsWith("/") ? input.slice(1).trim().toLocaleLowerCase() : "";
   const filtered = commands.filter((command) => command.label.toLocaleLowerCase().includes(query));

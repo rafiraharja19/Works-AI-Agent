@@ -7,8 +7,10 @@ import dataclasses
 import explain_notes
 import functools
 import file_uri_tokens
+import compaction
 import follow_up_chips
 import image_edit
+import memory_extract as _memory_extract
 import side_chat
 import json
 import logging
@@ -218,6 +220,9 @@ async def _stream_chat_response(
             path_ids = {str(turn.get("id")) for turn in (full_path or history or []) if isinstance(turn, dict)}
             if str(conversation.get("summary_leaf_id")) not in path_ids:
                 summary = None
+        if summary and conversation.get("compact_upto"):
+            # 15.3-c: pesan yang sudah terangkum lewat /compact tidak dikirim lagi sebagai riwayat (hanya bila ringkasannya ikut dipakai).
+            history = compaction.visible_history(history, conversation["compact_upto"])
         context = await asyncio.to_thread(build_context,
             current_message=message,
             history=history,
@@ -672,6 +677,7 @@ async def _stream_chat_response(
                     save_fn=save_conversation_summary,
                     generate_fn=generate_summary_text,
                     redact=redact_secrets,
+                    flush_fn=(lambda pending: len(_memory_extract.extract_from_turns(pending, conversation_id=conversation["id"]))) if _memory_extract.enabled() else None,
                 )
             except Exception:
                 save_failed = True

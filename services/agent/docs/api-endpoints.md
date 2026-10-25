@@ -43,6 +43,7 @@ Semua endpoint di bawah memakai `Authorization: Bearer <WORKS_API_TOKEN>` (token
 | `GET /api/conversations/{conversation_id}` | Bearer | Satu percakapan (semua kolom) | 401, 404 |
 | `PATCH /api/conversations/{conversation_id}` | Bearer | Ubah `title` (dipangkas 300 karakter, `null` mengosongkan), `pinned`, `unread`; kunci lain ditolak | 401, 404, 422 |
 | `POST /api/conversations/{conversation_id}/archive` | Bearer | Arsip/pulihkan; `expected_updated_at` + `expected_archived` opsional = compare-and-set (undo tidak menimpa perubahan baru) | 401, 404, 409 (`archive_conflict`), 422 |
+| `POST /api/conversations/{conversation_id}/compact` | Bearer | Body `{focus?}` (maks 200 karakter, disamarkan): `/compact` (15.3-c). Simpan fakta penting ke memori (bila `AGENT_MEMORY_EXTRACT=on`), ringkas semua pesan kecuali 4 terakhir (aturan retensi keputusan/unknown tetap berlaku), lalu geser `compact_upto`. Hasil `{compacted, reason?, messages_summarized, memories_saved, summary_chars}`; `reason` = `nothing_to_compact`/`summary_rejected`/`summary_disabled`; dicatat di audit tanpa fokus | 404, 422 |
 | `DELETE /api/conversations/{conversation_id}` | Bearer | Hapus percakapan beserta pesannya | 401, 404 |
 | `GET /api/conversations/{conversation_id}/messages` | Bearer | Semua pesan (semua cabang), tertua dulu | 401, 404 |
 | `GET /api/conversations/{conversation_id}/active-path` | Bearer | Pesan jalur cabang aktif (akar -> daun) dengan `sibling_index`/`sibling_count`, plus `active_leaf_id` | 401, 404 |

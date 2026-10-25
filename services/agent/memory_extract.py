@@ -21,6 +21,7 @@ MAX_PER_TURN = 3
 MODEL_ENV = "AGENT_MEMORY_EXTRACT_MODEL"
 DEFAULT_MODEL = "gemini-3.1-flash-lite"
 MAX_INPUT_CHARS = 6000
+MAX_FLUSH_INPUT_CHARS = 12000  # flush sebelum ringkas membaca banyak giliran dalam satu panggilan
 
 
 class Candidate(BaseModel):
@@ -62,9 +63,31 @@ def extract_and_store(
     """Ekstrak dan simpan. Mengembalikan memori yang tersimpan (baru atau duplikat); kosong bila mati/gagal/tidak ada."""
     if not enabled():
         return []
+    body = f"Pengguna: {redact_secrets(user_message)}\n\nAsisten: {redact_secrets(assistant_message)}"[:MAX_INPUT_CHARS]
+    return _extract_body(body, conversation_id, task_id, generate)
+
+
+def extract_from_turns(
+    turns: list[dict[str, Any]],
+    *,
+    conversation_id: Optional[str] = None,
+    task_id: Optional[str] = None,
+    generate: Optional[Callable[..., Any]] = None,
+) -> list[dict[str, Any]]:
+    """Flush sebelum kompaksi (15.3-c): SATU panggilan model untuk banyak giliran. Memori yang sama persis tidak digandakan (``agent_memory.add``)."""
+    if not enabled() or not turns:
+        return []
+    lines = []
+    for turn in turns:
+        speaker = "Pengguna" if turn.get("role") == "user" else "Asisten"
+        text = turn.get("text") if turn.get("text") is not None else turn.get("content") or ""
+        lines.append(f"{speaker}: {redact_secrets(str(text))}")
+    return _extract_body("\n\n".join(lines)[:MAX_FLUSH_INPUT_CHARS], conversation_id, task_id, generate)
+
+
+def _extract_body(body: str, conversation_id: Optional[str], task_id: Optional[str], generate: Optional[Callable[..., Any]]) -> list[dict[str, Any]]:
     from providers.messages import message, text_part
 
-    body = f"Pengguna: {redact_secrets(user_message)}\n\nAsisten: {redact_secrets(assistant_message)}"[:MAX_INPUT_CHARS]
     try:
         result = (generate or _default_generate)(
             model=os.getenv(MODEL_ENV) or DEFAULT_MODEL,

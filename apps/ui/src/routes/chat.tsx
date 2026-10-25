@@ -12,6 +12,7 @@ import { ChatExplainGutter } from "@/components/chat-explain-gutter";
 import { ChatSideChatHost } from "@/components/chat-side-chat";
 import { useOpenSideChat } from "@/hooks/use-open-side-chat";
 import { toast } from "sonner";
+import { compactConversation, parseCompactCommand } from "@/lib/compact-command";
 import { AppToolbar } from "@/components/app-toolbar";
 import { ChatFileChanges } from "@/components/chat-file-changes";
 import { useAppShell } from "@/lib/app-shell";
@@ -114,6 +115,29 @@ function BotPage() {
     userName,
   } = useWorksChat();
   const openSideChat = useOpenSideChat(conversationId, incognito);
+  // `/compact [fokus]` (15.3-c) dijalankan sebagai perintah, bukan dikirim sebagai pesan.
+  const sendOrCommand = async (text: string): Promise<boolean> => {
+    const command = parseCompactCommand(text);
+    if (!command) return send(text);
+    if (incognito || !conversationId) {
+      toast.error(t("bot.compactNeedsConversation"));
+      return false;
+    }
+    try {
+      const result = await compactConversation(conversationId, command.focus);
+      if (result.compacted) {
+        const n = result.messages_summarized ?? 0;
+        const m = result.memories_saved ?? 0;
+        toast.success(m > 0 ? t("bot.compactDoneMemories", { n, m }) : t("bot.compactDone", { n }));
+      } else if (result.reason === "summary_rejected") toast.error(t("bot.compactRejected"));
+      else if (result.reason === "summary_disabled") toast.error(t("bot.compactDisabled"));
+      else toast.info(t("bot.compactNothing"));
+    } catch {
+      toast.error(t("bot.compactFailed"));
+      return false;
+    }
+    return true;
+  };
   const openBtw = (anchorMessageId?: string) => {
     const anchor = anchorMessageId ?? [...messages].reverse().find((message) => message.role === "bot" && !message.streaming)?.id;
     if (!anchor || !openSideChat(anchor)) toast.error(t("bot.sideChatOpenNeedsAnswer"));
@@ -611,7 +635,7 @@ function BotPage() {
             onStop={cancelStream}
             attachments={attachments}
             prefill={prefill}
-            onSend={send}
+            onSend={sendOrCommand}
             onSideChat={() => openBtw()}
           />
         </>

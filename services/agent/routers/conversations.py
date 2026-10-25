@@ -7,7 +7,10 @@ from fastapi import APIRouter, HTTPException, Query
 from api_errors import api_error
 from pydantic import BaseModel, ConfigDict, Field
 
-from store import chat_data
+import compaction
+import conversation_summary
+import memory_extract
+from store import audit, chat_data
 
 router = APIRouter()
 
@@ -34,6 +37,12 @@ class ArchiveAllRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     archived: bool
+
+
+class CompactRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    focus: Optional[str] = Field(default=None, max_length=compaction.MAX_FOCUS_CHARS)
 
 
 def _found(row: Optional[dict]) -> dict:
@@ -102,6 +111,32 @@ async def archive_conversation(conversation_id: str, body: ArchiveRequest) -> di
             raise HTTPException(status_code=409, detail={"code": "archive_conflict", "message": str(exc)}) from None
 
     return {"conversation": await asyncio.to_thread(work)}
+
+
+@router.post("/api/conversations/{conversation_id}/compact")
+async def compact(conversation_id: str, body: CompactRequest) -> dict:
+    """``/compact <fokus>`` (15.3-c): ringkas semua pesan kecuali empat terakhir, simpan fakta penting ke memori lebih dulu, dan geser batas riwayat."""
+
+    def work() -> dict:
+        from conversations import get_or_create_conversation, get_recent_messages, save_conversation_summary, set_compact_upto
+
+        conversation = get_or_create_conversation(conversation_id)  # 404 bila bukan milik/tidak ada
+        return compaction.compact_conversation(
+            conversation,
+            body.focus,
+            fetch_fn=lambda cid, limit: get_recent_messages(conversation_id=cid, limit=limit),
+            save_fn=save_conversation_summary,
+            set_compact_fn=set_compact_upto,
+            generate_fn=conversation_summary.generate_summary_text,
+            flush_fn=(lambda pending: len(memory_extract.extract_from_turns(pending, conversation_id=conversation_id))) if memory_extract.enabled() else None,
+        )
+
+    result = await asyncio.to_thread(work)
+    await asyncio.to_thread(
+        audit.record, "conversation:compact", "admin", "approved",
+        summary="kompaksi percakapan", detail={"conversation_id": conversation_id, "compacted": result["compacted"], "reason": result.get("reason"), "messages": result.get("messages_summarized")}, actor="user",
+    )
+    return result
 
 
 @router.delete("/api/conversations/{conversation_id}")
