@@ -19,6 +19,7 @@ from dataclasses import dataclass, field
 from typing import Any, Optional
 
 import executor
+import mcp_pin
 import secret_patterns
 import untrusted
 from secret_redaction import redact_values
@@ -260,10 +261,30 @@ class McpManager:
                     return
                 _, missing = _stdio_env(connection.server)
                 connection.warnings = [f"{name}: no value found for {ref}" for name, ref in missing]
+            server = connection.server
+            current = mcp_pin.canonical_command(server["transport"], server.get("command"), server.get("url"), server.get("args") or [])
+            if server.get("pinned_command") is None:  # disetujui sebelum ada pin: pin saat sambungan pertama
+                mcp_store.pin_command(server["id"], current, mcp_pin.pinned_version(server.get("command"), server.get("args") or []))
+            elif server["pinned_command"] != current:
+                mcp_store.set_reapproval(server["id"], True)
+                connection.error = "command_changed"
+                connection.warnings.append("The command or arguments changed since you approved this server; approve it again to run it.")
+                return
             async with self._client_for(connection.server, connection) as client:
                 connection.client = client
                 listing = await client.list_tools()
                 connection.tools = list(listing.tools)[:MAX_TOOLS_PER_SERVER]
+                digest = mcp_pin.tools_hash(connection.tools)
+                if server.get("tools_hash") is None:
+                    mcp_store.pin_tools(server["id"], digest)
+                elif server["tools_hash"] != digest:  # tool ditambah/dihapus/deskripsinya berubah: tidak ditawarkan sebelum disetujui lagi
+                    mcp_store.set_reapproval(server["id"], True)
+                    connection.error = "tools_changed"
+                    connection.warnings.append("The tools this server offers changed since you approved it; approve it again to use them.")
+                    connection.tools = []
+                    return
+                if server.get("reapproval"):  # kembali ke yang disetujui
+                    mcp_store.set_reapproval(server["id"], False)
                 connection.ready.set()  # type: ignore[union-attr]
                 await connection.stop.wait()  # type: ignore[union-attr]
         except Exception as exc:  # noqa: BLE001 - server rusak tidak boleh menjatuhkan aplikasi

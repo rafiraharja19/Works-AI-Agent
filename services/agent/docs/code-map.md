@@ -52,6 +52,7 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 | `untrusted.py` | `mark()`: menandai hasil tool bermuatan luar sebagai data tidak tepercaya | [tools-and-permissions.md](tools-and-permissions.md) |
 | `run_context.py` | `RunContext` (kanal, id tugas, percakapan) pada ContextVar, diisi Run Manager, dibaca tool/audit | [run-manager.md](run-manager.md) |
 | `mcp_oauth.py` | OAuth server MCP jarak jauh: penyimpanan token terenkripsi (`secret_store`), alur masuk (browser sistem + callback ber-`state`), penyedia SDK dengan refresh senyap | [tools-and-permissions.md](tools-and-permissions.md) |
+| `mcp_pin.py` | Pin server MCP (15.9-d), murni: `pin_problem` (npx/uvx wajib versi persis), `canonical_command`, `tools_hash` (SHA-256 `name`+`description`+`inputSchema` terurut) | [tools-and-permissions.md](tools-and-permissions.md) |
 | `mcp_manager.py` | Klien MCP (stdio + Streamable HTTP) lewat SDK `mcp`: hanya server `approved`, env minimal, tool `<server>__<tool>`, loop event di thread sendiri, dispatcher | [tools-and-permissions.md](tools-and-permissions.md) |
 | `routers/admin.py` | Folder yang diizinkan, log audit, dan persetujuan pemasangan server MCP | [api-endpoints.md](api-endpoints.md) |
 | `store/mcp.py` | Registri server MCP (`mcp_servers`) | [tools-and-permissions.md](tools-and-permissions.md) |

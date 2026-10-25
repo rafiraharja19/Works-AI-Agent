@@ -42,8 +42,8 @@ class McpCase(unittest.TestCase):
 
 class RegistryTests(McpCase):
     def test_new_server_is_pending_and_validated(self):
-        server = mcp_store.add_server("srv-1", "stdio", command="npx", args=["-y", "x"])
-        self.assertEqual((server["status"], server["trust"], server["args"], server["env_refs"]), ("pending", "ask", ["-y", "x"], {}))
+        server = mcp_store.add_server("srv-1", "stdio", command="npx", args=["-y", "x@1.0.0"])
+        self.assertEqual((server["status"], server["trust"], server["args"], server["env_refs"]), ("pending", "ask", ["-y", "x@1.0.0"], {}))
         for kwargs in (
             dict(server_id="Buruk ID", transport="stdio", command="x"),
             dict(server_id="a", transport="ftp", command="x"),

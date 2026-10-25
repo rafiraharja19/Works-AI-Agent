@@ -158,6 +158,12 @@ function McpForm({ onDone }: { onDone: () => void }) {
   );
 }
 
+const MCP_ERRORS: Record<string, string> = {
+  tools_changed: "The tools this server offers changed since you approved it. Review it and approve again to use it.",
+  command_changed: "The command changed since you approved it. Review it and approve again to run it.",
+  env_denied: "This server maps an application secret, which is not allowed.",
+};
+
 function McpCard() {
   const queryClient = useQueryClient();
   const query = useQuery({
@@ -186,13 +192,17 @@ function McpCard() {
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-medium">{server.id}</span>
                     <Badge tone={status.tone}>{status.label}</Badge>
+                    {server.reapproval ? <Badge tone="warn">Changed since approval</Badge> : null}
                     {server.status === "approved" ? <Badge tone={server.runtime?.connected ? "good" : "warn"}>{server.runtime?.connected ? `Connected${tools !== undefined ? ` · ${tools} tools` : ""}` : "Not connected"}</Badge> : null}
                     <Badge>{server.trust === "read" ? "Read-only tools auto-run" : "Ask every time"}</Badge>
                     {server.auth === "oauth" ? <Badge tone={server.oauth?.signed_in ? "good" : "warn"}>{server.oauth?.waiting ? "Waiting for sign-in" : server.oauth?.signed_in ? "Signed in" : "Needs sign-in"}</Badge> : null}
                   </div>
                   <p className="mt-1 break-all font-mono text-xs text-muted-foreground">{server.transport === "stdio" ? [server.command, ...server.args].filter(Boolean).join(" ") : server.url}</p>
                   {Object.keys(server.env_refs).length > 0 ? <p className="mt-1 text-xs text-muted-foreground">Secrets: {Object.entries(server.env_refs).map(([k, v]) => `${k}=${v}`).join(", ")}</p> : null}
-                  {server.runtime?.error && !server.runtime.needs_sign_in ? <p className="mt-1 text-xs text-destructive-text">{server.runtime.error}</p> : null}
+                  {server.runtime?.error && !server.runtime.needs_sign_in ? <p className="mt-1 text-xs text-destructive-text">{MCP_ERRORS[server.runtime.error] ?? server.runtime.error}</p> : null}
+                  {server.runtime?.warnings?.map((warning) => (
+                    <p key={warning} className="mt-1 text-xs text-warning-text">{warning}</p>
+                  ))}
                   {server.oauth?.waiting ? (
                     <p className="mt-1 text-xs text-muted-foreground">
                       Finish signing in in your browser.{" "}
@@ -204,13 +214,14 @@ function McpCard() {
                     </p>
                   ) : null}
                   <div className="mt-2 flex flex-wrap gap-2">
-                    {server.status !== "approved" ? (
+                    {server.status !== "approved" || server.reapproval ? (
                       <Button
                         size="sm"
                         variant="secondary"
                         disabled={busy}
                         onClick={async () => {
-                          if (!(await confirmAction(`"${server.id}" will run this on your computer:\n\n${server.transport === "stdio" ? [server.command, ...server.args].join(" ") : server.url}`, { title: "Approve MCP server?", confirmLabel: "Approve" }))) return;
+                          const changed = server.reapproval ? "It changed since you approved it (its command or its tools).\n\n" : "";
+                          if (!(await confirmAction(`${changed}"${server.id}" will run this on your computer:\n\n${server.transport === "stdio" ? [server.command, ...server.args].join(" ") : server.url}`, { title: "Approve MCP server?", confirmLabel: "Approve" }))) return;
                           if (await run(() => mcpApi.approve(server.id), "Server approved")) await refresh();
                         }}
                       >

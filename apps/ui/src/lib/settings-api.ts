@@ -117,10 +117,13 @@ export type McpServer = {
   env_refs: Record<string, string>;
   trust: "read" | "ask";
   status: "pending" | "approved" | "denied" | "disabled";
+  /** 1 bila perintah atau daftar tool berubah sejak disetujui (15.9-d): server mati sampai disetujui lagi. */
+  reapproval?: number;
+  pinned_version?: string | null;
   auth?: "none" | "oauth";
   /** Hanya untuk server OAuth. Tidak pernah memuat token. */
   oauth?: { signed_in: boolean; waiting: boolean; authorization_url: string | null } | null;
-  runtime?: { connected?: boolean; tools?: unknown[]; error?: string | null; needs_sign_in?: boolean } | null;
+  runtime?: { connected?: boolean; tools?: unknown[]; error?: string | null; warnings?: string[]; needs_sign_in?: boolean } | null;
 };
 
 export type McpServerInput = {

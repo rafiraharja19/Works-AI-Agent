@@ -81,12 +81,12 @@ class McpRegistrationTests(unittest.TestCase):
     def test_add_server_rejects_application_secrets(self):
         for refs in ({"KEY": "env:GEMINI_API_KEY"}, {"T": "secret:claude_code_oauth_token"}, {"X": "env:WORKS_API_TOKEN"}):
             with self.subTest(refs=refs), self.assertRaises(ValueError) as caught:
-                mcp_store.add_server("srv", "stdio", command="npx", env_refs=refs)
+                mcp_store.add_server("srv", "stdio", command="npx", args=["-y", "x@1.0.0"], env_refs=refs)
             self.assertNotIn("sk-", str(caught.exception))
         self.assertEqual(mcp_store.list_servers(), [])
 
     def test_add_server_allows_a_third_party_token(self):
-        server = mcp_store.add_server("github", "stdio", command="npx", env_refs={"GITHUB_TOKEN": "env:GITHUB_TOKEN"})
+        server = mcp_store.add_server("github", "stdio", command="npx", args=["-y", "x@1.0.0"], env_refs={"GITHUB_TOKEN": "env:GITHUB_TOKEN"})
         self.assertEqual(server["env_refs"], {"GITHUB_TOKEN": "env:GITHUB_TOKEN"})
 
     def test_plugin_env_mapping_to_an_application_secret_is_dropped_with_a_warning(self):
