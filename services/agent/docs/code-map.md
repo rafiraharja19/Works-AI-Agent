@@ -140,6 +140,7 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 | `web_extract.py` | `web_extract`: halaman web publik -> teks (trafilatura/pypdf) dengan pagar SSRF (alamat publik saja, dipin, redirect diperiksa per hop) dan batas 10 MB / 30 dtk / 100.000 karakter (15.2-c) | [tools-and-permissions.md](tools-and-permissions.md) |
 | `image_edit.py` | Edit gambar lewat jalur `IMAGE_GEN` (15.2-f): deteksi permintaan edit (kata kerja edit, bukan pertanyaan), sumber = gambar terlampir atau gambar buatan Works di pesan asisten terakhir | [architecture.md](architecture.md) |
 | `compaction.py` | Kompaksi konteks (15.3-c): `prune_tool_results` (pangkas hasil tool/gambar lama di loop agent), `compact_conversation` (`/compact <fokus>`), `visible_history` | [context-manager.md](context-manager.md) |
+| `key_pool.py` | Pool kunci per provider (15.3-e): rotasi round-robin, cooldown 429 (`Retry-After` atau 60 dtk, maks 1 jam, di memori), nonaktif 401/402 (tersimpan sampai diperbaiki), pemulihan otomatis saat rahasia diganti | [providers.md](providers.md) |
 | `resume_guard.py` | Validasi state jeda sebelum dilanjutkan | [conversation.md](conversation.md) |
 | `ask_user_args.py` | Sanitasi argumen tool `ask_user_question` | [conversation.md](conversation.md) |
 

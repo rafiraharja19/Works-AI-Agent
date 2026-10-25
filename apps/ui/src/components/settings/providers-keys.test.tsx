@@ -1,0 +1,75 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { ProvidersSection } from "@/components/settings/providers-section";
+import { renderWithApp, stubBackend } from "@/test/render";
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+const BASE = {
+  id: "groq",
+  kind: "openai_compat",
+  name: "Groq",
+  base_url: "https://api.groq.test/v1",
+  enabled: true,
+  daily_request_limit: null,
+  builtin: false,
+  usage_today: { requests: 2, input_tokens: 10, output_tokens: 5 },
+  has_key: true,
+};
+
+const POOL = {
+  ...BASE,
+  api_key_ref: "env:GROQ_KEY",
+  extra_key_refs: ["env:GROQ_KEY_2", "secret:groq_three"],
+  keys: [
+    { ref: "env:GROQ_KEY", primary: true, state: "active", reason: null, cooldown_seconds: 0, has_key: true },
+    { ref: "env:GROQ_KEY_2", primary: false, state: "cooldown", reason: null, cooldown_seconds: 42, has_key: true },
+    { ref: "secret:groq_three", primary: false, state: "disabled", reason: "http_401", cooldown_seconds: 0, has_key: true },
+  ],
+};
+
+const SINGLE = { ...BASE, id: "solo", name: "Solo", api_key_ref: "env:SOLO", extra_key_refs: [], keys: [{ ref: "env:SOLO", primary: true, state: "active", reason: null, cooldown_seconds: 0, has_key: true }] };
+
+describe("Provider key pool", () => {
+  it("shows the state of every key of a pool, never a key value", async () => {
+    stubBackend({ "GET /api/providers": { providers: [POOL, SINGLE] }, "GET /api/models": { models: [] }, "GET /api/roles": { roles: {} } });
+    renderWithApp(<ProvidersSection />);
+    expect(await screen.findByText("Cooling down (42 s)")).toBeTruthy();
+    expect(screen.getByText("Disabled (HTTP 401)")).toBeTruthy();
+    expect(screen.getByText("env:GROQ_KEY_2")).toBeTruthy();
+    expect(screen.getAllByText("Re-enable keys")).toHaveLength(1); // hanya provider yang punya kunci tidak aktif
+  });
+
+  it("re-enables the keys of a provider", async () => {
+    const calls = stubBackend({
+      "GET /api/providers": { providers: [POOL] },
+      "GET /api/models": { models: [] },
+      "GET /api/roles": { roles: {} },
+      "POST /api/providers/groq/keys/reset": { provider: POOL },
+    });
+    renderWithApp(<ProvidersSection />);
+    fireEvent.click(await screen.findByRole("button", { name: "Re-enable keys" }));
+    await waitFor(() => expect(calls.some((call) => call.key === "POST /api/providers/groq/keys/reset")).toBe(true));
+  });
+
+  it("edits the extra keys one per line and sends them as a list", async () => {
+    const calls = stubBackend({
+      "GET /api/providers": { providers: [POOL] },
+      "GET /api/models": { models: [] },
+      "GET /api/roles": { roles: {} },
+      "PUT /api/providers/groq": { provider: POOL },
+    });
+    renderWithApp(<ProvidersSection />);
+    const row = (await screen.findByText("Groq")).closest("li") as HTMLElement;
+    fireEvent.click(within(row).getByRole("button", { name: "Edit" }));
+    const box = (await screen.findByLabelText(/Extra keys/)) as HTMLTextAreaElement;
+    expect(box.value).toBe("env:GROQ_KEY_2\nsecret:groq_three");
+    fireEvent.change(box, { target: { value: "env:GROQ_KEY_2\n\n  env:GROQ_KEY_3  \n" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    await waitFor(() => expect(calls.find((call) => call.key === "PUT /api/providers/groq")?.body).toMatchObject({ extra_key_refs: ["env:GROQ_KEY_2", "env:GROQ_KEY_3"] }));
+  });
+});

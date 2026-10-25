@@ -8,6 +8,15 @@ const enc = encodeURIComponent;
 
 export type ProviderKind = "gemini" | "openai_compat" | "anthropic";
 
+export type ProviderKey = {
+  ref: string;
+  primary: boolean;
+  state: "active" | "cooldown" | "disabled";
+  reason: string | null;
+  cooldown_seconds: number;
+  has_key: boolean;
+};
+
 export type Provider = {
   id: string;
   kind: ProviderKind;
@@ -15,6 +24,9 @@ export type Provider = {
   base_url: string | null;
   api_key_ref: string | null;
   has_key: boolean;
+  /** Kunci tambahan pool (15.3-e) dan status tiap kunci; tanpa nilai kunci. */
+  extra_key_refs: string[];
+  keys: ProviderKey[];
   enabled: boolean;
   daily_request_limit: number | null;
   builtin: boolean;
@@ -28,6 +40,8 @@ export type ProviderInput = {
   api_key_ref: string | null;
   enabled: boolean;
   daily_request_limit: number | null;
+  /** Tidak dikirim = tidak berubah; daftar (juga kosong) menggantikan pool. */
+  extra_key_refs?: string[];
 };
 
 export type ModelEntry = {
@@ -51,6 +65,7 @@ export const providersApi = {
   list: async () => (await apiJson<{ providers: Provider[] }>("/api/providers")).providers,
   save: (id: string, input: ProviderInput) => apiJson<{ provider: Provider }>(`/api/providers/${enc(id)}`, { method: "PUT", json: input }),
   remove: (id: string) => apiJson(`/api/providers/${enc(id)}`, { method: "DELETE" }),
+  resetKeys: (id: string) => apiJson<{ provider: Provider }>(`/api/providers/${enc(id)}/keys/reset`, { method: "POST" }),
   models: async () => (await apiJson<{ models: ModelEntry[] }>("/api/models")).models,
   saveModel: (id: string, input: ModelInput) => apiJson(`/api/models/${id.split("/").map(enc).join("/")}`, { method: "PUT", json: input }),
   removeModel: (id: string) => apiJson(`/api/models/${id.split("/").map(enc).join("/")}`, { method: "DELETE" }),

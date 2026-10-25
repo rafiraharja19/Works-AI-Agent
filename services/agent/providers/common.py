@@ -79,7 +79,12 @@ def raise_for_status(response: httpx.Response) -> None:
         message = detail.get("message") if isinstance(detail, dict) else str(detail)
     except ValueError:
         message = response.text
-    raise ProviderError(f"HTTP {response.status_code}: {str(message)[:300]}", status=response.status_code)
+    retry_after: Optional[float] = None
+    try:
+        retry_after = float(response.headers.get("retry-after", ""))
+    except ValueError:
+        pass  # bentuk tanggal HTTP diabaikan; pemanggil memakai cooldown bawaan
+    raise ProviderError(f"HTTP {response.status_code}: {str(message)[:300]}", status=response.status_code, retry_after=retry_after)
 
 
 def map_transport_error(exc: Exception) -> ProviderError:

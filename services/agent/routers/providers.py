@@ -22,6 +22,7 @@ class ProviderBody(BaseModel):
     api_key_ref: Optional[str] = Field(default=None, max_length=100)
     enabled: bool = True
     daily_request_limit: Optional[int] = Field(default=None, ge=1, le=100_000_000)
+    extra_key_refs: Optional[list[str]] = Field(default=None)  # None = tidak berubah; daftar (juga kosong) menggantikan pool (15.3-e)
 
 
 class ModelBody(BaseModel):
@@ -67,7 +68,15 @@ async def list_providers() -> dict:
 @router.put("/api/providers/{provider_id}")
 async def put_provider(provider_id: str, body: ProviderBody) -> dict:
     provider = await _run(provider_admin.put_provider, provider_id, **body.model_dump())
-    await asyncio.to_thread(_audit, f"simpan provider {provider_id}", provider=provider_id, kind=body.kind, enabled=body.enabled, api_key_ref=body.api_key_ref)
+    await asyncio.to_thread(_audit, f"simpan provider {provider_id}", provider=provider_id, kind=body.kind, enabled=body.enabled, api_key_ref=body.api_key_ref, extra_key_refs=body.extra_key_refs)
+    return {"provider": provider}
+
+
+@router.post("/api/providers/{provider_id}/keys/reset")
+async def reset_provider_keys(provider_id: str) -> dict:
+    """Aktifkan lagi kunci yang dinonaktifkan (401/402) atau sedang cooldown setelah pemilik memperbaikinya (15.3-e)."""
+    provider = await _run(provider_admin.reset_keys, provider_id)
+    await asyncio.to_thread(_audit, f"aktifkan ulang kunci {provider_id}", provider=provider_id)
     return {"provider": provider}
 
 

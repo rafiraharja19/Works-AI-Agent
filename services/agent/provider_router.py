@@ -229,6 +229,20 @@ def model_capabilities(model_id: str) -> dict[str, Any]:
 # --- kuota ---------------------------------------------------------------------------------------------------------
 
 
+def set_extra_keys(provider_id: str, refs: list[str]) -> None:
+    """Kunci tambahan provider (pool kunci, 15.3-e). Status nonaktif untuk referensi yang sudah tidak ada di pool dibuang."""
+    import json
+
+    db.execute("UPDATE providers SET extra_key_refs = ? WHERE id = ?", (json.dumps(list(refs)), provider_id))
+    row = db.row("SELECT * FROM providers WHERE id = ?", (provider_id,))
+    if row is not None:
+        import key_pool
+
+        keep = key_pool.refs_for(row)
+        for stale in [ref for ref in key_pool.states(provider_id) if ref not in keep]:
+            db.execute("DELETE FROM provider_key_state WHERE provider_id = ? AND ref = ?", (provider_id, stale))
+
+
 def usage_today(provider_id: str) -> dict[str, int]:
     row = db.row("SELECT requests, input_tokens, output_tokens FROM provider_usage WHERE provider_id = ? AND day = ?", (provider_id, today()))
     return {"requests": 0, "input_tokens": 0, "output_tokens": 0} if row is None else {k: int(row[k]) for k in ("requests", "input_tokens", "output_tokens")}
@@ -309,6 +323,115 @@ class QuotaGuardedAdapter(ProviderAdapter):
 
 # --- adapter -------------------------------------------------------------------------------------------------------
 
+
+def _failure_status(exc: BaseException) -> Optional[int]:
+    for attribute in ("status_code", "code"):
+        value = getattr(exc, attribute, None)
+        if isinstance(value, int) and not isinstance(value, bool):
+            return value
+    return None
+
+
+def _gemini_client_for(ref: str) -> Any:
+    """Klien Gemini dengan kunci tambahan dari pool (kunci utama memakai klien global pemanggil)."""
+    from google import genai
+
+    import gemini_client
+
+    return genai.Client(api_key=resolve_secret(ref) or "kunci-gemini-belum-diisi", http_options={"timeout": gemini_client.AI_GEMINI_HTTP_TIMEOUT_MS})
+
+
+class KeyPoolAdapter(ProviderAdapter):
+    """Satu provider dengan beberapa kunci (``key_pool``): rotasi per panggilan dan berpindah kunci saat 429 (cooldown) atau 401/402 (nonaktif).
+
+    Berpindah kunci hanya terjadi sebelum ada keluaran yang sudah dikirim ke pemanggil. Galat lain diteruskan apa adanya.
+    """
+
+    def __init__(self, row: dict, gemini_client_getter: Optional[ClientGetter]) -> None:
+        self.row = row
+        self.provider_id = row["id"]
+        self.name = row["kind"]
+        self._getter = gemini_client_getter
+
+    def _adapter(self, ref: str) -> ProviderAdapter:
+        if self.row["kind"] == "gemini" and ref != self.row.get("api_key_ref"):
+            from providers.gemini import GeminiAdapter
+
+            return GeminiAdapter(lambda: _gemini_client_for(ref))
+        return _build({**self.row, "api_key_ref": ref}, self._getter)
+
+    def _plan(self) -> list[str]:
+        import key_pool
+
+        refs = key_pool.refs_for(self.row)
+        ordered, wait, all_disabled = key_pool.candidates(self.provider_id, refs)
+        if not ordered:
+            raise self._exhausted(wait, all_disabled)
+        with_value = [ref for ref in ordered if resolve_secret(ref)]
+        return with_value or ordered
+
+    def _exhausted(self, wait: Optional[float], all_disabled: bool) -> ProviderError:
+        if all_disabled:
+            return ProviderError(f"all API keys of provider {self.provider_id} are disabled; fix or replace them in Settings > Models & keys", status=401, kind="permanent")
+        seconds = int(wait) if wait else 0
+        return ProviderError(f"all API keys of provider {self.provider_id} are rate limited; the next one is ready in {seconds}s", status=429, kind="quota", retry_after=wait)
+
+    def _failover(self, ref: str, exc: BaseException) -> bool:
+        import key_pool
+
+        status = _failure_status(exc)
+        if status == 429:
+            key_pool.cooldown(self.provider_id, ref, getattr(exc, "retry_after", None))
+            return True
+        if status in key_pool.DISABLE_STATUSES:
+            key_pool.disable(self.provider_id, ref, f"http_{status}")
+            try:
+                from store import audit
+
+                audit.record("providers", "admin", "blocked", summary=f"kunci {ref} dinonaktifkan (HTTP {status})", detail={"provider": self.provider_id, "ref": ref, "status": status}, actor="system")
+            except Exception:  # noqa: BLE001 - audit gagal tidak boleh mengganggu panggilan
+                pass
+            return True
+        return False
+
+    def _exhausted_now(self) -> ProviderError:
+        import key_pool
+
+        _, wait, all_disabled = key_pool.candidates(self.provider_id, key_pool.refs_for(self.row))
+        return self._exhausted(wait, all_disabled)
+
+    def generate(self, request: TurnRequest) -> GenerateResult:
+        for ref in self._plan():
+            try:
+                return self._adapter(ref).generate(request)
+            except Exception as exc:  # noqa: BLE001
+                if not self._failover(ref, exc):
+                    raise
+        raise self._exhausted_now()
+
+    def stream(self, request: TurnRequest) -> Iterator[Delta]:
+        for ref in self._plan():
+            started = False
+            try:
+                for delta in self._adapter(ref).stream(request):
+                    started = True
+                    yield delta
+                return
+            except Exception as exc:  # noqa: BLE001
+                if started or not self._failover(ref, exc):
+                    raise
+        raise self._exhausted_now()
+
+    def embed(self, model: str, texts: list[str], dimensions: int) -> list[list[float]]:
+        for ref in self._plan():
+            try:
+                return self._adapter(ref).embed(model, texts, dimensions)
+            except Exception as exc:  # noqa: BLE001
+                if not self._failover(ref, exc):
+                    raise
+        raise self._exhausted_now()
+
+
 ClientGetter = Callable[[], Any]
 
 
@@ -339,7 +462,10 @@ def _adapter_for_provider(provider_id: str, gemini_client_getter: Optional[Clien
         raise ValueError(f"provider is not registered: {provider_id}")
     if not row.get("enabled", 1):
         raise ProviderError(f"provider {provider_id} is turned off", kind="permanent")
-    return QuotaGuardedAdapter(_build(row, gemini_client_getter), provider_id, row.get("daily_request_limit"))
+    import key_pool
+
+    inner = KeyPoolAdapter(row, gemini_client_getter) if key_pool.has_pool(row) else _build(row, gemini_client_getter)
+    return QuotaGuardedAdapter(inner, provider_id, row.get("daily_request_limit"))
 
 
 def adapter_for_model(model_id: str, gemini_client_getter: Optional[ClientGetter] = None) -> ProviderAdapter:
@@ -347,3 +473,13 @@ def adapter_for_model(model_id: str, gemini_client_getter: Optional[ClientGetter
     modul ``gemini_client`` yang dimuat ulang/ditambal test tidak saling menimpa)."""
     row = db.row("SELECT provider_id FROM provider_models WHERE model_id = ?", (model_id,))
     return _adapter_for_provider(row["provider_id"] if row else DEFAULT_PROVIDER_ID, gemini_client_getter)
+
+
+def _register_key_pool_listener() -> None:
+    import key_pool
+    import secret_store
+
+    secret_store.on_change(key_pool.on_secret_changed)
+
+
+_register_key_pool_listener()

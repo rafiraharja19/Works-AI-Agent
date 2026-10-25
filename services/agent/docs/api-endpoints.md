@@ -65,8 +65,9 @@ Semua endpoint di bawah memakai `Authorization: Bearer <WORKS_API_TOKEN>` (token
 | `POST /api/reminders/{reminder_id}/complete` | Bearer | Tandai selesai/belum (`is_completed`, bawaan true); mengisi/menghapus `completed_at` | 401, 404 |
 | `DELETE /api/reminders/{reminder_id}` | Bearer | Hapus pengingat | 401, 404 |
 | `GET /api/providers` | Bearer | Daftar provider LLM: `kind`, `base_url`, `api_key_ref`, `has_key` (hanya ada/tidak, nilai tidak pernah dikembalikan), `enabled`, batas harian, pemakaian hari ini, `builtin` | 401 |
-| `PUT /api/providers/{provider_id}` | Bearer | Buat/ubah provider (`kind` gemini/openai_compat/anthropic, `base_url` wajib untuk openai_compat, `api_key_ref` hanya `env:NAMA` atau `secret:nama`); dicatat di audit | 400, 401, 422 |
+| `PUT /api/providers/{provider_id}` | Bearer | Buat/ubah provider (`kind` gemini/openai_compat/anthropic, `base_url` wajib untuk openai_compat, `api_key_ref` hanya `env:NAMA` atau `secret:nama`); dicatat di audit | 400, 401, 422; `extra_key_refs` (maks 7 `env:`/`secret:` tambahan, tanpa duplikat; kosong/`[]` menghapus pool, tidak dikirim = tidak berubah) membentuk pool kunci dengan rotasi dan cooldown (15.3-e); tampilan provider memuat `extra_key_refs` dan `keys` (`ref`, `state` active/cooldown/disabled, `reason`, `cooldown_seconds`, `has_key`; tanpa nilai kunci) |
 | `DELETE /api/providers/{provider_id}` | Bearer | Hapus provider beserta model dan rute perannya; provider bawaan `gemini` ditolak | 401, 404, 409 (`builtin_provider`) |
+| `POST /api/providers/{provider_id}/keys/reset` | Bearer | Aktifkan lagi kunci provider yang dinonaktifkan (401/402) atau sedang cooldown (429) setelah pemilik memperbaikinya; mengembalikan `{provider}`; dicatat di audit (15.3-e) | 404 |
 | `GET /api/models` | Bearer | Daftar model terdaftar (`remote_name`, kemampuan, harga per juta token) | 401 |
 | `PUT /api/models/{model_id}` | Bearer | Buat/ubah model (id boleh memuat `/`); provider harus terdaftar | 400, 401, 422 |
 | `DELETE /api/models/{model_id}` | Bearer | Hapus model dan rute perannya | 401, 404 |

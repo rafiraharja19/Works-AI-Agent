@@ -10,9 +10,10 @@ TRANSIENT_MARKERS = ("internal", "unavailable", "deadline", "timeout", "timed ou
 class ProviderError(RuntimeError):
     """Galat dari adapter yang sudah dinormalkan: ``status_code`` (HTTP bila ada) dan ``kind`` (quota/transient/permanent)."""
 
-    def __init__(self, message: str, status: int | None = None, kind: str | None = None) -> None:
+    def __init__(self, message: str, status: int | None = None, kind: str | None = None, retry_after: float | None = None) -> None:
         super().__init__(message)
         self.status_code = status
+        self.retry_after = retry_after  # detik, dari header Retry-After bila ada
         self.kind = kind or classify_error(self)
 
 
