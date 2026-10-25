@@ -6,6 +6,7 @@ import json
 import re
 from typing import Any, Optional
 
+import secret_patterns
 from store import db
 
 _ID = re.compile(r"^[a-z0-9][a-z0-9-]{0,31}$")
@@ -44,6 +45,9 @@ def add_server(
     for name, ref in (env_refs or {}).items():
         if not re.match(r"^[A-Za-z_][A-Za-z0-9_]*$", name) or not str(ref).startswith(("env:", "secret:")):
             raise ValueError("env_refs must be {NAME: 'env:SOURCE'} or {NAME: 'secret:name'}; secret values are not stored")
+    denied = secret_patterns.denied_env_refs(env_refs)
+    if denied:
+        raise ValueError("env_refs cannot map application secrets: " + "; ".join(f"{name} ({reason})" for name, reason in sorted(denied.items())))
     db.insert(
         "mcp_servers",
         {

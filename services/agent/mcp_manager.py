@@ -19,7 +19,9 @@ from dataclasses import dataclass, field
 from typing import Any, Optional
 
 import executor
+import secret_patterns
 import untrusted
+from secret_redaction import redact_values
 from providers.tools import FunctionDeclaration, Tool
 from store import mcp as mcp_store
 
@@ -30,6 +32,7 @@ CALL_TIMEOUT_SECONDS = 60.0
 MAX_RESULT_CHARS = 20_000
 MAX_TOOLS_PER_SERVER = 50
 _NAME_SAFE = re.compile(r"[^A-Za-z0-9_]")
+_SECRETISH_NAME = re.compile(r"KEY|TOKEN|SECRET|PASSW|CRED|AUTH|COOKIE|PRIVATE", re.IGNORECASE)
 
 
 @dataclass
@@ -41,8 +44,57 @@ class _Connection:
     ready: Optional[asyncio.Event] = None
     stop: Optional[asyncio.Event] = None
     error: Optional[str] = None
+    warnings: list[str] = field(default_factory=list)  # ref env yang hilang dsb.; server tetap jalan
     flow: Any = None  # mcp_oauth.Flow saat masuk interaktif (satu-satunya keadaan yang boleh membuka browser)
     redirect_uri: Optional[str] = None
+
+
+def _stdio_env(server: dict[str, Any]) -> tuple[dict[str, str], list[tuple[str, str]]]:
+    """Nilai env yang dirujuk server stdio dan daftar ``(nama, ref)`` yang tidak ketemu. Ref ke rahasia Works tidak pernah diselesaikan."""
+    from provider_router import resolve_secret
+
+    values: dict[str, str] = {}
+    missing: list[tuple[str, str]] = []
+    for name, ref in (server.get("env_refs") or {}).items():
+        if secret_patterns.denied_ref_reason(ref):
+            continue
+        value = resolve_secret(ref)
+        if value is None:
+            missing.append((name, ref))
+        else:
+            values[name] = value
+    return values, missing
+
+
+def _redaction_values(server: dict[str, Any]) -> list[str]:
+    """Nilai yang tidak boleh kembali ke model: env milik server ini dan rahasia aplikasi."""
+    import secret_store
+
+    values: list[Optional[str]] = []
+    if server.get("transport") == "stdio":
+        refs = server.get("env_refs") or {}
+        # Hanya nilai yang berupa rahasia (nama mengandung KEY/TOKEN/... atau ref ``secret:``); konfigurasi biasa (path, URL) tetap terbaca.
+        values = [value for name, value in _stdio_env(server)[0].items() if _SECRETISH_NAME.search(name) or str(refs.get(name, "")).startswith("secret:")]
+    for name in secret_store.KNOWN_SECRETS:
+        values.append(secret_store.resolve_env(name.upper()))  # GUI lebih dulu, lalu .env/lingkungan; tidak pernah melempar
+    return secret_patterns.secret_values_in(values)
+
+
+def _redact_result(result: dict[str, Any], values: list[str]) -> dict[str, Any]:
+    """Samarkan nilai env server (dan rahasia Works) yang ikut dikembalikan server; gambar tidak disentuh."""
+    if not values:
+        return result
+    out = dict(result)
+    if isinstance(out.get("content"), str):
+        out["content"] = redact_values(out["content"], values)
+    if "structured" in out:
+        import json
+
+        try:
+            out["structured"] = json.loads(redact_values(json.dumps(out["structured"], ensure_ascii=False, default=str), values))
+        except ValueError:
+            out["structured"] = redact_values(json.dumps(out["structured"], ensure_ascii=False, default=str), values)
+    return out
 
 
 def _is_oauth_failure(exc: BaseException) -> bool:
@@ -191,14 +243,20 @@ class McpManager:
                 provider = mcp_oauth.build_provider(server, (connection.redirect_uri if connection else None) or "http://127.0.0.1/", connection.flow if connection else None)
                 return Client(_OAuthTransport(server["url"], provider))
             return Client(server["url"])
-        from provider_router import resolve_secret
-
-        extra = {name: value for name, ref in (server.get("env_refs") or {}).items() if (value := resolve_secret(ref)) is not None}
+        extra, _ = _stdio_env(server)
         params = StdioServerParameters(command=server["command"], args=list(server.get("args") or []), env=executor.minimal_env(extra), cwd=server.get("cwd") or None)
         return Client(params)
 
     async def _serve(self, connection: _Connection) -> None:
         try:
+            if connection.server["transport"] == "stdio":
+                denied = secret_patterns.denied_env_refs(connection.server.get("env_refs"))
+                if denied:  # baris lama atau diubah langsung di DB: server tidak dijalankan sama sekali
+                    connection.error = "env_denied"
+                    connection.warnings = [f"{name}: {reason}" for name, reason in sorted(denied.items())]
+                    return
+                _, missing = _stdio_env(connection.server)
+                connection.warnings = [f"{name}: no value found for {ref}" for name, ref in missing]
             async with self._client_for(connection.server, connection) as client:
                 connection.client = client
                 listing = await client.list_tools()
@@ -321,7 +379,7 @@ class McpManager:
     def status(self) -> list[dict[str, Any]]:
         with self._lock:
             return [
-                {"id": sid, "connected": c.client is not None, "tools": len(c.tools), "error": c.error, "needs_sign_in": c.error == "needs_sign_in"}
+                {"id": sid, "connected": c.client is not None, "tools": len(c.tools), "error": c.error, "warnings": list(c.warnings), "needs_sign_in": c.error == "needs_sign_in"}
                 for sid, c in sorted(self._connections.items())
             ]
 
@@ -341,9 +399,10 @@ class McpManager:
             return await connection.client.call_tool(tool_name, arguments)
 
         try:
-            return _result_to_dict(self._submit(invoke(), timeout))
+            result = _result_to_dict(self._submit(invoke(), timeout))
         except Exception as exc:  # noqa: BLE001
             return {"error": "mcp_call_failed", "message": f"Panggilan MCP gagal: {type(exc).__name__}"}
+        return _redact_result(result, _redaction_values(server))
 
     def classify(self, declared_name: str) -> Optional[dict[str, Any]]:
         with self._lock:

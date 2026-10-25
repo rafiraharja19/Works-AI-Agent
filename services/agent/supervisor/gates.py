@@ -20,6 +20,7 @@ from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import Any, Iterable, Optional
 
 import injection_scan
+import secret_patterns
 import secret_store
 from supervisor import registry
 
@@ -35,7 +36,7 @@ FUNCTION_NAME_RE = re.compile(r"^[a-z][a-z0-9_]{0,63}$")
 CALLABLE_RE = re.compile(r"^([a-z_][a-z0-9_]*):([A-Za-z_][A-Za-z0-9_]*)$")
 MAX_FUNCTIONS = 10
 ALLOWED_LICENSES = {"MIT", "BSD-2-Clause", "BSD-3-Clause", "Apache-2.0", "ISC", "PSF-2.0", "MPL-2.0", "Python-2.0", "0BSD", "Unlicense"}
-EXTRA_DENIED_ENV = {"GITHUB_TOKEN", "GH_TOKEN", "AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_SESSION_TOKEN", "OPENAI_API_KEY", "ANTHROPIC_API_KEY", "CLAUDE_CODE_OAUTH_TOKEN", "WORKS_API_TOKEN", "TELEGRAM_BOT_TOKEN"}
+EXTRA_DENIED_ENV = secret_patterns.EXTRA_DENIED_ENV  # satu sumber (15.13-b); nama lama tetap dipakai gerbang
 
 NETWORK_MODULES = {"socket", "ssl", "http", "urllib", "ftplib", "smtplib", "poplib", "imaplib", "telnetlib", "xmlrpc", "requests", "httpx", "aiohttp", "urllib3", "websockets", "websocket", "paramiko", "grpc", "zmq"}
 FORBIDDEN_MODULES = {"subprocess", "ctypes", "cffi", "pickle", "marshal", "shelve", "importlib", "runpy", "code", "codeop", "pty", "pexpect", "multiprocessing", "pdb", "webbrowser", "winreg", "msvcrt"}
@@ -45,13 +46,7 @@ FORBIDDEN_OS_PREFIXES = ("exec", "spawn", "posix_spawn")
 SENSITIVE_PATHS = re.compile(r"(/etc/(passwd|shadow|hosts)|docker\.sock|\.ssh\b|\.aws\b|\.env\b|works\.db|AppData|/proc/|/sys/|/root\b|/home/|C:\\\\Users|\.claude\b|credentials\.json)", re.IGNORECASE)
 URL_RE = re.compile(r"https?://([^/\s:'\"?#<>]+)", re.IGNORECASE)
 
-SECRET_PATTERNS = (
-    ("kunci privat", re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----")),
-    ("kunci API berawalan", re.compile(r"\b(AIza[0-9A-Za-z_\-]{30,}|sk-ant-[A-Za-z0-9_\-]{20,}|sk-[A-Za-z0-9]{32,}|gsk_[A-Za-z0-9]{30,}|ghp_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|AKIA[0-9A-Z]{16}|xox[baprs]-[A-Za-z0-9\-]{10,}|AQ\.[A-Za-z0-9_\-]{30,})")),
-    ("JWT", re.compile(r"\beyJ[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}")),
-    ("bearer", re.compile(r"(?i)\bbearer\s+[A-Za-z0-9._~+/=\-]{20,}")),
-    ("nilai rahasia literal", re.compile(r"(?i)\b(api[_-]?key|secret|token|passwd|password)\b\s*[:=]\s*[\"'][^\"'\s]{12,}[\"']")),
-)
+SECRET_PATTERNS = secret_patterns.SECRET_PATTERNS
 
 
 @dataclass
