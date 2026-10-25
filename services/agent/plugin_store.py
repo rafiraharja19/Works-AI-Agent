@@ -28,6 +28,7 @@ import zipfile
 from pathlib import Path
 from typing import Any, Optional
 
+import mcp_pin
 import secret_patterns
 import skill_format
 import skills_store
@@ -127,6 +128,9 @@ def _mcp_servers(plugin: str, root: Path, manifest: dict[str, Any], warnings: li
                 warnings.append(f"{server_id}: the literal env value for {name} was ignored (not stored); provide it through an environment variable or a secret.")
         if spec.get("command"):
             args = [str(a) for a in spec.get("args") or []]
+            problem = mcp_pin.pin_problem(str(spec["command"]), args)
+            if problem:
+                raise PluginError(f"{server_id}: {problem}")
             servers.append({"id": server_id, "transport": "stdio", "command": str(spec["command"]), "args": args, "cwd": spec.get("cwd"), "env_refs": env_refs})
         elif str(spec.get("type", "http")) in ("http", "streamable-http") and str(spec.get("url", "")).startswith(("http://", "https://")):
             servers.append({"id": server_id, "transport": "http", "url": str(spec["url"]), "env_refs": env_refs})

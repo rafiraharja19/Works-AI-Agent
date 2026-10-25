@@ -31,7 +31,7 @@ RESERVED_EXTRA = {"mcp", "mcp_call"}
 # ``STATIC_TOOLS``, ``NOT_SELECTABLE``, atau ditambahkan di sini dengan sadar.
 SUBAGENT_UNLISTED = {
     "process_manage", "read_shell_output", "view_image", "web_extract", "text_to_speech",
-    "create_skill", "update_skill", "delete_skill", "skill_requests", "create_tool", "update_tool", "delete_tool", "list_tools", "run_tool",
+    "create_skill", "update_skill", "delete_skill", "skill_requests", "run_skill_script", "find_skill", "create_tool", "update_tool", "delete_tool", "list_tools", "run_tool",
     "list_personal_reminders", "get_personal_reminder", "create_personal_reminder", "update_personal_reminder", "complete_personal_reminder", "delete_personal_reminder",
 }
 

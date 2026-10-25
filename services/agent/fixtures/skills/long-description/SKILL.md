@@ -1,0 +1,8 @@
+---
+name: long-description
+description: Generate and review database migrations for SQL projects. Use when the user mentions schema changes, migrations, rollbacks or seed data. Use when the user mentions schema changes, migrations, rollbacks or seed data. Use when the user mentions schema changes, migrations, rollbacks or seed data. Use when the user mentions schema changes, migrations, rollbacks or seed data. Use when the user mentions schema changes, migrations, rollbacks or seed data. Use when the user mentions schema changes, migrations, rollbacks or seed data. Use when the user mentions schema changes, migrations, rollbacks or seed data. Use when the user mentions schema changes, migrations, rollbacks or seed data. Use when the user mentions schema changes, migrations, rollbacks or seed data. Use when the user mentions schema changes, migrations, rollbacks or seed data. Use when the user mentions schema changes, migrations, rollbacks or seed data. Use when the user mentions schema changes, migrations, rollbacks or seed data. Use when the user mentions schema changes, migrations, rollbacks or seed data. Use when the user mentions schema changes, migrations, rollbacks or seed data. Use when the user mentions schema changes, migrations, rollbacks or seed data. Use when the user mentions schema changes, migrations, rollbacks or seed data. Use when the user mentions schema changes, migrations, rollbacks or seed data. Use when the user mentions schema changes, migrations, rollbacks or seed data. Use when the user mentions schema changes, migrations, rollbacks or seed data. Use when the user mentions schema changes, migrations, rollbacks or seed data.
+---
+
+# Migrations
+
+Draft the migration, then explain how to roll it back.

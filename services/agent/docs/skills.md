@@ -16,6 +16,45 @@ Format mengikuti [agentskills.io](https://agentskills.io/specification) (diperik
 nama file aman, dan file teks yang memuat kredensial ditolak. Field tak dikenal tidak menolak skill (peringatan). `Bash`/`Read`/`Write`/... dipetakan ke
 tool Works hanya untuk ditampilkan. **`allowed-tools` adalah permintaan, tidak pernah izin.**
 
+**Importer yang toleran (15.9-a).** Skill dari ekosistem lain jarang persis mengikuti spesifikasi, jadi yang aman diperbaiki menjadi PERINGATAN, bukan penolakan:
+`name` hilang (diambil dari nama folder, `name_derived`), `description` hilang (baris pertama isi, `description_derived`) atau > 1024 karakter (dipotong,
+`description_truncated`), `metadata` bersarang/bool/daftar (diratakan jadi teks JSON, `metadata_flattened`; bukan peta: `metadata_ignored`), YAML rusak (dibaca per
+baris `kunci: nilai`, `frontmatter_lenient`), `allowed-tools` berupa daftar atau dipisah koma/berkurung. Yang tetap GALAT: `name` salah bentuk atau beda dari
+folder, kredensial sungguhan (contoh seperti `your-api-key-here`, `<token>`, `${TOKEN}`, `os.environ.get(...)` lolos), symlink, batas ukuran/jumlah.
+Semua pesan berbahasa Inggris berawalan kode stabil (`kode: pesan`). `disable-model-invocation: true` menyimpan skill tetapi tidak menawarkannya ke model
+(`prompt_block`) dan menolak `use_skill` (`model_invocation_disabled`); pemilik tetap bisa melihatnya. Fixture skill nyata: `services/agent/fixtures/skills/`.
+
+## Manifes sidecar dan risiko (15.9-b)
+Item katalog (skill, server MCP, plugin) punya satu baris `catalog_items` berisi sumber, commit SHA, lisensi, hash isi, runtime, nama env yang dibaca, host API, dan
+**risiko yang diturunkan dari kode** oleh `static_scan.py` (bukan dari klaim README): `high` bila ada `curl | sh`, base64 yang dieksekusi, `eval` dinamis, hapus
+rekursif/format, atau jalur kredensial (`.ssh`, `.aws`, `.env`, profil browser), atau bila skrip menjalankan proses DAN memakai jaringan/env berbau rahasia;
+`medium` bila ada eksekusi, jaringan, pasang paket, hapus berkas, env berbau rahasia, `allowed-tools` meminta shell, atau file yang tidak bisa dibaca; selain itu `low`
+(skill tanpa skrip). Analisis mencakup Python (AST), shell, PowerShell, batch, dan JavaScript; komentar tidak dihitung. Temuan hanya memuat kategori, file, dan baris
+(tidak pernah nilai). Ini penilaian untuk manusia yang menyetujui, bukan jaminan: kode yang menyamarkan perilakunya bisa lolos. Isi yang berubah (hash baru) menjadi
+baris baru berstatus `new`; persetujuan lama tidak berlaku untuk isi lain.
+
+## Skrip skill di sandbox (15.9-d, `skill_sandbox.py`)
+Tool `run_skill_script(name, script, args)` menjalankan satu skrip `scripts/` skill yang sudah disetujui di kontainer Docker pakai-buang (`DockerExecutor`: root read-only,
+non-root, tanpa capability, batas memori/proses/waktu). Isi folder skill disalin sementara dan dipasang read-only di `/workspace`; tidak ada folder pengguna, kunci API,
+atau variabel lingkungan host. Hanya `.py` (`python -B`), `.sh`/`.bash` (`bash`), `.js`/`.mjs`/`.cjs` (`node`); PowerShell dan batch tidak didukung. `use_skill` menyebut skrip yang bisa
+dijalankan di `sandbox_scripts`. Citra hanya dari `executor.ALLOWED_IMAGES` (`python:3.12-slim` untuk Python/Bash, `node:22-slim` untuk Node); citra lain ditolak di `DockerExecutor`
+sendiri. **Jaringan mati** kecuali skill punya item `catalog_items` berstatus `approved` untuk isi yang sama persis (hash) dan item itu mendeklarasikan host API: hanya host itu
+yang terjangkau lewat proxy allowlist; isi yang berubah tidak mewarisi persetujuan. Item boleh memilih citra (`catalog.set_image`). Skill `disable-model-invocation` dan skill yang
+berubah di luar persetujuan ditolak. Keluaran ditandai data tidak tepercaya dan setiap panggilan masuk audit (tanpa argumen). Tanpa Docker: `sandbox_unavailable` dengan petunjuk.
+Skrip yang butuh berkas pengguna tetap lewat `run_shell` (kartu persetujuan); env/rahasia belum diteruskan ke sandbox.
+
+## Katalog, impor massal, dan `find_skill` (15.9-e)
+* **Impor repo** (`catalog_import.py`, `POST /api/catalog/import`): clone dangkal `https://` (tanpa hook), semua folder ber-`SKILL.md` (maks 50, kedalaman ≤ 5, tanpa folder tersembunyi/`node_modules`) divalidasi
+  (importer toleran 15.9-a, pemeriksaan kredensial), skripnya dinilai `static_scan`, lalu masing-masing menjadi baris `catalog_items` berstatus `queued` bersama SALINAN isi yang dinilai
+  (`<data>/catalog-cache/<id>`). Yang tidak valid dilewati dengan alasan (`name_invalid`, `credential_found`, ...) dan tidak masuk antrean. Tidak ada yang aktif.
+  Kuota sendiri (tanpa penilai Claude): 10 impor per 24 jam, 200 item antre.
+* **Persetujuan** (layar Knowledge > Catalog): pemilik melihat risiko, ringkasan skrip, host, env, isi `SKILL.md`, dan revisi terpasang yang akan digantikan, lalu **Approve** memasang tepat salinan yang dinilai
+  (hash dicocokkan; salinan berubah = ditolak) lewat `stage` + `approve`, dan menandai item `approved`. Hanya item yang disetujui untuk isi yang sama yang bisa membuka jaringan sandbox (15.9-d). Reject menghapus salinan.
+  Hanya skill yang bisa dipasang dari katalog untuk saat ini; server MCP dan plugin tetap lewat jalurnya.
+* **`find_skill(query, limit)`**: prompt hanya memuat 40 skill teratas; bila lebih banyak, prompt menyebut jumlah yang tidak tercantum dan model memanggil `find_skill` (kata + kemiripan makna, `skills_store.search`)
+  untuk mencari di SEMUA skill yang boleh ditawarkan (bukan `disable-model-invocation`, aktif, tidak berubah). Hanya membaca; tidak memasang apa pun.
+* **Prasyarat runtime:** skrip Python/Bash di sandbox memakai citra `python:3.12-slim` dan Node `node:22-slim` (butuh Docker Desktop). Server MCP yang dijalankan lewat `npx` butuh Node.js dan `uvx` butuh `uv` terpasang di komputer (Works tidak membundelnya); keduanya wajib menyebut versi persis.
+
 ## Alur persetujuan
 1. **Masuk antrean:** `POST /api/skills/install` (folder, zip, atau git `https://`), atau agent lewat tool `propose_skill` (maks 3 per tugas). Tidak ada yang langsung aktif.
 2. **Tinjau:** respons/antrean memuat laporan validasi, permintaan tool, peringatan, dan untuk pembaruan **diff** terhadap versi aktif.

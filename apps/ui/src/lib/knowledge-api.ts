@@ -89,6 +89,50 @@ export const skillsApi = {
   restore: (name: string) => apiJson(`/api/skills/${enc(name)}/restore`, { method: "POST" }),
 };
 
+// --- katalog (15.9-e) ---------------------------------------------------------------------------------------------------
+
+export type CatalogItem = {
+  id: string;
+  kind: "skill" | "mcp" | "plugin";
+  name: string;
+  source: string;
+  url: string | null;
+  subdir: string | null;
+  commit_sha: string | null;
+  license: string | null;
+  tree_hash: string;
+  /** Risiko diturunkan dari kode skrip (`static_scan`), bukan dari klaim README. */
+  risk: "low" | "medium" | "high";
+  categories: string[];
+  runtimes: string[];
+  env_names: string[];
+  api_hosts: string[];
+  has_scripts: boolean;
+  summary: string;
+  review_status: "new" | "queued" | "approved" | "rejected";
+  image: string | null;
+  updated_at: string;
+  warnings?: string[];
+};
+
+export type CatalogDetail = CatalogItem & {
+  content: string | null;
+  files: { path: string; size: number }[];
+  findings: { category: string; file: string; line: number }[];
+  installed_revision: number | null;
+};
+
+export type CatalogImport = { repo: string; commit: string; queued: CatalogItem[]; skipped: { path: string; code: string; message: string }[]; truncated: boolean };
+
+export const catalogApi = {
+  list: async (status?: CatalogItem["review_status"]) => (await apiJson<{ items: CatalogItem[] }>(`/api/catalog${status ? `?status=${status}` : ""}`)).items,
+  detail: (id: string) => apiJson<CatalogDetail>(`/api/catalog/${enc(id)}`),
+  importRepo: (url: string, subdir?: string) => apiJson<CatalogImport>("/api/catalog/import", { method: "POST", json: { url, ...(subdir ? { subdir } : {}) } }),
+  approve: (id: string) => apiJson<CatalogItem>(`/api/catalog/${enc(id)}/approve`, { method: "POST" }),
+  reject: (id: string) => apiJson<CatalogItem>(`/api/catalog/${enc(id)}/reject`, { method: "POST" }),
+  remove: (id: string) => apiJson(`/api/catalog/${enc(id)}`, { method: "DELETE" }),
+};
+
 // --- pemulihan backup ---------------------------------------------------------------------------------------------------
 
 export type RestoreSummary = { restored_version: number; conversations: number; messages: number; secrets_kept: number; safety_copy: string; restart_recommended: boolean };

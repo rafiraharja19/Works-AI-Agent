@@ -107,7 +107,20 @@ export const foldersApi = {
 
 // --- MCP ----------------------------------------------------------------------------------------------------------------
 
+/** Yang akan terjadi bila server disetujui (15.9-c). Tidak pernah memuat nilai rahasia. */
+export type McpManifest = {
+  transport: "stdio" | "http";
+  command_line: string;
+  package: string | null;
+  pinned_version: string | null;
+  trust: "read" | "ask" | null;
+  env: { name: string; ref: string; set: boolean; per_server: boolean }[];
+  warnings: string[];
+  catalog: { risk: "low" | "medium" | "high"; summary: string; api_hosts: string[]; env_names: string[]; review_status: string; license: string | null } | null;
+};
+
 export type McpServer = {
+  manifest?: McpManifest;
   id: string;
   transport: "stdio" | "http";
   command: string | null;
@@ -117,10 +130,13 @@ export type McpServer = {
   env_refs: Record<string, string>;
   trust: "read" | "ask";
   status: "pending" | "approved" | "denied" | "disabled";
+  /** 1 bila perintah atau daftar tool berubah sejak disetujui (15.9-d): server mati sampai disetujui lagi. */
+  reapproval?: number;
+  pinned_version?: string | null;
   auth?: "none" | "oauth";
   /** Hanya untuk server OAuth. Tidak pernah memuat token. */
   oauth?: { signed_in: boolean; waiting: boolean; authorization_url: string | null } | null;
-  runtime?: { connected?: boolean; tools?: unknown[]; error?: string | null; needs_sign_in?: boolean } | null;
+  runtime?: { connected?: boolean; tools?: unknown[]; error?: string | null; warnings?: string[]; needs_sign_in?: boolean } | null;
 };
 
 export type McpServerInput = {
@@ -156,7 +172,21 @@ export const mcpApi = {
   remove: (id: string) => apiJson(`/api/mcp/servers/${enc(id)}`, { method: "DELETE" }),
   startOAuth: (id: string) => apiJson<{ status: string }>(`/api/mcp/servers/${enc(id)}/oauth/start`, { method: "POST" }),
   signOut: (id: string) => apiJson(`/api/mcp/servers/${enc(id)}/oauth`, { method: "DELETE" }),
+  /** Nilai disimpan di brankas dan tidak pernah dikembalikan. */
+  setEnv: (id: string, variable: string, value: string) => apiJson(`/api/mcp/servers/${enc(id)}/env/${enc(variable)}`, { method: "PUT", json: { value } }),
+  clearEnv: (id: string, variable: string) => apiJson(`/api/mcp/servers/${enc(id)}/env/${enc(variable)}`, { method: "DELETE" }),
 };
+
+/** Teks kartu persetujuan dari manifes: perintah, paket, env (terisi atau belum), penilaian risiko, dan peringatan. */
+export function mcpApprovalText(server: McpServer): string {
+  const manifest = server.manifest;
+  const lines = [`"${server.id}" will run this on your computer:`, "", manifest?.command_line || (server.transport === "stdio" ? [server.command, ...server.args].join(" ") : (server.url ?? ""))];
+  if (manifest?.package) lines.push("", `Package: ${manifest.package}`);
+  if (manifest && manifest.env.length > 0) lines.push("", "Environment:", ...manifest.env.map((item) => `  ${item.name}: ${item.set ? "has a value" : "no value yet"}`));
+  if (manifest?.catalog) lines.push("", `Risk: ${manifest.catalog.risk}. ${manifest.catalog.summary}`);
+  if (manifest && manifest.warnings.length > 0) lines.push("", ...manifest.warnings);
+  return lines.join("\n");
+}
 
 // --- subagent -----------------------------------------------------------------------------------------------------------
 

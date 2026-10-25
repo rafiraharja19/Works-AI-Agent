@@ -95,6 +95,9 @@ def collect() -> dict[str, Any]:
     items += _tool_waiting()
     for server in mcp_store.list_servers("pending")[:MAX_PER_KIND]:
         items.append(_item("mcp", server["id"], f"MCP server: {server['id']}", str(server.get("command") or server.get("url") or ""), created_at=server.get("created_at") or "", route="settings", section="access"))
+    for server in mcp_store.list_servers("approved"):
+        if server.get("reapproval"):  # 15.9-d: perintah atau daftar tool berubah sejak disetujui
+            items.append(_item("mcp", f"{server['id']}:changed", f"MCP server changed: {server['id']}", "Its command or tools changed since you approved it. It stays off until you approve it again.", created_at=server.get("approved_at") or "", route="settings", section="access"))
     for plugin in plugin_store.list_proposals()[:MAX_PER_KIND]:
         items.append(_item("plugin", plugin["name"], f"Plugin: {plugin['name']}", str(plugin.get("description") or ""), created_at=plugin.get("created_at") or "", route="settings", section="plugins"))
     items += _questions()

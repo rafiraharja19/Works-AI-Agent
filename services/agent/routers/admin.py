@@ -15,6 +15,8 @@ from pydantic import BaseModel, ConfigDict, Field
 
 import mcp_manager
 import mcp_oauth
+import mcp_secrets
+import secret_store
 from store import audit, db
 from store import mcp as mcp_store
 
@@ -40,6 +42,12 @@ class McpServerRequest(BaseModel):
     env_refs: dict[str, str] = Field(default_factory=dict)
     trust: Literal["read", "ask"] = "ask"
     auth: Literal["none", "oauth"] = "none"
+
+
+class McpEnvValue(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    value: str = Field(min_length=1, max_length=secret_store.MAX_VALUE_CHARS)
 
 
 @router.get("/api/permissions/folders")
@@ -76,7 +84,7 @@ async def get_audit(limit: int = Query(default=100, ge=1, le=500), tool: Optiona
 async def list_mcp_servers() -> dict:
     servers = await asyncio.to_thread(mcp_store.list_servers)
     runtime = {item["id"]: item for item in mcp_manager.manager.status()}
-    return {"servers": [{**server, "runtime": runtime.get(server["id"]), "oauth": _oauth_view(server)} for server in servers]}
+    return {"servers": [{**server, "runtime": runtime.get(server["id"]), "oauth": _oauth_view(server), "manifest": mcp_secrets.manifest(server)} for server in servers]}
 
 
 def _oauth_view(server: dict) -> Optional[dict]:
@@ -120,11 +128,49 @@ async def deny_mcp_server(server_id: str) -> dict:
     return {"id": server_id, "status": "denied"}
 
 
+@router.put("/api/mcp/servers/{server_id}/env/{variable}")
+async def put_mcp_env(server_id: str, variable: str, body: McpEnvValue) -> dict:
+    """Simpan nilai satu variabel env milik server ini di brankas (tidak pernah dikembalikan; hanya status terisi/belum)."""
+    try:
+        env = await asyncio.to_thread(mcp_secrets.set_value, server_id, variable, body.value)
+    except LookupError:
+        raise api_error(404, "mcp_server_not_found", "Server not found.") from None
+    except (ValueError, secret_store.SecretError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from None
+    await asyncio.to_thread(audit.record, f"mcp:{server_id}", "admin", "approved", summary=f"isi env {variable} server MCP", detail={"variable": variable}, actor="user")  # tanpa nilai
+    reconnected = False
+    server = await asyncio.to_thread(mcp_store.get, server_id)
+    if server and server["status"] == "approved":  # nilai baru hanya terbaca saat proses dimulai
+        reconnected = await asyncio.to_thread(mcp_manager.manager.connect, server_id)
+    return {"env": env, "reconnected": reconnected}
+
+
+@router.delete("/api/mcp/servers/{server_id}/env/{variable}")
+async def delete_mcp_env(server_id: str, variable: str) -> dict:
+    """Cabut nilai env milik server ini (brankas dan pemetaan); server yang berjalan disambung ulang tanpa nilai itu."""
+    try:
+        removed = await asyncio.to_thread(mcp_secrets.clear_value, server_id, variable)
+    except LookupError:
+        raise api_error(404, "mcp_server_not_found", "Server not found.") from None
+    except (ValueError, secret_store.SecretError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from None
+    if not removed:
+        raise api_error(404, "mcp_env_not_found", "That server has no stored value for this variable.")
+    await asyncio.to_thread(audit.record, f"mcp:{server_id}", "admin", "denied", summary=f"cabut env {variable} server MCP", detail={"variable": variable}, actor="user")
+    server = await asyncio.to_thread(mcp_store.get, server_id)
+    if server and server["status"] == "approved":
+        await asyncio.to_thread(mcp_manager.manager.connect, server_id)
+    return {"removed": True}
+
+
 @router.delete("/api/mcp/servers/{server_id}")
 async def delete_mcp_server(server_id: str) -> dict:
     await asyncio.to_thread(mcp_manager.manager.disconnect, server_id)
+    existing = await asyncio.to_thread(mcp_store.get, server_id)
     if not await asyncio.to_thread(mcp_store.delete, server_id):
         raise api_error(404, "mcp_server_not_found", "Server not found.")
+    for name in mcp_secrets.per_server_secret_names(server_id, (existing or {}).get("env_refs")):
+        await asyncio.to_thread(secret_store.delete, name)  # nilai per-server tidak boleh tertinggal
     await asyncio.to_thread(mcp_oauth.forget, server_id)
     await asyncio.to_thread(audit.record, f"mcp:{server_id}", "admin", "denied", summary="hapus server MCP", actor="user")
     return {"removed": True}

@@ -74,6 +74,7 @@ from routers.goal import router as goal_router
 from routers.proactive import router as proactive_router
 from routers.hooks import router as hooks_router
 from routers.background import router as background_router
+from routers.catalog import router as catalog_router
 from routers.workflows import router as workflows_router
 from routers.tool_hooks import router as tool_hooks_router
 from routers.project_instructions import router as project_instructions_router
@@ -348,6 +349,7 @@ app.include_router(goal_router)
 app.include_router(proactive_router)
 app.include_router(hooks_router)
 app.include_router(background_router)
+app.include_router(catalog_router)
 app.include_router(workflows_router)
 app.include_router(tool_hooks_router)
 app.include_router(project_instructions_router)

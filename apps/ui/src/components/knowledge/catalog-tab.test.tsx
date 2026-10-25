@@ -1,0 +1,147 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { CatalogTab } from "@/components/knowledge/catalog-tab";
+import { catalogApprovalText } from "@/lib/catalog";
+import type { CatalogDetail, CatalogItem } from "@/lib/knowledge-api";
+import { renderWithApp } from "@/test/render";
+
+const confirmAction = vi.hoisted(() => vi.fn().mockResolvedValue(true));
+vi.mock("@/lib/confirm", () => ({ confirmAction }));
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  confirmAction.mockClear();
+});
+
+const ITEM: CatalogItem = {
+  id: "item-1",
+  kind: "skill",
+  name: "weather",
+  source: "git",
+  url: "https://github.com/acme/skills",
+  subdir: "skills/weather",
+  commit_sha: "abcdef1234567890abcdef1234567890abcdef12",
+  license: "MIT",
+  tree_hash: "h".repeat(64),
+  risk: "high",
+  categories: ["exec", "network", "secret_env"],
+  runtimes: ["bash"],
+  env_names: ["WEATHER_TOKEN"],
+  api_hosts: ["api.example.com"],
+  has_scripts: true,
+  summary: "Runs commands, talks to the network (api.example.com); reads WEATHER_TOKEN.",
+  review_status: "queued",
+  image: null,
+  updated_at: "2026-10-25T00:00:00Z",
+};
+const DETAIL: CatalogDetail = {
+  ...ITEM,
+  content: "---\nname: weather\n---\n# Weather\nLook up the forecast.\n",
+  files: [{ path: "SKILL.md", size: 60 }, { path: "scripts/forecast.sh", size: 120 }],
+  findings: [{ category: "network", file: "scripts/forecast.sh", line: 3 }],
+  installed_revision: 2,
+};
+
+/** `fetch` palsu yang memperhatikan `?status=` (stubBackend bersama mengabaikan query). */
+function backend(approved: CatalogItem[] = []) {
+  const calls: { key: string; body: unknown }[] = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = new URL(String(input), "http://backend.test");
+      const key = `${(init?.method ?? "GET").toUpperCase()} ${url.pathname}`;
+      calls.push({ key, body: init?.body ? JSON.parse(String(init.body)) : undefined });
+      const status = url.searchParams.get("status");
+      const answers: Record<string, unknown> = {
+        "GET /api/catalog": { items: status === "approved" ? approved : status === "queued" ? [ITEM] : [] },
+        "GET /api/catalog/item-1": DETAIL,
+        "POST /api/catalog/item-1/approve": { ...ITEM, review_status: "approved" },
+        "POST /api/catalog/item-1/reject": { ...ITEM, review_status: "rejected" },
+        "POST /api/catalog/import": { repo: "https://github.com/acme/skills", commit: "abc", queued: [ITEM], skipped: [{ path: "bad", code: "credential_found", message: "x" }], truncated: false },
+      };
+      if (!(key in answers)) return new Response(JSON.stringify({ detail: { code: "not_found", message: "Not found." } }), { status: 404, headers: { "Content-Type": "application/json" } });
+      return new Response(JSON.stringify(answers[key]), { status: 200, headers: { "Content-Type": "application/json" } });
+    }),
+  );
+  return calls;
+}
+
+describe("Catalog tab", () => {
+  it("shows the risk, what the code does, and where the skill comes from", async () => {
+    backend();
+    renderWithApp(<CatalogTab />);
+    expect(await screen.findByText("weather")).toBeTruthy();
+    expect(screen.getByText("High risk")).toBeTruthy();
+    expect(screen.getByText(/Runs commands, talks to the network/)).toBeTruthy();
+    expect(screen.getByText("Talks to: api.example.com")).toBeTruthy();
+    expect(screen.getByText("Reads: WEATHER_TOKEN")).toBeTruthy();
+    expect(screen.getByText(/skills\/weather @ abcdef1/)).toBeTruthy();
+  });
+
+  it("cannot approve before the contents are reviewed, then approves after confirming the risk", async () => {
+    const calls = backend();
+    renderWithApp(<CatalogTab />);
+    await screen.findByText("weather");
+    const approve = screen.getByRole("button", { name: "Approve" }) as HTMLButtonElement;
+    expect(approve.disabled).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Review contents" }));
+    expect(await screen.findByText("What the scripts do")).toBeTruthy();
+    expect(screen.getByText(/A version is already installed \(revision 2\)/)).toBeTruthy();
+    expect(screen.getByText(/Look up the forecast/)).toBeTruthy();
+    await waitFor(() => expect((screen.getByRole("button", { name: "Approve" }) as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(screen.getByRole("button", { name: "Approve" }));
+    await waitFor(() => expect(calls.some((call) => call.key === "POST /api/catalog/item-1/approve")).toBe(true));
+    const text = confirmAction.mock.calls[0][0] as string;
+    expect(text).toContain("High risk: Runs commands");
+    expect(text).toContain("api.example.com");
+    expect(text).toContain("revision 2");
+  });
+
+  it("rejects without reviewing", async () => {
+    const calls = backend();
+    renderWithApp(<CatalogTab />);
+    await screen.findByText("weather");
+    fireEvent.click(screen.getByRole("button", { name: "Reject" }));
+    await waitFor(() => expect(calls.some((call) => call.key === "POST /api/catalog/item-1/reject")).toBe(true));
+  });
+
+  it("imports a repository and lists what was skipped", async () => {
+    const calls = backend();
+    renderWithApp(<CatalogTab />);
+    await screen.findByText("weather");
+    fireEvent.change(screen.getByLabelText(/Repository URL/), { target: { value: "https://github.com/acme/skills" } });
+    fireEvent.click(screen.getByRole("button", { name: "Scan repository" }));
+    await waitFor(() => expect(calls.some((call) => call.key === "POST /api/catalog/import")).toBe(true));
+    expect(calls.find((call) => call.key === "POST /api/catalog/import")?.body).toEqual({ url: "https://github.com/acme/skills" });
+    expect(await screen.findByText("Skipped (1)")).toBeTruthy();
+    expect(screen.getByText(/credential found/)).toBeTruthy();
+  });
+
+  it("lists approved items separately and offers to remove them from the catalog", async () => {
+    backend([{ ...ITEM, id: "item-2", name: "converter", review_status: "approved", risk: "low", summary: "No scripts.", has_scripts: false, api_hosts: [], env_names: [] }]);
+    renderWithApp(<CatalogTab />);
+    expect(await screen.findByText("Approved from the catalog (1)")).toBeTruthy();
+    expect(screen.getByText("converter")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Remove from catalog" })).toBeTruthy();
+    expect(screen.getByText("Low risk")).toBeTruthy();
+  });
+
+  it("is empty when nothing is waiting", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ items: [] }), { status: 200, headers: { "Content-Type": "application/json" } })));
+    renderWithApp(<CatalogTab />);
+    expect(await screen.findByText("Nothing is waiting.")).toBeTruthy();
+  });
+});
+
+describe("approval text", () => {
+  it("states the risk, the hosts the sandbox may reach, and what it replaces", () => {
+    const text = catalogApprovalText(ITEM, 3);
+    expect(text).toContain('"weather" will be installed');
+    expect(text).toContain("High risk: Runs commands");
+    expect(text).toContain("Network (only after this approval, inside the sandbox): api.example.com");
+    expect(text).toContain("revision 3");
+    expect(catalogApprovalText({ ...ITEM, api_hosts: [], env_names: [] }, null)).not.toContain("Network");
+  });
+});

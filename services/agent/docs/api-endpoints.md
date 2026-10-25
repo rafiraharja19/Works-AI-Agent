@@ -27,10 +27,12 @@ Semua endpoint di bawah memakai `Authorization: Bearer <WORKS_API_TOKEN>` (token
 | `POST /api/permissions/folders` | Bearer | Izinkan folder (`path`, `access`: `read`/`readwrite`); dicatat di audit sebagai aksi pengguna | 400, 401, 422 |
 | `DELETE /api/permissions/folders` | Bearer | Cabut izin folder (`?path=`) | 401, 404 |
 | `GET /api/audit` | Bearer | Log audit append-only (`?limit=`, `?tool=`) | 401 |
-| `GET /api/mcp/servers` | Bearer | Daftar server MCP + status runtime | 401 |
+| `GET /api/mcp/servers` | Bearer | Daftar server MCP + status runtime + `manifest` (perintah, paket, env terisi/belum, peringatan, penilaian katalog) untuk kartu persetujuan | 401 |
 | `POST /api/mcp/servers` | Bearer | Daftarkan server MCP (status `pending`, belum dijalankan; `auth: "oauth"` untuk server http yang memakai OAuth) | 400, 401, 409, 422 |
 | `POST /api/mcp/servers/{server_id}/approve` | Bearer | Setujui pemasangan lalu sambungkan | 401, 404 |
 | `POST /api/mcp/servers/{server_id}/deny` | Bearer | Tolak dan putus | 401, 404 |
+| `PUT /api/mcp/servers/{server_id}/env/{variable}` | Bearer | Simpan nilai satu variabel env milik server stdio ini di brankas (`mcp_env_<hash>`, dipetakan ke `env_refs` sebagai `secret:...`); nilai tidak pernah dikembalikan, respons hanya status terisi/belum; server yang disetujui disambung ulang | 400, 401, 404, 422 |
+| `DELETE /api/mcp/servers/{server_id}/env/{variable}` | Bearer | Cabut nilai per-server itu (brankas + pemetaan); 404 bila server tidak punya nilai tersimpan untuk variabel itu | 400, 401, 404 |
 | `DELETE /api/mcp/servers/{server_id}` | Bearer | Hapus server MCP (token OAuth-nya ikut dihapus) | 401, 404 |
 | `POST /api/mcp/servers/{server_id}/oauth/start` | Bearer | Mulai masuk OAuth server MCP jarak jauh (membuka browser sistem; hasil lewat `GET /api/mcp/servers` -> `oauth`) | 400, 401, 404, 409 |
 | `DELETE /api/mcp/servers/{server_id}/oauth` | Bearer | Keluar: putus server, hapus token dan data klien OAuth | 401, 404 |
@@ -166,6 +168,13 @@ Semua endpoint di bawah memakai `Authorization: Bearer <WORKS_API_TOKEN>` (token
 | `POST /api/memories` | Bearer | Tambah memori manual (`content`, `kind`, `importance`; sumber `user`) | 400, 401, 422 |
 | `PATCH /api/memories/{memory_id}` | Bearer | Ubah isi/jenis/penting satu memori (hash, vektor, dan indeks teks dihitung ulang; isi sama dengan memori lain = 409) | 400, 401, 404, 409, 422 |
 | `DELETE /api/memories/{memory_id}` | Bearer | Hapus total satu memori (baris, indeks teks, vektor) | 401, 404 |
+| `GET /api/catalog` | Bearer | Item katalog (`?status=new\|queued\|approved\|rejected`, `?kind=`, `?limit=`): sumber, SHA, lisensi, risiko dari kode, runtime, env, host API, ringkasan, status tinjauan | 401, 422 |
+| `POST /api/catalog/import` | Bearer | Clone dangkal repo `https://` (`url`, `subdir` opsional), nilai tiap skill (maks 50) lalu antrekan berstatus `queued`; tidak ada yang aktif; maks 10 impor per 24 jam dan 200 item antre | 400, 401, 422, 429 |
+| `GET /api/catalog/{item_id}` | Bearer | Item + isi yang akan dipasang (`SKILL.md`, berkas), temuan analisis skrip, dan revisi terpasang yang akan digantikan | 401, 404 |
+| `POST /api/catalog/{item_id}/approve` | Bearer | Pasang tepat salinan yang dinilai (hash dicocokkan) dan tandai `approved` (membuka jaringan sandbox untuk host yang dideklarasikan); hanya skill | 401, 404, 409 |
+| `POST /api/catalog/{item_id}/reject` | Bearer | Tolak (salinan dihapus); item yang sudah disetujui tidak bisa | 401, 404, 409 |
+| `PUT /api/catalog/{item_id}/image` | Bearer | Pilih citra sandbox (`python:3.12-slim`/`node:22-slim`) atau kosongkan | 400, 401, 404, 422 |
+| `DELETE /api/catalog/{item_id}` | Bearer | Hapus item dan salinannya | 401, 404 |
 | `GET /api/skills` | Bearer | Daftar skill aktif (hash, revisi, penghitung pakai/sukses/gagal) | 401 |
 | `GET /api/skill-proposals/{name}` | Bearer | Usulan beserta isi yang akan dipasang: `SKILL.md` (maks 20.000 karakter), daftar berkas, `diff` untuk pembaruan, peringatan; untuk ditinjau sebelum menyetujui | 401, 404 |
 | `GET /api/skills/{name}` | Bearer | Detail skill + instruksi (tidak dihitung sebagai pemakaian) + riwayat versi | 401, 404 |

@@ -1,6 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { MemoryTab } from "@/components/knowledge/memory-tab";
 import { SearchTab } from "@/components/knowledge/search-tab";
+import { CatalogTab } from "@/components/knowledge/catalog-tab";
 import { SkillsTab } from "@/components/knowledge/skills-tab";
 import { AppToolbar } from "@/components/app-toolbar";
 import { SegmentedControl } from "@/components/ui/segmented-control";
@@ -8,6 +9,7 @@ import { SegmentedControl } from "@/components/ui/segmented-control";
 const TABS = [
   { id: "memory", label: "Memory", component: MemoryTab },
   { id: "skills", label: "Skills", component: SkillsTab },
+  { id: "catalog", label: "Catalog", component: CatalogTab },
   { id: "search", label: "Search", component: SearchTab },
 ] as const;
 

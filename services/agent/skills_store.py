@@ -63,9 +63,26 @@ def _rmtree(path: Path) -> None:
         shutil.rmtree(path, onerror=onerror)
 
 
+def find_links(root: Path) -> list[str]:
+    """Jalur relatif symlink/junction di bawah ``root`` (``.git`` diabaikan). Tautan tidak diikuti dan tidak dimasuki."""
+    found: list[str] = []
+    for current, dirs, names in os.walk(root, followlinks=False):
+        kept = []
+        for entry in dirs:
+            path = Path(current) / entry
+            if path.is_symlink() or (hasattr(os.path, "isjunction") and os.path.isjunction(path)):
+                found.append(path.relative_to(root).as_posix())
+            elif entry != ".git":
+                kept.append(entry)
+        dirs[:] = kept
+        found += [(Path(current) / name).relative_to(root).as_posix() for name in names if (Path(current) / name).is_symlink()]
+    return sorted(found)
+
+
 def _copy_tree(src: Path, dst: Path) -> None:
     _rmtree(dst)
-    shutil.copytree(src, dst, symlinks=False, ignore=shutil.ignore_patterns(".git"))
+    # symlinks=True: tautan disalin sebagai tautan (bukan isi targetnya), sehingga validator melihat dan menolaknya; ``find_links`` memeriksa lebih dulu.
+    shutil.copytree(src, dst, symlinks=True, ignore=shutil.ignore_patterns(".git"))
 
 
 # --- diff ----------------------------------------------------------------------------------------------------------
@@ -156,6 +173,9 @@ def clone_git(url: str, dest: Path, subdir: Optional[str] = None, runner: GitRun
     """Clone dangkal ``https://`` dan kembalikan (folder dasar/subdir, commit); pemanggil yang menafsirkan isinya."""
     if not re.match(r"^https://[^\s/]+/\S+$", url or ""):
         raise SkillError("Only https:// git URLs are supported.")
+    authority = url.split("/", 3)[2]
+    if "@" in authority:  # ``https://user:token@host/...``: URL disimpan di katalog, asal skill, dan audit; kredensial tidak boleh ikut
+        raise SkillError("Do not put credentials in the repository URL.")
     checkout = dest / "repo"
     result = runner(
         ["git", "-c", "core.hooksPath=NUL" if os.name == "nt" else "core.hooksPath=/dev/null", "-c", "protocol.allow=never", "-c", "protocol.https.allow=always",
@@ -184,8 +204,10 @@ def _json(value: Any) -> str:
 def _declared_name(src: Path) -> str:
     frontmatter, _body, problem = skill_format.split_frontmatter((src / skill_format.SKILL_FILE).read_text(encoding="utf-8", errors="replace"))
     name = (frontmatter or {}).get("name") if not problem else None
+    if name is None and not problem and skill_format.valid_name(src.name):
+        return src.name  # name hilang: validator memakai nama folder dan memberi peringatan ``name_derived``
     if not skill_format.valid_name(name):
-        raise SkillError(problem or "name tidak valid di frontmatter.")
+        raise SkillError(problem or "name_invalid: the name in the frontmatter is not valid.")
     return name
 
 
@@ -193,11 +215,14 @@ def stage(src: Path, *, source: str, origin: Optional[str] = None, proposed_by: 
     """Validasi lalu taruh di antrean. Mengembalikan ``{"ok", "report", "proposal"?}``; yang tidak valid tidak masuk antrean."""
     src = Path(src)
     if not (src / skill_format.SKILL_FILE).is_file():
-        return {"ok": False, "report": {"errors": ["SKILL.md tidak ditemukan."]}}
+        return {"ok": False, "report": {"errors": ["skill_file_missing: SKILL.md was not found."]}}
     try:
         name = _declared_name(src)
     except SkillError as exc:
         return {"ok": False, "report": {"errors": [str(exc)]}}
+    links = find_links(src)
+    if links:  # sebelum menyalin: menyalin bisa mengikuti tautan ke berkas di luar sumber
+        return {"ok": False, "report": {"errors": ["link_not_allowed: symlinks and junctions are not allowed: " + ", ".join(links[:3])]}}
     target = staging_dir() / name
     _copy_tree(src, target)
     report = skill_format.validate_skill_dir(target)  # nama folder staging = name, jadi aturan "sama dengan folder" tetap diuji
@@ -279,11 +304,11 @@ def approve(name: str) -> dict[str, Any]:
         skills_dir().mkdir(parents=True, exist_ok=True)
         _copy_tree(staged, live)
         db.execute(
-            "INSERT INTO agent_skills (name, description, revision, content_hash, source, origin, license, requested_tools, enabled, tampered, approved_at) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, 0, ?) ON CONFLICT (name) DO UPDATE SET description = excluded.description, revision = excluded.revision, "
+            "INSERT INTO agent_skills (name, description, revision, content_hash, source, origin, license, requested_tools, disable_model_invocation, enabled, tampered, approved_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 0, ?) ON CONFLICT (name) DO UPDATE SET description = excluded.description, revision = excluded.revision, "
             "content_hash = excluded.content_hash, source = excluded.source, origin = excluded.origin, license = excluded.license, "
-            "requested_tools = excluded.requested_tools, tampered = 0, approved_at = excluded.approved_at, updated_at = excluded.approved_at",
-            (name, report.description, revision, report.tree_hash, proposal["source"], proposal["origin"], report.license, _json(report.requested_tools), db.now_iso()),
+            "requested_tools = excluded.requested_tools, disable_model_invocation = excluded.disable_model_invocation, tampered = 0, approved_at = excluded.approved_at, updated_at = excluded.approved_at",
+            (name, report.description, revision, report.tree_hash, proposal["source"], proposal["origin"], report.license, _json(report.requested_tools), int(report.disable_model_invocation), db.now_iso()),
         )
         db.execute("DELETE FROM agent_skill_proposals WHERE name = ?", (name,))
     _rmtree(staged)
@@ -324,8 +349,8 @@ def rollback(name: str) -> dict[str, Any]:
         _archive(name, row, live)
         _copy_tree(source_dir, live)
         db.execute(
-            "UPDATE agent_skills SET revision = ?, content_hash = ?, description = ?, tampered = 0, updated_at = ? WHERE name = ?",
-            (new_revision, previous["content_hash"], report.description, db.now_iso(), name),
+            "UPDATE agent_skills SET revision = ?, content_hash = ?, description = ?, disable_model_invocation = ?, tampered = 0, updated_at = ? WHERE name = ?",
+            (new_revision, previous["content_hash"], report.description, int(report.disable_model_invocation), db.now_iso(), name),
         )
     audit.record(f"skill:{name}", "admin", "approved", summary=f"rollback ke isi rev {previous['revision']}", actor="user")
     return get(name)  # type: ignore[return-value]
@@ -485,21 +510,43 @@ def prompt_block(user_message: str = "", embedder: Optional[Callable[[list[str]]
     Bila skill melebihi batas daftar, yang masuk dipilih menurut relevansi: kecocokan kata, ditambah kemiripan makna (embedding)
     bila `embedder` diberikan dan berhasil. Gagal embedding = hanya kecocokan kata.
     """
-    rows = [r for r in list_skills() if r["enabled"] and not r["tampered"]]
+    rows = model_visible_skills()
     if not rows:
         return ""
-    words = set(re.findall(r"\w+", (user_message or "").lower()))
+    hidden = 0
     if len(rows) > MAX_LISTED_SKILLS:
-        semantic = _semantic_scores(rows, user_message, embedder) if embedder is not None else None
-
-        def relevance(row: dict[str, Any]) -> float:
-            overlap = len(words & set(re.findall(r"\w+", (row["name"] + " " + row["description"]).lower())))
-            return overlap * 0.1 + (semantic[row["name"]] if semantic else 0.0)
-
-        rows.sort(key=lambda r: (-relevance(r), r["name"]))
-        rows = rows[:MAX_LISTED_SKILLS]
+        ranked = rank(rows, user_message, embedder)
+        hidden = len(ranked) - MAX_LISTED_SKILLS
+        rows = [row for _, row in ranked[:MAX_LISTED_SKILLS]]
     lines = [f"- {r['name']}: {r['description'][:240]}" for r in rows]
+    more = f"\n(Ada {hidden} skill lain yang tidak tercantum; cari yang cocok dengan tool find_skill(query).)" if hidden > 0 else ""
     return (
         "SKILL TERSEDIA (prosedur yang sudah disetujui pengguna). Bila tugas cocok dengan salah satunya, panggil tool use_skill(name) untuk "
-        "memuat instruksinya sebelum bekerja. Skill tidak menambah izin; tindakan berisiko tetap meminta persetujuan.\n" + "\n".join(lines)
+        "memuat instruksinya sebelum bekerja. Skill tidak menambah izin; tindakan berisiko tetap meminta persetujuan.\n" + "\n".join(lines) + more
     )
+
+
+def model_visible_skills() -> list[dict[str, Any]]:
+    """Skill yang boleh ditawarkan ke model: aktif, tidak berubah di luar persetujuan, dan tidak ``disable-model-invocation``."""
+    return [r for r in list_skills() if r["enabled"] and not r["tampered"] and not r.get("disable_model_invocation")]
+
+
+def rank(rows: list[dict[str, Any]], message: str, embedder: Optional[Callable[[list[str]], list[list[float]]]] = None) -> list[tuple[float, dict[str, Any]]]:
+    """``[(skor, baris)]`` terurut menurun: kecocokan kata (0,1 per kata) ditambah kemiripan makna (cosine) bila ``embedder`` berhasil."""
+    words = set(re.findall(r"\w+", (message or "").lower()))
+    semantic = _semantic_scores(rows, message, embedder) if embedder is not None else None
+
+    def relevance(row: dict[str, Any]) -> float:
+        overlap = len(words & set(re.findall(r"\w+", (row["name"] + " " + row["description"]).lower())))
+        return overlap * 0.1 + (semantic[row["name"]] if semantic else 0.0)
+
+    return sorted(((relevance(row), row) for row in rows), key=lambda pair: (-pair[0], pair[1]["name"]))
+
+
+def search(query: str, limit: int = 5, embedder: Optional[Callable[[list[str]], list[list[float]]]] = None) -> list[dict[str, Any]]:
+    """Cari di SEMUA skill yang boleh ditawarkan ke model (bukan hanya 40 teratas di prompt). Hanya yang punya sinyal (kata atau makna yang cocok)."""
+    rows = model_visible_skills()
+    if not rows or not (query or "").strip():
+        return []
+    ranked = [(score, row) for score, row in rank(rows, query, embedder) if score > 0]
+    return [{"name": row["name"], "description": row["description"][:240], "score": round(score, 3), "revision": row["revision"]} for score, row in ranked[: max(1, min(int(limit), 10))]]

@@ -1,6 +1,7 @@
 """Fase 7: format agentskills.io (validator), antrean persetujuan, pembaruan + diff + rollback, sumber zip/git, integritas, dan daftar prompt."""
 
 import os
+import shutil
 import stat
 import subprocess
 import tempfile
@@ -11,6 +12,7 @@ from unittest import mock
 
 import skill_format as sf
 import skills_store as ss
+import tools_skills
 from store import audit, db
 
 VALID = """---
@@ -65,7 +67,7 @@ class ValidatorTests(TmpCase):
         self.assertEqual((report.name, report.license, report.metadata, report.requested_tools), ("pdf-tools", "MIT", {"author": "aku", "version": "1.0"}, ["Bash(git:*)", "Read", "Foo"]))
         self.assertEqual(report.mapped_tools, ["run_shell", "read_file"])
         self.assertTrue(any("Foo" in w for w in report.warnings))
-        self.assertTrue(any("tidak menambah izin" in w for w in report.warnings))
+        self.assertTrue(any("never grants permission" in w for w in report.warnings))
         self.assertIn("Lakukan hal pertama", report.body)
         self.assertEqual(len(report.tree_hash), 64)
 
@@ -83,23 +85,74 @@ class ValidatorTests(TmpCase):
         folder.rename(self.src / "lain")
         report = sf.validate_skill_dir(self.src / "lain")
         self.assertFalse(report.ok)
-        self.assertTrue(any("nama folder" in e for e in report.errors))
+        self.assertTrue(any(e.startswith("name_folder_mismatch") and "folder name" in e for e in report.errors))
         self.assertTrue(sf.validate_skill_dir(self.src / "lain", expected_name="pdf-tools").ok)
 
     def test_description_and_field_types(self):
-        self.assertFalse(self.report(name="a1", description="''").ok)
-        self.assertFalse(self.report(name="a2", description="x" * 1025).ok)
+        self.assertTrue(any(w.startswith("description_derived") for w in self.report(name="a1", description="''").warnings))
+        self.assertFalse(self.report(name="a9", body="---\nname: a9\ndescription: ''\n---\n\n").ok)  # kosong dan tanpa isi untuk diturunkan
         self.assertTrue(self.report(name="a3", description="x" * 1024).ok)
         self.assertFalse(self.report(name="a4", extra="compatibility: " + "y" * 501 + "\n").ok)
-        self.assertFalse(self.report(name="a5", extra="metadata: [1, 2]\n").ok)
-        self.assertFalse(self.report(name="a6", extra="metadata:\n  k:\n    dalam: peta\n").ok)
         self.assertFalse(self.report(name="a7", extra="license: [x]\n").ok)
 
-    def test_unknown_fields_do_not_reject_the_skill(self):
+    def test_description_over_the_limit_is_shortened_with_a_warning(self):  # 15.9-a
+        report = self.report(name="a2", description="x" * 1025)
+        self.assertTrue(report.ok, report.errors)
+        self.assertEqual(len(report.description), sf.MAX_DESCRIPTION_CHARS)
+        self.assertTrue(any(w.startswith("description_truncated") for w in report.warnings))
+
+    def test_metadata_that_is_not_plain_text_is_flattened_with_a_warning(self):  # 15.9-a
+        report = self.report(name="a5", extra="metadata:\n  tags: [a, b]\n  nested:\n    k: v\n  flag: true\n  note: ok\n")
+        self.assertTrue(report.ok, report.errors)
+        self.assertEqual(report.metadata, {"tags": '["a", "b"]', "nested": '{"k": "v"}', "flag": "true", "note": "ok"})
+        self.assertTrue(any(w.startswith("metadata_flattened") and "nested" in w for w in report.warnings))
+        ignored = self.report(name="a6", extra="metadata: [1, 2]\n")
+        self.assertTrue(ignored.ok)
+        self.assertEqual(ignored.metadata, {})
+        self.assertTrue(any(w.startswith("metadata_ignored") for w in ignored.warnings))
+
+    def test_missing_name_and_description_are_derived(self):  # 15.9-a
+        report = self.report(name="b2", body="---\nlicense: MIT\n---\n# Judul skill\nIsi.\n")
+        self.assertTrue(report.ok, report.errors)
+        self.assertEqual((report.name, report.description), ("b2", "Judul skill"))
+        self.assertEqual({w.split(":")[0] for w in report.warnings}, {"name_derived", "description_derived"})
+        folder = self.src / "Bad Folder"
+        folder.mkdir()
+        (folder / "SKILL.md").write_text("---\ndescription: ok\n---\nx\n", encoding="utf-8")
+        self.assertTrue(any(e.startswith("name_missing") for e in sf.validate_skill_dir(folder).errors))
+
+    def test_a_wrong_name_is_still_an_error_not_silently_fixed(self):
+        folder = self.src / "ok-folder"
+        folder.mkdir()
+        (folder / "SKILL.md").write_text("---\nname: Wrong Name\ndescription: ok\n---\nx\n", encoding="utf-8")
+        self.assertTrue(any(e.startswith("name_invalid") for e in sf.validate_skill_dir(folder).errors))
+
+    def test_broken_yaml_falls_back_to_simple_lines(self):  # 15.9-a
+        body = "---\nname: lenient\ndescription: Use this when: the user mentions PDFs\nlicense: 'MIT'\nmetadata:\n  nested: x\n---\nIsi\n"
+        report = self.report(name="lenient", body=body)
+        self.assertTrue(report.ok, report.errors)
+        self.assertEqual((report.description, report.license), ("Use this when: the user mentions PDFs", "MIT"))
+        self.assertTrue(any(w.startswith("frontmatter_lenient") for w in report.warnings))
+        self.assertFalse(self.report(name="b3", body="---\n: : :\n  - [\n---\nx\n").ok)
+
+    def test_disable_model_invocation_is_read_as_a_boolean(self):  # 15.9-a
+        self.assertTrue(self.report(name="m1", extra="disable-model-invocation: true\n").disable_model_invocation)
+        self.assertFalse(self.report(name="m2", extra="disable-model-invocation: false\n").disable_model_invocation)
+        odd = self.report(name="m3", extra="disable-model-invocation: maybe\n")
+        self.assertFalse(odd.disable_model_invocation)
+        self.assertTrue(any(w.startswith("disable_model_invocation_invalid") for w in odd.warnings))
+        self.assertNotIn("disable-model-invocation", self.report(name="m4", extra="disable-model-invocation: true\n").unknown_fields)
+
+    def test_allowed_tools_accepts_commas_and_parenthesised_arguments(self):  # 15.9-a
+        report = self.report(name="t1", extra="allowed-tools: Bash(git add:*), Read, Grep\n")
+        self.assertEqual(report.requested_tools, ["Bash(git add:*)", "Read", "Grep"])
+        self.assertEqual(report.mapped_tools, ["run_shell", "read_file", "search_files"])
+
+    def test_nested_metadata_and_unknown_fields_do_not_reject_the_skill(self):
         report = self.report(name="a8", extra="version: 2\nhermes:\n  tags: [a]\n")
         self.assertTrue(report.ok)
         self.assertEqual(set(report.unknown_fields), {"version", "hermes"})
-        self.assertTrue(any("Field tidak dikenal" in w for w in report.warnings))
+        self.assertTrue(any("unknown frontmatter fields" in w for w in report.warnings))
 
     def test_frontmatter_problems(self):
         for body in ("tanpa frontmatter", "---\nname: x\n", "---\n- daftar\n---\nisi\n", "---\nname: [rusak\n---\nisi\n"):
@@ -123,14 +176,14 @@ class ValidatorTests(TmpCase):
     def test_secrets_and_limits_and_odd_filenames(self):
         leaky = self.report(name="c1", files={"scripts/run.sh": "KEY=AIzaSyA1234567890abcdefghijklmnopqrstuv\n"})
         self.assertFalse(leaky.ok)
-        self.assertTrue(any("kredensial" in e and "scripts/run.sh" in e for e in leaky.errors))
+        self.assertTrue(any(e.startswith("credential_found") and "scripts/run.sh" in e for e in leaky.errors))
         self.assertFalse(self.report(name="c2", files={"besar.txt": "a" * (sf.MAX_FILE_BYTES + 1)}).ok)
         self.assertFalse(self.report(name="c3", files={f"f{i}.txt": "x" for i in range(sf.MAX_FILES + 1)}).ok)
         self.assertTrue(self.report(name="c4", files={"assets/logo.png": b"\x89PNG\x00\x01"}).ok)  # biner tidak dipindai
         long_body = "---\nname: c5\ndescription: ok\n---\n" + "baris\n" * 600
         report = self.report(name="c5", body=long_body)
         self.assertTrue(report.ok)
-        self.assertTrue(any("500 baris" in w for w in report.warnings))
+        self.assertTrue(any(w.startswith("body_too_long") and "500 lines" in w for w in report.warnings))
 
     def test_symlink_is_rejected(self):
         folder = write_skill(self.src, name="d1")
@@ -142,7 +195,7 @@ class ValidatorTests(TmpCase):
             self.skipTest("symlink tidak diizinkan di mesin ini")
         report = sf.validate_skill_dir(folder)
         self.assertFalse(report.ok)
-        self.assertTrue(any("Symlink" in e for e in report.errors))
+        self.assertTrue(any(e.startswith("link_not_allowed") for e in report.errors))
 
     def test_tree_hash_changes_with_content_and_paths(self):
         folder = write_skill(self.src, name="e1")
@@ -153,6 +206,64 @@ class ValidatorTests(TmpCase):
         after_add = sf.tree_hash(folder)
         (folder / "references" / "REF.md").write_text("b")
         self.assertEqual(len({before, after_add, sf.tree_hash(folder)}), 3)
+
+
+FIXTURES = Path(__file__).parent / "fixtures" / "skills"
+
+
+class RealWorldFixtureTests(TmpCase):
+    """15.9-a: skill bergaya ekosistem lain yang dulu salah ditolak kini masuk (dengan peringatan), tanpa melonggarkan keamanan."""
+
+    def report(self, name: str):
+        return sf.validate_skill_dir(FIXTURES / name)
+
+    def test_every_fixture_is_valid_and_only_warns(self):
+        for folder in sorted(p.name for p in FIXTURES.iterdir() if p.is_dir()):
+            with self.subTest(folder=folder):
+                report = self.report(folder)
+                self.assertTrue(report.ok, report.errors)
+                self.assertEqual(report.name, folder)
+
+    def test_nested_metadata_fixture(self):
+        report = self.report("nested-metadata")
+        self.assertEqual(report.metadata["tags"], '["data", "csv", "summary"]')
+        self.assertEqual(report.metadata["experimental"], "true")
+        self.assertEqual(report.mapped_tools, ["read_file", "search_files", "run_shell"])
+        self.assertTrue(any(w.startswith("metadata_flattened") for w in report.warnings))
+
+    def test_long_description_fixture_is_shortened(self):
+        report = self.report("long-description")
+        self.assertLessEqual(len(report.description), sf.MAX_DESCRIPTION_CHARS)
+        self.assertGreater(len(report.description), sf.MAX_DESCRIPTION_CHARS - 50)
+        self.assertTrue(any(w.startswith("description_truncated") for w in report.warnings))
+
+    def test_example_keys_in_documentation_do_not_reject_the_skill(self):
+        self.assertTrue(self.report("readme-with-example-key").ok)
+
+    def test_a_colon_in_the_description_and_a_missing_name_are_handled(self):
+        report = self.report("broken-yaml-colon")
+        self.assertEqual(report.description, 'Use this skill when: the user mentions PDFs, forms or "fill out" a document')
+        self.assertEqual({w.split(":")[0] for w in report.warnings}, {"frontmatter_lenient", "name_derived"})
+
+    def test_a_real_key_added_to_a_fixture_copy_is_still_rejected(self):
+        copy = self.root / "copy" / "readme-with-example-key"
+        shutil.copytree(FIXTURES / "readme-with-example-key", copy)
+        (copy / "references" / "SETUP.md").write_text('api_key = "' + "k3J9x2Qm7Lp4Vt8Rw1Zc" + '"\n', encoding="utf-8")
+        report = sf.validate_skill_dir(copy)
+        self.assertFalse(report.ok)
+        self.assertTrue(any(e.startswith("credential_found") for e in report.errors))
+
+    def test_disable_model_invocation_hides_the_skill_from_the_model_but_not_the_owner(self):
+        self.install(FIXTURES / "model-disabled")
+        self.install(FIXTURES / "nested-metadata")
+        listed = ss.prompt_block()
+        self.assertIn("nested-metadata", listed)
+        self.assertNotIn("model-disabled", listed)
+        self.assertEqual(ss.get("model-disabled")["disable_model_invocation"], 1)
+        blocked, _ = tools_skills.dispatch_skill_tool_call("use_skill", {"name": "model-disabled"})
+        self.assertEqual(blocked["error"], "model_invocation_disabled")
+        self.assertNotIn("error", tools_skills.dispatch_skill_tool_call("use_skill", {"name": "nested-metadata"})[0])
+        self.assertIn("Release announcement", ss.load("model-disabled", count=False)["instructions"])  # tampilan pemilik tetap bisa
 
 
 class ApprovalFlowTests(TmpCase):

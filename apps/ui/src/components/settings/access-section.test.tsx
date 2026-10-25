@@ -48,6 +48,29 @@ describe("MCP server sign-in (OAuth)", () => {
     await waitFor(() => expect(calls.some((call) => call.key === "DELETE /api/mcp/servers/docs/oauth")).toBe(true));
   });
 
+  it("flags a server whose tools changed and offers Approve again with a readable message", async () => {
+    stubBackend({
+      "GET /api/permissions/folders": { folders: [] },
+      "GET /api/mcp/servers": { servers: [{ ...BASE, auth: "none", id: "changed", oauth: null, reapproval: 1, runtime: { connected: false, tools: [], error: "tools_changed", warnings: ["The tools this server offers changed since you approved it; approve it again to use them."] } }] },
+    });
+    renderWithApp(<AccessSection />);
+    expect(await screen.findByText("Changed since approval")).toBeTruthy();
+    expect(screen.queryByText("tools_changed")).toBeNull(); // kode internal tidak tampil mentah
+    expect(screen.getByText(/Review it and approve again to use it/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Approve" })).toBeTruthy();
+  });
+
+  it("does not show Approve for an approved server that did not change", async () => {
+    stubBackend({
+      "GET /api/permissions/folders": { folders: [] },
+      "GET /api/mcp/servers": { servers: [{ ...BASE, auth: "none", id: "steady", oauth: null, reapproval: 0, runtime: { connected: true, tools: [1] } }] },
+    });
+    renderWithApp(<AccessSection />);
+    expect(await screen.findByText("steady")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Approve" })).toBeNull();
+    expect(screen.queryByText("Changed since approval")).toBeNull();
+  });
+
   it("does not show Sign in for servers without OAuth", async () => {
     stubBackend({
       "GET /api/permissions/folders": { folders: [] },
