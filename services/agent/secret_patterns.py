@@ -29,6 +29,8 @@ SECRET_PATTERNS = (
 # memuat huruf DAN angka agar kalimat biasa ("token: required_for_authentication") tidak terkena. Gerbang supervisor tidak memakainya.
 LOOSE_PATTERNS = (
     ("nilai rahasia tanpa kutip", re.compile(r"(?i)\b(api[_-]?key|secret|token|passwd|password)\b\s*[:=]\s*(?P<value>[A-Za-z0-9_\-./+=]{16,})\s*$")),
+    # Awalan kunci yang dikenali penyensor prompt tetapi tidak oleh pola ketat gerbang (sk-proj-…, gho_…, tvly-…, sb_secret_…, re_…).
+    ("kunci API berawalan (longgar)", re.compile(r"\b(?P<value>sk-[A-Za-z0-9_\-]{16,}|gh[pousr]_[A-Za-z0-9]{30,}|tvly-[A-Za-z0-9_\-]{16,}|sb_(?:secret|publishable)_[A-Za-z0-9_\-]{16,}|re_[A-Za-z0-9]{8,}_[A-Za-z0-9]{8,})")),
 )
 
 _PLACEHOLDER_MARKERS = ("your", "example", "changeme", "placeholder", "dummy", "redacted", "insert", "replace", "sample", "<", ">", "${", "{{", "xxxx", "****", "....")

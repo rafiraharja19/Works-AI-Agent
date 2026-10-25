@@ -44,6 +44,12 @@ class FindSecretsTests(unittest.TestCase):
         self.assertEqual(secret_patterns.find_secrets("password: hunter2hunter2abcd"), [])  # gerbang supervisor tidak berubah
         self.assertEqual(secret_patterns.find_secrets("token: required_for_authentication", allow_placeholders=True), [])
 
+    def test_prefixes_known_to_the_prompt_redactor_are_still_caught_for_skill_import(self):
+        for text in ("sk-proj-" + "a1B2" * 8, "gho_" + "a" * 36, "tvly-" + "a1" * 12, "sb_secret_" + "Ab1" * 8):
+            with self.subTest(text=text[:10]):
+                self.assertEqual(len(secret_patterns.find_secrets(text, allow_placeholders=True)), 1)
+        self.assertEqual(secret_patterns.find_secrets("use sk-xxxxxxxxxxxxxxxxxxxxxxxx here", allow_placeholders=True), [])
+
     def test_detection_does_not_depend_on_the_redaction_switch(self):
         with mock.patch.dict(os.environ, {"AI_SECRET_REDACTION_ENABLED": "false"}):
             self.assertEqual(len(secret_patterns.find_secrets("ghp_" + "a" * 36)), 1)

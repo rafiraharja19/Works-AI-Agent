@@ -186,6 +186,11 @@ class ArgvModeTests(unittest.TestCase):
         for leaked in ("sk-secret", "prompt rahasia", "--token", "print(1)"):
             self.assertNotIn(leaked, joined)
 
+    def test_argv_label_keeps_a_program_path_with_spaces(self):
+        info = pm.start("x", self.work, argv=[sys.executable, "-c", "print(1)"])
+        pm.wait(info, 30)
+        self.assertEqual(info.label, os.path.basename(sys.executable)[: pm.LABEL_CHARS])
+
     def test_shell_notification_shows_only_the_program_name(self):
         info = pm.start(py("print(1)"), self.work)
         pm.wait(info, 30)

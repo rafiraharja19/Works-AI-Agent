@@ -217,10 +217,10 @@ def start(
             stderr=subprocess.STDOUT,
             creationflags=flags,
         )
-        shown = label or (_label_for(argv[0]) if argv is not None else command)
+        shown = (label or (argv[0].replace("\\", "/").rsplit("/", 1)[-1] if argv is not None else _label_for(command)))[:LABEL_CHARS]  # jalur dengan spasi tetap utuh
         info = ProcInfo(
             id=f"p{next(_counter)}", command=shown if argv is not None else command, cwd=str(cwd), process=process, job=_make_job(process),
-            secret_values=list((env or {}).values()), kind=kind, label=(label or _label_for(command if argv is None else argv[0]))[:LABEL_CHARS],
+            secret_values=list((env or {}).values()), kind=kind, label=shown,
         )
         _processes[info.id] = info
         _register_pid(process.pid, info.label)

@@ -26,7 +26,7 @@ import tools_web_search
 from supervisor import gates, pipeline
 
 # Nama yang bukan deklarasi tool tetapi tetap dicadangkan (nama untuk kartu persetujuan/audit).
-RESERVED_EXTRA = {"mcp_call"}
+RESERVED_EXTRA = {"mcp", "mcp_call"}
 # Tool yang sengaja TIDAK ada di katalog subagent (bukan terkunci, hanya tidak ditawarkan). Tool baru harus diputuskan: masuk
 # ``STATIC_TOOLS``, ``NOT_SELECTABLE``, atau ditambahkan di sini dengan sadar.
 SUBAGENT_UNLISTED = {

@@ -33,7 +33,7 @@ BUILTIN_TOOL_NAMES = frozenset(
         "delegate", "todo", "schedule_manage", "send_message", "ask_user_question", "web_search", "calculate", "open_file", "define_calculation",
         "list_personal_reminders", "get_personal_reminder", "create_personal_reminder", "update_personal_reminder", "complete_personal_reminder", "delete_personal_reminder",
         "render_table", "render_chart", "render_quiz", "render_diagram", "render_comparison", "render_options", "render_steps",
-        "mcp_call",
+        "mcp", "mcp_call",
     }
 )
 
