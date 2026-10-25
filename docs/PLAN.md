@@ -644,7 +644,7 @@ Pane yang belum punya isi **tidak dibuat** sebelum sub-fasenya; peta ini hanya m
 
 #### 15.11 Status run dan feed aktivitas (`fase-15-11-status`) — setelah 15.10, sebelum rilis 1.4.0; audit + `securitymaxxing:diff`
 
-**Tujuan.** Setiap pekerjaan agent (chat, jadwal, subagent, proses latar, `/bg`, workflow, tujuan, kelak agent eksternal) punya satu status yang sama, terlihat di satu layar (**isi tab Activity di Tasks diganti**; tanpa entri sidebar dan tanpa `Ctrl+5`), dan sampai ke kanal yang dipakai pengguna. Migrasi 0040 (`seen_at` pada tabel run + `notifications.dedupe_key`). **Koreksi dari rencana lama:** `waiting` diturunkan dari `pending_tool_calls` dan status `needs_approval` (bukan frame baru di log Run, karena kartu izin memakai ulang jeda `ask_user_question` yang menutup Run); tidak ada tabel `activity_reads`; ada status `paused`.
+**Tujuan.** Setiap pekerjaan agent (chat, jadwal, subagent, proses latar, `/bg`, workflow, tujuan, kelak agent eksternal) punya satu status yang sama, terlihat di satu layar (**isi tab Activity di Tasks diganti**; tanpa entri sidebar dan tanpa `Ctrl+5`), dan sampai ke kanal yang dipakai pengguna. Migrasi 0044 (`seen_at` pada tabel run + `notifications.dedupe_key`). **Koreksi dari rencana lama:** `waiting` diturunkan dari `pending_tool_calls` dan status `needs_approval` (bukan frame baru di log Run, karena kartu izin memakai ulang jeda `ask_user_question` yang menutup Run); tidak ada tabel `activity_reads`; ada status `paused`.
 
 **Baca:** `services/agent/docs/` untuk `run_manager`, `notifier`, `inbox`; `apps/ui/src/routes/inbox.tsx`; `apps/desktop/src/notifications.mjs`; audit-orca-lanjutan §2-3 (A2).
 
@@ -662,7 +662,7 @@ Pemetaan lengkap per tabel (`agent_tasks`, `job_runs`, `subagent_runs`, `backgro
 | Irisan | Isi | Selesai bila |
 |---|---|---|
 | 15.11-a | Modul murni `run_status.py`: kamus di atas, `from_task`, `from_job_run`, `from_subagent_run`, `from_background_run`, `from_workflow_run`, `from_goal`, `from_pending`, `from_process`; urutan tampil (`waiting` > `running` > `paused` > `failed` > `done`). Tanpa I/O. | Test pemetaan semua status lama; status tak dikenal jatuh ke `failed`, bukan galat |
-| 15.11-b | `waiting` diturunkan dari `pending_tool_calls` + `needs_approval` (tanpa frame baru di log Run). Belum dibaca memakai kolom `seen_at` (sudah ada di `background_runs`; migrasi 0040 menambah ke tabel run lain). | Test: kartu izin memunculkan `waiting/approval`, jawaban menghilangkannya; tahan restart |
+| 15.11-b | `waiting` diturunkan dari `pending_tool_calls` + `needs_approval` (tanpa frame baru di log Run). Belum dibaca memakai kolom `seen_at` (sudah ada di `background_runs`; migrasi 0044 menambah ke tabel run lain). | Test: kartu izin memunculkan `waiting/approval`, jawaban menghilangkannya; tahan restart |
 | 15.11-c | `GET /api/activity` (`?status=`, `?limit=`; jendela 7 hari = retensi terpendek) dan `POST /api/activity/read`; retensi `background_runs`/`workflow_runs` mengikuti `log_days`. Route inventory + `api-endpoints.md`. | Test gabungan sumber; paginasi; `read` menurunkan hitungan belum dibaca |
 | 15.11-d | UI: isi tab **Activity** di Tasks diganti feed terpadu dikelompokkan menurut status dengan baris `summary`; Stop dipertahankan untuk `running`; Inbox dan tab Workflows tetap. Pakai `Card`, `Badge`, `EmptyState`, token; satu tombol primary paling banyak. | Test UI; pemindai string Indonesia dan token hijau; tampilan 720/1280/1920 |
 | 15.11-e | Notifikasi: selesai/gagal tugas **latar** (background, workflow, agent coding) → notifikasi desktop (sakelar per event yang sudah ada) dan Telegram bila diaktifkan; chat aktif tidak. Kunci idempotensi `notifications.dedupe_key` agar restart tidak menggandakan. Notifikasi tidak berisi isi tool, hanya `summary`. | Test: waiting latar -> satu notifikasi, tanpa duplikat saat restart; teks disanitasi (`notificationText`) |
@@ -675,7 +675,7 @@ Pemetaan lengkap per tabel (`agent_tasks`, `job_runs`, `subagent_runs`, `backgro
 *Sumber: [docs/design/rencana-status-dan-delegasi.md](design/rencana-status-dan-delegasi.md) (rencana lengkap), [audit-orca.md](design/audit-orca.md), [audit-orca-lanjutan.md](design/audit-orca-lanjutan.md).*
 
 #### 15.12 Delegasi ke agent coding eksternal (`fase-15-12-delegasi`) — setelah 15.11 (15.13 dan 15.9 sudah lebih dulu); **BERHENTI: tinjauan keamanan pemilik sebelum merge**
-*Catatan implementasi (audit ulang 2026-10-25): token Claude Code **satu token bersama** dengan penilai (`claude_code_oauth_token`); kebocoran di host membuka token penilai, risikonya tertulis di kartu dan dokumen. Git via `subprocess` argv langsung (bukan `executor`), `core.hooksPath` kosong. Proses lewat `process_manager` mode argv `kind="agent"` (15.13-d). `coding_agent` masuk pengecualian izin sesi `tools_local.py` dan tidak boleh masuk `RULE_TOOLS`/`SMART_TOOLS`. Registri bertahap `tool_registry.py` tidak boleh mengimpor `tools_*`/`chat_pipeline` (aturan batas supervisor). Retensi `agent_runs` = `log_days`. Migrasi 0041.*
+*Catatan implementasi (audit ulang 2026-10-25): token Claude Code **satu token bersama** dengan penilai (`claude_code_oauth_token`); kebocoran di host membuka token penilai, risikonya tertulis di kartu dan dokumen. Git via `subprocess` argv langsung (bukan `executor`), `core.hooksPath` kosong. Proses lewat `process_manager` mode argv `kind="agent"` (15.13-d). `coding_agent` masuk pengecualian izin sesi `tools_local.py` dan tidak boleh masuk `RULE_TOOLS`/`SMART_TOOLS`. Registri bertahap `tool_registry.py` tidak boleh mengimpor `tools_*`/`chat_pipeline` (aturan batas supervisor). Retensi `agent_runs` = `log_days`. Migrasi 0045.*
 **Keputusan pemilik 15.12 (2026-10-25):**
 1. Fitur delegasi agent coding eksternal **diinginkan**.
 2. Agent pertama **Claude Code**, diautentikasi **lewat token langganan, bukan API key** (lihat prinsip keamanan 3).
@@ -784,7 +784,7 @@ Computer use, wake word + talk mode, workspace/worktree, kanban multi-agent, pan
 | 15.6 | a b c ☑ (live C11-04..C11-06 belum) | ☑ (PR #45 merged 2026-10-25) |
 | 15.13 | a b c d ☑ | ☑ (PR #46 merged 2026-10-25) |
 | 15.9 | a b c d(MCP+Docker) e ☑ (live C13-19..C13-28 belum) | ☑ (PR #47 merged 2026-10-25) |
-| 15.10 | d, c, a, b-bayangan *(setelah 15.9; e dibatalkan)* | ☐ |
+| 15.10 | d c a b(bayangan) ☑ (live C13-09..C13-12 belum; e dibatalkan) | ☑ (PR #48 merged 2026-10-25) |
 | 15.11 | a–f *(setelah 15.10)* | ☐ |
 | 15.12 | 0, a–h *(setelah 15.11; BERHENTI tinjauan keamanan)* | ☐ |
 | Rilis 1.4.0 | — | ☐ |
