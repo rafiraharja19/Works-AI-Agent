@@ -14,6 +14,7 @@ import { useOpenSideChat } from "@/hooks/use-open-side-chat";
 import { toast } from "sonner";
 import { compactConversation } from "@/lib/compact-command";
 import { learnFromSource } from "@/lib/learn-command";
+import { ChatTodoProgress } from "@/components/chat-todo-progress";
 import { getConversationModel, resolveModelArg, setConversationModel } from "@/lib/model-command";
 import { AppToolbar } from "@/components/app-toolbar";
 import { ChatFileChanges } from "@/components/chat-file-changes";
@@ -669,6 +670,7 @@ function BotPage() {
               />
             </div>
           )}
+          {!incognito ? <ChatTodoProgress conversationId={conversationId} streaming={chatStreaming} /> : null}
           <ChatComposer
             streaming={pending}
             awaitingAnswer={Boolean(activeQuestion) && !activeQuestion?.pinned}

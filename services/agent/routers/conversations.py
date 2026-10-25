@@ -11,6 +11,7 @@ import compaction
 import conversation_summary
 import memory_extract
 import provider_router
+import tools_todo
 from store import audit, chat_data
 
 router = APIRouter()
@@ -275,3 +276,11 @@ async def patch_feedback_comment(message_id: str, body: FeedbackCommentRequest) 
 @router.delete("/api/messages/{message_id}/feedback")
 async def remove_feedback(message_id: str) -> dict:
     return {"deleted": await asyncio.to_thread(chat_data.delete_feedback, message_id)}
+
+
+@router.get("/api/conversations/{conversation_id}/todo")
+async def get_conversation_todo(conversation_id: str) -> dict:
+    """Daftar tugas dari tool `todo` (15.5-a) untuk kartu progres; kosong bila agent belum membuatnya."""
+    if await asyncio.to_thread(chat_data.get_conversation, conversation_id) is None:
+        raise HTTPException(status_code=404, detail=_NOT_FOUND)
+    return await asyncio.to_thread(tools_todo.get, conversation_id)

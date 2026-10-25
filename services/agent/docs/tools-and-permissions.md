@@ -151,6 +151,9 @@ jumlah berkas dipindai, dan panjang query (bukan teks query atau isi berkas).
 
 Tool ditawarkan ke model hanya bila minimal satu folder sudah diizinkan dan percakapan bukan incognito/side chat.
 
+### Daftar tugas `todo` (15.5-a, `tools_todo.py`)
+Tool `todo` mencatat langkah kerja tugas panjang; seluruh daftar dikirim ulang tiap pembaruan (maks 20 butir, teks maks 200 karakter, paling banyak satu `in_progress`, rahasia disamarkan) dan disimpan satu per percakapan (`todo_lists`). UI membacanya lewat `GET /api/conversations/{id}/todo` dan menampilkan kartu Progress (diperbarui tiap 2 detik selama agent bekerja). Tingkat izin `write` otomatis tanpa kartu persetujuan karena hanya catatan kemajuan: tidak menjalankan apa pun dan tidak memberi izin. Tidak tersedia di incognito/side chat, dan **tidak untuk subagent**: tidak ada di `STATIC_TOOLS` sehingga tidak bisa dipilih (terdaftar di `NOT_SELECTABLE`), dan panggilan dari konteks subagent ditolak.
+
 ### Alur persetujuan (memakai ulang jeda `ask_user_question`)
 1. Model memanggil `write_file`/`run_shell` -> dispatcher memeriksa jalur dan kebijakan, mencatat `asked`, lalu loop agent berhenti dengan kartu
    `ask_user_question` ("Persetujuan": opsi `Setujui` / `Tolak`). Panggilan lain di giliran yang sama dijawab `deferred`.
