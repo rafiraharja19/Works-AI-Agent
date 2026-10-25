@@ -19,6 +19,7 @@ Semua endpoint di bawah memakai `Authorization: Bearer <WORKS_API_TOKEN>` (token
 | `POST /api/export/document` | Bearer | Markdown → PDF/DOCX (tanpa HTML mentah/gambar jarak jauh); PDF dirender di subproses | 401, 413 (konten terlalu panjang untuk PDF; DOCX masih boleh), 422 (body tidak valid), 502 (konversi gagal), 503 (+`Retry-After: 5`; slot PDF penuh), 504 (render PDF melewati batas waktu) |
 | `POST /api/export/table` | Bearer | Tabel → XLSX | 401, 422 (body tidak valid), 502 |
 | `GET /api/tasks` | Bearer | Daftar tugas agent terbaru (`?conversation_id=`, `?limit=`) | 401 |
+| `GET /api/usage` | Bearer | Query `days` (1-90, bawaan 7): pemakaian per hari (UTC), provider, dan model dari `model_usage`: `requests`, `input_tokens`, `output_tokens`, `cached_tokens`, `cache_write_tokens`, `cost_usd` (`null` + `priced:false` bila model belum punya harga), `cache_hit_ratio`; `totals` (jumlah persis baris, `cost_complete`) dan `learning` (`used`/`limit` jatah panggilan pembelajaran latar hari ini) untuk pane Settings > Usage (15.3-f) | 401, 422 |
 | `GET /api/tasks/{task_id}` | Bearer | Status satu tugas (`running`/`completed`/`failed`/`cancelled`/`interrupted`/`budget_exceeded`) | 401, 404 |
 | `GET /api/tasks/{task_id}/events` | Bearer | Ikuti event tugas (SSE, tiap frame membawa `id:`); sambung ulang dengan header `Last-Event-ID` atau `?after=` | 401, 404 |
 | `POST /api/tasks/{task_id}/stop` | Bearer | Hentikan tugas yang berjalan | 401, 404, 409 (sudah selesai) |
@@ -43,6 +44,9 @@ Semua endpoint di bawah memakai `Authorization: Bearer <WORKS_API_TOKEN>` (token
 | `GET /api/conversations/{conversation_id}` | Bearer | Satu percakapan (semua kolom) | 401, 404 |
 | `PATCH /api/conversations/{conversation_id}` | Bearer | Ubah `title` (dipangkas 300 karakter, `null` mengosongkan), `pinned`, `unread`; kunci lain ditolak | 401, 404, 422 |
 | `POST /api/conversations/{conversation_id}/archive` | Bearer | Arsip/pulihkan; `expected_updated_at` + `expected_archived` opsional = compare-and-set (undo tidak menimpa perubahan baru) | 401, 404, 409 (`archive_conflict`), 422 |
+| `POST /api/conversations/{conversation_id}/compact` | Bearer | Body `{focus?}` (maks 200 karakter, disamarkan): `/compact` (15.3-c). Simpan fakta penting ke memori (bila `AGENT_MEMORY_EXTRACT=on`), ringkas semua pesan kecuali 4 terakhir (aturan retensi keputusan/unknown tetap berlaku), lalu geser `compact_upto`. Hasil `{compacted, reason?, messages_summarized, memories_saved, summary_chars}`; `reason` = `nothing_to_compact`/`summary_rejected`/`summary_disabled`; dicatat di audit tanpa fokus | 404, 422 |
+| `GET /api/conversations/{conversation_id}/model` | Bearer | Model pilihan percakapan ini (`model`, `null` = otomatis) dan `available` (model terdaftar di provider aktif + model Gemini bawaan) untuk `/model` (15.3-d) | 404 |
+| `PUT /api/conversations/{conversation_id}/model` | Bearer | Body `{model: string \| null}` (maks 128): pilih model untuk SATU percakapan atau kembali ke otomatis; `cache_reset` = true bila model berubah (cache prompt model lama tidak terpakai lagi); dicatat di audit | 400 `unknown_model`, 404, 422 |
 | `DELETE /api/conversations/{conversation_id}` | Bearer | Hapus percakapan beserta pesannya | 401, 404 |
 | `GET /api/conversations/{conversation_id}/messages` | Bearer | Semua pesan (semua cabang), tertua dulu | 401, 404 |
 | `GET /api/conversations/{conversation_id}/active-path` | Bearer | Pesan jalur cabang aktif (akar -> daun) dengan `sibling_index`/`sibling_count`, plus `active_leaf_id` | 401, 404 |
@@ -62,8 +66,9 @@ Semua endpoint di bawah memakai `Authorization: Bearer <WORKS_API_TOKEN>` (token
 | `POST /api/reminders/{reminder_id}/complete` | Bearer | Tandai selesai/belum (`is_completed`, bawaan true); mengisi/menghapus `completed_at` | 401, 404 |
 | `DELETE /api/reminders/{reminder_id}` | Bearer | Hapus pengingat | 401, 404 |
 | `GET /api/providers` | Bearer | Daftar provider LLM: `kind`, `base_url`, `api_key_ref`, `has_key` (hanya ada/tidak, nilai tidak pernah dikembalikan), `enabled`, batas harian, pemakaian hari ini, `builtin` | 401 |
-| `PUT /api/providers/{provider_id}` | Bearer | Buat/ubah provider (`kind` gemini/openai_compat/anthropic, `base_url` wajib untuk openai_compat, `api_key_ref` hanya `env:NAMA` atau `secret:nama`); dicatat di audit | 400, 401, 422 |
+| `PUT /api/providers/{provider_id}` | Bearer | Buat/ubah provider (`kind` gemini/openai_compat/anthropic, `base_url` wajib untuk openai_compat, `api_key_ref` hanya `env:NAMA` atau `secret:nama`); dicatat di audit | 400, 401, 422; `extra_key_refs` (maks 7 `env:`/`secret:` tambahan, tanpa duplikat; kosong/`[]` menghapus pool, tidak dikirim = tidak berubah) membentuk pool kunci dengan rotasi dan cooldown (15.3-e); tampilan provider memuat `extra_key_refs` dan `keys` (`ref`, `state` active/cooldown/disabled, `reason`, `cooldown_seconds`, `has_key`; tanpa nilai kunci) |
 | `DELETE /api/providers/{provider_id}` | Bearer | Hapus provider beserta model dan rute perannya; provider bawaan `gemini` ditolak | 401, 404, 409 (`builtin_provider`) |
+| `POST /api/providers/{provider_id}/keys/reset` | Bearer | Aktifkan lagi kunci provider yang dinonaktifkan (401/402) atau sedang cooldown (429) setelah pemilik memperbaikinya; mengembalikan `{provider}`; dicatat di audit (15.3-e) | 404 |
 | `GET /api/models` | Bearer | Daftar model terdaftar (`remote_name`, kemampuan, harga per juta token) | 401 |
 | `PUT /api/models/{model_id}` | Bearer | Buat/ubah model (id boleh memuat `/`); provider harus terdaftar | 400, 401, 422 |
 | `DELETE /api/models/{model_id}` | Bearer | Hapus model dan rute perannya | 401, 404 |

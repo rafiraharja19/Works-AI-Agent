@@ -23,7 +23,10 @@ from providers.common import (
     pair_tool_ids,
     parse_structured,
     raise_for_status,
+    prompt_cache_enabled,
     schema_dict,
+    split_cache_boundary,
+    strip_cache_boundary,
     telemetry_chunk,
 )
 from providers.messages import Message, Part, text_part, tool_call_part
@@ -98,7 +101,12 @@ class OpenAICompatAdapter(ProviderAdapter):
         return headers
 
     def _body(self, request: TurnRequest, stream: bool) -> dict[str, Any]:
-        body: dict[str, Any] = {"model": request.model, "messages": to_openai_messages(request.messages, request.system_instruction), "stream": stream}
+        stable, rest = split_cache_boundary(request.system_instruction)
+        messages = to_openai_messages(request.messages, strip_cache_boundary(request.system_instruction))
+        if stable is not None and prompt_cache_enabled() and str(request.model).startswith("anthropic/") and messages and messages[0]["role"] == "system":
+            # OpenRouter meneruskan cache_control ke Claude; provider lain (OpenAI, Groq, DeepSeek) menyimpan awalan secara otomatis.
+            messages[0]["content"] = [{"type": "text", "text": stable, "cache_control": {"type": "ephemeral"}}] + ([{"type": "text", "text": rest}] if rest.strip() else [])
+        body: dict[str, Any] = {"model": request.model, "messages": messages, "stream": stream}
         if stream:
             body["stream_options"] = {"include_usage": True}
         if request.temperature is not None:
@@ -132,7 +140,7 @@ class OpenAICompatAdapter(ProviderAdapter):
         ]
         text = message.get("content") or ""
         usage = data.get("usage") or {}
-        raw = telemetry_chunk(data.get("model"), usage.get("prompt_tokens"), usage.get("completion_tokens"), choice.get("finish_reason"))
+        raw = telemetry_chunk(data.get("model"), usage.get("prompt_tokens"), usage.get("completion_tokens"), choice.get("finish_reason"), cached_tokens=_cached_tokens(usage))
         parsed = parse_structured(request.response_schema, text) if request.response_schema is not None and text else None
         return GenerateResult(text=text, tool_calls=calls, raw=raw, parsed=parsed)
 
@@ -180,7 +188,14 @@ class OpenAICompatAdapter(ProviderAdapter):
         if text_chunks:
             parts.append(text_part("".join(text_chunks)))
         parts.extend(tool_call_part(c["name"], _loads(c["arguments"]), c["id"]) for _, c in sorted(calls.items()) if c["name"])
-        yield Delta(parts=parts, raw=telemetry_chunk(model, usage.get("prompt_tokens"), usage.get("completion_tokens"), finish))
+        yield Delta(parts=parts, raw=telemetry_chunk(model, usage.get("prompt_tokens"), usage.get("completion_tokens"), finish, cached_tokens=_cached_tokens(usage)))
+
+
+def _cached_tokens(usage: dict[str, Any]) -> Optional[int]:
+    """Token masukan yang dilayani cache prompt (OpenAI, OpenRouter, DeepSeek, Groq melaporkannya di ``prompt_tokens_details``)."""
+    details = usage.get("prompt_tokens_details") or {}
+    value = details.get("cached_tokens") if isinstance(details, dict) else None
+    return value if isinstance(value, int) and not isinstance(value, bool) else None
 
 
 def _loads(arguments: Optional[str]) -> dict[str, Any]:

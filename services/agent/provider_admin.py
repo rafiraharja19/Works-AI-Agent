@@ -6,6 +6,7 @@ import json
 import re
 from typing import Any, Optional
 
+import key_pool
 import provider_router
 from store import db
 
@@ -39,12 +40,22 @@ def _public_provider(row: dict[str, Any]) -> dict[str, Any]:
         "base_url": row.get("base_url"),
         "api_key_ref": row.get("api_key_ref"),
         "has_key": bool(provider_router.resolve_secret(row.get("api_key_ref"))),
+        "extra_key_refs": _extra_refs(row),
+        "keys": key_pool.public_keys(row, provider_router.resolve_secret),
         "enabled": bool(row["enabled"]),
         "daily_request_limit": row.get("daily_request_limit"),
         "builtin": row["id"] == BUILTIN_PROVIDER_ID,
         "usage_today": usage,
         "created_at": row.get("created_at"),
     }
+
+
+def _extra_refs(row: dict[str, Any]) -> list[str]:
+    try:
+        value = json.loads(row.get("extra_key_refs") or "[]")
+    except ValueError:
+        return []
+    return [item for item in value if isinstance(item, str)]
 
 
 def list_providers() -> list[dict[str, Any]]:
@@ -65,7 +76,7 @@ def _check_url(kind: str, base_url: Optional[str]) -> Optional[str]:
     return url.rstrip("/") if url else None
 
 
-def put_provider(provider_id: str, *, kind: str, name: str, base_url: Optional[str], api_key_ref: Optional[str], enabled: bool, daily_request_limit: Optional[int]) -> dict[str, Any]:
+def put_provider(provider_id: str, *, kind: str, name: str, base_url: Optional[str], api_key_ref: Optional[str], enabled: bool, daily_request_limit: Optional[int], extra_key_refs: Optional[list[str]] = None) -> dict[str, Any]:
     if not ID_PATTERN.match(provider_id):
         raise AdminError("Provider id: lowercase letters, digits, _ or -, starting with a letter, at most 32 characters.")
     if kind not in KINDS:
@@ -79,7 +90,29 @@ def put_provider(provider_id: str, *, kind: str, name: str, base_url: Optional[s
         raise AdminError("api_key_ref must look like env:VARIABLE_NAME or secret:name.")
     if daily_request_limit is not None and daily_request_limit < 1:
         raise AdminError("daily_request_limit must be at least 1 or empty.")
+    extras: Optional[list[str]] = None
+    if extra_key_refs is not None:
+        extras = [item.strip() for item in extra_key_refs if item and item.strip()]
+        if len(extras) > key_pool.MAX_EXTRA_KEYS:
+            raise AdminError(f"At most {key_pool.MAX_EXTRA_KEYS} extra keys per provider.")
+        if len(set(extras)) != len(extras):
+            raise AdminError("The same key is listed twice.")
+        if ref and ref in extras:
+            raise AdminError("An extra key repeats the main key.")
+        for item in extras:
+            if not KEY_REF_PATTERN.match(item):
+                raise AdminError("Extra keys must look like env:VARIABLE_NAME or secret:name.")
     provider_router.upsert_provider(provider_id, kind, name.strip(), _check_url(kind, base_url), ref, enabled, daily_request_limit)
+    if extras is not None:
+        provider_router.set_extra_keys(provider_id, extras)
+    return get_provider(provider_id)  # type: ignore[return-value]
+
+
+def reset_keys(provider_id: str) -> dict[str, Any]:
+    """Aktifkan lagi semua kunci provider (nonaktif dan cooldown) setelah pemilik memperbaikinya."""
+    if get_provider(provider_id) is None:
+        raise NotFound(provider_id)
+    key_pool.reset(provider_id)
     return get_provider(provider_id)  # type: ignore[return-value]
 
 

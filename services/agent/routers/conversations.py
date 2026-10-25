@@ -7,7 +7,11 @@ from fastapi import APIRouter, HTTPException, Query
 from api_errors import api_error
 from pydantic import BaseModel, ConfigDict, Field
 
-from store import chat_data
+import compaction
+import conversation_summary
+import memory_extract
+import provider_router
+from store import audit, chat_data
 
 router = APIRouter()
 
@@ -34,6 +38,18 @@ class ArchiveAllRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     archived: bool
+
+
+class CompactRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    focus: Optional[str] = Field(default=None, max_length=compaction.MAX_FOCUS_CHARS)
+
+
+class ModelBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    model: Optional[str] = Field(default=None, max_length=128)
 
 
 def _found(row: Optional[dict]) -> dict:
@@ -102,6 +118,68 @@ async def archive_conversation(conversation_id: str, body: ArchiveRequest) -> di
             raise HTTPException(status_code=409, detail={"code": "archive_conflict", "message": str(exc)}) from None
 
     return {"conversation": await asyncio.to_thread(work)}
+
+
+@router.post("/api/conversations/{conversation_id}/compact")
+async def compact(conversation_id: str, body: CompactRequest) -> dict:
+    """``/compact <fokus>`` (15.3-c): ringkas semua pesan kecuali empat terakhir, simpan fakta penting ke memori lebih dulu, dan geser batas riwayat."""
+
+    def work() -> dict:
+        from conversations import get_or_create_conversation, get_recent_messages, save_conversation_summary, set_compact_upto
+
+        conversation = get_or_create_conversation(conversation_id)  # 404 bila bukan milik/tidak ada
+        return compaction.compact_conversation(
+            conversation,
+            body.focus,
+            fetch_fn=lambda cid, limit: get_recent_messages(conversation_id=cid, limit=limit),
+            save_fn=save_conversation_summary,
+            set_compact_fn=set_compact_upto,
+            generate_fn=conversation_summary.generate_summary_text,
+            flush_fn=(lambda pending: len(memory_extract.extract_from_turns(pending, conversation_id=conversation_id))) if memory_extract.enabled() else None,
+        )
+
+    result = await asyncio.to_thread(work)
+    await asyncio.to_thread(
+        audit.record, "conversation:compact", "admin", "approved",
+        summary="kompaksi percakapan", detail={"conversation_id": conversation_id, "compacted": result["compacted"], "reason": result.get("reason"), "messages": result.get("messages_summarized")}, actor="user",
+    )
+    return result
+
+
+@router.get("/api/conversations/{conversation_id}/model")
+async def get_conversation_model(conversation_id: str) -> dict:
+    """Model pilihan percakapan ini (``null`` = otomatis) dan daftar yang boleh dipilih (15.3-d)."""
+
+    def work() -> dict:
+        from conversations import get_or_create_conversation
+
+        conversation = get_or_create_conversation(conversation_id)
+        return {"model": conversation.get("model_override"), "available": provider_router.selectable_models()}
+
+    return await asyncio.to_thread(work)
+
+
+@router.put("/api/conversations/{conversation_id}/model")
+async def put_conversation_model(conversation_id: str, body: ModelBody) -> dict:
+    """``/model``: pilih model untuk SATU percakapan atau kembali ke otomatis (``null``). ``cache_reset`` = cache prompt model lama tidak terpakai lagi."""
+
+    def work() -> dict:
+        from conversations import get_or_create_conversation, set_model_override
+
+        conversation = get_or_create_conversation(conversation_id)
+        model = body.model or None
+        if model is not None and not provider_router.is_selectable(model):
+            raise HTTPException(status_code=400, detail={"code": "unknown_model", "message": "That model is not available."})
+        previous = conversation.get("model_override")
+        set_model_override(conversation_id, model)
+        return {"model": model, "previous": previous, "cache_reset": model != previous}
+
+    result = await asyncio.to_thread(work)
+    await asyncio.to_thread(
+        audit.record, "conversation:model", "admin", "approved",
+        summary="ganti model percakapan", detail={"conversation_id": conversation_id, "from": result["previous"], "to": result["model"]}, actor="user",
+    )
+    return {"model": result["model"], "cache_reset": result["cache_reset"]}
 
 
 @router.delete("/api/conversations/{conversation_id}")

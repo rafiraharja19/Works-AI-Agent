@@ -21,6 +21,8 @@ MAX_PER_TURN = 3
 MODEL_ENV = "AGENT_MEMORY_EXTRACT_MODEL"
 DEFAULT_MODEL = "gemini-3.1-flash-lite"
 MAX_INPUT_CHARS = 6000
+NEAR_DUPLICATE_JACCARD = 0.6
+MAX_FLUSH_INPUT_CHARS = 12000  # flush sebelum ringkas membaca banyak giliran dalam satu panggilan
 
 
 class Candidate(BaseModel):
@@ -62,9 +64,53 @@ def extract_and_store(
     """Ekstrak dan simpan. Mengembalikan memori yang tersimpan (baru atau duplikat); kosong bila mati/gagal/tidak ada."""
     if not enabled():
         return []
+    body = f"Pengguna: {redact_secrets(user_message)}\n\nAsisten: {redact_secrets(assistant_message)}"[:MAX_INPUT_CHARS]
+    return _extract_body(body, conversation_id, task_id, generate)
+
+
+def extract_from_turns(
+    turns: list[dict[str, Any]],
+    *,
+    conversation_id: Optional[str] = None,
+    task_id: Optional[str] = None,
+    generate: Optional[Callable[..., Any]] = None,
+) -> list[dict[str, Any]]:
+    """Flush sebelum kompaksi (15.3-c): SATU panggilan model untuk banyak giliran. Memori yang sama persis tidak digandakan (``agent_memory.add``)."""
+    if not enabled() or not turns:
+        return []
+    lines = []
+    for turn in turns:
+        speaker = "Pengguna" if turn.get("role") == "user" else "Asisten"
+        text = turn.get("text") if turn.get("text") is not None else turn.get("content") or ""
+        lines.append(f"{speaker}: {redact_secrets(str(text))}")
+    return _extract_body("\n\n".join(lines)[:MAX_FLUSH_INPUT_CHARS], conversation_id, task_id, generate, skip_near_duplicates=True)
+
+
+def _words(text: str) -> set[str]:
+    import re
+
+    return {word for word in re.findall(r"[a-z0-9]+", text.lower()) if len(word) >= 3}
+
+
+def _near_duplicate(content: str, conversation_id: Optional[str]) -> bool:
+    """Kemiripan kata (Jaccard >= 0,6) dengan memori yang sudah ada dari percakapan yang sama: parafrase dari ekstraksi per giliran tidak ditumpuk."""
+    if not conversation_id:
+        return False
+    from store import db
+
+    mine = _words(content)
+    if not mine:
+        return False
+    for row in db.rows("SELECT content FROM agent_memories WHERE source_conversation_id = ?", (conversation_id,)):
+        other = _words(row["content"])
+        if other and len(mine & other) / len(mine | other) >= NEAR_DUPLICATE_JACCARD:
+            return True
+    return False
+
+
+def _extract_body(body: str, conversation_id: Optional[str], task_id: Optional[str], generate: Optional[Callable[..., Any]], skip_near_duplicates: bool = False) -> list[dict[str, Any]]:
     from providers.messages import message, text_part
 
-    body = f"Pengguna: {redact_secrets(user_message)}\n\nAsisten: {redact_secrets(assistant_message)}"[:MAX_INPUT_CHARS]
     try:
         result = (generate or _default_generate)(
             model=os.getenv(MODEL_ENV) or DEFAULT_MODEL,
@@ -82,6 +128,8 @@ def extract_and_store(
         return []
     saved: list[dict[str, Any]] = []
     for item in parsed.items[:MAX_PER_TURN]:
+        if skip_near_duplicates and _near_duplicate(item.content, conversation_id):
+            continue
         kind = item.kind if item.kind in agent_memory.KINDS else "fact"
         try:
             saved.append(agent_memory.add(redact_secrets(item.content), kind, importance=item.importance, source="extraction", conversation_id=conversation_id, task_id=task_id))

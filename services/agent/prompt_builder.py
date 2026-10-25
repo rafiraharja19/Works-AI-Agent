@@ -22,6 +22,8 @@ import hashlib
 import re
 import json
 from datetime import datetime, timedelta, timezone
+
+from providers.common import CACHE_BOUNDARY
 from typing import Any, Dict, List, Optional
 
 from schemas import (
@@ -1324,26 +1326,27 @@ def build_repair_block(hint: Dict[str, str]) -> str:
 WIB = timezone(timedelta(hours=7))
 
 
+def _format_user_name(user_name: Optional[str]) -> str:
+    """Nama pengguna untuk awalan prompt yang stabil antar-giliran (tanpa tanggal/jam, 15.3-a)."""
+
+    if user_name and user_name.strip():
+        return f"User name: {user_name.strip()}"
+    return "User name: Not available"
+
+
+def _format_datetime_line() -> str:
+    """Tanggal/jam WIB agar model bisa menyelesaikan "besok"/"minggu depan". Berubah tiap menit, jadi SELALU diletakkan paling akhir di prompt."""
+
+    now_wib = datetime.now(WIB)
+    return f"Current date/time (WIB, UTC+7): {now_wib.strftime('%A, %d %B %Y %H:%M')}"
+
+
 def _format_user_context(
     user_name: Optional[str],
 ) -> str:
-    """
-    Format user information for the generation model.
+    """Nama + tanggal/jam (gabungan, untuk pemanggil lama). build_prompt memisahkan keduanya demi cache prefiks."""
 
-    Includes current date/time (WIB, UTC+7) so the model can resolve
-    relative dates ("besok", "minggu depan") correctly instead of guessing.
-    """
-
-    now_wib = datetime.now(WIB)
-    datetime_line = (
-        f"Current date/time (WIB, UTC+7): "
-        f"{now_wib.strftime('%A, %d %B %Y %H:%M')}"
-    )
-
-    if user_name and user_name.strip():
-        return f"User name: {user_name.strip()}\n{datetime_line}"
-
-    return f"User name: Not available\n{datetime_line}"
+    return f"{_format_user_name(user_name)}\n{_format_datetime_line()}"
 
 
 # ============================================================
@@ -1826,9 +1829,8 @@ def build_prompt(
     message = redact_secrets(message)
     stored_files_text = redact_secrets(stored_files_text)
 
-    user_context = _format_user_context(
-        user_name=user_name,
-    )
+    user_name_line = _format_user_name(user_name)
+    datetime_line = _format_datetime_line()
 
     route_context = _format_route_context(
         route=route,
@@ -1938,23 +1940,16 @@ def build_prompt(
     if response_outline is not None:
         response_instructions += "\n\n" + render_heading_hint(response_outline)
 
-    system_instruction = f"""
+    # 15.3-a: awalan yang sama antar-giliran di depan (basis, nama, preferensi, ringkasan, berkas tersimpan) supaya cache prefiks
+    # provider terpakai; bagian yang berubah per giliran menyusul, dan tanggal/jam yang berubah tiap menit PALING AKHIR.
+    stable_part = f"""
 {base_system_prompt}
-
-{dynamic_system_instruction}
 
 ============================================================
 USER CONTEXT
 ============================================================
 
-{user_context}
-
-============================================================
-CURRENT ROUTING CONTEXT
-============================================================
-
-{route_context}
-
+{user_name_line}
 {account_preferences_section}
 ============================================================
 CONVERSATION SUMMARY
@@ -1962,22 +1957,39 @@ CONVERSATION SUMMARY
 
 {summary_context}
 
+{stored_files_section}""".lstrip("\n")
+    variable_part = f"""
+{dynamic_system_instruction}
+
+============================================================
+CURRENT ROUTING CONTEXT
+============================================================
+
+{route_context}
+
 ============================================================
 FILE CONTEXT
 ============================================================
 
 {file_context_text}
 
-{stored_files_section}
 ============================================================
 RESPONSE INSTRUCTIONS
 ============================================================
 
 {response_instructions}
+
+============================================================
+CURRENT DATE AND TIME
+============================================================
+
+{datetime_line}
 """
+    system_instruction = stable_part + CACHE_BOUNDARY + variable_part
 
     return PromptResult(
         system_instruction=system_instruction.strip(),
+        stable_prefix_chars=len(stable_part),
         contents=_build_contents_payload(
             history=context.recent_history,
             message=message,

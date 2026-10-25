@@ -55,9 +55,12 @@ EXPECTED_OPERATIONS = [
     ["POST", "/api/conversations/{conversation_id}/active-branch", "activate_branch_api_conversations__conversation_id__active_branch_post"],
     ["GET", "/api/conversations/{conversation_id}/active-path", "active_path_api_conversations__conversation_id__active_path_get"],
     ["POST", "/api/conversations/{conversation_id}/archive", "archive_conversation_api_conversations__conversation_id__archive_post"],
+    ["POST", "/api/conversations/{conversation_id}/compact", "compact_api_conversations__conversation_id__compact_post"],
     ["POST", "/api/conversations/{conversation_id}/fork", "fork_branch_api_conversations__conversation_id__fork_post"],
     ["DELETE", "/api/conversations/{conversation_id}/messages", "delete_messages_from_api_conversations__conversation_id__messages_delete"],
     ["GET", "/api/conversations/{conversation_id}/messages", "list_messages_api_conversations__conversation_id__messages_get"],
+    ["GET", "/api/conversations/{conversation_id}/model", "get_conversation_model_api_conversations__conversation_id__model_get"],
+    ["PUT", "/api/conversations/{conversation_id}/model", "put_conversation_model_api_conversations__conversation_id__model_put"],
     ["GET", "/api/conversations/{conversation_id}/pending-question", "conversation_pending_question_api_conversations__conversation_id__pending_question_get"],
     ["GET", "/api/conversations/{conversation_id}/pending-tool-call", "read_pending_tool_call_api_conversations__conversation_id__pending_tool_call_get"],
     ["DELETE", "/api/conversations/{conversation_id}/side-chat", "unpin_side_chat_api_conversations__conversation_id__side_chat_delete"],
@@ -110,6 +113,7 @@ EXPECTED_OPERATIONS = [
     ["GET", "/api/providers", "list_providers_api_providers_get"],
     ["DELETE", "/api/providers/{provider_id}", "delete_provider_api_providers__provider_id__delete"],
     ["PUT", "/api/providers/{provider_id}", "put_provider_api_providers__provider_id__put"],
+    ["POST", "/api/providers/{provider_id}/keys/reset", "reset_provider_keys_api_providers__provider_id__keys_reset_post"],
     ["GET", "/api/reminders", "list_reminders_api_reminders_get"],
     ["POST", "/api/reminders", "create_reminder_api_reminders_post"],
     ["POST", "/api/reminders/quick-create", "quick_create_reminder_api_reminders_quick_create_post"],
@@ -188,12 +192,13 @@ EXPECTED_OPERATIONS = [
     ["DELETE", "/api/telegram/ids/{telegram_id}", "remove_id_api_telegram_ids__telegram_id__delete"],
     ["POST", "/api/telegram/pairing", "telegram_pairing_api_telegram_pairing_post"],
     ["POST", "/api/tts", "text_to_speech_api_tts_post"],
+    ["GET", "/api/usage", "get_usage_api_usage_get"],
     ["GET", "/health", "health_health_get"],
 ]
 # Phase 282-FE2: pending-question GET; existing operations hash unchanged when excluded.
 # Phase 283-FE menambah discovery GET riset. Hash dibangkitkan ulang dari
 # main.app.openapi() dengan seluruh client layanan dimock pada gate offline.
-EXPECTED_CONTRACT_SHA256 = "f53a4f252573990ac3704443eeb3d0d820e46a79f37fd0bfcf6150782a39b41f"  # Fase 15.1-j: + GET /api/shell-output/{output_id}; sebelumnya: Fase 15.1-f: + /api/approval-policy (GET, PUT /settings), /api/approval-rules (POST, PATCH, DELETE /{id}), DELETE /api/approval-session; sebelumnya: Fase 15.1-e: + GET /api/checkpoints, + GET /api/checkpoints/{id}/diff, + POST /api/checkpoints/restore; sebelumnya: Fase 12 (D10): + PATCH /api/memories/{id}, + OAuth server MCP, deskripsi proses worker;  # Fase 9.5: + skill-requests, restore; approve/reject pindah ke supervisor router
+EXPECTED_CONTRACT_SHA256 = "b35c417a434e75621d8df30fba100b583083bb952a751afdd7ef4f1f332e49d9"  # Fase 15.3-f: + GET /api/usage; sebelumnya: Fase 15.3-e: + POST /api/providers/{id}/keys/reset, ProviderBody.extra_key_refs; sebelumnya: Fase 15.3-d: + GET/PUT /api/conversations/{id}/model; sebelumnya: Fase 15.3-c: + POST /api/conversations/{id}/compact; sebelumnya: Fase 15.1-j: + GET /api/shell-output/{output_id}; sebelumnya: Fase 15.1-f: + /api/approval-policy (GET, PUT /settings), /api/approval-rules (POST, PATCH, DELETE /{id}), DELETE /api/approval-session; sebelumnya: Fase 15.1-e: + GET /api/checkpoints, + GET /api/checkpoints/{id}/diff, + POST /api/checkpoints/restore; sebelumnya: Fase 12 (D10): + PATCH /api/memories/{id}, + OAuth server MCP, deskripsi proses worker;  # Fase 9.5: + skill-requests, restore; approve/reject pindah ke supervisor router
 # Urutan terdaftar = dari paling LUAR ke paling DALAM (RequestId paling luar sejak Phase 272; CORS tepat di dalamnya agar 413 tetap berheader CORS).
 EXPECTED_MIDDLEWARE = ["RequestIdMiddleware", "CORSMiddleware", "LocalAccessMiddleware", "DbNewerGuard", "BodySizeLimitMiddleware", "UploadSizeLimitMiddleware"]
 

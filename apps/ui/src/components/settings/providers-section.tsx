@@ -9,7 +9,7 @@ import { confirmAction } from "@/lib/confirm";
 
 const KIND_LABEL: Record<ProviderKind, string> = { gemini: "Google Gemini", openai_compat: "OpenAI-compatible (Groq, OpenRouter, …)", anthropic: "Anthropic" };
 
-const EMPTY_PROVIDER = { id: "", kind: "openai_compat" as ProviderKind, name: "", base_url: "", api_key_ref: "", enabled: true, daily_request_limit: "" };
+const EMPTY_PROVIDER = { id: "", kind: "openai_compat" as ProviderKind, name: "", base_url: "", api_key_ref: "", extra_keys: "", enabled: true, daily_request_limit: "" };
 
 function toNumberOrNull(text: string): number | null {
   const trimmed = text.trim();
@@ -24,7 +24,7 @@ function ProviderForm({ initial, onDone }: { initial?: Provider; onDone: () => v
   const editing = Boolean(initial);
   const [form, setForm] = useState(
     initial
-      ? { id: initial.id, kind: initial.kind, name: initial.name, base_url: initial.base_url ?? "", api_key_ref: initial.api_key_ref ?? "", enabled: initial.enabled, daily_request_limit: initial.daily_request_limit?.toString() ?? "" }
+      ? { id: initial.id, kind: initial.kind, name: initial.name, base_url: initial.base_url ?? "", api_key_ref: initial.api_key_ref ?? "", extra_keys: (initial.extra_key_refs ?? []).join("\n"), enabled: initial.enabled, daily_request_limit: initial.daily_request_limit?.toString() ?? "" }
       : EMPTY_PROVIDER,
   );
   const set = <K extends keyof typeof form>(key: K, value: (typeof form)[K]) => setForm((current) => ({ ...current, [key]: value }));
@@ -42,6 +42,7 @@ function ProviderForm({ initial, onDone }: { initial?: Provider; onDone: () => v
               name: form.name.trim(),
               base_url: form.base_url.trim() || null,
               api_key_ref: form.api_key_ref.trim() || null,
+              extra_key_refs: form.extra_keys.split(/\r?\n/).map((line) => line.trim()).filter(Boolean),
               enabled: form.enabled,
               daily_request_limit: limit,
             }),
@@ -73,6 +74,9 @@ function ProviderForm({ initial, onDone }: { initial?: Provider; onDone: () => v
       </Field>
       <Field label="Key reference" hint="env:NAME reads the saved key (or .env); secret:name reads only the saved key. See the API keys tab.">
         <input className={inputClass} value={form.api_key_ref} onChange={(e) => set("api_key_ref", e.target.value)} placeholder="env:GROQ_API_KEY" />
+      </Field>
+      <Field label="Extra keys (rotation)" hint="Optional, one reference per line (up to 7). Calls take turns between keys. A key that hits its rate limit rests for a while; a key that is rejected (401 or 402) is turned off until you fix it." className="sm:col-span-2">
+        <textarea className={textareaClass} rows={3} value={form.extra_keys} onChange={(e) => set("extra_keys", e.target.value)} spellCheck={false} placeholder={"env:GROQ_API_KEY_2\nsecret:groq_key_3"} />
       </Field>
       <Field label="Daily request limit" hint="Empty = unlimited.">
         <input className={inputClass} value={form.daily_request_limit} onChange={(e) => set("daily_request_limit", e.target.value)} inputMode="numeric" pattern="[0-9]*" />
@@ -120,7 +124,33 @@ function ProvidersCard() {
                   {provider.base_url ? ` · ${provider.base_url}` : ""} · today {provider.usage_today.requests}
                   {provider.daily_request_limit ? ` / ${provider.daily_request_limit}` : ""} requests
                 </p>
+                {provider.keys.length > 1 ? (
+                  <ul className="mt-2 space-y-1" aria-label={`Keys of ${provider.name}`}>
+                    {provider.keys.map((key) => (
+                      <li key={key.ref} className="flex flex-wrap items-center gap-2 text-xs">
+                        <span className="font-mono text-muted-foreground">{key.ref}</span>
+                        {key.state === "active" ? (
+                          <Badge tone={key.has_key ? "good" : "warn"}>{key.has_key ? "Ready" : "No key"}</Badge>
+                        ) : key.state === "cooldown" ? (
+                          <Badge tone="warn">{`Cooling down (${key.cooldown_seconds} s)`}</Badge>
+                        ) : (
+                          <Badge tone="bad">{`Disabled (${(key.reason ?? "rejected").replace("http_", "HTTP ")})`}</Badge>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
               </div>
+              {provider.keys.some((key) => key.state !== "active") ? (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  disabled={busy}
+                  onClick={async () => (await run(() => providersApi.resetKeys(provider.id), "Keys re-enabled")) && (await queryClient.invalidateQueries({ queryKey: ["providers"] }))}
+                >
+                  Re-enable keys
+                </Button>
+              ) : null}
               <Button size="sm" variant="secondary" onClick={() => setEditing(provider)}>
                 Edit
               </Button>

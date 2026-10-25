@@ -7,8 +7,10 @@ import dataclasses
 import explain_notes
 import functools
 import file_uri_tokens
+import compaction
 import follow_up_chips
 import image_edit
+import memory_extract as _memory_extract
 import side_chat
 import json
 import logging
@@ -184,8 +186,14 @@ async def _stream_chat_response(
             if edit_sources and route.task_kind != "IMAGE_GEN":
                 route = dataclasses.replace(route, task_kind="IMAGE_GEN")
         if route.task_kind == "TEXT":
-            # opt-in: hanya bila `role_routes` berisi peran agent_step; giliran bergambar lebih dulu memakai peran vision bila ada
-            route = await provider_router.apply_turn_role_async(route, provider_router.turn_has_image(file_refs))
+            turn_has_image = provider_router.turn_has_image(file_refs)
+            # 15.3-d: model pilihan pengguna untuk percakapan ini (/model) menang atas rute dan peran.
+            overridden = await asyncio.to_thread(provider_router.apply_conversation_model, route, conversation.get("model_override"), turn_has_image)
+            if overridden is not route:
+                route = overridden
+            else:
+                # opt-in: hanya bila `role_routes` berisi peran agent_step; giliran bergambar lebih dulu memakai peran vision bila ada
+                route = await provider_router.apply_turn_role_async(route, turn_has_image)
         telemetry.record_route(route)
         side_redirect = side_chat_mode and (side_chat.needs_main_chat(message) or route.task_kind == "IMAGE_GEN")
 
@@ -218,6 +226,9 @@ async def _stream_chat_response(
             path_ids = {str(turn.get("id")) for turn in (full_path or history or []) if isinstance(turn, dict)}
             if str(conversation.get("summary_leaf_id")) not in path_ids:
                 summary = None
+        if summary and conversation.get("compact_upto"):
+            # 15.3-c: pesan yang sudah terangkum lewat /compact tidak dikirim lagi sebagai riwayat (hanya bila ringkasannya ikut dipakai).
+            history = compaction.visible_history(history, conversation["compact_upto"], conversation.get("summary_upto"))
         context = await asyncio.to_thread(build_context,
             current_message=message,
             history=history,
@@ -672,6 +683,7 @@ async def _stream_chat_response(
                     save_fn=save_conversation_summary,
                     generate_fn=generate_summary_text,
                     redact=redact_secrets,
+                    flush_fn=(lambda pending: len(_memory_extract.extract_from_turns(pending, conversation_id=conversation["id"]))) if _memory_extract.enabled() else None,
                 )
             except Exception:
                 save_failed = True

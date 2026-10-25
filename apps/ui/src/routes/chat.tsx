@@ -12,6 +12,8 @@ import { ChatExplainGutter } from "@/components/chat-explain-gutter";
 import { ChatSideChatHost } from "@/components/chat-side-chat";
 import { useOpenSideChat } from "@/hooks/use-open-side-chat";
 import { toast } from "sonner";
+import { compactConversation } from "@/lib/compact-command";
+import { getConversationModel, resolveModelArg, setConversationModel } from "@/lib/model-command";
 import { AppToolbar } from "@/components/app-toolbar";
 import { ChatFileChanges } from "@/components/chat-file-changes";
 import { useAppShell } from "@/lib/app-shell";
@@ -114,6 +116,54 @@ function BotPage() {
     userName,
   } = useWorksChat();
   const openSideChat = useOpenSideChat(conversationId, incognito);
+  // `/compact [fokus]` (15.3-c) dijalankan sebagai perintah, bukan dikirim sebagai pesan.
+  // `/model [nama]` (15.3-d): tanpa nama menampilkan pilihan; dengan nama mengganti model percakapan ini (`auto` = otomatis).
+  const runModel = async (arg?: string): Promise<void> => {
+    if (incognito || !conversationId) {
+      toast.error(t("bot.modelNeedsConversation"));
+      return;
+    }
+    try {
+      const state = await getConversationModel(conversationId);
+      if (!arg) {
+        const list = state.available.map((item) => item.id).slice(0, 12).join(", ");
+        toast.info(t("bot.modelCurrent", { current: state.model ?? t("bot.modelAuto"), list }));
+        return;
+      }
+      const choice = resolveModelArg(arg, state.available);
+      if (choice.kind === "unknown") {
+        toast.error(t("bot.modelUnknown"));
+        return;
+      }
+      const next = choice.kind === "auto" ? null : choice.id;
+      if (next === state.model) {
+        toast.info(t("bot.modelSame", { model: next ?? t("bot.modelAuto") }));
+        return;
+      }
+      await setConversationModel(conversationId, next);
+      toast.success(next ? t("bot.modelSet", { model: next }) : t("bot.modelCleared"));
+    } catch {
+      toast.error(t("bot.modelFailed"));
+    }
+  };
+  const runCompact = async (focus?: string): Promise<void> => {
+    if (incognito || !conversationId) {
+      toast.error(t("bot.compactNeedsConversation"));
+      return;
+    }
+    try {
+      const result = await compactConversation(conversationId, focus);
+      if (result.compacted) {
+        const n = result.messages_summarized ?? 0;
+        const m = result.memories_saved ?? 0;
+        toast.success(m > 0 ? t("bot.compactDoneMemories", { n, m }) : t("bot.compactDone", { n }));
+      } else if (result.reason === "summary_rejected") toast.error(t("bot.compactRejected"));
+      else if (result.reason === "summary_disabled") toast.error(t("bot.compactDisabled"));
+      else toast.info(t("bot.compactNothing"));
+    } catch {
+      toast.error(t("bot.compactFailed"));
+    }
+  };
   const openBtw = (anchorMessageId?: string) => {
     const anchor = anchorMessageId ?? [...messages].reverse().find((message) => message.role === "bot" && !message.streaming)?.id;
     if (!anchor || !openSideChat(anchor)) toast.error(t("bot.sideChatOpenNeedsAnswer"));
@@ -613,6 +663,8 @@ function BotPage() {
             prefill={prefill}
             onSend={send}
             onSideChat={() => openBtw()}
+            onCompact={runCompact}
+            onModel={runModel}
           />
         </>
       )}

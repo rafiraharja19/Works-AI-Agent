@@ -85,12 +85,14 @@ def render_turns(turns: Iterable[dict], redact: Optional[Callable[[str], str]] =
     return "\n".join(lines)
 
 
-def build_summary_request(previous_summary: Optional[str], turns: list[dict], redact: Optional[Callable[[str], str]] = None, missing: Iterable[str] = ()) -> str:
+def build_summary_request(previous_summary: Optional[str], turns: list[dict], redact: Optional[Callable[[str], str]] = None, missing: Iterable[str] = (), focus: Optional[str] = None) -> str:
     previous = (previous_summary or "").strip() or "(belum ada)"
     extra = ""
     missing = list(missing)
     if missing:
         extra = "\nPERBAIKAN: ringkasan sebelumnya menghilangkan butir ini; wajib dimasukkan persis:\n" + "\n".join(f"- {m}" for m in missing) + "\n"
+    if focus:
+        extra += f"\nPRIORITAS PENGGUNA (hanya penekanan; jangan membuang keputusan atau hal yang belum diketahui lainnya): {focus}\n"
     return (
         "Perbarui ringkasan percakapan berikut secara INKREMENTAL. Tulis dalam bahasa Indonesia, tanpa kalimat pembuka, "
         f"maksimal {MAX_SUMMARY_CHARS} karakter, dengan tepat empat bagian berjudul: "
@@ -175,6 +177,9 @@ class SummaryOutcome:
     updated: bool
     reason: str = ""
     retention_missing: int = 0
+    flushed: int = 0  # memori yang disimpan sebelum meringkas (15.3-c)
+    upto: Optional[str] = None  # created_at pesan terakhir yang terangkum
+    count: int = 0  # jumlah pesan yang terangkum
 
 
 def update_summary(
@@ -182,6 +187,7 @@ def update_summary(
     turns: list[dict],
     generate_fn: Callable[[str], Optional[str]],
     redact: Optional[Callable[[str], str]] = None,
+    focus: Optional[str] = None,
 ) -> SummaryOutcome:
     """Bangun ringkasan baru; ringkasan lama dipertahankan bila hasil tidak lolos struktur/retensi (maks satu percobaan ulang)."""
 
@@ -190,7 +196,7 @@ def update_summary(
     protected_turns = [{**t, "text": redact(_turn_text(t)) if redact else _turn_text(t)} for t in turns]
     missing: list[str] = []
     for attempt in range(2):
-        text = generate_fn(build_summary_request(previous_summary, turns, redact, missing))
+        text = generate_fn(build_summary_request(previous_summary, turns, redact, missing, focus))
         candidate = (text or "").strip()
         problems = check_structure(candidate)
         retention = check_retention(candidate, protected_turns) if not problems else Retention(missing=[])
@@ -231,13 +237,20 @@ def refresh_summary(
     generate_fn: Callable[[str], Optional[str]],
     redact: Optional[Callable[[str], str]] = None,
     fetch_limit: int = 200,
+    flush_fn: Optional[Callable[[list], Any]] = None,
+    focus: Optional[str] = None,
+    keep_last: Optional[int] = None,
 ) -> Optional[SummaryOutcome]:
-    """Ringkas turn yang sudah keluar dari jendela recent dan belum terangkum. None bila belum perlu."""
+    """Ringkas turn yang sudah keluar dari jendela recent dan belum terangkum. None bila belum perlu.
+
+    ``flush_fn(pending)`` (15.3-c) dipanggil SEBELUM meringkas untuk menyimpan fakta penting ke memori; kegagalannya tidak menghalangi ringkasan.
+    ``keep_last`` (``/compact``) memaksa jendela hanya ``keep_last`` pesan terakhir dan melewati ambang ukuran; ``focus`` = penekanan dari pengguna.
+    """
 
     from context_manager import select_recent_turns
 
     messages = fetch_fn(conversation_id, fetch_limit)
-    window = select_recent_turns(messages)
+    window = select_recent_turns(messages) if keep_last is None else (messages[-keep_last:] if keep_last > 0 else [])
     from tree_mode import enabled as tree_mode_enabled
     if tree_mode_enabled():
         # Ringkasan cabang lain tidak boleh ikut konteks atau ditimpa secara
@@ -246,10 +259,21 @@ def refresh_summary(
         previous_summary = previous_summary if summary_leaf_id and str(summary_leaf_id) in ids else None
         summary_upto = summary_upto if previous_summary else None
     pending = unsummarized_outside_window(messages, len(window), summary_upto)
-    if not should_summarize(pending):
+    if keep_last is not None:
+        if len(pending) < 2:
+            return None
+    elif not should_summarize(pending):
         return None
-    outcome = update_summary(previous_summary, pending, generate_fn, redact)
+    flushed = 0
+    if flush_fn is not None:
+        try:
+            flushed = int(flush_fn(pending) or 0)
+        except Exception as exc:  # noqa: BLE001 - flush gagal tidak boleh menghalangi ringkasan
+            logger.warning(f"flush memori dilewati: {type(exc).__name__}")
+    outcome = update_summary(previous_summary, pending, generate_fn, redact, focus)
+    outcome.flushed = flushed
     if outcome.updated and outcome.summary and pending[-1].get("created_at"):
+        outcome.upto, outcome.count = str(pending[-1]["created_at"]), len(pending)
         if tree_mode_enabled():
             save_fn(
                 conversation_id, outcome.summary, str(pending[-1]["created_at"]),

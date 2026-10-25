@@ -1,0 +1,112 @@
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { BarChart3 } from "lucide-react";
+import { Badge, Card, QueryState } from "@/components/kit";
+import { EmptyState } from "@/components/ui/empty-state";
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import { usageApi, type UsageRow } from "@/lib/settings-api";
+
+const PERIODS = [
+  { value: "7", label: "7 days" },
+  { value: "30", label: "30 days" },
+  { value: "90", label: "90 days" },
+] as const;
+
+const number = new Intl.NumberFormat("en-US");
+const percent = (ratio: number) => `${Math.round(ratio * 100)}%`;
+const dollars = (value: number) => `$${value.toFixed(value >= 1 ? 2 : 4)}`;
+
+function Stat({ label, value, note }: { label: string; value: string; note?: string }) {
+  return (
+    <div className="rounded-md bg-surface px-3 py-2">
+      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dd className="mt-0.5 text-lg font-semibold text-foreground">{value}</dd>
+      {note ? <p className="text-xs text-muted-foreground">{note}</p> : null}
+    </div>
+  );
+}
+
+function Cost({ row }: { row: UsageRow }) {
+  return row.priced && row.cost_usd !== null ? <>{dollars(row.cost_usd)}</> : <Badge tone="warn">No price</Badge>;
+}
+
+export function UsageSection() {
+  const [days, setDays] = useState<"7" | "30" | "90">("7");
+  const query = useQuery({ queryKey: ["usage", days], queryFn: () => usageApi.get(Number(days)) });
+  const data = query.data;
+
+  return (
+    <div className="flex flex-col gap-4">
+      <Card
+        title="Usage"
+        description="Model calls, tokens, cache hits and estimated cost, by day (UTC). Cost uses the list prices you set on each model; it ignores cache discounts."
+        actions={<SegmentedControl label="Period" value={days} onChange={setDays} options={PERIODS} />}
+      >
+        <QueryState query={query}>
+          {data && data.rows.length > 0 ? (
+            <dl className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+              <Stat label="Requests" value={number.format(data.totals.requests)} />
+              <Stat label="Input tokens" value={number.format(data.totals.input_tokens)} />
+              <Stat label="Output tokens" value={number.format(data.totals.output_tokens)} />
+              <Stat label="Cache hits" value={percent(data.totals.cache_hit_ratio)} note={`${number.format(data.totals.cached_tokens)} tokens`} />
+              <Stat label="Estimated cost" value={dollars(data.totals.cost_usd)} note={data.totals.cost_complete ? undefined : "Some models have no price"} />
+            </dl>
+          ) : (
+            <EmptyState icon={BarChart3}>No model calls in this period yet.</EmptyState>
+          )}
+        </QueryState>
+      </Card>
+
+      {data && data.rows.length > 0 ? (
+        <Card title="By day and model">
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[40rem] text-left text-sm">
+              <caption className="sr-only">Usage by day and model</caption>
+              <thead>
+                <tr className="border-b border-border text-xs text-muted-foreground">
+                  <th scope="col" className="py-2 pr-3 font-medium">Day</th>
+                  <th scope="col" className="py-2 pr-3 font-medium">Model</th>
+                  <th scope="col" className="py-2 pr-3 text-right font-medium">Requests</th>
+                  <th scope="col" className="py-2 pr-3 text-right font-medium">Input</th>
+                  <th scope="col" className="py-2 pr-3 text-right font-medium">Output</th>
+                  <th scope="col" className="py-2 pr-3 text-right font-medium">Cached</th>
+                  <th scope="col" className="py-2 text-right font-medium">Cost</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {data.rows.map((row) => (
+                  <tr key={`${row.day}/${row.provider_id}/${row.model_id}`}>
+                    <td className="whitespace-nowrap py-2 pr-3">{row.day}</td>
+                    <td className="py-2 pr-3">
+                      <span className="font-mono text-xs">{row.model_id}</span>
+                      <span className="ml-2 text-xs text-muted-foreground">{row.provider_id}</span>
+                    </td>
+                    <td className="py-2 pr-3 text-right tabular-nums">{number.format(row.requests)}</td>
+                    <td className="py-2 pr-3 text-right tabular-nums">{number.format(row.input_tokens)}</td>
+                    <td className="py-2 pr-3 text-right tabular-nums">{number.format(row.output_tokens)}</td>
+                    <td className="py-2 pr-3 text-right tabular-nums">
+                      {number.format(row.cached_tokens)}
+                      {row.input_tokens > 0 ? <span className="ml-1 text-xs text-muted-foreground">({percent(row.cache_hit_ratio)})</span> : null}
+                    </td>
+                    <td className="py-2 text-right tabular-nums">
+                      <Cost row={row} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      ) : null}
+
+      {data ? (
+        <Card title="Background learning" description="Calls the assistant may make on its own to learn from your chats. They never use your chat quota.">
+          <p className="text-sm">
+            <span className="font-semibold">{number.format(data.learning.used)}</span> of {number.format(data.learning.limit)} calls used today
+            {data.learning.limit === 0 ? " (turned off)" : ""}.
+          </p>
+        </Card>
+      ) : null}
+    </div>
+  );
+}

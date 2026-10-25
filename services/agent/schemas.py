@@ -116,6 +116,8 @@ class PromptResult:
     prompt_modules: tuple = ()
     # Phase 281C-BE: metadata publik aman; bukan konten pesan yang dipersist.
     response_outline: Optional[dict] = None
+    # 15.3-a: panjang awalan system_instruction yang sama antar-giliran (nama, preferensi, ringkasan, berkas tersimpan); tanggal/jam ada paling akhir.
+    stable_prefix_chars: int = 0
 
 
 @dataclass

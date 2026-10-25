@@ -37,7 +37,7 @@ flowchart TD
     RICH2 --> OUT
     DEPTH -- "legacy" --> BASE["BASE_SYSTEM_PROMPT + DYNAMIC legacy byte-identik"]
     RICH --> OUT
-    BASE & LEGP --> SYS["system_instruction = base + DYNAMIC + USER CONTEXT + ROUTING CONTEXT + ACCOUNT PREFERENCES + SUMMARY + FILE CONTEXT + STORED FILES + RAG data + response instructions"]
+    BASE & LEGP --> SYS["system_instruction = [awalan stabil] base + USER CONTEXT (nama) + ACCOUNT PREFERENCES + SUMMARY + STORED FILES, lalu [berubah per giliran] DYNAMIC + ROUTING CONTEXT + FILE CONTEXT + response instructions + tanggal/jam (paling akhir)"]
     PLAN --> OUT{"AI_RESPONSE_OUTLINE aktif dan plan rich eligible?"}
     OUT -- "ya: katalog ID/EN aman" --> HINT["Hint H2 kondisional: hanya bagian relevan yang benar-benar ditulis"]
     OUT -- "tidak: byte lama" --> SYS
@@ -158,6 +158,9 @@ Manifest: `Backend/ai/evaluation/prompt_target.json`.
 `AI_RESPONSE_PLANNER_ENABLED=false` adalah rollback terpisah yang menonaktifkan planner dan
 metadata target. Manifest Phase 3 tetap frozen; test memeriksanya secara eksplisit pada legacy.
 Seluruh pemilihan bersifat deterministik dan tidak menambahkan panggilan model.
+
+## Awalan stabil (15.3-a)
+`build_prompt` menyusun `system_instruction` dengan urutan tetap supaya cache prefiks provider bisa dipakai antar-giliran: **awalan stabil** (basis prompt, `USER CONTEXT` yang HANYA berisi nama, `ACCOUNT PREFERENCES`, `CONVERSATION SUMMARY`, `STORED FILES`) lalu bagian yang berubah per giliran (instruksi dinamis, `CURRENT ROUTING CONTEXT`, `FILE CONTEXT`, `RESPONSE INSTRUCTIONS`) dan terakhir `CURRENT DATE AND TIME` (berubah tiap menit). `PromptResult.stable_prefix_chars` = panjang awalan stabil (dipakai caching 15.3-b). Awalan hanya berubah bila nama, preferensi, ringkasan, atau daftar berkas tersimpan berubah. Dijaga `test_prompt_prefix.py`.
 
 ## Prompt dinamis (Phase 286)
 

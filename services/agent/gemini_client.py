@@ -35,6 +35,7 @@ from providers.messages import Message, from_turns, message, text_part, tool_res
 from providers.tools import Tool, declaration_names
 import provider_router
 from request_context import record_provider_call
+from compaction import prune_tool_results
 from artifact_tools import RENDER_TOOL_NAMES, build_tool_artifact, validate_call as validate_render_call
 from config import GEMINI_API_KEY
 from response_telemetry import ResponseTelemetry, ResponseTerminationCause
@@ -1043,6 +1044,7 @@ def _run_agentic_loop(
             return
 
         messages.append(message("user", response_parts + image_parts))
+        prune_tool_results(messages)  # 15.3-c: hasil tool/gambar lama dipangkas bila total melewati anggaran
 
     # Batas iterasi tool tercapai tanpa jawaban teks: paksa jawaban akhir tanpa
     # tool. Pesan menyerah hanya bila panggilan ini juga tidak menghasilkan teks.
@@ -1168,6 +1170,7 @@ def resume_agentic_stream(
             images.extend(approved_result.pop("__images__", None) or [])
         parts[approval["slot"]] = tool_result_part(approval["tool"], approved_result)
         messages.append(message("user", parts + images))
+        prune_tool_results(messages)
     else:
         messages.append(
             message("user", [tool_result_part(resumable_state["tool_name"], function_response)])

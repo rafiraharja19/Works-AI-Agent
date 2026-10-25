@@ -131,6 +131,48 @@ def turn_has_image(file_refs: Any) -> bool:
     return any(str(getattr(ref, "mime_type", None) or "").lower().startswith("image/") for ref in (file_refs or []))
 
 
+def selectable_models() -> list[dict[str, str]]:
+    """Model yang boleh dipilih lewat ``/model``: terdaftar di provider yang aktif, ditambah model Gemini bawaan registry."""
+    import model_registry
+
+    registered = db.rows(
+        "SELECT m.model_id AS id, m.provider_id AS provider_id FROM provider_models m JOIN providers p ON p.id = m.provider_id "
+        "WHERE p.enabled = 1 ORDER BY m.provider_id, m.model_id"
+    )
+    known = {row["id"] for row in registered}
+    return [{"id": row["id"], "provider_id": row["provider_id"]} for row in registered] + [
+        {"id": key, "provider_id": "gemini"} for key in model_registry.MODELS if key not in known
+    ]
+
+
+def is_selectable(model_id: Any) -> bool:
+    return isinstance(model_id, str) and any(item["id"] == model_id for item in selectable_models())
+
+
+def apply_conversation_model(route: Any, model_override: Any, has_image: bool = False) -> Any:
+    """Model pilihan pengguna untuk percakapan ini (``/model``, 15.3-d) menggantikan model rute; tanpa fallback lama (milik model lain).
+
+    Diabaikan (rute dikembalikan apa adanya) bila kosong, tidak terdaftar/provider dimatikan, atau giliran bergambar dan kapabilitas model
+    menyatakan ``vision: false`` (peran ``vision`` lalu tetap berlaku). Mengganti model mereset cache prompt model sebelumnya.
+    """
+    if not isinstance(model_override, str) or not model_override or not is_selectable(model_override):
+        return route
+    capabilities = model_capabilities(model_override)
+    if has_image and capabilities.get("vision") is False:
+        return route
+    changes: dict[str, Any] = {
+        "model": model_override,
+        "fallback_model": None,
+        "fallback_verified": False,
+        "route_reason": f"{getattr(route, 'route_reason', '')} [model:override]".strip(),
+    }
+    cap = capabilities.get("max_output_tokens")
+    current = getattr(route, "max_output_tokens", None)
+    if isinstance(cap, int) and isinstance(current, int) and current > cap:
+        changes["max_output_tokens"] = cap
+    return dataclasses.replace(route, **changes)
+
+
 def apply_role_override(route: Any, role: str = AGENT_STEP_ROLE) -> Any:
     """Bila peran punya urutan model di ``role_routes``, ganti model utama/fallback pada ``route`` (salinan); jika tidak, kembalikan apa adanya.
 
@@ -187,9 +229,29 @@ def model_capabilities(model_id: str) -> dict[str, Any]:
 # --- kuota ---------------------------------------------------------------------------------------------------------
 
 
+def set_extra_keys(provider_id: str, refs: list[str]) -> None:
+    """Kunci tambahan provider (pool kunci, 15.3-e). Status nonaktif untuk referensi yang sudah tidak ada di pool dibuang."""
+    import json
+
+    db.execute("UPDATE providers SET extra_key_refs = ? WHERE id = ?", (json.dumps(list(refs)), provider_id))
+    row = db.row("SELECT * FROM providers WHERE id = ?", (provider_id,))
+    if row is not None:
+        import key_pool
+
+        keep = key_pool.refs_for(row)
+        for stale in [ref for ref in key_pool.states(provider_id) if ref not in keep]:
+            db.execute("DELETE FROM provider_key_state WHERE provider_id = ? AND ref = ?", (provider_id, stale))
+
+
 def usage_today(provider_id: str) -> dict[str, int]:
     row = db.row("SELECT requests, input_tokens, output_tokens FROM provider_usage WHERE provider_id = ? AND day = ?", (provider_id, today()))
     return {"requests": 0, "input_tokens": 0, "output_tokens": 0} if row is None else {k: int(row[k]) for k in ("requests", "input_tokens", "output_tokens")}
+
+
+def cache_usage_today(provider_id: str) -> dict[str, int]:
+    """Token cache hari ini: ``cached_tokens`` (dilayani dari cache, bagian dari input_tokens) dan ``cache_write_tokens`` (ditulis ke cache)."""
+    row = db.row("SELECT cached_tokens, cache_write_tokens FROM provider_usage WHERE provider_id = ? AND day = ?", (provider_id, today()))
+    return {"cached_tokens": 0, "cache_write_tokens": 0} if row is None else {k: int(row[k]) for k in ("cached_tokens", "cache_write_tokens")}
 
 
 def _reserve_request(provider_id: str, limit: Optional[int]) -> None:
@@ -204,7 +266,31 @@ def _reserve_request(provider_id: str, limit: Optional[int]) -> None:
         )
 
 
-def _record_tokens(provider_id: str, raw: Any) -> None:
+def _count_model_request(provider_id: str, model_id: str) -> None:
+    db.execute(
+        "INSERT INTO model_usage (day, provider_id, model_id, requests) VALUES (?, ?, ?, 1) "
+        "ON CONFLICT (day, provider_id, model_id) DO UPDATE SET requests = requests + 1",
+        (today(), provider_id, model_id),
+    )
+
+
+def _record_model_tokens(provider_id: str, model_id: str, input_tokens: int, output_tokens: int, cached: int, written: int) -> None:
+    """Token + biaya per model. Biaya memakai harga saat ini; tanpa harga lengkap, token dicatat di ``unpriced_tokens`` (bukan biaya nol)."""
+    price = db.row("SELECT input_usd_per_mtok, output_usd_per_mtok FROM provider_models WHERE model_id = ?", (model_id,))
+    priced = price is not None and price["input_usd_per_mtok"] is not None and price["output_usd_per_mtok"] is not None
+    cost = (input_tokens * price["input_usd_per_mtok"] + output_tokens * price["output_usd_per_mtok"]) / 1_000_000 if priced else 0.0
+    unpriced = 0 if priced else input_tokens + output_tokens
+    db.execute(
+        "INSERT INTO model_usage (day, provider_id, model_id, input_tokens, output_tokens, cached_tokens, cache_write_tokens, cost_usd, unpriced_tokens) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (day, provider_id, model_id) DO UPDATE SET "
+        "input_tokens = input_tokens + excluded.input_tokens, output_tokens = output_tokens + excluded.output_tokens, "
+        "cached_tokens = cached_tokens + excluded.cached_tokens, cache_write_tokens = cache_write_tokens + excluded.cache_write_tokens, "
+        "cost_usd = cost_usd + excluded.cost_usd, unpriced_tokens = unpriced_tokens + excluded.unpriced_tokens",
+        (today(), provider_id, model_id, input_tokens, output_tokens, cached, written, cost, unpriced),
+    )
+
+
+def _record_tokens(provider_id: str, raw: Any, model_id: Optional[str] = None) -> None:
     usage = getattr(raw, "usage_metadata", None)
     if usage is None:
         return
@@ -212,10 +298,28 @@ def _record_tokens(provider_id: str, raw: Any) -> None:
     output_tokens = getattr(usage, "candidates_token_count", None)
     if not isinstance(input_tokens, int) and not isinstance(output_tokens, int):
         return
+    cached = getattr(usage, "cached_content_token_count", None)
+    written = getattr(usage, "cache_write_token_count", None)
     db.execute(
-        "UPDATE provider_usage SET input_tokens = input_tokens + ?, output_tokens = output_tokens + ? WHERE provider_id = ? AND day = ?",
-        (input_tokens if isinstance(input_tokens, int) else 0, output_tokens if isinstance(output_tokens, int) else 0, provider_id, today()),
+        "UPDATE provider_usage SET input_tokens = input_tokens + ?, output_tokens = output_tokens + ?, cached_tokens = cached_tokens + ?, cache_write_tokens = cache_write_tokens + ? "
+        "WHERE provider_id = ? AND day = ?",
+        (
+            input_tokens if isinstance(input_tokens, int) else 0,
+            output_tokens if isinstance(output_tokens, int) else 0,
+            cached if isinstance(cached, int) and not isinstance(cached, bool) else 0,
+            written if isinstance(written, int) and not isinstance(written, bool) else 0,
+            provider_id,
+            today(),
+        ),
     )
+    if model_id:
+        _record_model_tokens(
+            provider_id, model_id,
+            input_tokens if isinstance(input_tokens, int) else 0,
+            output_tokens if isinstance(output_tokens, int) else 0,
+            cached if isinstance(cached, int) and not isinstance(cached, bool) else 0,
+            written if isinstance(written, int) and not isinstance(written, bool) else 0,
+        )
 
 
 class QuotaGuardedAdapter(ProviderAdapter):
@@ -229,6 +333,7 @@ class QuotaGuardedAdapter(ProviderAdapter):
 
     def _prepare(self, request: TurnRequest) -> TurnRequest:
         _reserve_request(self.provider_id, self._limit)
+        _count_model_request(self.provider_id, request.model)
         row = db.row("SELECT remote_name FROM provider_models WHERE model_id = ?", (request.model,))
         if row is None or row["remote_name"] == request.model:
             return request
@@ -236,7 +341,7 @@ class QuotaGuardedAdapter(ProviderAdapter):
 
     def stream(self, request: TurnRequest) -> Iterator[Delta]:
         for delta in self.inner.stream(self._prepare(request)):
-            _record_tokens(self.provider_id, delta.raw)
+            _record_tokens(self.provider_id, delta.raw, request.model)
             yield delta
 
     def embed(self, model: str, texts: list[str], dimensions: int) -> list[list[float]]:
@@ -245,11 +350,123 @@ class QuotaGuardedAdapter(ProviderAdapter):
 
     def generate(self, request: TurnRequest) -> GenerateResult:
         result = self.inner.generate(self._prepare(request))
-        _record_tokens(self.provider_id, result.raw)
+        _record_tokens(self.provider_id, result.raw, request.model)
         return result
 
 
 # --- adapter -------------------------------------------------------------------------------------------------------
+
+
+def _failure_status(exc: BaseException) -> Optional[int]:
+    for attribute in ("status_code", "code"):
+        value = getattr(exc, attribute, None)
+        if isinstance(value, int) and not isinstance(value, bool):
+            return value
+    return None
+
+
+def _gemini_client_for(ref: str) -> Any:
+    """Klien Gemini dengan kunci tambahan dari pool (kunci utama memakai klien global pemanggil)."""
+    from google import genai
+
+    import gemini_client
+
+    return genai.Client(api_key=resolve_secret(ref) or "kunci-gemini-belum-diisi", http_options={"timeout": gemini_client.AI_GEMINI_HTTP_TIMEOUT_MS})
+
+
+class KeyPoolAdapter(ProviderAdapter):
+    """Satu provider dengan beberapa kunci (``key_pool``): rotasi per panggilan dan berpindah kunci saat 429 (cooldown) atau 401/402 (nonaktif).
+
+    Berpindah kunci hanya terjadi sebelum ada keluaran yang sudah dikirim ke pemanggil. Galat lain diteruskan apa adanya.
+    """
+
+    def __init__(self, row: dict, gemini_client_getter: Optional[ClientGetter]) -> None:
+        self.row = row
+        self.provider_id = row["id"]
+        self.name = row["kind"]
+        self._getter = gemini_client_getter
+
+    def _adapter(self, ref: str) -> ProviderAdapter:
+        if self.row["kind"] == "gemini" and ref != self.row.get("api_key_ref"):
+            from providers.gemini import GeminiAdapter
+
+            return GeminiAdapter(lambda: _gemini_client_for(ref))
+        return _build({**self.row, "api_key_ref": ref}, self._getter)
+
+    def _plan(self) -> list[str]:
+        import key_pool
+
+        refs = key_pool.refs_for(self.row)
+        ordered, wait, all_disabled = key_pool.candidates(self.provider_id, refs)
+        if not ordered:
+            raise self._exhausted(wait, all_disabled)
+        with_value = [ref for ref in ordered if resolve_secret(ref)]
+        return with_value or ordered
+
+    def _exhausted(self, wait: Optional[float], all_disabled: bool) -> ProviderError:
+        if all_disabled:
+            return ProviderError(f"all API keys of provider {self.provider_id} are disabled; fix or replace them in Settings > Models & keys", status=401, kind="permanent")
+        seconds = int(wait) if wait else 0
+        return ProviderError(f"all API keys of provider {self.provider_id} are rate limited; the next one is ready in {seconds}s", status=429, kind="quota", retry_after=wait)
+
+    def _failover(self, ref: str, exc: BaseException) -> bool:
+        import key_pool
+
+        status = _failure_status(exc)
+        text = str(exc).lower()
+        if status == 400 and "api key" in text and ("not valid" in text or "invalid" in text or "expired" in text):
+            status = 401  # Gemini menjawab kunci salah/kedaluwarsa dengan 400 INVALID_ARGUMENT, bukan 401
+        if status == 429:
+            key_pool.cooldown(self.provider_id, ref, getattr(exc, "retry_after", None))
+            return True
+        if status in key_pool.DISABLE_STATUSES:
+            key_pool.disable(self.provider_id, ref, f"http_{status}")
+            try:
+                from store import audit
+
+                audit.record("providers", "admin", "blocked", summary=f"kunci {ref} dinonaktifkan (HTTP {status})", detail={"provider": self.provider_id, "ref": ref, "status": status}, actor="system")
+            except Exception:  # noqa: BLE001 - audit gagal tidak boleh mengganggu panggilan
+                pass
+            return True
+        return False
+
+    def _exhausted_now(self) -> ProviderError:
+        import key_pool
+
+        _, wait, all_disabled = key_pool.candidates(self.provider_id, key_pool.refs_for(self.row))
+        return self._exhausted(wait, all_disabled)
+
+    def generate(self, request: TurnRequest) -> GenerateResult:
+        for ref in self._plan():
+            try:
+                return self._adapter(ref).generate(request)
+            except Exception as exc:  # noqa: BLE001
+                if not self._failover(ref, exc):
+                    raise
+        raise self._exhausted_now()
+
+    def stream(self, request: TurnRequest) -> Iterator[Delta]:
+        for ref in self._plan():
+            started = False
+            try:
+                for delta in self._adapter(ref).stream(request):
+                    started = True
+                    yield delta
+                return
+            except Exception as exc:  # noqa: BLE001
+                if started or not self._failover(ref, exc):
+                    raise
+        raise self._exhausted_now()
+
+    def embed(self, model: str, texts: list[str], dimensions: int) -> list[list[float]]:
+        for ref in self._plan():
+            try:
+                return self._adapter(ref).embed(model, texts, dimensions)
+            except Exception as exc:  # noqa: BLE001
+                if not self._failover(ref, exc):
+                    raise
+        raise self._exhausted_now()
+
 
 ClientGetter = Callable[[], Any]
 
@@ -281,7 +498,10 @@ def _adapter_for_provider(provider_id: str, gemini_client_getter: Optional[Clien
         raise ValueError(f"provider is not registered: {provider_id}")
     if not row.get("enabled", 1):
         raise ProviderError(f"provider {provider_id} is turned off", kind="permanent")
-    return QuotaGuardedAdapter(_build(row, gemini_client_getter), provider_id, row.get("daily_request_limit"))
+    import key_pool
+
+    inner = KeyPoolAdapter(row, gemini_client_getter) if key_pool.has_pool(row) else _build(row, gemini_client_getter)
+    return QuotaGuardedAdapter(inner, provider_id, row.get("daily_request_limit"))
 
 
 def adapter_for_model(model_id: str, gemini_client_getter: Optional[ClientGetter] = None) -> ProviderAdapter:
@@ -289,3 +509,13 @@ def adapter_for_model(model_id: str, gemini_client_getter: Optional[ClientGetter
     modul ``gemini_client`` yang dimuat ulang/ditambal test tidak saling menimpa)."""
     row = db.row("SELECT provider_id FROM provider_models WHERE model_id = ?", (model_id,))
     return _adapter_for_provider(row["provider_id"] if row else DEFAULT_PROVIDER_ID, gemini_client_getter)
+
+
+def _register_key_pool_listener() -> None:
+    import key_pool
+    import secret_store
+
+    secret_store.on_change(key_pool.on_secret_changed)
+
+
+_register_key_pool_listener()

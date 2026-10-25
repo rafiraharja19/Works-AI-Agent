@@ -1,0 +1,142 @@
+"""Pool kunci API per provider (Fase 15.3-e).
+
+Sebuah provider boleh punya kunci utama (``providers.api_key_ref``) ditambah kunci tambahan (``providers.extra_key_refs``). Tiap panggilan
+memakai kunci yang tersedia secara bergiliran (round-robin); bila sebuah kunci ditolak, panggilan yang sama langsung dicoba dengan kunci berikutnya:
+
+* 429: kunci masuk cooldown (``Retry-After`` bila ada, selain itu 60 detik, maks 1 jam). Cooldown hanya di memori (hilang saat restart).
+* 401 / 402: kunci DINONAKTIFKAN sampai pemilik memperbaikinya (tersimpan di ``provider_key_state``). Diaktifkan lagi otomatis saat rahasia
+  bernama sama diubah di GUI, atau lewat ``POST /api/providers/{id}/keys/reset``.
+* galat lain (5xx, jaringan): tidak mengubah status kunci dan tidak berpindah kunci.
+
+Nilai kunci tidak pernah disimpan atau dicatat di sini; hanya referensi (``env:NAMA`` atau ``secret:nama``) dan alasan singkat.
+"""
+
+from __future__ import annotations
+
+import json
+import time
+from typing import Any, Optional
+
+from store import db
+
+COOLDOWN_DEFAULT_SECONDS = 60.0
+COOLDOWN_MAX_SECONDS = 3600.0
+DISABLE_STATUSES = (401, 402)
+MAX_EXTRA_KEYS = 7
+
+_cooldowns: dict[tuple[str, str], float] = {}
+_rotation: dict[str, int] = {}
+
+
+def _now() -> float:
+    return time.monotonic()
+
+
+def reset_memory() -> None:
+    """Kosongkan cooldown dan penghitung rotasi (test, atau simulasi restart). Status nonaktif di DB tidak disentuh."""
+    _cooldowns.clear()
+    _rotation.clear()
+
+
+def refs_for(row: dict[str, Any]) -> list[str]:
+    """Kunci utama lalu kunci tambahan, tanpa duplikat dan tanpa entri kosong."""
+    refs = [row.get("api_key_ref")]
+    try:
+        extra = json.loads(row.get("extra_key_refs") or "[]")
+    except ValueError:
+        extra = []
+    refs.extend(item for item in extra if isinstance(item, str))
+    return list(dict.fromkeys(ref for ref in refs if ref))
+
+
+def has_pool(row: dict[str, Any]) -> bool:
+    return len(refs_for(row)) > 1
+
+
+# --- status ----------------------------------------------------------------------------------------------------------
+
+
+def states(provider_id: str) -> dict[str, dict[str, str]]:
+    """Kunci yang dinonaktifkan: ``{ref: {reason, at}}``."""
+    return {
+        row["ref"]: {"reason": row["disabled_reason"], "at": row["disabled_at"]}
+        for row in db.rows("SELECT ref, disabled_reason, disabled_at FROM provider_key_state WHERE provider_id = ?", (provider_id,))
+    }
+
+
+def disable(provider_id: str, ref: str, reason: str) -> None:
+    db.execute(
+        "INSERT INTO provider_key_state (provider_id, ref, disabled_reason, disabled_at) VALUES (?, ?, ?, ?) "
+        "ON CONFLICT (provider_id, ref) DO UPDATE SET disabled_reason = excluded.disabled_reason, disabled_at = excluded.disabled_at",
+        (provider_id, ref, reason[:60], db.now_iso()),
+    )
+
+
+def reset(provider_id: str) -> None:
+    """Aktifkan lagi semua kunci provider ini (nonaktif dan cooldown)."""
+    db.execute("DELETE FROM provider_key_state WHERE provider_id = ?", (provider_id,))
+    for key in [key for key in _cooldowns if key[0] == provider_id]:
+        _cooldowns.pop(key, None)
+
+
+def on_secret_changed(secret_name: str) -> None:
+    """Pemanggil balik ``secret_store.on_change``: mengganti nilai rahasia berarti pemilik memperbaiki kunci itu."""
+    ref = f"secret:{secret_name}"
+    try:
+        db.execute("DELETE FROM provider_key_state WHERE ref = ?", (ref,))
+    except Exception:  # noqa: BLE001 - DB belum siap/ditutup: abaikan, jangan mengganggu penyimpanan rahasia
+        pass
+    for key in [key for key in _cooldowns if key[1] == ref]:
+        _cooldowns.pop(key, None)
+
+
+def cooldown(provider_id: str, ref: str, seconds: Optional[float]) -> float:
+    wait = COOLDOWN_DEFAULT_SECONDS if not seconds or seconds <= 0 else min(float(seconds), COOLDOWN_MAX_SECONDS)
+    _cooldowns[(provider_id, ref)] = _now() + wait
+    return wait
+
+
+def cooldown_remaining(provider_id: str, ref: str) -> float:
+    deadline = _cooldowns.get((provider_id, ref))
+    if deadline is None:
+        return 0.0
+    remaining = deadline - _now()
+    if remaining <= 0:
+        _cooldowns.pop((provider_id, ref), None)
+        return 0.0
+    return remaining
+
+
+def public_keys(row: dict[str, Any], has_value: Any) -> list[dict[str, Any]]:
+    """Daftar kunci untuk UI: referensi, status (active/cooldown/disabled), alasan, sisa cooldown, dan apakah nilainya ada. Tanpa nilai kunci."""
+    disabled = states(row["id"])
+    result = []
+    for ref in refs_for(row):
+        remaining = cooldown_remaining(row["id"], ref)
+        state = "disabled" if ref in disabled else ("cooldown" if remaining > 0 else "active")
+        result.append({
+            "ref": ref,
+            "primary": ref == row.get("api_key_ref"),
+            "state": state,
+            "reason": disabled.get(ref, {}).get("reason"),
+            "cooldown_seconds": round(remaining) if state == "cooldown" else 0,
+            "has_key": bool(has_value(ref)),
+        })
+    return result
+
+
+# --- pemilihan ---------------------------------------------------------------------------------------------------------
+
+
+def candidates(provider_id: str, refs: list[str]) -> tuple[list[str], Optional[float], bool]:
+    """(kunci yang boleh dipakai berurutan rotasi, sisa cooldown terpendek, semua nonaktif?)."""
+    disabled = states(provider_id)
+    usable = [ref for ref in refs if ref not in disabled]
+    if not usable:
+        return [], None, True
+    ready = [ref for ref in usable if cooldown_remaining(provider_id, ref) <= 0]
+    if not ready:
+        return [], min(cooldown_remaining(provider_id, ref) for ref in usable), False
+    start = _rotation.get(provider_id, 0) % len(ready)
+    _rotation[provider_id] = _rotation.get(provider_id, 0) + 1
+    return ready[start:] + ready[:start], None, False

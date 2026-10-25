@@ -24,6 +24,9 @@ from providers.common import (
     parse_structured,
     raise_for_status,
     schema_dict,
+    prompt_cache_enabled,
+    split_cache_boundary,
+    strip_cache_boundary,
     telemetry_chunk,
 )
 from providers.messages import Message, Part, text_part, tool_call_part
@@ -63,6 +66,14 @@ def to_anthropic_messages(messages: list[Message]) -> list[dict[str, Any]]:
     return out
 
 
+def _usage_chunk(model: Optional[str], usage: dict[str, Any], stop_reason: Optional[str]):
+    """``input_tokens`` Anthropic tidak termasuk token cache; telemetri memakai total masukan seperti Gemini dan memisahkan baca/tulis cache."""
+    read, write = usage.get("cache_read_input_tokens"), usage.get("cache_creation_input_tokens")
+    base = usage.get("input_tokens")
+    total = None if base is None else base + (read or 0) + (write or 0)
+    return telemetry_chunk(model, total, usage.get("output_tokens"), stop_reason, cached_tokens=read, cache_write_tokens=write)
+
+
 class AnthropicAdapter(ProviderAdapter):
     name = "anthropic"
 
@@ -88,8 +99,14 @@ class AnthropicAdapter(ProviderAdapter):
             "messages": to_anthropic_messages(request.messages),
             "stream": stream,
         }
-        if request.system_instruction:
-            body["system"] = request.system_instruction
+        stable, rest = split_cache_boundary(request.system_instruction)
+        if stable is not None and prompt_cache_enabled():
+            # Titik cache 1: awalan stabil (mencakup tools + system). Titik 2: blok terakhir percakapan (loop tool menambah di belakangnya).
+            body["system"] = [{"type": "text", "text": stable, "cache_control": {"type": "ephemeral"}}] + ([{"type": "text", "text": rest}] if rest.strip() else [])
+            if body["messages"] and body["messages"][-1]["content"]:
+                body["messages"][-1]["content"][-1]["cache_control"] = {"type": "ephemeral"}
+        elif request.system_instruction:
+            body["system"] = strip_cache_boundary(request.system_instruction)
         if request.temperature is not None:
             body["temperature"] = request.temperature
         tools = [
@@ -131,8 +148,7 @@ class AnthropicAdapter(ProviderAdapter):
                     parsed = parse_structured(request.response_schema, json.dumps(block.get("input") or {}))
                 else:
                     calls.append(tool_call_part(block["name"], block.get("input") or {}, block.get("id")))
-        usage = data.get("usage") or {}
-        raw = telemetry_chunk(data.get("model"), usage.get("input_tokens"), usage.get("output_tokens"), data.get("stop_reason"))
+        raw = _usage_chunk(data.get("model"), data.get("usage") or {}, data.get("stop_reason"))
         return GenerateResult(text="".join(texts), tool_calls=calls, raw=raw, parsed=parsed)
 
     def stream(self, request: TurnRequest) -> Iterator[Delta]:
@@ -140,6 +156,7 @@ class AnthropicAdapter(ProviderAdapter):
         blocks: dict[int, dict[str, Any]] = {}
         model: Optional[str] = None
         input_tokens = output_tokens = None
+        cache_read = cache_write = None
         stop_reason: Optional[str] = None
         try:
             with client.stream("POST", f"{self.base_url}/v1/messages", json=self._body(request, stream=True), headers=self._headers()) as response:
@@ -150,7 +167,9 @@ class AnthropicAdapter(ProviderAdapter):
                     if kind == "message_start":
                         message = event.get("message") or {}
                         model = message.get("model")
-                        input_tokens = (message.get("usage") or {}).get("input_tokens")
+                        start_usage = message.get("usage") or {}
+                        input_tokens = start_usage.get("input_tokens")
+                        cache_read, cache_write = start_usage.get("cache_read_input_tokens"), start_usage.get("cache_creation_input_tokens")
                     elif kind == "content_block_start":
                         block = event.get("content_block") or {}
                         blocks[event["index"]] = {"type": block.get("type"), "id": block.get("id"), "name": block.get("name"), "text": "", "json": ""}
@@ -180,7 +199,8 @@ class AnthropicAdapter(ProviderAdapter):
                 except ValueError:
                     args = {}
                 parts.append(tool_call_part(slot["name"], args if isinstance(args, dict) else {}, slot["id"]))
-        yield Delta(parts=parts, raw=telemetry_chunk(model, input_tokens, output_tokens, stop_reason))
+        total_input = None if input_tokens is None else input_tokens + (cache_read or 0) + (cache_write or 0)
+        yield Delta(parts=parts, raw=telemetry_chunk(model, total_input, output_tokens, stop_reason, cached_tokens=cache_read, cache_write_tokens=cache_write))
 
 
 class ProviderErrorFromEvent:
