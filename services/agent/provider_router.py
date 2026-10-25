@@ -413,6 +413,9 @@ class KeyPoolAdapter(ProviderAdapter):
         import key_pool
 
         status = _failure_status(exc)
+        text = str(exc).lower()
+        if status == 400 and "api key" in text and ("not valid" in text or "invalid" in text or "expired" in text):
+            status = 401  # Gemini menjawab kunci salah/kedaluwarsa dengan 400 INVALID_ARGUMENT, bukan 401
         if status == 429:
             key_pool.cooldown(self.provider_id, ref, getattr(exc, "retry_after", None))
             return True

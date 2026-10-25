@@ -146,6 +146,18 @@ class DisableTests(PoolCase):
                 self.call()
         self.assertEqual(key_pool.states("pool"), {})  # 500 tidak mematikan atau mendinginkan kunci
 
+    def test_a_400_that_says_the_api_key_is_invalid_disables_it_like_a_401(self):  # C13-07
+        self.script[KEYS["KEY_A"]] = [httpx.Response(400, json={"error": {"message": "API key not valid. Please pass a valid API key."}})]
+        self.assertEqual(self.call().text, "ok")
+        self.assertEqual(key_pool.states("pool")["env:KEY_A"]["reason"], "http_401")
+        key_pool.reset("pool")
+        self.script[KEYS["KEY_B"]] = [httpx.Response(400, json={"error": {"message": "max_tokens is too large"}})]
+        self.calls.clear()
+        with self.assertRaises(ProviderError):
+            for _ in range(2):
+                self.call()
+        self.assertEqual(key_pool.states("pool"), {})  # 400 biasa bukan masalah kunci
+
     def test_all_keys_disabled_gives_a_clear_permanent_error_without_http_calls(self):  # C13-07
         key_pool.disable("pool", "env:KEY_A", "http_401")
         key_pool.disable("pool", "env:KEY_B", "http_402")
