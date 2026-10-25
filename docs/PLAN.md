@@ -663,7 +663,7 @@ Computer use, wake word + talk mode, workspace/worktree, kanban multi-agent, pan
 | 15.1 | a b c d e f g h i j ☑ | ☑ |
 | 15.2 | a b c d e f ☑ (live C8-04, C12-13, C12-15 sampai C12-18 belum) | ☑ |
 | 15.3 | a b c d e f ☑ (live C13-04 sampai C13-07 belum) | ☑ (PR #40 merged 2026-10-25) |
-| Rilis 1.3.0 | — | ☐ |
+| Rilis 1.3.0 | — | ◐ (installer `Works-Setup-1.3.0.exe` 174740681 byte dibangun, test:packaged dan test:update-feed lulus; menunggu unggah ke bucket (izin pemilik), konfirmasi auto-update 1.2.0 → 1.3.0, PR, tag `v1.3.0`) |
 | 15.4 | a–g | ☐ |
 | 15.5 | a–h | ☐ |
 | 15.6 | a–c | ☐ |
