@@ -45,6 +45,7 @@ const SOURCE_LABEL: Record<string, string> = {
   subagent_run: "Subagent",
   background_run: "Background",
   workflow_run: "Workflow",
+  agent_run: "Coding agent",
   goal: "Goal",
   pending: "Question",
   process: "Process",
@@ -57,7 +58,7 @@ const FILTERS: { id: "all" | ActivityStatus; label: string }[] = [
   { id: "failed", label: "Failed" },
 ];
 
-const READABLE = new Set(["task", "job_run", "subagent_run", "background_run", "workflow_run"]);
+const READABLE = new Set(["task", "job_run", "subagent_run", "background_run", "workflow_run", "agent_run"]);
 
 function statusLabel(status: string): string {
   return STATUS_LABEL[status as ActivityStatus] ?? status.replace(/_/g, " ");
