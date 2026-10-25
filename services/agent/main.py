@@ -75,6 +75,7 @@ from routers.proactive import router as proactive_router
 from routers.hooks import router as hooks_router
 from routers.background import router as background_router
 from routers.workflows import router as workflows_router
+from routers.tool_hooks import router as tool_hooks_router
 from routers.project_instructions import router as project_instructions_router
 from routers.retention import router as retention_router
 from routers.supervisor import prune_tool_versions, router as supervisor_router, start_worker as start_supervisor_worker, stop_worker as stop_supervisor_worker
@@ -347,6 +348,7 @@ app.include_router(proactive_router)
 app.include_router(hooks_router)
 app.include_router(background_router)
 app.include_router(workflows_router)
+app.include_router(tool_hooks_router)
 app.include_router(project_instructions_router)
 app.include_router(approvals_router)
 app.include_router(inbox_router)

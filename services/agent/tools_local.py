@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import Any, Optional
 
 import approval_policy
+import tool_hooks
 import process_manager
 import secret_store
 import shell_output
@@ -254,7 +255,7 @@ PROCESS_MANAGE = FunctionDeclaration(
 
 LOCAL_TOOL = Tool(function_declarations=[LIST_DIR, READ_FILE, SEARCH_FILES, WRITE_FILE, EDIT, APPLY_PATCH, RUN_SHELL, PROCESS_MANAGE, READ_SHELL_OUTPUT, VIEW_IMAGE, WEB_EXTRACT, TEXT_TO_SPEECH])
 LOCAL_TOOL_NAMES = {"list_dir", "read_file", "search_files", "write_file", "edit", "apply_patch", "run_shell", "process_manage", "read_shell_output", "view_image", "web_extract", "text_to_speech"}
-TIERS = {"list_dir": TIER_READ, "read_file": TIER_READ, "search_files": TIER_READ, "write_file": TIER_WRITE, "edit": TIER_WRITE, "apply_patch": TIER_WRITE, "run_shell": TIER_EXEC, "process_manage": TIER_READ, "read_shell_output": TIER_READ, "view_image": TIER_READ, "web_extract": TIER_READ, "text_to_speech": TIER_READ, "mcp_call": TIER_EXEC, "schedule_manage": TIER_WRITE}
+TIERS = {"list_dir": TIER_READ, "read_file": TIER_READ, "search_files": TIER_READ, "write_file": TIER_WRITE, "edit": TIER_WRITE, "apply_patch": TIER_WRITE, "run_shell": TIER_EXEC, "process_manage": TIER_READ, "read_shell_output": TIER_READ, "view_image": TIER_READ, "web_extract": TIER_READ, "text_to_speech": TIER_READ, "mcp_call": TIER_EXEC, "schedule_manage": TIER_WRITE, "tool_gate": TIER_WRITE}
 
 
 def local_tools_available() -> bool:
@@ -574,6 +575,8 @@ def request_approval(tool: str, args: dict, summary: str, preview: str, diff: Op
         return _error("denied_by_policy", decision.reason)
     assert decision.action == ACTION_ASK
     verdict = approval_policy.evaluate(tool, args, context.conversation_id)
+    if tool_hooks.forced() and verdict.kind in ("allow", "session"):  # hook meminta kartu (15.5-h): hanya memperketat; blocklist/aturan tolak tetap menang
+        verdict = approval_policy.Verdict("ask")
     if args.get("secrets") and verdict.kind in ("allow", "session"):  # rahasia selalu lewat kartu; blocklist dan aturan tolak tetap menang
         verdict = approval_policy.Verdict("ask")
     if verdict.kind == "block":  # blocklist keras: menang atas aturan izinkan dan tidak bisa dimatikan
@@ -586,7 +589,7 @@ def request_approval(tool: str, args: dict, summary: str, preview: str, diff: Op
         # audit_log.actor hanya menerima agent/user/system: sumber persetujuan otomatis (rule/session) dicatat di detail.
         audit_event(tool, "approved", summary, {"source": "rule" if verdict.kind == "allow" else "session", "via": verdict.reason, **({"rule_id": verdict.rule_id} if verdict.rule_id else {})}, actor="system")
         return _execute_approved(tool, args)
-    if approval_policy.get_settings()["smart_approval"] and not args.get("secrets"):  # mati bawaan; hanya risiko rendah yang lolos tanpa kartu
+    if approval_policy.get_settings()["smart_approval"] and not args.get("secrets") and not tool_hooks.forced():  # mati bawaan; hanya risiko rendah yang lolos tanpa kartu
         passed, why = smart_approval.allows(tool, args, summary)
         if passed:
             audit_event(tool, "approved", summary, {"source": "smart", "via": why}, actor="system")
@@ -660,6 +663,8 @@ def _execute_approved(tool: str, args: dict[str, Any]) -> dict[str, Any]:
             import tools_schedule
 
             return tools_schedule.apply(args)
+        if tool == "tool_gate":
+            return _run_gated(args)
         return _do_shell(args)
     except PermissionDenied as exc:  # jalur diperiksa ulang saat eksekusi
         audit_event(tool, "blocked", str(exc))
@@ -669,10 +674,29 @@ def _execute_approved(tool: str, args: dict[str, Any]) -> dict[str, Any]:
         return _error("execution_failed", f"Gagal: {type(exc).__name__}")
 
 
+def request_gate(tool: str, args: dict, reason: str) -> dict:
+    """Kartu persetujuan umum yang diminta hook (15.5-h) untuk tool yang tidak punya kartu sendiri; tool baru jalan setelah disetujui."""
+    preview = f"{reason}\n\nTool: {tool}\nArguments: {_preview(str(args))}"
+    return request_approval("tool_gate", {"tool": tool, "args": args}, f"Run tool {tool} (requested by your hook)", preview)
+
+
+def _run_gated(args: dict[str, Any]) -> dict[str, Any]:
+    """Jalankan tool yang disetujui lewat kartu hook. Tidak melewati hook lagi dan tidak boleh memicu kartu bersarang."""
+    from chat_pipeline import helpers
+
+    name, inner = args.get("tool"), args.get("args")
+    if not isinstance(name, str) or name == "tool_gate" or not isinstance(inner, dict):
+        return _error("invalid_approval", "Persetujuan tidak valid.")
+    response, _staged = helpers._dispatch_any_tool_call(name, inner)
+    if isinstance(response, dict) and "__approval__" in response:
+        return _error("nested_approval", "Tool ini butuh persetujuan lain; panggil lagi tanpa hook.")
+    return response
+
+
 def run_approval(approval: dict[str, Any], approved: bool, *, remember_for_session: bool = False) -> dict[str, Any]:
     """Hasil tool untuk model setelah pengguna menjawab. Tidak pernah melempar. ``remember_for_session`` = pilihan 'Setujui sesi ini'."""
     tool, args = approval.get("tool"), approval.get("args") or {}
-    if tool not in ("write_file", "edit", "apply_patch", "run_shell", "mcp_call", "schedule_manage"):
+    if tool not in ("write_file", "edit", "apply_patch", "run_shell", "mcp_call", "schedule_manage", "tool_gate"):
         return _error("invalid_approval", "Persetujuan tidak valid.")
     if not approved:
         audit_event(tool, "denied", "ditolak pengguna", None, actor="user")
@@ -681,7 +705,7 @@ def run_approval(approval: dict[str, Any], approved: bool, *, remember_for_sessi
         audit_event(tool, "denied", "ditolak: timeout, kartu persetujuan kedaluwarsa", None, actor="system")
         return _error("approval_expired", "Kartu persetujuan sudah kedaluwarsa sehingga tindakan tidak dijalankan. Minta lagi bila masih diperlukan.")
     audit_event(tool, "approved", approval.get("summary", ""), None, actor="user")
-    if remember_for_session and tool != "schedule_manage" and not args.get("secrets") and approval_policy.restrictions(tool, args) is None:  # jadwal: tanya setiap kali
+    if remember_for_session and tool not in ("schedule_manage", "tool_gate") and not args.get("secrets") and approval_policy.restrictions(tool, args) is None:  # jadwal: tanya setiap kali
         approval_policy.remember_session(tool, args, run_context.current().conversation_id)
     return _execute_approved(tool, args)
 

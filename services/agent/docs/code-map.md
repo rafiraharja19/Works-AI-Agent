@@ -165,6 +165,8 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 | `routers/background.py` | `/api/background*`: mulai, daftar, batalkan, tandai dibaca (15.5-f) | [api-endpoints.md](api-endpoints.md) |
 | `workflows.py` | Workflow yang bisa dilanjutkan (15.5-g): definisi JSON (langkah `agent`/`approval`), run dengan snapshot + hasil per langkah yang disimpan, driver per run, `recover()` saat start, approve/reject/resume/cancel | [scheduler.md](scheduler.md) |
 | `routers/workflows.py` | `/api/workflows*`: definisi, jalankan, kendali run (15.5-g) | [api-endpoints.md](api-endpoints.md) |
+| `tool_hooks.py` | Hooks pre/post tool (15.5-h): skrip lokal yang disetujui pemilik (hash berkas), argv tanpa shell, lingkungan minimal, batas waktu; keputusan hanya `block`/`ask` (allow diabaikan); `before`/`after` dipanggil dispatcher agentik, `forcing_approval` memaksa kartu | [tools-and-permissions.md](tools-and-permissions.md) |
+| `routers/tool_hooks.py` | `/api/tool-hooks*`: sakelar, buat, setujui, matikan, uji, hapus (15.5-h) | [api-endpoints.md](api-endpoints.md) |
 | `tools_schedule.py` | Tool `schedule_manage` (15.5-c): `list`/`get` langsung; `pause`/`resume`/`run_now`/`delete` lewat kartu persetujuan (`tools_local.request_approval`), dijalankan `apply` setelah disetujui; tidak untuk subagent | [tools-and-permissions.md](tools-and-permissions.md) |
 | `routers/usage.py` | `GET /api/usage`: pemakaian per hari dan model untuk pane Usage (15.3-f) | [api-endpoints.md](api-endpoints.md) |
 | `resume_guard.py` | Validasi state jeda sebelum dilanjutkan | [conversation.md](conversation.md) |

@@ -130,6 +130,14 @@ Semua endpoint di bawah memakai `Authorization: Bearer <WORKS_API_TOKEN>` (token
 | `POST /api/workflows/runs/{run_id}/reject` | Bearer | Tolak langkah yang menunggu; run dibatalkan (`error: rejected`) | 404, 409 |
 | `POST /api/workflows/runs/{run_id}/resume` | Bearer | Lanjutkan run `paused` (restart, jawaban kartu) dari langkah yang terputus | 404, 409 |
 | `POST /api/workflows/runs/{run_id}/cancel` | Bearer | Batalkan run yang berjalan/menunggu/paused; langkah agent yang sedang jalan dihentikan | 404, 409 |
+| `GET /api/tool-hooks` | Bearer (lokal saja; tidak ada di daftar putih remote) | Hooks tool (15.5-h): `enabled` (sakelar global, mati bawaan), `hooks` (`id`, `name`, `event` pre_tool/post_tool, `tools`, `argv`, `timeout`, `enabled`, `approved_at`, `script_hashes`), `max_hooks` (20) | 401 |
+| `PUT /api/tool-hooks/settings` | Bearer | Body `{enabled}`; dicatat di audit | 422 |
+| `POST /api/tool-hooks` | Bearer | Body `{name, event, argv (1-16 bagian, program dulu), tools? (pola, bawaan *), timeout? (1-30 dtk, bawaan 5)}`: hook BARU belum aktif dan belum disetujui | 409, 422 |
+| `PATCH /api/tool-hooks/{hook_id}` | Bearer | Body `{name?, argv?, tools?, timeout?}`; mengubah `argv` mencabut persetujuan | 404, 422 |
+| `POST /api/tool-hooks/{hook_id}/approve` | Bearer | Pemilik menyetujui perintah persis ini: hash berkas skrip dicatat dan hook menyala | 404 |
+| `POST /api/tool-hooks/{hook_id}/disable` | Bearer | Matikan hook | 404 |
+| `POST /api/tool-hooks/{hook_id}/test` | Bearer | Body `{tool?}`: jalankan hook dengan contoh masukan dan tampilkan keputusannya tanpa menjalankan tool; hanya hook yang disetujui | 404, 409 |
+| `DELETE /api/tool-hooks/{hook_id}` | Bearer | Hapus hook (berkas skrip tidak disentuh) | 404 |
 | `GET /api/approval-policy` | Bearer | Kebijakan persetujuan: `settings` (`timeout_minutes`, bawaan 10; `smart_approval`, bawaan false), `rules` (aturan regex izinkan/tolak), `blocklist` (blocklist keras, hanya-baca), `session_allowances` (jumlah izin sesi aktif) | 401 |
 | `PUT /api/approval-policy/settings` | Bearer | Ubah `timeout_minutes` (1-1440) dan/atau `smart_approval` (bool, mati bawaan): kartu persetujuan yang dijawab lebih lambat ditolak; dicatat di audit | 422 |
 | `POST /api/approval-rules` | Bearer | Body `{action: allow/deny, tool: run_shell/file/mcp_call, pattern (regex, maks 300), note?}`; regex salah -> 400; mengembalikan `{rule}` (201); dicatat di audit | 400, 422 |

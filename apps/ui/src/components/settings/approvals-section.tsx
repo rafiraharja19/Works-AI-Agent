@@ -1,3 +1,4 @@
+import { ToolHooksCard } from "@/components/settings/tool-hooks-card";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Lock, ShieldCheck } from "lucide-react";
@@ -172,6 +173,7 @@ export function ApprovalsSection() {
       <BehaviourCard />
       <RulesCard />
       <LearningCard />
+      <ToolHooksCard />
       <BlocklistCard />
     </div>
   );
