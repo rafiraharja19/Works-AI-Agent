@@ -23,6 +23,8 @@ COOLDOWN_DEFAULT_SECONDS = 60.0
 COOLDOWN_MAX_SECONDS = 3600.0
 DISABLE_STATUSES = (401, 402)
 MAX_EXTRA_KEYS = 7
+STRATEGIES = ("round_robin", "priority")
+DEFAULT_STRATEGY = "round_robin"
 
 _cooldowns: dict[tuple[str, str], float] = {}
 _rotation: dict[str, int] = {}
@@ -47,6 +49,11 @@ def refs_for(row: dict[str, Any]) -> list[str]:
         extra = []
     refs.extend(item for item in extra if isinstance(item, str))
     return list(dict.fromkeys(ref for ref in refs if ref))
+
+
+def strategy_of(row: dict[str, Any]) -> str:
+    value = row.get("key_strategy")
+    return value if value in STRATEGIES else DEFAULT_STRATEGY
 
 
 def has_pool(row: dict[str, Any]) -> bool:
@@ -128,8 +135,11 @@ def public_keys(row: dict[str, Any], has_value: Any) -> list[dict[str, Any]]:
 # --- pemilihan ---------------------------------------------------------------------------------------------------------
 
 
-def candidates(provider_id: str, refs: list[str]) -> tuple[list[str], Optional[float], bool]:
-    """(kunci yang boleh dipakai berurutan rotasi, sisa cooldown terpendek, semua nonaktif?)."""
+def candidates(provider_id: str, refs: list[str], strategy: str = DEFAULT_STRATEGY) -> tuple[list[str], Optional[float], bool]:
+    """(kunci yang boleh dipakai berurutan, sisa cooldown terpendek, semua nonaktif?).
+
+    ``round_robin`` (bawaan) memutar kunci siap tiap panggilan. ``priority`` selalu mulai dari kunci pertama yang siap sesuai urutan ``refs``
+    (utama dulu): kunci berikutnya hanya dipakai selagi yang lebih awal nonaktif atau cooldown, dan kembali ke utama begitu ia siap lagi."""
     disabled = states(provider_id)
     usable = [ref for ref in refs if ref not in disabled]
     if not usable:
@@ -137,6 +147,8 @@ def candidates(provider_id: str, refs: list[str]) -> tuple[list[str], Optional[f
     ready = [ref for ref in usable if cooldown_remaining(provider_id, ref) <= 0]
     if not ready:
         return [], min(cooldown_remaining(provider_id, ref) for ref in usable), False
+    if strategy == "priority":
+        return ready, None, False
     start = _rotation.get(provider_id, 0) % len(ready)
     _rotation[provider_id] = _rotation.get(provider_id, 0) + 1
     return ready[start:] + ready[:start], None, False

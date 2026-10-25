@@ -1,7 +1,7 @@
 """Provider, model, dan rute peran untuk UI (Fase 8-API-2). Semua perubahan dicatat di `audit_log` sebagai tindakan pengguna."""
 
 import asyncio
-from typing import Any, Optional
+from typing import Any, Literal, Optional
 
 from fastapi import APIRouter, HTTPException
 from api_errors import api_error
@@ -23,6 +23,7 @@ class ProviderBody(BaseModel):
     enabled: bool = True
     daily_request_limit: Optional[int] = Field(default=None, ge=1, le=100_000_000)
     extra_key_refs: Optional[list[str]] = Field(default=None)  # None = tidak berubah; daftar (juga kosong) menggantikan pool (15.3-e)
+    key_strategy: Optional[Literal["round_robin", "priority"]] = Field(default=None)  # None = tidak berubah (15.10-d)
 
 
 class ModelBody(BaseModel):

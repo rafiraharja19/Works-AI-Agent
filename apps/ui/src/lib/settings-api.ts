@@ -17,6 +17,8 @@ export type ProviderKey = {
   has_key: boolean;
 };
 
+export type KeyStrategy = "round_robin" | "priority";
+
 export type Provider = {
   id: string;
   kind: ProviderKind;
@@ -26,6 +28,8 @@ export type Provider = {
   has_key: boolean;
   /** Kunci tambahan pool (15.3-e) dan status tiap kunci; tanpa nilai kunci. */
   extra_key_refs: string[];
+  /** Urutan pemakaian kunci (15.10-d): bergiliran atau kunci utama dulu. */
+  key_strategy?: KeyStrategy;
   keys: ProviderKey[];
   enabled: boolean;
   daily_request_limit: number | null;
@@ -42,6 +46,8 @@ export type ProviderInput = {
   daily_request_limit: number | null;
   /** Tidak dikirim = tidak berubah; daftar (juga kosong) menggantikan pool. */
   extra_key_refs?: string[];
+  /** Tidak dikirim = tidak berubah. */
+  key_strategy?: KeyStrategy;
 };
 
 export type ModelEntry = {

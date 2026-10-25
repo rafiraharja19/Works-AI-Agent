@@ -77,6 +77,59 @@ class RotationTests(PoolCase):
         self.assertEqual(type(self.adapter().inner).__name__, "OpenAICompatAdapter")
 
 
+class PriorityStrategyTests(PoolCase):
+    """15.10-d: ``priority`` = kunci utama dulu; yang lain hanya selagi yang lebih awal cooldown atau nonaktif."""
+
+    def setUp(self):
+        super().setUp()
+        provider_router.set_key_strategy("pool", "priority")
+
+    def test_the_default_is_round_robin_and_stays_so_for_existing_behaviour(self):  # C13-11
+        provider_router.upsert_provider("other", "openai_compat", "Other", base_url="https://o.test/v1", api_key_ref="env:KEY_A")
+        self.assertEqual(db.row("SELECT key_strategy FROM providers WHERE id = 'other'")["key_strategy"], "round_robin")
+        self.assertEqual(key_pool.strategy_of({"key_strategy": "weird"}), "round_robin")
+
+    def test_every_call_uses_the_primary_key_while_it_is_ready(self):  # C13-11
+        for _ in range(4):
+            self.call()
+        self.assertEqual([self.name_of(k) for k in self.calls], ["KEY_A"] * 4)
+
+    def test_a_rate_limited_primary_falls_back_then_returns_after_the_cooldown(self):  # C13-11
+        self.script[KEYS["KEY_A"]] = [httpx.Response(429, headers={"Retry-After": "30"}, json={"error": {"message": "slow"}})]
+        self.call()
+        self.call()
+        self.assertEqual([self.name_of(k) for k in self.calls], ["KEY_A", "KEY_B", "KEY_B"])
+        self.clock[0] += 31
+        self.call()
+        self.assertEqual(self.name_of(self.calls[-1]), "KEY_A")
+
+    def test_a_disabled_primary_is_skipped_until_it_is_fixed(self):  # C13-11
+        self.script[KEYS["KEY_A"]] = [httpx.Response(401, json={"error": {"message": "bad key"}})]
+        self.call()
+        self.call()
+        self.assertEqual([self.name_of(k) for k in self.calls], ["KEY_A", "KEY_B", "KEY_B"])
+        key_pool.reset("pool")
+        self.call()
+        self.assertEqual(self.name_of(self.calls[-1]), "KEY_A")
+
+    def test_changing_the_strategy_takes_effect_without_a_restart(self):  # C13-11
+        self.call()
+        provider_router.set_key_strategy("pool", "round_robin")
+        self.call()
+        self.call()
+        self.assertEqual({self.name_of(k) for k in self.calls[1:]}, {"KEY_A", "KEY_B"})
+        with self.assertRaises(ValueError):
+            provider_router.set_key_strategy("pool", "random")
+
+    def test_the_candidate_order_follows_the_pool_order_and_does_not_rotate(self):  # C13-11
+        refs = ["env:KEY_A", "env:KEY_B", "env:KEY_C"]
+        first = key_pool.candidates("pool", refs, "priority")[0]
+        second = key_pool.candidates("pool", refs, "priority")[0]
+        self.assertEqual((first, second), (refs, refs))
+        key_pool.cooldown("pool", "env:KEY_A", 30)
+        self.assertEqual(key_pool.candidates("pool", refs, "priority")[0], ["env:KEY_B", "env:KEY_C"])
+
+
 class RateLimitTests(PoolCase):
     def test_429_moves_to_the_next_key_within_the_same_call(self):  # C13-07
         self.script[KEYS["KEY_A"]] = [httpx.Response(429, headers={"Retry-After": "5"}, json={"error": {"message": "limit"}})]
@@ -228,6 +281,18 @@ class AdminApiTests(PoolCase):
             self.assertEqual(self.client.put("/api/providers/pool", json={**body, "extra_key_refs": bad}).status_code, 400, bad)
         self.assertEqual(self.client.put("/api/providers/pool", json={**body, "extra_key_refs": []}).status_code, 200)
         self.assertEqual(self.provider()["extra_key_refs"], [])
+
+    def test_put_provider_sets_the_key_strategy_and_an_old_put_does_not_reset_it(self):  # C13-11
+        body = {"kind": "openai_compat", "name": "Pool", "base_url": "https://pool.test/v1", "api_key_ref": "env:KEY_A", "enabled": True}
+        self.assertEqual(self.provider()["key_strategy"], "round_robin")
+        self.assertEqual(self.client.put("/api/providers/pool", json={**body, "key_strategy": "priority"}).status_code, 200)
+        self.assertEqual(self.provider()["key_strategy"], "priority")
+        self.assertEqual(self.client.put("/api/providers/pool", json=body).status_code, 200)  # PUT lama tanpa field
+        self.assertEqual(self.provider()["key_strategy"], "priority")
+        self.assertEqual(self.client.put("/api/providers/pool", json={**body, "key_strategy": "random"}).status_code, 422)
+        self.assertEqual(self.provider()["key_strategy"], "priority")
+        self.assertEqual(self.client.put("/api/providers/pool", json={**body, "key_strategy": "round_robin"}).status_code, 200)
+        self.assertEqual(self.provider()["key_strategy"], "round_robin")
 
     def test_reset_endpoint_re_enables_keys_and_is_audited(self):  # C13-07
         key_pool.disable("pool", "env:KEY_A", "http_401")

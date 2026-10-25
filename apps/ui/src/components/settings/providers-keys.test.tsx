@@ -34,6 +34,34 @@ const POOL = {
 
 const SINGLE = { ...BASE, id: "solo", name: "Solo", api_key_ref: "env:SOLO", extra_key_refs: [], keys: [{ ref: "env:SOLO", primary: true, state: "active", reason: null, cooldown_seconds: 0, has_key: true }] };
 
+describe("Provider key order (15.10-d)", () => {
+  it("shows the saved key order and sends the new choice when saving", async () => {
+    const calls = stubBackend({
+      "GET /api/providers": { providers: [{ ...POOL, key_strategy: "round_robin" }] },
+      "GET /api/models": { models: [] },
+      "GET /api/roles": { roles: {} },
+      "PUT /api/providers/groq": { provider: POOL },
+    });
+    renderWithApp(<ProvidersSection />);
+    const row = (await screen.findByText("Groq")).closest("li") as HTMLElement;
+    fireEvent.click(within(row).getByRole("button", { name: "Edit" }));
+    const order = (await screen.findByLabelText(/Key order/)) as HTMLSelectElement;
+    expect(order.value).toBe("round_robin");
+    expect(within(order).getAllByRole("option").map((option) => option.textContent)).toEqual(["Take turns", "Main key first"]);
+    fireEvent.change(order, { target: { value: "priority" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    await waitFor(() => expect(calls.find((call) => call.key === "PUT /api/providers/groq")?.body).toMatchObject({ key_strategy: "priority" }));
+  });
+
+  it("defaults to taking turns for a provider that does not report an order yet", async () => {
+    stubBackend({ "GET /api/providers": { providers: [POOL] }, "GET /api/models": { models: [] }, "GET /api/roles": { roles: {} } });
+    renderWithApp(<ProvidersSection />);
+    const row = (await screen.findByText("Groq")).closest("li") as HTMLElement;
+    fireEvent.click(within(row).getByRole("button", { name: "Edit" }));
+    expect(((await screen.findByLabelText(/Key order/)) as HTMLSelectElement).value).toBe("round_robin");
+  });
+});
+
 describe("Provider key pool", () => {
   it("shows the state of every key of a pool, never a key value", async () => {
     stubBackend({ "GET /api/providers": { providers: [POOL, SINGLE] }, "GET /api/models": { models: [] }, "GET /api/roles": { roles: {} } });

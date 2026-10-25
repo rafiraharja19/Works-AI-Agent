@@ -229,6 +229,16 @@ def model_capabilities(model_id: str) -> dict[str, Any]:
 # --- kuota ---------------------------------------------------------------------------------------------------------
 
 
+def set_key_strategy(provider_id: str, strategy: str) -> None:
+    """Strategi pemakaian kunci (15.10-d). Setter terpisah seperti ``set_extra_keys``: ``upsert_provider`` tidak menyentuh kolom ini, jadi PUT lama tidak mereset."""
+    import key_pool
+
+    if strategy not in key_pool.STRATEGIES:
+        raise ValueError(f"key_strategy must be one of: {', '.join(key_pool.STRATEGIES)}")
+    db.execute("UPDATE providers SET key_strategy = ? WHERE id = ?", (strategy, provider_id))
+    invalidate_role_cache()  # adapter pool menyimpan baris provider; bangun ulang agar strategi baru berlaku
+
+
 def set_extra_keys(provider_id: str, refs: list[str]) -> None:
     """Kunci tambahan provider (pool kunci, 15.3-e). Status nonaktif untuk referensi yang sudah tidak ada di pool dibuang."""
     import json
@@ -397,7 +407,7 @@ class KeyPoolAdapter(ProviderAdapter):
         import key_pool
 
         refs = key_pool.refs_for(self.row)
-        ordered, wait, all_disabled = key_pool.candidates(self.provider_id, refs)
+        ordered, wait, all_disabled = key_pool.candidates(self.provider_id, refs, key_pool.strategy_of(self.row))
         if not ordered:
             raise self._exhausted(wait, all_disabled)
         with_value = [ref for ref in ordered if resolve_secret(ref)]
@@ -433,7 +443,7 @@ class KeyPoolAdapter(ProviderAdapter):
     def _exhausted_now(self) -> ProviderError:
         import key_pool
 
-        _, wait, all_disabled = key_pool.candidates(self.provider_id, key_pool.refs_for(self.row))
+        _, wait, all_disabled = key_pool.candidates(self.provider_id, key_pool.refs_for(self.row), key_pool.strategy_of(self.row))
         return self._exhausted(wait, all_disabled)
 
     def generate(self, request: TurnRequest) -> GenerateResult:
