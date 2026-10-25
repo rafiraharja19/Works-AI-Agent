@@ -93,10 +93,19 @@ class Scheduler:
         self.grace_seconds = grace_seconds
         self._watchers: set[asyncio.Task] = set()
         self._semaphore: Optional[asyncio.Semaphore] = None
+        self._loop: Optional[asyncio.AbstractEventLoop] = None
 
     # --- siklus ----------------------------------------------------------------------------------------------------
 
+    def bind_loop(self, loop: asyncio.AbstractEventLoop) -> None:
+        """Loop utama, agar tool agent (thread pekerja) bisa menjalankan ``run_now`` (15.5-c)."""
+        self._loop = loop
+
+    def loop_ref(self) -> Optional[asyncio.AbstractEventLoop]:
+        return self._loop
+
     async def loop(self) -> None:
+        self._loop = asyncio.get_running_loop()
         await asyncio.to_thread(job_store.mark_interrupted_runs)
         while True:
             try:

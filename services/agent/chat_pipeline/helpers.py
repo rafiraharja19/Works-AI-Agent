@@ -13,6 +13,7 @@ from tools_local import LOCAL_TOOL_NAMES, dispatch_local_tool_call
 import mcp_manager
 import subagents
 from tools_memory import MEMORY_TOOL_NAMES, dispatch_memory_tool_call
+from tools_schedule import SCHEDULE_TOOL_NAMES, dispatch_schedule_tool_call
 from tools_todo import TODO_TOOL_NAMES, dispatch_todo_tool_call
 from tools_skills import SKILL_TOOL_NAMES, dispatch_skill_tool_call
 import untrusted
@@ -58,6 +59,8 @@ def _dispatch_any_tool_call(name: str, args: dict):
         return dispatch_memory_tool_call(name, args)
     if name in TODO_TOOL_NAMES:
         return dispatch_todo_tool_call(name, args)
+    if name in SCHEDULE_TOOL_NAMES:
+        return dispatch_schedule_tool_call(name, args)
     if name in LOCAL_TOOL_NAMES:
         return dispatch_local_tool_call(name, args)
     if name in mcp_manager.manager.tool_names():

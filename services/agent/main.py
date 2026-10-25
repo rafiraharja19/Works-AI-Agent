@@ -203,6 +203,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         # Retensi data (Fase 12.3): sekali saat start, lalu setiap hari. Gagal tidak menghalangi start.
         await asyncio.to_thread(retention_store.run_all, prune_tool_versions)
         retention_task = asyncio.create_task(_retention_loop())
+        scheduler_module.scheduler.bind_loop(asyncio.get_running_loop())  # 15.5-c: tool schedule_manage run_now
         curator_task = asyncio.create_task(_curator_loop())
 
         # Server MCP yang sudah disetujui disambungkan di latar belakang (maks 30 dtk per server); gagal tidak menghalangi start.
