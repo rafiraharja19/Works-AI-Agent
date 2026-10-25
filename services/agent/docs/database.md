@@ -46,6 +46,7 @@ Tidak ada Supabase, RLS, atau `user_id`: aplikasi dipakai satu orang. Dokumen da
 | `store/migrations/0034_webhooks.sql` | Fase 15.5-e: `webhooks` (hook masuk: nama, instruksi, hash token, menyala, terakhir dipicu, status, jumlah) |
 | `store/migrations/0035_background_runs.sql` | Fase 15.5-f: `background_runs` (tugas latar: jenis, judul, percakapan hasil, status, galat, waktu, `seen_at`) |
 | `store/migrations/0036_workflows.sql` | Fase 15.5-g: `workflows` (definisi) dan `workflow_runs` (snapshot langkah, posisi `current_step`, `results` per langkah, status, percakapan bersama) |
+| `store/migrations/0041_catalog_image.sql` | Fase 15.9-d: `catalog_items.image` (citra sandbox pilihan item; divalidasi terhadap `executor.ALLOWED_IMAGES`, NULL = bawaan menurut runtime) |
 | `store/migrations/0040_catalog_items.sql` | Fase 15.9-b: `catalog_items` (manifes sidecar per skill/server MCP/plugin: sumber, SHA, lisensi, hash isi, risiko, kategori/temuan, runtime, nama env, host API, ringkasan, `review_status` new/queued/approved/rejected; unik per jenis+nama+hash) |
 | `store/migrations/0039_mcp_pins.sql` | Fase 15.9-d: `mcp_servers.pinned_command`, `pinned_version`, `tools_hash`, `reapproval` (pin saat disetujui; berubah = server mati sampai disetujui lagi) |
 | `store/migrations/0038_skill_model_invocation.sql` | Fase 15.9-a: kolom `agent_skills.disable_model_invocation` (skill tidak ditawarkan ke model) |

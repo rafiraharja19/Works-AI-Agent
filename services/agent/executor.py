@@ -132,6 +132,9 @@ class HostExecutor(Executor):
 # --- Docker --------------------------------------------------------------------------------------------------------
 
 DEFAULT_IMAGE = "python:3.12-slim"
+# Daftar putih citra (15.9-d). Citra lain ditolak: citra tak dikenal bisa membawa apa saja. Python/Bash memakai python:3.12-slim (Debian: ada sh dan bash,
+# tanpa Node), skrip Node memakai node:22-slim. Menambah citra = mengubah daftar ini lewat tinjauan kode, bukan lewat data katalog.
+ALLOWED_IMAGES = ("python:3.12-slim", "node:22-slim")
 TOOL_NETWORK_PREFIX = "works-tool-"
 EXTRA_MOUNT_ROOT = "/mnt/"
 FORBIDDEN_DOCKER_ARGS = ("--privileged", "docker.sock", "--pid=host", "--net=host", "--network=host", "--ipc=host", "--cap-add", "--device")
@@ -232,6 +235,8 @@ class DockerExecutor(Executor):
     name = "docker"
 
     def __init__(self, image: str = DEFAULT_IMAGE, network: bool = False, runner: Optional[Runner] = None, network_name: Optional[str] = None, env: Optional[dict[str, str]] = None, mounts: Optional[Sequence[tuple[str, str, str]]] = None) -> None:
+        if image not in ALLOWED_IMAGES:
+            raise ExecutorError(f"The container image is not on the allowed list: {image!r}.")
         self.image, self.network, self._injected_runner, self.network_name, self.env, self.mounts = image, network, runner, network_name, env, mounts
 
     @property

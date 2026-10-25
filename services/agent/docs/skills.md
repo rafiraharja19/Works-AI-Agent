@@ -33,6 +33,16 @@ rekursif/format, atau jalur kredensial (`.ssh`, `.aws`, `.env`, profil browser),
 (tidak pernah nilai). Ini penilaian untuk manusia yang menyetujui, bukan jaminan: kode yang menyamarkan perilakunya bisa lolos. Isi yang berubah (hash baru) menjadi
 baris baru berstatus `new`; persetujuan lama tidak berlaku untuk isi lain.
 
+## Skrip skill di sandbox (15.9-d, `skill_sandbox.py`)
+Tool `run_skill_script(name, script, args)` menjalankan satu skrip `scripts/` skill yang sudah disetujui di kontainer Docker pakai-buang (`DockerExecutor`: root read-only,
+non-root, tanpa capability, batas memori/proses/waktu). Isi folder skill disalin sementara dan dipasang read-only di `/workspace`; tidak ada folder pengguna, kunci API,
+atau variabel lingkungan host. Hanya `.py` (`python -B`), `.sh`/`.bash` (`bash`), `.js`/`.mjs`/`.cjs` (`node`); PowerShell dan batch tidak didukung. `use_skill` menyebut skrip yang bisa
+dijalankan di `sandbox_scripts`. Citra hanya dari `executor.ALLOWED_IMAGES` (`python:3.12-slim` untuk Python/Bash, `node:22-slim` untuk Node); citra lain ditolak di `DockerExecutor`
+sendiri. **Jaringan mati** kecuali skill punya item `catalog_items` berstatus `approved` untuk isi yang sama persis (hash) dan item itu mendeklarasikan host API: hanya host itu
+yang terjangkau lewat proxy allowlist; isi yang berubah tidak mewarisi persetujuan. Item boleh memilih citra (`catalog.set_image`). Skill `disable-model-invocation` dan skill yang
+berubah di luar persetujuan ditolak. Keluaran ditandai data tidak tepercaya dan setiap panggilan masuk audit (tanpa argumen). Tanpa Docker: `sandbox_unavailable` dengan petunjuk.
+Skrip yang butuh berkas pengguna tetap lewat `run_shell` (kartu persetujuan); env/rahasia belum diteruskan ke sandbox.
+
 ## Alur persetujuan
 1. **Masuk antrean:** `POST /api/skills/install` (folder, zip, atau git `https://`), atau agent lewat tool `propose_skill` (maks 3 per tugas). Tidak ada yang langsung aktif.
 2. **Tinjau:** respons/antrean memuat laporan validasi, permintaan tool, peringatan, dan untuk pembaruan **diff** terhadap versi aktif.

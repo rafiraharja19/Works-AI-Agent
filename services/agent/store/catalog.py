@@ -10,6 +10,7 @@ import json
 from pathlib import Path
 from typing import Any, Iterable, Optional
 
+import executor
 import static_scan
 from store import db
 
@@ -95,6 +96,13 @@ def list_items(status: Optional[str] = None, kind: Optional[str] = None, limit: 
         params.append(kind)
     where = (" WHERE " + " AND ".join(clauses)) if clauses else ""
     return [_decode(r) for r in db.rows(f"SELECT * FROM catalog_items{where} ORDER BY updated_at DESC LIMIT ?", (*params, limit))]  # type: ignore[misc]
+
+
+def set_image(item_id: str, image: Optional[str]) -> bool:
+    """Pilih citra sandbox item (hanya dari ``executor.ALLOWED_IMAGES``); None = bawaan menurut runtime."""
+    if image is not None and image not in executor.ALLOWED_IMAGES:
+        raise ValueError("the image is not on the allowed list: " + ", ".join(executor.ALLOWED_IMAGES))
+    return db.execute("UPDATE catalog_items SET image = ?, updated_at = ? WHERE id = ?", (image, db.now_iso(), item_id)).rowcount > 0
 
 
 def set_review_status(item_id: str, status: str) -> bool:

@@ -68,7 +68,7 @@ class UseSkillTests(SkillToolCase):
         self.assertEqual(ts.dispatch_skill_tool_call("report_skill_outcome", {"name": "x", "success": True})[0]["error"], "not_found")
 
     def test_agent_has_no_tool_to_approve_install_or_enable(self):
-        self.assertEqual(ts.SKILL_TOOL_NAMES, {"use_skill", "propose_skill", "create_skill", "update_skill", "delete_skill", "skill_requests", "report_skill_outcome", "create_tool", "update_tool", "delete_tool", "list_tools", "run_tool"})
+        self.assertEqual(ts.SKILL_TOOL_NAMES, {"use_skill", "propose_skill", "create_skill", "update_skill", "delete_skill", "skill_requests", "report_skill_outcome", "run_skill_script", "create_tool", "update_tool", "delete_tool", "list_tools", "run_tool"})  # run_skill_script (15.9-d) menjalankan skrip skill yang SUDAH disetujui di sandbox; bukan alat persetujuan
         self.assertEqual(ts.dispatch_skill_tool_call("approve_skill", {"name": "x"})[0]["error"], "unknown_tool")
 
 
