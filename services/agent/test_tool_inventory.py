@@ -22,18 +22,15 @@ import tools_schedule
 import tools_send
 import tools_skills
 import tools_todo
+import tool_registry
 import tools_web_search
 from supervisor import gates, pipeline
 
 # Nama yang bukan deklarasi tool tetapi tetap dicadangkan (nama untuk kartu persetujuan/audit).
-RESERVED_EXTRA = {"mcp", "mcp_call"}
+RESERVED_EXTRA = set(tool_registry.names(tool_registry.RESERVED))
 # Tool yang sengaja TIDAK ada di katalog subagent (bukan terkunci, hanya tidak ditawarkan). Tool baru harus diputuskan: masuk
 # ``STATIC_TOOLS``, ``NOT_SELECTABLE``, atau ditambahkan di sini dengan sadar.
-SUBAGENT_UNLISTED = {
-    "process_manage", "read_shell_output", "view_image", "web_extract", "text_to_speech",
-    "create_skill", "update_skill", "delete_skill", "skill_requests", "run_skill_script", "find_skill", "create_tool", "update_tool", "delete_tool", "list_tools", "run_tool",
-    "list_personal_reminders", "get_personal_reminder", "create_personal_reminder", "update_personal_reminder", "complete_personal_reminder", "delete_personal_reminder",
-}
+SUBAGENT_UNLISTED = set(tool_registry.names(tool_registry.UNLISTED))
 
 
 def declared_names() -> set[str]:
@@ -71,6 +68,13 @@ class ToolInventoryTests(unittest.TestCase):
     def test_unlisted_tools_are_not_selectable_by_subagents(self) -> None:
         self.assertEqual(sorted(SUBAGENT_UNLISTED & set(subagents.STATIC_TOOLS)), [])
         self.assertEqual(sorted(SUBAGENT_UNLISTED & set(subagents.NOT_SELECTABLE)), [])
+
+    def test_registry_is_the_single_source_for_every_derived_list(self) -> None:
+        self.assertEqual(pipeline.BUILTIN_TOOL_NAMES, tool_registry.all_names())
+        self.assertEqual(sorted(set(subagents.STATIC_TOOLS) ^ tool_registry.names(tool_registry.SELECTABLE)), [], "STATIC_TOOLS dan registri harus sama")
+        self.assertEqual(subagents.NOT_SELECTABLE, tool_registry.locked_reasons())
+        roles = [name for name in tool_registry.names(tool_registry.SELECTABLE) | tool_registry.names(tool_registry.LOCKED) | tool_registry.names(tool_registry.UNLISTED) | tool_registry.names(tool_registry.RESERVED)]
+        self.assertEqual(len(roles), len(set(roles)), "satu nama hanya boleh punya satu peran")
 
     def test_authored_tool_cannot_take_a_builtin_name(self) -> None:
         for name in ("todo", "edit", "calculate", "delegate"):

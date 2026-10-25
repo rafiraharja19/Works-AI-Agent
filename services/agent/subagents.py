@@ -25,6 +25,7 @@ from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Callable, Optional
 
 import run_context
+import tool_registry
 import untrusted
 from providers.tools import FunctionDeclaration, Tool
 from store import audit
@@ -57,19 +58,7 @@ STATIC_TOOLS: dict[str, dict[str, Any]] = {
     "apply_patch": {"tier": "write", "approval": True, "description": "Terapkan beberapa penggantian teks di banyak file (selalu butuh persetujuan Anda)."},
     "run_shell": {"tier": "exec", "approval": True, "description": "Jalankan perintah shell (selalu butuh persetujuan Anda)."},
 }
-NOT_SELECTABLE: dict[str, str] = {
-    "delegate": "Subagent tidak boleh membuat subagent lagi.",
-    "ask_user_question": "Subagent tidak berbicara langsung dengan pengguna.",
-    "render_*": "Artifact dan diagram hanya untuk model utama.",
-    "define_calculation": "Rumus interaktif hanya untuk model utama.",
-    "open_file": "Berkas lampiran dibuka oleh model utama.",
-    "propose_skill": "Usulan skill hanya dari model utama.",
-    "about_me_update": "Dokumen Tentang pengguna hanya diubah oleh model utama.",
-    "todo": "Daftar tugas dan kartu progres hanya untuk model utama.",
-    "schedule_manage": "Mengelola tugas terjadwal hanya lewat model utama dengan persetujuan Anda.",
-    "send_message": "Mengirim pesan ke percakapan hanya lewat model utama.",
-    "report_skill_outcome": "Hasil skill dilaporkan oleh model utama.",
-}
+NOT_SELECTABLE: dict[str, str] = tool_registry.locked_reasons()  # satu sumber: tool_registry
 
 
 # --- katalog dan izin ----------------------------------------------------------------------------------------------
