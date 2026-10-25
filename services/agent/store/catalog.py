@@ -1,0 +1,102 @@
+"""Manifes sidecar item katalog (tabel ``catalog_items``, 15.9-b).
+
+Satu baris per (jenis, nama, hash isi). Menindai ulang isi yang sama memperbarui baris itu; isi yang berubah (hash baru) menjadi baris baru
+berstatus ``new``, jadi persetujuan lama tidak pernah berlaku untuk isi yang berbeda. Kolom daftar disimpan sebagai teks JSON dan didekode di sini.
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any, Iterable, Optional
+
+import static_scan
+from store import db
+
+KINDS = ("skill", "mcp", "plugin")
+SOURCES = ("git", "zip", "folder", "manual")
+STATUSES = ("new", "queued", "approved", "rejected")
+_LIST_COLUMNS = ("categories", "findings", "runtimes", "env_names", "api_hosts")
+
+
+def _decode(row: Optional[dict[str, Any]]) -> Optional[dict[str, Any]]:
+    if row is None:
+        return None
+    row = dict(row)
+    for column in _LIST_COLUMNS:
+        value = row.get(column)
+        row[column] = json.loads(value) if isinstance(value, str) else (value or [])
+    row["has_scripts"] = bool(row.get("has_scripts"))
+    return row
+
+
+def record(
+    kind: str,
+    name: str,
+    folder: Path,
+    *,
+    source: str,
+    url: Optional[str] = None,
+    subdir: Optional[str] = None,
+    commit_sha: Optional[str] = None,
+    license: Optional[str] = None,
+    tree_hash: str,
+    requested_tools: Iterable[str] = (),
+) -> dict[str, Any]:
+    """Pindai ``folder`` dan simpan/perbarui manifesnya. Status awal ``new``; isi yang sama tidak mengubah status yang sudah ada."""
+    if kind not in KINDS:
+        raise ValueError(f"unknown catalog kind: {kind}")
+    if source not in SOURCES:
+        raise ValueError(f"unknown catalog source: {source}")
+    if not name or not tree_hash:
+        raise ValueError("a catalog item needs a name and a tree hash")
+    scan = static_scan.scan_tree(folder, requested_tools)
+    values = {
+        "source": source,
+        "url": url,
+        "subdir": subdir,
+        "commit_sha": commit_sha,
+        "license": license,
+        "risk": scan["risk"],
+        "categories": json.dumps(scan["categories"]),
+        "findings": json.dumps(scan["findings"]),
+        "runtimes": json.dumps(scan["runtimes"]),
+        "env_names": json.dumps(scan["env_names"]),
+        "api_hosts": json.dumps(scan["api_hosts"]),
+        "has_scripts": 1 if scan["has_scripts"] else 0,
+        "summary": static_scan.describe(scan),
+    }
+    existing = db.row("SELECT id FROM catalog_items WHERE kind = ? AND name = ? AND tree_hash = ?", (kind, name, tree_hash))
+    now = db.now_iso()
+    if existing is not None:
+        assignments = ", ".join(f"{column} = ?" for column in values)
+        db.execute(f"UPDATE catalog_items SET {assignments}, updated_at = ? WHERE id = ?", (*values.values(), now, existing["id"]))
+        return get(existing["id"])  # type: ignore[return-value]
+    row = db.insert("catalog_items", {"kind": kind, "name": name, "tree_hash": tree_hash, "updated_at": now, **values})
+    return _decode(row)  # type: ignore[return-value]
+
+
+def get(item_id: str) -> Optional[dict[str, Any]]:
+    return _decode(db.row("SELECT * FROM catalog_items WHERE id = ?", (item_id,)))
+
+
+def list_items(status: Optional[str] = None, kind: Optional[str] = None, limit: int = 200) -> list[dict[str, Any]]:
+    clauses, params = [], []
+    if status:
+        clauses.append("review_status = ?")
+        params.append(status)
+    if kind:
+        clauses.append("kind = ?")
+        params.append(kind)
+    where = (" WHERE " + " AND ".join(clauses)) if clauses else ""
+    return [_decode(r) for r in db.rows(f"SELECT * FROM catalog_items{where} ORDER BY updated_at DESC LIMIT ?", (*params, limit))]  # type: ignore[misc]
+
+
+def set_review_status(item_id: str, status: str) -> bool:
+    if status not in STATUSES:
+        raise ValueError("the review status is not valid")
+    return db.execute("UPDATE catalog_items SET review_status = ?, updated_at = ? WHERE id = ?", (status, db.now_iso(), item_id)).rowcount > 0
+
+
+def delete(item_id: str) -> bool:
+    return db.execute("DELETE FROM catalog_items WHERE id = ?", (item_id,)).rowcount > 0

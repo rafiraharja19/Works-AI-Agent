@@ -24,6 +24,15 @@ folder, kredensial sungguhan (contoh seperti `your-api-key-here`, `<token>`, `${
 Semua pesan berbahasa Inggris berawalan kode stabil (`kode: pesan`). `disable-model-invocation: true` menyimpan skill tetapi tidak menawarkannya ke model
 (`prompt_block`) dan menolak `use_skill` (`model_invocation_disabled`); pemilik tetap bisa melihatnya. Fixture skill nyata: `services/agent/fixtures/skills/`.
 
+## Manifes sidecar dan risiko (15.9-b)
+Item katalog (skill, server MCP, plugin) punya satu baris `catalog_items` berisi sumber, commit SHA, lisensi, hash isi, runtime, nama env yang dibaca, host API, dan
+**risiko yang diturunkan dari kode** oleh `static_scan.py` (bukan dari klaim README): `high` bila ada `curl | sh`, base64 yang dieksekusi, `eval` dinamis, hapus
+rekursif/format, atau jalur kredensial (`.ssh`, `.aws`, `.env`, profil browser), atau bila skrip menjalankan proses DAN memakai jaringan/env berbau rahasia;
+`medium` bila ada eksekusi, jaringan, pasang paket, hapus berkas, env berbau rahasia, `allowed-tools` meminta shell, atau file yang tidak bisa dibaca; selain itu `low`
+(skill tanpa skrip). Analisis mencakup Python (AST), shell, PowerShell, batch, dan JavaScript; komentar tidak dihitung. Temuan hanya memuat kategori, file, dan baris
+(tidak pernah nilai). Ini penilaian untuk manusia yang menyetujui, bukan jaminan: kode yang menyamarkan perilakunya bisa lolos. Isi yang berubah (hash baru) menjadi
+baris baru berstatus `new`; persetujuan lama tidak berlaku untuk isi lain.
+
 ## Alur persetujuan
 1. **Masuk antrean:** `POST /api/skills/install` (folder, zip, atau git `https://`), atau agent lewat tool `propose_skill` (maks 3 per tugas). Tidak ada yang langsung aktif.
 2. **Tinjau:** respons/antrean memuat laporan validasi, permintaan tool, peringatan, dan untuk pembaruan **diff** terhadap versi aktif.
