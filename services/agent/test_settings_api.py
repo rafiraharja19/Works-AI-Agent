@@ -89,6 +89,21 @@ class ModelAndRoleTests(ApiCase):
         self.assertEqual(self.client.delete("/api/models/openai/gpt-oss-120b").json(), {"deleted": True})
         self.assertEqual(self.client.delete("/api/models/openai/gpt-oss-120b").status_code, 404)
 
+    def test_models_carry_a_cost_label_derived_from_their_prices(self):  # C13-10
+        def label(model_id, provider_id="groq", **prices):
+            self.client.put(f"/api/models/{model_id}", json={"provider_id": provider_id, **prices})
+            return next(m for m in self.client.get("/api/models").json()["models"] if m["model_id"] == model_id)["cost_label"]
+
+        self.assertEqual(label("free-model", input_usd_per_mtok=0, output_usd_per_mtok=0), "free")
+        self.assertEqual(label("cheap-model", input_usd_per_mtok=0.15, output_usd_per_mtok=0.6), "cheap")
+        self.assertEqual(label("edge-model", input_usd_per_mtok=1.0, output_usd_per_mtok=8), "cheap")  # batas: input <= $1,00
+        self.assertEqual(label("paid-model", input_usd_per_mtok=1.01, output_usd_per_mtok=8), "paid")
+        self.assertEqual(label("free-in", input_usd_per_mtok=0, output_usd_per_mtok=2), "cheap")  # hanya satu harga 0 bukan gratis
+        self.assertEqual(label("no-price"), "unpriced")  # tanpa harga TIDAK dianggap gratis
+        self.assertEqual(label("only-out", output_usd_per_mtok=3), "unpriced")
+        self.assertEqual(label("gemini-test-model", provider_id="gemini"), "default")  # model provider bawaan tanpa harga
+        self.assertEqual(label("gemini-priced", provider_id="gemini", input_usd_per_mtok=0.3, output_usd_per_mtok=2.5), "cheap")
+
     def test_model_requires_known_provider_and_valid_values(self):
         self.assertEqual(self.client.put("/api/models/m1", json={"provider_id": "tidak-ada"}).status_code, 400)
         self.assertEqual(self.client.put("/api/models/m1", json={"provider_id": "groq", "input_usd_per_mtok": -1}).status_code, 422)

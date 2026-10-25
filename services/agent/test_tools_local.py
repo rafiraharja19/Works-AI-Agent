@@ -611,6 +611,21 @@ class AgentLoopApprovalTests(LocalToolCase):
         self.assertFalse(target.exists())
         self.assertEqual(fake.received[1][-1].parts[0].function_response.response["error"], "denied_by_user")
 
+    def test_shadow_measurement_sees_the_approved_result_with_the_model_of_the_paused_turn(self):  # 15.10-b: jalur lanjutan setelah persetujuan
+        target = self.work / "diukur.txt"
+        self.install([
+            call_stream(("write_file", {"path": str(target), "content": "isi"})),
+            [chunk(types.Part(text="Selesai."), finish=True)],
+        ])
+        _, _, args, state = [i for i in self.run_loop() if isinstance(i, tuple) and i[0] == "__paused__"][0]
+        state["system_instruction"] = state["system_instruction"] or ""
+        answers = {"answers": [{"question": args["questions"][0]["question"], "selected": [tl.APPROVE_LABEL]}]}
+        with mock.patch.object(gemini_client.tool_compression, "measure") as measure:
+            list(gemini_client.resume_agentic_stream(validate_resumable_state(state), answers, tl_dispatch, tools=[tl.LOCAL_TOOL]))
+        measure.assert_called_once()
+        name, result, model = measure.call_args.args
+        self.assertEqual((name, model, result["ok"]), ("write_file", MODEL, True))
+
     def test_read_tool_runs_inline_without_pausing(self):
         (self.work / "a.txt").write_text("data", encoding="utf-8")
         self.install([

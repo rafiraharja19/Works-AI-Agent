@@ -2,14 +2,15 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowDown, ArrowUp, X, Cpu } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { providersApi, type ModelEntry, type Provider, type ProviderKind } from "@/lib/settings-api";
+import { providersApi, type KeyStrategy, type ModelEntry, type Provider, type ProviderKind } from "@/lib/settings-api";
 import { Badge, Card, Checkbox, Field, QueryState, inputClass, textareaClass, useAction } from "@/components/kit";
 import { EmptyState } from "@/components/ui/empty-state";
 import { confirmAction } from "@/lib/confirm";
+import { COST_TEXT, costOf, orderByCost } from "@/lib/model-cost";
 
 const KIND_LABEL: Record<ProviderKind, string> = { gemini: "Google Gemini", openai_compat: "OpenAI-compatible (Groq, OpenRouter, …)", anthropic: "Anthropic" };
 
-const EMPTY_PROVIDER = { id: "", kind: "openai_compat" as ProviderKind, name: "", base_url: "", api_key_ref: "", extra_keys: "", enabled: true, daily_request_limit: "" };
+const EMPTY_PROVIDER = { id: "", kind: "openai_compat" as ProviderKind, name: "", base_url: "", api_key_ref: "", extra_keys: "", key_strategy: "round_robin" as KeyStrategy, enabled: true, daily_request_limit: "" };
 
 function toNumberOrNull(text: string): number | null {
   const trimmed = text.trim();
@@ -24,7 +25,7 @@ function ProviderForm({ initial, onDone }: { initial?: Provider; onDone: () => v
   const editing = Boolean(initial);
   const [form, setForm] = useState(
     initial
-      ? { id: initial.id, kind: initial.kind, name: initial.name, base_url: initial.base_url ?? "", api_key_ref: initial.api_key_ref ?? "", extra_keys: (initial.extra_key_refs ?? []).join("\n"), enabled: initial.enabled, daily_request_limit: initial.daily_request_limit?.toString() ?? "" }
+      ? { id: initial.id, kind: initial.kind, name: initial.name, base_url: initial.base_url ?? "", api_key_ref: initial.api_key_ref ?? "", extra_keys: (initial.extra_key_refs ?? []).join("\n"), key_strategy: (initial.key_strategy ?? "round_robin") as KeyStrategy, enabled: initial.enabled, daily_request_limit: initial.daily_request_limit?.toString() ?? "" }
       : EMPTY_PROVIDER,
   );
   const set = <K extends keyof typeof form>(key: K, value: (typeof form)[K]) => setForm((current) => ({ ...current, [key]: value }));
@@ -43,6 +44,7 @@ function ProviderForm({ initial, onDone }: { initial?: Provider; onDone: () => v
               base_url: form.base_url.trim() || null,
               api_key_ref: form.api_key_ref.trim() || null,
               extra_key_refs: form.extra_keys.split(/\r?\n/).map((line) => line.trim()).filter(Boolean),
+              key_strategy: form.key_strategy,
               enabled: form.enabled,
               daily_request_limit: limit,
             }),
@@ -77,6 +79,12 @@ function ProviderForm({ initial, onDone }: { initial?: Provider; onDone: () => v
       </Field>
       <Field label="Extra keys (rotation)" hint="Optional, one reference per line (up to 7). Calls take turns between keys. A key that hits its rate limit rests for a while; a key that is rejected (401 or 402) is turned off until you fix it." className="sm:col-span-2">
         <textarea className={textareaClass} rows={3} value={form.extra_keys} onChange={(e) => set("extra_keys", e.target.value)} spellCheck={false} placeholder={"env:GROQ_API_KEY_2\nsecret:groq_key_3"} />
+      </Field>
+      <Field label="Key order" hint="Take turns spreads calls over all keys. Main key first uses the first key until it rests or is turned off, then falls back to the next, and returns once the first is ready again.">
+        <select className={inputClass} value={form.key_strategy} onChange={(e) => set("key_strategy", e.target.value as KeyStrategy)}>
+          <option value="round_robin">Take turns</option>
+          <option value="priority">Main key first</option>
+        </select>
       </Field>
       <Field label="Daily request limit" hint="Empty = unlimited.">
         <input className={inputClass} value={form.daily_request_limit} onChange={(e) => set("daily_request_limit", e.target.value)} inputMode="numeric" pattern="[0-9]*" />
@@ -288,7 +296,10 @@ function ModelsCard() {
             {query.data.map((model) => (
               <li key={model.model_id} className="flex flex-wrap items-center gap-2 py-3 first:pt-0">
                 <div className="min-w-0 flex-1 basis-48">
-                  <p className="break-all font-medium">{model.model_id}</p>
+                  <p className="flex flex-wrap items-center gap-2 break-all font-medium">
+                    {model.model_id}
+                    {model.cost_label ? <Badge tone={COST_TEXT[model.cost_label].tone}>{COST_TEXT[model.cost_label].label}</Badge> : null}
+                  </p>
                   <p className="text-xs text-muted-foreground">
                     {providers.data?.find((p) => p.id === model.provider_id)?.name ?? model.provider_id}
                     {model.remote_name !== model.model_id ? ` · ${model.remote_name}` : ""}
@@ -331,7 +342,7 @@ const ROLE_HINTS: Record<string, string> = {
   subagent: "Subagents",
 };
 
-function RoleEditor({ role, models, registered }: { role: string; models: string[]; registered: string[] }) {
+function RoleEditor({ role, models, registered, entries }: { role: string; models: string[]; registered: string[]; entries: ModelEntry[] | null }) {
   const queryClient = useQueryClient();
   const { busy, run } = useAction();
   const [draft, setDraft] = useState(models);
@@ -357,6 +368,7 @@ function RoleEditor({ role, models, registered }: { role: string; models: string
           <li key={model} className="flex items-center gap-1 rounded-md bg-secondary/60 px-2 py-1 text-sm">
             <span className="w-5 text-xs text-muted-foreground">{index === 0 ? "1st" : `${index + 1}`}</span>
             <span className="min-w-0 flex-1 break-all">{model}</span>
+            {entries ? <Badge tone={COST_TEXT[costOf(model, entries)].tone}>{COST_TEXT[costOf(model, entries)].label}</Badge> : null}
             <Button type="button" size="icon" variant="plain" aria-label={`Move ${model} up`} disabled={index === 0} onClick={() => move(index, -1)}>
               <ArrowUp />
             </Button>
@@ -390,6 +402,9 @@ function RoleEditor({ role, models, registered }: { role: string; models: string
         >
           Add
         </Button>
+        <Button type="button" variant="secondary" disabled={!entries || draft.length < 2 || orderByCost(draft, entries).join("|") === draft.join("|")} title="Cheapest first. Nothing changes until you save." onClick={() => entries && setDraft((current) => orderByCost(current, entries))}>
+          Order by cost
+        </Button>
         <Button
           type="button"
           variant="secondary"
@@ -418,7 +433,7 @@ function RolesCard() {
       <QueryState query={query}>
         <ul className="divide-y divide-border">
           {names.map((role) => (
-            <RoleEditor key={`${role}:${(roles[role] ?? []).join("|")}`} role={role} models={roles[role] ?? []} registered={registered} />
+            <RoleEditor key={`${role}:${(roles[role] ?? []).join("|")}`} role={role} models={roles[role] ?? []} registered={registered} entries={models.data ?? null} />
           ))}
         </ul>
       </QueryState>

@@ -1,10 +1,10 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { BarChart3 } from "lucide-react";
-import { Badge, Card, QueryState } from "@/components/kit";
+import { Badge, Card, QueryState, useAction } from "@/components/kit";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SegmentedControl } from "@/components/ui/segmented-control";
-import { usageApi, type UsageRow } from "@/lib/settings-api";
+import { usageApi, type CompressionSnapshot, type UsageRow } from "@/lib/settings-api";
 
 const PERIODS = [
   { value: "7", label: "7 days" },
@@ -28,6 +28,89 @@ function Stat({ label, value, note }: { label: string; value: string; note?: str
 
 function Cost({ row }: { row: UsageRow }) {
   return row.priced && row.cost_usd !== null ? <>{dollars(row.cost_usd)}</> : <Badge tone="warn">No price</Badge>;
+}
+
+const VERDICTS: Record<CompressionSnapshot["verdict"], string> = {
+  not_enough_data: "Not enough data yet. Use the assistant with tools for a few days, then come back.",
+  small: "The saving looks small (under 10% of tool results, or under 3% of input tokens), so turning compression on would probably not be worth it.",
+  worth_reviewing: "The saving looks meaningful. Turning compression on is a separate decision and is not available yet.",
+};
+
+/** Mode bayangan (15.10-b): mengukur berapa token yang akan dihemat; teks yang dilihat model tidak pernah diubah. */
+function CompressionCard({ snapshot, days }: { snapshot: CompressionSnapshot; days: string }) {
+  const queryClient = useQueryClient();
+  const { busy, run } = useAction();
+  const mode = snapshot.mode === "shadow" ? "shadow" : "off";
+
+  return (
+    <Card
+      title="Tool result compression (preview)"
+      description="Measures how many tokens shrinking large tool results (logs, file lists, search output) would save. It only measures: what the assistant sees never changes."
+      actions={
+        <SegmentedControl
+          label="Compression preview"
+          value={mode}
+          onChange={async (next) => {
+            if (!busy && (await run(() => usageApi.setCompression(next), next === "shadow" ? "Measuring" : "Measuring turned off"))) await queryClient.invalidateQueries({ queryKey: ["usage", days] });
+          }}
+          options={[
+            { value: "off", label: "Off" },
+            { value: "shadow", label: "Measure only" },
+          ]}
+        />
+      }
+    >
+      {mode === "off" ? (
+        <p className="text-sm text-muted-foreground">Turn on “Measure only” to collect numbers from real use.</p>
+      ) : (
+        <>
+          <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <Stat
+              label="Would save"
+              value={`${number.format(snapshot.totals.saved_tokens)} tokens`}
+              note={snapshot.totals.capped_tokens ? `estimate; ${number.format(snapshot.totals.capped_tokens)} of it from cutting long lists` : "estimate"}
+            />
+            <Stat label="Of tool results" value={`${snapshot.totals.saved_pct_of_tool_results}%`} note={`${number.format(snapshot.totals.observed_tokens)} tokens seen`} />
+            <Stat label="Of input tokens" value={`${snapshot.totals.saved_pct_of_input}%`} note={`${number.format(snapshot.totals.input_tokens)} tokens sent`} />
+            <Stat label="Tool calls measured" value={number.format(snapshot.totals.calls)} />
+          </dl>
+          <p className="mt-3 text-sm">{VERDICTS[snapshot.verdict]}</p>
+          {snapshot.totals.capped_tokens ? (
+            <p className="mt-1 text-xs text-muted-foreground">
+              Cutting long lists drops lines (the assistant would be told how many); only {number.format(snapshot.totals.lossless_saved_tokens ?? 0)} tokens come from changes that lose nothing.
+            </p>
+          ) : null}
+          {snapshot.tools.length > 0 ? (
+            <div className="mt-3 overflow-x-auto">
+              <table className="w-full min-w-[28rem] text-left text-sm">
+                <caption className="sr-only">Estimated saving by tool</caption>
+                <thead>
+                  <tr className="border-b border-border text-xs text-muted-foreground">
+                    <th scope="col" className="py-2 pr-3 font-medium">Tool</th>
+                    <th scope="col" className="py-2 pr-3 text-right font-medium">Calls</th>
+                    <th scope="col" className="py-2 pr-3 text-right font-medium">Seen</th>
+                    <th scope="col" className="py-2 pr-3 text-right font-medium">Would save</th>
+                    <th scope="col" className="py-2 text-right font-medium">Share</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {snapshot.tools.map((tool) => (
+                    <tr key={tool.tool}>
+                      <td className="py-2 pr-3 font-mono text-xs">{tool.tool}</td>
+                      <td className="py-2 pr-3 text-right tabular-nums">{number.format(tool.calls)}</td>
+                      <td className="py-2 pr-3 text-right tabular-nums">{number.format(tool.observed_tokens)}</td>
+                      <td className="py-2 pr-3 text-right tabular-nums">{number.format(tool.saved_tokens)}</td>
+                      <td className="py-2 text-right tabular-nums">{tool.saved_pct}%</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : null}
+        </>
+      )}
+    </Card>
+  );
 }
 
 export function UsageSection() {
@@ -98,6 +181,8 @@ export function UsageSection() {
           </div>
         </Card>
       ) : null}
+
+      {data?.compression ? <CompressionCard snapshot={data.compression} days={days} /> : null}
 
       {data ? (
         <Card title="Background learning" description="Calls the assistant may make on its own to learn from your chats. They never use your chat quota.">

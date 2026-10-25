@@ -3,22 +3,26 @@
 import asyncio
 from datetime import datetime, timedelta
 
-from fastapi import APIRouter, Query
+from typing import Literal
+
+from fastapi import APIRouter, HTTPException, Query
+from pydantic import BaseModel, ConfigDict
 
 import learning_quota
 import provider_router
-from store import db
+import tool_compression
+from store import audit, db
 
 router = APIRouter()
 
-COLUMNS = ("requests", "input_tokens", "output_tokens", "cached_tokens", "cache_write_tokens")
+COLUMNS = ("requests", "input_tokens", "output_tokens", "cached_tokens", "cache_write_tokens", "saved_tokens")
 
 
 def snapshot(days: int) -> dict:
     today = provider_router.today()
     first = (datetime.strptime(today, "%Y-%m-%d") - timedelta(days=days - 1)).strftime("%Y-%m-%d")
     stored = db.rows(
-        "SELECT u.day, u.provider_id, u.model_id, u.requests, u.input_tokens, u.output_tokens, u.cached_tokens, u.cache_write_tokens, u.cost_usd, u.unpriced_tokens "
+        "SELECT u.day, u.provider_id, u.model_id, u.requests, u.input_tokens, u.output_tokens, u.cached_tokens, u.cache_write_tokens, u.saved_tokens, u.cost_usd, u.unpriced_tokens "
         "FROM model_usage u WHERE u.day >= ? AND u.day <= ? ORDER BY u.day DESC, u.provider_id, u.model_id",
         (first, today),
     )
@@ -38,10 +42,35 @@ def snapshot(days: int) -> dict:
     totals["cost_usd"] = round(sum(float(row["cost_usd"]) for row in stored), 6)  # biaya model berharga; model tanpa harga tidak ikut
     totals["cost_complete"] = all(item["priced"] for item in rows)
     totals["cache_hit_ratio"] = round(totals["cached_tokens"] / totals["input_tokens"], 4) if totals["input_tokens"] else 0
-    return {"days": days, "from": first, "to": today, "rows": rows, "totals": totals, "learning": learning_quota.status()}
+    return {"days": days, "from": first, "to": today, "rows": rows, "totals": totals, "learning": learning_quota.status(), "compression": tool_compression.snapshot(first, today)}
 
 
 @router.get("/api/usage")
 async def get_usage(days: int = Query(default=7, ge=1, le=90)) -> dict:
     """Pemakaian per hari dan model selama ``days`` hari terakhir (hari UTC): permintaan, token, cache, dan biaya daftar-harga."""
     return await asyncio.to_thread(snapshot, days)
+
+
+class CompressionMode(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    mode: Literal["off", "shadow", "on"]
+
+
+@router.get("/api/usage/compression")
+async def get_compression(days: int = Query(default=7, ge=1, le=90)) -> dict:
+    """Mode kompresi hasil tool (``off`` / ``shadow``) dan angka bayangan: berapa token yang akan dihemat tanpa mengubah apa pun yang dilihat model (15.10-b)."""
+    today = provider_router.today()
+    first = (datetime.strptime(today, "%Y-%m-%d") - timedelta(days=days - 1)).strftime("%Y-%m-%d")
+    return await asyncio.to_thread(tool_compression.snapshot, first, today)
+
+
+@router.put("/api/usage/compression")
+async def put_compression(body: CompressionMode) -> dict:
+    """Pilih ``off`` atau ``shadow``. ``on`` ditolak (400) sampai pemilik memutuskan setelah meninjau angka bayangan."""
+    try:
+        mode = await asyncio.to_thread(tool_compression.set_mode, body.mode)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from None
+    await asyncio.to_thread(audit.record, "tool_compression", "admin", "approved", summary=f"mode kompresi hasil tool: {mode}", detail={"mode": mode}, actor="user")
+    return {"mode": mode}

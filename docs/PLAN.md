@@ -611,7 +611,7 @@ Pane yang belum punya isi **tidak dibuat** sebelum sub-fasenya; peta ini hanya m
 | 15.9-e | Layar Katalog (bersatu dengan 15.8-g) + tool `find_skill` (prompt dibatasi 40 skill) + impor massal repo (maks 50 skill) lewat `catalog_items`; prasyarat Node/uv didokumentasikan. | Impor massal lewat antrean; UI tanpa string Indonesia |
 
 #### 15.10 Efisiensi dan routing provider (`fase-15-10-provider`) — setelah 15.9; audit + `securitymaxxing:diff`
-*(hasil perbandingan dengan 9router, https://github.com/decolua/9router. **Keputusan pemilik 2026-10-25: d, c, a+b disetujui; e DIBATALKAN. a+b hanya mode bayangan**: hitung token yang akan dihemat tanpa mengubah apa pun yang dilihat model, tinjau angka dari pemakaian nyata; bila hemat kecil (usul: < 10% token hasil tool atau < 3% total input) a+b tidak dipakai. Urutan irisan: d → c → a → b. Migrasi 0039.)* **Baca:** `services/agent/docs/providers.md`, `services/agent/key_pool.py`, `services/agent/provider_router.py`, `services/agent/shell_output.py`, `docs/design/apple-design.md` (UI). Semua perubahan **aditif**: tanpa sakelar/pilihan baru perilaku lama tidak berubah, dan setiap kegagalan jatuh ke perilaku lama (fail-open).
+*(hasil perbandingan dengan 9router, https://github.com/decolua/9router. **Keputusan pemilik 2026-10-25: d, c, a+b disetujui; e DIBATALKAN. a+b hanya mode bayangan**: hitung token yang akan dihemat tanpa mengubah apa pun yang dilihat model, tinjau angka dari pemakaian nyata; bila hemat kecil (usul: < 10% token hasil tool atau < 3% total input) a+b tidak dipakai. Urutan irisan: d → c → a → b. Migrasi 0042 (`providers.key_strategy`, 15.10-d) dan 0043 (`model_usage.saved_tokens`, 15.10-b).)* **Baca:** `services/agent/docs/providers.md`, `services/agent/key_pool.py`, `services/agent/provider_router.py`, `services/agent/shell_output.py`, `docs/design/apple-design.md` (UI). Semua perubahan **aditif**: tanpa sakelar/pilihan baru perilaku lama tidak berubah, dan setiap kegagalan jatuh ke perilaku lama (fail-open).
 **Titik pasang (hasil audit kode):** satu helper `_shadow_measure` dipanggil di DUA titik `gemini_client` tempat hasil sukses dibungkus `tool_result_part` (jalur normal dan lanjutan setelah persetujuan). Hasil yang sama juga di-yield ke UI dan dipakai `finalize`/`quality_gate`, jadi kompresi selalu pada **salinan**, tidak pernah pada dict asli. Strategi kunci hanya mengubah `key_pool.candidates`. Label biaya diturunkan dari `provider_models.*_usd_per_mtok` yang sudah ada (tanpa kolom baru) dan dipakai UI; urutan rute tetap diubah lewat `PUT /api/roles/{role}` yang sudah ada (tanpa rute baru).
 | Irisan | Isi | Selesai bila |
 |---|---|---|
@@ -783,7 +783,7 @@ Computer use, wake word + talk mode, workspace/worktree, kanban multi-agent, pan
 | 15.5 | a b c d e f g h ☑ (live C12-19, C13-13, C3-04, C13-14..C13-18 belum) | ☑ (PR #44 merged 2026-10-25) |
 | 15.6 | a b c ☑ (live C11-04..C11-06 belum) | ☑ (PR #45 merged 2026-10-25) |
 | 15.13 | a b c d ☑ | ☑ (PR #46 merged 2026-10-25) |
-| 15.9 | a b c d(MCP+Docker) e ☑ (live C13-19..C13-28 belum; audit sub-fase, PR, dan merge belum) | ☐ |
+| 15.9 | a b c d(MCP+Docker) e ☑ (live C13-19..C13-28 belum) | ☑ (PR #47 merged 2026-10-25) |
 | 15.10 | d, c, a, b-bayangan *(setelah 15.9; e dibatalkan)* | ☐ |
 | 15.11 | a–f *(setelah 15.10)* | ☐ |
 | 15.12 | 0, a–h *(setelah 15.11; BERHENTI tinjauan keamanan)* | ☐ |

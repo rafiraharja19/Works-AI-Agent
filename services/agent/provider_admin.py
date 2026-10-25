@@ -42,6 +42,7 @@ def _public_provider(row: dict[str, Any]) -> dict[str, Any]:
         "has_key": bool(provider_router.resolve_secret(row.get("api_key_ref"))),
         "extra_key_refs": _extra_refs(row),
         "keys": key_pool.public_keys(row, provider_router.resolve_secret),
+        "key_strategy": key_pool.strategy_of(row),
         "enabled": bool(row["enabled"]),
         "daily_request_limit": row.get("daily_request_limit"),
         "builtin": row["id"] == BUILTIN_PROVIDER_ID,
@@ -76,7 +77,7 @@ def _check_url(kind: str, base_url: Optional[str]) -> Optional[str]:
     return url.rstrip("/") if url else None
 
 
-def put_provider(provider_id: str, *, kind: str, name: str, base_url: Optional[str], api_key_ref: Optional[str], enabled: bool, daily_request_limit: Optional[int], extra_key_refs: Optional[list[str]] = None) -> dict[str, Any]:
+def put_provider(provider_id: str, *, kind: str, name: str, base_url: Optional[str], api_key_ref: Optional[str], enabled: bool, daily_request_limit: Optional[int], extra_key_refs: Optional[list[str]] = None, key_strategy: Optional[str] = None) -> dict[str, Any]:
     if not ID_PATTERN.match(provider_id):
         raise AdminError("Provider id: lowercase letters, digits, _ or -, starting with a letter, at most 32 characters.")
     if kind not in KINDS:
@@ -90,6 +91,8 @@ def put_provider(provider_id: str, *, kind: str, name: str, base_url: Optional[s
         raise AdminError("api_key_ref must look like env:VARIABLE_NAME or secret:name.")
     if daily_request_limit is not None and daily_request_limit < 1:
         raise AdminError("daily_request_limit must be at least 1 or empty.")
+    if key_strategy is not None and key_strategy not in key_pool.STRATEGIES:
+        raise AdminError(f"key_strategy must be one of: {', '.join(key_pool.STRATEGIES)}.")
     extras: Optional[list[str]] = None
     if extra_key_refs is not None:
         extras = [item.strip() for item in extra_key_refs if item and item.strip()]
@@ -105,6 +108,8 @@ def put_provider(provider_id: str, *, kind: str, name: str, base_url: Optional[s
     provider_router.upsert_provider(provider_id, kind, name.strip(), _check_url(kind, base_url), ref, enabled, daily_request_limit)
     if extras is not None:
         provider_router.set_extra_keys(provider_id, extras)
+    if key_strategy is not None:  # None = tidak berubah (PUT lama tanpa field ini tidak mereset pilihan pemilik)
+        provider_router.set_key_strategy(provider_id, key_strategy)
     return get_provider(provider_id)  # type: ignore[return-value]
 
 
@@ -137,8 +142,23 @@ def _capabilities(value: Any) -> dict[str, Any]:
     return value if isinstance(value, dict) else {}
 
 
+CHEAP_INPUT_USD_PER_MTOK = 1.0  # PLAN §3.4: cheap = harga input <= $1,00 per juta token
+
+
+def cost_label(row: dict[str, Any]) -> str:
+    """Label biaya turunan dari harga yang sudah ada (tanpa kolom): ``free`` (kedua harga 0), ``cheap`` (input <= ``CHEAP_INPUT_USD_PER_MTOK``),
+    ``paid`` (di atasnya), ``unpriced`` (harga input kosong: TIDAK dianggap gratis), dan ``default`` untuk model provider bawaan tanpa harga."""
+    inp, out = row.get("input_usd_per_mtok"), row.get("output_usd_per_mtok")
+    if inp is None:
+        return "default" if row.get("provider_id") == BUILTIN_PROVIDER_ID else "unpriced"
+    if inp == 0 and out == 0:
+        return "free"
+    return "cheap" if inp <= CHEAP_INPUT_USD_PER_MTOK else "paid"
+
+
 def _public_model(row: dict[str, Any]) -> dict[str, Any]:
     return {
+        "cost_label": cost_label(row),
         "model_id": row["model_id"],
         "provider_id": row["provider_id"],
         "remote_name": row["remote_name"],

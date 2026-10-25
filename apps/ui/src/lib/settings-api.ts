@@ -17,6 +17,8 @@ export type ProviderKey = {
   has_key: boolean;
 };
 
+export type KeyStrategy = "round_robin" | "priority";
+
 export type Provider = {
   id: string;
   kind: ProviderKind;
@@ -26,6 +28,8 @@ export type Provider = {
   has_key: boolean;
   /** Kunci tambahan pool (15.3-e) dan status tiap kunci; tanpa nilai kunci. */
   extra_key_refs: string[];
+  /** Urutan pemakaian kunci (15.10-d): bergiliran atau kunci utama dulu. */
+  key_strategy?: KeyStrategy;
   keys: ProviderKey[];
   enabled: boolean;
   daily_request_limit: number | null;
@@ -42,6 +46,8 @@ export type ProviderInput = {
   daily_request_limit: number | null;
   /** Tidak dikirim = tidak berubah; daftar (juga kosong) menggantikan pool. */
   extra_key_refs?: string[];
+  /** Tidak dikirim = tidak berubah. */
+  key_strategy?: KeyStrategy;
 };
 
 export type ModelEntry = {
@@ -51,6 +57,8 @@ export type ModelEntry = {
   capabilities: Record<string, unknown>;
   input_usd_per_mtok: number | null;
   output_usd_per_mtok: number | null;
+  /** Turunan harga di backend (15.10-c): free, cheap (input ≤ $1 per juta token), paid, unpriced, atau default (model bawaan tanpa harga). */
+  cost_label?: "free" | "cheap" | "paid" | "unpriced" | "default";
 };
 
 export type ModelInput = {
@@ -296,10 +304,23 @@ export type UsageRow = {
   output_tokens: number;
   cached_tokens: number;
   cache_write_tokens: number;
+  /** Estimasi token yang akan dihemat kompresi hasil tool (mode bayangan 15.10-b); tidak pernah benar-benar dihemat. */
+  saved_tokens?: number;
   /** null = model belum punya harga (biaya tidak diketahui, bukan nol). */
   cost_usd: number | null;
   priced: boolean;
   cache_hit_ratio: number;
+};
+
+export type CompressionMode = "off" | "shadow" | "on";
+
+export type CompressionSnapshot = {
+  mode: CompressionMode;
+  tools: { tool: string; calls: number; observed_tokens: number; saved_tokens: number; capped_tokens?: number; saved_pct: number }[];
+  /** capped_tokens = bagian hemat yang berasal dari MEMOTONG daftar panjang (baris dibuang); lossless_saved_tokens = sisanya tanpa kehilangan baris. */
+  totals: { calls: number; observed_tokens: number; saved_tokens: number; capped_tokens?: number; lossless_saved_tokens?: number; saved_pct_of_tool_results: number; saved_pct_of_input: number; input_tokens: number };
+  /** Anjuran gerbang keputusan, bukan keputusan: small = hemat < 10% token hasil tool atau < 3% total masukan. */
+  verdict: "not_enough_data" | "small" | "worth_reviewing";
 };
 
 export type UsageSnapshot = {
@@ -309,10 +330,13 @@ export type UsageSnapshot = {
   rows: UsageRow[];
   totals: { requests: number; input_tokens: number; output_tokens: number; cached_tokens: number; cache_write_tokens: number; cost_usd: number; cost_complete: boolean; cache_hit_ratio: number };
   learning: { day: string; used: number; limit: number };
+  compression?: CompressionSnapshot;
 };
 
 export const usageApi = {
   get: (days: number) => apiJson<UsageSnapshot>(`/api/usage?days=${days}`),
+  /** Hanya `off` atau `shadow`; `on` ditolak backend sampai pemilik memutuskan. */
+  setCompression: (mode: "off" | "shadow") => apiJson<{ mode: CompressionMode }>("/api/usage/compression", { method: "PUT", json: { mode } }),
 };
 
 // --- belajar sendiri (15.4-b) ---------------------------------------------------------------------------------------------
