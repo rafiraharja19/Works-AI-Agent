@@ -16,7 +16,8 @@ type RemoteStatus = {
   url: string | null;
   devices: Device[];
 };
-type TelegramStatus = { enabled: boolean; token_set: boolean; allowed_ids: number[]; running: boolean; error: string | null };
+type VoiceReplies = "off" | "voice_notes" | "always";
+type TelegramStatus = { enabled: boolean; token_set: boolean; allowed_ids: number[]; running: boolean; error: string | null; voice_replies: VoiceReplies };
 
 function when(value: string | null): string {
   return value ? new Date(value).toLocaleString() : "never";
@@ -179,6 +180,18 @@ function Telegram() {
               </p>
             ) : null}
             <p className="text-xs text-muted-foreground">Writing files and other actions ask for your approval with buttons in the chat, and shell commands are off for Telegram.</p>
+            <Field label="Voice replies" hint="After the text answer, short answers are also read aloud. A voice message needs ffmpeg on this computer; without it the audio arrives as a WAV file. Each spoken reply uses text-to-speech quota.">
+              <select
+                className={inputClass}
+                value={data.voice_replies}
+                disabled={busy}
+                onChange={async (event) => (await run(() => apiJson("/api/telegram", { method: "PUT", json: { telegram_voice_replies: event.target.value } }), "Voice replies saved")) && (await refresh())}
+              >
+                <option value="off">Off</option>
+                <option value="voice_notes">Only when I send a voice message</option>
+                <option value="always">Always</option>
+              </select>
+            </Field>
             <div className="space-y-2">
               <Button
                 variant="secondary"

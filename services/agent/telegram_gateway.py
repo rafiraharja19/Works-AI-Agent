@@ -8,6 +8,8 @@ Aturan keamanan (diuji di ``test_telegram_gateway.py``):
 * Pesan dijalankan lewat channel layer sebagai kanal ``telegram``: izin menulis/shell tetap meminta persetujuan (tombol inline) dan
   shell mati sebagai bawaan untuk kanal ini (``permissions.decide``). Setiap persetujuan tercatat di ``audit_log`` dengan kanalnya.
 * Yang dikirim hanya teks jawaban. Lampiran, isi file, dan artifact tidak dikirim; jawaban dipotong agar tidak membanjiri chat.
+* Balasan suara (15.6-b, opsional, mati bawaan): setelah jawaban teks terkirim, jawaban pendek dibacakan lewat TTS dan dikirim sebagai pesan suara
+  (OGG/Opus bila ffmpeg tersedia di PATH) atau berkas WAV; hanya sebagai tambahan, kegagalan suara tidak pernah menghilangkan teks.
 * Pesan masuk (15.6-a): teks, pesan suara/audio, foto, dan dokumen dari ID yang sudah dipasangkan. Berkas diunduh lewat Bot API dengan batas ukuran
   yang sama seperti unggahan di aplikasi (media 25 MB, lainnya 10 MB; diperiksa sebelum dan selama unduhan), nama berkas disanitasi, lalu
   masuk pipeline chat sebagai lampiran biasa. ID yang tidak dikenal tidak pernah memicu unduhan.
@@ -21,6 +23,8 @@ import io
 import json
 import logging
 import re
+import shutil
+import subprocess
 import time
 from datetime import datetime, timezone
 from typing import Any, Awaitable, Callable, Optional
@@ -52,6 +56,9 @@ UNKNOWN_AUDIT_INTERVAL_SECONDS = 600
 FILE_PATH_PATTERN = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9_./-]{0,200}$")
 VOICE_PROMPT = "The user sent the attached voice message. First write what they said as a one-line transcript starting with 🎤, then answer it."
 DEFAULTS_BY_KIND = {"photo": "Look at the attached photo.", "document": "I sent the attached file.", "audio": "I sent the attached audio. Tell me what it contains."}
+VOICE_MAX_CHARS = 1200  # jawaban lebih panjang tidak dibacakan (hemat kuota TTS, pesan suara panjang tidak nyaman)
+VOICE_MIN_CHARS = 5
+FFMPEG_TIMEOUT_SECONDS = 20
 UNSUPPORTED_TEXT = "I can read text, voice notes, audio, photos and documents. Send one of those."
 HELP_TEXT = "Works is ready. Send a message to chat with the agent.\n/new - start a new conversation\n/stop - stop the running task\n/status - what is running\n/tasks - recent tasks"
 
@@ -94,6 +101,17 @@ class TelegramClient:
             raise TelegramError(type(exc).__name__) from None
         return bytes(data)
 
+    async def upload(self, method: str, field: str, filename: str, data: bytes, content_type: str, **params: Any) -> Any:
+        """Kirim berkas (multipart) ke metode Bot API seperti ``sendVoice``/``sendDocument``. Pesan galat tidak memuat URL."""
+        try:
+            response = await self._http.post(method, data={key: str(value) for key, value in params.items()}, files={field: (filename, data, content_type)})
+            payload = response.json()
+        except (httpx.HTTPError, ValueError) as exc:
+            raise TelegramError(type(exc).__name__) from None
+        if not payload.get("ok"):
+            raise TelegramError(str(payload.get("description", "error"))[:200])
+        return payload.get("result")
+
     async def close(self) -> None:
         await self._http.aclose()
 
@@ -120,6 +138,31 @@ def attachment_of(message: dict[str, Any]) -> Optional[dict[str, Any]]:
     if isinstance(document, dict) and document.get("file_id"):
         return {"kind": "document", "file_id": str(document["file_id"]), "size": document.get("file_size"), "name": _clean_name(document.get("file_name"), "document"), "mime": str(document.get("mime_type") or "application/octet-stream")}
     return None
+
+
+def speakable(text: str) -> str:
+    """Teks jawaban yang layak dibacakan: blok kode diganti penanda, tautan jadi teksnya, tanda markdown dibuang."""
+    cleaned = re.sub(r"```.*?```", " (code omitted) ", text, flags=re.DOTALL)
+    cleaned = re.sub(r"!?\[([^\]]*)\]\([^)]*\)", r"\1", cleaned)
+    cleaned = re.sub(r"https?://\S+", " ", cleaned)
+    cleaned = re.sub(r"[`*_#>~|]+", " ", cleaned)
+    return re.sub(r"\s+", " ", cleaned).strip()
+
+
+def to_opus(wav: bytes) -> Optional[bytes]:
+    """WAV ke OGG/Opus lewat ffmpeg bila ada di PATH (tanpa shell, lewat pipa); None bila tidak ada atau gagal."""
+    exe = shutil.which("ffmpeg")
+    if not exe:
+        return None
+    try:
+        done = subprocess.run(
+            [exe, "-hide_banner", "-loglevel", "error", "-f", "wav", "-i", "pipe:0", "-c:a", "libopus", "-b:a", "32k", "-f", "ogg", "pipe:1"],
+            input=wav, capture_output=True, timeout=FFMPEG_TIMEOUT_SECONDS, shell=False,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0) if __import__("os").name == "nt" else 0,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return done.stdout if done.returncode == 0 and done.stdout.startswith(b"OggS") else None
 
 
 def compose_text(kind: str, caption: str) -> str:
@@ -276,7 +319,7 @@ class TelegramGateway:
             return
         upload = UploadFile(file=io.BytesIO(data), size=len(data), filename=attachment["name"], headers=Headers({"content-type": attachment["mime"]}))
         await asyncio.to_thread(self._audit, "attachment", "allowed", f"lampiran {attachment['kind']} diterima ({len(data)} byte)")
-        await self._chat(chat_id, compose_text(attachment["kind"], caption), files=[upload])
+        await self._chat(chat_id, compose_text(attachment["kind"], caption), files=[upload], from_voice=attachment["kind"] == "voice")
 
     async def _unknown_sender(self, sender: int, text: str) -> None:
         """ID di luar daftar putih: tidak dibalas, kecuali ``/pair KODE`` yang valid. Kejadian dicatat paling sering sekali per 10 menit per ID."""
@@ -333,7 +376,7 @@ class TelegramGateway:
 
     # --- percakapan ------------------------------------------------------------------------------------------------
 
-    async def _chat(self, chat_id: int, text: str, files: Optional[list[Any]] = None) -> None:
+    async def _chat(self, chat_id: int, text: str, files: Optional[list[Any]] = None, *, from_voice: bool = False) -> None:
         if chat_id in self.active:
             await self._send(chat_id, "Still working on the previous message. Send /stop to cancel it.")
             return
@@ -350,9 +393,9 @@ class TelegramGateway:
             return
         if run.conversation_id:
             await asyncio.to_thread(remote.set_chat_conversation, chat_id, run.conversation_id)
-        await self._follow(chat_id, run)
+        await self._follow(chat_id, run, from_voice=from_voice)
 
-    async def _follow(self, chat_id: int, run: Any) -> None:
+    async def _follow(self, chat_id: int, run: Any, *, from_voice: bool = False) -> None:
         """Ikuti satu tugas sampai selesai: kirim jawaban, atau tombol persetujuan bila agent berhenti bertanya."""
         self.active[chat_id] = run
         text, question, status = "", None, None
@@ -385,8 +428,36 @@ class TelegramGateway:
         else:
             for part in split_text(text):
                 await self._send(chat_id, part)
+            await self._voice_reply(chat_id, text, from_voice)
         if actions is not None and question is None:
             await self._send_actions(chat_id, actions, done)
+
+    # --- balasan suara (15.6-b) --------------------------------------------------------------------------------------
+
+    async def _voice_reply(self, chat_id: int, answer: str, from_voice: bool) -> None:
+        """Bacakan jawaban teks yang sudah terkirim bila pengguna menyalakannya. Tidak pernah melempar dan tidak pernah menggantikan teks."""
+        try:
+            mode = (await asyncio.to_thread(remote.get_settings))["telegram_voice_replies"]
+            if mode == "off" or (mode == "voice_notes" and not from_voice):
+                return
+            speech = speakable(answer)
+            if len(speech.replace("(code omitted)", "").strip()) < VOICE_MIN_CHARS or len(speech) > VOICE_MAX_CHARS:  # jawaban yang hanya kode tidak dibacakan
+                return
+            import gemini_client
+
+            await self.client.call("sendChatAction", chat_id=chat_id, action="record_voice")
+            wav = await asyncio.to_thread(gemini_client.generate_speech, speech)
+            opus = await asyncio.to_thread(to_opus, wav)
+            if opus is not None:
+                await self.client.upload("sendVoice", "voice", "reply.ogg", opus, "audio/ogg", chat_id=chat_id)
+            else:
+                await self.client.upload("sendDocument", "document", "reply.wav", wav, "audio/wav", chat_id=chat_id, caption="🔊")
+            await asyncio.to_thread(self._audit, "voice_reply", "allowed", f"balasan suara {len(speech)} karakter ({'opus' if opus else 'wav'})")
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:  # noqa: BLE001 - suara hanya tambahan
+            logger.warning("balasan suara Telegram dilewati: %s", type(exc).__name__)
+            await asyncio.to_thread(self._audit, "voice_reply", "failed", f"balasan suara gagal ({type(exc).__name__})")
 
     # --- aksi staged (buat/ubah/hapus pengingat) lewat tombol ------------------------------------------------------
 
