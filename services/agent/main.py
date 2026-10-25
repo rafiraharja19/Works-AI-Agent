@@ -225,6 +225,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         await asyncio.to_thread(task_store.mark_interrupted)
         await asyncio.to_thread(subagent_store.mark_interrupted_runs)
         await asyncio.to_thread(background.mark_interrupted)  # 15.5-f
+        await asyncio.to_thread(process_manager.reap_orphans)  # 15.13-d: sisa proses latar dari backend yang mati mendadak
         await asyncio.to_thread(workflows.recover)  # 15.5-g: run yang terputus menjadi paused, bisa dilanjutkan
         # Kunci Gemini yang diisi lewat GUI baru terbaca setelah database siap: bangun ulang klien sekali saat start.
         await asyncio.to_thread(secret_store.warm)
