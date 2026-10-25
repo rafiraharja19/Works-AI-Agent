@@ -215,3 +215,28 @@ export function scheduleFormFrom(job: Pick<ScheduleJob, "schedule_kind" | "sched
       return { ...base, cron: String(spec.expr ?? "") };
   }
 }
+
+// --- feed aktivitas terpadu (15.11) -----------------------------------------------------------------------------------
+
+export type ActivityStatus = "running" | "waiting" | "paused" | "done" | "failed" | "cancelled";
+export type ActivitySource = "task" | "job_run" | "subagent_run" | "background_run" | "workflow_run" | "goal" | "pending" | "process";
+
+export type ActivityItem = {
+  source: ActivitySource;
+  id: string;
+  status: ActivityStatus;
+  reason: string | null;
+  title: string;
+  summary: string;
+  conversation_id: string | null;
+  created_at: string | null;
+  updated_at: string | null;
+  unread: boolean;
+};
+
+export type ActivityFeed = { items: ActivityItem[]; total: number; waiting_count: number; unread_count: number };
+
+export const activityApi = {
+  list: (limit = 100) => apiJson<ActivityFeed>(`/api/activity?limit=${limit}`),
+  markRead: (items: { source: string; id: string }[]) => apiJson<{ changed: number }>("/api/activity/read", { method: "POST", json: { items } }),
+};

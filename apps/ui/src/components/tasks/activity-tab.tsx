@@ -3,62 +3,93 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Badge, Card, QueryState, useAction } from "@/components/kit";
-import { Bot, ListChecks } from "lucide-react";
+import { ListChecks } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
-import { historyApi, tasksApi, type AgentTask, type SubagentRun, type TaskStatus } from "@/lib/tasks-api";
+import { activityApi, tasksApi, type ActivityItem, type ActivityStatus } from "@/lib/tasks-api";
 
-const TONE: Record<string, "good" | "warn" | "bad" | "neutral"> = {
-  running: "warn",
-  completed: "good",
+const TONE: Record<ActivityStatus, "good" | "warn" | "bad" | "neutral"> = {
+  waiting: "warn",
+  running: "neutral",
+  paused: "neutral",
+  done: "good",
   failed: "bad",
   cancelled: "neutral",
-  interrupted: "neutral",
-  budget_exceeded: "bad",
-  needs_approval: "warn",
 };
 
-const STATUS_LABEL: Record<string, string> = {
+const STATUS_LABEL: Record<ActivityStatus, string> = {
+  waiting: "Waiting for you",
   running: "Running",
-  completed: "Finished",
+  paused: "Paused",
+  done: "Finished",
   failed: "Failed",
   cancelled: "Stopped",
-  interrupted: "Interrupted",
-  budget_exceeded: "Budget reached",
-  needs_approval: "Needs approval",
 };
 
-export function statusLabel(status: string): string {
-  return STATUS_LABEL[status] ?? status.replace(/_/g, " ");
+const REASON_LABEL: Record<string, string> = {
+  approval: "Needs approval",
+  question: "Has a question",
+  auth: "Needs sign-in",
+  resume: "Can be resumed",
+  restart: "Stopped by a restart",
+  interrupted: "Interrupted",
+  budget: "Budget reached",
+  skipped: "Skipped",
+  limit: "Limit reached",
+  exit_code: "Exited with an error",
+  unknown: "Unknown status",
+};
+
+const SOURCE_LABEL: Record<string, string> = {
+  task: "Chat answer",
+  job_run: "Scheduled",
+  subagent_run: "Subagent",
+  background_run: "Background",
+  workflow_run: "Workflow",
+  goal: "Goal",
+  pending: "Question",
+  process: "Process",
+};
+
+const FILTERS: { id: "all" | ActivityStatus; label: string }[] = [
+  { id: "all", label: "All" },
+  { id: "waiting", label: "Waiting" },
+  { id: "running", label: "Running" },
+  { id: "failed", label: "Failed" },
+];
+
+const READABLE = new Set(["task", "job_run", "subagent_run", "background_run", "workflow_run"]);
+
+function statusLabel(status: string): string {
+  return STATUS_LABEL[status as ActivityStatus] ?? status.replace(/_/g, " ");
 }
 
-function duration(start: string, end: string | null): string {
-  const seconds = Math.max(0, Math.round(((end ? new Date(end).getTime() : Date.now()) - new Date(start).getTime()) / 1000));
-  return seconds >= 60 ? `${Math.floor(seconds / 60)}m ${seconds % 60}s` : `${seconds}s`;
-}
-
-function TaskRow({ task }: { task: AgentTask }) {
+function ActivityRow({ item }: { item: ActivityItem }) {
   const queryClient = useQueryClient();
   const { busy, run } = useAction();
+  const reason = item.reason ? REASON_LABEL[item.reason] ?? item.reason : null;
+  const when = item.updated_at ? new Date(item.updated_at).toLocaleString() : "";
   return (
     <li className="flex flex-wrap items-center gap-2 py-3 first:pt-0">
       <div className="min-w-0 flex-1 basis-56">
         <div className="flex flex-wrap items-center gap-2">
-          <Badge tone={TONE[task.status] ?? "neutral"}>{statusLabel(task.status)}</Badge>
-          <span className="font-medium">{task.kind === "scheduled" ? "Scheduled task" : task.kind === "chat" ? "Chat answer" : task.kind}</span>
-          <span className="font-mono text-xs text-muted-foreground">{task.id.slice(0, 8)}</span>
+          <Badge tone={TONE[item.status] ?? "neutral"}>{statusLabel(item.status)}</Badge>
+          <span className="break-words font-medium">{item.title}</span>
+          {item.unread ? <Badge tone="good">New</Badge> : null}
         </div>
         <p className="mt-1 text-xs text-muted-foreground">
-          {new Date(task.created_at).toLocaleString()} · {duration(task.created_at, task.finished_at)} · via {task.channel}
-          {task.error ? ` · ${task.error}` : ""}
+          {SOURCE_LABEL[item.source] ?? item.source}
+          {reason && item.status !== "done" ? ` · ${reason}` : ""}
+          {when ? ` · ${when}` : ""}
         </p>
+        {item.summary ? <p className="mt-1 line-clamp-2 break-words text-sm text-muted-foreground">{item.summary}</p> : null}
       </div>
-      {task.conversation_id ? (
-        <Link to="/chat" search={{ c: task.conversation_id }} className="text-xs underline underline-offset-4">
+      {item.conversation_id ? (
+        <Link to="/chat" search={{ c: item.conversation_id }} className="text-xs underline underline-offset-4">
           Open conversation
         </Link>
       ) : null}
-      {task.status === "running" ? (
-        <Button size="sm" variant="secondary" disabled={busy} onClick={async () => (await run(() => tasksApi.stop(task.id), "Stopping…")) && (await queryClient.invalidateQueries({ queryKey: ["agent-tasks"] }))}>
+      {item.source === "task" && item.status === "running" ? (
+        <Button size="sm" variant="secondary" disabled={busy} onClick={async () => (await run(() => tasksApi.stop(item.id), "Stopping…")) && (await queryClient.invalidateQueries({ queryKey: ["activity"] }))}>
           Stop
         </Button>
       ) : null}
@@ -66,64 +97,47 @@ function TaskRow({ task }: { task: AgentTask }) {
   );
 }
 
-function TasksCard() {
-  const query = useQuery({
-    queryKey: ["agent-tasks"],
-    queryFn: () => tasksApi.list(50),
-    refetchInterval: (q) => (q.state.data?.some((task: AgentTask) => task.status === ("running" as TaskStatus)) ? 2000 : 8000),
-  });
-  return (
-    <Card title="Agent tasks" description="Every answer or scheduled run the agent worked on, newest first. A running task keeps going even if you close the chat; stop it here.">
-      <QueryState query={query}>
-        {query.data && query.data.length > 0 ? <ul className="divide-y divide-border">{query.data.map((task) => <TaskRow key={task.id} task={task} />)}</ul> : <EmptyState icon={ListChecks}>No tasks yet.</EmptyState>}
-      </QueryState>
-    </Card>
-  );
-}
-
-function SubagentRunRow({ run }: { run: SubagentRun }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <li className="py-3 first:pt-0">
-      <div className="flex flex-wrap items-center gap-2">
-        <Badge tone={TONE[run.status] ?? "neutral"}>{statusLabel(run.status)}</Badge>
-        <span className="font-medium">{run.profile_name ?? run.profile_id ?? "Subagent"}</span>
-        <span className="text-xs text-muted-foreground">
-          {new Date(run.created_at).toLocaleString()} · {duration(run.created_at, run.finished_at)}
-          {run.tokens ? ` · ${run.tokens.toLocaleString()} tokens` : ""}
-          {run.model ? ` · ${run.model}` : ""}
-        </span>
-      </div>
-      <p className="mt-1 line-clamp-2 whitespace-pre-wrap break-words text-sm">{run.instruction}</p>
-      {run.result_text || run.error ? (
-        <>
-          <Button size="sm" variant="plain" className="mt-1" onClick={() => setOpen(!open)} aria-expanded={open}>
-            {open ? "Hide result" : "Show result"}
-          </Button>
-          {open ? <p className={`mt-1 whitespace-pre-wrap break-words text-sm ${run.error ? "text-destructive-text" : "text-muted-foreground"}`}>{run.error ?? run.result_text}</p> : null}
-        </>
-      ) : null}
-      <p className="mt-1 break-words font-mono text-xs text-muted-foreground">{run.tools.join(", ") || "no tools"}</p>
-    </li>
-  );
-}
-
-function SubagentRunsCard() {
-  const query = useQuery({ queryKey: ["subagent-runs"], queryFn: () => historyApi.subagentRuns(), refetchInterval: 8000 });
-  return (
-    <Card title="Subagent history" description="Helpers the agent delegated work to, with what they were asked and what they returned.">
-      <QueryState query={query}>
-        {query.data && query.data.length > 0 ? <ul className="divide-y divide-border">{query.data.map((run) => <SubagentRunRow key={run.id} run={run} />)}</ul> : <EmptyState icon={Bot}>No subagent runs yet.</EmptyState>}
-      </QueryState>
-    </Card>
-  );
-}
-
 export function ActivityTab() {
+  const queryClient = useQueryClient();
+  const { busy, run } = useAction();
+  const [filter, setFilter] = useState<"all" | ActivityStatus>("all");
+  const query = useQuery({
+    queryKey: ["activity"],
+    queryFn: () => activityApi.list(100),
+    refetchInterval: (q) => (q.state.data?.items.some((item) => item.status === "running" || item.status === "waiting") ? 2000 : 8000),
+  });
+  const items = (query.data?.items ?? []).filter((item) => filter === "all" || item.status === filter);
+  const unread = (query.data?.items ?? []).filter((item) => item.unread && READABLE.has(item.source));
   return (
-    <div className="flex flex-col gap-4">
-      <TasksCard />
-      <SubagentRunsCard />
-    </div>
+    <Card title="Activity" description="Everything the agent is working on or finished, in one list: chat answers, scheduled runs, subagents, background tasks, and workflows. Anything waiting for you comes first.">
+      <div className="mb-3 flex flex-wrap items-center gap-2" role="group" aria-label="Filter activity">
+        {FILTERS.map((entry) => (
+          <Button key={entry.id} size="sm" variant="secondary" aria-pressed={filter === entry.id} className={filter === entry.id ? "ring-2 ring-[var(--color-accent)]" : undefined} onClick={() => setFilter(entry.id)}>
+            {entry.label}
+            {entry.id === "waiting" && query.data?.waiting_count ? ` (${query.data.waiting_count})` : ""}
+          </Button>
+        ))}
+        <Button
+          size="sm"
+          variant="secondary"
+          className="ml-auto"
+          disabled={busy || unread.length === 0}
+          onClick={async () => (await run(() => activityApi.markRead(unread.map((item) => ({ source: item.source, id: item.id }))), "Marking as read…")) && (await queryClient.invalidateQueries({ queryKey: ["activity"] }))}
+        >
+          Mark read
+        </Button>
+      </div>
+      <QueryState query={query}>
+        {items.length > 0 ? (
+          <ul className="divide-y divide-border">
+            {items.map((item) => (
+              <ActivityRow key={`${item.source}:${item.id}`} item={item} />
+            ))}
+          </ul>
+        ) : (
+          <EmptyState icon={ListChecks}>{filter === "all" ? "Nothing has run yet." : "Nothing here right now."}</EmptyState>
+        )}
+      </QueryState>
+    </Card>
   );
 }
