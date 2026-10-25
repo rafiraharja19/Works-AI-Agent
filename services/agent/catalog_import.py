@@ -1,0 +1,158 @@
+"""Impor massal skill dari repo git ke antrean katalog (15.9-e) dan persetujuannya oleh pemilik.
+
+Alur: ``scan_repo`` meng-clone dangkal repo ``https://``, menemukan setiap folder ber-``SKILL.md`` (maks 50), memvalidasinya (importer toleran 15.9-a, pemeriksaan kredensial),
+menilai skripnya (``static_scan``) dan mencatat satu baris ``catalog_items`` berstatus ``queued`` per skill, lengkap dengan SALINAN isi yang dinilai
+(``<data>/catalog-cache/<id>``). Tidak ada yang aktif. ``approve`` (hanya pengguna, lewat UI) memasang tepat salinan itu (hash dicocokkan dengan yang dinilai) lewat ``skills_store.stage`` +
+``approve`` dan menandai item ``approved`` (ini yang membuka jaringan sandbox bila skill mendeklarasikan host, lihat ``skill_sandbox``). Tanpa penilai Claude: gerbangnya adalah
+analisis statis, validasi, dan keputusan pemilik yang melihat risikonya. Kuota sendiri: ``MAX_IMPORTS_PER_DAY`` pemindaian repo per 24 jam dan ``MAX_QUEUED`` item antre.
+"""
+
+from __future__ import annotations
+
+import tempfile
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from typing import Any, Optional
+
+import skill_format
+import skills_store
+from store import audit, catalog, db
+
+MAX_SKILLS_PER_REPO = 50
+MAX_IMPORTS_PER_DAY = 10
+MAX_QUEUED = 200
+MAX_DEPTH = 5
+MAX_VIEW_CHARS = 20_000
+SKIP_DIRS = {"node_modules", "__pycache__", "venv", ".venv"}
+
+
+class CatalogError(ValueError):
+    """Operasi katalog ditolak (kuota, status, integritas)."""
+
+
+def cache_root() -> Path:
+    return db.data_dir() / "catalog-cache"
+
+
+def cache_dir(item_id: str) -> Path:
+    return cache_root() / item_id
+
+
+def _imports_today() -> int:
+    cutoff = (datetime.now(timezone.utc) - timedelta(hours=24)).strftime("%Y-%m-%dT%H:%M:%S.%f+00:00")
+    return sum(1 for row in audit.recent(500, "catalog_import") if row.get("decision") == "executed" and (row.get("created_at") or "") >= cutoff)
+
+
+def _skill_folders(base: Path) -> tuple[list[Path], bool]:
+    """Folder ber-SKILL.md di bawah ``base`` (urut, tanpa folder tersembunyi, node_modules, atau tautan) dan apakah daftarnya dipotong."""
+    found: list[Path] = []
+    for marker in sorted(base.rglob(skill_format.SKILL_FILE)):
+        relative = marker.relative_to(base).parts[:-1]
+        if marker.is_symlink() or len(relative) > MAX_DEPTH or any(part.startswith(".") or part in SKIP_DIRS for part in relative):
+            continue
+        found.append(marker.parent)
+    return found[:MAX_SKILLS_PER_REPO], len(found) > MAX_SKILLS_PER_REPO
+
+
+def summary(item: dict[str, Any]) -> dict[str, Any]:
+    """Bentuk ringkas item untuk daftar/UI (tanpa temuan baris per baris)."""
+    keys = ("id", "kind", "name", "source", "url", "subdir", "commit_sha", "license", "tree_hash", "risk", "categories", "runtimes", "env_names", "api_hosts", "has_scripts", "summary", "review_status", "image", "created_at", "updated_at")
+    return {key: item.get(key) for key in keys}
+
+
+def scan_repo(url: str, subdir: Optional[str] = None, runner: Any = None) -> dict[str, Any]:
+    """Clone, pindai, dan antrekan skill dari repo. Mengembalikan ``{repo, commit, queued, skipped, truncated}``; ``CatalogError``/``SkillError`` bila ditolak."""
+    if _imports_today() >= MAX_IMPORTS_PER_DAY:
+        raise CatalogError(f"At most {MAX_IMPORTS_PER_DAY} repository imports are allowed per 24 hours.")
+    if len(catalog.list_items(status="queued", limit=MAX_QUEUED + 1)) >= MAX_QUEUED:
+        raise CatalogError(f"The catalog already has {MAX_QUEUED} items waiting for review. Approve or reject some first.")
+    queued: list[dict[str, Any]] = []
+    skipped: list[dict[str, str]] = []
+    with tempfile.TemporaryDirectory(prefix="works-catalog-") as scratch:
+        scratch_path = Path(scratch)
+        base, commit = skills_store.clone_git(url, scratch_path, subdir, runner or skills_store._git_runner)
+        folders, truncated = _skill_folders(base)
+        for number, folder in enumerate(folders):
+            relative = folder.relative_to(base).as_posix()
+            where = "/".join(part for part in (subdir, "" if relative == "." else relative) if part) or "."
+            try:
+                name = skills_store._declared_name(folder)
+            except skills_store.SkillError as exc:
+                skipped.append({"path": where, "code": "name_invalid", "message": str(exc)})
+                continue
+            staging = scratch_path / "validate" / str(number) / name
+            skills_store._copy_tree(folder, staging)
+            report = skill_format.validate_skill_dir(staging)
+            if not report.ok:
+                skipped.append({"path": where, "code": (report.errors[0].split(":", 1)[0] if report.errors else "invalid"), "message": "; ".join(report.errors[:2])})
+                continue
+            item = catalog.record(
+                "skill", name, staging, source="git", url=url, subdir=where, commit_sha=commit, license=report.license, tree_hash=report.tree_hash, requested_tools=report.requested_tools
+            )
+            if item["review_status"] == "new":
+                catalog.set_review_status(item["id"], "queued")
+                item = catalog.get(item["id"]) or item
+            if item["review_status"] == "queued" and not cache_dir(item["id"]).exists():
+                skills_store._copy_tree(staging, cache_dir(item["id"]))
+            item["warnings"] = report.warnings
+            queued.append(item)
+    audit.record("catalog_import", "admin", "executed", summary=f"{len(queued)} diantrekan, {len(skipped)} dilewati", detail={"url": url, "commit": commit[:12], "queued": len(queued), "skipped": len(skipped)}, actor="user")
+    return {"repo": url, "commit": commit, "queued": [{**summary(item), "warnings": item.get("warnings", [])} for item in queued], "skipped": skipped, "truncated": truncated}
+
+
+def detail(item_id: str) -> Optional[dict[str, Any]]:
+    """Item + isi yang akan dipasang (SKILL.md terpotong dan daftar berkas dari salinan yang dinilai) + temuan skrip."""
+    item = catalog.get(item_id)
+    if item is None:
+        return None
+    folder = cache_dir(item_id)
+    content: Optional[str] = None
+    files: list[dict[str, Any]] = []
+    if folder.is_dir():
+        files = [{"path": p.relative_to(folder).as_posix(), "size": p.stat().st_size} for p in sorted(folder.rglob("*")) if p.is_file()][: skills_store.MAX_VIEW_FILES]
+        skill_file = folder / skill_format.SKILL_FILE
+        if skill_file.is_file():
+            content = skill_file.read_text(encoding="utf-8", errors="replace")[:MAX_VIEW_CHARS]
+    existing = skills_store.get(item["name"]) if item["kind"] == "skill" else None
+    return {**item, "content": content, "files": files, "installed_revision": existing["revision"] if existing else None}
+
+
+def approve(item_id: str) -> dict[str, Any]:
+    """Pasang tepat salinan yang dinilai dan tandai ``approved``. Hanya skill; hanya dari ``new``/``queued``."""
+    item = catalog.get(item_id)
+    if item is None:
+        raise CatalogError("There is no such catalog item.")
+    if item["kind"] != "skill":
+        raise CatalogError("Only skills can be installed from the catalog for now.")
+    if item["review_status"] not in ("new", "queued"):
+        raise CatalogError(f"This item is already {item['review_status']}.")
+    folder = cache_dir(item_id)
+    if not folder.is_dir():
+        raise CatalogError("The reviewed copy is gone. Import the repository again.")
+    if skill_format.tree_hash(folder) != item["tree_hash"]:
+        raise CatalogError("The reviewed copy changed after it was assessed; it was not installed.")
+    result = skills_store.stage(folder, source="git", origin=f"{item['url']}@{item['commit_sha']}" if item.get("commit_sha") else item.get("url"))
+    if not result["ok"]:
+        raise CatalogError("The skill did not pass validation: " + "; ".join((result.get("report") or {}).get("errors", [])[:2]))
+    if not result.get("unchanged"):
+        skills_store.approve(item["name"])
+    catalog.set_review_status(item_id, "approved")
+    skills_store._rmtree(folder)
+    audit.record(f"skill:{item['name']}", "admin", "approved", summary="setujui dari katalog", detail={"risk": item["risk"], "hash": item["tree_hash"][:16]}, actor="user")
+    return catalog.get(item_id) or item
+
+
+def reject(item_id: str) -> dict[str, Any]:
+    item = catalog.get(item_id)
+    if item is None:
+        raise CatalogError("There is no such catalog item.")
+    if item["review_status"] == "approved":
+        raise CatalogError("An approved item is removed by deleting the skill.")
+    catalog.set_review_status(item_id, "rejected")
+    skills_store._rmtree(cache_dir(item_id))
+    return catalog.get(item_id) or item
+
+
+def remove(item_id: str) -> bool:
+    skills_store._rmtree(cache_dir(item_id))
+    return catalog.delete(item_id)

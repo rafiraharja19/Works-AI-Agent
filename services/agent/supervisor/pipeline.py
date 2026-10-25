@@ -28,7 +28,7 @@ BUILTIN_TOOL_NAMES = frozenset(
     {
         "read_file", "write_file", "edit", "apply_patch", "list_dir", "search_files", "run_shell", "process_manage", "read_shell_output", "view_image", "web_extract", "text_to_speech",
         "memory_search", "memory_save", "session_search", "about_me_update",
-        "use_skill", "propose_skill", "create_skill", "update_skill", "delete_skill", "skill_requests", "report_skill_outcome", "run_skill_script",
+        "use_skill", "find_skill", "propose_skill", "create_skill", "update_skill", "delete_skill", "skill_requests", "report_skill_outcome", "run_skill_script",
         "create_tool", "update_tool", "delete_tool", "list_tools", "run_tool",
         "delegate", "todo", "schedule_manage", "send_message", "ask_user_question", "web_search", "calculate", "open_file", "define_calculation",
         "list_personal_reminders", "get_personal_reminder", "create_personal_reminder", "update_personal_reminder", "complete_personal_reminder", "delete_personal_reminder",

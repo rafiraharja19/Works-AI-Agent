@@ -56,6 +56,7 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 | `mcp_pin.py` | Pin server MCP (15.9-d), murni: `pin_problem` (npx/uvx wajib versi persis), `canonical_command`, `tools_hash` (SHA-256 `name`+`description`+`inputSchema` terurut) | [tools-and-permissions.md](tools-and-permissions.md) |
 | `mcp_manager.py` | Klien MCP (stdio + Streamable HTTP) lewat SDK `mcp`: hanya server `approved`, env minimal, tool `<server>__<tool>`, loop event di thread sendiri, dispatcher | [tools-and-permissions.md](tools-and-permissions.md) |
 | `routers/admin.py` | Folder yang diizinkan, log audit, dan persetujuan pemasangan server MCP | [api-endpoints.md](api-endpoints.md) |
+| `catalog_import.py` | Impor massal skill dari repo git (15.9-e): clone dangkal, validasi, `static_scan`, antrean `catalog_items` + salinan yang dinilai (`catalog-cache`), `approve` memasang tepat salinan itu; kuota 10 impor/24 jam, 50 skill/repo, 200 antre | [skills.md](skills.md) |
 | `skill_sandbox.py` | Tool `run_skill_script` (15.9-d): skrip `scripts/` skill berjalan di `DockerExecutor` (salinan folder read-only, citra daftar putih, jaringan mati kecuali item katalog disetujui untuk isi yang sama), keluaran tidak tepercaya | [skills.md](skills.md) |
 | `static_scan.py` | Analisis statis skrip item katalog (15.9-b), murni: kategori temuan (exec, network, install, destructive, pipe_to_shell, obfuscated, ...), `risk` low/medium/high turunan dari kode, runtime, nama env, host API, `describe()` untuk kartu | [skills.md](skills.md) |
 | `store/catalog.py` | Manifes sidecar item katalog (`catalog_items`, 15.9-b): sumber, SHA, lisensi, hash isi, risiko dari `static_scan`, status tinjauan; isi yang berubah = baris baru berstatus `new` | [skills.md](skills.md) |
@@ -105,6 +106,7 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 | `tool_runtime.py` | Tool agent `list_tools`/`run_tool`: menjalankan fungsi tool aktif per panggilan di kontainer Docker tanpa jaringan, setelah hash salinan tersimpan dicocokkan dengan registry (tanpa mengimpor `supervisor`) | [self-improvement.md](../../../docs/design/self-improvement.md) |
 | `tool_net.py` | Jaringan per panggilan untuk tool aktif: jaringan internal + proxy allowlist yang hanya meneruskan domain manifest (`host:443`), dibuang setelah panggilan (tanpa mengimpor `supervisor`) | [self-improvement.md](../../../docs/design/self-improvement.md) |
 | `capabilities.py` | Kemampuan dinamis per giliran (tool lokal/memori/skill/MCP + blok skill), dikumpulkan di thread | [skills.md](skills.md) |
+| `routers/catalog.py` | `/api/catalog*` (impor repo, tinjau, setujui/tolak, citra sandbox) | [api-endpoints.md](api-endpoints.md) |
 | `routers/skills.py` | `/api/skills*`, `/api/skill-proposals*` | [api-endpoints.md](api-endpoints.md) |
 | `routers/plugins.py` | `/api/plugins*`: ajukan, setujui, tolak, lepas | [plugins.md](plugins.md) |
 | `routers/supervisor.py` | `/api/supervisor*`: status penilai/batas/registry dan tarik versi (hanya pemilik) | [self-improvement.md](../../../docs/design/self-improvement.md) |

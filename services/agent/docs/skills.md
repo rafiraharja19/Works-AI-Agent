@@ -43,6 +43,18 @@ yang terjangkau lewat proxy allowlist; isi yang berubah tidak mewarisi persetuju
 berubah di luar persetujuan ditolak. Keluaran ditandai data tidak tepercaya dan setiap panggilan masuk audit (tanpa argumen). Tanpa Docker: `sandbox_unavailable` dengan petunjuk.
 Skrip yang butuh berkas pengguna tetap lewat `run_shell` (kartu persetujuan); env/rahasia belum diteruskan ke sandbox.
 
+## Katalog, impor massal, dan `find_skill` (15.9-e)
+* **Impor repo** (`catalog_import.py`, `POST /api/catalog/import`): clone dangkal `https://` (tanpa hook), semua folder ber-`SKILL.md` (maks 50, kedalaman ≤ 5, tanpa folder tersembunyi/`node_modules`) divalidasi
+  (importer toleran 15.9-a, pemeriksaan kredensial), skripnya dinilai `static_scan`, lalu masing-masing menjadi baris `catalog_items` berstatus `queued` bersama SALINAN isi yang dinilai
+  (`<data>/catalog-cache/<id>`). Yang tidak valid dilewati dengan alasan (`name_invalid`, `credential_found`, ...) dan tidak masuk antrean. Tidak ada yang aktif.
+  Kuota sendiri (tanpa penilai Claude): 10 impor per 24 jam, 200 item antre.
+* **Persetujuan** (layar Knowledge > Catalog): pemilik melihat risiko, ringkasan skrip, host, env, isi `SKILL.md`, dan revisi terpasang yang akan digantikan, lalu **Approve** memasang tepat salinan yang dinilai
+  (hash dicocokkan; salinan berubah = ditolak) lewat `stage` + `approve`, dan menandai item `approved`. Hanya item yang disetujui untuk isi yang sama yang bisa membuka jaringan sandbox (15.9-d). Reject menghapus salinan.
+  Hanya skill yang bisa dipasang dari katalog untuk saat ini; server MCP dan plugin tetap lewat jalurnya.
+* **`find_skill(query, limit)`**: prompt hanya memuat 40 skill teratas; bila lebih banyak, prompt menyebut jumlah yang tidak tercantum dan model memanggil `find_skill` (kata + kemiripan makna, `skills_store.search`)
+  untuk mencari di SEMUA skill yang boleh ditawarkan (bukan `disable-model-invocation`, aktif, tidak berubah). Hanya membaca; tidak memasang apa pun.
+* **Prasyarat runtime:** skrip Python/Bash di sandbox memakai citra `python:3.12-slim` dan Node `node:22-slim` (butuh Docker Desktop). Server MCP yang dijalankan lewat `npx` butuh Node.js dan `uvx` butuh `uv` terpasang di komputer (Works tidak membundelnya); keduanya wajib menyebut versi persis.
+
 ## Alur persetujuan
 1. **Masuk antrean:** `POST /api/skills/install` (folder, zip, atau git `https://`), atau agent lewat tool `propose_skill` (maks 3 per tugas). Tidak ada yang langsung aktif.
 2. **Tinjau:** respons/antrean memuat laporan validasi, permintaan tool, peringatan, dan untuk pembaruan **diff** terhadap versi aktif.

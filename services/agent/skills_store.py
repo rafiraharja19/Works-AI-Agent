@@ -487,21 +487,43 @@ def prompt_block(user_message: str = "", embedder: Optional[Callable[[list[str]]
     Bila skill melebihi batas daftar, yang masuk dipilih menurut relevansi: kecocokan kata, ditambah kemiripan makna (embedding)
     bila `embedder` diberikan dan berhasil. Gagal embedding = hanya kecocokan kata.
     """
-    rows = [r for r in list_skills() if r["enabled"] and not r["tampered"] and not r.get("disable_model_invocation")]
+    rows = model_visible_skills()
     if not rows:
         return ""
-    words = set(re.findall(r"\w+", (user_message or "").lower()))
+    hidden = 0
     if len(rows) > MAX_LISTED_SKILLS:
-        semantic = _semantic_scores(rows, user_message, embedder) if embedder is not None else None
-
-        def relevance(row: dict[str, Any]) -> float:
-            overlap = len(words & set(re.findall(r"\w+", (row["name"] + " " + row["description"]).lower())))
-            return overlap * 0.1 + (semantic[row["name"]] if semantic else 0.0)
-
-        rows.sort(key=lambda r: (-relevance(r), r["name"]))
-        rows = rows[:MAX_LISTED_SKILLS]
+        ranked = rank(rows, user_message, embedder)
+        hidden = len(ranked) - MAX_LISTED_SKILLS
+        rows = [row for _, row in ranked[:MAX_LISTED_SKILLS]]
     lines = [f"- {r['name']}: {r['description'][:240]}" for r in rows]
+    more = f"\n(Ada {hidden} skill lain yang tidak tercantum; cari yang cocok dengan tool find_skill(query).)" if hidden > 0 else ""
     return (
         "SKILL TERSEDIA (prosedur yang sudah disetujui pengguna). Bila tugas cocok dengan salah satunya, panggil tool use_skill(name) untuk "
-        "memuat instruksinya sebelum bekerja. Skill tidak menambah izin; tindakan berisiko tetap meminta persetujuan.\n" + "\n".join(lines)
+        "memuat instruksinya sebelum bekerja. Skill tidak menambah izin; tindakan berisiko tetap meminta persetujuan.\n" + "\n".join(lines) + more
     )
+
+
+def model_visible_skills() -> list[dict[str, Any]]:
+    """Skill yang boleh ditawarkan ke model: aktif, tidak berubah di luar persetujuan, dan tidak ``disable-model-invocation``."""
+    return [r for r in list_skills() if r["enabled"] and not r["tampered"] and not r.get("disable_model_invocation")]
+
+
+def rank(rows: list[dict[str, Any]], message: str, embedder: Optional[Callable[[list[str]], list[list[float]]]] = None) -> list[tuple[float, dict[str, Any]]]:
+    """``[(skor, baris)]`` terurut menurun: kecocokan kata (0,1 per kata) ditambah kemiripan makna (cosine) bila ``embedder`` berhasil."""
+    words = set(re.findall(r"\w+", (message or "").lower()))
+    semantic = _semantic_scores(rows, message, embedder) if embedder is not None else None
+
+    def relevance(row: dict[str, Any]) -> float:
+        overlap = len(words & set(re.findall(r"\w+", (row["name"] + " " + row["description"]).lower())))
+        return overlap * 0.1 + (semantic[row["name"]] if semantic else 0.0)
+
+    return sorted(((relevance(row), row) for row in rows), key=lambda pair: (-pair[0], pair[1]["name"]))
+
+
+def search(query: str, limit: int = 5, embedder: Optional[Callable[[list[str]], list[list[float]]]] = None) -> list[dict[str, Any]]:
+    """Cari di SEMUA skill yang boleh ditawarkan ke model (bukan hanya 40 teratas di prompt). Hanya yang punya sinyal (kata atau makna yang cocok)."""
+    rows = model_visible_skills()
+    if not rows or not (query or "").strip():
+        return []
+    ranked = [(score, row) for score, row in rank(rows, query, embedder) if score > 0]
+    return [{"name": row["name"], "description": row["description"][:240], "score": round(score, 3), "revision": row["revision"]} for score, row in ranked[: max(1, min(int(limit), 10))]]

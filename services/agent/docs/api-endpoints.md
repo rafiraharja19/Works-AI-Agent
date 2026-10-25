@@ -168,6 +168,13 @@ Semua endpoint di bawah memakai `Authorization: Bearer <WORKS_API_TOKEN>` (token
 | `POST /api/memories` | Bearer | Tambah memori manual (`content`, `kind`, `importance`; sumber `user`) | 400, 401, 422 |
 | `PATCH /api/memories/{memory_id}` | Bearer | Ubah isi/jenis/penting satu memori (hash, vektor, dan indeks teks dihitung ulang; isi sama dengan memori lain = 409) | 400, 401, 404, 409, 422 |
 | `DELETE /api/memories/{memory_id}` | Bearer | Hapus total satu memori (baris, indeks teks, vektor) | 401, 404 |
+| `GET /api/catalog` | Bearer | Item katalog (`?status=new\|queued\|approved\|rejected`, `?kind=`, `?limit=`): sumber, SHA, lisensi, risiko dari kode, runtime, env, host API, ringkasan, status tinjauan | 401, 422 |
+| `POST /api/catalog/import` | Bearer | Clone dangkal repo `https://` (`url`, `subdir` opsional), nilai tiap skill (maks 50) lalu antrekan berstatus `queued`; tidak ada yang aktif; maks 10 impor per 24 jam dan 200 item antre | 400, 401, 422, 429 |
+| `GET /api/catalog/{item_id}` | Bearer | Item + isi yang akan dipasang (`SKILL.md`, berkas), temuan analisis skrip, dan revisi terpasang yang akan digantikan | 401, 404 |
+| `POST /api/catalog/{item_id}/approve` | Bearer | Pasang tepat salinan yang dinilai (hash dicocokkan) dan tandai `approved` (membuka jaringan sandbox untuk host yang dideklarasikan); hanya skill | 401, 404, 409 |
+| `POST /api/catalog/{item_id}/reject` | Bearer | Tolak (salinan dihapus); item yang sudah disetujui tidak bisa | 401, 404, 409 |
+| `PUT /api/catalog/{item_id}/image` | Bearer | Pilih citra sandbox (`python:3.12-slim`/`node:22-slim`) atau kosongkan | 400, 401, 404, 422 |
+| `DELETE /api/catalog/{item_id}` | Bearer | Hapus item dan salinannya | 401, 404 |
 | `GET /api/skills` | Bearer | Daftar skill aktif (hash, revisi, penghitung pakai/sukses/gagal) | 401 |
 | `GET /api/skill-proposals/{name}` | Bearer | Usulan beserta isi yang akan dipasang: `SKILL.md` (maks 20.000 karakter), daftar berkas, `diff` untuk pembaruan, peringatan; untuk ditinjau sebelum menyetujui | 401, 404 |
 | `GET /api/skills/{name}` | Bearer | Detail skill + instruksi (tidak dihitung sebagai pemakaian) + riwayat versi | 401, 404 |

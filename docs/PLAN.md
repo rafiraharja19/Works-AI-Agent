@@ -783,7 +783,7 @@ Computer use, wake word + talk mode, workspace/worktree, kanban multi-agent, pan
 | 15.5 | a b c d e f g h ☑ (live C12-19, C13-13, C3-04, C13-14..C13-18 belum) | ☑ (PR #44 merged 2026-10-25) |
 | 15.6 | a b c ☑ (live C11-04..C11-06 belum) | ☑ (PR #45 merged 2026-10-25) |
 | 15.13 | a b c d ☑ | ☑ (PR #46 merged 2026-10-25) |
-| 15.9 | a–e *(setelah 15.13; urutan a, d-MCP, b, c, d-Docker, e)* | ☐ |
+| 15.9 | a b c d(MCP+Docker) e ☑ (live C13-19..C13-28 belum; audit sub-fase, PR, dan merge belum) | ☐ |
 | 15.10 | d, c, a, b-bayangan *(setelah 15.9; e dibatalkan)* | ☐ |
 | 15.11 | a–f *(setelah 15.10)* | ☐ |
 | 15.12 | 0, a–h *(setelah 15.11; BERHENTI tinjauan keamanan)* | ☐ |

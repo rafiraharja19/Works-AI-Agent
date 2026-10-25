@@ -131,8 +131,24 @@ RUN_SKILL_SCRIPT = FunctionDeclaration(
     },
 )
 
-SKILL_TOOL = Tool(function_declarations=[USE_SKILL, PROPOSE_SKILL, CREATE_SKILL, UPDATE_SKILL, DELETE_SKILL, SKILL_REQUESTS, REPORT_SKILL_OUTCOME, RUN_SKILL_SCRIPT, *tool_authoring.DECLARATIONS, *tool_runtime.DECLARATIONS])
-SKILL_TOOL_NAMES = {"use_skill", "propose_skill", "create_skill", "update_skill", "delete_skill", "skill_requests", "report_skill_outcome", "run_skill_script"} | tool_authoring.NAMES | tool_runtime.NAMES
+FIND_SKILL = FunctionDeclaration(
+    name="find_skill",
+    description=(
+        "Cari skill terpasang yang cocok dengan sebuah tugas, di SEMUA skill (daftar SKILL TERSEDIA hanya memuat sebagian bila skill banyak). Mengembalikan nama dan "
+        "deskripsi singkat; pakai use_skill(name) untuk memuat instruksinya. Hanya membaca; tidak memasang atau mengaktifkan apa pun."
+    ),
+    parameters={
+        "type": "OBJECT",
+        "properties": {
+            "query": {"type": "STRING", "description": "Tugas atau kata kunci yang dicari."},
+            "limit": {"type": "INTEGER", "description": "Jumlah hasil (1-10, bawaan 5)."},
+        },
+        "required": ["query"],
+    },
+)
+
+SKILL_TOOL = Tool(function_declarations=[USE_SKILL, FIND_SKILL, PROPOSE_SKILL, CREATE_SKILL, UPDATE_SKILL, DELETE_SKILL, SKILL_REQUESTS, REPORT_SKILL_OUTCOME, RUN_SKILL_SCRIPT, *tool_authoring.DECLARATIONS, *tool_runtime.DECLARATIONS])
+SKILL_TOOL_NAMES = {"use_skill", "find_skill", "propose_skill", "create_skill", "update_skill", "delete_skill", "skill_requests", "report_skill_outcome", "run_skill_script"} | tool_authoring.NAMES | tool_runtime.NAMES
 SIMILARITY_THRESHOLD = 0.5
 
 
@@ -169,6 +185,19 @@ def dispatch_skill_tool_call(name: str, args: dict[str, Any]) -> tuple[dict[str,
                 if scripts:
                     result = {**result, "sandbox_scripts": scripts}
             return {**result, "approved_by_user": True}, None
+        if name == "find_skill":
+            query = str(args.get("query") or "").strip()
+            if not query:
+                return _error("invalid_arguments", "query is required."), None
+            try:
+                limit = int(args.get("limit") or 5)
+            except (TypeError, ValueError):
+                limit = 5
+            import agent_memory  # embedding yang sama dengan prompt skill; lambat dimuat agar tidak melingkar
+
+            found = skills_store.search(query, limit, embedder=agent_memory._default_embedder)
+            _audit("find_skill", "read", "allowed", query[:80])
+            return {"skills": found, "hint": "Use use_skill(name) to load one. Nothing was installed or enabled."}, None
         if name == "run_skill_script":
             return skill_sandbox.run_script(str(args.get("name") or ""), str(args.get("script") or ""), args.get("args")), None
         if name == "report_skill_outcome":
