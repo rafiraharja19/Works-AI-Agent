@@ -39,6 +39,11 @@ class FindSecretsTests(unittest.TestCase):
         self.assertEqual(len(secret_patterns.find_secrets('api_key = "sk_live_4eC39HqLyjWDarjtT1zdp7dc"', allow_placeholders=True)), 1)
         self.assertEqual(len(secret_patterns.find_secrets("ghp_" + "a" * 36, allow_placeholders=True)), 1)
 
+    def test_unquoted_yaml_values_are_found_for_skill_import_only(self):
+        self.assertEqual(len(secret_patterns.find_secrets("password: hunter2hunter2abcd", allow_placeholders=True)), 1)
+        self.assertEqual(secret_patterns.find_secrets("password: hunter2hunter2abcd"), [])  # gerbang supervisor tidak berubah
+        self.assertEqual(secret_patterns.find_secrets("token: required_for_authentication", allow_placeholders=True), [])
+
     def test_detection_does_not_depend_on_the_redaction_switch(self):
         with mock.patch.dict(os.environ, {"AI_SECRET_REDACTION_ENABLED": "false"}):
             self.assertEqual(len(secret_patterns.find_secrets("ghp_" + "a" * 36)), 1)

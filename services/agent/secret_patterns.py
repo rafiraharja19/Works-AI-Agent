@@ -25,6 +25,12 @@ SECRET_PATTERNS = (
     ("nilai rahasia literal", re.compile(r"(?i)\b(api[_-]?key|secret|token|passwd|password)\b\s*[:=]\s*[\"'](?P<value>[^\"'\s]{12,})[\"']")),
 )
 
+# Hanya untuk impor skill (``allow_placeholders=True``): bentuk YAML/env tanpa kutip yang dulu ditangkap penyensor prompt. Nilai harus
+# memuat huruf DAN angka agar kalimat biasa ("token: required_for_authentication") tidak terkena. Gerbang supervisor tidak memakainya.
+LOOSE_PATTERNS = (
+    ("nilai rahasia tanpa kutip", re.compile(r"(?i)\b(api[_-]?key|secret|token|passwd|password)\b\s*[:=]\s*(?P<value>[A-Za-z0-9_\-./+=]{16,})\s*$")),
+)
+
 _PLACEHOLDER_MARKERS = ("your", "example", "changeme", "placeholder", "dummy", "redacted", "insert", "replace", "sample", "<", ">", "${", "{{", "xxxx", "****", "....")
 
 
@@ -36,17 +42,24 @@ def is_placeholder(value: str) -> bool:
     return len(set(lowered)) <= 2
 
 
+def _mixed(value: str) -> bool:
+    return any(char.isdigit() for char in value) and any(char.isalpha() for char in value)
+
+
 def find_secrets(text: str, *, allow_placeholders: bool = False) -> list[tuple[int, str]]:
     """``[(nomor baris, label)]`` untuk nilai berbentuk rahasia. Tidak pernah mengembalikan nilainya. Tidak bergantung pada
     ``AI_SECRET_REDACTION_ENABLED`` (itu penyensor prompt, bukan detektor)."""
+    patterns = SECRET_PATTERNS + (LOOSE_PATTERNS if allow_placeholders else ())
     findings: list[tuple[int, str]] = []
     for number, line in enumerate(text.splitlines(), start=1):
-        for label, pattern in SECRET_PATTERNS:
+        for label, pattern in patterns:
             match = pattern.search(line)
             if match is None:
                 continue
-            if allow_placeholders and "value" in pattern.groupindex and is_placeholder(match.group("value")):
-                continue
+            if allow_placeholders and "value" in pattern.groupindex:
+                value = match.group("value")
+                if is_placeholder(value) or (label == LOOSE_PATTERNS[0][0] and not _mixed(value)):
+                    continue
             findings.append((number, label))
             break
     return findings

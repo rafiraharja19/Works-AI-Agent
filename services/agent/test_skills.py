@@ -109,6 +109,17 @@ class ValidatorTests(TmpCase):
         (self.src / "kosong").mkdir()
         self.assertFalse(sf.validate_skill_dir(self.src / "kosong").ok)
 
+    def test_credential_check_accepts_env_reads_and_placeholders_but_not_real_keys(self):
+        ok_files = {
+            "scripts/run.py": 'token = os.environ.get("API_TOKEN")\nsubprocess.run(["tool", "--token=${API_TOKEN}"])\n',
+            "README.md": 'Set `api_key: "your-api-key-here"` and `password: <your-password>`.\n',
+        }
+        self.assertTrue(self.report(name="d1", files=ok_files).ok)
+        real = {"scripts/run.sh": "KEY=AIzaSyA1234567890abcdefghijklmnopqrstuv\n"}
+        with mock.patch.dict(os.environ, {"AI_SECRET_REDACTION_ENABLED": "false"}):  # detektor tidak boleh ikut mati
+            self.assertFalse(self.report(name="d2", files=real).ok)
+            self.assertFalse(self.report(name="d3", files={"cfg.yml": "password: hunter2hunter2abcd\n"}).ok)
+
     def test_secrets_and_limits_and_odd_filenames(self):
         leaky = self.report(name="c1", files={"scripts/run.sh": "KEY=AIzaSyA1234567890abcdefghijklmnopqrstuv\n"})
         self.assertFalse(leaky.ok)
