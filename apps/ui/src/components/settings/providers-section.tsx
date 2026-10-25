@@ -342,7 +342,7 @@ const ROLE_HINTS: Record<string, string> = {
   subagent: "Subagents",
 };
 
-function RoleEditor({ role, models, registered, entries }: { role: string; models: string[]; registered: string[]; entries: ModelEntry[] }) {
+function RoleEditor({ role, models, registered, entries }: { role: string; models: string[]; registered: string[]; entries: ModelEntry[] | null }) {
   const queryClient = useQueryClient();
   const { busy, run } = useAction();
   const [draft, setDraft] = useState(models);
@@ -368,7 +368,7 @@ function RoleEditor({ role, models, registered, entries }: { role: string; model
           <li key={model} className="flex items-center gap-1 rounded-md bg-secondary/60 px-2 py-1 text-sm">
             <span className="w-5 text-xs text-muted-foreground">{index === 0 ? "1st" : `${index + 1}`}</span>
             <span className="min-w-0 flex-1 break-all">{model}</span>
-            <Badge tone={COST_TEXT[costOf(model, entries)].tone}>{COST_TEXT[costOf(model, entries)].label}</Badge>
+            {entries ? <Badge tone={COST_TEXT[costOf(model, entries)].tone}>{COST_TEXT[costOf(model, entries)].label}</Badge> : null}
             <Button type="button" size="icon" variant="plain" aria-label={`Move ${model} up`} disabled={index === 0} onClick={() => move(index, -1)}>
               <ArrowUp />
             </Button>
@@ -402,7 +402,7 @@ function RoleEditor({ role, models, registered, entries }: { role: string; model
         >
           Add
         </Button>
-        <Button type="button" variant="secondary" disabled={draft.length < 2 || orderByCost(draft, entries).join("|") === draft.join("|")} title="Cheapest first. Nothing changes until you save." onClick={() => setDraft((current) => orderByCost(current, entries))}>
+        <Button type="button" variant="secondary" disabled={!entries || draft.length < 2 || orderByCost(draft, entries).join("|") === draft.join("|")} title="Cheapest first. Nothing changes until you save." onClick={() => entries && setDraft((current) => orderByCost(current, entries))}>
           Order by cost
         </Button>
         <Button
@@ -433,7 +433,7 @@ function RolesCard() {
       <QueryState query={query}>
         <ul className="divide-y divide-border">
           {names.map((role) => (
-            <RoleEditor key={`${role}:${(roles[role] ?? []).join("|")}`} role={role} models={roles[role] ?? []} registered={registered} entries={models.data ?? []} />
+            <RoleEditor key={`${role}:${(roles[role] ?? []).join("|")}`} role={role} models={roles[role] ?? []} registered={registered} entries={models.data ?? null} />
           ))}
         </ul>
       </QueryState>

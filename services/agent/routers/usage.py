@@ -11,7 +11,7 @@ from pydantic import BaseModel, ConfigDict
 import learning_quota
 import provider_router
 import tool_compression
-from store import db
+from store import audit, db
 
 router = APIRouter()
 
@@ -72,4 +72,5 @@ async def put_compression(body: CompressionMode) -> dict:
         mode = await asyncio.to_thread(tool_compression.set_mode, body.mode)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from None
+    await asyncio.to_thread(audit.record, "tool_compression", "admin", "approved", summary=f"mode kompresi hasil tool: {mode}", detail={"mode": mode}, actor="user")
     return {"mode": mode}

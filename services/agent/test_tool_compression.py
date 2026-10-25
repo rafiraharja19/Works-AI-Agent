@@ -14,7 +14,7 @@ import provider_router
 import tool_compress
 import tool_compression as tcn
 from routers import usage as usage_router
-from store import db
+from store import audit, db
 
 NOISY = "\n".join(["retrying connection to the database server"] * 120)  # ~5 KB, sangat berulang
 
@@ -169,6 +169,8 @@ class RouteTests(Case):
             run(usage_router.put_compression(usage_router.CompressionMode(mode="on")))
         self.assertEqual(caught.exception.status_code, 400)
         self.assertEqual(run(usage_router.put_compression(usage_router.CompressionMode(mode="shadow"))), {"mode": "shadow"})
+        entry = audit.recent(1, "tool_compression")[0]  # perubahan pengaturan tercatat
+        self.assertEqual((entry["decision"], entry["actor"]), ("approved", "user"))
         self.assertEqual(run(usage_router.get_compression(days=7))["mode"], "shadow")
 
     def test_the_usage_snapshot_carries_the_compression_numbers_and_per_model_saved_tokens(self):

@@ -150,7 +150,7 @@ def compress_text_detail(text: str) -> tuple[str, str, int]:
         except Exception:  # noqa: BLE001
             current = text
     kind = detect_kind(current)
-    if kind in ("text", "listing") and current != text:  # ada kode terminal yang dibuang: laporkan sebagai terminal
+    if kind in ("text", "listing") and "\x1b" in text:  # kode ESC dibuang: laporkan sebagai terminal (CRLF biasa tetap jenis aslinya)
         kind = "terminal"
     capped = 0
     for step in _PIPELINE[kind]:

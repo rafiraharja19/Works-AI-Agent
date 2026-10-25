@@ -72,6 +72,14 @@ describe("Cost labels and Order by cost (15.10-c)", () => {
     await waitFor(() => expect(calls.find((call) => call.key === "PUT /api/roles/agent_step")?.body).toMatchObject({ models: ["local", "small", "big"] }));
   });
 
+  it("shows no cost labels and keeps Order by cost off until the model list has loaded", async () => {
+    stubBackend({ "GET /api/providers": { providers: [] }, "GET /api/roles": { roles: { agent_step: ["big", "small"] } } }); // GET /api/models -> 404
+    renderWithApp(<ProvidersSection />);
+    const role = (await screen.findByText("agent_step")).closest("li") as HTMLElement;
+    expect(within(role).queryByText("Built-in default")).toBeNull();
+    expect((within(role).getByRole("button", { name: "Order by cost" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
   it("is disabled for a role with fewer than two models", async () => {
     stub(["big"]);
     renderWithApp(<ProvidersSection />);

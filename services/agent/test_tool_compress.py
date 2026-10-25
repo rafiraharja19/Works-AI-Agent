@@ -8,6 +8,7 @@ from unittest import mock
 
 import tool_compress as tc
 
+bs = chr(92)
 ANSI = "\x1b[31m"
 RESET = "\x1b[0m"
 WORDS = ["alpha", "beta", "gamma", "delta", "error", "warn", "ok", "/usr/lib/x.so", "src/app/main.py", "12345", "done", "retrying"]
@@ -122,6 +123,11 @@ class FilterTests(unittest.TestCase):
         result, stats = tc.compress_result("list_dir", {"content": long_list, "log": lossless_text})
         self.assertEqual(stats["saved_chars"], (len(long_list) - len(result["content"])) + (len(lossless_text) - len(result["log"])))
         self.assertEqual(stats["capped_chars"], len(long_list) - len(result["content"]))
+
+    def test_crlf_output_keeps_its_own_kind_and_only_escape_codes_make_it_terminal(self):
+        listing = (bs + "r" + bs + "n").join(f"packages/pkg-{n:04d}/src/index.ts" for n in range(60))
+        self.assertNotEqual(tc.compress_text_detail(listing)[1], "terminal")
+        self.assertEqual(tc.compress_text_detail(big([ANSI + "x" + RESET] * 80))[1], "terminal")
 
     def test_a_failing_filter_is_skipped_not_fatal(self):
         text = big([f"{ANSI}x{RESET}"] * 80)
