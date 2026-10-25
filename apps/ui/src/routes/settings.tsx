@@ -1,6 +1,6 @@
 import type { ComponentType } from "react";
 import { Link, createFileRoute } from "@tanstack/react-router";
-import { Activity, BarChart3, Database, FolderLock, KeyRound, Monitor, Palette, Puzzle, ShieldCheck, Smartphone, Users, type LucideIcon } from "lucide-react";
+import { Activity, BarChart3, Database, FolderLock, KeyRound, Monitor, Palette, Puzzle, ShieldCheck, Smartphone, User, Users, type LucideIcon } from "lucide-react";
 import { AppToolbar } from "@/components/app-toolbar";
 import { AppearanceSection } from "@/components/settings/appearance-section";
 import { ApprovalsSection } from "@/components/settings/approvals-section";
@@ -14,6 +14,7 @@ import { ProvidersSection } from "@/components/settings/providers-section";
 import { RemoteSection } from "@/components/settings/remote-section";
 import { SubagentsSection } from "@/components/settings/subagents-section";
 import { UsageSection } from "@/components/settings/usage-section";
+import { PersonalSection } from "@/components/settings/personal-section";
 import { cn } from "@/lib/utils";
 
 function ModelsAndKeys() {
@@ -36,6 +37,7 @@ const PANES = [
   { id: "appearance", label: "Appearance", icon: Palette, component: AppearanceSection },
   { id: "models", label: "Models & keys", icon: KeyRound, component: ModelsAndKeys },
   { id: "usage", label: "Usage", icon: BarChart3, component: UsageSection },
+  { id: "personal", label: "Personal", icon: User, component: PersonalSection },
   { id: "approvals", label: "Approvals & safety", icon: ShieldCheck, component: ApprovalsSection },
   { id: "access", label: "Access", icon: FolderLock, component: AccessSection },
   { id: "subagents", label: "Subagents", icon: Users, component: SubagentsSection },

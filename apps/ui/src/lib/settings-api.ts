@@ -320,3 +320,16 @@ export const curatorApi = {
   approveMerge: (id: number) => apiJson(`/api/curator/merges/${id}/approve`, { method: "POST" }),
   rejectMerge: (id: number) => apiJson(`/api/curator/merges/${id}/reject`, { method: "POST" }),
 };
+
+// --- dokumen pribadi (15.4-e) -------------------------------------------------------------------------------------------------
+
+export type PersonalKey = "about_me" | "persona";
+export type PersonalDocument = { key: PersonalKey; content: string; updated_at: string | null; updated_by: "user" | "agent" | null; limit: number };
+export type PersonalVersion = { id: number; content: string; changed_by: "user" | "agent"; changed_at: string; diff: Array<{ op: "add" | "remove"; text: string }> };
+
+export const personalApi = {
+  get: () => apiJson<Record<PersonalKey, PersonalDocument>>("/api/personal"),
+  save: (key: PersonalKey, content: string) => apiJson<PersonalDocument>(`/api/personal/${key}`, { method: "PUT", json: { content } }),
+  history: async (key: PersonalKey) => (await apiJson<{ versions: PersonalVersion[] }>(`/api/personal/${key}/history`)).versions,
+  revert: (key: PersonalKey, versionId: number) => apiJson<PersonalDocument>(`/api/personal/${key}/revert`, { method: "POST", json: { version_id: versionId } }),
+};

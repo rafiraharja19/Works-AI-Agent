@@ -587,6 +587,16 @@ Pane yang belum punya isi **tidak dibuat** sebelum sub-fasenya; peta ini hanya m
 | 15.4-f | `AGENTS.md`/`CLAUDE.md` dari folder diizinkan, dipindai `gates.gate_injection` sebelum masuk prompt. | Test injeksi → ditolak |
 | 15.4-g | Konsolidasi memori: promosi memori sering dipanggil, gabung duplikat (lewat persetujuan). | Test |
 
+#### 15.9 Katalog skill dan tools eksternal (`fase-15-9-katalog`) — dikerjakan SETELAH 15.4 selesai, sebelum 15.5; audit + `securitymaxxing:diff`
+*(baru; keputusan pemilik diteruskan sesi samping "Checkpoint proyek terakhir", laporan audit: https://claude.ai/artifact/TeJXj7eLcYj7enFxb9bZS5; belum dikonfirmasi ulang di sesi ini)* Item berisiko (eksekusi/kredensial) **boleh** masuk katalog dengan tanda bahaya yang jelas; tidak disembunyikan dan tidak pernah aktif otomatis. Penomoran 15.9 hanya penanda; urutan kerja: 15.4 → 15.9 → 15.5. Tumpang tindih dengan 15.8-d dan 15.8-g diselesaikan di 15.9-e (satu layar Katalog).
+| Irisan | Isi | Selesai bila |
+|---|---|---|
+| 15.9-a | Perbaikan importer: pemeriksaan kredensial di `skill_format` menolak hanya nilai berbentuk rahasia; ratakan metadata bersarang; potong deskripsi > 1024 dengan peringatan; tangani `disable-model-invocation`. | Test fixture skill nyata yang tadinya salah tolak kini masuk; rahasia sungguhan tetap ditolak |
+| 15.9-b | Skema manifes sidecar per item: sumber + SHA + lisensi + hash, jenis, tingkat risiko, kebutuhan runtime/env/API key, host tujuan data, skrip, catatan, status tinjauan. Risiko diturunkan dari analisis statis, bukan klaim README. | Test: README yang mengklaim aman tetapi berskrip eksekusi tetap berisiko tinggi |
+| 15.9-c | Kartu persetujuan menampilkan manifes; API key per item lewat brankas (tidak lewat chat, diikat ke satu server, dicabut kapan saja, disuntik sebagai env saat spawn). | Test nilai kunci tidak pernah ada di chat/log/model |
+| 15.9-d | MCP: pin perintah + versi, hash daftar tool, persetujuan ulang bila berubah (periksa dulu apakah sudah ada); sandbox Docker untuk skill ber-scripts. | Test perubahan daftar tool → minta persetujuan lagi |
+| 15.9-e | Layar Katalog (bersatu dengan 15.8-g) + tool `find_skill` agar prompt tidak membengkak + impor massal dari repo terpilih; prasyarat Node/uv didokumentasikan. | Test impor massal lewat antrean; UI tanpa string Indonesia |
+
 #### 15.5 Otomasi, tujuan, hooks (`fase-15-5-otomasi`) — audit + `securitymaxxing:diff`
 | Irisan | Isi | Selesai bila |
 |---|---|---|
@@ -664,7 +674,8 @@ Computer use, wake word + talk mode, workspace/worktree, kanban multi-agent, pan
 | 15.2 | a b c d e f ☑ (live C8-04, C12-13, C12-15 sampai C12-18 belum) | ☑ |
 | 15.3 | a b c d e f ☑ (live C13-04 sampai C13-07 belum) | ☑ (PR #40 merged 2026-10-25) |
 | Rilis 1.3.0 | — | ☑ (2026-10-25; auto-update 1.2.0 → 1.3.0 dikonfirmasi pemilik; tag `v1.3.0`; uji live fitur 15.1-15.3 yang butuh kunci masih tertunda, lihat `docs/releases/1.3.0.md`) |
-| 15.4 | a b c d ☑ (live C1-04..C1-07 belum) · e–g | ☐ |
+| 15.4 | a b c d e ☑ (live C1-04..C1-08 belum) · f–g | ☐ |
+| 15.9 | a–e *(setelah 15.4)* | ☐ |
 | 15.5 | a–h | ☐ |
 | 15.6 | a–c | ☐ |
 | Rilis 1.4.0 | — | ☐ |

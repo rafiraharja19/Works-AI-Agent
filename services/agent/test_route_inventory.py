@@ -118,6 +118,10 @@ EXPECTED_OPERATIONS = [
     ["DELETE", "/api/permissions/folders", "remove_folder_api_permissions_folders_delete"],
     ["GET", "/api/permissions/folders", "list_folders_api_permissions_folders_get"],
     ["POST", "/api/permissions/folders", "add_folder_api_permissions_folders_post"],
+    ["GET", "/api/personal", "get_personal_api_personal_get"],
+    ["PUT", "/api/personal/{key}", "put_personal_api_personal__key__put"],
+    ["GET", "/api/personal/{key}/history", "get_history_api_personal__key__history_get"],
+    ["POST", "/api/personal/{key}/revert", "revert_personal_api_personal__key__revert_post"],
     ["GET", "/api/plugins", "list_plugins_api_plugins_get"],
     ["POST", "/api/plugins/install", "install_plugin_api_plugins_install_post"],
     ["DELETE", "/api/plugins/{name}", "remove_plugin_api_plugins__name__delete"],
@@ -211,7 +215,7 @@ EXPECTED_OPERATIONS = [
 # Phase 282-FE2: pending-question GET; existing operations hash unchanged when excluded.
 # Phase 283-FE menambah discovery GET riset. Hash dibangkitkan ulang dari
 # main.app.openapi() dengan seluruh client layanan dimock pada gate offline.
-EXPECTED_CONTRACT_SHA256 = "acf4b2bf8f78561160c2137a617e8ee4d2fab1efc65bfe02781fa4c928c33e86"  # Fase 15.4-d: + POST /api/learning/learn; sebelumnya: Fase 15.4-c: + /api/curator* (7 rute), MemoryUpdate.state; sebelumnya: Fase 15.4-b: + /api/learning* (5 rute); sebelumnya: Fase 15.3-f: + GET /api/usage; sebelumnya: Fase 15.3-e: + POST /api/providers/{id}/keys/reset, ProviderBody.extra_key_refs; sebelumnya: Fase 15.3-d: + GET/PUT /api/conversations/{id}/model; sebelumnya: Fase 15.3-c: + POST /api/conversations/{id}/compact; sebelumnya: Fase 15.1-j: + GET /api/shell-output/{output_id}; sebelumnya: Fase 15.1-f: + /api/approval-policy (GET, PUT /settings), /api/approval-rules (POST, PATCH, DELETE /{id}), DELETE /api/approval-session; sebelumnya: Fase 15.1-e: + GET /api/checkpoints, + GET /api/checkpoints/{id}/diff, + POST /api/checkpoints/restore; sebelumnya: Fase 12 (D10): + PATCH /api/memories/{id}, + OAuth server MCP, deskripsi proses worker;  # Fase 9.5: + skill-requests, restore; approve/reject pindah ke supervisor router
+EXPECTED_CONTRACT_SHA256 = "b431f3520256ccc1fe183177cea31e7b83be9f41de4725a1a9970a830170faac"  # Fase 15.4-e: + /api/personal* (4 rute); sebelumnya: Fase 15.4-d: + POST /api/learning/learn; sebelumnya: Fase 15.4-c: + /api/curator* (7 rute), MemoryUpdate.state; sebelumnya: Fase 15.4-b: + /api/learning* (5 rute); sebelumnya: Fase 15.3-f: + GET /api/usage; sebelumnya: Fase 15.3-e: + POST /api/providers/{id}/keys/reset, ProviderBody.extra_key_refs; sebelumnya: Fase 15.3-d: + GET/PUT /api/conversations/{id}/model; sebelumnya: Fase 15.3-c: + POST /api/conversations/{id}/compact; sebelumnya: Fase 15.1-j: + GET /api/shell-output/{output_id}; sebelumnya: Fase 15.1-f: + /api/approval-policy (GET, PUT /settings), /api/approval-rules (POST, PATCH, DELETE /{id}), DELETE /api/approval-session; sebelumnya: Fase 15.1-e: + GET /api/checkpoints, + GET /api/checkpoints/{id}/diff, + POST /api/checkpoints/restore; sebelumnya: Fase 12 (D10): + PATCH /api/memories/{id}, + OAuth server MCP, deskripsi proses worker;  # Fase 9.5: + skill-requests, restore; approve/reject pindah ke supervisor router
 # Urutan terdaftar = dari paling LUAR ke paling DALAM (RequestId paling luar sejak Phase 272; CORS tepat di dalamnya agar 413 tetap berheader CORS).
 EXPECTED_MIDDLEWARE = ["RequestIdMiddleware", "CORSMiddleware", "LocalAccessMiddleware", "DbNewerGuard", "BodySizeLimitMiddleware", "UploadSizeLimitMiddleware"]
 

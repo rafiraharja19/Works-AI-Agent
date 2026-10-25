@@ -96,6 +96,10 @@ Semua endpoint di bawah memakai `Authorization: Bearer <WORKS_API_TOKEN>` (token
 | `GET /api/curator/merges` | Bearer | Usulan gabung duplikat (`?status=pending/approved/rejected`, bawaan pending) | 422 |
 | `POST /api/curator/merges/{merge_id}/approve` | Bearer | Gabung: simpan memori berpenting lebih tinggi, jumlah pakai dijumlah, salinan yang dibuang disimpan di usulan | 404, 409 |
 | `POST /api/curator/merges/{merge_id}/reject` | Bearer | Tolak usulan gabung | 404, 409 |
+| `GET /api/personal` | Bearer | Dokumen pribadi (15.4-e): `about_me` dan `persona`, masing-masing `{content, updated_at, updated_by, limit}` | 401 |
+| `PUT /api/personal/{key}` | Bearer | Body `{content}` (`key` = `about_me`/`persona`; batas 2000/1500 karakter, rahasia disamarkan); tanpa perubahan = tanpa versi baru; dicatat di audit | 404, 422 |
+| `GET /api/personal/{key}/history` | Bearer | `?limit=` (1-50): versi terbaru dulu dengan `changed_by`, `changed_at`, dan `diff` terhadap versi sebelumnya | 422 |
+| `POST /api/personal/{key}/revert` | Bearer | Body `{version_id}`: isi dikembalikan ke versi itu sebagai versi baru atas nama pengguna | 404, 422 |
 | `GET /api/approval-policy` | Bearer | Kebijakan persetujuan: `settings` (`timeout_minutes`, bawaan 10; `smart_approval`, bawaan false), `rules` (aturan regex izinkan/tolak), `blocklist` (blocklist keras, hanya-baca), `session_allowances` (jumlah izin sesi aktif) | 401 |
 | `PUT /api/approval-policy/settings` | Bearer | Ubah `timeout_minutes` (1-1440) dan/atau `smart_approval` (bool, mati bawaan): kartu persetujuan yang dijawab lebih lambat ditolak; dicatat di audit | 422 |
 | `POST /api/approval-rules` | Bearer | Body `{action: allow/deny, tool: run_shell/file/mcp_call, pattern (regex, maks 300), note?}`; regex salah -> 400; mengembalikan `{rule}` (201); dicatat di audit | 400, 422 |

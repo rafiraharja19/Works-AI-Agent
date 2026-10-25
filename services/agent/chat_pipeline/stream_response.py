@@ -269,6 +269,8 @@ async def _stream_chat_response(
             account_preferences_text=account_preferences_text,
             web_search_available=tavily_configured(),
         )
+        if caps.personal_block:
+            prompt = dataclasses.replace(prompt, system_instruction=prompt.system_instruction + chr(10) * 2 + caps.personal_block)
         if caps.memory_block:
             prompt = dataclasses.replace(prompt, system_instruction=prompt.system_instruction + chr(10) * 2 + caps.memory_block)
         if caps.skills_block:
