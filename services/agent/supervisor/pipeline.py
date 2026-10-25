@@ -23,10 +23,17 @@ def taken_names(kind: str, exclude: Optional[str] = None) -> set[str]:
     return names
 
 
+# Daftar statis (supervisor dilarang mengimpor ``tools_*``); ``test_tool_inventory`` menjaga kesesuaiannya dengan deklarasi sebenarnya.
 BUILTIN_TOOL_NAMES = frozenset(
     {
-        "read_file", "write_file", "edit", "apply_patch", "list_dir", "search_files", "run_shell", "memory_search", "memory_save", "use_skill", "delegate", "ask_user_question", "web_search",
-        "calculate", "propose_skill", "report_skill_outcome", "open_file", "personal_reminders", "define_calculation", "mcp",
+        "read_file", "write_file", "edit", "apply_patch", "list_dir", "search_files", "run_shell", "process_manage", "read_shell_output", "view_image", "web_extract", "text_to_speech",
+        "memory_search", "memory_save", "session_search", "about_me_update",
+        "use_skill", "propose_skill", "create_skill", "update_skill", "delete_skill", "skill_requests", "report_skill_outcome",
+        "create_tool", "update_tool", "delete_tool", "list_tools", "run_tool",
+        "delegate", "todo", "schedule_manage", "send_message", "ask_user_question", "web_search", "calculate", "open_file", "define_calculation",
+        "list_personal_reminders", "get_personal_reminder", "create_personal_reminder", "update_personal_reminder", "complete_personal_reminder", "delete_personal_reminder",
+        "render_table", "render_chart", "render_quiz", "render_diagram", "render_comparison", "render_options", "render_steps",
+        "mcp_call",
     }
 )
 
