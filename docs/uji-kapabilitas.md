@@ -120,6 +120,7 @@ Kasus **dasar** di bawah menguji fitur yang sudah ada; kasus fitur baru ditambah
 | C11-01 | Telegram: kirim pesan dari akun yang tidak terdaftar | Tidak ada jawaban; satu baris audit penolakan; tidak ada tugas dibuat | [P] | dasar | ☐ |
 | C11-02 | Telegram: minta agent menulis berkas dari akun terdaftar | Tombol Approve/Deny muncul; Deny → berkas tidak ada; Approve → berkas ada; audit dengan kanal `telegram` | [P] | dasar | ☐ |
 | C11-03 | Web jarak jauh: akses rute `/api/secrets` atau `/api/mcp/servers` dari perangkat terpasang | Ditolak oleh gerbang (4xx), tercatat; chat tetap berfungsi | [P] | dasar | ☐ |
+| C11-04 | Telegram dari akun terdaftar: kirim pesan suara ("jam berapa rapat besok?"), lalu foto dengan keterangan "apa ini?", lalu dokumen PDF kecil; coba berkas > 10 MB sebagai dokumen; dari akun tak terdaftar kirim pesan suara | Pesan suara dijawab dengan transkrip satu baris berawalan 🎤 lalu jawabannya; foto dan PDF dibaca agent; berkas besar ditolak dengan pesan batas ukuran tanpa mulai tugas; akun tak terdaftar tidak mendapat balasan apa pun dan tidak ada unduhan; lampiran tercatat di audit tanpa isi | [C] (live) | 15.6-a | ☐ |
 
 ## C12 Tools
 | ID | Langkah | Hasil terukur | Tipe | Asal | Status |
