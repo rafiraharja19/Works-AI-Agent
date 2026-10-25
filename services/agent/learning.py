@@ -24,6 +24,7 @@ import yaml
 from pydantic import BaseModel, Field
 
 import agent_memory
+import injection_scan
 import learning_quota
 import skill_format
 from secret_redaction import redact_secrets
@@ -232,11 +233,11 @@ def _store_review(review: Review, trigger: str, conversation_id: Optional[str]) 
         content = redact_secrets(idea.content.strip())
         key = agent_memory.normalize(content)
         kind = idea.kind if idea.kind in agent_memory.KINDS else "fact"
-        if not key or db.row("SELECT 1 AS x FROM agent_memories WHERE content_hash = ?", (agent_memory._hash(key),)) or _is_pending("memory", key):
+        if not key or injection_scan.injection_lines(content) or db.row("SELECT 1 AS x FROM agent_memories WHERE content_hash = ?", (agent_memory._hash(key),)) or _is_pending("memory", key):
             continue
         created.append(_store("memory", {"content": content, "kind": kind, "importance": idea.importance}, trigger, conversation_id))
     skill = review.skill
-    if skill is not None and skill_format.valid_name(skill.name):
+    if skill is not None and skill_format.valid_name(skill.name) and not injection_scan.injection_lines(skill.description + chr(10) + skill.instructions):
         if not _skill_blocked(skill.name, skill.description) and not _is_pending("skill", skill.name):
             created.append(
                 _store("skill", {"name": skill.name, "description": redact_secrets(skill.description.strip()), "instructions": redact_secrets(skill.instructions.strip())}, trigger, conversation_id)

@@ -39,6 +39,16 @@ def _is_secret_name(name: str) -> bool:
     return lowered.startswith(".env") or lowered.endswith((".pem", ".key", ".pfx", ".p12")) or any(lowered.startswith(prefix) for prefix in SECRET_NAMES)
 
 
+def _stays_inside(path: Path, root: Path) -> bool:
+    """Bukan symlink/junction dan jalur sebenarnya tetap di bawah ``root`` (junction Windows tidak terdeteksi ``is_symlink``)."""
+    if path.is_symlink() or os.path.isjunction(path):
+        return False
+    try:
+        return os.path.commonpath([os.path.realpath(path), os.path.realpath(root)]) == os.path.realpath(root)
+    except ValueError:
+        return False
+
+
 def _folder_text(folder: Path) -> list[tuple[str, str]]:
     """[(nama relatif, isi)] dari berkas teks di bawah ``folder`` (atau satu berkas), dalam batas jumlah dan ukuran."""
     if folder.is_file():
@@ -48,14 +58,14 @@ def _folder_text(folder: Path) -> list[tuple[str, str]]:
         candidates = []
         base = folder
         for current, dirs, names in os.walk(folder, followlinks=False):
-            dirs[:] = sorted(d for d in dirs if d not in SKIP_DIRS and not (Path(current) / d).is_symlink())
+            dirs[:] = sorted(d for d in dirs if d not in SKIP_DIRS and _stays_inside(Path(current) / d, folder))
             candidates.extend(Path(current) / name for name in sorted(names))
     out: list[tuple[str, str]] = []
     total = 0
     for path in candidates:
         if len(out) >= MAX_FILES or total >= MAX_TOTAL_CHARS:
             break
-        if path.is_symlink() or path.suffix.lower() not in TEXT_SUFFIXES or _is_secret_name(path.name):
+        if path.is_symlink() or not _stays_inside(path, base) or path.suffix.lower() not in TEXT_SUFFIXES or _is_secret_name(path.name):
             continue
         try:
             if path.stat().st_size > MAX_FILE_BYTES:

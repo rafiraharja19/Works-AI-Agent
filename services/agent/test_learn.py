@@ -1,5 +1,8 @@
 """``/learn <folder|URL>`` (15.4-d): usul skill dari sumber lewat antrean; folder harus diizinkan; injeksi ditolak."""
 
+import os
+import shutil
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -97,6 +100,18 @@ class FolderTests(LearnCase):
         self.assertEqual((caught.exception.status, caught.exception.code), (422, "injection_detected"))
         self.assertEqual(self.calls, [])
         self.assertEqual(learning.pending_count(), 0)
+
+    @unittest.skipUnless(os.name == "nt", "junction hanya ada di Windows")
+    def test_a_junction_pointing_outside_the_allowed_folder_is_not_followed(self):  # C1-07
+        outside = Path(tempfile.mkdtemp(prefix="works-learn-outside-"))
+        self.addCleanup(lambda: shutil.rmtree(outside, ignore_errors=True))
+        (outside / "secret.md").write_text("ISI-DI-LUAR-FOLDER", encoding="utf-8")
+        self.write("README.md", "# Rilis")
+        made = subprocess.run(["cmd", "/c", "mklink", "/J", str(self.root / "link"), str(outside)], capture_output=True)
+        if made.returncode != 0:
+            self.skipTest("junction tidak bisa dibuat")
+        self.learn()
+        self.assertNotIn("ISI-DI-LUAR-FOLDER", str(self.calls[0]["messages"]))
 
     def test_an_empty_folder_and_a_missing_path_are_reported(self):  # C1-07
         with self.assertRaises(learning.LearningError) as empty:
