@@ -353,3 +353,16 @@ export const proactiveApi = {
   save: (changes: Partial<Pick<ProactiveStatus, "enabled" | "interval_minutes" | "start_hour" | "end_hour">>) => apiJson<ProactiveStatus>("/api/proactive/settings", { method: "PUT", json: changes }),
   run: () => apiJson<{ result: string; notified: boolean }>("/api/proactive/run", { method: "POST" }),
 };
+
+// --- webhook masuk (15.5-e) ---------------------------------------------------------------------------------------------------
+
+export type Hook = { id: string; name: string; instruction: string; enabled: boolean; created_at: string; last_triggered_at: string | null; last_status: string | null; trigger_count: number; path: string };
+export type HookCreated = Hook & { token: string };
+
+export const hooksApi = {
+  list: () => apiJson<{ hooks: Hook[]; rate_limit_per_minute: number }>("/api/hooks"),
+  create: (name: string, instruction: string) => apiJson<HookCreated>("/api/hooks", { method: "POST", json: { name, instruction } }),
+  update: (id: string, changes: Partial<Pick<Hook, "name" | "instruction" | "enabled">>) => apiJson<Hook>(`/api/hooks/${enc(id)}`, { method: "PATCH", json: changes }),
+  rotate: (id: string) => apiJson<HookCreated>(`/api/hooks/${enc(id)}/rotate`, { method: "POST" }),
+  remove: (id: string) => apiJson(`/api/hooks/${enc(id)}`, { method: "DELETE" }),
+};

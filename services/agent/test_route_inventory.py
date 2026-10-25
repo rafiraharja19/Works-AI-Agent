@@ -80,6 +80,12 @@ EXPECTED_OPERATIONS = [
     ["POST", "/api/export/document", "export_document_api_export_document_post"],
     ["POST", "/api/export/table", "export_table_api_export_table_post"],
     ["GET", "/api/files/{path}", "get_file_api_files__path__get"],
+    ["GET", "/api/hooks", "list_hooks_api_hooks_get"],
+    ["POST", "/api/hooks", "create_hook_api_hooks_post"],
+    ["DELETE", "/api/hooks/{hook_id}", "delete_hook_api_hooks__hook_id__delete"],
+    ["PATCH", "/api/hooks/{hook_id}", "update_hook_api_hooks__hook_id__patch"],
+    ["POST", "/api/hooks/{hook_id}", "fire_hook_api_hooks__hook_id__post"],
+    ["POST", "/api/hooks/{hook_id}/rotate", "rotate_hook_api_hooks__hook_id__rotate_post"],
     ["GET", "/api/inbox", "get_inbox_api_inbox_get"],
     ["GET", "/api/learning", "get_learning_api_learning_get"],
     ["POST", "/api/learning/learn", "learn_source_api_learning_learn_post"],
@@ -224,7 +230,7 @@ EXPECTED_OPERATIONS = [
 # Phase 282-FE2: pending-question GET; existing operations hash unchanged when excluded.
 # Phase 283-FE menambah discovery GET riset. Hash dibangkitkan ulang dari
 # main.app.openapi() dengan seluruh client layanan dimock pada gate offline.
-EXPECTED_CONTRACT_SHA256 = "63d3e6850e11f769c902c27f710583967f7499460e0a7c2e532748120ecfd809"  # Fase 15.5-d: + /api/proactive* (3 rute); sebelumnya: Fase 15.5-b: + GET/PUT/DELETE /api/conversations/{id}/goal; sebelumnya: Fase 15.5-a: + GET /api/conversations/{id}/todo; sebelumnya: Fase 15.4-f: + GET/PUT /api/project-instructions; sebelumnya: Fase 15.4-e: + /api/personal* (4 rute); sebelumnya: Fase 15.4-d: + POST /api/learning/learn; sebelumnya: Fase 15.4-c: + /api/curator* (7 rute), MemoryUpdate.state; sebelumnya: Fase 15.4-b: + /api/learning* (5 rute); sebelumnya: Fase 15.3-f: + GET /api/usage; sebelumnya: Fase 15.3-e: + POST /api/providers/{id}/keys/reset, ProviderBody.extra_key_refs; sebelumnya: Fase 15.3-d: + GET/PUT /api/conversations/{id}/model; sebelumnya: Fase 15.3-c: + POST /api/conversations/{id}/compact; sebelumnya: Fase 15.1-j: + GET /api/shell-output/{output_id}; sebelumnya: Fase 15.1-f: + /api/approval-policy (GET, PUT /settings), /api/approval-rules (POST, PATCH, DELETE /{id}), DELETE /api/approval-session; sebelumnya: Fase 15.1-e: + GET /api/checkpoints, + GET /api/checkpoints/{id}/diff, + POST /api/checkpoints/restore; sebelumnya: Fase 12 (D10): + PATCH /api/memories/{id}, + OAuth server MCP, deskripsi proses worker;  # Fase 9.5: + skill-requests, restore; approve/reject pindah ke supervisor router
+EXPECTED_CONTRACT_SHA256 = "25a45b245c4dd6a14e7fd87718d433c55d30c75922700ca2c68cb94cbf96ab72"  # Fase 15.5-e: + /api/hooks* (6 rute); sebelumnya: Fase 15.5-d: + /api/proactive* (3 rute); sebelumnya: Fase 15.5-b: + GET/PUT/DELETE /api/conversations/{id}/goal; sebelumnya: Fase 15.5-a: + GET /api/conversations/{id}/todo; sebelumnya: Fase 15.4-f: + GET/PUT /api/project-instructions; sebelumnya: Fase 15.4-e: + /api/personal* (4 rute); sebelumnya: Fase 15.4-d: + POST /api/learning/learn; sebelumnya: Fase 15.4-c: + /api/curator* (7 rute), MemoryUpdate.state; sebelumnya: Fase 15.4-b: + /api/learning* (5 rute); sebelumnya: Fase 15.3-f: + GET /api/usage; sebelumnya: Fase 15.3-e: + POST /api/providers/{id}/keys/reset, ProviderBody.extra_key_refs; sebelumnya: Fase 15.3-d: + GET/PUT /api/conversations/{id}/model; sebelumnya: Fase 15.3-c: + POST /api/conversations/{id}/compact; sebelumnya: Fase 15.1-j: + GET /api/shell-output/{output_id}; sebelumnya: Fase 15.1-f: + /api/approval-policy (GET, PUT /settings), /api/approval-rules (POST, PATCH, DELETE /{id}), DELETE /api/approval-session; sebelumnya: Fase 15.1-e: + GET /api/checkpoints, + GET /api/checkpoints/{id}/diff, + POST /api/checkpoints/restore; sebelumnya: Fase 12 (D10): + PATCH /api/memories/{id}, + OAuth server MCP, deskripsi proses worker;  # Fase 9.5: + skill-requests, restore; approve/reject pindah ke supervisor router
 # Urutan terdaftar = dari paling LUAR ke paling DALAM (RequestId paling luar sejak Phase 272; CORS tepat di dalamnya agar 413 tetap berheader CORS).
 EXPECTED_MIDDLEWARE = ["RequestIdMiddleware", "CORSMiddleware", "LocalAccessMiddleware", "DbNewerGuard", "BodySizeLimitMiddleware", "UploadSizeLimitMiddleware"]
 

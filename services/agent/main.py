@@ -43,6 +43,7 @@ import secret_store
 import mcp_manager
 import process_manager
 import scheduler as scheduler_module
+import webhooks
 from run_manager import manager as run_manager, task_retention_days
 from store import db as store_db
 from store import subagents as subagent_store
@@ -69,6 +70,7 @@ from routers.curator import router as curator_router
 from routers.personal import router as personal_router
 from routers.goal import router as goal_router
 from routers.proactive import router as proactive_router
+from routers.hooks import router as hooks_router
 from routers.project_instructions import router as project_instructions_router
 from routers.retention import router as retention_router
 from routers.supervisor import prune_tool_versions, router as supervisor_router, start_worker as start_supervisor_worker, stop_worker as stop_supervisor_worker
@@ -276,6 +278,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         if proactive_task is not None:
             proactive_task.cancel()
             await asyncio.gather(proactive_task, return_exceptions=True)
+        await webhooks.shutdown()
         await scheduler_module.scheduler.shutdown()
         await run_manager.shutdown()
         if mcp_connect is not None:
@@ -333,6 +336,7 @@ app.include_router(curator_router)
 app.include_router(personal_router)
 app.include_router(goal_router)
 app.include_router(proactive_router)
+app.include_router(hooks_router)
 app.include_router(project_instructions_router)
 app.include_router(approvals_router)
 app.include_router(inbox_router)

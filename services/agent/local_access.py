@@ -15,6 +15,8 @@ import hmac
 import json
 import os
 
+import webhooks
+
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 OPEN_PATHS = frozenset({"/health", "/api/mcp/oauth/callback"})  # callback OAuth: dibuka browser tanpa token; hanya diterima bila `state` cocok (routers/admin.py)
@@ -70,6 +72,8 @@ class LocalAccessMiddleware:
             return 403, "origin_not_allowed"
         if scope["path"] in OPEN_PATHS:
             return None
+        if webhooks.is_fire_request(scope.get("method", ""), scope["path"]):
+            return None  # webhook masuk (15.5-e): memakai token hook sendiri, diperiksa di routers/hooks.py
         token = configured_token()
         if not token:
             return 503, "token_not_configured"

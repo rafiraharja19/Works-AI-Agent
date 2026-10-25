@@ -24,3 +24,10 @@ HP ─► tailscale serve (HTTPS, tailnet saja) ─► 127.0.0.1:WORKS_REMOTE_PO
 
 ## Keep-awake
 Selama akses jarak jauh atau Telegram aktif, aplikasi desktop mencegah laptop tidur (`powerSaveBlocker`), sehingga HP tetap terjangkau. Dimatikan bersama saklarnya.
+
+## Webhook masuk (15.5-e, `webhooks.py`, `routers/hooks.py`)
+Sistem luar dapat memicu agent lewat `POST /api/hooks/{id}` dengan `Authorization: Bearer <token hook>`. Ini satu-satunya rute `/api/*` yang lolos tanpa token sesi aplikasi (`local_access.is_fire_request`) dan tanpa token perangkat di gerbang Tailscale (`remote_access`, `hook_source`): gerbang meneruskan header Authorization milik klien (token hook) dan TIDAK menambahkan token sesi; sumber permintaan diteruskan lewat scope agar pembatas kegagalan memakai alamat klien yang asli. Pemeriksaan Host/Origin/Funnel/`remote_enabled` tetap berlaku. Rute pengelolaan (`GET/POST /api/hooks`, `PATCH/DELETE/rotate`) tetap butuh token sesi lokal dan TIDAK ada di daftar putih remote, jadi dari jauh tidak bisa membuat, mengubah, atau memutar hook.
+
+* **Token:** 32 byte acak per hook, disimpan sebagai hash, ditampilkan sekali (buat/putar); dibandingkan dengan `hmac.compare_digest`; id tak ada, token salah, hook mati, dan token sesi aplikasi semuanya 401 dengan badan yang sama.
+* **Laju:** 30 permintaan sah per menit per hook (429 `Retry-After: 60`); 20 permintaan gagal per menit per sumber (429, termasuk untuk token benar sampai jendela lewat); badan maks 16 KB (413); satu hook tidak berjalan dua kali bersamaan (409).
+* **Isi permintaan adalah data:** ditempelkan setelah instruksi tetap yang ditulis pemilik, dibungkus `<webhook_payload>` dan ditandai tidak tepercaya, rahasia disamarkan. Run memakai kanal `webhook` dengan izin yang sama seperti jadwal: tool tulis/shell/MCP berisiko meminta persetujuan dan tanpa orang berhenti di `needs_approval`; hasil dan penolakan menjadi notifikasi (riwayat + desktop).

@@ -1,0 +1,63 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { WebhooksCard } from "@/components/settings/webhooks-card";
+import { renderWithApp, stubBackend } from "@/test/render";
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+const HOOK = { id: "abcdEFGH12", name: "Deploy done", instruction: "Summarise the deploy.", enabled: true, created_at: "2026-10-25T00:00:00+00:00", last_triggered_at: null, last_status: null, trigger_count: 0, path: "/api/hooks/abcdEFGH12" };
+const LIST = { hooks: [HOOK], rate_limit_per_minute: 30 };
+
+describe("Incoming webhooks card", () => {
+  it("lists the webhooks with their address and never a token", async () => {
+    stubBackend({ "GET /api/hooks": LIST });
+    renderWithApp(<WebhooksCard />);
+    expect(await screen.findByText("Deploy done")).toBeTruthy();
+    expect(screen.getByText(/POST .*\/api\/hooks\/abcdEFGH12/)).toBeTruthy();
+    expect(screen.queryByText(/Authorization: Bearer/)).toBeNull();
+  });
+
+  it("shows the token once after creating and explains how to call it", async () => {
+    const calls = stubBackend({ "GET /api/hooks": { hooks: [], rate_limit_per_minute: 30 }, "POST /api/hooks": { ...HOOK, token: "tok-SECRET-123" } });
+    renderWithApp(<WebhooksCard />);
+    await screen.findByText("No webhooks yet.");
+    fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: "Deploy done" } });
+    fireEvent.change(screen.getByLabelText(/What should the agent do/), { target: { value: "Summarise the deploy." } });
+    fireEvent.click(screen.getByRole("button", { name: "Create webhook" }));
+    expect(await screen.findByText("tok-SECRET-123")).toBeTruthy();
+    expect(screen.getByText(/Token for Deploy done. It is shown only once./)).toBeTruthy();
+    expect(screen.getByText(/30 requests per minute/)).toBeTruthy();
+    expect(calls.find((call) => call.key === "POST /api/hooks")?.body).toEqual({ name: "Deploy done", instruction: "Summarise the deploy." });
+    fireEvent.click(screen.getByRole("button", { name: "I saved it" }));
+    await waitFor(() => expect(screen.queryByText("tok-SECRET-123")).toBeNull());
+  });
+
+  it("keeps Create disabled until both fields are filled", async () => {
+    stubBackend({ "GET /api/hooks": LIST });
+    renderWithApp(<WebhooksCard />);
+    const create = (await screen.findByRole("button", { name: "Create webhook" })) as HTMLButtonElement;
+    expect(create.disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: "x" } });
+    expect(create.disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText(/What should the agent do/), { target: { value: "y" } });
+    expect(create.disabled).toBe(false);
+  });
+
+  it("turns a webhook off", async () => {
+    const calls = stubBackend({ "GET /api/hooks": LIST, "PATCH /api/hooks/abcdEFGH12": { ...HOOK, enabled: false } });
+    renderWithApp(<WebhooksCard />);
+    fireEvent.click(await screen.findByRole("checkbox", { name: "On" }));
+    await waitFor(() => expect(calls.find((call) => call.key === "PATCH /api/hooks/abcdEFGH12")?.body).toEqual({ enabled: false }));
+  });
+
+  it("shows the last result as a badge", async () => {
+    stubBackend({ "GET /api/hooks": { hooks: [{ ...HOOK, last_status: "needs_approval", trigger_count: 3 }], rate_limit_per_minute: 30 } });
+    renderWithApp(<WebhooksCard />);
+    expect(await screen.findByText("Needs approval")).toBeTruthy();
+    expect(screen.getByText("3 calls")).toBeTruthy();
+  });
+});
