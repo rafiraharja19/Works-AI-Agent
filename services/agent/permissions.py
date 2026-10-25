@@ -96,6 +96,20 @@ def resolve_path(path: str, access: str = "read") -> Path:
     raise PermissionDenied("Path di luar folder yang diizinkan.")
 
 
+def is_link_like(path: Path | str) -> bool:
+    """Symlink atau junction Windows (``is_symlink`` saja tidak mengenali junction)."""
+    return os.path.islink(path) or os.path.isjunction(path)
+
+
+def stays_inside(path: Path | str, root: Path | str) -> bool:
+    """Jalur sebenarnya (setelah symlink/junction diselesaikan) tetap di dalam ``root``. Dipakai saat menelusuri isi folder yang diizinkan."""
+    try:
+        base = os.path.realpath(root)
+        return os.path.commonpath([os.path.realpath(path), base]) == base
+    except ValueError:  # beda drive
+        return False
+
+
 def resolve_cwd(path: str) -> Path:
     """Folder kerja untuk shell: harus folder yang ada di dalam folder ``readwrite``."""
     resolved = resolve_path(path, "readwrite")

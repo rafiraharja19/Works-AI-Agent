@@ -41,12 +41,7 @@ def _is_secret_name(name: str) -> bool:
 
 def _stays_inside(path: Path, root: Path) -> bool:
     """Bukan symlink/junction dan jalur sebenarnya tetap di bawah ``root`` (junction Windows tidak terdeteksi ``is_symlink``)."""
-    if path.is_symlink() or os.path.isjunction(path):
-        return False
-    try:
-        return os.path.commonpath([os.path.realpath(path), os.path.realpath(root)]) == os.path.realpath(root)
-    except ValueError:
-        return False
+    return not permissions.is_link_like(path) and permissions.stays_inside(path, root)
 
 
 def _folder_text(folder: Path) -> list[tuple[str, str]]:

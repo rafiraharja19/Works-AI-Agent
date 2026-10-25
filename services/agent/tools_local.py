@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import Any, Optional
 
 import approval_policy
+import permissions as permissions_module
 import tool_hooks
 import process_manager
 import secret_store
@@ -428,11 +429,14 @@ def _search_files(args: dict) -> dict:
         return True
 
     for dirpath, dirnames, filenames in os.walk(root):
-        dirnames[:] = sorted(name for name in dirnames if name not in SEARCH_SKIP_DIRS)
+        # Folder symlink/junction tidak diikuti sama sekali (junction Windows tidak terdeteksi islink dan bisa keluar dari folder izin atau berputar).
+        dirnames[:] = sorted(name for name in dirnames if name not in SEARCH_SKIP_DIRS and not permissions_module.is_link_like(os.path.join(dirpath, name)))
         for filename in sorted(filenames):
             full = os.path.join(dirpath, filename)
             if os.path.islink(full) and not _within(audit.normalize(full), root_norm):
                 continue  # pintasan yang keluar dari folder izin tidak diikuti
+            if not permissions_module.stays_inside(full, root):
+                continue  # jalur sebenarnya di luar folder izin
             if name_glob and not fnmatch.fnmatch(filename.lower(), name_glob.lower()):
                 continue
             if scope in ("both", "names") and (not query or needle in filename.lower()):
@@ -559,6 +563,8 @@ _AUDIT_HIDDEN_ARGS = frozenset({"content", "old_text", "new_text", "changes"})  
 
 
 def _audit_args(args: dict) -> dict:
+    if "tool" in args and set(args) == {"tool", "args"}:  # kartu umum hook (15.5-h): hanya nama tool, argumen bisa memuat isi/rahasia
+        return {"tool": str(args.get("tool"))[:64]}
     detail = {key: value for key, value in args.items() if key not in _AUDIT_HIDDEN_ARGS}
     changes = args.get("changes")
     if isinstance(changes, list):

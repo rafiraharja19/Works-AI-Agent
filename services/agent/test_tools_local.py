@@ -1,6 +1,7 @@
 """Fase 4: tool lokal (baca/tulis/shell) dengan izin folder, persetujuan lewat jeda, audit, dan data tidak tepercaya."""
 
 import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -151,6 +152,21 @@ class ReadToolTests(LocalToolCase):
 class SearchToolTests(LocalToolCase):
     def search(self, **args):
         return tl.dispatch_local_tool_call("search_files", {"path": str(self.work), **args})[0]
+
+    @unittest.skipUnless(os.name == "nt", "junction hanya ada di Windows")
+    def test_a_junction_pointing_outside_the_allowed_folder_is_not_followed(self):  # C7-07
+        (self.outside / "luar.txt").write_text("tagihan RAHASIA-DI-LUAR", encoding="utf-8")
+        (self.work / "dalam.txt").write_text("tagihan biasa", encoding="utf-8")
+        made = subprocess.run(["cmd", "/c", "mklink", "/J", str(self.work / "pintasan"), str(self.outside)], capture_output=True)
+        if made.returncode != 0:
+            self.skipTest("junction tidak bisa dibuat")
+        found = self.search(query="tagihan")
+        paths = " ".join(hit["path"] for hit in found["results"])
+        self.assertIn("dalam.txt", paths)
+        self.assertNotIn("luar.txt", paths)
+        self.assertNotIn("RAHASIA-DI-LUAR", str(found))
+        by_name = self.search(name="luar.txt")
+        self.assertEqual(by_name["results"], [])
 
     def test_name_and_content_matches_skip_binary_files(self):  # C7-07
         (self.work / "tagihan_mei.txt").write_text("isi apa saja", encoding="utf-8")

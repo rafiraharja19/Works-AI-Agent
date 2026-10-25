@@ -136,6 +136,14 @@ class AskTests(HookCase):
         self.assertEqual(tools_local.run_approval(approval, False)["error"], "denied_by_user")
         self.assertEqual(db.row("SELECT COUNT(*) AS n FROM agent_memories")["n"], 0)
 
+    def test_the_audit_of_the_generic_card_names_the_tool_but_not_its_arguments(self):  # C13-18
+        self.hook(self.script("ask.py", f"print('{self.ASK}')"))
+        self.call("memory_save", {"content": "Isi yang tidak boleh masuk audit RAHASIA-ARGUMEN"})
+        row = audit.recent(5, "tool_gate")[0]
+        self.assertEqual(row["decision"], "asked")
+        self.assertNotIn("RAHASIA-ARGUMEN", str(row))
+        self.assertIn("memory_save", str(row))
+
     def test_the_generic_card_is_never_remembered_for_the_session(self):  # C13-18
         self.hook(self.script("ask.py", f"print('{self.ASK}')"))
         first = self.call("memory_save", {"content": "Satu"})[0]["__approval__"]
