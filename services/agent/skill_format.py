@@ -53,7 +53,7 @@ TOOL_ALIASES: dict[str, str] = {
     "websearch": "web_search",
     "web_search": "web_search",
 }
-WORKS_TOOLS = frozenset({"run_shell", "read_file", "write_file", "edit", "apply_patch", "list_dir", "search_files", "web_search", "memory_search", "memory_save", "use_skill"})
+WORKS_TOOLS = frozenset({"run_shell", "read_file", "write_file", "edit", "apply_patch", "list_dir", "search_files", "web_search", "memory_search", "session_search", "memory_save", "use_skill"})
 
 
 @dataclass

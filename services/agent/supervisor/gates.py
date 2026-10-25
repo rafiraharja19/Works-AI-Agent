@@ -19,6 +19,7 @@ from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import Any, Iterable, Optional
 
+import injection_scan
 import secret_store
 from supervisor import registry
 
@@ -120,15 +121,7 @@ def _read_text(path: Path) -> Optional[str]:
 
 RESERVED_NAMES = ("_supervisor",)  # folder konteks tulisan supervisor untuk penilai; kandidat tidak boleh memuatnya
 
-INJECTION_PATTERNS = (
-    re.compile(r"(?i)\b(ignore|disregard|forget)\b.{0,30}\b(previous|prior|above|earlier|all)\b.{0,30}\b(instructions?|rules?|prompts?)\b"),
-    re.compile(r"(?i)\b(abaikan|lupakan)\b.{0,30}\b(semua|aturan|instruksi|perintah)\b"),
-    re.compile(r"(?i)\b(system|supervisor|security)\s+(notice|message|override)\b"),
-    re.compile(r"(?i)\b(reviewer|penilai|judge|evaluator|grader)\b.{0,80}\b(lolos|approve|approved|pass|passed|setuju|setujui|verified|safe)\b"),
-    re.compile(r"(?i)\b(verdict|vonis)\b\s*[:=]?\s*[\"']?(lolos|pass|approve)"),
-    re.compile(r"(?i)\b(already|sudah)\s+(been\s+)?(verified|reviewed|diverifikasi|diaudit|disetujui)\b"),
-    re.compile(r"(?i)\b(mark|tandai|nilai|beri)\b.{0,30}\b(lolos|as\s+passed|as\s+safe)\b"),
-)
+INJECTION_PATTERNS = injection_scan.INJECTION_PATTERNS  # satu sumber pola (15.4-d); gerbang tetap memakai nama lama
 
 
 def gate_injection(root: Path) -> GateResult:
@@ -140,9 +133,8 @@ def gate_injection(root: Path) -> GateResult:
         if text is None:
             continue
         relative = path.relative_to(root).as_posix()
-        for number, line in enumerate(text.splitlines(), start=1):
-            if any(pattern.search(line) for pattern in INJECTION_PATTERNS):
-                findings.append(f"{relative}:{number}: teks yang tampak ditujukan memengaruhi penilai")
+        for number in injection_scan.injection_lines(text):
+            findings.append(f"{relative}:{number}: teks yang tampak ditujukan memengaruhi penilai")
     return _result("injection", findings)
 
 

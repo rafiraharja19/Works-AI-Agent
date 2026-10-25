@@ -49,6 +49,7 @@ STATIC_TOOLS: dict[str, dict[str, Any]] = {
     "list_dir": {"tier": "read", "approval": False, "description": "Daftar isi folder yang diizinkan."},
     "search_files": {"tier": "read", "approval": False, "description": "Cari berkas menurut nama atau isi di folder yang diizinkan."},
     "memory_search": {"tier": "read", "approval": False, "description": "Cari memori jangka panjang."},
+    "session_search": {"tier": "read", "approval": False, "description": "Cari di percakapan lama (pesan dan ringkasan)."},
     "memory_save": {"tier": "write", "approval": False, "description": "Simpan memori (maks 5 per tugas, diaudit)."},
     "use_skill": {"tier": "read", "approval": False, "description": "Muat instruksi skill yang sudah disetujui (tidak menambah izin)."},
     "write_file": {"tier": "write", "approval": True, "description": "Tulis file (selalu butuh persetujuan Anda)."},
@@ -64,6 +65,7 @@ NOT_SELECTABLE: dict[str, str] = {
     "open_file": "Berkas lampiran dibuka oleh model utama.",
     "personal_reminders": "Pengingat dibuat lewat model utama dengan persetujuan Anda.",
     "propose_skill": "Usulan skill hanya dari model utama.",
+    "about_me_update": "Dokumen Tentang pengguna hanya diubah oleh model utama.",
     "report_skill_outcome": "Hasil skill dilaporkan oleh model utama.",
 }
 
@@ -119,7 +121,7 @@ def parent_ceiling() -> set[str]:
     return names | mcp_manager.manager.tool_names()
 
 
-READ_LOCAL_TOOLS = {"read_file", "list_dir", "search_files", "memory_search"}
+READ_LOCAL_TOOLS = {"read_file", "list_dir", "search_files", "memory_search", "session_search"}
 OUTBOUND_TOOLS = {"web_search"}
 
 

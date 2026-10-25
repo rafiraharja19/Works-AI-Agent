@@ -284,3 +284,62 @@ export type UsageSnapshot = {
 export const usageApi = {
   get: (days: number) => apiJson<UsageSnapshot>(`/api/usage?days=${days}`),
 };
+
+// --- belajar sendiri (15.4-b) ---------------------------------------------------------------------------------------------
+
+export type LearningProposal = {
+  id: number;
+  kind: "memory" | "skill";
+  trigger_kind: string;
+  status: "pending" | "approved" | "rejected";
+  payload: { content?: string; kind?: string; importance?: number; name?: string; description?: string; instructions?: string };
+};
+
+export type LearningOverview = { enabled: boolean; quota: { day: string; used: number; limit: number }; pending: number };
+
+export const learningApi = {
+  get: () => apiJson<LearningOverview>("/api/learning"),
+  save: (changes: { enabled?: boolean; daily_limit?: number }) => apiJson<LearningOverview>("/api/learning/settings", { method: "PUT", json: changes }),
+  proposals: async () => (await apiJson<{ proposals: LearningProposal[] }>("/api/learning/proposals")).proposals,
+  approve: (id: number) => apiJson(`/api/learning/proposals/${id}/approve`, { method: "POST" }),
+  reject: (id: number) => apiJson(`/api/learning/proposals/${id}/reject`, { method: "POST" }),
+};
+
+// --- curator memori (15.4-c) ----------------------------------------------------------------------------------------------
+
+export type CuratorRun = { id: number; started_at: string; manual: number; stale_count: number; archived_count: number; promoted_count: number; merges_proposed: number; restored_at: string | null };
+export type CuratorOverview = { enabled: boolean; last_run: CuratorRun | null; counts: { active: number; stale: number; archived: number }; pending_merges: number };
+export type CuratorMerge = { id: number; keep_id: string; drop_id: string; similarity: number; keep_text: string; drop_text: string; status: "pending" | "approved" | "rejected" };
+
+export const curatorApi = {
+  get: () => apiJson<CuratorOverview>("/api/curator"),
+  save: (enabled: boolean) => apiJson<CuratorOverview>("/api/curator/settings", { method: "PUT", json: { enabled } }),
+  run: () => apiJson("/api/curator/run", { method: "POST" }),
+  restore: (runId: number) => apiJson(`/api/curator/runs/${runId}/restore`, { method: "POST" }),
+  merges: async () => (await apiJson<{ merges: CuratorMerge[] }>("/api/curator/merges")).merges,
+  approveMerge: (id: number) => apiJson(`/api/curator/merges/${id}/approve`, { method: "POST" }),
+  rejectMerge: (id: number) => apiJson(`/api/curator/merges/${id}/reject`, { method: "POST" }),
+};
+
+// --- dokumen pribadi (15.4-e) -------------------------------------------------------------------------------------------------
+
+export type PersonalKey = "about_me" | "persona";
+export type PersonalDocument = { key: PersonalKey; content: string; updated_at: string | null; updated_by: "user" | "agent" | null; limit: number };
+export type PersonalVersion = { id: number; content: string; changed_by: "user" | "agent"; changed_at: string; diff: Array<{ op: "add" | "remove"; text: string }> };
+
+export const personalApi = {
+  get: () => apiJson<Record<PersonalKey, PersonalDocument>>("/api/personal"),
+  save: (key: PersonalKey, content: string) => apiJson<PersonalDocument>(`/api/personal/${key}`, { method: "PUT", json: { content } }),
+  history: async (key: PersonalKey) => (await apiJson<{ versions: PersonalVersion[] }>(`/api/personal/${key}/history`)).versions,
+  revert: (key: PersonalKey, versionId: number) => apiJson<PersonalDocument>(`/api/personal/${key}/revert`, { method: "POST", json: { version_id: versionId } }),
+};
+
+// --- instruksi proyek (15.4-f) ------------------------------------------------------------------------------------------------
+
+export type InstructionFile = { name: string; status: "ok" | "injection" | "too_large" | "unreadable"; chars: number; truncated: boolean; line: number | null };
+export type InstructionFolder = { path: string; access: "read" | "readwrite"; enabled: boolean; files: InstructionFile[] };
+
+export const projectInstructionsApi = {
+  get: () => apiJson<{ folders: InstructionFolder[]; max_folders: number }>("/api/project-instructions"),
+  set: (path: string, enabled: boolean) => apiJson<{ folder: InstructionFolder }>("/api/project-instructions", { method: "PUT", json: { path, enabled } }),
+};

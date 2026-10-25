@@ -66,10 +66,23 @@ EXPECTED_OPERATIONS = [
     ["DELETE", "/api/conversations/{conversation_id}/side-chat", "unpin_side_chat_api_conversations__conversation_id__side_chat_delete"],
     ["GET", "/api/conversations/{conversation_id}/side-chat", "read_side_chat_api_conversations__conversation_id__side_chat_get"],
     ["PUT", "/api/conversations/{conversation_id}/side-chat", "pin_side_chat_api_conversations__conversation_id__side_chat_put"],
+    ["GET", "/api/curator", "get_curator_api_curator_get"],
+    ["GET", "/api/curator/merges", "list_merges_api_curator_merges_get"],
+    ["POST", "/api/curator/merges/{merge_id}/approve", "approve_merge_api_curator_merges__merge_id__approve_post"],
+    ["POST", "/api/curator/merges/{merge_id}/reject", "reject_merge_api_curator_merges__merge_id__reject_post"],
+    ["POST", "/api/curator/run", "run_curator_api_curator_run_post"],
+    ["POST", "/api/curator/runs/{run_id}/restore", "restore_run_api_curator_runs__run_id__restore_post"],
+    ["PUT", "/api/curator/settings", "put_curator_settings_api_curator_settings_put"],
     ["POST", "/api/export/document", "export_document_api_export_document_post"],
     ["POST", "/api/export/table", "export_table_api_export_table_post"],
     ["GET", "/api/files/{path}", "get_file_api_files__path__get"],
     ["GET", "/api/inbox", "get_inbox_api_inbox_get"],
+    ["GET", "/api/learning", "get_learning_api_learning_get"],
+    ["POST", "/api/learning/learn", "learn_source_api_learning_learn_post"],
+    ["GET", "/api/learning/proposals", "list_proposals_api_learning_proposals_get"],
+    ["POST", "/api/learning/proposals/{proposal_id}/approve", "approve_proposal_api_learning_proposals__proposal_id__approve_post"],
+    ["POST", "/api/learning/proposals/{proposal_id}/reject", "reject_proposal_api_learning_proposals__proposal_id__reject_post"],
+    ["PUT", "/api/learning/settings", "put_learning_settings_api_learning_settings_put"],
     ["POST", "/api/maintenance/prune", "prune_now_api_maintenance_prune_post"],
     ["GET", "/api/mcp/oauth/callback", "mcp_oauth_callback_api_mcp_oauth_callback_get"],
     ["GET", "/api/mcp/servers", "list_mcp_servers_api_mcp_servers_get"],
@@ -105,11 +118,17 @@ EXPECTED_OPERATIONS = [
     ["DELETE", "/api/permissions/folders", "remove_folder_api_permissions_folders_delete"],
     ["GET", "/api/permissions/folders", "list_folders_api_permissions_folders_get"],
     ["POST", "/api/permissions/folders", "add_folder_api_permissions_folders_post"],
+    ["GET", "/api/personal", "get_personal_api_personal_get"],
+    ["PUT", "/api/personal/{key}", "put_personal_api_personal__key__put"],
+    ["GET", "/api/personal/{key}/history", "get_history_api_personal__key__history_get"],
+    ["POST", "/api/personal/{key}/revert", "revert_personal_api_personal__key__revert_post"],
     ["GET", "/api/plugins", "list_plugins_api_plugins_get"],
     ["POST", "/api/plugins/install", "install_plugin_api_plugins_install_post"],
     ["DELETE", "/api/plugins/{name}", "remove_plugin_api_plugins__name__delete"],
     ["POST", "/api/plugins/{name}/approve", "approve_plugin_api_plugins__name__approve_post"],
     ["POST", "/api/plugins/{name}/reject", "reject_plugin_api_plugins__name__reject_post"],
+    ["GET", "/api/project-instructions", "get_project_instructions_api_project_instructions_get"],
+    ["PUT", "/api/project-instructions", "put_project_instructions_api_project_instructions_put"],
     ["GET", "/api/providers", "list_providers_api_providers_get"],
     ["DELETE", "/api/providers/{provider_id}", "delete_provider_api_providers__provider_id__delete"],
     ["PUT", "/api/providers/{provider_id}", "put_provider_api_providers__provider_id__put"],
@@ -198,7 +217,7 @@ EXPECTED_OPERATIONS = [
 # Phase 282-FE2: pending-question GET; existing operations hash unchanged when excluded.
 # Phase 283-FE menambah discovery GET riset. Hash dibangkitkan ulang dari
 # main.app.openapi() dengan seluruh client layanan dimock pada gate offline.
-EXPECTED_CONTRACT_SHA256 = "b35c417a434e75621d8df30fba100b583083bb952a751afdd7ef4f1f332e49d9"  # Fase 15.3-f: + GET /api/usage; sebelumnya: Fase 15.3-e: + POST /api/providers/{id}/keys/reset, ProviderBody.extra_key_refs; sebelumnya: Fase 15.3-d: + GET/PUT /api/conversations/{id}/model; sebelumnya: Fase 15.3-c: + POST /api/conversations/{id}/compact; sebelumnya: Fase 15.1-j: + GET /api/shell-output/{output_id}; sebelumnya: Fase 15.1-f: + /api/approval-policy (GET, PUT /settings), /api/approval-rules (POST, PATCH, DELETE /{id}), DELETE /api/approval-session; sebelumnya: Fase 15.1-e: + GET /api/checkpoints, + GET /api/checkpoints/{id}/diff, + POST /api/checkpoints/restore; sebelumnya: Fase 12 (D10): + PATCH /api/memories/{id}, + OAuth server MCP, deskripsi proses worker;  # Fase 9.5: + skill-requests, restore; approve/reject pindah ke supervisor router
+EXPECTED_CONTRACT_SHA256 = "384b668a03a7e928efb272276106190dc795299ff4173bf21a6edb8d4b799194"  # Fase 15.4-f: + GET/PUT /api/project-instructions; sebelumnya: Fase 15.4-e: + /api/personal* (4 rute); sebelumnya: Fase 15.4-d: + POST /api/learning/learn; sebelumnya: Fase 15.4-c: + /api/curator* (7 rute), MemoryUpdate.state; sebelumnya: Fase 15.4-b: + /api/learning* (5 rute); sebelumnya: Fase 15.3-f: + GET /api/usage; sebelumnya: Fase 15.3-e: + POST /api/providers/{id}/keys/reset, ProviderBody.extra_key_refs; sebelumnya: Fase 15.3-d: + GET/PUT /api/conversations/{id}/model; sebelumnya: Fase 15.3-c: + POST /api/conversations/{id}/compact; sebelumnya: Fase 15.1-j: + GET /api/shell-output/{output_id}; sebelumnya: Fase 15.1-f: + /api/approval-policy (GET, PUT /settings), /api/approval-rules (POST, PATCH, DELETE /{id}), DELETE /api/approval-session; sebelumnya: Fase 15.1-e: + GET /api/checkpoints, + GET /api/checkpoints/{id}/diff, + POST /api/checkpoints/restore; sebelumnya: Fase 12 (D10): + PATCH /api/memories/{id}, + OAuth server MCP, deskripsi proses worker;  # Fase 9.5: + skill-requests, restore; approve/reject pindah ke supervisor router
 # Urutan terdaftar = dari paling LUAR ke paling DALAM (RequestId paling luar sejak Phase 272; CORS tepat di dalamnya agar 413 tetap berheader CORS).
 EXPECTED_MIDDLEWARE = ["RequestIdMiddleware", "CORSMiddleware", "LocalAccessMiddleware", "DbNewerGuard", "BodySizeLimitMiddleware", "UploadSizeLimitMiddleware"]
 

@@ -17,6 +17,8 @@ export type Memory = {
   use_count: number;
   created_at: string;
   last_used_at: string | null;
+  /** Keadaan curator (15.4-c): stale = lama tidak dipakai, archived = disembunyikan dari agent. */
+  state?: "active" | "stale" | "archived";
   score?: number;
   via?: string[];
 };
@@ -27,7 +29,7 @@ export const memoryApi = {
   search: async (q: string) => (await apiJson<{ memories: Memory[] }>(`/api/memories/search?q=${enc(q)}&k=10`)).memories,
   add: (content: string, kind: MemoryKind, importance: number) =>
     apiJson<Memory & { duplicate: boolean }>("/api/memories", { method: "POST", json: { content, kind, importance } }),
-  update: (id: string, changes: { content?: string; kind?: MemoryKind; importance?: number }) =>
+  update: (id: string, changes: { content?: string; kind?: MemoryKind; importance?: number; state?: "active" }) =>
     apiJson<Memory>(`/api/memories/${enc(id)}`, { method: "PATCH", json: changes }),
   remove: (id: string) => apiJson(`/api/memories/${enc(id)}`, { method: "DELETE" }),
 };

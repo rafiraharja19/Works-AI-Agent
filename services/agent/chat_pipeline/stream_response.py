@@ -8,6 +8,7 @@ import explain_notes
 import functools
 import file_uri_tokens
 import compaction
+import learning
 import follow_up_chips
 import image_edit
 import memory_extract as _memory_extract
@@ -268,6 +269,10 @@ async def _stream_chat_response(
             account_preferences_text=account_preferences_text,
             web_search_available=tavily_configured(),
         )
+        if caps.personal_block:
+            prompt = dataclasses.replace(prompt, system_instruction=prompt.system_instruction + chr(10) * 2 + caps.personal_block)
+        if caps.project_block:
+            prompt = dataclasses.replace(prompt, system_instruction=prompt.system_instruction + chr(10) * 2 + caps.project_block)
         if caps.memory_block:
             prompt = dataclasses.replace(prompt, system_instruction=prompt.system_instruction + chr(10) * 2 + caps.memory_block)
         if caps.skills_block:
@@ -764,6 +769,12 @@ async def _stream_chat_response(
                     explain_notes.save_notes, assistant_message_id, notes
                 )
                 yield _sse({"type": "explain_notes", "message_id": assistant_message_id, "notes": notes})
+
+        if not incognito and not save_failed and not side_chat_mode and await asyncio.to_thread(learning.enabled):
+            # 15.4-b: tinjauan belajar latar (mati bawaan, berkuota); hasilnya hanya usulan yang menunggu persetujuan. Tidak menunggu hasilnya.
+            asyncio.get_running_loop().run_in_executor(
+                None, learning.review_after_turn, message, clean_message, list(finalizer.tool_trace), list(history or []), conversation["id"]
+            )
 
         if not incognito and not save_failed and memory_extract.enabled():
             # Opt-in (AGENT_MEMORY_EXTRACT): ekstraksi memori setelah giliran selesai; gagal = diam.

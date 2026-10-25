@@ -6,6 +6,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Badge, Card, Checkbox, Field, QueryState, inputClass, useAction } from "@/components/kit";
 import { confirmAction } from "@/lib/confirm";
+import { LearningCard } from "@/components/settings/learning-card";
 import { approvalsApi, type ApprovalRule } from "@/lib/settings-api";
 
 const TOOL_LABEL: Record<ApprovalRule["tool"], string> = { run_shell: "Shell command", file: "File change", mcp_call: "MCP call" };
@@ -170,6 +171,7 @@ export function ApprovalsSection() {
     <div className="flex flex-col gap-4">
       <BehaviourCard />
       <RulesCard />
+      <LearningCard />
       <BlocklistCard />
     </div>
   );

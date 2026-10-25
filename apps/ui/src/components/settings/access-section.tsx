@@ -6,6 +6,7 @@ import { Badge, Card, Checkbox, Field, QueryState, inputClass, textareaClass, us
 import { FolderX, Plug } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { confirmAction } from "@/lib/confirm";
+import { ProjectInstructionsCard } from "@/components/settings/project-instructions-card";
 
 function FoldersCard() {
   const queryClient = useQueryClient();
@@ -260,6 +261,7 @@ export function AccessSection() {
   return (
     <div className="flex flex-col gap-4">
       <FoldersCard />
+      <ProjectInstructionsCard />
       <McpCard />
     </div>
   );

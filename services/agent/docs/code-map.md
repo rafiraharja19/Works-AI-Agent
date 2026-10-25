@@ -142,6 +142,18 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 | `compaction.py` | Kompaksi konteks (15.3-c): `prune_tool_results` (pangkas hasil tool/gambar lama di loop agent), `compact_conversation` (`/compact <fokus>`), `visible_history` | [context-manager.md](context-manager.md) |
 | `key_pool.py` | Pool kunci per provider (15.3-e): rotasi round-robin, cooldown 429 (`Retry-After` atau 60 dtk, maks 1 jam, di memori), nonaktif 401/402 (tersimpan sampai diperbaiki), pemulihan otomatis saat rahasia diganti | [providers.md](providers.md) |
 | `learning_quota.py` | Jatah panggilan pembelajaran latar per hari (15.3-f; bawaan 20, 0 = mati): `try_consume`, `status`, `set_limit`; dipakai pembelajaran latar 15.4 | [providers.md](providers.md) |
+| `session_search.py` | Pencarian lintas percakapan untuk tool `session_search` (15.4-a): FTS pesan + ringkasan, dengan redaksi rahasia | [memory.md](memory.md) |
+| `learning.py` | Review latar untuk belajar sendiri (15.4-b): pemicu (multi-langkah, koreksi, pulih dari galat), kuota `learning_quota`, role `light`, usulan memori/skill yang menunggu persetujuan | [memory.md](memory.md) |
+| `routers/learning.py` | `/api/learning*`: pengaturan, kuota, dan antrean usulan (15.4-b) | [api-endpoints.md](api-endpoints.md) |
+| `injection_scan.py` | Pola injeksi teks + `injection_lines` (15.4-d); satu sumber untuk gerbang supervisor dan pemindaian teks sumber (`/learn`, `AGENTS.md`) | [memory.md](memory.md) |
+| `learn.py` | `/learn <folder|URL>` (15.4-d): kumpulkan teks sumber (batas jumlah/ukuran, lewati rahasia), pindai `gates.injection_lines`, minta model `light` satu skill, simpan sebagai usulan `pending` | [memory.md](memory.md) |
+| `memory_curator.py` | Curator memori mingguan (15.4-c): tandai basi 14 hari, arsip 30 hari (hanya memori agent/extraction berpenting < 5), snapshot + undo, usulan gabung duplikat (Jaccard) yang butuh persetujuan | [memory.md](memory.md) |
+| `activity.py` | Penanda aktivitas terakhir (dipanggil `run_manager`); curator hanya jalan saat idle >= 10 menit (15.4-c) | [memory.md](memory.md) |
+| `routers/curator.py` | `/api/curator*`: ringkasan, sakelar, jalankan sekarang, pulihkan run, antrean gabung duplikat (15.4-c) | [api-endpoints.md](api-endpoints.md) |
+| `personal.py` | Dokumen pribadi (15.4-e): About me (boleh diubah agent lewat `about_me_update`, terbatas dan dipindai injeksi) dan Persona (hanya pengguna), versi + selisih, kembalikan versi, `prompt_block()` | [memory.md](memory.md) |
+| `routers/personal.py` | `/api/personal*`: baca, simpan, riwayat dengan selisih, kembalikan versi (15.4-e) | [api-endpoints.md](api-endpoints.md) |
+| `project_instructions.py` | `AGENTS.md`/`CLAUDE.md` dari folder diizinkan (15.4-f): opt-in per folder, dipindai `injection_scan` setiap dibaca (injeksi = ditolak), disamarkan, dipotong, `prompt_block()` | [memory.md](memory.md) |
+| `routers/project_instructions.py` | `/api/project-instructions`: daftar folder + status berkas, nyalakan/matikan (15.4-f) | [api-endpoints.md](api-endpoints.md) |
 | `routers/usage.py` | `GET /api/usage`: pemakaian per hari dan model untuk pane Usage (15.3-f) | [api-endpoints.md](api-endpoints.md) |
 | `resume_guard.py` | Validasi state jeda sebelum dilanjutkan | [conversation.md](conversation.md) |
 | `ask_user_args.py` | Sanitasi argumen tool `ask_user_question` | [conversation.md](conversation.md) |

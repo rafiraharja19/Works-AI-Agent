@@ -27,6 +27,7 @@ class MemoryUpdate(BaseModel):
     content: Optional[str] = Field(default=None, min_length=1, max_length=agent_memory.MAX_CONTENT_CHARS)
     kind: Optional[Literal["fact", "episode", "procedure", "preference"]] = None
     importance: Optional[int] = Field(default=None, ge=1, le=5)
+    state: Optional[Literal["active"]] = None  # pulihkan memori basi/arsip (15.4-c)
 
 
 @router.get("/api/search")
@@ -58,7 +59,7 @@ async def create_memory(body: MemoryCreate) -> dict:
 @router.patch("/api/memories/{memory_id}")
 async def update_memory(memory_id: str, body: MemoryUpdate) -> dict:
     try:
-        updated = await asyncio.to_thread(agent_memory.update, memory_id, content=body.content, kind=body.kind, importance=body.importance)
+        updated = await asyncio.to_thread(agent_memory.update, memory_id, content=body.content, kind=body.kind, importance=body.importance, state=body.state)
     except agent_memory.MemoryError_ as exc:
         raise api_error(409 if "already" in str(exc) else 400, "memory_invalid", str(exc)) from None
     if updated is None:
