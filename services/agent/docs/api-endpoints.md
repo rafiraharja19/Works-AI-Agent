@@ -119,6 +119,17 @@ Semua endpoint di bawah memakai `Authorization: Bearer <WORKS_API_TOKEN>` (token
 | `POST /api/background` | Bearer | `/bg`: body `{instruction (1-4000), conversation_id?}`; mulai satu sesi agent di percakapan baru (kanal desktop, 900 dtk / 10 langkah) tanpa menunggu. 202 + baris tugas. Maks 3 aktif sekaligus; dicatat di audit | 409, 422, 502 |
 | `POST /api/background/{run_id}/cancel` | Bearer | Batalkan tugas yang masih berjalan | 404, 409 |
 | `POST /api/background/{run_id}/seen` | Bearer | Tandai dibaca (hilang dari hitungan Inbox) | 404 |
+| `GET /api/workflows` | Bearer | Workflow (15.5-g): definisi `{id, name, steps}` + `max_steps` (20) | 401 |
+| `POST /api/workflows` | Bearer | Body `{name (1-80), steps (1-20)}`; langkah `{id, type: agent+instruction \| approval+message}`; `{{input}}` dan `{{steps.<id>.output}}` hanya ke langkah sebelumnya; maks 50 workflow | 409, 422 |
+| `PUT /api/workflows/{workflow_id}` | Bearer | Body `{name?, steps?}` (run yang sudah jalan memakai salinannya sendiri) | 404, 422 |
+| `DELETE /api/workflows/{workflow_id}` | Bearer | Hapus definisi | 404 |
+| `POST /api/workflows/{workflow_id}/run` | Bearer | Body `{input? (maks 2000)}`: mulai run (snapshot definisi), maks 2 `running` sekaligus; 202 + run | 404, 409, 422 |
+| `GET /api/workflows/runs` | Bearer | `?limit=` (1-100): run terbaru dulu dengan `status` (running/waiting/paused/completed/failed/cancelled), `current_step`, `steps`, `results`, `conversation_id`, `error` | 422 |
+| `GET /api/workflows/runs/{run_id}` | Bearer | Satu run | 404 |
+| `POST /api/workflows/runs/{run_id}/approve` | Bearer | Setujui langkah `approval` yang menunggu; run dilanjutkan | 404, 409 |
+| `POST /api/workflows/runs/{run_id}/reject` | Bearer | Tolak langkah yang menunggu; run dibatalkan (`error: rejected`) | 404, 409 |
+| `POST /api/workflows/runs/{run_id}/resume` | Bearer | Lanjutkan run `paused` (restart, jawaban kartu) dari langkah yang terputus | 404, 409 |
+| `POST /api/workflows/runs/{run_id}/cancel` | Bearer | Batalkan run yang berjalan/menunggu/paused; langkah agent yang sedang jalan dihentikan | 404, 409 |
 | `GET /api/approval-policy` | Bearer | Kebijakan persetujuan: `settings` (`timeout_minutes`, bawaan 10; `smart_approval`, bawaan false), `rules` (aturan regex izinkan/tolak), `blocklist` (blocklist keras, hanya-baca), `session_allowances` (jumlah izin sesi aktif) | 401 |
 | `PUT /api/approval-policy/settings` | Bearer | Ubah `timeout_minutes` (1-1440) dan/atau `smart_approval` (bool, mati bawaan): kartu persetujuan yang dijawab lebih lambat ditolak; dicatat di audit | 422 |
 | `POST /api/approval-rules` | Bearer | Body `{action: allow/deny, tool: run_shell/file/mcp_call, pattern (regex, maks 300), note?}`; regex salah -> 400; mengembalikan `{rule}` (201); dicatat di audit | 400, 422 |

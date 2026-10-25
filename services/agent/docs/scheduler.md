@@ -33,3 +33,9 @@ Satu baris per kanal terpilih di `notifications`: `history` (daftar di aplikasi)
 * UI "Tugas Terjadwal" dan notifikasi OS (Fase 8); aplikasi hidup otomatis saat laptop menyala (Electron, Fase 8).
 * Subagent paralel (bagian lain Fase 5).
 * Penegakan izin per-tugas yang lebih rinci (mis. daftar tool yang boleh dipakai tugas tertentu).
+
+## Workflow yang bisa dilanjutkan (15.5-g, `workflows.py`)
+Urutan langkah buatan pengguna (maks 20): `agent` (satu giliran agent penuh) dan `approval` (berhenti sampai pengguna menyetujui). Semua langkah agent satu run berbagi SATU percakapan baru "Workflow: ..." sehingga konteks mengalir; keluaran langkah dan `input` hanya disisipkan sebagai data tidak tepercaya (`{{steps.<id>.output}}`, `{{input}}`, hanya merujuk langkah sebelumnya). Tool berisiko tetap lewat kartu: giliran yang berhenti menunggu jawaban membuat run `paused` (`needs_approval`) sampai pengguna menjawab di percakapan lalu menekan Resume.
+
+* **Ketahanan restart:** tiap perubahan (mulai langkah, hasil, posisi) disimpan sebelum langkah berikutnya, dan run memakai snapshot definisi. Saat backend mulai `recover()` mengubah run `running` menjadi `paused` (`backend_restarted`); run `waiting` tetap menunggu dan `approve` memulai drivernya lagi. `resume` melanjutkan dari `current_step` tanpa mengulang langkah selesai; langkah yang terputus dijalankan ulang (bisa terulang sekali bila sempat berefek samping). Shutdown di tengah langkah juga menghasilkan `paused` (`interrupted`), bukan gagal.
+* **Batas:** maks 2 run `running` bersamaan; tiap langkah agent 600 dtk dan 6 langkah tool; perubahan status memakai update bersyarat sehingga run yang dibatalkan tidak hidup lagi. Hasil/penghentian memicu notifikasi (riwayat + desktop). UI: tab Workflows di halaman Tasks.

@@ -229,12 +229,23 @@ EXPECTED_OPERATIONS = [
     ["POST", "/api/telegram/pairing", "telegram_pairing_api_telegram_pairing_post"],
     ["POST", "/api/tts", "text_to_speech_api_tts_post"],
     ["GET", "/api/usage", "get_usage_api_usage_get"],
+    ["GET", "/api/workflows", "list_workflows_api_workflows_get"],
+    ["POST", "/api/workflows", "create_workflow_api_workflows_post"],
+    ["GET", "/api/workflows/runs", "list_runs_api_workflows_runs_get"],
+    ["GET", "/api/workflows/runs/{run_id}", "get_run_api_workflows_runs__run_id__get"],
+    ["POST", "/api/workflows/runs/{run_id}/approve", "approve_run_api_workflows_runs__run_id__approve_post"],
+    ["POST", "/api/workflows/runs/{run_id}/cancel", "cancel_run_api_workflows_runs__run_id__cancel_post"],
+    ["POST", "/api/workflows/runs/{run_id}/reject", "reject_run_api_workflows_runs__run_id__reject_post"],
+    ["POST", "/api/workflows/runs/{run_id}/resume", "resume_run_api_workflows_runs__run_id__resume_post"],
+    ["DELETE", "/api/workflows/{workflow_id}", "delete_workflow_api_workflows__workflow_id__delete"],
+    ["PUT", "/api/workflows/{workflow_id}", "update_workflow_api_workflows__workflow_id__put"],
+    ["POST", "/api/workflows/{workflow_id}/run", "run_workflow_api_workflows__workflow_id__run_post"],
     ["GET", "/health", "health_health_get"],
 ]
 # Phase 282-FE2: pending-question GET; existing operations hash unchanged when excluded.
 # Phase 283-FE menambah discovery GET riset. Hash dibangkitkan ulang dari
 # main.app.openapi() dengan seluruh client layanan dimock pada gate offline.
-EXPECTED_CONTRACT_SHA256 = "f8e5138cc236ca48f441cd54460d690eda2eacd6145461da612f1f879856fb9c"  # Fase 15.5-f: + /api/background* (4 rute); sebelumnya: Fase 15.5-e: + /api/hooks* (6 rute); sebelumnya: Fase 15.5-d: + /api/proactive* (3 rute); sebelumnya: Fase 15.5-b: + GET/PUT/DELETE /api/conversations/{id}/goal; sebelumnya: Fase 15.5-a: + GET /api/conversations/{id}/todo; sebelumnya: Fase 15.4-f: + GET/PUT /api/project-instructions; sebelumnya: Fase 15.4-e: + /api/personal* (4 rute); sebelumnya: Fase 15.4-d: + POST /api/learning/learn; sebelumnya: Fase 15.4-c: + /api/curator* (7 rute), MemoryUpdate.state; sebelumnya: Fase 15.4-b: + /api/learning* (5 rute); sebelumnya: Fase 15.3-f: + GET /api/usage; sebelumnya: Fase 15.3-e: + POST /api/providers/{id}/keys/reset, ProviderBody.extra_key_refs; sebelumnya: Fase 15.3-d: + GET/PUT /api/conversations/{id}/model; sebelumnya: Fase 15.3-c: + POST /api/conversations/{id}/compact; sebelumnya: Fase 15.1-j: + GET /api/shell-output/{output_id}; sebelumnya: Fase 15.1-f: + /api/approval-policy (GET, PUT /settings), /api/approval-rules (POST, PATCH, DELETE /{id}), DELETE /api/approval-session; sebelumnya: Fase 15.1-e: + GET /api/checkpoints, + GET /api/checkpoints/{id}/diff, + POST /api/checkpoints/restore; sebelumnya: Fase 12 (D10): + PATCH /api/memories/{id}, + OAuth server MCP, deskripsi proses worker;  # Fase 9.5: + skill-requests, restore; approve/reject pindah ke supervisor router
+EXPECTED_CONTRACT_SHA256 = "3e70db8624cd10e982eff7ed1ef2bbd3fc20b33020e82c9890a751f671d0de15"  # Fase 15.5-g: + /api/workflows* (11 rute); sebelumnya: Fase 15.5-f: + /api/background* (4 rute); sebelumnya: Fase 15.5-e: + /api/hooks* (6 rute); sebelumnya: Fase 15.5-d: + /api/proactive* (3 rute); sebelumnya: Fase 15.5-b: + GET/PUT/DELETE /api/conversations/{id}/goal; sebelumnya: Fase 15.5-a: + GET /api/conversations/{id}/todo; sebelumnya: Fase 15.4-f: + GET/PUT /api/project-instructions; sebelumnya: Fase 15.4-e: + /api/personal* (4 rute); sebelumnya: Fase 15.4-d: + POST /api/learning/learn; sebelumnya: Fase 15.4-c: + /api/curator* (7 rute), MemoryUpdate.state; sebelumnya: Fase 15.4-b: + /api/learning* (5 rute); sebelumnya: Fase 15.3-f: + GET /api/usage; sebelumnya: Fase 15.3-e: + POST /api/providers/{id}/keys/reset, ProviderBody.extra_key_refs; sebelumnya: Fase 15.3-d: + GET/PUT /api/conversations/{id}/model; sebelumnya: Fase 15.3-c: + POST /api/conversations/{id}/compact; sebelumnya: Fase 15.1-j: + GET /api/shell-output/{output_id}; sebelumnya: Fase 15.1-f: + /api/approval-policy (GET, PUT /settings), /api/approval-rules (POST, PATCH, DELETE /{id}), DELETE /api/approval-session; sebelumnya: Fase 15.1-e: + GET /api/checkpoints, + GET /api/checkpoints/{id}/diff, + POST /api/checkpoints/restore; sebelumnya: Fase 12 (D10): + PATCH /api/memories/{id}, + OAuth server MCP, deskripsi proses worker;  # Fase 9.5: + skill-requests, restore; approve/reject pindah ke supervisor router
 # Urutan terdaftar = dari paling LUAR ke paling DALAM (RequestId paling luar sejak Phase 272; CORS tepat di dalamnya agar 413 tetap berheader CORS).
 EXPECTED_MIDDLEWARE = ["RequestIdMiddleware", "CORSMiddleware", "LocalAccessMiddleware", "DbNewerGuard", "BodySizeLimitMiddleware", "UploadSizeLimitMiddleware"]
 

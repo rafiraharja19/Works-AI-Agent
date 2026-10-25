@@ -45,6 +45,7 @@ Tidak ada Supabase, RLS, atau `user_id`: aplikasi dipakai satu orang. Dokumen da
 | `store/migrations/0033_conversation_goals.sql` | Fase 15.5-b: `conversation_goals` (satu tujuan per percakapan: teks, fase, langkah, token, batas, alasan hakim; ikut terhapus bersama percakapan) |
 | `store/migrations/0034_webhooks.sql` | Fase 15.5-e: `webhooks` (hook masuk: nama, instruksi, hash token, menyala, terakhir dipicu, status, jumlah) |
 | `store/migrations/0035_background_runs.sql` | Fase 15.5-f: `background_runs` (tugas latar: jenis, judul, percakapan hasil, status, galat, waktu, `seen_at`) |
+| `store/migrations/0036_workflows.sql` | Fase 15.5-g: `workflows` (definisi) dan `workflow_runs` (snapshot langkah, posisi `current_step`, `results` per langkah, status, percakapan bersama) |
 | `store/migrations/0020_checkpoints.sql` | Fase 15.1-d: `checkpoints` (salinan berkas sebelum diubah agent: path, `existed`, `blob_hash`, ukuran, percakapan dan tugas asal; blob di `files/checkpoints/`) |
 | `store/migrations/0019_mcp_oauth.sql` | Fase 12 (D10): kolom `mcp_servers.auth` (`none` atau `oauth`) |
 | `store/migrations/0018_fork_origin.sql` | Fase 12 (D2): kolom `conversations.forked_from_id` dan `forked_from_title` (asal percakapan hasil fork) |
