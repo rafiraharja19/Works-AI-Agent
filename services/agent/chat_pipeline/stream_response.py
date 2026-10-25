@@ -222,7 +222,7 @@ async def _stream_chat_response(
                 summary = None
         if summary and conversation.get("compact_upto"):
             # 15.3-c: pesan yang sudah terangkum lewat /compact tidak dikirim lagi sebagai riwayat (hanya bila ringkasannya ikut dipakai).
-            history = compaction.visible_history(history, conversation["compact_upto"])
+            history = compaction.visible_history(history, conversation["compact_upto"], conversation.get("summary_upto"))
         context = await asyncio.to_thread(build_context,
             current_message=message,
             history=history,

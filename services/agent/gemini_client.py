@@ -1170,6 +1170,7 @@ def resume_agentic_stream(
             images.extend(approved_result.pop("__images__", None) or [])
         parts[approval["slot"]] = tool_result_part(approval["tool"], approved_result)
         messages.append(message("user", parts + images))
+        prune_tool_results(messages)
     else:
         messages.append(
             message("user", [tool_result_part(resumable_state["tool_name"], function_response)])

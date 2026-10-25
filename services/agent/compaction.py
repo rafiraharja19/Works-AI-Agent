@@ -76,11 +76,22 @@ def prune_tool_results(messages: list[dict], *, budget_chars: int = PRUNE_BUDGET
     return changed
 
 
-def visible_history(history: list[dict], compact_upto: Optional[str]) -> list[dict]:
-    """Riwayat yang masih dikirim ke model: pesan sesudah ``compact_upto`` (yang lebih lama sudah tercakup ringkasan)."""
-    if not compact_upto:
+def effective_boundary(compact_upto: Optional[str], summary_upto: Optional[str]) -> Optional[str]:
+    """Batas yang aman untuk menyembunyikan riwayat: min(compact_upto, summary_upto), dan tidak ada batas bila salah satunya kosong.
+
+    Pembaruan ringkasan latar yang selesai sesudah ``/compact`` bisa menulis ``summary_upto`` yang lebih lama; pesan di antara kedua batas
+    tidak tercakup ringkasan yang dipakai, jadi harus tetap terlihat."""
+    if not compact_upto or not summary_upto:
+        return None
+    return min(str(compact_upto), str(summary_upto))
+
+
+def visible_history(history: list[dict], compact_upto: Optional[str], summary_upto: Optional[str] = None) -> list[dict]:
+    """Riwayat yang masih dikirim ke model: pesan sesudah batas efektif (yang lebih lama sudah tercakup ringkasan)."""
+    boundary = effective_boundary(compact_upto, summary_upto)
+    if not boundary:
         return history
-    return [turn for turn in history if str(turn.get("created_at") or "") > compact_upto]
+    return [turn for turn in history if str(turn.get("created_at") or "") > boundary]
 
 
 def clean_focus(focus: Optional[str]) -> Optional[str]:

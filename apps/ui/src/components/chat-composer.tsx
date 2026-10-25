@@ -21,6 +21,7 @@ import {
   type ArtifactDraft,
 } from "@/lib/chat-foundation/artifact-draft";
 import { getChatDraftScope, useChatStore } from "@/lib/chat-store";
+import { parseCompactCommand } from "@/lib/compact-command";
 import {
   CHAT_ATTACHMENT_ACCEPT,
   MAX_FILES_PER_MESSAGE,
@@ -56,6 +57,7 @@ export function ChatComposer({
   variant = "chat",
   placeholder,
   onSideChat,
+  onCompact,
 }: {
   pending?: boolean;
   streaming?: boolean;
@@ -69,6 +71,8 @@ export function ChatComposer({
   placeholder?: string;
   /** Phase 308: perintah slash `/btw` (membuka Side Chat); tanpa prop ini perintahnya tidak muncul. */
   onSideChat?: () => void;
+  /** 15.3-c: perintah `/compact [fokus]`; tanpa prop ini entri menu tidak muncul dan teksnya dikirim apa adanya. */
+  onCompact?: (focus?: string) => Promise<void>;
 }) {
   const { t, lang } = useI18n();
   const [input, setInput] = useState("");
@@ -168,7 +172,7 @@ export function ChatComposer({
     { label: t("bot.slashMyReminders"), insertText: t("bot.slashMyRemindersText") },
     { label: t("bot.slashExplain"), insertText: t("bot.slashExplainText") },
     ...(onSideChat ? [{ label: t("bot.slashBtw"), run: onSideChat }] : []),
-    { label: t("bot.slashCompact"), insertText: "/compact " },
+    ...(onCompact ? [{ label: t("bot.slashCompact"), insertText: "/compact " }] : []),
   ];
   const query = input.startsWith("/") ? input.slice(1).trim().toLocaleLowerCase() : "";
   const filtered = commands.filter((command) => command.label.toLocaleLowerCase().includes(query));
@@ -195,6 +199,11 @@ export function ChatComposer({
     insertedArtifactDraft.current = null;
     setArtifactHint(false);
     setShowSlashMenu(false);
+    const compact = onCompact ? parseCompactCommand(value) : null;
+    if (compact && onCompact) {
+      await onCompact(compact.focus);
+      return;
+    }
     await onSend(value);
   };
   const handleChange = ({ value, caret, typedSpace }: ComposerChange) => {

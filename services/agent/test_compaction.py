@@ -136,6 +136,18 @@ class FlushExtractionTests(unittest.TestCase):
         self.assertTrue(again[0]["duplicate"])
         self.assertEqual(db.row("SELECT COUNT(*) AS n FROM agent_memories")["n"], 1)
 
+    def test_paraphrases_of_memories_already_extracted_in_this_conversation_are_skipped(self):  # C13-05
+        agent_memory.add("Anggaran proyek rumah tangga adalah 5000 per bulan.", "fact", source="extraction", conversation_id="c1")
+        turns = history(count=6, size=40)
+
+        def paraphrase(**kwargs):
+            return SimpleNamespace(parsed={"items": [{"content": "Anggaran proyek rumah tangga adalah 5000 per bulan ya.", "kind": "fact"}, {"content": "Pengguna lebih suka laporan singkat tiap Jumat.", "kind": "preference"}]})
+
+        saved = memory_extract.extract_from_turns(turns, conversation_id="c1", generate=paraphrase)
+        self.assertEqual([item["content"] for item in saved], ["Pengguna lebih suka laporan singkat tiap Jumat."])
+        other = memory_extract.extract_from_turns(turns, conversation_id="c2", generate=paraphrase)  # percakapan lain: tidak dibandingkan
+        self.assertEqual(len(other), 2)
+
     def test_secrets_are_redacted_and_input_is_capped(self):  # C13-05
         turns = [{"role": "user", "text": "kunci saya sk-TEST1234567890abcdefghij dan " + "x" * 50000}]
         memory_extract.extract_from_turns(turns, generate=self.fake)
@@ -343,9 +355,20 @@ class CompactTests(unittest.TestCase):
     def test_context_history_skips_compacted_messages(self):  # C13-05
         self.compact()
         row = self.row()
-        history_rows = compaction.visible_history(db.rows("SELECT * FROM messages WHERE conversation_id = ? ORDER BY created_at, id", (self.conversation,)), row["compact_upto"])
+        history_rows = compaction.visible_history(db.rows("SELECT * FROM messages WHERE conversation_id = ? ORDER BY created_at, id", (self.conversation,)), row["compact_upto"], row["summary_upto"])
         self.assertEqual(len(history_rows), compaction.KEEP_LAST)
         self.assertEqual(len(compaction.visible_history([{"created_at": "a"}], None)), 1)
+
+    def test_messages_between_an_older_summary_and_compact_upto_stay_visible(self):  # C13-05
+        # Pembaruan ringkasan latar yang selesai sesudah /compact menulis summary_upto lebih lama: pesan di antara dua batas tidak tercakup.
+        rows = [{"created_at": f"2026-10-25T10:{i:02d}:00+00:00"} for i in range(10)]
+        compact_upto, older_summary_upto = rows[7]["created_at"], rows[3]["created_at"]
+        shown = compaction.visible_history(rows, compact_upto, older_summary_upto)
+        self.assertEqual(len(shown), 6)  # pesan 4..9 tetap terlihat
+        self.assertEqual(compaction.visible_history(rows, compact_upto, compact_upto), rows[8:])
+        self.assertEqual(compaction.visible_history(rows, compact_upto, None), rows)  # tanpa ringkasan tidak ada yang disembunyikan
+        self.assertEqual(compaction.visible_history(rows, None, compact_upto), rows)
+        self.assertIsNone(compaction.effective_boundary(None, "x"))
 
 
 class ApiTests(unittest.TestCase):
