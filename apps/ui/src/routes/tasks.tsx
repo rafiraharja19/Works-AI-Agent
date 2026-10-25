@@ -3,12 +3,14 @@ import { ActivityTab } from "@/components/tasks/activity-tab";
 import { JobsTab } from "@/components/tasks/jobs-tab";
 import { AuditTab, NotificationsTab } from "@/components/tasks/log-tabs";
 import { RemindersTab } from "@/components/tasks/reminders-tab";
+import { WorkflowsTab } from "@/components/tasks/workflows-tab";
 import { AppToolbar } from "@/components/app-toolbar";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 
 const TABS = [
   { id: "scheduled", label: "Scheduled", component: JobsTab },
   { id: "reminders", label: "Reminders", component: RemindersTab },
+  { id: "workflows", label: "Workflows", component: WorkflowsTab },
   { id: "activity", label: "Activity", component: ActivityTab },
   { id: "notifications", label: "Notifications", component: NotificationsTab },
   { id: "audit", label: "Audit log", component: AuditTab },

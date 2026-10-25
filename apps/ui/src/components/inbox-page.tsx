@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Button } from "@/components/ui/button";
 import { Badge, QueryState } from "@/components/kit";
 import { CircleCheck } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -19,6 +20,7 @@ function ReviewLink({ item }: { item: InboxItem }) {
 }
 
 function Row({ item }: { item: InboxItem }) {
+  const queryClient = useQueryClient();
   return (
     <li className="flex flex-wrap items-start justify-between gap-3 py-3 first:pt-0 last:pb-0">
       <div className="min-w-0 flex-1">
@@ -29,7 +31,14 @@ function Row({ item }: { item: InboxItem }) {
         {item.detail ? <p className="mt-1 break-words text-sm text-muted-foreground">{item.detail}</p> : null}
         {item.created_at ? <p className="mt-1 text-xs text-muted-foreground">{new Date(item.created_at).toLocaleString()}</p> : null}
       </div>
-      <ReviewLink item={item} />
+      <div className="flex items-center gap-2">
+        {item.kind === "background" && item.actionable && item.background_id ? (
+          <Button size="sm" variant="secondary" onClick={async () => { await inboxApi.markBackgroundSeen(item.background_id as string); await queryClient.invalidateQueries({ queryKey: ["inbox"] }); }}>
+            Mark as read
+          </Button>
+        ) : null}
+        <ReviewLink item={item} />
+      </div>
     </li>
   );
 }
@@ -37,7 +46,8 @@ function Row({ item }: { item: InboxItem }) {
 export function InboxPage() {
   const query = useQuery({ queryKey: ["inbox"], queryFn: inboxApi.get, refetchInterval: 15000 });
   const waiting = query.data?.items.filter((item) => item.actionable) ?? [];
-  const recent = query.data?.items.filter((item) => !item.actionable) ?? [];
+  const running = query.data?.items.filter((item) => !item.actionable && item.kind === "background") ?? [];
+  const recent = query.data?.items.filter((item) => !item.actionable && item.kind !== "background") ?? [];
   return (
     <div className="flex min-h-0 flex-1 flex-col">
     <AppToolbar title="Inbox" />
@@ -58,6 +68,18 @@ export function InboxPage() {
             <EmptyState icon={CircleCheck}>Nothing is waiting for you.</EmptyState>
           )}
         </section>
+        {running.length ? (
+          <section aria-labelledby="running-title">
+            <h2 id="running-title" className="mb-2 text-base font-semibold">
+              Running in the background
+            </h2>
+            <ul className="divide-y divide-border rounded-xl border border-border bg-card p-4">
+              {running.map((item) => (
+                <Row key={item.id} item={item} />
+              ))}
+            </ul>
+          </section>
+        ) : null}
         {recent.length ? (
           <section aria-labelledby="recent-title">
             <h2 id="recent-title" className="mb-2 text-base font-semibold">

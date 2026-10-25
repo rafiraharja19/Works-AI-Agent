@@ -43,6 +43,9 @@ import secret_store
 import mcp_manager
 import process_manager
 import scheduler as scheduler_module
+import webhooks
+import background
+import workflows
 from run_manager import manager as run_manager, task_retention_days
 from store import db as store_db
 from store import subagents as subagent_store
@@ -67,6 +70,12 @@ from routers.usage import router as usage_router
 from routers.learning import router as learning_router
 from routers.curator import router as curator_router
 from routers.personal import router as personal_router
+from routers.goal import router as goal_router
+from routers.proactive import router as proactive_router
+from routers.hooks import router as hooks_router
+from routers.background import router as background_router
+from routers.workflows import router as workflows_router
+from routers.tool_hooks import router as tool_hooks_router
 from routers.project_instructions import router as project_instructions_router
 from routers.retention import router as retention_router
 from routers.supervisor import prune_tool_versions, router as supervisor_router, start_worker as start_supervisor_worker, stop_worker as stop_supervisor_worker
@@ -147,6 +156,25 @@ async def _curator_loop() -> None:
             logger.warning("curator memori dilewati: %s", type(exc).__name__)
 
 
+PROACTIVE_CHECK_SECONDS = 300
+
+
+async def _proactive_loop() -> None:
+    """Proactive check (15.5-d): tiap 5 menit cek apakah menyala, di jam aktif, idle, dan sudah waktunya; mati bawaan."""
+    import activity
+    import proactive
+    from datetime import datetime, timezone
+
+    while True:
+        await asyncio.sleep(PROACTIVE_CHECK_SECONDS)
+        try:
+            busy = any(not run.finished for run in run_manager.runs.values())
+            if await asyncio.to_thread(proactive.should_run, datetime.now(timezone.utc), idle_seconds=activity.idle_seconds(), busy=busy):
+                await asyncio.to_thread(proactive.run)
+        except Exception as exc:  # noqa: BLE001 - tidak boleh menjatuhkan aplikasi
+            logger.warning("proactive check dilewati: %s", type(exc).__name__)
+
+
 async def _retention_loop() -> None:
     while True:
         await asyncio.sleep(RETENTION_INTERVAL_SECONDS)
@@ -168,6 +196,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     scheduler_task: Optional[asyncio.Task] = None
     retention_task: Optional[asyncio.Task] = None
     curator_task: Optional[asyncio.Task] = None
+    proactive_task: Optional[asyncio.Task] = None
     secret_listener = None
     parent_watcher = parent_watch.start_from_env()  # aplikasi desktop: keluar sendiri bila Electron mati mendadak
     app.state.db_blocked = None
@@ -195,6 +224,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         # Tugas agent yang masih 'running' dari proses sebelumnya tidak bisa dilanjutkan; tandai, lalu buang log lama.
         await asyncio.to_thread(task_store.mark_interrupted)
         await asyncio.to_thread(subagent_store.mark_interrupted_runs)
+        await asyncio.to_thread(background.mark_interrupted)  # 15.5-f
+        await asyncio.to_thread(workflows.recover)  # 15.5-g: run yang terputus menjadi paused, bisa dilanjutkan
         # Kunci Gemini yang diisi lewat GUI baru terbaca setelah database siap: bangun ulang klien sekali saat start.
         await asyncio.to_thread(secret_store.warm)
         await asyncio.to_thread(gemini_client.refresh_client)
@@ -202,7 +233,9 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         # Retensi data (Fase 12.3): sekali saat start, lalu setiap hari. Gagal tidak menghalangi start.
         await asyncio.to_thread(retention_store.run_all, prune_tool_versions)
         retention_task = asyncio.create_task(_retention_loop())
+        scheduler_module.scheduler.bind_loop(asyncio.get_running_loop())  # 15.5-c: tool schedule_manage run_now
         curator_task = asyncio.create_task(_curator_loop())
+        proactive_task = asyncio.create_task(_proactive_loop())
 
         # Server MCP yang sudah disetujui disambungkan di latar belakang (maks 30 dtk per server); gagal tidak menghalangi start.
         mcp_connect = asyncio.create_task(asyncio.to_thread(mcp_manager.manager.connect_approved))
@@ -249,6 +282,12 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         if curator_task is not None:
             curator_task.cancel()
             await asyncio.gather(curator_task, return_exceptions=True)
+        if proactive_task is not None:
+            proactive_task.cancel()
+            await asyncio.gather(proactive_task, return_exceptions=True)
+        await webhooks.shutdown()
+        await workflows.shutdown()
+        await background.shutdown()
         await scheduler_module.scheduler.shutdown()
         await run_manager.shutdown()
         if mcp_connect is not None:
@@ -304,6 +343,12 @@ app.include_router(usage_router)
 app.include_router(learning_router)
 app.include_router(curator_router)
 app.include_router(personal_router)
+app.include_router(goal_router)
+app.include_router(proactive_router)
+app.include_router(hooks_router)
+app.include_router(background_router)
+app.include_router(workflows_router)
+app.include_router(tool_hooks_router)
 app.include_router(project_instructions_router)
 app.include_router(approvals_router)
 app.include_router(inbox_router)

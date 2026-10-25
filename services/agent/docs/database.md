@@ -41,6 +41,12 @@ Tidak ada Supabase, RLS, atau `user_id`: aplikasi dipakai satu orang. Dokumen da
 | `store/migrations/0029_personal_docs.sql` | Fase 15.4-e: `personal_docs` (isi terkini About me/Persona) dan `personal_versions` (riwayat: pengubah, waktu, percakapan; 50 terakhir per dokumen) |
 | `store/migrations/0030_instruction_folders.sql` | Fase 15.4-f: `instruction_folders` (folder yang instruksi `AGENTS.md`/`CLAUDE.md`-nya dinyalakan pengguna; dihapus saat izin folder dicabut) |
 | `store/migrations/0031_curator_promotion.sql` | Fase 15.4-g: `curator_runs.promoted_count` (jumlah memori yang dipromosikan per putaran) |
+| `store/migrations/0032_todo_lists.sql` | Fase 15.5-a: `todo_lists` (satu daftar tugas per percakapan, JSON; ikut terhapus bersama percakapan) |
+| `store/migrations/0033_conversation_goals.sql` | Fase 15.5-b: `conversation_goals` (satu tujuan per percakapan: teks, fase, langkah, token, batas, alasan hakim; ikut terhapus bersama percakapan) |
+| `store/migrations/0034_webhooks.sql` | Fase 15.5-e: `webhooks` (hook masuk: nama, instruksi, hash token, menyala, terakhir dipicu, status, jumlah) |
+| `store/migrations/0035_background_runs.sql` | Fase 15.5-f: `background_runs` (tugas latar: jenis, judul, percakapan hasil, status, galat, waktu, `seen_at`) |
+| `store/migrations/0036_workflows.sql` | Fase 15.5-g: `workflows` (definisi) dan `workflow_runs` (snapshot langkah, posisi `current_step`, `results` per langkah, status, percakapan bersama) |
+| `store/migrations/0037_tool_hooks.sql` | Fase 15.5-h: `tool_hooks` (hook pre/post tool: event, pola tool, argv, batas waktu, menyala, hash skrip saat disetujui, `approved_at`) |
 | `store/migrations/0020_checkpoints.sql` | Fase 15.1-d: `checkpoints` (salinan berkas sebelum diubah agent: path, `existed`, `blob_hash`, ukuran, percakapan dan tugas asal; blob di `files/checkpoints/`) |
 | `store/migrations/0019_mcp_oauth.sql` | Fase 12 (D10): kolom `mcp_servers.auth` (`none` atau `oauth`) |
 | `store/migrations/0018_fork_origin.sql` | Fase 12 (D2): kolom `conversations.forked_from_id` dan `forked_from_title` (asal percakapan hasil fork) |

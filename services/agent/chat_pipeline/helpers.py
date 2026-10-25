@@ -12,7 +12,11 @@ from tools_calculator import CALCULATOR_TOOL_NAMES, dispatch_calculator_tool_cal
 from tools_local import LOCAL_TOOL_NAMES, dispatch_local_tool_call
 import mcp_manager
 import subagents
+import tool_hooks
+import tools_local
 from tools_memory import MEMORY_TOOL_NAMES, dispatch_memory_tool_call
+from tools_schedule import SCHEDULE_TOOL_NAMES, dispatch_schedule_tool_call
+from tools_todo import TODO_TOOL_NAMES, dispatch_todo_tool_call
 from tools_skills import SKILL_TOOL_NAMES, dispatch_skill_tool_call
 import untrusted
 from tools_reminders import dispatch_tool_call
@@ -39,7 +43,36 @@ def _make_agentic_dispatcher(user_message: str = "", risk: str = "low", calc_ses
             return (calc_session or CalcSession()).dispatch(name, args)
         return _dispatch_any_tool_call(name, args)
 
-    return dispatch
+    def dispatch_with_hooks(name: str, args: dict):
+        """Hooks pre/post tool (15.5-h): hanya memperketat (blok / paksa kartu) dan mencatat; mati bawaan."""
+        verdict, reason = tool_hooks.before(name, args)
+        if verdict == "block":
+            return {"error": "blocked_by_hook", "message": reason}, None
+        if verdict == "ask":
+            if tool_has_own_approval(name, args):
+                with tool_hooks.forcing_approval():  # kartu bawaan tool, tanpa jalan pintas aturan allow/izin sesi/smart approval
+                    result = dispatch(name, args)
+            else:
+                return tools_local.request_gate(name, args, reason), None
+        else:
+            result = dispatch(name, args)
+        if isinstance(result, tuple) and result and isinstance(result[0], dict) and "__approval__" not in result[0]:
+            tool_hooks.after(name, args, result[0])
+        return result
+
+    return dispatch_with_hooks
+
+
+def tool_has_own_approval(name: str, args: dict) -> bool:
+    """True bila tool ini memang meminta kartu persetujuan sendiri (via ``request_approval``) untuk panggilan ini."""
+    if name in ("write_file", "edit", "apply_patch", "run_shell"):
+        return True
+    if name == "schedule_manage":
+        return (args or {}).get("action") in ("pause", "resume", "run_now", "delete")
+    if name in mcp_manager.manager.tool_names():
+        info = mcp_manager.manager.classify(name)
+        return bool(info) and not info.get("auto")
+    return False
 
 
 def _dispatch_any_tool_call(name: str, args: dict):
@@ -55,6 +88,10 @@ def _dispatch_any_tool_call(name: str, args: dict):
         return subagents.dispatch_delegate_tool_call(name, args)
     if name in MEMORY_TOOL_NAMES:
         return dispatch_memory_tool_call(name, args)
+    if name in TODO_TOOL_NAMES:
+        return dispatch_todo_tool_call(name, args)
+    if name in SCHEDULE_TOOL_NAMES:
+        return dispatch_schedule_tool_call(name, args)
     if name in LOCAL_TOOL_NAMES:
         return dispatch_local_tool_call(name, args)
     if name in mcp_manager.manager.tool_names():

@@ -1,0 +1,73 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { ToolHooksCard } from "@/components/settings/tool-hooks-card";
+import { splitCommand } from "@/lib/tool-hooks-api";
+import { renderWithApp, stubBackend } from "@/test/render";
+
+vi.mock("@/lib/confirm", () => ({ confirmAction: vi.fn(async () => true) }));
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+const HOOK = { id: "h1", name: "Block deletes", event: "pre_tool", tools: ["run_shell"], argv: ["python", "C:\\Scripts\\check.py"], timeout: 5, enabled: false, approved_at: null, script_hashes: {} };
+
+describe("splitCommand", () => {
+  it("splits on spaces and keeps quoted parts whole", () => {
+    expect(splitCommand('python "C:\\My Scripts\\check.py" --fast')).toEqual(["python", "C:\\My Scripts\\check.py", "--fast"]);
+    expect(splitCommand("node 'a b.js'")).toEqual(["node", "a b.js"]);
+    expect(splitCommand("   ")).toEqual([]);
+  });
+});
+
+describe("Tool hooks card", () => {
+  it("is off by default and explains that hooks can only tighten", async () => {
+    stubBackend({ "GET /api/tool-hooks": { enabled: false, hooks: [], max_hooks: 20 } });
+    renderWithApp(<ToolHooksCard />);
+    expect(((await screen.findByRole("checkbox", { name: "Run tool hooks" })) as HTMLInputElement).checked).toBe(false);
+    expect(screen.getByText(/can never allow something/)).toBeTruthy();
+    expect(screen.getByText("No hooks yet.")).toBeTruthy();
+  });
+
+  it("turns the global switch on", async () => {
+    const calls = stubBackend({ "GET /api/tool-hooks": { enabled: false, hooks: [], max_hooks: 20 }, "PUT /api/tool-hooks/settings": { enabled: true } });
+    renderWithApp(<ToolHooksCard />);
+    fireEvent.click(await screen.findByRole("checkbox", { name: "Run tool hooks" }));
+    await waitFor(() => expect(calls.find((call) => call.key === "PUT /api/tool-hooks/settings")?.body).toEqual({ enabled: true }));
+  });
+
+  it("adds a hook with the command split into parts and keeps Add disabled until it is filled", async () => {
+    const calls = stubBackend({ "GET /api/tool-hooks": { enabled: true, hooks: [], max_hooks: 20 }, "POST /api/tool-hooks": HOOK });
+    renderWithApp(<ToolHooksCard />);
+    const add = (await screen.findByRole("button", { name: "Add hook" })) as HTMLButtonElement;
+    expect(add.disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: "Block deletes" } });
+    fireEvent.change(screen.getByLabelText(/^For tools/), { target: { value: "run_shell, mcp*" } });
+    fireEvent.change(screen.getByLabelText(/^Command/), { target: { value: 'python "C:\\Scripts\\check.py"' } });
+    expect(add.disabled).toBe(false);
+    fireEvent.click(add);
+    await waitFor(() => expect(calls.find((call) => call.key === "POST /api/tool-hooks")?.body).toEqual({ name: "Block deletes", event: "pre_tool", argv: ["python", "C:\\Scripts\\check.py"], tools: ["run_shell", "mcp*"] }));
+  });
+
+  it("shows an unapproved hook with its exact command and approves it after confirmation", async () => {
+    const calls = stubBackend({ "GET /api/tool-hooks": { enabled: true, hooks: [HOOK], max_hooks: 20 }, "POST /api/tool-hooks/h1/approve": { ...HOOK, enabled: true } });
+    renderWithApp(<ToolHooksCard />);
+    expect(await screen.findByText("Not approved")).toBeTruthy();
+    expect(screen.getByText("python C:\\Scripts\\check.py")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Test" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Approve…" }));
+    await waitFor(() => expect(calls.some((call) => call.key === "POST /api/tool-hooks/h1/approve")).toBe(true));
+  });
+
+  it("tests an approved hook and reports what it would do", async () => {
+    stubBackend({
+      "GET /api/tool-hooks": { enabled: true, hooks: [{ ...HOOK, enabled: true }], max_hooks: 20 },
+      "POST /api/tool-hooks/h1/test": { decision: "block", reason: "no deletes", exit: 0, ok: true, note: "", output: "" },
+    });
+    renderWithApp(<ToolHooksCard />);
+    fireEvent.click(await screen.findByRole("button", { name: "Test" }));
+    expect(await screen.findByText(/Would block the tool: no deletes/)).toBeTruthy();
+  });
+});

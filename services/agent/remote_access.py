@@ -23,6 +23,7 @@ from typing import Any, Callable, Optional
 from starlette.responses import FileResponse, JSONResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
 
+import webhooks
 from local_access import LOOPBACK_HOSTS, configured_token
 from store import audit, remote
 
@@ -173,6 +174,9 @@ class RemoteGateway:
         if (method, path) in PUBLIC_API:
             await self._forward(scope, receive, send, device=None)
             return
+        if webhooks.is_fire_request(method, path):  # 15.5-e: token hook diperiksa aplikasi; sumber asli diteruskan untuk pembatas kegagalan
+            await self._forward(scope, receive, send, device=None, hook_source=source)
+            return
         if remote.token_limiter.locked(source):
             await self._json(429, "too_many_attempts", scope, receive, send)
             return
@@ -232,18 +236,26 @@ class RemoteGateway:
         await asyncio.to_thread(self._audit_paired, device)
         await JSONResponse({"token": device["token"], "device": {"id": device["id"], "name": device["name"]}, "expires_at": device["expires_at"]}, headers={"Cache-Control": "no-store"})(scope, receive, send)
 
-    async def _forward(self, scope: Scope, receive: Receive, send: Send, *, device: Optional[dict[str, Any]]) -> None:
+    async def _forward(self, scope: Scope, receive: Receive, send: Send, *, device: Optional[dict[str, Any]], hook_source: Optional[str] = None) -> None:
         """Teruskan dengan identitas internal. Header klien yang menentukan identitas dibuang."""
         drop = {b"authorization", b"host", b"origin", b"cookie", b"x-forwarded-for", b"x-forwarded-host", b"x-forwarded-proto"}
         headers = [(name, value) for name, value in scope["headers"] if name.lower() not in drop and not name.lower().startswith((b"tailscale-", b"x-works-"))]
         headers.append((b"host", b"127.0.0.1"))
-        token = self.session_token()
-        if token:
-            headers.append((b"authorization", f"Bearer {token}".encode()))
+        if hook_source is not None:
+            # Webhook: token hook milik klien dipertahankan, token sesi aplikasi TIDAK ditambahkan.
+            client_auth = next((value for name, value in scope["headers"] if name.lower() == b"authorization"), None)
+            if client_auth is not None:
+                headers.append((b"authorization", client_auth))
+        else:
+            token = self.session_token()
+            if token:
+                headers.append((b"authorization", f"Bearer {token}".encode()))
         inner_scope = dict(scope)
         inner_scope["headers"] = headers
         inner_scope["works_channel"] = CHANNEL
         inner_scope["works_device"] = device["id"] if device else None
+        if hook_source is not None:
+            inner_scope["works_source"] = hook_source
         await self.inner(inner_scope, receive, send)
 
     # --- UI statis --------------------------------------------------------------------------------------------------

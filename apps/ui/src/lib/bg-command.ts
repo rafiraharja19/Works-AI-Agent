@@ -1,0 +1,28 @@
+import { apiJson } from "@/lib/api";
+
+/** `/bg <tugas>` di composer. Tanpa tugas tetap perintah (menampilkan petunjuk); bukan perintah bila nama berbeda (`/bgx`). */
+export function parseBgCommand(text: string): { instruction?: string } | null {
+  const match = /^\/bg(?:\s+([\s\S]*))?$/i.exec(text.trim());
+  if (!match) return null;
+  const instruction = match[1]?.trim();
+  return instruction ? { instruction: instruction.slice(0, 4000) } : {};
+}
+
+export type BackgroundRun = {
+  id: string;
+  kind: "bg" | "delegate";
+  title: string;
+  status: "running" | "completed" | "failed" | "needs_approval" | "cancelled";
+  conversation_id: string | null;
+  source_conversation_id: string | null;
+  error: string | null;
+  created_at: string;
+  finished_at: string | null;
+  seen_at: string | null;
+};
+
+export const backgroundApi = {
+  start: (instruction: string, conversationId: string | null) =>
+    apiJson<BackgroundRun>("/api/background", { method: "POST", json: { instruction, ...(conversationId ? { conversation_id: conversationId } : {}) } }),
+  seen: (id: string) => apiJson<BackgroundRun>(`/api/background/${encodeURIComponent(id)}/seen`, { method: "POST" }),
+};

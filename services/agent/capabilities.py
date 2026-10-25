@@ -17,7 +17,9 @@ import subagents
 import skills_store
 import tools_local
 import tools_memory
+import tools_schedule
 import tools_skills
+import tools_todo
 from providers.tools import Tool
 
 
@@ -33,6 +35,8 @@ class Capabilities:
     skill_tools: bool = False
     mcp_tool: Optional[Tool] = None
     delegate_tool: Optional[Tool] = None
+    todo: bool = False  # tool daftar tugas + kartu progres (15.5-a)
+    schedule: bool = False  # tool kelola jadwal (15.5-c)
     skills_block: str = ""
     memory_block: str = ""  # memori relevan yang disisipkan otomatis (Fase 6 sisa)
     personal_block: str = ""  # About me + Persona (15.4-e)
@@ -47,6 +51,10 @@ class Capabilities:
             extra.append(tools_skills.SKILL_TOOL)
         if self.delegate_tool is not None:
             extra.append(self.delegate_tool)  # Fase 5: subagent paralel
+        if self.todo:
+            extra.append(tools_todo.TODO_TOOL)
+        if self.schedule:
+            extra.append(tools_schedule.SCHEDULE_TOOL)
         if self.local_tools:
             extra.append(tools_local.LOCAL_TOOL)
         if self.mcp_tool is not None:
@@ -68,6 +76,8 @@ def gather(message: str = "", enabled: bool = True) -> Capabilities:
         skill_tools=skill_tools,
         mcp_tool=mcp_manager.manager.tool(),
         delegate_tool=subagents.delegate_tool(),
+        todo=True,
+        schedule=True,
         skills_block=skills_store.prompt_block(message, embedder=_skill_embedder) if skill_tools else "",
         memory_block=agent_memory.recall_block(message) if message else "",
         personal_block=personal.prompt_block(),

@@ -102,6 +102,42 @@ Semua endpoint di bawah memakai `Authorization: Bearer <WORKS_API_TOKEN>` (token
 | `POST /api/personal/{key}/revert` | Bearer | Body `{version_id}`: isi dikembalikan ke versi itu sebagai versi baru atas nama pengguna | 404, 422 |
 | `GET /api/project-instructions` | Bearer | Instruksi proyek (15.4-f): tiap folder diizinkan dengan `enabled` dan berkas `AGENTS.md`/`CLAUDE.md` di akarnya (`name`, `status` ok/injection/too_large/unreadable, `line`, tanpa isi) plus `max_folders` | 401 |
 | `PUT /api/project-instructions` | Bearer | Body `{path, enabled}`: nyalakan/matikan instruksi folder itu di prompt (mati bawaan, maks 3); dicatat di audit | 404, 409, 422 |
+| `GET /api/conversations/{conversation_id}/todo` | Bearer | Daftar tugas dari tool `todo` (15.5-a) untuk kartu progres: `items` (`content`, `status` pending/in_progress/completed) dan `updated_at`; kosong bila belum ada | 404 |
+| `GET /api/conversations/{conversation_id}/goal` | Bearer | Tujuan `/goal` percakapan (15.5-b): `goal` = `{text, phase, steps, tokens, max_steps, max_tokens, reason, updated_at}` atau `null`; `phase` working/judging/continue/waiting/done/stopped/paused | - |
+| `PUT /api/conversations/{conversation_id}/goal` | Bearer | Body `{text (1-1000), max_steps? (1-100, bawaan 30), max_tokens? (10.000-2.000.000, bawaan 200.000)}`: menetapkan tujuan baru (menggantikan, hitungan diulang, fase `continue`); dicatat di audit | 404, 422 |
+| `DELETE /api/conversations/{conversation_id}/goal` | Bearer | Hapus tujuan (menghentikan); `{removed}` | - |
+| `GET /api/proactive` | Bearer | Proactive check (15.5-d): `enabled` (mati bawaan), `interval_minutes` (60), `start_hour`/`end_hour` (8-21, waktu setempat), `last_check`, `last_result` | 401 |
+| `PUT /api/proactive/settings` | Bearer | Body `{enabled?, interval_minutes? (15-480), start_hour? (0-24), end_hour? (0-24)}`, akhir harus lebih besar dari mulai; dicatat di audit | 422 |
+| `POST /api/proactive/run` | Bearer | Periksa sekarang (abaikan jam aktif/idle; tetap memakai jatah model): `{result, notified}` dengan result notified / nothing_to_report / unchanged / not_worth_it / no_quota / model_unavailable | - |
+| `GET /api/hooks` | Bearer | Webhook masuk (15.5-e): daftar hook (`id`, `name`, `instruction`, `enabled`, `last_status`, `trigger_count`, `path`; TANPA token) + `rate_limit_per_minute` (30) | 401 |
+| `POST /api/hooks` | Bearer | Body `{name (1-80), instruction (1-4000)}` (maks 20 hook): buat hook; hasil memuat `token` acak 32 byte SEKALI ini saja; dicatat di audit | 409, 422 |
+| `PATCH /api/hooks/{hook_id}` | Bearer | Body `{name?, instruction?, enabled?}` | 404, 422 |
+| `POST /api/hooks/{hook_id}/rotate` | Bearer | Token baru (yang lama langsung mati); nilainya hanya muncul di hasil ini | 404 |
+| `DELETE /api/hooks/{hook_id}` | Bearer | Hapus hook | 404 |
+| `POST /api/hooks/{hook_id}` | Token hook (`Authorization: Bearer <token hook>`; token sesi aplikasi TIDAK dipakai) | Pemicu dari sistem luar: isi (maks 16 KB) menjadi DATA tidak tepercaya di belakang instruksi tetap hook, memulai satu giliran agent di kanal `webhook` (tool berisiko tetap minta persetujuan). 202 `{run_id}`; id tak ada/token salah/hook mati = 401 yang sama; 20 kegagalan/menit per sumber = 429; 30 permintaan/menit per hook = 429 (`Retry-After: 60`); hook masih berjalan = 409 | 401, 409, 413, 429, 502 |
+| `GET /api/background` | Bearer | Tugas latar (15.5-f), terbaru dulu: `id`, `kind` (bg/delegate), `title`, `status` (running/completed/failed/needs_approval/cancelled), `conversation_id` (tempat hasilnya), `source_conversation_id`, `error`, `created_at`, `finished_at`, `seen_at`; + `max_active` (3) | 422 |
+| `POST /api/background` | Bearer | `/bg`: body `{instruction (1-4000), conversation_id?}`; mulai satu sesi agent di percakapan baru (kanal desktop, 900 dtk / 10 langkah) tanpa menunggu. 202 + baris tugas. Maks 3 aktif sekaligus; dicatat di audit | 409, 422, 502 |
+| `POST /api/background/{run_id}/cancel` | Bearer | Batalkan tugas yang masih berjalan | 404, 409 |
+| `POST /api/background/{run_id}/seen` | Bearer | Tandai dibaca (hilang dari hitungan Inbox) | 404 |
+| `GET /api/workflows` | Bearer | Workflow (15.5-g): definisi `{id, name, steps}` + `max_steps` (20) | 401 |
+| `POST /api/workflows` | Bearer | Body `{name (1-80), steps (1-20)}`; langkah `{id, type: agent+instruction \| approval+message}`; `{{input}}` dan `{{steps.<id>.output}}` hanya ke langkah sebelumnya; maks 50 workflow | 409, 422 |
+| `PUT /api/workflows/{workflow_id}` | Bearer | Body `{name?, steps?}` (run yang sudah jalan memakai salinannya sendiri) | 404, 422 |
+| `DELETE /api/workflows/{workflow_id}` | Bearer | Hapus definisi | 404 |
+| `POST /api/workflows/{workflow_id}/run` | Bearer | Body `{input? (maks 2000)}`: mulai run (snapshot definisi), maks 2 `running` sekaligus; 202 + run | 404, 409, 422 |
+| `GET /api/workflows/runs` | Bearer | `?limit=` (1-100): run terbaru dulu dengan `status` (running/waiting/paused/completed/failed/cancelled), `current_step`, `steps`, `results`, `conversation_id`, `error` | 422 |
+| `GET /api/workflows/runs/{run_id}` | Bearer | Satu run | 404 |
+| `POST /api/workflows/runs/{run_id}/approve` | Bearer | Setujui langkah `approval` yang menunggu; run dilanjutkan | 404, 409 |
+| `POST /api/workflows/runs/{run_id}/reject` | Bearer | Tolak langkah yang menunggu; run dibatalkan (`error: rejected`) | 404, 409 |
+| `POST /api/workflows/runs/{run_id}/resume` | Bearer | Lanjutkan run `paused` (restart, jawaban kartu) dari langkah yang terputus | 404, 409 |
+| `POST /api/workflows/runs/{run_id}/cancel` | Bearer | Batalkan run yang berjalan/menunggu/paused; langkah agent yang sedang jalan dihentikan | 404, 409 |
+| `GET /api/tool-hooks` | Bearer (lokal saja; tidak ada di daftar putih remote) | Hooks tool (15.5-h): `enabled` (sakelar global, mati bawaan), `hooks` (`id`, `name`, `event` pre_tool/post_tool, `tools`, `argv`, `timeout`, `enabled`, `approved_at`, `script_hashes`), `max_hooks` (20) | 401 |
+| `PUT /api/tool-hooks/settings` | Bearer | Body `{enabled}`; dicatat di audit | 422 |
+| `POST /api/tool-hooks` | Bearer | Body `{name, event, argv (1-16 bagian, program dulu), tools? (pola, bawaan *), timeout? (1-30 dtk, bawaan 5)}`: hook BARU belum aktif dan belum disetujui | 409, 422 |
+| `PATCH /api/tool-hooks/{hook_id}` | Bearer | Body `{name?, argv?, tools?, timeout?}`; mengubah `argv` mencabut persetujuan | 404, 422 |
+| `POST /api/tool-hooks/{hook_id}/approve` | Bearer | Pemilik menyetujui perintah persis ini: hash berkas skrip dicatat dan hook menyala | 404 |
+| `POST /api/tool-hooks/{hook_id}/disable` | Bearer | Matikan hook | 404 |
+| `POST /api/tool-hooks/{hook_id}/test` | Bearer | Body `{tool?}`: jalankan hook dengan contoh masukan dan tampilkan keputusannya tanpa menjalankan tool; hanya hook yang disetujui | 404, 409 |
+| `DELETE /api/tool-hooks/{hook_id}` | Bearer | Hapus hook (berkas skrip tidak disentuh) | 404 |
 | `GET /api/approval-policy` | Bearer | Kebijakan persetujuan: `settings` (`timeout_minutes`, bawaan 10; `smart_approval`, bawaan false), `rules` (aturan regex izinkan/tolak), `blocklist` (blocklist keras, hanya-baca), `session_allowances` (jumlah izin sesi aktif) | 401 |
 | `PUT /api/approval-policy/settings` | Bearer | Ubah `timeout_minutes` (1-1440) dan/atau `smart_approval` (bool, mati bawaan): kartu persetujuan yang dijawab lebih lambat ditolak; dicatat di audit | 422 |
 | `POST /api/approval-rules` | Bearer | Body `{action: allow/deny, tool: run_shell/file/mcp_call, pattern (regex, maks 300), note?}`; regex salah -> 400; mengembalikan `{rule}` (201); dicatat di audit | 400, 422 |

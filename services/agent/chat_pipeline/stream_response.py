@@ -8,6 +8,7 @@ import explain_notes
 import functools
 import file_uri_tokens
 import compaction
+import goal as goals
 import learning
 import follow_up_chips
 import image_edit
@@ -271,6 +272,10 @@ async def _stream_chat_response(
         )
         if caps.personal_block:
             prompt = dataclasses.replace(prompt, system_instruction=prompt.system_instruction + chr(10) * 2 + caps.personal_block)
+        if status_conversation_id:
+            goal_block = await asyncio.to_thread(goals.begin_turn, status_conversation_id)
+            if goal_block:
+                prompt = dataclasses.replace(prompt, system_instruction=prompt.system_instruction + chr(10) * 2 + goal_block)
         if caps.project_block:
             prompt = dataclasses.replace(prompt, system_instruction=prompt.system_instruction + chr(10) * 2 + caps.project_block)
         if caps.memory_block:
@@ -552,6 +557,8 @@ async def _stream_chat_response(
                         )
                         telemetry.mark_paused()
                         await asyncio.to_thread(set_ai_status, status_conversation_id, STATUS_AWAITING_INPUT)
+                        if status_conversation_id:
+                            await asyncio.to_thread(goals.mark_waiting, status_conversation_id)  # 15.5-b: tujuan tidak dilanjutkan otomatis sebelum dijawab
                         status_settled = True
                         yield _sse({
                             "type": "ask_user_question",
@@ -769,6 +776,12 @@ async def _stream_chat_response(
                     explain_notes.save_notes, assistant_message_id, notes
                 )
                 yield _sse({"type": "explain_notes", "message_id": assistant_message_id, "notes": notes})
+
+        if status_conversation_id and not save_failed and not side_chat_mode and await asyncio.to_thread(goals.begin_judging, status_conversation_id):
+            # 15.5-b: hakim menilai giliran ini terhadap tujuan aktif; UI memantau fasenya dan mengirim giliran lanjutan bila perlu.
+            asyncio.get_running_loop().run_in_executor(
+                None, goals.judge_after_turn, status_conversation_id, message, clean_message, [name for name, _ in finalizer.tool_trace], telemetry.turn_tokens()
+            )
 
         if not incognito and not save_failed and not side_chat_mode and await asyncio.to_thread(learning.enabled):
             # 15.4-b: tinjauan belajar latar (mati bawaan, berkuota); hasilnya hanya usulan yang menunggu persetujuan. Tidak menunggu hasilnya.

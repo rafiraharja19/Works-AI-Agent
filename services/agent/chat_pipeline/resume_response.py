@@ -1,6 +1,7 @@
 """Lanjutan turn yang dijeda tool ask_user_question: klaim/validasi state dan generator SSE resume (Phase 266)."""
 
 import asyncio
+import goal as goals
 import logging
 from types import SimpleNamespace
 from typing import Optional
@@ -72,6 +73,7 @@ async def _stream_ask_user_response(
 
     conversation_id = pending["conversation_id"]
     resumable_state = pending["state"]
+    await asyncio.to_thread(goals.turn_started, conversation_id)  # 15.5-b: jawaban pengguna melanjutkan tujuan yang menunggu
     begin_provider_call_count()  # Phase 284 M2
     telemetry = ResponseTelemetry()
     telemetry.record_route_values(
@@ -303,6 +305,9 @@ async def _stream_ask_user_response(
         else:
             yield _sse({"type": "error", "message": "Sorry, your answer could not be saved. Please send it again."})
         telemetry.mark_final(clean_message)
+
+        if not save_failed and await asyncio.to_thread(goals.begin_judging, conversation_id):
+            asyncio.get_running_loop().run_in_executor(None, goals.judge_after_turn, conversation_id, "", clean_message, [], telemetry.turn_tokens())
 
         # Chip best-effort sesudah terminal; resume tidak memiliki pesan awal terpisah, jadi gunakan konten jawaban user yang tersimpan.
         import follow_up_chips

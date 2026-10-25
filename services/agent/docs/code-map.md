@@ -154,6 +154,20 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 | `routers/personal.py` | `/api/personal*`: baca, simpan, riwayat dengan selisih, kembalikan versi (15.4-e) | [api-endpoints.md](api-endpoints.md) |
 | `project_instructions.py` | `AGENTS.md`/`CLAUDE.md` dari folder diizinkan (15.4-f): opt-in per folder, dipindai `injection_scan` setiap dibaca (injeksi = ditolak), disamarkan, dipotong, `prompt_block()` | [memory.md](memory.md) |
 | `routers/project_instructions.py` | `/api/project-instructions`: daftar folder + status berkas, nyalakan/matikan (15.4-f) | [api-endpoints.md](api-endpoints.md) |
+| `tools_todo.py` | Tool `todo` (15.5-a): daftar langkah per percakapan, divalidasi (maks 20 butir, satu `in_progress`), disamarkan; hanya agent utama di percakapan tersimpan, bukan subagent | [tools-and-permissions.md](tools-and-permissions.md) |
+| `goal.py` | `/goal` (15.5-b): tujuan lintas giliran per percakapan; fase, hakim `light` per giliran (`judge_after_turn`), batas 30 langkah / 200.000 token, blok prompt tujuan aktif | [tools-and-permissions.md](tools-and-permissions.md) |
+| `routers/goal.py` | `GET/PUT/DELETE /api/conversations/{id}/goal` (15.5-b) | [api-endpoints.md](api-endpoints.md) |
+| `proactive.py` | Proactive check (15.5-d): ringkasan keadaan lokal tanpa model, satu panggilan `light` berkuota memutuskan perlu notifikasi atau tidak; jam aktif, idle, interval, dedup | [memory.md](memory.md) |
+| `routers/proactive.py` | `/api/proactive*`: status, pengaturan, periksa sekarang (15.5-d) | [api-endpoints.md](api-endpoints.md) |
+| `webhooks.py` | Webhook masuk (15.5-e): token acak per hook (hash SHA-256, banding waktu tetap), pembatas laju per hook dan kegagalan per sumber, payload sebagai data tidak tepercaya, run di kanal `webhook`, notifikasi hasil | [remote.md](remote.md) |
+| `routers/hooks.py` | `/api/hooks*`: pengelolaan (token sesi) dan pemicu `POST /api/hooks/{id}` (token hook) (15.5-e) | [api-endpoints.md](api-endpoints.md) |
+| `background.py` | Tugas latar (15.5-f): `/bg` (sesi agent penuh di percakapan baru, diawasi, hasil jadi notifikasi + Inbox) dan `delegate` background (subagent paralel di thread dengan event pembatalan sendiri, hasil jadi percakapan baru); maks 3 aktif | [subagents.md](subagents.md) |
+| `routers/background.py` | `/api/background*`: mulai, daftar, batalkan, tandai dibaca (15.5-f) | [api-endpoints.md](api-endpoints.md) |
+| `workflows.py` | Workflow yang bisa dilanjutkan (15.5-g): definisi JSON (langkah `agent`/`approval`), run dengan snapshot + hasil per langkah yang disimpan, driver per run, `recover()` saat start, approve/reject/resume/cancel | [scheduler.md](scheduler.md) |
+| `routers/workflows.py` | `/api/workflows*`: definisi, jalankan, kendali run (15.5-g) | [api-endpoints.md](api-endpoints.md) |
+| `tool_hooks.py` | Hooks pre/post tool (15.5-h): skrip lokal yang disetujui pemilik (hash berkas), argv tanpa shell, lingkungan minimal, batas waktu; keputusan hanya `block`/`ask` (allow diabaikan); `before`/`after` dipanggil dispatcher agentik, `forcing_approval` memaksa kartu | [tools-and-permissions.md](tools-and-permissions.md) |
+| `routers/tool_hooks.py` | `/api/tool-hooks*`: sakelar, buat, setujui, matikan, uji, hapus (15.5-h) | [api-endpoints.md](api-endpoints.md) |
+| `tools_schedule.py` | Tool `schedule_manage` (15.5-c): `list`/`get` langsung; `pause`/`resume`/`run_now`/`delete` lewat kartu persetujuan (`tools_local.request_approval`), dijalankan `apply` setelah disetujui; tidak untuk subagent | [tools-and-permissions.md](tools-and-permissions.md) |
 | `routers/usage.py` | `GET /api/usage`: pemakaian per hari dan model untuk pane Usage (15.3-f) | [api-endpoints.md](api-endpoints.md) |
 | `resume_guard.py` | Validasi state jeda sebelum dilanjutkan | [conversation.md](conversation.md) |
 | `ask_user_args.py` | Sanitasi argumen tool `ask_user_question` | [conversation.md](conversation.md) |

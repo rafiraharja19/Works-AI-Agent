@@ -597,6 +597,18 @@ Pane yang belum punya isi **tidak dibuat** sebelum sub-fasenya; peta ini hanya m
 | 15.9-d | MCP: pin perintah + versi, hash daftar tool, persetujuan ulang bila berubah (periksa dulu apakah sudah ada); sandbox Docker untuk skill ber-scripts. | Test perubahan daftar tool → minta persetujuan lagi |
 | 15.9-e | Layar Katalog (bersatu dengan 15.8-g) + tool `find_skill` agar prompt tidak membengkak + impor massal dari repo terpilih; prasyarat Node/uv didokumentasikan. | Test impor massal lewat antrean; UI tanpa string Indonesia |
 
+#### 15.10 Efisiensi dan routing provider (`fase-15-10-provider`) — usulan; dikerjakan setelah 15.9, sebelum 15.5; audit + `securitymaxxing:diff`
+*(usulan hasil perbandingan dengan 9router, https://github.com/decolua/9router; menunggu persetujuan pemilik atas posisi dan atas butir "tidak termasuk")* **Baca:** `services/agent/docs/providers.md`, `services/agent/key_pool.py`, `services/agent/provider_router.py`, `services/agent/shell_output.py`, `docs/design/apple-design.md` (UI). Semua perubahan **aditif**: tanpa sakelar/pilihan baru perilaku lama tidak berubah, dan setiap kegagalan jatuh ke perilaku lama (fail-open).
+**Titik pasang (hasil audit kode, agar bersih):** kompresi di SATU tempat, yaitu saat hasil dispatch tool dibungkus `tool_result_part` di `gemini_client` (jalur normal, lanjutan setelah persetujuan, dan resume), sebelum disimpan ke riwayat/`pending_tool_calls`, sehingga riwayat, prompt cache, dan estimasi kompaksi memakai teks yang sama. Header kuota ditangkap di `providers/common.py` dan diteruskan ke `key_pool` lewat `KeyPoolAdapter._adapter(ref)` (satu-satunya tempat yang tahu `ref`). Strategi kunci hanya mengubah `key_pool.candidates`. Label biaya diturunkan dari `provider_models.*_usd_per_mtok` yang sudah ada (tanpa kolom baru) dan dipakai UI; urutan rute tetap diubah lewat `PUT /api/roles/{role}` yang sudah ada (tanpa rute baru).
+| Irisan | Isi | Selesai bila |
+|---|---|---|
+| 15.10-a | Modul murni `tool_compress.py`: deteksi jenis dari 1 KB pertama hasil tool (diff, grep/pencarian, listing, log berulang, ANSI/progress) dan filter yang tidak membuang informasi (dedup baris berulang dengan hitungan, buang ANSI/progress, rapatkan baris kosong, daftar panjang diringkas dengan penanda jumlah). Hanya nilai string besar (> ambang §3.4) dalam hasil tool; `error`, kutipan/sumber web (`quality_gate`), dan penanda `untrusted` tidak disentuh. Hasil lebih besar atau filter melempar = teks asli. | Test per filter + test properti: keluaran tidak pernah lebih panjang dari masukan, galat tidak merusak hasil, penanda `untrusted` dan field `error` utuh |
+| 15.10-b | Pasang `tool_compress` di titik tunggal di atas; sakelar di pane Usage (**mati bawaan sampai pemilik memutuskan**; header per-permintaan tidak ada karena Works bukan proxy); pencatatan token hemat per hari (tabel kecil, ikut retensi) dan tampilannya di Usage; `run_shell` tetap lewat `shell_output` (tidak diproses dua kali). | Test: sakelar mati = byte-identik dengan sekarang; resume setelah restart dan lanjutan setelah persetujuan memakai teks terkompresi yang sama; hitungan hemat tercatat |
+| 15.10-c | Label biaya per model (`free` bila kedua harga 0, `cheap`/`paid` menurut ambang §3.4, `unpriced` bila harga kosong; model tanpa harga **tidak** dianggap gratis) tampil di Models & keys; tombol "Order by cost" di editor rute hanya mengusulkan urutan lalu disimpan lewat `PUT /api/roles/{role}`; tidak ada urutan ulang otomatis. | Test label untuk 4 kasus harga; tombol tidak mengubah apa pun sebelum disimpan; UI tanpa string Indonesia |
+| 15.10-d | Strategi kunci per provider: `round_robin` (bawaan, perilaku sekarang) atau `priority` (kunci utama dulu, yang lain hanya bila utama cooldown/nonaktif). Kolom baru `providers.key_strategy` (migrasi berikutnya yang kosong), field di `PUT /api/providers/{id}`, pilihan di UI kunci; kunci nonaktif/cooldown tetap dilewati. | Test: bawaan identik dengan sekarang; `priority` kembali ke utama setelah cooldown berakhir; kontrak/route inventory ikut diperbarui |
+| 15.10-e | Sisa kuota dari header respons sukses untuk adapter HTTP (OpenAI-compatible: `x-ratelimit-*`; Anthropic: `anthropic-ratelimit-*`; **Gemini lewat SDK tidak memberi header, jadi tidak dicakup**): disimpan di memori per (provider, kunci); kunci dengan sisa 0 dilewati sampai waktu reset (proaktif, mengurangi 429); tampil di daftar kunci (`remaining`, `reset_seconds`). Header hilang/aneh = diabaikan. | Test: header sisa 0 melewati kunci itu; header rusak tidak melempar; nilai kunci tidak pernah ikut tersimpan atau tercatat |
+**Tidak termasuk (keputusan pemilik):** login OAuth langganan, endpoint `/v1` untuk klien luar, mode keluaran singkat (Caveman/Ponytail), dan memakai 9router sebagai provider (risiko ketentuan provider; cukup didaftarkan manual sebagai provider `openai_compat` bila pemilik mau). Kasus katalog yang ditambahkan: C13-09 (a-b), C13-10 (c), C13-11 (d), C13-12 (e).
+
 #### 15.5 Otomasi, tujuan, hooks (`fase-15-5-otomasi`) — audit + `securitymaxxing:diff`
 | Irisan | Isi | Selesai bila |
 |---|---|---|
@@ -616,6 +628,84 @@ Pane yang belum punya isi **tidak dibuat** sebelum sub-fasenya; peta ini hanya m
 | 15.6-b | Balasan suara opsional. | Live |
 | 15.6-c | Tool `send_message` (teks/berkas/audio) hanya ke rute percakapan yang sedang berjalan. | Test rute lain → ditolak |
 **Rilis 1.4.0** (§7.2).
+
+#### 15.11 Status run dan feed aktivitas (`fase-15-11-status`) — setelah 15.6, sebelum rilis 1.4.0; audit + `securitymaxxing:diff`
+
+**Tujuan.** Setiap pekerjaan agent (chat, jadwal, subagent, proses latar, kelak agent eksternal) punya satu status yang sama, terlihat di satu layar, dan sampai ke kanal yang dipakai pengguna. Dikerjakan **setelah 15.6** supaya tidak bentrok dengan 15.5; 15.5-f (`/bg`, delegate async) tidak menunggunya dan memakai jalur inbox yang ada, lalu diselaraskan ke kamus status di sini.
+
+**Baca:** `services/agent/docs/` untuk `run_manager`, `notifier`, `inbox`; `apps/ui/src/routes/inbox.tsx`; `apps/desktop/src/notifications.mjs`; audit-orca-lanjutan §2-3 (A2).
+
+**Skema status (satu kamus, di `run_status.py`)**
+| Status | Arti | Sumber |
+|---|---|---|
+| `running` | sedang bekerja | `Run.status` |
+| `waiting` | berhenti menunggu pengguna; `reason`: `approval` (kartu izin), `question` (`ask_user_question`), `auth` (kunci/login) | `pending_tool_calls`, frame tanya |
+| `done` | selesai normal | `completed` |
+| `failed` | gagal / `budget_exceeded` / `interrupted` | status akhir |
+| `cancelled` | dihentikan pengguna | `cancelled` |
+Plus `summary` (satu baris, disamarkan rahasia, maks 160 karakter) dan `updated_at`. Status lama di `agent_tasks` tidak diubah; kamus ini dipetakan di atasnya sehingga tidak ada migrasi data lama.
+
+| Irisan | Isi | Selesai bila |
+|---|---|---|
+| 15.11-a | Modul murni `run_status.py`: kamus di atas, `from_task(row)`, `from_job_run(row)`, `from_subagent_run(row)`, `from_process(info)`; urutan tampil (`waiting` > `running` > `failed` > `done`). Tanpa I/O. | Test pemetaan semua status lama; status tak dikenal jatuh ke `failed`, bukan galat |
+| 15.11-b | Event `run_status` di log event (frame baru, kompatibel: klien lama mengabaikan). Dipancarkan saat `running` -> `waiting` (izin/pertanyaan muncul) dan kembali. Tabel kecil `activity_reads` (kapan terakhir dibuka) untuk lencana belum dibaca. | Test: kartu izin memunculkan `waiting/approval`, jawaban mengembalikan `running`; log tahan restart; klien lama tidak rusak |
+| 15.11-c | `GET /api/activity` (`?status=`, `?limit=`): gabungan tugas chat, jadwal, subagent, proses latar; terbaru dulu, dikelompokkan menurut urutan tampil; `POST /api/activity/read`. Kamus rute: route inventory + `api-endpoints.md`. | Test gabungan 4 sumber; paginasi; `read` menurunkan hitungan belum dibaca |
+| 15.11-d | UI: entri **Activity** di sidebar (badge belum dibaca; `Ctrl+5`), daftar dikelompokkan menurut status dengan baris `summary`, klik membuka percakapan/tugas terkait, `Ctrl+F` memfilter. Pakai `Card`, `Badge`, `EmptyState`, token; satu tombol primary paling banyak. | Test UI; pemindai string Indonesia dan token hijau; tampilan 720/1280/1920 |
+| 15.11-e | Kanal: `waiting` dan `done` untuk pekerjaan latar menjadi notifikasi OS (aturan sekarang: hanya jadwal) dan pesan Telegram dengan tombol Approve/Deny yang sudah ada; ada sakelar per jenis di Settings > Automation (atau pane yang ada). Notifikasi tidak berisi isi tool, hanya `summary`. | Test: waiting latar -> satu notifikasi, tanpa duplikat saat restart; teks disanitasi (`notificationText`) |
+| 15.11-f | Tray: tooltip/menu menunjukkan jumlah `waiting`; klik membuka Activity. Kasus katalog live. | Test menu tray; kasus katalog C-baru |
+
+**Keputusan yang perlu pemilik (BERHENTI sebelum 15.11-e):** apakah `done` pekerjaan latar boleh membunyikan notifikasi OS (bawaan saya: ya untuk latar, tidak untuk chat aktif).
+
+**Risiko:** pemetaan status dari kode lama bisa salah pada kasus tepi (resume, budget). Mitigasi: 15.11-a murni dan diuji lebar; jangan mengubah `Run.status`.
+
+*Sumber: [docs/design/rencana-status-dan-delegasi.md](design/rencana-status-dan-delegasi.md) (rencana lengkap), [audit-orca.md](design/audit-orca.md), [audit-orca-lanjutan.md](design/audit-orca-lanjutan.md).*
+
+#### 15.12 Delegasi ke agent coding eksternal (`fase-15-12-delegasi`) — setelah 15.11 dan 15.9; **BERHENTI: tinjauan keamanan pemilik sebelum merge**
+**Keputusan pemilik 15.12 (2026-10-25):**
+1. Fitur delegasi agent coding eksternal **diinginkan**.
+2. Agent pertama **Claude Code**, diautentikasi **lewat token langganan, bukan API key** (lihat prinsip keamanan 3).
+3. Agent eksternal **tidak pernah** jalan tanpa kartu persetujuan, untuk repo mana pun.
+
+**Hal yang harus dicek sebelum 15.12-b (BERHENTI jika gagal):** (a) ketentuan layanan Anthropic untuk memakai token langganan dari program pihak ketiga; saya tidak memverifikasinya dan kebijakan ini bisa berubah. Pakai hanya bila ketentuan terbaru mengizinkan, atau jika Claude Code dijalankan sebagai CLI resmi yang dikendalikan pemilik (bukan Works menyalin token ke klien lain). (b) `claude setup-token` dan variabel `CLAUDE_CODE_OAUTH_TOKEN` ada pada versi terpasang dan berfungsi dengan `claude -p`; ini pengetahuan umum saya, bukan hasil uji. (c) Masa berlaku token dan perilaku bila kedaluwarsa (kartu harus berkata "token perlu dibuat ulang", bukan gagal diam-diam).
+**Tujuan.** Works bisa menitipkan tugas koding kepada CLI agent milik pemilik (Claude Code, Codex, OpenCode) yang bekerja di **git worktree terpisah**, lalu menerima ringkasan dan diff untuk ditinjau. Works tidak menjalankan banyak agent sebagai produk; ini satu tool dengan kartu persetujuan. Dikerjakan **setelah 15.11 dan 15.9**, (agent eksternal punya izin sendiri).
+
+**Prasyarat:** 15.11 (status), registri tool tunggal (audit-orca-lanjutan B5; lakukan sebagai irisan 15.12-0 bila belum ada), perbaikan junction `search_files` (T1) sudah di `main`, Git terpasang, CLI agent terpasang dan login oleh pemilik (Works tidak menyimpan kredensial CLI).
+
+**Prinsip keamanan (tidak boleh ditawar)**
+1. Hanya di folder `readwrite` yang diizinkan; selalu di **worktree baru** di bawah folder itu (`.works-worktrees/<id>`), tidak pernah di checkout utama.
+2. Selalu kartu persetujuan sebelum jalan: menampilkan agent, perintah persis, folder, prompt (disamarkan), batas waktu. Tidak ada "izinkan selalu" untuk eksekusi.
+3. Autentikasi **Claude Code lewat token langganan, bukan API key** (keputusan pemilik): token dibuat pemilik dengan `claude setup-token`, disimpan di `secret_store` (Fernet), disuntik hanya sebagai `CLAUDE_CODE_OAUTH_TOKEN` pada proses anak saat spawn, tidak pernah ke model, log, audit, atau UI (hanya status "terpasang"). `ANTHROPIC_API_KEY`/`ANTHROPIC_AUTH_TOKEN` dan semua kunci provider Works **dibuang** dari environment anak, sehingga tidak mungkin tertagih lewat API. Lainnya: environment minimal. Kartu menyatakan bahwa pemakaian dihitung ke langganan pemilik.
+4. Keluaran agent adalah **data tidak tepercaya** bagi model utama (ditandai `untrusted`); ringkasan dan diff dikembalikan, bukan perintah.
+5. Hasil tidak otomatis masuk checkout utama: merge hanya lewat kartu terpisah (diff ditampilkan), dan perubahan terproteksi (`permissions.is_protected`) tidak pernah dimerge oleh agent.
+6. Batas: 1 agent eksternal bersamaan (bawaan), maks 30 menit, keluaran 1 MB, timeout membunuh pohon proses; jaringan keluar tidak dibatasi oleh Works (dinyatakan di kartu; pembatasan butuh Docker dan tidak dijanjikan).
+7. Semua tercatat di `audit_log` (siapa, agent, folder, hasil, tanpa isi prompt penuh).
+
+| Irisan | Isi | Selesai bila |
+|---|---|---|
+| 15.12-0 | **Registri tool tunggal** `tool_registry.py` (nama, tingkat izin, boleh-subagent, boleh-skill); `tools_memory`, `subagents`, `skill_format`, `supervisor/pipeline` membaca dari sana. Refactor mekanis tanpa perilaku baru. | Semua test lama hijau; menambah satu tool cukup di satu tempat (test buktikan) |
+| 15.12-a | `worktrees.py`: `create(folder, base_ref)`, `list`, `remove`, `diff(worktree)`; hanya di folder `readwrite`, jalur dicek `_stays_inside`/`resolve_path`, nama dari id acak, tolak repo tanpa commit, tolak bila ada perubahan belum tersimpan di repo yang dipakai sebagai basis. Memakai `git` via `executor` host. | Test di repo sementara: buat/hapus, folder di luar izin ditolak, junction ditolak, nama berbahaya ditolak |
+| 15.12-b | `external_agents.py`: hanya **Claude Code** (`claude -p`; Codex tidak direncanakan kecuali diminta), deteksi biner dan versi, token langganan dari `secret_store` disuntik sebagai `CLAUDE_CODE_OAUTH_TOKEN` dan semua kunci API dibuang dari environment anak, susunan argumen aman (tanpa shell, prompt via stdin/berkas sementara). Pengecekan ketentuan layanan token (bagian Keputusan) dilakukan SEBELUM irisan ini. Tidak ada parsing keluaran proprietari selain kode keluar dan teks akhir. | Test dengan agent palsu (skrip): environment anak tidak memuat `ANTHROPIC_API_KEY`/kunci provider dan memuat token hanya bila terpasang; token tidak muncul di log/audit/hasil tool; biner tak ada -> pesan jelas; argumen berbahaya tidak sampai ke shell |
+| 15.12-c | Tabel `agent_runs` (migrasi baru: id, agent, worktree, prompt_hash, status memakai kamus 15.11, mulai/selesai, ringkasan, exit_code) + pemetaan `run_status.from_agent_run`. Pemulihan saat restart: run `running` jadi `interrupted`, proses yatim dibunuh. | Test restart; retensi mengikuti `task_retention_days` |
+| 15.12-d | Tool `coding_agent` (`start`, `status`, `diff`, `stop`) lewat registri: `start` memicu kartu persetujuan (§ keamanan 2); berjalan di latar lewat `process_manager` (batas 4 tetap, 1 untuk agent eksternal); status mengalir ke Activity; selesai -> inbox + notifikasi. Hasil dibungkus `untrusted.mark`. Bukan untuk subagent dan bukan di incognito. | Test: tanpa persetujuan tidak jalan; subagent tidak melihat tool; keluaran ditandai tidak tepercaya; `stop` membunuh pohon proses |
+| 15.12-e | Tinjauan hasil: `GET /api/agent-runs/{id}/diff`, kartu di chat dengan diff (komponen diff yang ada); anotasi baris dikirim sebagai pesan tindak lanjut ke agent yang sama (`--resume` bila CLI mendukung, jika tidak run baru dengan konteks). Merge ke cabang kerja lewat kartu terpisah (`git merge --no-ff` ke cabang yang dipilih pemilik, tidak pernah ke `main` tanpa kartu). | Test: merge menolak berkas terproteksi; konflik dilaporkan, bukan dipaksa; diff besar dipotong |
+| 15.12-f | Pane **Developer > External agents** (atau Access): daftar agent terdeteksi, status login (hanya "terdeteksi/tidak"), batas, sakelar utama **mati bawaan**; teks kartu dan UI Inggris; satu tombol primary. | Test UI; pemindai hijau |
+| 15.12-g | Adu hasil (opsional, setelah pemilik memutuskan): satu prompt ke N worktree dengan agent berbeda, tampilan banding, pilih pemenang. Hanya bila 15.12-a..f stabil. | Test banding 2 agent palsu; yang kalah dihapus dengan konfirmasi |
+| 15.12-h | Audit sub-fase (`code-review` + `securitymaxxing:diff` + `securitymaxxing:injection` + `llm`), uji live dengan CLI sungguhan (butuh langganan/kunci pemilik), dokumen, katalog. | Kasus katalog live lulus oleh pemilik |
+
+**Keputusan yang perlu pemilik (BERHENTI sebelum 15.12-b)**
+- ~~Apakah fitur ini diinginkan~~: ya. ~~Agent pertama~~: Claude Code via token langganan. ~~Jalan tanpa kartu~~: tidak.
+- Tersisa: hasil pengecekan ketentuan layanan token langganan (lihat di atas).
+
+**Di luar cakupan:** ACP penuh dan dialek per agent (Orca butuh ±30 modul untuk itu), terminal interaktif tertanam, SSH/WSL/VM, banyak agent paralel sebagai tampilan utama.
+
+**Risiko utama dan mitigasi**
+| Risiko | Mitigasi |
+|---|---|
+| Agent eksternal memodifikasi berkas di luar worktree | Worktree terpisah, cwd dikunci, diff dibandingkan dengan daftar berkas terproteksi sebelum merge; dinyatakan di kartu bahwa Works tidak mengurung proses (kecuali Docker, tidak dijanjikan) |
+| Injeksi prompt lewat repo yang dikerjakan | Keluaran agent `untrusted`; ringkasan dibatasi; merge selalu lewat kartu |
+| Biaya tak terduga (langganan/kunci CLI) | Batas waktu dan konkurensi 1; catatan di kartu bahwa biaya ada di akun CLI pemilik |
+| Proses yatim setelah crash | `agent_runs` + pembunuhan pohon proses saat start; `stop_all` saat berhenti |
+| Perubahan format keluaran CLI | Hanya kode keluar + teks akhir yang dipakai; versi CLI dicatat di run |
 
 ### Kelompok C → rilis 1.5.0
 
@@ -674,10 +764,13 @@ Computer use, wake word + talk mode, workspace/worktree, kanban multi-agent, pan
 | 15.2 | a b c d e f ☑ (live C8-04, C12-13, C12-15 sampai C12-18 belum) | ☑ |
 | 15.3 | a b c d e f ☑ (live C13-04 sampai C13-07 belum) | ☑ (PR #40 merged 2026-10-25) |
 | Rilis 1.3.0 | — | ☑ (2026-10-25; auto-update 1.2.0 → 1.3.0 dikonfirmasi pemilik; tag `v1.3.0`; uji live fitur 15.1-15.3 yang butuh kunci masih tertunda, lihat `docs/releases/1.3.0.md`) |
-| 15.4 | a b c d e f g ☑ (live C1-04..C1-10 belum; audit sub-fase, PR, dan merge belum) | ☐ |
+| 15.4 | a b c d e f g ☑ (live C1-04..C1-10 belum) | ☑ (PR #43 merged 2026-10-25) |
 | 15.9 | a–e *(setelah 15.4)* | ☐ |
-| 15.5 | a–h | ☐ |
+| 15.10 | a–e *(usulan; setelah 15.9)* | ☐ |
+| 15.5 | a b c d e f g h ☑ (live C12-19, C13-13, C3-04, C13-14..C13-18 belum; audit sub-fase, PR, dan merge belum) | ☐ |
 | 15.6 | a–c | ☐ |
+| 15.11 | a–f *(setelah 15.6)* | ☐ |
+| 15.12 | 0, a–h *(setelah 15.11 dan 15.9; BERHENTI tinjauan keamanan)* | ☐ |
 | Rilis 1.4.0 | — | ☐ |
 | 15.7 | a–b | ☐ |
 | 15.8 | a–g | ☐ |
