@@ -1,0 +1,142 @@
+"""Satu kamus status untuk semua pekerjaan agent (15.11-a): murni, tanpa I/O.
+
+Setiap sumber (tugas chat, jadwal, subagent, tugas latar, workflow, tujuan, proses latar, pertanyaan/persetujuan yang menunggu) punya status sendiri di tabelnya;
+modul ini memetakannya ke enam status yang sama dan satu bentuk baris, supaya UI, notifikasi, dan tray tidak perlu tahu perbedaannya:
+
+``running`` · ``waiting`` (menunggu pengguna; ``reason`` approval|question|auth|resume) · ``paused`` · ``done`` · ``failed`` · ``cancelled``.
+
+Status di tabel lama TIDAK diubah; ini hanya pemetaan di atasnya. Status yang tidak dikenal menjadi ``failed`` dengan ``reason`` ``unknown`` (bukan galat), supaya
+status baru di masa depan tidak menjatuhkan feed. ``summary`` selalu satu baris, disamarkan dari rahasia, dan maksimal 160 karakter; teks perintah proses TIDAK
+dipakai (bisa memuat rahasia).
+"""
+
+from __future__ import annotations
+
+from datetime import datetime, timezone
+from typing import Any, Optional
+
+from secret_redaction import redact_secrets
+
+STATUSES = ("running", "waiting", "paused", "done", "failed", "cancelled")
+DISPLAY_ORDER = ("waiting", "running", "paused", "failed", "done", "cancelled")  # waiting paling atas
+SUMMARY_CHARS = 160
+APPROVAL_HEADERS = frozenset({"Persetujuan"})  # header kartu persetujuan (tools_local.request_approval)
+
+# status sumber -> (status baku, alasan)
+_TASK = {"running": ("running", None), "completed": ("done", None), "failed": ("failed", "error"), "cancelled": ("cancelled", None), "interrupted": ("failed", "interrupted"), "budget_exceeded": ("failed", "budget")}
+_JOB_RUN = {**_TASK, "needs_approval": ("waiting", "approval"), "skipped": ("done", "skipped")}
+_SUBAGENT = {"running": ("running", None), "completed": ("done", None), "failed": ("failed", "error"), "cancelled": ("cancelled", None), "budget_exceeded": ("failed", "budget"), "needs_approval": ("waiting", "approval")}
+_BACKGROUND = {"running": ("running", None), "completed": ("done", None), "failed": ("failed", "error"), "needs_approval": ("waiting", "approval"), "cancelled": ("cancelled", None)}
+_WORKFLOW = {"running": ("running", None), "waiting": ("waiting", "approval"), "paused": ("paused", None), "completed": ("done", None), "failed": ("failed", "error"), "cancelled": ("cancelled", None)}
+_GOAL = {"working": ("running", None), "judging": ("running", None), "continue": ("running", None), "waiting": ("waiting", "question"), "paused": ("paused", None), "done": ("done", None), "stopped": ("cancelled", "limit")}
+_PROCESS = {"running": ("running", None), "stopped": ("cancelled", None)}
+
+
+def summarize(text: Any) -> str:
+    """Satu baris, disamarkan, maksimal ``SUMMARY_CHARS``."""
+    if not text:
+        return ""
+    line = " ".join(str(text).split())
+    return redact_secrets(line)[:SUMMARY_CHARS]
+
+
+def _iso(value: Any) -> Optional[str]:
+    if value is None:
+        return None
+    if isinstance(value, (int, float)):
+        return datetime.fromtimestamp(float(value), tz=timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%f+00:00")
+    return str(value)
+
+
+def _entry(source: str, source_id: Any, status: str, reason: Optional[str], title: str, summary: str, row: dict[str, Any], *, updated: Any = None, created: Any = None, conversation_id: Any = None) -> dict[str, Any]:
+    created_at = _iso(created if created is not None else row.get("created_at"))
+    return {
+        "source": source,
+        "id": str(source_id),
+        "status": status,
+        "reason": reason,
+        "title": summarize(title) or source,
+        "summary": summary,
+        "conversation_id": conversation_id if conversation_id is not None else row.get("conversation_id"),
+        "created_at": created_at,
+        "updated_at": _iso(updated) or created_at,
+        "seen_at": row.get("seen_at"),
+    }
+
+
+def _map(table: dict[str, tuple[str, Optional[str]]], status: Any, error: Any = None) -> tuple[str, Optional[str]]:
+    mapped, reason = table.get(str(status), ("failed", "unknown"))
+    if reason in ("error", "interrupted") and error == "backend_restarted":
+        return mapped, "restart"  # tidak dapat dilanjutkan karena backend dimulai ulang
+    if mapped == "paused" and error == "backend_restarted":
+        return mapped, "resume"
+    if mapped == "paused" and error == "needs_approval":
+        return "waiting", "approval"  # workflow berhenti di persetujuan (disimpan di kolom error)
+    return mapped, reason
+
+
+def from_task(row: dict[str, Any]) -> dict[str, Any]:
+    status, reason = _map(_TASK, row.get("status"), row.get("error"))
+    title = "Resumed chat task" if row.get("kind") == "resume" else "Chat task"
+    return _entry("task", row.get("id"), status, reason, title, summarize(row.get("error")) if status == "failed" and reason not in ("restart", "interrupted") else "", row, updated=row.get("updated_at"))
+
+
+def from_job_run(row: dict[str, Any], job_name: Optional[str] = None) -> dict[str, Any]:
+    status, reason = _map(_JOB_RUN, row.get("status"), row.get("error"))
+    return _entry("job_run", row.get("id"), status, reason, f"Scheduled: {job_name}" if job_name else "Scheduled job", summarize(row.get("result_text") if status == "done" else row.get("error")), row, updated=row.get("finished_at") or row.get("started_at"))
+
+
+def from_subagent_run(row: dict[str, Any]) -> dict[str, Any]:
+    status, reason = _map(_SUBAGENT, row.get("status"), row.get("error"))
+    title = row.get("profile_name") or "Subagent"
+    return _entry("subagent_run", row.get("id"), status, reason, f"Subagent: {title}", summarize(row.get("instruction")), row, updated=row.get("finished_at"))
+
+
+def from_background_run(row: dict[str, Any]) -> dict[str, Any]:
+    status, reason = _map(_BACKGROUND, row.get("status"), row.get("error"))
+    return _entry("background_run", row.get("id"), status, reason, f"Background: {row.get('title') or 'task'}", summarize(row.get("error")) if status == "failed" and reason != "restart" else "", row, updated=row.get("finished_at"))
+
+
+def from_workflow_run(row: dict[str, Any]) -> dict[str, Any]:
+    status, reason = _map(_WORKFLOW, row.get("status"), row.get("error"))
+    summary = "" if status in ("waiting", "paused") and row.get("error") in ("needs_approval", "backend_restarted") else summarize(row.get("error"))
+    return _entry("workflow_run", row.get("id"), status, reason, f"Workflow: {row.get('name') or 'run'}", summary, row, updated=row.get("updated_at") or row.get("finished_at"))
+
+
+def from_goal(row: dict[str, Any]) -> dict[str, Any]:
+    status, reason = _map(_GOAL, row.get("phase"))
+    return _entry("goal", row.get("conversation_id"), status, reason, f"Goal: {row.get('text') or ''}", summarize(row.get("reason")), row, updated=row.get("updated_at"), conversation_id=row.get("conversation_id"))
+
+
+def from_pending(row: dict[str, Any], questions: Optional[list[dict[str, Any]]] = None, conversation_title: Optional[str] = None) -> dict[str, Any]:
+    """Pertanyaan atau kartu persetujuan yang menunggu di sebuah percakapan (``pending_tool_calls``). Kartu persetujuan dikenali dari header-nya."""
+    first = (questions or [{}])[0] if questions else {}
+    reason = "approval" if first.get("header") in APPROVAL_HEADERS else "question"
+    return _entry("pending", row.get("id"), "waiting", reason, conversation_title or "Conversation", summarize(first.get("question")), row, updated=row.get("updated_at") or row.get("created_at"))
+
+
+def from_process(info: dict[str, Any]) -> dict[str, Any]:
+    """Proses latar (``process_manager``). Judul memakai ``label`` (nama program), TIDAK PERNAH teks perintah."""
+    exit_code = info.get("exit_code")
+    if info.get("status") == "exited":
+        status, reason = ("done", None) if exit_code == 0 else ("failed", "exit_code")
+    else:
+        status, reason = _PROCESS.get(str(info.get("status")), ("failed", "unknown"))
+    summary = f"exit code {exit_code}" if status == "failed" and exit_code is not None else ""
+    return _entry("process", info.get("id"), status, reason, f"Process: {info.get('label') or 'background process'}", summary, info, updated=info.get("finished_at") or info.get("started_at"), created=info.get("started_at"), conversation_id=None)
+
+
+def dedupe_key(source: str, source_id: Any, status: str, step: Any = None) -> str:
+    """Kunci idempotensi notifikasi ``source:id:status[:step]``: peristiwa yang sama tidak menulis dua notifikasi (mis. setelah restart atau pemulihan)."""
+    return f"{source}:{source_id}:{status}" + (f":{step}" if step is not None else "")
+
+
+def sort_key(entry: dict[str, Any]) -> tuple[int, str]:
+    """Urutan tampil: ``waiting`` > ``running`` > ``paused`` > ``failed`` > ``done`` > ``cancelled``, lalu yang terbaru dulu (kunci kedua dibalik oleh pemanggil)."""
+    return DISPLAY_ORDER.index(entry["status"]) if entry["status"] in DISPLAY_ORDER else len(DISPLAY_ORDER), entry.get("updated_at") or ""
+
+
+def order(entries: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Terurut menurut ``DISPLAY_ORDER`` dan, dalam satu status, yang paling baru diperbarui lebih dulu."""
+    newest_first = sorted(entries, key=lambda item: item.get("updated_at") or "", reverse=True)
+    return sorted(newest_first, key=lambda item: sort_key(item)[0])

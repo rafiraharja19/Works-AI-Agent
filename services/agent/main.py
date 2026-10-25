@@ -94,6 +94,7 @@ from routers.subagents import router as subagents_router
 from routers.secrets import router as secrets_router
 from routers.search_memory import router as search_memory_router
 from routers.skills import router as skills_router
+from routers.activity import router as activity_router
 from routers.tasks import router as tasks_router
 from routers.tts import router as tts_router
 from upload_limits import BodySizeLimitMiddleware, UploadSizeLimitMiddleware
@@ -329,6 +330,7 @@ app.include_router(exports_router)
 app.include_router(files_router)
 app.include_router(reminders_router)
 app.include_router(tasks_router)
+app.include_router(activity_router)
 app.include_router(admin_router)
 app.include_router(schedule_router)
 app.include_router(subagents_router)

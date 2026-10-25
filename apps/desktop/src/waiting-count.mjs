@@ -1,0 +1,11 @@
+/** Jumlah pekerjaan yang menunggu pengguna dari respons `GET /api/activity?status=waiting&limit=1` (bentuk tak dikenal = 0). */
+export function waitingCountFrom(feed) {
+  const count = feed?.waiting_count;
+  return Number.isInteger(count) && count > 0 ? count : 0;
+}
+
+/** Petunjuk tray: jumlah yang menunggu ikut tampil di tooltip, tanpa menimpa petunjuk akses jarak jauh. */
+export function trayTooltip({ remoteOn = false, waitingCount = 0 } = {}) {
+  const base = remoteOn ? "Works (remote access on)" : "Works";
+  return waitingCount > 0 ? `${base} - ${waitingCount} waiting for you` : base;
+}

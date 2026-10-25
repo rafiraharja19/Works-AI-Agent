@@ -80,15 +80,22 @@ async def get_run(run_id: str) -> dict:
     return _run_public(run)
 
 
-async def _control(action, run_id: str, summary: str) -> dict:
-    run = await _call(action, run_id)
+async def _control(action, run_id: str, summary: str, *, on_loop: bool = False) -> dict:
+    """``on_loop``: aksi yang bisa memulai driver (approve, resume) harus berjalan di event loop karena ``ensure_driver`` membuat task di sana; operasinya hanya SQLite singkat."""
+    if on_loop:
+        try:
+            run = action(run_id)
+        except workflows.WorkflowError as exc:
+            raise _raise(exc) from None
+    else:
+        run = await _call(action, run_id)
     await asyncio.to_thread(_audit, summary, run=run_id, status=run["status"])
     return _run_public(run)
 
 
 @router.post("/api/workflows/runs/{run_id}/approve")
 async def approve_run(run_id: str) -> dict:
-    return await _control(workflows.approve, run_id, "setujui langkah workflow")
+    return await _control(workflows.approve, run_id, "setujui langkah workflow", on_loop=True)
 
 
 @router.post("/api/workflows/runs/{run_id}/reject")
@@ -98,7 +105,7 @@ async def reject_run(run_id: str) -> dict:
 
 @router.post("/api/workflows/runs/{run_id}/resume")
 async def resume_run(run_id: str) -> dict:
-    return await _control(workflows.resume, run_id, "lanjutkan workflow")
+    return await _control(workflows.resume, run_id, "lanjutkan workflow", on_loop=True)
 
 
 @router.post("/api/workflows/runs/{run_id}/cancel")
