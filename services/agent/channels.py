@@ -70,6 +70,7 @@ class ChannelLayer:
             channel=principal.channel,
             seconds=seconds,
             max_steps=max_steps,
+            route=principal.id,
         )
 
     async def receive_message(
@@ -111,6 +112,7 @@ class ChannelLayer:
             _stream_ask_user_response(pending=pending, answers=answers, protocol_version=protocol_version),
             conversation_id=pending.get("conversation_id"),
             channel=principal.channel,
+            route=principal.id,
         )
 
     # --- mengikuti dan menghentikan --------------------------------------------------------------------------------

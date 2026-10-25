@@ -68,6 +68,7 @@ NOT_SELECTABLE: dict[str, str] = {
     "about_me_update": "Dokumen Tentang pengguna hanya diubah oleh model utama.",
     "todo": "Daftar tugas dan kartu progres hanya untuk model utama.",
     "schedule_manage": "Mengelola tugas terjadwal hanya lewat model utama dengan persetujuan Anda.",
+    "send_message": "Mengirim pesan ke percakapan hanya lewat model utama.",
     "report_skill_outcome": "Hasil skill dilaporkan oleh model utama.",
 }
 

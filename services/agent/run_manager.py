@@ -80,6 +80,7 @@ class Run:
     conversation_id: Optional[str]
     persistent: bool
     channel: str = "desktop"
+    route: Optional[str] = None
     status: str = STATUS_RUNNING
     events: list[str] = field(default_factory=list)  # frame ke-n punya seq n+1
     subscribers: set[asyncio.Queue] = field(default_factory=set)
@@ -119,8 +120,9 @@ class RunManager:
         channel: str = "desktop",
         seconds: Optional[float] = None,
         max_steps: Optional[int] = None,
+        route: Optional[str] = None,
     ) -> Run:
-        run = Run(id=str(uuid.uuid4()), kind=kind, conversation_id=conversation_id, persistent=persistent, channel=channel, max_steps=max_steps)
+        run = Run(id=str(uuid.uuid4()), kind=kind, conversation_id=conversation_id, persistent=persistent, channel=channel, route=route, max_steps=max_steps)
         if persistent:
             await self._run_io(task_store.create, run.id, kind, conversation_id, channel)
         self.runs[run.id] = run
@@ -163,7 +165,7 @@ class RunManager:
     async def _drive(self, run: Run, stream: AsyncIterator[str], seconds: float) -> None:
         status, error = "completed", None
         saw_error = False
-        run_context.set_current(run_context.RunContext(channel=run.channel, task_id=run.id, conversation_id=run.conversation_id, max_steps=run.max_steps, cancel_event=run.cancel_event))
+        run_context.set_current(run_context.RunContext(channel=run.channel, task_id=run.id, conversation_id=run.conversation_id, max_steps=run.max_steps, cancel_event=run.cancel_event, route=run.route))
         try:
             run.started = True
             if run.stop_requested:  # stop datang sebelum tugas sempat berjalan: jangan jalankan generatornya

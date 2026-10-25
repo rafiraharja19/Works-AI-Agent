@@ -768,7 +768,7 @@ Computer use, wake word + talk mode, workspace/worktree, kanban multi-agent, pan
 | 15.9 | a–e *(setelah 15.4)* | ☐ |
 | 15.10 | a–e *(usulan; setelah 15.9)* | ☐ |
 | 15.5 | a b c d e f g h ☑ (live C12-19, C13-13, C3-04, C13-14..C13-18 belum) | ☑ (PR #44 merged 2026-10-25) |
-| 15.6 | a b ☑ (live C11-04, C11-05 belum) · c | ☐ |
+| 15.6 | a b c ☑ (live C11-04..C11-06 belum; audit sub-fase, PR, dan merge belum) | ☐ |
 | 15.11 | a–f *(setelah 15.6)* | ☐ |
 | 15.12 | 0, a–h *(setelah 15.11 dan 15.9; BERHENTI tinjauan keamanan)* | ☐ |
 | Rilis 1.4.0 | — | ☐ |

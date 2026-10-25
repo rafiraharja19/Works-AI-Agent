@@ -20,6 +20,7 @@ class RunContext:
     max_steps: Optional[int] = None  # anggaran langkah tool khusus tugas ini (menimpa AGENT_MAX_TOOL_STEPS)
     cancel_event: Optional[threading.Event] = None  # diset Run Manager saat tugas dihentikan/habis waktu; subagent berhenti
     subagent: bool = False  # True di dalam eksekusi subagent (tidak boleh mendelegasikan lagi)
+    route: Optional[str] = None  # id rute yang mengawali percakapan di kanalnya (mis. chat Telegram); dasar tool send_message (15.6-c)
 
 
 _current: ContextVar[RunContext] = ContextVar("works_run_context", default=RunContext())

@@ -432,6 +432,37 @@ class TelegramGateway:
         if actions is not None and question is None:
             await self._send_actions(chat_id, actions, done)
 
+    # --- pengiriman keluar atas permintaan tool (15.6-c) ---------------------------------------------------------------
+
+    async def send_to_chat(self, chat_id: int, *, text: Optional[str] = None, file: Optional[tuple[str, str, bytes]] = None, speech: Optional[str] = None) -> list[str]:
+        """Kirim ke SATU chat yang masih ada di daftar putih. Mengembalikan jenis yang terkirim. Dipanggil ``tools_send`` (tujuan sudah dikunci di sana)."""
+        if not await asyncio.to_thread(remote.telegram_allowed, chat_id):
+            raise TelegramError("chat_not_allowed")
+        sent: list[str] = []
+        if text:
+            for part in split_text(text):
+                await self._send(chat_id, part)
+            sent.append("text")
+        if file is not None:
+            name, mime, data = file
+            if mime.startswith("image/") and mime != "image/svg+xml":
+                await self.client.upload("sendPhoto", "photo", name, data, mime, chat_id=chat_id)
+                sent.append("photo")
+            else:
+                await self.client.upload("sendDocument", "document", name, data, mime, chat_id=chat_id)
+                sent.append("file")
+        if speech:
+            import gemini_client
+
+            wav = await asyncio.to_thread(gemini_client.generate_speech, speakable(speech) or speech)
+            opus = await asyncio.to_thread(to_opus, wav)
+            if opus is not None:
+                await self.client.upload("sendVoice", "voice", "message.ogg", opus, "audio/ogg", chat_id=chat_id)
+            else:
+                await self.client.upload("sendDocument", "document", "message.wav", wav, "audio/wav", chat_id=chat_id, caption="🔊")
+            sent.append("voice" if opus is not None else "audio file")
+        return sent
+
     # --- balasan suara (15.6-b) --------------------------------------------------------------------------------------
 
     async def _voice_reply(self, chat_id: int, answer: str, from_voice: bool) -> None:
@@ -618,6 +649,9 @@ async def _sleep_or_stop(stop: asyncio.Event, seconds: float) -> None:
         pass
 
 
+ACTIVE_SERVICE: Optional["TelegramService"] = None  # dipakai tool send_message (15.6-c) untuk menjangkau gateway yang sedang berjalan
+
+
 class TelegramService:
     """Menyalakan/mematikan gateway mengikuti pengaturan ``telegram_enabled`` dan keberadaan token bot."""
 
@@ -628,6 +662,7 @@ class TelegramService:
         self.delivery_task: Optional[asyncio.Task] = None
         self.stop_event: Optional[asyncio.Event] = None
         self.error: Optional[str] = None
+        self.loop: Optional[asyncio.AbstractEventLoop] = None
 
     @property
     def running(self) -> bool:
@@ -649,12 +684,18 @@ class TelegramService:
 
     async def start(self, token: str) -> None:
         await self.stop()
+        global ACTIVE_SERVICE
         self.gateway = TelegramGateway(self.client_factory(token))
+        self.loop = asyncio.get_running_loop()
+        ACTIVE_SERVICE = self
         self.stop_event = asyncio.Event()
         self.task = asyncio.create_task(self.gateway.run_forever(self.stop_event))
         self.delivery_task = asyncio.create_task(self.gateway.deliver_forever(self.stop_event))
 
     async def stop(self) -> None:
+        global ACTIVE_SERVICE
+        if ACTIVE_SERVICE is self:
+            ACTIVE_SERVICE = None
         gateway, task, delivery, stop = self.gateway, self.task, self.delivery_task, self.stop_event
         self.gateway = self.task = self.delivery_task = self.stop_event = None
         if stop is not None:
