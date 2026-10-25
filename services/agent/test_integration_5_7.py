@@ -47,17 +47,20 @@ class MigrationOrderTests(unittest.TestCase):
             partial = Path(folder)
             import shutil
 
+            # Migrasi yang dilewati harus daun (tidak ada migrasi lain yang mengubah tabelnya); 0037 = tool_hooks. Bila kelak ada migrasi
+            # yang mengubah tool_hooks, pilih daun lain.
+            skipped = 37
             for number, path in migrate.migration_files():
-                if number != 6:
+                if number != skipped:
                     shutil.copy(path, partial / path.name)
             conn = sqlite3.connect(":memory:")
             conn.isolation_level = None
-            migrate.migrate(conn, partial)  # DB cabang jadwal: semua selain 0006 terpasang
+            migrate.migrate(conn, partial)  # DB cabang lain: semua selain 0037 terpasang
             latest = migrate.latest_version()
             self.assertEqual(migrate.current_version(conn), latest)
-            self.assertIsNone(conn.execute("SELECT name FROM sqlite_master WHERE name = 'agent_skills'").fetchone())
-            self.assertEqual(migrate.migrate(conn), latest)  # kode penuh: 0006 diisi, versi tetap
-            self.assertIsNotNone(conn.execute("SELECT name FROM sqlite_master WHERE name = 'agent_skills'").fetchone())
+            self.assertIsNone(conn.execute("SELECT name FROM sqlite_master WHERE name = 'tool_hooks'").fetchone())
+            self.assertEqual(migrate.migrate(conn), latest)  # kode penuh: 0037 diisi, versi tetap
+            self.assertIsNotNone(conn.execute("SELECT name FROM sqlite_master WHERE name = 'tool_hooks'").fetchone())
             applied = [r[0] for r in conn.execute("SELECT version FROM schema_migrations ORDER BY version")]
             self.assertEqual(applied, list(range(1, latest + 1)))
 

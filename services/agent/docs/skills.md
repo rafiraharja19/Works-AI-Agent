@@ -16,6 +16,14 @@ Format mengikuti [agentskills.io](https://agentskills.io/specification) (diperik
 nama file aman, dan file teks yang memuat kredensial ditolak. Field tak dikenal tidak menolak skill (peringatan). `Bash`/`Read`/`Write`/... dipetakan ke
 tool Works hanya untuk ditampilkan. **`allowed-tools` adalah permintaan, tidak pernah izin.**
 
+**Importer yang toleran (15.9-a).** Skill dari ekosistem lain jarang persis mengikuti spesifikasi, jadi yang aman diperbaiki menjadi PERINGATAN, bukan penolakan:
+`name` hilang (diambil dari nama folder, `name_derived`), `description` hilang (baris pertama isi, `description_derived`) atau > 1024 karakter (dipotong,
+`description_truncated`), `metadata` bersarang/bool/daftar (diratakan jadi teks JSON, `metadata_flattened`; bukan peta: `metadata_ignored`), YAML rusak (dibaca per
+baris `kunci: nilai`, `frontmatter_lenient`), `allowed-tools` berupa daftar atau dipisah koma/berkurung. Yang tetap GALAT: `name` salah bentuk atau beda dari
+folder, kredensial sungguhan (contoh seperti `your-api-key-here`, `<token>`, `${TOKEN}`, `os.environ.get(...)` lolos), symlink, batas ukuran/jumlah.
+Semua pesan berbahasa Inggris berawalan kode stabil (`kode: pesan`). `disable-model-invocation: true` menyimpan skill tetapi tidak menawarkannya ke model
+(`prompt_block`) dan menolak `use_skill` (`model_invocation_disabled`); pemilik tetap bisa melihatnya. Fixture skill nyata: `services/agent/fixtures/skills/`.
+
 ## Alur persetujuan
 1. **Masuk antrean:** `POST /api/skills/install` (folder, zip, atau git `https://`), atau agent lewat tool `propose_skill` (maks 3 per tugas). Tidak ada yang langsung aktif.
 2. **Tinjau:** respons/antrean memuat laporan validasi, permintaan tool, peringatan, dan untuk pembaruan **diff** terhadap versi aktif.

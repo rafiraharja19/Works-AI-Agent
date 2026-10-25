@@ -139,6 +139,10 @@ def dispatch_skill_tool_call(name: str, args: dict[str, Any]) -> tuple[dict[str,
         if name == "use_skill":
             skill = str(args.get("name") or "")
             file = args.get("file")
+            row = skills_store.get(skill)
+            if row is not None and row.get("disable_model_invocation"):  # 15.9-a: hanya pengguna yang boleh memuatnya
+                _audit("use_skill", "read", "blocked", f"{skill}: model invocation disabled")
+                return _error("model_invocation_disabled", "This skill is marked disable-model-invocation, so the model cannot load it."), None
             result = skills_store.load(skill, str(file) if file else None)
             _audit("use_skill", "read", "allowed", f"{skill}" + (f"/{file}" if file else ""))
             return {**result, "approved_by_user": True}, None

@@ -184,8 +184,10 @@ def _json(value: Any) -> str:
 def _declared_name(src: Path) -> str:
     frontmatter, _body, problem = skill_format.split_frontmatter((src / skill_format.SKILL_FILE).read_text(encoding="utf-8", errors="replace"))
     name = (frontmatter or {}).get("name") if not problem else None
+    if name is None and not problem and skill_format.valid_name(src.name):
+        return src.name  # name hilang: validator memakai nama folder dan memberi peringatan ``name_derived``
     if not skill_format.valid_name(name):
-        raise SkillError(problem or "name tidak valid di frontmatter.")
+        raise SkillError(problem or "name_invalid: the name in the frontmatter is not valid.")
     return name
 
 
@@ -193,7 +195,7 @@ def stage(src: Path, *, source: str, origin: Optional[str] = None, proposed_by: 
     """Validasi lalu taruh di antrean. Mengembalikan ``{"ok", "report", "proposal"?}``; yang tidak valid tidak masuk antrean."""
     src = Path(src)
     if not (src / skill_format.SKILL_FILE).is_file():
-        return {"ok": False, "report": {"errors": ["SKILL.md tidak ditemukan."]}}
+        return {"ok": False, "report": {"errors": ["skill_file_missing: SKILL.md was not found."]}}
     try:
         name = _declared_name(src)
     except SkillError as exc:
@@ -279,11 +281,11 @@ def approve(name: str) -> dict[str, Any]:
         skills_dir().mkdir(parents=True, exist_ok=True)
         _copy_tree(staged, live)
         db.execute(
-            "INSERT INTO agent_skills (name, description, revision, content_hash, source, origin, license, requested_tools, enabled, tampered, approved_at) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, 0, ?) ON CONFLICT (name) DO UPDATE SET description = excluded.description, revision = excluded.revision, "
+            "INSERT INTO agent_skills (name, description, revision, content_hash, source, origin, license, requested_tools, disable_model_invocation, enabled, tampered, approved_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 0, ?) ON CONFLICT (name) DO UPDATE SET description = excluded.description, revision = excluded.revision, "
             "content_hash = excluded.content_hash, source = excluded.source, origin = excluded.origin, license = excluded.license, "
-            "requested_tools = excluded.requested_tools, tampered = 0, approved_at = excluded.approved_at, updated_at = excluded.approved_at",
-            (name, report.description, revision, report.tree_hash, proposal["source"], proposal["origin"], report.license, _json(report.requested_tools), db.now_iso()),
+            "requested_tools = excluded.requested_tools, disable_model_invocation = excluded.disable_model_invocation, tampered = 0, approved_at = excluded.approved_at, updated_at = excluded.approved_at",
+            (name, report.description, revision, report.tree_hash, proposal["source"], proposal["origin"], report.license, _json(report.requested_tools), int(report.disable_model_invocation), db.now_iso()),
         )
         db.execute("DELETE FROM agent_skill_proposals WHERE name = ?", (name,))
     _rmtree(staged)
@@ -324,8 +326,8 @@ def rollback(name: str) -> dict[str, Any]:
         _archive(name, row, live)
         _copy_tree(source_dir, live)
         db.execute(
-            "UPDATE agent_skills SET revision = ?, content_hash = ?, description = ?, tampered = 0, updated_at = ? WHERE name = ?",
-            (new_revision, previous["content_hash"], report.description, db.now_iso(), name),
+            "UPDATE agent_skills SET revision = ?, content_hash = ?, description = ?, disable_model_invocation = ?, tampered = 0, updated_at = ? WHERE name = ?",
+            (new_revision, previous["content_hash"], report.description, int(report.disable_model_invocation), db.now_iso(), name),
         )
     audit.record(f"skill:{name}", "admin", "approved", summary=f"rollback ke isi rev {previous['revision']}", actor="user")
     return get(name)  # type: ignore[return-value]
@@ -485,7 +487,7 @@ def prompt_block(user_message: str = "", embedder: Optional[Callable[[list[str]]
     Bila skill melebihi batas daftar, yang masuk dipilih menurut relevansi: kecocokan kata, ditambah kemiripan makna (embedding)
     bila `embedder` diberikan dan berhasil. Gagal embedding = hanya kecocokan kata.
     """
-    rows = [r for r in list_skills() if r["enabled"] and not r["tampered"]]
+    rows = [r for r in list_skills() if r["enabled"] and not r["tampered"] and not r.get("disable_model_invocation")]
     if not rows:
         return ""
     words = set(re.findall(r"\w+", (user_message or "").lower()))
