@@ -354,6 +354,7 @@ Di luar daftar itu: **putuskan sendiri** memakai `apple-design.md` (UI) atau atu
 | 2026-10-23 | Arah desain Apple HIG desktop; aksen **systemBlue**; **Windows saja**; Inter menggantikan SF Pro, Lucide menggantikan SF Symbols | Plan UI |
 | 2026-10-23 | Item besar (computer use, wake word, worktree, kanban, panel terminal, `set_theme`) setelah uji kapabilitas | Plan kesetaraan |
 | 2026-10-23 | Fitur keamanan yang boleh: browser asli + brankas, smart approval, hooks skrip lokal, `execute_code` RPC | Plan kesetaraan |
+| 2026-10-25 | Browser: agent menempel ke Edge/Chrome lewat CDP dan kemampuannya diperluas bertahap (15.7); **tidak** membuat browser dengan tab di dalam Works. Panel pratinjau read-only (web_extract) boleh menyusul terpisah | Diskusi dengan pemilik
 | 2026-10-23 | Tanpa Discord, Gmail/IMAP, profil terpisah | Plan kesetaraan |
 | 2026-10-23 | Pembelajaran latar **nyala** dengan kuota harian; rollback hanya berkas di folder diizinkan | Plan kesetaraan |
 | 2026-10-23 | Implementasi dulu, uji kapabilitas **sekali** setelahnya; kasus ditulis sebelum kode | Plan kesetaraan |
@@ -415,7 +416,7 @@ Uji brankas 15.7 **tidak** butuh akun situs nyata: dipakai halaman login lokal d
 | `pypdf` (eksplisit di `requirements.txt`) | Backend | 15.2-c | Saat ini hanya transitif lewat `xhtml2pdf` |
 | `trafilatura` (cadangan: `readability-lxml`) | Backend | 15.2-c | Ekstraksi artikel HTML. Audit mini wajib cek wheel Python 3.14 dan ukuran bundel; bila gagal pakai cadangan |
 | `keyring` | Backend | 15.7-b | Windows Credential Manager |
-| — | — | — | Diff: `difflib` (stdlib). Server MCP: paket `mcp` yang sudah ada. CDP: plugin Playwright yang sudah ada |
+| — | — | — | Diff: `difflib` (stdlib). Server MCP: paket `mcp` yang sudah ada. CDP: server MCP Playwright (`@playwright/mcp`, versi dikunci) dari `plugins/playwright` dengan `--cdp-endpoint`; tidak ada paket baru selain `keyring` |
 
 ### 3.4 Parameter bawaan (dikonfirmasi sekali lewat D8; semua bisa diubah di Settings kecuali yang ditandai 🔒)
 | Parameter | Nilai bawaan | Irisan |
@@ -610,10 +611,29 @@ Pane yang belum punya isi **tidak dibuat** sebelum sub-fasenya; peta ini hanya m
 ### Kelompok C → rilis 1.5.0
 
 #### 15.7 Browser asli dan brankas (`fase-15-7-browser-brankas`) — **BERHENTI: tinjauan keamanan pemilik sebelum merge**
+**Arah (keputusan pemilik 2026-10-25):** agent mengendalikan Edge/Chrome yang sudah ada lewat CDP; Works tidak membuat browser sendiri. Kemampuan ditambah bertahap, tiap lapis yang menambah risiko punya irisan, uji, dan gerbang izin sendiri. Semua mati bawaan (pane Settings > Browser & vault).
+**Di luar cakupan (tertulis agar tidak melebar):** browser dengan tab di dalam Works; Firefox/Safari; memakai profil browser asli pemilik (cookie/sesi asli); ekstensi browser; melewati CAPTCHA atau deteksi bot; komputer-use tingkat desktop (Fase 17). Hanya Windows.
+**Prinsip desain:**
+1. **Penegakan di kode Works, bukan di prompt.** Izin situs, kartu, dan batas dicek oleh lapisan penjaga (`browser_gate.py`) di antara agent dan server MCP Playwright; model tidak bisa membujuknya.
+2. **Isi halaman = data tidak tepercaya.** Setelah isi halaman masuk konteks, giliran itu "tercemar": smart approval, aturan izinkan, dan izin sesi dimatikan untuk aksi tulis/eksekusi giliran itu (selalu kartu; blocklist keras tetap berlaku).
+3. **Profil terpisah, port tertutup.** Browser dijalankan Works dengan profil sendiri (`%APPDATA%\Works\browser-profile`), `--remote-debugging-port=0` (port acak, dibaca dari `DevToolsActivePort`), hanya `127.0.0.1`; tidak pernah menyentuh profil pemilik.
+4. **Terlihat dan bisa direbut.** Jendela browser tampak di layar, UI Works menandai "browser sedang dikendalikan", dan satu tombol Stop menghentikan agent dan melepas kendali.
+5. **Bertahap.** Baca dulu, lalu aksi, lalu aksi berisiko, lalu brankas; tiap tahap ditinjau sebelum yang berikutnya dinyalakan.
+6. **Tanpa dependensi baru** selain `keyring` (§3.3): server MCP `@playwright/mcp` yang sudah ada di `plugins/playwright` dipakai dengan `--cdp-endpoint`; versinya dikunci.
+
 | Irisan | Isi | Selesai bila |
 |---|---|---|
-| 15.7-a | Plugin Playwright menempel lewat CDP ke Edge/Chrome dengan profil Works terpisah; izin per situs; mati bawaan (pane Browser & vault). | Live: buka situs yang diizinkan; situs lain → kartu |
-| 15.7-b | Brankas di Windows Credential Manager (`keyring`): agent hanya menyebut nama; Works mengisi kolom; terikat domain; nilai tidak pernah ke model/log/audit. Uji pada halaman login lokal `127.0.0.1`. | Test: nilai tidak ada di prompt, log, audit; domain lain → ditolak |
+| 15.7-a | **Jembatan CDP.** `browser_session.py`: cari Edge lalu Chrome (jalur terpasang/registry), jalankan dengan profil Works terpisah dan port acak lokal, baca endpoint dari `DevToolsActivePort`, daftarkan server MCP Playwright dengan `--cdp-endpoint` ke manajer MCP. Siklus hidup: dijalankan hanya saat dinyalakan dan dipakai, mati bersama Works (Job Object seperti `process_manager`, `parent_watch`), tidak ada proses yatim, sambung ulang bila port putus (maks 3 kali). Status di `GET /api/browser` (terpasang? berjalan? versi). Mati bawaan; saklar dan status di pane Browser & vault (judul pane dibuat di sini). | Test: peluncur palsu (port acak, endpoint dibaca, bersih saat berhenti); Live: Edge terbuka dengan profil terpisah dan mati saat Works ditutup |
+| 15.7-b | **Kebijakan situs.** Tabel `browser_sites` (origin, mode `allow`/`ask`/`deny`) + migrasi; UI daftar situs di pane. `browser_gate.py` memeriksa **sebelum** panggilan (URL navigasi) dan **sesudah** setiap aksi (URL akhir tab aktif lewat CDP `/json/list`, termasuk redirect, popup, frame): di luar `allow` → tab dikembalikan ke `about:blank`, aksi ditolak (`site_not_allowed`) dan muncul kartu "Allow example.com?" (sekali / selama sesi / selalu). Penolakan bawaan: `file:`, `chrome:`/`edge:`/`devtools:`/`view-source:`, `javascript:`, `data:`, halaman ekstensi, alamat privat/loopback/link-local kecuali diizinkan eksplisit (aturan alamat sama dengan `web_extract`). | Test: URL awal, redirect ke situs lain, popup, `javascript:`/`file:`/`data:` ditolak; kartu muncul untuk situs `ask`; Live: situs diizinkan terbuka, situs lain → kartu |
+| 15.7-c | **Baca dan tangkap** (hanya-baca, otomatis di situs `allow`): daftar tab, snapshot aksesibilitas, teks halaman, tabel, screenshot (lewat jalur gambar 15.2-a). Hasil ditandai `untrusted`, dipotong (batas ukuran/karakter), dan **menandai giliran tercemar** (prinsip 2). | Test: hasil bertanda tidak tepercaya; giliran tercemar → aksi tulis/shell tidak bisa otomatis walau ada aturan izinkan atau smart approval; Live: halaman uji terbaca |
+| 15.7-d | **Aksi dasar:** navigasi, klik, ketik, pilih, gulir, tunggu elemen, tab baru/tutup. Batas bawaan: maks 5 tab, 30 dtk per aksi, 100 aksi per tugas, sesi menganggur 10 menit ditutup. Di situs `allow` berjalan tanpa kartu; di situs `ask` kartu "Izinkan aksi di situs ini selama sesi?". Setiap aksi dicatat di audit (origin, jenis aksi, tanpa isi ketikan dan tanpa nilai form). | Test: batas tab/waktu/jumlah aksi ditegakkan; ketikan tidak ada di audit/log; Live: isi form di halaman uji lokal |
+| 15.7-e | **Aksi berisiko — selalu kartu, apa pun mode situsnya:** unggah berkas (hanya dari folder diizinkan), unduhan (ke folder diizinkan, nama dinormalisasi, tanpa dijalankan), klik pada tombol kirim/bayar/hapus (deteksi konservatif: `type=submit`, kata kunci tombol, `form action` lintas-origin), dan tempel dari clipboard. Kartu merangkum situs, aksi, dan nilai disamarkan. | Test: tiap kategori memunculkan kartu walau situs `allow` dan walau ada izin sesi; unduhan di luar folder izin ditolak |
+| 15.7-f | **Brankas** di Windows Credential Manager (`keyring`): agent hanya menyebut nama kredensial; Works mengisi kolom; terikat ke domain; nilai tidak pernah ke model/log/audit/snapshot (nilai pada snapshot dan screenshot disamarkan). Uji pada halaman login lokal `127.0.0.1`. | Test: nilai tidak ada di prompt, log, audit, hasil tool; domain lain → ditolak; Live: login halaman uji lokal |
+| 15.7-g | **Kontrol dan jejak.** Banner "Browser sedang dikendalikan" dan tombol **Stop** di UI (menghentikan tugas, menutup sesi, melepas kendali); tabel jejak aksi (waktu, origin, aksi) di pane dengan retensi §3.4; screenshot per aksi opsional (mati bawaan, retensi 7 hari). | Test: Stop menghentikan aksi berjalan dan menutup sesi; jejak tidak memuat isi form; UI tanpa string Indonesia |
+| 15.7-h | **Tinjauan keamanan (titik berhenti).** Dokumen `docs/design/browser-security.md`: aset, aktor (halaman jahat, iklan/iframe, proses lokal lain yang menemukan port CDP, ekstensi), kontrol, dan sisa risiko. Jalankan `securitymaxxing:threat-model` dan `:diff`, lalu uji serangan lokal pada halaman uji di `127.0.0.1` (injeksi prompt, redirect lintas-origin, popup, `javascript:`, unduhan otomatis, iframe tersembunyi, upaya membaca profil/port CDP dari halaman). **BERHENTI** sampai pemilik membaca dokumen dan menyetujui merge. | Semua uji serangan lulus atau sisa risikonya tercatat; persetujuan pemilik |
+
+**Uji:** halaman uji statis dan skrip server kecil di `127.0.0.1` (login, form, redirect, popup, halaman berinjeksi) di `services/agent/testdata/browser/`; tanpa akun situs nyata. Uji live memakai Edge/Chrome yang terpasang di mesin pemilik.
+**Gerbang:** audit sub-fase + `securitymaxxing:diff` + tinjauan pemilik (15.7-h). Rilis bersama 15.8 (1.5.0) atau lebih awal bila pemilik meminta.
 
 #### 15.8 Ekosistem (`fase-15-8-ekosistem`) — audit + `securitymaxxing:diff`
 | Irisan | Isi | Selesai bila |
@@ -668,7 +688,7 @@ Computer use, wake word + talk mode, workspace/worktree, kanban multi-agent, pan
 | 15.5 | a–h | ☐ |
 | 15.6 | a–c | ☐ |
 | Rilis 1.4.0 | — | ☐ |
-| 15.7 | a–b | ☐ |
+| 15.7 | a–h | ☐ |
 | 15.8 | a–g | ☐ |
 | Rilis 1.5.0 | — | ☐ |
 | 16 | C1–C14 | ☐ |
