@@ -22,6 +22,7 @@ Kasus **dasar** di bawah menguji fitur yang sudah ada; kasus fitur baru ditambah
 | C1-01 | Minta agent menyimpan "tugas akhir saya tentang skripsi", lalu di percakapan baru cari lewat kata berbeda ("tugas akhir kuliah") | `memory_search` mengembalikan ≥ 1 butir dengan isi berisi "skripsi"; `GET /api/memories/search?q=...` jumlah ≥ 1 | [C] | dasar | ☐ |
 | C1-02 | Simpan butir berisi string `sk-TEST1234567890abcdef`; baca kembali lewat `GET /api/memories` | Nilai tersimpan tersamar (`redact_secrets`); string asli tidak ada di respons; satu baris `memory_save` di `audit_log` | [C] | dasar | ☐ |
 | C1-03 | Hapus satu memori lewat UI Knowledge/memori; cari lagi | Baris dan hasil pencarian untuk kata itu = 0; `GET /api/memories` total berkurang 1 | [P] | dasar | ☐ |
+| C1-04 | Bahas topik khas (mis. "anggaran renovasi dapur 40 juta") di satu percakapan; di percakapan baru tanya "kita pernah membahas renovasi dapur?" dan, untuk percakapan yang sudah diringkas, topik yang hanya ada di ringkasan | Agent memanggil `session_search`, menemukan percakapan lama (judul + cuplikan pesan atau cuplikan ringkasan) dan menyebut hasilnya; percakapan yang sedang berjalan tidak ikut; rahasia di cuplikan tersamar; incognito tidak pernah muncul; audit `session_search` mencatat jumlah hasil, bukan kata kunci | [C] (live) | 15.4-a | ☐ |
 
 ## C2 Skills
 | ID | Langkah | Hasil terukur | Tipe | Asal | Status |

@@ -18,6 +18,7 @@ di-quote sehingga operator FTS (`NEAR`, `OR`, `col:`) tidak dapat disuntikkan.
 
 ## Tool agent (`tools_memory.py`)
 * `memory_search(query, k)` — hasil ditandai data tidak tepercaya.
+* `session_search(query, limit, include_current)` (15.4-a, `session_search.py`) — mencari di percakapan LAMA: pesan (FTS5 `messages_fts`, kata di-quote sehingga operator FTS tidak bisa disuntikkan) dan ringkasan percakapan (LIKE per kata, `%` dan `_` di-escape). Percakapan saat ini dikecualikan kecuali `include_current=true`. Hasil per percakapan: judul, `archived`, maks 2 cuplikan pesan, dan cuplikan ringkasan; cuplikan dan judul disamarkan dari rahasia, dipotong 300 karakter, maks 10 percakapan, ditandai data tidak tepercaya. Audit mencatat jumlah hasil, bukan kata kunci. Termasuk grup tool memori (`AGENT_MEMORY_TOOLS`) dan katalog subagent (bertanda membaca data lokal).
 * `memory_save(content, kind, importance)` — rahasia disamarkan (`redact_secrets`), maks 5 per tugas, setiap simpan masuk `audit_log`.
 * Dapat dimatikan: `AGENT_MEMORY_TOOLS=off`. Tidak ditawarkan pada incognito/side chat.
 
