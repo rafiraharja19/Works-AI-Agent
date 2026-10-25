@@ -6,6 +6,7 @@ from typing import Any, Literal, Optional
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field
 
+import learn
 import learning
 import learning_quota
 from store import audit
@@ -49,6 +50,23 @@ async def put_learning_settings(body: SettingsBody) -> dict:
     result = await asyncio.to_thread(work)
     await asyncio.to_thread(_audit, "ubah pengaturan belajar latar", enabled=body.enabled, daily_limit=body.daily_limit)
     return result
+
+
+class LearnBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    source: str = Field(min_length=1, max_length=2000)
+
+
+@router.post("/api/learning/learn")
+async def learn_source(body: LearnBody) -> dict:
+    """`/learn <folder|URL>` (15.4-d): usul satu skill dari sumber itu; hanya masuk antrean persetujuan."""
+    try:
+        proposal = await asyncio.to_thread(learn.learn, body.source)
+    except learning.LearningError as exc:
+        raise _translate(exc) from None
+    await asyncio.to_thread(_audit, "pelajari sumber", source=body.source[:200], proposal=proposal["id"])
+    return {"proposal": proposal}
 
 
 @router.get("/api/learning/proposals")

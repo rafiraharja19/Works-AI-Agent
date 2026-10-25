@@ -145,6 +145,8 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 | `session_search.py` | Pencarian lintas percakapan untuk tool `session_search` (15.4-a): FTS pesan + ringkasan, dengan redaksi rahasia | [memory.md](memory.md) |
 | `learning.py` | Review latar untuk belajar sendiri (15.4-b): pemicu (multi-langkah, koreksi, pulih dari galat), kuota `learning_quota`, role `light`, usulan memori/skill yang menunggu persetujuan | [memory.md](memory.md) |
 | `routers/learning.py` | `/api/learning*`: pengaturan, kuota, dan antrean usulan (15.4-b) | [api-endpoints.md](api-endpoints.md) |
+| `injection_scan.py` | Pola injeksi teks + `injection_lines` (15.4-d); satu sumber untuk gerbang supervisor dan pemindaian teks sumber (`/learn`, `AGENTS.md`) | [memory.md](memory.md) |
+| `learn.py` | `/learn <folder|URL>` (15.4-d): kumpulkan teks sumber (batas jumlah/ukuran, lewati rahasia), pindai `gates.injection_lines`, minta model `light` satu skill, simpan sebagai usulan `pending` | [memory.md](memory.md) |
 | `memory_curator.py` | Curator memori mingguan (15.4-c): tandai basi 14 hari, arsip 30 hari (hanya memori agent/extraction berpenting < 5), snapshot + undo, usulan gabung duplikat (Jaccard) yang butuh persetujuan | [memory.md](memory.md) |
 | `activity.py` | Penanda aktivitas terakhir (dipanggil `run_manager`); curator hanya jalan saat idle >= 10 menit (15.4-c) | [memory.md](memory.md) |
 | `routers/curator.py` | `/api/curator*`: ringkasan, sakelar, jalankan sekarang, pulihkan run, antrean gabung duplikat (15.4-c) | [api-endpoints.md](api-endpoints.md) |

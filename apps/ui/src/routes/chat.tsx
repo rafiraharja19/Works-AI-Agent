@@ -13,6 +13,7 @@ import { ChatSideChatHost } from "@/components/chat-side-chat";
 import { useOpenSideChat } from "@/hooks/use-open-side-chat";
 import { toast } from "sonner";
 import { compactConversation } from "@/lib/compact-command";
+import { learnFromSource } from "@/lib/learn-command";
 import { getConversationModel, resolveModelArg, setConversationModel } from "@/lib/model-command";
 import { AppToolbar } from "@/components/app-toolbar";
 import { ChatFileChanges } from "@/components/chat-file-changes";
@@ -144,6 +145,20 @@ function BotPage() {
       toast.success(next ? t("bot.modelSet", { model: next }) : t("bot.modelCleared"));
     } catch {
       toast.error(t("bot.modelFailed"));
+    }
+  };
+  // `/learn <folder|URL>` (15.4-d): hanya mengusulkan skill ke antrean persetujuan; tidak mengirim pesan ke percakapan.
+  const runLearn = async (source?: string): Promise<void> => {
+    if (!source) {
+      toast.info(t("bot.learnUsage"));
+      return;
+    }
+    const loading = toast.loading(t("bot.learnWorking"));
+    try {
+      const result = await learnFromSource(source);
+      toast.success(t("bot.learnDone", { name: result.proposal.payload.name }), { id: loading });
+    } catch (error) {
+      toast.error(error instanceof Error && error.message ? error.message : t("bot.learnFailed"), { id: loading });
     }
   };
   const runCompact = async (focus?: string): Promise<void> => {
@@ -665,6 +680,7 @@ function BotPage() {
             onSideChat={() => openBtw()}
             onCompact={runCompact}
             onModel={runModel}
+            onLearn={runLearn}
           />
         </>
       )}
