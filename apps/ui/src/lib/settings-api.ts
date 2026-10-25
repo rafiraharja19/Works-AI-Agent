@@ -304,3 +304,19 @@ export const learningApi = {
   approve: (id: number) => apiJson(`/api/learning/proposals/${id}/approve`, { method: "POST" }),
   reject: (id: number) => apiJson(`/api/learning/proposals/${id}/reject`, { method: "POST" }),
 };
+
+// --- curator memori (15.4-c) ----------------------------------------------------------------------------------------------
+
+export type CuratorRun = { id: number; started_at: string; manual: number; stale_count: number; archived_count: number; merges_proposed: number; restored_at: string | null };
+export type CuratorOverview = { enabled: boolean; last_run: CuratorRun | null; counts: { active: number; stale: number; archived: number }; pending_merges: number };
+export type CuratorMerge = { id: number; keep_id: string; drop_id: string; similarity: number; keep_text: string; drop_text: string; status: "pending" | "approved" | "rejected" };
+
+export const curatorApi = {
+  get: () => apiJson<CuratorOverview>("/api/curator"),
+  save: (enabled: boolean) => apiJson<CuratorOverview>("/api/curator/settings", { method: "PUT", json: { enabled } }),
+  run: () => apiJson("/api/curator/run", { method: "POST" }),
+  restore: (runId: number) => apiJson(`/api/curator/runs/${runId}/restore`, { method: "POST" }),
+  merges: async () => (await apiJson<{ merges: CuratorMerge[] }>("/api/curator/merges")).merges,
+  approveMerge: (id: number) => apiJson(`/api/curator/merges/${id}/approve`, { method: "POST" }),
+  rejectMerge: (id: number) => apiJson(`/api/curator/merges/${id}/reject`, { method: "POST" }),
+};

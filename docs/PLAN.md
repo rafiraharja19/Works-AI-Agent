@@ -664,7 +664,7 @@ Computer use, wake word + talk mode, workspace/worktree, kanban multi-agent, pan
 | 15.2 | a b c d e f ☑ (live C8-04, C12-13, C12-15 sampai C12-18 belum) | ☑ |
 | 15.3 | a b c d e f ☑ (live C13-04 sampai C13-07 belum) | ☑ (PR #40 merged 2026-10-25) |
 | Rilis 1.3.0 | — | ☑ (2026-10-25; auto-update 1.2.0 → 1.3.0 dikonfirmasi pemilik; tag `v1.3.0`; uji live fitur 15.1-15.3 yang butuh kunci masih tertunda, lihat `docs/releases/1.3.0.md`) |
-| 15.4 | a b ☑ (live C1-04, C1-05 belum) · c–g | ☐ |
+| 15.4 | a b c ☑ (live C1-04, C1-05, C1-06 belum) · d–g | ☐ |
 | 15.5 | a–h | ☐ |
 | 15.6 | a–c | ☐ |
 | Rilis 1.4.0 | — | ☐ |

@@ -7,6 +7,7 @@ import { Card, Field, QueryState, inputClass, useAction } from "@/components/kit
 import { DatabaseBackup } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { restoreApi, type RestoreSummary } from "@/lib/knowledge-api";
+import { MemoryUpkeepCard } from "@/components/settings/memory-upkeep-card";
 import { confirmAction } from "@/lib/confirm";
 
 function BudgetCard() {
@@ -188,6 +189,7 @@ export function DataSection() {
     <div className="flex flex-col gap-4">
       <BudgetCard />
       <RetentionCard />
+      <MemoryUpkeepCard />
       <BackupCard />
     </div>
   );

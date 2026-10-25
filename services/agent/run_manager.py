@@ -14,6 +14,7 @@ Tugas incognito/side chat (``persistent=False``) hanya ada di memori: tidak pern
 
 from __future__ import annotations
 
+import activity
 import asyncio
 import json
 import logging
@@ -123,6 +124,7 @@ class RunManager:
         if persistent:
             await self._run_io(task_store.create, run.id, kind, conversation_id, channel)
         self.runs[run.id] = run
+        activity.touch()  # curator memori hanya jalan saat idle (15.4-c)
         self._ensure_flusher()
         run.task = asyncio.create_task(self._drive(run, stream, seconds if seconds is not None else max_seconds()))
         return run
@@ -190,6 +192,7 @@ class RunManager:
             logger.error("tugas %s gagal: %s", run.id, type(exc).__name__)
             await self._emit(run, _frame({"type": "task_status", "status": "failed", "message": "Sorry, something went wrong while processing your message."}))
         finally:
+            activity.touch()
             run.cancel_event.set()  # menghentikan pekerjaan turunan (subagent) yang mungkin masih berjalan di thread
             await self._close_stream(stream)
             run.status = status

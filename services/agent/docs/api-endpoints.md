@@ -88,6 +88,13 @@ Semua endpoint di bawah memakai `Authorization: Bearer <WORKS_API_TOKEN>` (token
 | `GET /api/learning/proposals` | Bearer | Usulan hasil tinjauan (`?status=pending/approved/rejected`, bawaan pending): memori atau calon skill | 422 |
 | `POST /api/learning/proposals/{proposal_id}/approve` | Bearer | Memori: disimpan (sumber `extraction`). Skill: hanya menjadi permintaan ke antrean supervisor (hasil `request_id`), tidak aktif; dicatat di audit | 404, 409, 400 |
 | `POST /api/learning/proposals/{proposal_id}/reject` | Bearer | Tolak usulan; dicatat di audit | 404, 409 |
+| `GET /api/curator` | Bearer | Curator memori (15.4-c): `enabled` (hidup bawaan), `last_run`, `counts` (`active`/`stale`/`archived`), `pending_merges` | 401 |
+| `PUT /api/curator/settings` | Bearer | Body `{enabled}`; dicatat di audit | 422 |
+| `POST /api/curator/run` | Bearer | Jalankan curator sekarang (manual); mengembalikan ringkasan run | 401 |
+| `POST /api/curator/runs/{run_id}/restore` | Bearer | Batalkan satu run (kembalikan keadaan dari snapshot) | 404, 409 |
+| `GET /api/curator/merges` | Bearer | Usulan gabung duplikat (`?status=pending/approved/rejected`, bawaan pending) | 422 |
+| `POST /api/curator/merges/{merge_id}/approve` | Bearer | Gabung: simpan memori berpenting lebih tinggi, jumlah pakai dijumlah, salinan yang dibuang disimpan di usulan | 404, 409 |
+| `POST /api/curator/merges/{merge_id}/reject` | Bearer | Tolak usulan gabung | 404, 409 |
 | `GET /api/approval-policy` | Bearer | Kebijakan persetujuan: `settings` (`timeout_minutes`, bawaan 10; `smart_approval`, bawaan false), `rules` (aturan regex izinkan/tolak), `blocklist` (blocklist keras, hanya-baca), `session_allowances` (jumlah izin sesi aktif) | 401 |
 | `PUT /api/approval-policy/settings` | Bearer | Ubah `timeout_minutes` (1-1440) dan/atau `smart_approval` (bool, mati bawaan): kartu persetujuan yang dijawab lebih lambat ditolak; dicatat di audit | 422 |
 | `POST /api/approval-rules` | Bearer | Body `{action: allow/deny, tool: run_shell/file/mcp_call, pattern (regex, maks 300), note?}`; regex salah -> 400; mengembalikan `{rule}` (201); dicatat di audit | 400, 422 |

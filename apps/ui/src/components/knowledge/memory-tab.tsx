@@ -60,7 +60,7 @@ function EditMemory({ memory, busy, onSave, onCancel }: { memory: Memory; busy: 
   );
 }
 
-function MemoryRow({ memory, onDelete, onSave, busy }: { memory: Memory; onDelete: () => void; onSave: (changes: { content: string; kind: MemoryKind; importance: number }) => Promise<boolean>; busy: boolean }) {
+function MemoryRow({ memory, onDelete, onRestore, onSave, busy }: { memory: Memory; onDelete: () => void; onRestore: () => void; onSave: (changes: { content: string; kind: MemoryKind; importance: number }) => Promise<boolean>; busy: boolean }) {
   const [editing, setEditing] = useState(false);
   if (editing) {
     return (
@@ -81,12 +81,19 @@ function MemoryRow({ memory, onDelete, onSave, busy }: { memory: Memory; onDelet
       <p className="whitespace-pre-wrap break-words text-sm">{memory.content}</p>
       <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
         <Badge>{KINDS.find((kind) => kind.id === memory.kind)?.label ?? memory.kind}</Badge>
+        {memory.state === "stale" ? <Badge tone="warn">Not used for a while</Badge> : null}
+        {memory.state === "archived" ? <Badge tone="warn">Archived: hidden from the agent</Badge> : null}
         <span>importance {memory.importance}/5</span>
         <span>{memory.source === "user" ? "added by you" : "learned by the agent"}</span>
         <span>{new Date(memory.created_at).toLocaleDateString()}</span>
         {memory.use_count > 0 ? <span>used {memory.use_count}×</span> : null}
         {memory.via ? <span>match: {memory.via.join(" + ")}</span> : null}
-        <Button size="sm" variant="secondary" className="ml-auto" disabled={busy} onClick={() => setEditing(true)}>
+        {memory.state === "stale" || memory.state === "archived" ? (
+          <Button size="sm" variant="secondary" className="ml-auto" disabled={busy} onClick={onRestore}>
+            Restore
+          </Button>
+        ) : null}
+        <Button size="sm" variant="secondary" className={memory.state === "stale" || memory.state === "archived" ? undefined : "ml-auto"} disabled={busy} onClick={() => setEditing(true)}>
           Edit
         </Button>
         <Button size="sm" variant="secondary" disabled={busy} onClick={onDelete}>
@@ -174,6 +181,13 @@ export function MemoryTab() {
     return ok;
   }
 
+  async function restore(memory: Memory) {
+    if (await run(() => memoryApi.update(memory.id, { state: "active" }), "Memory restored")) {
+      await queryClient.invalidateQueries({ queryKey: ["memories"] });
+      await queryClient.invalidateQueries({ queryKey: ["memories-search"] });
+    }
+  }
+
   async function remove(memory: Memory) {
     if (!(await confirmAction("The agent will forget it completely.", { title: "Delete memory?", confirmLabel: "Delete", destructive: true }))) return;
     if (await run(() => memoryApi.remove(memory.id), "Memory deleted")) {
@@ -220,7 +234,7 @@ export function MemoryTab() {
         <QueryState query={active}>
           {items && items.length > 0 ? (
             <>
-              <ul className="divide-y divide-border">{items.map((memory) => <MemoryRow key={memory.id} memory={memory} busy={busy} onDelete={() => void remove(memory)} onSave={(changes) => save(memory, changes)} />)}</ul>
+              <ul className="divide-y divide-border">{items.map((memory) => <MemoryRow key={memory.id} memory={memory} busy={busy} onDelete={() => void remove(memory)} onRestore={() => void restore(memory)} onSave={(changes) => save(memory, changes)} />)}</ul>
               {!query && total > items.length ? (
                 <Button className="mt-3" variant="secondary" onClick={() => setLimit(limit + 50)}>
                   Show more ({items.length} of {total})

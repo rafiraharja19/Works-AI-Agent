@@ -145,6 +145,9 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 | `session_search.py` | Pencarian lintas percakapan untuk tool `session_search` (15.4-a): FTS pesan + ringkasan, dengan redaksi rahasia | [memory.md](memory.md) |
 | `learning.py` | Review latar untuk belajar sendiri (15.4-b): pemicu (multi-langkah, koreksi, pulih dari galat), kuota `learning_quota`, role `light`, usulan memori/skill yang menunggu persetujuan | [memory.md](memory.md) |
 | `routers/learning.py` | `/api/learning*`: pengaturan, kuota, dan antrean usulan (15.4-b) | [api-endpoints.md](api-endpoints.md) |
+| `memory_curator.py` | Curator memori mingguan (15.4-c): tandai basi 14 hari, arsip 30 hari (hanya memori agent/extraction berpenting < 5), snapshot + undo, usulan gabung duplikat (Jaccard) yang butuh persetujuan | [memory.md](memory.md) |
+| `activity.py` | Penanda aktivitas terakhir (dipanggil `run_manager`); curator hanya jalan saat idle >= 10 menit (15.4-c) | [memory.md](memory.md) |
+| `routers/curator.py` | `/api/curator*`: ringkasan, sakelar, jalankan sekarang, pulihkan run, antrean gabung duplikat (15.4-c) | [api-endpoints.md](api-endpoints.md) |
 | `routers/usage.py` | `GET /api/usage`: pemakaian per hari dan model untuk pane Usage (15.3-f) | [api-endpoints.md](api-endpoints.md) |
 | `resume_guard.py` | Validasi state jeda sebelum dilanjutkan | [conversation.md](conversation.md) |
 | `ask_user_args.py` | Sanitasi argumen tool `ask_user_question` | [conversation.md](conversation.md) |
