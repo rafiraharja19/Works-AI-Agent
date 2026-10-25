@@ -116,6 +116,29 @@ def pin_tools(server_id: str, digest: str) -> None:
     db.execute("UPDATE mcp_servers SET tools_hash = ? WHERE id = ? AND tools_hash IS NULL", (digest, server_id))
 
 
+def _write_env_refs(server_id: str, env_refs: dict[str, str]) -> None:
+    db.execute("UPDATE mcp_servers SET env_refs = ? WHERE id = ?", (json.dumps(env_refs), server_id))
+
+
+def set_env_ref(server_id: str, name: str, ref: str) -> None:
+    """Petakan satu variabel env ke ``ref`` (aturan yang sama dengan ``add_server``: bentuk ref dan larangan rahasia aplikasi)."""
+    server = get(server_id)
+    if server is None:
+        raise LookupError(server_id)
+    if not re.match(r"^[A-Za-z_][A-Za-z0-9_]*$", name) or not str(ref).startswith(("env:", "secret:")):
+        raise ValueError("env_refs must be {NAME: 'env:SOURCE'} or {NAME: 'secret:name'}; secret values are not stored")
+    reason = secret_patterns.denied_ref_reason(ref)
+    if reason:
+        raise ValueError(f"env_refs cannot map application secrets: {name} ({reason})")
+    _write_env_refs(server_id, {**server["env_refs"], name: ref})
+
+
+def remove_env_ref(server_id: str, name: str) -> None:
+    server = get(server_id)
+    if server is not None and name in server["env_refs"]:
+        _write_env_refs(server_id, {k: v for k, v in server["env_refs"].items() if k != name})
+
+
 def pin_command(server_id: str, canonical: str, version: Optional[str]) -> None:
     """Pin perintah untuk server yang disetujui sebelum ada pin (hanya bila belum ada)."""
     db.execute("UPDATE mcp_servers SET pinned_command = ?, pinned_version = ? WHERE id = ? AND pinned_command IS NULL", (canonical, version, server_id))

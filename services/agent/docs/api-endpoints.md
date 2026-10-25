@@ -27,10 +27,12 @@ Semua endpoint di bawah memakai `Authorization: Bearer <WORKS_API_TOKEN>` (token
 | `POST /api/permissions/folders` | Bearer | Izinkan folder (`path`, `access`: `read`/`readwrite`); dicatat di audit sebagai aksi pengguna | 400, 401, 422 |
 | `DELETE /api/permissions/folders` | Bearer | Cabut izin folder (`?path=`) | 401, 404 |
 | `GET /api/audit` | Bearer | Log audit append-only (`?limit=`, `?tool=`) | 401 |
-| `GET /api/mcp/servers` | Bearer | Daftar server MCP + status runtime | 401 |
+| `GET /api/mcp/servers` | Bearer | Daftar server MCP + status runtime + `manifest` (perintah, paket, env terisi/belum, peringatan, penilaian katalog) untuk kartu persetujuan | 401 |
 | `POST /api/mcp/servers` | Bearer | Daftarkan server MCP (status `pending`, belum dijalankan; `auth: "oauth"` untuk server http yang memakai OAuth) | 400, 401, 409, 422 |
 | `POST /api/mcp/servers/{server_id}/approve` | Bearer | Setujui pemasangan lalu sambungkan | 401, 404 |
 | `POST /api/mcp/servers/{server_id}/deny` | Bearer | Tolak dan putus | 401, 404 |
+| `PUT /api/mcp/servers/{server_id}/env/{variable}` | Bearer | Simpan nilai satu variabel env milik server stdio ini di brankas (`mcp_env_<hash>`, dipetakan ke `env_refs` sebagai `secret:...`); nilai tidak pernah dikembalikan, respons hanya status terisi/belum; server yang disetujui disambung ulang | 400, 401, 404, 422 |
+| `DELETE /api/mcp/servers/{server_id}/env/{variable}` | Bearer | Cabut nilai per-server itu (brankas + pemetaan); 404 bila server tidak punya nilai tersimpan untuk variabel itu | 400, 401, 404 |
 | `DELETE /api/mcp/servers/{server_id}` | Bearer | Hapus server MCP (token OAuth-nya ikut dihapus) | 401, 404 |
 | `POST /api/mcp/servers/{server_id}/oauth/start` | Bearer | Mulai masuk OAuth server MCP jarak jauh (membuka browser sistem; hasil lewat `GET /api/mcp/servers` -> `oauth`) | 400, 401, 404, 409 |
 | `DELETE /api/mcp/servers/{server_id}/oauth` | Bearer | Keluar: putus server, hapus token dan data klien OAuth | 401, 404 |

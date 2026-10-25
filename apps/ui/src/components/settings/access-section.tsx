@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { foldersApi, mcpApi, parseEnvRefs, type AllowedFolder, type McpServer, type McpServerInput } from "@/lib/settings-api";
+import { foldersApi, mcpApi, mcpApprovalText, parseEnvRefs, type AllowedFolder, type McpServer, type McpServerInput } from "@/lib/settings-api";
 import { Badge, Card, Checkbox, Field, QueryState, inputClass, textareaClass, useAction } from "@/components/kit";
 import { FolderX, Plug } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -122,8 +122,8 @@ function McpForm({ onDone }: { onDone: () => void }) {
           <Field label="Working folder" hint="Optional.">
             <input className={inputClass} value={form.cwd} onChange={(e) => set("cwd", e.target.value)} />
           </Field>
-          <Field className="sm:col-span-2" label="Arguments" hint="One per line.">
-            <textarea className={textareaClass} value={form.args} onChange={(e) => set("args", e.target.value)} spellCheck={false} placeholder={"@playwright/mcp@latest"} />
+          <Field className="sm:col-span-2" label="Arguments" hint="One per line. For npx or uvx, pin the package version (name@1.2.3).">
+            <textarea className={textareaClass} value={form.args} onChange={(e) => set("args", e.target.value)} spellCheck={false} placeholder={"@playwright/mcp@0.0.83"} />
           </Field>
         </>
       ) : (
@@ -155,6 +155,65 @@ function McpForm({ onDone }: { onDone: () => void }) {
         </Button>
       </div>
     </form>
+  );
+}
+
+/** Nilai env milik satu server stdio: disimpan di brankas, tidak pernah ditampilkan lagi (hanya "Has a value"). */
+function McpEnvEditor({ server, onChanged }: { server: McpServer; onChanged: () => Promise<unknown> | void }) {
+  const { busy, run } = useAction();
+  const [variable, setVariable] = useState("");
+  const [value, setValue] = useState("");
+  const env = server.manifest?.env ?? [];
+  const valid = /^[A-Za-z_][A-Za-z0-9_]*$/.test(variable.trim()) && value.length > 0;
+
+  return (
+    <div className="mt-2 space-y-2">
+      {env.length > 0 ? (
+        <ul className="space-y-1">
+          {env.map((item) => (
+            <li key={item.name} className="flex flex-wrap items-center gap-2 text-xs">
+              <span className="font-mono">{item.name}</span>
+              <Badge tone={item.set ? "good" : "warn"}>{item.set ? "Has a value" : "No value yet"}</Badge>
+              <span className="text-muted-foreground">{item.per_server ? "Stored for this server only" : item.ref}</span>
+              {item.per_server ? (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  disabled={busy}
+                  onClick={async () => {
+                    if (!(await confirmAction(`The stored value of ${item.name} for "${server.id}" is deleted. The server restarts without it.`, { title: "Remove value?", confirmLabel: "Remove", destructive: true }))) return;
+                    if (await run(() => mcpApi.clearEnv(server.id, item.name), "Value removed")) await onChanged();
+                  }}
+                >
+                  Remove
+                </Button>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      <form
+        className="grid gap-2 sm:grid-cols-[1fr_1fr_auto] sm:items-end"
+        onSubmit={async (event) => {
+          event.preventDefault();
+          if (await run(() => mcpApi.setEnv(server.id, variable.trim(), value), "Value saved")) {
+            setVariable("");
+            setValue("");
+            await onChanged();
+          }
+        }}
+      >
+        <Field label="Variable">
+          <input className={inputClass} value={variable} onChange={(e) => setVariable(e.target.value)} placeholder="SERVICE_TOKEN" spellCheck={false} autoComplete="off" />
+        </Field>
+        <Field label="Value" hint="Stored encrypted for this server only. It is never shown again.">
+          <input className={inputClass} type="password" value={value} onChange={(e) => setValue(e.target.value)} autoComplete="new-password" />
+        </Field>
+        <Button type="submit" size="sm" variant="secondary" disabled={busy || !valid}>
+          Save value
+        </Button>
+      </form>
+    </div>
   );
 }
 
@@ -198,7 +257,12 @@ function McpCard() {
                     {server.auth === "oauth" ? <Badge tone={server.oauth?.signed_in ? "good" : "warn"}>{server.oauth?.waiting ? "Waiting for sign-in" : server.oauth?.signed_in ? "Signed in" : "Needs sign-in"}</Badge> : null}
                   </div>
                   <p className="mt-1 break-all font-mono text-xs text-muted-foreground">{server.transport === "stdio" ? [server.command, ...server.args].filter(Boolean).join(" ") : server.url}</p>
-                  {Object.keys(server.env_refs).length > 0 ? <p className="mt-1 text-xs text-muted-foreground">Secrets: {Object.entries(server.env_refs).map(([k, v]) => `${k}=${v}`).join(", ")}</p> : null}
+                  {server.transport === "stdio" ? <McpEnvEditor server={server} onChanged={refresh} /> : null}
+                  {server.manifest?.catalog ? (
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      Risk: {server.manifest.catalog.risk}. {server.manifest.catalog.summary}
+                    </p>
+                  ) : null}
                   {server.runtime?.error && !server.runtime.needs_sign_in ? <p className="mt-1 text-xs text-destructive-text">{MCP_ERRORS[server.runtime.error] ?? server.runtime.error}</p> : null}
                   {server.runtime?.warnings?.map((warning) => (
                     <p key={warning} className="mt-1 text-xs text-warning-text">{warning}</p>
@@ -221,7 +285,7 @@ function McpCard() {
                         disabled={busy}
                         onClick={async () => {
                           const changed = server.reapproval ? "It changed since you approved it (its command or its tools).\n\n" : "";
-                          if (!(await confirmAction(`${changed}"${server.id}" will run this on your computer:\n\n${server.transport === "stdio" ? [server.command, ...server.args].join(" ") : server.url}`, { title: "Approve MCP server?", confirmLabel: "Approve" }))) return;
+                          if (!(await confirmAction(`${changed}${mcpApprovalText(server)}`, { title: "Approve MCP server?", confirmLabel: "Approve" }))) return;
                           if (await run(() => mcpApi.approve(server.id), "Server approved")) await refresh();
                         }}
                       >

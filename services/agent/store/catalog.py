@@ -80,6 +80,11 @@ def get(item_id: str) -> Optional[dict[str, Any]]:
     return _decode(db.row("SELECT * FROM catalog_items WHERE id = ?", (item_id,)))
 
 
+def latest(kind: str, name: str) -> Optional[dict[str, Any]]:
+    """Manifes terbaru untuk (jenis, nama), atau None."""
+    return _decode(db.row("SELECT * FROM catalog_items WHERE kind = ? AND name = ? ORDER BY updated_at DESC LIMIT 1", (kind, name)))
+
+
 def list_items(status: Optional[str] = None, kind: Optional[str] = None, limit: int = 200) -> list[dict[str, Any]]:
     clauses, params = [], []
     if status:
