@@ -128,6 +128,13 @@ class McpRuntimeTests(unittest.TestCase):
             result = self.manager.call("fixture", "leak_env", {"name": "EXTRA_SETTING"})
         self.assertEqual(result["content"], "nilai-sumber")
 
+    def test_structured_content_is_redacted_but_otherwise_left_alone(self):
+        result = {"is_error": False, "content": "x", "structured": {"n": 1, "ok": True, "k": "gem-key-value-987654"}}
+        untouched = mcp_manager._redact_result(result, ["other-secret-123"])
+        self.assertEqual(untouched["structured"], result["structured"])
+        redacted = mcp_manager._redact_result(result, ["gem-key-value-987654"])
+        self.assertEqual(redacted["structured"], {"n": 1, "ok": True, "k": REDACTED})
+
     def test_application_secret_values_are_redacted_from_results(self):
         mcp_store.add_server("fixture", "stdio", command=sys.executable, args=[FIXTURE], trust="read")
         mcp_store.set_status("fixture", "approved")

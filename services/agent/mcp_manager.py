@@ -90,10 +90,13 @@ def _redact_result(result: dict[str, Any], values: list[str]) -> dict[str, Any]:
     if "structured" in out:
         import json
 
-        try:
-            out["structured"] = json.loads(redact_values(json.dumps(out["structured"], ensure_ascii=False, default=str), values))
-        except ValueError:
-            out["structured"] = redact_values(json.dumps(out["structured"], ensure_ascii=False, default=str), values)
+        dumped = json.dumps(out["structured"], ensure_ascii=False, default=str)
+        redacted = redact_values(dumped, values)
+        if redacted != dumped:  # hanya ubah bila ada yang disamarkan; selain itu bentuk aslinya utuh
+            try:
+                out["structured"] = json.loads(redacted)
+            except ValueError:
+                out["structured"] = redacted
     return out
 
 
