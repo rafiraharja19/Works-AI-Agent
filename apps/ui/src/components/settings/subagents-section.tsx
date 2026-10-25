@@ -6,6 +6,7 @@ import { Badge, Card, Checkbox, Field, QueryState, inputClass, textareaClass, us
 import { Bot } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { confirmAction } from "@/lib/confirm";
+import { ProactiveCard } from "@/components/settings/proactive-card";
 
 function toInt(text: string): number {
   return Number.parseInt(text, 10);
@@ -296,6 +297,7 @@ export function SubagentsSection() {
     <div className="flex flex-col gap-4">
       <QueryState query={settings}>{settings.data && profiles.data ? <SettingsCard key={JSON.stringify(settings.data)} settings={settings.data} profiles={profiles.data} /> : null}</QueryState>
       <QueryState query={profiles}>{profiles.data ? <ProfilesCard profiles={profiles.data} /> : null}</QueryState>
+      <ProactiveCard />
     </div>
   );
 }

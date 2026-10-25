@@ -1,0 +1,78 @@
+import { useEffect, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Button } from "@/components/ui/button";
+import { Card, Checkbox, Field, QueryState, inputClass, useAction } from "@/components/kit";
+import { proactiveApi } from "@/lib/settings-api";
+
+const RESULT_TEXT: Record<string, string> = {
+  notified: "sent you a notification",
+  nothing_to_report: "found nothing to report",
+  unchanged: "found nothing new since last time",
+  not_worth_it: "decided it was not worth interrupting you",
+  no_quota: "skipped it because today's background calls are used up",
+  model_unavailable: "could not reach the model",
+  error: "hit an error",
+};
+
+/** Proactive check (15.5-d): mati bawaan; hanya di jam aktif dan saat idle; hasilnya hanya satu notifikasi. */
+export function ProactiveCard() {
+  const queryClient = useQueryClient();
+  const query = useQuery({ queryKey: ["proactive"], queryFn: proactiveApi.get });
+  const { busy, run } = useAction();
+  const data = query.data;
+  const [interval, setInterval] = useState("60");
+  const [start, setStart] = useState("8");
+  const [end, setEnd] = useState("21");
+  useEffect(() => {
+    if (!data) return;
+    setInterval(String(data.interval_minutes));
+    setStart(String(data.start_hour));
+    setEnd(String(data.end_hour));
+  }, [data]);
+  const refresh = () => queryClient.invalidateQueries({ queryKey: ["proactive"] });
+  const changed = data !== undefined && (Number(interval) !== data.interval_minutes || Number(start) !== data.start_hour || Number(end) !== data.end_hour);
+  const valid = Number.isInteger(Number(interval)) && Number(interval) >= 15 && Number(interval) <= 480 && Number(start) >= 0 && Number(end) <= 24 && Number(start) < Number(end);
+
+  return (
+    <Card
+      title="Proactive check"
+      description="Every so often, while you are away from the app, Works glances at your reminders and scheduled tasks and sends one notification only if something needs attention. It never takes any action by itself."
+    >
+      <QueryState query={query}>
+        <Checkbox
+          label="Check in the background"
+          checked={data?.enabled ?? false}
+          disabled={busy}
+          onChange={async (enabled) => (await run(() => proactiveApi.save({ enabled }), enabled ? "Proactive check on" : "Proactive check off")) && (await refresh())}
+        />
+        <p className="mt-1 text-xs text-muted-foreground">Off by default. It runs only inside the hours below, only when the app has been idle for 10 minutes, and uses the background budget shown in Usage.</p>
+        <div className="mt-3 grid gap-3 sm:grid-cols-3">
+          <Field label="Check every (minutes)" hint="15 to 480">
+            <input className={inputClass} inputMode="numeric" value={interval} onChange={(event) => setInterval(event.target.value)} />
+          </Field>
+          <Field label="From hour" hint="0 to 23, local time">
+            <input className={inputClass} inputMode="numeric" value={start} onChange={(event) => setStart(event.target.value)} />
+          </Field>
+          <Field label="Until hour" hint="1 to 24, local time">
+            <input className={inputClass} inputMode="numeric" value={end} onChange={(event) => setEnd(event.target.value)} />
+          </Field>
+        </div>
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <Button
+            variant="secondary"
+            disabled={busy || !changed || !valid}
+            onClick={async () => (await run(() => proactiveApi.save({ interval_minutes: Number(interval), start_hour: Number(start), end_hour: Number(end) }), "Proactive check saved")) && (await refresh())}
+          >
+            Save
+          </Button>
+          <Button variant="secondary" disabled={busy} onClick={async () => (await run(() => proactiveApi.run(), "Check finished")) && (await refresh())}>
+            Check now
+          </Button>
+        </div>
+        <p className="mt-2 text-xs text-muted-foreground">
+          {data?.last_check ? `Last check ${new Date(data.last_check).toLocaleString()}: ${RESULT_TEXT[data.last_result ?? ""] ?? "done"}.` : "It has not checked yet."}
+        </p>
+      </QueryState>
+    </Card>
+  );
+}

@@ -343,3 +343,13 @@ export const projectInstructionsApi = {
   get: () => apiJson<{ folders: InstructionFolder[]; max_folders: number }>("/api/project-instructions"),
   set: (path: string, enabled: boolean) => apiJson<{ folder: InstructionFolder }>("/api/project-instructions", { method: "PUT", json: { path, enabled } }),
 };
+
+// --- proactive check (15.5-d) -------------------------------------------------------------------------------------------------
+
+export type ProactiveStatus = { enabled: boolean; interval_minutes: number; start_hour: number; end_hour: number; last_check: string | null; last_result: string | null };
+
+export const proactiveApi = {
+  get: () => apiJson<ProactiveStatus>("/api/proactive"),
+  save: (changes: Partial<Pick<ProactiveStatus, "enabled" | "interval_minutes" | "start_hour" | "end_hour">>) => apiJson<ProactiveStatus>("/api/proactive/settings", { method: "PUT", json: changes }),
+  run: () => apiJson<{ result: string; notified: boolean }>("/api/proactive/run", { method: "POST" }),
+};
