@@ -597,6 +597,18 @@ Pane yang belum punya isi **tidak dibuat** sebelum sub-fasenya; peta ini hanya m
 | 15.9-d | MCP: pin perintah + versi, hash daftar tool, persetujuan ulang bila berubah (periksa dulu apakah sudah ada); sandbox Docker untuk skill ber-scripts. | Test perubahan daftar tool → minta persetujuan lagi |
 | 15.9-e | Layar Katalog (bersatu dengan 15.8-g) + tool `find_skill` agar prompt tidak membengkak + impor massal dari repo terpilih; prasyarat Node/uv didokumentasikan. | Test impor massal lewat antrean; UI tanpa string Indonesia |
 
+#### 15.10 Efisiensi dan routing provider (`fase-15-10-provider`) — usulan; dikerjakan setelah 15.9, sebelum 15.5; audit + `securitymaxxing:diff`
+*(usulan hasil perbandingan dengan 9router, https://github.com/decolua/9router; menunggu persetujuan pemilik atas posisi dan atas butir "tidak termasuk")* **Baca:** `services/agent/docs/providers.md`, `services/agent/key_pool.py`, `services/agent/provider_router.py`, `services/agent/shell_output.py`, `docs/design/apple-design.md` (UI). Semua perubahan **aditif**: tanpa sakelar/pilihan baru perilaku lama tidak berubah, dan setiap kegagalan jatuh ke perilaku lama (fail-open).
+**Titik pasang (hasil audit kode, agar bersih):** kompresi di SATU tempat, yaitu saat hasil dispatch tool dibungkus `tool_result_part` di `gemini_client` (jalur normal, lanjutan setelah persetujuan, dan resume), sebelum disimpan ke riwayat/`pending_tool_calls`, sehingga riwayat, prompt cache, dan estimasi kompaksi memakai teks yang sama. Header kuota ditangkap di `providers/common.py` dan diteruskan ke `key_pool` lewat `KeyPoolAdapter._adapter(ref)` (satu-satunya tempat yang tahu `ref`). Strategi kunci hanya mengubah `key_pool.candidates`. Label biaya diturunkan dari `provider_models.*_usd_per_mtok` yang sudah ada (tanpa kolom baru) dan dipakai UI; urutan rute tetap diubah lewat `PUT /api/roles/{role}` yang sudah ada (tanpa rute baru).
+| Irisan | Isi | Selesai bila |
+|---|---|---|
+| 15.10-a | Modul murni `tool_compress.py`: deteksi jenis dari 1 KB pertama hasil tool (diff, grep/pencarian, listing, log berulang, ANSI/progress) dan filter yang tidak membuang informasi (dedup baris berulang dengan hitungan, buang ANSI/progress, rapatkan baris kosong, daftar panjang diringkas dengan penanda jumlah). Hanya nilai string besar (> ambang §3.4) dalam hasil tool; `error`, kutipan/sumber web (`quality_gate`), dan penanda `untrusted` tidak disentuh. Hasil lebih besar atau filter melempar = teks asli. | Test per filter + test properti: keluaran tidak pernah lebih panjang dari masukan, galat tidak merusak hasil, penanda `untrusted` dan field `error` utuh |
+| 15.10-b | Pasang `tool_compress` di titik tunggal di atas; sakelar di pane Usage (**mati bawaan sampai pemilik memutuskan**; header per-permintaan tidak ada karena Works bukan proxy); pencatatan token hemat per hari (tabel kecil, ikut retensi) dan tampilannya di Usage; `run_shell` tetap lewat `shell_output` (tidak diproses dua kali). | Test: sakelar mati = byte-identik dengan sekarang; resume setelah restart dan lanjutan setelah persetujuan memakai teks terkompresi yang sama; hitungan hemat tercatat |
+| 15.10-c | Label biaya per model (`free` bila kedua harga 0, `cheap`/`paid` menurut ambang §3.4, `unpriced` bila harga kosong; model tanpa harga **tidak** dianggap gratis) tampil di Models & keys; tombol "Order by cost" di editor rute hanya mengusulkan urutan lalu disimpan lewat `PUT /api/roles/{role}`; tidak ada urutan ulang otomatis. | Test label untuk 4 kasus harga; tombol tidak mengubah apa pun sebelum disimpan; UI tanpa string Indonesia |
+| 15.10-d | Strategi kunci per provider: `round_robin` (bawaan, perilaku sekarang) atau `priority` (kunci utama dulu, yang lain hanya bila utama cooldown/nonaktif). Kolom baru `providers.key_strategy` (migrasi berikutnya yang kosong), field di `PUT /api/providers/{id}`, pilihan di UI kunci; kunci nonaktif/cooldown tetap dilewati. | Test: bawaan identik dengan sekarang; `priority` kembali ke utama setelah cooldown berakhir; kontrak/route inventory ikut diperbarui |
+| 15.10-e | Sisa kuota dari header respons sukses untuk adapter HTTP (OpenAI-compatible: `x-ratelimit-*`; Anthropic: `anthropic-ratelimit-*`; **Gemini lewat SDK tidak memberi header, jadi tidak dicakup**): disimpan di memori per (provider, kunci); kunci dengan sisa 0 dilewati sampai waktu reset (proaktif, mengurangi 429); tampil di daftar kunci (`remaining`, `reset_seconds`). Header hilang/aneh = diabaikan. | Test: header sisa 0 melewati kunci itu; header rusak tidak melempar; nilai kunci tidak pernah ikut tersimpan atau tercatat |
+**Tidak termasuk (keputusan pemilik):** login OAuth langganan, endpoint `/v1` untuk klien luar, mode keluaran singkat (Caveman/Ponytail), dan memakai 9router sebagai provider (risiko ketentuan provider; cukup didaftarkan manual sebagai provider `openai_compat` bila pemilik mau). Kasus katalog yang ditambahkan: C13-09 (a-b), C13-10 (c), C13-11 (d), C13-12 (e).
+
 #### 15.5 Otomasi, tujuan, hooks (`fase-15-5-otomasi`) — audit + `securitymaxxing:diff`
 | Irisan | Isi | Selesai bila |
 |---|---|---|
@@ -674,8 +686,9 @@ Computer use, wake word + talk mode, workspace/worktree, kanban multi-agent, pan
 | 15.2 | a b c d e f ☑ (live C8-04, C12-13, C12-15 sampai C12-18 belum) | ☑ |
 | 15.3 | a b c d e f ☑ (live C13-04 sampai C13-07 belum) | ☑ (PR #40 merged 2026-10-25) |
 | Rilis 1.3.0 | — | ☑ (2026-10-25; auto-update 1.2.0 → 1.3.0 dikonfirmasi pemilik; tag `v1.3.0`; uji live fitur 15.1-15.3 yang butuh kunci masih tertunda, lihat `docs/releases/1.3.0.md`) |
-| 15.4 | a b c d e f g ☑ (live C1-04..C1-10 belum; audit sub-fase, PR, dan merge belum) | ☐ |
+| 15.4 | a b c d e f g ☑ (live C1-04..C1-10 belum) | ☑ (PR #43 merged 2026-10-25) |
 | 15.9 | a–e *(setelah 15.4)* | ☐ |
+| 15.10 | a–e *(usulan; setelah 15.9)* | ☐ |
 | 15.5 | a–h | ☐ |
 | 15.6 | a–c | ☐ |
 | Rilis 1.4.0 | — | ☐ |
