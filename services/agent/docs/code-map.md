@@ -44,6 +44,7 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 | `run_manager.py` | Run Manager (Fase 3): menjalankan generator frame tugas agent lepas dari HTTP, log event (memori + SQLite), langganan `Last-Event-ID`, stop, anggaran waktu | [run-manager.md](run-manager.md) |
 | `channels.py` | Channel layer: `Principal`, `ChannelLayer.receive_message/start_chat/start_resume/subscribe/stop/pending_approval/answer_approval` | [run-manager.md](run-manager.md) |
 | `routers/tasks.py` | `GET /api/tasks`, `GET /api/tasks/{id}`, `GET /api/tasks/{id}/events`, `POST /api/tasks/{id}/stop` | [api-endpoints.md](api-endpoints.md) |
+| `store/activity.py` | Feed aktivitas terpadu (15.11-b): membaca tabel run yang ada, memetakannya lewat `run_status`, `waiting` dari `pending_tool_calls` + `needs_approval`, jendela 7 hari (baris aktif selalu ikut), `unread` dari `seen_at`, `mark_seen`; proses latar dikirim pemanggil | [run-manager.md](run-manager.md) |
 | `store/tasks.py` | Tabel `agent_tasks` dan `agent_events` (buat, tambah event, selesai, interrupted, retensi) | [run-manager.md](run-manager.md) |
 | `permissions.py` | Kebijakan izin tool (Fase 4): tingkat `read`/`write`/`exec`, keputusan per kanal, `resolve_path` terbatas pada folder yang diizinkan | [tools-and-permissions.md](tools-and-permissions.md) |
 | `executor.py` | `Executor`: `HostExecutor` (timeout, batas keluaran, env minimal) dan `DockerExecutor` (kontainer dikeraskan, argv diperiksa `hardening_problems`) | [tools-and-permissions.md](tools-and-permissions.md) |
