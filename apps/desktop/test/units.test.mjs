@@ -11,6 +11,7 @@ import { SPELLCHECK_LANGUAGES, contextMenuTemplate } from "../src/context-menu.m
 import { DEFAULT_WINDOW, MIN_WINDOW, normalizeWindowState, resolveWindowBounds, windowChanged } from "../src/window-state.mjs";
 import { MENU_COMMANDS, appMenuTemplate } from "../src/app-menu.mjs";
 import { trayMenuTemplate } from "../src/tray-menu.mjs";
+import { trayTooltip, waitingCountFrom } from "../src/waiting-count.mjs";
 import { DEFAULT_FEED_URL, createUpdateController, isNewer, resolveFeedUrl, validateFeedUrl } from "../src/updates.mjs";
 import { buildCsp } from "../src/csp.mjs";
 import { notificationText, parseSse, watchNotifications } from "../src/notifications.mjs";
@@ -619,4 +620,26 @@ test("jendela: perubahan kecil akibat pembulatan DPI tidak menulis ulang keadaan
   assert.equal(windowChanged(base, { ...base }), false);
   assert.equal(windowChanged(base, { ...base, x: 130 }), true);
   assert.equal(windowChanged(base, { ...base, maximized: true }), true);
+});
+
+test("menu tray: 'Waiting for you (N)' muncul hanya bila ada yang menunggu dan membuka tab Activity", () => {
+  const calls = [];
+  const base = { windowVisible: true, onOpen() {}, onClose() {}, onQuit() {}, onOpenActivity: () => calls.push("activity") };
+  const labels = (options) => trayMenuTemplate({ ...base, ...options }).map((item) => item.label).filter(Boolean);
+  assert.deepEqual(labels({}), ["Open Works", "Close window", "Quit"]);
+  assert.deepEqual(labels({ waitingCount: 0 }), ["Open Works", "Close window", "Quit"]);
+  assert.deepEqual(labels({ waitingCount: 3 }), ["Open Works", "Waiting for you (3)", "Close window", "Quit"]);
+  assert.deepEqual(labels({ waitingCount: -1 }), ["Open Works", "Close window", "Quit"]);
+  assert.deepEqual(labels({ waitingCount: 2, onOpenActivity: undefined }), ["Open Works", "Close window", "Quit"]);
+  trayMenuTemplate({ ...base, waitingCount: 1 }).find((item) => item.label === "Waiting for you (1)").click();
+  assert.deepEqual(calls, ["activity"]);
+});
+
+test("hitungan waiting dari respons backend dan tooltip tray", () => {
+  assert.equal(waitingCountFrom({ items: [], waiting_count: 4 }), 4);
+  for (const bad of [undefined, null, {}, { waiting_count: "2" }, { waiting_count: -1 }, { waiting_count: 1.5 }]) assert.equal(waitingCountFrom(bad), 0);
+  assert.equal(trayTooltip(), "Works");
+  assert.equal(trayTooltip({ waitingCount: 2 }), "Works - 2 waiting for you");
+  assert.equal(trayTooltip({ remoteOn: true }), "Works (remote access on)");
+  assert.equal(trayTooltip({ remoteOn: true, waitingCount: 1 }), "Works (remote access on) - 1 waiting for you");
 });

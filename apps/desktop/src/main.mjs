@@ -18,6 +18,7 @@ import { applySettingsPatch, loadSettings, loadState, saveSettings, saveState, s
 import { mimeFor, resolveStaticPath, responseHeaders } from "./static-files.mjs";
 import { normalizeThemeChoice, resolveTheme, splashHtml, titleBarOverlay, windowBackground, windowChrome } from "./theme.mjs";
 import { trayMenuTemplate } from "./tray-menu.mjs";
+import { trayTooltip, waitingCountFrom } from "./waiting-count.mjs";
 import { MIN_WINDOW, resolveWindowBounds, windowChanged } from "./window-state.mjs";
 import { CHECK_INTERVAL_MS, createUpdateController, resolveFeedUrl } from "./updates.mjs";
 
@@ -55,6 +56,7 @@ const state = {
   restartHistory: /** @type {number[]} */ ([]),
   quitting: false,
   backendStopped: false,
+  waitingCount: 0,
   /** @type {number | null} */ awakeId: null,
   /** @type {NodeJS.Timeout | null} */ awakeTimer: null,
 };
@@ -355,19 +357,39 @@ async function refreshKeepAwake() {
   }
   if (wanted && state.awakeId === null) {
     state.awakeId = powerSaveBlocker.start("prevent-app-suspension");
-    state.tray?.setToolTip("Works (remote access on)");
+    state.tray?.setToolTip(trayTooltip({ remoteOn: true, waitingCount: state.waitingCount }));
   } else if (!wanted && state.awakeId !== null) {
     powerSaveBlocker.stop(state.awakeId);
     state.awakeId = null;
-    state.tray?.setToolTip("Works");
+    state.tray?.setToolTip(trayTooltip({ waitingCount: state.waitingCount }));
   }
+}
+
+/** Hitungan "Waiting for you" untuk menu dan tooltip tray (15.11-f); backend tak terjangkau = 0. Menu hanya dibangun ulang saat hitungan berubah. */
+async function refreshWaiting() {
+  let count = 0;
+  if (state.backend && !state.quitting) {
+    try {
+      count = waitingCountFrom(await backendFetch("/api/activity?status=waiting&limit=1").then((r) => r.json()));
+    } catch {
+      count = 0;
+    }
+  }
+  if (count === state.waitingCount) return;
+  state.waitingCount = count;
+  state.tray?.setToolTip(trayTooltip({ remoteOn: state.awakeId !== null, waitingCount: count }));
+  refreshTray();
 }
 
 function startKeepAwake() {
   if (state.awakeTimer) return;
-  state.awakeTimer = setInterval(() => void refreshKeepAwake(), 30_000);
+  state.awakeTimer = setInterval(() => {
+    void refreshKeepAwake();
+    void refreshWaiting();
+  }, 30_000);
   state.awakeTimer.unref();
   void refreshKeepAwake();
+  void refreshWaiting();
 }
 
 // --- tray, autostart, perintah dari renderer -------------------------------------------------------------------------------------
@@ -383,6 +405,8 @@ function refreshTray() {
     Menu.buildFromTemplate(
       trayMenuTemplate({
         windowVisible: Boolean(state.window?.isVisible()),
+        waitingCount: state.waitingCount,
+        onOpenActivity: () => showWindow("#/tasks?tab=activity"),
         onOpen: () => showWindow(),
         onClose: () => state.window?.close(),
         onQuit: () => void requestQuit(),
