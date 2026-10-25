@@ -186,8 +186,14 @@ async def _stream_chat_response(
             if edit_sources and route.task_kind != "IMAGE_GEN":
                 route = dataclasses.replace(route, task_kind="IMAGE_GEN")
         if route.task_kind == "TEXT":
-            # opt-in: hanya bila `role_routes` berisi peran agent_step; giliran bergambar lebih dulu memakai peran vision bila ada
-            route = await provider_router.apply_turn_role_async(route, provider_router.turn_has_image(file_refs))
+            turn_has_image = provider_router.turn_has_image(file_refs)
+            # 15.3-d: model pilihan pengguna untuk percakapan ini (/model) menang atas rute dan peran.
+            overridden = await asyncio.to_thread(provider_router.apply_conversation_model, route, conversation.get("model_override"), turn_has_image)
+            if overridden is not route:
+                route = overridden
+            else:
+                # opt-in: hanya bila `role_routes` berisi peran agent_step; giliran bergambar lebih dulu memakai peran vision bila ada
+                route = await provider_router.apply_turn_role_async(route, turn_has_image)
         telemetry.record_route(route)
         side_redirect = side_chat_mode and (side_chat.needs_main_chat(message) or route.task_kind == "IMAGE_GEN")
 

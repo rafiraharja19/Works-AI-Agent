@@ -131,6 +131,48 @@ def turn_has_image(file_refs: Any) -> bool:
     return any(str(getattr(ref, "mime_type", None) or "").lower().startswith("image/") for ref in (file_refs or []))
 
 
+def selectable_models() -> list[dict[str, str]]:
+    """Model yang boleh dipilih lewat ``/model``: terdaftar di provider yang aktif, ditambah model Gemini bawaan registry."""
+    import model_registry
+
+    registered = db.rows(
+        "SELECT m.model_id AS id, m.provider_id AS provider_id FROM provider_models m JOIN providers p ON p.id = m.provider_id "
+        "WHERE p.enabled = 1 ORDER BY m.provider_id, m.model_id"
+    )
+    known = {row["id"] for row in registered}
+    return [{"id": row["id"], "provider_id": row["provider_id"]} for row in registered] + [
+        {"id": key, "provider_id": "gemini"} for key in model_registry.MODELS if key not in known
+    ]
+
+
+def is_selectable(model_id: Any) -> bool:
+    return isinstance(model_id, str) and any(item["id"] == model_id for item in selectable_models())
+
+
+def apply_conversation_model(route: Any, model_override: Any, has_image: bool = False) -> Any:
+    """Model pilihan pengguna untuk percakapan ini (``/model``, 15.3-d) menggantikan model rute; tanpa fallback lama (milik model lain).
+
+    Diabaikan (rute dikembalikan apa adanya) bila kosong, tidak terdaftar/provider dimatikan, atau giliran bergambar dan kapabilitas model
+    menyatakan ``vision: false`` (peran ``vision`` lalu tetap berlaku). Mengganti model mereset cache prompt model sebelumnya.
+    """
+    if not isinstance(model_override, str) or not model_override or not is_selectable(model_override):
+        return route
+    capabilities = model_capabilities(model_override)
+    if has_image and capabilities.get("vision") is False:
+        return route
+    changes: dict[str, Any] = {
+        "model": model_override,
+        "fallback_model": None,
+        "fallback_verified": False,
+        "route_reason": f"{getattr(route, 'route_reason', '')} [model:override]".strip(),
+    }
+    cap = capabilities.get("max_output_tokens")
+    current = getattr(route, "max_output_tokens", None)
+    if isinstance(cap, int) and isinstance(current, int) and current > cap:
+        changes["max_output_tokens"] = cap
+    return dataclasses.replace(route, **changes)
+
+
 def apply_role_override(route: Any, role: str = AGENT_STEP_ROLE) -> Any:
     """Bila peran punya urutan model di ``role_routes``, ganti model utama/fallback pada ``route`` (salinan); jika tidak, kembalikan apa adanya.
 

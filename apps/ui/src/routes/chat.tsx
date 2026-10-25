@@ -13,6 +13,7 @@ import { ChatSideChatHost } from "@/components/chat-side-chat";
 import { useOpenSideChat } from "@/hooks/use-open-side-chat";
 import { toast } from "sonner";
 import { compactConversation } from "@/lib/compact-command";
+import { getConversationModel, resolveModelArg, setConversationModel } from "@/lib/model-command";
 import { AppToolbar } from "@/components/app-toolbar";
 import { ChatFileChanges } from "@/components/chat-file-changes";
 import { useAppShell } from "@/lib/app-shell";
@@ -116,6 +117,35 @@ function BotPage() {
   } = useWorksChat();
   const openSideChat = useOpenSideChat(conversationId, incognito);
   // `/compact [fokus]` (15.3-c) dijalankan sebagai perintah, bukan dikirim sebagai pesan.
+  // `/model [nama]` (15.3-d): tanpa nama menampilkan pilihan; dengan nama mengganti model percakapan ini (`auto` = otomatis).
+  const runModel = async (arg?: string): Promise<void> => {
+    if (incognito || !conversationId) {
+      toast.error(t("bot.modelNeedsConversation"));
+      return;
+    }
+    try {
+      const state = await getConversationModel(conversationId);
+      if (!arg) {
+        const list = state.available.map((item) => item.id).slice(0, 12).join(", ");
+        toast.info(t("bot.modelCurrent", { current: state.model ?? t("bot.modelAuto"), list }));
+        return;
+      }
+      const choice = resolveModelArg(arg, state.available);
+      if (choice.kind === "unknown") {
+        toast.error(t("bot.modelUnknown"));
+        return;
+      }
+      const next = choice.kind === "auto" ? null : choice.id;
+      if (next === state.model) {
+        toast.info(t("bot.modelSame", { model: next ?? t("bot.modelAuto") }));
+        return;
+      }
+      await setConversationModel(conversationId, next);
+      toast.success(next ? t("bot.modelSet", { model: next }) : t("bot.modelCleared"));
+    } catch {
+      toast.error(t("bot.modelFailed"));
+    }
+  };
   const runCompact = async (focus?: string): Promise<void> => {
     if (incognito || !conversationId) {
       toast.error(t("bot.compactNeedsConversation"));
@@ -634,6 +664,7 @@ function BotPage() {
             onSend={send}
             onSideChat={() => openBtw()}
             onCompact={runCompact}
+            onModel={runModel}
           />
         </>
       )}

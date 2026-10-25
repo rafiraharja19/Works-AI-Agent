@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field
 import compaction
 import conversation_summary
 import memory_extract
+import provider_router
 from store import audit, chat_data
 
 router = APIRouter()
@@ -43,6 +44,12 @@ class CompactRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     focus: Optional[str] = Field(default=None, max_length=compaction.MAX_FOCUS_CHARS)
+
+
+class ModelBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    model: Optional[str] = Field(default=None, max_length=128)
 
 
 def _found(row: Optional[dict]) -> dict:
@@ -137,6 +144,42 @@ async def compact(conversation_id: str, body: CompactRequest) -> dict:
         summary="kompaksi percakapan", detail={"conversation_id": conversation_id, "compacted": result["compacted"], "reason": result.get("reason"), "messages": result.get("messages_summarized")}, actor="user",
     )
     return result
+
+
+@router.get("/api/conversations/{conversation_id}/model")
+async def get_conversation_model(conversation_id: str) -> dict:
+    """Model pilihan percakapan ini (``null`` = otomatis) dan daftar yang boleh dipilih (15.3-d)."""
+
+    def work() -> dict:
+        from conversations import get_or_create_conversation
+
+        conversation = get_or_create_conversation(conversation_id)
+        return {"model": conversation.get("model_override"), "available": provider_router.selectable_models()}
+
+    return await asyncio.to_thread(work)
+
+
+@router.put("/api/conversations/{conversation_id}/model")
+async def put_conversation_model(conversation_id: str, body: ModelBody) -> dict:
+    """``/model``: pilih model untuk SATU percakapan atau kembali ke otomatis (``null``). ``cache_reset`` = cache prompt model lama tidak terpakai lagi."""
+
+    def work() -> dict:
+        from conversations import get_or_create_conversation, set_model_override
+
+        conversation = get_or_create_conversation(conversation_id)
+        model = body.model or None
+        if model is not None and not provider_router.is_selectable(model):
+            raise HTTPException(status_code=400, detail={"code": "unknown_model", "message": "That model is not available."})
+        previous = conversation.get("model_override")
+        set_model_override(conversation_id, model)
+        return {"model": model, "previous": previous, "cache_reset": model != previous}
+
+    result = await asyncio.to_thread(work)
+    await asyncio.to_thread(
+        audit.record, "conversation:model", "admin", "approved",
+        summary="ganti model percakapan", detail={"conversation_id": conversation_id, "from": result["previous"], "to": result["model"]}, actor="user",
+    )
+    return {"model": result["model"], "cache_reset": result["cache_reset"]}
 
 
 @router.delete("/api/conversations/{conversation_id}")

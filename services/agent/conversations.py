@@ -22,7 +22,7 @@ def get_or_create_conversation(
     """Ambil percakapan milik user atau buat percakapan baru."""
 
     if conversation_id:
-        fields = "id, running_summary, summary_upto, compact_upto, title, archived"
+        fields = "id, running_summary, summary_upto, compact_upto, model_override, title, archived"
         from tree_mode import enabled as tree_enabled
         if tree_enabled():
             fields += ", active_leaf_id, summary_leaf_id"
@@ -97,6 +97,12 @@ def save_conversation_summary(conversation_id: str, summary: str, summary_upto: 
         payload["summary_leaf_id"] = summary_leaf_id
     assignments = ", ".join(f"{column} = ?" for column in payload)
     db.execute(f"UPDATE conversations SET {assignments} WHERE id = ?", (*payload.values(), conversation_id))
+
+
+def set_model_override(conversation_id: str, model: Optional[str]) -> None:
+    """Simpan model pilihan untuk percakapan ini (None = otomatis)."""
+
+    db.execute("UPDATE conversations SET model_override = ? WHERE id = ?", (model, conversation_id))
 
 
 def set_compact_upto(conversation_id: str, compact_upto: str) -> None:

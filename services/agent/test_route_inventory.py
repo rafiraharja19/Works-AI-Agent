@@ -59,6 +59,8 @@ EXPECTED_OPERATIONS = [
     ["POST", "/api/conversations/{conversation_id}/fork", "fork_branch_api_conversations__conversation_id__fork_post"],
     ["DELETE", "/api/conversations/{conversation_id}/messages", "delete_messages_from_api_conversations__conversation_id__messages_delete"],
     ["GET", "/api/conversations/{conversation_id}/messages", "list_messages_api_conversations__conversation_id__messages_get"],
+    ["GET", "/api/conversations/{conversation_id}/model", "get_conversation_model_api_conversations__conversation_id__model_get"],
+    ["PUT", "/api/conversations/{conversation_id}/model", "put_conversation_model_api_conversations__conversation_id__model_put"],
     ["GET", "/api/conversations/{conversation_id}/pending-question", "conversation_pending_question_api_conversations__conversation_id__pending_question_get"],
     ["GET", "/api/conversations/{conversation_id}/pending-tool-call", "read_pending_tool_call_api_conversations__conversation_id__pending_tool_call_get"],
     ["DELETE", "/api/conversations/{conversation_id}/side-chat", "unpin_side_chat_api_conversations__conversation_id__side_chat_delete"],
@@ -194,7 +196,7 @@ EXPECTED_OPERATIONS = [
 # Phase 282-FE2: pending-question GET; existing operations hash unchanged when excluded.
 # Phase 283-FE menambah discovery GET riset. Hash dibangkitkan ulang dari
 # main.app.openapi() dengan seluruh client layanan dimock pada gate offline.
-EXPECTED_CONTRACT_SHA256 = "f44302a116ca2d5697183484229572f9f7c3a660e0d1ff205c5841a1fe7baff9"  # Fase 15.3-c: + POST /api/conversations/{id}/compact; sebelumnya: Fase 15.1-j: + GET /api/shell-output/{output_id}; sebelumnya: Fase 15.1-f: + /api/approval-policy (GET, PUT /settings), /api/approval-rules (POST, PATCH, DELETE /{id}), DELETE /api/approval-session; sebelumnya: Fase 15.1-e: + GET /api/checkpoints, + GET /api/checkpoints/{id}/diff, + POST /api/checkpoints/restore; sebelumnya: Fase 12 (D10): + PATCH /api/memories/{id}, + OAuth server MCP, deskripsi proses worker;  # Fase 9.5: + skill-requests, restore; approve/reject pindah ke supervisor router
+EXPECTED_CONTRACT_SHA256 = "1d033f9166deec2296daf62271cbb0c56d224e5b95f237a65e3235631b77fec9"  # Fase 15.3-d: + GET/PUT /api/conversations/{id}/model; sebelumnya: Fase 15.3-c: + POST /api/conversations/{id}/compact; sebelumnya: Fase 15.1-j: + GET /api/shell-output/{output_id}; sebelumnya: Fase 15.1-f: + /api/approval-policy (GET, PUT /settings), /api/approval-rules (POST, PATCH, DELETE /{id}), DELETE /api/approval-session; sebelumnya: Fase 15.1-e: + GET /api/checkpoints, + GET /api/checkpoints/{id}/diff, + POST /api/checkpoints/restore; sebelumnya: Fase 12 (D10): + PATCH /api/memories/{id}, + OAuth server MCP, deskripsi proses worker;  # Fase 9.5: + skill-requests, restore; approve/reject pindah ke supervisor router
 # Urutan terdaftar = dari paling LUAR ke paling DALAM (RequestId paling luar sejak Phase 272; CORS tepat di dalamnya agar 413 tetap berheader CORS).
 EXPECTED_MIDDLEWARE = ["RequestIdMiddleware", "CORSMiddleware", "LocalAccessMiddleware", "DbNewerGuard", "BodySizeLimitMiddleware", "UploadSizeLimitMiddleware"]
 

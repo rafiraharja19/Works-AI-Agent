@@ -22,6 +22,7 @@ import {
 } from "@/lib/chat-foundation/artifact-draft";
 import { getChatDraftScope, useChatStore } from "@/lib/chat-store";
 import { parseCompactCommand } from "@/lib/compact-command";
+import { parseModelCommand } from "@/lib/model-command";
 import {
   CHAT_ATTACHMENT_ACCEPT,
   MAX_FILES_PER_MESSAGE,
@@ -58,6 +59,7 @@ export function ChatComposer({
   placeholder,
   onSideChat,
   onCompact,
+  onModel,
 }: {
   pending?: boolean;
   streaming?: boolean;
@@ -73,6 +75,8 @@ export function ChatComposer({
   onSideChat?: () => void;
   /** 15.3-c: perintah `/compact [fokus]`; tanpa prop ini entri menu tidak muncul dan teksnya dikirim apa adanya. */
   onCompact?: (focus?: string) => Promise<void>;
+  /** 15.3-d: perintah `/model [nama]`; tanpa prop ini entri menu tidak muncul dan teksnya dikirim apa adanya. */
+  onModel?: (arg?: string) => Promise<void>;
 }) {
   const { t, lang } = useI18n();
   const [input, setInput] = useState("");
@@ -173,6 +177,7 @@ export function ChatComposer({
     { label: t("bot.slashExplain"), insertText: t("bot.slashExplainText") },
     ...(onSideChat ? [{ label: t("bot.slashBtw"), run: onSideChat }] : []),
     ...(onCompact ? [{ label: t("bot.slashCompact"), insertText: "/compact " }] : []),
+    ...(onModel ? [{ label: t("bot.slashModel"), insertText: "/model " }] : []),
   ];
   const query = input.startsWith("/") ? input.slice(1).trim().toLocaleLowerCase() : "";
   const filtered = commands.filter((command) => command.label.toLocaleLowerCase().includes(query));
@@ -202,6 +207,11 @@ export function ChatComposer({
     const compact = onCompact ? parseCompactCommand(value) : null;
     if (compact && onCompact) {
       await onCompact(compact.focus);
+      return;
+    }
+    const model = onModel ? parseModelCommand(value) : null;
+    if (model && onModel) {
+      await onModel(model.arg);
       return;
     }
     await onSend(value);
