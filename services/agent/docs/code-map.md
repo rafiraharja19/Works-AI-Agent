@@ -143,6 +143,8 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 | `key_pool.py` | Pool kunci per provider (15.3-e): rotasi round-robin, cooldown 429 (`Retry-After` atau 60 dtk, maks 1 jam, di memori), nonaktif 401/402 (tersimpan sampai diperbaiki), pemulihan otomatis saat rahasia diganti | [providers.md](providers.md) |
 | `learning_quota.py` | Jatah panggilan pembelajaran latar per hari (15.3-f; bawaan 20, 0 = mati): `try_consume`, `status`, `set_limit`; dipakai pembelajaran latar 15.4 | [providers.md](providers.md) |
 | `session_search.py` | Pencarian lintas percakapan untuk tool `session_search` (15.4-a): FTS pesan + ringkasan, dengan redaksi rahasia | [memory.md](memory.md) |
+| `learning.py` | Review latar untuk belajar sendiri (15.4-b): pemicu (multi-langkah, koreksi, pulih dari galat), kuota `learning_quota`, role `light`, usulan memori/skill yang menunggu persetujuan | [memory.md](memory.md) |
+| `routers/learning.py` | `/api/learning*`: pengaturan, kuota, dan antrean usulan (15.4-b) | [api-endpoints.md](api-endpoints.md) |
 | `routers/usage.py` | `GET /api/usage`: pemakaian per hari dan model untuk pane Usage (15.3-f) | [api-endpoints.md](api-endpoints.md) |
 | `resume_guard.py` | Validasi state jeda sebelum dilanjutkan | [conversation.md](conversation.md) |
 | `ask_user_args.py` | Sanitasi argumen tool `ask_user_question` | [conversation.md](conversation.md) |

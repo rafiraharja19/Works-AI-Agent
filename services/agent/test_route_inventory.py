@@ -70,6 +70,11 @@ EXPECTED_OPERATIONS = [
     ["POST", "/api/export/table", "export_table_api_export_table_post"],
     ["GET", "/api/files/{path}", "get_file_api_files__path__get"],
     ["GET", "/api/inbox", "get_inbox_api_inbox_get"],
+    ["GET", "/api/learning", "get_learning_api_learning_get"],
+    ["GET", "/api/learning/proposals", "list_proposals_api_learning_proposals_get"],
+    ["POST", "/api/learning/proposals/{proposal_id}/approve", "approve_proposal_api_learning_proposals__proposal_id__approve_post"],
+    ["POST", "/api/learning/proposals/{proposal_id}/reject", "reject_proposal_api_learning_proposals__proposal_id__reject_post"],
+    ["PUT", "/api/learning/settings", "put_learning_settings_api_learning_settings_put"],
     ["POST", "/api/maintenance/prune", "prune_now_api_maintenance_prune_post"],
     ["GET", "/api/mcp/oauth/callback", "mcp_oauth_callback_api_mcp_oauth_callback_get"],
     ["GET", "/api/mcp/servers", "list_mcp_servers_api_mcp_servers_get"],
@@ -198,7 +203,7 @@ EXPECTED_OPERATIONS = [
 # Phase 282-FE2: pending-question GET; existing operations hash unchanged when excluded.
 # Phase 283-FE menambah discovery GET riset. Hash dibangkitkan ulang dari
 # main.app.openapi() dengan seluruh client layanan dimock pada gate offline.
-EXPECTED_CONTRACT_SHA256 = "b35c417a434e75621d8df30fba100b583083bb952a751afdd7ef4f1f332e49d9"  # Fase 15.3-f: + GET /api/usage; sebelumnya: Fase 15.3-e: + POST /api/providers/{id}/keys/reset, ProviderBody.extra_key_refs; sebelumnya: Fase 15.3-d: + GET/PUT /api/conversations/{id}/model; sebelumnya: Fase 15.3-c: + POST /api/conversations/{id}/compact; sebelumnya: Fase 15.1-j: + GET /api/shell-output/{output_id}; sebelumnya: Fase 15.1-f: + /api/approval-policy (GET, PUT /settings), /api/approval-rules (POST, PATCH, DELETE /{id}), DELETE /api/approval-session; sebelumnya: Fase 15.1-e: + GET /api/checkpoints, + GET /api/checkpoints/{id}/diff, + POST /api/checkpoints/restore; sebelumnya: Fase 12 (D10): + PATCH /api/memories/{id}, + OAuth server MCP, deskripsi proses worker;  # Fase 9.5: + skill-requests, restore; approve/reject pindah ke supervisor router
+EXPECTED_CONTRACT_SHA256 = "edc7d95c60d61dea6b02f9ccfe4bf53fa16bd8ea31543297df219c84ecd2c343"  # Fase 15.4-b: + /api/learning* (5 rute); sebelumnya: Fase 15.3-f: + GET /api/usage; sebelumnya: Fase 15.3-e: + POST /api/providers/{id}/keys/reset, ProviderBody.extra_key_refs; sebelumnya: Fase 15.3-d: + GET/PUT /api/conversations/{id}/model; sebelumnya: Fase 15.3-c: + POST /api/conversations/{id}/compact; sebelumnya: Fase 15.1-j: + GET /api/shell-output/{output_id}; sebelumnya: Fase 15.1-f: + /api/approval-policy (GET, PUT /settings), /api/approval-rules (POST, PATCH, DELETE /{id}), DELETE /api/approval-session; sebelumnya: Fase 15.1-e: + GET /api/checkpoints, + GET /api/checkpoints/{id}/diff, + POST /api/checkpoints/restore; sebelumnya: Fase 12 (D10): + PATCH /api/memories/{id}, + OAuth server MCP, deskripsi proses worker;  # Fase 9.5: + skill-requests, restore; approve/reject pindah ke supervisor router
 # Urutan terdaftar = dari paling LUAR ke paling DALAM (RequestId paling luar sejak Phase 272; CORS tepat di dalamnya agar 413 tetap berheader CORS).
 EXPECTED_MIDDLEWARE = ["RequestIdMiddleware", "CORSMiddleware", "LocalAccessMiddleware", "DbNewerGuard", "BodySizeLimitMiddleware", "UploadSizeLimitMiddleware"]
 

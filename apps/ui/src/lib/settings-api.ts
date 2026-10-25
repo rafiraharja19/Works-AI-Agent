@@ -284,3 +284,23 @@ export type UsageSnapshot = {
 export const usageApi = {
   get: (days: number) => apiJson<UsageSnapshot>(`/api/usage?days=${days}`),
 };
+
+// --- belajar sendiri (15.4-b) ---------------------------------------------------------------------------------------------
+
+export type LearningProposal = {
+  id: number;
+  kind: "memory" | "skill";
+  trigger_kind: string;
+  status: "pending" | "approved" | "rejected";
+  payload: { content?: string; kind?: string; importance?: number; name?: string; description?: string; instructions?: string };
+};
+
+export type LearningOverview = { enabled: boolean; quota: { day: string; used: number; limit: number }; pending: number };
+
+export const learningApi = {
+  get: () => apiJson<LearningOverview>("/api/learning"),
+  save: (changes: { enabled?: boolean; daily_limit?: number }) => apiJson<LearningOverview>("/api/learning/settings", { method: "PUT", json: changes }),
+  proposals: async () => (await apiJson<{ proposals: LearningProposal[] }>("/api/learning/proposals")).proposals,
+  approve: (id: number) => apiJson(`/api/learning/proposals/${id}/approve`, { method: "POST" }),
+  reject: (id: number) => apiJson(`/api/learning/proposals/${id}/reject`, { method: "POST" }),
+};

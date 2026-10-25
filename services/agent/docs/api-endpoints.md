@@ -83,6 +83,11 @@ Semua endpoint di bawah memakai `Authorization: Bearer <WORKS_API_TOKEN>` (token
 | `GET /api/settings/retention` | Bearer | Batas retensi data: `log_days` (90), `audit_days` (365), `backups_keep` (10), `tool_versions_keep` (2) | 401 |
 | `PUT /api/settings/retention` | Bearer | Ubah sebagian/semua batas (rentang divalidasi); dicatat di audit | 400 (`invalid_retention`), 401, 422 |
 | `POST /api/maintenance/prune` | Bearer | Bersihkan data lama sekarang (tabel log/riwayat, backup lama, berkas sementara, versi tool tidak aktif); mengembalikan jumlah per bagian; dicatat di audit | 401 |
+| `GET /api/learning` | Bearer | Belajar latar (15.4-b): `enabled` (mati bawaan), `quota` (`used`/`limit` panggilan hari ini) dan `pending` (usulan menunggu) | 401 |
+| `PUT /api/learning/settings` | Bearer | Body `{enabled?, daily_limit?}` (0-10000; 0 = mati); dicatat di audit | 422 |
+| `GET /api/learning/proposals` | Bearer | Usulan hasil tinjauan (`?status=pending/approved/rejected`, bawaan pending): memori atau calon skill | 422 |
+| `POST /api/learning/proposals/{proposal_id}/approve` | Bearer | Memori: disimpan (sumber `extraction`). Skill: hanya menjadi permintaan ke antrean supervisor (hasil `request_id`), tidak aktif; dicatat di audit | 404, 409, 400 |
+| `POST /api/learning/proposals/{proposal_id}/reject` | Bearer | Tolak usulan; dicatat di audit | 404, 409 |
 | `GET /api/approval-policy` | Bearer | Kebijakan persetujuan: `settings` (`timeout_minutes`, bawaan 10; `smart_approval`, bawaan false), `rules` (aturan regex izinkan/tolak), `blocklist` (blocklist keras, hanya-baca), `session_allowances` (jumlah izin sesi aktif) | 401 |
 | `PUT /api/approval-policy/settings` | Bearer | Ubah `timeout_minutes` (1-1440) dan/atau `smart_approval` (bool, mati bawaan): kartu persetujuan yang dijawab lebih lambat ditolak; dicatat di audit | 422 |
 | `POST /api/approval-rules` | Bearer | Body `{action: allow/deny, tool: run_shell/file/mcp_call, pattern (regex, maks 300), note?}`; regex salah -> 400; mengembalikan `{rule}` (201); dicatat di audit | 400, 422 |
