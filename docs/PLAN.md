@@ -638,7 +638,7 @@ Pane yang belum punya isi **tidak dibuat** sebelum sub-fasenya; peta ini hanya m
 - Hasil di `docs/uji-nyata.md` bagian E (kasus, hasil, temuan T13…, matriks kesetaraan terkonfirmasi). Temuan kecil → cabang `fix-16-…`.
 
 ### 7.2 Prosedur rilis (setiap 1.2.0 / 1.3.0 / 1.4.0 / 1.5.0)
-1. Cabang `rilis-X-Y-Z`: versi di `apps/desktop/package.json`, catatan `docs/releases/X.Y.Z.md`.
+1. Cabang `rilis-X-Y-Z`: versi di `apps/desktop/package.json` dan `package-lock.json`, catatan `docs/releases/X.Y.Z.md`. Prasyarat build: `npm run build -w @works/ui` dan `npm run bundle:python -w @works/desktop` (tanpa keduanya paket berisi UI dan Python lama).
 2. `npm run dist -w @works/desktop`, `npm run test:packaged -w @works/desktop`, `npm run test:update-feed -w @works/desktop`.
 3. `node scripts/publish-update.mjs --bucket works-updates --url https://updates.test48957390457093.sbs/` (detail di `docs/updates.md`).
 4. **BERHENTI:** pemilik memastikan auto-update dari versi sebelumnya berhasil.
@@ -662,8 +662,8 @@ Computer use, wake word + talk mode, workspace/worktree, kanban multi-agent, pan
 | Rilis 1.2.0 | — | ☑ (2026-10-24; auto-update 1.1.3 → 1.2.0 dikonfirmasi pemilik; tag `v1.2.0`) |
 | 15.1 | a b c d e f g h i j ☑ | ☑ |
 | 15.2 | a b c d e f ☑ (live C8-04, C12-13, C12-15 sampai C12-18 belum) | ☑ |
-| 15.3 | a b c d e f ☑ (live C13-04 sampai C13-07 belum) | ☐ |
-| Rilis 1.3.0 | — | ☐ |
+| 15.3 | a b c d e f ☑ (live C13-04 sampai C13-07 belum) | ☑ (PR #40 merged 2026-10-25) |
+| Rilis 1.3.0 | — | ☑ (2026-10-25; auto-update 1.2.0 → 1.3.0 dikonfirmasi pemilik; tag `v1.3.0`; uji live fitur 15.1-15.3 yang butuh kunci masih tertunda, lihat `docs/releases/1.3.0.md`) |
 | 15.4 | a–g | ☐ |
 | 15.5 | a–h | ☐ |
 | 15.6 | a–c | ☐ |
