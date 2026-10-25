@@ -137,10 +137,11 @@ _PIPELINE: dict[str, tuple[Callable[[str], str], ...]] = {
 }
 
 
-def compress_text(text: str) -> tuple[str, str]:
-    """``(teks hasil, jenis)``. Hasil tidak pernah lebih panjang dari masukan; filter yang gagal dilewati (teks sebelum filter itu dipertahankan)."""
+def compress_text_detail(text: str) -> tuple[str, str, int]:
+    """``(teks hasil, jenis, capped_chars)``. ``capped_chars`` = bagian penghematan yang berasal dari memotong daftar panjang (informasi dibuang, ada penanda);
+    sisanya TANPA kehilangan baris. Hasil tidak pernah lebih panjang dari masukan; filter yang gagal dilewati."""
     if not isinstance(text, str) or len(text) <= THRESHOLD_CHARS:
-        return text, "skipped"
+        return text, "skipped", 0
     # Kode terminal dan carriage return dicari di SELURUH teks (bukan hanya 1 KB awal), dibuang lebih dulu, lalu jenis ditentukan dari teks bersih.
     current = text
     if "\x1b" in text or "\r" in text:
@@ -151,14 +152,25 @@ def compress_text(text: str) -> tuple[str, str]:
     kind = detect_kind(current)
     if kind in ("text", "listing") and current != text:  # ada kode terminal yang dibuang: laporkan sebagai terminal
         kind = "terminal"
+    capped = 0
     for step in _PIPELINE[kind]:
         try:
             candidate = step(current)
         except Exception:  # noqa: BLE001 - filter rusak tidak boleh mengubah hasil tool
             continue
         if len(candidate) < len(current):
+            if step is _cap_lines:
+                capped += len(current) - len(candidate)
             current = candidate
-    return (current, kind) if len(current) < len(text) else (text, kind)
+    if len(current) < len(text):
+        return current, kind, capped
+    return text, kind, 0
+
+
+def compress_text(text: str) -> tuple[str, str]:
+    """``(teks hasil, jenis)``; lihat ``compress_text_detail``."""
+    out, kind, _ = compress_text_detail(text)
+    return out, kind
 
 
 # --- hasil tool --------------------------------------------------------------------------------------------------------
@@ -175,9 +187,10 @@ def _walk(value: Any, key: str, stats: dict[str, Any]) -> Any:
     if key in PROTECTED_KEYS:
         return value
     if isinstance(value, str):
-        out, kind = compress_text(value)
+        out, kind, capped = compress_text_detail(value)
         if out is not value and len(out) < len(value):
             stats["saved_chars"] += len(value) - len(out)
+            stats["capped_chars"] += capped
             stats["kinds"].add(kind)
         return out
     if isinstance(value, dict):
@@ -189,8 +202,8 @@ def _walk(value: Any, key: str, stats: dict[str, Any]) -> Any:
 
 def compress_result(tool_name: str, result: Any) -> tuple[Any, dict[str, Any]]:
     """``(hasil, statistik)``. Tanpa penghematan, atau tool/hasil tidak memenuhi syarat: objek ``result`` yang SAMA dikembalikan dan ``applied`` False.
-    Selain itu hasil adalah SALINAN (``result`` tidak pernah diubah). Statistik: ``{"applied", "saved_chars", "kinds"}``."""
-    stats: dict[str, Any] = {"applied": False, "saved_chars": 0, "kinds": set()}
+    Selain itu hasil adalah SALINAN (``result`` tidak pernah diubah). Statistik: ``{"applied", "saved_chars", "capped_chars" (bagian dari pemotongan daftar), "kinds"}``."""
+    stats: dict[str, Any] = {"applied": False, "saved_chars": 0, "capped_chars": 0, "kinds": set()}
     if not applies_to(tool_name, result):
         return result, {**stats, "kinds": []}
     try:
@@ -199,4 +212,4 @@ def compress_result(tool_name: str, result: Any) -> tuple[Any, dict[str, Any]]:
         return result, {**stats, "kinds": []}
     if stats["saved_chars"] <= 0:
         return result, {**stats, "kinds": []}
-    return compressed, {"applied": True, "saved_chars": stats["saved_chars"], "kinds": sorted(stats["kinds"])}
+    return compressed, {"applied": True, "saved_chars": stats["saved_chars"], "capped_chars": stats["capped_chars"], "kinds": sorted(stats["kinds"])}

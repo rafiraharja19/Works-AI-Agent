@@ -34,6 +34,7 @@ from providers.gemini import is_empty_text_part as _is_empty_text_part, legacy_c
 from providers.messages import Message, from_turns, message, text_part, tool_result_part
 from providers.tools import Tool, declaration_names
 import provider_router
+import tool_compression
 from request_context import record_provider_call
 from compaction import prune_tool_results
 from artifact_tools import RENDER_TOOL_NAMES, build_tool_artifact, validate_call as validate_render_call
@@ -1034,6 +1035,7 @@ def _run_agentic_loop(
                 telemetry.record_tool_result()
 
             response_parts.append(tool_result_part(name, function_response))
+            tool_compression.measure(name, function_response, model)  # 15.10-b: hanya mengukur (mode bayangan); part ke model sudah final dan tidak berubah
 
             if staged is not None:
                 staged_operations.append(staged)
@@ -1169,6 +1171,7 @@ def resume_agentic_stream(
         if isinstance(approved_result, dict):
             images.extend(approved_result.pop("__images__", None) or [])
         parts[approval["slot"]] = tool_result_part(approval["tool"], approved_result)
+        tool_compression.measure(approval["tool"], approved_result, resumable_state.get("model"))
         messages.append(message("user", parts + images))
         prune_tool_results(messages)
     else:

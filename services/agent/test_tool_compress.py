@@ -112,6 +112,17 @@ class FilterTests(unittest.TestCase):
         self.assertIs(tc.compress_text(dense)[0], dense)
         self.assertEqual(tc.compress_text(None)[0], None)  # type: ignore[arg-type]
 
+    def test_savings_from_cutting_long_lists_are_reported_apart_from_lossless_ones(self):
+        lossless_text = big(["retrying connection to the database server"] * 80)
+        _, kind, capped = tc.compress_text_detail(lossless_text)
+        self.assertEqual(capped, 0)  # pengulangan dirapatkan tanpa membuang baris berbeda
+        long_list = "\n".join(f"packages/pkg-{n:04d}/src/index.ts" for n in range(1000))
+        out, _, capped = tc.compress_text_detail(long_list)
+        self.assertEqual(capped, len(long_list) - len(out))  # seluruh penghematan di sini berasal dari pemotongan daftar
+        result, stats = tc.compress_result("list_dir", {"content": long_list, "log": lossless_text})
+        self.assertEqual(stats["saved_chars"], (len(long_list) - len(result["content"])) + (len(lossless_text) - len(result["log"])))
+        self.assertEqual(stats["capped_chars"], len(long_list) - len(result["content"]))
+
     def test_a_failing_filter_is_skipped_not_fatal(self):
         text = big([f"{ANSI}x{RESET}"] * 80)
         with mock.patch.object(tc, "_strip_terminal", side_effect=RuntimeError("boom")):
@@ -220,7 +231,7 @@ class ResultTests(unittest.TestCase):
         result = {"content": "\n".join(f"unique {n} line of text" for n in range(300))}
         out, stats = tc.compress_result("list_dir", result)
         self.assertIs(out, result)
-        self.assertEqual(stats, {"applied": False, "saved_chars": 0, "kinds": []})
+        self.assertEqual(stats, {"applied": False, "saved_chars": 0, "capped_chars": 0, "kinds": []})
 
     def test_a_crash_inside_never_changes_the_result(self):
         result = {"content": big(["same"] * 200)}

@@ -84,6 +84,7 @@ def prune_tables(settings: dict[str, int], now: Optional[datetime] = None) -> di
     removed["provider_usage"] = _delete("DELETE FROM provider_usage WHERE day < ?", (today_cut.strftime("%Y-%m-%d"),))
     removed["model_usage"] = _delete("DELETE FROM model_usage WHERE day < ?", (today_cut.strftime("%Y-%m-%d"),))
     removed["learning_usage"] = _delete("DELETE FROM learning_usage WHERE day < ?", (today_cut.strftime("%Y-%m-%d"),))
+    removed["tool_compression_stats"] = _delete("DELETE FROM tool_compression_stats WHERE day < ?", (today_cut.strftime("%Y-%m-%d"),))
     removed["pending_tool_call_receipts"] = _delete("DELETE FROM pending_tool_call_receipts WHERE created_at < ?", (log_cut,))
     removed["skill_requests"] = _prune_skill_requests(log_cut)
     removed["audit_log"] = _prune_audit(audit_cut)

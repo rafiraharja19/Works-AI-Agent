@@ -304,10 +304,23 @@ export type UsageRow = {
   output_tokens: number;
   cached_tokens: number;
   cache_write_tokens: number;
+  /** Estimasi token yang akan dihemat kompresi hasil tool (mode bayangan 15.10-b); tidak pernah benar-benar dihemat. */
+  saved_tokens?: number;
   /** null = model belum punya harga (biaya tidak diketahui, bukan nol). */
   cost_usd: number | null;
   priced: boolean;
   cache_hit_ratio: number;
+};
+
+export type CompressionMode = "off" | "shadow" | "on";
+
+export type CompressionSnapshot = {
+  mode: CompressionMode;
+  tools: { tool: string; calls: number; observed_tokens: number; saved_tokens: number; capped_tokens?: number; saved_pct: number }[];
+  /** capped_tokens = bagian hemat yang berasal dari MEMOTONG daftar panjang (baris dibuang); lossless_saved_tokens = sisanya tanpa kehilangan baris. */
+  totals: { calls: number; observed_tokens: number; saved_tokens: number; capped_tokens?: number; lossless_saved_tokens?: number; saved_pct_of_tool_results: number; saved_pct_of_input: number; input_tokens: number };
+  /** Anjuran gerbang keputusan, bukan keputusan: small = hemat < 10% token hasil tool atau < 3% total masukan. */
+  verdict: "not_enough_data" | "small" | "worth_reviewing";
 };
 
 export type UsageSnapshot = {
@@ -317,10 +330,13 @@ export type UsageSnapshot = {
   rows: UsageRow[];
   totals: { requests: number; input_tokens: number; output_tokens: number; cached_tokens: number; cache_write_tokens: number; cost_usd: number; cost_complete: boolean; cache_hit_ratio: number };
   learning: { day: string; used: number; limit: number };
+  compression?: CompressionSnapshot;
 };
 
 export const usageApi = {
   get: (days: number) => apiJson<UsageSnapshot>(`/api/usage?days=${days}`),
+  /** Hanya `off` atau `shadow`; `on` ditolak backend sampai pemilik memutuskan. */
+  setCompression: (mode: "off" | "shadow") => apiJson<{ mode: CompressionMode }>("/api/usage/compression", { method: "PUT", json: { mode } }),
 };
 
 // --- belajar sendiri (15.4-b) ---------------------------------------------------------------------------------------------
