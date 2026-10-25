@@ -176,7 +176,7 @@ class ArgvModeTests(unittest.TestCase):
             pm.start("x", self.work, argv=[sys.executable], kind="other")
 
     def test_notification_never_contains_the_command_or_the_prompt(self):
-        info = self.run_argv("print(1)", "--token=sk-secretsecretsecret1234567890", stdin_text="prompt rahasia", label="coding agent", kind="agent")
+        info = self.run_argv("print(1)", "--token=sk-secretsecretsecret1234567890", stdin_text="prompt rahasia", label="coding agent", kind="shell")
         self.assertEqual(info.exit_code, 0)
         rows = jobs.list_notifications(None, False, 10)
         self.assertTrue(rows)
@@ -185,6 +185,11 @@ class ArgvModeTests(unittest.TestCase):
         self.assertIn("coding agent", joined)
         for leaked in ("sk-secret", "prompt rahasia", "--token", "print(1)"):
             self.assertNotIn(leaked, joined)
+
+    def test_agent_processes_leave_their_notification_to_the_agent_run(self):  # 15.12-d
+        info = self.run_argv("print(1)", stdin_text="x", label="claude", kind="agent")
+        self.assertEqual(info.exit_code, 0)
+        self.assertEqual(jobs.list_notifications(None, False, 10), [])
 
     def test_shell_label_never_carries_a_leading_assignment_or_secret(self):
         for command in ("API_KEY=abc123 run.sh", "$env:TOKEN='abc'; tool", "& 'C:\\x\\t.exe' --a", "  "):

@@ -244,6 +244,9 @@ def _enabled_rules(kind: str, action: str) -> list[dict[str, Any]]:
 
 # --- izin sesi --------------------------------------------------------------------------------------------------------
 
+# Tool yang SELALU lewat kartu: tidak ada izin sesi (tidak ditawarkan di kartu, tidak diingat, tidak dipakai saat evaluasi).
+NO_SESSION_TOOLS = frozenset({"schedule_manage", "tool_gate", "send_message", "coding_agent"})
+
 _session: dict[str, set[str]] = {}
 _session_lock = threading.Lock()
 
@@ -258,6 +261,8 @@ def session_key(tool: str, args: dict[str, Any]) -> str:
 
 
 def remember_session(tool: str, args: dict[str, Any], conversation_id: Optional[str]) -> None:
+    if tool in NO_SESSION_TOOLS:
+        return
     with _session_lock:
         _session.setdefault(conversation_id or "", set()).add(session_key(tool, args))
 
@@ -275,6 +280,8 @@ def session_count() -> int:
 
 
 def _session_allows(tool: str, args: dict[str, Any], conversation_id: Optional[str]) -> bool:
+    if tool in NO_SESSION_TOOLS:
+        return False
     with _session_lock:
         return session_key(tool, args) in _session.get(conversation_id or "", ())
 

@@ -120,6 +120,8 @@ class TooManyProcesses(RuntimeError):
 
 
 def _notify(info: ProcInfo) -> None:
+    if info.kind == "agent":  # run agent coding punya notifikasi sendiri yang memuat ringkasannya (tools_coding_agent)
+        return
     from store import jobs
 
     event = "completed" if info.exit_code == 0 else "failed"

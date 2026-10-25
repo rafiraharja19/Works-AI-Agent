@@ -69,6 +69,11 @@ def _repo_root(folder: str, runner: GitRunner) -> Path:
     return repo
 
 
+def inspect_repo(folder: str, runner: GitRunner = _git_runner) -> Path:
+    """Akar repo yang sah untuk dipakai (folder ``readwrite``, akar git, bukan tautan); ``WorktreeError`` bila tidak. Tidak mengubah apa pun."""
+    return _repo_root(folder, runner)
+
+
 def _worktree_path(repo: Path, worktree_id: str) -> Path:
     if not ID_PATTERN.match(worktree_id or ""):
         raise WorktreeError("The worktree id is not valid.")

@@ -66,7 +66,7 @@ def _version_runner(argv: Sequence[str], timeout: float) -> subprocess.Completed
     return subprocess.run(list(argv), capture_output=True, timeout=timeout, env=executor.minimal_env(), stdin=subprocess.DEVNULL)
 
 
-def detect(agent: str = AGENT_CLAUDE, *, binary: Optional[str] = None, runner: VersionRunner = _version_runner, token_provider: Callable[[], Optional[str]] = resolve_token) -> dict[str, Any]:
+def detect(agent: str = AGENT_CLAUDE, *, binary: Optional[str] = None, runner: VersionRunner = _version_runner, token_provider: Optional[Callable[[], Optional[str]]] = None) -> dict[str, Any]:
     """Status agent: terpasang atau tidak (+ versi) dan apakah token tersimpan. Tidak pernah mengembalikan token."""
     if agent not in AGENTS:
         raise ExternalAgentError("unknown_agent", f"Unknown agent: {agent}")
@@ -79,7 +79,7 @@ def detect(agent: str = AGENT_CLAUDE, *, binary: Optional[str] = None, runner: V
             version = match.group(0) if match else None
         except (OSError, subprocess.SubprocessError):
             version = None
-    return {"agent": agent, "installed": bool(path) and version is not None, "path": path, "version": version, "token": bool(token_provider())}
+    return {"agent": agent, "installed": bool(path) and version is not None, "path": path, "version": version, "token": bool((token_provider or resolve_token)())}
 
 
 def build_argv(binary: str, max_budget_usd: float = DEFAULT_BUDGET_USD) -> list[str]:
@@ -113,7 +113,7 @@ def start(
     *,
     max_budget_usd: float = DEFAULT_BUDGET_USD,
     binary: Optional[str] = None,
-    token_provider: Callable[[], Optional[str]] = resolve_token,
+    token_provider: Optional[Callable[[], Optional[str]]] = None,
 ) -> process_manager.ProcInfo:
     """Mulai Claude Code di ``worktree`` sebagai proses latar jenis ``agent`` (maks 1). Kartu persetujuan sudah harus disetujui pemilik (15.12-d)."""
     target = _check_worktree(worktree)
@@ -125,7 +125,7 @@ def start(
     path = binary or shutil.which("claude")
     if not path:
         raise ExternalAgentError("not_installed", "Claude Code was not found. Install it, then try again.")
-    token = token_provider()
+    token = (token_provider or resolve_token)()
     if not token:
         raise ExternalAgentError("no_token", "No Claude Code token is saved. Run claude setup-token, then save the token in Settings.")
     try:
@@ -141,9 +141,15 @@ def start(
 def parse_result(output: str, returncode: Optional[int]) -> dict[str, Any]:
     """Hasil akhir dari keluaran JSON ``claude -p``. ``ok`` hanya bila kode keluar 0, bukan ``is_error``, dan ``terminal_reason`` = ``completed``."""
     out: dict[str, Any] = {"ok": False, "summary": "", "cost_usd": 0.0, "error": None, "error_kind": None}
-    try:
-        data = json.loads((output or "")[:MAX_OUTPUT_CHARS].strip())
-    except ValueError:
+    data: Any = None
+    text_in = (output or "")[:MAX_OUTPUT_CHARS].strip()
+    for candidate in (text_in, *(line for line in reversed(text_in.splitlines()) if line.lstrip().startswith("{"))):  # peringatan di stderr bisa mendahului JSON
+        try:
+            data = json.loads(candidate)
+            break
+        except ValueError:
+            continue
+    if data is None:
         out.update(error=f"The agent did not return a result (exit code {returncode}).", error_kind="no_result")
         return out
     if not isinstance(data, dict):
@@ -166,3 +172,32 @@ def parse_result(output: str, returncode: Optional[int]) -> dict[str, Any]:
         return out
     out["ok"] = True
     return out
+
+
+# --- sakelar (mati bawaan; panel pengaturan di 15.12-f) -------------------------------------------------------------
+
+SETTING_KEY = "external_agents"
+
+
+def enabled() -> bool:
+    """Delegasi ke agent eksternal hanya ditawarkan ke model bila pemilik menyalakannya. Mati bawaan."""
+    from store import db
+
+    row = db.row("SELECT value FROM app_settings WHERE key = ?", (SETTING_KEY,))
+    if not row:
+        return False
+    try:
+        value = json.loads(row["value"]) if isinstance(row["value"], str) else row["value"]
+    except ValueError:
+        return False
+    return isinstance(value, dict) and value.get("enabled") is True
+
+
+def set_enabled(value: bool) -> bool:
+    from store import db
+
+    db.execute(
+        "INSERT INTO app_settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at",
+        (SETTING_KEY, json.dumps({"enabled": bool(value)}), db.now_iso()),
+    )
+    return enabled()

@@ -36,6 +36,7 @@ _ENTRIES: tuple[tuple[str, str, str], ...] = (
     ("todo", LOCKED, "Daftar tugas dan kartu progres hanya untuk model utama."),
     ("schedule_manage", LOCKED, "Mengelola tugas terjadwal hanya lewat model utama dengan persetujuan Anda."),
     ("send_message", LOCKED, "Mengirim pesan ke percakapan hanya lewat model utama."),
+    ("coding_agent", LOCKED, "Agen coding eksternal hanya dimulai model utama setelah persetujuan Anda."),
     ("report_skill_outcome", LOCKED, "Hasil skill dilaporkan oleh model utama."),
     # sengaja tidak ditawarkan
     *((name, UNLISTED, "") for name in (

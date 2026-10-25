@@ -257,7 +257,7 @@ PROCESS_MANAGE = FunctionDeclaration(
 
 LOCAL_TOOL = Tool(function_declarations=[LIST_DIR, READ_FILE, SEARCH_FILES, WRITE_FILE, EDIT, APPLY_PATCH, RUN_SHELL, PROCESS_MANAGE, READ_SHELL_OUTPUT, VIEW_IMAGE, WEB_EXTRACT, TEXT_TO_SPEECH])
 LOCAL_TOOL_NAMES = {"list_dir", "read_file", "search_files", "write_file", "edit", "apply_patch", "run_shell", "process_manage", "read_shell_output", "view_image", "web_extract", "text_to_speech"}
-TIERS = {"list_dir": TIER_READ, "read_file": TIER_READ, "search_files": TIER_READ, "write_file": TIER_WRITE, "edit": TIER_WRITE, "apply_patch": TIER_WRITE, "run_shell": TIER_EXEC, "process_manage": TIER_READ, "read_shell_output": TIER_READ, "view_image": TIER_READ, "web_extract": TIER_READ, "text_to_speech": TIER_READ, "mcp_call": TIER_EXEC, "schedule_manage": TIER_WRITE, "tool_gate": TIER_WRITE, "send_message": TIER_NETWORK}
+TIERS = {"list_dir": TIER_READ, "read_file": TIER_READ, "search_files": TIER_READ, "write_file": TIER_WRITE, "edit": TIER_WRITE, "apply_patch": TIER_WRITE, "run_shell": TIER_EXEC, "process_manage": TIER_READ, "read_shell_output": TIER_READ, "view_image": TIER_READ, "web_extract": TIER_READ, "text_to_speech": TIER_READ, "mcp_call": TIER_EXEC, "schedule_manage": TIER_WRITE, "tool_gate": TIER_WRITE, "send_message": TIER_NETWORK, "coding_agent": TIER_EXEC}
 
 
 def local_tools_available() -> bool:
@@ -560,13 +560,17 @@ def _preview(text: str) -> str:
     return text[:PREVIEW_CHARS] + ("…" if len(text) > PREVIEW_CHARS else "")
 
 
-_AUDIT_HIDDEN_ARGS = frozenset({"content", "old_text", "new_text", "changes"})  # isi berkas tidak masuk audit
+_AUDIT_HIDDEN_ARGS = frozenset({"content", "old_text", "new_text", "changes", "task"})  # isi berkas tidak masuk audit
 
 
 def _audit_args(args: dict) -> dict:
     if "tool" in args and set(args) == {"tool", "args"}:  # kartu umum hook (15.5-h): hanya nama tool, argumen bisa memuat isi/rahasia
         return {"tool": str(args.get("tool"))[:64]}
     detail = {key: value for key, value in args.items() if key not in _AUDIT_HIDDEN_ARGS}
+    if isinstance(args.get("task"), str):  # prompt agent coding: hanya hash yang dicatat (isinya bisa panjang dan sensitif)
+        import hashlib
+
+        detail["prompt_hash"] = hashlib.sha256(args["task"].encode("utf-8", errors="replace")).hexdigest()
     changes = args.get("changes")
     if isinstance(changes, list):
         detail["files"] = sorted({str(change.get("path"))[:200] for change in changes if isinstance(change, dict)})
@@ -596,7 +600,7 @@ def request_approval(tool: str, args: dict, summary: str, preview: str, diff: Op
         # audit_log.actor hanya menerima agent/user/system: sumber persetujuan otomatis (rule/session) dicatat di detail.
         audit_event(tool, "approved", summary, {"source": "rule" if verdict.kind == "allow" else "session", "via": verdict.reason, **({"rule_id": verdict.rule_id} if verdict.rule_id else {})}, actor="system")
         return _execute_approved(tool, args)
-    if approval_policy.get_settings()["smart_approval"] and not args.get("secrets") and not tool_hooks.forced():  # mati bawaan; hanya risiko rendah yang lolos tanpa kartu
+    if tool in smart_approval.SMART_TOOLS and approval_policy.get_settings()["smart_approval"] and not args.get("secrets") and not tool_hooks.forced():  # mati bawaan; hanya risiko rendah yang lolos tanpa kartu
         passed, why = smart_approval.allows(tool, args, summary)
         if passed:
             audit_event(tool, "approved", summary, {"source": "smart", "via": why}, actor="system")
@@ -614,15 +618,18 @@ def approval_question(approval: dict[str, Any]) -> dict[str, Any]:
     """Argumen ``ask_user_question`` untuk kartu persetujuan (header maks 12 karakter, tiga opsi)."""
     detail = approval.get("preview") or ""
     text = f"Izinkan agent melakukan ini?\n{approval['summary']}" + (f"\n\n{detail}" if detail else "")
+    options = [
+        {"label": APPROVE_LABEL, "description": "Jalankan sekali ini."},
+        {"label": SESSION_LABEL, "description": "Izinkan tindakan serupa di percakapan ini sampai aplikasi ditutup."},
+        {"label": DENY_LABEL, "description": "Jangan lakukan."},
+    ]
+    if approval.get("tool") in approval_policy.NO_SESSION_TOOLS:  # tidak ada "izinkan sesi ini" untuk tindakan yang selalu ditanyakan
+        options = [option for option in options if option["label"] != SESSION_LABEL]
     item: dict[str, Any] = {
         "question": text,
         "header": "Persetujuan",
         "multiSelect": False,
-        "options": [
-            {"label": APPROVE_LABEL, "description": "Jalankan sekali ini."},
-            {"label": SESSION_LABEL, "description": "Izinkan tindakan serupa di percakapan ini sampai aplikasi ditutup."},
-            {"label": DENY_LABEL, "description": "Jangan lakukan."},
-        ],
+        "options": options,
     }
     if approval.get("diff"):
         item["diff"] = approval["diff"]  # hanya tampilan (kartu diff di UI); eksekusi menghitung ulang dari argumen
@@ -676,6 +683,10 @@ def _execute_approved(tool: str, args: dict[str, Any]) -> dict[str, Any]:
             import tools_send
 
             return tools_send.apply(args)
+        if tool == "coding_agent":
+            import tools_coding_agent
+
+            return tools_coding_agent.apply(args)
         return _do_shell(args)
     except PermissionDenied as exc:  # jalur diperiksa ulang saat eksekusi
         audit_event(tool, "blocked", str(exc))
@@ -707,7 +718,7 @@ def _run_gated(args: dict[str, Any]) -> dict[str, Any]:
 def run_approval(approval: dict[str, Any], approved: bool, *, remember_for_session: bool = False) -> dict[str, Any]:
     """Hasil tool untuk model setelah pengguna menjawab. Tidak pernah melempar. ``remember_for_session`` = pilihan 'Setujui sesi ini'."""
     tool, args = approval.get("tool"), approval.get("args") or {}
-    if tool not in ("write_file", "edit", "apply_patch", "run_shell", "mcp_call", "schedule_manage", "tool_gate", "send_message"):
+    if tool not in ("write_file", "edit", "apply_patch", "run_shell", "mcp_call", "schedule_manage", "tool_gate", "send_message", "coding_agent"):
         return _error("invalid_approval", "Persetujuan tidak valid.")
     if not approved:
         audit_event(tool, "denied", "ditolak pengguna", None, actor="user")
@@ -716,7 +727,7 @@ def run_approval(approval: dict[str, Any], approved: bool, *, remember_for_sessi
         audit_event(tool, "denied", "ditolak: timeout, kartu persetujuan kedaluwarsa", None, actor="system")
         return _error("approval_expired", "Kartu persetujuan sudah kedaluwarsa sehingga tindakan tidak dijalankan. Minta lagi bila masih diperlukan.")
     audit_event(tool, "approved", approval.get("summary", ""), None, actor="user")
-    if remember_for_session and tool not in ("schedule_manage", "tool_gate", "send_message") and not args.get("secrets") and approval_policy.restrictions(tool, args) is None:  # jadwal: tanya setiap kali
+    if remember_for_session and tool not in approval_policy.NO_SESSION_TOOLS and not args.get("secrets") and approval_policy.restrictions(tool, args) is None:  # jadwal: tanya setiap kali
         approval_policy.remember_session(tool, args, run_context.current().conversation_id)
     return _execute_approved(tool, args)
 
