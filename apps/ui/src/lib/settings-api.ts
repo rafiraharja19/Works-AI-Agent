@@ -307,7 +307,7 @@ export const learningApi = {
 
 // --- curator memori (15.4-c) ----------------------------------------------------------------------------------------------
 
-export type CuratorRun = { id: number; started_at: string; manual: number; stale_count: number; archived_count: number; merges_proposed: number; restored_at: string | null };
+export type CuratorRun = { id: number; started_at: string; manual: number; stale_count: number; archived_count: number; promoted_count: number; merges_proposed: number; restored_at: string | null };
 export type CuratorOverview = { enabled: boolean; last_run: CuratorRun | null; counts: { active: number; stale: number; archived: number }; pending_merges: number };
 export type CuratorMerge = { id: number; keep_id: string; drop_id: string; similarity: number; keep_text: string; drop_text: string; status: "pending" | "approved" | "rejected" };
 

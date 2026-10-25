@@ -20,7 +20,7 @@ export function MemoryUpkeepCard() {
   return (
     <Card
       title="Memory upkeep"
-      description="Once a week, while Works is idle, memories the agent made itself and has not used for 14 days are marked as stale, and after 30 days they are archived (hidden from the agent, never deleted). Memories you added yourself are never touched."
+      description="Once a week, while Works is idle, memories the agent made itself and has not used for 14 days are marked as stale, and after 30 days they are archived (hidden from the agent, never deleted). Memories you added yourself are never aged. Memories used often (5 times or more, and recently) move up one importance level."
     >
       <QueryState query={overview}>
         <Checkbox
@@ -33,7 +33,7 @@ export function MemoryUpkeepCard() {
           {data?.counts.active ?? 0} active · {data?.counts.stale ?? 0} stale · {data?.counts.archived ?? 0} archived
         </p>
         <p className="mt-1 text-xs text-muted-foreground">
-          {last ? `Last run ${new Date(last.started_at).toLocaleString()}: ${last.stale_count} marked stale, ${last.archived_count} archived${last.restored_at ? " (undone)" : ""}.` : "It has not run yet."}
+          {last ? `Last run ${new Date(last.started_at).toLocaleString()}: ${last.stale_count} marked stale, ${last.archived_count} archived, ${last.promoted_count} promoted${last.restored_at ? " (undone)" : ""}.` : "It has not run yet."}
         </p>
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <Button variant="secondary" disabled={busy} onClick={async () => (await run(() => curatorApi.run(), "Upkeep finished")) && (await refresh())}>

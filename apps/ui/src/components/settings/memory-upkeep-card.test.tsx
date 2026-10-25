@@ -12,7 +12,7 @@ afterEach(() => {
 
 const OVERVIEW = {
   enabled: true,
-  last_run: { id: 4, started_at: "2026-10-25T01:00:00+00:00", manual: 0, stale_count: 2, archived_count: 1, merges_proposed: 1, restored_at: null },
+  last_run: { id: 4, started_at: "2026-10-25T01:00:00+00:00", manual: 0, stale_count: 2, archived_count: 1, promoted_count: 3, merges_proposed: 1, restored_at: null },
   counts: { active: 10, stale: 2, archived: 1 },
   pending_merges: 1,
 };
@@ -23,7 +23,7 @@ describe("Memory upkeep card", () => {
     stubBackend({ "GET /api/curator": OVERVIEW, "GET /api/curator/merges": MERGES });
     renderWithApp(<MemoryUpkeepCard />);
     expect(await screen.findByText("10 active · 2 stale · 1 archived")).toBeTruthy();
-    expect(screen.getByText(/2 marked stale, 1 archived/)).toBeTruthy();
+    expect(screen.getByText(/2 marked stale, 1 archived, 3 promoted/)).toBeTruthy();
     expect(screen.getByText("Suka laporan singkat tiap Jumat")).toBeTruthy();
     expect(screen.getByText("Suka laporan singkat tiap hari Jumat")).toBeTruthy();
   });

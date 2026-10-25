@@ -5,6 +5,8 @@ Berjalan seminggu sekali saat aplikasi idle (>= 10 menit tanpa tugas chat) atau 
 * memori buatan agent (sumber ``agent``/``extraction``, penting < 5) yang tidak dipakai 14 hari ditandai ``stale`` dan 30 hari ``archived``;
   memori buatan pengguna dan yang berpenting 5 tidak pernah disentuh. Memori ``stale`` yang dipakai lagi kembali ``active``; yang ``archived``
   tidak ikut pencarian dan penyisipan otomatis, tetapi tetap ada dan bisa dipulihkan.
+* memori yang sering dipakai (>= 5 kali, dan dipakai dalam 7 hari terakhir) dipromosikan: penting naik satu tingkat (maks 5, tingkat yang tidak pernah
+  diumurkan); perubahan ini ikut tercatat di snapshot sehingga bisa dibatalkan;
 * setiap putaran menyimpan snapshot keadaan sebelumnya (``curator_runs.snapshot``) sehingga seluruh putaran bisa dibatalkan (``restore``);
 * memori yang hampir sama (kata sama >= 70%, jenis sama) hanya DIUSULKAN untuk digabung (``curator_merges``); penggabungan baru terjadi
   setelah pengguna menyetujui, dan salinan memori yang dibuang disimpan di usulan itu.
@@ -30,6 +32,8 @@ IDLE_SECONDS = 600
 MERGE_SIMILARITY = 0.7
 MAX_PENDING_MERGES = 10
 MAX_MERGE_SCAN = 400
+PROMOTE_USES = 5
+PROMOTE_RECENT_DAYS = 7
 TOP_IMPORTANCE = 5
 AUTO_SOURCES = ("agent", "extraction")
 SETTING_ENABLED = "curator_enabled"
@@ -97,6 +101,16 @@ def _set_state(memory_id: str, state: str, stamp: str) -> None:
     db.execute("UPDATE agent_memories SET state = ?, state_changed_at = ? WHERE id = ?", (state, stamp, memory_id))
 
 
+def _promotion_candidates(now: datetime) -> list[dict[str, Any]]:
+    """Memori aktif yang sering dipakai dan baru-baru ini dipakai: penting naik satu tingkat."""
+    candidates: list[dict[str, Any]] = []
+    for row in db.rows("SELECT id, importance, last_used_at FROM agent_memories WHERE state = 'active' AND importance < ? AND use_count >= ?", (TOP_IMPORTANCE, PROMOTE_USES)):
+        used = _parse(row["last_used_at"])
+        if used is not None and (now - used) <= timedelta(days=PROMOTE_RECENT_DAYS):
+            candidates.append({"id": row["id"], "promote": True, "importance_before": int(row["importance"]), "importance_after": int(row["importance"]) + 1})
+    return candidates
+
+
 def run(now: Optional[datetime] = None, *, manual: bool = False) -> dict[str, Any]:
     """Satu putaran: tandai basi/arsip (dengan snapshot), lalu usulkan penggabungan. Mengembalikan ringkasan."""
     now = now or datetime.now(timezone.utc)
@@ -105,7 +119,7 @@ def run(now: Optional[datetime] = None, *, manual: bool = False) -> dict[str, An
         f"SELECT id, state, created_at, last_used_at FROM agent_memories WHERE source IN ({','.join('?' for _ in AUTO_SOURCES)}) AND importance < ? AND state != 'archived'",
         (*AUTO_SOURCES, TOP_IMPORTANCE),
     )
-    snapshot: list[dict[str, str]] = []
+    snapshot: list[dict[str, Any]] = []
     stale = archived = 0
     for row in rows:
         reference = _parse(row["last_used_at"] or row["created_at"])
@@ -121,18 +135,21 @@ def run(now: Optional[datetime] = None, *, manual: bool = False) -> dict[str, An
         snapshot.append({"id": row["id"], "before": row["state"], "after": target})
         stale += target == "stale"
         archived += target == "archived"
+    promotions = _promotion_candidates(now)
     with db.transaction():
         cursor = db.execute(
-            "INSERT INTO curator_runs (started_at, manual, stale_count, archived_count, snapshot) VALUES (?, ?, ?, ?, ?)",
-            (stamp, int(manual), stale, archived, json.dumps(snapshot)),
+            "INSERT INTO curator_runs (started_at, manual, stale_count, archived_count, promoted_count, snapshot) VALUES (?, ?, ?, ?, ?, ?)",
+            (stamp, int(manual), stale, archived, len(promotions), json.dumps(snapshot + promotions)),
         )
         run_id = int(cursor.lastrowid)
         for entry in snapshot:
             _set_state(entry["id"], entry["after"], stamp)
+        for entry in promotions:
+            db.execute("UPDATE agent_memories SET importance = ? WHERE id = ?", (entry["importance_after"], entry["id"]))
     proposed = _propose_merges(run_id)
     db.execute("UPDATE curator_runs SET merges_proposed = ? WHERE id = ?", (proposed, run_id))
     _save_setting(SETTING_LAST, stamp)
-    return {"run_id": run_id, "stale": stale, "archived": archived, "merges_proposed": proposed}
+    return {"run_id": run_id, "stale": stale, "archived": archived, "promoted": len(promotions), "merges_proposed": proposed}
 
 
 def restore(run_id: int) -> dict[str, Any]:
@@ -147,7 +164,10 @@ def restore(run_id: int) -> dict[str, Any]:
     with db.transaction():
         for entry in json.loads(row["snapshot"] or "[]"):
             if db.row("SELECT 1 AS x FROM agent_memories WHERE id = ?", (entry["id"],)):
-                _set_state(entry["id"], entry["before"], stamp)
+                if entry.get("promote"):
+                    db.execute("UPDATE agent_memories SET importance = ? WHERE id = ?", (entry["importance_before"], entry["id"]))
+                else:
+                    _set_state(entry["id"], entry["before"], stamp)
                 restored += 1
         db.execute("UPDATE curator_runs SET restored_at = ? WHERE id = ?", (stamp, run_id))
     return {"run_id": run_id, "restored": restored}
@@ -235,7 +255,7 @@ def approve_merge(merge_id: int) -> dict[str, Any]:
 
 
 def recent_runs(limit: int = 10) -> list[dict[str, Any]]:
-    return db.rows("SELECT id, started_at, manual, stale_count, archived_count, merges_proposed, restored_at FROM curator_runs ORDER BY id DESC LIMIT ?", (limit,))
+    return db.rows("SELECT id, started_at, manual, stale_count, archived_count, promoted_count, merges_proposed, restored_at FROM curator_runs ORDER BY id DESC LIMIT ?", (limit,))
 
 
 def overview() -> dict[str, Any]:

@@ -201,6 +201,66 @@ class ScheduleTests(CuratorCase):
         self.assertLess(activity.idle_seconds(), 5)
 
 
+class PromotionTests(CuratorCase):
+    def uses(self, memory_id, count):
+        db.execute("UPDATE agent_memories SET use_count = ? WHERE id = ?", (count, memory_id))
+
+    def importance(self, memory_id):
+        return db.row("SELECT importance FROM agent_memories WHERE id = ?", (memory_id,))["importance"]
+
+    def test_often_and_recently_used_memories_gain_one_importance_level(self):  # C1-10
+        hot = self.memory("Memori yang sering sekali dipakai minggu ini", used=2, created=60, importance=3)
+        self.uses(hot, curator.PROMOTE_USES)
+        report = curator.run(now=NOW)
+        self.assertEqual((report["promoted"], self.importance(hot)), (1, 4))
+        self.assertEqual(db.row("SELECT promoted_count FROM curator_runs WHERE id = ?", (report["run_id"],))["promoted_count"], 1)
+
+    def test_not_often_enough_or_not_recent_or_already_top_stays_as_is(self):  # C1-10
+        few = self.memory("Baru dipakai empat kali saja", used=2, created=60)
+        self.uses(few, curator.PROMOTE_USES - 1)
+        old = self.memory("Dulu sering dipakai tetapi sudah lama tidak", used=10, created=60, source="user")
+        self.uses(old, 50)
+        top = self.memory("Sudah di tingkat penting tertinggi", used=1, created=60, importance=5)
+        self.uses(top, 50)
+        never = self.memory("Banyak dipakai tetapi tanpa catatan waktu", used=None, created=60)
+        self.uses(never, 50)
+        report = curator.run(now=NOW)
+        self.assertEqual(report["promoted"], 0)
+        self.assertEqual([self.importance(m) for m in (few, old, top, never)], [3, 3, 5, 3])
+
+    def test_memories_by_the_user_can_be_promoted_too(self):  # C1-10
+        mine = self.memory("Preferensi yang saya tulis sendiri dan sering dipakai", used=1, created=60, source="user")
+        self.uses(mine, 9)
+        self.assertEqual(curator.run(now=NOW)["promoted"], 1)
+        self.assertEqual(self.importance(mine), 4)
+
+    def test_a_promoted_memory_is_no_longer_aged_once_it_reaches_the_top(self):  # C1-10
+        hot = self.memory("Dipakai terus sampai naik ke tingkat tertinggi", used=1, created=60, importance=4)
+        self.uses(hot, 9)
+        curator.run(now=NOW)
+        self.assertEqual(self.importance(hot), 5)
+        later = curator.run(now=NOW + timedelta(days=60))
+        self.assertEqual((later["stale"], later["archived"], self.state(hot)), (0, 0, "active"))
+
+    def test_undoing_a_run_takes_the_promotion_back(self):  # C1-10
+        hot = self.memory("Naik penting lalu dibatalkan oleh pengguna", used=2, created=60, importance=3)
+        self.uses(hot, 7)
+        report = curator.run(now=NOW)
+        curator.restore(report["run_id"])
+        self.assertEqual(self.importance(hot), 3)
+
+    def test_a_stale_memory_is_not_promoted(self):  # C1-10
+        quiet = self.memory("Sering dipakai dulu, sekarang basi", used=20, created=90)
+        self.uses(quiet, 30)
+        self.assertEqual(curator.run(now=NOW)["promoted"], 0)
+
+    def test_recent_runs_report_the_promotions(self):  # C1-10
+        hot = self.memory("Dilaporkan di ringkasan putaran terakhir", used=2, created=60)
+        self.uses(hot, 6)
+        curator.run(now=NOW)
+        self.assertEqual(curator.overview()["last_run"]["promoted_count"], 1)
+
+
 class ApiTests(CuratorCase):
     def setUp(self):
         super().setUp()
