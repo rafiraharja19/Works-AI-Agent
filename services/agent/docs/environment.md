@@ -68,6 +68,7 @@ tercatat di sini. Menambah/mengubah variabel → perbarui tabel ini (dan [deploy
 | `MAX_UPLOAD_REQUEST_MB` | `60` | Ukuran total request unggahan chat |
 | `MAX_JSON_BODY_MB` | `10` | Jaring pengaman memori body endpoint non-chat (bukan batas panjang teks) |
 | `AI_HISTORY_TOKEN_BUDGET` | bawaan modul | Anggaran token riwayat konteks |
+| `AI_PROMPT_CACHE` | `on` | `off` mematikan penanda cache prompt (`cache_control` Anthropic/OpenRouter-Claude); awalan stabil tetap dipakai cache otomatis provider lain (15.3-b) |
 | `AI_WEB_SNIPPET_MAX_CHARS` | `1500` | Potongan snippet hasil web search |
 | `FILE_URI_SIGNING_SECRET` | kosong (mati) | Rahasia HMAC untuk menandatangani `file_uris` di frame `done` dan memverifikasi `file_references` (Phase 276). Diisi = token `<uri>~sig=<hmac>` ; URI polos lama tetap diterima sampai `FILE_URI_SIGNING_ENFORCE=true` |
 | `FILE_URI_SIGNING_ENFORCE` | `false` | `true` menolak URI polos (400) bila secret terisi; aktifkan setelah klien lama hilang |

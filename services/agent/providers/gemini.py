@@ -15,6 +15,7 @@ from providers.base import (
     ProviderAdapter,
     TurnRequest,
 )
+from providers.common import strip_cache_boundary
 from providers.messages import Message, Part, normalize_role, text_part, tool_call_part, tool_result_part
 from providers.tools import Tool
 
@@ -107,7 +108,7 @@ class GeminiAdapter(ProviderAdapter):
         return self._client_getter()
 
     def _config(self, request: TurnRequest) -> types.GenerateContentConfig:
-        kwargs: dict[str, Any] = {"system_instruction": request.system_instruction}
+        kwargs: dict[str, Any] = {"system_instruction": strip_cache_boundary(request.system_instruction)}
         if request.temperature is not None:
             kwargs["temperature"] = request.temperature
         if request.response_schema is not None:

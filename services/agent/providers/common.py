@@ -21,17 +21,48 @@ _FINISH_MAP = {
 }
 
 
+# Penanda akhir awalan prompt yang stabil antar-giliran (15.3-a/b). Disisipkan build_prompt; adapter yang mendukung caching memecah di sini,
+# adapter lain menghapusnya sehingga model tidak pernah melihatnya.
+CACHE_BOUNDARY = "<<WORKS_CACHE_BOUNDARY>>"
+
+
+def split_cache_boundary(system: Optional[str]) -> tuple[Optional[str], str]:
+    """(awalan stabil, sisa). Awalan None bila tidak ada penanda atau awalannya kosong."""
+    if not system:
+        return None, ""
+    if CACHE_BOUNDARY not in system:
+        return None, system
+    stable, rest = system.split(CACHE_BOUNDARY, 1)
+    return (stable if stable.strip() else None), rest
+
+
+def strip_cache_boundary(system: Optional[str]) -> Optional[str]:
+    return system.replace(CACHE_BOUNDARY, "") if system else system
+
+
+def prompt_cache_enabled() -> bool:
+    """``AI_PROMPT_CACHE=off`` mematikan penanda cache (rollback)."""
+    import os
+
+    return os.getenv("AI_PROMPT_CACHE", "on").strip().lower() not in {"0", "off", "false", "no"}
+
+
 def telemetry_chunk(
     model: Optional[str] = None,
     input_tokens: Optional[int] = None,
     output_tokens: Optional[int] = None,
     finish_reason: Optional[str] = None,
+    cached_tokens: Optional[int] = None,
+    cache_write_tokens: Optional[int] = None,
 ) -> SimpleNamespace:
     """Objek berbentuk potongan Gemini (``usage_metadata``, ``candidates``) agar telemetri tidak perlu tahu provider."""
     usage = None
     if input_tokens is not None or output_tokens is not None:
         total = (input_tokens or 0) + (output_tokens or 0)
-        usage = SimpleNamespace(prompt_token_count=input_tokens, candidates_token_count=output_tokens, total_token_count=total)
+        usage = SimpleNamespace(
+            prompt_token_count=input_tokens, candidates_token_count=output_tokens, total_token_count=total,
+            cached_content_token_count=cached_tokens, cache_write_token_count=cache_write_tokens,
+        )
     candidates = []
     if finish_reason:
         candidates = [SimpleNamespace(finish_reason=_FINISH_MAP.get(finish_reason, finish_reason.upper()))]

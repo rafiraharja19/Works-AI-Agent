@@ -192,6 +192,12 @@ def usage_today(provider_id: str) -> dict[str, int]:
     return {"requests": 0, "input_tokens": 0, "output_tokens": 0} if row is None else {k: int(row[k]) for k in ("requests", "input_tokens", "output_tokens")}
 
 
+def cache_usage_today(provider_id: str) -> dict[str, int]:
+    """Token cache hari ini: ``cached_tokens`` (dilayani dari cache, bagian dari input_tokens) dan ``cache_write_tokens`` (ditulis ke cache)."""
+    row = db.row("SELECT cached_tokens, cache_write_tokens FROM provider_usage WHERE provider_id = ? AND day = ?", (provider_id, today()))
+    return {"cached_tokens": 0, "cache_write_tokens": 0} if row is None else {k: int(row[k]) for k in ("cached_tokens", "cache_write_tokens")}
+
+
 def _reserve_request(provider_id: str, limit: Optional[int]) -> None:
     """Catat satu permintaan, atau lempar galat kuota bila batas harian sudah tercapai (atomik)."""
     with db.transaction():
@@ -212,9 +218,19 @@ def _record_tokens(provider_id: str, raw: Any) -> None:
     output_tokens = getattr(usage, "candidates_token_count", None)
     if not isinstance(input_tokens, int) and not isinstance(output_tokens, int):
         return
+    cached = getattr(usage, "cached_content_token_count", None)
+    written = getattr(usage, "cache_write_token_count", None)
     db.execute(
-        "UPDATE provider_usage SET input_tokens = input_tokens + ?, output_tokens = output_tokens + ? WHERE provider_id = ? AND day = ?",
-        (input_tokens if isinstance(input_tokens, int) else 0, output_tokens if isinstance(output_tokens, int) else 0, provider_id, today()),
+        "UPDATE provider_usage SET input_tokens = input_tokens + ?, output_tokens = output_tokens + ?, cached_tokens = cached_tokens + ?, cache_write_tokens = cache_write_tokens + ? "
+        "WHERE provider_id = ? AND day = ?",
+        (
+            input_tokens if isinstance(input_tokens, int) else 0,
+            output_tokens if isinstance(output_tokens, int) else 0,
+            cached if isinstance(cached, int) and not isinstance(cached, bool) else 0,
+            written if isinstance(written, int) and not isinstance(written, bool) else 0,
+            provider_id,
+            today(),
+        ),
     )
 
 

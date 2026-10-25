@@ -31,6 +31,7 @@ Tidak ada Supabase, RLS, atau `user_id`: aplikasi dipakai satu orang. Dokumen da
 | `store/migrations/0016_skill_authoring.sql` | Fase 9.5: `skill_requests` (permintaan agent ke supervisor), tabel `skill_deleted` (hapus lunak) |
 | `store/migrations/0017_tool_authoring.sql` | Fase 9.6a: kolom `skill_requests.item_kind` (skill atau tool) |
 | `store/migrations/0021_approval_rules.sql` | Fase 15.1-f: `approval_rules` (aturan regex izinkan/tolak per jenis tool: `run_shell`, `file`, `mcp_call`; bisa dinonaktifkan) |
+| `store/migrations/0022_cache_usage.sql` | Fase 15.3-b: `provider_usage.cached_tokens` dan `cache_write_tokens` (token cache prompt per provider dan hari) |
 | `store/migrations/0020_checkpoints.sql` | Fase 15.1-d: `checkpoints` (salinan berkas sebelum diubah agent: path, `existed`, `blob_hash`, ukuran, percakapan dan tugas asal; blob di `files/checkpoints/`) |
 | `store/migrations/0019_mcp_oauth.sql` | Fase 12 (D10): kolom `mcp_servers.auth` (`none` atau `oauth`) |
 | `store/migrations/0018_fork_origin.sql` | Fase 12 (D2): kolom `conversations.forked_from_id` dan `forked_from_title` (asal percakapan hasil fork) |

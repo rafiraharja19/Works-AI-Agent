@@ -22,6 +22,8 @@ import hashlib
 import re
 import json
 from datetime import datetime, timedelta, timezone
+
+from providers.common import CACHE_BOUNDARY
 from typing import Any, Dict, List, Optional
 
 from schemas import (
@@ -1983,7 +1985,7 @@ CURRENT DATE AND TIME
 
 {datetime_line}
 """
-    system_instruction = stable_part + variable_part
+    system_instruction = stable_part + CACHE_BOUNDARY + variable_part
 
     return PromptResult(
         system_instruction=system_instruction.strip(),
