@@ -40,7 +40,7 @@ class FakeGit:
     def __call__(self, argv, timeout):
         self.calls.append(list(argv))
         if "clone" in argv:
-            shutil.copytree(self.repo, argv[-1])
+            shutil.copytree(self.repo, argv[-1], symlinks=True)  # git mempertahankan symlink; salinan palsu juga tidak boleh mengikutinya
             return subprocess.CompletedProcess(argv, 0, b"", b"")
         return subprocess.CompletedProcess(argv, 0, COMMIT.encode(), b"")
 
