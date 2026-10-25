@@ -11,6 +11,7 @@ from typing import Any
 
 from fastapi import APIRouter
 
+import background
 import executor
 import plugin_store
 import skills_store
@@ -71,6 +72,22 @@ def _rejected_requests() -> list[dict[str, Any]]:
     return items
 
 
+def _background() -> list[dict[str, Any]]:
+    """Tugas latar (15.5-f): yang sedang jalan, dan yang selesai/gagal/menunggu dalam 3 hari terakhir sampai ditandai dibaca."""
+    cutoff = (datetime.now(timezone.utc) - timedelta(days=background.RECENT_DAYS)).strftime("%Y-%m-%dT%H:%M:%S.%f+00:00")
+    items = []
+    for row in background.list_runs(MAX_PER_KIND):
+        running = row["status"] == "running"
+        if not running and (row["seen_at"] or row["created_at"] < cutoff):
+            continue
+        label = {"running": "Running", "completed": "Finished", "needs_approval": "Needs your approval", "cancelled": "Cancelled"}.get(row["status"], "Failed")
+        link = {"route": "chat", "conversation": row["conversation_id"]} if row["conversation_id"] else {"route": "tasks", "tab": "activity"}
+        item = _item("background", row["id"], f"Background task: {row['title']}", label, created_at=row["created_at"], actionable=not running, **link)
+        item["background_id"] = row["id"]
+        items.append(item)
+    return items
+
+
 def collect() -> dict[str, Any]:
     items: list[dict[str, Any]] = []
     for proposal in skills_store.list_proposals()[:MAX_PER_KIND]:
@@ -82,6 +99,7 @@ def collect() -> dict[str, Any]:
         items.append(_item("plugin", plugin["name"], f"Plugin: {plugin['name']}", str(plugin.get("description") or ""), created_at=plugin.get("created_at") or "", route="settings", section="plugins"))
     items += _questions()
     items += _rejected_requests()
+    items += _background()
     items.sort(key=lambda item: item["created_at"], reverse=True)
     return {"count": sum(1 for item in items if item["actionable"]), "items": items}
 

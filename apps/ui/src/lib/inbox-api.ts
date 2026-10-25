@@ -4,12 +4,14 @@ import { apiJson } from "@/lib/api";
 export type InboxLink = { route: "knowledge" | "settings" | "chat" | "tasks"; tab?: string; section?: string; conversation?: string };
 export type InboxItem = {
   id: string;
-  kind: "skill" | "tool" | "mcp" | "plugin" | "question" | "request";
+  kind: "skill" | "tool" | "mcp" | "plugin" | "question" | "request" | "background";
   title: string;
   detail: string;
   created_at: string;
   actionable: boolean;
   link: InboxLink;
+  /** Hanya untuk kind `background` (15.5-f). */
+  background_id?: string;
 };
 export type Inbox = { count: number; items: InboxItem[] };
 
@@ -19,6 +21,7 @@ export type SetupStatus = { ready: boolean; providers_with_key: string[]; folder
 export const inboxApi = {
   get: () => apiJson<Inbox>("/api/inbox"),
   setup: () => apiJson<SetupStatus>("/api/setup/status"),
+  markBackgroundSeen: (id: string) => apiJson(`/api/background/${encodeURIComponent(id)}/seen`, { method: "POST" }),
 };
 
 export const KIND_LABEL: Record<InboxItem["kind"], string> = {
@@ -28,6 +31,7 @@ export const KIND_LABEL: Record<InboxItem["kind"], string> = {
   plugin: "Plugin",
   question: "Question",
   request: "Agent request",
+  background: "Background task",
 };
 
 /** Jumlah yang menunggu keputusan (badge di navigasi). Gagal/offline = 0 supaya navigasi tidak berisik. */

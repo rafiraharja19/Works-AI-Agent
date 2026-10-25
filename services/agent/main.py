@@ -44,6 +44,7 @@ import mcp_manager
 import process_manager
 import scheduler as scheduler_module
 import webhooks
+import background
 from run_manager import manager as run_manager, task_retention_days
 from store import db as store_db
 from store import subagents as subagent_store
@@ -71,6 +72,7 @@ from routers.personal import router as personal_router
 from routers.goal import router as goal_router
 from routers.proactive import router as proactive_router
 from routers.hooks import router as hooks_router
+from routers.background import router as background_router
 from routers.project_instructions import router as project_instructions_router
 from routers.retention import router as retention_router
 from routers.supervisor import prune_tool_versions, router as supervisor_router, start_worker as start_supervisor_worker, stop_worker as stop_supervisor_worker
@@ -219,6 +221,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         # Tugas agent yang masih 'running' dari proses sebelumnya tidak bisa dilanjutkan; tandai, lalu buang log lama.
         await asyncio.to_thread(task_store.mark_interrupted)
         await asyncio.to_thread(subagent_store.mark_interrupted_runs)
+        await asyncio.to_thread(background.mark_interrupted)  # 15.5-f
         # Kunci Gemini yang diisi lewat GUI baru terbaca setelah database siap: bangun ulang klien sekali saat start.
         await asyncio.to_thread(secret_store.warm)
         await asyncio.to_thread(gemini_client.refresh_client)
@@ -279,6 +282,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             proactive_task.cancel()
             await asyncio.gather(proactive_task, return_exceptions=True)
         await webhooks.shutdown()
+        await background.shutdown()
         await scheduler_module.scheduler.shutdown()
         await run_manager.shutdown()
         if mcp_connect is not None:
@@ -337,6 +341,7 @@ app.include_router(personal_router)
 app.include_router(goal_router)
 app.include_router(proactive_router)
 app.include_router(hooks_router)
+app.include_router(background_router)
 app.include_router(project_instructions_router)
 app.include_router(approvals_router)
 app.include_router(inbox_router)

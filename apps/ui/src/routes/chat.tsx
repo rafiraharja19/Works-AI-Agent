@@ -17,6 +17,7 @@ import { compactConversation } from "@/lib/compact-command";
 import { learnFromSource } from "@/lib/learn-command";
 import { ChatTodoProgress } from "@/components/chat-todo-progress";
 import { ChatGoalBar } from "@/components/chat-goal-bar";
+import { backgroundApi } from "@/lib/bg-command";
 import { goalApi, type GoalCommand } from "@/lib/goal-command";
 import { getConversationModel, resolveModelArg, setConversationModel } from "@/lib/model-command";
 import { AppToolbar } from "@/components/app-toolbar";
@@ -186,6 +187,20 @@ function BotPage() {
       await queryClient.invalidateQueries({ queryKey: ["goal", conversationId] });
     } catch (error) {
       toast.error(error instanceof Error && error.message ? error.message : t("bot.goalNone"));
+    }
+  };
+  // `/bg <tugas>` (15.5-f): sesi agent di percakapan baru; hasilnya lewat notifikasi dan Inbox, chat ini tidak terganggu.
+  const runBackground = async (instruction?: string): Promise<void> => {
+    if (!instruction) {
+      toast.info(t("bot.bgUsage"));
+      return;
+    }
+    try {
+      await backgroundApi.start(instruction, incognito ? null : conversationId);
+      toast.success(t("bot.bgStarted"));
+      await queryClient.invalidateQueries({ queryKey: ["inbox"] });
+    } catch (error) {
+      toast.error(error instanceof Error && error.message ? error.message : t("bot.bgFailed"));
     }
   };
   const runCompact = async (focus?: string): Promise<void> => {
@@ -711,6 +726,7 @@ function BotPage() {
             onModel={runModel}
             onLearn={runLearn}
             onGoal={runGoal}
+            onBackground={runBackground}
           />
         </>
       )}

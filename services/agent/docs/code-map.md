@@ -161,6 +161,8 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 | `routers/proactive.py` | `/api/proactive*`: status, pengaturan, periksa sekarang (15.5-d) | [api-endpoints.md](api-endpoints.md) |
 | `webhooks.py` | Webhook masuk (15.5-e): token acak per hook (hash SHA-256, banding waktu tetap), pembatas laju per hook dan kegagalan per sumber, payload sebagai data tidak tepercaya, run di kanal `webhook`, notifikasi hasil | [remote.md](remote.md) |
 | `routers/hooks.py` | `/api/hooks*`: pengelolaan (token sesi) dan pemicu `POST /api/hooks/{id}` (token hook) (15.5-e) | [api-endpoints.md](api-endpoints.md) |
+| `background.py` | Tugas latar (15.5-f): `/bg` (sesi agent penuh di percakapan baru, diawasi, hasil jadi notifikasi + Inbox) dan `delegate` background (subagent paralel di thread dengan event pembatalan sendiri, hasil jadi percakapan baru); maks 3 aktif | [subagents.md](subagents.md) |
+| `routers/background.py` | `/api/background*`: mulai, daftar, batalkan, tandai dibaca (15.5-f) | [api-endpoints.md](api-endpoints.md) |
 | `tools_schedule.py` | Tool `schedule_manage` (15.5-c): `list`/`get` langsung; `pause`/`resume`/`run_now`/`delete` lewat kartu persetujuan (`tools_local.request_approval`), dijalankan `apply` setelah disetujui; tidak untuk subagent | [tools-and-permissions.md](tools-and-permissions.md) |
 | `routers/usage.py` | `GET /api/usage`: pemakaian per hari dan model untuk pane Usage (15.3-f) | [api-endpoints.md](api-endpoints.md) |
 | `resume_guard.py` | Validasi state jeda sebelum dilanjutkan | [conversation.md](conversation.md) |
