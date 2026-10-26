@@ -751,6 +751,7 @@ Pemetaan lengkap per tabel (`agent_tasks`, `job_runs`, `subagent_runs`, `backgro
 - **[C] dulu sekaligus** pada salinan DB (`works.db` + `-wal`/`-shm`, dihapus setelah selesai); kunci hanya dari env atau `secret_store`.
 - **[P] satu area per pesan**, hanya yang butuh UI/perangkat/akun pemilik. Urutan: C14 → C7 → C5 → C6 → C1 → C4 → C3 → C2 → C8 → C10 → C9 → C12 → C11 → C13.
 - Hasil di `docs/uji-nyata.md` bagian E (kasus, hasil, temuan T13…, matriks kesetaraan terkonfirmasi). Temuan kecil → cabang `fix-16-…`.
+- Rencana kerja, statistik katalog, status prasyarat, dan daftar kebutuhan dari pemilik: [design/rencana-fase-16.md](design/rencana-fase-16.md).
 
 ### 7.2 Prosedur rilis (setiap 1.2.0 / 1.3.0 / 1.4.0 / 1.5.0)
 1. Cabang `rilis-X-Y-Z`: versi di `apps/desktop/package.json` dan `package-lock.json`, catatan `docs/releases/X.Y.Z.md`. Prasyarat build: `npm run build -w @works/ui` dan `npm run bundle:python -w @works/desktop` (tanpa keduanya paket berisi UI dan Python lama).
