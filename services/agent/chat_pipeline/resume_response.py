@@ -203,6 +203,7 @@ async def _stream_ask_user_response(
                         state=new_resumable_state,
                         expected_pending_id=pending_id,
                         attempt_id=attempt_id,
+                        questions=paused_args.get("questions"),
                     )
                     checkpoint_resolved = True
                     telemetry.mark_paused()

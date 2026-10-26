@@ -316,6 +316,13 @@ class PendingSaveAndDeleteTests(PendingStoreTestCase):
         self.assertEqual(row["state"], self.state)
         self.assertEqual(self.db.row("SELECT ai_status FROM conversations WHERE id = ?", (self.cid,))["ai_status"], "awaiting_input")
 
+    def test_approval_card_questions_are_stored_so_the_card_can_be_recovered(self) -> None:
+        card = [{"question": "Izinkan agent melakukan ini?", "header": "Persetujuan", "multiSelect": False, "options": [{"label": "Setujui"}, {"label": "Tolak"}]}]
+        state = {**self.state, "contents": [{"role": "assistant", "parts": [{"type": "tool_call", "name": "send_message", "args": {"text": "x"}, "id": "c1"}]}]}
+        pending_id = pending_tool_calls.save_pending_tool_call(self.cid, "ask_user_question", state, questions=card)
+        row = self.db.row("SELECT questions FROM pending_tool_calls WHERE id = ?", (pending_id,))
+        self.assertEqual(row["questions"], card)
+
     def test_second_save_without_expected_generation_is_rejected(self) -> None:
         self.save()
         with self.assertRaises(pending_tool_calls.PendingGenerationChanged):

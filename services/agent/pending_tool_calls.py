@@ -116,6 +116,8 @@ def extract_questions(state: Any) -> Optional[list]:
             continue
         for part in reversed(parts):
             call = part.get("function_call") if isinstance(part, dict) else None
+            if call is None and isinstance(part, dict) and part.get("type") == "tool_call":
+                call = part  # bentuk netral antar-provider: {"type": "tool_call", "name", "args"}
             args = call.get("args") if isinstance(call, dict) else None
             if isinstance(args, dict) and "questions" in args and isinstance(args["questions"], list):
                 return args["questions"]
@@ -129,6 +131,7 @@ def save_pending_tool_call(
     *,
     expected_pending_id: Optional[str] = None,
     attempt_id: Optional[str] = None,
+    questions: Optional[list] = None,
 ) -> str:
     """Buat generation checkpoint baru atau re-pause attempt yang masih berpagar.
 
@@ -140,7 +143,7 @@ def save_pending_tool_call(
     expected_leaf = state.get("tree_expected_leaf_id")
     try:
         row = rpc.pending_tool_call_replace(
-            conversation_id, tool_name, state, extract_questions(state),
+            conversation_id, tool_name, state, questions if questions is not None else extract_questions(state),
             expected_pending_id=expected_pending_id, attempt_id=attempt_id, expected_leaf=expected_leaf,
         )
     except Exception as exc:

@@ -19,6 +19,14 @@ class ExtractTests(unittest.TestCase):
         state = {"contents": [older, {"role": "user", "parts": [{"text": "x"}]}, STATE["contents"][1]]}
         self.assertEqual(pending_tool_calls.extract_questions(state), QUESTIONS)
 
+    def test_neutral_tool_call_part_is_understood(self) -> None:
+        state = {"contents": [{"role": "assistant", "parts": [{"type": "tool_call", "name": "ask_user_question", "args": {"questions": QUESTIONS}, "id": "c1"}]}]}
+        self.assertEqual(pending_tool_calls.extract_questions(state), QUESTIONS)
+
+    def test_neutral_tool_call_without_questions_yields_none(self) -> None:
+        state = {"contents": [{"role": "assistant", "parts": [{"type": "tool_call", "name": "send_message", "args": {"text": "x"}, "id": "c1"}]}]}
+        self.assertIsNone(pending_tool_calls.extract_questions(state))
+
     def test_malformed_or_missing_state_yields_none(self) -> None:
         for state in (None, "x", {}, {"contents": "x"}, {"contents": []}, {"contents": [{"parts": "x"}]},
                       {"contents": [{"parts": [{"function_call": {"args": {"questions": "bukan list"}}}]}]},
