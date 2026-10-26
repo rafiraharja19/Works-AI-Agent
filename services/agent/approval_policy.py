@@ -246,6 +246,8 @@ def _enabled_rules(kind: str, action: str) -> list[dict[str, Any]]:
 
 # Tool yang SELALU lewat kartu: tidak ada izin sesi (tidak ditawarkan di kartu, tidak diingat, tidak dipakai saat evaluasi).
 NO_SESSION_TOOLS = frozenset({"schedule_manage", "tool_gate", "send_message", "coding_agent"})
+# Tool yang kartunya TIDAK menawarkan "Setujui sesi ini" sama sekali. Kartu jadwal, pesan, dan hook tetap menawarkannya (tanpa efek, lihat C3-04): perilaku lama tidak diubah.
+HIDE_SESSION_OPTION = frozenset({"coding_agent"})
 
 _session: dict[str, set[str]] = {}
 _session_lock = threading.Lock()
