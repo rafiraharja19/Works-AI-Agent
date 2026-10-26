@@ -66,7 +66,7 @@ def _version_runner(argv: Sequence[str], timeout: float) -> subprocess.Completed
     return subprocess.run(list(argv), capture_output=True, timeout=timeout, env=executor.minimal_env(), stdin=subprocess.DEVNULL)
 
 
-def detect(agent: str = AGENT_CLAUDE, *, binary: Optional[str] = None, runner: VersionRunner = _version_runner, token_provider: Optional[Callable[[], Optional[str]]] = None) -> dict[str, Any]:
+def detect(agent: str = AGENT_CLAUDE, *, binary: Optional[str] = None, runner: Optional[VersionRunner] = None, token_provider: Optional[Callable[[], Optional[str]]] = None) -> dict[str, Any]:
     """Status agent: terpasang atau tidak (+ versi) dan apakah token tersimpan. Tidak pernah mengembalikan token."""
     if agent not in AGENTS:
         raise ExternalAgentError("unknown_agent", f"Unknown agent: {agent}")
@@ -74,7 +74,7 @@ def detect(agent: str = AGENT_CLAUDE, *, binary: Optional[str] = None, runner: V
     version: Optional[str] = None
     if path:
         try:
-            result = runner([path, "--version"], VERSION_TIMEOUT_SECONDS)
+            result = (runner or _version_runner)([path, "--version"], VERSION_TIMEOUT_SECONDS)
             match = re.search(r"\d+\.\d+\.\d+", (result.stdout or b"").decode("utf-8", errors="replace")) if result.returncode == 0 else None
             version = match.group(0) if match else None
         except (OSError, subprocess.SubprocessError):

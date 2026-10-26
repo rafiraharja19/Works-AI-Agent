@@ -357,3 +357,8 @@ def _apply_merge(args: dict[str, Any]) -> dict[str, Any]:
     agent_runs.mark_merged(row["id"], branch, merged["commit"])
     _audit("approved", f"gabung {row['id'][:8]} ke {branch}", {"run_id": row["id"], "branch": branch, "commit": merged["commit"], "files": len(merged["files"])}, actor="user")
     return {"merged": True, "branch": branch, "commit": merged["commit"], "files": merged["files"][:200], "note": "The agent's worktree was kept; it can be removed from Settings."}
+
+
+def stop_run(run_id: Any) -> dict[str, Any]:
+    """Hentikan run (dipakai juga oleh ``POST /api/agent-runs/{id}/stop``)."""
+    return _stop(run_id)

@@ -1,0 +1,49 @@
+"""Pengaturan agent coding eksternal (15.12-f): sakelar utama (mati bawaan) dan status deteksi. Token tidak pernah dikembalikan; hanya ada atau tidak."""
+
+import asyncio
+from typing import Any
+
+from fastapi import APIRouter
+from pydantic import BaseModel, ConfigDict
+
+import external_agents
+import worktrees
+from store import audit
+
+router = APIRouter()
+
+
+class SettingsBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    enabled: bool
+
+
+def _snapshot() -> dict[str, Any]:
+    return {
+        "enabled": external_agents.enabled(),
+        "agents": [external_agents.detect(agent) for agent in external_agents.AGENTS],
+        "token_secret": external_agents.TOKEN_SECRET,
+        "limits": {
+            "max_concurrent": 1,
+            "timeout_minutes": external_agents.TIMEOUT_SECONDS // 60,
+            "default_budget_usd": external_agents.DEFAULT_BUDGET_USD,
+            "max_budget_usd": external_agents.MAX_BUDGET_USD,
+            "max_worktrees": worktrees.MAX_WORKTREES,
+        },
+    }
+
+
+@router.get("/api/external-agents")
+async def get_external_agents() -> dict:
+    snapshot = await asyncio.to_thread(_snapshot)
+    for agent in snapshot["agents"]:
+        agent.pop("path", None)  # jalur biner tidak perlu keluar dari backend
+    return snapshot
+
+
+@router.put("/api/external-agents/settings")
+async def put_external_agents_settings(body: SettingsBody) -> dict:
+    await asyncio.to_thread(external_agents.set_enabled, body.enabled)
+    await asyncio.to_thread(audit.record, "external_agents:settings", "admin", "approved", summary="nyalakan agent coding eksternal" if body.enabled else "matikan agent coding eksternal", detail={"enabled": body.enabled}, actor="user")
+    return await get_external_agents()

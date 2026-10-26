@@ -6,6 +6,7 @@ import { Badge, Card, QueryState, useAction } from "@/components/kit";
 import { ListChecks } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { activityApi, tasksApi, type ActivityItem, type ActivityStatus } from "@/lib/tasks-api";
+import { agentRunsApi } from "@/lib/settings-api";
 
 const TONE: Record<ActivityStatus, "good" | "warn" | "bad" | "neutral"> = {
   waiting: "warn",
@@ -89,8 +90,8 @@ function ActivityRow({ item }: { item: ActivityItem }) {
           Open conversation
         </Link>
       ) : null}
-      {item.source === "task" && item.status === "running" ? (
-        <Button size="sm" variant="secondary" disabled={busy} onClick={async () => (await run(() => tasksApi.stop(item.id), "Stopping…")) && (await queryClient.invalidateQueries({ queryKey: ["activity"] }))}>
+      {(item.source === "task" || item.source === "agent_run") && item.status === "running" ? (
+        <Button size="sm" variant="secondary" disabled={busy} onClick={async () => (await run(() => (item.source === "agent_run" ? agentRunsApi.stop(item.id) : tasksApi.stop(item.id)), "Stopping…")) && (await queryClient.invalidateQueries({ queryKey: ["activity"] }))}>
           Stop
         </Button>
       ) : null}

@@ -87,7 +87,8 @@ class AgentRunsApiTests(unittest.TestCase):
 
     def test_there_is_no_merge_endpoint(self):
         paths = [path for path in main.app.openapi()["paths"] if "agent-runs" in path]
-        self.assertEqual(sorted(paths), ["/api/agent-runs", "/api/agent-runs/{run_id}/diff"])
+        self.assertEqual(sorted(paths), ["/api/agent-runs", "/api/agent-runs/{run_id}/diff", "/api/agent-runs/{run_id}/stop", "/api/agent-runs/{run_id}/worktree"])
+        self.assertFalse([path for path in paths if "merge" in path])
 
 
 if __name__ == "__main__":
