@@ -20,6 +20,8 @@ from response_segments import SegmentStreamer, validate_persistable
 from stream_filter import ArtifactStreamFilter
 from web_search import trim_sources_for_ui
 
+EMPTY_REPLY_NOTICE = "_The assistant did not write a reply. The model may have run out of output tokens or stopped after using a tool. Try again or rephrase your request._"
+
 
 @dataclass
 class FinalizedResponse:
@@ -131,6 +133,21 @@ class ResponseFinalizer:
 
     def accept_text(self, text: str) -> list[dict[str, Any]]:
         return list(self.iter_accept_text(text))
+
+    def iter_empty_notice(self) -> Iterator[dict[str, Any]]:
+        """Jawaban tanpa teks, artifact, gambar, atau aksi (model kehabisan token keluaran atau berhenti setelah tool): beri penjelasan, jangan simpan pesan kosong."""
+
+        if (
+            self.accumulated.strip()
+            or self.tool_artifacts
+            or self.seed_artifacts
+            or self.collected_images
+            or self.pending_operations
+            or self.halted
+        ):
+            return
+        yield from self.iter_accept_text(EMPTY_REPLY_NOTICE)
+        yield from self.iter_end_text()
 
     def iter_accept_text(self, text: str) -> Iterator[dict[str, Any]]:
         if self.ascii_buffer is not None:

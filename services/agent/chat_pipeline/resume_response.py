@@ -231,6 +231,8 @@ async def _stream_ask_user_response(
             # Resume tidak melakukan repair (konteks parsial), namun gap tetap diperiksa jika kontrak plan tersedia.
             gaps = finalizer.conformance_gaps(SimpleNamespace(**plan_summary))
             telemetry.record_capability_repair(capability_repair_report(gaps, None, enabled_flag=False))
+        for event in finalizer.iter_empty_notice():
+            yield _sse(event)
         final_events, finalized = finalizer.finalize()
         for event in final_events:
             yield _sse(event)

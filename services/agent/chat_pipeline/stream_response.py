@@ -642,6 +642,9 @@ async def _stream_chat_response(
                                 yield _sse(segment_event)
                 telemetry.record_capability_repair(capability_repair_report(gaps, repair_result, enabled_flag=repair_on))
 
+        if route.task_kind != "IMAGE_GEN":
+            for segment_event in finalizer.iter_empty_notice():
+                yield _sse(segment_event)
         final_events, finalized = finalizer.finalize(allow_action_artifact=route.task_kind != "IMAGE_GEN" and not side_chat_mode)
         for segment_event in final_events:
             yield _sse(segment_event)
