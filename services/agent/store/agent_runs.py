@@ -64,3 +64,12 @@ def mark_interrupted() -> int:
     Worktree dibiarkan supaya hasil sebagian bisa ditinjau atau dibuang pemilik."""
     now = db.now_iso()
     return db.execute("UPDATE agent_runs SET status = 'interrupted', error = 'backend_restarted', finished_at = ? WHERE status = 'running'", (now,)).rowcount
+
+
+def mark_merged(run_id: str, branch: str, commit: str) -> bool:
+    """Catat penggabungan (sekali): hanya run selesai yang belum digabung."""
+    cursor = db.execute(
+        "UPDATE agent_runs SET merged_at = ?, merged_into = ?, merge_commit = ? WHERE id = ? AND status = 'completed' AND merged_at IS NULL",
+        (db.now_iso(), branch[:200], commit[:40], run_id),
+    )
+    return cursor.rowcount > 0

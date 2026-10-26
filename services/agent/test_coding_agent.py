@@ -43,6 +43,9 @@ if mode == "write":
     open("agent_out.txt", "w").write("made by the agent\n")
     os.makedirs(".github/workflows", exist_ok=True)
     open(".github/workflows/ci.yml", "w").write("on: push\n")
+if mode == "write_ok":
+    open("agent_out.txt", "w").write("made by the agent\n")
+    open("a.txt", "a").write("agent line\n")
 if mode == "echo_token":
     print(os.environ["CLAUDE_CODE_OAUTH_TOKEN"], file=sys.stderr)
 auth = mode == "auth"
@@ -348,6 +351,133 @@ class RunTests(CodingAgentCase):
         self.assertEqual(agent_runs.mark_interrupted(), 1)
         self.assertEqual(agent_runs.get(result["run_id"])["status"], "interrupted")
         process_manager.reset()
+
+
+class MergeFlowTests(CodingAgentCase):
+    def finished_run(self, mode="write_ok"):
+        result, _ = self.start_approved("Do it", mode=mode)
+        self.wait_finished(result["run_id"])
+        return result["run_id"]
+
+    def branch(self) -> str:
+        return run_git(self.repo, "symbolic-ref", "--short", "HEAD")
+
+    def merge_card(self, run_id, **extra):
+        return self.call(action="merge", run_id=run_id, **extra)
+
+    def test_the_merge_card_shows_the_diff_the_target_branch_and_has_no_session_option(self):
+        run_id = self.finished_run()
+        card = self.merge_card(run_id)["__approval__"]
+        question = card["question"]["questions"][0]
+        self.assertEqual((card["tool"], card["args"]["action"], card["args"]["target_branch"]), ("coding_agent", "merge", self.branch()))
+        self.assertEqual([option["label"] for option in question["options"]], [tools_local.APPROVE_LABEL, tools_local.DENY_LABEL])
+        self.assertIn("+made by the agent", question["diff"])
+        self.assertIn(self.branch(), card["summary"])
+        self.assertIn("2 changed files", card["summary"])
+        self.assertIn("agent_out.txt", card["preview"])
+        self.assertIn("merge commit", card["preview"])
+        self.assertEqual(run_git(self.repo, "rev-list", "--count", "HEAD"), "1")  # kartu saja tidak mengubah repo
+        self.assertFalse((self.repo / "agent_out.txt").exists())
+
+    def test_approving_merges_with_a_merge_commit_records_it_and_keeps_the_worktree(self):
+        run_id = self.finished_run()
+        card = self.merge_card(run_id)["__approval__"]
+        before = run_git(self.repo, "rev-parse", "HEAD")
+        result = tools_local.run_approval(card, True)
+        self.assertTrue(result["merged"], result)
+        self.assertEqual(run_git(self.repo, "rev-parse", "HEAD"), result["commit"])
+        self.assertEqual(run_git(self.repo, "rev-list", "--parents", "-n", "1", "HEAD").split()[1], before)
+        self.assertTrue((self.repo / "agent_out.txt").exists())
+        row = agent_runs.get(run_id)
+        self.assertEqual((row["merged_into"], row["merge_commit"]), (self.branch(), result["commit"]))
+        self.assertTrue(row["merged_at"])
+        self.assertTrue((self.repo / ".works-worktrees" / row["worktree_id"]).is_dir())
+        self.assertEqual(self.merge_card(run_id)["error"], "already_merged")
+        self.assertEqual(self.call(action="status", run_id=run_id)["merged_into"], self.branch())
+        audited = json.dumps([dict(r) for r in db.rows("SELECT * FROM audit_log WHERE tool = 'coding_agent'")], default=str)
+        self.assertIn(result["commit"], audited)
+
+    def test_denying_or_expiring_the_merge_card_changes_nothing(self):
+        run_id = self.finished_run()
+        card = self.merge_card(run_id)["__approval__"]
+        before = run_git(self.repo, "rev-parse", "HEAD")
+        self.assertEqual(tools_local.run_approval(card, False)["error"], "denied_by_user")
+        card["asked_at"] = time.time() - 10 * 3600
+        self.assertEqual(tools_local.run_approval(card, True)["error"], "approval_expired")
+        self.assertEqual(run_git(self.repo, "rev-parse", "HEAD"), before)
+        self.assertIsNone(agent_runs.get(run_id)["merged_at"])
+
+    def test_a_session_approval_for_a_merge_is_not_remembered(self):
+        first = self.finished_run()
+        card = self.merge_card(first)["__approval__"]
+        tools_local.run_approval(card, True, remember_for_session=True)
+        self.assertEqual(approval_policy.session_count(), 0)
+        second = self.finished_run()
+        self.assertIn("__approval__", self.merge_card(second))  # tetap kartu baru
+
+    def test_sensitive_files_refuse_the_merge_before_any_card(self):
+        run_id = self.finished_run(mode="write")  # menulis .github/workflows/ci.yml
+        result = self.merge_card(run_id)
+        self.assertEqual(result["error"], "worktree")
+        self.assertIn("ci.yml", result["message"])
+        self.assertNotIn("__approval__", result)
+
+    def test_the_diff_must_still_match_what_was_approved(self):
+        run_id = self.finished_run()
+        card = self.merge_card(run_id)["__approval__"]
+        row = agent_runs.get(run_id)
+        (self.repo / ".works-worktrees" / row["worktree_id"] / "agent_out.txt").write_text("changed after the card\n", encoding="utf-8")
+        before = run_git(self.repo, "rev-parse", "HEAD")
+        result = tools_local.run_approval(card, True)
+        self.assertEqual(result["error"], "diff_changed")
+        self.assertEqual(run_git(self.repo, "rev-parse", "HEAD"), before)
+        self.assertIsNone(agent_runs.get(run_id)["merged_at"])
+
+    def test_a_conflict_at_merge_time_cancels_everything(self):
+        run_id = self.finished_run()
+        card = self.merge_card(run_id)["__approval__"]
+        (self.repo / "a.txt").write_text("owner edit\n", encoding="utf-8")
+        run_git(self.repo, "commit", "-q", "-am", "owner edit")
+        before = run_git(self.repo, "rev-parse", "HEAD")
+        result = tools_local.run_approval(card, True)
+        self.assertEqual(result["error"], "worktree")
+        self.assertIn("conflicts in: a.txt", result["message"])
+        self.assertEqual(run_git(self.repo, "rev-parse", "HEAD"), before)
+        self.assertEqual(run_git(self.repo, "status", "--porcelain", "--untracked-files=no"), "")
+        self.assertIsNone(agent_runs.get(run_id)["merged_at"])
+
+    def test_unfinished_unknown_and_wrongly_targeted_merges_are_refused_before_the_card(self):
+        running, _ = self.start_approved(mode="sleep")
+        self.assertEqual(self.merge_card(running["run_id"])["error"], "not_finished")
+        self.call(action="stop", run_id=running["run_id"])
+        self.assertEqual(self.merge_card("nope")["error"], "run_not_found")
+        self.assertEqual(self.merge_card(None)["error"], "run_not_found")
+        run_id = self.finished_run()
+        name = self.branch()
+        other = self.merge_card(run_id, target_branch="not-checked-out")
+        self.assertEqual(other["error"], "worktree")
+        self.assertIn("not checked out", other["message"])
+        for bad in ("--help", "a..b", "x y", 5):
+            with self.subTest(bad=bad):
+                self.assertEqual(self.merge_card(run_id, target_branch=bad)["error"], "invalid_arguments")
+        self.assertEqual(self.branch(), name)  # tidak pernah berpindah cabang
+
+    def test_a_dirty_main_checkout_refuses_before_the_card(self):
+        run_id = self.finished_run()
+        (self.repo / "a.txt").write_text("dirty\n", encoding="utf-8")
+        self.assertIn("uncommitted", self.merge_card(run_id)["message"])
+
+    def test_merging_follows_the_same_gates_as_starting(self):
+        run_id = self.finished_run()
+        external_agents.set_enabled(False)
+        self.assertEqual(self.merge_card(run_id)["error"], "disabled")
+        self.assertEqual(tca.apply({"action": "merge", "run_id": run_id, "target_branch": self.branch(), "diff_digest": "x"})["error"], "disabled")
+        external_agents.set_enabled(True)
+        token = run_context.set_current(run_context.RunContext(subagent=True))
+        try:
+            self.assertEqual(self.merge_card(run_id)["error"], "not_available")
+        finally:
+            run_context._current.reset(token)
 
 
 if __name__ == "__main__":

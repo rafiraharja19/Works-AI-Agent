@@ -191,5 +191,94 @@ class DiffTests(WorktreeCase):
             self.assertFalse(worktrees.is_sensitive(path), path)
 
 
+class MergeTests(WorktreeCase):
+    def branch(self) -> str:
+        return run_git(self.repo, "symbolic-ref", "--short", "HEAD")
+
+    def agent_work(self, files):
+        created = worktrees.create(str(self.repo))
+        for name, text in files.items():
+            target = Path(created["path"]) / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(text, encoding="utf-8")
+        return created
+
+    def merge(self, created, **over):
+        args = dict(folder=str(self.repo), worktree_id=created["id"], base_commit=created["base_commit"], target_branch=over.get("target_branch") or self.branch(), message="Merge agent work")
+        args.update(over)
+        return worktrees.merge(**args)
+
+    def test_merge_creates_a_merge_commit_on_the_checked_out_branch_and_keeps_the_worktree(self):
+        created = self.agent_work({"a.txt": "one\ntwo\n", "new.py": "print(1)\n"})
+        before = run_git(self.repo, "rev-parse", "HEAD")
+        result = self.merge(created)
+        self.assertTrue(result["merged"])
+        self.assertEqual(sorted(result["files"]), ["a.txt", "new.py"])
+        self.assertEqual(run_git(self.repo, "rev-parse", "HEAD"), result["commit"])
+        parents = run_git(self.repo, "rev-list", "--parents", "-n", "1", "HEAD").split()
+        self.assertEqual(len(parents), 3)  # --no-ff: commit merge dengan dua induk
+        self.assertEqual(parents[1], before)
+        self.assertEqual((self.repo / "a.txt").read_text(encoding="utf-8").replace("\r\n", "\n"), "one\ntwo\n")
+        self.assertTrue((self.repo / "new.py").exists())
+        self.assertTrue(Path(created["path"]).is_dir())
+        self.assertIn("Works coding agent", run_git(self.repo, "log", "-1", "--format=%an", result["agent_commit"]))
+
+    def test_protected_and_sensitive_files_block_the_whole_merge(self):
+        for files in ({"ok.txt": "x", ".github/workflows/ci.yml": "on: push"}, {"ok.txt": "x", ".env.local": "T=1"}, {"ok.txt": "x", "keys/id_rsa": "k"}):
+            with self.subTest(files=sorted(files)):
+                created = self.agent_work(files)
+                before = run_git(self.repo, "rev-parse", "HEAD")
+                with self.assertRaisesRegex(worktrees.WorktreeError, "protected"):
+                    self.merge(created)
+                self.assertEqual(run_git(self.repo, "rev-parse", "HEAD"), before)
+                self.assertFalse((self.repo / "ok.txt").exists())
+                self.assertEqual(run_git(Path(created["path"]), "log", "--oneline", "-1").count("Coding agent"), 0)  # tidak sempat di-commit
+                worktrees.remove(str(self.repo), created["id"])
+
+    def test_files_protected_by_works_itself_block_the_merge(self):
+        created = self.agent_work({"ok.txt": "x"})
+        with mock.patch("permissions.is_protected", side_effect=lambda path: Path(path).name == "ok.txt"):
+            with self.assertRaisesRegex(worktrees.WorktreeError, "ok.txt"):
+                self.merge(created)
+
+    def test_a_conflict_is_reported_not_forced_and_leaves_the_repo_as_it_was(self):
+        created = self.agent_work({"a.txt": "agent version\n"})
+        (self.repo / "a.txt").write_text("owner version\n", encoding="utf-8")
+        run_git(self.repo, "commit", "-q", "-am", "owner edit")
+        before = run_git(self.repo, "rev-parse", "HEAD")
+        with self.assertRaisesRegex(worktrees.WorktreeError, "conflicts in: a.txt"):
+            self.merge(created)
+        self.assertEqual(run_git(self.repo, "rev-parse", "HEAD"), before)
+        self.assertEqual(run_git(self.repo, "status", "--porcelain", "--untracked-files=no"), "")  # merge dibatalkan
+        self.assertEqual((self.repo / "a.txt").read_text(encoding="utf-8").strip(), "owner version")
+
+    def test_other_branches_dirty_repos_and_detached_heads_are_refused_without_switching(self):
+        created = self.agent_work({"x.txt": "x"})
+        name = self.branch()
+        with self.assertRaisesRegex(worktrees.WorktreeError, "not checked out"):
+            self.merge(created, target_branch="some-other-branch")
+        self.assertEqual(self.branch(), name)
+        (self.repo / "a.txt").write_text("dirty\n", encoding="utf-8")
+        with self.assertRaisesRegex(worktrees.WorktreeError, "uncommitted"):
+            self.merge(created)
+        run_git(self.repo, "checkout", "--", "a.txt")
+        run_git(self.repo, "checkout", "-q", "--detach")
+        with self.assertRaisesRegex(worktrees.WorktreeError, "detached"):
+            self.merge(created, target_branch=name)
+
+    def test_nothing_to_merge_and_unknown_worktrees_are_refused(self):
+        created = worktrees.create(str(self.repo))
+        with self.assertRaisesRegex(worktrees.WorktreeError, "no changes"):
+            self.merge(created)
+        with self.assertRaisesRegex(worktrees.WorktreeError, "not found"):
+            self.merge(created, worktree_id="0" * 12)
+
+    def test_digest_and_branch_helpers(self):
+        self.assertEqual(worktrees.current_branch(str(self.repo)), self.branch())
+        self.assertEqual(worktrees.diff_digest("a"), worktrees.diff_digest("a"))
+        self.assertNotEqual(worktrees.diff_digest("a"), worktrees.diff_digest("b"))
+        self.assertEqual(worktrees.blocked_files(str(self.repo), ["src/app.py", ".git/hooks/x", "docs/id_rsa"]), [".git/hooks/x", "docs/id_rsa"])
+
+
 if __name__ == "__main__":
     unittest.main()

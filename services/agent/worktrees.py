@@ -194,3 +194,78 @@ def diff(folder: str, worktree_id: str, base_commit: str, runner: GitRunner = _g
         "patch": raw[:MAX_DIFF_BYTES].decode("utf-8", errors="replace"),
         "truncated": len(raw) > MAX_DIFF_BYTES,
     }
+
+
+# --- penggabungan (15.12-e) ----------------------------------------------------------------------------------------------
+
+COMMIT_IDENTITY = ("-c", "user.name=Works coding agent", "-c", "user.email=agent@works.local")
+MAIN_BRANCH_NAMES = ("main", "master", "trunk", "develop")
+
+
+def current_branch(folder: str, runner: GitRunner = _git_runner) -> Optional[str]:
+    """Cabang yang sedang di-checkout di repo utama, atau ``None`` bila HEAD terlepas (detached)."""
+    repo = _repo_root(folder, runner)
+    result = _git(runner, repo, "symbolic-ref", "--quiet", "--short", "HEAD")
+    return _text(result) if result.returncode == 0 and _text(result) else None
+
+
+def protected_files(folder: str, files: Sequence[str], runner: GitRunner = _git_runner) -> list[str]:
+    """Berkas yang jalurnya di repo utama dilindungi Works (kode supervisor/izin/audit/migrasi saat repo adalah Works sendiri)."""
+    repo = _repo_root(folder, runner)
+    return [item for item in files if permissions.is_protected(repo / item)]
+
+
+def diff_digest(patch: str) -> str:
+    import hashlib
+
+    return hashlib.sha256(patch.encode("utf-8", errors="replace")).hexdigest()
+
+
+def blocked_files(folder: str, files: Sequence[str], runner: GitRunner = _git_runner) -> list[str]:
+    """Berkas yang membuat penggabungan otomatis ditolak: sensitif (``.git/``, CI, rahasia) atau terlindungi Works."""
+    return sorted({item for item in files if is_sensitive(item)} | set(protected_files(folder, files, runner)))
+
+
+def preflight_merge(folder: str, worktree_id: str, base_commit: str, target_branch: str, runner: GitRunner = _git_runner) -> tuple[Path, Path, dict[str, Any]]:
+    """Semua syarat penggabungan tanpa mengubah apa pun selain menyiapkan indeks worktree: (repo, worktree, hasil diff). ``WorktreeError`` bila ada yang gagal.
+
+    Menolak: berkas sensitif/terlindungi, perubahan terlacak yang belum disimpan di repo utama, HEAD terlepas, atau cabang selain yang sedang di-checkout."""
+    repo = _repo_root(folder, runner)
+    path = _worktree_path(repo, worktree_id)
+    if not path.is_dir() or permissions.is_link_like(path):
+        raise WorktreeError("The worktree was not found.")
+    branch = current_branch(folder, runner)
+    if branch is None:
+        raise WorktreeError("The repository is on a detached HEAD; check out a branch first.")
+    if branch != target_branch:
+        raise WorktreeError(f"The branch {target_branch} is not checked out. Check it out yourself first; Works never switches branches.")
+    dirty = _git(runner, repo, "status", "--porcelain", "--untracked-files=no")
+    if dirty.returncode != 0 or _text(dirty):
+        raise WorktreeError("The repository has uncommitted changes; commit or stash them first.")
+    result = diff(folder, worktree_id, base_commit, runner)  # menyiapkan indeks worktree (add -A) dan daftar berkas
+    if not result["files"]:
+        raise WorktreeError("The agent made no changes to merge.")
+    blocked = blocked_files(folder, result["files"], runner)
+    if blocked:
+        raise WorktreeError("These files are protected and are never merged automatically: " + ", ".join(blocked[:10]))
+    return repo, path, result
+
+
+def merge(folder: str, worktree_id: str, base_commit: str, target_branch: str, message: str, runner: GitRunner = _git_runner) -> dict[str, Any]:
+    """Gabungkan hasil worktree ke ``target_branch`` (harus cabang yang SEDANG di-checkout; tidak pernah berpindah cabang) dengan ``--no-ff``.
+
+    Syarat diperiksa ``preflight_merge``. Konflik tidak dipaksa: merge dibatalkan (``--abort``) dan berkas konflik dilaporkan. Perubahan agent di-commit
+    lebih dulu di cabang worktree-nya sendiri."""
+    repo, path, result = preflight_merge(folder, worktree_id, base_commit, target_branch, runner)
+    committed = _git(runner, path, *COMMIT_IDENTITY, "commit", "-q", "-m", f"Coding agent changes ({worktree_id})")
+    if committed.returncode != 0:
+        raise WorktreeError("git could not commit the agent changes.")
+    head = _text(_git(runner, path, "rev-parse", "HEAD"))
+    merged = _git(runner, repo, *COMMIT_IDENTITY, "merge", "--no-ff", "--no-edit", "-m", message, BRANCH_PREFIX + worktree_id)
+    if merged.returncode != 0:
+        conflicts = [item for item in _text(_git(runner, repo, "diff", "--name-only", "--diff-filter=U")).splitlines() if item]
+        _git(runner, repo, "merge", "--abort")
+        if conflicts:
+            raise WorktreeError("The merge has conflicts in: " + ", ".join(conflicts[:10]) + ". Nothing was changed; resolve it by hand.")
+        raise WorktreeError("git could not merge the changes. Nothing was changed.")
+    return {"merged": True, "branch": target_branch, "commit": _text(_git(runner, repo, "rev-parse", "HEAD")), "agent_commit": head, "files": result["files"]}
