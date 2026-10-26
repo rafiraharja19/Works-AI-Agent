@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import Any, Optional
 
 import approval_policy
+import browser_control
 import permissions as permissions_module
 import tool_hooks
 import process_manager
@@ -1218,6 +1219,11 @@ def _do_mcp(args: dict) -> dict:
 
     server, tool = str(args.get("server") or ""), str(args.get("tool") or "")
     arguments = args.get("arguments") if isinstance(args.get("arguments"), dict) else {}
-    result = manager.call(server, tool, arguments)
+    if server == browser_control.SERVER_ID:  # kartu sudah disetujui: situs itu diizinkan sampai browser dimatikan; hasil tetap diperiksa
+        from mcp_manager import call_browser
+
+        result = call_browser(tool, arguments, approved=True)
+    else:
+        result = manager.call(server, tool, arguments)
     audit_event("mcp_call", "failed" if "error" in result or result.get("is_error") else "executed", f"{server}:{tool}")
     return untrusted.mark(result, f"mcp:{server}")

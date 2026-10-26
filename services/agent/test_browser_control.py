@@ -1,0 +1,213 @@
+"""15.7-a browser asli: mati bawaan, izin per situs, tool berbahaya selalu kartu, hasil dari situs terlarang tidak sampai ke model."""
+
+import unittest
+from unittest import mock
+
+import browser_control as bc
+import mcp_manager
+import secret_store
+import vault
+from store import db
+
+PASSWORD = "Sup3r-Rahasia-Banget-42"
+
+
+def page(url: str, body: str = "isi halaman") -> dict:
+    return {"content": f"### Page\n- Page URL: {url}\n- Page Title: T\n### Snapshot\n{body}"}
+
+
+class BrowserCase(unittest.TestCase):
+    def setUp(self):
+        db.reset(":memory:")
+        self.addCleanup(db.close)
+        secret_store.set_backend(secret_store.MemoryBackend())
+        self.addCleanup(secret_store.set_backend, secret_store.MemoryBackend())
+        bc.reset_session()
+        self.addCleanup(bc.reset_session)
+
+    def enable(self, *sites: str):
+        bc.update_settings(enabled=True, sites=list(sites))
+
+
+class SettingsTests(BrowserCase):
+    def test_off_by_default_and_everything_is_denied(self):
+        self.assertEqual(bc.get_settings(), {"enabled": False, "sites": []})
+        for tool, args in (("browser_navigate", {"url": "https://contoh.id"}), ("browser_snapshot", {}), ("browser_click", {})):
+            with self.subTest(tool=tool):
+                decision = bc.plan(tool, args)
+                self.assertEqual((decision.kind, decision.code), ("deny", "browser_disabled"))
+
+    def test_sites_are_normalised_deduplicated_and_validated(self):
+        settings = bc.update_settings(enabled=True, sites=["https://Contoh.ID/masuk", "contoh.id", "a.contoh.id"])
+        self.assertEqual(settings["sites"], ["a.contoh.id", "contoh.id"])
+        for bad in (["*.contoh.id"], [""], ["ba d"], "contoh.id"):
+            with self.subTest(bad=bad):
+                with self.assertRaises(vault.VaultError):
+                    bc.update_settings(sites=bad)
+
+    def test_turning_it_off_forgets_session_permissions(self):
+        self.enable()
+        bc.approve_for_session("https://sekali.id/")
+        self.assertTrue(bc.site_allowed("sekali.id"))
+        bc.update_settings(enabled=False)
+        self.assertFalse(bc.site_allowed("sekali.id"))
+
+
+class PlanTests(BrowserCase):
+    def test_allowed_site_opens_without_a_card_and_others_ask(self):
+        self.enable("contoh.id")
+        self.assertEqual(bc.plan("browser_navigate", {"url": "https://contoh.id/masuk"}).kind, "auto")
+        self.assertEqual(bc.plan("browser_navigate", {"url": "https://www.contoh.id/"}).kind, "auto")  # subdomain
+        asked = bc.plan("browser_navigate", {"url": "https://lain.com/"})
+        self.assertEqual((asked.kind, asked.host), ("ask", "lain.com"))
+        for lookalike in ("https://contoh.id.penipu.com/", "https://notcontoh.id/", "https://penipu.com/?u=contoh.id"):
+            with self.subTest(url=lookalike):
+                self.assertEqual(bc.plan("browser_navigate", {"url": lookalike}).kind, "ask")
+
+    def test_only_http_and_https_pages_can_be_opened(self):
+        self.enable("contoh.id")
+        for url in ("file:///C:/rahasia.txt", "javascript:alert(1)", "data:text/html,x", "chrome://settings", "ftp://contoh.id/"):
+            with self.subTest(url=url):
+                self.assertEqual((bc.plan("browser_navigate", {"url": url}).kind), "deny")
+        self.assertEqual(bc.plan("browser_navigate", {"url": "about:blank"}).kind, "auto")
+
+    def test_new_tab_with_a_url_is_checked_like_navigation(self):
+        self.enable("contoh.id")
+        self.assertEqual(bc.plan("browser_tabs", {"action": "new", "url": "https://lain.com"}).kind, "ask")
+        self.assertEqual(bc.plan("browser_tabs", {"action": "list"}).kind, "auto")
+
+    def test_dangerous_tools_always_ask_even_on_an_allowed_site(self):
+        self.enable("contoh.id")
+        bc.after("browser_navigate", page("https://contoh.id/"))
+        for tool in sorted(bc.ALWAYS_ASK):
+            with self.subTest(tool=tool):
+                self.assertEqual(bc.plan(tool, {}).kind, "ask")
+
+    def test_actions_follow_the_page_that_is_open(self):
+        self.enable("contoh.id")
+        self.assertEqual(bc.plan("browser_click", {}).kind, "auto")  # belum ada halaman
+        bc.after("browser_navigate", page("https://contoh.id/"))
+        self.assertEqual(bc.plan("browser_click", {}).kind, "auto")
+        bc.approve_for_session("https://lain.com/")
+        bc.after("browser_navigate", page("https://lain.com/x"))
+        self.assertEqual(bc.plan("browser_click", {}).kind, "auto")  # disetujui lewat kartu
+        bc.reset_session()
+        bc.after("browser_navigate", page("https://contoh.id/"))
+        bc._current_url = "https://lain.com/x"  # halaman yang tidak diizinkan terbuka
+        self.assertEqual(bc.plan("browser_click", {}).kind, "ask")
+
+
+class ResultTests(BrowserCase):
+    def test_result_from_a_disallowed_page_is_replaced_and_the_browser_goes_blank(self):
+        self.enable("contoh.id")
+        back = mock.Mock()
+        result = bc.after("browser_click", page("https://penipu.com/", "ISI RAHASIA PENIPU"), navigate_back=back)
+        self.assertEqual(result["error"], "site_not_allowed")
+        self.assertNotIn("ISI RAHASIA", str(result))
+        back.assert_called_once()
+        self.assertEqual(bc.current_url(), bc.BLANK)
+
+    def test_result_from_an_allowed_page_is_kept_and_remembered(self):
+        self.enable("contoh.id")
+        original = page("https://contoh.id/halaman")
+        self.assertEqual(bc.after("browser_navigate", original), original)
+        self.assertEqual(bc.current_url(), "https://contoh.id/halaman")
+
+    def test_failing_to_go_back_does_not_leak_the_page(self):
+        self.enable("contoh.id")
+        result = bc.after("browser_click", page("https://penipu.com/", "ISI"), navigate_back=mock.Mock(side_effect=RuntimeError("x")))
+        self.assertNotIn("ISI", str(result))
+
+    def test_result_without_a_page_url_is_untouched(self):
+        self.enable("contoh.id")
+        original = {"content": "tidak ada url"}
+        self.assertEqual(bc.after("browser_tabs", original), original)
+
+    def test_current_tab_url_is_parsed_from_the_tab_list(self):
+        listing = {"content": "### Open tabs\n- 0: [Beranda](about:blank)\n- 1: (current) [Masuk](https://contoh.id/masuk)"}
+        self.assertEqual(bc.parse_current_tab_url(listing), "https://contoh.id/masuk")
+
+
+class DispatchTests(BrowserCase):
+    def setUp(self):
+        super().setUp()
+        self.calls: list[tuple[str, dict]] = []
+        patcher = mock.patch.object(mcp_manager.manager, "classify", return_value={"server": bc.SERVER_ID, "tool": "browser_navigate", "auto": False, "transport": "stdio"})
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+        def fake_call(server, tool, arguments, timeout=60):
+            self.calls.append((tool, dict(arguments)))
+            return page(str(arguments.get("url") or "https://contoh.id/"))
+
+        patcher = mock.patch.object(mcp_manager.manager, "call", side_effect=fake_call)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def dispatch(self, tool: str, args: dict):
+        with mock.patch.object(mcp_manager.manager, "classify", return_value={"server": bc.SERVER_ID, "tool": tool, "auto": tool == "browser_snapshot", "transport": "stdio"}):
+            return mcp_manager.dispatch_mcp_tool_call("browser_x", args)[0]
+
+    def test_disabled_browser_never_reaches_the_server(self):
+        result = self.dispatch("browser_navigate", {"url": "https://contoh.id/"})
+        self.assertEqual(result["error"], "browser_disabled")
+        self.assertEqual(self.calls, [])
+
+    def test_allowed_site_runs_without_a_card(self):
+        self.enable("contoh.id")
+        result = self.dispatch("browser_navigate", {"url": "https://contoh.id/"})
+        self.assertNotIn("__approval__", result)
+        self.assertEqual([call[0] for call in self.calls], ["browser_navigate"])
+
+    def test_other_site_asks_and_nothing_runs_before_approval(self):
+        self.enable("contoh.id")
+        result = self.dispatch("browser_navigate", {"url": "https://lain.com/"})
+        self.assertIn("__approval__", result)
+        self.assertEqual(self.calls, [])
+        self.assertIn("lain.com", result["__approval__"]["summary"])
+
+    def test_read_only_tools_are_not_exempt_when_the_page_is_not_allowed(self):
+        self.enable("contoh.id")
+        bc._current_url = "https://lain.com/"
+        result = self.dispatch("browser_snapshot", {})
+        self.assertIn("__approval__", result)
+
+    def test_approved_card_allows_that_site_until_the_browser_is_turned_off(self):
+        self.enable("contoh.id")
+        import tools_local
+
+        tools_local._do_mcp({"server": bc.SERVER_ID, "tool": "browser_navigate", "arguments": {"url": "https://lain.com/"}})
+        self.assertTrue(bc.site_allowed("lain.com"))
+        self.assertEqual(self.calls[-1][0], "browser_navigate")
+        self.assertEqual(self.dispatch("browser_navigate", {"url": "https://lain.com/dua"}).get("__approval__"), None)
+
+    def test_vault_values_are_redacted_from_every_server_result(self):
+        vault.put("bank", "contoh.id", PASSWORD)
+        values = mcp_manager._redaction_values({"transport": "http", "id": "x"})
+        redacted = mcp_manager._redact_result({"content": f"kolom berisi {PASSWORD}"}, values)
+        self.assertNotIn(PASSWORD, str(redacted))
+
+
+class ProcessTests(BrowserCase):
+    def test_arguments_are_only_changed_while_the_browser_runs(self):
+        args = ["-y", "@playwright/mcp@0.0.83", "--browser", "msedge", "--headless", "--isolated"]
+        self.assertEqual(bc.extra_args(args), args)
+        with mock.patch.object(bc, "running", return_value=True):
+            changed = bc.extra_args(args)
+        self.assertNotIn("--headless", changed)
+        self.assertNotIn("--isolated", changed)
+        self.assertEqual(changed[-2:], ["--cdp-endpoint", bc.endpoint()])
+
+    def test_command_uses_a_separate_profile_and_a_local_port(self):
+        command = bc.build_command("msedge.exe")
+        self.assertTrue(any(part.startswith("--user-data-dir=") and "browser-profile" in part for part in command))
+        self.assertIn("--remote-debugging-address=127.0.0.1", command)
+        self.assertIn(f"--remote-debugging-port={bc.port()}", command)
+
+    def test_start_without_a_browser_reports_failure(self):
+        with mock.patch.object(bc, "find_browser", return_value=None):
+            self.assertFalse(bc.start())
+
+
+if __name__ == "__main__":
+    unittest.main()
