@@ -718,7 +718,7 @@ def _run_gated(args: dict[str, Any]) -> dict[str, Any]:
 def run_approval(approval: dict[str, Any], approved: bool, *, remember_for_session: bool = False) -> dict[str, Any]:
     """Hasil tool untuk model setelah pengguna menjawab. Tidak pernah melempar. ``remember_for_session`` = pilihan 'Setujui sesi ini'."""
     tool, args = approval.get("tool"), approval.get("args") or {}
-    if tool not in ("write_file", "edit", "apply_patch", "run_shell", "mcp_call", "schedule_manage", "tool_gate", "send_message", "coding_agent"):
+    if tool not in approval_policy.APPROVAL_TOOLS:
         return _error("invalid_approval", "Persetujuan tidak valid.")
     if not approved:
         audit_event(tool, "denied", "ditolak pengguna", None, actor="user")

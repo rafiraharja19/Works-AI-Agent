@@ -13,6 +13,7 @@ from google.genai import types
 
 import executor
 import gemini_client
+import approval_policy
 import resume_guard
 import run_context
 import tools_local as tl
@@ -635,6 +636,18 @@ class AgentLoopApprovalTests(LocalToolCase):
         items = self.run_loop()
         self.assertFalse([i for i in items if isinstance(i, tuple) and i[0] == "__paused__"])
         self.assertIn("Isinya data.", [i for i in items if isinstance(i, str)])
+
+    def test_every_tool_that_can_ask_for_approval_can_be_resumed(self):
+        """Temuan uji live 1.4.0: kartu jadwal (schedule_manage), hook (tool_gate), pesan (send_message), dan agent coding ditolak 400 saat dijawab
+        karena ``resume_guard`` tidak mengenalnya. Daftar di bawah ditulis sengaja terpisah dari kode: tool baru dengan kartu harus ditambahkan di sini DAN di ``APPROVAL_TOOLS``."""
+        base = {"tool_name": "ask_user_question", "contents": [{"role": "user", "parts": []}], "model": MODEL, "system_instruction": "s"}
+        with_cards = ("write_file", "edit", "apply_patch", "run_shell", "mcp_call", "schedule_manage", "tool_gate", "send_message", "coding_agent")
+        self.assertEqual(sorted(approval_policy.APPROVAL_TOOLS), sorted(with_cards))
+        for name in with_cards:
+            with self.subTest(tool=name):
+                state = {**base, "approval": {"tool": name, "args": {"x": 1}, "slot": 0, "results": [None]}}
+                self.assertEqual(validate_resumable_state(state)["approval"]["tool"], name)
+                self.assertNotEqual(tl.run_approval({"tool": name, "args": {}}, False).get("error"), "invalid_approval")  # run_approval mengenalnya juga
 
     def test_resume_guard_rejects_forged_approval_state(self):
         base = {"tool_name": "ask_user_question", "contents": [{"role": "user", "parts": []}], "model": MODEL, "system_instruction": "s"}
