@@ -28,6 +28,10 @@ Semua endpoint di bawah memakai `Authorization: Bearer <WORKS_API_TOKEN>` (token
 | `DELETE /api/vault/{name}` | Bearer | Hapus entri brankas | 401, 404 |
 | `GET /api/browser` | Bearer | Status browser Works (15.7-a): `enabled`, `sites` (daftar putih), `running`, `installed` (Edge/Chrome ada), `plugin_connected`, `port`, `session_sites` (izin sementara dari kartu) | 401 |
 | `PUT /api/browser` | Bearer | Nyalakan/matikan browser (`enabled`, mati bawaan) dan atur `sites` (satu situs per entri, tanpa wildcard, maks 50). Menyalakan menjalankan Edge/Chrome dengan profil terpisah dan menyambung ulang server MCP Playwright | 400, 401, 409 (`browser_not_found`, `browser_start_failed`), 422 |
+| `GET /api/mcp-serve` | Bearer | Status server MCP read-only (15.8-a): `enabled`, `token_set`, `running`, `port`, `url`, `error`; tidak pernah token | 401 |
+| `PUT /api/mcp-serve` | Bearer | Nyalakan/matikan server MCP (`enabled`; mati bawaan). Menyala hanya bila token sudah dibuat | 401, 409 (`token_required`), 422 |
+| `POST /api/mcp-serve/token` | Bearer | Buat token baru (yang lama langsung tidak berlaku); token polos hanya ada di respons ini, yang disimpan hanya hash | 401 |
+| `DELETE /api/mcp-serve/token` | Bearer | Hapus token (server berhenti) | 401 |
 | `DELETE /api/agent-runs/{run_id}/worktree` | Bearer | Buang worktree dan cabang `works/agent-*` run yang tidak berjalan (catatan run tetap; idempoten; diaudit) | 401, 404, 409 (masih berjalan, atau folder/worktree tidak tersedia) |
 | `GET /api/external-agents` | Bearer | Sakelar agent coding eksternal (mati bawaan), status deteksi per agent (`installed`, `version`, `token` ada/tidak; tanpa nilai token dan tanpa jalur biner), `token_secret`, dan batas (1 bersamaan, 30 menit, anggaran, 8 worktree) | 401 |
 | `PUT /api/external-agents/settings` | Bearer | Nyalakan/matikan sakelar (`{"enabled": bool}`, diaudit); mengembalikan keadaan terbaru | 401, 422 |

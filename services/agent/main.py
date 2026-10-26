@@ -42,6 +42,7 @@ import gemini_client
 import secret_store
 import mcp_manager
 import browser_control
+import mcp_serve
 import process_manager
 import scheduler as scheduler_module
 import webhooks
@@ -100,6 +101,7 @@ from routers.activity import router as activity_router
 from routers.agent_runs import router as agent_runs_router
 from routers.vault import router as vault_router
 from routers.browser import router as browser_router
+from routers.mcp_serve import router as mcp_serve_router
 from routers.external_agents import router as external_agents_router
 from routers.tasks import router as tasks_router
 from routers.tts import router as tts_router
@@ -267,6 +269,10 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         await app.state.remote_listener.apply()
         start_supervisor_worker()
         await app.state.telegram_service.apply()
+        try:
+            await app.state.mcp_serve.apply()  # server MCP read-only (15.8-a): menyala hanya bila diaktifkan dan punya token
+        except Exception:  # noqa: BLE001 - tidak boleh menghalangi start
+            logger.warning("server mcp-serve tidak dimulai")
         loop = asyncio.get_running_loop()
 
         def _secret_changed(name: str) -> None:  # token bot diisi/dihapus lewat GUI: nyalakan/matikan Telegram tanpa restart
@@ -312,6 +318,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         await run_manager.shutdown()
         if mcp_connect is not None:
             await asyncio.gather(mcp_connect, return_exceptions=True)
+        await app.state.mcp_serve.stop()
         await asyncio.to_thread(process_manager.stop_all)
         await asyncio.to_thread(browser_control.stop)
         await asyncio.to_thread(mcp_manager.manager.shutdown)
@@ -352,6 +359,7 @@ app.include_router(activity_router)
 app.include_router(agent_runs_router)
 app.include_router(vault_router)
 app.include_router(browser_router)
+app.include_router(mcp_serve_router)
 app.include_router(external_agents_router)
 app.include_router(admin_router)
 app.include_router(schedule_router)
@@ -384,6 +392,7 @@ app.include_router(telegram_router)
 # Listener remote (Fase 10): menyala/mati mengikuti pengaturan; bind hanya 127.0.0.1 (lihat remote_access.py).
 app.state.remote_listener = RemoteListener(app)
 app.state.telegram_service = TelegramService()
+app.state.mcp_serve = mcp_serve.McpServeListener()
 
 
 # ============================================================
