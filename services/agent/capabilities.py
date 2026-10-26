@@ -16,6 +16,7 @@ import mcp_manager
 import subagents
 import skills_store
 import tools_coding_agent
+import tools_vault
 import tools_local
 import tools_memory
 import tools_schedule
@@ -41,6 +42,7 @@ class Capabilities:
     schedule: bool = False  # tool kelola jadwal (15.5-c)
     send: bool = False  # tool send_message ke rute percakapan (15.6-c)
     coding_agent: bool = False  # tool coding_agent: hanya bila sakelar External agents menyala (15.12-d)
+    vault: bool = False  # vault_list/vault_fill: browser Works menyala dan brankas berisi entri (15.7-b)
     skills_block: str = ""
     memory_block: str = ""  # memori relevan yang disisipkan otomatis (Fase 6 sisa)
     personal_block: str = ""  # About me + Persona (15.4-e)
@@ -63,6 +65,8 @@ class Capabilities:
             extra.append(tools_send.SEND_TOOL)
         if self.coding_agent:
             extra.append(tools_coding_agent.CODING_AGENT_TOOL)
+        if self.vault:
+            extra.append(tools_vault.VAULT_TOOL)
         if self.local_tools:
             extra.append(tools_local.LOCAL_TOOL)
         if self.mcp_tool is not None:
@@ -88,6 +92,7 @@ def gather(message: str = "", enabled: bool = True) -> Capabilities:
         schedule=True,
         send=True,
         coding_agent=tools_coding_agent.available(),
+        vault=tools_vault.available(),
         skills_block=skills_store.prompt_block(message, embedder=_skill_embedder) if skill_tools else "",
         memory_block=agent_memory.recall_block(message) if message else "",
         personal_block=personal.prompt_block(),
