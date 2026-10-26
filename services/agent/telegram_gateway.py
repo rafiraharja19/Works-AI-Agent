@@ -426,6 +426,7 @@ class TelegramGateway:
         actions: Optional[dict[str, Any]] = None
         done: dict[str, Any] = {}
         documents: list[str] = []
+        failure = ""
         try:
             buffer = ""
             async for chunk in self.layer.subscribe(run.id):
@@ -444,10 +445,14 @@ class TelegramGateway:
                                 actions = item
                             elif isinstance(item, dict) and isinstance(item.get("content"), str) and item["content"].strip():
                                 documents.append(f"{str(item.get('title') or '').strip()}\n\n{item['content'].strip()}".strip())
+                    elif kind in ("error", "response_error"):
+                        failure = str(payload.get("message") or "").strip()
                     elif kind in ("done", "response_done"):
                         done = payload
         finally:
             self.active.pop(chat_id, None)
+        if not text.strip() and not documents and failure:  # galat (mis. gambar gagal, model tak merespons): tampilkan alasannya, bukan jawaban kosong
+            text = failure
         if not text.strip() and documents:  # jawaban hanya berupa artefak: Telegram tidak menampilkannya, kirim isinya sebagai teks
             text = "\n\n".join(documents)
         if question is not None:

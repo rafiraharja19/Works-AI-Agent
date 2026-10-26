@@ -22,7 +22,7 @@ Backend menerima `flowchart TD\n A -->` karena validator memeriksa prefix/strukt
 ```python
 client = build_client()  # timeout HTTP diatur oleh factory
 FALLBACK_MODELS = ["gemini-3.5-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite"]  # 3 model, bukan 2
-MAX_TOOL_ITERATIONS = 4
+MAX_TOOL_ITERATIONS = 8
 ```
 
 ## Timeout HTTP (Phase 244)
@@ -104,7 +104,7 @@ flowchart LR
 
 ```python
 def generate_agentic_stream(contents, model, tool_dispatcher, system_instruction=None, tools=None, file_refs=None, temperature=0.7):
-    for _ in range(MAX_TOOL_ITERATIONS):  # loop maks 4x kalau model terus manggil tool
+    for _ in range(MAX_TOOL_ITERATIONS):  # loop maks 8x kalau model terus manggil tool
         stream = client.models.generate_content_stream(model=model, contents=sdk_contents, config=GenerateContentConfig(system_instruction=..., tools=tools))
         # yield tiap potongan teks
         # kumpulkan function_call dari tiap chunk
