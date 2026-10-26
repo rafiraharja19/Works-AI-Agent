@@ -425,6 +425,7 @@ class TelegramGateway:
         text, question, status = "", None, None
         actions: Optional[dict[str, Any]] = None
         done: dict[str, Any] = {}
+        documents: list[str] = []
         try:
             buffer = ""
             async for chunk in self.layer.subscribe(run.id):
@@ -441,10 +442,14 @@ class TelegramGateway:
                         for item in payload.get("artifacts") or []:
                             if isinstance(item, dict) and item.get("type") == "action" and item.get("operations"):
                                 actions = item
+                            elif isinstance(item, dict) and isinstance(item.get("content"), str) and item["content"].strip():
+                                documents.append(f"{str(item.get('title') or '').strip()}\n\n{item['content'].strip()}".strip())
                     elif kind in ("done", "response_done"):
                         done = payload
         finally:
             self.active.pop(chat_id, None)
+        if not text.strip() and documents:  # jawaban hanya berupa artefak: Telegram tidak menampilkannya, kirim isinya sebagai teks
+            text = "\n\n".join(documents)
         if question is not None:
             await self._send_question(chat_id, question, preface=text)
         elif status is not None and status.get("status") in ("cancelled", "interrupted", "budget_exceeded", "failed"):
@@ -495,7 +500,7 @@ class TelegramGateway:
             mode = (await asyncio.to_thread(remote.get_settings))["telegram_voice_replies"]
             if mode == "off" or (mode == "voice_notes" and not from_voice):
                 return
-            speech = speakable(answer)
+            speech = speakable(answer.split(chr(10), 1)[1] if from_voice and answer.startswith("🎤") and chr(10) in answer else answer)  # transkrip 🎤 tidak dibacakan kembali
             if len(speech.replace("(code omitted)", "").strip()) < VOICE_MIN_CHARS or len(speech) > VOICE_MAX_CHARS:  # jawaban yang hanya kode tidak dibacakan
                 return
             import gemini_client

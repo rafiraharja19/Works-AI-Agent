@@ -126,6 +126,20 @@ class ReplyTests(VoiceCase):
         self.assertNotIn("**", spoken)
         self.assertIn("Selesai dibaca", spoken)
 
+    def test_the_voice_transcript_line_is_not_read_back(self):  # C11-05
+        self.mode("always")
+        self.set_answer(chr(0x1F3A4) + " Kapan rapat?" + chr(10) + chr(10) + "Rapat dimulai pukul sembilan pagi.")
+        self.send(self.voice_update())
+        spoken = self.speech_mock.call_args.args[0]
+        self.assertNotIn("Kapan rapat", spoken)
+        self.assertIn("pukul sembilan", spoken)
+
+    def test_answer_that_is_only_code_stays_silent_even_after_a_voice_transcript(self):  # C11-05
+        self.mode("always")
+        self.set_answer(chr(0x1F3A4) + " Tulis fibonacci." + chr(10) + chr(10) + "```py" + chr(10) + "print(1)" + chr(10) + "```")
+        self.send(self.voice_update())
+        self.assertEqual((self.client.uploads, self.speech_mock.call_count), ([], 0))
+
     def test_long_short_and_empty_answers_are_not_spoken(self):  # C11-05
         self.mode("always")
         for text in ("x" * (tg.VOICE_MAX_CHARS + 1), "ok", "```py\nprint(1)\n```", ""):
