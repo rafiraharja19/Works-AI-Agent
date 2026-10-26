@@ -505,3 +505,14 @@ export const vaultApi = {
   put: (name: string, domain: string, value: string) => apiJson<VaultEntry>(`/api/vault/${enc(name)}`, { method: "PUT", json: { domain, value } }),
   remove: (name: string) => apiJson<{ removed: boolean }>(`/api/vault/${enc(name)}`, { method: "DELETE" }),
 };
+
+// --- server MCP read-only (15.8-a) -----------------------------------------------------------------------------------------
+
+export type McpServeStatus = { enabled: boolean; token_set: boolean; running: boolean; port: number; url: string; error: string | null };
+
+export const mcpServeApi = {
+  get: () => apiJson<McpServeStatus>("/api/mcp-serve"),
+  setEnabled: (enabled: boolean) => apiJson<McpServeStatus>("/api/mcp-serve", { method: "PUT", json: { enabled } }),
+  createToken: () => apiJson<McpServeStatus & { token: string }>("/api/mcp-serve/token", { method: "POST" }),
+  deleteToken: () => apiJson<McpServeStatus>("/api/mcp-serve/token", { method: "DELETE" }),
+};
