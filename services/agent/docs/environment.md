@@ -31,7 +31,9 @@ tercatat di sini. Menambah/mengubah variabel → perbarui tabel ini (dan [deploy
 | `RENDER` | diset Render | Penanda lingkungan produksi (memengaruhi default CORS) |
 | `APP_ENV` | kosong | `production` memaksa perilaku produksi di luar Render |
 | `AGENT_TASK_MAX_SECONDS` | `900` | Anggaran waktu dinding satu tugas agent (Run Manager); lewat batas = status `budget_exceeded` |
-| `AGENT_MAX_TOOL_STEPS` | `4` | Anggaran langkah tool per giliran (1-50); habis = jawaban akhir dipaksa tanpa tool |
+| `AGENT_MAX_TOOL_STEPS` | `8` | Anggaran langkah tool per giliran (1-50); habis = jawaban akhir dipaksa tanpa tool |
+| `WORKS_BROWSER_PORT` | (acak tiap browser dijalankan) | Port CDP tetap (hanya 127.0.0.1) untuk browser Works; tanpa ini port acak dipilih saat start supaya proses lokal lain tidak bisa menebaknya (15.7-a) |
+| `WORKS_BROWSER_PATH` | (otomatis) | Jalur `msedge.exe`/`chrome.exe` bila bukan lokasi standar (15.7-a) |
 | `AGENT_RUN_KEEP_SECONDS` | `600` | Berapa lama tugas selesai tetap dapat diikuti dari memori (sesudahnya dari log di SQLite) |
 | `AGENT_TASK_RETENTION_DAYS` | `7` | Log tugas (`agent_tasks`/`agent_events`) yang lebih tua dibuang saat backend mulai |
 | `WORKS_EXEC_BACKEND` | `host` | Backend eksekusi shell: `host` atau `docker` (`executor.get_executor`) |

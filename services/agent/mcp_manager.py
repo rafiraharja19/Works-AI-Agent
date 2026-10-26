@@ -18,10 +18,12 @@ import threading
 from dataclasses import dataclass, field
 from typing import Any, Optional
 
+import browser_control
 import executor
 import mcp_pin
 import secret_patterns
 import untrusted
+import vault
 from secret_redaction import redact_values
 from providers.tools import FunctionDeclaration, Tool
 from store import mcp as mcp_store
@@ -78,7 +80,7 @@ def _redaction_values(server: dict[str, Any]) -> list[str]:
         values = [value for name, value in _stdio_env(server)[0].items() if _SECRETISH_NAME.search(name) or str(refs.get(name, "")).startswith("secret:")]
     for name in secret_store.KNOWN_SECRETS:
         values.append(secret_store.resolve_env(name.upper()))  # GUI lebih dulu, lalu .env/lingkungan; tidak pernah melempar
-    return secret_patterns.secret_values_in(values)
+    return secret_patterns.secret_values_in(values) + secret_patterns.secret_values_in(vault.secret_values(), minimum=4)  # nilai brankas tidak boleh kembali dari server mana pun
 
 
 def _redact_result(result: dict[str, Any], values: list[str]) -> dict[str, Any]:
@@ -248,7 +250,10 @@ class McpManager:
                 return Client(_OAuthTransport(server["url"], provider))
             return Client(server["url"])
         extra, _ = _stdio_env(server)
-        params = StdioServerParameters(command=server["command"], args=list(server.get("args") or []), env=executor.minimal_env(extra), cwd=server.get("cwd") or None)
+        args = list(server.get("args") or [])
+        if server.get("id") == browser_control.SERVER_ID:  # browser Works berjalan: menempel lewat CDP (tidak mengubah argumen yang di-pin)
+            args = browser_control.extra_args(args)
+        params = StdioServerParameters(command=server["command"], args=args, env=executor.minimal_env(extra), cwd=server.get("cwd") or None)
         return Client(params)
 
     async def _serve(self, connection: _Connection) -> None:
@@ -440,6 +445,21 @@ class McpManager:
 manager = McpManager()
 
 
+def call_browser(tool: str, arguments: dict[str, Any], *, approved: bool = False) -> dict[str, Any]:
+    """Panggil tool browser Works; tolak hasil yang berasal dari situs di luar daftar putih. ``approved`` = kartu persetujuan sudah dijawab Setujui."""
+    if approved and (tool in browser_control.NAVIGATE_TOOLS or (tool == "browser_tabs" and arguments.get("url"))):
+        browser_control.approve_for_session(str(arguments.get("url") or ""))
+    result = manager.call(browser_control.SERVER_ID, tool, arguments)
+    if "error" in result:
+        return result
+    return browser_control.after(
+        tool,
+        result,
+        navigate_back=lambda: manager.call(browser_control.SERVER_ID, "browser_navigate", {"url": browser_control.BLANK}),
+        probe=lambda: browser_control.parse_current_tab_url(manager.call(browser_control.SERVER_ID, "browser_tabs", {"action": "list"})),
+    )
+
+
 def dispatch_mcp_tool_call(declared_name: str, args: dict[str, Any]) -> tuple[dict[str, Any], None]:
     """Dispatcher loop agent untuk tool MCP: hanya-baca tepercaya langsung jalan, selainnya minta persetujuan."""
     import tools_local
@@ -448,6 +468,20 @@ def dispatch_mcp_tool_call(declared_name: str, args: dict[str, Any]) -> tuple[di
     if info is None:
         return {"error": "unknown_tool", "message": f"Tool MCP tidak dikenal: {declared_name}"}, None
     arguments = args if isinstance(args, dict) else {}
+    if info["server"] == browser_control.SERVER_ID:  # browser Works: izin per situs dan tool berbahaya (15.7-a)
+        decision = browser_control.plan(info["tool"], arguments)
+        if decision.kind == "deny":
+            tools_local.audit_event("mcp_call", "blocked", f"{info['server']}:{info['tool']}", {"reason": decision.code})
+            return {"error": decision.code, "message": decision.message}, None
+        if decision.kind == "auto":
+            tools_local.audit_event("mcp_call", "allowed", f"{info['server']}:{info['tool']}", {"transport": info["transport"], "site": decision.host})
+            return untrusted.mark(call_browser(info["tool"], arguments), f"mcp:{info['server']}"), None
+        return tools_local.request_approval(
+            "mcp_call",
+            {"server": info["server"], "tool": info["tool"], "arguments": arguments},
+            decision.summary,
+            decision.message + chr(10) + str(arguments)[: tools_local.PREVIEW_CHARS],
+        ), None
     if info["auto"]:
         tools_local.audit_event("mcp_call", "allowed", f"{info['server']}:{info['tool']}", {"transport": info["transport"]})
         result = manager.call(info["server"], info["tool"], arguments)

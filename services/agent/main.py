@@ -41,6 +41,7 @@ from storage_utils import purge_incognito_images
 import gemini_client
 import secret_store
 import mcp_manager
+import browser_control
 import process_manager
 import scheduler as scheduler_module
 import webhooks
@@ -97,6 +98,8 @@ from routers.search_memory import router as search_memory_router
 from routers.skills import router as skills_router
 from routers.activity import router as activity_router
 from routers.agent_runs import router as agent_runs_router
+from routers.vault import router as vault_router
+from routers.browser import router as browser_router
 from routers.external_agents import router as external_agents_router
 from routers.tasks import router as tasks_router
 from routers.tts import router as tts_router
@@ -186,6 +189,16 @@ async def _retention_loop() -> None:
         await asyncio.to_thread(retention_store.run_all, prune_tool_versions)
 
 
+def _start_browser_then_connect_mcp() -> None:
+    """Browser Works menyala lagi setelah restart bila pemilik menyalakannya (15.7-a); lalu server MCP disambung. Tidak pernah melempar."""
+    try:
+        if browser_control.get_settings()["enabled"] and not (browser_control.start() and browser_control.wait_ready()):
+            browser_control.update_settings(enabled=False)  # browser tidak bisa dijalankan: tetap mati dan tidak menggantung
+    except Exception:  # noqa: BLE001
+        pass
+    mcp_manager.manager.connect_approved()
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     """Kelola executor I/O dan penyapu aktif; tunggu pembatalan semuanya saat shutdown."""
@@ -245,7 +258,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         proactive_task = asyncio.create_task(_proactive_loop())
 
         # Server MCP yang sudah disetujui disambungkan di latar belakang (maks 30 dtk per server); gagal tidak menghalangi start.
-        mcp_connect = asyncio.create_task(asyncio.to_thread(mcp_manager.manager.connect_approved))
+        mcp_connect = asyncio.create_task(asyncio.to_thread(_start_browser_then_connect_mcp))
 
         # Tugas terjadwal (Fase 5): scheduler berjalan selama aplikasi hidup; mati bila AGENT_SCHEDULER=off.
         if scheduler_module.enabled():
@@ -300,6 +313,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         if mcp_connect is not None:
             await asyncio.gather(mcp_connect, return_exceptions=True)
         await asyncio.to_thread(process_manager.stop_all)
+        await asyncio.to_thread(browser_control.stop)
         await asyncio.to_thread(mcp_manager.manager.shutdown)
         io_pool.shutdown(wait=False)
 
@@ -336,6 +350,8 @@ app.include_router(reminders_router)
 app.include_router(tasks_router)
 app.include_router(activity_router)
 app.include_router(agent_runs_router)
+app.include_router(vault_router)
+app.include_router(browser_router)
 app.include_router(external_agents_router)
 app.include_router(admin_router)
 app.include_router(schedule_router)

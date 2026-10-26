@@ -1,6 +1,6 @@
 import type { ComponentType } from "react";
 import { Link, createFileRoute } from "@tanstack/react-router";
-import { Activity, BarChart3, Bot, Database, FolderLock, KeyRound, Monitor, Palette, Puzzle, ShieldCheck, Smartphone, User, Users, type LucideIcon } from "lucide-react";
+import { Activity, BarChart3, Bot, Database, Globe, FolderLock, KeyRound, Monitor, Palette, Puzzle, ShieldCheck, Smartphone, User, Users, type LucideIcon } from "lucide-react";
 import { AppToolbar } from "@/components/app-toolbar";
 import { AppearanceSection } from "@/components/settings/appearance-section";
 import { ApprovalsSection } from "@/components/settings/approvals-section";
@@ -8,6 +8,7 @@ import { AccessSection } from "@/components/settings/access-section";
 import { DataSection } from "@/components/settings/data-section";
 import { DiagnosticsSection } from "@/components/settings/diagnostics-section";
 import { DesktopSection, desktopAvailable } from "@/components/settings/desktop-section";
+import { BrowserSection } from "@/components/settings/browser-section";
 import { ExternalAgentsSection } from "@/components/settings/external-agents-section";
 import { KeysSection } from "@/components/settings/keys-section";
 import { PluginsSection } from "@/components/settings/plugins-section";
@@ -31,7 +32,7 @@ type Pane = { id: string; label: string; icon: LucideIcon; component: ComponentT
 
 /**
  * Daftar pane Settings, urutannya mengikuti peta informasi di docs/design/apple-design.md §3.1 (General, Usage, Personal,
- * Automation, Browser & vault, dan Developer belum dibuat: pane baru menunggu isinya, lihat Fase 15).
+ * Automation, dan Developer belum dibuat (Browser & vault ada sejak 15.7): pane baru menunggu isinya, lihat Fase 15).
  * "Subagents" belum ada di peta; ditaruh di posisi Automation sampai 15.5 menggabungkannya.
  */
 const PANES = [
@@ -42,6 +43,7 @@ const PANES = [
   { id: "approvals", label: "Approvals & safety", icon: ShieldCheck, component: ApprovalsSection },
   { id: "access", label: "Access", icon: FolderLock, component: AccessSection },
   { id: "subagents", label: "Subagents", icon: Users, component: SubagentsSection },
+  { id: "browser", label: "Browser & vault", icon: Globe, component: BrowserSection },
   { id: "plugins", label: "Plugins & skills", icon: Puzzle, component: PluginsSection },
   { id: "external-agents", label: "External agents", icon: Bot, component: ExternalAgentsSection },
   { id: "remote", label: "Remote", icon: Smartphone, component: RemoteSection, desktopOnly: true },

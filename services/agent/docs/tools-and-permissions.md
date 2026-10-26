@@ -215,3 +215,28 @@ minta persetujuan), bukan di prompt, sehingga instruksi tersembunyi di file/web 
 * Satu agent sekaligus, maks 30 menit (lewat batas = dihentikan, `error_kind=timeout`), `stop` mencatat `cancelled` dan membiarkan worktree, restart mengubah run yang berjalan menjadi `interrupted`. Selesai/gagal menulis satu notifikasi (`history`+`desktop`) dengan `dedupe_key`; notifikasi proses generik dilewati untuk jenis `agent`.
 * **Penggabungan (15.12-e):** `coding_agent merge` (run `completed`, belum digabung) selalu lewat kartu **terpisah** yang menampilkan diff (kartu diff yang sama dengan `edit`), cabang tujuan, dan daftar berkas; tanpa izin sesi. Tujuan harus **cabang yang sedang di-checkout** (Works tidak pernah berpindah cabang; HEAD terlepas ditolak) dan repo utama tidak boleh punya perubahan terlacak yang belum disimpan. **Berkas sensitif atau terlindungi** (`.git/`, `.github/workflows/`, nama rahasia, jalur terlindungi Works) menolak seluruh penggabungan sebelum kartu muncul. Diff dihitung ulang saat disetujui dan harus sama (hash) dengan yang ditampilkan. Perubahan agent di-commit di cabang worktree-nya, lalu `git merge --no-ff` (tanpa hook); **konflik tidak dipaksa**: merge dibatalkan dan berkas konflik dilaporkan. Worktree dibiarkan setelah merge. `GET /api/agent-runs/{id}/diff` hanya untuk tinjauan; tidak ada endpoint merge.
 * **Pengerasan hasil audit 15.12:** kartu `start` menampilkan tugas utuh (maks 6.000 karakter); kartu `merge` tidak ditawarkan bila diff lebih besar dari kartu atau terpotong, menyebut berkas biner, dan memblokir tautan simbolik/submodul; worktree harus berbagi `--git-common-dir` dengan repo utama; `.git` repo utama (config, hooks, attributes, exclude) disidik-jari sebelum dan sesudah run (berubah → `repo_tampered`, tidak bisa digabung); git berjalan tanpa hook dan `core.fsmonitor`. Uraian lengkap dan risiko sisa: [docs/design/tinjauan-keamanan-15-12.md](../../../docs/design/tinjauan-keamanan-15-12.md).
+
+
+## Browser asli dan brankas (15.7)
+**Browser (`browser_control.py`, `routers/browser.py`).** Mati bawaan. Menyalakannya (Settings > Browser & vault) menjalankan Edge/Chrome dengan profil terpisah
+(`<data>/browser-profile`) dan port CDP acak di `127.0.0.1` (dipilih saat start; `WORKS_BROWSER_PORT` menetapkan port tetap), lalu menyambung ulang server MCP `playwright-browser` (plugin Playwright)
+dengan `--cdp-endpoint`. Argumen yang di-pin pada server tidak berubah; argumen CDP ditambahkan saat spawn.
+| Tindakan | Keputusan |
+|---|---|
+| Browser mati | Semua tool browser ditolak (`browser_disabled`) |
+| Navigasi ke situs di daftar putih (subdomain ikut) | Tanpa kartu |
+| Navigasi ke situs lain | Kartu "Open X in the Works browser"; persetujuan berlaku untuk situs itu sampai browser dimatikan |
+| Skema selain http/https (`file:`, `javascript:`, `data:`, `chrome:`) | Ditolak (`about:blank` boleh) |
+| `browser_evaluate`, `browser_run_code_unsafe`, `browser_file_upload`, `browser_drop`, `browser_handle_dialog`, `browser_network_request` (bisa membaca isi permintaan) | Selalu kartu |
+| Aksi lain (klik, ketik, snapshot, ...) | Tanpa kartu bila halaman terbuka ada di situs yang diizinkan atau kosong; selain itu kartu |
+| Hasil tool yang memuat halaman di situs tidak diizinkan (tautan, pengalihan) | Hasil diganti `site_not_allowed`, browser kembali ke `about:blank` |
+`--allowed-origins` Playwright tidak dipakai: dokumentasinya menyatakan itu bukan batas keamanan dan tidak menjangkau pengalihan.
+
+**Brankas (`vault.py`, `tools_vault.py`, `routers/vault.py`).** Entri = nama + satu domain + nilai terenkripsi dengan master key rahasia (Credential Manager);
+tabel `vault_entries` terpisah dari `secrets` sehingga tidak bisa dirujuk `secret:` oleh MCP/plugin. API tidak pernah mengembalikan nilai.
+* `vault_list` memberi nama dan domain saja. `vault_fill(name, element, target)` SELALU lewat kartu (tidak ada izin sesi, tidak ada aturan allow, tidak ada tombol sesi);
+  saat disetujui, alamat halaman terbuka dibaca ulang dari browser (`browser_tabs`) dan harus berada di domain entri (https; http hanya `localhost`/`127.0.0.1`), lalu
+  Works memanggil `browser_type` sendiri. Hasil panggilan itu dibuang; yang kembali ke model hanya `{ok, filled, site}`.
+* Nilai brankas ditambahkan ke daftar penyamaran semua hasil server MCP (`mcp_manager._redaction_values`), sehingga snapshot yang mengulang isi kolom tidak membocorkannya.
+* Tool hanya ditawarkan bila browser menyala dan brankas berisi entri; tidak di incognito dan tidak untuk subagent.
+* Penyimpangan dari rencana: tidak memakai paket `keyring`; nilai dienkripsi dengan master key `secret_store` yang sudah tersimpan di Windows Credential Manager (tanpa dependensi baru).

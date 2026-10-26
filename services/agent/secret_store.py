@@ -129,6 +129,21 @@ def _fernet() -> Fernet:
         raise SecretError("Windows key storage (Credential Manager) is not available.") from None
 
 
+def encrypt_text(value: str) -> str:
+    """Enkripsi nilai dengan master key yang sama (dipakai brankas 15.7-b)."""
+    with _lock:
+        return _fernet().encrypt(value.encode("utf-8")).decode("ascii")
+
+
+def decrypt_text(token: str) -> Optional[str]:
+    """Nilai asli, atau None bila master key berbeda/hilang."""
+    with _lock:
+        try:
+            return _fernet().decrypt(token.encode("ascii")).decode("utf-8")
+        except (InvalidToken, SecretError):
+            return None
+
+
 def _check_name(name: str) -> str:
     if not isinstance(name, str) or not NAME_RE.match(name):
         raise SecretError("A secret name must use lowercase letters, digits, or underscores (at most 64) and start with a letter.")

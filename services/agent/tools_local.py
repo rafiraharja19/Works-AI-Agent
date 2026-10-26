@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import Any, Optional
 
 import approval_policy
+import browser_control
 import permissions as permissions_module
 import tool_hooks
 import process_manager
@@ -257,7 +258,7 @@ PROCESS_MANAGE = FunctionDeclaration(
 
 LOCAL_TOOL = Tool(function_declarations=[LIST_DIR, READ_FILE, SEARCH_FILES, WRITE_FILE, EDIT, APPLY_PATCH, RUN_SHELL, PROCESS_MANAGE, READ_SHELL_OUTPUT, VIEW_IMAGE, WEB_EXTRACT, TEXT_TO_SPEECH])
 LOCAL_TOOL_NAMES = {"list_dir", "read_file", "search_files", "write_file", "edit", "apply_patch", "run_shell", "process_manage", "read_shell_output", "view_image", "web_extract", "text_to_speech"}
-TIERS = {"list_dir": TIER_READ, "read_file": TIER_READ, "search_files": TIER_READ, "write_file": TIER_WRITE, "edit": TIER_WRITE, "apply_patch": TIER_WRITE, "run_shell": TIER_EXEC, "process_manage": TIER_READ, "read_shell_output": TIER_READ, "view_image": TIER_READ, "web_extract": TIER_READ, "text_to_speech": TIER_READ, "mcp_call": TIER_EXEC, "schedule_manage": TIER_WRITE, "tool_gate": TIER_WRITE, "send_message": TIER_NETWORK, "coding_agent": TIER_EXEC}
+TIERS = {"list_dir": TIER_READ, "read_file": TIER_READ, "search_files": TIER_READ, "write_file": TIER_WRITE, "edit": TIER_WRITE, "apply_patch": TIER_WRITE, "run_shell": TIER_EXEC, "process_manage": TIER_READ, "read_shell_output": TIER_READ, "view_image": TIER_READ, "web_extract": TIER_READ, "text_to_speech": TIER_READ, "mcp_call": TIER_EXEC, "schedule_manage": TIER_WRITE, "tool_gate": TIER_WRITE, "send_message": TIER_NETWORK, "coding_agent": TIER_EXEC, "vault_fill": TIER_EXEC}
 
 
 def local_tools_available() -> bool:
@@ -687,6 +688,10 @@ def _execute_approved(tool: str, args: dict[str, Any]) -> dict[str, Any]:
             import tools_coding_agent
 
             return tools_coding_agent.apply(args)
+        if tool == "vault_fill":
+            import tools_vault
+
+            return tools_vault.apply(args)
         return _do_shell(args)
     except PermissionDenied as exc:  # jalur diperiksa ulang saat eksekusi
         audit_event(tool, "blocked", str(exc))
@@ -1218,6 +1223,11 @@ def _do_mcp(args: dict) -> dict:
 
     server, tool = str(args.get("server") or ""), str(args.get("tool") or "")
     arguments = args.get("arguments") if isinstance(args.get("arguments"), dict) else {}
-    result = manager.call(server, tool, arguments)
+    if server == browser_control.SERVER_ID:  # kartu sudah disetujui: situs itu diizinkan sampai browser dimatikan; hasil tetap diperiksa
+        from mcp_manager import call_browser
+
+        result = call_browser(tool, arguments, approved=True)
+    else:
+        result = manager.call(server, tool, arguments)
     audit_event("mcp_call", "failed" if "error" in result or result.get("is_error") else "executed", f"{server}:{tool}")
     return untrusted.mark(result, f"mcp:{server}")
