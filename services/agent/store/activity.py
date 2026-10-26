@@ -18,7 +18,7 @@ WINDOW_DAYS = 7  # = retensi terpendek (agent_tasks); baris yang masih berjalan 
 PER_SOURCE = 200
 TERMINAL = ("done", "failed", "cancelled")
 ACTIVE_RAW = ("running", "needs_approval", "waiting", "paused", "working", "judging", "continue")
-SEEN_TABLES = {"task": "agent_tasks", "job_run": "job_runs", "subagent_run": "subagent_runs", "background_run": "background_runs", "workflow_run": "workflow_runs"}
+SEEN_TABLES = {"task": "agent_tasks", "job_run": "job_runs", "subagent_run": "subagent_runs", "background_run": "background_runs", "workflow_run": "workflow_runs", "agent_run": "agent_runs"}
 
 
 def _cutoff(now: Optional[datetime]) -> str:
@@ -43,6 +43,7 @@ def _entries(cutoff: str, processes: Iterable[dict[str, Any]]) -> list[dict[str,
     entries += [run_status.from_subagent_run(row) for row in _recent("subagent_runs", cutoff, columns="id, conversation_id, profile_name, substr(instruction, 1, 400) AS instruction, status, error, created_at, finished_at, seen_at")]
     entries += [run_status.from_background_run(row) for row in _recent("background_runs", cutoff, columns="id, title, conversation_id, status, error, created_at, finished_at, seen_at")]
     entries += [run_status.from_workflow_run(row) for row in _recent("workflow_runs", cutoff, columns="id, workflow_id, name, status, conversation_id, error, created_at, updated_at, finished_at, seen_at")]
+    entries += [run_status.from_agent_run(row) for row in _recent("agent_runs", cutoff, columns="id, agent, conversation_id, title, status, summary, error, error_kind, created_at, finished_at, seen_at")]
     for row in _recent("conversation_goals", cutoff, columns="conversation_id, text, phase, reason, created_at, updated_at", date_column="updated_at", status_column="phase"):
         if row["phase"] not in ("waiting", "done"):  # waiting sudah tampil sebagai pertanyaan yang menunggu; done tidak perlu muncul
             entries.append(run_status.from_goal(row))
@@ -95,5 +96,6 @@ _MARK_SQL = {
     "job_runs": "UPDATE job_runs SET seen_at = ? WHERE id = ? AND seen_at IS NULL AND status NOT IN ('running', 'needs_approval')",
     "subagent_runs": "UPDATE subagent_runs SET seen_at = ? WHERE id = ? AND seen_at IS NULL AND status NOT IN ('running', 'needs_approval')",
     "background_runs": "UPDATE background_runs SET seen_at = ? WHERE id = ? AND seen_at IS NULL AND status NOT IN ('running', 'needs_approval')",
+    "agent_runs": "UPDATE agent_runs SET seen_at = ? WHERE id = ? AND seen_at IS NULL AND status NOT IN ('running')",
     "workflow_runs": "UPDATE workflow_runs SET seen_at = ? WHERE id = ? AND seen_at IS NULL AND status NOT IN ('running', 'waiting', 'paused')",
 }

@@ -219,7 +219,7 @@ export function scheduleFormFrom(job: Pick<ScheduleJob, "schedule_kind" | "sched
 // --- feed aktivitas terpadu (15.11) -----------------------------------------------------------------------------------
 
 export type ActivityStatus = "running" | "waiting" | "paused" | "done" | "failed" | "cancelled";
-export type ActivitySource = "task" | "job_run" | "subagent_run" | "background_run" | "workflow_run" | "goal" | "pending" | "process";
+export type ActivitySource = "task" | "job_run" | "subagent_run" | "background_run" | "workflow_run" | "agent_run" | "goal" | "pending" | "process";
 
 export type ActivityItem = {
   source: ActivitySource;

@@ -420,3 +420,62 @@ export const hooksApi = {
   rotate: (id: string) => apiJson<HookCreated>(`/api/hooks/${enc(id)}/rotate`, { method: "POST" }),
   remove: (id: string) => apiJson(`/api/hooks/${enc(id)}`, { method: "DELETE" }),
 };
+
+// --- agent coding eksternal (15.12-f) ----------------------------------------------------------------------------------------
+
+export type ExternalAgentStatus = { agent: string; installed: boolean; version: string | null; token: boolean };
+
+export type ExternalAgents = {
+  enabled: boolean;
+  agents: ExternalAgentStatus[];
+  token_secret: string;
+  limits: { max_concurrent: number; timeout_minutes: number; default_budget_usd: number; max_budget_usd: number; max_worktrees: number };
+};
+
+export type AgentRunStatus = "running" | "completed" | "failed" | "cancelled" | "interrupted";
+
+export type AgentRun = {
+  id: string;
+  agent: string;
+  status: AgentRunStatus;
+  title: string;
+  summary: string;
+  repo: string;
+  worktree_id: string;
+  branch: string;
+  base_commit: string;
+  conversation_id: string | null;
+  error: string | null;
+  error_kind: string | null;
+  exit_code: number | null;
+  cost_usd: number | null;
+  created_at: string;
+  finished_at: string | null;
+  merged_at: string | null;
+  merged_into: string | null;
+  merge_commit: string | null;
+  worktree_exists: boolean;
+};
+
+export type AgentRunDiff = {
+  run: AgentRun;
+  files: string[];
+  sensitive: string[];
+  blocked: string[];
+  stat: string;
+  patch: string;
+  truncated: boolean;
+  mergeable: boolean;
+};
+
+export const externalAgentsApi = {
+  get: () => apiJson<ExternalAgents>("/api/external-agents"),
+  setEnabled: (enabled: boolean) => apiJson<ExternalAgents>("/api/external-agents/settings", { method: "PUT", json: { enabled } }),
+};
+
+export const agentRunsApi = {
+  list: async (limit = 50) => (await apiJson<{ runs: AgentRun[] }>(`/api/agent-runs?limit=${limit}`)).runs,
+  diff: (id: string) => apiJson<AgentRunDiff>(`/api/agent-runs/${enc(id)}/diff`),
+  stop: (id: string) => apiJson<{ run_id: string; status: string }>(`/api/agent-runs/${enc(id)}/stop`, { method: "POST" }),
+  removeWorktree: (id: string) => apiJson<{ removed: boolean }>(`/api/agent-runs/${enc(id)}/worktree`, { method: "DELETE" }),
+};

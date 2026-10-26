@@ -1,6 +1,6 @@
 import type { ComponentType } from "react";
 import { Link, createFileRoute } from "@tanstack/react-router";
-import { Activity, BarChart3, Database, FolderLock, KeyRound, Monitor, Palette, Puzzle, ShieldCheck, Smartphone, User, Users, type LucideIcon } from "lucide-react";
+import { Activity, BarChart3, Bot, Database, FolderLock, KeyRound, Monitor, Palette, Puzzle, ShieldCheck, Smartphone, User, Users, type LucideIcon } from "lucide-react";
 import { AppToolbar } from "@/components/app-toolbar";
 import { AppearanceSection } from "@/components/settings/appearance-section";
 import { ApprovalsSection } from "@/components/settings/approvals-section";
@@ -8,6 +8,7 @@ import { AccessSection } from "@/components/settings/access-section";
 import { DataSection } from "@/components/settings/data-section";
 import { DiagnosticsSection } from "@/components/settings/diagnostics-section";
 import { DesktopSection, desktopAvailable } from "@/components/settings/desktop-section";
+import { ExternalAgentsSection } from "@/components/settings/external-agents-section";
 import { KeysSection } from "@/components/settings/keys-section";
 import { PluginsSection } from "@/components/settings/plugins-section";
 import { ProvidersSection } from "@/components/settings/providers-section";
@@ -42,6 +43,7 @@ const PANES = [
   { id: "access", label: "Access", icon: FolderLock, component: AccessSection },
   { id: "subagents", label: "Subagents", icon: Users, component: SubagentsSection },
   { id: "plugins", label: "Plugins & skills", icon: Puzzle, component: PluginsSection },
+  { id: "external-agents", label: "External agents", icon: Bot, component: ExternalAgentsSection },
   { id: "remote", label: "Remote", icon: Smartphone, component: RemoteSection, desktopOnly: true },
   { id: "desktop", label: "Desktop", icon: Monitor, component: DesktopSection, desktopOnly: true },
   { id: "data", label: "Data", icon: Database, component: DataSection },

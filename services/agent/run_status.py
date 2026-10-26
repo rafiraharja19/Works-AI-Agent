@@ -30,6 +30,8 @@ _BACKGROUND = {"running": ("running", None), "completed": ("done", None), "faile
 _WORKFLOW = {"running": ("running", None), "waiting": ("waiting", "approval"), "paused": ("paused", None), "completed": ("done", None), "failed": ("failed", "error"), "cancelled": ("cancelled", None)}
 _GOAL = {"working": ("running", None), "judging": ("running", None), "continue": ("running", None), "waiting": ("waiting", "question"), "paused": ("paused", None), "done": ("done", None), "stopped": ("cancelled", "limit")}
 _PROCESS = {"running": ("running", None), "stopped": ("cancelled", None)}
+_AGENT_RUN = {"running": ("running", None), "completed": ("done", None), "failed": ("failed", "error"), "cancelled": ("cancelled", None), "interrupted": ("failed", "interrupted")}
+_AGENT_ERROR_KIND = {"auth": "auth", "budget": "budget"}  # error_kind lain tetap ``error``
 
 
 def summarize(text: Any) -> str:
@@ -101,6 +103,15 @@ def from_workflow_run(row: dict[str, Any]) -> dict[str, Any]:
     status, reason = _map(_WORKFLOW, row.get("status"), row.get("error"))
     summary = "" if status in ("waiting", "paused") and row.get("error") in ("needs_approval", "backend_restarted") else summarize(row.get("error"))
     return _entry("workflow_run", row.get("id"), status, reason, f"Workflow: {row.get('name') or 'run'}", summary, row, updated=row.get("updated_at") or row.get("finished_at"))
+
+
+def from_agent_run(row: dict[str, Any]) -> dict[str, Any]:
+    """Run agent coding eksternal (``agent_runs``). Alasan gagal mengikuti ``error_kind`` (token ditolak -> ``auth``, anggaran -> ``budget``); judul tidak memuat prompt penuh."""
+    status, reason = _map(_AGENT_RUN, row.get("status"), row.get("error"))
+    if status == "failed" and reason == "error":
+        reason = _AGENT_ERROR_KIND.get(str(row.get("error_kind")), "error")
+    summary = row.get("summary") if status == "done" else (row.get("error") if reason not in ("restart", "interrupted") else "")
+    return _entry("agent_run", row.get("id"), status, reason, f"Agent: {row.get('agent') or 'agent'} · {row.get('title') or 'task'}", summarize(summary), row, updated=row.get("finished_at"))
 
 
 def from_goal(row: dict[str, Any]) -> dict[str, Any]:

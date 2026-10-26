@@ -58,6 +58,11 @@ class ActivityEndpointTests(ActivityApiCase):
         self.assertNotIn("AIza", text)
         self.assertIn('"failed"', text)
 
+    def test_agent_processes_are_left_out_because_agent_runs_have_their_own_rows(self):
+        view = {"id": "p9", "command": "claude", "cwd": ".", "status": "running", "exit_code": None, "started_at": 1700000000.0, "finished_at": None}
+        with mock.patch("process_manager.list_processes", return_value=[view]), mock.patch("process_manager.get", return_value=mock.Mock(label="claude", kind="agent")):
+            self.assertEqual(self.client.get("/api/activity").json()["items"], [])
+
     def test_read_marks_finished_rows_and_rejects_bad_input(self):
         self.task("t-done", "completed")
         self.assertEqual(self.client.get("/api/activity").json()["unread_count"], 1)
@@ -66,6 +71,7 @@ class ActivityEndpointTests(ActivityApiCase):
         self.assertEqual(self.client.get("/api/activity").json()["unread_count"], 0)
         self.assertEqual(self.client.post("/api/activity/read", json={"items": []}).status_code, 400)
         self.assertEqual(self.client.post("/api/activity/read", json={"items": [{"source": "process", "id": "x"}]}).status_code, 422)
+        self.assertEqual(self.client.post("/api/activity/read", json={"items": [{"source": "agent_run", "id": "none"}]}).json(), {"changed": 0})
         self.assertEqual(self.client.post("/api/activity/read", json={"items": [{"source": "task", "id": "x"}] * 201}).status_code, 422)
 
 

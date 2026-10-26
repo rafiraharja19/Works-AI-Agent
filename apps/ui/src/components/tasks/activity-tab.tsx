@@ -6,6 +6,7 @@ import { Badge, Card, QueryState, useAction } from "@/components/kit";
 import { ListChecks } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { activityApi, tasksApi, type ActivityItem, type ActivityStatus } from "@/lib/tasks-api";
+import { agentRunsApi } from "@/lib/settings-api";
 
 const TONE: Record<ActivityStatus, "good" | "warn" | "bad" | "neutral"> = {
   waiting: "warn",
@@ -45,6 +46,7 @@ const SOURCE_LABEL: Record<string, string> = {
   subagent_run: "Subagent",
   background_run: "Background",
   workflow_run: "Workflow",
+  agent_run: "Coding agent",
   goal: "Goal",
   pending: "Question",
   process: "Process",
@@ -57,7 +59,7 @@ const FILTERS: { id: "all" | ActivityStatus; label: string }[] = [
   { id: "failed", label: "Failed" },
 ];
 
-const READABLE = new Set(["task", "job_run", "subagent_run", "background_run", "workflow_run"]);
+const READABLE = new Set(["task", "job_run", "subagent_run", "background_run", "workflow_run", "agent_run"]);
 
 function statusLabel(status: string): string {
   return STATUS_LABEL[status as ActivityStatus] ?? status.replace(/_/g, " ");
@@ -88,8 +90,8 @@ function ActivityRow({ item }: { item: ActivityItem }) {
           Open conversation
         </Link>
       ) : null}
-      {item.source === "task" && item.status === "running" ? (
-        <Button size="sm" variant="secondary" disabled={busy} onClick={async () => (await run(() => tasksApi.stop(item.id), "Stopping…")) && (await queryClient.invalidateQueries({ queryKey: ["activity"] }))}>
+      {(item.source === "task" || item.source === "agent_run") && item.status === "running" ? (
+        <Button size="sm" variant="secondary" disabled={busy} onClick={async () => (await run(() => (item.source === "agent_run" ? agentRunsApi.stop(item.id) : tasksApi.stop(item.id)), "Stopping…")) && (await queryClient.invalidateQueries({ queryKey: ["activity"] }))}>
           Stop
         </Button>
       ) : null}

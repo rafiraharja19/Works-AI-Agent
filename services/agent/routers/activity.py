@@ -12,7 +12,7 @@ from store import activity
 
 router = APIRouter()
 
-Source = Literal["task", "job_run", "subagent_run", "background_run", "workflow_run"]
+Source = Literal["task", "job_run", "subagent_run", "background_run", "workflow_run", "agent_run"]
 
 
 class ActivityRef(BaseModel):
@@ -29,6 +29,8 @@ def _processes() -> list[dict[str, Any]]:
     found = []
     for view in process_manager.list_processes():
         info = process_manager.get(view["id"])
+        if getattr(info, "kind", "") == "agent":  # run agent tampil lewat barisnya sendiri (agent_runs)
+            continue
         found.append({**view, "command": "", "label": getattr(info, "label", None)})
     return found
 

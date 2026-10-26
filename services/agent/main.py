@@ -50,6 +50,7 @@ from run_manager import manager as run_manager, task_retention_days
 from store import db as store_db
 from store import subagents as subagent_store
 from store.migrate import SchemaTooNew
+from store import agent_runs as agent_run_store
 from store import tasks as task_store
 from store import retention as retention_store
 from store.maintenance import sweep_orphan_blobs
@@ -95,6 +96,8 @@ from routers.secrets import router as secrets_router
 from routers.search_memory import router as search_memory_router
 from routers.skills import router as skills_router
 from routers.activity import router as activity_router
+from routers.agent_runs import router as agent_runs_router
+from routers.external_agents import router as external_agents_router
 from routers.tasks import router as tasks_router
 from routers.tts import router as tts_router
 from upload_limits import BodySizeLimitMiddleware, UploadSizeLimitMiddleware
@@ -227,6 +230,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         await asyncio.to_thread(task_store.mark_interrupted)
         await asyncio.to_thread(subagent_store.mark_interrupted_runs)
         await asyncio.to_thread(background.mark_interrupted)  # 15.5-f
+        await asyncio.to_thread(agent_run_store.mark_interrupted)  # 15.12-c
         await asyncio.to_thread(process_manager.reap_orphans)  # 15.13-d: sisa proses latar dari backend yang mati mendadak
         await asyncio.to_thread(workflows.recover)  # 15.5-g: run yang terputus menjadi paused, bisa dilanjutkan
         # Kunci Gemini yang diisi lewat GUI baru terbaca setelah database siap: bangun ulang klien sekali saat start.
@@ -331,6 +335,8 @@ app.include_router(files_router)
 app.include_router(reminders_router)
 app.include_router(tasks_router)
 app.include_router(activity_router)
+app.include_router(agent_runs_router)
+app.include_router(external_agents_router)
 app.include_router(admin_router)
 app.include_router(schedule_router)
 app.include_router(subagents_router)
