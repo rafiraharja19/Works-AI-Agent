@@ -623,7 +623,7 @@ def approval_question(approval: dict[str, Any]) -> dict[str, Any]:
         {"label": SESSION_LABEL, "description": "Izinkan tindakan serupa di percakapan ini sampai aplikasi ditutup."},
         {"label": DENY_LABEL, "description": "Jangan lakukan."},
     ]
-    if approval.get("tool") in approval_policy.NO_SESSION_TOOLS:  # tidak ada "izinkan sesi ini" untuk tindakan yang selalu ditanyakan
+    if approval.get("tool") in approval_policy.HIDE_SESSION_OPTION:  # tidak ada "izinkan sesi ini" untuk agent coding (selalu ditanyakan)
         options = [option for option in options if option["label"] != SESSION_LABEL]
     item: dict[str, Any] = {
         "question": text,
@@ -718,7 +718,7 @@ def _run_gated(args: dict[str, Any]) -> dict[str, Any]:
 def run_approval(approval: dict[str, Any], approved: bool, *, remember_for_session: bool = False) -> dict[str, Any]:
     """Hasil tool untuk model setelah pengguna menjawab. Tidak pernah melempar. ``remember_for_session`` = pilihan 'Setujui sesi ini'."""
     tool, args = approval.get("tool"), approval.get("args") or {}
-    if tool not in ("write_file", "edit", "apply_patch", "run_shell", "mcp_call", "schedule_manage", "tool_gate", "send_message", "coding_agent"):
+    if tool not in approval_policy.APPROVAL_TOOLS:
         return _error("invalid_approval", "Persetujuan tidak valid.")
     if not approved:
         audit_event(tool, "denied", "ditolak pengguna", None, actor="user")

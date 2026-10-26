@@ -140,6 +140,17 @@ class ApprovalContractTests(CodingAgentCase):
             self.assertIn(needle, text)
         self.assertNotIn(TOKEN, json.dumps(question))
 
+    def test_only_the_coding_agent_card_hides_the_session_option_older_cards_keep_it(self):
+        """Temuan uji live C3-04: kartu jadwal/pesan/hook tetap menawarkan 'Setujui sesi ini' (tanpa efek); menyembunyikannya membuat jawaban itu ditolak (400)."""
+        for tool in ("schedule_manage", "send_message", "tool_gate", "run_shell", "write_file", "mcp_call"):
+            with self.subTest(tool=tool):
+                labels = [option["label"] for option in tools_local.approval_question({"tool": tool, "summary": "x", "preview": ""})["questions"][0]["options"]]
+                self.assertEqual(labels, [tools_local.APPROVE_LABEL, tools_local.SESSION_LABEL, tools_local.DENY_LABEL])
+        labels = [option["label"] for option in tools_local.approval_question({"tool": "coding_agent", "summary": "x", "preview": ""})["questions"][0]["options"]]
+        self.assertEqual(labels, [tools_local.APPROVE_LABEL, tools_local.DENY_LABEL])
+        for tool in ("schedule_manage", "send_message", "tool_gate", "coding_agent"):  # tetap tidak pernah diingat
+            self.assertIn(tool, approval_policy.NO_SESSION_TOOLS)
+
     def test_the_card_names_repo_files_that_shape_the_agent(self):
         (self.repo / "CLAUDE.md").write_text("rules", encoding="utf-8")
         text = self.call(action="start", folder=str(self.repo), task="x")["__approval__"]["question"]["questions"][0]["question"]

@@ -9,6 +9,7 @@
 
 from __future__ import annotations
 
+import logging
 import os
 from pathlib import Path
 from typing import Any, Callable, Optional
@@ -21,6 +22,8 @@ import permissions
 import skill_format
 import web_extract
 from secret_redaction import redact_secrets
+
+logger = logging.getLogger(__name__)
 
 MAX_FILES = 30
 MAX_FILE_BYTES = 100_000
@@ -123,7 +126,8 @@ def learn(source: str, *, generate: Optional[Callable[..., Any]] = None) -> dict
             temperature=0.1,
             response_schema=LearnResult,
         )
-    except Exception:  # noqa: BLE001
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("learn: panggilan model gagal: %s", type(exc).__name__)  # temuan uji live 1.4.0: sebelumnya galat ditelan tanpa jejak
         raise learning.LearningError(502, "model_failed", "The model could not read that source. Try again later.") from None
     parsed = getattr(result, "parsed", None)
     skill = (parsed if isinstance(parsed, LearnResult) else LearnResult.model_validate(parsed or {})).skill

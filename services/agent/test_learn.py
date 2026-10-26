@@ -66,6 +66,16 @@ class FolderTests(LearnCase):
         result = learning.approve(proposal["id"])
         self.assertIn("request_id", result["result"])
 
+    def test_a_failing_model_call_is_reported_as_502_and_leaves_a_log_line_without_details(self):  # C1-07 (temuan uji live 1.4.0)
+        self.write("README.md", "Langkah: bangun, uji, rilis.")
+        self.answer = RuntimeError("quota key=AIzaSyA1234567890123456789012345678901")
+        with self.assertLogs("learn", level="WARNING") as logged, self.assertRaises(learning.LearningError) as raised:
+            self.learn()
+        self.assertEqual((raised.exception.status, raised.exception.code), (502, "model_failed"))
+        text = " ".join(logged.output)
+        self.assertIn("RuntimeError", text)
+        self.assertNotIn("AIza", text)  # hanya jenis galat, tanpa isi pesan
+
     def test_a_folder_outside_the_allowed_ones_is_refused(self):  # C1-07
         other = tempfile.mkdtemp(prefix="works-learn-other-")
         self.addCleanup(lambda: __import__("shutil").rmtree(other, ignore_errors=True))
