@@ -192,7 +192,7 @@ def scan(agent: str, path: Optional[str] = None) -> dict[str, Any]:
             warnings.append(f"{layout['memory']}: only the first {MAX_MEMORY_ENTRIES} entries were read")
     skills: dict[str, Any] = {"queued": [], "skipped": [], "truncated": False}
     skills_dir = root / layout["skills"]
-    if skills_dir.is_dir() and not skills_dir.is_symlink():
+    if skills_dir.is_dir() and not skills_dir.is_symlink() and root.resolve() in skills_dir.resolve().parents:  # tautan/junction ke folder lain tidak diikuti
         catalog_import.check_quota()
         with tempfile.TemporaryDirectory(prefix="works-agent-import-") as scratch:
             found, bad, truncated = catalog_import.queue_skill_folders(skills_dir, Path(scratch), source="folder", url=f"import:{agent}", subdir=None, commit="")

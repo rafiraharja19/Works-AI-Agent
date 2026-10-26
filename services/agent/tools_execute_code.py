@@ -42,6 +42,7 @@ TIMEOUT_SECONDS = 120
 MEMORY = "512m"
 MAX_CODE_CHARS = 20000
 MAX_OUTPUT_CHARS = 20000
+MAX_BUFFER_CHARS = 200000  # batas memori host selama kode berjalan: baris sesudahnya dibuang (tetap dibaca agar proses tidak macet)
 MAX_RPC_CALLS = 50
 MAX_RPC_RESULT_CHARS = 200000
 RPC_TOOLS = ("list_dir", "read_file", "search_files")
@@ -216,6 +217,8 @@ def run_code(code: str, *, launch: Optional[Callable[[Path, str, str], tuple[sub
     started = time.monotonic()
     out: list[str] = []
     errors: list[str] = []
+    buffered = {"out": 0, "err": 0}
+    dropped = False
     rpc_calls = 0
     timed_out = False
     try:
@@ -264,7 +267,11 @@ def run_code(code: str, *, launch: Optional[Callable[[Path, str, str], tuple[sub
                 continue
             assert line is not None
             if tag == "err":
-                errors.append(line)
+                if buffered["err"] < MAX_BUFFER_CHARS:
+                    errors.append(line)
+                    buffered["err"] += len(line)
+                else:
+                    dropped = True
             elif line.startswith(MARK):
                 rpc_calls += 1
                 try:
@@ -278,8 +285,11 @@ def run_code(code: str, *, launch: Optional[Callable[[Path, str, str], tuple[sub
                     process.stdin.flush()
                 except (OSError, ValueError):
                     pass
-            else:
+            elif buffered["out"] < MAX_BUFFER_CHARS:
                 out.append(line)
+                buffered["out"] += len(line)
+            else:
+                dropped = True
         try:
             process.wait(timeout=5)
         except subprocess.TimeoutExpired:
@@ -299,7 +309,7 @@ def run_code(code: str, *, launch: Optional[Callable[[Path, str, str], tuple[sub
                 pass
     stdout = redact_secrets("".join(out))
     stderr = redact_secrets("".join(errors))
-    truncated = len(stdout) > MAX_OUTPUT_CHARS or len(stderr) > MAX_OUTPUT_CHARS
+    truncated = dropped or len(stdout) > MAX_OUTPUT_CHARS or len(stderr) > MAX_OUTPUT_CHARS
     return {
         "exit_code": exit_code,
         "timed_out": timed_out,

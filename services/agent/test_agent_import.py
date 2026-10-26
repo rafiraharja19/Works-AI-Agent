@@ -151,6 +151,19 @@ class SafetyTests(ImportCase):
         if linked:
             self.assertNotIn("rahasia di luar folder", json.dumps(result))
 
+    def test_a_skills_folder_that_is_a_link_to_elsewhere_is_not_followed(self):
+        folder = self.root / "hermes"
+        folder.mkdir()
+        elsewhere = self.root / "elsewhere" / "skills" / "x"
+        elsewhere.mkdir(parents=True)
+        (elsewhere / "SKILL.md").write_text("---\nname: x\ndescription: Outside the folder.\n---\n\n# X\n", encoding="utf-8")
+        try:
+            os.symlink(self.root / "elsewhere" / "skills", folder / "skills", target_is_directory=True)
+        except OSError:
+            self.skipTest("symlinks are not allowed for this account")
+        result = agent_import.scan("hermes", str(folder))
+        self.assertEqual(result["skills"]["queued"], [])
+
     def test_a_persona_longer_than_the_limit_is_skipped_not_truncated(self):
         folder = self.root / "openclaw"
         folder.mkdir()

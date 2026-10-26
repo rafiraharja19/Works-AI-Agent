@@ -195,6 +195,12 @@ class RunTests(ExecCase):
         small = self.run_code(f"print('{SECRET}')")
         self.assertNotIn(SECRET, small["stdout"])
 
+    def test_a_flood_of_output_cannot_exhaust_host_memory(self):
+        result = self.run_code("import sys\nfor _ in range(40):\n    sys.stdout.write('x' * 50000 + chr(10))\n")
+        self.assertTrue(result["truncated"])
+        self.assertLessEqual(len(result["stdout"]), tec.MAX_OUTPUT_CHARS)
+        self.assertEqual(result["exit_code"], 0)
+
     def test_rpc_calls_are_audited_by_name_without_contents(self):
         self.run_code(f"works.call('read_file', {{'path': r'{self.work / 'catatan.txt'}'}})")
         dump = self.audit_text()
