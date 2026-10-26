@@ -789,8 +789,8 @@ Computer use, wake word + talk mode, workspace/worktree, kanban multi-agent, pan
 | 15.12 | 0, a–f ☑, g dilewati (keputusan pemilik), h audit selesai (live C13-37, C13-44, C13-45 belum) | ☑ (PR #50 merged 2026-10-26 setelah tinjauan keamanan pemilik) |
 | Rilis 1.4.0 | — | ☑ (2026-10-26; auto-update 1.3.0 → 1.4.0 dikonfirmasi pemilik; tag `v1.4.0`; uji live: lihat `docs/releases/1.4.1.md`) |
 | Rilis 1.4.1 | — | ☑ (2026-10-26; auto-update 1.4.0 → 1.4.1 dikonfirmasi pemilik; tag `v1.4.1`) |
-| Rilis 1.4.2 | — | perbaikan dari uji live Telegram Web + Claude Code sungguhan (PR #56): kartu persetujuan pulih (tombol Telegram), artefak/galat di Telegram, transkrip suara, langkah tool 8; menunggu installer, unggah R2, konfirmasi auto-update, tag `v1.4.2` |
-| 15.7 | a–b | ☐ |
+| Rilis 1.4.2 | — | ☑ (2026-10-26; feed R2 + tag `v1.4.2`; auto-update 1.4.1 → 1.4.2 belum dikonfirmasi pemilik) perbaikan dari uji live Telegram Web + Claude Code sungguhan (PR #56): kartu persetujuan pulih (tombol Telegram), artefak/galat di Telegram, transkrip suara, langkah tool 8; menunggu installer, unggah R2, konfirmasi auto-update, tag `v1.4.2` |
+| 15.7 | a b ☑ (live: skrip `live_browser_vault.py` 27/27 dengan Edge + Playwright sungguhan; uji lewat chat dengan model C13-48..C13-50 belum) | ☑ (PR #59 merged 2026-10-26 setelah tinjauan keamanan pemilik) |
 | 15.8 | a–g | ☐ |
 | Rilis 1.5.0 | — | ☐ |
 | 16 | C1–C14 | ☐ |
