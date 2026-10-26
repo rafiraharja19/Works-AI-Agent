@@ -438,7 +438,7 @@ Uji brankas 15.7 **tidak** butuh akun situs nyata: dipakai halaman login lokal d
 | `/goal` | maks 30 langkah, anggaran 200.000 token | 15.5-b |
 | Proactive check | Mati; jam aktif 08.00–21.00 bila dinyalakan; hanya saat idle | 15.5-d |
 | Webhook masuk | 30 permintaan/menit per hook; token acak 32 byte per hook | 15.5-e |
-| Katalog tool malas | aktif bila tool tersedia > 40 | 15.8-b |
+| Katalog tool malas | aktif bila tool MCP tersedia > 40 (tool bawaan tidak dihitung) | 15.8-b |
 | `execute_code` | Mati; batas waktu 120 dtk, memori 512 MB, jaringan mati | 15.8-c |
 | Label biaya model | `free` = kedua harga 0; `cheap` = input ≤ $1,00 per juta token; `paid` = di atasnya; `unpriced` = harga kosong; model Gemini bawaan = `default` | 15.10-c |
 | Kompresi hasil tool | `off` \| `shadow` \| `on`; bawaan `off`; `on` ditolak sampai pemilik meninjau data bayangan; "string besar" = > 2.000 karakter | 15.10-b |

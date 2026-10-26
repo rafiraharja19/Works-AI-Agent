@@ -35,6 +35,7 @@ tercatat di sini. Menambah/mengubah variabel → perbarui tabel ini (dan [deploy
 | `WORKS_BROWSER_PORT` | (acak tiap browser dijalankan) | Port CDP tetap (hanya 127.0.0.1) untuk browser Works; tanpa ini port acak dipilih saat start supaya proses lokal lain tidak bisa menebaknya (15.7-a) |
 | `WORKS_BROWSER_PATH` | (otomatis) | Jalur `msedge.exe`/`chrome.exe` bila bukan lokasi standar (15.7-a) |
 | `WORKS_MCP_SERVE_PORT` | `8766` | Port listener server MCP read-only Works (hanya 127.0.0.1; menyala bila diaktifkan di Settings > Developer) (15.8-a) |
+| `WORKS_LAZY_TOOLS_THRESHOLD` | `40` | Bila tool MCP yang tersedia melebihi angka ini, model hanya melihat `tool_search`/`tool_describe`/`dispatch_action` (15.8-b) |
 | `AGENT_RUN_KEEP_SECONDS` | `600` | Berapa lama tugas selesai tetap dapat diikuti dari memori (sesudahnya dari log di SQLite) |
 | `AGENT_TASK_RETENTION_DAYS` | `7` | Log tugas (`agent_tasks`/`agent_events`) yang lebih tua dibuang saat backend mulai |
 | `WORKS_EXEC_BACKEND` | `host` | Backend eksekusi shell: `host` atau `docker` (`executor.get_executor`) |

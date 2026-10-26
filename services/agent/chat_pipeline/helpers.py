@@ -48,6 +48,8 @@ def _make_agentic_dispatcher(user_message: str = "", risk: str = "low", calc_ses
 
     def dispatch_with_hooks(name: str, args: dict):
         """Hooks pre/post tool (15.5-h): hanya memperketat (blok / paksa kartu) dan mencatat; mati bawaan."""
+        if name == "dispatch_action" and isinstance(args, dict) and isinstance(args.get("name"), str) and args["name"] in mcp_manager.manager.tool_names() - mcp_manager.META_TOOL_NAMES:
+            name, args = args["name"], (args.get("arguments") if isinstance(args.get("arguments"), dict) else {})  # katalog malas: hook, izin, dan kartu bekerja pada tool aslinya (15.8-b)
         verdict, reason = tool_hooks.before(name, args)
         if verdict == "block":
             return {"error": "blocked_by_hook", "message": reason}, None
