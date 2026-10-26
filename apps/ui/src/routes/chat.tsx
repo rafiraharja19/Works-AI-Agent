@@ -12,7 +12,8 @@ import { ChatExplainGutter } from "@/components/chat-explain-gutter";
 import { ChatSideChatHost } from "@/components/chat-side-chat";
 import { useOpenSideChat } from "@/hooks/use-open-side-chat";
 import { toast } from "sonner";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { pluginCommandsApi } from "@/lib/plugin-commands-api";
 import { compactConversation } from "@/lib/compact-command";
 import { learnFromSource } from "@/lib/learn-command";
 import { ChatTodoProgress } from "@/components/chat-todo-progress";
@@ -123,6 +124,7 @@ function BotPage() {
   } = useWorksChat();
   const openSideChat = useOpenSideChat(conversationId, incognito);
   const queryClient = useQueryClient();
+  const pluginCommands = useQuery({ queryKey: ["plugin-commands"], queryFn: pluginCommandsApi.list, staleTime: 60_000, retry: false }).data;
   // `/compact [fokus]` (15.3-c) dijalankan sebagai perintah, bukan dikirim sebagai pesan.
   // `/model [nama]` (15.3-d): tanpa nama menampilkan pilihan; dengan nama mengganti model percakapan ini (`auto` = otomatis).
   const runModel = async (arg?: string): Promise<void> => {
@@ -727,6 +729,7 @@ function BotPage() {
             onLearn={runLearn}
             onGoal={runGoal}
             onBackground={runBackground}
+            pluginCommands={pluginCommands}
           />
         </>
       )}

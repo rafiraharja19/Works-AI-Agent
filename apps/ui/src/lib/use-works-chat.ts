@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { useI18n } from "@/lib/i18n";
+import { pluginCommandsApi } from "@/lib/plugin-commands-api";
 import { MAX_FILES_PER_MESSAGE } from "@/lib/upload-limits";
 import {
   cancelStream,
@@ -59,9 +60,10 @@ export function useWorksChat() {
     });
   }, [t]);
 
-  const send = (raw: string) => {
+  const send = async (raw: string) => {
+    const expanded = await pluginCommandsApi.expand(raw); // 15.8-f: /plugin:perintah argumen -> prompt command plugin; selain itu apa adanya
     return sendChatMessage({
-      text: raw,
+      text: expanded ?? raw,
       userName,
       errorText: t("bot.error"),
     });

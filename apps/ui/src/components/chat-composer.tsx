@@ -66,6 +66,7 @@ export function ChatComposer({
   onLearn,
   onGoal,
   onBackground,
+  pluginCommands,
 }: {
   pending?: boolean;
   streaming?: boolean;
@@ -89,6 +90,8 @@ export function ChatComposer({
   onGoal?: (command: GoalCommand) => Promise<void>;
   /** 15.5-f: perintah `/bg <tugas>` (sesi latar); tanpa prop ini entri menu tidak muncul dan teksnya dikirim apa adanya. */
   onBackground?: (instruction?: string) => Promise<void>;
+  /** 15.8-f: slash command dari plugin terpasang; muncul di menu `/` dan diperluas jadi prompt saat dikirim. */
+  pluginCommands?: Array<{ command: string; description: string }>;
 }) {
   const { t, lang } = useI18n();
   const [input, setInput] = useState("");
@@ -193,6 +196,7 @@ export function ChatComposer({
     ...(onLearn ? [{ label: t("bot.slashLearn"), insertText: "/learn " }] : []),
     ...(onGoal ? [{ label: t("bot.slashGoal"), insertText: "/goal " }] : []),
     ...(onBackground ? [{ label: t("bot.slashBg"), insertText: "/bg " }] : []),
+    ...(pluginCommands ?? []).map((item) => ({ label: item.description ? `${item.command}: ${item.description}` : item.command, insertText: `${item.command} ` })),
   ];
   const query = input.startsWith("/") ? input.slice(1).trim().toLocaleLowerCase() : "";
   const filtered = commands.filter((command) => command.label.toLocaleLowerCase().includes(query));
