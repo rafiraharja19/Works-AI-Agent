@@ -97,6 +97,7 @@ from routers.search_memory import router as search_memory_router
 from routers.skills import router as skills_router
 from routers.activity import router as activity_router
 from routers.agent_runs import router as agent_runs_router
+from routers.vault import router as vault_router
 from routers.external_agents import router as external_agents_router
 from routers.tasks import router as tasks_router
 from routers.tts import router as tts_router
@@ -336,6 +337,7 @@ app.include_router(reminders_router)
 app.include_router(tasks_router)
 app.include_router(activity_router)
 app.include_router(agent_runs_router)
+app.include_router(vault_router)
 app.include_router(external_agents_router)
 app.include_router(admin_router)
 app.include_router(schedule_router)

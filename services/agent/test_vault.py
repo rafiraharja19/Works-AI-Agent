@@ -1,11 +1,15 @@
 """15.7-b brankas: nilai terenkripsi, terikat domain, tidak pernah keluar lewat API, daftar, atau audit."""
 
+import asyncio
 import json
 import unittest
 
+from fastapi import HTTPException
+
 import secret_store
 import vault
-from store import db
+from routers import vault as router
+from store import audit, db
 
 PASSWORD = "Sup3r-Rahasia-Banget-42"
 
@@ -81,6 +85,33 @@ class VaultCase(unittest.TestCase):
     def test_vault_names_are_not_secret_refs(self):
         vault.put("bank", "contoh.id", PASSWORD)
         self.assertIsNone(secret_store.get("bank"))
+        self.assertNotIn("bank", [row["name"] for row in secret_store.status()])
+
+
+class VaultApiTests(unittest.TestCase):
+    setUp = VaultCase.setUp
+
+    def test_put_list_delete_never_return_or_log_the_value(self):
+        entry = asyncio.run(router.put_vault("bank", router.VaultPut(domain="contoh.id", value=PASSWORD)))
+        self.assertEqual(entry["domain"], "contoh.id")
+        listing = asyncio.run(router.list_vault())
+        self.assertEqual([item["name"] for item in listing["entries"]], ["bank"])
+        everything = json.dumps([entry, listing, db.rows("SELECT * FROM audit_log")], default=str)
+        self.assertNotIn(PASSWORD, everything)
+        self.assertTrue(any(row["tool"] == "vault_set" for row in db.rows("SELECT tool FROM audit_log")))
+        self.assertEqual(asyncio.run(router.delete_vault("bank")), {"removed": True})
+        with self.assertRaises(HTTPException) as raised:
+            asyncio.run(router.delete_vault("bank"))
+        self.assertEqual(raised.exception.status_code, 404)
+
+    def test_bad_input_is_a_400_without_echoing_the_value(self):
+        with self.assertRaises(HTTPException) as raised:
+            asyncio.run(router.put_vault("Bad Name", router.VaultPut(domain="contoh.id", value=PASSWORD)))
+        self.assertEqual(raised.exception.status_code, 400)
+        self.assertNotIn(PASSWORD, json.dumps(raised.exception.detail))
+
+    def test_route_is_not_exposed_through_the_secrets_listing(self):
+        asyncio.run(router.put_vault("bank", router.VaultPut(domain="contoh.id", value=PASSWORD)))
         self.assertNotIn("bank", [row["name"] for row in secret_store.status()])
 
 
