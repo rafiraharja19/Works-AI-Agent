@@ -240,3 +240,9 @@ tabel `vault_entries` terpisah dari `secrets` sehingga tidak bisa dirujuk `secre
 * Nilai brankas ditambahkan ke daftar penyamaran semua hasil server MCP (`mcp_manager._redaction_values`), sehingga snapshot yang mengulang isi kolom tidak membocorkannya.
 * Tool hanya ditawarkan bila browser menyala dan brankas berisi entri; tidak di incognito dan tidak untuk subagent.
 * Penyimpangan dari rencana: tidak memakai paket `keyring`; nilai dienkripsi dengan master key `secret_store` yang sudah tersimpan di Windows Credential Manager (tanpa dependensi baru).
+
+## Katalog tool malas (15.8-b)
+Bila tool MCP yang tersedia melebihi 40 (`WORKS_LAZY_TOOLS_THRESHOLD`), model tidak menerima puluhan deklarasi MCP; ia melihat tiga tool: `tool_search(query)` (nama dan deskripsi singkat),
+`tool_describe(name)` (skema dan apakah butuh persetujuan), dan `dispatch_action(name, arguments)`. Hasil pencarian/deskripsi ditandai tidak tepercaya (deskripsi berasal dari server pihak ketiga).
+`dispatch_action` TIDAK punya jalur izin sendiri: dispatcher agent memetakannya ke tool aslinya sebelum hook dan izin, sehingga kartu persetujuan, hook `before`/`after`, aturan, dan penyamaran
+bekerja persis seperti panggilan langsung; nama yang tidak dikenal atau nama katalog ditolak. Subagent dan GUI tetap melihat tool satu per satu (`full_tool`).

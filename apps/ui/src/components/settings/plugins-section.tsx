@@ -10,7 +10,9 @@ import { confirmAction } from "@/lib/confirm";
 
 type McpComponent = { id: string; transport: "stdio" | "http"; command?: string; args?: string[]; url?: string; env_refs?: Record<string, string> };
 type SkillComponent = { name: string; description: string; requested_tools?: string[] };
-type Components = { skills?: SkillComponent[]; mcp_servers?: McpComponent[]; ignored?: string[]; warnings?: string[] };
+type CommandComponent = { name: string; description: string; argument_hint?: string };
+type HookComponent = { name: string; event: "pre_tool" | "post_tool"; tools: string[]; argv: string[] };
+type Components = { skills?: SkillComponent[]; mcp_servers?: McpComponent[]; commands?: CommandComponent[]; hooks?: HookComponent[]; ignored?: string[]; warnings?: string[] };
 type PluginRow = { name: string; version: string; description: string; license: string | null; origin: string | null; components: Components; kind?: "new" | "update" };
 type PluginList = { installed: PluginRow[]; proposals: PluginRow[] };
 
@@ -21,6 +23,8 @@ function commandLine(server: McpComponent): string {
 function Components({ components }: { components: Components }) {
   const skills = components.skills ?? [];
   const servers = components.mcp_servers ?? [];
+  const commands = components.commands ?? [];
+  const hooks = components.hooks ?? [];
   return (
     <div className="mt-2 space-y-3 text-sm">
       {skills.length ? (
@@ -44,6 +48,33 @@ function Components({ components }: { components: Components }) {
                 <span className="font-mono text-xs font-semibold">{server.id}</span> <Badge>{server.transport}</Badge>
                 <code className="mt-1 block break-all text-xs">{commandLine(server)}</code>
                 {server.env_refs && Object.keys(server.env_refs).length ? <p className="mt-1 text-xs text-muted-foreground">Reads from your environment: {Object.values(server.env_refs).join(", ")}</p> : null}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+      {commands.length ? (
+        <div>
+          <p className="font-medium">Slash commands ({commands.length})</p>
+          <ul className="mt-1 list-disc space-y-0.5 pl-5 text-muted-foreground">
+            {commands.map((command) => (
+              <li key={command.name}>
+                <span className="font-mono text-foreground">{`/${command.name}`}</span>
+                {command.description ? `: ${command.description}` : ""}
+              </li>
+            ))}
+          </ul>
+          <p className="mt-1 text-xs text-muted-foreground">Typing one sends its prompt as your message. Nothing runs.</p>
+        </div>
+      ) : null}
+      {hooks.length ? (
+        <div>
+          <p className="font-medium">Hooks ({hooks.length}) — added switched off; you approve each one in Approvals &amp; safety</p>
+          <ul className="mt-1 space-y-1.5">
+            {hooks.map((hook, index) => (
+              <li key={`${hook.name}-${index}`} className="rounded border border-border bg-muted/40 p-2">
+                <span className="text-xs font-semibold">{hook.event === "pre_tool" ? "Before" : "After"}</span> <span className="font-mono text-xs">{hook.tools.join(", ")}</span>
+                <code className="mt-1 block break-all text-xs">{hook.argv.join(" ")}</code>
               </li>
             ))}
           </ul>

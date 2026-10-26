@@ -258,7 +258,7 @@ PROCESS_MANAGE = FunctionDeclaration(
 
 LOCAL_TOOL = Tool(function_declarations=[LIST_DIR, READ_FILE, SEARCH_FILES, WRITE_FILE, EDIT, APPLY_PATCH, RUN_SHELL, PROCESS_MANAGE, READ_SHELL_OUTPUT, VIEW_IMAGE, WEB_EXTRACT, TEXT_TO_SPEECH])
 LOCAL_TOOL_NAMES = {"list_dir", "read_file", "search_files", "write_file", "edit", "apply_patch", "run_shell", "process_manage", "read_shell_output", "view_image", "web_extract", "text_to_speech"}
-TIERS = {"list_dir": TIER_READ, "read_file": TIER_READ, "search_files": TIER_READ, "write_file": TIER_WRITE, "edit": TIER_WRITE, "apply_patch": TIER_WRITE, "run_shell": TIER_EXEC, "process_manage": TIER_READ, "read_shell_output": TIER_READ, "view_image": TIER_READ, "web_extract": TIER_READ, "text_to_speech": TIER_READ, "mcp_call": TIER_EXEC, "schedule_manage": TIER_WRITE, "tool_gate": TIER_WRITE, "send_message": TIER_NETWORK, "coding_agent": TIER_EXEC, "vault_fill": TIER_EXEC}
+TIERS = {"list_dir": TIER_READ, "read_file": TIER_READ, "search_files": TIER_READ, "write_file": TIER_WRITE, "edit": TIER_WRITE, "apply_patch": TIER_WRITE, "run_shell": TIER_EXEC, "process_manage": TIER_READ, "read_shell_output": TIER_READ, "view_image": TIER_READ, "web_extract": TIER_READ, "text_to_speech": TIER_READ, "mcp_call": TIER_EXEC, "schedule_manage": TIER_WRITE, "tool_gate": TIER_WRITE, "send_message": TIER_NETWORK, "coding_agent": TIER_EXEC, "vault_fill": TIER_EXEC, "execute_code": TIER_EXEC}
 
 
 def local_tools_available() -> bool:
@@ -692,6 +692,10 @@ def _execute_approved(tool: str, args: dict[str, Any]) -> dict[str, Any]:
             import tools_vault
 
             return tools_vault.apply(args)
+        if tool == "execute_code":
+            import tools_execute_code
+
+            return tools_execute_code.apply(args)
         return _do_shell(args)
     except PermissionDenied as exc:  # jalur diperiksa ulang saat eksekusi
         audit_event(tool, "blocked", str(exc))

@@ -27,6 +27,11 @@ EXPECTED_OPERATIONS = [
     ["GET", "/", "root__get"],
     ["GET", "/api/activity", "list_activity_api_activity_get"],
     ["POST", "/api/activity/read", "mark_activity_read_api_activity_read_post"],
+    ["GET", "/api/agent-import", "list_items_api_agent_import_get"],
+    ["POST", "/api/agent-import/scan", "scan_api_agent_import_scan_post"],
+    ["DELETE", "/api/agent-import/{item_id}", "remove_api_agent_import__item_id__delete"],
+    ["POST", "/api/agent-import/{item_id}/approve", "approve_api_agent_import__item_id__approve_post"],
+    ["POST", "/api/agent-import/{item_id}/reject", "reject_api_agent_import__item_id__reject_post"],
     ["GET", "/api/agent-runs", "list_agent_runs_api_agent_runs_get"],
     ["GET", "/api/agent-runs/{run_id}/diff", "run_diff_api_agent_runs__run_id__diff_get"],
     ["POST", "/api/agent-runs/{run_id}/stop", "stop_run_api_agent_runs__run_id__stop_post"],
@@ -96,6 +101,8 @@ EXPECTED_OPERATIONS = [
     ["POST", "/api/curator/run", "run_curator_api_curator_run_post"],
     ["POST", "/api/curator/runs/{run_id}/restore", "restore_run_api_curator_runs__run_id__restore_post"],
     ["PUT", "/api/curator/settings", "put_curator_settings_api_curator_settings_put"],
+    ["GET", "/api/execute-code", "get_execute_code_api_execute_code_get"],
+    ["PUT", "/api/execute-code", "put_execute_code_api_execute_code_put"],
     ["POST", "/api/export/document", "export_document_api_export_document_post"],
     ["POST", "/api/export/table", "export_table_api_export_table_post"],
     ["GET", "/api/external-agents", "get_external_agents_api_external_agents_get"],
@@ -115,6 +122,10 @@ EXPECTED_OPERATIONS = [
     ["POST", "/api/learning/proposals/{proposal_id}/reject", "reject_proposal_api_learning_proposals__proposal_id__reject_post"],
     ["PUT", "/api/learning/settings", "put_learning_settings_api_learning_settings_put"],
     ["POST", "/api/maintenance/prune", "prune_now_api_maintenance_prune_post"],
+    ["GET", "/api/mcp-serve", "get_mcp_serve_api_mcp_serve_get"],
+    ["PUT", "/api/mcp-serve", "put_mcp_serve_api_mcp_serve_put"],
+    ["DELETE", "/api/mcp-serve/token", "delete_token_api_mcp_serve_token_delete"],
+    ["POST", "/api/mcp-serve/token", "create_token_api_mcp_serve_token_post"],
     ["GET", "/api/mcp/oauth/callback", "mcp_oauth_callback_api_mcp_oauth_callback_get"],
     ["GET", "/api/mcp/servers", "list_mcp_servers_api_mcp_servers_get"],
     ["POST", "/api/mcp/servers", "add_mcp_server_api_mcp_servers_post"],
@@ -155,6 +166,8 @@ EXPECTED_OPERATIONS = [
     ["PUT", "/api/personal/{key}", "put_personal_api_personal__key__put"],
     ["GET", "/api/personal/{key}/history", "get_history_api_personal__key__history_get"],
     ["POST", "/api/personal/{key}/revert", "revert_personal_api_personal__key__revert_post"],
+    ["GET", "/api/plugin-commands", "list_plugin_commands_api_plugin_commands_get"],
+    ["POST", "/api/plugin-commands/expand", "expand_plugin_command_api_plugin_commands_expand_post"],
     ["GET", "/api/plugins", "list_plugins_api_plugins_get"],
     ["POST", "/api/plugins/install", "install_plugin_api_plugins_install_post"],
     ["DELETE", "/api/plugins/{name}", "remove_plugin_api_plugins__name__delete"],
@@ -209,6 +222,10 @@ EXPECTED_OPERATIONS = [
     ["GET", "/api/skill-proposals/{name}", "get_skill_proposal_api_skill_proposals__name__get"],
     ["POST", "/api/skill-proposals/{name}/approve", "approve_skill_api_skill_proposals__name__approve_post"],
     ["POST", "/api/skill-proposals/{name}/reject", "reject_skill_api_skill_proposals__name__reject_post"],
+    ["GET", "/api/skill-sources", "list_sources_api_skill_sources_get"],
+    ["POST", "/api/skill-sources", "add_source_api_skill_sources_post"],
+    ["DELETE", "/api/skill-sources/{source_id}", "remove_source_api_skill_sources__source_id__delete"],
+    ["POST", "/api/skill-sources/{source_id}/refresh", "refresh_source_api_skill_sources__source_id__refresh_post"],
     ["GET", "/api/skills", "list_skills_api_skills_get"],
     ["POST", "/api/skills/install", "install_skill_api_skills_install_post"],
     ["DELETE", "/api/skills/{name}", "delete_skill_api_skills__name__delete"],
@@ -254,6 +271,8 @@ EXPECTED_OPERATIONS = [
     ["POST", "/api/tool-hooks/{hook_id}/approve", "approve_hook_api_tool_hooks__hook_id__approve_post"],
     ["POST", "/api/tool-hooks/{hook_id}/disable", "disable_hook_api_tool_hooks__hook_id__disable_post"],
     ["POST", "/api/tool-hooks/{hook_id}/test", "test_hook_api_tool_hooks__hook_id__test_post"],
+    ["GET", "/api/tools-catalog", "get_tools_catalog_api_tools_catalog_get"],
+    ["POST", "/api/tools-catalog/authored", "submit_tool_api_tools_catalog_authored_post"],
     ["POST", "/api/tts", "text_to_speech_api_tts_post"],
     ["GET", "/api/usage", "get_usage_api_usage_get"],
     ["GET", "/api/usage/compression", "get_compression_api_usage_compression_get"],
@@ -277,7 +296,7 @@ EXPECTED_OPERATIONS = [
 # Phase 282-FE2: pending-question GET; existing operations hash unchanged when excluded.
 # Phase 283-FE menambah discovery GET riset. Hash dibangkitkan ulang dari
 # main.app.openapi() dengan seluruh client layanan dimock pada gate offline.
-EXPECTED_CONTRACT_SHA256 = "59dc25ba4265710be16ad3926bc8227ff1f3d961dd769625c37423a039121a99"  # Fase 15.7-a: + GET/PUT /api/browser; sebelumnya: Fase 15.7-b: + GET /api/vault, PUT/DELETE /api/vault/{name}; sebelumnya: Fase 15.12-f: + POST /api/agent-runs/{id}/stop, GET /api/external-agents, PUT /api/external-agents/settings, DELETE /api/agent-runs/{id}/worktree; sebelumnya: Fase 15.12-e: + GET /api/agent-runs, GET /api/agent-runs/{id}/diff; sebelumnya: Fase 15.11-c: + GET /api/activity, POST /api/activity/read; sebelumnya: Fase 15.5-h: + /api/tool-hooks* (8 rute); sebelumnya: Fase 15.5-g: + /api/workflows* (11 rute); sebelumnya: Fase 15.5-f: + /api/background* (4 rute); sebelumnya: Fase 15.5-e: + /api/hooks* (6 rute); sebelumnya: Fase 15.5-d: + /api/proactive* (3 rute); sebelumnya: Fase 15.5-b: + GET/PUT/DELETE /api/conversations/{id}/goal; sebelumnya: Fase 15.5-a: + GET /api/conversations/{id}/todo; sebelumnya: Fase 15.4-f: + GET/PUT /api/project-instructions; sebelumnya: Fase 15.4-e: + /api/personal* (4 rute); sebelumnya: Fase 15.4-d: + POST /api/learning/learn; sebelumnya: Fase 15.4-c: + /api/curator* (7 rute), MemoryUpdate.state; sebelumnya: Fase 15.4-b: + /api/learning* (5 rute); sebelumnya: Fase 15.3-f: + GET /api/usage; sebelumnya: Fase 15.3-e: + POST /api/providers/{id}/keys/reset, ProviderBody.extra_key_refs; sebelumnya: Fase 15.3-d: + GET/PUT /api/conversations/{id}/model; sebelumnya: Fase 15.3-c: + POST /api/conversations/{id}/compact; sebelumnya: Fase 15.1-j: + GET /api/shell-output/{output_id}; sebelumnya: Fase 15.1-f: + /api/approval-policy (GET, PUT /settings), /api/approval-rules (POST, PATCH, DELETE /{id}), DELETE /api/approval-session; sebelumnya: Fase 15.1-e: + GET /api/checkpoints, + GET /api/checkpoints/{id}/diff, + POST /api/checkpoints/restore; sebelumnya: Fase 12 (D10): + PATCH /api/memories/{id}, + OAuth server MCP, deskripsi proses worker;  # Fase 9.5: + skill-requests, restore; approve/reject pindah ke supervisor router
+EXPECTED_CONTRACT_SHA256 = "4c0b488d8660cd503688bc6de80daad2e4df91f7d051ccca9e293398f2b953f1"  # Fase 15.8-g: + /api/tools-catalog (2 rute); sebelumnya: Fase 15.8-f: + /api/plugin-commands (2 rute); sebelumnya: Fase 15.8-e: + /api/agent-import (5 rute); sebelumnya: Fase 15.8-d: + /api/skill-sources (4 rute); sebelumnya: Fase 15.8-c: + GET/PUT /api/execute-code; sebelumnya: Fase 15.8-a: + GET/PUT /api/mcp-serve, POST/DELETE /api/mcp-serve/token; sebelumnya: Fase 15.7-a: + GET/PUT /api/browser; sebelumnya: Fase 15.7-b: + GET /api/vault, PUT/DELETE /api/vault/{name}; sebelumnya: Fase 15.12-f: + POST /api/agent-runs/{id}/stop, GET /api/external-agents, PUT /api/external-agents/settings, DELETE /api/agent-runs/{id}/worktree; sebelumnya: Fase 15.12-e: + GET /api/agent-runs, GET /api/agent-runs/{id}/diff; sebelumnya: Fase 15.11-c: + GET /api/activity, POST /api/activity/read; sebelumnya: Fase 15.5-h: + /api/tool-hooks* (8 rute); sebelumnya: Fase 15.5-g: + /api/workflows* (11 rute); sebelumnya: Fase 15.5-f: + /api/background* (4 rute); sebelumnya: Fase 15.5-e: + /api/hooks* (6 rute); sebelumnya: Fase 15.5-d: + /api/proactive* (3 rute); sebelumnya: Fase 15.5-b: + GET/PUT/DELETE /api/conversations/{id}/goal; sebelumnya: Fase 15.5-a: + GET /api/conversations/{id}/todo; sebelumnya: Fase 15.4-f: + GET/PUT /api/project-instructions; sebelumnya: Fase 15.4-e: + /api/personal* (4 rute); sebelumnya: Fase 15.4-d: + POST /api/learning/learn; sebelumnya: Fase 15.4-c: + /api/curator* (7 rute), MemoryUpdate.state; sebelumnya: Fase 15.4-b: + /api/learning* (5 rute); sebelumnya: Fase 15.3-f: + GET /api/usage; sebelumnya: Fase 15.3-e: + POST /api/providers/{id}/keys/reset, ProviderBody.extra_key_refs; sebelumnya: Fase 15.3-d: + GET/PUT /api/conversations/{id}/model; sebelumnya: Fase 15.3-c: + POST /api/conversations/{id}/compact; sebelumnya: Fase 15.1-j: + GET /api/shell-output/{output_id}; sebelumnya: Fase 15.1-f: + /api/approval-policy (GET, PUT /settings), /api/approval-rules (POST, PATCH, DELETE /{id}), DELETE /api/approval-session; sebelumnya: Fase 15.1-e: + GET /api/checkpoints, + GET /api/checkpoints/{id}/diff, + POST /api/checkpoints/restore; sebelumnya: Fase 12 (D10): + PATCH /api/memories/{id}, + OAuth server MCP, deskripsi proses worker;  # Fase 9.5: + skill-requests, restore; approve/reject pindah ke supervisor router
 # Urutan terdaftar = dari paling LUAR ke paling DALAM (RequestId paling luar sejak Phase 272; CORS tepat di dalamnya agar 413 tetap berheader CORS).
 EXPECTED_MIDDLEWARE = ["RequestIdMiddleware", "CORSMiddleware", "LocalAccessMiddleware", "DbNewerGuard", "BodySizeLimitMiddleware", "UploadSizeLimitMiddleware"]
 

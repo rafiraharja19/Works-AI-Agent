@@ -246,12 +246,12 @@ def _enabled_rules(kind: str, action: str) -> list[dict[str, Any]]:
 
 # Semua tool yang bisa menjeda giliran dengan kartu persetujuan (``__approval__``). SATU sumber untuk ``tools_local.run_approval`` dan ``resume_guard._valid_approval``:
 # tool yang tidak ada di sini tidak bisa dilanjutkan setelah pengguna menjawab (jawaban ditolak 400). Temuan uji live 1.4.0: jadwal, hook, pesan, dan agent coding sempat tidak ada.
-APPROVAL_TOOLS = ("write_file", "edit", "apply_patch", "run_shell", "mcp_call", "schedule_manage", "tool_gate", "send_message", "coding_agent", "vault_fill")
+APPROVAL_TOOLS = ("write_file", "edit", "apply_patch", "run_shell", "mcp_call", "schedule_manage", "tool_gate", "send_message", "coding_agent", "vault_fill", "execute_code")
 
 # Tool yang SELALU lewat kartu: tidak ada izin sesi (tidak ditawarkan di kartu, tidak diingat, tidak dipakai saat evaluasi).
-NO_SESSION_TOOLS = frozenset({"schedule_manage", "tool_gate", "send_message", "coding_agent", "vault_fill"})
+NO_SESSION_TOOLS = frozenset({"schedule_manage", "tool_gate", "send_message", "coding_agent", "vault_fill", "execute_code"})
 # Tool yang kartunya TIDAK menawarkan "Setujui sesi ini" sama sekali. Kartu jadwal, pesan, dan hook tetap menawarkannya (tanpa efek, lihat C3-04): perilaku lama tidak diubah.
-HIDE_SESSION_OPTION = frozenset({"coding_agent", "vault_fill"})
+HIDE_SESSION_OPTION = frozenset({"coding_agent", "vault_fill", "execute_code"})
 
 _session: dict[str, set[str]] = {}
 _session_lock = threading.Lock()

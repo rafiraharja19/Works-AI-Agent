@@ -18,6 +18,8 @@ from tools_memory import MEMORY_TOOL_NAMES, dispatch_memory_tool_call
 from tools_schedule import SCHEDULE_TOOL_NAMES, dispatch_schedule_tool_call
 from tools_coding_agent import CODING_AGENT_TOOL_NAMES, dispatch_coding_agent_tool_call
 from tools_send import SEND_TOOL_NAMES, dispatch_send_tool_call
+from tools_plugins import PLUGINS_TOOL_NAMES, dispatch_plugins_tool_call
+from tools_execute_code import EXECUTE_CODE_TOOL_NAMES, dispatch_execute_code_tool_call
 from tools_vault import VAULT_TOOL_NAMES, dispatch_vault_tool_call
 from tools_todo import TODO_TOOL_NAMES, dispatch_todo_tool_call
 from tools_skills import SKILL_TOOL_NAMES, dispatch_skill_tool_call
@@ -48,6 +50,8 @@ def _make_agentic_dispatcher(user_message: str = "", risk: str = "low", calc_ses
 
     def dispatch_with_hooks(name: str, args: dict):
         """Hooks pre/post tool (15.5-h): hanya memperketat (blok / paksa kartu) dan mencatat; mati bawaan."""
+        if name == "dispatch_action" and isinstance(args, dict) and isinstance(args.get("name"), str) and args["name"] in mcp_manager.manager.tool_names() - mcp_manager.META_TOOL_NAMES:
+            name, args = args["name"], (args.get("arguments") if isinstance(args.get("arguments"), dict) else {})  # katalog malas: hook, izin, dan kartu bekerja pada tool aslinya (15.8-b)
         verdict, reason = tool_hooks.before(name, args)
         if verdict == "block":
             return {"error": "blocked_by_hook", "message": reason}, None
@@ -101,6 +105,10 @@ def _dispatch_any_tool_call(name: str, args: dict):
         return dispatch_coding_agent_tool_call(name, args)
     if name in VAULT_TOOL_NAMES:
         return dispatch_vault_tool_call(name, args)
+    if name in EXECUTE_CODE_TOOL_NAMES:
+        return dispatch_execute_code_tool_call(name, args)
+    if name in PLUGINS_TOOL_NAMES:
+        return dispatch_plugins_tool_call(name, args)
     if name in LOCAL_TOOL_NAMES:
         return dispatch_local_tool_call(name, args)
     if name in mcp_manager.manager.tool_names():

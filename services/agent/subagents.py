@@ -73,7 +73,7 @@ def _declaration_index() -> dict[str, FunctionDeclaration]:
     import tools_calculator
 
     index: dict[str, FunctionDeclaration] = {}
-    for tool in (tools_web_search.WEB_SEARCH_TOOL, tools_calculator.CALCULATOR_TOOL, tools_local.LOCAL_TOOL, tools_memory.MEMORY_TOOL, tools_skills.SKILL_TOOL, mcp_manager.manager.tool()):
+    for tool in (tools_web_search.WEB_SEARCH_TOOL, tools_calculator.CALCULATOR_TOOL, tools_local.LOCAL_TOOL, tools_memory.MEMORY_TOOL, tools_skills.SKILL_TOOL, mcp_manager.manager.full_tool()):
         for declaration in (tool.function_declarations if tool else []):
             index[declaration.name] = declaration
     return index

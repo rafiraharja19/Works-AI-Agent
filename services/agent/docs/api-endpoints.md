@@ -28,6 +28,25 @@ Semua endpoint di bawah memakai `Authorization: Bearer <WORKS_API_TOKEN>` (token
 | `DELETE /api/vault/{name}` | Bearer | Hapus entri brankas | 401, 404 |
 | `GET /api/browser` | Bearer | Status browser Works (15.7-a): `enabled`, `sites` (daftar putih), `running`, `installed` (Edge/Chrome ada), `plugin_connected`, `port`, `session_sites` (izin sementara dari kartu) | 401 |
 | `PUT /api/browser` | Bearer | Nyalakan/matikan browser (`enabled`, mati bawaan) dan atur `sites` (satu situs per entri, tanpa wildcard, maks 50). Menyalakan menjalankan Edge/Chrome dengan profil terpisah dan menyambung ulang server MCP Playwright | 400, 401, 409 (`browser_not_found`, `browser_start_failed`), 422 |
+| `GET /api/mcp-serve` | Bearer | Status server MCP read-only (15.8-a): `enabled`, `token_set`, `running`, `port`, `url`, `error`; tidak pernah token | 401 |
+| `PUT /api/mcp-serve` | Bearer | Nyalakan/matikan server MCP (`enabled`; mati bawaan). Menyala hanya bila token sudah dibuat | 401, 409 (`token_required`), 422 |
+| `POST /api/mcp-serve/token` | Bearer | Buat token baru (yang lama langsung tidak berlaku); token polos hanya ada di respons ini, yang disimpan hanya hash | 401 |
+| `DELETE /api/mcp-serve/token` | Bearer | Hapus token (server berhenti) | 401 |
+| `GET /api/execute-code` | Bearer | Status tool `execute_code` (15.8-c): `enabled` (mati bawaan), `docker_ready`, citra, batas waktu/memori, tool RPC yang boleh dipanggil dari kode | 401 |
+| `PUT /api/execute-code` | Bearer | Nyalakan/matikan `execute_code` (`enabled`) | 401, 422 |
+| `GET /api/skill-sources` | Bearer | Daftar sumber skill yang dipercaya pemilik (15.8-d): `url`, `subdir`, `label`, hasil pemindaian terakhir (`last_*`) | 401 |
+| `POST /api/skill-sources` | Bearer | Tambah sumber (`url` https tanpa kredensial/query, `subdir` opsional, `label` opsional; maks 20, tanpa duplikat). Tidak memindai | 400, 401, 422 |
+| `DELETE /api/skill-sources/{source_id}` | Bearer | Hapus sumber (item katalog yang sudah masuk antrean tidak ikut terhapus) | 401, 404 |
+| `POST /api/skill-sources/{source_id}/refresh` | Bearer | Pindai sumber lewat gerbang impor repo (clone tanpa hook, validasi, analisis statis, kuota) dan antrekan skill baru/berubah; tidak ada yang terpasang tanpa persetujuan di Katalog | 401, 404, 409 (`scan_failed`) |
+| `GET /api/agent-import` | Bearer | Antrean teks impor dari agent lain (15.8-e): About me, Persona, memori (`?status=`, `?limit=`) | 401 |
+| `POST /api/agent-import/scan` | Bearer | Baca folder OpenClaw/Hermes/Claude Code (`agent`, `path` opsional) dan antrekan teks aman; skill masuk antrean katalog. Rahasia dan teks injeksi dilewati; tidak ada yang berlaku sebelum disetujui | 400, 401, 404, 422, 429 |
+| `POST /api/agent-import/{item_id}/approve` | Bearer | Terapkan item (teks pribadi ditambahkan di akhir dokumen; memori ditambah) | 401, 404, 409 (`already_decided`, `too_long`) |
+| `POST /api/agent-import/{item_id}/reject` | Bearer | Tolak item | 401, 404, 409 |
+| `DELETE /api/agent-import/{item_id}` | Bearer | Hapus item dari antrean | 401, 404 |
+| `GET /api/plugin-commands` | Bearer | Slash command dari plugin terpasang (15.8-f): `plugin`, `name`, `command` (`/plugin:perintah`), `description`, `argument_hint` | 401 |
+| `POST /api/plugin-commands/expand` | Bearer | Perluas `text` (`/plugin:perintah argumen`) menjadi prompt; `{expanded: false}` bila bukan command plugin terpasang. Tidak mengeksekusi apa pun | 401, 422 |
+| `GET /api/tools-catalog` | Bearer | Layar Tools (15.8-g): semua tool (bawaan, server MCP, buatan agent/form) dengan `source`, `tier`, `approval`, `status`, deskripsi Inggris, dan `counts` | 401 |
+| `POST /api/tools-catalog/authored` | Bearer | Ajukan tool dari form lewat jalur `create_tool` yang sama dengan agent (kuota, deteksi tool mirip, gerbang, tes kontainer, penilai); hanya masuk antrean, persetujuan di Knowledge > Tools | 400, 401, 409 (`already_exists`, `similar_exists`, `request_open`), 422, 429 |
 | `DELETE /api/agent-runs/{run_id}/worktree` | Bearer | Buang worktree dan cabang `works/agent-*` run yang tidak berjalan (catatan run tetap; idempoten; diaudit) | 401, 404, 409 (masih berjalan, atau folder/worktree tidak tersedia) |
 | `GET /api/external-agents` | Bearer | Sakelar agent coding eksternal (mati bawaan), status deteksi per agent (`installed`, `version`, `token` ada/tidak; tanpa nilai token dan tanpa jalur biner), `token_secret`, dan batas (1 bersamaan, 30 menit, anggaran, 8 worktree) | 401 |
 | `PUT /api/external-agents/settings` | Bearer | Nyalakan/matikan sakelar (`{"enabled": bool}`, diaudit); mengembalikan keadaan terbaru | 401, 422 |

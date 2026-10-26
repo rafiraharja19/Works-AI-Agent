@@ -505,3 +505,61 @@ export const vaultApi = {
   put: (name: string, domain: string, value: string) => apiJson<VaultEntry>(`/api/vault/${enc(name)}`, { method: "PUT", json: { domain, value } }),
   remove: (name: string) => apiJson<{ removed: boolean }>(`/api/vault/${enc(name)}`, { method: "DELETE" }),
 };
+
+// --- server MCP read-only (15.8-a) -----------------------------------------------------------------------------------------
+
+export type McpServeStatus = { enabled: boolean; token_set: boolean; running: boolean; port: number; url: string; error: string | null };
+
+export const mcpServeApi = {
+  get: () => apiJson<McpServeStatus>("/api/mcp-serve"),
+  setEnabled: (enabled: boolean) => apiJson<McpServeStatus>("/api/mcp-serve", { method: "PUT", json: { enabled } }),
+  createToken: () => apiJson<McpServeStatus & { token: string }>("/api/mcp-serve/token", { method: "POST" }),
+  deleteToken: () => apiJson<McpServeStatus>("/api/mcp-serve/token", { method: "DELETE" }),
+};
+
+// --- execute_code (15.8-c) ------------------------------------------------------------------------------------------------------
+
+export type ExecuteCodeStatus = { enabled: boolean; docker_ready: boolean; image: string; timeout_seconds: number; memory: string; rpc_tools: string[] };
+
+export const executeCodeApi = {
+  get: () => apiJson<ExecuteCodeStatus>("/api/execute-code"),
+  setEnabled: (enabled: boolean) => apiJson<ExecuteCodeStatus>("/api/execute-code", { method: "PUT", json: { enabled } }),
+};
+
+// --- impor dari agent lain (15.8-e) ------------------------------------------------------------------------------------------
+
+export type ImportAgent = "openclaw" | "hermes" | "claude_code";
+export type ImportItem = { id: string; agent: ImportAgent; kind: "about_me" | "persona" | "memory"; source_file: string; title: string; content: string; status: "queued" | "approved" | "rejected"; created_at: string };
+export type ImportScan = {
+  agent: ImportAgent;
+  root: string;
+  queued: ImportItem[];
+  skipped: { file: string; reason: string }[];
+  skills: { queued: { id: string; name: string }[]; skipped: { path: string; message: string }[]; truncated: boolean };
+  warnings: string[];
+};
+
+export const agentImportApi = {
+  list: async () => (await apiJson<{ items: ImportItem[] }>("/api/agent-import?status=queued&limit=200")).items,
+  scan: (agent: ImportAgent, path: string) => apiJson<ImportScan>("/api/agent-import/scan", { method: "POST", json: path.trim() ? { agent, path: path.trim() } : { agent } }),
+  approve: (id: string) => apiJson<ImportItem>(`/api/agent-import/${enc(id)}/approve`, { method: "POST" }),
+  reject: (id: string) => apiJson<ImportItem>(`/api/agent-import/${enc(id)}/reject`, { method: "POST" }),
+};
+
+// --- layar Tools (15.8-g) ---------------------------------------------------------------------------------------------------------
+
+export type ToolsCatalogItem = { name: string; source: "builtin" | "mcp" | "authored"; tier: string | null; approval: boolean; status: string; description: string; detail: string };
+export type ToolForm = {
+  name: string;
+  description: string;
+  code: string;
+  tests: string;
+  functions: string[];
+  network?: string[];
+  env?: string[];
+};
+
+export const toolsCatalogApi = {
+  list: () => apiJson<{ items: ToolsCatalogItem[]; counts: Record<string, number> }>("/api/tools-catalog"),
+  submit: (form: ToolForm) => apiJson<{ ok: boolean; request_id: string }>("/api/tools-catalog/authored", { method: "POST", json: form }),
+};

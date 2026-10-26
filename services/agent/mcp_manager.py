@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import os
 import re
 import threading
 from dataclasses import dataclass, field
@@ -34,6 +35,9 @@ CONNECT_TIMEOUT_SECONDS = 30.0
 CALL_TIMEOUT_SECONDS = 60.0
 MAX_RESULT_CHARS = 20_000
 MAX_TOOLS_PER_SERVER = 50
+LAZY_THRESHOLD = 40  # tool MCP tersedia > ambang ini: model hanya melihat tiga tool katalog (15.8-b), bukan puluhan deklarasi
+META_TOOL_NAMES = frozenset({"tool_search", "tool_describe", "dispatch_action"})
+MAX_SEARCH_RESULTS = 10
 _NAME_SAFE = re.compile(r"[^A-Za-z0-9_]")
 _SECRETISH_NAME = re.compile(r"KEY|TOKEN|SECRET|PASSW|CRED|AUTH|COOKIE|PRIVATE", re.IGNORECASE)
 
@@ -387,7 +391,53 @@ class McpManager:
                 read_only[declared] = bool(trusted and getattr(annotations, "read_only_hint", False))
         self._registry, self._read_only = registry, read_only
 
+    def lazy_threshold(self) -> int:
+        try:
+            return max(int(os.getenv("WORKS_LAZY_TOOLS_THRESHOLD", "")), 1)
+        except ValueError:
+            return LAZY_THRESHOLD
+
+    def lazy(self) -> bool:
+        """Katalog tool malas (15.8-b): aktif bila tool MCP yang tersedia melebihi ambang."""
+        with self._lock:
+            return len(self._registry) > self.lazy_threshold()
+
     def tool(self) -> Optional[Tool]:
+        """Yang ditawarkan ke model: semua tool server (``full_tool``), atau tiga tool katalog bila terlalu banyak (``lazy``)."""
+        return META_TOOL if self.lazy() else self.full_tool()
+
+    def search_tools(self, query: str, limit: int = 8) -> list[dict[str, str]]:
+        tokens = [token for token in re.findall(r"\w+", str(query or "").lower()) if len(token) > 1][:8]
+        with self._lock:
+            entries = []
+            for declared, (server_id, tool_name) in self._registry.items():
+                original = next((t for t in self._connections[server_id].tools if t.name == tool_name), None)
+                text = f"{declared} {getattr(original, 'description', '') or ''}".lower()
+                score = sum(text.count(token) for token in tokens)
+                if tokens and score:
+                    entries.append((score, declared, server_id, str(getattr(original, "description", "") or "")))
+        entries.sort(key=lambda item: (-item[0], item[1]))
+        top = max(1, min(int(limit) if isinstance(limit, int) else 8, MAX_SEARCH_RESULTS))
+        return [{"name": name, "server": server, "description": " ".join(description.split())[:200]} for _, name, server, description in entries[:top]]
+
+    def describe_tool(self, declared: str) -> Optional[dict[str, Any]]:
+        with self._lock:
+            target = self._registry.get(declared)
+            if target is None:
+                return None
+            server_id, tool_name = target
+            original = next((t for t in self._connections[server_id].tools if t.name == tool_name), None)
+            if original is None:
+                return None
+            return {
+                "name": declared,
+                "server": server_id,
+                "description": str(getattr(original, "description", "") or "")[:1000],
+                "parameters": getattr(original, "input_schema", None) or {"type": "object", "properties": {}},
+                "needs_approval": not self._read_only.get(declared, False),
+            }
+
+    def full_tool(self) -> Optional[Tool]:
         """Satu ``Tool`` netral berisi semua tool server yang tersambung (None bila tidak ada)."""
         with self._lock:
             declarations = []
@@ -403,7 +453,7 @@ class McpManager:
 
     def tool_names(self) -> set[str]:
         with self._lock:
-            return set(self._registry)
+            return set(self._registry) | (META_TOOL_NAMES if len(self._registry) > self.lazy_threshold() else frozenset())
 
     def status(self) -> list[dict[str, Any]]:
         with self._lock:
@@ -460,9 +510,50 @@ def call_browser(tool: str, arguments: dict[str, Any], *, approved: bool = False
     )
 
 
+META_TOOL = Tool(
+    function_declarations=[
+        FunctionDeclaration(
+            name="tool_search",
+            description="Ada banyak tool dari server MCP yang tidak ditampilkan satu per satu. Cari tool yang relevan dengan kata kunci (nama atau deskripsi); hasilnya nama dan deskripsi singkat. Lalu pakai tool_describe dan dispatch_action.",
+            parameters={"type": "OBJECT", "properties": {"query": {"type": "STRING", "description": "Kata kunci, mis. 'github issue'."}, "limit": {"type": "INTEGER", "description": "Jumlah hasil (1-10, bawaan 8)."}}, "required": ["query"]},
+        ),
+        FunctionDeclaration(
+            name="tool_describe",
+            description="Skema lengkap satu tool MCP (parameter dan apakah butuh persetujuan). Panggil sebelum dispatch_action pada tool yang belum dikenal.",
+            parameters={"type": "OBJECT", "properties": {"name": {"type": "STRING", "description": "Nama tool dari tool_search."}}, "required": ["name"]},
+        ),
+        FunctionDeclaration(
+            name="dispatch_action",
+            description="Jalankan satu tool MCP berdasarkan namanya dengan argumen sesuai skema. Izin dan kartu persetujuan tool itu tetap berlaku persis seperti dipanggil langsung.",
+            parameters={"type": "OBJECT", "properties": {"name": {"type": "STRING", "description": "Nama tool dari tool_search."}, "arguments": {"type": "OBJECT", "description": "Argumen tool."}}, "required": ["name"]},
+        ),
+    ]
+)
+
+
+def _dispatch_meta(name: str, args: dict[str, Any]) -> tuple[dict[str, Any], None]:
+    if name == "tool_search":
+        results = manager.search_tools(str(args.get("query") or ""), args.get("limit", 8))
+        return untrusted.mark({"tools": results, "hint": "Use tool_describe, then dispatch_action."}, "mcp-catalog"), None
+    if name == "tool_describe":
+        described = manager.describe_tool(str(args.get("name") or ""))
+        if described is None:
+            return {"error": "unknown_tool", "message": "No MCP tool has that name. Use tool_search."}, None
+        return untrusted.mark(described, "mcp-catalog"), None
+    inner, arguments = str(args.get("name") or ""), args.get("arguments")
+    if not isinstance(arguments, dict):
+        arguments = {}
+    if inner in META_TOOL_NAMES or inner not in manager.tool_names():
+        return {"error": "unknown_tool", "message": "No MCP tool has that name. Use tool_search."}, None
+    return dispatch_mcp_tool_call(inner, arguments)
+
+
 def dispatch_mcp_tool_call(declared_name: str, args: dict[str, Any]) -> tuple[dict[str, Any], None]:
     """Dispatcher loop agent untuk tool MCP: hanya-baca tepercaya langsung jalan, selainnya minta persetujuan."""
     import tools_local
+
+    if declared_name in META_TOOL_NAMES:
+        return _dispatch_meta(declared_name, args if isinstance(args, dict) else {})
 
     info = manager.classify(declared_name)
     if info is None:
