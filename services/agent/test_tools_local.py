@@ -641,7 +641,7 @@ class AgentLoopApprovalTests(LocalToolCase):
         """Temuan uji live 1.4.0: kartu jadwal (schedule_manage), hook (tool_gate), pesan (send_message), dan agent coding ditolak 400 saat dijawab
         karena ``resume_guard`` tidak mengenalnya. Daftar di bawah ditulis sengaja terpisah dari kode: tool baru dengan kartu harus ditambahkan di sini DAN di ``APPROVAL_TOOLS``."""
         base = {"tool_name": "ask_user_question", "contents": [{"role": "user", "parts": []}], "model": MODEL, "system_instruction": "s"}
-        with_cards = ("write_file", "edit", "apply_patch", "run_shell", "mcp_call", "schedule_manage", "tool_gate", "send_message", "coding_agent")
+        with_cards = ("write_file", "edit", "apply_patch", "run_shell", "mcp_call", "schedule_manage", "tool_gate", "send_message", "coding_agent", "vault_fill")
         self.assertEqual(sorted(approval_policy.APPROVAL_TOOLS), sorted(with_cards))
         for name in with_cards:
             with self.subTest(tool=name):
