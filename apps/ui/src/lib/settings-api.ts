@@ -479,3 +479,29 @@ export const agentRunsApi = {
   stop: (id: string) => apiJson<{ run_id: string; status: string }>(`/api/agent-runs/${enc(id)}/stop`, { method: "POST" }),
   removeWorktree: (id: string) => apiJson<{ removed: boolean }>(`/api/agent-runs/${enc(id)}/worktree`, { method: "DELETE" }),
 };
+
+// --- browser dan brankas (15.7) ---------------------------------------------------------------------------------------------
+
+export type BrowserStatus = {
+  enabled: boolean;
+  sites: string[];
+  running: boolean;
+  installed: boolean;
+  plugin_connected: boolean;
+  port: number;
+  session_sites: string[];
+};
+
+export type VaultEntry = { name: string; domain: string; created_at: string; updated_at: string; last_used_at: string | null };
+
+export const browserApi = {
+  get: () => apiJson<BrowserStatus>("/api/browser"),
+  setEnabled: (enabled: boolean) => apiJson<BrowserStatus>("/api/browser", { method: "PUT", json: { enabled } }),
+  setSites: (sites: string[]) => apiJson<BrowserStatus>("/api/browser", { method: "PUT", json: { sites } }),
+};
+
+export const vaultApi = {
+  list: async () => (await apiJson<{ entries: VaultEntry[]; limit: number }>("/api/vault")).entries,
+  put: (name: string, domain: string, value: string) => apiJson<VaultEntry>(`/api/vault/${enc(name)}`, { method: "PUT", json: { domain, value } }),
+  remove: (name: string) => apiJson<{ removed: boolean }>(`/api/vault/${enc(name)}`, { method: "DELETE" }),
+};
