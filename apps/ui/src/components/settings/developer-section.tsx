@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Badge, Card, Checkbox, QueryState, useAction } from "@/components/kit";
 import { confirmAction } from "@/lib/confirm";
-import { mcpServeApi } from "@/lib/settings-api";
+import { executeCodeApi, mcpServeApi } from "@/lib/settings-api";
 
 function McpServeCard() {
   const queryClient = useQueryClient();
@@ -87,10 +87,51 @@ function McpServeCard() {
   );
 }
 
+function ExecuteCodeCard() {
+  const queryClient = useQueryClient();
+  const query = useQuery({ queryKey: ["execute-code"], queryFn: executeCodeApi.get, refetchOnWindowFocus: false }); // memeriksa Docker: jangan terlalu sering
+  const { busy, run } = useAction();
+  const data = query.data;
+
+  return (
+    <Card
+      title="Run code"
+      description="Let the assistant run short Python programs to calculate or process data. The code runs in an isolated Docker container, and you see the full code on a card before every run."
+      actions={
+        <Button size="sm" variant="secondary" disabled={query.isFetching} onClick={() => void query.refetch()}>
+          Check again
+        </Button>
+      }
+    >
+      <QueryState query={query}>
+        <Checkbox
+          label="Allow the assistant to run code"
+          checked={data?.enabled ?? false}
+          disabled={busy}
+          onChange={async (enabled) => (await run(() => executeCodeApi.setEnabled(enabled), enabled ? "Run code on" : "Run code off")) && (await queryClient.invalidateQueries({ queryKey: ["execute-code"] }))}
+        />
+        <p className="mb-4 text-xs text-muted-foreground">Off by default. Every run asks for your approval, and that approval is never remembered.</p>
+        <dl className="grid gap-x-4 gap-y-2 border-t border-border pt-4 text-sm sm:grid-cols-[10rem_1fr]">
+          <dt className="text-muted-foreground">Docker</dt>
+          <dd className="flex flex-wrap items-center gap-2">
+            {data?.docker_ready ? <Badge tone="good">Running</Badge> : <Badge tone="warn">Not running</Badge>}
+            {!data?.docker_ready ? <span className="text-muted-foreground">Start Docker Desktop. The tool is only offered while Docker answers.</span> : null}
+          </dd>
+          <dt className="text-muted-foreground">Limits</dt>
+          <dd className="text-muted-foreground">{data ? `No network · ${data.memory} memory · ${data.timeout_seconds} seconds per run · image ${data.image}` : ""}</dd>
+          <dt className="text-muted-foreground">Your files</dt>
+          <dd className="text-muted-foreground">{data ? `Not mounted. The code can only read files in folders you allowed, through ${data.rpc_tools.join(", ")}.` : ""}</dd>
+        </dl>
+      </QueryState>
+    </Card>
+  );
+}
+
 export function DeveloperSection() {
   return (
     <div className="space-y-4">
       <McpServeCard />
+      <ExecuteCodeCard />
     </div>
   );
 }

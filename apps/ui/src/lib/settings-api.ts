@@ -516,3 +516,12 @@ export const mcpServeApi = {
   createToken: () => apiJson<McpServeStatus & { token: string }>("/api/mcp-serve/token", { method: "POST" }),
   deleteToken: () => apiJson<McpServeStatus>("/api/mcp-serve/token", { method: "DELETE" }),
 };
+
+// --- execute_code (15.8-c) ------------------------------------------------------------------------------------------------------
+
+export type ExecuteCodeStatus = { enabled: boolean; docker_ready: boolean; image: string; timeout_seconds: number; memory: string; rpc_tools: string[] };
+
+export const executeCodeApi = {
+  get: () => apiJson<ExecuteCodeStatus>("/api/execute-code"),
+  setEnabled: (enabled: boolean) => apiJson<ExecuteCodeStatus>("/api/execute-code", { method: "PUT", json: { enabled } }),
+};
