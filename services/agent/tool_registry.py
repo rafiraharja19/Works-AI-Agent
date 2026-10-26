@@ -41,6 +41,7 @@ _ENTRIES: tuple[tuple[str, str, str], ...] = (
     ("tool_describe", LOCKED, "Katalog tool malas hanya untuk model utama."),
     ("dispatch_action", LOCKED, "Katalog tool malas hanya untuk model utama."),
     ("execute_code", LOCKED, "Menjalankan kode hanya lewat model utama dengan persetujuan Anda."),
+    ("plugins_list", LOCKED, "Daftar plugin hanya untuk model utama."),
     ("vault_list", LOCKED, "Brankas kredensial hanya lewat model utama."),
     ("vault_fill", LOCKED, "Mengisi kredensial dari brankas hanya lewat model utama dengan persetujuan Anda."),
     ("report_skill_outcome", LOCKED, "Hasil skill dilaporkan oleh model utama."),

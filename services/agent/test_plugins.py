@@ -67,7 +67,9 @@ class InspectTests(PluginCase):
         self.assertEqual((server["id"], server["transport"], server["command"]), ("notes-files", "stdio", "python"))
         self.assertEqual(server["env_refs"], {"API_KEY": "env:NOTES_API_KEY"})
         self.assertTrue(any("MODE" in w for w in info["warnings"]))  # env literal tidak disimpan
-        self.assertEqual(info["ignored"], ["commands", "hooks"])
+        self.assertEqual(info["ignored"], [])  # commands/ dan hooks/ didukung sejak 15.8-f
+        self.assertEqual([c["name"] for c in info["commands"]], ["x"])
+        self.assertTrue(any("no hooks section" in w for w in info["warnings"]))
 
     def test_invalid_packages_are_refused(self):
         with self.assertRaisesRegex(ps.PluginError, "manifest"):
@@ -80,7 +82,7 @@ class InspectTests(PluginCase):
         (broken / "skills" / "rusak" / "SKILL.md").write_text("tanpa frontmatter")
         with self.assertRaisesRegex(ps.PluginError, "rusak"):
             ps.inspect_plugin(broken)
-        with self.assertRaisesRegex(ps.PluginError, "has no skill or MCP server"):
+        with self.assertRaisesRegex(ps.PluginError, "has no skill, MCP server, command, or hook"):
             ps.inspect_plugin(make_plugin(self.root / "kosong", skills=()))
 
     def test_unsupported_server_types_are_skipped_with_a_warning(self):
@@ -248,7 +250,7 @@ class ExecutionBoundaryTests(PluginCase):
         ps.install("folder", str(folder))
         ps.approve("notes")
         self.assertFalse(marker.exists())
-        self.assertIn("hooks", ps.get("notes")["components"]["ignored"])
+        self.assertTrue(any("SessionStart" in w for w in ps.get("notes")["components"]["warnings"]))  # kejadian yang tidak didukung diabaikan, tidak dijalankan
 
     def test_store_has_no_dynamic_code_paths(self):
         source = (Path(__file__).parent / "plugin_store.py").read_text(encoding="utf-8")

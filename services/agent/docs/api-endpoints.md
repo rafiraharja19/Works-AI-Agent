@@ -43,6 +43,8 @@ Semua endpoint di bawah memakai `Authorization: Bearer <WORKS_API_TOKEN>` (token
 | `POST /api/agent-import/{item_id}/approve` | Bearer | Terapkan item (teks pribadi ditambahkan di akhir dokumen; memori ditambah) | 401, 404, 409 (`already_decided`, `too_long`) |
 | `POST /api/agent-import/{item_id}/reject` | Bearer | Tolak item | 401, 404, 409 |
 | `DELETE /api/agent-import/{item_id}` | Bearer | Hapus item dari antrean | 401, 404 |
+| `GET /api/plugin-commands` | Bearer | Slash command dari plugin terpasang (15.8-f): `plugin`, `name`, `command` (`/plugin:perintah`), `description`, `argument_hint` | 401 |
+| `POST /api/plugin-commands/expand` | Bearer | Perluas `text` (`/plugin:perintah argumen`) menjadi prompt; `{expanded: false}` bila bukan command plugin terpasang. Tidak mengeksekusi apa pun | 401, 422 |
 | `DELETE /api/agent-runs/{run_id}/worktree` | Bearer | Buang worktree dan cabang `works/agent-*` run yang tidak berjalan (catatan run tetap; idempoten; diaudit) | 401, 404, 409 (masih berjalan, atau folder/worktree tidak tersedia) |
 | `GET /api/external-agents` | Bearer | Sakelar agent coding eksternal (mati bawaan), status deteksi per agent (`installed`, `version`, `token` ada/tidak; tanpa nilai token dan tanpa jalur biner), `token_secret`, dan batas (1 bersamaan, 30 menit, anggaran, 8 worktree) | 401 |
 | `PUT /api/external-agents/settings` | Bearer | Nyalakan/matikan sakelar (`{"enabled": bool}`, diaudit); mengembalikan keadaan terbaru | 401, 422 |

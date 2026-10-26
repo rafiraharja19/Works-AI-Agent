@@ -50,6 +50,7 @@ Tidak ada Supabase, RLS, atau `user_id`: aplikasi dipakai satu orang. Dokumen da
 | `store/migrations/0048_vault.sql` | Fase 15.7-b: `vault_entries` (nama, domain, nilai terenkripsi dengan master key rahasia, waktu; tanpa nilai di API/audit). |
 | `store/migrations/0049_skill_sources.sql` | Fase 15.8-d: `skill_sources` (url, subdir, label, hasil pemindaian terakhir). |
 | `store/migrations/0050_import_items.sql` | Fase 15.8-e: `import_items` (antrean teks impor dari agent lain: agent, jenis, isi, status). |
+| `store/migrations/0051_plugin_hooks.sql` | Fase 15.8-f: kolom `tool_hooks.plugin` (hook asal plugin ikut terhapus bersama plugin). |
 | `store/migrations/0046_agent_run_merge.sql` | Fase 15.12-e: `agent_runs.merged_at`, `merged_into`, `merge_commit` (hasil run yang digabung ke cabang kerja lewat kartu terpisah) |
 | `store/migrations/0045_agent_runs.sql` | Fase 15.12-c: `agent_runs` (delegasi ke agent coding eksternal: agent, repo, worktree id/jalur/cabang/commit dasar, `prompt_hash` dan judul tersamar tanpa prompt penuh, status `running`/`completed`/`failed`/`cancelled`/`interrupted`, ringkasan, `error_kind`, kode keluar, biaya, `seen_at`); run `running` menjadi `interrupted` saat backend mulai; ikut retensi `log_days` |
 | `store/migrations/0044_activity_status.sql` | Fase 15.11-b: `seen_at` (belum dibaca) di `agent_tasks`, `job_runs`, `subagent_runs`, `workflow_runs` (`background_runs` sudah punya) dan `notifications.dedupe_key` dengan indeks unik parsial `(dedupe_key, channel)` agar notifikasi tugas latar idempoten; baris lama NULL |

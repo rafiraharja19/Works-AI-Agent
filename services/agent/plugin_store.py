@@ -29,9 +29,11 @@ from pathlib import Path
 from typing import Any, Optional
 
 import mcp_pin
+import plugin_extras
 import secret_patterns
 import skill_format
 import skills_store
+import tool_hooks
 from store import audit, db
 from store import mcp as mcp_store
 
@@ -44,7 +46,7 @@ NAME_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,14}$")  # pendek: id server = "<plug
 SERVER_KEY_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,31}$")
 ENV_REF_RE = re.compile(r"^\$\{([A-Za-z_][A-Za-z0-9_]*)\}$")
 ROOT_VAR = "${CLAUDE_PLUGIN_ROOT}"
-KNOWN_IGNORED = ("commands", "agents", "hooks", "output-styles", "lsp", "settings.json", "themes")
+KNOWN_IGNORED = ("agents", "output-styles", "lsp", "settings.json", "themes")  # commands/ dan hooks/ didukung sejak 15.8-f
 
 
 class PluginError(ValueError):
@@ -165,9 +167,11 @@ def inspect_plugin(root: Path) -> dict[str, Any]:
     if len(skills) > MAX_SKILLS:
         raise PluginError("Too many skills in one package.")
     servers = _mcp_servers(name, root, manifest, warnings)
+    commands = plugin_extras.read_commands(root, warnings)
+    hooks = plugin_extras.read_hooks(root, warnings)
     ignored = sorted(entry.name for entry in root.iterdir() if entry.name in KNOWN_IGNORED)
-    if not skills and not servers:
-        raise PluginError("The package has no skill or MCP server that can be installed.")
+    if not skills and not servers and not commands and not hooks:
+        raise PluginError("The package has no skill, MCP server, command, or hook that can be installed.")
     return {
         "name": name,
         "version": version,
@@ -175,6 +179,8 @@ def inspect_plugin(root: Path) -> dict[str, Any]:
         "license": str(manifest.get("license"))[:100] if manifest.get("license") else None,
         "skills": skills,
         "mcp_servers": servers,
+        "commands": [{"name": c["name"], "description": c["description"], "argument_hint": c["argument_hint"]} for c in commands],
+        "hooks": hooks,
         "ignored": ignored,
         "warnings": warnings,
         "hash": skill_format.tree_hash(root),
@@ -224,7 +230,7 @@ def stage(src: Path, *, source: str, origin: Optional[str] = None) -> dict[str, 
         return {"unchanged": True, "plugin": installed, "report": info}
     target = staging_dir() / name
     skills_store._copy_tree(src, target)
-    components = {key: info[key] for key in ("skills", "mcp_servers", "ignored", "warnings")}
+    components = {key: info[key] for key in ("skills", "mcp_servers", "commands", "hooks", "ignored", "warnings")}
     db.execute("DELETE FROM plugin_proposals WHERE name = ?", (name,))
     db.execute(
         "INSERT INTO plugin_proposals (name, kind, version, description, license, source, origin, content_hash, components) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
@@ -310,6 +316,13 @@ def approve(name: str) -> dict[str, Any]:
                 )
                 mcp_store.set_status(server["id"], "approved")
                 servers_done.append(server["id"])
+            db.execute("DELETE FROM tool_hooks WHERE plugin = ?", (name,))  # versi baru: hook lama diganti; hook baru tidak aktif sampai disetujui
+            for hook in info["hooks"]:
+                try:
+                    created = tool_hooks.create(hook["name"], hook["event"], plugin_extras.substitute(hook["argv"], live), hook["tools"], hook["timeout"])
+                except tool_hooks.HookError:
+                    break  # batas jumlah hook tercapai: sisanya dilewati, plugin tetap terpasang
+                db.execute("UPDATE tool_hooks SET plugin = ? WHERE id = ?", (name, created["id"]))
             db.execute("DELETE FROM plugins WHERE name = ?", (name,))
             db.execute(
                 "INSERT INTO plugins (name, version, description, license, source, origin, content_hash, components, installed_skills, installed_servers, approved_at) "
@@ -335,6 +348,7 @@ def remove(name: str) -> dict[str, Any]:
         skills_store.remove(skill)
     for server_id in installed["installed_servers"]:
         mcp_store.delete(server_id)
+    db.execute("DELETE FROM tool_hooks WHERE plugin = ?", (name,))
     db.execute("DELETE FROM plugins WHERE name = ?", (name,))
     db.execute("DELETE FROM plugin_proposals WHERE name = ?", (name,))
     for folder in (plugins_dir() / name, staging_dir() / name):
