@@ -103,14 +103,24 @@ def resolve_for(name: str, page_url: str) -> str:
     return value
 
 
+def _variants(value: str) -> list[str]:
+    """Nilai dan bentuk yang sering muncul di keluaran browser (isi permintaan form/JSON/HTML): URL-encoded, JSON-escaped, HTML-escaped."""
+    import html
+    import json
+    from urllib.parse import quote, quote_plus
+
+    forms = [value, quote(value, safe=""), quote_plus(value), json.dumps(value)[1:-1], html.escape(value, quote=True)]
+    return list(dict.fromkeys(form for form in forms if form))
+
+
 def secret_values() -> list[str]:
-    """Semua nilai brankas untuk disamarkan dari keluaran tool; tidak pernah melempar."""
+    """Semua nilai brankas (dan bentuk ter-encode-nya) untuk disamarkan dari keluaran tool; tidak pernah melempar."""
     values: list[str] = []
     try:
         for row in db.rows("SELECT ciphertext FROM vault_entries"):
             value = secret_store.decrypt_text(row["ciphertext"])
             if value:
-                values.append(value)
+                values.extend(_variants(value))
     except Exception:  # noqa: BLE001 - samaran gagal tidak boleh memutus panggilan; nilai tak terbaca tidak bisa bocor
         pass
     return values

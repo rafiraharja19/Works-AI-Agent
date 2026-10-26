@@ -227,6 +227,28 @@ class ProcessTests(BrowserCase):
         self.assertIn("--remote-debugging-address=127.0.0.1", command)
         self.assertIn(f"--remote-debugging-port={bc.port()}", command)
 
+    def test_start_picks_a_random_local_port_and_stop_forgets_it(self):
+        with mock.patch.dict("os.environ", {"WORKS_BROWSER_PORT": ""}), mock.patch.object(bc, "find_browser", return_value="msedge.exe"), mock.patch.object(bc.subprocess, "Popen") as popen:
+            popen.return_value.poll.return_value = None
+            self.assertTrue(bc.start())
+            first = bc.port()
+            self.assertNotEqual(first, bc.DEFAULT_PORT)
+            self.assertIn(f"--remote-debugging-port={first}", popen.call_args.args[0])
+            bc.stop()
+            self.assertEqual(bc.port(), bc.DEFAULT_PORT)
+
+    def test_the_owner_can_pin_the_port_with_the_environment(self):
+        with mock.patch.dict("os.environ", {"WORKS_BROWSER_PORT": "9555"}):
+            self.assertEqual(bc.port(), 9555)
+
+    def test_remote_gateway_never_forwards_the_browser_or_vault_routes(self):
+        import remote_access
+
+        for method in ("GET", "PUT", "DELETE", "POST"):
+            for path in ("/api/vault", "/api/vault/bank", "/api/browser"):
+                with self.subTest(method=method, path=path):
+                    self.assertFalse(remote_access.is_allowed(method, path))
+
     def test_start_without_a_browser_reports_failure(self):
         with mock.patch.object(bc, "find_browser", return_value=None):
             self.assertFalse(bc.start())

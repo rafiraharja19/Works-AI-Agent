@@ -14,7 +14,7 @@ from pathlib import Path
 ROOT = Path(tempfile.mkdtemp(prefix="live-browser-vault-"))
 os.environ["WORKS_DATA_DIR"] = str(ROOT / "data")
 os.environ["WORKS_SKILLS_DIR"] = str(ROOT / "skills")
-os.environ["WORKS_BROWSER_PORT"] = "9411"
+os.environ["WORKS_BROWSER_PORT"] = ""
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 os.chdir(str(Path(__file__).resolve().parents[2]))
 

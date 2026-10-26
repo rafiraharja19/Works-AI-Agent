@@ -82,6 +82,17 @@ class VaultCase(unittest.TestCase):
         vault.put("bank", "contoh.id", PASSWORD)
         self.assertEqual(vault.secret_values(), [PASSWORD])
 
+    def test_encoded_forms_of_the_value_are_redacted_too(self):
+        value = 'p@ss w0rd"&=/<x>' + chr(92)
+        vault.put("bank", "contoh.id", value)
+        listed = vault.secret_values()
+        self.assertIn(value, listed)
+        from urllib.parse import quote, quote_plus
+        import json
+
+        for form in (quote(value, safe=""), quote_plus(value), json.dumps(value)[1:-1]):
+            self.assertIn(form, listed)
+
     def test_vault_names_are_not_secret_refs(self):
         vault.put("bank", "contoh.id", PASSWORD)
         self.assertIsNone(secret_store.get("bank"))

@@ -219,7 +219,7 @@ minta persetujuan), bukan di prompt, sehingga instruksi tersembunyi di file/web 
 
 ## Browser asli dan brankas (15.7)
 **Browser (`browser_control.py`, `routers/browser.py`).** Mati bawaan. Menyalakannya (Settings > Browser & vault) menjalankan Edge/Chrome dengan profil terpisah
-(`<data>/browser-profile`) dan port CDP `127.0.0.1:9333` (`WORKS_BROWSER_PORT`), lalu menyambung ulang server MCP `playwright-browser` (plugin Playwright)
+(`<data>/browser-profile`) dan port CDP acak di `127.0.0.1` (dipilih saat start; `WORKS_BROWSER_PORT` menetapkan port tetap), lalu menyambung ulang server MCP `playwright-browser` (plugin Playwright)
 dengan `--cdp-endpoint`. Argumen yang di-pin pada server tidak berubah; argumen CDP ditambahkan saat spawn.
 | Tindakan | Keputusan |
 |---|---|
@@ -227,7 +227,7 @@ dengan `--cdp-endpoint`. Argumen yang di-pin pada server tidak berubah; argumen 
 | Navigasi ke situs di daftar putih (subdomain ikut) | Tanpa kartu |
 | Navigasi ke situs lain | Kartu "Open X in the Works browser"; persetujuan berlaku untuk situs itu sampai browser dimatikan |
 | Skema selain http/https (`file:`, `javascript:`, `data:`, `chrome:`) | Ditolak (`about:blank` boleh) |
-| `browser_evaluate`, `browser_run_code_unsafe`, `browser_file_upload`, `browser_drop`, `browser_handle_dialog` | Selalu kartu |
+| `browser_evaluate`, `browser_run_code_unsafe`, `browser_file_upload`, `browser_drop`, `browser_handle_dialog`, `browser_network_request` (bisa membaca isi permintaan) | Selalu kartu |
 | Aksi lain (klik, ketik, snapshot, ...) | Tanpa kartu bila halaman terbuka ada di situs yang diizinkan atau kosong; selain itu kartu |
 | Hasil tool yang memuat halaman di situs tidak diizinkan (tautan, pengalihan) | Hasil diganti `site_not_allowed`, browser kembali ke `about:blank` |
 `--allowed-origins` Playwright tidak dipakai: dokumentasinya menyatakan itu bukan batas keamanan dan tidak menjangkau pengalihan.

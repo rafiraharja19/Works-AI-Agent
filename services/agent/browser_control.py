@@ -31,7 +31,7 @@ SERVER_ID = "playwright-browser"
 SETTING_KEY = "browser"
 DEFAULT_PORT = 9333
 MAX_SITES = 50
-ALWAYS_ASK = frozenset({"browser_evaluate", "browser_run_code_unsafe", "browser_file_upload", "browser_drop", "browser_handle_dialog"})
+ALWAYS_ASK = frozenset({"browser_evaluate", "browser_run_code_unsafe", "browser_file_upload", "browser_drop", "browser_handle_dialog", "browser_network_request"})  # network_request bisa membaca isi permintaan (kata sandi yang dikirim)
 NAVIGATE_TOOLS = frozenset({"browser_navigate"})
 PROBE_EXEMPT = frozenset({"browser_tabs", "browser_close", "browser_resize", "browser_console_messages", "browser_network_requests", "browser_network_request"})
 BLANK = "about:blank"
@@ -48,6 +48,7 @@ _lock = threading.RLock()
 _session_sites: set[str] = set()
 _current_url: Optional[str] = None
 _process: Optional[subprocess.Popen] = None
+_port: Optional[int] = None
 
 
 @dataclass(frozen=True)
@@ -205,11 +206,21 @@ def parse_current_tab_url(result: dict[str, Any]) -> Optional[str]:
 # --- proses browser ------------------------------------------------------------------------------------------------
 
 
+def _free_port() -> int:
+    import socket
+
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
+        probe.bind(("127.0.0.1", 0))
+        return int(probe.getsockname()[1])
+
+
 def port() -> int:
+    """Port CDP. Bawaan: port acak yang dipilih saat browser dijalankan (proses lokal lain tidak bisa menebaknya); ``WORKS_BROWSER_PORT`` menetapkan port tetap."""
     try:
-        return int(os.getenv("WORKS_BROWSER_PORT", "")) or DEFAULT_PORT
+        override = int(os.getenv("WORKS_BROWSER_PORT", ""))
     except ValueError:
-        return DEFAULT_PORT
+        override = 0
+    return override or _port or DEFAULT_PORT
 
 
 def endpoint() -> str:
@@ -261,6 +272,8 @@ def start() -> bool:
         executable = find_browser()
         if not executable:
             return False
+        global _port
+        _port = _free_port()
         try:
             profile_dir().mkdir(parents=True, exist_ok=True)
             _process = subprocess.Popen(build_command(executable), stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)  # noqa: S603 - argv tetap
@@ -288,9 +301,10 @@ def wait_ready(timeout: float = 15.0) -> bool:
 
 
 def stop() -> None:
-    global _process
+    global _process, _port
     with _lock:
         process, _process = _process, None
+        _port = None
     if process is not None and process.poll() is None:
         try:
             process.terminate()
