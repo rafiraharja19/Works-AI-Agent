@@ -37,6 +37,7 @@ tercatat di sini. Menambah/mengubah variabel → perbarui tabel ini (dan [deploy
 | `WORKS_MCP_SERVE_PORT` | `8766` | Port listener server MCP read-only Works (hanya 127.0.0.1; menyala bila diaktifkan di Settings > Developer) (15.8-a) |
 | `WORKS_LAZY_TOOLS_THRESHOLD` | `40` | Bila tool MCP yang tersedia melebihi angka ini, model hanya melihat `tool_search`/`tool_describe`/`dispatch_action` (15.8-b) |
 | `WORKS_RPC_NONCE` | (internal) | Dibuat Works per eksekusi `execute_code` dan hanya diteruskan ke dalam kontainer lewat `--env-file`; bukan pengaturan pengguna (15.8-c) |
+| `HERMES_HOME` | `~/.hermes` | Folder rumah Hermes yang dipindai impor dari agent lain bila pemilik tidak menyebut folder (15.8-e); tidak pernah dibaca selain atas permintaan pemilik |
 | `AGENT_RUN_KEEP_SECONDS` | `600` | Berapa lama tugas selesai tetap dapat diikuti dari memori (sesudahnya dari log di SQLite) |
 | `AGENT_TASK_RETENTION_DAYS` | `7` | Log tugas (`agent_tasks`/`agent_events`) yang lebih tua dibuang saat backend mulai |
 | `WORKS_EXEC_BACKEND` | `host` | Backend eksekusi shell: `host` atau `docker` (`executor.get_executor`) |

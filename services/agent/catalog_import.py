@@ -71,46 +71,57 @@ def summary(item: dict[str, Any]) -> dict[str, Any]:
     return {key: item.get(key) for key in keys}
 
 
-def scan_repo(url: str, subdir: Optional[str] = None, runner: Any = None) -> dict[str, Any]:
-    """Clone, pindai, dan antrekan skill dari repo. Mengembalikan ``{repo, commit, queued, skipped, truncated}``; ``CatalogError``/``SkillError`` bila ditolak."""
+def queue_skill_folders(base: Path, scratch_path: Path, *, source: str, url: str, subdir: Optional[str], commit: str) -> tuple[list[dict[str, Any]], list[dict[str, str]], bool]:
+    """Temukan skill di bawah ``base``, validasi, nilai, dan antrekan (status ``queued``). Gerbang SAMA untuk repo git dan folder agent lain (15.8-e)."""
+    queued: list[dict[str, Any]] = []
+    skipped: list[dict[str, str]] = []
+    folders, truncated = _skill_folders(base)
+    for number, folder in enumerate(folders):
+        relative = folder.relative_to(base).as_posix()
+        where = "/".join(part for part in (subdir, "" if relative == "." else relative) if part) or "."
+        try:
+            name = skills_store._declared_name(folder)
+        except skills_store.SkillError as exc:
+            skipped.append({"path": where, "code": "name_invalid", "message": str(exc)})
+            continue
+        links = skills_store.find_links(folder)
+        if links:  # sebelum menyalin: penyalinan bisa mengikuti tautan ke berkas di luar repo
+            skipped.append({"path": where, "code": "link_not_allowed", "message": "symlinks and junctions are not allowed: " + ", ".join(links[:3])})
+            continue
+        staging = scratch_path / "validate" / str(number) / name
+        skills_store._copy_tree(folder, staging)
+        report = skill_format.validate_skill_dir(staging)
+        if not report.ok:
+            skipped.append({"path": where, "code": (report.errors[0].split(":", 1)[0] if report.errors else "invalid"), "message": "; ".join(report.errors[:2])})
+            continue
+        item = catalog.record(
+            "skill", name, staging, source=source, url=url, subdir=where, commit_sha=commit, license=report.license, tree_hash=report.tree_hash, requested_tools=report.requested_tools
+        )
+        if item["review_status"] == "new":
+            catalog.set_review_status(item["id"], "queued")
+            item = catalog.get(item["id"]) or item
+        if item["review_status"] == "queued" and not cache_dir(item["id"]).exists():
+            skills_store._copy_tree(staging, cache_dir(item["id"]))
+        item["warnings"] = report.warnings
+        queued.append(item)
+    return queued, skipped, truncated
+
+
+def check_quota() -> None:
+    """Kuota impor per 24 jam dan batas antrean; dipakai impor repo dan impor dari agent lain."""
     if _imports_today() >= MAX_IMPORTS_PER_DAY:
         raise CatalogError(f"At most {MAX_IMPORTS_PER_DAY} repository imports are allowed per 24 hours.")
     if len(catalog.list_items(status="queued", limit=MAX_QUEUED + 1)) >= MAX_QUEUED:
         raise CatalogError(f"The catalog already has {MAX_QUEUED} items waiting for review. Approve or reject some first.")
-    queued: list[dict[str, Any]] = []
-    skipped: list[dict[str, str]] = []
+
+
+def scan_repo(url: str, subdir: Optional[str] = None, runner: Any = None) -> dict[str, Any]:
+    """Clone, pindai, dan antrekan skill dari repo. Mengembalikan ``{repo, commit, queued, skipped, truncated}``; ``CatalogError``/``SkillError`` bila ditolak."""
+    check_quota()
     with tempfile.TemporaryDirectory(prefix="works-catalog-") as scratch:
         scratch_path = Path(scratch)
         base, commit = skills_store.clone_git(url, scratch_path, subdir, runner or skills_store._git_runner)
-        folders, truncated = _skill_folders(base)
-        for number, folder in enumerate(folders):
-            relative = folder.relative_to(base).as_posix()
-            where = "/".join(part for part in (subdir, "" if relative == "." else relative) if part) or "."
-            try:
-                name = skills_store._declared_name(folder)
-            except skills_store.SkillError as exc:
-                skipped.append({"path": where, "code": "name_invalid", "message": str(exc)})
-                continue
-            links = skills_store.find_links(folder)
-            if links:  # sebelum menyalin: penyalinan bisa mengikuti tautan ke berkas di luar repo
-                skipped.append({"path": where, "code": "link_not_allowed", "message": "symlinks and junctions are not allowed: " + ", ".join(links[:3])})
-                continue
-            staging = scratch_path / "validate" / str(number) / name
-            skills_store._copy_tree(folder, staging)
-            report = skill_format.validate_skill_dir(staging)
-            if not report.ok:
-                skipped.append({"path": where, "code": (report.errors[0].split(":", 1)[0] if report.errors else "invalid"), "message": "; ".join(report.errors[:2])})
-                continue
-            item = catalog.record(
-                "skill", name, staging, source="git", url=url, subdir=where, commit_sha=commit, license=report.license, tree_hash=report.tree_hash, requested_tools=report.requested_tools
-            )
-            if item["review_status"] == "new":
-                catalog.set_review_status(item["id"], "queued")
-                item = catalog.get(item["id"]) or item
-            if item["review_status"] == "queued" and not cache_dir(item["id"]).exists():
-                skills_store._copy_tree(staging, cache_dir(item["id"]))
-            item["warnings"] = report.warnings
-            queued.append(item)
+        queued, skipped, truncated = queue_skill_folders(base, scratch_path, source="git", url=url, subdir=subdir, commit=commit)
     audit.record("catalog_import", "admin", "executed", summary=f"{len(queued)} diantrekan, {len(skipped)} dilewati", detail={"url": url, "commit": commit[:12], "queued": len(queued), "skipped": len(skipped)}, actor="user")
     return {"repo": url, "commit": commit, "queued": [{**summary(item), "warnings": item.get("warnings", [])} for item in queued], "skipped": skipped, "truncated": truncated}
 
@@ -146,7 +157,7 @@ def approve(item_id: str) -> dict[str, Any]:
         raise CatalogError("The reviewed copy is gone. Import the repository again.")
     if skill_format.tree_hash(folder) != item["tree_hash"]:
         raise CatalogError("The reviewed copy changed after it was assessed; it was not installed.")
-    result = skills_store.stage(folder, source="git", origin=f"{item['url']}@{item['commit_sha']}" if item.get("commit_sha") else item.get("url"))
+    result = skills_store.stage(folder, source="git" if item.get("source") == "git" else "folder", origin=f"{item['url']}@{item['commit_sha']}" if item.get("commit_sha") else item.get("url"))
     if not result["ok"]:
         raise CatalogError("The skill did not pass validation: " + "; ".join((result.get("report") or {}).get("errors", [])[:2]))
     if not result.get("unchanged"):
