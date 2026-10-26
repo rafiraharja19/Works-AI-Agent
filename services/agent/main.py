@@ -102,6 +102,7 @@ from routers.agent_runs import router as agent_runs_router
 from routers.vault import router as vault_router
 from routers.browser import router as browser_router
 from routers.mcp_serve import router as mcp_serve_router
+from routers.execute_code import router as execute_code_router
 from routers.external_agents import router as external_agents_router
 from routers.tasks import router as tasks_router
 from routers.tts import router as tts_router
@@ -360,6 +361,7 @@ app.include_router(agent_runs_router)
 app.include_router(vault_router)
 app.include_router(browser_router)
 app.include_router(mcp_serve_router)
+app.include_router(execute_code_router)
 app.include_router(external_agents_router)
 app.include_router(admin_router)
 app.include_router(schedule_router)

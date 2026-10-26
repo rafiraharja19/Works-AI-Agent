@@ -18,6 +18,7 @@ from tools_memory import MEMORY_TOOL_NAMES, dispatch_memory_tool_call
 from tools_schedule import SCHEDULE_TOOL_NAMES, dispatch_schedule_tool_call
 from tools_coding_agent import CODING_AGENT_TOOL_NAMES, dispatch_coding_agent_tool_call
 from tools_send import SEND_TOOL_NAMES, dispatch_send_tool_call
+from tools_execute_code import EXECUTE_CODE_TOOL_NAMES, dispatch_execute_code_tool_call
 from tools_vault import VAULT_TOOL_NAMES, dispatch_vault_tool_call
 from tools_todo import TODO_TOOL_NAMES, dispatch_todo_tool_call
 from tools_skills import SKILL_TOOL_NAMES, dispatch_skill_tool_call
@@ -103,6 +104,8 @@ def _dispatch_any_tool_call(name: str, args: dict):
         return dispatch_coding_agent_tool_call(name, args)
     if name in VAULT_TOOL_NAMES:
         return dispatch_vault_tool_call(name, args)
+    if name in EXECUTE_CODE_TOOL_NAMES:
+        return dispatch_execute_code_tool_call(name, args)
     if name in LOCAL_TOOL_NAMES:
         return dispatch_local_tool_call(name, args)
     if name in mcp_manager.manager.tool_names():

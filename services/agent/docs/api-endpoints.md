@@ -32,6 +32,8 @@ Semua endpoint di bawah memakai `Authorization: Bearer <WORKS_API_TOKEN>` (token
 | `PUT /api/mcp-serve` | Bearer | Nyalakan/matikan server MCP (`enabled`; mati bawaan). Menyala hanya bila token sudah dibuat | 401, 409 (`token_required`), 422 |
 | `POST /api/mcp-serve/token` | Bearer | Buat token baru (yang lama langsung tidak berlaku); token polos hanya ada di respons ini, yang disimpan hanya hash | 401 |
 | `DELETE /api/mcp-serve/token` | Bearer | Hapus token (server berhenti) | 401 |
+| `GET /api/execute-code` | Bearer | Status tool `execute_code` (15.8-c): `enabled` (mati bawaan), `docker_ready`, citra, batas waktu/memori, tool RPC yang boleh dipanggil dari kode | 401 |
+| `PUT /api/execute-code` | Bearer | Nyalakan/matikan `execute_code` (`enabled`) | 401, 422 |
 | `DELETE /api/agent-runs/{run_id}/worktree` | Bearer | Buang worktree dan cabang `works/agent-*` run yang tidak berjalan (catatan run tetap; idempoten; diaudit) | 401, 404, 409 (masih berjalan, atau folder/worktree tidak tersedia) |
 | `GET /api/external-agents` | Bearer | Sakelar agent coding eksternal (mati bawaan), status deteksi per agent (`installed`, `version`, `token` ada/tidak; tanpa nilai token dan tanpa jalur biner), `token_secret`, dan batas (1 bersamaan, 30 menit, anggaran, 8 worktree) | 401 |
 | `PUT /api/external-agents/settings` | Bearer | Nyalakan/matikan sakelar (`{"enabled": bool}`, diaudit); mengembalikan keadaan terbaru | 401, 422 |
