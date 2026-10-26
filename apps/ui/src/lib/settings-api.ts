@@ -545,3 +545,21 @@ export const agentImportApi = {
   approve: (id: string) => apiJson<ImportItem>(`/api/agent-import/${enc(id)}/approve`, { method: "POST" }),
   reject: (id: string) => apiJson<ImportItem>(`/api/agent-import/${enc(id)}/reject`, { method: "POST" }),
 };
+
+// --- layar Tools (15.8-g) ---------------------------------------------------------------------------------------------------------
+
+export type ToolsCatalogItem = { name: string; source: "builtin" | "mcp" | "authored"; tier: string | null; approval: boolean; status: string; description: string; detail: string };
+export type ToolForm = {
+  name: string;
+  description: string;
+  code: string;
+  tests: string;
+  functions: string[];
+  network?: string[];
+  env?: string[];
+};
+
+export const toolsCatalogApi = {
+  list: () => apiJson<{ items: ToolsCatalogItem[]; counts: Record<string, number> }>("/api/tools-catalog"),
+  submit: (form: ToolForm) => apiJson<{ ok: boolean; request_id: string }>("/api/tools-catalog/authored", { method: "POST", json: form }),
+};

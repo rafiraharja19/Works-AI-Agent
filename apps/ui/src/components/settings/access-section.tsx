@@ -76,7 +76,7 @@ const MCP_STATUS: Record<McpServer["status"], { label: string; tone: "good" | "w
   disabled: { label: "Disabled", tone: "neutral" },
 };
 
-function McpForm({ onDone }: { onDone: () => void }) {
+export function McpForm({ onDone }: { onDone: () => void }) {
   const queryClient = useQueryClient();
   const { busy, run } = useAction();
   const [form, setForm] = useState({ id: "", transport: "stdio" as "stdio" | "http", command: "", args: "", cwd: "", url: "", env: "", trust: "ask" as "ask" | "read", oauth: false });

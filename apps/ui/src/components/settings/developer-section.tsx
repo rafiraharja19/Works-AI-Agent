@@ -1,11 +1,13 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { Inbox } from "lucide-react";
-import { Badge, Card, Checkbox, Field, QueryState, inputClass, useAction } from "@/components/kit";
+import { Inbox, Wrench } from "lucide-react";
+import { Badge, Card, Checkbox, Field, QueryState, inputClass, textareaClass, useAction } from "@/components/kit";
+import { McpForm } from "@/components/settings/access-section";
 import { confirmAction } from "@/lib/confirm";
 import { EmptyState } from "@/components/ui/empty-state";
-import { agentImportApi, executeCodeApi, mcpServeApi, type ImportAgent, type ImportScan } from "@/lib/settings-api";
+import { toolsApi } from "@/lib/tools-api";
+import { agentImportApi, executeCodeApi, mcpServeApi, toolsCatalogApi, type ImportAgent, type ImportScan } from "@/lib/settings-api";
 
 function McpServeCard() {
   const queryClient = useQueryClient();
@@ -219,9 +221,156 @@ function ImportCard() {
   );
 }
 
+const SOURCE_LABEL = { builtin: "Built-in", mcp: "MCP server", authored: "Created" } as const;
+const TIER_TONE = { read: "good", write: "warn", exec: "bad" } as const;
+const STATUS_LABEL: Record<string, string> = { available: "Available", active: "Active", waiting: "Waiting for approval", inactive: "Inactive" };
+
+function splitList(text: string): string[] {
+  return text
+    .split(/[\n,]/)
+    .map((part) => part.trim())
+    .filter(Boolean);
+}
+
+function CreateToolForm({ onDone }: { onDone: () => void }) {
+  const { busy, run } = useAction();
+  const [form, setForm] = useState({ name: "", description: "", functions: "", code: "", tests: "", network: "", env: "" });
+  const set = (key: keyof typeof form, value: string) => setForm((current) => ({ ...current, [key]: value }));
+
+  return (
+    <form
+      className="mt-3 grid gap-3 rounded-lg border border-border p-3 sm:grid-cols-2"
+      onSubmit={(event) => {
+        event.preventDefault();
+        void (async () => {
+          const done = await run(
+            () =>
+              toolsCatalogApi.submit({
+                name: form.name.trim(),
+                description: form.description.trim(),
+                functions: splitList(form.functions),
+                code: form.code,
+                tests: form.tests,
+                ...(splitList(form.network).length ? { network: splitList(form.network) } : {}),
+                ...(splitList(form.env).length ? { env: splitList(form.env) } : {}),
+              }),
+            "Submitted. It is checked and tested first, then waits for your approval in Knowledge, Tools.",
+          );
+          if (done) onDone();
+        })();
+      }}
+    >
+      <Field label="Name" hint="Lowercase letters, digits, and -.">
+        <input className={inputClass} value={form.name} onChange={(event) => set("name", event.target.value.toLowerCase())} required pattern="[a-z0-9][a-z0-9-]{0,63}" spellCheck={false} />
+      </Field>
+      <Field label="Functions" hint="Names from the code below that become tools, separated by commas.">
+        <input className={inputClass} value={form.functions} onChange={(event) => set("functions", event.target.value)} required placeholder="add, multiply" spellCheck={false} />
+      </Field>
+      <Field className="sm:col-span-2" label="What it does" hint="One or two sentences. This is what the reviewer checks the code against.">
+        <input className={inputClass} value={form.description} onChange={(event) => set("description", event.target.value)} required maxLength={500} />
+      </Field>
+      <Field className="sm:col-span-2" label="Code (server.py)" hint="Python standard library only. Functions take and return JSON values.">
+        <textarea className={textareaClass} value={form.code} onChange={(event) => set("code", event.target.value)} required spellCheck={false} />
+      </Field>
+      <Field className="sm:col-span-2" label="Tests (tests/test_tool.py)" hint="A unittest file that checks the functions. Required.">
+        <textarea className={textareaClass} value={form.tests} onChange={(event) => set("tests", event.target.value)} required spellCheck={false} />
+      </Field>
+      <Field label="Allowed websites" hint="Optional. Leave empty for no network access.">
+        <input className={inputClass} value={form.network} onChange={(event) => set("network", event.target.value)} placeholder="api.example.com" spellCheck={false} />
+      </Field>
+      <Field label="Environment names" hint="Optional. Names it reads, never values.">
+        <input className={inputClass} value={form.env} onChange={(event) => set("env", event.target.value)} placeholder="EXAMPLE_TOKEN" spellCheck={false} />
+      </Field>
+      <div className="flex items-end justify-end gap-2 sm:col-span-2">
+        <Button type="button" variant="secondary" onClick={onDone}>
+          Cancel
+        </Button>
+        <Button type="submit" variant="secondary" disabled={busy}>
+          Submit for review
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+function ToolsCard() {
+  const queryClient = useQueryClient();
+  const query = useQuery({ queryKey: ["tools-catalog"], queryFn: toolsCatalogApi.list, refetchInterval: 20000 });
+  const { busy, run } = useAction();
+  const [filter, setFilter] = useState<"all" | "builtin" | "mcp" | "authored">("all");
+  const [adding, setAdding] = useState<"none" | "mcp" | "tool">("none");
+  const refresh = () => queryClient.invalidateQueries({ queryKey: ["tools-catalog"] });
+  const items = (query.data?.items ?? []).filter((item) => filter === "all" || item.source === filter);
+
+  return (
+    <Card
+      title="Tools"
+      description="Everything the assistant can use: built-in tools, tools from MCP servers, and tools created by you or by the assistant. Tools that write, run, or send always ask first."
+      actions={
+        <div className="flex gap-2">
+          <Button size="sm" variant="secondary" onClick={() => setAdding(adding === "mcp" ? "none" : "mcp")} aria-expanded={adding === "mcp"}>
+            Add MCP server
+          </Button>
+          <Button size="sm" variant="secondary" onClick={() => setAdding(adding === "tool" ? "none" : "tool")} aria-expanded={adding === "tool"}>
+            Create tool
+          </Button>
+        </div>
+      }
+    >
+      {adding === "mcp" ? <McpForm onDone={() => { setAdding("none"); void refresh(); }} /> : null}
+      {adding === "tool" ? <CreateToolForm onDone={() => { setAdding("none"); void refresh(); }} /> : null}
+      <QueryState query={query}>
+        <div className="mb-2 mt-1 flex flex-wrap items-center gap-2 text-sm">
+          <label className="flex items-center gap-2 text-muted-foreground">
+            Show
+            <select className={inputClass} value={filter} onChange={(event) => setFilter(event.target.value as typeof filter)}>
+              <option value="all">All tools</option>
+              <option value="builtin">Built-in</option>
+              <option value="mcp">MCP servers</option>
+              <option value="authored">Created</option>
+            </select>
+          </label>
+          <span className="text-xs text-muted-foreground">{`${query.data?.counts.builtin ?? 0} built-in · ${query.data?.counts.mcp ?? 0} from MCP servers · ${query.data?.counts.authored ?? 0} created`}</span>
+        </div>
+        {items.length > 0 ? (
+          <ul className="divide-y divide-border">
+            {items.map((item) => (
+              <li key={`${item.source}-${item.name}`} className="flex flex-wrap items-center gap-2 py-2 text-sm">
+                <span className="min-w-0 flex-1 basis-48 break-all font-mono">{item.name}</span>
+                <Badge tone="neutral">{SOURCE_LABEL[item.source]}</Badge>
+                {item.tier ? <Badge tone={TIER_TONE[item.tier as keyof typeof TIER_TONE] ?? "neutral"}>{item.approval ? `${item.tier} · asks first` : item.tier}</Badge> : null}
+                <Badge tone={item.status === "active" || item.status === "available" ? "good" : item.status === "waiting" ? "warn" : "neutral"}>{STATUS_LABEL[item.status] ?? item.status}</Badge>
+                {item.source === "authored" && item.status === "active" ? (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    disabled={busy}
+                    aria-label={`Withdraw ${item.name}`}
+                    onClick={async () => {
+                      if (await confirmAction(`The tool "${item.name}" stops being available. An earlier version, if there is one, becomes active again.`, { title: "Withdraw this tool?", confirmLabel: "Withdraw", destructive: true })) {
+                        if (await run(() => toolsApi.withdraw(item.name), "Tool withdrawn")) await refresh();
+                      }
+                    }}
+                  >
+                    Withdraw
+                  </Button>
+                ) : null}
+                {item.description || item.detail ? <p className="basis-full text-xs text-muted-foreground">{[item.description, item.detail].filter(Boolean).join(" · ")}</p> : null}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <EmptyState icon={Wrench}>No tools match this filter.</EmptyState>
+        )}
+      </QueryState>
+    </Card>
+  );
+}
+
 export function DeveloperSection() {
   return (
     <div className="space-y-4">
+      <ToolsCard />
       <McpServeCard />
       <ExecuteCodeCard />
       <ImportCard />
