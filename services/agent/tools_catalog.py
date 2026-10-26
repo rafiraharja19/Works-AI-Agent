@@ -12,8 +12,7 @@ from typing import Any
 import mcp_manager
 import subagents
 import tool_authoring
-from store import audit
-from supervisor import registry
+from store import audit, db
 
 BUILTIN_DESCRIPTIONS = {
     "web_search": "Search the web and images.",
@@ -48,10 +47,10 @@ def list_all() -> dict[str, Any]:
         elif entry["source"] == "mcp":
             info = mcp_manager.manager.classify(entry["name"]) or {}
             items.append({"name": entry["name"], "source": "mcp", "tier": entry.get("tier"), "approval": bool(entry.get("approval")), "status": "available", "description": "", "detail": f"MCP server {info.get('server', '')}".strip()})
-    for tool in (item for item in registry.list_all() if item["kind"] == "tool"):
-        versions = tool.get("versions") or []
-        active = next((v for v in versions if v.get("status") == "active"), None)
-        waiting = any(v.get("status") in ("pending", "proposed") for v in versions)
+    for tool in db.rows("SELECT name FROM registry_items WHERE kind = 'tool' ORDER BY name"):  # supervisor/ tidak boleh diimpor di luar router pemiliknya: baca tabelnya langsung
+        versions = db.rows("SELECT version, status FROM registry_versions WHERE name = ? ORDER BY version DESC", (tool["name"],))
+        active = next((v for v in versions if v["status"] == "aktif"), None)  # status registry memakai istilah Indonesia: aktif, kandidat, diganti, ditarik, ditolak
+        waiting = any(v["status"] == "kandidat" for v in versions)
         items.append({
             "name": tool["name"],
             "source": "authored",

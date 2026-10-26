@@ -15,7 +15,6 @@ import tool_authoring
 import tools_catalog
 from routers import tools_catalog as router
 from store import db, skill_requests
-from supervisor import registry
 from test_mcp_lazy import make_manager
 
 CODE = "def add(a: int, b: int) -> int:\n    return a + b\n"
@@ -35,10 +34,11 @@ class CatalogCase(unittest.TestCase):
 class ListTests(CatalogCase):
     def test_builtin_mcp_and_authored_tools_are_listed_with_tier_and_status(self):
         manager = make_manager(3)
-        sample = [{"name": "adder", "kind": "tool", "created_at": "x", "versions": [{"version": 2, "status": "active"}, {"version": 1, "status": "retired"}]},
-                  {"name": "waiter", "kind": "tool", "created_at": "x", "versions": [{"version": 1, "status": "pending"}]},
-                  {"name": "some-skill", "kind": "skill", "created_at": "x", "versions": []}]
-        with mock.patch.object(mcp_manager, "manager", manager), mock.patch.object(registry, "list_all", return_value=sample):
+        for name, kind in (("adder", "tool"), ("waiter", "tool"), ("some-skill", "skill")):
+            db.execute("INSERT INTO registry_items (name, kind) VALUES (?, ?)", (name, kind))
+        for name, version, status in (("adder", 1, "diganti"), ("adder", 2, "aktif"), ("waiter", 1, "kandidat")):
+            db.execute("INSERT INTO registry_versions (name, version, content_hash, manifest, status, proposed_by) VALUES (?, ?, ?, '{}', ?, 'agent')", (name, version, f"h{name}{version}", status))
+        with mock.patch.object(mcp_manager, "manager", manager):
             result = tools_catalog.list_all()
         items = {item["name"]: item for item in result["items"]}
         self.assertEqual((items["read_file"]["source"], items["read_file"]["tier"], items["read_file"]["approval"]), ("builtin", "read", False))
@@ -51,7 +51,7 @@ class ListTests(CatalogCase):
         self.assertGreaterEqual(result["counts"]["builtin"], 10)
 
     def test_no_indonesian_text_reaches_the_screen(self):
-        with mock.patch.object(mcp_manager, "manager", make_manager(1)), mock.patch.object(registry, "list_all", return_value=[]):
+        with mock.patch.object(mcp_manager, "manager", make_manager(1)):
             texts = " ".join(f"{item['description']} {item['detail']}" for item in tools_catalog.list_all()["items"]).lower()
         for word in ("cari", "baca", "tulis", "jalankan", "daftar isi", "persetujuan", "folder yang diizinkan", "selalu butuh"):
             self.assertNotRegex(texts, rf"\b{re.escape(word)}\b")
@@ -76,7 +76,7 @@ class SubmitTests(CatalogCase):
 
     def test_nothing_is_activated_by_submitting(self):
         tools_catalog.submit_from_form(form())
-        self.assertEqual([item for item in registry.list_all() if item["name"] == "adder"], [])
+        self.assertEqual(db.rows("SELECT name FROM registry_items WHERE name = 'adder'"), [])
 
     def test_the_same_gates_reject_bad_forms(self):
         for bad, code in (
