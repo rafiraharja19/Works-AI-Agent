@@ -3,8 +3,13 @@
 import unittest
 from unittest import mock
 
+import asyncio
+
+from fastapi import HTTPException
+
 import browser_control as bc
 import mcp_manager
+from routers import browser as router
 import secret_store
 import vault
 from store import db
@@ -207,6 +212,72 @@ class ProcessTests(BrowserCase):
     def test_start_without_a_browser_reports_failure(self):
         with mock.patch.object(bc, "find_browser", return_value=None):
             self.assertFalse(bc.start())
+
+
+class RouterTests(BrowserCase):
+    def setUp(self):
+        super().setUp()
+        self.started = []
+        for name, value in (("find_browser", "msedge.exe"), ("wait_ready", True)):
+            patcher = mock.patch.object(bc, name, return_value=value)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        patcher = mock.patch.object(bc, "start", side_effect=lambda: self.started.append("start") or True)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        patcher = mock.patch.object(bc, "stop", side_effect=lambda: self.started.append("stop"))
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.manager = mock.patch.object(mcp_manager, "manager")
+        self.manager_mock = self.manager.start()
+        self.addCleanup(self.manager.stop)
+        self.manager_mock.status.return_value = []
+
+    def put(self, **body):
+        return asyncio.run(router.put_browser(router.BrowserSettings(**body)))
+
+    def test_turning_on_starts_the_browser_and_reconnects_the_server(self):
+        result = self.put(enabled=True, sites=["contoh.id"])
+        self.assertTrue(result["enabled"])
+        self.assertEqual(result["sites"], ["contoh.id"])
+        self.assertEqual(self.started, ["start"])
+        self.manager_mock.disconnect.assert_called_with(bc.SERVER_ID)
+        self.manager_mock.connect.assert_called_with(bc.SERVER_ID)
+
+    def test_turning_off_stops_the_browser_and_forgets_session_sites(self):
+        self.put(enabled=True)
+        bc.approve_for_session("https://sekali.id/")
+        result = self.put(enabled=False)
+        self.assertFalse(result["enabled"])
+        self.assertEqual(self.started, ["start", "stop"])
+        self.assertFalse(bc.site_allowed("sekali.id"))
+
+    def test_changing_only_the_sites_does_not_restart_anything(self):
+        self.put(enabled=True)
+        self.started.clear()
+        self.put(sites=["a.id", "b.id"])
+        self.assertEqual(self.started, [])
+
+    def test_no_installed_browser_is_a_409_and_stays_off(self):
+        with mock.patch.object(bc, "find_browser", return_value=None):
+            with self.assertRaises(HTTPException) as raised:
+                self.put(enabled=True)
+        self.assertEqual(raised.exception.status_code, 409)
+        self.assertFalse(bc.get_settings()["enabled"])
+
+    def test_start_failure_leaves_it_off(self):
+        with mock.patch.object(bc, "wait_ready", return_value=False):
+            with self.assertRaises(HTTPException) as raised:
+                self.put(enabled=True)
+        self.assertEqual(raised.exception.detail["code"], "browser_start_failed")
+        self.assertFalse(bc.get_settings()["enabled"])
+
+    def test_bad_site_is_a_400_and_the_change_is_audited_otherwise(self):
+        with self.assertRaises(HTTPException) as raised:
+            self.put(sites=["*.contoh.id"])
+        self.assertEqual(raised.exception.status_code, 400)
+        self.put(sites=["contoh.id"])
+        self.assertTrue(any(row["tool"] == "browser_settings" for row in db.rows("SELECT tool FROM audit_log")))
 
 
 if __name__ == "__main__":

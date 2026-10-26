@@ -261,6 +261,22 @@ def start() -> bool:
         return True
 
 
+def wait_ready(timeout: float = 15.0) -> bool:
+    """Tunggu port CDP menjawab (browser butuh beberapa detik setelah dijalankan)."""
+    import time
+    import urllib.request
+
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        try:
+            with urllib.request.urlopen(endpoint() + "/json/version", timeout=1.5) as response:  # noqa: S310 - hanya 127.0.0.1
+                if response.status == 200:
+                    return True
+        except Exception:  # noqa: BLE001
+            time.sleep(0.4)
+    return False
+
+
 def stop() -> None:
     global _process
     with _lock:
