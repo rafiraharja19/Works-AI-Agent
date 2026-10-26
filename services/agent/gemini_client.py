@@ -148,7 +148,7 @@ FALLBACK_MODELS = [
     "gemini-3.5-flash-lite",
 ]
 
-MAX_TOOL_ITERATIONS = 4  # default anggaran langkah; ditimpa env AGENT_MAX_TOOL_STEPS lewat max_tool_iterations()
+MAX_TOOL_ITERATIONS = 8  # default anggaran langkah; ditimpa env AGENT_MAX_TOOL_STEPS lewat max_tool_iterations()
 # Phase 287: giliran yang hanya memanggil tool render valid setelah menulis sebanyak ini dianggap selesai (tanpa lanjutan).
 RENDER_FINAL_MIN_CHARS = 400
 

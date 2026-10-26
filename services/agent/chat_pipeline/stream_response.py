@@ -554,6 +554,7 @@ async def _stream_chat_response(
                             conversation_id=conversation["id"],
                             tool_name=paused_tool_name,
                             state=resumable_state,
+                            questions=paused_args.get("questions"),  # kartu persetujuan tool tidak ada di state; tanpa ini tak bisa dipulihkan (Telegram, muat ulang)
                         )
                         telemetry.mark_paused()
                         await asyncio.to_thread(set_ai_status, status_conversation_id, STATUS_AWAITING_INPUT)

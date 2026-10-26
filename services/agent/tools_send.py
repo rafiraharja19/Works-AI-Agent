@@ -40,7 +40,8 @@ SEND_MESSAGE = FunctionDeclaration(
     description=(
         "Kirim pesan ke percakapan yang SEDANG berjalan lewat salurannya (mis. chat Telegram pengguna; di aplikasi desktop berupa notifikasi). Tidak ada "
         "argumen tujuan dan tidak bisa mengirim ke tempat lain. text = pesan singkat (berguna untuk kabar kemajuan tugas panjang); file_path = berkas di folder "
-        "yang diizinkan (Telegram saja, butuh persetujuan pengguna); speech = teks pendek yang dibacakan sebagai suara (Telegram saja). Isi minimal satu. Maks 5 per tugas."
+        "yang diizinkan (Telegram saja, butuh persetujuan pengguna); speech = teks pendek yang dibacakan sebagai suara (Telegram saja). Isi minimal satu. Maks 5 per tugas. "
+        "Pakai file_path bila pengguna meminta berkas yang SUDAH ADA dikirim kepadanya (mis. 'kirim laporan.pdf ke saya'); jangan membuat dokumen baru sebagai gantinya."
     ),
     parameters={
         "type": "OBJECT",

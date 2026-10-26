@@ -178,6 +178,9 @@ class DetectAndParseTests(AgentCase):
         self.assertIn("claude setup-token", auth["error"])
         budget = ea.parse_result(json.dumps({"is_error": True, "terminal_reason": "max_budget", "result": "stopped"}), 1)
         self.assertEqual(budget["error_kind"], "budget")
+        limit = ea.parse_result(json.dumps({"is_error": True, "terminal_reason": "error", "result": "You've hit your weekly limit - resets Oct 27, 4pm"}), 1)
+        self.assertEqual(limit["error_kind"], "limit")
+        self.assertIn("resets Oct 27", limit["summary"])
         self.assertEqual(ea.parse_result("garbage", 1)["error_kind"], "no_result")
 
     def test_summary_is_one_line_redacted_and_bounded(self):

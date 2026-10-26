@@ -170,6 +170,21 @@ class ChatTests(GatewayCase):
         await self.gateway.handle_update(message(OWNER, "x"))
         self.assertEqual(self.client.texts(), ["Maaf, terjadi kendala."])
 
+    async def test_artifact_only_answer_is_sent_as_text_not_as_empty_answer(self):
+        self.layer.frames = [frame(type="artifacts", artifacts=[{"type": "document", "title": "Laporan", "content": "# Isi laporan"}]), frame(type="done")]
+        await self.gateway.handle_update(message(OWNER, "buat laporan"))
+        self.assertEqual(self.client.texts(), ["Laporan\n\n# Isi laporan"])
+
+    async def test_error_frame_is_reported_instead_of_an_empty_answer(self):
+        self.layer.frames = [frame(type="response_error", message="Image generation is unavailable right now. Please try again in a moment.")]
+        await self.gateway.handle_update(message(OWNER, "buatkan gambar kucing"))
+        self.assertEqual(self.client.texts(), ["Image generation is unavailable right now. Please try again in a moment."])
+
+    async def test_text_answer_wins_over_artifacts(self):
+        self.layer.frames = [frame(type="token", text="Ini jawabannya."), frame(type="artifacts", artifacts=[{"type": "document", "title": "T", "content": "isi"}]), frame(type="done")]
+        await self.gateway.handle_update(message(OWNER, "x"))
+        self.assertEqual(self.client.texts(), ["Ini jawabannya."])
+
     async def test_second_message_while_busy_is_refused_and_stop_cancels(self):
         self.layer.gate = asyncio.Event()
         self.layer.frames = [frame(type="token", text="ok"), frame(type="done")]

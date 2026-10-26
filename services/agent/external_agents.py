@@ -44,6 +44,8 @@ VERSION_TIMEOUT_SECONDS = 15
 REPO_AGENT_FILES = (".claude/settings.json", ".claude/settings.local.json", ".claude/agents", ".claude/commands", ".mcp.json", "CLAUDE.md")
 AUTH_MARKERS = ("oauth", "authentication", "unauthorized", "invalid api key", "please run /login", "not logged in", "token has expired", "token expired", "401")
 
+LIMIT_MARKERS = ("weekly limit", "usage limit", "rate limit", "limit reached", "hit your limit", "hit your weekly")
+
 VersionRunner = Callable[[Sequence[str], float], subprocess.CompletedProcess]
 
 
@@ -165,6 +167,8 @@ def parse_result(output: str, returncode: Optional[int]) -> dict[str, Any]:
         lowered = (text + " " + str(data.get("subtype") or "")).lower()
         if any(marker in lowered for marker in AUTH_MARKERS):
             out.update(error="The Claude Code token was rejected or has expired. Create a new one with claude setup-token and save it in Settings.", error_kind="auth")
+        elif any(marker in lowered for marker in LIMIT_MARKERS):
+            out.update(error="Your Claude subscription limit was reached. Try again after it resets.", error_kind="limit")
         elif data.get("terminal_reason") == "max_budget" or "budget" in lowered:
             out.update(error="The agent stopped at its budget limit.", error_kind="budget")
         else:
