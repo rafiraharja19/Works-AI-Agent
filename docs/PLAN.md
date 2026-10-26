@@ -787,7 +787,8 @@ Computer use, wake word + talk mode, workspace/worktree, kanban multi-agent, pan
 | 15.10 | d c a b(bayangan) ☑ (live C13-09..C13-12 belum; e dibatalkan) | ☑ (PR #48 merged 2026-10-25) |
 | 15.11 | a–f ☑ (live C13-33 lulus; Telegram tetap per jadwal) | ☑ (PR #49 merged 2026-10-25) |
 | 15.12 | 0, a–f ☑, g dilewati (keputusan pemilik), h audit selesai (live C13-37, C13-44, C13-45 belum) | ☑ (PR #50 merged 2026-10-26 setelah tinjauan keamanan pemilik) |
-| Rilis 1.4.0 | — | installer 1.4.0 diunggah ke R2 `works-updates` 2026-10-26 (verifikasi unggahan lulus); menunggu konfirmasi auto-update 1.3.0 → 1.4.0 oleh pemilik, lalu merge PR rilis dan tag `v1.4.0` |
+| Rilis 1.4.0 | — | ☑ (2026-10-26; auto-update 1.3.0 → 1.4.0 dikonfirmasi pemilik; tag `v1.4.0`; uji live: lihat `docs/releases/1.4.1.md`) |
+| Rilis 1.4.1 | — | installer 1.4.1 (perbaikan kartu persetujuan dari uji live) diunggah ke R2 `works-updates` 2026-10-26; menunggu konfirmasi auto-update 1.4.0 → 1.4.1 oleh pemilik, lalu merge PR rilis dan tag `v1.4.1` |
 | 15.7 | a–b | ☐ |
 | 15.8 | a–g | ☐ |
 | Rilis 1.5.0 | — | ☐ |
