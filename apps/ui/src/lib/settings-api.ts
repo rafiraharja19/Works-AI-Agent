@@ -525,3 +525,23 @@ export const executeCodeApi = {
   get: () => apiJson<ExecuteCodeStatus>("/api/execute-code"),
   setEnabled: (enabled: boolean) => apiJson<ExecuteCodeStatus>("/api/execute-code", { method: "PUT", json: { enabled } }),
 };
+
+// --- impor dari agent lain (15.8-e) ------------------------------------------------------------------------------------------
+
+export type ImportAgent = "openclaw" | "hermes" | "claude_code";
+export type ImportItem = { id: string; agent: ImportAgent; kind: "about_me" | "persona" | "memory"; source_file: string; title: string; content: string; status: "queued" | "approved" | "rejected"; created_at: string };
+export type ImportScan = {
+  agent: ImportAgent;
+  root: string;
+  queued: ImportItem[];
+  skipped: { file: string; reason: string }[];
+  skills: { queued: { id: string; name: string }[]; skipped: { path: string; message: string }[]; truncated: boolean };
+  warnings: string[];
+};
+
+export const agentImportApi = {
+  list: async () => (await apiJson<{ items: ImportItem[] }>("/api/agent-import?status=queued&limit=200")).items,
+  scan: (agent: ImportAgent, path: string) => apiJson<ImportScan>("/api/agent-import/scan", { method: "POST", json: path.trim() ? { agent, path: path.trim() } : { agent } }),
+  approve: (id: string) => apiJson<ImportItem>(`/api/agent-import/${enc(id)}/approve`, { method: "POST" }),
+  reject: (id: string) => apiJson<ImportItem>(`/api/agent-import/${enc(id)}/reject`, { method: "POST" }),
+};

@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { Badge, Card, Checkbox, QueryState, useAction } from "@/components/kit";
+import { Inbox } from "lucide-react";
+import { Badge, Card, Checkbox, Field, QueryState, inputClass, useAction } from "@/components/kit";
 import { confirmAction } from "@/lib/confirm";
-import { executeCodeApi, mcpServeApi } from "@/lib/settings-api";
+import { EmptyState } from "@/components/ui/empty-state";
+import { agentImportApi, executeCodeApi, mcpServeApi, type ImportAgent, type ImportScan } from "@/lib/settings-api";
 
 function McpServeCard() {
   const queryClient = useQueryClient();
@@ -127,11 +129,102 @@ function ExecuteCodeCard() {
   );
 }
 
+const AGENT_LABEL: Record<ImportAgent, string> = { openclaw: "OpenClaw", hermes: "Hermes", claude_code: "Claude Code" };
+const KIND_LABEL = { about_me: "About me", persona: "Persona", memory: "Memory" } as const;
+
+function ImportCard() {
+  const queryClient = useQueryClient();
+  const query = useQuery({ queryKey: ["agent-import"], queryFn: agentImportApi.list });
+  const { busy, run } = useAction();
+  const [agent, setAgent] = useState<ImportAgent>("hermes");
+  const [path, setPath] = useState("");
+  const [last, setLast] = useState<ImportScan | null>(null);
+  const refresh = () => queryClient.invalidateQueries({ queryKey: ["agent-import"] });
+
+  return (
+    <Card
+      title="Import from another agent"
+      description="Bring over what another assistant already knows about you: its profile, persona, memories, and skills. Nothing is applied until you approve each item."
+    >
+      <form
+        className="flex flex-wrap items-end gap-2"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void (async () => {
+            const done = await run(async () => {
+              const result = await agentImportApi.scan(agent, path);
+              setLast(result);
+              return result;
+            }, "Scan finished");
+            if (done) await refresh();
+          })();
+        }}
+      >
+        <Field label="Assistant" className="w-44">
+          <select className={inputClass} value={agent} onChange={(event) => setAgent(event.target.value as ImportAgent)}>
+            {(Object.keys(AGENT_LABEL) as ImportAgent[]).map((key) => (
+              <option key={key} value={key}>
+                {AGENT_LABEL[key]}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field label="Folder" hint="Leave empty to use its usual folder." className="min-w-56 flex-1">
+          <input className={inputClass} value={path} onChange={(event) => setPath(event.target.value)} placeholder="Its folder on this computer" spellCheck={false} autoComplete="off" />
+        </Field>
+        <Button type="submit" size="sm" variant="secondary" disabled={busy}>
+          Scan
+        </Button>
+      </form>
+      {last ? (
+        <div role="status" className="mt-3 text-sm text-muted-foreground">
+          <p>{`Found ${last.queued.length} text item${last.queued.length === 1 ? "" : "s"} and ${last.skills.queued.length} skill${last.skills.queued.length === 1 ? "" : "s"} in ${last.root}.`}</p>
+          {last.skills.queued.length > 0 ? <p>Review the skills in Knowledge, Catalog.</p> : null}
+          {last.skipped.length > 0 ? (
+            <ul className="mt-1 list-disc pl-5">
+              {last.skipped.slice(0, 5).map((entry, index) => (
+                <li key={`${entry.file}-${index}`}>{`${entry.file}: skipped, ${entry.reason}`}</li>
+              ))}
+            </ul>
+          ) : null}
+        </div>
+      ) : null}
+      <div className="mt-4 border-t border-border pt-4">
+        <QueryState query={query}>
+          {query.data && query.data.length > 0 ? (
+            <ul className="divide-y divide-border">
+              {query.data.map((item) => (
+                <li key={item.id} className="py-3 first:pt-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge tone="neutral">{KIND_LABEL[item.kind]}</Badge>
+                    <span className="text-xs text-muted-foreground">{`${AGENT_LABEL[item.agent]} · ${item.source_file}`}</span>
+                    <span className="flex-1" />
+                    <Button size="sm" variant="secondary" disabled={busy} onClick={async () => (await run(() => agentImportApi.approve(item.id), "Imported")) && (await refresh())}>
+                      Approve
+                    </Button>
+                    <Button size="sm" variant="secondary" disabled={busy} onClick={async () => (await run(() => agentImportApi.reject(item.id), "Rejected")) && (await refresh())}>
+                      Reject
+                    </Button>
+                  </div>
+                  <p className="mt-1 line-clamp-4 whitespace-pre-wrap break-words text-sm">{item.content}</p>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <EmptyState icon={Inbox}>Nothing is waiting for review.</EmptyState>
+          )}
+        </QueryState>
+      </div>
+    </Card>
+  );
+}
+
 export function DeveloperSection() {
   return (
     <div className="space-y-4">
       <McpServeCard />
       <ExecuteCodeCard />
+      <ImportCard />
     </div>
   );
 }

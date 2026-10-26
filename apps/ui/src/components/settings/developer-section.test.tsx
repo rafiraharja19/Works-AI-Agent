@@ -15,7 +15,7 @@ const code = (over: Record<string, unknown> = {}) => ({ enabled: false, docker_r
 
 describe("Developer pane: MCP server", () => {
   it("is off by default, cannot be turned on without a token, and shows the address", async () => {
-    stubBackend({ "GET /api/mcp-serve": status(), "GET /api/execute-code": code() });
+    stubBackend({ "GET /api/mcp-serve": status(), "GET /api/execute-code": code(), "GET /api/agent-import": { items: [] } });
     renderWithApp(<DeveloperSection />);
     const toggle = (await screen.findByRole("checkbox", { name: "Turn on the MCP server" })) as HTMLInputElement;
     expect(toggle.checked).toBe(false);
@@ -26,7 +26,7 @@ describe("Developer pane: MCP server", () => {
   });
 
   it("shows a new token once and never asks the status for it", async () => {
-    const calls = stubBackend({ "GET /api/mcp-serve": status(), "GET /api/execute-code": code(), "POST /api/mcp-serve/token": { ...status({ token_set: true }), token: "wmcp_abc123" } });
+    const calls = stubBackend({ "GET /api/mcp-serve": status(), "GET /api/execute-code": code(), "GET /api/agent-import": { items: [] }, "POST /api/mcp-serve/token": { ...status({ token_set: true }), token: "wmcp_abc123" } });
     renderWithApp(<DeveloperSection />);
     fireEvent.click(await screen.findByRole("button", { name: "Create token" }));
     expect(await screen.findByText("wmcp_abc123")).toBeTruthy();
@@ -36,7 +36,7 @@ describe("Developer pane: MCP server", () => {
   });
 
   it("turns the server on once a token exists", async () => {
-    const calls = stubBackend({ "GET /api/mcp-serve": status({ token_set: true }), "GET /api/execute-code": code(), "PUT /api/mcp-serve": status({ token_set: true, enabled: true, running: true }) });
+    const calls = stubBackend({ "GET /api/mcp-serve": status({ token_set: true }), "GET /api/execute-code": code(), "GET /api/agent-import": { items: [] }, "PUT /api/mcp-serve": status({ token_set: true, enabled: true, running: true }) });
     renderWithApp(<DeveloperSection />);
     fireEvent.click(await screen.findByRole("checkbox", { name: "Turn on the MCP server" }));
     await waitFor(() => expect(calls.find((call) => call.key === "PUT /api/mcp-serve")?.body).toEqual({ enabled: true }));
@@ -45,7 +45,7 @@ describe("Developer pane: MCP server", () => {
 
 describe("Developer pane: run code", () => {
   it("is off by default and shows Docker status and the limits", async () => {
-    stubBackend({ "GET /api/mcp-serve": status(), "GET /api/execute-code": code({ docker_ready: false }) });
+    stubBackend({ "GET /api/mcp-serve": status(), "GET /api/execute-code": code({ docker_ready: false }), "GET /api/agent-import": { items: [] } });
     renderWithApp(<DeveloperSection />);
     const toggle = (await screen.findByRole("checkbox", { name: "Allow the assistant to run code" })) as HTMLInputElement;
     expect(toggle.checked).toBe(false);
@@ -55,9 +55,33 @@ describe("Developer pane: run code", () => {
   });
 
   it("turns the tool on through the backend", async () => {
-    const calls = stubBackend({ "GET /api/mcp-serve": status(), "GET /api/execute-code": code(), "PUT /api/execute-code": code({ enabled: true }) });
+    const calls = stubBackend({ "GET /api/mcp-serve": status(), "GET /api/execute-code": code(), "GET /api/agent-import": { items: [] }, "PUT /api/execute-code": code({ enabled: true }) });
     renderWithApp(<DeveloperSection />);
     fireEvent.click(await screen.findByRole("checkbox", { name: "Allow the assistant to run code" }));
     await waitFor(() => expect(calls.find((call) => call.key === "PUT /api/execute-code")?.body).toEqual({ enabled: true }));
+  });
+});
+
+describe("Developer pane: import from another agent", () => {
+  const item = { id: "i1", agent: "hermes", kind: "memory", source_file: "memories/MEMORY.md", title: "Likes tea", content: "Likes tea.", status: "queued", created_at: "2026-10-26T01:00:00+00:00" };
+
+  it("shows the review queue and approves an item", async () => {
+    const calls = stubBackend({ "GET /api/mcp-serve": status(), "GET /api/execute-code": code(), "GET /api/agent-import": { items: [item] }, "POST /api/agent-import/i1/approve": { ...item, status: "approved" } });
+    renderWithApp(<DeveloperSection />);
+    expect(await screen.findByText("Likes tea.")).toBeTruthy();
+    expect(screen.getByText("Hermes · memories/MEMORY.md")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Approve" }));
+    await waitFor(() => expect(calls.some((call) => call.key === "POST /api/agent-import/i1/approve")).toBe(true));
+  });
+
+  it("scans the chosen assistant and reports what was found and skipped", async () => {
+    const scan = { agent: "hermes", root: "D:/AI/Hermes", queued: [item], skipped: [{ file: "memories/MEMORY.md", reason: "a memory looks like it contains a key or password" }], skills: { queued: [{ id: "s1", name: "daily-plan" }], skipped: [], truncated: false }, warnings: [] };
+    const calls = stubBackend({ "GET /api/mcp-serve": status(), "GET /api/execute-code": code(), "GET /api/agent-import": { items: [] }, "POST /api/agent-import/scan": scan });
+    renderWithApp(<DeveloperSection />);
+    fireEvent.click(await screen.findByRole("button", { name: "Scan" }));
+    await waitFor(() => expect(calls.find((call) => call.key === "POST /api/agent-import/scan")?.body).toEqual({ agent: "hermes" }));
+    expect(await screen.findByText(/Found 1 text item and 1 skill in D:\/AI\/Hermes/)).toBeTruthy();
+    expect(screen.getByText(/skipped, a memory looks like it contains a key or password/)).toBeTruthy();
+    expect(screen.getByText("Nothing is waiting for review.")).toBeTruthy();
   });
 });
