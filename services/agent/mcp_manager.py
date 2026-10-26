@@ -452,7 +452,12 @@ def call_browser(tool: str, arguments: dict[str, Any], *, approved: bool = False
     result = manager.call(browser_control.SERVER_ID, tool, arguments)
     if "error" in result:
         return result
-    return browser_control.after(tool, result, navigate_back=lambda: manager.call(browser_control.SERVER_ID, "browser_navigate", {"url": browser_control.BLANK}))
+    return browser_control.after(
+        tool,
+        result,
+        navigate_back=lambda: manager.call(browser_control.SERVER_ID, "browser_navigate", {"url": browser_control.BLANK}),
+        probe=lambda: browser_control.parse_current_tab_url(manager.call(browser_control.SERVER_ID, "browser_tabs", {"action": "list"})),
+    )
 
 
 def dispatch_mcp_tool_call(declared_name: str, args: dict[str, Any]) -> tuple[dict[str, Any], None]:

@@ -33,6 +33,7 @@ DEFAULT_PORT = 9333
 MAX_SITES = 50
 ALWAYS_ASK = frozenset({"browser_evaluate", "browser_run_code_unsafe", "browser_file_upload", "browser_drop", "browser_handle_dialog"})
 NAVIGATE_TOOLS = frozenset({"browser_navigate"})
+PROBE_EXEMPT = frozenset({"browser_tabs", "browser_close", "browser_resize", "browser_console_messages", "browser_network_requests", "browser_network_request"})
 BLANK = "about:blank"
 PAGE_URL_RE = re.compile(r"Page URL:\s*(\S+)")
 TAB_URL_RE = re.compile(r"\(current\)[^\n]*?\(((?:https?://|about:)[^)\s]*)\)")
@@ -169,10 +170,16 @@ def page_url_in(result: dict[str, Any]) -> Optional[str]:
     return match.group(1) if match else None
 
 
-def after(tool: str, result: dict[str, Any], *, navigate_back: Any = None) -> dict[str, Any]:
-    """Catat halaman terakhir dan tolak hasil bila halaman ada di situs yang tidak diizinkan. ``navigate_back`` = fungsi tanpa argumen untuk menutup halaman itu."""
+def after(tool: str, result: dict[str, Any], *, navigate_back: Any = None, probe: Any = None) -> dict[str, Any]:
+    """Catat halaman terakhir dan tolak hasil bila halaman ada di situs yang tidak diizinkan. ``navigate_back`` = fungsi tanpa argumen untuk menutup halaman itu.
+    ``probe`` = fungsi tanpa argumen yang membaca alamat halaman dari browser; dipakai bila hasil tool tidak memuat alamat (mis. galat waktu habis setelah klik)."""
     global _current_url
     url = page_url_in(result)
+    if not url and probe is not None and tool not in PROBE_EXEMPT:
+        try:
+            url = probe()
+        except Exception:  # noqa: BLE001 - tanpa alamat tidak ada yang bisa diputuskan; hasil galat tidak memuat isi halaman
+            url = None
     if not url:
         return result
     host = host_of(url)
@@ -232,6 +239,9 @@ def build_command(executable: str) -> list[str]:
         "--remote-debugging-address=127.0.0.1",
         f"--user-data-dir={profile_dir()}",
         "--no-first-run",
+        "--disable-backgrounding-occluded-windows",  # jendela yang tertutup/diminimalkan tidak boleh membekukan rAF (klik Playwright menunggu frame stabil)
+        "--disable-renderer-backgrounding",
+        "--disable-background-timer-throttling",
         "--no-default-browser-check",
         BLANK,
     ]

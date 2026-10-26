@@ -123,6 +123,24 @@ class ResultTests(BrowserCase):
         result = bc.after("browser_click", page("https://penipu.com/", "ISI"), navigate_back=mock.Mock(side_effect=RuntimeError("x")))
         self.assertNotIn("ISI", str(result))
 
+    def test_error_result_without_a_url_is_checked_against_the_real_page(self):
+        self.enable("contoh.id")
+        back = mock.Mock()
+        error = {"is_error": True, "content": "### Error" + chr(10) + "TimeoutError after click"}
+        result = bc.after("browser_click", error, navigate_back=back, probe=lambda: "https://penipu.com/halaman")
+        self.assertEqual(result["error"], "site_not_allowed")
+        back.assert_called_once()
+        self.assertEqual(bc.after("browser_click", error, probe=lambda: "https://contoh.id/ok"), error)
+        self.assertEqual(bc.current_url(), "https://contoh.id/ok")
+
+    def test_probe_is_skipped_for_tab_listing_and_survives_failures(self):
+        self.enable("contoh.id")
+        probe = mock.Mock(side_effect=RuntimeError("x"))
+        original = {"content": "tanpa url"}
+        self.assertEqual(bc.after("browser_tabs", original, probe=probe), original)
+        probe.assert_not_called()
+        self.assertEqual(bc.after("browser_click", original, probe=probe), original)
+
     def test_result_without_a_page_url_is_untouched(self):
         self.enable("contoh.id")
         original = {"content": "tidak ada url"}
