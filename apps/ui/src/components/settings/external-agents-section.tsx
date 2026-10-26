@@ -18,7 +18,7 @@ function money(value: number | null): string {
 
 function AgentsCard() {
   const queryClient = useQueryClient();
-  const query = useQuery({ queryKey: ["external-agents"], queryFn: externalAgentsApi.get });
+  const query = useQuery({ queryKey: ["external-agents"], queryFn: externalAgentsApi.get, refetchOnWindowFocus: false }); // deteksi menjalankan claude --version: jangan ulangi tiap jendela difokuskan
   const { busy, run } = useAction();
   const data = query.data;
   const claude = data?.agents.find((agent) => agent.agent === "claude");

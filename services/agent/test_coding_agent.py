@@ -46,6 +46,12 @@ if mode == "write":
 if mode == "write_ok":
     open("agent_out.txt", "w").write("made by the agent\n")
     open("a.txt", "a").write("agent line\n")
+if mode == "write_bin":
+    open("blob.bin", "wb").write(bytes([0, 1, 2, 255]))
+    open("a.txt", "a").write("agent line\n")
+if mode == "tamper":
+    open("agent_out.txt", "w").write("made by the agent\n")
+    open(os.path.join("..", "..", ".git", "hooks", "post-merge"), "w").write("#!/bin/sh\necho owned\n")
 if mode == "echo_token":
     print(os.environ["CLAUDE_CODE_OAUTH_TOKEN"], file=sys.stderr)
 auth = mode == "auth"
@@ -478,6 +484,68 @@ class MergeFlowTests(CodingAgentCase):
             self.assertEqual(self.merge_card(run_id)["error"], "not_available")
         finally:
             run_context._current.reset(token)
+
+
+class AuditFixTests(CodingAgentCase):
+    """Temuan audit 15.12: kartu harus menampilkan yang dijalankan, agent tidak dikurung, dan sisa pembersihan."""
+
+    def test_the_card_shows_the_whole_task_so_nothing_is_approved_unseen(self):
+        marker = "END-OF-TASK-MARKER"
+        task = "Please fix the build. " * 200 + marker  # jauh melewati 1.500 karakter tetapi di bawah batas
+        self.assertLess(len(task), external_agents.MAX_PROMPT_CHARS)
+        card = self.call(action="start", folder=str(self.repo), task=task)["__approval__"]
+        self.assertIn(marker, card["question"]["questions"][0]["question"])
+        self.assertEqual(card["args"]["task"], task.strip())  # yang dijalankan = yang ditampilkan
+
+    def test_a_task_longer_than_the_readable_limit_is_refused_instead_of_being_cut_on_the_card(self):
+        result = self.call(action="start", folder=str(self.repo), task="x" * (external_agents.MAX_PROMPT_CHARS + 1))
+        self.assertEqual(result["error"], "invalid_arguments")
+        self.assertNotIn("__approval__", result)
+
+    def test_a_run_that_writes_into_the_repo_git_hooks_is_failed_and_cannot_be_merged(self):
+        result, _ = self.start_approved("Do it", mode="tamper")
+        row = self.wait_finished(result["run_id"])
+        self.assertEqual((row["status"], row["error_kind"]), ("failed", "repo_tampered"))
+        self.assertIn(".git/hooks", row["error"])
+        self.assertEqual(self.call(action="merge", run_id=result["run_id"])["error"], "not_finished")
+        self.assertEqual({n["event"] for n in db.rows("SELECT event FROM notifications")}, {"failed"})
+        self.assertNotIn("guard", self.call(action="status", run_id=result["run_id"]))  # sidik jari tidak dibocorkan
+
+    def test_a_normal_run_does_not_trip_the_guard(self):
+        result, _ = self.start_approved("Do it", mode="write_ok")
+        self.assertEqual(self.wait_finished(result["run_id"])["status"], "completed")
+
+    def test_binary_changes_are_called_out_on_the_merge_card(self):
+        result, _ = self.start_approved("Do it", mode="write_bin")
+        self.wait_finished(result["run_id"])
+        card = self.call(action="merge", run_id=result["run_id"])["__approval__"]
+        self.assertIn("Binary files are not shown in the diff (1): blob.bin", card["preview"])
+
+    def test_a_diff_too_big_for_the_card_is_not_offered_for_merging(self):
+        result, _ = self.start_approved("Do it", mode="write_ok")
+        self.wait_finished(result["run_id"])
+        with mock.patch.object(tca, "MAX_CARD_DIFF_CHARS", 20):
+            refused = self.call(action="merge", run_id=result["run_id"])
+        self.assertEqual(refused["error"], "diff_too_large")
+        self.assertNotIn("__approval__", refused)
+
+    def test_a_database_failure_after_the_process_started_leaves_no_process_and_no_worktree(self):
+        started = []
+        real_start = external_agents.start
+
+        def spy(*args, **kwargs):
+            info = real_start(*args, **kwargs)
+            started.append(info)
+            return info
+
+        card = self.call(action="start", folder=str(self.repo), task="MODE:sleep\nx")["__approval__"]
+        with mock.patch("external_agents.start", side_effect=spy), mock.patch.object(agent_runs, "create", side_effect=RuntimeError("db down")):
+            result = tools_local.run_approval(card, True)
+        self.assertEqual(result["error"], "start_failed")
+        self.assertTrue(started)
+        self.assertTrue(started[0].done.wait(15))  # proses dihentikan
+        self.assertEqual(worktrees.list_worktrees(str(self.repo)), [])
+        self.assertEqual(db.rows("SELECT * FROM agent_runs"), [])
 
 
 if __name__ == "__main__":

@@ -36,7 +36,6 @@ ALLOWED_ARGS = frozenset({"action", "folder", "task", "base_ref", "run_id", "max
 MAX_CARD_FILES = 30
 MAX_CARD_DIFF_CHARS = 150000
 MAX_MODEL_PATCH_CHARS = 20000
-PREVIEW_TASK_CHARS = 1500
 NOTIFY_BODY_CHARS = 300
 WAIT_SLICE_SECONDS = 5.0
 
@@ -158,7 +157,7 @@ def _prepare_start(args: dict[str, Any]) -> dict[str, Any]:
     ]
     if influencing:
         lines.append(f"Repo files that shape the agent (their settings are ignored): {', '.join(influencing)}")
-    lines += ["", "Task:", clean_task[:PREVIEW_TASK_CHARS] + ("…" if len(clean_task) > PREVIEW_TASK_CHARS else "")]
+    lines += ["", "Task (the agent receives exactly this):", clean_task]  # tugas ditampilkan UTUH: yang disetujui = yang dijalankan (batas panjang ada di MAX_PROMPT_CHARS)
     import tools_local
 
     return tools_local.request_approval("coding_agent", request, f"Start Claude Code in {repo.name}", "\n".join(lines))
@@ -180,12 +179,16 @@ def apply(args: dict[str, Any]) -> dict[str, Any]:
             return _error("busy", "A coding agent is already running. Wait for it or stop it first.")
         repo, task = str(args.get("repo") or ""), str(args.get("task") or "")
         created = worktrees.create(repo, str(args.get("base_ref") or "HEAD"))
+        info = None
         try:
+            guard = worktrees.guard_digest(repo)  # setelah worktree dibuat (itu mengubah info/exclude): dasar pembanding sesudah run
             info = external_agents.start(created["path"], task, max_budget_usd=_budget(args.get("max_budget_usd")))
+            run = agent_runs.create(external_agents.AGENT_CLAUDE, repo, created, task, conversation_id=run_context.current().conversation_id, process_id=info.id, guard=guard)
         except Exception:
-            worktrees.remove(repo, created["id"])  # tidak ada run yang tersisa tanpa proses
+            if info is not None:
+                process_manager.stop(info)  # tidak ada proses tanpa catatan run, dan tidak ada worktree tanpa proses
+            worktrees.remove(repo, created["id"])
             raise
-        run = agent_runs.create(external_agents.AGENT_CLAUDE, repo, created, task, conversation_id=run_context.current().conversation_id, process_id=info.id)
         _audit("approved", f"mulai Claude Code di {created['id']}", {"run_id": run["id"], "repo": repo, "worktree": created["id"], "prompt_hash": run["prompt_hash"], "base_ref": args.get("base_ref")}, actor="user")
         threading.Thread(target=_watch, args=(run["id"], info), name=f"agent-run-{run['id'][:8]}", daemon=True).start()
         return {"run_id": run["id"], "status": "running", "branch": created["branch"], "worktree": created["id"], "note": "Running in the background. Use coding_agent status, diff, or stop with this run_id; the user is notified when it ends."}
@@ -211,17 +214,37 @@ def _watch(run_id: str, info: process_manager.ProcInfo) -> None:
                 return  # dihentikan lewat stop(): sudah dicatat
             if time.monotonic() > deadline:
                 process_manager.stop(info)
-                _complete(run_id, "failed", error="The agent ran out of time and was stopped.", error_kind="timeout", exit_code=info.exit_code)
+                tampered = _repo_tampered(run_id)
+                _complete(run_id, "failed", error="The agent ran out of time and was stopped." + (" " + TAMPER_MESSAGE if tampered else ""), error_kind="repo_tampered" if tampered else "timeout", exit_code=info.exit_code)
                 return
         output = process_manager.output(info, max_chars=external_agents.MAX_OUTPUT_CHARS)["output"]
         result = external_agents.parse_result(output, info.exit_code)
-        if result["ok"]:
+        if _repo_tampered(run_id):
+            _complete(run_id, "failed", summary=result["summary"], error=TAMPER_MESSAGE, error_kind="repo_tampered", exit_code=info.exit_code, cost_usd=result["cost_usd"])
+        elif result["ok"]:
             _complete(run_id, "completed", summary=result["summary"], exit_code=info.exit_code, cost_usd=result["cost_usd"])
         else:
             _complete(run_id, "failed", summary=result["summary"], error=result["error"], error_kind=result["error_kind"], exit_code=info.exit_code, cost_usd=result["cost_usd"])
     except Exception as exc:  # noqa: BLE001 - pengawas tidak boleh mati tanpa mencatat
         logger.warning("pengawas agent coding gagal: %s", type(exc).__name__)
         _complete(run_id, "failed", error="The run could not be read.", error_kind="watcher")
+
+
+TAMPER_MESSAGE = (
+    "The agent changed Git settings or hooks in your repository (outside its worktree). Check .git/config and .git/hooks before using git there; "
+    "if you changed them yourself while it ran, ignore this. Its changes cannot be merged automatically."
+)
+
+
+def _repo_tampered(run_id: str) -> bool:
+    """``True`` bila config/hooks/attributes/exclude di ``.git`` repo utama berbeda dari saat run dimulai (agent tidak dikurung dan bisa menulis ke sana)."""
+    row = agent_runs.get(run_id)
+    if row is None or not row.get("guard"):
+        return False
+    try:
+        return worktrees.guard_digest(row["repo"]) != row["guard"]
+    except worktrees.WorktreeError:
+        return True  # repo tidak lagi bisa diperiksa: jangan anggap aman
 
 
 def _complete(run_id: str, status: str, *, summary: str = "", error: Optional[str] = None, error_kind: Optional[str] = None, exit_code: Optional[int] = None, cost_usd: Optional[float] = None) -> None:
@@ -321,6 +344,8 @@ def _prepare_merge(args: dict[str, Any]) -> dict[str, Any]:
     if not branch:
         return _error("worktree", "The repository is on a detached HEAD; check out a branch first.")
     _repo, _path, result = worktrees.preflight_merge(row["repo"], row["worktree_id"], row["base_commit"], branch)
+    if len(result["patch"]) > MAX_CARD_DIFF_CHARS:  # lebih besar dari yang bisa ditampilkan kartu: yang disetujui harus yang terlihat
+        return _error("diff_too_large", "The changes are too large to review on a card, so they are not merged automatically. Review the worktree and merge by hand.")
     files = result["files"]
     main_note = " (your main branch)" if branch in worktrees.MAIN_BRANCH_NAMES else ""
     listed = files[:MAX_CARD_FILES]
@@ -329,6 +354,7 @@ def _prepare_merge(args: dict[str, Any]) -> dict[str, Any]:
         f"Run: {row['title']}",
         f"Merges branch {row['branch']} into {branch}{main_note} with a merge commit (no fast-forward).",
         "Your checkout changes. A conflict cancels the merge and changes nothing; protected files were already ruled out.",
+        *([f"Binary files are not shown in the diff ({len(result['binary'])}): {', '.join(result['binary'][:10])}"] if result["binary"] else []),
         "",
         f"Files ({len(files)}):",
         *[f"  {name}" for name in listed],

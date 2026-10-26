@@ -280,5 +280,109 @@ class MergeTests(WorktreeCase):
         self.assertEqual(worktrees.blocked_files(str(self.repo), ["src/app.py", ".git/hooks/x", "docs/id_rsa"]), [".git/hooks/x", "docs/id_rsa"])
 
 
+class HardeningTests(WorktreeCase):
+    """Temuan audit 15.12: tautan/submodul, biner, diff terlalu besar, worktree yang dialihkan, dan sidik jari .git."""
+
+    def stage_special(self, created, mode, name, content):
+        blob = subprocess.run(["git", "-C", created["path"], "hash-object", "-w", "--stdin"], input=content.encode(), capture_output=True, check=True).stdout.decode().strip()
+        run_git(Path(created["path"]), "update-index", "--add", "--cacheinfo", f"{mode},{blob},{name}")
+
+    def merge(self, created):
+        return worktrees.merge(str(self.repo), created["id"], created["base_commit"], run_git(self.repo, "symbolic-ref", "--short", "HEAD"), "Merge agent work")
+
+    def test_symlink_and_submodule_index_entries_are_recognised(self):
+        created = worktrees.create(str(self.repo))
+        self.stage_special(created, "120000", "link-to-secrets", "../../../.ssh/id_rsa")
+        self.stage_special(created, "160000", "vendor", "a" * 40)
+        (Path(created["path"]) / "ok.txt").write_text("fine\n", encoding="utf-8")
+        run_git(Path(created["path"]), "add", "ok.txt")
+        special, binary = worktrees._special_and_binary(Path(created["path"]), created["base_commit"], worktrees._git_runner)
+        self.assertEqual(sorted(special), ["link-to-secrets", "vendor"])
+        self.assertEqual(binary, [])
+
+    def test_raw_diff_parsing_flags_only_mode_120000_and_160000(self):
+        nul = chr(0)
+        raw = (
+            f":000000 120000 {'0' * 40} {'1' * 40} A{nul}link{nul}"
+            f":100644 100644 {'2' * 40} {'3' * 40} M{nul}a.txt{nul}"
+            f":000000 160000 {'0' * 40} {'4' * 40} A{nul}sub{nul}"
+        ).encode()
+        stub = mock.Mock(side_effect=lambda argv, timeout, cwd=None: subprocess.CompletedProcess(argv, 0, raw if "--raw" in argv else b"", b""))
+        special, binary = worktrees._special_and_binary(Path("."), "0" * 40, stub)
+        self.assertEqual((special, binary), (["link", "sub"], []))
+
+    def test_special_entries_block_the_merge_and_the_repo_stays_untouched(self):
+        created = worktrees.create(str(self.repo))
+        (Path(created["path"]) / "ok.txt").write_text("fine\n", encoding="utf-8")
+        before = run_git(self.repo, "rev-parse", "HEAD")
+        with mock.patch.object(worktrees, "_special_and_binary", return_value=(["link-to-secrets"], [])):
+            result = worktrees.diff(str(self.repo), created["id"], created["base_commit"])
+            self.assertEqual(worktrees.blocked_files(str(self.repo), result["files"], special=result["special"]), ["link-to-secrets"])
+            with self.assertRaisesRegex(worktrees.WorktreeError, "link-to-secrets"):
+                self.merge(created)
+        self.assertEqual(run_git(self.repo, "rev-parse", "HEAD"), before)
+        self.assertFalse((self.repo / "ok.txt").exists())
+
+    def test_binary_files_are_listed(self):
+        created = worktrees.create(str(self.repo))
+        (Path(created["path"]) / "blob.bin").write_bytes(bytes([0, 1, 2, 3, 0, 255]))
+        (Path(created["path"]) / "text.txt").write_text("hello\n", encoding="utf-8")
+        result = worktrees.diff(str(self.repo), created["id"], created["base_commit"])
+        self.assertEqual(result["binary"], ["blob.bin"])
+        self.assertEqual(result["special"], [])
+
+    def test_a_diff_that_does_not_fit_is_never_merged_automatically(self):
+        created = worktrees.create(str(self.repo))
+        (Path(created["path"]) / "big.txt").write_text("line\n" * 5000, encoding="utf-8")
+        with mock.patch.object(worktrees, "MAX_DIFF_BYTES", 1000):
+            with self.assertRaisesRegex(worktrees.WorktreeError, "too large to review"):
+                self.merge(created)
+        self.assertFalse((self.repo / "big.txt").exists())
+
+    def test_a_worktree_whose_git_pointer_was_redirected_is_refused(self):
+        created = worktrees.create(str(self.repo))
+        other = Path(self.tmp.name) / "other"
+        other.mkdir()
+        run_git(other, "init", "-q")
+        pointer = Path(created["path"]) / ".git"
+        pointer.unlink()  # sebuah agent dengan shell bisa menghapus lalu menulis ulang penunjuk ini
+        pointer.write_text(f"gitdir: {(other / '.git').as_posix()}\n", encoding="utf-8")
+        with self.assertRaisesRegex(worktrees.WorktreeError, "does not belong|not a valid git worktree"):
+            worktrees.diff(str(self.repo), created["id"], created["base_commit"])
+
+    def test_guard_digest_changes_for_config_hooks_and_attributes_but_not_for_ordinary_edits(self):
+        first = worktrees.guard_digest(str(self.repo))
+        self.assertEqual(worktrees.guard_digest(str(self.repo)), first)
+        (self.repo / "a.txt").write_text("edited\n", encoding="utf-8")  # berkas biasa tidak memengaruhi
+        run_git(self.repo, "commit", "-q", "-am", "edit")
+        self.assertEqual(worktrees.guard_digest(str(self.repo)), first)
+        created = worktrees.create(str(self.repo))  # membuat worktree mengubah info/exclude: digest baru setelahnya
+        base = worktrees.guard_digest(str(self.repo))
+        worktrees.remove(str(self.repo), created["id"])
+        for label, change in (
+            ("hook", lambda: (self.repo / ".git" / "hooks" / "post-merge").write_text("#!/bin/sh\necho x\n", encoding="utf-8")),
+            ("config", lambda: run_git(self.repo, "config", "alias.zz", "status")),
+            ("attributes", lambda: (self.repo / ".git" / "info").mkdir(exist_ok=True) or (self.repo / ".git" / "info" / "attributes").write_text("* filter=x\n", encoding="utf-8")),
+        ):
+            with self.subTest(label):
+                before = worktrees.guard_digest(str(self.repo))
+                change()
+                self.assertNotEqual(worktrees.guard_digest(str(self.repo)), before)
+        self.assertNotEqual(worktrees.guard_digest(str(self.repo)), base)
+
+    def test_every_git_call_disables_hooks_and_fsmonitor(self):
+        seen = []
+
+        def spy(argv, timeout, cwd=None):
+            seen.append(list(argv))
+            return worktrees._git_runner(argv, timeout, cwd)
+
+        worktrees.create(str(self.repo), runner=spy)
+        self.assertTrue(seen)
+        for argv in seen:
+            self.assertIn(worktrees.HOOKS_OFF, argv)
+            self.assertIn("core.fsmonitor=false", argv)
+
+
 if __name__ == "__main__":
     unittest.main()

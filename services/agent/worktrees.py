@@ -44,7 +44,7 @@ def _git_runner(argv: Sequence[str], timeout: float, cwd: Optional[str] = None) 
 
 
 def _git(runner: GitRunner, repo: Path | str, *args: str, timeout: float = GIT_TIMEOUT_SECONDS) -> subprocess.CompletedProcess:
-    return runner(["git", "-c", HOOKS_OFF, "-c", "core.longpaths=true", "-C", str(repo), *args], timeout, None)
+    return runner(["git", "-c", HOOKS_OFF, "-c", "core.fsmonitor=false", "-c", "core.longpaths=true", "-C", str(repo), *args], timeout, None)
 
 
 def _text(result: subprocess.CompletedProcess) -> str:
@@ -169,6 +169,64 @@ def is_sensitive(relative_path: str) -> bool:
     return any(normalized == prefix.rstrip("/") or normalized.startswith(prefix) for prefix in SENSITIVE_PREFIXES) or permissions.is_secret_filename(Path(normalized).name)
 
 
+def _assert_worktree_belongs(repo: Path, path: Path, runner: GitRunner) -> None:
+    """Worktree harus benar-benar bagian dari ``repo``: agent bisa menulis ulang berkas ``.git`` di worktree-nya agar menunjuk repo lain."""
+    common = _git(runner, path, "rev-parse", "--git-common-dir")
+    if common.returncode != 0:
+        raise WorktreeError("The worktree is not a valid git worktree.")
+    where = Path(_text(common))
+    if not where.is_absolute():
+        where = path / where
+    if os.path.normcase(os.path.realpath(where)) != os.path.normcase(os.path.realpath(repo / ".git")):
+        raise WorktreeError("The worktree does not belong to this repository.")
+
+
+def _special_and_binary(path: Path, base_commit: str, runner: GitRunner) -> tuple[list[str], list[str]]:
+    """(berkas tautan simbolik/submodul, berkas biner) pada perubahan yang sudah di-stage."""
+    raw = _git(runner, path, "diff", "--cached", "--raw", "--no-abbrev", "--no-renames", "-z", base_commit)
+    special: list[str] = []
+    tokens = (raw.stdout or b"").decode("utf-8", errors="replace").split("\0")
+    index = 0
+    while index < len(tokens) - 1:
+        meta = tokens[index]
+        if meta.startswith(":"):
+            fields = meta[1:].split()
+            if len(fields) >= 2 and fields[1] in ("120000", "160000") and index + 1 < len(tokens):
+                special.append(tokens[index + 1])
+            index += 2
+        else:
+            index += 1
+    numstat = _git(runner, path, "diff", "--cached", "--numstat", "--no-renames", "-z", base_commit)
+    binary = []
+    for entry in (numstat.stdout or b"").decode("utf-8", errors="replace").split("\0"):
+        parts = entry.split("\t", 2)
+        if len(parts) == 3 and parts[0] == "-" and parts[1] == "-":
+            binary.append(parts[2])
+    return special, binary
+
+
+def guard_digest(folder: str, runner: GitRunner = _git_runner) -> str:
+    """Sidik jari berkas ``.git`` yang bisa menjalankan perintah di luar Works (config, hooks, attributes, exclude) di repo utama.
+    Dibandingkan sebelum dan sesudah run agent: bila berubah, agent mengubah repo di luar worktree-nya."""
+    import hashlib
+
+    repo = _repo_root(folder, runner)
+    digest = hashlib.sha256()
+    git_dir = repo / ".git"
+    targets = [git_dir / "config", git_dir / "info" / "attributes", git_dir / "info" / "exclude"]
+    hooks = git_dir / "hooks"
+    if hooks.is_dir():
+        targets += sorted(item for item in hooks.rglob("*") if item.is_file() or item.is_symlink())
+    for item in targets:
+        digest.update(str(item.relative_to(git_dir)).encode("utf-8", errors="replace") + b"\0")
+        try:
+            digest.update(b"L" + os.readlink(item).encode("utf-8", errors="replace") if item.is_symlink() else item.read_bytes()[:2_000_000])
+        except OSError:
+            digest.update(b"-")
+        digest.update(b"\1")
+    return digest.hexdigest()
+
+
 def diff(folder: str, worktree_id: str, base_commit: str, runner: GitRunner = _git_runner) -> dict[str, Any]:
     """Perubahan worktree terhadap ``base_commit``, termasuk berkas baru. Patch dipotong di ``MAX_DIFF_BYTES``; ``sensitive`` memuat berkas yang perlu perhatian."""
     repo = _repo_root(folder, runner)
@@ -177,9 +235,11 @@ def diff(folder: str, worktree_id: str, base_commit: str, runner: GitRunner = _g
         raise WorktreeError("The worktree was not found.")
     if not re.match(r"^[0-9a-f]{40}$", base_commit or ""):
         raise WorktreeError("The base commit is not valid.")
+    _assert_worktree_belongs(repo, path, runner)
     staged = _git(runner, path, "add", "-A")
     if staged.returncode != 0:
         raise WorktreeError("git could not read the worktree changes.")
+    special, binary = _special_and_binary(path, base_commit, runner)
     names = _git(runner, path, "diff", "--cached", "--name-only", "-z", base_commit)
     stat = _git(runner, path, "diff", "--cached", "--stat", base_commit)
     patch = _git(runner, path, "diff", "--cached", "--no-color", "--no-ext-diff", base_commit)
@@ -190,6 +250,8 @@ def diff(folder: str, worktree_id: str, base_commit: str, runner: GitRunner = _g
     return {
         "files": files,
         "sensitive": [item for item in files if is_sensitive(item)],
+        "special": special,
+        "binary": binary,
         "stat": _text(stat),
         "patch": raw[:MAX_DIFF_BYTES].decode("utf-8", errors="replace"),
         "truncated": len(raw) > MAX_DIFF_BYTES,
@@ -221,9 +283,9 @@ def diff_digest(patch: str) -> str:
     return hashlib.sha256(patch.encode("utf-8", errors="replace")).hexdigest()
 
 
-def blocked_files(folder: str, files: Sequence[str], runner: GitRunner = _git_runner) -> list[str]:
-    """Berkas yang membuat penggabungan otomatis ditolak: sensitif (``.git/``, CI, rahasia) atau terlindungi Works."""
-    return sorted({item for item in files if is_sensitive(item)} | set(protected_files(folder, files, runner)))
+def blocked_files(folder: str, files: Sequence[str], runner: GitRunner = _git_runner, special: Sequence[str] = ()) -> list[str]:
+    """Berkas yang membuat penggabungan otomatis ditolak: sensitif (``.git/``, CI, rahasia), terlindungi Works, atau tautan simbolik/submodul (``special``)."""
+    return sorted({item for item in files if is_sensitive(item)} | set(protected_files(folder, files, runner)) | set(special))
 
 
 def preflight_merge(folder: str, worktree_id: str, base_commit: str, target_branch: str, runner: GitRunner = _git_runner) -> tuple[Path, Path, dict[str, Any]]:
@@ -245,9 +307,11 @@ def preflight_merge(folder: str, worktree_id: str, base_commit: str, target_bran
     result = diff(folder, worktree_id, base_commit, runner)  # menyiapkan indeks worktree (add -A) dan daftar berkas
     if not result["files"]:
         raise WorktreeError("The agent made no changes to merge.")
-    blocked = blocked_files(folder, result["files"], runner)
+    blocked = blocked_files(folder, result["files"], runner, result["special"])
     if blocked:
         raise WorktreeError("These files are protected and are never merged automatically: " + ", ".join(blocked[:10]))
+    if result["truncated"]:
+        raise WorktreeError("The changes are too large to review in full, so they are not merged automatically. Review the worktree and merge by hand.")
     return repo, path, result
 
 

@@ -22,12 +22,12 @@ def _title(prompt: str) -> str:
     return redact_secrets(" ".join(prompt.split()))[:TITLE_CHARS]
 
 
-def create(agent: str, repo: str, worktree: dict[str, Any], prompt: str, *, conversation_id: Optional[str] = None, process_id: Optional[str] = None) -> dict[str, Any]:
+def create(agent: str, repo: str, worktree: dict[str, Any], prompt: str, *, conversation_id: Optional[str] = None, process_id: Optional[str] = None, guard: Optional[str] = None) -> dict[str, Any]:
     run_id = str(uuid.uuid4())
     db.execute(
-        "INSERT INTO agent_runs (id, agent, conversation_id, repo, worktree_id, worktree_path, branch, base_commit, prompt_hash, title, process_id, created_at) "
-        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        (run_id, agent, conversation_id, repo, worktree["id"], worktree["path"], worktree["branch"], worktree["base_commit"], prompt_hash(prompt), _title(prompt), process_id, db.now_iso()),
+        "INSERT INTO agent_runs (id, agent, conversation_id, repo, worktree_id, worktree_path, branch, base_commit, prompt_hash, title, process_id, guard, created_at) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        (run_id, agent, conversation_id, repo, worktree["id"], worktree["path"], worktree["branch"], worktree["base_commit"], prompt_hash(prompt), _title(prompt), process_id, guard, db.now_iso()),
     )
     return get(run_id)  # type: ignore[return-value]
 
