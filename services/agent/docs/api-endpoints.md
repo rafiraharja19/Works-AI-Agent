@@ -45,6 +45,8 @@ Semua endpoint di bawah memakai `Authorization: Bearer <WORKS_API_TOKEN>` (token
 | `DELETE /api/agent-import/{item_id}` | Bearer | Hapus item dari antrean | 401, 404 |
 | `GET /api/plugin-commands` | Bearer | Slash command dari plugin terpasang (15.8-f): `plugin`, `name`, `command` (`/plugin:perintah`), `description`, `argument_hint` | 401 |
 | `POST /api/plugin-commands/expand` | Bearer | Perluas `text` (`/plugin:perintah argumen`) menjadi prompt; `{expanded: false}` bila bukan command plugin terpasang. Tidak mengeksekusi apa pun | 401, 422 |
+| `GET /api/tools-catalog` | Bearer | Layar Tools (15.8-g): semua tool (bawaan, server MCP, buatan agent/form) dengan `source`, `tier`, `approval`, `status`, deskripsi Inggris, dan `counts` | 401 |
+| `POST /api/tools-catalog/authored` | Bearer | Ajukan tool dari form lewat jalur `create_tool` yang sama dengan agent (kuota, deteksi tool mirip, gerbang, tes kontainer, penilai); hanya masuk antrean, persetujuan di Knowledge > Tools | 400, 401, 409 (`already_exists`, `similar_exists`, `request_open`), 422, 429 |
 | `DELETE /api/agent-runs/{run_id}/worktree` | Bearer | Buang worktree dan cabang `works/agent-*` run yang tidak berjalan (catatan run tetap; idempoten; diaudit) | 401, 404, 409 (masih berjalan, atau folder/worktree tidak tersedia) |
 | `GET /api/external-agents` | Bearer | Sakelar agent coding eksternal (mati bawaan), status deteksi per agent (`installed`, `version`, `token` ada/tidak; tanpa nilai token dan tanpa jalur biner), `token_secret`, dan batas (1 bersamaan, 30 menit, anggaran, 8 worktree) | 401 |
 | `PUT /api/external-agents/settings` | Bearer | Nyalakan/matikan sakelar (`{"enabled": bool}`, diaudit); mengembalikan keadaan terbaru | 401, 422 |
