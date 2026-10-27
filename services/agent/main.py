@@ -67,6 +67,7 @@ from routers.providers import router as providers_router
 from api_errors import normalize_http_exception
 from routers.inbox import router as inbox_router
 from routers.approvals import router as approvals_router
+from routers.work_mode import router as work_mode_router
 from routers.checkpoints import router as checkpoints_router
 from routers.shell_output import router as shell_output_router
 from routers.usage import router as usage_router
@@ -396,6 +397,7 @@ app.include_router(workflows_router)
 app.include_router(tool_hooks_router)
 app.include_router(project_instructions_router)
 app.include_router(approvals_router)
+app.include_router(work_mode_router)
 app.include_router(inbox_router)
 app.include_router(telegram_router)
 

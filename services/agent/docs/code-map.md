@@ -192,7 +192,9 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 | `personal.py` | Dokumen pribadi (15.4-e): About me (boleh diubah agent lewat `about_me_update`, terbatas dan dipindai injeksi) dan Persona (hanya pengguna), versi + selisih, kembalikan versi, `prompt_block()` | [memory.md](memory.md) |
 | `routers/personal.py` | `/api/personal*`: baca, simpan, riwayat dengan selisih, kembalikan versi (15.4-e) | [api-endpoints.md](api-endpoints.md) |
 | `project_instructions.py` | `AGENTS.md`/`CLAUDE.md` dari folder diizinkan (15.4-f): opt-in per folder, dipindai `injection_scan` setiap dibaca (injeksi = ditolak), disamarkan, dipotong, `prompt_block()` | [memory.md](memory.md) |
+| `work_mode.py` | Mode pengerjaan Manual/Plan/Auto per percakapan (Fase 18.1): simpan, mode terakhir, pewarisan (kanal jauh selalu manual); penegakan di `approval_policy` menyusul (18.2, 18.4) | [tools-and-permissions.md](tools-and-permissions.md) |
 | `routers/project_instructions.py` | `/api/project-instructions`: daftar folder + status berkas, nyalakan/matikan (15.4-f) | [api-endpoints.md](api-endpoints.md) |
+| `routers/work_mode.py` | `GET/PUT /api/conversations/{id}/mode` dan `GET/PUT /api/work-mode/settings` (Fase 18.1): mode per percakapan dan mode terakhir; hanya desktop | [tools-and-permissions.md](tools-and-permissions.md) |
 | `tools_todo.py` | Tool `todo` (15.5-a): daftar langkah per percakapan, divalidasi (maks 20 butir, satu `in_progress`), disamarkan; hanya agent utama di percakapan tersimpan, bukan subagent | [tools-and-permissions.md](tools-and-permissions.md) |
 | `goal.py` | `/goal` (15.5-b): tujuan lintas giliran per percakapan; fase, hakim `light` per giliran (`judge_after_turn`), batas 30 langkah / 200.000 token, blok prompt tujuan aktif | [tools-and-permissions.md](tools-and-permissions.md) |
 | `routers/goal.py` | `GET/PUT/DELETE /api/conversations/{id}/goal` (15.5-b) | [api-endpoints.md](api-endpoints.md) |

@@ -180,6 +180,10 @@ Semua endpoint di bawah memakai `Authorization: Bearer <WORKS_API_TOKEN>` (token
 | `PATCH /api/approval-rules/{rule_id}` | Bearer | Body `{enabled}`: aktifkan atau nonaktifkan aturan; dicatat di audit | 404, 422 |
 | `DELETE /api/approval-rules/{rule_id}` | Bearer | Hapus aturan; dicatat di audit | 404 |
 | `DELETE /api/approval-session` | Bearer | Bersihkan semua izin sesi ("Setujui sesi ini") dan izin folder luar sesi (16b); mengembalikan `{cleared}`; dicatat di audit | 401 |
+| `GET /api/conversations/{conversation_id}/mode` | Bearer (desktop; tidak ada di daftar putih remote) | Mode pengerjaan percakapan (`manual`/`plan`/`auto`), mode terakhir, dan daftar mode (Fase 18.1) | 401, 404 |
+| `PUT /api/conversations/{conversation_id}/mode` | Bearer (desktop) | Body `{mode}`: ganti mode percakapan dan jadikan mode terakhir (dipakai percakapan baru); dicatat di audit `conversation:mode`. Penegakan Plan (18.2) dan Auto (18.4) menyusul | 401, 404, 422 |
+| `GET /api/work-mode/settings` | Bearer (desktop) | `last_mode`: mode untuk percakapan baru | 401 |
+| `PUT /api/work-mode/settings` | Bearer (desktop) | Body `{mode}`: atur mode untuk percakapan baru; dicatat di audit | 401, 422 |
 | `GET /api/outside-access` | Bearer | Akses di luar folder izin (16b): `enabled` (bawaan aktif) dan daftar yang tetap terlarang | 401 |
 | `PUT /api/outside-access` | Bearer | Body `{enabled}`: matikan = kembali ke perilaku tertutup (path di luar folder ditolak); dicatat di audit | 401, 422 |
 | `GET /api/checkpoints` | Bearer | Query `conversation_id` (wajib), `limit`. Giliran (satu tugas agent) percakapan yang mengubah berkas, terbaru dulu (bawaan 20, maks 100): `turns[{id, created_at, tools, files[{id, path, existed, tool, size, status: changed/unchanged/unavailable, reason?}]}]`; satu berkas = checkpoint paling awal di giliran itu | 422 |
