@@ -194,3 +194,15 @@ Katalog 148 kasus pada saat uji: **131 lulus**, 5 sebagian, 2 ditunda, 10 belum 
 | T16-11 | Groq gratis (TPM 7-8 ribu) tidak cukup untuk `agent_step` | terbuka (sedang, dokumentasi/kompatibilitas) |
 | T16-12 | fallback peran tidak jalan pada 413/404 penyedia | terbuka (sedang) |
 | T16-13 | simpanan peran dilaporkan kosong tanpa pesan sukses | terbuka, belum direproduksi di UI |
+
+### E.9 Fase 16b (akses luar folder), backend uji kedua (port 8011, kode main setelah PR #66)
+Keluaran mentah: `hasil\c16b.txt`. Backend kedua memakai salinan database terpisah (`data16b`, sqlite backup) agar tidak bentrok dengan backend uji lain.
+
+| Kasus | Hasil |
+|---|---|
+| C7-23 | ✅ kartu "outside your allowed folders" tanpa folder izin; Setujui sesi ini membuka folder itu untuk percakapan itu saja |
+| C7-24 | ✅ sistem, `.ssh`, data Works, profil Chrome, dan `.env` ditolak tanpa kartu |
+| C7-26 | ✅ saklar mati dan tanpa folder izin: tool berkas tidak ditawarkan (model mengaku tak punya akses); tidak ada baris `blocked` karena tool tidak dipanggil |
+| C7-25 | belum (kasus [P] untuk pemilik: urutkan Downloads lewat `move_files`, lalu Roll back turn) |
+
+Catatan: `list_dir` di folder luar yang disetujui menampilkan NAMA berkas rahasia (`.env`) tetapi isinya tidak bisa dibaca; dianggap wajar (sama seperti di folder izin).
