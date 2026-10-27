@@ -11,7 +11,8 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
-      # runner self-hosted: Python 3.14 dan Node 24 sudah terpasang di mesin\n      - name: Backend venv
+      # runner self-hosted: Python 3.14 dan Node 24 sudah terpasang di mesin
+      - name: Backend venv
         shell: bash
         run: |
           python -m venv services/agent/.venv
