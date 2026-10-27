@@ -42,6 +42,10 @@ def _docker(runner: Runner, *args: str, timeout: float = 60, check: bool = True)
     return (completed.stdout or b"").decode("utf-8", errors="replace").strip()
 
 
+def _norm(path: object) -> str:
+    return str(path).replace("\\", "/").rstrip("/").lower()
+
+
 def proxy_run_argv(proxy_dir: Path = PROXY_DIR) -> list[str]:
     """Argumen ``docker run`` proxy: non-root, read-only, tanpa capability, kode dipasang ``:ro``."""
     return [
@@ -60,8 +64,11 @@ def ensure_egress(runner: Optional[Runner] = None, proxy_dir: Path = PROXY_DIR) 
         _docker(run, "network", "create", "--internal", INTERNAL_NETWORK)
     if EGRESS_NETWORK not in existing:
         _docker(run, "network", "create", EGRESS_NETWORK)
-    state = _docker(run, "inspect", "-f", "{{.State.Running}}", PROXY_NAME, check=False)
-    if state != "true":
+    state = _docker(run, "inspect", "-f", "{{.State.Running}}|{{.State.Restarting}}|{{range .Mounts}}{{.Source}}{{end}}", PROXY_NAME, check=False)
+    running, _, rest = state.partition("|")
+    restarting, _, source = rest.partition("|")
+    # Wadah yang berputar-putar restart (kode proxy di jalur lama sudah terhapus) tampak "Running", jadi periksa juga sumber mount.
+    if running != "true" or restarting != "false" or _norm(source) != _norm(proxy_dir):
         _docker(run, "rm", "-f", PROXY_NAME, check=False)
         argv = proxy_run_argv(proxy_dir)
         try:
