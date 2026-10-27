@@ -147,6 +147,44 @@ class StdioServerTests(McpCase):
         self.assertEqual(self.manager.tool_names(), set())
         self.assertEqual(self.manager.call("rusak", "x", {})["error"], "server_unavailable")
 
+    def test_server_process_dying_drops_the_tools_and_reconnects(self):  # T16-7
+        script = self.dir / "crash_server.py"
+        script.write_text(
+            "from mcp.server.mcpserver import MCPServer\n"
+            "import os\n"
+            "server = MCPServer('crash')\n"
+            "@server.tool(annotations={'readOnlyHint': True})\n"
+            "def ok(text: str) -> str:\n"
+            "    return text\n"
+            "@server.tool(annotations={'readOnlyHint': True})\n"
+            "def crash() -> str:\n"
+            "    os._exit(1)\n"
+            "if __name__ == '__main__':\n"
+            "    server.run()\n",
+            encoding="utf-8",
+        )
+        mcp_store.add_server("crashy", "stdio", command=sys.executable, args=[str(script)], trust="read")
+        mcp_store.set_status("crashy", "approved")
+        self.assertTrue(self.manager.connect("crashy"))
+        self.assertFalse(self.manager.call("crashy", "ok", {"text": "a"}).get("is_error", False))
+        first_pid_status = self.manager.status()[0]
+        self.assertTrue(first_pid_status["connected"])
+        result = self.manager.call("crashy", "crash", {})  # proses server keluar di tengah panggilan
+        self.assertEqual(result["error"], "server_connection_lost")
+        status = self.manager.status()
+        self.assertTrue(status and status[0]["connected"], status)  # tersambung lagi dengan proses baru
+        again = self.manager.call("crashy", "ok", {"text": "b"})
+        self.assertNotIn("error", again)
+        self.assertEqual(again["content"], "b")
+
+    def test_tool_error_from_a_live_server_does_not_trigger_reconnect(self):
+        self.stdio_server("fixture", trust="read")
+        self.assertTrue(self.manager.connect("fixture"))
+        with mock.patch.object(self.manager, "_recover") as recover:
+            result = self.manager.call("fixture", "tidak-ada", {})
+        self.assertEqual(result["error"], "mcp_call_failed") if "error" in result else self.assertTrue(result.get("is_error"))
+        recover.assert_not_called()
+
     def test_unknown_tool_dispatch_is_an_error_not_a_crash(self):
         with mock.patch.object(mcp_manager, "manager", self.manager):
             response, _ = mcp_manager.dispatch_mcp_tool_call("fixture__x", {})
