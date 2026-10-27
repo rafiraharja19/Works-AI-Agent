@@ -38,6 +38,7 @@ from rollout import COHORT_LEGACY, begin_request as begin_rollout_request
 from schemas import AskUserQuestionResponseRequest
 from tools_ask_user_question import ASK_USER_QUESTION_TOOL
 import capabilities
+import plan_mode
 from tools_calculator import CALCULATOR_TOOL
 from tools_reminders import PERSONAL_REMINDERS_TOOL
 from tools_web_search import WEB_SEARCH_TOOL
@@ -133,6 +134,7 @@ async def _stream_ask_user_response(
             ASK_USER_QUESTION_TOOL,
         ]
         agentic_tools.extend((await asyncio.to_thread(capabilities.gather, "", True)).tools())
+        agentic_tools = plan_mode.filter_tools(agentic_tools)  # Plan: lanjutan giliran juga tanpa tool berefek samping (Fase 18.2)
         plan_summary = resumable_state.get("plan_summary")
         if artifact_tools_enabled() and isinstance(plan_summary, dict):
             render_tool = render_tool_for(plan_summary.get("artifact_hint") or ())
