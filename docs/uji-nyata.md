@@ -70,3 +70,16 @@ Dikumpulkan selama uji; belum dikerjakan. Setelah uji selesai, pemilik memilih m
 
 ## Hasil installer
 `npm run dist` menghasilkan `Works-Setup-1.0.0.exe` (±164 MB, tanpa tanda tangan kode, ikon `.ico`, bundel Python dipasang dengan `--require-hashes`). `npm run test:installed` **lulus 8/8**: instalasi senyap tanpa admin, resources python/agent/ui terpasang, backend dinyalakan Python bawaan dan siap, `/health` publik dan rute lain menolak tanpa token, data di folder data (bukan folder aplikasi), keluar aplikasi mematikan backend, uji asap PATH tanpa Python/Node, uninstall bersih. Dijalankan ulang untuk rilis 1.0.0 (2026-10-22) terhadap kode setelah 12.6.
+
+## E. Fase 16: uji kapabilitas (dimulai 2026-10-27, setelah 1.5.0)
+
+### E.0 Regresi skrip live tanpa kunci (build 1.5.0, Docker 29.9.2)
+| Skrip | Hasil |
+|---|---|
+| `live_browser_vault.py` | 27/27 |
+| `live_execute_code.py` | 16/16 |
+| `live_plugin_playwright.py` | semua lulus |
+| `live_gates.py`, `live_tool_runtime.py`, `live_tool_network.py`, `live_tool_mounts.py`, `live_tool_deps.py` | semua lulus |
+| `live_docker.py` | semua lulus kecuali "tidak ada kontainer works-* tersisa": kontainer `works-judge-proxy` (dibuat 2026-10-21, status restarting) bukan milik skrip. Pemeriksaan skrip terlalu luas; kontainer itu perlu dibereskan pemilik. |
+
+Catatan: percobaan pertama saat Docker Desktop belum siap menghasilkan kegagalan Docker; hasil di atas dari ulangan setelah daemon menjawab. Keluaran mentah ada di `D:\VSCode\Works-AI-Agent-Uji\hasil\`.
