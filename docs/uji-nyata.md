@@ -174,7 +174,7 @@ Keluaran: `hasil` tidak menyimpan kunci; pengujian langsung ke Groq memakai kunc
 - **T16-13 (belum jelas):** pemilik melaporkan simpanan peran (`agent_step`) "kosong" setelah Save order tanpa pesan sukses, tetapi pemakaian Groq tercatat. Di salinan data simpanan peran lewat API berfungsi; kemungkinan tampilan kartu Roles tidak menyegarkan atau toast tidak muncul. Belum direproduksi di UI.
 
 ### E.8 Ringkasan Fase 16 (2026-10-27)
-Katalog 148 kasus: **131 lulus**, 5 sebagian, 2 ditunda, 10 belum dijalankan. Suite offline 3698 tes OK pada main `02f4b1d`.
+Katalog 148 kasus pada saat uji: **131 lulus**, 5 sebagian, 2 ditunda, 10 belum dijalankan. Fase 16b (PR #66, di-merge ke main saat uji berjalan) menambah 4 kasus baru **C7-23..C7-26** (akses di luar folder izin, jalur terlarang, sakelar `outside-access`, `move_files` massal) yang **belum diuji** (3 [C] live, 1 [P]); jumlah katalog kini 152. Suite offline 3698 tes OK pada main `02f4b1d`.
 
 **Belum dijalankan ([C]):** C3-02 (matikan backend 2,5 menit), C3-03 (jadwal yang melebihi interval), C5-01 (`live_providers.py`, Groq gratis tidak cukup untuk prompt agent), C5-02 (fallback 429 dengan provider palsu; lihat T16-12), C6-03, C13-01 (jadwal harian menulis berkas), C13-02 (backup dan restore), C13-04 (butuh kunci Anthropic/OpenRouter), C13-12, C13-50 (live brankas; `live_browser_vault.py` 27/27 sudah ada di E.0).
 **Sebagian:** C12-11, C13-25, C13-26, C13-53, C13-54. **Ditunda:** C12-03 (halaman hasil pencarian yang bisa dikendalikan), C12-18 (kuota gambar Gemini 0).
