@@ -683,6 +683,13 @@ def request_approval(tool: str, args: dict, summary: str, preview: str, diff: Op
         if passed:
             audit_event(tool, "approved", summary, {"source": "smart", "via": why}, actor="system")
             return _execute_approved(tool, args)
+    import auto_mode
+
+    if tool in auto_mode.AUTO_TOOLS:  # mode Auto (18.4): hanya bila semua syarat terpenuhi; selain itu tetap kartu
+        passed, why = auto_mode.allows(tool, args, summary, conversation_id=context.conversation_id, channel=context.channel, hooks_forced=tool_hooks.forced())
+        if passed:
+            audit_event(tool, "approved", summary, {"source": "mode_auto", "via": why}, actor="system")
+            return _execute_approved(tool, args)
     audit_event(tool, "asked", summary, _audit_args(args))
     approval = {"tool": tool, "args": args, "tier": TIERS[tool], "summary": summary, "preview": preview, "asked_at": time.time()}
     approval["question"] = approval_question({**approval, "diff": diff} if diff else approval)

@@ -14,7 +14,7 @@ import approval_policy
 
 logger = logging.getLogger(__name__)
 
-SMART_TOOLS = frozenset({"run_shell", "write_file", "edit", "apply_patch"})
+SMART_TOOLS = frozenset({"run_shell", "write_file", "edit", "apply_patch", "move_files"})
 MAX_PROMPT_CHARS = 4000
 
 # Perintah dengan efek sulit dibatalkan atau keluar mesin: tidak layak diserahkan ke model, langsung kartu.
