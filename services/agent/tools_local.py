@@ -740,6 +740,12 @@ def _approval_expired(approval: dict[str, Any]) -> bool:
 
 def _execute_approved(tool: str, args: dict[str, Any]) -> dict[str, Any]:
     """Jalankan tool yang sudah disetujui (oleh pengguna, aturan, atau izin sesi). Larangan diperiksa ulang di sini dan tidak pernah melempar."""
+    import plan_mode
+
+    denied = plan_mode.blocked(tool, args)  # kartu yang dibuat di Manual tidak boleh jalan setelah mode diganti ke Plan
+    if denied is not None:
+        audit_event(tool, "blocked", "plan_mode")
+        return denied
     restricted = approval_policy.restrictions(tool, args)
     if restricted is not None:
         audit_event(tool, "blocked", restricted.reason, {"rule_id": restricted.rule_id} if restricted.rule_id else None)

@@ -11,7 +11,9 @@ from calc_tool import CALC_TOOL_NAMES, CalcSession
 from tools_calculator import CALCULATOR_TOOL_NAMES, dispatch_calculator_tool_call
 from tools_local import LOCAL_TOOL_NAMES, dispatch_local_tool_call
 import mcp_manager
+import run_context
 import subagents
+from store import audit
 import tool_hooks
 import tools_local
 from tools_memory import MEMORY_TOOL_NAMES, dispatch_memory_tool_call
@@ -83,6 +85,15 @@ def tool_has_own_approval(name: str, args: dict) -> bool:
 
 
 def _dispatch_any_tool_call(name: str, args: dict):
+    import plan_mode
+
+    denied = plan_mode.blocked(name, args)  # mode Plan (Fase 18.2): tanpa efek samping, juga untuk subagen
+    if denied is not None:
+        try:
+            audit.record(name, "write", "blocked", summary="plan_mode", channel=run_context.current().channel, task_id=run_context.current().task_id, conversation_id=run_context.current().conversation_id)
+        except Exception:  # noqa: BLE001 - audit gagal tidak boleh membuka jalan
+            pass
+        return denied, None
     if name in CALCULATOR_TOOL_NAMES:
         return dispatch_calculator_tool_call(name, args)
     if name in WEB_SEARCH_TOOL_NAMES:

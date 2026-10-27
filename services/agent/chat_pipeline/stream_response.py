@@ -91,6 +91,8 @@ from secret_redaction import redact_secrets
 from storage_utils import upload_ai_generated_image
 from tools_ask_user_question import ASK_USER_QUESTION_TOOL
 import capabilities
+import plan_mode
+import run_context
 import memory_extract
 from tools_calculator import CALCULATOR_TOOL
 from tools_reminders import PERSONAL_REMINDERS_TOOL
@@ -259,6 +261,9 @@ async def _stream_chat_response(
         # Memori akun: True hanya bila blok preferensi benar-benar disuntikkan ke prompt jawaban ini.
         account_preferences_text = "" if incognito else await asyncio.to_thread(preferences_block_for)
         caps = await asyncio.to_thread(capabilities.gather, message, not incognito)
+        if status_conversation_id and run_context.current().conversation_id != status_conversation_id:  # percakapan baru: mode dibaca dari baris yang baru dibuat
+            run_context.set_current(dataclasses.replace(run_context.current(), conversation_id=status_conversation_id))
+        plan_active = bool(status_conversation_id) and plan_mode.is_active(status_conversation_id)
         memory_used = bool(account_preferences_text.strip())
         prompt = build_prompt(
             message=message,
@@ -276,6 +281,8 @@ async def _stream_chat_response(
             goal_block = await asyncio.to_thread(goals.begin_turn, status_conversation_id)
             if goal_block:
                 prompt = dataclasses.replace(prompt, system_instruction=prompt.system_instruction + chr(10) * 2 + goal_block)
+        if plan_active:
+            prompt = dataclasses.replace(prompt, system_instruction=prompt.system_instruction + chr(10) * 2 + plan_mode.SYSTEM_NOTE)
         if caps.project_block:
             prompt = dataclasses.replace(prompt, system_instruction=prompt.system_instruction + chr(10) * 2 + caps.project_block)
         if caps.memory_block:
@@ -444,6 +451,8 @@ async def _stream_chat_response(
                 render_tool = render_tool_for(tool_artifact_kinds(prompt.response_plan, message))
                 if render_tool is not None:
                     agentic_tools.append(render_tool)
+            if plan_active:
+                agentic_tools = plan_mode.filter_tools(agentic_tools, status_conversation_id)  # Plan: tool berefek samping tidak ditawarkan
             readonly_tools = [WEB_SEARCH_TOOL, CALCULATOR_TOOL] + ([calc_tool.CALC_TOOL] if calc_tool_mode else [])
             force_calc = calc_tool_mode and calc_tool.should_force(message, route)
 

@@ -270,3 +270,17 @@ folder izin; menyetujui kartu itu mengizinkan HANYA rencana itu (`grant_once`). 
 sumber harus berkas yang ada (bukan symlink/junction), dua sumber ke satu tujuan ditolak, satu jalur terlarang menolak seluruh rencana, folder tujuan dibuat otomatis.
 Tanpa izin sesi: selalu kartu. Checkpoint (sumber dan tujuan) dibuat bila total ukuran <= 256 MB sehingga `Rollback turn` (juga untuk jalur luar folder yang dulu
 disetujui) mengembalikan berkas; di atas itu kartu menyebut "tidak ada salinan untuk rollback". Subagen tidak mendapat tool ini.
+
+## Mode Plan (Fase 18.2)
+
+Mode percakapan `plan` (`PUT /api/conversations/{id}/mode`) = hanya meneliti dan menyusun rencana, TANPA efek samping. Tiga lapis (`plan_mode.py`):
+
+1. **Penawaran:** deklarasi tool berikut tidak dikirim ke model: `write_file`, `edit`, `apply_patch`, `move_files`, `run_shell`, `execute_code`, `coding_agent`, `send_message`, `vault_fill`,
+   `memory_save`, `propose_skill`/`create_skill`/`update_skill`/`delete_skill`, `create_tool`/`update_tool`/`delete_tool`/`run_tool`, `text_to_speech`, `generate_image`, pengingat tulis,
+   dan tool MCP yang bukan hanya-baca di server tepercaya (termasuk browser Works) serta `dispatch_action`. Instruksi sistem menambahkan catatan MODE PLAN.
+2. **Dispatcher pusat** (`chat_pipeline/helpers._dispatch_any_tool_call`) menolak bila ada yang lolos: `{"error": "plan_mode_blocked"}`, audit `blocked` (`summary: plan_mode`). Subagen mewarisi mode induk
+   (`run_context.conversation_id`), jadi tidak bisa menulis juga.
+3. **Eksekusi kartu** (`tools_local._execute_approved`): kartu yang dibuat di Manual tidak berjalan setelah mode diganti ke Plan.
+
+Tetap boleh: `list_dir`, `read_file`, `search_files`, `view_image`, `web_search`, `web_extract`, memori dan sesi (baca), `use_skill`, perhitungan, `schedule_manage` list/get, `delegate`, tool MCP hanya-baca.
+Mengganti mode kembali ke `manual` memulihkan semuanya. Kartu Rencana dan persetujuan rencana menyusul di 18.3.
