@@ -37,7 +37,7 @@ Satu-satunya sumber **status dan tugas**. Alasan keputusan dan arsitektur ada di
 | 13 | Selesai (13.1 tag `v1.1.3`; 13.2 dokumen) | Fondasi | CI hijau, dokumen rencana dan aturan desain | 12 | Lihat Fase 13–17 §4 |
 | 14 | Selesai (14.1–14.5, gerbang, rilis 1.2.0 tag `v1.2.0`) | Permukaan | UI Apple: token, komponen, struktur, platform, a11y (rilis 1.2.0) | 13 | Lihat Fase 13–17 §5 |
 | 15 | Belum | Kemampuan | Kesetaraan OpenClaw/Hermes (rilis 1.3.0, 1.4.0, 1.5.0) | 14 | Lihat Fase 13–17 §6 |
-| 16 | Belum | Penutup | Uji kapabilitas sekali, setelah 1.5.0 | 15 | Lihat Fase 13–17 §7.1 |
+| 16 | Selesai (2026-10-27; 10 kasus [C] belum, 13 temuan) | Penutup | Uji kapabilitas sekali, setelah 1.5.0 | 15 | 131 dari 148 kasus lulus; ringkasan dan temuan di `uji-nyata.md` E.8; Lihat Fase 13–17 §7.1 |
 | 17 | Belum | Kemampuan | Item besar, masing-masing dengan ADR dan persetujuan | 16 | Lihat Fase 13–17 §7.3 |
 | 12 | **Selesai** (12.0–12.7, tag `v1.0`; sisa: uji pemilik B1–B12) | Penutup | Uji nyata dan siap pakai: pengaman data, kebersihan, CI, uji nyata, keamanan, bahasa pesan, Telegram, alur UI, rilis | 11 | Lihat Fase 12 |
 
