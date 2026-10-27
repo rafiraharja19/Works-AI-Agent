@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Any, Optional
 
 import tools_local
-from permissions import PermissionDenied, resolve_path
+from permissions import OutsideFolder, PermissionDenied, grant_once, resolve_path
 from store import audit, checkpoints, db
 
 _HASH_CHUNK = 1024 * 1024
@@ -31,10 +31,19 @@ def _file_sha256(path: str) -> str:
     return digest.hexdigest()
 
 
+def _resolve(path: str):
+    """Jalur checkpoint: folder izin, atau jalur luar folder yang dulu disetujui lewat kartu (16b; pemulihan ini tindakan pengguna). Jalur terlarang tetap ditolak."""
+    try:
+        return resolve_path(path, "readwrite")
+    except OutsideFolder:
+        with grant_once([path]):
+            return resolve_path(path, "readwrite")
+
+
 def _status(row: dict[str, Any]) -> tuple[str, Optional[str]]:
     """(status, alasan): ``changed`` bisa dipulihkan, ``unchanged`` sudah sama dengan checkpoint, ``unavailable`` tidak bisa (alasannya diberikan)."""
     try:
-        resolve_path(row["path"], "readwrite")
+        _resolve(row["path"])
     except PermissionDenied:
         return "unavailable", "folder_not_allowed"
     exists = os.path.isfile(row["path"])
@@ -136,7 +145,7 @@ def restore(checkpoint_ids: list[int]) -> dict[str, Any]:
 def _restore_one(row: dict[str, Any], batch: str) -> dict[str, Any]:
     info = {"id": row["id"], "path": row["path"]}
     try:
-        target = resolve_path(row["path"], "readwrite")
+        target = _resolve(row["path"])
     except PermissionDenied:
         return {**info, "reason": "folder_not_allowed"}
     status, reason = _status(row)

@@ -11,7 +11,7 @@ from pathlib import Path
 from unittest import mock
 
 import worktrees
-from store import audit, db
+from store import audit, db, app_settings
 
 GIT = shutil.which("git")
 IDENTITY = {"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.com", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.com"}
@@ -31,6 +31,7 @@ class WorktreeCase(unittest.TestCase):
         patcher.start()
         self.addCleanup(patcher.stop)
         db.reset(str(Path(self.tmp.name) / "works.db"))
+        app_settings.set_outside_access(False)  # kasus lama menguji mode tertutup (Fase 16b)
         self.addCleanup(db.close)
         self.repo = Path(self.tmp.name) / "repo"
         self.repo.mkdir()

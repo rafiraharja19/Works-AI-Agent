@@ -26,6 +26,7 @@ _ENTRIES: tuple[tuple[str, str, str], ...] = (
         "write_file", "edit", "apply_patch", "run_shell",
     )),
     # terkunci untuk subagent (alasan tampil di GUI)
+    ("move_files", LOCKED, "Pemindahan massal hanya untuk agent utama (satu kartu rencana)."),
     ("delegate", LOCKED, "Subagent tidak boleh membuat subagent lagi."),
     ("ask_user_question", LOCKED, "Subagent tidak berbicara langsung dengan pengguna."),
     ("render_*", LOCKED, "Artifact dan diagram hanya untuk model utama."),

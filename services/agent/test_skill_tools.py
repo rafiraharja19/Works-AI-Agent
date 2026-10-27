@@ -17,7 +17,7 @@ import skills_store as ss
 import tools_skills as ts
 from routers import skills as router
 from routers import supervisor as sup_router
-from store import skill_requests
+from store import skill_requests, app_settings
 from store import audit, db
 from test_skills import VALID, write_skill
 
@@ -25,6 +25,7 @@ from test_skills import VALID, write_skill
 class SkillToolCase(unittest.TestCase):
     def setUp(self):
         db.reset(":memory:")
+        app_settings.set_outside_access(False)  # kasus lama menguji mode tertutup (Fase 16b menambah akses luar folder lewat kartu)
         self.addCleanup(db.close)
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)

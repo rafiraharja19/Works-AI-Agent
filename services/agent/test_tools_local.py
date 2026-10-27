@@ -20,7 +20,7 @@ import tools_local as tl
 import untrusted
 from ask_user_args import validate_ask_args
 from resume_guard import validate_resumable_state
-from store import audit, db
+from store import audit, db, app_settings
 
 MODEL = "gemini-3.1-flash-lite"
 
@@ -34,6 +34,7 @@ class LocalToolCase(unittest.TestCase):
     def setUp(self):
         db.reset(":memory:")
         self.addCleanup(db.close)
+        app_settings.set_outside_access(False)  # kasus lama menguji mode tertutup; akses luar folder (16b) diuji di OutsideAccessTests
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name).resolve()
@@ -542,6 +543,156 @@ def chunk(*parts, finish=False):
     return SimpleNamespace(text=text, candidates=[SimpleNamespace(content=content, finish_reason="STOP" if finish else None)])
 
 
+class OutsideAccessTests(LocalToolCase):
+    """Fase 16b: akses di luar folder yang diizinkan lewat kartu; jalur terlarang tidak pernah bisa."""
+
+    def setUp(self):
+        super().setUp()
+        app_settings.set_outside_access(True)
+        self.target = self.outside / "catatan.txt"
+        self.target.write_text("isi luar", encoding="utf-8")
+
+    def ask(self, name, args):
+        response, _ = tl.dispatch_local_tool_call(name, args)
+        return response
+
+    def test_read_outside_needs_a_card_and_runs_only_after_approval(self):
+        response = self.ask("read_file", {"path": str(self.target)})
+        card = response["__approval__"]
+        self.assertEqual(card["tool"], "outside_access")
+        self.assertIn("outside your allowed folders", card["summary"])
+        self.assertNotIn("isi luar", str(response))
+        result = tl.run_approval(card, True)
+        self.assertEqual(result["content"], "isi luar")
+        self.assertIn("__approval__", self.ask("read_file", {"path": str(self.target)}))  # sekali saja: berikutnya tanya lagi
+
+    def test_denied_card_does_nothing(self):
+        card = self.ask("read_file", {"path": str(self.target)})["__approval__"]
+        self.assertEqual(tl.run_approval(card, False)["error"], "denied_by_user")
+
+    def test_write_outside_needs_a_card_and_creates_the_file_only_after(self):
+        path = self.outside / "baru.txt"
+        card = self.ask("write_file", {"path": str(path), "content": "x"})["__approval__"]
+        self.assertEqual(card["tool"], "outside_access")
+        self.assertFalse(path.exists())
+        result = tl.run_approval(card, True)
+        self.assertTrue(result["ok"])
+        self.assertEqual(path.read_text(encoding="utf-8"), "x")
+
+    def in_conversation(self, conversation_id):
+        token = run_context.set_current(run_context.RunContext(conversation_id=conversation_id))
+        self.addCleanup(run_context._current.reset, token)
+
+    def test_session_grant_covers_the_folder_for_this_conversation_only(self):
+        card = self.ask("list_dir", {"path": str(self.outside)})["__approval__"]
+        self.in_conversation("c1")
+        tl.run_approval(card, True, remember_for_session=True)
+        self.assertEqual(self.ask("read_file", {"path": str(self.target)})["content"], "isi luar")
+        self.in_conversation("c2")
+        self.assertIn("__approval__", self.ask("read_file", {"path": str(self.target)}))
+        self.in_conversation("c1")
+        self.assertGreaterEqual(__import__("permissions").clear_session_grants(), 1)
+        self.assertIn("__approval__", self.ask("read_file", {"path": str(self.target)}))
+
+    def test_forbidden_paths_are_never_offered_a_card(self):
+        for forbidden in (os.path.join(os.environ.get("SystemRoot", "C:/Windows"), "win.ini"), str(Path.home() / ".ssh" / "id_rsa"), str(self.outside / ".env"), str(self.outside / "kunci.pem")):
+            with self.subTest(path=forbidden):
+                response = self.ask("read_file", {"path": forbidden})
+                self.assertEqual(response.get("error"), "permission_denied", response)
+        write = self.ask("write_file", {"path": str(Path(os.environ.get("ProgramFiles", "C:/Program Files")) / "x.txt"), "content": "x"})
+        self.assertEqual(write.get("error"), "permission_denied")
+
+    def test_works_data_dir_is_forbidden(self):
+        from store import db as store_db
+
+        target = Path(store_db.data_dir()) / "works.db"
+        self.assertEqual(self.ask("read_file", {"path": str(target)}).get("error"), "permission_denied")
+
+    def test_turning_the_setting_off_restores_the_closed_behaviour(self):
+        app_settings.set_outside_access(False)
+        self.assertEqual(self.ask("read_file", {"path": str(self.target)})["error"], "permission_denied")
+
+    def test_patch_with_one_forbidden_path_is_refused_entirely(self):
+        changes = [{"path": str(self.target), "old_text": "isi", "new_text": "x"}, {"path": str(Path.home() / ".ssh" / "config"), "old_text": "a", "new_text": "b"}]
+        self.assertEqual(self.ask("apply_patch", {"changes": changes}).get("error"), "permission_denied")
+
+
+class MoveFilesTests(LocalToolCase):
+    """Fase 16b: pemindahan massal lewat satu kartu rencana, juga di luar folder izin; tidak menimpa dan tidak menghapus."""
+
+    def setUp(self):
+        super().setUp()
+        app_settings.set_outside_access(True)
+        self.src = self.outside / "Downloads"
+        self.src.mkdir()
+        for name in ("a.pdf", "b.jpg", "c.pdf"):
+            (self.src / name).write_text(name, encoding="utf-8")
+
+    def moves(self, folder):
+        return [{"from": str(self.src / name), "to": str(folder / ext / name)} for name, ext in (("a.pdf", "pdf"), ("b.jpg", "jpg"), ("c.pdf", "pdf"))]
+
+    def ask(self, moves):
+        return tl.dispatch_local_tool_call("move_files", {"moves": moves})[0]
+
+    def test_one_card_lists_the_plan_and_nothing_moves_before_approval(self):
+        card = self.ask(self.moves(self.outside / "Terurut"))["__approval__"]
+        self.assertEqual(card["tool"], "move_files")
+        self.assertIn("outside your allowed folders", card["summary"])
+        self.assertIn("a.pdf", card["preview"])
+        self.assertTrue((self.src / "a.pdf").exists())
+        result = tl.run_approval(card, True)
+        self.assertEqual((result["ok"], result["moved"]), (True, 3))
+        self.assertFalse((self.src / "a.pdf").exists())
+        self.assertEqual((self.outside / "Terurut" / "pdf" / "a.pdf").read_text(encoding="utf-8"), "a.pdf")
+
+    def test_denied_card_moves_nothing(self):
+        card = self.ask(self.moves(self.outside / "Terurut"))["__approval__"]
+        self.assertEqual(tl.run_approval(card, False)["error"], "denied_by_user")
+        self.assertTrue((self.src / "a.pdf").exists())
+
+    def test_never_overwrites_and_rejects_the_whole_plan(self):
+        target = self.outside / "Terurut" / "pdf"
+        target.mkdir(parents=True)
+        (target / "a.pdf").write_text("sudah ada", encoding="utf-8")
+        self.assertEqual(self.ask(self.moves(self.outside / "Terurut"))["error"], "exists")
+        self.assertTrue((self.src / "b.jpg").exists())
+
+    def test_forbidden_destination_or_source_refuses_the_whole_plan(self):
+        bad = self.moves(self.outside / "Terurut") + [{"from": str(self.src / "a.pdf"), "to": str(Path.home() / ".ssh" / "a.pdf")}]
+        self.assertEqual(self.ask(bad)["error"], "permission_denied")
+        self.assertTrue((self.src / "a.pdf").exists())
+
+    def test_duplicate_destination_and_bad_shapes_are_errors(self):
+        dup = [{"from": str(self.src / "a.pdf"), "to": str(self.outside / "x.pdf")}, {"from": str(self.src / "c.pdf"), "to": str(self.outside / "x.pdf")}]
+        self.assertEqual(self.ask(dup)["error"], "duplicate_destination")
+        self.assertEqual(self.ask([])["error"], "invalid_arguments")
+        self.assertEqual(self.ask([{"from": str(self.src / "tidak-ada.pdf"), "to": str(self.outside / "y.pdf")}])["error"], "source_missing")
+
+    def test_inside_allowed_folder_also_uses_one_card(self):
+        inside = self.work / "Downloads"
+        inside.mkdir()
+        (inside / "x.txt").write_text("x", encoding="utf-8")
+        card = self.ask([{"from": str(inside / "x.txt"), "to": str(self.work / "Arsip" / "x.txt")}])["__approval__"]
+        self.assertNotIn("outside your allowed folders", card["summary"])
+        self.assertTrue(tl.run_approval(card, True)["ok"])
+        self.assertTrue((self.work / "Arsip" / "x.txt").exists())
+
+    def test_rollback_restores_the_moved_files(self):
+        import rollback
+
+        card = self.ask(self.moves(self.outside / "Terurut"))["__approval__"]
+        token = run_context.set_current(run_context.RunContext(conversation_id="cm", task_id="tm"))
+        self.addCleanup(run_context._current.reset, token)
+        self.assertTrue(tl.run_approval(card, True)["ok"])
+        turns = rollback.list_turns("cm")
+        ids = [item["id"] for turn in turns for item in turn["files"]]
+        self.assertTrue(ids)
+        result = rollback.restore(ids)
+        self.assertFalse(result["skipped"], result)
+        self.assertEqual((self.src / "a.pdf").read_text(encoding="utf-8"), "a.pdf")
+        self.assertFalse((self.outside / "Terurut" / "pdf" / "a.pdf").exists())
+
+
 class FakeModels:
     def __init__(self, streams):
         self.streams, self.received = list(streams), []
@@ -641,7 +792,7 @@ class AgentLoopApprovalTests(LocalToolCase):
         """Temuan uji live 1.4.0: kartu jadwal (schedule_manage), hook (tool_gate), pesan (send_message), dan agent coding ditolak 400 saat dijawab
         karena ``resume_guard`` tidak mengenalnya. Daftar di bawah ditulis sengaja terpisah dari kode: tool baru dengan kartu harus ditambahkan di sini DAN di ``APPROVAL_TOOLS``."""
         base = {"tool_name": "ask_user_question", "contents": [{"role": "user", "parts": []}], "model": MODEL, "system_instruction": "s"}
-        with_cards = ("write_file", "edit", "apply_patch", "run_shell", "mcp_call", "schedule_manage", "tool_gate", "send_message", "coding_agent", "vault_fill", "execute_code")
+        with_cards = ("write_file", "edit", "apply_patch", "run_shell", "mcp_call", "schedule_manage", "tool_gate", "send_message", "coding_agent", "vault_fill", "execute_code", "outside_access", "move_files")
         self.assertEqual(sorted(approval_policy.APPROVAL_TOOLS), sorted(with_cards))
         for name in with_cards:
             with self.subTest(tool=name):
