@@ -30,38 +30,8 @@ jobs:
         shell: powershell
         run: git clean -ffdx -e node_modules -e .venv
       # runner self-hosted: Python 3.14 dan Node 24 sudah terpasang di mesin
-      - name: Backend venv (dipakai ulang bila requirements.lock sama)
-        shell: powershell
-        run: |
-          $ErrorActionPreference = "Stop"
-          $venv = "services/agent/.venv"
-          $marker = "$venv/.lock-hash"
-          $want = (Get-FileHash services/agent/requirements.lock -Algorithm SHA256).Hash + " " + (python --version)
-          if ((Test-Path $marker) -and ((Get-Content $marker -Raw).Trim() -eq $want)) {
-            Write-Host "venv cocok dengan requirements.lock: dipakai ulang"
-          } else {
-            if (Test-Path $venv) { Remove-Item -Recurse -Force $venv }
-            python -m venv $venv
-            if ($LASTEXITCODE -ne 0) { throw "python -m venv gagal" }
-            & "$venv/Scripts/python.exe" -m pip install --upgrade pip
-            if ($LASTEXITCODE -ne 0) { throw "pip upgrade gagal" }
-            & "$venv/Scripts/python.exe" -m pip install -r services/agent/requirements.lock
-            if ($LASTEXITCODE -ne 0) { throw "pip install gagal" }
-            Set-Content -Path $marker -Value $want
-          }
-      - name: Node dependencies (dipakai ulang bila package-lock.json sama)
-        shell: powershell
-        run: |
-          $ErrorActionPreference = "Stop"
-          $marker = "node_modules/.lock-hash"
-          $want = (Get-FileHash package-lock.json -Algorithm SHA256).Hash + " " + (node --version)
-          if ((Test-Path $marker) -and ((Get-Content $marker -Raw).Trim() -eq $want)) {
-            Write-Host "node_modules cocok dengan package-lock.json: dipakai ulang"
-          } else {
-            npm ci --ignore-scripts --no-audit --no-fund
-            if ($LASTEXITCODE -ne 0) { throw "npm ci gagal" }
-            Set-Content -Path $marker -Value $want
-          }
+      - name: Siapkan venv dan node_modules (dipakai ulang bila requirements.lock dan package-lock.json sama)
+        run: python scripts/ci_prepare.py
       - name: "Semua suite (PR, tes penuh tanpa uji live/Docker)"
         if: github.event_name != 'push'
         run: npm run test:all
