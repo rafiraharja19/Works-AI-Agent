@@ -35,6 +35,7 @@ CONNECT_TIMEOUT_SECONDS = 30.0
 CALL_TIMEOUT_SECONDS = 60.0
 MAX_RESULT_CHARS = 20_000
 MAX_TOOLS_PER_SERVER = 50
+PING_TIMEOUT_SECONDS = 3.0
 LAZY_THRESHOLD = 40  # tool MCP tersedia > ambang ini: model hanya melihat tiga tool katalog (15.8-b), bukan puluhan deklarasi
 META_TOOL_NAMES = frozenset({"tool_search", "tool_describe", "dispatch_action"})
 MAX_SEARCH_RESULTS = 10
@@ -480,8 +481,35 @@ class McpManager:
         try:
             result = _result_to_dict(self._submit(invoke(), timeout))
         except Exception as exc:  # noqa: BLE001
+            if not isinstance(exc, TimeoutError) and not self._alive(connection):  # proses server mati: tool-nya jangan tetap ditawarkan
+                self._recover(server_id)
+                return {"error": "server_connection_lost", "message": "The MCP server stopped. Works restarted it if it could; try again."}
             return {"error": "mcp_call_failed", "message": f"Panggilan MCP gagal: {type(exc).__name__}"}
         return _redact_result(result, _redaction_values(server))
+
+    def _alive(self, connection: "_Connection") -> bool:
+        """Masih menjawab ping? Dipakai hanya setelah panggilan gagal (kematian proses server tidak membatalkan ``_serve``)."""
+        client = connection.client
+        if client is None:
+            return False
+
+        async def ping() -> None:
+            await asyncio.wait_for(client.send_ping(), PING_TIMEOUT_SECONDS)
+
+        try:
+            self._submit(ping(), PING_TIMEOUT_SECONDS + 2)
+            return True
+        except Exception:  # noqa: BLE001
+            return False
+
+    def _recover(self, server_id: str) -> None:
+        """Putuskan sambungan yang mati (tool keluar dari daftar), lalu coba sambung ulang sekali. Panggilan yang gagal TIDAK diulang (bisa berefek samping)."""
+        logger.warning("server MCP %s berhenti; mencoba menyambung ulang", server_id)
+        self.disconnect(server_id)
+        try:
+            self.connect(server_id)
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("sambung ulang server MCP %s gagal: %s", server_id, type(exc).__name__)
 
     def classify(self, declared_name: str) -> Optional[dict[str, Any]]:
         with self._lock:
