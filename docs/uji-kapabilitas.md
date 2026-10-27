@@ -213,10 +213,10 @@ Kasus yang melibatkan beberapa area sekaligus. Diisi bertambah oleh irisan Fase 
 Diuji pemilik setelah Fase 14 dan diulang di Fase 16. Aturan acuan: [design/apple-design.md](design/apple-design.md).
 | ID | Langkah | Hasil terukur | Tipe | Asal | Status |
 |---|---|---|---|---|---|
-| C14-01 | Settings > Appearance: pilih Light, Dark, lalu System; ganti tema OS Windows | UI mengikuti dalam < 1 dtk tanpa reload; pilihan bertahan setelah restart aplikasi; tidak ada kilatan warna saat start | [P] | 14.1-c, 14.1-d, 14.1-e | ☐ |
-| C14-02 | Buka Chat, Inbox, Knowledge, Tasks, Settings pada lebar 720, 1280, 1920 dalam light dan dark | Tidak ada scroll horizontal halaman; tidak ada teks terpotong; teks body lolos kontras 4.5:1 (cek skill `a11y-enforcer:contrast`) | [P] | 14.1-b, 14.3-a | ☐ |
-| C14-03 | Navigasi lewat `Ctrl+1…4`, `Ctrl+N`, `Ctrl+,`, `Ctrl+\` | Setiap shortcut membuka tujuan yang benar; dialog bantuan shortcut menampilkan "Ctrl", bukan "Mod" | [P] | 14.4-d | ☐ |
-| C14-04 | Menu aplikasi (File, Edit, View, Window, Help) pada build terpaket; klik kanan di composer | Menu ada tanpa DevTools; klik kanan menampilkan Cut/Copy/Paste/Select All | [P] | 14.4-a, 14.4-b | ☐ |
+| C14-01 | Settings > Appearance: pilih Light, Dark, lalu System; ganti tema OS Windows | UI mengikuti dalam < 1 dtk tanpa reload; pilihan bertahan setelah restart aplikasi; tidak ada kilatan warna saat start | [P] | 14.1-c, 14.1-d, 14.1-e | ✅ 2026-10-27 (pemilik: "Semuanya aman") |
+| C14-02 | Buka Chat, Inbox, Knowledge, Tasks, Settings pada lebar 720, 1280, 1920 dalam light dan dark | Tidak ada scroll horizontal halaman; tidak ada teks terpotong; teks body lolos kontras 4.5:1 (cek skill `a11y-enforcer:contrast`) | [P] | 14.1-b, 14.3-a | ✅ 2026-10-27 (pemilik: "Semuanya aman"; kontras tidak diukur dengan alat) |
+| C14-03 | Navigasi lewat `Ctrl+1…4`, `Ctrl+N`, `Ctrl+,`, `Ctrl+\` | Setiap shortcut membuka tujuan yang benar; dialog bantuan shortcut menampilkan "Ctrl", bukan "Mod" | [P] | 14.4-d | ✅ 2026-10-27 (pemilik: "Semuanya aman") |
+| C14-04 | Menu aplikasi (File, Edit, View, Window, Help) pada build terpaket; klik kanan di composer | Menu ada tanpa DevTools; klik kanan menampilkan Cut/Copy/Paste/Select All | [P] | 14.4-a, 14.4-b | ✅ 2026-10-27 (pemilik: "Semuanya aman") |
 | C14-05 | Ubah ukuran dan posisi jendela, maximize, tutup, buka lagi | Jendela pulih sama; ukuran minimum 720 × 500 dipertahankan | [P] | 14.4-c | ☐ |
 | C14-06 | Navigasi seluruh aplikasi hanya dengan keyboard (Tab, Shift+Tab, Enter, Esc) | Fokus selalu terlihat; dialog menjebak fokus dan `Esc` menutupnya; setiap tombol berikon punya nama aksesibel | [P] | 14.5-a | ☐ |
 | C14-07 | Hapus API key dan cabut akses folder | Dialog berjudul pertanyaan spesifik, tombol kata kerja ("Remove"), fokus awal pada Cancel | [P] | 14.5-b | ☐ |
