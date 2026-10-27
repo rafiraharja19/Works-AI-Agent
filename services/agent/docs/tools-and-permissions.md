@@ -341,3 +341,10 @@ Job terjadwal boleh memakai `write_file`, `edit`, `apply_patch`, `move_files`, d
 * **Pagar tetap berlaku:** blocklist keras, aturan tolak pengguna (juga untuk `move_files`), mode Plan, checkpoint wajib siap untuk perubahan berkas, dan batas `max_actions` per run (terlampaui = kartu = `needs_approval`).
 * **Jejak:** tiap aksi tercatat `approved`/`system` dengan `source: envelope` dan nama job; persetujuan, penyimpanan, dan penghapusan amplop tercatat (`job_envelope`).
 * **Dibuat hanya oleh pemilik dari desktop:** rute penulisan jadwal dan amplop tidak ada di daftar putih remote; agent (`schedule_manage` tidak membuat job), webhook, dan Telegram tidak bisa membawa amplop.
+
+## UI dan Telegram untuk mode (Fase 18.6)
+
+* **Desktop:** pemilih Manual / Plan / Auto di atas composer (`chat-mode-bar.tsx`), perintah `/plan`, `/manual`, `/auto` di composer, kartu Rencana (isi rencana bisa digulir), peringatan Auto sekali per pemasangan, dan di Tasks > Scheduled
+  pilihan "How it works unattended" (mode job) serta bagian **Permissions** (amplop izin: folder baca/tulis, tool, pola perintah, batas aksi, templat "Sort files", Review lalu Approve permissions).
+* **Telegram:** `/mode` menampilkan mode percakapan, `/mode plan` dan `/mode manual` menggantinya (percakapan dibuat bila belum ada); `/mode auto` ditolak ("only in the desktop app"). Mode dari Telegram tidak mengubah mode terakhir desktop.
+* **Belum ada:** baris ringkas "dijalankan otomatis" di dalam chat; aksi Auto dan amplop saat ini terlihat di audit (Settings > Diagnostics) dan lewat Rollback.

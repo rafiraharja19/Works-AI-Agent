@@ -23,6 +23,7 @@ import {
 import { getChatDraftScope, useChatStore } from "@/lib/chat-store";
 import { parseCompactCommand } from "@/lib/compact-command";
 import { parseModelCommand } from "@/lib/model-command";
+import { parseModeCommand, type WorkMode } from "@/lib/work-mode";
 import { parseLearnCommand } from "@/lib/learn-command";
 import { parseGoalCommand, type GoalCommand } from "@/lib/goal-command";
 import { parseBgCommand } from "@/lib/bg-command";
@@ -66,6 +67,7 @@ export function ChatComposer({
   onLearn,
   onGoal,
   onBackground,
+  onMode,
   pluginCommands,
 }: {
   pending?: boolean;
@@ -90,6 +92,8 @@ export function ChatComposer({
   onGoal?: (command: GoalCommand) => Promise<void>;
   /** 15.5-f: perintah `/bg <tugas>` (sesi latar); tanpa prop ini entri menu tidak muncul dan teksnya dikirim apa adanya. */
   onBackground?: (instruction?: string) => Promise<void>;
+  /** 18.6: perintah `/plan`, `/manual`, `/auto` (mode pengerjaan); tanpa prop ini entri menu tidak muncul dan teksnya dikirim apa adanya. */
+  onMode?: (mode: WorkMode) => Promise<void>;
   /** 15.8-f: slash command dari plugin terpasang; muncul di menu `/` dan diperluas jadi prompt saat dikirim. */
   pluginCommands?: Array<{ command: string; description: string }>;
 }) {
@@ -196,6 +200,7 @@ export function ChatComposer({
     ...(onLearn ? [{ label: t("bot.slashLearn"), insertText: "/learn " }] : []),
     ...(onGoal ? [{ label: t("bot.slashGoal"), insertText: "/goal " }] : []),
     ...(onBackground ? [{ label: t("bot.slashBg"), insertText: "/bg " }] : []),
+    ...(onMode ? [{ label: t("bot.slashPlan"), insertText: "/plan" }, { label: t("bot.slashManual"), insertText: "/manual" }, { label: t("bot.slashAuto"), insertText: "/auto" }] : []),
     ...(pluginCommands ?? []).map((item) => ({ label: item.description ? `${item.command}: ${item.description}` : item.command, insertText: `${item.command} ` })),
   ];
   const query = input.startsWith("/") ? input.slice(1).trim().toLocaleLowerCase() : "";
@@ -231,6 +236,11 @@ export function ChatComposer({
     const model = onModel ? parseModelCommand(value) : null;
     if (model && onModel) {
       await onModel(model.arg);
+      return;
+    }
+    const modeCommand = onMode ? parseModeCommand(value) : null;
+    if (modeCommand && onMode) {
+      await onMode(modeCommand.mode);
       return;
     }
     const bgCommand = onBackground ? parseBgCommand(value) : null;

@@ -44,9 +44,12 @@ export type ScheduleJob = {
   max_seconds: number;
   max_steps: number;
   notify: Notify;
+  mode?: JobMode;
   next_run_at: string | null;
   last_run_at: string | null;
 };
+
+export type JobMode = "manual" | "plan" | "auto";
 
 export type JobInput = {
   name: string;
@@ -57,6 +60,7 @@ export type JobInput = {
   max_seconds: number;
   max_steps: number;
   notify: Notify;
+  mode?: JobMode;
 };
 
 export type JobRun = {
@@ -86,6 +90,20 @@ export type AppNotification = {
   body: string;
   read_at: string | null;
   conversation_id?: string | null;
+};
+
+export const ENVELOPE_TOOLS = ["list_dir", "read_file", "search_files", "write_file", "edit", "apply_patch", "move_files", "run_shell"] as const;
+export type EnvelopeTool = (typeof ENVELOPE_TOOLS)[number];
+
+/** Amplop izin satu jadwal (Fase 18.5b). */
+export type EnvelopeInput = { read_folders: string[]; write_folders: string[]; tools: EnvelopeTool[]; shell_patterns: string[]; max_actions: number };
+export type EnvelopeStatus = { envelope: EnvelopeInput | null; hash: string | null; approved: boolean; approved_at: string | null; summary: string | null };
+
+export const envelopeApi = {
+  get: (id: string) => apiJson<EnvelopeStatus>(`/api/schedule/jobs/${enc(id)}/envelope`),
+  put: (id: string, input: EnvelopeInput) => apiJson<EnvelopeStatus>(`/api/schedule/jobs/${enc(id)}/envelope`, { method: "PUT", json: input }),
+  approve: (id: string, hash: string) => apiJson<EnvelopeStatus>(`/api/schedule/jobs/${enc(id)}/envelope/approve`, { method: "POST", json: { hash } }),
+  clear: (id: string) => apiJson(`/api/schedule/jobs/${enc(id)}/envelope`, { method: "DELETE" }),
 };
 
 export const scheduleApi = {
