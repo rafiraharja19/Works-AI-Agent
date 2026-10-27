@@ -37,7 +37,7 @@ Satu-satunya sumber **status dan tugas**. Alasan keputusan dan arsitektur ada di
 | 13 | Selesai (13.1 tag `v1.1.3`; 13.2 dokumen) | Fondasi | CI hijau, dokumen rencana dan aturan desain | 12 | Lihat Fase 13–17 §4 |
 | 14 | Selesai (14.1–14.5, gerbang, rilis 1.2.0 tag `v1.2.0`) | Permukaan | UI Apple: token, komponen, struktur, platform, a11y (rilis 1.2.0) | 13 | Lihat Fase 13–17 §5 |
 | 15 | Belum | Kemampuan | Kesetaraan OpenClaw/Hermes (rilis 1.3.0, 1.4.0, 1.5.0) | 14 | Lihat Fase 13–17 §6 |
-| 16 | Belum | Penutup | Uji kapabilitas sekali, setelah 1.5.0 | 15 | Lihat Fase 13–17 §7.1 |
+| 16 | Selesai untuk 148 kasus (2026-10-27; 10 kasus [C] belum, 4 kasus baru 16b C7-23..26 belum diuji, 13 temuan) | Penutup | Uji kapabilitas sekali, setelah 1.5.0 | 15 | 131 dari 148 kasus lulus; ringkasan dan temuan di `uji-nyata.md` E.8; Lihat Fase 13–17 §7.1 |
 | 17 | Belum | Kemampuan | Item besar, masing-masing dengan ADR dan persetujuan | 16 | Lihat Fase 13–17 §7.3 |
 | 18 | Belum (rencana disetujui 2026-10-27, dikerjakan nanti) | Kemampuan | Mode pengerjaan Manual / Plan / Auto per percakapan dan per jadwal | 16b, 16 | Lihat Fase 18 (§7.4) dan [design/mode-pengerjaan.md](design/mode-pengerjaan.md) |
 | 12 | **Selesai** (12.0–12.7, tag `v1.0`; sisa: uji pemilik B1–B12) | Penutup | Uji nyata dan siap pakai: pengaman data, kebersihan, CI, uji nyata, keamanan, bahasa pesan, Telegram, alur UI, rilis | 11 | Lihat Fase 12 |
@@ -832,7 +832,7 @@ Computer use, wake word + talk mode, workspace/worktree, kanban multi-agent, pan
 | Rilis 1.4.2 | — | ☑ (2026-10-26; feed R2 + tag `v1.4.2`; auto-update 1.4.1 → 1.4.2 belum dikonfirmasi pemilik) perbaikan dari uji live Telegram Web + Claude Code sungguhan (PR #56): kartu persetujuan pulih (tombol Telegram), artefak/galat di Telegram, transkrip suara, langkah tool 8; menunggu installer, unggah R2, konfirmasi auto-update, tag `v1.4.2` |
 | 15.7 | a b ☑ (live: skrip `live_browser_vault.py` 27/27 dengan Edge + Playwright sungguhan; uji lewat chat dengan model C13-48..C13-50 belum) | ☑ (PR #59 merged 2026-10-26 setelah tinjauan keamanan pemilik) |
 | 15.8 | a b c d e f g ☑ (live: `live_execute_code.py` 16/16 di Docker sungguhan; C13-51, C13-52, C13-54..C13-57 lewat klien/model belum) | ☑ (PR #60 merged 2026-10-26) |
-| Rilis 1.5.0 | — | ☐ |
+| Rilis 1.5.0 | — | ☑ (2026-10-27; auto-update 1.4.2 → 1.5.0 dikonfirmasi pemilik; PR #62; tag `v1.5.0`) |
 | 16 | C1–C14 | ☐ |
 | 17 | ADR per item | ☐ |
 | 18 | 18.1 fondasi mode · 18.2 Plan · 18.3 kartu Rencana · 18.4 Auto · 18.5 jadwal · 18.5b amplop izin jadwal · 18.6 UI · 18.7 uji dan rilis 1.6.0 | ☐ (rencana disetujui 2026-10-27; dikerjakan nanti, setelah 16b dan 16) |
