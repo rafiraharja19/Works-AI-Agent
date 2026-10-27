@@ -313,3 +313,11 @@ aturan izinkan, dan izin sesi, jadi tidak pernah melonggarkan keputusan mereka).
 
 Tidak ada batas jumlah aksi otomatis berturut-turut (keputusan pemilik); anggaran langkah/token tugas dan tombol Stop tetap berlaku. Tiap aksi otomatis dicatat `approved` aktor `system`
 dengan `source: mode_auto`. Perubahan pendamping: `move_files` kini ikut aturan izinkan/tolak jenis `file` (sebelumnya tidak ikut) dan ikut dinilai `smart_approval`.
+
+## Mode per jadwal dan per kanal (Fase 18.5)
+
+* **Job terjadwal** punya `mode`: `manual` (bawaan, perilaku lama: berhenti di `needs_approval`), `plan` (job hanya meneliti lalu memanggil `propose_plan`; run berstatus `needs_approval` dengan RENCANA tersimpan
+  sebagai hasil run dan notifikasi `needs_approval`; tidak ada efek samping sampai Anda membuka percakapan job dan memilih Run in Manual/Auto), `auto` (aturan Auto 18.4 berlaku pada run itu).
+  Mode job menimpa mode percakapan lewat `RunContext.work_mode` (`work_mode.get`). Penulisan jadwal hanya dari desktop (tidak ada di daftar putih remote), jadi Auto pada job selalu dipasang oleh pemilik.
+* **Kebijakan per kanal untuk percakapan baru** (`work_mode.apply_channel_policy`): desktop mewarisi mode terakhir; scheduler memakai mode job; kanal lain (Telegram, web-remote, webhook) selalu `manual` dan tidak bisa
+  memakai Auto (`AUTO_CHANNELS` = desktop dan scheduler). Perbaikan dari 18.1: pewarisan tidak lagi bergantung pada konteks run yang belum ada saat percakapan dibuat.

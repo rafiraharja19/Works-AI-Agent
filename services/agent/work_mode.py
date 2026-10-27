@@ -15,12 +15,14 @@ from __future__ import annotations
 import json
 from typing import Optional
 
+import run_context
 from store import db
 
 MODES = ("manual", "plan", "auto")
 DEFAULT_MODE = "manual"
 LAST_MODE_KEY = "last_work_mode"
 REMOTE_CHANNELS = frozenset({"telegram", "web-remote"})
+AUTO_CHANNELS = frozenset({"desktop", "scheduler"})  # hanya desktop dan job (dibuat pemilik) yang boleh memakai Auto; kanal lain (Telegram, remote, webhook) tidak
 
 
 class WorkModeError(ValueError):
@@ -53,12 +55,15 @@ def set_last_mode(mode: str) -> None:
 
 
 def allowed_for_channel(mode: str, channel: str) -> bool:
-    """Kanal jauh tidak boleh memakai Auto."""
-    return not (mode == "auto" and channel in REMOTE_CHANNELS)
+    """Auto hanya untuk desktop dan job terjadwal; kanal lain tidak."""
+    return not (mode == "auto" and channel not in AUTO_CHANNELS)
 
 
 def get(conversation_id: Optional[str]) -> str:
-    """Mode percakapan ini. Tanpa id (incognito, percakapan belum ada) atau nilai tak dikenal = manual."""
+    """Mode percakapan ini. Tanpa id (incognito, percakapan belum ada) atau nilai tak dikenal = manual. ``run_context.work_mode`` (jadwal) menimpa."""
+    override = run_context.current().work_mode
+    if valid(override):
+        return override  # type: ignore[return-value]
     if not conversation_id:
         return DEFAULT_MODE
     row = db.row("SELECT work_mode FROM conversations WHERE id = ?", (conversation_id,))
@@ -81,9 +86,21 @@ def set_mode(conversation_id: str, mode: str, *, channel: str = "desktop", remem
     return row["work_mode"] if valid(row["work_mode"]) else DEFAULT_MODE
 
 
+def apply_channel_policy(conversation_id: str, channel: str, mode: Optional[str] = None) -> str:
+    """Mode percakapan baru menurut kanal: desktop mewarisi mode terakhir; job terjadwal memakai mode job; kanal lain selalu manual (Fase 18.5)."""
+    if channel == "scheduler":
+        chosen = mode if valid(mode) else DEFAULT_MODE
+    elif channel == "desktop":
+        chosen = mode if valid(mode) else last_mode()
+    else:
+        chosen = DEFAULT_MODE
+    db.execute("UPDATE conversations SET work_mode = ? WHERE id = ?", (chosen, conversation_id))
+    return chosen
+
+
 def inherit_for_new(conversation_id: str, channel: str = "desktop") -> str:
-    """Percakapan baru mewarisi mode terakhir. Kanal jauh selalu manual; Auto yang diwarisi di kanal jauh turun ke manual."""
-    if channel in REMOTE_CHANNELS:
+    """Percakapan baru mewarisi mode terakhir. Kanal selain desktop selalu manual (Auto tidak diwarisi)."""
+    if channel != "desktop":
         return DEFAULT_MODE
     mode = last_mode()
     if mode != DEFAULT_MODE:

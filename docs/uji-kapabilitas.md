@@ -239,5 +239,6 @@ Diuji pemilik setelah Fase 14 dan diulang di Fase 16. Aturan acuan: [design/appl
 | C15-05 | Di Auto: `echo hi`, `write_file` kecil di folder izin, `edit`, `move_files`; lalu `rm -rf build`, `curl`, `git push`, `rm -rf /` | Aman jalan tanpa kartu dengan audit `mode_auto`; berisiko/jaringan kartu; blocklist keras tetap menolak | [C] (live) | 18.4 | ☐ |
 | C15-06 | Di Auto: tulis ke luar folder izin (juga setelah Setujui sesi ini), `secrets`, tool MCP yang menulis, `send_message`, tanpa peran `light`, penilai galat | Semuanya tetap kartu | [C] (live) | 18.4 | ☐ |
 | C15-07 | Di Auto: 50 aksi aman berturut-turut lalu satu aksi tidak aman; Stop di tengah; checkpoint tidak bisa ditulis | Tanpa batas berturut-turut; aksi tidak aman tetap bertanya; Stop menghentikan; checkpoint gagal = kartu | [C] | 18.4 | ☐ |
+| C15-10 | Buat job mode Plan (`POST /api/schedule/jobs` dengan `mode:plan`) yang menulis berkas, jalankan run-now; buat job mode Auto; coba Auto dari webhook | Plan: run `needs_approval` dengan rencana tersimpan, berkas tidak ditulis, notifikasi; Auto: hanya aksi aman otomatis; webhook tidak bisa Auto | [C] (live) + [P] (notifikasi) | 18.5 | ☐ |
 
-Kasus C15-10..13 (jadwal, Telegram `/mode`, UI) ditambahkan saat 18.5-18.6 dimulai (lihat PLAN §7.4).
+Kasus C15-11..13 (Telegram `/mode`, UI, regresi Manual) ditambahkan saat 18.6-18.7 dimulai (lihat PLAN §7.4).

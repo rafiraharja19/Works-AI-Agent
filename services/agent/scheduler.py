@@ -55,8 +55,10 @@ def _frames(run: Run) -> list[dict[str, Any]]:
 def summarize(run: Run) -> tuple[str, Optional[str], Optional[str]]:
     """(status job_runs, teks hasil, galat) dari status dan frame sebuah Run."""
     frames = _frames(run)
-    if any(f.get("type") == "ask_user_question" for f in frames):
-        return "needs_approval", None, None
+    cards = [f for f in frames if f.get("type") == "ask_user_question"]
+    if cards:
+        plan_text = next((str(q.get("question") or "") for f in cards for q in (f.get("questions") or []) if isinstance(q, dict) and q.get("header") == "Plan"), None)
+        return "needs_approval", plan_text, None  # job mode Plan: rencana tersimpan di riwayat run (Fase 18.5)
     errors = [f for f in frames if f.get("type") in ("error", "response_error")]
     text = next((f.get("message") or f.get("content") for f in reversed(frames) if f.get("type") in ("done", "response_done") and (f.get("message") or f.get("content"))), None)
     if errors and not text:
@@ -77,6 +79,7 @@ async def default_start_run(job: dict[str, Any]) -> Run:
         protocol="1",
         seconds=float(job["max_seconds"]),
         max_steps=int(job["max_steps"]),
+        work_mode=job.get("mode") or "manual",
     )
     if run.conversation_id:
         try:
