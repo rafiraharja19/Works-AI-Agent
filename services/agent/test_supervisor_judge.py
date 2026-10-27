@@ -224,8 +224,8 @@ class RunnerTests(Workspace):
 
 class EgressTests(unittest.TestCase):
     class Docker:
-        def __init__(self, networks=(), running=False):
-            self.networks, self.running, self.calls = set(networks), running, []
+        def __init__(self, networks=(), running=False, state=None):
+            self.networks, self.running, self.state, self.calls = set(networks), running, state, []
 
         def __call__(self, argv, timeout):
             self.calls.append(list(argv))
@@ -235,8 +235,10 @@ class EgressTests(unittest.TestCase):
             if args[:2] == ["network", "create"]:
                 self.networks.add(args[-1])
                 return completed()
-            if args[0] == "inspect" and "{{.State.Running}}" in args:
-                return completed(b"true" if self.running else b"", 0 if self.running else 1)
+            if args[0] == "inspect" and any("{{.State.Running}}" in a for a in args):
+                if self.state is not None:
+                    return completed(self.state.encode())
+                return completed((f"true|false|{egress.PROXY_DIR.as_posix()}" if self.running else "").encode(), 0 if self.running else 1)
             if args[0] == "run":
                 self.running = True
                 return completed(b"abc")
@@ -258,6 +260,18 @@ class EgressTests(unittest.TestCase):
         creates = [c for c in docker.calls[before:] if c[1] in ("network", "run") and c[2:3] in (["create"], [])]
         self.assertEqual([c for c in docker.calls[before:] if c[1] == "run"], [])
         self.assertEqual([c for c in creates if c[1:3] == ["network", "create"]], [])
+
+    def test_a_restart_looping_or_stale_mounted_proxy_is_recreated(self):
+        good = f"true|false|{egress.PROXY_DIR.as_posix()}"
+        for state in ("true|true|" + egress.PROXY_DIR.as_posix(), "true|false|D:/old/worktree/supervisor/egress", "false|false|" + egress.PROXY_DIR.as_posix()):
+            with self.subTest(state=state):
+                docker = self.Docker(networks=(egress.INTERNAL_NETWORK, egress.EGRESS_NETWORK), state=state)
+                egress.ensure_egress(docker)
+                self.assertTrue(any(c[1] == "rm" for c in docker.calls))
+                self.assertTrue(any(c[1] == "run" for c in docker.calls))
+        healthy = self.Docker(networks=(egress.INTERNAL_NETWORK, egress.EGRESS_NETWORK), state=good)
+        egress.ensure_egress(healthy)
+        self.assertEqual([c for c in healthy.calls if c[1] in ("rm", "run")], [])
 
     def test_proxy_container_is_hardened_and_allows_only_the_anthropic_api(self):
         argv = egress.proxy_run_argv()
