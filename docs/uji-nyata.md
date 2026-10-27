@@ -209,3 +209,17 @@ Catatan: `list_dir` di folder luar yang disetujui menampilkan NAMA berkas rahasi
 
 ### E.10 C6-03, C13-01, C13-02, C13-12 (backend uji 8011, salinan data terpisah)
 Keluaran mentah: `hasil\c16c.txt`. C6-03, C13-01, C13-12 lulus; C13-02 sebagian (tanpa lampiran di salinan uji, jadi pemulihan lampiran tidak teruji). Belum: C3-02 (butuh backend mati 2,5 menit), C3-03 (job melebihi interval), C13-50 (brankas dengan browser), C5-01/02 dan C13-04 (butuh kunci penyedia kedua), C13-25/26/53/54 (sebagian).
+
+### E.11 Fase 18: mode pengerjaan dan amplop izin (backend uji 8012, kode 18.6, salinan data terpisah)
+Skrip: `services/agent/scripts/manual/live_work_modes.py` (keluaran mentah `hasil\live_work_modes.txt`). 10 pemeriksaan, 10 lulus (satu sempat gagal karena ekspektasi terlalu sempit lalu dilonggarkan, lihat di bawah).
+
+| Kasus | Hasil |
+|---|---|
+| C15-01 Plan | ✅ tidak ada penulisan atau eksekusi |
+| C15-02/03 kartu Rencana | ✅ Revise tetap Plan dan memunculkan rencana baru; Run in Manual mengganti mode |
+| C15-05 Auto | ✅ aksi aman tanpa kartu (audit `mode_auto`); `rm -rf build` kartu |
+| C15-06 Auto di luar folder | ✅ kartu |
+| C15-10 jadwal Plan | ✅ tanpa efek samping |
+| C16 amplop | ✅ tersimpan belum aktif, disetujui, sortir selesai tanpa kartu (2 aksi amplop di audit), mengubah instruksi mencabut persetujuan |
+
+Catatan: pada run pertama C15-10 mengharapkan status `needs_approval`; modelnya memilih menjawab rencana dalam teks (status `completed`), tetap tanpa efek samping, jadi ekspektasi dilonggarkan menjadi salah satu dari keduanya. Suite offline backend 3801 tes dan 512 tes UI hijau saat 18.6.
