@@ -40,7 +40,7 @@ Kasus **dasar** di bawah menguji fitur yang sudah ada; kasus fitur baru ditambah
 ## C3 Scheduled
 | ID | Langkah | Hasil terukur | Tipe | Asal | Status |
 |---|---|---|---|---|---|
-| C3-01 | Buat jadwal `interval` 1 menit lewat Tasks > Scheduled; tunggu 2 menit | ≥ 2 baris run berstatus `completed`; notifikasi tiba di tujuan yang dipilih (history dan desktop) | [P] | dasar | ☐ |
+| C3-01 | Buat jadwal `interval` 1 menit lewat Tasks > Scheduled; tunggu 2 menit | ≥ 2 baris run berstatus `completed`; notifikasi tiba di tujuan yang dipilih (history dan desktop) | [P] | dasar | ✅ 2026-10-27 (pemilik: "Sudah berhasil": jadwal interval 1 menit, run completed, notifikasi, pause) |
 | C3-02 | Matikan backend selama 2,5 menit saat jadwal 1 menit aktif, lalu nyalakan | Tepat 1 run `catch_up` berjalan dalam 120 dtk setelah start; run lama berstatus `interrupted` bila ada yang tertinggal | [C] | dasar | ☐ |
 | C3-03 | Jadwal yang eksekusinya melebihi interval | Run berikutnya berstatus `skipped` dengan alasan `overlap`; tidak ada dua run `running` bersamaan | [C] | dasar | ☐ |
 | C3-04 | Buat dua jadwal di Tasks, lalu minta di chat "tampilkan semua jadwalku", "jeda jadwal laporan", "jalankan sekarang", dan "hapus jadwal itu"; tolak satu kartu, setujui yang lain | Daftar tampil tanpa kartu; tiap jeda/lanjut/jalankan/hapus memunculkan kartu yang menyebut nama tugas dan tidak mengubah apa pun sebelum disetujui; menolak = tugas utuh; setelah setuju status di Tasks ikut berubah dan run-now menghasilkan satu eksekusi; "setujui sesi ini" tetap bertanya lagi pada aksi berikutnya | [C] (live) | 15.5-c | ✅ (live 2026-10-26, backend uji + Gemini) |
