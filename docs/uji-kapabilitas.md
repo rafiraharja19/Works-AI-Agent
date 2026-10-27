@@ -57,7 +57,7 @@ Kasus **dasar** di bawah menguji fitur yang sudah ada; kasus fitur baru ditambah
 |---|---|---|---|---|---|
 | C5-01 | `scripts/manual/live_providers.py` dengan kunci Gemini dan Groq dari env | Generate, stream, tool call, keluaran terstruktur: semua OK untuk kedua provider | [C] | dasar | ☐ |
 | C5-02 | Pasang model utama dan satu fallback pada peran `agent_step`; paksa utama gagal 429 (provider palsu) | Giliran berhasil lewat fallback; log memuat perpindahan model; tidak ada error ke pengguna | [C] | dasar | ☐ |
-| C5-03 | Ganti model aktif di Settings > Models & keys lalu kirim pesan | Jawaban datang dari model terpilih (nama model tercatat di pemakaian) | [P] | dasar | ☐ |
+| C5-03 | Ganti model aktif di Settings > Models & keys lalu kirim pesan | Jawaban datang dari model terpilih (nama model tercatat di pemakaian) | [P] | dasar | ✅ 2026-10-27 (pemilik: model Gemini lain di `agent_step`, "Terbaca dan aman"; percobaan Groq gagal karena batas token paket gratis, lihat uji-nyata E.7) |
 
 ## C6 Peran model
 | ID | Langkah | Hasil terukur | Tipe | Asal | Status |
