@@ -50,7 +50,7 @@ Kasus **dasar** di bawah menguji fitur yang sudah ada; kasus fitur baru ditambah
 |---|---|---|---|---|---|
 | C4-01 | `POST /api/reminders` dengan `due_at` 2 menit ke depan, lalu `GET /api/reminders?status=pending` | Pengingat ada di daftar pending dengan `due_at` yang sama | [C] | dasar | ✅ 2026-10-27 (live API) |
 | C4-02 | Selesaikan pengingat lewat `POST /api/reminders/{id}/complete` | `GET ?status=completed` memuatnya dengan `completed_at` terisi; `?status=pending` tidak lagi | [C] | dasar | ✅ 2026-10-27 (live API; catatan T16-5: `POST .../complete` tanpa body 422 padahal dokumen menyebut bawaan true) |
-| C4-03 | Minta agent membuat pengingat lewat chat | Pengingat tidak langsung tersimpan sebagai tindakan tak terlihat: muncul kartu/aksi staged yang harus disetujui; setelah disetujui baris ada | [P] | dasar | ☐ |
+| C4-03 | Minta agent membuat pengingat lewat chat | Pengingat tidak langsung tersimpan sebagai tindakan tak terlihat: muncul kartu/aksi staged yang harus disetujui; setelah disetujui baris ada | [P] | dasar | ✅ 2026-10-27 (pemilik: "Aman": pengingat dari chat lewat kartu persetujuan, Setujui menyimpan, Tolak tidak) |
 
 ## C5 Provider
 | ID | Langkah | Hasil terukur | Tipe | Asal | Status |
