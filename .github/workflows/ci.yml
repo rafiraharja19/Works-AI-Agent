@@ -27,7 +27,6 @@ jobs:
         with:
           clean: false # bersihkan sendiri di bawah supaya venv dan node_modules bertahan
       - name: Bersihkan berkas sisa (venv dan node_modules dipertahankan)
-        shell: powershell
         run: git clean -ffdx -e node_modules -e .venv
       # runner self-hosted: Python 3.14 dan Node 24 sudah terpasang di mesin
       - name: Siapkan venv dan node_modules (dipakai ulang bila requirements.lock dan package-lock.json sama)
