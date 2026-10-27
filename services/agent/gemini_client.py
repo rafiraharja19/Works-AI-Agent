@@ -1164,9 +1164,14 @@ def resume_agentic_stream(
         # Jeda persetujuan tool lokal: eksekusi (atau tolak) tool yang tertunda, lalu lanjutkan dengan hasilnya.
         import tools_local
 
-        choice = tools_local.approval_choice((function_response or {}).get("answers"))
         parts = list(approval["results"])
-        approved_result = tools_local.run_approval(approval, choice != "deny", remember_for_session=choice == "session")
+        if approval.get("tool") == "propose_plan":  # kartu Rencana (18.3): empat pilihan, bukan Setujui/Tolak
+            import tools_plan
+
+            approved_result = tools_plan.resolve(approval, (function_response or {}).get("answers"))
+        else:
+            choice = tools_local.approval_choice((function_response or {}).get("answers"))
+            approved_result = tools_local.run_approval(approval, choice != "deny", remember_for_session=choice == "session")
         images = list(approval.get("image_parts") or [])
         if isinstance(approved_result, dict):
             images.extend(approved_result.pop("__images__", None) or [])

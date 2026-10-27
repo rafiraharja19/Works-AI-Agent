@@ -750,6 +750,52 @@ class AgentLoopApprovalTests(LocalToolCase):
         self.assertTrue(last_user.parts[0].function_response.response["ok"])
         self.assertEqual(last_user.parts[1].function_response.response["error"], "deferred")
 
+    def plan_dispatch(self, name, args):
+        from chat_pipeline import helpers
+
+        return helpers._dispatch_any_tool_call(name, args)
+
+    def test_plan_card_pauses_then_run_in_manual_switches_mode_and_tells_the_model(self):  # 18.3
+        import tools_plan
+        import work_mode
+
+        conversation = db.insert("conversations", {})["id"]
+        work_mode.set_mode(conversation, "plan")
+        token = run_context.set_current(run_context.RunContext(conversation_id=conversation, task_id="tp"))
+        self.addCleanup(run_context._current.reset, token)
+        plan = {"goal": "Tulis catatan", "steps": [{"text": "Tulis hasil.txt", "paths": [str(self.work / "hasil.txt")]}]}
+        fake = self.install([call_stream(("propose_plan", plan)), [chunk(types.Part(text="Mengeksekusi rencana."), finish=True)]])
+        items = list(gemini_client.generate_agentic_stream(contents=[{"role": "user", "text": "rencanakan"}], model=MODEL, tool_dispatcher=self.plan_dispatch, tools=[tools_plan.PLAN_TOOL]))
+        _, tool_name, args, state = [i for i in items if isinstance(i, tuple) and i[0] == "__paused__"][0]
+        self.assertEqual((tool_name, args["questions"][0]["header"]), ("ask_user_question", "Plan"))
+        self.assertEqual(state["approval"]["tool"], "propose_plan")
+        self.assertEqual(work_mode.get(conversation), "plan")
+        state["system_instruction"] = state["system_instruction"] or ""
+        validated = validate_resumable_state(state)
+        answers = {"answers": [{"question": args["questions"][0]["question"], "selected": ["Run in Manual"]}]}
+        resumed = list(gemini_client.resume_agentic_stream(validated, answers, self.plan_dispatch, tools=[tools_plan.PLAN_TOOL]))
+        self.assertEqual(work_mode.get(conversation), "manual")
+        self.assertIn("Mengeksekusi rencana.", [i for i in resumed if isinstance(i, str)])
+        response = fake.received[1][-1].parts[0].function_response
+        self.assertEqual((response.name, response.response["decision"], response.response["mode"]), ("propose_plan", "approved", "manual"))
+
+    def test_plan_card_cancel_keeps_plan_mode(self):  # 18.3
+        import tools_plan
+        import work_mode
+
+        conversation = db.insert("conversations", {})["id"]
+        work_mode.set_mode(conversation, "plan")
+        token = run_context.set_current(run_context.RunContext(conversation_id=conversation, task_id="tp"))
+        self.addCleanup(run_context._current.reset, token)
+        fake = self.install([call_stream(("propose_plan", {"goal": "x", "steps": [{"text": "a"}]})), [chunk(types.Part(text="Dibatalkan."), finish=True)]])
+        items = list(gemini_client.generate_agentic_stream(contents=[{"role": "user", "text": "rencanakan"}], model=MODEL, tool_dispatcher=self.plan_dispatch, tools=[tools_plan.PLAN_TOOL]))
+        _, _, args, state = [i for i in items if isinstance(i, tuple) and i[0] == "__paused__"][0]
+        state["system_instruction"] = state["system_instruction"] or ""
+        answers = {"answers": [{"question": args["questions"][0]["question"], "selected": ["Cancel"]}]}
+        list(gemini_client.resume_agentic_stream(validate_resumable_state(state), answers, self.plan_dispatch, tools=[tools_plan.PLAN_TOOL]))
+        self.assertEqual(work_mode.get(conversation), "plan")
+        self.assertEqual(fake.received[1][-1].parts[0].function_response.response["decision"], "cancelled")
+
     def test_denial_is_reported_to_the_model_and_nothing_is_written(self):
         target = self.work / "tolak.txt"
         fake = self.install([
@@ -792,7 +838,7 @@ class AgentLoopApprovalTests(LocalToolCase):
         """Temuan uji live 1.4.0: kartu jadwal (schedule_manage), hook (tool_gate), pesan (send_message), dan agent coding ditolak 400 saat dijawab
         karena ``resume_guard`` tidak mengenalnya. Daftar di bawah ditulis sengaja terpisah dari kode: tool baru dengan kartu harus ditambahkan di sini DAN di ``APPROVAL_TOOLS``."""
         base = {"tool_name": "ask_user_question", "contents": [{"role": "user", "parts": []}], "model": MODEL, "system_instruction": "s"}
-        with_cards = ("write_file", "edit", "apply_patch", "run_shell", "mcp_call", "schedule_manage", "tool_gate", "send_message", "coding_agent", "vault_fill", "execute_code", "outside_access", "move_files")
+        with_cards = ("write_file", "edit", "apply_patch", "run_shell", "mcp_call", "schedule_manage", "tool_gate", "send_message", "coding_agent", "vault_fill", "execute_code", "outside_access", "move_files", "propose_plan")
         self.assertEqual(sorted(approval_policy.APPROVAL_TOOLS), sorted(with_cards))
         for name in with_cards:
             with self.subTest(tool=name):
