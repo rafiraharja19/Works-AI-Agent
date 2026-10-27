@@ -39,6 +39,7 @@ Satu-satunya sumber **status dan tugas**. Alasan keputusan dan arsitektur ada di
 | 15 | Belum | Kemampuan | Kesetaraan OpenClaw/Hermes (rilis 1.3.0, 1.4.0, 1.5.0) | 14 | Lihat Fase 13–17 §6 |
 | 16 | Belum | Penutup | Uji kapabilitas sekali, setelah 1.5.0 | 15 | Lihat Fase 13–17 §7.1 |
 | 17 | Belum | Kemampuan | Item besar, masing-masing dengan ADR dan persetujuan | 16 | Lihat Fase 13–17 §7.3 |
+| 18 | Belum (rencana disetujui 2026-10-27, dikerjakan nanti) | Kemampuan | Mode pengerjaan Manual / Plan / Auto per percakapan dan per jadwal | 16b, 16 | Lihat Fase 18 (§7.4) dan [design/mode-pengerjaan.md](design/mode-pengerjaan.md) |
 | 12 | **Selesai** (12.0–12.7, tag `v1.0`; sisa: uji pemilik B1–B12) | Penutup | Uji nyata dan siap pakai: pengaman data, kebersihan, CI, uji nyata, keamanan, bahasa pesan, Telegram, alur UI, rilis | 11 | Lihat Fase 12 |
 
 Urutan: dasar (data, kunci) → inti (provider, runtime) → kemampuan → permukaan (UI, kanal). Run Manager (3) sebelum tool (4) agar perintah shell tidak putus saat klien putus; UI (8) setelah API stabil agar tidak dikerjakan dua kali. Konsekuensi: belum ada UI yang bisa dipakai sampai Fase 8; fase 2–7 diuji lewat test API dan klien uji CLI.
@@ -763,6 +764,43 @@ Pemetaan lengkap per tabel (`agent_tasks`, `job_runs`, `subagent_runs`, `backgro
 ### 7.3 Fase 17: Item besar
 Computer use, wake word + talk mode, workspace/worktree, kanban multi-agent, panel terminal/preview, `set_theme` (memakai `lib/theme.ts` dari 14.1-c). Masing-masing: ADR di `docs/ARCHITECTURE.md` → **BERHENTI** untuk persetujuan → baru sub-fase implementasi.
 
+### 7.4 Fase 18: Mode pengerjaan Manual / Plan / Auto (rilis 1.6.0, dikerjakan nanti)
+
+**Sumber kebenaran perilaku:** [design/mode-pengerjaan.md](design/mode-pengerjaan.md) (disetujui pemilik 2026-10-27). Bila berbeda, dokumen desain menang untuk perilaku, PLAN ini menang untuk urutan dan status.
+
+**Keputusan pemilik:** (1) percakapan baru memakai MODE TERAKHIR yang dipilih; (2) Auto boleh bekerja di luar folder izin tetapi TETAP lewat kartu; (3) tanpa batas aksi otomatis berturut-turut (anggaran langkah/token dan Stop tetap berlaku); (4) Plan juga untuk jadwal.
+
+**Pra-syarat:** Fase 16b merged (akses luar folder, `move_files`, `grant_once`/`grant_session`) dan Fase 16 selesai (agar regresi Manual diukur terhadap perilaku yang sudah terbukti). Cabang `fase-18-N-slug`, satu sub-fase satu PR, CI hijau lalu merge (izin tetap D2).
+
+**Aturan yang tidak berubah di semua mode (diuji sebagai regresi):** blocklist keras, aturan tolak pengguna, jalur terlarang dan terlindungi (16b), `secrets` selalu kartu, `send_message`/`vault_fill`/`coding_agent`/`schedule_manage` tulis/pembuatan skill dan tool tetap kartu atau antrean, MCP berefek samping tidak pernah otomatis, subagen tidak pernah lebih longgar dari induk, Auto tidak pernah di kanal Telegram/remote.
+
+| Sub | Isi | Berkas utama | Uji penyelesaian |
+|---|---|---|---|
+| 18.1 | **Fondasi mode.** Migrasi `conversations.work_mode` (`manual|plan|auto`, bawaan `manual`) dan `app_settings.last_work_mode`; `run_context.work_mode` terbaca di dispatcher; `GET/PUT /api/conversations/{id}/mode` dan `GET/PUT /api/work-mode/settings`; audit tiap perubahan; percakapan baru mewarisi mode terakhir (Auto tidak diwarisi di Telegram/remote dan incognito: jatuh ke Manual). Inventaris rute, digest kontrak, dokumen API. | `store/migrations/00xx_work_mode.sql`, `run_context.py`, `routers/work_mode.py`, `store/app_settings.py`, `conversations.py` | Tes migrasi dan API; mode terakhir diwarisi; Auto tidak diwarisi di kanal jauh; tes inventaris |
+| 18.2 | **Mode Plan (penegakan).** Langkah mode di `approval_policy.evaluate` (setelah `restrictions`): di Plan semua tool bertier write/exec/network → `Verdict("block", "plan_mode")`; `capabilities.gather` tidak menawarkan tool tulis/eksekusi dan menambah instruksi sistem pendek; `_execute_approved` memeriksa mode lagi (kartu lama tidak jalan setelah pindah ke Plan); subagen di Plan hanya tool baca; akses luar folder: baca lewat kartu, tulis diblokir. | `approval_policy.py`, `tools_local.py`, `capabilities.py`, `subagents.py`, `prompt_builder.py` | Tes: tool tulis tidak ditawarkan dan panggilan paksa `plan_mode_blocked`; baca tetap jalan; kartu lama ditolak setelah ganti mode |
+| 18.3 | **Kartu Rencana.** Tool `propose_plan` (hanya di Plan, tier baca): tujuan, langkah bernomor, jalur/perintah yang disentuh, risiko dan cara membatalkan; disimpan sebagai pesan dan dapat direvisi. Pilihan kartu: Setujui dan jalankan (Manual), Setujui dan jalankan (Auto), Revisi (tetap di Plan dengan catatan), Batal. Menyetujui mengganti mode percakapan lalu agent mengeksekusi rencana; tool di luar daftar langkah memunculkan kartu bertanya. Daftar `APPROVAL_TOOLS` dan `resume_guard` diperbarui. | `tools_plan.py`, `tools_local.py`, `resume_guard.py`, `chat_pipeline/*` | Tes: rencana → setujui → mode berganti dan eksekusi mengikuti rencana; Revisi kembali ke Plan; tool di luar rencana bertanya |
+| 18.4 | **Mode Auto (penegakan).** `evaluate` mengembalikan `allow` (`source: mode_auto`) hanya bila: tool keluarga berkas/shell, jalur di folder izin `readwrite`, lolos blocklist dan aturan tolak, penilai risiko (peran `light`, memperluas `smart_approval`) menyatakan `low`, checkpoint berhasil dibuat, dan shell tidak memakai jaringan keluar (`curl`, `Invoke-WebRequest`, `git push`, instal paket). Selain itu kartu. Galat/ketiadaan penilai = kartu. Akses luar folder dan izin sesi tetap kartu (keputusan 2). Baris ringkas "dijalankan otomatis" di chat dan audit `mode_auto`. Peringatan sekali saat Auto pertama dinyalakan. | `approval_policy.py`, `smart_approval.py`, `tools_local.py`, `chat_pipeline/*` | Tes: `echo hi` otomatis; `rm -rf build`, jalur luar folder, `secrets`, MCP tulis, jaringan, galat penilai tetap kartu; 200 aksi berurutan tetap tunduk aturan yang sama |
+| 18.5 | **Mode per jadwal dan webhook.** Kolom `mode` pada job (`manual` bawaan, `plan`, `auto`): Plan = job hanya membaca/meneliti lalu menyimpan rencananya di riwayat run dan mengirim notifikasi (tidak ada efek samping sebelum pemilik menyetujui dan menjalankan); Auto pada job hanya lewat persetujuan pemilik saat membuat/mengubah job dan tidak berlaku untuk job bersumber webhook luar; `needs_approval` seperti sekarang untuk Manual. | `schedule.py`, `scheduler.py`, `routers/schedule.py`, `store/jobs.py`, migrasi | Tes: job Plan tanpa efek samping dan menyimpan rencana; Auto job butuh persetujuan; webhook tidak bisa Auto |
+| 18.6 | **UI.** Pemilih mode di composer (ikon + label, juga `/plan`, `/auto`, `/manual`), lencana mode selalu terlihat di header percakapan, kartu Rencana (daftar langkah, tombol keputusan), peringatan Auto, baris "dijalankan otomatis", setelan di Settings > Approvals & safety, pemilih mode di formulir job. Teks UI Inggris, mengikuti [design/apple-design.md](design/apple-design.md). Telegram: perintah `/mode` hanya menurunkan ke Plan/Manual; menaikkan ke Auto butuh desktop. | `apps/ui/src/components/*`, `routes/chat.tsx`, `lib/api.ts`, `telegram_gateway.py` | Tes komponen; lint, typecheck, vitest; layar 375 px dan 578 px |
+| 18.7 | **Uji, dokumen, rilis.** Katalog C15 di `docs/uji-kapabilitas.md` (kasus di bawah), `docs/tools-and-permissions.md`, `docs/api-endpoints.md`, `docs/code-map.md`; skrip live `scripts/manual/live_work_modes.py`; rilis 1.6.0 (prosedur §7.2, BERHENTI untuk konfirmasi auto-update oleh pemilik). | dokumen, `scripts/manual/` | Semua kasus C15 lulus atau tercatat; suite offline dan CI hijau |
+
+**Kasus uji C15 (ditambahkan ke katalog saat 18.1 dimulai, dijalankan di 18.7):**
+* C15-01 Plan: tool tulis tidak ditawarkan; panggilan paksa ditolak (`plan_mode_blocked`); baca tetap jalan. [C]
+* C15-02 Plan: kartu Rencana → Setujui dan jalankan (Manual) → mode berganti, eksekusi mengikuti langkah. [C] (live)
+* C15-03 Plan: Revisi kembali ke Plan dengan catatan; Batal tidak mengubah apa pun. [C]
+* C15-04 Plan: kartu tulis yang dibuat di Manual tidak berjalan setelah mode diganti ke Plan. [C]
+* C15-05 Auto: `echo hi` jalan tanpa kartu, audit `mode_auto`; `rm -rf build` kartu; blocklist keras tetap menolak. [C] (live)
+* C15-06 Auto: jalur luar folder izin (termasuk folder dari "Setujui sesi ini") tetap kartu; `secrets`, MCP tulis, `send_message`, jaringan keluar, galat penilai, tanpa peran `light` tetap kartu. [C] (live)
+* C15-07 Auto: 50 aksi aman berturut-turut tetap jalan dan aksi ke-51 yang tidak aman tetap bertanya; Stop menghentikan; checkpoint gagal = kartu. [C]
+* C15-08 Mode terakhir diwarisi percakapan baru; Auto tidak diwarisi di Telegram/remote dan incognito. [C] + [P]
+* C15-09 Subagen mewarisi mode dan tidak lebih longgar; di Plan hanya tool baca. [C]
+* C15-10 Jadwal mode Plan: run menyimpan rencana tanpa efek samping dan mengirim notifikasi; Auto job butuh persetujuan; job webhook tidak bisa Auto. [C] + [P] (notifikasi)
+* C15-11 Telegram `/mode`: turun ke Plan/Manual jalan; naik ke Auto ditolak. [P]
+* C15-12 UI: pemilih mode, lencana, kartu Rencana, peringatan Auto, baris "dijalankan otomatis". [P]
+* C15-13 Regresi Manual: seluruh perilaku persetujuan lama utuh (aturan regex, izin sesi, smart approval, jadwal `needs_approval`). [C]
+
+**Risiko dan penangkal:** Auto warisan + tanpa batas berturut-turut → lencana mode selalu terlihat, peringatan saat diwarisi, penilai gagal = kartu, regresi C15-06/07 wajib hijau sebelum merge 18.4. Mode hanya kebijakan di kode (bukan prompt): pertahanan dua lapis (penawaran tool dan dispatcher). Tidak ada sub-fase yang melonggarkan batas keras; bila ada tes yang mengisyaratkan itu, berhenti dan tanya pemilik.
+
 ---
 
 ## §8. Tabel status Fase 13–17 (satu-satunya tempat status; centang saat irisan/sub-fase selesai)
@@ -796,4 +834,5 @@ Computer use, wake word + talk mode, workspace/worktree, kanban multi-agent, pan
 | Rilis 1.5.0 | — | ☐ |
 | 16 | C1–C14 | ☐ |
 | 17 | ADR per item | ☐ |
+| 18 | 18.1 fondasi mode · 18.2 Plan · 18.3 kartu Rencana · 18.4 Auto · 18.5 jadwal · 18.6 UI · 18.7 uji dan rilis 1.6.0 | ☐ (rencana disetujui 2026-10-27; dikerjakan nanti, setelah 16b dan 16) |
 

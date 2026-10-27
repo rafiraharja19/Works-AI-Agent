@@ -90,7 +90,7 @@ Titik tunggal yang sudah ada: `tools_local.request_approval` memanggil `approval
 * Manual: perilaku lama utuh (regresi tes yang ada).
 * Subagen tidak lebih longgar dari induk; jadwal tidak mengikuti mode percakapan; Telegram tidak bisa menyalakan Auto.
 
-## 7. Urutan kerja yang diusulkan (satu cabang, `fase-17-mode-pengerjaan`)
+## 7. Urutan kerja (Fase 18 di [PLAN.md](../PLAN.md) §7.4; satu PR per sub-fase 18.1 sampai 18.7)
 
 1. Migrasi `work_mode`, `run_context`, API mode, `evaluate()` untuk Plan, penawaran tool, tes.
 2. `propose_plan` dan kartu Rencana, UI pemilih mode.
