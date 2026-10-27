@@ -10,6 +10,7 @@ Jalankan dari `services/agent/` dengan Python proyek (`.venv`); shim di awal tia
 .venv/Scripts/python.exe scripts/manual/live_judge.py           # Docker (+ CLAUDE_CODE_OAUTH_TOKEN untuk uji penuh): penilai Claude
 .venv/Scripts/python.exe scripts/manual/live_plugin_playwright.py  # Node + Edge: plugin Playwright (plugins/playwright) dengan server MCP nyata
 .venv/Scripts/python.exe scripts/manual/live_browser_vault.py     # Node + Edge: browser Works (izin per situs, tautan keluar, CDP) dan brankas (vault_fill) pada halaman login lokal; tanpa LLM/rahasia
+.venv/Scripts/python.exe scripts/manual/live_execute_code.py      # butuh daemon Docker: execute_code (jaringan mati, root read-only, tanpa mount berkas pengguna, RPC, batas memori/waktu); tanpa LLM/rahasia
 .venv/Scripts/python.exe scripts/manual/live_gates.py           # Docker: gerbang deterministik supervisor
 .venv/Scripts/python.exe scripts/manual/live_pipeline.py        # Docker + token: pipeline lengkap kandidat
 .venv/Scripts/python.exe scripts/manual/live_skill_authoring.py # Docker + token: skill buatan agent
