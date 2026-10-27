@@ -1,6 +1,6 @@
 # Rancangan: mode pengerjaan Manual / Plan / Auto
 
-Status: **usulan, belum disetujui, belum ada kode.** Dibuat 2026-10-27 atas permintaan pemilik. Bila berbeda dengan [PLAN.md](../PLAN.md), PLAN menang.
+Status: **disetujui pemilik 2026-10-27 (empat keputusan di bagian 8), implementasi menyusul.** Dibuat atas permintaan pemilik. Bila berbeda dengan [PLAN.md](../PLAN.md), PLAN menang.
 
 ## 1. Tujuan dan masalah
 
@@ -32,7 +32,7 @@ Pelajaran yang dipakai: (1) mode adalah **kebijakan pada tool berefek samping**,
 | Tool tulis berkas (`write_file`, `edit`, `apply_patch`, `move_files`) | kartu | **diblokir** | otomatis di folder izin; kartu di luar folder izin |
 | `run_shell`, `process_manage`, `execute_code`, `coding_agent` | kartu | **diblokir** | otomatis bila lolos penilaian risiko (lihat 3.3); selain itu kartu |
 | Tool MCP berefek samping, browser di situs di luar daftar, `browser_evaluate`, `send_message` | kartu | **diblokir** | kartu (tidak pernah otomatis) |
-| Akses luar folder izin (16b) | kartu | diblokir untuk tulis; baca lewat kartu | kartu |
+| Akses luar folder izin (16b), termasuk folder yang dibuka lewat "Setujui sesi ini" | kartu | diblokir untuk tulis; baca lewat kartu | **boleh, tetapi selalu lewat kartu** (keputusan 2): izin sesi tidak membuat aksi tulis otomatis |
 | `schedule_manage` tulis, `skill`/`tool` baru (`create_skill`, `create_tool`), perubahan `About me` | kartu atau antrean persetujuan seperti sekarang | diblokir | **tetap kartu atau antrean** (tidak pernah otomatis) |
 | Aturan izinkan regex dan izin sesi | berlaku seperti sekarang | tidak relevan (tidak ada tulis) | berlaku |
 | Smart approval | mengikuti pengaturan sekarang | tidak relevan | **dinyalakan oleh mode**; tidak bisa dimatikan di mode ini |
@@ -55,15 +55,15 @@ Subagen di mode Plan hanya mendapat tool baca.
 Auto bukan "izinkan semua". Aturannya:
 * **Otomatis hanya bila semua benar**: tool termasuk keluarga berkas/shell; jalur di dalam folder izin `readwrite` (bukan jalur luar, bukan jalur terlindungi); perintah lolos blocklist keras dan aturan tolak; penilai risiko (peran `light`, mekanisme `smart_approval` yang ada, diperluas) menyatakan `low`; checkpoint berhasil dibuat sebelum eksekusi.
 * **Selalu kartu di Auto**: akses luar folder izin, tool dengan `secrets`, MCP berefek samping, `send_message`, `vault_fill`, `schedule_manage` tulis, pembuatan skill/tool, apa pun yang dinilai bukan `low`, dan galat model penilai (gagal = bertanya, bukan jalan).
-* **Batas berjalan**: anggaran langkah dan token tugas (yang sudah ada); setelah 25 aksi otomatis berturut-turut tanpa interaksi Anda, agent berhenti dan meringkas ("checkpoint kerja"); tombol **Stop** selalu berfungsi.
+* **Batas berjalan**: anggaran langkah dan token tugas (yang sudah ada) serta tombol **Stop** yang selalu berfungsi. **Tidak ada batas jumlah aksi otomatis berturut-turut** (keputusan 3); agent tidak dipaksa berhenti, tetapi anggaran langkah/token dan Stop tetap berlaku.
 * **Transparan**: setiap aksi otomatis tampil di chat sebagai baris ringkas ("dijalankan otomatis: ...") dan tercatat di audit dengan `source: mode_auto`.
 * **Jaringan**: shell otomatis tidak boleh memanggil jaringan keluar (`curl`, `Invoke-WebRequest`, `git push`, instal paket) tanpa kartu.
 * Peringatan sekali saat Auto dinyalakan pertama kali, menyebut apa yang tetap bertanya.
 
 ## 4. Cakupan dan siapa yang menentukan
 
-* **Per percakapan**, disimpan di percakapan; percakapan baru memakai mode bawaan di Settings (Manual).
-* **Jadwal dan webhook**: tidak mengikuti mode percakapan; tiap job punya mode sendiri (bawaan Manual = berhenti di `needs_approval`, seperti sekarang). Auto pada job butuh persetujuan pemilik saat membuat job.
+* **Per percakapan**, disimpan di percakapan; percakapan baru **memakai mode terakhir yang dipilih** (keputusan 1). Aplikasi pertama kali dibuka = Manual. Auto yang diwarisi ke percakapan baru menampilkan lencana mode dan peringatan singkat di awal percakapan.
+* **Jadwal dan webhook**: tidak mengikuti mode percakapan; tiap job punya mode sendiri (bawaan Manual = berhenti di `needs_approval`, seperti sekarang). **Plan juga tersedia untuk job** (keputusan 4): job berjalan hanya membaca/meneliti lalu menyimpan rencananya di riwayat run dan mengirim notifikasi; tidak ada efek samping sampai Anda menyetujui dan menjalankannya. Auto pada job butuh persetujuan pemilik saat membuat atau mengubah job.
 * **Telegram dan web-remote**: bisa mengganti mode hanya dari desktop atau lewat perintah `/mode` yang memerlukan konfirmasi tombol; Auto dari kanal jauh dimatikan bawaan.
 * **Subagen**: mewarisi mode induk, tidak pernah lebih longgar (irisan izin yang sudah ada).
 * **Incognito**: Plan atau Manual saja.
@@ -97,9 +97,11 @@ Titik tunggal yang sudah ada: `tools_local.request_approval` memanggil `approval
 3. Auto: perluasan penilai risiko, batas berurutan, peringatan, audit `mode_auto`.
 4. Dokumen, katalog uji C15, rilis.
 
-## 8. Pertanyaan terbuka untuk pemilik
+## 8. Keputusan pemilik (2026-10-27)
 
-1. Mode bawaan percakapan baru: **Manual** (usulan) atau ingat mode terakhir?
-2. Apakah Auto boleh dipakai pada edit berkas di luar folder izin yang sudah dibuka lewat "Setujui sesi ini" (16b)? Usulan: tidak, tetap kartu per rencana.
-3. Batas 25 aksi otomatis berturut-turut: angka ini cocok, atau lebih kecil/besar?
-4. Mode Plan untuk jadwal: perlu, atau cukup mode Manual di job?
+1. **Mode bawaan percakapan baru = mode terakhir yang dipilih.**
+2. **Auto boleh bekerja di luar folder izin, tetapi tetap lewat kartu persetujuan** (juga bila foldernya sudah dibuka lewat "Setujui sesi ini").
+3. **Tanpa batas aksi otomatis berturut-turut** (anggaran langkah/token dan Stop tetap berlaku).
+4. **Mode Plan juga untuk jadwal** (job meneliti lalu menyimpan rencana; tidak ada efek samping sebelum Anda menyetujui).
+
+Catatan keamanan yang menyertai keputusan 1 dan 3: karena Auto bisa diwarisi dan tidak ada batas berturut-turut, lencana mode selalu terlihat di header percakapan, Auto tidak pernah diwarisi ke percakapan di kanal Telegram/remote, dan kasus uji C15 memeriksa bahwa aksi yang tidak boleh otomatis tetap bertanya sebanyak apa pun aksi sebelumnya.
