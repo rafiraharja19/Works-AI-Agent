@@ -9,7 +9,8 @@ from typing import Any, Optional
 import schedule
 from store import db
 
-JOB_FIELDS = ("name", "instruction", "schedule_kind", "schedule_spec", "catch_up", "max_seconds", "max_steps", "notify")
+JOB_FIELDS = ("name", "instruction", "schedule_kind", "schedule_spec", "catch_up", "max_seconds", "max_steps", "notify", "mode")
+JOB_MODES = ("manual", "plan", "auto")
 
 NOTIFY_CHANNELS_AVAILABLE = ("history", "desktop", "telegram")  # telegram: dikirim gateway ke ID yang diizinkan (Fase 12.5)
 NOTIFY_CHANNELS_PLANNED: tuple = ()
@@ -64,6 +65,10 @@ def _validated(fields: dict[str, Any]) -> dict[str, Any]:
         if not 1 <= len(text) <= 8000:
             raise JobError("The instructions must be 1-8000 characters.")
         out["instruction"] = text
+    if "mode" in fields:
+        if fields["mode"] not in JOB_MODES:
+            raise JobError("mode must be manual, plan or auto.")
+        out["mode"] = fields["mode"]
     if "catch_up" in fields:
         if fields["catch_up"] not in ("skip", "run_once"):
             raise JobError("catch_up must be 'skip' or 'run_once'.")
@@ -96,9 +101,10 @@ def create_job(
     max_seconds: int = 600,
     max_steps: int = 4,
     notify: Optional[dict[str, Any]] = None,
+    mode: str = "manual",
     now: Optional[datetime] = None,
 ) -> dict[str, Any]:
-    values = _validated({"name": name, "instruction": instruction, "catch_up": catch_up, "max_seconds": max_seconds, "max_steps": max_steps, "notify": notify})
+    values = _validated({"name": name, "instruction": instruction, "catch_up": catch_up, "max_seconds": max_seconds, "max_steps": max_steps, "notify": notify, "mode": mode})
     try:
         spec = schedule.validate(schedule_kind, schedule_spec)
     except schedule.ScheduleError as exc:

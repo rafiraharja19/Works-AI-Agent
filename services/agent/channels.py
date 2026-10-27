@@ -58,7 +58,7 @@ class ChannelLayer:
 
     # --- memulai tugas ---------------------------------------------------------------------------------------------
 
-    async def start_chat(self, principal: Principal, prepared: dict[str, Any], *, seconds: Optional[float] = None, max_steps: Optional[int] = None) -> Run:
+    async def start_chat(self, principal: Principal, prepared: dict[str, Any], *, seconds: Optional[float] = None, max_steps: Optional[int] = None, work_mode: Optional[str] = None) -> Run:
         """Mulai giliran chat dari hasil ``_prepare_chat_stream``. Incognito/side chat tidak pernah disimpan."""
         from chat_pipeline.stream_response import _stream_chat_response
 
@@ -71,6 +71,7 @@ class ChannelLayer:
             seconds=seconds,
             max_steps=max_steps,
             route=principal.id,
+            work_mode=work_mode,
         )
 
     async def receive_message(
@@ -85,6 +86,7 @@ class ChannelLayer:
         protocol: Optional[str] = "2",
         seconds: Optional[float] = None,
         max_steps: Optional[int] = None,
+        work_mode: Optional[str] = None,
     ) -> Run:
         """Pesan masuk dari kanal mana pun (tanpa HTTP): siapkan konteks lalu jalankan sebagai tugas."""
         from chat_pipeline.stream_response import _prepare_chat_stream
@@ -102,7 +104,12 @@ class ChannelLayer:
             repair_hint=None,
             x_response_protocol=protocol,
         )
-        return await self.start_chat(principal, prepared, seconds=seconds, max_steps=max_steps)
+        new_id = (prepared.get("conversation") or {}).get("id")
+        if new_id and not conversation_id and not incognito:  # percakapan baru dari kanal ini: kebijakan mode per kanal (Fase 18.5)
+            import work_mode as work_mode_module
+
+            await asyncio.to_thread(work_mode_module.apply_channel_policy, new_id, principal.channel, work_mode)
+        return await self.start_chat(principal, prepared, seconds=seconds, max_steps=max_steps, work_mode=work_mode)
 
     async def start_resume(self, principal: Principal, pending: dict[str, Any], answers: list[dict], protocol_version: int) -> Run:
         from chat_pipeline.resume_response import _stream_ask_user_response

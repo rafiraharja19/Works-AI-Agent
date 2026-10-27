@@ -243,6 +243,7 @@ Semua endpoint di bawah memakai `Authorization: Bearer <WORKS_API_TOKEN>` (token
 | `DELETE /api/skills/{name}` | Bearer | Hapus skill beserta versi lamanya | 401, 404 |
 | `GET /api/schedule/jobs` | Bearer | Daftar tugas terjadwal (`?status=active/paused/done`) | 401, 422 |
 | `POST /api/schedule/jobs` | Bearer | Buat tugas: `name`, `instruction`, `schedule_kind` + `schedule_spec`, `catch_up`, `max_seconds`, `max_steps`, `notify` | 400, 401, 422 |
+| (catatan 18.5) `POST/PATCH /api/schedule/jobs` | Bearer (desktop) | Kolom `mode` job: `manual` (bawaan, berhenti di `needs_approval`), `plan` (meneliti dan menyimpan rencana di hasil run, tanpa efek samping), `auto` (aturan Auto; hanya dari desktop karena penulisan jadwal tidak ada di daftar putih remote) | 422 |
 | `GET /api/schedule/jobs/{job_id}` | Bearer | Detail tugas | 401, 404 |
 | `PATCH /api/schedule/jobs/{job_id}` | Bearer | Ubah sebagian kolom (mengubah jadwal menghitung ulang waktu berikutnya) | 400, 401, 404, 422 |
 | `DELETE /api/schedule/jobs/{job_id}` | Bearer | Hapus tugas beserta riwayatnya | 401, 404 |

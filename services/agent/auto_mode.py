@@ -32,7 +32,7 @@ FILE_TOOLS = frozenset({"write_file", "edit", "apply_patch", "move_files"})
 
 
 def active(conversation_id: Optional[str], channel: str = "desktop") -> bool:
-    return work_mode.get(conversation_id) == "auto" and channel not in work_mode.REMOTE_CHANNELS
+    return work_mode.get(conversation_id) == "auto" and channel in work_mode.AUTO_CHANNELS
 
 
 def _paths(tool: str, args: dict[str, Any]) -> list[str]:

@@ -32,6 +32,7 @@ class JobCreate(BaseModel):
     max_seconds: int = Field(default=600, ge=10, le=3600)
     max_steps: int = Field(default=4, ge=1, le=50)
     notify: Optional[dict[str, Any]] = None
+    mode: Literal["manual", "plan", "auto"] = "manual"  # Fase 18.5: Plan = meneliti lalu menyimpan rencana; Auto hanya dari desktop (pemilik membuat/mengubah job)
 
 
 class JobUpdate(BaseModel):
@@ -45,6 +46,7 @@ class JobUpdate(BaseModel):
     max_seconds: Optional[int] = Field(default=None, ge=10, le=3600)
     max_steps: Optional[int] = Field(default=None, ge=1, le=50)
     notify: Optional[dict[str, Any]] = None
+    mode: Optional[Literal["manual", "plan", "auto"]] = None
 
 
 class PreviewRequest(BaseModel):
@@ -82,7 +84,7 @@ async def create_job(body: JobCreate) -> dict:
     try:
         return await asyncio.to_thread(
             job_store.create_job, body.name, body.instruction, body.schedule_kind, body.schedule_spec,
-            catch_up=body.catch_up, max_seconds=body.max_seconds, max_steps=body.max_steps, notify=body.notify,
+            catch_up=body.catch_up, max_seconds=body.max_seconds, max_steps=body.max_steps, notify=body.notify, mode=body.mode,
         )
     except job_store.JobError as exc:
         raise _bad(exc) from None
