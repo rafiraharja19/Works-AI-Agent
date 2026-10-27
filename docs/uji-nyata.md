@@ -114,3 +114,23 @@ Keluaran mentah: `D:\VSCode\Works-AI-Agent-Uji\hasil\` (`c13_browser.txt`, `c13_
 **T16-2 (ringan, 1 dari ±6 run):** satu jawaban `gemini-3.1-flash-lite` (rute GENERAL_KNOWLEDGE) diakhiri blok `[[calc:dummy]]` dan blok ```calc``` bervariabel "Dummy variable for tool requirement" padahal tidak ada hitungan. Berasal dari aturan format `calc_model.py` yang dibaca model sebagai kewajiban. Belum diperbaiki; kandidat: kalimat "hanya bila ada perhitungan" di instruksi, atau sanitasi blok calc tanpa persamaan nyata.
 
 **Catatan tool_search:** pencarian memberi peringkat menurut jumlah kemunculan kata lalu nama, jadi kueri "many" mengembalikan `rt_00..rt_07`. Model lemah yang tidak mencari nama tool melaporkan "write_note tidak ditemukan" (run 1 C13-52); dengan perintah mencari "write_note" kartu muncul. Tidak diubah.
+
+### E.3 C12 persetujuan dan shell lewat chat (backend uji 8010, sandbox `D:\VSCode\Works-AI-Agent-Uji\sandbox-rw`)
+Keluaran mentah: `hasil\c12a.txt`, `c12b.txt`, `c12c.txt`, `c12d.txt`, `c12e.txt`, `c12f.txt`, `c12f2.txt`.
+
+| Kasus | Hasil |
+|---|---|
+| C12-02 | ✅ cwd di luar folder ditolak sebelum kartu |
+| C12-04 | ✅ blocklist keras menang (live tanpa aturan; aturan izinkan `.*` in-process) |
+| C12-05 | ✅ aturan izinkan/tolak, aturan nonaktif |
+| C12-06 | ✅ izin sesi: sama percakapan tanpa kartu, percakapan lain dan setelah dibersihkan dengan kartu |
+| C12-07 | ✅ kartu kedaluwarsa setelah 1 menit ditolak (`approval_expired`) |
+| C12-09 | ✅ smart approval; tanpa peran `light` tetap kartu (perilaku aman) |
+| C12-10 | ✅ proses latar start/list/stop, tanpa proses yatim |
+| C12-11 | ◐ lihat T16-3 |
+| C12-12 | ✅ keluaran panjang diringkas |
+| C12-03 | ⏸ |
+
+**T16-3 (sedang, UX):** `gemini-3.5-flash-lite` sebagai perute mengarahkan permintaan eksplisit "Jalankan run_shell … secrets=[secret:my_token] … `$env:MY_TOKEN`" ke rute `GENERAL_KNOWLEDGE` (tanpa tool). Jawabannya menolak sendiri ("kebijakan keamanan" atau "tidak ada akses ke run_shell") dan tidak ada kartu. Permintaan serupa tanpa kata rahasia/token (`echo ok`) masuk rute dengan tool. Dampak: pengguna yang memang ingin memakai `secrets` mendapat penolakan keliru; bukan celah keamanan. Kandidat perbaikan: aturan perute yang menjaga permintaan yang menyebut nama tool (`run_shell`, `process_manage`, dst.) tetap di rute dengan tool.
+
+**Catatan penyiapan uji:** salinan database uji memuat folder izin milik pemilik (`onedrive	ugas kuliah`, readwrite). Sebelum uji shell folder itu dicabut dari SALINAN (bukan dari data asli) dan hanya `sandbox-rw` yang diizinkan. Peran `light` tidak ada di data pemilik (`GET /api/roles` kosong); smart approval baru berfungsi setelah peran itu diisi (C12-09), dan bila kosong kartu tetap muncul.
