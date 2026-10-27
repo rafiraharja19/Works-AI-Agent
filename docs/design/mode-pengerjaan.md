@@ -105,3 +105,47 @@ Titik tunggal yang sudah ada: `tools_local.request_approval` memanggil `approval
 4. **Mode Plan juga untuk jadwal** (job meneliti lalu menyimpan rencana; tidak ada efek samping sebelum Anda menyetujui).
 
 Catatan keamanan yang menyertai keputusan 1 dan 3: karena Auto bisa diwarisi dan tidak ada batas berturut-turut, lencana mode selalu terlihat di header percakapan, Auto tidak pernah diwarisi ke percakapan di kanal Telegram/remote, dan kasus uji C15 memeriksa bahwa aksi yang tidak boleh otomatis tetap bertanya sebanyak apa pun aksi sebelumnya.
+
+## 9. Jadwal dengan izin di depan ("amplop izin", permintaan pemilik 2026-10-27)
+
+Permintaan: job terjadwal boleh memakai `write_file`, `edit`, `move_files`, `run_shell`; persetujuan hanya SEKALI di depan saat job dibuat (bukan di tengah proses); job boleh membaca data di C: dan D:. Contoh: "tiap Jumat sortir Downloads ke folder yang sudah direncanakan".
+
+Ini bukan mode Auto (yang menilai risiko tiap aksi) melainkan **persetujuan terikat ruang lingkup**: Anda menyetujui sebuah amplop; di dalamnya job berjalan tanpa kartu, di luarnya berhenti.
+
+### 9.1 Keputusan pemilik
+1. **Isi amplop = folder + tool + pola perintah.** Tidak ada "seluruh drive" dan tidak ada shell bebas.
+2. **Hanya dibuat dan disetujui lewat UI Tasks > Scheduled oleh pemilik.** Job yang dibuat lewat chat/agent tidak bisa membawa izin di depan (tetap mode `needs_approval`).
+3. **Ubah instruksi atau amplop = setujui ulang.** Di luar amplop = berhenti di `needs_approval` + notifikasi. **Checkpoint wajib** untuk perubahan berkas (tanpa checkpoint aksi tidak berjalan).
+
+### 9.2 Bentuk amplop (disimpan di job, dengan hash)
+```
+envelope = {
+  read_folders:  ["D:/Downloads", "C:/Users/<anda>/Documents"],   # dibaca otomatis (dalam batas jalur terlarang 16b)
+  write_folders: ["D:/Downloads", "D:/Terurut"],                   # tulis/pindah hanya di sini
+  tools:         ["list_dir", "read_file", "search_files", "write_file", "edit", "move_files", "run_shell"],
+  shell_patterns:["^mkdir ", "^move ", "^ren "],                    # regex; `run_shell` di luar pola = berhenti
+  max_actions:   200                                                # batas aksi tulis/perintah per run
+}
+```
+* Jalur terlarang (sistem, data Works, kunci, profil browser, rahasia), jalur terlindungi, blocklist keras, aturan tolak pengguna, dan `secrets` selalu menang; tidak ada amplop yang bisa melonggarkannya.
+* `read_folders` dan `write_folders` boleh di luar folder izin biasa (ini pengganti kartu 16b untuk job itu), tetapi hanya folder yang tertulis; tidak ada izin turun ke folder lain atau naik ke induknya.
+* `run_shell` hanya cocok bila SELURUH perintah (tiap segmen `;`, `&&`, `|`) cocok salah satu pola dan `cwd` ada di `write_folders`; tanpa jaringan keluar.
+* `move_files`/`write_file`/`edit` hanya untuk jalur di `write_folders`; `move_files` tetap tidak menimpa dan tidak menghapus.
+* MCP berefek samping, `send_message`, `vault_fill`, `schedule_manage`, `coding_agent`, `execute_code`, pembuatan skill/tool: TIDAK bisa masuk amplop (tetap `needs_approval`).
+
+### 9.3 Cara kerja
+1. **Membuat job (UI):** layar Tasks > Scheduled > New job memiliki bagian "Permissions": pilih folder baca/tulis, centang tool, isi pola perintah (templat: "Sort files": `mkdir`, `move`), batas aksi. Tombol **Review and approve** menampilkan ringkasan dalam bahasa biasa ("This job may read D:/Downloads, move files inside D:/Downloads and D:/Terurut, run mkdir/move, at most 200 actions per run. It cannot delete files or use the network.") dan hash amplop. Menyetujui menyimpan `envelope` + `envelope_hash` + `approved_at`.
+2. **Menjalankan:** `scheduler` memberi `run_context.envelope` ke run. `approval_policy.evaluate` mendapat langkah amplop sesudah `restrictions()` (blocklist, aturan tolak): aksi yang cocok amplop = `Verdict("allow", source="envelope")`; selain itu `ask`, yang di job berarti run berhenti `needs_approval` (perilaku sekarang) dengan alasan "outside the approved scope: ...".
+3. **Pengaman tiap aksi:** checkpoint dibuat sebelum perubahan berkas (gagal = aksi tidak jalan); penghitung aksi; baris audit `envelope` (job, run, tool, ringkasan); ringkasan run di riwayat memuat daftar yang dilakukan dan yang ditolak; notifikasi selesai dengan jumlah aksi dan tautan Rollback.
+4. **Perubahan:** mengubah `instruction`, `envelope`, atau jadwal job mencabut `approved_at`; job tanpa persetujuan jalan sebagai `needs_approval`. Hash amplop diperiksa saat eksekusi (data di DB diubah di luar UI = job ditolak).
+5. **Bukan untuk:** job bersumber webhook luar, job yang dibuat agent, dan kanal Telegram/remote (tidak bisa membuat atau mengubah amplop).
+
+### 9.4 Kasus uji (C16, ditambahkan saat dimulai)
+* C16-01 Job dengan amplop menjalankan sortir: `list_dir`/`read_file` di `read_folders`, `mkdir`+`move`/`move_files` ke `write_folders` tanpa kartu; audit `envelope`; checkpoint ada; notifikasi.
+* C16-02 Aksi di luar amplop (folder lain, `rm`, `curl`, pola tak cocok, tool tak terdaftar) berhenti `needs_approval` dengan alasan; tidak ada efek.
+* C16-03 Blocklist keras, jalur terlarang, `secrets`, dan aturan tolak tetap menolak walau amplop mencantumkan jalurnya.
+* C16-04 Mengubah instruksi/amplop mencabut persetujuan; DB diubah langsung (hash tak cocok) ditolak.
+* C16-05 Batas `max_actions` menghentikan run dengan ringkasan; checkpoint gagal membatalkan aksi; Rollback mengembalikan hasil run.
+* C16-06 Job dibuat lewat chat/agent atau webhook tidak bisa membawa amplop; Telegram tidak bisa menyetujui amplop.
+* C16-07 UI: bagian Permissions, templat "Sort files", ringkasan persetujuan, peringatan saat amplop mencakup folder di luar folder izin biasa. [P]
+* C16-08 Contoh nyata: job "setiap Jumat sortir Downloads" di folder uji berjalan sampai selesai tanpa kartu. [C] (live) + [P]
