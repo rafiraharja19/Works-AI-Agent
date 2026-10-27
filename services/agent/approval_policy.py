@@ -175,7 +175,7 @@ def blocklist() -> list[dict[str, str]]:
 def rule_tool_for(tool: str) -> Optional[str]:
     if tool == "run_shell":
         return "run_shell"
-    if tool in TOOL_FILE_FAMILY:
+    if tool in TOOL_FILE_FAMILY or tool == "move_files":
         return "file"
     if tool == "mcp_call":
         return "mcp_call"
@@ -191,6 +191,9 @@ def targets_for(tool: str, args: dict[str, Any]) -> list[str]:
     if tool == "apply_patch":
         changes = args.get("changes")
         return sorted({str(change.get("path") or "") for change in changes if isinstance(change, dict)}) if isinstance(changes, list) else []
+    if tool == "move_files":
+        moves = args.get("moves")
+        return sorted({str(item.get(key) or "") for item in moves if isinstance(item, dict) for key in ("from", "to")}) if isinstance(moves, list) else []
     if tool == "mcp_call":
         return [f"{args.get('server') or ''}:{args.get('tool') or ''}"]
     return []

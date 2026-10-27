@@ -184,6 +184,20 @@ def _granted(canonical: str) -> bool:
     return any(_is_within(canonical, folder) for folder in folders)
 
 
+def inside_allowed(path: str, access: str = "read") -> bool:
+    """True bila jalur berada di dalam folder izin biasa dengan akses cukup dan (untuk tulis) tidak terlindungi. Izin luar folder (``grant_once``/``grant_session``) TIDAK dihitung."""
+    if not isinstance(path, str) or not path.strip() or "\x00" in path:
+        return False
+    canonical = audit.normalize(path)
+    for folder in audit.list_folders():
+        if not _is_within(canonical, folder["path"]):
+            continue
+        if access == "readwrite" and (folder["access"] != "readwrite" or is_protected(canonical)):
+            continue
+        return True
+    return False
+
+
 def resolve_path(path: str, access: str = "read") -> Path:
     """Path absolut kanonik bila berada di folder yang diizinkan dengan akses cukup; selain itu ``PermissionDenied``.
 

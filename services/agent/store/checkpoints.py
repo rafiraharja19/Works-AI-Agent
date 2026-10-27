@@ -76,6 +76,19 @@ def _store_blob(source: str) -> tuple[str, int]:
         raise
 
 
+def ready() -> bool:
+    """Penyimpanan salinan bisa ditulis? Dipakai mode Auto: tanpa salinan untuk rollback, perubahan berkas tidak jalan otomatis (tetap kartu)."""
+    try:
+        directory = _blob_path("0" * 64).parents[1]
+        directory.mkdir(parents=True, exist_ok=True)
+        probe = directory / f".ready-{os.getpid()}"
+        probe.write_bytes(b"1")
+        probe.unlink()
+        return True
+    except OSError:
+        return False
+
+
 def snapshot(
     paths: Iterable[Path | str],
     *,

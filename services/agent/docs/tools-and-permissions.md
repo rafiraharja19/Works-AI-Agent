@@ -297,3 +297,19 @@ Di mode Plan agent meneliti lalu memanggil `propose_plan` SATU KALI (`tools_plan
 
 Menyetujui rencana HANYA mengganti mode; tidak memberi izin, tidak menambah aturan, dan aksi di luar langkah tetap tunduk pada aturan mode barunya. Kartu ikut `APPROVAL_TOOLS`
 (dapat dilanjutkan setelah restart) tetapi tanpa "Setujui sesi ini". Keputusan dicatat di audit (`propose_plan`, aktor `user`).
+
+## Mode Auto (Fase 18.4)
+
+Mode percakapan `auto` = agent bekerja sendiri HANYA bila semua syarat ini terpenuhi (`auto_mode.allows`, dipanggil dari `tools_local.request_approval` SESUDAH blocklist keras, aturan tolak,
+aturan izinkan, dan izin sesi, jadi tidak pernah melonggarkan keputusan mereka). Selain itu hasilnya tetap kartu:
+
+1. Percakapan `auto` dan kanalnya bukan Telegram/web-remote.
+2. Tool berkas atau shell: `write_file`, `edit`, `apply_patch`, `move_files`, `run_shell`. MCP, `send_message`, `vault_fill`, `schedule_manage`, pembuatan skill/tool, `execute_code`, `coding_agent`, dan izin luar folder TIDAK pernah otomatis.
+3. Tanpa `secrets` dan tanpa hook yang meminta kartu.
+4. Semua jalur (juga `cwd` shell) ada di folder izin biasa dengan akses `readwrite` dan tidak terlindungi. Izin luar folder 16b (sekali maupun "Setujui sesi ini") tidak dihitung: tetap kartu (`permissions.inside_allowed`).
+5. Shell tanpa kata kerja berisiko atau jaringan (`smart_approval._RISKY`: hapus, pindah, `curl`, `git push`, instal paket, interpreter, dst.).
+6. Penyimpanan salinan (checkpoint) siap untuk perubahan berkas (`checkpoints.ready()`); tidak siap = kartu.
+7. Penilai risiko (peran `light`, `smart_approval`) menjawab `{"risk": "low"}` persis; galat, jawaban lain, atau tanpa model `light` = kartu.
+
+Tidak ada batas jumlah aksi otomatis berturut-turut (keputusan pemilik); anggaran langkah/token tugas dan tombol Stop tetap berlaku. Tiap aksi otomatis dicatat `approved` aktor `system`
+dengan `source: mode_auto`. Perubahan pendamping: `move_files` kini ikut aturan izinkan/tolak jenis `file` (sebelumnya tidak ikut) dan ikut dinilai `smart_approval`.

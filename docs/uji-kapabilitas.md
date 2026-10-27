@@ -236,5 +236,8 @@ Diuji pemilik setelah Fase 14 dan diulang di Fase 16. Aturan acuan: [design/appl
 | C15-04 | Buat kartu `write_file` di Manual, ganti mode ke Plan, lalu jawab Setujui | Ditolak `plan_mode_blocked`, berkas tidak dibuat | [C] | 18.2 | ✅ 2026-10-28 (tes offline) |
 | C15-08 | Pilih Plan lalu buat percakapan baru; coba pasang Auto dari Telegram/remote | Percakapan baru mewarisi Plan; Auto dari kanal jauh ditolak; mode terakhir desktop tidak berubah | [C] + [P] | 18.1 | ☐ |
 | C15-09 | Di Plan minta agent mendelegasikan penulisan berkas ke subagen | Subagen mewarisi Plan: tool tulisnya ditolak | [C] | 18.2 | ☐ |
+| C15-05 | Di Auto: `echo hi`, `write_file` kecil di folder izin, `edit`, `move_files`; lalu `rm -rf build`, `curl`, `git push`, `rm -rf /` | Aman jalan tanpa kartu dengan audit `mode_auto`; berisiko/jaringan kartu; blocklist keras tetap menolak | [C] (live) | 18.4 | ☐ |
+| C15-06 | Di Auto: tulis ke luar folder izin (juga setelah Setujui sesi ini), `secrets`, tool MCP yang menulis, `send_message`, tanpa peran `light`, penilai galat | Semuanya tetap kartu | [C] (live) | 18.4 | ☐ |
+| C15-07 | Di Auto: 50 aksi aman berturut-turut lalu satu aksi tidak aman; Stop di tengah; checkpoint tidak bisa ditulis | Tanpa batas berturut-turut; aksi tidak aman tetap bertanya; Stop menghentikan; checkpoint gagal = kartu | [C] | 18.4 | ☐ |
 
-Kasus C15-05..07 dan C15-10..13 (Auto, jadwal, Telegram `/mode`, UI) ditambahkan saat 18.4-18.6 dimulai (lihat PLAN §7.4).
+Kasus C15-10..13 (jadwal, Telegram `/mode`, UI) ditambahkan saat 18.5-18.6 dimulai (lihat PLAN §7.4).
