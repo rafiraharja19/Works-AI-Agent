@@ -206,3 +206,6 @@ Keluaran mentah: `hasil\c16b.txt`. Backend kedua memakai salinan database terpis
 | C7-25 | belum (kasus [P] untuk pemilik: urutkan Downloads lewat `move_files`, lalu Roll back turn) |
 
 Catatan: `list_dir` di folder luar yang disetujui menampilkan NAMA berkas rahasia (`.env`) tetapi isinya tidak bisa dibaca; dianggap wajar (sama seperti di folder izin).
+
+### E.10 C6-03, C13-01, C13-02, C13-12 (backend uji 8011, salinan data terpisah)
+Keluaran mentah: `hasil\c16c.txt`. C6-03, C13-01, C13-12 lulus; C13-02 sebagian (tanpa lampiran di salinan uji, jadi pemulihan lampiran tidak teruji). Belum: C3-02 (butuh backend mati 2,5 menit), C3-03 (job melebihi interval), C13-50 (brankas dengan browser), C5-01/02 dan C13-04 (butuh kunci penyedia kedua), C13-25/26/53/54 (sebagian).
