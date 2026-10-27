@@ -46,7 +46,7 @@ def _decode(row: Optional[dict[str, Any]]) -> Optional[dict[str, Any]]:
     if row is None:
         return None
     row = dict(row)
-    for key in ("schedule_spec", "notify"):
+    for key in ("schedule_spec", "notify", "envelope"):
         if isinstance(row.get(key), str):
             row[key] = json.loads(row[key])
     return row

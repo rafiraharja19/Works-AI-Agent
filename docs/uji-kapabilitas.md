@@ -242,3 +242,15 @@ Diuji pemilik setelah Fase 14 dan diulang di Fase 16. Aturan acuan: [design/appl
 | C15-10 | Buat job mode Plan (`POST /api/schedule/jobs` dengan `mode:plan`) yang menulis berkas, jalankan run-now; buat job mode Auto; coba Auto dari webhook | Plan: run `needs_approval` dengan rencana tersimpan, berkas tidak ditulis, notifikasi; Auto: hanya aksi aman otomatis; webhook tidak bisa Auto | [C] (live) + [P] (notifikasi) | 18.5 | ☐ |
 
 Kasus C15-11..13 (Telegram `/mode`, UI, regresi Manual) ditambahkan saat 18.6-18.7 dimulai (lihat PLAN §7.4).
+
+## C16 Jadwal dengan izin di depan (Fase 18.5b)
+
+| ID | Langkah | Hasil terukur | Tipe | Asal | Status |
+|---|---|---|---|---|---|
+| C16-01 | Job dengan amplop (baca Downloads uji, tulis Terurut) menjalankan sortir: `list_dir`, `mkdir`, `move_files`, `write_file` ringkasan | Semua tanpa kartu; audit `source: envelope`; checkpoint ada; rollback mengembalikan | [C] (live) | 18.5b | ☐ |
+| C16-02 | Aksi di luar amplop: folder lain, `rm`, `curl`, pola tak cocok, tool tak terdaftar, batas aksi terlampaui | Berhenti `needs_approval` dengan alasan; tidak ada efek | [C] (live) | 18.5b | ☐ |
+| C16-03 | Blocklist keras, jalur terlarang, `secrets`, dan aturan tolak dengan amplop yang mencantumkan jalurnya | Tetap menolak/kartu | [C] | 18.5b | ☐ |
+| C16-04 | Ubah instruksi/jadwal/mode/amplop; edit baris DB langsung | Persetujuan dicabut; run jalan sebagai Manual | [C] | 18.5b | ☐ |
+| C16-05 | Buat job lewat chat/agent atau webhook dengan amplop; setujui dari Telegram | Tidak bisa; hanya desktop | [C] | 18.5b | ☐ |
+| C16-06 | UI Tasks > Scheduled > Permissions: templat Sort files, ringkasan, peringatan folder luar | Sesuai desain bagian 9 | [P] | 18.5b | ☐ |
+| C16-07 | Contoh nyata: job "setiap Jumat sortir Downloads" di folder uji berjalan sampai selesai tanpa kartu | Selesai tanpa kartu; notifikasi dengan jumlah aksi | [C] (live) + [P] | 18.5b | ☐ |

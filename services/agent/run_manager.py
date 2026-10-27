@@ -89,6 +89,7 @@ class Run:
     started: bool = False
     max_steps: Optional[int] = None
     work_mode: Optional[str] = None
+    envelope: object = None
     cancel_event: threading.Event = field(default_factory=threading.Event)
     unflushed: list[tuple[int, str]] = field(default_factory=list)
 
@@ -123,8 +124,9 @@ class RunManager:
         max_steps: Optional[int] = None,
         route: Optional[str] = None,
         work_mode: Optional[str] = None,
+        envelope: object = None,
     ) -> Run:
-        run = Run(id=str(uuid.uuid4()), kind=kind, conversation_id=conversation_id, persistent=persistent, channel=channel, route=route, max_steps=max_steps, work_mode=work_mode)
+        run = Run(id=str(uuid.uuid4()), kind=kind, conversation_id=conversation_id, persistent=persistent, channel=channel, route=route, max_steps=max_steps, work_mode=work_mode, envelope=envelope)
         if persistent:
             await self._run_io(task_store.create, run.id, kind, conversation_id, channel)
         self.runs[run.id] = run
@@ -167,7 +169,7 @@ class RunManager:
     async def _drive(self, run: Run, stream: AsyncIterator[str], seconds: float) -> None:
         status, error = "completed", None
         saw_error = False
-        run_context.set_current(run_context.RunContext(channel=run.channel, task_id=run.id, conversation_id=run.conversation_id, max_steps=run.max_steps, cancel_event=run.cancel_event, route=run.route, work_mode=run.work_mode))
+        run_context.set_current(run_context.RunContext(channel=run.channel, task_id=run.id, conversation_id=run.conversation_id, max_steps=run.max_steps, cancel_event=run.cancel_event, route=run.route, work_mode=run.work_mode, envelope=run.envelope))
         try:
             run.started = True
             if run.stop_requested:  # stop datang sebelum tugas sempat berjalan: jangan jalankan generatornya
