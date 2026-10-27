@@ -225,3 +225,16 @@ Diuji pemilik setelah Fase 14 dan diulang di Fase 16. Aturan acuan: [design/appl
 | C14-06 | Navigasi seluruh aplikasi hanya dengan keyboard (Tab, Shift+Tab, Enter, Esc) | Fokus selalu terlihat; dialog menjebak fokus dan `Esc` menutupnya; setiap tombol berikon punya nama aksesibel | [P] | 14.5-a | ✅ 2026-10-27 (pemilik: "Semuanya aman") |
 | C14-07 | Hapus API key dan cabut akses folder | Dialog berjudul pertanyaan spesifik, tombol kata kerja ("Remove"), fokus awal pada Cancel | [P] | 14.5-b | ✅ 2026-10-27 (pemilik: "Semuanya aman") |
 | C14-08 | Nyalakan "Reduce motion" di Windows | Animasi panel/sheet menjadi perubahan opasitas atau hilang; tidak ada gerakan besar | [P] | 14.5-e | ✅ 2026-10-27 (pemilik: "Semuanya aman") |
+
+## C15 Mode pengerjaan (Fase 18)
+
+| ID | Langkah | Hasil terukur | Tipe | Asal | Status |
+|---|---|---|---|---|---|
+| C15-01 | Ganti percakapan ke Plan (`PUT /api/conversations/{id}/mode`), minta agent menulis berkas dan menjalankan `echo hi` | Tool tulis/shell tidak ditawarkan; panggilan paksa `plan_mode_blocked` dan audit `blocked`; baca (`list_dir`, `read_file`) tetap jalan | [C] (live) | 18.2 | ☐ |
+| C15-02 | Di Plan minta "rencanakan sortir Downloads" lalu pilih **Run in Manual** di kartu Rencana | Kartu memuat tujuan, langkah bernomor, jalur/perintah, risiko, rollback; setelah dipilih mode menjadi `manual`, agent mengeksekusi langkah dan tiap aksi berisiko tetap kartu | [C] (live) | 18.3 | ☐ |
+| C15-03 | Di kartu Rencana pilih **Revise** dengan catatan, lalu **Cancel** | Revise: tetap Plan, agent mengajukan rencana baru sesuai catatan; Cancel: tidak ada yang dijalankan, tetap Plan | [C] (live) | 18.3 | ☐ |
+| C15-04 | Buat kartu `write_file` di Manual, ganti mode ke Plan, lalu jawab Setujui | Ditolak `plan_mode_blocked`, berkas tidak dibuat | [C] | 18.2 | ✅ 2026-10-28 (tes offline) |
+| C15-08 | Pilih Plan lalu buat percakapan baru; coba pasang Auto dari Telegram/remote | Percakapan baru mewarisi Plan; Auto dari kanal jauh ditolak; mode terakhir desktop tidak berubah | [C] + [P] | 18.1 | ☐ |
+| C15-09 | Di Plan minta agent mendelegasikan penulisan berkas ke subagen | Subagen mewarisi Plan: tool tulisnya ditolak | [C] | 18.2 | ☐ |
+
+Kasus C15-05..07 dan C15-10..13 (Auto, jadwal, Telegram `/mode`, UI) ditambahkan saat 18.4-18.6 dimulai (lihat PLAN §7.4).

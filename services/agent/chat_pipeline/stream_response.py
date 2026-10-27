@@ -93,6 +93,7 @@ from tools_ask_user_question import ASK_USER_QUESTION_TOOL
 import capabilities
 import plan_mode
 import run_context
+import tools_plan
 import memory_extract
 from tools_calculator import CALCULATOR_TOOL
 from tools_reminders import PERSONAL_REMINDERS_TOOL
@@ -452,7 +453,7 @@ async def _stream_chat_response(
                 if render_tool is not None:
                     agentic_tools.append(render_tool)
             if plan_active:
-                agentic_tools = plan_mode.filter_tools(agentic_tools, status_conversation_id)  # Plan: tool berefek samping tidak ditawarkan
+                agentic_tools = plan_mode.filter_tools(agentic_tools, status_conversation_id) + [tools_plan.PLAN_TOOL]  # Plan: tool berefek samping tidak ditawarkan; kartu Rencana (18.3)
             readonly_tools = [WEB_SEARCH_TOOL, CALCULATOR_TOOL] + ([calc_tool.CALC_TOOL] if calc_tool_mode else [])
             force_calc = calc_tool_mode and calc_tool.should_force(message, route)
 

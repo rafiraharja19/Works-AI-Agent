@@ -284,3 +284,16 @@ Mode percakapan `plan` (`PUT /api/conversations/{id}/mode`) = hanya meneliti dan
 
 Tetap boleh: `list_dir`, `read_file`, `search_files`, `view_image`, `web_search`, `web_extract`, memori dan sesi (baca), `use_skill`, perhitungan, `schedule_manage` list/get, `delegate`, tool MCP hanya-baca.
 Mengganti mode kembali ke `manual` memulihkan semuanya. Kartu Rencana dan persetujuan rencana menyusul di 18.3.
+
+### Kartu Rencana (Fase 18.3)
+
+Di mode Plan agent meneliti lalu memanggil `propose_plan` SATU KALI (`tools_plan.py`; hanya Plan dan agent utama, tidak untuk subagen, tidak di Manual/Auto):
+`goal`, `steps` (1-20, tiap langkah `text` plus `paths` dan `commands` opsional), `risks`, `rollback`; teks dibatasi dan rahasia disamarkan. Pengguna melihat kartu "Plan" dengan empat pilihan:
+
+* **Run in Manual**: mode percakapan menjadi `manual` (juga jadi mode terakhir bila dari desktop); agent mengeksekusi langkah, tiap aksi berisiko tetap kartu.
+* **Run in Auto**: mode menjadi `auto` (hanya desktop; kanal jauh ditolak dan tetap Plan). Penegakan Auto menyusul di 18.4; sampai itu berperilaku seperti Manual.
+* **Revise**: tetap di Plan; teks bebas pengguna dikirim ke agent (`notes`) untuk merevisi lalu memanggil `propose_plan` lagi.
+* **Cancel** atau jawaban lain/ganda/kosong: tidak ada yang berjalan, tetap di Plan.
+
+Menyetujui rencana HANYA mengganti mode; tidak memberi izin, tidak menambah aturan, dan aksi di luar langkah tetap tunduk pada aturan mode barunya. Kartu ikut `APPROVAL_TOOLS`
+(dapat dilanjutkan setelah restart) tetapi tanpa "Setujui sesi ini". Keputusan dicatat di audit (`propose_plan`, aktor `user`).

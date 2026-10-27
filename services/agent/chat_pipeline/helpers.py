@@ -24,6 +24,7 @@ from tools_plugins import PLUGINS_TOOL_NAMES, dispatch_plugins_tool_call
 from tools_execute_code import EXECUTE_CODE_TOOL_NAMES, dispatch_execute_code_tool_call
 from tools_vault import VAULT_TOOL_NAMES, dispatch_vault_tool_call
 from tools_todo import TODO_TOOL_NAMES, dispatch_todo_tool_call
+from tools_plan import PLAN_TOOL_NAMES, dispatch as dispatch_plan_tool_call
 from tools_skills import SKILL_TOOL_NAMES, dispatch_skill_tool_call
 import untrusted
 from tools_reminders import dispatch_tool_call
@@ -74,7 +75,7 @@ def _make_agentic_dispatcher(user_message: str = "", risk: str = "low", calc_ses
 
 def tool_has_own_approval(name: str, args: dict) -> bool:
     """True bila tool ini memang meminta kartu persetujuan sendiri (via ``request_approval``) untuk panggilan ini."""
-    if name in ("write_file", "edit", "apply_patch", "move_files", "run_shell"):
+    if name in ("write_file", "edit", "apply_patch", "move_files", "run_shell", "propose_plan"):
         return True
     if name == "schedule_manage":
         return (args or {}).get("action") in ("pause", "resume", "run_now", "delete")
@@ -120,6 +121,8 @@ def _dispatch_any_tool_call(name: str, args: dict):
         return dispatch_execute_code_tool_call(name, args)
     if name in PLUGINS_TOOL_NAMES:
         return dispatch_plugins_tool_call(name, args)
+    if name in PLAN_TOOL_NAMES:
+        return dispatch_plan_tool_call(name, args)
     if name in LOCAL_TOOL_NAMES:
         return dispatch_local_tool_call(name, args)
     if name in mcp_manager.manager.tool_names():
