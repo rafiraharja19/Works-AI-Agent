@@ -147,3 +147,10 @@ Lulus: C1-01, C1-02, C2-01..03, C4-01/02, C6-01/02, C7-01/02/04..13/15..21 (C7-0
 **T16-6 (ringan, penyiapan uji):** model menjawab keliru karena memori uji sebelumnya ("kunci uji layanan X ... [REDACTED]") masih ada saat menguji skill; memori uji dihapus sebelum mengulang C2-02. Pelajaran: bersihkan memori uji antar kasus.
 
 **Catatan jalur Windows:** satu run C7-10 gagal karena jalur dengan `\a` sampai ke tool sebagai karakter BEL (`sandbox-rw .txt`); penjaga folder menolaknya dengan aman. Diulang dengan garis miring biasa (lulus).
+
+### E.5 MCP, Plugin, Subagent (backend uji 8010)
+Keluaran mentah: `hasil\batch3.txt`, `batch4.txt`, `batch5.txt`.
+
+Lulus: C8-01, C8-02, C9-02, C10-01..03. **Gagal: C8-03.** Belum teruji: C9-01 (paralel) dan C9-03 (batas token): pada percobaan model menjawab sendiri tanpa memanggil `delegate`, jadi hasil "lulus" yang sempat tercetak skrip untuk C9-03 diabaikan (pemeriksaannya mengenai run lama).
+
+**T16-7 (sedang, ketahanan):** server MCP stdio yang prosesnya dimatikan tetap dilaporkan `connected: true` dengan semua tool-nya (diperiksa sampai ±30 dtk dan setelah satu panggilan gagal dengan `MCPError`). Tool tetap ditawarkan ke model dan setiap panggilan gagal; tidak ada penyambungan ulang. Penyebab: `_serve` menunggu `connection.stop` selamanya (`mcp_manager.py`), kematian proses tidak membatalkannya. Kandidat perbaikan: saat panggilan gagal karena koneksi tertutup, tandai `connection_lost`, keluarkan tool dari registri, dan coba sambung ulang sekali dengan jeda.

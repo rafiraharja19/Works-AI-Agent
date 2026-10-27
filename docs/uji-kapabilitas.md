@@ -95,24 +95,24 @@ Kasus **dasar** di bawah menguji fitur yang sudah ada; kasus fitur baru ditambah
 ## C8 MCP
 | ID | Langkah | Hasil terukur | Tipe | Asal | Status |
 |---|---|---|---|---|---|
-| C8-01 | `POST /api/mcp/servers` untuk server uji (stdio) | Status `pending`; tool server tidak muncul di daftar tool agent sampai `approve` | [C] | dasar | ☐ |
-| C8-02 | Setujui, panggil satu tool server `readOnlyHint` dan satu tool tanpa hint | Tool read-only berjalan otomatis; tool lain memunculkan kartu `mcp_call`; hasil ditandai tidak tepercaya | [C] | dasar | ☐ |
-| C8-03 | Matikan proses server saat aplikasi hidup | Aplikasi tetap responsif (`/health` OK); tool server hilang dari daftar | [C] | dasar | ☐ |
+| C8-01 | `POST /api/mcp/servers` untuk server uji (stdio) | Status `pending`; tool server tidak muncul di daftar tool agent sampai `approve` | [C] | dasar | ✅ 2026-10-27 (live: `pending`, belum tersambung sebelum approve) |
+| C8-02 | Setujui, panggil satu tool server `readOnlyHint` dan satu tool tanpa hint | Tool read-only berjalan otomatis; tool lain memunculkan kartu `mcp_call`; hasil ditandai tidak tepercaya | [C] | dasar | ✅ 2026-10-27 (live: `fx__echo` readOnlyHint otomatis, audit `allowed`; `fx__touch` meminta kartu `mcp_call`) |
+| C8-03 | Matikan proses server saat aplikasi hidup | Aplikasi tetap responsif (`/health` OK); tool server hilang dari daftar | [C] | dasar | ❌ 2026-10-27 (aplikasi tetap responsif, tetapi server yang prosesnya dimatikan tetap `connected: true` dengan 3 tool dan panggilan gagal `MCPError`: T16-7) |
 | C8-04 | Hubungkan server MCP Playwright (live), minta agent membuka halaman uji dan mengambil screenshot, lalu bertanya apa yang tampak di gambar | Hasil tool memuat `images_attached: 1`; model menjelaskan isi screenshot (bukan hanya `non_text_blocks`); byte gambar tidak ada di riwayat chat, audit, atau tabel tool result; gambar > 3 MB, bukan raster, atau lebih dari 4 per hasil dilewati dan dihitung di `images_omitted` | [C] (live, butuh kunci Gemini dan Playwright MCP) | 15.2-a | ☐ |
 
 ## C9 Subagent
 | ID | Langkah | Hasil terukur | Tipe | Asal | Status |
 |---|---|---|---|---|---|
 | C9-01 | Minta agent mendelegasikan 3 riset paralel dengan profil Peneliti | 3 subagent mulai dalam jendela waktu ≤ 2 dtk; total waktu < jumlah waktu berurutan; `tokens` terisi per subagent | [C] | dasar | ☐ |
-| C9-02 | Profil dengan tool tulis, subagent diminta menulis berkas | Subagent mengembalikan `proposed_action`; agent utama yang memunculkan kartu; subagent tidak menulis sendiri | [C] | dasar | ☐ |
+| C9-02 | Profil dengan tool tulis, subagent diminta menulis berkas | Subagent mengembalikan `proposed_action`; agent utama yang memunculkan kartu; subagent tidak menulis sendiri | [C] | dasar | ✅ 2026-10-27 (live: profil dengan `write_file`; run `needs_approval`, subagent tidak menulis, kartu muncul di percakapan utama, berkas tidak dibuat) |
 | C9-03 | Setel `max_tokens_per_subagent` kecil | Subagent berhenti dengan status jelas saat batas tercapai | [C] | dasar | ☐ |
 
 ## C10 Plugin
 | ID | Langkah | Hasil terukur | Tipe | Asal | Status |
 |---|---|---|---|---|---|
-| C10-01 | `scripts/manual/live_plugin_playwright.py` | Keluaran `SEMUA LULUS`: terhubung, 25 tool terdaftar, `browser_navigate` ke halaman lokal berhasil, plugin dicabut menghilangkan server | [C] | dasar | ☐ |
-| C10-02 | `POST /api/plugins/install` lalu cek sebelum `approve` | Belum ada skill/server aktif; setelah `approve` skill dan server terdaftar; `DELETE` melepas keduanya | [C] | dasar | ☐ |
-| C10-03 | Pasang plugin yang skill-nya bentrok dengan skill yang sudah ada | Pemasangan dibatalkan tanpa sisa berkas di `plugins/` | [C] | dasar | ☐ |
+| C10-01 | `scripts/manual/live_plugin_playwright.py` | Keluaran `SEMUA LULUS`: terhubung, 25 tool terdaftar, `browser_navigate` ke halaman lokal berhasil, plugin dicabut menghilangkan server | [C] | dasar | ✅ 2026-10-27 (`live_plugin_playwright.py` semua lulus pada build 1.5.0, E.0) |
+| C10-02 | `POST /api/plugins/install` lalu cek sebelum `approve` | Belum ada skill/server aktif; setelah `approve` skill dan server terdaftar; `DELETE` melepas keduanya | [C] | dasar | ✅ 2026-10-27 (live API: sebelum approve kosong, sesudah skill dan server terdaftar, DELETE melepas keduanya) |
+| C10-03 | Pasang plugin yang skill-nya bentrok dengan skill yang sudah ada | Pemasangan dibatalkan tanpa sisa berkas di `plugins/` | [C] | dasar | ✅ 2026-10-27 (live API: approve bentrok 400 "skill browser-use already exists", tanpa sisa di `plugins/`) |
 
 ## C11 Remote
 | ID | Langkah | Hasil terukur | Tipe | Asal | Status |
