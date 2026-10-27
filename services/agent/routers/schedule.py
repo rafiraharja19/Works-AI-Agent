@@ -9,6 +9,7 @@ from api_errors import api_error
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 
+import job_envelope
 import schedule
 import scheduler as scheduler_module
 from run_manager import manager as run_manager
@@ -105,6 +106,66 @@ async def update_job(job_id: str, body: JobUpdate) -> dict:
     if job is None:
         raise api_error(404, "task_not_found", "Task not found.")
     return job
+
+
+class EnvelopeBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    read_folders: list[str] = Field(default_factory=list, max_length=job_envelope.MAX_FOLDERS)
+    write_folders: list[str] = Field(default_factory=list, max_length=job_envelope.MAX_FOLDERS)
+    tools: list[str] = Field(default_factory=list, max_length=20)
+    shell_patterns: list[str] = Field(default_factory=list, max_length=job_envelope.MAX_PATTERNS)
+    max_actions: int = Field(default=job_envelope.DEFAULT_MAX_ACTIONS, ge=1, le=job_envelope.MAX_ACTIONS_LIMIT)
+
+
+class EnvelopeApproveBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    hash: str = Field(min_length=64, max_length=64)
+
+
+def _envelope_or_404(job_id: str) -> dict:
+    result = job_envelope.status(job_id)
+    if result is None:
+        raise api_error(404, "task_not_found", "Task not found.")
+    return result
+
+
+@router.get("/api/schedule/jobs/{job_id}/envelope")
+async def get_envelope(job_id: str) -> dict:
+    """Amplop izin job (Fase 18.5b): isi, hash yang harus dilihat pemilik, ringkasan bahasa biasa, dan apakah sudah disetujui (hash cocok dengan isi job sekarang)."""
+    return await asyncio.to_thread(_envelope_or_404, job_id)
+
+
+@router.put("/api/schedule/jobs/{job_id}/envelope")
+async def put_envelope(job_id: str, body: EnvelopeBody) -> dict:
+    """Simpan amplop. BELUM berlaku sampai disetujui lewat ``/envelope/approve``; mengganti amplop mencabut persetujuan lama."""
+    try:
+        result = await asyncio.to_thread(job_envelope.set_envelope, job_id, body.model_dump())
+    except job_envelope.EnvelopeError as exc:
+        raise api_error(400, "invalid_envelope", str(exc)) from None
+    if result is None:
+        raise api_error(404, "task_not_found", "Task not found.")
+    return result
+
+
+@router.post("/api/schedule/jobs/{job_id}/envelope/approve")
+async def approve_envelope(job_id: str, body: EnvelopeApproveBody) -> dict:
+    """Pemilik menyetujui amplop yang ia lihat (``hash`` dari GET/PUT). Job berubah sejak itu = 409."""
+    try:
+        result = await asyncio.to_thread(job_envelope.approve, job_id, body.hash)
+    except job_envelope.EnvelopeError as exc:
+        raise api_error(409, "envelope_changed", str(exc)) from None
+    if result is None:
+        raise api_error(404, "task_not_found", "Task not found.")
+    return result
+
+
+@router.delete("/api/schedule/jobs/{job_id}/envelope")
+async def delete_envelope(job_id: str) -> dict:
+    if not await asyncio.to_thread(job_envelope.clear, job_id):
+        raise api_error(404, "task_not_found", "Task not found.")
+    return {"cleared": True}
 
 
 @router.delete("/api/schedule/jobs/{job_id}")

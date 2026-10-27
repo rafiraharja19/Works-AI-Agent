@@ -174,10 +174,13 @@ def session_grants(conversation_id: Optional[str]) -> list[str]:
         return sorted(_session_grants.get(conversation_id or "", ()))
 
 
-def _granted(canonical: str) -> bool:
+def _granted(canonical: str, access: str = "read") -> bool:
+    import job_envelope
     import run_context
 
     if any(_is_within(canonical, once) for once in _once.get()):
+        return True
+    if job_envelope.granted(run_context.current().envelope, canonical, access):  # persetujuan di depan untuk run jadwal (18.5b)
         return True
     with _grant_lock:
         folders = set(_session_grants.get(run_context.current().conversation_id or "", ()))
@@ -223,7 +226,7 @@ def resolve_path(path: str, access: str = "read") -> Path:
         raise PermissionDenied(reason)
     if access == "readwrite" and is_protected(canonical):
         raise PermissionDenied("Jalur terlindungi: tidak dapat diubah oleh agent.")
-    if _granted(canonical):
+    if _granted(canonical, access):
         return Path(canonical)
     raise OutsideFolder(canonical, access)
 

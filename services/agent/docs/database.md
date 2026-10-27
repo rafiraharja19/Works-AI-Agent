@@ -84,3 +84,4 @@ Semantiknya sama dengan versi Postgres (CAS daun aktif, lease + `attempt_id`/`fe
 - `webapp_storage`, `visual_events`, dan `ai_response_feedback` (ditulis langsung oleh frontend lama) belum ada; ditambahkan di Fase 1b bila UI memerlukannya.
 | `store/migrations/0052_work_mode.sql` | Fase 18.1: `conversations.work_mode` (`manual` bawaan, `plan`, `auto`); mode terakhir di `app_settings.last_work_mode` |
 | `store/migrations/0053_job_mode.sql` | Fase 18.5: `scheduled_jobs.mode` (`manual` bawaan, `plan`, `auto`) |
+| `store/migrations/0054_job_envelope.sql` | Fase 18.5b: `scheduled_jobs.envelope` (JSON), `envelope_hash`, `envelope_approved_at` |

@@ -246,6 +246,10 @@ Semua endpoint di bawah memakai `Authorization: Bearer <WORKS_API_TOKEN>` (token
 | (catatan 18.5) `POST/PATCH /api/schedule/jobs` | Bearer (desktop) | Kolom `mode` job: `manual` (bawaan, berhenti di `needs_approval`), `plan` (meneliti dan menyimpan rencana di hasil run, tanpa efek samping), `auto` (aturan Auto; hanya dari desktop karena penulisan jadwal tidak ada di daftar putih remote) | 422 |
 | `GET /api/schedule/jobs/{job_id}` | Bearer | Detail tugas | 401, 404 |
 | `PATCH /api/schedule/jobs/{job_id}` | Bearer | Ubah sebagian kolom (mengubah jadwal menghitung ulang waktu berikutnya) | 400, 401, 404, 422 |
+| `GET /api/schedule/jobs/{job_id}/envelope` | Bearer (desktop) | Amplop izin job (18.5b): `envelope`, `hash` yang harus dilihat pemilik, `summary` bahasa biasa, `approved` (hash cocok dengan isi job sekarang) | 401, 404 |
+| `PUT /api/schedule/jobs/{job_id}/envelope` | Bearer (desktop) | Simpan amplop `{read_folders, write_folders, tools, shell_patterns, max_actions}` (tanpa drive utuh, jalur terlarang, atau shell bebas); BELUM berlaku, persetujuan lama dicabut | 400, 401, 404, 422 |
+| `POST /api/schedule/jobs/{job_id}/envelope/approve` | Bearer (desktop) | Body `{hash}` = hash yang dilihat pemilik; job berubah sejak itu = 409; dicatat di audit | 401, 404, 409, 422 |
+| `DELETE /api/schedule/jobs/{job_id}/envelope` | Bearer (desktop) | Hapus amplop dan persetujuannya | 401, 404 |
 | `DELETE /api/schedule/jobs/{job_id}` | Bearer | Hapus tugas beserta riwayatnya | 401, 404 |
 | `POST /api/schedule/jobs/{job_id}/pause` | Bearer | Tahan jadwal | 401, 404 |
 | `POST /api/schedule/jobs/{job_id}/resume` | Bearer | Lanjutkan (dihitung dari sekarang, tanpa mengejar yang terlewat) | 400, 401, 404 |

@@ -321,3 +321,23 @@ dengan `source: mode_auto`. Perubahan pendamping: `move_files` kini ikut aturan 
   Mode job menimpa mode percakapan lewat `RunContext.work_mode` (`work_mode.get`). Penulisan jadwal hanya dari desktop (tidak ada di daftar putih remote), jadi Auto pada job selalu dipasang oleh pemilik.
 * **Kebijakan per kanal untuk percakapan baru** (`work_mode.apply_channel_policy`): desktop mewarisi mode terakhir; scheduler memakai mode job; kanal lain (Telegram, web-remote, webhook) selalu `manual` dan tidak bisa
   memakai Auto (`AUTO_CHANNELS` = desktop dan scheduler). Perbaikan dari 18.1: pewarisan tidak lagi bergantung pada konteks run yang belum ada saat percakapan dibuat.
+
+## Jadwal dengan izin di depan: amplop izin (Fase 18.5b)
+
+Job terjadwal boleh memakai `write_file`, `edit`, `apply_patch`, `move_files`, dan `run_shell` TANPA kartu di tengah proses, asalkan pemilik menyetujui SEKALI di depan sebuah **amplop**
+(`job_envelope.py`; `GET/PUT/DELETE /api/schedule/jobs/{id}/envelope`, `POST .../envelope/approve`; hanya desktop):
+
+```
+{"read_folders": [...], "write_folders": [...], "tools": ["list_dir","read_file","search_files","write_file","edit","apply_patch","move_files","run_shell"],
+ "shell_patterns": ["^mkdir "], "max_actions": 200}
+```
+
+* **Persetujuan terikat isi job:** `hash` = sha256 dari instruksi, jadwal, mode, dan amplop. Pemilik menyetujui hash yang ia lihat (`approve` menolak bila job berubah sejak itu, 409). Mengubah instruksi, jadwal, mode, atau amplop,
+  atau mengedit baris DB langsung, membuat amplop tidak aktif sampai disetujui ulang (`load_for_run` mengembalikan None, run berjalan seperti job Manual: berhenti di `needs_approval`).
+* **Cakupan:** folder baca (baca saja) dan folder tulis (baca dan tulis) harus folder spesifik yang ada; drive utuh, jalur terlarang (sistem, data Works, kunci, profil browser), dan jalur terlindungi ditolak saat disimpan. Di dalam amplop, akses di luar
+  folder izin biasa tidak lagi meminta kartu 16b (`permissions._granted`); sakelar `outside-access` yang dimatikan tetap menutupnya.
+* **Shell:** `cwd` harus di folder tulis; SETIAP segmen perintah (`; & | newline`) harus cocok salah satu pola; tanpa pengalihan (`< > ^`), substitusi (`$(`, `${`, backtick), variabel `%X%`, referensi `..`, jalur di luar folder amplop, jaringan, instalasi, interpreter, atau shell (`curl`, `git push`, `pip install`, `python`, `powershell`, ...).
+* **Tidak pernah masuk amplop:** MCP, `send_message`, `vault_fill`, `schedule_manage`, pembuatan skill/tool, `execute_code`, `coding_agent`; `secrets` dan hook yang meminta kartu juga selalu kartu.
+* **Pagar tetap berlaku:** blocklist keras, aturan tolak pengguna (juga untuk `move_files`), mode Plan, checkpoint wajib siap untuk perubahan berkas, dan batas `max_actions` per run (terlampaui = kartu = `needs_approval`).
+* **Jejak:** tiap aksi tercatat `approved`/`system` dengan `source: envelope` dan nama job; persetujuan, penyimpanan, dan penghapusan amplop tercatat (`job_envelope`).
+* **Dibuat hanya oleh pemilik dari desktop:** rute penulisan jadwal dan amplop tidak ada di daftar putih remote; agent (`schedule_manage` tidak membuat job), webhook, dan Telegram tidak bisa membawa amplop.

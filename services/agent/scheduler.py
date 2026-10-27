@@ -28,6 +28,7 @@ from conversations import set_conversation_title
 from channels import Principal
 from run_manager import Run
 from store import jobs as job_store
+import job_envelope
 
 logger = logging.getLogger(__name__)
 
@@ -80,6 +81,7 @@ async def default_start_run(job: dict[str, Any]) -> Run:
         seconds=float(job["max_seconds"]),
         max_steps=int(job["max_steps"]),
         work_mode=job.get("mode") or "manual",
+        envelope=job_envelope.load_for_run(job),  # izin di depan (18.5b): None bila belum disetujui atau isi job berubah
     )
     if run.conversation_id:
         try:

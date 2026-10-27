@@ -690,6 +690,14 @@ def request_approval(tool: str, args: dict, summary: str, preview: str, diff: Op
         if passed:
             audit_event(tool, "approved", summary, {"source": "mode_auto", "via": why}, actor="system")
             return _execute_approved(tool, args)
+    import job_envelope
+
+    envelope = getattr(context, "envelope", None)
+    if envelope is not None and tool in job_envelope.ENVELOPE_TOOLS:  # izin di depan untuk job terjadwal (18.5b): hanya di dalam amplop yang disetujui pemilik
+        passed, why = job_envelope.allows(tool, args, envelope, hooks_forced=tool_hooks.forced())
+        if passed:
+            audit_event(tool, "approved", summary, {"source": "envelope", "via": why, "job": envelope.job_id}, actor="system")
+            return _execute_approved(tool, args)
     audit_event(tool, "asked", summary, _audit_args(args))
     approval = {"tool": tool, "args": args, "tier": TIERS[tool], "summary": summary, "preview": preview, "asked_at": time.time()}
     approval["question"] = approval_question({**approval, "diff": diff} if diff else approval)
