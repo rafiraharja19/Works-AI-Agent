@@ -103,9 +103,9 @@ Kasus **dasar** di bawah menguji fitur yang sudah ada; kasus fitur baru ditambah
 ## C9 Subagent
 | ID | Langkah | Hasil terukur | Tipe | Asal | Status |
 |---|---|---|---|---|---|
-| C9-01 | Minta agent mendelegasikan 3 riset paralel dengan profil Peneliti | 3 subagent mulai dalam jendela waktu ≤ 2 dtk; total waktu < jumlah waktu berurutan; `tokens` terisi per subagent | [C] | dasar | ☐ |
+| C9-01 | Minta agent mendelegasikan 3 riset paralel dengan profil Peneliti | 3 subagent mulai dalam jendela waktu ≤ 2 dtk; total waktu < jumlah waktu berurutan; `tokens` terisi per subagent | [C] | dasar | ✅ 2026-10-27 (live: 3 run `peneliti` mulai dalam 0,006 dtk, status completed, tokens 3928/1162/1151) |
 | C9-02 | Profil dengan tool tulis, subagent diminta menulis berkas | Subagent mengembalikan `proposed_action`; agent utama yang memunculkan kartu; subagent tidak menulis sendiri | [C] | dasar | ✅ 2026-10-27 (live: profil dengan `write_file`; run `needs_approval`, subagent tidak menulis, kartu muncul di percakapan utama, berkas tidak dibuat) |
-| C9-03 | Setel `max_tokens_per_subagent` kecil | Subagent berhenti dengan status jelas saat batas tercapai | [C] | dasar | ☐ |
+| C9-03 | Setel `max_tokens_per_subagent` kecil | Subagent berhenti dengan status jelas saat batas tercapai | [C] | dasar | ✅ 2026-10-27 (live: `max_tokens_per_subagent`=50 → run berstatus `budget_exceeded`, agent utama melaporkannya; percobaan pertama gagal karena model tidak memanggil `delegate`) |
 
 ## C10 Plugin
 | ID | Langkah | Hasil terukur | Tipe | Asal | Status |

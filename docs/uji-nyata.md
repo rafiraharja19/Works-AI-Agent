@@ -151,6 +151,6 @@ Lulus: C1-01, C1-02, C2-01..03, C4-01/02, C6-01/02, C7-01/02/04..13/15..21 (C7-0
 ### E.5 MCP, Plugin, Subagent (backend uji 8010)
 Keluaran mentah: `hasil\batch3.txt`, `batch4.txt`, `batch5.txt`.
 
-Lulus: C8-01, C8-02, C9-02, C10-01..03. **Gagal: C8-03.** Belum teruji: C9-01 (paralel) dan C9-03 (batas token): pada percobaan model menjawab sendiri tanpa memanggil `delegate`, jadi hasil "lulus" yang sempat tercetak skrip untuk C9-03 diabaikan (pemeriksaannya mengenai run lama).
+Lulus: C8-01, C8-02, C9-01..03, C10-01..03. **Gagal: C8-03.** C9-01 dan C9-03 lulus pada ulangan dengan permintaan `delegate` eksplisit (`hasil\c9.txt`, `c9b.txt`); percobaan awal gagal karena model menjawab sendiri tanpa memanggil `delegate`, dan hasil "lulus" yang sempat tercetak untuk C9-03 diabaikan (memeriksa run lama).
 
 **T16-7 (sedang, ketahanan):** server MCP stdio yang prosesnya dimatikan tetap dilaporkan `connected: true` dengan semua tool-nya (diperiksa sampai ±30 dtk dan setelah satu panggilan gagal dengan `MCPError`). Tool tetap ditawarkan ke model dan setiap panggilan gagal; tidak ada penyambungan ulang. Penyebab: `_serve` menunggu `connection.stop` selamanya (`mcp_manager.py`), kematian proses tidak membatalkannya. Kandidat perbaikan: saat panggilan gagal karena koneksi tertutup, tandai `connection_lost`, keluarkan tool dari registri, dan coba sambung ulang sekali dengan jeda.
