@@ -14,9 +14,13 @@ Skill, plugin, subagent, dan server MCP tidak pernah menambah izin. Jalur file h
 
 from __future__ import annotations
 
+import contextlib
+import contextvars
 import os
+import threading
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Optional
 
 from store import audit
 
@@ -77,10 +81,115 @@ def is_protected(path: Path | str) -> bool:
     return any(_is_within(str(candidate), audit.normalize(str(protected))) for protected in protected_paths())
 
 
+class OutsideFolder(PermissionDenied):
+    """Path sah dan tidak terlarang, tetapi di luar folder yang diizinkan: dispatcher mengubahnya menjadi kartu persetujuan (Fase 16b)."""
+
+    def __init__(self, path: str, access: str) -> None:
+        super().__init__("Path di luar folder yang diizinkan.")
+        self.path = path
+        self.access = access
+
+
+# --- akses di luar folder yang diizinkan (Fase 16b) -------------------------------------------------------------------
+# Folder biasa tetap jalur utama. Di luarnya agent hanya boleh lewat kartu persetujuan: sekali (``grant_once``, selama satu eksekusi) atau
+# folder itu untuk percakapan ini sampai aplikasi ditutup (``grant_session``). Jalur terlarang tidak pernah bisa diizinkan.
+_once: contextvars.ContextVar[frozenset] = contextvars.ContextVar("outside_once", default=frozenset())
+_session_grants: dict[str, set[str]] = {}
+_grant_lock = threading.Lock()
+
+
+def _home_relative(*parts: str) -> str:
+    return audit.normalize(str(Path.home().joinpath(*parts)))
+
+
+def forbidden_prefixes() -> list[str]:
+    """Jalur yang tidak pernah bisa diakses lewat izin luar folder: sistem dan program, data Works, kunci, profil browser."""
+    from store import db
+
+    roots = [
+        os.environ.get("SystemRoot") or "C:/Windows",
+        os.environ.get("ProgramFiles") or "C:/Program Files",
+        os.environ.get("ProgramFiles(x86)") or "C:/Program Files (x86)",
+        os.environ.get("ProgramData") or "C:/ProgramData",
+    ]
+    drives = {os.path.splitdrive(root)[0] or "C:" for root in roots}
+    found = [audit.normalize(root) for root in roots]
+    for drive in drives:
+        found += [audit.normalize(drive + "/$Recycle.Bin"), audit.normalize(drive + "/System Volume Information")]
+    found += [
+        _home_relative(".ssh"), _home_relative(".aws"), _home_relative(".gnupg"), _home_relative(".azure"), _home_relative(".kube"),
+        _home_relative("AppData", "Local", "Google", "Chrome", "User Data"), _home_relative("AppData", "Local", "Microsoft", "Edge", "User Data"),
+        _home_relative("AppData", "Local", "BraveSoftware"), _home_relative("AppData", "Roaming", "Mozilla"),
+        _home_relative("AppData", "Roaming", "Microsoft", "Credentials"), _home_relative("AppData", "Roaming", "Microsoft", "Protect"),
+        _home_relative("AppData", "Local", "Microsoft", "Credentials"),
+        audit.normalize(str(db.data_dir())), audit.normalize(str(Path(__file__).resolve().parent)),
+    ]
+    return found
+
+
+def forbidden_reason(canonical: str) -> Optional[str]:
+    """Alasan jalur terlarang untuk diizinkan di luar folder, atau None. ``canonical`` = hasil ``audit.normalize``."""
+    for prefix in forbidden_prefixes():
+        if _is_within(canonical, prefix):
+            return "Jalur ini dilindungi (sistem, program, data Works, kunci, atau profil browser) dan tidak bisa diakses agent, dengan persetujuan apa pun."
+    if is_secret_filename(os.path.basename(canonical)):
+        return "Berkas yang tampak berisi rahasia (.env, kunci, sertifikat) tidak bisa diakses di luar folder yang diizinkan."
+    return None
+
+
+def outside_enabled() -> bool:
+    try:
+        from store import app_settings
+
+        return app_settings.outside_access_enabled()
+    except Exception:  # noqa: BLE001 - DB tidak boleh menjatuhkan pemeriksaan izin
+        return False
+
+
+@contextlib.contextmanager
+def grant_once(paths):
+    """Izinkan jalur-jalur ini (dan isinya) selama satu eksekusi yang baru disetujui pengguna lewat kartu."""
+    canon = frozenset(audit.normalize(str(item)) for item in paths if item)
+    token = _once.set(_once.get() | canon)
+    try:
+        yield
+    finally:
+        _once.reset(token)
+
+
+def grant_session(conversation_id: Optional[str], folder: str) -> None:
+    with _grant_lock:
+        _session_grants.setdefault(conversation_id or "", set()).add(audit.normalize(folder))
+
+
+def clear_session_grants() -> int:
+    with _grant_lock:
+        count = sum(len(v) for v in _session_grants.values())
+        _session_grants.clear()
+    return count
+
+
+def session_grants(conversation_id: Optional[str]) -> list[str]:
+    with _grant_lock:
+        return sorted(_session_grants.get(conversation_id or "", ()))
+
+
+def _granted(canonical: str) -> bool:
+    import run_context
+
+    if any(_is_within(canonical, once) for once in _once.get()):
+        return True
+    with _grant_lock:
+        folders = set(_session_grants.get(run_context.current().conversation_id or "", ()))
+    return any(_is_within(canonical, folder) for folder in folders)
+
+
 def resolve_path(path: str, access: str = "read") -> Path:
     """Path absolut kanonik bila berada di folder yang diizinkan dengan akses cukup; selain itu ``PermissionDenied``.
 
     Path yang belum ada boleh (untuk menulis), asalkan induk terdekat yang ada berada di dalam folder yang diizinkan.
+    Di luar folder: jalur terlarang = ``PermissionDenied``; bila izin luar folder aktif dan sudah disetujui (sekali atau sesi) lolos; selain itu
+    ``OutsideFolder`` (dispatcher menanyakannya lewat kartu).
     """
     if not isinstance(path, str) or not path.strip() or "\x00" in path:
         raise PermissionDenied("Path tidak valid.")
@@ -93,7 +202,16 @@ def resolve_path(path: str, access: str = "read") -> Path:
         if access == "readwrite" and is_protected(canonical):
             raise PermissionDenied("Jalur terlindungi: tidak dapat diubah oleh agent.")
         return Path(canonical)
-    raise PermissionDenied("Path di luar folder yang diizinkan.")
+    if not outside_enabled():
+        raise PermissionDenied("Path di luar folder yang diizinkan.")
+    reason = forbidden_reason(canonical)
+    if reason:
+        raise PermissionDenied(reason)
+    if access == "readwrite" and is_protected(canonical):
+        raise PermissionDenied("Jalur terlindungi: tidak dapat diubah oleh agent.")
+    if _granted(canonical):
+        return Path(canonical)
+    raise OutsideFolder(canonical, access)
 
 
 SECRET_FILE_PREFIXES = ("id_rsa", "id_ed25519", "credentials", "secrets", "secret")

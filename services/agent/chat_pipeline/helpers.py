@@ -72,7 +72,7 @@ def _make_agentic_dispatcher(user_message: str = "", risk: str = "low", calc_ses
 
 def tool_has_own_approval(name: str, args: dict) -> bool:
     """True bila tool ini memang meminta kartu persetujuan sendiri (via ``request_approval``) untuk panggilan ini."""
-    if name in ("write_file", "edit", "apply_patch", "run_shell"):
+    if name in ("write_file", "edit", "apply_patch", "move_files", "run_shell"):
         return True
     if name == "schedule_manage":
         return (args or {}).get("action") in ("pause", "resume", "run_now", "delete")

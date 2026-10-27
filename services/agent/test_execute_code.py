@@ -15,7 +15,7 @@ import executor
 import run_context
 import tools_execute_code as tec
 import tools_local
-from store import audit, db
+from store import audit, db, app_settings
 
 SECRET = "sk-test-0123456789abcdef"
 
@@ -30,6 +30,7 @@ def local_launcher(workspace: Path, container: str, nonce: str):
 class ExecCase(unittest.TestCase):
     def setUp(self):
         db.reset(":memory:")
+        app_settings.set_outside_access(False)  # kasus lama menguji mode tertutup (Fase 16b menambah akses luar folder lewat kartu)
         self.addCleanup(db.close)
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)

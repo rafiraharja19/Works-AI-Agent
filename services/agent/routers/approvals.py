@@ -7,7 +7,8 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 
 import approval_policy as policy
-from store import audit
+import permissions
+from store import app_settings, audit
 
 router = APIRouter()
 
@@ -85,6 +86,26 @@ async def remove_rule(rule_id: int) -> dict:
 
 @router.delete("/api/approval-session")
 async def clear_session() -> dict:
-    cleared = await asyncio.to_thread(policy.clear_session)
+    cleared = await asyncio.to_thread(policy.clear_session) + await asyncio.to_thread(permissions.clear_session_grants)  # izin folder luar sesi ikut dibersihkan (16b)
     await asyncio.to_thread(audit.record, "approvals:session", "admin", "approved", summary="bersihkan izin sesi", detail={"cleared": cleared}, actor="user")
     return {"cleared": cleared}
+
+
+class OutsideAccessBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    enabled: bool
+
+
+@router.get("/api/outside-access")
+async def get_outside_access() -> dict:
+    """Akses di luar folder yang diizinkan (Fase 16b): aktif = agent boleh MEMINTA akses lewat kartu; jalur terlarang tetap tertutup."""
+    enabled = await asyncio.to_thread(app_settings.outside_access_enabled)
+    return {"enabled": enabled, "forbidden_always": ["system and program folders", "Works data", "keys (.ssh, .aws, ...)", "browser profiles", "secret-looking files"]}
+
+
+@router.put("/api/outside-access")
+async def put_outside_access(body: OutsideAccessBody) -> dict:
+    await asyncio.to_thread(app_settings.set_outside_access, body.enabled)
+    await asyncio.to_thread(audit.record, "outside_access", "admin", "approved", summary="akses luar folder " + ("dinyalakan" if body.enabled else "dimatikan"), actor="user")
+    return {"enabled": body.enabled}

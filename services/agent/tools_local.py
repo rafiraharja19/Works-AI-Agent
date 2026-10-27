@@ -14,6 +14,7 @@ import difflib
 import fnmatch
 import os
 import re
+import shutil
 import time
 import unicodedata
 from pathlib import Path
@@ -40,6 +41,7 @@ from permissions import (
     TIER_NETWORK,
     TIER_READ,
     TIER_WRITE,
+    OutsideFolder,
     PermissionDenied,
     decide,
     resolve_cwd,
@@ -256,9 +258,27 @@ PROCESS_MANAGE = FunctionDeclaration(
     },
 )
 
-LOCAL_TOOL = Tool(function_declarations=[LIST_DIR, READ_FILE, SEARCH_FILES, WRITE_FILE, EDIT, APPLY_PATCH, RUN_SHELL, PROCESS_MANAGE, READ_SHELL_OUTPUT, VIEW_IMAGE, WEB_EXTRACT, TEXT_TO_SPEECH])
-LOCAL_TOOL_NAMES = {"list_dir", "read_file", "search_files", "write_file", "edit", "apply_patch", "run_shell", "process_manage", "read_shell_output", "view_image", "web_extract", "text_to_speech"}
-TIERS = {"list_dir": TIER_READ, "read_file": TIER_READ, "search_files": TIER_READ, "write_file": TIER_WRITE, "edit": TIER_WRITE, "apply_patch": TIER_WRITE, "run_shell": TIER_EXEC, "process_manage": TIER_READ, "read_shell_output": TIER_READ, "view_image": TIER_READ, "web_extract": TIER_READ, "text_to_speech": TIER_READ, "mcp_call": TIER_EXEC, "schedule_manage": TIER_WRITE, "tool_gate": TIER_WRITE, "send_message": TIER_NETWORK, "coding_agent": TIER_EXEC, "vault_fill": TIER_EXEC, "execute_code": TIER_EXEC}
+MOVE_FILES = FunctionDeclaration(
+    name="move_files",
+    description=(
+        "Pindahkan atau ganti nama banyak berkas sekaligus (mis. mengurutkan Downloads ke subfolder). Buat RENCANA lengkap lalu panggil SATU KALI: pengguna melihat daftar dari -> ke dalam satu kartu "
+        "dan menyetujui semuanya. Boleh di C:, D:, Downloads, dst. (kartu menyebut jalur di luar folder izin). Tidak menimpa berkas yang sudah ada dan tidak menghapus apa pun; folder tujuan dibuat otomatis. Hanya berkas (bukan folder)."
+    ),
+    parameters={
+        "type": "OBJECT",
+        "properties": {
+            "moves": {
+                "type": "ARRAY",
+                "description": "Daftar pemindahan (maks 500).",
+                "items": {"type": "OBJECT", "properties": {"from": {"type": "STRING", "description": "Path berkas sumber (absolut)."}, "to": {"type": "STRING", "description": "Path tujuan lengkap termasuk nama berkas (absolut)."}}, "required": ["from", "to"]},
+            },
+        },
+        "required": ["moves"],
+    },
+)
+LOCAL_TOOL = Tool(function_declarations=[LIST_DIR, READ_FILE, SEARCH_FILES, WRITE_FILE, EDIT, APPLY_PATCH, MOVE_FILES, RUN_SHELL, PROCESS_MANAGE, READ_SHELL_OUTPUT, VIEW_IMAGE, WEB_EXTRACT, TEXT_TO_SPEECH])
+LOCAL_TOOL_NAMES = {"list_dir", "read_file", "search_files", "write_file", "edit", "apply_patch", "move_files", "run_shell", "process_manage", "read_shell_output", "view_image", "web_extract", "text_to_speech"}
+TIERS = {"list_dir": TIER_READ, "read_file": TIER_READ, "search_files": TIER_READ, "write_file": TIER_WRITE, "edit": TIER_WRITE, "apply_patch": TIER_WRITE, "run_shell": TIER_EXEC, "process_manage": TIER_READ, "read_shell_output": TIER_READ, "view_image": TIER_READ, "web_extract": TIER_READ, "text_to_speech": TIER_READ, "mcp_call": TIER_EXEC, "schedule_manage": TIER_WRITE, "tool_gate": TIER_WRITE, "send_message": TIER_NETWORK, "coding_agent": TIER_EXEC, "vault_fill": TIER_EXEC, "execute_code": TIER_EXEC, "outside_access": TIER_WRITE, "move_files": TIER_WRITE}
 
 
 def local_tools_available() -> bool:
@@ -267,6 +287,11 @@ def local_tools_available() -> bool:
         return bool(audit.list_folders())
     except Exception:  # noqa: BLE001 - DB tidak boleh menjatuhkan chat
         return False
+
+
+def main_local_tools_available() -> bool:
+    """Agent utama: tool berkas juga ditawarkan tanpa folder bila akses luar folder aktif (16b); tiap akses lewat kartu. Subagen tetap memakai ``local_tools_available``."""
+    return local_tools_available() or permissions_module.outside_enabled()
 
 
 def audit_event(tool: str, decision: str, summary: str, detail: Optional[dict] = None, actor: str = "agent") -> None:
@@ -302,6 +327,8 @@ def dispatch_local_tool_call(name: str, args: dict[str, Any]) -> tuple[dict[str,
             return _prepare_edit(args), None
         if name == "apply_patch":
             return _prepare_patch(args), None
+        if name == "move_files":
+            return _prepare_move(args), None
         if name == "run_shell":
             return _prepare_shell(args), None
         if name == "process_manage":
@@ -314,10 +341,60 @@ def dispatch_local_tool_call(name: str, args: dict[str, Any]) -> tuple[dict[str,
             return _web_extract(args), None
         if name == "text_to_speech":
             return _text_to_speech(args), None
+    except OutsideFolder as exc:
+        return _outside_card(name, args, exc), None
     except PermissionDenied as exc:
         audit_event(name, "blocked", str(exc), {"path": str(args.get("path") or args.get("cwd") or "")[:200]})
         return _error("permission_denied", str(exc)), None
     return _error("unknown_tool", f"Tool lokal tidak dikenal: {name}"), None
+
+
+# --- akses di luar folder yang diizinkan (Fase 16b) ------------------------------------------------------------------
+
+OUTSIDE_TOOLS = ("list_dir", "read_file", "search_files", "view_image", "write_file", "edit", "apply_patch")
+OUTSIDE_WRITE_TOOLS = ("write_file", "edit", "apply_patch")
+
+
+def _paths_of(name: str, args: dict[str, Any]) -> list[str]:
+    if name == "apply_patch":
+        changes = args.get("changes")
+        return [str(item.get("path") or "") for item in changes if isinstance(item, dict)] if isinstance(changes, list) else []
+    return [str(args.get("path") or "")]
+
+
+def _outside_card(name: str, args: dict[str, Any], exc: OutsideFolder) -> dict:
+    """Kartu persetujuan untuk akses di luar folder izin. Jalur terlarang tidak sampai sini (``resolve_path`` menolaknya lebih dulu)."""
+    if name not in OUTSIDE_TOOLS:
+        audit_event(name, "blocked", str(exc), {"path": exc.path[:200]})
+        return _error("permission_denied", str(exc))
+    paths = [item for item in _paths_of(name, args) if item]
+    outside = []
+    for item in paths:
+        try:
+            resolve_path(item, "readwrite" if name in OUTSIDE_WRITE_TOOLS else "read")
+        except OutsideFolder as inner:
+            outside.append(inner.path)
+        except PermissionDenied as inner:  # salah satu jalur terlarang: seluruh panggilan ditolak
+            audit_event(name, "blocked", str(inner), {"path": item[:200]})
+            return _error("permission_denied", str(inner))
+    action = {"list_dir": "List the folder", "read_file": "Read the file", "search_files": "Search in", "view_image": "View the image", "write_file": "Write the file", "edit": "Edit the file", "apply_patch": "Change the files"}[name]
+    shown = outside or [exc.path]
+    summary = f"{action} outside your allowed folders: {shown[0]}" + (f" (+{len(shown) - 1} more)" if len(shown) > 1 else "")
+    preview = "These paths are not in an allowed folder:\n" + "\n".join(shown[:10]) + f"\n\nTool: {name}\n{_preview(str(args))}"
+    grant_dir = shown[0] if name in ("list_dir", "search_files") else str(Path(shown[0]).parent)
+    return request_approval("outside_access", {"tool": name, "args": args, "paths": shown, "grant_dir": grant_dir}, summary, preview)
+
+
+def _run_outside(args: dict[str, Any]) -> dict[str, Any]:
+    """Jalankan tool yang sudah disetujui lewat kartu akses luar folder. Jalur terlarang tetap ditolak ``resolve_path``; tidak ada kartu bersarang."""
+    name, inner = args.get("tool"), args.get("args")
+    if name not in OUTSIDE_TOOLS or not isinstance(inner, dict):
+        return _error("invalid_approval", "Persetujuan tidak valid.")
+    with permissions_module.grant_once(_paths_of(name, inner)):
+        if name in OUTSIDE_WRITE_TOOLS:
+            return _execute_approved(name, inner)
+        response, _ = dispatch_local_tool_call(name, inner)
+    return response
 
 
 def _list_dir(args: dict) -> dict:
@@ -624,6 +701,8 @@ def approval_question(approval: dict[str, Any]) -> dict[str, Any]:
         {"label": SESSION_LABEL, "description": "Izinkan tindakan serupa di percakapan ini sampai aplikasi ditutup."},
         {"label": DENY_LABEL, "description": "Jangan lakukan."},
     ]
+    if approval.get("tool") == "outside_access":
+        options[1] = {"label": SESSION_LABEL, "description": "Izinkan folder ini untuk percakapan ini sampai aplikasi ditutup."}
     if approval.get("tool") in approval_policy.HIDE_SESSION_OPTION:  # tidak ada "izinkan sesi ini" untuk agent coding (selalu ditanyakan)
         options = [option for option in options if option["label"] != SESSION_LABEL]
     item: dict[str, Any] = {
@@ -672,6 +751,8 @@ def _execute_approved(tool: str, args: dict[str, Any]) -> dict[str, Any]:
             return _do_write(args)
         if tool in ("edit", "apply_patch"):
             return _do_changes(tool, args)
+        if tool == "move_files":
+            return _do_move(args)
         if tool == "mcp_call":
             return _do_mcp(args)
         if tool == "schedule_manage":
@@ -680,6 +761,8 @@ def _execute_approved(tool: str, args: dict[str, Any]) -> dict[str, Any]:
             return tools_schedule.apply(args)
         if tool == "tool_gate":
             return _run_gated(args)
+        if tool == "outside_access":
+            return _run_outside(args)
         if tool == "send_message":
             import tools_send
 
@@ -736,7 +819,10 @@ def run_approval(approval: dict[str, Any], approved: bool, *, remember_for_sessi
         audit_event(tool, "denied", "ditolak: timeout, kartu persetujuan kedaluwarsa", None, actor="system")
         return _error("approval_expired", "Kartu persetujuan sudah kedaluwarsa sehingga tindakan tidak dijalankan. Minta lagi bila masih diperlukan.")
     audit_event(tool, "approved", approval.get("summary", ""), None, actor="user")
-    if remember_for_session and tool not in approval_policy.NO_SESSION_TOOLS and not args.get("secrets") and approval_policy.restrictions(tool, args) is None:  # jadwal: tanya setiap kali
+    if tool == "outside_access" and remember_for_session and isinstance(args.get("grant_dir"), str):  # folder itu untuk percakapan ini sampai aplikasi ditutup
+        permissions_module.grant_session(run_context.current().conversation_id, args["grant_dir"])
+        audit_event(tool, "approved", f"izinkan folder untuk sesi: {args['grant_dir'][:150]}", None, actor="user")
+    elif remember_for_session and tool not in approval_policy.NO_SESSION_TOOLS and not args.get("secrets") and approval_policy.restrictions(tool, args) is None:  # jadwal: tanya setiap kali
         approval_policy.remember_session(tool, args, run_context.current().conversation_id)
     return _execute_approved(tool, args)
 
@@ -792,6 +878,86 @@ def _do_write(args: dict) -> dict:
         handle.write(content)
     audit_event("write_file", "executed", f"write {path.name}", {"chars": len(content)})
     return {"ok": True, "path": str(path), "chars": len(content)}
+
+
+# --- move_files: rencana pemindahan massal, satu kartu (Fase 16b) -----------------------------------------------------
+
+MAX_MOVES = 500
+MOVE_CHECKPOINT_MAX_BYTES = 256 * 1024 * 1024  # total sumber di atas ini: tanpa checkpoint (disalin ke blob), kartu menyebutnya
+
+
+def _plan_moves(raw: Any) -> tuple[Optional[list[tuple[Path, Path]]], Optional[dict], list[str]]:
+    """(rencana, galat, jalur di luar folder izin). Jalur terlarang/terlindungi = galat; di luar folder izin ditandai (kartu yang menyetujuinya)."""
+    if not isinstance(raw, list) or not raw or len(raw) > MAX_MOVES:
+        return None, _error("invalid_arguments", f"moves harus daftar berisi 1 sampai {MAX_MOVES} pemindahan."), []
+    plan: list[tuple[Path, Path]] = []
+    outside: list[str] = []
+    seen_dest: set[str] = set()
+    for item in raw:
+        if not isinstance(item, dict) or not isinstance(item.get("from"), str) or not isinstance(item.get("to"), str):
+            return None, _error("invalid_arguments", "Tiap pemindahan butuh from dan to (teks)."), []
+        resolved = []
+        for key in ("from", "to"):
+            try:
+                resolved.append(resolve_path(item[key], "readwrite"))
+            except OutsideFolder as exc:
+                resolved.append(Path(exc.path))
+                outside.append(exc.path)
+        source, dest = resolved
+        if not source.is_file():
+            return None, _error("source_missing", f"Sumber bukan berkas yang ada: {item['from']}"), []
+        if permissions_module.is_link_like(source):
+            return None, _error("invalid_arguments", f"Symlink/junction tidak dipindahkan: {item['from']}"), []
+        if dest.exists():
+            return None, _error("exists", f"Tujuan sudah ada, tidak ditimpa: {item['to']}"), []
+        if str(dest).lower() in seen_dest:
+            return None, _error("duplicate_destination", f"Dua berkas menuju tujuan yang sama: {item['to']}"), []
+        if dest == source:
+            return None, _error("invalid_arguments", f"Sumber dan tujuan sama: {item['from']}"), []
+        seen_dest.add(str(dest).lower())
+        plan.append((source, dest))
+    return plan, None, sorted(set(outside))
+
+
+def _prepare_move(args: dict) -> dict:
+    plan, error, outside = _plan_moves(args.get("moves"))
+    if error or plan is None:
+        return error or _error("invalid_arguments", "Rencana tidak valid.")
+    total = sum(source.stat().st_size for source, _ in plan)
+    lines = [f"{source} -> {dest}" for source, dest in plan[:40]]
+    if len(plan) > 40:
+        lines.append(f"... dan {len(plan) - 40} lagi")
+    notes = []
+    if outside:
+        notes.append(f"{len(outside)} path berada di luar folder izin Anda (menyetujui kartu ini mengizinkan HANYA pemindahan ini).")
+    notes.append("Setiap berkas disalin dulu agar bisa dikembalikan lewat rollback." if total <= MOVE_CHECKPOINT_MAX_BYTES else f"Total {total // (1024 * 1024)} MB: TIDAK ada salinan untuk rollback (terlalu besar).")
+    summary = f"Move {len(plan)} file(s)" + (" (some outside your allowed folders)" if outside else "")
+    clean = {"moves": [{"from": str(source), "to": str(dest)} for source, dest in plan]}  # kartu memakai jalur kanonik yang sudah diperiksa
+    return request_approval("move_files", clean, summary, "\n".join(notes) + "\n\n" + "\n".join(lines))
+
+
+def _do_move(args: dict) -> dict:
+    """Eksekusi rencana yang sudah disetujui: periksa ulang terhadap keadaan SEKARANG; jalur luar folder diizinkan hanya untuk rencana ini."""
+    raw = args.get("moves")
+    paths = [item.get(key) for item in (raw if isinstance(raw, list) else []) if isinstance(item, dict) for key in ("from", "to")]
+    with permissions_module.grant_once([p for p in paths if isinstance(p, str)]):
+        plan, error, _ = _plan_moves(raw)
+    if error or plan is None:
+        audit_event("move_files", "failed", (error or {}).get("error", "invalid"))
+        return error or _error("invalid_arguments", "Rencana tidak valid.")
+    total = sum(source.stat().st_size for source, _ in plan)
+    if total <= MOVE_CHECKPOINT_MAX_BYTES and (blocked := _checkpoint("move_files", [path for pair in plan for path in pair])) is not None:
+        return blocked
+    done, failed = 0, []
+    for source, dest in plan:
+        try:
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.move(str(source), str(dest))
+            done += 1
+        except OSError as exc:
+            failed.append({"from": str(source), "error": type(exc).__name__})
+    audit_event("move_files", "executed" if not failed else "failed", f"move {done}/{len(plan)} file", {"moved": done, "failed": len(failed)})
+    return {"ok": not failed, "moved": done, "failed": failed[:20], "total": len(plan)}
 
 
 # --- edit / apply_patch (15.1-c) -------------------------------------------------------------------------------------
