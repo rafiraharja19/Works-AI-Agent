@@ -13,7 +13,7 @@ jobs:
       - uses: actions/checkout@v4
       # runner self-hosted: Python 3.14 dan Node 24 sudah terpasang di mesin
       - name: Backend venv
-        shell: bash
+        shell: powershell
         run: |
           python -m venv services/agent/.venv
           services/agent/.venv/Scripts/python.exe -m pip install --upgrade pip
