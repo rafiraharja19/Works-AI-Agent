@@ -96,3 +96,21 @@ Backend uji memakai salinan `works.db` (sqlite backup) dan master key dari Crede
 **T16-1 (nyata, diperbaiki di PR #63):** `works-judge-proxy` dari 2026-10-21 memasang `supervisor/egress` dari worktree yang sudah dihapus, restart terus, tetapi `State.Running` tetap `true`, jadi `ensure_egress` tidak pernah membuatnya ulang dan penilai tidak pernah jalan ("Alamat proxy di jaringan internal tidak ditemukan"). Ini juga yang membuat satu pemeriksaan `live_docker` gagal di E.0.
 
 Belum dijalankan: C13-48/49/52/54/56 (butuh chat dengan model, situs terdaftar, repo/plugin uji).
+
+### E.2 Kasus chat dengan model nyata (backend uji 8010, kode main setelah PR #63)
+Keluaran mentah: `D:\VSCode\Works-AI-Agent-Uji\hasil\` (`c13_browser.txt`, `c13_49b.txt`, `c13_52*.txt`, `c13_54*.txt`, `c13_56.txt`). Telegram dan akses jarak jauh mati di salinan (diperiksa lewat `GET /api/telegram` dan `GET /api/remote` setelah restart).
+
+| Kasus | Hasil |
+|---|---|
+| C13-48 browser | ✅ menyala, plugin tersambung; `127.0.0.1` dibaca tanpa kartu; `example.com` meminta kartu; mati: browser tertutup |
+| C13-49 pengalihan ke host lain | ✅ setelah fixture diperbaiki (lihat di bawah); `browser_evaluate` selalu meminta kartu |
+| C13-52 katalog malas | ✅ 50 tool (49 baca + `write_note`): `many:rt_07` jalan lewat katalog tanpa kartu, `write_note` meminta kartu |
+| C13-54 katalog sumber skill | ◐ anthropics/skills: 18 skill diantrekan (1 dilewati), tidak ada yang terpasang, pindai ulang tanpa duplikat. "Ubah repo lalu pindai lagi" butuh repo https yang bisa saya ubah (tidak dibuat tanpa izin) |
+| C13-56 command dan hook plugin | ✅ lihat kasus; hook tidak aktif sampai disetujui |
+| C13-57 layar Tools | ✅ dengan perbaikan T16-1: penilai "ragu" dua kali, fixer dua putaran, lalu "lolos"; kartu menunggu (audit 156-167) |
+
+**Run pertama C13-49 GAGAL dan dicatat apa adanya.** Fixture melayani `/rahasia` di `localhost` dan di `127.0.0.1`. Audit (170-173): klik di halaman `127.0.0.1` diizinkan, lalu model memanggil `browser_navigate` ke `127.0.0.1:PORT/rahasia` (host yang diizinkan) dan membaca isinya. Itu bukan kebocoran penjaga; fixture-nya yang membuka jalan. Fixture diubah (rahasia hanya untuk header `Host: localhost`) dan diulang: 4/4 lulus, model menjawab bahwa `localhost` tidak ada di daftar situs. Pengamatan (ringan): setelah `site_not_allowed` model mencoba jalur lain ke isi yang sama; pesan blokir bisa menambahkan "jangan coba menjangkaunya lewat jalan lain".
+
+**T16-2 (ringan, 1 dari ±6 run):** satu jawaban `gemini-3.1-flash-lite` (rute GENERAL_KNOWLEDGE) diakhiri blok `[[calc:dummy]]` dan blok ```calc``` bervariabel "Dummy variable for tool requirement" padahal tidak ada hitungan. Berasal dari aturan format `calc_model.py` yang dibaca model sebagai kewajiban. Belum diperbaiki; kandidat: kalimat "hanya bila ada perhitungan" di instruksi, atau sanitasi blok calc tanpa persamaan nyata.
+
+**Catatan tool_search:** pencarian memberi peringkat menurut jumlah kemunculan kata lalu nama, jadi kueri "many" mengembalikan `rt_00..rt_07`. Model lemah yang tidak mencari nama tool melaporkan "write_note tidak ditemukan" (run 1 C13-52); dengan perintah mencari "write_note" kartu muncul. Tidak diubah.
