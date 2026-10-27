@@ -117,6 +117,16 @@ class MemoryStoreTests(DbCase):
         patcher.start()
         self.addCleanup(patcher.stop)
 
+    def test_secrets_are_redacted_on_every_write_path(self):  # T16-4
+        key = "sk-TEST1234567890abcdef"
+        saved = am.add(f"Kunci uji saya {key} untuk layanan X", "fact", source="user", embedder=fake_embedder)
+        self.assertNotIn(key, saved["content"])
+        self.assertIn("[REDACTED]", saved["content"])
+        other = am.add("Catatan biasa tanpa rahasia", "fact", source="user", embedder=fake_embedder)
+        changed = am.update(other["id"], content=f"Sekarang berisi {key}", embedder=fake_embedder)
+        self.assertNotIn(key, changed["content"])
+        self.assertNotIn(key, " ".join(row["content"] for row in am.list_memories(limit=50)))
+
     def test_add_normalizes_dedupes_and_validates(self):
         first = am.add("  Pengguna   suka  jawaban singkat ", "preference", importance=2, embedder=fake_embedder)
         self.assertEqual((first["content"], first["kind"], first["duplicate"], first["embedded"]), ("Pengguna suka jawaban singkat", "preference", False, 1))

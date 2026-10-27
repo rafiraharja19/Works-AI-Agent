@@ -15,6 +15,7 @@ import os
 import re
 from typing import Any, Callable, Optional
 
+from secret_redaction import redact_secrets
 from store import db
 from store.search import MAX_QUERY_TOKENS
 
@@ -99,7 +100,7 @@ def add(
     embed: bool = True,
 ) -> dict[str, Any]:
     """Simpan satu memori. Isi yang sama persis (setelah normalisasi) tidak digandakan: hanya importance-nya dinaikkan."""
-    text = normalize(content)
+    text = normalize(redact_secrets(content or ""))  # semua jalur tulis (tool agent, ekstraksi, API pemilik): memori ikut ke prompt penyedia saat diingat
     if not text:
         raise MemoryError_("The memory text is empty.")
     if len(text) > MAX_CONTENT_CHARS:
@@ -146,7 +147,7 @@ def update(
         return None
     changes: dict[str, Any] = {}
     if content is not None:
-        text = normalize(content)
+        text = normalize(redact_secrets(content))
         if not text:
             raise MemoryError_("The memory text is empty.")
         if len(text) > MAX_CONTENT_CHARS:
