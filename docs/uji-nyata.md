@@ -172,3 +172,25 @@ Keluaran: `hasil` tidak menyimpan kunci; pengujian langsung ke Groq memakai kunc
 - **T16-11 (sedang, kompatibilitas):** paket gratis Groq membatasi 7-8 ribu token per menit; permintaan agent Works ±17-30 ribu token, sehingga peran `agent_step` di model Groq (`openai/gpt-oss-20b`, `openai/gpt-oss-120b`, `qwen/qwen3.8-27b`) selalu gagal 413. `llama-3.3-70b-versatile` tidak ada untuk kunci ini (404). Groq gratis hanya cocok untuk peran `light` (prompt kecil).
 - **T16-12 (sedang):** peran `agent_step` dengan urutan [model Groq, `gemini-3.1-flash-lite`]: saat Groq menjawab 413, giliran gagal dengan "Sorry, something went wrong" dan TIDAK jatuh ke model Gemini cadangan, padahal UI menyatakan model berikutnya dipakai "when it fails". Perlu dipastikan galat mana yang memicu fallback (429 dan galat kunci tercakup di `provider_router`, 413/404 tampaknya tidak).
 - **T16-13 (belum jelas):** pemilik melaporkan simpanan peran (`agent_step`) "kosong" setelah Save order tanpa pesan sukses, tetapi pemakaian Groq tercatat. Di salinan data simpanan peran lewat API berfungsi; kemungkinan tampilan kartu Roles tidak menyegarkan atau toast tidak muncul. Belum direproduksi di UI.
+
+### E.8 Ringkasan Fase 16 (2026-10-27)
+Katalog 148 kasus: **131 lulus**, 5 sebagian, 2 ditunda, 10 belum dijalankan. Suite offline 3698 tes OK pada main `02f4b1d`.
+
+**Belum dijalankan ([C]):** C3-02 (matikan backend 2,5 menit), C3-03 (jadwal yang melebihi interval), C5-01 (`live_providers.py`, Groq gratis tidak cukup untuk prompt agent), C5-02 (fallback 429 dengan provider palsu; lihat T16-12), C6-03, C13-01 (jadwal harian menulis berkas), C13-02 (backup dan restore), C13-04 (butuh kunci Anthropic/OpenRouter), C13-12, C13-50 (live brankas; `live_browser_vault.py` 27/27 sudah ada di E.0).
+**Sebagian:** C12-11, C13-25, C13-26, C13-53, C13-54. **Ditunda:** C12-03 (halaman hasil pencarian yang bisa dikendalikan), C12-18 (kuota gambar Gemini 0).
+
+**Temuan dan statusnya**
+| ID | Isi | Status |
+|---|---|---|
+| T16-1 | proxy keluar penilai usang | diperbaiki (PR #63) |
+| T16-7 | server MCP mati tetap `connected` | diperbaiki (PR #64) dan diverifikasi live |
+| T16-4 | memori manual tidak disamarkan | diperbaiki (PR #65) dan diverifikasi live |
+| T16-2 | blok `[[calc:dummy]]` pada jawaban tanpa hitungan | terbuka (ringan) |
+| T16-3 | perute mengirim permintaan yang menyebut rahasia/token ke rute tanpa tool | terbuka (sedang) |
+| T16-5 | `POST /api/reminders/{id}/complete` tanpa body 422 | terbuka (ringan) |
+| T16-8 | jawaban diawali kata "thought" | terbuka (ringan, belum jelas berulang) |
+| T16-9 | pesan galat Key reference tanpa aturan format | terbuka (ringan, UX) |
+| T16-10 | kegagalan penyedia hanya "Sorry, something went wrong" | terbuka (sedang, UX) |
+| T16-11 | Groq gratis (TPM 7-8 ribu) tidak cukup untuk `agent_step` | terbuka (sedang, dokumentasi/kompatibilitas) |
+| T16-12 | fallback peran tidak jalan pada 413/404 penyedia | terbuka (sedang) |
+| T16-13 | simpanan peran dilaporkan kosong tanpa pesan sukses | terbuka, belum direproduksi di UI |
