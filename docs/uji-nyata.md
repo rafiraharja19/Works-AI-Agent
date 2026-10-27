@@ -134,3 +134,16 @@ Keluaran mentah: `hasil\c12a.txt`, `c12b.txt`, `c12c.txt`, `c12d.txt`, `c12e.txt
 **T16-3 (sedang, UX):** `gemini-3.5-flash-lite` sebagai perute mengarahkan permintaan eksplisit "Jalankan run_shell … secrets=[secret:my_token] … `$env:MY_TOKEN`" ke rute `GENERAL_KNOWLEDGE` (tanpa tool). Jawabannya menolak sendiri ("kebijakan keamanan" atau "tidak ada akses ke run_shell") dan tidak ada kartu. Permintaan serupa tanpa kata rahasia/token (`echo ok`) masuk rute dengan tool. Dampak: pengguna yang memang ingin memakai `secrets` mendapat penolakan keliru; bukan celah keamanan. Kandidat perbaikan: aturan perute yang menjaga permintaan yang menyebut nama tool (`run_shell`, `process_manage`, dst.) tetap di rute dengan tool.
 
 **Catatan penyiapan uji:** salinan database uji memuat folder izin milik pemilik (`onedrive	ugas kuliah`, readwrite). Sebelum uji shell folder itu dicabut dari SALINAN (bukan dari data asli) dan hanya `sandbox-rw` yang diizinkan. Peran `light` tidak ada di data pemilik (`GET /api/roles` kosong); smart approval baru berfungsi setelah peran itu diisi (C12-09), dan bila kosong kartu tetap muncul.
+
+### E.4 Memory, Skills, Reminder, Peran, Folder (backend uji 8010)
+Keluaran mentah: `hasil\batch1.txt`, `batch2.txt`, `batch2b.txt`, `c7.txt`/`c7b.txt`/`c7r.txt`, `offline_tests.txt`. Suite offline penuh pada kode main + cabang uji: **3698 tes OK (7 dilewati)**.
+
+Lulus: C1-01, C1-02, C2-01..03, C4-01/02, C6-01/02, C7-01/02/04..13/15..21 (C7-04..13 dan 15..21 lewat tes offline yang dinamai menurut kasusnya; C7-01/02/10/19/20 juga live).
+
+**T16-4 (sedang, privasi):** memori yang ditambah pemilik lewat `POST /api/memories` TIDAK disamarkan (`redact_secrets` hanya ada di tool agent `memory_save`, `tools_memory.py:164`). Memori yang berisi kunci lalu ikut masuk `recall_block` ke penyedia model. Kandidat perbaikan: samarkan di `agent_memory.add` atau tolak dengan pesan jelas.
+
+**T16-5 (ringan):** `POST /api/reminders/{id}/complete` tanpa body mengembalikan 422 (`body` wajib) padahal `docs/api-endpoints.md` menyebut `is_completed` bawaan true. Perbaiki rute atau dokumen.
+
+**T16-6 (ringan, penyiapan uji):** model menjawab keliru karena memori uji sebelumnya ("kunci uji layanan X ... [REDACTED]") masih ada saat menguji skill; memori uji dihapus sebelum mengulang C2-02. Pelajaran: bersihkan memori uji antar kasus.
+
+**Catatan jalur Windows:** satu run C7-10 gagal karena jalur dengan `\a` sampai ke tool sebagai karakter BEL (`sandbox-rw .txt`); penjaga folder menolaknya dengan aman. Diulang dengan garis miring biasa (lulus).
