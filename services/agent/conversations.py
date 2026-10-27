@@ -37,7 +37,16 @@ def get_or_create_conversation(
         return found
 
     try:
-        return db.insert("conversations", {})
+        created = db.insert("conversations", {})
+        try:
+            import run_context
+            import work_mode
+
+            work_mode.inherit_for_new(created["id"], run_context.current().channel)  # mode terakhir (Fase 18.1); kanal jauh selalu manual
+            created = {**created, "work_mode": work_mode.get(created["id"])}
+        except Exception:  # noqa: BLE001 - pewarisan mode tidak boleh menggagalkan pembuatan percakapan
+            pass
+        return created
     except sqlite3.Error as exc:
         raise HTTPException(status_code=500, detail="Could not create a new conversation.") from exc
 
