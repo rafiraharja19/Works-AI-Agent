@@ -83,3 +83,16 @@ Dikumpulkan selama uji; belum dikerjakan. Setelah uji selesai, pemilik memilih m
 | `live_docker.py` | semua lulus kecuali "tidak ada kontainer works-* tersisa": kontainer `works-judge-proxy` (dibuat 2026-10-21, status restarting) bukan milik skrip. Pemeriksaan skrip terlalu luas; kontainer itu perlu dibereskan pemilik. |
 
 Catatan: percobaan pertama saat Docker Desktop belum siap menghasilkan kegagalan Docker; hasil di atas dari ulangan setelah daemon menjawab. Keluaran mentah ada di `D:\VSCode\Works-AI-Agent-Uji\hasil\`.
+
+### E.1 C13 baru lewat API backend uji (data salinan, port 8010)
+Backend uji memakai salinan `works.db` (sqlite backup) dan master key dari Credential Manager (tidak ada nilai kunci yang ditulis ke berkas). Telegram dan akses jarak jauh dimatikan di salinan agar tidak bentrok dengan Works asli.
+
+| Kasus | Hasil |
+|---|---|
+| C13-51 server MCP | ✅ 9/9: mati bawaan; 5 tool baca; tanpa token dan token sesi utama 401; token lama mati setelah diganti; mematikan menutup port |
+| C13-55 impor Hermes | ✅ folder Hermes asli: hanya `SOUL.md`, `memories/USER.md`, `memories/MEMORY.md` dibaca; antrean berisi 1 About me, 1 persona, 4 memori, skill masuk katalog; About me dan satu memori disetujui; tanpa kredensial |
+| C13-57 layar Tools | ◐ kode dengan `os.system()` ditolak gerbang; form benar diterima (202); permintaan kedua 409; tanpa string Indonesia. Tahap penilai+kartu belum teruji karena T16-1 |
+
+**T16-1 (nyata, diperbaiki di PR #63):** `works-judge-proxy` dari 2026-10-21 memasang `supervisor/egress` dari worktree yang sudah dihapus, restart terus, tetapi `State.Running` tetap `true`, jadi `ensure_egress` tidak pernah membuatnya ulang dan penilai tidak pernah jalan ("Alamat proxy di jaringan internal tidak ditemukan"). Ini juga yang membuat satu pemeriksaan `live_docker` gagal di E.0.
+
+Belum dijalankan: C13-48/49/52/54/56 (butuh chat dengan model, situs terdaftar, repo/plugin uji).
