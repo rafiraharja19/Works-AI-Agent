@@ -246,3 +246,27 @@ Bila tool MCP yang tersedia melebihi 40 (`WORKS_LAZY_TOOLS_THRESHOLD`), model ti
 `tool_describe(name)` (skema dan apakah butuh persetujuan), dan `dispatch_action(name, arguments)`. Hasil pencarian/deskripsi ditandai tidak tepercaya (deskripsi berasal dari server pihak ketiga).
 `dispatch_action` TIDAK punya jalur izin sendiri: dispatcher agent memetakannya ke tool aslinya sebelum hook dan izin, sehingga kartu persetujuan, hook `before`/`after`, aturan, dan penyamaran
 bekerja persis seperti panggilan langsung; nama yang tidak dikenal atau nama katalog ditolak. Subagent dan GUI tetap melihat tool satu per satu (`full_tool`).
+
+
+## Akses di luar folder yang diizinkan (Fase 16b)
+
+Bawaan aktif (`GET/PUT /api/outside-access`). Bila agent memakai `list_dir`, `read_file`, `search_files`, `view_image`, `write_file`, `edit`, atau `apply_patch`
+pada jalur di luar folder izin (C:, D:, Downloads, dst.), dispatcher TIDAK menolak lagi melainkan menampilkan kartu `outside_access`:
+
+* **Setujui**: hanya operasi itu (jalur-jalurnya) selama satu eksekusi (`permissions.grant_once`).
+* **Setujui sesi ini**: folder itu (induk berkas, atau folder yang dibuka) untuk percakapan ini sampai aplikasi ditutup atau `DELETE /api/approval-session` (`permissions.grant_session`).
+* **Tolak**: tidak ada yang berjalan.
+
+Tidak pernah bisa (tanpa kartu, apa pun persetujuannya, `permissions.forbidden_reason`): folder sistem dan program (Windows, Program Files, ProgramData, Recycle Bin),
+data Works dan kode backend, `.ssh`/`.aws`/`.gnupg`/`.azure`/`.kube`, profil browser (Chrome, Edge, Brave, Firefox), kredensial Windows, dan berkas bernama rahasia
+(`.env*`, `*.pem`, `*.key`, ...). Jalur terlindungi (kode supervisor, kebijakan izin) tetap tidak bisa DITULIS. `apply_patch` dengan satu jalur terlarang ditolak seluruhnya.
+Checkpoint dan rollback berlaku untuk berkas yang ditulis lewat jalur ini sama seperti di folder izin. Subagen tidak mendapat tool berkas hanya karena fitur ini
+(tanpa folder izin mereka tetap tanpa tool berkas). Shell (`run_shell`) tidak berubah: `cwd` harus tetap folder `readwrite`.
+
+### `move_files` (Fase 16b): mengurutkan atau memindah banyak berkas
+
+Satu panggilan berisi rencana `moves: [{from, to}]` (maks 500, hanya berkas). Satu kartu memuat daftar dari -> ke (40 pertama + jumlah sisanya) dan jumlah path di luar
+folder izin; menyetujui kartu itu mengizinkan HANYA rencana itu (`grant_once`). Aturan: tidak pernah menimpa (`exists` menolak seluruh rencana), tidak menghapus,
+sumber harus berkas yang ada (bukan symlink/junction), dua sumber ke satu tujuan ditolak, satu jalur terlarang menolak seluruh rencana, folder tujuan dibuat otomatis.
+Tanpa izin sesi: selalu kartu. Checkpoint (sumber dan tujuan) dibuat bila total ukuran <= 256 MB sehingga `Rollback turn` (juga untuk jalur luar folder yang dulu
+disetujui) mengembalikan berkas; di atas itu kartu menyebut "tidak ada salinan untuk rollback". Subagen tidak mendapat tool ini.

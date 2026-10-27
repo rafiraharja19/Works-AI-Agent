@@ -179,7 +179,9 @@ Semua endpoint di bawah memakai `Authorization: Bearer <WORKS_API_TOKEN>` (token
 | `POST /api/approval-rules` | Bearer | Body `{action: allow/deny, tool: run_shell/file/mcp_call, pattern (regex, maks 300), note?}`; regex salah -> 400; mengembalikan `{rule}` (201); dicatat di audit | 400, 422 |
 | `PATCH /api/approval-rules/{rule_id}` | Bearer | Body `{enabled}`: aktifkan atau nonaktifkan aturan; dicatat di audit | 404, 422 |
 | `DELETE /api/approval-rules/{rule_id}` | Bearer | Hapus aturan; dicatat di audit | 404 |
-| `DELETE /api/approval-session` | Bearer | Bersihkan semua izin sesi ("Setujui sesi ini"); mengembalikan `{cleared}`; dicatat di audit | 401 |
+| `DELETE /api/approval-session` | Bearer | Bersihkan semua izin sesi ("Setujui sesi ini") dan izin folder luar sesi (16b); mengembalikan `{cleared}`; dicatat di audit | 401 |
+| `GET /api/outside-access` | Bearer | Akses di luar folder izin (16b): `enabled` (bawaan aktif) dan daftar yang tetap terlarang | 401 |
+| `PUT /api/outside-access` | Bearer | Body `{enabled}`: matikan = kembali ke perilaku tertutup (path di luar folder ditolak); dicatat di audit | 401, 422 |
 | `GET /api/checkpoints` | Bearer | Query `conversation_id` (wajib), `limit`. Giliran (satu tugas agent) percakapan yang mengubah berkas, terbaru dulu (bawaan 20, maks 100): `turns[{id, created_at, tools, files[{id, path, existed, tool, size, status: changed/unchanged/unavailable, reason?}]}]`; satu berkas = checkpoint paling awal di giliran itu | 422 |
 | `GET /api/shell-output/{output_id}` | Bearer | Output utuh `run_shell` yang diringkas (query `offset`, `limit` maks 200000): `{id, text, offset, next_offset, total_chars}`; id harus 32 hex; berkas dibuang setelah 30 hari | 404 |
 | `GET /api/checkpoints/{checkpoint_id}/diff` | Bearer | Diff dari isi sekarang ke isi yang akan dipulihkan: `{diff, binary, truncated, reason?}` (`diff` kosong untuk biner, terlalu besar, atau tanpa salinan) | 404 |

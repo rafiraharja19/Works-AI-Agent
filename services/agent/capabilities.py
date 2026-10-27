@@ -91,7 +91,7 @@ def gather(message: str = "", enabled: bool = True) -> Capabilities:
         return NONE
     skill_tools = tools_skills.skill_tools_enabled()
     return Capabilities(
-        local_tools=tools_local.local_tools_available(),
+        local_tools=tools_local.main_local_tools_available(),
         memory_tools=tools_memory.memory_tools_enabled(),
         skill_tools=skill_tools,
         mcp_tool=mcp_manager.manager.tool(),

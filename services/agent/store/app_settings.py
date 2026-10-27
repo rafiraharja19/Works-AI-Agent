@@ -42,3 +42,24 @@ def update_settings(changes: dict[str, Any]) -> dict[str, Any]:
 
 def max_tokens_per_task() -> int:
     return int(get_settings()["max_tokens_per_task"] or 0)
+
+
+OUTSIDE_ACCESS_KEY = "outside_access"
+
+
+def outside_access_enabled() -> bool:
+    """Akses di luar folder izin lewat kartu (Fase 16b). Bawaan: aktif. Terpisah dari ``get_settings`` agar kontrak anggaran tidak berubah."""
+    row = db.row("SELECT value FROM app_settings WHERE key = ?", (OUTSIDE_ACCESS_KEY,))
+    if row is None:
+        return True
+    try:
+        return bool(json.loads(row["value"]) if isinstance(row["value"], str) else row["value"])
+    except ValueError:
+        return True
+
+
+def set_outside_access(enabled: bool) -> None:
+    db.execute(
+        "INSERT INTO app_settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at",
+        (OUTSIDE_ACCESS_KEY, json.dumps(1 if enabled else 0), db.now_iso()),
+    )

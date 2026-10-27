@@ -12,7 +12,7 @@ import main
 import rollback
 import run_context
 import tools_local as tl
-from store import audit, checkpoints, db
+from store import app_settings, audit, checkpoints, db
 
 
 class RollbackCase(unittest.TestCase):
@@ -126,6 +126,7 @@ class RestoreTests(RollbackCase):
         self.assertEqual(b.read_bytes(), b"berkas baru")
 
     def test_folder_no_longer_allowed_blob_gone_and_no_copy_are_skipped_with_reasons(self):  # C7-21
+        app_settings.set_outside_access(False)  # folder yang dicabut dianggap di luar izin; dengan akses luar aktif (16b) pemulihan berkas yang dulu disetujui tetap boleh
         a, b = self.a_and_b_turn()
         files = {Path(item["path"]).name: item["id"] for item in rollback.list_turns("c1")[0]["files"]}
         db.execute("UPDATE checkpoints SET blob_hash = NULL WHERE id = ?", (files["a.txt"],))

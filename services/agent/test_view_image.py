@@ -9,7 +9,7 @@ from pathlib import Path
 from unittest import mock
 
 import chat_files
-from store import chat_data
+from store import chat_data, app_settings
 import provider_router
 import run_context
 import tools_local as tl
@@ -25,6 +25,7 @@ WEBP = b"RIFF" + b"\x10\x00\x00\x00" + b"WEBP" + b"w" * 40
 class ImageCase(unittest.TestCase):
     def setUp(self):
         db.reset(":memory:")
+        app_settings.set_outside_access(False)  # kasus lama menguji mode tertutup (Fase 16b menambah akses luar folder lewat kartu)
         self.addCleanup(db.close)
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
@@ -112,6 +113,7 @@ class ViewAttachmentTests(ImageCase):
 class VisionRoleTests(unittest.TestCase):
     def setUp(self):
         db.reset(":memory:")
+        app_settings.set_outside_access(False)  # kasus lama menguji mode tertutup (Fase 16b menambah akses luar folder lewat kartu)
         self.addCleanup(db.close)
         provider_router.invalidate_role_cache()
         self.addCleanup(provider_router.invalidate_role_cache)

@@ -797,3 +797,10 @@ Computer use, wake word + talk mode, workspace/worktree, kanban multi-agent, pan
 | 16 | C1–C14 | ☐ |
 | 17 | ADR per item | ☐ |
 
+
+
+## Fase 16b: akses di luar folder izin (permintaan pemilik 2026-10-27)
+
+Agent boleh membaca/menulis di C:, D:, Downloads, dst. di luar folder izin, TETAP lewat kartu persetujuan (sekali, atau folder itu untuk percakapan sampai aplikasi ditutup).
+Tidak pernah bisa: sistem dan program, data Works, kunci (.ssh, .aws, ...), profil browser, berkas rahasia. Pemindahan massal lewat `move_files` (satu kartu rencana, rollback bila <= 256 MB).
+Rincian: [tools-and-permissions.md](../services/agent/docs/tools-and-permissions.md). Status: kode dan tes offline selesai (cabang `fase-16b-akses-luas`); uji live C7-23..C7-26 menyusul. Saklar di UI belum ada; saat ini lewat `PUT /api/outside-access`.
