@@ -1,9 +1,22 @@
 name: CI
 
+# Runner self-hosted tunggal: semua run mengantre di satu mesin, jadi tiap run yang tidak perlu memperlambat semua cabang.
+#  - concurrency: push baru ke cabang/PR yang sama membatalkan run lamanya.
+#  - paths-ignore: perubahan yang hanya menyentuh docs/ atau *.md di akar tidak memicu CI. (services/agent/docs/ TIDAK diabaikan:
+#    test_docs_sync membaca code-map.md dan api-endpoints.md di sana.)
+#  - push ke main hanya menjalankan smoke (typecheck UI + unit desktop): kodenya sudah lulus tes penuh sebagai PR.
+#  - venv dan node_modules dipakai ulang antar run selama requirements.lock / package-lock.json tidak berubah.
 on:
   pull_request:
+    paths-ignore: ["docs/**", "*.md"]
   push:
     branches: [main]
+    paths-ignore: ["docs/**", "*.md"]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   test:
@@ -11,14 +24,47 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+        with:
+          clean: false # bersihkan sendiri di bawah supaya venv dan node_modules bertahan
+      - name: Bersihkan berkas sisa (venv dan node_modules dipertahankan)
+        shell: powershell
+        run: git clean -ffdx -e node_modules -e .venv
       # runner self-hosted: Python 3.14 dan Node 24 sudah terpasang di mesin
-      - name: Backend venv
+      - name: Backend venv (dipakai ulang bila requirements.lock sama)
         shell: powershell
         run: |
-          python -m venv services/agent/.venv
-          services/agent/.venv/Scripts/python.exe -m pip install --upgrade pip
-          services/agent/.venv/Scripts/python.exe -m pip install -r services/agent/requirements.lock
-      - name: Node dependencies
-        run: npm ci --ignore-scripts
-      - name: Semua suite (tanpa uji live/Docker)
+          $ErrorActionPreference = "Stop"
+          $venv = "services/agent/.venv"
+          $marker = "$venv/.lock-hash"
+          $want = (Get-FileHash services/agent/requirements.lock -Algorithm SHA256).Hash + " " + (python --version)
+          if ((Test-Path $marker) -and ((Get-Content $marker -Raw).Trim() -eq $want)) {
+            Write-Host "venv cocok dengan requirements.lock: dipakai ulang"
+          } else {
+            if (Test-Path $venv) { Remove-Item -Recurse -Force $venv }
+            python -m venv $venv
+            if ($LASTEXITCODE -ne 0) { throw "python -m venv gagal" }
+            & "$venv/Scripts/python.exe" -m pip install --upgrade pip
+            if ($LASTEXITCODE -ne 0) { throw "pip upgrade gagal" }
+            & "$venv/Scripts/python.exe" -m pip install -r services/agent/requirements.lock
+            if ($LASTEXITCODE -ne 0) { throw "pip install gagal" }
+            Set-Content -Path $marker -Value $want
+          }
+      - name: Node dependencies (dipakai ulang bila package-lock.json sama)
+        shell: powershell
+        run: |
+          $ErrorActionPreference = "Stop"
+          $marker = "node_modules/.lock-hash"
+          $want = (Get-FileHash package-lock.json -Algorithm SHA256).Hash + " " + (node --version)
+          if ((Test-Path $marker) -and ((Get-Content $marker -Raw).Trim() -eq $want)) {
+            Write-Host "node_modules cocok dengan package-lock.json: dipakai ulang"
+          } else {
+            npm ci --ignore-scripts --no-audit --no-fund
+            if ($LASTEXITCODE -ne 0) { throw "npm ci gagal" }
+            Set-Content -Path $marker -Value $want
+          }
+      - name: "Semua suite (PR, tes penuh tanpa uji live/Docker)"
+        if: github.event_name != 'push'
         run: npm run test:all
+      - name: "Smoke (push ke main, kodenya sudah lulus tes penuh sebagai PR)"
+        if: github.event_name == 'push'
+        run: node scripts/test-all.mjs "ui typecheck" "desktop unit"
