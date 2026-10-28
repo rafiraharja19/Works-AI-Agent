@@ -96,7 +96,17 @@ async def delete_all(confirm: str = Query(default="")) -> dict:
 
 @router.post("/api/conversations", status_code=201)
 async def create_conversation() -> dict:
-    return {"conversation": await asyncio.to_thread(chat_data.create_conversation)}
+    def work() -> dict:
+        created = chat_data.create_conversation()
+        try:
+            import work_mode
+
+            work_mode.inherit_for_new(created["id"])  # percakapan baru memakai mode terakhir (Fase 18.1), sama seperti yang dibuat lewat chat
+            return {**created, "work_mode": work_mode.get(created["id"])}
+        except Exception:  # noqa: BLE001 - pewarisan mode tidak boleh menggagalkan pembuatan percakapan
+            return created
+
+    return {"conversation": await asyncio.to_thread(work)}
 
 
 @router.get("/api/conversations/{conversation_id}")
