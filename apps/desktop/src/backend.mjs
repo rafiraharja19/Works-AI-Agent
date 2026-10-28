@@ -100,13 +100,17 @@ function rotateLog(path) {
 
 /** Backend hidup tetapi menolak membuka data (mis. database dibuat versi Works yang lebih baru). */
 export class BlockedError extends Error {
-  constructor(code) {
+  /** @param {string} code @param {{ backups?: string[] }} [details] */
+  constructor(code, details = {}) {
     super(
       code === "db_newer"
         ? "Your data was created by a newer version of Works. Install the latest version of Works to open it. Nothing was changed."
-        : `Works cannot open your data (${code ?? "unknown"}).`,
+        : code === "db_corrupt"
+          ? "Works cannot read its database because the file is damaged. Nothing was deleted."
+          : `Works cannot open your data (${code ?? "unknown"}).`,
     );
     this.code = code;
+    this.backups = Array.isArray(details.backups) ? details.backups : [];
   }
 }
 
@@ -160,7 +164,7 @@ export class BackendProcess extends EventEmitter {
         const response = await fetchImpl(`${this.origin}/health`, { signal: AbortSignal.timeout(2000) });
         if (response.ok) {
           const body = await response.json().catch(() => ({}));
-          if (body?.status === "blocked") throw new BlockedError(body.code);
+          if (body?.status === "blocked") throw new BlockedError(body.code, body);
           return;
         }
       } catch (error) {

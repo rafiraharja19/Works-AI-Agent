@@ -10,7 +10,7 @@ Semua endpoint di bawah memakai `Authorization: Bearer <WORKS_API_TOKEN>` (token
 | Endpoint | Auth | Fungsi | Galat yang mungkin (selain 413 body besar) |
 |---|---|---|---|
 | `GET /` | Bearer | Penanda layanan hidup | — |
-| `GET /health` | publik | Status (`healthy`, atau `blocked` + `code: db_newer` bila DB dibuat versi Works yang lebih baru: mode terkunci, rute lain 503) + commit deploy (`RENDER_GIT_COMMIT`) + `features.deep_research` boolean (flag saja, bukan readiness DB) + mode tanda tangan URI berkas `file_uri_signing` (`off`/`compat`/`enforced`, Phase 284) | — |
+| `GET /health` | publik | Status (`healthy`, atau `blocked` + `code: db_newer` bila DB dibuat versi Works yang lebih baru, atau `code: db_corrupt` + daftar `backups` bila berkas DB rusak: mode terkunci, rute lain 503; `/api/recovery*` tetap hidup di `db_corrupt`) + commit deploy (`RENDER_GIT_COMMIT`) + `features.deep_research` boolean (flag saja, bukan readiness DB) + mode tanda tangan URI berkas `file_uri_signing` (`off`/`compat`/`enforced`, Phase 284) | — |
 | `POST /api/chat/stream` | Bearer | Chat SSE (form-data: `message`, `files`, `file_url`, `file_references`, `conversation_id`, `incognito`, `history`, `repair_hint`; header `X-Response-Protocol`) | 400 (pesan/berkas/`file_references` salah atau tanda tangan referensi tidak sah, Phase 276), 401, 404 (percakapan bukan milik), 413, 422 (berkas belum terbaca), 429 (burst/kuota), 502 (unggah Gemini gagal) |
 | `POST /api/chat/ask-user-response` | Bearer | Lanjutkan turn `ask_user_question` melalui RPC R02: klaim generation + attempt berpagar, finalisasi atomik atau receipt replay. Header opsional `X-Response-Protocol: 2` mengaktifkan segmen v2; tanpa header frame resume v1 tetap sama | 400 (state tidak valid), 401, 404, 409 (`resume_in_progress`/`pending_branch_changed`), 429 (kuota sebelum klaim), 503 (kapabilitas R02 tidak tersedia) |
 | `POST /api/chat/action-response` | Bearer | Setujui/tolak operasi artifact `action`; idempoten per `(message_id, op_id)` lewat `action_decisions`; tiap keputusan baru dicatat di `audit_log` (tool `action:<resource>.<kind>`, tanpa isi payload); `payload_override` divalidasi | 400, 401, 404, 422 |
@@ -34,6 +34,8 @@ Semua endpoint di bawah memakai `Authorization: Bearer <WORKS_API_TOKEN>` (token
 | `DELETE /api/mcp-serve/token` | Bearer | Hapus token (server berhenti) | 401 |
 | `GET /api/execute-code` | Bearer | Status tool `execute_code` (15.8-c): `enabled` (mati bawaan), `docker_ready`, citra, batas waktu/memori, tool RPC yang boleh dipanggil dari kode | 401 |
 | `PUT /api/execute-code` | Bearer | Nyalakan/matikan `execute_code` (`enabled`) | 401, 422 |
+| `GET /api/recovery` | Bearer | Status pemulihan database (T16-19): `damaged`, daftar backup sehat, yang terbaru. Hidup juga di mode terkunci `db_corrupt` | 401 |
+| `POST /api/recovery/restore` | Bearer | Pulihkan dari backup sehat terbaru (berkas rusak dipindah menjadi `works.db.korup-<tanggal>`, rahasia yang bisa diselamatkan dipasang ulang); hanya saat `db_corrupt`; backend harus dimulai ulang sesudahnya | 401, 409 |
 | `GET /api/skill-sources` | Bearer | Daftar sumber skill yang dipercaya pemilik (15.8-d): `url`, `subdir`, `label`, hasil pemindaian terakhir (`last_*`) | 401 |
 | `POST /api/skill-sources` | Bearer | Tambah sumber (`url` https tanpa kredensial/query, `subdir` opsional, `label` opsional; maks 20, tanpa duplikat). Tidak memindai | 400, 401, 422 |
 | `DELETE /api/skill-sources/{source_id}` | Bearer | Hapus sumber (item katalog yang sudah masuk antrean tidak ikut terhapus) | 401, 404 |

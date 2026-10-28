@@ -51,6 +51,7 @@ import workflows
 from run_manager import manager as run_manager, task_retention_days
 from store import db as store_db
 from store import subagents as subagent_store
+from store import recovery as db_recovery
 from store.migrate import SchemaTooNew
 from store import agent_runs as agent_run_store
 from store import tasks as task_store
@@ -104,6 +105,7 @@ from routers.vault import router as vault_router
 from routers.browser import router as browser_router
 from routers.mcp_serve import router as mcp_serve_router
 from routers.execute_code import router as execute_code_router
+from routers.recovery import router as recovery_router
 from routers.skill_sources import router as skill_sources_router
 from routers.agent_import import router as agent_import_router
 from routers.plugin_commands import router as plugin_commands_router
@@ -229,11 +231,16 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
     try:
         await asyncio.to_thread(store_db.connection)  # membuka DB + migrasi (dengan backup pra-migrasi)
-    except SchemaTooNew as exc:
-        # Data dibuat oleh versi Works yang lebih baru: JANGAN menyentuhnya. Tetap hidup dalam mode terkunci agar /health dan UI
-        # dapat menjelaskan sebabnya, daripada mati tanpa pesan.
-        logger.error("database lebih baru dari aplikasi (versi %s > %s): mode terkunci", exc.found, exc.supported)
-        app.state.db_blocked = {"code": "db_newer", "found": exc.found, "supported": exc.supported}
+    except Exception as exc:  # noqa: BLE001 - hanya kerusakan berkas yang ditangani di sini; selainnya dilempar ulang
+        if isinstance(exc, SchemaTooNew):
+            blocked = {"code": "db_newer", "found": exc.found, "supported": exc.supported}
+            logger.error("database lebih baru dari aplikasi (versi %s > %s): mode terkunci", exc.found, exc.supported)
+        elif db_recovery.is_damage(exc):
+            logger.error("database rusak (%s): mode terkunci, pemulihan dari backup tersedia", type(exc).__name__)
+            blocked = {"code": "db_corrupt", "backups": [p.name for p in await asyncio.to_thread(db_recovery.usable_backups)]}
+        else:
+            raise
+        app.state.db_blocked = blocked
         try:
             yield
         finally:
@@ -368,6 +375,7 @@ app.include_router(browser_router)
 app.include_router(mcp_serve_router)
 app.include_router(execute_code_router)
 app.include_router(skill_sources_router)
+app.include_router(recovery_router)
 app.include_router(agent_import_router)
 app.include_router(plugin_commands_router)
 app.include_router(tools_catalog_router)
@@ -417,6 +425,9 @@ app.add_middleware(UploadSizeLimitMiddleware)
 app.add_middleware(BodySizeLimitMiddleware)
 
 DB_NEWER_MESSAGE = "Your data was created by a newer version of Works. Install the latest version of Works to open it."
+DB_CORRUPT_MESSAGE = "Works cannot read its database because the file is damaged. Nothing was deleted. Restore from the latest backup to continue."
+BLOCKED_MESSAGES = {"db_newer": DB_NEWER_MESSAGE, "db_corrupt": DB_CORRUPT_MESSAGE}
+RECOVERY_PATHS = frozenset({"/api/recovery", "/api/recovery/restore"})  # tetap hidup di mode db_corrupt (tetap butuh token sesi)
 
 
 class DbNewerGuard:
@@ -429,10 +440,11 @@ class DbNewerGuard:
 
     async def __call__(self, scope, receive, send):
         blocked = getattr(app.state, "db_blocked", None)
-        if blocked and scope["type"] == "http" and scope["path"] not in {"/", "/health"} and scope["method"] != "OPTIONS":
+        open_paths = {"/", "/health"} | (RECOVERY_PATHS if blocked and blocked["code"] == "db_corrupt" else set())
+        if blocked and scope["type"] == "http" and scope["path"] not in open_paths and scope["method"] != "OPTIONS":
             from fastapi.responses import JSONResponse
 
-            response = JSONResponse(status_code=503, content={"detail": {"code": blocked["code"], "message": DB_NEWER_MESSAGE}})
+            response = JSONResponse(status_code=503, content={"detail": {"code": blocked["code"], "message": BLOCKED_MESSAGES.get(blocked["code"], DB_CORRUPT_MESSAGE)}})
             await response(scope, receive, send)
             return
         await self.app(scope, receive, send)

@@ -20,7 +20,7 @@ async def root():
 async def health(request: Request):
     blocked = getattr(request.app.state, "db_blocked", None)
     if blocked:  # database lebih baru dari aplikasi: tetap 200 agar peluncur tahu backend hidup, tetapi status memberi tahu sebabnya
-        return {"status": "blocked", "code": blocked["code"], "found": blocked["found"], "supported": blocked["supported"]}
+        return {"status": "blocked", **blocked}
     return {
         "status": "healthy",
         "build": {"commit": os.getenv("GIT_COMMIT") or os.getenv("SOURCE_VERSION") or None},
