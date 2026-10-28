@@ -91,6 +91,61 @@ function SecretRow({ secret }: { secret: SecretStatus }) {
   );
 }
 
+const SECRET_NAME_PATTERN = /^[a-z][a-z0-9_]{0,63}$/;
+
+/** Kunci dengan nama bebas (mis. OpenRouter) untuk dipakai provider sebagai `secret:<nama>`. */
+function AddSecretForm() {
+  const queryClient = useQueryClient();
+  const [name, setName] = useState("");
+  const [value, setValue] = useState("");
+  const { busy, run } = useAction();
+  const nameValid = SECRET_NAME_PATTERN.test(name);
+  return (
+    <form
+      className="mt-4 flex flex-col gap-2 border-t border-border pt-4"
+      onSubmit={async (event) => {
+        event.preventDefault();
+        if (!nameValid || !value.trim()) return;
+        if (await run(() => secretsApi.save(name, value.trim()), `Key ${name} saved`)) {
+          setName("");
+          setValue("");
+          await Promise.all([queryClient.invalidateQueries({ queryKey: ["secrets"] }), queryClient.invalidateQueries({ queryKey: ["setup-status"] })]);
+        }
+      }}
+    >
+      <span className="font-medium text-foreground">Add another key</span>
+      <p className="text-xs text-muted-foreground">
+        For a custom provider such as OpenRouter. Name it with lowercase letters, digits and _ (for example openrouter_api_key), then enter secret:{name || "name"} as the Key reference of the provider under Models.
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <input
+          className={`${inputClass} basis-48 font-mono`}
+          autoComplete="off"
+          spellCheck={false}
+          placeholder="openrouter_api_key"
+          aria-label="New key name"
+          aria-invalid={name !== "" && !nameValid}
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+        />
+        <input
+          className={`${inputClass} flex-1 basis-56`}
+          type="password"
+          autoComplete="off"
+          placeholder="Paste the API key"
+          aria-label="New key value"
+          value={value}
+          onChange={(event) => setValue(event.target.value)}
+        />
+        <Button type="submit" variant="secondary" disabled={busy || !nameValid || !value.trim()}>
+          Add key
+        </Button>
+      </div>
+      {name !== "" && !nameValid ? <p className="text-xs text-destructive-text">Use lowercase letters, digits and _, starting with a letter (at most 64 characters).</p> : null}
+    </form>
+  );
+}
+
 export function KeysSection() {
   const query = useQuery({ queryKey: ["secrets"], queryFn: secretsApi.list });
   return (
@@ -105,6 +160,7 @@ export function KeysSection() {
           <EmptyState icon={KeyRound}>No keys known.</EmptyState>
         )}
       </QueryState>
+      <AddSecretForm />
     </Card>
   );
 }
