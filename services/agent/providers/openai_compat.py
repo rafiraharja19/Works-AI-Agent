@@ -140,7 +140,7 @@ class OpenAICompatAdapter(ProviderAdapter):
         ]
         text = message.get("content") or ""
         usage = data.get("usage") or {}
-        raw = telemetry_chunk(data.get("model"), usage.get("prompt_tokens"), usage.get("completion_tokens"), choice.get("finish_reason"), cached_tokens=_cached_tokens(usage))
+        raw = telemetry_chunk(data.get("model"), usage.get("prompt_tokens"), usage.get("completion_tokens"), choice.get("finish_reason"), cached_tokens=_cached_tokens(usage), cache_write_tokens=_cache_write_tokens(usage))
         parsed = parse_structured(request.response_schema, text) if request.response_schema is not None and text else None
         return GenerateResult(text=text, tool_calls=calls, raw=raw, parsed=parsed)
 
@@ -188,13 +188,20 @@ class OpenAICompatAdapter(ProviderAdapter):
         if text_chunks:
             parts.append(text_part("".join(text_chunks)))
         parts.extend(tool_call_part(c["name"], _loads(c["arguments"]), c["id"]) for _, c in sorted(calls.items()) if c["name"])
-        yield Delta(parts=parts, raw=telemetry_chunk(model, usage.get("prompt_tokens"), usage.get("completion_tokens"), finish, cached_tokens=_cached_tokens(usage)))
+        yield Delta(parts=parts, raw=telemetry_chunk(model, usage.get("prompt_tokens"), usage.get("completion_tokens"), finish, cached_tokens=_cached_tokens(usage), cache_write_tokens=_cache_write_tokens(usage)))
 
 
 def _cached_tokens(usage: dict[str, Any]) -> Optional[int]:
     """Token masukan yang dilayani cache prompt (OpenAI, OpenRouter, DeepSeek, Groq melaporkannya di ``prompt_tokens_details``)."""
     details = usage.get("prompt_tokens_details") or {}
     value = details.get("cached_tokens") if isinstance(details, dict) else None
+    return value if isinstance(value, int) and not isinstance(value, bool) else None
+
+
+def _cache_write_tokens(usage: dict[str, Any]) -> Optional[int]:
+    """Token masukan yang baru ditulis ke cache (OpenRouter melaporkannya di ``prompt_tokens_details.cache_write_tokens``)."""
+    details = usage.get("prompt_tokens_details") or {}
+    value = details.get("cache_write_tokens") if isinstance(details, dict) else None
     return value if isinstance(value, int) and not isinstance(value, bool) else None
 
 
