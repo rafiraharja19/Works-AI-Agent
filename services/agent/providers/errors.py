@@ -17,6 +17,46 @@ class ProviderError(RuntimeError):
         self.kind = kind or classify_error(self)
 
 
+MODEL_UNFIT_STATUS = {404, 413}
+
+
+def model_unfit(exc: BaseException) -> bool:
+    """413 (permintaan terlalu besar untuk paket) atau 404 (model tidak ada untuk kunci ini): model cadangan layak dicoba, mengulang di model yang sama tidak."""
+    code = getattr(exc, "code", None) or getattr(exc, "status_code", None)
+    text = str(exc).lower()
+    return code in MODEL_UNFIT_STATUS or "model_not_found" in text or "request too large" in text
+
+
+_REASONS = {
+    401: "the provider rejected the API key",
+    402: "the provider account has no credit left",
+    403: "the provider rejected the API key",
+    404: "the selected model is not available for this key",
+    413: "the request is larger than the token limit of your provider plan",
+    429: "the provider rate limit or daily quota was reached",
+}
+
+
+def user_reason(exc: BaseException) -> str | None:
+    """Alasan singkat dan aman (tanpa isi galat mentah) untuk ditampilkan ke pengguna; None bila tidak dikenali."""
+    if not isinstance(exc, ProviderError):
+        return None
+    if model_unfit(exc) and exc.status_code not in _REASONS:
+        return _REASONS[404]
+    if exc.status_code in _REASONS:
+        return _REASONS[exc.status_code]
+    if exc.kind == "quota":
+        return _REASONS[429]
+    if exc.kind == "transient":
+        return "the provider is temporarily unavailable"
+    return None
+
+
+def with_reason(message: str, exc: BaseException) -> str:
+    reason = user_reason(exc)
+    return f"{message} Reason: {reason}." if reason else message
+
+
 def classify_error(exc: BaseException) -> str:
     code = getattr(exc, "code", None) or getattr(exc, "status_code", None)
     text = str(exc).lower()

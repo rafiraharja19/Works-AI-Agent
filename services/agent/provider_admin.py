@@ -15,6 +15,10 @@ ID_PATTERN = re.compile(r"^[a-z][a-z0-9_-]{0,31}$")
 MODEL_ID_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/@+-]{0,127}$")
 ROLE_PATTERN = re.compile(r"^[a-z][a-z0-9_]{0,31}$")
 KEY_REF_PATTERN = re.compile(r"^(env:[A-Z][A-Z0-9_]{0,63}|secret:[a-z][a-z0-9_]{0,63})$")
+KEY_REF_HINT = (
+    "{field} must look like env:VARIABLE_NAME (UPPERCASE letters, digits and _, no spaces) "
+    "or secret:name (lowercase letters, digits and _, no spaces)."
+)
 MAX_ROLE_MODELS = 8
 KINDS = ("gemini", "openai_compat", "anthropic")
 
@@ -88,7 +92,7 @@ def put_provider(provider_id: str, *, kind: str, name: str, base_url: Optional[s
         raise AdminError("name is required.")
     ref = (api_key_ref or "").strip() or None
     if ref and not KEY_REF_PATTERN.match(ref):
-        raise AdminError("api_key_ref must look like env:VARIABLE_NAME or secret:name.")
+        raise AdminError(KEY_REF_HINT.format(field="api_key_ref"))
     if daily_request_limit is not None and daily_request_limit < 1:
         raise AdminError("daily_request_limit must be at least 1 or empty.")
     if key_strategy is not None and key_strategy not in key_pool.STRATEGIES:
@@ -104,7 +108,7 @@ def put_provider(provider_id: str, *, kind: str, name: str, base_url: Optional[s
             raise AdminError("An extra key repeats the main key.")
         for item in extras:
             if not KEY_REF_PATTERN.match(item):
-                raise AdminError("Extra keys must look like env:VARIABLE_NAME or secret:name.")
+                raise AdminError(KEY_REF_HINT.format(field="Extra keys"))
     provider_router.upsert_provider(provider_id, kind, name.strip(), _check_url(kind, base_url), ref, enabled, daily_request_limit)
     if extras is not None:
         provider_router.set_extra_keys(provider_id, extras)

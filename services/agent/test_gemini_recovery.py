@@ -145,6 +145,16 @@ class RecoveryTests(unittest.TestCase):
         self.assertEqual(text, "alt")
         self.assertEqual(fake.calls, [PRIMARY, PRIMARY, ALT])
 
+    def test_too_large_or_missing_model_moves_to_the_alternative_without_retrying(self):
+        for code in (413, 404):
+            fake, text, error = self.run_stream({PRIMARY: [StatusError(code)], ALT: [[text_chunk("alt")]]})
+            self.assertIsNone(error)
+            self.assertEqual(text, "alt")
+            self.assertEqual(fake.calls, [PRIMARY, ALT])
+        fake, _text, error = self.run_stream({PRIMARY: [StatusError(400)], ALT: [[text_chunk("alt")]]})
+        self.assertIsNotNone(error)
+        self.assertEqual(fake.calls, [PRIMARY])
+
     def test_quota_error_skips_same_model_retry(self):
         fake, text, error = self.run_stream({PRIMARY: [StatusError(429)], ALT: [[text_chunk("alt")]]})
         self.assertIsNone(error)

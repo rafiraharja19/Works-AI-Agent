@@ -78,6 +78,7 @@ PLAN_DIRECTIVE = (
 PROMPT_TEXT = """RUMUS INTERAKTIF (calc)
 WAJIB untuk jawaban yang berisi perhitungan numerik dengan rumus yang punya variabel (fisika, kimia, matematika terapan,
 keuangan, statistik dasar). Rumus konseptual tanpa angka tetap ditulis $$...$$ biasa dan TIDAK memakai token di bawah.
+Bila jawaban tidak berisi perhitungan, JANGAN menulis blok ```calc atau token apa pun (tanpa blok contoh/dummy).
 1. Tulis SATU blok ```calc berisi JSON (di akhir jawaban atau sebelum pemakaian pertama), tanpa teks lain di dalam blok:
    {"variables":[{"id":"m","symbol":"m","label":"Massa","value":2,"unit":"kg","units":[{"symbol":"g","factor":0.001}]},
                  {"id":"v","symbol":"v","label":"Kecepatan","value":3,"unit":"m/s"},
@@ -113,6 +114,7 @@ TOOL_PLAN_DIRECTIVE = (
 TOOL_PROMPT_TEXT = """RUMUS INTERAKTIF (calc)
 WAJIB untuk jawaban yang berisi perhitungan numerik dengan rumus yang punya variabel (fisika, kimia, matematika terapan,
 keuangan, statistik dasar). Rumus konseptual tanpa angka tetap ditulis $$...$$ biasa dan TIDAK memakai token di bawah.
+Bila jawaban tidak berisi perhitungan, JANGAN menulis blok ```calc atau token apa pun (tanpa blok contoh/dummy).
 1. Panggil tool `define_calculation` SATU KALI (setelah tool `calculate` bila perlu) dengan semua variabel dan persamaan; jangan menulis
    blok ```calc. Bila tool membalas galat, perbaiki argumen lalu panggil ulang sekali; bila gagal lagi, jawab tanpa token. Bila setelah membaca balasan tool kamu perlu persamaan tambahan (total, selisih, rasio untuk tabel),
    boleh SATU panggilan lanjutan yang memuat SEMUA id lama ditambah yang baru.

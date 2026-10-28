@@ -29,7 +29,7 @@ from google.genai import types
 
 from ask_user_args import sanitize_ask_args, validate_ask_args
 from providers.base import TOOL_MODE_ANY, TOOL_MODE_NONE, TurnRequest
-from providers.errors import classify_error
+from providers.errors import classify_error, model_unfit
 from providers.gemini import is_empty_text_part as _is_empty_text_part, legacy_contents_to_neutral
 from providers.messages import Message, from_turns, message, text_part, tool_result_part
 from providers.tools import Tool, declaration_names
@@ -645,7 +645,7 @@ def _stream_with_recovery(
                 logger.warning(f"{state.model} transien ({type(exc).__name__}); ulangi sekali")
                 sleep(TRANSIENT_RETRY_DELAY_SECONDS)
                 continue
-            if state.fallback_model and not state.fallback_used and kind in {"transient", "quota"}:
+            if state.fallback_model and not state.fallback_used and (kind in {"transient", "quota"} or model_unfit(exc)):
                 logger.warning(f"{state.model} gagal ({kind}); pindah ke {state.fallback_model}")
                 state.model = state.fallback_model
                 state.fallback_used = True

@@ -11,6 +11,7 @@ from capability_repair import report as capability_repair_report
 from chat_pipeline.helpers import WEB_SEARCH_TOOL_NAMES, _dedupe_by_key, _make_agentic_dispatcher
 from chat_pipeline.finalize import ResponseFinalizer, persist_response, terminal_frame
 from chat_pipeline.sse import _sse
+from providers.errors import with_reason
 from chat_pipeline.stream_response import _schedule_stream_idle
 from conversation_status import STATUS_AWAITING_INPUT, STATUS_GENERATING, STATUS_IDLE, set_ai_status
 from conversations import advance_active_leaf, get_active_path, get_or_create_conversation, insert_message, touch_conversation
@@ -362,7 +363,7 @@ async def _stream_ask_user_response(
                 yield _sse(event)
         yield _sse({
             "type": "error",
-            "message": "Sorry, something went wrong while processing your answer.",
+            "message": with_reason("Sorry, something went wrong while processing your answer.", exc),
         })
 
     finally:
