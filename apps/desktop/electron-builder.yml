@@ -45,12 +45,15 @@ win:
     - target: nsis
       arch: x64
   icon: assets/icon.ico
-  signAndEditExecutable: false # tanpa tanda tangan kode; juga menghindari unduhan winCodeSign
+  signExecutable: false # tanpa tanda tangan kode; ikon dan metadata tetap ditanam ke Works.exe (dulu signAndEditExecutable:false membuat exe berikon Electron)
 nsis:
   oneClick: true
   perMachine: false
   allowElevation: false
   deleteAppDataOnUninstall: false # data pengguna (works.db, files, backups) tidak ikut terhapus saat uninstall
   runAfterFinish: true
+  createDesktopShortcut: always # shortcut dibuat ulang tiap pasang/pembaruan, juga bila pernah dihapus
+  createStartMenuShortcut: true
+  shortcutName: Works
   artifactName: Works-Setup-${version}.${ext}
   include: installer/installer.nsh # pesan uninstall: letak data pengguna
