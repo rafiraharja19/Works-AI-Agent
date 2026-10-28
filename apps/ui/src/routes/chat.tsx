@@ -18,6 +18,8 @@ import { compactConversation } from "@/lib/compact-command";
 import { learnFromSource } from "@/lib/learn-command";
 import { ChatTodoProgress } from "@/components/chat-todo-progress";
 import { ChatGoalBar } from "@/components/chat-goal-bar";
+import { ChatModeBar } from "@/components/chat-mode-bar";
+import { workModeApi, type WorkMode } from "@/lib/work-mode";
 import { backgroundApi } from "@/lib/bg-command";
 import { goalApi, type GoalCommand } from "@/lib/goal-command";
 import { getConversationModel, resolveModelArg, setConversationModel } from "@/lib/model-command";
@@ -153,6 +155,21 @@ function BotPage() {
       toast.success(next ? t("bot.modelSet", { model: next }) : t("bot.modelCleared"));
     } catch {
       toast.error(t("bot.modelFailed"));
+    }
+  };
+  // `/plan`, `/manual`, `/auto` (18.6): mengganti mode pengerjaan; tanpa percakapan tersimpan mengatur mode untuk percakapan berikutnya.
+  const runMode = async (next: WorkMode): Promise<void> => {
+    try {
+      if (incognito) {
+        toast.error(t("bot.modeFailed"));
+        return;
+      }
+      if (conversationId) await workModeApi.set(conversationId, next);
+      else await workModeApi.setLastMode(next);
+      await queryClient.invalidateQueries({ queryKey: ["work-mode"] });
+      toast.success(t("bot.modeSet", { mode: t(`bot.mode_${next}`) }));
+    } catch {
+      toast.error(t("bot.modeFailed"));
     }
   };
   // `/learn <folder|URL>` (15.4-d): hanya mengusulkan skill ke antrean persetujuan; tidak mengirim pesan ke percakapan.
@@ -713,6 +730,7 @@ function BotPage() {
               />
             </div>
           )}
+          {!incognito ? <ChatModeBar conversationId={conversationId} streaming={pending} /> : null}
           {!incognito ? <ChatGoalBar conversationId={conversationId} streaming={pending} onContinue={send} /> : null}
           {!incognito ? <ChatTodoProgress conversationId={conversationId} streaming={chatStreaming} /> : null}
           <ChatComposer
@@ -729,6 +747,7 @@ function BotPage() {
             onLearn={runLearn}
             onGoal={runGoal}
             onBackground={runBackground}
+            onMode={incognito ? undefined : runMode}
             pluginCommands={pluginCommands}
           />
         </>

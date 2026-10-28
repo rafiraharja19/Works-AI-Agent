@@ -198,6 +198,28 @@ class ChatTests(GatewayCase):
         self.layer.gate.set()
         await first
 
+    async def test_mode_command_shows_changes_and_refuses_auto(self):  # Fase 18.6
+        import work_mode
+
+        await self.gateway.handle_update(message(OWNER, "/mode"))
+        await self.gateway.handle_update(message(OWNER, "/mode plan"))
+        conversation = store.get_chat_conversation(OWNER)
+        self.assertEqual(work_mode.get(conversation), "plan")
+        await self.gateway.handle_update(message(OWNER, "/mode"))
+        await self.gateway.handle_update(message(OWNER, "/mode auto"))
+        await self.gateway.handle_update(message(OWNER, "/mode bebas"))
+        self.assertEqual(work_mode.get(conversation), "plan")
+        await self.gateway.handle_update(message(OWNER, "/mode manual"))
+        self.assertEqual(work_mode.get(conversation), "manual")
+        texts = self.client.texts()
+        self.assertIn("Work mode: Manual.", texts[0])
+        self.assertEqual(texts[1], "Work mode is now Plan.")
+        self.assertIn("Work mode: Plan.", texts[2])
+        self.assertIn("only be turned on in the desktop app", texts[3])
+        self.assertEqual(texts[4], "Use /mode plan or /mode manual.")
+        self.assertEqual(texts[5], "Work mode is now Manual.")
+        self.assertEqual(work_mode.last_mode(), "manual")  # mode dari kanal jauh tidak mengubah mode terakhir desktop
+
     async def test_commands(self):
         await self.gateway.handle_update(message(OWNER, "/start"))
         await self.gateway.handle_update(message(OWNER, "/status"))

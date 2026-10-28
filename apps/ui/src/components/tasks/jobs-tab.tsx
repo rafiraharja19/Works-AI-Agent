@@ -13,15 +13,22 @@ import {
   scheduleApi,
   scheduleFormFrom,
   type JobInput,
+  type JobMode,
   type NotifyEvent,
   type ScheduleForm,
   type ScheduleJob,
   type ScheduleKind,
 } from "@/lib/tasks-api";
 import { confirmAction } from "@/lib/confirm";
+import { JobPermissions } from "@/components/tasks/job-permissions";
 
 const KIND_LABEL: Record<ScheduleKind, string> = { once: "Once", interval: "Every N minutes", daily: "Every day", weekly: "Certain weekdays", cron: "Cron expression" };
 const EVENT_LABEL: Record<NotifyEvent, string> = { completed: "Finished", failed: "Failed", needs_approval: "Needs my approval", missed: "Missed (app was off)" };
+const MODE_LABEL: Record<JobMode, string> = {
+  manual: "Ask me when something needs approval",
+  plan: "Research and propose a plan (changes nothing)",
+  auto: "Run safe actions on its own",
+};
 const CHANNEL_LABEL: Record<string, string> = { history: "Notification list", desktop: "Desktop notification", telegram: "Telegram" };
 
 const STATUS: Record<ScheduleJob["status"], { label: string; tone: "good" | "warn" | "neutral" }> = {
@@ -120,6 +127,7 @@ function JobForm({ initial, onDone }: { initial?: ScheduleJob; onDone: () => voi
   const [instruction, setInstruction] = useState(initial?.instruction ?? "");
   const [schedule, setSchedule] = useState<ScheduleForm>(initial ? scheduleFormFrom(initial) : EMPTY_SCHEDULE);
   const [catchUp, setCatchUp] = useState<"skip" | "run_once">(initial?.catch_up ?? "run_once");
+  const [mode, setMode] = useState<JobMode>(initial?.mode ?? "manual");
   const [maxSeconds, setMaxSeconds] = useState(String(initial?.max_seconds ?? 600));
   const [maxSteps, setMaxSteps] = useState(String(initial?.max_steps ?? 4));
   const [notifyChannels, setNotifyChannels] = useState<string[]>(initial?.notify.channels ?? ["history"]);
@@ -145,6 +153,7 @@ function JobForm({ initial, onDone }: { initial?: ScheduleJob; onDone: () => voi
           max_seconds: seconds,
           max_steps: steps,
           notify: { channels: notifyChannels, on: notifyOn },
+          mode,
         };
         const ok = await run(() => (initial ? scheduleApi.update(initial.id, input) : scheduleApi.create(input)), editing ? "Scheduled task saved" : "Scheduled task created");
         if (ok) {
@@ -162,6 +171,15 @@ function JobForm({ initial, onDone }: { initial?: ScheduleJob; onDone: () => voi
       </Field>
       <SchedulePicker value={schedule} onChange={setSchedule} />
       <SchedulePreview form={schedule} />
+      <Field className="sm:col-span-2" label="How it works unattended" hint={mode === "plan" ? "Each run researches and saves a plan you can approve later. Nothing is changed." : mode === "auto" ? "Safe actions inside your allowed folders run without asking and can be rolled back. Anything else waits for you." : "Anything that changes something stops the run and waits for your approval."}>
+        <select className={inputClass} value={mode} onChange={(e) => setMode(e.target.value as JobMode)}>
+          {(Object.keys(MODE_LABEL) as JobMode[]).map((value) => (
+            <option key={value} value={value}>
+              {MODE_LABEL[value]}
+            </option>
+          ))}
+        </select>
+      </Field>
       <Field label="If the app was off at that time">
         <select className={inputClass} value={catchUp} onChange={(e) => setCatchUp(e.target.value as "skip" | "run_once")}>
           <option value="run_once">Run once when the app starts</option>
@@ -199,6 +217,13 @@ function JobForm({ initial, onDone }: { initial?: ScheduleJob; onDone: () => voi
           {editing ? "Save changes" : "Create task"}
         </Button>
       </div>
+      {initial ? (
+        <div className="sm:col-span-2">
+          <JobPermissions job={initial} />
+        </div>
+      ) : (
+        <p className="text-xs text-muted-foreground sm:col-span-2">After you create the task you can approve, in advance, which folders and actions it may use without asking.</p>
+      )}
     </form>
   );
 }

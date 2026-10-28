@@ -192,9 +192,17 @@ export function ChatAskUserQuestion({
           </IconButton>
         </div>
       </div>
-      <p id={questionId} className="shrink-0 whitespace-pre-line text-base font-semibold leading-snug text-foreground">
-        {headline(question)}
-      </p>
+      {question.header === "Plan" ? (
+        <div className="min-h-0 max-h-[45vh] shrink overflow-y-auto" data-testid="plan-card">
+          <p id={questionId} className="whitespace-pre-line text-sm leading-relaxed text-foreground">
+            {headline(question)}
+          </p>
+        </div>
+      ) : (
+        <p id={questionId} className="shrink-0 whitespace-pre-line text-base font-semibold leading-snug text-foreground">
+          {headline(question)}
+        </p>
+      )}
       <div className="min-h-0 flex-1 overflow-y-auto pr-1">
         {question.diff ? <ChatDiffView diff={question.diff} className="mb-3" /> : null}
         <QuestionOptions

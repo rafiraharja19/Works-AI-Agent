@@ -60,7 +60,7 @@ VOICE_MAX_CHARS = 1200  # jawaban lebih panjang tidak dibacakan (hemat kuota TTS
 VOICE_MIN_CHARS = 5
 FFMPEG_TIMEOUT_SECONDS = 20
 UNSUPPORTED_TEXT = "I can read text, voice notes, audio, photos and documents. Send one of those."
-HELP_TEXT = "Works is ready. Send a message to chat with the agent.\n/new - start a new conversation\n/stop - stop the running task\n/status - what is running\n/tasks - recent tasks"
+HELP_TEXT = "Works is ready. Send a message to chat with the agent.\n/new - start a new conversation\n/stop - stop the running task\n/status - what is running\n/tasks - recent tasks\n/mode - show or change the work mode (plan or manual)"
 
 
 class TelegramError(Exception):
@@ -388,8 +388,35 @@ class TelegramGateway:
             rows = await asyncio.to_thread(task_store.list_recent, 5)
             lines = [f"{row.get('status')}: {row.get('kind')} via {row.get('channel')}" for row in rows]
             await self._send(chat_id, "\n".join(lines) or "No tasks yet.")
+        elif command == "/mode":
+            await self._mode_command(chat_id, text)
         else:
             await self._send(chat_id, "Unknown command.\n" + HELP_TEXT)
+
+    async def _mode_command(self, chat_id: int, text: str) -> None:
+        """``/mode`` (Fase 18.6): lihat mode percakapan ini; ``/mode plan|manual`` menggantinya. Auto hanya dari desktop."""
+        import work_mode
+        from store import db
+
+        parts = text.split()
+        wanted = parts[1].lower() if len(parts) > 1 else None
+        conversation_id = await asyncio.to_thread(remote.get_chat_conversation, chat_id)
+        if wanted is None:
+            current = await asyncio.to_thread(work_mode.get, conversation_id)
+            await self._send(chat_id, f"Work mode: {current.capitalize()}. Use /mode plan or /mode manual to change it. Auto can only be turned on in the desktop app.")
+            return
+        if wanted == "auto":
+            await self._send(chat_id, "Auto can only be turned on in the desktop app.")
+            return
+        if wanted not in ("plan", "manual"):
+            await self._send(chat_id, "Use /mode plan or /mode manual.")
+            return
+        if not conversation_id:  # belum ada percakapan: buat sekarang supaya mode berlaku untuk pesan berikutnya
+            conversation_id = (await asyncio.to_thread(db.insert, "conversations", {}))["id"]
+            await asyncio.to_thread(remote.set_chat_conversation, chat_id, conversation_id)
+        await asyncio.to_thread(work_mode.set_mode, conversation_id, wanted, channel=CHANNEL_TELEGRAM)
+        await asyncio.to_thread(self._audit, "mode", "approved", f"mode {wanted}", conversation_id)
+        await self._send(chat_id, f"Work mode is now {wanted.capitalize()}.")
 
     # --- percakapan ------------------------------------------------------------------------------------------------
 
