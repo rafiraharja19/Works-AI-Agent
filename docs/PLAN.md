@@ -835,7 +835,7 @@ Computer use, wake word + talk mode, workspace/worktree, kanban multi-agent, pan
 | Rilis 1.5.0 | — | ☑ (2026-10-27; auto-update 1.4.2 → 1.5.0 dikonfirmasi pemilik; PR #62; tag `v1.5.0`) |
 | 16 | C1–C14 | ☐ |
 | 17 | ADR per item | ☐ |
-| 18 | 18.1 ☑ (PR #69) · 18.2 ☑ (PR #70) · 18.3 ☑ (PR #72) · 18.4 (PR #73) · 18.5 · 18.5b · 18.6 (kode dan tes selesai; PR menyusul) · 18.7 uji dan rilis 1.6.0 ☐ | ☐ (berjalan end to end atas perintah pemilik 2026-10-28; berhenti setelah 18.7) |
+| 18 | 18.1 ☑ (PR #69) · 18.2 ☑ (PR #70) · 18.3 ☑ (PR #72) · 18.4 ☑ (PR #73) · 18.5 ☑ (PR #74) · 18.5b ☑ · 18.6 ☑ · 18.7 uji live dan persiapan rilis 1.6.0 ☑ (installer dan unggah R2 menunggu izin pemilik) | ☑ kode, ☐ rilis 1.6.0 (BERHENTI: izin unggah R2 dan konfirmasi auto-update oleh pemilik) |
 
 
 
