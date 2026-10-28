@@ -52,9 +52,28 @@ def _looks_like_secret(value: str) -> bool:
     return len(value) >= 8 and bool(re.search(r"[\d_\-./+=!@#$%^&*]", value))
 
 
+_SECRET_REF_RE = re.compile(r"^[a-z][a-z0-9_]{0,63}$")
+
+
+def _is_secret_reference(name: str, sep: str, value: str) -> bool:
+    """``secret:<nama>`` adalah ACUAN ke rahasia tersimpan (argumen ``secrets`` pada run_shell, Key reference), bukan nilainya.
+
+    Hanya dikecualikan bila ``<nama>`` memang rahasia yang dikenal/tersimpan: tanpa itu model menerima ``secret:[REDACTED]`` dan tidak
+    bisa memakai rahasia. Nama yang tidak dikenal tetap disamarkan (bisa saja nilai yang tertempel)."""
+    if name.lower() != "secret" or sep != ":" or not _SECRET_REF_RE.match(value):
+        return False
+    try:
+        import secret_store
+        from store import db
+
+        return value in secret_store.KNOWN_SECRETS or db.scalar("SELECT count(*) FROM secrets WHERE name = ?", (value,)) > 0
+    except Exception:  # noqa: BLE001 - redaksi tidak boleh gagal; bila ragu, samarkan
+        return False
+
+
 def _field_sub(match: re.Match) -> str:
     name, sep, quote, value, _ = match.groups()
-    if not _looks_like_secret(value):
+    if not _looks_like_secret(value) or _is_secret_reference(name, sep, value):
         return match.group(0)
     return f"{name}{sep}{quote}{REDACTED}{quote}"
 

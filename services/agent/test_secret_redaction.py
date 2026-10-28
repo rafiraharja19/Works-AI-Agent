@@ -128,5 +128,26 @@ class PromptIntegrationTests(unittest.TestCase):
         self.assertEqual(rich.prompt_hash, "162c30d2195592c4204a4447973f4e464db05b52ee5c5d89cbb269e465daf468")
 
 
+class SecretReferenceTests(unittest.TestCase):
+    """T16-3: ``secret:<nama>`` adalah acuan ke rahasia tersimpan, bukan nilainya; model harus tetap melihatnya."""
+
+    def setUp(self):
+        from store import db
+
+        db.reset(":memory:")
+        self.addCleanup(db.close)
+        db.execute("INSERT INTO secrets (name, ciphertext, last4, created_at, updated_at) VALUES ('my_token', 'x', '', 'now', 'now')")
+
+    def test_reference_to_a_stored_secret_is_kept(self):
+        text = 'secrets=["secret:my_token"] dan secret:groq_api_key'
+        self.assertEqual(redact_secrets(text), text)
+
+    def test_unknown_names_and_pasted_values_are_still_redacted(self):
+        self.assertIn(REDACTED, redact_secrets("secret:tidak_dikenal_abc123"))
+        self.assertNotIn("abcd1234efgh5678", redact_secrets("secret:abcd1234efgh5678"))
+        self.assertNotIn("my_token_value", redact_secrets("secret: my_token_value"))
+        self.assertIn(REDACTED, redact_secrets("token: my_token"))
+
+
 if __name__ == "__main__":
     unittest.main()

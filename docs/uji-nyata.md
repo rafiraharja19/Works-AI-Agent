@@ -186,7 +186,7 @@ Katalog 148 kasus pada saat uji: **131 lulus**, 5 sebagian, 2 ditunda, 10 belum 
 | T16-7 | server MCP mati tetap `connected` | diperbaiki (PR #64) dan diverifikasi live |
 | T16-4 | memori manual tidak disamarkan | diperbaiki (PR #65) dan diverifikasi live |
 | T16-2 | blok `[[calc:dummy]]` pada jawaban tanpa hitungan | diperbaiki: instruksi calc melarang blok kosong (PR fix-temuan-t16); belum diuji ulang live |
-| T16-3 | perute mengirim permintaan yang menyebut rahasia/token ke rute tanpa tool | diselidiki: label rute GENERAL_KNOWLEDGE tidak membatasi tool (hanya default), penolakan berasal dari model; tidak ada perubahan kode |
+| T16-3 | permintaan yang menyebut `secret:<nama>` tidak bisa dijalankan | akar masalah ditemukan 2026-10-28 dan diperbaiki: redaksi input menyamarkan `secret:my_token` menjadi `secret:[REDACTED]` sebelum sampai ke model (pola `nama: nilai` salah menganggap acuan rahasia sebagai nilai), sehingga model tidak bisa memakai `secrets`. Acuan ke rahasia yang tersimpan/dikenal kini dikecualikan. Diagnosis awal (perute) keliru; label intent tidak membatasi tool. Terverifikasi live (kartu menampilkan `MY_TOKEN`, keluaran `[REDACTED]`) |
 | T16-5 | `POST /api/reminders/{id}/complete` tanpa body 422 | diperbaiki: body opsional, bawaan selesai |
 | T16-8 | jawaban diawali kata "thought" | belum direproduksi; adapter Gemini tidak meneruskan bagian pikiran; dipantau |
 | T16-9 | pesan galat Key reference tanpa aturan format | diperbaiki: pesan menyebut aturan huruf besar/kecil |
