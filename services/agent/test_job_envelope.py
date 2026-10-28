@@ -145,6 +145,7 @@ class RunTests(EnvelopeCase):
         self.assertNotIn("__approval__", made)
         moved = self.call("move_files", {"moves": [{"from": str(self.dl / "a.pdf"), "to": str(self.sorted / "PDF" / "a.pdf")}]})
         self.assertTrue(moved.get("ok"), moved)
+        self.assertEqual(moved.get("auto_source"), "envelope")
         self.assertTrue((self.sorted / "PDF" / "a.pdf").exists())
         self.assertEqual(self.call("write_file", {"path": str(self.sorted / "ringkasan.txt"), "content": "1 berkas"}).get("ok"), True)
         rows = self.envelope_rows()

@@ -10,6 +10,7 @@ const STAGE_LABEL_KEYS: Record<string, TranslationKey> = {
   generating: "bot.stageGenerating",
   saving: "bot.stageSaving",
   tool_web_search: "bot.stageToolWebSearch",
+  auto_run: "bot.stageAutoRun",
   retrying: "bot.stageRetrying",
   outlining: "bot.stageOutlining",
   expanding: "bot.stageExpanding",

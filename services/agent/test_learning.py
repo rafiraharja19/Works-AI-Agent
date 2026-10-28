@@ -211,6 +211,15 @@ class FinalizerTraceTests(unittest.TestCase):
         finalizer.accept_item(("__tool_result__", "lookup", {"ok": True}))
         self.assertEqual(finalizer.tool_trace, [("lookup", False), ("lookup", True)])
 
+    def test_auto_run_status_is_announced_once_per_answer(self):  # 18.8
+        finalizer = ResponseFinalizer(stage_log=[], protocol_version=2, telemetry=mock.Mock(), grounding_prefix=[], web_search_tool_names=set(), dedupe=lambda items, key: items)
+        first = finalizer.accept_item(("__tool_result__", "write_file", {"ok": True, "auto_source": "mode_auto"}))
+        second = finalizer.accept_item(("__tool_result__", "write_file", {"ok": True, "auto_source": "mode_auto"}))
+        plain = ResponseFinalizer(stage_log=[], protocol_version=2, telemetry=mock.Mock(), grounding_prefix=[], web_search_tool_names=set(), dedupe=lambda items, key: items)
+        self.assertEqual(first, [{"type": "status", "stage": "auto_run"}])
+        self.assertEqual(second, [])
+        self.assertEqual(plain.accept_item(("__tool_result__", "write_file", {"ok": True})), [])
+
 
 if __name__ == "__main__":
     unittest.main()

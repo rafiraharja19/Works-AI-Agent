@@ -60,6 +60,7 @@ class ResponseFinalizer:
         self.repair_tool_types: list[Any] = []
         self.collected_web_sources: list[dict[str, Any]] = []
         self.collected_images: list[dict[str, Any]] = []
+        self.auto_run_announced = False
         self.tool_trace: list[tuple[str, bool]] = []  # (nama tool, berhasil?) untuk pemicu belajar latar (15.4-b)
         self._diagram_active = False
         self._diagram_depth = 0
@@ -125,6 +126,9 @@ class ResponseFinalizer:
                 self.tool_trace.append((str(tool_name), not (isinstance(tool_response, dict) and "error" in tool_response)))
             if self.v2:
                 self.grounding_parts.append(json.dumps(tool_response, ensure_ascii=False, default=str)[:20000])
+            if isinstance(tool_response, dict) and tool_response.get("auto_source") and not self.auto_run_announced:
+                self.auto_run_announced = True  # 18.8: satu baris "dijalankan otomatis" per jawaban
+                return [{"type": "status", "stage": "auto_run"}]
             if tool_name == "web_search":
                 self.collected_web_sources.extend(trim_sources_for_ui((tool_response or {}).get("results") or []))
                 self.collected_images.extend((tool_response or {}).get("images") or [])

@@ -159,6 +159,7 @@ const en = {
   "bot.outline.done": "Section written",
   "bot.stageSaving": "Saving",
   "bot.stageToolWebSearch": "Searching the web",
+  "bot.stageAutoRun": "Ran automatically (Auto mode)",
   "bot.stageRetrying": "AI server is busy, retrying…",
   "bot.stageSlow": "The AI server is responding slowly, still working…",
   "bot.stageStarting": "Starting…",
