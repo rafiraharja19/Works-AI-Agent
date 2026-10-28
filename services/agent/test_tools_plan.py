@@ -101,11 +101,18 @@ class ResolveTests(PlanToolCase):
         self.assertEqual((result["decision"], result["mode"]), ("approved", "auto"))
         self.assertEqual(work_mode.get(self.conversation), "auto")
 
-    def test_run_in_auto_is_refused_from_a_remote_channel_and_stays_in_plan(self):
-        self.enter(channel="telegram")
+    def test_run_in_auto_is_refused_from_web_remote_and_stays_in_plan(self):
+        self.enter(channel="web-remote")
         result = tools_plan.resolve(self.approval, self.answer("Run in Auto"))
         self.assertEqual((result["decision"], result["mode"]), ("not_applied", "plan"))
         self.assertEqual(work_mode.get(self.conversation), "plan")
+
+    def test_run_in_auto_from_telegram_works_without_changing_the_desktop_default(self):  # Fase 18.9
+        work_mode.set_last_mode("manual")
+        self.enter(channel="telegram")
+        result = tools_plan.resolve(self.approval, self.answer("Run in Auto"))
+        self.assertEqual((result["decision"], result["mode"]), ("approved", "auto"))
+        self.assertEqual(work_mode.last_mode(), "manual")
 
     def test_run_in_manual_from_a_remote_channel_works_but_does_not_change_the_desktop_default(self):
         work_mode.set_last_mode("auto")

@@ -47,19 +47,25 @@ class WorkModeStoreTests(unittest.TestCase):
         created = get_or_create_conversation(None)
         self.assertEqual(work_mode.get(created["id"]), "auto")
 
-    def test_remote_channels_never_inherit_or_set_auto(self):
+    def test_remote_channels_never_inherit_auto_and_web_remote_cannot_set_it(self):
         work_mode.set_last_mode("auto")
         created = db.insert("conversations", {})["id"]
         for channel in ("telegram", "web-remote"):
             self.assertEqual(work_mode.inherit_for_new(created, channel), "manual")
-            with self.assertRaises(work_mode.WorkModeError):
-                work_mode.set_mode(created, "auto", channel=channel)
+        with self.assertRaises(work_mode.WorkModeError):
+            work_mode.set_mode(created, "auto", channel="web-remote")
         self.assertEqual(work_mode.get(created), "manual")
         token = run_context.set_current(run_context.RunContext(channel="telegram"))
         self.addCleanup(run_context._current.reset, token)
         from conversations import get_or_create_conversation
 
         self.assertEqual(work_mode.get(get_or_create_conversation(None)["id"]), "manual")
+
+    def test_telegram_can_set_auto_but_it_does_not_become_the_desktop_default(self):  # Fase 18.9
+        created = db.insert("conversations", {})["id"]
+        work_mode.set_mode(created, "auto", channel="telegram")
+        self.assertEqual(work_mode.get(created), "auto")
+        self.assertEqual(work_mode.last_mode(), "manual")
 
     def test_a_remote_channel_choosing_plan_does_not_change_the_last_desktop_mode(self):
         work_mode.set_last_mode("auto")

@@ -198,7 +198,52 @@ class ChatTests(GatewayCase):
         self.layer.gate.set()
         await first
 
-    async def test_mode_command_shows_changes_and_refuses_auto(self):  # Fase 18.6
+    async def test_mode_auto_needs_the_confirmation_button(self):  # Fase 18.9
+        import work_mode
+
+        await self.gateway.handle_update(message(OWNER, "/mode auto"))
+        conversation = store.get_chat_conversation(OWNER)
+        sent = self.client.sent()[-1]
+        self.assertIn("Turn on Auto mode", sent["text"])
+        self.assertEqual([button["callback_data"] for button in sent["reply_markup"]["inline_keyboard"][0]], ["m:y", "m:n"])
+        self.assertEqual(work_mode.get(conversation), "manual")  # belum berubah sebelum tombol ditekan
+        await self.gateway.handle_update(callback(OWNER, "m:y"))
+        self.assertEqual(work_mode.get(conversation), "auto")
+        self.assertEqual(self.client.texts()[-1], "Work mode is now Auto.")
+        self.assertEqual(work_mode.last_mode(), "manual")  # tidak menjadi mode terakhir desktop
+        entry = db.row("SELECT * FROM audit_log WHERE tool = 'telegram_mode' ORDER BY rowid DESC")
+        self.assertEqual((entry["channel"], entry["decision"]), ("telegram", "approved"))
+        await self.gateway.handle_update(message(OWNER, "/mode auto"))
+        self.assertEqual(self.client.texts()[-1], "Work mode is already Auto.")
+
+    async def test_mode_auto_cancel_stale_and_stranger_taps_change_nothing(self):  # Fase 18.9
+        import work_mode
+
+        await self.gateway.handle_update(message(OWNER, "/mode auto"))
+        conversation = store.get_chat_conversation(OWNER)
+        await self.gateway.handle_update(callback(STRANGER, "m:y"))  # pengirim di luar daftar putih: tidak dijawab
+        self.assertEqual(work_mode.get(conversation), "manual")
+        await self.gateway.handle_update(callback(OWNER, "m:n"))
+        self.assertEqual(work_mode.get(conversation), "manual")
+        self.assertEqual(self.client.texts()[-1], "Work mode unchanged.")
+        await self.gateway.handle_update(callback(OWNER, "m:y"))  # tombol lama setelah dibatalkan
+        self.assertEqual(work_mode.get(conversation), "manual")
+        self.assertIn("no longer open", self.client.texts()[-1])
+        await self.gateway.handle_update(message(OWNER, "/mode auto"))
+        await self.gateway.handle_update(message(OWNER, "/new"))  # percakapan berganti sebelum tombol ditekan
+        await self.gateway.handle_update(callback(OWNER, "m:y"))
+        self.assertEqual(work_mode.get(conversation), "manual")
+        self.assertIn("no longer open", self.client.texts()[-1])
+
+    async def test_a_reply_says_when_actions_ran_automatically(self):  # Fase 18.9
+        self.layer.frames = [frame(type="token", text="Selesai"), frame(type="status", stage="auto_run"), frame(type="done")]
+        await self.gateway.handle_update(message(OWNER, "rapikan"))
+        self.assertEqual(self.client.texts()[-1], "Selesai\n\nRan automatically (Auto mode).")
+        self.layer.frames = [frame(type="token", text="Biasa"), frame(type="done")]
+        await self.gateway.handle_update(message(OWNER, "halo"))
+        self.assertEqual(self.client.texts()[-1], "Biasa")
+
+    async def test_mode_command_shows_and_changes_plan_and_manual(self):  # Fase 18.6
         import work_mode
 
         await self.gateway.handle_update(message(OWNER, "/mode"))
@@ -215,8 +260,8 @@ class ChatTests(GatewayCase):
         self.assertIn("Work mode: Manual.", texts[0])
         self.assertEqual(texts[1], "Work mode is now Plan.")
         self.assertIn("Work mode: Plan.", texts[2])
-        self.assertIn("only be turned on in the desktop app", texts[3])
-        self.assertEqual(texts[4], "Use /mode plan or /mode manual.")
+        self.assertIn("Turn on Auto mode", texts[3])  # hanya meminta konfirmasi; mode tetap Plan sampai tombol ditekan
+        self.assertEqual(texts[4], "Use /mode plan, /mode manual or /mode auto.")
         self.assertEqual(texts[5], "Work mode is now Manual.")
         self.assertEqual(work_mode.last_mode(), "manual")  # mode dari kanal jauh tidak mengubah mode terakhir desktop
 

@@ -128,10 +128,18 @@ class AutoStillAsksTests(AutoCase):
             with self.subTest(tool=name):
                 self.assertEqual(auto_mode.allows(name, {"x": 1}, conversation_id=self.conversation), (False, "tool never runs automatically"))
 
-    def test_remote_channels_never_run_automatically(self):
-        for channel in ("telegram", "web-remote"):
+    def test_web_remote_and_webhook_never_run_automatically(self):
+        for channel in ("web-remote", "webhook"):
             with self.subTest(channel=channel):
                 self.assertFalse(auto_mode.allows("write_file", {"path": str(self.work / "r.txt")}, conversation_id=self.conversation, channel=channel)[0])
+
+    def test_telegram_runs_safe_actions_but_the_same_limits_apply(self):  # Fase 18.9
+        self.assertTrue(auto_mode.allows("write_file", {"path": str(self.work / "t.txt")}, conversation_id=self.conversation, channel="telegram")[0])
+        outside = self.root / "luar" / "t.txt"
+        self.assertFalse(auto_mode.allows("write_file", {"path": str(outside)}, conversation_id=self.conversation, channel="telegram")[0])
+        self.assertFalse(auto_mode.allows("run_shell", {"command": "curl https://example.com", "cwd": str(self.work)}, conversation_id=self.conversation, channel="telegram")[0])
+        for name in ("mcp_call", "send_message", "vault_fill", "schedule_manage"):
+            self.assertEqual(auto_mode.allows(name, {"x": 1}, conversation_id=self.conversation, channel="telegram"), (False, "tool never runs automatically"))
 
     def test_a_hook_that_wants_a_card_and_missing_rollback_storage_ask(self):
         self.assertFalse(auto_mode.allows("write_file", {"path": str(self.work / "h.txt")}, conversation_id=self.conversation, hooks_forced=True)[0])

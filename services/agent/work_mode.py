@@ -6,8 +6,9 @@ Fase 18.1 hanya fondasi: penyimpanan, pewarisan mode terakhir, dan API. Penegaka
 * ``plan``: hanya meneliti dan menyusun rencana (penegakan 18.2).
 * ``auto``: berjalan sendiri dalam batas yang jelas (penegakan 18.4).
 
-Keputusan pemilik: percakapan baru memakai MODE TERAKHIR yang dipilih. ``auto`` tidak pernah diwarisi atau dipasang untuk kanal jauh (Telegram, web-remote) dan
-tidak berlaku untuk incognito (tanpa baris percakapan): jatuh ke ``manual``.
+Keputusan pemilik: percakapan baru memakai MODE TERAKHIR yang dipilih. ``auto`` tidak pernah diwarisi oleh kanal jauh (Telegram, web-remote) dan
+tidak berlaku untuk incognito (tanpa baris percakapan): jatuh ke ``manual``. Keputusan pemilik 2026-10-29 (Fase 18.9): Telegram boleh MEMASANG Auto,
+tetapi hanya lewat ``/mode auto`` yang dikonfirmasi dengan tombol, per percakapan; web-remote dan webhook tetap tidak.
 """
 
 from __future__ import annotations
@@ -22,7 +23,7 @@ MODES = ("manual", "plan", "auto")
 DEFAULT_MODE = "manual"
 LAST_MODE_KEY = "last_work_mode"
 REMOTE_CHANNELS = frozenset({"telegram", "web-remote"})
-AUTO_CHANNELS = frozenset({"desktop", "scheduler"})  # hanya desktop dan job (dibuat pemilik) yang boleh memakai Auto; kanal lain (Telegram, remote, webhook) tidak
+AUTO_CHANNELS = frozenset({"desktop", "scheduler", "telegram"})  # desktop, job (dibuat pemilik), dan Telegram (18.9, lewat konfirmasi tombol); web-remote dan webhook tidak
 
 
 class WorkModeError(ValueError):
@@ -55,7 +56,7 @@ def set_last_mode(mode: str) -> None:
 
 
 def allowed_for_channel(mode: str, channel: str) -> bool:
-    """Auto hanya untuk desktop dan job terjadwal; kanal lain tidak."""
+    """Auto hanya untuk desktop, job terjadwal, dan Telegram; kanal lain tidak."""
     return not (mode == "auto" and channel not in AUTO_CHANNELS)
 
 
@@ -76,7 +77,7 @@ def set_mode(conversation_id: str, mode: str, *, channel: str = "desktop", remem
     if not valid(mode):
         raise WorkModeError("Unknown mode.")
     if not allowed_for_channel(mode, channel):
-        raise WorkModeError("Auto cannot be turned on from a remote channel. Use the desktop app.")
+        raise WorkModeError("Auto cannot be turned on from this channel. Use the desktop app or Telegram.")
     row = db.row("SELECT work_mode FROM conversations WHERE id = ?", (conversation_id,))
     if row is None:
         return None
