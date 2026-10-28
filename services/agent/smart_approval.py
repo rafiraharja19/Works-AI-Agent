@@ -38,11 +38,16 @@ _INSTRUCTIONS = (
 )
 
 
+# Model berpikir (Claude lewat OpenRouter, dll.) memakai anggaran keluaran untuk bernalar; 40 token menghasilkan teks kosong dan penilai
+# selalu dianggap "high" (T16-17). Jawabannya tetap hanya satu objek JSON kecil.
+JUDGE_MAX_OUTPUT_TOKENS = 1000
+
+
 def _generate(model: str, prompt: str) -> str:
     from gemini_client import generate_once  # impor malas: tes tidak butuh kunci API
     from providers.messages import message, text_part
 
-    return (generate_once(model=model, messages=[message("user", [text_part(prompt)])], temperature=0, max_output_tokens=40).text or "").strip()
+    return (generate_once(model=model, messages=[message("user", [text_part(prompt)])], temperature=0, max_output_tokens=JUDGE_MAX_OUTPUT_TOKENS).text or "").strip()
 
 
 def _light_model() -> Optional[str]:

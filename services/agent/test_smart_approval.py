@@ -122,5 +122,18 @@ class SmartApprovalTests(SmartCase):
         self.assertEqual(client.put("/api/approval-policy/settings", json={}).json()["timeout_minutes"], 10)
 
 
+class JudgeBudgetTests(unittest.TestCase):
+    def test_judge_gets_enough_output_budget_for_thinking_models(self):  # T16-17
+        seen = {}
+
+        def fake_generate_once(**kwargs):
+            seen.update(kwargs)
+            return mock.Mock(text='{"risk": "low"}')
+
+        with mock.patch("gemini_client.generate_once", side_effect=fake_generate_once):
+            self.assertEqual(smart_approval._generate("m", "prompt"), '{"risk": "low"}')
+        self.assertGreaterEqual(seen["max_output_tokens"], 400)
+
+
 if __name__ == "__main__":
     unittest.main()
