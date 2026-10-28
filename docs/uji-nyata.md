@@ -194,6 +194,7 @@ Katalog 148 kasus pada saat uji: **131 lulus**, 5 sebagian, 2 ditunda, 10 belum 
 | T16-11 | Groq gratis (TPM 7-8 ribu) tidak cukup untuk `agent_step` | didokumentasikan di ARCHITECTURE.md |
 | T16-12 | fallback peran tidak jalan pada 413/404 penyedia | diperbaiki: 413/404 memicu model cadangan |
 | T16-13 | simpanan peran dilaporkan kosong tanpa pesan sukses | belum direproduksi; ditunda sampai ada langkah pasti |
+| T16-15 | `cache_write_tokens` dari OpenRouter (`prompt_tokens_details.cache_write_tokens`) tidak dicatat, jadi tabel pemakaian selalu 0 untuk Claude via OpenRouter | diperbaiki: adapter openai_compat membaca field itu |
 
 ### E.9 Fase 16b (akses luar folder), backend uji kedua (port 8011, kode main setelah PR #66)
 Keluaran mentah: `hasil\c16b.txt`. Backend kedua memakai salinan database terpisah (`data16b`, sqlite backup) agar tidak bentrok dengan backend uji lain.

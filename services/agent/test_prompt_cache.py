@@ -114,6 +114,15 @@ class OtherAdapterTests(unittest.TestCase):
         self.assertEqual(seen["body"]["messages"][0], {"role": "system", "content": STABLE + REST})
         self.assertEqual((usage.prompt_token_count, usage.cached_content_token_count), (2000, 1536))
 
+    def test_openrouter_cache_write_tokens_are_reported(self):  # C13-04 (T16-15)
+        def handler(r):
+            return httpx.Response(200, json={"model": "m", "choices": [{"finish_reason": "stop", "message": {"content": "ok"}}],
+                                             "usage": {"prompt_tokens": 13540, "completion_tokens": 5, "prompt_tokens_details": {"cached_tokens": 0, "cache_write_tokens": 13531}}})
+
+        adapter = OpenAICompatAdapter("https://openrouter.ai/api/v1", lambda: "k", client=httpx.Client(transport=httpx.MockTransport(handler)))
+        usage = adapter.generate(request(model="anthropic/claude-haiku-5.5")).raw.usage_metadata
+        self.assertEqual((usage.cached_content_token_count, usage.cache_write_token_count), (0, 13531))
+
     def test_openrouter_anthropic_models_get_a_cache_breakpoint(self):  # C13-04
         seen = {}
 
