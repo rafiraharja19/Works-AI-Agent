@@ -285,6 +285,8 @@ async def _stream_chat_response(
                 prompt = dataclasses.replace(prompt, system_instruction=prompt.system_instruction + chr(10) * 2 + goal_block)
         if plan_active:
             prompt = dataclasses.replace(prompt, system_instruction=prompt.system_instruction + chr(10) * 2 + plan_mode.SYSTEM_NOTE)
+        if caps.environment_block:
+            prompt = dataclasses.replace(prompt, system_instruction=prompt.system_instruction + chr(10) * 2 + caps.environment_block)
         if caps.project_block:
             prompt = dataclasses.replace(prompt, system_instruction=prompt.system_instruction + chr(10) * 2 + caps.project_block)
         if caps.memory_block:
