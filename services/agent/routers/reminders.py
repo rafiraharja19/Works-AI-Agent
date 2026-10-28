@@ -46,7 +46,7 @@ def quick_create_reminder(
 import asyncio  # noqa: E402
 from typing import Literal, Optional  # noqa: E402
 
-from fastapi import Query  # noqa: E402
+from fastapi import Body, Query  # noqa: E402
 from pydantic import BaseModel, ConfigDict, Field  # noqa: E402
 
 from store import personal_reminders  # noqa: E402
@@ -125,7 +125,7 @@ async def patch_reminder(reminder_id: str, body: ReminderPatch) -> dict:
 
 
 @router.post("/api/reminders/{reminder_id}/complete")
-async def complete_reminder(reminder_id: str, body: ReminderComplete) -> dict:
+async def complete_reminder(reminder_id: str, body: ReminderComplete = Body(default_factory=ReminderComplete)) -> dict:
     row = await asyncio.to_thread(personal_reminders.set_completed, reminder_id, body.is_completed)
     if row is None:
         raise HTTPException(status_code=404, detail=_NOT_FOUND)

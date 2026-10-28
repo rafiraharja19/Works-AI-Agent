@@ -185,15 +185,15 @@ Katalog 148 kasus pada saat uji: **131 lulus**, 5 sebagian, 2 ditunda, 10 belum 
 | T16-1 | proxy keluar penilai usang | diperbaiki (PR #63) |
 | T16-7 | server MCP mati tetap `connected` | diperbaiki (PR #64) dan diverifikasi live |
 | T16-4 | memori manual tidak disamarkan | diperbaiki (PR #65) dan diverifikasi live |
-| T16-2 | blok `[[calc:dummy]]` pada jawaban tanpa hitungan | terbuka (ringan) |
-| T16-3 | perute mengirim permintaan yang menyebut rahasia/token ke rute tanpa tool | terbuka (sedang) |
-| T16-5 | `POST /api/reminders/{id}/complete` tanpa body 422 | terbuka (ringan) |
-| T16-8 | jawaban diawali kata "thought" | terbuka (ringan, belum jelas berulang) |
-| T16-9 | pesan galat Key reference tanpa aturan format | terbuka (ringan, UX) |
-| T16-10 | kegagalan penyedia hanya "Sorry, something went wrong" | terbuka (sedang, UX) |
-| T16-11 | Groq gratis (TPM 7-8 ribu) tidak cukup untuk `agent_step` | terbuka (sedang, dokumentasi/kompatibilitas) |
-| T16-12 | fallback peran tidak jalan pada 413/404 penyedia | terbuka (sedang) |
-| T16-13 | simpanan peran dilaporkan kosong tanpa pesan sukses | terbuka, belum direproduksi di UI |
+| T16-2 | blok `[[calc:dummy]]` pada jawaban tanpa hitungan | diperbaiki: instruksi calc melarang blok kosong (PR fix-temuan-t16); belum diuji ulang live |
+| T16-3 | perute mengirim permintaan yang menyebut rahasia/token ke rute tanpa tool | diselidiki: label rute GENERAL_KNOWLEDGE tidak membatasi tool (hanya default), penolakan berasal dari model; tidak ada perubahan kode |
+| T16-5 | `POST /api/reminders/{id}/complete` tanpa body 422 | diperbaiki: body opsional, bawaan selesai |
+| T16-8 | jawaban diawali kata "thought" | belum direproduksi; adapter Gemini tidak meneruskan bagian pikiran; dipantau |
+| T16-9 | pesan galat Key reference tanpa aturan format | diperbaiki: pesan menyebut aturan huruf besar/kecil |
+| T16-10 | kegagalan penyedia hanya "Sorry, something went wrong" | diperbaiki: pesan galat memuat alasan singkat yang aman |
+| T16-11 | Groq gratis (TPM 7-8 ribu) tidak cukup untuk `agent_step` | didokumentasikan di ARCHITECTURE.md |
+| T16-12 | fallback peran tidak jalan pada 413/404 penyedia | diperbaiki: 413/404 memicu model cadangan |
+| T16-13 | simpanan peran dilaporkan kosong tanpa pesan sukses | belum direproduksi; ditunda sampai ada langkah pasti |
 
 ### E.9 Fase 16b (akses luar folder), backend uji kedua (port 8011, kode main setelah PR #66)
 Keluaran mentah: `hasil\c16b.txt`. Backend kedua memakai salinan database terpisah (`data16b`, sqlite backup) agar tidak bentrok dengan backend uji lain.

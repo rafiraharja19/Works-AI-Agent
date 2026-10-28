@@ -59,6 +59,7 @@ from conversations import (
     unarchive_conversation,
 )
 from api_errors import detail_message
+from providers.errors import with_reason
 from tree_mode import enabled as tree_mode_enabled
 from fastapi import HTTPException, UploadFile
 from file_extraction import build_roster, prepare_file_turn, ready_attempts, wait_until_readable
@@ -853,7 +854,7 @@ async def _stream_chat_response(
                 yield _sse(event)
         yield _sse({
             "type": error_type,
-            "message": "Sorry, something went wrong while processing your message.",
+            "message": with_reason("Sorry, something went wrong while processing your message.", exc),
         })
 
     finally:

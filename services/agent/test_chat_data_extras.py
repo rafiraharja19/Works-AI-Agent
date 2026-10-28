@@ -151,6 +151,12 @@ class ReminderTests(ApiCase):
         self.assertIsNone(undone.get("completed_at"))
         self.assertEqual(self.client.post("/api/reminders/tidak-ada/complete", json={}).status_code, 404)
 
+    def test_complete_without_a_body_defaults_to_done(self):
+        rid = self.make().json()["reminder"]["id"]
+        res = self.client.post(f"/api/reminders/{rid}/complete")
+        self.assertEqual(res.status_code, 200)
+        self.assertTrue(res.json()["reminder"]["is_completed"])
+
     def test_delete_and_get(self):
         rid = self.make().json()["reminder"]["id"]
         self.assertEqual(self.client.get(f"/api/reminders/{rid}").json()["reminder"]["title"], "Bayar listrik")
