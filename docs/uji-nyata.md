@@ -201,6 +201,7 @@ Katalog 148 kasus pada saat uji: **131 lulus**, 5 sebagian, 2 ditunda, 10 belum 
 | T16-18 | `POST /api/conversations` membuat percakapan manual walau mode terakhir Plan/Auto (hanya yang dibuat lewat chat yang mewarisi) | diperbaiki: pewarisan juga di rute pembuatan |
 | T16-19 | database `works.db` rusak (malformed): backend gagal start dan pengguna melihat layar error tanpa jalan keluar | diperbaiki (PR #96): mode terkunci `db_corrupt`, `/api/recovery/restore`, dialog pemulihan di desktop; pemulihan manual dilakukan untuk pemilik |
 | T16-20 | model tidak tahu OS dan jalur folder pengguna, menebak `/home/user/Downloads` (C7-25 gagal di aplikasi terpasang) | diperbaiki: blok `environment_info` di prompt; terverifikasi live |
+| T16-21 | kartu persetujuan KEDUA dalam satu tugas (mis. `list_dir` lalu `move_files`) tidak bisa dijawab dari Telegram ("That question is no longer open") dan tidak dikenali pembaca pending-question publik: state jeda ulang di `resume_response` tidak membawa `tree_parent_id` dan `tree_expected_leaf_id` | diperbaiki: ikatan pohon dibawa ke state kartu berikutnya; terverifikasi live (id kartu publik = id kartu pending, 24 berkas pindah). Ditemukan pemilik pada Works 1.6.3 (C7-25) lewat Telegram |
 
 ### E.9 Fase 16b (akses luar folder), backend uji kedua (port 8011, kode main setelah PR #66)
 Keluaran mentah: `hasil\c16b.txt`. Backend kedua memakai salinan database terpisah (`data16b`, sqlite backup) agar tidak bentrok dengan backend uji lain.

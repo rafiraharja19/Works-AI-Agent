@@ -216,6 +216,30 @@ class OutlinePipelineTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(len(calls), 1)
             self.assertEqual(states[0]["response_outline"], next(frame for frame in frames if frame["type"] == "response_outline"))
 
+    async def test_repause_keeps_the_tree_binding_so_the_second_card_is_recoverable(self):  # T16-21
+        import sys
+
+        original = _pending
+
+        def with_tree():
+            pending = original()
+            pending["state"]["tree_parent_id"] = "user-1"
+            pending["state"]["tree_expected_leaf_id"] = "user-1"
+            return pending
+
+        def paused():
+            yield ("__paused__", "ask_user_question", {"questions": []}, {"model": _MODEL})
+
+        states = []
+        overrides = {
+            "save_pending_tool_call": lambda **kw: states.append(kw["state"]) or "pending-next",
+            "pending_question_matches_path": lambda *args, **kwargs: True,  # validasi pohon diuji di test_resume_guard; di sini hanya state yang disimpan
+            "get_active_path": lambda conversation_id: [],
+        }
+        with mock.patch.object(sys.modules[__name__], "_pending", with_tree), mock.patch("tree_mode.enabled", return_value=True):
+            await self._post(resume=True, stream=paused, overrides=overrides)
+        self.assertEqual((states[0]["tree_parent_id"], states[0]["tree_expected_leaf_id"]), ("user-1", "user-1"))
+
     async def test_error_after_metadata_never_repeats_or_adds_call(self):
         def fail():
             raise RuntimeError("offline failure")

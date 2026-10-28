@@ -190,6 +190,11 @@ async def _stream_ask_user_response(
 
                 if isinstance(item, tuple) and item[0] == "__paused__":
                     _, paused_tool_name, paused_args, new_resumable_state = item
+                    # Ikatan pohon percakapan harus ikut ke kartu berikutnya: tanpa ini kartu kedua dalam satu tugas (mis. list_dir lalu move_files)
+                    # tidak dikenali ``public_pending_question`` sehingga Telegram menjawab "no longer open" dan kartu tidak bisa dipulihkan (T16-21).
+                    for tree_key in ("tree_parent_id", "tree_expected_leaf_id"):
+                        if resumable_state.get(tree_key) is not None and tree_key not in new_resumable_state:
+                            new_resumable_state[tree_key] = resumable_state[tree_key]
                     if saved_gate:
                         new_resumable_state["quality_gate"] = saved_gate
                     if resumable_state.get("plan_summary"):
