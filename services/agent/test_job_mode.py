@@ -88,12 +88,12 @@ class RunModeTests(unittest.TestCase):
                 self.assertEqual(work_mode.apply_channel_policy(created, channel, mode), expected)
                 self.assertEqual(work_mode.get(created), expected)
 
-    def test_auto_is_only_possible_for_desktop_and_scheduled_jobs(self):
-        for channel in ("webhook", "telegram", "web-remote", "kanal-baru"):
+    def test_auto_is_only_possible_for_desktop_telegram_and_scheduled_jobs(self):
+        for channel in ("webhook", "web-remote", "kanal-baru"):
             with self.subTest(channel=channel):
                 self.assertFalse(work_mode.allowed_for_channel("auto", channel))
-        self.assertTrue(work_mode.allowed_for_channel("auto", "scheduler"))
-        self.assertTrue(work_mode.allowed_for_channel("auto", "desktop"))
+        for channel in ("scheduler", "desktop", "telegram"):
+            self.assertTrue(work_mode.allowed_for_channel("auto", channel))
         self.assertTrue(work_mode.allowed_for_channel("plan", "telegram"))
 
     def test_an_auto_job_runs_safe_actions_without_a_card_but_a_webhook_run_never_does(self):

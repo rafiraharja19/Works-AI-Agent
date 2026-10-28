@@ -64,7 +64,7 @@ Auto bukan "izinkan semua". Aturannya:
 
 * **Per percakapan**, disimpan di percakapan; percakapan baru **memakai mode terakhir yang dipilih** (keputusan 1). Aplikasi pertama kali dibuka = Manual. Auto yang diwarisi ke percakapan baru menampilkan lencana mode dan peringatan singkat di awal percakapan.
 * **Jadwal dan webhook**: tidak mengikuti mode percakapan; tiap job punya mode sendiri (bawaan Manual = berhenti di `needs_approval`, seperti sekarang). **Plan juga tersedia untuk job** (keputusan 4): job berjalan hanya membaca/meneliti lalu menyimpan rencananya di riwayat run dan mengirim notifikasi; tidak ada efek samping sampai Anda menyetujui dan menjalankannya. Auto pada job butuh persetujuan pemilik saat membuat atau mengubah job.
-* **Telegram dan web-remote**: bisa mengganti mode hanya dari desktop atau lewat perintah `/mode` yang memerlukan konfirmasi tombol; Auto dari kanal jauh dimatikan bawaan.
+* **Telegram dan web-remote**: bisa mengganti mode hanya dari desktop atau lewat perintah `/mode` yang memerlukan konfirmasi tombol; Auto dari Telegram (keputusan pemilik 2026-10-29, 18.9) hanya lewat `/mode auto` yang dikonfirmasi tombol, per percakapan, tidak diwarisi, dan tidak mengubah mode terakhir desktop; Auto dari web-remote dan webhook tetap dimatikan.
 * **Subagen**: mewarisi mode induk, tidak pernah lebih longgar (irisan izin yang sudah ada).
 * **Incognito**: Plan atau Manual saja.
 
@@ -88,7 +88,7 @@ Titik tunggal yang sudah ada: `tools_local.request_approval` memanggil `approval
 * Plan: tool tulis tidak ditawarkan; panggilan paksa ditolak `plan_mode_blocked`; baca tetap jalan; kartu Rencana menyetujui lalu mode berganti dan eksekusi mengikuti rencana; Revisi kembali ke Plan.
 * Auto: `echo hi` jalan tanpa kartu dan tercatat `mode_auto`; `rm -rf build`, jalur luar folder, `secrets`, MCP tulis, dan galat penilai tetap kartu; blocklist keras tetap menolak; setelah 25 aksi berturut-turut agent berhenti; checkpoint gagal = kartu.
 * Manual: perilaku lama utuh (regresi tes yang ada).
-* Subagen tidak lebih longgar dari induk; jadwal tidak mengikuti mode percakapan; Telegram tidak bisa menyalakan Auto.
+* Subagen tidak lebih longgar dari induk; jadwal tidak mengikuti mode percakapan; Telegram menyalakan Auto hanya lewat konfirmasi tombol (18.9); web-remote dan webhook tidak bisa.
 
 ## 7. Urutan kerja (Fase 18 di [PLAN.md](../PLAN.md) §7.4; satu PR per sub-fase 18.1 sampai 18.7)
 
@@ -104,7 +104,7 @@ Titik tunggal yang sudah ada: `tools_local.request_approval` memanggil `approval
 3. **Tanpa batas aksi otomatis berturut-turut** (anggaran langkah/token dan Stop tetap berlaku).
 4. **Mode Plan juga untuk jadwal** (job meneliti lalu menyimpan rencana; tidak ada efek samping sebelum Anda menyetujui).
 
-Catatan keamanan yang menyertai keputusan 1 dan 3: karena Auto bisa diwarisi dan tidak ada batas berturut-turut, lencana mode selalu terlihat di header percakapan, Auto tidak pernah diwarisi ke percakapan di kanal Telegram/remote, dan kasus uji C15 memeriksa bahwa aksi yang tidak boleh otomatis tetap bertanya sebanyak apa pun aksi sebelumnya.
+Catatan keamanan yang menyertai keputusan 1 dan 3: karena Auto bisa diwarisi dan tidak ada batas berturut-turut, lencana mode selalu terlihat di header percakapan, Auto tidak pernah diwarisi ke percakapan di kanal Telegram/remote (di Telegram hanya dipasang sengaja lewat `/mode auto` dengan tombol), dan kasus uji C15 memeriksa bahwa aksi yang tidak boleh otomatis tetap bertanya sebanyak apa pun aksi sebelumnya.
 
 ## 9. Jadwal dengan izin di depan ("amplop izin", permintaan pemilik 2026-10-27)
 

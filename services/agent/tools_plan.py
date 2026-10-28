@@ -4,7 +4,7 @@ Hanya ditawarkan di mode Plan, hanya untuk agent utama. Agent meneliti (tool bac
 terstruktur. Pengguna melihat kartu berisi tujuan, langkah bernomor, jalur dan perintah yang akan disentuh, risiko, dan cara membatalkan, lalu memilih:
 
 * **Run in Manual**: mode percakapan menjadi ``manual`` dan agent mengeksekusi langkah; tiap aksi berisiko tetap meminta kartu.
-* **Run in Auto**: mode menjadi ``auto`` (hanya desktop; penegakan Auto menyusul di 18.4, sampai itu berperilaku seperti Manual).
+* **Run in Auto**: mode menjadi ``auto`` (desktop dan Telegram; web-remote ditolak).
 * **Revise**: tetap di Plan; catatan pengguna (teks bebas) dikirim ke agent untuk merevisi rencana.
 * **Cancel** (atau jawaban lain): tidak ada yang dijalankan; tetap di Plan.
 
@@ -120,7 +120,7 @@ def question(plan: dict[str, Any]) -> dict[str, Any]:
                 "multiSelect": False,
                 "options": [
                     {"label": MANUAL_LABEL, "description": "Switch to Manual and run the steps; every risky action still asks you."},
-                    {"label": AUTO_LABEL, "description": "Switch to Auto and run the steps (desktop only); actions that must ask still ask."},
+                    {"label": AUTO_LABEL, "description": "Switch to Auto and run the steps; actions that must ask still ask."},
                     {"label": REVISE_LABEL, "description": "Stay in Plan. Type what to change as your answer."},
                     {"label": CANCEL_LABEL, "description": "Do nothing and stay in Plan."},
                 ],

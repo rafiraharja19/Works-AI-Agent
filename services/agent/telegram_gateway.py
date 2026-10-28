@@ -60,7 +60,12 @@ VOICE_MAX_CHARS = 1200  # jawaban lebih panjang tidak dibacakan (hemat kuota TTS
 VOICE_MIN_CHARS = 5
 FFMPEG_TIMEOUT_SECONDS = 20
 UNSUPPORTED_TEXT = "I can read text, voice notes, audio, photos and documents. Send one of those."
-HELP_TEXT = "Works is ready. Send a message to chat with the agent.\n/new - start a new conversation\n/stop - stop the running task\n/status - what is running\n/tasks - recent tasks\n/mode - show or change the work mode (plan or manual)"
+HELP_TEXT = "Works is ready. Send a message to chat with the agent.\n/new - start a new conversation\n/stop - stop the running task\n/status - what is running\n/tasks - recent tasks\n/mode - show or change the work mode (plan, manual or auto)"
+AUTO_WARNING = (
+    "Turn on Auto mode for this conversation?\n\nIn Auto, Works runs safe file and command actions without asking, inside your allowed folders, and keeps a copy so you can roll back. "
+    "It still asks before anything outside your allowed folders, anything that uses the network, secrets, or other apps. Send /mode manual or /stop to take control back."
+)
+AUTO_RAN_NOTE = "Ran automatically (Auto mode)."
 
 
 class TelegramError(Exception):
@@ -223,6 +228,7 @@ class TelegramGateway:
         self.active: dict[int, Any] = {}  # chat_id -> Run yang sedang berjalan
         self._starting: set[int] = set()  # chat yang sedang mengunduh lampiran / memulai tugas (menutup celah balapan sebelum `active` terisi)
         self._unknown_audited: dict[int, float] = {}
+        self._mode_prompts: dict[int, str] = {}  # chat_id -> id percakapan yang sedang menunggu tombol "Turn on Auto" (hanya di memori, hilang saat restart)
         self._tasks: set[asyncio.Task] = set()
         self.offset = 0
 
@@ -394,7 +400,7 @@ class TelegramGateway:
             await self._send(chat_id, "Unknown command.\n" + HELP_TEXT)
 
     async def _mode_command(self, chat_id: int, text: str) -> None:
-        """``/mode`` (Fase 18.6): lihat mode percakapan ini; ``/mode plan|manual`` menggantinya. Auto hanya dari desktop."""
+        """``/mode`` (Fase 18.6): lihat mode percakapan ini; ``/mode plan|manual`` menggantinya. ``/mode auto`` (18.9) hanya meminta konfirmasi tombol."""
         import work_mode
         from store import db
 
@@ -403,17 +409,23 @@ class TelegramGateway:
         conversation_id = await asyncio.to_thread(remote.get_chat_conversation, chat_id)
         if wanted is None:
             current = await asyncio.to_thread(work_mode.get, conversation_id)
-            await self._send(chat_id, f"Work mode: {current.capitalize()}. Use /mode plan or /mode manual to change it. Auto can only be turned on in the desktop app.")
+            await self._send(chat_id, f"Work mode: {current.capitalize()}. Use /mode plan, /mode manual or /mode auto to change it.")
             return
-        if wanted == "auto":
-            await self._send(chat_id, "Auto can only be turned on in the desktop app.")
-            return
-        if wanted not in ("plan", "manual"):
-            await self._send(chat_id, "Use /mode plan or /mode manual.")
+        if wanted not in ("plan", "manual", "auto"):
+            await self._send(chat_id, "Use /mode plan, /mode manual or /mode auto.")
             return
         if not conversation_id:  # belum ada percakapan: buat sekarang supaya mode berlaku untuk pesan berikutnya
             conversation_id = (await asyncio.to_thread(db.insert, "conversations", {}))["id"]
             await asyncio.to_thread(remote.set_chat_conversation, chat_id, conversation_id)
+        if wanted == "auto":
+            if await asyncio.to_thread(work_mode.get, conversation_id) == "auto":
+                await self._send(chat_id, "Work mode is already Auto.")
+                return
+            self._mode_prompts[chat_id] = conversation_id
+            markup = {"inline_keyboard": [[{"text": "Turn on Auto", "callback_data": "m:y"}, {"text": "Cancel", "callback_data": "m:n"}]]}
+            await self._send(chat_id, AUTO_WARNING, markup=markup)
+            return
+        self._mode_prompts.pop(chat_id, None)
         await asyncio.to_thread(work_mode.set_mode, conversation_id, wanted, channel=CHANNEL_TELEGRAM)
         await asyncio.to_thread(self._audit, "mode", "approved", f"mode {wanted}", conversation_id)
         await self._send(chat_id, f"Work mode is now {wanted.capitalize()}.")
@@ -454,6 +466,7 @@ class TelegramGateway:
         done: dict[str, Any] = {}
         documents: list[str] = []
         failure = ""
+        ran_auto = False
         try:
             buffer = ""
             async for chunk in self.layer.subscribe(run.id):
@@ -466,6 +479,8 @@ class TelegramGateway:
                         question = payload
                     elif kind == "task_status":
                         status = payload
+                    elif kind == "status" and payload.get("stage") == "auto_run":
+                        ran_auto = True  # 18.8/18.9: pemilik yang jauh dari desktop tetap tahu ada aksi yang jalan tanpa kartu
                     elif kind == "artifacts":
                         for item in payload.get("artifacts") or []:
                             if isinstance(item, dict) and item.get("type") == "action" and item.get("operations"):
@@ -482,12 +497,13 @@ class TelegramGateway:
             text = failure
         if not text.strip() and documents:  # jawaban hanya berupa artefak: Telegram tidak menampilkannya, kirim isinya sebagai teks
             text = "\n\n".join(documents)
+        note = f"\n\n{AUTO_RAN_NOTE}" if ran_auto else ""
         if question is not None:
-            await self._send_question(chat_id, question, preface=text)
+            await self._send_question(chat_id, question, preface=text.rstrip() + note if text.strip() else "")
         elif status is not None and status.get("status") in ("cancelled", "interrupted", "budget_exceeded", "failed"):
-            await self._send(chat_id, str(status.get("message") or "The task did not finish."))
+            await self._send(chat_id, str(status.get("message") or "The task did not finish.") + note)
         else:
-            for part in split_text(text):
+            for part in split_text(text.rstrip() + note if text.strip() else text):
                 await self._send(chat_id, part)
             await self._voice_reply(chat_id, text, from_voice)
         if actions is not None and question is None:
@@ -670,6 +686,9 @@ class TelegramGateway:
         if chat_id != sender:
             return
         await self.client.call("answerCallbackQuery", callback_query_id=callback.get("id"))
+        if data.startswith("m:"):
+            await self._handle_mode_callback(chat_id, message, data)
+            return
         if data.startswith("x:"):
             if chat_id not in self.active:
                 await self._handle_action_callback(chat_id, message, data)
@@ -693,6 +712,26 @@ class TelegramGateway:
         await asyncio.to_thread(self._audit, "approval", "approved", f"jawaban lewat tombol: {chosen[:80]}", conversation_id)
         run = await self.layer.answer_approval(Principal(CHANNEL_TELEGRAM, str(chat_id)), pending_id, [{"question": questions[0].get("question", ""), "selected": [chosen]}], protocol="1")
         await self._follow(chat_id, run)
+
+    async def _handle_mode_callback(self, chat_id: int, message: dict[str, Any], data: str) -> None:
+        """Tombol konfirmasi ``/mode auto`` (18.9). Berlaku hanya bila percakapan chat ini masih yang diminta dan tidak ada tugas berjalan."""
+        import work_mode
+
+        await self._edit_buttons_away(chat_id, message.get("message_id"), data)
+        prompted = self._mode_prompts.pop(chat_id, None)
+        if data == "m:n":
+            await self._send(chat_id, "Work mode unchanged.")
+            return
+        conversation_id = await asyncio.to_thread(remote.get_chat_conversation, chat_id)
+        if data != "m:y" or not prompted or prompted != conversation_id:
+            await self._send(chat_id, "That request is no longer open. Send /mode auto again.")
+            return
+        if chat_id in self.active:
+            await self._send(chat_id, "A task is running. Send /stop first, then /mode auto again.")
+            return
+        await asyncio.to_thread(work_mode.set_mode, conversation_id, "auto", channel=CHANNEL_TELEGRAM)
+        await asyncio.to_thread(self._audit, "mode", "approved", "mode auto (tombol konfirmasi)", conversation_id)
+        await self._send(chat_id, "Work mode is now Auto.")
 
     async def _edit_buttons_away(self, chat_id: int, message_id: Any, chosen: str) -> None:
         if message_id is None:
