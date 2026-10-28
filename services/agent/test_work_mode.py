@@ -94,6 +94,14 @@ class WorkModeApiTests(unittest.TestCase):
         self.assertEqual(self.client.put("/api/work-mode/settings", json={"mode": "auto"}).json(), {"last_mode": "auto"})
         self.assertEqual(self.client.get("/api/work-mode/settings").json()["last_mode"], "auto")
 
+    def test_new_conversation_created_by_the_api_inherits_the_last_mode(self):  # C15-08
+        self.client.put("/api/work-mode/settings", json={"mode": "plan"})
+        created = self.client.post("/api/conversations").json()["conversation"]
+        self.assertEqual(self.client.get(f"/api/conversations/{created['id']}/mode").json()["mode"], "plan")
+        self.client.put("/api/work-mode/settings", json={"mode": "manual"})
+        created = self.client.post("/api/conversations").json()["conversation"]
+        self.assertEqual(self.client.get(f"/api/conversations/{created['id']}/mode").json()["mode"], "manual")
+
     def test_mode_routes_are_not_reachable_from_remote_devices(self):
         for method, path in (("GET", "/api/conversations/abc/mode"), ("PUT", "/api/conversations/abc/mode"), ("GET", "/api/work-mode/settings"), ("PUT", "/api/work-mode/settings")):
             with self.subTest(path=path, method=method):
