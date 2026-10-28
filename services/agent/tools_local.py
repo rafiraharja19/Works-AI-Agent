@@ -689,7 +689,7 @@ def request_approval(tool: str, args: dict, summary: str, preview: str, diff: Op
         passed, why = auto_mode.allows(tool, args, summary, conversation_id=context.conversation_id, channel=context.channel, hooks_forced=tool_hooks.forced())
         if passed:
             audit_event(tool, "approved", summary, {"source": "mode_auto", "via": why}, actor="system")
-            return _execute_approved(tool, args)
+            return _mark_auto(_execute_approved(tool, args), "mode_auto")
     import job_envelope
 
     envelope = getattr(context, "envelope", None)
@@ -697,7 +697,7 @@ def request_approval(tool: str, args: dict, summary: str, preview: str, diff: Op
         passed, why = job_envelope.allows(tool, args, envelope, hooks_forced=tool_hooks.forced())
         if passed:
             audit_event(tool, "approved", summary, {"source": "envelope", "via": why, "job": envelope.job_id}, actor="system")
-            return _execute_approved(tool, args)
+            return _mark_auto(_execute_approved(tool, args), "envelope")
     audit_event(tool, "asked", summary, _audit_args(args))
     approval = {"tool": tool, "args": args, "tier": TIERS[tool], "summary": summary, "preview": preview, "asked_at": time.time()}
     approval["question"] = approval_question({**approval, "diff": diff} if diff else approval)
@@ -751,6 +751,13 @@ def is_approved(answers: Any) -> bool:
 def _approval_expired(approval: dict[str, Any]) -> bool:
     asked_at = approval.get("asked_at")
     return isinstance(asked_at, (int, float)) and not isinstance(asked_at, bool) and time.time() - asked_at > approval_policy.timeout_seconds()
+
+
+def _mark_auto(result: dict[str, Any], source: str) -> dict[str, Any]:
+    """Tandai hasil aksi yang jalan tanpa kartu karena mode Auto atau amplop izin, supaya chat bisa menampilkan baris ringkas (18.8)."""
+    if isinstance(result, dict) and "error" not in result:
+        return {**result, "auto_source": source}
+    return result
 
 
 def _execute_approved(tool: str, args: dict[str, Any]) -> dict[str, Any]:

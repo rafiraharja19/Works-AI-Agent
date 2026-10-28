@@ -226,6 +226,8 @@ async def _stream_ask_user_response(
                     yield _sse(event)
                 if isinstance(item, tuple) and item[0] == "__tool_call__" and item[1] in WEB_SEARCH_TOOL_NAMES:
                     stages.append("tool_web_search")
+                if isinstance(item, tuple) and item[0] == "__tool_result__" and isinstance(item[2], dict) and item[2].get("auto_source") and "auto_run" not in stages:
+                    stages.append("auto_run")
                 if finalizer.halted:
                     telemetry.mark_application_stop()
                     break

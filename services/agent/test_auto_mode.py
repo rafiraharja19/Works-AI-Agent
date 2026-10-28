@@ -57,6 +57,7 @@ class AutoRunsTests(AutoCase):
         self.assertEqual(target.read_text(encoding="utf-8"), "isi")
         row = self.auto_rows()[0]
         self.assertEqual((row["decision"], row["actor"]), ("approved", "system"))
+        self.assertEqual(result.get("auto_source"), "mode_auto")  # 18.8: hasil ditandai supaya chat menampilkan baris "Ran automatically"
 
     def test_edit_and_move_files_run_automatically_when_low_risk(self):
         (self.work / "b.txt").write_text("satu dua", encoding="utf-8")

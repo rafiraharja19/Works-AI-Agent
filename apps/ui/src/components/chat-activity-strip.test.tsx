@@ -12,6 +12,11 @@ describe("ChatActivityStrip", () => {
     expect((await screen.findAllByText("Composing answer")).length).toBeGreaterThan(0);
   });
 
+  it("names the Auto-mode stage when an action ran without a card", async () => {
+    renderWithApp(<ChatActivityStrip stages={["generating", "auto_run"]} streaming startedAt={Date.now() - 2000} onCancel={() => {}} />);
+    expect((await screen.findAllByText("Ran automatically (Auto mode)")).length).toBeGreaterThan(0);
+  });
+
   it("explains a slow AI server after 15 seconds without finishing", async () => {
     renderWithApp(<ChatActivityStrip stages={["generating"]} streaming startedAt={Date.now() - 20000} onCancel={() => {}} />);
     expect((await screen.findAllByText(/responding slowly/)).length).toBeGreaterThan(0);
