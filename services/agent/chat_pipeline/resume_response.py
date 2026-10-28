@@ -172,6 +172,8 @@ async def _stream_ask_user_response(
             file_info=saved_gate.get("file_info"),
         ))) as agentic_items:
             async for item in agentic_items:
+                if isinstance(item, tuple) and item[0] == "__action_done__":
+                    continue  # penanda untuk gerbang kualitas, bukan untuk klien
                 if isinstance(item, tuple) and item[0] == "__retry_wait__":
                     retry_pending = True
                     yield _sse({"type": "status", "stage": "retrying", "attempt": item[2]})

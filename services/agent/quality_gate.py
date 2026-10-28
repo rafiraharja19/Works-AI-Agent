@@ -224,6 +224,7 @@ class ToolEvidence:
     web_extracts: dict[str, str] = field(default_factory=dict)
     web_assessment: Optional[dict[str, Any]] = None
     staged_operations: bool = False
+    action_tools: int = 0  # jumlah tool aksi (shell, berkas, brankas, kode) yang dijalankan di pass ini
 
 
 def web_required(task_class: str, risk: str, currentness: str) -> bool:
@@ -304,8 +305,15 @@ def _citation_check(
     return checks
 
 
-def _uncertainty_check(answer: str, risk: str) -> list[CheckResult]:
+# Giliran yang MENJALANKAN tugas pengguna (mengisi login, menjalankan perintah dengan rahasia, menulis berkas) melaporkan hasil tool, bukan klaim
+# faktual berisiko; kata "password/token/secret" pada pesan tidak boleh membuat jawabannya diblokir karena kurang peringatan risiko (T16-16).
+ACTION_TOOLS = frozenset({"run_shell", "write_file", "edit", "apply_patch", "move_files", "vault_fill", "execute_code", "process_manage", "run_skill_script"})
+
+
+def _uncertainty_check(answer: str, risk: str, evidence: Optional["ToolEvidence"] = None) -> list[CheckResult]:
     if risk != "high":
+        return []
+    if evidence is not None and evidence.action_tools:
         return []
     ok = bool(_UNCERTAINTY_RE.search(answer))
     return [CheckResult("uncertainty", SEVERITY_HARD, ok, "" if ok else "tanpa anjuran verifikasi/peringatan risiko")]
@@ -567,7 +575,7 @@ def run_checks(
     checks += _quote_freshness_check(answer, evidence, plan)
     checks += _quote_no_future_date_check(answer, plan)
     checks += _release_date_check(answer, evidence, plan)
-    checks += _uncertainty_check(answer, risk)
+    checks += _uncertainty_check(answer, risk, evidence)
     checks += _file_checks(answer, calculation, file_info)
     if safe_mode and not _LINK_OR_MARKER_RE.search(answer) and not _DOSE_OR_QUANTITY_RE.search(answer):
         # Jawaban prinsip-saja (tanpa sitasi, dosis, angka/tanggal): tidak ada klaim bersumber, jadi kebijakan sumber tak relevan.
@@ -919,6 +927,8 @@ def _chunks(text: str, size: int = CHUNK_CHARS) -> Iterator[str]:
 def _absorb(item: Any, evidence: ToolEvidence) -> None:
     if isinstance(item, tuple) and item and item[0] == "__tool_result__":
         name, response = item[1], item[2]
+        if name in ACTION_TOOLS:
+            evidence.action_tools += 1
         if name == "calculate" and isinstance(response, dict):
             evidence.calculator.append(response)
         elif name == "web_search" and isinstance(response, dict):
@@ -932,6 +942,9 @@ def _absorb(item: Any, evidence: ToolEvidence) -> None:
                 evidence.web_extracts[str(extract["url"])] = str(extract["content"])
             if isinstance(response.get("source_assessment"), dict):
                 evidence.web_assessment = response["source_assessment"]
+    elif isinstance(item, tuple) and item and item[0] == "__action_done__":
+        if item[1] in ACTION_TOOLS:
+            evidence.action_tools += 1
     elif isinstance(item, tuple) and item and item[0] == "__staged__":
         evidence.staged_operations = bool(item[1])
 
@@ -1000,6 +1013,8 @@ def gated_agentic_stream(
                     arts.append(item)
                     continue
                 _absorb(item, evidence)
+                if item[0] == "__action_done__":
+                    continue
                 if item[0] == "__staged__":
                     staged_item = item
                     continue

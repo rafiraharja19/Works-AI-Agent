@@ -139,6 +139,36 @@ class CheckTests(unittest.TestCase):
         )
         self.assertNotIn("uncertainty", [c.code for c in hard_failures(checks)])
 
+    def test_turn_that_ran_an_action_tool_is_not_blocked_for_missing_risk_warning(self):  # T16-16
+        qg = __import__("quality_gate")
+        answer = "Kolom password sudah diisi dan halaman menampilkan dashboard."
+        checks, _ = self.run_checks(answer, task_class="high_risk", risk="high", calculation=False)
+        self.assertIn("uncertainty", [c.code for c in hard_failures(checks)])
+        evidence = qg.ToolEvidence()
+        qg._absorb(("__tool_result__", "vault_fill", {"ok": True}), evidence)
+        self.assertEqual(evidence.action_tools, 1)
+        checks, _ = qg.run_checks(self.GATE, answer, task_class="high_risk", risk="high", calculation=False, evidence=evidence)
+        self.assertNotIn("uncertainty", [c.code for c in hard_failures(checks)])
+        search = qg.ToolEvidence()
+        qg._absorb(("__tool_result__", "web_search", {"results": []}), search)
+        self.assertEqual(search.action_tools, 0)
+
+    def test_gated_stream_consumes_the_action_marker_and_does_not_block(self):  # T16-16 (jalur resume: tool disetujui dijalankan di dalam resume)
+        text = "Kolom password sudah diisi dan halaman menampilkan dashboard."
+
+        def start(marker):
+            def gen():
+                if marker:
+                    yield ("__action_done__", "vault_fill")
+                yield text
+            return gen
+
+        for marker, blocked in ((False, True), (True, False)):
+            items = list(qg.gated_agentic_stream(start(marker), None, GateDecision(qg.GATE_BUFFERED), task_class="high_risk", risk="high", calculation=False))
+            self.assertFalse(any(isinstance(i, tuple) and i and i[0] == "__action_done__" for i in items))
+            final = "".join(i for i in items if isinstance(i, str))
+            self.assertEqual("belum dapat memberikan jawaban pasti" in final, blocked, final[:120])
+
     def test_contradiction_is_soft(self):
         checks, _ = self.run_checks("Total: Rp 100\nTotal: Rp 120", calculation=False)
         soft = [c for c in checks if c.code == "contradiction" and not c.ok]
