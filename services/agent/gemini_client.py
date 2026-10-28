@@ -1165,6 +1165,7 @@ def resume_agentic_stream(
         import tools_local
 
         parts = list(approval["results"])
+        action_done = False
         if approval.get("tool") == "propose_plan":  # kartu Rencana (18.3): empat pilihan, bukan Setujui/Tolak
             import tools_plan
 
@@ -1172,6 +1173,7 @@ def resume_agentic_stream(
         else:
             choice = tools_local.approval_choice((function_response or {}).get("answers"))
             approved_result = tools_local.run_approval(approval, choice != "deny", remember_for_session=choice == "session")
+            action_done = choice != "deny"
         images = list(approval.get("image_parts") or [])
         if isinstance(approved_result, dict):
             images.extend(approved_result.pop("__images__", None) or [])
@@ -1179,6 +1181,8 @@ def resume_agentic_stream(
         tool_compression.measure(approval["tool"], approved_result, resumable_state.get("model"))
         messages.append(message("user", parts + images))
         prune_tool_results(messages)
+        if action_done:
+            yield ("__action_done__", approval["tool"])  # untuk gerbang kualitas: tool aksi benar-benar dijalankan (T16-16)
     else:
         messages.append(
             message("user", [tool_result_part(resumable_state["tool_name"], function_response)])

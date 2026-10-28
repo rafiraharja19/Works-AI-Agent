@@ -942,6 +942,9 @@ def _absorb(item: Any, evidence: ToolEvidence) -> None:
                 evidence.web_extracts[str(extract["url"])] = str(extract["content"])
             if isinstance(response.get("source_assessment"), dict):
                 evidence.web_assessment = response["source_assessment"]
+    elif isinstance(item, tuple) and item and item[0] == "__action_done__":
+        if item[1] in ACTION_TOOLS:
+            evidence.action_tools += 1
     elif isinstance(item, tuple) and item and item[0] == "__staged__":
         evidence.staged_operations = bool(item[1])
 
@@ -1010,6 +1013,8 @@ def gated_agentic_stream(
                     arts.append(item)
                     continue
                 _absorb(item, evidence)
+                if item[0] == "__action_done__":
+                    continue
                 if item[0] == "__staged__":
                     staged_item = item
                     continue
