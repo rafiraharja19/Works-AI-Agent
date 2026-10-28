@@ -129,11 +129,15 @@ def _open(path: str) -> sqlite3.Connection:
         Path(path).parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(path, check_same_thread=False, isolation_level=None)  # autocommit; transaksi eksplisit
     conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA foreign_keys = ON")
-    conn.execute("PRAGMA busy_timeout = 5000")
-    if path != MEMORY:
-        conn.execute("PRAGMA journal_mode = WAL")
-        conn.execute("PRAGMA synchronous = NORMAL")
+    try:
+        conn.execute("PRAGMA foreign_keys = ON")
+        conn.execute("PRAGMA busy_timeout = 5000")
+        if path != MEMORY:
+            conn.execute("PRAGMA journal_mode = WAL")  # berkas rusak gagal di sini ("malformed"): pegangan harus ditutup agar berkas bisa dipindah
+            conn.execute("PRAGMA synchronous = NORMAL")
+    except BaseException:
+        conn.close()
+        raise
     _load_vec(conn)
     try:
         if path != MEMORY and has_pending(conn):

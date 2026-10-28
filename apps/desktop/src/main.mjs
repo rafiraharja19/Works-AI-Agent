@@ -8,7 +8,7 @@ import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { appMenuTemplate } from "./app-menu.mjs";
-import { BackendProcess, findFreePort, generateToken, resolveAgentDir, resolvePython } from "./backend.mjs";
+import { BackendProcess, BlockedError, findFreePort, generateToken, resolveAgentDir, resolvePython } from "./backend.mjs";
 import { contextMenuTemplate, SPELLCHECK_LANGUAGES } from "./context-menu.mjs";
 import { buildCsp } from "./csp.mjs";
 import { needsKeepAwake } from "./keep-awake.mjs";
@@ -250,6 +250,49 @@ async function onBackendCrashed(info) {
       await restartBackend();
     } else quitApp();
     return;
+  }
+}
+
+/** Database rusak (backend hidup dalam mode terkunci `db_corrupt`): tawarkan pemulihan dari backup. true = pulih dan backend sudah menyala lagi. */
+async function offerRecovery(error) {
+  if (!(error instanceof BlockedError) || error.code !== "db_corrupt") return false;
+  const folder = join(app.getPath("userData"), "..", "backups");
+  for (;;) {
+    const buttons = error.backups.length ? ["Restore latest backup", "Show backups folder", "Quit"] : ["Show backups folder", "Quit"];
+    const response = await ask(
+      {
+        type: "error",
+        title: "Works",
+        message: "Works cannot read its database.",
+        detail: error.backups.length
+          ? `The database file is damaged. Nothing was deleted. You can restore the latest healthy backup (${error.backups[0]}); the damaged files are kept next to it as works.db.korup-<date>. Changes made after that backup are not included.`
+          : "The database file is damaged and no healthy backup was found. Nothing was deleted.",
+        buttons,
+        defaultId: 0,
+        cancelId: buttons.length - 1,
+      },
+      "WORKS_TEST_RECOVERY_RESPONSE",
+    );
+    const choice = buttons[response] ?? "Quit";
+    if (choice === "Show backups folder") {
+      void shell.openPath(folder);
+      continue;
+    }
+    if (choice !== "Restore latest backup") {
+      quitApp();
+      return false;
+    }
+    try {
+      const result = await fetch(`${state.backend.origin}/api/recovery/restore`, { method: "POST", headers: { Authorization: `Bearer ${state.connection.token}` }, signal: AbortSignal.timeout(60_000) });
+      if (!result.ok) throw new Error(`restore failed (${result.status})`);
+      logLine(`database restored from backup: ${JSON.stringify(await result.json())}`);
+      await state.backend?.stop();
+      await startBackend();
+      return true;
+    } catch (restoreError) {
+      logLine(`database recovery failed: ${restoreError?.message ?? restoreError}`);
+      await ask({ type: "error", title: "Works", message: "The backup could not be restored.", detail: String(restoreError?.message ?? restoreError), buttons: ["OK"] }, "WORKS_TEST_RECOVERY_FAILED_RESPONSE");
+    }
   }
 }
 
@@ -603,7 +646,7 @@ if (!app.requestSingleInstanceLock()) {
     } catch (error) {
       window.loadURL(SPLASH("Works could not start", String(error?.message ?? error)));
       window.show();
-      return;
+      if (!(await offerRecovery(error))) return;
     }
     registerAppProtocol();
     startNotifier();

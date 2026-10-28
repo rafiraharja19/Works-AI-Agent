@@ -236,6 +236,12 @@ test("waitHealthy: backend yang terkunci (database lebih baru) gagal cepat denga
   await backend.waitHealthy(5000, healthy);
 });
 
+test("waitHealthy: database rusak (db_corrupt) gagal cepat dan membawa daftar backup untuk dialog pemulihan", async () => {
+  const backend = new BackendProcess({ python: "x", agentDir: "x", port: 1, token: "t", env: {}, logPath: join(tmpdir(), "x.log") });
+  const corrupt = async () => ({ ok: true, json: async () => ({ status: "blocked", code: "db_corrupt", backups: ["works-20261028-015135-pre-migrate-v51.db"] }) });
+  await assert.rejects(backend.waitHealthy(5000, corrupt), (error) => error instanceof BlockedError && error.code === "db_corrupt" && /damaged/.test(error.message) && error.backups[0].startsWith("works-2026"));
+});
+
 test("RotatingLog: lewat batas ukuran saat berjalan memindahkan ke .1 dan terus menulis tanpa kehilangan baris baru", async () => {
   const dir = mkdtempSync(join(tmpdir(), "works-log-"));
   const path = join(dir, "backend.log");

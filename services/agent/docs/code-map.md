@@ -50,6 +50,7 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 | `routers/browser.py` | `GET/PUT /api/browser` (15.7-a): sakelar browser Works, daftar situs, status; audit perubahan. |
 | `routers/mcp_serve.py` | `GET/PUT /api/mcp-serve`, `POST/DELETE /api/mcp-serve/token` (15.8-a): sakelar, token khusus (tampil sekali), status; audit tanpa token. |
 | `routers/execute_code.py` | `GET/PUT /api/execute-code` (15.8-c): sakelar mati-bawaan dan status Docker. |
+| `routers/recovery.py` | `/api/recovery` dan `/api/recovery/restore` (T16-19): status dan pemulihan database rusak; hidup juga di mode terkunci `db_corrupt`. |
 | `routers/skill_sources.py` | `/api/skill-sources` (15.8-d): daftar, tambah, hapus, dan pindai sumber skill tepercaya; hanya token sesi, tidak di akses jarak jauh, tanpa tool agent. |
 | `routers/agent_import.py` | `/api/agent-import` (15.8-e): daftar, pindai, setujui, tolak, hapus item impor; hanya token sesi, tanpa tool agent dan tanpa akses jarak jauh. |
 | `routers/plugin_commands.py` | `GET /api/plugin-commands`, `POST /api/plugin-commands/expand` (15.8-f): daftar dan perluasan slash command plugin; hanya token sesi. |
@@ -156,6 +157,7 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 | `secret_patterns.py` | Pola rahasia + nama rahasia Works (15.13-b): detektor `find_secrets` (impor skill, gerbang supervisor) dan larangan memetakan rahasia aplikasi ke env server MCP/plugin; modul netral karena `supervisor/` tak boleh diimpor dari luar | [secrets.md](secrets.md) |
 | `secret_store.py` | Rahasia/API key dari GUI: Fernet, master key di Windows Credential Manager, GUI menang atas `.env`, tanpa nilai di API/audit/backup | [secrets.md](secrets.md) |
 | `routers/secrets.py` | API status/isi/hapus/uji rahasia | [api-endpoints.md](api-endpoints.md) |
+| `store/recovery.py` | Pemulihan database rusak (T16-19): deteksi galat `malformed`, pilih backup `.db` sehat terbaru, pindahkan berkas rusak jadi `works.db.korup-<tanggal>`, pasang ulang rahasia yang terselamatkan dari byte berkas (hanya yang terdekripsi master key) | [database.md](database.md) |
 | `store/maintenance.py` | Backup konsisten `VACUUM INTO` dan penyapu blob yatim di `files/` (jalan sekali saat start, dengan masa tenggang) | [database.md](database.md) |
 | `store/checkpoints.py` | Checkpoint berkas tanpa git (15.1-d): `snapshot` menyalin berkas target ke blob ber-hash sebelum `write_file`/`edit`/`apply_patch`/`run_shell`; `prune` (30 hari atau 2 GB) | [tools-and-permissions.md](tools-and-permissions.md) |
 | `store/retention.py` | Retensi otomatis: pangkas tabel log/riwayat menurut umur (audit_log lewat pencopotan pemicu dalam satu transaksi), backup lama, berkas sementara `works-*`; dijalankan saat start dan harian | [database.md](database.md) |
