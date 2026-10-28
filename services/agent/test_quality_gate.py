@@ -139,6 +139,20 @@ class CheckTests(unittest.TestCase):
         )
         self.assertNotIn("uncertainty", [c.code for c in hard_failures(checks)])
 
+    def test_turn_that_ran_an_action_tool_is_not_blocked_for_missing_risk_warning(self):  # T16-16
+        qg = __import__("quality_gate")
+        answer = "Kolom password sudah diisi dan halaman menampilkan dashboard."
+        checks, _ = self.run_checks(answer, task_class="high_risk", risk="high", calculation=False)
+        self.assertIn("uncertainty", [c.code for c in hard_failures(checks)])
+        evidence = qg.ToolEvidence()
+        qg._absorb(("__tool_result__", "vault_fill", {"ok": True}), evidence)
+        self.assertEqual(evidence.action_tools, 1)
+        checks, _ = qg.run_checks(self.GATE, answer, task_class="high_risk", risk="high", calculation=False, evidence=evidence)
+        self.assertNotIn("uncertainty", [c.code for c in hard_failures(checks)])
+        search = qg.ToolEvidence()
+        qg._absorb(("__tool_result__", "web_search", {"results": []}), search)
+        self.assertEqual(search.action_tools, 0)
+
     def test_contradiction_is_soft(self):
         checks, _ = self.run_checks("Total: Rp 100\nTotal: Rp 120", calculation=False)
         soft = [c for c in checks if c.code == "contradiction" and not c.ok]
