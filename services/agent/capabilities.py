@@ -51,6 +51,7 @@ class Capabilities:
     memory_block: str = ""  # memori relevan yang disisipkan otomatis (Fase 6 sisa)
     personal_block: str = ""  # About me + Persona (15.4-e)
     project_block: str = ""  # AGENTS.md / CLAUDE.md dari folder yang dinyalakan (15.4-f)
+    environment_block: str = ""  # OS dan jalur folder pengguna bila tool berkas ditawarkan (T16-20)
 
     def tools(self) -> list[Tool]:
         """Tool tambahan menurut urutan tetap."""
@@ -82,6 +83,18 @@ class Capabilities:
         return extra
 
 
+def _environment_block(local_tools: bool) -> str:
+    if not local_tools:
+        return ""
+    try:
+        import environment_info
+        from store import audit
+
+        return environment_info.block([folder["path"] for folder in audit.list_folders()])
+    except Exception:  # noqa: BLE001 - blok ini hanya membantu; tidak boleh menggagalkan chat
+        return ""
+
+
 NONE = Capabilities()
 
 
@@ -107,4 +120,5 @@ def gather(message: str = "", enabled: bool = True) -> Capabilities:
         memory_block=agent_memory.recall_block(message) if message else "",
         personal_block=personal.prompt_block(),
         project_block=project_instructions.prompt_block(),
+        environment_block=_environment_block(tools_local.main_local_tools_available()),
     )
