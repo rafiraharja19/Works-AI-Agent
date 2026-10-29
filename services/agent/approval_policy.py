@@ -288,6 +288,30 @@ def session_count() -> int:
         return sum(len(keys) for keys in _session.values())
 
 
+# --- Google Workspace MCP (19.7): tool tulis SELALU kartu ------------------------------------------------------------------
+
+GOOGLE_SERVER_ID = "google-workspace"  # id item katalog = id server MCP (curated.json)
+# Daftar baca eksplisit (workspace-mcp 2.2.1). Selain ini (kirim email/draf, tulis kalender, bagikan Drive, ubah dokumen, semua ``manage_*``/``batch_*`` yang
+# mencampur baca dan tulis, dan tool yang belum dikenal) dianggap TULIS: tidak ada anotasi ``readOnlyHint`` atau aturan izinkan yang bisa melonggarkannya.
+GOOGLE_READ_TOOLS = frozenset(
+    {
+        "search_gmail_messages", "get_gmail_message_content", "get_gmail_messages_content_batch", "get_gmail_thread_content", "get_gmail_threads_content_batch",
+        "get_gmail_attachment_content", "list_gmail_labels", "list_gmail_filters",
+        "list_calendars", "get_events", "query_freebusy",
+        "search_drive_files", "get_drive_file_content", "list_drive_items", "get_drive_file_permissions", "check_drive_file_public_access",
+        "search_docs", "get_doc_content", "list_docs_in_folder", "inspect_doc_structure", "get_doc_as_markdown",
+        "list_spreadsheets", "get_spreadsheet_info", "read_sheet_values", "list_sheet_tables",
+        "list_task_lists", "get_task_list", "list_tasks", "get_task",
+        "list_contacts", "get_contact", "search_contacts", "list_contact_groups", "get_contact_group",
+    }
+)  # fmt: skip
+
+
+def is_google_write(tool: str, args: dict[str, Any]) -> bool:
+    """Panggilan MCP ke server Google Workspace untuk tool yang bukan baca-saja eksplisit."""
+    return tool == "mcp_call" and args.get("server") == GOOGLE_SERVER_ID and str(args.get("tool") or "") not in GOOGLE_READ_TOOLS
+
+
 # --- izin situs browser per percakapan (19.10a) ----------------------------------------------------------------------
 
 BROWSER_SERVER_ID = "playwright-browser"  # = browser_control.SERVER_ID (dijaga tes); konstanta sendiri supaya modul ini tidak mengimpor browser_control
@@ -369,6 +393,8 @@ def evaluate(tool: str, args: dict[str, Any], conversation_id: Optional[str] = N
     if restricted:
         return restricted
     if is_browser_call(tool, args):  # browser (19.10a): aturan izinkan dan izin sesi per tool tidak berlaku; situs diputuskan browser_control.plan dan izin per situs per percakapan
+        return Verdict("ask")
+    if is_google_write(tool, args):  # Google tulis (19.7): aturan izinkan dan izin sesi tidak berlaku; selalu kartu (aturan tolak dan blocklist di atas tetap menang)
         return Verdict("ask")
     kind = rule_tool_for(tool)
     if kind:
