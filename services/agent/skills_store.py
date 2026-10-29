@@ -389,6 +389,11 @@ def rollback(name: str) -> dict[str, Any]:
 
 
 def remove(name: str) -> bool:
+    row = get(name)
+    if row is not None:
+        import skill_secrets
+
+        skill_secrets.clear_all(row)  # rahasia skill ikut dicabut (19.4)
     removed = db.execute("DELETE FROM agent_skills WHERE name = ?", (name,)).rowcount > 0
     db.execute("DELETE FROM agent_skill_versions WHERE name = ?", (name,))
     for folder in (skills_dir() / name, versions_dir() / name, staging_dir() / name):
@@ -564,7 +569,10 @@ def requirements_status(row: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(spec, dict):
         folder = skills_dir() / row["name"]
         spec = skill_requirements.parse_folder(folder) if folder.is_dir() else skill_requirements.empty_spec()
-    return skill_requirements.status(spec, key=(row["name"], row.get("content_hash") or ""))
+    import skill_secrets  # lambat dimuat: skill_secrets memakai skills_store
+
+    name = row["name"]
+    return skill_requirements.status(spec, key=(name, row.get("content_hash") or ""), env_lookup=lambda variable: skill_secrets.is_set(name, variable))
 
 
 def model_visible_skills() -> list[dict[str, Any]]:

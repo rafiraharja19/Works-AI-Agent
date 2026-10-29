@@ -149,8 +149,10 @@ def _tool_names() -> frozenset[str]:
     return tool_registry.all_names()
 
 
-def evaluate(spec: dict[str, Any], hints: Optional[dict[str, str]] = None) -> dict[str, Any]:
-    """Periksa spec terhadap komputer ini. ``{"met": bool, "unmet": [{kind, name, message, hint}]}``; tidak mengubah apa pun."""
+def evaluate(spec: dict[str, Any], hints: Optional[dict[str, str]] = None, env_lookup: Optional[Callable[[str], bool]] = None) -> dict[str, Any]:
+    """Periksa spec terhadap komputer ini. ``{"met": bool, "unmet": [{kind, name, message, hint}]}``; tidak mengubah apa pun.
+
+    ``env_lookup(nama)`` menambah sumber nilai selain lingkungan proses: rahasia per skill yang diisi pemilik (19.4)."""
     spec = {**empty_spec(), **(spec or {})}
     unmet: list[dict[str, Any]] = []
     for program in spec["bins"]:
@@ -159,7 +161,7 @@ def evaluate(spec: dict[str, Any], hints: Optional[dict[str, str]] = None) -> di
     if spec["any_bins"] and not any(shutil.which(program) for program in spec["any_bins"]):
         unmet.append({"kind": "bin", "name": " or ".join(spec["any_bins"]), "message": "None of these programs was found on PATH: " + ", ".join(spec["any_bins"]) + ".", "hint": hint_for(spec["any_bins"][0], hints)})
     for variable in spec["env"]:
-        if not os.environ.get(variable):
+        if not os.environ.get(variable) and not (env_lookup and env_lookup(variable)):
             unmet.append({"kind": "env", "name": variable, "message": f"The environment variable {variable} is not set.", "hint": None})
     platforms = normalize_os(list(spec["os"]))
     if platforms and "windows" not in platforms:
@@ -173,15 +175,15 @@ def evaluate(spec: dict[str, Any], hints: Optional[dict[str, str]] = None) -> di
     return {"met": not unmet, "unmet": unmet}
 
 
-def status(spec: dict[str, Any], *, key: Optional[tuple[str, str]] = None, hints: Optional[dict[str, str]] = None) -> dict[str, Any]:
+def status(spec: dict[str, Any], *, key: Optional[tuple[str, str]] = None, hints: Optional[dict[str, str]] = None, env_lookup: Optional[Callable[[str], bool]] = None) -> dict[str, Any]:
     """Seperti ``evaluate`` tetapi di-cache 5 menit per ``key`` (nama skill, hash isi). ``key=None`` = tanpa cache."""
     if key is None:
-        return evaluate(spec, hints)
+        return evaluate(spec, hints, env_lookup)
     now = _clock()
     cached = _cache.get(key)
     if cached is not None and now - cached[0] < TTL_SECONDS:
         return cached[1]
-    result = evaluate(spec, hints)
+    result = evaluate(spec, hints, env_lookup)
     _cache[key] = (now, result)
     return result
 

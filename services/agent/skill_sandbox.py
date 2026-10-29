@@ -24,6 +24,8 @@ from typing import Any, Optional
 
 import executor as host_executor
 import permissions
+import secret_redaction
+import skill_secrets
 import skills_store
 import tool_net
 import untrusted
@@ -112,6 +114,7 @@ def run_script(name: str, script: str, args: Optional[list[Any]] = None, *, time
         _audit(name, "blocked", "symlink in the skill folder")
         return _error("tampered", "The skill folder contains links, so its scripts were not run.")
     hosts = _reachable_hosts((item or {}).get("api_hosts") or [])
+    secret_env, withheld = skill_secrets.injectable(row)  # 19.4: hanya untuk item katalog yang disetujui dengan hash yang sama
     limit = min(max(float(timeout or DEFAULT_TIMEOUT_SECONDS), 1.0), MAX_TIMEOUT_SECONDS)
     command = shlex.join([*runtime[1], relative, *arguments])
     with tempfile.TemporaryDirectory(prefix="works-skill-") as scratch:
@@ -120,22 +123,24 @@ def run_script(name: str, script: str, args: Optional[list[Any]] = None, *, time
         try:
             with (network_factory or tool_net.ToolNetwork)(hosts) if hosts else contextlib.nullcontext() as net:
                 runner = executor or host_executor.DockerExecutor(image=image, network=False, network_name=net.name if net else None, env=(net.env if net else None) or None)
-                result = runner.run(command, copy, timeout=limit, writable=False)
+                result = runner.run(command, copy, timeout=limit, writable=False, **({"env": secret_env} if secret_env else {}))
         except (host_executor.ExecutorError, tool_net.ToolNetError) as exc:
             _audit(name, "failed", f"{relative}: sandbox unavailable")
             return _error("sandbox_unavailable", f"The sandbox is not available: {exc} Install and start Docker Desktop to run skill scripts.")
     if result.timed_out:
         _audit(name, "failed", f"{relative}: timed out")
         return _error("timeout", "The script ran past its time limit.")
-    _audit(name, "executed" if result.exit_code == 0 else "failed", f"{relative} exit {result.exit_code}" + (f", network {','.join(hosts)}" if hosts else ""))
+    _audit(name, "executed" if result.exit_code == 0 else "failed", f"{relative} exit {result.exit_code}" + (f", network {','.join(hosts)}" if hosts else "") + (f", secrets {','.join(sorted(secret_env))}" if secret_env else ""))  # hanya nama
+    secret_values = list(secret_env.values())
     payload = {
         "ok": result.exit_code == 0,
         "exit_code": result.exit_code,
-        "stdout": (result.stdout or "")[:MAX_RESULT_CHARS],
-        "stderr": (result.stderr or "")[:MAX_RESULT_CHARS],
+        "stdout": secret_redaction.redact_values((result.stdout or "")[:MAX_RESULT_CHARS], secret_values),
+        "stderr": secret_redaction.redact_values((result.stderr or "")[:MAX_RESULT_CHARS], secret_values),
         "truncated": bool(result.truncated) or len(result.stdout or "") > MAX_RESULT_CHARS,
         "image": image,
         "network": hosts,
+        "secrets": {"injected": sorted(secret_env), "withheld": withheld},
         "skill": name,
         "script": relative,
     }
