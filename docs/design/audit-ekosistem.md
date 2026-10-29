@@ -1,6 +1,6 @@
 # Audit ekosistem (sub-fase 20.1)
 
-Status: **menunggu tinjauan pemilik** (titik BERHENTI 20.1). Tanggal data: 2026-10-30, Works 1.7.0. Rencana: [PLAN.md](../PLAN.md) §7.6. Data mentah: [audit-ekosistem-data.md](audit-ekosistem-data.md).
+Status: **ditinjau pemilik 2026-10-30**. Keputusan: tidak ada item dibuang; profil subagen (20.3) **ditunda** sampai pemilik memasang beberapa item dari katalog, lalu audit dijalankan ulang; 20.2 mengerjakan temuan 1, 4, dan 6 di bagian 3. Tanggal data: 2026-10-30, Works 1.7.0. Rencana: [PLAN.md](../PLAN.md) §7.6. Data mentah: [audit-ekosistem-data.md](audit-ekosistem-data.md).
 
 ## 1. Cakupan dan cara kerja
 `services/agent/scripts/manual/audit_ekosistem.py` membuat inventaris **hanya-baca** (database dibuka `mode=ro`, tanpa jaringan, server MCP tidak dijalankan). Hasilnya deterministik untuk data dan `--now` yang sama (diuji, termasuk bahwa berkas database tidak berubah sedikit pun). Ulangi kapan saja:
