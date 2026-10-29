@@ -60,6 +60,14 @@ Skrip yang butuh berkas pengguna tetap lewat `run_shell` (kartu persetujuan); en
   untuk mencari di SEMUA skill yang boleh ditawarkan (bukan `disable-model-invocation`, aktif, tidak berubah). Hanya membaca; tidak memasang apa pun.
 * **Prasyarat runtime:** skrip Python/Bash di sandbox memakai citra `python:3.12-slim` dan Node `node:22-slim` (butuh Docker Desktop). Server MCP yang dijalankan lewat `npx` butuh Node.js dan `uvx` butuh `uv` terpasang di komputer (Works tidak membundelnya); keduanya wajib menyebut versi persis.
 
+## Prasyarat skill (19.3, `skill_requirements.py`)
+Skill dari Hermes dan OpenClaw menyebut apa yang harus ada di komputer: `metadata.openclaw.requires.{bins, anyBins, env, config}` dan `os`, atau `platforms`, `required_environment_variables`, `prerequisites`, dan `metadata.hermes.requires_tools`. Saat disetujui, prasyarat itu dibaca dari SKILL.md dan disimpan di `agent_skills.requirements` (migrasi 0055; skill lama dibaca dari foldernya). Pemeriksaan (tanpa menjalankan apa pun): program ada di PATH (`shutil.which`), variabel lingkungan terisi, Windows termasuk platform yang didukung, dan tool Works yang disebut ada; nama tool agent lain yang tidak dikenal Works diabaikan. Hasilnya di-cache 5 menit per skill dan isi; `POST /api/skills/recheck` (tombol Recheck) mengosongkannya.
+* **Belum terpenuhi = tidak ditawarkan:** skill tidak masuk daftar SKILL TERSEDIA dan tidak muncul di `find_skill`. `use_skill` (juga dengan `file`) menjawab `requirements_unmet` beserta daftar `unmet` (jenis, nama, alasan, petunjuk) dan tidak memuat instruksinya. `GET /api/skills` dan `GET /api/skills/{name}` menampilkan `requirements_status`; pemilik tetap bisa membaca isi skill.
+* **Petunjuk Windows:** tabel winget bawaan (`gh`, `git`, `jq`, `ffmpeg`, `node`/`npx`, `python`, `uv`/`uvx`, `rg`, `pandoc`, `yt-dlp`, `op`) atau `install_hints` item katalog; program lain mendapat petunjuk umum (`winget search`). Petunjuk Homebrew dari skill tidak dipakai.
+* **Katalog:** `GET /api/catalog/recommended` menyertakan `unmet` per item; server MCP stdio juga membutuhkan peluncurnya (`npx`/`uvx`) di PATH.
+* **Skrip PowerShell:** `.ps1` tidak dijalankan di sandbox; hanya lewat `run_shell` dengan kartu persetujuan biasa.
+* Prasyarat tidak pernah menambah izin; ia hanya menentukan apakah skill ditawarkan. Subagen belum menyaring (peringatan profil di 19.11).
+
 ## Alur persetujuan
 1. **Masuk antrean:** `POST /api/skills/install` (folder, zip, atau git `https://`), atau agent lewat tool `propose_skill` (maks 3 per tugas). Tidak ada yang langsung aktif.
 2. **Tinjau:** respons/antrean memuat laporan validasi, permintaan tool, peringatan, dan untuk pembaruan **diff** terhadap versi aktif.

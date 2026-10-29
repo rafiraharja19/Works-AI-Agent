@@ -85,3 +85,4 @@ Semantiknya sama dengan versi Postgres (CAS daun aktif, lease + `attempt_id`/`fe
 | `store/migrations/0052_work_mode.sql` | Fase 18.1: `conversations.work_mode` (`manual` bawaan, `plan`, `auto`); mode terakhir di `app_settings.last_work_mode` |
 | `store/migrations/0053_job_mode.sql` | Fase 18.5: `scheduled_jobs.mode` (`manual` bawaan, `plan`, `auto`) |
 | `store/migrations/0054_job_envelope.sql` | Fase 18.5b: `scheduled_jobs.envelope` (JSON), `envelope_hash`, `envelope_approved_at` |
+| `store/migrations/0055_skill_requirements.sql` | Fase 19.3: `agent_skills.requirements` (JSON prasyarat skill: `bins`, `any_bins`, `env`, `os`, `tools`, `config`; NULL = skill lama, dibaca dari foldernya) |

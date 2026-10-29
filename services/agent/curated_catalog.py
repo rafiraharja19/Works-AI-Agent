@@ -23,6 +23,7 @@ from typing import Any, Optional
 import catalog_import
 import plugin_store
 import skill_format
+import skill_requirements
 import skills_store
 from store import audit, catalog
 
@@ -195,7 +196,15 @@ def state_of(entry: dict[str, Any]) -> str:
 
 def listing(items: Optional[list[dict[str, Any]]] = None) -> list[dict[str, Any]]:
     """Bentuk untuk UI: kolom publik + status pemasangan + apakah jenisnya sudah bisa dipasang."""
-    return [{**{key: entry.get(key) for key in PUBLIC_KEYS}, "state": state_of(entry), "installable": entry["kind"] in INSTALLABLE_KINDS} for entry in (load() if items is None else items)]
+    return [
+        {**{key: entry.get(key) for key in PUBLIC_KEYS}, "state": state_of(entry), "installable": entry["kind"] in INSTALLABLE_KINDS, "unmet": unmet_requirements(entry)}
+        for entry in (load() if items is None else items)
+    ]
+
+
+def unmet_requirements(entry: dict[str, Any]) -> list[dict[str, Any]]:
+    """Prasyarat item yang belum terpenuhi di komputer ini (program di PATH, env, OS; peluncur ``npx``/``uvx`` untuk server MCP stdio) beserta petunjuk Windows (19.3). Tidak di-cache."""
+    return skill_requirements.status(skill_requirements.entry_spec(entry), hints=entry.get("install_hints"))["unmet"]
 
 
 def find(entry_id: str, items: Optional[list[dict[str, Any]]] = None) -> dict[str, Any]:

@@ -221,9 +221,10 @@ Semua endpoint di bawah memakai `Authorization: Bearer <WORKS_API_TOKEN>` (token
 | `POST /api/catalog/{item_id}/reject` | Bearer | Tolak (salinan dihapus); item yang sudah disetujui tidak bisa | 401, 404, 409 |
 | `PUT /api/catalog/{item_id}/image` | Bearer | Pilih citra sandbox (`python:3.12-slim`/`node:22-slim`) atau kosongkan | 400, 401, 404, 422 |
 | `DELETE /api/catalog/{item_id}` | Bearer | Hapus item dan salinannya | 401, 404 |
-| `GET /api/skills` | Bearer | Daftar skill aktif (hash, revisi, penghitung pakai/sukses/gagal) | 401 |
+| `GET /api/skills` | Bearer | Daftar skill aktif (hash, revisi, penghitung pakai/sukses/gagal) beserta prasyaratnya (`requirements`: `bins`, `any_bins`, `env`, `os`, `tools`) dan `requirements_status` (`met`, `unmet` dengan alasan dan petunjuk instalasi Windows, 19.3) | 401 |
+| `POST /api/skills/recheck` | Bearer | Tombol Recheck (19.3): kosongkan cache prasyarat (5 menit) lalu periksa ulang semua skill; `{skills: [{name, met, unmet}]}` | 401 |
 | `GET /api/skill-proposals/{name}` | Bearer | Usulan beserta isi yang akan dipasang: `SKILL.md` (maks 20.000 karakter), daftar berkas, `diff` untuk pembaruan, peringatan; untuk ditinjau sebelum menyetujui | 401, 404 |
-| `GET /api/skills/{name}` | Bearer | Detail skill + instruksi (tidak dihitung sebagai pemakaian) + riwayat versi | 401, 404 |
+| `GET /api/skills/{name}` | Bearer | Detail skill + instruksi (tidak dihitung sebagai pemakaian) + riwayat versi + `requirements_status` (isi tetap bisa dibaca walau prasyarat belum terpenuhi) | 401, 404 |
 | `POST /api/skills/install` | Bearer | Pasang dari `folder`/`zip`/`git(https)` ke ANTREAN persetujuan (tidak pernah langsung aktif); respons memuat laporan validasi + diff pembaruan | 400, 401, 422 |
 | `GET /api/skill-proposals` | Bearer | Antrean usulan (dari pengguna atau agent) | 401 |
 | `POST /api/skill-proposals/{name}/approve` | Bearer | Setujui usulan (validasi ulang + cek hash) | 401, 409 |

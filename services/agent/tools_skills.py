@@ -178,6 +178,12 @@ def dispatch_skill_tool_call(name: str, args: dict[str, Any]) -> tuple[dict[str,
             if row is not None and row.get("disable_model_invocation"):  # 15.9-a: hanya pengguna yang boleh memuatnya
                 _audit("use_skill", "read", "blocked", f"{skill}: model invocation disabled")
                 return _error("model_invocation_disabled", "This skill is marked disable-model-invocation, so the model cannot load it."), None
+            if row is not None:  # 19.3: prasyarat (program, env, OS) belum terpenuhi di komputer ini: jelaskan, jangan muat instruksinya
+                needs = skills_store.requirements_status(row)
+                if not needs["met"]:
+                    _audit("use_skill", "read", "blocked", f"{skill}: requirements unmet")
+                    names = ", ".join(item["name"] for item in needs["unmet"])
+                    return {**_error("requirements_unmet", f"This skill cannot be used on this computer yet: missing {names}. Tell the user what to install or set; do not try to work around it."), "unmet": needs["unmet"]}, None
             result = skills_store.load(skill, str(file) if file else None)
             _audit("use_skill", "read", "allowed", f"{skill}" + (f"/{file}" if file else ""))
             if not file and result.get("skill_dir"):  # skrip yang bisa dijalankan sandbox lewat run_skill_script (15.9-d)
