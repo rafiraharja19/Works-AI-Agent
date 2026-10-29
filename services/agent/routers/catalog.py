@@ -1,4 +1,4 @@
-"""Katalog skill (15.9-e): impor massal dari repo git, tinjau risiko, setujui atau tolak.
+"""Katalog skill (15.9-e): impor massal dari repo git, tinjau risiko, setujui atau tolak. Daftar terkurasi yang dipin ke SHA: ``/api/catalog/recommended`` (19.1).
 
 Semua rute memerlukan token sesi desktop dan TIDAK ada di daftar putih akses jarak jauh. Agent tidak punya tool untuk memanggilnya: memasang dari sumber luar dan menyetujui
 hanya bisa dilakukan pengguna.
@@ -12,6 +12,7 @@ from api_errors import api_error
 from pydantic import BaseModel, ConfigDict, Field
 
 import catalog_import
+import curated_catalog
 import skills_store
 from store import catalog
 
@@ -42,6 +43,44 @@ async def import_repo(body: ImportRequest) -> dict:
     """Clone dangkal repo ``https://``, nilai tiap skill di dalamnya, dan antrekan (tidak ada yang aktif). Maks 50 skill per repo dan 10 impor per 24 jam."""
     try:
         return await asyncio.to_thread(catalog_import.scan_repo, body.url, body.subdir)
+    except catalog_import.CatalogError as exc:
+        raise api_error(429, "catalog_quota", str(exc)) from None
+    except skills_store.SkillError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from None
+
+
+_CURATED_STATUS = {
+    "curated_item_not_found": 404,
+    "curated_hash_mismatch": 409,
+    "curated_kind_unsupported": 409,
+    "curated_skill_missing": 409,
+    "curated_link_not_allowed": 409,
+    "curated_skill_invalid": 409,
+    "curated_manifest_invalid": 500,
+}
+
+
+def _curated_error(exc: curated_catalog.CuratedError) -> HTTPException:
+    return api_error(_CURATED_STATUS.get(exc.code, 409), exc.code, str(exc))
+
+
+# Dideklarasikan SEBELUM ``/api/catalog/{item_id}`` supaya "recommended" tidak dibaca sebagai id item.
+@router.get("/api/catalog/recommended")
+async def list_recommended() -> dict:
+    """Item katalog terkurasi (19.1) beserta statusnya: ``available``, ``queued``, ``approved``, atau ``rejected``."""
+    try:
+        return {"items": await asyncio.to_thread(curated_catalog.listing)}
+    except curated_catalog.CuratedError as exc:
+        raise _curated_error(exc) from None
+
+
+@router.post("/api/catalog/recommended/{entry_id}/install", status_code=202)
+async def install_recommended(entry_id: str) -> dict:
+    """Ambil tepat SHA yang dipin, cocokkan hash isi, dan antrekan (``queued``). Tidak ada yang aktif; persetujuan tetap lewat Approve."""
+    try:
+        return await asyncio.to_thread(curated_catalog.install, entry_id)
+    except curated_catalog.CuratedError as exc:
+        raise _curated_error(exc) from None
     except catalog_import.CatalogError as exc:
         raise api_error(429, "catalog_quota", str(exc)) from None
     except skills_store.SkillError as exc:

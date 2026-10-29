@@ -212,6 +212,8 @@ Semua endpoint di bawah memakai `Authorization: Bearer <WORKS_API_TOKEN>` (token
 | `DELETE /api/memories/{memory_id}` | Bearer | Hapus total satu memori (baris, indeks teks, vektor) | 401, 404 |
 | `GET /api/catalog` | Bearer | Item katalog (`?status=new\|queued\|approved\|rejected`, `?kind=`, `?limit=`): sumber, SHA, lisensi, risiko dari kode, runtime, env, host API, ringkasan, status tinjauan | 401, 422 |
 | `POST /api/catalog/import` | Bearer | Clone dangkal repo `https://` (`url`, `subdir` opsional), nilai tiap skill (maks 50) lalu antrekan berstatus `queued`; tidak ada yang aktif; maks 10 impor per 24 jam dan 200 item antre | 400, 401, 422, 429 |
+| `GET /api/catalog/recommended` | Bearer | Daftar katalog terkurasi (19.1) dari `catalog/curated.json`: repo, path, SHA yang dipin, lisensi, tier, status Windows, prasyarat, status (`available`/`queued`/`approved`/`rejected`) dan `installable`; hash isi tidak ikut | 401, 500 |
+| `POST /api/catalog/recommended/{entry_id}/install` | Bearer | Ambil tepat `commit_sha` yang dipin, cocokkan `tree_hash`, lalu antrekan (`queued`); tidak ada yang aktif. Hash tidak cocok = `curated_hash_mismatch`; jenis selain skill = `curated_kind_unsupported`; ikut kuota 10 impor/24 jam | 400, 401, 404, 409, 429 |
 | `GET /api/catalog/{item_id}` | Bearer | Item + isi yang akan dipasang (`SKILL.md`, berkas), temuan analisis skrip, dan revisi terpasang yang akan digantikan | 401, 404 |
 | `POST /api/catalog/{item_id}/approve` | Bearer | Pasang tepat salinan yang dinilai (hash dicocokkan) dan tandai `approved` (membuka jaringan sandbox untuk host yang dideklarasikan); hanya skill | 401, 404, 409 |
 | `POST /api/catalog/{item_id}/reject` | Bearer | Tolak (salinan dihapus); item yang sudah disetujui tidak bisa | 401, 404, 409 |
