@@ -249,12 +249,12 @@ def _enabled_rules(kind: str, action: str) -> list[dict[str, Any]]:
 
 # Semua tool yang bisa menjeda giliran dengan kartu persetujuan (``__approval__``). SATU sumber untuk ``tools_local.run_approval`` dan ``resume_guard._valid_approval``:
 # tool yang tidak ada di sini tidak bisa dilanjutkan setelah pengguna menjawab (jawaban ditolak 400). Temuan uji live 1.4.0: jadwal, hook, pesan, dan agent coding sempat tidak ada.
-APPROVAL_TOOLS = ("write_file", "edit", "apply_patch", "run_shell", "mcp_call", "schedule_manage", "tool_gate", "send_message", "coding_agent", "vault_fill", "execute_code", "outside_access", "move_files", "propose_plan")
+APPROVAL_TOOLS = ("write_file", "edit", "apply_patch", "run_shell", "mcp_call", "schedule_manage", "tool_gate", "send_message", "coding_agent", "vault_fill", "execute_code", "outside_access", "move_files", "propose_plan", "browser_manage")
 
 # Tool yang SELALU lewat kartu: tidak ada izin sesi (tidak ditawarkan di kartu, tidak diingat, tidak dipakai saat evaluasi).
-NO_SESSION_TOOLS = frozenset({"schedule_manage", "tool_gate", "send_message", "coding_agent", "vault_fill", "execute_code", "outside_access", "move_files", "propose_plan"})
+NO_SESSION_TOOLS = frozenset({"schedule_manage", "tool_gate", "send_message", "coding_agent", "vault_fill", "execute_code", "outside_access", "move_files", "propose_plan", "browser_manage"})
 # Tool yang kartunya TIDAK menawarkan "Setujui sesi ini" sama sekali. Kartu jadwal, pesan, dan hook tetap menawarkannya (tanpa efek, lihat C3-04): perilaku lama tidak diubah.
-HIDE_SESSION_OPTION = frozenset({"coding_agent", "vault_fill", "execute_code", "propose_plan"})
+HIDE_SESSION_OPTION = frozenset({"coding_agent", "vault_fill", "execute_code", "propose_plan", "browser_manage"})
 
 _session: dict[str, set[str]] = {}
 _session_lock = threading.Lock()
@@ -286,6 +286,49 @@ def clear_session() -> int:
 def session_count() -> int:
     with _session_lock:
         return sum(len(keys) for keys in _session.values())
+
+
+# --- izin situs browser per percakapan (19.10a) ----------------------------------------------------------------------
+
+BROWSER_SERVER_ID = "playwright-browser"  # = browser_control.SERVER_ID (dijaga tes); konstanta sendiri supaya modul ini tidak mengimpor browser_control
+
+
+def _browser_key(host: str) -> str:
+    return f"browser-site:{host.strip().lower()}"
+
+
+def is_browser_call(tool: str, args: dict[str, Any]) -> bool:
+    return tool == "mcp_call" and args.get("server") == BROWSER_SERVER_ID
+
+
+def grant_browser_host(conversation_id: Optional[str], host: str) -> None:
+    """Izinkan SATU situs di browser Works untuk percakapan ini sampai aplikasi ditutup atau browser dimatikan. Selalu per situs, tidak pernah per tool."""
+    if not host or not host.strip():
+        return
+    with _session_lock:
+        _session.setdefault(conversation_id or "", set()).add(_browser_key(host))
+
+
+def browser_host_granted(conversation_id: Optional[str], host: str) -> bool:
+    """Situs itu (atau induknya) sudah diizinkan untuk percakapan ini."""
+    host = (host or "").strip().lower()
+    if not host:
+        return False
+    with _session_lock:
+        keys = _session.get(conversation_id or "", set())
+        return any(key.startswith("browser-site:") and (host == key[13:] or host.endswith("." + key[13:])) for key in keys)
+
+
+def browser_granted_hosts() -> list[str]:
+    """Situs yang diizinkan di semua percakapan (hanya nama situs; untuk tampilan status)."""
+    with _session_lock:
+        return sorted({key[13:] for keys in _session.values() for key in keys if key.startswith("browser-site:")})
+
+
+def clear_browser_grants() -> None:
+    with _session_lock:
+        for keys in _session.values():
+            keys -= {key for key in keys if key.startswith("browser-site:")}
 
 
 def _session_allows(tool: str, args: dict[str, Any], conversation_id: Optional[str]) -> bool:
@@ -325,6 +368,8 @@ def evaluate(tool: str, args: dict[str, Any], conversation_id: Optional[str] = N
     restricted = restrictions(tool, args)
     if restricted:
         return restricted
+    if is_browser_call(tool, args):  # browser (19.10a): aturan izinkan dan izin sesi per tool tidak berlaku; situs diputuskan browser_control.plan dan izin per situs per percakapan
+        return Verdict("ask")
     kind = rule_tool_for(tool)
     if kind:
         targets = targets_for(tool, args)

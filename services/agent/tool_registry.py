@@ -37,6 +37,7 @@ _ENTRIES: tuple[tuple[str, str, str], ...] = (
     ("todo", LOCKED, "Daftar tugas dan kartu progres hanya untuk model utama."),
     ("schedule_manage", LOCKED, "Mengelola tugas terjadwal hanya lewat model utama dengan persetujuan Anda."),
     ("send_message", LOCKED, "Mengirim pesan ke percakapan hanya lewat model utama."),
+    ("browser_manage", LOCKED, "Mengatur browser Works hanya lewat model utama dengan persetujuan Anda."),
     ("coding_agent", LOCKED, "Agen coding eksternal hanya dimulai model utama setelah persetujuan Anda."),
     ("tool_search", LOCKED, "Katalog tool malas hanya untuk model utama."),
     ("tool_describe", LOCKED, "Katalog tool malas hanya untuk model utama."),

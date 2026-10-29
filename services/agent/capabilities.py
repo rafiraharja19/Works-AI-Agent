@@ -17,6 +17,7 @@ import subagents
 import skills_store
 import tools_coding_agent
 import tools_execute_code
+import tools_browser
 import tools_plugins
 import tools_vault
 import tools_local
@@ -46,6 +47,7 @@ class Capabilities:
     coding_agent: bool = False  # tool coding_agent: hanya bila sakelar External agents menyala (15.12-d)
     execute_code: bool = False  # tool execute_code: hanya bila sakelar Developer menyala dan Docker siap (15.8-c)
     plugins: bool = False  # plugins_list: hanya bila ada plugin terpasang (15.8-f)
+    browser_manage: bool = False  # browser_manage: nyalakan/atur browser Works lewat chat dengan kartu (19.10a)
     vault: bool = False  # vault_list/vault_fill: browser Works menyala dan brankas berisi entri (15.7-b)
     skills_block: str = ""
     memory_block: str = ""  # memori relevan yang disisipkan otomatis (Fase 6 sisa)
@@ -76,6 +78,8 @@ class Capabilities:
             extra.append(tools_execute_code.EXECUTE_CODE_TOOL)
         if self.plugins:
             extra.append(tools_plugins.PLUGINS_TOOL)
+        if self.browser_manage:
+            extra.append(tools_browser.BROWSER_TOOL)
         if self.local_tools:
             extra.append(tools_local.LOCAL_TOOL)
         if self.mcp_tool is not None:
@@ -116,6 +120,7 @@ def gather(message: str = "", enabled: bool = True) -> Capabilities:
         vault=tools_vault.available(),
         execute_code=tools_execute_code.available(),
         plugins=tools_plugins.available(),
+        browser_manage=tools_browser.available(),
         skills_block=skills_store.prompt_block(message, embedder=_skill_embedder) if skill_tools else "",
         memory_block=agent_memory.recall_block(message) if message else "",
         personal_block=personal.prompt_block(),

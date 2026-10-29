@@ -225,13 +225,20 @@ dengan `--cdp-endpoint`. Argumen yang di-pin pada server tidak berubah; argumen 
 | Tindakan | Keputusan |
 |---|---|
 | Browser mati | Semua tool browser ditolak (`browser_disabled`) |
-| Navigasi ke situs di daftar putih (subdomain ikut) | Tanpa kartu |
-| Navigasi ke situs lain | Kartu "Open X in the Works browser"; persetujuan berlaku untuk situs itu sampai browser dimatikan |
+| Navigasi ke situs di daftar tetap (subdomain ikut), mode `works` | Tanpa kartu |
+| Navigasi ke situs lain | Kartu "Open X in the Works browser" (19.10a): **Setujui** (hanya panggilan itu; hasilnya tetap sampai, tetapi aksi berikutnya di situs itu minta kartu lagi) atau **Setujui sesi ini** = izinkan SITUS itu untuk percakapan ini sampai aplikasi ditutup atau browser dimatikan |
 | Skema selain http/https (`file:`, `javascript:`, `data:`, `chrome:`) | Ditolak (`about:blank` boleh) |
+| Mengetik ke kolom kata sandi lewat `browser_type`/`browser_fill_form` (dari deskripsi elemen atau nama kolom) | Ditolak (`use_vault`): kredensial hanya lewat `vault_fill` |
 | `browser_evaluate`, `browser_run_code_unsafe`, `browser_file_upload`, `browser_drop`, `browser_handle_dialog`, `browser_network_request` (bisa membaca isi permintaan) | Selalu kartu |
-| Aksi lain (klik, ketik, snapshot, ...) | Tanpa kartu bila halaman terbuka ada di situs yang diizinkan atau kosong; selain itu kartu |
-| Hasil tool yang memuat halaman di situs tidak diizinkan (tautan, pengalihan) | Hasil diganti `site_not_allowed`, browser kembali ke `about:blank` |
+| Aksi lain mode `works` (klik, ketik, snapshot, ...) | Tanpa kartu bila halaman terbuka ada di situs yang diizinkan atau kosong; selain itu kartu (dengan izin situs per percakapan) |
+| Mode `personal` (profil harian, 19.10b): membaca (snapshot, screenshot, console, daftar tab) | Tanpa kartu hanya di halaman yang diizinkan |
+| Mode `personal`: SEMUA yang mengubah halaman (navigasi, klik, ketik, formulir, tombol, seret, tab baru/tutup/pilih, tool yang belum dikenal) | Selalu kartu, juga di situs yang diizinkan; tanpa izin sesi |
+| Hasil tool yang memuat halaman di situs tidak diizinkan (tautan, pengalihan) | Hasil diganti `site_not_allowed`, browser kembali ke `about:blank` (kartu yang disetujui hanya membebaskan panggilannya sendiri) |
 `--allowed-origins` Playwright tidak dipakai: dokumentasinya menyatakan itu bukan batas keamanan dan tidak menjangkau pengalihan.
+
+**Izin sesi browser selalu per situs (19.10a).** Sebelumnya "Setujui sesi ini" pada kartu buka situs menyimpan kunci per tool (`mcp:playwright-browser:browser_navigate`) sehingga SEMUA situs di percakapan itu terbuka tanpa kartu, dan aturan izinkan seperti `playwright-browser:.*` ikut melewati kartu. Sekarang untuk server browser aturan izinkan dan izin per tool tidak berlaku (`approval_policy.evaluate` selalu `ask`; aturan tolak tetap menang); izin sesi hanya berupa kunci `browser-site:<situs>` per percakapan (`approval_policy.grant_browser_host`), hanya ditawarkan di kartu yang aman (`browser_control.grant_host_for`: bukan tool berbahaya, bukan aksi yang mengubah di mode `personal`), dan jawaban "sesi" yang dipalsukan pada kartu yang tidak menawarkannya tidak memberi apa pun. Menyetujui klik/ketik di halaman yang belum diizinkan tidak lagi mengosongkan hasilnya sendiri.
+
+**Mengatur browser lewat chat: `browser_manage` (19.10a, `tools_browser.py`).** `status` (baca) langsung jalan dan tidak membocorkan port atau jalur. `enable`, `disable`, `set_mode` (`works`/`personal`), `allow_site`, dan `forget_site` SELALU kartu (tanpa izin sesi, tanpa aturan allow, tidak pernah otomatis di Auto, amplop jadwal, atau smart approval; diblokir di mode Plan; tidak untuk subagen); permintaan yang tidak mengubah apa pun (sudah menyala, situs sudah ada) dijawab tanpa kartu. Setelah disetujui, `browser_control.apply_settings` yang bekerja, jalur yang sama dengan Settings > Browser & vault (mulai browser, tunggu siap, sambung ulang server MCP, kembalikan bila gagal, audit). Membuka situs tidak perlu mendaftarkannya dulu: agent memanggil tool browser dan pemilik menjawab kartu situs. Mode `personal` (profil harian lewat Playwright Extension) ditolak (`personal_mode_unavailable`) sampai 19.10b.
 
 **Brankas (`vault.py`, `tools_vault.py`, `routers/vault.py`).** Entri = nama + satu domain + nilai terenkripsi dengan master key rahasia (Credential Manager);
 tabel `vault_entries` terpisah dari `secrets` sehingga tidak bisa dirujuk `secret:` oleh MCP/plugin. API tidak pernah mengembalikan nilai.

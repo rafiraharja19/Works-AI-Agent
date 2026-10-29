@@ -73,7 +73,7 @@ def dispatch_vault_tool_call(name: str, args: dict[str, Any]) -> tuple[dict[str,
         return _error("invalid_arguments", "Unknown arguments."), None
     entry_name, element, target = args.get("name"), args.get("element"), args.get("target")
     if not all(isinstance(item, str) and item.strip() for item in (entry_name, element, target)) or any(len(str(item)) > MAX_FIELD_CHARS for item in (element, target)):
-        return _error("invalid_arguments", "vault_fill needs name, element, and target (short texts).")
+        return _error("invalid_arguments", "vault_fill needs name, element, and target (short texts)."), None
     try:
         entry = vault.public(str(entry_name))
     except vault.VaultError as exc:

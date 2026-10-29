@@ -20,6 +20,7 @@ from tools_memory import MEMORY_TOOL_NAMES, dispatch_memory_tool_call
 from tools_schedule import SCHEDULE_TOOL_NAMES, dispatch_schedule_tool_call
 from tools_coding_agent import CODING_AGENT_TOOL_NAMES, dispatch_coding_agent_tool_call
 from tools_send import SEND_TOOL_NAMES, dispatch_send_tool_call
+from tools_browser import BROWSER_TOOL_NAMES, dispatch_browser_tool_call
 from tools_plugins import PLUGINS_TOOL_NAMES, dispatch_plugins_tool_call
 from tools_execute_code import EXECUTE_CODE_TOOL_NAMES, dispatch_execute_code_tool_call
 from tools_vault import VAULT_TOOL_NAMES, dispatch_vault_tool_call
@@ -79,6 +80,8 @@ def tool_has_own_approval(name: str, args: dict) -> bool:
         return True
     if name == "schedule_manage":
         return (args or {}).get("action") in ("pause", "resume", "run_now", "delete")
+    if name == "browser_manage":
+        return (args or {}).get("action") in ("enable", "disable", "set_mode", "allow_site", "forget_site")
     if name in mcp_manager.manager.tool_names():
         info = mcp_manager.manager.classify(name)
         return bool(info) and not info.get("auto")
@@ -121,6 +124,8 @@ def _dispatch_any_tool_call(name: str, args: dict):
         return dispatch_execute_code_tool_call(name, args)
     if name in PLUGINS_TOOL_NAMES:
         return dispatch_plugins_tool_call(name, args)
+    if name in BROWSER_TOOL_NAMES:
+        return dispatch_browser_tool_call(name, args)
     if name in PLAN_TOOL_NAMES:
         return dispatch_plan_tool_call(name, args)
     if name in LOCAL_TOOL_NAMES:

@@ -25,6 +25,7 @@ BLOCKED_NAMES = frozenset({
     "create_personal_reminder", "update_personal_reminder", "complete_personal_reminder", "delete_personal_reminder",
 })
 SCHEDULE_WRITE_ACTIONS = frozenset({"pause", "resume", "run_now", "delete"})
+BROWSER_WRITE_ACTIONS = frozenset({"enable", "disable", "set_mode", "allow_site", "forget_site"})
 MCP_META = frozenset({"tool_search", "tool_describe", "dispatch_action"})
 
 SYSTEM_NOTE = (
@@ -62,6 +63,8 @@ def blocked(name: str, args: Optional[dict[str, Any]] = None, conversation_id: O
         return _error(name)
     if name == "schedule_manage" and args.get("action") in SCHEDULE_WRITE_ACTIONS:
         return _error(f"schedule_manage {args.get('action')}")
+    if name == "browser_manage" and args.get("action") in BROWSER_WRITE_ACTIONS:
+        return _error(f"browser_manage {args.get('action')}")
     if name == "dispatch_action":
         inner = str(args.get("name") or "")
         if inner in MCP_META or _mcp_blocked(inner):
