@@ -9,7 +9,22 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const status = (over: Record<string, unknown> = {}) => ({ enabled: false, sites: [], running: false, installed: true, plugin_connected: true, port: 9333, session_sites: [], ...over });
+const status = (over: Record<string, unknown> = {}) => ({
+  enabled: false,
+  sites: [],
+  mode: "works",
+  profile_dir_name: "",
+  running: false,
+  installed: true,
+  plugin_connected: true,
+  port: 9333,
+  session_sites: [],
+  personal_available: true,
+  extension: "not_used",
+  extension_help: null,
+  extension_token_set: false,
+  ...over,
+});
 const entry = (over: Record<string, unknown> = {}) => ({ name: "bank", domain: "example.com", created_at: "2026-10-26T01:00:00+00:00", updated_at: "2026-10-26T01:00:00+00:00", last_used_at: null, ...over });
 
 describe("Browser & vault pane", () => {
@@ -58,11 +73,90 @@ describe("Browser & vault pane", () => {
     expect(await screen.findByText("example.com")).toBeTruthy();
     fireEvent.change(screen.getByPlaceholderText("bank"), { target: { value: "bank2" } });
     fireEvent.change(screen.getAllByPlaceholderText("example.com")[1], { target: { value: "example.org" } });
-    const password = document.querySelector("input[type=password]") as HTMLInputElement;
+    const password = screen.getByLabelText(/^Password/) as HTMLInputElement;
     expect(password.type).toBe("password");
     fireEvent.change(password, { target: { value: "s3cret-value" } });
     fireEvent.click(screen.getByRole("button", { name: "Save to vault" }));
     await waitFor(() => expect(calls.find((call) => call.key === "PUT /api/vault/bank2")?.body).toEqual({ domain: "example.org", value: "s3cret-value" }));
-    await waitFor(() => expect((document.querySelector("input[type=password]") as HTMLInputElement).value).toBe(""));
+    await waitFor(() => expect((screen.getByLabelText(/^Password/) as HTMLInputElement).value).toBe(""));
+  });
+});
+
+describe("Browser mode (your own browser)", () => {
+  const personal = (over: Record<string, unknown> = {}) => status({ enabled: true, mode: "personal", extension: "unknown", ...over });
+
+  it("offers the two browsers and keeps the personal controls hidden in the Works browser", async () => {
+    stubBackend({ "GET /api/browser": status(), "GET /api/vault": { entries: [], limit: 50 } });
+    renderWithApp(<BrowserSection />);
+    const group = await screen.findByRole("radiogroup", { name: "Browser to use" });
+    expect(group).toBeTruthy();
+    expect((screen.getByRole("radio", { name: "Works browser" }) as HTMLInputElement).getAttribute("aria-checked")).toBe("true");
+    expect(screen.queryByText("Playwright Extension")).toBeNull();
+    expect(screen.queryByLabelText(/^Extension token/)).toBeNull();
+  });
+
+  it("asks before switching to your own browser and sends the mode only after confirming", async () => {
+    const confirm = vi.fn().mockReturnValueOnce(false).mockReturnValueOnce(true);
+    vi.stubGlobal("confirm", confirm);
+    const calls = stubBackend({ "GET /api/browser": status({ enabled: true }), "PUT /api/browser": personal(), "GET /api/vault": { entries: [], limit: 50 } });
+    renderWithApp(<BrowserSection />);
+    fireEvent.click(await screen.findByRole("radio", { name: "Your browser" }));
+    await waitFor(() => expect(confirm).toHaveBeenCalledTimes(1));
+    expect(calls.some((call) => call.key === "PUT /api/browser")).toBe(false);
+    fireEvent.click(screen.getByRole("radio", { name: "Your browser" }));
+    await waitFor(() => expect(calls.find((call) => call.key === "PUT /api/browser")?.body).toEqual({ mode: "personal" }));
+  });
+
+  it("shows the extension state with a link to get it and explains what is missing", async () => {
+    stubBackend({ "GET /api/browser": personal({ extension: "missing", extension_help: "Install the extension and try again." }), "GET /api/vault": { entries: [], limit: 50 } });
+    renderWithApp(<BrowserSection />);
+    expect(await screen.findByText("Playwright Extension")).toBeTruthy();
+    expect(screen.getByText("Not found", { selector: "span" })).toBeTruthy();
+    expect(screen.getByText("Install the extension and try again.")).toBeTruthy();
+    const link = screen.getByRole("link", { name: "Get the extension" }) as HTMLAnchorElement;
+    expect(link.href).toContain("chromewebstore.google.com");
+    expect(link.rel).toContain("noreferrer");
+    expect(screen.getByText("Uses your browser")).toBeTruthy();
+  });
+
+  it("saves the token through a password field, clears the field afterwards and never shows it", async () => {
+    const calls = stubBackend({
+      "GET /api/browser": personal(),
+      "PUT /api/browser/extension-token": personal({ extension_token_set: true }),
+      "GET /api/vault": { entries: [], limit: 50 },
+    });
+    renderWithApp(<BrowserSection />);
+    const field = (await screen.findByLabelText(/^Extension token/)) as HTMLInputElement;
+    expect(field.type).toBe("password");
+    fireEvent.change(field, { target: { value: "tok-0123456789" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save token" }));
+    await waitFor(() => expect(calls.find((call) => call.key === "PUT /api/browser/extension-token")?.body).toEqual({ value: "tok-0123456789" }));
+    await waitFor(() => expect((screen.getByLabelText(/^Extension token/) as HTMLInputElement).value).toBe(""));
+    expect(document.body.textContent).not.toContain("tok-0123456789");
+  });
+
+  it("shows a saved token as a badge and removes it only after confirmation", async () => {
+    const confirm = vi.fn().mockReturnValue(true);
+    vi.stubGlobal("confirm", confirm);
+    const calls = stubBackend({
+      "GET /api/browser": personal({ extension_token_set: true }),
+      "DELETE /api/browser/extension-token": personal(),
+      "GET /api/vault": { entries: [], limit: 50 },
+    });
+    renderWithApp(<BrowserSection />);
+    expect(await screen.findByText("Token saved")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Remove token" }));
+    await waitFor(() => expect(confirm).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(calls.some((call) => call.key === "DELETE /api/browser/extension-token")).toBe(true));
+  });
+
+  it("saves the profile folder name", async () => {
+    const calls = stubBackend({ "GET /api/browser": personal(), "PUT /api/browser": personal({ profile_dir_name: "Profile 1" }), "GET /api/vault": { entries: [], limit: 50 } });
+    renderWithApp(<BrowserSection />);
+    const field = (await screen.findByLabelText(/^Profile folder/)) as HTMLInputElement;
+    expect((screen.getByRole("button", { name: "Save folder" }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.change(field, { target: { value: "Profile 1" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save folder" }));
+    await waitFor(() => expect(calls.find((call) => call.key === "PUT /api/browser")?.body).toEqual({ profile_dir_name: "Profile 1" }));
   });
 });

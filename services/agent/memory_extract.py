@@ -53,6 +53,16 @@ def _default_generate(**kwargs: Any):
     return generate_once(**kwargs)
 
 
+def _private(conversation_id: Optional[str]) -> bool:
+    """Percakapan yang membaca browser harian (19.10b) tidak diekstraksi otomatis; tidak pernah melempar."""
+    try:
+        import browser_control
+
+        return browser_control.is_private(conversation_id)
+    except Exception:  # noqa: BLE001 - tanda pribadi tidak terbaca: bersikap hati-hati dan lewati ekstraksi
+        return True
+
+
 def extract_and_store(
     user_message: str,
     assistant_message: str,
@@ -62,7 +72,7 @@ def extract_and_store(
     generate: Optional[Callable[..., Any]] = None,
 ) -> list[dict[str, Any]]:
     """Ekstrak dan simpan. Mengembalikan memori yang tersimpan (baru atau duplikat); kosong bila mati/gagal/tidak ada."""
-    if not enabled():
+    if not enabled() or _private(conversation_id):
         return []
     body = f"Pengguna: {redact_secrets(user_message)}\n\nAsisten: {redact_secrets(assistant_message)}"[:MAX_INPUT_CHARS]
     return _extract_body(body, conversation_id, task_id, generate)
@@ -76,7 +86,7 @@ def extract_from_turns(
     generate: Optional[Callable[..., Any]] = None,
 ) -> list[dict[str, Any]]:
     """Flush sebelum kompaksi (15.3-c): SATU panggilan model untuk banyak giliran. Memori yang sama persis tidak digandakan (``agent_memory.add``)."""
-    if not enabled() or not turns:
+    if not enabled() or not turns or _private(conversation_id):
         return []
     lines = []
     for turn in turns:

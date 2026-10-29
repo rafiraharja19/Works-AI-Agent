@@ -484,14 +484,23 @@ export const agentRunsApi = {
 
 // --- browser dan brankas (15.7) ---------------------------------------------------------------------------------------------
 
+export type BrowserMode = "works" | "personal";
+export type BrowserExtensionState = "not_used" | "unknown" | "connected" | "missing";
+
 export type BrowserStatus = {
   enabled: boolean;
   sites: string[];
+  mode: BrowserMode;
+  profile_dir_name: string;
   running: boolean;
   installed: boolean;
   plugin_connected: boolean;
   port: number;
   session_sites: string[];
+  personal_available: boolean;
+  extension: BrowserExtensionState;
+  extension_help: string | null;
+  extension_token_set: boolean;
 };
 
 export type VaultEntry = { name: string; domain: string; created_at: string; updated_at: string; last_used_at: string | null };
@@ -500,6 +509,10 @@ export const browserApi = {
   get: () => apiJson<BrowserStatus>("/api/browser"),
   setEnabled: (enabled: boolean) => apiJson<BrowserStatus>("/api/browser", { method: "PUT", json: { enabled } }),
   setSites: (sites: string[]) => apiJson<BrowserStatus>("/api/browser", { method: "PUT", json: { sites } }),
+  setMode: (mode: BrowserMode) => apiJson<BrowserStatus>("/api/browser", { method: "PUT", json: { mode } }),
+  setProfile: (profile_dir_name: string) => apiJson<BrowserStatus>("/api/browser", { method: "PUT", json: { profile_dir_name } }),
+  setToken: (value: string) => apiJson<BrowserStatus>("/api/browser/extension-token", { method: "PUT", json: { value } }),
+  clearToken: () => apiJson<BrowserStatus>("/api/browser/extension-token", { method: "DELETE" }),
 };
 
 export const vaultApi = {

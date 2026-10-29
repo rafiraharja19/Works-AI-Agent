@@ -1,12 +1,13 @@
-"""Browser asli untuk agent (15.7-a, 19.10a): sakelar mati-bawaan, daftar situs yang diizinkan, mode, status. Browser dijalankan Works sendiri dengan profil terpisah.
+"""Browser asli untuk agent (15.7-a, 19.10): sakelar mati-bawaan, daftar situs yang diizinkan, mode, token ekstensi, status. Mode ``works`` memakai browser Works (profil terpisah);
+mode ``personal`` memakai browser harian lewat Playwright Extension.
 
-Perubahan yang sama bisa dilakukan lewat chat (tool ``browser_manage``, selalu kartu); keduanya memakai ``browser_control.apply_settings``."""
+Perubahan yang sama bisa diminta agent lewat chat (tool ``browser_manage``, selalu kartu); keduanya memakai ``browser_control.apply_settings``."""
 
 import asyncio
 from typing import Any, Literal, Optional
 
 from fastapi import APIRouter
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 import browser_control
 from api_errors import api_error
@@ -20,11 +21,18 @@ class BrowserSettings(BaseModel):
     enabled: Optional[bool] = None
     sites: Optional[list[str]] = None
     mode: Optional[Literal["works", "personal"]] = None
+    profile_dir_name: Optional[str] = Field(default=None, max_length=64)
+
+
+class ExtensionToken(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    value: str = Field(min_length=1, max_length=512)
 
 
 def _apply(body: BrowserSettings) -> dict[str, Any]:
     try:
-        return browser_control.apply_settings(enabled=body.enabled, sites=body.sites, mode=body.mode)
+        return browser_control.apply_settings(enabled=body.enabled, sites=body.sites, mode=body.mode, profile_dir_name=body.profile_dir_name)
     except browser_control.BrowserError as exc:
         raise api_error(exc.status, exc.code, str(exc)) from None
 
@@ -37,4 +45,22 @@ async def get_browser() -> dict[str, Any]:
 @router.put("/api/browser")
 async def put_browser(body: BrowserSettings) -> dict[str, Any]:
     await asyncio.to_thread(_apply, body)
+    return await asyncio.to_thread(browser_control.status)
+
+
+@router.put("/api/browser/extension-token")
+async def put_extension_token(body: ExtensionToken) -> dict[str, Any]:
+    """Token opsional dari halaman status Playwright Extension: tanpa token, browser meminta izin setiap sambungan baru. Disimpan terenkripsi sebagai rahasia server; nilainya tidak pernah dikembalikan."""
+    try:
+        await asyncio.to_thread(browser_control.set_extension_token, body.value)
+    except browser_control.BrowserError as exc:
+        raise api_error(exc.status, exc.code, str(exc)) from None
+    return await asyncio.to_thread(browser_control.status)
+
+
+@router.delete("/api/browser/extension-token")
+async def delete_extension_token() -> dict[str, Any]:
+    removed = await asyncio.to_thread(browser_control.clear_extension_token)
+    if not removed:
+        raise api_error(404, "extension_token_not_found", "No extension token is stored.")
     return await asyncio.to_thread(browser_control.status)

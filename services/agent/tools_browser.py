@@ -65,6 +65,8 @@ def public_status() -> dict[str, Any]:
         "running": full["running"],
         "plugin_connected": full["plugin_connected"],
         "personal_mode_available": full["personal_available"],
+        "extension": full["extension"],
+        "extension_help": full["extension_help"],
     }
 
 
@@ -117,7 +119,9 @@ def dispatch_browser_tool_call(name: str, args: dict[str, Any]) -> tuple[dict[st
             if settings["mode"] == clean["mode"]:
                 return {"ok": True, "unchanged": True, **public_status()}, None
             if clean["mode"] == "personal" and not browser_control.PERSONAL_AVAILABLE:
-                return _error("personal_mode_unavailable", "The daily-profile mode is not available in this version yet."), None
+                return _error("personal_mode_unavailable", "The daily-profile mode is not available in this version."), None
+            if clean["mode"] == "personal" and run_context.current().channel not in browser_control.PERSONAL_CHANNELS:
+                return _error("personal_channel_not_allowed", "Your daily browser can only be switched on from the desktop app or Telegram."), None
         elif action == "allow_site" and clean["site"] in settings["sites"]:
             return {"ok": True, "unchanged": True, **public_status()}, None
         elif action == "forget_site" and clean["site"] not in settings["sites"]:
@@ -144,7 +148,16 @@ def _request(clean: dict[str, Any], settings: dict[str, Any]) -> dict[str, Any]:
     elif action == "set_mode":
         label = browser_control.mode_label(clean["mode"])
         summary = f"Switch the browser to: {label}"
-        preview = "In this mode every change on a page (open, click, type) asks for your approval." if clean["mode"] == "personal" else "Sites on your allowed list open without a card; risky actions still ask."
+        if clean["mode"] == "personal":
+            preview = "\n".join(
+                (
+                    "Works will use the browser you use every day (with your logged-in sessions) through the Playwright Extension. Every change on a page (open, click, type) asks for your approval.",
+                    "Works never starts that browser, opens a debugging port, copies your profile, or reads your cookies. What the assistant reads there is kept out of automatic memory and learning.",
+                    "The Works browser window closes while this mode is on.",
+                )
+            )
+        else:
+            preview = "Back to the separate Works browser: sites on your allowed list open without a card; risky actions still ask."
     elif action == "allow_site":
         summary = f"Always allow {clean['site']} in the Works browser"
         preview = f"Pages on {clean['site']} (and its subdomains) open without a card in the Works browser mode, in every conversation.\nThe daily-profile mode still asks for every change."
@@ -176,4 +189,7 @@ def apply(args: dict[str, Any]) -> dict[str, Any]:
     except Exception as exc:  # noqa: BLE001
         logger.warning("browser_manage apply gagal: %s", type(exc).__name__)
         return _error("execution_failed", "Gagal mengubah pengaturan browser.")
-    return {"ok": True, **public_status()}
+    result = {"ok": True, **public_status()}
+    if action in ("enable", "set_mode") and result["mode"] == "personal" and result["enabled"]:
+        result["next_step"] = browser_control.EXTENSION_HELP
+    return result
