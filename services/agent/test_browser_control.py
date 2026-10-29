@@ -37,7 +37,7 @@ class BrowserCase(unittest.TestCase):
 
 class SettingsTests(BrowserCase):
     def test_off_by_default_and_everything_is_denied(self):
-        self.assertEqual(bc.get_settings(), {"enabled": False, "sites": [], "mode": "works"})
+        self.assertEqual(bc.get_settings(), {"enabled": False, "sites": [], "mode": "works", "profile_dir_name": ""})
         for tool, args in (("browser_navigate", {"url": "https://contoh.id"}), ("browser_snapshot", {}), ("browser_click", {})):
             with self.subTest(tool=tool):
                 decision = bc.plan(tool, args)

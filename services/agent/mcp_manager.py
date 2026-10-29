@@ -22,6 +22,7 @@ from typing import Any, Optional
 import browser_control
 import executor
 import mcp_pin
+import run_context
 import secret_patterns
 import untrusted
 import vault
@@ -533,6 +534,9 @@ def call_browser(tool: str, arguments: dict[str, Any], *, approved: bool = False
         else:
             allow_host = browser_control.host_of(browser_control.current_url() or "")
     result = manager.call(browser_control.SERVER_ID, tool, arguments)
+    if browser_control.get_settings()["mode"] == "personal":  # browser harian (19.10b): catat status ekstensi dan tandai percakapan sebagai pribadi (di luar memori/pembelajaran otomatis)
+        browser_control.note_result(result)
+        browser_control.mark_private(run_context.current().conversation_id)
     if "error" in result:
         return result
     return browser_control.after(

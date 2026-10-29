@@ -40,7 +40,7 @@ Satu-satunya sumber **status dan tugas**. Alasan keputusan dan arsitektur ada di
 | 16 | Selesai (2026-10-28): 147 dari 165 kasus ✅, 11 ◐, 5 ☐, 2 ditunda (C12-03, C12-18); 15 temuan T16-1..15 | Penutup | Uji kapabilitas sekali, setelah 1.5.0 | 15 | Belum tuntas: C7-25 [P], C13-50 (live brankas), C13-04 pembanding Gemini, C12-11/C13-25/26/53/54 sebagian, C15-xx baru dari Fase 18. Temuan T16-3/8/13 tanpa perubahan kode (bukan masalah kode atau belum direproduksi); sisanya diperbaiki (#63-65, #81, #84, #85). Ringkasan di `uji-nyata.md` E.8; Lihat Fase 13–17 §7.1 |
 | 17 | Belum | Kemampuan | Item besar, masing-masing dengan ADR dan persetujuan | 16 | Lihat Fase 13–17 §7.3 |
 | 18 | Selesai (18.1–18.7, rilis 1.6.0 tag `v1.6.0`, 2026-10-28) | Kemampuan | Mode pengerjaan Manual / Plan / Auto per percakapan dan per jadwal | 16b, 16 | Lihat Fase 18 (§7.4) dan [design/mode-pengerjaan.md](design/mode-pengerjaan.md) |
-| 19 | Berjalan (19.0 ☑ PR #103; 19.1 ☑ PR #104; 19.2 ☑ PR #106; 19.3 ☑ PR #107; 19.4 ☑ PR #108; 19.10a dalam PR) | Kemampuan | Ekosistem: katalog terkurasi skill/MCP/plugin, gating dan secret skill, Google lewat MCP, browser lewat chat dan profil harian (19.10), kanal Email (Gmail API) dan WhatsApp Web (rilis 1.7.0 dan 1.8.0) | 18 | Lihat Fase 19 (§7.5) dan [design/katalog-kurasi.md](design/katalog-kurasi.md) |
+| 19 | Berjalan (19.0 ☑ PR #103; 19.1 ☑ PR #104; 19.2 ☑ PR #106; 19.3 ☑ PR #107; 19.4 ☑ PR #108; 19.10a ☑ PR #109; 19.10b dalam PR) | Kemampuan | Ekosistem: katalog terkurasi skill/MCP/plugin, gating dan secret skill, Google lewat MCP, browser lewat chat dan profil harian (19.10), kanal Email (Gmail API) dan WhatsApp Web (rilis 1.7.0 dan 1.8.0) | 18 | Lihat Fase 19 (§7.5) dan [design/katalog-kurasi.md](design/katalog-kurasi.md) |
 | 20 | Belum (dimulai setelah seluruh Fase 19 selesai; rilis **1.8.1**) | Kemampuan | Audit ekosistem yang terpasang, perbaikan temuan, lalu profil subagen per peran dari hasil audit | 19 | Lihat Fase 20 (§7.6) |
 | 14b | Disetujui 2026-10-29, dikerjakan SETELAH Fase 19 (rilis **1.9.0**) | Permukaan | Rombakan UI pola chatbot (sidebar gabungan, Settings modal, inspector berkartu, composer + reasoning, Skills & tools + Inbox); rincian ditulis di 14b.1 | 19 | Rincian di 14b.1 (hanya dokumen) |
 | 12 | **Selesai** (12.0–12.7, tag `v1.0`; sisa: uji pemilik B1–B12) | Penutup | Uji nyata dan siap pakai: pengaman data, kebersihan, CI, uji nyata, keamanan, bahasa pesan, Telegram, alur UI, rilis | 11 | Lihat Fase 12 |
@@ -430,7 +430,7 @@ Uji brankas 15.7 **tidak** butuh akun situs nyata: dipakai halaman login lokal d
 | `trafilatura` (cadangan: `readability-lxml`) | Backend | 15.2-c | Ekstraksi artikel HTML. Audit mini wajib cek wheel Python 3.14 dan ukuran bundel; bila gagal pakai cadangan |
 | `keyring` | Backend | 15.7-b | Windows Credential Manager |
 | `neonize` **atau** sidecar Baileys (diputuskan ADR 19.6) | Backend / sidecar | 19.9 | Kanal WhatsApp Web, proses terpisah; versi persis + hash |
-| `@playwright/mcp` naik dari 0.0.83 ke versi yang mendukung `--extension` (diputuskan spike 19.10b) | Plugin | 19.10b | Mode `personal` browser |
+| `@playwright/mcp` **tetap 0.0.83** (sudah mendukung `--extension` dan `--profile-dir-name`; versi terbaru per 2026-10-29, diperiksa lewat `--help`). Tidak ada kenaikan versi | Plugin | 19.10b | Mode `personal` browser |
 | — | — | — | Diff: `difflib` (stdlib). Server MCP: paket `mcp` yang sudah ada. CDP: plugin Playwright yang sudah ada. Google: REST lewat `httpx` yang sudah ada (tanpa pustaka Google) |
 
 ### 3.4 Parameter bawaan (dikonfirmasi sekali lewat D8; semua bisa diubah di Settings kecuali yang ditandai 🔒)
@@ -916,7 +916,7 @@ Dimulai **setelah seluruh Fase 19 selesai** (19.0–19.11, termasuk rilis 1.7.0 
 | 16 | C1–C14 | ☐ |
 | 17 | ADR per item | ☐ |
 | 18 | 18.1 ☑ (PR #69) · 18.2 ☑ (PR #70) · 18.3 ☑ (PR #72) · 18.4 ☑ (PR #73) · 18.5 ☑ (PR #74) · 18.5b ☑ · 18.6 ☑ · 18.7 uji live dan rilis 1.6.0 ☑ (R2 diunggah, auto-update dikonfirmasi pemilik, tag `v1.6.0`) | ☑ (BERHENTI: izin unggah R2 dan konfirmasi auto-update oleh pemilik) |
-| 19 | 19.0 ☑ (PR #103) · 19.1 ☑ (PR #104) · 19.2 ☑ (PR #106) · 19.3 ☑ (PR #107) · 19.4 ☑ (PR #108) · 19.10a ◐ (PR dibuka; centang saat merge) · 19.10b ☐ · 19.11 ☐ · 19.5 ☐ (rilis 1.7.0) · 19.6 ☐ · 19.7 ☐ · 19.8 ☐ · 19.9 ☐ (rilis 1.8.0) | ☐ (BERHENTI: lihat §7.5) |
+| 19 | 19.0 ☑ (PR #103) · 19.1 ☑ (PR #104) · 19.2 ☑ (PR #106) · 19.3 ☑ (PR #107) · 19.4 ☑ (PR #108) · 19.10a ☑ (PR #109) · 19.10b ◐ (PR dibuka; menunggu uji dan tinjauan pemilik) · 19.11 ☐ · 19.5 ☐ (rilis 1.7.0) · 19.6 ☐ · 19.7 ☐ · 19.8 ☐ · 19.9 ☐ (rilis 1.8.0) | ☐ (BERHENTI: lihat §7.5) |
 | 20 | 20.1 ☐ · 20.2 ☐ · 20.3 ☐ (rilis 1.8.1) | ☐ (BERHENTI: lihat §7.6) |
 
 

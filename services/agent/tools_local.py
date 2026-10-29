@@ -659,6 +659,8 @@ def request_approval(tool: str, args: dict, summary: str, preview: str, diff: Op
     """Putuskan menurut kebijakan: ditolak langsung, atau minta persetujuan (belum eksekusi)."""
     context = run_context.current()
     decision = decide(TIERS[tool], context.channel)
+    if decision.action == ACTION_DENY and context.channel == "telegram" and approval_policy.is_browser_call(tool, args) and browser_control.telegram_allowed():
+        decision = permissions_module.Decision(ACTION_ASK, "Browser harian dari Telegram: setiap aksi tetap lewat kartu.")  # keputusan pemilik 2026-10-29 (19.10b)
     if decision.action == ACTION_DENY:
         audit_event(tool, "blocked", decision.reason, {"channel": context.channel})
         return _error("denied_by_policy", decision.reason)

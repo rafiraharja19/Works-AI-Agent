@@ -4,12 +4,15 @@
 * **Izin situs tanpa GUI (19.10a).** Situs di daftar tetap (``sites``) dibuka tanpa kartu di mode ``works``. Situs lain minta kartu "Open <situs>" dengan pilihan sekali ini atau "izinkan situs ini untuk
   percakapan ini" (``approval_policy.grant_browser_host``, sampai aplikasi ditutup atau browser dimatikan). Izin sesi selalu PER SITUS, tidak pernah per tool; tool berbahaya (``evaluate``,
   ``run_code``, unggah berkas, ...) SELALU minta kartu dan tidak menawarkan izin sesi.
-* **Mode.** ``works`` (profil terpisah, perilaku 15.7): situs yang diizinkan berjalan tanpa kartu. ``personal`` (profil harian pengguna, tersedia di 19.10b): SEMUA aksi yang mengubah halaman
+* **Mode.** ``works`` (profil terpisah, perilaku 15.7): situs yang diizinkan berjalan tanpa kartu. ``personal`` (profil harian pengguna, 19.10b): SEMUA aksi yang mengubah halaman
   (navigasi, klik, ketik, isi formulir, ...) selalu kartu, juga di situs yang sudah diizinkan; hanya membaca (snapshot, screenshot, console) yang bebas di situs yang diizinkan.
 * Mengetik ke kolom kata sandi lewat tool browser ditolak (``use_vault``): kredensial hanya lewat ``vault_fill``.
 * Setiap hasil tool dibaca: bila halaman yang terbuka ternyata berada di situs yang tidak diizinkan (tautan, pengalihan), hasilnya diganti penolakan dan browser
   dikembalikan ke ``about:blank``. Kartu yang disetujui hanya membebaskan SATU panggilan itu (``allow_host``). ``--allowed-origins`` Playwright TIDAK dipakai karena bukan batas keamanan.
 * Profil mode ``works`` ada di ``<data>/browser-profile`` (bukan profil harian pengguna). Port CDP hanya 127.0.0.1.
+* **Mode ``personal`` (19.10b)** memakai server MCP Playwright dengan ``--extension``: ekstensi "Playwright Extension" milik pengguna di Edge/Chrome HARIAN menerima perintah lewat relay lokal. Works tidak
+  meluncurkan atau menutup browser harian, tidak membuka port debugging di profil itu, tidak menyalin profil, dan tidak membaca cookie. Hanya dari desktop dan Telegram; percakapan yang memakainya ditandai
+  pribadi sehingga isinya tidak masuk ekstraksi memori otomatis maupun pembelajaran latar.
 """
 
 from __future__ import annotations
@@ -38,7 +41,17 @@ DEFAULT_PORT = 9333
 MAX_SITES = 50
 MODES = ("works", "personal")
 DEFAULT_MODE = "works"
-PERSONAL_AVAILABLE = False  # mode ``personal`` (profil harian lewat ekstensi) baru ada di 19.10b
+PERSONAL_AVAILABLE = True  # mode ``personal``: profil harian lewat Playwright Extension (19.10b)
+PERSONAL_CHANNELS = frozenset({"desktop", "telegram"})  # web-remote, webhook, dan jadwal tidak boleh memakai profil harian
+TOKEN_VARIABLE = "PLAYWRIGHT_MCP_EXTENSION_TOKEN"
+PROFILE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 _.-]{0,63}$")
+PRIVATE_KEY = "browser_private_conversations"
+MAX_PRIVATE = 200
+EXTENSION_ERROR_RE = re.compile(r"extension|connect\.html|playwright mcp bridge|relay|did not connect|not connected", re.IGNORECASE)
+EXTENSION_HELP = (
+    "Install the 'Playwright Extension' from the Chrome Web Store in the browser you use every day (in Edge, allow extensions from other stores), "
+    "keep that browser open, and try again. The first connection asks you to allow it in the browser."
+)
 ALWAYS_ASK = frozenset({"browser_evaluate", "browser_run_code_unsafe", "browser_file_upload", "browser_drop", "browser_handle_dialog", "browser_network_request"})  # network_request bisa membaca isi permintaan (kata sandi yang dikirim)
 NAVIGATE_TOOLS = frozenset({"browser_navigate"})
 # Hanya membaca halaman. Semua tool lain (termasuk yang belum dikenal) dianggap mengubah dan, di mode ``personal``, selalu minta kartu.
@@ -75,6 +88,7 @@ TEXT_CLIP = 200
 
 _lock = threading.RLock()
 _current_url: Optional[str] = None
+_extension_state = "unknown"  # unknown | connected | missing (mode personal; dari hasil tool terakhir)
 _process: Optional[subprocess.Popen] = None
 _port: Optional[int] = None
 
@@ -100,7 +114,7 @@ class BrowserError(Exception):
 
 
 def get_settings() -> dict[str, Any]:
-    settings: dict[str, Any] = {"enabled": False, "sites": [], "mode": DEFAULT_MODE}
+    settings: dict[str, Any] = {"enabled": False, "sites": [], "mode": DEFAULT_MODE, "profile_dir_name": ""}
     rows = db.rows("SELECT value FROM app_settings WHERE key = ?", (SETTING_KEY,))
     if rows:
         try:
@@ -109,12 +123,14 @@ def get_settings() -> dict[str, Any]:
             settings["sites"] = [site for site in stored.get("sites", []) if isinstance(site, str)]
             if stored.get("mode") in MODES:
                 settings["mode"] = stored["mode"]
+            if isinstance(stored.get("profile_dir_name"), str) and PROFILE_RE.match(stored["profile_dir_name"]):
+                settings["profile_dir_name"] = stored["profile_dir_name"]
         except (ValueError, AttributeError, TypeError):
             pass
     return settings
 
 
-def update_settings(*, enabled: Optional[bool] = None, sites: Optional[list[str]] = None, mode: Optional[str] = None) -> dict[str, Any]:
+def update_settings(*, enabled: Optional[bool] = None, sites: Optional[list[str]] = None, mode: Optional[str] = None, profile_dir_name: Optional[str] = None) -> dict[str, Any]:
     current = get_settings()
     if enabled is not None:
         if not isinstance(enabled, bool):
@@ -128,6 +144,10 @@ def update_settings(*, enabled: Optional[bool] = None, sites: Optional[list[str]
         if mode not in MODES:
             raise vault.VaultError("bad_mode", "mode must be 'works' or 'personal'")
         current["mode"] = mode
+    if profile_dir_name is not None:
+        if profile_dir_name and not PROFILE_RE.match(profile_dir_name):
+            raise vault.VaultError("bad_profile", "The profile folder name uses letters, digits, spaces, dots, dashes and underscores (for example 'Default' or 'Profile 1').")
+        current["profile_dir_name"] = profile_dir_name.strip()
     db.execute(
         "INSERT INTO app_settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at",
         (SETTING_KEY, json.dumps(current), db.now_iso()),
@@ -139,9 +159,10 @@ def update_settings(*, enabled: Optional[bool] = None, sites: Optional[list[str]
 
 def reset_session() -> None:
     """Halaman terakhir dan izin situs per percakapan dilupakan (browser dimatikan atau dimulai ulang)."""
-    global _current_url
+    global _current_url, _extension_state
     with _lock:
         _current_url = None
+        _extension_state = "unknown"
     import approval_policy
 
     approval_policy.clear_browser_grants()
@@ -232,6 +253,8 @@ def plan(tool: str, arguments: dict[str, Any]) -> Decision:
     arguments = arguments if isinstance(arguments, dict) else {}
     mode = settings["mode"]
     personal = mode == "personal"
+    if personal and run_context.current().channel not in PERSONAL_CHANNELS:
+        return Decision("deny", code="personal_channel_not_allowed", message="Your daily browser can only be used from the desktop app or Telegram. Jobs, webhooks and remote devices cannot use it; the owner can switch back to the Works browser mode.")
     if tool in ALWAYS_ASK:
         return Decision("ask", summary=f"Run browser tool {tool}", message="This tool can read or change anything on the page, so it always asks.")
     if _password_target(tool, arguments):
@@ -438,8 +461,37 @@ def stop() -> None:
     reset_session()
 
 
+def personal_channel() -> str:
+    """Saluran browser harian untuk ``--browser``: ``chrome`` bila yang terpasang Chrome, selain itu ``msedge``."""
+    executable = find_browser() or ""
+    return "chrome" if Path(executable).name.lower().startswith("chrome") else "msedge"
+
+
+def _drop_options(args: list[str], with_value: tuple[str, ...], flags: tuple[str, ...]) -> list[str]:
+    kept: list[str] = []
+    skip = False
+    for arg in args:
+        if skip:
+            skip = False
+        elif arg in with_value:
+            skip = True
+        elif arg not in flags:
+            kept.append(arg)
+    return kept
+
+
 def extra_args(args: list[str]) -> list[str]:
-    """Argumen server MCP Playwright saat browser Works berjalan: menempel lewat CDP, bukan membuka browser headless sendiri."""
+    """Argumen server MCP Playwright menurut mode (argumen yang di-pin tidak berubah; ini ditambahkan saat spawn).
+
+    * ``personal`` (browser harian menyala): ``--extension --browser <msedge|chrome>`` (+ ``--profile-dir-name``): server memakai ekstensi di browser harian lewat relay lokal; Works tidak menjalankan browser apa pun.
+    * ``works``: menempel lewat CDP ke browser Works yang berjalan, bukan membuka browser headless sendiri."""
+    settings = get_settings()
+    if settings["enabled"] and settings["mode"] == "personal":
+        kept = _drop_options(args, ("--browser", "--cdp-endpoint", "--profile-dir-name"), ("--headless", "--isolated", "--extension"))
+        extra = [*kept, "--extension", "--browser", personal_channel()]
+        if settings["profile_dir_name"]:
+            extra += ["--profile-dir-name", settings["profile_dir_name"]]
+        return extra
     if not running():
         return list(args)
     kept = [arg for arg in args if arg not in ("--headless", "--isolated")]
@@ -453,7 +505,116 @@ def status() -> dict[str, Any]:
     import approval_policy
 
     connected = any(item["id"] == SERVER_ID and item["connected"] for item in manager.status())
-    return {**settings, "running": running(), "installed": find_browser() is not None, "plugin_connected": connected, "port": port(), "session_sites": approval_policy.browser_granted_hosts(), "personal_available": PERSONAL_AVAILABLE}
+    personal = settings["mode"] == "personal"
+    return {
+        **settings,
+        "running": running(),
+        "installed": find_browser() is not None,
+        "plugin_connected": connected,
+        "port": port(),
+        "session_sites": approval_policy.browser_granted_hosts(),
+        "personal_available": PERSONAL_AVAILABLE,
+        "extension": _extension_state if personal else "not_used",
+        "extension_help": EXTENSION_HELP if personal and _extension_state == "missing" else None,
+        "extension_token_set": extension_token_set(),
+    }
+
+
+# --- ekstensi, token, dan percakapan pribadi (19.10b) --------------------------------------------------------------
+
+
+def note_result(result: dict[str, Any]) -> None:
+    """Catat apakah ekstensi di browser harian menjawab (dari hasil tool mode ``personal``): galat yang menyebut ekstensi/relay = ``missing``, hasil sukses = ``connected``."""
+    global _extension_state
+    text = str(result.get("message") or result.get("content") or "") if isinstance(result, dict) else ""
+    failed = isinstance(result, dict) and ("error" in result or result.get("is_error"))
+    with _lock:
+        if failed and EXTENSION_ERROR_RE.search(text):
+            _extension_state = "missing"
+        elif not failed:
+            _extension_state = "connected"
+
+
+def extension_token_set() -> bool:
+    try:
+        import mcp_secrets
+        import secret_store
+
+        return secret_store.get(mcp_secrets.secret_name(SERVER_ID, TOKEN_VARIABLE)) is not None
+    except Exception:  # noqa: BLE001 - tampilan status tidak boleh gagal
+        return False
+
+
+def set_extension_token(value: str) -> None:
+    """Simpan token ekstensi (opsional) sebagai rahasia per server, lalu sambung ulang bila mode ``personal`` menyala. Nilainya tidak pernah dikembalikan."""
+    import mcp_secrets
+
+    if not isinstance(value, str) or not value.strip() or len(value) > 512 or any(char in value for char in ("\n", "\r", "\x00")):
+        raise BrowserError(400, "bad_token", "The token is empty, too long, or contains line breaks.")
+    try:
+        mcp_secrets.set_value(SERVER_ID, TOKEN_VARIABLE, value.strip())
+    except LookupError:
+        raise BrowserError(409, "plugin_missing", "Install and approve the Playwright plugin in Plugins & skills first.") from None
+    _after_token_change()
+
+
+def clear_extension_token() -> bool:
+    import mcp_secrets
+
+    try:
+        removed = mcp_secrets.clear_value(SERVER_ID, TOKEN_VARIABLE)
+    except LookupError:
+        return False
+    _after_token_change()
+    return removed
+
+
+def _after_token_change() -> None:
+    settings = get_settings()
+    if settings["enabled"] and settings["mode"] == "personal":
+        _reconnect(True)  # token baru dibaca saat server dijalankan lagi
+    reset_extension_state()
+
+
+def reset_extension_state() -> None:
+    global _extension_state
+    with _lock:
+        _extension_state = "unknown"
+
+
+def mark_private(conversation_id: Optional[str]) -> None:
+    """Percakapan yang membaca browser harian ditandai pribadi: isinya tidak masuk ekstraksi memori otomatis maupun pembelajaran latar. Disimpan (maks 200 terakhir) agar tahan restart."""
+    if not conversation_id:
+        return
+    ids = _private_ids()
+    if conversation_id in ids:
+        return
+    ids = [*ids, conversation_id][-MAX_PRIVATE:]
+    db.execute(
+        "INSERT INTO app_settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at",
+        (PRIVATE_KEY, json.dumps(ids), db.now_iso()),
+    )
+
+
+def _private_ids() -> list[str]:
+    rows = db.rows("SELECT value FROM app_settings WHERE key = ?", (PRIVATE_KEY,))
+    if not rows:
+        return []
+    try:
+        value = json.loads(rows[0]["value"])
+    except (ValueError, TypeError):
+        return []
+    return [item for item in value if isinstance(item, str)] if isinstance(value, list) else []
+
+
+def is_private(conversation_id: Optional[str]) -> bool:
+    return bool(conversation_id) and conversation_id in _private_ids()
+
+
+def telegram_allowed() -> bool:
+    """Kartu browser dari Telegram hanya untuk mode ``personal`` yang menyala (keputusan pemilik 2026-10-29): setiap aksi tetap kartu."""
+    settings = get_settings()
+    return settings["enabled"] and settings["mode"] == "personal"
 
 
 # --- mengubah pengaturan (Settings dan chat memakai jalur yang sama) ----------------------------------------------
@@ -485,13 +646,18 @@ def apply_settings(
     mode: Optional[str] = None,
     add_sites: Optional[list[str]] = None,
     remove_sites: Optional[list[str]] = None,
+    profile_dir_name: Optional[str] = None,
     actor: str = "user",
 ) -> dict[str, Any]:
-    """Terapkan perubahan pengaturan: menyalakan/mematikan browser (mulai, tunggu siap, sambung ulang server MCP, kembalikan bila gagal), daftar situs, dan mode. Melempar ``BrowserError``."""
+    """Terapkan perubahan pengaturan: menyalakan/mematikan browser, daftar situs, mode, dan folder profil. Melempar ``BrowserError``.
+
+    * Mode ``works``: menyalakan = menjalankan browser Works (profil terpisah) lalu menyambung ulang server MCP lewat CDP.
+    * Mode ``personal`` (19.10b): TIDAK menjalankan browser apa pun; server MCP disambung ulang dengan ``--extension`` dan memakai browser harian lewat ekstensinya.
+    * Ganti mode saat menyala: browser Works ditutup (ke ``personal``) atau dijalankan (ke ``works``), server disambung ulang; gagal = mode dikembalikan."""
     current = get_settings()
     was = current["enabled"]
     if mode == "personal" and not PERSONAL_AVAILABLE:
-        raise BrowserError(409, "personal_mode_unavailable", "The daily-profile mode is not available in this version yet.")
+        raise BrowserError(409, "personal_mode_unavailable", "The daily-profile mode is not available in this version.")
     if mode is not None and mode not in MODES:
         raise BrowserError(400, "bad_mode", "mode must be 'works' or 'personal'")
     final_sites = sites
@@ -502,14 +668,21 @@ def apply_settings(
             final_sites = [site for site in base if vault.normalize_domain(site) not in removed] + list(add_sites or [])
         except vault.VaultError as exc:
             raise BrowserError(400, exc.code, str(exc)) from None
+    target_mode = mode or current["mode"]
+    now_enabled = was if enabled is None else enabled
+    needs_works_browser = now_enabled and target_mode == "works"
     if enabled is True and not was and find_browser() is None:
         raise BrowserError(409, "browser_not_found", "Microsoft Edge or Google Chrome was not found on this computer.")
+    mode_changed = mode is not None and mode != current["mode"]
+    if mode_changed and now_enabled and target_mode == "works" and find_browser() is None:
+        raise BrowserError(409, "browser_not_found", "Microsoft Edge or Google Chrome was not found on this computer.")
     try:
-        settings = update_settings(enabled=enabled, sites=final_sites, mode=mode)
+        settings = update_settings(enabled=enabled, sites=final_sites, mode=mode, profile_dir_name=profile_dir_name)
     except vault.VaultError as exc:
         raise BrowserError(400, exc.code, str(exc)) from None
+    reset_extension_state()
     if enabled is True and not was:
-        if not start() or not wait_ready():
+        if needs_works_browser and (not start() or not wait_ready()):
             update_settings(enabled=False)
             stop()
             raise BrowserError(409, "browser_start_failed", "The browser could not be started. Close other windows that use the same profile and try again.")
@@ -517,5 +690,14 @@ def apply_settings(
     elif enabled is False and was:
         stop()
         _reconnect(False)
+    elif mode_changed and now_enabled:
+        if target_mode == "personal":
+            stop()  # browser Works ditutup; browser harian tidak disentuh
+        elif not start() or not wait_ready():
+            update_settings(mode=current["mode"])
+            raise BrowserError(409, "browser_start_failed", "The Works browser could not be started, so the mode was not changed.")
+        _reconnect(True)
+    elif profile_dir_name is not None and now_enabled and target_mode == "personal":
+        _reconnect(True)  # folder profil baru dibaca saat server dijalankan lagi
     _audit("ubah pengaturan browser", {"enabled": settings["enabled"], "sites": settings["sites"], "mode": settings["mode"]}, actor)
     return settings

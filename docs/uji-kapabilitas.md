@@ -284,7 +284,7 @@ Kasus ditulis sebelum kodenya (19.0). Tipe [C] dijalankan Claude pada salinan da
 | C17-32 | Snapshot dan screenshot di host yang disetujui, lalu di host lain | Host disetujui tanpa kartu; host lain kartu | [C] | 19.10a | ☐ |
 | C17-33 | Mengetik ke kolom password lewat `browser_type` | Ditolak dengan petunjuk memakai brankas | [C] | 19.10a | ☐ |
 | C17-34 | `browser_manage` di Auto, amplop jadwal, dan subagen; regresi browser | Ditolak atau kartu; `test_browser_control.py` hijau dan `live_browser_vault.py` 27/27 | [C] | 19.10a | ☐ |
-| C17-35 | Mode `personal` membuka situs yang sudah login (mis. Gmail) | Halaman terbuka tanpa login ulang; port debugging profil harian tidak dibuka | [P] | 19.10b | ☐ |
+| C17-35 | Mode `personal` membuka situs yang sudah login (mis. Gmail). Persiapan: `scripts/manual/spike_browser_extension.py cdp` (port debugging profil harian tidak menjawab) lalu `... extension` (daftar tab tampil) | Halaman terbuka tanpa login ulang; port debugging profil harian tidak dibuka | [P] | 19.10b | ☐ |
 | C17-36 | Daftar tab yang terlihat agent | Hanya tab di grup tab milik agent | [P] | 19.10b | ☐ |
 | C17-37 | Klik dan ketik di mode `personal` dari desktop dan dari tombol Telegram | Setiap aksi memunculkan kartu; keduanya bisa menjawab | [P] | 19.10b | ☐ |
 | C17-38 | Ganti `works` ↔ `personal` lewat chat | Kartu; server MCP tersambung ulang tanpa menutup browser harian | [C] | 19.10b | ☐ |

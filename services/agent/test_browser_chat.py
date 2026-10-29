@@ -338,7 +338,7 @@ class ManageToolTests(Case):
             self.assertEqual(bc.status()["personal_available"], False)
         card = self.call(action="set_mode", mode="personal")
         self.assertIn("__approval__", card)
-        self.assertIn("every change", card["__approval__"]["preview"])
+        self.assertIn("Every change on a page", card["__approval__"]["preview"])
         self.answer(card)
         self.assertEqual(bc.get_settings()["mode"], "personal")
 

@@ -204,6 +204,10 @@ def review_after_turn(
     try:
         if not enabled():
             return []
+        import browser_control
+
+        if browser_control.is_private(conversation_id):  # percakapan yang membaca browser harian tidak ditinjau otomatis (19.10b)
+            return []
         trigger = detect_trigger(message, trace, bool(history))
         if trigger is None or pending_count() >= MAX_PENDING:
             return []
