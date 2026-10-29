@@ -40,6 +40,8 @@ Satu-satunya sumber **status dan tugas**. Alasan keputusan dan arsitektur ada di
 | 16 | Selesai (2026-10-28): 147 dari 165 kasus ✅, 11 ◐, 5 ☐, 2 ditunda (C12-03, C12-18); 15 temuan T16-1..15 | Penutup | Uji kapabilitas sekali, setelah 1.5.0 | 15 | Belum tuntas: C7-25 [P], C13-50 (live brankas), C13-04 pembanding Gemini, C12-11/C13-25/26/53/54 sebagian, C15-xx baru dari Fase 18. Temuan T16-3/8/13 tanpa perubahan kode (bukan masalah kode atau belum direproduksi); sisanya diperbaiki (#63-65, #81, #84, #85). Ringkasan di `uji-nyata.md` E.8; Lihat Fase 13–17 §7.1 |
 | 17 | Belum | Kemampuan | Item besar, masing-masing dengan ADR dan persetujuan | 16 | Lihat Fase 13–17 §7.3 |
 | 18 | Selesai (18.1–18.7, rilis 1.6.0 tag `v1.6.0`, 2026-10-28) | Kemampuan | Mode pengerjaan Manual / Plan / Auto per percakapan dan per jadwal | 16b, 16 | Lihat Fase 18 (§7.4) dan [design/mode-pengerjaan.md](design/mode-pengerjaan.md) |
+| 19 | Belum (rencana disetujui 2026-10-29; 19.0 dokumen sedang ditinjau) | Kemampuan | Ekosistem: katalog terkurasi skill/MCP/plugin, gating dan secret skill, Google lewat MCP, browser lewat chat dan profil harian (19.10), kanal Email (Gmail API) dan WhatsApp Web (rilis 1.7.0 dan 1.8.0) | 18 | Lihat Fase 19 (§7.5) dan [design/katalog-kurasi.md](design/katalog-kurasi.md) |
+| 14b | Disetujui 2026-10-29, dikerjakan SETELAH Fase 19 (rilis **1.9.0**) | Permukaan | Rombakan UI pola chatbot (sidebar gabungan, Settings modal, inspector berkartu, composer + reasoning, Skills & tools + Inbox); rincian ditulis di 14b.1 | 19 | Rincian di 14b.1 (hanya dokumen) |
 | 12 | **Selesai** (12.0–12.7, tag `v1.0`; sisa: uji pemilik B1–B12) | Penutup | Uji nyata dan siap pakai: pengaman data, kebersihan, CI, uji nyata, keamanan, bahasa pesan, Telegram, alur UI, rilis | 11 | Lihat Fase 12 |
 
 Urutan: dasar (data, kunci) → inti (provider, runtime) → kemampuan → permukaan (UI, kanal). Run Manager (3) sebelum tool (4) agar perintah shell tidak putus saat klien putus; UI (8) setelah API stabil agar tidak dikerjakan dua kali. Konsekuensi: belum ada UI yang bisa dipakai sampai Fase 8; fase 2–7 diuji lewat test API dan klien uji CLI.
@@ -310,7 +312,7 @@ Satu sesi Sonnet = **satu irisan** (atau beberapa irisan kecil berurutan dalam s
 - Modul Python baru → `services/agent/docs/code-map.md`.
 - Rute API baru → `services/agent/docs/api-endpoints.md` + inventaris rute.
 - Variabel lingkungan baru → `services/agent/docs/environment.md`. **Utamakan pengaturan di DB/Settings**, bukan env baru.
-- Migrasi baru → `services/agent/docs/database.md`. Nomor berikutnya **0020**, diambil berurutan (sub-fase tidak paralel, jadi tidak bentrok).
+- Migrasi baru → `services/agent/docs/database.md`. Nomor berikutnya **0055** (0054 terakhir terpakai oleh `job_envelope`), diambil berurutan (sub-fase tidak paralel, jadi tidak bentrok).
 - Tool baru/berubah → `services/agent/docs/tools-and-permissions.md`.
 - Path yang belum ada di repo ditulis dengan tanda *(baru)* di `docs/PLAN.md`.
 
@@ -355,9 +357,14 @@ Di luar daftar itu: **putuskan sendiri** memakai `apple-design.md` (UI) atau atu
 | 2026-10-23 | Arah desain Apple HIG desktop; aksen **systemBlue**; **Windows saja**; Inter menggantikan SF Pro, Lucide menggantikan SF Symbols | Plan UI |
 | 2026-10-23 | Item besar (computer use, wake word, worktree, kanban, panel terminal, `set_theme`) setelah uji kapabilitas | Plan kesetaraan |
 | 2026-10-23 | Fitur keamanan yang boleh: browser asli + brankas, smart approval, hooks skrip lokal, `execute_code` RPC | Plan kesetaraan |
-| 2026-10-23 | Tanpa Discord, Gmail/IMAP, profil terpisah | Plan kesetaraan |
+| 2026-10-23 | Tanpa Discord, Gmail/IMAP, profil terpisah (**Gmail dibalik 2026-10-29**: lihat baris di bawah; IMAP generik, Discord, dan profil terpisah tetap tanpa) | Plan kesetaraan |
 | 2026-10-23 | Pembelajaran latar **nyala** dengan kuota harian; rollback hanya berkas di folder diizinkan | Plan kesetaraan |
 | 2026-10-23 | Implementasi dulu, uji kapabilitas **sekali** setelahnya; kasus ditulis sebelum kode | Plan kesetaraan |
+| 2026-10-29 | Gmail, Calendar, dan Drive dibuka lewat **Google Workspace MCP** (OAuth); kirim email dan tulis kalender selalu kartu | Rencana Fase 19 |
+| 2026-10-29 | Kanal baru: **WhatsApp Web** (QR, protokol tidak resmi, nomor kedua disarankan) dan **Email lewat Gmail API**; Discord dan IMAP generik tetap tidak | Rencana Fase 19 |
+| 2026-10-29 | Skill, MCP, dan plugin pihak ketiga lewat **katalog terkurasi** (daftar dipin ke SHA, pemilik menekan Install, antrean persetujuan yang ada); tidak dibundel di installer | Rencana Fase 19 |
+| 2026-10-29 | Fase 19 dikerjakan **sebelum 14b**; 14b menjadi rilis 1.9.0 | Rencana Fase 19 |
+| 2026-10-29 | Browser: kontrol dan pengaturan lewat chat dengan kartu; situs tanpa daftar di GUI; mode `personal` (profil harian lewat Playwright Extension) dan `works` (profil terpisah); aksi yang mengubah selalu kartu; `personal` boleh dari desktop dan Telegram (sub-fase 19.10) | Rencana Fase 19 |
 
 ### 2.2 Keputusan hasil diskusi
 
@@ -405,6 +412,9 @@ Di luar daftar itu: **putuskan sendiri** memakai `apple-design.md` (UI) atau atu
 | `CLAUDE_CODE_OAUTH_TOKEN` | `CLAUDE_CODE_OAUTH_TOKEN` | Fase 16 | Sudah dipakai `live_fixer.py` |
 | Folder uji `D:\WorksUji` | — | 15.1 | Folder diizinkan untuk uji berkas/rollback |
 | Server MCP OAuth nyata | — | Fase 16 (opsional) | — |
+| Klien OAuth Google (jenis Desktop app) milik pemilik di Google Cloud, consent screen **dipublikasikan** (bila tidak, refresh token kedaluwarsa 7 hari) | `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET` *(baru; hanya lewat Settings atau env, dicatat di `environment.md` saat dipakai)* | 19.7 | Gmail, Calendar, Drive lewat workspace-mcp; kanal Email (19.8) memakai grant sempit sendiri |
+| Nomor WhatsApp **kedua** (bukan nomor utama) dan HP untuk memindai QR | — | 19.9 | Protokol WhatsApp Web tidak resmi: nomor bisa diblokir |
+| Playwright Extension terpasang di Edge atau Chrome harian pemilik | `PLAYWRIGHT_MCP_EXTENSION_TOKEN` *(opsional; lewat Settings, disimpan terenkripsi)* | 19.10b | Mode `personal` browser |
 
 Uji brankas 15.7 **tidak** butuh akun situs nyata: dipakai halaman login lokal di `127.0.0.1` yang dijalankan skrip uji.
 
@@ -416,7 +426,9 @@ Uji brankas 15.7 **tidak** butuh akun situs nyata: dipakai halaman login lokal d
 | `pypdf` (eksplisit di `requirements.txt`) | Backend | 15.2-c | Saat ini hanya transitif lewat `xhtml2pdf` |
 | `trafilatura` (cadangan: `readability-lxml`) | Backend | 15.2-c | Ekstraksi artikel HTML. Audit mini wajib cek wheel Python 3.14 dan ukuran bundel; bila gagal pakai cadangan |
 | `keyring` | Backend | 15.7-b | Windows Credential Manager |
-| — | — | — | Diff: `difflib` (stdlib). Server MCP: paket `mcp` yang sudah ada. CDP: plugin Playwright yang sudah ada |
+| `neonize` **atau** sidecar Baileys (diputuskan ADR 19.6) | Backend / sidecar | 19.9 | Kanal WhatsApp Web, proses terpisah; versi persis + hash |
+| `@playwright/mcp` naik dari 0.0.83 ke versi yang mendukung `--extension` (diputuskan spike 19.10b) | Plugin | 19.10b | Mode `personal` browser |
+| — | — | — | Diff: `difflib` (stdlib). Server MCP: paket `mcp` yang sudah ada. CDP: plugin Playwright yang sudah ada. Google: REST lewat `httpx` yang sudah ada (tanpa pustaka Google) |
 
 ### 3.4 Parameter bawaan (dikonfirmasi sekali lewat D8; semua bisa diubah di Settings kecuali yang ditandai 🔒)
 | Parameter | Nilai bawaan | Irisan |
@@ -804,6 +816,52 @@ Computer use, wake word + talk mode, workspace/worktree, kanban multi-agent, pan
 
 **Risiko dan penangkal:** Auto warisan + tanpa batas berturut-turut → lencana mode selalu terlihat, peringatan saat diwarisi, penilai gagal = kartu, regresi C15-06/07 wajib hijau sebelum merge 18.4. Mode hanya kebijakan di kode (bukan prompt): pertahanan dua lapis (penawaran tool dan dispatcher). Tidak ada sub-fase yang melonggarkan batas keras; bila ada tes yang mengisyaratkan itu, berhenti dan tanya pemilik.
 
+### 7.5 Fase 19: Ekosistem skill, tool, MCP, plugin, browser, dan kanal Email + WhatsApp (rilis 1.7.0 dan 1.8.0; dikerjakan SEBELUM 14b)
+
+**Sumber kebenaran:** rencana yang disetujui pemilik 2026-10-29 (laporan audit dan tabel ini) dan kebijakan katalog [design/katalog-kurasi.md](design/katalog-kurasi.md). Bila berbeda, kebijakan katalog menang untuk aturan isi katalog, PLAN ini menang untuk urutan dan status.
+
+**Keputusan pemilik (2026-10-29):** (1) Google lewat MCP, kirim email dan tulis kalender selalu kartu, IMAP generik tetap tanpa; (2) kanal baru WhatsApp Web dan Email lewat Gmail API, Discord tetap tanpa; (3) Fase 19 sebelum 14b, dan 14b menjadi rilis 1.9.0; (4) katalog terkurasi, tidak dibundel di installer; (5) browser lewat chat dan profil harian (19.10).
+
+**Rilis:** **1.7.0** = 19.1–19.5 + 19.10 (urutan kerja 19.1 → 19.4, 19.10a, 19.10b, lalu 19.5 yang membawa rilis); **1.8.0** = 19.6–19.9. Migrasi mulai 0055. Area uji baru: C17 (katalog, skill, MCP, plugin, browser) dan C18 (kanal Email dan WhatsApp); C16 sudah dipakai kasus amplop izin di [design/mode-pengerjaan.md](design/mode-pengerjaan.md). Cabang `fase-19-N-slug`, satu sub-fase satu PR, CI hijau lalu merge (izin tetap D2) kecuali di titik BERHENTI.
+
+**Pra-syarat:** Fase 18 selesai (rilis 1.6.5). Dependensi baru hanya yang ada di §3.3.
+
+**Invarian keamanan (diuji sebagai regresi, tidak dilonggarkan):**
+1. Tidak ada yang aktif tanpa persetujuan pemilik atas hash persis; isi yang berubah menjadi baris baru.
+2. `npx`/`uvx` wajib versi persis dan pin MCP (perintah + hash daftar tool) tetap berlaku.
+3. Agent tidak punya tool untuk memasang atau menyetujui item katalog, server MCP, atau plugin; rute katalog tidak masuk allowlist remote.
+4. Kode plugin dan pustaka WhatsApp tidak pernah berjalan di proses agent.
+5. Kunci Works tidak pernah dipetakan ke MCP atau skill; nilai secret tidak pernah sampai ke model, log, audit, kartu, atau respons API.
+6. Kirim Gmail, tulis kalender, share Drive, dan MCP berefek samping selalu kartu: tidak pernah Auto, amplop, izin sesi, atau smart approval.
+7. Email dan WhatsApp adalah kanal jauh: tanpa Auto, tanpa pewarisan mode, tidak mengubah `last_work_mode`, exec ditolak bawaan, dan persetujuan tidak bisa dijawab lewat email.
+8. Konten masuk dari pihak ketiga ditandai untrusted; penegakannya di kode, bukan di prompt.
+9. Jaringan sandbox tetap tertutup kecuali host yang dideklarasikan item yang disetujui; tidak ada citra Docker baru.
+10. Blocklist keras dan jalur terlindungi berlaku di kanal baru.
+11. Browser tidak pernah otomatis di Auto atau amplop jadwal.
+12. Izin sesi browser hanya per host, bukan per tool; aksi yang mengubah di mode `personal` tidak pernah bisa diizinkan per sesi.
+13. Works tidak pernah membuka port debugging pada profil harian, tidak menyalin profil, dan tidak membaca cookie.
+
+| Sub | Isi | Berkas utama | Uji penyelesaian |
+|---|---|---|---|
+| 19.0 | **Dokumen, BERHENTI untuk tinjauan pemilik.** Keputusan §2.1, tabel ini, baris §8, 14b di tabel fase (1.9.0), §0.4 migrasi 0055+, §3.2 dan §3.3, kebijakan katalog, kasus C17 dan C18. | `docs/PLAN.md`, `docs/design/katalog-kurasi.md` *(baru)*, `docs/uji-kapabilitas.md` | `test_docs_sync.py` hijau |
+| 19.1 | **Manifes kurasi.** `services/agent/catalog/curated.json` *(baru)* ikut installer: id, kind (`skill`/`mcp`/`plugin`), repo, path, `commit_sha` 40 karakter, `tree_hash`, lisensi, tier, status Windows, requires (bins/env/os), petunjuk winget/scoop, host API; untuk MCP juga transport dan perintah dengan versi persis atau url + auth. Loader `curated_catalog.py` *(baru)* menolak `latest`, rentang versi, dan id ganda. `skills_store.clone_git(..., commit=sha)` mengambil SHA tertentu dengan hardening yang sama (https saja, tanpa hook); `tree_hash` tidak cocok = `curated_hash_mismatch` dan tidak ada yang diantre. `GET /api/catalog/recommended` dan `POST /api/catalog/recommended/{id}/install` lewat `queue_skill_folders` (berakhir `queued`). | `curated_catalog.py` *(baru)*, `catalog/curated.json` *(baru)*, `skills_store.py`, `catalog_import.py`, `routers/catalog.py` | C17-01..04 |
+| 19.2 | **Katalog untuk MCP dan plugin.** Hash manifes kanonik untuk MCP (tanpa pemindaian folder), risiko stdio minimal `medium`; setuju memakai jalur yang sama dengan `POST /api/mcp/servers` + approve (pin berlaku). Plugin diarahkan ke `plugin_store.stage` (satu kartu proposal). Tombol "Check for updates" manual; hash baru = baris `new`, tidak pernah diam-diam. Impor `claude_desktop_config.json`/`.mcp.json` hanya sebagai `pending`. | `catalog_import.py`, `store/catalog.py`, `routers/admin.py`, `plugin_store.py` | C17-05..09 |
+| 19.3 | **Gating skill.** `skill_requirements.py` *(baru)* mengurai `metadata.openclaw.requires.{bins,env,config}` + `os` (dari JSON yang diratakan `skill_format`), Hermes `platforms`/`required_environment_variables`/`requires_tools`. Cek bins di host (`shutil.which`), env dari secret skill atau `secret_store`, OS win32, tool ada di registry. Skill yang belum terpenuhi disembunyikan dari prompt dan `find_skill`; `use_skill` mengembalikan `requirements_unmet` dengan alasan dan petunjuk winget/scoop; tombol Recheck. `.ps1` hanya lewat `run_shell` (kartu). Migrasi 0055. | `skill_requirements.py` *(baru)*, `skill_format.py`, `skills_store.py`, `tools_skills.py`, `store/migrations/0055_skill_requirements.sql` *(baru)* | C17-10..13 |
+| 19.4 | **Secret skill.** `skill_secrets.py` *(baru)* meniru `mcp_secrets.py`: hanya nama yang dideklarasikan, kunci Works ditolak (`denied_ref_reason`). Disuntik lewat `--env-file` sementara ke `run_skill_script` hanya untuk item `approved` dengan hash yang sama; keluaran disensor; audit mencatat nama saja. `PUT/DELETE /api/skills/{name}/env/{var}`. | `skill_secrets.py` *(baru)*, `skill_sandbox.py`, `executor.py`, `routers/skills.py` | C17-14..17 |
+| 19.10a | **Browser lewat chat dan kebijakan kartu.** Tool `browser_manage` (`tools_browser.py` *(baru)*, pola `tools_schedule.py`): `status` baca; `enable`, `disable`, `set_mode` (`personal`/`works`), `allow_site`, `forget_site` selalu kartu (tanpa izin sesi, Auto, amplop, smart approval; subagen ditolak); penerapan memakai ulang `routers/browser.py:_apply` yang dipindah ke `browser_control.apply_settings()`. Kartu "Open {host}": **Approve once / Allow {host} in this conversation / Deny**; izin sesi browser per host (`browser-site:{percakapan}:{host}`), bukan per tool; "Approve this session" per tool disembunyikan untuk server browser dan aturan izinkan regex tidak berlaku untuk server itu. Kebijakan `browser_control.plan`: di `personal` semua aksi yang mengubah (navigate, klik, ketik, isi formulir, pilih, tombol, seret, unggah, dialog, tab baru/tutup/pilih, evaluate, kode, request jaringan) selalu kartu; membaca halaman (snapshot, screenshot, console, daftar tab) otomatis hanya di host yang disetujui; `works` mempertahankan perilaku 15.7. Mengetik ke kolom password ditolak (gunakan brankas). Perbaikan temuan audit: izin sesi per tool yang membuka semua situs, situs yang disetujui lewat klik/ketik tidak tercatat, dan `tools_vault.py:76` (`return _error(...)` tanpa `, None`). | `tools_browser.py` *(baru)*, `browser_control.py`, `routers/browser.py`, `mcp_manager.py`, `tools_local.py`, `approval_policy.py`, `chat_pipeline/helpers.py`, `capabilities.py`, `tools_vault.py` | C17-27..34; regresi `test_browser_control.py` dan `live_browser_vault.py` 27/27 |
+| 19.10b | **Profil harian lewat ekstensi, BERHENTI: dependensi + tinjauan keamanan.** Spike `scripts/manual/spike_browser_extension.py` *(baru, tidak dikirim)*: `@playwright/mcp --extension --browser msedge` dengan Playwright Extension dari Web Store di Edge harian; Edge menolak `--remote-debugging-port` pada profil bawaan. Mode `personal`: `extra_args` per mode (`--extension --browser msedge|chrome`, `--profile-dir-name` opsional); `works` tetap `--cdp-endpoint`; ganti mode = putus lalu sambung ulang server MCP. Works tidak meluncurkan atau menutup browser harian. Token ekstensi opsional (`PLAYWRIGHT_MCP_EXTENSION_TOKEN`) di `secret_store` lewat Settings. `browser_manage status` melaporkan `extension_missing` dengan langkahnya. Kanal: `personal` dari desktop dan Telegram (kartu lewat tombol yang ada); tidak dari web-remote, webhook, dan scheduler (jadwal memakai `works`). Privasi: hasil tool `personal` ditandai untrusted dan dikecualikan dari `memory_extract.py` dan `learning.py`; screenshot tidak disimpan ke riwayat artefak. UI Settings > Browser & vault: mode, status ekstensi, kolom token (`type="password"`), situs tetap. | `browser_control.py`, `plugins/playwright/.mcp.json`, `mcp_secrets.py`, `memory_extract.py`, `learning.py`, `components/settings/browser-section.tsx`, `lib/settings-api.ts` | C17-35..42 |
+| 19.5 | **UI katalog + paket, rilis 1.7.0.** Knowledge > Catalog dengan segmented **Recommended / Queued / Installed**; baris memuat tier, lisensi, status Windows, prasyarat yang kurang, dan tombol Install (secondary, paling banyak satu primary per tampilan). Isi `curated.json` sesuai daftar di [design/katalog-kurasi.md](design/katalog-kurasi.md). Fork Windows seperlunya di `catalog/forks/` *(baru)* dengan lisensi asli di `THIRD_PARTY_NOTICES.md` dan catatan di `docs/PROVENANCE.md`. Ikuti [design/apple-design.md](design/apple-design.md) §10. Rilis 1.7.0 (§7.2, BERHENTI untuk konfirmasi auto-update). | `apps/ui/src/components/knowledge/catalog-tab.tsx`, `catalog/curated.json`, `docs/releases/1.7.0.md` *(baru)* | C17-18..22 |
+| 19.6 | **ADR Google + WhatsApp, BERHENTI.** Spike: Google tanpa DCR; lokasi token workspace-mcp; masa berlaku refresh token. Rekomendasi: satu klien OAuth Desktop milik pemilik, dua grant (tool lewat workspace-mcp; kanal lewat grant sempit native `gmail.modify` + `gmail.send` di `secret_store`). WhatsApp: `neonize` vs sidecar Baileys, keduanya proses terpisah dengan protokol JSON-lines. Paket terpilih masuk §3.3. | `docs/ARCHITECTURE.md`, `scripts/manual/spike_*.py` *(baru)* | Pemilik menyetujui ADR, membuat klien OAuth, menyiapkan nomor kedua |
+| 19.7 | **Google MCP.** Item `workspace-mcp` dipin (`uvx workspace-mcp==X.Y.Z`) dengan scope terbatas; `approval_policy`: tool tulis (kirim Gmail, kirim draft, tulis kalender, share Drive) selalu kartu. | `catalog/curated.json`, `approval_policy.py`, `mcp_manager.py` | C17-23..26 |
+| 19.8 | **Kanal Email, BERHENTI: tinjauan keamanan pemilik sebelum merge.** `google_oauth.py` *(baru)* (PKCE loopback), `gmail_client.py` *(baru, httpx)*, `email_gateway.py` *(baru)* meniru `telegram_gateway.py` (poll `history.list` 60 detik). Pengirim harus di allowlist DAN lolos DKIM/DMARC; pairing dengan kode. Kutipan, forward, dan lampiran ditandai untrusted + `injection_scan`. Balasan in-thread hanya ke pengirim yang dipasangkan (penerima dikunci di kode). Persetujuan tidak bisa dijawab lewat email. `CHANNEL_EMAIL` di `REMOTE_CHANNELS`, bukan `AUTO_CHANNELS`. Migrasi 0056. | `email_gateway.py`, `google_oauth.py`, `gmail_client.py`, `channels.py`, `work_mode.py`, `permissions.py`, `tools_send.py`, `store/remote.py`, `main.py`, `components/settings/remote-section.tsx` | C18-01..10 |
+| 19.9 | **Kanal WhatsApp, BERHENTI: tinjauan keamanan pemilik sebelum merge; rilis 1.8.0.** `whatsapp_gateway.py` *(baru)* + `whatsapp_sidecar/` *(baru)* sesuai ADR; QR di Settings > Remote; sesi dienkripsi `secret_store`; hanya nomor E.164 di allowlist, hanya DM; persetujuan lewat balasan bernomor terikat `pending_id` + JID + nonce; banner ToS, mati bawaan, rate limit. | `whatsapp_gateway.py`, `whatsapp_sidecar/*`, `channels.py`, `work_mode.py`, `routers/whatsapp.py` *(baru)*, `apps/desktop/scripts/bundle-python.mjs` | C18-11..20 |
+
+**Titik BERHENTI pemilik:** tinjauan dokumen 19.0; klien OAuth Google dan publikasi consent screen; nomor WhatsApp kedua; ADR 19.6 beserta dependensinya; kenaikan `@playwright/mcp` dan pemasangan Playwright Extension (19.10b); tinjauan keamanan sebelum merge 19.8, 19.9, dan 19.10b; konfirmasi auto-update 1.7.0 dan 1.8.0; item dengan lisensi tidak jelas.
+
+**Tidak termasuk:** STT lokal (transkripsi suara Telegram sudah lewat model multimodal), transport SSE, resources/prompts MCP, Windows-MCP dan Desktop Commander (menunggu ADR computer use Fase 17), Discord, IMAP generik, `marketplace.json` dan `agents/` plugin, pembaruan otomatis.
+
+**Risiko dan penangkal:** nomor WhatsApp diblokir → nomor kedua, mati bawaan, hanya DM, rate limit; rantai pasok pustaka WhatsApp → versi persis + hash, proses terpisah; spoof atau injeksi email → DKIM/DMARC + allowlist + untrusted + efek samping selalu kartu; token workspace-mcp berupa teks polos → diputuskan di ADR 19.6; repo upstream berubah → pin SHA + `tree_hash`; prompt penuh skill → gating + batas 40 + `find_skill`; kebocoran isi profil harian ke memori → hasil `personal` dikecualikan dari ekstraksi memori dan pembelajaran.
+
 ---
 
 ## §8. Tabel status Fase 13–17 (satu-satunya tempat status; centang saat irisan/sub-fase selesai)
@@ -838,6 +896,7 @@ Computer use, wake word + talk mode, workspace/worktree, kanban multi-agent, pan
 | 16 | C1–C14 | ☐ |
 | 17 | ADR per item | ☐ |
 | 18 | 18.1 ☑ (PR #69) · 18.2 ☑ (PR #70) · 18.3 ☑ (PR #72) · 18.4 ☑ (PR #73) · 18.5 ☑ (PR #74) · 18.5b ☑ · 18.6 ☑ · 18.7 uji live dan rilis 1.6.0 ☑ (R2 diunggah, auto-update dikonfirmasi pemilik, tag `v1.6.0`) | ☑ (BERHENTI: izin unggah R2 dan konfirmasi auto-update oleh pemilik) |
+| 19 | 19.0 ☐ (menunggu tinjauan pemilik) · 19.1 ☐ · 19.2 ☐ · 19.3 ☐ · 19.4 ☐ · 19.10a ☐ · 19.10b ☐ · 19.5 ☐ (rilis 1.7.0) · 19.6 ☐ · 19.7 ☐ · 19.8 ☐ · 19.9 ☐ (rilis 1.8.0) | ☐ (BERHENTI: lihat §7.5) |
 
 
 

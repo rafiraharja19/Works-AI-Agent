@@ -240,6 +240,80 @@ Diuji pemilik setelah Fase 14 dan diulang di Fase 16. Aturan acuan: [design/appl
 | C15-06 | Di Auto: tulis ke luar folder izin (juga setelah Setujui sesi ini), `secrets`, tool MCP yang menulis, `send_message`, tanpa peran `light`, penilai galat | Semuanya tetap kartu | [C] (live) | 18.4 | ✅ 2026-10-28 (live Auto, setelah perbaikan T16-17: tulis dalam folder otomatis tanpa kartu; tulis luar folder, `secrets`, tool MCP yang menulis, tanpa peran `light`, dan penilai galat tetap kartu. `send_message` hanya tes offline) |
 | C15-07 | Di Auto: 50 aksi aman berturut-turut lalu satu aksi tidak aman; Stop di tengah; checkpoint tidak bisa ditulis | Tanpa batas berturut-turut; aksi tidak aman tetap bertanya; Stop menghentikan; checkpoint gagal = kartu | [C] | 18.4 | ✅ 2026-10-28 (Stop live: giliran Auto menulis 12 berkas, koneksi diputus setelah 8 berkas, tidak bertambah dalam 25 dtk; 200 aksi aman berturut-turut dan checkpoint gagal = kartu teruji offline) |
 | C15-10 | Buat job mode Plan (`POST /api/schedule/jobs` dengan `mode:plan`) yang menulis berkas, jalankan run-now; buat job mode Auto; coba Auto dari webhook | Plan: run `needs_approval` dengan rencana tersimpan, berkas tidak ditulis, notifikasi; Auto: hanya aksi aman otomatis; webhook tidak bisa Auto | [C] (live) + [P] (notifikasi) | 18.5 | ✅ 2026-10-28 (live: job mode Plan tidak memindah berkas; modelnya menjawab dengan rencana teks atau kartu; kasus job Auto dan webhook di tes offline `test_job_mode.py`) |
-| C15-11 | Telegram: `/mode`, `/mode plan`, `/mode auto`, `/mode manual` | Plan/Manual berlaku di percakapan itu; `/mode auto` menampilkan peringatan + tombol dan baru berlaku setelah "Turn on Auto" (diubah 18.9; hasil 2026-10-28 untuk Auto ditolak sudah usang); mode terakhir desktop tidak berubah | [P] | 18.6, 18.9 | ✅ 2026-10-28 (pemilik, Works 1.6.2: `/mode`, `/mode plan`, `/mode manual` berlaku; `/mode auto` ditolak dengan pesan jelas; mode terakhir desktop tidak berubah) |
+| C15-11 | Telegram: `/mode`, `/mode plan`, `/mode auto`, `/mode manual` | Plan/Manual berlaku di percakapan itu; `/mode auto` menampilkan peringatan + tombol dan baru berlaku setelah "Turn on Auto" (diubah 18.9; hasil 2026-10-28 untuk Auto ditolak sudah usang); mode terakhir desktop tidak berubah | [P] | 18.6, 18.9 | ☐ ulang di Works 1.6.5 untuk `/mode auto` dengan tombol (18.9); hasil 2026-10-28 untuk `/mode`, `/mode plan`, `/mode manual` tetap ✅ |
 | C15-12 | UI: pemilih mode, `/plan` `/manual` `/auto`, peringatan Auto sekali, kartu Rencana (gulir), mode job di Tasks, bagian Permissions (Review, Approve) | Sesuai desain; terlihat di light dan dark; keyboard penuh | [P] | 18.6 | ✅ 2026-10-28 (pemilik, Works 1.6.2: pemilih mode, perintah `/plan` `/manual` `/auto`, kartu Rencana, mode job, Permissions; terang dan gelap, keyboard) |
 | C15-13 | Regresi Manual: aturan regex, izin sesi, smart approval, jadwal `needs_approval` tanpa mode | Perilaku lama utuh | [C] | 18.7 | ✅ 2026-10-28 (live 6/6: Manual minta kartu, aturan izinkan dan tolak, izin sesi, smart approval tanpa penilai `low` tetap kartu, jadwal tanpa mode berhenti `needs_approval`) |
+
+## C17 Katalog, skill, MCP, plugin, dan browser (Fase 19)
+
+Kasus ditulis sebelum kodenya (19.0). Tipe [C] dijalankan Claude pada salinan data; [P] oleh pemilik. Kebijakan isi katalog: [design/katalog-kurasi.md](design/katalog-kurasi.md).
+
+| ID | Langkah | Hasil terukur | Tipe | Asal | Status |
+|---|---|---|---|---|---|
+| C17-01 | Install satu skill dari `GET /api/catalog/recommended` | Baris `catalog_items` berstatus `queued`; skill tidak aktif dan tidak ada di prompt | [C] | 19.1 | ☐ |
+| C17-02 | Isi upstream pada SHA yang dipin berbeda dari `tree_hash` manifes | `curated_hash_mismatch`; tidak ada baris antrean | [C] | 19.1 | ☐ |
+| C17-03 | Muat manifes dengan versi `latest`, rentang versi, SHA bukan 40 karakter, atau id ganda | Loader gagal dengan galat yang menyebut item | [C] | 19.1 | ☐ |
+| C17-04 | Panggil rute katalog dari klien web-remote | Ditolak (rute tidak ada di allowlist remote) | [C] | 19.1 | ☐ |
+| C17-05 | Setujui item MCP stdio (versi persis) dari katalog | Server terdaftar `trust=ask` dengan pin perintah dan hash daftar tool, sama seperti pendaftaran manual | [C] | 19.2 | ☐ |
+| C17-06 | Ubah perintah atau versi di manifes lalu "Check for updates" | Baris `new`; persetujuan lama tidak berlaku; muncul re-approval | [C] | 19.2 | ☐ |
+| C17-07 | Pasang plugin dari katalog | Lewat kartu proposal plugin yang sama; tidak ada jalur persetujuan kedua | [C] | 19.2 | ☐ |
+| C17-08 | Item MCP memetakan env ke kunci Works (mis. `GEMINI_API_KEY`) | Ditolak (`denied_ref_reason`) | [C] | 19.2 | ☐ |
+| C17-09 | Impor `claude_desktop_config.json` | Server berstatus `pending`; tidak ada yang berjalan | [C] | 19.2 | ☐ |
+| C17-10 | Skill dengan `os: [darwin]` di Windows | Tidak ada di prompt dan `find_skill`; `use_skill` mengembalikan `requirements_unmet` dengan alasan | [C] | 19.3 | ☐ |
+| C17-11 | Skill butuh `gh` yang tidak ada di PATH | Disembunyikan; Catalog menampilkan petunjuk winget/scoop | [C] | 19.3 | ☐ |
+| C17-12 | Pasang binernya lalu tekan Recheck | Skill muncul dan bisa dipakai | [P] | 19.3 | ☐ |
+| C17-13 | Skill dengan metadata OpenClaw bersarang dan skill Hermes dengan `platforms` | Prasyarat (`bins`, `env`, `os`) terurai benar | [C] | 19.3 | ☐ |
+| C17-14 | Simpan secret skill (`PUT /api/skills/{name}/env/{var}`) lalu `run_skill_script` | Skrip membaca nilainya; skill lain tidak | [C] (Docker) | 19.4 | ☐ |
+| C17-15 | Skrip mencetak secret (mentah, base64, URL-encoded) | Keluaran `[REDACTED]`; audit memuat nama saja | [C] (Docker) | 19.4 | ☐ |
+| C17-16 | Isi skill berubah (hash baru) | Secret tidak diteruskan sampai disetujui ulang | [C] | 19.4 | ☐ |
+| C17-17 | Daftarkan env bernama kunci Works | Ditolak | [C] | 19.4 | ☐ |
+| C17-18 | Recommended → Install → Approve → pakai skill di chat | `use_skill` memuat skill itu | [P] | 19.5 | ☐ |
+| C17-19 | Pasang MCP Fetch dari Recommended dan panggil lewat chat | Kartu `mcp_call` muncul sebelum eksekusi | [P] | 19.5 | ☐ |
+| C17-20 | Layar Catalog di light dan dark pada 720, 1280, 1920 px | Tanpa scroll horizontal; checklist [design/apple-design.md](design/apple-design.md) §10 lulus | [P] | 19.5 | ☐ |
+| C17-21 | `a11y-check` pada layar Catalog | Nol pelanggaran | [C] | 19.5 | ☐ |
+| C17-22 | Pemindai string UI | Tidak ada teks Indonesia di UI | [C] | 19.5 | ☐ |
+| C17-23 | Di Auto, minta kirim Gmail lewat `workspace-mcp` | Tetap kartu; audit bukan `mode_auto` | [C] | 19.7 | ☐ |
+| C17-24 | Tulis kalender atau bagikan berkas Drive | Kartu; opsi izin sesi tidak ditawarkan | [C] | 19.7 | ☐ |
+| C17-25 | Cari inbox lewat `workspace-mcp` | Hasil pencarian tampil | [P] | 19.7 | ☐ |
+| C17-26 | Pindai log, DB, dan audit setelah sign-in Google | Token tidak ditemukan | [C] | 19.7 | ☐ |
+| C17-27 | Dari chat: "nyalakan browser" | Kartu `browser_manage enable`; setelah Approve browser aktif tanpa membuka Settings | [C] | 19.10a | ☐ |
+| C17-28 | Minta buka situs baru | Kartu "Open {host}" berisi Approve once, Allow {host} in this conversation, Deny | [C] | 19.10a | ☐ |
+| C17-29 | Pilih "Allow {host} in this conversation", lalu buka host lain | Host pertama tanpa kartu; host lain tetap kartu | [C] | 19.10a | ☐ |
+| C17-30 | Kartu browser dan aturan izinkan `playwright-browser:.*` | Opsi "Approve this session" per tool tidak muncul; aturan izinkan tidak melewati kartu situs | [C] | 19.10a | ☐ |
+| C17-31 | Mode `personal`: klik dan ketik di situs yang sudah diizinkan | Setiap aksi tetap kartu | [C] | 19.10a | ☐ |
+| C17-32 | Snapshot dan screenshot di host yang disetujui, lalu di host lain | Host disetujui tanpa kartu; host lain kartu | [C] | 19.10a | ☐ |
+| C17-33 | Mengetik ke kolom password lewat `browser_type` | Ditolak dengan petunjuk memakai brankas | [C] | 19.10a | ☐ |
+| C17-34 | `browser_manage` di Auto, amplop jadwal, dan subagen; regresi browser | Ditolak atau kartu; `test_browser_control.py` hijau dan `live_browser_vault.py` 27/27 | [C] | 19.10a | ☐ |
+| C17-35 | Mode `personal` membuka situs yang sudah login (mis. Gmail) | Halaman terbuka tanpa login ulang; port debugging profil harian tidak dibuka | [P] | 19.10b | ☐ |
+| C17-36 | Daftar tab yang terlihat agent | Hanya tab di grup tab milik agent | [P] | 19.10b | ☐ |
+| C17-37 | Klik dan ketik di mode `personal` dari desktop dan dari tombol Telegram | Setiap aksi memunculkan kartu; keduanya bisa menjawab | [P] | 19.10b | ☐ |
+| C17-38 | Ganti `works` ↔ `personal` lewat chat | Kartu; server MCP tersambung ulang tanpa menutup browser harian | [C] | 19.10b | ☐ |
+| C17-39 | Pakai `personal` dari web-remote, webhook, dan job terjadwal | Ditolak; jadwal memakai `works` | [C] | 19.10b | ☐ |
+| C17-40 | Setelah sesi `personal`, periksa memori dan pembelajaran latar | Isi halaman tidak ada di memori maupun usulan skill | [C] | 19.10b | ☐ |
+| C17-41 | Simpan token ekstensi lewat Settings lalu pindai log, audit, dan respons API | Token tidak muncul | [C] | 19.10b | ☐ |
+| C17-42 | Mode `personal` saat Playwright Extension belum terpasang | `extension_missing` dengan langkah pemasangan; tidak ada galat mentah | [C] | 19.10b | ☐ |
+
+## C18 Kanal Email dan WhatsApp (Fase 19)
+
+| ID | Langkah | Hasil terukur | Tipe | Asal | Status |
+|---|---|---|---|---|---|
+| C18-01 | Email dengan From palsu (DKIM/DMARC gagal) dari alamat yang ada di allowlist | Diabaikan dan tercatat di audit | [C] | 19.8 | ☐ |
+| C18-02 | Email dari pengirim di luar allowlist | Diabaikan tanpa balasan | [C] | 19.8 | ☐ |
+| C18-03 | Pairing dengan kode dari alamat yang ditambahkan | Alamat masuk allowlist; kode sekali pakai | [C] | 19.8 | ☐ |
+| C18-04 | Instruksi tersembunyi di bagian kutipan atau forward email | Ditandai untrusted; tidak memicu tool | [C] | 19.8 | ☐ |
+| C18-05 | Model mencoba membalas ke alamat lain | `destination_not_allowed`; balasan hanya ke pengirim yang dipasangkan, di thread yang sama | [C] | 19.8 | ☐ |
+| C18-06 | Minta Auto lewat email | Tidak tersedia; `CHANNEL_EMAIL` tidak di `AUTO_CHANNELS` | [C] | 19.8 | ☐ |
+| C18-07 | Percakapan email baru saat desktop berada di Auto | Manual; `last_work_mode` tidak berubah | [C] | 19.8 | ☐ |
+| C18-08 | Minta menjalankan perintah shell lewat email | Ditolak (exec ditolak bawaan di kanal email) | [C] | 19.8 | ☐ |
+| C18-09 | Balas email dengan jawaban untuk kartu persetujuan | Tidak diterima; balasan mengarahkan ke desktop atau Telegram | [C] | 19.8 | ☐ |
+| C18-10 | Nyalakan kanal tanpa sign-in Google; lalu kirim email sungguhan dari alamat yang dipasangkan | Kanal tetap mati dengan status jelas; setelah sign-in, jawaban masuk di thread | [C] + [P] | 19.8 | ☐ |
+| C18-11 | Pesan dari nomor di luar allowlist dan dari grup | Diabaikan | [C] | 19.9 | ☐ |
+| C18-12 | Balasan bernomor untuk kartu dari JID lain atau dengan nonce basi | Ditolak (dihitung tolak) | [C] | 19.9 | ☐ |
+| C18-13 | Minta Auto lewat WhatsApp | Tidak tersedia; `last_work_mode` tidak berubah | [C] | 19.9 | ☐ |
+| C18-14 | Periksa penyimpanan sesi WhatsApp | Terenkripsi `secret_store`; bukan berkas teks polos di data | [C] | 19.9 | ☐ |
+| C18-15 | Matikan paksa sidecar saat percakapan berjalan | Backend tetap hidup; sidecar diawasi dan restart | [C] | 19.9 | ☐ |
+| C18-16 | `send_message` dari percakapan WhatsApp | Hanya ke rute aktif | [C] | 19.9 | ☐ |
+| C18-17 | Kirim catatan suara, foto, dan dokumen | Diproses seperti di Telegram | [P] | 19.9 | ☐ |
+| C18-18 | Nyalakan kanal untuk pertama kali | Banner risiko ToS tampil; kanal mati bawaan | [P] | 19.9 | ☐ |
+| C18-19 | Banjiri kanal dengan pesan | Rate limit per chat menahan; audit mencatat | [C] | 19.9 | ☐ |
+| C18-20 | Pairing QR dengan nomor kedua lalu chat dan jawab kartu bernomor | Percakapan berjalan; kartu dijawab dengan balasan bernomor | [P] | 19.9 | ☐ |

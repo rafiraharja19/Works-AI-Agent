@@ -1,0 +1,67 @@
+# Kebijakan katalog terkurasi (Fase 19)
+
+Aturan isi katalog skill, server MCP, dan plugin pihak ketiga yang bisa dipasang pemilik lewat Knowledge > Catalog > Recommended. Disetujui pemilik 2026-10-29. Urutan kerja dan status ada di [PLAN.md](../PLAN.md) §7.5; bila berbeda, dokumen ini menang untuk **aturan isi katalog**, PLAN menang untuk urutan dan status.
+
+## 1. Prinsip
+* **Terkurasi, bukan dibundel.** Daftar ada di `services/agent/catalog/curated.json` *(baru, 19.1)* dan ikut installer yang ditandatangani. Isi item (kode skill, paket MCP) **tidak** ikut installer; diambil saat pemilik menekan Install.
+* **Pin ke isi, bukan ke nama.** Setiap item menyebut `commit_sha` 40 karakter dan `tree_hash`. Ambil dari SHA itu; hash tidak cocok = `curated_hash_mismatch`, tidak ada yang diantre.
+* **Tidak ada jalan pintas persetujuan.** Install hanya memasukkan item ke antrean yang sudah ada (`catalog_items` berstatus `queued`, lalu Approve oleh pemilik). Server MCP tetap `pending` sampai disetujui, plugin lewat kartu proposal plugin. Agent tidak punya tool untuk memasang atau menyetujui.
+* **Pembaruan hanya lewat pemilik.** Manifes baru datang bersama rilis aplikasi; tombol "Check for updates" membandingkan upstream dengan pin. Hash baru menjadi baris baru berstatus `new`; persetujuan lama tidak berlaku untuk isi lain.
+* **Katalog bukan daftar kepercayaan.** `static_scan` tetap dijalankan pada skill; hasilnya (risiko `low`/`medium`/`high`) ditampilkan sebelum Approve. Item berisiko `high` tidak masuk katalog.
+
+## 2. Lisensi
+| Lisensi | Boleh di katalog? |
+|---|---|
+| MIT, Apache-2.0, BSD, ISC | Ya, dengan atribusi (lisensi asli di `THIRD_PARTY_NOTICES.md` dan catatan di [PROVENANCE.md](../PROVENANCE.md) bila ada fork) |
+| CC0 / domain publik | Ya |
+| Proprietary / "source-available" (mis. skill `docx`, `pdf`, `pptx`, `xlsx` milik Anthropic) | **Tidak.** Pakai padanan berlisensi MIT dari Hermes |
+| Tidak disebut atau tidak jelas | **Tidak** sampai pemilik memutuskan (titik BERHENTI) |
+
+Katalog tidak menyalin isi item ke repo, kecuali fork Windows di `catalog/forks/<nama>` *(baru)* yang wajib membawa lisensi asli dan catatan perubahan.
+
+## 3. Isi satu item `curated.json`
+`id`, `kind` (`skill`, `mcp`, `plugin`), `repo`, `path`, `commit_sha`, `tree_hash`, `license`, `tier` (1, 2, 3), `windows` (`ok`, `needs_bins`, `unsupported`) beserta catatan, `requires` (`bins`, `env`, `os`), `install_hints` (winget/scoop), `api_hosts`. Item MCP menambah `transport` (`stdio` atau `http`), `command` dan `args` dengan **versi persis** (tanpa `latest` atau rentang) atau `url` dan `auth`. Loader menolak id ganda, versi mengambang, dan SHA bukan 40 karakter heksadesimal.
+
+Risiko minimum: server MCP `stdio` = `medium` (menjalankan kode lokal). Server `http` dengan OAuth = `medium`. Skill mengikuti `static_scan`.
+
+## 4. Tier dan isi awal
+Tier 1 = kemampuan Hermes Agent dan OpenClaw (keduanya MIT); Tier 2 = repo lain yang kuat; Tier 3 = nanti, per permintaan. Hanya item yang jalan di Windows (atau punya petunjuk instalasi Windows) yang masuk.
+
+### 4.1 Skill
+* **Tier 1, Hermes:** docx, pdf, powerpoint, xlsx, arxiv, grounded-citations, llm-wiki, youtube-content, blocked-page-recovery, meeting-action-items, document-to-action-items, weekly-review-planning, email-inbox-triage (butuh Google MCP), obsidian, notion, github, systematic-debugging, test-driven-development, requesting-code-review, codebase-inspection, architecture-diagram, humanizer. Opsional: duckduckgo-search, searxng-search, rss-feeds.
+* **Tier 1, OpenClaw:** weather, summarize, blogwatcher, goplaces, github, gh-issues, notion, obsidian, trello, xurl, nano-pdf, diagram-maker, visualize, healthcheck, skill-creator, openhue, spotify-player, 1password (sensitif: aksi selalu kartu).
+* **Tier 2:** dari `anthropics/skills` (Apache-2.0): skill-creator, mcp-builder, doc-coauthoring, webapp-testing, theme-factory, canvas-design, algorithmic-art; dari `obra/superpowers` (MIT): brainstorming, writing-plans, writing-skills; dari `ComposioHQ/awesome-claude-skills` (Apache-2.0): file-organizer, invoice-organizer, content-research-writer, meeting-insights-analyzer; dari `huggingface/skills` (Apache-2.0): huggingface-papers.
+* **Tier 3:** `addyosmani/agent-skills`, `mattpocock/skills`, `vercel-labs/agent-skills`, `instructa/agent-skills`, `InternScience/Awesome-Scientific-Skills`. `sickn33/antigravity-awesome-skills` (±2.872 skill, mutu bervariasi) hanya lewat impor manual, tidak masuk daftar terkurasi.
+
+### 4.2 Server MCP
+* **Referensi resmi:** Fetch, Git, Time, Memory, Sequential Thinking, Filesystem. Server **Everything** dipakai sebagai fixture uji klien MCP, bukan item katalog.
+* **Google:** `workspace-mcp` (taylorwilsdon/google_workspace_mcp, MIT; Gmail, Calendar, Drive, Docs, Sheets, Tasks) dengan klien OAuth milik pemilik. Dikerjakan di 19.7 setelah ADR 19.6.
+* **Produktivitas:** GitHub (resmi), Notion (remote, OAuth), Todoist, Context7.
+* **Pencarian dan media:** Brave atau Exa, YouTube transcript.
+* **Rumah:** Home Assistant (server MCP bawaan, HTTP lokal).
+
+### 4.3 Plugin
+Plugin bawaan `plugins/playwright` tetap. Plugin pihak ketiga masuk katalog bila formatnya subset yang didukung Works (`plugin.json`, `skills/`, `.mcp.json`, `commands/`, `hooks/`); nama maksimal 15 karakter.
+
+### 4.4 Tidak masuk katalog
+* Skill khusus macOS: apple-notes, apple-reminders, bear-notes, things-mac, peekaboo, imsg. Bisa dijadikan acuan untuk padanan Windows.
+* tmux, himalaya (IMAP), Discord.
+* Skill `docx`, `pdf`, `pptx`, `xlsx` milik Anthropic (lisensi proprietary).
+* Windows-MCP dan Desktop Commander (menunggu ADR computer use, Fase 17).
+* Transport SSE, STT lokal, `marketplace.json`.
+
+### 4.5 Repo yang hanya bahan bacaan atau indeks
+Bahan bacaan, tanpa isi untuk dipasang: `e2b-dev/awesome-ai-agents`, `Picrew/awesome-agent-harness`, `microsoft/ai-agents-for-beginners`, `Shubhamsaboo/awesome-llm-apps`, `punkpeye/awesome-mcp-clients`, `punkpeye/awesome-mcp-devtools`, `bh-rat/awesome-mcp-enterprise`. Indeks tautan (dipakai untuk mencari kandidat, bukan dipasang dari daftarnya): `VoltAgent/awesome-agent-skills`, `VoltAgent/awesome-openclaw-skills` (katalognya tidak diaudit), `travisvn/awesome-claude-skills`, `heilcheng/awesome-agent-skills`, `JackyST0/awesome-agent-skills`, `hesreallyhim/awesome-claude-code`, `collabnix/awesome-mcp-lists`, `punkpeye/awesome-mcp-servers`, `modelcontextprotocol/servers`.
+
+## 5. Format yang diterima dan kompatibilitas
+* Skill mengikuti agentskills.io (SKILL.md). Gating dari agent lain dibaca di 19.3: OpenClaw `metadata.openclaw.requires.{bins,env,config}` dan `os`; Hermes `platforms`, `required_environment_variables`, `requires_tools`. Skill yang prasyaratnya belum terpenuhi tidak ditawarkan ke model dan Catalog menampilkan alasannya beserta petunjuk instalasi Windows (winget/scoop), bukan petunjuk Homebrew.
+* Skrip skill berjalan di sandbox Docker tanpa jaringan kecuali host yang dideklarasikan item yang disetujui. Secret skill hanya lewat 19.4.
+* PowerShell dan batch tidak dijalankan di sandbox; `.ps1` hanya lewat `run_shell` dengan kartu.
+
+## 6. Menambah atau mengubah item
+1. PR yang mengubah `curated.json` dan, bila perlu, `docs/PROVENANCE.md` dan `THIRD_PARTY_NOTICES.md`; tidak ada pembaruan diam-diam.
+2. Isi SHA dan `tree_hash` dari hasil ambil nyata (skrip bantu di 19.1), bukan dari klaim README.
+3. Cek lisensi file (bukan hanya repo) dan catat di item.
+4. Jalankan `static_scan` pada skill; risiko `high` = ditolak.
+5. Tambahkan atau perbarui kasus di [uji-kapabilitas.md](../uji-kapabilitas.md) (area C17) bila perilaku item perlu diuji.
+6. Item dengan lisensi tidak jelas atau berisiko tinggi: BERHENTI dan tanya pemilik.
