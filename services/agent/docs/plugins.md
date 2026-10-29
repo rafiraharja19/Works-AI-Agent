@@ -32,5 +32,8 @@ Subset format plugin Claude Code (dari dokumentasi publik; belum diverifikasi ul
 ## Plugin bawaan repo
 `plugins/playwright` (Fase 12, D10): alat browser lewat server MCP resmi Playwright (`@playwright/mcp`, versi dikunci, Edge headless, profil terisolasi) plus skill `browser-use` berisi aturan pakai. Dipasang dari Settings > Plugins > folder; perintah `npx.cmd` terlihat apa adanya di kartu persetujuan dan setiap panggilan tool tetap `trust=ask`. Uji nyata: `scripts/manual/live_plugin_playwright.py` (lulus 7/7 pada 2026-10-22).
 
+## Dari katalog terkurasi (19.2)
+Item `plugin` di `catalog/curated.json` dipasang lewat `POST /api/catalog/recommended/{id}/install`: SHA yang dipin diambil, `plugin_store.inspect_plugin` harus menghasilkan hash yang sama dengan manifes, lalu paket masuk antrean usulan (`plugin_store.stage`). Persetujuannya satu-satunya di Plugins & skills (`POST /api/plugins/{name}/approve`); `POST /api/catalog/{id}/approve` untuk baris plugin ditolak (409). Baris Catalog mengikuti keputusan itu (`approved` atau `rejected`).
+
 ## Lisensi
 Plugin membawa lisensinya sendiri (`license` di manifest ditampilkan saat persetujuan). Works tidak menyalin kode plugin ke repo ini; format yang dibaca adalah antarmuka yang didokumentasikan publik.

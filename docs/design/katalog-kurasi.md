@@ -24,6 +24,10 @@ Katalog tidak menyalin isi item ke repo, kecuali fork Windows di `catalog/forks/
 
 Risiko minimum: server MCP `stdio` = `medium` (menjalankan kode lokal). Server `http` dengan OAuth = `medium`. Skill mengikuti `static_scan`.
 
+**Hash item MCP (19.2).** Item `mcp` tidak punya folder untuk dihitung. `tree_hash`-nya adalah SHA-256 atas definisi kanonik server (jenis, transport, perintah, argumen, url, auth, nama env, host API) dan loader menolak manifes bila hash tidak sama dengan definisinya, sehingga perintah atau versi tidak bisa berubah tanpa hash ikut berubah. Id item MCP juga id server (maks 32 karakter). `auth` hanya `none` atau `oauth`; `http` wajib `https` (http hanya untuk localhost). `scripts/manual/curate_item.py --mcp` mengisi hash itu.
+
+**Plugin (19.2).** `tree_hash` item plugin adalah hash isi paket yang dihitung `plugin_store.inspect_plugin`. Persetujuannya hanya di Plugins & skills.
+
 ## 4. Tier dan isi awal
 Tier 1 = kemampuan Hermes Agent dan OpenClaw (keduanya MIT); Tier 2 = repo lain yang kuat; Tier 3 = nanti, per permintaan. Hanya item yang jalan di Windows (atau punya petunjuk instalasi Windows) yang masuk.
 

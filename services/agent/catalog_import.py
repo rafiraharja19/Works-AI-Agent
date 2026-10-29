@@ -9,6 +9,7 @@ analisis statis, validasi, dan keputusan pemilik yang melihat risikonya. Kuota s
 
 from __future__ import annotations
 
+import json
 import re
 import tempfile
 from datetime import datetime, timedelta, timezone
@@ -24,6 +25,7 @@ MAX_IMPORTS_PER_DAY = 10
 MAX_QUEUED = 200
 MAX_DEPTH = 5
 MAX_VIEW_CHARS = 20_000
+MCP_DEFINITION = "mcp.json"  # definisi server MCP terkurasi di salinan yang dinilai (19.2)
 SKIP_DIRS = {"node_modules", "__pycache__", "venv", ".venv"}
 
 
@@ -137,21 +139,55 @@ def detail(item_id: str) -> Optional[dict[str, Any]]:
     if folder.is_dir():
         files = [{"path": p.relative_to(folder).as_posix(), "size": p.stat().st_size} for p in sorted(folder.rglob("*")) if p.is_file()][: skills_store.MAX_VIEW_FILES]
         skill_file = folder / skill_format.SKILL_FILE
+        if not skill_file.is_file():
+            skill_file = folder / MCP_DEFINITION  # item MCP terkurasi: yang ditinjau adalah definisi servernya
         if skill_file.is_file():
             content = skill_file.read_text(encoding="utf-8", errors="replace")[:MAX_VIEW_CHARS]
     existing = skills_store.get(item["name"]) if item["kind"] == "skill" else None
     return {**item, "content": content, "files": files, "installed_revision": existing["revision"] if existing else None}
 
 
+def _approve_mcp(item: dict[str, Any]) -> dict[str, Any]:
+    """Daftarkan lalu setujui server MCP dari definisi yang dinilai (jalur yang sama dengan ``POST /api/mcp/servers`` + ``/approve``: ``trust=ask``, versi dan perintah dipin)."""
+    import curated_catalog
+    import mcp_manager
+    from store import mcp as mcp_store
+
+    folder = cache_dir(item["id"])
+    try:
+        definition = json.loads((folder / MCP_DEFINITION).read_text(encoding="utf-8"))
+        rebuilt = {**definition, "kind": "mcp", "requires": {"env": (definition.get("requires") or {}).get("env", [])}}
+    except (OSError, ValueError, AttributeError):
+        raise CatalogError("The reviewed MCP definition is gone. Install it from the recommended list again.") from None
+    if curated_catalog.manifest_hash(rebuilt) != item["tree_hash"]:
+        raise CatalogError("The reviewed MCP definition changed after it was assessed; it was not installed.")
+    server_id = definition["id"]
+    if mcp_store.get(server_id) is not None:
+        raise CatalogError(f"An MCP server named '{server_id}' already exists. Remove it first, or approve this one under another name in Settings.")
+    try:
+        mcp_store.add_server(server_id, definition["transport"], command=definition.get("command"), args=definition.get("args") or [], url=definition.get("url"), env_refs={}, trust="ask", auth=definition.get("auth") or "none")
+    except ValueError as exc:
+        raise CatalogError(f"The MCP server could not be registered: {exc}") from None
+    mcp_store.set_status(server_id, "approved")
+    audit.record(f"mcp:{server_id}", "admin", "approved", summary="setujui pemasangan server MCP dari katalog", detail={"risk": item["risk"], "hash": item["tree_hash"][:16]}, actor="user")
+    connected = mcp_manager.manager.connect(server_id)
+    catalog.set_review_status(item["id"], "approved")
+    skills_store._rmtree(folder)
+    return {**(catalog.get(item["id"]) or item), "connected": connected}
+
+
 def approve(item_id: str) -> dict[str, Any]:
-    """Pasang tepat salinan yang dinilai dan tandai ``approved``. Hanya skill; hanya dari ``new``/``queued``."""
+    """Pasang tepat salinan yang dinilai dan tandai ``approved``. Skill dan server MCP; hanya dari ``new``/``queued``.
+    Plugin tidak disetujui di sini: satu-satunya kartunya ada di Plugins & skills (usulan plugin), dan baris ini mengikuti keputusannya."""
     item = catalog.get(item_id)
     if item is None:
         raise CatalogNotFound("There is no such catalog item.")
-    if item["kind"] != "skill":
-        raise CatalogError("Only skills can be installed from the catalog for now.")
+    if item["kind"] == "plugin":
+        raise CatalogError("Approve this plugin in Plugins & skills; this row follows that decision.")
     if item["review_status"] not in ("new", "queued"):
         raise CatalogError(f"This item is already {item['review_status']}.")
+    if item["kind"] == "mcp":
+        return _approve_mcp(item)
     folder = cache_dir(item_id)
     if not folder.is_dir():
         raise CatalogError("The reviewed copy is gone. Import the repository again.")
@@ -173,7 +209,11 @@ def reject(item_id: str) -> dict[str, Any]:
     if item is None:
         raise CatalogNotFound("There is no such catalog item.")
     if item["review_status"] == "approved":
-        raise CatalogError("An approved item is removed by deleting the skill.")
+        raise CatalogError("An approved item is removed by deleting the skill, server, or plugin.")
+    if item["kind"] == "plugin":
+        import plugin_store
+
+        plugin_store.reject(item["name"])  # usulan plugin ikut dibatalkan; baris ini diikutkan lewat catalog.set_status_by_hash
     catalog.set_review_status(item_id, "rejected")
     skills_store._rmtree(cache_dir(item_id))
     return catalog.get(item_id) or item

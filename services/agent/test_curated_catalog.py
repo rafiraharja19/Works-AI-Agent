@@ -14,11 +14,14 @@ from fastapi import HTTPException
 
 import catalog_import
 import curated_catalog
+import mcp_manager
+import plugin_store
 import remote_access
 import skill_format
 import skills_store as ss
 from routers import catalog as catalog_router
-from store import catalog, db
+from store import audit, catalog, db
+from store import mcp as mcp_store
 
 SHA = "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678"
 OTHER_SHA = "0" * 40
@@ -33,6 +36,16 @@ def run(coro):
 def entry(**overrides):
     base = {"id": "alpha", "kind": "skill", "repo": REPO, "path": "skills/alpha", "commit_sha": SHA, "tree_hash": HASH, "license": "MIT", "tier": 1, "windows": "ok"}
     base.update(overrides)
+    return base
+
+
+def mcp_entry(**overrides):
+    """Item MCP dengan ``tree_hash`` yang benar (hash definisi server). Nilai ``None`` pada override menghapus field."""
+    base = {"id": "g", "kind": "mcp", "repo": REPO, "path": "", "commit_sha": SHA, "tree_hash": HASH, "license": "MIT", "tier": 1, "windows": "ok", "transport": "stdio", "command": "uvx", "args": ["workspace-mcp==1.2.3"]}
+    base.update(overrides)
+    base = {key: value for key, value in base.items() if value is not None}
+    if "tree_hash" not in overrides:
+        base["tree_hash"] = curated_catalog.manifest_hash(base)
     return base
 
 
@@ -106,15 +119,32 @@ class ManifestTests(unittest.TestCase):
             self.assertEqual(caught.exception.code, "curated_manifest_invalid")
 
     def test_mcp_entries_need_exact_versions(self):
-        mcp = {"kind": "mcp", "transport": "stdio", "command": "uvx", "args": ["workspace-mcp==1.2.3"]}
-        self.assertEqual(curated_catalog.load(self.write([entry(id="g", **mcp)]))[0]["transport"], "stdio")
+        self.assertEqual(curated_catalog.load(self.write([mcp_entry()]))[0]["transport"], "stdio")
         for label, args in {"latest": ["workspace-mcp@latest"], "range": ["workspace-mcp>=1.2"], "no version": ["workspace-mcp"], "caret": ["pkg@^1.2.3"]}.items():
             with self.subTest(label), self.assertRaises(curated_catalog.CuratedError):
-                curated_catalog.load(self.write([entry(id="g", **{**mcp, "args": args})]))
+                curated_catalog.load(self.write([mcp_entry(args=args)]))
         with self.assertRaises(curated_catalog.CuratedError):
-            curated_catalog.load(self.write([entry(id="h", kind="mcp", transport="http", url="http://x.example/mcp")]))
-        remote = entry(id="h", kind="mcp", transport="http", url="https://mcp.notion.com/mcp", auth="oauth")
+            curated_catalog.load(self.write([mcp_entry(id="h", transport="http", command=None, args=None, url="http://x.example/mcp")]))
+        remote = mcp_entry(id="h", transport="http", command=None, args=None, url="https://mcp.notion.com/mcp", auth="oauth")
         self.assertEqual(curated_catalog.load(self.write([remote]))[0]["id"], "h")
+
+    def test_the_mcp_hash_must_match_the_definition_so_a_changed_command_is_noticed(self):
+        item = mcp_entry()
+        tampered = {**item, "args": ["workspace-mcp==9.9.9"]}  # perintah diubah, hash lama dipertahankan
+        with self.assertRaises(curated_catalog.CuratedError) as caught:
+            curated_catalog.load(self.write([tampered]))
+        self.assertIn(curated_catalog.manifest_hash(tampered), str(caught.exception))
+        for field, value in {"env": ["TOKEN"], "hosts": ["evil.example"]}.items():
+            changed = {**item, "requires": {"env": value}} if field == "env" else {**item, "api_hosts": value}
+            with self.subTest(field), self.assertRaises(curated_catalog.CuratedError):
+                curated_catalog.load(self.write([changed]))
+
+    def test_mcp_ids_double_as_server_ids_and_mcp_fields_belong_to_mcp_items_only(self):
+        for bad in (mcp_entry(id="x" * 33), mcp_entry(id="g", auth="basic"), mcp_entry(id="g", command="uvx", url="https://x.example/mcp"), mcp_entry(id="g", transport="smtp")):
+            with self.subTest(bad.get("id")), self.assertRaises(curated_catalog.CuratedError):
+                curated_catalog.load(self.write([bad]))
+        with self.assertRaises(curated_catalog.CuratedError):
+            curated_catalog.load(self.write([entry(command="uvx")]))
 
     def test_duplicate_ids_and_a_wrong_document_shape_are_refused(self):
         with self.assertRaises(curated_catalog.CuratedError):
@@ -203,16 +233,11 @@ class InstallTests(Case):
             curated_catalog.install("alpha", self.git, [self.item(tree_hash=HASH)])
         self.assertEqual(caught.exception.code, "curated_skill_missing")
 
-    def test_unknown_ids_and_kinds_that_cannot_be_installed_yet_are_refused(self):
+    def test_unknown_ids_are_refused_before_anything_is_fetched(self):
         with self.assertRaises(curated_catalog.CuratedError) as unknown:
             curated_catalog.install("tidak-ada", self.git, [self.item()])
         self.assertEqual(unknown.exception.code, "curated_item_not_found")
-        mcp = entry(id="g", kind="mcp", transport="stdio", command="uvx", args=["workspace-mcp==1.2.3"])
-        with self.assertRaises(curated_catalog.CuratedError) as unsupported:
-            curated_catalog.install("g", self.git, [curated_catalog.validate_entry(mcp)])
-        self.assertEqual(unsupported.exception.code, "curated_kind_unsupported")
         self.assertEqual(self.git.calls, [])
-        self.assertFalse(curated_catalog.listing([curated_catalog.validate_entry(mcp)])[0]["installable"])
 
     def test_the_daily_import_quota_also_covers_curated_installs(self):
         with mock.patch.object(catalog_import, "MAX_IMPORTS_PER_DAY", 1):
@@ -225,6 +250,187 @@ class InstallTests(Case):
         catalog_import.approve(queued["id"])
         self.assertEqual([skill["name"] for skill in ss.list_skills()], ["alpha"])
         self.assertEqual(curated_catalog.listing([self.item()])[0]["state"], "approved")
+
+
+class McpInstallTests(Case):
+    """19.2: server MCP dari katalog: tanpa folder, hash definisi, Approve mendaftarkan server yang dipin (trust=ask)."""
+
+    def install(self, item=None):
+        return curated_catalog.install("g", self.git, [curated_catalog.validate_entry(item or mcp_entry())])["queued"][0]
+
+    def test_install_queues_a_medium_risk_definition_and_registers_no_server(self):
+        item = curated_catalog.validate_entry(mcp_entry(requires={"env": ["GOOGLE_TOKEN"]}, api_hosts=["gmail.googleapis.com"]))
+        queued = curated_catalog.install("g", self.git, [item])["queued"][0]
+        self.assertEqual((queued["kind"], queued["name"], queued["review_status"], queued["risk"], queued["license"]), ("mcp", "g", "queued", "medium", "MIT"))
+        self.assertEqual((queued["env_names"], queued["api_hosts"], queued["runtimes"]), (["GOOGLE_TOKEN"], ["gmail.googleapis.com"], ["python"]))
+        self.assertIn("uvx workspace-mcp==1.2.3", queued["summary"])
+        self.assertEqual(mcp_store.list_servers(), [])  # belum ada server
+        shown = catalog_import.detail(queued["id"])
+        self.assertIn('"command": "uvx"', shown["content"])
+        self.assertEqual(self.git.calls, [])  # tanpa jaringan
+        self.assertEqual(curated_catalog.listing([item])[0]["state"], "queued")
+
+    def test_installing_twice_keeps_one_row(self):
+        self.install()
+        self.install()
+        self.assertEqual(len(catalog.list_items(kind="mcp")), 1)
+
+    def test_approve_registers_the_pinned_server_with_ask_trust_and_connects_it(self):
+        queued = self.install()
+        with mock.patch.object(mcp_manager.manager, "connect", return_value=True) as connect:
+            approved = catalog_import.approve(queued["id"])
+        server = mcp_store.get("g")
+        self.assertEqual((server["status"], server["trust"], server["transport"], server["command"], server["args"]), ("approved", "ask", "stdio", "uvx", ["workspace-mcp==1.2.3"]))
+        self.assertEqual(server["pinned_version"], "1.2.3")
+        self.assertTrue(server["pinned_command"])
+        connect.assert_called_once_with("g")
+        self.assertEqual((approved["review_status"], approved["connected"]), ("approved", True))
+        self.assertFalse(catalog_import.cache_dir(queued["id"]).exists())
+        self.assertEqual(audit.recent(1, "mcp:g")[0]["decision"], "approved")
+        self.assertEqual(curated_catalog.listing([curated_catalog.validate_entry(mcp_entry())])[0]["state"], "approved")
+
+    def test_an_http_oauth_server_registers_with_oauth(self):
+        item = mcp_entry(id="notion", transport="http", command=None, args=None, url="https://mcp.notion.com/mcp", auth="oauth")
+        queued = curated_catalog.install("notion", self.git, [curated_catalog.validate_entry(item)])["queued"][0]
+        with mock.patch.object(mcp_manager.manager, "connect", return_value=False):
+            catalog_import.approve(queued["id"])
+        server = mcp_store.get("notion")
+        self.assertEqual((server["transport"], server["url"], server["auth"], server["trust"]), ("http", "https://mcp.notion.com/mcp", "oauth", "ask"))
+
+    def test_a_definition_changed_after_review_is_refused(self):
+        queued = self.install()
+        path = catalog_import.cache_dir(queued["id"]) / "mcp.json"
+        document = json.loads(path.read_text(encoding="utf-8"))
+        document["args"] = ["workspace-mcp==9.9.9"]
+        path.write_text(json.dumps(document), encoding="utf-8")
+        with self.assertRaises(catalog_import.CatalogError), mock.patch.object(mcp_manager.manager, "connect") as connect:
+            catalog_import.approve(queued["id"])
+        connect.assert_not_called()
+        self.assertEqual(mcp_store.list_servers(), [])
+
+    def test_a_missing_reviewed_definition_or_an_existing_server_blocks_approval(self):
+        queued = self.install()
+        mcp_store.add_server("g", "stdio", command="uvx", args=["other==1.0.0"])
+        with self.assertRaises(catalog_import.CatalogError) as exists:
+            catalog_import.approve(queued["id"])
+        self.assertIn("already exists", str(exists.exception))
+        mcp_store.delete("g")
+        (catalog_import.cache_dir(queued["id"]) / "mcp.json").unlink()
+        with self.assertRaises(catalog_import.CatalogError):
+            catalog_import.approve(queued["id"])
+
+    def test_reject_removes_the_reviewed_definition(self):
+        queued = self.install()
+        catalog_import.reject(queued["id"])
+        self.assertEqual(catalog.get(queued["id"])["review_status"], "rejected")
+        self.assertFalse(catalog_import.cache_dir(queued["id"]).exists())
+
+    def test_a_row_needs_either_a_folder_or_a_prepared_scan(self):
+        with self.assertRaises(ValueError):
+            catalog.record("mcp", "g", None, source="git", tree_hash=HASH)
+
+
+class PluginInstallTests(Case):
+    """19.2: plugin dari katalog masuk antrean usulan plugin (satu-satunya kartu persetujuan); baris Catalog hanya mengikuti."""
+
+    def setUp(self):
+        super().setUp()
+        self.plugin = self.repo / "plugins" / "notes"
+        (self.plugin / ".claude-plugin").mkdir(parents=True)
+        (self.plugin / ".claude-plugin" / "plugin.json").write_text(json.dumps({"name": "notes", "version": "1.0.0", "description": "Paket catatan", "license": "MIT"}), encoding="utf-8")
+        skill = self.plugin / "skills" / "note-taker"
+        skill.mkdir(parents=True)
+        (skill / "SKILL.md").write_text("---\nname: note-taker\ndescription: Take notes. Use when asked.\n---\n\n# note-taker\nSteps.\n", encoding="utf-8")
+
+    def item(self, **overrides):
+        return curated_catalog.validate_entry(entry(id="notes", kind="plugin", path="plugins/notes", tree_hash=skill_format.tree_hash(self.plugin), **overrides))
+
+    def test_install_stages_a_proposal_and_activates_nothing(self):
+        item = self.item()
+        result = curated_catalog.install("notes", self.git, [item])
+        queued = result["queued"][0]
+        self.assertEqual((queued["kind"], queued["name"], queued["review_status"]), ("plugin", "notes", "queued"))
+        self.assertEqual([proposal["name"] for proposal in plugin_store.list_proposals()], ["notes"])
+        self.assertEqual((plugin_store.list_plugins(), ss.list_skills(), mcp_store.list_servers()), ([], [], []))
+        self.assertIn("Plugins & skills", result["next"])
+        self.assertEqual(curated_catalog.listing([item])[0]["state"], "queued")
+
+    def test_the_catalog_cannot_approve_a_plugin_but_follows_the_plugin_decision(self):
+        queued = curated_catalog.install("notes", self.git, [self.item()])["queued"][0]
+        with self.assertRaises(catalog_import.CatalogError) as caught:
+            catalog_import.approve(queued["id"])
+        self.assertIn("Plugins & skills", str(caught.exception))
+        self.assertEqual(plugin_store.list_plugins(), [])
+        plugin_store.approve("notes")
+        self.assertEqual(catalog.get(queued["id"])["review_status"], "approved")
+        self.assertEqual([plugin["name"] for plugin in plugin_store.list_plugins()], ["notes"])
+
+    def test_rejecting_the_proposal_marks_the_catalog_row_and_rejecting_the_row_drops_the_proposal(self):
+        queued = curated_catalog.install("notes", self.git, [self.item()])["queued"][0]
+        plugin_store.reject("notes")
+        self.assertEqual(catalog.get(queued["id"])["review_status"], "rejected")
+        again = curated_catalog.install("notes", self.git, [self.item()])["queued"][0]
+        self.assertEqual((again["id"], again["review_status"]), (queued["id"], "queued"))
+        catalog_import.reject(queued["id"])
+        self.assertEqual((plugin_store.list_proposals(), catalog.get(queued["id"])["review_status"]), ([], "rejected"))
+
+    def test_changed_upstream_content_or_an_invalid_package_is_refused(self):
+        item = self.item()
+        (self.plugin / "skills" / "note-taker" / "SKILL.md").write_text("---\nname: note-taker\ndescription: Berubah. Use when asked.\n---\n\n# x\n", encoding="utf-8")
+        with self.assertRaises(curated_catalog.CuratedError) as mismatch:
+            curated_catalog.install("notes", self.git, [item])
+        self.assertEqual(mismatch.exception.code, "curated_hash_mismatch")
+        shutil.rmtree(self.plugin / ".claude-plugin")
+        with self.assertRaises(curated_catalog.CuratedError) as invalid:
+            curated_catalog.install("notes", self.git, [self.item()])
+        self.assertEqual(invalid.exception.code, "curated_plugin_invalid")
+        self.assertEqual((plugin_store.list_proposals(), catalog.list_items()), ([], []))
+
+    def test_an_already_installed_identical_plugin_is_marked_approved(self):
+        curated_catalog.install("notes", self.git, [self.item()])
+        plugin_store.approve("notes")
+        result = curated_catalog.install("notes", self.git, [self.item()])
+        self.assertEqual((result["queued"][0]["review_status"], result["next"]), ("approved", None))
+
+
+class UpdateCheckTests(unittest.TestCase):
+    def runner(self, heads):
+        calls = []
+
+        def run_git(argv, timeout):
+            calls.append(list(argv))
+            repo = argv[argv.index("--") + 1]
+            if repo not in heads:
+                return subprocess.CompletedProcess(argv, 128, b"", b"unreachable")
+            return subprocess.CompletedProcess(argv, 0, f"{heads[repo]}\tHEAD\n".encode(), b"")
+
+        run_git.calls = calls
+        return run_git
+
+    def test_it_reports_which_pins_are_behind_without_changing_anything(self):
+        db.reset(":memory:")
+        self.addCleanup(db.close)
+        items = [curated_catalog.validate_entry(item) for item in (entry(), entry(id="beta"), entry(id="gone", repo="https://github.com/acme/hilang"))]
+        run_git = self.runner({REPO: OTHER_SHA})
+        report = {row["id"]: row for row in curated_catalog.check_updates(run_git, items)}
+        self.assertEqual((report["alpha"]["update_available"], report["alpha"]["upstream_commit"], report["alpha"]["pinned_commit"]), (True, OTHER_SHA, SHA))
+        self.assertEqual((report["gone"]["update_available"], report["gone"]["error"]), (False, "unreachable"))
+        self.assertEqual(len(run_git.calls), 2)  # satu panggilan per repo, bukan per item
+        for call in run_git.calls:
+            self.assertIn("ls-remote", call)
+            self.assertIn("protocol.allow=never", call)
+        self.assertEqual(catalog.list_items(), [])
+
+    def test_a_pin_that_matches_upstream_is_current(self):
+        report = curated_catalog.check_updates(self.runner({REPO: SHA}), [curated_catalog.validate_entry(entry())])
+        self.assertEqual((report[0]["update_available"], report[0]["error"]), (False, None))
+
+    def test_a_runner_that_raises_is_reported_as_unreachable(self):
+        def broken(argv, timeout):
+            raise subprocess.TimeoutExpired(argv, timeout)
+
+        report = curated_catalog.check_updates(broken, [curated_catalog.validate_entry(entry())])
+        self.assertEqual(report[0]["error"], "unreachable")
 
 
 class CloneGitTests(unittest.TestCase):
@@ -279,6 +485,39 @@ class RouterTests(Case):
             run(catalog_router.list_recommended())
         self.assertEqual(broken.exception.detail["code"], "curated_manifest_invalid")
 
+    def test_check_updates_route_reports_without_installing(self):
+        def run_git(argv, timeout):
+            return subprocess.CompletedProcess(argv, 0, f"{OTHER_SHA}\tHEAD\n".encode(), b"")
+
+        with mock.patch.object(ss, "_git_runner", run_git):
+            items = run(catalog_router.check_recommended_updates())["items"]
+        self.assertEqual([(row["id"], row["update_available"]) for row in items], [("alpha", True)])
+        self.assertEqual(catalog.list_items(), [])
+
+    def test_approving_an_mcp_item_through_the_route_reports_the_connection(self):
+        mcp = curated_catalog.validate_entry(mcp_entry())
+        self.manifest.write_text(json.dumps({"version": 1, "items": [mcp]}), encoding="utf-8")
+        queued = run(catalog_router.install_recommended("g"))["queued"][0]
+        with mock.patch.object(mcp_manager.manager, "connect", return_value=True):
+            body = run(catalog_router.approve_catalog_item(queued["id"]))
+        self.assertEqual((body["review_status"], body["connected"]), ("approved", True))
+        self.assertEqual(mcp_store.get("g")["status"], "approved")
+
+    def test_approving_a_plugin_row_through_the_route_is_refused_with_a_pointer(self):
+        plugin = self.repo / "plugins" / "notes"
+        (plugin / ".claude-plugin").mkdir(parents=True)
+        (plugin / ".claude-plugin" / "plugin.json").write_text(json.dumps({"name": "notes", "version": "1.0.0", "description": "x", "license": "MIT"}), encoding="utf-8")
+        skill = plugin / "skills" / "note-taker"
+        skill.mkdir(parents=True)
+        (skill / "SKILL.md").write_text("---\nname: note-taker\ndescription: Take notes. Use when asked.\n---\n\n# note-taker\n", encoding="utf-8")
+        item = curated_catalog.validate_entry(entry(id="notes", kind="plugin", path="plugins/notes", tree_hash=skill_format.tree_hash(plugin)))
+        self.manifest.write_text(json.dumps({"version": 1, "items": [item]}), encoding="utf-8")
+        queued = run(catalog_router.install_recommended("notes"))
+        self.assertIn("Plugins & skills", queued["next"])
+        with self.assertRaises(HTTPException) as caught:
+            run(catalog_router.approve_catalog_item(queued["queued"][0]["id"]))
+        self.assertEqual(caught.exception.status_code, 409)
+
     def test_recommended_is_declared_before_the_item_id_route(self):
         paths = [(route.path, tuple(sorted(route.methods or ()))) for route in catalog_router.router.routes]
         self.assertLess(paths.index(("/api/catalog/recommended", ("GET",))), paths.index(("/api/catalog/{item_id}", ("GET",))))
@@ -286,6 +525,7 @@ class RouterTests(Case):
     def test_the_catalog_routes_are_not_reachable_from_a_remote_device(self):
         self.assertFalse(remote_access.is_allowed("GET", "/api/catalog/recommended"))
         self.assertFalse(remote_access.is_allowed("POST", "/api/catalog/recommended/alpha/install"))
+        self.assertFalse(remote_access.is_allowed("POST", "/api/catalog/recommended/check-updates"))
 
 
 if __name__ == "__main__":

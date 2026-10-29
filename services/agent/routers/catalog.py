@@ -56,6 +56,7 @@ _CURATED_STATUS = {
     "curated_skill_missing": 409,
     "curated_link_not_allowed": 409,
     "curated_skill_invalid": 409,
+    "curated_plugin_invalid": 409,
     "curated_manifest_invalid": 500,
 }
 
@@ -70,6 +71,15 @@ async def list_recommended() -> dict:
     """Item katalog terkurasi (19.1) beserta statusnya: ``available``, ``queued``, ``approved``, atau ``rejected``."""
     try:
         return {"items": await asyncio.to_thread(curated_catalog.listing)}
+    except curated_catalog.CuratedError as exc:
+        raise _curated_error(exc) from None
+
+
+@router.post("/api/catalog/recommended/check-updates")
+async def check_recommended_updates() -> dict:
+    """Bandingkan HEAD upstream tiap repo dengan SHA yang dipin (19.2). Hanya informasi: tidak mengubah daftar dan tidak memasang apa pun."""
+    try:
+        return {"items": await asyncio.to_thread(curated_catalog.check_updates)}
     except curated_catalog.CuratedError as exc:
         raise _curated_error(exc) from None
 
@@ -98,9 +108,10 @@ async def get_catalog_item(item_id: str) -> dict:
 
 @router.post("/api/catalog/{item_id}/approve")
 async def approve_catalog_item(item_id: str) -> dict:
-    """Pasang tepat salinan yang dinilai dan tandai disetujui (hanya skill)."""
+    """Pasang tepat salinan yang dinilai dan tandai disetujui (skill dan server MCP; plugin disetujui di Plugins & skills)."""
     try:
-        return catalog_import.summary(await asyncio.to_thread(catalog_import.approve, item_id))
+        approved = await asyncio.to_thread(catalog_import.approve, item_id)
+        return {**catalog_import.summary(approved), **({"connected": approved["connected"]} if "connected" in approved else {})}
     except catalog_import.CatalogNotFound:
         raise api_error(404, "catalog_item_not_found", "Catalog item not found.") from None
     except catalog_import.CatalogError as exc:

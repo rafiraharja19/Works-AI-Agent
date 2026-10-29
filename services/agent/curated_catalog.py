@@ -1,12 +1,19 @@
-"""Katalog terkurasi (Fase 19.1): daftar skill/MCP/plugin pihak ketiga yang dipin ke SHA dan hash isi, lalu diantrekan lewat gerbang katalog yang sudah ada.
+"""Katalog terkurasi (Fase 19.1-19.2): daftar skill/MCP/plugin pihak ketiga yang dipin ke SHA dan hash isi, lalu diantrekan lewat gerbang katalog yang sudah ada.
 
-Manifes ``catalog/curated.json`` ikut installer. Ia hanya daftar: isi item TIDAK disalin ke repo. ``install`` mengambil tepat ``commit_sha`` dari repo asal, mencocokkan ``tree_hash``
-(salah satu = ``curated_hash_mismatch`` dan tidak ada yang diantre), lalu memakai ``catalog_import.queue_skill_folders`` yang sama dengan impor repo: ``static_scan``, validasi, dan baris
-``catalog_items`` berstatus ``queued``. Tidak ada yang aktif sebelum pemilik menekan Approve. Kebijakan isi: docs/design/katalog-kurasi.md. Agent tidak punya tool untuk memanggil ini.
+Manifes ``catalog/curated.json`` ikut installer. Ia hanya daftar: isi item TIDAK disalin ke repo. ``install`` mengambil tepat ``commit_sha`` dari repo asal dan mencocokkan ``tree_hash``
+(tidak cocok = ``curated_hash_mismatch`` dan tidak ada yang diantre). Tidak ada yang aktif sebelum pemilik menyetujui:
+
+* **skill**: ``catalog_import.queue_skill_folders`` (``static_scan``, validasi, salinan yang dinilai, status ``queued``), disetujui di layar Catalog.
+* **mcp**: tanpa folder; ``tree_hash`` = hash definisi server (``manifest_hash``). Definisi disimpan sebagai ``mcp.json`` di salinan yang dinilai; Approve di Catalog mendaftarkan server
+  (``mcp_store.add_server``, ``trust=ask``, versi dipin) lalu menyetujuinya seperti ``POST /api/mcp/servers/{id}/approve``. Risiko minimal ``medium`` (menjalankan kode lokal atau sambungan jaringan).
+* **plugin**: dimasukkan ke antrean usulan plugin (``plugin_store.stage``) SAJA; satu-satunya kartu persetujuannya ada di Plugins & skills. Baris Catalog hanya mencerminkan keputusannya.
+
+Kebijakan isi: docs/design/katalog-kurasi.md. Agent tidak punya tool untuk memanggil ini.
 """
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import tempfile
@@ -14,6 +21,7 @@ from pathlib import Path
 from typing import Any, Optional
 
 import catalog_import
+import plugin_store
 import skill_format
 import skills_store
 from store import audit, catalog
@@ -21,23 +29,28 @@ from store import audit, catalog
 MANIFEST = Path(__file__).resolve().parent / "catalog" / "curated.json"
 MANIFEST_VERSION = 1
 KINDS = ("skill", "mcp", "plugin")
-INSTALLABLE_KINDS = ("skill",)  # MCP dan plugin menyusul di 19.2
+INSTALLABLE_KINDS = KINDS
 LICENSES = frozenset({"MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "ISC", "CC0-1.0", "Unlicense"})
 TIERS = (1, 2, 3)
 WINDOWS = ("ok", "needs_bins", "unsupported")
 REQUIRES_KEYS = ("bins", "env", "os")
-ENTRY_KEYS = frozenset({"id", "kind", "repo", "path", "commit_sha", "tree_hash", "license", "tier", "windows", "requires", "install_hints", "api_hosts", "summary", "transport", "command", "args", "url", "auth"})
+MCP_KEYS = frozenset({"transport", "command", "args", "url", "auth"})
+ENTRY_KEYS = frozenset({"id", "kind", "repo", "path", "commit_sha", "tree_hash", "license", "tier", "windows", "requires", "install_hints", "api_hosts", "summary"}) | MCP_KEYS
 REQUIRED_KEYS = ("id", "kind", "repo", "path", "commit_sha", "tree_hash", "license", "tier", "windows")
 PUBLIC_KEYS = ("id", "kind", "repo", "path", "commit_sha", "license", "tier", "windows", "requires", "install_hints", "api_hosts", "summary", "transport")
 
 _ID = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")
+_MCP_ID = re.compile(r"^[a-z0-9][a-z0-9-]{0,31}$")  # sama dengan registri server MCP (store/mcp.py)
 _SHA = re.compile(r"^[0-9a-f]{40}$")
 _HASH = re.compile(r"^[0-9a-f]{64}$")
 _REPO = re.compile(r"^https://[^\s/@]+/[^\s@]+$")
 _HOST = re.compile(r"^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$")
+_LOCAL_HTTP = re.compile(r"^http://(127\.0\.0\.1|localhost|\[::1\])(:\d+)?(/|$)")
 _FLOATING = re.compile(r"(^|[@=<>~^ ])(latest|next|canary|\*)$|[<>~^]|\|\|", re.IGNORECASE)
 _PINNED = re.compile(r"(@|==)\d+\.\d+\.\d+")
 _LAUNCHERS = {"npx", "npx.cmd", "uvx", "uvx.exe"}
+_RUNTIME_OF = {"npx": "node", "npx.cmd": "node", "uvx": "python", "uvx.exe": "python"}
+_HEAD_LINE = re.compile(r"^([0-9a-f]{40})\s+HEAD$", re.MULTILINE)
 
 
 class CuratedError(ValueError):
@@ -58,15 +71,41 @@ def _strings(entry_id: str, value: Any, label: str) -> list[str]:
     return [item.strip() for item in value]
 
 
+def manifest_hash(entry: dict[str, Any]) -> str:
+    """Hash definisi server MCP (jenis, transport, perintah, argumen, url, auth, nama env, host API). Ini ``tree_hash`` item ``mcp``: mengubah perintah atau versi mengubah hash."""
+    material = {
+        "kind": entry.get("kind"),
+        "transport": entry.get("transport"),
+        "command": entry.get("command"),
+        "args": list(entry.get("args") or []),
+        "url": entry.get("url"),
+        "auth": entry.get("auth") or "none",
+        "env": sorted((entry.get("requires") or {}).get("env") or []),
+        "api_hosts": sorted(entry.get("api_hosts") or []),
+    }
+    return hashlib.sha256(json.dumps(material, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")).hexdigest()
+
+
 def _validate_mcp(entry_id: str, raw: dict[str, Any]) -> None:
+    if not _MCP_ID.match(entry_id):
+        raise _fail(entry_id, "an MCP item id is also the server id: lowercase letters, digits and hyphens, at most 32 characters.")
+    auth = raw.get("auth", "none")
+    if auth not in ("none", "oauth"):
+        raise _fail(entry_id, "auth must be 'none' or 'oauth'.")
     transport = raw.get("transport")
     if transport == "http":
         url = raw.get("url")
-        if not isinstance(url, str) or not url.startswith("https://"):
-            raise _fail(entry_id, "an http MCP server needs an https url.")
+        if not isinstance(url, str) or not (url.startswith("https://") or _LOCAL_HTTP.match(url)):
+            raise _fail(entry_id, "an http MCP server needs an https url (http only for localhost).")
+        if auth == "oauth" and not url.startswith("https://") and not _LOCAL_HTTP.match(url):
+            raise _fail(entry_id, "an OAuth server needs an https url.")
+        if raw.get("command") or raw.get("args"):
+            raise _fail(entry_id, "an http MCP server has no command or args.")
         return
     if transport != "stdio":
         raise _fail(entry_id, "transport must be 'stdio' or 'http'.")
+    if auth != "none" or raw.get("url"):
+        raise _fail(entry_id, "a stdio MCP server has neither auth nor url.")
     command, args = raw.get("command"), _strings(entry_id, raw.get("args", []), "args")
     if not isinstance(command, str) or not command.strip():
         raise _fail(entry_id, "a stdio MCP server needs a command.")
@@ -91,6 +130,8 @@ def validate_entry(raw: Any) -> dict[str, Any]:
         raise _fail(entry_id, "id must be lowercase letters, digits and hyphens.")
     if raw["kind"] not in KINDS:
         raise _fail(entry_id, "kind must be skill, mcp or plugin.")
+    if raw["kind"] != "mcp" and MCP_KEYS & set(raw):
+        raise _fail(entry_id, "transport, command, args, url and auth belong to MCP items only.")
     if not isinstance(raw["repo"], str) or not _REPO.match(raw["repo"]):
         raise _fail(entry_id, "repo must be an https:// URL without credentials.")
     path = raw["path"]
@@ -115,9 +156,15 @@ def validate_entry(raw: Any) -> dict[str, Any]:
     hosts = [host.lower() for host in _strings(entry_id, raw.get("api_hosts", []), "api_hosts")]
     if any(not _HOST.match(host) for host in hosts):
         raise _fail(entry_id, "api_hosts must be host names.")
+    entry = {**raw, "requires": {key: _strings(entry_id, requires.get(key, []), f"requires.{key}") for key in REQUIRES_KEYS}, "install_hints": dict(hints), "api_hosts": hosts, "path": path.strip("/")}
     if raw["kind"] == "mcp":
         _validate_mcp(entry_id, raw)
-    return {**raw, "requires": {key: _strings(entry_id, requires.get(key, []), f"requires.{key}") for key in REQUIRES_KEYS}, "install_hints": dict(hints), "api_hosts": hosts, "path": path.strip("/")}
+        if "args" in raw:
+            entry["args"] = _strings(entry_id, raw["args"], "args")
+        expected = manifest_hash(entry)
+        if raw["tree_hash"] != expected:
+            raise _fail(entry_id, f"tree_hash must equal the server definition hash ({expected}); the command, args, url, auth, env or hosts changed.")
+    return entry
 
 
 def load(path: Optional[Path] = None) -> list[dict[str, Any]]:
@@ -158,27 +205,162 @@ def find(entry_id: str, items: Optional[list[dict[str, Any]]] = None) -> dict[st
     raise CuratedError("curated_item_not_found", "There is no such curated catalog item.")
 
 
-def install(entry_id: str, runner: Any = None, items: Optional[list[dict[str, Any]]] = None) -> dict[str, Any]:
-    """Ambil tepat SHA yang dipin, cocokkan ``tree_hash``, lalu antrekan (``queued``). Tidak ada yang aktif. Mengembalikan ``{entry, commit, queued, skipped}``."""
-    entry = find(entry_id, items)
-    if entry["kind"] not in INSTALLABLE_KINDS:
-        raise CuratedError("curated_kind_unsupported", f"Installing a {entry['kind']} from the catalog is not available yet.")
-    catalog_import.check_quota()
+# --- pemasangan (antrean) ------------------------------------------------------------------------------------------
+
+
+def _public(entry: dict[str, Any]) -> dict[str, Any]:
+    return {key: entry.get(key) for key in PUBLIC_KEYS}
+
+
+def _fetch_pinned(entry: dict[str, Any], scratch_path: Path, runner: Any) -> tuple[Path, str]:
+    """Ambil tepat SHA yang dipin dan kembalikan salinan tanpa ``.git`` (hash dihitung atas salinan ini). Tautan simbolik ditolak."""
+    base, commit = skills_store.clone_git(entry["repo"], scratch_path, entry["path"] or None, runner or skills_store._git_runner, commit=entry["commit_sha"])
+    links = skills_store.find_links(base)
+    if links:
+        raise CuratedError("curated_link_not_allowed", "symlinks and junctions are not allowed: " + ", ".join(links[:3]))
+    pinned = scratch_path / "pinned"
+    skills_store._copy_tree(base, pinned)
+    return pinned, commit
+
+
+def _audit_install(entry: dict[str, Any], commit: str, queued: int, skipped: int = 0) -> None:
+    audit.record("catalog_import", "admin", "executed", summary=f"terkurasi {entry['id']}: {queued} diantrekan", detail={"curated": entry["id"], "kind": entry["kind"], "commit": commit[:12], "queued": queued, "skipped": skipped}, actor="user")
+
+
+def _install_skill(entry: dict[str, Any], runner: Any) -> dict[str, Any]:
     with tempfile.TemporaryDirectory(prefix="works-curated-") as scratch:
         scratch_path = Path(scratch)
-        base, commit = skills_store.clone_git(entry["repo"], scratch_path, entry["path"] or None, runner or skills_store._git_runner, commit=entry["commit_sha"])
-        if not (base / skill_format.SKILL_FILE).is_file():
+        base_probe, commit = skills_store.clone_git(entry["repo"], scratch_path, entry["path"] or None, runner or skills_store._git_runner, commit=entry["commit_sha"])
+        if not (base_probe / skill_format.SKILL_FILE).is_file():
             raise CuratedError("curated_skill_missing", "The pinned folder does not contain a SKILL.md.")
-        links = skills_store.find_links(base)
+        links = skills_store.find_links(base_probe)
         if links:
             raise CuratedError("curated_link_not_allowed", "symlinks and junctions are not allowed: " + ", ".join(links[:3]))
         pinned = scratch_path / "pinned"
-        skills_store._copy_tree(base, pinned)  # tanpa .git, supaya hash sama dengan yang dihitung di manifes
+        skills_store._copy_tree(base_probe, pinned)  # tanpa .git, supaya hash sama dengan yang dihitung di manifes
         if skill_format.tree_hash(pinned) != entry["tree_hash"]:
             raise CuratedError("curated_hash_mismatch", "The content at the pinned commit does not match the reviewed hash; nothing was queued.")
         queued, skipped, _truncated = catalog_import.queue_skill_folders(pinned, scratch_path, source="git", url=entry["repo"], subdir=entry["path"] or None, commit=commit)
-    audit.record("catalog_import", "admin", "executed", summary=f"terkurasi {entry['id']}: {len(queued)} diantrekan", detail={"curated": entry["id"], "commit": commit[:12], "queued": len(queued), "skipped": len(skipped)}, actor="user")
+    _audit_install(entry, commit, len(queued), len(skipped))
     if not queued:
         reason = skipped[0]["message"] if skipped else "the skill did not pass validation"
         raise CuratedError("curated_skill_invalid", f"The skill was not queued: {reason}")
-    return {"entry": {key: entry.get(key) for key in PUBLIC_KEYS}, "commit": commit, "queued": [{**catalog_import.summary(item), "warnings": item.get("warnings", [])} for item in queued], "skipped": skipped}
+    return {"entry": _public(entry), "commit": commit, "queued": [{**catalog_import.summary(item), "warnings": item.get("warnings", [])} for item in queued], "skipped": skipped}
+
+
+def mcp_definition(entry: dict[str, Any]) -> dict[str, Any]:
+    """Definisi yang ditinjau pemilik dan didaftarkan saat Approve; disimpan sebagai ``mcp.json`` di salinan yang dinilai."""
+    return {
+        "id": entry["id"],
+        "transport": entry["transport"],
+        "command": entry.get("command"),
+        "args": list(entry.get("args") or []),
+        "url": entry.get("url"),
+        "auth": entry.get("auth") or "none",
+        "requires": {"env": list(entry["requires"]["env"])},
+        "api_hosts": list(entry["api_hosts"]),
+        "repo": entry["repo"],
+        "commit_sha": entry["commit_sha"],
+        "license": entry["license"],
+    }
+
+
+def _mcp_scan(entry: dict[str, Any]) -> tuple[dict[str, Any], str]:
+    env = sorted(entry["requires"]["env"])
+    if entry["transport"] == "stdio":
+        command = entry["command"].strip()
+        scan = {"risk": "medium", "categories": ["exec", "install"], "findings": [], "runtimes": [_RUNTIME_OF[command.lower()]] if command.lower() in _RUNTIME_OF else [], "env_names": env, "api_hosts": list(entry["api_hosts"]), "has_scripts": True}
+        summary = "MCP server over stdio: runs `" + " ".join([command, *entry.get("args", [])]) + "` on this computer"
+    else:
+        scan = {"risk": "medium", "categories": ["network"], "findings": [], "runtimes": [], "env_names": env, "api_hosts": sorted({*entry["api_hosts"], _url_host(entry["url"])}), "has_scripts": False}
+        summary = f"MCP server over HTTP: connects to {_url_host(entry['url'])}" + (" (OAuth sign-in)" if entry.get("auth") == "oauth" else "")
+    if env:
+        summary += "; needs " + ", ".join(env)
+    return scan, summary + "."
+
+
+def _url_host(url: str) -> str:
+    return re.sub(r"^https?://([^/:]+).*$", r"\1", url).lower()
+
+
+def _install_mcp(entry: dict[str, Any]) -> dict[str, Any]:
+    scan, summary = _mcp_scan(entry)
+    item = catalog.record(
+        "mcp", entry["id"], None, source="git", url=entry["repo"], subdir=entry["path"] or None, commit_sha=entry["commit_sha"], license=entry["license"], tree_hash=entry["tree_hash"], scan=scan, summary=summary
+    )
+    if item["review_status"] == "new":
+        catalog.set_review_status(item["id"], "queued")
+        item = catalog.get(item["id"]) or item
+    copy = catalog_import.cache_dir(item["id"])
+    if item["review_status"] == "queued" and not (copy / "mcp.json").is_file():
+        copy.mkdir(parents=True, exist_ok=True)
+        (copy / "mcp.json").write_text(json.dumps(mcp_definition(entry), indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    _audit_install(entry, entry["commit_sha"], 1)
+    return {"entry": _public(entry), "commit": entry["commit_sha"], "queued": [{**catalog_import.summary(item), "warnings": []}], "skipped": []}
+
+
+def _install_plugin(entry: dict[str, Any], runner: Any) -> dict[str, Any]:
+    with tempfile.TemporaryDirectory(prefix="works-curated-") as scratch:
+        pinned, commit = _fetch_pinned(entry, Path(scratch), runner)
+        try:
+            info = plugin_store.inspect_plugin(pinned)
+        except plugin_store.PluginError as exc:
+            raise CuratedError("curated_plugin_invalid", f"The plugin did not pass validation: {exc}") from None
+        if info["hash"] != entry["tree_hash"]:
+            raise CuratedError("curated_hash_mismatch", "The content at the pinned commit does not match the reviewed hash; nothing was queued.")
+        try:
+            staged = plugin_store.stage(pinned, source="git", origin=f"{entry['repo']}@{commit}")  # satu-satunya kartu persetujuan: Plugins & skills
+        except plugin_store.PluginError as exc:
+            raise CuratedError("curated_plugin_invalid", f"The plugin did not pass validation: {exc}") from None
+        item = catalog.record("plugin", info["name"], pinned, source="git", url=entry["repo"], subdir=entry["path"] or None, commit_sha=commit, license=info["license"], tree_hash=info["hash"])
+        if item["review_status"] in ("new", "rejected"):
+            catalog.set_review_status(item["id"], "queued")
+        if staged.get("unchanged"):
+            catalog.set_review_status(item["id"], "approved")  # sudah terpasang dengan isi yang sama
+        item = catalog.get(item["id"]) or item
+    _audit_install(entry, commit, 0 if staged.get("unchanged") else 1)
+    return {"entry": _public(entry), "commit": commit, "queued": [{**catalog_import.summary(item), "warnings": info["warnings"]}], "skipped": [], "next": None if staged.get("unchanged") else "Approve this plugin in Plugins & skills."}
+
+
+def install(entry_id: str, runner: Any = None, items: Optional[list[dict[str, Any]]] = None) -> dict[str, Any]:
+    """Antrekan item terkurasi (``queued``); tidak ada yang aktif. Mengembalikan ``{entry, commit, queued, skipped}`` (plugin juga ``next``)."""
+    entry = find(entry_id, items)
+    if entry["kind"] not in INSTALLABLE_KINDS:  # cadangan bila jenis baru ditambah ke KINDS sebelum bisa dipasang
+        raise CuratedError("curated_kind_unsupported", f"Installing a {entry['kind']} from the catalog is not available.")
+    catalog_import.check_quota()
+    if entry["kind"] == "mcp":
+        return _install_mcp(entry)
+    if entry["kind"] == "plugin":
+        return _install_plugin(entry, runner)
+    return _install_skill(entry, runner)
+
+
+# --- cek pembaruan -------------------------------------------------------------------------------------------------
+
+
+def _remote_head(repo: str, runner: Any) -> Optional[str]:
+    try:
+        result = runner(["git", *skills_store._git_hardening(), "ls-remote", "--", repo, "HEAD"], 30)
+    except Exception:  # noqa: BLE001 - jaringan mati, timeout, git tidak ada: dilaporkan per repo
+        return None
+    if result.returncode != 0:
+        return None
+    match = _HEAD_LINE.search((result.stdout or b"").decode("utf-8", errors="replace"))
+    return match.group(1) if match else None
+
+
+def check_updates(runner: Any = None, items: Optional[list[dict[str, Any]]] = None) -> list[dict[str, Any]]:
+    """Bandingkan HEAD upstream tiap repo dengan SHA yang dipin. Hanya informasi: tidak mengubah manifes, tidak memasang, tidak mengantre.
+    Isi baru datang bersama manifes dari rilis aplikasi; memasangnya kelak menjadi baris ``new`` (hash baru) yang harus disetujui lagi."""
+    run = runner or skills_store._git_runner
+    heads: dict[str, Optional[str]] = {}
+    report: list[dict[str, Any]] = []
+    for entry in load() if items is None else items:
+        repo = entry["repo"]
+        if repo not in heads:
+            heads[repo] = _remote_head(repo, run)
+        head = heads[repo]
+        report.append(
+            {"id": entry["id"], "kind": entry["kind"], "pinned_commit": entry["commit_sha"], "upstream_commit": head, "update_available": head is not None and head != entry["commit_sha"], "error": None if head else "unreachable"}
+        )
+    return report

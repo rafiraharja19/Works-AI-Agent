@@ -34,7 +34,7 @@ import secret_patterns
 import skill_format
 import skills_store
 import tool_hooks
-from store import audit, db
+from store import audit, catalog, db
 from store import mcp as mcp_store
 
 MANIFEST = Path(".claude-plugin") / "plugin.json"
@@ -244,10 +244,13 @@ def stage(src: Path, *, source: str, origin: Optional[str] = None) -> dict[str, 
 
 
 def reject(name: str) -> bool:
+    proposal = get_proposal(name)
     removed = db.execute("DELETE FROM plugin_proposals WHERE name = ?", (name,)).rowcount > 0
     _rmtree(staging_dir() / name)
     if removed:
         audit.record(f"plugin:{name}", "admin", "denied", summary="tolak usulan plugin", actor="user")
+        if proposal is not None:
+            catalog.set_status_by_hash("plugin", proposal["content_hash"], "rejected")  # baris Catalog mengikuti keputusan di Plugins & skills (19.2)
     return removed
 
 
@@ -335,6 +338,7 @@ def approve(name: str) -> dict[str, Any]:
             _rmtree(live)  # jangan tinggalkan salinan setengah terpasang
         raise
     _rmtree(staged)
+    catalog.set_status_by_hash("plugin", info["hash"], "approved")  # baris Catalog (bila berasal dari daftar terkurasi) mengikuti keputusan ini
     audit.record(f"plugin:{name}", "admin", "approved", summary=f"setujui plugin {name} {info['version']}", detail={"hash": info["hash"][:16], "skills": skills_done, "servers": servers_done}, actor="user")
     return {"plugin": get(name), "servers_to_connect": servers_done, "servers_removed": removed_servers}
 

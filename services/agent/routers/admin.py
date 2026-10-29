@@ -6,13 +6,14 @@ dapat dilakukan pengguna lewat UI/API, bukan oleh model dan bukan lewat kanal ch
 
 import asyncio
 import threading
-from typing import Literal, Optional
+from typing import Any, Literal, Optional
 
 from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse
 from api_errors import api_error
 from pydantic import BaseModel, ConfigDict, Field
 
+import mcp_import
 import mcp_manager
 import mcp_oauth
 import mcp_secrets
@@ -42,6 +43,12 @@ class McpServerRequest(BaseModel):
     env_refs: dict[str, str] = Field(default_factory=dict)
     trust: Literal["read", "ask"] = "ask"
     auth: Literal["none", "oauth"] = "none"
+
+
+class McpImportRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    config: dict[str, Any]
 
 
 class McpEnvValue(BaseModel):
@@ -108,6 +115,15 @@ async def add_mcp_server(body: McpServerRequest) -> dict:
     except Exception:  # id ganda dsb.
         raise api_error(409, "mcp_server_exists", "A server with that id already exists.") from None
     return server
+
+
+@router.post("/api/mcp/import")
+async def import_mcp_config(body: McpImportRequest) -> dict:
+    """Impor ``claude_desktop_config.json`` / ``.mcp.json`` (19.2): setiap server didaftarkan ``pending`` dan belum dijalankan; nilai env literal dibuang dan tidak dikembalikan."""
+    try:
+        return await asyncio.to_thread(mcp_import.import_config, body.config)
+    except mcp_import.McpImportError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from None
 
 
 @router.post("/api/mcp/servers/{server_id}/approve")
