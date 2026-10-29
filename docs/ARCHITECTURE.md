@@ -97,12 +97,12 @@ Konteks dan urutan kerja: [PLAN.md](PLAN.md) §7.5. Setiap ADR memuat konteks, o
 
 | ADR | Sub-fase | Pertanyaan yang harus dijawab spike | Status |
 |---|---|---|---|
-| Google: tool dan kanal Email | 19.6 | Google tidak mendukung DCR, jadi `mcp_oauth.py` tidak bisa masuk langsung; di mana `workspace-mcp` menyimpan refresh token (teks polos di berkas atau bisa dialihkan ke data Works); bagaimana masa berlaku refresh token 7 hari bila consent screen belum dipublikasikan. Rekomendasi awal: satu klien OAuth Desktop milik pemilik, dua grant (tool lewat `workspace-mcp`; kanal lewat grant sempit native `gmail.modify` + `gmail.send` di `secret_store`) | Diusulkan (§8.1 / §8.2), menunggu persetujuan pemilik |
-| WhatsApp Web | 19.6 | `neonize` (whatsmeow) vs sidecar Baileys: ketersediaan wheel Windows untuk Python 3.14, ukuran bundel, riwayat rantai pasok; keduanya sebagai proses terpisah dengan protokol JSON-lines, sesi dienkripsi `secret_store`, nomor kedua | Diusulkan (§8.1 / §8.2), menunggu persetujuan pemilik |
+| Google: tool dan kanal Email | 19.6 | Google tidak mendukung DCR, jadi `mcp_oauth.py` tidak bisa masuk langsung; di mana `workspace-mcp` menyimpan refresh token (teks polos di berkas atau bisa dialihkan ke data Works); bagaimana masa berlaku refresh token 7 hari bila consent screen belum dipublikasikan. Rekomendasi awal: satu klien OAuth Desktop milik pemilik, dua grant (tool lewat `workspace-mcp`; kanal lewat grant sempit native `gmail.modify` + `gmail.send` di `secret_store`) | Disetujui 2026-10-29 (§8.1 / §8.2) |
+| WhatsApp Web | 19.6 | `neonize` (whatsmeow) vs sidecar Baileys: ketersediaan wheel Windows untuk Python 3.14, ukuran bundel, riwayat rantai pasok; keduanya sebagai proses terpisah dengan protokol JSON-lines, sesi dienkripsi `secret_store`, nomor kedua | Disetujui 2026-10-29 (§8.1 / §8.2) |
 | Browser profil harian | 19.10b | `@playwright/mcp --extension --browser msedge` dengan Playwright Extension di Edge harian; Edge menolak `--remote-debugging-port` pada profil bawaan; versi `@playwright/mcp` yang dipilih; token ekstensi; hasil tool `personal` dikecualikan dari memori dan pembelajaran | Belum |
 
 ### 8.1 ADR-19.6a: Google (tool lewat workspace-mcp, kanal Email native)
-**Status: DIUSULKAN, menunggu persetujuan pemilik (2026-10-29).** Tanggal riset 2026-10-29; hal yang hanya bisa dibuktikan dengan klien OAuth pemilik ditandai **[uji pemilik]**.
+**Status: DISETUJUI pemilik (2026-10-29).** Catatan pelaksanaan 19.7: pengalihan folder kredensial `workspace-mcp` ke data Works ditunda (butuh env non-rahasia per mesin); bawaan `~/.google_workspace_mcp/credentials` dipakai dan risikonya dicatat. Tanggal riset 2026-10-29; hal yang hanya bisa dibuktikan dengan klien OAuth pemilik ditandai **[uji pemilik]**.
 
 **Konteks.** Pemilik memutuskan Gmail/Calendar/Drive lewat Google Workspace MCP (kirim email dan tulis kalender selalu kartu) dan kanal Email lewat Gmail API. Google tidak mendukung Dynamic Client Registration, jadi `mcp_oauth.py` (PKCE + DCR) tidak bisa dipakai apa adanya. Setiap pemasangan harus memakai klien OAuth milik pemilik.
 
@@ -128,7 +128,7 @@ Konteks dan urutan kerja: [PLAN.md](PLAN.md) §7.5. Setiap ADR memuat konteks, o
 **Dependensi baru yang diusulkan.** Hanya `workspace-mcp==2.2.1` (dijalankan `uvx` sebagai proses terpisah, lewat katalog, bukan paket aplikasi). Kanal Email tanpa dependensi baru.
 
 ### 8.2 ADR-19.6b: WhatsApp Web
-**Status: DIUSULKAN, menunggu persetujuan pemilik (2026-10-29).**
+**Status: DISETUJUI pemilik (2026-10-29).**
 
 **Konteks.** Kanal WhatsApp lewat tautan HP (QR). Protokol tidak resmi: nomor bisa diblokir, jadi nomor kedua, mati bawaan, hanya DM, rate limit. Pustaka tidak boleh berjalan di proses agent (invarian 4).
 

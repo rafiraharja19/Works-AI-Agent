@@ -48,6 +48,45 @@
       "api_hosts": [],
       "summary": "Write, review and repair SKILL.md files and their bundled resources.",
       "suggested_profiles": []
+    },
+    {
+      "id": "google-workspace",
+      "kind": "mcp",
+      "repo": "https://github.com/taylorwilsdon/google_workspace_mcp",
+      "path": "",
+      "commit_sha": "0801afb3e58f51754f5a40161c07675f50565448",
+      "license": "MIT",
+      "tier": 1,
+      "windows": "needs_bins",
+      "transport": "stdio",
+      "command": "uvx",
+      "args": [
+        "workspace-mcp==2.2.1",
+        "--tool-tier",
+        "core"
+      ],
+      "requires": {
+        "bins": [
+          "uvx"
+        ],
+        "env": [
+          "GOOGLE_OAUTH_CLIENT_ID",
+          "GOOGLE_OAUTH_CLIENT_SECRET"
+        ],
+        "os": []
+      },
+      "install_hints": {
+        "uvx": "winget install astral-sh.uv"
+      },
+      "api_hosts": [
+        "accounts.google.com",
+        "oauth2.googleapis.com",
+        "www.googleapis.com",
+        "gmail.googleapis.com"
+      ],
+      "summary": "Gmail, Calendar, Drive, Docs, Sheets and Tasks through your own Google OAuth client. Anything that sends, writes or shares always asks you first.",
+      "suggested_profiles": [],
+      "tree_hash": "626d1119260de3dc0c346c160391eba965c149c6e6562821e04dedc6317ac6e0"
     }
   ]
 }

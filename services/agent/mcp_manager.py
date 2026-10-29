@@ -19,6 +19,7 @@ import threading
 from dataclasses import dataclass, field
 from typing import Any, Optional
 
+import approval_policy
 import browser_control
 import executor
 import mcp_pin
@@ -611,7 +612,7 @@ def dispatch_mcp_tool_call(declared_name: str, args: dict[str, Any]) -> tuple[di
             decision.summary,
             decision.message + chr(10) + str(arguments)[: tools_local.PREVIEW_CHARS],
         ), None
-    if info["auto"]:
+    if info["auto"] and not approval_policy.is_google_write("mcp_call", {"server": info["server"], "tool": info["tool"]}):  # Google tulis (19.7): anotasi server tidak dipercaya
         tools_local.audit_event("mcp_call", "allowed", f"{info['server']}:{info['tool']}", {"transport": info["transport"]})
         result = manager.call(info["server"], info["tool"], arguments)
         return untrusted.mark(result, f"mcp:{info['server']}"), None

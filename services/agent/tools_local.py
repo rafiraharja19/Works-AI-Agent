@@ -722,6 +722,8 @@ def approval_question(approval: dict[str, Any]) -> dict[str, Any]:
         options[1] = {"label": SESSION_LABEL, "description": "Izinkan folder ini untuk percakapan ini sampai aplikasi ditutup."}
     if approval.get("tool") in approval_policy.HIDE_SESSION_OPTION:  # tidak ada "izinkan sesi ini" untuk agent coding (selalu ditanyakan)
         options = [option for option in options if option["label"] != SESSION_LABEL]
+    if approval_policy.is_google_write(str(approval.get("tool")), approval.get("args") or {}):  # Google tulis (19.7): tidak pernah ada izin sesi
+        options = [option for option in options if option["label"] != SESSION_LABEL]
     if approval_policy.is_browser_call(str(approval.get("tool")), approval.get("args") or {}):  # browser (19.10a): izin sesi hanya per situs dan hanya di kartu yang memang boleh
         browser_args = approval.get("args") or {}
         site = browser_control.grant_host_for(str(browser_args.get("tool") or ""), browser_args.get("arguments") or {})
@@ -867,7 +869,7 @@ def run_approval(approval: dict[str, Any], approved: bool, *, remember_for_sessi
         if site and approval_policy.restrictions(tool, args) is None:
             approval_policy.grant_browser_host(run_context.current().conversation_id, site)
             audit_event(tool, "approved", f"izinkan situs browser untuk sesi: {site[:150]}", None, actor="user")
-    elif remember_for_session and tool not in approval_policy.NO_SESSION_TOOLS and not args.get("secrets") and approval_policy.restrictions(tool, args) is None:  # jadwal: tanya setiap kali
+    elif remember_for_session and tool not in approval_policy.NO_SESSION_TOOLS and not approval_policy.is_google_write(tool, args) and not args.get("secrets") and approval_policy.restrictions(tool, args) is None:  # jadwal: tanya setiap kali
         approval_policy.remember_session(tool, args, run_context.current().conversation_id)
     return _execute_approved(tool, args)
 
