@@ -129,7 +129,8 @@ class FindingTests(Case):
 
     def test_tier_without_card_is_reported_for_review(self):
         self.seed()
-        self.assertIn(("tingkat_izin_tanpa_kartu", "memory_save"), self.kinds())
+        self.assertIn(("dikecualikan_dengan_alasan", "memory_save"), self.kinds())  # pengecualian bernama (20.2), bukan temuan
+        self.assertNotIn(("tingkat_izin_tanpa_kartu", "memory_save"), self.kinds())
         self.assertNotIn(("tingkat_izin_tanpa_kartu", "write_file"), self.kinds())
 
     def test_unused_side_effect_tools_are_listed_but_read_tools_are_not(self):

@@ -46,6 +46,15 @@ Ketiganya dipin ke commit dan hash isi, belum dipasang. Daftar ini sengaja kecil
 | 5 | `curl` dianggap tersedia di Windows 10+, tetapi tidak dicek di manifes | Skill `weather` gagal diam-diam di mesin tanpa `curl.exe` | **Pertahankan:** gating 19.3 sudah menyembunyikan skill bila `curl` tidak ada |
 | 6 | Kunci WhatsApp dan Email baru belum ada di inventaris rahasia | Pemeriksa tidak melihat rahasia kanal | **Perbaiki:** laporkan hanya nama rahasia terpasang/tidak (tanpa nilai) di audit |
 
+## 3.1 Status perbaikan (20.2)
+| # | Status |
+|---|---|
+| 1 | Selesai: `read_tools` di manifes, `reviewed_read_tools`, anotasi server katalog diabaikan; tes `test_audit_fixes_20_2.py` |
+| 4 | Selesai: `--api-url http://127.0.0.1:<port>` membaca jumlah dan ukuran skema tool MCP dari aplikasi yang berjalan (satu GET, tidak memulai server) |
+| 6 | Selesai: bagian "Rahasia" di data audit (hanya nama dan terisi/kosong; tes memastikan tidak ada nilai bocor) |
+| 2.1 | Selesai: `memory_save` dicatat sebagai pengecualian bernama dengan alasan |
+| 2, 3, 5 | Tidak ada perubahan kode (sesuai usulan) |
+
 ## 4. Keputusan yang diminta dari pemilik
 1. **Item yang dibuang:** tidak ada yang diusulkan dibuang saat ini (seluruh tool bawaan terpakai atau fitur baru; ekosistem pihak ketiga kosong). Bila Anda ingin mencabut sesuatu, sebutkan namanya.
 2. **Urutan 20.3:** setuju menunda profil subagen sampai ada skill/MCP terpasang? Usulan: pasang dulu 3 item manifes (weather, skill-creator, Google) dan pakai beberapa minggu, lalu audit ulang (20.1 dijalankan lagi) sebelum membuat profil.
