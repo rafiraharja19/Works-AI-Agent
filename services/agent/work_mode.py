@@ -22,7 +22,7 @@ from store import db
 MODES = ("manual", "plan", "auto")
 DEFAULT_MODE = "manual"
 LAST_MODE_KEY = "last_work_mode"
-REMOTE_CHANNELS = frozenset({"telegram", "web-remote", "email"})  # email (19.8): kanal jauh, tidak pernah Auto (bukan AUTO_CHANNELS)
+REMOTE_CHANNELS = frozenset({"telegram", "web-remote", "email", "whatsapp"})  # email (19.8): kanal jauh, tidak pernah Auto (bukan AUTO_CHANNELS)
 AUTO_CHANNELS = frozenset({"desktop", "scheduler", "telegram"})  # desktop, job (dibuat pemilik), dan Telegram (18.9, lewat konfirmasi tombol); web-remote dan webhook tidak
 
 

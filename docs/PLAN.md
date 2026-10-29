@@ -916,7 +916,7 @@ Dimulai **setelah seluruh Fase 19 selesai** (19.0–19.11, termasuk rilis 1.7.0 
 | 16 | C1–C14 | ☐ |
 | 17 | ADR per item | ☐ |
 | 18 | 18.1 ☑ (PR #69) · 18.2 ☑ (PR #70) · 18.3 ☑ (PR #72) · 18.4 ☑ (PR #73) · 18.5 ☑ (PR #74) · 18.5b ☑ · 18.6 ☑ · 18.7 uji live dan rilis 1.6.0 ☑ (R2 diunggah, auto-update dikonfirmasi pemilik, tag `v1.6.0`) | ☑ (BERHENTI: izin unggah R2 dan konfirmasi auto-update oleh pemilik) |
-| 19 | 19.0 ☑ (PR #103) · 19.1 ☑ (PR #104) · 19.2 ☑ (PR #106) · 19.3 ☑ (PR #107) · 19.4 ☑ (PR #108) · 19.10a ☑ (PR #109) · 19.10b ☑ (PR #110) · 19.11 ☑ (PR #111) · 19.5 ☑ (PR #112) · rilis 1.7.0 ☑ (PR #113, tag v1.7.0) · 19.6 ☑ (PR #114, ADR disetujui) · 19.7 ☑ (PR #115) · 19.8 ◐ (PR #116 terbuka; uji live dan tinjauan keamanan pemilik DITUNDA atas permintaan pemilik 2026-10-30, jangan merge) · 19.9 ☐ (rilis 1.8.0) | ☐ (BERHENTI: lihat §7.5) |
+| 19 | 19.0 ☑ (PR #103) · 19.1 ☑ (PR #104) · 19.2 ☑ (PR #106) · 19.3 ☑ (PR #107) · 19.4 ☑ (PR #108) · 19.10a ☑ (PR #109) · 19.10b ☑ (PR #110) · 19.11 ☑ (PR #111) · 19.5 ☑ (PR #112) · rilis 1.7.0 ☑ (PR #113, tag v1.7.0) · 19.6 ☑ (PR #114, ADR disetujui) · 19.7 ☑ (PR #115) · 19.8 ◐ (PR #116 terbuka; uji live dan tinjauan keamanan pemilik DITUNDA atas permintaan pemilik 2026-10-30, jangan merge) · 19.9 ◐ (PR dibuka; BERHENTI: nomor kedua, uji live, dan tinjauan keamanan pemilik; rilis 1.8.0 sesudahnya) | ☐ (BERHENTI: lihat §7.5) |
 | 20 | 20.1 ☐ · 20.2 ☐ · 20.3 ☐ (rilis 1.8.1) | ☐ (BERHENTI: lihat §7.6) |
 
 

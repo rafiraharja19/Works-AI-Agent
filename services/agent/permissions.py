@@ -55,8 +55,8 @@ def decide(tier: str, channel: str = "desktop") -> Decision:
     if tier in (TIER_WRITE, TIER_EXEC, TIER_NETWORK):
         if channel == "telegram" and tier == TIER_EXEC and not telegram_exec_enabled():
             return Decision(ACTION_DENY, "Shell commands are turned off for the Telegram channel.")
-        if channel == "email" and tier == TIER_EXEC:  # kanal Email (19.8): shell tidak pernah, tanpa pengaturan yang bisa membukanya
-            return Decision(ACTION_DENY, "Shell commands are turned off for the email channel.")
+        if channel in ("email", "whatsapp") and tier == TIER_EXEC:  # kanal Email (19.8): shell tidak pernah, tanpa pengaturan yang bisa membukanya
+            return Decision(ACTION_DENY, "Shell commands are turned off for the email and WhatsApp channels.")
         return Decision(ACTION_ASK, "Butuh persetujuan pengguna.")
     return Decision(ACTION_DENY, f"Tingkat izin tidak dikenal: {tier}")
 

@@ -37,6 +37,18 @@ Kanal jauh lewat Gmail milik pemilik. **Mati bawaan**; jalan hanya bila dinyalak
 * **Kebijakan kanal:** `CHANNEL_EMAIL` ada di `REMOTE_CHANNELS`, bukan `AUTO_CHANNELS`; percakapan email selalu Manual; shell ditolak tanpa pengaturan yang bisa membukanya.
 * **Penyimpanan:** pengaturan di `app_settings` (`email_enabled`, `email_allowed_senders`, `email_conversations`, `email_history_id`); migrasi 0056 hanya memperluas jenis kode pairing.
 
+## WhatsApp (19.9, `whatsapp_gateway.py`, `whatsapp_install.py`, `whatsapp_sidecar/`, `routers/whatsapp.py`)
+Kanal jauh lewat HP tertaut (seperti WhatsApp Web). **Protokolnya tidak resmi**: nomor bisa diblokir, jadi pakai nomor kedua. Mati bawaan; butuh pengakuan risiko, komponen terpasang, dan sakelar.
+
+* **Komponen:** `neonize==0.5.2` (Apache-2.0; whatsmeow MPL-2.0) dan 20 dependensinya dipin dengan sha256 di `whatsapp_sidecar/lock.json` (Windows x64, Python 3.14). Dipasang pemilik lewat tombol: unduh dari `files.pythonhosted.org`, cocokkan hash, tolak jalur berbahaya di dalam wheel, ekstrak ke `<data>/whatsapp/pkgs`. Tidak masuk venv agent dan tidak masuk installer.
+* **Proses anak:** `sidecar.py` dijalankan `python -I` dengan lingkungan minimal; satu-satunya tempat neonize dimuat. Protokol JSON-lines (stdout untuk peristiwa `qr`, `connected`, `message`, dst.; stdin untuk `send`, `logout`, `stop`), tanpa port jaringan; `print` pustaka dialihkan ke stderr dan dibuang. Mati mendadak dimulai ulang paling banyak 5 kali per 10 menit.
+* **Sesi:** berkas SQLite whatsmeow di `<data>/whatsapp/session`; disegel terenkripsi (`secret_store`, `session.enc`) saat kanal berhenti dengan bersih, dibuka lagi saat mulai. Bila proses mati mendadak dan masih ada berkas -wal, berkas dibiarkan polos supaya tidak ada data hilang. Putuskan tautan atau `logged_out` menghapus sesi.
+* **Siapa yang boleh bicara:** hanya DM (`s.whatsapp.net`/`lid`), bukan grup, bukan pesan dari akun sendiri, dari nomor E.164 yang ada PERSIS di daftar (maks 5). Pengirim ber-LID dicocokkan lewat JID nomor alternatif; tanpa itu diabaikan. Lainnya tidak dibalas (tercatat di audit paling sering sekali per 10 menit per nomor). 30 pesan per nomor per jam.
+* **Balasan:** hanya ke chat tempat pesan terverifikasi itu datang, maksimal 3 bagian @ 3500 karakter dengan jeda. Model tidak punya tool kirim WhatsApp. Hanya teks: foto, suara, dan berkas diabaikan.
+* **Persetujuan:** kartu dikirim sebagai pesan bernomor (hanya Setujui dan Tolak; pilihan sesi tidak pernah ditawarkan) dengan kode 4 karakter acak; hanya balasan `<nomor> <kode>` untuk kartu yang masih terbuka dari nomor yang sama diterima, balasan lain apa pun = tolak. Pertanyaan selain kartu persetujuan diarahkan ke desktop.
+* **Kebijakan kanal:** `whatsapp` ada di `REMOTE_CHANNELS`, bukan `AUTO_CHANNELS`; percakapan selalu Manual; shell ditolak tanpa pengaturan yang bisa membukanya.
+* **Belum teruji live (butuh nomor kedua):** nama API neonize dibaca dari wheel 0.5.2 (`NewClient`, `event.qr`, `ConnectedEv`, `MessageEv`, `build_jid`), tetapi pairing QR sungguhan, bentuk `Info.MessageSource` pada akun ber-LID, dan nama berkas sesi hanya bisa dipastikan pada uji pemilik (C18-11..20).
+
 ## Keep-awake
 Selama akses jarak jauh atau Telegram aktif, aplikasi desktop mencegah laptop tidur (`powerSaveBlocker`), sehingga HP tetap terjangkau. Dimatikan bersama saklarnya.
 

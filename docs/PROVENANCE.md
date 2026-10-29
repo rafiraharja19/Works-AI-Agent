@@ -39,3 +39,8 @@ Pemeriksaan:
 ```bash
 git grep -n "tasku\|Tasku\|TASKU\|TasKU" -- . ':!docs/PROVENANCE.md' ':!docs/history' ':!docs/reference'
 ```
+
+## neonize dan whatsmeow (19.9, komponen opsional, tidak dibundel)
+* `neonize` 0.5.2 (krypton-byte/neonize): Apache-2.0. Dipasang pemilik ke folder data lewat Settings > Remote > WhatsApp; tidak ada kodenya di repo ini.
+* `whatsmeow` (tulir/whatsmeow): MPL-2.0, terkandung sebagai pustaka bersama (DLL) di dalam wheel neonize; tidak dimodifikasi dan tidak didistribusikan oleh Works.
+

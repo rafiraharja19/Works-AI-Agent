@@ -160,3 +160,8 @@ Belum ada kode yang disalin dari proyek lain di luar daftar ini (lihat [docs/PRO
 | tailwindcss | 4.3.3 | MIT |
 | tw-animate-css | 1.4.0 | MIT |
 | unified | 11.0.5 | MIT |
+
+## neonize dan whatsmeow (19.9, komponen opsional, tidak dibundel)
+* `neonize` 0.5.2 (krypton-byte/neonize): Apache-2.0. Dipasang pemilik ke folder data lewat Settings > Remote > WhatsApp; tidak ada kodenya di repo ini.
+* `whatsmeow` (tulir/whatsmeow): MPL-2.0, terkandung sebagai pustaka bersama (DLL) di dalam wheel neonize; tidak dimodifikasi dan tidak didistribusikan oleh Works.
+
