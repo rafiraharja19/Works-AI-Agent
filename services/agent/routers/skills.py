@@ -11,6 +11,7 @@ from fastapi import APIRouter, HTTPException
 from api_errors import api_error
 from pydantic import BaseModel, ConfigDict, Field
 
+import skill_requirements
 import skills_store
 
 router = APIRouter()
@@ -40,9 +41,22 @@ def _bad_request(exc: Exception) -> HTTPException:
     return HTTPException(status_code=400, detail=str(exc))
 
 
+def _with_requirements(rows: list[dict]) -> list[dict]:
+    return [{**row, "requirements_status": skills_store.requirements_status(row)} for row in rows]
+
+
 @router.get("/api/skills")
 async def list_skills(include_deleted: bool = False) -> dict:
-    return {"skills": await asyncio.to_thread(skills_store.list_skills, include_deleted)}
+    """Skill terpasang beserta prasyaratnya (``requirements``) dan apakah terpenuhi di komputer ini (``requirements_status``, 19.3)."""
+    return {"skills": await asyncio.to_thread(lambda: _with_requirements(skills_store.list_skills(include_deleted)))}
+
+
+@router.post("/api/skills/recheck")
+async def recheck_skill_requirements() -> dict:
+    """Tombol Recheck (19.3): kosongkan cache prasyarat lalu periksa ulang semua skill (setelah memasang program atau mengisi variabel)."""
+    skill_requirements.recheck()
+    rows = await asyncio.to_thread(skills_store.list_skills)
+    return {"skills": [{"name": row["name"], **skills_store.requirements_status(row)} for row in rows]}
 
 
 @router.get("/api/skill-proposals")
@@ -69,7 +83,7 @@ async def get_skill(name: str) -> dict:
     except skills_store.SkillError:
         content = None
     versions = await asyncio.to_thread(skills_store.versions, name)
-    return {**row, "content": content, "versions": versions}
+    return {**row, "content": content, "versions": versions, "requirements_status": skills_store.requirements_status(row)}
 
 
 @router.post("/api/skills/install", status_code=202)

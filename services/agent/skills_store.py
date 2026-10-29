@@ -25,6 +25,7 @@ from pathlib import Path
 from typing import Any, Callable, Optional, Sequence
 
 import skill_format
+import skill_requirements
 from store import audit, db
 
 MAX_ZIP_ENTRIES = 500
@@ -310,7 +311,7 @@ def _decode(row: Optional[dict[str, Any]]) -> Optional[dict[str, Any]]:
     if row is None:
         return None
     row = dict(row)
-    for key in ("requested_tools", "warnings"):
+    for key in ("requested_tools", "warnings", "requirements"):
         if isinstance(row.get(key), str):
             row[key] = json.loads(row[key])
     return row
@@ -327,6 +328,7 @@ def approve(name: str) -> dict[str, Any]:
     live = skills_dir() / name
     existing = db.row("SELECT * FROM agent_skills WHERE name = ?", (name,))
     revision = 1
+    requirements = skill_requirements.parse_folder(staged)  # prasyarat dibaca dari SKILL.md yang disetujui (19.3)
     with db.transaction():
         if existing is not None:
             _archive(name, existing, live)
@@ -334,11 +336,11 @@ def approve(name: str) -> dict[str, Any]:
         skills_dir().mkdir(parents=True, exist_ok=True)
         _copy_tree(staged, live)
         db.execute(
-            "INSERT INTO agent_skills (name, description, revision, content_hash, source, origin, license, requested_tools, disable_model_invocation, enabled, tampered, approved_at) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 0, ?) ON CONFLICT (name) DO UPDATE SET description = excluded.description, revision = excluded.revision, "
+            "INSERT INTO agent_skills (name, description, revision, content_hash, source, origin, license, requested_tools, disable_model_invocation, requirements, enabled, tampered, approved_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 0, ?) ON CONFLICT (name) DO UPDATE SET description = excluded.description, revision = excluded.revision, "
             "content_hash = excluded.content_hash, source = excluded.source, origin = excluded.origin, license = excluded.license, "
-            "requested_tools = excluded.requested_tools, disable_model_invocation = excluded.disable_model_invocation, tampered = 0, approved_at = excluded.approved_at, updated_at = excluded.approved_at",
-            (name, report.description, revision, report.tree_hash, proposal["source"], proposal["origin"], report.license, _json(report.requested_tools), int(report.disable_model_invocation), db.now_iso()),
+            "requested_tools = excluded.requested_tools, disable_model_invocation = excluded.disable_model_invocation, requirements = excluded.requirements, tampered = 0, approved_at = excluded.approved_at, updated_at = excluded.approved_at",
+            (name, report.description, revision, report.tree_hash, proposal["source"], proposal["origin"], report.license, _json(report.requested_tools), int(report.disable_model_invocation), _json(requirements), db.now_iso()),
         )
         db.execute("DELETE FROM agent_skill_proposals WHERE name = ?", (name,))
     _rmtree(staged)
@@ -556,9 +558,18 @@ def prompt_block(user_message: str = "", embedder: Optional[Callable[[list[str]]
     )
 
 
+def requirements_status(row: dict[str, Any]) -> dict[str, Any]:
+    """Apakah prasyarat skill (program, env, OS, tool) terpenuhi di komputer ini: ``{"met", "unmet": [...]}`` (19.3). Skill lama tanpa spec dibaca dari foldernya; di-cache 5 menit."""
+    spec = row.get("requirements")
+    if not isinstance(spec, dict):
+        folder = skills_dir() / row["name"]
+        spec = skill_requirements.parse_folder(folder) if folder.is_dir() else skill_requirements.empty_spec()
+    return skill_requirements.status(spec, key=(row["name"], row.get("content_hash") or ""))
+
+
 def model_visible_skills() -> list[dict[str, Any]]:
-    """Skill yang boleh ditawarkan ke model: aktif, tidak berubah di luar persetujuan, dan tidak ``disable-model-invocation``."""
-    return [r for r in list_skills() if r["enabled"] and not r["tampered"] and not r.get("disable_model_invocation")]
+    """Skill yang boleh ditawarkan ke model: aktif, tidak berubah di luar persetujuan, tidak ``disable-model-invocation``, dan prasyaratnya terpenuhi di komputer ini (19.3)."""
+    return [r for r in list_skills() if r["enabled"] and not r["tampered"] and not r.get("disable_model_invocation") and requirements_status(r)["met"]]
 
 
 def rank(rows: list[dict[str, Any]], message: str, embedder: Optional[Callable[[list[str]], list[list[float]]]] = None) -> list[tuple[float, dict[str, Any]]]:
