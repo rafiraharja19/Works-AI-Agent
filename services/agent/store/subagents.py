@@ -20,6 +20,7 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "default_profile": "peneliti",
     "max_tokens_per_subagent": 0,  # 0 = tanpa batas (default untuk pengujian; diatur pengguna di GUI)
     "max_tokens_per_task": 0,  # total semua subagent dalam satu tugas induk; 0 = tanpa batas
+    "skill_char_budget": 0,  # total karakter skill yang dimuat ke prompt satu subagent; 0 = tanpa batas (19.11)
 }
 SETTING_LIMITS = {
     "max_parallel": (1, 5),
@@ -27,6 +28,7 @@ SETTING_LIMITS = {
     "max_items_per_call": (1, 10),
     "max_tokens_per_subagent": (0, 50_000_000),
     "max_tokens_per_task": (0, 50_000_000),
+    "skill_char_budget": (0, 5_000_000),
 }
 
 BUILTIN_PROFILES: list[dict[str, Any]] = [

@@ -27,6 +27,7 @@ class SettingsUpdate(BaseModel):
     default_profile: Optional[str] = None
     max_tokens_per_subagent: Optional[int] = None  # 0 = tanpa batas
     max_tokens_per_task: Optional[int] = None  # 0 = tanpa batas
+    skill_char_budget: Optional[int] = None  # 0 = tanpa batas
 
 
 class ProfileCreate(BaseModel):
@@ -77,7 +78,7 @@ def _annotated(profile: Optional[dict[str, Any]]) -> Optional[dict[str, Any]]:
     """Profil + ``warnings`` (kombinasi tool yang berisiko) untuk ditampilkan GUI di samping checklist."""
     if profile is None:
         return None
-    return {**profile, "warnings": subagents.tool_warnings(profile["tools"])}
+    return {**profile, "warnings": subagents.tool_warnings(profile["tools"]), "availability_warnings": subagents.profile_warnings(profile)}
 
 
 @router.get("/api/subagents/settings")

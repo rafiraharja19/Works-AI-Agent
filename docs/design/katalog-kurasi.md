@@ -20,7 +20,7 @@ Aturan isi katalog skill, server MCP, dan plugin pihak ketiga yang bisa dipasang
 Katalog tidak menyalin isi item ke repo, kecuali fork Windows di `catalog/forks/<nama>` *(baru)* yang wajib membawa lisensi asli dan catatan perubahan.
 
 ## 3. Isi satu item `curated.json`
-`id`, `kind` (`skill`, `mcp`, `plugin`), `repo`, `path`, `commit_sha`, `tree_hash`, `license`, `tier` (1, 2, 3), `windows` (`ok`, `needs_bins`, `unsupported`) beserta catatan, `requires` (`bins`, `env`, `os`), `install_hints` (winget/scoop), `api_hosts`. Item MCP menambah `transport` (`stdio` atau `http`), `command` dan `args` dengan **versi persis** (tanpa `latest` atau rentang) atau `url` dan `auth`. Loader menolak id ganda, versi mengambang, dan SHA bukan 40 karakter heksadesimal.
+`id`, `kind` (`skill`, `mcp`, `plugin`), `repo`, `path`, `commit_sha`, `tree_hash`, `license`, `tier` (1, 2, 3), `windows` (`ok`, `needs_bins`, `unsupported`) beserta catatan, `requires` (`bins`, `env`, `os`), `install_hints` (winget/scoop), `api_hosts`, `suggested_profiles` (id peran subagen, hanya petunjuk, tidak memengaruhi hash). Item MCP menambah `transport` (`stdio` atau `http`), `command` dan `args` dengan **versi persis** (tanpa `latest` atau rentang) atau `url` dan `auth`. Loader menolak id ganda, versi mengambang, dan SHA bukan 40 karakter heksadesimal.
 
 Risiko minimum: server MCP `stdio` = `medium` (menjalankan kode lokal). Server `http` dengan OAuth = `medium`. Skill mengikuti `static_scan`.
 

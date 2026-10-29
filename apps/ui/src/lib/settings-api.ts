@@ -206,6 +206,7 @@ export type SubagentSettings = {
   default_profile: string;
   max_tokens_per_subagent: number;
   max_tokens_per_task: number;
+  skill_char_budget: number;
 };
 
 export type ToolWarning = { code: string; tools: string[]; message: string };
@@ -223,6 +224,7 @@ export type SubagentProfile = {
   max_result_chars: number;
   builtin: boolean;
   warnings?: ToolWarning[];
+  availability_warnings?: { code: string; message: string }[];
 };
 
 export type SubagentTool = {

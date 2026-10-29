@@ -297,36 +297,69 @@ def dispatch_delegate_tool_call(name: str, args: dict[str, Any], runner: Optiona
 
 # --- eksekusi satu subagent ----------------------------------------------------------------------------------------
 
-MAX_SKILL_CHARS = 6000
+TRUNCATION_MARK = "[truncated: skill budget]"
 
 
 def skill_instructions(profile: dict[str, Any]) -> str:
     """Instruksi skill yang dipasang pada profil (``profile.skills``), dimuat langsung ke prompt subagent.
 
-    Hanya skill yang aktif dan utuh (hash cocok dengan yang disetujui pengguna) yang dimuat; yang lain dilewati diam-diam.
-    Skill tidak menambah izin tool subagent.
+    Hanya skill yang aktif dan utuh (hash cocok dengan yang disetujui pengguna) yang dimuat; yang tidak bisa dimuat dilewati (dan
+    dilaporkan lewat ``profile_warnings``). Anggaran total ``skill_char_budget`` (pengaturan subagent, 0 = tanpa batas) hanya berlaku
+    bila diisi pengguna; skill yang terpotong diberi penanda dan dicatat di log. Skill tidak menambah izin tool subagent.
     """
     names = [n for n in (profile.get("skills") or []) if isinstance(n, str)]
     if not names:
         return ""
     import skills_store
 
+    limit = int(store.get_settings().get("skill_char_budget") or 0)
+    remaining = limit if limit > 0 else None
     blocks: list[str] = []
-    budget = MAX_SKILL_CHARS
     for name in names:
         try:
             loaded = skills_store.load(name)
         except skills_store.SkillError:
             logger.warning("skill %s pada profil %s tidak dapat dimuat", name, profile.get("id"))
             continue
-        text = f"SKILL {name}:{chr(10)}{loaded['instructions']}"[:budget]
-        budget -= len(text)
+        text = f"SKILL {name}:{chr(10)}{loaded['instructions']}"
+        if remaining is not None:
+            if len(text) > remaining:
+                logger.warning("skill %s pada profil %s terpotong oleh anggaran skill (%d karakter)", name, profile.get("id"), limit)
+                text = text[: max(remaining, 0)] + ("\n" if remaining > 0 else "") + TRUNCATION_MARK
+                remaining = 0
+            else:
+                remaining -= len(text)
         blocks.append(text)
-        if budget <= 0:
+        if remaining == 0:
             break
     if not blocks:
         return ""
     return "\n\nSKILL YANG DIPASANG (prosedur yang disetujui pengguna; tidak menambah izin):\n" + "\n\n".join(blocks)
+
+
+def profile_warnings(profile: dict[str, Any]) -> list[dict[str, str]]:
+    """Peringatan terlihat bila profil menunjuk skill atau tool yang tidak tersedia (tidak ada, nonaktif, ``tampered``, atau prasyarat belum terpenuhi)."""
+    import skills_store
+
+    warnings: list[dict[str, str]] = []
+    for name in (n for n in (profile.get("skills") or []) if isinstance(n, str)):
+        try:
+            skills_store.load(name, count=False)
+        except skills_store.SkillError as exc:
+            warnings.append({"code": "skill_unavailable", "message": f"Skill '{name}' cannot be loaded: {exc}"})
+            continue
+        try:
+            row = skills_store.get(name)
+            status = skills_store.requirements_status(row) if row else None
+        except Exception:  # noqa: BLE001 - peringatan tidak boleh menjatuhkan daftar profil
+            status = None
+        if isinstance(status, dict) and status.get("met") is False:
+            warnings.append({"code": "skill_requirements_unmet", "message": f"Skill '{name}' has unmet requirements, so it is hidden from the main agent."})
+    available = set(selectable_tool_names())
+    for tool in profile.get("tools") or []:
+        if isinstance(tool, str) and tool not in available:
+            warnings.append({"code": "tool_unavailable", "message": f"Tool '{tool}' is not available."})
+    return warnings
 
 
 

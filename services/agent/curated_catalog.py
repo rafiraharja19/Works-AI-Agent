@@ -36,9 +36,9 @@ TIERS = (1, 2, 3)
 WINDOWS = ("ok", "needs_bins", "unsupported")
 REQUIRES_KEYS = ("bins", "env", "os")
 MCP_KEYS = frozenset({"transport", "command", "args", "url", "auth"})
-ENTRY_KEYS = frozenset({"id", "kind", "repo", "path", "commit_sha", "tree_hash", "license", "tier", "windows", "requires", "install_hints", "api_hosts", "summary"}) | MCP_KEYS
+ENTRY_KEYS = frozenset({"id", "kind", "repo", "path", "commit_sha", "tree_hash", "license", "tier", "windows", "requires", "install_hints", "api_hosts", "summary", "suggested_profiles"}) | MCP_KEYS
 REQUIRED_KEYS = ("id", "kind", "repo", "path", "commit_sha", "tree_hash", "license", "tier", "windows")
-PUBLIC_KEYS = ("id", "kind", "repo", "path", "commit_sha", "license", "tier", "windows", "requires", "install_hints", "api_hosts", "summary", "transport")
+PUBLIC_KEYS = ("id", "kind", "repo", "path", "commit_sha", "license", "tier", "windows", "requires", "install_hints", "api_hosts", "summary", "suggested_profiles", "transport")
 
 _ID = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")
 _MCP_ID = re.compile(r"^[a-z0-9][a-z0-9-]{0,31}$")  # sama dengan registri server MCP (store/mcp.py)
@@ -158,6 +158,10 @@ def validate_entry(raw: Any) -> dict[str, Any]:
     if any(not _HOST.match(host) for host in hosts):
         raise _fail(entry_id, "api_hosts must be host names.")
     entry = {**raw, "requires": {key: _strings(entry_id, requires.get(key, []), f"requires.{key}") for key in REQUIRES_KEYS}, "install_hints": dict(hints), "api_hosts": hosts, "path": path.strip("/")}
+    roles = _strings(entry_id, raw.get("suggested_profiles", []), "suggested_profiles")  # petunjuk peran subagen (19.11), tidak memengaruhi hash
+    if any(not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,31}", role) for role in roles):
+        raise _fail(entry_id, "suggested_profiles must be profile ids (lowercase letters, digits, -).")
+    entry["suggested_profiles"] = roles
     if raw["kind"] == "mcp":
         _validate_mcp(entry_id, raw)
         if "args" in raw:
