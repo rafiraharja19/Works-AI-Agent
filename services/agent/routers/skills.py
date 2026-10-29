@@ -11,8 +11,11 @@ from fastapi import APIRouter, HTTPException
 from api_errors import api_error
 from pydantic import BaseModel, ConfigDict, Field
 
+import secret_store
 import skill_requirements
+import skill_secrets
 import skills_store
+from store import audit
 
 router = APIRouter()
 
@@ -84,6 +87,51 @@ async def get_skill(name: str) -> dict:
         content = None
     versions = await asyncio.to_thread(skills_store.versions, name)
     return {**row, "content": content, "versions": versions, "requirements_status": skills_store.requirements_status(row)}
+
+
+class SkillEnvValue(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    value: str = Field(min_length=1, max_length=secret_store.MAX_VALUE_CHARS)
+
+
+def _skill_or_404(name: str) -> dict:
+    row = skills_store.get(name)
+    if row is None or row.get("deleted_at"):
+        raise api_error(404, "skill_not_found", "Skill not found.")
+    return row
+
+
+@router.get("/api/skills/{name}/env")
+async def get_skill_env(name: str) -> dict:
+    """Variabel yang dideklarasikan skill dan apakah sudah diisi (19.4). Nilainya tidak pernah dikembalikan. Hanya desktop (tidak ada di akses jarak jauh)."""
+    row = await asyncio.to_thread(_skill_or_404, name)
+    return {"env": await asyncio.to_thread(skill_secrets.status, row)}
+
+
+@router.put("/api/skills/{name}/env/{variable}")
+async def put_skill_env(name: str, variable: str, body: SkillEnvValue) -> dict:
+    """Simpan nilai satu variabel milik skill di brankas (hanya nama yang dideklarasikan; kunci Works ditolak). Disuntik hanya ke sandbox skill yang disetujui dari katalog."""
+    row = await asyncio.to_thread(_skill_or_404, name)
+    try:
+        env = await asyncio.to_thread(skill_secrets.set_value, row, variable, body.value)
+    except skill_secrets.SkillSecretError as exc:
+        raise _bad_request(exc) from None
+    await asyncio.to_thread(audit.record, f"skill:{name}", "admin", "approved", summary=f"isi env {variable} skill", detail={"variable": variable}, actor="user")  # tanpa nilai
+    return {"env": env}
+
+
+@router.delete("/api/skills/{name}/env/{variable}")
+async def delete_skill_env(name: str, variable: str) -> dict:
+    row = await asyncio.to_thread(_skill_or_404, name)
+    try:
+        removed = await asyncio.to_thread(skill_secrets.clear_value, row, variable)
+    except skill_secrets.SkillSecretError as exc:
+        raise _bad_request(exc) from None
+    if not removed:
+        raise api_error(404, "skill_env_not_found", "That skill has no stored value for this variable.")
+    await asyncio.to_thread(audit.record, f"skill:{name}", "admin", "denied", summary=f"cabut env {variable} skill", detail={"variable": variable}, actor="user")
+    return {"env": await asyncio.to_thread(skill_secrets.status, row)}
 
 
 @router.post("/api/skills/install", status_code=202)

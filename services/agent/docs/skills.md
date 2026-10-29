@@ -41,7 +41,7 @@ dijalankan di `sandbox_scripts`. Citra hanya dari `executor.ALLOWED_IMAGES` (`py
 sendiri. **Jaringan mati** kecuali skill punya item `catalog_items` berstatus `approved` untuk isi yang sama persis (hash) dan item itu mendeklarasikan host API: hanya host itu
 yang terjangkau lewat proxy allowlist; isi yang berubah tidak mewarisi persetujuan. Item boleh memilih citra (`catalog.set_image`). Skill `disable-model-invocation` dan skill yang
 berubah di luar persetujuan ditolak. Keluaran ditandai data tidak tepercaya dan setiap panggilan masuk audit (tanpa argumen). Tanpa Docker: `sandbox_unavailable` dengan petunjuk.
-Skrip yang butuh berkas pengguna tetap lewat `run_shell` (kartu persetujuan); env/rahasia belum diteruskan ke sandbox.
+Skrip yang butuh berkas pengguna tetap lewat `run_shell` (kartu persetujuan). Rahasia per skill (19.4): lihat bagian di bawah.
 
 ## Katalog, impor massal, dan `find_skill` (15.9-e)
 * **Impor repo** (`catalog_import.py`, `POST /api/catalog/import`): clone dangkal `https://` (tanpa hook), semua folder ber-`SKILL.md` (maks 50, kedalaman ≤ 5, tanpa folder tersembunyi/`node_modules`) divalidasi
@@ -67,6 +67,13 @@ Skill dari Hermes dan OpenClaw menyebut apa yang harus ada di komputer: `metadat
 * **Katalog:** `GET /api/catalog/recommended` menyertakan `unmet` per item; server MCP stdio juga membutuhkan peluncurnya (`npx`/`uvx`) di PATH.
 * **Skrip PowerShell:** `.ps1` tidak dijalankan di sandbox; hanya lewat `run_shell` dengan kartu persetujuan biasa.
 * Prasyarat tidak pernah menambah izin; ia hanya menentukan apakah skill ditawarkan. Subagen belum menyaring (peringatan profil di 19.11).
+
+## Rahasia per skill (19.4, `skill_secrets.py`)
+Skrip sebuah skill sering butuh kunci API. Pemilik mengisinya di UI (`PUT /api/skills/{name}/env/{variable}`); nilai dienkripsi di brankas dengan nama `skill_env_<hash(skill:variabel)>` dan tidak pernah dikembalikan, ditulis ke audit, atau dikirim ke model.
+* **Hanya nama yang dideklarasikan:** prasyarat `env` di SKILL.md (19.3) dan `env_names` item katalog. Nama lain ditolak. **Kunci Works ditolak:** nama yang menunjuk rahasia aplikasi (`GEMINI_API_KEY`, awalan `WORKS_`, dsb.) dan variabel dasar proses/proxy (`PATH`, `HTTP_PROXY`, ...); nilai tidak boleh berbaris baru atau NUL.
+* **Hanya untuk isi yang disetujui:** `run_skill_script` menyuntik nilai (lewat `--env-file` sementara, bukan argv) hanya bila ada item katalog `approved` untuk hash isi skill yang sama persis, aturan yang sama dengan jaringan sandbox. Isi yang berubah menahan semua rahasia sampai disetujui lagi; hasil menyebut `secrets: {injected, withheld}` (nama saja).
+* **Disamarkan:** stdout dan stderr melewati `secret_redaction.redact_values` (mentah, URL-encoded, JSON-escaped, base64); audit mencatat nama variabel saja.
+* Nilai yang tersimpan dihitung sebagai "terisi" oleh pemeriksaan prasyarat (19.3), dan dicabut saat skill dihapus. Rute `env` tidak ada di akses jarak jauh.
 
 ## Alur persetujuan
 1. **Masuk antrean:** `POST /api/skills/install` (folder, zip, atau git `https://`), atau agent lewat tool `propose_skill` (maks 3 per tugas). Tidak ada yang langsung aktif.
