@@ -7,6 +7,7 @@ import asyncio
 
 from fastapi import HTTPException
 
+import approval_policy
 import browser_control as bc
 import mcp_manager
 from routers import browser as router
@@ -36,7 +37,7 @@ class BrowserCase(unittest.TestCase):
 
 class SettingsTests(BrowserCase):
     def test_off_by_default_and_everything_is_denied(self):
-        self.assertEqual(bc.get_settings(), {"enabled": False, "sites": []})
+        self.assertEqual(bc.get_settings(), {"enabled": False, "sites": [], "mode": "works"})
         for tool, args in (("browser_navigate", {"url": "https://contoh.id"}), ("browser_snapshot", {}), ("browser_click", {})):
             with self.subTest(tool=tool):
                 decision = bc.plan(tool, args)
@@ -52,7 +53,7 @@ class SettingsTests(BrowserCase):
 
     def test_turning_it_off_forgets_session_permissions(self):
         self.enable()
-        bc.approve_for_session("https://sekali.id/")
+        approval_policy.grant_browser_host(None, "sekali.id")
         self.assertTrue(bc.site_allowed("sekali.id"))
         bc.update_settings(enabled=False)
         self.assertFalse(bc.site_allowed("sekali.id"))
@@ -93,9 +94,9 @@ class PlanTests(BrowserCase):
         self.assertEqual(bc.plan("browser_click", {}).kind, "auto")  # belum ada halaman
         bc.after("browser_navigate", page("https://contoh.id/"))
         self.assertEqual(bc.plan("browser_click", {}).kind, "auto")
-        bc.approve_for_session("https://lain.com/")
+        approval_policy.grant_browser_host(None, "lain.com")
         bc.after("browser_navigate", page("https://lain.com/x"))
-        self.assertEqual(bc.plan("browser_click", {}).kind, "auto")  # disetujui lewat kartu
+        self.assertEqual(bc.plan("browser_click", {}).kind, "auto")  # situs diizinkan untuk percakapan ini lewat kartu
         bc.reset_session()
         bc.after("browser_navigate", page("https://contoh.id/"))
         bc._current_url = "https://lain.com/x"  # halaman yang tidak diizinkan terbuka
@@ -195,14 +196,15 @@ class DispatchTests(BrowserCase):
         result = self.dispatch("browser_snapshot", {})
         self.assertIn("__approval__", result)
 
-    def test_approved_card_allows_that_site_until_the_browser_is_turned_off(self):
+    def test_an_approved_card_frees_only_that_one_call_and_the_next_one_asks_again(self):  # 19.10a: "Setujui" = sekali
         self.enable("contoh.id")
         import tools_local
 
-        tools_local._do_mcp({"server": bc.SERVER_ID, "tool": "browser_navigate", "arguments": {"url": "https://lain.com/"}})
-        self.assertTrue(bc.site_allowed("lain.com"))
+        result = tools_local._do_mcp({"server": bc.SERVER_ID, "tool": "browser_navigate", "arguments": {"url": "https://lain.com/"}})
+        self.assertNotEqual(result.get("error"), "site_not_allowed")  # hasil panggilan yang disetujui tetap sampai
         self.assertEqual(self.calls[-1][0], "browser_navigate")
-        self.assertEqual(self.dispatch("browser_navigate", {"url": "https://lain.com/dua"}).get("__approval__"), None)
+        self.assertFalse(bc.site_allowed("lain.com"))
+        self.assertIn("__approval__", self.dispatch("browser_navigate", {"url": "https://lain.com/dua"}))
 
     def test_vault_values_are_redacted_from_every_server_result(self):
         vault.put("bank", "contoh.id", PASSWORD)
@@ -286,7 +288,8 @@ class RouterTests(BrowserCase):
 
     def test_turning_off_stops_the_browser_and_forgets_session_sites(self):
         self.put(enabled=True)
-        bc.approve_for_session("https://sekali.id/")
+        approval_policy.grant_browser_host(None, "sekali.id")
+        self.assertTrue(bc.site_allowed("sekali.id"))
         result = self.put(enabled=False)
         self.assertFalse(result["enabled"])
         self.assertEqual(self.started, ["start", "stop"])

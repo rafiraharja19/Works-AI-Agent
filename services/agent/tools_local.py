@@ -278,7 +278,7 @@ MOVE_FILES = FunctionDeclaration(
 )
 LOCAL_TOOL = Tool(function_declarations=[LIST_DIR, READ_FILE, SEARCH_FILES, WRITE_FILE, EDIT, APPLY_PATCH, MOVE_FILES, RUN_SHELL, PROCESS_MANAGE, READ_SHELL_OUTPUT, VIEW_IMAGE, WEB_EXTRACT, TEXT_TO_SPEECH])
 LOCAL_TOOL_NAMES = {"list_dir", "read_file", "search_files", "write_file", "edit", "apply_patch", "move_files", "run_shell", "process_manage", "read_shell_output", "view_image", "web_extract", "text_to_speech"}
-TIERS = {"list_dir": TIER_READ, "read_file": TIER_READ, "search_files": TIER_READ, "write_file": TIER_WRITE, "edit": TIER_WRITE, "apply_patch": TIER_WRITE, "run_shell": TIER_EXEC, "process_manage": TIER_READ, "read_shell_output": TIER_READ, "view_image": TIER_READ, "web_extract": TIER_READ, "text_to_speech": TIER_READ, "mcp_call": TIER_EXEC, "schedule_manage": TIER_WRITE, "tool_gate": TIER_WRITE, "send_message": TIER_NETWORK, "coding_agent": TIER_EXEC, "vault_fill": TIER_EXEC, "execute_code": TIER_EXEC, "outside_access": TIER_WRITE, "move_files": TIER_WRITE}
+TIERS = {"list_dir": TIER_READ, "read_file": TIER_READ, "search_files": TIER_READ, "write_file": TIER_WRITE, "edit": TIER_WRITE, "apply_patch": TIER_WRITE, "run_shell": TIER_EXEC, "process_manage": TIER_READ, "read_shell_output": TIER_READ, "view_image": TIER_READ, "web_extract": TIER_READ, "text_to_speech": TIER_READ, "mcp_call": TIER_EXEC, "schedule_manage": TIER_WRITE, "tool_gate": TIER_WRITE, "send_message": TIER_NETWORK, "coding_agent": TIER_EXEC, "vault_fill": TIER_EXEC, "execute_code": TIER_EXEC, "outside_access": TIER_WRITE, "move_files": TIER_WRITE, "browser_manage": TIER_WRITE}
 
 
 def local_tools_available() -> bool:
@@ -720,6 +720,12 @@ def approval_question(approval: dict[str, Any]) -> dict[str, Any]:
         options[1] = {"label": SESSION_LABEL, "description": "Izinkan folder ini untuk percakapan ini sampai aplikasi ditutup."}
     if approval.get("tool") in approval_policy.HIDE_SESSION_OPTION:  # tidak ada "izinkan sesi ini" untuk agent coding (selalu ditanyakan)
         options = [option for option in options if option["label"] != SESSION_LABEL]
+    if approval_policy.is_browser_call(str(approval.get("tool")), approval.get("args") or {}):  # browser (19.10a): izin sesi hanya per situs dan hanya di kartu yang memang boleh
+        browser_args = approval.get("args") or {}
+        site = browser_control.grant_host_for(str(browser_args.get("tool") or ""), browser_args.get("arguments") or {})
+        options = [option for option in options if option["label"] != SESSION_LABEL]
+        if site:
+            options.insert(1, {"label": SESSION_LABEL, "description": f"Allow {site} for this conversation only (until the app closes); other sites still ask."})
     item: dict[str, Any] = {
         "question": text,
         "header": "Persetujuan",
@@ -807,6 +813,10 @@ def _execute_approved(tool: str, args: dict[str, Any]) -> dict[str, Any]:
             import tools_execute_code
 
             return tools_execute_code.apply(args)
+        if tool == "browser_manage":
+            import tools_browser
+
+            return tools_browser.apply(args)
         return _do_shell(args)
     except PermissionDenied as exc:  # jalur diperiksa ulang saat eksekusi
         audit_event(tool, "blocked", str(exc))
@@ -850,6 +860,11 @@ def run_approval(approval: dict[str, Any], approved: bool, *, remember_for_sessi
     if tool == "outside_access" and remember_for_session and isinstance(args.get("grant_dir"), str):  # folder itu untuk percakapan ini sampai aplikasi ditutup
         permissions_module.grant_session(run_context.current().conversation_id, args["grant_dir"])
         audit_event(tool, "approved", f"izinkan folder untuk sesi: {args['grant_dir'][:150]}", None, actor="user")
+    elif remember_for_session and approval_policy.is_browser_call(tool, args):  # browser (19.10a): izin sesi = SATU situs untuk percakapan ini, hanya di kartu yang menawarkannya (tidak pernah per tool)
+        site = browser_control.grant_host_for(str(args.get("tool") or ""), args.get("arguments") or {})
+        if site and approval_policy.restrictions(tool, args) is None:
+            approval_policy.grant_browser_host(run_context.current().conversation_id, site)
+            audit_event(tool, "approved", f"izinkan situs browser untuk sesi: {site[:150]}", None, actor="user")
     elif remember_for_session and tool not in approval_policy.NO_SESSION_TOOLS and not args.get("secrets") and approval_policy.restrictions(tool, args) is None:  # jadwal: tanya setiap kali
         approval_policy.remember_session(tool, args, run_context.current().conversation_id)
     return _execute_approved(tool, args)

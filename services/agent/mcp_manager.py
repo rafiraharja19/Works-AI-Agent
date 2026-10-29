@@ -524,9 +524,14 @@ manager = McpManager()
 
 
 def call_browser(tool: str, arguments: dict[str, Any], *, approved: bool = False) -> dict[str, Any]:
-    """Panggil tool browser Works; tolak hasil yang berasal dari situs di luar daftar putih. ``approved`` = kartu persetujuan sudah dijawab Setujui."""
-    if approved and (tool in browser_control.NAVIGATE_TOOLS or (tool == "browser_tabs" and arguments.get("url"))):
-        browser_control.approve_for_session(str(arguments.get("url") or ""))
+    """Panggil tool browser Works; tolak hasil yang berasal dari situs di luar daftar putih. ``approved`` = kartu persetujuan sudah dijawab Setujui.
+    Kartu hanya membebaskan SATU panggilan ini (``allow_host``); izin berikutnya harus dari kartu lagi atau izin situs per percakapan (19.10a)."""
+    allow_host = ""
+    if approved:
+        if tool in browser_control.NAVIGATE_TOOLS or (tool == "browser_tabs" and arguments.get("url")):
+            allow_host = browser_control.host_of(str(arguments.get("url") or ""))
+        else:
+            allow_host = browser_control.host_of(browser_control.current_url() or "")
     result = manager.call(browser_control.SERVER_ID, tool, arguments)
     if "error" in result:
         return result
@@ -535,6 +540,7 @@ def call_browser(tool: str, arguments: dict[str, Any], *, approved: bool = False
         result,
         navigate_back=lambda: manager.call(browser_control.SERVER_ID, "browser_navigate", {"url": browser_control.BLANK}),
         probe=lambda: browser_control.parse_current_tab_url(manager.call(browser_control.SERVER_ID, "browser_tabs", {"action": "list"})),
+        allow_host=allow_host,
     )
 
 
