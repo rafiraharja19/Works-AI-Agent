@@ -34,7 +34,7 @@ def _decode(row: Optional[dict[str, Any]]) -> Optional[dict[str, Any]]:
 def record(
     kind: str,
     name: str,
-    folder: Path,
+    folder: Optional[Path],
     *,
     source: str,
     url: Optional[str] = None,
@@ -43,15 +43,23 @@ def record(
     license: Optional[str] = None,
     tree_hash: str,
     requested_tools: Iterable[str] = (),
+    scan: Optional[dict[str, Any]] = None,
+    summary: Optional[str] = None,
 ) -> dict[str, Any]:
-    """Pindai ``folder`` dan simpan/perbarui manifesnya. Status awal ``new``; isi yang sama tidak mengubah status yang sudah ada."""
+    """Pindai ``folder`` dan simpan/perbarui manifesnya. Status awal ``new``; isi yang sama tidak mengubah status yang sudah ada.
+
+    Item tanpa folder (server MCP katalog terkurasi, 19.2) memberi ``scan`` sendiri (bentuk ``static_scan.scan_tree``) dan ``summary``; ``folder`` boleh ``None``.
+    """
     if kind not in KINDS:
         raise ValueError(f"unknown catalog kind: {kind}")
     if source not in SOURCES:
         raise ValueError(f"unknown catalog source: {source}")
     if not name or not tree_hash:
         raise ValueError("a catalog item needs a name and a tree hash")
-    scan = static_scan.scan_tree(folder, requested_tools)
+    if scan is None:
+        if folder is None:
+            raise ValueError("a catalog item needs a folder to scan or a prepared scan")
+        scan = static_scan.scan_tree(folder, requested_tools)
     values = {
         "source": source,
         "url": url,
@@ -65,7 +73,7 @@ def record(
         "env_names": json.dumps(scan["env_names"]),
         "api_hosts": json.dumps(scan["api_hosts"]),
         "has_scripts": 1 if scan["has_scripts"] else 0,
-        "summary": static_scan.describe(scan),
+        "summary": summary if summary is not None else static_scan.describe(scan),
     }
     existing = db.row("SELECT id FROM catalog_items WHERE kind = ? AND name = ? AND tree_hash = ?", (kind, name, tree_hash))
     now = db.now_iso()
@@ -84,6 +92,13 @@ def get(item_id: str) -> Optional[dict[str, Any]]:
 def by_hash(kind: str, tree_hash: str) -> Optional[dict[str, Any]]:
     """Baris terbaru untuk (jenis, hash isi), atau None. Dipakai katalog terkurasi untuk menandai item yang sudah diantre/disetujui."""
     return _decode(db.row("SELECT * FROM catalog_items WHERE kind = ? AND tree_hash = ? ORDER BY updated_at DESC LIMIT 1", (kind, tree_hash)))
+
+
+def set_status_by_hash(kind: str, tree_hash: str, status: str) -> int:
+    """Samakan status baris katalog (jenis, hash isi) dengan keputusan di tempat lain, mis. persetujuan plugin di Plugins & skills (19.2). Mengembalikan jumlah baris."""
+    if status not in STATUSES:
+        raise ValueError(f"unknown catalog status: {status}")
+    return db.execute("UPDATE catalog_items SET review_status = ?, updated_at = ? WHERE kind = ? AND tree_hash = ?", (status, db.now_iso(), kind, tree_hash)).rowcount
 
 
 def latest(kind: str, name: str) -> Optional[dict[str, Any]]:

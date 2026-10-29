@@ -6,6 +6,9 @@ Lisensi dibaca dari frontmatter SKILL.md; bila kosong atau di luar daftar yang d
 Contoh:
     cd services/agent
     .venv/Scripts/python.exe scripts/manual/curate_item.py https://github.com/openclaw/openclaw skills/weather <sha-40-hex>
+    .venv/Scripts/python.exe scripts/manual/curate_item.py --mcp definisi-server.json   # item MCP: hanya mengisi tree_hash, tanpa jaringan
+
+Item plugin: ``tree_hash`` = ``plugin_store.inspect_plugin(folder)["hash"]`` atas folder paket di SHA yang dipin (tanpa ``.git``).
 """
 
 import argparse
@@ -21,7 +24,24 @@ import skill_format  # noqa: E402
 import skills_store  # noqa: E402
 
 
+def mcp_main(path: str) -> int:
+    """``--mcp berkas.json``: isi ``tree_hash`` item MCP (hash definisi server, 19.2) dan periksa dengan loader manifes. Tidak memakai jaringan."""
+    entry = json.loads(Path(path).read_text(encoding="utf-8"))
+    entry["kind"] = "mcp"
+    entry["tree_hash"] = curated_catalog.manifest_hash(entry)
+    try:
+        curated_catalog.validate_entry(entry)
+    except curated_catalog.CuratedError as exc:
+        print(str(exc), file=sys.stderr)
+        return 2
+    print(json.dumps(entry, indent=2, ensure_ascii=False))
+    print("Tinjau tier, windows, dan requires sebelum memasukkannya ke manifes.", file=sys.stderr)
+    return 0
+
+
 def main() -> int:
+    if len(sys.argv) == 3 and sys.argv[1] == "--mcp":
+        return mcp_main(sys.argv[2])
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("repo", help="URL https:// repo asal")
     parser.add_argument("path", help="folder skill di dalam repo ('' bila di akar)")
