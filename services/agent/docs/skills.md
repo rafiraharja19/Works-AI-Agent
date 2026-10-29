@@ -48,6 +48,7 @@ Skrip yang butuh berkas pengguna tetap lewat `run_shell` (kartu persetujuan). Ra
   (importer toleran 15.9-a, pemeriksaan kredensial), skripnya dinilai `static_scan`, lalu masing-masing menjadi baris `catalog_items` berstatus `queued` bersama SALINAN isi yang dinilai
   (`<data>/catalog-cache/<id>`). Yang tidak valid dilewati dengan alasan (`name_invalid`, `credential_found`, ...) dan tidak masuk antrean. Tidak ada yang aktif.
   Kuota sendiri (tanpa penilai Claude): 10 impor per 24 jam, 200 item antre.
+* **Layar Knowledge > Catalog (19.5)** punya tiga bagian: **Recommended** (daftar `catalog/curated.json` dengan tier, lisensi, status Windows, prasyarat yang kurang, tombol Install yang hanya mengantre, dan Check for updates yang hanya memberi informasi), **Queued** (impor repo dan antrean tinjauan), dan **Installed**. Install tidak pernah mengaktifkan apa pun.
 * **Persetujuan** (layar Knowledge > Catalog): pemilik melihat risiko, ringkasan skrip, host, env, isi `SKILL.md`, dan revisi terpasang yang akan digantikan, lalu **Approve** memasang tepat salinan yang dinilai
   (hash dicocokkan; salinan berubah = ditolak) lewat `stage` + `approve`, dan menandai item `approved`. Hanya item yang disetujui untuk isi yang sama yang bisa membuka jaringan sandbox (15.9-d). Reject menghapus salinan.
   Hanya skill yang bisa dipasang dari katalog untuk saat ini; server MCP dan plugin tetap lewat jalurnya.

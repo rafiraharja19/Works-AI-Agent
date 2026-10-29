@@ -59,11 +59,13 @@ def main() -> int:
             return 2
         pinned = Path(scratch) / "pinned"
         skills_store._copy_tree(base, pinned)
-        report = skill_format.validate_skill_dir(pinned)
+        name = skills_store._declared_name(pinned)
+        named = Path(scratch) / "named" / name  # validasi mensyaratkan nama folder = nama skill; hash tidak bergantung pada nama folder
+        skills_store._copy_tree(base, named)
+        report = skill_format.validate_skill_dir(named)
         if not report.ok:
             print("Skill tidak valid: " + "; ".join(report.errors[:3]), file=sys.stderr)
             return 2
-        name = skills_store._declared_name(pinned)
         license_name = report.license if report.license in curated_catalog.LICENSES else "UNKNOWN"
         item = {
             "id": args.entry_id or name,

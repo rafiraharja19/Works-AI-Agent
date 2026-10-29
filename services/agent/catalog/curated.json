@@ -1,4 +1,53 @@
 {
   "version": 1,
-  "items": []
+  "items": [
+    {
+      "id": "openclaw-weather",
+      "kind": "skill",
+      "repo": "https://github.com/openclaw/openclaw",
+      "path": "skills/weather",
+      "commit_sha": "745279f2489dab8f5bd4d67c8761c4fea7f65f7b",
+      "tree_hash": "589e084766770ecb95ed934edd061e33f32282d9bf48e87b3c67b0f762b0ea11",
+      "license": "MIT",
+      "tier": 1,
+      "windows": "ok",
+      "requires": {
+        "bins": [
+          "curl"
+        ],
+        "env": [],
+        "os": []
+      },
+      "install_hints": {
+        "curl": "curl.exe ships with Windows 10 and later"
+      },
+      "api_hosts": [
+        "wttr.in"
+      ],
+      "summary": "Current weather and forecasts for any place, through wttr.in.",
+      "suggested_profiles": [
+        "peneliti"
+      ]
+    },
+    {
+      "id": "openclaw-skill-creator",
+      "kind": "skill",
+      "repo": "https://github.com/openclaw/openclaw",
+      "path": "skills/skill-creator",
+      "commit_sha": "745279f2489dab8f5bd4d67c8761c4fea7f65f7b",
+      "tree_hash": "179209fe0e596454bb697dc8f428f8b0cce2d602fc97288cd3b54b743595f110",
+      "license": "MIT",
+      "tier": 1,
+      "windows": "ok",
+      "requires": {
+        "bins": [],
+        "env": [],
+        "os": []
+      },
+      "install_hints": {},
+      "api_hosts": [],
+      "summary": "Write, review and repair SKILL.md files and their bundled resources.",
+      "suggested_profiles": []
+    }
+  ]
 }

@@ -174,8 +174,8 @@ _COMMIT_SHA = re.compile(r"^[0-9a-f]{40}$")
 
 
 def _git_hardening() -> list[str]:
-    """Opsi ``git -c`` yang sama untuk semua perintah jaringan: tanpa hook, hanya https."""
-    return ["-c", "core.hooksPath=NUL" if os.name == "nt" else "core.hooksPath=/dev/null", "-c", "protocol.allow=never", "-c", "protocol.https.allow=always"]
+    """Opsi ``git -c`` yang sama untuk semua perintah jaringan: tanpa hook, hanya https, tanpa konversi akhir baris (hash isi pin harus sama di semua mesin)."""
+    return ["-c", "core.hooksPath=NUL" if os.name == "nt" else "core.hooksPath=/dev/null", "-c", "protocol.allow=never", "-c", "protocol.https.allow=always", "-c", "core.autocrlf=false"]
 
 
 def _fetch_pinned(url: str, checkout: Path, commit: str, runner: GitRunner) -> None:
