@@ -81,6 +81,11 @@ def get(item_id: str) -> Optional[dict[str, Any]]:
     return _decode(db.row("SELECT * FROM catalog_items WHERE id = ?", (item_id,)))
 
 
+def by_hash(kind: str, tree_hash: str) -> Optional[dict[str, Any]]:
+    """Baris terbaru untuk (jenis, hash isi), atau None. Dipakai katalog terkurasi untuk menandai item yang sudah diantre/disetujui."""
+    return _decode(db.row("SELECT * FROM catalog_items WHERE kind = ? AND tree_hash = ? ORDER BY updated_at DESC LIMIT 1", (kind, tree_hash)))
+
+
 def latest(kind: str, name: str) -> Optional[dict[str, Any]]:
     """Manifes terbaru untuk (jenis, nama), atau None."""
     return _decode(db.row("SELECT * FROM catalog_items WHERE kind = ? AND name = ? ORDER BY updated_at DESC LIMIT 1", (kind, name)))

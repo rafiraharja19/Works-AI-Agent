@@ -169,23 +169,53 @@ def fetch_git(url: str, dest: Path, subdir: Optional[str] = None, runner: GitRun
     return _find_skill_root(base), commit
 
 
-def clone_git(url: str, dest: Path, subdir: Optional[str] = None, runner: GitRunner = _git_runner) -> tuple[Path, str]:
-    """Clone dangkal ``https://`` dan kembalikan (folder dasar/subdir, commit); pemanggil yang menafsirkan isinya."""
+_COMMIT_SHA = re.compile(r"^[0-9a-f]{40}$")
+
+
+def _git_hardening() -> list[str]:
+    """Opsi ``git -c`` yang sama untuk semua perintah jaringan: tanpa hook, hanya https."""
+    return ["-c", "core.hooksPath=NUL" if os.name == "nt" else "core.hooksPath=/dev/null", "-c", "protocol.allow=never", "-c", "protocol.https.allow=always"]
+
+
+def _fetch_pinned(url: str, checkout: Path, commit: str, runner: GitRunner) -> None:
+    """Ambil tepat ``commit`` (19.1): ``fetch --depth 1`` per SHA; bila host tidak mengizinkan, clone penuh lalu checkout SHA itu. HEAD harus sama dengan ``commit``."""
+    hardening = _git_hardening()
+    if runner(["git", "init", "-q", str(checkout)], 60).returncode != 0 or runner(["git", "-C", str(checkout), "remote", "add", "origin", url], 30).returncode != 0:
+        raise SkillError("git init failed.")
+    fetched = runner(["git", "-C", str(checkout), *hardening, "fetch", "--depth", "1", "--no-tags", "origin", commit], GIT_TIMEOUT_SECONDS)
+    if fetched.returncode == 0:
+        target = "FETCH_HEAD"
+    else:
+        _rmtree(checkout)
+        if runner(["git", *hardening, "clone", "--no-tags", "--", url, str(checkout)], GIT_TIMEOUT_SECONDS).returncode != 0:
+            raise SkillError("git clone failed.")
+        target = commit
+    if runner(["git", "-C", str(checkout), *hardening, "checkout", "-q", "--detach", target], 60).returncode != 0:
+        raise SkillError("The pinned commit could not be checked out.")
+    head = runner(["git", "-C", str(checkout), "rev-parse", "HEAD"], 30)
+    if head.returncode != 0 or (head.stdout or b"").decode("utf-8", errors="replace").strip()[:40] != commit:
+        raise SkillError("The repository did not return the pinned commit.")
+
+
+def clone_git(url: str, dest: Path, subdir: Optional[str] = None, runner: GitRunner = _git_runner, commit: Optional[str] = None) -> tuple[Path, str]:
+    """Clone dangkal ``https://`` dan kembalikan (folder dasar/subdir, commit); pemanggil yang menafsirkan isinya. Dengan ``commit`` (40 hex) yang diambil tepat SHA itu."""
     if not re.match(r"^https://[^\s/]+/\S+$", url or ""):
         raise SkillError("Only https:// git URLs are supported.")
     authority = url.split("/", 3)[2]
     if "@" in authority:  # ``https://user:token@host/...``: URL disimpan di katalog, asal skill, dan audit; kredensial tidak boleh ikut
         raise SkillError("Do not put credentials in the repository URL.")
+    if commit is not None and not _COMMIT_SHA.match(commit):
+        raise SkillError("The pinned commit must be a full 40-character SHA.")
     checkout = dest / "repo"
-    result = runner(
-        ["git", "-c", "core.hooksPath=NUL" if os.name == "nt" else "core.hooksPath=/dev/null", "-c", "protocol.allow=never", "-c", "protocol.https.allow=always",
-         "clone", "--depth", "1", "--single-branch", "--no-tags", "--", url, str(checkout)],
-        GIT_TIMEOUT_SECONDS,
-    )
-    if result.returncode != 0:
-        raise SkillError("git clone failed.")
+    if commit is not None:
+        _fetch_pinned(url, checkout, commit, runner)
+    else:
+        result = runner(["git", *_git_hardening(), "clone", "--depth", "1", "--single-branch", "--no-tags", "--", url, str(checkout)], GIT_TIMEOUT_SECONDS)
+        if result.returncode != 0:
+            raise SkillError("git clone failed.")
     head = runner(["git", "-C", str(checkout), "rev-parse", "HEAD"], 30)
-    commit = (head.stdout or b"").decode("utf-8", errors="replace").strip()[:40] if head.returncode == 0 else ""
+    resolved = (head.stdout or b"").decode("utf-8", errors="replace").strip()[:40] if head.returncode == 0 else ""
+    commit = resolved
     base = checkout / subdir if subdir else checkout
     if subdir and (".." in Path(subdir).parts or Path(subdir).is_absolute()):
         raise SkillError("The subdirectory is not valid.")
