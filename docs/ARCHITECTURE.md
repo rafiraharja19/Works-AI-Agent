@@ -97,6 +97,56 @@ Konteks dan urutan kerja: [PLAN.md](PLAN.md) §7.5. Setiap ADR memuat konteks, o
 
 | ADR | Sub-fase | Pertanyaan yang harus dijawab spike | Status |
 |---|---|---|---|
-| Google: tool dan kanal Email | 19.6 | Google tidak mendukung DCR, jadi `mcp_oauth.py` tidak bisa masuk langsung; di mana `workspace-mcp` menyimpan refresh token (teks polos di berkas atau bisa dialihkan ke data Works); bagaimana masa berlaku refresh token 7 hari bila consent screen belum dipublikasikan. Rekomendasi awal: satu klien OAuth Desktop milik pemilik, dua grant (tool lewat `workspace-mcp`; kanal lewat grant sempit native `gmail.modify` + `gmail.send` di `secret_store`) | Belum |
-| WhatsApp Web | 19.6 | `neonize` (whatsmeow) vs sidecar Baileys: ketersediaan wheel Windows untuk Python 3.14, ukuran bundel, riwayat rantai pasok; keduanya sebagai proses terpisah dengan protokol JSON-lines, sesi dienkripsi `secret_store`, nomor kedua | Belum |
+| Google: tool dan kanal Email | 19.6 | Google tidak mendukung DCR, jadi `mcp_oauth.py` tidak bisa masuk langsung; di mana `workspace-mcp` menyimpan refresh token (teks polos di berkas atau bisa dialihkan ke data Works); bagaimana masa berlaku refresh token 7 hari bila consent screen belum dipublikasikan. Rekomendasi awal: satu klien OAuth Desktop milik pemilik, dua grant (tool lewat `workspace-mcp`; kanal lewat grant sempit native `gmail.modify` + `gmail.send` di `secret_store`) | Diusulkan (§8.1 / §8.2), menunggu persetujuan pemilik |
+| WhatsApp Web | 19.6 | `neonize` (whatsmeow) vs sidecar Baileys: ketersediaan wheel Windows untuk Python 3.14, ukuran bundel, riwayat rantai pasok; keduanya sebagai proses terpisah dengan protokol JSON-lines, sesi dienkripsi `secret_store`, nomor kedua | Diusulkan (§8.1 / §8.2), menunggu persetujuan pemilik |
 | Browser profil harian | 19.10b | `@playwright/mcp --extension --browser msedge` dengan Playwright Extension di Edge harian; Edge menolak `--remote-debugging-port` pada profil bawaan; versi `@playwright/mcp` yang dipilih; token ekstensi; hasil tool `personal` dikecualikan dari memori dan pembelajaran | Belum |
+
+### 8.1 ADR-19.6a: Google (tool lewat workspace-mcp, kanal Email native)
+**Status: DIUSULKAN, menunggu persetujuan pemilik (2026-10-29).** Tanggal riset 2026-10-29; hal yang hanya bisa dibuktikan dengan klien OAuth pemilik ditandai **[uji pemilik]**.
+
+**Konteks.** Pemilik memutuskan Gmail/Calendar/Drive lewat Google Workspace MCP (kirim email dan tulis kalender selalu kartu) dan kanal Email lewat Gmail API. Google tidak mendukung Dynamic Client Registration, jadi `mcp_oauth.py` (PKCE + DCR) tidak bisa dipakai apa adanya. Setiap pemasangan harus memakai klien OAuth milik pemilik.
+
+**Temuan riset.**
+* `workspace-mcp` 2.2.1 (PyPI, wheel `py3-none-any`, Python >= 3.10, MIT di GitHub; kolom lisensi PyPI kosong), diluncurkan `uvx workspace-mcp`. Stdio didukung; mode OAuth 2.1 mensyaratkan transport HTTP dan tidak dipakai.
+* Klien OAuth milik sendiri: `GOOGLE_OAUTH_CLIENT_ID` dan `GOOGLE_OAUTH_CLIENT_SECRET` (atau `GOOGLE_CLIENT_SECRET_PATH` ke `client_secret.json`; env menang).
+* Pembatasan: `--tool-tier core|extended|complete`, `--tools <layanan>`, `--read-only`, `--permissions` per layanan, `--disabled-tools`.
+* Penyimpanan kredensial: berkas JSON per akun di folder yang bisa dialihkan (`WORKSPACE_MCP_CREDENTIALS_DIR`, nama lama `GOOGLE_MCP_CREDENTIALS_DIR`; bawaan `~/.google_workspace_mcp/credentials`). Nama variabel dibaca dari kode `credential_store.py` salinan komunitas, bukan dokumentasi resmi **[uji pemilik: pastikan variabel ini dihormati oleh 2.2.1]**. Bentuknya **teks polos di disk**, bukan `secret_store`. Mode stateless (tanpa tulis disk) hanya bersama OAuth 2.1/HTTP.
+* Masa berlaku refresh token: klien dengan status publikasi **Testing** menerbitkan refresh token yang kedaluwarsa dalam 7 hari. Berstatus **In production**, token tidak punya batas 7 hari, tetapi kedaluwarsa bila tidak dipakai 6 bulan atau dicabut pengguna; scope Gmail (`gmail.modify`, `gmail.send`) bersifat sensitif/terbatas sehingga produksi tanpa verifikasi menampilkan layar "unverified app" dan batas 100 pengguna, yang tidak masalah untuk satu pemilik. Ada laporan komunitas yang bertentangan soal 7 hari setelah publikasi **[uji pemilik: amati token sesudah consent ulang]**.
+
+**Opsi.**
+1. *Satu grant, dipakai bersama*: kanal Email memakai token yang sama dengan workspace-mcp. Ditolak: token tool tinggal di berkas teks polos milik proses pihak ketiga dan scope-nya luas (Drive, Docs, Sheets); kanal tidak boleh bergantung padanya.
+2. *Dua grant dari satu klien OAuth* (usulan): (a) **tool**: workspace-mcp dengan scope dan tier terbatas, tulis selalu kartu; (b) **kanal**: grant sempit native (`gmail.modify` + `gmail.send`) lewat PKCE loopback (`google_oauth.py`, 19.8), refresh token di `secret_store`, tanpa pustaka tambahan (httpx).
+3. *Tanpa tool Google, hanya kanal*: ditolak, bertentangan dengan keputusan pemilik.
+
+**Keputusan yang diusulkan.** Opsi 2.
+* Pemilik membuat satu klien OAuth jenis **Desktop app** di Google Cloud dan **mempublikasikan** consent screen (agar token tidak mati tiap 7 hari). `GOOGLE_OAUTH_CLIENT_ID/SECRET` disimpan sebagai rahasia server dan disuntik ke workspace-mcp lewat `env_refs` (`mcp_secrets.py`), tidak pernah ke model atau log.
+* Item katalog `workspace-mcp` dipin `uvx workspace-mcp==2.2.1`, tier `core`, dengan `WORKSPACE_MCP_CREDENTIALS_DIR` diarahkan ke folder di data Works (ACL profil pengguna). Risiko minimum `medium`; semua tool tulis (kirim email/draf, tulis kalender, bagikan Drive) **selalu kartu**, tidak pernah Auto, amplop, izin sesi, atau smart approval (19.7).
+* Kanal Email (19.8) memakai grant native sendiri; keduanya bisa dicabut terpisah di Google.
+
+**Konsekuensi.** Token tool tetap teks polos di folder data pengguna (risiko diterima, dicatat di panduan keamanan: siapa pun yang membaca profil Windows pemilik bisa membacanya); mitigasi tier `core` dan `--read-only` untuk profil Pemilah inbox. Pemilik harus membuat klien OAuth, mempublikasikan consent screen, dan mengizinkan scope dua kali. Tanpa klien OAuth, 19.7 dan 19.8 tidak bisa diuji live.
+
+**Dependensi baru yang diusulkan.** Hanya `workspace-mcp==2.2.1` (dijalankan `uvx` sebagai proses terpisah, lewat katalog, bukan paket aplikasi). Kanal Email tanpa dependensi baru.
+
+### 8.2 ADR-19.6b: WhatsApp Web
+**Status: DIUSULKAN, menunggu persetujuan pemilik (2026-10-29).**
+
+**Konteks.** Kanal WhatsApp lewat tautan HP (QR). Protokol tidak resmi: nomor bisa diblokir, jadi nomor kedua, mati bawaan, hanya DM, rate limit. Pustaka tidak boleh berjalan di proses agent (invarian 4).
+
+**Temuan riset.**
+* `neonize` 0.5.2 (PyPI, 2026-09-21; tag GitHub terbaru 0.6.0 belum ada di PyPI): Apache-2.0, pembungkus Python atas `whatsmeow` (Go, MPL-2.0, aktif: commit terakhir 2026-10-28). Wheel Windows **`py310-none-win_amd64`** (6,9 MB, berisi `neonize-windows-amd64.dll`): tag ABI `none` berarti bisa dipasang di Python 3.14 yang dipakai Works. **Terverifikasi**: `pip download --platform win_amd64 --python-version 3.14` berhasil. Dependensi: httpx, pillow, protobuf, requests, segno (pembuat QR), phonenumbers, python-magic-bin, tqdm, linkpreview.
+* `Baileys` (WhiskeySockets, MIT): TypeScript, 7.0.0 masih **rc** (rc14, 2026-07). Butuh runtime Node dan pohon dependensi npm besar, dan bundel installer bertambah.
+
+**Opsi.**
+1. *neonize di proses anak Python terpisah* (usulan). Satu paket Python, DLL Go dimuat di proses anak itu saja.
+2. *Sidecar Baileys (Node)*. Ditolak untuk sekarang: versi rc, rantai pasok npm lebih panjang, Node tambahan di bundel.
+3. *WhatsApp Business Cloud API resmi*. Ditolak: butuh akun bisnis dan nomor terdaftar, bukan "tautkan HP" seperti keputusan pemilik.
+
+**Keputusan yang diusulkan.** Opsi 1.
+* `neonize==0.5.2` dipin dengan hash wheel; dipasang ke folder terpisah `whatsapp_sidecar/` (venv/site-packages sendiri) bukan ke venv agent, dijalankan sebagai proses anak yang diawasi dan ikut mati saat aplikasi ditutup. Komunikasi JSON-lines lewat stdin/stdout (pesan masuk, kirim, QR, status); tanpa port jaringan.
+* Sesi (berkas SQLite whatsmeow) dienkripsi di `secret_store` / folder data, dibuka hanya oleh proses anak. QR ditampilkan di Settings > Remote.
+* Pemisahan jaminan: hanya nomor E.164 di allowlist, hanya DM (grup diabaikan), persetujuan lewat balasan bernomor yang terikat `pending_id` + JID + nonce, tanpa Auto, exec ditolak, konten masuk ditandai untrusted (invarian 7 dan 8).
+* Sebelum 19.9: salin teks lisensi neonize (Apache-2.0) dan whatsmeow (MPL-2.0, DLL dibundel sebagai pustaka tanpa modifikasi) ke `THIRD_PARTY_NOTICES.md`, tambahkan ke `docs/PROVENANCE.md`.
+
+**Konsekuensi.** Bundel installer bertambah sekitar 7 MB plus dependensi Python sidecar. Risiko pemblokiran nomor tetap ada. Jika neonize berhenti dirawat atau wheel hilang, jalan keluarnya Baileys sebagai ADR baru. **[uji pemilik]**: pairing QR dengan nomor kedua pada 19.9.
+
+**Dependensi baru yang diusulkan (baris §3.3).** `neonize==0.5.2` beserta dependensi turunannya (dipin hash) di sidecar WhatsApp.
