@@ -24,9 +24,10 @@ function SettingsCard({ settings, profiles }: { settings: SubagentSettings; prof
     default_profile: settings.default_profile,
     max_tokens_per_subagent: String(settings.max_tokens_per_subagent),
     max_tokens_per_task: String(settings.max_tokens_per_task),
+    skill_char_budget: String(settings.skill_char_budget),
   });
   const set = <K extends keyof typeof form>(key: K, value: (typeof form)[K]) => setForm((current) => ({ ...current, [key]: value }));
-  const numbers = [form.max_parallel, form.max_per_task, form.max_items_per_call, form.max_tokens_per_subagent, form.max_tokens_per_task].map(toInt);
+  const numbers = [form.max_parallel, form.max_per_task, form.max_items_per_call, form.max_tokens_per_subagent, form.max_tokens_per_task, form.skill_char_budget].map(toInt);
   const invalid = numbers.some((n) => !Number.isInteger(n) || n < 0);
 
   return (
@@ -45,6 +46,7 @@ function SettingsCard({ settings, profiles }: { settings: SubagentSettings; prof
                 default_profile: form.default_profile,
                 max_tokens_per_subagent: toInt(form.max_tokens_per_subagent),
                 max_tokens_per_task: toInt(form.max_tokens_per_task),
+                skill_char_budget: toInt(form.skill_char_budget),
               }),
             "Subagent settings saved",
           );
@@ -77,6 +79,9 @@ function SettingsCard({ settings, profiles }: { settings: SubagentSettings; prof
         </Field>
         <Field label="Token limit for all subagents in one task" hint="0 = no limit.">
           <input className={inputClass} value={form.max_tokens_per_task} onChange={(e) => set("max_tokens_per_task", e.target.value)} inputMode="numeric" />
+        </Field>
+        <Field label="Skill budget (characters)" hint="0 = no limit. Caps the skill text loaded into one subagent; about 4 characters per token. Skills cut by the cap end with a marker.">
+          <input className={inputClass} value={form.skill_char_budget} onChange={(e) => set("skill_char_budget", e.target.value)} inputMode="numeric" />
         </Field>
         <div className="flex justify-end sm:col-span-2">
           <Button type="submit" variant="secondary" disabled={busy || invalid}>
@@ -254,6 +259,11 @@ function ProfilesCard({ profiles }: { profiles: SubagentProfile[] }) {
               {profile.warnings?.length ? <Badge tone="warn">⚠ risky tool mix</Badge> : null}
             </div>
             <p className="mt-1 text-sm text-muted-foreground">{profile.description}</p>
+            {profile.availability_warnings?.map((warning) => (
+              <p key={`${warning.code}-${warning.message}`} role="alert" className="mt-1 text-sm text-warning-text">
+                ⚠ {warning.message}
+              </p>
+            ))}
             <p className="mt-1 break-words font-mono text-xs text-muted-foreground">{profile.tools.join(", ") || "no tools"}</p>
             <div className="mt-2 flex flex-wrap gap-2">
               <Button size="sm" variant="secondary" onClick={() => setEditing(profile)}>

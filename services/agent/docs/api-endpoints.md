@@ -267,11 +267,11 @@ Semua endpoint di bawah memakai `Authorization: Bearer <WORKS_API_TOKEN>` (token
 | `GET /api/schedule/jobs/{job_id}/runs` | Bearer | Riwayat eksekusi tugas | 401, 404 |
 | `POST /api/schedule/runs/{run_id}/stop` | Bearer | Hentikan eksekusi yang sedang berjalan | 401, 404, 409 |
 | `POST /api/schedule/preview` | Bearer | Pratinjau waktu berikutnya untuk formulir (tanpa menyimpan) | 400, 401, 422 |
-| `GET /api/subagents/settings` | Bearer | Pengaturan global subagent (aktif, `max_parallel`, `max_per_task`, `max_items_per_call`, `default_profile`, `max_tokens_per_subagent`, `max_tokens_per_task`; 0 = tanpa batas) | 401 |
+| `GET /api/subagents/settings` | Bearer | Pengaturan global subagent (aktif, `max_parallel`, `max_per_task`, `max_items_per_call`, `default_profile`, `max_tokens_per_subagent`, `max_tokens_per_task`, `skill_char_budget` = batas total karakter skill di prompt satu subagen; 0 = tanpa batas) | 401 |
 | `PUT /api/subagents/settings` | Bearer | Ubah sebagian pengaturan global | 400, 401, 422 |
 | `GET /api/subagents/tool-warnings` | Bearer | Peringatan kombinasi tool berisiko untuk checklist (`?tools=a,b`), tanpa menyimpan | 401 |
 | `GET /api/subagents/tools` | Bearer | Katalog tool untuk checklist: dapat dipilih, butuh persetujuan, terkunci + alasan | 401 |
-| `GET /api/subagents/profiles` | Bearer | Daftar profil subagent | 401 |
+| `GET /api/subagents/profiles` | Bearer | Daftar profil subagent; tiap profil membawa `warnings` (tool berisiko) dan `availability_warnings` (skill/tool yang tidak tersedia, nonaktif, `tampered`, atau prasyarat belum terpenuhi; 19.11) | 401 |
 | `POST /api/subagents/profiles` | Bearer | Buat profil (`id`, `name`, `instruction`, `tools`, `model`, batas) | 400, 401, 422 |
 | `GET /api/subagents/profiles/{profile_id}` | Bearer | Detail profil | 401, 404 |
 | `PATCH /api/subagents/profiles/{profile_id}` | Bearer | Ubah profil (`model: null` = ikut model peran) | 400, 401, 404, 422 |
