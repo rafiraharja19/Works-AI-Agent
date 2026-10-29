@@ -26,6 +26,7 @@ from file_uri_tokens import warn_if_unsafe as warn_file_uri_signing
 import parent_watch
 from remote_server import RemoteListener
 from telegram_gateway import TelegramService
+from email_gateway import EmailService
 
 from conversation_status import (
     stale_sweeper_loop,
@@ -93,6 +94,7 @@ from routers.health import router as health_router
 from routers.reminders import router as reminders_router
 from routers.remote import router as remote_router
 from routers.telegram import router as telegram_router
+from routers.email import router as email_router
 from routers.side_chat import router as side_chat_router
 from routers.schedule import router as schedule_router
 from routers.subagents import router as subagents_router
@@ -282,6 +284,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         await app.state.remote_listener.apply()
         start_supervisor_worker()
         await app.state.telegram_service.apply()
+        await app.state.email_service.apply()  # kanal Email (19.8): hanya jalan bila dinyalakan dan Gmail tersambung
         try:
             await app.state.mcp_serve.apply()  # server MCP read-only (15.8-a): menyala hanya bila diaktifkan dan punya token
         except Exception:  # noqa: BLE001 - tidak boleh menghalangi start
@@ -291,6 +294,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         def _secret_changed(name: str) -> None:  # token bot diisi/dihapus lewat GUI: nyalakan/matikan Telegram tanpa restart
             if name == "telegram_bot_token":
                 asyncio.run_coroutine_threadsafe(app.state.telegram_service.apply(), loop)
+            elif name == "gmail_refresh_token":  # Gmail tersambung/terputus: nyalakan/matikan kanal Email
+                asyncio.run_coroutine_threadsafe(app.state.email_service.apply(), loop)
 
         secret_store.on_change(_secret_changed)
         secret_listener = _secret_changed
@@ -307,6 +312,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             secret_store.off_change(secret_listener)
         await stop_supervisor_worker()
         await app.state.telegram_service.stop()
+        await app.state.email_service.stop()
         await app.state.remote_listener.stop()
         # Batalkan semuanya sebelum menunggu agar shutdown tidak saling mengunci.
         for task in tasks:
@@ -408,10 +414,12 @@ app.include_router(approvals_router)
 app.include_router(work_mode_router)
 app.include_router(inbox_router)
 app.include_router(telegram_router)
+app.include_router(email_router)
 
 # Listener remote (Fase 10): menyala/mati mengikuti pengaturan; bind hanya 127.0.0.1 (lihat remote_access.py).
 app.state.remote_listener = RemoteListener(app)
 app.state.telegram_service = TelegramService()
+app.state.email_service = EmailService()
 app.state.mcp_serve = mcp_serve.McpServeListener()
 
 

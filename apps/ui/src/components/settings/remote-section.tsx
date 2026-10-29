@@ -6,6 +6,7 @@ import { Badge, Card, Checkbox, Field, QueryState, inputClass, useAction } from 
 import { Smartphone, Users } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { apiJson } from "@/lib/api";
+import { EmailCard } from "@/components/settings/email-card";
 
 type Device = { id: string; name: string; created_at: string; expires_at: string; last_seen_at: string | null; revoked_at: string | null };
 type RemoteStatus = {
@@ -238,6 +239,7 @@ export function RemoteSection() {
     <div className="flex flex-col gap-4">
       <RemoteAccess />
       <Telegram />
+      <EmailCard />
     </div>
   );
 }

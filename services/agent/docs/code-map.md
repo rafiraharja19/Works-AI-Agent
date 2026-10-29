@@ -114,6 +114,7 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 | `routers/inbox.py` | `GET /api/inbox` (antrean persetujuan terpusat) dan `GET /api/setup/status` (kesiapan onboarding) | [api-endpoints.md](api-endpoints.md) |
 | `routers/remote.py` | `/api/remote*`: pengaturan akses jarak jauh, kode pairing perangkat, daftar/cabut perangkat (hanya listener desktop) | [remote.md](remote.md) |
 | `routers/telegram.py` | `/api/telegram*`: aktif/nonaktif kanal Telegram, daftar ID yang diizinkan, kode pairing `/pair` | [remote.md](remote.md) |
+| `routers/email.py` | `/api/email*`: aktif/nonaktif kanal Email, klien OAuth Google, sambung/putus Gmail, daftar pengirim, kode pairing | [remote.md](remote.md) |
 | `store/app_settings.py` | Pengaturan aplikasi umum (tabel `app_settings`) | [database.md](database.md) |
 | `store/remote.py` | Perangkat berpasangan (token ter-hash), kode pairing sekali pakai, pengaturan remote/Telegram, percakapan per chat Telegram | [remote.md](remote.md), [database.md](database.md) |
 | `store/skill_requests.py` | Permintaan skill dari agent (jembatan data agent -> supervisor; agent hanya menulis di sini) | [self-improvement.md](../../../docs/design/self-improvement.md) |
@@ -155,6 +156,9 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 | `remote_access.py` | `RemoteGateway`: satu-satunya jalan masuk dari luar mesin (tolak Funnel/host/origin asing, token perangkat, daftar putih rute, penggantian identitas ke `web-remote`, UI statis ber-CSP) | [remote.md](remote.md) |
 | `remote_server.py` | Siklus hidup listener remote (uvicorn kedua di 127.0.0.1, mengikuti pengaturan `remote_enabled`) | [remote.md](remote.md) |
 | `telegram_gateway.py` | Kanal Telegram: long polling, daftar putih ID, `/pair`, perintah, jawaban, tombol persetujuan inline; `TelegramService` menyala/mati mengikuti pengaturan | [remote.md](remote.md) |
+| `email_gateway.py` | Kanal Email (19.8): polling Gmail `history.list` 60 detik, pengirim wajib di daftar persis DAN lolos DKIM/DMARC (`Authentication-Results` teratas dari `mx.google.com`), pairing `/pair KODE`, kutipan/forward/nama lampiran sebagai data tidak tepercaya, balasan in-thread hanya ke pengirim, persetujuan tidak bisa dijawab lewat email; `EmailService` | [remote.md](remote.md) |
+| `google_oauth.py` | Grant Google sempit untuk Email (19.8): OAuth desktop PKCE + pendengar loopback, refresh token hanya di `secret_store` (`gmail_refresh_token`) | [remote.md](remote.md) |
+| `gmail_client.py` | Klien Gmail API tipis (httpx): profil, riwayat masuk, baca surat, kirim balasan, tandai dibaca | [remote.md](remote.md) |
 | `routers/schedule.py` | API tugas terjadwal, riwayat, pratinjau, dan notifikasi (+ stream desktop) | [api-endpoints.md](api-endpoints.md) |
 | `store/jobs.py` | Tabel `scheduled_jobs`, `job_runs`, `notifications` | [scheduler.md](scheduler.md) |
 | `subagents.py` | Subagent paralel: katalog tool, izin = profil ∩ dipilih ∩ induk, tool `delegate`, thread pool, needs_approval, deadline/cancel | [subagents.md](subagents.md) |

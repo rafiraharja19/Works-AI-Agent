@@ -24,6 +24,19 @@ HP ─► tailscale serve (HTTPS, tailnet saja) ─► 127.0.0.1:WORKS_REMOTE_PO
 * **Notifikasi jadwal (Fase 12.5):** pilih `Telegram` sebagai tujuan notifikasi tugas terjadwal; gateway mengirim ringkasannya ke semua ID yang diizinkan (dicek tiap 15 detik, notifikasi lebih tua dari 24 jam dilewati).
 * **Aksi staged (Fase 12.5):** bila agent mengusulkan perubahan (mis. buat/ubah/hapus pengingat), bot menampilkan ringkasannya dengan tombol Approve all / Reject all; keputusan dijalankan idempoten dan dicatat di `audit_log` dengan kanal `telegram`. Pesan yang tidak tersimpan (incognito) diarahkan ke aplikasi desktop.
 
+## Email (19.8, `email_gateway.py`, `google_oauth.py`, `gmail_client.py`, `routers/email.py`)
+Kanal jauh lewat Gmail milik pemilik. **Mati bawaan**; jalan hanya bila dinyalakan di Settings > Remote > Email DAN Gmail tersambung.
+
+* **Sambungan:** pemilik membuat klien OAuth jenis *Desktop app* di Google Cloud (consent screen dipublikasikan agar refresh token tidak mati dalam 7 hari), memasukkan ID dan secret-nya, lalu menekan Connect Gmail. Alur PKCE dengan alamat balik `127.0.0.1` di port acak yang hidup paling lama 5 menit dan menerima satu panggilan balik dengan `state` yang cocok. Scope hanya `gmail.modify` dan `gmail.send` (grant native, terpisah dari grant workspace-mcp). Refresh token hanya di `secret_store` (`gmail_refresh_token`); nama rahasia Gmail tidak bisa dipetakan ke server MCP atau skill.
+* **Polling:** `history.list` tiap 60 detik (mundur eksponensial sampai 15 menit bila galat). Pertama kali hanya mengambil `historyId` sekarang: surat lama tidak diproses. Posisi disimpan SEBELUM memproses (paling banyak sekali, tidak pernah berulang).
+* **Siapa yang boleh bicara:** alamat `From` (satu header) harus ada PERSIS di daftar pengirim (maks 5, tanpa wildcard atau domain) DAN lolos autentikasi: hanya header `Authentication-Results` teratas dari `mx.google.com` yang dipercaya, harus `dkim=pass` dan `dmarc=pass` untuk domain pengirim. Gagal = diabaikan tanpa balasan (tercatat di audit paling sering sekali per 10 menit per alamat). Surat otomatis (`Auto-Submitted`, `Precedence: bulk/list`, `List-Id`) dan surat dari alamat Gmail Works sendiri dilewati. Batas 20 surat per pengirim per jam.
+* **Pairing:** pemilik menekan Pair a sender; dari alamat yang ingin dipasangkan kirim `/pair KODE` (8 karakter, sekali pakai, 5 menit) ke alamat Gmail Works. Surat itu juga harus lolos autentikasi.
+* **Isi surat:** hanya teks BARU yang menjadi instruksi. Kutipan balasan, teks forward, dan nama lampiran dikirim sebagai blok `UNTRUSTED EMAIL CONTEXT` dengan pemindaian pola injeksi; isi lampiran tidak pernah dibaca. `/new` memulai percakapan baru.
+* **Balasan:** hanya ke alamat pengirim yang lolos pemeriksaan, di thread yang sama (`In-Reply-To`, `References`, `threadId`), `Auto-Submitted: auto-replied`. Alamat tujuan dibentuk di kode; model tidak punya tool kirim email (tool `send_message` di kanal ini hanya notifikasi aplikasi). Header disaring dari CR/LF.
+* **Persetujuan:** tidak bisa dijawab lewat email. Bila agent berhenti meminta kartu, tugas dihentikan dan balasan mengarahkan ke desktop atau Telegram.
+* **Kebijakan kanal:** `CHANNEL_EMAIL` ada di `REMOTE_CHANNELS`, bukan `AUTO_CHANNELS`; percakapan email selalu Manual; shell ditolak tanpa pengaturan yang bisa membukanya.
+* **Penyimpanan:** pengaturan di `app_settings` (`email_enabled`, `email_allowed_senders`, `email_conversations`, `email_history_id`); migrasi 0056 hanya memperluas jenis kode pairing.
+
 ## Keep-awake
 Selama akses jarak jauh atau Telegram aktif, aplikasi desktop mencegah laptop tidur (`powerSaveBlocker`), sehingga HP tetap terjangkau. Dimatikan bersama saklarnya.
 

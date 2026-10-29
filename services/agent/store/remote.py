@@ -27,7 +27,9 @@ HOSTNAME_RE = re.compile(r"^(?=.{4,253}$)[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9
 CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # tanpa karakter yang mudah tertukar (0/O, 1/I)
 
 VOICE_REPLY_MODES = ("off", "voice_notes", "always")
-SETTING_DEFAULTS: dict[str, Any] = {"remote_enabled": False, "remote_hostname": "", "telegram_enabled": False, "telegram_allowed_ids": [], "telegram_voice_replies": "off"}
+SETTING_DEFAULTS: dict[str, Any] = {"remote_enabled": False, "remote_hostname": "", "telegram_enabled": False, "telegram_allowed_ids": [], "telegram_voice_replies": "off", "email_enabled": False, "email_allowed_senders": []}
+EMAIL_ADDRESS_RE = re.compile(r"^[a-z0-9._%+-]{1,64}@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,24}$")
+MAX_EMAIL_SENDERS = 5
 
 
 def _hash(value: str) -> str:
@@ -136,7 +138,7 @@ def get_settings() -> dict[str, Any]:
 
 
 def _validate(key: str, value: Any) -> Any:
-    if key in ("remote_enabled", "telegram_enabled"):
+    if key in ("remote_enabled", "telegram_enabled", "email_enabled"):
         if not isinstance(value, bool):
             raise ValueError(f"{key} must be true or false")
         return value
@@ -152,6 +154,10 @@ def _validate(key: str, value: Any) -> Any:
         if not isinstance(value, list) or len(value) > 20 or any(isinstance(item, bool) or not isinstance(item, int) or item <= 0 for item in value):
             raise ValueError("telegram_allowed_ids must be a list of Telegram IDs (positive integers, at most 20)")
         return sorted(set(value))
+    if key == "email_allowed_senders":
+        if not isinstance(value, list) or len(value) > MAX_EMAIL_SENDERS or any(not isinstance(item, str) or not EMAIL_ADDRESS_RE.match(item.strip().lower()) for item in value):
+            raise ValueError(f"email_allowed_senders must be a list of at most {MAX_EMAIL_SENDERS} email addresses")
+        return sorted({item.strip().lower() for item in value})
     raise ValueError(f"unknown setting: {key}")
 
 
@@ -173,6 +179,16 @@ def allow_telegram_id(telegram_id: int) -> list[int]:
     return update_settings({"telegram_allowed_ids": [*ids, telegram_id]})["telegram_allowed_ids"]
 
 
+def allow_email_sender(address: str) -> list[str]:
+    addresses = get_settings()["email_allowed_senders"]
+    return update_settings({"email_allowed_senders": [*addresses, address]})["email_allowed_senders"]
+
+
+def email_sender_allowed(address: Any) -> bool:
+    """Alamat persis (huruf kecil) ada di daftar pengirim yang dipasangkan. Tidak ada pencocokan domain atau wildcard."""
+    return isinstance(address, str) and address.strip().lower() in get_settings()["email_allowed_senders"]
+
+
 def telegram_allowed(telegram_id: Any) -> bool:
     return isinstance(telegram_id, int) and not isinstance(telegram_id, bool) and telegram_id in get_settings()["telegram_allowed_ids"]
 
@@ -182,7 +198,7 @@ def telegram_allowed(telegram_id: Any) -> bool:
 
 def create_pairing(kind: str, *, ttl_seconds: int = PAIRING_TTL_SECONDS) -> dict[str, Any]:
     """Kode baru (polos hanya dikembalikan di sini). ``device`` = token URL panjang untuk QR; ``telegram`` = 8 karakter untuk diketik."""
-    if kind not in ("device", "telegram"):
+    if kind not in ("device", "telegram", "email"):
         raise ValueError("unknown pairing kind")
     code = secrets.token_urlsafe(24) if kind == "device" else "".join(secrets.choice(CODE_ALPHABET) for _ in range(8))
     expires = _at(ttl_seconds)
@@ -203,7 +219,7 @@ def consume_code(code: str, kind: str, source: str = "local") -> bool:
         limiter.fail()
         source_limiter.record(source)
         return False
-    normalized = code.strip().upper() if kind == "telegram" else code.strip()
+    normalized = code.strip().upper() if kind in ("telegram", "email") else code.strip()
     cursor = db.execute(
         "UPDATE pairing_codes SET used_at = ? WHERE code_hash = ? AND kind = ? AND used_at IS NULL AND expires_at > ?",
         (_at(), _hash(normalized), kind, _at()),
@@ -292,3 +308,50 @@ def set_chat_conversation(chat_id: int, conversation_id: Optional[str]) -> None:
         "INSERT INTO app_settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at",
         (_CHAT_MAP_KEY, json.dumps(mapping), _at()),
     )
+
+
+# --- kanal Email (19.8): percakapan per pengirim dan posisi baca Gmail ------------------------------------------------------
+
+_EMAIL_MAP_KEY = "email_conversations"
+_EMAIL_HISTORY_KEY = "email_history_id"
+
+
+def _save_key(key: str, value: Any) -> None:
+    db.execute(
+        "INSERT INTO app_settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at",
+        (key, json.dumps(value), _at()),
+    )
+
+
+def _load_key(key: str, default: Any) -> Any:
+    row = db.row("SELECT value FROM app_settings WHERE key = ?", (key,))
+    if row is None:
+        return default
+    try:
+        return json.loads(row["value"]) if isinstance(row["value"], str) else row["value"]
+    except ValueError:
+        return default
+
+
+def get_email_conversation(address: str) -> Optional[str]:
+    mapping = _load_key(_EMAIL_MAP_KEY, {})
+    return mapping.get(address.strip().lower()) if isinstance(mapping, dict) else None
+
+
+def set_email_conversation(address: str, conversation_id: Optional[str]) -> None:
+    mapping = _load_key(_EMAIL_MAP_KEY, {})
+    mapping = mapping if isinstance(mapping, dict) else {}
+    if conversation_id:
+        mapping[address.strip().lower()] = conversation_id
+    else:
+        mapping.pop(address.strip().lower(), None)
+    _save_key(_EMAIL_MAP_KEY, mapping)
+
+
+def get_email_history_id() -> str:
+    value = _load_key(_EMAIL_HISTORY_KEY, "")
+    return value if isinstance(value, str) else ""
+
+
+def set_email_history_id(history_id: str) -> None:
+    _save_key(_EMAIL_HISTORY_KEY, str(history_id))
