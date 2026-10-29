@@ -33,12 +33,13 @@ KINDS = ("skill", "mcp", "plugin")
 INSTALLABLE_KINDS = KINDS
 LICENSES = frozenset({"MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "ISC", "CC0-1.0", "Unlicense"})
 TIERS = (1, 2, 3)
+_TOOL_NAME = re.compile(r"^[A-Za-z0-9_.\-]{1,80}$")
 WINDOWS = ("ok", "needs_bins", "unsupported")
 REQUIRES_KEYS = ("bins", "env", "os")
-MCP_KEYS = frozenset({"transport", "command", "args", "url", "auth"})
+MCP_KEYS = frozenset({"transport", "command", "args", "url", "auth", "read_tools"})
 ENTRY_KEYS = frozenset({"id", "kind", "repo", "path", "commit_sha", "tree_hash", "license", "tier", "windows", "requires", "install_hints", "api_hosts", "summary", "suggested_profiles"}) | MCP_KEYS
 REQUIRED_KEYS = ("id", "kind", "repo", "path", "commit_sha", "tree_hash", "license", "tier", "windows")
-PUBLIC_KEYS = ("id", "kind", "repo", "path", "commit_sha", "license", "tier", "windows", "requires", "install_hints", "api_hosts", "summary", "suggested_profiles", "transport")
+PUBLIC_KEYS = ("read_tools", "id", "kind", "repo", "path", "commit_sha", "license", "tier", "windows", "requires", "install_hints", "api_hosts", "summary", "suggested_profiles", "transport")
 
 _ID = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")
 _MCP_ID = re.compile(r"^[a-z0-9][a-z0-9-]{0,31}$")  # sama dengan registri server MCP (store/mcp.py)
@@ -84,6 +85,8 @@ def manifest_hash(entry: dict[str, Any]) -> str:
         "env": sorted((entry.get("requires") or {}).get("env") or []),
         "api_hosts": sorted(entry.get("api_hosts") or []),
     }
+    if entry.get("read_tools"):  # hanya ikut hash bila ada, supaya hash item lama tidak berubah
+        material["read_tools"] = sorted(entry["read_tools"])
     return hashlib.sha256(json.dumps(material, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")).hexdigest()
 
 
@@ -163,6 +166,10 @@ def validate_entry(raw: Any) -> dict[str, Any]:
         raise _fail(entry_id, "suggested_profiles must be profile ids (lowercase letters, digits, -).")
     entry["suggested_profiles"] = roles
     if raw["kind"] == "mcp":
+        read_tools = _strings(entry_id, raw.get("read_tools", []), "read_tools")
+        if any(not _TOOL_NAME.match(name) for name in read_tools):
+            raise _fail(entry_id, "read_tools must be MCP tool names.")
+        entry["read_tools"] = sorted(set(read_tools))
         _validate_mcp(entry_id, raw)
         if "args" in raw:
             entry["args"] = _strings(entry_id, raw["args"], "args")
@@ -272,6 +279,7 @@ def mcp_definition(entry: dict[str, Any]) -> dict[str, Any]:
         "auth": entry.get("auth") or "none",
         "requires": {"env": list(entry["requires"]["env"])},
         "api_hosts": list(entry["api_hosts"]),
+        "read_tools": list(entry.get("read_tools") or []),
         "repo": entry["repo"],
         "commit_sha": entry["commit_sha"],
         "license": entry["license"],
@@ -377,3 +385,36 @@ def check_updates(runner: Any = None, items: Optional[list[dict[str, Any]]] = No
             {"id": entry["id"], "kind": entry["kind"], "pinned_commit": entry["commit_sha"], "upstream_commit": head, "update_available": head is not None and head != entry["commit_sha"], "error": None if head else "unreachable"}
         )
     return report
+
+
+# --- kebijakan baca-saja server katalog (20.2) ------------------------------------------------------------------------------
+
+_manifest_cache: dict[str, Any] = {"mtime": None, "entries": []}
+
+
+def reviewed_read_tools(server: dict[str, Any]) -> Optional[frozenset]:
+    """Daftar tool baca-saja yang DITINJAU untuk server ini bila ia berasal dari item katalog (id sama DAN perintah/argumen/url sama persis dengan manifes); ``None`` bila bukan.
+
+    Untuk server katalog, anotasi ``readOnlyHint`` dari server tidak dipercaya: hanya tool dalam daftar ini yang boleh jalan tanpa kartu (dan hanya bila pemilik menandai server ``trust=read``).
+    Server yang tidak cocok dengan manifes (buatan sendiri, atau perintahnya diubah) mengikuti aturan lama."""
+    try:
+        mtime = MANIFEST.stat().st_mtime
+        if _manifest_cache["mtime"] != mtime:
+            _manifest_cache.update({"mtime": mtime, "entries": [entry for entry in load() if entry["kind"] == "mcp"]})
+    except (OSError, CuratedError):
+        return None
+    for entry in _manifest_cache["entries"]:
+        if entry["id"] != server.get("id"):
+            continue
+        if server.get("transport") != entry.get("transport"):
+            return None
+        args = server.get("args")
+        if isinstance(args, str):
+            try:
+                args = json.loads(args)
+            except ValueError:
+                return None
+        if (server.get("command") or None) != (entry.get("command") or None) or list(args or []) != list(entry.get("args") or []) or (server.get("url") or None) != (entry.get("url") or None):
+            return None
+        return frozenset(entry.get("read_tools") or [])
+    return None

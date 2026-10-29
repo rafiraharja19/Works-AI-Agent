@@ -6,6 +6,7 @@ Tool bawaan 58, skill 0, server MCP 0, plugin 0, baris katalog 0.
 
 | Jenis | Item | Rincian | Keputusan (pemilik) |
 |---|---|---|---|
+| dikecualikan_dengan_alasan | memory_save | tingkat write tanpa kartu: catatan memori agent ditinjau di Knowledge > Memory dan diblokir di mode Plan (docs/tools-and-permissions.md) |  |
 | tidak_pernah_dipakai | apply_patch | tool berefek samping tanpa catatan audit dalam 90 hari |  |
 | tidak_pernah_dipakai | browser_manage | tool berefek samping tanpa catatan audit dalam 90 hari |  |
 | tidak_pernah_dipakai | coding_agent | tool berefek samping tanpa catatan audit dalam 90 hari |  |
@@ -13,7 +14,6 @@ Tool bawaan 58, skill 0, server MCP 0, plugin 0, baris katalog 0.
 | tidak_pernah_dipakai | schedule_manage | tool berefek samping tanpa catatan audit dalam 90 hari |  |
 | tidak_pernah_dipakai | send_message | tool berefek samping tanpa catatan audit dalam 90 hari |  |
 | tidak_pernah_dipakai | vault_fill | tool berefek samping tanpa catatan audit dalam 90 hari |  |
-| tingkat_izin_tanpa_kartu | memory_save | tingkat write tetapi tidak di APPROVAL_TOOLS (periksa apakah penegakan ada di jalur lain) |  |
 
 ## Skill
 
@@ -101,6 +101,22 @@ _Kosong._
 | google-workspace | mcp | MIT | 1 | needs_bins | 0801afb | uvx, GOOGLE_OAUTH_CLIENT_ID, GOOGLE_OAUTH_CLIENT_SECRET | - | belum dipasang |
 | openclaw-skill-creator | skill | MIT | 1 | ok | 745279f | - | - | belum dipasang |
 | openclaw-weather | skill | MIT | 1 | ok | 745279f | curl | peneliti | belum dipasang |
+
+## Rahasia (hanya status, tanpa nilai)
+
+| Nama | Terisi | Jumlah |
+|---|---|---|
+| anthropic_api_key | tidak | - |
+| claude_code_oauth_token | ya | - |
+| gemini_api_key | ya | - |
+| gmail_oauth_client_id | tidak | - |
+| gmail_oauth_client_secret | tidak | - |
+| gmail_refresh_token | tidak | - |
+| groq_api_key | ya | - |
+| tavily_api_key | ya | - |
+| telegram_bot_token | ya | - |
+| mcp_env_* (per server/skill) | tidak | 0 |
+| skill_env_* (per server/skill) | tidak | 0 |
 
 ## Biaya token (deskripsi skill di prompt)
 

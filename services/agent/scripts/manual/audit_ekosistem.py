@@ -20,6 +20,7 @@ import os
 import re
 import sqlite3
 import sys
+import urllib.request
 from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any, Optional
@@ -38,6 +39,11 @@ TRIGGER_WORDS = re.compile(r"(?i)\b(use when|use this|when the user|when you|gun
 OVERLAP_THRESHOLD = 0.5
 DEAD_AFTER_DAYS = 30
 AUDIT_WINDOW_DAYS = 90
+# Tool bertingkat izin tulis yang SENGAJA tanpa kartu; alasannya dicatat di laporan alih-alih jadi temuan berulang.
+INTENTIONAL_NO_CARD = {
+    "memory_save": "catatan memori agent ditinjau di Knowledge > Memory dan diblokir di mode Plan (docs/tools-and-permissions.md)",
+}
+GROUP_SECRET_PREFIXES = ("mcp_env_", "skill_env_")
 STOP_WORDS = frozenset("a an the and or of to for in on with is are be use when user this that dan atau yang untuk di ke dari dengan saat bila".split())
 
 
@@ -170,6 +176,18 @@ def collect_catalog(connection: sqlite3.Connection) -> list[dict[str, Any]]:
     return rows(connection, "SELECT kind, review_status, COUNT(*) AS n FROM catalog_items GROUP BY kind, review_status ORDER BY kind, review_status")
 
 
+def collect_secrets(connection: sqlite3.Connection) -> list[dict[str, Any]]:
+    """Hanya NAMA rahasia aplikasi dan apakah terisi; nilai, ciphertext, dan empat karakter terakhir tidak pernah dibaca. Rahasia per server/skill hanya dihitung."""
+    import secret_store
+
+    stored = {row["name"] for row in rows(connection, "SELECT name FROM secrets")}
+    known = list(secret_store.KNOWN_SECRETS) + ["gmail_oauth_client_id", "gmail_oauth_client_secret", "gmail_refresh_token"]
+    out = [{"name": name, "set": name in stored} for name in sorted(known)]
+    for prefix in GROUP_SECRET_PREFIXES:
+        out.append({"name": f"{prefix}* (per server/skill)", "set": any(name.startswith(prefix) for name in stored), "count": sum(1 for name in stored if name.startswith(prefix))})
+    return out
+
+
 def collect_curated(connection: sqlite3.Connection) -> list[dict[str, Any]]:
     """Isi ``catalog/curated.json`` (dibaca dari berkas) dan status tiap item di database nyata (dicari lewat hash isi, hanya baca)."""
     out = []
@@ -186,6 +204,40 @@ def collect_curated(connection: sqlite3.Connection) -> list[dict[str, Any]]:
                 "requires": ", ".join(entry["requires"]["bins"] + entry["requires"]["env"]) or "-",
                 "suggested_profiles": ", ".join(entry.get("suggested_profiles") or []) or "-",
                 "state": match[0]["review_status"] if match else "belum dipasang",
+            }
+        )
+    return out
+
+
+# --- mode hidup (opsional) ----------------------------------------------------------------------------------------------------
+
+
+def collect_live(api_url: str, token: str, fetch=None) -> list[dict[str, Any]]:
+    """Jumlah dan ukuran skema tool tiap server MCP dari APLIKASI YANG SEDANG BERJALAN: satu GET ``/api/mcp/servers`` (tidak memulai server apa pun).
+    ``api_url`` harus alamat loopback; token dibaca dari variabel lingkungan dan tidak dicetak."""
+    from urllib.parse import urlparse
+
+    parsed = urlparse(api_url)
+    if parsed.scheme != "http" or parsed.hostname not in ("127.0.0.1", "localhost", "::1"):
+        raise SystemExit("--api-url harus http://127.0.0.1:<port> (mode hidup hanya ke aplikasi lokal).")
+    if fetch is None:
+        def fetch(url: str) -> Any:
+            request = urllib.request.Request(url, headers={"Authorization": f"Bearer {token}"})
+            with urllib.request.urlopen(request, timeout=15) as response:  # noqa: S310 - loopback dipaksa di atas
+                return json.loads(response.read())
+    data = fetch(api_url.rstrip("/") + "/api/mcp/servers")
+    servers = data.get("servers", data) if isinstance(data, dict) else data
+    out = []
+    for server in sorted(servers, key=lambda item: str(item.get("id"))):
+        runtime = server.get("runtime") or {}
+        tools = runtime.get("tools") or []
+        out.append(
+            {
+                "id": str(server.get("id")),
+                "connected": bool(runtime.get("connected")),
+                "tools": len(tools),
+                "schema_tokens": tokens(json.dumps(tools, sort_keys=True, ensure_ascii=False)),
+                "needs_approval": sum(1 for tool in tools if isinstance(tool, dict) and tool.get("needs_approval")),
             }
         )
     return out
@@ -222,7 +274,11 @@ def findings(tools: list[dict], skills: list[dict], mcp: list[dict]) -> list[dic
                 add("tumpang_tindih", f"{name_a} <> {name_b}", f"kemiripan deskripsi {score:.0%}")
     for tool in tools:
         if tool["tier"] and tool["tier"] != "read" and not tool["card"] and tool["role"] != tool_registry.RESERVED:
-            add("tingkat_izin_tanpa_kartu", tool["name"], f"tingkat {tool['tier']} tetapi tidak di APPROVAL_TOOLS (periksa apakah penegakan ada di jalur lain)")
+            if tool["name"] in INTENTIONAL_NO_CARD:
+                continue_note = INTENTIONAL_NO_CARD[tool["name"]]
+                add("dikecualikan_dengan_alasan", tool["name"], f"tingkat {tool['tier']} tanpa kartu: {continue_note}")
+            else:
+                add("tingkat_izin_tanpa_kartu", tool["name"], f"tingkat {tool['tier']} tetapi tidak di APPROVAL_TOOLS (periksa apakah penegakan ada di jalur lain)")
         side_effect = bool(tool["card"] or (tool["tier"] and tool["tier"] != "read"))  # tool baca memang tidak masuk audit_log, jadi tidak dinilai
         if side_effect and tool["role"] != tool_registry.RESERVED and tool["uses_90d"] == 0:
             add("tidak_pernah_dipakai", tool["name"], f"tool berefek samping tanpa catatan audit dalam {AUDIT_WINDOW_DAYS} hari")
@@ -242,6 +298,7 @@ def build_report(connection: sqlite3.Connection, data_dir: Path, now: date) -> d
     plugins = collect_plugins(connection)
     catalog = collect_catalog(connection)
     curated = collect_curated(connection)
+    secrets_status = collect_secrets(connection)
     top_cost = sorted(({"name": s["name"], "tokens": s["tokens"]} for s in skills), key=lambda x: (-x["tokens"], x["name"]))[:10]
     return {
         "now": now.isoformat(),
@@ -252,6 +309,7 @@ def build_report(connection: sqlite3.Connection, data_dir: Path, now: date) -> d
         "plugins": plugins,
         "catalog": catalog,
         "curated": curated,
+        "secrets": secrets_status,
         "top_skill_description_tokens": top_cost,
         "findings": findings(tools, skills, mcp),
     }
@@ -285,6 +343,11 @@ def render_markdown(report: dict[str, Any]) -> str:
     out.append(table(["Jenis", "Status", "Jumlah"], [[c["kind"], c["review_status"], c["n"]] for c in report["catalog"]]))
     out.append("## Katalog terkurasi (manifes)\n")
     out.append(table(["Id", "Jenis", "Lisensi", "Tier", "Windows", "Commit", "Prasyarat", "Profil disarankan", "Status"], [[k["id"], k["kind"], k["license"], k["tier"], k["windows"], k["pinned"], k["requires"], k["suggested_profiles"], k["state"]] for k in report["curated"]]))
+    out.append("## Rahasia (hanya status, tanpa nilai)\n")
+    out.append(table(["Nama", "Terisi", "Jumlah"], [[x["name"], "ya" if x["set"] else "tidak", x.get("count", "-")] for x in report["secrets"]]))
+    if report.get("live"):
+        out.append("## Tool MCP (dari aplikasi yang berjalan)\n")
+        out.append(table(["Server", "Tersambung", "Jumlah tool", "Perkiraan token skema", "Butuh kartu"], [[x["id"], "ya" if x["connected"] else "tidak", x["tools"], x["schema_tokens"], x["needs_approval"]] for x in report["live"]]))
     out.append("## Biaya token (deskripsi skill di prompt)\n")
     out.append(table(["Skill", "Perkiraan token"], [[t["name"], t["tokens"]] for t in report["top_skill_description_tokens"]]))
     return "\n".join(out)
@@ -296,12 +359,16 @@ def main() -> int:
     parser.add_argument("--now", default=None, help="tanggal acuan YYYY-MM-DD supaya hasil bisa diulang (bawaan: hari ini)")
     parser.add_argument("--out", type=Path, default=None, help="tulis Markdown ke berkas ini (satu-satunya yang ditulis skrip)")
     parser.add_argument("--json", action="store_true", help="keluaran JSON, bukan Markdown")
+    parser.add_argument("--api-url", default=None, help="mode hidup: alamat aplikasi yang berjalan, mis. http://127.0.0.1:8000 (satu GET, tidak memulai server MCP)")
+    parser.add_argument("--token-env", default="WORKS_API_TOKEN", help="nama variabel lingkungan berisi token API untuk --api-url")
     args = parser.parse_args()
     data_dir = args.data_dir or default_data_dir()
     now = date.fromisoformat(args.now) if args.now else date.today()
     connection = connect_readonly(data_dir)
     try:
         report = build_report(connection, data_dir, now)
+        if args.api_url:
+            report["live"] = collect_live(args.api_url, os.environ.get(args.token_env, ""))
     finally:
         connection.close()
     text = json.dumps(report, indent=2, ensure_ascii=False, sort_keys=True) if args.json else render_markdown(report)
