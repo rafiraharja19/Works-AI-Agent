@@ -3,9 +3,10 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Badge, Card, Field, QueryState, inputClass, useAction } from "@/components/kit";
-import { CircleCheck } from "lucide-react";
+import { CircleCheck, Sparkles } from "lucide-react";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { EmptyState } from "@/components/ui/empty-state";
-import { catalogApi, type CatalogImport, type CatalogItem } from "@/lib/knowledge-api";
+import { catalogApi, recommendedApi, type CatalogImport, type CatalogItem, type RecommendedItem, type UpdateCheck } from "@/lib/knowledge-api";
 import { RISK, catalogApprovalText } from "@/lib/catalog";
 import { confirmAction } from "@/lib/confirm";
 
@@ -142,13 +143,114 @@ function ImportForm({ onImported }: { onImported: (result: CatalogImport) => voi
   );
 }
 
+const STATE_LABEL: Record<RecommendedItem["state"], string> = { available: "Not installed", queued: "Waiting for review", approved: "Installed", rejected: "Rejected", new: "Changed, review again" };
+const WINDOWS_LABEL: Record<RecommendedItem["windows"], string> = { ok: "Works on Windows", needs_bins: "Needs extra programs", unsupported: "Not for Windows" };
+
+function RecommendedRow({ item, update }: { item: RecommendedItem; update?: UpdateCheck }) {
+  const queryClient = useQueryClient();
+  const { busy, run } = useAction();
+  const canInstall = item.installable && item.state === "available" && item.windows !== "unsupported";
+
+  return (
+    <li className="py-3 first:pt-0">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="font-medium">{item.id}</span>
+        <Badge>{item.kind}</Badge>
+        <Badge>{`Tier ${item.tier}`}</Badge>
+        <Badge>{item.license}</Badge>
+        <Badge tone={item.windows === "ok" ? "good" : item.windows === "unsupported" ? "bad" : "warn"}>{WINDOWS_LABEL[item.windows]}</Badge>
+        <Badge tone={item.state === "approved" ? "good" : "neutral"}>{STATE_LABEL[item.state]}</Badge>
+      </div>
+      {item.summary ? <p className="mt-1 text-sm text-muted-foreground">{item.summary}</p> : null}
+      <p className="mt-1 break-all font-mono text-xs text-muted-foreground">
+        {item.repo}
+        {item.path ? ` · ${item.path}` : ""} @ {item.commit_sha.slice(0, 7)}
+      </p>
+      {item.unmet.length > 0 ? (
+        <p className="mt-1 text-xs text-warning-text">Missing: {item.unmet.map((need) => (need.hint ? `${need.name} (${need.hint})` : need.name)).join(", ")}</p>
+      ) : null}
+      {update?.update_available ? <p className="mt-1 text-xs text-muted-foreground">A newer version exists upstream. It arrives with the next app update and must be approved again.</p> : null}
+      {update?.error ? <p className="mt-1 text-xs text-muted-foreground">Could not reach the repository to check for updates.</p> : null}
+      {canInstall ? (
+        <div className="mt-2">
+          <Button
+            size="sm"
+            variant="secondary"
+            disabled={busy}
+            onClick={async () => {
+              if (await run(() => recommendedApi.install(item.id), "Queued for review. Nothing is active yet.")) {
+                await queryClient.invalidateQueries({ queryKey: ["catalog"] });
+              }
+            }}
+          >
+            Install
+          </Button>
+        </div>
+      ) : null}
+    </li>
+  );
+}
+
+function RecommendedView() {
+  const recommended = useQuery({ queryKey: ["catalog", "recommended"], queryFn: recommendedApi.list });
+  const { busy, run } = useAction();
+  const [updates, setUpdates] = useState<Record<string, UpdateCheck>>({});
+
+  return (
+    <Card
+      title="Recommended"
+      description="A short list of skills, servers and plugins checked by the Works team and pinned to an exact version. Install only queues an item; you still review and approve it before anything runs."
+      actions={
+        <Button
+          size="sm"
+          variant="secondary"
+          disabled={busy}
+          onClick={async () => {
+            let found: UpdateCheck[] = [];
+            const ok = await run(async () => {
+              found = await recommendedApi.checkUpdates();
+            }, "Checked for updates");
+            if (ok) setUpdates(Object.fromEntries(found.map((entry) => [entry.id, entry])));
+          }}
+        >
+          Check for updates
+        </Button>
+      }
+    >
+      <QueryState query={recommended}>
+        {recommended.data && recommended.data.length > 0 ? (
+          <ul className="divide-y divide-border">{recommended.data.map((item) => <RecommendedRow key={item.id} item={item} update={updates[item.id]} />)}</ul>
+        ) : (
+          <EmptyState icon={Sparkles}>No recommended items yet.</EmptyState>
+        )}
+      </QueryState>
+    </Card>
+  );
+}
+
+type CatalogView = "recommended" | "queued" | "installed";
+
 export function CatalogTab() {
+  const [view, setView] = useState<CatalogView>("recommended");
   const queued = useQuery({ queryKey: ["catalog", "queued"], queryFn: () => catalogApi.list("queued") });
   const approved = useQuery({ queryKey: ["catalog", "approved"], queryFn: () => catalogApi.list("approved") });
   const [lastImport, setLastImport] = useState<CatalogImport | null>(null);
 
   return (
     <div className="flex flex-col gap-4">
+      <SegmentedControl
+        label="Catalog sections"
+        value={view}
+        onChange={setView}
+        options={[
+          { value: "recommended", label: "Recommended" },
+          { value: "queued", label: `Queued${queued.data?.length ? ` (${queued.data.length})` : ""}` },
+          { value: "installed", label: "Installed" },
+        ]}
+      />
+      {view === "recommended" ? <RecommendedView /> : null}
+      {view === "queued" ? (
+        <>
       <Card title="Import from a repository" description="Works downloads the repository, checks every skill in it, and rates each script by what its code does, not by what its README says. Nothing is installed until you approve it below.">
         <ImportForm onImported={setLastImport} />
         {lastImport && lastImport.skipped.length > 0 ? (
@@ -170,9 +272,20 @@ export function CatalogTab() {
           {queued.data && queued.data.length > 0 ? <ul className="divide-y divide-border">{queued.data.map((item) => <ItemCard key={item.id} item={item} />)}</ul> : <EmptyState icon={CircleCheck}>Nothing is waiting.</EmptyState>}
         </QueryState>
       </Card>
-      {approved.data && approved.data.length > 0 ? (
-        <Card title={`Approved from the catalog (${approved.data.length})`} description="Skills you installed from here. Scripts of an approved skill may reach the hosts listed, and only inside the sandbox.">
-          <ul className="divide-y divide-border">{approved.data.map((item) => <ItemCard key={item.id} item={item} />)}</ul>
+        </>
+      ) : null}
+      {view === "installed" ? (
+        <Card
+          title={`Installed from the catalog${approved.data?.length ? ` (${approved.data.length})` : ""}`}
+          description="Skills you installed from here. Scripts of an installed skill may reach the hosts listed, and only inside the sandbox."
+        >
+          <QueryState query={approved}>
+            {approved.data && approved.data.length > 0 ? (
+              <ul className="divide-y divide-border">{approved.data.map((item) => <ItemCard key={item.id} item={item} />)}</ul>
+            ) : (
+              <EmptyState icon={CircleCheck}>Nothing installed from the catalog yet.</EmptyState>
+            )}
+          </QueryState>
         </Card>
       ) : null}
     </div>

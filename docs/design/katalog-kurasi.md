@@ -69,3 +69,6 @@ Bahan bacaan, tanpa isi untuk dipasang: `e2b-dev/awesome-ai-agents`, `Picrew/awe
 4. Jalankan `static_scan` pada skill; risiko `high` = ditolak.
 5. Tambahkan atau perbarui kasus di [uji-kapabilitas.md](../uji-kapabilitas.md) (area C17) bila perilaku item perlu diuji.
 6. Item dengan lisensi tidak jelas atau berisiko tinggi: BERHENTI dan tanya pemilik.
+
+## Isi awal manifes (19.5)
+Batch pertama hanya memuat item yang sudah dibaca satu per satu dan dipasang uji: `openclaw-weather` dan `openclaw-skill-creator` (OpenClaw, MIT, SHA `745279f`). Sisa daftar tier di [PLAN.md](../PLAN.md) §7.5 ditambah bertahap dengan `scripts/manual/curate_item.py` setelah `SKILL.md`, prasyarat, dan lisensinya ditinjau; lisensi repo dipakai bila frontmatter kosong. Checkout kurasi memakai `core.autocrlf=false` supaya `tree_hash` sama di semua mesin.

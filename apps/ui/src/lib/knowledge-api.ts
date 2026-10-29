@@ -124,6 +124,30 @@ export type CatalogDetail = CatalogItem & {
 
 export type CatalogImport = { repo: string; commit: string; queued: CatalogItem[]; skipped: { path: string; code: string; message: string }[]; truncated: boolean };
 
+export type RecommendedItem = {
+  id: string;
+  kind: "skill" | "mcp" | "plugin";
+  repo: string;
+  path: string;
+  commit_sha: string;
+  license: string;
+  tier: 1 | 2 | 3;
+  windows: "ok" | "needs_bins" | "unsupported";
+  summary: string | null;
+  suggested_profiles: string[];
+  state: "available" | "queued" | "approved" | "rejected" | "new";
+  installable: boolean;
+  unmet: { kind: string; name: string; hint?: string | null }[];
+};
+
+export type UpdateCheck = { id: string; kind: string; pinned_commit: string; upstream_commit: string | null; update_available: boolean; error: string | null };
+
+export const recommendedApi = {
+  list: async () => (await apiJson<{ items: RecommendedItem[] }>("/api/catalog/recommended")).items,
+  install: (id: string) => apiJson<{ queued: unknown[] }>(`/api/catalog/recommended/${enc(id)}/install`, { method: "POST" }),
+  checkUpdates: async () => (await apiJson<{ items: UpdateCheck[] }>("/api/catalog/recommended/check-updates", { method: "POST" })).items,
+};
+
 export const catalogApi = {
   list: async (status?: CatalogItem["review_status"]) => (await apiJson<{ items: CatalogItem[] }>(`/api/catalog${status ? `?status=${status}` : ""}`)).items,
   detail: (id: string) => apiJson<CatalogDetail>(`/api/catalog/${enc(id)}`),

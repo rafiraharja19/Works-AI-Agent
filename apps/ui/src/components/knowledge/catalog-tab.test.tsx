@@ -3,7 +3,7 @@ import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CatalogTab } from "@/components/knowledge/catalog-tab";
 import { catalogApprovalText } from "@/lib/catalog";
-import type { CatalogDetail, CatalogItem } from "@/lib/knowledge-api";
+import type { CatalogDetail, CatalogItem, RecommendedItem } from "@/lib/knowledge-api";
 import { renderWithApp } from "@/test/render";
 
 const confirmAction = vi.hoisted(() => vi.fn().mockResolvedValue(true));
@@ -44,6 +44,26 @@ const DETAIL: CatalogDetail = {
   installed_revision: 2,
 };
 
+const REC: RecommendedItem = {
+  id: "hermes-docx",
+  kind: "skill",
+  repo: "https://github.com/acme/skills",
+  path: "docx",
+  commit_sha: "0123456789abcdef0123456789abcdef01234567",
+  license: "MIT",
+  tier: 1,
+  windows: "needs_bins",
+  summary: "Edit Word documents.",
+  suggested_profiles: [],
+  state: "available",
+  installable: true,
+  unmet: [{ kind: "bin", name: "pandoc", hint: "winget install JohnMacFarlane.Pandoc" }],
+};
+
+async function openSection(name: RegExp) {
+  fireEvent.click(await screen.findByRole("radio", { name }));
+}
+
 /** `fetch` palsu yang memperhatikan `?status=` (stubBackend bersama mengabaikan query). */
 function backend(approved: CatalogItem[] = []) {
   const calls: { key: string; body: unknown }[] = [];
@@ -56,6 +76,9 @@ function backend(approved: CatalogItem[] = []) {
       const status = url.searchParams.get("status");
       const answers: Record<string, unknown> = {
         "GET /api/catalog": { items: status === "approved" ? approved : status === "queued" ? [ITEM] : [] },
+        "GET /api/catalog/recommended": { items: [REC] },
+        "POST /api/catalog/recommended/hermes-docx/install": { queued: [ITEM] },
+        "POST /api/catalog/recommended/check-updates": { items: [{ id: "hermes-docx", kind: "skill", pinned_commit: REC.commit_sha, upstream_commit: "f".repeat(40), update_available: true, error: null }] },
         "GET /api/catalog/item-1": DETAIL,
         "POST /api/catalog/item-1/approve": { ...ITEM, review_status: "approved" },
         "POST /api/catalog/item-1/reject": { ...ITEM, review_status: "rejected" },
@@ -72,6 +95,7 @@ describe("Catalog tab", () => {
   it("shows the risk, what the code does, and where the skill comes from", async () => {
     backend();
     renderWithApp(<CatalogTab />);
+    await openSection(/^Queued/);
     expect(await screen.findByText("weather")).toBeTruthy();
     expect(screen.getByText("High risk")).toBeTruthy();
     expect(screen.getByText(/Runs commands, talks to the network/)).toBeTruthy();
@@ -83,6 +107,7 @@ describe("Catalog tab", () => {
   it("cannot approve before the contents are reviewed, then approves after confirming the risk", async () => {
     const calls = backend();
     renderWithApp(<CatalogTab />);
+    await openSection(/^Queued/);
     await screen.findByText("weather");
     const approve = screen.getByRole("button", { name: "Approve" }) as HTMLButtonElement;
     expect(approve.disabled).toBe(true);
@@ -102,6 +127,7 @@ describe("Catalog tab", () => {
   it("rejects without reviewing", async () => {
     const calls = backend();
     renderWithApp(<CatalogTab />);
+    await openSection(/^Queued/);
     await screen.findByText("weather");
     fireEvent.click(screen.getByRole("button", { name: "Reject" }));
     await waitFor(() => expect(calls.some((call) => call.key === "POST /api/catalog/item-1/reject")).toBe(true));
@@ -110,6 +136,7 @@ describe("Catalog tab", () => {
   it("imports a repository and lists what was skipped", async () => {
     const calls = backend();
     renderWithApp(<CatalogTab />);
+    await openSection(/^Queued/);
     await screen.findByText("weather");
     fireEvent.change(screen.getByLabelText(/Repository URL/), { target: { value: "https://github.com/acme/skills" } });
     fireEvent.click(screen.getByRole("button", { name: "Scan repository" }));
@@ -122,15 +149,44 @@ describe("Catalog tab", () => {
   it("lists approved items separately and offers to remove them from the catalog", async () => {
     backend([{ ...ITEM, id: "item-2", name: "converter", review_status: "approved", risk: "low", summary: "No scripts.", has_scripts: false, api_hosts: [], env_names: [] }]);
     renderWithApp(<CatalogTab />);
-    expect(await screen.findByText("Approved from the catalog (1)")).toBeTruthy();
+    await openSection(/^Installed/);
+    expect(await screen.findByText("Installed from the catalog (1)")).toBeTruthy();
     expect(screen.getByText("converter")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Remove from catalog" })).toBeTruthy();
     expect(screen.getByText("Low risk")).toBeTruthy();
   });
 
+  it("opens on the recommended list with tier, license, Windows status and missing programs", async () => {
+    backend();
+    renderWithApp(<CatalogTab />);
+    expect(await screen.findByText("hermes-docx")).toBeTruthy();
+    expect(screen.getByText("Tier 1")).toBeTruthy();
+    expect(screen.getByText("Needs extra programs")).toBeTruthy();
+    expect(screen.getByText(/Missing: pandoc \(winget install/)).toBeTruthy();
+  });
+
+  it("installing a recommended item only queues it", async () => {
+    const calls = backend();
+    renderWithApp(<CatalogTab />);
+    await screen.findByText("hermes-docx");
+    fireEvent.click(screen.getByRole("button", { name: "Install" }));
+    await waitFor(() => expect(calls.some((call) => call.key === "POST /api/catalog/recommended/hermes-docx/install")).toBe(true));
+    expect(calls.some((call) => call.key.endsWith("/approve"))).toBe(false);
+  });
+
+  it("checks for updates without installing anything", async () => {
+    const calls = backend();
+    renderWithApp(<CatalogTab />);
+    await screen.findByText("hermes-docx");
+    fireEvent.click(screen.getByRole("button", { name: "Check for updates" }));
+    expect(await screen.findByText(/A newer version exists upstream/)).toBeTruthy();
+    expect(calls.some((call) => call.key.includes("/install"))).toBe(false);
+  });
+
   it("is empty when nothing is waiting", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ items: [] }), { status: 200, headers: { "Content-Type": "application/json" } })));
     renderWithApp(<CatalogTab />);
+    await openSection(/^Queued/);
     expect(await screen.findByText("Nothing is waiting.")).toBeTruthy();
   });
 });
