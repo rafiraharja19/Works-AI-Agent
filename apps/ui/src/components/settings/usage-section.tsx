@@ -187,7 +187,8 @@ export function UsageSection() {
       {data ? (
         <Card title="Background learning" description="Calls the assistant may make on its own to learn from your chats. They never use your chat quota.">
           <p className="text-sm">
-            <span className="font-semibold">{number.format(data.learning.used)}</span> of {number.format(data.learning.limit)} calls used today
+            <span className="font-semibold">{number.format(data.learning.used)}</span>
+            {data.learning.limit === -1 ? " calls today, no daily limit" : ` of ${number.format(data.learning.limit)} calls used today`}
             {data.learning.limit === 0 ? " (turned off)" : ""}.
           </p>
         </Card>

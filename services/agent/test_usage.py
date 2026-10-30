@@ -140,7 +140,7 @@ class ApiTests(UsageCase):
 
     def test_learning_quota_is_part_of_the_answer(self):  # C13-08
         learning = self.get(days=1).json()["learning"]
-        self.assertEqual((learning["used"], learning["limit"]), (0, 20))
+        self.assertEqual((learning["used"], learning["limit"]), (0, -1))
 
 
 class LearningQuotaTests(unittest.TestCase):
@@ -152,13 +152,22 @@ class LearningQuotaTests(unittest.TestCase):
         patcher.start()
         self.addCleanup(patcher.stop)
 
-    def test_the_daily_limit_defaults_to_twenty_and_blocks_after_that(self):  # C13-08
-        self.assertEqual(learning_quota.status(), {"day": "2026-10-25", "used": 0, "limit": 20})
+    def test_there_is_no_daily_limit_by_default_but_usage_is_still_counted(self):  # C13-08, 1.9.0
+        self.assertEqual(learning_quota.status(), {"day": "2026-10-25", "used": 0, "limit": -1, "unlimited": True})
+        self.assertTrue(all(learning_quota.try_consume() for _ in range(50)))
+        self.assertEqual(learning_quota.status()["used"], 50)
+
+    def test_a_set_limit_blocks_after_that_and_minus_one_lifts_it(self):  # 1.9.0
+        learning_quota.set_limit(20)
+        self.assertEqual(learning_quota.status(), {"day": "2026-10-25", "used": 0, "limit": 20, "unlimited": False})
         self.assertTrue(all(learning_quota.try_consume() for _ in range(20)))
         self.assertFalse(learning_quota.try_consume())
-        self.assertEqual(learning_quota.status()["used"], 20)
+        learning_quota.set_limit(-1)
+        self.assertTrue(learning_quota.try_consume())
+        self.assertEqual(learning_quota.status()["used"], 21)
 
     def test_a_new_day_starts_from_zero(self):  # C13-08
+        learning_quota.set_limit(20)
         for _ in range(20):
             learning_quota.try_consume()
         self.day[0] = "2026-10-26"
@@ -170,7 +179,7 @@ class LearningQuotaTests(unittest.TestCase):
         self.assertEqual([learning_quota.try_consume() for _ in range(3)], [True, True, False])
         learning_quota.set_limit(0)
         self.assertFalse(learning_quota.try_consume())
-        for bad in (-1, 10001, True, "5"):
+        for bad in (-2, 10001, True, "5"):
             with self.assertRaises(ValueError):
                 learning_quota.set_limit(bad)
 

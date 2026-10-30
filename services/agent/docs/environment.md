@@ -47,7 +47,7 @@ tercatat di sini. Menambah/mengubah variabel → perbarui tabel ini (dan [deploy
 | `AGENT_MEMORY_TOOLS` | `on` | `off` mencabut tool `memory_search`/`memory_save` dari agent |
 | `AGENT_MEMORY_EXTRACT` | mati | `on` mengaktifkan ekstraksi memori setelah tiap giliran (satu panggilan model tambahan) |
 | `AGENT_MEMORY_EXTRACT_MODEL` | `gemini-3.1-flash-lite` | Model ekstraksi memori |
-| `AGENT_LEARNING_REVIEW` | mati | `on` menyalakan tinjauan belajar latar (15.4-b) bila sakelar di Settings > Approvals & safety belum pernah diubah; sakelar itu menang atas variabel ini |
+| `AGENT_LEARNING_REVIEW` | menyala | `off` mematikan tinjauan belajar latar (15.4-b, menyala bawaan sejak 1.9.0) bila sakelar di Settings > Approvals & safety belum pernah diubah; sakelar itu menang atas variabel ini |
 | `WORKS_EMBED_MODEL` | `gemini-embedding-001` | Model embedding memori (768 dimensi); dapat berupa model terdaftar di `provider_models` |
 | `WORKS_MEMORY_AUTOINJECT` | `on` | Sisipkan memori yang relevan ke prompt tiap giliran (`off` mematikan; lihat memory.md) |
 | `WORKS_MEMORY_MAX_DISTANCE` | `0.5` | Batas jarak vektor memori (dikalibrasi untuk `gemini-embedding-001`); `off`/kosong = tetangga terdekat selalu ikut. Ubah bila model embedding diganti |

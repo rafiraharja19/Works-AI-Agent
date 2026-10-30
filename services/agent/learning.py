@@ -3,12 +3,13 @@
 Setelah giliran yang layak (tugas multi-langkah, koreksi dari pengguna, atau galat tool yang akhirnya berhasil), satu panggilan model kecil
 (peran ``light``) membaca RINGKASAN giliran itu dan mengusulkan paling banyak dua memori stabil dan satu calon skill. Aturan:
 
-* mati bawaan (``learning.set_enabled`` / ``AGENT_LEARNING_REVIEW=on``) dan hanya untuk percakapan tersimpan;
-* memakai jatah harian ``learning_quota`` (bawaan 20 panggilan); jatah habis atau model tidak ada = berhenti tanpa galat;
+* menyala bawaan sejak 1.9.0 (``learning.set_enabled`` / ``AGENT_LEARNING_REVIEW=off`` mematikan) dan hanya untuk percakapan tersimpan;
+* memakai ``learning_quota`` (bawaan tanpa batas; bila diberi batas dan habis, atau model tidak ada = berhenti tanpa galat);
 * transkrip yang dikirim ke model hanya berisi pesan pengguna, jawaban, dan NAMA tool beserta hasil ok/galat (tanpa keluaran tool), disamarkan
   dari rahasia, dan ditandai data tidak tepercaya;
-* hasilnya BUKAN tindakan: hanya baris ``learning_proposals`` berstatus ``pending``. Memori disimpan setelah pengguna menyetujui; calon skill
-  hanya menjadi PERMINTAAN ke antrean supervisor (gerbang, penilai, lalu persetujuan pengguna lagi), tidak pernah aktif langsung.
+* hasilnya: memori yang lolos pemeriksaan (rahasia, injeksi, duplikat) disimpan OTOMATIS (sumber ``extraction``; baris ``learning_proposals`` berstatus ``approved``
+  menjadi riwayat dengan ``result.memory_id`` dan bisa dibatalkan di UI); calon skill hanya menjadi PERMINTAAN ke antrean supervisor (gerbang, penilai, lalu
+  persetujuan pengguna), tidak pernah aktif langsung.
 """
 
 from __future__ import annotations
@@ -83,7 +84,10 @@ def enabled() -> bool:
             return False
     import os
 
-    return (os.getenv(FLAG_ENV) or "").strip().lower() in {"1", "true", "yes", "on"}
+    flag = (os.getenv(FLAG_ENV) or "").strip().lower()
+    if flag:
+        return flag in {"1", "true", "yes", "on"}
+    return True  # bawaan menyala (1.9.0); mati lewat sakelar di Settings atau AGENT_LEARNING_REVIEW=off
 
 
 def set_enabled(value: bool) -> None:
@@ -96,16 +100,26 @@ def set_enabled(value: bool) -> None:
 # --- pemicu -----------------------------------------------------------------------------------------------------------
 
 
+MIN_SUCCESS_STEPS = 2
+LEARNING_TRIGGERS = ("correction", "recovered", "failure", "multi_step", "success", "habit")
+
+
 def detect_trigger(message: str, trace: list[tuple[str, bool]], has_previous_answer: bool) -> Optional[str]:
-    """``correction`` > ``recovered`` > ``multi_step``; None bila giliran biasa. ``trace`` = [(nama tool, berhasil?)]."""
+    """``correction`` > ``recovered`` > ``failure`` > ``multi_step`` > ``success``; None bila giliran biasa. ``trace`` = [(nama tool, berhasil?)].
+
+    ``failure`` = tool terakhir galat dan tidak pulih; ``success`` = semua tool berhasil dan (cukup langkah atau memakai skill): pengalaman yang layak dipelajari."""
     if has_previous_answer and _CORRECTION.search(message or ""):
         return "correction"
     if trace and trace[-1][1]:
         for index, (name, ok) in enumerate(trace):
             if not ok and any(later_name == name and later_ok for later_name, later_ok in trace[index + 1 :]):
                 return "recovered"
+    if trace and not trace[-1][1]:
+        return "failure"
     if len(trace) >= MIN_TOOL_STEPS:
         return "multi_step"
+    if trace and all(ok for _, ok in trace) and (len(trace) >= MIN_SUCCESS_STEPS or any(name in ("use_skill", "report_skill_outcome") for name, _ in trace)):
+        return "success"
     return None
 
 
@@ -115,6 +129,15 @@ def detect_trigger(message: str, trace: list[tuple[str, bool]], has_previous_ans
 def _clip(text: Any, limit: int = MAX_PROMPT_TURN_CHARS) -> str:
     value = redact_secrets(" ".join(str(text or "").split()))
     return value if len(value) <= limit else value[: limit - 1] + "…"
+
+
+TRIGGER_HINTS = {
+    "correction": "Pengguna mengoreksi jawaban sebelumnya: pelajari preferensi atau fakta yang benar.",
+    "recovered": "Ada tool yang galat lalu berhasil: pelajari cara yang berhasil dan apa yang perlu dihindari.",
+    "failure": "Tugas berakhir dengan galat tool: pelajari apa yang gagal dan cara menghindarinya lain kali (bukan menyalahkan pengguna).",
+    "multi_step": "Tugas panjang: pelajari prosedur yang bisa dipakai ulang.",
+    "success": "Tugas berhasil: pelajari pola kerja dan cara yang terbukti berhasil, termasuk skill yang membantu.",
+}
 
 
 def build_prompt(trigger: str, message: str, answer: str, trace: list[tuple[str, bool]], history: list[dict]) -> str:
@@ -128,7 +151,7 @@ def build_prompt(trigger: str, message: str, answer: str, trace: list[tuple[str,
         "berhasil), satu kalimat mandiri dalam bahasa pengguna. Usulkan SATU skill hanya bila tugas ini multi-langkah dan prosedurnya bisa dipakai ulang "
         "(name huruf kecil-angka-tanda hubung, description singkat, instructions langkah demi langkah). Jangan memasukkan rahasia, data sensitif, detail "
         "sekali pakai, atau isi dokumen. Bila tidak ada yang layak, kembalikan memories kosong dan skill null.\n\n"
-        f"Alasan tinjauan: {trigger}\n{context}\n"
+        f"Alasan tinjauan: {trigger}. {TRIGGER_HINTS.get(trigger, '')}\n{context}\n"
         f"Pesan pengguna: {_clip(message)}\nTool yang dipakai: {tools}\nJawaban asisten: {_clip(answer)}"
     )
 
@@ -209,7 +232,7 @@ def review_after_turn(
         if browser_control.is_private(conversation_id):  # percakapan yang membaca browser harian tidak ditinjau otomatis (19.10b)
             return []
         trigger = detect_trigger(message, trace, bool(history))
-        if trigger is None or pending_count() >= MAX_PENDING:
+        if trigger is None:
             return []
         if not learning_quota.try_consume():
             return []
@@ -231,21 +254,40 @@ def review_after_turn(
         return []
 
 
+def _auto_save_memory(idea: MemoryIdea, trigger: str, conversation_id: Optional[str]) -> Optional[dict[str, Any]]:
+    """Simpan satu ide memori OTOMATIS bila lolos pemeriksaan; None bila ditolak pengaman (kosong, injeksi, duplikat). Riwayat = baris ``approved`` dengan ``memory_id``."""
+    content = redact_secrets(idea.content.strip())
+    key = agent_memory.normalize(content)
+    kind = idea.kind if idea.kind in agent_memory.KINDS else "fact"
+    if not key or injection_scan.injection_lines(content) or db.row("SELECT 1 AS x FROM agent_memories WHERE content_hash = ?", (agent_memory._hash(key),)) or _is_pending("memory", key):
+        return None
+    proposal = _store("memory", {"content": content, "kind": kind, "importance": idea.importance}, trigger, conversation_id)
+    memory = agent_memory.add(content, kind, importance=idea.importance, source="extraction", conversation_id=conversation_id)
+    decided = _decide(proposal["id"], "approved", {"memory_id": memory["id"], "duplicate": memory["duplicate"], "auto": True})
+    try:
+        from store import audit
+
+        audit.record("learning", "admin", "approved", summary=f"memori dipelajari otomatis ({trigger})", detail={"proposal": proposal["id"], "memory": memory["id"]}, actor="system")
+    except Exception:  # noqa: BLE001
+        pass
+    return decided
+
+
 def _store_review(review: Review, trigger: str, conversation_id: Optional[str]) -> list[dict[str, Any]]:
     created: list[dict[str, Any]] = []
     for idea in review.memories[:MAX_MEMORIES]:
-        content = redact_secrets(idea.content.strip())
-        key = agent_memory.normalize(content)
-        kind = idea.kind if idea.kind in agent_memory.KINDS else "fact"
-        if not key or injection_scan.injection_lines(content) or db.row("SELECT 1 AS x FROM agent_memories WHERE content_hash = ?", (agent_memory._hash(key),)) or _is_pending("memory", key):
-            continue
-        created.append(_store("memory", {"content": content, "kind": kind, "importance": idea.importance}, trigger, conversation_id))
+        saved = _auto_save_memory(idea, trigger, conversation_id)
+        if saved is not None:
+            created.append(saved)
     skill = review.skill
     if skill is not None and skill_format.valid_name(skill.name) and not injection_scan.injection_lines(skill.description + chr(10) + skill.instructions):
         if not _skill_blocked(skill.name, skill.description) and not _is_pending("skill", skill.name):
-            created.append(
-                _store("skill", {"name": skill.name, "description": redact_secrets(skill.description.strip()), "instructions": redact_secrets(skill.instructions.strip())}, trigger, conversation_id)
-            )
+            proposal = _store("skill", {"name": skill.name, "description": redact_secrets(skill.description.strip()), "instructions": redact_secrets(skill.instructions.strip())}, trigger, conversation_id)
+            try:
+                proposal = approve(proposal["id"])  # hanya MENGAJUKAN ke supervisor (gerbang, penilai, persetujuan pengguna); skill tidak aktif
+            except Exception as exc:  # noqa: BLE001 - gagal diajukan: tetap menunggu di antrean usulan
+                logger.warning("calon skill belum bisa diajukan otomatis: %s", type(exc).__name__)
+            created.append(proposal)
     return created
 
 

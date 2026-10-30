@@ -349,14 +349,17 @@ export type LearningProposal = {
   trigger_kind: string;
   status: "pending" | "approved" | "rejected";
   payload: { content?: string; kind?: string; importance?: number; name?: string; description?: string; instructions?: string };
+  result?: { memory_id?: string; request_id?: number; auto?: boolean; duplicate?: boolean } | null;
+  decided_at?: string | null;
 };
 
-export type LearningOverview = { enabled: boolean; quota: { day: string; used: number; limit: number }; pending: number };
+export type LearningOverview = { enabled: boolean; quota: { day: string; used: number; limit: number; unlimited: boolean }; pending: number };
 
 export const learningApi = {
   get: () => apiJson<LearningOverview>("/api/learning"),
   save: (changes: { enabled?: boolean; daily_limit?: number }) => apiJson<LearningOverview>("/api/learning/settings", { method: "PUT", json: changes }),
   proposals: async () => (await apiJson<{ proposals: LearningProposal[] }>("/api/learning/proposals")).proposals,
+  recent: async () => (await apiJson<{ proposals: LearningProposal[] }>("/api/learning/proposals?status=approved")).proposals,
   approve: (id: number) => apiJson(`/api/learning/proposals/${id}/approve`, { method: "POST" }),
   reject: (id: number) => apiJson(`/api/learning/proposals/${id}/reject`, { method: "POST" }),
 };
