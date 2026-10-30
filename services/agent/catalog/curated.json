@@ -123,6 +123,211 @@
         "search_drive_files",
         "search_gmail_messages"
       ]
+    },
+    {
+      "id": "hermes-document-to-action-items",
+      "kind": "skill",
+      "repo": "https://github.com/nousresearch/hermes-agent",
+      "path": "skills/productivity/document-to-action-items",
+      "commit_sha": "088f657ecf77674c7b8e2ededf4e3576d82e042c",
+      "tree_hash": "3b6fe201ce5cb6c739b695b8d9c82a47d2d01c752eea6e0cdae520aa8a7c64f5",
+      "license": "MIT",
+      "tier": 1,
+      "windows": "ok",
+      "requires": {
+        "bins": [],
+        "env": [],
+        "os": []
+      },
+      "install_hints": {},
+      "api_hosts": [],
+      "summary": "Pull cited obligations, deadlines and tasks out of documents.",
+      "suggested_profiles": []
+    },
+    {
+      "id": "hermes-meeting-action-items",
+      "kind": "skill",
+      "repo": "https://github.com/nousresearch/hermes-agent",
+      "path": "skills/productivity/meeting-action-items",
+      "commit_sha": "088f657ecf77674c7b8e2ededf4e3576d82e042c",
+      "tree_hash": "4b5c4e7079e2d873dca66a8464c065718f5f784f7a9923fb8e9814cc4c11e345",
+      "license": "MIT",
+      "tier": 1,
+      "windows": "ok",
+      "requires": {
+        "bins": [],
+        "env": [],
+        "os": []
+      },
+      "install_hints": {},
+      "api_hosts": [],
+      "summary": "Turn meeting notes into cited decisions, owners and follow-ups.",
+      "suggested_profiles": []
+    },
+    {
+      "id": "hermes-weekly-review-planning",
+      "kind": "skill",
+      "repo": "https://github.com/nousresearch/hermes-agent",
+      "path": "skills/productivity/weekly-review-planning",
+      "commit_sha": "088f657ecf77674c7b8e2ededf4e3576d82e042c",
+      "tree_hash": "cd7c88b0efd29462d6e6e23ae0cfbfdb45f482ac07c3f5eccca4698a69eb6eab",
+      "license": "MIT",
+      "tier": 1,
+      "windows": "ok",
+      "requires": {
+        "bins": [],
+        "env": [],
+        "os": []
+      },
+      "install_hints": {},
+      "api_hosts": [],
+      "summary": "Weekly reset: commitments, stalled work and a plan for next week.",
+      "suggested_profiles": []
+    },
+    {
+      "id": "hermes-systematic-debugging",
+      "kind": "skill",
+      "repo": "https://github.com/nousresearch/hermes-agent",
+      "path": "skills/software-development/systematic-debugging",
+      "commit_sha": "088f657ecf77674c7b8e2ededf4e3576d82e042c",
+      "tree_hash": "5b1b23aa8990e31c3ca3da54c3150eaecf19b8ace950e46dee99fecf57e67fa3",
+      "license": "MIT",
+      "tier": 1,
+      "windows": "ok",
+      "requires": {
+        "bins": [],
+        "env": [],
+        "os": []
+      },
+      "install_hints": {},
+      "api_hosts": [],
+      "summary": "Four-phase root-cause debugging: understand the bug before fixing it.",
+      "suggested_profiles": []
+    },
+    {
+      "id": "hermes-test-driven-development",
+      "kind": "skill",
+      "repo": "https://github.com/nousresearch/hermes-agent",
+      "path": "skills/software-development/test-driven-development",
+      "commit_sha": "088f657ecf77674c7b8e2ededf4e3576d82e042c",
+      "tree_hash": "7c36cda7455f0af864e9caabdb01a88e69db151bcdecaf6b32fa8e2bd8050764",
+      "license": "MIT",
+      "tier": 1,
+      "windows": "ok",
+      "requires": {
+        "bins": [],
+        "env": [],
+        "os": []
+      },
+      "install_hints": {},
+      "api_hosts": [],
+      "summary": "Red, green, refactor: write the test before the code.",
+      "suggested_profiles": []
+    },
+    {
+      "id": "hermes-requesting-code-review",
+      "kind": "skill",
+      "repo": "https://github.com/nousresearch/hermes-agent",
+      "path": "skills/software-development/requesting-code-review",
+      "commit_sha": "088f657ecf77674c7b8e2ededf4e3576d82e042c",
+      "tree_hash": "b13d78b522f306d83fc52963043ab0760788dffe4e7b9f7202ef9ffcbc5b5206",
+      "license": "MIT",
+      "tier": 1,
+      "windows": "ok",
+      "requires": {
+        "bins": [],
+        "env": [],
+        "os": []
+      },
+      "install_hints": {},
+      "api_hosts": [],
+      "summary": "Pre-commit review with a security scan and quality gates.",
+      "suggested_profiles": []
+    },
+    {
+      "id": "hermes-simplify-code",
+      "kind": "skill",
+      "repo": "https://github.com/nousresearch/hermes-agent",
+      "path": "skills/software-development/simplify-code",
+      "commit_sha": "088f657ecf77674c7b8e2ededf4e3576d82e042c",
+      "tree_hash": "f8771f44002482c641b3f3f6709e9b1ae0addd319abab649eebb231870b4ac2f",
+      "license": "MIT",
+      "tier": 1,
+      "windows": "ok",
+      "requires": {
+        "bins": [],
+        "env": [],
+        "os": []
+      },
+      "install_hints": {},
+      "api_hosts": [],
+      "summary": "Clean up recent code changes (reuse, simplification, efficiency).",
+      "suggested_profiles": []
+    },
+    {
+      "id": "hermes-architecture-diagram",
+      "kind": "skill",
+      "repo": "https://github.com/nousresearch/hermes-agent",
+      "path": "skills/creative/architecture-diagram",
+      "commit_sha": "088f657ecf77674c7b8e2ededf4e3576d82e042c",
+      "tree_hash": "6371ab2f2a145a6224a580f7fc8984e32fa055c3a939d822e9617003329ff0b9",
+      "license": "MIT",
+      "tier": 1,
+      "windows": "ok",
+      "requires": {
+        "bins": [],
+        "env": [],
+        "os": []
+      },
+      "install_hints": {},
+      "api_hosts": [],
+      "summary": "Dark-themed SVG architecture and infrastructure diagrams as one HTML file.",
+      "suggested_profiles": []
+    },
+    {
+      "id": "hermes-arxiv",
+      "kind": "skill",
+      "repo": "https://github.com/nousresearch/hermes-agent",
+      "path": "skills/research/arxiv",
+      "commit_sha": "088f657ecf77674c7b8e2ededf4e3576d82e042c",
+      "tree_hash": "09b292ddddb295894bc1f1b79c48c3b604f6abfb5a296772ce2e564f5f95e007",
+      "license": "MIT",
+      "tier": 1,
+      "windows": "ok",
+      "requires": {
+        "bins": [],
+        "env": [],
+        "os": []
+      },
+      "install_hints": {},
+      "api_hosts": [
+        "export.arxiv.org",
+        "arxiv.org"
+      ],
+      "summary": "Search arXiv papers by keyword, author, category or ID.",
+      "suggested_profiles": [
+        "peneliti"
+      ]
+    },
+    {
+      "id": "hermes-humanizer",
+      "kind": "skill",
+      "repo": "https://github.com/nousresearch/hermes-agent",
+      "path": "skills/creative/humanizer",
+      "commit_sha": "088f657ecf77674c7b8e2ededf4e3576d82e042c",
+      "tree_hash": "f7d7368c036155dd20df4d5156c933039e24b7cb6fef6f8d38edae6b860cb206",
+      "license": "MIT",
+      "tier": 1,
+      "windows": "ok",
+      "requires": {
+        "bins": [],
+        "env": [],
+        "os": []
+      },
+      "install_hints": {},
+      "api_hosts": [],
+      "summary": "Edit text to remove AI-sounding patterns and restore a natural voice.",
+      "suggested_profiles": []
     }
   ]
 }
