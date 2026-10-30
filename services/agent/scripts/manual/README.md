@@ -22,6 +22,7 @@ Jalankan dari `services/agent/` dengan Python proyek (`.venv`); shim di awal tia
 .venv/Scripts/python.exe scripts/manual/live_tool_mounts.py     # Docker: mount dan env tool
 .venv/Scripts/python.exe scripts/manual/live_tool_deps.py       # Docker + PyPI: dependensi pihak ketiga ber-hash
 .venv/Scripts/python.exe scripts/manual/live_fixer.py           # Docker + token: fixer dan putaran penilai-fixer
+.venv/Scripts/python.exe scripts/manual/audit_manifest.py      # 20.1 ulang: audit dari manifes katalog + tool bawaan, tanpa DB/jaringan (docs/design/audit-ekosistem-2-data.md)
 .venv/Scripts/python.exe scripts/manual/load_test_chat.py       # B8: beban ringan terhadap backend yang sedang jalan
 ```
 
