@@ -20,6 +20,15 @@ describe("plugin slash commands", () => {
     expect(calls[0]?.body).toEqual({ text: "/notes:summarize report.pdf" });
   });
 
+  it("accepts plugin names up to 32 characters and ignores longer ones", async () => {
+    const calls = stubBackend({ "POST /api/plugin-commands/expand": { expanded: true, command: "/enterprise-search:digest", prompt: "Digest." } });
+    expect(await pluginCommandsApi.expand("/enterprise-search:digest today")).toBe("Digest.");
+    expect(calls).toHaveLength(1);
+    const long = `/${"a".repeat(33)}:go`;
+    expect(await pluginCommandsApi.expand(long)).toBeNull();
+    expect(calls).toHaveLength(1);
+  });
+
   it("sends the text as typed when the command is unknown or the backend fails", async () => {
     stubBackend({ "POST /api/plugin-commands/expand": { expanded: false } });
     expect(await pluginCommandsApi.expand("/ghost:run now")).toBeNull();

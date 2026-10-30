@@ -45,7 +45,7 @@ Tier 1 = kemampuan Hermes Agent dan OpenClaw (keduanya MIT); Tier 2 = repo lain 
 * **Rumah:** Home Assistant (server MCP bawaan, HTTP lokal).
 
 ### 4.3 Plugin
-Plugin bawaan `plugins/playwright` tetap. Plugin pihak ketiga masuk katalog bila formatnya subset yang didukung Works (`plugin.json`, `skills/`, `.mcp.json`, `commands/`, `hooks/`); nama maksimal 15 karakter.
+Plugin bawaan `plugins/playwright` tetap. Plugin pihak ketiga masuk katalog bila formatnya subset yang didukung Works (`plugin.json`, `skills/`, `.mcp.json`, `commands/`, `hooks/`); nama maksimal 32 karakter (dinaikkan dari 15 pada gelombang 3c; id server `<plugin>-<server>` tetap maksimal 32).
 
 ### 4.4 Tidak masuk katalog
 * Skill khusus macOS: apple-notes, apple-reminders, bear-notes, things-mac, peekaboo, imsg. Bisa dijadikan acuan untuk padanan Windows.

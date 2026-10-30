@@ -2,7 +2,7 @@ import { apiJson } from "@/lib/api";
 
 export type PluginCommand = { plugin: string; name: string; command: string; description: string; argument_hint: string };
 
-const CALL = /^\/[a-z0-9][a-z0-9-]{0,14}:[a-z0-9][a-z0-9-]{0,31}(\s|$)/;
+const CALL = /^\/[a-z0-9][a-z0-9-]{0,31}:[a-z0-9][a-z0-9-]{0,31}(\s|$)/;
 
 export const pluginCommandsApi = {
   list: async () => (await apiJson<{ commands: PluginCommand[] }>("/api/plugin-commands")).commands,
