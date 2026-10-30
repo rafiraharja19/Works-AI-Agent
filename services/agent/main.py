@@ -27,6 +27,7 @@ import parent_watch
 from remote_server import RemoteListener
 from telegram_gateway import TelegramService
 from email_gateway import EmailService
+from whatsapp_gateway import WhatsAppService
 
 from conversation_status import (
     stale_sweeper_loop,
@@ -95,6 +96,7 @@ from routers.reminders import router as reminders_router
 from routers.remote import router as remote_router
 from routers.telegram import router as telegram_router
 from routers.email import router as email_router
+from routers.whatsapp import router as whatsapp_router
 from routers.side_chat import router as side_chat_router
 from routers.schedule import router as schedule_router
 from routers.subagents import router as subagents_router
@@ -284,6 +286,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         await app.state.remote_listener.apply()
         start_supervisor_worker()
         await app.state.telegram_service.apply()
+        await app.state.whatsapp_service.apply()  # kanal WhatsApp (19.9): hanya jalan bila dinyalakan, diakui, dan komponen terpasang
         await app.state.email_service.apply()  # kanal Email (19.8): hanya jalan bila dinyalakan dan Gmail tersambung
         try:
             await app.state.mcp_serve.apply()  # server MCP read-only (15.8-a): menyala hanya bila diaktifkan dan punya token
@@ -313,6 +316,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         await stop_supervisor_worker()
         await app.state.telegram_service.stop()
         await app.state.email_service.stop()
+        await app.state.whatsapp_service.stop()
         await app.state.remote_listener.stop()
         # Batalkan semuanya sebelum menunggu agar shutdown tidak saling mengunci.
         for task in tasks:
@@ -415,11 +419,13 @@ app.include_router(work_mode_router)
 app.include_router(inbox_router)
 app.include_router(telegram_router)
 app.include_router(email_router)
+app.include_router(whatsapp_router)
 
 # Listener remote (Fase 10): menyala/mati mengikuti pengaturan; bind hanya 127.0.0.1 (lihat remote_access.py).
 app.state.remote_listener = RemoteListener(app)
 app.state.telegram_service = TelegramService()
 app.state.email_service = EmailService()
+app.state.whatsapp_service = WhatsAppService()
 app.state.mcp_serve = mcp_serve.McpServeListener()
 
 
