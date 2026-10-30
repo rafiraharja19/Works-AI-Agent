@@ -210,6 +210,24 @@ class SyncTests(Case):
         self.assertIn("G5", row["verification"])
         self.assertIsNone(ss.get("alpha"))
 
+    def test_a_high_risk_script_is_never_auto_approved_but_the_owner_can_approve_it_manually(self):
+        # web-artifacts-builder (gelombang 3c): skrip yang memasang paket dan menghapus folder = risiko tinggi; hanya persetujuan manual.
+        (self.skill / "scripts").mkdir()
+        (self.skill / "scripts" / "build.sh").write_text("#!/bin/bash\nnpm install -g pnpm\nrm -rf dist\n", encoding="utf-8")
+        self.publish(self.skill_entry())
+        catalog_feed.set_auto_enabled(True)
+        outcome = self.sync()
+        self.assertEqual(self.results(outcome)["alpha"]["status"], "queued")
+        row = catalog.list_items()[0]
+        self.assertEqual((row["review_status"], row["auto_approved"], row["risk"]), ("queued", 0, "high"))
+        self.assertIn("G4", row["verification"])
+        self.assertIsNone(ss.get("alpha"))
+        catalog_import.approve(row["id"])  # pemilik menyetujui sendiri setelah melihat risikonya
+        self.assertIsNotNone(ss.get("alpha"))
+        row = catalog.list_items()[0]
+        self.assertEqual((row["review_status"], row["auto_approved"], row["risk"]), ("approved", 0, "high"))
+        self.assertTrue(all(r["actor"] != "system" for r in audit.recent(50, "skill:alpha") if r["decision"] == "approved"))
+
     def owner_skill(self, name="note-taker", body="mine"):
         owner = self.root / "owner" / name
         owner.mkdir(parents=True, exist_ok=True)

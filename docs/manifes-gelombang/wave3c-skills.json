@@ -1,0 +1,82 @@
+{
+ "version": 1,
+ "items": [
+  {
+   "id": "hermes-pdf",
+   "kind": "skill",
+   "repo": "https://github.com/NousResearch/hermes-agent",
+   "path": "skills/productivity/pdf",
+   "commit_sha": "2d2808ee84549f9836b0056750265058e5488a8a",
+   "tree_hash": "13205ade098b9102492ecb6cd99ac6d3fc4431299d332719167292e339e36722",
+   "license": "MIT",
+   "tier": 1,
+   "windows": "needs_bins",
+   "requires": {
+    "bins": [
+     "python"
+    ],
+    "env": [],
+    "os": []
+   },
+   "install_hints": {
+    "python": "winget install Python.Python.3.12 (or use the interpreter Works already finds)",
+    "pdf libraries": "python -m pip install pypdf reportlab pdfplumber (optional: pypdfium2 or poppler for page images)"
+   },
+   "api_hosts": [],
+   "summary": "Create, read, merge, split, fill and OCR PDF files with small Python scripts.",
+   "suggested_profiles": []
+  },
+  {
+   "id": "hermes-microsoft-office",
+   "kind": "skill",
+   "repo": "https://github.com/NousResearch/hermes-agent",
+   "path": "skills/productivity/microsoft-office",
+   "commit_sha": "2d2808ee84549f9836b0056750265058e5488a8a",
+   "tree_hash": "3bfc4ed45983e3d3e8c30cca73ba28fe92e3371efa55eef9608410f9085bf7b6",
+   "license": "MIT",
+   "tier": 1,
+   "windows": "needs_bins",
+   "requires": {
+    "bins": [
+     "python"
+    ],
+    "env": [],
+    "os": []
+   },
+   "install_hints": {
+    "python": "winget install Python.Python.3.12 (or use the interpreter Works already finds)",
+    "office libraries": "python -m pip install python-docx python-pptx openpyxl (LibreOffice optional, for rendering and recalculation)"
+   },
+   "api_hosts": [],
+   "summary": "Create, read and edit Word, PowerPoint and Excel files offline; Office itself is not needed.",
+   "suggested_profiles": []
+  },
+  {
+   "id": "anthropic-web-artifacts-builder",
+   "kind": "skill",
+   "repo": "https://github.com/anthropics/skills",
+   "path": "skills/web-artifacts-builder",
+   "commit_sha": "ca45fc496a3436251f191354091d557da31c15b5",
+   "tree_hash": "65e2d003a783b68c0525fa194e21550d4d63218234d8399a92a0cd5f2953cf85",
+   "license": "Apache-2.0",
+   "tier": 2,
+   "windows": "needs_bins",
+   "requires": {
+    "bins": [
+     "node"
+    ],
+    "env": [],
+    "os": []
+   },
+   "install_hints": {
+    "node": "winget install OpenJS.NodeJS.LTS",
+    "bash": "Scripts are bash: use Git Bash (the bash on PATH may be WSL)"
+   },
+   "api_hosts": [
+    "registry.npmjs.org"
+   ],
+   "summary": "Build multi-component HTML artifacts with React, Tailwind and shadcn/ui, bundled to one file. HIGH RISK scripts: they install packages (npm/pnpm) and delete folders; approval is manual only.",
+   "suggested_profiles": []
+  }
+ ]
+}
