@@ -1,0 +1,39 @@
+{
+ "version": 1,
+ "items": [
+  {
+   "id": "anthropic-claude-md-management",
+   "kind": "plugin",
+   "repo": "https://github.com/anthropics/claude-plugins-official",
+   "path": "plugins/claude-md-management",
+   "commit_sha": "f8c5e7a1dcb71b10cb74586224b5401f3de5db28",
+   "tree_hash": "688dc0fd903e6a3a40e7ea5fbb6cf4c0b60c6b3d82a7142e821d79a08e84dc73",
+   "license": "Apache-2.0",
+   "tier": 2,
+   "windows": "ok",
+   "requires": {
+    "bins": [],
+    "env": [],
+    "os": []
+   },
+   "summary": "Tools to maintain and improve CLAUDE.md files - audit quality, capture session learnings, and keep project memory current."
+  },
+  {
+   "id": "anthropic-claude-code-setup",
+   "kind": "plugin",
+   "repo": "https://github.com/anthropics/claude-plugins-official",
+   "path": "plugins/claude-code-setup",
+   "commit_sha": "f8c5e7a1dcb71b10cb74586224b5401f3de5db28",
+   "tree_hash": "493593ac3bbcf38c94e518a8069341d82fb8f0c56b5cb4cfa4377202a3b378e6",
+   "license": "Apache-2.0",
+   "tier": 2,
+   "windows": "ok",
+   "requires": {
+    "bins": [],
+    "env": [],
+    "os": []
+   },
+   "summary": "Analyze codebases and recommend tailored Claude Code automations such as hooks, skills, MCP servers, and subagents."
+  }
+ ]
+}
