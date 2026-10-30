@@ -5,6 +5,7 @@ Skrip di direktori ini memanggil layanan **NYATA** (Gemini/Groq, Anthropic lewat
 Jalankan dari `services/agent/` dengan Python proyek (`.venv`); shim di awal tiap skrip menambahkan direktori modul aplikasi ke `sys.path`:
 
 ```text
+.venv/Scripts/python.exe scripts/manual/gelombang/wave1.py      # penyusunan gelombang katalog (wave1/wave2_build, wave1_sync, collide); ubah jalur scratchpad di awal skrip; lihat docs/checkpoint-2026-10-30-gelombang-3.md
 .venv/Scripts/python.exe scripts/manual/verify_manifest.py berkas.json  # internet (npm/PyPI): gerbang pra-unduh atas berkas manifes katalog (1.9.0), tanpa DB
 .venv/Scripts/python.exe scripts/manual/live_docker.py          # butuh daemon Docker: pengerasan DockerExecutor (B7)
 .venv/Scripts/python.exe scripts/manual/live_providers.py       # GROQ_API_KEY / GEMINI_API_KEY: chat, stream, tool call, fallback

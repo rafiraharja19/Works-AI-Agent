@@ -1,0 +1,125 @@
+{
+ "version": 1,
+ "items": [
+  {
+   "id": "deepwiki",
+   "kind": "mcp",
+   "repo": "https://github.com/NousResearch/hermes-agent",
+   "path": "optional-mcps/deepwiki",
+   "commit_sha": "ef35e8b9e1a8bc7f0efb50e4f2d68f1ec052f6a8",
+   "license": "MIT",
+   "tier": 2,
+   "windows": "ok",
+   "transport": "http",
+   "url": "https://mcp.deepwiki.com/mcp",
+   "auth": "none",
+   "requires": {
+    "bins": [],
+    "env": [],
+    "os": []
+   },
+   "api_hosts": [
+    "mcp.deepwiki.com"
+   ],
+   "summary": "Ask questions about any public GitHub repository through Devin's DeepWiki. No account needed. Results come from a remote service and are treated as untrusted.",
+   "suggested_profiles": [],
+   "tree_hash": "a1cdcfae895fb0a2e47f3e3b7b5e0a06442a352f1257d1c1aec43277feb453b1"
+  },
+  {
+   "id": "microsoft-learn",
+   "kind": "mcp",
+   "repo": "https://github.com/NousResearch/hermes-agent",
+   "path": "optional-mcps/microsoft-learn",
+   "commit_sha": "ef35e8b9e1a8bc7f0efb50e4f2d68f1ec052f6a8",
+   "license": "MIT",
+   "tier": 2,
+   "windows": "ok",
+   "transport": "http",
+   "url": "https://learn.microsoft.com/api/mcp",
+   "auth": "none",
+   "requires": {
+    "bins": [],
+    "env": [],
+    "os": []
+   },
+   "api_hosts": [
+    "learn.microsoft.com"
+   ],
+   "summary": "Official Microsoft, Azure and .NET documentation and code samples. No account needed.",
+   "suggested_profiles": [],
+   "tree_hash": "a49081dd4fa5f1fc0a4a1303b453f4b9af3ac99b1ecd448a605754b267796720"
+  },
+  {
+   "id": "aws-knowledge",
+   "kind": "mcp",
+   "repo": "https://github.com/NousResearch/hermes-agent",
+   "path": "optional-mcps/aws-knowledge",
+   "commit_sha": "ef35e8b9e1a8bc7f0efb50e4f2d68f1ec052f6a8",
+   "license": "MIT",
+   "tier": 2,
+   "windows": "ok",
+   "transport": "http",
+   "url": "https://knowledge-mcp.global.api.aws",
+   "auth": "none",
+   "requires": {
+    "bins": [],
+    "env": [],
+    "os": []
+   },
+   "api_hosts": [
+    "knowledge-mcp.global.api.aws"
+   ],
+   "summary": "Authoritative AWS documentation, API references and best practices. No account needed.",
+   "suggested_profiles": [],
+   "tree_hash": "54c7ed0109bfaac361df18bb2c38d0fb635c658ef48f20c0c2eec53ec0c40a30"
+  },
+  {
+   "id": "twilio-docs",
+   "kind": "mcp",
+   "repo": "https://github.com/NousResearch/hermes-agent",
+   "path": "optional-mcps/twilio-docs",
+   "commit_sha": "ef35e8b9e1a8bc7f0efb50e4f2d68f1ec052f6a8",
+   "license": "MIT",
+   "tier": 2,
+   "windows": "ok",
+   "transport": "http",
+   "url": "https://mcp.twilio.com/docs",
+   "auth": "none",
+   "requires": {
+    "bins": [],
+    "env": [],
+    "os": []
+   },
+   "api_hosts": [
+    "mcp.twilio.com"
+   ],
+   "summary": "Search the official Twilio documentation. No account needed.",
+   "suggested_profiles": [],
+   "tree_hash": "d8e2091c081bb4bbf10d8e46064c4ad6606f9d01d046e872658fe0b4f8fe76ce"
+  },
+  {
+   "id": "wolfram",
+   "kind": "mcp",
+   "repo": "https://github.com/NousResearch/hermes-agent",
+   "path": "optional-mcps/wolfram",
+   "commit_sha": "ef35e8b9e1a8bc7f0efb50e4f2d68f1ec052f6a8",
+   "license": "MIT",
+   "tier": 2,
+   "windows": "ok",
+   "transport": "http",
+   "url": "https://agenttools.wolfram.com/mcp",
+   "auth": "none",
+   "requires": {
+    "bins": [],
+    "env": [],
+    "os": []
+   },
+   "api_hosts": [
+    "agenttools.wolfram.com"
+   ],
+   "summary": "Wolfram computation and knowledge for exact math, units and facts. No account needed.",
+   "suggested_profiles": [],
+   "tree_hash": "c60befc2d0cbfc1944bf66a4c1352310958cc408532bb85b2009d3fb0070096b"
+  }
+ ]
+}
