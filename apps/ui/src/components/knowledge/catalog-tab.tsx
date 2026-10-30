@@ -2,11 +2,11 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Badge, Card, Field, QueryState, inputClass, useAction } from "@/components/kit";
+import { Badge, Card, Checkbox, Field, QueryState, inputClass, useAction } from "@/components/kit";
 import { CircleCheck, Sparkles } from "lucide-react";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { EmptyState } from "@/components/ui/empty-state";
-import { catalogApi, recommendedApi, type CatalogImport, type CatalogItem, type RecommendedItem, type UpdateCheck } from "@/lib/knowledge-api";
+import { autoApproveApi, catalogApi, recommendedApi, type CatalogImport, type CatalogItem, type RecommendedItem, type SyncResult, type UpdateCheck } from "@/lib/knowledge-api";
 import { RISK, catalogApprovalText } from "@/lib/catalog";
 import { confirmAction } from "@/lib/confirm";
 
@@ -28,6 +28,7 @@ function ItemCard({ item }: { item: CatalogItem }) {
         <Badge tone={risk.tone}>{risk.label}</Badge>
         {item.has_scripts ? <Badge>{item.runtimes.join(", ") || "scripts"}</Badge> : <Badge>Instructions only</Badge>}
         {item.license ? <Badge>{item.license}</Badge> : null}
+        {item.auto_approved ? <Badge tone="good">Auto-approved</Badge> : null}
       </div>
       <p className="mt-1 text-sm text-muted-foreground">{item.summary}</p>
       {item.url ? (
@@ -160,6 +161,8 @@ function RecommendedRow({ item, update }: { item: RecommendedItem; update?: Upda
         <Badge>{item.license}</Badge>
         <Badge tone={item.windows === "ok" ? "good" : item.windows === "unsupported" ? "bad" : "warn"}>{WINDOWS_LABEL[item.windows]}</Badge>
         <Badge tone={item.state === "approved" ? "good" : "neutral"}>{STATE_LABEL[item.state]}</Badge>
+        {item.source === "folder" ? <Badge>From your folder</Badge> : null}
+        {item.auto_approved ? <Badge tone="good">Auto-approved</Badge> : null}
       </div>
       {item.summary ? <p className="mt-1 text-sm text-muted-foreground">{item.summary}</p> : null}
       <p className="mt-1 break-all font-mono text-xs text-muted-foreground">
@@ -191,12 +194,136 @@ function RecommendedRow({ item, update }: { item: RecommendedItem; update?: Upda
   );
 }
 
+const SYNC_LABEL: Record<SyncResult["status"], string> = {
+  approved: "Approved automatically",
+  verified: "Verified, waiting for you",
+  queued: "Waiting for you",
+  failed: "Failed a check",
+  invalid: "Invalid manifest",
+  skipped: "Already handled",
+  deferred: "Next sync",
+  already_installed: "Already installed",
+};
+
+function AutoApproveCard() {
+  const queryClient = useQueryClient();
+  const status = useQuery({
+    queryKey: ["catalog", "auto-approve"],
+    queryFn: autoApproveApi.get,
+    refetchInterval: (query) => (query.state.data?.sync.status === "running" ? 2000 : false),
+  });
+  const { busy, run } = useAction();
+  const [folder, setFolder] = useState("");
+  const data = status.data;
+  const running = data?.sync.status === "running";
+  const refresh = async () => {
+    await queryClient.invalidateQueries({ queryKey: ["catalog"] });
+    await queryClient.invalidateQueries({ queryKey: ["skills"] });
+    await queryClient.invalidateQueries({ queryKey: ["mcp"] });
+  };
+
+  return (
+    <Card
+      title="Your manifest folder"
+      description="Add items without waiting for an app update: put manifest files (.json) in this folder and sync. Every item is checked by machine first (source, license, pinned and old-enough packages, no install scripts, no hidden instructions or secrets). Servers are registered but never started automatically."
+      actions={
+        <Button
+          size="sm"
+          variant="secondary"
+          disabled={busy || running}
+          onClick={async () => {
+            if (await run(() => autoApproveApi.sync(), "Sync started")) await queryClient.invalidateQueries({ queryKey: ["catalog", "auto-approve"] });
+          }}
+        >
+          {running ? "Syncing…" : "Sync now"}
+        </Button>
+      }
+    >
+      <QueryState query={status}>
+        {data ? (
+          <div className="space-y-3">
+            <Checkbox
+              label="Approve verified items automatically"
+              checked={data.enabled}
+              disabled={busy}
+              onChange={async (enabled) => {
+                if (enabled && !(await confirmAction("Items from your folder that pass every check will be installed without asking you. Tool calls still ask, servers are not started for you, and you can revoke everything with one click.", { title: "Approve verified items automatically?", confirmLabel: "Turn on" }))) return;
+                if (await run(() => autoApproveApi.save({ enabled }), enabled ? "Auto-approve on" : "Auto-approve off")) await queryClient.invalidateQueries({ queryKey: ["catalog", "auto-approve"] });
+              }}
+            />
+            <p className="text-xs text-muted-foreground">
+              Off by default. Folder: <span className="break-all font-mono">{data.folder}</span>
+              {data.folder_exists ? ` · ${data.items} valid ${data.items === 1 ? "item" : "items"}` : " · the folder does not exist yet"}
+            </p>
+            <form
+              className="flex flex-wrap items-end gap-2"
+              onSubmit={async (event) => {
+                event.preventDefault();
+                if (await run(() => autoApproveApi.save({ folder: folder.trim() || null }), folder.trim() ? "Folder saved" : "Folder reset")) {
+                  setFolder("");
+                  await queryClient.invalidateQueries({ queryKey: ["catalog"] });
+                }
+              }}
+            >
+              <Field label="Manifest folder" hint="Absolute path. Leave empty to use the default.">
+                <input className={inputClass} value={folder} onChange={(event) => setFolder(event.target.value)} spellCheck={false} />
+              </Field>
+              <Button type="submit" size="sm" variant="secondary" disabled={busy}>
+                Save folder
+              </Button>
+            </form>
+            {data.errors.length > 0 ? (
+              <ul className="space-y-0.5 text-xs text-warning-text">
+                {data.errors.map((error) => (
+                  <li key={`${error.file}-${error.id}-${error.message}`}>
+                    <span className="font-mono">{error.file}</span>
+                    {error.id ? ` · ${error.id}` : ""}: {error.message}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            {data.sync.status !== "idle" ? (
+              <div className="rounded-lg border border-border p-2 text-xs">
+                <p className="font-medium">{running ? `Syncing… ${data.sync.done} of ${data.sync.total}` : data.sync.status === "failed" ? "The last sync stopped" : "Last sync"}</p>
+                {data.sync.error ? <p className="mt-1 text-warning-text">{data.sync.error}</p> : null}
+                <ul className="mt-1 space-y-0.5 text-muted-foreground">
+                  {data.sync.results.map((result) => (
+                    <li key={`${result.id}-${result.status}`}>
+                      <span className="font-mono">{result.id}</span> · {SYNC_LABEL[result.status]}
+                      {result.status === "failed" || result.status === "invalid" || result.status === "queued" ? `: ${result.detail}` : ""}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+            <div>
+              <Button
+                size="sm"
+                variant="secondary"
+                disabled={busy || running}
+                onClick={async () => {
+                  if (!(await confirmAction("Everything that was approved automatically and not changed by you is removed. Items you approved yourself are not touched.", { title: "Revoke auto-approved items?", confirmLabel: "Revoke" }))) return;
+                  if (await run(() => autoApproveApi.revoke(), "Auto-approved items revoked")) await refresh();
+                }}
+              >
+                Revoke auto-approved
+              </Button>
+            </div>
+          </div>
+        ) : null}
+      </QueryState>
+    </Card>
+  );
+}
+
 function RecommendedView() {
   const recommended = useQuery({ queryKey: ["catalog", "recommended"], queryFn: recommendedApi.list });
   const { busy, run } = useAction();
   const [updates, setUpdates] = useState<Record<string, UpdateCheck>>({});
 
   return (
+    <>
+    <AutoApproveCard />
     <Card
       title="Recommended"
       description="A short list of skills, servers and plugins checked by the Works team and pinned to an exact version. Install only queues an item; you still review and approve it before anything runs."
@@ -225,6 +352,7 @@ function RecommendedView() {
         )}
       </QueryState>
     </Card>
+    </>
   );
 }
 

@@ -205,12 +205,32 @@ def state_of(entry: dict[str, Any]) -> str:
     return row["review_status"] if row else "available"
 
 
+def all_items() -> list[dict[str, Any]]:
+    """Item bawaan + item sah dari folder manifes pemilik (``catalog_feed``, 1.9.0)."""
+    import catalog_feed
+
+    return catalog_feed.entries()
+
+
 def listing(items: Optional[list[dict[str, Any]]] = None) -> list[dict[str, Any]]:
-    """Bentuk untuk UI: kolom publik + status pemasangan + apakah jenisnya sudah bisa dipasang."""
-    return [
-        {**{key: entry.get(key) for key in PUBLIC_KEYS}, "state": state_of(entry), "installable": entry["kind"] in INSTALLABLE_KINDS, "unmet": unmet_requirements(entry)}
-        for entry in (load() if items is None else items)
-    ]
+    """Bentuk untuk UI: kolom publik + status pemasangan + apakah jenisnya sudah bisa dipasang + sumber (``bundled``/``folder``) + apakah disetujui otomatis."""
+    import catalog_feed
+
+    from_folder = catalog_feed.folder_ids()
+    rows = []
+    for entry in all_items() if items is None else items:
+        row = catalog.by_hash(entry["kind"], entry["tree_hash"])
+        rows.append(
+            {
+                **{key: entry.get(key) for key in PUBLIC_KEYS},
+                "state": row["review_status"] if row else "available",
+                "installable": entry["kind"] in INSTALLABLE_KINDS,
+                "unmet": unmet_requirements(entry),
+                "source": "folder" if entry["id"] in from_folder else "bundled",
+                "auto_approved": bool(row and row.get("auto_approved") and row["review_status"] == "approved"),
+            }
+        )
+    return rows
 
 
 def unmet_requirements(entry: dict[str, Any]) -> list[dict[str, Any]]:
@@ -219,7 +239,7 @@ def unmet_requirements(entry: dict[str, Any]) -> list[dict[str, Any]]:
 
 
 def find(entry_id: str, items: Optional[list[dict[str, Any]]] = None) -> dict[str, Any]:
-    for entry in load() if items is None else items:
+    for entry in all_items() if items is None else items:
         if entry["id"] == entry_id:
             return entry
     raise CuratedError("curated_item_not_found", "There is no such curated catalog item.")
@@ -376,7 +396,7 @@ def check_updates(runner: Any = None, items: Optional[list[dict[str, Any]]] = No
     run = runner or skills_store._git_runner
     heads: dict[str, Optional[str]] = {}
     report: list[dict[str, Any]] = []
-    for entry in load() if items is None else items:
+    for entry in all_items() if items is None else items:
         repo = entry["repo"]
         if repo not in heads:
             heads[repo] = _remote_head(repo, run)
@@ -397,13 +417,16 @@ def reviewed_read_tools(server: dict[str, Any]) -> Optional[frozenset]:
 
     Untuk server katalog, anotasi ``readOnlyHint`` dari server tidak dipercaya: hanya tool dalam daftar ini yang boleh jalan tanpa kartu (dan hanya bila pemilik menandai server ``trust=read``).
     Server yang tidak cocok dengan manifes (buatan sendiri, atau perintahnya diubah) mengikuti aturan lama."""
+    import catalog_feed
+
     try:
         mtime = MANIFEST.stat().st_mtime
         if _manifest_cache["mtime"] != mtime:
             _manifest_cache.update({"mtime": mtime, "entries": [entry for entry in load() if entry["kind"] == "mcp"]})
+        folder_entries = [entry for entry in catalog_feed.load_folder()[0] if entry["kind"] == "mcp"]
     except (OSError, CuratedError):
         return None
-    for entry in _manifest_cache["entries"]:
+    for entry in [*_manifest_cache["entries"], *folder_entries]:
         if entry["id"] != server.get("id"):
             continue
         if server.get("transport") != entry.get("transport"):

@@ -81,7 +81,7 @@ def _skill_folders(base: Path) -> tuple[list[Path], bool]:
 def summary(item: dict[str, Any]) -> dict[str, Any]:
     """Bentuk ringkas item untuk daftar/UI (tanpa temuan baris per baris)."""
     keys = ("id", "kind", "name", "source", "url", "subdir", "commit_sha", "license", "tree_hash", "risk", "categories", "runtimes", "env_names", "api_hosts", "has_scripts", "summary", "review_status", "image", "created_at", "updated_at")
-    return {key: item.get(key) for key in keys}
+    return {**{key: item.get(key) for key in keys}, "auto_approved": bool(item.get("auto_approved"))}
 
 
 def queue_skill_folders(base: Path, scratch_path: Path, *, source: str, url: str, subdir: Optional[str], commit: str) -> tuple[list[dict[str, Any]], list[dict[str, str]], bool]:
@@ -162,8 +162,10 @@ def detail(item_id: str) -> Optional[dict[str, Any]]:
     return {**item, "content": content, "files": files, "installed_revision": existing["revision"] if existing else None}
 
 
-def _approve_mcp(item: dict[str, Any]) -> dict[str, Any]:
-    """Daftarkan lalu setujui server MCP dari definisi yang dinilai (jalur yang sama dengan ``POST /api/mcp/servers`` + ``/approve``: ``trust=ask``, versi dan perintah dipin)."""
+def _approve_mcp(item: dict[str, Any], *, actor: str = "user", connect: bool = True) -> dict[str, Any]:
+    """Daftarkan lalu setujui server MCP dari definisi yang dinilai (jalur yang sama dengan ``POST /api/mcp/servers`` + ``/approve``: ``trust=ask``, versi dan perintah dipin).
+
+    ``connect=False`` (persetujuan otomatis) hanya mendaftarkan: server tersambung ketika pemilik menyalakannya, supaya puluhan server tidak berjalan sekaligus."""
     import curated_catalog
     import mcp_manager
     from store import mcp as mcp_store
@@ -184,15 +186,15 @@ def _approve_mcp(item: dict[str, Any]) -> dict[str, Any]:
     except ValueError as exc:
         raise CatalogError(f"The MCP server could not be registered: {exc}") from None
     mcp_store.set_status(server_id, "approved")
-    audit.record(f"mcp:{server_id}", "admin", "approved", summary="setujui pemasangan server MCP dari katalog", detail={"risk": item["risk"], "hash": item["tree_hash"][:16]}, actor="user")
-    connected = mcp_manager.manager.connect(server_id)
+    audit.record(f"mcp:{server_id}", "admin", "approved", summary="setujui pemasangan server MCP dari katalog" + ("" if actor == "user" else " (otomatis oleh kebijakan)"), detail={"risk": item["risk"], "hash": item["tree_hash"][:16]}, actor=actor)
+    connected = mcp_manager.manager.connect(server_id) if connect else False
     catalog.set_review_status(item["id"], "approved")
     skills_store._rmtree(folder)
     return {**(catalog.get(item["id"]) or item), "connected": connected}
 
 
-def approve(item_id: str) -> dict[str, Any]:
-    """Pasang tepat salinan yang dinilai dan tandai ``approved``. Skill dan server MCP; hanya dari ``new``/``queued``.
+def approve(item_id: str, *, actor: str = "user", connect: bool = True) -> dict[str, Any]:
+    """Pasang tepat salinan yang dinilai dan tandai ``approved``. Skill dan server MCP; hanya dari ``new``/``queued``. ``actor``/``connect`` dipakai persetujuan otomatis (``auto_approve``): audit mencatat pelakunya.
     Plugin tidak disetujui di sini: satu-satunya kartunya ada di Plugins & skills (usulan plugin), dan baris ini mengikuti keputusannya."""
     item = catalog.get(item_id)
     if item is None:
@@ -202,7 +204,7 @@ def approve(item_id: str) -> dict[str, Any]:
     if item["review_status"] not in ("new", "queued"):
         raise CatalogError(f"This item is already {item['review_status']}.")
     if item["kind"] == "mcp":
-        return _approve_mcp(item)
+        return _approve_mcp(item, actor=actor, connect=connect)
     folder = cache_dir(item_id)
     if not folder.is_dir():
         raise CatalogError("The reviewed copy is gone. Import the repository again.")
@@ -212,10 +214,10 @@ def approve(item_id: str) -> dict[str, Any]:
     if not result["ok"]:
         raise CatalogError("The skill did not pass validation: " + "; ".join((result.get("report") or {}).get("errors", [])[:2]))
     if not result.get("unchanged"):
-        skills_store.approve(item["name"])
+        skills_store.approve(item["name"], actor=actor)
     catalog.set_review_status(item_id, "approved")
     skills_store._rmtree(folder)
-    audit.record(f"skill:{item['name']}", "admin", "approved", summary="setujui dari katalog", detail={"risk": item["risk"], "hash": item["tree_hash"][:16]}, actor="user")
+    audit.record(f"skill:{item['name']}", "admin", "approved", summary="setujui dari katalog" + ("" if actor == "user" else " (otomatis oleh kebijakan)"), detail={"risk": item["risk"], "hash": item["tree_hash"][:16]}, actor=actor)
     return catalog.get(item_id) or item
 
 

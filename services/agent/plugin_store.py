@@ -269,7 +269,7 @@ def _substitute(value: Optional[str], live: Path) -> Optional[str]:
     return value.replace(ROOT_VAR, str(live)) if isinstance(value, str) else value
 
 
-def approve(name: str) -> dict[str, Any]:
+def approve(name: str, *, actor: str = "user") -> dict[str, Any]:
     """Pasang usulan: salin paket, pasang skill (lewat ``skills_store``) dan daftarkan server MCP sebagai ``approved``.
 
     Pemanggil (router) menyambungkan ``servers_to_connect`` dan memutus ``servers_removed``.
@@ -303,7 +303,7 @@ def approve(name: str) -> dict[str, Any]:
                 if not result["ok"]:
                     raise PluginError(f"Skill {skill['name']} could not be installed: " + "; ".join((result.get("report") or {}).get("errors", [])[:2]))
                 if not result.get("unchanged"):
-                    skills_store.approve(skill["name"])
+                    skills_store.approve(skill["name"], actor=actor)
                 skills_done.append(skill["name"])
             for server_id in removed_servers:
                 mcp_store.delete(server_id)
@@ -339,7 +339,7 @@ def approve(name: str) -> dict[str, Any]:
         raise
     _rmtree(staged)
     catalog.set_status_by_hash("plugin", info["hash"], "approved")  # baris Catalog (bila berasal dari daftar terkurasi) mengikuti keputusan ini
-    audit.record(f"plugin:{name}", "admin", "approved", summary=f"setujui plugin {name} {info['version']}", detail={"hash": info["hash"][:16], "skills": skills_done, "servers": servers_done}, actor="user")
+    audit.record(f"plugin:{name}", "admin", "approved", summary=f"setujui plugin {name} {info['version']}", detail={"hash": info["hash"][:16], "skills": skills_done, "servers": servers_done}, actor=actor)
     return {"plugin": get(name), "servers_to_connect": servers_done, "servers_removed": removed_servers}
 
 

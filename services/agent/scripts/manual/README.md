@@ -5,6 +5,7 @@ Skrip di direktori ini memanggil layanan **NYATA** (Gemini/Groq, Anthropic lewat
 Jalankan dari `services/agent/` dengan Python proyek (`.venv`); shim di awal tiap skrip menambahkan direktori modul aplikasi ke `sys.path`:
 
 ```text
+.venv/Scripts/python.exe scripts/manual/verify_manifest.py berkas.json  # internet (npm/PyPI): gerbang pra-unduh atas berkas manifes katalog (1.9.0), tanpa DB
 .venv/Scripts/python.exe scripts/manual/live_docker.py          # butuh daemon Docker: pengerasan DockerExecutor (B7)
 .venv/Scripts/python.exe scripts/manual/live_providers.py       # GROQ_API_KEY / GEMINI_API_KEY: chat, stream, tool call, fallback
 .venv/Scripts/python.exe scripts/manual/live_judge.py           # Docker (+ CLAUDE_CODE_OAUTH_TOKEN untuk uji penuh): penilai Claude

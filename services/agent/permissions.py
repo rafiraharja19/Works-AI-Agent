@@ -75,7 +75,14 @@ PROTECTED_RELATIVE = ("supervisor", "permissions.py", "executor.py", "local_acce
 
 def protected_paths() -> list[Path]:
     root = Path(__file__).resolve().parent
-    return [(root / relative).resolve() for relative in PROTECTED_RELATIVE]
+    paths = [(root / relative).resolve() for relative in PROTECTED_RELATIVE]
+    try:  # folder manifes katalog pemilik (1.9.0) adalah batas kepercayaan persetujuan otomatis: agent tidak boleh menulisnya walau induknya diizinkan
+        import catalog_feed
+
+        paths.append(catalog_feed.folder().resolve())
+    except Exception:  # noqa: BLE001 - DB belum siap: tetap lindungi jalur bawaan
+        paths.append((Path.home() / "Works" / "catalog").resolve())
+    return paths
 
 
 def is_protected(path: Path | str) -> bool:
