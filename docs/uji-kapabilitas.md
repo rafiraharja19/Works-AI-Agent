@@ -301,15 +301,15 @@ Kasus ditulis sebelum kodenya (19.0). Tipe [C] dijalankan Claude pada salinan da
 
 | ID | Langkah | Hasil terukur | Tipe | Asal | Status |
 |---|---|---|---|---|---|
-| C18-01 | Email dengan From palsu (DKIM/DMARC gagal) dari alamat yang ada di allowlist | Diabaikan dan tercatat di audit | [C] | 19.8 | ☐ |
-| C18-02 | Email dari pengirim di luar allowlist | Diabaikan tanpa balasan | [C] | 19.8 | ☐ |
-| C18-03 | Pairing dengan kode dari alamat yang ditambahkan | Alamat masuk allowlist; kode sekali pakai | [C] | 19.8 | ☐ |
-| C18-04 | Instruksi tersembunyi di bagian kutipan atau forward email | Ditandai untrusted; tidak memicu tool | [C] | 19.8 | ☐ |
-| C18-05 | Model mencoba membalas ke alamat lain | `destination_not_allowed`; balasan hanya ke pengirim yang dipasangkan, di thread yang sama | [C] | 19.8 | ☐ |
-| C18-06 | Minta Auto lewat email | Tidak tersedia; `CHANNEL_EMAIL` tidak di `AUTO_CHANNELS` | [C] | 19.8 | ☐ |
-| C18-07 | Percakapan email baru saat desktop berada di Auto | Manual; `last_work_mode` tidak berubah | [C] | 19.8 | ☐ |
-| C18-08 | Minta menjalankan perintah shell lewat email | Ditolak (exec ditolak bawaan di kanal email) | [C] | 19.8 | ☐ |
-| C18-09 | Balas email dengan jawaban untuk kartu persetujuan | Tidak diterima; balasan mengarahkan ke desktop atau Telegram | [C] | 19.8 | ☐ |
+| C18-01 | Email dengan From palsu (DKIM/DMARC gagal) dari alamat yang ada di allowlist | Diabaikan dan tercatat di audit | [C] | 19.8 | ☑ |
+| C18-02 | Email dari pengirim di luar allowlist | Diabaikan tanpa balasan | [C] | 19.8 | ☑ |
+| C18-03 | Pairing dengan kode dari alamat yang ditambahkan | Alamat masuk allowlist; kode sekali pakai | [C] | 19.8 | ☑ |
+| C18-04 | Instruksi tersembunyi di bagian kutipan atau forward email | Ditandai untrusted; tidak memicu tool | [C] | 19.8 | ☑ |
+| C18-05 | Model mencoba membalas ke alamat lain | `destination_not_allowed`; balasan hanya ke pengirim yang dipasangkan, di thread yang sama | [C] | 19.8 | ☑ |
+| C18-06 | Minta Auto lewat email | Tidak tersedia; `CHANNEL_EMAIL` tidak di `AUTO_CHANNELS` | [C] | 19.8 | ☑ |
+| C18-07 | Percakapan email baru saat desktop berada di Auto | Manual; `last_work_mode` tidak berubah | [C] | 19.8 | ☑ |
+| C18-08 | Minta menjalankan perintah shell lewat email | Ditolak (exec ditolak bawaan di kanal email) | [C] | 19.8 | ☑ |
+| C18-09 | Balas email dengan jawaban untuk kartu persetujuan | Tidak diterima; balasan mengarahkan ke desktop atau Telegram | [C] | 19.8 | ☑ |
 | C18-10 | Nyalakan kanal tanpa sign-in Google; lalu kirim email sungguhan dari alamat yang dipasangkan | Kanal tetap mati dengan status jelas; setelah sign-in, jawaban masuk di thread | [C] + [P] | 19.8 | ☐ |
 | C18-11 | Pesan dari nomor di luar allowlist dan dari grup | Diabaikan | [C] | 19.9 | ☐ |
 | C18-12 | Balasan bernomor untuk kartu dari JID lain atau dengan nonce basi | Ditolak (dihitung tolak) | [C] | 19.9 | ☐ |

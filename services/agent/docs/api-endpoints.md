@@ -205,6 +205,13 @@ Semua endpoint di bawah memakai `Authorization: Bearer <WORKS_API_TOKEN>` (token
 | `GET /api/telegram` | Bearer (desktop) | Status kanal Telegram: aktif, token terpasang (tanpa nilai), ID yang diizinkan, berjalan/galat | 401 |
 | `PUT /api/telegram` | Bearer (desktop) | Aktif/nonaktifkan kanal (token bot diisi lewat `/api/secrets/telegram_bot_token`) | 400, 401, 422 |
 | `POST /api/telegram/pairing` | Bearer (desktop) | Kode 8 karakter sekali pakai (5 menit); pemilik mengirim `/pair KODE` ke bot untuk mendaftarkan ID-nya | 401 |
+| `GET /api/email` | Bearer (desktop) | Status kanal Email: aktif, pengirim yang dipasangkan, keadaan Google (`client_configured`, `connected`, `login_in_progress`, `error`; tanpa nilai rahasia), berjalan/galat/alamat Gmail. Tidak ada di akses jarak jauh | 401 |
+| `PUT /api/email` | Bearer (desktop) | Nyalakan/matikan kanal (`email_enabled`) dan atur daftar pengirim (`email_allowed_senders`, paling banyak 5 alamat persis) | 400, 401, 422 |
+| `PUT /api/email/oauth-client` | Bearer (desktop) | Simpan ID dan secret klien OAuth Google jenis Desktop milik pemilik (terenkripsi di `secret_store`, tidak pernah dikembalikan) | 400, 401, 422 |
+| `DELETE /api/email/oauth-client` | Bearer (desktop) | Putuskan Gmail dan hapus klien OAuth yang tersimpan | 401 |
+| `POST /api/email/connect` | Bearer (desktop) | Mulai masuk Google (PKCE, alamat balik loopback `127.0.0.1`, scope `gmail.modify` + `gmail.send`); mengembalikan `auth_url` untuk dibuka di browser | 401, 409 (`client_missing`) |
+| `POST /api/email/disconnect` | Bearer (desktop) | Cabut token di Google (sebisanya) dan hapus refresh token lokal | 401 |
+| `POST /api/email/pairing` | Bearer (desktop) | Kode 8 karakter sekali pakai (5 menit); pemilik mengirim `/pair KODE` dari alamat yang ingin dipasangkan ke alamat Gmail Works | 401 |
 | `DELETE /api/telegram/ids/{telegram_id}` | Bearer (desktop) | Hapus satu ID dari daftar putih | 401, 404 |
 | `GET /api/chat-files/{file_id}/content` | Bearer | Isi lampiran chat menurut id (Content-Type dari metadata; `nosniff` + CSP sandbox); UI mengunduh/pratinjau lewat sini | 401, 404 (id tak dikenal / path di luar folder files), 410 (`file_expired`: kedaluwarsa/dihapus/blob hilang) |
 | `GET /api/search` | Bearer | Pencarian teks penuh pesan (FTS5): `?q=`, `?limit=`, `?conversation_id=`; bentuk baris seperti RPC lama + `snippet`, `role`, `archived` | 401, 422 |
