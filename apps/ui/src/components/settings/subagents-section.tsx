@@ -129,10 +129,10 @@ function SkillPicker({ selected, skills, onChange }: { selected: string[]; skill
   );
 }
 
-function ProfileForm({ initial, tools, skills, models, onDone }: { initial?: SubagentProfile; tools: SubagentTool[]; skills: Skill[]; models: string[]; onDone: () => void }) {
+function ProfileForm({ initial, tools, skills, models, onDone, suggestion }: { initial?: SubagentProfile; tools: SubagentTool[]; skills: Skill[]; models: string[]; onDone: () => void; suggestion?: { proposalId: string } }) {
   const queryClient = useQueryClient();
   const { busy, run } = useAction();
-  const editing = Boolean(initial);
+  const editing = Boolean(initial) && !suggestion; // "Edit then create": diisi dari usulan tetapi tetap membuat profil baru (selalu mati)
   const [form, setForm] = useState(
     initial
       ? { id: initial.id, name: initial.name, description: initial.description, instruction: initial.instruction, model: initial.model ?? "", tools: initial.tools, skills: initial.skills, max_seconds: String(initial.max_seconds), max_steps: String(initial.max_steps), max_result_chars: String(initial.max_result_chars) }
@@ -174,9 +174,12 @@ function ProfileForm({ initial, tools, skills, models, onDone }: { initial?: Sub
           max_steps: numbers[1],
           max_result_chars: numbers[2],
         };
-        const ok = await run(() => (editing ? subagentsApi.update(form.id, input) : subagentsApi.create(form.id.trim(), input)), editing ? "Profile saved" : "Profile created");
+        const action = suggestion
+          ? () => subagentsApi.createFromProposal(suggestion.proposalId, { id: form.id.trim(), ...input, model: input.model ?? undefined })
+          : () => (editing ? subagentsApi.update(form.id, input) : subagentsApi.create(form.id.trim(), input));
+        const ok = await run(action, suggestion ? "Profile created and turned off" : editing ? "Profile saved" : "Profile created");
         if (ok) {
-          await queryClient.invalidateQueries({ queryKey: ["subagent-profiles"] });
+          await Promise.all([queryClient.invalidateQueries({ queryKey: ["subagent-profiles"] }), queryClient.invalidateQueries({ queryKey: ["subagent-proposals"] }), queryClient.invalidateQueries({ queryKey: ["inbox"] })]);
           onDone();
         }
       }}
@@ -248,10 +251,104 @@ function ProfileForm({ initial, tools, skills, models, onDone }: { initial?: Sub
           Cancel
         </Button>
         <Button type="submit" variant="secondary" disabled={busy || invalid}>
-          {editing ? "Save profile" : "Create profile"}
+          {editing ? "Save profile" : suggestion ? "Create turned-off profile" : "Create profile"}
         </Button>
       </div>
     </form>
+  );
+}
+
+/** Usulan profil dari asisten (20.3 tahap C). Isi usulan adalah teks buatan model: tampil sebagai teks polos. Create/Edit hanya dari klik pemilik; profil selalu mulai mati. */
+function SuggestionsCard() {
+  const queryClient = useQueryClient();
+  const { busy, run } = useAction();
+  const query = useQuery({ queryKey: ["subagent-proposals"], queryFn: subagentsApi.proposals });
+  const toolsQuery = useQuery({ queryKey: ["subagent-tools"], queryFn: subagentsApi.tools });
+  const skillsQuery = useQuery({ queryKey: ["skills"], queryFn: skillsApi.list });
+  const modelsQuery = useQuery({ queryKey: ["models"], queryFn: providersApi.models });
+  const [editing, setEditing] = useState<string | null>(null);
+  const refresh = () => Promise.all([queryClient.invalidateQueries({ queryKey: ["subagent-proposals"] }), queryClient.invalidateQueries({ queryKey: ["subagent-profiles"] }), queryClient.invalidateQueries({ queryKey: ["inbox"] })]);
+  const proposals = query.data?.proposals ?? [];
+
+  return (
+    <Card
+      title="Suggested profiles"
+      description={`The assistant can suggest a profile when it notices a repeated task (at most ${query.data?.max_open ?? 3} at a time). Nothing is created until you decide, and a profile you create starts turned off.`}
+      actions={
+        <Button
+          size="sm"
+          variant="secondary"
+          disabled={busy}
+          onClick={async () => {
+            if ((await confirmAction("Profiles you dismissed can be suggested again.", { title: "Forget dismissed suggestions?", confirmLabel: "Forget" })) && (await run(() => subagentsApi.resetDismissed(), "Dismissed suggestions forgotten"))) await refresh();
+          }}
+        >
+          Forget dismissed
+        </Button>
+      }
+    >
+      {proposals.length === 0 ? <EmptyState icon={Bot}>No suggestions right now.</EmptyState> : null}
+      <ul className="divide-y divide-border">
+        {proposals.map((proposal) => (
+          <li key={proposal.id} className="py-3 first:pt-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-medium">{proposal.fields.name}</span>
+              <span className="font-mono text-xs text-muted-foreground">{proposal.profile_id}</span>
+              {proposal.similar_to ? <Badge tone="warn">Similar to {proposal.similar_to}</Badge> : null}
+            </div>
+            <p className="mt-1 text-sm">{proposal.reason}</p>
+            {proposal.fields.description ? <p className="mt-1 text-sm text-muted-foreground">{proposal.fields.description}</p> : null}
+            <p className="mt-1 break-words font-mono text-xs text-muted-foreground">{(proposal.fields.tools ?? []).join(", ") || "no tools"}</p>
+            {proposal.fields.skills?.length ? <p className="mt-1 break-words text-xs text-muted-foreground">Skills: {proposal.fields.skills.join(", ")}</p> : null}
+            {proposal.warnings?.map((warning) => (
+              <p key={warning.code} role="alert" className="mt-1 text-sm text-warning-text">
+                ⚠ {warning.message}
+              </p>
+            ))}
+            {proposal.availability_warnings?.map((warning) => (
+              <p key={`${warning.code}-${warning.message}`} role="alert" className="mt-1 text-sm text-warning-text">
+                ⚠ {warning.message}
+              </p>
+            ))}
+            <div className="mt-2 flex flex-wrap gap-2">
+              <Button size="sm" variant="secondary" disabled={busy} onClick={async () => { if (await run(() => subagentsApi.createFromProposal(proposal.id, {}), "Profile created and turned off")) await refresh(); }}>
+                Create
+              </Button>
+              <Button size="sm" variant="secondary" disabled={busy} onClick={() => setEditing(editing === proposal.id ? null : proposal.id)}>
+                Edit then create
+              </Button>
+              <Button size="sm" variant="secondary" disabled={busy} onClick={async () => { if (await run(() => subagentsApi.dismissProposal(proposal.id), "Suggestion dismissed")) await refresh(); }}>
+                Dismiss
+              </Button>
+            </div>
+            {editing === proposal.id && toolsQuery.data ? (
+              <ProfileForm
+                key={proposal.id}
+                suggestion={{ proposalId: proposal.id }}
+                initial={{
+                  id: proposal.profile_id,
+                  name: proposal.fields.name,
+                  description: proposal.fields.description ?? "",
+                  instruction: proposal.fields.instruction,
+                  model: null,
+                  tools: proposal.fields.tools ?? [],
+                  skills: proposal.fields.skills ?? [],
+                  max_seconds: proposal.fields.max_seconds ?? 120,
+                  max_steps: proposal.fields.max_steps ?? 6,
+                  max_result_chars: proposal.fields.max_result_chars ?? 2000,
+                  builtin: false,
+                  enabled: false,
+                }}
+                tools={toolsQuery.data}
+                skills={skillsQuery.data ?? []}
+                models={modelsQuery.data?.map((model) => model.model_id) ?? []}
+                onDone={() => setEditing(null)}
+              />
+            ) : null}
+          </li>
+        ))}
+      </ul>
+    </Card>
   );
 }
 
@@ -463,6 +560,7 @@ export function SubagentsSection() {
   return (
     <div className="flex flex-col gap-4">
       <QueryState query={settings}>{settings.data && profiles.data ? <SettingsCard key={JSON.stringify(settings.data)} settings={settings.data} profiles={profiles.data} /> : null}</QueryState>
+      <SuggestionsCard />
       <QueryState query={profiles}>{profiles.data ? <ProfilesCard profiles={profiles.data} defaultProfile={settings.data?.default_profile} /> : null}</QueryState>
       <ProactiveCard />
       <WebhooksCard />

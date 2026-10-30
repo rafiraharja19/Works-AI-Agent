@@ -1,6 +1,6 @@
 {
  "version": 1,
- "status": "DRAF 2026-10-31 (sudah disesuaikan dengan ekspor kemampuan 2026-10-30): tool Google hanya 14 tool baca yang ditinjau dan benar-benar ada di server terpasang; server dokumentasi (deepwiki, microsoft-learn, aws-knowledge) memakai read_tools baru. Nama tool ref_* (ref-time/ref-context7/ref-memory) ditulis untuk saat server itu sudah disambungkan. Berkas yang dapat diimpor hari ini: profil-subagen-final.json (hanya tool/skill yang ada). `enabled` = keadaan awal yang diusulkan.",
+ "status": "DRAF 2026-10-31 (sudah disesuaikan dengan ekspor kemampuan 2026-10-30): tool Google hanya 14 tool baca yang ditinjau dan benar-benar ada di server terpasang; server dokumentasi (deepwiki, microsoft-learn, aws-knowledge) memakai read_tools baru. Nama tool ref_* (ref-time/ref-context7/ref-memory) ditulis untuk saat server itu sudah disambungkan. Berkas yang dapat diimpor hari ini: profil-subagen-final.json (hanya tool/skill yang ada). `enabled` = true untuk semua profil: pemilik memutuskan yang hidup lewat sakelar per profil.",
  "settings": {
   "enabled": true,
   "max_parallel": 3,
@@ -30,29 +30,7 @@
    "aws-knowledge": "idem",
    "wolfram": "idem",
    "excel-files": "describe_workbook, describe_sheet, read_range, find_cells bila EXCEL_FILES_PATH sudah diisi; sampai itu semua tool excel tetap usulan"
-  },
-  "profiles_off_until_owner_turns_on": [
-   "analis-data",
-   "analis-log",
-   "asisten-google",
-   "asisten-jadwal",
-   "asisten-produktivitas",
-   "kurator-memori",
-   "pembanding-dokumen",
-   "pembanding-produk",
-   "pemeriksa-dependensi",
-   "pencari-berkas",
-   "peneliti-pustaka",
-   "pengekstrak-tabel",
-   "peninjau-diff",
-   "penjelas-kode",
-   "penulis-adr",
-   "penulis-email",
-   "penyiap-rapat",
-   "perancang-tes",
-   "review-mingguan",
-   "triase-inbox"
-  ]
+  }
  },
  "profiles": [
   {
@@ -179,7 +157,7 @@
    "max_seconds": 240,
    "max_steps": 8,
    "max_result_chars": 4000,
-   "enabled": false
+   "enabled": true
   },
   {
    "id": "asisten-google",
@@ -204,7 +182,7 @@
    "max_seconds": 180,
    "max_steps": 8,
    "max_result_chars": 4000,
-   "enabled": false
+   "enabled": true
   },
   {
    "id": "asisten-produktivitas",
@@ -230,7 +208,7 @@
    "max_seconds": 180,
    "max_steps": 6,
    "max_result_chars": 3000,
-   "enabled": false
+   "enabled": true
   },
   {
    "id": "peringkas",
@@ -283,7 +261,7 @@
    "max_seconds": 240,
    "max_steps": 8,
    "max_result_chars": 4000,
-   "enabled": false
+   "enabled": true
   },
   {
    "id": "analis-log",
@@ -303,7 +281,7 @@
    "max_seconds": 240,
    "max_steps": 8,
    "max_result_chars": 3500,
-   "enabled": false
+   "enabled": true
   },
   {
    "id": "editor-bahasa",
@@ -336,7 +314,7 @@
    "max_seconds": 180,
    "max_steps": 8,
    "max_result_chars": 3000,
-   "enabled": false
+   "enabled": true
   },
   {
    "id": "asisten-jadwal",
@@ -357,7 +335,7 @@
    "max_seconds": 180,
    "max_steps": 8,
    "max_result_chars": 3000,
-   "enabled": false
+   "enabled": true
   },
   {
    "id": "kurator-memori",
@@ -376,7 +354,7 @@
    "max_seconds": 180,
    "max_steps": 8,
    "max_result_chars": 3500,
-   "enabled": false
+   "enabled": true
   },
   {
    "id": "peninjau-diff",
@@ -395,7 +373,7 @@
    "max_seconds": 240,
    "max_steps": 8,
    "max_result_chars": 4000,
-   "enabled": false
+   "enabled": true
   },
   {
    "id": "pemindai-rahasia",
@@ -433,7 +411,7 @@
    "max_seconds": 180,
    "max_steps": 6,
    "max_result_chars": 4000,
-   "enabled": false
+   "enabled": true
   },
   {
    "id": "pemeriksa-dependensi",
@@ -451,7 +429,7 @@
    "max_seconds": 180,
    "max_steps": 6,
    "max_result_chars": 3500,
-   "enabled": false
+   "enabled": true
   },
   {
    "id": "penjelas-kode",
@@ -471,7 +449,7 @@
    "max_seconds": 240,
    "max_steps": 10,
    "max_result_chars": 4000,
-   "enabled": false
+   "enabled": true
   },
   {
    "id": "perangkum-rapat",
@@ -506,7 +484,7 @@
    "max_seconds": 180,
    "max_steps": 6,
    "max_result_chars": 4000,
-   "enabled": false
+   "enabled": true
   },
   {
    "id": "pengekstrak-tabel",
@@ -526,7 +504,7 @@
    "max_seconds": 240,
    "max_steps": 8,
    "max_result_chars": 4000,
-   "enabled": false
+   "enabled": true
   },
   {
    "id": "penulis-email",
@@ -541,7 +519,7 @@
    "max_seconds": 90,
    "max_steps": 3,
    "max_result_chars": 2500,
-   "enabled": false
+   "enabled": true
   },
   {
    "id": "peneliti-pustaka",
@@ -559,7 +537,7 @@
    "max_seconds": 240,
    "max_steps": 10,
    "max_result_chars": 4000,
-   "enabled": false
+   "enabled": true
   },
   {
    "id": "peneliti-api",
@@ -602,7 +580,7 @@
    "max_seconds": 240,
    "max_steps": 10,
    "max_result_chars": 3500,
-   "enabled": false
+   "enabled": true
   },
   {
    "id": "penyiap-rapat",
@@ -624,7 +602,7 @@
    "max_seconds": 240,
    "max_steps": 10,
    "max_result_chars": 4000,
-   "enabled": false
+   "enabled": true
   },
   {
    "id": "triase-inbox",
@@ -641,7 +619,7 @@
    "max_seconds": 180,
    "max_steps": 8,
    "max_result_chars": 3500,
-   "enabled": false
+   "enabled": true
   },
   {
    "id": "review-mingguan",
@@ -659,7 +637,7 @@
    "max_seconds": 180,
    "max_steps": 6,
    "max_result_chars": 3000,
-   "enabled": false
+   "enabled": true
   }
  ]
 }

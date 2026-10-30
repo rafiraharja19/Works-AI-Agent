@@ -4,7 +4,7 @@ import { apiJson } from "@/lib/api";
 export type InboxLink = { route: "knowledge" | "settings" | "chat" | "tasks"; tab?: string; section?: string; conversation?: string };
 export type InboxItem = {
   id: string;
-  kind: "skill" | "tool" | "mcp" | "plugin" | "question" | "request" | "background";
+  kind: "skill" | "tool" | "mcp" | "plugin" | "profile" | "question" | "request" | "background";
   title: string;
   detail: string;
   created_at: string;
@@ -29,6 +29,7 @@ export const KIND_LABEL: Record<InboxItem["kind"], string> = {
   tool: "Tool",
   mcp: "MCP server",
   plugin: "Plugin",
+  profile: "Suggested profile",
   question: "Question",
   request: "Agent request",
   background: "Background task",

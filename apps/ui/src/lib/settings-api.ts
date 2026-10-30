@@ -240,6 +240,19 @@ export type SubagentTool = {
   available_to_parent: boolean;
 };
 
+export type SubagentProposal = {
+  id: string;
+  profile_id: string;
+  fields: { name: string; description?: string; instruction: string; tools?: string[]; skills?: string[]; max_seconds?: number; max_steps?: number; max_result_chars?: number };
+  /** Alasan dari model utama (teks buatan model: tampilkan sebagai teks polos). */
+  reason: string;
+  similar_to: string | null;
+  status: "pending" | "created" | "dismissed";
+  created_at: string;
+  warnings?: ToolWarning[];
+  availability_warnings?: { code: string; message: string }[];
+};
+
 export type ProfileInput = Pick<SubagentProfile, "name" | "description" | "instruction" | "model" | "tools" | "skills" | "max_seconds" | "max_steps" | "max_result_chars"> & { enabled?: boolean };
 
 export const subagentsApi = {
@@ -253,6 +266,11 @@ export const subagentsApi = {
   remove: (id: string) => apiJson(`/api/subagents/profiles/${enc(id)}`, { method: "DELETE" }),
   duplicate: (id: string, newId: string) => apiJson(`/api/subagents/profiles/${enc(id)}/duplicate`, { method: "POST", json: { new_id: newId } }),
   resetDefaults: () => apiJson("/api/subagents/profiles-reset-defaults", { method: "POST" }),
+  proposals: () => apiJson<{ proposals: SubagentProposal[]; max_open: number }>("/api/subagents/proposals"),
+  /** Pemilik membuat profil dari usulan; field yang dikirim menggantikan isi usulan. Profil selalu mulai mati. */
+  createFromProposal: (id: string, input: Partial<ProfileInput> & { id?: string }) => apiJson(`/api/subagents/proposals/${enc(id)}/create`, { method: "POST", json: input }),
+  dismissProposal: (id: string) => apiJson(`/api/subagents/proposals/${enc(id)}/dismiss`, { method: "POST" }),
+  resetDismissed: () => apiJson<{ cleared: number }>("/api/subagents/proposals-reset-dismissed", { method: "POST" }),
 };
 
 // --- anggaran token dan backup -------------------------------------------------------------------------------------------

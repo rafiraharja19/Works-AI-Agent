@@ -15,7 +15,7 @@ import background
 import executor
 import plugin_store
 import skills_store
-from store import audit, db, mcp as mcp_store, skill_requests
+from store import audit, db, mcp as mcp_store, skill_requests, subagent_proposals
 
 router = APIRouter()
 
@@ -93,6 +93,8 @@ def collect() -> dict[str, Any]:
     for proposal in skills_store.list_proposals()[:MAX_PER_KIND]:
         items.append(_item("skill", proposal["name"], f"Skill: {proposal['name']}", str(proposal.get("description") or ""), created_at=proposal.get("created_at") or "", route="knowledge", tab="skills"))
     items += _tool_waiting()
+    for proposal in subagent_proposals.list_proposals("pending")[:MAX_PER_KIND]:  # 20.3 tahap C: usulan profil subagen dari model utama
+        items.append(_item("profile", proposal["id"], f"Suggested subagent profile: {proposal['fields'].get('name') or proposal['profile_id']}", str(proposal.get("reason") or ""), created_at=proposal.get("created_at") or "", route="settings", section="subagents"))
     for server in mcp_store.list_servers("pending")[:MAX_PER_KIND]:
         items.append(_item("mcp", server["id"], f"MCP server: {server['id']}", str(server.get("command") or server.get("url") or ""), created_at=server.get("created_at") or "", route="settings", section="access"))
     for server in mcp_store.list_servers("approved"):
