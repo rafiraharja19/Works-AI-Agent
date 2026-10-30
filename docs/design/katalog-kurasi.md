@@ -72,3 +72,14 @@ Bahan bacaan, tanpa isi untuk dipasang: `e2b-dev/awesome-ai-agents`, `Picrew/awe
 
 ## Isi awal manifes (19.5)
 Batch pertama hanya memuat item yang sudah dibaca satu per satu dan dipasang uji: `openclaw-weather` dan `openclaw-skill-creator` (OpenClaw, MIT, SHA `745279f`). Sisa daftar tier di [PLAN.md](../PLAN.md) §7.5 ditambah bertahap dengan `scripts/manual/curate_item.py` setelah `SKILL.md`, prasyarat, dan lisensinya ditinjau; lisensi repo dipakai bila frontmatter kosong. Checkout kurasi memakai `core.autocrlf=false` supaya `tree_hash` sama di semua mesin.
+
+## Fase injeksi (permintaan pemilik 2026-10-30, sebelum 14b)
+Mengisi manifes secara bertahap (±10 item per batch, satu PR per batch, jeda untuk dicoba pemilik di Catalog). Setiap item: `SKILL.md` dan berkasnya dibaca, lisensi diperiksa (frontmatter atau lisensi repo), prasyarat dan host dicatat, lalu dipin ke commit dan `tree_hash` lewat `scripts/manual/curate_item.py` dan diuji pasang (hanya antre) pada data sementara.
+
+| Batch | Isi | Status |
+|---|---|---|
+| 1 | Skill Hermes (MIT, commit `088f657`): `hermes-document-to-action-items`, `hermes-meeting-action-items`, `hermes-weekly-review-planning`, `hermes-systematic-debugging`, `hermes-test-driven-development`, `hermes-requesting-code-review`, `hermes-simplify-code`, `hermes-architecture-diagram`, `hermes-arxiv` (satu-satunya dengan skrip: risiko sedang, host `export.arxiv.org`), `hermes-humanizer` | Selesai |
+| 2 | MCP referensi (Fetch, Git, Time, Memory, Sequential Thinking, Filesystem, GitHub, Context7) dengan versi dipin dan `read_tools` yang ditinjau | Berikutnya |
+| 3 | Skill OpenClaw Tier 1 yang jalan di Windows, plugin, dan skill Tier 2 | Menyusul |
+
+Sengaja belum masuk: `codebase-inspection` (butuh `pygount`), `obsidian` (butuh vault), `grounded-citations` dan `blocked-page-recovery` (skrip yang bergantung pada folder data Hermes; perlu peninjauan terpisah).
