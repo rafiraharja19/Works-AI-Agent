@@ -387,11 +387,17 @@ class McpManager:
             if connection.client is None:
                 continue
             trusted = connection.server.get("trust") == "read"
+            import curated_catalog  # impor malas: modul katalog memuat banyak modul lain
+
+            reviewed = curated_catalog.reviewed_read_tools(connection.server)  # server dari katalog: daftar baca yang ditinjau, bukan anotasi server (20.2)
             for tool in connection.tools:
                 declared = _declared_name(server_id, tool.name, taken)
                 registry[declared] = (server_id, tool.name)
                 annotations = getattr(tool, "annotations", None)
-                read_only[declared] = bool(trusted and getattr(annotations, "read_only_hint", False))
+                if reviewed is not None:
+                    read_only[declared] = bool(trusted and tool.name in reviewed)
+                else:
+                    read_only[declared] = bool(trusted and getattr(annotations, "read_only_hint", False))
         self._registry, self._read_only = registry, read_only
 
     def lazy_threshold(self) -> int:

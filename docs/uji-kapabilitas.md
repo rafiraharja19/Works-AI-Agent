@@ -328,11 +328,11 @@ Kasus ditulis sebelum kodenya. C19-08..19 dicadangkan untuk temuan yang muncul d
 
 | ID | Langkah | Hasil terukur | Tipe | Asal | Status |
 |---|---|---|---|---|---|
-| C19-01 | Jalankan `audit_ekosistem.py` pada salinan data | Satu baris per skill, tool bawaan, tool MCP, dan plugin terpasang; tidak ada baris kosong | [C] | 20.1 | ☐ |
+| C19-01 | Jalankan `audit_ekosistem.py` pada salinan data | Satu baris per skill, tool bawaan, tool MCP, dan plugin terpasang; tidak ada baris kosong | [C] | 20.1 | ☑ |
 | C19-02 | Periksa kolom penilaian di laporan | Berfungsi, izin dan kartu, kualitas deskripsi, tumpang tindih, biaya token, prasyarat Windows dan secret, `static_scan` dan lisensi, dan pemakaian terisi untuk setiap baris | [C] | 20.1 | ☐ |
 | C19-03 | Periksa keputusan per item | Setiap item berstatus pertahankan, perbaiki, atau buang | [C] | 20.1 | ☐ |
-| C19-04 | Bandingkan hash `works.db`, folder skill, dan konfigurasi sebelum dan sesudah skrip | Sama; skrip hanya membaca | [C] | 20.1 | ☐ |
-| C19-05 | Jalankan skrip dua kali pada data yang sama | Matriks identik | [C] | 20.1 | ☐ |
+| C19-04 | Bandingkan hash `works.db`, folder skill, dan konfigurasi sebelum dan sesudah skrip | Sama; skrip hanya membaca | [C] | 20.1 | ☑ |
+| C19-05 | Jalankan skrip dua kali pada data yang sama | Matriks identik | [C] | 20.1 | ☑ |
 | C19-06 | Pemilik meninjau laporan dan memutuskan item yang dibuang | Daftar item yang dibuang tercatat di `audit-ekosistem.md` | [P] | 20.1 | ☐ |
 | C19-07 | Setelah 20.2, periksa semua temuan berkeputusan "perbaiki" | Tiap temuan tertutup dengan tes regresi atau tercatat ditunda beserta alasannya | [C] | 20.2 | ☐ |
 | C19-20 | Jalankan tiap profil bawaan lewat `delegate` pada tugas contoh | Hanya tool dalam daftar profil yang dipakai | [C] (live) | 20.3 | ☐ |
