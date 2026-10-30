@@ -265,6 +265,12 @@ def _conflicts(info: dict[str, Any], owned_skills: list[str], owned_servers: lis
     return problems
 
 
+def conflicts(info: dict[str, Any]) -> list[str]:
+    """Bentrok nama skill/server di dalam paket dengan yang sudah terpasang dan bukan milik plugin ini (alasan yang sama dengan ``approve``)."""
+    installed = get(info["name"])
+    return _conflicts(info, list(installed["installed_skills"]) if installed else [], list(installed["installed_servers"]) if installed else [])
+
+
 def _substitute(value: Optional[str], live: Path) -> Optional[str]:
     return value.replace(ROOT_VAR, str(live)) if isinstance(value, str) else value
 
