@@ -5,6 +5,7 @@ hanya bisa dilakukan pengguna.
 """
 
 import asyncio
+from concurrent.futures import ThreadPoolExecutor
 from typing import Literal, Optional
 
 from fastapi import APIRouter, HTTPException, Query
@@ -17,6 +18,14 @@ import skills_store
 from store import catalog
 
 router = APIRouter()
+
+# Operasi git katalog (unduh repo, cek HEAD) memakan detik sampai menit dan memblokir thread. Antrean TERPISAH dan kecil supaya menekan Install pada banyak item
+# tidak menghabiskan kolam thread utama aplikasi (gejala 2026-10-30: seluruh Settings menunggu dan muncul "Cannot reach the Works backend").
+_GIT_POOL = ThreadPoolExecutor(max_workers=2, thread_name_prefix="catalog-git")
+
+
+async def _in_git_pool(function, *args):
+    return await asyncio.get_running_loop().run_in_executor(_GIT_POOL, function, *args)
 
 
 class ImportRequest(BaseModel):
@@ -42,7 +51,7 @@ async def list_catalog(status: Optional[Literal["new", "queued", "approved", "re
 async def import_repo(body: ImportRequest) -> dict:
     """Clone dangkal repo ``https://``, nilai tiap skill di dalamnya, dan antrekan (tidak ada yang aktif). Maks 50 skill per repo dan 10 impor per 24 jam."""
     try:
-        return await asyncio.to_thread(catalog_import.scan_repo, body.url, body.subdir)
+        return await _in_git_pool(catalog_import.scan_repo, body.url, body.subdir)
     except catalog_import.CatalogError as exc:
         raise api_error(429, "catalog_quota", str(exc)) from None
     except skills_store.SkillError as exc:
@@ -79,7 +88,7 @@ async def list_recommended() -> dict:
 async def check_recommended_updates() -> dict:
     """Bandingkan HEAD upstream tiap repo dengan SHA yang dipin (19.2). Hanya informasi: tidak mengubah daftar dan tidak memasang apa pun."""
     try:
-        return {"items": await asyncio.to_thread(curated_catalog.check_updates)}
+        return {"items": await _in_git_pool(curated_catalog.check_updates)}
     except curated_catalog.CuratedError as exc:
         raise _curated_error(exc) from None
 
@@ -88,7 +97,7 @@ async def check_recommended_updates() -> dict:
 async def install_recommended(entry_id: str) -> dict:
     """Ambil tepat SHA yang dipin, cocokkan hash isi, dan antrekan (``queued``). Tidak ada yang aktif; persetujuan tetap lewat Approve."""
     try:
-        return await asyncio.to_thread(curated_catalog.install, entry_id)
+        return await _in_git_pool(curated_catalog.install, entry_id)
     except curated_catalog.CuratedError as exc:
         raise _curated_error(exc) from None
     except catalog_import.CatalogError as exc:
