@@ -2,7 +2,7 @@
 
 Dihasilkan dari `services/agent/catalog/curated.json` dan semua `*.json` di folder manifes pemilik. Status persetujuan ada di aplikasi (Knowledge > Catalog); daftar ini hanya isi manifes.
 
-**Total di manifes: 141 item.**
+**Total di manifes: 143 item.**
 
 ## Ringkasan
 | Sumber | Jenis | Jumlah |
@@ -17,6 +17,7 @@ Dihasilkan dari `services/agent/catalog/curated.json` dan semua `*.json` di fold
 | folder: wave3c-skills.json | skill | 3 |
 | folder: wave3d-gws-skills.json | skill | 28 |
 | folder: wave3e-excel-mcp.json | mcp | 1 |
+| folder: wave3f-plugins.json | plugin | 2 |
 
 ## Semua item
 | Sumber | Id | Jenis | Lisensi | Repo | Ringkasan |
@@ -162,6 +163,8 @@ Dihasilkan dari `services/agent/catalog/curated.json` dan semua `*.json` di fold
 | folder: wave3d-gws-skills.json | gws-workflow-standup-report | skill | Apache-2.0 | googleworkspace/cli | Google Workflow: Today's meetings + open tasks as a standup summary. (community CLI, not a |
 | folder: wave3d-gws-skills.json | gws-workflow-weekly-digest | skill | Apache-2.0 | googleworkspace/cli | Google Workflow: Weekly summary: this week's meetings + unread email count. (community CLI |
 | folder: wave3e-excel-mcp.json | excel-files | mcp | MIT | haris-musa/excel-mcp-server | Create and edit .xlsx workbooks without Microsoft Excel: ranges, formulas, formatting, cha |
+| folder: wave3f-plugins.json | anthropic-claude-md-management | plugin | Apache-2.0 | anthropics/claude-plugins-official | Tools to maintain and improve CLAUDE.md files - audit quality, capture session learnings,  |
+| folder: wave3f-plugins.json | anthropic-claude-code-setup | plugin | Apache-2.0 | anthropics/claude-plugins-official | Analyze codebases and recommend tailored Claude Code automations such as hooks, skills, MC |
 
 ## Belum di manifes: kandidat dan keputusan
 | Kandidat | Jenis | Lisensi | Status |
@@ -178,9 +181,9 @@ Dihasilkan dari `services/agent/catalog/curated.json` dan semua `*.json` di fold
 | `anthropics/skills`: docx, pdf, pptx, xlsx | skill | source-available | **Dikecualikan** (padanan terbuka: hermes-pdf, hermes-microsoft-office) |
 | `anthropics/skills`: canvas-design, claude-api | skill | Apache-2.0 | Lebih dari 2 MB (`total_too_large`) |
 | `knowledge-work-plugins`: productivity, engineering, operations, data, design | plugin | Apache-2.0 | Layak tanpa konektor vendor; sebagian butuh batas nama plugin dinaikkan (3c) |
-| `knowledge-work-plugins`: product-management, enterprise-search, customer-support | plugin | Apache-2.0 | Nama lebih dari 15 karakter: menunggu pengangkatan batas |
+| `knowledge-work-plugins`: product-management, enterprise-search, customer-support | plugin | Apache-2.0 | Batas nama sudah 32 (1.9.5), tetapi `.mcp.json` membundel 7-16 konektor vendor (Slack, Notion, Atlassian, ...) yang didaftarkan saat plugin disetujui. **Ditahan** sampai pemilik memutuskan (atau salinan tanpa `.mcp.json`) |
 | `claude-plugins-official`: playground | plugin | Apache-2.0 | Layak, perlu dibaca |
-| 5 plugin Anthropic bernama panjang (pr-review-toolkit, security-guidance, claude-md-management, claude-code-setup, code-modernization) | plugin | Apache-2.0 | Menunggu batas nama plugin |
+| Plugin Anthropic bernama panjang | plugin | Apache-2.0 | **Masuk (wave3f):** claude-md-management, claude-code-setup. **Tidak:** pr-review-toolkit (isinya subagen yang tidak didukung Works), security-guidance dan code-modernization (membawa hooks) |
 | OpenClaw: summarize, gh-issues, healthcheck | skill | MIT | Ditunda/ditolak: CLI pihak ketiga, konfigurasi OpenClaw, atau tidak relevan |
 | Windows-MCP, Cua | kontrol komputer | MIT | Menunggu ADR computer use (Fase 17) |
 
