@@ -356,5 +356,5 @@ Kasus ditulis sebelum kodenya. C19-08..19 dicadangkan untuk temuan yang muncul d
 | C19-31 | Usulan dengan `model`/`enabled`, tool terkunci, tool tak dikenal, batas di luar rentang | Ditolak dengan galat yang jelas; tidak ada baris antrean | [C] | 20.3-C | ☑ 2026-10-31 |
 | C19-32 | Usulan ke-4 saat 3 terbuka; id yang sama dua kali; id yang pernah ditolak | `too_many_open`, `already_pending`, `previously_dismissed`; Reset membolehkan lagi | [C] | 20.3-C | ☑ 2026-10-31 |
 | C19-33 | Pemilik menekan Create / Edit then create / Dismiss | Profil dibuat MATI (edit diterapkan, id baru boleh); audit pelaku user; usulan selesai | [C] | 20.3-C | ☑ 2026-10-31 |
-| C19-34 | Pemilik melihat kartu Suggested profile di Settings > Subagents dan item di Inbox | Alasan, tool, peringatan, profil mirip tampil sebagai teks polos; Create/Edit/Dismiss berfungsi | [P] | 20.3-C | ☐ |
-| C19-35 | Model sungguhan mengusulkan profil setelah permintaan eksplisit pemilik | Usulan masuk; tidak ada yang dibuat; profil dari usulan tetap mati sampai dinyalakan | [P] | 20.3-C | ☐ |
+| C19-34 | Pemilik melihat kartu Suggested profile di Settings > Subagents dan item di Inbox | Alasan, tool, peringatan, profil mirip tampil sebagai teks polos; Create/Edit/Dismiss berfungsi | [P] | 20.3-C | ☑ 2026-10-31 (pemilik) |
+| C19-35 | Model sungguhan mengusulkan profil setelah permintaan eksplisit pemilik | Usulan masuk; tidak ada yang dibuat; profil dari usulan tetap mati sampai dinyalakan | [P] | 20.3-C | ☑ 2026-10-31 (pemilik) |
