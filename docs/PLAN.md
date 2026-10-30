@@ -41,7 +41,7 @@ Satu-satunya sumber **status dan tugas**. Alasan keputusan dan arsitektur ada di
 | 17 | Belum | Kemampuan | Item besar, masing-masing dengan ADR dan persetujuan | 16 | Lihat Fase 13–17 §7.3 |
 | 18 | Selesai (18.1–18.7, rilis 1.6.0 tag `v1.6.0`, 2026-10-28) | Kemampuan | Mode pengerjaan Manual / Plan / Auto per percakapan dan per jadwal | 16b, 16 | Lihat Fase 18 (§7.4) dan [design/mode-pengerjaan.md](design/mode-pengerjaan.md) |
 | 19 | Berjalan (19.0 ☑ PR #103; 19.1 ☑ PR #104; 19.2 ☑ PR #106; 19.3 ☑ PR #107; 19.4 ☑ PR #108; 19.10a ☑ PR #109; 19.10b ☑ PR #110; 19.11 ☑ PR #111; 19.5 ☑ PR #112; rilis 1.7.0 ☑ PR #113; 19.6 ☑ PR #114; 19.7 ☑ (merge 9352610)) | Kemampuan | Ekosistem: katalog terkurasi skill/MCP/plugin, gating dan secret skill, Google lewat MCP, browser lewat chat dan profil harian (19.10), kanal Email (Gmail API) dan WhatsApp Web (rilis 1.7.0 dan 1.8.0) | 18 | Lihat Fase 19 (§7.5) dan [design/katalog-kurasi.md](design/katalog-kurasi.md) |
-| 20 | Belum (dimulai setelah seluruh Fase 19 selesai; rilis **1.8.1**) | Kemampuan | Audit ekosistem yang terpasang, perbaikan temuan, lalu profil subagen per peran dari hasil audit | 19 | Lihat Fase 20 (§7.6) |
+| 20 | Berjalan (20.1 dimulai lebih awal atas permintaan pemilik 2026-10-30, sebelum 19.8 dan 19.9 lulus uji; rilis **1.8.1**) | Kemampuan | Audit ekosistem yang terpasang, perbaikan temuan, lalu profil subagen per peran dari hasil audit | 19 | Lihat Fase 20 (§7.6) |
 | 14b | Disetujui 2026-10-29, dikerjakan SETELAH Fase 19 (rilis **1.9.0**) | Permukaan | Rombakan UI pola chatbot (sidebar gabungan, Settings modal, inspector berkartu, composer + reasoning, Skills & tools + Inbox); rincian ditulis di 14b.1 | 19 | Rincian di 14b.1 (hanya dokumen) |
 | 12 | **Selesai** (12.0–12.7, tag `v1.0`; sisa: uji pemilik B1–B12) | Penutup | Uji nyata dan siap pakai: pengaman data, kebersihan, CI, uji nyata, keamanan, bahasa pesan, Telegram, alur UI, rilis | 11 | Lihat Fase 12 |
 
@@ -916,8 +916,8 @@ Dimulai **setelah seluruh Fase 19 selesai** (19.0–19.11, termasuk rilis 1.7.0 
 | 16 | C1–C14 | ☐ |
 | 17 | ADR per item | ☐ |
 | 18 | 18.1 ☑ (PR #69) · 18.2 ☑ (PR #70) · 18.3 ☑ (PR #72) · 18.4 ☑ (PR #73) · 18.5 ☑ (PR #74) · 18.5b ☑ · 18.6 ☑ · 18.7 uji live dan rilis 1.6.0 ☑ (R2 diunggah, auto-update dikonfirmasi pemilik, tag `v1.6.0`) | ☑ (BERHENTI: izin unggah R2 dan konfirmasi auto-update oleh pemilik) |
-| 19 | 19.0 ☑ (PR #103) · 19.1 ☑ (PR #104) · 19.2 ☑ (PR #106) · 19.3 ☑ (PR #107) · 19.4 ☑ (PR #108) · 19.10a ☑ (PR #109) · 19.10b ☑ (PR #110) · 19.11 ☑ (PR #111) · 19.5 ☑ (PR #112) · rilis 1.7.0 ☑ (PR #113, tag v1.7.0) · 19.6 ☑ (PR #114, ADR disetujui) · 19.7 ☑ (PR #115) · 19.8 ◐ (PR #116 terbuka; uji live dan tinjauan keamanan pemilik DITUNDA atas permintaan pemilik 2026-10-30, jangan merge) · 19.9 ◐ (PR dibuka; BERHENTI: nomor kedua, uji live, dan tinjauan keamanan pemilik; rilis 1.8.0 sesudahnya) | ☐ (BERHENTI: lihat §7.5) |
-| 20 | 20.1 ☐ · 20.2 ☐ · 20.3 ☐ (rilis 1.8.1) | ☐ (BERHENTI: lihat §7.6) |
+| 19 | 19.0 ☑ (PR #103) · 19.1 ☑ (PR #104) · 19.2 ☑ (PR #106) · 19.3 ☑ (PR #107) · 19.4 ☑ (PR #108) · 19.10a ☑ (PR #109) · 19.10b ☑ (PR #110) · 19.11 ☑ (PR #111) · 19.5 ☑ (PR #112) · rilis 1.7.0 ☑ (PR #113, tag v1.7.0) · 19.6 ☑ (PR #114, ADR disetujui) · 19.7 ☑ (PR #115) · 19.8 ☑ (PR #116; uji live lulus dan tinjauan keamanan disetujui pemilik 2026-10-30) · 19.9 ☑ (PR #117; uji live lulus dan tinjauan keamanan disetujui pemilik 2026-10-30) · rilis 1.8.0 ◐ (dalam persiapan) | ☐ (BERHENTI: lihat §7.5) |
+| 20 | 20.1 ☑ (PR #118) · 20.2 ☑ (PR #120) · 20.3 ☐ DITUNDA atas keputusan pemilik 2026-10-30 sampai ada skill/MCP/plugin terpasang, lalu 20.1 dijalankan ulang (rilis 1.8.1) | ☐ (BERHENTI: lihat §7.6) |
 
 
 
