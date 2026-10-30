@@ -128,7 +128,7 @@ function ImportForm({ onImported }: { onImported: (result: CatalogImport) => voi
         }
       }}
     >
-      <Field label="Repository URL" hint="https:// only. Up to 50 skills per repository and 10 imports per day.">
+      <Field label="Repository URL" hint="https:// only. Up to 50 skills per repository.">
         <input className={inputClass} value={url} onChange={(e) => setUrl(e.target.value)} required inputMode="url" placeholder="https://github.com/user/skills" spellCheck={false} />
       </Field>
       <Field label="Subfolder" hint="Optional: only scan this folder of the repository.">

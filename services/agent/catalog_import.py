@@ -4,7 +4,7 @@ Alur: ``scan_repo`` meng-clone dangkal repo ``https://``, menemukan setiap folde
 menilai skripnya (``static_scan``) dan mencatat satu baris ``catalog_items`` berstatus ``queued`` per skill, lengkap dengan SALINAN isi yang dinilai
 (``<data>/catalog-cache/<id>``). Tidak ada yang aktif. ``approve`` (hanya pengguna, lewat UI) memasang tepat salinan itu (hash dicocokkan dengan yang dinilai) lewat ``skills_store.stage`` +
 ``approve`` dan menandai item ``approved`` (ini yang membuka jaringan sandbox bila skill mendeklarasikan host, lihat ``skill_sandbox``). Tanpa penilai Claude: gerbangnya adalah
-analisis statis, validasi, dan keputusan pemilik yang melihat risikonya. Kuota sendiri: ``MAX_IMPORTS_PER_DAY`` pemindaian repo per 24 jam dan ``MAX_QUEUED`` item antre.
+analisis statis, validasi, dan keputusan pemilik yang melihat risikonya. Batas: ``MAX_QUEUED`` item antre; kuota harian (``MAX_IMPORTS_PER_DAY``) bawaannya 0 = tanpa batas.
 """
 
 from __future__ import annotations
@@ -21,7 +21,7 @@ import skills_store
 from store import audit, catalog, db
 
 MAX_SKILLS_PER_REPO = 50
-MAX_IMPORTS_PER_DAY = 10
+MAX_IMPORTS_PER_DAY = 0  # 0 = tanpa batas (keputusan pemilik 2026-10-30); isi angka positif untuk membatasi impor repo per 24 jam
 MAX_QUEUED = 200
 MAX_DEPTH = 5
 MAX_VIEW_CHARS = 20_000
@@ -51,9 +51,20 @@ def cache_dir(item_id: str) -> Path:
     return cache_root() / item_id
 
 
-def _imports_today() -> int:
+CURATED_MAX_PER_DAY = 0  # 0 = tanpa batas; terpisah dari impor repo sembarang bila suatu saat diisi
+CURATED_SUMMARY_PREFIX = "terkurasi "
+
+
+def _imports_today(curated: bool = False) -> int:
+    """Jumlah pemasangan 24 jam terakhir: impor repo sembarang (``curated=False``) atau item katalog terkurasi (``curated=True``) dihitung terpisah."""
     cutoff = (datetime.now(timezone.utc) - timedelta(hours=24)).strftime("%Y-%m-%dT%H:%M:%S.%f+00:00")
-    return sum(1 for row in audit.recent(500, "catalog_import") if row.get("decision") == "executed" and (row.get("created_at") or "") >= cutoff)
+    return sum(
+        1
+        for row in audit.recent(500, "catalog_import")
+        if row.get("decision") == "executed"
+        and (row.get("created_at") or "") >= cutoff
+        and str(row.get("summary") or "").startswith(CURATED_SUMMARY_PREFIX) == curated
+    )
 
 
 def _skill_folders(base: Path) -> tuple[list[Path], bool]:
@@ -109,9 +120,13 @@ def queue_skill_folders(base: Path, scratch_path: Path, *, source: str, url: str
     return queued, skipped, truncated
 
 
-def check_quota() -> None:
-    """Kuota impor per 24 jam dan batas antrean; dipakai impor repo dan impor dari agent lain."""
-    if _imports_today() >= MAX_IMPORTS_PER_DAY:
+def check_quota(curated: bool = False) -> None:
+    """Batas antrean, plus kuota per 24 jam bila diisi. Bawaannya TANPA batas harian (``MAX_IMPORTS_PER_DAY`` dan ``CURATED_MAX_PER_DAY`` = 0, keputusan pemilik 2026-10-30);
+    bila salah satunya diisi angka positif, impor repo sembarang dan item terkurasi dihitung terpisah. Batas ``MAX_QUEUED`` item yang menunggu tinjauan tetap berlaku."""
+    if curated:
+        if CURATED_MAX_PER_DAY > 0 and _imports_today(curated=True) >= CURATED_MAX_PER_DAY:
+            raise CatalogError(f"At most {CURATED_MAX_PER_DAY} catalog items can be installed per 24 hours.")
+    elif MAX_IMPORTS_PER_DAY > 0 and _imports_today() >= MAX_IMPORTS_PER_DAY:
         raise CatalogError(f"At most {MAX_IMPORTS_PER_DAY} repository imports are allowed per 24 hours.")
     if len(catalog.list_items(status="queued", limit=MAX_QUEUED + 1)) >= MAX_QUEUED:
         raise CatalogError(f"The catalog already has {MAX_QUEUED} items waiting for review. Approve or reject some first.")

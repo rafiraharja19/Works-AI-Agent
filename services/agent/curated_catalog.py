@@ -244,7 +244,7 @@ def _fetch_pinned(entry: dict[str, Any], scratch_path: Path, runner: Any) -> tup
 
 
 def _audit_install(entry: dict[str, Any], commit: str, queued: int, skipped: int = 0) -> None:
-    audit.record("catalog_import", "admin", "executed", summary=f"terkurasi {entry['id']}: {queued} diantrekan", detail={"curated": entry["id"], "kind": entry["kind"], "commit": commit[:12], "queued": queued, "skipped": skipped}, actor="user")
+    audit.record("catalog_import", "admin", "executed", summary=f"{catalog_import.CURATED_SUMMARY_PREFIX}{entry['id']}: {queued} diantrekan", detail={"curated": entry["id"], "kind": entry["kind"], "commit": commit[:12], "queued": queued, "skipped": skipped}, actor="user")
 
 
 def _install_skill(entry: dict[str, Any], runner: Any) -> dict[str, Any]:
@@ -348,7 +348,7 @@ def install(entry_id: str, runner: Any = None, items: Optional[list[dict[str, An
     entry = find(entry_id, items)
     if entry["kind"] not in INSTALLABLE_KINDS:  # cadangan bila jenis baru ditambah ke KINDS sebelum bisa dipasang
         raise CuratedError("curated_kind_unsupported", f"Installing a {entry['kind']} from the catalog is not available.")
-    catalog_import.check_quota()
+    catalog_import.check_quota(curated=True)
     if entry["kind"] == "mcp":
         return _install_mcp(entry)
     if entry["kind"] == "plugin":
