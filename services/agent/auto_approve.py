@@ -104,6 +104,7 @@ def _approve_installed(entry: dict[str, Any], installed: dict[str, Any], pre: ca
         return _outcome(entry, "already_installed", "The content is already installed.")
     approved = 0
     verified = 0
+    blocked = 0
     notes: list[str] = []
     for row in rows:
         if row["review_status"] == "approved":
@@ -119,6 +120,14 @@ def _approve_installed(entry: dict[str, Any], installed: dict[str, Any], pre: ca
             try:
                 info = plugin_store.inspect_plugin(staged)
                 report.merge(catalog_verify.verify_plugin_info(info, staged, registry=registry, now=now))
+                clash = plugin_store.conflicts(info)
+                report.add("G10", not clash, "; ".join(clash) or "no skill or server name conflicts with installed items")
+                if clash:  # bentrok nama tidak bisa diselesaikan lewat persetujuan (kartu plugin dan baris Catalog sama-sama menolak): jangan tinggalkan item buntu di antrean
+                    plugin_store.reject(row["name"])
+                    catalog.delete(row["id"])
+                    notes.append(f"{row['name']}: not installed ({'; '.join(clash)})")
+                    blocked += 1
+                    continue
             except plugin_store.PluginError as exc:
                 report.add("G9", False, f"the staged plugin could not be inspected: {exc}")
         catalog.set_verification(row["id"], report.to_json())
@@ -140,7 +149,9 @@ def _approve_installed(entry: dict[str, Any], installed: dict[str, Any], pre: ca
             notes.append(f"{row['name']}: not approved ({exc})")
     if approved == len(rows):
         return _outcome(entry, "approved" if auto else "verified", "Approved automatically." if auto else "Verified.", approved=approved)
-    status = "verified" if approved + verified == len(rows) else "queued"
+    if blocked == len(rows):
+        return _outcome(entry, "failed", "; ".join(notes))
+    status = "verified" if approved + verified + blocked == len(rows) else "queued"
     return _outcome(entry, status, "; ".join(notes) or "Waiting for your approval.", approved=approved)
 
 

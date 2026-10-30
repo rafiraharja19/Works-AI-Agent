@@ -16,6 +16,7 @@ import catalog_verify
 import curated_catalog
 import mcp_manager
 import permissions
+import plugin_store
 import remote_access
 import skill_format
 import skills_store as ss
@@ -239,6 +240,27 @@ class SyncTests(Case):
         self.assertTrue(all(r["actor"] == "system" for r in audit.recent(20, "plugin:notes") if r["decision"] == "approved"))
         self.assertEqual(auto_approve.revoke_all()["revoked"], ["notes"])
         self.assertIsNone(ss.get("note-taker"))
+
+    def test_a_plugin_whose_skill_name_is_already_taken_is_dropped_not_left_stuck_in_the_queue(self):
+        owner = self.root / "owner"
+        (owner / "note-taker").mkdir(parents=True)
+        (owner / "note-taker" / "SKILL.md").write_text("---\nname: note-taker\ndescription: Mine. Use when asked.\n---\n\n# mine\nSteps.\n", encoding="utf-8")
+        self.assertTrue(ss.stage(owner / "note-taker", source="folder", origin="owner")["ok"])
+        ss.approve("note-taker")
+        plugin = self.repo / "plugins" / "notes"
+        (plugin / ".claude-plugin").mkdir(parents=True)
+        (plugin / ".claude-plugin" / "plugin.json").write_text(json.dumps({"name": "notes", "version": "1.0.0", "description": "Catatan", "license": "MIT"}), encoding="utf-8")
+        skill = plugin / "skills" / "note-taker"
+        skill.mkdir(parents=True)
+        (skill / "SKILL.md").write_text("---\nname: note-taker\ndescription: Take notes. Use when asked.\n---\n\n# theirs\nSteps.\n", encoding="utf-8")
+        self.publish(entry(id="notes", kind="plugin", path="plugins/notes", tree_hash=skill_format.tree_hash(plugin)))
+        catalog_feed.set_auto_enabled(True)
+        outcome = self.sync()
+        result = self.results(outcome)["notes"]
+        self.assertEqual(result["status"], "failed")
+        self.assertIn("already exists", result["detail"])
+        self.assertEqual((catalog.list_items(), plugin_store.list_proposals(), plugin_store.list_plugins()), ([], [], []))
+        self.assertEqual(ss.get("note-taker")["description"], "Mine. Use when asked.")
 
     def test_mcp_servers_are_registered_but_not_connected_and_keep_asking(self):
         self.publish(mcp_entry(id="docs", command="npx", args=["-y", "docs-mcp@1.2.3"]))
