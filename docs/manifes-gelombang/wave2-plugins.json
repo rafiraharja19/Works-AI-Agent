@@ -1,0 +1,141 @@
+{
+ "version": 1,
+ "items": [
+  {
+   "id": "anthropic-code-review",
+   "kind": "plugin",
+   "repo": "https://github.com/anthropics/claude-plugins-official",
+   "path": "plugins/code-review",
+   "commit_sha": "f8c5e7a1dcb71b10cb74586224b5401f3de5db28",
+   "tree_hash": "8a3544adfc3e0ba0da7991697c7be617b9c4b303efbc7b013471e58b43cbc88b",
+   "license": "Apache-2.0",
+   "tier": 2,
+   "windows": "ok",
+   "requires": {
+    "bins": [],
+    "env": [],
+    "os": []
+   },
+   "summary": "Automated code review for pull requests using multiple specialized agents with confidence-based scoring"
+  },
+  {
+   "id": "anthropic-feature-dev",
+   "kind": "plugin",
+   "repo": "https://github.com/anthropics/claude-plugins-official",
+   "path": "plugins/feature-dev",
+   "commit_sha": "f8c5e7a1dcb71b10cb74586224b5401f3de5db28",
+   "tree_hash": "a05b588238d43f197acf1f916c9496293d034b1f1f4ebfb06d23174d8998531f",
+   "license": "Apache-2.0",
+   "tier": 2,
+   "windows": "ok",
+   "requires": {
+    "bins": [],
+    "env": [],
+    "os": []
+   },
+   "summary": "Comprehensive feature development workflow with specialized agents for codebase exploration, architecture design, and quality review"
+  },
+  {
+   "id": "anthropic-commit-commands",
+   "kind": "plugin",
+   "repo": "https://github.com/anthropics/claude-plugins-official",
+   "path": "plugins/commit-commands",
+   "commit_sha": "f8c5e7a1dcb71b10cb74586224b5401f3de5db28",
+   "tree_hash": "138f746f1713c6548c5f6f9f008f2be20e32cb65536f16bc81d7d1530845a90f",
+   "license": "Apache-2.0",
+   "tier": 2,
+   "windows": "ok",
+   "requires": {
+    "bins": [],
+    "env": [],
+    "os": []
+   },
+   "summary": "Streamline your git workflow with simple commands for committing, pushing, and creating pull requests"
+  },
+  {
+   "id": "anthropic-mcp-server-dev",
+   "kind": "plugin",
+   "repo": "https://github.com/anthropics/claude-plugins-official",
+   "path": "plugins/mcp-server-dev",
+   "commit_sha": "f8c5e7a1dcb71b10cb74586224b5401f3de5db28",
+   "tree_hash": "b98c6f8b30f939b98eef5b0d57f6faa6f1ffdb26d1838c07df1aea921519da27",
+   "license": "Apache-2.0",
+   "tier": 2,
+   "windows": "ok",
+   "requires": {
+    "bins": [],
+    "env": [],
+    "os": []
+   },
+   "summary": "Skills for designing and building MCP servers that work seamlessly with Claude — guides you through deployment models (remote HTTP, MCPB, local), tool design patterns, auth, and interactive MCP apps."
+  },
+  {
+   "id": "anthropic-plugin-dev",
+   "kind": "plugin",
+   "repo": "https://github.com/anthropics/claude-plugins-official",
+   "path": "plugins/plugin-dev",
+   "commit_sha": "f8c5e7a1dcb71b10cb74586224b5401f3de5db28",
+   "tree_hash": "3e9f6cae764a3ebd70668110a1a5ac870f13def4fbb7f7fd5a4d9763f72f39bb",
+   "license": "Apache-2.0",
+   "tier": 2,
+   "windows": "ok",
+   "requires": {
+    "bins": [],
+    "env": [],
+    "os": []
+   },
+   "summary": "Plugin development toolkit with skills for creating agents, commands, hooks, MCP integrations, and comprehensive plugin structure guidance"
+  },
+  {
+   "id": "anthropic-skill-creator",
+   "kind": "plugin",
+   "repo": "https://github.com/anthropics/claude-plugins-official",
+   "path": "plugins/skill-creator",
+   "commit_sha": "f8c5e7a1dcb71b10cb74586224b5401f3de5db28",
+   "tree_hash": "ff76f2af1436838b5fb62ed12296484c7323d30b3f5a81263d2a4851797affa1",
+   "license": "Apache-2.0",
+   "tier": 2,
+   "windows": "ok",
+   "requires": {
+    "bins": [],
+    "env": [],
+    "os": []
+   },
+   "summary": "Create new skills, improve existing skills, and measure skill performance. Use when users want to create a skill from scratch, update or optimize an existing skill, run evals to test a skill, or benchmark skill performance with variance ana"
+  },
+  {
+   "id": "anthropic-frontend-design",
+   "kind": "plugin",
+   "repo": "https://github.com/anthropics/claude-plugins-official",
+   "path": "plugins/frontend-design",
+   "commit_sha": "f8c5e7a1dcb71b10cb74586224b5401f3de5db28",
+   "tree_hash": "3c7fbe636de66b461f87a38e4a48d571303f17db3264424f2a12dd1ad7fe4173",
+   "license": "Apache-2.0",
+   "tier": 2,
+   "windows": "ok",
+   "requires": {
+    "bins": [],
+    "env": [],
+    "os": []
+   },
+   "summary": "Frontend design skill for UI/UX implementation"
+  },
+  {
+   "id": "anthropic-agent-sdk-dev",
+   "kind": "plugin",
+   "repo": "https://github.com/anthropics/claude-plugins-official",
+   "path": "plugins/agent-sdk-dev",
+   "commit_sha": "f8c5e7a1dcb71b10cb74586224b5401f3de5db28",
+   "tree_hash": "9ad54a022166f2f7758cf2a8f69985630b039c2b355bf5f61603498e019ac99b",
+   "license": "Apache-2.0",
+   "tier": 2,
+   "windows": "ok",
+   "requires": {
+    "bins": [],
+    "env": [],
+    "os": []
+   },
+   "summary": "Claude Agent SDK Development Plugin"
+  }
+ ]
+}
