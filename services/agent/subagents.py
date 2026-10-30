@@ -85,6 +85,8 @@ def catalog() -> list[dict[str, Any]]:
 
     items = [{"name": name, "selectable": True, "source": "builtin", **meta} for name, meta in STATIC_TOOLS.items()]
     for declared in sorted(mcp_manager.manager.tool_names()):
+        if declared in mcp_manager.META_TOOL_NAMES:
+            continue  # katalog tool malas (> 40 tool MCP): tiga tool perantara ini terkunci di tool_registry; tanpa ini mereka muncul ganda sebagai tool MCP yang "dapat dipilih"
         info = mcp_manager.manager.classify(declared) or {}
         items.append({"name": declared, "selectable": True, "source": "mcp", "tier": "read" if info.get("auto") else "exec", "approval": not info.get("auto"), "description": f"Tool MCP dari server {info.get('server', '?')}."})
     items += [{"name": name, "selectable": False, "source": "locked", "tier": None, "approval": None, "description": reason} for name, reason in NOT_SELECTABLE.items()]
