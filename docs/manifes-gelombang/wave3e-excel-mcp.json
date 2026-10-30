@@ -1,0 +1,38 @@
+{
+ "version": 1,
+ "items": [
+  {
+   "id": "excel-files",
+   "kind": "mcp",
+   "repo": "https://github.com/haris-musa/excel-mcp-server",
+   "path": "",
+   "commit_sha": "6c0af969617ac44041a51124cd5a2f57f8b8fc82",
+   "license": "MIT",
+   "tier": 2,
+   "windows": "needs_bins",
+   "transport": "stdio",
+   "command": "uvx",
+   "args": [
+    "excel-mcp-server==2.1.1",
+    "stdio"
+   ],
+   "requires": {
+    "bins": [
+     "uvx"
+    ],
+    "env": [
+     "EXCEL_FILES_PATH"
+    ],
+    "os": []
+   },
+   "install_hints": {
+    "uvx": "winget install astral-sh.uv",
+    "EXCEL_FILES_PATH": "Folders the server may open, separated by ';' (set it for this server in Settings > Access before first use)"
+   },
+   "api_hosts": [],
+   "suggested_profiles": [],
+   "summary": "Create and edit .xlsx workbooks without Microsoft Excel: ranges, formulas, formatting, charts, PivotTables. Every call asks for approval; set EXCEL_FILES_PATH so it can only open your chosen folders.",
+   "tree_hash": "a5aa4ec3a134e338339c898878d95f4697ed3e0f1427aa4324c64a1a0b4d2c5a"
+  }
+ ]
+}

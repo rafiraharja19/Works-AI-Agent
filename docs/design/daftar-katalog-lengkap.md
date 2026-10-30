@@ -2,7 +2,7 @@
 
 Dihasilkan dari `services/agent/catalog/curated.json` dan semua `*.json` di folder manifes pemilik. Status persetujuan ada di aplikasi (Knowledge > Catalog); daftar ini hanya isi manifes.
 
-**Total di manifes: 140 item.**
+**Total di manifes: 141 item.**
 
 ## Ringkasan
 | Sumber | Jenis | Jumlah |
@@ -16,6 +16,7 @@ Dihasilkan dari `services/agent/catalog/curated.json` dan semua `*.json` di fold
 | folder: wave3a-skills.json | skill | 7 |
 | folder: wave3c-skills.json | skill | 3 |
 | folder: wave3d-gws-skills.json | skill | 28 |
+| folder: wave3e-excel-mcp.json | mcp | 1 |
 
 ## Semua item
 | Sumber | Id | Jenis | Lisensi | Repo | Ringkasan |
@@ -160,6 +161,7 @@ Dihasilkan dari `services/agent/catalog/curated.json` dan semua `*.json` di fold
 | folder: wave3d-gws-skills.json | gws-workflow-meeting-prep | skill | Apache-2.0 | googleworkspace/cli | Google Workflow: Prepare for your next meeting: agenda, attendees, and linked docs. (commu |
 | folder: wave3d-gws-skills.json | gws-workflow-standup-report | skill | Apache-2.0 | googleworkspace/cli | Google Workflow: Today's meetings + open tasks as a standup summary. (community CLI, not a |
 | folder: wave3d-gws-skills.json | gws-workflow-weekly-digest | skill | Apache-2.0 | googleworkspace/cli | Google Workflow: Weekly summary: this week's meetings + unread email count. (community CLI |
+| folder: wave3e-excel-mcp.json | excel-files | mcp | MIT | haris-musa/excel-mcp-server | Create and edit .xlsx workbooks without Microsoft Excel: ranges, formulas, formatting, cha |
 
 ## Belum di manifes: kandidat dan keputusan
 | Kandidat | Jenis | Lisensi | Status |
@@ -168,8 +170,8 @@ Dihasilkan dari `services/agent/catalog/curated.json` dan semua `*.json` di fold
 | Exa (`exa-mcp-server`) | MCP | MIT (repo), tanpa lisensi di metadata npm | **Ditahan**: bundel memakai `agnost` (analitik pihak ketiga) |
 | YouTube transcript (`@kimtaeyoon83/mcp-server-youtube-transcript`) | MCP | MIT | **Ditolak**: tanpa URL repo, tidak diperbarui sejak 2024 |
 | `googleworkspace/cli` (skill `gws-*`) | skill + CLI | Apache-2.0 | **Masuk (wave3d, 28 dari 95 skill)**; sisanya (recipe-*, persona-*, admin, classroom, chat, events, modelarmor) bisa menyusul. Bukan produk resmi Google |
-| Server MCP resmi Google Workspace (Gmail, Drive, Docs, Sheets, Slides, Calendar, Chat, People, Classroom) | MCP jarak jauh | milik Google, Preview | Kandidat 2; perlu selidiki OAuth Works dengan klien Web milik pemilik |
-| `haris-musa/excel-mcp-server` | MCP | MIT | Kandidat; pin versi, `--allow-dir`, tool tulis selalu kartu |
+| Server MCP resmi Google Workspace (Gmail, Drive, Docs, Sheets, Slides, Calendar, Chat, People, Classroom) | MCP jarak jauh | milik Google, Preview | **Belum bisa lewat manifes.** `mcp_oauth.py` memakai pendaftaran klien dinamis (DCR) tanpa rahasia klien dan redirect loopback berport acak; server Google butuh klien Web statis milik pemilik (ID + secret, redirect terdaftar persis, opsi "AI-powered agent", `access_type=offline`) dan program Developer Preview. Perlu ADR + perubahan kode (klien OAuth statis per server, port callback tetap); sementara jalan lewat `workspace-mcp` dan skill `gws-*` |
+| `haris-musa/excel-mcp-server` | MCP | MIT | **Masuk (wave3e, `excel-files`, pin 2.1.1)**; semua tool selalu kartu (tanpa `read_tools`); folder dibatasi lewat env `EXCEL_FILES_PATH` yang diisi pemilik. 2.2.x belum berumur 14 hari |
 | `markitdown-mcp` | MCP | MIT (repo) | Opsional; membaca berkas apa pun, semua tool selalu kartu |
 | `anthropics/skills`: mcp-builder, webapp-testing, internal-comms | skill | Apache-2.0 | Layak; mcp-builder dan webapp-testing perlu cek G4 |
 | `anthropics/skills`: doc-coauthoring | skill | tanpa lisensi | Tertahan sampai pemilik memutuskan |
