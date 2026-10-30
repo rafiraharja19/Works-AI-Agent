@@ -15,7 +15,7 @@ tercatat di sini. Menambah/mengubah variabel → perbarui tabel ini (dan [deploy
 |---|---|---|
 | `WORKS_DATA_DIR` | `%APPDATA%\Works` | Folder data aplikasi: `works.db` dan `files/` |
 | `WORKS_DB_PATH` | `<WORKS_DATA_DIR>/works.db` | Path file SQLite (mode WAL), atau `:memory:` (dipakai test) |
-| `WORKS_CATALOG_FEED_DIR` | `%USERPROFILE%Workstalog` | Folder manifes katalog milik pemilik (1.9.0); pelari tes mengarahkannya ke folder sementara. Folder yang dipilih di Catalog tersimpan di DB dan menang atas bawaan ini |
+| `WORKS_CATALOG_FEED_DIR` | `%USERPROFILE%\Works\catalog` | Folder manifes katalog milik pemilik (1.9.0); pelari tes mengarahkannya ke folder sementara. Folder yang dipilih di Catalog tersimpan di DB dan menang atas bawaan ini |
 | `APPDATA` | (variabel sistem Windows) | Dasar `WORKS_DATA_DIR` bila tidak diset; tanpa `APPDATA`, dipakai `~/.works` |
 | `WORKS_FILES_DIR` | `<WORKS_DATA_DIR>/files` | Folder lampiran chat (`chat-uploads/`) dan gambar AI (`ai-generated/`) |
 
