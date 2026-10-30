@@ -15,7 +15,7 @@ import catalog_feed  # noqa: E402
 import mcp_manager  # noqa: E402
 from store import catalog, db  # noqa: E402
 
-FEED = r"C:\Users\user\AppData\Local\Temp\claude\D--VSCode-Works-AI-Agent\46a53ec0-0585-4c9c-97fc-01c971d94d43\scratchpad\wave1_out"
+FEED = os.environ.get("WAVE_FEED", r"C:\Users\user\AppData\Local\Temp\claude\D--VSCode-Works-AI-Agent\46a53ec0-0585-4c9c-97fc-01c971d94d43\scratchpad\wave1_out")  # ubah lewat env WAVE_FEED
 db.reset(os.path.join(tmp, "data", "works.db"))
 catalog_feed.set_folder(FEED)
 catalog_feed.set_auto_enabled(True)
