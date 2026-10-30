@@ -6,7 +6,7 @@ import { Badge, Card, Field, QueryState, inputClass, useAction } from "@/compone
 import { CircleCheck, Sparkles } from "lucide-react";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { EmptyState } from "@/components/ui/empty-state";
-import { catalogApi, recommendedApi, type CatalogImport, type CatalogItem, type RecommendedItem, type UpdateCheck } from "@/lib/knowledge-api";
+import { catalogApi, recommendedApi, type RefreshResult, type CatalogImport, type CatalogItem, type RecommendedItem, type UpdateCheck } from "@/lib/knowledge-api";
 import { RISK, catalogApprovalText } from "@/lib/catalog";
 import { confirmAction } from "@/lib/confirm";
 
@@ -192,15 +192,39 @@ function RecommendedRow({ item, update }: { item: RecommendedItem; update?: Upda
 }
 
 function RecommendedView() {
+  const queryClient = useQueryClient();
   const recommended = useQuery({ queryKey: ["catalog", "recommended"], queryFn: recommendedApi.list });
   const { busy, run } = useAction();
   const [updates, setUpdates] = useState<Record<string, UpdateCheck>>({});
+  const items = recommended.data?.items ?? [];
+  const manifest = recommended.data?.manifest;
 
   return (
     <Card
       title="Recommended"
       description="A short list of skills, servers and plugins checked by the Works team and pinned to an exact version. Install only queues an item; you still review and approve it before anything runs."
       actions={
+        <div className="flex gap-2">
+          {manifest?.refresh_available ? (
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={busy}
+              onClick={async () => {
+                const outcome: { result: RefreshResult | null } = { result: null };
+                const ok = await run(async () => {
+                  outcome.result = await recommendedApi.refresh();
+                });
+                if (ok) {
+                  const result = outcome.result as RefreshResult | null;
+                  toast.success(result?.updated ? `List updated to #${result.sequence}: ${result.added.length} new, ${result.removed.length} removed.` : "The list is already up to date.");
+                  await queryClient.invalidateQueries({ queryKey: ["catalog", "recommended"] });
+                }
+              }}
+            >
+              Refresh list
+            </Button>
+          ) : null}
         <Button
           size="sm"
           variant="secondary"
@@ -215,11 +239,13 @@ function RecommendedView() {
         >
           Check for updates
         </Button>
+        </div>
       }
     >
       <QueryState query={recommended}>
-        {recommended.data && recommended.data.length > 0 ? (
-          <ul className="divide-y divide-border">{recommended.data.map((item) => <RecommendedRow key={item.id} item={item} update={updates[item.id]} />)}</ul>
+        {manifest ? <p className="mb-2 text-xs text-muted-foreground">{manifest.source === "remote" ? `List #${manifest.sequence}, updated from the web and checked against your signing key.` : "List shipped with this version of Works."}</p> : null}
+        {items.length > 0 ? (
+          <ul className="divide-y divide-border">{items.map((item) => <RecommendedRow key={item.id} item={item} update={updates[item.id]} />)}</ul>
         ) : (
           <EmptyState icon={Sparkles}>No recommended items yet.</EmptyState>
         )}

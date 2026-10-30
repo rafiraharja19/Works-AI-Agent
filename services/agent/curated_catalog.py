@@ -180,12 +180,26 @@ def validate_entry(raw: Any) -> dict[str, Any]:
 
 
 def load(path: Optional[Path] = None) -> list[dict[str, Any]]:
-    """Baca dan periksa seluruh manifes. Satu item salah = seluruh manifes ditolak (daftar kepercayaan tidak boleh setengah rusak)."""
-    target = Path(path) if path is not None else MANIFEST
+    """Baca dan periksa seluruh manifes. Satu item salah = seluruh manifes ditolak (daftar kepercayaan tidak boleh setengah rusak).
+
+    Tanpa ``path``: manifes EFEKTIF = bundel installer, atau manifes jaringan yang bertanda tangan, lebih baru, dan valid (``catalog_manifest``)."""
+    if path is None:
+        import catalog_manifest
+
+        try:
+            document = catalog_manifest.effective_document()
+        except (OSError, ValueError):
+            raise CuratedError("curated_manifest_invalid", "The curated catalog manifest could not be read.") from None
+        return parse(document)
     try:
-        document = json.loads(target.read_text(encoding="utf-8"))
+        document = json.loads(Path(path).read_text(encoding="utf-8"))
     except (OSError, ValueError):
         raise CuratedError("curated_manifest_invalid", "The curated catalog manifest could not be read.") from None
+    return parse(document)
+
+
+def parse(document: Any) -> list[dict[str, Any]]:
+    """Periksa isi manifes (sudah berupa objek JSON): versi, daftar item, tiap item valid, id unik."""
     if not isinstance(document, dict) or document.get("version") != MANIFEST_VERSION or not isinstance(document.get("items"), list):
         raise CuratedError("curated_manifest_invalid", f"The curated catalog manifest must be an object with version {MANIFEST_VERSION} and an items list.")
     items: list[dict[str, Any]] = []
@@ -389,7 +403,7 @@ def check_updates(runner: Any = None, items: Optional[list[dict[str, Any]]] = No
 
 # --- kebijakan baca-saja server katalog (20.2) ------------------------------------------------------------------------------
 
-_manifest_cache: dict[str, Any] = {"mtime": None, "entries": []}
+_manifest_cache: dict[str, Any] = {"stamp": None, "entries": []}
 
 
 def reviewed_read_tools(server: dict[str, Any]) -> Optional[frozenset]:
@@ -397,10 +411,12 @@ def reviewed_read_tools(server: dict[str, Any]) -> Optional[frozenset]:
 
     Untuk server katalog, anotasi ``readOnlyHint`` dari server tidak dipercaya: hanya tool dalam daftar ini yang boleh jalan tanpa kartu (dan hanya bila pemilik menandai server ``trust=read``).
     Server yang tidak cocok dengan manifes (buatan sendiri, atau perintahnya diubah) mengikuti aturan lama."""
+    import catalog_manifest
+
     try:
-        mtime = MANIFEST.stat().st_mtime
-        if _manifest_cache["mtime"] != mtime:
-            _manifest_cache.update({"mtime": mtime, "entries": [entry for entry in load() if entry["kind"] == "mcp"]})
+        stamp = (catalog_manifest.fingerprint(), str(MANIFEST))
+        if _manifest_cache["stamp"] != stamp:
+            _manifest_cache.update({"stamp": stamp, "entries": [entry for entry in load() if entry["kind"] == "mcp"]})
     except (OSError, CuratedError):
         return None
     for entry in _manifest_cache["entries"]:

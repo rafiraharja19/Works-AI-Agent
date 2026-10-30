@@ -142,8 +142,12 @@ export type RecommendedItem = {
 
 export type UpdateCheck = { id: string; kind: string; pinned_commit: string; upstream_commit: string | null; update_available: boolean; error: string | null };
 
+export type ManifestStatus = { source: "bundled" | "remote"; sequence: number; bundled_sequence: number; refresh_available: boolean };
+export type RefreshResult = { updated: boolean; sequence: number; added: string[]; removed: string[]; items: number };
+
 export const recommendedApi = {
-  list: async () => (await apiJson<{ items: RecommendedItem[] }>("/api/catalog/recommended")).items,
+  list: () => apiJson<{ items: RecommendedItem[]; manifest?: ManifestStatus }>("/api/catalog/recommended"),
+  refresh: () => apiJson<RefreshResult>("/api/catalog/recommended/refresh", { method: "POST" }),
   install: (id: string) => apiJson<{ queued: unknown[] }>(`/api/catalog/recommended/${enc(id)}/install`, { method: "POST" }),
   checkUpdates: async () => (await apiJson<{ items: UpdateCheck[] }>("/api/catalog/recommended/check-updates", { method: "POST" })).items,
 };

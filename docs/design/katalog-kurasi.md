@@ -83,3 +83,13 @@ Mengisi manifes secara bertahap (±10 item per batch, satu PR per batch, jeda un
 | 3 | Skill OpenClaw Tier 1 yang jalan di Windows, plugin, dan skill Tier 2 | Menyusul |
 
 Sengaja belum masuk: `codebase-inspection` (butuh `pygount`), `obsidian` (butuh vault), `grounded-citations` dan `blocked-page-recovery` (skrip yang bergantung pada folder data Hermes; perlu peninjauan terpisah).
+
+## Daftar yang bisa diperbarui tanpa rilis (20.3a, permintaan pemilik 2026-10-30)
+Daftar bawaan (`catalog/curated.json`) ikut installer, sehingga menambah item biasanya butuh rilis. Agar tidak begitu, Works dapat mengambil daftar yang lebih baru dari sumber pembaruan pemilik, **dengan jaminan yang sama**:
+* **Bertanda tangan Ed25519** oleh kunci pribadi pemilik (`scripts/manual/sign_manifest.py`; tidak pernah di repo atau di tangan agent). Kunci publik tertanam di `catalog_manifest.PUBLIC_KEYS_B64` (dua slot untuk rotasi). Tanpa kunci terpasang, fitur mati.
+* **Lebih baru:** `sequence` harus naik; manifes lama yang sah tidak bisa dipasang ulang (anti-rollback). Nomor bundel installer (`sequence` di `curated.json`, bawaan 0) ikut dibandingkan.
+* **Valid seluruhnya:** tiap item lolos pemeriksaan yang sama seperti bundel (SHA 40 hex, `tree_hash`, lisensi yang diizinkan, MCP dengan versi persis, `read_tools`). Satu item salah = seluruh manifes ditolak.
+* **Sumber:** `WORKS_UPDATE_FEED` (https), `<sumber>/catalog/manifest.json`, tanpa pengalihan, maks 1 MB. Cache diperiksa ulang tanda tangannya **setiap dimuat**, jadi berkas cache yang diubah tidak berlaku.
+* Memasang tetap hanya mengantre, hash isi dicocokkan saat clone, dan pemilik menyetujui. Item yang dicabut dari daftar baru tidak menghapus yang sudah terpasang.
+
+Langkah pemilik (sekali): `keygen`, berikan kunci publik untuk ditempel dan dirilis. Setiap perubahan daftar: `sign` (urutan naik), `verify`, unggah ke R2 (`wrangler r2 object put works-updates/catalog/manifest.json ... --remote`), lalu Refresh list di Catalog > Recommended.
