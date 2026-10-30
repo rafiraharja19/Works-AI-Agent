@@ -115,6 +115,8 @@ export type CatalogItem = {
   warnings?: string[];
   /** Disetujui oleh kebijakan otomatis (folder manifes pemilik), bukan oleh pemilik. */
   auto_approved?: boolean;
+  /** Nama terpasang bila berbeda dari nama asli (nama asli sudah dipakai sumber lain). */
+  install_as?: string | null;
 };
 
 export type CatalogDetail = CatalogItem & {
@@ -122,6 +124,8 @@ export type CatalogDetail = CatalogItem & {
   files: { path: string; size: number }[];
   findings: { category: string; file: string; line: number }[];
   installed_revision: number | null;
+  will_install_as?: string | null;
+  install_problem?: string | null;
 };
 
 export type CatalogImport = { repo: string; commit: string; queued: CatalogItem[]; skipped: { path: string; code: string; message: string }[]; truncated: boolean };

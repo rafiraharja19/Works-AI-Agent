@@ -74,7 +74,7 @@ const AUTO = {
 };
 
 /** `fetch` palsu yang memperhatikan `?status=` (stubBackend bersama mengabaikan query). */
-function backend(approved: CatalogItem[] = []) {
+function backend(approved: CatalogItem[] = [], detail: CatalogDetail = DETAIL) {
   const calls: { key: string; body: unknown }[] = [];
   vi.stubGlobal(
     "fetch",
@@ -92,7 +92,7 @@ function backend(approved: CatalogItem[] = []) {
         "POST /api/catalog/revoke-auto": { revoked: ["alpha"], kept: [] },
         "POST /api/catalog/recommended/hermes-docx/install": { queued: [ITEM] },
         "POST /api/catalog/recommended/check-updates": { items: [{ id: "hermes-docx", kind: "skill", pinned_commit: REC.commit_sha, upstream_commit: "f".repeat(40), update_available: true, error: null }] },
-        "GET /api/catalog/item-1": DETAIL,
+        "GET /api/catalog/item-1": detail,
         "POST /api/catalog/item-1/approve": { ...ITEM, review_status: "approved" },
         "POST /api/catalog/item-1/reject": { ...ITEM, review_status: "rejected" },
         "POST /api/catalog/import": { repo: "https://github.com/acme/skills", commit: "abc", queued: [ITEM], skipped: [{ path: "bad", code: "credential_found", message: "x" }], truncated: false },
@@ -137,6 +137,34 @@ describe("Catalog tab: your manifest folder", () => {
     fireEvent.click(screen.getByRole("button", { name: "Revoke auto-approved" }));
     await waitFor(() => expect(calls.some((call) => call.key === "POST /api/catalog/revoke-auto")).toBe(true));
     expect(confirmAction.mock.calls.at(-1)?.[0]).toContain("not touched");
+  });
+});
+
+describe("Catalog tab: same name from another source", () => {
+  it("shows the install name, does not claim to replace the owner's skill, and confirms with the alias", async () => {
+    const calls = backend([], { ...DETAIL, installed_revision: 2, will_install_as: "acme-weather" });
+    renderWithApp(<CatalogTab />);
+    await openSection(/^Queued/);
+    await screen.findByText("weather");
+    fireEvent.click(screen.getByRole("button", { name: "Review contents" }));
+    expect(await screen.findByText(/installs as/)).toBeTruthy();
+    expect(screen.queryByText(/approving replaces it/)).toBeNull();
+    await waitFor(() => expect((screen.getByRole("button", { name: "Approve" }) as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(screen.getByRole("button", { name: "Approve" }));
+    await waitFor(() => expect(calls.some((call) => call.key === "POST /api/catalog/item-1/approve")).toBe(true));
+    const text = confirmAction.mock.calls.at(-1)?.[0] as string;
+    expect(text).toContain('installed as "acme-weather"');
+    expect(text).not.toContain("replaces the installed version");
+  });
+
+  it("cannot approve when no free install name exists", async () => {
+    backend([], { ...DETAIL, install_problem: "Skills named 'weather' and 'acme-weather' are both already installed from other sources." });
+    renderWithApp(<CatalogTab />);
+    await openSection(/^Queued/);
+    await screen.findByText("weather");
+    fireEvent.click(screen.getByRole("button", { name: "Review contents" }));
+    expect(await screen.findByText(/are both already installed/)).toBeTruthy();
+    expect((screen.getByRole("button", { name: "Approve" }) as HTMLButtonElement).disabled).toBe(true);
   });
 });
 
