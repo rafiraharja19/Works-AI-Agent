@@ -403,6 +403,27 @@ class RealLoopTests(DbCase):
         response, _ = subagents.dispatch_delegate_tool_call("delegate", {"tasks": [{"instruction": "bandingkan", "profile": "peringkas"}]})
         self.assertEqual((response["results"][0]["status"], response["results"][0]["result"]), ("completed", "Temuan: A lebih murah."))
 
+    def test_a_tool_outside_the_profile_is_refused_even_if_the_model_calls_it(self):
+        # C19-21: model hanya diberi deklarasi tool profil; penjaga menolak nama lain sebelum dispatcher.
+        store.update_profile("peneliti", {"tools": ["web_search"]}, subagents.selectable_tool_names())
+        inner = mock.Mock(return_value=({"ok": True}, None))
+        guarded = subagents._profile_guard(inner, subagents.effective_tools(store.get_profile("peneliti")))
+        response, staged = guarded("read_file", {"path": "C:/rahasia.txt"})
+        self.assertEqual((response["error"], staged), ("tool_not_in_profile", None))
+        inner.assert_not_called()
+        guarded("web_search", {"query": "x"})
+        inner.assert_called_once_with("web_search", {"query": "x"})
+
+    def test_the_guard_wraps_the_dispatcher_of_every_subagent_run(self):
+        call = types.Part(function_call=types.FunctionCall(name="read_file", args={"path": "C:/rahasia.txt"}))
+        self.install([[self.chunk(call)], [self.chunk(types.Part(text="selesai"))]])
+        store.update_profile("peneliti", {"tools": ["web_search"]}, subagents.selectable_tool_names())
+        inner = mock.Mock(return_value=({"ok": True}, None))
+        with mock.patch("chat_pipeline.helpers._make_agentic_dispatcher", return_value=inner):
+            response, _ = subagents.dispatch_delegate_tool_call("delegate", {"tasks": [{"instruction": "baca berkas"}]})
+        inner.assert_not_called()
+        self.assertEqual(response["results"][0]["status"], "completed")
+
     def test_write_tool_in_subagent_never_executes(self):
         with tempfile.TemporaryDirectory() as folder:
             audit.add_folder(folder, "readwrite")

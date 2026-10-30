@@ -404,6 +404,19 @@ def _default_runner(**kwargs: Any):
     return generate_agentic_stream(**kwargs)
 
 
+def _profile_guard(dispatch: Callable[[str, dict], Any], allowed: list[str]) -> Callable[[str, dict], Any]:
+    """Tolak panggilan tool di luar daftar profil (C19-21). Model hanya diberi deklarasi tool profil, tetapi nama di luar daftar tetap bisa dicoba;
+    penjaga ini memastikan panggilan itu tidak pernah sampai ke dispatcher."""
+    permitted = frozenset(allowed)
+
+    def guarded(name: str, args: dict):
+        if name not in permitted:
+            return {"error": "tool_not_in_profile", "message": f"The tool {name} is not part of this subagent's profile."}, None
+        return dispatch(name, args)
+
+    return guarded
+
+
 def run_subagent(profile: dict[str, Any], instruction: str, parent: run_context.RunContext, runner: Optional[Callable[..., Any]] = None) -> dict[str, Any]:
     """Jalankan satu subagent sampai selesai. Tidak melempar; mengembalikan {profile, status, result?, error?, request?}."""
     tool_names = effective_tools(profile)
@@ -428,7 +441,7 @@ def run_subagent(profile: dict[str, Any], instruction: str, parent: run_context.
         stream = (runner or _default_runner)(
             contents=contents,
             model=model,
-            tool_dispatcher=_make_agentic_dispatcher(user_message=instruction),
+            tool_dispatcher=_profile_guard(_make_agentic_dispatcher(user_message=instruction), tool_names),
             system_instruction=profile["instruction"] + SAFETY_SUFFIX + skill_instructions(profile),
             tools=tools,
             temperature=0.3,
