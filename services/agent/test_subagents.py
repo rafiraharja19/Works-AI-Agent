@@ -133,6 +133,21 @@ class CatalogTests(DbCase):
             self.assertTrue(items[locked]["description"])
         self.assertNotIn("delegate", subagents.selectable_tool_names())
 
+    def test_the_lazy_catalog_meta_tools_are_never_selectable_for_a_subagent(self):
+        # Ekspor nyata (2026-10-30): dengan > 40 tool MCP, tool_search/tool_describe/dispatch_action muncul sebagai tool MCP yang dapat dipilih.
+        import mcp_manager
+
+        with mock.patch.object(mcp_manager.manager, "tool_names", return_value={"gh__op01", *mcp_manager.META_TOOL_NAMES}), mock.patch.object(mcp_manager.manager, "classify", return_value={"server": "gh", "auto": True}):
+            names = {item["name"]: item for item in subagents.catalog()}
+            for meta in mcp_manager.META_TOOL_NAMES:
+                self.assertFalse(names[meta]["selectable"], meta)
+                self.assertEqual(names[meta]["source"], "locked")
+            self.assertTrue(names["gh__op01"]["selectable"])
+            self.assertEqual(len([item for item in subagents.catalog() if item["name"] == "dispatch_action"]), 1)
+            self.assertNotIn("dispatch_action", subagents.selectable_tool_names())
+            with self.assertRaises(store.SubagentConfigError):
+                store.update_profile("peneliti", {"tools": ["dispatch_action"]}, subagents.selectable_tool_names())
+
     def test_ceiling_follows_what_the_parent_actually_has(self):
         self.assertEqual({"web_search", "calculate"} & subagents.parent_ceiling(), {"web_search", "calculate"})
         self.assertNotIn("read_file", subagents.parent_ceiling())  # belum ada folder diizinkan

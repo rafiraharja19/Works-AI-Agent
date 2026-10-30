@@ -23,7 +23,12 @@
    ],
    "summary": "Ask questions about any public GitHub repository through Devin's DeepWiki. No account needed. Results come from a remote service and are treated as untrusted.",
    "suggested_profiles": [],
-   "tree_hash": "a1cdcfae895fb0a2e47f3e3b7b5e0a06442a352f1257d1c1aec43277feb453b1"
+   "tree_hash": "dce87740267e9d9613d1d9008619e7035a35101ed46fc108f01a9419e845d64d",
+   "read_tools": [
+    "ask_wiki_question",
+    "read_wiki_contents",
+    "read_wiki_structure"
+   ]
   },
   {
    "id": "microsoft-learn",
@@ -47,7 +52,12 @@
    ],
    "summary": "Official Microsoft, Azure and .NET documentation and code samples. No account needed.",
    "suggested_profiles": [],
-   "tree_hash": "a49081dd4fa5f1fc0a4a1303b453f4b9af3ac99b1ecd448a605754b267796720"
+   "tree_hash": "2fd0e0f84f80f4661703d1783efb7bd41192bdbb58494c757aa62b03abe0477a",
+   "read_tools": [
+    "microsoft_code_sample_search",
+    "microsoft_docs_fetch",
+    "microsoft_docs_search"
+   ]
   },
   {
    "id": "aws-knowledge",
@@ -71,7 +81,13 @@
    ],
    "summary": "Authoritative AWS documentation, API references and best practices. No account needed.",
    "suggested_profiles": [],
-   "tree_hash": "54c7ed0109bfaac361df18bb2c38d0fb635c658ef48f20c0c2eec53ec0c40a30"
+   "tree_hash": "a724954c658f7310fa89305d2cfcbec007c19f2f227638311b969a98470f4965",
+   "read_tools": [
+    "aws___search_documentation",
+    "aws___read_documentation",
+    "aws___list_regions",
+    "aws___get_regional_availability"
+   ]
   },
   {
    "id": "twilio-docs",
