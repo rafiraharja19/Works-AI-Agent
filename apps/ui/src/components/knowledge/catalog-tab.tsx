@@ -159,6 +159,7 @@ function RecommendedRow({ item, update }: { item: RecommendedItem; update?: Upda
   const queryClient = useQueryClient();
   const { busy, run } = useAction();
   const canInstall = item.installable && item.state === "available" && item.windows !== "unsupported";
+  const canReset = item.state === "rejected" && Boolean(item.catalog_id);
 
   return (
     <li className="py-3 first:pt-0">
@@ -182,6 +183,21 @@ function RecommendedRow({ item, update }: { item: RecommendedItem; update?: Upda
       ) : null}
       {update?.update_available ? <p className="mt-1 text-xs text-muted-foreground">A newer version exists upstream. It arrives with the next app update and must be approved again.</p> : null}
       {update?.error ? <p className="mt-1 text-xs text-muted-foreground">Could not reach the repository to check for updates.</p> : null}
+      {canReset ? (
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          <Button
+            size="sm"
+            variant="secondary"
+            disabled={busy}
+            onClick={async () => {
+              if (await run(() => catalogApi.remove(item.catalog_id as string), "Reset. You can install it again.")) await queryClient.invalidateQueries({ queryKey: ["catalog"] });
+            }}
+          >
+            Reset
+          </Button>
+          <span className="text-xs text-muted-foreground">You rejected this item. Reset lets Install and Sync consider it again.</span>
+        </div>
+      ) : null}
       {canInstall ? (
         <div className="mt-2">
           <Button
