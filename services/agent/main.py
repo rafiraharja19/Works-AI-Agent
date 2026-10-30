@@ -178,6 +178,25 @@ async def _curator_loop() -> None:
             logger.warning("curator memori dilewati: %s", type(exc).__name__)
 
 
+HABITS_CHECK_SECONDS = 1800
+
+
+async def _habits_loop() -> None:
+    """Tinjauan kebiasaan (1.9.0): tiap 30 menit cek apakah pembelajaran menyala, aplikasi idle, tidak ada tugas chat, dan cukup pesan baru."""
+    import activity
+    import learning_habits
+    from datetime import datetime, timezone
+
+    while True:
+        await asyncio.sleep(HABITS_CHECK_SECONDS)
+        try:
+            busy = any(not run.finished for run in run_manager.runs.values())
+            if await asyncio.to_thread(learning_habits.should_run, datetime.now(timezone.utc), idle_seconds=activity.idle_seconds(), busy=busy):
+                await asyncio.to_thread(learning_habits.run)
+        except Exception as exc:  # noqa: BLE001 - tidak boleh menjatuhkan aplikasi
+            logger.warning("tinjauan kebiasaan dilewati: %s", type(exc).__name__)
+
+
 PROACTIVE_CHECK_SECONDS = 300
 
 
@@ -229,6 +248,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     retention_task: Optional[asyncio.Task] = None
     curator_task: Optional[asyncio.Task] = None
     proactive_task: Optional[asyncio.Task] = None
+    habits_task: Optional[asyncio.Task] = None
     secret_listener = None
     parent_watcher = parent_watch.start_from_env()  # aplikasi desktop: keluar sendiri bila Electron mati mendadak
     app.state.db_blocked = None
@@ -275,6 +295,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         scheduler_module.scheduler.bind_loop(asyncio.get_running_loop())  # 15.5-c: tool schedule_manage run_now
         curator_task = asyncio.create_task(_curator_loop())
         proactive_task = asyncio.create_task(_proactive_loop())
+        habits_task = asyncio.create_task(_habits_loop())
 
         # Server MCP yang sudah disetujui disambungkan di latar belakang (maks 30 dtk per server); gagal tidak menghalangi start.
         mcp_connect = asyncio.create_task(asyncio.to_thread(_start_browser_then_connect_mcp))
@@ -334,6 +355,9 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         if proactive_task is not None:
             proactive_task.cancel()
             await asyncio.gather(proactive_task, return_exceptions=True)
+        if habits_task is not None:
+            habits_task.cancel()
+            await asyncio.gather(habits_task, return_exceptions=True)
         await webhooks.shutdown()
         await workflows.shutdown()
         await background.shutdown()

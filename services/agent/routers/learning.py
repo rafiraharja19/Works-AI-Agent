@@ -18,7 +18,7 @@ class SettingsBody(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     enabled: Optional[bool] = None
-    daily_limit: Optional[int] = Field(default=None, ge=0, le=learning_quota.MAX_LIMIT)
+    daily_limit: Optional[int] = Field(default=None, ge=learning_quota.UNLIMITED, le=learning_quota.MAX_LIMIT)  # -1 = tanpa batas
 
 
 def _audit(summary: str, **detail: Any) -> None:

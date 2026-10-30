@@ -124,8 +124,8 @@ Semua endpoint di bawah memakai `Authorization: Bearer <WORKS_API_TOKEN>` (token
 | `GET /api/settings/retention` | Bearer | Batas retensi data: `log_days` (90), `audit_days` (365), `backups_keep` (10), `tool_versions_keep` (2) | 401 |
 | `PUT /api/settings/retention` | Bearer | Ubah sebagian/semua batas (rentang divalidasi); dicatat di audit | 400 (`invalid_retention`), 401, 422 |
 | `POST /api/maintenance/prune` | Bearer | Bersihkan data lama sekarang (tabel log/riwayat, backup lama, berkas sementara, versi tool tidak aktif); mengembalikan jumlah per bagian; dicatat di audit | 401 |
-| `GET /api/learning` | Bearer | Belajar latar (15.4-b): `enabled` (mati bawaan), `quota` (`used`/`limit` panggilan hari ini) dan `pending` (usulan menunggu) | 401 |
-| `PUT /api/learning/settings` | Bearer | Body `{enabled?, daily_limit?}` (0-10000; 0 = mati); dicatat di audit | 422 |
+| `GET /api/learning` | Bearer | Belajar latar (15.4-b): `enabled` (menyala bawaan sejak 1.9.0), `quota` (`used`/`limit`/`unlimited` panggilan hari ini; `limit` -1 = tanpa batas) dan `pending` (usulan menunggu) | 401 |
+| `PUT /api/learning/settings` | Bearer | Body `{enabled?, daily_limit?}` (-1 = tanpa batas, 0 = mati, 1-10000); dicatat di audit | 422 |
 | `POST /api/learning/learn` | Bearer | `/learn <folder|URL>` (15.4-d): body `{source}`; folder harus diizinkan, URL lewat `web_extract`; teks dipindai injeksi; hasilnya SATU usulan skill `pending` (trigger `learn`), tidak aktif | 400, 403, 404, 409, 422, 502 |
 | `GET /api/learning/proposals` | Bearer | Usulan hasil tinjauan (`?status=pending/approved/rejected`, bawaan pending): memori atau calon skill | 422 |
 | `POST /api/learning/proposals/{proposal_id}/approve` | Bearer | Memori: disimpan (sumber `extraction`). Skill: hanya menjadi permintaan ke antrean supervisor (hasil `request_id`), tidak aktif; dicatat di audit | 404, 409, 400 |

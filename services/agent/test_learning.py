@@ -28,6 +28,9 @@ class LearningCase(unittest.TestCase):
         db.reset(":memory:")
         self.addCleanup(db.close)
         learning.set_enabled(True)
+        embed = mock.patch.object(agent_memory, "_embed_and_store")  # tanpa upaya jaringan untuk embedding
+        embed.start()
+        self.addCleanup(embed.stop)
         self.calls = []
 
         def generate(**kwargs):
@@ -56,7 +59,15 @@ class InjectionTests(LearningCase):
 class TriggerTests(unittest.TestCase):
     def test_multi_step_tasks_trigger(self):  # C1-05
         self.assertEqual(learning.detect_trigger("rapikan", [OK] * 5, False), "multi_step")
-        self.assertIsNone(learning.detect_trigger("rapikan", [OK] * 4, False))
+        self.assertEqual(learning.detect_trigger("rapikan", [OK] * 4, False), "success")  # kurang dari 5 langkah tetapi berhasil
+        self.assertIsNone(learning.detect_trigger("rapikan", [OK], False))
+
+    def test_successes_and_failures_trigger(self):  # 1.9.0
+        self.assertEqual(learning.detect_trigger("cari data", [OK, ("other", True)], False), "success")
+        self.assertEqual(learning.detect_trigger("cari data", [("use_skill", True)], False), "success")
+        self.assertEqual(learning.detect_trigger("cari data", [OK, ERR], False), "failure")
+        self.assertEqual(learning.detect_trigger("cari data", [ERR], False), "failure")
+        self.assertIsNone(learning.detect_trigger("halo", [], False))
 
     def test_corrections_need_a_previous_answer(self):  # C1-05
         for text in ("Bukan itu, maksudku laporan bulanan", "salah, harusnya 40 juta", "Actually I meant the monthly report", "No, use the other file", "maksud saya yang kemarin"):
@@ -67,20 +78,48 @@ class TriggerTests(unittest.TestCase):
 
     def test_recovering_from_an_error_triggers(self):  # C1-05
         self.assertEqual(learning.detect_trigger("cari data", [ERR, OK], False), "recovered")
-        self.assertIsNone(learning.detect_trigger("cari data", [OK, ERR], False))  # berakhir dengan galat: bukan berhasil
-        self.assertIsNone(learning.detect_trigger("cari data", [("a", False), ("b", True)], False))  # beda tool: bukan pemulihan
+        self.assertEqual(learning.detect_trigger("cari data", [OK, ERR], False), "failure")  # berakhir dengan galat: bukan pulih
+        self.assertIsNone(learning.detect_trigger("cari data", [("a", False), ("b", True)], False))  # beda tool: bukan pemulihan, bukan berhasil penuh
 
     def test_priority_when_several_apply(self):  # C1-05
         self.assertEqual(learning.detect_trigger("bukan itu", [ERR, OK] * 3, True), "correction")
 
 
 class ReviewTests(LearningCase):
-    def test_a_triggered_review_stores_pending_proposals_and_uses_one_quota_slot(self):  # C1-05
+    def test_a_triggered_review_saves_the_memory_and_queues_the_skill_and_uses_one_quota_slot(self):  # C1-05, 1.9.0
         created = self.review()
         self.assertEqual(sorted(p["kind"] for p in created), ["memory", "skill"])
         self.assertEqual(len(self.calls), 1)
         self.assertEqual(learning_quota.status()["used"], 1)
-        self.assertEqual({p["status"] for p in learning.list_proposals()}, {"pending"})
+        memory = next(p for p in created if p["kind"] == "memory")
+        self.assertEqual((memory["status"], memory["result"]["auto"]), ("approved", True))
+        saved = db.rows("SELECT content, source FROM agent_memories")
+        self.assertEqual([(m["content"], m["source"]) for m in saved], [("Pengguna lebih suka laporan singkat tiap Jumat.", "extraction")])
+        skill = next(p for p in created if p["kind"] == "skill")
+        self.assertEqual(skill["status"], "approved")
+        self.assertEqual(skill_requests.get(skill["result"]["request_id"])["status"], "baru")
+        self.assertIsNone(skills_store.get("laporan-jumat"))  # skill tidak pernah aktif sendiri
+
+    def test_a_failed_submission_leaves_the_skill_waiting(self):  # 1.9.0
+        with mock.patch.object(learning, "approve", side_effect=RuntimeError("supervisor down")):
+            created = self.review()
+        self.assertEqual([p["status"] for p in created if p["kind"] == "skill"], ["pending"])
+
+    def test_secrets_are_redacted_and_injection_is_never_saved(self):  # 1.9.0
+        self.answer = {"memories": [{"content": "Kunci pengguna adalah sk-TEST1234567890abcdefghij untuk laporan.", "kind": "fact", "importance": 3}], "skill": None}
+        self.review()
+        self.assertNotIn("sk-TEST1234567890abcdefghij", " ".join(m["content"] for m in db.rows("SELECT content FROM agent_memories")))
+
+    def test_private_browser_conversations_are_never_reviewed(self):  # 1.9.0
+        with mock.patch("browser_control.is_private", return_value=True):
+            self.assertEqual(self.review(), [])
+        self.assertEqual((self.calls, db.rows("SELECT * FROM agent_memories")), ([], []))
+
+    def test_it_runs_without_a_daily_limit_and_still_counts(self):  # 1.9.0
+        for index in range(30):
+            self.review(message=f"rapikan {index}")
+        self.assertEqual(len(self.calls), 30)
+        self.assertEqual(learning_quota.status()["used"], 30)
 
     def test_when_the_quota_is_used_up_nothing_runs(self):  # C1-05
         learning_quota.set_limit(1)
@@ -94,7 +133,7 @@ class ReviewTests(LearningCase):
         learning.set_enabled(False)
         self.assertEqual(self.review(), [])
         learning.set_enabled(True)
-        self.assertEqual(self.review(trace=(OK,) * 2), [])
+        self.assertEqual(self.review(trace=()), [])
         self.assertEqual((self.calls, learning_quota.status()["used"]), ([], 0))
 
     def test_a_failing_or_empty_model_answer_creates_nothing(self):  # C1-05
@@ -120,16 +159,15 @@ class ReviewTests(LearningCase):
         self.review(message="rapikan laporan lain lagi")
         self.assertEqual(self.calls[0]["model"], learning.DEFAULT_MODEL)
 
-    def test_duplicates_and_known_memories_are_skipped_and_the_pending_queue_is_bounded(self):  # C1-05
+    def test_duplicates_and_known_memories_are_skipped_and_the_queue_is_not_capped(self):  # C1-05, 1.9.0
         agent_memory.add("Pengguna lebih suka laporan singkat tiap Jumat.", "preference", source="agent", embed=False)
         first = self.review()
         self.assertEqual([p["kind"] for p in first], ["skill"])  # memori sudah ada
-        self.assertEqual(self.review(message="rapikan lagi"), [])  # usulan skill yang sama sudah menunggu
-        learning_quota.set_limit(1000)
+        self.assertEqual(self.review(message="rapikan lagi"), [])  # permintaan skill yang sama sudah diajukan atau menunggu
         for index in range(40):
             self.answer = {"memories": [{"content": f"Fakta unik nomor {index} tentang pengguna", "kind": "fact", "importance": 3}], "skill": None}
             self.review(message=f"rapikan {index}")
-        self.assertLessEqual(len(learning.list_proposals("pending")), learning.MAX_PENDING)
+        self.assertEqual(len(db.rows("SELECT * FROM agent_memories WHERE source = 'extraction'")), 40)
 
     def test_proposal_content_is_validated_and_capped(self):  # C1-05
         self.answer = {"memories": [{"content": "x" * 5000, "kind": "fact", "importance": 3}], "skill": {"name": "Nama Salah", "description": "d", "instructions": "i"}}
@@ -147,9 +185,9 @@ class ApprovalTests(LearningCase):
         embed.start()
         self.addCleanup(embed.stop)
         self.client = TestClient(main.app)
-        self.review()
-        self.memory = next(p for p in learning.list_proposals() if p["kind"] == "memory")
-        self.skill = next(p for p in learning.list_proposals() if p["kind"] == "skill")
+        # usulan yang menunggu (mis. calon skill yang gagal diajukan otomatis) tetap bisa diputuskan manual
+        self.memory = learning._store("memory", {"content": "Pengguna lebih suka laporan singkat tiap Jumat.", "kind": "preference", "importance": 4}, "success", "c1")
+        self.skill = learning._store("skill", {"name": "laporan-jumat", "description": "Menyusun laporan mingguan singkat", "instructions": "1. Kumpulkan data minggu ini.\n2. Tulis maksimal lima butir."}, "success", "c1")
 
     def test_approving_a_memory_saves_it_as_an_extracted_memory(self):  # C1-05
         response = self.client.post(f"/api/learning/proposals/{self.memory['id']}/approve")
@@ -185,22 +223,28 @@ class ApiTests(LearningCase):
 
     def test_settings_report_and_change_the_switch_and_the_daily_limit(self):  # C1-05
         body = self.client.get("/api/learning").json()
-        self.assertEqual((body["enabled"], body["quota"]["limit"], body["pending"]), (True, 20, 0))
+        self.assertEqual((body["enabled"], body["quota"]["limit"], body["quota"]["unlimited"], body["pending"]), (True, -1, True, 0))
         changed = self.client.put("/api/learning/settings", json={"enabled": False, "daily_limit": 5}).json()
         self.assertEqual((changed["enabled"], changed["quota"]["limit"]), (False, 5))
+        back = self.client.put("/api/learning/settings", json={"daily_limit": -1}).json()
+        self.assertEqual((back["quota"]["limit"], back["quota"]["unlimited"]), (-1, True))
         self.assertEqual(self.client.put("/api/learning/settings", json={}).status_code, 200)
-        for bad in ({"daily_limit": -1}, {"daily_limit": 100000}, {"enabled": "ya"}, {"x": 1}):
+        for bad in ({"daily_limit": -2}, {"daily_limit": 100000}, {"enabled": "ya"}, {"x": 1}):
             self.assertEqual(self.client.put("/api/learning/settings", json=bad).status_code, 422, bad)
 
-    def test_it_is_off_by_default(self):  # C1-05
+    def test_it_is_on_by_default_and_can_be_turned_off(self):  # 1.9.0
         db.reset(":memory:")
+        self.assertTrue(learning.enabled())
+        learning.set_enabled(False)
         self.assertFalse(learning.enabled())
 
     def test_proposals_list_filters_by_status(self):  # C1-05
-        self.review()
+        with mock.patch.object(learning, "approve", side_effect=RuntimeError("supervisor down")):
+            self.review()
         pending = self.client.get("/api/learning/proposals").json()["proposals"]
-        self.assertEqual(len(pending), 2)
-        self.assertEqual(self.client.get("/api/learning/proposals", params={"status": "approved"}).json()["proposals"], [])
+        self.assertEqual([p["kind"] for p in pending], ["skill"])
+        approved = self.client.get("/api/learning/proposals", params={"status": "approved"}).json()["proposals"]
+        self.assertEqual([p["kind"] for p in approved], ["memory"])
         self.assertEqual(self.client.get("/api/learning/proposals", params={"status": "x"}).status_code, 422)
 
 
