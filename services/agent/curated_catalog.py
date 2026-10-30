@@ -230,6 +230,7 @@ def listing(items: Optional[list[dict[str, Any]]] = None) -> list[dict[str, Any]
                 "unmet": unmet_requirements(entry),
                 "source": "folder" if entry["id"] in from_folder else "bundled",
                 "auto_approved": bool(row and row.get("auto_approved") and row["review_status"] == "approved"),
+                "catalog_id": row["id"] if row else None,
             }
         )
     return rows

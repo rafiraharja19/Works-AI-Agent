@@ -341,6 +341,19 @@ class SyncTests(Case):
         self.assertEqual([item["status"] for item in outcome["results"]], ["invalid"])
         self.assertEqual(outcome["status"], "done")
 
+    def test_a_rejected_item_is_skipped_with_a_hint_and_can_be_reset_from_the_listing(self):
+        self.publish(self.skill_entry())
+        self.sync()
+        item = catalog.list_items()[0]
+        catalog_import.reject(item["id"])
+        outcome = self.sync()
+        self.assertEqual(self.results(outcome)["alpha"]["status"], "skipped")
+        self.assertIn("Reset", self.results(outcome)["alpha"]["detail"])
+        listed = {row["id"]: row for row in curated_catalog.listing()}
+        self.assertEqual((listed["alpha"]["state"], listed["alpha"]["catalog_id"]), ("rejected", item["id"]))
+        self.assertTrue(catalog_import.remove(listed["alpha"]["catalog_id"]))
+        self.assertEqual(self.results(self.sync())["alpha"]["status"], "verified")
+
     def test_only_one_sync_runs_at_a_time(self):
         self.assertTrue(auto_approve.begin())
         self.assertFalse(auto_approve.begin())

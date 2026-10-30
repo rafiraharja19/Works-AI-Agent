@@ -85,8 +85,9 @@ function backend(approved: CatalogItem[] = [], detail: CatalogDetail = DETAIL) {
       const status = url.searchParams.get("status");
       const answers: Record<string, unknown> = {
         "GET /api/catalog": { items: status === "approved" ? approved : status === "queued" ? [ITEM] : [] },
-        "GET /api/catalog/recommended": { items: [REC, { ...REC, id: "alpha", tier: 2, windows: "ok", source: "folder", auto_approved: true, state: "approved", unmet: [] }] },
+        "GET /api/catalog/recommended": { items: [REC, { ...REC, id: "alpha", tier: 2, windows: "ok", source: "folder", auto_approved: true, state: "approved", unmet: [] }, { ...REC, id: "skill-x", tier: 3, windows: "ok", state: "rejected", catalog_id: "cat-rej", unmet: [] }] },
         "GET /api/catalog/auto-approve": AUTO,
+        "DELETE /api/catalog/cat-rej": { removed: true },
         "PUT /api/catalog/auto-approve": { ...AUTO, enabled: true },
         "POST /api/catalog/sync": { ...AUTO.sync, status: "running" },
         "POST /api/catalog/revoke-auto": { revoked: ["alpha"], kept: [] },
@@ -137,6 +138,16 @@ describe("Catalog tab: your manifest folder", () => {
     fireEvent.click(screen.getByRole("button", { name: "Revoke auto-approved" }));
     await waitFor(() => expect(calls.some((call) => call.key === "POST /api/catalog/revoke-auto")).toBe(true));
     expect(confirmAction.mock.calls.at(-1)?.[0]).toContain("not touched");
+  });
+});
+
+describe("Catalog tab: rejected items", () => {
+  it("lets you reset an item you rejected so it can be installed again", async () => {
+    const calls = backend();
+    renderWithApp(<CatalogTab />);
+    expect(await screen.findByText("skill-x")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Reset" }));
+    await waitFor(() => expect(calls.some((call) => call.key === "DELETE /api/catalog/cat-rej")).toBe(true));
   });
 });
 

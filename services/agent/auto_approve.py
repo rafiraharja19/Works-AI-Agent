@@ -171,7 +171,7 @@ def sync(*, runner: Any = None, registry: Any = None, now: Optional[datetime] = 
         for entry in todo:
             state = curated_catalog.state_of(entry)
             if state in ("approved", "rejected"):
-                _record(_outcome(entry, "skipped", f"Already {state}."))
+                _record(_outcome(entry, "skipped", "Rejected earlier. Reset it in Catalog > Recommended to try again." if state == "rejected" else f"Already {state}."))
             else:
                 work.append(entry)
         with _lock:

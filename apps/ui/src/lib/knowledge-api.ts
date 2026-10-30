@@ -142,6 +142,8 @@ export type RecommendedItem = {
   summary: string | null;
   suggested_profiles: string[];
   state: "available" | "queued" | "approved" | "rejected" | "new";
+  /** Id baris katalog (ada bila item pernah diantre); dipakai untuk mengatur ulang item yang ditolak. */
+  catalog_id?: string | null;
   installable: boolean;
   unmet: { kind: string; name: string; hint?: string | null }[];
   source?: "bundled" | "folder";
