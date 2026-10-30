@@ -2,7 +2,7 @@
 
 Dihasilkan dari `services/agent/catalog/curated.json` dan semua `*.json` di folder manifes pemilik. Status persetujuan ada di aplikasi (Knowledge > Catalog); daftar ini hanya isi manifes.
 
-**Total di manifes: 112 item.**
+**Total di manifes: 140 item.**
 
 ## Ringkasan
 | Sumber | Jenis | Jumlah |
@@ -15,6 +15,7 @@ Dihasilkan dari `services/agent/catalog/curated.json` dan semua `*.json` di fold
 | folder: wave2-plugins.json | plugin | 8 |
 | folder: wave3a-skills.json | skill | 7 |
 | folder: wave3c-skills.json | skill | 3 |
+| folder: wave3d-gws-skills.json | skill | 28 |
 
 ## Semua item
 | Sumber | Id | Jenis | Lisensi | Repo | Ringkasan |
@@ -131,6 +132,34 @@ Dihasilkan dari `services/agent/catalog/curated.json` dan semua `*.json` di fold
 | folder: wave3c-skills.json | hermes-pdf | skill | MIT | NousResearch/hermes-agent | Create, read, merge, split, fill and OCR PDF files with small Python scripts. |
 | folder: wave3c-skills.json | hermes-microsoft-office | skill | MIT | NousResearch/hermes-agent | Create, read and edit Word, PowerPoint and Excel files offline; Office itself is not neede |
 | folder: wave3c-skills.json | anthropic-web-artifacts-builder | skill | Apache-2.0 | anthropics/skills | Build multi-component HTML artifacts with React, Tailwind and shadcn/ui, bundled to one fi |
+| folder: wave3d-gws-skills.json | gws-shared | skill | Apache-2.0 | googleworkspace/cli | gws CLI: Shared patterns for authentication, global flags, and output formatting. (communi |
+| folder: wave3d-gws-skills.json | gws-gmail | skill | Apache-2.0 | googleworkspace/cli | Gmail: Send, read, and manage email. (community CLI, not an official Google product) |
+| folder: wave3d-gws-skills.json | gws-gmail-read | skill | Apache-2.0 | googleworkspace/cli | Gmail: Read a message and extract its body or headers. (community CLI, not an official Goo |
+| folder: wave3d-gws-skills.json | gws-gmail-send | skill | Apache-2.0 | googleworkspace/cli | Gmail: Send an email. (community CLI, not an official Google product) |
+| folder: wave3d-gws-skills.json | gws-gmail-reply | skill | Apache-2.0 | googleworkspace/cli | Gmail: Reply to a message (handles threading automatically). (community CLI, not an offici |
+| folder: wave3d-gws-skills.json | gws-gmail-reply-all | skill | Apache-2.0 | googleworkspace/cli | Gmail: Reply-all to a message (handles threading automatically). (community CLI, not an of |
+| folder: wave3d-gws-skills.json | gws-gmail-forward | skill | Apache-2.0 | googleworkspace/cli | Gmail: Forward a message to new recipients. (community CLI, not an official Google product |
+| folder: wave3d-gws-skills.json | gws-gmail-triage | skill | Apache-2.0 | googleworkspace/cli | Gmail: Show unread inbox summary (sender, subject, date). (community CLI, not an official  |
+| folder: wave3d-gws-skills.json | gws-calendar | skill | Apache-2.0 | googleworkspace/cli | Google Calendar: Manage calendars and events. (community CLI, not an official Google produ |
+| folder: wave3d-gws-skills.json | gws-calendar-agenda | skill | Apache-2.0 | googleworkspace/cli | Google Calendar: Show upcoming events across all calendars. (community CLI, not an officia |
+| folder: wave3d-gws-skills.json | gws-calendar-insert | skill | Apache-2.0 | googleworkspace/cli | Google Calendar: Create a new event. (community CLI, not an official Google product) |
+| folder: wave3d-gws-skills.json | gws-drive | skill | Apache-2.0 | googleworkspace/cli | Google Drive: Manage files, folders, and shared drives. (community CLI, not an official Go |
+| folder: wave3d-gws-skills.json | gws-drive-upload | skill | Apache-2.0 | googleworkspace/cli | Google Drive: Upload a file with automatic metadata. (community CLI, not an official Googl |
+| folder: wave3d-gws-skills.json | gws-sheets | skill | Apache-2.0 | googleworkspace/cli | Google Sheets: Read and write spreadsheets. (community CLI, not an official Google product |
+| folder: wave3d-gws-skills.json | gws-sheets-read | skill | Apache-2.0 | googleworkspace/cli | Google Sheets: Read values from a spreadsheet. (community CLI, not an official Google prod |
+| folder: wave3d-gws-skills.json | gws-sheets-append | skill | Apache-2.0 | googleworkspace/cli | Google Sheets: Append a row to a spreadsheet. (community CLI, not an official Google produ |
+| folder: wave3d-gws-skills.json | gws-docs | skill | Apache-2.0 | googleworkspace/cli | Read and write Google Docs. (community CLI, not an official Google product) |
+| folder: wave3d-gws-skills.json | gws-docs-write | skill | Apache-2.0 | googleworkspace/cli | Google Docs: Append text to a document. (community CLI, not an official Google product) |
+| folder: wave3d-gws-skills.json | gws-slides | skill | Apache-2.0 | googleworkspace/cli | Google Slides: Read and write presentations. (community CLI, not an official Google produc |
+| folder: wave3d-gws-skills.json | gws-tasks | skill | Apache-2.0 | googleworkspace/cli | Google Tasks: Manage task lists and tasks. (community CLI, not an official Google product) |
+| folder: wave3d-gws-skills.json | gws-people | skill | Apache-2.0 | googleworkspace/cli | Google People: Manage contacts and profiles. (community CLI, not an official Google produc |
+| folder: wave3d-gws-skills.json | gws-forms | skill | Apache-2.0 | googleworkspace/cli | Read and write Google Forms. (community CLI, not an official Google product) |
+| folder: wave3d-gws-skills.json | gws-meet | skill | Apache-2.0 | googleworkspace/cli | Manage Google Meet conferences. (community CLI, not an official Google product) |
+| folder: wave3d-gws-skills.json | gws-keep | skill | Apache-2.0 | googleworkspace/cli | Manage Google Keep notes. (community CLI, not an official Google product) |
+| folder: wave3d-gws-skills.json | gws-workflow-email-to-task | skill | Apache-2.0 | googleworkspace/cli | Google Workflow: Convert a Gmail message into a Google Tasks entry. (community CLI, not an |
+| folder: wave3d-gws-skills.json | gws-workflow-meeting-prep | skill | Apache-2.0 | googleworkspace/cli | Google Workflow: Prepare for your next meeting: agenda, attendees, and linked docs. (commu |
+| folder: wave3d-gws-skills.json | gws-workflow-standup-report | skill | Apache-2.0 | googleworkspace/cli | Google Workflow: Today's meetings + open tasks as a standup summary. (community CLI, not a |
+| folder: wave3d-gws-skills.json | gws-workflow-weekly-digest | skill | Apache-2.0 | googleworkspace/cli | Google Workflow: Weekly summary: this week's meetings + unread email count. (community CLI |
 
 ## Belum di manifes: kandidat dan keputusan
 | Kandidat | Jenis | Lisensi | Status |
@@ -138,7 +167,7 @@ Dihasilkan dari `services/agent/catalog/curated.json` dan semua `*.json` di fold
 | Brave Search (`@brave/brave-search-mcp-server@2.1.4`, kunci `BRAVE_API_KEY`) | MCP | MIT | Manifes siap dan lolos sinkronisasi pada data sementara; menunggu izin menaruh ke folder |
 | Exa (`exa-mcp-server`) | MCP | MIT (repo), tanpa lisensi di metadata npm | **Ditahan**: bundel memakai `agnost` (analitik pihak ketiga) |
 | YouTube transcript (`@kimtaeyoon83/mcp-server-youtube-transcript`) | MCP | MIT | **Ditolak**: tanpa URL repo, tidak diperbarui sejak 2024 |
-| `googleworkspace/cli` (skill `gws-*`) | skill + CLI | Apache-2.0 | Kandidat 1 (bukan produk resmi Google); perlu baca skill dan cek G4 |
+| `googleworkspace/cli` (skill `gws-*`) | skill + CLI | Apache-2.0 | **Masuk (wave3d, 28 dari 95 skill)**; sisanya (recipe-*, persona-*, admin, classroom, chat, events, modelarmor) bisa menyusul. Bukan produk resmi Google |
 | Server MCP resmi Google Workspace (Gmail, Drive, Docs, Sheets, Slides, Calendar, Chat, People, Classroom) | MCP jarak jauh | milik Google, Preview | Kandidat 2; perlu selidiki OAuth Works dengan klien Web milik pemilik |
 | `haris-musa/excel-mcp-server` | MCP | MIT | Kandidat; pin versi, `--allow-dir`, tool tulis selalu kartu |
 | `markitdown-mcp` | MCP | MIT (repo) | Opsional; membaca berkas apa pun, semua tool selalu kartu |
