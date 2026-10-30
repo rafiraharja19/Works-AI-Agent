@@ -42,7 +42,7 @@ MAX_FILES = 600
 MAX_TOTAL_BYTES = 20 * 1024 * 1024
 MAX_SKILLS = 30
 MAX_SERVERS = 10
-NAME_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,14}$")  # pendek: id server = "<plugin>-<server>" dibatasi 32 karakter oleh registri MCP
+NAME_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,31}$")  # 32 karakter (sebelumnya 15); id server "<plugin>-<server>" tetap dibatasi 32 oleh registri MCP, dicek terpisah di bawah
 SERVER_KEY_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,31}$")
 ENV_REF_RE = re.compile(r"^\$\{([A-Za-z_][A-Za-z0-9_]*)\}$")
 ROOT_VAR = "${CLAUDE_PLUGIN_ROOT}"
@@ -116,7 +116,7 @@ def _mcp_servers(plugin: str, root: Path, manifest: dict[str, Any], warnings: li
             raise PluginError(f"The MCP server name is not valid: {key!r}")
         server_id = f"{plugin}-{key}"
         if len(server_id) > 32:
-            raise PluginError(f"The server id is too long: {server_id}")
+            raise PluginError(f"The server id is too long: {server_id} (plugin name + server name must fit in 32 characters)")
         env_refs: dict[str, str] = {}
         for name, value in (spec.get("env") or {}).items():
             match = ENV_REF_RE.match(str(value))
@@ -152,7 +152,7 @@ def inspect_plugin(root: Path) -> dict[str, Any]:
     manifest = _read_json(root / MANIFEST)
     name = manifest.get("name")
     if not isinstance(name, str) or not NAME_RE.match(name):
-        raise PluginError("The manifest name must use lowercase letters, digits, or hyphens, at most 15 characters.")
+        raise PluginError("The manifest name must use lowercase letters, digits, or hyphens, at most 32 characters.")
     version = str(manifest.get("version") or "0.0.0")[:40]
     warnings: list[str] = []
     skills: list[dict[str, Any]] = []
