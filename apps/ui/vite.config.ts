@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import { readFileSync } from "node:fs";
 import { fileURLToPath, URL } from "node:url";
 import { defineConfig, type Plugin } from "vite";
@@ -57,4 +58,6 @@ export default defineConfig({
   // 5173 = origin yang diizinkan backend (services/agent/config.py).
   server: { host: "127.0.0.1", port: 5173, strictPort: true },
   build: { outDir: "dist", sourcemap: false },
+  // Runner CI satu mesin dengan pekerjaan lain (build, suite backend): tes yang memulai eslint atau memindai ratusan berkas pernah lewat 5 dtk (bawaan) dan gagal tanpa ada kode yang salah.
+  test: { testTimeout: 30_000, hookTimeout: 30_000 },
 });

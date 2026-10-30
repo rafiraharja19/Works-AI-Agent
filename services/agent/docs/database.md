@@ -87,3 +87,4 @@ Semantiknya sama dengan versi Postgres (CAS daun aktif, lease + `attempt_id`/`fe
 | `store/migrations/0054_job_envelope.sql` | Fase 18.5b: `scheduled_jobs.envelope` (JSON), `envelope_hash`, `envelope_approved_at` |
 | `store/migrations/0055_skill_requirements.sql` | Fase 19.3: `agent_skills.requirements` (JSON prasyarat skill: `bins`, `any_bins`, `env`, `os`, `tools`, `config`; NULL = skill lama, dibaca dari foldernya) |
 | `store/migrations/0056_email_pairing.sql` | Fase 19.8: `pairing_codes.kind` boleh `email` (tabel dibangun ulang karena CHECK SQLite tidak bisa diubah); pengaturan Email lain memakai `app_settings` (`email_enabled`, `email_allowed_senders`, `email_conversations`, `email_history_id`) |
+| `store/migrations/0059_subagent_profile_enabled.sql` | 20.3: `subagent_profiles.enabled` (sakelar per profil; bawaan 1, CHECK 0/1) |

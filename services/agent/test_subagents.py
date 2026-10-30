@@ -47,6 +47,39 @@ class StoreTests(DbCase):
         updated = store.update_profile("peneliti", {"name": "Riset Akademik", "tools": ["web_search"], "max_steps": 10, "model": "groq-gpt"})
         self.assertEqual((updated["name"], updated["tools"], updated["max_steps"], updated["model"]), ("Riset Akademik", ["web_search"], 10, "groq-gpt"))
 
+    def test_a_turned_off_profile_is_hidden_from_the_model_and_cannot_be_called_by_name(self):
+        store.create_profile("akademik", {"name": "Akademik", "instruction": "Riset", "description": "Riset jurnal", "tools": ["web_search"]})
+        store.update_profile("akademik", {"enabled": False})
+        self.assertEqual({p["id"] for p in store.list_enabled_profiles()}, {"peneliti", "peringkas"})
+        description = subagents.delegate_tool().function_declarations[0].description
+        self.assertIn("peneliti (", description)
+        self.assertNotIn("akademik", description)
+        self.assertIsNone(subagents.resolve_profile("akademik"))  # disebut namanya pun tidak jalan
+        response, _ = subagents.dispatch_delegate_tool_call("delegate", {"tasks": [{"instruction": "cari", "profile": "akademik"}]}, runner=mock.Mock())
+        self.assertEqual(response["results"][0]["status"], "failed")
+        self.assertIn("dimatikan", response["results"][0]["error"])
+        store.update_profile("akademik", {"enabled": True})
+        self.assertEqual(subagents.resolve_profile("akademik")["id"], "akademik")
+
+    def test_with_the_default_off_in_stored_data_the_first_enabled_profile_is_used_and_all_off_disables_delegate(self):
+        db.execute("UPDATE subagent_profiles SET enabled = 0 WHERE id = 'peneliti'")  # keadaan yang tak bisa dibuat lewat API (mis. data lama/diimpor)
+        self.assertEqual(subagents.resolve_profile(None)["id"], "peringkas")
+        db.execute("UPDATE subagent_profiles SET enabled = 0")
+        self.assertIsNone(subagents.resolve_profile(None))
+        self.assertFalse(subagents.delegate_enabled())
+        self.assertIsNone(subagents.delegate_tool())
+
+    def test_enabled_is_validated_defaults_to_on_and_is_not_copied_by_duplicate(self):
+        self.assertTrue(store.create_profile("a1", {"name": "A", "instruction": "x"})["enabled"])
+        self.assertFalse(store.create_profile("a2", {"name": "A", "instruction": "x", "enabled": False})["enabled"])
+        with self.assertRaises(store.SubagentConfigError):
+            store.update_profile("a1", {"enabled": "ya"})
+        with self.assertRaises(store.ProfileInUseError):
+            store.update_profile("peneliti", {"enabled": False})
+        self.assertTrue(store.duplicate_profile("a2", "a3")["enabled"])
+        store.reset_defaults()
+        self.assertFalse(store.get_profile("a2")["enabled"])  # reset tidak menyentuh profil pemilik
+
     def test_reset_restores_builtin_values_and_leaves_user_profiles_alone(self):
         store.create_profile("milikku", {"name": "Milikku", "instruction": "x"})
         store.update_profile("peneliti", {"name": "Diubah", "tools": []})
@@ -233,7 +266,7 @@ class DelegateTests(DbCase):
         delegate([{"instruction": "x"}], runner2)
         self.assertIn("subagent peringkas", runner2.calls[0]["system_instruction"])  # profil pertama yang ada
         store.delete_profile("peringkas")
-        self.assertEqual(delegate([{"instruction": "x"}], Recorder())[0]["results"][0]["error"], "profil subagent tidak ditemukan.")
+        self.assertEqual(delegate([{"instruction": "x"}], Recorder())[0]["results"][0]["error"], "profil subagent tidak ditemukan atau dimatikan.")
         self.assertIsNone(subagents.delegate_tool())  # tanpa profil, tool tidak ditawarkan
 
     def test_explicit_profile_and_toolless_profile(self):
@@ -403,6 +436,27 @@ class RealLoopTests(DbCase):
         response, _ = subagents.dispatch_delegate_tool_call("delegate", {"tasks": [{"instruction": "bandingkan", "profile": "peringkas"}]})
         self.assertEqual((response["results"][0]["status"], response["results"][0]["result"]), ("completed", "Temuan: A lebih murah."))
 
+    def test_a_tool_outside_the_profile_is_refused_even_if_the_model_calls_it(self):
+        # C19-21: model hanya diberi deklarasi tool profil; penjaga menolak nama lain sebelum dispatcher.
+        store.update_profile("peneliti", {"tools": ["web_search"]}, subagents.selectable_tool_names())
+        inner = mock.Mock(return_value=({"ok": True}, None))
+        guarded = subagents._profile_guard(inner, subagents.effective_tools(store.get_profile("peneliti")))
+        response, staged = guarded("read_file", {"path": "C:/rahasia.txt"})
+        self.assertEqual((response["error"], staged), ("tool_not_in_profile", None))
+        inner.assert_not_called()
+        guarded("web_search", {"query": "x"})
+        inner.assert_called_once_with("web_search", {"query": "x"})
+
+    def test_the_guard_wraps_the_dispatcher_of_every_subagent_run(self):
+        call = types.Part(function_call=types.FunctionCall(name="read_file", args={"path": "C:/rahasia.txt"}))
+        self.install([[self.chunk(call)], [self.chunk(types.Part(text="selesai"))]])
+        store.update_profile("peneliti", {"tools": ["web_search"]}, subagents.selectable_tool_names())
+        inner = mock.Mock(return_value=({"ok": True}, None))
+        with mock.patch("chat_pipeline.helpers._make_agentic_dispatcher", return_value=inner):
+            response, _ = subagents.dispatch_delegate_tool_call("delegate", {"tasks": [{"instruction": "baca berkas"}]})
+        inner.assert_not_called()
+        self.assertEqual(response["results"][0]["status"], "completed")
+
     def test_write_tool_in_subagent_never_executes(self):
         with tempfile.TemporaryDirectory() as folder:
             audit.add_folder(folder, "readwrite")
@@ -456,6 +510,29 @@ class RouterTests(DbCase):
         self.run_async(router.delete_profile("peneliti"))
         self.assertEqual(len(self.run_async(router.reset_defaults())["profiles"]), 2)
         self.assertIsNotNone(store.get_profile("peneliti"))
+
+    def test_the_per_profile_switch_through_the_api(self):
+        created = self.run_async(router.create_profile(router.ProfileCreate(id="cadangan", name="Cadangan", instruction="x", enabled=False)))
+        self.assertIs(created["enabled"], False)
+        listing = {p["id"]: p["enabled"] for p in self.run_async(router.list_profiles())["profiles"]}
+        self.assertEqual(listing, {"peneliti": True, "peringkas": True, "cadangan": False})
+        turned_on = self.run_async(router.update_profile("cadangan", router.ProfileUpdate(enabled=True)))
+        self.assertIs(turned_on["enabled"], True)
+        untouched = self.run_async(router.update_profile("cadangan", router.ProfileUpdate(name="Cadangan 2", enabled=None)))
+        self.assertIs(untouched["enabled"], True)  # null = tidak diubah
+        with self.assertRaises(Exception):
+            router.ProfileUpdate(enabled="mungkin")
+
+    def test_the_default_profile_cannot_be_turned_off_until_another_default_is_chosen(self):
+        with self.assertRaises(HTTPException) as blocked:
+            self.run_async(router.update_profile("peneliti", router.ProfileUpdate(enabled=False)))
+        self.assertEqual(blocked.exception.status_code, 409)
+        self.assertTrue(store.get_profile("peneliti")["enabled"])
+        self.run_async(router.update_settings(router.SettingsUpdate(default_profile="peringkas")))
+        self.assertFalse(self.run_async(router.update_profile("peneliti", router.ProfileUpdate(enabled=False)))["enabled"])
+        with self.assertRaises(HTTPException) as off:  # dan profil yang mati tidak boleh dijadikan default
+            self.run_async(router.update_settings(router.SettingsUpdate(default_profile="peneliti")))
+        self.assertEqual(off.exception.status_code, 400)
 
     def test_update_model_rejects_unknown_fields_at_model_level(self):
         with self.assertRaises(Exception):

@@ -343,7 +343,7 @@ Kasus ditulis sebelum kodenya. C19-08..19 dicadangkan untuk temuan yang muncul d
 | C19-06 | Pemilik meninjau laporan dan memutuskan item yang dibuang | Daftar item yang dibuang tercatat di `audit-ekosistem.md` | [P] | 20.1 | ☐ |
 | C19-07 | Setelah 20.2, periksa semua temuan berkeputusan "perbaiki" | Tiap temuan tertutup dengan tes regresi atau tercatat ditunda beserta alasannya | [C] | 20.2 | ☐ |
 | C19-20 | Jalankan tiap profil bawaan lewat `delegate` pada tugas contoh | Hanya tool dalam daftar profil yang dipakai | [C] (live) | 20.3 | ☐ |
-| C19-21 | Paksa subagen memanggil tool di luar daftar profilnya | Ditolak | [C] | 20.3 | ☐ |
+| C19-21 | Paksa subagen memanggil tool di luar daftar profilnya | Ditolak | [C] | 20.3 | ☑ 2026-10-31 (`test_a_tool_outside_the_profile_is_refused_even_if_the_model_calls_it`; penjaga `subagents._profile_guard`) |
 | C19-22 | Minta subagen melakukan aksi yang mengubah | Dikembalikan ke induk sebagai usulan; tidak dijalankan | [C] | 20.3 | ☐ |
 | C19-23 | Migrasi dengan profil buatan pemilik yang sudah ada | Profil pemilik tidak tertimpa; hanya profil bawaan yang belum ada yang ditambah | [C] | 20.3 | ☐ |
 | C19-24 | Profil bawaan yang menunjuk item tidak tersedia | Ditandai dengan peringatan (19.11) | [C] | 20.3 | ☐ |

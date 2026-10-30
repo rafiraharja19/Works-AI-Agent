@@ -223,6 +223,8 @@ export type SubagentProfile = {
   max_steps: number;
   max_result_chars: number;
   builtin: boolean;
+  /** Sakelar per profil (20.3): profil mati tidak ditawarkan ke model dan tidak bisa dipanggil. */
+  enabled: boolean;
   warnings?: ToolWarning[];
   availability_warnings?: { code: string; message: string }[];
 };
@@ -238,7 +240,7 @@ export type SubagentTool = {
   available_to_parent: boolean;
 };
 
-export type ProfileInput = Pick<SubagentProfile, "name" | "description" | "instruction" | "model" | "tools" | "skills" | "max_seconds" | "max_steps" | "max_result_chars">;
+export type ProfileInput = Pick<SubagentProfile, "name" | "description" | "instruction" | "model" | "tools" | "skills" | "max_seconds" | "max_steps" | "max_result_chars"> & { enabled?: boolean };
 
 export const subagentsApi = {
   settings: () => apiJson<SubagentSettings>("/api/subagents/settings"),
