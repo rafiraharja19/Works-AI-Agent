@@ -210,57 +210,100 @@ class SyncTests(Case):
         self.assertIn("G5", row["verification"])
         self.assertIsNone(ss.get("alpha"))
 
-    def test_a_name_conflict_with_the_owners_skill_is_never_overwritten(self):
-        self.write_skill("Owner version.")
-        owner = ss.stage(self.skill, source="folder", origin="owner")
-        ss.approve("alpha")
-        self.assertTrue(owner["ok"])
-        self.write_skill("Policy version.")
-        self.publish(self.skill_entry())
-        catalog_feed.set_auto_enabled(True)
-        outcome = self.sync()
-        self.assertEqual(self.results(outcome)["alpha"]["status"], "queued")
-        self.assertIn("G10", catalog.list_items()[0]["verification"])
-        self.assertIn("Owner version", (ss.skills_dir() / "alpha" / "SKILL.md").read_text(encoding="utf-8"))
+    def owner_skill(self, name="note-taker", body="mine"):
+        owner = self.root / "owner" / name
+        owner.mkdir(parents=True, exist_ok=True)
+        (owner / "SKILL.md").write_text(f"---\nname: {name}\ndescription: Mine. Use when asked.\n---\n\n# {body}\nSteps.\n", encoding="utf-8")
+        self.assertTrue(ss.stage(owner, source="folder", origin="owner")["ok"])
+        ss.approve(name)
 
-    def test_a_clean_plugin_is_approved_by_the_policy_and_its_servers_are_not_connected(self):
-        plugin = self.repo / "plugins" / "notes"
-        (plugin / ".claude-plugin").mkdir(parents=True)
-        (plugin / ".claude-plugin" / "plugin.json").write_text(json.dumps({"name": "notes", "version": "1.0.0", "description": "Catatan", "license": "MIT"}), encoding="utf-8")
-        skill = plugin / "skills" / "note-taker"
-        skill.mkdir(parents=True)
-        (skill / "SKILL.md").write_text("---\nname: note-taker\ndescription: Take notes. Use when asked.\n---\n\n# note-taker\nSteps.\n", encoding="utf-8")
-        self.publish(entry(id="notes", kind="plugin", path="plugins/notes", tree_hash=skill_format.tree_hash(plugin)))
-        catalog_feed.set_auto_enabled(True)
-        outcome = self.sync()
-        self.assertEqual(self.results(outcome)["notes"]["status"], "approved")
-        self.assertIsNotNone(ss.get("note-taker"))
-        row = catalog.list_items()[0]
-        self.assertEqual((row["review_status"], row["auto_approved"]), ("approved", 1))
-        self.assertTrue(all(r["actor"] == "system" for r in audit.recent(20, "plugin:notes") if r["decision"] == "approved"))
-        self.assertEqual(auto_approve.revoke_all()["revoked"], ["notes"])
-        self.assertIsNone(ss.get("note-taker"))
-
-    def test_a_plugin_whose_skill_name_is_already_taken_is_dropped_not_left_stuck_in_the_queue(self):
-        owner = self.root / "owner"
-        (owner / "note-taker").mkdir(parents=True)
-        (owner / "note-taker" / "SKILL.md").write_text("---\nname: note-taker\ndescription: Mine. Use when asked.\n---\n\n# mine\nSteps.\n", encoding="utf-8")
-        self.assertTrue(ss.stage(owner / "note-taker", source="folder", origin="owner")["ok"])
-        ss.approve("note-taker")
+    def make_plugin(self):
         plugin = self.repo / "plugins" / "notes"
         (plugin / ".claude-plugin").mkdir(parents=True)
         (plugin / ".claude-plugin" / "plugin.json").write_text(json.dumps({"name": "notes", "version": "1.0.0", "description": "Catatan", "license": "MIT"}), encoding="utf-8")
         skill = plugin / "skills" / "note-taker"
         skill.mkdir(parents=True)
         (skill / "SKILL.md").write_text("---\nname: note-taker\ndescription: Take notes. Use when asked.\n---\n\n# theirs\nSteps.\n", encoding="utf-8")
+        return plugin
+
+    def test_a_plugin_skill_with_a_taken_name_is_installed_under_a_prefixed_name_and_the_owners_skill_is_untouched(self):
+        self.owner_skill()
+        plugin = self.make_plugin()
         self.publish(entry(id="notes", kind="plugin", path="plugins/notes", tree_hash=skill_format.tree_hash(plugin)))
         catalog_feed.set_auto_enabled(True)
         outcome = self.sync()
-        result = self.results(outcome)["notes"]
-        self.assertEqual(result["status"], "failed")
-        self.assertIn("already exists", result["detail"])
-        self.assertEqual((catalog.list_items(), plugin_store.list_proposals(), plugin_store.list_plugins()), ([], [], []))
+        self.assertEqual(self.results(outcome)["notes"]["status"], "approved")
         self.assertEqual(ss.get("note-taker")["description"], "Mine. Use when asked.")
+        aliased = ss.get("notes-note-taker")
+        self.assertIsNotNone(aliased)
+        self.assertEqual(aliased["description"], "Take notes. Use when asked.")
+        text = (ss.skills_dir() / "notes-note-taker" / "SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("name: notes-note-taker", text)
+        self.assertEqual(plugin_store.get("notes")["installed_skills"], ["notes-note-taker"])
+        self.assertEqual(auto_approve.revoke_all()["revoked"], ["notes"])
+        self.assertIsNone(ss.get("notes-note-taker"))
+        self.assertIsNotNone(ss.get("note-taker"))
+
+    def test_a_plugin_is_dropped_only_when_the_alternative_name_is_taken_too(self):
+        self.owner_skill()
+        self.owner_skill("notes-note-taker", "also mine")
+        plugin = self.make_plugin()
+        self.publish(entry(id="notes", kind="plugin", path="plugins/notes", tree_hash=skill_format.tree_hash(plugin)))
+        catalog_feed.set_auto_enabled(True)
+        result = self.results(self.sync())["notes"]
+        self.assertEqual(result["status"], "failed")
+        self.assertIn("alternative name is taken", result["detail"])
+        self.assertEqual((catalog.list_items(), plugin_store.list_proposals(), plugin_store.list_plugins()), ([], [], []))
+
+    def test_a_skill_from_another_source_gets_the_owner_prefix_and_never_overwrites(self):
+        self.owner_skill("alpha", "mine")
+        self.publish(self.skill_entry())
+        catalog_feed.set_auto_enabled(True)
+        outcome = self.sync()
+        self.assertEqual(self.results(outcome)["alpha"]["status"], "approved")
+        self.assertEqual(ss.get("alpha")["description"], "Mine. Use when asked.")
+        aliased = ss.get("acme-alpha")
+        self.assertIsNotNone(aliased)
+        self.assertIn("name: acme-alpha", (ss.skills_dir() / "acme-alpha" / "SKILL.md").read_text(encoding="utf-8"))
+        row = catalog.list_items()[0]
+        self.assertEqual((row["install_as"], row["installed_hash"], row["tree_hash"] != row["installed_hash"]), ("acme-alpha", aliased["content_hash"], True))
+        self.assertIn("installs as", row["verification"])
+        listed = {r["id"]: r for r in curated_catalog.listing()}
+        self.assertEqual(listed["alpha"]["state"], "approved")  # katalog tetap mengenali item lewat hash sumber
+        self.assertEqual(auto_approve.revoke_all()["revoked"], ["acme-alpha"])
+        self.assertIsNone(ss.get("acme-alpha"))
+        self.assertEqual(ss.get("alpha")["description"], "Mine. Use when asked.")
+
+    def test_install_as_in_the_manifest_chooses_the_installed_name(self):
+        self.publish(self.skill_entry(install_as="my-alpha"))
+        catalog_feed.set_auto_enabled(True)
+        self.assertEqual(self.results(self.sync())["alpha"]["status"], "approved")
+        self.assertIsNotNone(ss.get("my-alpha"))
+        self.assertIsNone(ss.get("alpha"))
+
+    def test_the_same_source_updates_in_place_instead_of_being_prefixed(self):
+        self.publish(self.skill_entry())
+        catalog_feed.set_auto_enabled(True)
+        self.sync()
+        self.assertIsNotNone(ss.get("alpha"))
+        row = catalog.list_items()[0]
+        self.assertEqual(catalog_import.plan_install_name(row), ("alpha", None))
+
+    def test_install_as_is_only_for_valid_skill_names(self):
+        with self.assertRaises(curated_catalog.CuratedError):
+            curated_catalog.validate_entry(mcp_entry(install_as="x"))
+        with self.assertRaises(curated_catalog.CuratedError):
+            curated_catalog.validate_entry(self.skill_entry(install_as="Bad Name"))
+
+    def test_a_manual_approval_of_a_skill_from_another_source_also_gets_the_prefix(self):
+        self.owner_skill("alpha", "mine")
+        self.publish(self.skill_entry())
+        self.sync()  # sakelar mati: hanya antre
+        item = catalog.list_items()[0]
+        self.assertEqual(catalog_import.detail(item["id"])["will_install_as"], "acme-alpha")
+        catalog_import.approve(item["id"])
+        self.assertIsNotNone(ss.get("acme-alpha"))
+        self.assertEqual(ss.get("alpha")["description"], "Mine. Use when asked.")
 
     def test_mcp_servers_are_registered_but_not_connected_and_keep_asking(self):
         self.publish(mcp_entry(id="docs", command="npx", args=["-y", "docs-mcp@1.2.3"]))

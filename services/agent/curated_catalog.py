@@ -37,7 +37,7 @@ _TOOL_NAME = re.compile(r"^[A-Za-z0-9_.\-]{1,80}$")
 WINDOWS = ("ok", "needs_bins", "unsupported")
 REQUIRES_KEYS = ("bins", "env", "os")
 MCP_KEYS = frozenset({"transport", "command", "args", "url", "auth", "read_tools"})
-ENTRY_KEYS = frozenset({"id", "kind", "repo", "path", "commit_sha", "tree_hash", "license", "tier", "windows", "requires", "install_hints", "api_hosts", "summary", "suggested_profiles"}) | MCP_KEYS
+ENTRY_KEYS = frozenset({"id", "kind", "repo", "path", "commit_sha", "tree_hash", "license", "tier", "windows", "requires", "install_hints", "api_hosts", "summary", "suggested_profiles", "install_as"}) | MCP_KEYS
 REQUIRED_KEYS = ("id", "kind", "repo", "path", "commit_sha", "tree_hash", "license", "tier", "windows")
 PUBLIC_KEYS = ("read_tools", "id", "kind", "repo", "path", "commit_sha", "license", "tier", "windows", "requires", "install_hints", "api_hosts", "summary", "suggested_profiles", "transport")
 
@@ -134,6 +134,8 @@ def validate_entry(raw: Any) -> dict[str, Any]:
         raise _fail(entry_id, "id must be lowercase letters, digits and hyphens.")
     if raw["kind"] not in KINDS:
         raise _fail(entry_id, "kind must be skill, mcp or plugin.")
+    if raw.get("install_as") is not None and (raw["kind"] != "skill" or not skill_format.valid_name(raw["install_as"])):
+        raise _fail(entry_id, "install_as is only for skills and must be a valid skill name.")
     if raw["kind"] != "mcp" and MCP_KEYS & set(raw):
         raise _fail(entry_id, "transport, command, args, url and auth belong to MCP items only.")
     if not isinstance(raw["repo"], str) or not _REPO.match(raw["repo"]):
@@ -281,6 +283,9 @@ def _install_skill(entry: dict[str, Any], runner: Any) -> dict[str, Any]:
         if skill_format.tree_hash(pinned) != entry["tree_hash"]:
             raise CuratedError("curated_hash_mismatch", "The content at the pinned commit does not match the reviewed hash; nothing was queued.")
         queued, skipped, _truncated = catalog_import.queue_skill_folders(pinned, scratch_path, source="git", url=entry["repo"], subdir=entry["path"] or None, commit=commit)
+    if entry.get("install_as"):
+        for item in queued:
+            catalog.set_install(item["id"], entry["install_as"], None)
     _audit_install(entry, commit, len(queued), len(skipped))
     if not queued:
         reason = skipped[0]["message"] if skipped else "the skill did not pass validation"

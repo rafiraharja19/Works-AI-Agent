@@ -111,8 +111,12 @@ def _approve_installed(entry: dict[str, Any], installed: dict[str, Any], pre: ca
             approved += 1
             continue
         report = catalog_verify.Report(list(pre.gates))
-        conflict = catalog_verify.check_conflict(kind, row["name"], row["tree_hash"])
-        report.add("G10", conflict is None, conflict or "no name conflict with installed items")
+        if kind == "skill":
+            planned, problem = catalog_import.plan_install_name(row)
+            report.add("G10", problem is None, problem or (f"installs as '{planned}' because the name '{row['name']}' is used by another source" if planned != row["name"] else "no name conflict with installed items"))
+        else:
+            conflict = catalog_verify.check_conflict(kind, row["name"], row["tree_hash"])
+            report.add("G10", conflict is None, conflict or "no name conflict with installed items")
         if kind == "skill":
             report.merge(catalog_verify.verify_skill_copy(catalog_import.cache_dir(row["id"]), row, label=row["name"]))
         elif kind == "plugin":
@@ -231,8 +235,9 @@ def revoke_all() -> dict[str, Any]:
         name, kind = row["name"], row["kind"]
         try:
             if kind == "skill":
+                name = row.get("install_as") or name
                 skill = skills_store.get(name)
-                if skill is None or skill.get("content_hash") != row["tree_hash"]:
+                if skill is None or skill.get("content_hash") != (row.get("installed_hash") or row["tree_hash"]):
                     kept.append({"name": name, "reason": "changed or already removed"})
                     catalog.delete(row["id"])
                     continue

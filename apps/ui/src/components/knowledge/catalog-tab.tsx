@@ -29,6 +29,7 @@ function ItemCard({ item }: { item: CatalogItem }) {
         {item.has_scripts ? <Badge>{item.runtimes.join(", ") || "scripts"}</Badge> : <Badge>Instructions only</Badge>}
         {item.license ? <Badge>{item.license}</Badge> : null}
         {item.auto_approved ? <Badge tone="good">Auto-approved</Badge> : null}
+        {item.install_as ? <Badge>{`Installed as ${item.install_as}`}</Badge> : null}
       </div>
       <p className="mt-1 text-sm text-muted-foreground">{item.summary}</p>
       {item.url ? (
@@ -53,11 +54,11 @@ function ItemCard({ item }: { item: CatalogItem }) {
           <Button
             size="sm"
             variant="secondary"
-            disabled={busy || !open || !detail.data}
+            disabled={busy || !open || !detail.data || Boolean(detail.data.install_problem)}
             title={open ? undefined : "Review the contents first"}
             onClick={async () => {
               if (!detail.data) return;
-              if (!(await confirmAction(catalogApprovalText(item, detail.data.installed_revision), { title: "Approve skill?", confirmLabel: "Approve" }))) return;
+              if (!(await confirmAction(catalogApprovalText(item, detail.data.will_install_as ? null : detail.data.installed_revision, detail.data.will_install_as), { title: "Approve skill?", confirmLabel: "Approve" }))) return;
               if (await run(() => catalogApi.approve(item.id), "Skill approved")) await refresh();
             }}
           >
@@ -80,7 +81,14 @@ function ItemCard({ item }: { item: CatalogItem }) {
           <QueryState query={detail}>
             {detail.data ? (
               <>
-                {detail.data.installed_revision !== null ? <p className="text-sm text-warning-text">A version is already installed (revision {detail.data.installed_revision}); approving replaces it.</p> : null}
+                {detail.data.install_problem ? <p className="text-sm text-destructive-text">{detail.data.install_problem}</p> : null}
+                {detail.data.will_install_as ? (
+                  <p className="text-sm text-warning-text">
+                    The name &quot;{item.name}&quot; is already used by another source, so this installs as <span className="font-mono">{detail.data.will_install_as}</span>. Your existing skill is not touched.
+                  </p>
+                ) : detail.data.installed_revision !== null ? (
+                  <p className="text-sm text-warning-text">A version is already installed (revision {detail.data.installed_revision}); approving replaces it.</p>
+                ) : null}
                 {detail.data.findings.length > 0 ? (
                   <>
                     <p className="text-sm font-medium">What the scripts do</p>

@@ -231,6 +231,8 @@ def stage(src: Path, *, source: str, origin: Optional[str] = None) -> dict[str, 
     target = staging_dir() / name
     skills_store._copy_tree(src, target)
     components = {key: info[key] for key in ("skills", "mcp_servers", "commands", "hooks", "ignored", "warnings")}
+    targets = skill_targets(name, info, list(installed["installed_skills"]) if installed else [])
+    components["skills"] = [{**skill, "install_as": targets.get(skill["name"]) if targets.get(skill["name"]) != skill["name"] else None} for skill in info["skills"]]
     db.execute("DELETE FROM plugin_proposals WHERE name = ?", (name,))
     db.execute(
         "INSERT INTO plugin_proposals (name, kind, version, description, license, source, origin, content_hash, components) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
@@ -254,10 +256,27 @@ def reject(name: str) -> bool:
     return removed
 
 
-def _conflicts(info: dict[str, Any], owned_skills: list[str], owned_servers: list[str]) -> list[str]:
+def skill_targets(plugin: str, info: dict[str, Any], owned_skills: list[str]) -> dict[str, Optional[str]]:
+    """Nama terpasang tiap skill di paket: nama aslinya bila bebas (atau milik plugin ini); bila sudah dipakai skill lain, ``<plugin>-<skill>``; ``None`` bila itu pun terpakai."""
+    targets: dict[str, Optional[str]] = {}
+    for skill in info["skills"]:
+        name = skill["name"]
+        taken = lambda candidate: candidate not in owned_skills and db.row("SELECT 1 FROM agent_skills WHERE name = ?", (candidate,)) is not None  # noqa: E731
+        if not taken(name):
+            targets[name] = name
+            continue
+        alias = f"{plugin}-{name}"[:64].rstrip("-")
+        targets[name] = alias if skill_format.valid_name(alias) and not taken(alias) else None
+    return targets
+
+
+def _conflicts(info: dict[str, Any], owned_skills: list[str], owned_servers: list[str], targets: Optional[dict[str, Optional[str]]] = None) -> list[str]:
     problems = []
     for skill in info["skills"]:
-        if skill["name"] not in owned_skills and db.row("SELECT 1 FROM agent_skills WHERE name = ?", (skill["name"],)):
+        if targets is not None:
+            if targets.get(skill["name"]) is None:
+                problems.append(f"skill {skill['name']} already exists (it does not belong to this plugin) and its alternative name is taken too")
+        elif skill["name"] not in owned_skills and db.row("SELECT 1 FROM agent_skills WHERE name = ?", (skill["name"],)):
             problems.append(f"skill {skill['name']} already exists (it does not belong to this plugin)")
     for server in info["mcp_servers"]:
         if server["id"] not in owned_servers and mcp_store.get(server["id"]) is not None:
@@ -268,7 +287,8 @@ def _conflicts(info: dict[str, Any], owned_skills: list[str], owned_servers: lis
 def conflicts(info: dict[str, Any]) -> list[str]:
     """Bentrok nama skill/server di dalam paket dengan yang sudah terpasang dan bukan milik plugin ini (alasan yang sama dengan ``approve``)."""
     installed = get(info["name"])
-    return _conflicts(info, list(installed["installed_skills"]) if installed else [], list(installed["installed_servers"]) if installed else [])
+    owned_skills = list(installed["installed_skills"]) if installed else []
+    return _conflicts(info, owned_skills, list(installed["installed_servers"]) if installed else [], skill_targets(info["name"], info, owned_skills))
 
 
 def _substitute(value: Optional[str], live: Path) -> Optional[str]:
@@ -290,12 +310,13 @@ def approve(name: str, *, actor: str = "user") -> dict[str, Any]:
     installed = get(name)
     owned_skills = list(installed["installed_skills"]) if installed else []
     owned_servers = list(installed["installed_servers"]) if installed else []
-    problems = _conflicts(info, owned_skills, owned_servers)
+    targets = skill_targets(name, info, owned_skills)
+    problems = _conflicts(info, owned_skills, owned_servers, targets)
     if problems:
         raise PluginError("Conflict: " + "; ".join(problems))
     live = plugins_dir() / name
     new_servers = {server["id"] for server in info["mcp_servers"]}
-    new_skills = {skill["name"] for skill in info["skills"]}
+    new_skills = {target for target in targets.values() if target}
     removed_servers = [server_id for server_id in owned_servers if server_id not in new_servers]
     removed_skills = [skill for skill in owned_skills if skill not in new_skills]
     skills_done: list[str] = []
@@ -305,12 +326,15 @@ def approve(name: str, *, actor: str = "user") -> dict[str, Any]:
             plugins_dir().mkdir(parents=True, exist_ok=True)
             skills_store._copy_tree(staged, live)
             for skill in info["skills"]:
-                result = skills_store.stage(live / "skills" / skill["name"], source=proposal["source"], origin=f"plugin:{name}@{info['version']}")
+                target = targets[skill["name"]] or skill["name"]
+                folder = live / "skills" / skill["name"]
+                origin = f"plugin:{name}@{info['version']}"
+                result = skills_store.stage(folder, source=proposal["source"], origin=origin) if target == skill["name"] else skills_store.stage_as(folder, target, source=proposal["source"], origin=origin)
                 if not result["ok"]:
                     raise PluginError(f"Skill {skill['name']} could not be installed: " + "; ".join((result.get("report") or {}).get("errors", [])[:2]))
                 if not result.get("unchanged"):
-                    skills_store.approve(skill["name"], actor=actor)
-                skills_done.append(skill["name"])
+                    skills_store.approve(target, actor=actor)
+                skills_done.append(target)
             for server_id in removed_servers:
                 mcp_store.delete(server_id)
             for skill_name in removed_skills:

@@ -143,7 +143,17 @@ class ApprovalGate(PluginCase):
         other = make_plugin(self.root / "lain", name="other", skills=("note-taker",))
         ps.install("folder", str(other))
         ps.approve("other")
-        ps.install("folder", str(make_plugin(self.root, name="notes", servers=STDIO)))
+        # skill bernama sama dari sumber lain: dipasang dengan awalan nama plugin (1.9.3), skill pemilik tidak tersentuh
+        ps.install("folder", str(make_plugin(self.root / "n1", name="notes", skills=("note-taker",))))
+        ps.approve("notes")
+        self.assertEqual(ps.get("notes")["installed_skills"], ["notes-note-taker"])
+        self.assertIsNotNone(ps.skills_store.get("note-taker"))
+        ps.remove("notes")
+        # nama awalan pun sudah dipakai: ditolak dan tidak meninggalkan berkas atau baris
+        other2 = make_plugin(self.root / "lain2", name="other2", skills=("notes-note-taker",))
+        ps.install("folder", str(other2))
+        ps.approve("other2")
+        ps.install("folder", str(make_plugin(self.root / "n2", name="notes", skills=("note-taker",), servers=STDIO)))
         with self.assertRaisesRegex(ps.PluginError, "note-taker"):
             ps.approve("notes")
         self.assertIsNone(ps.get("notes"))

@@ -255,6 +255,31 @@ def _declared_name(src: Path) -> str:
     return name
 
 
+def rename_skill_text(text: str, new_name: str) -> str:
+    """Ganti ``name:`` di blok frontmatter SKILL.md (tambahkan bila belum ada); isi lain tidak berubah."""
+    match = re.match(r"\A(---[ \t]*\r?\n)(.*?)(\r?\n---[ \t]*(?:\r?\n|\Z))", text, re.DOTALL)
+    if match is None:
+        raise SkillError("The SKILL.md has no frontmatter block.")
+    head = match.group(2)
+    if re.search(r"(?m)^name:", head):
+        head = re.sub(r"(?m)^name:[ \t]*.*$", lambda _m: f"name: {new_name}", head, count=1)
+    else:
+        head = f"name: {new_name}\n" + head
+    return text[: match.start(2)] + head + text[match.end(2) :]
+
+
+def stage_as(src: Path, alias: str, *, source: str, origin: Optional[str] = None, proposed_by: str = "user", task_id: Optional[str] = None) -> dict[str, Any]:
+    """Seperti ``stage`` tetapi skill dipasang dengan nama ``alias`` (nama di SKILL.md diganti pada salinan; sumber asli tidak berubah)."""
+    if not skill_format.valid_name(alias):
+        raise SkillError("name_invalid: the install name is not valid.")
+    with tempfile.TemporaryDirectory(prefix="works-alias-") as scratch:
+        target = Path(scratch) / alias
+        _copy_tree(Path(src), target)
+        skill_file = target / skill_format.SKILL_FILE
+        skill_file.write_bytes(rename_skill_text(skill_file.read_bytes().decode("utf-8", errors="replace"), alias).encode("utf-8"))
+        return stage(target, source=source, origin=origin, proposed_by=proposed_by, task_id=task_id)
+
+
 def stage(src: Path, *, source: str, origin: Optional[str] = None, proposed_by: str = "user", task_id: Optional[str] = None) -> dict[str, Any]:
     """Validasi lalu taruh di antrean. Mengembalikan ``{"ok", "report", "proposal"?}``; yang tidak valid tidak masuk antrean."""
     src = Path(src)

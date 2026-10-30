@@ -9,7 +9,7 @@ import { pluginsApi } from "@/lib/plugins-api";
 import { confirmAction } from "@/lib/confirm";
 
 type McpComponent = { id: string; transport: "stdio" | "http"; command?: string; args?: string[]; url?: string; env_refs?: Record<string, string> };
-type SkillComponent = { name: string; description: string; requested_tools?: string[] };
+type SkillComponent = { name: string; description: string; requested_tools?: string[]; install_as?: string | null };
 type CommandComponent = { name: string; description: string; argument_hint?: string };
 type HookComponent = { name: string; event: "pre_tool" | "post_tool"; tools: string[]; argv: string[] };
 type Components = { skills?: SkillComponent[]; mcp_servers?: McpComponent[]; commands?: CommandComponent[]; hooks?: HookComponent[]; ignored?: string[]; warnings?: string[] };
@@ -33,7 +33,8 @@ function Components({ components }: { components: Components }) {
           <ul className="mt-1 list-disc space-y-0.5 pl-5 text-muted-foreground">
             {skills.map((skill) => (
               <li key={skill.name}>
-                <span className="font-mono text-foreground">{skill.name}</span>: {skill.description}
+                <span className="font-mono text-foreground">{skill.name}</span>
+                {skill.install_as ? <> (installs as <span className="font-mono text-foreground">{skill.install_as}</span>, because that name is already taken)</> : null}: {skill.description}
               </li>
             ))}
           </ul>

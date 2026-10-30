@@ -81,7 +81,7 @@ def _skill_folders(base: Path) -> tuple[list[Path], bool]:
 def summary(item: dict[str, Any]) -> dict[str, Any]:
     """Bentuk ringkas item untuk daftar/UI (tanpa temuan baris per baris)."""
     keys = ("id", "kind", "name", "source", "url", "subdir", "commit_sha", "license", "tree_hash", "risk", "categories", "runtimes", "env_names", "api_hosts", "has_scripts", "summary", "review_status", "image", "created_at", "updated_at")
-    return {**{key: item.get(key) for key in keys}, "auto_approved": bool(item.get("auto_approved"))}
+    return {**{key: item.get(key) for key in keys}, "auto_approved": bool(item.get("auto_approved")), "install_as": item.get("install_as")}
 
 
 def queue_skill_folders(base: Path, scratch_path: Path, *, source: str, url: str, subdir: Optional[str], commit: str) -> tuple[list[dict[str, Any]], list[dict[str, str]], bool]:
@@ -158,8 +158,16 @@ def detail(item_id: str) -> Optional[dict[str, Any]]:
             skill_file = folder / MCP_DEFINITION  # item MCP terkurasi: yang ditinjau adalah definisi servernya
         if skill_file.is_file():
             content = skill_file.read_text(encoding="utf-8", errors="replace")[:MAX_VIEW_CHARS]
-    existing = skills_store.get(item["name"]) if item["kind"] == "skill" else None
-    return {**item, "content": content, "files": files, "installed_revision": existing["revision"] if existing else None}
+    planned, problem = plan_install_name(item) if item["kind"] == "skill" else (item["name"], None)
+    existing = skills_store.get(planned) if item["kind"] == "skill" else None
+    return {
+        **item,
+        "content": content,
+        "files": files,
+        "installed_revision": existing["revision"] if existing else None,
+        "will_install_as": planned if planned != item["name"] else None,
+        "install_problem": problem,
+    }
 
 
 def _approve_mcp(item: dict[str, Any], *, actor: str = "user", connect: bool = True) -> dict[str, Any]:
@@ -193,6 +201,40 @@ def _approve_mcp(item: dict[str, Any], *, actor: str = "user", connect: bool = T
     return {**(catalog.get(item["id"]) or item), "connected": connected}
 
 
+def _owner_slug(url: Optional[str]) -> str:
+    match = re.match(r"^https://[^/]+/([^/]+)/", (url or "").rstrip("/") + "/")
+    slug = re.sub(r"[^a-z0-9]+", "-", (match.group(1) if match else "catalog").lower()).strip("-")
+    return slug or "catalog"
+
+
+def _same_origin(existing: dict[str, Any], item: dict[str, Any]) -> bool:
+    """Skill terpasang berasal dari item ini (isi sama, atau asalnya repo yang sama): memasangnya lagi adalah pembaruan, bukan bentrok."""
+    if existing.get("content_hash") in (item.get("tree_hash"), item.get("installed_hash")):
+        return True
+    origin = existing.get("origin") or ""
+    return bool(item.get("url")) and origin.startswith(str(item["url"]).rstrip("/") + "@")
+
+
+def plan_install_name(item: dict[str, Any]) -> tuple[str, Optional[str]]:
+    """Nama terpasang sebuah skill katalog: nama aslinya; ``install_as`` dari manifes bila ada; atau awalan pemilik repo (``anthropics-skill-creator``) bila nama itu sudah dipakai
+    skill dari sumber lain. Mengembalikan ``(nama, masalah)``; ``masalah`` berisi alasan bila tidak ada nama yang bebas. Skill yang sudah ada tidak pernah ditimpa oleh sumber lain."""
+    base = item["name"]
+    explicit = item.get("install_as")
+    first = explicit or base
+    existing = skills_store.get(first)
+    if existing is None or _same_origin(existing, item):
+        return first, None
+    if explicit:
+        return first, f"A skill named '{first}' from another source is already installed."
+    alias = f"{_owner_slug(item.get('url'))}-{base}"[:64].rstrip("-")
+    if not skill_format.valid_name(alias):
+        return alias, f"A skill named '{base}' is already installed and no other install name is available."
+    other = skills_store.get(alias)
+    if other is None or _same_origin(other, item):
+        return alias, None
+    return alias, f"Skills named '{base}' and '{alias}' are both already installed from other sources."
+
+
 def approve(item_id: str, *, actor: str = "user", connect: bool = True) -> dict[str, Any]:
     """Pasang tepat salinan yang dinilai dan tandai ``approved``. Skill dan server MCP; hanya dari ``new``/``queued``. ``actor``/``connect`` dipakai persetujuan otomatis (``auto_approve``): audit mencatat pelakunya.
     Plugin tidak disetujui di sini: satu-satunya kartunya ada di Plugins & skills (usulan plugin), dan baris ini mengikuti keputusannya."""
@@ -210,14 +252,24 @@ def approve(item_id: str, *, actor: str = "user", connect: bool = True) -> dict[
         raise CatalogError("The reviewed copy is gone. Import the repository again.")
     if skill_format.tree_hash(folder) != item["tree_hash"]:
         raise CatalogError("The reviewed copy changed after it was assessed; it was not installed.")
-    result = skills_store.stage(folder, source="git" if item.get("source") == "git" else "folder", origin=f"{item['url']}@{item['commit_sha']}" if item.get("commit_sha") else item.get("url"))
+    install_name, problem = plan_install_name(item)
+    if problem:
+        raise CatalogError(problem)
+    source = "git" if item.get("source") == "git" else "folder"
+    origin = f"{item['url']}@{item['commit_sha']}" if item.get("commit_sha") else item.get("url")
+    if install_name != item["name"]:
+        result = skills_store.stage_as(folder, install_name, source=source, origin=origin)
+    else:
+        result = skills_store.stage(folder, source=source, origin=origin)
     if not result["ok"]:
         raise CatalogError("The skill did not pass validation: " + "; ".join((result.get("report") or {}).get("errors", [])[:2]))
     if not result.get("unchanged"):
-        skills_store.approve(item["name"], actor=actor)
+        skills_store.approve(install_name, actor=actor)
+    aliased = install_name != item["name"]
+    catalog.set_install(item_id, install_name if aliased else None, (result.get("report") or {}).get("tree_hash") if aliased else None)
     catalog.set_review_status(item_id, "approved")
     skills_store._rmtree(folder)
-    audit.record(f"skill:{item['name']}", "admin", "approved", summary="setujui dari katalog" + ("" if actor == "user" else " (otomatis oleh kebijakan)"), detail={"risk": item["risk"], "hash": item["tree_hash"][:16]}, actor=actor)
+    audit.record(f"skill:{install_name}", "admin", "approved", summary="setujui dari katalog" + ("" if actor == "user" else " (otomatis oleh kebijakan)"), detail={"risk": item["risk"], "hash": item["tree_hash"][:16]}, actor=actor)
     return catalog.get(item_id) or item
 
 
