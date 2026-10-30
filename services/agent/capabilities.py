@@ -18,6 +18,7 @@ import skills_store
 import tools_coding_agent
 import tools_execute_code
 import tools_browser
+import tools_capabilities
 import tools_plugins
 import tools_vault
 import tools_local
@@ -46,6 +47,7 @@ class Capabilities:
     send: bool = False  # tool send_message ke rute percakapan (15.6-c)
     coding_agent: bool = False  # tool coding_agent: hanya bila sakelar External agents menyala (15.12-d)
     execute_code: bool = False  # tool execute_code: hanya bila sakelar Developer menyala dan Docker siap (15.8-c)
+    capabilities_overview: bool = False  # capabilities_overview: gambaran kemampuan untuk menjawab 'apa yang kamu butuhkan?' (selalu untuk model utama)
     plugins: bool = False  # plugins_list: hanya bila ada plugin terpasang (15.8-f)
     browser_manage: bool = False  # browser_manage: nyalakan/atur browser Works lewat chat dengan kartu (19.10a)
     vault: bool = False  # vault_list/vault_fill: browser Works menyala dan brankas berisi entri (15.7-b)
@@ -78,6 +80,8 @@ class Capabilities:
             extra.append(tools_execute_code.EXECUTE_CODE_TOOL)
         if self.plugins:
             extra.append(tools_plugins.PLUGINS_TOOL)
+        if self.capabilities_overview:
+            extra.append(tools_capabilities.CAPABILITIES_TOOL)
         if self.browser_manage:
             extra.append(tools_browser.BROWSER_TOOL)
         if self.local_tools:
@@ -120,6 +124,7 @@ def gather(message: str = "", enabled: bool = True) -> Capabilities:
         vault=tools_vault.available(),
         execute_code=tools_execute_code.available(),
         plugins=tools_plugins.available(),
+        capabilities_overview=tools_capabilities.available(),
         browser_manage=tools_browser.available(),
         skills_block=skills_store.prompt_block(message, embedder=_skill_embedder) if skill_tools else "",
         memory_block=agent_memory.recall_block(message) if message else "",
