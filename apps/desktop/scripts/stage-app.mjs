@@ -8,7 +8,7 @@
 //
 //   node scripts/stage-app.mjs [--out dist-app]
 // Prasyarat: `npm run build` di apps/ui dan `node scripts/bundle-python.mjs`. Hasilnya dapat di-zip dan dijalankan di komputer lain.
-import { cpSync, existsSync, mkdirSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -26,6 +26,17 @@ const need = (path, hint) => {
 need(join(electronDist, "electron.exe"), "Binary Electron belum terpasang (node node_modules/electron/install.js).");
 need(join(repoRoot, "apps", "ui", "dist", "index.html"), "Jalankan `npm run build` di apps/ui.");
 need(join(desktop, "build", "python", "python.exe"), "Jalankan `node scripts/bundle-python.mjs`.");
+
+// Pagar (1.9.1): rilis 1.9.0 terbit dengan UI basi karena `npm run build` di apps/ui terlewat. Bundel UI harus lebih baru daripada semua sumbernya.
+const newest = (dir) =>
+  readdirSync(dir, { withFileTypes: true }).reduce((latest, entry) => {
+    const path = join(dir, entry.name);
+    return Math.max(latest, entry.isDirectory() ? newest(path) : statSync(path).mtimeMs);
+  }, 0);
+const uiRoot = join(repoRoot, "apps", "ui");
+const builtAt = statSync(join(uiRoot, "dist", "index.html")).mtimeMs;
+const changedAt = Math.max(newest(join(uiRoot, "src")), statSync(join(uiRoot, "index.html")).mtimeMs);
+if (changedAt > builtAt) throw new Error("apps/ui/dist lebih lama daripada sumber UI. Jalankan `npm run build` di apps/ui sebelum menyusun aplikasi.");
 
 const target = join(out, "Works");
 rmSync(target, { recursive: true, force: true });
