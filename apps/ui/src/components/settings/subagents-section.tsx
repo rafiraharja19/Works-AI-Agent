@@ -289,7 +289,7 @@ function ImportPreview({ plan, errors, onCancel, onDone }: { plan: ImportPlanIte
           variant="secondary"
           disabled={busy || plan.length === 0}
           onClick={async () => {
-            if (updates.length && !(await confirmAction(`${updates.map((item) => item.profile.name).join(", ")} will be replaced with the versions in the file.`, { title: `Replace ${updates.length} existing ${updates.length === 1 ? "profile" : "profiles"}?`, confirmLabel: "Replace" }))) return;
+            if (updates.length && !(await confirmAction(`${updates.map((item) => item.profile.name).join(", ")} will be replaced with the versions in the file.`, { title: "Replace existing profiles?", confirmLabel: "Replace" }))) return;
             const ok = await run(async () => {
               for (const item of plan) {
                 const input = importPayload(item);

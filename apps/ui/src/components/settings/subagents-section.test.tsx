@@ -95,7 +95,7 @@ describe("Subagents: import profiles", () => {
     expect(within(preview).getByText("Replaces existing")).toBeTruthy();
     fireEvent.click(within(preview).getByRole("button", { name: "Import 1 profile" }));
     await waitFor(() => expect(confirm).toHaveBeenCalled());
-    expect(confirm.mock.calls[0]?.[0]).toMatch(/Replace 1 existing profile\?/);
+    expect(confirm.mock.calls[0]?.[0]).toMatch(/Replace existing profiles\?/);
     expect(calls.some((call) => call.key.startsWith("PATCH ") || call.key.startsWith("POST /api/subagents/profiles"))).toBe(false);
   });
 
