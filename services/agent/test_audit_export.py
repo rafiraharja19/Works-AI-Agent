@@ -98,6 +98,70 @@ class LockTests(unittest.TestCase):
             self.assertIn(f"| {profile['id']} |", text)
 
 
+class DraftTests(unittest.TestCase):
+    """Berkas profil draf harus sah menurut aturan backend dan hanya memakai tool baca yang ditinjau (prinsip desain 20.3)."""
+
+    @classmethod
+    def setUpClass(cls):
+        import subagents
+        from store import subagents as store
+
+        cls.store, cls.subagents = store, subagents
+        cls.draft = json.loads(DRAFT.read_text(encoding="utf-8"))
+        curated = json.loads((Path(__file__).resolve().parent / "catalog" / "curated.json").read_text(encoding="utf-8"))["items"]
+        cls.read_tools = {}
+        for entry in curated:
+            if entry.get("kind") == "mcp":
+                prefix = entry["id"].replace("-", "_")
+                for tool in entry.get("read_tools") or []:
+                    cls.read_tools[f"{prefix}__{tool.replace('-', '_')}"] = entry["id"]
+
+    def test_every_profile_passes_the_backend_validation(self):
+        selectable = self.subagents.selectable_tool_names() | {name for profile in self.draft["profiles"] for name in profile["tools"] if "__" in name}
+        ids = [profile["id"] for profile in self.draft["profiles"]]
+        self.assertEqual(len(ids), len(set(ids)))
+        for profile in self.draft["profiles"]:
+            with self.subTest(profile=profile["id"]):
+                fields = {key: value for key, value in profile.items() if key != "id"}
+                self.assertIsInstance(profile["enabled"], bool)
+                self.store._validated(fields, selectable)
+                self.assertTrue(self.store._ID.match(profile["id"]))
+
+    def test_built_in_tools_are_selectable_and_never_include_memory_save(self):
+        selectable = self.subagents.selectable_tool_names()
+        for profile in self.draft["profiles"]:
+            with self.subTest(profile=profile["id"]):
+                builtin = [name for name in profile["tools"] if "__" not in name]
+                self.assertTrue(set(builtin) <= selectable, set(builtin) - selectable)
+                self.assertNotIn("memory_save", builtin)  # tulis tanpa kartu: tidak untuk subagen yang "hanya membaca"
+
+    def test_mcp_tools_in_profiles_are_reviewed_read_tools_of_catalog_servers(self):
+        google = {f"google_workspace__{tool}" for tool in next(e for e in json.loads((Path(__file__).resolve().parent / "catalog" / "curated.json").read_text(encoding="utf-8"))["items"] if e["id"] == "google-workspace")["read_tools"]}
+        known = set(self.read_tools) | google
+        for profile in self.draft["profiles"]:
+            for name in profile["tools"]:
+                if "__" in name:
+                    with self.subTest(profile=profile["id"], tool=name):
+                        self.assertIn(name, known)
+
+    def test_the_initial_switch_follows_the_owner_decision_and_google_profiles_start_off(self):
+        on = {profile["id"] for profile in self.draft["profiles"] if profile["enabled"]}
+        self.assertEqual(on, {"peneliti", "analis-kode", "perencana", "penulis-dokumen", "peringkas", "pemeriksa-fakta", "editor-bahasa", "pemindai-rahasia", "perangkum-rapat", "peneliti-api"})
+        for profile in self.draft["profiles"]:
+            if any(name.startswith("google_workspace__") for name in profile["tools"]):
+                self.assertFalse(profile["enabled"], profile["id"])
+
+    def test_profiles_that_read_outside_content_say_it_is_untrusted_and_none_can_read_local_files_and_the_web(self):
+        for profile in self.draft["profiles"]:
+            tools = set(profile["tools"])
+            reads_outside = bool(tools & {"web_search"}) or any(name.startswith(("google_workspace__", "ref_context7__")) for name in tools)
+            with self.subTest(profile=profile["id"]):
+                if reads_outside:
+                    self.assertIn("untrusted", profile["instruction"].lower())
+                local = bool(tools & {"read_file", "list_dir", "search_files"})
+                self.assertFalse(local and reads_outside, "baca berkas lokal + keluar (web/MCP jarak jauh) dicampur")
+
+
 class CliTests(unittest.TestCase):
     def test_cli_writes_only_the_requested_files_and_never_needs_a_database(self):
         import subprocess

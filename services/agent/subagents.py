@@ -144,12 +144,16 @@ def effective_tools(profile: dict[str, Any]) -> list[str]:
 
 
 def resolve_profile(profile_id: Optional[str]) -> Optional[dict[str, Any]]:
-    """Profil yang diminta; kosong/tak dikenal -> profil bawaan pengaturan; bila itu pun hilang, profil pertama yang ada."""
+    """Profil yang diminta (hanya bila menyala); kosong -> profil bawaan pengaturan; bila itu hilang/mati, profil menyala pertama yang ada.
+    Profil yang dimatikan tidak bisa dipanggil walau disebut namanya (20.3)."""
     store.ensure_defaults()
     if profile_id:
-        return store.get_profile(profile_id)
+        profile = store.get_profile(profile_id)
+        return profile if profile and profile["enabled"] else None
     default = store.get_profile(store.get_settings()["default_profile"])
-    return default or next(iter(store.list_profiles()), None)
+    if default and default["enabled"]:
+        return default
+    return next(iter(store.list_enabled_profiles()), None)
 
 
 def choose_models(profile: dict[str, Any]) -> tuple[str, Optional[str]]:
@@ -198,7 +202,7 @@ DELEGATE_DECL_BASE = FunctionDeclaration(
 def delegate_enabled() -> bool:
     try:
         store.ensure_defaults()
-        return bool(store.get_settings()["enabled"]) and bool(store.list_profiles())
+        return bool(store.get_settings()["enabled"]) and bool(store.list_enabled_profiles())
     except Exception:  # noqa: BLE001 - DB tidak boleh menjatuhkan chat
         return False
 
@@ -208,7 +212,7 @@ def delegate_tool() -> Optional[Tool]:
     if run_context.current().subagent or not delegate_enabled():
         return None
     settings = store.get_settings()
-    profiles = "; ".join(f"{p['id']} ({p['description'] or p['name']})" for p in store.list_profiles())
+    profiles = "; ".join(f"{p['id']} ({p['description'] or p['name']})" for p in store.list_enabled_profiles())
     description = (
         "Delegasikan sub-tugas ringan dan independen (mencari, membaca, meringkas, menghitung) ke subagent yang bekerja PARALEL dengan model murah, "
         f"maks {settings['max_items_per_call']} per panggilan. Gunakan untuk riset berstruktur: pecah topik, delegasikan, lalu gabungkan hasilnya sendiri. "
@@ -255,7 +259,7 @@ def dispatch_delegate_tool_call(name: str, args: dict[str, Any], runner: Optiona
             continue
         profile = resolve_profile(item.get("profile") if isinstance(item.get("profile"), str) else None)
         if profile is None:
-            results[index] = {"status": "failed", "error": "profil subagent tidak ditemukan."}
+            results[index] = {"status": "failed", "error": "profil subagent tidak ditemukan atau dimatikan."}
             continue
         prepared.append((index, profile, instruction))
 

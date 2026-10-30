@@ -69,7 +69,7 @@ function SettingsCard({ settings, profiles }: { settings: SubagentSettings; prof
         </Field>
         <Field label="Default profile">
           <select className={inputClass} value={form.default_profile} onChange={(e) => set("default_profile", e.target.value)}>
-            {profiles.map((profile) => (
+            {profiles.filter((profile) => profile.enabled || profile.id === form.default_profile).map((profile) => (
               <option key={profile.id} value={profile.id}>
                 {profile.name}
               </option>
@@ -274,6 +274,7 @@ function ImportPreview({ plan, errors, onCancel, onDone }: { plan: ImportPlanIte
               <span className="font-medium">{item.profile.name}</span>
               <span className="font-mono text-xs text-muted-foreground">{item.profile.id}</span>
               <Badge tone={item.action === "create" ? "good" : "warn"}>{item.action === "create" ? "New" : "Replaces existing"}</Badge>
+              {item.action === "create" && item.profile.enabled !== true ? <Badge>Starts turned off</Badge> : null}
             </div>
             {item.unknownTools.length ? <p className="mt-1 text-sm text-warning-text">Skipped tools (not available here): {item.unknownTools.join(", ")}</p> : null}
             {item.unknownSkills.length ? <p className="mt-1 text-sm text-warning-text">Skills not installed: {item.unknownSkills.join(", ")}</p> : null}
@@ -306,7 +307,7 @@ function ImportPreview({ plan, errors, onCancel, onDone }: { plan: ImportPlanIte
   );
 }
 
-function ProfilesCard({ profiles }: { profiles: SubagentProfile[] }) {
+function ProfilesCard({ profiles, defaultProfile }: { profiles: SubagentProfile[]; defaultProfile?: string }) {
   const queryClient = useQueryClient();
   const { busy, run } = useAction();
   const toolsQuery = useQuery({ queryKey: ["subagent-tools"], queryFn: subagentsApi.tools });
@@ -314,8 +315,11 @@ function ProfilesCard({ profiles }: { profiles: SubagentProfile[] }) {
   const modelsQuery = useQuery({ queryKey: ["models"], queryFn: providersApi.models });
   const [editing, setEditing] = useState<SubagentProfile | "new" | null>(null);
   const [importing, setImporting] = useState<{ plan: ImportPlanItem[]; errors: string[] } | null>(null);
+  const [filter, setFilter] = useState<"all" | "active">("all");
   const fileInput = useRef<HTMLInputElement>(null);
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["subagent-profiles"] });
+  const activeCount = profiles.filter((profile) => profile.enabled).length;
+  const shown = filter === "active" ? profiles.filter((profile) => profile.enabled) : profiles;
 
   async function onFile(file: File | undefined) {
     if (!file) return;
@@ -328,7 +332,7 @@ function ProfilesCard({ profiles }: { profiles: SubagentProfile[] }) {
   return (
     <Card
       title="Subagent profiles"
-      description="Each profile picks the tools a helper may use."
+      description={`Each profile picks the tools and skills a helper may use. Turned-off profiles are not offered to the assistant. ${activeCount} of ${profiles.length} active.`}
       actions={
         <div className="flex gap-2">
           <Button
@@ -372,14 +376,41 @@ function ProfilesCard({ profiles }: { profiles: SubagentProfile[] }) {
           }}
         />
       ) : null}
+      {profiles.length > 0 ? (
+        <div className="mb-3 flex items-center gap-2" role="group" aria-label="Show profiles">
+          <Button size="sm" variant="secondary" aria-pressed={filter === "all"} onClick={() => setFilter("all")}>
+            All
+          </Button>
+          <Button size="sm" variant="secondary" aria-pressed={filter === "active"} onClick={() => setFilter("active")}>
+            Active
+          </Button>
+        </div>
+      ) : null}
       {profiles.length === 0 ? <EmptyState icon={Bot}>No profiles.</EmptyState> : null}
+      {profiles.length > 0 && shown.length === 0 ? <EmptyState icon={Bot}>No active profiles. Turn one on to offer it to the assistant.</EmptyState> : null}
       <ul className="divide-y divide-border">
-        {profiles.map((profile) => (
-          <li key={profile.id} className="py-3 first:pt-0">
+        {shown.map((profile) => (
+          <li key={profile.id} className={`py-3 first:pt-0 ${profile.enabled ? "" : "opacity-70"}`}>
             <div className="flex flex-wrap items-center gap-2">
               <span className="font-medium">{profile.name}</span>
               <span className="font-mono text-xs text-muted-foreground">{profile.id}</span>
               {profile.builtin ? <Badge>Built-in</Badge> : null}
+              {profile.enabled ? null : <Badge>Off</Badge>}
+              {profile.id === defaultProfile ? <Badge tone="good">Default</Badge> : null}
+              <span className="ml-auto">
+                <Checkbox
+                  checked={profile.enabled}
+                  disabled={busy || profile.id === defaultProfile}
+                  onChange={async (value) => {
+                    if (await run(() => subagentsApi.update(profile.id, { enabled: value }), value ? "Profile turned on" : "Profile turned off")) await refresh();
+                  }}
+                  label={
+                    <>
+                      <span className="sr-only">{profile.name}: </span>Turned on
+                    </>
+                  }
+                />
+              </span>
               {profile.warnings?.length ? <Badge tone="warn">⚠ risky tool mix</Badge> : null}
             </div>
             <p className="mt-1 text-sm text-muted-foreground">{profile.description}</p>
@@ -432,7 +463,7 @@ export function SubagentsSection() {
   return (
     <div className="flex flex-col gap-4">
       <QueryState query={settings}>{settings.data && profiles.data ? <SettingsCard key={JSON.stringify(settings.data)} settings={settings.data} profiles={profiles.data} /> : null}</QueryState>
-      <QueryState query={profiles}>{profiles.data ? <ProfilesCard profiles={profiles.data} /> : null}</QueryState>
+      <QueryState query={profiles}>{profiles.data ? <ProfilesCard profiles={profiles.data} defaultProfile={settings.data?.default_profile} /> : null}</QueryState>
       <ProactiveCard />
       <WebhooksCard />
     </div>

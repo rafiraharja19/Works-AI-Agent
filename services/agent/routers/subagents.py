@@ -43,6 +43,7 @@ class ProfileCreate(BaseModel):
     max_seconds: int = 120
     max_steps: int = 6
     max_result_chars: int = 2000
+    enabled: bool = True
 
 
 class ProfileUpdate(BaseModel):
@@ -57,6 +58,7 @@ class ProfileUpdate(BaseModel):
     max_seconds: Optional[int] = None
     max_steps: Optional[int] = None
     max_result_chars: Optional[int] = None
+    enabled: Optional[bool] = None  # sakelar per profil; profil default tidak bisa dimatikan (409)
 
 
 class DuplicateRequest(BaseModel):
@@ -141,6 +143,8 @@ async def create_profile(body: ProfileCreate) -> dict:
 
     try:
         return _annotated(await asyncio.to_thread(create))
+    except store.ProfileInUseError as exc:
+        raise api_error(409, "default_profile_in_use", str(exc)) from None
     except store.SubagentConfigError as exc:
         raise _bad(exc) from None
 
@@ -162,8 +166,13 @@ async def update_profile(profile_id: str, body: ProfileUpdate) -> dict:
     def save() -> Optional[dict[str, Any]]:
         return store.update_profile(profile_id, changes, subagents.selectable_tool_names())
 
+    if changes.get("enabled") is None:
+        changes.pop("enabled", None)  # null = tidak diubah
+
     try:
         profile = await asyncio.to_thread(save)
+    except store.ProfileInUseError as exc:
+        raise api_error(409, "default_profile_in_use", str(exc)) from None
     except store.SubagentConfigError as exc:
         raise _bad(exc) from None
     if profile is None:

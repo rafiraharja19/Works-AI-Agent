@@ -107,7 +107,7 @@ def _subagents() -> dict[str, Any]:
 
     settings = store.get_settings()
     profiles = []
-    for profile in store.list_profiles():
+    for profile in store.list_enabled_profiles():  # profil yang dimatikan pemilik tidak ditawarkan ke model
         profiles.append(
             {
                 "id": profile["id"],

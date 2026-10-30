@@ -3,8 +3,9 @@ import type { ProfileInput, SubagentProfile, SubagentTool } from "@/lib/settings
 /** Aturan yang sama dengan backend (`store/subagents.py`): id tanpa garis bawah, batas panjang dan angka. */
 export const PROFILE_ID_RE = /^[a-z0-9][a-z0-9-]{0,31}$/;
 const MODEL_RE = /^[A-Za-z0-9._:/@-]{1,100}$/;
-const ALLOWED_KEYS = new Set(["id", "name", "description", "instruction", "model", "tools", "skills", "max_seconds", "max_steps", "max_result_chars"]);
+const ALLOWED_KEYS = new Set(["id", "name", "description", "instruction", "model", "tools", "skills", "max_seconds", "max_steps", "max_result_chars", "enabled"]);
 
+/** `enabled` di berkas: true/false dipakai apa adanya; tanpa `enabled`, profil BARU masuk dalam keadaan mati dan profil yang ada tidak diubah sakelarnya. */
 export type ImportedProfile = ProfileInput & { id: string };
 export type ImportPlanItem = { profile: ImportedProfile; action: "create" | "update"; unknownTools: string[]; unknownSkills: string[] };
 export type ParseResult = { profiles: ImportedProfile[]; errors: string[] };
@@ -61,6 +62,7 @@ export function parseProfileFile(text: string): ParseResult {
     const maxSeconds = intIn(item.max_seconds, 10, 900, 120);
     const maxSteps = intIn(item.max_steps, 1, 20, 6);
     const maxResult = intIn(item.max_result_chars, 200, 8000, 2000);
+    if (item.enabled !== undefined && typeof item.enabled !== "boolean") problems.push("enabled must be true or false");
     if (maxSeconds === null) problems.push("max_seconds must be 10–900");
     if (maxSteps === null) problems.push("max_steps must be 1–20");
     if (maxResult === null) problems.push("max_result_chars must be 200–8000");
@@ -69,7 +71,7 @@ export function parseProfileFile(text: string): ParseResult {
       return;
     }
     seen.add(id);
-    profiles.push({ id, name, description: description ?? "", instruction, model: model ?? null, tools: tools ?? [], skills: skills ?? [], max_seconds: maxSeconds!, max_steps: maxSteps!, max_result_chars: maxResult! });
+    profiles.push({ id, name, description: description ?? "", instruction, model: model ?? null, tools: tools ?? [], skills: skills ?? [], max_seconds: maxSeconds!, max_steps: maxSteps!, max_result_chars: maxResult!, ...(typeof item.enabled === "boolean" ? { enabled: item.enabled } : {}) });
   });
   return { profiles, errors };
 }
@@ -89,6 +91,9 @@ export function planImport(profiles: ImportedProfile[], existing: SubagentProfil
 
 /** Tool yang tidak bisa dipilih dibuang sebelum dikirim (backend menolak seluruh profil bila ada satu saja). */
 export function importPayload(item: ImportPlanItem): ProfileInput {
-  const { id: _id, ...input } = item.profile;
-  return { ...input, tools: input.tools.filter((name) => !item.unknownTools.includes(name)) };
+  const { id: _id, enabled, ...input } = item.profile;
+  const payload: ProfileInput = { ...input, tools: input.tools.filter((name) => !item.unknownTools.includes(name)) };
+  if (enabled !== undefined) payload.enabled = enabled;
+  else if (item.action === "create") payload.enabled = false; // profil baru dari berkas tanpa `enabled` masuk MATI; pemilik menyalakannya sendiri
+  return payload;
 }

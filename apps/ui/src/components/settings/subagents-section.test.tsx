@@ -11,7 +11,7 @@ afterEach(() => {
 });
 
 const settings = { enabled: true, max_parallel: 3, max_per_task: 6, max_items_per_call: 5, default_profile: "peneliti", max_tokens_per_subagent: 0, max_tokens_per_task: 0, skill_char_budget: 0 };
-const profile = (over: Record<string, unknown> = {}) => ({ id: "peneliti", name: "Researcher", description: "Researches.", instruction: "Research.", model: null, tools: ["web_search"], skills: [], max_seconds: 120, max_steps: 6, max_result_chars: 2000, builtin: true, warnings: [], availability_warnings: [], ...over });
+const profile = (over: Record<string, unknown> = {}) => ({ id: "peneliti", name: "Researcher", description: "Researches.", instruction: "Research.", model: null, tools: ["web_search"], skills: [], max_seconds: 120, max_steps: 6, max_result_chars: 2000, builtin: true, enabled: true, warnings: [], availability_warnings: [], ...over });
 const tool = (name: string, selectable = true) => ({ name, selectable, source: "builtin", tier: "read", approval: false, description: `${name} tool`, available_to_parent: true });
 const skill = (name: string, over: Record<string, unknown> = {}) => ({ name, description: `${name} description`, revision: 1, source: "folder", origin: null, license: null, requested_tools: [], enabled: true, tampered: false, use_count: 0, success_count: 0, fail_count: 0, approved_at: null, ...over });
 
@@ -66,6 +66,39 @@ describe("Subagents: skill picker", () => {
   });
 });
 
+describe("Subagents: per-profile switch", () => {
+  const second = () => profile({ id: "analis-kode", name: "Code analyst", builtin: false, enabled: false });
+
+  it("shows the active count, dims turned-off profiles and filters Active/All", async () => {
+    stubBackend({ ...BASE, "GET /api/subagents/profiles": { profiles: [profile(), second()] } });
+    renderWithApp(<SubagentsSection />);
+    await screen.findByText(/1 of 2 active/);
+    expect(screen.getByText("Off")).toBeTruthy();
+    expect((screen.getByRole("checkbox", { name: /Code analyst.*Turned on/ }) as HTMLInputElement).checked).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "Active" }));
+    await waitFor(() => expect(screen.queryByRole("checkbox", { name: /Code analyst.*Turned on/ })).toBeNull());
+    expect(screen.getByRole("checkbox", { name: /Researcher.*Turned on/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "All" }));
+    expect(await screen.findByRole("checkbox", { name: /Code analyst.*Turned on/ })).toBeTruthy();
+  });
+
+  it("turns a profile on with one click, without a Save step", async () => {
+    const calls = stubBackend({ ...BASE, "GET /api/subagents/profiles": { profiles: [profile(), second()] }, "PATCH /api/subagents/profiles/analis-kode": { ...second(), enabled: true } });
+    renderWithApp(<SubagentsSection />);
+    fireEvent.click(await screen.findByRole("checkbox", { name: /Code analyst.*Turned on/ }));
+    await waitFor(() => expect(calls.find((call) => call.key === "PATCH /api/subagents/profiles/analis-kode")?.body).toEqual({ enabled: true }));
+  });
+
+  it("does not let the default profile be turned off and offers only active profiles as default", async () => {
+    stubBackend({ ...BASE, "GET /api/subagents/profiles": { profiles: [profile(), second()] } });
+    renderWithApp(<SubagentsSection />);
+    const toggle = (await screen.findByRole("checkbox", { name: /Researcher.*Turned on/ })) as HTMLInputElement;
+    expect(toggle.disabled).toBe(true);
+    expect(screen.getByText("Default")).toBeTruthy();
+    const options = Array.from((screen.getByLabelText(/Default profile/) as HTMLSelectElement).options).map((option) => option.value);
+    expect(options).toEqual(["peneliti"]); // analis-kode mati: tidak ditawarkan sebagai default
+  });
+});
 describe("Subagents: import profiles", () => {
   it("previews a file, skips unavailable tools, warns about missing skills and creates the profile", async () => {
     const calls = stubBackend({ ...BASE, "GET /api/subagents/profiles": { profiles: [profile()] }, "POST /api/subagents/profiles": profile({ id: "analis-kode" }) });
@@ -75,6 +108,7 @@ describe("Subagents: import profiles", () => {
     const preview = await screen.findByRole("region", { name: "Import preview" });
     expect(within(preview).getByText("Code analyst")).toBeTruthy();
     expect(within(preview).getByText("New")).toBeTruthy();
+    expect(within(preview).getByText("Starts turned off")).toBeTruthy();
     expect(within(preview).getByText(/Skipped tools \(not available here\): ghost_tool/)).toBeTruthy();
     expect(within(preview).getByText(/Skills not installed: gone-skill/)).toBeTruthy();
     expect(calls.some((call) => call.key === "POST /api/subagents/profiles")).toBe(false); // pratinjau tidak menulis apa pun
@@ -82,6 +116,7 @@ describe("Subagents: import profiles", () => {
     await waitFor(() => expect(calls.find((call) => call.key === "POST /api/subagents/profiles")).toBeTruthy());
     const body = calls.find((call) => call.key === "POST /api/subagents/profiles")?.body as Record<string, unknown>;
     expect(body).toMatchObject({ id: "analis-kode", tools: ["read_file"], skills: ["sp-systematic-debugging", "gone-skill"], max_seconds: 300 });
+    expect(body.enabled).toBe(false); // berkas tanpa nabled: profil baru masuk dalam keadaan mati
     await waitFor(() => expect(screen.queryByRole("region", { name: "Import preview" })).toBeNull());
   });
 

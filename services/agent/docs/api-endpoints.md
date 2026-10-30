@@ -290,10 +290,10 @@ Semua endpoint di bawah memakai `Authorization: Bearer <WORKS_API_TOKEN>` (token
 | `PUT /api/subagents/settings` | Bearer | Ubah sebagian pengaturan global | 400, 401, 422 |
 | `GET /api/subagents/tool-warnings` | Bearer | Peringatan kombinasi tool berisiko untuk checklist (`?tools=a,b`), tanpa menyimpan | 401 |
 | `GET /api/subagents/tools` | Bearer | Katalog tool untuk checklist: dapat dipilih, butuh persetujuan, terkunci + alasan | 401 |
-| `GET /api/subagents/profiles` | Bearer | Daftar profil subagent; tiap profil membawa `warnings` (tool berisiko) dan `availability_warnings` (skill/tool yang tidak tersedia, nonaktif, `tampered`, atau prasyarat belum terpenuhi; 19.11) | 401 |
-| `POST /api/subagents/profiles` | Bearer | Buat profil (`id`, `name`, `instruction`, `tools`, `model`, batas) | 400, 401, 422 |
+| `GET /api/subagents/profiles` | Bearer | Daftar profil subagent (termasuk yang dimatikan, `enabled`); tiap profil membawa `warnings` (tool berisiko) dan `availability_warnings` (skill/tool yang tidak tersedia, nonaktif, `tampered`, atau prasyarat belum terpenuhi; 19.11) | 401 |
+| `POST /api/subagents/profiles` | Bearer | Buat profil (`id`, `name`, `instruction`, `tools`, `skills`, `model`, batas, `enabled` bawaan true) | 400, 401, 409 (`default_profile_in_use`), 422 |
 | `GET /api/subagents/profiles/{profile_id}` | Bearer | Detail profil | 401, 404 |
-| `PATCH /api/subagents/profiles/{profile_id}` | Bearer | Ubah profil (`model: null` = ikut model peran) | 400, 401, 404, 422 |
+| `PATCH /api/subagents/profiles/{profile_id}` | Bearer | Ubah profil (`model: null` = ikut model peran; `enabled` = sakelar per profil: profil mati tidak ditawarkan ke model dan tidak bisa dipanggil, profil default tidak bisa dimatikan) | 400, 401, 404, 409 (`default_profile_in_use`), 422 |
 | `DELETE /api/subagents/profiles/{profile_id}` | Bearer | Hapus profil (termasuk bawaan) | 401, 404 |
 | `POST /api/subagents/profiles/{profile_id}/duplicate` | Bearer | Duplikasi profil ke `new_id` | 400, 401, 422 |
 | `POST /api/subagents/profiles-reset-defaults` | Bearer | Kembalikan Peneliti dan Peringkas ke nilai asli | 401 |
