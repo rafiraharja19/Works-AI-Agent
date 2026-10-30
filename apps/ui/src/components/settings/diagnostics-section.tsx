@@ -1,7 +1,9 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, type FormEvent } from "react";
-import { Card } from "@/components/kit";
+import { Card, useAction } from "@/components/kit";
+import { Button } from "@/components/ui/button";
 import { ApiError, apiFetch, apiJson, clearConnection, getConnection, saveConnection, subscribeConnection } from "@/lib/api";
+import { saveCapabilitiesExport, type CapabilitiesExport } from "@/lib/capabilities-export";
 
 type Health = { status: string; build?: { commit?: string | null } };
 
@@ -9,6 +11,27 @@ function useConnection() {
   const [connection, setConnection] = useState(getConnection);
   useEffect(() => subscribeConnection(() => setConnection(getConnection())), []);
   return connection;
+}
+
+/** Ekspor kemampuan (20.3): skill, server MCP beserta tool-nya, plugin, tool, katalog, dan profil subagen ke satu berkas JSON tanpa nilai rahasia. */
+function CapabilitiesCard() {
+  const { busy, run } = useAction();
+  const [last, setLast] = useState<CapabilitiesExport | null>(null);
+  const failed = last ? Object.keys(last.errors) : [];
+  return (
+    <Card title="Capabilities" description="Save a list of your skills, MCP servers and their tools, plugins, tools and subagent profiles to a JSON file, for example to review them or to build subagent profiles. No secret values are included.">
+      <div className="flex flex-wrap items-center gap-3">
+        <Button type="button" variant="secondary" disabled={busy} onClick={() => run(async () => setLast(await saveCapabilitiesExport()), "Capabilities exported")}>
+          Export capabilities…
+        </Button>
+        {last ? (
+          <p className="text-sm text-muted-foreground" data-testid="capabilities-summary">
+            {failed.length ? `Saved without: ${failed.join(", ")}.` : "Saved with every section."}
+          </p>
+        ) : null}
+      </div>
+    </Card>
+  );
 }
 
 /** Status backend dan sambungan (dulu halaman awal). Di aplikasi desktop sambungan diberikan Electron; di browser pengguna mengisi alamat dan token. */
@@ -75,6 +98,8 @@ export function DiagnosticsSection() {
           ) : null}
         </dl>
       </Card>
+
+      <CapabilitiesCard />
 
       {injected ? (
         <p className="text-sm text-muted-foreground">Connection is provided by the desktop app.</p>
