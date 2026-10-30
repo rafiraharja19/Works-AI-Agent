@@ -12,6 +12,8 @@ from __future__ import annotations
 import json
 import os
 import sqlite3
+import sys
+import tempfile
 import threading
 import uuid
 from contextlib import contextmanager
@@ -36,10 +38,24 @@ _conn: Optional[sqlite3.Connection] = None
 _depth = 0
 
 
+def under_test_runner() -> bool:
+    """Proses ini dijalankan oleh pelari tes (``python -m unittest``, ``pytest``, atau ``python test_x.py``). Sempit sengaja: aplikasi sungguhan selalu dijalankan sebagai ``main.py``."""
+    # ``python -m unittest`` mengubah argv[0] menjadi teks "python -m unittest", jadi cukup mencari nama pelari di argv[0].
+    first = (sys.argv[0] or "").replace("\\", "/").lower()
+    return "unittest" in first or "pytest" in first or Path(first).name.startswith("test_")
+
+
 def data_dir() -> Path:
     configured = os.getenv("WORKS_DATA_DIR", "").strip()
     if configured:
         return Path(configured)
+    if under_test_runner():
+        # Pengaman (2026-10-30): tes yang mengimpor ``main`` atau memakai folder data pernah menerapkan migrasi baru ke database NYATA pengguna dan memblokir aplikasi terpasang.
+        # Tanpa ``WORKS_DATA_DIR`` eksplisit, pelari tes diarahkan ke folder sementara (``run_offline_tests.py`` sudah melakukannya sendiri).
+        temporary = tempfile.mkdtemp(prefix="works-test-data-")
+        os.environ["WORKS_DATA_DIR"] = temporary
+        print(f"[works] WORKS_DATA_DIR tidak diisi di pelari tes: memakai folder sementara {temporary}, bukan data nyata.", file=sys.stderr)
+        return Path(temporary)
     appdata = os.getenv("APPDATA", "").strip()
     return (Path(appdata) if appdata else Path.home() / ".works") / "Works"
 
