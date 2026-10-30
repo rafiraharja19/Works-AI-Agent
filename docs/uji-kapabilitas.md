@@ -321,13 +321,13 @@ Kasus ditulis sebelum kodenya (19.0). Tipe [C] dijalankan Claude pada salinan da
 | C18-18 | Nyalakan kanal untuk pertama kali | Banner risiko ToS tampil; kanal mati bawaan | [P] | 19.9 | ☐ |
 | C18-19 | Banjiri kanal dengan pesan | Rate limit per chat menahan; audit mencatat | [C] | 19.9 | ☐ |
 | C18-20 | Pairing QR dengan nomor kedua lalu chat dan jawab kartu bernomor | Percakapan berjalan; kartu dijawab dengan balasan bernomor | [P] | 19.9 | ☐ |
-| C20-01 | Taruh berkas manifes sah di folder manifes lalu "Sync now" dengan sakelar mati | Item masuk antrean "Verified, waiting for you"; tidak ada yang aktif | [P] | 1.9.0 | ☐ |
-| C20-02 | Nyalakan "Approve verified items automatically" (konfirmasi muncul) lalu "Sync now" | Skill/MCP/plugin yang lolos disetujui otomatis dengan lencana Auto-approved; server MCP terdaftar tetapi tidak berjalan; audit memakai pelaku sistem | [P] | 1.9.0 | ☐ |
-| C20-03 | Manifes dengan paket MCP berumur < 14 hari, `latest`, atau skrip pasang; SKILL.md berisi teks pengarah atau kunci API | Item gagal gerbang dan dilaporkan; tidak ada yang terpasang otomatis | [C] | 1.9.0 | ☐ |
-| C20-04 | Berkas rusak atau id bentrok dengan item bawaan di folder | Berkas/item itu dilewati dan tampil di daftar galat; Catalog tetap terbuka | [C] | 1.9.0 | ☐ |
-| C20-05 | Tulis ke folder manifes lewat chat agent (walau folder induk diizinkan) | Ditolak sebagai jalur terlindungi | [C] | 1.9.0 | ☐ |
-| C20-06 | "Revoke auto-approved" setelah mengubah salah satu skill | Hanya item yang tidak berubah dilepas; item yang Anda setujui sendiri tetap | [P] | 1.9.0 | ☐ |
-| C20-07 | Nama skill dari folder sama dengan skill milik Anda yang isinya beda | Tidak menimpa; tetap antre manual | [C] | 1.9.0 | ☐ |
+| C20-01 | Taruh berkas manifes sah di folder manifes lalu "Sync now" dengan sakelar mati | Item masuk antrean "Verified, waiting for you"; tidak ada yang aktif | [P] | 1.9.0 | ☑ |
+| C20-02 | Nyalakan "Approve verified items automatically" (konfirmasi muncul) lalu "Sync now" | Skill/MCP/plugin yang lolos disetujui otomatis dengan lencana Auto-approved; server MCP terdaftar tetapi tidak berjalan; audit memakai pelaku sistem | [P] | 1.9.0 | ☑ |
+| C20-03 | Manifes dengan paket MCP berumur < 14 hari, `latest`, atau skrip pasang; SKILL.md berisi teks pengarah atau kunci API | Item gagal gerbang dan dilaporkan; tidak ada yang terpasang otomatis | [C] | 1.9.0 | ☑ |
+| C20-04 | Berkas rusak atau id bentrok dengan item bawaan di folder | Berkas/item itu dilewati dan tampil di daftar galat; Catalog tetap terbuka | [C] | 1.9.0 | ☑ |
+| C20-05 | Tulis ke folder manifes lewat chat agent (walau folder induk diizinkan) | Ditolak sebagai jalur terlindungi | [C] | 1.9.0 | ☑ |
+| C20-06 | "Revoke auto-approved" setelah mengubah salah satu skill | Hanya item yang tidak berubah dilepas; item yang Anda setujui sendiri tetap | [P] | 1.9.0 | ☑ |
+| C20-07 | Nama skill dari folder sama dengan skill milik Anda yang isinya beda | Tidak menimpa; tetap antre manual | [C] | 1.9.0 | ☑ |
 
 ## C19 Audit ekosistem dan profil subagen (Fase 20)
 
