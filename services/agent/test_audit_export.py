@@ -169,13 +169,11 @@ class DraftAndFinalTests(unittest.TestCase):
                     with self.subTest(file=label, profile=profile["id"], tool=name):
                         self.assertIn(name, self.reviewed)
 
-    def test_the_initial_switch_follows_the_owner_decision_and_google_profiles_start_off(self):
+    def test_every_profile_is_on_by_the_owners_decision_with_no_limit_of_ten(self):
+        # Keputusan pemilik 2026-10-31: semua profil menyala; pemilik sendiri yang mematikan yang tidak dipakai (sakelar per profil).
         for label, doc in self.files.items():
-            on = {p["id"] for p in doc["profiles"] if p["enabled"]}
-            self.assertEqual(on, {"peneliti", "analis-kode", "perencana", "penulis-dokumen", "peringkas", "pemeriksa-fakta", "editor-bahasa", "pemindai-rahasia", "perangkum-rapat", "peneliti-api"}, label)
-        for label, profile in self.each():
-            if any(name.startswith("google_workspace__") for name in profile["tools"]):
-                self.assertFalse(profile["enabled"], f"{label}:{profile['id']}")
+            self.assertEqual([p["id"] for p in doc["profiles"] if not p["enabled"]], [], label)
+            self.assertEqual(sum(1 for p in doc["profiles"] if p["enabled"]), len(doc["profiles"]), label)
 
     def test_outside_content_is_marked_untrusted_and_local_files_never_mix_with_the_web(self):
         for label, profile in self.each():

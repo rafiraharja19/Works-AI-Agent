@@ -297,6 +297,10 @@ Semua endpoint di bawah memakai `Authorization: Bearer <WORKS_API_TOKEN>` (token
 | `DELETE /api/subagents/profiles/{profile_id}` | Bearer | Hapus profil (termasuk bawaan) | 401, 404 |
 | `POST /api/subagents/profiles/{profile_id}/duplicate` | Bearer | Duplikasi profil ke `new_id` | 400, 401, 422 |
 | `POST /api/subagents/profiles-reset-defaults` | Bearer | Kembalikan Peneliti dan Peringkas ke nilai asli | 401 |
+| `GET /api/subagents/proposals` | Bearer | Usulan profil subagen dari model utama yang menunggu keputusan (20.3 tahap C): `fields`, `reason`, `similar_to`, `warnings`, `availability_warnings`; `max_open` = 3 | 401 |
+| `POST /api/subagents/proposals/{proposal_id}/create` | Bearer | PEMILIK membuat profil dari usulan; field yang dikirim menggantikan isi usulan (`id` baru boleh); profil SELALU mulai mati | 400, 401, 404 (`not_found`), 409 (`already_decided`), 422 |
+| `POST /api/subagents/proposals/{proposal_id}/dismiss` | Bearer | Tolak usulan; id yang sama tidak diusulkan ulang sampai direset | 401, 404, 409 |
+| `POST /api/subagents/proposals-reset-dismissed` | Bearer | Lupakan penolakan (id yang pernah ditolak boleh diusulkan lagi) | 401 |
 | `GET /api/subagents/runs` | Bearer | Riwayat subagent (`?parent_task_id=`, `limit`) | 401, 422 |
 | `GET /api/secrets` | Bearer | Status semua rahasia/API key (sumber `gui`/`env`/`none`, 4 karakter terakhir); nilai tidak pernah dikembalikan | 401 |
 | `PUT /api/secrets/{name}` | Bearer | Isi/ganti rahasia dari GUI (terenkripsi; menang atas `.env`; klien provider dibangun ulang tanpa restart) | 400, 401, 422 |

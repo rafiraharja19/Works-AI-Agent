@@ -66,6 +66,76 @@ describe("Subagents: skill picker", () => {
   });
 });
 
+describe("Subagents: suggested profiles", () => {
+  const suggestion = (over: Record<string, unknown> = {}) => ({
+    id: "prop1",
+    profile_id: "perangkum-email",
+    fields: { name: "Email summarizer", description: "Summarizes long email threads.", instruction: "Summarize the thread.", tools: ["web_search"], skills: ["sp-writing-plans"], max_seconds: 120, max_steps: 6, max_result_chars: 2000 },
+    reason: "<b>Asked every week</b> by the owner.",
+    similar_to: "peringkas",
+    status: "pending",
+    created_at: "2026-10-31T08:00:00+00:00",
+    warnings: [{ code: "needs_approval", tools: ["web_search"], message: "The subagent does not run these actions." }],
+    availability_warnings: [{ code: "skill_unavailable", message: "Skill 'sp-writing-plans' cannot be loaded." }],
+    ...over,
+  });
+  const base = (proposals: unknown[]) => ({ ...BASE, "GET /api/subagents/profiles": { profiles: [profile()] }, "GET /api/subagents/proposals": { proposals, max_open: 3 } });
+
+  it("shows the reason as plain text with the similar profile and the warnings, and has no primary button", async () => {
+    stubBackend(base([suggestion()]));
+    renderWithApp(<SubagentsSection />);
+    expect(await screen.findByText("<b>Asked every week</b> by the owner.")).toBeTruthy(); // teks polos: tag tidak dijalankan
+    expect(screen.getByText("Similar to peringkas")).toBeTruthy();
+    expect(screen.getByText(/The subagent does not run these actions/)).toBeTruthy();
+    expect(screen.getByText(/Skill 'sp-writing-plans' cannot be loaded/)).toBeTruthy();
+    expect(screen.getByText("Email summarizer")).toBeTruthy();
+  });
+
+  it("is empty with no suggestions", async () => {
+    stubBackend(base([]));
+    renderWithApp(<SubagentsSection />);
+    expect(await screen.findByText("No suggestions right now.")).toBeTruthy();
+  });
+
+  it("Create sends no changes: the backend creates the profile turned off", async () => {
+    const calls = stubBackend({ ...base([suggestion()]), "POST /api/subagents/proposals/prop1/create": profile({ id: "perangkum-email", enabled: false }) });
+    renderWithApp(<SubagentsSection />);
+    fireEvent.click(await screen.findByRole("button", { name: "Create" }));
+    await waitFor(() => expect(calls.find((call) => call.key === "POST /api/subagents/proposals/prop1/create")?.body).toEqual({}));
+  });
+
+  it("Edit then create opens the form filled from the suggestion and sends the owner's edits", async () => {
+    const calls = stubBackend({ ...base([suggestion()]), "POST /api/subagents/proposals/prop1/create": profile({ id: "email-ringkas", enabled: false }) });
+    renderWithApp(<SubagentsSection />);
+    fireEvent.click(await screen.findByRole("button", { name: "Edit then create" }));
+    const id = (await screen.findByLabelText(/^ID/)) as HTMLInputElement;
+    expect(id.value).toBe("perangkum-email");
+    expect(id.disabled).toBe(false); // profil baru: id boleh diganti
+    fireEvent.change(id, { target: { value: "email-ringkas" } });
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Mail summarizer" } });
+    fireEvent.click(screen.getByRole("button", { name: "Create turned-off profile" }));
+    await waitFor(() => expect(calls.find((call) => call.key === "POST /api/subagents/proposals/prop1/create")).toBeTruthy());
+    expect(calls.find((call) => call.key === "POST /api/subagents/proposals/prop1/create")?.body).toMatchObject({ id: "email-ringkas", name: "Mail summarizer", tools: ["web_search"], skills: ["sp-writing-plans"] });
+    expect(calls.some((call) => call.key === "PATCH /api/subagents/profiles/perangkum-email")).toBe(false);
+  });
+
+  it("Dismiss calls the dismiss route", async () => {
+    const calls = stubBackend({ ...base([suggestion()]), "POST /api/subagents/proposals/prop1/dismiss": { dismissed: true, id: "prop1" } });
+    renderWithApp(<SubagentsSection />);
+    fireEvent.click(await screen.findByRole("button", { name: "Dismiss" }));
+    await waitFor(() => expect(calls.some((call) => call.key === "POST /api/subagents/proposals/prop1/dismiss")).toBe(true));
+  });
+
+  it("Forget dismissed asks first and does nothing when declined", async () => {
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    const calls = stubBackend({ ...base([]), "POST /api/subagents/proposals-reset-dismissed": { cleared: 2 } });
+    renderWithApp(<SubagentsSection />);
+    fireEvent.click(await screen.findByRole("button", { name: "Forget dismissed" }));
+    await waitFor(() => expect(confirm).toHaveBeenCalled());
+    expect(confirm.mock.calls[0]?.[0]).toMatch(/Forget dismissed suggestions\?/);
+    expect(calls.some((call) => call.key === "POST /api/subagents/proposals-reset-dismissed")).toBe(false);
+  });
+});
 describe("Subagents: per-profile switch", () => {
   const second = () => profile({ id: "analis-kode", name: "Code analyst", builtin: false, enabled: false });
 
