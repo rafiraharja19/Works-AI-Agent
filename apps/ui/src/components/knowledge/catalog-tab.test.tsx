@@ -64,6 +64,15 @@ async function openSection(name: RegExp) {
   fireEvent.click(await screen.findByRole("radio", { name }));
 }
 
+const AUTO = {
+  enabled: false,
+  folder: "C:\\Users\\me\\Works\\catalog",
+  folder_exists: true,
+  items: 2,
+  errors: [{ file: "broken.json", id: "bad", message: "Curated catalog item 'bad': commit_sha must be a full 40-character lowercase SHA." }],
+  sync: { status: "done", started_at: "x", finished_at: "y", total: 2, done: 2, results: [{ id: "alpha", kind: "skill", status: "approved", detail: "" }, { id: "docs", kind: "mcp", status: "failed", detail: "G8: docs: package was published less than 14 days ago" }], error: null },
+};
+
 /** `fetch` palsu yang memperhatikan `?status=` (stubBackend bersama mengabaikan query). */
 function backend(approved: CatalogItem[] = []) {
   const calls: { key: string; body: unknown }[] = [];
@@ -76,7 +85,11 @@ function backend(approved: CatalogItem[] = []) {
       const status = url.searchParams.get("status");
       const answers: Record<string, unknown> = {
         "GET /api/catalog": { items: status === "approved" ? approved : status === "queued" ? [ITEM] : [] },
-        "GET /api/catalog/recommended": { items: [REC] },
+        "GET /api/catalog/recommended": { items: [REC, { ...REC, id: "alpha", tier: 2, windows: "ok", source: "folder", auto_approved: true, state: "approved", unmet: [] }] },
+        "GET /api/catalog/auto-approve": AUTO,
+        "PUT /api/catalog/auto-approve": { ...AUTO, enabled: true },
+        "POST /api/catalog/sync": { ...AUTO.sync, status: "running" },
+        "POST /api/catalog/revoke-auto": { revoked: ["alpha"], kept: [] },
         "POST /api/catalog/recommended/hermes-docx/install": { queued: [ITEM] },
         "POST /api/catalog/recommended/check-updates": { items: [{ id: "hermes-docx", kind: "skill", pinned_commit: REC.commit_sha, upstream_commit: "f".repeat(40), update_available: true, error: null }] },
         "GET /api/catalog/item-1": DETAIL,
@@ -90,6 +103,42 @@ function backend(approved: CatalogItem[] = []) {
   );
   return calls;
 }
+
+describe("Catalog tab: your manifest folder", () => {
+  it("shows the folder, per-file errors and the last sync, with auto-approve off by default", async () => {
+    backend();
+    renderWithApp(<CatalogTab />);
+    expect(await screen.findByText(/Off by default/)).toBeTruthy();
+    expect((screen.getByRole("checkbox", { name: "Approve verified items automatically" }) as HTMLInputElement).checked).toBe(false);
+    expect(screen.getByText(/2 valid items/)).toBeTruthy();
+    expect(screen.getByText(/broken\.json/)).toBeTruthy();
+    expect(screen.getByText(/Approved automatically/)).toBeTruthy();
+    expect(screen.getByText(/published less than 14 days ago/)).toBeTruthy();
+    expect(screen.getByText("From your folder")).toBeTruthy();
+    expect(screen.getByText("Auto-approved")).toBeTruthy();
+  });
+
+  it("asks before turning auto-approve on, and does nothing when declined", async () => {
+    const calls = backend();
+    renderWithApp(<CatalogTab />);
+    confirmAction.mockResolvedValueOnce(false);
+    fireEvent.click(await screen.findByRole("checkbox", { name: "Approve verified items automatically" }));
+    await waitFor(() => expect(confirmAction).toHaveBeenCalled());
+    expect(calls.some((call) => call.key === "PUT /api/catalog/auto-approve")).toBe(false);
+    fireEvent.click(screen.getByRole("checkbox", { name: "Approve verified items automatically" }));
+    await waitFor(() => expect(calls.find((call) => call.key === "PUT /api/catalog/auto-approve")?.body).toEqual({ enabled: true }));
+  });
+
+  it("starts a sync and revokes auto-approved items after confirming", async () => {
+    const calls = backend();
+    renderWithApp(<CatalogTab />);
+    fireEvent.click(await screen.findByRole("button", { name: "Sync now" }));
+    await waitFor(() => expect(calls.some((call) => call.key === "POST /api/catalog/sync")).toBe(true));
+    fireEvent.click(screen.getByRole("button", { name: "Revoke auto-approved" }));
+    await waitFor(() => expect(calls.some((call) => call.key === "POST /api/catalog/revoke-auto")).toBe(true));
+    expect(confirmAction.mock.calls.at(-1)?.[0]).toContain("not touched");
+  });
+});
 
 describe("Catalog tab", () => {
   it("shows the risk, what the code does, and where the skill comes from", async () => {

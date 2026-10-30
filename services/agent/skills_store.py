@@ -330,7 +330,7 @@ def _decode(row: Optional[dict[str, Any]]) -> Optional[dict[str, Any]]:
     return row
 
 
-def approve(name: str) -> dict[str, Any]:
+def approve(name: str, *, actor: str = "user") -> dict[str, Any]:
     proposal = get_proposal(name)
     if proposal is None:
         raise SkillError("There is no proposal for that skill.")
@@ -357,7 +357,7 @@ def approve(name: str) -> dict[str, Any]:
         )
         db.execute("DELETE FROM agent_skill_proposals WHERE name = ?", (name,))
     _rmtree(staged)
-    audit.record(f"skill:{name}", "admin", "approved", summary=f"setujui skill rev {revision}", detail={"hash": report.tree_hash[:16], "kind": proposal["kind"]}, actor="user")
+    audit.record(f"skill:{name}", "admin", "approved", summary=f"setujui skill rev {revision}", detail={"hash": report.tree_hash[:16], "kind": proposal["kind"]}, actor=actor)
     return get(name)  # type: ignore[return-value]
 
 

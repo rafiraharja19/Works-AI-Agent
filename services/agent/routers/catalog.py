@@ -12,10 +12,12 @@ from fastapi import APIRouter, HTTPException, Query
 from api_errors import api_error
 from pydantic import BaseModel, ConfigDict, Field
 
+import auto_approve
+import catalog_feed
 import catalog_import
 import curated_catalog
 import skills_store
-from store import catalog
+from store import audit, catalog
 
 router = APIRouter()
 
@@ -104,6 +106,61 @@ async def install_recommended(entry_id: str) -> dict:
         raise api_error(429, "catalog_quota", str(exc)) from None
     except skills_store.SkillError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from None
+
+
+class AutoApproveRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    enabled: Optional[bool] = None
+    folder: Optional[str] = Field(default=None, max_length=1024)
+
+
+def _auto_status() -> dict:
+    return {**catalog_feed.status(), "sync": auto_approve.job()}
+
+
+# Persetujuan otomatis item folder manifes pemilik (1.9.0): hanya dari UI desktop (tidak ada di akses jarak jauh dan agent tidak punya tool untuk ini).
+@router.get("/api/catalog/auto-approve")
+async def get_auto_approve() -> dict:
+    """Sakelar (mati bawaan), folder manifes, galat per berkas, dan keadaan sinkronisasi terakhir."""
+    return await asyncio.to_thread(_auto_status)
+
+
+@router.put("/api/catalog/auto-approve")
+async def put_auto_approve(body: AutoApproveRequest) -> dict:
+    def apply() -> dict:
+        fields = body.model_fields_set
+        if "folder" in fields:
+            catalog_feed.set_folder(body.folder)
+        if body.enabled is not None:
+            catalog_feed.set_auto_enabled(body.enabled)
+            audit.record("catalog_auto", "admin", "executed", summary="persetujuan otomatis katalog " + ("dinyalakan" if body.enabled else "dimatikan"), actor="user")
+        return _auto_status()
+
+    try:
+        return await asyncio.to_thread(apply)
+    except ValueError as exc:
+        raise api_error(400, "catalog_feed_folder_invalid", str(exc)) from None
+
+
+@router.post("/api/catalog/sync", status_code=202)
+async def start_sync() -> dict:
+    """Mulai sinkronisasi folder manifes di latar (maks 25 item per putaran); pantau lewat ``GET /api/catalog/sync``."""
+    if not auto_approve.begin():
+        raise api_error(409, "catalog_sync_running", "A sync is already running.")
+    _GIT_POOL.submit(auto_approve.sync)
+    return auto_approve.job()
+
+
+@router.get("/api/catalog/sync")
+async def get_sync() -> dict:
+    return auto_approve.job()
+
+
+@router.post("/api/catalog/revoke-auto")
+async def revoke_auto() -> dict:
+    """Lepas semua item yang disetujui otomatis dan isinya belum diubah; yang sudah Anda ubah dibiarkan."""
+    return await _in_git_pool(auto_approve.revoke_all)
 
 
 @router.get("/api/catalog/{item_id}")
