@@ -14,6 +14,7 @@ _OFFLINE_DATA_DIR = tempfile.mkdtemp(prefix="works-offline-tests-")
 os.environ.update(
     {
         "WORKS_DATA_DIR": _OFFLINE_DATA_DIR,
+        "WORKS_CATALOG_FEED_DIR": os.path.join(_OFFLINE_DATA_DIR, "catalog-feed"),  # tes tidak boleh membaca folder manifes nyata pemilik
         "GEMINI_API_KEY": "offline-dummy-key",
         "TAVILY_API_KEY": "",
         "WORKS_DB_PATH": ":memory:",

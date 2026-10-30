@@ -9,6 +9,7 @@ dan sakelar persetujuan otomatis (``auto_enabled``) hanya diubah dari UI desktop
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 from typing import Any, Optional
 
@@ -42,7 +43,9 @@ def _store(key: str, value: Any) -> None:
 
 
 def default_folder() -> Path:
-    return Path.home() / "Works" / "catalog"
+    """``%USERPROFILE%\\Works\\catalog``; ``WORKS_CATALOG_FEED_DIR`` menggantinya (pelari tes memakainya supaya tes tidak membaca folder nyata pemilik)."""
+    override = os.getenv("WORKS_CATALOG_FEED_DIR", "").strip()
+    return Path(override) if override else Path.home() / "Works" / "catalog"
 
 
 def folder() -> Path:
