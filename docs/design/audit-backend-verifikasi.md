@@ -143,3 +143,13 @@ Butir dari §2.2/§2.3 data mentah dan "Temuan awal" rencana asli. Pemeriksa buk
 | Model belajar tersebar (C/E hardcode vs peran `light`) | TERKONFIRMASI (jejak kode) | `memory_extract.py:22`, `conversation_summary.py:29`, `chat_file_memory.py:32-33` hardcode; `learning.py`/`learning_habits.py` memakai peran `light` | Rendah |
 | Tidak ada injection scan pada `memory_save` dan ekstraksi C | TERKONFIRMASI (jejak kode) | `learning._auto_save_memory` memakai `injection_scan`; `tools_memory.py` dan `memory_extract.py` memanggil `agent_memory.add` langsung | Sedang |
 | Kandidat "baca link gagal tanpa folder" | DITOLAK | probe: `main_local_tools_available=True` pada instalasi baru | - |
+
+## Verifikasi sapuan E (Tinggi diajukan; saya jalankan sendiri, `audit_backend_verify_secrets_extraction.py`, dua kali identik)
+
+| ID | Status | Bukti | Keparahan akhir |
+|---|---|---|---|
+| E-01 | **TERKONFIRMASI** (dijalankan) | `normalize_status`: "tidak jelas", "unconfirmed", "tidak valid", "sulit terbaca", "belum terkonfirmasi", "kurang pasti" -> `confirmed` (`file_extraction.py:98-101`, substring alias); hanya "uncertain" yang benar. Sel kabur yang ditandai model lolos gerbang `uncertain_used` | **Tinggi** (angka diragukan masuk perhitungan) |
+| E-06 | **TERKONFIRMASI** (dijalankan) | `redact_secrets` tidak menyamarkan `{"password": ..., "api_key": ...}` dan `Authorization: Basic ...`; menyamarkan `password: x`, Bearer, `sk-` | Sedang (pertahanan berlapis: rahasia yang ditempel pengguna ke model/log/memori) |
+| E-07 | **TERKONFIRMASI** (dijalankan) | `gsk_` (Groq) dan `github_pat_` tidak disamarkan | Sedang |
+| E-09 | **TERKONFIRMASI** (dijalankan) | gerbang `SECRET_PATTERNS` kosong untuk `{"password": "Sup3rSecret!xyz123"}`, mendeteksi `password: "..."` | Sedang |
+E-02..E-05, E-08, E-10..E-26: belum diverifikasi ulang (E-02, E-03, E-04, E-08, E-10, E-21 dijalankan oleh penemu; lainnya jejak kode); status MUNGKIN.

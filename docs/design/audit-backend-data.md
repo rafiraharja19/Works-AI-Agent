@@ -1213,3 +1213,47 @@ Kesimpulan subagen: (1) pola paling kaku = penekanan pertanyaan klarifikasi (des
 
 ### 3.3.3 Gabungan: nilai akhir inventaris
 Dari ±115 entri unik: **TERLALU KAKU** ±22 (artifact non-destruktif: DIAGRAM/FEATURED-CARD/CHART/QUIZ/document pada teks legacy, regex modul artifact, gerbang tool render, `prompt_builder.py:1549-1550` data pribadi, tawaran/penutup, dan terutama kebijakan klarifikasi `ask_user_question`/`clarify_policy`), **WAJAR** sisanya (aksi destruktif/berefek luar/privasi/anti-halusinasi/format). Dua sumber saling menguatkan pada klarifikasi: `tools_ask_user_question.py:9-14` dan `response_planner.py:1873-1875`.
+
+### E (lapisan bolong): kompresi, berkas/ekspor, keamanan (18 berkas dibaca penuh; ringkasan padat dari laporan subagen, status MUNGKIN sampai diverifikasi; hasil verifikasi Tinggi di audit-backend-verifikasi.md)
+Tidak dibaca penuh: `schemas.py`, `main.py`, `store/db.py`, `secret_store.py`, `gemini_client.py`, `stream_response.py`, `shell_output.py`; tidak dibuka: `calculation_verifier`, `source_reconciliation`, `quality_gate`, `conversation_summary`, `rollout`, `tools_local`, `store/maintenance`. Dicek dan bukan cacat: `blob_path` mencegah traversal untuk `storage_path`; `conversation_id` jalur gambar dari DB; `upload_ai_generated_audio` dipakai (`tools_local.py:1295`).
+
+* E-01 (Tinggi diajukan; dijalankan penemu) `file_extraction.py:98-101` `normalize_status`: `alias in text` untuk alias CONFIRMED >3 huruf -> "tidak jelas", "unconfirmed", "tidak valid", "sulit terbaca", "belum terkonfirmasi", "kurang pasti" menjadi `confirmed`; gerbang `uncertain_used` (:268) dan `source_missing` tidak aktif.
+* E-02 (Sedang) `file_extraction.py:211` `_equation_operands` memakai `parts[:-1]`: "Total = 100 + 200" menghasilkan `[]`; dipakai juga `quality_gate.py:468`.
+* E-03 (Rendah-Sedang) `file_extraction.py:116` `_column` substring ("Analisis" cocok "isi").
+* E-04 (Rendah-Sedang) `file_extraction.py:121-128` `_number_of`: `(1.000)` menjadi +1000; minus Unicode dan CR/DR tak ditangani.
+* E-05 (Rendah) `file_extraction.py:46,276,290` regex konteks tanpa batas kata; perbandingan angka kecil false positive.
+* E-06 (Tinggi diajukan; dijalankan penemu) `secret_redaction.py:37-39` `_FIELD_VALUE_RE` butuh `nama\s*[:=]` langsung: `{"password": "Sup3rSecret!x", "api_key": "abcd1234efgh5678"}` keluar utuh; `Authorization: Basic ...` utuh (nilai "Basic" <8 karakter).
+* E-07 (Sedang) `secret_redaction.py:26-32` vs `secret_patterns.py:22`: `gsk_` (Groq) dan `github_pat_` tak disamarkan.
+* E-08 (Sedang-Rendah) `secret_redaction.py:22-24` kunci privat terpotong (tanpa END) bocor; `[\s\S]*?` kuadratik (4000 BEGIN = 1,55 dtk).
+* E-09 (Sedang) `secret_patterns.py:25` gerbang impor melewatkan rahasia berbentuk JSON `"password": "..."`.
+* E-10 (Sedang) `secret_patterns.py:16,75-87`: `denied_ref_reason('env:FILE_URI_SIGNING_SECRET')` -> None; `resolve_env` (`secret_store.py:230-236`) menyuntikkan `os.getenv` apa pun ke server pihak ketiga.
+* E-11 (Sedang) `file_uri_tokens.py:64-88` HMAC hanya atas URI (tanpa pengguna/percakapan/kedaluwarsa); mode `compat` bawaan menerima URI polos; `_enforced()` diabaikan bila secret kosong (:81).
+* E-12 (Sedang, kepercayaan sedang) `routers/files.py:23-29` hanya segmen pertama diperiksa: `ai-generated/../shell-output/<id>.txt` mungkin lolos (klien `--path-as-is`); `get_file` tak memeriksa `status/expires_at`.
+* E-13 (Sedang) `chat_files.py:9-12,83-84,119`, `routers/files.py:39,46-47`, `main.py:278`, `storage_utils.py:75`: kuota 50 MB tak pernah dibebaskan, `expires_at` tak dipakai, 410 tak pernah terjadi, gambar incognito dibersihkan hanya saat start.
+* E-14 (Rendah-Sedang) `chat_files.py:108-112` file dibaca penuh sebelum cek ukuran.
+* E-15 (Rendah) `chat_files.py:76-80,123-145`, `storage_utils.py:57-58,71-72` blob parsial yatim; TOCTOU kuota.
+* E-16 (Rendah) `chat_files.py:103-104`, `routers/files.py:58` `name`/`mime_type` klien tanpa validasi (dibatasi CSP sandbox + nosniff).
+* E-17 (Sedang-Rendah) `schemas.py:360-361`, `routers/tts.py:24-30` `/api/tts` tanpa batas panjang teks; audio kosong -> 200.
+* E-18 (Sedang-Rendah) `routers/exports.py:54`, `document_export.py:89-99` DOCX tanpa isolasi/timeout/semaphore.
+* E-19 (Rendah-Sedang) `table_export.py:19-29`, `schemas.py:372-373` `IllegalCharacterError` -> 502; sel >32.767 karakter; nama sheet berkutip.
+* E-20 (Rendah) `document_export.py:46-52` `_starts_with_heading` hanya `# `.
+* E-21 (Rendah saat ini) `tool_compress.py:31,77-97,136` baris berawalan `\d+%` dibuang sebagai progres (199 baris data -> 1); mode `on` belum bisa dipilih.
+* E-22 (Rendah) `tool_compression.py:64-67` mode `off` tetap `db.row` per panggilan tool; `shadow` menambah `deepcopy`+`json.dumps` sinkron.
+* E-23 (Rendah) `compaction.py:45-75` bobot string/list dihitung tetapi hanya `dict` dipangkas.
+* E-24 (Rendah) `file_extraction.py:379-382` `except Exception: break` tanpa log; tunggu serial N×90 dtk.
+* E-25 (Rendah) `pdf_isolation.py:27-30,102` bergantung `sys.executable`/env sempit.
+* E-26 (Rendah) `injection_scan.py:23-24` tanpa NFKC/zero-width; pola per baris ("ignore previous\ninstructions" lolos).
+
+| berkas | baris | dibaca | temuan |
+|---|---|---|---|
+| context_manager.py | 84 | penuh | 0 |
+| compaction.py | 136 | penuh | 1 |
+| tool_compress.py | 215 | penuh | 1 |
+| tool_compression.py | 130 | penuh | 1 |
+| file_extraction.py | 393 | penuh | 6 |
+| chat_files.py | 168 | penuh | 4 |
+| document_export.py / table_export.py / storage_utils.py | 99/33/92 | penuh | 1/1/1 |
+| routers/files.py / exports.py / tts.py | 58/93/36 | penuh | 2/1/1 |
+| pdf_isolation.py / pdf_worker.py | 129/31 | penuh | 1/0 |
+| file_uri_tokens.py | 88 | penuh | 1 |
+| secret_redaction.py / secret_patterns.py / injection_scan.py | 124/97/24 | penuh | 3/2/1 |

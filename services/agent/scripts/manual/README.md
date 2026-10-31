@@ -12,6 +12,7 @@ Jalankan dari `services/agent/` dengan Python proyek (`.venv`); shim di awal tia
 .venv/Scripts/python.exe -I scripts/manual/audit_backend_verify_subagent.py   # Fase 21: verifikasi AB-06-01 (subagen melewati kartu lewat izin sesi); hanya baca, DB di memori
 .venv/Scripts/python.exe -I scripts/manual/audit_backend_verify_gate_email.py  # Fase 21: verifikasi AB-03-01 (gate hanya kata Indonesia) dan AB-09-01 (autentikasi email); hanya baca
 .venv/Scripts/python.exe -I scripts/manual/audit_backend_verify_channel.py     # Fase 21: verifikasi AB-07-01 (payload webhook memicu simpan preferensi akun); hanya baca, DB di memori
+.venv/Scripts/python.exe -I scripts/manual/audit_backend_verify_secrets_extraction.py  # Fase 21: verifikasi E-01 (status "tidak jelas" dianggap confirmed), E-06/E-07/E-09 (redaksi dan gerbang rahasia); hanya baca
 .venv/Scripts/python.exe scripts/manual/verify_manifest.py berkas.json  # internet (npm/PyPI): gerbang pra-unduh atas berkas manifes katalog (1.9.0), tanpa DB
 .venv/Scripts/python.exe scripts/manual/live_docker.py          # butuh daemon Docker: pengerasan DockerExecutor (B7)
 .venv/Scripts/python.exe scripts/manual/live_providers.py       # GROQ_API_KEY / GEMINI_API_KEY: chat, stream, tool call, fallback
