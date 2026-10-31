@@ -35,8 +35,8 @@ Hasil akhir **laporan saja, tanpa perbaikan kode.** Perbaikan menjadi fase terpi
 | 1 | Kekakuan intensi: probe deterministik | ☑ sebagian besar: `scripts/manual/audit_backend_probe.py` (matriks frasa ID/EN -> router, planner, gerbang tool; dua kali jalan identik). Perlu dilengkapi bila ada kemampuan yang belum tercakup (baca URL, render tabel/diagram/kuis, hitung, memori, skill, subagen, jadwal, kirim, browser, kode, MCP malas, Plan/goal) |
 | 2 | Background learning: probe | ◐ probe pemicu `learning.detect_trigger` dan `account_memory.detect_preferences` sudah jalan (hasilnya di data mentah bagian 1). **Belum:** skenario sintetis penuh (obrolan biasa, preferensi tersirat, resume setelah kartu, habit review dengan > 40 pesan antre, kegagalan model) lewat model palsu, penilaian recall/ranking/anggaran, dan **usulan "mode belajar agresif"** berupa daftar perubahan konkret + invarian yang wajib tetap (incognito/side chat, browser pribadi, redaksi rahasia, injection scan, supervisor + persetujuan pemilik untuk skill, audit, kuota, pemulihan kurator) |
 | 3 | Sapuan cacat per lapisan (3 subagen Explore) | ☑ mentah: sapuan A (HTTP, chat pipeline, provider, kompresi), B (tool, MCP, browser, eksekusi kode, subagen, izin), C (prompt/planner, memori/belajar, skill/plugin/katalog/supervisor, kanal, scheduler, store/keamanan). Semua **MUNGKIN**. Ada celah cakupan (bagian 4) |
-| 4 | Verifikasi silang (pemeriksa bukan penemunya) | ☐ belum dimulai |
-| 5 | Sintesis: `docs/design/audit-backend.md`, entri PLAN, simpan probe | ☐ belum dimulai |
+| 4 | Verifikasi silang | ☑ selesai: lihat [design/audit-backend-verifikasi.md](design/audit-backend-verifikasi.md) |
+| 5 | Sintesis | ☑ [design/audit-backend.md](design/audit-backend.md); BERHENTI untuk tinjauan pemilik |
 
 Cabang: `fase-21-audit-backend` (sama dengan `main` + berkas dokumen ini; **tidak ada perubahan kode aplikasi**).
 
