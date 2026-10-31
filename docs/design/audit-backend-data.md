@@ -1299,3 +1299,37 @@ Tidak dibaca penuh: `store/schema.sql` (1-140), `store/migrations/*.sql` (grep),
 | memory_routes, local_access, upload_limits, request_context, main | 108/84/296/116/541 | penuh | G-25 / G-23 / G-09,24 / G-23 / G-12,24 |
 
 Verifikasi saya atas G-01: `create_backup` hanya menulis `.zip` (`routers/backups.py:43-47`), `healthy_backups` hanya `glob("works-*.db")` (`store/recovery.py:59`), `prune_backups` menghitung `.db` dan `.zip` dalam satu antrean `backups_keep` (default 10, `retention.py:26-31,123-135`), pra-migrasi `.db` dibuat di `store/db.py:176`. TERKONFIRMASI jalur kode; terjadi bila >=10 backup terbaru adalah ZIP lalu `works.db` rusak. Keparahan akhir: Sedang (Tinggi bila pemilik rutin membuat ZIP manual dan DB rusak; ada preseden DB rusak pada proyek ini).
+
+## 5. Usulan "mode belajar agresif" (butir 3.1; usulan desain, bukan perubahan kode)
+
+Dasar bukti: probe `audit_backend_probe_learning.py` (§1b) dan verifikasi penelusuran awal (`audit-backend-verifikasi.md`). Sakelar tunggal pemilik: `learning_mode` = `off` / `standar` (perilaku sekarang) / `agresif`. Setiap butir di bawah hanya aktif pada `agresif` dan tunduk pada invarian I1-I11 (di bawah tabel).
+
+| # | Perubahan | Berkas | Efek yang diharapkan | Risiko | Invarian terkait |
+|---|---|---|---|---|---|
+| A0 | **Prasyarat:** tandai provenance pesan (`origin`: `owner` / `channel_untrusted` / `tool`), kanal tak tepercaya dikeluarkan dari semua jalur belajar dan preferensi | `channels.py`, `stream_response.py`, `learning.py`, `learning_habits.py`, `account_memory.py`, `tools_memory.py` | menutup AB-07-01 | perubahan skema pesan (migrasi baru) | I1 |
+| A1 | Review ringan juga untuk giliran tanpa tool, dipicu sinyal preferensi/identitas/proyek ("aku kerja sebagai", "panggil aku", "lebih suka") atau tiap N giliran | `learning.py` (`detect_trigger`, `review_after_turn`) | obrolan biasa mulai dipelajari (probe: 0 panggilan sekarang) | biaya model, memori berderau | I2 I3 I4 I8 I9 |
+| A2 | Review/ekstraksi/ringkasan juga di jalur resume (setelah kartu/ask_user): satu fungsi `after_turn()` dipakai stream dan resume | `resume_response.py:321-350`, `stream_response.py:799-816` | menutup AB-07-03 | duplikasi bila dua jalur memanggil | I2 I3 |
+| A3 | Ekstraksi per giliran (C) dinyalakan tetapi sebagai tugas latar (tidak di-await), toleran terhadap butir tak valid (butir valid disimpan, sisanya dibuang), digabung dengan A1 menjadi satu panggilan model per giliran | `memory_extract.py`, `stream_response.py:811-813` | tidak memperlambat penutupan stream; AB-07-09 | dua jalur menulis memori yang sama | I4 I5 I9 |
+| A4 | Habit review memproses antrean batch demi batch; `last_at` maju hanya setelah batch berhasil dan dinilai | `learning_habits.py:67,113-118` | pesan >40 tidak hilang; `parsed=None` tidak membuang pesan | siklus panjang saat antrean besar | I8 |
+| A5 | Dedup semantik: kemiripan embedding/Jaccard terhadap memori aktif; bila mirip, naikkan `importance`/`use_count` atau usulkan penggabungan lewat kurator (persetujuan), bukan menumpuk | `learning.py:262`, `agent_memory.py:114-117`, `memory_curator.py` | menghentikan penumpukan parafrase (probe) | penggabungan keliru | I7 |
+| A6 | Recall memakai pesan sekarang + ringkasan/2 giliran terakhir + `importance`; stale diberi bobot lebih rendah; embedding lintas bahasa | `agent_memory.py:272-349`, `capabilities.py:135` | "lanjutkan yang tadi" dan pesan Inggris terhadap memori Indonesia menemukan memori (probe: 0) | injeksi isi memori lebih sering; anggaran prompt | I5, bingkai data tak tepercaya |
+| A7 | Panduan di prompt sistem: kapan memanggil `memory_save` (preferensi stabil, fakta proyek yang dinyatakan pengguna sendiri) dan `propose_skill`; tetap batas 5/tugas | `prompt_builder.py`, `prompt_modules.py` | model aktif menyimpan; AB-07-11 | menyimpan terlalu banyak | I1 I5 I8 |
+| A8 | Pemicu akhir sesi/idle: ringkas percakapan lalu satu review penutup | `learning_habits.py`, `main.py` loop idle | menutup celah "tidak ada pemicu akhir sesi" | beban saat idle | I2 I3 I8 |
+| A9 | Satukan model belajar: ekstraksi, ringkasan, digest, review, habit memakai peran `light` lewat `provider_router` (bukan nama model hardcode) | `memory_extract.py:22`, `conversation_summary.py:29`, `chat_file_memory.py:32-33`, `learning.py:38` | satu titik konfigurasi; fallback ikut registry | perubahan kualitas ringkasan | - |
+| A10 | Kuota hanya terpakai setelah panggilan model sukses; kegagalan dihitung dan terlihat di Usage | `learning_quota.py`, `learning.py:237` | tidak ada kuota hilang karena model gagal (probe) | - | I8 |
+| A11 | Tab "Belajar" menampilkan dipelajari/ditolak/menunggu beserta alasan penolakan (injeksi, duplikat, rahasia, kanal tak tepercaya) | router memori + UI | pemilik bisa mengaudit agresivitas | UI (14b) | I7 |
+
+### Invarian yang wajib tetap
+* **I1** Teks kanal tak tepercaya (webhook, email, scheduler, hasil tool) tidak pernah menjadi fakta/preferensi pengguna (C-F2 TERKONFIRMASI; A0 adalah prasyarat).
+* **I2** Incognito dan side chat tidak belajar sama sekali.
+* **I3** Percakapan yang membaca browser pribadi (`browser_control.is_private`) tidak dipelajari; galat membaca bendera = pribadi.
+* **I4** Redaksi rahasia di setiap jalur tulis; daftar pola diperbaiki dulu (AB E-06, E-07).
+* **I5** Injection scan di setiap jalur tulis memori, termasuk `memory_save` dan ekstraksi C yang belum memilikinya; isi memori tetap data tak tepercaya saat diingat.
+* **I6** Skill tidak pernah aktif tanpa gerbang supervisor + judge + persetujuan pemilik; batas harian skill-request berlaku juga untuk review latar (C-F14).
+* **I7** Audit setiap memori yang dipelajari; snapshot kurator dapat dipulihkan; preferensi bisa di-undo.
+* **I8** Kuota dan batas per giliran (memori maks 2-3, skill maks 1) tetap; mode agresif tidak menaikkan batas tanpa keputusan pemilik.
+* **I9** Plan mode memblokir tulis memori/skill; subagen, workflow, dan run latar tidak memicu belajar (menunggu AB-06-01).
+* **I10** Pemilik dapat melihat dan menghapus semua yang dipelajari.
+* **I11** Tidak ada data baru yang dikirim ke penyedia selain yang sudah dikirim jalur belajar sekarang (pesan pemilik yang disamarkan, tanpa isi tool).
+
+Urutan implementasi: A0 -> A9, A10 -> A2, A3, A4 -> A1, A5, A6 -> A7, A8, A11. Sakelar `agresif` tidak boleh dinyalakan sebelum A0 dan perbaikan AB-06-01 beres.
