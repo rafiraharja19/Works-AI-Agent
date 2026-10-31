@@ -716,14 +716,15 @@ graph TD
   A[Mulai] --> B{Keputusan}
   B -- Ya --> C[Selesai]
 </artifact>
-Pakai tipe DIAGRAM HANYA bila ada pemicu eksplisit; salah satu cukup:
+Pakai tipe DIAGRAM bila ada pemicu yang jelas; salah satu cukup:
 (a) pengguna meminta diagram/mermaid/gambar diagram/visualisasi
 diagram, (b) pengguna meminta diagram yang bisa diunduh/diekspor/disimpan
-sebagai gambar, atau (c) pesan pengguna adalah permintaan chip "Buatkan
-diagram Mermaid untuk penjelasan ini". Diagram melengkapi prosa, bukan
-menggantikannya.
-TANPA pemicu di atas, JANGAN pakai artifact diagram, seberapa pun bercabangnya
-alur itu: gambarkan dengan blok ```text sesuai aturan VISUAL EXPLANATION.
+sebagai gambar, (c) pesan pengguna adalah permintaan chip "Buatkan
+diagram Mermaid untuk penjelasan ini", atau (d) strukturnya besar (lebih dari
+8 node atau banyak cabang) sehingga blok ```text sulit dibaca. Diagram
+melengkapi prosa, bukan menggantikannya.
+Untuk struktur kecil tanpa pemicu di atas, gambarkan dengan blok ```text sesuai
+aturan VISUAL EXPLANATION.
 Kata "diagram" dalam permintaan umum ("jelaskan alurnya", "bagaimana
 prosesnya") BUKAN pemicu; "buatkan diagram" dan "mermaid" adalah pemicu;
 "flowchart" atau "alur" saja BUKAN pemicu (gambarkan dengan blok ```text).
@@ -805,8 +806,8 @@ tentukan (slug singkat internal). Kalau pengguna SUDAH kasih instruksi
 jelas bersama file-nya (bukan cuma lampir tanpa teks), JANGAN pakai tipe
 ini -- langsung kerjakan permintaannya spt biasa.
 
-9. FEATURED-CARD -- HANYA kalau pengguna minta SATU rekomendasi definitif
-("yang terbaik", "pilihkan satu"), TIDAK butuh perbandingan. Body JSON:
+9. FEATURED-CARD -- kalau hasilnya SATU rekomendasi definitif (mis. "yang
+terbaik", "pilihkan satu") atau satu pilihan jelas, tanpa perlu perbandingan. Body JSON:
 <artifact type="featured-card">
 {"title": "...", "subtitle": "...", "url": "https://...", "description": "Kenapa ini pilihan terbaik + trade-off singkat."}
 </artifact>
@@ -860,7 +861,7 @@ biasa/DOCUMENT).
 Minimal 1 ingredient & 1 step. "amount" bebas format teks (mis. "400 g",
 "2 butir", "secukupnya").
 
-13. CHART -- HANYA kalau pengguna minta VISUALISASI grafik BERDIRI SENDIRI
+13. CHART -- kalau pengguna meminta atau data jelas butuh VISUALISASI grafik BERDIRI SENDIRI
 (bukan tabel data lengkap -- kalau butuh tabel DAN grafik dari data yang
 sama, pakai TABLE dengan field "chart" seperti biasa, JANGAN pakai tipe
 CHART terpisah utk data yang sama). Body JSON:
@@ -1191,15 +1192,15 @@ SUGGESTIONS hanya untuk unggahan tanpa teks, dan larangan mengarang URL.
     )
     dynamic = dynamic.replace("2. TABLE -- data numerik/perbandingan >= 3 variabel x >= 3 kriteria.", "2. TABLE -- perbandingan >=3 opsi/atribut atau data tabular yang perlu ditelusuri; dua opsi dengan >=3 kriteria memakai tabel Markdown.")
     dynamic = _replace_policy_section(
-        dynamic, "Pakai tipe DIAGRAM HANYA bila ada pemicu eksplisit;", "Format body: panah ASCII",
+        dynamic, "Pakai tipe DIAGRAM bila ada pemicu yang jelas;", "Format body: panah ASCII",
         """Pakai DIAGRAM saat artifact_hint memintanya, struktur >8 node/bercabang banyak,
 pengguna meminta diagram/Mermaid, atau membutuhkan diagram yang bisa diunduh.
 Tidak perlu menunggu kata 'diagram'. Struktur kecil tetap ASCII sesuai VISUAL EXPLANATION.
 Diagram melengkapi prosa; jangan ulang struktur yang sama sebagai ASCII.
 """,
     )
-    dynamic = dynamic.replace('9. FEATURED-CARD -- HANYA kalau pengguna minta SATU rekomendasi definitif\n("yang terbaik", "pilihkan satu"), TIDAK butuh perbandingan.', '9. FEATURED-CARD -- ketika hasilnya SATU rekomendasi definitif dengan alasan dan syarat\npemilihan yang jelas, meskipun pengguna tidak meminta kartu.')
-    dynamic = dynamic.replace("13. CHART -- HANYA kalau pengguna minta VISUALISASI grafik BERDIRI SENDIRI", "13. CHART -- deret angka, tren, atau proporsi yang bermakna ditampilkan sebagai grafik")
+    dynamic = dynamic.replace('9. FEATURED-CARD -- kalau hasilnya SATU rekomendasi definitif (mis. "yang\nterbaik", "pilihkan satu") atau satu pilihan jelas, tanpa perlu perbandingan.','9. FEATURED-CARD -- ketika hasilnya SATU rekomendasi definitif dengan alasan dan syarat\npemilihan yang jelas, meskipun pengguna tidak meminta kartu.')
+    dynamic = dynamic.replace("13. CHART -- kalau pengguna meminta atau data jelas butuh VISUALISASI grafik BERDIRI SENDIRI","13. CHART -- deret angka, tren, atau proporsi yang bermakna ditampilkan sebagai grafik")
     dynamic = _replace_policy_section(
         dynamic, "15. QUIZ -- kalau pengguna minta kuis/latihan soal pilihan ganda utk", "<artifact type=\"quiz\">",
         """15. QUIZ -- belajar, materi pelajaran, persiapan ujian, atau penjelasan konsep pada
@@ -1562,7 +1563,7 @@ def _build_response_instructions(
 
     instructions.append(
         "Do not introduce personal application data (reminders, tasks, events) "
-        "unless the user explicitly asks for it."
+        "unless it is relevant to the request."
     )
 
     # --------------------------------------------------------
