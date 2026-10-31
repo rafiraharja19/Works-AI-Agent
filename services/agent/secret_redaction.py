@@ -19,12 +19,29 @@ import re
 REDACTED = "[REDACTED]"
 
 _BEARER_RE = re.compile(r"(?i)\b(bearer)(\s+)([A-Za-z0-9._~+/=\-]{8,})")
-_PRIVATE_KEY_RE = re.compile(
-    r"-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----"
-)
+_PRIVATE_KEY_BEGIN_RE = re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----")
+_PRIVATE_KEY_END_RE = re.compile(r"-----END [A-Z ]*PRIVATE KEY-----")
+
+
+def _redact_private_keys(text: str) -> str:
+    """AB-12-02/E-08: sensor dari BEGIN sampai END; bila END hilang, sampai akhir teks (jangan bocorkan isi kunci terpotong).
+    Pencarian maju satu kali per blok (tanpa `[\\s\\S]*?` yang kuadratik pada ribuan BEGIN tanpa END)."""
+    out: list[str] = []
+    pos = 0
+    while True:
+        begin = _PRIVATE_KEY_BEGIN_RE.search(text, pos)
+        if begin is None:
+            out.append(text[pos:])
+            return "".join(out)
+        out.append(text[pos:begin.start()])
+        end = _PRIVATE_KEY_END_RE.search(text, begin.end())
+        out.append(REDACTED)
+        if end is None:
+            return "".join(out)
+        pos = end.end()
 _JWT_RE = re.compile(r"\beyJ[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}")
 _PREFIXED_KEY_RE = re.compile(
-    r"\b(?:sk-[A-Za-z0-9_\-]{16,}|AIza[0-9A-Za-z_\-]{30,}|gh[pousr]_[A-Za-z0-9]{30,}"
+    r"\b(?:sk-[A-Za-z0-9_\-]{16,}|AIza[0-9A-Za-z_\-]{30,}|gh[pousr]_[A-Za-z0-9]{30,}|gsk_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}"
     r"|xox[baprs]-[A-Za-z0-9\-]{10,}|AKIA[0-9A-Z]{16}"
     # Format kunci layanan yang dipakai proyek (Phase 265): Google `AQ.`, Tavily, penyedia `sb_*`, Resend.
     r"|AQ\.[A-Za-z0-9_\-]{20,}|tvly-[A-Za-z0-9_\-]{16,}|sb_(?:secret|publishable)_[A-Za-z0-9_\-]{16,}"
@@ -34,9 +51,11 @@ _FIELD_NAMES = (
     r"password|passwd|pwd|kata[ _]?sandi|secret|client[_-]?secret|token|access[_-]?token|"
     r"refresh[_-]?token|api[_-]?key|apikey|access[_-]?key|private[_-]?key|authorization"
 )
+# AB-12-01: nama field boleh berkutip (JSON `"password": "..."`); skema `Authorization: Basic <kredensial>` ikut disamarkan.
 _FIELD_VALUE_RE = re.compile(
-    rf"(?i)(?<![A-Za-z0-9])({_FIELD_NAMES})(\s*[:=]\s*)([\"']?)([^\s\"',;]{{8,}})(\3)"
+    rf"(?i)(?<![A-Za-z0-9])({_FIELD_NAMES})([\"']?)(\s*[:=]\s*)([\"']?)([^\s\"',;]{{8,}})(\4)"
 )
+_AUTH_SCHEME_RE = re.compile(r"(?i)(authorization[\"']?\s*[:=]\s*[\"']?)(basic|digest|negotiate)(\s+)([A-Za-z0-9+/=._\-]{8,})")
 
 
 def secret_redaction_enabled() -> bool:
@@ -72,10 +91,10 @@ def _is_secret_reference(name: str, sep: str, value: str) -> bool:
 
 
 def _field_sub(match: re.Match) -> str:
-    name, sep, quote, value, _ = match.groups()
+    name, name_quote, sep, quote, value, _ = match.groups()
     if not _looks_like_secret(value) or _is_secret_reference(name, sep, value):
         return match.group(0)
-    return f"{name}{sep}{quote}{REDACTED}{quote}"
+    return f"{name}{name_quote}{sep}{quote}{REDACTED}{quote}"
 
 
 def redact_values(text: str, values: list[str]) -> str:
@@ -113,7 +132,8 @@ def redact_secrets(text: str) -> str:
 
     if not text or not secret_redaction_enabled():
         return text
-    result = _PRIVATE_KEY_RE.sub(REDACTED, text)
+    result = _redact_private_keys(text)
+    result = _AUTH_SCHEME_RE.sub(lambda m: f"{m.group(1)}{m.group(2)}{m.group(3)}{REDACTED}", result)
     result = _BEARER_RE.sub(
         lambda m: f"{m.group(1)}{m.group(2)}{REDACTED}" if _looks_like_secret(m.group(3)) else m.group(0),
         result,
