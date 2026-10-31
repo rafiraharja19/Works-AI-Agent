@@ -54,10 +54,11 @@ class AssemblyTests(unittest.TestCase):
                 modules = set(_build(message).prompt_modules)
                 self.assertTrue(set(prompt_modules.CORE_MODULES) <= modules)
 
-    def test_jwt_gets_ascii_code_and_quiz_but_not_unrelated_catalog(self) -> None:
+    def test_jwt_gets_ascii_and_code_but_not_unrelated_catalog_or_unrequested_quiz(self) -> None:
         result = _build("Bagaimana alur login dengan JWT?")
         modules = set(result.prompt_modules)
-        self.assertTrue({"visual.explanation", "code.blocks", "artifact.quiz"} <= modules)
+        self.assertTrue({"visual.explanation", "code.blocks"} <= modules)
+        self.assertNotIn("artifact.quiz", modules)  # 21.4 AB-03-03: kuis hanya pada konteks belajar atau permintaan
         for unrelated in ("artifact.recipe", "artifact.parametric-chart", "artifact.web-app", "artifact.kpi-card"):
             self.assertNotIn(unrelated, modules)
         self.assertIn("RENCANA GILIRAN INI", result.system_instruction)

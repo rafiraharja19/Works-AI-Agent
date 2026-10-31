@@ -216,7 +216,27 @@ def assemble(
             for key, body in chosen
         ]
     text = turn_plan_block(plan, ask_user_available=ask_user_available) + "".join(body for _, body in chosen)
+    text += _omitted_catalog_line(parts, chosen)
     return AssembledInstruction(text, tuple(key for key, _ in chosen))
+
+
+def _omitted_catalog_line(parts, chosen) -> str:
+    """21.4 (AB-03-20): tipe artifact yang spesifikasinya tidak dimuat giliran ini tetap diketahui modelnya lewat satu baris katalog
+    (skemanya ada di tool render). Hanya bila tool render aktif, karena tanpa tool tidak ada spesifikasi untuk dipakai."""
+
+    from artifact_tools import TOOL_BY_TYPE, enabled as artifact_tools_enabled
+
+    if not artifact_tools_enabled():
+        return ""
+    kept = {key for key, _ in chosen}
+    omitted = [
+        key.split(".", 1)[1]
+        for key, _ in parts
+        if key.startswith("artifact.") and key not in kept and key.split(".", 1)[1] in TOOL_BY_TYPE
+    ]
+    if not omitted:
+        return ""
+    return "\n\nOTHER ARTIFACT TYPES (call their render tool when the content fits; schema is in the tool): " + ", ".join(omitted) + "\n"
 
 
 def module_sizes(full_text: str) -> dict[str, int]:

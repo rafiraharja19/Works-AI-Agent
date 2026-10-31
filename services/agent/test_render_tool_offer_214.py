@@ -36,5 +36,17 @@ class RenderKindsTests(unittest.TestCase):
         self.assertEqual(len(tool.function_declarations), len(artifact_tools.TOOL_BY_TYPE))
 
 
+class CatalogLineTests(unittest.TestCase):
+    def test_omitted_types_are_listed_when_render_tools_are_on(self):
+        import prompt_builder
+
+        out = prompt_modules.assemble(prompt_builder.RICH_DYNAMIC_SYSTEM_INSTRUCTION, plan(), "Apa itu fotosintesis?")
+        if artifact_tools.enabled():
+            self.assertIn("OTHER ARTIFACT TYPES", out.text)
+            self.assertIn("quiz", out.text.split("OTHER ARTIFACT TYPES", 1)[1])
+        else:
+            self.assertNotIn("OTHER ARTIFACT TYPES", out.text)
+
+
 if __name__ == "__main__":
     unittest.main()
