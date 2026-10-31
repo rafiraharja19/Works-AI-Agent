@@ -135,23 +135,45 @@ def restore_database(source: str | Path, safety_copy: str | Path) -> dict:
     if version > migrate.latest_version():
         raise RestoreError("This backup was made by a newer version of Works; update the app first.")
 
-    backup_database(safety_copy)
-    with db._lock:  # noqa: SLF001 - tidak boleh ada transaksi aplikasi lain selama penimpaan
-        live = db.connection()
+    import shutil
+    import tempfile
+
+    # AB-11-04: naikkan skema pada SALINAN dulu. Bila migrasi gagal, database aktif dan rahasianya belum tersentuh.
+    with tempfile.TemporaryDirectory(prefix="works-restore-") as scratch:
+        staged = Path(scratch) / "restore.db"
+        shutil.copy2(source, staged)
+        staged_conn = sqlite3.connect(str(staged))
         try:
-            saved_secrets = [tuple(row) for row in live.execute("SELECT name, ciphertext, last4, created_at, updated_at FROM secrets")]
-        except sqlite3.OperationalError:
-            saved_secrets = []
-        source_conn = sqlite3.connect(str(source))
-        try:
-            source_conn.backup(live)
+            staged_conn.execute("PRAGMA foreign_keys = ON")
+            migrate.migrate(staged_conn)
+            staged_conn.commit()
+        except RestoreError:
+            raise
+        except Exception as exc:  # noqa: BLE001 - galat migrasi apa pun = backup tidak layak; data aktif utuh
+            raise RestoreError("This backup could not be upgraded to the current version.") from exc
         finally:
-            source_conn.close()
-        live.execute("PRAGMA journal_mode = WAL")
-        live.execute("PRAGMA foreign_keys = ON")
-        migrate.migrate(live)
-        live.execute("DELETE FROM secrets")
-        live.executemany("INSERT INTO secrets (name, ciphertext, last4, created_at, updated_at) VALUES (?, ?, ?, ?, ?)", saved_secrets)
-        conversations = int(live.execute("SELECT count(*) FROM conversations").fetchone()[0])
-        messages = int(live.execute("SELECT count(*) FROM messages").fetchone()[0])
+            staged_conn.close()
+
+        backup_database(safety_copy)
+        with db._lock:  # noqa: SLF001 - tidak boleh ada transaksi aplikasi lain selama penimpaan
+            live = db.connection()
+            try:
+                saved_secrets = [tuple(row) for row in live.execute("SELECT name, ciphertext, last4, created_at, updated_at FROM secrets")]
+            except sqlite3.OperationalError:
+                saved_secrets = []
+            source_conn = sqlite3.connect(str(staged))
+            try:
+                source_conn.backup(live)
+            finally:
+                source_conn.close()
+            try:
+                live.execute("PRAGMA journal_mode = WAL")
+                live.execute("PRAGMA foreign_keys = ON")
+                migrate.migrate(live)  # no-op bila salinan sudah terbaru
+            finally:
+                # rahasia komputer ini dikembalikan APA PUN yang terjadi di atas
+                live.execute("DELETE FROM secrets")
+                live.executemany("INSERT INTO secrets (name, ciphertext, last4, created_at, updated_at) VALUES (?, ?, ?, ?, ?)", saved_secrets)
+            conversations = int(live.execute("SELECT count(*) FROM conversations").fetchone()[0])
+            messages = int(live.execute("SELECT count(*) FROM messages").fetchone()[0])
     return {"restored_version": version, "conversations": conversations, "messages": messages, "secrets_kept": len(saved_secrets)}
