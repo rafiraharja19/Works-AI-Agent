@@ -6,6 +6,7 @@ Jalankan dari `services/agent/` dengan Python proyek (`.venv`); shim di awal tia
 
 ```text
 .venv/Scripts/python.exe scripts/manual/gelombang/wave1.py      # penyusunan gelombang katalog (wave1/wave2_build, wave1_sync, collide); ubah jalur scratchpad di awal skrip; lihat docs/checkpoint-2026-10-30-gelombang-3.md
+.venv/Scripts/python.exe -I scripts/manual/audit_backend_probe.py    # Fase 21: frasa natural -> keputusan router/planner/gerbang tool dan pemicu belajar, tanpa model; hanya baca, folder data sementara, keluaran deterministik
 .venv/Scripts/python.exe scripts/manual/verify_manifest.py berkas.json  # internet (npm/PyPI): gerbang pra-unduh atas berkas manifes katalog (1.9.0), tanpa DB
 .venv/Scripts/python.exe scripts/manual/live_docker.py          # butuh daemon Docker: pengerasan DockerExecutor (B7)
 .venv/Scripts/python.exe scripts/manual/live_providers.py       # GROQ_API_KEY / GEMINI_API_KEY: chat, stream, tool call, fallback
