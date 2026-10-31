@@ -670,6 +670,9 @@ def request_approval(tool: str, args: dict, summary: str, preview: str, diff: Op
         verdict = approval_policy.Verdict("ask")
     if args.get("secrets") and verdict.kind in ("allow", "session"):  # rahasia selalu lewat kartu; blocklist dan aturan tolak tetap menang
         verdict = approval_policy.Verdict("ask")
+    subagent = bool(getattr(context, "subagent", False))
+    if subagent and verdict.kind in ("allow", "session"):  # AB-06-01: subagent hanya mengusulkan; izin sesi/aturan milik induk tidak berlaku (kontrak subagents.py)
+        verdict = approval_policy.Verdict("ask")
     if verdict.kind == "block":  # blocklist keras: menang atas aturan izinkan dan tidak bisa dimatikan
         audit_event(tool, "blocked", f"blocklist keras: {verdict.reason}", {"channel": context.channel})
         return _error("blocked_by_policy", f"Diblokir permanen oleh kebijakan keamanan: {verdict.reason}. Perintah ini tidak akan dijalankan dengan persetujuan apa pun.")
@@ -680,14 +683,14 @@ def request_approval(tool: str, args: dict, summary: str, preview: str, diff: Op
         # audit_log.actor hanya menerima agent/user/system: sumber persetujuan otomatis (rule/session) dicatat di detail.
         audit_event(tool, "approved", summary, {"source": "rule" if verdict.kind == "allow" else "session", "via": verdict.reason, **({"rule_id": verdict.rule_id} if verdict.rule_id else {})}, actor="system")
         return _execute_approved(tool, args)
-    if tool in smart_approval.SMART_TOOLS and approval_policy.get_settings()["smart_approval"] and not args.get("secrets") and not tool_hooks.forced():  # mati bawaan; hanya risiko rendah yang lolos tanpa kartu
+    if tool in smart_approval.SMART_TOOLS and not subagent and approval_policy.get_settings()["smart_approval"] and not args.get("secrets") and not tool_hooks.forced():  # mati bawaan; hanya risiko rendah yang lolos tanpa kartu
         passed, why = smart_approval.allows(tool, args, summary)
         if passed:
             audit_event(tool, "approved", summary, {"source": "smart", "via": why}, actor="system")
             return _execute_approved(tool, args)
     import auto_mode
 
-    if tool in auto_mode.AUTO_TOOLS:  # mode Auto (18.4): hanya bila semua syarat terpenuhi; selain itu tetap kartu
+    if tool in auto_mode.AUTO_TOOLS and not subagent:  # mode Auto (18.4): hanya bila semua syarat terpenuhi; selain itu tetap kartu
         passed, why = auto_mode.allows(tool, args, summary, conversation_id=context.conversation_id, channel=context.channel, hooks_forced=tool_hooks.forced())
         if passed:
             audit_event(tool, "approved", summary, {"source": "mode_auto", "via": why}, actor="system")
@@ -695,7 +698,7 @@ def request_approval(tool: str, args: dict, summary: str, preview: str, diff: Op
     import job_envelope
 
     envelope = getattr(context, "envelope", None)
-    if envelope is not None and tool in job_envelope.ENVELOPE_TOOLS:  # izin di depan untuk job terjadwal (18.5b): hanya di dalam amplop yang disetujui pemilik
+    if envelope is not None and not subagent and tool in job_envelope.ENVELOPE_TOOLS:  # izin di depan untuk job terjadwal (18.5b): hanya di dalam amplop yang disetujui pemilik
         passed, why = job_envelope.allows(tool, args, envelope, hooks_forced=tool_hooks.forced())
         if passed:
             audit_event(tool, "approved", summary, {"source": "envelope", "via": why, "job": envelope.job_id}, actor="system")
