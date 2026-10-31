@@ -212,3 +212,6 @@ Panjang berkas nyata: skill_worker 291, registry 186, tool_store 99, pipeline 21
 Koreksi pemeriksa: G-02 file `pending_tool_calls.py` ada di root agent, bukan `store/`. D3-05 sebagian keliru ($...$). D3-33 `__all__` tidak ada. G-24 impor ganda tidak ditemukan.
 
 **Belum diverifikasi sama sekali (daftar eksplisit):** A-L3-04 (usage kumulatif per chunk; tergantung API), A-L1-01/02/03 dan A-L2-05 (MUNGKIN setelah cek), B-F13, D1-04/15/31/36/39, D2-14/16/20/21/30/38/39, D3-12/33, E-08/12/15/22, G-07/16/18/24 (alasan: butuh eksekusi dinamis, Docker/model nyata, atau berkas yang tidak dibuka). Semua temuan lain sudah punya status di dokumen ini.
+
+## Probe verifikasi dijalankan dua kali (butir reviewer 2026-10-31)
+`audit_backend_verify_subagent.py`, `audit_backend_verify_gate_email.py`, `audit_backend_verify_channel.py`, `audit_backend_verify_secrets_extraction.py`: dua kali jalan, `diff` keluaran **identik** untuk keempatnya. Anchor AB-03-19/20 dibaca ulang langsung: `tools_ask_user_question.py:9-14`, `response_planner.py:1798-1806,1873-1875`, `prompt_builder.py:719-731,896,1549-1550` (QUIZ di :896, bukan ~:900).

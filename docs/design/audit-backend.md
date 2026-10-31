@@ -8,7 +8,7 @@ Status: **menunggu tinjauan pemilik. Tidak ada kode aplikasi yang diubah, tidak 
 2. **Kekakuan intensi** bukan satu bug, melainkan desain: ±100 regex ID/EN di router, planner, dan modul prompt memutuskan tool dan bagian prompt mana yang ada. Probe membuktikan: "gambarkan kucing", "bikin logo", "draw me a cat" tidak memicu gambar; "ubah jadi tabel" bersama lampiran gambar dialihkan ke pembuatan/edit gambar; "bandingkan berdampingan", "compare side by side", "uji pemahamanku", "test me on" tidak mendapat tool render. Rekomendasi: sempitkan regex hanya untuk aksi destruktif/berbiaya dan serahkan sisanya ke pemahaman model (bagian 3).
 3. **Background learning** hati-hati sampai nyaris tidak belajar: obrolan tanpa tool tidak pernah ditinjau, 1 tool sukses tidak memicu, jalur resume tidak belajar sama sekali, dedup hanya hash persis, habit review melewati pesan lama, recall hanya memakai pesan sekarang. Probe model palsu membuktikan semuanya (bagian 4).
 4. **Belajar agresif aman hanya sesudah AB-07-01** (asal-usul kanal) dan injection scan pada `memory_save`/ekstraksi. Ada 10 perubahan konkret dengan 11 invarian wajib (bagian 4.3).
-5. Dari ±235 temuan mentah (A 17, B 24, C 25, D 112, E 26, G 25, ditambah penelusuran awal), semuanya kini punya status: Tinggi diverifikasi langsung (probe/jejak), Sedang oleh dua pemeriksa independen, Rendah dicek ringan oleh pemeriksa ketiga. Hasil: 1 DITOLAK (C-F8), beberapa diturunkan, tidak ada temuan Tinggi baru dari sapuan D. Sisanya (mayoritas Rendah) tetap **MUNGKIN**.
+5. Dari ±235 temuan mentah (A 17, B 24, C 25, D 112, E 26, G 25, ditambah penelusuran awal) semuanya kini punya status. Tinggi (7) dibuktikan langsung dengan probe atau jejak kode; ±45 Sedang diperiksa dua pemeriksa independen; Rendah dicek ringan oleh pemeriksa ketiga (mayoritas TERKONFIRMASI sebagai jejak kode). Hanya ±25 butir tetap MUNGKIN (butuh eksekusi dinamis, Docker/model nyata, atau berkas yang belum dibuka; daftar di `audit-backend-verifikasi.md`). DITOLAK: C-F8 dan kandidat "baca link gagal tanpa folder". Diturunkan: D1-04 (MUNGKIN), D1-01/D3-14/D3-16a/D2-13 (Sedang). Tinggi baru dari sapuan E: AB-14-01; sapuan D tidak menambah Tinggi.
 6. **Peringatan keandalan:** nomor baris sapuan D1 (supervisor) banyak yang melampaui panjang berkas; substansi diverifikasi lewat isi kode, tetapi nomor baris D1 di data mentah tidak boleh dipakai.
 7. **Bias bahasa** meluas: pesan sistem, catatan gate, aturan batas jawaban, dan tanya-klarifikasi planner berbahasa Indonesia untuk pengguna Inggris; "Use everyday Indonesian" dipaksa oleh kata Inggris "simpler".
 8. **Kualitas jawaban:** planner menambah kuis ke penjelasan biasa, memaksa blok kode/visual, target panjang bertentangan dengan prompt dasar, dan batas jawaban eksplisit sering terbaca terbalik ("tidak boleh kurang dari 500 kata" menjadi maksimal 499).
@@ -23,27 +23,27 @@ Status: **menunggu tinjauan pemilik. Tidak ada kode aplikasi yang diubah, tidak 
 * **Batasan:** keluaran subagen adalah keluaran model. Tidak ada temuan yang diuji pada Docker/model nyata (D1-04, penilai/fixer, tidak diuji). Tidak membaca DB nyata. Beberapa berkas tidak dibaca penuh (lihat daftar tiap sapuan di data mentah): `response_planner.py` 1-1539 dan 1891-2476, `egress_proxy.py`, `executor.py`, `tool_runtime.py`, `skill_format.py`, `mcp_manager.py`, migrasi `*.sql`, dan tes. Keheningan bukan berarti bersih.
 * **Model per fase:** Fase 0-2 dan perencanaan oleh Opus 5.5; sapuan D/E/G, verifikasi, dan penyusunan laporan oleh Sonnet 5.5 (pemilik mengganti model di tengah sesi; rencana asli menetapkan audit oleh Opus: keputusan di tangan pemilik). Subagen Explore memakai model bawaan.
 * **Verifikasi per tingkat:** Tinggi (7) saya jalankan sendiri (probe `audit_backend_verify_*.py` atau jejak kode); Sedang oleh dua pemeriksa independen; Rendah dicek ringan oleh pemeriksa ketiga; D1 dicek ulang seluruhnya karena banyak nomor baris salah (lokasi nyata di `audit-backend-verifikasi.md`).
-* **Tabel cakupan 15+ lapisan** (berkas dibaca penuh / sebagian / tidak dibaca; sapuan; jumlah temuan berstatus T=TERKONFIRMASI, M=MUNGKIN, D=DITOLAK):
+* **Tabel cakupan 15+ lapisan** (berkas dibaca penuh / sebagian / tidak dibaca; sapuan; ID temuan):
 
-| Lapisan | Berkas utama dibaca penuh | Sebagian / tidak dibaca | Sapuan | Temuan T/M/D |
+| Lapisan | Berkas utama dibaca penuh | Sebagian / tidak dibaca | Sapuan | Temuan (ID, bukan hitungan) |
 |---|---|---|---|---|
-| 01 HTTP, middleware, routers | main, local_access, upload_limits, request_context, routers conversations/chat_actions/chat_resume/approvals/secrets/backups/retention/recovery/checkpoints/search_memory/files/exports/tts | routers lain (admin, supervisor, schedule, dst) hanya oleh sapuan A | A, G, E | 22/6/0 |
-| 02 Chat pipeline | stream_response, resume_response, finalize, pending_tool_calls (sebagian), side_chat | files.py bagian | A, G | 7/1/0 |
-| 03 Prompt/planner/gate/router | prompt_builder, quality_gate, prompt_modules, explicit_limits | response_planner 1-1539 dan 1891-2476 tidak dibaca penuh | C, D3, 3.3 | 45/3/0 |
-| 04 Provider | provider_router, gemini_client (sebagian), providers/*, key_pool | gemini_client bagian | A | 7/1/0 |
-| 05 Tool lokal/MCP/browser/vault/kode/agen luar | tools_local, mcp_manager, browser_control, vault, process_manager | executor, tool_runtime tidak dibaca | B | 14/1/0 |
-| 06 Izin/audit/mode | permissions, approval_policy, smart_approval, auto_mode, job_envelope, tool_hooks, plan_mode | rollback tidak dibaca | B | 10/1/0 |
-| 07 Memori/belajar | learning, learning_habits, memory_extract, agent_memory, account_memory (sebagian), chat_file_memory | store/search tidak dibaca | C, D3, probe | 20/0/0 |
-| 08 Skill/plugin/katalog/supervisor | supervisor/*, plugin_store, plugin_extras, catalog_import, curated_catalog, auto_approve, secret_store | skill_format, skills_store (sebagian) | C, D1, D2 | 74/9/0 |
-| 09 Kanal | telegram/whatsapp/email gateway, webhooks, channels | remote_access, google_oauth, whatsapp_sidecar tidak dibaca penuh | C | 8/0/0 |
-| 10 Scheduler/workflow | scheduler, workflows, proactive | run_manager tidak dibaca | C, D2 | 9/1/0 |
-| 11 Store/migrasi/backup | store/db, rpc, retention, maintenance, recovery, bundle, chat_data, app_settings, audit, checkpoints, migrate | schema.sql dan migrasi `*.sql` hanya grep | G, D2 | 20/4/0 |
-| 12 Keamanan rahasia/injeksi | secret_redaction, secret_patterns, injection_scan, file_uri_tokens | pdf worker kecil | E | 7/0/0 |
-| 13 Kompresi/konteks | context_manager, compaction, tool_compress, tool_compression | - | E | 3/1/0 |
-| 14 Berkas dan ekspor | file_extraction, chat_files, document_export, table_export, storage_utils, routers/files/exports/tts | - | E | 15/3/0 |
-| Intensi/inventaris (lintas lapisan) | prompt_builder, prompt_modules, response_planner (teks), semua deskripsi tool | lihat daftar di data mentah §3.3 | 3.3, 3.4 | 22 kaku/±93 wajar |
+| 01 HTTP, middleware, routers | main, local_access, upload_limits, request_context, routers conversations/chat_actions/chat_resume/approvals/secrets/backups/retention/recovery/checkpoints/search_memory/files/exports/tts | routers lain (admin, supervisor, schedule, dst) hanya oleh sapuan A | A, G, E | AB-01-*, AB-11-03..09, AB-14-03/04, G-09..G-25 |
+| 02 Chat pipeline | stream_response, resume_response, finalize, pending_tool_calls (sebagian), side_chat | files.py bagian | A, G | AB-02-01..05 |
+| 03 Prompt/planner/gate/router | prompt_builder, quality_gate, prompt_modules, explicit_limits | response_planner 1-1539 dan 1891-2476 tidak dibaca penuh | C, D3, 3.3 | AB-03-01..20 |
+| 04 Provider | provider_router, gemini_client (sebagian), providers/*, key_pool | gemini_client bagian | A | AB-04-01..05 |
+| 05 Tool lokal/MCP/browser/vault/kode/agen luar | tools_local, mcp_manager, browser_control, vault, process_manager | executor, tool_runtime tidak dibaca | B | AB-05-01..05 |
+| 06 Izin/audit/mode | permissions, approval_policy, smart_approval, auto_mode, job_envelope, tool_hooks, plan_mode | rollback tidak dibaca | B | AB-06-01..07 |
+| 07 Memori/belajar | learning, learning_habits, memory_extract, agent_memory, account_memory (sebagian), chat_file_memory | store/search tidak dibaca | C, D3, probe | AB-07-01..14 |
+| 08 Skill/plugin/katalog/supervisor | supervisor/*, plugin_store, plugin_extras, catalog_import, curated_catalog, auto_approve, secret_store | skill_format, skills_store (sebagian) | C, D1, D2 | AB-08-01..08, D1-09..D1-39, D2-02..30 |
+| 09 Kanal | telegram/whatsapp/email gateway, webhooks, channels | remote_access, google_oauth, whatsapp_sidecar tidak dibaca penuh | C | AB-09-01..06 |
+| 10 Scheduler/workflow | scheduler, workflows, proactive | run_manager tidak dibaca | C, D2 | AB-10-01..04, D2-34..36 |
+| 11 Store/migrasi/backup | store/db, rpc, retention, maintenance, recovery, bundle, chat_data, app_settings, audit, checkpoints, migrate | schema.sql dan migrasi `*.sql` hanya grep | G, D2 | AB-11-01..09, D2-37..40 |
+| 12 Keamanan rahasia/injeksi | secret_redaction, secret_patterns, injection_scan, file_uri_tokens | pdf worker kecil | E | AB-12-01..03, E-08, E-26 |
+| 13 Kompresi/konteks | context_manager, compaction, tool_compress, tool_compression | - | E | AB-13-01 |
+| 14 Berkas dan ekspor | file_extraction, chat_files, document_export, table_export, storage_utils, routers/files/exports/tts | - | E | AB-14-01..04, E-05, E-14..E-16, E-19, E-20, E-24 |
+| Intensi/inventaris (lintas lapisan) | prompt_builder, prompt_modules, response_planner (teks), semua deskripsi tool | lihat daftar di data mentah §3.3 | 3.3, 3.4 | 22 kaku / ±93 wajar (bagian 3.4) |
 
-Kolom hitungan adalah PERKIRAAN kasar dari tabel verifikasi (satu temuan bisa menyentuh dua lapisan); rincian per temuan ada di `audit-backend-verifikasi.md` dan indeks ID bagian 10. **DITOLAK:** C-F8 dan kandidat "baca link gagal tanpa folder" (dua-duanya tercatat di bagian 7).
+Kolom terakhir memuat ID temuan per lapisan (bukan hitungan; satu temuan bisa menyentuh dua lapisan); status per temuan ada di `audit-backend-verifikasi.md` dan indeks ID bagian 10. **DITOLAK:** C-F8 dan kandidat "baca link gagal tanpa folder" (dua-duanya tercatat di bagian 7).
 * ID: laporan ini memakai `AB-<lapisan>-<nn>` (lapisan: 01 HTTP, 02 pipeline chat, 03 prompt/planner/gate/router, 04 provider, 05 tool/MCP/browser, 06 izin/persetujuan/mode, 07 memori/belajar, 08 skill/plugin/supervisor, 09 kanal, 10 scheduler/workflow, 11 store, 12 keamanan rahasia/injeksi, 13 kompresi/konteks, 14 berkas/ekstraksi/ekspor). Pemetaan ke ID mentah ada di bagian 9. Temuan MUNGKIN yang tidak diverifikasi belum diberi ID AB dan diberi ID saat sub-fase terkait dikerjakan.
 
 ## 3. Fokus 1: kekakuan intensi
@@ -81,8 +81,8 @@ Untuk baca URL, memori, skill, subagen, jadwal, kirim, browser, kode, dan MCP ma
 | AB-03-16 | `define_calculation` dipaksa bila ada digit mana pun (`calc_tool.py:865-869`), tetapi hanya bila modul calc ikut (`stream_response.py:461`) | TERKONFIRMASI sebagian (probe) / Rendah-Sedang |
 | AB-03-17 | `TTS_KEYWORDS` membuat `task_kind="TTS"` sehingga override `/model` dilewati (`stream_response.py:194`) | TERKONFIRMASI (jejak kode) / Rendah |
 | AB-03-18 | Pencarian tool MCP malas hanya hitung kata substring, tanpa sinonim/embedding (`mcp_manager.py:418-430`) | TERKONFIRMASI (jejak kode) / Sedang |
-| AB-03-19 | Kebijakan klarifikasi kaku: `ask_user_question` hanya untuk "ambiguitas NYATA", planner melarangnya pada `never`/`answer_then_offer` (default), "bertanya" hanya untuk regex topik sempit | TERKONFIRMASI (jejak kode + inventaris) / Sedang |
-| AB-03-20 | Teks legacy "HANYA bila ada pemicu eksplisit" untuk artifact non-destruktif dan regex modul artifact membuang spesifikasi tipe tanpa kata kunci | TERKONFIRMASI (jejak kode + inventaris) / Sedang |
+| AB-03-19 | Kebijakan klarifikasi kaku (anchor dibaca ulang: `tools_ask_user_question.py:9-14`, `response_planner.py:1798-1806,1873-1875`): `ask_user_question` hanya untuk "ambiguitas NYATA", planner melarangnya pada `never`/`answer_then_offer` (default), "bertanya" hanya untuk regex topik sempit | TERKONFIRMASI (jejak kode + inventaris) / Sedang |
+| AB-03-20 | Teks legacy (anchor dibaca ulang: `prompt_builder.py:719-731,896,1549-1550`; rich menimpa di :1204-1205) "HANYA bila ada pemicu eksplisit" untuk artifact non-destruktif dan regex modul artifact membuang spesifikasi tipe tanpa kata kunci | TERKONFIRMASI (jejak kode + inventaris) / Sedang |
 | AB-04-04 | Router: sapaan Inggris dengan kalimat pendek dianggap obrolan santai; `_MAIN_CHAT_RE` side chat hanya kata kerja Indonesia | TERKONFIRMASI / Sedang |
 
 ### 3.3 Rekomendasi desain (satu arah, bukan tambal regex)
@@ -96,8 +96,8 @@ Untuk baca URL, memori, skill, subagen, jadwal, kirim, browser, kode, dan MCP ma
 
 ### 3.4 Inventaris frasa pembatas ("hanya bila / only when / explicitly"), ringkasan
 Inventaris lengkap (±115 entri unik, `file:line`, nilai WAJAR/TERLALU KAKU) ada di data mentah §3.3. Hasil: **TERLALU KAKU ±22**, sisanya WAJAR (aksi destruktif/berefek luar/privasi/anti-halusinasi/format). Tidak ada deskripsi tool yang berbunyi "hanya bila pengguna menyebut nama tool"; pembatas tool berupa kartu persetujuan yang sah. Yang kaku:
-1. **Kebijakan klarifikasi** (paling kaku): `tools_ask_user_question.py:9-14` ("ambiguitas NYATA ... BUKAN ... asumsi wajar") dan `response_planner.py:1873-1875,1798-1806,1988-1993` (`clarify_policy` never/answer_then_offer melarang `ask_user_question`; "bertanya" hanya untuk regex topik sempit: CV, itinerary, program latihan, kode proyek, esai/surat). Dua sumber saling menguatkan. -> AB-03-19.
-2. **Artifact non-destruktif** pada teks legacy: DIAGRAM (`prompt_builder.py:566-571,719-731`), FEATURED-CARD (:808), CHART (:863), QUIZ (~:900), document (:390-392,736), artifact umum (:648-649); mode rich menimpa sebagian (`:1115-1243`) tetapi teks legacy hidup pada rollback `depth_policy`. Regex modul artifact (`prompt_modules.py:32-48,100-103`) membuang spesifikasi dan tool render untuk tipe tanpa kata kunci. -> AB-03-20.
+1. **Kebijakan klarifikasi** (paling kaku): `tools_ask_user_question.py:9-14` ("ambiguitas NYATA ... BUKAN ... asumsi wajar") dan `response_planner.py:1798-1806` (`_rich_clarify_policy`), `:1873-1875`, `:1988-1993` (`clarify_policy` never/answer_then_offer melarang `ask_user_question`; "bertanya" hanya untuk regex topik sempit: CV, itinerary, program latihan, kode proyek, esai/surat). Dua sumber saling menguatkan. -> AB-03-19.
+2. **Artifact non-destruktif** pada teks legacy: DIAGRAM (`prompt_builder.py:566-571,719-731`), FEATURED-CARD (:808), CHART (:863), QUIZ (:896; rich menimpa di :1204-1205), document (:390-392,736), artifact umum (:648-649); mode rich menimpa sebagian (`:1115-1243`) tetapi teks legacy hidup pada rollback `depth_policy`. Regex modul artifact (`prompt_modules.py:32-48,100-103`) membuang spesifikasi dan tool render untuk tipe tanpa kata kunci. -> AB-03-20.
 3. `prompt_builder.py:1549-1550` ("Do not introduce personal application data ... unless the user explicitly asks") bertentangan dengan :102 (relevansi). `:266` dan blok 33 (tawaran/penutup) membuat model jarang menyebut kemampuan yang ada. `tools_capabilities.py:22-26` hanya saat ditanya.
 Rekomendasi: ubah "HANYA bila ... minta" menjadi "bila bentuk isi cocok, atau diminta"; jadikan teks rich satu-satunya sumber; satu baris katalog tipe artifact di modul inti; longgarkan deskripsi `ask_user_question` ("tanyakan bila ada tafsir berbeda nyata atau data wajib hilang dan menebak berisiko"); pertahankan semua pembatas kartu/anti-karangan.
 
@@ -179,6 +179,8 @@ Tinggi bersyarat: **AB-11-01** (path ZIP cadangan di Windows) dan **AB-11-03** (
 ## 6. Temuan Sedang terkonfirmasi, per lapisan
 
 ### 01-02 HTTP dan pipeline chat
+**Rekomendasi:** AB-02-02 samakan daftar tool dan `grounding_prefix` antara stream dan resume (satu fungsi pembangun); AB-02-03 salin contextvars ke executor dan pindahkan panggilan sinkron ke `to_thread`; AB-02-04 pindahkan blok pra-`try` ke dalam `try`; AB-02-05 jangan fallback ke seluruh riwayat bila anchor tak ketemu; AB-01-01 log galat dan pisahkan kode; AB-01-02 validasi `NAME_RE` di `reject`.
+
 * AB-02-02 resume menawarkan tool dan grounding berbeda dari stream (tanpa `OPEN_FILE_TOOL`/`CALC_TOOL`, finalizer tanpa `grounding_prefix`), `resume_response.py:132-141` vs `stream_response.py:449-452,386`. Sedang.
 * AB-02-03 `run_in_executor`/`Thread` tak menyalin contextvars; panggilan sinkron di event loop (`stream_response.py:268,278,494,538`, `routers/files.py:43`, `routers/admin.py:93-94,206`). Rendah.
 * AB-02-04 `resume_response.py:71-110` sebelum `try`: bila `goals.turn_started` melempar, checkpoint tak dilepas (lease habis). Rendah.
@@ -186,12 +188,16 @@ Tinggi bersyarat: **AB-11-01** (path ZIP cadangan di Windows) dan **AB-11-03** (
 * AB-01-01 `routers/admin.py:115-116` semua galat -> 409 `mcp_server_exists` tanpa log. Rendah. AB-01-02 `plugin_store.reject(name)` tanpa validasi nama; `/api/plugins/../reject` (path mentah) dapat menghapus seluruh `plugins_dir()` (D2-01) Rendah-Sedang.
 
 ### 04 Provider
+**Rekomendasi:** AB-04-02 tambal call yatim di `pair_tool_ids` (hasil sintetis); AB-04-03 `GeminiAdapter` menerima `api_key_ref` provider; AB-04-05 daftar model dari registry, satu klien httpx per adapter, kunci pada `key_pool`, hitung kuota setelah panggilan sukses.
+
 * AB-04-02 panggilan tool yatim pada jalur pause/unavailable (`gemini_client.py:857-942`) -> adapter OpenAI mengirim `tool_calls` tanpa pesan tool. Sedang (jarang di Gemini).
 * AB-04-03 provider `kind="gemini"` tambahan selalu memakai kunci global (`provider_router.py:487-492`). Sedang.
 * AB-04-05 Rendah: model hardcode di luar registry (`gemini_client.py:145-148`), `httpx.Client` baru tiap panggilan, `key_pool` tanpa lock, retry sabar menghabiskan kuota request (~12/giliran bila `daily_request_limit`).
 * L3-04 (akuntansi token vs telemetri) tetap MUNGKIN.
 
 ### 05-06 Tool, MCP, izin
+**Rekomendasi:** AB-06-02 sertakan `access` pada kunci izin sesi; AB-06-03 `move_files` luar folder selalu kartu; AB-06-04 tambah `about_me_update`, `process_manage stop`, `todo` ke daftar Plan; AB-06-05 perluas deteksi `$HOME`/`$env:` dan tolak pola longgar saat menyimpan envelope; AB-06-06 daftarkan tool bermandiri-kartu di helpers agar hook ask tidak mematikannya; AB-06-07 hash dari path absolut terikat cwd tetap; AB-05-01 pertahankan huruf asli nama (jangan `normcase` untuk keluaran); AB-05-02 scoping proses per percakapan; AB-05-03/04 tolak label tunggal dan token `--package=`; AB-05-05 filter `is_private`.
+
 * AB-06-02 izin sesi mengabaikan `access` (baca/tulis), bucket kunci `""` bersama (`permissions.py:186-196`). Sedang.
 * AB-06-03 `move_files` luar folder tanpa kartu bila allow rule/smart approval cocok (`approval_policy.py:178,403-405`, `smart_approval.py:17,77-93`). Sedang (praktik Rendah-Sedang; keduanya mati bawaan).
 * AB-06-04 mode Plan tidak memblokir `about_me_update`, `process_manage stop`, `todo` (`plan_mode.py:21-26`, `helpers.py:96`). Sedang.
@@ -204,6 +210,8 @@ Tinggi bersyarat: **AB-11-01** (path ZIP cadangan di Windows) dan **AB-11-03** (
 ### 07 Memori/belajar: lihat bagian 4.
 
 ### 08 Skill, plugin, supervisor
+**Rekomendasi:** AB-08-01 pulihkan `diproses` -> `baru` saat start; AB-08-02 jangan cache None atau bersihkan lewat sinyal ke anak, dan teruskan token lewat `ALLOWED_ENV`; AB-08-03 verifikasi exit code dan hash hasil harness, larang `os._exit`/`SystemExit`; AB-08-04 bedakan galat sementara (retryable) dari permanen dan jangan ulang penilai bila sudah lulus; AB-08-05 salin ke direktori sementara lalu ganti atomik; AB-08-06 bandingkan origin sebelum menimpa; AB-08-07 `copytree` ke tmp lalu rename dan bersihkan kandidat yatim; AB-08-08 saring keluaran penilai/fixer dengan `secret_patterns`.
+
 * AB-08-01 permintaan skill macet `diproses` selamanya, nama tak bisa diajukan ulang (`skill_worker.py:225`, `store/skill_requests.py:16,71-76`). Sedang.
 * AB-08-02 cache `secret_store` per proses basi di anak supervisor (`secret_store.py:210`); `ALLOWED_ENV` tanpa token (`host.py:42-49`). Sedang.
 * AB-08-03 uji independen dapat dipalsukan kandidat (`HASIL:` palsu + exit; exit code tak dicek). Sedang.
@@ -214,6 +222,8 @@ Tinggi bersyarat: **AB-11-01** (path ZIP cadangan di Windows) dan **AB-11-03** (
 * AB-08-08 D1-04 token OAuth penilai dapat dibaca lewat `/proc/self/environ` bila injeksi berhasil: **MUNGKIN**, tidak diuji; saring keluaran penilai/fixer dengan `secret_patterns` sebagai tindakan murah.
 
 ### 09 Kanal
+**Rekomendasi:** AB-09-02 samakan Telegram dengan WhatsApp (tanpa opsi sesi) atau dokumentasikan; AB-09-03 kunci per pengirim sebelum `receive_message`; AB-09-04 majukan kursor hanya sampai pesan yang diproses; AB-09-05 escape tag penutup dan jangan memuat payload di slot instruksi; AB-09-06 cocokkan `response_error` pada protokol 2.
+
 * AB-09-02 Telegram menawarkan "Setujui sesi ini", WhatsApp tidak (inkonsisten, mungkin disengaja). Sedang.
 * AB-09-03 email/WhatsApp dapat memulai dua run untuk satu pengirim (tak ada `_starting`). Sedang.
 * AB-09-04 burst email >batas: kursor maju, sisanya hilang tanpa audit (`email_gateway.py:226-227`). Sedang.
@@ -221,12 +231,16 @@ Tinggi bersyarat: **AB-11-01** (path ZIP cadangan di Windows) dan **AB-11-03** (
 * AB-09-06 tugas kanal bernada galat dicatat sukses: `run_manager.py:179` mencocokkan `error` padahal protokol 2 memakai `response_error`. Sedang.
 
 ### 10-11 Scheduler, workflow, store
+**Rekomendasi:** AB-10-01 escape/enkode keluaran langkah; AB-10-02 `resume` melanjutkan giliran yang menunggu kartu, bukan mengulang instruksi; AB-10-03 satukan penentuan driver dalam satu lock; AB-10-04 bungkus `_watch` dengan try dan tandai run lama `interrupted`; AB-11-01 tolak sumbu drive/mutlak pada nama entri ZIP; AB-11-02 gagal keras bila nama migrasi tak cocok.
+
 * AB-10-01 keluaran langkah workflow tidak di-escape (D2-31). Sedang.
 * AB-10-02 `resume` workflow setelah `needs_approval` mengulang instruksi langkah, efek samping dapat ganda (D2-33). Sedang.
 * AB-10-03 jendela balapan driver workflow, run `running` tanpa driver memakai slot (D2-32). Rendah-Sedang. AB-10-04 `_watch` scheduler tanpa try, run bisa macet `running` (C-F17). Rendah-Sedang.
 * AB-11-01 lihat bagian 5; AB-11-02 berkas migrasi yang tak cocok `_NAME` diabaikan diam (D2-37). Rendah.
 
 ### 11-14 Store, keamanan rahasia, kompresi, berkas (sapuan E dan G)
+**Rekomendasi:** AB-11-03 pemulihan juga membaca ZIP (ekstrak `.db`) dan pemangkasan per jenis; AB-11-04 jalankan `migrate` pada salinan sebelum menimpa live dan pulihkan rahasia dalam satu transaksi; AB-11-05 ekstrak ke folder sementara baru tukar; AB-11-06 `ROLLBACK` bila `COMMIT` gagal; AB-11-07 heartbeat/perpanjang lease dan simpan hasil eksekusi (lihat AB-02-01); AB-11-08 tangkap `OperationalError` spesifik dan hapus salinan bila strip gagal; AB-11-09 batasi hapus per cabang dan cek run `generating`; AB-12-01 perluas regex ke JSON berkutip dan skema Basic; AB-12-02 satukan satu daftar pola; AB-12-03 denylist berbasis allowlist env dan ikat HMAC ke pengguna/waktu; AB-14-02 token utuh pada kolom, parse minus akuntansi; AB-14-03 bebaskan kuota, hormati `expires_at`, normalkan `..`; AB-14-04 `max_length` dan isolasi DOCX; AB-13-01 filter progres hanya pada baris yang benar-benar progres.
+
 * AB-11-03 pemulihan DB rusak hanya mencari `works-*.db` (`store/recovery.py:59`), sementara backup manual hanya `.zip` (`routers/backups.py:43-47`) dan pemangkasan menghitung keduanya dalam satu antrean `backups_keep` (`store/retention.py:26-31,123-135`): bila 10 backup terbaru ZIP, semua `.db` terpangkas dan pemulihan melapor "tidak ada backup sehat". TERKONFIRMASI (jejak kode, saya baca ulang). Sedang (bersyarat Tinggi).
 * AB-11-04 `restore_database` menimpa DB lalu `migrate` lalu memulihkan rahasia dari memori; kegagalan migrasi melenyapkan rahasia pengguna; hanya `RestoreError` ditangkap, galat lain 500 tanpa audit (`store/maintenance.py:147-153`, `routers/backups.py:102-106`) (G-04). Sedang.
 * AB-11-05 `restore_bundle` mengosongkan `files/` dan menimpa DB sebelum ekstraksi pasti selesai; tanpa batas ukuran/ruang (`store/bundle.py:76-96`) (G-05). Sedang.
@@ -239,6 +253,7 @@ Tinggi bersyarat: **AB-11-01** (path ZIP cadangan di Windows) dan **AB-11-03** (
 * AB-13-01 kompresi: baris berawalan `\d+%` dibuang sebagai progres (aktif hanya bila mode `on`), mode `off` tetap `db.row` per tool call, bobot string tidak dipangkas (E-21..E-23). Rendah.
 
 ### 03 Prompt, planner, gate (di luar bagian 3 dan 5)
+**Rekomendasi:** AB-03-02 catatan/templat gate mengikuti bahasa jawaban; AB-03-09 buang artifact/staged bila outcome BLOCKED; AB-03-12 teruskan `plan` ke `gated_agentic_stream` di resume.
 * AB-03-02 catatan/templat gate dan `freshness_warning` Indonesia untuk pengguna Inggris (D3-12). Sedang.
 * AB-03-09 artifact dan operasi staged dari draf yang diblokir tetap dikirim (`quality_gate.py:1125-1128`, konsumen `finalize.py:104-117` tak memfilter). Sedang (Tinggi bila artifact memuat klaim berisiko).
 * AB-03-12 jalur resume memanggil gate tanpa `plan` sehingga jawaban medis berisiko tinggi hanya diberi catatan (`resume_response.py:154-172`, `quality_gate.py:723-746`). Sedang.
@@ -263,7 +278,7 @@ Tinggi bersyarat: **AB-11-01** (path ZIP cadangan di Windows) dan **AB-11-03** (
 | Sub-fase | Isi (ID) | Berkas utama | Tes | Risiko |
 |---|---|---|---|---|
 | 21.1 Keamanan kanal dan subagen | AB-06-01, AB-09-01, AB-07-01 (+ AB-09-05, AB-10-01 escape), AB-11-01 | `tools_local.py`, `approval_policy.py`, `auto_mode.py`, `email_gateway.py`, `channels.py`, `stream_response.py`, `webhooks.py`, `workflows.py`, `store/bundle.py` | tes baru per ID (subagen + izin sesi, header email palsu, payload webhook, ZIP dengan `C:`) | sedang: perubahan perilaku subagen/kanal |
-| 21.2 Integritas giliran, provider, data | AB-04-01, AB-02-01, AB-11-07, AB-02-02, AB-04-02, AB-04-03, AB-03-09, AB-03-12, AB-14-01, AB-12-01..03, AB-11-03..06, AB-11-08 | `chat_pipeline/files.py`, `providers/*`, `gemini_client.py`, `resume_response.py`, `pending_tool_calls.py`, `quality_gate.py` | adapter palsu non-Gemini, kegagalan resume setelah eksekusi, gate tanpa plan | sedang: sentuh resume dan checkpoint |
+| 21.2 Integritas giliran, provider, data | AB-04-01, AB-11-07, AB-02-02, AB-04-02, AB-04-03, AB-03-09, AB-03-12, AB-14-01, AB-12-01..03, AB-11-03..06, AB-11-08 | `chat_pipeline/files.py`, `providers/*`, `gemini_client.py`, `resume_response.py`, `pending_tool_calls.py`, `quality_gate.py` | adapter palsu non-Gemini, kegagalan resume setelah eksekusi, gate tanpa plan | sedang: sentuh resume dan checkpoint |
 | 21.3 Bahasa dan gate | AB-03-01, AB-03-02, AB-03-06, AB-03-07, AB-03-10, AB-03-11, AB-04-04 | `quality_gate.py`, `explicit_limits.py`, `response_planner.py`, `prompt_builder.py`, `prompt_modules.py`, `router.py`, `side_chat.py` | kasus Inggris/Indonesia, "minimal N kata" | rendah-sedang |
 | 21.4 Intensi natural | AB-03-03..05, AB-03-08, AB-03-13..20, desain 3.3 dan inventaris 3.4 | `router.py`, `image_edit.py`, `prompt_modules.py`, `response_planner.py`, `tool_registry`/deskripsi tool, `stream_response.py` | matriks probe frasa -> keputusan; tes tidak menambah kuis/visual tak diminta | sedang-tinggi: perilaku jawaban berubah; ukur dengan probe sebelum/sesudah |
 | 21.5 Belajar agresif | AB-07-02..14, A0-A11 (4.3) | `learning.py`, `learning_habits.py`, `memory_extract.py`, `agent_memory.py`, `resume_response.py`, `stream_response.py`, `prompt_builder.py` | probe belajar menjadi tes; invarian 4.4 | sedang: prasyarat 21.1 |
