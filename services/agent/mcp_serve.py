@@ -23,6 +23,7 @@ import uvicorn
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 import agent_memory
+import browser_control
 import session_search
 from secret_redaction import redact_secrets
 from store import db
@@ -129,17 +130,18 @@ def list_memories(limit: int = 20) -> list[dict[str, Any]]:
 
 
 def search_conversations(query: str, limit: int = 5) -> list[dict[str, Any]]:
-    return session_search.search(str(query)[:200], _limit(limit))
+    found = session_search.search(str(query)[:200], _limit(limit))
+    return [item for item in found if not browser_control.is_private(item.get("conversation_id"))]  # 21.6-3 (B-F16)
 
 
 def list_conversations(limit: int = 20) -> list[dict[str, Any]]:
-    rows = db.rows("SELECT id, title, updated_at, archived FROM conversations ORDER BY updated_at DESC LIMIT ?", (_limit(limit, 20),))
+    rows = [row for row in db.rows("SELECT id, title, updated_at, archived FROM conversations ORDER BY updated_at DESC") if not browser_control.is_private(row["id"])][: _limit(limit, 20)]
     return [{"id": row["id"], "title": _clip(row.get("title"), 120), "updated_at": row.get("updated_at"), "archived": bool(row.get("archived"))} for row in rows]
 
 
 def get_conversation(conversation_id: str, limit: int = 20) -> dict[str, Any]:
     rows = db.rows("SELECT id, title FROM conversations WHERE id = ?", (str(conversation_id)[:100],))
-    if not rows:
+    if not rows or browser_control.is_private(rows[0]["id"]):
         return {"error": "not_found"}
     count = min(max(int(limit) if isinstance(limit, int) else 20, 1), MAX_MESSAGES)
     messages = db.rows("SELECT role, content, created_at FROM messages WHERE conversation_id = ? ORDER BY created_at DESC LIMIT ?", (rows[0]["id"], count))
