@@ -31,6 +31,7 @@ SAMPLE_MESSAGES = 40
 MAX_MESSAGE_CHARS = 400
 MAX_MEMORIES = 3
 MIN_IDLE_SECONDS = 120
+MAX_UNPARSED_RETRIES = 3  # hasil tak terbaca dicoba ulang sebanyak ini sebelum potongan itu dilepas (A4)
 
 
 class HabitReview(BaseModel):
@@ -64,7 +65,8 @@ def new_user_messages(limit: int = SAMPLE_MESSAGES) -> list[dict[str, Any]]:
     import browser_control
 
     rows = db.rows("SELECT id, conversation_id, content, created_at FROM messages WHERE role = 'user' AND origin = 'owner' AND created_at > ? ORDER BY created_at ASC", (_last_at(),))
-    return [row for row in rows if not browser_control.is_private(row["conversation_id"]) and (row["content"] or "").strip()][-limit:] if limit else rows
+    usable = [row for row in rows if not browser_control.is_private(row["conversation_id"]) and (row["content"] or "").strip()]
+    return usable[:limit] if limit else usable  # A4: batch TERTUA dulu; sisanya menunggu giliran berikutnya, bukan hilang
 
 
 def count_new() -> int:
@@ -99,7 +101,7 @@ def run(*, generate: Optional[Callable[..., Any]] = None, now: Optional[datetime
         messages = new_user_messages()
         if len(messages) < MIN_NEW_MESSAGES or not learning.enabled():
             return []
-        if not learning_quota.try_consume():
+        if not learning_quota.check():
             return []
         from providers.messages import message as make_message, text_part
 
@@ -109,13 +111,21 @@ def run(*, generate: Optional[Callable[..., Any]] = None, now: Optional[datetime
             temperature=0.1,
             response_schema=HabitReview,
         )
+        learning_quota.record()  # A10: jatah hanya terpakai setelah panggilan model berhasil
         parsed = getattr(result, "parsed", None)
         state = _state()
-        state["last_at"] = str(messages[-1]["created_at"])
         state["last_run"] = (now or datetime.now(timezone.utc)).isoformat()
-        _save_state(state)
         if parsed is None:
+            # A4: hasil tak terbaca tidak boleh membuang pesan; dicoba ulang, dan dilepas hanya setelah jatah coba habis.
+            state["unparsed"] = int(state.get("unparsed") or 0) + 1
+            if state["unparsed"] >= MAX_UNPARSED_RETRIES:
+                state["last_at"] = str(messages[-1]["created_at"])
+                state["unparsed"] = 0
+            _save_state(state)
             return []
+        state["last_at"] = str(messages[-1]["created_at"])
+        state["unparsed"] = 0
+        _save_state(state)
         review = parsed if isinstance(parsed, HabitReview) else HabitReview.model_validate(parsed)
         saved = []
         for idea in review.memories[:MAX_MEMORIES]:

@@ -234,7 +234,7 @@ def review_after_turn(
         trigger = detect_trigger(message, trace, bool(history))
         if trigger is None:
             return []
-        if not learning_quota.try_consume():
+        if not learning_quota.check():
             return []
         from providers.messages import message as make_message, text_part
 
@@ -244,6 +244,7 @@ def review_after_turn(
             temperature=0.1,
             response_schema=Review,
         )
+        learning_quota.record()  # A10: jatah hanya terpakai setelah panggilan model berhasil
         parsed = getattr(result, "parsed", None)
         if parsed is None:
             return []
