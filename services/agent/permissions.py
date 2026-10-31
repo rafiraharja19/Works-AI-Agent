@@ -93,10 +93,11 @@ def is_protected(path: Path | str) -> bool:
 class OutsideFolder(PermissionDenied):
     """Path sah dan tidak terlarang, tetapi di luar folder yang diizinkan: dispatcher mengubahnya menjadi kartu persetujuan (Fase 16b)."""
 
-    def __init__(self, path: str, access: str) -> None:
+    def __init__(self, path: str, access: str, real: Optional[str] = None) -> None:
         super().__init__("Path di luar folder yang diizinkan.")
         self.path = path
         self.access = access
+        self.real = real or path  # ejaan asli (huruf besar/kecil) untuk membuat berkas; ``path`` kanonik hanya untuk perbandingan
 
 
 # --- akses di luar folder yang diizinkan (Fase 16b) -------------------------------------------------------------------
@@ -221,6 +222,11 @@ def inside_allowed(path: str, access: str = "read") -> bool:
     return False
 
 
+def _original_case(path: str) -> str:
+    """Path absolut dengan symlink diselesaikan TANPA mengecilkan huruf (``audit.normalize`` memakai ``normcase``: nama baru jadi huruf kecil di Windows)."""
+    return os.path.realpath(os.path.abspath(os.path.expanduser(path)))
+
+
 def resolve_path(path: str, access: str = "read") -> Path:
     """Path absolut kanonik bila berada di folder yang diizinkan dengan akses cukup; selain itu ``PermissionDenied``.
 
@@ -238,7 +244,7 @@ def resolve_path(path: str, access: str = "read") -> Path:
             continue
         if access == "readwrite" and is_protected(canonical):
             raise PermissionDenied("Jalur terlindungi: tidak dapat diubah oleh agent.")
-        return Path(canonical)
+        return Path(_original_case(path))
     if not outside_enabled():
         raise PermissionDenied("Path di luar folder yang diizinkan.")
     reason = forbidden_reason(canonical)
@@ -247,8 +253,8 @@ def resolve_path(path: str, access: str = "read") -> Path:
     if access == "readwrite" and is_protected(canonical):
         raise PermissionDenied("Jalur terlindungi: tidak dapat diubah oleh agent.")
     if _granted(canonical, access):
-        return Path(canonical)
-    raise OutsideFolder(canonical, access)
+        return Path(_original_case(path))
+    raise OutsideFolder(canonical, access, _original_case(path))
 
 
 SECRET_FILE_PREFIXES = ("id_rsa", "id_ed25519", "credentials", "secrets", "secret")

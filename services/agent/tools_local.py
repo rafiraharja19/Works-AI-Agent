@@ -958,7 +958,7 @@ def _plan_moves(raw: Any) -> tuple[Optional[list[tuple[Path, Path]]], Optional[d
             try:
                 resolved.append(resolve_path(item[key], "readwrite"))
             except OutsideFolder as exc:
-                resolved.append(Path(exc.path))
+                resolved.append(Path(exc.real))  # 21.6-2 (B-F4): ejaan asli, bukan path kanonik berhuruf kecil
                 outside.append(exc.path)
         source, dest = resolved
         if not source.is_file():
