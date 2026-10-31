@@ -1056,3 +1056,52 @@ Tidak dibaca: response_planner 1-1539 dan 1891-2476, citation_policy, source_pol
 * D3-31 (Rendah) `memory_extract.py:136-148`, `chat_file_memory.py:61-167` galat hanya nama kelas; digest gagal "belum tersedia" selamanya.
 * D3-32 (Rendah, M) `quality_gate.py:625-645` `_REPAIR_HINTS` tanpa entri `uncertainty`, `citation_present`, `calculation`, `high_risk_condition_missing`, `contradiction`.
 * D3-33 (Rendah) WIB dikunci (`prompt_builder.py:1341,1326`); `File type:` tak lewat `_file_data` (:1441-1444); `max(evidence.web_results, 8)` (`quality_gate.py:289`); `minggu` ganda (:508); `__all__` tanpa `tool_artifact_kinds`.
+
+### D1: supervisor/* dan secret_store (15 berkas dibaca penuh; tidak ada yang dijalankan; ringkasan padat dari laporan)
+Tidak dibaca: `supervisor/egress/egress_proxy.py`, `tool_net`, `executor`, `tool_runtime`, `skill_format`, `injection_scan`, `secret_patterns`, `store/db`, `store/audit`, `skills_store`, `routers/supervisor.py`, `judge_image/`, tes. Temuan bergantung pada berkas itu ditandai.
+
+**Tinggi / Sedang-atas**
+* D1-01 (Tinggi dampak Sedang, kepercayaan Tinggi) `skill_worker.py:225`, `store/skill_requests.py:74,16,37`: status `diproses` tak pernah diambil kembali; crash/`_terminate` saat pemeriksaan -> request macet dan nama tak bisa diajukan lagi.
+* D1-02 (Sedang) `skill_worker.py:97,112,101,237`, `registry.py:389-391`: versi `kandidat` yatim memblokir pengajuan ulang isi identik ("same content is already version N").
+* D1-03 (Sedang) `secret_store.py:205-218,175,185`, `judge_runner.py:110`, `host.py:42-49`: cache `secret_store` per proses basi di proses anak (None ter-cache, token baru tak terlihat; token dihapus tetap dipakai); `ALLOWED_ENV` tanpa `CLAUDE_CODE_OAUTH_TOKEN`.
+* D1-04 (Tinggi bila model tertipu; kepercayaan Sedang, belum diuji) `judge_runner.py:137,144,160-161`, `fixer_runner.py:385`, `skill_worker.py:92,201`: token OAuth ada di env proses `claude`; Read/Grep bisa membaca `/proc/self/environ`; temuan penilai/fixer (`bugs_found`/`reasons`) diteruskan ke agent tanpa `secret_patterns`.
+* D1-05 (Sedang) `tool_tests.py:210-212,149`, `gates.py:44`: uji independen bisa dipalsukan (kandidat mencetak `HASIL:` palsu lalu `os._exit`; exit code tak dicek; kandidat bisa membaca `cases.json`).
+* D1-06 (Sedang) `skill_worker.py:138`, `fixer_runner.py:333-342,488`: `description` agent masuk slot "Tugas" tepercaya fixer; temuan penilai (bisa dipengaruhi kandidat) masuk prompt fixer.
+
+**Sedang**
+* D1-07 `egress.py:467` `TimeoutExpired` tak ditangkap -> request `gagal` permanen (pull image pertama >120 dtk).
+* D1-08 `deps_build.py:358-359,386-387`, `pipeline.py:142` galat jaringan sementara -> dependensi `ditolak` permanen + kuota fixer terpakai; docstring pipeline.py:126 berjanji sebaliknya.
+* D1-09 `pipeline.py:198-208`, `skill_worker.py:197` judge dijalankan ulang tiap retry bila uji independen `unavailable` (kuota 20/hari).
+* D1-10 `registry.py:324`, `gates.py:31,32,35,36`, `secret_store.py:24` regex `$` tanpa `fullmatch` menerima newline akhir (host allowlist, nama tool, nama env); `gates.py:217` `name` non-str lolos.
+* D1-11 `gates.py:332,42` AST gate mudah dilewati (`from os import system`, `import os as o`, `posix/nt/_winapi`, `asyncio.create_subprocess_*`, `builtins`); pembatas nyata hanya kontainer + penilai.
+* D1-12 `fixer_runner.py:398-402`, `tool_tests.py:119` `_count_tests` menghitung regex `def test_` (termasuk di docstring); fixer bisa melemahkan tes.
+* D1-13 `tool_store.py:57-60,42-45,70` `store_version/store_deps` tak atomik; folder parsial -> "already stored" selamanya dan `verify` gagal.
+* D1-14 `registry.py:466`, `tool_store.py:94` rollback `withdraw` bisa mengaktifkan versi yang foldernya sudah di-GC.
+* D1-15 `egress.py:459-463` (kepercayaan Rendah-Sedang) perbandingan mount proxy tak cocok di Docker Desktop Windows -> proxy dibuat ulang tiap panggilan.
+
+**Rendah**
+* D1-16 `egress.py:455-456`, `judge_runner.py:119-121` jaringan `works-judge-internal` tak diverifikasi `--internal`.
+* D1-17 `egress.py:409` `PROXY_IMAGE = "python:3.12-slim"` tag mengambang.
+* D1-18 `deps_build.py:296,327,375-378` normalisasi nama/versi tak sesuai PEP 503/440 -> penolakan keliru.
+* D1-19 `deps_build.py:326,323,331` bom zip METADATA wheel tanpa batas ukuran; tepat 1 dist-info; header berlipat ke `deps.lock`.
+* D1-20 `gates.py:154-161,225` `unsafe_relative` tak menangkap `C:foo`, ADS, nama reserved.
+* D1-21 `gates.py:223,456-460` `entry` di-`format` ke perintah shell berkutip (validasi lemah; tanpa eskalasi).
+* D1-22 `gates.py:46` `SENSITIVE_PATHS` entri Windows `C:\\Users` mati.
+* D1-23 `gates.py:347` salah positif izin berlebih untuk tool berbasis SDK.
+* D1-24 `manifest.py:241,243,265`, `fixer_runner.py:425`, `limits.py:295-296` `diff/validate_fix` crash pada manifest bentuk salah; kuota tak tercatat; pesan menyesatkan.
+* D1-25 `limits.py:227-228` `retry_after` mengembalikan waktu lampau.
+* D1-26 `judge_runner.py:217/247`, `pipeline.py:189`, `skill_worker.py:291`, `limits.py:260/294` lock tak dibagi antar instance/proses; check lalu record (TOCTOU) -> batas 20/hari bisa terlampaui.
+* D1-27 `judge_runner.py:101-103,187-196` vonis `lolos` tetap lulus walau `bugs_found` tak kosong.
+* D1-28 `fixer_runner.py:378` `cp ... 2>/dev/null` menelan galat.
+* D1-29 `skill_worker.py:148-149` `rmtree(candidate)` sebelum `copytree`.
+* D1-30 `registry.py:409,408-412` `MAX_TESTS=50` hampir habis (~49) dan `record_test` baca-ubah-tulis tanpa transaksi.
+* D1-31 `host.py:50,65,5-7` `child_env` daftar-tolak `WORKS_*` (hanya `WORKS_API_TOKEN`); `WORKS_LIVE_TOKEN`, `WORKS_LIVE_HOST_SECRET`, `WORKS_RPC_NONCE`, `WORKS_SECRET_ENV` diteruskan, bertentangan dengan docstring.
+* D1-32 `host.py:158` spawn dibatalkan -> anak yatim.
+* D1-33 `tool_tests.py:151,217-222` `result == expected` abaikan tipe; 1 lulus + 9 skipped tetap lulus.
+* D1-34 `gates.py:352-371,393,9`, `deps_build.py:247` kode mati/drift (`parse_lock`, `STAGE` duplikat).
+* D1-35 `tool_store.py:97-98` `gc_versions` menghitung walau `rmtree(ignore_errors)` gagal.
+* D1-36 `judge_runner.py:283` (kepercayaan Rendah) `copytree(symlinks=False)` mengikuti symlink pasca-gerbang.
+* D1-37 `secret_store.py:118-123` race kunci master antar-proses (sangat jarang).
+* D1-38 `judge_runner.py:117-118` pemeriksaan pengerasan substring (`--memory-swap`, `ALL`).
+* D1-39 `deps_build.py:253` `DENIED_PACKAGES` tak lengkap.
+* Luar lingkup (perlu verifikasi): `store/skill_requests.py:53` `copytree` default mengikuti symlink agent (gerbang symlink `gates.py:94` tak pernah melihatnya).
