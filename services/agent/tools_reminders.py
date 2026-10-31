@@ -10,6 +10,7 @@ from typing import Any, Dict, Optional, Tuple
 
 from providers.tools import FunctionDeclaration, Tool
 
+import untrusted
 from store import db
 
 import logging
@@ -150,7 +151,7 @@ def execute_list_personal_reminders(
         f"{where} ORDER BY due_at IS NULL, due_at ASC LIMIT ?",  # tanpa due_at di akhir
         (limit,),
     )
-    return {"reminders": rows}, None
+    return untrusted.mark({"reminders": rows}, "reminders"), None  # B-F20: judul/detail bisa berasal dari kanal luar
 
 
 def execute_get_personal_reminder(
@@ -160,7 +161,7 @@ def execute_get_personal_reminder(
     reminder = db.row("SELECT * FROM personal_reminders WHERE id = ?", (reminder_id,))
     if reminder is None:
         return {"error": "Reminder tidak ditemukan."}, None
-    return {"reminder": reminder}, None
+    return untrusted.mark({"reminder": reminder}, "reminders"), None
 
 
 def execute_create_personal_reminder(

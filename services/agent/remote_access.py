@@ -35,7 +35,7 @@ _ID = r"[^/]+"
 
 # (metode, pola path lengkap). Hanya ini yang boleh dari perangkat jauh; selebihnya 403 ``not_available_remotely``.
 ALLOWED: tuple[tuple[frozenset[str], re.Pattern[str]], ...] = tuple(
-    (methods, re.compile(f"^{pattern}$"))
+    (methods, re.compile(rf"^{pattern}\Z"))
     for methods, pattern in (
         (_GET, r"/api/conversations(/latest|/titles)?"),
         (frozenset({"POST"}), r"/api/conversations"),

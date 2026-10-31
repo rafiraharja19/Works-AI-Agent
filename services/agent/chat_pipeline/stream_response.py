@@ -314,6 +314,8 @@ async def _stream_chat_response(
         telemetry.record_prompt_modules(getattr(prompt, "prompt_modules", ()))
 
         user_message = None
+        turn_origin = run_context.current_origin()  # AB-07-01: isi webhook/email/jadwal tidak menjadi preferensi, memori, atau skill pemilik
+        owner_turn = turn_origin == run_context.ORIGIN_OWNER
         tree_turn_is_active = True
         if not incognito and not skip_user_persist:
             # Simpan lampiran (<= batas simpan, dalam kuota) SEBELUM berkas sementara dibersihkan.
@@ -336,6 +338,7 @@ async def _stream_chat_response(
                 content=message,
                 attachments=stored_attachments,
                 parent_id=tree_parent_id if tree_mode_enabled() else None,
+                origin=turn_origin,
             )
             if tree_mode_enabled():
                 tree_turn_is_active = await asyncio.to_thread(
@@ -355,7 +358,7 @@ async def _stream_chat_response(
                 yield _sse({"type": "attachments", "items": stored_attachments})
 
             # Phase 9: simpan otomatis HANYA preferensi eksplisit-stabil; klien menampilkan notifikasi + Undo.
-            if account_memory_enabled() and (not tree_mode_enabled() or tree_turn_is_active):
+            if owner_turn and account_memory_enabled() and (not tree_mode_enabled() or tree_turn_is_active):
                 try:
                     saved_preferences = await asyncio.to_thread(
                         lambda: AccountMemory().auto_save(
@@ -802,13 +805,13 @@ async def _stream_chat_response(
                 None, goals.judge_after_turn, status_conversation_id, message, clean_message, [name for name, _ in finalizer.tool_trace], telemetry.turn_tokens()
             )
 
-        if not incognito and not save_failed and not side_chat_mode and await asyncio.to_thread(learning.enabled):
+        if owner_turn and not incognito and not save_failed and not side_chat_mode and await asyncio.to_thread(learning.enabled):
             # 15.4-b: tinjauan belajar latar (mati bawaan, berkuota); hasilnya hanya usulan yang menunggu persetujuan. Tidak menunggu hasilnya.
             asyncio.get_running_loop().run_in_executor(
                 None, learning.review_after_turn, message, clean_message, list(finalizer.tool_trace), list(history or []), conversation["id"]
             )
 
-        if not incognito and not save_failed and memory_extract.enabled():
+        if owner_turn and not incognito and not save_failed and memory_extract.enabled():
             # Opt-in (AGENT_MEMORY_EXTRACT): ekstraksi memori setelah giliran selesai; gagal = diam.
             await asyncio.to_thread(memory_extract.extract_and_store, message, clean_message, conversation_id=conversation["id"])
 

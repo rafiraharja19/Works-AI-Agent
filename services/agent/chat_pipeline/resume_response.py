@@ -160,6 +160,7 @@ async def _stream_ask_user_response(
                 telemetry=telemetry,
                 transient_retries=1,
                 patient_window_seconds=PATIENT_RETRY_WINDOW_SECONDS,
+                pending_id=pending_id,
             ),
             # Tanpa repair setelah resume (konteks parsial); gate tetap memblokir klaim pasti risiko tinggi.
             repair=None,

@@ -138,6 +138,9 @@ def dispatch_memory_tool_call(name: str, args: dict[str, Any]) -> tuple[dict[str
             sessions = session_search.search(query, limit, exclude_conversation_id=exclude)
             _audit("session_search", "read", "allowed", f"{len(sessions)} percakapan")
             return untrusted.mark({"sessions": sessions}, "sessions"), None
+        if name in ("about_me_update", "memory_save") and run_context.current_origin() != run_context.ORIGIN_OWNER:
+            _audit(name, "write", "blocked", "asal kanal tidak tepercaya")  # AB-07-01
+            return _error("untrusted_origin", "This run was started by a webhook, email, or schedule, so it cannot save facts about the user."), None
         if name == "about_me_update":
             import personal
 

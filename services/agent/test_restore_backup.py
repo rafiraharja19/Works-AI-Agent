@@ -240,7 +240,11 @@ class BundleBackupTests(FileDbCase):
 
         db.insert("conversations", {"title": "aman"})
         keep = self.write_file("chat-uploads/a.bin", b"x")
-        for label, name in (("traversal", "files/../../evil.txt"), ("asing", "readme.txt"), ("mutlak", "/files/x")):
+        # AB-11-01: huruf drive di bagian kedua, alur data NTFS, dan segmen kosong/titik juga ditolak.
+        for label, name in (
+            ("traversal", "files/../../evil.txt"), ("asing", "readme.txt"), ("mutlak", "/files/x"),
+            ("drive", "files/C:/Windows/evil.txt"), ("ads", "files/a.txt:evil"), ("kosong", "files//x"), ("titik", "files/./x"),
+        ):
             with self.subTest(label):
                 bad = self.root / f"{label}.zip"
                 with zipfile.ZipFile(bad, "w") as archive:

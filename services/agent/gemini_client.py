@@ -1136,6 +1136,7 @@ def resume_agentic_stream(
     fallback_model: Optional[str] = None,
     transient_retries: int = 0,
     patient_window_seconds: float = 0.0,
+    pending_id: Optional[str] = None,
 ):
     """Lanjutkan generation yang dijeda `generate_agentic_stream` tepat di
     titik tool call yang di-pause (mis. ask_user_question).
@@ -1171,8 +1172,21 @@ def resume_agentic_stream(
 
             approved_result = tools_plan.resolve(approval, (function_response or {}).get("answers"))
         else:
+            import pending_tool_calls
+            import run_context
+
             choice = tools_local.approval_choice((function_response or {}).get("answers"))
-            approved_result = tools_local.run_approval(approval, choice != "deny", remember_for_session=choice == "session")
+            # AB-02-01: bila lanjutan sebelumnya gagal SESUDAH tindakan dijalankan, pakai hasil tersimpan; jangan menjalankannya dua kali.
+            stored = pending_tool_calls.load_action_result(pending_id) if choice != "deny" else None
+            if stored is not None:
+                approved_result = stored
+            else:
+                approved_result = tools_local.run_approval(approval, choice != "deny", remember_for_session=choice == "session")
+                if choice != "deny" and isinstance(approved_result, dict):
+                    pending_tool_calls.save_action_result(
+                        pending_id, run_context.current().conversation_id, str(approval.get("tool")),
+                        {key: value for key, value in approved_result.items() if key != "__images__"},
+                    )
             action_done = choice != "deny"
         images = list(approval.get("image_parts") or [])
         if isinstance(approved_result, dict):

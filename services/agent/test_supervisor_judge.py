@@ -332,13 +332,25 @@ class ProxyTests(unittest.TestCase):
 
     def test_allowed_target_is_tunnelled(self):
         upstream_client, upstream_server = socket.socketpair()
-        with mock.patch.object(self.proxy.socket, "create_connection", return_value=upstream_client) as dial:
+        with mock.patch.object(self.proxy, "resolve_public", return_value="93.184.216.34"), mock.patch.object(self.proxy.socket, "create_connection", return_value=upstream_client) as dial:
             reply = self.exchange(b"CONNECT api.anthropic.com:443 HTTP/1.1\r\n\r\n")
         self.assertIn(b"200", reply)
         dial.assert_called_once()
-        self.assertEqual(dial.call_args.args[0], ("api.anthropic.com", 443))
+        self.assertEqual(dial.call_args.args[0], ("93.184.216.34", 443))  # tersambung ke IP hasil resolve, bukan resolve kedua
         upstream_server.close()
 
+    def test_non_public_addresses_are_refused_even_for_an_allowed_host(self):
+        p = self.proxy
+        for text in ("127.0.0.1", "10.0.0.5", "192.168.1.1", "172.16.0.1", "169.254.169.254", "::1", "fe80::1", "0.0.0.0", "::ffff:127.0.0.1", "fd00::1", "not-an-ip"):
+            self.assertFalse(p.is_public_address(text), text)
+        self.assertTrue(p.is_public_address("93.184.216.34"))
+        fake = lambda host, port, **kw: [(2, 1, 6, "", ("93.184.216.34", 443)), (2, 1, 6, "", ("169.254.169.254", 443))]  # noqa: E731
+        with mock.patch.object(p.socket, "getaddrinfo", fake):
+            self.assertIsNone(p.resolve_public("api.anthropic.com"))  # satu jawaban non-publik cukup untuk menolak
+        with mock.patch.object(p.socket, "getaddrinfo", side_effect=OSError("tidak ada")):
+            self.assertIsNone(p.resolve_public("api.anthropic.com"))
+        with mock.patch.object(p.socket, "create_connection", side_effect=AssertionError("tidak boleh menyambung")), mock.patch.object(p, "resolve_public", return_value=None):
+            self.assertIn(b"403", self.exchange(b"CONNECT api.anthropic.com:443 HTTP/1.1\r\n\r\n"))
 
 if __name__ == "__main__":
     unittest.main()

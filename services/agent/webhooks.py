@@ -21,6 +21,7 @@ import re
 import secrets
 from typing import Any, Optional
 
+import untrusted
 from secret_redaction import redact_secrets
 from store import db
 from store import jobs as job_store
@@ -155,7 +156,7 @@ def authenticate(hook_id: str, token: str) -> Optional[dict[str, Any]]:
 
 def compose(row: dict[str, Any], body: bytes) -> str:
     """Pesan untuk agent: instruksi tetap pemilik + isi permintaan sebagai data tidak tepercaya."""
-    payload = redact_secrets(body.decode("utf-8", errors="replace")).strip()
+    payload = untrusted.escape_data_tags(redact_secrets(body.decode("utf-8", errors="replace"))).strip()
     if not payload:
         return row["instruction"]
     return (
