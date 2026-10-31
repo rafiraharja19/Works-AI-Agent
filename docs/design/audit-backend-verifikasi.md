@@ -28,3 +28,40 @@ Catatan kerja; laporan akhir menyusul di `audit-backend.md`. Status dibuktikan o
 | D3-16a | `turn_plan_block` memerintahkan `ask_user_question` tanpa cek ketersediaan | **TERKONFIRMASI** (kode), **Sedang** | `prompt_modules.py:126,153` tidak menerima `ask_user_available`, sementara `prompt_builder.py:1751` mengakui tool bisa tidak tersedia. Berlaku di jalur tanpa `ask_user_question` (subagen, kanal) |
 | D2-13 | Plugin terkurasi bernama sama menimpa plugin pemilik | **TERKONFIRMASI** sebagai desain (`plugin_store.py:262-300`, `auto_approve.py:127`: `conflicts()` hanya membandingkan skill/server dengan `owned_*` plugin bernama sama, bukan sumber), diturunkan ke **Sedang** | Pemicu butuh entri manifes pemilik sendiri bernama sama; bukan serangan eksternal |
 | Image-edit | "ubah jadi tabel" + lampiran gambar dialihkan ke IMAGE_GEN | **TERKONFIRMASI** (jejak kode) | `chat_pipeline/stream_response.py:188-193`: `resolve_sources` (`image_edit.py:83-94`) mengembalikan gambar unggahan bila `wants_edit(message)`; lalu `route = replace(route, task_kind="IMAGE_GEN")`. Deteksi terbukti probe, pengalihan terbukti jejak kode lengkap |
+
+## Verifikasi Sedang oleh pemeriksa independen: sapuan A dan B (subagen Explore, baca kode; tidak ada tes dijalankan)
+Ringkasan pemeriksa: dari 36 temuan, 26 TERKONFIRMASI, 9 MUNGKIN, 1 sebagian DITOLAK. Keluaran model; ID lama; keparahan = penilaian pemeriksa.
+
+| ID | Status | Bukti ringkas | Keparahan |
+|---|---|---|---|
+| A-L3-02 | TERKONFIRMASI | `gemini_client.py:857-942` hanya menjawab pause/unavailable call; resume menambah satu tool_result; `pair_tool_ids` (`providers/common.py:137-154`) tak menambal call yatim; `openai_compat.py:43-54` | Sedang (jarang di Gemini) |
+| A-L3-03 | TERKONFIRMASI | `provider_router.py:487-492` provider kind gemini selalu memakai kunci global (`gemini_client.py:99`) | Sedang |
+| A-L3-04 | MUNGKIN | kode menjumlahkan usage per delta (`provider_router.py:352-354`, `303-332`); belum terbukti API mengirim usage kumulatif per chunk | Sedang bila premis benar |
+| A-L3-05 | TERKONFIRMASI | "hi can you explain photosynthesis" -> `is_casual_chat` True (`router.py:134-143,215`), intent LOW; `IMAGE_GEN_KEYWORDS` hanya "generate image"; `_MAIN_CHAT_RE` hanya kata kerja Indonesia (`side_chat.py:37-45`) | Sedang |
+| A-L2-02 | TERKONFIRMASI | `resume_response.py:132-141` tanpa `OPEN_FILE_TOOL`/`CALC_TOOL` (stream memuat, `stream_response.py:449-452`); finalizer resume tanpa `grounding_prefix` | Rendah-Sedang |
+| A-L2-03 | TERKONFIRMASI | `run_in_executor`/`Thread` tak menyalin contextvars; panggilan sinkron di event loop (`stream_response.py:268,278,494,538`, `routers/files.py:43`, `routers/admin.py:93-94,206`) | Rendah |
+| A-L2-04 | TERKONFIRMASI | `resume_response.py:71-110` sebelum `try` (111); `finally` pelepas checkpoint tak jalan bila melempar | Rendah |
+| A-L2-05 | MUNGKIN | tak ada kunci di `conversation_summary.py:287-303`; duplikat memori sebagian sudah ditangani dedup | Rendah |
+| A-L2-06 | TERKONFIRMASI | `side_chat.py:84` mengembalikan `rows` utuh bila anchor tak ketemu (jalur non-tree) | Rendah |
+| A-L3-06 | TERKONFIRMASI | `gemini_client.py:145-148` model yang tak ada di `model_registry`; judul tetap `helpers.py:200` | Rendah |
+| A-L3-07 | TERKONFIRMASI | `httpx.Client` baru tiap panggilan, adapter dibangun ulang (`providers/common.py:128-129`, `provider_router.py:504-514,384`) | Rendah |
+| A-L3-08 | TERKONFIRMASI | `key_pool.py` tanpa lock (iterasi dict :85,:96 vs `cooldown` :102; `_rotation` :152-153) | Rendah |
+| A-L3-09 | TERKONFIRMASI | `_reserve_request` per `stream()` (`provider_router.py:345`); retry sabar (`gemini_client.py:617-641`) ~12 hitungan per giliran, hanya bila `daily_request_limit` diisi | Rendah |
+| A-L1-01 | MUNGKIN | `main.py:219-222` tanpa try, tetapi `retention.run_all` mengisolasi per langkah (`store/retention.py:173-178`); hanya `get_settings()` di luar | Rendah |
+| A-L1-02 | MUNGKIN | kunci 127.0.0.1 bersama hanya untuk tunnel loopback non-resmi (`routers/hooks.py:86`, `remote_access.py:177-178`) | Rendah |
+| A-L1-03 | MUNGKIN | `activation_blockers` sudah dicek sebelum (`routers/supervisor.py:94,178`); tinggal kondisi balapan | Rendah |
+| A-L1-04 | TERKONFIRMASI | `routers/admin.py:115-116` semua galat non-ValueError -> 409 `mcp_server_exists` tanpa log | Rendah |
+| B-F2 | TERKONFIRMASI | `move_files` luar folder tanpa kartu bila allow rule/smart approval cocok (`approval_policy.py:178,403-405`, `smart_approval.py:17,77-93`); keduanya perlu diaktifkan | Sedang (Rendah-Sedang praktik) |
+| B-F3 | TERKONFIRMASI | `plan_mode.py:21-26` tanpa `about_me_update`; guard hanya di `helpers.py:96`; `personal.agent_update` menulis tanpa cek plan; `process_manage stop`, `todo` juga | Sedang (Rendah-Sedang) |
+| B-F4 | TERKONFIRMASI | `permissions.py:222,230,239` mengembalikan path ter-`normcase` (`store/audit.py:48`) -> nama baru huruf kecil di Windows | Sedang |
+| B-F5 | TERKONFIRMASI | `process_manager.py:90-91,325-330` dan `tools_coding_agent.py:283-321` global tanpa scoping percakapan | Rendah (Sedang bila subagen/injeksi) |
+| B-F6 | TERKONFIRMASI | `permissions.py:186-196` `_granted` abaikan `access`; grant berkunci `conversation_id or ""` | Sedang (Rendah-Sedang) |
+| B-F7 | TERKONFIRMASI | `job_envelope.py:46,261,278,281`, `approval_policy.py:42` pemeriksaan shell envelope tak mengenali `$HOME`/`$env:`; eksploitasi butuh pola longgar yang disetujui pemilik | Sedang |
+| B-F9 | TERKONFIRMASI | `helpers.py:79-90` tak memuat execute_code/send_message/coding_agent/vault_fill/outside_access; hook "ask" membuatnya tak bisa dipakai (gagal aman, permanen) | Sedang |
+| B-F10 | TERKONFIRMASI | `tool_hooks.py:167,250,40,270` hash `abspath` relatif cwd backend, cwd eksekusi temp, `MAX_MATCHED=3` memotong diam | Rendah |
+| B-F13 | MUNGKIN | TOCTOU vault_fill sempit; kartu persetujuan ada (`tools_vault.py:111-113`) | Rendah |
+| B-F14 | TERKONFIRMASI | `vault.py:18,46-47` `DOMAIN_RE` menerima label tunggal; allow_site tetap lewat kartu | Rendah |
+| B-F15 | TERKONFIRMASI | `mcp_pin.py:51-53,80-82` token berawalan `-` dilewati (`--package=evil@latest`); pemilik melihat argumen penuh | Rendah |
+| B-F16 | TERKONFIRMASI | `mcp_serve.py:135-150` semua percakapan tanpa `browser_control.is_private`; opt-in, loopback | Rendah (Rendah-Sedang) |
+
+Dampak ke status Tinggi: tidak ada temuan Sedang A/B yang naik atau ditolak sepenuhnya. Koreksi terbesar: A-L1-01, A-L2-05, A-L1-02, A-L1-03 diturunkan ke MUNGKIN/Rendah.
