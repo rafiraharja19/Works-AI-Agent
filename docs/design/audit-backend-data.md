@@ -1135,3 +1135,49 @@ Bendera dihitung dari `capabilities.gather(pesan)`; tool render dari `prompt_mod
 - 'kerjakan otomatis tanpa tanya': task_kind=TEXT intent=GENERAL_KNOWLEDGE (router tidak memiliki pemicu mode)
 - 'selesaikan sampai tujuan tercapai': task_kind=TEXT intent=GENERAL_KNOWLEDGE (router tidak memiliki pemicu mode)
 ```
+
+## 3.3 Inventaris frasa pembatas "hanya bila / only when / explicitly" (butir 3.3; status MUNGKIN: keluaran subagen Explore, nomor baris bertanda ~ perkiraan)
+
+### 3.3.1 prompt_builder.py, prompt_modules.py, capabilities.py (subagen; ±60 entri unik, tidak dikelompokkan)
+Catatan lapis: ada teks legacy (`BASE_SYSTEM_PROMPT`, `DYNAMIC_SYSTEM_INSTRUCTION`) dan `_rich_static_policy()` (`prompt_builder.py:1115-1243`) yang menimpa sebagian entri pada mode rich (`depth_policy_enabled()`). Entri **[DITIMPA rich]** tetap hidup pada jalur rollback (`depth_policy` mati). Tidak dibaca: sebagian `prompt_builder.py` (1-95, 170-240, 410-494, 530-556, 612-640, 1260-1470, 1480-1535, 1700-1715, 1770-1850, 1870-2012 hanya dipindai grep), `prompt_modules.py:60-95`, semua `tools_*.py` (lihat 3.3.2).
+
+| file:line | kemampuan yang dibatasi | nilai | catatan |
+|---|---|---|---|
+| prompt_builder.py:102,123,385 | data aplikasi/file/Works "hanya bila relevan" | WAJAR | privasi, pemicu relevansi |
+| prompt_builder.py:105 | "Never invent reminders, tasks, ..." | WAJAR | anti-halusinasi |
+| prompt_builder.py:128 | file jadi sumber utama bila diminta analisis | WAJAR | pemicu positif |
+| prompt_builder.py:142 | bahasa jawaban "unless user explicitly requests another" | WAJAR | |
+| prompt_builder.py:163,401-402 | arsitektur internal AI hanya bila ditanya | WAJAR | |
+| prompt_builder.py:255 | latihan/kuis "HANYA kalau relevan" | TERLALU KAKU (ringan) | kuis tidak berisiko |
+| prompt_builder.py:266 | "Jangan menawarkan hal yang sudah tersedia sebagai tombol UI (versi sederhana, contoh, diagram, terjemahan)" | TERLALU KAKU | model jarang menyebut kemampuan yang ada |
+| prompt_builder.py:33 (blok 33) | penutup/saran lanjutan dilarang untuk jawaban dengan artifact | TERLALU KAKU (ringan) | |
+| prompt_builder.py:281 | struktur granular "HANYA kalau dua hal sejenis" | TERLALU KAKU (ringan) | |
+| prompt_builder.py:~286 | file tanpa instruksi: "JANGAN langsung meringkas penuh", wajib SUGGESTIONS | WAJAR | |
+| prompt_builder.py:298,313,335,342,346,354-356,362,366-376 | kedalaman, singkat, kesimpulan, simulasi, klarifikasi maks 1, web_search otomatis, refuse, calculate wajib | WAJAR | sebagian justru melonggarkan |
+| prompt_builder.py:390-392 | artifact document hanya untuk permintaan berkas/portabilitas/edit berulang; "panjang teks saja bukan pemicu" | TERLALU KAKU (sedang) | |
+| prompt_builder.py:393 | tabel/diagram/chart/callout "only when form communicates better" | TERLALU KAKU (ringan) | [DITIMPA rich] 1155 |
+| prompt_builder.py:411,416,425,438-439,496,503,513 | label fence, klaim eksekusi, kunci palsu, highlight, ASCII | WAJAR | format/kejujuran |
+| prompt_builder.py:566-571 | Mermaid "only when user explicitly asks for diagram/mermaid"; "flowchart/alur" bukan pemicu | **TERLALU KAKU** | [DITIMPA rich] 1165 |
+| prompt_builder.py:574-575,597,599 | grafik teks nilai-waktu ke tabel; gelombang; Venn | WAJAR | domain/format |
+| prompt_builder.py:601-603 | grafik teks "only when explicitly ASCII/text/terminal chart" | TERLALU KAKU (ringan) | |
+| prompt_builder.py:648-649 | blok `<artifact>` "HANYA kalau konten benar-benar cocok" | TERLALU KAKU (sedang) | [DITIMPA rich] 1178 |
+| prompt_builder.py:656,659,~700,702-704,760,~745,~790,~812,846,~880,893,909,924,~935,1061-1071,1107-1108 | jumlah artifact, carousel, tabel interaktif, panel, skrip CDN, ACTION via tool saja, SUGGESTIONS khusus, URL jangan mengarang, options-card, skema chart/tool, callout | WAJAR | batas bentuk/keamanan/skema |
+| prompt_builder.py:719-731 | DIAGRAM "HANYA bila ada pemicu eksplisit (a)(b)(c)"; "'flowchart'/'alur' saja BUKAN pemicu" | **TERLALU KAKU** | paling eksplisit; [DITIMPA rich] 1194 |
+| prompt_builder.py:736 | document: "Panjang teks SAJA tidak pernah pemicu" | TERLALU KAKU (ringan) | |
+| prompt_builder.py:808 | FEATURED-CARD "HANYA kalau minta SATU rekomendasi definitif" | TERLALU KAKU | [DITIMPA rich] 1201 |
+| prompt_builder.py:863 | CHART "HANYA kalau minta VISUALISASI berdiri sendiri" | TERLALU KAKU | [DITIMPA rich] 1202 |
+| prompt_builder.py:~900 | QUIZ pemicu hanya permintaan | TERLALU KAKU | [DITIMPA rich] 1206 |
+| prompt_builder.py:1027-1033 | ask_user_question "WAJIB PAKAI TOOL bila pengguna minta ditanya dulu ..." | TERLALU KAKU | [DITIMPA rich] 1223 (clarify_policy) |
+| prompt_builder.py:1085-1090 | ask_user_question tidak diulang kecuali ambiguitas baru, maks 2 | WAJAR | rich: maks 1 putaran (1237) |
+| prompt_builder.py:1137-1139,1182,1188,1223-1227,1730,1738-1740 | teks rich: brevity, artifact, suggestions, ask_first, tanpa artifact untuk satu kalimat | WAJAR | |
+| prompt_builder.py:1549-1550 | "Do not introduce personal application data ... unless user explicitly asks" | **TERLALU KAKU (sedang)** | bertentangan dengan :102 (relevansi) |
+| prompt_builder.py:1578,1585-1588,1651-1654,1674-1679,1862 | web_search tanpa diminta, sitasi, penanda gambar, open_file | WAJAR | |
+| prompt_builder.py:1623-1641 | `include_images=true` "ONLY when user asks to see ..." + daftar "Do NOT" | TERLALU KAKU (ringan) | |
+| prompt_modules.py:5,32-48 | modul artifact hanya bila `artifact_hint` atau regex kata kunci; tipe tanpa pemicu dibuang dari prompt | TERLALU KAKU (struktural) | model tidak tahu tipe itu ada |
+| prompt_modules.py:51,52 | `_EXPLICIT_VISUAL_RE`, `_CODE_SIGNAL_RE` | TERLALU KAKU (ringan) | atau visual_aid/code_example |
+| prompt_modules.py:100-103 | tool render hanya untuk tipe terpicu plan/permintaan | TERLALU KAKU (sedang) | gerbang tool render |
+| prompt_modules.py:121-127,~150-175 | suggestions, ask_first | WAJAR | |
+| capabilities.py:49,50,52,105,116-117,123,137-139 | coding_agent/execute_code/plugins digerbangi sakelar; incognito tanpa kemampuan | WAJAR | |
+| capabilities.py:46 | `todo/schedule/send` selalu aktif | (tidak dibatasi) | perlindungan send di `tools_send.py` |
+
+Kesimpulan subagen: (1) pola paling kaku = "HANYA bila ada pemicu eksplisit" untuk artifact non-destruktif (DIAGRAM, FEATURED-CARD, CHART, QUIZ); rich sudah melonggarkan, legacy tetap hidup pada rollback. (2) Regex `prompt_modules.py:32-48` adalah pembatas tersembunyi: usulkan satu baris katalog ringkas tipe artifact sebagai modul inti. (3) `:1549-1550` perlu diganti ke "bila relevan". (4) Aturan tawaran/penutup (`:266`, `:33`) membuat model jarang menyebut kemampuan yang ada. (5) Pertahankan versi rich ask_user_question; hapus teks legacy bila rollback tak diperlukan. (6) Pertahankan pembatas anti-karangan (URL/kunci/sitasi), ACTION via tool, data Works, execute_code/coding_agent/plugins. (7) Ubah "HANYA bila ... minta" menjadi "bila bentuk isi cocok, atau diminta"; jangan melarang "flowchart/alur" sebagai pemicu diagram. (8) Tak ada frasa "kecuali/unless/tanpa diminta" yang melarang tool destruktif di tiga berkas ini.
