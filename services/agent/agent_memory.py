@@ -124,6 +124,41 @@ def add(
     return {**get(row["id"]), "duplicate": False}  # type: ignore[dict-item]
 
 
+SIMILAR_JACCARD = 0.6
+SIMILAR_SCAN_LIMIT = 300
+
+
+def _words(text: str) -> set[str]:
+    return {token for token in _TOKEN.findall(normalize(text).lower()) if len(token) >= 3}
+
+
+def find_similar(content: str, threshold: float = SIMILAR_JACCARD) -> Optional[dict[str, Any]]:
+    """21.5 (A5): memori aktif yang mirip (Jaccard kata >= ambang) dengan ``content``; None bila tidak ada. Kata Unicode, bukan hanya ASCII."""
+    mine = _words(content)
+    if not mine:
+        return None
+    best: Optional[dict[str, Any]] = None
+    best_score = 0.0
+    for row in db.rows("SELECT id, content FROM agent_memories WHERE state != 'archived' ORDER BY updated_at DESC LIMIT ?", (SIMILAR_SCAN_LIMIT,)):
+        other = _words(row["content"])
+        if not other:
+            continue
+        score = len(mine & other) / len(mine | other)
+        if score >= threshold and score > best_score:
+            best, best_score = row, score
+    return get(best["id"]) if best else None
+
+
+def reinforce(memory_id: str, importance: int = 3) -> None:
+    """Perkuat memori yang sudah ada (importance naik ke maksimum, use_count +1, kembali aktif) alih-alih menumpuk parafrase."""
+    importance = min(max(int(importance), 1), 5)
+    db.execute(
+        "UPDATE agent_memories SET importance = MAX(importance, ?), use_count = use_count + 1, last_used_at = ?, updated_at = ?, "
+        "state = CASE WHEN state = 'stale' THEN 'active' ELSE state END WHERE id = ?",
+        (importance, db.now_iso(), db.now_iso(), memory_id),
+    )
+
+
 def get(memory_id: str) -> Optional[dict[str, Any]]:
     return db.row("SELECT * FROM agent_memories WHERE id = ?", (memory_id,))
 
@@ -283,7 +318,11 @@ def _significant(text: str) -> set[str]:
     return {token for token in _TOKEN.findall(text.lower()) if len(token) >= RECALL_MIN_TOKEN_CHARS}
 
 
-def recall_block(query: str, *, embedder: Optional[Embedder] = None) -> str:
+STALE_WEIGHT = 0.5
+IMPORTANCE_WEIGHT = 0.15  # tiap tingkat importance menambah 15% pada skor (agresif)
+
+
+def recall_block(query: str, *, embedder: Optional[Embedder] = None, context: str = "", aggressive: bool = False) -> str:
     """Blok memori yang relevan untuk disisipkan ke prompt giliran ini, atau "" bila tidak ada yang cukup relevan.
 
     Relevan = berbagi minimal ``RECALL_MIN_SHARED_TOKENS`` kata bermakna dengan pesan, atau lolos ambang jarak vektor
@@ -292,12 +331,21 @@ def recall_block(query: str, *, embedder: Optional[Embedder] = None) -> str:
     """
     if not autoinject_enabled() or not normalize(query):
         return ""
+    # 21.5 (A6, agresif): kueri = dua giliran terakhir + pesan sekarang ("lanjutkan yang tadi" kini punya isi); hasil diurutkan ulang menurut importance,
+    # dan memori `stale` berbobot lebih rendah. Mode standar tetap memakai pesan sekarang saja.
+    search_text = (normalize(context)[-900:] + " " + query).strip() if aggressive and context else query
     try:
-        hits = search(query, k=RECALL_K * 2, embedder=embedder, semantic=max_distance() is not None, touch=False)
+        hits = search(search_text, k=RECALL_K * 2, embedder=embedder, semantic=max_distance() is not None, touch=False)
     except Exception as exc:  # noqa: BLE001 - memori tidak boleh menggagalkan jawaban
         logger.warning("recall memori dilewati: %s", type(exc).__name__)
         return ""
-    wanted = _significant(query)
+    if aggressive:
+        hits = sorted(
+            hits,
+            key=lambda hit: hit["score"] * (1 + IMPORTANCE_WEIGHT * int(hit.get("importance") or 3)) * (STALE_WEIGHT if hit.get("state") == "stale" else 1.0),
+            reverse=True,
+        )
+    wanted = _significant(search_text)
     lines: list[str] = []
     used = 0
     chosen: list[str] = []

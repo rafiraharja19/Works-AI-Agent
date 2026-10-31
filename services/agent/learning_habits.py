@@ -31,6 +31,9 @@ SAMPLE_MESSAGES = 40
 MAX_MESSAGE_CHARS = 400
 MAX_MEMORIES = 3
 MIN_IDLE_SECONDS = 120
+SESSION_IDLE_SECONDS = 900  # agresif (A8): idle selama ini dianggap akhir sesi -> tinjauan penutup meski pesan baru sedikit
+CLOSING_MIN_MESSAGES = 3
+MAX_UNPARSED_RETRIES = 3  # hasil tak terbaca dicoba ulang sebanyak ini sebelum potongan itu dilepas (A4)
 
 
 class HabitReview(BaseModel):
@@ -64,7 +67,8 @@ def new_user_messages(limit: int = SAMPLE_MESSAGES) -> list[dict[str, Any]]:
     import browser_control
 
     rows = db.rows("SELECT id, conversation_id, content, created_at FROM messages WHERE role = 'user' AND origin = 'owner' AND created_at > ? ORDER BY created_at ASC", (_last_at(),))
-    return [row for row in rows if not browser_control.is_private(row["conversation_id"]) and (row["content"] or "").strip()][-limit:] if limit else rows
+    usable = [row for row in rows if not browser_control.is_private(row["conversation_id"]) and (row["content"] or "").strip()]
+    return usable[:limit] if limit else usable  # A4: batch TERTUA dulu; sisanya menunggu giliran berikutnya, bukan hilang
 
 
 def count_new() -> int:
@@ -74,11 +78,18 @@ def count_new() -> int:
     return sum(1 for row in rows if (row["content"] or "").strip() and not browser_control.is_private(row["conversation_id"]))
 
 
+def needed_messages(idle_seconds: float) -> int:
+    """Jumlah pesan baru minimum. Mode agresif menurunkannya untuk tinjauan penutup setelah idle panjang (21.5 A8)."""
+    if learning.aggressive() and idle_seconds >= SESSION_IDLE_SECONDS:
+        return CLOSING_MIN_MESSAGES
+    return MIN_NEW_MESSAGES
+
+
 def should_run(now: datetime, *, idle_seconds: float, busy: bool) -> bool:
     """Menyala, aplikasi idle, tidak sibuk, dan cukup pesan baru."""
     if busy or idle_seconds < MIN_IDLE_SECONDS or not learning.enabled():
         return False
-    return count_new() >= MIN_NEW_MESSAGES
+    return count_new() >= needed_messages(idle_seconds)
 
 
 def build_prompt(messages: list[dict[str, Any]]) -> str:
@@ -93,13 +104,13 @@ def build_prompt(messages: list[dict[str, Any]]) -> str:
     )
 
 
-def run(*, generate: Optional[Callable[..., Any]] = None, now: Optional[datetime] = None) -> list[dict[str, Any]]:
+def run(*, generate: Optional[Callable[..., Any]] = None, now: Optional[datetime] = None, min_messages: Optional[int] = None) -> list[dict[str, Any]]:
     """Satu tinjauan kebiasaan. Mengembalikan memori yang tersimpan. Tidak pernah melempar; penanda posisi maju hanya bila tinjauan benar-benar dijalankan."""
     try:
         messages = new_user_messages()
-        if len(messages) < MIN_NEW_MESSAGES or not learning.enabled():
+        if len(messages) < (MIN_NEW_MESSAGES if min_messages is None else min_messages) or not learning.enabled():
             return []
-        if not learning_quota.try_consume():
+        if not learning_quota.check():
             return []
         from providers.messages import message as make_message, text_part
 
@@ -109,13 +120,21 @@ def run(*, generate: Optional[Callable[..., Any]] = None, now: Optional[datetime
             temperature=0.1,
             response_schema=HabitReview,
         )
+        learning_quota.record()  # A10: jatah hanya terpakai setelah panggilan model berhasil
         parsed = getattr(result, "parsed", None)
         state = _state()
-        state["last_at"] = str(messages[-1]["created_at"])
         state["last_run"] = (now or datetime.now(timezone.utc)).isoformat()
-        _save_state(state)
         if parsed is None:
+            # A4: hasil tak terbaca tidak boleh membuang pesan; dicoba ulang, dan dilepas hanya setelah jatah coba habis.
+            state["unparsed"] = int(state.get("unparsed") or 0) + 1
+            if state["unparsed"] >= MAX_UNPARSED_RETRIES:
+                state["last_at"] = str(messages[-1]["created_at"])
+                state["unparsed"] = 0
+            _save_state(state)
             return []
+        state["last_at"] = str(messages[-1]["created_at"])
+        state["unparsed"] = 0
+        _save_state(state)
         review = parsed if isinstance(parsed, HabitReview) else HabitReview.model_validate(parsed)
         saved = []
         for idea in review.memories[:MAX_MEMORIES]:

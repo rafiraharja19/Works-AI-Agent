@@ -26,7 +26,7 @@ import logging
 logger = logging.getLogger(__name__)
 
 FLAG_ENV = "AI_CONVERSATION_SUMMARY"
-SUMMARY_MODELS = ("gemini-3.1-flash-lite",)
+SUMMARY_MODELS = ("gemini-3.1-flash-lite",)  # cadangan; model sebenarnya dari peran `light` (summary_models)
 MAX_SUMMARY_CHARS = 3500
 MIN_TOKENS_TO_SUMMARIZE = 1200  # turn di luar jendela yang belum terangkum
 MIN_MESSAGES_TO_SUMMARIZE = 6
@@ -209,13 +209,26 @@ def update_summary(
     return SummaryOutcome(previous_summary, False, "gagal")  # pragma: no cover
 
 
+def summary_models() -> tuple:
+    """21.5 (A9): model ringkasan dari peran `light`; cadangan ``SUMMARY_MODELS`` bila registry tidak memberi apa pun."""
+    try:
+        import learning
+
+        models = learning.light_models()
+        if models and models != [learning.DEFAULT_MODEL]:
+            return tuple(models)
+    except Exception:  # noqa: BLE001
+        pass
+    return SUMMARY_MODELS
+
+
 def generate_summary_text(prompt: str, generate: Any = None) -> Optional[str]:
     """Panggil model ringkas; gagal lunak (None). ``generate(model=, messages=)`` -> ``GenerateResult`` (default: gemini_client)."""
 
     if generate is None:
         from gemini_client import generate_once as generate  # impor malas: tes tidak butuh kunci API
     messages = [message("user", [text_part(prompt)])]
-    for model in SUMMARY_MODELS:
+    for model in summary_models():
         try:
             record_provider_call("summary")
             text = (generate(model=model, messages=messages).text or "").strip()

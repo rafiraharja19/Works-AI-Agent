@@ -51,6 +51,21 @@ def used_today() -> int:
     return int(row["calls"]) if row else 0
 
 
+def check() -> bool:
+    """21.5 (A10): masih ada jatah? Tidak memakai apa pun; pakai ``record()`` SETELAH panggilan model berhasil."""
+    cap = limit()
+    return cap == UNLIMITED or used_today() < cap
+
+
+def record() -> None:
+    """Catat satu pemakaian (panggilan model yang berhasil)."""
+    with db.transaction():
+        db.execute(
+            "INSERT INTO learning_usage (day, calls) VALUES (?, 1) ON CONFLICT (day) DO UPDATE SET calls = calls + 1",
+            (_today(),),
+        )
+
+
 def try_consume() -> bool:
     """Pakai satu jatah hari ini; False bila batas tercapai atau pembelajaran dimatikan (batas 0). Tanpa batas (-1) selalu True dan tetap tercatat."""
     cap = limit()
