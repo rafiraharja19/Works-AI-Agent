@@ -920,3 +920,44 @@ About-me is then labelled "notes from the user themselves" in every system promp
   - telegram_gateway.py:179 / store/remote.py:177-179 — `allow_telegram_id` is a non-atomic read-modify-write. When 20 IDs are already allowed, it raises ValueError after the code is consumed, so the user gets no reply.
   - store/remote.py:300-310 — the Telegram chat→conversation JSON map is a read-modify-write, so concurrent chats from different IDs can lose updates.
   - The supervisor injection gate reuses the same narrow 7-pattern list from injection_scan.py.
+
+## 1b. Probe belajar dengan model palsu (Fase 2, `audit_backend_probe_learning.py`; dua kali jalan identik, 2026-10-31)
+
+Bukti PERILAKU (bukan lagi sekadar jejak kode): obrolan biasa/preferensi tersirat tanpa tool tidak memanggil model; 1 tool sukses tidak memicu (butuh >=2); dedup hanya hash persis (parafrase tersimpan ganda); habit review dengan 55 pesan hanya meninjau 40 terakhir lalu `last_at` maju (15 tertua tak pernah ditinjau); `parsed=None` memajukan `last_at`; kuota terpakai sebelum panggilan walau model gagal; recall gagal pada pesan anaforik ("lanjutkan yang tadi") dan pesan Inggris terhadap memori Indonesia; memori stale tetap diinjeksi.
+
+```
+# Probe belajar latar dengan model palsu (Fase 21, Fase 2)
+
+## 1. Review setelah giliran: apa yang memanggil model
+
+- obrolan biasa tanpa tool: model_calls=0 tersimpan=0 kuota_terpakai=0
+- preferensi tersirat tanpa tool: model_calls=0 tersimpan=0 kuota_terpakai=0
+- koreksi: model_calls=1 tersimpan=1 kuota_terpakai=1
+- 1 tool sukses: model_calls=0 tersimpan=0 kuota_terpakai=0
+- 2 tool sukses: model_calls=1 tersimpan=1 kuota_terpakai=1
+- tool gagal: model_calls=1 tersimpan=1 kuota_terpakai=1
+
+## 2. Kuota dihabiskan sebelum panggilan model (model gagal)
+
+- model_gagal: model_calls=1 kuota_terpakai=1
+
+## 3. Dedup: hash persis vs parafrase
+
+- asli: tersimpan_baru=1 total_memori=1
+- parafrase: tersimpan_baru=1 total_memori=2
+- persis: tersimpan_baru=0 total_memori=2
+
+## 4. Habit review: >40 pesan antre dan model gagal
+
+- 55 pesan antre: dikirim_ke_model<=40 tersimpan=1 last_at=2026-10-30T10:00:54 sisa_baru=0 (15 pesan tertua tak pernah ditinjau)
+- model mengembalikan parsed=None: tersimpan=0 sisa_baru=0 last_at=2026-10-30T10:00:11
+- model melempar: tersimpan=0 sisa_baru=12 kuota_terpakai=1
+
+## 5. Recall memori ke prompt (query = pesan sekarang saja)
+
+- 'lanjutkan pekerjaan yang tadi': memori_masuk=0
+- 'apa kabar proyek utama saya': memori_masuk=1
+- 'bantu saya dengan aplikasi desktop agent proyek': memori_masuk=1
+- 'which project am I building': memori_masuk=0
+- memori stale tetap ikut ke prompt: True
+```
