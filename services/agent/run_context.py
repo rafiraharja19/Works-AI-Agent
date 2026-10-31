@@ -28,6 +28,21 @@ class RunContext:
 _current: ContextVar[RunContext] = ContextVar("works_run_context", default=RunContext())
 
 
+# Provenance pesan (AB-07-01, migrasi 0061 `messages.origin`): isi kanal ini ditulis pihak ketiga atau mesin, bukan pemilik di aplikasi.
+# Pesan seperti itu tidak boleh menjadi preferensi/fakta/skill tentang pemilik lewat jalur belajar otomatis.
+ORIGIN_OWNER = "owner"
+ORIGIN_UNTRUSTED = "channel_untrusted"
+UNTRUSTED_CHANNELS = frozenset({"webhook", "email", "scheduler"})
+
+
+def origin_for(channel: Optional[str]) -> str:
+    return ORIGIN_UNTRUSTED if channel in UNTRUSTED_CHANNELS else ORIGIN_OWNER
+
+
+def current_origin() -> str:
+    return origin_for(current().channel)
+
+
 def set_current(context: RunContext):
     return _current.set(context)
 

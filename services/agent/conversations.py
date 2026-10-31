@@ -156,8 +156,11 @@ def insert_message(
     segments: Optional[list] = None,
     response_protocol_version: Optional[int] = None,
     parent_id: Optional[str] = None,
+    origin: Optional[str] = None,
 ) -> dict:
     payload = {"conversation_id": conversation_id, "role": role, "content": content}
+    if origin is not None:
+        payload["origin"] = origin
 
     if model is not None:
         payload["model"] = model

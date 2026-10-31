@@ -63,14 +63,14 @@ def new_user_messages(limit: int = SAMPLE_MESSAGES) -> list[dict[str, Any]]:
     """Pesan pengguna sesudah tinjauan terakhir, terlama dulu, tanpa percakapan pribadi."""
     import browser_control
 
-    rows = db.rows("SELECT id, conversation_id, content, created_at FROM messages WHERE role = 'user' AND created_at > ? ORDER BY created_at ASC", (_last_at(),))
+    rows = db.rows("SELECT id, conversation_id, content, created_at FROM messages WHERE role = 'user' AND origin = 'owner' AND created_at > ? ORDER BY created_at ASC", (_last_at(),))
     return [row for row in rows if not browser_control.is_private(row["conversation_id"]) and (row["content"] or "").strip()][-limit:] if limit else rows
 
 
 def count_new() -> int:
     import browser_control
 
-    rows = db.rows("SELECT conversation_id, content FROM messages WHERE role = 'user' AND created_at > ?", (_last_at(),))
+    rows = db.rows("SELECT conversation_id, content FROM messages WHERE role = 'user' AND origin = 'owner' AND created_at > ?", (_last_at(),))
     return sum(1 for row in rows if (row["content"] or "").strip() and not browser_control.is_private(row["conversation_id"]))
 
 
