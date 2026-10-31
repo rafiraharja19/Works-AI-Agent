@@ -920,3 +920,448 @@ About-me is then labelled "notes from the user themselves" in every system promp
   - telegram_gateway.py:179 / store/remote.py:177-179 — `allow_telegram_id` is a non-atomic read-modify-write. When 20 IDs are already allowed, it raises ValueError after the code is consumed, so the user gets no reply.
   - store/remote.py:300-310 — the Telegram chat→conversation JSON map is a read-modify-write, so concurrent chats from different IDs can lose updates.
   - The supervisor injection gate reuses the same narrow 7-pattern list from injection_scan.py.
+
+## 1b. Probe belajar dengan model palsu (Fase 2, `audit_backend_probe_learning.py`; dua kali jalan identik, 2026-10-31)
+
+Bukti PERILAKU (bukan lagi sekadar jejak kode): obrolan biasa/preferensi tersirat tanpa tool tidak memanggil model; 1 tool sukses tidak memicu (butuh >=2); dedup hanya hash persis (parafrase tersimpan ganda); habit review dengan 55 pesan hanya meninjau 40 terakhir lalu `last_at` maju (15 tertua tak pernah ditinjau); `parsed=None` memajukan `last_at`; kuota terpakai sebelum panggilan walau model gagal; recall gagal pada pesan anaforik ("lanjutkan yang tadi") dan pesan Inggris terhadap memori Indonesia; memori stale tetap diinjeksi.
+
+```
+# Probe belajar latar dengan model palsu (Fase 21, Fase 2)
+
+## 1. Review setelah giliran: apa yang memanggil model
+
+- obrolan biasa tanpa tool: model_calls=0 tersimpan=0 kuota_terpakai=0
+- preferensi tersirat tanpa tool: model_calls=0 tersimpan=0 kuota_terpakai=0
+- koreksi: model_calls=1 tersimpan=1 kuota_terpakai=1
+- 1 tool sukses: model_calls=0 tersimpan=0 kuota_terpakai=0
+- 2 tool sukses: model_calls=1 tersimpan=1 kuota_terpakai=1
+- tool gagal: model_calls=1 tersimpan=1 kuota_terpakai=1
+
+## 2. Kuota dihabiskan sebelum panggilan model (model gagal)
+
+- model_gagal: model_calls=1 kuota_terpakai=1
+
+## 3. Dedup: hash persis vs parafrase
+
+- asli: tersimpan_baru=1 total_memori=1
+- parafrase: tersimpan_baru=1 total_memori=2
+- persis: tersimpan_baru=0 total_memori=2
+
+## 4. Habit review: >40 pesan antre dan model gagal
+
+- 55 pesan antre: dikirim_ke_model<=40 tersimpan=1 last_at=2026-10-30T10:00:54 sisa_baru=0 (15 pesan tertua tak pernah ditinjau)
+- model mengembalikan parsed=None: tersimpan=0 sisa_baru=0 last_at=2026-10-30T10:00:11
+- model melempar: tersimpan=0 sisa_baru=12 kuota_terpakai=1
+
+## 5. Recall memori ke prompt (query = pesan sekarang saja)
+
+- 'lanjutkan pekerjaan yang tadi': memori_masuk=0
+- 'apa kabar proyek utama saya': memori_masuk=1
+- 'bantu saya dengan aplikasi desktop agent proyek': memori_masuk=1
+- 'which project am I building': memori_masuk=0
+- memori stale tetap ikut ke prompt: True
+```
+
+## 3.4 Sapuan D (2026-10-31, status MUNGKIN; keluaran subagen Explore, bukan kebenaran)
+
+### D2: plugin, katalog, auto_approve, workflows, migrate (7 berkas dibaca penuh; tidak ada yang dijalankan; ringkasan padat dari laporan)
+Tidak dibaca penuh: catalog_verify (hanya G9), skills_store, tool_hooks, store/db, store/mcp, store/catalog, maintenance, mcp_pin, routers terkait. Tidak dibaca: catalog_feed, skill_format, skill_requirements, mcp_manager, migrasi `*.sql`, tes.
+
+**plugin_store / plugin_extras**
+* D2-01 (Sedang) `plugin_store.py:248-251` `reject(name)` tanpa validasi `NAME_RE`; `_rmtree(staging_dir()/name)` jalan walau proposal tak ada; `/api/plugins/../reject` (curl `--path-as-is`) bisa menghapus seluruh `plugins_dir()`.
+* D2-02 (Sedang) `plugin_store.py:81`, `plugin_extras.py:58,62` hanya `is_symlink()`; junction Windows lolos; `skills_store.find_links` tak dipanggil di `install`/`stage` (jalur terkurasi aman).
+* D2-03 (Sedang) `plugin_store.py:325-369` `approve` saat update: DB rollback, tetapi `live/` dan folder skill tak dipulihkan (rollback berkas hanya untuk instalasi baru).
+* D2-04 (Rendah-Sedang) `plugin_store.py:306-327` tak ada verifikasi ulang hash sesudah `_copy_tree`; `.staging/<name>` bisa diganti di antaranya.
+* D2-05 (Sedang-Rendah) `plugin_store.py:352-358` `except HookError: break` menelan semua kegagalan hook (bukan hanya batas jumlah); hook penjaga hilang diam-diam; `MAX_HOOKS` global.
+* D2-06 (Sedang) `plugin_store.py:376-391` `remove()` tak menyinkronkan baris `catalog_items`; `auto_approve.sync` menganggap "Already approved" sehingga tak pernah dipasang ulang.
+* D2-07 (Rendah-Sedang) `plugin_store.py:107,121,132` `env`/`args` bertipe tak terduga -> `AttributeError/TypeError` (bukan `PluginError`) -> 500; `cwd` tak divalidasi.
+* D2-08 (Rendah) `plugin_store.py:229-240` `stage()` DELETE+INSERT tanpa transaksi; menimpa usulan manual bernama sama.
+* D2-09 (Sedang-Rendah) `plugin_extras.py:126` `shlex.split(posix=True)` memakan backslash Windows.
+* D2-10 (Rendah-Sedang) `plugin_extras.py:137-149` matcher hook sebagian terpetakan -> hook pemblokir fail-open untuk tool yang tak terpetakan.
+* D2-11 (Rendah) `plugin_extras.py:88,133,130,71` substitusi `$ARGUMENTS` lalu `$N` ulang; `$10`; `timeout=True`->1; hook > `MAX_HOOKS` dibuang diam; `SHELL_EMBED` per baris.
+* D2-12 (Rendah) `plugin_store.py:264,381-384` kepemilikan skill/server hanya nama; update/remove bisa menimpa/menghapus skill pemilik bernama sama.
+
+**auto_approve**
+* D2-13 (Sedang-Tinggi, kepercayaan Sedang) `auto_approve.py:127`, `plugin_store.py:289-291` plugin terkurasi/manifes bernama sama dianggap "update" sah, tanpa pembanding sumber/origin; `approve(actor="system")` mengganti plugin pemilik (server, hook, skill).
+* D2-14 (Rendah-Sedang) `auto_approve.py:123-146` gerbang diperiksa pada `staged` tetapi approve tak mengikat `info["hash"]==row["tree_hash"]`; `.staging/<name>` bersama bisa diganti di antaranya.
+* D2-15 (Sedang-Rendah) `auto_approve.py:146-153` approve lalu `mark_auto_approved` tak atomik; item terpasang tak bertanda -> `revoke_all` tak melihatnya.
+* D2-16 (Sedang) `auto_approve.py:239-243,256-259` cabang "changed" menghapus baris Catalog lalu sinkron berikutnya memasang ulang/menimpa ubahan pemilik (`catalog_import._same_origin:215`). (cabang mcp :245-251 sudah diketahui.)
+* D2-17 (Sedang-Rendah) `auto_approve.py:217-224` `_same_server` tak membandingkan `trust`, `env_refs`, `auth`, `cwd`.
+* D2-18 (Rendah-Sedang) `auto_approve.py:227-267` `revoke_all` tanpa penjaga konkurensi dan tanpa backup.
+* D2-19 (Sedang-Rendah) `auto_approve.py:82-90` bila `_strip_secrets` melempar sesudah `VACUUM INTO`, salinan DB berisi tabel `secrets` tertinggal di `backups`; pruning memakai `sorted(glob)` sehingga yang terbaru bisa terhapus pada detik sama.
+* D2-20 (Rendah) `auto_approve.py:171-176,101-112` baris `rejected` skill bersarang diproses -> bising, bukan celah.
+
+**catalog_import / curated_catalog**
+* D2-21 (Sedang-Rendah) `catalog_import.py:210-215` `_same_origin`: `None in (hash, None)` bernilai True; dua skill bernama sama beda subdir dianggap pembaruan.
+* D2-22 (Sedang-Rendah) `catalog_import.py:183-200` `_approve_mcp`: `manifest_hash` tak memuat `id/repo/commit_sha/license`; `KeyError` tak tertangkap; urutan add_server/approved/connect/set_review_status bisa macet "already exists".
+* D2-23 (Rendah) `catalog_import.py:241-271` `approve` tanpa kunci; TOCTOU `tree_hash` vs `stage`.
+* D2-24 (Rendah) `catalog_import.py:113-119,142` baris `approved/rejected` dilaporkan "diantre"; folder cache parsial tak diperbaiki.
+* D2-25 (Sedang-Rendah) `curated_catalog.py:150` `"license": ["MIT"]` -> `TypeError` (frozenset) merambat ke `reviewed_read_tools:433`/`load()` (hanya `OSError, CuratedError` ditangkap).
+* D2-26 (Sedang-Rendah) `curated_catalog.py:329-330` `_url_host`: `https://good.com:x@evil.com/` -> host "good.com"; `_validate_mcp:100-105` tak menolak userinfo.
+* D2-27 (Rendah) `curated_catalog.py:53,116-119` `_LAUNCHERS` tanpa `npx.exe`; pin dicek di argumen mana pun; `_FLOATING` false positive; baris 104 mati. Mitigasi: `mcp_pin`, G8.
+* D2-28 (Rendah) `curated_catalog.py:287-289` `install_as` diterapkan ke semua skill bersarang.
+* D2-29 (Rendah-Sedang) `curated_catalog.py:363-364` `_install_plugin` mengantre ulang `rejected`; `auto_approve.py:130` `plugin_store.reject(name)` menghapus proposal bernama sama dari sumber mana pun.
+* D2-30 (Rendah) kuota harian `MAX_IMPORTS_PER_DAY=0` tak pernah aktif; `_imports_today` format waktu tak cocok; `MAX_QUEUED` dicek sekali; `reviewed_read_tools` tanpa cache; `plugin_store._conflicts` cabang `targets is None` mati.
+
+**workflows**
+* D2-31 (Sedang, kepercayaan Tinggi) `workflows.py:283-295` `render` tak meng-escape `</step_output>`; output langkah (mis. dari halaman web) bisa keluar dari blok data tak tepercaya; `{{input}}` serupa.
+* D2-32 (Sedang) `workflows.py:270-276,216-222,233-240,342-344,365-366` jendela `approve/resume` saat driver belum `done()` -> run `running` tanpa driver, memakai slot `MAX_ACTIVE=2`.
+* D2-33 (Sedang) `workflows.py:365-366,233-240,349` `resume` setelah `needs_approval` menjalankan ULANG instruksi langkah sebagai pesan baru -> efek samping ganda (mis. email).
+* D2-34 (Rendah-Sedang) `workflows.py:345-347,375-377` hasil langkah macet `running` saat driver gagal; galat hanya nama kelas.
+* D2-35 (Rendah) `workflows.py:305-307,243-257` `cancel` sebelum `_agent_runs` terdaftar tak menghentikan agent run.
+* D2-36 (Rendah) `workflows.py:117-123,82-87` cek batas 50 + INSERT tanpa transaksi; referensi ke langkah `approval` lolos validasi padahal keluaran kosong.
+
+**store/migrate**
+* D2-37 (Sedang, kepercayaan Tinggi) `migrate.py:17,32-35` berkas migrasi yang tak cocok `_NAME` diabaikan diam-diam.
+* D2-38 (Rendah-Sedang) `migrate.py:91-95,53-63` `applied` dibaca sebelum `BEGIN IMMEDIATE`; dua instance -> proses kedua crash.
+* D2-39 (Rendah) `migrate.py:91` `SELECT ... schema_migrations` tak ditangkap (beda dengan `has_pending`).
+* D2-40 (Rendah) `migrate.py:95` BOM UTF-8 -> syntax error; perlu `utf-8-sig`.
+
+### D3: memori, prompt, quality gate, explicit limits (memory_extract, chat_file_memory, prompt_modules, explicit_limits, prompt_builder, quality_gate dibaca penuh; response_planner hanya 1540-1890; tidak ada yang dijalankan; ringkasan padat dari laporan)
+Tidak dibaca: response_planner 1-1539 dan 1891-2476, citation_policy, source_policy (`parse_dates`), calculation_verifier, callback `repair` dan konsumen artifact/staged, tes.
+
+**Bias bahasa / kaku-intensi**
+* D3-01 (Sedang) `response_planner.py:1549-1552,1843-1844` pemicu Inggris ("beginner", "simple language") menghasilkan perintah "Use everyday Indonesian" tanpa cek bahasa pengguna.
+* D3-02 (Sedang) `explicit_limits.py:140-145` "tidak boleh kurang dari 500 kata" terbaca `max_words=499` (lookbehind hanya "tidak "/"not " menempel); pola `min_words` hanya lewat rentang ("minimal 500 kata", "at least 300 words" tak dibaca).
+* D3-03 (Sedang) `explicit_limits.py:106` `text.split(":",1)[0]` membuang batas setelah titik dua pertama (jam "10:30", "Catatan: maksimal 50 kata").
+* D3-04 (Sedang) `explicit_limits.py:148-150,211-226` "5 kalimat"/"3 alternatif" di mana pun dianggap batas jawaban (terjemahkan 5 kalimat -> max_sentences=5); jawaban bullet dihitung 0 versi -> HARD palsu + repair sia-sia.
+* D3-05 (Rendah-Sedang) `explicit_limits.py:171-173,86-90,165-168` hitung kalimat/kata menyimpang (desimal, daftar bernomor, `$...$`, CJK, `<artifact>` ikut terhitung).
+* D3-06 (Sedang) `prompt_modules.py:33-50,99-103` kata kunci artifact: celah Inggris (compare, recipe, calculator, simulation, graph) dan false positive (`y =` di kode, "git status", "apple pie", "plot twist", SQL "create table"); dijalankan atas seluruh pesan tanpa `strip_code_payload`.
+* D3-07 (Sedang) `response_planner.py:1623-1629,1584-1587,1799-1804,1767-1796` "gagal" -> debugging; "HTML dan CSS" -> comparison; "jadwal kereta" -> planning; "Compare X and Y"/"study plan" tak dikenali; kata kerja pembuatan hanya di awal kalimat; teks tanya parameter selalu Indonesia.
+* D3-08 (Sedang) `response_planner.py:1694-1716,1860-1861` bahasa kode dari kata topik ("pemrograman" -> python, "konfigurasi" -> json) dan blok kode wajib walau tak diminta.
+* D3-09 (Sedang, kepercayaan M) `response_planner.py:1734-1737` dua angka tahun + kata "tren/data" mewajibkan chart -> mendorong angka karangan.
+* D3-10 (Rendah) `response_planner.py:1812-1814` "ahli/engineer" -> reading=expert ("Saya bukan ahli").
+* D3-11 (Sedang) `response_planner.py:1565-1567,1836-1842` vs `prompt_builder.py:1140-1141` profil "exhaustive" dipicu "lengkap/step by step"; "Below 800 words is too short" vs "never quotas"; angka tak sinkron.
+* D3-12 (Sedang) `quality_gate.py:127-131,597-612,712-716,739-750,687-710` `freshness_warning` HARD hanya kata Indonesia; catatan/templat gate selalu Indonesia untuk pengguna Inggris (kelas lain dari temuan uncertainty yang sudah diketahui).
+* D3-13 (Rendah) `chat_file_memory.py:38-42` digest file dipaksa bahasa Indonesia.
+
+**Bug / logika**
+* D3-14 (Tinggi diajukan, kepercayaan M) `quality_gate.py:1122-1128` saat BLOCKED/diganti `clarify_question`, artifact dan `staged_item` dari draf yang ditolak tetap di-yield tanpa syarat. Konsumen akhir tak dibaca -> wajib verifikasi.
+* D3-15 (Sedang-Tinggi) `prompt_builder.py:1489-1502` `_has_temporal_signal` substring: "now" cocok di "know/knowledge/snow" -> instruksi web_search + peringatan "may be outdated" palsu.
+* D3-16 (Tinggi a / Sedang b) `prompt_modules.py:153-158` vs `response_planner.py:1857,1870-1871`, `prompt_builder.py:1733-1735`: (a) `ask_first` memerintahkan `ask_user_question` lalu berhenti, tanpa cek tool tersedia; (b) `visual_aid=="required"` memerintahkan diagram ASCII tanpa cek hint diagram (planner: Mermaid, jangan ulang ASCII).
+* D3-17 (Sedang, M) `chat_file_memory.py:147-166`, `helpers.py:108` `open_file` tanpa batas `conversation_id`; ID file percakapan lain terbaca.
+* D3-18 (Sedang, M) `chat_file_memory.py:79-82,112-123`, `prompt_builder.py:1847-1866,1828-1830` digest (LLM dari isi file tak tepercaya) dan nama file masuk prompt tiap giliran tanpa bingkai data, tanpa `redact_secrets` pada digest, nama file tak disanitasi baris; `account_preferences_text` tak diredaksi.
+* D3-19 (Sedang, M) `chat_file_memory.py:45-48,159-160`, `prompt_builder.py:1861-1863` file non-inline (docx/xlsx, MIME ber-parameter, octet-stream): digest tak pernah dibuat, `open_file` menolak, prompt melarang minta unggah ulang.
+* D3-20 (Rendah-Sedang) `memory_extract.py:28-36,131-140` satu butir >400 char atau 4 butir -> ValidationError ditelan -> semua hilang; pemotongan `[:MAX_PER_TURN]` kode mati.
+* D3-21 (Rendah-Sedang) `memory_extract.py:76-78,96,99-102,114` dedup hanya jalur flush; `_words` `[a-z0-9]+` merusak non-ASCII; query tanpa batas.
+* D3-22 (Rendah, M) `memory_extract.py:96` flush memotong dari ujung -> giliran terbaru hilang; `str(text)` konten multimodal.
+* D3-23 (Sedang, M) `quality_gate.py:742-746,723-736` `_can_demote_to_partial` bergantung pada substring "kesehatan" dari checks planner dan `plan=None` -> dosis tak terdukung hanya ditandai.
+* D3-24 (Sedang, M) `quality_gate.py:365-403,385,609` tanggal masa depan apa pun di jawaban memicu `quote_future_date` (HARD); `date_hint` diakui tak andal tetapi jadi dasar HARD.
+* D3-25 (Rendah-Sedang, L) `quality_gate.py:1040-1047` repair hanya memeriksa `staged_operations`, bukan `action_tools`; `ToolEvidence()` direset sebelum pass kedua.
+* D3-26 (Rendah) `quality_gate.py:115-120` `strip_unsourced_references` merusak `arr[0]` dan URL di blok kode.
+* D3-27 (Rendah-Sedang, M-L) `prompt_builder.py:1375-1385` `None` -> "None"; role tool/system -> user; item riwayat terstruktur tanpa `text` dibuang.
+* D3-28 (Rendah) `prompt_builder.py:2004-2010` `prompt_hash` dua makna (berubah tiap menit vs hash kebijakan statis).
+* D3-29 (Rendah, M) `prompt_modules.py:124-125` modul `artifact.suggestions` hanya bila pesan kosong.
+* D3-30 (Rendah) `prompt_builder.py:443` vs `1241` kontradiksi aturan CODE BLOCKS; `dynamic.replace(...)` no-op diam-diam; planner vs teks non-rich soal "flowchart".
+* D3-31 (Rendah) `memory_extract.py:136-148`, `chat_file_memory.py:61-167` galat hanya nama kelas; digest gagal "belum tersedia" selamanya.
+* D3-32 (Rendah, M) `quality_gate.py:625-645` `_REPAIR_HINTS` tanpa entri `uncertainty`, `citation_present`, `calculation`, `high_risk_condition_missing`, `contradiction`.
+* D3-33 (Rendah) WIB dikunci (`prompt_builder.py:1341,1326`); `File type:` tak lewat `_file_data` (:1441-1444); `max(evidence.web_results, 8)` (`quality_gate.py:289`); `minggu` ganda (:508); `__all__` tanpa `tool_artifact_kinds`.
+
+### D1: supervisor/* dan secret_store (15 berkas dibaca penuh; tidak ada yang dijalankan; ringkasan padat dari laporan)
+Tidak dibaca: `supervisor/egress/egress_proxy.py`, `tool_net`, `executor`, `tool_runtime`, `skill_format`, `injection_scan`, `secret_patterns`, `store/db`, `store/audit`, `skills_store`, `routers/supervisor.py`, `judge_image/`, tes. Temuan bergantung pada berkas itu ditandai.
+
+**Tinggi / Sedang-atas**
+* D1-01 (Tinggi dampak Sedang, kepercayaan Tinggi) `skill_worker.py:225`, `store/skill_requests.py:74,16,37`: status `diproses` tak pernah diambil kembali; crash/`_terminate` saat pemeriksaan -> request macet dan nama tak bisa diajukan lagi.
+* D1-02 (Sedang) `skill_worker.py:97,112,101,237`, `registry.py:389-391`: versi `kandidat` yatim memblokir pengajuan ulang isi identik ("same content is already version N").
+* D1-03 (Sedang) `secret_store.py:205-218,175,185`, `judge_runner.py:110`, `host.py:42-49`: cache `secret_store` per proses basi di proses anak (None ter-cache, token baru tak terlihat; token dihapus tetap dipakai); `ALLOWED_ENV` tanpa `CLAUDE_CODE_OAUTH_TOKEN`.
+* D1-04 (Tinggi bila model tertipu; kepercayaan Sedang, belum diuji) `judge_runner.py:137,144,160-161`, `fixer_runner.py:385`, `skill_worker.py:92,201`: token OAuth ada di env proses `claude`; Read/Grep bisa membaca `/proc/self/environ`; temuan penilai/fixer (`bugs_found`/`reasons`) diteruskan ke agent tanpa `secret_patterns`.
+* D1-05 (Sedang) `tool_tests.py:210-212,149`, `gates.py:44`: uji independen bisa dipalsukan (kandidat mencetak `HASIL:` palsu lalu `os._exit`; exit code tak dicek; kandidat bisa membaca `cases.json`).
+* D1-06 (Sedang) `skill_worker.py:138`, `fixer_runner.py:333-342,488`: `description` agent masuk slot "Tugas" tepercaya fixer; temuan penilai (bisa dipengaruhi kandidat) masuk prompt fixer.
+
+**Sedang**
+* D1-07 `egress.py:467` `TimeoutExpired` tak ditangkap -> request `gagal` permanen (pull image pertama >120 dtk).
+* D1-08 `deps_build.py:358-359,386-387`, `pipeline.py:142` galat jaringan sementara -> dependensi `ditolak` permanen + kuota fixer terpakai; docstring pipeline.py:126 berjanji sebaliknya.
+* D1-09 `pipeline.py:198-208`, `skill_worker.py:197` judge dijalankan ulang tiap retry bila uji independen `unavailable` (kuota 20/hari).
+* D1-10 `registry.py:324`, `gates.py:31,32,35,36`, `secret_store.py:24` regex `$` tanpa `fullmatch` menerima newline akhir (host allowlist, nama tool, nama env); `gates.py:217` `name` non-str lolos.
+* D1-11 `gates.py:332,42` AST gate mudah dilewati (`from os import system`, `import os as o`, `posix/nt/_winapi`, `asyncio.create_subprocess_*`, `builtins`); pembatas nyata hanya kontainer + penilai.
+* D1-12 `fixer_runner.py:398-402`, `tool_tests.py:119` `_count_tests` menghitung regex `def test_` (termasuk di docstring); fixer bisa melemahkan tes.
+* D1-13 `tool_store.py:57-60,42-45,70` `store_version/store_deps` tak atomik; folder parsial -> "already stored" selamanya dan `verify` gagal.
+* D1-14 `registry.py:466`, `tool_store.py:94` rollback `withdraw` bisa mengaktifkan versi yang foldernya sudah di-GC.
+* D1-15 `egress.py:459-463` (kepercayaan Rendah-Sedang) perbandingan mount proxy tak cocok di Docker Desktop Windows -> proxy dibuat ulang tiap panggilan.
+
+**Rendah**
+* D1-16 `egress.py:455-456`, `judge_runner.py:119-121` jaringan `works-judge-internal` tak diverifikasi `--internal`.
+* D1-17 `egress.py:409` `PROXY_IMAGE = "python:3.12-slim"` tag mengambang.
+* D1-18 `deps_build.py:296,327,375-378` normalisasi nama/versi tak sesuai PEP 503/440 -> penolakan keliru.
+* D1-19 `deps_build.py:326,323,331` bom zip METADATA wheel tanpa batas ukuran; tepat 1 dist-info; header berlipat ke `deps.lock`.
+* D1-20 `gates.py:154-161,225` `unsafe_relative` tak menangkap `C:foo`, ADS, nama reserved.
+* D1-21 `gates.py:223,456-460` `entry` di-`format` ke perintah shell berkutip (validasi lemah; tanpa eskalasi).
+* D1-22 `gates.py:46` `SENSITIVE_PATHS` entri Windows `C:\\Users` mati.
+* D1-23 `gates.py:347` salah positif izin berlebih untuk tool berbasis SDK.
+* D1-24 `manifest.py:241,243,265`, `fixer_runner.py:425`, `limits.py:295-296` `diff/validate_fix` crash pada manifest bentuk salah; kuota tak tercatat; pesan menyesatkan.
+* D1-25 `limits.py:227-228` `retry_after` mengembalikan waktu lampau.
+* D1-26 `judge_runner.py:217/247`, `pipeline.py:189`, `skill_worker.py:291`, `limits.py:260/294` lock tak dibagi antar instance/proses; check lalu record (TOCTOU) -> batas 20/hari bisa terlampaui.
+* D1-27 `judge_runner.py:101-103,187-196` vonis `lolos` tetap lulus walau `bugs_found` tak kosong.
+* D1-28 `fixer_runner.py:378` `cp ... 2>/dev/null` menelan galat.
+* D1-29 `skill_worker.py:148-149` `rmtree(candidate)` sebelum `copytree`.
+* D1-30 `registry.py:409,408-412` `MAX_TESTS=50` hampir habis (~49) dan `record_test` baca-ubah-tulis tanpa transaksi.
+* D1-31 `host.py:50,65,5-7` `child_env` daftar-tolak `WORKS_*` (hanya `WORKS_API_TOKEN`); `WORKS_LIVE_TOKEN`, `WORKS_LIVE_HOST_SECRET`, `WORKS_RPC_NONCE`, `WORKS_SECRET_ENV` diteruskan, bertentangan dengan docstring.
+* D1-32 `host.py:158` spawn dibatalkan -> anak yatim.
+* D1-33 `tool_tests.py:151,217-222` `result == expected` abaikan tipe; 1 lulus + 9 skipped tetap lulus.
+* D1-34 `gates.py:352-371,393,9`, `deps_build.py:247` kode mati/drift (`parse_lock`, `STAGE` duplikat).
+* D1-35 `tool_store.py:97-98` `gc_versions` menghitung walau `rmtree(ignore_errors)` gagal.
+* D1-36 `judge_runner.py:283` (kepercayaan Rendah) `copytree(symlinks=False)` mengikuti symlink pasca-gerbang.
+* D1-37 `secret_store.py:118-123` race kunci master antar-proses (sangat jarang).
+* D1-38 `judge_runner.py:117-118` pemeriksaan pengerasan substring (`--memory-swap`, `ALL`).
+* D1-39 `deps_build.py:253` `DENIED_PACKAGES` tak lengkap.
+* Luar lingkup (perlu verifikasi): `store/skill_requests.py:53` `copytree` default mengikuti symlink agent (gerbang symlink `gates.py:94` tak pernah melihatnya).
+
+## 1c. Matriks kemampuan lain (butir 3.2, `audit_backend_probe_capabilities.py`; dua kali jalan identik)
+
+Temuan: untuk baca URL, memori, skill, subagen, jadwal, kirim, browser, kode, dan MCP malas, tool yang ditawarkan bergantung pada **bendera kemampuan**, bukan kata di pesan (nilai per frasa konsisten; `kode` dan `mcp_malas` mati pada instalasi baru karena konfigurasi, bukan frasa). Satu-satunya gerbang berbasis pesan untuk tool adalah tool render (`tool_artifact_kinds`) dan paksaan `define_calculation`. Plan/goal/Auto: `plan_mode` hanya `is_active/filter_tools/blocked` (keadaan, tanpa penyimpulan); router tidak punya pemicu mode. Konsekuensi: kekakuan untuk kemampuan ini ada di teks prompt dan deskripsi tool ("hanya bila ..."), lihat inventaris 3.3.
+
+```
+# Probe kemampuan lain (Fase 21, butir 3.2)
+
+## Bendera kemampuan dan tool render per frasa (instalasi baru)
+
+Bendera dihitung dari `capabilities.gather(pesan)`; tool render dari `prompt_modules.tool_artifact_kinds` (satu-satunya gerbang berbasis pesan untuk tool).
+
+- baca_url: bendera local_tools nilai_per_frasa=[True, True, True] konsisten=True render_tool_dipicu_pesan=[[], [], []]
+- memori: bendera memory_tools nilai_per_frasa=[True, True, True] konsisten=True render_tool_dipicu_pesan=[[], [], []]
+- skill: bendera skill_tools nilai_per_frasa=[True, True] konsisten=True render_tool_dipicu_pesan=[[], []]
+- subagen: bendera delegate_tool nilai_per_frasa=[True, True] konsisten=True render_tool_dipicu_pesan=[[], []]
+- jadwal: bendera schedule nilai_per_frasa=[True, True, True] konsisten=True render_tool_dipicu_pesan=[[], [], []]
+- kirim: bendera send nilai_per_frasa=[True, True] konsisten=True render_tool_dipicu_pesan=[[], []]
+- browser: bendera browser_manage nilai_per_frasa=[True, True] konsisten=True render_tool_dipicu_pesan=[[], []]
+- kode: bendera execute_code nilai_per_frasa=[False, False] konsisten=True render_tool_dipicu_pesan=[[], []]
+- mcp_malas: bendera mcp_tool nilai_per_frasa=[False, False] konsisten=True render_tool_dipicu_pesan=[[], []]
+
+## Plan/goal/Auto: adakah penyimpulan dari pesan?
+
+- API publik plan_mode: ['Any', 'Iterable', 'Optional', 'blocked', 'filter_tools', 'is_active']
+- 'rencanakan dulu tanpa mengubah apa pun': task_kind=TEXT intent=GENERAL_KNOWLEDGE (router tidak memiliki pemicu mode)
+- "let's plan before you touch any file": task_kind=TEXT intent=GENERAL_KNOWLEDGE (router tidak memiliki pemicu mode)
+- 'kerjakan otomatis tanpa tanya': task_kind=TEXT intent=GENERAL_KNOWLEDGE (router tidak memiliki pemicu mode)
+- 'selesaikan sampai tujuan tercapai': task_kind=TEXT intent=GENERAL_KNOWLEDGE (router tidak memiliki pemicu mode)
+```
+
+## 3.3 Inventaris frasa pembatas "hanya bila / only when / explicitly" (butir 3.3; status MUNGKIN: keluaran subagen Explore, nomor baris bertanda ~ perkiraan)
+
+### 3.3.1 prompt_builder.py, prompt_modules.py, capabilities.py (subagen; ±60 entri unik, tidak dikelompokkan)
+Catatan lapis: ada teks legacy (`BASE_SYSTEM_PROMPT`, `DYNAMIC_SYSTEM_INSTRUCTION`) dan `_rich_static_policy()` (`prompt_builder.py:1115-1243`) yang menimpa sebagian entri pada mode rich (`depth_policy_enabled()`). Entri **[DITIMPA rich]** tetap hidup pada jalur rollback (`depth_policy` mati). Tidak dibaca: sebagian `prompt_builder.py` (1-95, 170-240, 410-494, 530-556, 612-640, 1260-1470, 1480-1535, 1700-1715, 1770-1850, 1870-2012 hanya dipindai grep), `prompt_modules.py:60-95`, semua `tools_*.py` (lihat 3.3.2).
+
+| file:line | kemampuan yang dibatasi | nilai | catatan |
+|---|---|---|---|
+| prompt_builder.py:102,123,385 | data aplikasi/file/Works "hanya bila relevan" | WAJAR | privasi, pemicu relevansi |
+| prompt_builder.py:105 | "Never invent reminders, tasks, ..." | WAJAR | anti-halusinasi |
+| prompt_builder.py:128 | file jadi sumber utama bila diminta analisis | WAJAR | pemicu positif |
+| prompt_builder.py:142 | bahasa jawaban "unless user explicitly requests another" | WAJAR | |
+| prompt_builder.py:163,401-402 | arsitektur internal AI hanya bila ditanya | WAJAR | |
+| prompt_builder.py:255 | latihan/kuis "HANYA kalau relevan" | TERLALU KAKU (ringan) | kuis tidak berisiko |
+| prompt_builder.py:266 | "Jangan menawarkan hal yang sudah tersedia sebagai tombol UI (versi sederhana, contoh, diagram, terjemahan)" | TERLALU KAKU | model jarang menyebut kemampuan yang ada |
+| prompt_builder.py:33 (blok 33) | penutup/saran lanjutan dilarang untuk jawaban dengan artifact | TERLALU KAKU (ringan) | |
+| prompt_builder.py:281 | struktur granular "HANYA kalau dua hal sejenis" | TERLALU KAKU (ringan) | |
+| prompt_builder.py:~286 | file tanpa instruksi: "JANGAN langsung meringkas penuh", wajib SUGGESTIONS | WAJAR | |
+| prompt_builder.py:298,313,335,342,346,354-356,362,366-376 | kedalaman, singkat, kesimpulan, simulasi, klarifikasi maks 1, web_search otomatis, refuse, calculate wajib | WAJAR | sebagian justru melonggarkan |
+| prompt_builder.py:390-392 | artifact document hanya untuk permintaan berkas/portabilitas/edit berulang; "panjang teks saja bukan pemicu" | TERLALU KAKU (sedang) | |
+| prompt_builder.py:393 | tabel/diagram/chart/callout "only when form communicates better" | TERLALU KAKU (ringan) | [DITIMPA rich] 1155 |
+| prompt_builder.py:411,416,425,438-439,496,503,513 | label fence, klaim eksekusi, kunci palsu, highlight, ASCII | WAJAR | format/kejujuran |
+| prompt_builder.py:566-571 | Mermaid "only when user explicitly asks for diagram/mermaid"; "flowchart/alur" bukan pemicu | **TERLALU KAKU** | [DITIMPA rich] 1165 |
+| prompt_builder.py:574-575,597,599 | grafik teks nilai-waktu ke tabel; gelombang; Venn | WAJAR | domain/format |
+| prompt_builder.py:601-603 | grafik teks "only when explicitly ASCII/text/terminal chart" | TERLALU KAKU (ringan) | |
+| prompt_builder.py:648-649 | blok `<artifact>` "HANYA kalau konten benar-benar cocok" | TERLALU KAKU (sedang) | [DITIMPA rich] 1178 |
+| prompt_builder.py:656,659,~700,702-704,760,~745,~790,~812,846,~880,893,909,924,~935,1061-1071,1107-1108 | jumlah artifact, carousel, tabel interaktif, panel, skrip CDN, ACTION via tool saja, SUGGESTIONS khusus, URL jangan mengarang, options-card, skema chart/tool, callout | WAJAR | batas bentuk/keamanan/skema |
+| prompt_builder.py:719-731 | DIAGRAM "HANYA bila ada pemicu eksplisit (a)(b)(c)"; "'flowchart'/'alur' saja BUKAN pemicu" | **TERLALU KAKU** | paling eksplisit; [DITIMPA rich] 1194 |
+| prompt_builder.py:736 | document: "Panjang teks SAJA tidak pernah pemicu" | TERLALU KAKU (ringan) | |
+| prompt_builder.py:808 | FEATURED-CARD "HANYA kalau minta SATU rekomendasi definitif" | TERLALU KAKU | [DITIMPA rich] 1201 |
+| prompt_builder.py:863 | CHART "HANYA kalau minta VISUALISASI berdiri sendiri" | TERLALU KAKU | [DITIMPA rich] 1202 |
+| prompt_builder.py:~900 | QUIZ pemicu hanya permintaan | TERLALU KAKU | [DITIMPA rich] 1206 |
+| prompt_builder.py:1027-1033 | ask_user_question "WAJIB PAKAI TOOL bila pengguna minta ditanya dulu ..." | TERLALU KAKU | [DITIMPA rich] 1223 (clarify_policy) |
+| prompt_builder.py:1085-1090 | ask_user_question tidak diulang kecuali ambiguitas baru, maks 2 | WAJAR | rich: maks 1 putaran (1237) |
+| prompt_builder.py:1137-1139,1182,1188,1223-1227,1730,1738-1740 | teks rich: brevity, artifact, suggestions, ask_first, tanpa artifact untuk satu kalimat | WAJAR | |
+| prompt_builder.py:1549-1550 | "Do not introduce personal application data ... unless user explicitly asks" | **TERLALU KAKU (sedang)** | bertentangan dengan :102 (relevansi) |
+| prompt_builder.py:1578,1585-1588,1651-1654,1674-1679,1862 | web_search tanpa diminta, sitasi, penanda gambar, open_file | WAJAR | |
+| prompt_builder.py:1623-1641 | `include_images=true` "ONLY when user asks to see ..." + daftar "Do NOT" | TERLALU KAKU (ringan) | |
+| prompt_modules.py:5,32-48 | modul artifact hanya bila `artifact_hint` atau regex kata kunci; tipe tanpa pemicu dibuang dari prompt | TERLALU KAKU (struktural) | model tidak tahu tipe itu ada |
+| prompt_modules.py:51,52 | `_EXPLICIT_VISUAL_RE`, `_CODE_SIGNAL_RE` | TERLALU KAKU (ringan) | atau visual_aid/code_example |
+| prompt_modules.py:100-103 | tool render hanya untuk tipe terpicu plan/permintaan | TERLALU KAKU (sedang) | gerbang tool render |
+| prompt_modules.py:121-127,~150-175 | suggestions, ask_first | WAJAR | |
+| capabilities.py:49,50,52,105,116-117,123,137-139 | coding_agent/execute_code/plugins digerbangi sakelar; incognito tanpa kemampuan | WAJAR | |
+| capabilities.py:46 | `todo/schedule/send` selalu aktif | (tidak dibatasi) | perlindungan send di `tools_send.py` |
+
+Kesimpulan subagen: (1) pola paling kaku = "HANYA bila ada pemicu eksplisit" untuk artifact non-destruktif (DIAGRAM, FEATURED-CARD, CHART, QUIZ); rich sudah melonggarkan, legacy tetap hidup pada rollback. (2) Regex `prompt_modules.py:32-48` adalah pembatas tersembunyi: usulkan satu baris katalog ringkas tipe artifact sebagai modul inti. (3) `:1549-1550` perlu diganti ke "bila relevan". (4) Aturan tawaran/penutup (`:266`, `:33`) membuat model jarang menyebut kemampuan yang ada. (5) Pertahankan versi rich ask_user_question; hapus teks legacy bila rollback tak diperlukan. (6) Pertahankan pembatas anti-karangan (URL/kunci/sitasi), ACTION via tool, data Works, execute_code/coding_agent/plugins. (7) Ubah "HANYA bila ... minta" menjadi "bila bentuk isi cocok, atau diminta"; jangan melarang "flowchart/alur" sebagai pemicu diagram. (8) Tak ada frasa "kecuali/unless/tanpa diminta" yang melarang tool destruktif di tiga berkas ini.
+
+### 3.3.2 response_planner.py (teks instruksi untuk model) dan deskripsi tool (subagen; ±55 entri, duplikat dikelompokkan)
+Temuan struktural: **tidak ada deskripsi tool yang berbunyi "hanya bila pengguna menyebut nama/kata kunci X"**. Pembatas tool berupa "SELALU butuh persetujuan" (kartu), "hanya untuk melihat", atau batas sempit. Kekakuan terbesar ada pada **kebijakan klarifikasi** (`ask_user_question` + `clarify_policy` planner) dan penutup jawaban. Tidak dibaca penuh: `response_planner.py` 400-960 (hanya grep), 1250-1490, 1570-1780, 2360-2476; regex `_RICH_DIRECT_RE`, `_RICH_CREATE_RE`, `_RICH_CODE_ONLY_RE` tidak dibuka; `tools_local.py:285-1330` hanya grep; deskripsi browser dinamis ada di `browser_control.py` (di luar daftar); `tools_schedule/reminders/send/execute_code/coding_agent/vault` hanya deskripsi; `calc_tool`, `artifact_tools`, `tool_registry`, `skills_store`, `subagents`, `mcp_manager` hanya deskripsi/grep.
+
+| file:line | kemampuan | nilai | catatan |
+|---|---|---|---|
+| response_planner.py:1873 | `clarify == "never"`: "Do not call ask_user_question or block on a clarification" | **TERLALU KAKU** | `_rich_clarify_policy` "never" bila ask_round>0, jawaban brief/casual, `_RICH_DIRECT_RE`, `_RICH_CREATE_RE`/`_RICH_CODE_ONLY_RE`; model dilarang bertanya walau ambigu |
+| response_planner.py:1875 | `answer_then_offer`: "Answer fully now; do not call ask_user_question" | **TERLALU KAKU** | default bila `_rich_missing_parameters` kosong; daftar parameter wajib = regex sempit (CV, itinerary, program latihan, kode proyek, esai/makalah/surat) |
+| response_planner.py:1798-1806 | `ask_first` hanya bila `_rich_missing_parameters` ada | **TERLALU KAKU** | kapan boleh bertanya ditentukan kata kunci topik |
+| response_planner.py:1988-1993 | "Stop after the answer. Do not end with an offer or a question ... Ask a question only when you cannot answer without the user's input" | TERLALU KAKU (sebagian) | menekan klarifikasi sah; cabang non-v2 lebih ringan |
+| response_planner.py:1832-1833,1869,1870-1871,1877,283-288,1805-1806/1875,1081-1084/1102-1103,1175-1178,1865,2104/2140,2098,2357,1840-1841 | tanya ulang soal sumber, satu ronde, ketersediaan tool, "tunggu", data hilang, chip tawaran, brief tanpa diagram, visual hanya bila lebih jelas, maks 2 tipe artifact, web_search (otomatis untuk `current_required`), URL/DOI tidak dikarang, dokumen tidak dipicu panjang, tidak mengisi/ mengulang | WAJAR | |
+| response_planner.py:218-244,372,972-974,2247,2257,2312,2238-2243,2285-2286 | ~12 entri "never/do not": chain-of-thought, mengarang, kredensial, angka `calculate`; larangan eksplisit medis/fisik | WAJAR | keselamatan/kebenaran |
+| tools_ask_user_question.py:9-14 | "ambiguitas NYATA ... BUKAN sesuatu yang bisa diselesaikan dari permintaan, konteks, atau asumsi wajar" | **TERLALU KAKU** | ambang tinggi + "asumsi wajar" mendorong menebak; bersama planner membuat klarifikasi sangat jarang |
+| tools_ask_user_question.py:82-87 | `input_type` "Isi HANYA kalau ... TIDAK bisa direduksi jadi beberapa opsi" | TERLALU KAKU (ringan) | memaksa pilihan ganda |
+| tools_ask_user_question.py:12-13,46-48 | tool dipanggil sendirian; rank tanpa "Lainnya" | WAJAR | teknis |
+| tools_capabilities.py:22-26 | "Pakai ini saat pengguna bertanya apa yang bisa kamu kerjakan ... Hanya untuk melihat" | TERLALU KAKU (ringan) | model berguna memeriksa sendiri saat buntu/butuh tahu tool-skill |
+| tools_todo.py:31 | "Jangan dipakai untuk pertanyaan sederhana" (ambang 3 langkah) | WAJAR (heuristik ringan) | |
+| artifact_tools.py:37,40 | diagram Mermaid untuk struktur besar/bercabang; carousel minimal 3 langkah | WAJAR (diagram sedikit sempit) | |
+| tools_local.py:235-236 | `text_to_speech` "hanya bila pengguna meminta teks DIBACAKAN atau dibuatkan audio" | WAJAR | berbiaya; pemicu cukup luas |
+| tools_web_search.py:29,31-33,56-62,114 | web_search pemicu luas; bukan untuk agenda Works; `include_images` hanya bila diminta/entitas visual; jangan menyimpulkan tidak ada dari hasil kosong | WAJAR (include_images agak sempit) | |
+| tools_local.py:118,131-133,149-151,177,186,264-268,222-225,81-106,207-210,678,859,285 | write/edit/apply_patch/run_shell butuh kartu; secrets; move_files rencana satu kali; web_extract tanpa data pribadi; "data tidak tepercaya"; "Jangan coba lagi tanpa diminta" setelah penolakan; tool lokal bila ada folder | WAJAR | kartu = mekanisme izin yang sah |
+| tools_memory.py:46,79-81,62,25-27 | memory_save (tanpa rahasia/instruksi dari web, maks 5), about_me_update hanya fakta yang dinyatakan pengguna (maks 3), session_search, memory_search "panggil di awal bila relevan" | WAJAR | memory_search mendorong pemakaian; `memory_save` pasif (tak ada pemicu menyimpan) |
+| tools_skills.py:56-58,93-97,107,119-122,182-187,137-140; skills_store.py:599-600 | propose/create/delete/run_skill_script/find_skill, use_skill berdasar kecocokan tugas | WAJAR | persetujuan/sandbox |
+| tools_schedule.py:33-35 | pause/resume/run_now/delete menunggu persetujuan; tool ini tidak membuat atau mengubah jadwal | WAJAR | catatan cakupan: model tak bisa membuat jadwal lewat tool ini |
+| tools_reminders.py:22-26,56-58,77-80,109-111 | pengingat, delete hanya pada permintaan jelas | WAJAR | |
+| tools_send.py:41-44 | maks 5/tugas, file_path bila pengguna minta berkas yang ada | WAJAR | efek luar |
+| tools_execute_code.py:83-87; tools_coding_agent.py:44-51; tools_browser.py:28-31; tools_vault.py:25,31-33; tools_plan.py:40-42,168; tools_subagent_profiles.py:23-27; tools_plugins.py:14; tools_calculator.py:33-35,167; calc_tool.py:116-118,436-484; subagents.py:42,196,219-224,282; mcp_manager.py:295,562-573; skills_store.py:10,218; artifact_tools.py:159; tool_registry.py:77 | sandbox/kartu, Plan, usulan profil (maks 3), calculate wajib, loop guard, delegate, MCP malas (tool_search -> tool_describe -> dispatch_action tidak menunggu kata kunci), format | WAJAR | |
+
+Kesimpulan subagen: (1) pola paling kaku = penekanan pertanyaan klarifikasi (deskripsi `ask_user_question` + `clarify_policy` never/answer_then_offer); default "jawab dulu", tanya hanya untuk regex topik sempit. (2) Longgarkan deskripsi: "Tanyakan bila ada beberapa tafsir yang hasilnya berbeda nyata atau data wajib hilang dan menebak berisiko"; ganti "BUKAN ... asumsi wajar" dengan "boleh berasumsi hanya bila biaya salah rendah". (3) Planner: ubah larangan keras `never`/`answer_then_offer` menjadi "utamakan jawaban penuh; boleh bertanya bila ambiguitas material"; larangan total hanya untuk `ask_round>0` atau setelah skip/cancel. (4) Bedakan tawaran basa-basi (dilarang) dari pertanyaan klarifikasi (boleh) pada penutup v2. (5) `capabilities`: izinkan pemakaian mandiri saat buntu. (6) Heuristik ukuran `todo_write`, `render_diagram` boleh dibiarkan. (7) Tool berisiko (kartu) jangan dilonggarkan. (8) Mekanisme MCP malas tidak perlu diubah.
+
+### 3.3.3 Gabungan: nilai akhir inventaris
+Dari ±115 entri unik: **TERLALU KAKU** ±22 (artifact non-destruktif: DIAGRAM/FEATURED-CARD/CHART/QUIZ/document pada teks legacy, regex modul artifact, gerbang tool render, `prompt_builder.py:1549-1550` data pribadi, tawaran/penutup, dan terutama kebijakan klarifikasi `ask_user_question`/`clarify_policy`), **WAJAR** sisanya (aksi destruktif/berefek luar/privasi/anti-halusinasi/format). Dua sumber saling menguatkan pada klarifikasi: `tools_ask_user_question.py:9-14` dan `response_planner.py:1873-1875`.
+
+### E (lapisan bolong): kompresi, berkas/ekspor, keamanan (18 berkas dibaca penuh; ringkasan padat dari laporan subagen, status MUNGKIN sampai diverifikasi; hasil verifikasi Tinggi di audit-backend-verifikasi.md)
+Tidak dibaca penuh: `schemas.py`, `main.py`, `store/db.py`, `secret_store.py`, `gemini_client.py`, `stream_response.py`, `shell_output.py`; tidak dibuka: `calculation_verifier`, `source_reconciliation`, `quality_gate`, `conversation_summary`, `rollout`, `tools_local`, `store/maintenance`. Dicek dan bukan cacat: `blob_path` mencegah traversal untuk `storage_path`; `conversation_id` jalur gambar dari DB; `upload_ai_generated_audio` dipakai (`tools_local.py:1295`).
+
+* E-01 (Tinggi diajukan; dijalankan penemu) `file_extraction.py:98-101` `normalize_status`: `alias in text` untuk alias CONFIRMED >3 huruf -> "tidak jelas", "unconfirmed", "tidak valid", "sulit terbaca", "belum terkonfirmasi", "kurang pasti" menjadi `confirmed`; gerbang `uncertain_used` (:268) dan `source_missing` tidak aktif.
+* E-02 (Sedang) `file_extraction.py:211` `_equation_operands` memakai `parts[:-1]`: "Total = 100 + 200" menghasilkan `[]`; dipakai juga `quality_gate.py:468`.
+* E-03 (Rendah-Sedang) `file_extraction.py:116` `_column` substring ("Analisis" cocok "isi").
+* E-04 (Rendah-Sedang) `file_extraction.py:121-128` `_number_of`: `(1.000)` menjadi +1000; minus Unicode dan CR/DR tak ditangani.
+* E-05 (Rendah) `file_extraction.py:46,276,290` regex konteks tanpa batas kata; perbandingan angka kecil false positive.
+* E-06 (Tinggi diajukan; dijalankan penemu) `secret_redaction.py:37-39` `_FIELD_VALUE_RE` butuh `nama\s*[:=]` langsung: `{"password": "Sup3rSecret!x", "api_key": "abcd1234efgh5678"}` keluar utuh; `Authorization: Basic ...` utuh (nilai "Basic" <8 karakter).
+* E-07 (Sedang) `secret_redaction.py:26-32` vs `secret_patterns.py:22`: `gsk_` (Groq) dan `github_pat_` tak disamarkan.
+* E-08 (Sedang-Rendah) `secret_redaction.py:22-24` kunci privat terpotong (tanpa END) bocor; `[\s\S]*?` kuadratik (4000 BEGIN = 1,55 dtk).
+* E-09 (Sedang) `secret_patterns.py:25` gerbang impor melewatkan rahasia berbentuk JSON `"password": "..."`.
+* E-10 (Sedang) `secret_patterns.py:16,75-87`: `denied_ref_reason('env:FILE_URI_SIGNING_SECRET')` -> None; `resolve_env` (`secret_store.py:230-236`) menyuntikkan `os.getenv` apa pun ke server pihak ketiga.
+* E-11 (Sedang) `file_uri_tokens.py:64-88` HMAC hanya atas URI (tanpa pengguna/percakapan/kedaluwarsa); mode `compat` bawaan menerima URI polos; `_enforced()` diabaikan bila secret kosong (:81).
+* E-12 (Sedang, kepercayaan sedang) `routers/files.py:23-29` hanya segmen pertama diperiksa: `ai-generated/../shell-output/<id>.txt` mungkin lolos (klien `--path-as-is`); `get_file` tak memeriksa `status/expires_at`.
+* E-13 (Sedang) `chat_files.py:9-12,83-84,119`, `routers/files.py:39,46-47`, `main.py:278`, `storage_utils.py:75`: kuota 50 MB tak pernah dibebaskan, `expires_at` tak dipakai, 410 tak pernah terjadi, gambar incognito dibersihkan hanya saat start.
+* E-14 (Rendah-Sedang) `chat_files.py:108-112` file dibaca penuh sebelum cek ukuran.
+* E-15 (Rendah) `chat_files.py:76-80,123-145`, `storage_utils.py:57-58,71-72` blob parsial yatim; TOCTOU kuota.
+* E-16 (Rendah) `chat_files.py:103-104`, `routers/files.py:58` `name`/`mime_type` klien tanpa validasi (dibatasi CSP sandbox + nosniff).
+* E-17 (Sedang-Rendah) `schemas.py:360-361`, `routers/tts.py:24-30` `/api/tts` tanpa batas panjang teks; audio kosong -> 200.
+* E-18 (Sedang-Rendah) `routers/exports.py:54`, `document_export.py:89-99` DOCX tanpa isolasi/timeout/semaphore.
+* E-19 (Rendah-Sedang) `table_export.py:19-29`, `schemas.py:372-373` `IllegalCharacterError` -> 502; sel >32.767 karakter; nama sheet berkutip.
+* E-20 (Rendah) `document_export.py:46-52` `_starts_with_heading` hanya `# `.
+* E-21 (Rendah saat ini) `tool_compress.py:31,77-97,136` baris berawalan `\d+%` dibuang sebagai progres (199 baris data -> 1); mode `on` belum bisa dipilih.
+* E-22 (Rendah) `tool_compression.py:64-67` mode `off` tetap `db.row` per panggilan tool; `shadow` menambah `deepcopy`+`json.dumps` sinkron.
+* E-23 (Rendah) `compaction.py:45-75` bobot string/list dihitung tetapi hanya `dict` dipangkas.
+* E-24 (Rendah) `file_extraction.py:379-382` `except Exception: break` tanpa log; tunggu serial N×90 dtk.
+* E-25 (Rendah) `pdf_isolation.py:27-30,102` bergantung `sys.executable`/env sempit.
+* E-26 (Rendah) `injection_scan.py:23-24` tanpa NFKC/zero-width; pola per baris ("ignore previous\ninstructions" lolos).
+
+| berkas | baris | dibaca | temuan |
+|---|---|---|---|
+| context_manager.py | 84 | penuh | 0 |
+| compaction.py | 136 | penuh | 1 |
+| tool_compress.py | 215 | penuh | 1 |
+| tool_compression.py | 130 | penuh | 1 |
+| file_extraction.py | 393 | penuh | 6 |
+| chat_files.py | 168 | penuh | 4 |
+| document_export.py / table_export.py / storage_utils.py | 99/33/92 | penuh | 1/1/1 |
+| routers/files.py / exports.py / tts.py | 58/93/36 | penuh | 2/1/1 |
+| pdf_isolation.py / pdf_worker.py | 129/31 | penuh | 1/0 |
+| file_uri_tokens.py | 88 | penuh | 1 |
+| secret_redaction.py / secret_patterns.py / injection_scan.py | 124/97/24 | penuh | 3/2/1 |
+
+### G (lapisan bolong): store, routers HTTP, main (25 berkas dibaca penuh; nomor baris dicocokkan penemu dengan grep; ringkasan padat dari laporan; status MUNGKIN kecuali G-01)
+Tidak dibaca penuh: `store/schema.sql` (1-140), `store/migrations/*.sql` (grep), sebagian `account_memory`, `pending_tool_calls`, `resume_response`, `stream_response`, `chat_files`, `storage_utils`; tidak dibaca: `rollback.py`, `run_manager.py`, `routers/supervisor.py`, `routers/admin.py`, `schemas.py` (selain `ActionResponseRequest`), `action_decisions.py`, `tools_reminders.apply_operation`, `agent_memory.py`, `store/search.py`, `store/tasks.py`.
+
+* G-01 (Tinggi diajukan -> TERKONFIRMASI jalur, Sedang bersyarat) `routers/backups.py:43-47` backup manual hanya `.zip`; `store/recovery.py:59` hanya mencari `works-*.db`; `store/retention.py:29,128-130` satu antrean `backups_keep` (default 10) menurut mtime. Bila 10 backup terbaru berupa ZIP, semua `.db` (pra-migrasi, before-restore) dipangkas; saat `works.db` rusak pemulihan melapor "tidak ada backup sehat" padahal ZIP sehat ada.
+* G-02 (Sedang) `store/rpc.py:151,232,149`, `pending_tool_calls.py:196-200`, `resume_response.py:282-285`: lease checkpoint ask_user 300 dtk tanpa heartbeat; lanjutan >5 menit -> `finalize` `stale` -> "answer could not be saved"; kirim ulang menjalankan tool dua kali (terkait AB-02-01).
+* G-03 (Sedang) `store/maintenance.py:31-32,43-46`, `store/db.py:181-184`: `_strip_secrets` menelan semua `OperationalError`; salinan dengan tabel `secrets` bisa lolos ke ZIP/backup; kegagalan `VACUUM` meninggalkan berkas berisi rahasia (terkait D2-19).
+* G-04 (Sedang) `store/maintenance.py:147,152,153`, `routers/backups.py:102,104`: `restore_database` menimpa DB lalu `migrate` lalu pulihkan rahasia dari memori; `migrate` gagal -> rahasia lenyap; hanya `RestoreError` yang ditangkap, lainnya 500 tanpa audit.
+* G-05 (Sedang) `store/bundle.py:76,84,86-87,93-96`: `restore_bundle` menimpa DB dan mengosongkan `files/` sebelum ekstraksi pasti selesai; tanpa batas ukuran/ruang/zip-bomb.
+* G-06 (Sedang) `store/db.py:230-240`: `COMMIT` di klausa `else` tanpa penjaga; kegagalan COMMIT meninggalkan transaksi terbuka, semua `BEGIN IMMEDIATE` berikutnya gagal sampai restart.
+* G-07 (Sedang) `routers/chat_actions.py:161-167`: pesan ringkasan tanpa `parent_id`/tanpa memajukan daun -> akar yatim di mode pohon; `sibling_count` palsu.
+* G-08 (Sedang) `store/chat_data.py:118-121`, `routers/conversations.py:215-218,90-94`: `delete_messages_from` menghapus lintas cabang menurut waktu, mengosongkan daun aktif, tanpa cek run `generating`; `delete_all` tak menghentikan run.
+* G-09 (Sedang-Rendah) `upload_limits.py:124` vs `chat_pipeline/files.py:121-131`: upload tanpa nama file melewati validasi batas tetapi tetap diproses.
+* G-10 (Sedang-Rendah) `store/retention.py:102` `rmtree(Path(row["folder"]).parent)` tanpa verifikasi wadah.
+* G-11 (Rendah-Sedang) `store/maintenance.py:123`, `store/recovery.py:45` URI `file:...?mode=ro` tanpa escape (`#`, `?`, `%`; nama pengguna Windows "Ali#1").
+* G-12 (Sedang-Rendah) `main.py:337-371,278-291` shutdown/startup tanpa isolasi per langkah -> proses anak yatim / start gagal.
+* G-13 (Rendah-Sedang) `store/db.py:173` vs `store/retention.py:125`, `store/recovery.py:30`, `routers/backups.py:24`: folder backup berbeda bila `WORKS_DB_PATH` di luar `data_dir`.
+* G-14 (Rendah-Sedang) `routers/recovery.py:25-31`, `store/recovery.py:109-132` dua `restore_latest` bersamaan menghilangkan rahasia salvage; rename setengah jalan.
+* G-15 (Rendah) `store/app_settings.py:14-22,44,50-58` `outside_access_enabled` gagal-terbuka bila baris rusak; tipe tak divalidasi.
+* G-16 (Rendah-Sedang) `store/checkpoints.py:65,117-123,132-151,166,171-178` race blob dedup vs sweep/prune.
+* G-17 (Rendah) `routers/backups.py:48,104`, `approvals.py:56,66,109-110`, `retention.py:39-43` `audit.record` setelah aksi tak dijaga -> sukses nyata terlapor 500.
+* G-18 (Rendah-Sedang) `routers/chat_actions.py:66-69,77-130,112-117,161` aksi tak atomik; KeyError tanpa `id`; `null` eksplisit menimpa judul.
+* G-19 (Rendah) `store/chat_data.py:140-148`, `routers/conversations.py:247-254` checkpoint `running` kedaluwarsa tak bisa dibuang.
+* G-20 (Rendah) `store/audit.py:28` JSON dipotong di tengah; `json.dumps` bisa melempar.
+* G-21 (Rendah) `store/db.py:279-289` parameter `or_replace` mati (berbahaya dengan FK CASCADE).
+* G-22 (Rendah) `store/db.py:133,157-163,99-114` `VEC_LOADED` memakai `id(conn)`; `decode_row` mendekode teks "123"/"true" menjadi int/bool.
+* G-23 (Rendah) `local_access.py:49` scope non-http lolos; `request_context.py:22,70` `^...$`+`match` (laten).
+* G-24 (Rendah) drift: `upload_limits.py:30` (30 vs 60), `main.py:526-541` impor ganda, `routers/backups.py:59` audit "denied" untuk penghapusan, startup sinkron menunda `/health`, `main.py:318-322` hasil `run_coroutine_threadsafe` dibuang.
+* G-25 (Rendah) `account_memory.py:353-370` `set` menghitung versi di luar transaksi; `store/retention.py:58-63` baca-ubah-tulis tanpa transaksi.
+
+| berkas | baris | dibaca | temuan |
+|---|---|---|---|
+| store/db.py | 289 | penuh | G-06, G-21, G-22 |
+| store/rpc.py | 265 | penuh | G-02 |
+| store/retention.py | 179 | penuh | G-01, G-10, G-13, G-25 |
+| store/maintenance.py | 157 | penuh | G-03, G-04, G-11 |
+| store/recovery.py | 135 | penuh | G-01, G-11, G-14 |
+| store/bundle.py / chat_data.py / app_settings.py / audit.py / checkpoints.py | 98/190/65/71/179 | penuh | G-05 / G-08,19 / G-15 / G-20 / G-16 |
+| routers/conversations, chat_actions, chat_resume, approvals, secrets, backups, retention, recovery, checkpoints, search_memory | 296/169/62/111/104/118/43/33/37/74 | penuh | G-08 / G-07,18 / 0 / G-17 / 0 / G-01,04,13,17,24 / G-17 / G-14 / 0 / 0 |
+| memory_routes, local_access, upload_limits, request_context, main | 108/84/296/116/541 | penuh | G-25 / G-23 / G-09,24 / G-23 / G-12,24 |
+
+Verifikasi saya atas G-01: `create_backup` hanya menulis `.zip` (`routers/backups.py:43-47`), `healthy_backups` hanya `glob("works-*.db")` (`store/recovery.py:59`), `prune_backups` menghitung `.db` dan `.zip` dalam satu antrean `backups_keep` (default 10, `retention.py:26-31,123-135`), pra-migrasi `.db` dibuat di `store/db.py:176`. TERKONFIRMASI jalur kode; terjadi bila >=10 backup terbaru adalah ZIP lalu `works.db` rusak. Keparahan akhir: Sedang (Tinggi bila pemilik rutin membuat ZIP manual dan DB rusak; ada preseden DB rusak pada proyek ini).
+
+## 5. Usulan "mode belajar agresif" (butir 3.1; usulan desain, bukan perubahan kode)
+
+Dasar bukti: probe `audit_backend_probe_learning.py` (§1b) dan verifikasi penelusuran awal (`audit-backend-verifikasi.md`). Sakelar tunggal pemilik: `learning_mode` = `off` / `standar` (perilaku sekarang) / `agresif`. Setiap butir di bawah hanya aktif pada `agresif` dan tunduk pada invarian I1-I11 (di bawah tabel).
+
+| # | Perubahan | Berkas | Efek yang diharapkan | Risiko | Invarian terkait |
+|---|---|---|---|---|---|
+| A0 | **Prasyarat:** tandai provenance pesan (`origin`: `owner` / `channel_untrusted` / `tool`), kanal tak tepercaya dikeluarkan dari semua jalur belajar dan preferensi | `channels.py`, `stream_response.py`, `learning.py`, `learning_habits.py`, `account_memory.py`, `tools_memory.py` | menutup AB-07-01 | perubahan skema pesan (migrasi baru) | I1 |
+| A1 | Review ringan juga untuk giliran tanpa tool, dipicu sinyal preferensi/identitas/proyek ("aku kerja sebagai", "panggil aku", "lebih suka") atau tiap N giliran | `learning.py` (`detect_trigger`, `review_after_turn`) | obrolan biasa mulai dipelajari (probe: 0 panggilan sekarang) | biaya model, memori berderau | I2 I3 I4 I8 I9 |
+| A2 | Review/ekstraksi/ringkasan juga di jalur resume (setelah kartu/ask_user): satu fungsi `after_turn()` dipakai stream dan resume | `resume_response.py:321-350`, `stream_response.py:799-816` | menutup AB-07-03 | duplikasi bila dua jalur memanggil | I2 I3 |
+| A3 | Ekstraksi per giliran (C) dinyalakan tetapi sebagai tugas latar (tidak di-await), toleran terhadap butir tak valid (butir valid disimpan, sisanya dibuang), digabung dengan A1 menjadi satu panggilan model per giliran | `memory_extract.py`, `stream_response.py:811-813` | tidak memperlambat penutupan stream; AB-07-09 | dua jalur menulis memori yang sama | I4 I5 I9 |
+| A4 | Habit review memproses antrean batch demi batch; `last_at` maju hanya setelah batch berhasil dan dinilai | `learning_habits.py:67,113-118` | pesan >40 tidak hilang; `parsed=None` tidak membuang pesan | siklus panjang saat antrean besar | I8 |
+| A5 | Dedup semantik: kemiripan embedding/Jaccard terhadap memori aktif; bila mirip, naikkan `importance`/`use_count` atau usulkan penggabungan lewat kurator (persetujuan), bukan menumpuk | `learning.py:262`, `agent_memory.py:114-117`, `memory_curator.py` | menghentikan penumpukan parafrase (probe) | penggabungan keliru | I7 |
+| A6 | Recall memakai pesan sekarang + ringkasan/2 giliran terakhir + `importance`; stale diberi bobot lebih rendah; embedding lintas bahasa | `agent_memory.py:272-349`, `capabilities.py:135` | "lanjutkan yang tadi" dan pesan Inggris terhadap memori Indonesia menemukan memori (probe: 0) | injeksi isi memori lebih sering; anggaran prompt | I5, bingkai data tak tepercaya |
+| A7 | Panduan di prompt sistem: kapan memanggil `memory_save` (preferensi stabil, fakta proyek yang dinyatakan pengguna sendiri) dan `propose_skill`; tetap batas 5/tugas | `prompt_builder.py`, `prompt_modules.py` | model aktif menyimpan; AB-07-11 | menyimpan terlalu banyak | I1 I5 I8 |
+| A8 | Pemicu akhir sesi/idle: ringkas percakapan lalu satu review penutup | `learning_habits.py`, `main.py` loop idle | menutup celah "tidak ada pemicu akhir sesi" | beban saat idle | I2 I3 I8 |
+| A9 | Satukan model belajar: ekstraksi, ringkasan, digest, review, habit memakai peran `light` lewat `provider_router` (bukan nama model hardcode) | `memory_extract.py:22`, `conversation_summary.py:29`, `chat_file_memory.py:32-33`, `learning.py:38` | satu titik konfigurasi; fallback ikut registry | perubahan kualitas ringkasan | - |
+| A10 | Kuota hanya terpakai setelah panggilan model sukses; kegagalan dihitung dan terlihat di Usage | `learning_quota.py`, `learning.py:237` | tidak ada kuota hilang karena model gagal (probe) | - | I8 |
+| A11 | Tab "Belajar" menampilkan dipelajari/ditolak/menunggu beserta alasan penolakan (injeksi, duplikat, rahasia, kanal tak tepercaya) | router memori + UI | pemilik bisa mengaudit agresivitas | UI (14b) | I7 |
+
+### Invarian yang wajib tetap
+* **I1** Teks kanal tak tepercaya (webhook, email, scheduler, hasil tool) tidak pernah menjadi fakta/preferensi pengguna (C-F2 TERKONFIRMASI; A0 adalah prasyarat).
+* **I2** Incognito dan side chat tidak belajar sama sekali.
+* **I3** Percakapan yang membaca browser pribadi (`browser_control.is_private`) tidak dipelajari; galat membaca bendera = pribadi.
+* **I4** Redaksi rahasia di setiap jalur tulis; daftar pola diperbaiki dulu (AB E-06, E-07).
+* **I5** Injection scan di setiap jalur tulis memori, termasuk `memory_save` dan ekstraksi C yang belum memilikinya; isi memori tetap data tak tepercaya saat diingat.
+* **I6** Skill tidak pernah aktif tanpa gerbang supervisor + judge + persetujuan pemilik; batas harian skill-request berlaku juga untuk review latar (C-F14).
+* **I7** Audit setiap memori yang dipelajari; snapshot kurator dapat dipulihkan; preferensi bisa di-undo.
+* **I8** Kuota dan batas per giliran (memori maks 2-3, skill maks 1) tetap; mode agresif tidak menaikkan batas tanpa keputusan pemilik.
+* **I9** Plan mode memblokir tulis memori/skill; subagen, workflow, dan run latar tidak memicu belajar (menunggu AB-06-01).
+* **I10** Pemilik dapat melihat dan menghapus semua yang dipelajari.
+* **I11** Tidak ada data baru yang dikirim ke penyedia selain yang sudah dikirim jalur belajar sekarang (pesan pemilik yang disamarkan, tanpa isi tool).
+
+Urutan implementasi: A0 -> A9, A10 -> A2, A3, A4 -> A1, A5, A6 -> A7, A8, A11. Sakelar `agresif` tidak boleh dinyalakan sebelum A0 dan perbaikan AB-06-01 beres.
+
+### H (sapuan terakhir): executor, tool_runtime, tool_net, run_manager, rollback, remote_access, google_oauth, routers/admin, routers/supervisor, process_manager (11 berkas dibaca penuh, nomor baris dicocokkan dengan `wc -l`; ringkasan padat dari laporan; status MUNGKIN kecuali yang saya verifikasi)
+Tidak dibaca: `supervisor/egress/egress_proxy.py` (grep tak menemukan penyaringan IP privat: DNS rebinding ke alamat privat/metadata belum diverifikasi), `routers/tasks.py:57` (`int(last_event_id)` tanpa guard, sepintas), `webhooks`, `local_access`, `store/remote`, `mcp_manager/oauth/secrets/import`, `skill_worker`, `pipeline`, `registry`, `store/audit|mcp|skill_requests`. Judul laporan menyebut 42; yang benar 44 temuan.
+
+* H-01 (diajukan Tinggi; saya baca ulang: **diturunkan ke Sedang**) `executor.py:93-127`: setelah timeout, `_kill_tree` di Windows memakai `taskkill /T /F` (tree kill) sehingga risiko rendah pada aplikasi Windows; di POSIX hanya `process.kill()` dan `communicate()` tanpa timeout (`executor.py:126`) bisa menggantung bila cucu memegang pipe; di Windows hanya bila `taskkill` gagal (galat ditelan).
+* H-02 (Sedang) `executor.py:122,127-128` keluaran dibuffer penuh sebelum `_cap` (RAM, hingga 600 dtk).
+* H-03 (Sedang) `executor.py:71` `_cap` menyimpan kepala, membuang ekor: baris `HASIL:` harness terpotong -> `tool_runtime.py:277-280` `tool_failed` padahal sukses.
+* H-04 (Rendah) `executor.py:271` exit 125 dianggap "Docker is not running". H-05 (Sedang) `executor.py:259-261` `docker kill` tak dijaga (melanggar kontrak). H-06 (Rendah) `executor.py:195-197` `hardening_problems` memindai string gabungan (gagal terbuka). H-07 (Rendah) `executor.py:107,89` `writable` diabaikan HostExecutor; `$LASTEXITCODE` basi. H-08 (Rendah) `executor.py:56-59` `clamp_timeout` meloloskan NaN. H-09 (Rendah) `executor.py:138` vs `tool_net.py:256` awalan jaringan ganda.
+* H-10 (Sedang) `tool_runtime.py:280,287,146-158` teks galat dan `manifest.description` buatan agent kembali ke model tanpa `untrusted.mark` (hanya jalur sukses :292). H-11 (Rendah) TOCTOU hash vs `copytree` (`tool_runtime.py:241-268`). H-12 (Sedang) `tool_runtime.py:136,260-271` `run()` bisa melempar walau berjanji tidak. H-13 (Rendah) `tool_runtime.py:298` args non-dict menjadi `{}`.
+* H-14 (Sedang) `tool_net.py:257,277,279,314` `HOST_RE` berakhiran `$`: "metadata.google.internal\n" lolos blokir `.internal`. H-15 (Sedang) `tool_net.py:309-317` jaringan/proxy bocor bila `docker` timeout sebelum flag dipasang; tak ada reaper `works-tool-*` saat start. H-16 (Sedang) `tool_net.py:341-347,326-328` `close()` tak aman terhadap exception; `__exit__` bisa membuang hasil tool yang sukses. H-17 (Rendah) `tool_net.py:307-308` race buat jaringan egress.
+* H-18 (Sedang) `run_manager.py:153-157,213` batch event hilang bila flush DB gagal. H-19 (Sedang) `run_manager.py:289`, `store/tasks.py:55` replay terpotong 5000 event tanpa tanda. H-20 (Rendah) `run_manager.py:184-187` `TimeoutError` provider dilabeli `budget_exceeded`.
+* H-21 (Sedang) `rollback.py:336-338,344,446,392-420` `grant_once` meniadakan pencabutan izin folder; `diff_for` tanpa pemeriksaan izin. H-22 (Sedang) `rollback.py:477` `audit.record` tak dijaga setelah berkas diubah. H-23 (Rendah) `rollback.py:468-470` scratch `.works-tmp` menimpa berkas pengguna. H-24 (Sedang) `rollback.py:456`, `store/checkpoints.py:43` blob tak diverifikasi hash sebelum menimpa berkas pengguna. H-25 (Rendah) `rollback.py:439,358,363` `unchanged` dihitung `restored`; `list_turns` berat.
+* H-26 (Rendah) `remote_access.py:38,66` daftar putih `^...$` + `match`. H-27 (Rendah) `remote_access.py:98` XFF entri terakhir menentukan kunci pembatas. H-28 (Rendah) `remote_access.py:214` kunci pairing global memungkinkan DoS dari anggota tailnet.
+* H-29 (Sedang) `google_oauth.py:426-429,478,488,456` callback hanya menangkap `GoogleOAuthError`; galat lain memutus koneksi tanpa halaman. H-30 (Sedang) `google_oauth.py:390,443-444` `HTTPServer` satu thread diblokir koneksi diam. H-31 (Rendah-Sedang) `google_oauth.py:504-511,535-537` race refresh vs reconnect/disconnect. H-32 (Rendah) `google_oauth.py:512,371-372,368-370` validasi respons.
+* H-33 (Rendah-Sedang) `admin.py:131-134,68-71,217-218` status diubah sebelum audit. H-34 (Sedang) `admin.py:186-190` rahasia per-server yatim bila hapus gagal di tengah. H-35 (Rendah-Sedang) `admin.py:211-215` thread OAuth menelan kegagalan. H-36 (Rendah) `admin.py:209,40,43,154-155,171-172` validasi/konsistensi.
+* H-37 (Sedang) `supervisor.py:112-116` `reject_skill` tak atomik, `RegistryError` tak ditangkap. H-38 (Sedang) `supervisor.py:211-214,217-233` nilai env tool yatim tak bisa dihapus; set/clear tanpa audit. H-39 (Sedang) `supervisor.py:149` kartu persetujuan tool hanya dari 50 permintaan terbaru. H-40 (Sedang) `supervisor.py:180-182`, `tool_store.py:57-58` kandidat tak bisa disetujui ulang setelah `activate` gagal. H-41 (Rendah) `supervisor.py:65-66,105,188,140` pemetaan galat & komentar usang.
+* H-42 (Sedang) `process_manager.py:140-152,216` induk selesai tetapi cucu menahan pipe -> status "running" tersangkut, kuota `KIND_LIMITS` terpakai; POSIX tanpa tree kill. H-43 (Rendah) `process_manager.py:157,358-360,84-89` race `CloseHandle` ganda; ctypes tanpa `argtypes`. H-44 (Rendah-Sedang) `process_manager.py:316-321` hitungan `reap_orphans` salah; daftar PID dihapus walau kill gagal.
+
+| berkas | baris | dibaca | temuan |
+|---|---|---|---|
+| executor.py | 283 | penuh | H-01..09 |
+| tool_runtime.py | 299 | penuh | H-10..13 |
+| tool_net.py | 113 | penuh | H-14..17 |
+| run_manager.py | 298 | penuh | H-18..20 |
+| rollback.py | 180 | penuh | H-21..25 |
+| remote_access.py | 293 | penuh | H-26..28 |
+| google_oauth.py | 246 | penuh | H-29..32 |
+| routers/admin.py / supervisor.py | 245/234 | penuh | H-33..36 / H-37..41 |
+| process_manager.py | 387 | penuh | H-42..44 |
+| routers/remote.py | 86 | penuh | 0 |
+
+**Cek panjang berkas (saya jalankan `wc -l`): `rollback.py` 180, `tool_net.py` 113, `google_oauth.py` 246 baris, padahal laporan mengutip `rollback.py:336-477`, `tool_net.py:256-347`, `google_oauth.py:368-537`. Lokasi H-14..H-17, H-21..H-25, dan H-29..H-32 SALAH/tak cocok dengan berkas nyata; temuan itu berstatus MUNGKIN (lokasi tak cocok, jangan dipakai sebagai bukti) sampai dicek ulang.** Berkas lain (executor 283, tool_runtime 299, run_manager 298, remote_access 293, admin 245, supervisor 234, process_manager 387) cocok dengan batas.
