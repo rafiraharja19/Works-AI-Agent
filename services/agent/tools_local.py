@@ -388,7 +388,8 @@ def _outside_card(name: str, args: dict[str, Any], exc: OutsideFolder) -> dict:
     summary = f"{action} outside your allowed folders: {shown[0]}" + (f" (+{len(shown) - 1} more)" if len(shown) > 1 else "")
     preview = "These paths are not in an allowed folder:\n" + "\n".join(shown[:10]) + f"\n\nTool: {name}\n{_preview(str(args))}"
     grant_dir = shown[0] if name in ("list_dir", "search_files") else str(Path(shown[0]).parent)
-    return request_approval("outside_access", {"tool": name, "args": args, "paths": shown, "grant_dir": grant_dir}, summary, preview)
+    access = "readwrite" if name in OUTSIDE_WRITE_TOOLS else "read"
+    return request_approval("outside_access", {"tool": name, "args": args, "paths": shown, "grant_dir": grant_dir, "access": access}, summary, preview)
 
 
 def _run_outside(args: dict[str, Any]) -> dict[str, Any]:
@@ -871,7 +872,7 @@ def run_approval(approval: dict[str, Any], approved: bool, *, remember_for_sessi
         return _error("approval_expired", "Kartu persetujuan sudah kedaluwarsa sehingga tindakan tidak dijalankan. Minta lagi bila masih diperlukan.")
     audit_event(tool, "approved", approval.get("summary", ""), None, actor="user")
     if tool == "outside_access" and remember_for_session and isinstance(args.get("grant_dir"), str):  # folder itu untuk percakapan ini sampai aplikasi ditutup
-        permissions_module.grant_session(run_context.current().conversation_id, args["grant_dir"])
+        permissions_module.grant_session(run_context.current().conversation_id, args["grant_dir"], "readwrite" if args.get("access") == "readwrite" else "read")
         audit_event(tool, "approved", f"izinkan folder untuk sesi: {args['grant_dir'][:150]}", None, actor="user")
     elif remember_for_session and approval_policy.is_browser_call(tool, args):  # browser (19.10a): izin sesi = SATU situs untuk percakapan ini, hanya di kartu yang menawarkannya (tidak pernah per tool)
         site = browser_control.grant_host_for(str(args.get("tool") or ""), args.get("arguments") or {})

@@ -115,7 +115,25 @@ Kelompok dan ID (lokasi nyata di tabel verifikasi):
 * **Workflow/scheduler (AB-10-02..04):** `resume` workflow melanjutkan giliran yang menunggu kartu, tidak mengulang instruksi (D2-33); satu lock driver (D2-32); `_watch` scheduler dibungkus try dan run lama `interrupted` (C-F17); C-F18 `MAX_PARALLEL_JOBS`, C-F19 waktu pengingat.
 * **Kanal (AB-09-02..04, 09-06):** Telegram "Setujui sesi ini" (C-F10) DIPERTAHANKAN sesuai keputusan pemilik 2026-10-31, hanya didokumentasikan sebagai desain; kunci per pengirim sebelum `receive_message` (C-F11); kursor email maju sampai yang diproses (C-F12); `response_error` pada protokol 2 (C-F16); H-28 limiter pairing.
 * **Runtime tool/proses (H-01..H-25, H-29..H-44):** `executor` start_new_session + killpg, pembaca keluaran berbatas, `_cap` kepala+ekor (H-03), `clamp_timeout` NaN (H-08), `docker kill` dijaga (H-05); `tool_runtime.run()` tidak melempar (H-12); `tool_net` flag sebelum create + reaper `works-tool-*` (H-15), `close()` tidak melempar (H-16); `run_manager` batch dikembalikan saat flush gagal (H-18), replay paginasi (H-19), `asyncio.timeout` (H-20); `rollback` `grant_once` hanya path yang pernah disetujui, verifikasi SHA-256 blob (H-21, H-24), audit dijaga (H-22); Google OAuth `except Exception`, `timeout`, epoch (H-29..H-32); admin urutan hapus rahasia (H-34), audit (H-33), thread OAuth (H-35); `process_manager` wait thread (H-42), `argtypes` (H-43), `reap_orphans` (H-44).
-Tes: satu tes per ID Sedang; Rendah lewat tes berkelompok. Risiko: rendah-sedang per tema; pecah menjadi 21.6a izin/kanal, 21.6b supervisor/plugin, 21.6c runtime/workflow agar PR kecil.
+Tes: satu tes per ID Sedang; Rendah lewat tes berkelompok. Risiko: rendah-sedang per tema.
+
+**Pemecahan 21.6 menjadi sub-fase kecil (keputusan pemilik 2026-11-01: satu PR kecil per sub-fase, tiap sub-fase berhenti untuk tinjauan; tanpa rilis sendiri).** Cabang `fase-21-6-N-slug`.
+
+| Sub-fase | Isi (ID) | Status |
+|---|---|---|
+| 21.6-1 `izin-sesi` | B-F6 izin sesi menurut akses; B-F3 Plan mode (`about_me_update`, `todo`, `process_manage stop`); B-F9 hook "ask" tidak mematikan tool berkartu | SELESAI (lihat di bawah) |
+| 21.6-2 `jalur-envelope` | B-F2 `move_files` luar folder selalu kartu; B-F4 huruf asli nama berkas; B-F7 `job_envelope` mengenali `$HOME`/`$env:`; B-F10 hash hook absolut | menunggu |
+| 21.6-3 `proses-vault-mcp` | B-F5 scoping proses per percakapan; B-F14 `vault` label tunggal; B-F15 `mcp_pin` token `--package=`; B-F16 `mcp_serve` `is_private`; B-F13/F20 sisa | menunggu |
+| 21.6-4 `supervisor-pulih` | D1-01 pulihkan `diproses`; D1-03 jangan cache `None`; D1-05 exit code, hash harness, larang `os._exit`; D1-07..09 retryable | menunggu |
+| 21.6-5 `supervisor-integritas` | D1-13/D1-29/H-40/D2-03 salin atomik; A-L1-03/H-37 `activate` dulu lalu `approve`; `skill_requests.py:53` `symlinks=True`; H-38/H-39 | menunggu |
+| 21.6-6 `plugin-katalog` | D2-13, D2-16, D2-01, D2-02, D2-05, D2-06, D2-07..D2-12, D2-15, D2-17..D2-30, D2-34..D2-40 | menunggu |
+| 21.6-7 `workflow-scheduler` | D2-33 resume workflow, D2-32 lock driver, C-F17 `_watch`, C-F18, C-F19 | menunggu |
+| 21.6-8 `kanal` | C-F11 kunci per pengirim, C-F12 kursor email, C-F16 `response_error`, H-28 limiter pairing; C-F10 hanya didokumentasikan | menunggu |
+| 21.6-9 `executor-net` | H-03/H-05/H-08 executor; H-12 `tool_runtime.run()`; H-15/H-16 `tool_net` | menunggu |
+| 21.6-10 `run-rollback` | H-18..H-20 `run_manager`; H-21..H-24 `rollback` | menunggu |
+| 21.6-11 `oauth-admin-proses` | H-29..H-35 OAuth/admin; H-42..H-44 `process_manager` | menunggu |
+
+**Status eksekusi 21.6-1 (cabang `fase-21-6-1-izin-sesi`):** izin sesi folder luar kini menyimpan tingkat akses (`read` / `readwrite`); izin baca tidak membuka tulis, izin tulis mencakup baca; kartu `outside_access` membawa `access`. Plan mode kini menolak `about_me_update`, `todo`, dan `process_manage stop` (aksi baca tetap boleh). `tool_has_own_approval` mencakup `execute_code`, `send_message`, `coding_agent`, `vault_fill`, `outside_access`, jadi hook "ask" memakai kartu bawaan tool, bukan menutupnya. Tes: `test_permissions_21_6_1.py`.
 
 ### 21.7 Sisa Sedang/Rendah dan bersih-bersih (cabang `fase-21-7-sisa`)
 * AB-02-03/05 (contextvars, side chat), AB-04-05 (model hardcode → registry, httpx, `key_pool` lock, kuota), A-L3-04 (usage telemetri satu kali), A-L1-01 (retensi loop), A-L2-05 (lock ringkasan), G-10 (`rmtree` wadah), G-11 (URI `file:`), G-13 (folder backup), G-14, G-15, G-16, G-17, G-18, G-19..G-25, E-02..E-05, E-14..E-26, B-F13/F20, D3-05, D3-07..D3-11, D3-17..D3-32, D2-20..D2-30, D2-38..D2-40, H-35, H-36, H-27 (komentar saja).
