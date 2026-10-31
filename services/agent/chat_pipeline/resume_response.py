@@ -2,6 +2,7 @@
 
 import asyncio
 import goal as goals
+import learning_turn
 import logging
 from types import SimpleNamespace
 from typing import Optional
@@ -328,6 +329,13 @@ async def _stream_ask_user_response(
 
         if not save_failed and await asyncio.to_thread(goals.begin_judging, conversation_id):
             asyncio.get_running_loop().run_in_executor(None, goals.judge_after_turn, conversation_id, "", clean_message, [], telemetry.turn_tokens())
+
+        # 21.5 (A2/AB-07-03): giliran yang diselesaikan lewat kartu/ask_user juga dipelajari, lewat pintu yang sama dengan stream utama.
+        resume_message = await asyncio.to_thread(learning_turn.last_owner_message, conversation_id)
+        learning_turn.schedule(
+            resume_message, clean_message, list(getattr(finalizer, "tool_trace", []) or []), [], conversation_id,
+            owner_turn=bool(resume_message), incognito=False, save_failed=save_failed, side_chat=False,
+        )
 
         # Chip best-effort sesudah terminal; resume tidak memiliki pesan awal terpisah, jadi gunakan konten jawaban user yang tersimpan.
         import follow_up_chips

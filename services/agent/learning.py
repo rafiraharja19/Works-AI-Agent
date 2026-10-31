@@ -162,14 +162,19 @@ def _default_generate(**kwargs: Any) -> Any:
     return generate_once(**kwargs)
 
 
-def _model() -> str:
+def light_models() -> list[str]:
+    """21.5 (A9): satu titik konfigurasi model belajar = peran ``light`` di registry; bawaan bila registry kosong atau galat."""
     import provider_router
 
     try:
-        models = provider_router.models_for_role("light")
+        models = [m for m in provider_router.models_for_role("light") if isinstance(m, str) and m]
     except Exception:  # noqa: BLE001
         models = []
-    return models[0] if models else DEFAULT_MODEL
+    return models or [DEFAULT_MODEL]
+
+
+def _model() -> str:
+    return light_models()[0]
 
 
 def pending_count() -> int:

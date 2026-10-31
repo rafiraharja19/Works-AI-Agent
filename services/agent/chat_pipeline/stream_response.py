@@ -96,6 +96,7 @@ import execution_discipline
 import plan_mode
 import run_context
 import tools_plan
+import learning_turn
 import memory_extract
 from tools_calculator import CALCULATOR_TOOL
 from tools_reminders import PERSONAL_REMINDERS_TOOL
@@ -812,15 +813,11 @@ async def _stream_chat_response(
                 None, goals.judge_after_turn, status_conversation_id, message, clean_message, [name for name, _ in finalizer.tool_trace], telemetry.turn_tokens()
             )
 
-        if owner_turn and not incognito and not save_failed and not side_chat_mode and await asyncio.to_thread(learning.enabled):
-            # 15.4-b: tinjauan belajar latar (mati bawaan, berkuota); hasilnya hanya usulan yang menunggu persetujuan. Tidak menunggu hasilnya.
-            asyncio.get_running_loop().run_in_executor(
-                None, learning.review_after_turn, message, clean_message, list(finalizer.tool_trace), list(history or []), conversation["id"]
-            )
-
-        if owner_turn and not incognito and not save_failed and memory_extract.enabled():
-            # Opt-in (AGENT_MEMORY_EXTRACT): ekstraksi memori setelah giliran selesai; gagal = diam.
-            await asyncio.to_thread(memory_extract.extract_and_store, message, clean_message, conversation_id=conversation["id"])
+        # 21.5 (A2/A3): satu pintu pembelajaran latar (tinjauan belajar + ekstraksi opt-in) di thread sendiri; jalur resume memakai pintu yang sama.
+        learning_turn.schedule(
+            message, clean_message, list(finalizer.tool_trace), list(history or []), conversation["id"],
+            owner_turn=owner_turn, incognito=incognito, save_failed=save_failed, side_chat=side_chat_mode,
+        )
 
         if (
             not incognito

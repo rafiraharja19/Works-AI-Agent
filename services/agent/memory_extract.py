@@ -118,31 +118,88 @@ def _near_duplicate(content: str, conversation_id: Optional[str]) -> bool:
     return False
 
 
+def _model() -> str:
+    """Env tetap menang; selain itu peran `light` di registry (21.5 A9), bawaan bila registry kosong."""
+    override = os.getenv(MODEL_ENV)
+    if override:
+        return override
+    try:
+        import learning
+
+        return learning._model()
+    except Exception:  # noqa: BLE001
+        return DEFAULT_MODEL
+
+
+def _raw_items(result: Any) -> list[Any]:
+    """Butir mentah dari hasil model: ``parsed`` (model pydantic atau dict) lebih dulu, lalu JSON di teks bila penyedia gagal memvalidasi skema."""
+    import json
+
+    parsed = getattr(result, "parsed", None)
+    if isinstance(parsed, Candidates):
+        return list(parsed.items)
+    if isinstance(parsed, dict):
+        items = parsed.get("items")
+        return list(items) if isinstance(items, list) else []
+    text = str(getattr(result, "text", "") or "").strip()
+    if text.startswith("```"):
+        text = text.strip("`").removeprefix("json").strip()
+    try:
+        data = json.loads(text) if text else None
+    except ValueError:
+        return []
+    items = data.get("items") if isinstance(data, dict) else data
+    return list(items) if isinstance(items, list) else []
+
+
+def _tolerant(raw: Any) -> Optional[Candidate]:
+    """Satu butir: yang valid dipakai, terlalu panjang dipotong, importance dijepit; yang tak bisa dipakai dibuang SENDIRIAN (21.5 A3)."""
+    if isinstance(raw, Candidate):
+        return raw
+    if not isinstance(raw, dict):
+        return None
+    content = " ".join(str(raw.get("content") or "").split())[:400].strip()
+    if not content:
+        return None
+    try:
+        importance = max(1, min(5, int(raw.get("importance", 3))))
+    except (TypeError, ValueError):
+        importance = 3
+    kind = raw.get("kind") if isinstance(raw.get("kind"), str) else "fact"
+    return Candidate(content=content, kind=kind, importance=importance)
+
+
 def _extract_body(body: str, conversation_id: Optional[str], task_id: Optional[str], generate: Optional[Callable[..., Any]], skip_near_duplicates: bool = False) -> list[dict[str, Any]]:
     from providers.messages import message, text_part
 
+    import injection_scan
+
     try:
         result = (generate or _default_generate)(
-            model=os.getenv(MODEL_ENV) or DEFAULT_MODEL,
+            model=_model(),
             messages=[message("user", [text_part(PROMPT + body)])],
             temperature=0.1,
             response_schema=Candidates,
         )
-        parsed = result.parsed
-        if isinstance(parsed, dict):
-            parsed = Candidates.model_validate(parsed)
-        if parsed is None:
-            return []
+        raw_items = _raw_items(result)
     except Exception as exc:  # noqa: BLE001
         logger.warning("ekstraksi memori dilewati: %s", type(exc).__name__)
         return []
     saved: list[dict[str, Any]] = []
-    for item in parsed.items[:MAX_PER_TURN]:
-        if skip_near_duplicates and _near_duplicate(item.content, conversation_id):
+    for raw in raw_items:
+        if len(saved) >= MAX_PER_TURN:
+            break
+        item = _tolerant(raw)
+        if item is None:
+            continue
+        content = redact_secrets(item.content)
+        if injection_scan.injection_lines(content):  # I5: tidak ada jalur tulis memori tanpa pemindaian injeksi
+            continue
+        if skip_near_duplicates and _near_duplicate(content, conversation_id):
             continue
         kind = item.kind if item.kind in agent_memory.KINDS else "fact"
         try:
-            saved.append(agent_memory.add(redact_secrets(item.content), kind, importance=item.importance, source="extraction", conversation_id=conversation_id, task_id=task_id))
+            saved.append(agent_memory.add(content, kind, importance=item.importance, source="extraction", conversation_id=conversation_id, task_id=task_id))
         except Exception as exc:  # noqa: BLE001
             logger.warning("memori hasil ekstraksi ditolak: %s", type(exc).__name__)
     return saved
