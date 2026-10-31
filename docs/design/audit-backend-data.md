@@ -1333,3 +1333,35 @@ Dasar bukti: probe `audit_backend_probe_learning.py` (§1b) dan verifikasi penel
 * **I11** Tidak ada data baru yang dikirim ke penyedia selain yang sudah dikirim jalur belajar sekarang (pesan pemilik yang disamarkan, tanpa isi tool).
 
 Urutan implementasi: A0 -> A9, A10 -> A2, A3, A4 -> A1, A5, A6 -> A7, A8, A11. Sakelar `agresif` tidak boleh dinyalakan sebelum A0 dan perbaikan AB-06-01 beres.
+
+### H (sapuan terakhir): executor, tool_runtime, tool_net, run_manager, rollback, remote_access, google_oauth, routers/admin, routers/supervisor, process_manager (11 berkas dibaca penuh, nomor baris dicocokkan dengan `wc -l`; ringkasan padat dari laporan; status MUNGKIN kecuali yang saya verifikasi)
+Tidak dibaca: `supervisor/egress/egress_proxy.py` (grep tak menemukan penyaringan IP privat: DNS rebinding ke alamat privat/metadata belum diverifikasi), `routers/tasks.py:57` (`int(last_event_id)` tanpa guard, sepintas), `webhooks`, `local_access`, `store/remote`, `mcp_manager/oauth/secrets/import`, `skill_worker`, `pipeline`, `registry`, `store/audit|mcp|skill_requests`. Judul laporan menyebut 42; yang benar 44 temuan.
+
+* H-01 (diajukan Tinggi; saya baca ulang: **diturunkan ke Sedang**) `executor.py:93-127`: setelah timeout, `_kill_tree` di Windows memakai `taskkill /T /F` (tree kill) sehingga risiko rendah pada aplikasi Windows; di POSIX hanya `process.kill()` dan `communicate()` tanpa timeout (`executor.py:126`) bisa menggantung bila cucu memegang pipe; di Windows hanya bila `taskkill` gagal (galat ditelan).
+* H-02 (Sedang) `executor.py:122,127-128` keluaran dibuffer penuh sebelum `_cap` (RAM, hingga 600 dtk).
+* H-03 (Sedang) `executor.py:71` `_cap` menyimpan kepala, membuang ekor: baris `HASIL:` harness terpotong -> `tool_runtime.py:277-280` `tool_failed` padahal sukses.
+* H-04 (Rendah) `executor.py:271` exit 125 dianggap "Docker is not running". H-05 (Sedang) `executor.py:259-261` `docker kill` tak dijaga (melanggar kontrak). H-06 (Rendah) `executor.py:195-197` `hardening_problems` memindai string gabungan (gagal terbuka). H-07 (Rendah) `executor.py:107,89` `writable` diabaikan HostExecutor; `$LASTEXITCODE` basi. H-08 (Rendah) `executor.py:56-59` `clamp_timeout` meloloskan NaN. H-09 (Rendah) `executor.py:138` vs `tool_net.py:256` awalan jaringan ganda.
+* H-10 (Sedang) `tool_runtime.py:280,287,146-158` teks galat dan `manifest.description` buatan agent kembali ke model tanpa `untrusted.mark` (hanya jalur sukses :292). H-11 (Rendah) TOCTOU hash vs `copytree` (`tool_runtime.py:241-268`). H-12 (Sedang) `tool_runtime.py:136,260-271` `run()` bisa melempar walau berjanji tidak. H-13 (Rendah) `tool_runtime.py:298` args non-dict menjadi `{}`.
+* H-14 (Sedang) `tool_net.py:257,277,279,314` `HOST_RE` berakhiran `$`: "metadata.google.internal\n" lolos blokir `.internal`. H-15 (Sedang) `tool_net.py:309-317` jaringan/proxy bocor bila `docker` timeout sebelum flag dipasang; tak ada reaper `works-tool-*` saat start. H-16 (Sedang) `tool_net.py:341-347,326-328` `close()` tak aman terhadap exception; `__exit__` bisa membuang hasil tool yang sukses. H-17 (Rendah) `tool_net.py:307-308` race buat jaringan egress.
+* H-18 (Sedang) `run_manager.py:153-157,213` batch event hilang bila flush DB gagal. H-19 (Sedang) `run_manager.py:289`, `store/tasks.py:55` replay terpotong 5000 event tanpa tanda. H-20 (Rendah) `run_manager.py:184-187` `TimeoutError` provider dilabeli `budget_exceeded`.
+* H-21 (Sedang) `rollback.py:336-338,344,446,392-420` `grant_once` meniadakan pencabutan izin folder; `diff_for` tanpa pemeriksaan izin. H-22 (Sedang) `rollback.py:477` `audit.record` tak dijaga setelah berkas diubah. H-23 (Rendah) `rollback.py:468-470` scratch `.works-tmp` menimpa berkas pengguna. H-24 (Sedang) `rollback.py:456`, `store/checkpoints.py:43` blob tak diverifikasi hash sebelum menimpa berkas pengguna. H-25 (Rendah) `rollback.py:439,358,363` `unchanged` dihitung `restored`; `list_turns` berat.
+* H-26 (Rendah) `remote_access.py:38,66` daftar putih `^...$` + `match`. H-27 (Rendah) `remote_access.py:98` XFF entri terakhir menentukan kunci pembatas. H-28 (Rendah) `remote_access.py:214` kunci pairing global memungkinkan DoS dari anggota tailnet.
+* H-29 (Sedang) `google_oauth.py:426-429,478,488,456` callback hanya menangkap `GoogleOAuthError`; galat lain memutus koneksi tanpa halaman. H-30 (Sedang) `google_oauth.py:390,443-444` `HTTPServer` satu thread diblokir koneksi diam. H-31 (Rendah-Sedang) `google_oauth.py:504-511,535-537` race refresh vs reconnect/disconnect. H-32 (Rendah) `google_oauth.py:512,371-372,368-370` validasi respons.
+* H-33 (Rendah-Sedang) `admin.py:131-134,68-71,217-218` status diubah sebelum audit. H-34 (Sedang) `admin.py:186-190` rahasia per-server yatim bila hapus gagal di tengah. H-35 (Rendah-Sedang) `admin.py:211-215` thread OAuth menelan kegagalan. H-36 (Rendah) `admin.py:209,40,43,154-155,171-172` validasi/konsistensi.
+* H-37 (Sedang) `supervisor.py:112-116` `reject_skill` tak atomik, `RegistryError` tak ditangkap. H-38 (Sedang) `supervisor.py:211-214,217-233` nilai env tool yatim tak bisa dihapus; set/clear tanpa audit. H-39 (Sedang) `supervisor.py:149` kartu persetujuan tool hanya dari 50 permintaan terbaru. H-40 (Sedang) `supervisor.py:180-182`, `tool_store.py:57-58` kandidat tak bisa disetujui ulang setelah `activate` gagal. H-41 (Rendah) `supervisor.py:65-66,105,188,140` pemetaan galat & komentar usang.
+* H-42 (Sedang) `process_manager.py:140-152,216` induk selesai tetapi cucu menahan pipe -> status "running" tersangkut, kuota `KIND_LIMITS` terpakai; POSIX tanpa tree kill. H-43 (Rendah) `process_manager.py:157,358-360,84-89` race `CloseHandle` ganda; ctypes tanpa `argtypes`. H-44 (Rendah-Sedang) `process_manager.py:316-321` hitungan `reap_orphans` salah; daftar PID dihapus walau kill gagal.
+
+| berkas | baris | dibaca | temuan |
+|---|---|---|---|
+| executor.py | 283 | penuh | H-01..09 |
+| tool_runtime.py | 299 | penuh | H-10..13 |
+| tool_net.py | 113 | penuh | H-14..17 |
+| run_manager.py | 298 | penuh | H-18..20 |
+| rollback.py | 180 | penuh | H-21..25 |
+| remote_access.py | 293 | penuh | H-26..28 |
+| google_oauth.py | 246 | penuh | H-29..32 |
+| routers/admin.py / supervisor.py | 245/234 | penuh | H-33..36 / H-37..41 |
+| process_manager.py | 387 | penuh | H-42..44 |
+| routers/remote.py | 86 | penuh | 0 |
+
+**Cek panjang berkas (saya jalankan `wc -l`): `rollback.py` 180, `tool_net.py` 113, `google_oauth.py` 246 baris, padahal laporan mengutip `rollback.py:336-477`, `tool_net.py:256-347`, `google_oauth.py:368-537`. Lokasi H-14..H-17, H-21..H-25, dan H-29..H-32 SALAH/tak cocok dengan berkas nyata; temuan itu berstatus MUNGKIN (lokasi tak cocok, jangan dipakai sebagai bukti) sampai dicek ulang.** Berkas lain (executor 283, tool_runtime 299, run_manager 298, remote_access 293, admin 245, supervisor 234, process_manager 387) cocok dengan batas.

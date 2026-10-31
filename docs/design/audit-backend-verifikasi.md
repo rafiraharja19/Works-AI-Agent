@@ -215,3 +215,6 @@ Koreksi pemeriksa: G-02 file `pending_tool_calls.py` ada di root agent, bukan `s
 
 ## Probe verifikasi dijalankan dua kali (butir reviewer 2026-10-31)
 `audit_backend_verify_subagent.py`, `audit_backend_verify_gate_email.py`, `audit_backend_verify_channel.py`, `audit_backend_verify_secrets_extraction.py`: dua kali jalan, `diff` keluaran **identik** untuk keempatnya. Anchor AB-03-19/20 dibaca ulang langsung: `tools_ask_user_question.py:9-14`, `response_planner.py:1798-1806,1873-1875`, `prompt_builder.py:719-731,896,1549-1550` (QUIZ di :896, bukan ~:900).
+
+## Verifikasi sapuan H (saya)
+H-01 diturunkan ke Sedang: `executor.py:93-127` memakai `taskkill /T /F` di Windows; `communicate()` tanpa timeout (:126) menggantung hanya bila taskkill gagal atau di POSIX. Panjang berkas: rollback 180, tool_net 113, google_oauth 246 lebih pendek daripada baris yang dikutip penemu -> H-14..17, H-21..25, H-29..32 berstatus MUNGKIN (lokasi tak cocok). Selebihnya belum diverifikasi ulang oleh pemeriksa lain (MUNGKIN; Sedang yang paling menjanjikan: H-03, H-10, H-12, H-18, H-19, H-37, H-39, H-42).
