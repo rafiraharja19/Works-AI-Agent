@@ -75,6 +75,10 @@ CASUAL_KEYWORDS = {
 IMAGE_GEN_KEYWORDS = {
     "buatkan gambar", "buat gambar", "buat ilustrasi", "buatkan ilustrasi",
     "buat poster", "buatkan poster", "generate image", "create image",
+    # AB-03-14: frasa natural.
+    "gambarkan", "bikin gambar", "bikinkan gambar", "bikin logo", "bikinkan logo", "buat logo", "buatkan logo",
+    "bikin poster", "bikinkan poster", "draw me", "draw a", "draw an", "a picture of", "a photo of", "an image of",
+    "create a logo", "make a logo", "design a logo", "create a picture", "generate a picture", "generate an image",
 }
 
 STRUCTURED_VISUAL_KEYWORDS = {
@@ -85,6 +89,9 @@ STRUCTURED_VISUAL_KEYWORDS = {
 TTS_KEYWORDS = {
     "bacakan", "bacakan ini", "baca dengan suara", "ucapkan ini",
     "suarakan", "read this aloud",
+    # AB-03-17: frasa natural.
+    "ubah jadi audio", "ubah menjadi audio", "jadikan audio", "jadikan suara", "ubah jadi suara", "read it aloud",
+    "read aloud", "read this out loud", "read it out loud", "read out loud", "to speech", "text to speech", "text-to-speech",
 }
 
 
