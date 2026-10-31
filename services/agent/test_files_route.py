@@ -27,6 +27,10 @@ class FilesRouteTests(unittest.TestCase):
         (root / "chat-uploads" / "c1" / "f1").write_bytes(b"isi")
         (Path(self.tmp.name).parent / "rahasia.txt").write_text("rahasia", encoding="utf-8")
         (root / "works.db-note").write_text("bukan blob", encoding="utf-8")
+        (root / "shell-output").mkdir()
+        (root / "shell-output" / "x.txt").write_text("keluaran shell", encoding="utf-8")
+        (root / "secrets").mkdir()
+        (root / "secrets" / "k").write_text("kunci", encoding="utf-8")
         app = FastAPI()
         app.include_router(router)
         self.client = TestClient(app)
@@ -47,6 +51,9 @@ class FilesRouteTests(unittest.TestCase):
             "works.db-note",
             "chat-uploads/c1/hilang",
             "ai-generated/c1",
+            "ai-generated/../shell-output/x.txt",  # E-12: awalan benar, tetapi mendarat di folder files yang tidak dilayani
+            "ai-generated/../secrets/k",
+            "chat-uploads/../shell-output/x.txt",
         ):
             with self.subTest(path=path):
                 self.assertEqual(self.client.get("/api/files/" + path).status_code, 404)
