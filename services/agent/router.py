@@ -48,10 +48,23 @@ ACADEMIC_KEYWORDS = {
     "hukum",
 }
 
+# AB-04-04: padanan Inggris, dicocokkan per kata utuh (contains_word) agar "law" tidak cocok di "flaw".
+ACADEMIC_KEYWORDS_EN = {
+    "explain", "what is", "what are", "why", "theory", "concept", "analysis", "analyze", "research",
+    "methodology", "hypothesis", "law of", "how does", "how do",
+}
+
 CASUAL_KEYWORDS = {
     "halo",
     "hai",
     "hi",
+    "hello",
+    "hey",
+    "thanks",
+    "thank you",
+    "good morning",
+    "good afternoon",
+    "good evening",
     "terima kasih",
     "makasih",
     "selamat pagi",
@@ -127,7 +140,8 @@ def contains_word(
 # Kata kerja permintaan: pesan yang memuatnya bukan sekadar sapaan/terima kasih.
 _REQUEST_VERB_RE = re.compile(
     r"\b(?:tolong|bantu\w*|buatkan|bandingkan|hitung\w*|susun\w*|rekomendasi\w*|carikan|jelaskan|"
-    r"ceritakan|tuliskan|terjemahkan|ringkas\w*|analisis\w*)\b"
+    r"ceritakan|tuliskan|terjemahkan|ringkas\w*|analisis\w*|"
+    r"please|help|write|translate|summari[sz]e|compare|calculate|find|create|make|show|tell)\b"
 )
 CASUAL_MAX_WORDS = 8
 
@@ -138,7 +152,7 @@ def is_casual_chat(text: str) -> bool:
         return False
     if len(text.split()) > CASUAL_MAX_WORDS:
         return False
-    if contains_keyword(text, ACADEMIC_KEYWORDS):
+    if contains_keyword(text, ACADEMIC_KEYWORDS) or contains_word(text, ACADEMIC_KEYWORDS_EN):
         return False
     return _REQUEST_VERB_RE.search(text) is None
 
@@ -222,7 +236,7 @@ def classify_intent(
     if contains_keyword(
         text,
         ACADEMIC_KEYWORDS,
-    ):
+    ) or contains_word(text, ACADEMIC_KEYWORDS_EN):
         return "GENERAL_KNOWLEDGE"
 
     # --------------------------------------------------------
