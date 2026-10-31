@@ -1756,6 +1756,7 @@ def _rich_artifacts(message: str, intent: str, length: str, visual: str) -> tupl
         length in {"detailed", "exhaustive"}
         and (intent == "explanation" or (intent == "planning" and not _RICH_CREATE_RE.search(prose)))
         and not explicit_diagram
+        and _STUDY_CONTEXT_RE.search(prose)  # AB-03-03: kuis otomatis hanya untuk konteks belajar
     ):
         hints.append("quiz")
     if re.search(r"\b(?:kuis|quiz|latihan soal)\b", prose, re.I) and "quiz" in hints:
@@ -1796,6 +1797,13 @@ def _rich_missing_parameters(message: str) -> tuple[str, ...]:
     return ()
 
 
+_STUDY_CONTEXT_RE = re.compile(
+    r"\b(?:belajar|mempelajari|pelajaran|materi|ujian|ulangan|uts|uas|utbk|siswa|mahasiswa|kuliah|tugas sekolah|memahami|latihan|"
+    r"study|studying|learn|learning|exam|test prep|homework|lesson|course|revise|revision)\b",
+    re.IGNORECASE,
+)
+
+
 def _rich_clarify_policy(message: str, intent: str, length: str, ask_round: int, answered: bool) -> str:
     if length == "brief" or intent in {"casual"} or ask_round > 0 or answered or _RICH_DIRECT_RE.search(message):
         return "never"
@@ -1833,10 +1841,9 @@ def _apply_rich_contract(plan: ResponsePlan, message: str, length: str, *, ask_r
         checks.append("The file uncertainty rules still apply: if a source choice is unresolved after clarification or skip, do not ask again or invent it. Give only verified subsets or labeled scenarios and state what cannot be concluded.")
     if length in {"detailed", "exhaustive"} and not plan.explicit_limits:
         checks.append(
-            "Length target: " + ("1,000-1,500" if length == "exhaustive" else "600-900")
-            + " words of prose (diagrams, tables, and code do not count). Below "
-            + ("800" if length == "exhaustive" else "450")
-            + " words is too short for this request unless the question is genuinely narrow. Reach the target with substance:"
+            "Length guide (not a quota): about " + ("1,000-1,500" if length == "exhaustive" else "600-900")
+            + " words of prose when the topic needs it (diagrams, tables, and code do not count). Shorter is fine when the question"
+            " is narrow or already fully answered. Fill the length only with substance:"
             " how it works step by step, a worked example with concrete values, edge cases or exceptions, common mistakes, and a"
             " practical next step. Never pad, repeat, or go beyond the user's scope."
         )
