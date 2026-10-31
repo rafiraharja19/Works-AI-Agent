@@ -961,3 +961,58 @@ Bukti PERILAKU (bukan lagi sekadar jejak kode): obrolan biasa/preferensi tersira
 - 'which project am I building': memori_masuk=0
 - memori stale tetap ikut ke prompt: True
 ```
+
+## 3.4 Sapuan D (2026-10-31, status MUNGKIN; keluaran subagen Explore, bukan kebenaran)
+
+### D2: plugin, katalog, auto_approve, workflows, migrate (7 berkas dibaca penuh; tidak ada yang dijalankan; ringkasan padat dari laporan)
+Tidak dibaca penuh: catalog_verify (hanya G9), skills_store, tool_hooks, store/db, store/mcp, store/catalog, maintenance, mcp_pin, routers terkait. Tidak dibaca: catalog_feed, skill_format, skill_requirements, mcp_manager, migrasi `*.sql`, tes.
+
+**plugin_store / plugin_extras**
+* D2-01 (Sedang) `plugin_store.py:248-251` `reject(name)` tanpa validasi `NAME_RE`; `_rmtree(staging_dir()/name)` jalan walau proposal tak ada; `/api/plugins/../reject` (curl `--path-as-is`) bisa menghapus seluruh `plugins_dir()`.
+* D2-02 (Sedang) `plugin_store.py:81`, `plugin_extras.py:58,62` hanya `is_symlink()`; junction Windows lolos; `skills_store.find_links` tak dipanggil di `install`/`stage` (jalur terkurasi aman).
+* D2-03 (Sedang) `plugin_store.py:325-369` `approve` saat update: DB rollback, tetapi `live/` dan folder skill tak dipulihkan (rollback berkas hanya untuk instalasi baru).
+* D2-04 (Rendah-Sedang) `plugin_store.py:306-327` tak ada verifikasi ulang hash sesudah `_copy_tree`; `.staging/<name>` bisa diganti di antaranya.
+* D2-05 (Sedang-Rendah) `plugin_store.py:352-358` `except HookError: break` menelan semua kegagalan hook (bukan hanya batas jumlah); hook penjaga hilang diam-diam; `MAX_HOOKS` global.
+* D2-06 (Sedang) `plugin_store.py:376-391` `remove()` tak menyinkronkan baris `catalog_items`; `auto_approve.sync` menganggap "Already approved" sehingga tak pernah dipasang ulang.
+* D2-07 (Rendah-Sedang) `plugin_store.py:107,121,132` `env`/`args` bertipe tak terduga -> `AttributeError/TypeError` (bukan `PluginError`) -> 500; `cwd` tak divalidasi.
+* D2-08 (Rendah) `plugin_store.py:229-240` `stage()` DELETE+INSERT tanpa transaksi; menimpa usulan manual bernama sama.
+* D2-09 (Sedang-Rendah) `plugin_extras.py:126` `shlex.split(posix=True)` memakan backslash Windows.
+* D2-10 (Rendah-Sedang) `plugin_extras.py:137-149` matcher hook sebagian terpetakan -> hook pemblokir fail-open untuk tool yang tak terpetakan.
+* D2-11 (Rendah) `plugin_extras.py:88,133,130,71` substitusi `$ARGUMENTS` lalu `$N` ulang; `$10`; `timeout=True`->1; hook > `MAX_HOOKS` dibuang diam; `SHELL_EMBED` per baris.
+* D2-12 (Rendah) `plugin_store.py:264,381-384` kepemilikan skill/server hanya nama; update/remove bisa menimpa/menghapus skill pemilik bernama sama.
+
+**auto_approve**
+* D2-13 (Sedang-Tinggi, kepercayaan Sedang) `auto_approve.py:127`, `plugin_store.py:289-291` plugin terkurasi/manifes bernama sama dianggap "update" sah, tanpa pembanding sumber/origin; `approve(actor="system")` mengganti plugin pemilik (server, hook, skill).
+* D2-14 (Rendah-Sedang) `auto_approve.py:123-146` gerbang diperiksa pada `staged` tetapi approve tak mengikat `info["hash"]==row["tree_hash"]`; `.staging/<name>` bersama bisa diganti di antaranya.
+* D2-15 (Sedang-Rendah) `auto_approve.py:146-153` approve lalu `mark_auto_approved` tak atomik; item terpasang tak bertanda -> `revoke_all` tak melihatnya.
+* D2-16 (Sedang) `auto_approve.py:239-243,256-259` cabang "changed" menghapus baris Catalog lalu sinkron berikutnya memasang ulang/menimpa ubahan pemilik (`catalog_import._same_origin:215`). (cabang mcp :245-251 sudah diketahui.)
+* D2-17 (Sedang-Rendah) `auto_approve.py:217-224` `_same_server` tak membandingkan `trust`, `env_refs`, `auth`, `cwd`.
+* D2-18 (Rendah-Sedang) `auto_approve.py:227-267` `revoke_all` tanpa penjaga konkurensi dan tanpa backup.
+* D2-19 (Sedang-Rendah) `auto_approve.py:82-90` bila `_strip_secrets` melempar sesudah `VACUUM INTO`, salinan DB berisi tabel `secrets` tertinggal di `backups`; pruning memakai `sorted(glob)` sehingga yang terbaru bisa terhapus pada detik sama.
+* D2-20 (Rendah) `auto_approve.py:171-176,101-112` baris `rejected` skill bersarang diproses -> bising, bukan celah.
+
+**catalog_import / curated_catalog**
+* D2-21 (Sedang-Rendah) `catalog_import.py:210-215` `_same_origin`: `None in (hash, None)` bernilai True; dua skill bernama sama beda subdir dianggap pembaruan.
+* D2-22 (Sedang-Rendah) `catalog_import.py:183-200` `_approve_mcp`: `manifest_hash` tak memuat `id/repo/commit_sha/license`; `KeyError` tak tertangkap; urutan add_server/approved/connect/set_review_status bisa macet "already exists".
+* D2-23 (Rendah) `catalog_import.py:241-271` `approve` tanpa kunci; TOCTOU `tree_hash` vs `stage`.
+* D2-24 (Rendah) `catalog_import.py:113-119,142` baris `approved/rejected` dilaporkan "diantre"; folder cache parsial tak diperbaiki.
+* D2-25 (Sedang-Rendah) `curated_catalog.py:150` `"license": ["MIT"]` -> `TypeError` (frozenset) merambat ke `reviewed_read_tools:433`/`load()` (hanya `OSError, CuratedError` ditangkap).
+* D2-26 (Sedang-Rendah) `curated_catalog.py:329-330` `_url_host`: `https://good.com:x@evil.com/` -> host "good.com"; `_validate_mcp:100-105` tak menolak userinfo.
+* D2-27 (Rendah) `curated_catalog.py:53,116-119` `_LAUNCHERS` tanpa `npx.exe`; pin dicek di argumen mana pun; `_FLOATING` false positive; baris 104 mati. Mitigasi: `mcp_pin`, G8.
+* D2-28 (Rendah) `curated_catalog.py:287-289` `install_as` diterapkan ke semua skill bersarang.
+* D2-29 (Rendah-Sedang) `curated_catalog.py:363-364` `_install_plugin` mengantre ulang `rejected`; `auto_approve.py:130` `plugin_store.reject(name)` menghapus proposal bernama sama dari sumber mana pun.
+* D2-30 (Rendah) kuota harian `MAX_IMPORTS_PER_DAY=0` tak pernah aktif; `_imports_today` format waktu tak cocok; `MAX_QUEUED` dicek sekali; `reviewed_read_tools` tanpa cache; `plugin_store._conflicts` cabang `targets is None` mati.
+
+**workflows**
+* D2-31 (Sedang, kepercayaan Tinggi) `workflows.py:283-295` `render` tak meng-escape `</step_output>`; output langkah (mis. dari halaman web) bisa keluar dari blok data tak tepercaya; `{{input}}` serupa.
+* D2-32 (Sedang) `workflows.py:270-276,216-222,233-240,342-344,365-366` jendela `approve/resume` saat driver belum `done()` -> run `running` tanpa driver, memakai slot `MAX_ACTIVE=2`.
+* D2-33 (Sedang) `workflows.py:365-366,233-240,349` `resume` setelah `needs_approval` menjalankan ULANG instruksi langkah sebagai pesan baru -> efek samping ganda (mis. email).
+* D2-34 (Rendah-Sedang) `workflows.py:345-347,375-377` hasil langkah macet `running` saat driver gagal; galat hanya nama kelas.
+* D2-35 (Rendah) `workflows.py:305-307,243-257` `cancel` sebelum `_agent_runs` terdaftar tak menghentikan agent run.
+* D2-36 (Rendah) `workflows.py:117-123,82-87` cek batas 50 + INSERT tanpa transaksi; referensi ke langkah `approval` lolos validasi padahal keluaran kosong.
+
+**store/migrate**
+* D2-37 (Sedang, kepercayaan Tinggi) `migrate.py:17,32-35` berkas migrasi yang tak cocok `_NAME` diabaikan diam-diam.
+* D2-38 (Rendah-Sedang) `migrate.py:91-95,53-63` `applied` dibaca sebelum `BEGIN IMMEDIATE`; dua instance -> proses kedua crash.
+* D2-39 (Rendah) `migrate.py:91` `SELECT ... schema_migrations` tak ditangkap (beda dengan `has_pending`).
+* D2-40 (Rendah) `migrate.py:95` BOM UTF-8 -> syntax error; perlu `utf-8-sig`.
