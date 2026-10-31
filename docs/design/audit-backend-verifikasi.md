@@ -17,3 +17,14 @@ Catatan kerja; laporan akhir menyusul di `audit-backend.md`. Status dibuktikan o
 
 * "`web_extract`/`text_to_speech` hilang tanpa folder diizinkan" (checkpoint §3, Sedang): **DITOLAK untuk instalasi baru**; probe `audit_backend_probe.py` mencatat `main_local_tools_available=True` dengan ketiga tool hadir. Sisa pertanyaan (keterkaitan dengan folder) diperiksa di verifikasi Sedang.
 * "TERBUKTI image_edit": yang terbukti hanya deteksi (`wants_edit` True). Pengalihan ke generasi gambar saat ada lampiran masih jejak kode (`stream_response.py:191`), diverifikasi di bawah.
+
+## Tinggi baru dari sapuan D dan koreksi (diverifikasi langsung, main = 54ea008)
+
+| ID lama | Temuan | Status | Bukti / keparahan akhir |
+|---|---|---|---|
+| D1-01 | Request skill macet di `diproses` selamanya | **TERKONFIRMASI** (kode) | `skill_worker.py:225` menulis `diproses`; `store/skill_requests.py:71-74` `next_pending` hanya `baru`/`menunggu_penilai`; grep `diproses` tak menemukan pemulihan saat start. `diproses` ada di `ACTIVE_STATUSES` (:16) sehingga nama tak bisa diajukan ulang. Keparahan akhir: **Sedang** (kehilangan fungsi, bukan keamanan) |
+| D1-04 | Penilai membocorkan token OAuth lewat `/proc/self/environ` | **MUNGKIN**, diturunkan ke **Sedang** | Tidak diuji (butuh Docker + model); bergantung perilaku model. Tetap rekomendasi: saring keluaran penilai/fixer dengan `secret_patterns` |
+| D3-14 | Artifact/staged dari draf yang diblokir tetap dikirim | **TERKONFIRMASI** (kode), **Sedang** | `quality_gate.py:1122-1128`: setelah `finalize(...)` (apa pun hasilnya, termasuk BLOCKED) loop `artifact_sets[-1]` dan `staged_item` di-yield tanpa syarat. Konsumen akhir artifact tidak dibaca -> dampak UI belum dipastikan |
+| D3-16a | `turn_plan_block` memerintahkan `ask_user_question` tanpa cek ketersediaan | **TERKONFIRMASI** (kode), **Sedang** | `prompt_modules.py:126,153` tidak menerima `ask_user_available`, sementara `prompt_builder.py:1751` mengakui tool bisa tidak tersedia. Berlaku di jalur tanpa `ask_user_question` (subagen, kanal) |
+| D2-13 | Plugin terkurasi bernama sama menimpa plugin pemilik | **TERKONFIRMASI** sebagai desain (`plugin_store.py:262-300`, `auto_approve.py:127`: `conflicts()` hanya membandingkan skill/server dengan `owned_*` plugin bernama sama, bukan sumber), diturunkan ke **Sedang** | Pemicu butuh entri manifes pemilik sendiri bernama sama; bukan serangan eksternal |
+| Image-edit | "ubah jadi tabel" + lampiran gambar dialihkan ke IMAGE_GEN | **TERKONFIRMASI** (jejak kode) | `chat_pipeline/stream_response.py:188-193`: `resolve_sources` (`image_edit.py:83-94`) mengembalikan gambar unggahan bila `wants_edit(message)`; lalu `route = replace(route, task_kind="IMAGE_GEN")`. Deteksi terbukti probe, pengalihan terbukti jejak kode lengkap |
