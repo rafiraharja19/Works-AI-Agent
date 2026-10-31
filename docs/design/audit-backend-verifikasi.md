@@ -218,3 +218,30 @@ Koreksi pemeriksa: G-02 file `pending_tool_calls.py` ada di root agent, bukan `s
 
 ## Verifikasi sapuan H (saya)
 H-01 diturunkan ke Sedang: `executor.py:93-127` memakai `taskkill /T /F` di Windows; `communicate()` tanpa timeout (:126) menggantung hanya bila taskkill gagal atau di POSIX. Panjang berkas: rollback 180, tool_net 113, google_oauth 246 lebih pendek daripada baris yang dikutip penemu -> H-14..17, H-21..25, H-29..32 berstatus MUNGKIN (lokasi tak cocok). Selebihnya belum diverifikasi ulang oleh pemeriksa lain (MUNGKIN; Sedang yang paling menjanjikan: H-03, H-10, H-12, H-18, H-19, H-37, H-39, H-42).
+
+## Verifikasi silang sapuan H, bagian 2 (H-26..H-44 + dua tambahan; pemeriksa independen, baca kode; 2026-10-31 sesudah merge PR #155)
+Panjang berkas nyata: remote_access 293, google_oauth 246, admin 245, supervisor 234, process_manager 387, egress_proxy 94, tasks 69. Hasil: 16 TERKONFIRMASI, 2 MUNGKIN, 1 DITOLAK, plus 2 tambahan (1 TERKONFIRMASI, 1 DITOLAK).
+
+| ID | Status | Lokasi nyata | Keparahan | Rekomendasi |
+|---|---|---|---|---|
+| H-26 | TERKONFIRMASI | remote_access.py:38,66 | Rendah | `re.fullmatch`/`\Z` |
+| H-27 | **DITOLAK** | remote_access.py:95-101 | - | memakai entri TERAKHIR XFF disengaja (ditambahkan `tailscale serve`); cukup komentar |
+| H-28 | TERKONFIRMASI | remote_access.py:214; store/remote.py:71,216 | Rendah | limiter global mengunci pairing sah; butuh >=6 sumber; longgarkan/hitung sumber unik |
+| H-29 | TERKONFIRMASI | google_oauth.py:125-143,159-188 | Rendah-Sedang | `except Exception` -> catat `_last_error`, jawab 400 |
+| H-30 | TERKONFIRMASI | google_oauth.py:97-98,148-153 | Rendah-Sedang | `Handler.timeout = 5` |
+| H-31 | TERKONFIRMASI | google_oauth.py:203-219,231-244 | Rendah | nomor generasi agar `_remember_access` lewati setelah disconnect |
+| H-32 | TERKONFIRMASI | google_oauth.py:75-80,219 | Rendah | validasi dict dan `access_token` di `_post_token` |
+| H-33 | TERKONFIRMASI | routers/admin.py:131-134,68-71,217-218 | Rendah-Sedang | audit lebih dulu atau bungkus try/log |
+| H-34 | TERKONFIRMASI | routers/admin.py:186-190 | Sedang | hapus rahasia dulu / toleran per item, baru hapus baris |
+| H-35 | MUNGKIN | routers/admin.py:211-219 | Rendah | `connect` sudah menangkap galat; opsional catat hasil |
+| H-36 | MUNGKIN | routers/admin.py:209,40,43,115,154-155,171-172 | Rendah | batasi `env_refs`, persempit `except` |
+| H-37 | TERKONFIRMASI | routers/supervisor.py:111-117; supervisor/registry.py:118-119 | Sedang | urutkan `registry.reject` dulu / tangkap `RegistryError` |
+| H-38 | TERKONFIRMASI | routers/supervisor.py:211-214,217-233 | Sedang | izinkan DELETE rahasia yatim, tambah audit |
+| H-39 | TERKONFIRMASI | routers/supervisor.py:149; supervisor/skill_worker.py:211 | Sedang | query status `menunggu_persetujuan` tanpa batas 50 |
+| H-40 | TERKONFIRMASI | routers/supervisor.py:180-183; supervisor/tool_store.py:42-43,57-58 | Sedang | `store_version/store_deps` idempoten bila hash cocok, atau bersihkan saat activate gagal |
+| H-41 | TERKONFIRMASI | routers/supervisor.py:65-66,105,188,140 | Rendah | bedakan 404/409; perbarui komentar |
+| H-42 | TERKONFIRMASI | process_manager.py:140-152,216 | Sedang | `wait()` di thread terpisah/poll; POSIX `start_new_session` + `killpg` |
+| H-43 | TERKONFIRMASI | process_manager.py:157,358-360,84-89 | Rendah | tukar `info.job` di bawah `guard`; `argtypes` HANDLE |
+| H-44 | TERKONFIRMASI | process_manager.py:316-321 | Rendah-Sedang | cek `returncode`, simpan PID yang gagal |
+| EGRESS-IP | TERKONFIRMASI (ketiadaan filter) | supervisor/egress/egress_proxy.py:35-36,73 | Rendah | `getaddrinfo`, tolak IP privat/loopback/link-local/metadata lalu sambung ke IP hasil resolve |
+| TASKS-LAST-EVENT-ID | **DITOLAK** | routers/tasks.py:56-60 | - | sudah ada `try/except ValueError` |
