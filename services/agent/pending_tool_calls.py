@@ -9,6 +9,7 @@ sama sekali -- murni CRUD state, dipakai main.py untuk menjembatani SSE
 per-request yang stateless.
 """
 
+import json
 import logging
 import os
 from datetime import datetime, timezone
@@ -173,6 +174,36 @@ def load_pending_receipt(pending_id: str) -> Optional[dict]:
         return None
     response = found.get("response")
     return response if isinstance(response, dict) else None
+
+
+_ACTION_RESULT_TTL = "-2 days"
+
+
+def load_action_result(pending_id: Optional[str]) -> Optional[Dict[str, Any]]:
+    """Hasil tindakan yang SUDAH dijalankan untuk checkpoint ini (AB-02-01), atau None. Tidak pernah melempar: galat = None (tindakan dijalankan seperti biasa)."""
+    if not pending_id:
+        return None
+    try:
+        found = db.row("SELECT result FROM pending_action_results WHERE pending_id = ?", (pending_id,))
+        value = json.loads(found["result"]) if found else None
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("hasil tindakan tersimpan tidak terbaca (%s)", type(exc).__name__)
+        return None
+    return value if isinstance(value, dict) else None
+
+
+def save_action_result(pending_id: Optional[str], conversation_id: Optional[str], tool: str, result: Dict[str, Any]) -> None:
+    """Catat hasil tindakan segera setelah dijalankan, sebelum model dipanggil lagi. Gagal = dicatat saja (jangan menggagalkan giliran)."""
+    if not pending_id or not conversation_id:
+        return
+    try:
+        db.execute("DELETE FROM pending_action_results WHERE created_at < strftime('%Y-%m-%dT%H:%M:%f000+00:00', 'now', ?)", (_ACTION_RESULT_TTL,))
+        db.execute(
+            "INSERT OR IGNORE INTO pending_action_results (pending_id, conversation_id, tool, result) VALUES (?, ?, ?, ?)",
+            (pending_id, conversation_id, tool, json.dumps(result, default=str)),
+        )
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("hasil tindakan tidak tersimpan (%s)", type(exc).__name__)
 
 
 class ResumeInProgress(Exception):
