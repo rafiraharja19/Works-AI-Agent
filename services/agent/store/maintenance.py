@@ -42,8 +42,12 @@ def _strip_secrets(target: Path) -> None:
         conn.isolation_level = None
         try:
             conn.execute("DELETE FROM secrets")
-        except sqlite3.OperationalError:  # database tanpa tabel secrets (sebelum migrasi 0010)
-            return
+        except sqlite3.OperationalError as exc:
+            if "no such table" not in str(exc).lower():  # galat lain (terkunci, I/O): salinan masih membawa rahasia, jangan dibiarkan
+                conn.close()
+                target.unlink(missing_ok=True)
+                raise
+            return  # database tanpa tabel secrets (sebelum migrasi 0010)
         conn.execute("VACUUM")
     finally:
         conn.close()
