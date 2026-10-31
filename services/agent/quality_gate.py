@@ -438,7 +438,7 @@ def _effective_date_check(answer: str, evidence: "ToolEvidence", plan: Any) -> l
 
 
 def _coverage_check(answer: str, plan: Any) -> list[CheckResult]:
-    if plan is None:
+    if plan is None or not hasattr(plan, "subquestions"):  # ringkasan rencana dari state resume tidak memuat sub-pertanyaan (AB-03-12)
         return []
     from response_planner import check_response_coverage
 
@@ -1122,6 +1122,8 @@ def gated_agentic_stream(
     yield ("__gate__", report.as_dict())
     for chunk in _chunks(final_text):
         yield chunk
+    if report.outcome == OUTCOME_BLOCKED:  # AB-03-09: jawaban diganti templat "diblokir"; artifact dan operasi bertahap dari jawaban itu ikut dibuang
+        return
     for artifact_item in (artifact_sets[-1] if artifact_sets else []):
         yield artifact_item
     if staged_item is not None:

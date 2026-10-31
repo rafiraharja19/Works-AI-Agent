@@ -553,6 +553,9 @@ async def _stream_chat_response(
                                 "artifact_hint": tuple(response_plan.artifact_hint),
                                 "length_profile": response_plan.length_profile,
                                 "clarify_policy": "never",
+                                # AB-03-12: gerbang kualitas di resume butuh batas eksplisit dan cek penyelesaian (mis. dosis, kutipan harga).
+                                "explicit_limits": dict(response_plan.explicit_limits) if isinstance(getattr(response_plan, "explicit_limits", None), dict) else None,
+                                "completion_checks": list(getattr(response_plan, "completion_checks", ()) or ()),
                             }
                         if tree_mode_enabled() and tree_parent_id:
                             resumable_state["tree_parent_id"] = tree_parent_id
