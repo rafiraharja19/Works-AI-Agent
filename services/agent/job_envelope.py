@@ -43,7 +43,7 @@ _NETWORK = re.compile(
     r"git\s+(push|pull|fetch|clone|remote)|pip3?\s+install|npm\s+(install|i|publish)|npx|winget|choco|start-bitstransfer|"
     r"powershell|pwsh|cmd|wsl|bash|sh|python3?|py|node|start-process|invoke-command)(?![\w-])"
 )
-_FORBIDDEN_SYNTAX = re.compile(r"[<>`^]|\$\(|\$\{|%[A-Za-z_]+%")
+_FORBIDDEN_SYNTAX = re.compile(r"[<>`^]|\$\(|\$\{|%[A-Za-z_]+%|\$[A-Za-z_]")  # 21.6-2 (B-F7): termasuk $HOME, $env:X, $x
 
 
 class EnvelopeError(ValueError):

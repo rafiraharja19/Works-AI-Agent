@@ -172,6 +172,14 @@ def blocklist() -> list[dict[str, str]]:
 # --- aturan regex -----------------------------------------------------------------------------------------------------
 
 
+def touches_outside(args: dict[str, Any]) -> bool:
+    """True bila ada jalur ``from``/``to`` yang tidak berada di folder izin ``readwrite`` biasa (izin sesi/sekali tidak dihitung)."""
+    import permissions
+
+    paths = [path for path in targets_for("move_files", args) if path]
+    return not paths or any(not permissions.inside_allowed(path, "readwrite") for path in paths)
+
+
 def rule_tool_for(tool: str) -> Optional[str]:
     if tool == "run_shell":
         return "run_shell"
@@ -396,6 +404,8 @@ def evaluate(tool: str, args: dict[str, Any], conversation_id: Optional[str] = N
         return Verdict("ask")
     if is_google_write(tool, args):  # Google tulis (19.7): aturan izinkan dan izin sesi tidak berlaku; selalu kartu (aturan tolak dan blocklist di atas tetap menang)
         return Verdict("ask")
+    if tool == "move_files" and touches_outside(args):  # 21.6-2 (B-F2): pemindahan yang menyentuh jalur di luar folder izin selalu kartu
+        return Verdict("ask", "A path is outside your allowed folders")
     kind = rule_tool_for(tool)
     if kind:
         targets = targets_for(tool, args)

@@ -122,7 +122,7 @@ Tes: satu tes per ID Sedang; Rendah lewat tes berkelompok. Risiko: rendah-sedang
 | Sub-fase | Isi (ID) | Status |
 |---|---|---|
 | 21.6-1 `izin-sesi` | B-F6 izin sesi menurut akses; B-F3 Plan mode (`about_me_update`, `todo`, `process_manage stop`); B-F9 hook "ask" tidak mematikan tool berkartu | SELESAI (lihat di bawah) |
-| 21.6-2 `jalur-envelope` | B-F2 `move_files` luar folder selalu kartu; B-F4 huruf asli nama berkas; B-F7 `job_envelope` mengenali `$HOME`/`$env:`; B-F10 hash hook absolut | menunggu |
+| 21.6-2 `jalur-envelope` | B-F2 `move_files` luar folder selalu kartu; B-F4 huruf asli nama berkas; B-F7 `job_envelope` mengenali `$HOME`/`$env:`; B-F10 hash hook absolut | SELESAI (lihat di bawah) |
 | 21.6-3 `proses-vault-mcp` | B-F5 scoping proses per percakapan; B-F14 `vault` label tunggal; B-F15 `mcp_pin` token `--package=`; B-F16 `mcp_serve` `is_private`; B-F13/F20 sisa | menunggu |
 | 21.6-4 `supervisor-pulih` | D1-01 pulihkan `diproses`; D1-03 jangan cache `None`; D1-05 exit code, hash harness, larang `os._exit`; D1-07..09 retryable | menunggu |
 | 21.6-5 `supervisor-integritas` | D1-13/D1-29/H-40/D2-03 salin atomik; A-L1-03/H-37 `activate` dulu lalu `approve`; `skill_requests.py:53` `symlinks=True`; H-38/H-39 | menunggu |
@@ -134,6 +134,8 @@ Tes: satu tes per ID Sedang; Rendah lewat tes berkelompok. Risiko: rendah-sedang
 | 21.6-11 `oauth-admin-proses` | H-29..H-35 OAuth/admin; H-42..H-44 `process_manager` | menunggu |
 
 **Status eksekusi 21.6-1 (cabang `fase-21-6-1-izin-sesi`):** izin sesi folder luar kini menyimpan tingkat akses (`read` / `readwrite`); izin baca tidak membuka tulis, izin tulis mencakup baca; kartu `outside_access` membawa `access`. Plan mode kini menolak `about_me_update`, `todo`, dan `process_manage stop` (aksi baca tetap boleh). `tool_has_own_approval` mencakup `execute_code`, `send_message`, `coding_agent`, `vault_fill`, `outside_access`, jadi hook "ask" memakai kartu bawaan tool, bukan menutupnya. Tes: `test_permissions_21_6_1.py`.
+
+**Status eksekusi 21.6-2 (cabang `fase-21-6-2-jalur-envelope`):** `move_files` yang menyentuh jalur di luar folder izin kini selalu memakai kartu (aturan izinkan dan smart approval tidak berlaku). Nama berkas baru mempertahankan huruf aslinya (`OutsideFolder.real`, `resolve_path` tidak lagi mengecilkan huruf). Amplop jadwal menolak referensi variabel `$HOME`, `$env:X`, `$x`. Hash skrip hook dihitung terhadap folder tempat hook dijalankan, dan kecocokan melebihi batas dicatat sebagai peringatan. Tes: `test_paths_21_6_2.py`.
 
 ### 21.7 Sisa Sedang/Rendah dan bersih-bersih (cabang `fase-21-7-sisa`)
 * AB-02-03/05 (contextvars, side chat), AB-04-05 (model hardcode → registry, httpx, `key_pool` lock, kuota), A-L3-04 (usage telemetri satu kali), A-L1-01 (retensi loop), A-L2-05 (lock ringkasan), G-10 (`rmtree` wadah), G-11 (URI `file:`), G-13 (folder backup), G-14, G-15, G-16, G-17, G-18, G-19..G-25, E-02..E-05, E-14..E-26, B-F13/F20, D3-05, D3-07..D3-11, D3-17..D3-32, D2-20..D2-30, D2-38..D2-40, H-35, H-36, H-27 (komentar saja).
