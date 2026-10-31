@@ -103,7 +103,7 @@ class OutsideFolder(PermissionDenied):
 # Folder biasa tetap jalur utama. Di luarnya agent hanya boleh lewat kartu persetujuan: sekali (``grant_once``, selama satu eksekusi) atau
 # folder itu untuk percakapan ini sampai aplikasi ditutup (``grant_session``). Jalur terlarang tidak pernah bisa diizinkan.
 _once: contextvars.ContextVar[frozenset] = contextvars.ContextVar("outside_once", default=frozenset())
-_session_grants: dict[str, set[str]] = {}
+_session_grants: dict[str, dict[str, str]] = {}  # percakapan -> {folder: "read" | "readwrite"} (21.6-1, B-F6)
 _grant_lock = threading.Lock()
 
 
@@ -166,9 +166,19 @@ def grant_once(paths):
         _once.reset(token)
 
 
-def grant_session(conversation_id: Optional[str], folder: str) -> None:
+def grant_session(conversation_id: Optional[str], folder: str, access: str = "read") -> None:
+    """Izinkan ``folder`` untuk percakapan ini. ``access`` bawaan ``read`` (aman); ``readwrite`` juga mencakup baca. Izin baca TIDAK membuka tulis."""
+    access = "readwrite" if access == "readwrite" else "read"
+    key = audit.normalize(folder)
     with _grant_lock:
-        _session_grants.setdefault(conversation_id or "", set()).add(audit.normalize(folder))
+        grants = _session_grants.setdefault(conversation_id or "", {})
+        if grants.get(key) != "readwrite":
+            grants[key] = access
+
+
+def session_grant_access(conversation_id: Optional[str], folder: str) -> Optional[str]:
+    with _grant_lock:
+        return _session_grants.get(conversation_id or "", {}).get(audit.normalize(folder))
 
 
 def clear_session_grants() -> int:
@@ -180,7 +190,7 @@ def clear_session_grants() -> int:
 
 def session_grants(conversation_id: Optional[str]) -> list[str]:
     with _grant_lock:
-        return sorted(_session_grants.get(conversation_id or "", ()))
+        return sorted(_session_grants.get(conversation_id or "", {}))
 
 
 def _granted(canonical: str, access: str = "read") -> bool:
@@ -192,8 +202,9 @@ def _granted(canonical: str, access: str = "read") -> bool:
     if job_envelope.granted(run_context.current().envelope, canonical, access):  # persetujuan di depan untuk run jadwal (18.5b)
         return True
     with _grant_lock:
-        folders = set(_session_grants.get(run_context.current().conversation_id or "", ()))
-    return any(_is_within(canonical, folder) for folder in folders)
+        grants = dict(_session_grants.get(run_context.current().conversation_id or "", {}))
+    wanted_write = access == "readwrite"
+    return any(_is_within(canonical, folder) and (not wanted_write or level == "readwrite") for folder, level in grants.items())
 
 
 def inside_allowed(path: str, access: str = "read") -> bool:
