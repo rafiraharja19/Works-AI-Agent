@@ -294,6 +294,7 @@ def run(name: str, function: str, args: dict[str, Any], executor: Any = None, ne
 
 def dispatch(name: str, args: dict[str, Any]) -> dict[str, Any]:
     if name == "list_tools":
-        return {"tools": list_active()}
+        return untrusted.mark({"tools": list_active()}, "tool:list_tools")  # H-10: deskripsi manifest ditulis agent/penulis tool, bukan pemilik
     call_args = args.get("args") if isinstance(args.get("args"), dict) else {}
-    return run(str(args.get("name") or ""), str(args.get("function") or ""), call_args)
+    result = run(str(args.get("name") or ""), str(args.get("function") or ""), call_args)
+    return result if untrusted.is_marked(result) else untrusted.mark(result, f"tool:{args.get('name') or 'unknown'}")  # H-10: galat memuat stderr/stdout tool

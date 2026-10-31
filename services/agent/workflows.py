@@ -25,6 +25,7 @@ import re
 import uuid
 from typing import Any, Callable, Optional
 
+import untrusted
 from secret_redaction import redact_secrets
 from store import db
 import run_status
@@ -284,10 +285,10 @@ def render(text: str, run: dict[str, Any]) -> str:
         nonlocal used
         used = True
         if match.group(2) is None:
-            return f'<workflow_input>{run["input"]}</workflow_input>'
+            return f'<workflow_input>{untrusted.escape_data_tags(run["input"])}</workflow_input>'
         for step, result in zip(run["steps"], run["results"]):
             if step["id"] == match.group(2):
-                return f'<step_output id="{step["id"]}">{result.get("output") or ""}</step_output>'
+                return f'<step_output id="{step["id"]}">{untrusted.escape_data_tags(result.get("output") or "")}</step_output>'
         return f'<step_output id="{match.group(2)}"></step_output>'
 
     rendered = REFERENCE.sub(replace, text)

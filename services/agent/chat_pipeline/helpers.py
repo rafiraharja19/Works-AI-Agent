@@ -103,7 +103,8 @@ def _dispatch_any_tool_call(name: str, args: dict):
     if name in CALCULATOR_TOOL_NAMES:
         return dispatch_calculator_tool_call(name, args)
     if name in WEB_SEARCH_TOOL_NAMES:
-        return dispatch_web_search_tool_call(name, args)
+        response, staged = dispatch_web_search_tool_call(name, args)  # B-F20: jalur ini dipakai subagen; hasil web wajib bertanda tidak tepercaya
+        return (response if untrusted.is_marked(response) else untrusted.mark(response, "web_search")), staged
     if name in OPEN_FILE_TOOL_NAMES:
         return dispatch_open_file_tool_call(args)
     if name in SKILL_TOOL_NAMES:

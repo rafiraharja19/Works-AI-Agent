@@ -8,6 +8,7 @@ lewat persetujuan pengguna), bukan di prompt.
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 NOTICE = (
@@ -24,6 +25,15 @@ def mark(response: Any, source: str) -> Any:
         marked["source"] = source
         return marked
     return {"data": response, "untrusted_notice": NOTICE, "source": source}
+
+
+_DATA_TAGS = ("webhook_payload", "workflow_input", "step_output")
+_DATA_TAG_RE = re.compile(r"<(\s*/?\s*(?:" + "|".join(_DATA_TAGS) + r")\b)", re.IGNORECASE)
+
+
+def escape_data_tags(text: str) -> str:
+    """AB-09-05/AB-10-01: isi luar tidak boleh menutup (atau membuka) blok data tidak tepercaya; `<` pada tag itu diganti `&lt;`."""
+    return _DATA_TAG_RE.sub(r"&lt;\1", str(text))
 
 
 def is_marked(response: Any) -> bool:
