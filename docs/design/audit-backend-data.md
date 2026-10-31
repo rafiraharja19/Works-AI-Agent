@@ -1105,3 +1105,33 @@ Tidak dibaca: `supervisor/egress/egress_proxy.py`, `tool_net`, `executor`, `tool
 * D1-38 `judge_runner.py:117-118` pemeriksaan pengerasan substring (`--memory-swap`, `ALL`).
 * D1-39 `deps_build.py:253` `DENIED_PACKAGES` tak lengkap.
 * Luar lingkup (perlu verifikasi): `store/skill_requests.py:53` `copytree` default mengikuti symlink agent (gerbang symlink `gates.py:94` tak pernah melihatnya).
+
+## 1c. Matriks kemampuan lain (butir 3.2, `audit_backend_probe_capabilities.py`; dua kali jalan identik)
+
+Temuan: untuk baca URL, memori, skill, subagen, jadwal, kirim, browser, kode, dan MCP malas, tool yang ditawarkan bergantung pada **bendera kemampuan**, bukan kata di pesan (nilai per frasa konsisten; `kode` dan `mcp_malas` mati pada instalasi baru karena konfigurasi, bukan frasa). Satu-satunya gerbang berbasis pesan untuk tool adalah tool render (`tool_artifact_kinds`) dan paksaan `define_calculation`. Plan/goal/Auto: `plan_mode` hanya `is_active/filter_tools/blocked` (keadaan, tanpa penyimpulan); router tidak punya pemicu mode. Konsekuensi: kekakuan untuk kemampuan ini ada di teks prompt dan deskripsi tool ("hanya bila ..."), lihat inventaris 3.3.
+
+```
+# Probe kemampuan lain (Fase 21, butir 3.2)
+
+## Bendera kemampuan dan tool render per frasa (instalasi baru)
+
+Bendera dihitung dari `capabilities.gather(pesan)`; tool render dari `prompt_modules.tool_artifact_kinds` (satu-satunya gerbang berbasis pesan untuk tool).
+
+- baca_url: bendera local_tools nilai_per_frasa=[True, True, True] konsisten=True render_tool_dipicu_pesan=[[], [], []]
+- memori: bendera memory_tools nilai_per_frasa=[True, True, True] konsisten=True render_tool_dipicu_pesan=[[], [], []]
+- skill: bendera skill_tools nilai_per_frasa=[True, True] konsisten=True render_tool_dipicu_pesan=[[], []]
+- subagen: bendera delegate_tool nilai_per_frasa=[True, True] konsisten=True render_tool_dipicu_pesan=[[], []]
+- jadwal: bendera schedule nilai_per_frasa=[True, True, True] konsisten=True render_tool_dipicu_pesan=[[], [], []]
+- kirim: bendera send nilai_per_frasa=[True, True] konsisten=True render_tool_dipicu_pesan=[[], []]
+- browser: bendera browser_manage nilai_per_frasa=[True, True] konsisten=True render_tool_dipicu_pesan=[[], []]
+- kode: bendera execute_code nilai_per_frasa=[False, False] konsisten=True render_tool_dipicu_pesan=[[], []]
+- mcp_malas: bendera mcp_tool nilai_per_frasa=[False, False] konsisten=True render_tool_dipicu_pesan=[[], []]
+
+## Plan/goal/Auto: adakah penyimpulan dari pesan?
+
+- API publik plan_mode: ['Any', 'Iterable', 'Optional', 'blocked', 'filter_tools', 'is_active']
+- 'rencanakan dulu tanpa mengubah apa pun': task_kind=TEXT intent=GENERAL_KNOWLEDGE (router tidak memiliki pemicu mode)
+- "let's plan before you touch any file": task_kind=TEXT intent=GENERAL_KNOWLEDGE (router tidak memiliki pemicu mode)
+- 'kerjakan otomatis tanpa tanya': task_kind=TEXT intent=GENERAL_KNOWLEDGE (router tidak memiliki pemicu mode)
+- 'selesaikan sampai tujuan tercapai': task_kind=TEXT intent=GENERAL_KNOWLEDGE (router tidak memiliki pemicu mode)
+```
