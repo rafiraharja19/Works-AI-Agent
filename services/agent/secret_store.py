@@ -21,7 +21,7 @@ from store import db
 
 logger = logging.getLogger(__name__)
 
-NAME_RE = re.compile(r"^[a-z][a-z0-9_]{0,63}$")
+NAME_RE = re.compile(r"^[a-z][a-z0-9_]{0,63}\Z")
 MAX_VALUE_CHARS = 4096
 CREDENTIAL_TARGET = "Works/master-key"
 

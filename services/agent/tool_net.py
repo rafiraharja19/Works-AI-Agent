@@ -20,7 +20,7 @@ PROXY_IMAGE = "python:3.12-slim"
 PROXY_PORT = 3128
 EGRESS_NETWORK = "works-tool-egress"
 NETWORK_PREFIX = "works-tool-"
-HOST_RE = re.compile(r"^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$")
+HOST_RE = re.compile(r"^(?=.{1,253}\Z)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}\Z")
 READY_SECONDS = 10.0
 
 Runner = Callable[[Sequence[str], float], subprocess.CompletedProcess]

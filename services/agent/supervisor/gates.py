@@ -28,12 +28,12 @@ MAX_FILES = 200
 MAX_TOTAL_BYTES = 2 * 1024 * 1024
 MAX_FINDINGS = 30
 NAME_RE = registry.NAME_RE
-HOST_RE = re.compile(r"^(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$")
-ENV_RE = re.compile(r"^[A-Z][A-Z0-9_]{0,63}$")
+HOST_RE = re.compile(r"^(?=.{4,253}\Z)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}\Z")
+ENV_RE = re.compile(r"^[A-Z][A-Z0-9_]{0,63}\Z")
 INTERNAL_SUFFIXES = (".local", ".internal", ".localhost", ".lan", ".home", ".corp")
 MANIFEST_KEYS = {"name", "description", "entry", "functions", "network", "mounts", "env", "cpu", "memory_mb", "timeout_seconds"}
-FUNCTION_NAME_RE = re.compile(r"^[a-z][a-z0-9_]{0,63}$")
-CALLABLE_RE = re.compile(r"^([a-z_][a-z0-9_]*):([A-Za-z_][A-Za-z0-9_]*)$")
+FUNCTION_NAME_RE = re.compile(r"^[a-z][a-z0-9_]{0,63}\Z")
+CALLABLE_RE = re.compile(r"^([a-z_][a-z0-9_]*):([A-Za-z_][A-Za-z0-9_]*)\Z")
 MAX_FUNCTIONS = 10
 ALLOWED_LICENSES = {"MIT", "BSD-2-Clause", "BSD-3-Clause", "Apache-2.0", "ISC", "PSF-2.0", "MPL-2.0", "Python-2.0", "0BSD", "Unlicense"}
 EXTRA_DENIED_ENV = secret_patterns.EXTRA_DENIED_ENV  # satu sumber (15.13-b); nama lama tetap dipakai gerbang
