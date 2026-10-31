@@ -65,3 +65,53 @@ Ringkasan pemeriksa: dari 36 temuan, 26 TERKONFIRMASI, 9 MUNGKIN, 1 sebagian DIT
 | B-F16 | TERKONFIRMASI | `mcp_serve.py:135-150` semua percakapan tanpa `browser_control.is_private`; opt-in, loopback | Rendah (Rendah-Sedang) |
 
 Dampak ke status Tinggi: tidak ada temuan Sedang A/B yang naik atau ditolak sepenuhnya. Koreksi terbesar: A-L1-01, A-L2-05, A-L1-02, A-L1-03 diturunkan ke MUNGKIN/Rendah.
+
+## Verifikasi Sedang oleh pemeriksa independen: sapuan C dan D (subagen Explore; fungsi murni dijalankan dengan `WORKS_DATA_DIR` sementara + `:memory:`)
+
+**Peringatan keandalan sapuan D1:** banyak `file:line` D1 melampaui panjang berkas (`tool_tests.py` 123 baris tetapi dikutip :149,:151,:210-222; `egress.py` 85 baris tetapi dikutip :409-467; juga `fixer_runner.py` 231, `registry.py` 186, `deps_build.py` 178, `limits.py` 127). Substansi tiap temuan D1 diverifikasi lewat isi kode, bukan nomor baris; **nomor baris D1 di data mentah tidak boleh dipakai**. Temuan D1 yang tidak diverifikasi (mayoritas Rendah, D1-06) tetap MUNGKIN.
+
+| ID | Status | Bukti ringkas | Keparahan |
+|---|---|---|---|
+| C-F4 | TERKONFIRMASI (dijalankan) | `build_response_plan("Apa itu inflasi?")` -> explanation/detailed, artifact_hint=('quiz',), "Akhiri materi dengan artifact quiz" (`response_planner.py:1755-1760,1866-1867`) | Sedang |
+| C-F5 | TERKONFIRMASI (dijalankan) | check "Length target: 600-900 words ... Below 450 words is too short" (`response_planner.py:1834-1842`); duplikasi dengan `prompt_builder.py:1726-1749` | Sedang |
+| C-F6 | TERKONFIRMASI (dijalankan) | "Kenapa vaksin penting?" -> visual_aid=required; "konfigurasi router rumah" -> code_example=json "walau contoh kode tidak diminta" (`:1860-1861`) | Sedang |
+| C-F7 | TERKONFIRMASI (dijalankan) | "Explain DNS in simpler terms" -> reading_level=simple + "Use everyday Indonesian" (`:1843-1844`); "Compare React and Vue" -> general/standard tanpa kontrak perbandingan | Sedang |
+| C-F8 | **DITOLAK** (dijalankan) | "Saya mau kuis ..., tunggu saya minta" -> length=brief, artifact_hint=() tanpa kuis; kontradiksi tak terjadi pada kasus ini | Rendah |
+| C-F9 | TERKONFIRMASI (dijalankan) | `store/bundle.py:53` hanya memeriksa ":" di `parts[0]` (selalu "files"); `Path('X:/data/files')/PurePosixPath('files/C:/Users/u/x.bat').relative_to('files')` -> `C:\Users\u\x.bat` di luar root; tulis di `bundle.py:93` | Sedang (Tinggi bila memulihkan ZIP asing di Windows) |
+| C-F10 | TERKONFIRMASI | Telegram meneruskan semua label termasuk "Setujui sesi ini" (`telegram_gateway.py:675,707-713` -> `gemini_client.py:1175` -> `tools_local.py:864`); WhatsApp menyaring (`:377`); mungkin disengaja | Sedang (inkonsistensi) |
+| C-F11 | TERKONFIRMASI | email/whatsapp memanggil `receive_message` sebelum `active[...]` diisi (`email_gateway.py:335-343`, `whatsapp_gateway.py:331-339`); Telegram punya `_starting` (`telegram_gateway.py:311-318`) | Sedang |
+| C-F12 | TERKONFIRMASI | `email_gateway.py:226` kursor `latest` disimpan dulu, `:227` hanya `ids[:MAX_MESSAGES_PER_BATCH]` -> sisanya hilang tanpa audit | Sedang |
+| C-F13 | TERKONFIRMASI | `webhooks.py:162-165` payload mentah ke `<webhook_payload>` tanpa escape; `redact_secrets` tak menyentuh tag | Sedang |
+| C-F15 | TERKONFIRMASI | `channels.py:123` `start_resume` -> Run baru (uuid), penghitung per `context.task_id` (`tools_memory.py:115-175`, `tools_skills.py:257`) reset tiap resume | Rendah |
+| C-F16 | TERKONFIRMASI | `run_manager.py:179` mencocokkan tipe `error`; protokol "2" (default `channels.py:89`) memakai `response_error` -> `saw_error` tak pernah True; Telegram/WhatsApp protokol "1" tidak terkena | Sedang |
+| C-F17 | TERKONFIRMASI (jalur) | `scheduler.py:201-205` `_watch` tanpa try; `running_run` (`store/jobs.py:226`) tanpa batas usia; `mark_interrupted_runs` hanya saat `loop()` mulai (:114) | Rendah-Sedang |
+| D3-02 | TERKONFIRMASI (dijalankan) | `parse_limits("tidak boleh kurang dari 500 kata")` -> max_words=499; "minimal 500 kata"/"at least 300 words" -> None (`explicit_limits.py:140-145`) | Sedang |
+| D3-03 | TERKONFIRMASI (dijalankan) | "Catatan: maksimal 50 kata" dan "Jam 10:30 jawab maksimal 50 kata" -> None (`:106`); pemotongan disengaja untuk payload | Rendah-Sedang |
+| D3-06 | TERKONFIRMASI sebagian (dijalankan) | celah Inggris + salah positif ("git status","apple pie","plot twist","create table"); efek hanya menambah/menghilangkan modul prompt (`prompt_modules.py:99-103`) | Rendah-Sedang |
+| D3-14 | TERKONFIRMASI (jalur) | `quality_gate.py:1125-1128` selalu yield artifact/staged walau BLOCKED; konsumen `chat_pipeline/finalize.py:104-117` tak memfilter | Sedang (Tinggi bila artifact memuat klaim berisiko) |
+| D3-15 | TERKONFIRMASI | `prompt_builder.py:1497-1502` substring "now" di "know/knowledge" -> web_search + "may be outdated" (:1574,:1585) | Sedang |
+| D3-16 | TERKONFIRMASI keduanya | (a) `prompt_modules.py:153-154` tanpa cek ketersediaan `ask_user_question`; (b) `:157` ASCII vs Mermaid | (a) Sedang, (b) Rendah-Sedang |
+| D3-23 | TERKONFIRMASI di resume | `resume_response.py:154-172` `gated_agentic_stream` tanpa `plan` -> `blocked_hint(None)==""` -> `_can_demote_to_partial` selalu True (`quality_gate.py:723-746`): jawaban medis berisiko tinggi hanya diberi catatan | Sedang |
+| D1-01 | TERKONFIRMASI | lihat bagian sebelumnya | Sedang |
+| D1-02 | TERKONFIRMASI jalur `gagal` | `skill_worker.py:97,101,112`, `registry.py:88-90` | Rendah-Sedang |
+| D1-03 | TERKONFIRMASI | `secret_store.py:210` cache None per proses; `host.py:42-49` `ALLOWED_ENV` tanpa token | Sedang |
+| D1-04 | MUNGKIN | tak ada `redact` di `supervisor/*`; butuh injeksi berhasil, tak diuji | Sedang (bersyarat) |
+| D1-05 | TERKONFIRMASI | harness mengimpor kode kandidat dalam proses sama, ambil baris `HASIL:` terakhir, exit code tak dicek | Sedang |
+| D1-07 | TERKONFIRMASI sebagian | `docker run -d` via `run(argv,120)` tanpa penangkap `TimeoutExpired` (`egress.py:77`); `judge_runner.py:233-236` hanya `EgressError` | Sedang |
+| D1-08 | TERKONFIRMASI | `deps_build.py:144-145,172-173` + `pipeline.py:142-143` -> `reject` permanen | Sedang |
+| D1-09 | TERKONFIRMASI | `skill_worker.py:196-201`, `pipeline.py:197-208` penilai berbayar diulang | Sedang-Rendah |
+| D1-10 | TERKONFIRMASI (dijalankan) | regex berakhiran `$` dengan `re.match` cocok pada string berakhir newline (host, nama env, nama tool); dampak praktis belum terlihat | Rendah-Sedang |
+| D1-11 | TERKONFIRMASI | `gates.py:332` hanya `os.<attr>` | Rendah-Sedang |
+| D1-12 | TERKONFIRMASI | `fixer_runner.py:107-111` hitung regex `def test_` | Rendah |
+| D1-13 | TERKONFIRMASI | `tool_store.py:57-60` copytree langsung ke target | Sedang-Rendah |
+| D1-14 | MUNGKIN | `gc_versions` (tool_store.py:88-94) vs `withdraw` (registry.py:165-167); `verify` gagal tertutup | Rendah-Sedang |
+| D2-01 | TERKONFIRMASI | `plugin_store.py:248-251`, `routers/plugins.py:59-62`; butuh token lokal + path tanpa normalisasi | Rendah-Sedang |
+| D2-03 | TERKONFIRMASI | `plugin_store.py:325,366-368` rollback berkas hanya instalasi baru | Sedang |
+| D2-13 | TERKONFIRMASI (jalur) | `plugin_store.py:224-243,289`, `auto_approve.py:146`; butuh auto-approve + nama manifes bentrok | Sedang |
+| D2-16 | MUNGKIN | `auto_approve.py:239-259`, `catalog_import.py:210-215` | Sedang-Rendah |
+| D2-31 | TERKONFIRMASI | `workflows.py:288-295` output langkah mentah di `<step_output>`, hanya redaksi rahasia (:353) | Sedang |
+| D2-32 | TERKONFIRMASI (jendela sempit) | `workflows.py:270-276,337-340` | Rendah-Sedang |
+| D2-33 | TERKONFIRMASI | `workflows.py:233-240,336-346` `resume` mengulang instruksi langkah -> efek samping ganda | Sedang |
+| D2-37 | TERKONFIRMASI (mekanisme) | `store/migrate.py:32-35`; semua migrasi saat ini cocok pola, risiko hanya saat menulis migrasi baru | Rendah |
+
+Hasil Fase 4 untuk status Tinggi: semua enam Tinggi lama TERKONFIRMASI; tidak ada Tinggi baru yang bertahan dari sapuan D (D1-01, D3-14, D3-16a, D2-13 -> Sedang; D1-04 -> MUNGKIN/Sedang). Satu Tinggi bersyarat: C-F9 (path ZIP cadangan di Windows) bila memulihkan ZIP dari sumber tak tepercaya.
