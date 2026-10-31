@@ -159,11 +159,23 @@ def apply_action_decisions(body: ActionResponseRequest, channel: str = "desktop"
     )
 
     if has_new_decisions:
-        insert_message(
+        # G-07: di mode pohon pesan ringkasan tanpa parent_id menjadi akar yatim; sambungkan ke daun aktif lalu majukan daun.
+        from conversations import advance_active_leaf
+        from store import db
+        from tree_mode import enabled as tree_enabled
+
+        leaf_id = None
+        if tree_enabled():
+            found = db.row("SELECT active_leaf_id FROM conversations WHERE id = ?", (body.conversation_id,))
+            leaf_id = (found or {}).get("active_leaf_id")
+        summary_message = insert_message(
             conversation_id=body.conversation_id,
             role="assistant",
             content=summary_text,
+            parent_id=leaf_id,
         )
+        if tree_enabled() and summary_message.get("id"):
+            advance_active_leaf(body.conversation_id, leaf_id, summary_message["id"])
         touch_conversation(body.conversation_id)
 
     return {"results": results, "summary": summary_text}
