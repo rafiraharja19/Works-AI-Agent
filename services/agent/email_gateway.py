@@ -92,15 +92,33 @@ def authenticated(message: dict[str, Any], sender: str) -> bool:
     authserv = top.split(";", 1)[0].strip().lower()
     if authserv != TRUSTED_AUTHSERV:
         return False
-    lowered = top.lower()
-    if not re.search(r"\bdkim=pass\b", lowered) or not re.search(r"\bdmarc=pass\b", lowered):
+    # Komentar "(...)" dibuang; tiap segmen `;` diurai per properti. Hasil metode hanya sah bila MENJADI token pertama segmen
+    # (`dkim=pass`), bukan potongan di dalam nilai lain seperti `smtp.mailfrom=dkim=pass.dmarc=pass@evil.com`.
+    cleaned = re.sub(r"\([^)]*\)", " ", top.lower())
+    segments = [segment.strip() for segment in cleaned.split(";")[1:]]
+    method_result = {}
+    header_from = ""
+    for segment in segments:
+        tokens = segment.split()
+        if not tokens:
+            continue
+        match = re.fullmatch(r"([a-z]+)=([a-z]+)", tokens[0])
+        if match is None:
+            continue
+        method, result = match.groups()
+        if method in method_result:  # metode yang sama dua kali: ambigu
+            return False
+        method_result[method] = result
+        if method == "dmarc":
+            for token in tokens[1:]:
+                if token.startswith("header.from="):
+                    header_from = token.split("=", 1)[1]
+    if method_result.get("dkim") != "pass" or method_result.get("dmarc") != "pass":
         return False
     domain = sender.rsplit("@", 1)[1]
-    header_from = re.search(r"\bheader\.from=([a-z0-9.\-]+)", lowered)
-    if header_from is None:
+    if not re.fullmatch(r"[a-z0-9.\-]+", header_from):
         return False
-    found = header_from.group(1)
-    return domain == found or domain.endswith("." + found)
+    return domain == header_from or domain.endswith("." + header_from)
 
 
 def _decode_part(part: dict[str, Any]) -> str:
