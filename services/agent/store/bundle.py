@@ -50,7 +50,8 @@ def _safe_entries(archive: zipfile.ZipFile) -> list[zipfile.ZipInfo]:
         parts = PurePosixPath(name).parts
         if name != DB_ENTRY and not (name.startswith(FILES_PREFIX) and len(parts) >= 2):
             raise RestoreError("This ZIP file is not a Works backup.")
-        if name.startswith("/") or "\\" in name or ".." in parts or ":" in parts[0]:
+        # AB-11-01: huruf drive / alur data (`C:`, `a:b`) di bagian MANA PUN, bukan hanya yang pertama; di Windows `root / "C:/x"` keluar dari root.
+        if name.startswith("/") or "\\" in name or "\x00" in name or any(part in ("", ".", "..") or ":" in part for part in name.split("/")):
             raise RestoreError("The backup contains an unsafe path.")
         entries.append(info)
     if not any(info.filename == DB_ENTRY for info in entries):
@@ -73,6 +74,10 @@ def restore_bundle(source: str | Path, safety_copy: str | Path) -> dict:
         raise RestoreError("This file is not a valid ZIP.") from exc
     with archive, tempfile.TemporaryDirectory(prefix="works-restore-") as scratch:
         entries = _safe_entries(archive)
+        files_root = db.files_dir().resolve()
+        for info in entries:  # lapis kedua, SEBELUM menyentuh data: hasil akhir tiap entri harus tetap di bawah files/
+            if info.filename != DB_ENTRY and files_root not in (files_root / PurePosixPath(info.filename).relative_to("files")).resolve().parents:
+                raise RestoreError("The backup contains an unsafe path.")
         if archive.testzip() is not None:
             raise RestoreError("The backup is damaged (the ZIP check failed).")
         staged = Path(scratch) / DB_ENTRY
