@@ -1257,3 +1257,45 @@ Tidak dibaca penuh: `schemas.py`, `main.py`, `store/db.py`, `secret_store.py`, `
 | pdf_isolation.py / pdf_worker.py | 129/31 | penuh | 1/0 |
 | file_uri_tokens.py | 88 | penuh | 1 |
 | secret_redaction.py / secret_patterns.py / injection_scan.py | 124/97/24 | penuh | 3/2/1 |
+
+### G (lapisan bolong): store, routers HTTP, main (25 berkas dibaca penuh; nomor baris dicocokkan penemu dengan grep; ringkasan padat dari laporan; status MUNGKIN kecuali G-01)
+Tidak dibaca penuh: `store/schema.sql` (1-140), `store/migrations/*.sql` (grep), sebagian `account_memory`, `pending_tool_calls`, `resume_response`, `stream_response`, `chat_files`, `storage_utils`; tidak dibaca: `rollback.py`, `run_manager.py`, `routers/supervisor.py`, `routers/admin.py`, `schemas.py` (selain `ActionResponseRequest`), `action_decisions.py`, `tools_reminders.apply_operation`, `agent_memory.py`, `store/search.py`, `store/tasks.py`.
+
+* G-01 (Tinggi diajukan -> TERKONFIRMASI jalur, Sedang bersyarat) `routers/backups.py:43-47` backup manual hanya `.zip`; `store/recovery.py:59` hanya mencari `works-*.db`; `store/retention.py:29,128-130` satu antrean `backups_keep` (default 10) menurut mtime. Bila 10 backup terbaru berupa ZIP, semua `.db` (pra-migrasi, before-restore) dipangkas; saat `works.db` rusak pemulihan melapor "tidak ada backup sehat" padahal ZIP sehat ada.
+* G-02 (Sedang) `store/rpc.py:151,232,149`, `pending_tool_calls.py:196-200`, `resume_response.py:282-285`: lease checkpoint ask_user 300 dtk tanpa heartbeat; lanjutan >5 menit -> `finalize` `stale` -> "answer could not be saved"; kirim ulang menjalankan tool dua kali (terkait AB-02-01).
+* G-03 (Sedang) `store/maintenance.py:31-32,43-46`, `store/db.py:181-184`: `_strip_secrets` menelan semua `OperationalError`; salinan dengan tabel `secrets` bisa lolos ke ZIP/backup; kegagalan `VACUUM` meninggalkan berkas berisi rahasia (terkait D2-19).
+* G-04 (Sedang) `store/maintenance.py:147,152,153`, `routers/backups.py:102,104`: `restore_database` menimpa DB lalu `migrate` lalu pulihkan rahasia dari memori; `migrate` gagal -> rahasia lenyap; hanya `RestoreError` yang ditangkap, lainnya 500 tanpa audit.
+* G-05 (Sedang) `store/bundle.py:76,84,86-87,93-96`: `restore_bundle` menimpa DB dan mengosongkan `files/` sebelum ekstraksi pasti selesai; tanpa batas ukuran/ruang/zip-bomb.
+* G-06 (Sedang) `store/db.py:230-240`: `COMMIT` di klausa `else` tanpa penjaga; kegagalan COMMIT meninggalkan transaksi terbuka, semua `BEGIN IMMEDIATE` berikutnya gagal sampai restart.
+* G-07 (Sedang) `routers/chat_actions.py:161-167`: pesan ringkasan tanpa `parent_id`/tanpa memajukan daun -> akar yatim di mode pohon; `sibling_count` palsu.
+* G-08 (Sedang) `store/chat_data.py:118-121`, `routers/conversations.py:215-218,90-94`: `delete_messages_from` menghapus lintas cabang menurut waktu, mengosongkan daun aktif, tanpa cek run `generating`; `delete_all` tak menghentikan run.
+* G-09 (Sedang-Rendah) `upload_limits.py:124` vs `chat_pipeline/files.py:121-131`: upload tanpa nama file melewati validasi batas tetapi tetap diproses.
+* G-10 (Sedang-Rendah) `store/retention.py:102` `rmtree(Path(row["folder"]).parent)` tanpa verifikasi wadah.
+* G-11 (Rendah-Sedang) `store/maintenance.py:123`, `store/recovery.py:45` URI `file:...?mode=ro` tanpa escape (`#`, `?`, `%`; nama pengguna Windows "Ali#1").
+* G-12 (Sedang-Rendah) `main.py:337-371,278-291` shutdown/startup tanpa isolasi per langkah -> proses anak yatim / start gagal.
+* G-13 (Rendah-Sedang) `store/db.py:173` vs `store/retention.py:125`, `store/recovery.py:30`, `routers/backups.py:24`: folder backup berbeda bila `WORKS_DB_PATH` di luar `data_dir`.
+* G-14 (Rendah-Sedang) `routers/recovery.py:25-31`, `store/recovery.py:109-132` dua `restore_latest` bersamaan menghilangkan rahasia salvage; rename setengah jalan.
+* G-15 (Rendah) `store/app_settings.py:14-22,44,50-58` `outside_access_enabled` gagal-terbuka bila baris rusak; tipe tak divalidasi.
+* G-16 (Rendah-Sedang) `store/checkpoints.py:65,117-123,132-151,166,171-178` race blob dedup vs sweep/prune.
+* G-17 (Rendah) `routers/backups.py:48,104`, `approvals.py:56,66,109-110`, `retention.py:39-43` `audit.record` setelah aksi tak dijaga -> sukses nyata terlapor 500.
+* G-18 (Rendah-Sedang) `routers/chat_actions.py:66-69,77-130,112-117,161` aksi tak atomik; KeyError tanpa `id`; `null` eksplisit menimpa judul.
+* G-19 (Rendah) `store/chat_data.py:140-148`, `routers/conversations.py:247-254` checkpoint `running` kedaluwarsa tak bisa dibuang.
+* G-20 (Rendah) `store/audit.py:28` JSON dipotong di tengah; `json.dumps` bisa melempar.
+* G-21 (Rendah) `store/db.py:279-289` parameter `or_replace` mati (berbahaya dengan FK CASCADE).
+* G-22 (Rendah) `store/db.py:133,157-163,99-114` `VEC_LOADED` memakai `id(conn)`; `decode_row` mendekode teks "123"/"true" menjadi int/bool.
+* G-23 (Rendah) `local_access.py:49` scope non-http lolos; `request_context.py:22,70` `^...$`+`match` (laten).
+* G-24 (Rendah) drift: `upload_limits.py:30` (30 vs 60), `main.py:526-541` impor ganda, `routers/backups.py:59` audit "denied" untuk penghapusan, startup sinkron menunda `/health`, `main.py:318-322` hasil `run_coroutine_threadsafe` dibuang.
+* G-25 (Rendah) `account_memory.py:353-370` `set` menghitung versi di luar transaksi; `store/retention.py:58-63` baca-ubah-tulis tanpa transaksi.
+
+| berkas | baris | dibaca | temuan |
+|---|---|---|---|
+| store/db.py | 289 | penuh | G-06, G-21, G-22 |
+| store/rpc.py | 265 | penuh | G-02 |
+| store/retention.py | 179 | penuh | G-01, G-10, G-13, G-25 |
+| store/maintenance.py | 157 | penuh | G-03, G-04, G-11 |
+| store/recovery.py | 135 | penuh | G-01, G-11, G-14 |
+| store/bundle.py / chat_data.py / app_settings.py / audit.py / checkpoints.py | 98/190/65/71/179 | penuh | G-05 / G-08,19 / G-15 / G-20 / G-16 |
+| routers/conversations, chat_actions, chat_resume, approvals, secrets, backups, retention, recovery, checkpoints, search_memory | 296/169/62/111/104/118/43/33/37/74 | penuh | G-08 / G-07,18 / 0 / G-17 / 0 / G-01,04,13,17,24 / G-17 / G-14 / 0 / 0 |
+| memory_routes, local_access, upload_limits, request_context, main | 108/84/296/116/541 | penuh | G-25 / G-23 / G-09,24 / G-23 / G-12,24 |
+
+Verifikasi saya atas G-01: `create_backup` hanya menulis `.zip` (`routers/backups.py:43-47`), `healthy_backups` hanya `glob("works-*.db")` (`store/recovery.py:59`), `prune_backups` menghitung `.db` dan `.zip` dalam satu antrean `backups_keep` (default 10, `retention.py:26-31,123-135`), pra-migrasi `.db` dibuat di `store/db.py:176`. TERKONFIRMASI jalur kode; terjadi bila >=10 backup terbaru adalah ZIP lalu `works.db` rusak. Keparahan akhir: Sedang (Tinggi bila pemilik rutin membuat ZIP manual dan DB rusak; ada preseden DB rusak pada proyek ini).
