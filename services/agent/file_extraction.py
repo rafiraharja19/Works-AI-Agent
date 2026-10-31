@@ -36,6 +36,10 @@ _STATUS_ALIASES = {
     STATUS_UNREADABLE: ("unreadable", "tidak terbaca", "tak terbaca", "tidak dapat dibaca", "tidak bisa dibaca", "terpotong", "hilang", "❌"),
 }
 
+_NEGATED_CONFIRMATION_RE = re.compile(
+    r"(?<!\w)(?:un|non|not|no|tidak|tak|belum|kurang|sulit|bukan|never)[\s\-]*(?:confirmed|terkonfirmasi|clear|jelas|pasti|valid|terbaca|readable|ok)(?!\w)"
+)
+
 _HEADER_VALUE = ("nilai", "value", "isi", "angka")
 _HEADER_STATUS = ("status", "keyakinan", "confidence")
 _HEADER_SOURCE = ("sumber", "source", "lokasi", "asal")
@@ -95,10 +99,16 @@ def normalize_status(raw: str) -> Optional[str]:
     if not text:
         return None
     # cek unreadable/uncertain dulu agar "tidak terbaca" tidak tertangkap sebagai "terbaca"
-    for status in (STATUS_UNREADABLE, STATUS_UNCERTAIN, STATUS_CONFIRMED):
+    for status in (STATUS_UNREADABLE, STATUS_UNCERTAIN):
         for alias in _STATUS_ALIASES[status]:
             if text == alias or (len(alias) > 3 and alias in text):
                 return status
+    # AB-14-01: kata konfirmasi yang dinegasikan ("tidak jelas", "not confirmed", "unconfirmed") bukan terkonfirmasi.
+    if _NEGATED_CONFIRMATION_RE.search(text):
+        return STATUS_UNCERTAIN
+    for alias in _STATUS_ALIASES[STATUS_CONFIRMED]:
+        if text == alias or (len(alias) > 3 and re.search(rf"(?<!\w){re.escape(alias)}(?!\w)", text)):
+            return STATUS_CONFIRMED
     return None
 
 
