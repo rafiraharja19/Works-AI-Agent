@@ -218,3 +218,97 @@ Koreksi pemeriksa: G-02 file `pending_tool_calls.py` ada di root agent, bukan `s
 
 ## Verifikasi sapuan H (saya)
 H-01 diturunkan ke Sedang: `executor.py:93-127` memakai `taskkill /T /F` di Windows; `communicate()` tanpa timeout (:126) menggantung hanya bila taskkill gagal atau di POSIX. Panjang berkas: rollback 180, tool_net 113, google_oauth 246 lebih pendek daripada baris yang dikutip penemu -> H-14..17, H-21..25, H-29..32 berstatus MUNGKIN (lokasi tak cocok). Selebihnya belum diverifikasi ulang oleh pemeriksa lain (MUNGKIN; Sedang yang paling menjanjikan: H-03, H-10, H-12, H-18, H-19, H-37, H-39, H-42).
+
+## Verifikasi silang sapuan H, bagian 2 (H-26..H-44 + dua tambahan; pemeriksa independen, baca kode; 2026-10-31 sesudah merge PR #155)
+Panjang berkas nyata: remote_access 293, google_oauth 246, admin 245, supervisor 234, process_manager 387, egress_proxy 94, tasks 69. Hasil: 16 TERKONFIRMASI, 2 MUNGKIN, 1 DITOLAK, plus 2 tambahan (1 TERKONFIRMASI, 1 DITOLAK).
+
+| ID | Status | Lokasi nyata | Keparahan | Rekomendasi |
+|---|---|---|---|---|
+| H-26 | TERKONFIRMASI | remote_access.py:38,66 | Rendah | `re.fullmatch`/`\Z` |
+| H-27 | **DITOLAK** | remote_access.py:95-101 | - | memakai entri TERAKHIR XFF disengaja (ditambahkan `tailscale serve`); cukup komentar |
+| H-28 | TERKONFIRMASI | remote_access.py:214; store/remote.py:71,216 | Rendah | limiter global mengunci pairing sah; butuh >=6 sumber; longgarkan/hitung sumber unik |
+| H-29 | TERKONFIRMASI | google_oauth.py:125-143,159-188 | Rendah-Sedang | `except Exception` -> catat `_last_error`, jawab 400 |
+| H-30 | TERKONFIRMASI | google_oauth.py:97-98,148-153 | Rendah-Sedang | `Handler.timeout = 5` |
+| H-31 | TERKONFIRMASI | google_oauth.py:203-219,231-244 | Rendah | nomor generasi agar `_remember_access` lewati setelah disconnect |
+| H-32 | TERKONFIRMASI | google_oauth.py:75-80,219 | Rendah | validasi dict dan `access_token` di `_post_token` |
+| H-33 | TERKONFIRMASI | routers/admin.py:131-134,68-71,217-218 | Rendah-Sedang | audit lebih dulu atau bungkus try/log |
+| H-34 | TERKONFIRMASI | routers/admin.py:186-190 | Sedang | hapus rahasia dulu / toleran per item, baru hapus baris |
+| H-35 | MUNGKIN | routers/admin.py:211-219 | Rendah | `connect` sudah menangkap galat; opsional catat hasil |
+| H-36 | MUNGKIN | routers/admin.py:209,40,43,115,154-155,171-172 | Rendah | batasi `env_refs`, persempit `except` |
+| H-37 | TERKONFIRMASI | routers/supervisor.py:111-117; supervisor/registry.py:118-119 | Sedang | urutkan `registry.reject` dulu / tangkap `RegistryError` |
+| H-38 | TERKONFIRMASI | routers/supervisor.py:211-214,217-233 | Sedang | izinkan DELETE rahasia yatim, tambah audit |
+| H-39 | TERKONFIRMASI | routers/supervisor.py:149; supervisor/skill_worker.py:211 | Sedang | query status `menunggu_persetujuan` tanpa batas 50 |
+| H-40 | TERKONFIRMASI | routers/supervisor.py:180-183; supervisor/tool_store.py:42-43,57-58 | Sedang | `store_version/store_deps` idempoten bila hash cocok, atau bersihkan saat activate gagal |
+| H-41 | TERKONFIRMASI | routers/supervisor.py:65-66,105,188,140 | Rendah | bedakan 404/409; perbarui komentar |
+| H-42 | TERKONFIRMASI | process_manager.py:140-152,216 | Sedang | `wait()` di thread terpisah/poll; POSIX `start_new_session` + `killpg` |
+| H-43 | TERKONFIRMASI | process_manager.py:157,358-360,84-89 | Rendah | tukar `info.job` di bawah `guard`; `argtypes` HANDLE |
+| H-44 | TERKONFIRMASI | process_manager.py:316-321 | Rendah-Sedang | cek `returncode`, simpan PID yang gagal |
+| EGRESS-IP | TERKONFIRMASI (ketiadaan filter) | supervisor/egress/egress_proxy.py:35-36,73 | Rendah | `getaddrinfo`, tolak IP privat/loopback/link-local/metadata lalu sambung ke IP hasil resolve |
+| TASKS-LAST-EVENT-ID | **DITOLAK** | routers/tasks.py:56-60 | - | sudah ada `try/except ValueError` |
+
+## Verifikasi silang sapuan H, bagian 1 (H-01..H-25; pemeriksa independen, sebagian dijalankan sebagai Python murni; juga memeriksa ulang H-26..H-44)
+Nomor baris di bawah NYATA (kode ada; hanya kutipan penemu untuk rollback.py, tool_net.py, google_oauth.py yang salah nomor). **Dibuktikan dengan Python murni:** `clamp_timeout(nan)` mengembalikan nan dan `HostExecutor.run(timeout=nan)` melempar `ValueError` setelah proses jalan; `_cap` membuang ekor sehingga baris `HASIL:` hilang; `valid_hosts(["metadata.google.internal\n"])` dan `["printer.local\n"]` LOLOS (`["x.internal"]` ditolak); regex `^/api/conversations$` cocok `/api/conversations\n`; `hardening_problems` memberi positif palsu pada teks perintah.
+
+| ID | Status | Lokasi nyata | Keparahan | Rekomendasi |
+|---|---|---|---|---|
+| H-01 | TERKONFIRMASI (hanya POSIX) | executor.py:94-101,125-126 | Rendah-Sedang | `start_new_session=True` + `killpg` di POSIX; timeout pada `communicate()` kedua |
+| H-02 | TERKONFIRMASI | executor.py:110-117,122,126-128 | Rendah-Sedang | pembaca berbatas ala `process_manager._pump` |
+| H-03 | TERKONFIRMASI (dibuktikan) | executor.py:69-72; tool_runtime.py:277-280 | Rendah-Sedang | `_cap` kepala+ekor, atau harness menulis `HASIL:` ke berkas keluaran |
+| H-04 | TERKONFIRMASI | executor.py:271 | Rendah | exit 125 hanya bila stderr cocok pola daemon |
+| H-05 | TERKONFIRMASI | executor.py:259-261 | Rendah-Sedang | bungkus `docker kill` dengan try/except |
+| H-06 | TERKONFIRMASI | executor.py:195-197 | Rendah | periksa token argv sebelum image |
+| H-07 | TERKONFIRMASI | executor.py:107,89 | Rendah | dokumentasikan `writable`; reset `$global:LASTEXITCODE=0` |
+| H-08 | TERKONFIRMASI (dibuktikan) | executor.py:54-59 | Rendah | `math.isfinite` -> default |
+| H-09 | TERKONFIRMASI (kosmetik) | executor.py:138; tool_net.py:22 | Rendah | impor satu konstanta |
+| H-10 | TERKONFIRMASI | tool_runtime.py:280,287,155,292,297-299 | Sedang | `untrusted.mark` di semua keluaran `run()`/`list_tools` |
+| H-11 | TERKONFIRMASI | tool_runtime.py:241,260 | Rendah | hash ulang salinan setelah `copytree` |
+| H-12 | TERKONFIRMASI | tool_runtime.py:136,170,260-263,285 | Rendah-Sedang | `try/except` menjadi `_error("internal")`; `isinstance(outcome, dict)` |
+| H-13 | TERKONFIRMASI | tool_runtime.py:298 | Rendah | `invalid_arguments` bila `args` bukan dict |
+| H-14 | TERKONFIRMASI (dibuktikan) | tool_net.py:23,43; supervisor/gates.py:31,233 | Sedang | `fullmatch` + karakter terbatas di dua tempat; proxy `strip()` ALLOW_HOSTS (`egress_proxy.py:21`) sehingga host internal diizinkan |
+| H-15 | TERKONFIRMASI | tool_net.py:73-83,105-110 | Sedang | set flag sebelum create/run; reaper `works-tool-*` saat start |
+| H-16 | TERKONFIRMASI | tool_net.py:105-113; tool_runtime.py:271 | Rendah-Sedang | try/except per langkah `close()`; `__exit__` tidak melempar |
+| H-17 | TERKONFIRMASI | tool_net.py:73-74 | Rendah | abaikan "already exists" atau lock |
+| H-18 | TERKONFIRMASI | run_manager.py:153-157 | Rendah-Sedang | kembalikan batch ke `unflushed` saat gagal (INSERT OR IGNORE `tasks.py:25`) |
+| H-19 | TERKONFIRMASI | run_manager.py:289; store/tasks.py:55 | Rendah-Sedang | paginasi `events_after` atau penanda `replay_truncated` |
+| H-20 | TERKONFIRMASI | run_manager.py:177-186 | Rendah | `asyncio.timeout(...) as cm` dan `cm.expired()` |
+| H-21 | TERKONFIRMASI | rollback.py:34-60,94-122,145-150 | Sedang | `grant_once` hanya untuk path yang pernah disetujui kartu; panggil `_resolve` di `diff_for` |
+| H-22 | TERKONFIRMASI | rollback.py:179 | Rendah-Sedang | bungkus `audit.record` |
+| H-23 | TERKONFIRMASI | rollback.py:169-172 | Rendah | `tempfile.mkstemp(dir=target.parent)` |
+| H-24 | TERKONFIRMASI | rollback.py:158; store/checkpoints.py:42-43,65 | Rendah-Sedang | verifikasi SHA-256 di `read_blob` |
+| H-25 | TERKONFIRMASI | rollback.py:141,154-155,63-84 | Rendah | beri `unchanged` daftar terpisah; `LIMIT` pada `list_turns` |
+
+Pemeriksa pertama ini juga memeriksa H-26..H-44: 43 dari H-01..H-44 TERKONFIRMASI, 1 MUNGKIN (H-27). Pemeriksa kedua (di atas) menolak H-27 dan menandai H-35/H-36 MUNGKIN; **perselisihan diputuskan: H-27 DITOLAK sebagai cacat (desain `tailscale serve`, dokumentasikan; listener loopback), H-35 Rendah MUNGKIN, H-36 Rendah MUNGKIN.** Catatan: pada H-21 path terlarang tetap ditolak (`OutsideFolder` subclass `PermissionDenied`); yang lolos hanya folder yang izinnya dicabut.
+
+## Butir MUNGKIN sapuan A-G diputuskan (pemeriksa independen; 28 butir: 22 TERKONFIRMASI, 5 DITOLAK, 1 tetap MUNGKIN; potongan Python murni dijalankan)
+| ID | Status | Lokasi nyata | Keparahan | Rekomendasi |
+|---|---|---|---|---|
+| A-L3-04 | TERKONFIRMASI (sisi kode; premis API usage kumulatif tak diuji) | provider_router.py:303-332,352-354; providers/gemini.py:145; response_telemetry.py:446-451 | Sedang | catat usage sekali per giliran (nilai terakhir/selisih), jangan dijumlah per chunk |
+| A-L1-01 | TERKONFIRMASI | main.py:219-222; store/retention.py:162-164 | Rendah | try/except di `_retention_loop` |
+| A-L1-02 | **DITOLAK** | routers/hooks.py:84-87; remote_access.py:177-178,258 | Info | dokumentasikan batas tunnel loopback |
+| A-L1-03 | TERKONFIRMASI | routers/supervisor.py:94-98,180-183; supervisor/registry.py:135-147 | Rendah | `activate` dulu lalu `approve`/`store_version`; samakan `activation_blockers` |
+| A-L2-05 | TERKONFIRMASI | conversation_summary.py:287-303 | Rendah | lock per conversation_id; baca ulang `summary_upto` dalam kunci |
+| B-F13 | TERKONFIRMASI | tools_vault.py:111-113 | Rendah | baca ulang URL / validasi frame utama; origin di kartu |
+| B-F20 | TERKONFIRMASI | chat_pipeline/helpers.py:93-107,51; tools_local.py:846; tools_reminders.py:142-165 | Rendah | `untrusted.mark` pada cabang web_search `_dispatch_any_tool_call` dan list/get reminder |
+| D1-15 | MUNGKIN (butuh Docker Desktop Windows nyata) | supervisor/egress.py:67-75 | Rendah | label versi pada wadah proxy sebagai pengganti perbandingan mount |
+| D1-31 | **DITOLAK** | supervisor/host.py:50,65 | Info | anak tidak membaca `WORKS_LIVE_*`/`WORKS_RPC_NONCE`; opsional daftar-izin `WORKS_*` |
+| D1-36 | **DITOLAK** (celah sebenarnya di `store/skill_requests.py:53`) | judge_runner.py:283 | Info | `copytree(..., symlinks=True)` di `skill_requests.py:53` agar gerbang menolak tautan |
+| D1-39 | **DITOLAK** | supervisor/deps_build.py:39,83,156 | Info | kontrol sebenarnya kontainer tanpa jaringan + `--require-hashes` |
+| D2-14 | **DITOLAK** | auto_approve.py:98-146; plugin_store.py:303-309 | Info | `plugin_store.approve` memeriksa ulang hash dan nama |
+| D2-16 | TERKONFIRMASI | auto_approve.py `revoke_all` (~240-262); catalog_import.py:210-215,235-246 | Sedang | jangan hapus baris untuk item "changed"; matikan `auto_enabled` saat revoke |
+| D2-20 | TERKONFIRMASI (bising) | auto_approve.py:104-109 | Rendah | lewati `review_status` bukan new/queued |
+| D2-21 | TERKONFIRMASI (bagian subdir) | catalog_import.py:210-215 | Rendah | bandingkan subdir asal; tolak hash None |
+| D2-30 | TERKONFIRMASI (kode mati) | catalog_import.py:24,58-66,131; plugin_store.py:279 | Rendah | hapus cabang mati; bersih-bersih |
+| D2-38 | TERKONFIRMASI | store/migrate.py:91-95,53-63 | Rendah | `BEGIN IMMEDIATE` dulu, baca `applied` dalam transaksi |
+| D2-39 | TERKONFIRMASI (diuji) | store/migrate.py:91 | Rendah | try/except `sqlite3.Error` -> `applied=set()` |
+| D3-12 | TERKONFIRMASI | quality_gate.py:127-131,252-253,597-612,708-716 | Sedang | padanan Inggris di regex; bahasa catatan/templat sesuai pesan |
+| D3-33 | TERKONFIRMASI | prompt_builder.py:1326,1341,1441-1444; quality_gate.py:289,508; prompt_modules.py:207-217 | Rendah | `_file_data(...)` untuk mime; `min`/tanpa lantai 8; bersih-bersih |
+| E-08 | TERKONFIRMASI (dijalankan: 4000 BEGIN = 1,82 dtk; tanpa END tidak disensor) | secret_redaction.py:22-24 | Sedang-Rendah | `str.find` BEGIN/END; sensor sampai akhir bila END hilang |
+| E-12 | TERKONFIRMASI (diuji: `blob_path('ai-generated/../shell-output/x.txt')` lolos; `../secrets/k` lolos) | routers/files.py:23-29; chat_files.py:59-65 | Sedang-Rendah | pastikan `target` di bawah `files_dir()/ai-generated` atau `chat-uploads`; cek status/expires_at |
+| E-15 | TERKONFIRMASI | chat_files.py:76-80,123-145; storage_utils.py:57-58,71-72 | Rendah | tulis ke file sementara lalu `os.replace`; hitung kuota dalam kunci |
+| E-22 | TERKONFIRMASI | tool_compression.py:31-37,63-65 | Rendah | cache mode (TTL/invalidasi) |
+| G-07 | TERKONFIRMASI | routers/chat_actions.py:162-166; conversations.py:144-189; tree_mode.py:12-16 | Sedang | `parent_id` daun aktif + `advance_active_leaf` bila tree aktif |
+| G-16 | TERKONFIRMASI (jendela sempit) | store/checkpoints.py:65-69,117-123,166-178 | Rendah | satu kunci proses untuk snapshot-insert dan prune-unlink, atau `touch` blob |
+| G-18 | TERKONFIRMASI | routers/chat_actions.py:66-69,90-91,112-117,161-166 | Rendah-Sedang | `.get("id")`; buang `None` pada override; pulihkan keputusan pending basi |
+| G-24 | TERKONFIRMASI | main.py:526-541; apps/desktop/src/backend.mjs:141; upload_limits.py:29-30 vs 63; routers/backups.py:59; main.py:320-322 | Rendah | `uvicorn.run(app)`; perbaiki docstring; audit "deleted"; simpan future |
+
+Dampak: DITOLAK baru A-L1-02, D1-31, D1-36 (celah sebenarnya `skill_requests.py:53`), D1-39, D2-14. Satu-satunya yang tetap MUNGKIN: D1-15.
