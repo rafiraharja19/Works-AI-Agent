@@ -36,7 +36,8 @@ ANSWER_MAX_CHARS = 6000
 LIST_LIMIT = 10
 
 DIGEST_PROMPT = (
-    "Ringkas file terlampir sebagai memori percakapan, dalam bahasa Indonesia, tanpa kalimat pembuka. "
+    "Ringkas file terlampir sebagai memori percakapan, dalam bahasa yang dipakai file itu (bahasa Indonesia bila tidak jelas), "
+    "tanpa kalimat pembuka. "
     "Tulis (1) jenis dan topik file dalam satu kalimat, lalu (2) fakta kunci: angka, nama, tanggal, "
     f"bagian penting. Maksimal {DIGEST_MAX_CHARS} karakter."
 )

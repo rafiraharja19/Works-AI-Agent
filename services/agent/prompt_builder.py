@@ -1337,8 +1337,17 @@ def _format_user_name(user_name: Optional[str]) -> str:
 def _format_datetime_line() -> str:
     """Tanggal/jam WIB agar model bisa menyelesaikan "besok"/"minggu depan". Berubah tiap menit, jadi SELALU diletakkan paling akhir di prompt."""
 
-    now_wib = datetime.now(WIB)
-    return f"Current date/time (WIB, UTC+7): {now_wib.strftime('%A, %d %B %Y %H:%M')}"
+    # D3-33: zona dapat diganti lewat WORKS_UTC_OFFSET_HOURS (bawaan 7 = WIB); label mengikuti offset.
+    try:
+        offset = float(os.getenv("WORKS_UTC_OFFSET_HOURS", "7"))
+        if not -12 <= offset <= 14:
+            raise ValueError
+    except ValueError:
+        offset = 7.0
+    zone = WIB if offset == 7 else timezone(timedelta(hours=offset))
+    now = datetime.now(zone)
+    label = "WIB, UTC+7" if offset == 7 else f"UTC{offset:+g}"
+    return f"Current date/time ({label}): {now.strftime('%A, %d %B %Y %H:%M')}"
 
 
 def _format_user_context(
@@ -1440,7 +1449,7 @@ def _format_file_context(
 
     if file_context.mime_type and len(roster) <= 1:
         lines.append(
-            f"File type: {file_context.mime_type}"
+            f"File type: {_file_data(file_context.mime_type, 100)}"
         )
 
     if file_context.instruction:
@@ -1494,12 +1503,18 @@ TEMPORAL_KEYWORDS = {
 }
 
 
+_TEMPORAL_RE = re.compile(
+    r"(?<![\w])(?:" + "|".join(re.escape(keyword) for keyword in sorted(TEMPORAL_KEYWORDS, key=len, reverse=True)) + r")(?![\w])",
+    re.IGNORECASE,
+)
+
+
 def _has_temporal_signal(message: str) -> bool:
     """True bila pesan mengandung kata penanda waktu terkini (spec-inspired,
     lihat AI_ROUTING_AND_RESPONSE_SPEC.md §8) -- dipakai sebagai HINT
     tambahan ke system prompt, BUKAN gate keras/router baru."""
-    lowered = message.lower()
-    return any(keyword in lowered for keyword in TEMPORAL_KEYWORDS)
+    # AB-03-10: batas kata, agar "now" tidak cocok di "know"/"snow" dan "kini" tidak di "kinirja".
+    return _TEMPORAL_RE.search(message or "") is not None
 
 
 def _build_response_instructions(
@@ -1915,6 +1930,7 @@ def build_prompt(
             message,
             has_file=bool(file_context and file_context.available),
             physical_aid=_PHYSICAL_COMPLETION_CHECK in response_plan.completion_checks,
+            ask_user_available=ask_user_available,
         )
         dynamic_system_instruction = assembled.text
         prompt_modules = assembled.modules

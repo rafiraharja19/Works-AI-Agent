@@ -1841,12 +1841,12 @@ def _apply_rich_contract(plan: ResponsePlan, message: str, length: str, *, ask_r
             " practical next step. Never pad, repeat, or go beyond the user's scope."
         )
     if reading == "simple":
-        checks.append("Use everyday Indonesian, define technical terms, and retain the same depth and diagrams. Simple is not short.")
+        checks.append("Use everyday language in the user's language, define technical terms, and retain the same depth and diagrams. Simple is not short.")  # AB-03-06
     checks.append("Conditional needs: " + (", ".join(needs) or "direct answer") + ". Satisfy the relevant needs; skip inapplicable parts, no mandatory heading per need.")
     if intent == "explanation" and length != "brief":
         checks.append("Explain the core, plain definition, a concrete example, and how it works when applicable; add an analogy with its limits, a misconception and next step only when helpful.")
     if intent == "comparison" and length != "brief":
-        checks.append("Sertakan tabel perbandingan dengan kriteria sejajar (minimal tiga kriteria yang relevan untuk dua opsi); berikan vonis, kapan memilih, dan rekomendasi bersyarat. Jangan membuat tabel kedua untuk data yang sama.")
+        checks.append("Include a comparison table with parallel criteria (at least three relevant criteria for two options), written in the user's language; give a verdict, when to choose each, and a conditional recommendation. Do not make a second table for the same data.")
     if intent == "planning" and length != "brief":
         checks.append("Sertakan asumsi, tahapan, timeline, checklist Markdown yang bisa dijalankan, dan risiko atau rencana cadangan. Jangan mengarang persentase progres yang sudah dicapai.")
     if intent == "debugging" and length != "brief":

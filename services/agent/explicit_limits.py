@@ -48,6 +48,12 @@ _NUMBERED_HEADING = re.compile(
 )
 
 
+_INSTRUCTION_LABELS = frozenset({
+    "catatan", "note", "notes", "nb", "n.b", "ps", "p.s", "penting", "important", "perhatian", "aturan", "rules", "batasan", "constraint",
+    "constraints", "syarat", "requirement", "requirements", "format", "instruksi", "instructions",
+})
+
+
 def enabled() -> bool:
     """Flag bersama planner/gate; parsing dan penghitungan tetap fungsi murni."""
     return os.getenv("AI_EXPLICIT_LIMITS", "1").strip().lower() not in {
@@ -103,7 +109,28 @@ def _instruction_text(message: str) -> str:
         re.DOTALL,
     )
     text = quote.sub(" ", text)
-    return re.sub(r"\s+", " ", text.split(":", 1)[0]).strip()
+    return re.sub(r"\s+", " ", _before_payload(text)).strip()
+
+
+_DESCRIBING_WORDS = frozenset({
+    "ini", "itu", "berikut", "teks", "paragraf", "artikel", "dokumen", "berisi", "memiliki", "mempunyai", "terdiri", "punya", "ada", "terdapat",
+    "this", "that", "text", "passage", "article", "document", "has", "have", "contains", "containing", "consists", "there", "are", "is",
+})
+
+
+def _describes_input(prefix: str) -> bool:
+    """Tiga kata sebelum angka menerangkan bahan yang diberikan pengguna ("teks ini 3 kalimat"), bukan perintah untuk jawabannya."""
+    return any(word in _DESCRIBING_WORDS for word in re.findall(r"[^\W\d_]+", prefix.casefold())[-3:])
+
+
+def _before_payload(text: str) -> str:
+    """Bagian instruksi sebelum payload bertanda titik dua. Titik dua jam/rasio ("10:30") bukan pemisah, dan label pendek ("Catatan:", "Note:")
+    tidak membuang instruksi sesudahnya (AB-03-07 / D3-03)."""
+    pieces = re.split(r"(?<!\d):|:(?!\d)", text)
+    head = pieces[0]
+    if len(pieces) > 1 and head.strip().casefold().rstrip(".") in _INSTRUCTION_LABELS:
+        head = head + " " + pieces[1]  # label instruksi ("Catatan: maksimal 50 kata"); payload sungguhan ("Terjemahkan: ...") tetap dibuang
+    return head
 
 
 def parse_limits(message: str) -> ExplicitLimits:
@@ -137,8 +164,22 @@ def parse_limits(message: str) -> ExplicitLimits:
     for pattern in word_patterns:
         for match in re.finditer(pattern, text, re.IGNORECASE):
             store("max_words", _number_value(match.group(1)))
+    # AB-03-07: "tidak boleh kurang dari N kata" / "not fewer than N words" = MINIMUM, bukan batas atas; juga "minimal"/"at least".
+    negated_less = (
+        r"\b(?:tidak\s+(?:boleh\s+)?|jangan\s+|bukan\s+|not\s+(?:be\s+)?|no\s+|never\s+)(?:kurang\s+dari|less\s+than|fewer\s+than)\s+(" + _NUMBER + r")\s+(?:kata|words?)\b"
+    )
+    for match in re.finditer(negated_less, text, re.IGNORECASE):
+        store("min_words", _number_value(match.group(1)))
+    min_patterns = (
+        r"\b(?:minimal|minimum|min\.?|paling\s+sedikit|setidaknya|sekurang-kurangnya|at\s+least|no\s+fewer\s+than|no\s+less\s+than)\s+(" + _NUMBER + r")\s+(?:kata|words?)\b",
+        r"≥\s*(" + _NUMBER + r")\s+(?:kata|words?)\b",
+        r"\b(" + _NUMBER + r")\s+(?:kata|words?)\s+(?:atau\s+lebih|ke\s+atas|minimal|or\s+more|at\s+least)\b",
+    )
+    for pattern in min_patterns:
+        for match in re.finditer(pattern, text, re.IGNORECASE):
+            store("min_words", _number_value(match.group(1)))
     strict_pattern = (
-        r"(?<!tidak )(?<!not )\b(?:kurang\s+dari|less\s+than|fewer\s+than)\s+("
+        r"(?<!tidak )(?<!tidak boleh )(?<!jangan )(?<!bukan )(?<!not )(?<!no )(?<!never )(?<!not be )\b(?:kurang\s+dari|less\s+than|fewer\s+than)\s+("
         + _NUMBER + r")\s+(?:kata|words?)\b"
     )
     for match in re.finditer(strict_pattern, text, re.IGNORECASE):
@@ -150,6 +191,8 @@ def parse_limits(message: str) -> ExplicitLimits:
     }
     for key, pattern in patterns.items():
         for match in re.finditer(pattern, text, re.IGNORECASE):
+            if _describes_input(text[:match.start()]):  # "teks ini 3 kalimat", "berisi 3 alternatif": menerangkan bahan, bukan batas jawaban
+                continue
             store(key, _number_value(match.group(1)))
     item_units = r"(?:poin|butir|langkah|points?|bullets?|items?|steps?)"
     item_patterns = (
@@ -170,7 +213,9 @@ def count_words(md: str) -> int:
 
 def count_sentences(md: str) -> int:
     """Hitung segmen prosa tidak kosong yang dipisah titik/tanya/seru."""
-    return sum(bool(part.strip()) for part in re.split(r"[.!?]+", strip_math_and_code(md)))
+    # Titik desimal/ribuan di antara angka ("3.5", "1.000") bukan akhir kalimat (AB-03-07).
+    prose = re.sub(r"(?<=\d)[.,](?=\d)", "", strip_math_and_code(md))
+    return sum(bool(part.strip()) for part in re.split(r"[.!?]+", prose))
 
 
 def _structure(md: str) -> tuple[list[tuple[int, str]], list[tuple[int, bool, str]], list[str]]:
@@ -223,7 +268,10 @@ def count_versions(md: str) -> int:
     if numbered:
         minimum_level = min(level for level, _ in numbered)
         return sum(level == minimum_level for level, _ in numbered)
-    return sum(item[1] for item in _top_level_items(items))
+    numbered_items = sum(item[1] for item in _top_level_items(items))
+    if numbered_items:
+        return numbered_items
+    return len(_top_level_items(items)) if len(_top_level_items(items)) >= 2 else 0  # AB-03-07: versi ditulis sebagai bullet ("- ...", "* ...") juga dihitung
 
 
 def count_items(md: str) -> int:

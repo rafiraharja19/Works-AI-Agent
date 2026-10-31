@@ -146,16 +146,23 @@ def select_modules(
     return selected
 
 
-def turn_plan_block(plan) -> str:
+def turn_plan_block(plan, *, ask_user_available: bool = True) -> str:
     """Perintah positif bernomor dari rencana planner, diletakkan paling depan agar menonjol."""
 
     items: list[str] = []
     if getattr(plan, "clarify_policy", "") == "ask_first":
-        items.append("Tanyakan parameter yang kurang lewat tool ask_user_question (maksimal 4 opsi per pertanyaan, salah satunya "
-                     "'Pakai asumsi wajar / lewati'), lalu berhenti tanpa menulis jawaban.")
+        if ask_user_available:
+            items.append("Tanyakan parameter yang kurang lewat tool ask_user_question (maksimal 4 opsi per pertanyaan, salah satunya "
+                         "'Pakai asumsi wajar / lewati'), lalu berhenti tanpa menulis jawaban.")
+        else:
+            # AB-03-11: tool tidak tersedia -> jangan menyuruh memanggilnya; pakai pertanyaan teks.
+            items.append("Tool ask_user_question TIDAK tersedia giliran ini. Ajukan satu atau dua pertanyaan singkat sebagai teks untuk "
+                         "parameter yang kurang dan tawarkan asumsi wajar sebagai bawaan, lalu berhenti tanpa menulis jawaban penuh.")
     else:
         if getattr(plan, "visual_aid", "none") == "required":
             items.append("Sertakan satu diagram ASCII dalam blok ```text untuk alur/hubungan utama, dekat penjelasannya.")
+        elif "diagram" in {str(item) for item in (getattr(plan, "artifact_hint", None) or ())}:
+            items.append("Sertakan satu diagram untuk alur/hubungan utama, dekat penjelasannya.")
         language = getattr(plan, "code_example", "none")
         if language and language != "none":
             items.append(f"Sertakan contoh yang bisa disalin dalam code block berlabel `{language}`.")
@@ -180,6 +187,7 @@ def assemble(
     *,
     has_file: bool = False,
     physical_aid: bool = False,
+    ask_user_available: bool = True,
 ) -> AssembledInstruction:
     """Instruksi dinamis untuk giliran ini. Mode `static` atau tanpa plan -> teks utuh (perilaku lama)."""
 
@@ -196,7 +204,7 @@ def assemble(
             (key, short_module_text(key.split(".", 1)[1]) if key.split(".", 1)[-1] in TOOL_BY_TYPE and key.startswith("artifact.") else body)
             for key, body in chosen
         ]
-    text = turn_plan_block(plan) + "".join(body for _, body in chosen)
+    text = turn_plan_block(plan, ask_user_available=ask_user_available) + "".join(body for _, body in chosen)
     return AssembledInstruction(text, tuple(key for key, _ in chosen))
 
 

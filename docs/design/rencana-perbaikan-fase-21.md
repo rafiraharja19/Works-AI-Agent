@@ -76,6 +76,10 @@ Tujuan: pengguna Inggris tidak diperlakukan sebagai Indonesia; batas jawaban eks
 * D3-13: digest berkas dalam bahasa dokumen.
 Tes: matriks probe ID/EN → keputusan; tes tiap regex dwibahasa; `parse_limits` tabel kasus. Risiko: rendah-sedang.
 
+**Status eksekusi 21.3 (cabang `fase-21-3-bahasa-gate`, tanpa rilis sendiri: rilis tunggal di akhir):**
+* SELESAI semua butir: AB-03-01/02 (`test_gate_bilingual.py`), AB-03-06, AB-03-07 (`test_explicit_limits_gaps.py`), AB-03-10/11 (`test_prompt_gaps_213.py`), AB-04-04 (`test_router_english_213.py`), D3-13/24/26/33 (`test_gate_details_213.py`).
+* Catatan perilaku: `quote_future_date` mengabaikan kalimat berpenanda maksud masa depan (jatuh tempo, jadwal, `will`, `expires`, dst.); batas nomor sitasi tanpa daftar sumber kini `web_results` (tanpa lantai 8); zona waktu prompt dapat diubah lewat `WORKS_UTC_OFFSET_HOURS` (bawaan 7 = WIB); `ask_first` tanpa tool `ask_user_question` memakai pertanyaan teks.
+
 ### 21.4 Intensi natural (cabang `fase-21-4-intensi`)
 Desain di [audit-backend.md](audit-backend.md) §3.3-3.4. Perubahan:
 1. **Tool render selalu ditawarkan** (non-destruktif) dengan deskripsi berbasis maksud; hapus gerbang regex `tool_artifact_kinds` untuk penawaran tool (AB-03-08), pertahankan hanya sebagai petunjuk prompt. `prompt_modules.py:32-48,99-103`, `stream_response.py:453-457`.

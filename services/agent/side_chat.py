@@ -40,7 +40,12 @@ _MAIN_CHAT_RE = re.compile(
     r"|(?:unduh|download|ekspor|export|simpan)\s+(?:file|berkas|dokumen|pdf|artifact|diagram|gambar)"
     r"|(?:buatkan|buat|bikin|bikinkan|generate)\s+(?:aku\s+|saya\s+)?(?:sebuah\s+|satu\s+)?"
     r"(?:file|berkas|dokumen|pdf|docx|xlsx|pptx|artifact|diagram|grafik|chart|tabel|gambar|slide|presentasi)"
-    r"|(?:file|artifact|diagram|dokumen)\s+(?:tadi|di\s+atas|itu|sebelumnya))\b",
+    r"|(?:file|artifact|diagram|dokumen)\s+(?:tadi|di\s+atas|itu|sebelumnya)"
+    # AB-04-04: padanan Inggris.
+    r"|(?:file|document|pdf|docx|xlsx|pptx|artifact|diagram|chart|code|image)\s+(?:that\s+)?you\s+(?:made|created|generated|built|wrote)"
+    r"|(?:download|export|save)\s+(?:the\s+|this\s+|that\s+)?(?:file|document|pdf|artifact|diagram|image)"
+    r"|(?:create|make|build|generate|write)\s+(?:me\s+)?(?:an?\s+)?(?:file|document|pdf|docx|xlsx|pptx|artifact|diagram|chart|table|image|slides?|presentation)"
+    r"|(?:the\s+)?(?:file|artifact|diagram|document)\s+(?:above|from\s+before|earlier|you\s+just\s+made))\b",
     re.IGNORECASE,
 )
 
