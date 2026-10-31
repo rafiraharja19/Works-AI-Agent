@@ -29,7 +29,7 @@ from providers.common import (
     strip_cache_boundary,
     telemetry_chunk,
 )
-from providers.messages import Message, Part, text_part, tool_call_part
+from providers.messages import Message, Part, text_part, tool_call_part, unavailable_file_text
 
 
 def to_openai_messages(messages: list[Message], system_instruction: Optional[str]) -> list[dict[str, Any]]:
@@ -61,7 +61,7 @@ def to_openai_messages(messages: list[Message], system_instruction: Optional[str
                     raise ValueError(f"adapter OpenAI-compatible tidak mendukung inline {p['mime_type']}")
                 content.append({"type": "image_url", "image_url": {"url": f"data:{p['mime_type']};base64,{p['data']}"}})
             elif p["type"] == "file":
-                raise ValueError("rujukan file khusus provider (Gemini Files) tidak didukung adapter ini; kirim inline")
+                content.append({"type": "text", "text": unavailable_file_text(p)})
         if content:
             out.append({"role": "user", "content": content if len(content) > 1 or content[0]["type"] != "text" else content[0]["text"]})
     return out
