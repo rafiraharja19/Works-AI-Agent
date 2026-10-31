@@ -1,6 +1,6 @@
 # Rencana perbaikan Fase 21 (turunan audit backend)
 
-Status: **usulan, menunggu persetujuan pemilik. Tidak ada kode yang diubah.** Dasar: [audit-backend.md](audit-backend.md) (laporan), [audit-backend-verifikasi.md](audit-backend-verifikasi.md) (bukti dan lokasi nyata), [audit-backend-data.md](audit-backend-data.md) (data mentah). Titik dasar kode: `main` sesudah PR #155. Aturan kerja mengikuti `CLAUDE.md` dan `docs/PLAN.md`: satu sub-fase satu cabang `fase-21-N-slug` dari `main`, commit `git -c user.name="RAFI RAHARJA" commit`, PR, CI hijau, merge commit, tanpa push langsung ke `main`, penerbitan rilis hanya oleh pemilik. Implementasi oleh Sonnet, tinjauan/audit oleh Opus.
+Status: **disetujui pemilik 2026-10-31 (butir 4 dan 5 di §6 masih menunggu keputusan); eksekusi dimulai dari 21.1.** Dasar: [audit-backend.md](audit-backend.md) (laporan), [audit-backend-verifikasi.md](audit-backend-verifikasi.md) (bukti dan lokasi nyata), [audit-backend-data.md](audit-backend-data.md) (data mentah). Titik dasar kode: `main` sesudah PR #155. Aturan kerja mengikuti `CLAUDE.md` dan `docs/PLAN.md`: satu sub-fase satu cabang `fase-21-N-slug` dari `main`, commit `git -c user.name="RAFI RAHARJA" commit`, PR, CI hijau, merge commit, tanpa push langsung ke `main`, penerbitan rilis hanya oleh pemilik. Implementasi oleh Sonnet, tinjauan/audit oleh Opus.
 
 ## 0. Status verifikasi yang menjadi dasar rencana
 * Seluruh temuan sekarang punya status. 7 Tinggi TERKONFIRMASI. Sapuan H (44) terverifikasi silang: 43 TERKONFIRMASI, H-27 DITOLAK (desain `tailscale serve`), H-35 dan H-36 tinggal MUNGKIN Rendah. Butir MUNGKIN sapuan A-G (28) diputuskan: 22 TERKONFIRMASI, 5 DITOLAK (A-L1-02, D1-31, D1-36, D1-39, D2-14), **hanya D1-15 tetap MUNGKIN** (butuh Docker Desktop Windows nyata). Dua tambahan: EGRESS-IP TERKONFIRMASI (Rendah), `routers/tasks.py` `last_event_id` DITOLAK.
@@ -36,7 +36,7 @@ Tujuan: menutup semua jalur di mana pihak ketiga atau subagen dapat bertindak se
 | 8 | AB-12-03 (E-10, E-11) | Denylist referensi env berbasis allowlist (bukan daftar tolak tetap); `resolve_env` hanya menyuntik variabel yang dideklarasikan; ikat HMAC `file_uri_tokens` ke pengguna/percakapan/kedaluwarsa dan jadikan mode enforce bawaan setelah migrasi klien | `secret_patterns.py:16,75-87`, `secret_store.py:230-236`, `file_uri_tokens.py:64-88` | `denied_ref_reason('env:FILE_URI_SIGNING_SECRET')` mengembalikan alasan |
 | 9 | AB-08-08 (D1-04), H-14 efek, EGRESS-IP | Saring keluaran penilai/fixer dengan `secret_patterns`; tolak IP privat/loopback/link-local/metadata setelah resolve di proxy egress | `supervisor/judge_runner.py`, `fixer_runner.py`, `skill_worker.py:92,201`, `supervisor/egress/egress_proxy.py:35-36,73` | tes redaksi; tes resolve ke 169.254.169.254 ditolak |
 
-Risiko: sedang. Tes jalur resume (item 5) dan skema pesan (item 3) adalah bagian paling berisiko; jalankan `test_resume_parity`, `test_action_idempotency`, `test_migration_upgrade`. **Keputusan pemilik diperlukan:** (a) nilai bawaan `origin` untuk pesan lama (usul `owner`), (b) Telegram "Setujui sesi ini" (C-F10): pertahankan atau samakan dengan WhatsApp (usul: samakan, masuk 21.6).
+Risiko: sedang. Tes jalur resume (item 5) dan skema pesan (item 3) adalah bagian paling berisiko; jalankan `test_resume_parity`, `test_action_idempotency`, `test_migration_upgrade`. **Keputusan pemilik (2026-10-31):** (a) nilai bawaan `origin` untuk pesan lama = `owner`, (b) Telegram "Setujui sesi ini" (C-F10) dipertahankan (lihat §6).
 
 ### 21.2 Integritas giliran, provider, data, rahasia (cabang `fase-21-2-integritas`; rilis 1.9.8 bersama 21.1)
 | # | ID | Perubahan | Berkas utama | Tes |
@@ -87,7 +87,7 @@ Kelompok dan ID (lokasi nyata di tabel verifikasi):
 * **Supervisor (AB-08-01..07):** pulihkan `diproses`→`baru` saat start (D1-01); jangan cache `None`, teruskan token (D1-03); verifikasi exit code dan hash harness, larang `os._exit` (D1-05); `TimeoutExpired`/jaringan = retryable, penilai tidak diulang (D1-07..09); salin atomik (D1-13, D1-29, H-40, D2-03); `activate` dulu lalu `approve` (A-L1-03, H-37); `store/skill_requests.py:53` `symlinks=True` (D1-36 celah sebenarnya); query kartu persetujuan tanpa batas 50 (H-39); env tool yatim bisa dihapus + audit (H-38); D1-02, D1-06, D1-11, D1-12, D1-14, D1-16..D1-35, D1-37, D1-38, D1-24, D1-25.
 * **Plugin/katalog (AB-08-06, D2-*):** bandingkan origin sebelum menimpa plugin bernama sama (D2-13); `revoke_all` jangan hapus baris "changed" dan matikan `auto_enabled` (D2-16); D2-01 validasi nama `reject`; D2-02 junction; D2-05 hook gagal dibuat dilaporkan; D2-06 sinkron katalog saat `remove`; D2-07..D2-12, D2-15, D2-17..D2-30 (hapus kode mati), D2-34..D2-40.
 * **Workflow/scheduler (AB-10-02..04):** `resume` workflow melanjutkan giliran yang menunggu kartu, tidak mengulang instruksi (D2-33); satu lock driver (D2-32); `_watch` scheduler dibungkus try dan run lama `interrupted` (C-F17); C-F18 `MAX_PARALLEL_JOBS`, C-F19 waktu pengingat.
-* **Kanal (AB-09-02..04, 09-06):** Telegram sesi disamakan (C-F10); kunci per pengirim sebelum `receive_message` (C-F11); kursor email maju sampai yang diproses (C-F12); `response_error` pada protokol 2 (C-F16); H-28 limiter pairing.
+* **Kanal (AB-09-02..04, 09-06):** Telegram "Setujui sesi ini" (C-F10) DIPERTAHANKAN sesuai keputusan pemilik 2026-10-31, hanya didokumentasikan sebagai desain; kunci per pengirim sebelum `receive_message` (C-F11); kursor email maju sampai yang diproses (C-F12); `response_error` pada protokol 2 (C-F16); H-28 limiter pairing.
 * **Runtime tool/proses (H-01..H-25, H-29..H-44):** `executor` start_new_session + killpg, pembaca keluaran berbatas, `_cap` kepala+ekor (H-03), `clamp_timeout` NaN (H-08), `docker kill` dijaga (H-05); `tool_runtime.run()` tidak melempar (H-12); `tool_net` flag sebelum create + reaper `works-tool-*` (H-15), `close()` tidak melempar (H-16); `run_manager` batch dikembalikan saat flush gagal (H-18), replay paginasi (H-19), `asyncio.timeout` (H-20); `rollback` `grant_once` hanya path yang pernah disetujui, verifikasi SHA-256 blob (H-21, H-24), audit dijaga (H-22); Google OAuth `except Exception`, `timeout`, epoch (H-29..H-32); admin urutan hapus rahasia (H-34), audit (H-33), thread OAuth (H-35); `process_manager` wait thread (H-42), `argtypes` (H-43), `reap_orphans` (H-44).
 Tes: satu tes per ID Sedang; Rendah lewat tes berkelompok. Risiko: rendah-sedang per tema; pecah menjadi 21.6a izin/kanal, 21.6b supervisor/plugin, 21.6c runtime/workflow agar PR kecil.
 
@@ -104,11 +104,11 @@ C-F8; "baca link gagal tanpa folder"; TASKS-LAST-EVENT-ID; A-L1-02 (dokumentasi 
 ## 5. Pemetaan cakupan: tidak ada ID yang terlewat
 Setiap ID dengan status TERKONFIRMASI di `audit-backend-verifikasi.md` dimiliki sub-fase di atas (daftar eksplisit di 21.1-21.7). Prosedur penutup per sub-fase: (a) cocokkan daftar ID sub-fase dengan tabel verifikasi, (b) centang ID di PR, (c) jalankan ulang probe, (d) perbarui status di laporan. ID yang tidak sempat dikerjakan wajib dipindah ke sub-fase berikutnya dengan catatan, bukan dibuang.
 
-## 6. Keputusan yang dibutuhkan dari pemilik
-1. Persetujuan urutan 21.1 → 21.7 dan rilis 1.9.8 (21.1 + 21.2).
-2. Migrasi 0061 `messages.origin` dan nilai bawaan pesan lama (`owner`).
-3. Telegram "Setujui sesi ini": pertahankan atau samakan dengan WhatsApp.
-4. Teks prompt legacy (rollback `depth_policy`): hapus atau longgarkan.
-5. Nilai bawaan mode belajar (`standar`) dan batas memori per giliran.
-6. Apakah audit ulang oleh Opus setelah 21.1 dan 21.2 (rencana asli: Opus mengaudit, Sonnet mengimplementasi).
-7. Posisi Fase 14b (1.10.0) relatif terhadap 21.3-21.5.
+## 6. Keputusan pemilik (2026-10-31)
+1. DISETUJUI: urutan 21.1 → 21.7; rilis 1.9.8 = 21.1 + 21.2.
+2. DISETUJUI: migrasi 0061 `messages.origin`, nilai bawaan pesan lama `owner`.
+3. DIPUTUSKAN: Telegram "Setujui sesi ini" DIPERTAHANKAN (tidak disamakan dengan WhatsApp); dicatat sebagai desain, bukan cacat.
+4. BELUM: teks prompt legacy (rollback `depth_policy`): hapus atau longgarkan (usulan: longgarkan). Putuskan sebelum 21.3/21.4.
+5. BELUM: nilai bawaan mode belajar (`standar`) dan batas memori per giliran. Putuskan sebelum 21.5.
+6. DISETUJUI: audit ulang oleh Opus setelah 21.1 dan 21.2 (Sonnet mengimplementasi).
+7. DISETUJUI: Fase 14b (1.10.0) dimulai setelah 21.5.
