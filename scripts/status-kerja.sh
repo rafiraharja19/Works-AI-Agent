@@ -14,30 +14,29 @@ fi
 echo "-- Worktree:"
 git worktree list 2>/dev/null | sed 's/^/  /'
 
-best_ref=""
-declare -A ref_of ts_of
-while read -r ref; do
-  [ -z "$ref" ] && continue
-  case "$ref" in */HEAD) continue ;; esac
-  for f in $(git ls-tree --name-only "$ref" docs/status/ 2>/dev/null); do
-    case "$f" in */README.md) continue ;; esac
-    t=$(git log -1 --format=%ct "$ref" -- "$f" 2>/dev/null)
-    [ -z "$t" ] && continue
-    if [ -z "${ts_of[$f]}" ] || [ "$t" -gt "${ts_of[$f]}" ]; then
-      ts_of[$f]=$t
-      ref_of[$f]=$ref
-    fi
-  done
-done < <(git for-each-ref --format='%(refname:short)' refs/heads refs/remotes/origin 2>/dev/null)
+# Satu panggilan git untuk semua branch: commit terbaru yang menyentuh tiap berkas status.
+declare -A sha_of
+cur=""
+while read -r line; do
+  case "$line" in
+    "C "*) cur=${line#C } ;;
+    docs/status/*.md)
+      case "$line" in docs/status/README.md) continue ;; esac
+      [ -z "${sha_of[$line]}" ] && sha_of[$line]=$cur
+      ;;
+  esac
+done < <(git log --all --diff-filter=AMR --name-only --format='C %H' -- docs/status/ 2>/dev/null)
 
 echo "-- Alur kerja belum selesai:"
 n=0
-for f in "${!ref_of[@]}"; do
-  ref=${ref_of[$f]}
-  body=$(git show "$ref:$f" 2>/dev/null)
+for f in "${!sha_of[@]}"; do
+  sha=${sha_of[$f]}
+  body=$(git show "$sha:$f" 2>/dev/null)
+  [ -z "$body" ] && continue
   echo "$body" | grep -qiE '^- Status: *selesai' && continue
   n=$((n + 1))
-  echo "--- $(basename "$f" .md) (dari $ref)"
+  ref=$(git name-rev --name-only --refs='refs/heads/*' --refs='refs/remotes/origin/*' "$sha" 2>/dev/null)
+  echo "--- $(basename "$f" .md) (dari ${ref:-$sha})"
   echo "$body" | head -14
 done
 [ "$n" -eq 0 ] && echo "  (tidak ada berkas docs/status yang aktif)"
