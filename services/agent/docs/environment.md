@@ -18,6 +18,7 @@ tercatat di sini. Menambah/mengubah variabel → perbarui tabel ini (dan [deploy
 | `WORKS_CATALOG_FEED_DIR` | `%USERPROFILE%\Works\catalog` | Folder manifes katalog milik pemilik (1.9.0); pelari tes mengarahkannya ke folder sementara. Folder yang dipilih di Catalog tersimpan di DB dan menang atas bawaan ini |
 | `APPDATA` | (variabel sistem Windows) | Dasar `WORKS_DATA_DIR` bila tidak diset; tanpa `APPDATA`, dipakai `~/.works` |
 | `WORKS_FILES_DIR` | `<WORKS_DATA_DIR>/files` | Folder lampiran chat (`chat-uploads/`) dan gambar AI (`ai-generated/`) |
+| `WORKS_UTC_OFFSET_HOURS` | `7` | Offset zona waktu (jam, -12..14) untuk baris tanggal/jam di prompt; bawaan 7 berlabel WIB, nilai tak valid kembali ke 7 |
 
 ## Opsional — layanan & CORS
 `AI_RESPONSE_OUTLINE=false` (default): Phase 281C-BE. Nilai `1/true/yes/on` mengaktifkan metadata outline publik dan hint heading kondisional untuk plan rich eligible. Flag ini terpisah dari planner/segmen; cohort legacy, routing legacy, plan tanpa heading/ringkas/batas eksplisit/klarifikasi awal/output non-chat tetap melewati outline. Produksi belum diaktifkan; tidak wajib untuk startup. Checkpoint resume hanya dipakai bila flag hidup dan katalog valid.

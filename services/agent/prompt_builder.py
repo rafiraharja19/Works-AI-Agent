@@ -1337,8 +1337,17 @@ def _format_user_name(user_name: Optional[str]) -> str:
 def _format_datetime_line() -> str:
     """Tanggal/jam WIB agar model bisa menyelesaikan "besok"/"minggu depan". Berubah tiap menit, jadi SELALU diletakkan paling akhir di prompt."""
 
-    now_wib = datetime.now(WIB)
-    return f"Current date/time (WIB, UTC+7): {now_wib.strftime('%A, %d %B %Y %H:%M')}"
+    # D3-33: zona dapat diganti lewat WORKS_UTC_OFFSET_HOURS (bawaan 7 = WIB); label mengikuti offset.
+    try:
+        offset = float(os.getenv("WORKS_UTC_OFFSET_HOURS", "7"))
+        if not -12 <= offset <= 14:
+            raise ValueError
+    except ValueError:
+        offset = 7.0
+    zone = WIB if offset == 7 else timezone(timedelta(hours=offset))
+    now = datetime.now(zone)
+    label = "WIB, UTC+7" if offset == 7 else f"UTC{offset:+g}"
+    return f"Current date/time ({label}): {now.strftime('%A, %d %B %Y %H:%M')}"
 
 
 def _format_user_context(
@@ -1440,7 +1449,7 @@ def _format_file_context(
 
     if file_context.mime_type and len(roster) <= 1:
         lines.append(
-            f"File type: {file_context.mime_type}"
+            f"File type: {_file_data(file_context.mime_type, 100)}"
         )
 
     if file_context.instruction:

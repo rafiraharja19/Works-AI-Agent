@@ -119,14 +119,20 @@ _NEGATION_RE = re.compile(r"\b(?:tidak|belum|bukan)\b", re.IGNORECASE)
 _MD_LINK_RE = re.compile(r"\[([^\]\n]+)\]\((?:https?://)[^)\s]+\)")
 _BARE_URL_RE = re.compile(r"https?://[^\s)\]]+")
 _CITATION_MARKER_RE = re.compile(r"\s*\[\d{1,2}(?:\s*,\s*\d{1,2})*\]")
+# Satu kelompok penangkap: split() menyelipkan potongan kode di indeks ganjil.
+_CODE_SPAN_RE = re.compile(r"(```.*?```|`[^`\n]+`)", re.DOTALL)
 
 
 def strip_unsourced_references(answer: str) -> str:
     """Buang tautan dan penanda [n] yang tak punya dasar di hasil pencarian; teks tautan dipertahankan sebagai nama biasa."""
 
-    text = _MD_LINK_RE.sub(r"\1", answer)
-    text = _BARE_URL_RE.sub("", text)
-    return _CITATION_MARKER_RE.sub("", text)
+    # D3-26: blok kode dan kode sebaris dibiarkan utuh (URL/indeks seperti arr[1] di sana bukan kutipan).
+    pieces = _CODE_SPAN_RE.split(answer)
+    for index in range(0, len(pieces), 2):
+        text = _MD_LINK_RE.sub(r"\1", pieces[index])
+        text = _BARE_URL_RE.sub("", text)
+        pieces[index] = _CITATION_MARKER_RE.sub("", text)
+    return "".join(pieces)
 
 
 _LINK_OR_MARKER_RE = re.compile(r"https?://|\[\d{1,2}(?:\s*,\s*\d{1,2})*\]")
@@ -303,7 +309,7 @@ def _citation_check(
         )
     else:
         numbers = [int(n) for group in _CITATION_NUMBERS_RE.findall(answer) for n in re.findall(r"\d+", group)]
-        bad_numbers = sorted({n for n in numbers if n < 1 or n > max(evidence.web_results, 8)})
+        bad_numbers = sorted({n for n in numbers if n < 1 or n > evidence.web_results})  # D3-33: tanpa lantai 8
         checks.append(CheckResult("citation_range", SEVERITY_SOFT, not bad_numbers, f"nomor di luar jangkauan: {bad_numbers}" if bad_numbers else ""))
 
     a = evidence.web_assessment
@@ -407,6 +413,13 @@ def _quote_freshness_check(answer: str, evidence: "ToolEvidence", plan: Any) -> 
     return []
 
 
+_FUTURE_INTENT_RE = re.compile(
+    r"\b(?:jatuh tempo|akan|rencana|jadwal|dijadwalkan|proyeksi|prediksi|perkiraan|target|tenggat|batas waktu|kontrak berjangka|"
+    r"due|will|scheduled|forecast|projected|expected|deadline|expires?|expiry|maturity|futures?)\b",
+    re.IGNORECASE,
+)
+
+
 def _quote_no_future_date_check(answer: str, plan: Any, today: Optional[date] = None) -> list[CheckResult]:
     """Kutipan harga/kurs tidak boleh bertanggal masa depan (tanda jelas tanggal dikarang/salah baca sumber)."""
 
@@ -414,7 +427,13 @@ def _quote_no_future_date_check(answer: str, plan: Any, today: Optional[date] = 
         return []
     if not any("QUOTE SNAPSHOT" in item for item in getattr(plan, "completion_checks", ())):
         return []
-    future = [d for d in parse_dates(answer) if d > (today or date.today())]
+    limit = today or date.today()
+    future: list[date] = []
+    for sentence in _SENTENCE_SPLIT_RE.split(answer):
+        # D3-24: tanggal masa depan yang memang dimaksud (jatuh tempo, rilis, jadwal, proyeksi) bukan tanggal kutipan.
+        if _FUTURE_INTENT_RE.search(sentence):
+            continue
+        future.extend(d for d in parse_dates(sentence) if d > limit)
     if future:
         return [CheckResult("quote_future_date", SEVERITY_HARD, False, f"tanggal kutipan {max(future).isoformat()} berada di masa depan")]
     return []
