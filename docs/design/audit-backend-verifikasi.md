@@ -245,3 +245,36 @@ Panjang berkas nyata: remote_access 293, google_oauth 246, admin 245, supervisor
 | H-44 | TERKONFIRMASI | process_manager.py:316-321 | Rendah-Sedang | cek `returncode`, simpan PID yang gagal |
 | EGRESS-IP | TERKONFIRMASI (ketiadaan filter) | supervisor/egress/egress_proxy.py:35-36,73 | Rendah | `getaddrinfo`, tolak IP privat/loopback/link-local/metadata lalu sambung ke IP hasil resolve |
 | TASKS-LAST-EVENT-ID | **DITOLAK** | routers/tasks.py:56-60 | - | sudah ada `try/except ValueError` |
+
+## Verifikasi silang sapuan H, bagian 1 (H-01..H-25; pemeriksa independen, sebagian dijalankan sebagai Python murni; juga memeriksa ulang H-26..H-44)
+Nomor baris di bawah NYATA (kode ada; hanya kutipan penemu untuk rollback.py, tool_net.py, google_oauth.py yang salah nomor). **Dibuktikan dengan Python murni:** `clamp_timeout(nan)` mengembalikan nan dan `HostExecutor.run(timeout=nan)` melempar `ValueError` setelah proses jalan; `_cap` membuang ekor sehingga baris `HASIL:` hilang; `valid_hosts(["metadata.google.internal\n"])` dan `["printer.local\n"]` LOLOS (`["x.internal"]` ditolak); regex `^/api/conversations$` cocok `/api/conversations\n`; `hardening_problems` memberi positif palsu pada teks perintah.
+
+| ID | Status | Lokasi nyata | Keparahan | Rekomendasi |
+|---|---|---|---|---|
+| H-01 | TERKONFIRMASI (hanya POSIX) | executor.py:94-101,125-126 | Rendah-Sedang | `start_new_session=True` + `killpg` di POSIX; timeout pada `communicate()` kedua |
+| H-02 | TERKONFIRMASI | executor.py:110-117,122,126-128 | Rendah-Sedang | pembaca berbatas ala `process_manager._pump` |
+| H-03 | TERKONFIRMASI (dibuktikan) | executor.py:69-72; tool_runtime.py:277-280 | Rendah-Sedang | `_cap` kepala+ekor, atau harness menulis `HASIL:` ke berkas keluaran |
+| H-04 | TERKONFIRMASI | executor.py:271 | Rendah | exit 125 hanya bila stderr cocok pola daemon |
+| H-05 | TERKONFIRMASI | executor.py:259-261 | Rendah-Sedang | bungkus `docker kill` dengan try/except |
+| H-06 | TERKONFIRMASI | executor.py:195-197 | Rendah | periksa token argv sebelum image |
+| H-07 | TERKONFIRMASI | executor.py:107,89 | Rendah | dokumentasikan `writable`; reset `$global:LASTEXITCODE=0` |
+| H-08 | TERKONFIRMASI (dibuktikan) | executor.py:54-59 | Rendah | `math.isfinite` -> default |
+| H-09 | TERKONFIRMASI (kosmetik) | executor.py:138; tool_net.py:22 | Rendah | impor satu konstanta |
+| H-10 | TERKONFIRMASI | tool_runtime.py:280,287,155,292,297-299 | Sedang | `untrusted.mark` di semua keluaran `run()`/`list_tools` |
+| H-11 | TERKONFIRMASI | tool_runtime.py:241,260 | Rendah | hash ulang salinan setelah `copytree` |
+| H-12 | TERKONFIRMASI | tool_runtime.py:136,170,260-263,285 | Rendah-Sedang | `try/except` menjadi `_error("internal")`; `isinstance(outcome, dict)` |
+| H-13 | TERKONFIRMASI | tool_runtime.py:298 | Rendah | `invalid_arguments` bila `args` bukan dict |
+| H-14 | TERKONFIRMASI (dibuktikan) | tool_net.py:23,43; supervisor/gates.py:31,233 | Sedang | `fullmatch` + karakter terbatas di dua tempat; proxy `strip()` ALLOW_HOSTS (`egress_proxy.py:21`) sehingga host internal diizinkan |
+| H-15 | TERKONFIRMASI | tool_net.py:73-83,105-110 | Sedang | set flag sebelum create/run; reaper `works-tool-*` saat start |
+| H-16 | TERKONFIRMASI | tool_net.py:105-113; tool_runtime.py:271 | Rendah-Sedang | try/except per langkah `close()`; `__exit__` tidak melempar |
+| H-17 | TERKONFIRMASI | tool_net.py:73-74 | Rendah | abaikan "already exists" atau lock |
+| H-18 | TERKONFIRMASI | run_manager.py:153-157 | Rendah-Sedang | kembalikan batch ke `unflushed` saat gagal (INSERT OR IGNORE `tasks.py:25`) |
+| H-19 | TERKONFIRMASI | run_manager.py:289; store/tasks.py:55 | Rendah-Sedang | paginasi `events_after` atau penanda `replay_truncated` |
+| H-20 | TERKONFIRMASI | run_manager.py:177-186 | Rendah | `asyncio.timeout(...) as cm` dan `cm.expired()` |
+| H-21 | TERKONFIRMASI | rollback.py:34-60,94-122,145-150 | Sedang | `grant_once` hanya untuk path yang pernah disetujui kartu; panggil `_resolve` di `diff_for` |
+| H-22 | TERKONFIRMASI | rollback.py:179 | Rendah-Sedang | bungkus `audit.record` |
+| H-23 | TERKONFIRMASI | rollback.py:169-172 | Rendah | `tempfile.mkstemp(dir=target.parent)` |
+| H-24 | TERKONFIRMASI | rollback.py:158; store/checkpoints.py:42-43,65 | Rendah-Sedang | verifikasi SHA-256 di `read_blob` |
+| H-25 | TERKONFIRMASI | rollback.py:141,154-155,63-84 | Rendah | beri `unchanged` daftar terpisah; `LIMIT` pada `list_turns` |
+
+Pemeriksa pertama ini juga memeriksa H-26..H-44: 43 dari H-01..H-44 TERKONFIRMASI, 1 MUNGKIN (H-27). Pemeriksa kedua (di atas) menolak H-27 dan menandai H-35/H-36 MUNGKIN; **perselisihan diputuskan: H-27 DITOLAK sebagai cacat (desain `tailscale serve`, dokumentasikan; listener loopback), H-35 Rendah MUNGKIN, H-36 Rendah MUNGKIN.** Catatan: pada H-21 path terlarang tetap ditolak (`OutsideFolder` subclass `PermissionDenied`); yang lolos hanya folder yang izinnya dicabut.
