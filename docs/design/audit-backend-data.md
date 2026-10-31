@@ -1016,3 +1016,43 @@ Tidak dibaca penuh: catalog_verify (hanya G9), skills_store, tool_hooks, store/d
 * D2-38 (Rendah-Sedang) `migrate.py:91-95,53-63` `applied` dibaca sebelum `BEGIN IMMEDIATE`; dua instance -> proses kedua crash.
 * D2-39 (Rendah) `migrate.py:91` `SELECT ... schema_migrations` tak ditangkap (beda dengan `has_pending`).
 * D2-40 (Rendah) `migrate.py:95` BOM UTF-8 -> syntax error; perlu `utf-8-sig`.
+
+### D3: memori, prompt, quality gate, explicit limits (memory_extract, chat_file_memory, prompt_modules, explicit_limits, prompt_builder, quality_gate dibaca penuh; response_planner hanya 1540-1890; tidak ada yang dijalankan; ringkasan padat dari laporan)
+Tidak dibaca: response_planner 1-1539 dan 1891-2476, citation_policy, source_policy (`parse_dates`), calculation_verifier, callback `repair` dan konsumen artifact/staged, tes.
+
+**Bias bahasa / kaku-intensi**
+* D3-01 (Sedang) `response_planner.py:1549-1552,1843-1844` pemicu Inggris ("beginner", "simple language") menghasilkan perintah "Use everyday Indonesian" tanpa cek bahasa pengguna.
+* D3-02 (Sedang) `explicit_limits.py:140-145` "tidak boleh kurang dari 500 kata" terbaca `max_words=499` (lookbehind hanya "tidak "/"not " menempel); pola `min_words` hanya lewat rentang ("minimal 500 kata", "at least 300 words" tak dibaca).
+* D3-03 (Sedang) `explicit_limits.py:106` `text.split(":",1)[0]` membuang batas setelah titik dua pertama (jam "10:30", "Catatan: maksimal 50 kata").
+* D3-04 (Sedang) `explicit_limits.py:148-150,211-226` "5 kalimat"/"3 alternatif" di mana pun dianggap batas jawaban (terjemahkan 5 kalimat -> max_sentences=5); jawaban bullet dihitung 0 versi -> HARD palsu + repair sia-sia.
+* D3-05 (Rendah-Sedang) `explicit_limits.py:171-173,86-90,165-168` hitung kalimat/kata menyimpang (desimal, daftar bernomor, `$...$`, CJK, `<artifact>` ikut terhitung).
+* D3-06 (Sedang) `prompt_modules.py:33-50,99-103` kata kunci artifact: celah Inggris (compare, recipe, calculator, simulation, graph) dan false positive (`y =` di kode, "git status", "apple pie", "plot twist", SQL "create table"); dijalankan atas seluruh pesan tanpa `strip_code_payload`.
+* D3-07 (Sedang) `response_planner.py:1623-1629,1584-1587,1799-1804,1767-1796` "gagal" -> debugging; "HTML dan CSS" -> comparison; "jadwal kereta" -> planning; "Compare X and Y"/"study plan" tak dikenali; kata kerja pembuatan hanya di awal kalimat; teks tanya parameter selalu Indonesia.
+* D3-08 (Sedang) `response_planner.py:1694-1716,1860-1861` bahasa kode dari kata topik ("pemrograman" -> python, "konfigurasi" -> json) dan blok kode wajib walau tak diminta.
+* D3-09 (Sedang, kepercayaan M) `response_planner.py:1734-1737` dua angka tahun + kata "tren/data" mewajibkan chart -> mendorong angka karangan.
+* D3-10 (Rendah) `response_planner.py:1812-1814` "ahli/engineer" -> reading=expert ("Saya bukan ahli").
+* D3-11 (Sedang) `response_planner.py:1565-1567,1836-1842` vs `prompt_builder.py:1140-1141` profil "exhaustive" dipicu "lengkap/step by step"; "Below 800 words is too short" vs "never quotas"; angka tak sinkron.
+* D3-12 (Sedang) `quality_gate.py:127-131,597-612,712-716,739-750,687-710` `freshness_warning` HARD hanya kata Indonesia; catatan/templat gate selalu Indonesia untuk pengguna Inggris (kelas lain dari temuan uncertainty yang sudah diketahui).
+* D3-13 (Rendah) `chat_file_memory.py:38-42` digest file dipaksa bahasa Indonesia.
+
+**Bug / logika**
+* D3-14 (Tinggi diajukan, kepercayaan M) `quality_gate.py:1122-1128` saat BLOCKED/diganti `clarify_question`, artifact dan `staged_item` dari draf yang ditolak tetap di-yield tanpa syarat. Konsumen akhir tak dibaca -> wajib verifikasi.
+* D3-15 (Sedang-Tinggi) `prompt_builder.py:1489-1502` `_has_temporal_signal` substring: "now" cocok di "know/knowledge/snow" -> instruksi web_search + peringatan "may be outdated" palsu.
+* D3-16 (Tinggi a / Sedang b) `prompt_modules.py:153-158` vs `response_planner.py:1857,1870-1871`, `prompt_builder.py:1733-1735`: (a) `ask_first` memerintahkan `ask_user_question` lalu berhenti, tanpa cek tool tersedia; (b) `visual_aid=="required"` memerintahkan diagram ASCII tanpa cek hint diagram (planner: Mermaid, jangan ulang ASCII).
+* D3-17 (Sedang, M) `chat_file_memory.py:147-166`, `helpers.py:108` `open_file` tanpa batas `conversation_id`; ID file percakapan lain terbaca.
+* D3-18 (Sedang, M) `chat_file_memory.py:79-82,112-123`, `prompt_builder.py:1847-1866,1828-1830` digest (LLM dari isi file tak tepercaya) dan nama file masuk prompt tiap giliran tanpa bingkai data, tanpa `redact_secrets` pada digest, nama file tak disanitasi baris; `account_preferences_text` tak diredaksi.
+* D3-19 (Sedang, M) `chat_file_memory.py:45-48,159-160`, `prompt_builder.py:1861-1863` file non-inline (docx/xlsx, MIME ber-parameter, octet-stream): digest tak pernah dibuat, `open_file` menolak, prompt melarang minta unggah ulang.
+* D3-20 (Rendah-Sedang) `memory_extract.py:28-36,131-140` satu butir >400 char atau 4 butir -> ValidationError ditelan -> semua hilang; pemotongan `[:MAX_PER_TURN]` kode mati.
+* D3-21 (Rendah-Sedang) `memory_extract.py:76-78,96,99-102,114` dedup hanya jalur flush; `_words` `[a-z0-9]+` merusak non-ASCII; query tanpa batas.
+* D3-22 (Rendah, M) `memory_extract.py:96` flush memotong dari ujung -> giliran terbaru hilang; `str(text)` konten multimodal.
+* D3-23 (Sedang, M) `quality_gate.py:742-746,723-736` `_can_demote_to_partial` bergantung pada substring "kesehatan" dari checks planner dan `plan=None` -> dosis tak terdukung hanya ditandai.
+* D3-24 (Sedang, M) `quality_gate.py:365-403,385,609` tanggal masa depan apa pun di jawaban memicu `quote_future_date` (HARD); `date_hint` diakui tak andal tetapi jadi dasar HARD.
+* D3-25 (Rendah-Sedang, L) `quality_gate.py:1040-1047` repair hanya memeriksa `staged_operations`, bukan `action_tools`; `ToolEvidence()` direset sebelum pass kedua.
+* D3-26 (Rendah) `quality_gate.py:115-120` `strip_unsourced_references` merusak `arr[0]` dan URL di blok kode.
+* D3-27 (Rendah-Sedang, M-L) `prompt_builder.py:1375-1385` `None` -> "None"; role tool/system -> user; item riwayat terstruktur tanpa `text` dibuang.
+* D3-28 (Rendah) `prompt_builder.py:2004-2010` `prompt_hash` dua makna (berubah tiap menit vs hash kebijakan statis).
+* D3-29 (Rendah, M) `prompt_modules.py:124-125` modul `artifact.suggestions` hanya bila pesan kosong.
+* D3-30 (Rendah) `prompt_builder.py:443` vs `1241` kontradiksi aturan CODE BLOCKS; `dynamic.replace(...)` no-op diam-diam; planner vs teks non-rich soal "flowchart".
+* D3-31 (Rendah) `memory_extract.py:136-148`, `chat_file_memory.py:61-167` galat hanya nama kelas; digest gagal "belum tersedia" selamanya.
+* D3-32 (Rendah, M) `quality_gate.py:625-645` `_REPAIR_HINTS` tanpa entri `uncertainty`, `citation_present`, `calculation`, `high_risk_condition_missing`, `contradiction`.
+* D3-33 (Rendah) WIB dikunci (`prompt_builder.py:1341,1326`); `File type:` tak lewat `_file_data` (:1441-1444); `max(evidence.web_results, 8)` (`quality_gate.py:289`); `minggu` ganda (:508); `__all__` tanpa `tool_artifact_kinds`.
