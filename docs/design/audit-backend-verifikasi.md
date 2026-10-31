@@ -153,3 +153,48 @@ Butir dari §2.2/§2.3 data mentah dan "Temuan awal" rencana asli. Pemeriksa buk
 | E-07 | **TERKONFIRMASI** (dijalankan) | `gsk_` (Groq) dan `github_pat_` tidak disamarkan | Sedang |
 | E-09 | **TERKONFIRMASI** (dijalankan) | gerbang `SECRET_PATTERNS` kosong untuk `{"password": "Sup3rSecret!xyz123"}`, mendeteksi `password: "..."` | Sedang |
 E-02..E-05, E-08, E-10..E-26: belum diverifikasi ulang (E-02, E-03, E-04, E-08, E-10, E-21 dijalankan oleh penemu; lainnya jejak kode); status MUNGKIN.
+
+## Cek ulang semua temuan D1 (butir 3.6; pemeriksa independen; 39 temuan: 34 TERKONFIRMASI, 5 MUNGKIN, 0 DITOLAK)
+Panjang berkas nyata: skill_worker 291, registry 186, tool_store 99, pipeline 214, egress 85, deps_build 178, tool_tests 123, manifest 55, limits 127, gates 483, judge_runner 324, fixer_runner 231, host 174, secret_store 270, store/skill_requests 91. **Nomor baris D1 di data mentah salah untuk hampir semua temuan selain `skill_worker.py` dan `store/skill_requests.py`; pakai kolom "lokasi nyata" ini.** (Kode yang dimaksud ada di semua temuan.)
+
+| ID | Status | Lokasi nyata | Catatan |
+|---|---|---|---|
+| D1-01 | TERKONFIRMASI | skill_worker.py:225; store/skill_requests.py:16,37,74; tools_skills.py:290; tool_authoring.py:169 | `diproses` tak diambil kembali; `open_for` memblokir ajuan ulang |
+| D1-02 | TERKONFIRMASI | registry.py:88-90; skill_worker.py:79,81-82,100-101 | kandidat yatim menolak isi sama |
+| D1-03 | TERKONFIRMASI | secret_store.py:175,184,201-218; judge_runner.py:110-111; host.py:42-49 | cache None per proses; `ALLOWED_ENV` tanpa token |
+| D1-04 | MUNGKIN | judge_runner.py:137,264-265; fixer_runner.py:94,197-198; skill_worker.py:92,201 | perilaku `/proc/self/environ` tak dapat dipastikan dari kode |
+| D1-05 | TERKONFIRMASI | tool_tests.py:33,50,111-113,118-123; gates.py:44 | `os._exit` tak ada di `FORBIDDEN_OS_CALLS`; exit code tak dicek |
+| D1-06 | TERKONFIRMASI | skill_worker.py:138,140; fixer_runner.py:45,197-198 | `description` agent di slot Tugas fixer |
+| D1-07 | TERKONFIRMASI | egress.py:74-77; skill_worker.py:235-238 | `TimeoutExpired` tak ditangkap |
+| D1-08 | TERKONFIRMASI | deps_build.py:144-145,172-173; pipeline.py:137-143; skill_worker.py:187-188 | galat jaringan pip = penolakan permanen; docstring pipeline.py:126 berlawanan |
+| D1-09 | TERKONFIRMASI | pipeline.py:189,198-199,207-208; skill_worker.py:197-198 | penilai berbayar diulang |
+| D1-10 | TERKONFIRMASI | registry.py:23,71; gates.py:30-36,217; secret_store.py:24,148,203 | `$` + `.match` menerima newline akhir; `name` int lolos |
+| D1-11 | TERKONFIRMASI | gates.py:42-45,312-338 | `from os import system`, `import os as o`, posix, asyncio, builtins lolos |
+| D1-12 | TERKONFIRMASI | fixer_runner.py:107-111,140-141 | regex `def test_` menghitung docstring |
+| D1-13 | TERKONFIRMASI | tool_store.py:41-45,56-60,68-71 | `copytree` tak atomik |
+| D1-14 | TERKONFIRMASI | registry.py:165-168; tool_store.py:93-98 | `withdraw` tanpa cek folder; gc menghitung ditolak/ditarik |
+| D1-15 | MUNGKIN | egress.py:67-71,45-46 | format Source Docker Desktop Windows tak dapat dipastikan tanpa menjalankan |
+| D1-16 | TERKONFIRMASI | egress.py:62-64; judge_runner.py:119-121 | `--internal` tak diverifikasi |
+| D1-17 | TERKONFIRMASI | egress.py:17 | tag mengambang |
+| D1-18 | TERKONFIRMASI | deps_build.py:38,82,113,161-164 | bukan PEP 503/440 |
+| D1-19 | TERKONFIRMASI | deps_build.py:109-117 | METADATA tanpa batas; header berlipat ke `deps.lock` |
+| D1-20 | TERKONFIRMASI | gates.py:154-161,223 | `C:foo`, ADS, nama reserved |
+| D1-21 | TERKONFIRMASI | gates.py:223,456-460,474 | `entry` di-format ke `python -c` berkutip (tanpa eskalasi) |
+| D1-22 | TERKONFIRMASI | gates.py:46 | entri Windows mati |
+| D1-23 | TERKONFIRMASI | gates.py:41,322-323,347-348 | SDK pihak ketiga dicap izin berlebih |
+| D1-24 | TERKONFIRMASI | manifest.py:19-21,43; fixer_runner.py:134,217; limits.py:121-122; skill_worker.py:141-143 | `TypeError` sebelum `record_fix` |
+| D1-25 | TERKONFIRMASI | limits.py:53-54 | `retry_after` waktu lampau |
+| D1-26 | TERKONFIRMASI | judge_runner.py:217,247; limits.py:81-122; pipeline.py:189; skill_worker.py:291 | lock per instance, TOCTOU |
+| D1-27 | TERKONFIRMASI | judge_runner.py:101-103,187-195; pipeline.py:198 | `bugs_found` tak diperiksa |
+| D1-28 | TERKONFIRMASI | fixer_runner.py:87 | `2>/dev/null` menelan galat |
+| D1-29 | TERKONFIRMASI | skill_worker.py:148-152 | `rmtree` sebelum `copytree` |
+| D1-30 | TERKONFIRMASI | registry.py:27,107-111; skill_worker.py:177-183; pipeline.py:55-56,69 | ~45 dari batas 50 |
+| D1-31 | MUNGKIN | host.py:5-7,41,50,65; secret_patterns.py:16 | `WORKS_RPC_NONCE`/`WORKS_LIVE_*` hanya di skrip/uji; `WORKS_SECRET_ENV` konstanta Python |
+| D1-32 | TERKONFIRMASI | host.py:123-128,158 | spawn dibatalkan -> anak yatim |
+| D1-33 | TERKONFIRMASI | tool_tests.py:52,118-123 | `==` abaikan tipe; skipped tak gagal |
+| D1-34 | TERKONFIRMASI | gates.py:9,352-371,393; deps_build.py:33; pipeline.py:83 | `parse_lock` hanya di tes; `STAGE` duplikat (deps_build.py:247 salah) |
+| D1-35 | TERKONFIRMASI | tool_store.py:96-98 | hitungan tanpa cek hasil |
+| D1-36 | MUNGKIN | judge_runner.py:283; tool_tests.py:101 | butuh symlink pasca-gerbang |
+| D1-37 | TERKONFIRMASI | secret_store.py:93,118-123 | race kunci master antar-proses |
+| D1-38 | TERKONFIRMASI | judge_runner.py:116-118 | pengerasan substring |
+| D1-39 | MUNGKIN | deps_build.py:39,156-157 | penilaian; dampak dibatasi kontainer |
