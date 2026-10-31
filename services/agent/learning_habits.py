@@ -31,6 +31,8 @@ SAMPLE_MESSAGES = 40
 MAX_MESSAGE_CHARS = 400
 MAX_MEMORIES = 3
 MIN_IDLE_SECONDS = 120
+SESSION_IDLE_SECONDS = 900  # agresif (A8): idle selama ini dianggap akhir sesi -> tinjauan penutup meski pesan baru sedikit
+CLOSING_MIN_MESSAGES = 3
 MAX_UNPARSED_RETRIES = 3  # hasil tak terbaca dicoba ulang sebanyak ini sebelum potongan itu dilepas (A4)
 
 
@@ -76,11 +78,18 @@ def count_new() -> int:
     return sum(1 for row in rows if (row["content"] or "").strip() and not browser_control.is_private(row["conversation_id"]))
 
 
+def needed_messages(idle_seconds: float) -> int:
+    """Jumlah pesan baru minimum. Mode agresif menurunkannya untuk tinjauan penutup setelah idle panjang (21.5 A8)."""
+    if learning.aggressive() and idle_seconds >= SESSION_IDLE_SECONDS:
+        return CLOSING_MIN_MESSAGES
+    return MIN_NEW_MESSAGES
+
+
 def should_run(now: datetime, *, idle_seconds: float, busy: bool) -> bool:
     """Menyala, aplikasi idle, tidak sibuk, dan cukup pesan baru."""
     if busy or idle_seconds < MIN_IDLE_SECONDS or not learning.enabled():
         return False
-    return count_new() >= MIN_NEW_MESSAGES
+    return count_new() >= needed_messages(idle_seconds)
 
 
 def build_prompt(messages: list[dict[str, Any]]) -> str:
@@ -95,11 +104,11 @@ def build_prompt(messages: list[dict[str, Any]]) -> str:
     )
 
 
-def run(*, generate: Optional[Callable[..., Any]] = None, now: Optional[datetime] = None) -> list[dict[str, Any]]:
+def run(*, generate: Optional[Callable[..., Any]] = None, now: Optional[datetime] = None, min_messages: Optional[int] = None) -> list[dict[str, Any]]:
     """Satu tinjauan kebiasaan. Mengembalikan memori yang tersimpan. Tidak pernah melempar; penanda posisi maju hanya bila tinjauan benar-benar dijalankan."""
     try:
         messages = new_user_messages()
-        if len(messages) < MIN_NEW_MESSAGES or not learning.enabled():
+        if len(messages) < (MIN_NEW_MESSAGES if min_messages is None else min_messages) or not learning.enabled():
             return []
         if not learning_quota.check():
             return []

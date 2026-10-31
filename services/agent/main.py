@@ -192,7 +192,7 @@ async def _habits_loop() -> None:
         try:
             busy = any(not run.finished for run in run_manager.runs.values())
             if await asyncio.to_thread(learning_habits.should_run, datetime.now(timezone.utc), idle_seconds=activity.idle_seconds(), busy=busy):
-                await asyncio.to_thread(learning_habits.run)
+                await asyncio.to_thread(learning_habits.run, min_messages=learning_habits.needed_messages(activity.idle_seconds()))
         except Exception as exc:  # noqa: BLE001 - tidak boleh menjatuhkan aplikasi
             logger.warning("tinjauan kebiasaan dilewati: %s", type(exc).__name__)
 

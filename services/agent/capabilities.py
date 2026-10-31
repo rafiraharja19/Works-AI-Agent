@@ -107,10 +107,19 @@ def _environment_block(local_tools: bool) -> str:
         return ""
 
 
+def _aggressive_learning() -> bool:
+    try:
+        import learning
+
+        return learning.aggressive()
+    except Exception:  # noqa: BLE001 - mode belajar tidak boleh menjatuhkan chat
+        return False
+
+
 NONE = Capabilities()
 
 
-def gather(message: str = "", enabled: bool = True) -> Capabilities:
+def gather(message: str = "", enabled: bool = True, history_text: str = "") -> Capabilities:
     """``enabled=False`` (incognito/side chat) -> tidak ada kemampuan tambahan."""
     if not enabled:
         return NONE
@@ -132,7 +141,7 @@ def gather(message: str = "", enabled: bool = True) -> Capabilities:
         capabilities_overview=tools_capabilities.available(),
         browser_manage=tools_browser.available(),
         skills_block=skills_store.prompt_block(message, embedder=_skill_embedder) if skill_tools else "",
-        memory_block=agent_memory.recall_block(message) if message else "",
+        memory_block=agent_memory.recall_block(message, context=history_text, aggressive=_aggressive_learning()) if message else "",
         personal_block=personal.prompt_block(),
         project_block=project_instructions.prompt_block(),
         environment_block=_environment_block(tools_local.main_local_tools_available()),

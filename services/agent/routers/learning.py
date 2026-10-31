@@ -18,6 +18,7 @@ class SettingsBody(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     enabled: Optional[bool] = None
+    mode: Optional[Literal["off", "standar", "agresif"]] = None
     daily_limit: Optional[int] = Field(default=None, ge=learning_quota.UNLIMITED, le=learning_quota.MAX_LIMIT)  # -1 = tanpa batas
 
 
@@ -26,7 +27,7 @@ def _audit(summary: str, **detail: Any) -> None:
 
 
 def _overview() -> dict:
-    return {"enabled": learning.enabled(), "quota": learning_quota.status(), "pending": learning.pending_count()}
+    return {"enabled": learning.enabled(), "mode": learning.mode(), "quota": learning_quota.status(), "pending": learning.pending_count()}
 
 
 def _translate(exc: learning.LearningError) -> HTTPException:
@@ -43,12 +44,14 @@ async def put_learning_settings(body: SettingsBody) -> dict:
     def work() -> dict:
         if body.enabled is not None:
             learning.set_enabled(body.enabled)
+        if body.mode is not None:
+            learning.set_mode(body.mode)
         if body.daily_limit is not None:
             learning_quota.set_limit(body.daily_limit)
         return _overview()
 
     result = await asyncio.to_thread(work)
-    await asyncio.to_thread(_audit, "ubah pengaturan belajar latar", enabled=body.enabled, daily_limit=body.daily_limit)
+    await asyncio.to_thread(_audit, "ubah pengaturan belajar latar", enabled=body.enabled, mode=body.mode, daily_limit=body.daily_limit)
     return result
 
 

@@ -264,7 +264,8 @@ async def _stream_chat_response(
         )
         # Memori akun: True hanya bila blok preferensi benar-benar disuntikkan ke prompt jawaban ini.
         account_preferences_text = "" if incognito else await asyncio.to_thread(preferences_block_for)
-        caps = await asyncio.to_thread(capabilities.gather, message, not incognito)
+        recent_text = " ".join(str((turn or {}).get("text") or (turn or {}).get("content") or "") for turn in list(history or [])[-2:])
+        caps = await asyncio.to_thread(capabilities.gather, message, not incognito, recent_text)
         if status_conversation_id and run_context.current().conversation_id != status_conversation_id:  # percakapan baru: mode dibaca dari baris yang baru dibuat
             run_context.set_current(dataclasses.replace(run_context.current(), conversation_id=status_conversation_id))
         plan_active = bool(status_conversation_id) and plan_mode.is_active(status_conversation_id)
@@ -296,6 +297,10 @@ async def _stream_chat_response(
             prompt = dataclasses.replace(prompt, system_instruction=prompt.system_instruction + chr(10) * 2 + caps.project_block)
         if caps.memory_block:
             prompt = dataclasses.replace(prompt, system_instruction=prompt.system_instruction + chr(10) * 2 + caps.memory_block)
+        if caps.memory_tools and run_context.current_origin() == run_context.ORIGIN_OWNER and not side_chat_mode:
+            guidance = await asyncio.to_thread(learning.prompt_guidance)  # 21.5 (A7): hanya mode agresif
+            if guidance:
+                prompt = dataclasses.replace(prompt, system_instruction=prompt.system_instruction + chr(10) * 2 + guidance)
         if caps.skills_block:
             prompt = dataclasses.replace(prompt, system_instruction=prompt.system_instruction + chr(10) * 2 + caps.skills_block)
         calc_tool_mode = (
