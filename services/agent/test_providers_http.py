@@ -111,11 +111,12 @@ class OpenAICompatTests(unittest.TestCase):
             self.adapter(boom).generate(TurnRequest(model="m", messages=HISTORY[:1]))
         self.assertEqual(ctx.exception.kind, "transient")
 
-    def test_non_image_inline_and_file_refs_are_rejected(self) -> None:
+    def test_non_image_inline_is_rejected_and_file_refs_become_a_note(self) -> None:
         with self.assertRaises(ValueError):
             to_openai_messages([msg.message("user", [msg.inline_part("application/pdf", "AA==")])], None)
-        with self.assertRaises(ValueError):
-            to_openai_messages([msg.message("user", [msg.file_part("files/x")])], None)
+        # AB-04-01: rujukan Gemini Files tidak menggagalkan giliran; diganti catatan teks.
+        out = to_openai_messages([msg.message("user", [msg.file_part("files/x")])], None)
+        self.assertNotIn("files/x", str(out))
 
 
 class AnthropicTests(unittest.TestCase):
