@@ -22,7 +22,7 @@ SECRET_PATTERNS = (
     ("kunci API berawalan", re.compile(r"\b(AIza[0-9A-Za-z_\-]{30,}|sk-ant-[A-Za-z0-9_\-]{20,}|sk-[A-Za-z0-9]{32,}|gsk_[A-Za-z0-9]{30,}|ghp_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|AKIA[0-9A-Z]{16}|xox[baprs]-[A-Za-z0-9\-]{10,}|AQ\.[A-Za-z0-9_\-]{30,})")),
     ("JWT", re.compile(r"\beyJ[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}")),
     ("bearer", re.compile(r"(?i)\bbearer\s+[A-Za-z0-9._~+/=\-]{20,}")),
-    ("nilai rahasia literal", re.compile(r"(?i)\b(api[_-]?key|secret|token|passwd|password)\b\s*[:=]\s*[\"'](?P<value>[^\"'\s]{12,})[\"']")),
+    ("nilai rahasia literal", re.compile(r"(?i)\b(api[_-]?key|secret|token|passwd|password)\b[\"']?\s*[:=]\s*[\"'](?P<value>[^\"'\s]{12,})[\"']")),
 )
 
 # Hanya untuk impor skill (``allow_placeholders=True``): bentuk YAML/env tanpa kutip yang dulu ditangkap penyensor prompt. Nilai harus

@@ -489,6 +489,9 @@ def _build(row: dict, gemini_client_getter: Optional[ClientGetter]) -> ProviderA
 
         if gemini_client_getter is None:
             raise RuntimeError("provider Gemini butuh getter klien SDK dari pemanggil")
+        ref = row.get("api_key_ref")
+        if row.get("id") != DEFAULT_PROVIDER_ID and ref:  # AB-04-03: provider Gemini TAMBAHAN memakai kuncinya sendiri, bukan klien global
+            return GeminiAdapter(lambda ref=ref: _gemini_client_for(ref))
         return GeminiAdapter(gemini_client_getter)
     if kind == "openai_compat":
         from providers.openai_compat import OpenAICompatAdapter

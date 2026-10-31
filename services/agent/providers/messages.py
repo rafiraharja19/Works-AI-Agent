@@ -37,6 +37,13 @@ def file_part(uri: str, mime_type: Optional[str] = None) -> Part:
     return {"type": "file", "uri": uri, "mime_type": mime_type}
 
 
+def unavailable_file_text(part: Part) -> str:
+    """AB-04-01: rujukan file Gemini Files tidak bisa dibaca provider lain. Adapter non-Gemini mengganti part itu dengan catatan ini
+    (jangan melempar: satu lampiran PDF/teks tidak boleh menggagalkan seluruh giliran)."""
+    kind = str(part.get("mime_type") or "file")
+    return f"[An attached {kind} was uploaded for another provider and is not readable by this model. Tell the user, and ask them to paste the relevant text or switch model.]"
+
+
 def inline_part(mime_type: str, data_b64: str) -> Part:
     return {"type": "inline", "mime_type": mime_type, "data": data_b64}
 

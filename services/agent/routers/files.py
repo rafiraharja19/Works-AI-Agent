@@ -26,6 +26,10 @@ async def get_file(path: str):
         target = blob_path(path)
     except ValueError:
         raise _NOT_FOUND from None
+    # E-12: `ai-generated/../shell-output/x` lolos cek awalan tetapi berakhir di folder files lain; hasil akhir harus tetap di bawah akar yang dilayani.
+    root = db.files_dir().resolve()
+    if not any((root / name).resolve() in target.parents for name in _SERVED_ROOTS):
+        raise _NOT_FOUND
     if not target.is_file():
         raise _NOT_FOUND
     media_type = mimetypes.guess_type(target.name)[0] or "application/octet-stream"

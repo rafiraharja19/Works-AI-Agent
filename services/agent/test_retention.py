@@ -100,11 +100,12 @@ class FilePruneTests(RetentionCase):
             os.utime(path, (1_700_000_000 + index * 100, 1_700_000_000 + index * 100))
         (folder / "catatan-saya.txt").write_text("jangan dihapus")
         removed = retention.prune_backups({**retention.get_settings(), "backups_keep": 3})
-        self.assertEqual(removed, 4)
+        self.assertEqual(removed, 3)  # 6 zip -> simpan 3 (AB-11-03: antrean per jenis); satu .db tetap
         left = sorted(p.name for p in folder.iterdir())
         self.assertIn("catatan-saya.txt", left)
-        self.assertEqual(len([n for n in left if n.startswith("works-")]), 3)
-        self.assertIn(names[-1], left)  # yang terbaru (mtime) bertahan
+        self.assertEqual(len([n for n in left if n.startswith("works-")]), 4)
+        self.assertIn(names[-1], left)  # .db pra-migrasi tidak ikut tergusur oleh bundel zip yang lebih baru
+        self.assertEqual(len([n for n in left if n.endswith(".zip")]), 3)
 
     def test_stale_temp_folders_with_works_prefixes_only(self):
         base = self.root / "tmp"

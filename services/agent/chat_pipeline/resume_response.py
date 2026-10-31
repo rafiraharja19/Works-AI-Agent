@@ -168,6 +168,7 @@ async def _stream_ask_user_response(
             task_class=str(saved_gate.get("task_class") or ""),
             risk=str(saved_gate.get("risk") or "low"),
             calculation=bool(saved_gate.get("calculation")),
+            plan=SimpleNamespace(**plan_summary) if isinstance(plan_summary, dict) else None,  # AB-03-12: gate di resume memakai kontrak yang sama
             currentness=str(saved_gate.get("currentness") or ""),
             web_expected=bool(saved_gate.get("web_expected")),
             file_info=saved_gate.get("file_info"),

@@ -59,6 +59,11 @@ Risiko: sedang. Tes jalur resume (item 5) dan skema pesan (item 3) adalah bagian
 
 Risiko: sedang (resume, restore). Rilis: gabungkan dengan 21.1 sebagai **1.9.8**.
 
+**Status eksekusi 21.2 (cabang `fase-21-2-integritas`, suite penuh 4264 tes, 0 gagal):**
+* SELESAI: item 1 sebagian (AB-04-01: adapter non-Gemini mengganti rujukan file dengan catatan teks, tidak lagi `ValueError`; konversi lampiran ke inline penuh BELUM), 2 (AB-14-01), 3 (AB-12-01, AB-12-02, E-08, E-09), 4 (AB-11-03), 5 sebagian (AB-11-04 migrasi pada salinan dulu + rahasia selalu kembali, AB-11-06 COMMIT gagal di-rollback, D2-19 `_strip_secrets`), 6 (AB-04-02, AB-04-03), 7 (AB-03-09, AB-03-12; ringkasan rencana resume kini memuat `explicit_limits` dan `completion_checks`), 8 sebagian (E-12), 10 sebagian (G-07), serta AB-08-08 (pindahan 21.1).
+* BELUM, dipindah ke 21.7 dengan catatan (bukan dibuang): item 1 konversi lampiran ke inline; item 5 AB-11-05 (`restore_bundle` ekstrak ke sementara lalu tukar + batas ukuran); item 8 E-13/AB-14-03 (kuota, pembersihan incognito, cek `status/expires_at`); item 9 (AB-02-02, AB-02-04: satukan pembangun tool/`grounding_prefix` stream-resume); item 10 sisa (G-08, G-09, G-12, G-18, AB-11-09); pindahan 21.1: G-02 (lease/heartbeat) dan sisa AB-12-03 (`resolve_env` terdeklarasi saja; ikat HMAC `file_uri_tokens` + enforce bawaan).
+* Catatan perilaku: retensi backup kini per jenis (`backups_keep` berlaku terpisah untuk `.db` dan `.zip`), sehingga total berkas bisa sampai 2 x `backups_keep`.
+
 ### 21.3 Bahasa dan gate (cabang `fase-21-3-bahasa-gate`)
 Tujuan: pengguna Inggris tidak diperlakukan sebagai Indonesia; batas jawaban eksplisit dibaca benar.
 * AB-03-01, AB-03-02 (C-F3, D3-12): padanan Inggris di `_UNVERIFIED_RE`, `_CHANGE_CAVEAT_RE`, `_UNCERTAINTY_RE`, `_FRESHNESS_RE`; bahasa catatan/templat gate (`disclosure_notes`, `BLOCKED_TEMPLATE`, `PARTIAL_*`) mengikuti bahasa pesan. `quality_gate.py:127-131,259,313-319,597-612,708-750`.

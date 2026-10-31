@@ -232,12 +232,25 @@ def transaction() -> Iterator[sqlite3.Connection]:
         try:
             yield conn
         except BaseException:
-            conn.execute("ROLLBACK")
+            _rollback_quietly(conn)
             raise
         else:
-            conn.execute("COMMIT")
+            try:
+                conn.execute("COMMIT")
+            except BaseException:
+                _rollback_quietly(conn)  # AB-11-06: COMMIT gagal tidak boleh meninggalkan transaksi terbuka (koneksi terjebak)
+                raise
         finally:
             _depth = 0
+
+
+def _rollback_quietly(conn: sqlite3.Connection) -> None:
+    """ROLLBACK yang tidak menutupi galat aslinya; transaksi yang sudah berakhir sendiri bukan masalah."""
+    try:
+        if conn.in_transaction:
+            conn.execute("ROLLBACK")
+    except sqlite3.Error:
+        pass
 
 
 # --- query ---------------------------------------------------------------------------------------------------------

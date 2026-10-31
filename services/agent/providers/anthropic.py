@@ -29,7 +29,7 @@ from providers.common import (
     strip_cache_boundary,
     telemetry_chunk,
 )
-from providers.messages import Message, Part, text_part, tool_call_part
+from providers.messages import Message, Part, text_part, tool_call_part, unavailable_file_text
 
 API_VERSION = "2023-06-01"
 DEFAULT_MAX_TOKENS = 4096  # Messages API mewajibkan max_tokens
@@ -49,7 +49,7 @@ def to_anthropic_messages(messages: list[Message]) -> list[dict[str, Any]]:
                 block_type = "image" if p["mime_type"].startswith("image/") else "document"
                 blocks.append({"type": block_type, "source": {"type": "base64", "media_type": p["mime_type"], "data": p["data"]}})
             elif kind == "file":
-                raise ValueError("rujukan file khusus provider (Gemini Files) tidak didukung adapter ini; kirim inline")
+                blocks.append({"type": "text", "text": unavailable_file_text(p)})
             elif kind == "tool_call":
                 blocks.append({"type": "tool_use", "id": p["id"], "name": p["name"], "input": p.get("args") or {}})
             elif kind == "tool_result":
