@@ -1494,12 +1494,18 @@ TEMPORAL_KEYWORDS = {
 }
 
 
+_TEMPORAL_RE = re.compile(
+    r"(?<![\w])(?:" + "|".join(re.escape(keyword) for keyword in sorted(TEMPORAL_KEYWORDS, key=len, reverse=True)) + r")(?![\w])",
+    re.IGNORECASE,
+)
+
+
 def _has_temporal_signal(message: str) -> bool:
     """True bila pesan mengandung kata penanda waktu terkini (spec-inspired,
     lihat AI_ROUTING_AND_RESPONSE_SPEC.md §8) -- dipakai sebagai HINT
     tambahan ke system prompt, BUKAN gate keras/router baru."""
-    lowered = message.lower()
-    return any(keyword in lowered for keyword in TEMPORAL_KEYWORDS)
+    # AB-03-10: batas kata, agar "now" tidak cocok di "know"/"snow" dan "kini" tidak di "kinirja".
+    return _TEMPORAL_RE.search(message or "") is not None
 
 
 def _build_response_instructions(
@@ -1915,6 +1921,7 @@ def build_prompt(
             message,
             has_file=bool(file_context and file_context.available),
             physical_aid=_PHYSICAL_COMPLETION_CHECK in response_plan.completion_checks,
+            ask_user_available=ask_user_available,
         )
         dynamic_system_instruction = assembled.text
         prompt_modules = assembled.modules
