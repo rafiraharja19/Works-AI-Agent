@@ -92,6 +92,7 @@ from secret_redaction import redact_secrets
 from storage_utils import upload_ai_generated_image
 from tools_ask_user_question import ASK_USER_QUESTION_TOOL
 import capabilities
+import execution_discipline
 import plan_mode
 import run_context
 import tools_plan
@@ -287,6 +288,9 @@ async def _stream_chat_response(
             prompt = dataclasses.replace(prompt, system_instruction=prompt.system_instruction + chr(10) * 2 + plan_mode.SYSTEM_NOTE)
         if caps.environment_block:
             prompt = dataclasses.replace(prompt, system_instruction=prompt.system_instruction + chr(10) * 2 + caps.environment_block)
+        if caps.local_tools and not side_chat_mode:
+            # Fase 21 (kepatuhan): aturan eksekusi tetap + perintah per giliran saat pesan berupa konfirmasi/perintah pendek.
+            prompt = dataclasses.replace(prompt, system_instruction=prompt.system_instruction + chr(10) * 2 + execution_discipline.instruction(message))
         if caps.project_block:
             prompt = dataclasses.replace(prompt, system_instruction=prompt.system_instruction + chr(10) * 2 + caps.project_block)
         if caps.memory_block:

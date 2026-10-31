@@ -129,7 +129,13 @@ Setiap ID dengan status TERKONFIRMASI di `audit-backend-verifikasi.md` dimiliki 
 1. DISETUJUI: urutan 21.1 → 21.7; rilis 1.9.8 = 21.1 + 21.2.
 2. DISETUJUI: migrasi 0061 `messages.origin`, nilai bawaan pesan lama `owner`.
 3. DIPUTUSKAN: Telegram "Setujui sesi ini" DIPERTAHANKAN (tidak disamakan dengan WhatsApp); dicatat sebagai desain, bukan cacat.
-4. BELUM: teks prompt legacy (rollback `depth_policy`): hapus atau longgarkan (usulan: longgarkan). Putuskan sebelum 21.3/21.4.
-5. BELUM: nilai bawaan mode belajar (`standar`) dan batas memori per giliran. Putuskan sebelum 21.5.
+4. DIPUTUSKAN: teks prompt legacy (rollback `depth_policy`) DILONGGARKAN, bukan dihapus (dikerjakan di 21.4).
+5. DIPUTUSKAN: nilai bawaan mode belajar `standar`; batas memori per giliran TIDAK dipatok tetap, menyesuaikan konteks (tanpa angka kaku). Berlaku untuk 21.5.
 6. DISETUJUI: audit ulang oleh Opus setelah 21.1 dan 21.2 (Sonnet mengimplementasi).
 7. DISETUJUI: Fase 14b (1.10.0) dimulai setelah 21.5.
+
+## 7. Kepatuhan perintah dan izin folder luar (permintaan pemilik 2026-10-31, cabang `fase-21-patuh-izin`)
+Bahan: tiga ekspor percakapan "audit catatan kuliah" (folder OneDrive di luar folder izin). Gejala: pengguna sudah menjawab semua pilihan dan berkata "Iya", "Lakukan", "Jalankan ini untuk saya", "Saya mengizinkan", tetapi agent (a) mengulang rencana dan rangkuman, (b) menyuruh memindahkan folder atau menambah izin di pengaturan, (c) menolak dengan alasan "kanal chat/Telegram tidak boleh", (d) menyodorkan skrip untuk dijalankan sendiri, (e) menyebut berkas `audit_script.py` yang tidak pernah dilihat, (f) melaporkan pekerjaan selesai tanpa satu pun hasil tool.
+Temuan akar: backend sudah mendukung akses folder luar lewat kartu di chat (Fase 16b, bawaan aktif, `permissions.resolve_path` -> `OutsideFolder` -> `outside_access`), tetapi teks yang dilihat model menyiratkan sebaliknya (deskripsi tool "di dalam folder yang diizinkan", blok lingkungan, tanpa aturan "bertindak, jangan menyuruh pengguna"). Jadi model memilih tidak memanggil tool.
+Perbaikan: (1) deskripsi tool berkas dan shell + blok lingkungan menyatakan folder luar boleh dengan kartu di chat; (2) `execution_discipline.py`: aturan tetap (bertindak dengan tool, izin lewat kartu, jangan menyuruh pengguna mengerjakan sendiri, jangan ulang rencana atau pertanyaan yang sudah dijawab, jangan klaim tanpa hasil tool) ditempel ke system prompt saat tool lokal ditawarkan, plus perintah per giliran saat pesan berupa konfirmasi/perintah pendek; (3) tes skenario `test_execution_discipline.py` (tabel konfirmasi dari transkrip, teks permukaan, alur folder catatan di luar izin: daftar, baca, ganti nama massal satu kartu, jalur terlarang tetap tertutup, mati bila akses luar dimatikan).
+BELUM: gerbang yang mendeteksi klaim "selesai" tanpa tool (`ToolEvidence.action_tools == 0`) dan pengulangan otomatis saat model menolak padahal tool tersedia; butuh jalur ulang dengan tool aksi (repair gate sekarang hanya baca). Dipindah ke 21.7. Verifikasi sebenarnya (model nyata) belum dijalankan.
