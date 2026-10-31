@@ -2,6 +2,23 @@
 
 Dokumen serah-terima. Rencana asli (disetujui pemilik 2026-10-31) tersalin di [design/rencana-fase-21-audit-backend.md](design/rencana-fase-21-audit-backend.md). Data mentah yang berhasil diselamatkan: [design/audit-backend-data.md](design/audit-backend-data.md). Posisi rilis dan aturan kerja umum: [checkpoint-2026-10-30-gelombang-3.md](checkpoint-2026-10-30-gelombang-3.md) (bagian 6-8 tetap berlaku) dan `CLAUDE.md`.
 
+## 0. Ringkasan semua perubahan sejak checkpoint 2026-10-30 (dibuat 2026-10-31)
+
+Checkpoint sebelumnya ([checkpoint-2026-10-30-gelombang-3.md](checkpoint-2026-10-30-gelombang-3.md)) berhenti di rilis 1.9.4. Sesudahnya, akun Claude lain dan sesi ini mengerjakan yang berikut. Sumber kebenaran per rilis: `docs/releases/<versi>.md` dan `git log v1.9.4..main`.
+
+| Rilis / pekerjaan | Isi | Status |
+|---|---|---|
+| Gelombang 3a | Analisis celah tool Hermes vs Works: [design/analisis-celah-hermes.md](design/analisis-celah-hermes.md) (dokumen, menunggu tinjauan pemilik menurut pesan commit; **konfirmasi ke pemilik apakah sudah ditinjau**, sebelum membuat tool buatan `kind: tool`) | ◐ |
+| Gelombang 3b-3f (lewat folder manifes, tanpa rilis) | Skill OpenClaw/Anthropic yang butuh CLI atau lisensi per-skill (`wave3a-skills.json`), `web-artifacts-builder` + skill dokumen Hermes `pdf`/`microsoft-office` hanya persetujuan manual (`wave3c-skills.json`), 28 skill `gws-*` dari googleworkspace/cli Apache-2.0 (`wave3d-gws-skills.json`), server MCP `excel-files` (`wave3e-excel-mcp.json`), plugin bernama panjang `claude-md-management` dan `claude-code-setup` (`wave3f-plugins.json`). Daftar lengkap: [design/daftar-katalog-lengkap.md](design/daftar-katalog-lengkap.md) (**143 item** di manifes pemilik; folder `C:\Users\user\Works\catalog`, salinan arsip di `docs/manifes-gelombang/` hanya sampai gelombang 2) | ☑ (disinkronkan pemilik: konfirmasi per berkas bila perlu) |
+| 1.9.5 (PR #146) | Nama plugin sampai 32 karakter (id server MCP milik plugin tetap maks 32 karakter) | ☑ terbit |
+| 1.9.6 (PR #149, migrasi 0059) | Fase 20.3 tahap B: sakelar aktif per profil subagen, Export capabilities, Import profiles, pemilih skill, penjaga subagen menolak tool di luar daftar profil (C19-21) | ☑ terbit |
+| 1.9.7 (PR #151, migrasi 0060) | Fase 20.3 tahap C: asisten boleh **mengusulkan** profil subagen (antrean usulan, maks 3 terbuka, pemilik memutuskan); 30 profil final menyala; perbaikan tool perantara katalog malas dan `read_tools` server dokumentasi | ☑ terbit; C19-34 dan C19-35 lulus diuji pemilik (PR #152) |
+| Fase 21 (sesi ini) | Audit backend: baseline 4200 tes lulus, probe deterministik, 3 sapuan cacat mentah; sesi lama terhenti karena kuota, laporan diselamatkan dari transkrip ke [design/audit-backend-data.md](design/audit-backend-data.md); PR #153 | ◐ lihat bagian 2 |
+
+Versi terbit terakhir: **1.9.7** (tag `v1.9.7`; `main` saat checkpoint ini ditulis = `182f86d` + PR #153). Migrasi terakhir: **0060**. Tidak ada perubahan kode aplikasi pada PR #153.
+
+Yang tertunda di luar Fase 21 (urutan pemilik): lanjutan gelombang katalog bila ada kandidat baru (`daftar-katalog-lengkap.md` memuat kandidat berikutnya), lalu **Fase 14b: rombakan UI, rilis 1.10.0** ([design/rencana-14b-checkpoint.md](design/rencana-14b-checkpoint.md); mulai 14b.1 hanya dokumen, lalu berhenti untuk tinjauan). Perbaikan hasil audit Fase 21 menunggu tinjauan pemilik atas laporan akhir.
+
 ## 1. Apa yang diminta pemilik
 Setelah rilis 1.9.7, audit backend `services/agent` (±61,5 ribu baris, 15 lapisan, 261 berkas tes, migrasi sampai 0060) dengan fokus:
 1. **Kekakuan perintah:** model sering baru memakai kemampuan bila pengguna menyebut nama tool atau kata kunci; harus lebih natural dan memahami intensi.
