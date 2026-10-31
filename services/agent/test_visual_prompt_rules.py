@@ -55,10 +55,11 @@ class VisualPromptRuleTests(unittest.TestCase):
     def test_diagram_artifact_rule_still_exists(self):
         self.assertIn("3. DIAGRAM", DYNAMIC_SYSTEM_INSTRUCTION)
 
-    def test_diagram_artifact_requires_explicit_trigger(self):
+    def test_diagram_artifact_needs_a_clear_trigger(self):
+        # Fase 21.4 (keputusan pemilik): teks legacy dilonggarkan -- pemicu jelas atau struktur besar, bukan lagi "HANYA eksplisit".
         start = DYNAMIC_SYSTEM_INSTRUCTION.index("3. DIAGRAM")
         block = DYNAMIC_SYSTEM_INSTRUCTION[start : DYNAMIC_SYSTEM_INSTRUCTION.index("4. DOCUMENT")]
-        for fragment in ("HANYA bila ada pemicu eksplisit", "diunduh", "diagram Mermaid untuk penjelasan ini", "JANGAN pakai artifact diagram", '"-->"'):
+        for fragment in ("bila ada pemicu yang jelas", "diunduh", "diagram Mermaid untuk penjelasan ini", "8 node", '"-->"'):
             with self.subTest(fragment=fragment):
                 self.assertIn(fragment, block)
         for gone in ("percabangan konkret", "yang memang punya percabangan"):

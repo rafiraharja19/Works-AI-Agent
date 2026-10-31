@@ -6,10 +6,10 @@ from providers.tools import FunctionDeclaration, Tool
 ASK_USER_QUESTION = FunctionDeclaration(
     name="ask_user_question",
     description=(
-        "Tanyakan 1-4 pertanyaan ke user untuk menyelesaikan ambiguitas "
-        "NYATA yang cuma bisa diputuskan user sendiri -- BUKAN sesuatu "
-        "yang bisa diselesaikan dari permintaan, konteks percakapan, atau "
-        "asumsi wajar. Panggil tool ini SENDIRIAN (jangan pernah "
+        "Tanyakan 1-4 pertanyaan ke user bila ada tafsir yang berbeda secara nyata "
+        "atau data wajib hilang dan menebak berisiko; jangan bertanya untuk hal "
+        "yang jelas dari permintaan, konteks percakapan, atau asumsi wajar. "
+        "Panggil tool ini SENDIRIAN (jangan pernah "
         "digabung dengan tool call lain dalam giliran yang sama) -- "
         "generation akan berhenti di sini sampai user menjawab."
     ),

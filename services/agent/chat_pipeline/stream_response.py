@@ -77,7 +77,7 @@ from response_habit import prefers_brief_for_user
 from response_segments import negotiate_protocol
 from request_context import begin_provider_call_count
 from artifact_tools import enabled as artifact_tools_enabled, tool_for as render_tool_for
-from prompt_modules import tool_artifact_kinds
+from prompt_modules import render_tool_kinds
 from capability_repair import (
     enabled as capability_repair_enabled,
     repair as run_capability_repair,
@@ -454,8 +454,8 @@ async def _stream_chat_response(
             if calc_tool_mode:
                 agentic_tools.append(calc_tool.CALC_TOOL)  # Calc v2: rumus interaktif lewat function call
             if artifact_tools_enabled() and prompt.response_plan is not None and not side_chat_mode:
-                # Phase 287: tawarkan tool render HANYA untuk tipe yang dipicu plan/permintaan eksplisit giliran ini.
-                render_tool = render_tool_for(tool_artifact_kinds(prompt.response_plan, message))
+                # 21.4 (AB-03-08): semua tipe ditawarkan; regex pesan hanya mengurutkan petunjuk, bukan menjadi gerbang.
+                render_tool = render_tool_for(render_tool_kinds(prompt.response_plan, message))
                 if render_tool is not None:
                     agentic_tools.append(render_tool)
             if plan_active:

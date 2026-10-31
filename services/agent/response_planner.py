@@ -1756,6 +1756,7 @@ def _rich_artifacts(message: str, intent: str, length: str, visual: str) -> tupl
         length in {"detailed", "exhaustive"}
         and (intent == "explanation" or (intent == "planning" and not _RICH_CREATE_RE.search(prose)))
         and not explicit_diagram
+        and _STUDY_CONTEXT_RE.search(prose)  # AB-03-03: kuis otomatis hanya untuk konteks belajar
     ):
         hints.append("quiz")
     if re.search(r"\b(?:kuis|quiz|latihan soal)\b", prose, re.I) and "quiz" in hints:
@@ -1796,6 +1797,13 @@ def _rich_missing_parameters(message: str) -> tuple[str, ...]:
     return ()
 
 
+_STUDY_CONTEXT_RE = re.compile(
+    r"\b(?:belajar|mempelajari|pelajaran|materi|ujian|ulangan|uts|uas|utbk|siswa|mahasiswa|kuliah|tugas sekolah|memahami|latihan|"
+    r"study|studying|learn|learning|exam|test prep|homework|lesson|course|revise|revision)\b",
+    re.IGNORECASE,
+)
+
+
 def _rich_clarify_policy(message: str, intent: str, length: str, ask_round: int, answered: bool) -> str:
     if length == "brief" or intent in {"casual"} or ask_round > 0 or answered or _RICH_DIRECT_RE.search(message):
         return "never"
@@ -1833,10 +1841,9 @@ def _apply_rich_contract(plan: ResponsePlan, message: str, length: str, *, ask_r
         checks.append("The file uncertainty rules still apply: if a source choice is unresolved after clarification or skip, do not ask again or invent it. Give only verified subsets or labeled scenarios and state what cannot be concluded.")
     if length in {"detailed", "exhaustive"} and not plan.explicit_limits:
         checks.append(
-            "Length target: " + ("1,000-1,500" if length == "exhaustive" else "600-900")
-            + " words of prose (diagrams, tables, and code do not count). Below "
-            + ("800" if length == "exhaustive" else "450")
-            + " words is too short for this request unless the question is genuinely narrow. Reach the target with substance:"
+            "Length guide (not a quota): about " + ("1,000-1,500" if length == "exhaustive" else "600-900")
+            + " words of prose when the topic needs it (diagrams, tables, and code do not count). Shorter is fine when the question"
+            " is narrow or already fully answered. Fill the length only with substance:"
             " how it works step by step, a worked example with concrete values, edge cases or exceptions, common mistakes, and a"
             " practical next step. Never pad, repeat, or go beyond the user's scope."
         )
@@ -1870,9 +1877,9 @@ def _apply_rich_contract(plan: ResponsePlan, message: str, length: str, *, ask_r
         checks.append("Use ask_user_question only if available in this turn. If absent, give a useful provisional framework with labeled assumptions/placeholders and one concise text clarification; never promise a resume card." if ask_user_available else
                       "ask_user_question is NOT available. Give a useful provisional framework with labeled assumptions/placeholders and one concise text clarification, without promising a resume card.")
     elif clarify == "never":
-        checks.append("Do not call ask_user_question or block on a clarification. Use known answers and labeled safe assumptions/placeholders; after skip/cancel never re-ask or invent personal facts.")
+        checks.append("Prefer a complete answer with known facts and labeled safe assumptions/placeholders; do not call ask_user_question. If a material ambiguity still remains, you may add one concise text question after the answer; after skip/cancel never re-ask or invent personal facts.")
     else:
-        checks.append("Answer fully now; do not call ask_user_question. Offer optional deeper exploration through follow-up chips only, without withholding the main answer.")
+        checks.append("Prefer a complete answer now; do not call ask_user_question. If a material ambiguity makes the answer risky, state the assumption you used and ask one concise text question after it. Offer optional deeper exploration through follow-up chips only, without withholding the main answer.")
     if _RICH_WAIT_RE.search(message):
         checks.append("The user asked you to wait: acknowledge readiness only, do not explain, solve, or add a quiz before they ask.")
     return replace(plan, depth_policy="rich", length_profile=length, reading_level=reading,
