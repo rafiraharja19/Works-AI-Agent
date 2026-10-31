@@ -127,12 +127,14 @@ def prune_backups(settings: dict[str, int], backups_dir: Optional[Path] = None) 
         return 0
     files = sorted((p for p in folder.iterdir() if p.is_file() and BACKUP_NAME.match(p.name)), key=lambda p: (p.stat().st_mtime, p.name), reverse=True)
     removed = 0
-    for path in files[settings["backups_keep"]:]:
-        try:
-            path.unlink()
-            removed += 1
-        except OSError as exc:
-            logger.warning("backup lama tidak terhapus: %s", type(exc).__name__)
+    # AB-11-03: antrean terpisah per jenis (.db / .zip). Satu antrean membuat bundel baru menyingkirkan semua backup .db yang sehat.
+    for suffix in (".db", ".zip"):
+        for path in [p for p in files if p.suffix.lower() == suffix][settings["backups_keep"]:]:
+            try:
+                path.unlink()
+                removed += 1
+            except OSError as exc:
+                logger.warning("backup lama tidak terhapus: %s", type(exc).__name__)
     return removed
 
 
