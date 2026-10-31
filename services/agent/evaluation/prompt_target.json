@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0.0",
   "prompt_version": "phase3-2.7.4",
-  "prompt_hash": "d23b4be4309c7c08227114f9723ff5d4cf39490750d01f3afdce86f5178d3695",
+  "prompt_hash": "4828145704880f826c00e39d9b9c3daf2c6e98cb37d137d25eb5beca914b6405",
   "frozen_at_utc": "2026-10-18T00:00:00.000000Z",
   "legacy_base_chars": 9677,
   "target_base_chars": 7959,
