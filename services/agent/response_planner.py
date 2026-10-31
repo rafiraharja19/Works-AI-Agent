@@ -1870,9 +1870,9 @@ def _apply_rich_contract(plan: ResponsePlan, message: str, length: str, *, ask_r
         checks.append("Use ask_user_question only if available in this turn. If absent, give a useful provisional framework with labeled assumptions/placeholders and one concise text clarification; never promise a resume card." if ask_user_available else
                       "ask_user_question is NOT available. Give a useful provisional framework with labeled assumptions/placeholders and one concise text clarification, without promising a resume card.")
     elif clarify == "never":
-        checks.append("Do not call ask_user_question or block on a clarification. Use known answers and labeled safe assumptions/placeholders; after skip/cancel never re-ask or invent personal facts.")
+        checks.append("Prefer a complete answer with known facts and labeled safe assumptions/placeholders; do not call ask_user_question. If a material ambiguity still remains, you may add one concise text question after the answer; after skip/cancel never re-ask or invent personal facts.")
     else:
-        checks.append("Answer fully now; do not call ask_user_question. Offer optional deeper exploration through follow-up chips only, without withholding the main answer.")
+        checks.append("Prefer a complete answer now; do not call ask_user_question. If a material ambiguity makes the answer risky, state the assumption you used and ask one concise text question after it. Offer optional deeper exploration through follow-up chips only, without withholding the main answer.")
     if _RICH_WAIT_RE.search(message):
         checks.append("The user asked you to wait: acknowledge readiness only, do not explain, solve, or add a quiz before they ask.")
     return replace(plan, depth_policy="rich", length_profile=length, reading_level=reading,
