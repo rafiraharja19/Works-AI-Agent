@@ -97,10 +97,21 @@ def split_modules(text: str) -> tuple[tuple[str, str], ...]:
 
 
 def tool_artifact_kinds(plan, message: str) -> list[str]:
-    """Phase 287: tipe artifact yang dipicu plan atau diminta eksplisit (urutan stabil) -- dipakai prompt DAN tool render."""
+    """Phase 287: tipe artifact yang dipicu plan atau diminta eksplisit (urutan stabil) -- petunjuk prompt (21.4: bukan lagi gerbang tool)."""
 
     hints = [str(item) for item in (getattr(plan, "artifact_hint", None) or ())]
     return list(dict.fromkeys(hints + sorted(_explicit_artifacts(message))))
+
+
+def render_tool_kinds(plan, message: str) -> list[str]:
+    """21.4 (AB-03-08): tipe yang ditawarkan sebagai tool render. Semua tipe yang didukung (tool bersifat non-destruktif;
+    modelnya yang memutuskan dari maksud), petunjuk plan/permintaan di depan. Giliran singkat atau santai tidak mendapat tool."""
+
+    from artifact_tools import TOOL_BY_TYPE
+
+    if getattr(plan, "length_profile", "") == "brief" or getattr(plan, "response_intent", "") == "casual":
+        return []
+    return list(dict.fromkeys([*tool_artifact_kinds(plan, message), *TOOL_BY_TYPE]))
 
 
 def _explicit_artifacts(message: str) -> set[str]:
