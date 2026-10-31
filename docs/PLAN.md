@@ -4,6 +4,7 @@ Satu-satunya sumber **status dan tugas**. Alasan keputusan dan arsitektur ada di
 
 ## Aturan kerja
 - Satu fakta di satu tempat; dokumen lain cukup menautkan. Status hanya di tabel di bawah.
+- Status FASE hanya di tabel di bawah; serah-terima sesi yang sedang berjalan ada di `docs/status/` (lihat `CLAUDE.md`, "Kerja tahan putus").
 - Satu fase = satu branch `fase-N-slug`, commit per modul. Push dan merge hanya dengan izin pemilik. **Fase 13–17:** satu sub-fase = satu branch `fase-N-M-slug` dan satu PR, satu irisan = satu commit. Setelah PR 13.2 di-merge, Sonnet boleh push cabang fitur, membuka PR, dan merge (merge commit, bukan squash) setelah CI hijau dan audit sub-fase lulus, kecuali di titik BERHENTI (§0.5). Push langsung ke `main`, force push, dan hapus tag tetap dilarang (keputusan D2).
 - UI dan desain: ikuti `docs/design/apple-design.md` *(baru)*.
 - Mulai tiap fase dengan **Audit** miliknya (baca-saja, hasilnya dicatat di commit/PR), lalu **Isi**. Jangan mengerjakan yang ada di **Tidak termasuk**.
