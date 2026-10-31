@@ -22,6 +22,7 @@ from pathlib import Path
 from typing import Any, Optional
 
 import executor as executor_module
+import run_context
 import run_status
 
 logger = logging.getLogger(__name__)
@@ -110,6 +111,7 @@ class ProcInfo:
     secret_values: list = field(default_factory=list)  # nilai yang harus disensor dari keluaran
     kind: str = "shell"
     label: str = ""  # pengenal singkat untuk notifikasi; bukan perintah lengkap
+    conversation_id: Optional[str] = None  # pemilik (21.6-3, B-F5); None = terlihat oleh semua percakapan
 
     def view(self) -> dict[str, Any]:
         return {"id": self.id, "command": self.command[:200], "cwd": self.cwd, "status": self.status, "exit_code": self.exit_code, "started_at": self.started_at, "finished_at": self.finished_at}
@@ -226,7 +228,7 @@ def start(
         shown = (label or (argv[0].replace("\\", "/").rsplit("/", 1)[-1] if argv is not None else _label_for(command)))[:LABEL_CHARS]  # jalur dengan spasi tetap utuh
         info = ProcInfo(
             id=f"p{next(_counter)}", command=shown if argv is not None else command, cwd=str(cwd), process=process, job=_make_job(process),
-            secret_values=list((env or {}).values()), kind=kind, label=shown,
+            secret_values=list((env or {}).values()), kind=kind, label=shown, conversation_id=run_context.current().conversation_id,
         )
         _processes[info.id] = info
         _register_pid(process.pid, info.label)
@@ -326,8 +328,17 @@ def get(process_id: str) -> Optional[ProcInfo]:
     return _processes.get(process_id)
 
 
-def list_processes() -> list[dict[str, Any]]:
-    return [item.view() for item in list(_processes.values())]
+def visible_to(info: ProcInfo, conversation_id: Optional[str]) -> bool:
+    """Proses milik percakapan lain tidak terlihat (B-F5); proses tanpa pemilik terlihat oleh semua."""
+    return not info.conversation_id or info.conversation_id == conversation_id
+
+
+def list_processes(conversation_id: Optional[str] = None, *, scoped: bool = False) -> list[dict[str, Any]]:
+    """Semua proses; ``scoped`` (atau ``conversation_id`` diberikan) membatasi ke milik percakapan itu dan proses tanpa pemilik."""
+    items = list(_processes.values())
+    if scoped or conversation_id:
+        items = [item for item in items if visible_to(item, conversation_id)]
+    return [item.view() for item in items]
 
 
 def output(info: ProcInfo, max_chars: int = 65536) -> dict[str, Any]:

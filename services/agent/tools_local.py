@@ -1427,11 +1427,11 @@ def _process_manage(args: dict) -> dict:
         return denied
     action = args.get("action")
     if action == "list":
-        return {"processes": process_manager.list_processes()}
+        return {"processes": process_manager.list_processes(run_context.current().conversation_id, scoped=True)}
     if action not in ("status", "output", "wait", "stop"):
         return _error("invalid_arguments", "action must be list, status, output, wait, or stop.")
     info = process_manager.get(str(args.get("id") or ""))
-    if info is None:
+    if info is None or not process_manager.visible_to(info, run_context.current().conversation_id):
         return _error("process_not_found", "No background process with that id.")
     if action == "stop":
         process_manager.stop(info)
