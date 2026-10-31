@@ -38,6 +38,11 @@ Tujuan: menutup semua jalur di mana pihak ketiga atau subagen dapat bertindak se
 
 Risiko: sedang. Tes jalur resume (item 5) dan skema pesan (item 3) adalah bagian paling berisiko; jalankan `test_resume_parity`, `test_action_idempotency`, `test_migration_upgrade`. **Keputusan pemilik (2026-10-31):** (a) nilai bawaan `origin` untuk pesan lama = `owner`, (b) Telegram "Setujui sesi ini" (C-F10) dipertahankan (lihat §6).
 
+**Status eksekusi 21.1 (cabang `fase-21-1-keamanan`, suite penuh 4234 tes, 0 gagal):**
+* SELESAI: item 1 (AB-06-01), 2 (AB-09-01), 3 (AB-07-01, migrasi 0061), 4 (AB-09-05, AB-10-01, H-10, B-F20), 5 sebagian (AB-02-01 idempotensi aksi disetujui, migrasi 0062), 6 (AB-11-01), 7 (keluarga regex `$` → `\Z`), 8 sebagian (AB-12-03: `FILE_URI_SIGNING_SECRET` dan `API_TOKEN` ditolak), 9 sebagian (EGRESS-IP).
+* DIPINDAH ke 21.2 (dengan catatan, bukan dibuang): G-02 (lease/heartbeat lanjutan panjang), AB-12-03 sisa (`resolve_env` hanya variabel yang dideklarasikan; ikat HMAC `file_uri_tokens` ke pengguna/percakapan dan mode enforce bawaan), AB-08-08 (saring keluaran penilai/fixer dengan `secret_patterns`).
+* Catatan perilaku: `scheduler` dihitung `channel_untrusted`, sehingga job terjadwal tidak lagi memakai `memory_save`/`about_me_update`/usulan skill (sesuai rencana awal).
+
 ### 21.2 Integritas giliran, provider, data, rahasia (cabang `fase-21-2-integritas`; rilis 1.9.8 bersama 21.1)
 | # | ID | Perubahan | Berkas utama | Tes |
 |---|---|---|---|---|
