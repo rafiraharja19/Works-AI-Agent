@@ -132,7 +132,9 @@ def _approve_installed(entry: dict[str, Any], installed: dict[str, Any], pre: ca
                 clash = plugin_store.conflicts(info)
                 report.add("G10", not clash, "; ".join(clash) or "no skill or server name conflicts with installed items")
                 if clash:  # bentrok nama tidak bisa diselesaikan lewat persetujuan (kartu plugin dan baris Catalog sama-sama menolak): jangan tinggalkan item buntu di antrean
-                    plugin_store.reject(row["name"])
+                    proposal = plugin_store.get_proposal(row["name"])
+                    if proposal is not None and proposal["content_hash"] == row["tree_hash"]:  # hanya usulan item INI, bukan usulan bernama sama dari sumber lain (D2-29)
+                        plugin_store.reject(row["name"])
                     catalog.delete(row["id"])
                     notes.append(f"{row['name']}: not installed ({'; '.join(clash)})")
                     blocked += 1

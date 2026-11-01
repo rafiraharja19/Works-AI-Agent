@@ -12,6 +12,7 @@ from __future__ import annotations
 import json
 import re
 import tempfile
+import threading
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Optional
@@ -23,6 +24,7 @@ from store import audit, catalog, db
 MAX_SKILLS_PER_REPO = 50
 MAX_IMPORTS_PER_DAY = 0  # 0 = tanpa batas (keputusan pemilik 2026-10-30); isi angka positif untuk membatasi impor repo per 24 jam
 MAX_QUEUED = 200
+_approve_lock = threading.Lock()
 MAX_DEPTH = 5
 MAX_VIEW_CHARS = 20_000
 MCP_DEFINITION = "mcp.json"  # definisi server MCP terkurasi di salinan yang dinilai (19.2)
@@ -57,7 +59,7 @@ CURATED_SUMMARY_PREFIX = "terkurasi "
 
 def _imports_today(curated: bool = False) -> int:
     """Jumlah pemasangan 24 jam terakhir: impor repo sembarang (``curated=False``) atau item katalog terkurasi (``curated=True``) dihitung terpisah."""
-    cutoff = (datetime.now(timezone.utc) - timedelta(hours=24)).strftime("%Y-%m-%dT%H:%M:%S.%f+00:00")
+    cutoff = db.now_iso(-86400)  # format yang sama dengan created_at di audit (21.6-6c, D2-30)
     return sum(
         1
         for row in audit.recent(500, "catalog_import")
@@ -107,14 +109,19 @@ def queue_skill_folders(base: Path, scratch_path: Path, *, source: str, url: str
         if not report.ok:
             skipped.append({"path": where, "code": (report.errors[0].split(":", 1)[0] if report.errors else "invalid"), "message": "; ".join(report.errors[:2])})
             continue
+        if len(catalog.list_items(status="queued", limit=MAX_QUEUED + 1)) >= MAX_QUEUED and catalog.by_hash("skill", report.tree_hash) is None:
+            skipped.append({"path": where, "code": "queue_full", "message": f"The catalog already has {MAX_QUEUED} items waiting for review."})  # batas dicek per item, bukan sekali (D2-30)
+            continue
         item = catalog.record(
             "skill", name, staging, source=source, url=url, subdir=where, commit_sha=commit, license=report.license, tree_hash=report.tree_hash, requested_tools=report.requested_tools
         )
         if item["review_status"] == "new":
             catalog.set_review_status(item["id"], "queued")
             item = catalog.get(item["id"]) or item
-        if item["review_status"] == "queued" and not cache_dir(item["id"]).exists():
-            skills_store._copy_tree(staging, cache_dir(item["id"]))
+        if item["review_status"] == "queued":
+            cache = cache_dir(item["id"])
+            if not cache.exists() or skill_format.tree_hash(cache) != item["tree_hash"]:
+                skills_store._copy_tree(staging, cache)  # salinan parsial/rusak diperbaiki
         item["warnings"] = report.warnings
         queued.append(item)
     return queued, skipped, truncated
@@ -186,17 +193,25 @@ def _approve_mcp(item: dict[str, Any], *, actor: str = "user", connect: bool = T
         raise CatalogError("The reviewed MCP definition is gone. Install it from the recommended list again.") from None
     if curated_catalog.manifest_hash(rebuilt) != item["tree_hash"]:
         raise CatalogError("The reviewed MCP definition changed after it was assessed; it was not installed.")
-    server_id = definition["id"]
+    try:
+        server_id = str(definition["id"])
+        transport = definition["transport"]
+    except (KeyError, TypeError):
+        raise CatalogError("The reviewed MCP definition is incomplete. Install it from the recommended list again.") from None
     if mcp_store.get(server_id) is not None:
         raise CatalogError(f"An MCP server named '{server_id}' already exists. Remove it first, or approve this one under another name in Settings.")
     try:
-        mcp_store.add_server(server_id, definition["transport"], command=definition.get("command"), args=definition.get("args") or [], url=definition.get("url"), env_refs={}, trust="ask", auth=definition.get("auth") or "none")
+        mcp_store.add_server(server_id, transport, command=definition.get("command"), args=definition.get("args") or [], url=definition.get("url"), env_refs={}, trust="ask", auth=definition.get("auth") or "none")
     except ValueError as exc:
         raise CatalogError(f"The MCP server could not be registered: {exc}") from None
-    mcp_store.set_status(server_id, "approved")
-    audit.record(f"mcp:{server_id}", "admin", "approved", summary="setujui pemasangan server MCP dari katalog" + ("" if actor == "user" else " (otomatis oleh kebijakan)"), detail={"risk": item["risk"], "hash": item["tree_hash"][:16]}, actor=actor)
-    connected = mcp_manager.manager.connect(server_id) if connect else False
-    catalog.set_review_status(item["id"], "approved")
+    try:
+        mcp_store.set_status(server_id, "approved")
+        audit.record(f"mcp:{server_id}", "admin", "approved", summary="setujui pemasangan server MCP dari katalog" + ("" if actor == "user" else " (otomatis oleh kebijakan)"), detail={"risk": item["risk"], "hash": item["tree_hash"][:16]}, actor=actor)
+        connected = mcp_manager.manager.connect(server_id) if connect else False
+        catalog.set_review_status(item["id"], "approved")
+    except BaseException:
+        mcp_store.delete(server_id)  # jangan tinggalkan server terdaftar tanpa baris katalog yang selesai: percobaan berikutnya bentrok "already exists" (D2-22)
+        raise
     skills_store._rmtree(folder)
     return {**(catalog.get(item["id"]) or item), "connected": connected}
 
@@ -209,10 +224,24 @@ def _owner_slug(url: Optional[str]) -> str:
 
 def _same_origin(existing: dict[str, Any], item: dict[str, Any]) -> bool:
     """Skill terpasang berasal dari item ini (isi sama, atau asalnya repo yang sama): memasangnya lagi adalah pembaruan, bukan bentrok."""
-    if existing.get("content_hash") in (item.get("tree_hash"), item.get("installed_hash")):
+    content_hash = existing.get("content_hash")
+    if content_hash and content_hash in (item.get("tree_hash"), item.get("installed_hash")):
         return True
     origin = existing.get("origin") or ""
-    return bool(item.get("url")) and origin.startswith(str(item["url"]).rstrip("/") + "@")
+    if not (item.get("url") and origin.startswith(str(item["url"]).rstrip("/") + "@")):
+        return False
+    return not _other_folder_installed(existing, item)  # repo yang sama tetapi folder lain bukan pembaruan (21.6-6c, D2-21)
+
+
+def _other_folder_installed(existing: dict[str, Any], item: dict[str, Any]) -> bool:
+    """Skill terpasang berasal dari folder LAIN di repo yang sama (menurut baris katalog yang disetujui)?"""
+    name = existing.get("name")
+    wanted = item.get("subdir") or ""
+    rows = db.rows(
+        "SELECT subdir FROM catalog_items WHERE kind = 'skill' AND review_status = 'approved' AND url = ? AND (install_as = ? OR (install_as IS NULL AND name = ?))",
+        (item.get("url"), name, name),
+    )
+    return bool(rows) and all((row.get("subdir") or "") != wanted for row in rows)
 
 
 def plan_install_name(item: dict[str, Any]) -> tuple[str, Optional[str]]:
@@ -245,6 +274,14 @@ def approve(item_id: str, *, actor: str = "user", connect: bool = True) -> dict[
         raise CatalogError("Approve this plugin in Plugins & skills; this row follows that decision.")
     if item["review_status"] not in ("new", "queued"):
         raise CatalogError(f"This item is already {item['review_status']}.")
+    with _approve_lock:  # satu persetujuan pada satu waktu; status dibaca ulang di dalam kunci (21.6-6c, D2-23)
+        item = catalog.get(item_id)
+        if item is None or item["review_status"] not in ("new", "queued"):
+            raise CatalogError(f"This item is already {(item or {}).get('review_status', 'gone')}.")
+        return _approve_locked(item, item_id, actor=actor, connect=connect)
+
+
+def _approve_locked(item: dict[str, Any], item_id: str, *, actor: str, connect: bool) -> dict[str, Any]:
     if item["kind"] == "mcp":
         return _approve_mcp(item, actor=actor, connect=connect)
     folder = cache_dir(item_id)

@@ -33,6 +33,8 @@ def migration_files(directory: Path = MIGRATIONS_DIR) -> list[tuple[int, Path]]:
             match = _NAME.match(path.name)
             if match:
                 found.append((int(match.group(1)), path))
+            elif path.suffix.lower() == ".sql":
+                raise RuntimeError(f"nama berkas migrasi tidak dikenali (harus NNNN_nama.sql huruf kecil): {path.name}")  # jangan dilewati diam-diam (21.6-6c, D2-37)
     versions = [version for version, _ in found]
     if len(set(versions)) != len(versions):
         raise RuntimeError("nomor migrasi store ganda")
@@ -63,6 +65,13 @@ def _apply(conn: sqlite3.Connection, version: int, name: str, script: str, user_
     )
 
 
+def _applied(conn: sqlite3.Connection) -> set[int]:
+    try:
+        return {int(row[0]) for row in conn.execute("SELECT version FROM schema_migrations")}
+    except sqlite3.Error:
+        return set()  # DB lama tanpa tabel ini: belum ada yang tercatat (D2-39)
+
+
 def has_pending(conn: sqlite3.Connection, directory: Path = MIGRATIONS_DIR) -> bool:
     """True bila DB yang SUDAH berisi (versi >= 1) masih punya migrasi yang belum terpasang. DB kosong baru bukan 'pending'."""
     version = current_version(conn)
@@ -84,15 +93,22 @@ def migrate(conn: sqlite3.Connection, directory: Path = MIGRATIONS_DIR) -> int:
         raise SchemaTooNew(version, target)
     try:
         if version < 1:
-            _apply(conn, 1, "schema", BASELINE.read_text(encoding="utf-8"))
+            _apply(conn, 1, "schema", BASELINE.read_text(encoding="utf-8-sig"))
             version = 1
         # Isi juga celah: cabang yang digabung belakangan dapat membawa nomor lebih kecil daripada yang sudah terpasang (mis. 0006
         # milik skill bergabung setelah 0007/0008 jadwal-subagent). Yang sudah tercatat di schema_migrations dilewati.
-        applied = {int(row[0]) for row in conn.execute("SELECT version FROM schema_migrations")}
+        applied = _applied(conn)
         for number, path in files:
             if number not in applied:
                 version = max(version, number)
-                _apply(conn, number, path.stem, path.read_text(encoding="utf-8"), user_version=version)
+                try:
+                    _apply(conn, number, path.stem, path.read_text(encoding="utf-8-sig"), user_version=version)  # utf-8-sig: BOM tidak menjadi galat sintaks (D2-40)
+                except sqlite3.Error:
+                    if conn.in_transaction:
+                        conn.execute("ROLLBACK")
+                    if number in _applied(conn):
+                        continue  # proses lain menerapkannya di antara pembacaan dan transaksi ini (D2-38)
+                    raise
     except sqlite3.Error:
         if conn.in_transaction:
             conn.execute("ROLLBACK")
