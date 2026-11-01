@@ -87,14 +87,14 @@ class Case(unittest.TestCase):
         patcher.start()
         self.addCleanup(patcher.stop)
 
-    def gateway(self, frames=None):
+    def gateway(self, frames=None, clock=None):
         self.layer = FakeLayer(frames if frames is not None else [{"type": "token", "text": "Ringkasannya begini."}])
         self.sidecar = FakeSidecar()
 
         async def no_sleep(_):
             return None
 
-        gateway = wg.WhatsAppGateway(channel_layer=self.layer, sleep=no_sleep)
+        gateway = wg.WhatsAppGateway(channel_layer=self.layer, sleep=no_sleep, **({"clock": clock} if clock else {}))
         gateway.sidecar = self.sidecar
         return gateway
 
@@ -185,24 +185,28 @@ class ApprovalTests(Case):
         pending = gateway.pending[OWNER]
         return gateway, pending
 
-    def test_card_is_numbered_with_a_code_and_never_offers_the_session_option(self):
+    def test_card_is_numbered_without_a_code_and_never_offers_the_session_option(self):
         gateway, pending = self.start_approval()
         menu = self.texts()[-1]
         self.assertIn("1. Setujui", menu)
         self.assertIn("2. Tolak", menu)
         self.assertNotIn("sesi", menu)
-        self.assertIn(pending["nonce"], menu)
+        self.assertNotIn("code", menu)
+        self.assertIn("2 minutes", menu)
         self.assertEqual(pending["options"], ["Setujui", "Tolak"])
 
-    def test_correct_number_and_code_approves(self):
+    def test_the_number_alone_approves_or_denies(self):
         gateway, pending = self.start_approval()
-        self.deliver(gateway, dm(f"1 {pending['nonce']}"))
+        self.deliver(gateway, dm("1"))
         self.assertEqual(self.layer.answers[0][2][0]["selected"], ["Setujui"])
         self.assertEqual(self.layer.answers[0][1], "p1")
         self.assertNotIn(OWNER, gateway.pending)
+        gateway, pending = self.start_approval()
+        self.deliver(gateway, dm(" 2 "))
+        self.assertEqual(self.layer.answers[-1][2][0]["selected"], ["Tolak"])
 
     def test_anything_else_denies(self):
-        for reply in ("1", "ya", "1 SALAH", "setuju!!!", "3 XXXX"):
+        for reply in ("ya", "1 K7QX", "setuju!!!", "3", "0", "11"):
             with self.subTest(reply=reply):
                 gateway, pending = self.start_approval()
                 self.deliver(gateway, dm(reply))
@@ -212,9 +216,33 @@ class ApprovalTests(Case):
     def test_a_stale_card_is_not_answered(self):
         gateway, pending = self.start_approval()
         self.layer.pending = {"id": "p-lain", "questions": []}
-        self.deliver(gateway, dm(f"1 {pending['nonce']}"))
+        self.deliver(gateway, dm("1"))
         self.assertEqual(self.layer.answers, [])
         self.assertIn("That question is no longer open.", self.texts())
+
+    def test_a_number_after_two_minutes_is_denied(self):  # 21.8
+        now = [100.0]
+        gateway = self.gateway([{"type": "token", "text": "Saya akan menulis."}, APPROVAL], clock=lambda: now[0])
+        self.deliver(gateway, dm("tulis berkas"))
+        self.assertEqual(gateway.pending[OWNER]["expires_at"], 100.0 + wg.APPROVAL_TTL_SECONDS)
+        now[0] += wg.APPROVAL_TTL_SECONDS + 1
+        self.deliver(gateway, dm("1"))
+        self.assertEqual(self.layer.answers[-1][2][0]["selected"], ["Tolak"])
+        self.assertIn("That approval expired and was denied.", self.texts())
+
+    def test_a_number_just_inside_the_window_approves(self):
+        now = [100.0]
+        gateway = self.gateway([{"type": "token", "text": "x"}, APPROVAL], clock=lambda: now[0])
+        self.deliver(gateway, dm("tulis berkas"))
+        now[0] += wg.APPROVAL_TTL_SECONDS - 1
+        self.deliver(gateway, dm("1"))
+        self.assertEqual(self.layer.answers[-1][2][0]["selected"], ["Setujui"])
+
+    def test_a_number_without_a_waiting_card_is_an_ordinary_message(self):
+        gateway = self.gateway()
+        self.deliver(gateway, dm("1"))
+        self.assertEqual(self.layer.answers, [])
+        self.assertEqual(self.layer.calls[0][1], "1")
 
     def test_non_approval_questions_are_left_for_the_desktop(self):
         question = {"type": "ask_user_question", "pending_id": "p2", "questions": [{"header": "Pilih", "question": "Mau yang mana?", "options": [{"label": "A"}, {"label": "B"}]}]}
@@ -225,10 +253,11 @@ class ApprovalTests(Case):
 
 
 class ChannelPolicyTests(Case):
-    def test_remote_channel_without_auto_or_shell(self):
+    def test_remote_channel_without_auto_and_shell_only_through_a_card(self):  # 21.8
         self.assertIn("whatsapp", work_mode.REMOTE_CHANNELS)
         self.assertNotIn("whatsapp", work_mode.AUTO_CHANNELS)
-        self.assertEqual(permissions.decide(permissions.TIER_EXEC, "whatsapp").action, permissions.ACTION_DENY)
+        self.assertEqual(permissions.decide(permissions.TIER_EXEC, "whatsapp").action, permissions.ACTION_ASK)
+        self.assertEqual(permissions.decide(permissions.TIER_EXEC, "email").action, permissions.ACTION_DENY)
         db.execute("INSERT INTO conversations (id, title) VALUES ('c1', 't')")
         self.assertEqual(work_mode.apply_channel_policy("c1", "whatsapp", "auto"), "manual")
 

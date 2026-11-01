@@ -137,7 +137,7 @@ export function WhatsAppCard() {
               </Button>
             ) : null}
             <p className="text-xs text-muted-foreground">
-              Approvals arrive as a numbered message with a short code; reply with the number and the code, like “1 K7Q2”. Any other reply cancels. Shell commands and Auto mode are off for WhatsApp, and only text is read: photos, voice notes, and files are ignored.
+              Approvals arrive as a numbered message: reply 1 to approve or 2 to deny within 2 minutes. Any other reply cancels. Shell commands need an approval each time and Auto mode is off for WhatsApp. Only text is read: photos, voice notes, and files are ignored.
             </p>
             <div>
               <h3 className="mb-2 text-sm font-semibold">Allowed numbers</h3>
