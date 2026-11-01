@@ -1,6 +1,7 @@
 """Lanjutan turn yang dijeda tool ask_user_question: klaim/validasi state dan generator SSE resume (Phase 266)."""
 
 import asyncio
+from stream_runtime import run_in_executor_with_context
 import goal as goals
 import learning_turn
 import logging
@@ -328,7 +329,7 @@ async def _stream_ask_user_response(
         telemetry.mark_final(clean_message)
 
         if not save_failed and await asyncio.to_thread(goals.begin_judging, conversation_id):
-            asyncio.get_running_loop().run_in_executor(None, goals.judge_after_turn, conversation_id, "", clean_message, [], telemetry.turn_tokens())
+            run_in_executor_with_context(asyncio.get_running_loop(), goals.judge_after_turn, conversation_id, "", clean_message, [], telemetry.turn_tokens())
 
         # 21.5 (A2/AB-07-03): giliran yang diselesaikan lewat kartu/ask_user juga dipelajari, lewat pintu yang sama dengan stream utama.
         resume_message = await asyncio.to_thread(learning_turn.last_owner_message, conversation_id)
@@ -412,7 +413,7 @@ def _schedule_checkpoint_release(
     except RuntimeError:
         _release()
     else:
-        loop.run_in_executor(None, partial(_release))
+        run_in_executor_with_context(loop, _release)
 
 
 def _prepare_ask_user_response(

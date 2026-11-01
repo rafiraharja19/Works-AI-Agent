@@ -14,6 +14,7 @@ Nilai kunci tidak pernah disimpan atau dicatat di sini; hanya referensi (``env:N
 from __future__ import annotations
 
 import json
+import threading
 import time
 from typing import Any, Optional
 
@@ -28,6 +29,7 @@ DEFAULT_STRATEGY = "round_robin"
 
 _cooldowns: dict[tuple[str, str], float] = {}
 _rotation: dict[str, int] = {}
+_lock = threading.RLock()  # cooldown dan rotasi diubah dari banyak thread (giliran paralel); satu kunci untuk semuanya (21.7-3, AB-04-05)
 
 
 def _now() -> float:
@@ -36,8 +38,9 @@ def _now() -> float:
 
 def reset_memory() -> None:
     """Kosongkan cooldown dan penghitung rotasi (test, atau simulasi restart). Status nonaktif di DB tidak disentuh."""
-    _cooldowns.clear()
-    _rotation.clear()
+    with _lock:
+        _cooldowns.clear()
+        _rotation.clear()
 
 
 def refs_for(row: dict[str, Any]) -> list[str]:
@@ -82,8 +85,9 @@ def disable(provider_id: str, ref: str, reason: str) -> None:
 def reset(provider_id: str) -> None:
     """Aktifkan lagi semua kunci provider ini (nonaktif dan cooldown)."""
     db.execute("DELETE FROM provider_key_state WHERE provider_id = ?", (provider_id,))
-    for key in [key for key in _cooldowns if key[0] == provider_id]:
-        _cooldowns.pop(key, None)
+    with _lock:
+        for key in [key for key in _cooldowns if key[0] == provider_id]:
+            _cooldowns.pop(key, None)
 
 
 def on_secret_changed(secret_name: str) -> None:
@@ -93,25 +97,28 @@ def on_secret_changed(secret_name: str) -> None:
         db.execute("DELETE FROM provider_key_state WHERE ref = ?", (ref,))
     except Exception:  # noqa: BLE001 - DB belum siap/ditutup: abaikan, jangan mengganggu penyimpanan rahasia
         pass
-    for key in [key for key in _cooldowns if key[1] == ref]:
-        _cooldowns.pop(key, None)
+    with _lock:
+        for key in [key for key in _cooldowns if key[1] == ref]:
+            _cooldowns.pop(key, None)
 
 
 def cooldown(provider_id: str, ref: str, seconds: Optional[float]) -> float:
     wait = COOLDOWN_DEFAULT_SECONDS if not seconds or seconds <= 0 else min(float(seconds), COOLDOWN_MAX_SECONDS)
-    _cooldowns[(provider_id, ref)] = _now() + wait
+    with _lock:
+        _cooldowns[(provider_id, ref)] = _now() + wait
     return wait
 
 
 def cooldown_remaining(provider_id: str, ref: str) -> float:
-    deadline = _cooldowns.get((provider_id, ref))
-    if deadline is None:
-        return 0.0
-    remaining = deadline - _now()
-    if remaining <= 0:
-        _cooldowns.pop((provider_id, ref), None)
-        return 0.0
-    return remaining
+    with _lock:
+        deadline = _cooldowns.get((provider_id, ref))
+        if deadline is None:
+            return 0.0
+        remaining = deadline - _now()
+        if remaining <= 0:
+            _cooldowns.pop((provider_id, ref), None)
+            return 0.0
+        return remaining
 
 
 def public_keys(row: dict[str, Any], has_value: Any) -> list[dict[str, Any]]:
@@ -144,11 +151,12 @@ def candidates(provider_id: str, refs: list[str], strategy: str = DEFAULT_STRATE
     usable = [ref for ref in refs if ref not in disabled]
     if not usable:
         return [], None, True
-    ready = [ref for ref in usable if cooldown_remaining(provider_id, ref) <= 0]
-    if not ready:
-        return [], min(cooldown_remaining(provider_id, ref) for ref in usable), False
-    if strategy == "priority":
-        return ready, None, False
-    start = _rotation.get(provider_id, 0) % len(ready)
-    _rotation[provider_id] = _rotation.get(provider_id, 0) + 1
-    return ready[start:] + ready[:start], None, False
+    with _lock:
+        ready = [ref for ref in usable if cooldown_remaining(provider_id, ref) <= 0]
+        if not ready:
+            return [], min(cooldown_remaining(provider_id, ref) for ref in usable), False
+        if strategy == "priority":
+            return ready, None, False
+        start = _rotation.get(provider_id, 0) % len(ready)
+        _rotation[provider_id] = _rotation.get(provider_id, 0) + 1
+        return ready[start:] + ready[:start], None, False
