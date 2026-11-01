@@ -74,6 +74,9 @@ def _rmtree(path: Path) -> None:
 
 
 def _inventory(root: Path) -> list[Path]:
+    links = skills_store.find_links(root)  # symlink dan junction Windows (``is_symlink`` saja melewatkan junction; 21.6-6a, D2-02)
+    if links:
+        raise PluginError("The package contains a link: " + ", ".join(links[:3]))
     files: list[Path] = []
     total = 0
     for path in root.rglob("*"):
@@ -118,8 +121,17 @@ def _mcp_servers(plugin: str, root: Path, manifest: dict[str, Any], warnings: li
         server_id = f"{plugin}-{key}"
         if len(server_id) > 32:
             raise PluginError(f"The server id is too long: {server_id} (plugin name + server name must fit in 32 characters)")
+        env_spec, args_spec, cwd_spec, command_spec = spec.get("env"), spec.get("args"), spec.get("cwd"), spec.get("command")
+        if env_spec is not None and not isinstance(env_spec, dict):
+            raise PluginError(f"{server_id}: env must be an object.")
+        if args_spec is not None and not (isinstance(args_spec, list) and all(isinstance(a, (str, int, float)) and not isinstance(a, bool) for a in args_spec)):
+            raise PluginError(f"{server_id}: args must be a list of strings.")
+        if cwd_spec is not None and not isinstance(cwd_spec, str):
+            raise PluginError(f"{server_id}: cwd must be a string.")
+        if command_spec is not None and not isinstance(command_spec, str):
+            raise PluginError(f"{server_id}: command must be a string.")
         env_refs: dict[str, str] = {}
-        for name, value in (spec.get("env") or {}).items():
+        for name, value in (env_spec or {}).items():
             match = ENV_REF_RE.match(str(value))
             if match and re.match(r"^[A-Za-z_][A-Za-z0-9_]*$", str(name)):
                 reason = secret_patterns.denied_ref_reason(f"env:{match.group(1)}")
@@ -232,13 +244,14 @@ def stage(src: Path, *, source: str, origin: Optional[str] = None) -> dict[str, 
     target = staging_dir() / name
     skills_store._copy_tree(src, target)
     components = {key: info[key] for key in ("skills", "mcp_servers", "commands", "hooks", "ignored", "warnings")}
-    targets = skill_targets(name, info, list(installed["installed_skills"]) if installed else [])
+    targets = skill_targets(name, info, owned_skills_of(name, installed))
     components["skills"] = [{**skill, "install_as": targets.get(skill["name"]) if targets.get(skill["name"]) != skill["name"] else None} for skill in info["skills"]]
-    db.execute("DELETE FROM plugin_proposals WHERE name = ?", (name,))
-    db.execute(
-        "INSERT INTO plugin_proposals (name, kind, version, description, license, source, origin, content_hash, components) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        (name, "update" if installed else "new", info["version"], info["description"], info["license"], source, origin, info["hash"], _json(components)),
-    )
+    with db.transaction():  # DELETE + INSERT atomik: gagal menyimpan tidak boleh menghapus usulan lama (21.6-6a, D2-08)
+        db.execute("DELETE FROM plugin_proposals WHERE name = ?", (name,))
+        db.execute(
+            "INSERT INTO plugin_proposals (name, kind, version, description, license, source, origin, content_hash, components) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (name, "update" if installed else "new", info["version"], info["description"], info["license"], source, origin, info["hash"], _json(components)),
+        )
     audit.record(
         f"plugin:{name}", "admin", "asked", summary=f"usulan plugin {name} {info['version']} dari {source}",
         detail={"hash": info["hash"][:16], "skills": len(info["skills"]), "servers": len(info["mcp_servers"])}, actor="user",
@@ -247,7 +260,11 @@ def stage(src: Path, *, source: str, origin: Optional[str] = None) -> dict[str, 
 
 
 def reject(name: str) -> bool:
+    if not isinstance(name, str) or not NAME_RE.match(name):
+        return False  # nama tidak valid tidak boleh sampai ke sistem berkas (21.6-6a, D2-01: ``..`` menghapus seluruh folder plugin)
     proposal = get_proposal(name)
+    if proposal is None:
+        return False
     removed = db.execute("DELETE FROM plugin_proposals WHERE name = ?", (name,)).rowcount > 0
     _rmtree(staging_dir() / name)
     if removed:
@@ -255,6 +272,18 @@ def reject(name: str) -> bool:
         if proposal is not None:
             catalog.set_status_by_hash("plugin", proposal["content_hash"], "rejected")  # baris Catalog mengikuti keputusan di Plugins & skills (19.2)
     return removed
+
+
+def owned_skills_of(plugin: str, installed: Optional[dict[str, Any]]) -> list[str]:
+    """Skill terpasang yang MASIH milik plugin ini: asal ``plugin:<nama>@...``. Skill bernama sama yang diambil alih pemilik tidak ikut ditimpa/dihapus (21.6-6a, D2-12)."""
+    if not installed:
+        return []
+    owned = []
+    for skill in installed["installed_skills"]:
+        row = skills_store.get(skill)
+        if row is not None and str(row.get("origin") or "").startswith(f"plugin:{plugin}@"):
+            owned.append(skill)
+    return owned
 
 
 def skill_targets(plugin: str, info: dict[str, Any], owned_skills: list[str]) -> dict[str, Optional[str]]:
@@ -288,7 +317,7 @@ def _conflicts(info: dict[str, Any], owned_skills: list[str], owned_servers: lis
 def conflicts(info: dict[str, Any]) -> list[str]:
     """Bentrok nama skill/server di dalam paket dengan yang sudah terpasang dan bukan milik plugin ini (alasan yang sama dengan ``approve``)."""
     installed = get(info["name"])
-    owned_skills = list(installed["installed_skills"]) if installed else []
+    owned_skills = owned_skills_of(info["name"], installed)
     return _conflicts(info, owned_skills, list(installed["installed_servers"]) if installed else [], skill_targets(info["name"], info, owned_skills))
 
 
@@ -309,7 +338,7 @@ def approve(name: str, *, actor: str = "user") -> dict[str, Any]:
     if info is None or info["hash"] != proposal["content_hash"] or info["name"] != name:
         raise PluginError("The staged content changed since it was proposed or is no longer valid; propose it again.")
     installed = get(name)
-    owned_skills = list(installed["installed_skills"]) if installed else []
+    owned_skills = owned_skills_of(name, installed)
     owned_servers = list(installed["installed_servers"]) if installed else []
     targets = skill_targets(name, info, owned_skills)
     problems = _conflicts(info, owned_skills, owned_servers, targets)
@@ -322,6 +351,7 @@ def approve(name: str, *, actor: str = "user") -> dict[str, Any]:
     removed_skills = [skill for skill in owned_skills if skill not in new_skills]
     skills_done: list[str] = []
     servers_done: list[str] = []
+    hooks_skipped: list[dict[str, str]] = []
     snapshot = _snapshot([live, *(skills_store.skills_dir() / skill for skill in sorted({*owned_skills, *new_skills}))])
     try:
         with db.transaction():
@@ -355,8 +385,9 @@ def approve(name: str, *, actor: str = "user") -> dict[str, Any]:
             for hook in info["hooks"]:
                 try:
                     created = tool_hooks.create(hook["name"], hook["event"], plugin_extras.substitute(hook["argv"], live), hook["tools"], hook["timeout"])
-                except tool_hooks.HookError:
-                    break  # batas jumlah hook tercapai: sisanya dilewati, plugin tetap terpasang
+                except tool_hooks.HookError as exc:
+                    hooks_skipped.append({"name": hook["name"], "reason": exc.message[:200]})  # dilaporkan, bukan ditelan: plugin tetap terpasang (21.6-6a, D2-05)
+                    continue
                 db.execute("UPDATE tool_hooks SET plugin = ? WHERE id = ?", (name, created["id"]))
             db.execute("DELETE FROM plugins WHERE name = ?", (name,))
             db.execute(
@@ -372,8 +403,8 @@ def approve(name: str, *, actor: str = "user") -> dict[str, Any]:
         _discard(snapshot)
     _rmtree(staged)
     catalog.set_status_by_hash("plugin", info["hash"], "approved")  # baris Catalog (bila berasal dari daftar terkurasi) mengikuti keputusan ini
-    audit.record(f"plugin:{name}", "admin", "approved", summary=f"setujui plugin {name} {info['version']}", detail={"hash": info["hash"][:16], "skills": skills_done, "servers": servers_done}, actor=actor)
-    return {"plugin": get(name), "servers_to_connect": servers_done, "servers_removed": removed_servers}
+    audit.record(f"plugin:{name}", "admin", "approved", summary=f"setujui plugin {name} {info['version']}", detail={"hash": info["hash"][:16], "skills": skills_done, "servers": servers_done, "hooks_skipped": hooks_skipped}, actor=actor)
+    return {"plugin": get(name), "servers_to_connect": servers_done, "servers_removed": removed_servers, "hooks_skipped": hooks_skipped}
 
 
 def _snapshot(folders: list[Path]) -> tuple[Path, list[tuple[Path, Optional[Path]]]]:
@@ -409,7 +440,7 @@ def remove(name: str) -> dict[str, Any]:
     installed = get(name)
     if installed is None:
         raise PluginError("That plugin is not installed.")
-    for skill in installed["installed_skills"]:
+    for skill in owned_skills_of(name, installed):
         skills_store.remove(skill)
     for server_id in installed["installed_servers"]:
         mcp_store.delete(server_id)
@@ -418,6 +449,7 @@ def remove(name: str) -> dict[str, Any]:
     db.execute("DELETE FROM plugin_proposals WHERE name = ?", (name,))
     for folder in (plugins_dir() / name, staging_dir() / name):
         _rmtree(folder)
+    catalog.set_status_by_hash("plugin", installed["content_hash"], "rejected")  # baris katalog tidak boleh tetap "approved" padahal tidak terpasang (21.6-6a, D2-06)
     audit.record(f"plugin:{name}", "admin", "denied", summary=f"lepas plugin {name}", detail={"skills": installed["installed_skills"], "servers": installed["installed_servers"]}, actor="user")
     return {"servers_removed": installed["installed_servers"]}
 
