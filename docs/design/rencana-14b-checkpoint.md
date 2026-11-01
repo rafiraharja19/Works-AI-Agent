@@ -1,20 +1,22 @@
-> Salinan arsip rencana yang disetujui pemilik (disalin dari folder rencana Claude pada 2026-10-30). Status terkini: lihat docs/checkpoint-2026-10-30-gelombang-3.md.
+> Arsip keputusan desain 14b (bagian A–F, D, E, F), disalin dari rencana crystalline-honey pada 2026-11-02. **Sumber tunggal pelaksanaan adalah [rencana-14b.md](rencana-14b.md)**: ia menggantikan "Daftar sub-fase final", urutan kerja, dan prompt lanjut di bawah. Bagian CHECKPOINT dan prompt lanjut di berkas ini hanya riwayat; jangan dipakai sebagai instruksi.
 
-# Fase 14b Works: rombakan UI pola Claude (checkpoint 2026-10-30)
+# Fase 14b Works: rombakan UI pola Claude (checkpoint 2026-10-31)
 
 ## CHECKPOINT: baca ini dulu
-**Status per 2026-10-30:**
-- Semua keputusan desain 14b sudah **disetujui pemilik** dan tercatat di dokumen ini (bagian A–F). **Belum ada kode atau dokumen repo untuk 14b yang ditulis.**
-- `docs/PLAN.md` baris 45 baru memuat satu baris ringkas: "14b · Disetujui 2026-10-29, dikerjakan SETELAH Fase 19 (rilis **1.9.0**) · rincian ditulis di 14b.1".
-- Fase 19 masih berjalan. Rilis 1.8.0 sudah merge (PR #122), dan branch aktif di checkout saat ini milik sesi lain (`injeksi-1-skill-tier1`, ada perubahan `catalog/curated.json`). **Jangan sentuh branch itu.**
+**Status per 2026-10-31:**
+- Semua keputusan desain 14b sudah **disetujui pemilik** dan tercatat di dokumen ini (bagian A–F). **Belum ada kode untuk 14b.**
+- Repo: `main` = `182f86d`, rilis terakhir **1.9.7**. Fase 19 dan 20 masih tercatat "Berjalan" di PLAN, dan gelombang 3 (fase injeksi) masih antre sebelum 14b.
+- `docs/PLAN.md` baris 45 menyatakan: "14b · Disetujui 2026-10-29, dikerjakan SETELAH Fase 19 dan fase injeksi (rilis **1.10.0**) · rincian ditulis di 14b.1".
+- Salinan arsip rencana ini (versi 2026-10-30) sudah ada di repo sebagai `docs/design/rencana-14b-checkpoint.md` (dari PR checkpoint gelombang 3). Bila berbeda, **file ini yang menang**. 14b.1 memperbarui salinan repo itu.
+- Branch dan worktree lain di checkout milik sesi lain (mis. `fase-21-audit-backend`). **Jangan disentuh.**
 
 **Urutan kerja:**
-1. Selesaikan Fase 19.
-2. Kerjakan **14b.1, hanya dokumen**, di branch `fase-14b-1-rencana` dari `main`.
+1. Tunggu sampai pekerjaan yang antre di depan 14b selesai: Fase 19/20, fase injeksi/gelombang 3, dan audit lain yang sedang berjalan. Pemilik yang memberi tanda mulai.
+2. Kerjakan **14b.1, hanya dokumen**, di branch `fase-14b-1-rencana` dari `main` terbaru.
 3. BERHENTI untuk tinjauan pemilik.
 4. Lanjut 14b.2 … 14b.12 satu per satu: satu sub-fase = satu branch = satu PR, dan BERHENTI tiap sub-fase.
 
-Target rilis: **1.9.0**. Sebutan "1.7.0" di bawah sudah usang, ganti dengan 1.9.0.
+Target rilis: **1.10.0** (mengikuti `docs/PLAN.md`). Sebutan "1.7.0" dan "1.9.0" di bawah sudah usang; ganti dengan 1.10.0.
 
 **Aturan kerja pemilik:**
 - Opus hanya merencanakan dan mengaudit; implementasi oleh Sonnet.
@@ -355,7 +357,7 @@ Indeks memori (sesi lain, 2026-10-29) menyatakan Fase 19 (ekosistem: skill/MCP/p
 | 14b.11 | Skills & tools dan Inbox | A10, A11, A14, C3, C4, B4 |
 | 14b.12 | State dan notifikasi | D8, D9 |
 
-Rilis **1.9.0** setelah 14b.12, dengan prosedur PLAN §7.2.
+Rilis **1.10.0** setelah 14b.12, dengan prosedur PLAN §7.2.
 
 ## Prompt untuk melanjutkan di akun lain
 Salin teks di bawah ke sesi Claude Code baru di `D:\VSCode\Works-AI-Agent`:
@@ -367,9 +369,10 @@ Lanjutkan Fase 14b Works (rombakan UI pola Claude). Semua keputusan sudah disetu
    - C:\Users\user\.claude\plans\tampilkan-mockup-interaktive-di-crystalline-honey.md (bagian CHECKPOINT, lalu A–F dan "Daftar sub-fase final")
    - C:\Users\user\.claude\plans\saya-memiliki-rencana-untuk-inherited-waffle.md (rencana 14b awal: detail inspector, loader, ukuran baris aktivitas)
    - memori proyek fase-14b-chatbot-redesign dan CLAUDE.md repo
-2. Cek status: git log main, baris 14b dan 19 di docs/PLAN.md. Bila Fase 19 belum selesai, laporkan saja dan berhenti. Jangan sentuh branch milik sesi lain.
-3. Bila Fase 19 sudah selesai dan saya meminta mulai: kerjakan 14b.1 (HANYA dokumen) di branch fase-14b-1-rencana dari main:
-   - docs/PLAN.md: bagian 14b berisi 14b.1–14b.12 + Baca + Tidak termasuk, target rilis 1.9.0
+2. Cek status: git log main, baris 14b/19/20 di docs/PLAN.md, dan apakah salinan docs/design/rencana-14b-checkpoint.md di repo tertinggal dari file rencana. Laporkan posisinya. Jangan sentuh branch atau worktree milik sesi lain.
+3. Hanya bila saya bilang "mulai 14b.1": kerjakan 14b.1 (HANYA dokumen) di branch fase-14b-1-rencana dari main terbaru:
+   - docs/PLAN.md: bagian 14b berisi 14b.1–14b.12 + Baca + Tidak termasuk, target rilis 1.10.0
+   - docs/design/rencana-14b-checkpoint.md: perbarui dari file rencana terbaru
    - docs/design/apple-design.md: §2/§3/§3.1/§4/§6/§7/§11 sesuai keputusan D, E, F
    - docs/design/mockup-14b.html: buat ulang mockup final dari jsonl transkrip (skrip ada di rencana) dengan token Works dan keputusan visual D
    Lalu jalankan gerbang dokumen (test_docs_sync, test_route_inventory, run_offline_tests dengan .venv dan WORKS_DATA_DIR sementara), commit dengan nama RAFI RAHARJA, dan BERHENTI untuk tinjauan saya.
