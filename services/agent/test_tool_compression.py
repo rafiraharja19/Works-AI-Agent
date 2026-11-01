@@ -27,6 +27,9 @@ class Case(unittest.TestCase):
     def setUp(self):
         db.reset(":memory:")
         self.addCleanup(db.close)
+        patcher = mock.patch.object(tcn, "MODE_CACHE_SECONDS", 0.0)  # tes menulis baris pengaturan langsung: tanpa cache (21.7-2, E-22)
+        patcher.start()
+        self.addCleanup(patcher.stop)
 
     def rows(self):
         return db.rows("SELECT * FROM tool_compression_stats ORDER BY tool")

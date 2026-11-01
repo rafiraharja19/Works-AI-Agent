@@ -97,9 +97,14 @@ def prune_tables(settings: dict[str, int], now: Optional[datetime] = None) -> di
 def _prune_skill_requests(cutoff: str) -> int:
     """Hanya permintaan yang sudah selesai/ditolak/gagal; folder calon miliknya ikut dibuang."""
     rows = db.rows("SELECT id, folder FROM skill_requests WHERE status IN ('ditolak', 'selesai', 'gagal') AND updated_at < ?", (cutoff,))
+    from store import skill_requests
+
+    base = skill_requests.requests_dir().resolve()
     for row in rows:
         if row["folder"]:
-            shutil.rmtree(Path(row["folder"]).parent, ignore_errors=True)  # <data>/skill-requests/<id>/<nama>
+            container = Path(row["folder"]).resolve().parent  # <data>/skill-requests/<id>/<nama>
+            if container.parent == base:  # hanya wadah di bawah folder permintaan; jalur lain (baris rusak/diubah) tidak disentuh (21.7-2, G-10)
+                shutil.rmtree(container, ignore_errors=True)
     if not rows:
         return 0
     marks = ",".join("?" * len(rows))

@@ -124,7 +124,7 @@ def restore_database(source: str | Path, safety_copy: str | Path) -> dict:
     source = Path(source)
     if not source.is_file():
         raise RestoreError("Backup not found.")
-    probe = sqlite3.connect(f"file:{source.as_posix()}?mode=ro", uri=True)
+    probe = sqlite3.connect(db.readonly_uri(source), uri=True)
     try:
         try:
             if probe.execute("PRAGMA integrity_check").fetchone()[0] != "ok":

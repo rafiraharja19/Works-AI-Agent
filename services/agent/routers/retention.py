@@ -32,12 +32,12 @@ async def put_retention(body: RetentionBody) -> dict:
         settings = await asyncio.to_thread(retention.update_settings, changes)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail={"code": "invalid_retention", "message": str(exc)}) from None
-    await asyncio.to_thread(audit.record, "settings:retention", "admin", "approved", summary="ubah batas retensi data", detail=changes, actor="user")
+    await asyncio.to_thread(audit.record_quietly, "settings:retention", "admin", "approved", summary="ubah batas retensi data", detail=changes, actor="user")
     return settings
 
 
 @router.post("/api/maintenance/prune")
 async def prune_now() -> dict:
     report = await asyncio.to_thread(retention.run_all, prune_tool_versions)
-    await asyncio.to_thread(audit.record, "maintenance:prune", "admin", "executed", summary="bersihkan data lama", detail={k: v for k, v in report.items() if k != "settings"}, actor="user")
+    await asyncio.to_thread(audit.record_quietly, "maintenance:prune", "admin", "executed", summary="bersihkan data lama", detail={k: v for k, v in report.items() if k != "settings"}, actor="user")
     return report
