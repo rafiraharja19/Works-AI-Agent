@@ -545,10 +545,11 @@ if __name__ == "__main__":
     if not configured_token() and not local_access_disabled():
         sys.exit("WORKS_API_TOKEN belum diset: backend menolak berjalan tanpa token sesi (lihat docs/PLAN.md, Fase 1b).")
 
+    reload = os.getenv("UVICORN_RELOAD", "0") == "1"
     uvicorn.run(
-        "main:app",
+        "main:app" if reload else app,  # objek langsung: string impor memuat main.py kedua kali (modul __main__ dan main); reload memang butuh string (21.7-6, G-24)
         # Selalu loopback; akses jarak jauh baru lewat listener terpisah (Fase 10), bukan lewat bind lain.
         host="127.0.0.1",
         port=int(os.getenv("PORT", "8000")),
-        reload=os.getenv("UVICORN_RELOAD", "0") == "1",
+        reload=reload,
     )

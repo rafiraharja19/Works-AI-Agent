@@ -1,4 +1,4 @@
--- Fase 15.4-b: usulan hasil tinjauan belajar latar. Hanya usulan; memori disimpan dan skill diminta setelah pengguna menyetujui.
+-- Fase 15.4-b: riwayat hasil tinjauan belajar latar. Awalnya hanya usulan; sejak 1.9.0 memori yang lolos disimpan otomatis (baris berstatus approved menjadi riwayat) dan calon skill menjadi permintaan ke supervisor.
 CREATE TABLE learning_proposals (
   id              INTEGER PRIMARY KEY AUTOINCREMENT,
   created_at      TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%f000+00:00', 'now')),
