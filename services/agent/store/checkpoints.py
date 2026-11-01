@@ -40,7 +40,11 @@ def _blob_path(blob_hash: str) -> Path:
 
 
 def read_blob(blob_hash: str) -> bytes:
-    return _blob_path(blob_hash).read_bytes()
+    """Isi blob, diverifikasi terhadap hash-nya: blob rusak/ditukar tidak boleh menimpa berkas pengguna (21.6-10, H-24)."""
+    data = _blob_path(blob_hash).read_bytes()
+    if hashlib.sha256(data).hexdigest() != blob_hash:
+        raise ValueError("isi blob tidak cocok dengan hash-nya")
+    return data
 
 
 def blob_exists(blob_hash: str) -> bool:

@@ -37,6 +37,7 @@ DEFAULT_MAX_SECONDS = 900.0
 DEFAULT_KEEP_SECONDS = 600.0
 FLUSH_INTERVAL_SECONDS = 0.5
 KEEPALIVE_SECONDS = 15.0
+REPLAY_PAGE = 5000  # event per halaman saat replay dari log (21.6-10, H-19)
 
 STATUS_RUNNING = "running"
 
@@ -154,6 +155,7 @@ class RunManager:
         try:
             await self._run_io(task_store.append_events, run.id, batch)
         except Exception as exc:  # event log gagal tidak boleh menjatuhkan tugas; frame tetap ada di memori
+            run.unflushed = batch + run.unflushed  # kembalikan ke antrean: dicoba lagi pada siklus berikutnya (21.6-9, H-18)
             logger.warning("gagal menyimpan event tugas: %s", type(exc).__name__)
 
     # --- menjalankan -----------------------------------------------------------------------------------------------
@@ -169,22 +171,28 @@ class RunManager:
     async def _drive(self, run: Run, stream: AsyncIterator[str], seconds: float) -> None:
         status, error = "completed", None
         saw_error = False
+        budget = None
         run_context.set_current(run_context.RunContext(channel=run.channel, task_id=run.id, conversation_id=run.conversation_id, max_steps=run.max_steps, cancel_event=run.cancel_event, route=run.route, work_mode=run.work_mode, envelope=run.envelope))
         try:
             run.started = True
             if run.stop_requested:  # stop datang sebelum tugas sempat berjalan: jangan jalankan generatornya
                 raise asyncio.CancelledError()
-            async with asyncio.timeout(seconds):
+            async with asyncio.timeout(seconds) as budget:
                 async for frame in stream:
                     if frame.startswith(('data: {"type": "error"', 'data: {"type": "response_error"')):  # protokol 2 memakai response_error (21.6-8, C-F16)
                         saw_error = True  # pipeline chat mengubah galat provider menjadi frame error lalu selesai normal
                     await self._emit(run, frame)
             if saw_error:
                 status, error = "failed", "stream_error"  # B2: tugas yang berakhir dengan frame error tidak boleh tercatat "completed"
-        except TimeoutError:
+        except TimeoutError as exc:
             run.cancel_event.set()
-            status, error = "budget_exceeded", "max_seconds"
-            await self._emit(run, _frame({"type": "task_status", "status": "budget_exceeded", "message": "The task hit its time limit."}))
+            if budget is not None and budget.expired():
+                status, error = "budget_exceeded", "max_seconds"
+                await self._emit(run, _frame({"type": "task_status", "status": "budget_exceeded", "message": "The task hit its time limit."}))
+            else:  # TimeoutError dari dalam stream (mis. provider), bukan anggaran waktu tugas (21.6-10, H-20)
+                status, error = "failed", type(exc).__name__
+                logger.error("tugas %s gagal: %s", run.id, type(exc).__name__)
+                await self._emit(run, _frame({"type": "task_status", "status": "failed", "message": "Sorry, something went wrong while processing your message."}))
         except asyncio.CancelledError:
             run.cancel_event.set()
             if run.stop_requested:
@@ -286,8 +294,14 @@ class RunManager:
         row = await asyncio.to_thread(task_store.get, run_id)
         if row is None:
             return
-        for seq, frame in await asyncio.to_thread(task_store.events_after, run_id, last_event_id):
-            yield sse_event(seq, frame)
+        cursor = last_event_id
+        while True:  # halaman demi halaman: tugas panjang punya lebih dari satu halaman event (21.6-10, H-19)
+            page = await asyncio.to_thread(task_store.events_after, run_id, cursor, REPLAY_PAGE)
+            for seq, frame in page:
+                yield sse_event(seq, frame)
+            if len(page) < REPLAY_PAGE:
+                break
+            cursor = page[-1][0]
         if row["status"] == "running":  # tercatat berjalan tetapi tidak hidup di proses ini: sisa proses lama
             await asyncio.to_thread(task_store.mark_interrupted, run_id)
             row = await asyncio.to_thread(task_store.get, run_id)
