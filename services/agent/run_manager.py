@@ -176,7 +176,7 @@ class RunManager:
                 raise asyncio.CancelledError()
             async with asyncio.timeout(seconds):
                 async for frame in stream:
-                    if frame.startswith('data: {"type": "error"'):
+                    if frame.startswith(('data: {"type": "error"', 'data: {"type": "response_error"')):  # protokol 2 memakai response_error (21.6-8, C-F16)
                         saw_error = True  # pipeline chat mengubah galat provider menjadi frame error lalu selesai normal
                     await self._emit(run, frame)
             if saw_error:
