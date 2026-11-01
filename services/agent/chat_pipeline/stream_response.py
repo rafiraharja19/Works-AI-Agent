@@ -1,6 +1,7 @@
 """Alur chat SSE (kontrak FE-2): persiapan request, generator `_stream_chat_response`, dan penutup status (Phase 266)."""
 
 import asyncio
+from stream_runtime import run_in_executor_with_context
 import calc_model
 import calc_tool
 import dataclasses
@@ -118,7 +119,7 @@ def _schedule_stream_idle(conversation_id: Optional[str]) -> None:
     except RuntimeError:
         set_ai_status(conversation_id, STATUS_IDLE)
     else:
-        loop.run_in_executor(None, partial(set_ai_status, conversation_id, STATUS_IDLE))
+        run_in_executor_with_context(loop, set_ai_status, conversation_id, STATUS_IDLE)
 
 
 async def _stream_chat_response(
@@ -814,8 +815,8 @@ async def _stream_chat_response(
 
         if status_conversation_id and not save_failed and not side_chat_mode and await asyncio.to_thread(goals.begin_judging, status_conversation_id):
             # 15.5-b: hakim menilai giliran ini terhadap tujuan aktif; UI memantau fasenya dan mengirim giliran lanjutan bila perlu.
-            asyncio.get_running_loop().run_in_executor(
-                None, goals.judge_after_turn, status_conversation_id, message, clean_message, [name for name, _ in finalizer.tool_trace], telemetry.turn_tokens()
+            run_in_executor_with_context(
+                asyncio.get_running_loop(), goals.judge_after_turn, status_conversation_id, message, clean_message, [name for name, _ in finalizer.tool_trace], telemetry.turn_tokens()
             )
 
         # 21.5 (A2/A3): satu pintu pembelajaran latar (tinjauan belajar + ekstraksi opt-in) di thread sendiri; jalur resume memakai pintu yang sama.
