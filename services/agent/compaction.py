@@ -62,7 +62,8 @@ def prune_tool_results(messages: list[dict], *, budget_chars: int = PRUNE_BUDGET
         for position, part in enumerate(parts):
             if not isinstance(part, dict):
                 continue
-            if part.get("type") == "tool_result" and isinstance(part.get("response"), dict) and not part["response"].get("pruned"):
+            response = part.get("response")
+            if part.get("type") == "tool_result" and response is not None and not (isinstance(response, dict) and response.get("pruned")):  # string/list ikut dipangkas, bukan hanya dict (21.7-4b, E-23)
                 size = _size(part["response"])
                 if size <= STUB_THRESHOLD_CHARS:
                     continue

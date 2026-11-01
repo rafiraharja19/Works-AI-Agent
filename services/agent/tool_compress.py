@@ -29,6 +29,15 @@ SNIFF_CHARS = 1024
 
 _ANSI = re.compile(r"\x1b\[[0-9;?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b[@-Z\\-_]")
 _PROGRESS = re.compile(r"^\s*(?:\d{1,3}(?:\.\d+)?\s?%(?:[\s\[(]|$)|\[[#=>\-. █▓▒░]*\]\s*\d{1,3}(?:\.\d+)?\s?%)")
+_PROGRESS_WORDS = re.compile(r"[A-Za-z]{4,}")  # kata biasa sesudah persen = baris data ("45% of users"), bukan bilah progres
+_PROGRESS_OK_WORDS = frozenset({"complete", "completed", "done", "selesai", "elapsed", "remaining", "downloading", "uploading"})
+
+
+def _is_progress(line: str) -> bool:
+    if not _PROGRESS.match(line):
+        return False
+    words = {w.lower() for w in _PROGRESS_WORDS.findall(line)}
+    return words <= _PROGRESS_OK_WORDS  # 21.7-4b, E-21
 _GREP = re.compile(r"^[^\s:][^:]*:\d+(?::\d+)?:")
 _LOG = re.compile(r"^(?:\[?\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}|\[?\d{2}:\d{2}:\d{2}|\[?(?:INFO|WARN(?:ING)?|ERROR|DEBUG|TRACE)\b)")
 _LISTING = re.compile(r"^(?:[d\-l][rwx\-]{9}\s|\s*<DIR>|\S+[/\\]?$)")
@@ -88,7 +97,7 @@ def _drop_progress(text: str) -> str:
         run.clear()
 
     for line in text.split("\n"):
-        if _PROGRESS.match(line):
+        if _is_progress(line):
             run.append(line)
         else:
             flush()

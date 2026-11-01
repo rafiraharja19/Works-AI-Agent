@@ -15,6 +15,7 @@ docs/PLAN.md, Fase 1b); `expires_at` hanya menandai file yang tidak lagi disunti
 import hashlib
 import mimetypes
 import os
+import re
 import tempfile
 import threading
 import uuid
@@ -95,6 +96,21 @@ def _write_blob(storage_path: str, data: bytes) -> None:
 
 _quota_lock = threading.Lock()
 
+_MIME_RE = re.compile(r"^[a-z0-9][a-z0-9!#$&^_.+-]{0,63}/[a-z0-9][a-z0-9!#$&^_.+-]{0,127}$")
+MAX_NAME_CHARS = 200
+
+
+def clean_file_name(value) -> str:
+    """Nama berkas dari klien: tanpa folder, tanpa karakter kontrol, panjang terbatas (21.7-4b, E-16)."""
+    text = re.sub(r"[\x00-\x1f\x7f]", "", str(value or "")).replace("\\", "/").split("/")[-1].strip()
+    return text[:MAX_NAME_CHARS] or "file"
+
+
+def clean_mime_type(value) -> Optional[str]:
+    """MIME dari klien hanya dipakai bila bentuknya ``tipe/subtipe`` yang sah (tanpa parameter, spasi, atau kontrol)."""
+    text = str(value or "").strip().lower()
+    return text if _MIME_RE.match(text) else None
+
 
 def _used_bytes() -> int:
     return int(db.scalar("SELECT COALESCE(SUM(size), 0) FROM chat_files WHERE status = 'stored'") or 0)
@@ -116,8 +132,8 @@ def store_chat_files(
     result: list[dict] = []
 
     for candidate in candidates:
-        name = candidate.get("name") or "file"
-        mime = candidate.get("mime_type") or mimetypes.guess_type(name)[0]
+        name = clean_file_name(candidate.get("name"))
+        mime = clean_mime_type(candidate.get("mime_type")) or mimetypes.guess_type(name)[0]
         entry = {"name": name, "mime_type": mime, "size": 0, "stored": False}
         result.append(entry)
         try:
