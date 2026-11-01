@@ -139,13 +139,28 @@ def pending_tool_call(conversation_id: str) -> Optional[dict[str, Any]]:
 
 def delete_pending_tool_call(pending_id: str) -> str:
     """``deleted`` | ``not_found`` | ``running`` (sedang diproses: tidak boleh dibatalkan dari sini)."""
-    found = db.row("SELECT status FROM pending_tool_calls WHERE id = ?", (pending_id,))
+    found = db.row("SELECT status, lease_expires_at FROM pending_tool_calls WHERE id = ?", (pending_id,))
     if found is None:
         return "not_found"
-    if found["status"] == "running":
+    if found["status"] == "running" and not _lease_expired(found.get("lease_expires_at")):
         return "running"
-    deleted = db.execute("DELETE FROM pending_tool_calls WHERE id = ? AND status = 'pending'", (pending_id,)).rowcount
+    # 'running' dengan lease yang sudah lewat = sisa proses mati; boleh dibuang supaya tidak menempel selamanya (21.7-2b, G-19)
+    deleted = db.execute("DELETE FROM pending_tool_calls WHERE id = ? AND (status = 'pending' OR ? = 1)", (pending_id, 1 if found["status"] == "running" else 0)).rowcount
     return "deleted" if deleted else "running"
+
+
+def _lease_expired(value: Any) -> bool:
+    from datetime import datetime, timezone
+
+    if not value:
+        return False  # tanpa lease: tidak bisa dibuktikan kedaluwarsa, tetap dilindungi
+    try:
+        moment = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    except ValueError:
+        return True
+    if moment.tzinfo is None:
+        moment = moment.replace(tzinfo=timezone.utc)
+    return moment <= datetime.now(timezone.utc)
 
 
 def explain_notes(message_ids: list[str]) -> dict[str, Any]:

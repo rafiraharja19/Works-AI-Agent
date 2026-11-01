@@ -16,6 +16,7 @@ import hashlib
 import mimetypes
 import os
 import tempfile
+import threading
 import uuid
 from pathlib import Path
 from typing import Optional
@@ -92,6 +93,9 @@ def _write_blob(storage_path: str, data: bytes) -> None:
         raise
 
 
+_quota_lock = threading.Lock()
+
+
 def _used_bytes() -> int:
     return int(db.scalar("SELECT COALESCE(SUM(size), 0) FROM chat_files WHERE status = 'stored'") or 0)
 
@@ -126,36 +130,36 @@ def store_chat_files(
         if not data or len(data) > limit:
             continue
         try:
-            if used is None:
-                used = _used_bytes()
-            if used + len(data) > quota:
-                logger.warning(f"kuota penyimpanan penuh; berkas tidak disimpan")
-                continue
-            file_id = str(uuid.uuid4())
-            path = f"{CHAT_FILES_DIRNAME}/{conversation_id}/{file_id}"
-            _write_blob(path, data)
-            try:
-                db.insert(
-                    "chat_files",
-                    {
-                        "id": file_id,
-                        "conversation_id": conversation_id,
-                        "name": name,
-                        "mime_type": mime,
-                        "size": len(data),
-                        "content_hash": hashlib.sha256(data).hexdigest(),
-                        "storage_path": path,
-                        "expires_at": _expires_at(),
-                    },
-                )
-            except Exception:
-                # Jangan tinggalkan blob yatim bila baris metadata gagal.
+            with _quota_lock:
+                used = _used_bytes()  # dihitung ulang di bawah kunci: unggahan serentak tidak melampaui kuota (21.7-2b, E-15)
+                if used + len(data) > quota:
+                    logger.warning(f"kuota penyimpanan penuh; berkas tidak disimpan")
+                    continue
+                file_id = str(uuid.uuid4())
+                path = f"{CHAT_FILES_DIRNAME}/{conversation_id}/{file_id}"
+                _write_blob(path, data)
                 try:
-                    remove_blob(path)
-                except Exception as cleanup_exc:
-                    logger.warning(f"gagal membersihkan blob yatim: {type(cleanup_exc).__name__}")
-                raise
-            used += len(data)
+                    db.insert(
+                        "chat_files",
+                        {
+                            "id": file_id,
+                            "conversation_id": conversation_id,
+                            "name": name,
+                            "mime_type": mime,
+                            "size": len(data),
+                            "content_hash": hashlib.sha256(data).hexdigest(),
+                            "storage_path": path,
+                            "expires_at": _expires_at(),
+                        },
+                    )
+                except Exception:
+                    # Jangan tinggalkan blob yatim bila baris metadata gagal.
+                    try:
+                        remove_blob(path)
+                    except Exception as cleanup_exc:
+                        logger.warning(f"gagal membersihkan blob yatim: {type(cleanup_exc).__name__}")
+                    raise
+                used += len(data)
             entry["file_id"] = file_id
             entry["stored"] = True
             if on_stored is not None:

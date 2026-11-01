@@ -13,12 +13,15 @@ import logging
 import os
 import re
 import tempfile
+import threading
 import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Iterable, Optional
 
 from store import db
+
+_lock = threading.RLock()  # snapshot (tulis blob + sisip baris) dan prune/sweep (hapus blob) tidak boleh berselang-seling (21.7-2b, G-16)
 
 logger = logging.getLogger(__name__)
 
@@ -28,6 +31,17 @@ BLOB_FOLDER = "checkpoints"
 _CHUNK = 1024 * 1024
 ORPHAN_GRACE_SECONDS = 600  # blob baru tanpa baris (snapshot sedang berjalan) tidak disapu
 _HASH = re.compile(r"^[0-9a-f]{64}$")
+
+
+def _locked(function):
+    import functools
+
+    @functools.wraps(function)
+    def wrapper(*args, **kwargs):
+        with _lock:
+            return function(*args, **kwargs)
+
+    return wrapper
 
 
 def _blob_path(blob_hash: str) -> Path:
@@ -93,6 +107,7 @@ def ready() -> bool:
         return False
 
 
+@_locked
 def snapshot(
     paths: Iterable[Path | str],
     *,
@@ -133,6 +148,7 @@ def total_bytes() -> int:
     return int(db.scalar("SELECT COALESCE(SUM(size), 0) FROM (SELECT MAX(size) AS size FROM checkpoints WHERE blob_hash IS NOT NULL GROUP BY blob_hash)") or 0)
 
 
+@_locked
 def _sweep_blobs(grace_seconds: float = ORPHAN_GRACE_SECONDS) -> int:
     """Hapus blob di disk yang tidak dirujuk baris mana pun (termasuk sisa berkas sementara) dan lebih tua dari ``grace_seconds``:
     snapshot menulis blob dulu baru barisnya, jadi blob yang baru dibuat belum tentu sudah punya baris."""
@@ -155,6 +171,7 @@ def _sweep_blobs(grace_seconds: float = ORPHAN_GRACE_SECONDS) -> int:
     return removed
 
 
+@_locked
 def prune(now: Optional[datetime] = None, orphan_grace_seconds: float = ORPHAN_GRACE_SECONDS) -> dict[str, int]:
     """Retensi: hapus baris lebih tua dari 30 hari, lalu baris tertua sampai total blob <= 2 GB. Blob yang baru kehilangan baris terakhirnya
     dihapus segera; blob yatim lain (tanpa baris) hanya bila lebih tua dari ``orphan_grace_seconds``."""

@@ -19,7 +19,7 @@ import os
 from collections.abc import AsyncIterator
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
-from typing import Optional
+from typing import Any, Optional
 
 from config import CORS_ALLOWED_ORIGINS, is_production_environment
 from file_uri_tokens import warn_if_unsafe as warn_file_uri_signing
@@ -216,6 +216,16 @@ async def _proactive_loop() -> None:
             logger.warning("proactive check dilewati: %s", type(exc).__name__)
 
 
+def _log_apply_failure(future: Any) -> None:
+    """Galat ``apply()`` kanal yang dijadwalkan dari thread lain dicatat, tidak hilang bersama future-nya (21.7-2b, G-24)."""
+    try:
+        error = future.exception()
+    except BaseException:  # noqa: BLE001 - dibatalkan
+        return
+    if error is not None:
+        logger.warning("menerapkan pengaturan kanal gagal: %s", type(error).__name__)
+
+
 async def _retention_loop() -> None:
     while True:
         await asyncio.sleep(RETENTION_INTERVAL_SECONDS)
@@ -320,9 +330,9 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
         def _secret_changed(name: str) -> None:  # token bot diisi/dihapus lewat GUI: nyalakan/matikan Telegram tanpa restart
             if name == "telegram_bot_token":
-                asyncio.run_coroutine_threadsafe(app.state.telegram_service.apply(), loop)
+                asyncio.run_coroutine_threadsafe(app.state.telegram_service.apply(), loop).add_done_callback(_log_apply_failure)
             elif name == "gmail_refresh_token":  # Gmail tersambung/terputus: nyalakan/matikan kanal Email
-                asyncio.run_coroutine_threadsafe(app.state.email_service.apply(), loop)
+                asyncio.run_coroutine_threadsafe(app.state.email_service.apply(), loop).add_done_callback(_log_apply_failure)
 
         secret_store.on_change(_secret_changed)
         secret_listener = _secret_changed
