@@ -88,7 +88,7 @@ tercatat di sini. Menambah/mengubah variabel → perbarui tabel ini (dan [deploy
 | `ACCOUNT_MEMORY_CACHE_TTL_SECONDS` | `60` | TTL cache blok preferensi akun per pengguna; `0` mematikan; penulisan preferensi membuang cache seketika (Phase 268) |
 | `PDF_RENDER_TIMEOUT_SECONDS` | `20` | Batas waktu render PDF di subproses (dijepit 1–120 detik); lewat batas → HTTP 504 (Phase 269) |
 | `PDF_RENDER_MAX_CONCURRENCY` | `2` | Jumlah render PDF bersamaan (1–8); penuh > 2 detik → HTTP 503 (Phase 269) |
-| `PDF_MAX_CONTENT_CHARS` | `100000` | Panjang maksimum konten untuk ekspor PDF (1.000–200.000); lebih → HTTP 413, DOCX tidak terpengaruh (Phase 269) |
+| `PDF_MAX_CONTENT_CHARS` | `100000` | Panjang maksimum konten untuk ekspor PDF (1.000–200.000); lebih → HTTP 413; DOCX tidak memakai variabel ini tetapi ikut `PDF_RENDER_TIMEOUT_SECONDS` dan `PDF_RENDER_MAX_CONCURRENCY` (Phase 269, 21.7-4b) |
 
 ## Berkas & penyimpanan
 | Variabel | Default | Arti |
