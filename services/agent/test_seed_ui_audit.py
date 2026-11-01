@@ -1,0 +1,81 @@
+"""14b.T Ta/Tb: seed sapuan UI membuat data uji di folder sementara, idempoten, menolak folder data nyata; server MCP palsu menyajikan 100 tool."""
+
+from __future__ import annotations
+
+import importlib.util
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+from store import db
+
+_MANUAL = Path(__file__).resolve().parent / "scripts" / "manual"
+
+
+def _load(name: str):
+    spec = importlib.util.spec_from_file_location(name, _MANUAL / f"{name}.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+class SeedUiAuditCase(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        patcher = mock.patch.dict(os.environ, {"WORKS_DATA_DIR": self.tmp.name})
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.addCleanup(db.close)
+        self.seed = _load("seed_ui_audit")
+        self.data = Path(self.tmp.name) / "data"
+
+    def count(self, where: str) -> int:
+        return db.scalar(f"SELECT COUNT(*) FROM conversations WHERE {where}")
+
+    def test_creates_every_scenario_and_is_idempotent(self):
+        made = self.seed.seed(self.data)
+        self.assertEqual(made, {"channel": 3, "diagram": 2, "ask": 10, "widget": 6, "long": 1, "i9": 1, "activity": 1, "mcp": 1})
+        self.assertEqual(Path(db.db_path()).resolve().parent, self.data.resolve())
+        self.assertEqual(self.count("title LIKE 'AskUser · %'"), 10)
+        self.assertEqual(db.scalar("SELECT COUNT(*) FROM pending_tool_calls WHERE status = 'pending'"), 11)  # 10 varian + kartu I9
+        long_id = db.scalar("SELECT id FROM conversations WHERE title = ?", (self.seed.TITLE_LONG,))
+        self.assertEqual(db.scalar("SELECT COUNT(*) FROM messages WHERE conversation_id = ?", (long_id,)), 300)
+        self.assertEqual(db.scalar("SELECT COUNT(*) FROM message_explain_notes"), 1)
+        server = db.row("SELECT status FROM mcp_servers WHERE id = ?", (self.seed._MCP_ID,))
+        self.assertEqual(server["status"], "approved")
+        before = db.scalar("SELECT COUNT(*) FROM conversations")
+        self.assertEqual(sum(self.seed.seed(self.data).values()), 0)
+        self.assertEqual(db.scalar("SELECT COUNT(*) FROM conversations"), before)
+
+    def test_refuses_the_real_app_data_directory(self):
+        fake_appdata = Path(self.tmp.name) / "Roaming"
+        with mock.patch.dict(os.environ, {"APPDATA": str(fake_appdata), "LOCALAPPDATA": str(fake_appdata / "Local")}):
+            for target in (fake_appdata / "Works", fake_appdata / "Works" / "sub"):
+                with self.assertRaises(SystemExit):
+                    self.seed.seed(target)
+        self.assertFalse((fake_appdata / "Works").exists())
+
+    def test_fake_mcp_server_lists_100_tools_with_a_120_char_name(self):
+        process = subprocess.Popen([sys.executable, "-I", str(_MANUAL / "fake_mcp_server.py")], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+        try:
+            process.stdin.write(json.dumps({"jsonrpc": "2.0", "id": 1, "method": "tools/list"}) + "\n")
+            process.stdin.flush()
+            tools = json.loads(process.stdout.readline())["result"]["tools"]
+        finally:
+            process.kill()
+            process.wait()
+            process.stdin.close()
+            process.stdout.close()
+        names = [tool["name"] for tool in tools]
+        self.assertEqual((len(names), len(set(names))), (100, 100))
+        self.assertEqual(max(len(name) for name in names), 120)
+
+
+if __name__ == "__main__":
+    unittest.main()
