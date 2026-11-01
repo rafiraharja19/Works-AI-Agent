@@ -239,6 +239,8 @@ async def start_mcp_oauth(server_id: str, request: Request) -> dict:
     def run() -> None:
         try:
             mcp_manager.manager.connect(server_id, flow=flow, redirect_uri=redirect_uri)
+        except Exception as exc:  # noqa: BLE001 - thread latar: catat tipe galat, jangan hilang diam-diam (21.7-6, H-35)
+            logger.warning("masuk OAuth server MCP gagal: %s", type(exc).__name__)
         finally:
             mcp_oauth.finish(server_id)
 

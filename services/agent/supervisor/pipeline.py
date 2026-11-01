@@ -80,7 +80,7 @@ def evaluate(
 JUDGE_STAGE = "penilai"
 FUNCTION_STAGE = "uji-fungsi"
 INDEPENDENT_STAGE = "uji-independen"
-DEPS_STAGE = "dependensi"
+DEPS_STAGE = "dependensi"  # harus sama dengan deps_build.STAGE (dijaga tes)
 TOOL_STATIC = ("layout", "manifest", "code", "dependencies", "tests", "name", "secrets", "injection")
 SKILL_STATIC = ("layout", "skill", "name", "secrets", "injection")
 REQUIRED_STAGES = {
