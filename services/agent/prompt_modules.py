@@ -31,22 +31,22 @@ _CALLOUT_RE = re.compile(r"(?m)^CALLOUT DALAM TEKS JAWABAN")
 
 # Permintaan eksplisit pengguna -> tipe artifact (selain artifact_hint dari planner).
 _EXPLICIT_ARTIFACT_PATTERNS: tuple[tuple[str, str], ...] = (
-    ("table", r"\btabel\b|\btable\b"),
-    ("chart", r"\bgrafik\b|\bchart\b|\bdiagram batang\b|\bpie\b|\bvisualisasi data\b"),
-    ("parametric-chart", r"\bgrafik fungsi\b|\bkurva\b|\bplot\b|\by\s*=|\bf\(x\)"),
+    ("table", r"\btabel\b|(?<!create )(?<!alter )(?<!drop )(?<!from )\btable\b"),  # "create table" = SQL, bukan permintaan tabel (21.7-5b, D3-06)
+    ("chart", r"\bgrafik\b|\bchart\b|\bdiagram batang\b|\bpie (?:chart|diagram)\b|\bdiagram pie\b|\b(?:bar|line|pie) graph\b|\bvisualisasi data\b"),
+    ("parametric-chart", r"\bgrafik fungsi\b|\bkurva\b|\bplot\b(?! (?:twist|hole|armor|device))|\by\s*=|\bf\(x\)"),
     ("diagram", r"\bdiagram\b|\bmermaid\b|\bflowchart\b|\bmind ?map\b|\bpohon keputusan\b|\bdecision tree\b"),
     ("document", r"\bdokumen\b|\bdocx\b|\bword\b|\bpdf\b|\bunduh\b|\bdownload\b"),
-    ("web-app", r"\bkalkulator\b|\bsimulasi\b|\bwidget\b|\binteraktif\b|\bgame\b|\btimer\b"),
+    ("web-app", r"\bkalkulator\b|\bcalculator\b|\bsimulasi\b|\bsimulation\b|\bwidget\b|\binteraktif\b|\binteractive\b|\bgame\b|\btimer\b"),
     ("quiz", r"\bkuis\b|\bquiz\b|\blatihan soal\b|\bsoal latihan\b|\btes pemahaman\b"),
-    ("recipe", r"\bresep\b|\bmasak\w*\b"),
+    ("recipe", r"\bresep\b|\brecipe\b|\bmasak\w*\b"),
     ("carousel", r"\bcarousel\b|\blangkah demi langkah\b|\btutorial\b|\bpanduan\b"),
     ("featured-card", r"\brekomendasi\w*\b|\bsarankan\b|\bpilihkan\b|\bterbaik\b"),
     ("recommendation-carousel", r"\brekomendasi\w*\b"),
-    ("comparison-card", r"\bbandingkan\b|\bperbandingan\b|\bversus\b|\bvs\.?\b"),
+    ("comparison-card", r"\bbandingkan\b|\bperbandingan\b|\bcompare\b|\bcomparison\b|\bversus\b|\bvs\.?\b"),
     ("options-card", r"\bpilihan\b|\bopsi\b|\bpendekatan\b|\balternatif\b"),
     ("kpi-card", r"\bkpi\b|\bmetrik\b|\bringkasan angka\b"),
     ("progress", r"\bprogres\w*\b|\bprogress\b"),
-    ("status", r"\bstatus\b"),
+    ("status", r"(?<!git )\bstatus\b"),
 )
 _EXPLICIT_VISUAL_RE = re.compile(r"\bascii\b|\bdiagram\b|\balur\b|\bflow\b|\bskema\b|\bgambarkan\b|\bvisual\w*\b", re.I)
 _CODE_SIGNAL_RE = re.compile(r"```|\bkode\b|\bcode\b|\bscript\b|\bskrip\b|\bfungsi\b|\bfunction\b|\berror\b", re.I)
@@ -115,7 +115,9 @@ def render_tool_kinds(plan, message: str) -> list[str]:
 
 
 def _explicit_artifacts(message: str) -> set[str]:
-    lowered = (message or "").lower()
+    from response_planner import strip_code_payload
+
+    lowered = strip_code_payload(message or "").lower()  # blok kode tidak ikut dipindai (21.7-5b, D3-06)
     return {kind for kind, pattern in _EXPLICIT_ARTIFACT_PATTERNS if re.search(pattern, lowered)}
 
 

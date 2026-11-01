@@ -1701,8 +1701,12 @@ def _rich_code_language(message: str, intent: str) -> str:
         (r"\bnginx\b", "nginx"), (r"\b(?:sql|postgresql|mysql)\b", "sql"),
         (r"\btypescript\b", "typescript"),
         (r"\b(?:javascript|node\.?js|jwt)\b", "javascript"),
-        (r"\b(?:python|rekursi|recursion|pemrograman|programming)\b", "python"),
-        (r"\b(?:json|konfigurasi|configuration)\b", "json"),
+        (r"\b(?:python|rekursi|recursion)\b", "python"),
+        (r"\bjson\b", "json"),
+    )
+    topic_candidates = (  # kata topik umum: hanya menentukan bahasa bila maksudnya memang kode (21.7-5b, D3-08)
+        (r"\b(?:pemrograman|programming)\b(?!\s+linear)", "python"),
+        (r"\b(?:konfigurasi|configuration)\b", "json"),
     )
     if intent in {"casual", "planning", "writing"} or _RICH_WAIT_RE.search(prose):
         return "none"
@@ -1713,6 +1717,10 @@ def _rich_code_language(message: str, intent: str) -> str:
     for pattern, language in candidates:
         if re.search(pattern, prose, re.I):
             return language
+    if intent in {"code", "debugging"}:
+        for pattern, language in topic_candidates:
+            if re.search(pattern, prose, re.I):
+                return language
     return "text" if intent in {"code", "debugging"} else "none"
 
 
@@ -1731,7 +1739,7 @@ def _rich_artifacts(message: str, intent: str, length: str, visual: str) -> tupl
         hints.append("diagram")
     if re.search(r"\b(?:y|f\(x\))\s*=\s*[^,;\n]*\bx\b|\bgrafik fungsi\b", prose, re.I):
         hints.append("parametric-chart")
-    elif len(re.findall(r"\b\d+(?:[.,]\d+)?\b", prose)) >= 2 and re.search(
+    elif len([n for n in re.findall(r"\b\d+(?:[.,]\d+)?\b", prose) if not re.fullmatch(r"(?:19|20)\d{2}", n)]) >= 2 and re.search(  # tahun bukan titik data (21.7-5b, D3-09)
         r"\b(?:penjualan|tren|proporsi|persentase|data|grafik|chart|pendapatan|populasi)\b", prose, re.I
     ):
         hints.append("chart")
