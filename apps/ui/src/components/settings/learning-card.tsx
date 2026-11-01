@@ -3,9 +3,10 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { GraduationCap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Badge, Card, Checkbox, Field, QueryState, inputClass, useAction } from "@/components/kit";
 import { memoryApi } from "@/lib/knowledge-api";
-import { learningApi, type LearningProposal } from "@/lib/settings-api";
+import { learningApi, type LearningMode, type LearningProposal } from "@/lib/settings-api";
 
 const TRIGGER_LABEL: Record<string, string> = {
   correction: "After a correction",
@@ -95,6 +96,20 @@ export function LearningCard() {
           disabled={busy}
           onChange={async (enabled) => (await run(() => learningApi.save({ enabled }), enabled ? "Background learning on" : "Background learning off")) && (await refresh())}
         />
+        {overview.data?.enabled ?? true ? (
+          <div className="mt-3 space-y-1">
+            <SegmentedControl<Exclude<LearningMode, "off">>
+              label="Learning level"
+              value={overview.data?.mode === "agresif" ? "agresif" : "standar"}
+              options={[
+                { value: "standar", label: "Standard" },
+                { value: "agresif", label: "Thorough" },
+              ]}
+              onChange={async (mode) => (await run(() => learningApi.save({ mode }), mode === "agresif" ? "Learning level: thorough" : "Learning level: standard")) && (await refresh())}
+            />
+            <p className="text-xs text-muted-foreground">Standard saves only what is clearly stable. Thorough learns more often and looks at the last few turns when it recalls a memory.</p>
+          </div>
+        ) : null}
         <p className="mt-1 text-xs text-muted-foreground">
           On by default. {overview.data?.quota.used ?? 0} background {overview.data?.quota.used === 1 ? "call" : "calls"} today{unlimited ? ", no daily limit" : ` of ${overview.data?.quota.limit ?? 0}`} (see Usage).
         </p>

@@ -91,6 +91,7 @@ class Run:
     max_steps: Optional[int] = None
     work_mode: Optional[str] = None
     envelope: object = None
+    task_id: Optional[str] = None  # id tugas untuk penghitung per tugas; resume mewarisi id dari giliran yang dijeda (21.7-7, AB-07-14)
     cancel_event: threading.Event = field(default_factory=threading.Event)
     unflushed: list[tuple[int, str]] = field(default_factory=list)
 
@@ -126,8 +127,9 @@ class RunManager:
         route: Optional[str] = None,
         work_mode: Optional[str] = None,
         envelope: object = None,
+        task_id: Optional[str] = None,
     ) -> Run:
-        run = Run(id=str(uuid.uuid4()), kind=kind, conversation_id=conversation_id, persistent=persistent, channel=channel, route=route, max_steps=max_steps, work_mode=work_mode, envelope=envelope)
+        run = Run(id=str(uuid.uuid4()), kind=kind, conversation_id=conversation_id, persistent=persistent, channel=channel, route=route, max_steps=max_steps, work_mode=work_mode, envelope=envelope, task_id=task_id)
         if persistent:
             await self._run_io(task_store.create, run.id, kind, conversation_id, channel)
         self.runs[run.id] = run
@@ -172,7 +174,7 @@ class RunManager:
         status, error = "completed", None
         saw_error = False
         budget = None
-        run_context.set_current(run_context.RunContext(channel=run.channel, task_id=run.id, conversation_id=run.conversation_id, max_steps=run.max_steps, cancel_event=run.cancel_event, route=run.route, work_mode=run.work_mode, envelope=run.envelope))
+        run_context.set_current(run_context.RunContext(channel=run.channel, task_id=run.task_id or run.id, conversation_id=run.conversation_id, max_steps=run.max_steps, cancel_event=run.cancel_event, route=run.route, work_mode=run.work_mode, envelope=run.envelope))
         try:
             run.started = True
             if run.stop_requested:  # stop datang sebelum tugas sempat berjalan: jangan jalankan generatornya

@@ -62,6 +62,21 @@ describe("Learning suggestions card", () => {
     await waitFor(() => expect(calls.find((call) => call.key === "PUT /api/learning/settings")?.body).toEqual({ enabled: false }));
   });
 
+  it("switches the learning level and hides it when learning is off", async () => {
+    const calls = backend({ ...OVERVIEW, mode: "standar" } as typeof OVERVIEW);
+    renderWithApp(<LearningCard />);
+    const thorough = await screen.findByRole("radio", { name: "Thorough" });
+    expect((screen.getByRole("radio", { name: "Standard" }) as HTMLButtonElement).getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(thorough);
+    await waitFor(() => expect(calls.find((call) => call.key === "PUT /api/learning/settings")?.body).toEqual({ mode: "agresif" }));
+    cleanup();
+    backend({ ...OVERVIEW, enabled: false, mode: "off" } as typeof OVERVIEW);
+    renderWithApp(<LearningCard />);
+    const toggle = (await screen.findByRole("checkbox", { name: "Learn from my work in the background" })) as HTMLInputElement;
+    expect(toggle.checked).toBe(false);
+    expect(screen.queryByRole("radio", { name: "Thorough" })).toBeNull();
+  });
+
   it("sets a daily limit and goes back to no limit", async () => {
     const calls = backend();
     renderWithApp(<LearningCard />);
