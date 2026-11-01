@@ -22,7 +22,8 @@ CAPABILITIES_OVERVIEW = FunctionDeclaration(
     description=(
         "Gambaran kemampuan Works saat ini: tool bawaan (tingkat izin, apakah butuh kartu persetujuan, boleh dipakai subagen), skill, server MCP, plugin yang terpasang, "
         "profil subagen beserta batas jumlah dan tool-nya, dan item katalog yang BELUM terpasang (hanya pemilik yang bisa memasangnya). "
-        "Pakai ini saat pengguna bertanya apa yang bisa kamu kerjakan, subagen seperti apa yang cocok untuk suatu pekerjaan, atau kemampuan apa yang kurang. "
+        "Pakai ini saat pengguna bertanya apa yang bisa kamu kerjakan, subagen seperti apa yang cocok untuk suatu pekerjaan, atau kemampuan apa yang kurang, "
+        "dan juga sendiri ketika kamu buntu atau perlu tahu tool, skill, atau subagen apa yang ada sebelum menyatakan sesuatu tidak bisa dikerjakan. "
         "Hanya untuk melihat; tidak memasang atau mengubah apa pun."
     ),
     parameters={
