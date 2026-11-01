@@ -43,6 +43,7 @@ MAX_ACTIVE = 2
 STEP_SECONDS = 600.0
 STEP_MAX_STEPS = 6
 ID_PATTERN = re.compile(r"^[a-z0-9][a-z0-9_-]{0,31}$")
+RESUME_TEXT = "The owner answered the question or approval card above. Continue the same step from where it stopped; do not repeat actions you already completed."
 REFERENCE = re.compile(r"\{\{\s*(input|steps\.([a-z0-9][a-z0-9_-]{0,31})\.output)\s*\}\}")
 NOTIFY_CHANNELS = ("history", "desktop")
 
@@ -273,9 +274,18 @@ def recover() -> int:
 # --- driver ----------------------------------------------------------------------------------------------------------
 
 
+def _revive(run_id: str, step_runner: Optional[Callable[..., Any]]) -> None:
+    """Driver lama baru selesai sementara run sudah ``running`` lagi: pasang driver baru (21.6-7, D2-32)."""
+    run = get_run(run_id)
+    if run is not None and run["status"] == "running":
+        ensure_driver(run_id, step_runner=step_runner)
+
+
 def ensure_driver(run_id: str, *, step_runner: Optional[Callable[..., Any]] = None) -> None:
     existing = _drivers.get(run_id)
     if existing is not None and not existing.done():
+        # jendela balapan: ``approve``/``resume`` terjadi saat driver lama belum ``done()``; pasang driver baru begitu ia selesai bila run masih berjalan
+        existing.add_done_callback(lambda _finished, key=run_id, runner=step_runner: _revive(key, runner))
         return
     task = asyncio.get_running_loop().create_task(_drive(run_id, step_runner))
     _drivers[run_id] = task
@@ -356,10 +366,11 @@ async def _drive(run_id: str, step_runner: Optional[Callable[..., Any]] = None) 
                 if await asyncio.to_thread(_save, run_id, status="waiting", results=results):
                     await asyncio.to_thread(_notify, run, "needs_approval", results[index]["message"])
                 return
+            resumed = results[index].get("status") == "needs_approval" and bool(run["conversation_id"])  # dibaca SEBELUM hasil langkah ditimpa 'running'
             results[index] = {"id": step["id"], "type": "agent", "status": "running", "started_at": db.now_iso()}
             if not await asyncio.to_thread(_save, run_id, results=results):
                 return
-            text = render(step["instruction"], run)
+            text = RESUME_TEXT if resumed else render(step["instruction"], run)  # dilanjutkan setelah kartu/pertanyaan: jangan kirim ulang instruksi (21.6-7, D2-33)
             status, output, error, conversation_id = await runner(text, run["conversation_id"], run_id, run["name"])
             fresh = await asyncio.to_thread(get_run, run_id)
             if fresh is None or fresh["status"] != "running":

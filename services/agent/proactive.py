@@ -141,11 +141,29 @@ def _clip(text: Any) -> str:
     return value[:CLIP] + ("…" if len(value) > CLIP else "")
 
 
+def _due_instant(text: Any) -> Optional[datetime]:
+    """Waktu pengingat sebagai instan. ``Z``, offset, dan waktu tanpa zona (dibaca sebagai waktu lokal) semuanya didukung; teks rusak -> None."""
+    try:
+        parsed = datetime.fromisoformat(str(text).strip().replace("Z", "+00:00").replace("z", "+00:00"))
+    except ValueError:
+        return None
+    return parsed if parsed.tzinfo else parsed.astimezone()
+
+
+def _reminder_windows(now: datetime, soon: datetime) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Pengingat belum selesai yang lewat dan yang segera tiba, dibandingkan sebagai instan (bukan teks; 21.6-7, C-F19)."""
+    rows = db.rows("SELECT title, due_at FROM personal_reminders WHERE is_completed = 0 AND due_at IS NOT NULL ORDER BY created_at DESC LIMIT 500")
+    dated = [(due, row) for row in rows if (due := _due_instant(row["due_at"])) is not None]
+    dated.sort(key=lambda pair: pair[0])
+    overdue = [row for due, row in dated if due <= now][:MAX_ITEMS]
+    upcoming = [row for due, row in dated if now < due <= soon][:MAX_ITEMS]
+    return overdue, upcoming
+
+
 def snapshot(now: datetime) -> dict[str, Any]:
     stamp = schedule.iso(now)
     soon = schedule.iso(now + timedelta(hours=SOON_HOURS))
-    overdue = db.rows("SELECT title, due_at FROM personal_reminders WHERE is_completed = 0 AND due_at IS NOT NULL AND due_at <= ? ORDER BY due_at LIMIT ?", (stamp, MAX_ITEMS))
-    upcoming = db.rows("SELECT title, due_at FROM personal_reminders WHERE is_completed = 0 AND due_at > ? AND due_at <= ? ORDER BY due_at LIMIT ?", (stamp, soon, MAX_ITEMS))
+    overdue, upcoming = _reminder_windows(now, now + timedelta(hours=SOON_HOURS))
     since = schedule.iso(now - timedelta(hours=RUN_WINDOW_HOURS))
     runs = db.rows(
         "SELECT j.name AS name, r.status AS status FROM job_runs r JOIN scheduled_jobs j ON j.id = r.job_id "
