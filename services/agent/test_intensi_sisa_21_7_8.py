@@ -16,9 +16,10 @@ class VisualTopicTests(unittest.TestCase):
     def visual(self, message):
         return rp._rich_visual(message, rp._rich_intent(message, "explanation"), "normal")
 
-    def test_topic_words_alone_do_not_force_a_visual(self):  # AB-03-05
+    def test_a_why_is_it_important_question_does_not_force_a_visual(self):  # AB-03-05
         self.assertEqual(self.visual("Kenapa vaksin penting?"), "none")
-        self.assertEqual(self.visual("Apa itu inflasi?"), "none")
+        self.assertEqual(self.visual("Mengapa inflasi perlu dikendalikan? Kenapa itu penting?"), "none")
+        self.assertEqual(self.visual("Why is the API cache important?"), "none")
 
     def test_asking_how_it_works_still_asks_for_one(self):
         self.assertEqual(self.visual("Bagaimana proses fotosintesis?"), "required")
