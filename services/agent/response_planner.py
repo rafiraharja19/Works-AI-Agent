@@ -1822,11 +1822,21 @@ def _rich_clarify_policy(message: str, intent: str, length: str, ask_round: int,
     return "answer_then_offer"
 
 
+_EXPERT_WORD_RE = re.compile(r"\b(?:senior|engineer|ahli)\b", re.I)
+_EXPERT_NEGATION_RE = re.compile(r"\b(?:bukan|non|tidak|not|no|never)\s+(?:seorang\s+|an?\s+)?(?:senior|engineer|ahli)\b", re.I)
+
+
+def _claims_expertise(message: str) -> bool:
+    """Pengguna menyebut dirinya senior/engineer/ahli. "Saya bukan ahli" / "I am not an expert" bukan klaim keahlian (21.7-5, D3-10)."""
+    stripped = _EXPERT_NEGATION_RE.sub(" ", message or "")
+    return bool(_EXPERT_WORD_RE.search(stripped))
+
+
 def _apply_rich_contract(plan: ResponsePlan, message: str, length: str, *, ask_round: int,
                          ask_user_available: bool, clarification_answered: bool) -> ResponsePlan:
     intent = plan.response_intent
     reading = "simple" if _RICH_SIMPLE_RE.search(message) else (
-        "expert" if _audience_level(message) == "expert" or re.search(r"\b(?:senior|engineer|ahli)\b", message, re.I) else "normal"
+        "expert" if _audience_level(message) == "expert" or _claims_expertise(message) else "normal"
     )
     hints = _rich_artifacts(message, intent, length, plan.visual_aid)
     code = _rich_code_language(message, intent)
