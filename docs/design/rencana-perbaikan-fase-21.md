@@ -187,15 +187,10 @@ Tes: tes berkelompok per modul. Risiko: rendah.
 | 21.7-5 `bahasa-sisa` | D3-10, D3-27, D3-32 (D3-20 sudah tertangani) | SELESAI (lihat di bawah) |
 | 21.7-5b `bahasa-sisa-2` | D3-06, D3-08, D3-09 | SELESAI (lihat di bawah). D3-18/D3-19 dipindah ke 21.7-7 (bingkai data digest berkas, bersama AB-07-10); D3-25 ke 21.7-8 (gerbang klaim-selesai-tanpa-tool); D3-28/29/30/31 kosmetik, lihat catatan |
 | 21.7-6 `drift-dokumen` | komentar usang, `upload_limits.py:30`, `uvicorn.run(app)`, `__all__`, H-35, H-36 sisa | SELESAI (lihat di bawah) |
-| 21.7-7 `pindahan-belajar` | UI tab "Belajar", embedding lintas bahasa recall, AB-07-10, AB-07-14 | menunggu |
-
-| 21.7-6 `drift-dokumen` | komentar usang, `upload_limits.py:30`, `__all__`, H-35, H-36 sisa | menunggu |
 | 21.7-7 `pindahan-belajar` | UI tab "Belajar", embedding lintas bahasa recall, AB-07-10, AB-07-14, D3-17, D3-18, D3-19 | SELESAI (lihat di bawah); tab "Belajar" utuh tetap bagian 14b |
-| 21.7-8 `pindahan-intensi` | AB-03-05, AB-03-15 (+ `edit_image`), override `/model` TTS, blok 33, `tools_capabilities.py:22-26`, gerbang klaim-selesai-tanpa-tool, evaluasi kualitas respons | menunggu |
+| 21.7-8 `pindahan-intensi` | AB-03-05, AB-03-17 (override `/model` TTS), `tools_capabilities.py:22-26`, D3-25; blok 33, `edit_image` sebagai tool (AB-03-15), evaluasi kualitas respons: keputusan tertulis | SELESAI (lihat di bawah) |
 | 21.7-9 `data-sisa` | pindahan 21.2: G-02 (heartbeat lease), G-05/AB-11-05 (pulihkan ZIP lewat folder sementara + batas), G-08, G-09, G-12, E-13 | SELESAI (lihat di bawah) |
 | 21.7-10 `giliran-sisa` | pindahan 21.2: AB-02-02, AB-02-04, AB-02-05, AB-04-01, AB-12-03 sisanya (keputusan tertulis) | SELESAI (lihat di bawah) |
-
-| 21.7-8 `pindahan-intensi` | AB-03-05, AB-03-17 (override `/model` TTS), `tools_capabilities.py:22-26`, D3-25; blok 33, `edit_image` sebagai tool (AB-03-15), evaluasi kualitas respons: keputusan tertulis | SELESAI (lihat di bawah) |
 
 Sebelum tiap sub-fase, cocokkan ID-nya dengan tabel verifikasi: ID yang ternyata sudah dikerjakan 21.1-21.6 dicatat, bukan dikerjakan ulang.
 
