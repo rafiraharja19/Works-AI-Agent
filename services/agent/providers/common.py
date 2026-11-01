@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import threading
 from types import SimpleNamespace
 from typing import Any, Iterator, Optional
 
@@ -125,8 +126,19 @@ def parse_structured(schema: Any, text: str) -> Any:
     return data
 
 
+_shared_clients: dict[float, httpx.Client] = {}
+_shared_lock = threading.Lock()
+
+
 def build_client(client: Optional[httpx.Client], timeout: float) -> httpx.Client:
-    return client or httpx.Client(timeout=timeout)
+    """Klien yang disuntikkan, atau SATU klien bersama per nilai timeout (koneksi dipakai ulang, tidak bocor satu per panggilan; 21.7-3b, AB-04-05)."""
+    if client is not None:
+        return client
+    with _shared_lock:
+        shared = _shared_clients.get(timeout)
+        if shared is None or shared.is_closed:
+            shared = _shared_clients[timeout] = httpx.Client(timeout=timeout)
+        return shared
 
 
 def call_id_for(counter: list[int]) -> str:

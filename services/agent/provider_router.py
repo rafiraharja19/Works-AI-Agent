@@ -276,6 +276,12 @@ def _reserve_request(provider_id: str, limit: Optional[int]) -> None:
         )
 
 
+def _check_quota(provider_id: str, limit: Optional[int]) -> None:
+    """Tolak bila batas harian sudah tercapai, tanpa mencatat apa pun. Giliran paralel yang sedang berjalan boleh melewati batas paling banyak sejumlah giliran itu."""
+    if limit is not None and usage_today(provider_id)["requests"] >= limit:
+        raise ProviderError(f"the daily quota of provider {provider_id} is used up ({limit} requests)", status=429, kind="quota")
+
+
 def _count_model_request(provider_id: str, model_id: str) -> None:
     db.execute(
         "INSERT INTO model_usage (day, provider_id, model_id, requests) VALUES (?, ?, ?, 1) "
@@ -342,8 +348,7 @@ class QuotaGuardedAdapter(ProviderAdapter):
         self._limit = daily_request_limit
 
     def _prepare(self, request: TurnRequest) -> TurnRequest:
-        _reserve_request(self.provider_id, self._limit)
-        _count_model_request(self.provider_id, request.model)
+        _check_quota(self.provider_id, self._limit)  # hanya memeriksa; permintaan dihitung SESUDAH panggilan berhasil (21.7-3b, AB-04-05)
         row = db.row("SELECT remote_name FROM provider_models WHERE model_id = ?", (request.model,))
         if row is None or row["remote_name"] == request.model:
             return request
@@ -351,8 +356,12 @@ class QuotaGuardedAdapter(ProviderAdapter):
 
     def stream(self, request: TurnRequest) -> Iterator[Delta]:
         last_usage = None  # usage tiap potongan bersifat kumulatif (Gemini) atau tunggal di akhir: catat nilai terakhir SEKALI per giliran (21.7-1, A-L3-04)
+        counted = False
         try:
             for delta in self.inner.stream(self._prepare(request)):
+                if not counted:  # potongan pertama = penyedia menjawab; percobaan ulang yang gagal tidak menghabiskan kuota harian
+                    counted = True
+                    self._count(request.model)
                 if getattr(delta.raw, "usage_metadata", None) is not None:
                     last_usage = delta.raw
                 yield delta
@@ -362,12 +371,19 @@ class QuotaGuardedAdapter(ProviderAdapter):
 
     def embed(self, model: str, texts: list[str], dimensions: int) -> list[list[float]]:
         prepared = self._prepare(TurnRequest(model=model, messages=[]))
-        return self.inner.embed(prepared.model, texts, dimensions)
+        vectors = self.inner.embed(prepared.model, texts, dimensions)
+        self._count(model)
+        return vectors
 
     def generate(self, request: TurnRequest) -> GenerateResult:
         result = self.inner.generate(self._prepare(request))
+        self._count(request.model)
         _record_tokens(self.provider_id, result.raw, request.model)
         return result
+
+    def _count(self, model: str) -> None:
+        _reserve_request(self.provider_id, None)  # batas sudah diperiksa di _prepare; di sini hanya mencatat
+        _count_model_request(self.provider_id, model)
 
 
 # --- adapter -------------------------------------------------------------------------------------------------------

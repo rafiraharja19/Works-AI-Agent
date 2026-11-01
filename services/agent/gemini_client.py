@@ -142,11 +142,9 @@ _register_secret_listener()
 # FALLBACK MODELS
 # ============================================================
 
-FALLBACK_MODELS = [
-    "gemini-3.5-flash",
-    "gemini-3.6-flash",
-    "gemini-3.5-flash-lite",
-]
+from model_registry import FALLBACK_CHAIN as _FALLBACK_CHAIN
+
+FALLBACK_MODELS = list(_FALLBACK_CHAIN)  # sumber: model_registry (21.7-3b, AB-04-05)
 
 MAX_TOOL_ITERATIONS = 8  # default anggaran langkah; ditimpa env AGENT_MAX_TOOL_STEPS lewat max_tool_iterations()
 # Phase 287: giliran yang hanya memanggil tool render valid setelah menulis sebanyak ini dianggap selesai (tanpa lanjutan).
