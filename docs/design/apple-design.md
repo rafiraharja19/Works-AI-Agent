@@ -2,6 +2,8 @@
 
 Satu-satunya tempat aturan desain UI ditulis. Berlaku untuk `apps/ui` dan UI `apps/desktop` (menu, jendela, tray). Audit asal aturan ini: [audit-ui-ux-apple.md](audit-ui-ux-apple.md). Pelaksanaan: Fase 14 di [../PLAN.md](../PLAN.md).
 
+> **Status 14b.** Bagian bertanda **[14b.N]** adalah aturan rombakan 14b ([rencana-14b.md](rencana-14b.md)). Aturan itu berlaku untuk kode begitu sub-fase N di-merge; sampai saat itu kode mengikuti aturan lama pada baris yang sama, dan lint atau tes yang mengunci aturan baru dinyalakan oleh sub-fase yang sama. Kontrak komponen K1–K12 ada di §4.1.
+
 ## Sumber kebenaran
 Sumber kebenaran adalah **Apple Human Interface Guidelines untuk desktop (macOS)**, diterjemahkan menjadi aturan konkret di dokumen ini. Bila muncul kebutuhan yang tidak ada di sini (komponen baru, layar baru, kasus tepi), **tidak perlu rencana baru**: ikuti alur ini.
 1. Cari aturannya di dokumen ini.
@@ -95,10 +97,20 @@ Teks percakapan tetap memakai `--chat-*` (16px). WAJIB: hanya token di atas. JAN
 
 ### 2.4 Spasi, radius, shadow, motion, z-index
 - **Spasi:** kelipatan 4 (4/8/12/16/24/32). Penjajaran ikon dan teks secara optik.
-- **Radius:** kontrol 6px, kartu 10px, popover/dialog 12px, pill 999px. JANGAN `rounded-[…]`.
+- **Radius:** kontrol 6px, kartu 10px, popover/dialog 12px, pill 999px (berlaku sampai 14b.6). **[14b.6]** Tiga radius: **kontrol 8px**, **kartu dan popover/dialog 12px**, **composer dan bubble pengguna 16px**; pill 999px. Token `xs/sm/md/lg/xl/2xl` lama diganti `control/card/composer`, dan sisa `border-radius` px mentah di CSS dihapus. JANGAN `rounded-[…]`.
 - **Shadow:** dua token, `--shadow-popover` dan `--shadow-window`. Kartu biasa tanpa shadow (garis `border`).
 - **Motion:** dua token, `--ease-standard` dengan durasi 150 ms (state kontrol) dan 250 ms (panel, sheet). Tanpa overshoot. JANGAN `transition-all` atau efek kartu/tombol terangkat.
-- **z-index:** token berurutan: `content` < `sticky` < `sidebar-overlay` < `popover` < `dialog` < `toast`.
+- **z-index:** token berurutan: `content` < `sticky` < `sidebar-overlay` < `popover` < `dialog` < `toast`. **[14b.6]** JANGAN `z-[…]`; panel layar penuh pun memakai token.
+
+### 2.5 Token tambahan 14b **[14b.6]**
+- **Serif jawaban:** Source Serif 4 (aset lokal, lisensi OFL) hanya untuk teks jawaban asisten (`--font-answer`, leading 1,65). Chrome, label, dan bubble pengguna tetap Inter. Teks percakapan lain tetap `--chat-*`.
+- **Berat huruf:** hanya 400 dan 600. JANGAN 500 atau 700 (`font-bold` menjadi 600).
+- **Monospace:** hanya untuk kode, jalur, perintah, dan output tool. Bukan untuk label, lencana, atau judul.
+- **Ukuran kontrol:** ikon kontrol 32 px (`rounded` token kontrol); target klik minimum 24 px; tombol kirim/stop composer 32 px.
+- **Scrollbar global:** tipis (lebar 8 px, thumb 4 px, tanpa panah), selalu di tepi paling kanan viewport dan tidak disembunyikan. Area gulir yang tertutup panel melayang memakai `padding-right` selebar panel, bukan menggeser kolom.
+- **Baris aktivitas (K12):** header grup `callout` (13 px) dengan warna `muted-foreground`; output tool mono `footnote` (12 px); ikon garis 14 px.
+- **Motion:** konstanta di `lib/motion.ts` (150 ms state kontrol, 250 ms panel/sheet, `--ease-standard`, spring tanpa overshoot). Semua animasi framer-motion memakainya dan menghormati `prefers-reduced-motion`; animasi putar/denyut memakai `motion-safe`.
+- **Token tak terdefinisi dilarang:** setiap `var(--x)` yang dipakai harus terdefinisi (`--fg-dim` dan `--glow` dihapus atau didefinisikan). Dijaga `design-tokens.test.ts`.
 
 ## 3. Tata letak jendela
 - Struktur: **sidebar source list** (kiri) → **kolom konten** → inspector kanan opsional; **toolbar terpadu** per halaman (toggle sidebar, judul, aksi utama di kanan).
@@ -134,6 +146,16 @@ Pane yang belum punya isi **tidak dibuat** sebelum sub-fasenya; peta ini hanya m
 
 Implementasi per 14.3-g (`apps/ui/src/routes/settings.tsx`): daftar pane di kolom kiri (menjadi baris yang bisa digulir mendatar di layar sempit). Yang ada saat ini (urutan: Appearance, Models & keys, Usage, Personal, Approvals & safety, Access, Subagents, **Browser & vault** (15.7, posisi #9 di peta), Plugins & skills, **External agents** (15.12-f, di posisi Developer), Remote, **Developer** (15.8, posisi #12 di peta), Desktop, Data, Diagnostics): Appearance, **Models & keys** (provider dan kunci API dalam satu pane; `?section=keys` lama diarahkan ke sini), **Usage** (15.3-f), **Personal** (15.4-e: About me dan Persona), **Approvals & safety** (15.1-f), Access, **Subagents** (belum ada di peta; ditaruh di posisi Automation sampai 15.5), Plugins & skills, Remote dan Desktop (hanya di aplikasi desktop), Data, Diagnostics. General dan Automation belum dibuat karena belum punya isi. `settings-panes.test.tsx` menjaga urutannya terhadap tabel ini.
 
+**[14b.4]** Urutan dan pengelompokan pane diperbarui: pane baru **Automations** (Webhooks, Proactive checks, Tool hooks), Learning dan Memory curator pindah ke Personal, Token budget ke Usage, aturan lebar-baca per pane di §3.2. Tes urutan ikut diperbarui di sub-fase itu.
+
+### 3.2 Struktur 14b **[14b.2 – 14b.11]**
+- **Sidebar gabungan [14b.2]:** tiga keadaan `expanded | rail | hidden` (`Ctrl+\` bersiklus). Urutan: logo W, New chat (berlabel), Search, Inbox (badge), Knowledge, Tasks, Recents (bagian Starred di atas; grup per kanal Desktop, WhatsApp, Telegram, Email dan Scheduler/Webhook bila ada), lalu Settings di bawah. Kolom riwayat terpisah dihapus. Di bawah ±900 px sidebar menjadi overlay. Menu ⋯ baris: Star, Rename, Archive, Delete.
+- **Peta halaman [14b.11]:** **Inbox** adalah satu-satunya tempat keputusan (Approve / Deny / Answer). **Knowledge** = Memory + Skills & tools (Installed / Catalog / Waiting / Sources). **Tasks** = Scheduled, Reminders, Workflows, Activity (Audit log hanya di Developer mode). Tab Search di Knowledge dihapus; pencarian ada di modal Search sidebar.
+- **Settings [14b.4]:** modal besar di atas chat (daftar pane kiri; di bawah 900 px daftar lalu detail), `/settings?section=` tetap sebagai deep link, tutup kembali ke halaman asal. Toggle **Developer mode** menyembunyikan pane Developer, kartu kompresi, token/commit di Diagnostics, dan Tasks › Audit log.
+- **Session rail [14b.5]** (dulu "inspector"): panel kartu **melayang** di kanan atas. Ia tidak memindahkan atau mempersempit kolom chat; area gulir diberi `padding-right` selebar rail (K3). Toggle **Hide/Show session rail** adalah ikon pertama bilah ikon kanan atas (`aria-pressed`), urutan ikon: toggle, Globe, Folder, Export, ⋯. Tertutup bawaan, pilihan diingat. Kartu: Environment, Context, Connectors, Changes, Background tasks, Files, Sources (paling bawah), Subagents; header kartu = label + chevron + ringkasan abu di kanan; kartu kosong disembunyikan.
+- **Side chat [14b.10c]:** panel bertab dari kanan (380 px, bisa diperbesar ke 640); tab disimpan per percakapan; `Ctrl+;` membuka, `Ctrl+W` menutup tab, `Esc` kembali ke composer. **Chapters:** aksi Pin as chapter di jawaban, pembatas chapter, daftar Chapters melayang (menciut jadi tombol bila kolom < 860 px).
+- **Dock bawah chat [14b.16]:** footer sticky di area gulir (K1); kartu pertanyaan dan izin tampil **inline di kolom chat** (K2), bukan di dock.
+
 ## 4. Komponen
 - **Tombol:** `primary` (isi `primary`, putih), `secondary`, `plain`, `destructive`. WAJIB: paling banyak **satu** primary per tampilan. Bawaan `type="button"`; disabled = opasitas 40%; ada state `active:`.
 - **Pilihan:** segmented control untuk 2–5 pilihan setara pada satu tampilan; tab hanya bila isi tiap tab berbeda jenis dan banyak. Toggle untuk pengaturan yang langsung berlaku; checkbox untuk pilihan yang dikirim bersama form.
@@ -145,8 +167,26 @@ Implementasi per 14.3-g (`apps/ui/src/routes/settings.tsx`): daftar pane di kolo
 - Tombol berikon wajib `aria-label`; kontrol toolbar memakai `ToolbarButton`/`IconButton`, bukan `<button>` mentah di luar `components/ui`.
 - HIG: [Buttons](https://developer.apple.com/design/human-interface-guidelines/buttons), [Segmented controls](https://developer.apple.com/design/human-interface-guidelines/segmented-controls), [Popovers](https://developer.apple.com/design/human-interface-guidelines/popovers), [Sheets](https://developer.apple.com/design/human-interface-guidelines/sheets), [Alerts](https://developer.apple.com/design/human-interface-guidelines/alerts), [Context menus](https://developer.apple.com/design/human-interface-guidelines/context-menus), [Components](https://developer.apple.com/design/human-interface-guidelines/components).
 
+### 4.1 Kontrak komponen 14b (K1–K12) **[14b.6 – 14b.16]**
+Sub-fase yang membangun komponen menulis tesnya; sub-fase sesudahnya wajib memakai komponen itu, bukan varian sendiri. Bukti layout/ukuran/posisi/uji-hit hanya dari `test:ui-sweep` (Chromium nyata); vitest memeriksa struktur dan semantik. Rincian dan irisan penutup: [rencana-14b.md §6](rencana-14b.md).
+
+| K | Nama | Aturan (dapat diperiksa) | Komponen |
+|---|---|---|---|
+| K1 | Dock bawah chat | Footer **sticky** di dalam area gulir, selebar kolom pesan, dengan gradasi pudar. Isi dari atas: tombol bulat panah-bawah "jump to latest" di tengah tepi atas; maksimal satu strip pemberitahuan (termasuk "Reconnecting…"); chip "Works is waiting for your answer ↑" bila kartu aktif di luar layar; baris goal/todo ringkas; composer. **Tanpa slot kartu** dan **tanpa `position:absolute`** yang menimpa elemen alur. Padding gulir dari tinggi dock terukur | `ChatDock` |
+| K2 | `QuestionCard` | Inline di segmen pesan asisten (`botMessageId`; setelah muat ulang di bubble sementara `awaiting_input`). Jenis dari `kind` (`question`/`approval`/`plan`), bukan teks header. Tanpa batas tinggi kartu dan tanpa gulir bersarang; hanya blok detail (`code`/`diff`/`command`/`path`) ≤ 320 px; footer keputusan di bawah detail. Opsi = baris bernomor (angka 1–N memilih); `Ctrl+Enter` = opsi utama. Pertanyaan biasa dengan 2 opsi = dua tombol mendatar; **kartu izin selalu baris bernomor**. Izin hanya **Allow once / Allow for this chat / Deny** (tanpa Skip, tanpa "Always"); pertanyaan biasa boleh Skip. Mengetik di composer saat kartu terbuka: pertanyaan = jawaban bebas, izin = Deny + arahan. Keadaan Sending, "Couldn't send · Retry", Expired, Cancelled. Setelah dijawab ciut di tempat ("Answered · … · Show"). Tanpa Pin. `role="group"` + `aria-labelledby`; fokus ke opsi pertama kecuali composer sedang diketik | `QuestionCard`, `PlanCard` |
+| K3 | Panel melayang | Session rail, side chat, dan panel berkas tidak memindahkan/mempersempit kolom chat lewat `transform`; area gulir diberi `padding-right`. Kolom chat tidak pernah `left < 0` atau `right > viewport`. Gutter Explain dihapus, diganti popover pada teks terpilih | `SessionRail`, `SessionRailCard` |
+| K4 | Ketahanan render | Fitur sekunder dibungkus `FeatureBoundary` ("This part could not be shown"). Root route punya `errorComponent` dan `notFoundComponent`. Dilarang efek tanpa dependensi yang memanggil `setState` dengan nilai turunan layout; ukuran dibaca dari `offsetLeft/offsetWidth`, bukan rect bertransform; pengukuran ulang maksimal sekali per `requestAnimationFrame`. Lint `react-hooks/exhaustive-deps` = error | `FeatureBoundary`, `NotFoundPage` |
+| K5 | `ChatBlock` | Satu bingkai: ikon jenis + judul, jenis sebagai teks sekunder sentence case sekali, aksi di kanan saat hover. Blok besar/interaktif tampil sebagai pratinjau + "Open" ke panel artifact; tabel > 12 baris dilipat "Show more" (tanpa gulir bersarang). Berat huruf 400/600; gambar menjaga rasio (maks 320 px tinggi); web-app: "From <source>", batas waktu muat, baris izin; tema Mermaid hanya token terdefinisi | `ChatBlock`, `WebAppFrame` |
+| K6 | Teks tampil dibuat klien | Backend mengirim `kind`/`code`/`id` + data; teks tampil Inggris dibuat klien dari satu peta (`lib/tool-descriptions.ts`). Item aktivitas dibangun dari `kind` + `summary`. Teks tampil tidak boleh menjadi kunci logika | peta `lib/tool-descriptions.ts` |
+| K7 | Daftar panjang | Daftar > 10 item memakai `ListToolbar` ("Search …" selebar daftar, menu filter/urut di kanan, hitungan abu "12 of 143"). Daftar tool = `ToolList`: grup terlipat per sumber, subgrup "Read-only tools" / "Write tools", kontrol per grup dan per tool, nama tanpa awalan server, tanpa deretan lencana, tinggi ≤ 60% viewport | `ListToolbar`, `ToolList` |
+| K8 | Kontrol formulir | `Checkbox` rata `items-start`; `Select`/`Combobox` bertoken (pengganti `<select>`); `Switch`; `VariableRow`; `PathPicker` (IPC terbatas, cadangan input teks di web); `PromptDialog` (pengganti `window.prompt`); satu pola reorder (drag + keyboard); `errorFrom` mengurai 422 per kolom. Input satu baris sejajar (selisih ≤ 1 px) | `components/ui/*` |
+| K9 | Status dan galat | `describeError` memetakan `code` ke "apa yang terjadi + apa yang bisa dilakukan". Galat aksi = toast dengan aksi; galat muat = inline; galat chat = kotak kecil di bawah jawaban (teks ≤ 3 baris) + Retry; galat kolom = teks kecil di bawah input. `Toaster` mengikuti tema | `describeError`, `Toaster` |
+| K10 | Token dan lint | Lint **error** untuk hex/rgb di komponen (pengecualian terdaftar), `text-[…]`, `rounded-[…]`, `z-[…]`, `<button>` mentah di luar `components/ui`, `window.prompt/alert/confirm`, `<select>` mentah. Tiga radius (8/12/16). Skala z bertoken | `eslint.config.js`, `styles.css` |
+| K11 | Gerbang uji 14b | Sapuan lebar (K3), uji hit dock (K1) dan kartu (K2), sapuan konsol, pemeriksa a11y bawaan, uji manual Electron. **Kait uji wajib:** `data-chat-column`, `data-question-card`, `data-options`, `data-dock`, `data-hit` (setiap kontrol dock, pemilih mode, Attach, aksi pesan, tombol keputusan kartu), `data-page-scroll`; komponen pengganti membawa kait yang sama. Sapuan **gagal** bila selektor yang diwajibkan skenario cocok 0 elemen | alat 14b.T |
+| K12 | Agentic activity stream | Narasi asisten selalu terbuka dan memutus grup. Tool call berurutan tanpa teks = satu grup dengan label kalimat kerja (progresif saat berjalan "Searching the web…", lampau saat selesai "Ran 3 commands"). Izin dan pertanyaan tidak pernah masuk grup. Status grup diturunkan dari anggota (ada yang berjalan → berjalan; ada error → "· N failed"). Item berjalan terbuka, selesai OK tertutup ±600 ms kemudian, error tetap terbuka. Durasi hanya bila ≥ 1 s. Satu kartu per `kind` (Shell, Read, Edit, Search, MCP, generik, error); baris identik berurutan digabung "(×N)". Ikon garis, tanpa emoji/kaomoji. `aria-expanded` di header; hanya perubahan status yang diumumkan. Layar lain (Activity di Tasks, kartu subagen) memakai kartu yang sama | `ActivityGroup`, `components/activity/*` |
+
 ## 5. Menu dan keyboard
-- **Struktur menu baku** (`apps/desktop/src/app-menu.mjs` *(baru)*, berbasis `role`): File (New Chat `Ctrl+N`, Settings `Ctrl+,`, Close Window), Edit (role baku), View (Toggle Sidebar `Ctrl+\`, zoom, Full Screen; DevTools hanya bila `!app.isPackaged`), Window, Help (About Works, Check for Updates).
+- **Struktur menu baku** (`apps/desktop/src/app-menu.mjs`, berbasis `role`; **[14b.2]** dialog bantuan dan menu membaca satu registri shortcut): File (New Chat `Ctrl+N`, Settings `Ctrl+,`, Close Window), Edit (role baku), View (Toggle Sidebar `Ctrl+\`, zoom, Full Screen; DevTools hanya bila `!app.isPackaged`), Window, Help (About Works, Check for Updates).
 - WAJIB: setiap perintah menu punya padanan di UI, dan sebaliknya.
 - Shortcut baru: ikuti konvensi (`Ctrl` untuk perintah, `Ctrl+Shift` untuk varian, tidak menimpa shortcut sistem/teks), daftarkan di registry (14.4-d), tulis di tabel di bawah. Tampilan lewat `formatShortcut()` tunggal ("Ctrl+Shift+N"); JANGAN "Mod+".
 
@@ -162,6 +202,9 @@ Implementasi per 14.3-g (`apps/ui/src/routes/settings.tsx`): daftar pane di kolo
 | `/` | Fokus ke composer (sudah ada) | Chat |
 | `Ctrl+/` | Bantuan shortcut (sudah ada; dialog pindah ke `__root.tsx` di 14.4-d) | global |
 | `Esc` | Hentikan respons / tutup popover dan dialog | lapisan teratas |
+| `Ctrl+;` | **[14b.10c]** Buka side chat | Chat |
+| `Ctrl+W` | **[14b.10c]** Tutup tab side chat yang aktif | side chat |
+| `1` … `N`, `Ctrl+Enter` | **[14b.16]** Pilih opsi ke-N pada kartu pertanyaan; `Ctrl+Enter` menjalankan opsi utama (atau Next/Submit) | kartu terfokus |
 
 Baris bertanda "sudah ada" diambil dari `useShortcut(...)` di `apps/ui/src` per 2026-10-23. 14.4-d menyatukannya di satu registry dan memperbaiki tabel ini bila kode berbeda (catat di §11).
 - HIG: [Menus](https://developer.apple.com/design/human-interface-guidelines/menus), [Keyboards](https://developer.apple.com/design/human-interface-guidelines/keyboards).
@@ -172,11 +215,32 @@ Baris bertanda "sudah ada" diambil dari `useShortcut(...)` di `apps/ui/src` per 
 - **Empty state:** `EmptyState` = ikon + satu kalimat + satu aksi. JANGAN teks putus-putus.
 - **Error:** pesan menjelaskan apa yang terjadi dan apa yang bisa dilakukan; bukan kode mentah.
 - **Konfirmasi destruktif:** judul berupa pertanyaan spesifik ("Remove API key?"), tombol berupa kata kerja spesifik ("Remove"), default fokus ke Cancel. Utamakan **undo** dibanding konfirmasi bila operasinya bisa dibatalkan.
+- **[14b.12] Render dan galat (K4, K9):** fitur sekunder dibungkus `FeatureBoundary`; galat memakai `describeError(code)` yang menjelaskan apa yang terjadi dan apa yang bisa dilakukan. Galat **aksi** = toast dengan aksi (Undo/Retry); galat **muat** = inline di tempatnya; galat **chat** = kotak kecil (≤ 3 baris) di bawah jawaban dengan Retry; galat **kolom formulir** = teks kecil di bawah input (422 per kolom). Status giliran yang berhenti, gagal, terputus, atau melewati batas waktu ("Took longer than 15 min") tampil sebagai kotak galat kecil + Retry.
+- **[14b.9] Keadaan tidak menyesatkan:** Stop menandai kartu yang berjalan `cancelled` dengan teks "Stopped — a running command may still finish" sampai pembatalan proses nyata dibuat. Kartu izin yang melewati batas waktu menjadi "Expired — the command was not run". Sambung ulang stream tampil sebagai strip "Reconnecting…" di dock.
 - HIG: [Alerts](https://developer.apple.com/design/human-interface-guidelines/alerts), [Feedback](https://developer.apple.com/design/human-interface-guidelines/feedback).
 
 ## 7. Ikon dan gambar
 - Lucide menggantikan SF Symbols. Ukuran mengikuti teks: **16** (toolbar/tombol), **14** (teks kecil), **20** (judul). `svg.lucide { stroke-width: 1.75 }`.
 - Ikon dekoratif `aria-hidden`; ikon yang berfungsi sebagai tombol punya label.
+- **[14b.6f] Tabel ikon aktivitas dan navigasi** (Lucide; satu ikon per makna di seluruh aplikasi; tanpa emoji atau kaomoji; `size-3` dihapus, ukuran hanya 14/16/20):
+
+| Makna | Ikon Lucide |
+|---|---|
+| Shell / perintah | `Terminal` |
+| Baca berkas | `FileText` |
+| Edit / tulis berkas | `Pencil` / `FilePlus` |
+| Pencarian web / berkas | `Search` |
+| Ambil URL / browser | `Globe` |
+| Tool MCP | `Plug` |
+| Memori | `Brain` |
+| Preferensi tersimpan | `SlidersHorizontal` |
+| Subagen | `Bot` |
+| Tugas latar | `Layers` |
+| Berpikir (reasoning) | `Sparkles` |
+| Berhasil / gagal | `Check` / `X` (ikon + teks, bukan warna saja) |
+| Sedang menunggu / kedaluwarsa | `Clock` / `ClockAlert` |
+| Buka / lipat grup | `ChevronRight` (lipat) / `ChevronDown` (terbuka) |
+| Session rail | `PanelRight` |
 - Ikon aplikasi: master SVG 1024, turunan `.ico` 16–256 dan PNG tray 16/32 khusus; pilihan ikon adalah keputusan pemilik (D7).
 - HIG: [App icons](https://developer.apple.com/design/human-interface-guidelines/app-icons), [SF Symbols](https://developer.apple.com/design/human-interface-guidelines/sf-symbols).
 
@@ -193,6 +257,8 @@ Baris bertanda "sudah ada" diambil dari `useShortcut(...)` di `apps/ui/src` per 
 - Elipsis "…" pada perintah yang membuka input lanjutan ("Rename…").
 - Kata kerja spesifik pada tombol ("Remove", "Save", bukan "OK"/"Yes").
 - JANGAN string Indonesia yang tampil ke pengguna; test pemindai (14.5-d) menjaganya.
+- **[14b.B2 / 14b.6f] Teks tampil dibuat klien (K6):** backend mengirim `kind`/`code`/`id` + data, bukan kalimat. Teks tampil Inggris dibuat klien dari satu peta; pemindai string Indonesia mencakup jalur tampil (`src` penuh, hasil API yang ditampilkan), dan lapisan `i18n` diratakan menjadi string Inggris. Pesan galat tool untuk model boleh Inggris; UI menampilkan dari `code`.
+- **Tulisan di UI aktivitas:** label grup berupa kalimat kerja ("Searching the web…" lalu "Searched the web"); durasi hanya bila ≥ 1 s; placeholder berupa contoh nyata tanpa "e.g.".
 
 ## 10. Checklist review (jawab ya/tidak di setiap PR UI)
 1. Hanya token §2 yang dipakai (tanpa hex, `text-[Npx]`, `rounded-[`, palet mentah, `transition-all`)?
@@ -209,6 +275,9 @@ Baris bertanda "sudah ada" diambil dari `useShortcut(...)` di `apps/ui/src` per 
 12. Memakai komponen bersama (`Button`, `IconButton`, `ToolbarButton`, `Card`, `EmptyState`, `Spinner`, `ConfirmDialog`) bukan `<button>` mentah?
 13. Kasus tak tercakup aturan dicatat di §11?
 14. `npm run typecheck`, `lint`, dan `test` di `@works/ui` hijau (termasuk `design-tokens.test.ts`)?
+15. **[14b.T]** Komponen yang menyentuh dock, kartu pertanyaan, Session rail, atau pesan membawa kait uji K11 (`data-chat-column`, `data-question-card`, `data-options`, `data-dock`, `data-hit`, `data-page-scroll`), dan `npm run test:ui-sweep -- --tier quick` lulus tanpa kegagalan baru?
+16. **[14b.6]** Komponen memakai komponen bersama K1–K12 (§4.1), bukan varian sendiri; dan tanpa berat huruf 500/700, `z-[…]`, `window.prompt/alert/confirm`, atau `<select>` mentah?
+17. **[14b.9 / 14b.16]** Setiap keadaan kartu/aktivitas yang disentuh ada (berjalan, selesai, error, menunggu, kedaluwarsa, dibatalkan, terputus), tampil sebagai teks (bukan warna saja), dan menghormati reduced motion?
 
 **Penegakan otomatis:** ESLint `no-restricted-syntax` di `apps/ui` (dinyalakan bertahap: 14.1-f warna palet mentah dan `text-[Npx]` jadi error, `rounded-[` dan `transition-all` warn; 14.2-f `rounded-[` jadi error, `<button>` di luar `components/ui` warn; 14.5-e `transition-all` jadi error) dan `design-tokens.test.ts`.
 
@@ -254,6 +323,13 @@ Baris bertanda "sudah ada" diambil dari `useShortcut(...)` di `apps/ui/src` per 
 | 2026-10-28 | Mode pengerjaan (18.6): segmented control Manual/Plan/Auto di atas composer (selalu terlihat, dengan petunjuk satu kalimat); Auto meminta konfirmasi sekali (`ConfirmDialog`, tombol "Turn on Auto", default fokus Cancel); kartu Rencana memakai kartu pertanyaan yang ada dengan isi rencana di blok yang bisa digulir (`max-h-[45vh]` lewat kelas utilitas, bukan judul semibold); izin di depan jadwal sebagai bagian "Permissions" di form job (pemisah garis, bukan kartu di dalam kartu) dengan semua tombolnya `secondary` karena form job sudah punya satu primary | apple-design §4 (segmented control, satu primary), §6 (konfirmasi) | Mode adalah pilihan setara 3 pada satu tampilan; peringatan Auto sekali per pemasangan (localStorage) |
 | 2026-10-31 | Pane **Subagents** (20.3): tombol **Import profiles…** (secondary) membuka pratinjau berkas dengan Cancel dan satu tombol 'Import N profiles' (secondary; pane ini sudah punya primary 'New profile'); mengganti profil yang ada meminta konfirmasi berjudul pertanyaan ('Replace N existing profiles?'); pemilih skill berupa daftar kotak centang yang bisa digulir. **Diagnostics**: kartu 'Capabilities' dengan satu tombol secondary 'Export capabilities…' | apple-design §4 (satu primary per tampilan), §6 (konfirmasi) | Impor tidak pernah menghapus; ekspor tidak memuat rahasia |
 | 2026-10-31 | Pane **Subagents**: kartu **Suggested profiles** (20.3 tahap C) di atas daftar profil: setiap usulan menampilkan nama, id, alasan (teks polos, karena buatan model), profil mirip, peringatan, dan tiga aksi secondary **Create** / **Edit then create** / **Dismiss**; tombol kartu **Forget dismissed** (secondary) meminta konfirmasi berjudul pertanyaan. Tanpa tombol primary (pane sudah punya 'New profile'). Inbox menampilkan usulan sebagai item 'Suggested profile' yang membuka pane ini. Profil yang dibuat dari usulan selalu mulai mati | apple-design §4 (satu primary per tampilan), §6 (konfirmasi), §9 (copy) | Usulan adalah keputusan pemilik: tidak ada tombol yang membuat dan menyalakan sekaligus |
+| 2026-11-02 | Radius tiga nilai: kontrol 8, kartu/popover/dialog 12, composer/bubble 16 [14b.6] | HIG Components; keputusan pemilik D3 (rencana-14b) | Menggantikan 6/10/12; audit 2 mencatat bingkai artifact seragam di 10 px, nilai itu pindah ke 12 |
+| 2026-11-02 | Gutter Explain dihapus; catatan Explain menjadi penanda pada teks dan popover [14b.5] | K3/K4; HIG Popovers | Akar crash React #185 (`ChatExplainGutter` memberi umpan balik layout di lebar 1488–1712 px). Pemilik 2026-10-31: **tanpa hotfix 1.9.x**, diperbaiki di 14b |
+| 2026-11-02 | Inspector berganti nama **Session rail**, melayang, dengan toggle Hide/Show di ikon pertama kanan atas [14b.5] | Revisi pemilik 2026-10-31 (pola Claude) | Kolom chat tidak berpindah atau menyempit; `padding-right` selebar rail |
+| 2026-11-02 | Kartu izin tanpa Skip; label Allow once / Allow for this chat / Deny; tanpa "Always"; mengetik di composer = Deny + arahan [14b.16] | Keputusan pemilik; pola kartu izin Claude | Skip pada izin tidak punya makna aman; "Always" diganti aturan Approvals di Settings |
+| 2026-11-02 | Kartu pertanyaan dan izin tampil inline di kolom chat dan menciut di tempat setelah dijawab; Pin dihapus; chip "waiting for your answer" di dock [14b.16] | Revisi pemilik 2026-11-01 (pola widget pertanyaan Claude.ai), K1/K2 | Kartu di atas composer menutupi composer dan memicu tombol setinggi 0 px (I6.2) |
+| 2026-11-02 | Aktivitas agen tampil sebagai grup berlabel kalimat kerja dengan kartu per jenis tool (K12); ikon garis, tanpa emoji/kaomoji/skin; Stop hanya di composer [14b.9] | Audit activity stream disetujui pemilik 2026-11-01 | Kaomoji/skin ditolak pemilik; kategori 4 (output mengalir, Stop membunuh proses, steer, dll.) setelah 1.10.0 |
+| 2026-11-02 | Teks tampil dibuat klien dari `kind`/`code`/`id`; hanya berat huruf 400/600; serif (Source Serif 4) hanya untuk jawaban [14b.6] | K6; keputusan visual D pemilik | Teks tampil yang sekaligus menjadi kunci logika menyebabkan kartu izin ditolak diam-diam bila label diganti (diuji pada 1.9.8) |
 
 ## Tautan HIG (14 area audit, semua halaman diperiksa ada pada 2026-10-23)
 | # | Area | Tautan |
