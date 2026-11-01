@@ -143,8 +143,8 @@ Tingkat: **Sedang** = perilaku salah yang terlihat pengguna atau jaminan keamana
 
 | Butir | Sub-fase | Status |
 |---|---|---|
-| R-01 | 21.9-1 | menunggu |
-| R-07 | 21.9-1 | menunggu |
+| R-01 | 21.9-1 | SELESAI (cabang `fase-21-9-1-kanal-shell`) |
+| R-07 | 21.9-1 | SELESAI (cabang `fase-21-9-1-kanal-shell`) |
 | R-02 | 21.9-2 | menunggu |
 | R-03 | 21.9-2 | menunggu |
 | R-04 | 21.9-2 | menunggu |

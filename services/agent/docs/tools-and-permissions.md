@@ -68,7 +68,7 @@ UTF-8, bukan biner, dan tidak lebih dari 1 MB; total teks `old_text`+`new_text` 
 
 ### Kebijakan persetujuan (15.1-f, `approval_policy.py`)
 Urutan keputusan untuk `write_file`, `edit`, `apply_patch`, `run_shell`, dan `mcp_call`, dari yang paling kuat:
-1. **Kebijakan kanal** (`permissions.decide`): mis. shell di Telegram ditolak kecuali `WORKS_TELEGRAM_EXEC=on`.
+1. **Kebijakan kanal** (`permissions.decide`): mis. shell di Telegram ditolak kecuali `WORKS_TELEGRAM_EXEC=on`. Di WhatsApp tool tingkat `exec` (shell, `mcp_call`, `execute_code`, dst.) SELALU lewat kartu per aksi: aturan izinkan, izin sesi, dan persetujuan pintar diabaikan (21.9-1, R-01); blocklist keras dan aturan tolak tetap menang.
 2. **Blocklist keras** (🔒 di kode, tidak bisa dimatikan, menang atas aturan izinkan dan izin sesi): hasilnya `blocked_by_policy`, audit `blocked`, tidak ada kartu. Diperiksa lagi saat eksekusi kartu yang sudah disetujui.
 3. **Aturan tolak** (tabel `approval_rules`): `denied_by_rule` (dengan `rule_id`), audit `blocked`. Menang atas aturan izinkan dan izin sesi.
 4. **Aturan izinkan** atau **izin sesi**: jalan tanpa kartu; audit `approved` (aktor `system`, `detail.source` = `rule` atau `session`) lalu `executed`.
@@ -105,7 +105,7 @@ Urutan keputusan untuk `write_file`, `edit`, `apply_patch`, `run_shell`, dan `mc
 
 ### Output shell panjang (15.1-j, `shell_output.py`)
 * Bila stdout + stderr `run_shell` lebih dari 8.000 karakter (PLAN 3.4), hasil ke model berisi `summarized: true`, `summary` (model peran `light`, output diperlakukan sebagai data tak tepercaya; cadangan bila tanpa model atau gagal: 2.000 karakter awal + 2.000 akhir), `output_id`, `full_output_chars`, dan `exit_code`; `stdout`/`stderr` tidak ikut.
-* Salinan utuh (sudah disensor rahasianya, lihat 15.1-i) disimpan di `files/shell-output/<id>.txt` dan dibuang setelah 30 hari. Dibuka lewat tool `read_shell_output` (tingkat baca, maks 20.000 karakter per panggilan, lanjutkan dari `next_offset`) atau `GET /api/shell-output/{output_id}`. Audit `run_shell` mencatat `summarized`.
+* Salinan utuh (sudah disensor rahasianya, lihat 15.1-i) disimpan di `files/shell-output/<id>.txt` dan dibuang setelah 30 hari. Berkas pendamping `<id>.owner` mencatat percakapan asalnya; tool `read_shell_output` hanya membuka output dari percakapan yang sama (output lama tanpa catatan itu hanya terbaca dari desktop; 21.9-1, R-07). Dibuka lewat tool `read_shell_output` (tingkat baca, maks 20.000 karakter per panggilan, lanjutkan dari `next_offset`) atau `GET /api/shell-output/{output_id}`. Audit `run_shell` mencatat `summarized`.
 * Gagal menyimpan = output dikembalikan apa adanya (tidak kehilangan data). Output proses latar tidak diringkas (punya `process_manage output`).
 
 
