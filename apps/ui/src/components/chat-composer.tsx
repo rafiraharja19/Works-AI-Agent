@@ -533,6 +533,7 @@ export function ChatComposer({
           />
           <button
             type="button"
+            data-hit
             onClick={dictate}
             disabled={awaitingAnswer}
             aria-label={t("bot.mic")}
@@ -545,6 +546,7 @@ export function ChatComposer({
             <button
               type="button"
               onClick={onStop}
+              data-hit
               aria-label={t("bot.stop")}
               title={t("bot.stop")}
               className="flex size-10 shrink-0 items-center justify-center rounded-full bg-send text-send-foreground transition-colors hover:bg-send/90"
@@ -554,6 +556,7 @@ export function ChatComposer({
           ) : (
             <button
               type="submit"
+              data-hit
               disabled={!canSubmit}
               aria-label={t("bot.send")}
               title={blocked ? t("bot.sendBlocked") : undefined}
