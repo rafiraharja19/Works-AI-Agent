@@ -5,6 +5,7 @@ dapat dilakukan pengguna lewat UI/API, bukan oleh model dan bukan lewat kanal ch
 """
 
 import asyncio
+import logging
 import threading
 from typing import Any, Literal, Optional
 
@@ -21,6 +22,7 @@ import secret_store
 from store import audit, db
 from store import mcp as mcp_store
 
+logger = logging.getLogger(__name__)
 router = APIRouter()
 
 
@@ -57,6 +59,15 @@ class McpEnvValue(BaseModel):
     value: str = Field(min_length=1, max_length=secret_store.MAX_VALUE_CHARS)
 
 
+def _record(*args: Any, **kwargs: Any) -> None:
+    """``audit.record`` untuk aksi yang SUDAH berhasil: audit yang gagal dicatat di log dan tidak mengubah hasil menjadi galat (21.6-11, H-33)."""
+    try:
+        audit.record(*args, **kwargs)
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("audit admin gagal: %s", type(exc).__name__)
+
+
+
 @router.get("/api/permissions/folders")
 async def list_folders() -> dict:
     return {"folders": await asyncio.to_thread(audit.list_folders)}
@@ -68,7 +79,7 @@ async def add_folder(body: FolderRequest) -> dict:
         folder = await asyncio.to_thread(audit.add_folder, body.path, body.access)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from None
-    await asyncio.to_thread(audit.record, "allowed_folders", "admin", "approved", summary=f"izinkan folder ({body.access})", detail={"path": folder["path"]}, actor="user")
+    await asyncio.to_thread(_record, "allowed_folders", "admin", "approved", summary=f"izinkan folder ({body.access})", detail={"path": folder["path"]}, actor="user")
     return folder
 
 
@@ -78,7 +89,7 @@ async def remove_folder(path: str = Query(min_length=1)) -> dict:
     if not removed:
         raise api_error(404, "folder_not_found", "That folder is not on the allowed list.")
     await asyncio.to_thread(db.execute, "DELETE FROM instruction_folders WHERE path = ?", (audit.normalize(path),))  # instruksi proyek ikut mati (15.4-f)
-    await asyncio.to_thread(audit.record, "allowed_folders", "admin", "denied", summary="cabut izin folder", detail={"path": path}, actor="user")
+    await asyncio.to_thread(_record, "allowed_folders", "admin", "denied", summary="cabut izin folder", detail={"path": path}, actor="user")
     return {"removed": True}
 
 
@@ -130,7 +141,7 @@ async def import_mcp_config(body: McpImportRequest) -> dict:
 async def approve_mcp_server(server_id: str) -> dict:
     if not await asyncio.to_thread(mcp_store.set_status, server_id, "approved"):
         raise api_error(404, "mcp_server_not_found", "Server not found.")
-    await asyncio.to_thread(audit.record, f"mcp:{server_id}", "admin", "approved", summary="setujui pemasangan server MCP", actor="user")
+    await asyncio.to_thread(_record, f"mcp:{server_id}", "admin", "approved", summary="setujui pemasangan server MCP", actor="user")
     connected = await asyncio.to_thread(mcp_manager.manager.connect, server_id)
     return {"id": server_id, "status": "approved", "connected": connected}
 
@@ -140,7 +151,7 @@ async def deny_mcp_server(server_id: str) -> dict:
     await asyncio.to_thread(mcp_manager.manager.disconnect, server_id)
     if not await asyncio.to_thread(mcp_store.set_status, server_id, "denied"):
         raise api_error(404, "mcp_server_not_found", "Server not found.")
-    await asyncio.to_thread(audit.record, f"mcp:{server_id}", "admin", "denied", summary="tolak server MCP", actor="user")
+    await asyncio.to_thread(_record, f"mcp:{server_id}", "admin", "denied", summary="tolak server MCP", actor="user")
     return {"id": server_id, "status": "denied"}
 
 
@@ -153,7 +164,7 @@ async def put_mcp_env(server_id: str, variable: str, body: McpEnvValue) -> dict:
         raise api_error(404, "mcp_server_not_found", "Server not found.") from None
     except (ValueError, secret_store.SecretError) as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from None
-    await asyncio.to_thread(audit.record, f"mcp:{server_id}", "admin", "approved", summary=f"isi env {variable} server MCP", detail={"variable": variable}, actor="user")  # tanpa nilai
+    await asyncio.to_thread(_record, f"mcp:{server_id}", "admin", "approved", summary=f"isi env {variable} server MCP", detail={"variable": variable}, actor="user")  # tanpa nilai
     reconnected = False
     server = await asyncio.to_thread(mcp_store.get, server_id)
     if server and server["status"] == "approved":  # nilai baru hanya terbaca saat proses dimulai
@@ -172,7 +183,7 @@ async def delete_mcp_env(server_id: str, variable: str) -> dict:
         raise HTTPException(status_code=400, detail=str(exc)) from None
     if not removed:
         raise api_error(404, "mcp_env_not_found", "That server has no stored value for this variable.")
-    await asyncio.to_thread(audit.record, f"mcp:{server_id}", "admin", "denied", summary=f"cabut env {variable} server MCP", detail={"variable": variable}, actor="user")
+    await asyncio.to_thread(_record, f"mcp:{server_id}", "admin", "denied", summary=f"cabut env {variable} server MCP", detail={"variable": variable}, actor="user")
     server = await asyncio.to_thread(mcp_store.get, server_id)
     if server and server["status"] == "approved":
         await asyncio.to_thread(mcp_manager.manager.connect, server_id)
@@ -183,12 +194,21 @@ async def delete_mcp_env(server_id: str, variable: str) -> dict:
 async def delete_mcp_server(server_id: str) -> dict:
     await asyncio.to_thread(mcp_manager.manager.disconnect, server_id)
     existing = await asyncio.to_thread(mcp_store.get, server_id)
+    if existing is None:
+        raise api_error(404, "mcp_server_not_found", "Server not found.")
+    failed = []
+    for name in mcp_secrets.per_server_secret_names(server_id, existing.get("env_refs")):  # rahasia dulu, tiap item dicoba sendiri (21.6-11, H-34)
+        try:
+            await asyncio.to_thread(secret_store.delete, name)
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("rahasia server MCP tidak bisa dihapus: %s", type(exc).__name__)
+            failed.append(name)
+    if failed:  # baris dibiarkan supaya penghapusan bisa diulang dan tidak ada rahasia yatim tanpa pemilik
+        raise api_error(500, "mcp_secret_cleanup_failed", "Some stored values could not be removed. The server was kept; try again.")
     if not await asyncio.to_thread(mcp_store.delete, server_id):
         raise api_error(404, "mcp_server_not_found", "Server not found.")
-    for name in mcp_secrets.per_server_secret_names(server_id, (existing or {}).get("env_refs")):
-        await asyncio.to_thread(secret_store.delete, name)  # nilai per-server tidak boleh tertinggal
     await asyncio.to_thread(mcp_oauth.forget, server_id)
-    await asyncio.to_thread(audit.record, f"mcp:{server_id}", "admin", "denied", summary="hapus server MCP", actor="user")
+    await asyncio.to_thread(_record, f"mcp:{server_id}", "admin", "denied", summary="hapus server MCP", actor="user")
     return {"removed": True}
 
 
@@ -215,7 +235,7 @@ async def start_mcp_oauth(server_id: str, request: Request) -> dict:
             mcp_oauth.finish(server_id)
 
     threading.Thread(target=run, name=f"mcp-oauth-{server_id}", daemon=True).start()
-    await asyncio.to_thread(audit.record, f"mcp:{server_id}", "admin", "approved", summary="mulai masuk OAuth server MCP", actor="user")
+    await asyncio.to_thread(_record, f"mcp:{server_id}", "admin", "approved", summary="mulai masuk OAuth server MCP", actor="user")
     return {"status": "started"}
 
 
@@ -227,7 +247,7 @@ async def sign_out_mcp_oauth(server_id: str) -> dict:
     await asyncio.to_thread(mcp_manager.manager.disconnect, server_id)
     await asyncio.to_thread(mcp_oauth.forget, server_id)
     await asyncio.to_thread(mcp_oauth.finish, server_id)
-    await asyncio.to_thread(audit.record, f"mcp:{server_id}", "admin", "denied", summary="keluar dari OAuth server MCP", actor="user")
+    await asyncio.to_thread(_record, f"mcp:{server_id}", "admin", "denied", summary="keluar dari OAuth server MCP", actor="user")
     return {"signed_out": True}
 
 

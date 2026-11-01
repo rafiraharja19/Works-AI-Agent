@@ -30,6 +30,7 @@ logger = logging.getLogger(__name__)
 MAX_CONCURRENT = 4
 KIND_LIMITS = {"shell": MAX_CONCURRENT, "agent": 1}
 BUFFER_BYTES = 1024 * 1024
+PUMP_GRACE_SECONDS = 2.0  # waktu pembaca keluaran mengosongkan sisa pipa setelah proses utama selesai (21.6-11, H-42)
 MAX_WAIT_SECONDS = 60.0
 NOTIFY_CHANNELS = ("history", "desktop")
 PID_FILE = "background_pids.json"
@@ -82,7 +83,11 @@ def _close_job(job: Any, terminate: bool) -> None:
     try:
         import ctypes
 
+        from ctypes import wintypes
+
         kernel = ctypes.WinDLL("kernel32")
+        kernel.TerminateJobObject.argtypes = [wintypes.HANDLE, wintypes.UINT]  # tanpa ini handle 64-bit terpotong menjadi int 32-bit (21.6-11, H-43)
+        kernel.CloseHandle.argtypes = [wintypes.HANDLE]
         if terminate:
             kernel.TerminateJobObject(job, 1)
         kernel.CloseHandle(job)
@@ -105,6 +110,7 @@ class ProcInfo:
     exit_code: Optional[int] = None
     finished_at: Optional[float] = None
     stopping: bool = False
+    finalized: bool = False
     done: threading.Event = field(default_factory=threading.Event)
     guard: threading.Lock = field(default_factory=threading.Lock)
     job: Any = None
@@ -151,8 +157,22 @@ def _pump(info: ProcInfo) -> None:
                     info.dropped += overflow
     except (OSError, ValueError):
         pass
+    _finish(info)
+
+
+def _watch(info: ProcInfo, pump: threading.Thread) -> None:
+    """Proses utama yang sudah selesai menutup catatannya walau keturunannya masih memegang pipa keluaran (21.6-11, H-42)."""
+    info.process.wait()
+    pump.join(PUMP_GRACE_SECONDS)  # beri pembaca waktu mengosongkan sisa keluaran
+    _finish(info)
+
+
+def _finish(info: ProcInfo) -> None:
     code = info.process.wait()
     with info.guard:
+        if info.finalized:
+            return
+        info.finalized = True
         info.exit_code = code
         info.finished_at = time.time()
         stopped = info.stopping
@@ -234,7 +254,9 @@ def start(
         _register_pid(process.pid, info.label)
     if stdin_text is not None:
         threading.Thread(target=_feed_stdin, args=(process, stdin_text), name=f"stdin-{info.id}", daemon=True).start()
-    threading.Thread(target=_pump, args=(info,), name=f"process-{info.id}", daemon=True).start()
+    pump = threading.Thread(target=_pump, args=(info,), name=f"process-{info.id}", daemon=True)
+    pump.start()
+    threading.Thread(target=_watch, args=(info, pump), name=f"process-watch-{info.id}", daemon=True).start()
     return info
 
 
@@ -311,16 +333,21 @@ def reap_orphans() -> int:
     """Saat backend start: bunuh proses latar dari proses backend sebelumnya yang masih hidup. PID hanya dibunuh bila waktu pembuatannya
     cocok dengan catatan (PID bisa dipakai ulang oleh proses lain). Mengembalikan jumlah yang dibunuh."""
     killed = 0
+    survivors: list[dict[str, Any]] = []
     for item in _read_pids():
         created = _started_at(item["pid"])
         if created is not None and abs(created - float(item.get("started_at", 0))) < 2.0:
             try:
-                subprocess.run(["taskkill", "/PID", str(item["pid"]), "/T", "/F"], capture_output=True, timeout=15, creationflags=subprocess.CREATE_NO_WINDOW)  # type: ignore[attr-defined]
-                killed += 1
+                done = subprocess.run(["taskkill", "/PID", str(item["pid"]), "/T", "/F"], capture_output=True, timeout=15, creationflags=subprocess.CREATE_NO_WINDOW)  # type: ignore[attr-defined]
             except (OSError, subprocess.SubprocessError):
-                pass
-    if _pid_path().exists():
-        _write_pids([])
+                survivors.append(item)
+                continue
+            if done.returncode == 0:
+                killed += 1
+            elif done.returncode != 128:  # 128 = proses sudah tidak ada; selain itu gagal dibunuh dan dicatat lagi untuk dicoba pada start berikutnya (H-44)
+                survivors.append(item)
+    if _pid_path().exists() or survivors:
+        _write_pids(survivors)
     return killed
 
 
@@ -366,9 +393,9 @@ def stop(info: ProcInfo) -> None:
         return
     with info.guard:
         info.stopping = True
-    if info.job:
-        _close_job(info.job, terminate=True)
-        info.job = None
+        job, info.job = info.job, None  # ditukar di bawah guard: pembaca tidak menutup handle yang sama lagi (H-43)
+    if job:
+        _close_job(job, terminate=True)
     executor_module._kill_tree(info.process)
     if not info.done.wait(10):
         info.process.kill()
