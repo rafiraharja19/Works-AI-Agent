@@ -15,6 +15,7 @@ Ini pemeriksaan bentuk + konsistensi angka. Modul tidak membaca berkas dan tidak
 
 from __future__ import annotations
 
+import logging
 import os
 import re
 from dataclasses import dataclass, field
@@ -22,6 +23,8 @@ from decimal import Decimal
 from typing import Any, Iterable, Optional
 
 from calculation_verifier import normalize_math_text, parse_number
+
+logger = logging.getLogger(__name__)
 
 FLAG_ENV = "AI_FILE_EXTRACTION"
 
@@ -49,7 +52,7 @@ _HEADER_FIELD = ("data", "field", "item", "uraian", "label", "nama", "kolom", "a
 _CORRECTION_RE = re.compile(r"\b(?:koreksi|dikoreksi|dinormalisasi|normalisasi|diperbaiki|dibulatkan|disesuaikan|corrected|normalized|rounded)\b", re.IGNORECASE)
 _ORIGINAL_RE = re.compile(r"(?:asli|semula|tertulis|sebelumnya|original|as written|dari)\s*[:=]?\s*\S|→|->|=>", re.IGNORECASE)
 _SOURCE_LOCATOR_RE = re.compile(
-    r"(?:hal(?:aman)?\.?|page|p\.|sheet|lembar|sel|cell|baris|row|kolom|column|slide|tabel|table|bagian|region|foto|gambar)\s*[\w.:\-]+"
+    r"\b(?:hal(?:aman)?|page|p|sheet|lembar|sel|cell|baris|row|kolom|column|slide|tabel|table|bagian|region|foto|gambar)(?:[\s.:]+|(?=\d))[\w.:\-]+"  # batas kata: "selesai"/"halo" bukan penunjuk lokasi (21.7-4b, E-05)
     r"|\b[A-Z]{1,3}\d{1,5}\b|\.(?:pdf|xlsx?|csv|docx?|png|jpe?g|txt)\b|\bfile\s*\d",
     re.IGNORECASE,
 )
@@ -286,7 +289,7 @@ def check_extraction(
     return result, issues
 
 
-_SCENARIO_HINT_RE = re.compile(r"(?:skenario|scenario|opsi|option|jika|bila|seandainya|asumsi)", re.IGNORECASE)
+_SCENARIO_HINT_RE = re.compile(r"\b(?:skenario|scenario|opsi|option|jika|bila|seandainya|asumsi)\b", re.IGNORECASE)  # "optional"/"opsional" bukan skenario (21.7-4b, E-05)
 
 
 def _uncertain_inputs(answer: str, risky: list[ExtractedField]) -> list[str]:
@@ -382,19 +385,23 @@ def wait_until_readable(refs: Iterable[Any], get_fn, *, attempts: int = 10, slee
     import time
 
     sleep = sleep or time.sleep
-    failed: list[str] = []
-    for ref in refs or []:
-        state = _state_name(ref)
-        tries = 0
-        while state == "PROCESSING" and tries < attempts:
-            sleep(1)
-            tries += 1
+    current = list(refs or [])
+    broken: set[int] = set()  # get_fn gagal: berhenti menunggu berkas itu, tetap dilaporkan bila masih PROCESSING
+    # Satu putaran tunggu untuk SEMUA berkas yang masih diproses (bukan N x attempts berurutan; 21.7-4b, E-24).
+    for _ in range(max(0, attempts)):
+        pending = [i for i, ref in enumerate(current) if _state_name(ref) == "PROCESSING" and i not in broken]
+        if not pending:
+            break
+        sleep(1)
+        for i in pending:
             try:
-                ref = get_fn(getattr(ref, "name", None)) or ref
-            except Exception:
-                break
-            state = _state_name(ref)
-        if state in {"FAILED", "PROCESSING"}:
+                current[i] = get_fn(getattr(current[i], "name", None)) or current[i]
+            except Exception as exc:
+                logger.warning(f"gagal membaca status berkas: {type(exc).__name__}")
+                broken.add(i)
+    failed: list[str] = []
+    for ref in current:
+        if _state_name(ref) in {"FAILED", "PROCESSING"}:
             failed.append(getattr(ref, "display_name", None) or getattr(ref, "name", None) or "berkas")
     return failed
 

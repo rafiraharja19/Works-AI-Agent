@@ -44,7 +44,7 @@ Penjaga baru berlaku antara lain pada `/api/chat/action-response`,
 `/api/export/document`, `/api/export/table`, dan `/api/memory/preferences/...`.
 Request `GET` dan `OPTIONS` (termasuk preflight CORS) tidak dibatasi middleware ini.
 
-**Ekspor PDF (Phase 269)** `POST /api/export/document` dengan `format=pdf`: **413** konten melebihi `PDF_MAX_CONTENT_CHARS` (pesan menyarankan Word/pecah dokumen), **504** render melewati `PDF_RENDER_TIMEOUT_SECONDS` (subproses dihentikan paksa), **503** + `Retry-After: 5` bila semua slot render (`PDF_RENDER_MAX_CONCURRENCY`) penuh > 2 detik, **502** kegagalan render lain (pesan generik; isi dokumen tidak pernah masuk log/pesan galat). DOCX tidak terpengaruh.
+**Ekspor PDF (Phase 269)** `POST /api/export/document` dengan `format=pdf`: **413** konten melebihi `PDF_MAX_CONTENT_CHARS` (pesan menyarankan Word/pecah dokumen), **504** render melewati `PDF_RENDER_TIMEOUT_SECONDS` (subproses dihentikan paksa), **503** + `Retry-After: 5` bila semua slot render (`PDF_RENDER_MAX_CONCURRENCY`) penuh > 2 detik, **502** kegagalan render lain (pesan generik; isi dokumen tidak pernah masuk log/pesan galat). DOCX memakai batas waktu (504) dan slot (503) yang sama lewat `render_docx_guarded` (21.7-4b).
 
 Batas default body adalah **10 MB** (10 × 1.024 × 1.024 byte), dapat diubah melalui
 env `MAX_JSON_BODY_MB` saat aplikasi dimulai. Nilai tidak sah seperti `abc`, `0`,

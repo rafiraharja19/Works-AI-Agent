@@ -110,6 +110,8 @@ def apply(args: dict[str, Any]) -> dict[str, Any]:
             raise vault.VaultError("browser_disabled", "The Works browser is turned off.")
         url = _open_page_url()
         value = vault.resolve_for(name, url)
+        if browser_control.host_of(_open_page_url()) != browser_control.host_of(url):  # halaman berpindah sesudah rahasia dipilih (21.7-4b, B-F13)
+            raise vault.VaultError("page_changed", "The page changed while the sign-in was being prepared. Nothing was filled.")
         result = manager.call(browser_control.SERVER_ID, "browser_type", {"element": element, "target": target, "text": value, "submit": False})
         if "error" in result or result.get("is_error"):
             message = redact_values(str(result.get("message") or result.get("content") or "The field could not be filled.")[:200], [value])

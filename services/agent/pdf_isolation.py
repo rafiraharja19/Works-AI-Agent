@@ -127,3 +127,46 @@ def render_pdf_isolated(title: str, content: str) -> bytes:
         )
         raise DocumentExportError("Could not create a PDF from the document content.")
     return completed.stdout
+
+
+DOCX_MAX_CONTENT_CHARS = 200_000  # sama dengan batas skema permintaan; pengaman bila skema dilonggarkan
+
+
+def render_docx_guarded(title: str, content: str, builder=None) -> bytes:
+    """DOCX dengan batas yang sama seperti PDF: panjang, jumlah bersamaan, dan waktu (21.7-4b, E-18).
+
+    Pustaka DOCX berjalan di thread (tidak bisa dihentikan paksa); slot baru dilepas ketika thread selesai, jadi permintaan macet
+    tidak bisa menumpuk tanpa batas dan pemanggil mendapat 504 tepat waktu."""
+    if builder is None:
+        from document_export import markdown_to_docx_bytes as builder
+    limit = DOCX_MAX_CONTENT_CHARS
+    if len(content) > limit:
+        formatted_limit = f"{limit:,}".replace(",", ".")
+        raise PdfContentTooLarge(f"The document is too long to export to Word (at most {formatted_limit} characters). Split the document into several parts.")
+    slots = _slot_semaphore()
+    if not slots.acquire(timeout=_BUSY_WAIT_SECONDS):
+        raise PdfRenderBusy("The app is preparing another document. Try again in a few seconds.")
+    outcome: dict[str, object] = {}
+
+    def work() -> None:
+        try:
+            outcome["data"] = builder(title, content)
+        except BaseException as exc:  # diteruskan ke pemanggil
+            outcome["error"] = exc
+        finally:
+            slots.release()
+
+    thread = threading.Thread(target=work, name="docx-export", daemon=True)
+    try:
+        thread.start()
+    except BaseException:
+        slots.release()
+        raise
+    thread.join(_timeout_seconds())
+    if thread.is_alive():
+        logger.warning("DOCX render timeout (content_chars=%d)", len(content))
+        raise PdfRenderTimeout("The document is too large or complex to turn into a Word file within the time limit. Split the document into several parts.")
+    error = outcome.get("error")
+    if error is not None:
+        raise error  # type: ignore[misc]
+    return outcome["data"]  # type: ignore[return-value]
