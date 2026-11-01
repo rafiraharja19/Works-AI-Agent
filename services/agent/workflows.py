@@ -64,6 +64,7 @@ def validate_steps(steps: Any) -> list[dict[str, str]]:
         raise WorkflowError(422, "invalid_steps", f"A workflow needs 1 to {MAX_STEPS} steps.")
     cleaned: list[dict[str, str]] = []
     seen: list[str] = []
+    kinds: dict[str, str] = {}
     for index, step in enumerate(steps, start=1):
         if not isinstance(step, dict):
             raise WorkflowError(422, "invalid_step", f"Step {index} must be an object.")
@@ -86,8 +87,11 @@ def validate_steps(steps: Any) -> list[dict[str, str]]:
                 continue
             if target is not None and target not in seen:
                 raise WorkflowError(422, "unknown_reference", f"Step {step_id} refers to {target}, which is not an earlier step.")
+            if target is not None and kinds.get(target) == "approval":  # langkah persetujuan tidak punya keluaran (21.6-6d, D2-36)
+                raise WorkflowError(422, "unknown_reference", f"Step {step_id} refers to the output of {target}, an approval step, which has no output.")
         cleaned.append({"id": step_id, "type": kind, field: redact_secrets(text).strip()})
         seen.append(step_id)
+        kinds[step_id] = kind
     return cleaned
 
 
@@ -117,10 +121,11 @@ def list_workflows() -> list[dict[str, Any]]:
 
 def create_workflow(name: Any, steps: Any) -> dict[str, Any]:
     clean_name, clean_steps = _name(name), validate_steps(steps)
-    if int(db.scalar("SELECT COUNT(*) FROM workflows") or 0) >= 50:
-        raise WorkflowError(409, "too_many_workflows", "At most 50 workflows.")
     workflow_id, now = str(uuid.uuid4()), db.now_iso()
-    db.execute("INSERT INTO workflows (id, name, steps, created_at, updated_at) VALUES (?, ?, ?, ?, ?)", (workflow_id, clean_name, json.dumps(clean_steps), now, now))
+    with db.transaction():  # cek batas + INSERT satu transaksi (21.6-6d, D2-36)
+        if int(db.scalar("SELECT COUNT(*) FROM workflows") or 0) >= 50:
+            raise WorkflowError(409, "too_many_workflows", "At most 50 workflows.")
+        db.execute("INSERT INTO workflows (id, name, steps, created_at, updated_at) VALUES (?, ?, ?, ?, ?)", (workflow_id, clean_name, json.dumps(clean_steps), now, now))
     return get_workflow(workflow_id)  # type: ignore[return-value]
 
 
@@ -305,6 +310,14 @@ async def _run_agent_step(text: str, conversation_id: Optional[str], run_id: str
 
     run = await layer.receive_message(DESKTOP, text, conversation_id=conversation_id, user_name="Pengguna", protocol="1", seconds=STEP_SECONDS, max_steps=STEP_MAX_STEPS)
     _agent_runs[run_id] = run
+    current = await asyncio.to_thread(get_run, run_id)
+    if current is None or current["status"] != "running":  # dibatalkan selagi agent run dimulai, sebelum terdaftar: hentikan sekarang (21.6-6d, D2-35)
+        try:
+            from run_manager import manager
+
+            manager.stop(run.id)
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("menghentikan langkah workflow yang terlambat gagal: %s", type(exc).__name__)
     try:
         if run.task is not None:
             await asyncio.shield(run.task)
@@ -375,7 +388,20 @@ async def _drive(run_id: str, step_runner: Optional[Callable[..., Any]] = None) 
         raise
     except Exception as exc:  # noqa: BLE001 - satu workflow rusak tidak menjatuhkan aplikasi
         logger.warning("workflow gagal: %s", type(exc).__name__)
-        await asyncio.to_thread(_finish, run_id, "failed", error=type(exc).__name__, event="failed")
+        message = redact_secrets(f"{type(exc).__name__}: {exc}")[:300]
+        await asyncio.to_thread(_mark_step_failed, run_id, message)
+        await asyncio.to_thread(_finish, run_id, "failed", error=message, event="failed", body=message)
+
+
+def _mark_step_failed(run_id: str, message: str) -> None:
+    """Langkah yang sedang ``running`` saat driver gagal tidak boleh tertinggal ``running`` (21.6-6d, D2-34)."""
+    run = get_run(run_id)
+    if run is None:
+        return
+    results, index = run["results"], run["current_step"]
+    if index < len(results) and results[index].get("status") == "running":
+        results[index] = {**results[index], "status": "failed", "error": message[:300], "finished_at": db.now_iso()}
+        _save(run_id, results=results)
 
 
 def _last_output(run: dict[str, Any]) -> str:
