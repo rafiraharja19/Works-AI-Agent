@@ -53,9 +53,14 @@ def outside_access_enabled() -> bool:
     if row is None:
         return True
     try:
-        return bool(json.loads(row["value"]) if isinstance(row["value"], str) else row["value"])
+        value = json.loads(row["value"]) if isinstance(row["value"], str) else row["value"]
     except ValueError:
-        return True
+        return False  # baris rusak: tertutup, bukan terbuka (21.7-2b, G-15)
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, int) and value in (0, 1):  # set_outside_access menyimpan 1/0
+        return bool(value)
+    return False
 
 
 def set_outside_access(enabled: bool) -> None:

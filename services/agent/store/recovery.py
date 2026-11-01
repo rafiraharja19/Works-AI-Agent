@@ -14,6 +14,7 @@ from __future__ import annotations
 import re
 import shutil
 import sqlite3
+import threading
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -130,8 +131,22 @@ def _quarantine(path: Path, stamp: str) -> Path | None:
     return target
 
 
+_restore_lock = threading.Lock()
+
+
 def restore_latest() -> dict[str, Any]:
-    """Pulihkan dari backup sehat terbaru. Berkas rusak dipindah (bukan dihapus); proses harus dimulai ulang sesudahnya."""
+    """Pulihkan dari backup sehat terbaru. Berkas rusak dipindah (bukan dihapus); proses harus dimulai ulang sesudahnya.
+
+    Hanya satu pemulihan pada satu waktu: yang kedua ditolak, sebab dua pemulihan serentak bisa menghilangkan rahasia yang diselamatkan (21.7-2b, G-14)."""
+    if not _restore_lock.acquire(blocking=False):
+        raise RecoveryError("A restore is already running.")
+    try:
+        return _restore_latest_locked()
+    finally:
+        _restore_lock.release()
+
+
+def _restore_latest_locked() -> dict[str, Any]:
     backups = usable_backups()
     if not backups:
         raise RecoveryError("There is no healthy backup to restore from.")
