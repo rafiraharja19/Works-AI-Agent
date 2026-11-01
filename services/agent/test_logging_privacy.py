@@ -91,7 +91,7 @@ class LogPrivacyTests(unittest.TestCase):
         self.assert_clean(text)
 
     def test_upload_failure_does_not_log_filename_or_error_text(self) -> None:
-        upload = SimpleNamespace(filename=FILE_NAME, content_type="application/pdf", file=io.BytesIO(b"isi"))
+        upload = SimpleNamespace(filename=FILE_NAME, content_type="application/zip", file=io.BytesIO(b"isi"))
         failing_client = mock.Mock()
         failing_client.files.upload.side_effect = RuntimeError(f"upload {FILE_NAME} {SECRET}")
         with capture_everything() as logs, mock.patch.object(file_helpers, "client", failing_client):
