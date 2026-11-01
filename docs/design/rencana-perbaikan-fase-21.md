@@ -227,7 +227,7 @@ Sebelum tiap sub-fase, cocokkan ID-nya dengan tabel verifikasi: ID yang ternyata
 
 ### 21.9 Perbaikan hasil audit ulang 21.7 dan 21.8 (cabang `fase-21-9-perbaikan-audit-ulang`)
 
-Audit ulang Opus 2026-11-01: [audit-ulang-21-7-21-8.md](audit-ulang-21-7-21-8.md). Tujuh temuan, belum dikerjakan: R-01 (Sedang, keamanan: shell WhatsApp lolos tanpa kartu lewat aturan izinkan/persetujuan pintar), R-02 (Sedang: rujukan `local://` sampai ke Gemini), R-03 (Sedang: "Read aloud" gagal di atas 5.000 karakter), R-04..R-07 (Rendah). Rincian perbaikan dan tes per butir ada di dokumen audit. Keputusan pemilik yang dibutuhkan: R-07 (batasi `read_shell_output` per percakapan atau biarkan).
+Audit ulang Opus 2026-11-01: [audit-ulang-21-7-21-8.md](audit-ulang-21-7-21-8.md). Tujuh temuan, belum dikerjakan: R-01 (Sedang, keamanan: shell WhatsApp lolos tanpa kartu lewat aturan izinkan/persetujuan pintar), R-02 (Sedang: rujukan `local://` sampai ke Gemini), R-03 (Sedang: "Read aloud" gagal di atas 5.000 karakter), R-04..R-07 (Rendah). Rincian perbaikan dan tes per butir ada di dokumen audit. Keputusan pemilik 2026-11-01: R-07 dibatasi per percakapan. Rencana kerja per butir (dua sub-fase: 21.9-1 kanal dan shell, 21.9-2 giliran dan data) ada di bagian "Fase perbaikan 21.9" dokumen audit.
 
 ## 4. Tidak diperbaiki (DITOLAK atau desain)
 C-F8; "baca link gagal tanpa folder"; TASKS-LAST-EVENT-ID; A-L1-02 (dokumentasi saja); D1-31; D1-36 (celah sebenarnya di `store/skill_requests.py:53`, masuk 21.6); D1-39; D2-14; H-27. **Tetap MUNGKIN:** D1-15 (butuh Docker Desktop Windows; uji manual saat 21.6b), H-35, H-36 (Rendah).
