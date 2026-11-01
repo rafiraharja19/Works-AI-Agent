@@ -4,6 +4,7 @@ Dipakai oleh endpoint /api/export/document. Modul ini murni fungsi
 transformasi in-memory -- tidak ada I/O ke DB/Storage/network.
 """
 
+import re
 from html import escape
 from io import BytesIO
 
@@ -48,7 +49,7 @@ def _starts_with_heading(content: str) -> bool:
     for line in content.splitlines():
         stripped = line.strip()
         if stripped:
-            return stripped.startswith("# ")
+            return bool(re.match(r"#(?!#)\s+\S", stripped))  # "# Judul" dengan spasi/tab apa pun; "## Sub" dan "#tag" bukan (21.7-4, E-20)
     return False
 
 

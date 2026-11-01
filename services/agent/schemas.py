@@ -358,7 +358,7 @@ class QuickCreateReminderRequest(BaseModel):
 
 
 class TtsRequest(BaseModel):
-    text: str
+    text: str = Field(max_length=5000)  # batas panjang teks TTS (21.7-4, E-17)
 
 
 class DocumentExportRequest(BaseModel):

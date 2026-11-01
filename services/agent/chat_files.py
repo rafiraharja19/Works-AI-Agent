@@ -121,6 +121,10 @@ def store_chat_files(
         entry = {"name": name, "mime_type": mime, "size": 0, "stored": False}
         result.append(entry)
         try:
+            on_disk = os.path.getsize(candidate["path"])
+            if on_disk > limit:  # terlalu besar: tidak dibaca ke memori (21.7-4, E-14)
+                entry["size"] = on_disk
+                continue
             with open(candidate["path"], "rb") as handle:
                 data = handle.read()
         except OSError as exc:

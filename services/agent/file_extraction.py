@@ -123,19 +123,21 @@ def _is_separator(line: str) -> bool:
 def _column(headers: list[str], names: Iterable[str]) -> Optional[int]:
     for i, header in enumerate(headers):
         low = header.lower().strip("*_` ")
-        if any(low == n or low.startswith(n) or n in low for n in names):
+        if any(low == n or low.startswith(n) or re.search(rf"(?<![a-z0-9]){re.escape(n)}(?![a-z0-9])", low) for n in names):  # per kata, bukan potongan ("Analisis" bukan "isi"; 21.7-4, E-03)
             return i
     return None
 
 
 def _number_of(value: str) -> Optional[Decimal]:
-    m = re.search(r"-?\d[\d.,]*", value or "")
+    text = (value or "").strip()
+    m = re.search(r"[-\u2212\u2013]?\d[\d.,]*", text)
     if not m:
         return None
-    number, _ = parse_number(m.group(0).lstrip("-"))
+    number, _ = parse_number(m.group(0).lstrip("-\u2212\u2013"))
     if number is None:
         return None
-    return -number if m.group(0).startswith("-") else number
+    negative = m.group(0)[0] in "-\u2212\u2013" or bool(re.fullmatch(r"\(\s*[^()]*\d[^()]*\)", text))  # (1.000) = negatif (21.7-4, E-04)
+    return -number if negative else number
 
 
 def parse_extraction_table(answer: str) -> ExtractionResult:
@@ -218,7 +220,8 @@ def _equation_operands(answer: str) -> list[tuple[str, list[Decimal]]]:
         if len(parts) < 2:
             continue
         operands: list[Decimal] = []
-        for part in parts[:-1]:
+        candidates = parts[:-1] if any(_OPERATION_RE.search(part) for part in parts[:-1]) else parts  # hasil di depan: ruas terakhir yang berisi operasi ikut dihitung (21.7-4, E-02)
+        for part in candidates:
             if not _OPERATION_RE.search(part):
                 continue
             for token in re.findall(r"\d[\d.,]*", part):
