@@ -662,6 +662,11 @@ def _audit_args(args: dict) -> dict:
     return detail
 
 
+def _card_only(channel: str, tool: str) -> bool:
+    """WhatsApp (21.8, 21.9-1): tool tingkat exec hanya jalan lewat kartu per aksi; aturan izinkan, izin sesi, dan persetujuan pintar tidak berlaku."""
+    return channel == "whatsapp" and TIERS.get(tool) == TIER_EXEC
+
+
 def request_approval(tool: str, args: dict, summary: str, preview: str, diff: Optional[str] = None) -> dict:
     """Putuskan menurut kebijakan: ditolak langsung, atau minta persetujuan (belum eksekusi)."""
     context = run_context.current()
@@ -673,6 +678,8 @@ def request_approval(tool: str, args: dict, summary: str, preview: str, diff: Op
         return _error("denied_by_policy", decision.reason)
     assert decision.action == ACTION_ASK
     verdict = approval_policy.evaluate(tool, args, context.conversation_id)
+    if _card_only(context.channel, tool) and verdict.kind in ("allow", "session"):  # 21.9-1 (R-01): tool exec dari WhatsApp selalu kartu; blocklist/aturan tolak tetap menang
+        verdict = approval_policy.Verdict("ask")
     if tool_hooks.forced() and verdict.kind in ("allow", "session"):  # hook meminta kartu (15.5-h): hanya memperketat; blocklist/aturan tolak tetap menang
         verdict = approval_policy.Verdict("ask")
     if args.get("secrets") and verdict.kind in ("allow", "session"):  # rahasia selalu lewat kartu; blocklist dan aturan tolak tetap menang
@@ -690,7 +697,7 @@ def request_approval(tool: str, args: dict, summary: str, preview: str, diff: Op
         # audit_log.actor hanya menerima agent/user/system: sumber persetujuan otomatis (rule/session) dicatat di detail.
         audit_event(tool, "approved", summary, {"source": "rule" if verdict.kind == "allow" else "session", "via": verdict.reason, **({"rule_id": verdict.rule_id} if verdict.rule_id else {})}, actor="system")
         return _execute_approved(tool, args)
-    if tool in smart_approval.SMART_TOOLS and not subagent and approval_policy.get_settings()["smart_approval"] and not args.get("secrets") and not tool_hooks.forced():  # mati bawaan; hanya risiko rendah yang lolos tanpa kartu
+    if tool in smart_approval.SMART_TOOLS and not subagent and not _card_only(context.channel, tool) and approval_policy.get_settings()["smart_approval"] and not args.get("secrets") and not tool_hooks.forced():  # mati bawaan; hanya risiko rendah yang lolos tanpa kartu
         passed, why = smart_approval.allows(tool, args, summary)
         if passed:
             audit_event(tool, "approved", summary, {"source": "smart", "via": why}, actor="system")
@@ -1243,7 +1250,7 @@ def _do_shell(args: dict) -> dict:
         return _error("executor_unavailable", f"Executor tidak tersedia: {exc}")
     secret_list = list(env.values())
     stdout, stderr = redact_values(result.stdout, secret_list), redact_values(result.stderr, secret_list)
-    condensed = shell_output.condense(stdout, stderr)  # disensor lebih dulu: salinan utuh dan ringkasan tidak memuat rahasia
+    condensed = shell_output.condense(stdout, stderr, run_context.current().conversation_id)  # disensor lebih dulu: salinan utuh dan ringkasan tidak memuat rahasia
     audit_event("run_shell", "executed" if result.ok else "failed", f"exit={result.exit_code}", {"backend": result.backend, "timed_out": result.timed_out, "summarized": condensed is not None})
     body = {"exit_code": result.exit_code, "timed_out": result.timed_out, "truncated": result.truncated, "backend": result.backend}
     if condensed:
@@ -1415,7 +1422,8 @@ def _read_shell_output(args: dict) -> dict:
         offset, limit = int(args.get("offset") or 0), int(args.get("limit") or shell_output.READ_LIMIT)
     except (TypeError, ValueError):
         return _error("invalid_arguments", "offset and limit must be integers.")
-    found = shell_output.read(args["id"], offset, min(limit, shell_output.READ_LIMIT))
+    context = run_context.current()
+    found = shell_output.read(args["id"], offset, min(limit, shell_output.READ_LIMIT)) if shell_output.readable_by(args["id"], context.conversation_id, context.channel) else None
     if found is None:
         return _error("output_not_found", "No stored output with that id (it may be older than 30 days).")
     audit_event("read_shell_output", "allowed", "buka output shell", {"id": args["id"], "offset": offset})
