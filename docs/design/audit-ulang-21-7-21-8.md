@@ -20,7 +20,7 @@ Tingkat: **Sedang** = perilaku salah yang terlihat pengguna atau jaminan keamana
 | R-04 | Rendah | 21.7-1 (A-L2-05) | `/compact` bisa diam-diam tidak bekerja. Penjaga `_refreshing` membuat `refresh_summary` mengembalikan `None` bila ringkasan latar sedang dibuat untuk percakapan yang sama; `compaction.run` menerjemahkan `None` menjadi `reason: "nothing_to_compact"`. Permintaan eksplisit pengguna dijawab "tidak ada yang perlu dipadatkan", padahal sebenarnya sedang sibuk. | `conversation_summary.refresh_summary`; `compaction.py` | Terbukti dari kode |
 | R-05 | Rendah | 21.7-9 (AB-11-05) | Pemulihan backup ZIP bisa meninggalkan database dan `files/` tidak serasi. Urutannya: ekstrak ke folder tahap, `restore_database` (database sudah diganti), baru `_swap_files_dir`. Di Windows `os.replace` folder gagal bila ada berkas di dalamnya yang sedang terbuka (mis. pratinjau lampiran); database sudah baru tetapi berkas masih lama. Catatan 21.7-9 "ekstraksi gagal = data lama utuh" hanya benar untuk ekstraksi, bukan untuk penukaran folder. | `store/bundle.py` `restore_bundle`, `_swap_files_dir` | Terbukti dari kode; kegagalan `os.replace` perlu probe Windows |
 | R-06 | Rendah | 21.7-9 (G-08) | Edit/ulang pesan sesaat setelah Stop bisa ditolak 409. `DELETE …/messages` menolak bila `ai_status == "generating"`, tetapi status `idle` dipasang lewat executor setelah pembatalan (`_schedule_stream_idle`), dan status `generating` sisa proses mati baru dibersihkan `reset_stale_ai_status` setelah 15 menit. UI (`chat-store.ts` edit/retry) menampilkan "edit delete failed". Pemeriksaan yang lebih tepat: apakah ada run hidup untuk percakapan itu di `layer.runs`. | `routers/conversations.py` `delete_messages_from`; `chat_pipeline/stream_response.py` `_schedule_stream_idle` | Perlu probe UI (urutan Stop lalu Edit) |
-| R-07 | Rendah | 21.8 | Keluarga shell kini terbuka dari WhatsApp tanpa kartu: `process_manage` (bertingkat `read`, termasuk `stop`) dan `read_shell_output` tidak lagi ditolak `_shell_family_denied`. `process_manage` dibatasi ke proses percakapan itu (`visible_to`), jadi wajar; `read_shell_output` tidak dibatasi per percakapan (hanya butuh id output yang valid). Sama dengan Telegram ber-`WORKS_TELEGRAM_EXEC`, tetapi tidak disebut di keputusan 21.8. | `tools_local.py` `_shell_family_denied`, `_read_shell_output`, `_process_manage` | Terbukti dari kode; dampak kecil karena id harus diketahui |
+| R-07 | Rendah | 21.8 | Keluarga shell kini terbuka dari WhatsApp tanpa kartu: `process_manage` (bertingkat `read`, termasuk `stop`) dan `read_shell_output` tidak lagi ditolak `_shell_family_denied`. `process_manage` dibatasi ke proses percakapan itu (`visible_to`), jadi wajar; `read_shell_output` tidak dibatasi per percakapan (hanya butuh id output yang valid). Sama dengan Telegram ber-`WORKS_TELEGRAM_EXEC`, tetapi tidak disebut di keputusan 21.8. | `tools_local.py` `_shell_family_denied`, `_read_shell_output`, `_process_manage` | Terbukti dari kode; dampak kecil karena id harus diketahui. Keputusan pemilik 2026-11-01: dibatasi per percakapan |
 
 ### Diterima, tidak diperbaiki (dicatat supaya tidak diaudit ulang)
 
@@ -34,18 +34,119 @@ Tingkat: **Sedang** = perilaku salah yang terlihat pengguna atau jaminan keamana
 
 21.7-1 (auto-approve status, retensi, usage stream, env_refs, G-18), 21.7-2/2b (audit `record_quietly`, URI `mode=ro`, kunci kuota, kunci checkpoint, kunci pemulihan, `outside_access` tertutup saat rusak, lease kedaluwarsa pada hapus kartu), 21.7-3/3b (contextvars executor, kunci `key_pool`, klien httpx bersama yang tidak pernah ditutup adapter), 21.7-5/5b (pola bahasa), 21.7-6 (komentar migrasi 0027 aman: runner migrasi tidak memakai checksum), 21.7-7 (cek percakapan `open_file` berlaku karena jalur desktop juga mengisi `run_context.conversation_id`; API belajar mengembalikan `mode`), 21.7-8, dan sisa 21.7-9/10 (heartbeat lease, `expire_due`, anchor side chat, start/stop terjaga). Alur kartu angka WhatsApp 21.8 (masa berlaku, satu kartu per nomor, `pending_id` server) sesuai keputusan.
 
-## Fase perbaikan 21.9 (usulan)
+## Fase perbaikan 21.9 (rencana disetujui untuk dikerjakan; keputusan R-07: dibatasi, pemilik 2026-11-01)
 
-Satu cabang `fase-21-9-perbaikan-audit-ulang` (boleh dipecah dua bila R-02 ternyata besar). Aturan sama dengan 21.x: tes dulu per ID, dokumen di commit yang sama, suite penuh 0 gagal, PR, CI hijau, merge.
+### Aturan kerja
 
-| Butir | Perbaikan | Tes |
+- Dua cabang dari `origin/main`, satu PR per cabang, berurutan (keduanya menyentuh `docs/design/rencana-perbaikan-fase-21.md`):
+  - **21.9-1 `fase-21-9-1-kanal-shell`**: R-01, R-07 (kebijakan izin dan shell).
+  - **21.9-2 `fase-21-9-2-giliran-data`**: R-02, R-03, R-04, R-05, R-06 (lampiran, TTS, ringkasan, pemulihan, hapus pesan).
+- Tiap butir: tes regresi dulu (gagal pada `main`), lalu perbaikan, lalu dokumen di commit yang sama. Suite penuh `run_offline_tests.py` 0 gagal, `test_docs_sync` hijau, PR, CI hijau, merge commit.
+- Implementasi oleh Sonnet; Opus hanya meninjau bila ada keraguan desain. Tidak ada migrasi skema di fase ini.
+- Selesai 21.9 = semua tabel di bawah bertanda SELESAI di dokumen ini dan baris 21.9 di `rencana-perbaikan-fase-21.md` diperbarui. Sesudahnya: rilis tunggal (dengan evaluasi kualitas respons di verifikasi rilis).
+
+### 21.9-1 Kanal dan shell
+
+**R-01: shell dari WhatsApp selalu kartu**
+
+- `services/agent/tools_local.py`, `request_approval`: sesudah `verdict = approval_policy.evaluate(...)`, tambahkan aturan kanal:
+  `if context.channel == "whatsapp" and TIERS[tool] == TIER_EXEC and verdict.kind in ("allow", "session"): verdict = Verdict("ask")`.
+  Letakkan bersama pengetatan lain (hook, secrets, subagent) dengan komentar `21.9-1, R-01`.
+- Cabang persetujuan pintar (`smart_approval.allows`) dilewati untuk kombinasi yang sama.
+- Kedua tempat memakai satu fungsi kecil `_card_only(context, tool)` (kanal `whatsapp` dan tingkat `exec`). Jangan sentuh `approval_policy.evaluate` (dipakai juga oleh desktop).
+- Auto sudah tertutup (`AUTO_CHANNELS` tanpa WhatsApp); cukup tes penjaga.
+- Tes baru `test_kanal_shell_21_9_1.py`:
+  - aturan izinkan `run_shell` yang cocok + kanal `whatsapp` -> kartu (tidak dieksekusi); kanal `desktop` dengan aturan yang sama -> jalan tanpa kartu (perilaku lama).
+  - persetujuan pintar menyala + `whatsapp` + perintah berisiko rendah -> kartu; `smart_approval.allows` tidak dipanggil.
+  - izin sesi yang tercatat untuk percakapan WhatsApp (dibuat langsung lewat `remember_session`) -> tetap kartu.
+  - blocklist keras dan aturan tolak tetap menang di WhatsApp.
+  - `write_file` (tingkat `write`) dari WhatsApp tetap mengikuti aturan izinkan seperti sekarang (cakupan R-01 hanya `exec`).
+- Dokumen: teks yang ditulis 21.8 (kapabilitas, kartu Settings, `remote.md`, ARCHITECTURE) kini benar; tambahkan kalimat di `services/agent/docs/tools-and-permissions.md` bagian urutan keputusan: "WhatsApp: tool `exec` mengabaikan aturan izinkan, izin sesi, dan persetujuan pintar."
+
+**R-07: `read_shell_output` hanya untuk percakapan asalnya (semua kanal)**
+
+- `services/agent/shell_output.py`:
+  - `save(text, conversation_id=None)` menulis berkas pendamping `<id>.owner` berisi id percakapan (string kosong bila tanpa percakapan); pemanggil `save` di `tools_local.py` (cari `shell_output.save` / `condense`) meneruskan `run_context.current().conversation_id`.
+  - `read(output_id, offset, limit, *, conversation_id, channel)` mengembalikan `None` bila pemilik tidak cocok. Berkas lama tanpa `.owner` hanya terbaca dari kanal `desktop` (kompatibel untuk output yang dibuat sebelum 21.9, tertutup untuk kanal jauh).
+  - `_prune` menghapus `.owner` bersama `.txt`.
+- `tools_local._read_shell_output` memakai pemilik dari `run_context`; galat tetap `output_not_found` (tidak membocorkan bahwa id itu ada di percakapan lain).
+- `process_manage` sudah dibatasi `visible_to`; tidak diubah.
+- Tes (berkas yang sama):
+  - output dari percakapan A tidak terbaca dari percakapan B (desktop maupun WhatsApp);
+  - output A terbaca dari A;
+  - berkas lama tanpa `.owner`: terbaca dari desktop, `output_not_found` dari WhatsApp/Telegram;
+  - prune membuang kedua berkas.
+- Dokumen: `tools-and-permissions.md` baris `read_shell_output` ("hanya output dari percakapan yang sama").
+
+### 21.9-2 Lampiran, TTS, ringkasan, pemulihan, hapus pesan
+
+**R-02: rujukan `local://` tidak pernah dikirim ke Gemini**
+
+- `services/agent/providers/gemini.py`, `_to_sdk_part`, cabang `kind == "file"`: bila `part["uri"]` diawali `local://`, pakai `local_replacement(part, allow_pdf=True)`:
+  - hasil `inline` -> `types.Part.from_bytes(...)`;
+  - hasil `text` -> `types.Part.from_text(...)`;
+  - `None` -> `types.Part.from_text(text=unavailable_file_text(part))`.
+  URI lain (Gemini Files) tetap `from_uri`.
+- Periksa juga jalur yang memakai `ref.uri` di luar adapter (`wait_until_readable` memanggil `client.files.get(name=None)`): lewati rujukan lokal secara eksplisit (`name` kosong), jangan bergantung pada `state=None`.
+- Tes `test_giliran_data_21_9_2.py`:
+  - part `file` `local://` gambar yang diingat -> `Part` ber-`inline_data`, bukan `file_data`;
+  - `local://` tak dikenal -> part teks catatan;
+  - URI `https://generativelanguage…` -> tetap `file_data`;
+  - `wait_until_readable` dengan rujukan lokal tidak memanggil `get_fn`.
+
+**R-03: "Read aloud" untuk jawaban panjang**
+
+- `schemas.TtsRequest.text`: `max_length` dinaikkan menjadi batas badan yang wajar (mis. 200.000, sama dengan ekspor dokumen) supaya bukan lagi batas fitur.
+- `routers/tts.py`: konstanta `TTS_MAX_CHARS` (5.000; pakai yang sama dengan `tools_local.TTS_MAX_CHARS` bila nilainya sama, atau impor dari satu tempat). Teks lebih panjang dipotong pada akhir kalimat terakhir sebelum batas (fallback: spasi terakhir, lalu potong keras), lalu kirim header `X-TTS-Truncated: 1`.
+- UI (`apps/ui/src/lib/chat-sse.ts` `fetchTtsAudio`, `chat-actions.tsx`): bila header ada, tampilkan toast info satu kali "Reading the first part of this answer." (sentence case, Apple HIG). Tidak ada pemutaran berangkai di fase ini.
+- Tes:
+  - teks 8.000 karakter -> 200, `generate_speech` menerima <= 5.000 karakter yang berakhir di batas kalimat, header ada;
+  - teks pendek -> tanpa header;
+  - teks kosong/spasi -> 400 seperti sekarang;
+  - tes vitest untuk toast.
+
+**R-04: `/compact` saat ringkasan latar berjalan**
+
+- `conversation_summary.py`: tambah `class SummaryBusy(Exception)`; `refresh_summary` melempar `SummaryBusy` (bukan `None`) bila pembuat lain sedang berjalan.
+- `schedule_summary_refresh.work`: tangkap `SummaryBusy` lebih dulu dan diam (tanpa warning); galat lain seperti sekarang.
+- `compaction.py`: tangkap `SummaryBusy` -> `{"compacted": False, "reason": "busy"}`. Pemetaan pesan `/compact` untuk `busy`: "A summary is being made right now. Try again in a moment." (cari tempat `nothing_to_compact` diterjemahkan, di backend atau UI, dan tambahkan `busy` di sana).
+- Tes:
+  - pembuat kedua saat pertama masih memegang kunci -> `SummaryBusy`;
+  - `compaction.run` -> `reason == "busy"`;
+  - jalur latar tidak mencatat warning.
+
+**R-05: pemulihan ZIP selalu menghasilkan pasangan database dan berkas yang serasi**
+
+- `store/bundle.py`, `restore_bundle`: urutan baru sesudah ekstraksi ke `stage` dan `create_bundle(safety_copy)`:
+  1. tukar `files/` -> `old`, `stage` -> `files/` (bila gagal: kembalikan `old`, angkat `RestoreError`; database belum disentuh);
+  2. `restore_database(staged, …)`; bila gagal: kembalikan `files/` dari `old` (tukar balik), angkat ulang;
+  3. sukses: hapus `old`.
+- Pecah `_swap_files_dir` menjadi `_swap_in(stage, root) -> old` dan `_swap_back(old, root)` supaya langkah 2 bisa membatalkan langkah 1.
+- Pesan galat penukaran: "Some files are in use. Close previews and try the restore again."
+- Tes:
+  - `os.replace` dipaksa gagal pada penukaran -> database tidak berubah, `files/` lama utuh;
+  - `restore_database` dipaksa gagal -> `files/` kembali ke isi lama;
+  - jalur sukses tidak berubah (tes 21.7-9 tetap hijau).
+
+**R-06: hapus pesan diputuskan dari run yang hidup, bukan `ai_status`**
+
+- `run_manager.py`: `def active_for(self, conversation_id) -> bool` (ada run untuk percakapan itu yang belum `finished` dan belum `stop_requested`).
+- `routers/conversations.py` `delete_messages_from`: 409 `conversation_busy` hanya bila `layer.runs.active_for(conversation_id)`. Run yang sudah diminta berhenti tidak menghalangi. `ai_status` tidak lagi dipakai di sini.
+- Probe dulu di UI dev (`.preview-data`): Stop lalu Edit segera. Catat hasil di dokumen ini sebelum dan sesudah.
+- Tes:
+  - run hidup -> 409;
+  - run `stop_requested` -> hapus berhasil;
+  - `ai_status='generating'` tanpa run hidup (sisa proses mati) -> hapus berhasil;
+  - tes 21.7-9 lama disesuaikan.
+
+### Status
+
+| Butir | Sub-fase | Status |
 |---|---|---|
-| R-01 | Di `request_approval`: untuk kanal `whatsapp` dan tool bertingkat `exec`, verdict `allow`/`session` dan persetujuan pintar diabaikan, selalu kartu (blocklist dan aturan tolak tetap menang). Teks kapabilitas, kartu Settings, `remote.md` dibiarkan karena kini benar. | aturan izinkan `run_shell` + kanal WhatsApp = kartu; persetujuan pintar menyala + WhatsApp = kartu; desktop tidak berubah |
-| R-02 | Adapter Gemini mengganti part `file` ber-URI `local://` dengan `Part.from_bytes` dari `local_replacement` (gambar/PDF) atau teks; bila isinya sudah tidak diingat, catatan "tidak terbaca" seperti adapter lain. | `local://` gambar -> inline bytes; `local://` tak dikenal -> teks catatan, bukan `from_uri` |
-| R-03 | Backend tidak menolak teks panjang: potong ke batas (mis. 5.000 karakter pada batas kalimat) dan beri tahu UI lewat header, atau UI memotong sebelum mengirim. Usulan: potong di backend supaya klien lain juga aman. | teks 8.000 karakter -> 200 audio dari bagian awal; teks kosong tetap 422/502 |
-| R-04 | `refresh_summary` membedakan "sedang sibuk" dari "tidak ada yang dipadatkan" (mis. hasil khusus), dan `compaction.run` mengembalikan `reason: "busy"` sehingga `/compact` menjawab "sedang dibuat, coba lagi sebentar". | dua pembuat serentak: yang kedua `busy` |
-| R-05 | Tukar `files/` dulu, baru database; bila `restore_database` gagal, kembalikan folder lama. Atau bila penukaran gagal sesudah database diganti, pulihkan database dari salinan pengaman `db-safety.db`. | `os.replace` dipaksa gagal -> database dan berkas tetap pasangan lama |
-| R-06 | Ganti pemeriksaan `ai_status` dengan "ada run hidup untuk percakapan ini" (`layer.runs`), atau tunggu singkat run berhenti. Verifikasi dulu urutan Stop -> Edit di UI. | run berhenti tetapi status masih `generating` -> hapus diizinkan; run hidup -> 409 |
-| R-07 | Keputusan pemilik: `read_shell_output` dibatasi ke output dari percakapan yang sama (berlaku semua kanal), atau dibiarkan. Usulan: batasi. | id output percakapan lain -> `output_not_found` |
-
-Urutan usulan: R-01 lebih dulu (jaminan keamanan yang sudah diumumkan di UI), lalu R-02 dan R-03 (terlihat pengguna), lalu sisanya. Keputusan yang perlu dari pemilik sebelum mulai: R-07 (batasi atau biarkan). R-01 cukup mengikuti keputusan 21.8 yang sudah ada.
+| R-01 | 21.9-1 | menunggu |
+| R-07 | 21.9-1 | menunggu |
+| R-02 | 21.9-2 | menunggu |
+| R-03 | 21.9-2 | menunggu |
+| R-04 | 21.9-2 | menunggu |
+| R-05 | 21.9-2 | menunggu |
+| R-06 | 21.9-2 | menunggu |
