@@ -13,7 +13,9 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import os
 import shutil
+import uuid
 from pathlib import Path
 from typing import Any, Optional
 
@@ -123,6 +125,22 @@ def _process_tool_delete(request: dict[str, Any]) -> dict[str, Any]:
     return _finish(request, "selesai", note=note)
 
 
+def _replace_tree(source: Path, target: Path) -> None:
+    """Ganti ``target`` dengan salinan ``source``: salin dulu ke folder sementara, baru tukar; kegagalan menyalin tidak menghilangkan ``target`` (21.6-5, D1-29)."""
+    token = uuid.uuid4().hex[:8]
+    fresh, old = target.parent / f".swap-{token}", target.parent / f".old-{token}"
+    try:
+        shutil.copytree(source, fresh, symlinks=False)
+        os.replace(target, old)
+        os.replace(fresh, target)
+    except BaseException:
+        shutil.rmtree(fresh, ignore_errors=True)
+        if old.exists() and not target.exists():
+            os.replace(old, target)
+        raise
+    shutil.rmtree(old, ignore_errors=True)
+
+
 def _fix_or_finish(request: dict[str, Any], candidate: Path, findings: list[str], note: str, version: int, ctx: dict[str, Any], *, fixable: bool = True) -> dict[str, Any]:
     """Kandidat ditolak: bila fixer tersedia dan putaran belum habis, perbaiki di salinan lalu jalankan pipeline LENGKAP dari awal (versi registry baru).
 
@@ -145,8 +163,7 @@ def _fix_or_finish(request: dict[str, Any], candidate: Path, findings: list[str]
         reason = fixed.error or fixed.summary or "fixer tidak dapat memperbaiki"
         return _finish(request, "ditolak", [*findings, f"fixer: {reason}"][:MAX_FINDINGS], note + " (perbaikan otomatis gagal)", registry_version=version)
     try:
-        shutil.rmtree(candidate)
-        shutil.copytree(fixed.output_dir, candidate, symlinks=False)
+        _replace_tree(fixed.output_dir, candidate)
         shutil.rmtree(candidate.parent / "deps", ignore_errors=True)  # requirements bisa berubah: dependensi dibangun ulang
     finally:
         shutil.rmtree(fixed.output_dir, ignore_errors=True)
@@ -208,8 +225,8 @@ def _process_tool(request: dict[str, Any], judge: Any, container_gate: Any, test
 
 def tool_link(name: str) -> Optional[dict[str, Any]]:
     """Permintaan tool yang menunggu persetujuan untuk ``name`` beserta versi kandidat registry-nya (hash cocok dengan folder), atau None."""
-    for request in requests_store.recent(50):
-        if request["name"] == name and request["item_kind"] == "tool" and request["status"] == "menunggu_persetujuan" and request["registry_version"]:
+    for request in requests_store.waiting("tool"):
+        if request["name"] == name and request["registry_version"]:
             row = registry.get_version(name, request["registry_version"])
             folder = request.get("folder")
             if row is not None and row["status"] == "kandidat" and folder and Path(folder).is_dir() and skill_format.tree_hash(Path(folder)) == row["content_hash"]:
@@ -242,8 +259,8 @@ def link_for_proposal(name: str) -> Optional[dict[str, Any]]:
     proposal = skills_store.get_proposal(name)
     if proposal is None:
         return None
-    for request in requests_store.recent(50):
-        if request["name"] == name and request["status"] == "menunggu_persetujuan" and request["registry_version"]:
+    for request in requests_store.waiting():
+        if request["name"] == name and request["registry_version"]:
             row = registry.get_version(name, request["registry_version"])
             if row is not None and row["status"] == "kandidat" and row["content_hash"] == proposal["staged_hash"]:
                 return {"request": request, "version": row["version"]}
