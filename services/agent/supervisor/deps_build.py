@@ -117,6 +117,12 @@ def write_lock(items: list[dict[str, str]]) -> str:
     return "".join(f"{i['name']}=={i['version']} --hash=sha256:{i['sha256']}  # license: {i['license']}\n" for i in sorted(items, key=lambda i: i["name"]))
 
 
+_TRANSIENT_PIP = re.compile(
+    r"(retrying|connection (broken|reset|aborted|refused|error)|newconnectionerror|max retries|timed? ?out|timeout|temporary failure|name or service|network is unreachable|could not fetch url|ssl(error)?:|proxy error|remote end closed|read error)",
+    re.IGNORECASE,
+)  # galat jaringan sementara pada pip (21.6-4, D1-08); "no matching distribution" dll tetap penolakan sungguhan
+
+
 def build(candidate_dir: Path, out_dir: Path, *, download_executor: Any = None, install_executor: Any = None, network_factory: Any = None) -> DepsResult:
     """Bangun ``out_dir/site`` dan ``out_dir/deps.lock`` untuk ``candidate_dir/requirements.txt``. Tanpa berkas itu = lulus tanpa dependensi."""
     requirements = Path(candidate_dir) / "requirements.txt"
@@ -141,7 +147,9 @@ def build(candidate_dir: Path, out_dir: Path, *, download_executor: Any = None, 
                 downloaded = runner.run(DOWNLOAD_COMMAND, work, timeout=TIMEOUT_SECONDS, writable=False)
         except (host_executor.ExecutorError, tool_net.ToolNetError) as exc:
             return DepsResult(False, [f"unavailable: {exc}"], retryable=True, has_deps=True)
-        if downloaded.timed_out or downloaded.exit_code != 0:
+        if downloaded.timed_out or (downloaded.exit_code != 0 and _TRANSIENT_PIP.search((downloaded.stderr or "") + (downloaded.stdout or ""))):
+            return DepsResult(False, [f"unavailable: PyPI tidak dapat dijangkau ({' '.join(((downloaded.stderr or downloaded.stdout or 'batas waktu')).split())[-160:]})"], retryable=True, has_deps=True)  # D1-08: jaringan sementara bukan penolakan
+        if downloaded.exit_code != 0:
             return DepsResult(False, ["pip download gagal: " + " ".join((downloaded.stderr or downloaded.stdout or "gagal").split())[-300:]], has_deps=True)
         wheels = sorted((out_dir / "wheels").glob("*.whl"))
         if not wheels or len(wheels) > MAX_WHEELS or sum(w.stat().st_size for w in wheels) > MAX_TOTAL_BYTES:

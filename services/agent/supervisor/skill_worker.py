@@ -260,6 +260,12 @@ class SkillWorker:
         if self.task is not None and (self.task.done() or self.task.get_loop() is not loop):
             self.task = None  # sisa dari event loop lain (mis. lifespan berulang di tes)
         if self.task is None:
+            try:
+                requeued = requests_store.requeue_interrupted()
+                if requeued:
+                    logger.info("%d permintaan skill yang terputus dikembalikan ke antrean", requeued)
+            except Exception as exc:  # noqa: BLE001 - gagal memulihkan tidak boleh mencegah worker berjalan
+                logger.warning("pemulihan permintaan skill gagal: %s", type(exc).__name__)
             self.task = loop.create_task(self._loop())
 
     async def stop(self) -> None:
