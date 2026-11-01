@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import json
 import re
+import shutil
 import tempfile
 import zipfile
 from pathlib import Path
@@ -321,6 +322,7 @@ def approve(name: str, *, actor: str = "user") -> dict[str, Any]:
     removed_skills = [skill for skill in owned_skills if skill not in new_skills]
     skills_done: list[str] = []
     servers_done: list[str] = []
+    snapshot = _snapshot([live, *(skills_store.skills_dir() / skill for skill in sorted({*owned_skills, *new_skills}))])
     try:
         with db.transaction():
             plugins_dir().mkdir(parents=True, exist_ok=True)
@@ -364,13 +366,42 @@ def approve(name: str, *, actor: str = "user") -> dict[str, Any]:
             )
             db.execute("DELETE FROM plugin_proposals WHERE name = ?", (name,))
     except BaseException:
-        if installed is None:
-            _rmtree(live)  # jangan tinggalkan salinan setengah terpasang
+        _restore(snapshot)  # basis data sudah di-rollback; berkas (plugin dan folder skill) dipulihkan ke keadaan sebelum persetujuan (21.6-5, D2-03)
         raise
+    finally:
+        _discard(snapshot)
     _rmtree(staged)
     catalog.set_status_by_hash("plugin", info["hash"], "approved")  # baris Catalog (bila berasal dari daftar terkurasi) mengikuti keputusan ini
     audit.record(f"plugin:{name}", "admin", "approved", summary=f"setujui plugin {name} {info['version']}", detail={"hash": info["hash"][:16], "skills": skills_done, "servers": servers_done}, actor=actor)
     return {"plugin": get(name), "servers_to_connect": servers_done, "servers_removed": removed_servers}
+
+
+def _snapshot(folders: list[Path]) -> tuple[Path, list[tuple[Path, Optional[Path]]]]:
+    """Cadangan sementara tiap folder yang ada; folder yang belum ada dicatat ``None`` supaya dibuang saat pemulihan."""
+    backup = Path(tempfile.mkdtemp(prefix="works-plugin-bak-"))
+    entries: list[tuple[Path, Optional[Path]]] = []
+    for index, folder in enumerate(folders):
+        if folder.is_dir():
+            copy = backup / str(index)
+            shutil.copytree(folder, copy, symlinks=True)
+            entries.append((folder, copy))
+        else:
+            entries.append((folder, None))
+    return backup, entries
+
+
+def _restore(snapshot: tuple[Path, list[tuple[Path, Optional[Path]]]]) -> None:
+    for folder, copy in snapshot[1]:
+        try:
+            _rmtree(folder)
+            if copy is not None:
+                shutil.copytree(copy, folder, symlinks=True)
+        except OSError:
+            pass  # pemulihan sebaik mungkin; galat aslinya yang dilaporkan
+
+
+def _discard(snapshot: tuple[Path, list[tuple[Path, Optional[Path]]]]) -> None:
+    shutil.rmtree(snapshot[0], ignore_errors=True)
 
 
 def remove(name: str) -> dict[str, Any]:

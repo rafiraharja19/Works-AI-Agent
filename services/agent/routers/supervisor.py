@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field
 import skills_store
 import secret_store
 import tool_runtime
+from store import audit
 from store import skill_requests
 from supervisor import host as worker_host, judge_runner, limits, manifest as manifest_view, pipeline, registry, skill_worker, tool_store
 
@@ -90,14 +91,21 @@ async def approve_skill(name: str) -> dict:
 
     def run() -> dict:
         link = skill_worker.link_for_proposal(name)
-        if link is not None:
-            blockers = pipeline.activation_blockers(name, link["version"], "skill")
-            if blockers:
-                raise skills_store.SkillError("The candidate has not passed the supervisor pipeline yet: " + ", ".join(blockers))
-        result = skills_store.approve(name)
-        if link is not None:
-            pipeline.activate(name, link["version"], "skill", actor="user")
-            skill_requests.update(link["request"]["id"], status="selesai")
+        if link is None:
+            return skills_store.approve(name)
+        blockers = pipeline.activation_blockers(name, link["version"], "skill")
+        if blockers:
+            raise skills_store.SkillError("The candidate has not passed the supervisor pipeline yet: " + ", ".join(blockers))
+        pipeline.activate(name, link["version"], "skill", actor="user")  # dulu: bila gagal (balapan), usulan tetap menunggu (21.6-5, A-L1-03)
+        try:
+            result = skills_store.approve(name)
+        except Exception:
+            try:
+                registry.withdraw(name, actor="user")  # kompensasi: jangan tinggalkan versi aktif tanpa skill terpasang
+            except registry.RegistryError:
+                pass
+            raise
+        skill_requests.update(link["request"]["id"], status="selesai")
         return result
 
     try:
@@ -110,13 +118,18 @@ async def approve_skill(name: str) -> dict:
 async def reject_skill(name: str) -> dict:
     def run() -> bool:
         link = skill_worker.link_for_proposal(name)
+        if link is not None:
+            registry.reject(name, link["version"], "ditolak pengguna", actor="user")  # dulu, supaya galat registry tidak meninggalkan keadaan setengah jalan (H-37)
         removed = skills_store.reject(name)
         if removed and link is not None:
-            registry.reject(name, link["version"], "ditolak pengguna", actor="user")
             skill_requests.update(link["request"]["id"], status="ditolak", report={**link["request"]["report"], "note": "ditolak pengguna"})
         return removed
 
-    if not await asyncio.to_thread(run):
+    try:
+        found = await asyncio.to_thread(run)
+    except registry.RegistryError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from None
+    if not found:
         raise api_error(404, "skill_proposal_not_found", "There is no proposal for that skill.")
     return {"rejected": True}
 
@@ -146,13 +159,12 @@ def _tool_card(link: dict) -> dict:
 def waiting_tool_cards() -> list[dict]:
     """Kartu persetujuan kandidat tool yang menunggu pengguna (dipakai halaman Knowledge dan inbox; hanya router ini yang menyentuh paket supervisor)."""
     waiting = []
-    for request in skill_requests.recent(50):
-        if request["item_kind"] == "tool" and request["status"] == "menunggu_persetujuan":
-            link = skill_worker.tool_link(request["name"])
-            if link is not None and link["request"]["id"] == request["id"]:
-                card = _tool_card(link)
-                card["updated_at"] = request.get("updated_at")
-                waiting.append(card)
+    for request in skill_requests.waiting("tool"):
+        link = skill_worker.tool_link(request["name"])
+        if link is not None and link["request"]["id"] == request["id"]:
+            card = _tool_card(link)
+            card["updated_at"] = request.get("updated_at")
+            waiting.append(card)
     return waiting
 
 
@@ -178,8 +190,12 @@ async def approve_tool(name: str) -> dict:
         if card["blockers"]:
             raise api_error(409, "pipeline_incomplete", "The candidate has not passed the supervisor pipeline yet: " + ", ".join(card["blockers"]))
         tool_store.store_version(name, link["version"], Path(link["request"]["folder"]))
-        tool_store.store_deps(name, link["version"], Path(link["request"]["folder"]).parent / "deps")
-        pipeline.activate(name, link["version"], "tool", actor="user")
+        try:
+            tool_store.store_deps(name, link["version"], Path(link["request"]["folder"]).parent / "deps")
+            pipeline.activate(name, link["version"], "tool", actor="user")
+        except BaseException:
+            tool_store.discard(name, link["version"])  # jangan tinggalkan salinan yang memblokir persetujuan berikutnya (H-40)
+            raise
         skill_requests.update(link["request"]["id"], status="selesai")
         return {**card, "approved": True, "blockers": [], "storage": tool_store.describe(name, link["version"])}
 
@@ -223,12 +239,16 @@ async def set_tool_env(name: str, variable: str, body: ToolEnvBody) -> dict:
         await asyncio.to_thread(secret_store.put, tool_runtime.env_secret_name(name, variable), body.value)
     except secret_store.SecretError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from None
+    await asyncio.to_thread(audit.record, f"tool:{name}", "admin", "approved", summary=f"isi env {variable}", actor="user")  # nama saja, tidak pernah nilainya (H-38)
     return {"name": name, "variable": variable, "set": True}
 
 
 @router.delete("/api/supervisor/tools/{name}/env/{variable}")
 async def clear_tool_env(name: str, variable: str) -> dict:
-    if not await asyncio.to_thread(_declared_env, name, variable):
+    secret_name = tool_runtime.env_secret_name(name, variable)
+    declared = await asyncio.to_thread(_declared_env, name, variable)
+    if not declared and await asyncio.to_thread(secret_store.get, secret_name) is None:
         raise api_error(404, "env_variable_not_declared", "That variable is not requested by this tool.")
-    await asyncio.to_thread(secret_store.delete, tool_runtime.env_secret_name(name, variable))
+    await asyncio.to_thread(secret_store.delete, secret_name)  # nilai yatim (tool sudah tidak meminta variabel itu) tetap bisa dihapus (H-38)
+    await asyncio.to_thread(audit.record, f"tool:{name}", "admin", "denied", summary=f"hapus env {variable}", actor="user")
     return {"name": name, "variable": variable, "set": False}

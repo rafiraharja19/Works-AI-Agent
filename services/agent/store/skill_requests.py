@@ -50,7 +50,7 @@ def create(name: str, kind: str, *, task_id: Optional[str] = None, reason: str =
             target = requests_dir() / str(request_id)
             shutil.rmtree(target, ignore_errors=True)  # sisa dari basis data lain (id dipakai ulang)
             target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copytree(source_folder, target / name)
+            shutil.copytree(source_folder, target / name, symlinks=True)  # tautan disalin sebagai tautan agar gerbang menolaknya (21.6-5, D1-36)
             db.execute("UPDATE skill_requests SET folder = ? WHERE id = ?", (str(target / name), request_id))
     return get(request_id)  # type: ignore[return-value]
 
@@ -64,6 +64,15 @@ def recent(limit: int = 10, task_id: Optional[str] = None) -> list[dict[str, Any
         rows = db.rows("SELECT * FROM skill_requests WHERE task_id = ? ORDER BY id DESC LIMIT ?", (task_id, limit))
     else:
         rows = db.rows("SELECT * FROM skill_requests ORDER BY id DESC LIMIT ?", (limit,))
+    return [_decode(r) for r in rows]  # type: ignore[misc]
+
+
+def waiting(item_kind: Optional[str] = None) -> list[dict[str, Any]]:
+    """Semua permintaan ``menunggu_persetujuan`` (terbaru dulu), tanpa batas jumlah: kartu persetujuan tidak boleh tenggelam oleh permintaan baru (H-39)."""
+    if item_kind:
+        rows = db.rows("SELECT * FROM skill_requests WHERE status = 'menunggu_persetujuan' AND item_kind = ? ORDER BY id DESC", (item_kind,))
+    else:
+        rows = db.rows("SELECT * FROM skill_requests WHERE status = 'menunggu_persetujuan' ORDER BY id DESC")
     return [_decode(r) for r in rows]  # type: ignore[misc]
 
 

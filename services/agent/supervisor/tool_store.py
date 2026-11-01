@@ -7,7 +7,9 @@ berlaku untuk kode supervisor; folder data berada di luar folder yang diizinkan 
 
 from __future__ import annotations
 
+import os
 import shutil
+import uuid
 from pathlib import Path
 from typing import Any, Optional
 
@@ -28,6 +30,18 @@ def version_dir(name: str, version: int) -> Path:
     return tool_runtime.version_dir(name, version)
 
 
+def _copy_atomic(source: Path, target: Path, *, ignore: Any = None) -> None:
+    """Salin ke folder sementara di samping ``target`` lalu ganti nama: tidak pernah ada ``target`` yang setengah jadi (21.6-5, D1-13)."""
+    target.parent.mkdir(parents=True, exist_ok=True)
+    temporary = target.parent / f".tmp-{target.name}-{uuid.uuid4().hex[:8]}"
+    try:
+        shutil.copytree(source, temporary, symlinks=False, ignore=ignore)
+        os.replace(temporary, target)
+    except BaseException:
+        shutil.rmtree(temporary, ignore_errors=True)
+        raise
+
+
 def store_deps(name: str, version: int, deps_dir: Path) -> Optional[Path]:
     """Salin ``deps_dir`` (``site`` + ``deps.json`` hasil bangunan supervisor) bila registry mencatat dependensi; hash harus sama dengan catatan."""
     row = registry.get_version(name, version)
@@ -41,8 +55,7 @@ def store_deps(name: str, version: int, deps_dir: Path) -> Optional[Path]:
     target = tool_runtime.deps_version_dir(name, version)
     if target.exists():
         raise ToolStoreError("the dependencies of that version are already stored")
-    target.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copytree(deps_dir, target, symlinks=False)
+    _copy_atomic(deps_dir, target)
     return target
 
 
@@ -56,9 +69,14 @@ def store_version(name: str, version: int, source_folder: Path) -> Path:
     target = version_dir(name, version)
     if target.exists():
         raise ToolStoreError("that version is already stored")
-    target.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copytree(source_folder, target, symlinks=False, ignore=shutil.ignore_patterns(".git"))
+    _copy_atomic(Path(source_folder), target, ignore=shutil.ignore_patterns(".git"))
     return target
+
+
+def discard(name: str, version: int) -> None:
+    """Buang salinan versi (dan dependensinya) yang baru dibuat oleh persetujuan yang gagal, supaya persetujuan bisa diulang (21.6-5, H-40)."""
+    for folder in (version_dir(name, version), tool_runtime.deps_version_dir(name, version)):
+        shutil.rmtree(folder, ignore_errors=True)
 
 
 def verify(name: str, version: int) -> Path:
