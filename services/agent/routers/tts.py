@@ -33,4 +33,6 @@ def text_to_speech(
         logger.error(f"TTS ERROR: {type(exc).__name__}")
         raise api_error(502, "tts_failed", "The audio could not be generated.")
 
+    if not audio_bytes:  # audio kosong bukan keberhasilan (21.7-4, E-17)
+        raise api_error(502, "tts_failed", "The audio could not be generated.")
     return Response(content=audio_bytes, media_type="audio/wav")

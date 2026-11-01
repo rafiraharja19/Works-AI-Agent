@@ -11,17 +11,26 @@ from openpyxl import Workbook
 from openpyxl.styles import Font
 
 
+def _clean_cell(value):
+    """Karakter kontrol yang ditolak openpyxl dibuang dan sel dipotong ke batas Excel (32.767 karakter); bukan teks dibiarkan (21.7-4, E-19)."""
+    if not isinstance(value, str):
+        return value
+    from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
+
+    return ILLEGAL_CHARACTERS_RE.sub("", value)[:32_767]
+
+
 def table_to_xlsx_bytes(title: str, columns: list[str], rows: list[list[str]]) -> bytes:
     workbook = Workbook()
     sheet = workbook.active
-    sheet.title = re.sub(r"[\\*?:/\[\]]", "_", title or "")[:31] or "Tabel"
+    sheet.title = re.sub(r"[\\*?:/\[\]]", "_", title or "").strip("'")[:31] or "Tabel"  # nama sheet tidak boleh diawali/diakhiri kutip (21.7-4, E-19)
 
-    sheet.append(columns)
+    sheet.append([_clean_cell(column) for column in columns])
     for cell in sheet[1]:
         cell.font = Font(bold=True)
 
     for row in rows:
-        sheet.append(row)
+        sheet.append([_clean_cell(cell) for cell in row])
 
     for row in sheet.iter_rows():
         for cell in row:
