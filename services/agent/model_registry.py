@@ -161,6 +161,10 @@ def legacy_model(complexity: str) -> str:
 LEGACY_FALLBACK: dict[str, str] = {MODEL_31: MODEL_35, MODEL_35: MODEL_31}
 
 
+# Urutan model cadangan jalur Gemini langsung (21.7-3b, AB-04-05): satu sumber di registry, bukan daftar tersendiri di gemini_client.
+FALLBACK_CHAIN: tuple[str, ...] = ("gemini-3.5-flash", "gemini-3.6-flash", MODEL_35)
+
+
 def legacy_fallback(model: str) -> Optional[str]:
     return LEGACY_FALLBACK.get(model)
 
