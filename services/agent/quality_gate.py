@@ -702,6 +702,11 @@ _REPAIR_HINTS = {
     "quote_future_date": "you gave a quote date that is later than today; re-read the cited source and use the date it actually states, or omit the date if the source does not clearly give one.",
     "effective_date_unsupported": "the sources do not state an effective date: remove 'mulai berlaku sejak <tanggal>', give the meeting/publication date as exactly that, and say plainly that the effective date is not stated in the sources found.",
     "unsourced_reference": "web_search returned nothing usable: remove every link and [n] marker, do not state a specific current value as fact, and name the official source by name only.",
+    "uncertainty": "add ONE plain sentence that tells the user to verify with a professional or the official source and states the main risk or limit of this answer.",
+    "citation_present": "the answer states current facts without a source: cite each with a [n] marker that exists in the web_search results, or say plainly that no source could be found.",
+    "calculation": "recompute every figure step by step from the stated inputs; show each intermediate result and make the final number match the working.",
+    "high_risk_condition_missing": "state the safety conditions that matter here (who should not do this, warning signs, when to see a professional) before the recommendation.",
+    "contradiction": "the same label is given two different values; keep the one the sources support and remove or explain the other.",
 }
 
 
