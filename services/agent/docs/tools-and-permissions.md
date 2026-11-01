@@ -7,7 +7,7 @@ Dokumen ini tumbuh bersama Fase 4; bagian yang belum dikerjakan ditandai.
 |---|---|---|
 | `read` | otomatis | otomatis |
 | `write` | konfirmasi | konfirmasi lewat tombol |
-| `exec` (shell, hapus, kirim) | konfirmasi | konfirmasi, atau ditolak kecuali `WORKS_TELEGRAM_EXEC=on` |
+| `exec` (shell, hapus, kirim) | konfirmasi | konfirmasi, atau ditolak kecuali `WORKS_TELEGRAM_EXEC=on`; WhatsApp: konfirmasi per aksi (21.8); Email: ditolak |
 
 Jalur file harus berada di folder yang diizinkan (`allowed_folders`, akses `read` atau `readwrite`). `..`, symlink yang keluar folder,
 akar drive, dan path kosong/ber-NUL ditolak. Tanpa folder terdaftar, semua jalur ditolak.

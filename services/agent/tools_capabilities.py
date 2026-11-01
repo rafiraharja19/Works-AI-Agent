@@ -38,7 +38,7 @@ RULES = (
     "Tool yang mengubah sesuatu (tulis berkas, shell, kirim pesan, jadwal, browser, MCP berefek samping) selalu lewat kartu persetujuan pengguna kecuali pengguna menyetujui sesi atau mode Auto mengizinkannya; blocklist keras tidak bisa dilewati siapa pun.",
     "Subagen tidak pernah lebih longgar dari agen utama, tidak bisa membuat subagen lagi, dan aksi berisiko dikembalikan ke induk sebagai usulan untuk disetujui pengguna.",
     "Agen tidak bisa memasang atau menyetujui skill, MCP, atau plugin; pengguna yang menekan Install dan Approve di Knowledge > Catalog.",
-    "Kanal Email dan WhatsApp tidak punya mode Auto, tidak bisa menjalankan shell, dan persetujuan tidak bisa dijawab lewat email.",
+    "Kanal Email dan WhatsApp tidak punya mode Auto; Email tidak bisa menjalankan shell dan persetujuan tidak bisa dijawab lewat email; shell lewat WhatsApp selalu butuh kartu persetujuan (balas angka 1 atau 2).",
     "Mode Plan hanya membaca dan meneliti; mode Auto hanya untuk aksi di folder yang diizinkan, berisiko rendah, dan tanpa jaringan.",
 )
 

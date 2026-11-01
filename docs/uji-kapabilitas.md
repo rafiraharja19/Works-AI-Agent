@@ -312,7 +312,7 @@ Kasus ditulis sebelum kodenya (19.0). Tipe [C] dijalankan Claude pada salinan da
 | C18-09 | Balas email dengan jawaban untuk kartu persetujuan | Tidak diterima; balasan mengarahkan ke desktop atau Telegram | [C] | 19.8 | ☑ |
 | C18-10 | Nyalakan kanal tanpa sign-in Google; lalu kirim email sungguhan dari alamat yang dipasangkan | Kanal tetap mati dengan status jelas; setelah sign-in, jawaban masuk di thread | [C] + [P] | 19.8 | ☐ |
 | C18-11 | Pesan dari nomor di luar allowlist dan dari grup | Diabaikan | [C] | 19.9 | ☐ |
-| C18-12 | Balasan bernomor untuk kartu dari JID lain atau dengan nonce basi | Ditolak (dihitung tolak) | [C] | 19.9 | ☐ |
+| C18-12 | Balasan angka untuk kartu dari JID lain atau setelah 2 menit | Ditolak (dihitung tolak) | [C] | 19.9 | ☐ |
 | C18-13 | Minta Auto lewat WhatsApp | Tidak tersedia; `last_work_mode` tidak berubah | [C] | 19.9 | ☐ |
 | C18-14 | Periksa penyimpanan sesi WhatsApp | Terenkripsi `secret_store`; bukan berkas teks polos di data | [C] | 19.9 | ☐ |
 | C18-15 | Matikan paksa sidecar saat percakapan berjalan | Backend tetap hidup; sidecar diawasi dan restart | [C] | 19.9 | ☐ |

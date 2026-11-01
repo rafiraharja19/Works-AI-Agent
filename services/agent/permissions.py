@@ -6,7 +6,7 @@ Aturan (lihat docs/ARCHITECTURE.md bagian 5):
 |---|---|---|
 | ``read``  | otomatis | otomatis |
 | ``write`` | konfirmasi | konfirmasi lewat tombol |
-| ``exec`` (shell, hapus, kirim) | konfirmasi | konfirmasi lewat tombol, atau dinonaktifkan (``WORKS_TELEGRAM_EXEC``) |
+| ``exec`` (shell, hapus, kirim) | konfirmasi | konfirmasi lewat tombol, atau dinonaktifkan (``WORKS_TELEGRAM_EXEC``); WhatsApp: konfirmasi per aksi (21.8) |
 
 Skill, plugin, subagent, dan server MCP tidak pernah menambah izin. Jalur file harus berada di dalam folder yang diizinkan
 (``allowed_folders``); ``..``, symlink keluar folder, dan akar drive ditolak.
@@ -55,8 +55,8 @@ def decide(tier: str, channel: str = "desktop") -> Decision:
     if tier in (TIER_WRITE, TIER_EXEC, TIER_NETWORK):
         if channel == "telegram" and tier == TIER_EXEC and not telegram_exec_enabled():
             return Decision(ACTION_DENY, "Shell commands are turned off for the Telegram channel.")
-        if channel in ("email", "whatsapp") and tier == TIER_EXEC:  # kanal Email (19.8): shell tidak pernah, tanpa pengaturan yang bisa membukanya
-            return Decision(ACTION_DENY, "Shell commands are turned off for the email and WhatsApp channels.")
+        if channel == "email" and tier == TIER_EXEC:  # kanal Email (19.8): shell tidak pernah, tanpa pengaturan yang bisa membukanya
+            return Decision(ACTION_DENY, "Shell commands are turned off for the email channel.")
         return Decision(ACTION_ASK, "Butuh persetujuan pengguna.")
     return Decision(ACTION_DENY, f"Tingkat izin tidak dikenal: {tier}")
 
