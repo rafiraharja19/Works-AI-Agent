@@ -10,7 +10,7 @@ import {
   type FeedbackReason,
   useAiFeedback,
 } from "@/lib/ai-feedback";
-import { fetchTtsAudio } from "@/lib/chat-sse";
+import { fetchTtsAudioInfo } from "@/lib/chat-sse";
 import { isTtsActive, playTts, stopTts, subscribeTts } from "@/lib/tts-player";
 
 const btn = "hover:bg-secondary hover:text-foreground";
@@ -69,7 +69,8 @@ export function ChatActionBar({
     if (loadingAudio) return;
     setLoadingAudio(true);
     try {
-      const blob = await fetchTtsAudio(plainCalcText(text, { equations: "omit" }));
+      const { blob, truncated } = await fetchTtsAudioInfo(plainCalcText(text, { equations: "omit" }));
+      if (truncated) toast.info(t("bot.ttsTruncated"));
       const url = URL.createObjectURL(blob);
       const audio = new Audio(url);
       audioRef.current = audio;

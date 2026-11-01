@@ -248,6 +248,10 @@ class RunManager:
             run.task.cancel()
         return True
 
+    def active_for(self, conversation_id: str) -> bool:
+        """Ada tugas hidup untuk percakapan ini yang belum diminta berhenti (21.9-2, R-06)."""
+        return any(run.conversation_id == conversation_id and not run.finished and not run.stop_requested for run in self.runs.values())
+
     def stop_all(self) -> int:
         """Minta semua tugas yang masih hidup berhenti; mengembalikan jumlahnya."""
         return sum(1 for run_id in list(self.runs) if self.stop(run_id))

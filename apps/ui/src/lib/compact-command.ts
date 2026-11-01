@@ -10,7 +10,7 @@ export function parseCompactCommand(text: string): { focus?: string } | null {
 
 export type CompactResult = {
   compacted: boolean;
-  reason?: "nothing_to_compact" | "summary_rejected" | "summary_disabled";
+  reason?: "nothing_to_compact" | "busy" | "summary_rejected" | "summary_disabled";
   messages_summarized?: number;
   memories_saved?: number;
   summary_chars?: number;

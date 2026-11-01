@@ -19,7 +19,8 @@ export async function getAuthHeaders(): Promise<Record<string, string>> {
   return headers;
 }
 
-export async function fetchTtsAudio(text: string): Promise<Blob> {
+/** Audio jawaban; `truncated` bila backend hanya membacakan bagian awal (jawaban sangat panjang). */
+export async function fetchTtsAudioInfo(text: string): Promise<{ blob: Blob; truncated: boolean }> {
   const headers = await getAuthHeaders();
   const response = await fetch(TTS_ENDPOINT, {
     method: "POST",
@@ -29,7 +30,11 @@ export async function fetchTtsAudio(text: string): Promise<Blob> {
   if (!response.ok) {
     throw new Error(`TTS request failed with status ${response.status}`);
   }
-  return response.blob();
+  return { blob: await response.blob(), truncated: response.headers.get("X-TTS-Truncated") === "1" };
+}
+
+export async function fetchTtsAudio(text: string): Promise<Blob> {
+  return (await fetchTtsAudioInfo(text)).blob;
 }
 
 /**

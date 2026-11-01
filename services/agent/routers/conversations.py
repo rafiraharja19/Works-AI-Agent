@@ -218,7 +218,9 @@ async def active_path(conversation_id: str) -> dict:
 @router.delete("/api/conversations/{conversation_id}/messages")
 async def delete_messages_from(conversation_id: str, from_created_at: str = Query(min_length=1, max_length=64)) -> dict:
     conversation = _found(await asyncio.to_thread(chat_data.get_conversation, conversation_id))
-    if conversation.get("ai_status") == "generating":  # jawaban sedang disusun: menghapus pesan di bawahnya merusak simpan hasilnya (21.7-9, G-08)
+    from channels import layer
+
+    if layer.runs.active_for(conversation_id):  # jawaban sedang disusun: menghapus pesan di bawahnya merusak simpan hasilnya (21.7-9, G-08); status "generating" sisa tidak dihitung (21.9-2, R-06)
         raise api_error(409, "conversation_busy", "Wait for the answer to finish, or stop it, before deleting messages.")
     return {"deleted": await asyncio.to_thread(chat_data.delete_messages_from, conversation_id, from_created_at)}
 

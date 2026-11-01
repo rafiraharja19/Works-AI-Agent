@@ -235,6 +235,7 @@ function BotPage() {
         toast.success(m > 0 ? t("bot.compactDoneMemories", { n, m }) : t("bot.compactDone", { n }));
       } else if (result.reason === "summary_rejected") toast.error(t("bot.compactRejected"));
       else if (result.reason === "summary_disabled") toast.error(t("bot.compactDisabled"));
+      else if (result.reason === "busy") toast.info(t("bot.compactBusy"));
       else toast.info(t("bot.compactNothing"));
     } catch {
       toast.error(t("bot.compactFailed"));

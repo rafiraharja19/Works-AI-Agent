@@ -16,7 +16,7 @@ from providers.base import (
     TurnRequest,
 )
 from providers.common import strip_cache_boundary
-from providers.messages import Message, Part, normalize_role, text_part, tool_call_part, tool_result_part
+from providers.messages import Message, Part, local_replacement, normalize_role, text_part, tool_call_part, tool_result_part, unavailable_file_text
 from providers.tools import Tool
 
 # Part yang bukan teks; part yang hanya berisi teks kosong (penutup stream Gemini) tidak boleh masuk riwayat.
@@ -49,6 +49,11 @@ def _to_sdk_part(part: Part) -> types.Part:
     if kind == "text":
         return types.Part.from_text(text=part.get("text", ""))
     if kind == "file":
+        if str(part.get("uri", "")).startswith("local://"):  # rujukan lokal (unggahan Gemini gagal) bukan URI Gemini Files: kirim isinya langsung (21.9-2, R-02)
+            replacement = local_replacement(part, allow_pdf=True)
+            if replacement is None:
+                return types.Part.from_text(text=unavailable_file_text(part))
+            return _to_sdk_part(replacement)
         return types.Part.from_uri(file_uri=part["uri"], mime_type=part.get("mime_type"))
     if kind == "inline":
         return types.Part.from_bytes(data=base64.b64decode(part["data"]), mime_type=part["mime_type"])

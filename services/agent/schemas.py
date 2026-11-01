@@ -358,7 +358,7 @@ class QuickCreateReminderRequest(BaseModel):
 
 
 class TtsRequest(BaseModel):
-    text: str = Field(max_length=5000)  # batas panjang teks TTS (21.7-4, E-17)
+    text: str = Field(max_length=200_000)  # batas badan permintaan; teks lebih panjang dari TTS_MAX_CHARS dipotong di router (21.9-2, R-03)
 
 
 class DocumentExportRequest(BaseModel):
