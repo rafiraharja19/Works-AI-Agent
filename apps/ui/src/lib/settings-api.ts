@@ -373,11 +373,14 @@ export type LearningProposal = {
   decided_at?: string | null;
 };
 
-export type LearningOverview = { enabled: boolean; quota: { day: string; used: number; limit: number; unlimited: boolean }; pending: number };
+/** `standar` menyimpan hanya yang jelas stabil; `agresif` lebih sering menyimpan dan memakai riwayat untuk recall (21.5). */
+export type LearningMode = "off" | "standar" | "agresif";
+
+export type LearningOverview = { enabled: boolean; mode?: LearningMode; quota: { day: string; used: number; limit: number; unlimited: boolean }; pending: number };
 
 export const learningApi = {
   get: () => apiJson<LearningOverview>("/api/learning"),
-  save: (changes: { enabled?: boolean; daily_limit?: number }) => apiJson<LearningOverview>("/api/learning/settings", { method: "PUT", json: changes }),
+  save: (changes: { enabled?: boolean; mode?: LearningMode; daily_limit?: number }) => apiJson<LearningOverview>("/api/learning/settings", { method: "PUT", json: changes }),
   proposals: async () => (await apiJson<{ proposals: LearningProposal[] }>("/api/learning/proposals")).proposals,
   recent: async () => (await apiJson<{ proposals: LearningProposal[] }>("/api/learning/proposals?status=approved")).proposals,
   approve: (id: number) => apiJson(`/api/learning/proposals/${id}/approve`, { method: "POST" }),
