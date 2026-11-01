@@ -23,6 +23,7 @@ PREFIX_ASK = "AskUser · "
 PREFIX_WIDGET = "Widget · "
 PREFIX_AUDIT = "Audit · "
 TITLE_I9 = "I9 · repro crash"
+TITLE_EXPLAIN = "I9 · Explain tanpa kartu"  # catatan Explain tanpa kartu tertunda: gutter hanya tampil bila area gulir punya tinggi
 TITLE_LONG = "Perf · 300 pesan"
 TITLE_ACTIVITY = "Activity · 12 tool campuran"
 
@@ -201,10 +202,10 @@ I9_ANSWER = (
     "Catatan penutup: pastikan jalur folder benar sebelum menjalankan kode ini."
 )
 I9_NOTES = [
-    {"id": "n1", "blockIndex": 0, "anchorQuote": "Berikut cara membaca semua berkas teks", "kind": "reason", "title": "Kenapa os.walk", "body": "os.walk menelusuri pohon folder tanpa rekursi manual."},
-    {"id": "n2", "blockIndex": 1, "anchorQuote": "Pertama, kita jalan dengan os.walk", "kind": "context", "title": "Subfolder ikut", "body": "Semua subfolder ikut ditelusuri." * 4},
-    {"id": "n3", "blockIndex": 2, "anchorQuote": "result_0 = some_function_with_a_very_long_name", "kind": "code_breakdown", "title": "Pecah kode", "body": "Tiap baris memanggil fungsi dengan tujuh argumen." * 6},
-    {"id": "n4", "blockIndex": 3, "anchorQuote": "Terakhir, hasilnya dikumpulkan dalam daftar", "kind": "fun_fact", "title": "Fakta", "body": "ctime di Windows adalah waktu pembuatan, bukan perubahan."},
+    {"id": "n1", "block_index": 0, "anchor_quote": "Berikut cara membaca semua berkas teks", "kind": "reason", "title": "Kenapa os.walk", "body": "os.walk menelusuri pohon folder tanpa rekursi manual."},
+    {"id": "n2", "block_index": 1, "anchor_quote": "Pertama, kita jalan dengan os.walk", "kind": "context", "title": "Subfolder ikut", "body": "Semua subfolder ikut ditelusuri." * 4},
+    {"id": "n3", "block_index": 2, "anchor_quote": "result_0 = some_function_with_a_very_long_name", "kind": "code_breakdown", "title": "Pecah kode", "body": "Tiap baris memanggil fungsi dengan tujuh argumen." * 6},
+    {"id": "n4", "block_index": 3, "anchor_quote": "Terakhir, hasilnya dikumpulkan dalam daftar", "kind": "fun_fact", "title": "Fakta", "body": "ctime di Windows adalah waktu pembuatan, bukan perubahan."},
 ]
 
 
@@ -237,7 +238,7 @@ def seed(data_dir: Path) -> dict[str, int]:
     if Path(db.db_path()).resolve().parent != data_dir.resolve():
         raise SystemExit(f"menolak: DB berada di {db.db_path()}, bukan di {data_dir}")
 
-    made = {"channel": 0, "diagram": 0, "ask": 0, "widget": 0, "long": 0, "i9": 0, "activity": 0, "mcp": 0}
+    made = {"channel": 0, "diagram": 0, "ask": 0, "widget": 0, "long": 0, "i9": 0, "explain": 0, "activity": 0, "mcp": 0}
     exists = lambda title: bool(db.rows("SELECT id FROM conversations WHERE title = ?", (title,)))  # noqa: E731
 
     def chat(title, question, answer, artifacts=None):
@@ -297,6 +298,11 @@ def seed(data_dir: Path) -> dict[str, int]:
         questions = ASK_VARIANTS["persetujuan kode"]
         save_pending_tool_call(conv["id"], "ask_user_question", _pending_state(u2["id"], "Jalankan kodenya", questions), questions=questions)
         made["i9"] += 1
+
+    if not exists(TITLE_EXPLAIN):
+        conv, _, asst = chat(TITLE_EXPLAIN, "Bagaimana membaca semua file txt di folder Catatan?", I9_ANSWER)
+        db.insert("message_explain_notes", {"message_id": asst["id"], "notes": json.dumps(I9_NOTES)})
+        made["explain"] += 1
 
     if not exists(TITLE_ACTIVITY):
         # Frame ``tool_activity`` (B4a) belum ada; giliran 12 tool diisi di 14b.B4a/9b. Sampai itu percakapan ini hanya wadah skenario ``activity-stream``.

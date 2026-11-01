@@ -40,13 +40,13 @@ class SeedUiAuditCase(unittest.TestCase):
 
     def test_creates_every_scenario_and_is_idempotent(self):
         made = self.seed.seed(self.data)
-        self.assertEqual(made, {"channel": 3, "diagram": 2, "ask": 10, "widget": 6, "long": 1, "i9": 1, "activity": 1, "mcp": 1})
+        self.assertEqual(made, {"channel": 3, "diagram": 2, "ask": 10, "widget": 6, "long": 1, "i9": 1, "explain": 1, "activity": 1, "mcp": 1})
         self.assertEqual(Path(db.db_path()).resolve().parent, self.data.resolve())
         self.assertEqual(self.count("title LIKE 'AskUser · %'"), 10)
         self.assertEqual(db.scalar("SELECT COUNT(*) FROM pending_tool_calls WHERE status = 'pending'"), 11)  # 10 varian + kartu I9
         long_id = db.scalar("SELECT id FROM conversations WHERE title = ?", (self.seed.TITLE_LONG,))
         self.assertEqual(db.scalar("SELECT COUNT(*) FROM messages WHERE conversation_id = ?", (long_id,)), 300)
-        self.assertEqual(db.scalar("SELECT COUNT(*) FROM message_explain_notes"), 1)
+        self.assertEqual(db.scalar("SELECT COUNT(*) FROM message_explain_notes"), 2)
         server = db.row("SELECT status FROM mcp_servers WHERE id = ?", (self.seed._MCP_ID,))
         self.assertEqual(server["status"], "approved")
         before = db.scalar("SELECT COUNT(*) FROM conversations")
