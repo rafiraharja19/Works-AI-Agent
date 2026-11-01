@@ -135,6 +135,11 @@ def mark_auto_approved(item_id: str, verification: str) -> bool:
     return db.execute("UPDATE catalog_items SET auto_approved = 1, verification = ?, updated_at = ? WHERE id = ?", (verification, db.now_iso(), item_id)).rowcount > 0
 
 
+def clear_auto_approved(item_id: str) -> bool:
+    """Lepas tanda persetujuan otomatis tanpa mengubah status review (item dibiarkan ``approved`` sebagai milik pemilik)."""
+    return db.execute("UPDATE catalog_items SET auto_approved = 0, updated_at = ? WHERE id = ?", (db.now_iso(), item_id)).rowcount > 0
+
+
 def set_verification(item_id: str, verification: str) -> bool:
     return db.execute("UPDATE catalog_items SET verification = ?, updated_at = ? WHERE id = ?", (verification, db.now_iso(), item_id)).rowcount > 0
 
