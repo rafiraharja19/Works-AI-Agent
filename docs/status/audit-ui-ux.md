@@ -1,14 +1,10 @@
-# Audit UI/UX Works (laporan selesai, rencana eksekusi belum ada)
-- Status: menunggu pemilik
-- Diperbarui: 2026-10-31 (dibuat dari checkpoint sesi e04163c8 oleh sesi kerja tahan putus, Sonnet)
-- Branch / worktree: belum ada (belum ada perubahan repo)
-- Langkah terakhir selesai: laporan temuan 8 fase (A–H, P1–P3) ditulis 2026-10-31 07:17 WIB di Works 1.9.4. Kuota akun habis sebelum pemilik menjawab "lanjut menyusun rencana eksekusi?".
-- Langkah berikutnya: validasi laporan terhadap `main` terbaru, tutup temuan "(perlu verifikasi)", pemilik menandai temuan (setujui/tunda/tolak), lalu rencana eksekusi (patch P1 + pemetaan ke 14b.1–14b.12 + sub-fase baru).
-- Menunggu: keputusan pemilik atas temuan.
-- Rencana disetujui: belum ada.
-- Bahan: laporan `C:\Users\user\.claude\plans\audit-ui-ux-2026-10-31.md`; foto pemilik `C:\Users\user\.claude\plans\audit-ui-ux-2026-10-31-foto\foto-1.png`–`foto-6.png`; checkpoint `C:\Users\user\.claude\plans\checkpoint-2026-10-31-audit-ui-ux.md` (memuat permintaan asli pemilik kata per kata). Sesi GUI yang melanjutkan: pindahkan laporan ke `docs/design/audit-ui-ux.md` di branch alurnya.
-- Aturan khusus alur: audit dulu, laporan, baru rencana, baru implementasi. Keputusan 14b A–F tidak didesain ulang. Pratinjau hanya dengan `.preview-data`. Struktur audit (fase A–H, ID temuan, P1–P3) dipertahankan.
-
-## Catatan
-- Irisan dengan audit backend (Fase 21): temuan G1/G3 (asal kanal dan judul percakapan remote) dan C3.3 menyentuh backend.
-- Fase 14b ditahan sampai rencana eksekusi audit ini disetujui (lihat `fase-14b.md`).
+# Audit UI/UX Works (selesai, dilebur ke rencana 14b)
+- Status: selesai
+- Diperbarui: 2026-11-02
+- Branch / worktree: `fase-14b-1-rencana` (`D:/VSCode/Works-AI-Agent-Uji/wt-14b-1`); tidak ada branch sendiri
+- Langkah terakhir selesai: dua audit (31 Oktober 2026) dan audit ulang terhadap 1.9.8 (rencana-14b.md §15) dilebur ke satu rencana; setiap ID punya irisan penutup di matriks cakupan §12.
+- Langkah berikutnya: tidak ada di alur ini; pengerjaan temuan mengikuti sub-fase di [fase-14b.md](fase-14b.md).
+- Menunggu: tidak ada.
+- Rencana disetujui: [rencana-14b.md](../design/rencana-14b.md).
+- Bahan: [audit-ui-ux.md](../design/audit-ui-ux.md), [audit-ui-ux-2.md](../design/audit-ui-ux-2.md), foto `docs/design/audit-ui-ux-foto/`.
+- Aturan khusus alur: laporan dibaca, bukan diubah; perubahan temuan dicatat di log §8 `rencana-14b.md`.
