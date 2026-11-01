@@ -29,7 +29,7 @@ from providers.common import (
     strip_cache_boundary,
     telemetry_chunk,
 )
-from providers.messages import Message, Part, text_part, tool_call_part, unavailable_file_text
+from providers.messages import Message, Part, local_replacement, text_part, tool_call_part, unavailable_file_text
 
 API_VERSION = "2023-06-01"
 DEFAULT_MAX_TOKENS = 4096  # Messages API mewajibkan max_tokens
@@ -49,7 +49,14 @@ def to_anthropic_messages(messages: list[Message]) -> list[dict[str, Any]]:
                 block_type = "image" if p["mime_type"].startswith("image/") else "document"
                 blocks.append({"type": block_type, "source": {"type": "base64", "media_type": p["mime_type"], "data": p["data"]}})
             elif kind == "file":
-                blocks.append({"type": "text", "text": unavailable_file_text(p)})
+                replacement = local_replacement(p, allow_pdf=True)
+                if replacement is None:
+                    blocks.append({"type": "text", "text": unavailable_file_text(p)})
+                elif replacement["type"] == "inline":
+                    block_type = "image" if replacement["mime_type"].startswith("image/") else "document"
+                    blocks.append({"type": block_type, "source": {"type": "base64", "media_type": replacement["mime_type"], "data": replacement["data"]}})
+                else:
+                    blocks.append({"type": "text", "text": replacement.get("text", "")})
             elif kind == "tool_call":
                 blocks.append({"type": "tool_use", "id": p["id"], "name": p["name"], "input": p.get("args") or {}})
             elif kind == "tool_result":

@@ -79,14 +79,20 @@ def parse_side_history(raw: Optional[str]) -> list[dict]:
     return turns[-MAX_SIDE_TURNS:]
 
 
+MISSING_ANCHOR_ROWS = 6  # anchor sudah terhapus: hanya ekor riwayat yang tersisa, bukan seluruh percakapan (21.7-10, AB-02-05)
+
+
 def cut_at_anchor(rows: list[dict], anchor_id: Optional[str]) -> list[dict]:
-    """Potong riwayat induk pada pesan anchor (inklusif) agar konteks tetap lama saat main chat berlanjut."""
+    """Potong riwayat induk pada pesan anchor (inklusif) agar konteks tetap lama saat main chat berlanjut.
+
+    Tanpa anchor: seluruh riwayat. Anchor yang tidak lagi ada (pesannya dihapus): hanya ``MISSING_ANCHOR_ROWS`` pesan terakhir, supaya
+    isi main chat yang berlanjut sesudahnya tidak ikut masuk ke side chat dan konteks tidak dikosongkan."""
     if not anchor_id:
         return rows
     for index, row in enumerate(rows):
         if str(row.get("id")) == str(anchor_id):
             return rows[: index + 1]
-    return rows
+    return rows[-MISSING_ANCHOR_ROWS:]
 
 
 def validate_pin_messages(messages: object) -> list[dict]:

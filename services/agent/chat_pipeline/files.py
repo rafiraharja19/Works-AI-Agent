@@ -6,6 +6,7 @@ import os
 import re
 import shutil
 import tempfile
+from types import SimpleNamespace
 from gemini_client import client
 from fastapi import HTTPException, UploadFile
 from schemas import FileContext
@@ -108,6 +109,27 @@ def _safe_temporary_suffix(filename: Optional[str]) -> str:
     return suffix
 
 
+def _upload_or_local_ref(path: str, mime_type: Optional[str]):
+    """Unggah ke Gemini dan ingat isi berkas kecil untuk provider lain. Bila Gemini tidak bisa dipakai (tanpa kunci, gangguan) dan berkasnya
+    bisa dikirim inline, kembalikan rujukan lokal supaya model OpenAI/Anthropic tetap menerima lampiran (21.7-10, AB-04-01)."""
+    import hashlib
+
+    from providers.messages import MAX_LOCAL_FILE_BYTES, remember_local_file
+
+    small = os.path.getsize(path) <= MAX_LOCAL_FILE_BYTES
+    data = open(path, "rb").read() if small else b""
+    try:
+        ref = client.files.upload(file=path)
+    except Exception:
+        base = str(mime_type or "").split(";")[0].strip().lower()
+        inline_ok = base.startswith(("image/", "text/")) or base in ("application/pdf", "application/json")
+        if not (small and data and inline_ok):
+            raise
+        ref = SimpleNamespace(uri=f"local://{hashlib.sha256(data).hexdigest()[:32]}", name=None, mime_type=base, state=None)
+    remember_local_file(getattr(ref, "uri", None), mime_type, data)
+    return ref
+
+
 def prepare_file_contexts(
     files: Optional[list[UploadFile]] = None,
     file_url: Optional[str] = None,
@@ -130,7 +152,7 @@ def prepare_file_contexts(
                 temporary_file_paths.append(temporary_file_path)
                 with temp_file:
                     shutil.copyfileobj(file.file, temp_file)
-                uploaded_file_ref = client.files.upload(file=temporary_file_path)
+                uploaded_file_ref = _upload_or_local_ref(temporary_file_path, file.content_type)
             except Exception as exc:
                 raise HTTPException(
                     status_code=502,
@@ -160,7 +182,7 @@ def prepare_file_contexts(
                 temporary_file_paths.append(temporary_file_path)
                 with temp_file:
                     temp_file.write(content)
-                uploaded_file_ref = client.files.upload(file=temporary_file_path)
+                uploaded_file_ref = _upload_or_local_ref(temporary_file_path, content_type)
             except Exception as exc:
                 raise HTTPException(
                     status_code=502,
