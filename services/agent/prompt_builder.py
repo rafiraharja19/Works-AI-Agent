@@ -1384,7 +1384,8 @@ def _build_contents_payload(
 
     for item in history:
         role = str(item.get("role", "user")).strip().lower()
-        text = redact_secrets(str(item.get("text", "")).strip())
+        raw_text = item.get("text")
+        text = redact_secrets(str(raw_text).strip()) if raw_text is not None else ""  # None bukan kata "None" (21.7-5, D3-27)
 
         if not text:
             continue
