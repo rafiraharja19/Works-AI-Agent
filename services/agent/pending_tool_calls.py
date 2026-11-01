@@ -15,6 +15,7 @@ import os
 from datetime import datetime, timezone
 from typing import Any, Dict, Optional
 
+import run_context
 from store import db, rpc
 from ask_user_args import sanitize_ask_args, validate_ask_args
 from resume_guard import validate_resumable_state
@@ -142,6 +143,9 @@ def save_pending_tool_call(
     """
 
     expected_leaf = state.get("tree_expected_leaf_id")
+    task_id = run_context.current().task_id
+    if task_id and not state.get("task_id"):
+        state = {**state, "task_id": task_id}  # resume memakai id tugas yang sama (21.7-7, AB-07-14)
     try:
         row = rpc.pending_tool_call_replace(
             conversation_id, tool_name, state, questions if questions is not None else extract_questions(state),
