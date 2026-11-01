@@ -6,7 +6,7 @@ tanpa ``scripts/``), ``name``, ``secrets``. ``run_container_gate`` menjalankan k
 
 Batas yang jujur: analisis AST adalah lapisan pertahanan, bukan batas keamanan. Kode yang menyembunyikan panggilan (``getattr`` dinamis,
 string yang dirangkai) bisa lolos; batas sebenarnya adalah kontainer (tanpa jaringan kecuali domain manifest, non-root, read-only) dan
-penilai. Daftar lisensi pada ``requirements.lock`` diklaim kandidat; supervisor membangun kunci dari metadata paket di fase 9.6.
+penilai. Daftar lisensi pada ``requirements.lock`` diklaim kandidat; kunci dependensi dibangun dan diperiksa oleh ``supervisor.deps_build`` (unduh wheel, periksa lisensi dan hash), bukan oleh gerbang ini.
 """
 
 from __future__ import annotations
