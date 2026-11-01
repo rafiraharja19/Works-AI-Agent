@@ -66,6 +66,7 @@ def apply_action_decisions(body: ActionResponseRequest, channel: str = "desktop"
     operations_by_id = {
         operation["id"]: operation
         for operation in artifact.get("operations", [])
+        if isinstance(operation, dict) and operation.get("id")  # operasi tanpa id diabaikan, bukan KeyError (21.7-1, G-18)
     }
 
     results: list[dict] = []

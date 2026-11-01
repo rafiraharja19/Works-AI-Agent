@@ -173,6 +173,23 @@ Tes: satu tes per ID Sedang; Rendah lewat tes berkelompok. Risiko: rendah-sedang
 * Koreksi nomor baris D1 pada data mentah (tidak perlu; lokasi nyata sudah di verifikasi).
 Tes: tes berkelompok per modul. Risiko: rendah.
 
+**Pemecahan 21.7 (permintaan pemilik: sub-fase kecil, satu PR kecil masing-masing; cabang `fase-21-7-N-slug`):**
+
+| Sub-fase | Isi | Status |
+|---|---|---|
+| 21.7-1 `kecil-backend` | A-L1-01, A-L2-05, A-L3-04, D2-20, G-18, H-36 | SELESAI (lihat di bawah) |
+| 21.7-2 `penyimpanan` | G-10, G-11, G-13..G-17, G-19..G-25 (termasuk G-24 `uvicorn.run(app)`), E-15, E-22 | menunggu |
+| 21.7-3 `model-provider` | AB-02-03/05, AB-04-05 (model hardcode -> registry, httpx, `key_pool` lock, kuota) | menunggu |
+| 21.7-4 `tool-email-sisa` | E-02..E-05, E-14, E-16..E-26 sisanya, B-F13, B-F20, AB-13-01, AB-14-02..04 | menunggu |
+| 21.7-5 `bahasa-sisa` | D3-05..D3-11, D3-17..D3-32 yang belum tercakup 21.2/21.3 | menunggu |
+| 21.7-6 `drift-dokumen` | komentar usang, `upload_limits.py:30`, `__all__`, H-35, H-36 sisa | menunggu |
+| 21.7-7 `pindahan-belajar` | UI tab "Belajar", embedding lintas bahasa recall, AB-07-10, AB-07-14 | menunggu |
+| 21.7-8 `pindahan-intensi` | AB-03-05, AB-03-15 (+ `edit_image`), override `/model` TTS, blok 33, `tools_capabilities.py:22-26`, gerbang klaim-selesai-tanpa-tool, evaluasi kualitas respons | menunggu |
+
+Sebelum tiap sub-fase, cocokkan ID-nya dengan tabel verifikasi: ID yang ternyata sudah dikerjakan 21.1-21.6 dicatat, bukan dikerjakan ulang.
+
+**Status eksekusi 21.7-1 (cabang `fase-21-7-1-kecil-backend`):** `_retention_loop` menelan galat satu putaran sehingga loop tidak mati sampai restart (A-L1-01). `refresh_summary` hanya dijalankan satu pembuat per percakapan; panggilan kedua yang bersamaan dilewati dan dicoba lagi giliran berikutnya (A-L2-05). `QuotaGuardedAdapter.stream` mencatat usage SEKALI per giliran dari potongan terakhir yang membawa usage (Gemini mengirim kumulatif; provider lain sekali di akhir; konsisten dengan `response_telemetry` yang memakai nilai terakhir), juga bila stream ditutup di tengah (A-L3-04). Auto-approve hanya memproses item berstatus `new`/`queued` (`REVIEWABLE_STATUSES`), item yang sudah diputuskan dilewati (D2-20). `apply_action_decisions` mengabaikan operasi tanpa `id` (G-18). `payload_override` bernilai `None` TETAP menimpa isi operasi: itu perilaku disengaja (mengosongkan tenggat, dijaga `test_explicit_null_due_at_overrides_original_deadline`); bagian 'pulihkan keputusan pending basi' juga tidak diubah. `env_refs` permintaan server MCP dibatasi 32 entri dan 128 karakter, dan hanya `sqlite3.IntegrityError` yang dilaporkan sebagai konflik 409 (H-36). Tes: `test_kecil_backend_21_7_1.py`.
+
 ## 4. Tidak diperbaiki (DITOLAK atau desain)
 C-F8; "baca link gagal tanpa folder"; TASKS-LAST-EVENT-ID; A-L1-02 (dokumentasi saja); D1-31; D1-36 (celah sebenarnya di `store/skill_requests.py:53`, masuk 21.6); D1-39; D2-14; H-27. **Tetap MUNGKIN:** D1-15 (butuh Docker Desktop Windows; uji manual saat 21.6b), H-35, H-36 (Rendah).
 
