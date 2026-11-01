@@ -77,6 +77,11 @@ def next_pending() -> Optional[dict[str, Any]]:
     )
 
 
+def requeue_interrupted() -> int:
+    """Kembalikan permintaan yang tertinggal di ``diproses`` (supervisor mati di tengah pemeriksaan) ke ``baru``. Dipanggil saat worker mulai (21.6-4, D1-01)."""
+    return db.execute("UPDATE skill_requests SET status = 'baru', updated_at = ? WHERE status = 'diproses'", (db.now_iso(),)).rowcount
+
+
 def update(request_id: int, **fields: Any) -> dict[str, Any]:
     allowed = {"status", "report", "registry_version", "attempts"}
     sets, values = [], []

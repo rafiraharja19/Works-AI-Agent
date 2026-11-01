@@ -13,6 +13,7 @@ import logging
 import os
 import re
 import threading
+import time
 from typing import Any, Callable, Optional, Protocol
 
 from cryptography.fernet import Fernet, InvalidToken
@@ -92,7 +93,8 @@ class MemoryBackend:
 
 _lock = threading.RLock()
 _backend: MasterKeyBackend = WindowsCredentialBackend()
-_cache: dict[str, Optional[str]] = {}
+CACHE_TTL_SECONDS = 30.0  # supervisor dan backend proses berbeda: nilai yang diubah di proses lain terlihat paling lambat setelah ini (21.6-4, D1-03)
+_cache: dict[str, tuple[float, Optional[str]]] = {}
 _on_change: list[Callable[[str], None]] = []
 
 
@@ -172,7 +174,7 @@ def put(name: str, value: str) -> dict[str, Any]:
             "ON CONFLICT (name) DO UPDATE SET ciphertext = excluded.ciphertext, last4 = excluded.last4, updated_at = excluded.updated_at",
             (name, token, value[-4:] if len(value) >= 12 else "", now, now),
         )
-        _cache[name] = value
+        _cache[name] = (time.monotonic(), value)
     _notify(name)
     return _status_for(name)
 
@@ -203,18 +205,20 @@ def get(name: str) -> Optional[str]:
     if not isinstance(name, str) or not NAME_RE.match(name):
         return None
     with _lock:
-        if name in _cache:
-            return _cache[name]
+        cached = _cache.get(name)
+        if cached is not None and time.monotonic() - cached[0] < CACHE_TTL_SECONDS:
+            return cached[1]
         row = db.rows("SELECT ciphertext FROM secrets WHERE name = ?", (name,))
         if not row:
-            _cache[name] = None
+            _cache.pop(name, None)  # yang belum ada tidak dikunci sebagai kosong
             return None
         try:
             value: Optional[str] = _fernet().decrypt(row[0]["ciphertext"].encode("ascii")).decode("utf-8")
         except (InvalidToken, SecretError):
             logger.warning("rahasia %s tidak dapat didekripsi (master key berbeda/hilang)", name)
             value = None
-        _cache[name] = value
+        if value is not None:
+            _cache[name] = (time.monotonic(), value)
         return value
 
 
