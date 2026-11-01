@@ -333,6 +333,29 @@ def _citation_check(
 ACTION_TOOLS = frozenset({"run_shell", "write_file", "edit", "apply_patch", "move_files", "vault_fill", "execute_code", "process_manage", "run_skill_script"})
 
 
+_ACTION_CLAIM_RE = re.compile(
+    r"\b(?:sudah|telah|berhasil)\s+(?:saya\s+)?(?:menjalankan|mengeksekusi|menyimpan|menulis|memindahkan|menghapus|mengedit|jalankan|eksekusi|simpan|tulis|pindahkan|hapus|edit)\b[^.\n]{0,60}\b(?:berkas|file|skrip|script|perintah|command|folder|direktori)\b"
+    r"|\b(?:berkas|file|skrip|script|perintah)\w*\s+(?:\w+\s+)?(?:sudah|telah|berhasil)\s+(?:saya\s+)?(?:menjalankan|mengeksekusi|menyimpan|menulis|memindahkan|menghapus|mengedit|jalankan|eksekusi|simpan|tulis|pindahkan|hapus|edit)\b"
+    r"|\bI(?:'ve| have)\s+(?:successfully\s+)?(?:run|executed|saved|written|moved|deleted|edited)\b[^.\n]{0,60}\b(?:file|files|script|command|folder|directory)\b",
+    re.IGNORECASE,
+)
+_FENCED_RE = re.compile(r"```.*?```", re.DOTALL)
+_EN_NEGATION_RE = re.compile(r"\b(?:not|never|no|unable)\b|n't\b", re.IGNORECASE)
+
+
+def _action_claim_check(answer: str, evidence: Optional["ToolEvidence"] = None) -> list[CheckResult]:
+    """Jawaban menyatakan berkas/perintah SUDAH ditulis/dijalankan padahal tidak ada tool aksi yang berjalan di giliran ini (21.7-8, D3-25).
+
+    Hanya peringatan (soft) dan hanya bila ada klaim: heuristik bahasa bisa keliru, jadi tidak memicu perbaikan atau memblokir jawaban."""
+    if evidence is not None and (evidence.action_tools or evidence.staged_operations):
+        return []
+    prose = _FENCED_RE.sub(" ", answer or "")
+    claims = [x for x in _SENTENCE_SPLIT_RE.split(prose) if _ACTION_CLAIM_RE.search(x) and not _NEGATION_RE.search(x) and not _EN_NEGATION_RE.search(x)]
+    if not claims:
+        return []
+    return [CheckResult("claimed_action_without_tool", SEVERITY_SOFT, False, "jawaban menyatakan aksi sudah dijalankan tetapi tidak ada tool aksi yang berjalan di giliran ini")]
+
+
 def _uncertainty_check(answer: str, risk: str, evidence: Optional["ToolEvidence"] = None) -> list[CheckResult]:
     if risk != "high":
         return []
@@ -612,6 +635,7 @@ def run_checks(
     checks += _quote_no_future_date_check(answer, plan)
     checks += _release_date_check(answer, evidence, plan)
     checks += _uncertainty_check(answer, risk, evidence)
+    checks += _action_claim_check(answer, evidence)
     checks += _file_checks(answer, calculation, file_info)
     if safe_mode and not _LINK_OR_MARKER_RE.search(answer) and not _DOSE_OR_QUANTITY_RE.search(answer):
         # Jawaban prinsip-saja (tanpa sitasi, dosis, angka/tanggal): tidak ada klaim bersumber, jadi kebijakan sumber tak relevan.
@@ -1155,7 +1179,7 @@ def gated_agentic_stream(
     repaired = False
     if first_failed and repair is not None and not evidence.staged_operations and MAX_REPAIRS >= 1:
         repaired = True
-        evidence = ToolEvidence()
+        evidence = ToolEvidence(action_tools=evidence.action_tools)  # aksi di pass pertama tetap terjadi; jangan hilang dari bukti pass perbaikan (21.7-8, D3-25)
         yield ("__repair_start__",)
         second_parts: list[str] = []
         for item in run_pass(repair(repair_instruction(hard_failures(checks))), second_parts):
@@ -1200,7 +1224,7 @@ def gated_agentic_stream(
     ):
         failures_before = _blocking_failures(checks)
         prior = (answer, checks, verification, evidence)
-        evidence = ToolEvidence()
+        evidence = ToolEvidence(action_tools=evidence.action_tools)
         yield ("__repair_start__",)
         third_parts: list[str] = []
         for item in run_pass(repair(safe_fallback_instruction(failures_before)), third_parts):

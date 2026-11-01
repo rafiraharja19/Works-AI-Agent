@@ -194,6 +194,8 @@ async def _stream_chat_response(
             edit_sources = await asyncio.to_thread(image_edit.resolve_sources, message, upload_candidates, conversation["id"])
             if edit_sources and route.task_kind != "IMAGE_GEN":
                 route = dataclasses.replace(route, task_kind="IMAGE_GEN")
+        if route.task_kind == "TTS":  # kata kunci TTS ("bacakan") tidak punya jalur sendiri: giliran ini teks biasa, jadi /model dan peran tetap berlaku (21.7-8, AB-03-17)
+            route = dataclasses.replace(route, task_kind="TEXT")
         if route.task_kind == "TEXT":
             turn_has_image = provider_router.turn_has_image(file_refs)
             # 15.3-d: model pilihan pengguna untuk percakapan ini (/model) menang atas rute dan peran.

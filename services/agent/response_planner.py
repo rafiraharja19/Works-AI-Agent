@@ -1569,9 +1569,13 @@ _RICH_DETAIL_RE = re.compile(
 _RICH_RELATION_RE = re.compile(
     r"\b(?:alur|proses|siklus|tahap\w*|hierarki|arsitektur|protokol|timeline|"
     r"sebab[- ]akibat|hubungan|struktur|cara kerja|mekanisme|how .{0,30}works?|"
-    r"how does|flow|architecture|pipeline|fotosintesis|rekursi|inflasi|vaksin|"
-    r"supply|demand|hukum newton|siklus air|dns|api|cache|jwt|reverse proxy)\b", re.IGNORECASE,
+    r"how does|flow|architecture|pipeline)\b", re.IGNORECASE,
 )
+# Kata topik sendirian ("Apa itu inflasi?", "Kenapa vaksin penting?") tidak memaksa visual; baru bila yang ditanya cara/prosesnya (21.7-8, AB-03-05).
+_RICH_TOPIC_RE = re.compile(
+    r"\b(?:fotosintesis|rekursi|inflasi|vaksin|supply|demand|hukum newton|siklus air|dns|api|cache|jwt|reverse proxy)\b", re.IGNORECASE,
+)
+_RICH_PROCESS_CUE_RE = re.compile(r"\b(?:bagaimana|gimana|cara|langkah|tahap\w*|how|steps?|terjadi|bekerja|berjalan)\b", re.IGNORECASE)
 # "tanpa penjelasan" hanya berarti kode-saja bila menempel pada kode; keluhan "terlalu banyak istilah tanpa penjelasan" bukan.
 _RICH_CODE_ONLY_RE = re.compile(
     r"\b(?:kode saja|code only|hanya kode|(?:kode|kodenya|code|script|skrip)\s+(?:saja\s+)?tanpa penjelasan)\b",
@@ -1683,7 +1687,7 @@ def _rich_visual(message: str, intent: str, length: str) -> str:
         return "none"
     prose = strip_code_payload(message)
     # Comparisons need aligned criteria; a process diagram is conditional, not automatic.
-    relation = bool(_RICH_RELATION_RE.search(prose))
+    relation = bool(_RICH_RELATION_RE.search(prose)) or bool(_RICH_TOPIC_RE.search(prose) and _RICH_PROCESS_CUE_RE.search(prose))
     if intent == "comparison" and not re.search(r"\b(?:alur|proses|siklus|arsitektur|hubungan|flow)\b", prose, re.I):
         relation = False
     return "required" if relation or intent == "planning" or _EXPLICIT_DIAGRAM_RE.search(prose) or re.search(
