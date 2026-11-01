@@ -274,6 +274,13 @@ def reject(name: str) -> bool:
     return removed
 
 
+def _origin_repo(origin: Optional[str]) -> str:
+    """Asal tanpa penanda versi: ``https://github.com/o/r@<sha>`` -> ``https://github.com/o/r``. Dipakai membandingkan SUMBER, bukan versinya."""
+    text = str(origin or "")
+    head, sep, tail = text.rpartition("@")
+    return head if sep and tail and "/" not in tail else text
+
+
 def owned_skills_of(plugin: str, installed: Optional[dict[str, Any]]) -> list[str]:
     """Skill terpasang yang MASIH milik plugin ini: asal ``plugin:<nama>@...``. Skill bernama sama yang diambil alih pemilik tidak ikut ditimpa/dihapus (21.6-6a, D2-12)."""
     if not installed:
@@ -338,6 +345,8 @@ def approve(name: str, *, actor: str = "user") -> dict[str, Any]:
     if info is None or info["hash"] != proposal["content_hash"] or info["name"] != name:
         raise PluginError("The staged content changed since it was proposed or is no longer valid; propose it again.")
     installed = get(name)
+    if actor != "user" and installed is not None and _origin_repo(installed.get("origin")) != _origin_repo(proposal.get("origin")):
+        raise PluginError("A plugin with that name is already installed from another source; approve the update yourself in Plugins & skills.")  # 21.6-6b, D2-13
     owned_skills = owned_skills_of(name, installed)
     owned_servers = list(installed["installed_servers"]) if installed else []
     targets = skill_targets(name, info, owned_skills)

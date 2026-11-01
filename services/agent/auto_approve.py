@@ -70,10 +70,10 @@ def _record(result: dict[str, Any]) -> None:
         _state["done"] = len(_state["results"])
 
 
-def _backup() -> None:
+def _backup() -> Path:
     folder = db.data_dir() / "backups"
     folder.mkdir(parents=True, exist_ok=True)
-    stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S-%f")
     target = folder / f"works-{stamp}-pre-catalog-sync.db"
     counter = 1
     while target.exists():
@@ -82,13 +82,18 @@ def _backup() -> None:
     db.connection().execute("VACUUM INTO ?", (str(target),))
     from store.maintenance import _strip_secrets  # impor lambat: maintenance mengimpor modul ini
 
-    _strip_secrets(target)
-    old = sorted(folder.glob("works-*-pre-catalog-sync.db"))
+    try:
+        _strip_secrets(target)
+    except BaseException:
+        target.unlink(missing_ok=True)  # jangan tinggalkan salinan berisi tabel rahasia (21.6-6b, D2-19)
+        raise
+    old = sorted(folder.glob("works-*-pre-catalog-sync.db"), key=lambda path: (path.stat().st_mtime_ns, path.name))
     for stale in old[:-KEEP_BACKUPS]:
         try:
             stale.unlink()
         except OSError:
             pass
+    return target
 
 
 def _outcome(entry: dict[str, Any], status: str, detail: str, **extra: Any) -> dict[str, Any]:
@@ -143,14 +148,18 @@ def _approve_installed(entry: dict[str, Any], installed: dict[str, Any], pre: ca
             notes.append(f"{row['name']}: verified; waiting for your approval (auto-approve is off)")
             continue
         try:
+            catalog.mark_auto_approved(row["id"], report.to_json())  # ditandai SEBELUM disetujui: crash di antaranya tidak meninggalkan item terpasang tanpa tanda (21.6-6b, D2-15)
             if kind == "plugin":
                 plugin_store.approve(row["name"], actor=ACTOR)  # server MCP di dalamnya terdaftar tetapi TIDAK disambungkan di sini
             else:
                 catalog_import.approve(row["id"], actor=ACTOR, connect=False)
-            catalog.mark_auto_approved(row["id"], report.to_json())
             approved += 1
         except (catalog_import.CatalogError, plugin_store.PluginError, skills_store.SkillError, ValueError) as exc:
+            catalog.clear_auto_approved(row["id"])
             notes.append(f"{row['name']}: not approved ({exc})")
+        except BaseException:
+            catalog.clear_auto_approved(row["id"])
+            raise
     if approved == len(rows):
         return _outcome(entry, "approved" if auto else "verified", "Approved automatically." if auto else "Verified.", approved=approved)
     if blocked == len(rows):
@@ -214,6 +223,14 @@ def sync(*, runner: Any = None, registry: Any = None, now: Optional[datetime] = 
 # --- cabut ------------------------------------------------------------------------------------------------------------------
 
 
+def _release(row: dict[str, Any], *, gone: bool) -> None:
+    """Item yang tidak dicabut: bila sudah tidak terpasang baris katalog dibuang; bila diubah pemilik, hanya tanda otomatisnya dilepas."""
+    if gone:
+        catalog.delete(row["id"])
+    else:
+        catalog.clear_auto_approved(row["id"])
+
+
 def _same_server(server: dict[str, Any], entry: dict[str, Any]) -> bool:
     args = server.get("args") or []
     return (
@@ -221,13 +238,34 @@ def _same_server(server: dict[str, Any], entry: dict[str, Any]) -> bool:
         and (server.get("command") or None) == (entry.get("command") or None)
         and list(args) == list(entry.get("args") or [])
         and (server.get("url") or None) == (entry.get("url") or None)
+        and server.get("trust") == "ask"  # yang dibuat persetujuan otomatis (``catalog_import._approve_mcp``); berubah = disentuh pemilik (21.6-6b, D2-17)
+        and not (server.get("env_refs") or {})
+        and (server.get("auth") or "none") == (entry.get("auth") or "none")
+        and not server.get("cwd")
     )
 
 
+_revoke_lock = threading.Lock()
+
+
 def revoke_all() -> dict[str, Any]:
-    """Lepas semua item bertanda ``auto_approved`` yang isinya masih sama dengan yang disetujui otomatis; yang sudah diubah pemilik dibiarkan."""
+    """Lepas semua item bertanda ``auto_approved`` yang isinya masih sama dengan yang disetujui otomatis; yang sudah diubah pemilik dibiarkan.
+
+    Satu pencabutan pada satu waktu dan salinan basis data diambil dulu (21.6-6b, D2-18); item yang diubah pemilik tetap tercatat sebagai
+    ``approved`` (hanya tandanya yang dilepas) supaya sinkronisasi berikutnya tidak memasang ulang di atas ubahan pemilik (D2-16)."""
+    if not _revoke_lock.acquire(blocking=False):
+        return {"revoked": [], "kept": [], "error": "busy"}
+    try:
+        return _revoke_all()
+    finally:
+        _revoke_lock.release()
+
+
+def _revoke_all() -> dict[str, Any]:
     import mcp_manager
 
+    if catalog.list_auto_approved():
+        _backup()
     revoked: list[str] = []
     kept: list[dict[str, str]] = []
     by_id = {entry["id"]: entry for entry in catalog_feed.entries()}
@@ -239,7 +277,7 @@ def revoke_all() -> dict[str, Any]:
                 skill = skills_store.get(name)
                 if skill is None or skill.get("content_hash") != (row.get("installed_hash") or row["tree_hash"]):
                     kept.append({"name": name, "reason": "changed or already removed"})
-                    catalog.delete(row["id"])
+                    _release(row, gone=skill is None)
                     continue
                 skills_store.remove(name)
             elif kind == "mcp":
@@ -247,7 +285,7 @@ def revoke_all() -> dict[str, Any]:
                 entry = by_id.get(name)
                 if server is None or entry is None or not _same_server(server, entry):
                     kept.append({"name": name, "reason": "changed or already removed"})
-                    catalog.delete(row["id"])
+                    _release(row, gone=server is None)
                     continue
                 mcp_manager.manager.disconnect(name)
                 mcp_store.delete(name)
@@ -255,7 +293,7 @@ def revoke_all() -> dict[str, Any]:
                 plugin = plugin_store.get(name)
                 if plugin is None or plugin.get("content_hash") != row["tree_hash"]:
                     kept.append({"name": name, "reason": "changed or already removed"})
-                    catalog.delete(row["id"])
+                    _release(row, gone=plugin is None)
                     continue
                 for server_id in plugin_store.remove(name)["servers_removed"]:
                     mcp_manager.manager.disconnect(server_id)

@@ -82,11 +82,17 @@ def expand(body: str, arguments: str) -> str:
     """Isi prompt dengan argumen: ``$ARGUMENTS`` (semuanya) dan ``$1``..``$9`` (kata). Tanpa ``$ARGUMENTS`` argumen ditambahkan di akhir bila ada."""
     arguments = arguments.strip()
     words = arguments.split()
-    result = body
-    had_all = "$ARGUMENTS" in result
-    result = result.replace("$ARGUMENTS", arguments)
-    result = re.sub(r"\$([1-9])", lambda match: words[int(match.group(1)) - 1] if int(match.group(1)) <= len(words) else "", result)
-    if arguments and not had_all and not re.search(r"\$[1-9]", body):
+    had_all = "$ARGUMENTS" in body
+
+    def fill(match: "re.Match[str]") -> str:
+        if match.group(0) == "$ARGUMENTS":
+            return arguments
+        index = int(match.group(1))
+        return words[index - 1] if index <= len(words) else ""
+
+    # satu lintasan: isi argumen yang kebetulan memuat "$1" tidak diperluas lagi, dan "$10" dibiarkan (21.6-6b, D2-11)
+    result = re.sub(r"\$ARGUMENTS|\$([1-9])(?!\d)", fill, body)
+    if arguments and not had_all and not re.search(r"\$[1-9](?!\d)", body):
         result = result.rstrip() + "\n\n" + arguments
     return result.strip()
 
@@ -123,14 +129,17 @@ def read_hooks(root: Path, warnings: Optional[list[str]] = None) -> list[dict[st
                     notes.append("a hook that is not a command was ignored")
                     continue
                 try:
-                    argv = shlex.split(entry["command"], posix=True)
+                    argv = shlex.split(entry["command"].replace("\\", "\\\\"), posix=True)  # backslash literal (jalur Windows) tidak dimakan oleh aturan escape POSIX (21.6-6b, D2-09)
                 except ValueError:
                     notes.append("a hook command could not be read and was ignored")
                     continue
-                if not argv or len(out) >= MAX_HOOKS:
+                if not argv:
+                    continue
+                if len(out) >= MAX_HOOKS:
+                    notes.append(f"more than {MAX_HOOKS} hooks: the rest were ignored (limit)")
                     continue
                 timeout = entry.get("timeout")
-                out.append({"name": f"{event_name} {'|'.join(tools)}"[:70], "event": event, "tools": tools, "argv": argv, "timeout": int(timeout) if isinstance(timeout, int) and 1 <= timeout <= 30 else 5})
+                out.append({"name": f"{event_name} {'|'.join(tools)}"[:70], "event": event, "tools": tools, "argv": argv, "timeout": int(timeout) if isinstance(timeout, int) and not isinstance(timeout, bool) and 1 <= timeout <= 30 else 5})
     return out
 
 
@@ -138,6 +147,7 @@ def _tools(matcher: str, notes: list[str]) -> Optional[list[str]]:
     if matcher in ("", "*"):
         return ["*"]
     mapped: list[str] = []
+    unmapped = False
     for part in matcher.split("|"):
         part = part.strip()
         if part in TOOL_MAP:
@@ -145,7 +155,11 @@ def _tools(matcher: str, notes: list[str]) -> Optional[list[str]]:
         elif part.startswith("mcp__"):
             mapped.append("mcp*")
         else:
+            unmapped = True
             notes.append(f"hook matcher {part} has no Works equivalent and was skipped")
+    if mapped and unmapped:
+        notes.append("the hook matcher was only partly mapped, so the hook applies to every tool (hooks only tighten, so this is the safe direction)")
+        return ["*"]  # fail-closed: hook pemblokir tidak boleh lolos untuk tool yang tak terpetakan (21.6-6b, D2-10)
     return sorted(set(mapped)) or None
 
 
