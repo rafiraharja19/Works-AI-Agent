@@ -69,10 +69,11 @@ class ReadSizeTests(unittest.TestCase):
 
 
 class TtsTests(unittest.TestCase):
-    def test_text_to_speech_has_a_length_limit(self):  # E-17
+    def test_text_to_speech_has_a_length_limit(self):  # E-17; sejak 21.9-2 batas skema = batas badan, teks panjang dipotong di router
         TtsRequest(text="halo")
+        TtsRequest(text="a" * 100_000)
         with self.assertRaises(ValidationError):
-            TtsRequest(text="a" * 100_000)
+            TtsRequest(text="a" * 200_001)
 
 
 class ExportTests(unittest.TestCase):

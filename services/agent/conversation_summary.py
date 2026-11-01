@@ -240,6 +240,10 @@ def generate_summary_text(prompt: str, generate: Any = None) -> Optional[str]:
     return None
 
 
+class SummaryBusy(Exception):
+    """Ringkasan percakapan ini sedang dibuat pembuat lain (hanya dilempar bila pemanggil meminta ``raise_if_busy``; 21.9-2, R-04)."""
+
+
 _refresh_guard = threading.Lock()
 _refreshing: set[str] = set()  # percakapan yang ringkasannya sedang dibuat; satu pembuat per percakapan (21.7-1, A-L2-05)
 
@@ -258,6 +262,7 @@ def refresh_summary(
     flush_fn: Optional[Callable[[list], Any]] = None,
     focus: Optional[str] = None,
     keep_last: Optional[int] = None,
+    raise_if_busy: bool = False,
 ) -> Optional[SummaryOutcome]:
     """Ringkas turn yang sudah keluar dari jendela recent dan belum terangkum. None bila belum perlu.
 
@@ -267,6 +272,8 @@ def refresh_summary(
 
     with _refresh_guard:
         if conversation_id in _refreshing:  # pembuat lain sedang berjalan: lewati, giliran berikutnya mencoba lagi
+            if raise_if_busy:  # /compact eksplisit harus tahu ini sibuk, bukan "tidak ada yang dipadatkan"
+                raise SummaryBusy(conversation_id)
             return None
         _refreshing.add(conversation_id)
     try:

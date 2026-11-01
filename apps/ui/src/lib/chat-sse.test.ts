@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { parseSseChunks, stopTask, streamAskUserResponse } from "./chat-sse";
+import { fetchTtsAudioInfo, parseSseChunks, stopTask, streamAskUserResponse } from "./chat-sse";
 
 describe("parseSseChunks", () => {
   it("membaca frame yang diawali baris id (Last-Event-ID) dari backend", () => {
@@ -108,5 +108,25 @@ describe("sambung ulang SSE dan stop", () => {
       throw new TypeError("offline");
     });
     await expect(stopTask("t")).resolves.toBeUndefined();
+  });
+});
+
+describe("fetchTtsAudioInfo", () => {
+  beforeEach(() => {
+    vi.stubGlobal("window", { localStorage: { getItem: () => JSON.stringify({ apiBase: "http://127.0.0.1:8000", token: "tok" }), setItem: () => {}, removeItem: () => {} } });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("menandai audio yang hanya membacakan bagian awal", async () => {
+    vi.stubGlobal("fetch", async () => new Response("RIFF", { status: 200, headers: { "X-TTS-Truncated": "1" } }));
+    expect((await fetchTtsAudioInfo("teks panjang")).truncated).toBe(true);
+  });
+
+  it("tanpa header berarti seluruh teks dibacakan", async () => {
+    vi.stubGlobal("fetch", async () => new Response("RIFF", { status: 200 }));
+    expect((await fetchTtsAudioInfo("teks pendek")).truncated).toBe(false);
   });
 });

@@ -196,7 +196,7 @@ class CorsExposeHeaderTests(unittest.TestCase):
             self.assertIn("X-Request-ID", exposed)
             self.assertIn("X-Task-Id", exposed)  # UI memakainya untuk stop sungguhan dan sambung ulang SSE
         with open(os.path.join(os.path.dirname(__file__), "main.py"), encoding="utf-8") as handle:
-            self.assertIn('expose_headers=["X-Request-ID", "X-Task-Id"]', handle.read())
+            self.assertIn('expose_headers=["X-Request-ID", "X-Task-Id", "X-TTS-Truncated"]', handle.read())  # + penanda TTS terpotong (21.9-2)
 
 
 class ImageErrorMessageTests(unittest.TestCase):

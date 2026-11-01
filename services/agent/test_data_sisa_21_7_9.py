@@ -53,9 +53,10 @@ class DeleteMessagesTests(FileDbCase):
         self.assertIsNone(db.row("SELECT active_leaf_id FROM conversations WHERE id = ?", (cid,))["active_leaf_id"])
 
     def test_deleting_is_refused_while_an_answer_is_being_generated(self):
+        import channels
+
         cid, _ = self.conversation_with_three_messages()
-        db.execute("UPDATE conversations SET ai_status = 'generating' WHERE id = ?", (cid,))
-        with self.assertRaises(Exception) as caught:
+        with mock.patch.object(channels.layer.runs, "active_for", return_value=True), self.assertRaises(Exception) as caught:
             asyncio.run(conversations.delete_messages_from(cid, "2026-11-01T10:00:01.000000+00:00"))
         self.assertEqual(getattr(caught.exception, "status_code", None), 409)
         self.assertEqual(db.scalar("SELECT COUNT(*) FROM messages WHERE conversation_id = ?", (cid,)), 3)

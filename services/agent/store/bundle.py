@@ -11,6 +11,7 @@ import tempfile
 import uuid
 import zipfile
 from pathlib import Path, PurePosixPath
+from typing import Optional
 
 from store import db
 from store.maintenance import RestoreError, backup_database, restore_database
@@ -76,21 +77,30 @@ def _copy_limited(src, out, limit: int) -> None:
         out.write(chunk)
 
 
-def _swap_files_dir(stage: Path, root: Path) -> None:
-    """Ganti ``files/`` dengan folder baru yang sudah lengkap; bila penggantian gagal, folder lama dikembalikan."""
-    old = root.with_name(f"{root.name}.before-restore-{uuid.uuid4().hex[:8]}")
-    moved = False
-    if root.exists():
-        os.replace(root, old)
-        moved = True
+def _swap_in(stage: Path, root: Path) -> Optional[Path]:
+    """Pasang ``stage`` sebagai ``files/``; folder lama dipindah ke samping dan dikembalikan jalurnya (None bila belum ada).
+
+    Gagal di tengah = keadaan semula dipulihkan dan ``RestoreError`` dilempar (di Windows folder tidak bisa dipindah selama ada berkas yang terbuka)."""
+    old = root.with_name(f"{root.name}.before-restore-{uuid.uuid4().hex[:8]}") if root.exists() else None
     try:
-        os.replace(stage, root)
-    except BaseException:
-        if moved:
-            os.replace(old, root)
-        raise
-    if moved:
-        shutil.rmtree(old, ignore_errors=True)
+        if old is not None:
+            os.replace(root, old)
+        try:
+            os.replace(stage, root)
+        except BaseException:
+            if old is not None:
+                os.replace(old, root)
+            raise
+    except OSError as exc:
+        raise RestoreError("Some files are in use. Close any previews and try the restore again.") from exc
+    return old
+
+
+def _swap_back(old: Optional[Path], root: Path) -> None:
+    """Batalkan ``_swap_in``: buang folder baru dan kembalikan yang lama."""
+    shutil.rmtree(root, ignore_errors=True)
+    if old is not None:
+        os.replace(old, root)
 
 
 def restore_bundle(source: str | Path, safety_copy: str | Path) -> dict:
@@ -138,8 +148,16 @@ def restore_bundle(source: str | Path, safety_copy: str | Path) -> dict:
                 restored += 1
             # Pemeriksaan database dilakukan restore_database SEBELUM menimpa; salinan pengaman ZIP dibuat setelah lolos periksa.
             create_bundle(safety_copy)
-            summary = restore_database(staged, Path(scratch) / "db-safety.db")
-            _swap_files_dir(stage, root)
+            # ``files/`` ditukar LEBIH DULU (bisa gagal di Windows bila ada berkas terbuka, database belum disentuh); bila database lalu gagal, ``files/`` dikembalikan,
+            # jadi hasil akhir selalu sepasang database dan berkas yang serasi (21.9-2, R-05).
+            previous = _swap_in(stage, root)
+            try:
+                summary = restore_database(staged, Path(scratch) / "db-safety.db")
+            except BaseException:
+                _swap_back(previous, root)
+                raise
+            if previous is not None:
+                shutil.rmtree(previous, ignore_errors=True)
         finally:
             shutil.rmtree(stage, ignore_errors=True)
     return {**summary, "files_restored": restored}

@@ -116,19 +116,23 @@ def compact_conversation(
 
     if not summary_module.enabled():
         return {"compacted": False, "reason": "summary_disabled"}
-    outcome = summary_module.refresh_summary(
-        conversation["id"],
-        conversation.get("running_summary"),
-        conversation.get("summary_upto"),
-        conversation.get("summary_leaf_id"),
-        fetch_fn=fetch_fn,
-        save_fn=save_fn,
-        generate_fn=generate_fn,
-        redact=redact,
-        flush_fn=flush_fn,
-        focus=clean_focus(focus),
-        keep_last=KEEP_LAST,
-    )
+    try:
+        outcome = summary_module.refresh_summary(
+            conversation["id"],
+            conversation.get("running_summary"),
+            conversation.get("summary_upto"),
+            conversation.get("summary_leaf_id"),
+            fetch_fn=fetch_fn,
+            save_fn=save_fn,
+            generate_fn=generate_fn,
+            redact=redact,
+            flush_fn=flush_fn,
+            focus=clean_focus(focus),
+            keep_last=KEEP_LAST,
+            raise_if_busy=True,
+        )
+    except summary_module.SummaryBusy:  # ringkasan latar sedang berjalan: bukan "tidak ada yang dipadatkan" (21.9-2, R-04)
+        return {"compacted": False, "reason": "busy"}
     if outcome is None:
         return {"compacted": False, "reason": "nothing_to_compact"}
     if not outcome.updated or not outcome.upto:

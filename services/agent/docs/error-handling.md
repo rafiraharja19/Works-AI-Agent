@@ -191,7 +191,7 @@ mengembalikan hasil kanonik tanpa provider kedua. Respons endpoint:
 - **503** `pending_resume_generation_unavailable` bila database belum menyediakan RPC R02 atau RPC gagal; kartu tidak dimutasi lewat jalur lama.
 - **429** "Kuota chat harian kamu sudah habis. Coba lagi besok." bila kuota `text_calls` habis (Phase 284: lanjutan jawaban ikut
   dihitung); dicek setelah validasi tetapi SEBELUM klaim, jadi kartu pertanyaan tetap ada.
-- `POST /api/tts` mengembalikan **429** "Kuota suara harian kamu sudah habis. Coba lagi besok." bila `tts_calls` mencapai
+- `POST /api/tts` memotong teks di atas 5.000 karakter pada akhir kalimat dan menandainya dengan header `X-TTS-Truncated: 1` (21.9-2, R-03); mengembalikan **429** "Kuota suara harian kamu sudah habis. Coba lagi besok." bila `tts_calls` mencapai
   `DAILY_TTS_CALL_LIMIT`. Percakapan kosong, tidak ditemukan, atau bukan milik pemanggil juga menghasilkan **404**: "Percakapan tidak ditemukan."
 - **400** jika state tidak valid: "Pertanyaan ini sudah tidak valid. Kirim ulang pertanyaanmu." Baris dengan `tool_name` selain `ask_user_question` tetap menghasilkan **400**: "Pending tool call ini bukan ask_user_question."
 - **200** `text/event-stream` setelah state sah dan kepemilikan percakapan lolos; state yang ditolak tidak diteruskan ke Gemini.

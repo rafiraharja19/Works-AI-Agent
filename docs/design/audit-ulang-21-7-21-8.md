@@ -145,8 +145,8 @@ Tingkat: **Sedang** = perilaku salah yang terlihat pengguna atau jaminan keamana
 |---|---|---|
 | R-01 | 21.9-1 | SELESAI (cabang `fase-21-9-1-kanal-shell`) |
 | R-07 | 21.9-1 | SELESAI (cabang `fase-21-9-1-kanal-shell`) |
-| R-02 | 21.9-2 | menunggu |
-| R-03 | 21.9-2 | menunggu |
-| R-04 | 21.9-2 | menunggu |
-| R-05 | 21.9-2 | menunggu |
-| R-06 | 21.9-2 | menunggu |
+| R-02 | 21.9-2 | SELESAI (cabang `fase-21-9-2-giliran-data`) |
+| R-03 | 21.9-2 | SELESAI (cabang `fase-21-9-2-giliran-data`) |
+| R-04 | 21.9-2 | SELESAI (cabang `fase-21-9-2-giliran-data`) |
+| R-05 | 21.9-2 | SELESAI (cabang `fase-21-9-2-giliran-data`) |
+| R-06 | 21.9-2 | SELESAI (cabang `fase-21-9-2-giliran-data`) |
