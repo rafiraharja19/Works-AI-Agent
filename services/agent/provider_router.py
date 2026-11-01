@@ -350,9 +350,15 @@ class QuotaGuardedAdapter(ProviderAdapter):
         return TurnRequest(**{**request.__dict__, "model": row["remote_name"]})
 
     def stream(self, request: TurnRequest) -> Iterator[Delta]:
-        for delta in self.inner.stream(self._prepare(request)):
-            _record_tokens(self.provider_id, delta.raw, request.model)
-            yield delta
+        last_usage = None  # usage tiap potongan bersifat kumulatif (Gemini) atau tunggal di akhir: catat nilai terakhir SEKALI per giliran (21.7-1, A-L3-04)
+        try:
+            for delta in self.inner.stream(self._prepare(request)):
+                if getattr(delta.raw, "usage_metadata", None) is not None:
+                    last_usage = delta.raw
+                yield delta
+        finally:
+            if last_usage is not None:
+                _record_tokens(self.provider_id, last_usage, request.model)
 
     def embed(self, model: str, texts: list[str], dimensions: int) -> list[list[float]]:
         prepared = self._prepare(TurnRequest(model=model, messages=[]))

@@ -29,6 +29,7 @@ from store import audit, catalog, db
 from store import mcp as mcp_store
 
 logger = logging.getLogger(__name__)
+REVIEWABLE_STATUSES = ("new", "queued")  # status katalog yang boleh diproses auto-approve; selainnya sudah diputuskan (21.7-1, D2-20)
 
 MAX_PER_SYNC = 25
 KEEP_BACKUPS = 3
@@ -114,6 +115,8 @@ def _approve_installed(entry: dict[str, Any], installed: dict[str, Any], pre: ca
     for row in rows:
         if row["review_status"] == "approved":
             approved += 1
+            continue
+        if row["review_status"] not in REVIEWABLE_STATUSES:  # sudah diputuskan (mis. ditolak pemilik): jangan diproses ulang (21.7-1, D2-20)
             continue
         report = catalog_verify.Report(list(pre.gates))
         if kind == "skill":

@@ -22,6 +22,7 @@ from providers.messages import message, text_part
 from request_context import record_provider_call
 
 import logging
+import threading
 
 logger = logging.getLogger(__name__)
 
@@ -239,6 +240,10 @@ def generate_summary_text(prompt: str, generate: Any = None) -> Optional[str]:
     return None
 
 
+_refresh_guard = threading.Lock()
+_refreshing: set[str] = set()  # percakapan yang ringkasannya sedang dibuat; satu pembuat per percakapan (21.7-1, A-L2-05)
+
+
 def refresh_summary(
     conversation_id: str,
     previous_summary: Optional[str],
@@ -260,6 +265,35 @@ def refresh_summary(
     ``keep_last`` (``/compact``) memaksa jendela hanya ``keep_last`` pesan terakhir dan melewati ambang ukuran; ``focus`` = penekanan dari pengguna.
     """
 
+    with _refresh_guard:
+        if conversation_id in _refreshing:  # pembuat lain sedang berjalan: lewati, giliran berikutnya mencoba lagi
+            return None
+        _refreshing.add(conversation_id)
+    try:
+        return _refresh_summary_locked(
+            conversation_id, previous_summary, summary_upto, summary_leaf_id,
+            fetch_fn=fetch_fn, save_fn=save_fn, generate_fn=generate_fn, redact=redact, fetch_limit=fetch_limit, focus=focus, flush_fn=flush_fn, keep_last=keep_last,
+        )
+    finally:
+        with _refresh_guard:
+            _refreshing.discard(conversation_id)
+
+
+def _refresh_summary_locked(
+    conversation_id: str,
+    previous_summary: Optional[str],
+    summary_upto: Optional[str],
+    summary_leaf_id: Optional[str] = None,
+    *,
+    fetch_fn: Callable[[str, int], list],
+    save_fn: Callable[[str, str, str, str], None],
+    generate_fn: Callable[[str], Optional[str]],
+    redact: Optional[Callable[[str], str]] = None,
+    fetch_limit: int = 200,
+    focus: Optional[str] = None,
+    flush_fn: Optional[Callable[[list], int]] = None,
+    keep_last: Optional[int] = None,
+) -> Optional[SummaryOutcome]:
     from context_manager import select_recent_turns
 
     messages = fetch_fn(conversation_id, fetch_limit)

@@ -6,13 +6,14 @@ dapat dilakukan pengguna lewat UI/API, bukan oleh model dan bukan lewat kanal ch
 
 import asyncio
 import logging
+import sqlite3
 import threading
 from typing import Any, Literal, Optional
 
 from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse
 from api_errors import api_error
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 import mcp_import
 import mcp_manager
@@ -45,6 +46,13 @@ class McpServerRequest(BaseModel):
     env_refs: dict[str, str] = Field(default_factory=dict)
     trust: Literal["read", "ask"] = "ask"
     auth: Literal["none", "oauth"] = "none"
+
+    @field_validator("env_refs")
+    @classmethod
+    def _bounded_env_refs(cls, value: dict[str, str]) -> dict[str, str]:
+        if len(value) > 32 or any(len(key) > 128 or len(ref) > 128 for key, ref in value.items()):
+            raise ValueError("env_refs terlalu besar")  # 21.7-1, H-36
+        return value
 
 
 class McpImportRequest(BaseModel):
@@ -123,7 +131,7 @@ async def add_mcp_server(body: McpServerRequest) -> dict:
         )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from None
-    except Exception:  # id ganda dsb.
+    except sqlite3.IntegrityError:  # hanya id ganda yang berarti konflik; galat lain tidak disamarkan (H-36)
         raise api_error(409, "mcp_server_exists", "A server with that id already exists.") from None
     return server
 

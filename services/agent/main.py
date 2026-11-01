@@ -219,7 +219,10 @@ async def _proactive_loop() -> None:
 async def _retention_loop() -> None:
     while True:
         await asyncio.sleep(RETENTION_INTERVAL_SECONDS)
-        await asyncio.to_thread(retention_store.run_all, prune_tool_versions)
+        try:
+            await asyncio.to_thread(retention_store.run_all, prune_tool_versions)
+        except Exception as exc:  # noqa: BLE001 - satu putaran gagal tidak boleh mematikan loop retensi sampai restart (21.7-1, A-L1-01)
+            logger.warning("retensi dilewati: %s", type(exc).__name__)
 
 
 def _start_browser_then_connect_mcp() -> None:
