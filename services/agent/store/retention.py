@@ -165,6 +165,12 @@ def prune_temp(now: Optional[float] = None, temp_dir: Optional[Path] = None) -> 
     return removed
 
 
+def _expire_chat_files() -> int:
+    import chat_files
+
+    return chat_files.expire_due()
+
+
 def run_all(tool_gc: Optional[Callable[[int], dict]] = None, now: Optional[datetime] = None) -> dict[str, Any]:
     """Jalankan semua pemangkasan; tiap bagian terisolasi (satu gagal tidak menghentikan yang lain). ``tool_gc(keep)`` dari supervisor."""
     settings = get_settings()
@@ -174,6 +180,7 @@ def run_all(tool_gc: Optional[Callable[[int], dict]] = None, now: Optional[datet
         ("backups", lambda: prune_backups(settings)),
         ("temp", prune_temp),
         ("checkpoints", checkpoints.prune),
+        ("chat_files", _expire_chat_files),
     ]
     if tool_gc is not None:
         steps.append(("tool_versions", lambda: tool_gc(settings["tool_versions_keep"])))

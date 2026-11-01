@@ -14,6 +14,7 @@ File ini sengaja TIDAK memuat:
 """
 
 import asyncio
+import inspect
 import logging
 import os
 from collections.abc import AsyncIterator
@@ -216,6 +217,20 @@ async def _proactive_loop() -> None:
             logger.warning("proactive check dilewati: %s", type(exc).__name__)
 
 
+async def _guarded(name: str, call: Any, *args: Any) -> None:
+    """Satu langkah start/stop yang gagal tidak boleh menghentikan langkah berikutnya (start setengah jadi, proses anak yatim saat shutdown; 21.7-9, G-12)."""
+    try:
+        result = call(*args)
+        if inspect.isawaitable(result):
+            await result
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("langkah %s gagal: %s", name, type(exc).__name__)
+
+
+async def _guarded_thread(name: str, call: Any, *args: Any) -> None:
+    await _guarded(name, asyncio.to_thread, call, *args)
+
+
 def _log_apply_failure(future: Any) -> None:
     """Galat ``apply()`` kanal yang dijadwalkan dari thread lain dicatat, tidak hilang bersama future-nya (21.7-2b, G-24)."""
     try:
@@ -288,22 +303,23 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
     try:
         # Gambar incognito tidak boleh bertahan di disk: sapu yang melewati retensi setiap aplikasi mulai (best-effort).
-        await asyncio.to_thread(purge_incognito_images)
+        # Tiap langkah rumah tangga dijaga sendiri: satu yang gagal tidak membatalkan start (21.7-9, G-12).
+        await _guarded_thread("purge_incognito_images", purge_incognito_images)
         # Blob tanpa baris DB (percakapan/lampiran sudah dihapus) disapu sekali per start, setelah masa tenggang.
-        await asyncio.to_thread(sweep_orphan_blobs)
+        await _guarded_thread("sweep_orphan_blobs", sweep_orphan_blobs)
         # Tugas agent yang masih 'running' dari proses sebelumnya tidak bisa dilanjutkan; tandai, lalu buang log lama.
-        await asyncio.to_thread(task_store.mark_interrupted)
-        await asyncio.to_thread(subagent_store.mark_interrupted_runs)
-        await asyncio.to_thread(background.mark_interrupted)  # 15.5-f
-        await asyncio.to_thread(agent_run_store.mark_interrupted)  # 15.12-c
-        await asyncio.to_thread(process_manager.reap_orphans)  # 15.13-d: sisa proses latar dari backend yang mati mendadak
-        await asyncio.to_thread(workflows.recover)  # 15.5-g: run yang terputus menjadi paused, bisa dilanjutkan
+        await _guarded_thread("task_store.mark_interrupted", task_store.mark_interrupted)
+        await _guarded_thread("subagent_store.mark_interrupted_runs", subagent_store.mark_interrupted_runs)
+        await _guarded_thread("background.mark_interrupted", background.mark_interrupted)  # 15.5-f
+        await _guarded_thread("agent_run_store.mark_interrupted", agent_run_store.mark_interrupted)  # 15.12-c
+        await _guarded_thread("process_manager.reap_orphans", process_manager.reap_orphans)  # 15.13-d: sisa proses latar dari backend yang mati mendadak
+        await _guarded_thread("workflows.recover", workflows.recover)  # 15.5-g: run yang terputus menjadi paused, bisa dilanjutkan
         # Kunci Gemini yang diisi lewat GUI baru terbaca setelah database siap: bangun ulang klien sekali saat start.
-        await asyncio.to_thread(secret_store.warm)
-        await asyncio.to_thread(gemini_client.refresh_client)
-        await asyncio.to_thread(task_store.purge_older_than, task_retention_days())
+        await _guarded_thread("secret_store.warm", secret_store.warm)
+        await _guarded_thread("gemini_client.refresh_client", gemini_client.refresh_client)
+        await _guarded_thread("task_store.purge_older_than", task_store.purge_older_than, task_retention_days())
         # Retensi data (Fase 12.3): sekali saat start, lalu setiap hari. Gagal tidak menghalangi start.
-        await asyncio.to_thread(retention_store.run_all, prune_tool_versions)
+        await _guarded_thread("retention_store.run_all", retention_store.run_all, prune_tool_versions)
         retention_task = asyncio.create_task(_retention_loop())
         scheduler_module.scheduler.bind_loop(asyncio.get_running_loop())  # 15.5-c: tool schedule_manage run_now
         curator_task = asyncio.create_task(_curator_loop())
@@ -347,11 +363,12 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             parent_watcher.set()
         if secret_listener is not None:  # loop ini akan tertutup; pendengar yang tersisa memanggil loop mati
             secret_store.off_change(secret_listener)
-        await stop_supervisor_worker()
-        await app.state.telegram_service.stop()
-        await app.state.email_service.stop()
-        await app.state.whatsapp_service.stop()
-        await app.state.remote_listener.stop()
+        # Shutdown: tiap langkah dijaga sendiri supaya satu kegagalan tidak meninggalkan proses anak atau server yatim (21.7-9, G-12).
+        await _guarded("stop_supervisor_worker", stop_supervisor_worker)
+        await _guarded("telegram_service.stop", app.state.telegram_service.stop)
+        await _guarded("email_service.stop", app.state.email_service.stop)
+        await _guarded("whatsapp_service.stop", app.state.whatsapp_service.stop)
+        await _guarded("remote_listener.stop", app.state.remote_listener.stop)
         # Batalkan semuanya sebelum menunggu agar shutdown tidak saling mengunci.
         for task in tasks:
             task.cancel()
@@ -371,17 +388,17 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         if habits_task is not None:
             habits_task.cancel()
             await asyncio.gather(habits_task, return_exceptions=True)
-        await webhooks.shutdown()
-        await workflows.shutdown()
-        await background.shutdown()
-        await scheduler_module.scheduler.shutdown()
-        await run_manager.shutdown()
+        await _guarded("webhooks.shutdown", webhooks.shutdown)
+        await _guarded("workflows.shutdown", workflows.shutdown)
+        await _guarded("background.shutdown", background.shutdown)
+        await _guarded("scheduler.shutdown", scheduler_module.scheduler.shutdown)
+        await _guarded("run_manager.shutdown", run_manager.shutdown)
         if mcp_connect is not None:
             await asyncio.gather(mcp_connect, return_exceptions=True)
-        await app.state.mcp_serve.stop()
-        await asyncio.to_thread(process_manager.stop_all)
-        await asyncio.to_thread(browser_control.stop)
-        await asyncio.to_thread(mcp_manager.manager.shutdown)
+        await _guarded("mcp_serve.stop", app.state.mcp_serve.stop)
+        await _guarded_thread("process_manager.stop_all", process_manager.stop_all)
+        await _guarded_thread("browser_control.stop", browser_control.stop)
+        await _guarded_thread("mcp_manager.shutdown", mcp_manager.manager.shutdown)
         io_pool.shutdown(wait=False)
 
 

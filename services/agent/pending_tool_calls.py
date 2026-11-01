@@ -255,6 +255,28 @@ def claim_pending_tool_call(
     return None
 
 
+def extend_pending_tool_lease(conversation_id: str, pending_id: str, attempt_id: Optional[str]) -> bool:
+    """Heartbeat: jawaban lanjutan yang lebih lama dari lease tidak lagi gagal disimpan sebagai ``stale`` (21.7-9, G-02). Tidak pernah melempar."""
+    if not (conversation_id and pending_id and attempt_id):
+        return False
+    try:
+        return rpc.pending_tool_call_extend(conversation_id, pending_id, attempt_id, _lease_seconds())
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("perpanjangan lease gagal: %s", type(exc).__name__)
+        return False
+
+
+async def lease_heartbeat(conversation_id: str, pending_id: str, attempt_id: Optional[str]) -> None:
+    """Perpanjang lease tiap sepertiga masa lease sampai dibatalkan; berhenti sendiri bila lease sudah bukan milik attempt ini."""
+    import asyncio
+
+    interval = max(10.0, _lease_seconds() / 3)
+    while True:
+        await asyncio.sleep(interval)
+        if not await asyncio.to_thread(extend_pending_tool_lease, conversation_id, pending_id, attempt_id):
+            return
+
+
 def release_pending_tool_call(conversation_id: str, pending_id: str, attempt_id: Optional[str]) -> bool:
     """Kembalikan baris yang diklaim attempt ini ke `pending` (gagal sebelum jawaban tersimpan). Fencing: hanya attempt yang
     sama yang boleh melepas. Tanpa `attempt_id` (jalur DELETE lama) tidak ada yang bisa dikembalikan."""

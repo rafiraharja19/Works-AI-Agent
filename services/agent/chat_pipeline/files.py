@@ -119,6 +119,8 @@ def prepare_file_contexts(
 
     try:
         for file in (files or []):
+            if file is None or not getattr(file, "filename", None):  # sama dengan validate_uploads: bagian form tanpa nama bukan lampiran (21.7-9, G-09)
+                continue
             try:
                 temp_file = tempfile.NamedTemporaryFile(
                     delete=False,

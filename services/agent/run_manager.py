@@ -246,6 +246,10 @@ class RunManager:
             run.task.cancel()
         return True
 
+    def stop_all(self) -> int:
+        """Minta semua tugas yang masih hidup berhenti; mengembalikan jumlahnya."""
+        return sum(1 for run_id in list(self.runs) if self.stop(run_id))
+
     async def shutdown(self) -> None:
         for run in list(self.runs.values()):
             if run.task is not None and not run.task.done():

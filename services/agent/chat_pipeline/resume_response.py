@@ -29,6 +29,7 @@ from pending_tool_calls import (
     load_pending_tool_call,
     load_pending_receipt,
     pending_question_matches_path,
+    lease_heartbeat,
     release_pending_tool_call,
     save_pending_tool_call,
 )
@@ -109,6 +110,7 @@ async def _stream_ask_user_response(
     pending_id = pending.get("id")
     attempt_id = pending.get("attempt_id")
     checkpoint_resolved = False
+    heartbeat = asyncio.create_task(lease_heartbeat(conversation_id, pending_id, attempt_id)) if attempt_id and pending_id else None
 
     try:
         await asyncio.to_thread(set_ai_status, conversation_id, STATUS_GENERATING, unread=False)
@@ -385,6 +387,8 @@ async def _stream_ask_user_response(
         })
 
     finally:
+        if heartbeat is not None:
+            heartbeat.cancel()
         if "finalizer" in locals():
             finalizer.close_diagram()
         if not status_settled:
