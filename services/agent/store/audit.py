@@ -25,13 +25,34 @@ def record(
     actor: str = "agent",
 ) -> int:
     """Tambah satu baris audit. Ringkasan dan detail dipotong; pemanggil wajib tidak menaruh isi file atau rahasia."""
-    text = json.dumps(detail, ensure_ascii=False, default=str)[:MAX_DETAIL_CHARS] if detail else None
+    text = _detail_json(detail)
     cursor = db.execute(
         "INSERT INTO audit_log (channel, task_id, conversation_id, actor, tool, tier, decision, summary, detail) "
         "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
         (channel, task_id, conversation_id, actor, tool, tier, decision, summary[:MAX_SUMMARY_CHARS], text),
     )
     return int(cursor.lastrowid)
+
+
+def _detail_json(detail: Optional[dict[str, Any]]) -> Optional[str]:
+    """JSON detail yang selalu valid: terlalu panjang diganti pratinjau terpotong, tak bisa diserialisasi diganti penanda (21.7-2, G-20)."""
+    if not detail:
+        return None
+    try:
+        text = json.dumps(detail, ensure_ascii=False, default=str)
+    except (TypeError, ValueError):
+        return json.dumps({"unserializable": True})
+    if len(text) <= MAX_DETAIL_CHARS:
+        return text
+    return json.dumps({"truncated": True, "preview": text[: max(MAX_DETAIL_CHARS - 40, 0)]}, ensure_ascii=False)[:MAX_DETAIL_CHARS * 2]
+
+
+def record_quietly(*args: Any, **kwargs: Any) -> Optional[int]:
+    """``record`` untuk aksi yang SUDAH berhasil: audit yang gagal tidak boleh mengubah sukses nyata menjadi galat (21.7-2, G-17)."""
+    try:
+        return record(*args, **kwargs)
+    except Exception:  # noqa: BLE001
+        return None
 
 
 def recent(limit: int = 100, tool: Optional[str] = None) -> list[dict[str, Any]]:

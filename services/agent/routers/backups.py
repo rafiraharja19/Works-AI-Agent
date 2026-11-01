@@ -45,7 +45,7 @@ def create_backup() -> dict:
         counter += 1
         target = folder / f"works-{stamp}-{counter}.zip"
     create_bundle(target)
-    audit.record("backup", "admin", "approved", summary="buat backup database", detail={"name": target.name}, actor="user")
+    audit.record_quietly("backup", "admin", "approved", summary="buat backup database", detail={"name": target.name}, actor="user")
     return {**_describe(target), "path": str(target)}
 
 
@@ -56,7 +56,7 @@ def delete_backup(name: str) -> bool:
     if not target.is_file():
         return False
     target.unlink()
-    audit.record("backup", "admin", "denied", summary="hapus backup database", detail={"name": name}, actor="user")
+    audit.record_quietly("backup", "admin", "denied", summary="hapus backup database", detail={"name": name}, actor="user")
     return True
 
 
@@ -101,7 +101,7 @@ def restore_backup(name: str) -> dict:
         summary = (restore_bundle if bundle else restore_database)(backups_dir() / name, safety)
     except RestoreError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from None
-    audit.record("backup", "admin", "approved", summary="pulihkan database dari backup", detail={"name": name, "safety_copy": safety.name, **summary}, actor="user")
+    audit.record_quietly("backup", "admin", "approved", summary="pulihkan database dari backup", detail={"name": name, "safety_copy": safety.name, **summary}, actor="user")
     try:
         import provider_router
 

@@ -15,6 +15,7 @@ docs/PLAN.md, Fase 1b); `expires_at` hanya menandai file yang tidak lagi disunti
 import hashlib
 import mimetypes
 import os
+import tempfile
 import uuid
 from pathlib import Path
 from typing import Optional
@@ -76,8 +77,19 @@ def remove_blob(storage_path: str) -> None:
 def _write_blob(storage_path: str, data: bytes) -> None:
     target = blob_path(storage_path)
     target.parent.mkdir(parents=True, exist_ok=True)
-    with open(target, "xb") as handle:  # "x": tidak menimpa blob yang sudah ada
-        handle.write(data)
+    if target.exists():
+        raise FileExistsError(str(target))  # tidak menimpa blob yang sudah ada
+    handle, scratch = tempfile.mkstemp(dir=target.parent, prefix=".tmp-")  # tulis ke berkas sementara lalu tukar: tidak ada blob parsial (21.7-2, E-15)
+    try:
+        with os.fdopen(handle, "wb") as out:
+            out.write(data)
+        os.replace(scratch, target)
+    except BaseException:
+        try:
+            os.unlink(scratch)
+        except OSError:
+            pass
+        raise
 
 
 def _used_bytes() -> int:

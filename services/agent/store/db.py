@@ -289,14 +289,18 @@ def scalar(sql: str, params: Sequence[Any] | Mapping[str, Any] = ()) -> Any:
 NO_ID_TABLES = frozenset({"message_explain_notes", "action_decisions", "pending_tool_call_receipts"})
 
 
-def insert(table: str, values: Mapping[str, Any], *, or_replace: bool = False) -> dict[str, Any]:
+def readonly_uri(path: Any) -> str:
+    """URI SQLite ``mode=ro`` untuk ``path``; karakter khusus (``#``, ``?``, ``%``, spasi) di-escape (21.7-2, G-11)."""
+    return Path(path).resolve().as_uri() + "?mode=ro"
+
+
+def insert(table: str, values: Mapping[str, Any]) -> dict[str, Any]:
     """INSERT satu baris (``id`` uuid dibuat bila tabel memakainya) dan kembalikan baris yang tersimpan."""
     payload = dict(values)
     if table not in NO_ID_TABLES:
         payload.setdefault("id", new_id())
     payload.setdefault("created_at", now_iso())  # presisi mikrodetik; default DDL hanya milidetik
     columns = list(payload)
-    verb = "INSERT OR REPLACE" if or_replace else "INSERT"
-    sql = f"{verb} INTO {table} ({', '.join(columns)}) VALUES ({', '.join('?' for _ in columns)}) RETURNING *"
+    sql = f"INSERT INTO {table} ({', '.join(columns)}) VALUES ({', '.join('?' for _ in columns)}) RETURNING *"
     with transaction() as conn:
         return decode_row(conn.execute(sql, tuple(encode(payload[column]) for column in columns)).fetchone())  # type: ignore[return-value]
