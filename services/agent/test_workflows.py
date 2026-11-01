@@ -201,7 +201,7 @@ class RunTests(WfCase):
         self.assertEqual((run["status"], run["error"], len(self.calls)), ("failed", "model mati", 1))
         self.assertEqual(self.notifications()[0]["event"], "failed")
 
-    def test_a_step_waiting_for_an_answer_pauses_and_resume_runs_it_again(self):  # C13-17
+    def test_a_step_waiting_for_an_answer_pauses_and_resume_continues_it(self):  # C13-17; 21.6-7 (D2-33): dilanjutkan, instruksi tidak dikirim ulang
         workflow = self.workflow([{"id": "a", "type": "agent", "instruction": "satu"}, {"id": "b", "type": "agent", "instruction": "dua"}])
         self.script = [("completed", "ok", None), ("needs_approval", None, "needs_approval")]
 
@@ -216,7 +216,7 @@ class RunTests(WfCase):
         paused, run_id = self.run_async(scenario())
         self.assertEqual((paused["status"], paused["error"], paused["current_step"]), ("paused", "needs_approval", 1))
         self.assertEqual(workflows.get_run(run_id)["status"], "completed")
-        self.assertEqual([c[0] for c in self.calls], ["satu", "dua", "dua"])
+        self.assertEqual([c[0] for c in self.calls], ["satu", "dua", workflows.RESUME_TEXT])
 
     def test_wrong_state_actions_are_conflicts(self):  # C13-17
         workflow = self.workflow([{"id": "a", "type": "agent", "instruction": "satu"}])
