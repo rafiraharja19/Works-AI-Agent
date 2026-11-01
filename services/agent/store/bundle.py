@@ -5,8 +5,10 @@ Backup ``.db`` lama tetap bisa dipulihkan (hanya database). Backup tidak membawa
 
 from __future__ import annotations
 
+import os
 import shutil
 import tempfile
+import uuid
 import zipfile
 from pathlib import Path, PurePosixPath
 
@@ -15,6 +17,8 @@ from store.maintenance import RestoreError, backup_database, restore_database
 
 DB_ENTRY = "works.db"
 FILES_PREFIX = "files/"
+MAX_RESTORE_BYTES = 4 * 1024**3  # batas isi terdekompresi yang dideklarasikan ZIP (zip-bomb; 21.7-9, AB-11-05)
+RESTORE_SPACE_MARGIN = 64 * 1024**2
 
 
 def create_bundle(destination: str | Path) -> Path:
@@ -59,6 +63,36 @@ def _safe_entries(archive: zipfile.ZipFile) -> list[zipfile.ZipInfo]:
     return entries
 
 
+def _copy_limited(src, out, limit: int) -> None:
+    """Salin paling banyak ``limit`` byte; ZIP yang isinya melebihi ukuran yang dideklarasikan ditolak."""
+    copied = 0
+    while True:
+        chunk = src.read(1024 * 1024)
+        if not chunk:
+            return
+        copied += len(chunk)
+        if copied > limit:
+            raise RestoreError("The backup is damaged (a file is larger than it says).")
+        out.write(chunk)
+
+
+def _swap_files_dir(stage: Path, root: Path) -> None:
+    """Ganti ``files/`` dengan folder baru yang sudah lengkap; bila penggantian gagal, folder lama dikembalikan."""
+    old = root.with_name(f"{root.name}.before-restore-{uuid.uuid4().hex[:8]}")
+    moved = False
+    if root.exists():
+        os.replace(root, old)
+        moved = True
+    try:
+        os.replace(stage, root)
+    except BaseException:
+        if moved:
+            os.replace(old, root)
+        raise
+    if moved:
+        shutil.rmtree(old, ignore_errors=True)
+
+
 def restore_bundle(source: str | Path, safety_copy: str | Path) -> dict:
     """Pulihkan database dan ``files/`` dari ZIP. Keadaan sekarang disimpan dulu ke ``safety_copy`` (ZIP juga).
 
@@ -80,24 +114,32 @@ def restore_bundle(source: str | Path, safety_copy: str | Path) -> dict:
                 raise RestoreError("The backup contains an unsafe path.")
         if archive.testzip() is not None:
             raise RestoreError("The backup is damaged (the ZIP check failed).")
+        declared = sum(info.file_size for info in entries)
+        if declared > MAX_RESTORE_BYTES:
+            raise RestoreError("The backup is too large to restore.")
+        root = db.files_dir()
+        root.parent.mkdir(parents=True, exist_ok=True)
+        if shutil.disk_usage(root.parent).free < declared + RESTORE_SPACE_MARGIN:
+            raise RestoreError("There is not enough free disk space to restore this backup.")
         staged = Path(scratch) / DB_ENTRY
         with archive.open(DB_ENTRY) as src, staged.open("wb") as out:
-            shutil.copyfileobj(src, out)
-        # Pemeriksaan database dilakukan restore_database SEBELUM menimpa; salinan pengaman ZIP dibuat setelah lolos periksa.
-        create_bundle(safety_copy)
-        summary = restore_database(staged, Path(scratch) / "db-safety.db")
-        root = db.files_dir()
-        if root.is_dir():
-            for child in root.iterdir():
-                shutil.rmtree(child) if child.is_dir() and not child.is_symlink() else child.unlink()
-        root.mkdir(parents=True, exist_ok=True)
-        restored = 0
-        for info in entries:
-            if info.filename == DB_ENTRY:
-                continue
-            dest = root / PurePosixPath(info.filename).relative_to("files")
-            dest.parent.mkdir(parents=True, exist_ok=True)
-            with archive.open(info) as src, dest.open("wb") as out:
-                shutil.copyfileobj(src, out)
-            restored += 1
+            _copy_limited(src, out, next(info.file_size for info in entries if info.filename == DB_ENTRY))
+        # Semua berkas diekstrak ke folder baru SEBELUM database atau ``files/`` yang ada disentuh: ekstraksi gagal = data lama utuh (21.7-9, AB-11-05).
+        stage = Path(tempfile.mkdtemp(prefix=".restore-files-", dir=root.parent))
+        try:
+            restored = 0
+            for info in entries:
+                if info.filename == DB_ENTRY:
+                    continue
+                dest = stage / PurePosixPath(info.filename).relative_to("files")
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                with archive.open(info) as src, dest.open("wb") as out:
+                    _copy_limited(src, out, info.file_size)
+                restored += 1
+            # Pemeriksaan database dilakukan restore_database SEBELUM menimpa; salinan pengaman ZIP dibuat setelah lolos periksa.
+            create_bundle(safety_copy)
+            summary = restore_database(staged, Path(scratch) / "db-safety.db")
+            _swap_files_dir(stage, root)
+        finally:
+            shutil.rmtree(stage, ignore_errors=True)
     return {**summary, "files_restored": restored}

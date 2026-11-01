@@ -96,6 +96,26 @@ def _write_blob(storage_path: str, data: bytes) -> None:
 
 _quota_lock = threading.Lock()
 
+
+def expire_due(now_iso: Optional[str] = None) -> int:
+    """Tandai berkas tersimpan yang lewat ``expires_at`` sebagai ``expired`` dan hapus blobnya, sehingga kuota terbebas dan unduhan menjawab 410 (21.7-9, E-13).
+
+    Baris dibiarkan (nama dan digest tetap terbaca di riwayat); hanya isi di disk yang dibuang. Mengembalikan jumlah baris yang ditandai."""
+    now = now_iso or db.now_iso()
+    due = db.rows("SELECT id, storage_path FROM chat_files WHERE status = 'stored' AND expires_at IS NOT NULL AND expires_at < ?", (now,))
+    marked = 0
+    for row in due:
+        with _quota_lock:
+            if not db.execute("UPDATE chat_files SET status = 'expired' WHERE id = ? AND status = 'stored'", (row["id"],)).rowcount:
+                continue
+        marked += 1
+        if row.get("storage_path"):
+            try:
+                remove_blob(row["storage_path"])
+            except Exception as exc:  # noqa: BLE001 - blob yatim disapu sweep_orphan_blobs
+                logger.warning(f"gagal membuang blob kedaluwarsa: {type(exc).__name__}")
+    return marked
+
 _MIME_RE = re.compile(r"^[a-z0-9][a-z0-9!#$&^_.+-]{0,63}/[a-z0-9][a-z0-9!#$&^_.+-]{0,127}$")
 MAX_NAME_CHARS = 200
 

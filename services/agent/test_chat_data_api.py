@@ -207,7 +207,7 @@ class MessageTests(ApiCase):
         self.assertEqual(response.json(), {"deleted": 2})
         self.assertEqual([m["content"] for m in chat_data.list_messages(cid)], ["satu"])
         self.assertEqual(len(chat_data.list_messages(other)), 1)
-        self.assertIsNone(chat_data.get_conversation(cid)["active_leaf_id"])  # trigger mengosongkan daun yang terhapus
+        self.assertEqual(chat_data.get_conversation(cid)["active_leaf_id"], keep)  # daun yang terhapus pindah ke pesan terbaru yang tersisa (21.7-9)
 
     def test_delete_messages_requires_timestamp_and_known_conversation(self):
         cid = self.conversation("a")

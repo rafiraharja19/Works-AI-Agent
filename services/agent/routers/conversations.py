@@ -91,6 +91,9 @@ async def archive_all(body: ArchiveAllRequest) -> dict:
 async def delete_all(confirm: str = Query(default="")) -> dict:
     if confirm != "all":
         raise HTTPException(status_code=400, detail={"code": "confirm_required", "message": "Add ?confirm=all to delete all conversations."})
+    from channels import layer
+
+    layer.runs.stop_all()  # tugas yang masih jalan menulis ke percakapan yang akan hilang (21.7-9, G-08)
     return {"deleted": await asyncio.to_thread(chat_data.delete_all_conversations)}
 
 
@@ -214,7 +217,9 @@ async def active_path(conversation_id: str) -> dict:
 
 @router.delete("/api/conversations/{conversation_id}/messages")
 async def delete_messages_from(conversation_id: str, from_created_at: str = Query(min_length=1, max_length=64)) -> dict:
-    _found(await asyncio.to_thread(chat_data.get_conversation, conversation_id))
+    conversation = _found(await asyncio.to_thread(chat_data.get_conversation, conversation_id))
+    if conversation.get("ai_status") == "generating":  # jawaban sedang disusun: menghapus pesan di bawahnya merusak simpan hasilnya (21.7-9, G-08)
+        raise api_error(409, "conversation_busy", "Wait for the answer to finish, or stop it, before deleting messages.")
     return {"deleted": await asyncio.to_thread(chat_data.delete_messages_from, conversation_id, from_created_at)}
 
 

@@ -193,6 +193,16 @@ def pending_tool_call_replace(
         return {"outcome": "replaced", "id": new_id}
 
 
+def pending_tool_call_extend(conversation_id: str, pending_id: str, attempt_id: str, lease_seconds: int = 300) -> bool:
+    """Perpanjang lease attempt yang masih memegang baris (``running``, ``attempt_id`` sama, lease belum lewat). False bila sudah bukan miliknya."""
+    lease = max(30, min(int(lease_seconds), 3600))
+    return db.execute(
+        "UPDATE pending_tool_calls SET lease_expires_at = ? WHERE id = ? AND conversation_id = ? AND attempt_id = ? AND status = 'running' "
+        "AND lease_expires_at IS NOT NULL AND lease_expires_at >= ?",
+        (db.now_iso(lease), pending_id, conversation_id, attempt_id, db.now_iso()),
+    ).rowcount > 0
+
+
 def pending_tool_call_release(conversation_id: str, pending_id: str, attempt_id: str) -> bool:
     """Kembalikan baris yang diklaim attempt ini ke ``pending`` (fencing lewat ``attempt_id``)."""
     with db.transaction() as conn:

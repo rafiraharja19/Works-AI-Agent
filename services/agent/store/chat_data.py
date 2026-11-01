@@ -116,9 +116,19 @@ def active_path(conversation_id: str) -> list[dict[str, Any]]:
 
 
 def delete_messages_from(conversation_id: str, from_created_at: str) -> int:
-    """Hapus pesan percakapan mulai dari cap waktu ini (inklusif), untuk edit/ulang pesan."""
+    """Hapus pesan percakapan mulai dari cap waktu ini (inklusif), untuk edit/ulang pesan.
+
+    Daun aktif yang ikut terhapus (pemicu ``messages_clear_active_leaf`` mengosongkannya) dipindah ke pesan terbaru yang tersisa, sehingga
+    percakapan tidak kehilangan jalur aktif dan pesan berikutnya tidak menjadi akar yatim (21.7-9, G-08)."""
     with db.transaction() as conn:
-        return conn.execute("DELETE FROM messages WHERE conversation_id = ? AND created_at >= ?", (conversation_id, from_created_at)).rowcount
+        deleted = conn.execute("DELETE FROM messages WHERE conversation_id = ? AND created_at >= ?", (conversation_id, from_created_at)).rowcount
+        if deleted:
+            conn.execute(
+                "UPDATE conversations SET active_leaf_id = (SELECT id FROM messages WHERE conversation_id = ? ORDER BY created_at DESC, id DESC LIMIT 1) "
+                "WHERE id = ? AND active_leaf_id IS NULL",
+                (conversation_id, conversation_id),
+            )
+        return deleted
 
 
 # --- pertanyaan tertunda, catatan penjelasan, keputusan aksi, umpan balik --------------------------------------------

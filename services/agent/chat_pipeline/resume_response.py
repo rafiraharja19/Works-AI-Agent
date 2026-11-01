@@ -2,6 +2,7 @@
 
 import asyncio
 from stream_runtime import run_in_executor_with_context
+import calc_tool
 import goal as goals
 import learning_turn
 import logging
@@ -10,6 +11,7 @@ from typing import Optional
 from app_logging import _log_exception_frames
 from artifact_tools import enabled as artifact_tools_enabled, tool_for as render_tool_for
 from capability_repair import report as capability_repair_report
+from chat_file_memory import OPEN_FILE_TOOL, list_conversation_files
 from chat_pipeline.helpers import WEB_SEARCH_TOOL_NAMES, _dedupe_by_key, _make_agentic_dispatcher
 from chat_pipeline.finalize import ResponseFinalizer, persist_response, terminal_frame
 from chat_pipeline.sse import _sse
@@ -29,6 +31,7 @@ from pending_tool_calls import (
     load_pending_tool_call,
     load_pending_receipt,
     pending_question_matches_path,
+    lease_heartbeat,
     release_pending_tool_call,
     save_pending_tool_call,
 )
@@ -48,6 +51,20 @@ from tools_reminders import PERSONAL_REMINDERS_TOOL
 from tools_web_search import WEB_SEARCH_TOOL
 
 logger = logging.getLogger(__name__)
+
+
+def _grounding_texts(contents: object) -> list[str]:
+    """Teks pesan pengguna dari konteks tersimpan (bentuk ``text`` polos atau ``parts``), untuk grounding gerbang di jalur resume."""
+    texts: list[str] = []
+    for item in contents if isinstance(contents, list) else []:
+        if not isinstance(item, dict) or str(item.get("role", "user")).lower() != "user":
+            continue
+        if isinstance(item.get("text"), str):
+            texts.append(item["text"])
+        for part in item.get("parts") or []:
+            if isinstance(part, dict) and isinstance(part.get("text"), str):
+                texts.append(part["text"])
+    return texts
 
 
 async def _stream_ask_user_response(
@@ -70,47 +87,48 @@ async def _stream_ask_user_response(
         yield _sse(terminal_frame(protocol_version, pending["receipt"], include_v1_protocol_fields=False))
         return
 
-    rollout_cohort = begin_rollout_request()
-    if rollout_cohort == COHORT_LEGACY:
-        protocol_version = 1
-    from contextlib import aclosing
-    from stream_runtime import aiter_in_thread
-
     conversation_id = pending["conversation_id"]
-    resumable_state = pending["state"]
-    await asyncio.to_thread(goals.turn_started, conversation_id)  # 15.5-b: jawaban pengguna melanjutkan tujuan yang menunggu
-    begin_provider_call_count()  # Phase 284 M2
-    telemetry = ResponseTelemetry()
-    telemetry.record_route_values(
-        route="ask_user_question_resume",
-        model=resumable_state.get("model"),
-        task_kind="TEXT",
-    )
-    telemetry.record_rollout(rollout_cohort, protocol_version)
-    telemetry.record_prompt(
-        resumable_state.get("system_instruction"),
-        resumable_state.get("contents", []),
-    )
-
-    function_response = {
-        "answers": [
-            {
-                "question": answer["question"],
-                "selected": answer["selected"],
-                **({"other_text": answer["other_text"]} if answer.get("other_text") else {}),
-            }
-            for answer in answers
-        ]
-    }
-
+    telemetry = ResponseTelemetry()  # dibuat sebelum try: finally selalu memancarkannya
     status_settled = False
     # Phase 284 M1: checkpoint (baris jeda yang diklaim) dihapus hanya setelah jawaban tersimpan atau digantikan jeda baru;
     # selain itu dikembalikan ke `pending` di `finally` agar pengguna bisa mengirim ulang jawabannya.
     pending_id = pending.get("id")
     attempt_id = pending.get("attempt_id")
     checkpoint_resolved = False
+    heartbeat = asyncio.create_task(lease_heartbeat(conversation_id, pending_id, attempt_id)) if attempt_id and pending_id else None
 
-    try:
+    try:  # blok persiapan ikut di dalam try: galat di sini tetap melepas checkpoint yang diklaim (21.7-10, AB-02-04)
+        rollout_cohort = begin_rollout_request()
+        if rollout_cohort == COHORT_LEGACY:
+            protocol_version = 1
+        from contextlib import aclosing
+        from stream_runtime import aiter_in_thread
+
+        resumable_state = pending["state"]
+        await asyncio.to_thread(goals.turn_started, conversation_id)  # 15.5-b: jawaban pengguna melanjutkan tujuan yang menunggu
+        begin_provider_call_count()  # Phase 284 M2
+        telemetry.record_route_values(
+            route="ask_user_question_resume",
+            model=resumable_state.get("model"),
+            task_kind="TEXT",
+        )
+        telemetry.record_rollout(rollout_cohort, protocol_version)
+        telemetry.record_prompt(
+            resumable_state.get("system_instruction"),
+            resumable_state.get("contents", []),
+        )
+
+        function_response = {
+            "answers": [
+                {
+                    "question": answer["question"],
+                    "selected": answer["selected"],
+                    **({"other_text": answer["other_text"]} if answer.get("other_text") else {}),
+                }
+                for answer in answers
+            ]
+        }
+
         await asyncio.to_thread(set_ai_status, conversation_id, STATUS_GENERATING, unread=False)
         response_outline = (
             validate_outline(resumable_state.get("response_outline"))
@@ -127,6 +145,7 @@ async def _stream_ask_user_response(
             stage_log=stages,
             protocol_version=protocol_version,
             telemetry=telemetry,
+            grounding_prefix=_grounding_texts(resumable_state.get("contents")),  # sitasi/angka di jawaban lanjutan dicek terhadap konteks giliran asal
             web_search_tool_names=WEB_SEARCH_TOOL_NAMES,
             dedupe=_dedupe_by_key,
         )
@@ -138,6 +157,11 @@ async def _stream_ask_user_response(
             ASK_USER_QUESTION_TOOL,
         ]
         agentic_tools.extend((await asyncio.to_thread(capabilities.gather, "", True)).tools())
+        # Paritas dengan giliran asal (21.7-10, AB-02-02): berkas tersimpan tetap bisa dibuka dan rumus interaktif tetap ditawarkan.
+        if await asyncio.to_thread(list_conversation_files, conversation_id):
+            agentic_tools.append(OPEN_FILE_TOOL)
+        if resumable_state.get("calc_tool_mode") is True:
+            agentic_tools.append(calc_tool.CALC_TOOL)
         agentic_tools = plan_mode.filter_tools(agentic_tools)  # Plan: lanjutan giliran juga tanpa tool berefek samping (Fase 18.2)
         if plan_mode.is_active(conversation_id):
             agentic_tools.append(tools_plan.PLAN_TOOL)  # Revise: agent boleh mengajukan rencana lagi (18.3)
@@ -385,6 +409,8 @@ async def _stream_ask_user_response(
         })
 
     finally:
+        if heartbeat is not None:
+            heartbeat.cancel()
         if "finalizer" in locals():
             finalizer.close_diagram()
         if not status_settled:

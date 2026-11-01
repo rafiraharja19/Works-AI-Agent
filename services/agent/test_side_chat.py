@@ -57,10 +57,11 @@ class HistoryTests(unittest.TestCase):
         for raw in (None, "", "bukan json", '{"a":1}'):
             self.assertEqual(side_chat.parse_side_history(raw), [])
 
-    def test_cut_at_anchor_is_inclusive_and_noop_when_missing(self):
-        rows = [{"id": "1"}, {"id": "2"}, {"id": "3"}]
+    def test_cut_at_anchor_is_inclusive_and_keeps_only_the_tail_when_the_anchor_is_gone(self):
+        rows = [{"id": str(n)} for n in range(1, 11)]
         self.assertEqual(side_chat.cut_at_anchor(rows, "2"), rows[:2])
-        self.assertEqual(side_chat.cut_at_anchor(rows, "zzz"), rows)
+        self.assertEqual(side_chat.cut_at_anchor(rows, "zzz"), rows[-side_chat.MISSING_ANCHOR_ROWS:])  # 21.7-10, AB-02-05
+        self.assertEqual(side_chat.cut_at_anchor(rows[:3], "zzz"), rows[:3])  # riwayat pendek utuh
         self.assertEqual(side_chat.cut_at_anchor(rows, None), rows)
 
 

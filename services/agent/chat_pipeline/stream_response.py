@@ -555,6 +555,7 @@ async def _stream_chat_response(
                             "file_info": file_info,
                         }
                         response_plan = getattr(prompt, "response_plan", None)
+                        resumable_state["calc_tool_mode"] = bool(calc_tool_mode)  # resume menawarkan tool yang sama dengan giliran asal (21.7-10, AB-02-02)
                         if response_outline is not None:
                             resumable_state["response_outline"] = response_outline
                         if response_plan is not None:
@@ -757,7 +758,7 @@ async def _stream_chat_response(
             "web_sources": web_sources,
             "images": images,
             "message": clean_message,
-            "file_uris": [file_uri_tokens.sign(getattr(ref, "uri", None)) for ref in file_refs] if file_refs else [],
+            "file_uris": [file_uri_tokens.sign(getattr(ref, "uri", None)) for ref in file_refs if not str(getattr(ref, "uri", "")).startswith("local://")] if file_refs else [],  # rujukan lokal (tanpa Gemini) tidak bisa dipakai ulang
             "save_failed": save_failed,
         }, include_v1_protocol_fields=True))
         telemetry.mark_final(clean_message)
