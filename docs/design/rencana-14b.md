@@ -1,3 +1,5 @@
+> Salinan di repo (14b.1, 2026-11-02) dari rencana yang disetujui pemilik. **Berkas ini sumber tunggal 14b**: perubahan rencana dicatat di tabel §8 berkas ini, bukan di folder rencana lokal pemilik. Jalur Windows di bawah (folder `.claude\plans` dan `audit-ui-ux-alat`) menunjuk alat kerja lokal; bahan yang relevan sudah ada di `docs/design/`. Tautan berkas rencana lain memakai nama aslinya (`audit-ui-ux-2026-10-31.md` = [audit-ui-ux.md](audit-ui-ux.md), `audit-ui-ux-2-2026-10-31.md` = [audit-ui-ux-2.md](audit-ui-ux-2.md), `tampilkan-mockup-interaktive-di-crystalline-honey.md` = [rencana-14b-checkpoint.md](rencana-14b-checkpoint.md)).
+
 # Rencana implementasi Fase 14b: rombakan GUI Works (rilis 1.10.0)
 
 Status: **disetujui pemilik 2026-10-31.** Tambahan 2026-11-01: §14 audit activity stream **disetujui dan dilebur** (14b.9, K12, B4d/B4e). Belum ada kode. Fase 21 sudah selesai dan **1.9.8 terbit 2026-11-01**; rencana diaudit ulang terhadap 3fb85df (§15, §10 terisi), sehingga Gerbang 0 tinggal G0-c (salin alat) dan aba-aba pemilik "mulai 14b.1".
