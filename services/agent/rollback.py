@@ -10,7 +10,9 @@ from __future__ import annotations
 
 import difflib
 import hashlib
+import logging
 import os
+import tempfile
 import uuid
 from pathlib import Path
 from typing import Any, Optional
@@ -18,6 +20,8 @@ from typing import Any, Optional
 import tools_local
 from permissions import OutsideFolder, PermissionDenied, grant_once, resolve_path
 from store import audit, checkpoints, db
+
+logger = logging.getLogger(__name__)
 
 _HASH_CHUNK = 1024 * 1024
 DEFAULT_TURNS = 20
@@ -95,6 +99,10 @@ def diff_for(checkpoint_id: int) -> dict[str, Any]:
     """Diff dari isi SEKARANG ke isi yang akan dipulihkan (baris ``-`` = yang akan hilang, ``+`` = yang kembali). Biner atau terlalu besar: tanpa diff."""
     row = _row(checkpoint_id)
     path = row["path"]
+    try:
+        _resolve(path)  # diff membuka isi berkas: izin diperiksa seperti saat memulihkan (21.6-10, H-21)
+    except PermissionDenied:
+        return {"diff": None, "binary": False, "truncated": False, "reason": "folder_not_allowed"}
     if row["existed"] and not row["blob_hash"]:
         return {"diff": None, "binary": False, "truncated": False, "reason": "no_copy"}
     try:
@@ -167,14 +175,25 @@ def _restore_one(row: dict[str, Any], batch: str) -> dict[str, Any]:
     try:
         if row["existed"]:
             target.parent.mkdir(parents=True, exist_ok=True)
-            scratch = target.with_name(target.name + ".works-tmp")
-            scratch.write_bytes(data)
-            os.replace(scratch, target)
+            handle, scratch_name = tempfile.mkstemp(dir=target.parent, prefix=target.name + ".works-", suffix=".tmp")  # nama unik: tidak menimpa berkas pengguna (H-23)
+            try:
+                with os.fdopen(handle, "wb") as out:
+                    out.write(data)
+                os.replace(scratch_name, target)
+            except BaseException:
+                try:
+                    os.unlink(scratch_name)
+                except OSError:
+                    pass
+                raise
             action = "restored"
         else:
             target.unlink(missing_ok=True)
             action = "deleted"
     except OSError:
         return {**info, "reason": "write_failed"}
-    audit.record("rollback", "write", "executed", summary=f"pulihkan {target.name}", detail={"checkpoint": row["id"], "action": action, "from_tool": row["tool"]}, conversation_id=row["conversation_id"], actor="user")
+    try:
+        audit.record("rollback", "write", "executed", summary=f"pulihkan {target.name}", detail={"checkpoint": row["id"], "action": action, "from_tool": row["tool"]}, conversation_id=row["conversation_id"], actor="user")
+    except Exception:  # noqa: BLE001 - berkas sudah dipulihkan; audit yang gagal tidak boleh menyembunyikannya (H-22)
+        logger.warning("audit rollback gagal untuk checkpoint %s", row["id"])
     return {**info, "action": action}
