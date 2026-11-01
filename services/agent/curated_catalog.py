@@ -19,8 +19,10 @@ import re
 import tempfile
 from pathlib import Path
 from typing import Any, Optional
+from urllib.parse import urlsplit
 
 import catalog_import
+import mcp_pin
 import plugin_store
 import skill_format
 import skill_requirements
@@ -50,8 +52,8 @@ _HOST = re.compile(r"^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$")
 _LOCAL_HTTP = re.compile(r"^http://(127\.0\.0\.1|localhost|\[::1\])(:\d+)?(/|$)")
 _FLOATING = re.compile(r"(^|[@=<>~^ ])(latest|next|canary|\*)$|[<>~^]|\|\|", re.IGNORECASE)
 _PINNED = re.compile(r"(@|==)\d+\.\d+\.\d+")
-_LAUNCHERS = {"npx", "npx.cmd", "uvx", "uvx.exe"}
-_RUNTIME_OF = {"npx": "node", "npx.cmd": "node", "uvx": "python", "uvx.exe": "python"}
+_LAUNCHERS = {"npx", "npx.cmd", "npx.exe", "uvx", "uvx.exe", "uvx.cmd"}
+_RUNTIME_OF = {"npx": "node", "npx.cmd": "node", "npx.exe": "node", "uvx": "python", "uvx.exe": "python", "uvx.cmd": "python"}
 _HEAD_LINE = re.compile(r"^([0-9a-f]{40})\s+HEAD$", re.MULTILINE)
 
 
@@ -101,8 +103,8 @@ def _validate_mcp(entry_id: str, raw: dict[str, Any]) -> None:
         url = raw.get("url")
         if not isinstance(url, str) or not (url.startswith("https://") or _LOCAL_HTTP.match(url)):
             raise _fail(entry_id, "an http MCP server needs an https url (http only for localhost).")
-        if auth == "oauth" and not url.startswith("https://") and not _LOCAL_HTTP.match(url):
-            raise _fail(entry_id, "an OAuth server needs an https url.")
+        if "@" in urlsplit(url).netloc:
+            raise _fail(entry_id, "the url must not contain credentials (user@host).")  # 21.6-6c, D2-26
         if raw.get("command") or raw.get("args"):
             raise _fail(entry_id, "an http MCP server has no command or args.")
         return
@@ -113,10 +115,15 @@ def _validate_mcp(entry_id: str, raw: dict[str, Any]) -> None:
     command, args = raw.get("command"), _strings(entry_id, raw.get("args", []), "args")
     if not isinstance(command, str) or not command.strip():
         raise _fail(entry_id, "a stdio MCP server needs a command.")
-    if any(_FLOATING.search(arg) for arg in args):
+    if command.strip().lower() in _LAUNCHERS:
+        # launcher paket: yang dicek adalah PAKETNYA (21.6-6c, D2-27); argumen lain (mis. ``--root=~/data``) bebas dari pola rentang
+        spec = mcp_pin.package_spec(command, args)
+        if spec is None or _FLOATING.search(spec):
+            raise _fail(entry_id, "floating versions (latest, ranges) are not allowed; pin an exact version.")
+        if not _PINNED.search(spec) or mcp_pin.pin_problem(command, args):
+            raise _fail(entry_id, "npx/uvx packages must pin an exact version (name@1.2.3 or name==1.2.3).")
+    elif any(_FLOATING.search(arg) for arg in args):
         raise _fail(entry_id, "floating versions (latest, ranges) are not allowed; pin an exact version.")
-    if command.strip().lower() in _LAUNCHERS and not any(_PINNED.search(arg) for arg in args):
-        raise _fail(entry_id, "npx/uvx packages must pin an exact version (name@1.2.3 or name==1.2.3).")
 
 
 def validate_entry(raw: Any) -> dict[str, Any]:
@@ -132,7 +139,7 @@ def validate_entry(raw: Any) -> dict[str, Any]:
         raise _fail(entry_id, "missing fields: " + ", ".join(missing))
     if not isinstance(raw["id"], str) or not _ID.match(raw["id"]):
         raise _fail(entry_id, "id must be lowercase letters, digits and hyphens.")
-    if raw["kind"] not in KINDS:
+    if not isinstance(raw["kind"], str) or raw["kind"] not in KINDS:
         raise _fail(entry_id, "kind must be skill, mcp or plugin.")
     if raw.get("install_as") is not None and (raw["kind"] != "skill" or not skill_format.valid_name(raw["install_as"])):
         raise _fail(entry_id, "install_as is only for skills and must be a valid skill name.")
@@ -147,11 +154,11 @@ def validate_entry(raw: Any) -> dict[str, Any]:
         raise _fail(entry_id, "commit_sha must be a full 40-character lowercase SHA (no branches or tags).")
     if not isinstance(raw["tree_hash"], str) or not _HASH.match(raw["tree_hash"]):
         raise _fail(entry_id, "tree_hash must be a 64-character lowercase SHA-256.")
-    if raw["license"] not in LICENSES:
+    if not isinstance(raw["license"], str) or raw["license"] not in LICENSES:  # list/dict tak-hashable tidak boleh menjadi TypeError (21.6-6c, D2-25)
         raise _fail(entry_id, "license must be one of " + ", ".join(sorted(LICENSES)) + ".")
-    if raw["tier"] not in TIERS or isinstance(raw["tier"], bool):
+    if isinstance(raw["tier"], bool) or not isinstance(raw["tier"], int) or raw["tier"] not in TIERS:
         raise _fail(entry_id, "tier must be 1, 2 or 3.")
-    if raw["windows"] not in WINDOWS:
+    if not isinstance(raw["windows"], str) or raw["windows"] not in WINDOWS:
         raise _fail(entry_id, "windows must be ok, needs_bins or unsupported.")
     requires = raw.get("requires", {})
     if not isinstance(requires, dict) or set(requires) - set(REQUIRES_KEYS):
@@ -284,9 +291,8 @@ def _install_skill(entry: dict[str, Any], runner: Any) -> dict[str, Any]:
         if skill_format.tree_hash(pinned) != entry["tree_hash"]:
             raise CuratedError("curated_hash_mismatch", "The content at the pinned commit does not match the reviewed hash; nothing was queued.")
         queued, skipped, _truncated = catalog_import.queue_skill_folders(pinned, scratch_path, source="git", url=entry["repo"], subdir=entry["path"] or None, commit=commit)
-    if entry.get("install_as"):
-        for item in queued:
-            catalog.set_install(item["id"], entry["install_as"], None)
+    if entry.get("install_as") and len(queued) == 1:  # beberapa skill bersarang tidak boleh berbagi satu nama pasang (21.6-6c, D2-28)
+        catalog.set_install(queued[0]["id"], entry["install_as"], None)
     _audit_install(entry, commit, len(queued), len(skipped))
     if not queued:
         reason = skipped[0]["message"] if skipped else "the skill did not pass validation"
@@ -327,7 +333,7 @@ def _mcp_scan(entry: dict[str, Any]) -> tuple[dict[str, Any], str]:
 
 
 def _url_host(url: str) -> str:
-    return re.sub(r"^https?://([^/:]+).*$", r"\1", url).lower()
+    return (urlsplit(url).hostname or "").lower()  # host sebenarnya, bukan teks sebelum ``:`` (``good.com:x@evil.com`` -> evil.com; 21.6-6c, D2-26)
 
 
 def _install_mcp(entry: dict[str, Any]) -> dict[str, Any]:
@@ -430,7 +436,7 @@ def reviewed_read_tools(server: dict[str, Any]) -> Optional[frozenset]:
         if _manifest_cache["mtime"] != mtime:
             _manifest_cache.update({"mtime": mtime, "entries": [entry for entry in load() if entry["kind"] == "mcp"]})
         folder_entries = [entry for entry in catalog_feed.load_folder()[0] if entry["kind"] == "mcp"]
-    except (OSError, CuratedError):
+    except (OSError, CuratedError, TypeError, ValueError, KeyError):
         return None
     for entry in [*_manifest_cache["entries"], *folder_entries]:
         if entry["id"] != server.get("id"):
