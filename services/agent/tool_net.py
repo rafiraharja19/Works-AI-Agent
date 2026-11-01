@@ -8,6 +8,7 @@ terbuka bagi tool B. Klien HTTPS pustaka standar (``urllib``) memakai ``HTTPS_PR
 
 from __future__ import annotations
 
+import logging
 import re
 import subprocess
 import time
@@ -22,6 +23,7 @@ EGRESS_NETWORK = "works-tool-egress"
 NETWORK_PREFIX = "works-tool-"
 HOST_RE = re.compile(r"^(?=.{1,253}\Z)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}\Z")
 READY_SECONDS = 10.0
+logger = logging.getLogger(__name__)
 
 Runner = Callable[[Sequence[str], float], subprocess.CompletedProcess]
 
@@ -44,6 +46,32 @@ def valid_hosts(hosts: object) -> list[str]:
             raise ToolNetError(f"the domain is not valid: {host!r}")
         cleaned.append(host.lower())
     return sorted(set(cleaned))
+
+
+_active: set[str] = set()  # jaringan milik panggilan yang sedang berjalan di proses ini; tidak boleh dianggap yatim
+_reaped = False
+
+
+def reap_orphans(runner: Optional[Runner] = None, *, force: bool = False) -> None:
+    """Hapus proxy dan jaringan ``works-tool-*`` sisa proses yang mati. Dari ``ToolNetwork`` hanya sekali per proses (21.6-9, H-15); tidak pernah melempar."""
+    global _reaped
+    if not force:
+        if _reaped:
+            return
+    _reaped = True
+    run = runner or _default_runner
+    live = {name.removeprefix(NETWORK_PREFIX) for name in _active}
+    try:
+        listed = run(["docker", "ps", "-a", "--filter", "name=works-tool-proxy-", "--format", "{{.Names}}"], 30)
+        for name in (listed.stdout or b"").decode("utf-8", errors="replace").split():
+            if name.startswith("works-tool-proxy-") and name.removeprefix("works-tool-proxy-") not in live:
+                run(["docker", "rm", "-f", name], 30)
+        nets = run(["docker", "network", "ls", "--format", "{{.Name}}"], 30)
+        for name in (nets.stdout or b"").decode("utf-8", errors="replace").split():
+            if name.startswith(NETWORK_PREFIX) and name != EGRESS_NETWORK and name not in _active:
+                run(["docker", "network", "rm", name], 30)
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("pembersihan jaringan tool yatim gagal: %s", type(exc).__name__)
 
 
 class ToolNetwork:
@@ -69,18 +97,25 @@ class ToolNetwork:
         return (done.stdout or b"").decode("utf-8", errors="replace").strip()
 
     def __enter__(self) -> "ToolNetwork":
+        _active.add(self.name)
         try:
+            if self._run is _default_runner:  # pembersih yatim hanya untuk docker sungguhan, bukan runner uji
+                reap_orphans()
             if EGRESS_NETWORK not in self._docker("network", "ls", "--format", "{{.Name}}").split():
-                self._docker("network", "create", EGRESS_NETWORK)
+                try:
+                    self._docker("network", "create", EGRESS_NETWORK)
+                except ToolNetError as exc:
+                    if "already exists" not in str(exc):  # balapan dua panggilan pertama (21.6-9, H-17)
+                        raise
+            self._made_network = True  # ditandai sebelum perintah: perintah yang terlambat tetap dibersihkan (H-15)
             self._docker("network", "create", "--internal", self.name)
-            self._made_network = True
+            self._made_proxy = True
             self._docker(
                 "run", "-d", "--rm", "--name", self._proxy, "--network", EGRESS_NETWORK,
                 "--read-only", "--cap-drop", "ALL", "--security-opt", "no-new-privileges", "--pids-limit", "64", "--memory", "96m", "--memory-swap", "96m",
                 "--user", "1000:1000", "-e", "ALLOW_HOSTS=" + ",".join(self.hosts), "-e", f"PORT={PROXY_PORT}",
                 "-v", f"{Path(self._proxy_dir).as_posix()}:/app:ro", PROXY_IMAGE, "python", "/app/egress_proxy.py",
             )
-            self._made_proxy = True
             self._docker("network", "connect", self.name, self._proxy)
             self._wait_ready()
             address = self._docker("inspect", "-f", "{{(index .NetworkSettings.Networks \"" + self.name + "\").IPAddress}}", self._proxy)
@@ -103,11 +138,19 @@ class ToolNetwork:
         raise ToolNetError("The outbound proxy is not ready.")
 
     def close(self) -> None:
+        """Bersihkan proxy lalu jaringan. Tiap langkah dicoba sendiri-sendiri dan tidak pernah melempar (21.6-9, H-16)."""
+        steps = []
         if self._made_proxy:
-            self._docker("rm", "-f", self._proxy, check=False, timeout=30)
+            steps.append(("rm", "-f", self._proxy))
         if self._made_network:
-            self._docker("network", "rm", self.name, check=False, timeout=30)
+            steps.append(("network", "rm", self.name))
+        for step in steps:
+            try:
+                self._docker(*step, check=False, timeout=30)
+            except Exception as exc:  # noqa: BLE001 - sisa langkah tetap dicoba; yatim dibersihkan `reap_orphans`
+                logger.warning("pembersihan jaringan tool gagal: %s", type(exc).__name__)
         self._made_proxy = self._made_network = False
+        _active.discard(self.name)
 
     def __exit__(self, *exc_info: object) -> None:
         self.close()
