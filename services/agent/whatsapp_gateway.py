@@ -199,6 +199,7 @@ class WhatsAppGateway:
         self.jid = ""
         self.error: Optional[str] = None
         self.active: dict[str, Any] = {}
+        self._starting: set[str] = set()  # nomor yang sedang memulai run (menutup celah sebelum `active` terisi; 21.6-8, C-F11)
         self.pending: dict[str, dict[str, Any]] = {}  # nomor -> {pending_id, nonce, options, chat, conversation_id}
         self.chats: dict[str, str] = {}  # nomor -> chat JID terverifikasi terakhir
         self._unknown_audited: dict[str, float] = {}
@@ -328,14 +329,19 @@ class WhatsAppGateway:
             await self._send(number, HELP_TEXT)
 
     async def _chat(self, number: str, text: str) -> None:
-        if number in self.active:
+        if number in self.active or number in self._starting:
             await self._send(number, "Still working on the previous message. Send /stop to cancel it.")
             return
-        principal = Principal(CHANNEL_WHATSAPP, number)
-        conversation_id = await asyncio.to_thread(wa_store.get_conversation, number)
-        run = await self.layer.receive_message(principal, text, conversation_id=conversation_id, protocol="1")
-        if run.conversation_id:
-            await asyncio.to_thread(wa_store.set_conversation, number, run.conversation_id)
+        self._starting.add(number)
+        try:
+            principal = Principal(CHANNEL_WHATSAPP, number)
+            conversation_id = await asyncio.to_thread(wa_store.get_conversation, number)
+            run = await self.layer.receive_message(principal, text, conversation_id=conversation_id, protocol="1")
+            if run.conversation_id:
+                await asyncio.to_thread(wa_store.set_conversation, number, run.conversation_id)
+            self.active[number] = run  # diisi sebelum `_starting` dilepas; `_follow` mengisinya lagi dengan nilai sama
+        finally:
+            self._starting.discard(number)
         await self._follow(number, run)
 
     async def _follow(self, number: str, run: Any) -> None:
