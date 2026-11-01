@@ -271,6 +271,9 @@ def run(name: str, function: str, args: dict[str, Any], executor: Any = None, ne
         except (host_executor.ExecutorError, tool_net.ToolNetError) as exc:
             _audit(name, "failed", "sandbox atau jaringan tidak tersedia")
             return _error("sandbox_unavailable", f"Kontainer tidak tersedia: {exc}")
+        except Exception as exc:  # noqa: BLE001 - galat tak terduga tidak boleh lolos ke agent (21.6-9, H-12)
+            _audit(name, "failed", f"galat internal: {type(exc).__name__}")
+            return _error("internal", "Tool tidak dapat dijalankan karena galat internal.")
     if result.timed_out:
         _audit(name, "failed", f"{function}: waktu habis")
         return _error("timeout", "Tool melewati batas waktu.")
@@ -281,6 +284,8 @@ def run(name: str, function: str, args: dict[str, Any], executor: Any = None, ne
     try:
         outcome = json.loads(marked[-1][len(RESULT_MARK):])
     except ValueError:
+        return _error("tool_failed", "Keluaran tool tidak terbaca.")
+    if not isinstance(outcome, dict):
         return _error("tool_failed", "Keluaran tool tidak terbaca.")
     if not outcome.get("ok"):
         _audit(name, "failed", f"{function}: {outcome.get('error', '')[:120]}")
