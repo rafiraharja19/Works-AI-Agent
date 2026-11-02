@@ -23,6 +23,7 @@ import {
 import { getChatDraftScope, useChatStore } from "@/lib/chat-store";
 import { parseCompactCommand } from "@/lib/compact-command";
 import { parseModelCommand } from "@/lib/model-command";
+import { ModelPicker } from "@/components/model-picker";
 import { parseModeCommand, type WorkMode } from "@/lib/work-mode";
 import { parseLearnCommand } from "@/lib/learn-command";
 import { parseGoalCommand, type GoalCommand } from "@/lib/goal-command";
@@ -67,6 +68,7 @@ export function ChatComposer({
   onSideChat,
   onCompact,
   onModel,
+  modelConversationId,
   onLearn,
   onGoal,
   onBackground,
@@ -93,6 +95,8 @@ export function ChatComposer({
   onCompact?: (focus?: string) => Promise<void>;
   /** 15.3-d: perintah `/model [nama]`; tanpa prop ini entri menu tidak muncul dan teksnya dikirim apa adanya. */
   onModel?: (arg?: string) => Promise<void>;
+  /** 14b.10a-2: id percakapan untuk pemilih model di bilah composer; `undefined` = pemilih tidak ditampilkan (incognito), `null` = belum ada percakapan (dinonaktifkan). */
+  modelConversationId?: string | null;
   /** 15.4-d: perintah `/learn <folder|URL>`; tanpa prop ini entri menu tidak muncul dan teksnya dikirim apa adanya. */
   onLearn?: (source?: string) => Promise<void>;
   /** 15.5-b: perintah `/goal [tujuan|clear]`; tanpa prop ini entri menu tidak muncul dan teksnya dikirim apa adanya. */
@@ -554,6 +558,7 @@ export function ChatComposer({
             className="composer-input flex-1 min-w-0 overflow-y-auto bg-transparent px-1 py-1.5 text-left text-headline"
             style={{ minHeight: 36, maxHeight: 200, caretColor: "inherit" }}
           />
+          {modelConversationId !== undefined ? <ModelPicker conversationId={modelConversationId} disabled={awaitingAnswer} /> : null}
           <UnstyledButton
             type="button"
             data-hit
