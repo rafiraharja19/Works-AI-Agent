@@ -29,7 +29,7 @@ const ERROR_CLASSES = [
     message: "Warna palet mentah dilarang: pakai token semantik (text-success, text-warning, bg-warning-bg, text-destructive-text, dst.). Lihat docs/design/apple-design.md §2.",
   },
   {
-    pattern: String.raw`\btext-\[[0-9.]+(px|rem)\]`,
+    pattern: String.raw`\btext-\[[0-9.]+(px|rem|em)\]`,
     message: "Ukuran teks arbitrer dilarang: pakai token teks (text-caption, text-footnote, text-callout, text-body, text-headline, text-title). Lihat apple-design.md §2.3.",
   },
   {

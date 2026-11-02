@@ -109,9 +109,9 @@ export function RemindersTab() {
             onChange={async () => (await run(() => remindersApi.complete(item.id, !item.is_completed))) && (await refresh())}
           />
           <span className="min-w-0">
-            <span className={item.is_completed ? "break-words text-sm text-muted-foreground line-through" : "break-words text-sm font-medium"}>{item.title}</span>
-            {item.detail ? <span className="mt-0.5 block break-words text-sm text-muted-foreground">{item.detail}</span> : null}
-            <span className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+            <span className={item.is_completed ? "break-words text-body text-muted-foreground line-through" : "break-words text-body font-semibold"}>{item.title}</span>
+            {item.detail ? <span className="mt-0.5 block break-words text-body text-muted-foreground">{item.detail}</span> : null}
+            <span className="mt-1 flex flex-wrap items-center gap-2 text-footnote text-muted-foreground">
               {item.due_at ? <span>Due {new Date(item.due_at).toLocaleString()}</span> : <span>No due date</span>}
               {item.priority === "high" ? <Badge tone={PRIORITY_TONE.high}>High priority</Badge> : null}
               {item.recurrence !== "none" ? <Badge>{RECURRENCE_LABEL[item.recurrence]}</Badge> : null}

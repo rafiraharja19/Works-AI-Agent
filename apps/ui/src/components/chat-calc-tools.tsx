@@ -23,7 +23,7 @@ function scenarioLabel(views: CalcScenarioView[], index: number, t: Translate): 
 }
 
 const buttonClass = cn(
-  "inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 text-xs text-foreground transition-colors",
+  "inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 text-footnote text-foreground transition-colors",
   "hover:border-accent/50 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent/50",
 );
 
@@ -82,7 +82,7 @@ export function CalcScenarioTable({ resultIds }: { resultIds: string[] }) {
   if (!calc || views.length < 2 || rows.length === 0) return null;
   return (
     <div className="mt-3 overflow-x-auto">
-      <table className="w-full border-collapse text-xs">
+      <table className="w-full border-collapse text-footnote">
         <caption className="sr-only">{t("bot.calcScenarioCompare")}</caption>
         <thead>
           <tr>
@@ -206,7 +206,7 @@ function SolverPanel({ targetIds, onApplied }: { targetIds: string[]; onApplied:
       }}
     >
       {targetIds.length > 1 && (
-        <label className="flex min-w-0 flex-col gap-1 text-xs text-muted-foreground">
+        <label className="flex min-w-0 flex-col gap-1 text-footnote text-muted-foreground">
           <span>{t("bot.calcSolveTarget")}</span>
           <select
             value={target}
@@ -214,7 +214,7 @@ function SolverPanel({ targetIds, onApplied }: { targetIds: string[]; onApplied:
               setTargetId(event.target.value);
               setMessage(null);
             }}
-            className="min-h-9 rounded-md border border-border bg-background px-2 text-sm text-foreground focus-quiet outline-none transition-colors focus:border-accent"
+            className="min-h-9 rounded-md border border-border bg-background px-2 text-body text-foreground focus-quiet outline-none transition-colors focus:border-accent"
           >
             {targetIds.map((id) => (
               <option key={id} value={id}>
@@ -224,7 +224,7 @@ function SolverPanel({ targetIds, onApplied }: { targetIds: string[]; onApplied:
           </select>
         </label>
       )}
-      <label className="flex min-w-0 flex-col gap-1 text-xs text-muted-foreground">
+      <label className="flex min-w-0 flex-col gap-1 text-footnote text-muted-foreground">
         <span className="truncate">{t("bot.calcSolveGoal", { target: labelOf(target) })}</span>
         <input
           inputMode="text"
@@ -234,11 +234,11 @@ function SolverPanel({ targetIds, onApplied }: { targetIds: string[]; onApplied:
             setGoalText(sanitizeCalcInput(event.target.value));
             setMessage(null);
           }}
-          className="min-h-9 w-36 rounded-md border border-border bg-background px-2 text-sm tabular-nums text-foreground focus-quiet outline-none transition-colors focus:border-accent"
+          className="min-h-9 w-36 rounded-md border border-border bg-background px-2 text-body tabular-nums text-foreground focus-quiet outline-none transition-colors focus:border-accent"
         />
       </label>
-      {targetUnit && <span className="pb-2 text-sm text-muted-foreground">{targetUnit}</span>}
-      <label className="flex min-w-0 flex-col gap-1 text-xs text-muted-foreground">
+      {targetUnit && <span className="pb-2 text-body text-muted-foreground">{targetUnit}</span>}
+      <label className="flex min-w-0 flex-col gap-1 text-footnote text-muted-foreground">
         <span>{t("bot.calcSolveInput")}</span>
         <select
           value={selectedInput}
@@ -246,7 +246,7 @@ function SolverPanel({ targetIds, onApplied }: { targetIds: string[]; onApplied:
             setInputId(event.target.value);
             setMessage(null);
           }}
-          className="min-h-9 rounded-md border border-border bg-background px-2 text-sm text-foreground focus-quiet outline-none transition-colors focus:border-accent"
+          className="min-h-9 rounded-md border border-border bg-background px-2 text-body text-foreground focus-quiet outline-none transition-colors focus:border-accent"
         >
           {candidates.map((id) => (
             <option key={id} value={id}>
@@ -261,7 +261,7 @@ function SolverPanel({ targetIds, onApplied }: { targetIds: string[]; onApplied:
       </button>
       <p
         role={message?.kind === "error" ? "alert" : "status"}
-        className={cn("basis-full text-xs", message?.kind === "error" ? "text-destructive-text" : "text-muted-foreground")}
+        className={cn("basis-full text-footnote", message?.kind === "error" ? "text-destructive-text" : "text-muted-foreground")}
       >
         {message?.text}
       </p>

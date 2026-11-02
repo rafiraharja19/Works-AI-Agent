@@ -113,10 +113,10 @@ export function CodeRunPanel({
       data-code-run={result ? (result.ok ? "ok" : "failed") : running ? "running" : "idle"}
     >
       <div
-        className="flex min-h-9 flex-wrap items-center justify-between gap-2 px-3 py-1 text-xs"
+        className="flex min-h-9 flex-wrap items-center justify-between gap-2 px-3 py-1 text-footnote"
         style={{ background: CODE_HEADER_BG }}
       >
-        <span className="flex min-w-0 items-center gap-1.5 font-medium">
+        <span className="flex min-w-0 items-center gap-1.5 font-semibold">
           {running ? (
             <Loader2 className="size-3.5 shrink-0 animate-spin" aria-hidden />
           ) : (
@@ -149,8 +149,8 @@ export function CodeRunPanel({
         </span>
       </div>
       {!started && (
-        <div className="space-y-2 bg-[var(--code-bg)] p-3 text-xs">
-          <label className="block font-medium" htmlFor={`stdin-${runKey}`}>
+        <div className="space-y-2 bg-[var(--code-bg)] p-3 text-footnote">
+          <label className="block font-semibold" htmlFor={`stdin-${runKey}`}>
             {t("bot.codeRunStdin")}
           </label>
           <textarea
@@ -172,7 +172,7 @@ export function CodeRunPanel({
       )}
       {started && (
         <div className="bg-[var(--code-bg)]">
-          <p role="status" aria-live="polite" className="px-3 pt-2 text-xs opacity-80">
+          <p role="status" aria-live="polite" className="px-3 pt-2 text-footnote opacity-80">
             {statusText}
           </p>
           {(chunks.length > 0 || empty) && (

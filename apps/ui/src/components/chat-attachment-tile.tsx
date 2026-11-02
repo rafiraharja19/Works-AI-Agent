@@ -66,7 +66,7 @@ export function ChatAttachmentTile({
             onError={() => setImageFailed(true)}
           />
           {error && (
-            <span className="absolute bottom-1.5 left-1.5 line-clamp-2 max-w-[calc(100%-0.75rem)] rounded-md bg-destructive px-1.5 py-0.5 text-xs font-semibold text-destructive-foreground">
+            <span className="absolute bottom-1.5 left-1.5 line-clamp-2 max-w-[calc(100%-0.75rem)] rounded-md bg-destructive px-1.5 py-0.5 text-footnote font-semibold text-destructive-foreground">
               {error}
             </span>
           )}
@@ -79,20 +79,20 @@ export function ChatAttachmentTile({
             className={`w-auto shrink-0 ${error || busy ? "h-9" : "h-12"}`}
           />
           <span
-            className={`w-full break-all text-center text-xs font-medium leading-tight ${
+            className={`w-full break-all text-center text-footnote font-semibold leading-tight ${
               error || busy ? "line-clamp-1" : "line-clamp-2"
             }`}
           >
             {name}
           </span>
           {error ? (
-            <span className="line-clamp-2 max-w-full rounded-md bg-destructive px-1.5 py-0.5 text-center text-xs font-semibold text-destructive-foreground">
+            <span className="line-clamp-2 max-w-full rounded-md bg-destructive px-1.5 py-0.5 text-center text-footnote font-semibold text-destructive-foreground">
               {error}
             </span>
           ) : busy ? (
             <span
               role="status"
-              className="w-fit animate-pulse rounded-md bg-accent/20 px-1.5 py-0.5 text-xs font-semibold text-foreground"
+              className="w-fit animate-pulse rounded-md bg-accent/20 px-1.5 py-0.5 text-footnote font-semibold text-foreground"
             >
               {busy}
             </span>
@@ -154,13 +154,13 @@ export function ComposerAttachmentTile({
     <div className="relative flex h-14 w-56 shrink-0 items-center gap-2 rounded-lg border border-emphasis bg-card px-2 pr-8 text-foreground">
       <FileTypeIcon name={name} mimeType={file?.type} className="h-8 w-auto shrink-0" />
       <div className="min-w-0 flex-1 text-left">
-        <p className="line-clamp-1 text-xs font-medium leading-tight">{name}</p>
+        <p className="line-clamp-1 text-footnote font-semibold leading-tight">{name}</p>
         {errorLabel ? (
-          <p className="line-clamp-2 text-xs leading-tight text-destructive-text">{errorLabel}</p>
+          <p className="line-clamp-2 text-footnote leading-tight text-destructive-text">{errorLabel}</p>
         ) : attachment.compressing ? (
-          <p className="text-xs text-muted-foreground">{busyLabel}</p>
+          <p className="text-footnote text-muted-foreground">{busyLabel}</p>
         ) : (
-          <p className="text-xs text-muted-foreground">{compressionLabel}</p>
+          <p className="text-footnote text-muted-foreground">{compressionLabel}</p>
         )}
       </div>
       <button

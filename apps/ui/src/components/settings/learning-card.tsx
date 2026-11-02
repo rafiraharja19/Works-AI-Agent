@@ -23,11 +23,11 @@ function Learned({ proposal, busy, onUndo }: { proposal: LearningProposal; busy:
   return (
     <li className="flex flex-wrap items-start gap-2 py-3 first:pt-0">
       <div className="min-w-0 flex-1 basis-56">
-        <p className="flex flex-wrap items-center gap-2 text-sm">
+        <p className="flex flex-wrap items-center gap-2 text-body">
           <Badge>{isSkill ? "Skill" : "Memory"}</Badge>
-          <span className="font-medium">{isSkill ? proposal.payload.name : proposal.payload.content}</span>
+          <span className="font-semibold">{isSkill ? proposal.payload.name : proposal.payload.content}</span>
         </p>
-        <p className="mt-1 text-xs text-muted-foreground">
+        <p className="mt-1 text-footnote text-muted-foreground">
           {TRIGGER_LABEL[proposal.trigger_kind] ?? "Learned"}. {isSkill ? "Sent to the safety checks; it is not turned on until you approve it there." : "Saved to memory automatically."}
         </p>
       </div>
@@ -45,17 +45,17 @@ function Proposal({ proposal, busy, onDecide }: { proposal: LearningProposal; bu
   return (
     <li className="flex flex-wrap items-start gap-2 py-3 first:pt-0">
       <div className="min-w-0 flex-1 basis-56">
-        <p className="flex flex-wrap items-center gap-2 text-sm">
+        <p className="flex flex-wrap items-center gap-2 text-body">
           <Badge>{isSkill ? "Skill" : "Memory"}</Badge>
-          <span className="font-medium">{isSkill ? proposal.payload.name : proposal.payload.content}</span>
+          <span className="font-semibold">{isSkill ? proposal.payload.name : proposal.payload.content}</span>
         </p>
         {isSkill ? (
-          <details className="mt-1 text-sm text-muted-foreground">
+          <details className="mt-1 text-body text-muted-foreground">
             <summary className="cursor-pointer">{proposal.payload.description}</summary>
             <p className="mt-2 whitespace-pre-wrap text-foreground">{proposal.payload.instructions}</p>
           </details>
         ) : null}
-        <p className="mt-1 text-xs text-muted-foreground">
+        <p className="mt-1 text-footnote text-muted-foreground">
           {isSkill ? "Approving only sends it to the safety checks; it is not turned on until you approve it again." : "Saved to memory when you approve."}
         </p>
       </div>
@@ -107,10 +107,10 @@ export function LearningCard() {
               ]}
               onChange={async (mode) => (await run(() => learningApi.save({ mode }), mode === "agresif" ? "Learning level: thorough" : "Learning level: standard")) && (await refresh())}
             />
-            <p className="text-xs text-muted-foreground">Standard saves only what is clearly stable. Thorough learns more often and looks at the last few turns when it recalls a memory.</p>
+            <p className="text-footnote text-muted-foreground">Standard saves only what is clearly stable. Thorough learns more often and looks at the last few turns when it recalls a memory.</p>
           </div>
         ) : null}
-        <p className="mt-1 text-xs text-muted-foreground">
+        <p className="mt-1 text-footnote text-muted-foreground">
           On by default. {overview.data?.quota.used ?? 0} background {overview.data?.quota.used === 1 ? "call" : "calls"} today{unlimited ? ", no daily limit" : ` of ${overview.data?.quota.limit ?? 0}`} (see Usage).
         </p>
         <div className="mt-3 space-y-2">
@@ -139,7 +139,7 @@ export function LearningCard() {
         </div>
       </QueryState>
       <div className="mt-4 border-t border-border pt-4">
-        <h3 className="mb-2 text-sm font-medium">Learned recently</h3>
+        <h3 className="mb-2 text-body font-semibold">Learned recently</h3>
         <QueryState query={recent}>
           {recent.data && recent.data.length > 0 ? (
             <ul className="divide-y divide-border">
@@ -160,7 +160,7 @@ export function LearningCard() {
         </QueryState>
       </div>
       <div className="mt-4 border-t border-border pt-4">
-        <h3 className="mb-2 text-sm font-medium">Waiting for you</h3>
+        <h3 className="mb-2 text-body font-semibold">Waiting for you</h3>
         <QueryState query={proposals}>
           {proposals.data && proposals.data.length > 0 ? (
             <ul className="divide-y divide-border">

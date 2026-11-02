@@ -136,7 +136,7 @@ export function ChatFilesPanel({
       type="button"
       onClick={() => toggleSection(key)}
       aria-expanded={!collapsed[key]}
-      className="flex min-h-9 w-full items-center justify-between rounded-lg px-2 font-mono text-xs font-medium uppercase tracking-wider text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+      className="flex min-h-9 w-full items-center justify-between rounded-lg px-2 font-mono text-footnote font-semibold uppercase tracking-wider text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
     >
       <span>{t("bot.filesGroupWithCount", { label, count })}</span>
       {collapsed[key] ? (
@@ -170,7 +170,7 @@ export function ChatFilesPanel({
       />
       <div className="flex-1 space-y-4 overflow-y-auto p-4">
         {!hasItems && (
-          <p className="px-3 py-4 text-center font-mono text-xs text-muted-foreground">
+          <p className="px-3 py-4 text-center font-mono text-footnote text-muted-foreground">
             {t("bot.filesPanelEmpty")}
           </p>
         )}
@@ -192,10 +192,10 @@ export function ChatFilesPanel({
                       aria-hidden="true"
                     />
                     <span className="min-w-0">
-                      <span className="block text-sm text-foreground">
+                      <span className="block text-body text-foreground">
                         {t("bot.filesProgressItem")}
                       </span>
-                      <span className="block truncate text-xs text-muted-foreground">
+                      <span className="block truncate text-footnote text-muted-foreground">
                         {t("bot.filesProgressMessage", {
                           number: index + 1,
                           message: message.text || t("bot.filesProgressNoText"),
@@ -231,10 +231,10 @@ export function ChatFilesPanel({
                         className="h-7 w-auto shrink-0"
                       />
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm font-medium text-foreground">
+                        <span className="block truncate text-body font-semibold text-foreground">
                           {item.name}
                         </span>
-                        <span className="block font-mono text-xs tracking-wide text-muted-foreground">
+                        <span className="block font-mono text-footnote tracking-wide text-muted-foreground">
                           {[
                             item.size ? formatBytes(item.size) : null,
                             item.fileId ? t("bot.filesStoredRetention") : t("bot.filesNotStored"),
@@ -243,7 +243,7 @@ export function ChatFilesPanel({
                             .join(" · ")}
                         </span>
                         {!item.fileId && (
-                          <span className="mt-0.5 block text-xs text-muted-foreground">
+                          <span className="mt-0.5 block text-footnote text-muted-foreground">
                             {t("bot.filesNotStoredHint")}
                           </span>
                         )}
@@ -321,10 +321,10 @@ export function ChatFilesPanel({
                           aria-hidden="true"
                         />
                         <span className="min-w-0 flex-1">
-                          <span className="block truncate text-sm font-medium text-foreground">
+                          <span className="block truncate text-body font-semibold text-foreground">
                             {title}
                           </span>
-                          <span className="block font-mono text-xs uppercase tracking-wide text-muted-foreground">
+                          <span className="block font-mono text-footnote uppercase tracking-wide text-muted-foreground">
                             {label}
                           </span>
                         </span>

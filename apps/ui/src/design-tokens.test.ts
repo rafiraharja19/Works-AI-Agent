@@ -215,3 +215,24 @@ describe("CSS mati dan font", () => {
     expect(css).toMatch(/scrollbar-width:\s*thin/);
   });
 });
+
+/** 14b.6b: tipografi hanya lewat token; berat huruf hanya 400 dan 600. */
+describe("tipografi bertoken", () => {
+  const classNames = Object.entries(sources).filter(([file]) => file.endsWith(".tsx") || file.endsWith(".ts"));
+
+  it("tanpa text-xs/sm/base/lg/xl/2xl/3xl bawaan Tailwind", () => {
+    const found = classNames.flatMap(([file, text]) => [...text.matchAll(/(?<![\w-])text-(xs|sm|base|lg|xl|2xl|3xl)(?![\w-])/g)].map((match) => `${file}: ${match[0]}`));
+    expect(found).toEqual([]);
+  });
+
+  it("tanpa font-weight 500/700 (font-medium, font-bold) di kelas maupun CSS", () => {
+    const found = classNames.flatMap(([file, text]) => [...text.matchAll(/(?<![\w-])font-(medium|bold|extrabold|black|light|thin)(?![\w-])/g)].map((match) => `${file}: ${match[0]}`));
+    expect(found).toEqual([]);
+    expect([...css.matchAll(/font-weight:\s*([^;]+);/g)].map((match) => match[1]!.trim()).filter((value) => !["400", "600", "200 900"].includes(value))).toEqual([]);
+  });
+
+  it("token em untuk kode sebaris ada", () => {
+    expect(defined.has("--text-inline")).toBe(true);
+    expect(defined.has("--text-initial")).toBe(true);
+  });
+});

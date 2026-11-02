@@ -35,7 +35,7 @@ export function ChatArtifactDocument({ artifact }: { artifact: Record<string, un
   const contentRef = useRef<HTMLDivElement>(null);
 
   if (!isDocumentArtifact(artifact)) {
-    return <p className="text-xs text-muted-foreground">{t("bot.artifactInvalid")}</p>;
+    return <p className="text-footnote text-muted-foreground">{t("bot.artifactInvalid")}</p>;
   }
 
   // Phase 202: file bertitle dalam dokumen untuk navigasi antarfile di dialog code block.

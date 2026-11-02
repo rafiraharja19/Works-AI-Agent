@@ -41,8 +41,8 @@ function AgentsCard() {
           disabled={busy}
           onChange={async (enabled) => (await run(() => externalAgentsApi.setEnabled(enabled), enabled ? "Coding agents on" : "Coding agents off")) && (await queryClient.invalidateQueries({ queryKey: ["external-agents"] }))}
         />
-        <p className="mb-4 text-xs text-muted-foreground">Off by default. Every task still asks for your approval first, and that approval is never remembered.</p>
-        <dl className="grid gap-x-4 gap-y-2 border-t border-border pt-4 text-sm sm:grid-cols-[10rem_1fr]">
+        <p className="mb-4 text-footnote text-muted-foreground">Off by default. Every task still asks for your approval first, and that approval is never remembered.</p>
+        <dl className="grid gap-x-4 gap-y-2 border-t border-border pt-4 text-body sm:grid-cols-[10rem_1fr]">
           <dt className="text-muted-foreground">Claude Code</dt>
           <dd className="flex flex-wrap items-center gap-2">
             {claude?.installed ? <Badge tone="good">Installed</Badge> : <Badge tone="bad">Not found</Badge>}
@@ -66,7 +66,7 @@ function AgentsCard() {
               : ""}
           </dd>
         </dl>
-        <p className="mt-4 border-t border-border pt-4 text-xs text-muted-foreground">
+        <p className="mt-4 border-t border-border pt-4 text-footnote text-muted-foreground">
           Claude Code is not sandboxed: it can run shell commands and use the network inside its worktree. Usage counts against your Claude subscription, and the token is the same one the reviewer uses, so keep this computer to yourself.
         </p>
       </QueryState>
@@ -87,7 +87,7 @@ function RunRow({ run: row }: { run: AgentRun }) {
       <div className="flex flex-wrap items-center gap-2">
         <Badge tone={TONE[row.status]}>{STATUS_LABEL[row.status]}</Badge>
         {row.merged_into ? <Badge tone="good">{`Merged into ${row.merged_into}`}</Badge> : null}
-        <span className="min-w-0 flex-1 basis-56 break-words font-medium">{row.title || "Coding task"}</span>
+        <span className="min-w-0 flex-1 basis-56 break-words font-semibold">{row.title || "Coding task"}</span>
         {row.status === "running" ? (
           <Button size="sm" variant="secondary" disabled={busy} onClick={async () => (await run(() => agentRunsApi.stop(row.id), "Agent stopped")) && (await refresh())}>
             Stop
@@ -115,23 +115,23 @@ function RunRow({ run: row }: { run: AgentRun }) {
           </Button>
         ) : null}
       </div>
-      <p className="mt-1 text-xs text-muted-foreground">
+      <p className="mt-1 text-footnote text-muted-foreground">
         {`${row.agent === "claude" ? "Claude Code" : row.agent} · ${row.branch} · ${new Date(row.created_at).toLocaleString()}${money(row.cost_usd)}`}
         {row.worktree_exists ? "" : " · worktree removed"}
       </p>
-      {row.summary || row.error ? <p className={`mt-1 line-clamp-3 whitespace-pre-wrap break-words text-sm ${row.error ? "text-destructive-text" : "text-muted-foreground"}`}>{row.error ?? row.summary}</p> : null}
+      {row.summary || row.error ? <p className={`mt-1 line-clamp-3 whitespace-pre-wrap break-words text-body ${row.error ? "text-destructive-text" : "text-muted-foreground"}`}>{row.error ?? row.summary}</p> : null}
       {open ? (
         <div className="mt-2">
-          {diff.isPending ? <p className="text-sm text-muted-foreground">Loading changes…</p> : null}
-          {diff.isError ? <p role="alert" className="text-sm text-destructive-text">The changes could not be read.</p> : null}
+          {diff.isPending ? <p className="text-body text-muted-foreground">Loading changes…</p> : null}
+          {diff.isError ? <p role="alert" className="text-body text-destructive-text">The changes could not be read.</p> : null}
           {result ? (
             <>
-              <p className="mb-1 text-xs text-muted-foreground">{result.files.length === 1 ? "1 file changed" : `${result.files.length} files changed`}{result.truncated ? " (patch shortened)" : ""}</p>
-              {result.patch ? <ChatDiffView diff={result.patch} /> : <p className="text-sm text-muted-foreground">No changes yet.</p>}
+              <p className="mb-1 text-footnote text-muted-foreground">{result.files.length === 1 ? "1 file changed" : `${result.files.length} files changed`}{result.truncated ? " (patch shortened)" : ""}</p>
+              {result.patch ? <ChatDiffView diff={result.patch} /> : <p className="text-body text-muted-foreground">No changes yet.</p>}
               {result.blocked.length > 0 ? (
-                <p role="status" className="mt-2 text-sm text-warning-text">{`These files can never be merged automatically: ${result.blocked.join(", ")}. Apply the rest by hand.`}</p>
+                <p role="status" className="mt-2 text-body text-warning-text">{`These files can never be merged automatically: ${result.blocked.join(", ")}. Apply the rest by hand.`}</p>
               ) : result.mergeable ? (
-                <p className="mt-2 text-xs text-muted-foreground">To merge, ask the assistant. You will see a card with this diff and nothing changes until you approve it.</p>
+                <p className="mt-2 text-footnote text-muted-foreground">To merge, ask the assistant. You will see a card with this diff and nothing changes until you approve it.</p>
               ) : null}
             </>
           ) : null}

@@ -146,7 +146,7 @@ export function AttachMenu({
               key={source.id}
               onSelect={() => run(source)}
               disabled={source.disabled?.({ accept, maxFiles })}
-              className="gap-3 px-3 py-3 text-sm"
+              className="gap-3 px-3 py-3 text-body"
             >
               <source.icon aria-hidden className="size-5 shrink-0" />
               {t(source.labelKey)}
@@ -155,7 +155,7 @@ export function AttachMenu({
           ))}
           {modeCount > 0 && sources.length > 0 && <DropdownMenuSeparator />}
           {modeCount > 0 && (
-            <DropdownMenuLabel className="px-3 py-2 text-xs text-muted-foreground">
+            <DropdownMenuLabel className="px-3 py-2 text-footnote text-muted-foreground">
               {modeSectionLabel}
             </DropdownMenuLabel>
           )}
@@ -168,7 +168,7 @@ export function AttachMenu({
                 disabled={mode.disabled}
                 onCheckedChange={(next) => mode.onToggle(Boolean(next))}
                 title={mode.hint}
-                className="gap-3 px-3 py-3 text-sm !pl-3 !pr-10 [&>span:first-child]:left-auto [&>span:first-child]:right-3"
+                className="gap-3 px-3 py-3 text-body !pl-3 !pr-10 [&>span:first-child]:left-auto [&>span:first-child]:right-3"
               >
                 <Icon aria-hidden className="size-4 shrink-0" />
                 {mode.label}

@@ -17,7 +17,7 @@ export function ChatArtifactImage({ artifact }: { artifact: Record<string, unkno
   const src = useAiImageUrl(artifact);
 
   if (!isImageArtifact(artifact) || !src) {
-    return <p className="text-xs text-muted-foreground">{t("bot.artifactInvalid")}</p>;
+    return <p className="text-footnote text-muted-foreground">{t("bot.artifactInvalid")}</p>;
   }
 
   const title =
@@ -42,7 +42,7 @@ export function ChatArtifactImage({ artifact }: { artifact: Record<string, unkno
       <a
         href={src}
         download
-        className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-border px-2 py-1 text-xs text-muted-foreground transition-colors hover:border-accent hover:text-foreground"
+        className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-border px-2 py-1 text-footnote text-muted-foreground transition-colors hover:border-accent hover:text-foreground"
       >
         <Download className="size-3.5" aria-hidden="true" />
         {t("bot.artifactDownload")}

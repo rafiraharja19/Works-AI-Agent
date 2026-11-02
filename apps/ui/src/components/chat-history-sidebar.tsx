@@ -204,7 +204,7 @@ export function ChatHistorySidebar({
   const renderConversation = (conversation: ConversationRow) => (
     <div
       key={conversation.id}
-      className={`group/history-row flex min-h-10 items-center gap-1.5 rounded-lg px-2.5 py-1 text-sm transition-colors ${conversation.id === conversationId ? "bg-accent/10 text-foreground shadow-[inset_3px_0_0_var(--accent)]" : "text-muted-foreground hover:bg-secondary hover:text-foreground"}`}
+      className={`group/history-row flex min-h-10 items-center gap-1.5 rounded-lg px-2.5 py-1 text-body transition-colors ${conversation.id === conversationId ? "bg-accent/10 text-foreground shadow-[inset_3px_0_0_var(--accent)]" : "text-muted-foreground hover:bg-secondary hover:text-foreground"}`}
     >
       <ConversationStatusDot lamp={lampOf(conversation)} label={lampLabels[lampOf(conversation)]} />
       {editingId === conversation.id ? (
@@ -225,7 +225,7 @@ export function ChatHistorySidebar({
               setEditingId(null);
             }
           }}
-          className="min-h-8 min-w-0 flex-1 rounded-lg border border-accent bg-background px-2 py-1 text-sm text-foreground"
+          className="min-h-8 min-w-0 flex-1 rounded-lg border border-accent bg-background px-2 py-1 text-body text-foreground"
         />
       ) : (
         <button
@@ -350,7 +350,7 @@ export function ChatHistorySidebar({
             </TooltipTrigger>
             <TooltipContent className="flex items-center gap-2">
               <span>{t("bot.newConversation")}</span>
-              <kbd className="font-mono text-xs text-muted-foreground">
+              <kbd className="font-mono text-footnote text-muted-foreground">
                 {formatShortcut("mod+n")}
               </kbd>
             </TooltipContent>
@@ -378,7 +378,7 @@ export function ChatHistorySidebar({
                 type="button"
                 onClick={onOpenSearch}
                 aria-label={t("bot.historySearchPlaceholder")}
-                className="relative flex min-h-10 w-full items-center rounded-lg border border-border bg-background py-1.5 pl-8 pr-2.5 text-left text-xs text-muted-foreground transition-colors hover:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                className="relative flex min-h-10 w-full items-center rounded-lg border border-border bg-background py-1.5 pl-8 pr-2.5 text-left text-footnote text-muted-foreground transition-colors hover:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
               >
                 <Search
                   className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
@@ -389,7 +389,7 @@ export function ChatHistorySidebar({
             </TooltipTrigger>
             <TooltipContent className="flex items-center gap-2">
               <span>{t("bot.shortcutSearch")}</span>
-              <kbd className="font-mono text-xs text-muted-foreground">
+              <kbd className="font-mono text-footnote text-muted-foreground">
                 {formatShortcut("mod+k")}
               </kbd>
             </TooltipContent>
@@ -398,14 +398,14 @@ export function ChatHistorySidebar({
       </div>
       <OverlayScroll className="space-y-4 px-3 pb-4" deps={conversations.length}>
         {conversations.length === 0 ? (
-          <p className="text-xs text-muted-foreground font-mono text-center py-6">
+          <p className="text-footnote text-muted-foreground font-mono text-center py-6">
             {t("bot.emptyHistory")}
           </p>
         ) : (
           <>
             {pinnedConversations.length > 0 && (
               <div>
-                <p className="px-2 pb-1.5 font-mono text-xs uppercase tracking-wider text-muted-foreground">
+                <p className="px-2 pb-1.5 font-mono text-footnote uppercase tracking-wider text-muted-foreground">
                   {t("bot.pinnedSection")}
                 </p>
                 <div className="space-y-1">{pinnedConversations.map(renderConversation)}</div>
@@ -415,7 +415,7 @@ export function ChatHistorySidebar({
               .filter((label) => groups.has(label))
               .map((label) => (
                 <div key={label}>
-                  <p className="px-2 pb-1.5 font-mono text-xs uppercase tracking-wider text-muted-foreground">
+                  <p className="px-2 pb-1.5 font-mono text-footnote uppercase tracking-wider text-muted-foreground">
                     {label}
                   </p>
                   <div className="space-y-1">{groups.get(label)!.map(renderConversation)}</div>
@@ -437,7 +437,7 @@ export function ChatHistorySidebar({
           className={`${sidebarFooterRow} ${sidebarRowQuiet} group cursor-pointer justify-between py-1`}
         >
           <span
-            className={`flex min-w-0 flex-1 items-center gap-2 text-sm ${
+            className={`flex min-w-0 flex-1 items-center gap-2 text-body ${
               incognito ? "text-foreground" : "text-muted-foreground group-hover:text-foreground"
             }`}
           >

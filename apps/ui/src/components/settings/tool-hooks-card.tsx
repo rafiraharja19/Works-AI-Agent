@@ -16,14 +16,14 @@ function HookRow({ hook, onChange }: { hook: ToolHook; onChange: () => Promise<u
   return (
     <li className="py-3 first:pt-0">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="font-medium">{hook.name}</span>
+        <span className="font-semibold">{hook.name}</span>
         <Badge>{hook.event === "pre_tool" ? "Before a tool" : "After a tool"}</Badge>
         <Badge tone={hook.enabled ? "good" : "warn"}>{hook.enabled ? "Approved" : "Not approved"}</Badge>
-        <span className="text-xs text-muted-foreground">tools: {hook.tools.join(", ")}</span>
+        <span className="text-footnote text-muted-foreground">tools: {hook.tools.join(", ")}</span>
       </div>
-      <p className="mt-1 break-all font-mono text-xs text-muted-foreground">{command}</p>
+      <p className="mt-1 break-all font-mono text-footnote text-muted-foreground">{command}</p>
       {result ? (
-        <p className="mt-1 text-sm" role="status">
+        <p className="mt-1 text-body" role="status">
           {DECISION_TEXT[result.decision]}
           {result.reason ? `: ${result.reason}` : ""}
           {!result.ok && result.note ? ` (${result.note.replace(/_/g, " ")})` : ""}
@@ -101,7 +101,7 @@ export function ToolHooksCard() {
             ))}
           </ul>
         ) : (
-          <p className="mt-3 text-sm text-muted-foreground">No hooks yet.</p>
+          <p className="mt-3 text-body text-muted-foreground">No hooks yet.</p>
         )}
         <form
           className="mt-4 grid gap-3 border-t border-border pt-4"

@@ -55,7 +55,7 @@ export function ChatImageGallery({ images }: { images: ImageResult[] }) {
                 onError={() => markImageAsFailed(image.image_url)}
               />
               {isLastWithMore && (
-                <span className="absolute inset-0 flex items-center justify-center bg-[var(--overlay)] text-lg font-semibold text-white">
+                <span className="absolute inset-0 flex items-center justify-center bg-[var(--overlay)] text-title font-semibold text-white">
                   {t("bot.imageGalleryMore", { n: String(remaining) })}
                 </span>
               )}

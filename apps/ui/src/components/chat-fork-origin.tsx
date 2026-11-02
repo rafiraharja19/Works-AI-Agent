@@ -9,12 +9,12 @@ export function ChatForkOrigin({ conversation }: { conversation: ConversationRow
   if (!conversation.forked_from_id) return null;
   const title = conversation.forked_from_title || t("bot.newChatTitle");
   return (
-    <div role="note" className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-secondary/40 px-3 py-2 text-xs text-muted-foreground">
+    <div role="note" className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-secondary/40 px-3 py-2 text-footnote text-muted-foreground">
       <GitFork className="size-4 shrink-0" aria-hidden />
       <span className="min-w-0 truncate">{t("bot.treeBranchedFrom", { title })}</span>
       <button
         type="button"
-        className="rounded px-1 font-medium text-foreground underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        className="rounded px-1 font-semibold text-foreground underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
         onClick={() => void loadConversation(conversation.forked_from_id as string)}
       >
         {t("bot.treeOpenOriginal")}

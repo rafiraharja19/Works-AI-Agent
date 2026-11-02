@@ -10,7 +10,7 @@ import { treeSiblings, type ConversationTree, type TreeNode } from "@/lib/chat/t
 import { clearEditNotice, useEditNotice } from "@/lib/edit-notice";
 
 const button =
-  "inline-flex min-h-10 min-w-10 items-center justify-center gap-1 rounded-lg px-2 text-xs text-muted-foreground hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-40 disabled:cursor-not-allowed";
+  "inline-flex min-h-10 min-w-10 items-center justify-center gap-1 rounded-lg px-2 text-footnote text-muted-foreground hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-40 disabled:cursor-not-allowed";
 
 export function ChatForkButton({
   messageId,
@@ -63,7 +63,7 @@ export function ChatBranchControls({
       {showEditNote ? (
         <div
           role="status"
-          className="mb-1 flex w-full flex-wrap items-center justify-end gap-2 rounded-lg border border-border bg-secondary/50 px-3 py-2 text-xs text-foreground"
+          className="mb-1 flex w-full flex-wrap items-center justify-end gap-2 rounded-lg border border-border bg-secondary/50 px-3 py-2 text-footnote text-foreground"
         >
           <span>{t("bot.treeEditedNote")}</span>
           <button
@@ -91,7 +91,7 @@ export function ChatBranchControls({
         <ChevronLeft className="size-4" aria-hidden />
       </button>
       <span
-        className="text-xs tabular-nums text-muted-foreground"
+        className="text-footnote tabular-nums text-muted-foreground"
         aria-live="polite"
         aria-atomic="true"
       >
@@ -217,7 +217,7 @@ export function ChatBranchComparison({
                 aria-label={column.label}
                 className={`min-w-0 space-y-3 rounded-lg border border-border p-3 ${tab !== column.side ? "hidden sm:block" : ""}`}
               >
-                <label className="block space-y-1 text-sm">
+                <label className="block space-y-1 text-body">
                   <span>{column.label}</span>
                   <select
                     aria-label={column.label}

@@ -573,12 +573,12 @@ function CodeBlockHeader({
 
   return (
     <div
-      className={`flex min-h-9 items-center justify-between gap-2 border-b border-border px-3 py-1 text-xs text-[var(--code-fg)] ${
+      className={`flex min-h-9 items-center justify-between gap-2 border-b border-border px-3 py-1 text-footnote text-[var(--code-fg)] ${
         reserveClose ? "pr-12" : ""
       }`}
       style={{ background: HEADER_BG }}
     >
-      <span className="flex min-w-0 items-center gap-1.5 font-medium">
+      <span className="flex min-w-0 items-center gap-1.5 font-semibold">
         <Icon className="size-3.5 shrink-0" aria-hidden />
         <span className="truncate" title={label}>
           {label}
@@ -883,7 +883,7 @@ function CodeSearchBar({
         : t("bot.codeSearchStatus", { current: String(active + 1), total: String(total) });
   return (
     <div
-      className="flex flex-wrap items-center gap-2 border-b border-border px-3 py-2 text-xs text-[var(--code-fg)]"
+      className="flex flex-wrap items-center gap-2 border-b border-border px-3 py-2 text-footnote text-[var(--code-fg)]"
       style={{ background: HEADER_BG }}
     >
       <label className="flex min-w-0 flex-1 basis-48 items-center gap-1.5 rounded-md border border-[var(--code-fg)]/25 bg-[var(--code-bg)] px-2 focus-within:ring-2 focus-within:ring-accent">
@@ -1379,7 +1379,7 @@ export function CodeBlock({
             />
             {files && (
               <div
-                className="flex gap-1 overflow-x-auto border-b border-border px-2 py-1.5 text-xs text-[var(--code-fg)]"
+                className="flex gap-1 overflow-x-auto border-b border-border px-2 py-1.5 text-footnote text-[var(--code-fg)]"
                 style={{ background: HEADER_BG }}
                 role="group"
                 aria-label={t("bot.codeFiles")}
@@ -1467,7 +1467,7 @@ export function CodeCompare({ payload, files }: { payload: ComparePayload; files
     <div className="not-prose my-2 grid gap-x-3 md:grid-cols-2" data-code-compare="true">
       {sides.map(({ key, side, fallback }) => (
         <figure key={key} className="m-0 min-w-0" data-code-compare-side={key}>
-          <figcaption className="mt-1 text-xs font-medium text-muted-foreground">
+          <figcaption className="mt-1 text-footnote font-semibold text-muted-foreground">
             {side.caption || fallback}
           </figcaption>
           <CodeBlock

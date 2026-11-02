@@ -149,7 +149,7 @@ export function ChatActionBar({
           {copied ? <Check className="text-primary" aria-hidden /> : <Copy aria-hidden />}
         </IconButton>
         {copied && (
-          <span aria-live="polite" className="text-xs text-primary">
+          <span aria-live="polite" className="text-footnote text-primary">
             {t("bot.copiedText")}
           </span>
         )}
@@ -209,7 +209,7 @@ export function ChatActionBar({
       </div>
       {showCommentPrompt && (
         <div className="ml-1 w-full max-w-md space-y-3 rounded-xl border border-border bg-card p-3.5">
-          <p className="text-xs leading-relaxed text-muted-foreground">
+          <p className="text-footnote leading-relaxed text-muted-foreground">
             {t("bot.feedbackQualityNote")}
           </p>
           <div className="flex flex-wrap gap-1.5">
@@ -219,9 +219,9 @@ export function ChatActionBar({
                 type="button"
                 onClick={() => toggleReason(reason)}
                 aria-pressed={reasons.includes(reason)}
-                className={`inline-flex h-8 items-center rounded-full border px-3 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                className={`inline-flex h-8 items-center rounded-full border px-3 text-footnote transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
                   reasons.includes(reason)
-                    ? "border-accent bg-accent/10 font-medium text-foreground"
+                    ? "border-accent bg-accent/10 font-semibold text-foreground"
                     : "border-border text-muted-foreground hover:bg-secondary hover:text-foreground"
                 }`}
               >
@@ -241,13 +241,13 @@ export function ChatActionBar({
             }}
             placeholder={t("bot.feedbackCommentPlaceholder")}
             aria-label={t("bot.feedbackCommentPlaceholder")}
-            className="h-9 w-full rounded-lg border border-border-control bg-background px-3 font-sans text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            className="h-9 w-full rounded-lg border border-border-control bg-background px-3 font-sans text-body text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           />
           <div className="flex items-center justify-end gap-1.5">
             <button
               type="button"
               onClick={() => setShowCommentPrompt(false)}
-              className="inline-flex h-9 items-center rounded-lg px-3 text-sm text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              className="inline-flex h-9 items-center rounded-lg px-3 text-body text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
               {t("bot.feedbackCommentSkip")}
             </button>
@@ -255,7 +255,7 @@ export function ChatActionBar({
               type="button"
               disabled={savingComment}
               onClick={() => void submitComment()}
-              className="inline-flex h-9 items-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-card disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex h-9 items-center rounded-lg bg-primary px-4 text-body font-semibold text-primary-foreground transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-card disabled:cursor-not-allowed disabled:opacity-50"
             >
               {t("bot.feedbackCommentSend")}
             </button>

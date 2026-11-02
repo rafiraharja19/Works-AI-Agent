@@ -165,7 +165,7 @@ export function ChatFilePreviewPanel({
         {state.status === "loading" && (
           <div
             role="status"
-            className="flex h-full items-center justify-center gap-2 text-sm text-muted-foreground"
+            className="flex h-full items-center justify-center gap-2 text-body text-muted-foreground"
           >
             <Loader2 className="size-4 animate-spin" aria-hidden />
             {t("bot.previewLoading")}
@@ -177,12 +177,12 @@ export function ChatFilePreviewPanel({
             role="alert"
             className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center"
           >
-            <p className="text-sm text-muted-foreground">{errorMessage}</p>
+            <p className="text-body text-muted-foreground">{errorMessage}</p>
             {state.error === "network" && (
               <button
                 type="button"
                 onClick={() => setAttempt((count) => count + 1)}
-                className="rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-accent hover:bg-accent/10"
+                className="rounded-lg border border-border bg-card px-3 py-1.5 text-footnote font-semibold text-foreground transition-colors hover:border-accent hover:bg-accent/10"
               >
                 {t("bot.previewRetry")}
               </button>
@@ -191,7 +191,7 @@ export function ChatFilePreviewPanel({
               <button
                 type="button"
                 onClick={onReupload}
-                className="rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-accent hover:bg-accent/10"
+                className="rounded-lg border border-border bg-card px-3 py-1.5 text-footnote font-semibold text-foreground transition-colors hover:border-accent hover:bg-accent/10"
               >
                 {t("bot.previewReupload")}
               </button>
@@ -200,7 +200,7 @@ export function ChatFilePreviewPanel({
               <button
                 type="button"
                 onClick={onClose}
-                className="rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-accent hover:bg-accent/10"
+                className="rounded-lg border border-border bg-card px-3 py-1.5 text-footnote font-semibold text-foreground transition-colors hover:border-accent hover:bg-accent/10"
               >
                 {t("common.close")}
               </button>
@@ -209,7 +209,7 @@ export function ChatFilePreviewPanel({
               <button
                 type="button"
                 onClick={() => setAttempt((count) => count + 1)}
-                className="rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-accent hover:bg-accent/10"
+                className="rounded-lg border border-border bg-card px-3 py-1.5 text-footnote font-semibold text-foreground transition-colors hover:border-accent hover:bg-accent/10"
               >
                 {t("bot.previewRetry")}
               </button>
@@ -239,14 +239,14 @@ export function ChatFilePreviewPanel({
           </article>
         )}
         {ready && kind === "text" && (
-          <pre className="mx-auto w-full max-w-3xl whitespace-pre-wrap break-words rounded-lg border border-border bg-background p-5 font-mono text-xs leading-relaxed text-foreground">
+          <pre className="mx-auto w-full max-w-3xl whitespace-pre-wrap break-words rounded-lg border border-border bg-background p-5 font-mono text-footnote leading-relaxed text-foreground">
             {ready.text}
           </pre>
         )}
         {ready && (kind === "docx" || kind === "xlsx" || kind === "csv" || kind === "pptx") && (
           <Suspense
             fallback={
-              <div className="flex h-full items-center justify-center gap-2 text-sm text-muted-foreground">
+              <div className="flex h-full items-center justify-center gap-2 text-body text-muted-foreground">
                 <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden />
                 {t("bot.officePreviewLoading")}
               </div>
@@ -273,11 +273,11 @@ export function ChatFilePreviewPanel({
         {ready && kind === "unsupported" && (
           <div className="flex h-full flex-col items-center justify-center gap-3 rounded-lg border border-border bg-background p-6 text-center">
             <FileTypeIcon name={file.name} mimeType={file.mimeType} className="h-16 w-auto" />
-            <p className="max-w-xs text-sm text-muted-foreground">{t("bot.previewUnsupported")}</p>
+            <p className="max-w-xs text-body text-muted-foreground">{t("bot.previewUnsupported")}</p>
             <button
               type="button"
               onClick={handleDownload}
-              className="inline-flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-accent hover:bg-accent/10"
+              className="inline-flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-1.5 text-footnote font-semibold text-foreground transition-colors hover:border-accent hover:bg-accent/10"
             >
               <Download className="size-3.5" aria-hidden />
               {t("bot.previewDownload")}

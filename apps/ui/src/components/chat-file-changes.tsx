@@ -17,10 +17,10 @@ const folderOf = (path: string) => path.slice(0, Math.max(0, path.length - baseN
 function FileDiff({ id }: { id: number }) {
   const query = useQuery({ queryKey: ["checkpoint-diff", id], queryFn: () => checkpointsApi.diff(id) });
   if (query.isPending) return <Spinner className="py-2" />;
-  if (query.isError) return <p role="alert" className="py-2 text-sm text-destructive-text">Couldn't load the diff.</p>;
+  if (query.isError) return <p role="alert" className="py-2 text-body text-destructive-text">Couldn't load the diff.</p>;
   const { diff, binary, truncated } = query.data;
-  if (binary) return <p className="py-2 text-sm text-muted-foreground">No preview for binary files.</p>;
-  if (!diff) return <p className="py-2 text-sm text-muted-foreground">{truncated ? "This file is too large to preview." : "No preview available."}</p>;
+  if (binary) return <p className="py-2 text-body text-muted-foreground">No preview for binary files.</p>;
+  if (!diff) return <p className="py-2 text-body text-muted-foreground">{truncated ? "This file is too large to preview." : "No preview available."}</p>;
   return <ChatDiffView diff={diff} className="mt-2" />;
 }
 
@@ -31,8 +31,8 @@ function FileRow({ file, onRestore, busy }: { file: CheckpointFile; onRestore: (
     <li className="py-2">
       <div className="flex flex-wrap items-center gap-2">
         <div className="min-w-0 flex-1">
-          <span className="font-medium text-foreground">{name}</span>
-          <span className="ml-2 break-all text-xs text-muted-foreground">{folderOf(file.path)}</span>
+          <span className="font-semibold text-foreground">{name}</span>
+          <span className="ml-2 break-all text-footnote text-muted-foreground">{folderOf(file.path)}</span>
         </div>
         {!file.existed ? <Badge>New file</Badge> : null}
         {file.status === "unchanged" ? <Badge tone="good">Same as before</Badge> : null}
@@ -60,10 +60,10 @@ function TurnSection({ turn, onRestore, busy }: { turn: CheckpointTurn; onRestor
   return (
     <section role="group" aria-label={`Turn ${when}`} className="rounded-lg border border-border p-3">
       <div className="flex flex-wrap items-center gap-2">
-        <h3 className="min-w-0 flex-1 text-sm font-semibold text-foreground">
+        <h3 className="min-w-0 flex-1 text-body font-semibold text-foreground">
           {isRollback ? "Rollback" : "Turn"} · {when}
         </h3>
-        <span className="text-xs text-muted-foreground">{turn.tools.join(", ")}</span>
+        <span className="text-footnote text-muted-foreground">{turn.tools.join(", ")}</span>
         <Button size="sm" variant="secondary" disabled={busy || restorable.length === 0} onClick={() => onRestore(restorable.map((file) => file.id), "turn", restorable)}>
           Roll back turn
         </Button>
@@ -133,7 +133,7 @@ export function ChatFileChanges({ conversationId, pending }: { conversationId: s
               <TurnSection key={turn.id} turn={turn} busy={restore.isPending} onRestore={onRestore} />
             ))}
           </div>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-footnote text-muted-foreground">
             Changes made by shell commands outside your allowed folders can't be undone, and a shell command only backs up the files it names.
           </p>
         </DialogContent>

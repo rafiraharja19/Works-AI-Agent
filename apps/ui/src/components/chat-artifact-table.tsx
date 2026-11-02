@@ -132,7 +132,7 @@ export function ChatArtifactTable({ artifact }: { artifact: Record<string, unkno
   const rightAxis = hasRightAxis(axisSides);
 
   if (!valid) {
-    return <p className="text-xs text-muted-foreground">{t("bot.artifactInvalid")}</p>;
+    return <p className="text-footnote text-muted-foreground">{t("bot.artifactInvalid")}</p>;
   }
 
   const csvBlob = async () =>
@@ -157,7 +157,7 @@ export function ChatArtifactTable({ artifact }: { artifact: Record<string, unkno
               value={globalFilter}
               onChange={(event) => setGlobalFilter(event.target.value)}
               placeholder={t("bot.artifactTableSearchPlaceholder")}
-              className="w-40 rounded-lg border border-border bg-card py-1 pl-7 pr-2 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-accent sm:w-56"
+              className="w-40 rounded-lg border border-border bg-card py-1 pl-7 pr-2 text-footnote text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-accent sm:w-56"
             />
           </div>
         ) : (
@@ -168,7 +168,7 @@ export function ChatArtifactTable({ artifact }: { artifact: Record<string, unkno
             {() => (
               <button
                 type="button"
-                className="flex min-h-8 items-center gap-1.5 rounded-lg border border-border px-2 py-1 text-xs text-muted-foreground transition-colors hover:border-accent hover:text-foreground disabled:cursor-default disabled:opacity-50"
+                className="flex min-h-8 items-center gap-1.5 rounded-lg border border-border px-2 py-1 text-footnote text-muted-foreground transition-colors hover:border-accent hover:text-foreground disabled:cursor-default disabled:opacity-50"
               >
                 <Download className="size-3.5" aria-hidden="true" />
                 {t("bot.artifactSaveAs", { format: "CSV" })}
@@ -179,7 +179,7 @@ export function ChatArtifactTable({ artifact }: { artifact: Record<string, unkno
             {({ busy }) => (
               <button
                 type="button"
-                className="flex min-h-8 items-center gap-1.5 rounded-lg border border-border px-2 py-1 text-xs text-muted-foreground transition-colors hover:border-accent hover:text-foreground disabled:cursor-default disabled:opacity-50"
+                className="flex min-h-8 items-center gap-1.5 rounded-lg border border-border px-2 py-1 text-footnote text-muted-foreground transition-colors hover:border-accent hover:text-foreground disabled:cursor-default disabled:opacity-50"
               >
                 {busy ? (
                   <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
@@ -193,7 +193,7 @@ export function ChatArtifactTable({ artifact }: { artifact: Record<string, unkno
         </div>
       </div>
       {globalFilter && (
-        <p className="text-xs text-muted-foreground" aria-live="polite">
+        <p className="text-footnote text-muted-foreground" aria-live="polite">
           {t("bot.artifactTableFilteredRows", { filtered: filteredRowCount, total: rows.length })}
         </p>
       )}
@@ -263,7 +263,7 @@ export function ChatArtifactTable({ artifact }: { artifact: Record<string, unkno
         </div>
       )}
       <div className="overflow-x-auto rounded-xl border border-border">
-        <table className="w-full border-collapse text-xs">
+        <table className="w-full border-collapse text-footnote">
           <thead>
             {table.getHeaderGroups().map((headerGroup) => (
               <tr key={headerGroup.id}>

@@ -7,7 +7,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { AppToolbar } from "@/components/app-toolbar";
 import { KIND_LABEL, inboxApi, type InboxItem } from "@/lib/inbox-api";
 
-const linkClass = "inline-flex min-h-9 items-center rounded-md border border-border px-3 text-sm hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
+const linkClass = "inline-flex min-h-9 items-center rounded-md border border-border px-3 text-body hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
 
 /** Tautan ke tempat memutuskan: kartu persetujuan tetap di halaman masing-masing (Knowledge, Settings, chat). */
 function ReviewLink({ item }: { item: InboxItem }) {
@@ -26,10 +26,10 @@ function Row({ item }: { item: InboxItem }) {
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
           <Badge tone={item.actionable ? "warn" : "neutral"}>{KIND_LABEL[item.kind]}</Badge>
-          <span className="break-words text-sm font-medium">{item.title}</span>
+          <span className="break-words text-body font-semibold">{item.title}</span>
         </div>
-        {item.detail ? <p className="mt-1 break-words text-sm text-muted-foreground">{item.detail}</p> : null}
-        {item.created_at ? <p className="mt-1 text-xs text-muted-foreground">{new Date(item.created_at).toLocaleString()}</p> : null}
+        {item.detail ? <p className="mt-1 break-words text-body text-muted-foreground">{item.detail}</p> : null}
+        {item.created_at ? <p className="mt-1 text-footnote text-muted-foreground">{new Date(item.created_at).toLocaleString()}</p> : null}
       </div>
       <div className="flex items-center gap-2">
         {item.kind === "background" && item.actionable && item.background_id ? (
@@ -52,10 +52,10 @@ export function InboxPage() {
     <div className="flex min-h-0 flex-1 flex-col">
     <AppToolbar title="Inbox" />
     <div className="mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col gap-6 overflow-y-auto px-4 py-6">
-      <p className="text-sm text-muted-foreground">Everything waiting for your decision, in one place. Nothing here runs until you approve it.</p>
+      <p className="text-body text-muted-foreground">Everything waiting for your decision, in one place. Nothing here runs until you approve it.</p>
       <QueryState query={query}>
         <section aria-labelledby="waiting-title">
-          <h2 id="waiting-title" className="mb-2 text-base font-semibold">
+          <h2 id="waiting-title" className="mb-2 text-headline font-semibold">
             Waiting for you {waiting.length ? `(${waiting.length})` : ""}
           </h2>
           {waiting.length ? (
@@ -70,7 +70,7 @@ export function InboxPage() {
         </section>
         {running.length ? (
           <section aria-labelledby="running-title">
-            <h2 id="running-title" className="mb-2 text-base font-semibold">
+            <h2 id="running-title" className="mb-2 text-headline font-semibold">
               Running in the background
             </h2>
             <ul className="divide-y divide-border rounded-xl border border-border bg-card p-4">
@@ -82,7 +82,7 @@ export function InboxPage() {
         ) : null}
         {recent.length ? (
           <section aria-labelledby="recent-title">
-            <h2 id="recent-title" className="mb-2 text-base font-semibold">
+            <h2 id="recent-title" className="mb-2 text-headline font-semibold">
               Recent agent requests that were not accepted
             </h2>
             <ul className="divide-y divide-border rounded-xl border border-border bg-card p-4">

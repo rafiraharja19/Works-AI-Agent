@@ -58,7 +58,7 @@ export function ChatArtifactQuiz({ artifact }: { artifact: Record<string, unknow
   const [finished, setFinished] = useState(false);
 
   if (!isQuizArtifact(artifact)) {
-    return <p className="text-xs text-muted-foreground">{t("bot.artifactInvalid")}</p>;
+    return <p className="text-footnote text-muted-foreground">{t("bot.artifactInvalid")}</p>;
   }
 
   const { description, questions } = artifact;
@@ -92,17 +92,17 @@ export function ChatArtifactQuiz({ artifact }: { artifact: Record<string, unknow
     return (
       <div className="space-y-3">
         <div className="rounded-xl border border-border bg-secondary/30 p-4 text-center">
-          <p className="text-2xl font-bold text-foreground">
+          <p className="text-large-title font-semibold text-foreground">
             {correctCount} / {questions.length}
           </p>
-          <p className="text-xs text-muted-foreground">{t("bot.artifactQuizScoreLabel")}</p>
+          <p className="text-footnote text-muted-foreground">{t("bot.artifactQuizScoreLabel")}</p>
         </div>
         <ul className="space-y-2">
           {questions.map((question, index) => {
             const picked = question.options.find((option) => option.id === answers[question.id]);
             const isCorrect = answers[question.id] === question.correct_option_id;
             return (
-              <li key={question.id} className="flex items-start gap-2 text-sm">
+              <li key={question.id} className="flex items-start gap-2 text-body">
                 {isCorrect ? (
                   <Check className="mt-0.5 size-4 shrink-0 text-status-success" aria-hidden="true" />
                 ) : (
@@ -113,7 +113,7 @@ export function ChatArtifactQuiz({ artifact }: { artifact: Record<string, unknow
                     {index + 1}. {question.prompt}
                   </span>
                   {!isCorrect && picked && (
-                    <span className="block text-xs text-muted-foreground">
+                    <span className="block text-footnote text-muted-foreground">
                       {t("bot.artifactQuizYourAnswer", { answer: picked.text })}
                     </span>
                   )}
@@ -122,7 +122,7 @@ export function ChatArtifactQuiz({ artifact }: { artifact: Record<string, unknow
                   <button
                     type="button"
                     onClick={() => handleReview(index)}
-                    className="shrink-0 rounded-md px-2 py-1 text-xs font-medium text-foreground underline underline-offset-2 hover:text-accent"
+                    className="shrink-0 rounded-md px-2 py-1 text-footnote font-semibold text-foreground underline underline-offset-2 hover:text-accent"
                   >
                     {t("bot.artifactQuizReview")}
                   </button>
@@ -134,7 +134,7 @@ export function ChatArtifactQuiz({ artifact }: { artifact: Record<string, unknow
         <button
           type="button"
           onClick={handleRetry}
-          className="flex items-center gap-1.5 rounded-lg border border-border px-2 py-1 text-xs text-muted-foreground transition-colors hover:border-accent hover:text-foreground"
+          className="flex items-center gap-1.5 rounded-lg border border-border px-2 py-1 text-footnote text-muted-foreground transition-colors hover:border-accent hover:text-foreground"
         >
           <RotateCcw className="size-3.5" aria-hidden="true" />
           {t("bot.artifactQuizRetry")}
@@ -147,7 +147,7 @@ export function ChatArtifactQuiz({ artifact }: { artifact: Record<string, unknow
 
   return (
     <div className="space-y-3">
-      {description && <p className="text-xs text-muted-foreground">{description}</p>}
+      {description && <p className="text-footnote text-muted-foreground">{description}</p>}
       <div className="flex items-center gap-2" aria-hidden="true">
         {questions.map((item, index) => {
           const answered = answers[item.id];
@@ -172,7 +172,7 @@ export function ChatArtifactQuiz({ artifact }: { artifact: Record<string, unknow
         onNext={handleNext}
         isLast={isLast}
       />
-      <p className="text-center text-xs text-muted-foreground">
+      <p className="text-center text-footnote text-muted-foreground">
         {t("bot.artifactQuizStep", {
           current: String(step + 1),
           total: String(questions.length),
@@ -218,7 +218,7 @@ function QuizQuestionStep({
 
   return (
     <div className="space-y-3">
-      <p className="text-sm font-semibold text-foreground">{question.prompt}</p>
+      <p className="text-body font-semibold text-foreground">{question.prompt}</p>
       <div className="flex flex-col gap-2">
         {question.options.map((option) => {
           const isPicked = option.id === selectedOptionId;
@@ -240,14 +240,14 @@ function QuizQuestionStep({
                 disabled={isAnswered}
                 aria-pressed={isPicked}
                 onClick={() => pick(option.id)}
-                className={`flex w-full items-center gap-2 rounded-lg border px-3 py-2 text-left text-sm transition-colors disabled:cursor-default ${stateClass}`}
+                className={`flex w-full items-center gap-2 rounded-lg border px-3 py-2 text-left text-body transition-colors disabled:cursor-default ${stateClass}`}
               >
                 {isAnswered && isCorrectOption && <Check className="size-4 shrink-0" aria-hidden="true" />}
                 {isAnswered && isPicked && !isCorrectOption && <X className="size-4 shrink-0" aria-hidden="true" />}
                 <span className="min-w-0 flex-1">{option.text}</span>
               </button>
               {inlineRationale && (
-                <p className="ml-3 border-l-2 border-border pl-3 text-xs text-muted-foreground">{inlineRationale}</p>
+                <p className="ml-3 border-l-2 border-border pl-3 text-footnote text-muted-foreground">{inlineRationale}</p>
               )}
             </div>
           );
@@ -257,14 +257,14 @@ function QuizQuestionStep({
         <button
           type="button"
           onClick={() => setShowHint((prev) => !prev)}
-          className="flex items-center gap-1.5 text-xs text-muted-foreground transition-colors hover:text-foreground"
+          className="flex items-center gap-1.5 text-footnote text-muted-foreground transition-colors hover:text-foreground"
         >
           <Lightbulb className="size-3.5" aria-hidden="true" />
           {t("bot.artifactQuizShowHint")}
         </button>
       )}
       {!isAnswered && showHint && question.hint && (
-        <p className="rounded-lg border border-border bg-secondary/30 p-2 text-xs text-muted-foreground">
+        <p className="rounded-lg border border-border bg-secondary/30 p-2 text-footnote text-muted-foreground">
           {question.hint}
         </p>
       )}
@@ -272,7 +272,7 @@ function QuizQuestionStep({
         {isAnswered && (
           <div className="space-y-3">
             <p
-              className={`flex items-center gap-1.5 text-sm font-semibold ${isCorrectPick ? "text-status-success-text" : "text-destructive-text"}`}
+              className={`flex items-center gap-1.5 text-body font-semibold ${isCorrectPick ? "text-status-success-text" : "text-destructive-text"}`}
             >
               {isCorrectPick ? (
                 <Check className="size-4" aria-hidden="true" />
@@ -283,23 +283,23 @@ function QuizQuestionStep({
             </p>
             {!isCorrectPick && pickedRationale && (
               <div className="rounded-lg border border-status-danger bg-status-danger-bg/40 p-3">
-                <p className="text-xs font-semibold text-destructive-text">{t("bot.artifactQuizWhyWrong")}</p>
-                <p className="mt-1 text-sm text-foreground">{pickedRationale}</p>
+                <p className="text-footnote font-semibold text-destructive-text">{t("bot.artifactQuizWhyWrong")}</p>
+                <p className="mt-1 text-body text-foreground">{pickedRationale}</p>
               </div>
             )}
             {correctRationale && (
               <div className="rounded-lg border border-status-success bg-status-success-bg/40 p-3">
-                <p className="text-xs font-semibold text-status-success-text">
+                <p className="text-footnote font-semibold text-status-success-text">
                   {t("bot.artifactQuizWhyCorrect")}
                   {!isCorrectPick && correctOption ? `: ${correctOption.text}` : ""}
                 </p>
-                <p className="mt-1 text-sm text-foreground">{correctRationale}</p>
+                <p className="mt-1 text-body text-foreground">{correctRationale}</p>
               </div>
             )}
             {question.explanation.trim() && question.explanation.trim() !== correctRationale && (
               <div>
-                <p className="text-xs font-semibold text-foreground">{t("bot.artifactQuizExplanation")}</p>
-                <p className="mt-1 text-sm text-muted-foreground">{question.explanation}</p>
+                <p className="text-footnote font-semibold text-foreground">{t("bot.artifactQuizExplanation")}</p>
+                <p className="mt-1 text-body text-muted-foreground">{question.explanation}</p>
               </div>
             )}
             {otherOptions.length > 0 && (
@@ -307,7 +307,7 @@ function QuizQuestionStep({
                 type="button"
                 aria-expanded={showOthers}
                 onClick={() => setShowOthers((prev) => !prev)}
-                className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
+                className="flex items-center gap-1.5 text-footnote font-semibold text-muted-foreground transition-colors hover:text-foreground"
               >
                 <ChevronDown
                   className={`size-3.5 transition-transform motion-reduce:transition-none ${showOthers ? "rotate-180" : ""}`}
@@ -316,7 +316,7 @@ function QuizQuestionStep({
                 {showOthers ? t("bot.artifactQuizHideOthers") : t("bot.artifactQuizShowOthers")}
               </button>
             )}
-            <button type="button" onClick={onNext} className="btn-primary px-3 py-1.5 text-xs">
+            <button type="button" onClick={onNext} className="btn-primary px-3 py-1.5 text-footnote">
               {isLast ? t("bot.artifactQuizSeeScore") : t("bot.artifactQuizNext")}
             </button>
           </div>

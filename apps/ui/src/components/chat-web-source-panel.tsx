@@ -11,13 +11,13 @@ export function ChatWebSourcePanel({ sources }: { sources: WebSource[] }) {
   if (sources.length === 0) return null;
 
   return (
-    <div className="rounded-xl border border-border bg-card text-xs">
+    <div className="rounded-xl border border-border bg-card text-footnote">
       <button
         type="button"
         onClick={() => setExpanded((v) => !v)}
         aria-expanded={expanded}
         aria-controls={listId}
-        className="flex min-h-11 w-full items-center gap-1.5 rounded-lg px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        className="flex min-h-11 w-full items-center gap-1.5 rounded-lg px-3 py-2 text-body text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
       >
         <BookOpen className="size-4 shrink-0" aria-hidden="true" />
         <span className="flex-1 text-left">
@@ -52,7 +52,7 @@ export function ChatWebSourcePanel({ sources }: { sources: WebSource[] }) {
                   }}
                 />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate font-medium text-foreground">{item.title}</span>
+                  <span className="block truncate font-semibold text-foreground">{item.title}</span>
                   <span className="block truncate text-muted-foreground">
                     {item.n ? `[${item.n}] ` : ""}
                     {item.domain}

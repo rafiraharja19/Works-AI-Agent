@@ -25,6 +25,11 @@ describe("class token rules", () => {
     expect(found["works/class-tokens-error"]).toBe(2);
   });
 
+  it("arbitrary em text sizes are errors (since 14b.6b)", async () => {
+    const found = await severities('export const A = () => <code className="text-[0.8em]">x</code>;', COMPONENT);
+    expect(found["works/class-tokens-error"]).toBe(2);
+  });
+
   it("arbitrary radius is an error (since 14.2-f)", async () => {
     const found = await severities('export const A = () => <p className="rounded-[4px]">x</p>;', COMPONENT);
     expect(found["works/class-tokens-error"]).toBe(2);

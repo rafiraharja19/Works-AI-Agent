@@ -47,11 +47,11 @@ export function ChatGoalBar({ conversationId, streaming, onContinue }: { convers
 
   return (
     <section aria-label={t("bot.goalTitle")} className="mx-auto w-full max-w-3xl px-4 pb-2">
-      <div className="flex items-start gap-2 rounded-xl border border-border bg-card p-3 text-sm">
+      <div className="flex items-start gap-2 rounded-xl border border-border bg-card p-3 text-body">
         <Target className="mt-0.5 size-4 shrink-0 text-accent-link" aria-hidden />
         <div className="min-w-0 flex-1">
-          <p className="break-words font-medium">{goal.text}</p>
-          <p className="mt-0.5 text-xs text-muted-foreground">
+          <p className="break-words font-semibold">{goal.text}</p>
+          <p className="mt-0.5 text-footnote text-muted-foreground">
             {t(`bot.goal_${goal.phase}`)} · {t("bot.goalStep", { steps: goal.steps, max: goal.max_steps })}
             {goal.reason ? ` · ${goal.reason}` : ""}
           </p>

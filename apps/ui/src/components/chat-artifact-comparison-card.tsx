@@ -32,14 +32,14 @@ function isComparisonCardArtifact(
 export function ChatArtifactComparisonCard({ artifact }: { artifact: Record<string, unknown> }) {
   const { t } = useI18n();
   if (!isComparisonCardArtifact(artifact)) {
-    return <p className="text-xs text-muted-foreground">{t("bot.artifactInvalid")}</p>;
+    return <p className="text-footnote text-muted-foreground">{t("bot.artifactInvalid")}</p>;
   }
 
   const labels = artifact.items[0]?.attributes.map((attr) => attr.label) ?? [];
 
   return (
     <div className="overflow-x-auto rounded-xl border border-border">
-      <table className="w-full border-collapse text-xs">
+      <table className="w-full border-collapse text-footnote">
         <thead>
           <tr>
             <th className="border-b border-border bg-secondary/50 px-2 py-1.5 text-left font-semibold" />
@@ -68,7 +68,7 @@ export function ChatArtifactComparisonCard({ artifact }: { artifact: Record<stri
         <tbody>
           {labels.map((label, rowIndex) => (
             <tr key={rowIndex}>
-              <td className="border-b border-border px-2 py-1.5 align-top font-medium text-muted-foreground">
+              <td className="border-b border-border px-2 py-1.5 align-top font-semibold text-muted-foreground">
                 {label}
               </td>
               {artifact.items.map((item, colIndex) => (

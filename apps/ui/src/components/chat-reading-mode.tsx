@@ -22,7 +22,7 @@ export type ReadingMessage = Pick<
   "id" | "text" | "artifacts" | "protocolVersion" | "webSources" | "images"
 > & { createdAt?: number; segments?: unknown };
 const button =
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-border px-3 text-sm text-foreground hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
+  "inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-border px-3 text-body text-foreground hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
 const READING_STYLES = `@media (prefers-reduced-motion: reduce) {
   [data-chat-reading] { animation: none !important; transition: none !important; }
 }

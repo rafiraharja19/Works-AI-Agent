@@ -31,13 +31,13 @@ export function NotificationsTab() {
               <li key={item.id} className="py-3 first:pt-0">
                 <div className="flex flex-wrap items-center gap-2">
                   {!item.read_at ? <Badge tone="warn">New</Badge> : null}
-                  <span className={item.read_at ? "text-muted-foreground" : "font-medium"}>{item.title}</span>
+                  <span className={item.read_at ? "text-muted-foreground" : "font-semibold"}>{item.title}</span>
                   <Badge>{item.event.replace("_", " ")}</Badge>
-                  <span className="ml-auto text-xs text-muted-foreground">{new Date(item.created_at).toLocaleString()}</span>
+                  <span className="ml-auto text-footnote text-muted-foreground">{new Date(item.created_at).toLocaleString()}</span>
                 </div>
-                {item.body ? <p className="mt-1 line-clamp-3 whitespace-pre-wrap break-words text-sm text-muted-foreground">{item.body}</p> : null}
+                {item.body ? <p className="mt-1 line-clamp-3 whitespace-pre-wrap break-words text-body text-muted-foreground">{item.body}</p> : null}
                 {item.conversation_id ? (
-                  <Link to="/chat" search={{ c: item.conversation_id }} className="mt-1 mr-3 inline-block text-xs underline underline-offset-4">
+                  <Link to="/chat" search={{ c: item.conversation_id }} className="mt-1 mr-3 inline-block text-footnote underline underline-offset-4">
                     Open conversation
                   </Link>
                 ) : null}
@@ -79,18 +79,18 @@ function AuditRow({ entry }: { entry: AuditEntry }) {
     <li className="py-2 first:pt-0">
       <div className="flex flex-wrap items-center gap-2">
         <Badge tone={DECISION_TONE[entry.decision] ?? "neutral"}>{entry.decision}</Badge>
-        <span className="break-all font-mono text-sm">{entry.tool}</span>
+        <span className="break-all font-mono text-body">{entry.tool}</span>
         <Badge>{entry.tier}</Badge>
-        <span className="text-xs text-muted-foreground">by {entry.actor} · {entry.channel}</span>
-        <span className="ml-auto text-xs text-muted-foreground">{new Date(entry.created_at).toLocaleString()}</span>
+        <span className="text-footnote text-muted-foreground">by {entry.actor} · {entry.channel}</span>
+        <span className="ml-auto text-footnote text-muted-foreground">{new Date(entry.created_at).toLocaleString()}</span>
       </div>
-      {entry.summary ? <p className="mt-1 break-words text-sm text-muted-foreground">{entry.summary}</p> : null}
+      {entry.summary ? <p className="mt-1 break-words text-body text-muted-foreground">{entry.summary}</p> : null}
       {detail ? (
         <>
           <Button size="sm" variant="plain" onClick={() => setOpen(!open)} aria-expanded={open}>
             {open ? "Hide details" : "Details"}
           </Button>
-          {open ? <pre className="mt-1 max-h-60 overflow-auto whitespace-pre-wrap break-words rounded-md bg-secondary/50 p-2 text-xs">{detail}</pre> : null}
+          {open ? <pre className="mt-1 max-h-60 overflow-auto whitespace-pre-wrap break-words rounded-md bg-secondary/50 p-2 text-footnote">{detail}</pre> : null}
         </>
       ) : null}
     </li>

@@ -89,7 +89,7 @@ function SettingsPage() {
                   search={{ section: id }}
                   replace
                   className={cn(
-                    "flex min-h-9 items-center gap-2 whitespace-nowrap rounded-md px-2.5 py-1 text-sm text-muted-foreground transition-colors duration-(--duration-fast) ease-(--ease-standard) hover:bg-surface-2 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&.active]:bg-surface-2 [&.active]:font-semibold [&.active]:text-foreground [&_svg]:icon-md [&_svg]:shrink-0",
+                    "flex min-h-9 items-center gap-2 whitespace-nowrap rounded-md px-2.5 py-1 text-body text-muted-foreground transition-colors duration-(--duration-fast) ease-(--ease-standard) hover:bg-surface-2 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&.active]:bg-surface-2 [&.active]:font-semibold [&.active]:text-foreground [&_svg]:icon-md [&_svg]:shrink-0",
                   )}
                   activeOptions={{ includeSearch: true }}
                   aria-current={id === active.id ? "page" : undefined}

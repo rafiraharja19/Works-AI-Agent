@@ -45,7 +45,7 @@ export function ProactiveCard() {
           disabled={busy}
           onChange={async (enabled) => (await run(() => proactiveApi.save({ enabled }), enabled ? "Proactive check on" : "Proactive check off")) && (await refresh())}
         />
-        <p className="mt-1 text-xs text-muted-foreground">Off by default. It runs only inside the hours below, only when the app has been idle for 10 minutes, and uses the background budget shown in Usage.</p>
+        <p className="mt-1 text-footnote text-muted-foreground">Off by default. It runs only inside the hours below, only when the app has been idle for 10 minutes, and uses the background budget shown in Usage.</p>
         <div className="mt-3 grid gap-3 sm:grid-cols-3">
           <Field label="Check every (minutes)" hint="15 to 480">
             <input className={inputClass} inputMode="numeric" value={interval} onChange={(event) => setInterval(event.target.value)} />
@@ -69,7 +69,7 @@ export function ProactiveCard() {
             Check now
           </Button>
         </div>
-        <p className="mt-2 text-xs text-muted-foreground">
+        <p className="mt-2 text-footnote text-muted-foreground">
           {data?.last_check ? `Last check ${new Date(data.last_check).toLocaleString()}: ${RESULT_TEXT[data.last_result ?? ""] ?? "done"}.` : "It has not checked yet."}
         </p>
       </QueryState>

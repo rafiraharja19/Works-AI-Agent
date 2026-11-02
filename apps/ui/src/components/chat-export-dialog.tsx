@@ -63,14 +63,14 @@ export function ChatExportDialog({
           <DialogDescription>{t("bot.exportConversationDialogDescription")}</DialogDescription>
         </DialogHeader>
         <fieldset className="space-y-3">
-          <legend className="text-sm font-medium text-foreground">{t("bot.exportFormat")}</legend>
+          <legend className="text-body font-semibold text-foreground">{t("bot.exportFormat")}</legend>
           <RadioGroup
             value={format}
             onValueChange={(value) => setFormat(value as ConversationExportFormat)}
             aria-label={t("bot.exportFormat")}
             className="gap-2"
           >
-            <label className="flex min-h-8 cursor-pointer items-center gap-3 rounded-lg border border-border px-3 py-2 text-sm hover:bg-muted">
+            <label className="flex min-h-8 cursor-pointer items-center gap-3 rounded-lg border border-border px-3 py-2 text-body hover:bg-muted">
               <RadioGroupItem
                 ref={markdownRef}
                 value="markdown"
@@ -78,7 +78,7 @@ export function ChatExportDialog({
               />
               <span>{t("bot.exportMarkdown")}</span>
             </label>
-            <label className="flex min-h-8 cursor-pointer items-center gap-3 rounded-lg border border-border px-3 py-2 text-sm hover:bg-muted">
+            <label className="flex min-h-8 cursor-pointer items-center gap-3 rounded-lg border border-border px-3 py-2 text-body hover:bg-muted">
               <RadioGroupItem value="text" aria-label={t("bot.exportPlainText")} />
               <span>{t("bot.exportPlainText")}</span>
             </label>

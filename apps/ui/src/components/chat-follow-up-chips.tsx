@@ -109,7 +109,7 @@ export function ChatFollowUpChips({
               data-chip-id={chip.id}
               disabled={disabled}
               onClick={() => onPick(chip.label)}
-              className="chip-enter group/chip inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-sm border-0 bg-transparent py-1 text-left text-sm leading-5 text-foreground/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50"
+              className="chip-enter group/chip inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-sm border-0 bg-transparent py-1 text-left text-body leading-5 text-foreground/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50"
             >
               <CornerDownRight className="size-3.5 shrink-0" aria-hidden="true" />
               <span className="min-w-0 break-words whitespace-normal underline decoration-foreground/40 underline-offset-4 group-hover/chip:decoration-foreground">
@@ -130,7 +130,7 @@ export function ChatFollowUpChips({
               data-chip-id={chip.id}
               disabled={disabled}
               onClick={() => onPick(t(chip.action.promptKey))}
-              className="chip-enter inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-full border border-border/50 bg-secondary/20 px-2.5 py-1 text-left text-xs leading-4 text-foreground/80 transition-colors hover:bg-secondary/50 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50"
+              className="chip-enter inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-full border border-border/50 bg-secondary/20 px-2.5 py-1 text-left text-footnote leading-4 text-foreground/80 transition-colors hover:bg-secondary/50 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50"
             >
               <Icon className="size-3 shrink-0" aria-hidden="true" />
               <span className="min-w-0 break-words whitespace-normal">
@@ -150,7 +150,7 @@ export function ChatFollowUpChips({
               n: hiddenCount,
             })}
             onClick={() => setExpanded((value) => !value)}
-            className="min-h-9 max-w-full rounded-sm px-2 py-1 text-xs text-foreground/80 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50"
+            className="min-h-9 max-w-full rounded-sm px-2 py-1 text-footnote text-foreground/80 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50"
           >
             {t(expanded ? "bot.followUpLess" : "bot.followUpMore", { n: hiddenCount })}
           </button>

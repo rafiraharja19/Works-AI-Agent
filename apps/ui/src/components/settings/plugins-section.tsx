@@ -26,10 +26,10 @@ function Components({ components }: { components: Components }) {
   const commands = components.commands ?? [];
   const hooks = components.hooks ?? [];
   return (
-    <div className="mt-2 space-y-3 text-sm">
+    <div className="mt-2 space-y-3 text-body">
       {skills.length ? (
         <div>
-          <p className="font-medium">Skills ({skills.length})</p>
+          <p className="font-semibold">Skills ({skills.length})</p>
           <ul className="mt-1 list-disc space-y-0.5 pl-5 text-muted-foreground">
             {skills.map((skill) => (
               <li key={skill.name}>
@@ -42,13 +42,13 @@ function Components({ components }: { components: Components }) {
       ) : null}
       {servers.length ? (
         <div>
-          <p className="font-medium">MCP servers ({servers.length}) — these programs will run on your computer</p>
+          <p className="font-semibold">MCP servers ({servers.length}) — these programs will run on your computer</p>
           <ul className="mt-1 space-y-1.5">
             {servers.map((server) => (
               <li key={server.id} className="rounded border border-border bg-muted/40 p-2">
-                <span className="font-mono text-xs font-semibold">{server.id}</span> <Badge>{server.transport}</Badge>
-                <code className="mt-1 block break-all text-xs">{commandLine(server)}</code>
-                {server.env_refs && Object.keys(server.env_refs).length ? <p className="mt-1 text-xs text-muted-foreground">Reads from your environment: {Object.values(server.env_refs).join(", ")}</p> : null}
+                <span className="font-mono text-footnote font-semibold">{server.id}</span> <Badge>{server.transport}</Badge>
+                <code className="mt-1 block break-all text-footnote">{commandLine(server)}</code>
+                {server.env_refs && Object.keys(server.env_refs).length ? <p className="mt-1 text-footnote text-muted-foreground">Reads from your environment: {Object.values(server.env_refs).join(", ")}</p> : null}
               </li>
             ))}
           </ul>
@@ -56,7 +56,7 @@ function Components({ components }: { components: Components }) {
       ) : null}
       {commands.length ? (
         <div>
-          <p className="font-medium">Slash commands ({commands.length})</p>
+          <p className="font-semibold">Slash commands ({commands.length})</p>
           <ul className="mt-1 list-disc space-y-0.5 pl-5 text-muted-foreground">
             {commands.map((command) => (
               <li key={command.name}>
@@ -65,25 +65,25 @@ function Components({ components }: { components: Components }) {
               </li>
             ))}
           </ul>
-          <p className="mt-1 text-xs text-muted-foreground">Typing one sends its prompt as your message. Nothing runs.</p>
+          <p className="mt-1 text-footnote text-muted-foreground">Typing one sends its prompt as your message. Nothing runs.</p>
         </div>
       ) : null}
       {hooks.length ? (
         <div>
-          <p className="font-medium">Hooks ({hooks.length}) — added switched off; you approve each one in Approvals &amp; safety</p>
+          <p className="font-semibold">Hooks ({hooks.length}) — added switched off; you approve each one in Approvals &amp; safety</p>
           <ul className="mt-1 space-y-1.5">
             {hooks.map((hook, index) => (
               <li key={`${hook.name}-${index}`} className="rounded border border-border bg-muted/40 p-2">
-                <span className="text-xs font-semibold">{hook.event === "pre_tool" ? "Before" : "After"}</span> <span className="font-mono text-xs">{hook.tools.join(", ")}</span>
-                <code className="mt-1 block break-all text-xs">{hook.argv.join(" ")}</code>
+                <span className="text-footnote font-semibold">{hook.event === "pre_tool" ? "Before" : "After"}</span> <span className="font-mono text-footnote">{hook.tools.join(", ")}</span>
+                <code className="mt-1 block break-all text-footnote">{hook.argv.join(" ")}</code>
               </li>
             ))}
           </ul>
         </div>
       ) : null}
-      {components.ignored?.length ? <p className="text-xs text-muted-foreground">Not imported (never run): {components.ignored.join(", ")}</p> : null}
+      {components.ignored?.length ? <p className="text-footnote text-muted-foreground">Not imported (never run): {components.ignored.join(", ")}</p> : null}
       {components.warnings?.length ? (
-        <ul className="list-disc space-y-0.5 pl-5 text-xs text-warning">
+        <ul className="list-disc space-y-0.5 pl-5 text-footnote text-warning">
           {components.warnings.map((warning) => (
             <li key={warning}>{warning}</li>
           ))}
@@ -148,8 +148,8 @@ export function PluginsSection() {
                         <Badge tone={plugin.kind === "update" ? "warn" : "neutral"}>{plugin.kind === "update" ? "Update" : "New"}</Badge>
                         {plugin.license ? <Badge>{plugin.license}</Badge> : null}
                       </div>
-                      <p className="mt-1 text-sm text-muted-foreground">{plugin.description}</p>
-                      {plugin.origin ? <p className="break-all text-xs text-muted-foreground">From {plugin.origin}</p> : null}
+                      <p className="mt-1 text-body text-muted-foreground">{plugin.description}</p>
+                      {plugin.origin ? <p className="break-all text-footnote text-muted-foreground">From {plugin.origin}</p> : null}
                       <Components components={plugin.components} />
                       <div className="mt-3 flex gap-2">
                         <Button variant="secondary" disabled={busy} onClick={async () => (await run(() => pluginsApi.approve(plugin.name), "Plugin installed")) && (await refresh())}>
@@ -177,7 +177,7 @@ export function PluginsSection() {
                         <Badge>{plugin.version}</Badge>
                         {plugin.license ? <Badge>{plugin.license}</Badge> : null}
                       </div>
-                      <p className="mt-1 text-sm text-muted-foreground">{plugin.description}</p>
+                      <p className="mt-1 text-body text-muted-foreground">{plugin.description}</p>
                       <Components components={plugin.components} />
                       <div className="mt-3">
                         <Button

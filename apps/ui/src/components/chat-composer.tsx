@@ -419,7 +419,7 @@ export function ChatComposer({
                 aria-selected={index === activeSlash}
                 onMouseEnter={() => setActiveSlash(index)}
                 onClick={() => selectCommand(command)}
-                className={`flex min-h-10 w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm text-foreground transition-colors ${index === activeSlash ? "bg-accent/10" : "hover:bg-accent/10"}`}
+                className={`flex min-h-10 w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-body text-foreground transition-colors ${index === activeSlash ? "bg-accent/10" : "hover:bg-accent/10"}`}
               >
                 <span className="font-mono text-accent-link" aria-hidden>
                   /
@@ -461,7 +461,7 @@ export function ChatComposer({
               ))}
             </div>
             {blocked && (
-              <p role="alert" className="mt-2 text-xs text-destructive-text">
+              <p role="alert" className="mt-2 text-footnote text-destructive-text">
                 <span className="font-semibold">{t("bot.fileTooLarge")}.</span>{" "}
                 {t("bot.fileTooLargeHint", { max: blockedMaxMB })}
               </p>
@@ -471,19 +471,19 @@ export function ChatComposer({
         {listening && (
           <span
             role="status"
-            className="mb-1 inline-flex items-center gap-1 rounded-full bg-accent/15 px-2 py-1 text-xs text-foreground"
+            className="mb-1 inline-flex items-center gap-1 rounded-full bg-accent/15 px-2 py-1 text-footnote text-foreground"
           >
             <Mic className="size-3 motion-safe:animate-pulse" aria-hidden />
             {t("bot.micListening")}
           </span>
         )}
         {hint && (
-          <p role="status" className="mb-1 px-1 text-xs text-composer-muted">
+          <p role="status" className="mb-1 px-1 text-footnote text-composer-muted">
             {hint}
           </p>
         )}
         {artifactHint && (
-          <p role="status" className="mb-1 px-1 text-xs text-composer-muted">
+          <p role="status" className="mb-1 px-1 text-footnote text-composer-muted">
             {t("bot.artifactDraftHint")}
           </p>
         )}
@@ -528,7 +528,7 @@ export function ChatComposer({
             aria-activedescendant={
               showSlashMenu && filtered[activeSlash] ? `slash-command-${activeSlash}` : undefined
             }
-            className="composer-input flex-1 min-w-0 overflow-y-auto bg-transparent px-1 py-1.5 text-left text-base"
+            className="composer-input flex-1 min-w-0 overflow-y-auto bg-transparent px-1 py-1.5 text-left text-headline"
             style={{ minHeight: 36, maxHeight: 200, caretColor: "inherit" }}
           />
           <button
@@ -568,7 +568,7 @@ export function ChatComposer({
         </form>
       </div>
       {variant === "landing" && (
-        <p className="mx-auto mt-2 max-w-2xl text-center text-xs text-muted-foreground">
+        <p className="mx-auto mt-2 max-w-2xl text-center text-footnote text-muted-foreground">
           {t("bot.composerFallible")}
         </p>
       )}

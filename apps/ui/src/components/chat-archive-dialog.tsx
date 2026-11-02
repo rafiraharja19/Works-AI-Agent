@@ -33,7 +33,7 @@ const production: ArchiveServices = {
   open: loadConversation,
 };
 const field =
-  "min-h-10 rounded-lg border border-border px-3 py-2 text-sm text-foreground hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed";
+  "min-h-10 rounded-lg border border-border px-3 py-2 text-body text-foreground hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed";
 
 export function ChatArchiveDialog({
   open,
@@ -154,7 +154,7 @@ export function ChatArchiveDialog({
               {t("bot.archiveAll")}
             </Button>
           </div>
-          <p className="text-xs text-muted-foreground">{t("bot.archiveRetention")}</p>
+          <p className="text-footnote text-muted-foreground">{t("bot.archiveRetention")}</p>
           <div className="min-h-0 overflow-y-auto overscroll-contain" aria-busy={loading || busy}>
             {failed && (
               <div role="alert" className="space-y-2">
@@ -165,7 +165,7 @@ export function ChatArchiveDialog({
               </div>
             )}
             {!loading && !failed && !rows.length && (
-              <p className="py-6 text-center text-sm text-muted-foreground">
+              <p className="py-6 text-center text-body text-muted-foreground">
                 {t("bot.archiveEmpty")}
               </p>
             )}
@@ -303,7 +303,7 @@ export function ChatArchiveBanner({
   return (
     <div
       role="status"
-      className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-secondary p-3 text-sm"
+      className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-secondary p-3 text-body"
       data-archive-banner=""
     >
       <Archive className="size-4 shrink-0" aria-hidden="true" />
@@ -321,7 +321,7 @@ export function ChatArchiveBanner({
       >
         {t("bot.restoreChat")}
       </Button>
-      <p className="w-full text-xs text-muted-foreground">{t("bot.archiveRetention")}</p>
+      <p className="w-full text-footnote text-muted-foreground">{t("bot.archiveRetention")}</p>
     </div>
   );
 }

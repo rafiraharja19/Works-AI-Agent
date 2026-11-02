@@ -25,18 +25,18 @@ function isOptionsCardArtifact(
 export function ChatArtifactOptionsCard({ artifact }: { artifact: Record<string, unknown> }) {
   const { t } = useI18n();
   if (!isOptionsCardArtifact(artifact)) {
-    return <p className="text-xs text-muted-foreground">{t("bot.artifactInvalid")}</p>;
+    return <p className="text-footnote text-muted-foreground">{t("bot.artifactInvalid")}</p>;
   }
 
   return (
     <div className="grid gap-3 sm:grid-cols-2">
       {artifact.options.map((option, index) => (
         <div key={index} className="space-y-2 rounded-lg bg-surface-2 p-4">
-          <h4 className="font-display text-sm font-bold text-foreground">{option.title}</h4>
-          <p className="text-xs text-muted-foreground">{option.description}</p>
+          <h4 className="font-display text-body font-semibold text-foreground">{option.title}</h4>
+          <p className="text-footnote text-muted-foreground">{option.description}</p>
           <ul className="space-y-1">
             {option.bullets.map((bullet, bulletIndex) => (
-              <li key={bulletIndex} className="flex items-start gap-2 text-sm text-foreground">
+              <li key={bulletIndex} className="flex items-start gap-2 text-body text-foreground">
                 <span
                   className="mt-0.5 size-3.5 shrink-0 rounded border border-border"
                   aria-hidden="true"

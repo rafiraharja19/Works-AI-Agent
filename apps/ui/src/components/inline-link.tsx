@@ -23,7 +23,7 @@ export function LinkFavicon({ domain }: { domain: string }) {
   );
   if (!faviconsAvailable()) {
     return (
-      <span aria-hidden="true" className={`${ICON_CLASS} bg-muted text-center text-[0.7em] font-semibold leading-[1.05em] text-muted-foreground`} data-favicon-initial="">
+      <span aria-hidden="true" className={`${ICON_CLASS} bg-muted text-center text-initial font-semibold leading-[1.05em] text-muted-foreground`} data-favicon-initial="">
         {domainInitial(domain)}
       </span>
     );

@@ -104,9 +104,9 @@ function SkillPicker({ selected, skills, onChange }: { selected: string[]; skill
   const toggle = (name: string, checked: boolean) => onChange(checked ? [...selected, name] : selected.filter((item) => item !== name));
   return (
     <fieldset className="sm:col-span-2">
-      <legend className="text-sm font-medium">Skills</legend>
-      <p className="text-xs text-muted-foreground">Loaded into the subagent's instructions. Skills add knowledge, never permissions.</p>
-      {usable.length === 0 && missing.length === 0 ? <p className="mt-1 text-sm text-muted-foreground">No skills installed yet.</p> : null}
+      <legend className="text-body font-semibold">Skills</legend>
+      <p className="text-footnote text-muted-foreground">Loaded into the subagent's instructions. Skills add knowledge, never permissions.</p>
+      {usable.length === 0 && missing.length === 0 ? <p className="mt-1 text-body text-muted-foreground">No skills installed yet.</p> : null}
       <div className="mt-1 grid max-h-64 gap-x-4 overflow-y-auto sm:grid-cols-2">
         {usable.map((skill) => (
           <Checkbox
@@ -116,7 +116,7 @@ function SkillPicker({ selected, skills, onChange }: { selected: string[]; skill
             label={
               <span>
                 <span className="font-mono">{skill.name}</span>
-                <span className="block text-xs text-muted-foreground">{skill.description}</span>
+                <span className="block text-footnote text-muted-foreground">{skill.description}</span>
               </span>
             }
           />
@@ -218,7 +218,7 @@ function ProfileForm({ initial, tools, skills, models, onDone, suggestion }: { i
         </Field>
       </div>
       <fieldset className="sm:col-span-2">
-        <legend className="text-sm font-medium">Tools</legend>
+        <legend className="text-body font-semibold">Tools</legend>
         <div className="mt-1 grid gap-x-4 sm:grid-cols-2">
           {selectable.map((tool) => (
             <Checkbox
@@ -228,19 +228,19 @@ function ProfileForm({ initial, tools, skills, models, onDone, suggestion }: { i
               label={
                 <span>
                   <span className="font-mono">{tool.name}</span> {tool.approval ? <Badge tone="warn">needs approval</Badge> : null}
-                  <span className="block text-xs text-muted-foreground">{tool.description}</span>
+                  <span className="block text-footnote text-muted-foreground">{tool.description}</span>
                 </span>
               }
             />
           ))}
         </div>
         {locked.length > 0 ? (
-          <p className="mt-2 text-xs text-muted-foreground">
+          <p className="mt-2 text-footnote text-muted-foreground">
             Not available to subagents: {locked.map((tool) => tool.name).join(", ")}.
           </p>
         ) : null}
         {warnings.map((warning) => (
-          <p key={warning.code} role="alert" className="mt-2 rounded-md border border-warning/40 bg-warning-bg p-2 text-sm text-warning">
+          <p key={warning.code} role="alert" className="mt-2 rounded-md border border-warning/40 bg-warning-bg p-2 text-body text-warning">
             ⚠ {warning.message}
           </p>
         ))}
@@ -292,21 +292,21 @@ function SuggestionsCard() {
         {proposals.map((proposal) => (
           <li key={proposal.id} className="py-3 first:pt-0">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="font-medium">{proposal.fields.name}</span>
-              <span className="font-mono text-xs text-muted-foreground">{proposal.profile_id}</span>
+              <span className="font-semibold">{proposal.fields.name}</span>
+              <span className="font-mono text-footnote text-muted-foreground">{proposal.profile_id}</span>
               {proposal.similar_to ? <Badge tone="warn">Similar to {proposal.similar_to}</Badge> : null}
             </div>
-            <p className="mt-1 text-sm">{proposal.reason}</p>
-            {proposal.fields.description ? <p className="mt-1 text-sm text-muted-foreground">{proposal.fields.description}</p> : null}
-            <p className="mt-1 break-words font-mono text-xs text-muted-foreground">{(proposal.fields.tools ?? []).join(", ") || "no tools"}</p>
-            {proposal.fields.skills?.length ? <p className="mt-1 break-words text-xs text-muted-foreground">Skills: {proposal.fields.skills.join(", ")}</p> : null}
+            <p className="mt-1 text-body">{proposal.reason}</p>
+            {proposal.fields.description ? <p className="mt-1 text-body text-muted-foreground">{proposal.fields.description}</p> : null}
+            <p className="mt-1 break-words font-mono text-footnote text-muted-foreground">{(proposal.fields.tools ?? []).join(", ") || "no tools"}</p>
+            {proposal.fields.skills?.length ? <p className="mt-1 break-words text-footnote text-muted-foreground">Skills: {proposal.fields.skills.join(", ")}</p> : null}
             {proposal.warnings?.map((warning) => (
-              <p key={warning.code} role="alert" className="mt-1 text-sm text-warning-text">
+              <p key={warning.code} role="alert" className="mt-1 text-body text-warning-text">
                 ⚠ {warning.message}
               </p>
             ))}
             {proposal.availability_warnings?.map((warning) => (
-              <p key={`${warning.code}-${warning.message}`} role="alert" className="mt-1 text-sm text-warning-text">
+              <p key={`${warning.code}-${warning.message}`} role="alert" className="mt-1 text-body text-warning-text">
                 ⚠ {warning.message}
               </p>
             ))}
@@ -358,9 +358,9 @@ function ImportPreview({ plan, errors, onCancel, onDone }: { plan: ImportPlanIte
   const updates = plan.filter((item) => item.action === "update");
   return (
     <div className="mt-3 rounded-lg border border-border p-3" role="region" aria-label="Import preview">
-      <p className="text-sm font-medium">Import preview</p>
+      <p className="text-body font-semibold">Import preview</p>
       {errors.map((error) => (
-        <p key={error} role="alert" className="mt-1 text-sm text-destructive-text">
+        <p key={error} role="alert" className="mt-1 text-body text-destructive-text">
           {error}
         </p>
       ))}
@@ -368,13 +368,13 @@ function ImportPreview({ plan, errors, onCancel, onDone }: { plan: ImportPlanIte
         {plan.map((item) => (
           <li key={item.profile.id} className="py-2">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="font-medium">{item.profile.name}</span>
-              <span className="font-mono text-xs text-muted-foreground">{item.profile.id}</span>
+              <span className="font-semibold">{item.profile.name}</span>
+              <span className="font-mono text-footnote text-muted-foreground">{item.profile.id}</span>
               <Badge tone={item.action === "create" ? "good" : "warn"}>{item.action === "create" ? "New" : "Replaces existing"}</Badge>
               {item.action === "create" && item.profile.enabled !== true ? <Badge>Starts turned off</Badge> : null}
             </div>
-            {item.unknownTools.length ? <p className="mt-1 text-sm text-warning-text">Skipped tools (not available here): {item.unknownTools.join(", ")}</p> : null}
-            {item.unknownSkills.length ? <p className="mt-1 text-sm text-warning-text">Skills not installed: {item.unknownSkills.join(", ")}</p> : null}
+            {item.unknownTools.length ? <p className="mt-1 text-body text-warning-text">Skipped tools (not available here): {item.unknownTools.join(", ")}</p> : null}
+            {item.unknownSkills.length ? <p className="mt-1 text-body text-warning-text">Skills not installed: {item.unknownSkills.join(", ")}</p> : null}
           </li>
         ))}
       </ul>
@@ -489,8 +489,8 @@ function ProfilesCard({ profiles, defaultProfile }: { profiles: SubagentProfile[
         {shown.map((profile) => (
           <li key={profile.id} className={`py-3 first:pt-0 ${profile.enabled ? "" : "opacity-70"}`}>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="font-medium">{profile.name}</span>
-              <span className="font-mono text-xs text-muted-foreground">{profile.id}</span>
+              <span className="font-semibold">{profile.name}</span>
+              <span className="font-mono text-footnote text-muted-foreground">{profile.id}</span>
               {profile.builtin ? <Badge>Built-in</Badge> : null}
               {profile.enabled ? null : <Badge>Off</Badge>}
               {profile.id === defaultProfile ? <Badge tone="good">Default</Badge> : null}
@@ -510,14 +510,14 @@ function ProfilesCard({ profiles, defaultProfile }: { profiles: SubagentProfile[
               </span>
               {profile.warnings?.length ? <Badge tone="warn">⚠ risky tool mix</Badge> : null}
             </div>
-            <p className="mt-1 text-sm text-muted-foreground">{profile.description}</p>
+            <p className="mt-1 text-body text-muted-foreground">{profile.description}</p>
             {profile.availability_warnings?.map((warning) => (
-              <p key={`${warning.code}-${warning.message}`} role="alert" className="mt-1 text-sm text-warning-text">
+              <p key={`${warning.code}-${warning.message}`} role="alert" className="mt-1 text-body text-warning-text">
                 ⚠ {warning.message}
               </p>
             ))}
-            <p className="mt-1 break-words font-mono text-xs text-muted-foreground">{profile.tools.join(", ") || "no tools"}</p>
-            {profile.skills.length ? <p className="mt-1 break-words text-xs text-muted-foreground">Skills: {profile.skills.join(", ")}</p> : null}
+            <p className="mt-1 break-words font-mono text-footnote text-muted-foreground">{profile.tools.join(", ") || "no tools"}</p>
+            {profile.skills.length ? <p className="mt-1 break-words text-footnote text-muted-foreground">Skills: {profile.skills.join(", ")}</p> : null}
             <div className="mt-2 flex flex-wrap gap-2">
               <Button size="sm" variant="secondary" onClick={() => setEditing(profile)}>
                 Edit

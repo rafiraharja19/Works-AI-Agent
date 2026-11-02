@@ -82,7 +82,7 @@ export function ChatResponseToc({
   return (
     <nav
       aria-label={t(outline ? "bot.outline.navLabel" : "bot.toc.navLabel")}
-      className="rounded-xl border border-border bg-card text-sm md:sticky md:top-0 md:z-10"
+      className="rounded-xl border border-border bg-card text-body md:sticky md:top-0 md:z-10"
       data-chat-toc=""
       data-chat-outline={outline ? "" : undefined}
     >
@@ -96,7 +96,7 @@ export function ChatResponseToc({
         <ListTree className="size-4 shrink-0" aria-hidden="true" />
         <span className="flex-1">{t(outline ? "bot.outline.title" : "bot.toc.title")}</span>
         {/* Kurung agar accessible name pembaca layar tidak menyatukan label dengan angka ("Daftar isi4"). */}
-        <span className="text-xs">&nbsp;({items.length})</span>
+        <span className="text-footnote">&nbsp;({items.length})</span>
         {expanded ? (
           <ChevronUp className="size-4" aria-hidden="true" />
         ) : (

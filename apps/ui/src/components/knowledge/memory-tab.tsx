@@ -78,8 +78,8 @@ function MemoryRow({ memory, onDelete, onRestore, onSave, busy }: { memory: Memo
   }
   return (
     <li className="py-3 first:pt-0">
-      <p className="whitespace-pre-wrap break-words text-sm">{memory.content}</p>
-      <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+      <p className="whitespace-pre-wrap break-words text-body">{memory.content}</p>
+      <div className="mt-1 flex flex-wrap items-center gap-2 text-footnote text-muted-foreground">
         <Badge>{KINDS.find((kind) => kind.id === memory.kind)?.label ?? memory.kind}</Badge>
         {memory.state === "stale" ? <Badge tone="warn">Not used for a while</Badge> : null}
         {memory.state === "archived" ? <Badge tone="warn">Archived: hidden from the agent</Badge> : null}

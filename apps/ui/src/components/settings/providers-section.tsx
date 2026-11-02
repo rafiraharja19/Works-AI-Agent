@@ -121,13 +121,13 @@ function ProvidersCard() {
             <li key={provider.id} className="flex flex-wrap items-center gap-2 py-3 first:pt-0">
               <div className="min-w-0 flex-1 basis-48">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-medium">{provider.name}</span>
-                  <span className="font-mono text-xs text-muted-foreground">{provider.id}</span>
+                  <span className="font-semibold">{provider.name}</span>
+                  <span className="font-mono text-footnote text-muted-foreground">{provider.id}</span>
                   {provider.builtin ? <Badge>Built-in</Badge> : null}
                   <Badge tone={provider.enabled ? "good" : "neutral"}>{provider.enabled ? "On" : "Off"}</Badge>
                   <Badge tone={provider.has_key ? "good" : "warn"}>{provider.has_key ? "Key found" : "No key"}</Badge>
                 </div>
-                <p className="mt-1 text-xs text-muted-foreground">
+                <p className="mt-1 text-footnote text-muted-foreground">
                   {KIND_LABEL[provider.kind]}
                   {provider.base_url ? ` · ${provider.base_url}` : ""} · today {provider.usage_today.requests}
                   {provider.daily_request_limit ? ` / ${provider.daily_request_limit}` : ""} requests
@@ -135,7 +135,7 @@ function ProvidersCard() {
                 {provider.keys.length > 1 ? (
                   <ul className="mt-2 space-y-1" aria-label={`Keys of ${provider.name}`}>
                     {provider.keys.map((key) => (
-                      <li key={key.ref} className="flex flex-wrap items-center gap-2 text-xs">
+                      <li key={key.ref} className="flex flex-wrap items-center gap-2 text-footnote">
                         <span className="font-mono text-muted-foreground">{key.ref}</span>
                         {key.state === "active" ? (
                           <Badge tone={key.has_key ? "good" : "warn"}>{key.has_key ? "Ready" : "No key"}</Badge>
@@ -296,11 +296,11 @@ function ModelsCard() {
             {query.data.map((model) => (
               <li key={model.model_id} className="flex flex-wrap items-center gap-2 py-3 first:pt-0">
                 <div className="min-w-0 flex-1 basis-48">
-                  <p className="flex flex-wrap items-center gap-2 break-all font-medium">
+                  <p className="flex flex-wrap items-center gap-2 break-all font-semibold">
                     {model.model_id}
                     {model.cost_label ? <Badge tone={COST_TEXT[model.cost_label].tone}>{COST_TEXT[model.cost_label].label}</Badge> : null}
                   </p>
-                  <p className="text-xs text-muted-foreground">
+                  <p className="text-footnote text-muted-foreground">
                     {providers.data?.find((p) => p.id === model.provider_id)?.name ?? model.provider_id}
                     {model.remote_name !== model.model_id ? ` · ${model.remote_name}` : ""}
                     {model.input_usd_per_mtok !== null || model.output_usd_per_mtok !== null ? ` · $${model.input_usd_per_mtok ?? "?"} / $${model.output_usd_per_mtok ?? "?"} per M tokens` : ""}
@@ -360,13 +360,13 @@ function RoleEditor({ role, models, registered, entries }: { role: string; model
   return (
     <li className="py-3 first:pt-0">
       <div className="flex flex-wrap items-baseline gap-2">
-        <span className="font-medium">{role}</span>
-        {ROLE_HINTS[role] ? <span className="text-xs text-muted-foreground">{ROLE_HINTS[role]}</span> : null}
+        <span className="font-semibold">{role}</span>
+        {ROLE_HINTS[role] ? <span className="text-footnote text-muted-foreground">{ROLE_HINTS[role]}</span> : null}
       </div>
       <ol className="mt-2 space-y-1">
         {draft.map((model, index) => (
-          <li key={model} className="flex items-center gap-1 rounded-md bg-secondary/60 px-2 py-1 text-sm">
-            <span className="w-5 text-xs text-muted-foreground">{index === 0 ? "1st" : `${index + 1}`}</span>
+          <li key={model} className="flex items-center gap-1 rounded-md bg-secondary/60 px-2 py-1 text-body">
+            <span className="w-5 text-footnote text-muted-foreground">{index === 0 ? "1st" : `${index + 1}`}</span>
             <span className="min-w-0 flex-1 break-all">{model}</span>
             {entries ? <Badge tone={COST_TEXT[costOf(model, entries)].tone}>{COST_TEXT[costOf(model, entries)].label}</Badge> : null}
             <Button type="button" size="icon" variant="plain" aria-label={`Move ${model} up`} disabled={index === 0} onClick={() => move(index, -1)}>
@@ -380,7 +380,7 @@ function RoleEditor({ role, models, registered, entries }: { role: string; model
             </Button>
           </li>
         ))}
-        {draft.length === 0 ? <li className="text-sm text-muted-foreground">No models: the built-in default is used.</li> : null}
+        {draft.length === 0 ? <li className="text-body text-muted-foreground">No models: the built-in default is used.</li> : null}
       </ol>
       <div className="mt-2 flex flex-wrap items-center gap-2">
         <select className={`${inputClass} flex-1 basis-48`} value={adding} onChange={(e) => setAdding(e.target.value)} aria-label={`Add a model to ${role}`}>
@@ -416,7 +416,7 @@ function RoleEditor({ role, models, registered, entries }: { role: string; model
           Save order
         </Button>
       </div>
-      <p className="mt-1 text-xs text-muted-foreground">The first model is used; the next ones are fallbacks when it fails or its daily limit is reached.</p>
+      <p className="mt-1 text-footnote text-muted-foreground">The first model is used; the next ones are fallbacks when it fails or its daily limit is reached.</p>
     </li>
   );
 }

@@ -115,12 +115,12 @@ export function ChatUserMessage({
       <div className="ml-auto max-w-[88%] space-y-2 md:max-w-[78%]" data-user-message-edit="">
         {message.attachments?.length ? (
           <div className="rounded-lg border border-border bg-card/60 px-3 py-2">
-            <p className="mb-1 text-xs text-muted-foreground">
+            <p className="mb-1 text-footnote text-muted-foreground">
               {t("bot.editAttachmentsWillResend")}
             </p>
             <ul className="space-y-1" aria-label={t("bot.editAttachmentsWillResend")}>
               {message.attachments.map((attachment, index) => (
-                <li key={`${attachment.name}-${index}`} className="flex items-center gap-2 text-sm">
+                <li key={`${attachment.name}-${index}`} className="flex items-center gap-2 text-body">
                   <FileText className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                   <span className="truncate">{attachment.name}</span>
                 </li>
@@ -148,23 +148,23 @@ export function ChatUserMessage({
             }
           }}
           aria-label={t("bot.editMessageInput")}
-          className="input-field w-full resize-none text-base motion-reduce:transition-none"
+          className="input-field w-full resize-none text-headline motion-reduce:transition-none"
         />
-        <p className="text-xs text-muted-foreground">
+        <p className="text-footnote text-muted-foreground">
           {t(worksChat.tree ? "bot.treeEditNote" : "bot.editReplaceNote")}
         </p>
         {editError ? (
-          <p className="text-sm text-destructive-text" role="alert">
+          <p className="text-body text-destructive-text" role="alert">
             {editError}
           </p>
         ) : null}
         <div className="flex flex-wrap justify-end gap-2">
-          <button type="button" className="btn-secondary min-h-10 rounded-lg px-3 text-sm" onClick={cancel}>
+          <button type="button" className="btn-secondary min-h-10 rounded-lg px-3 text-body" onClick={cancel}>
             {t("common.cancel")}
           </button>
           <button
             type="button"
-            className="btn-primary min-h-10 rounded-lg px-3 text-sm"
+            className="btn-primary min-h-10 rounded-lg px-3 text-body"
             disabled={!draft.trim() || submitting}
             onClick={() => void submit()}
           >

@@ -32,7 +32,7 @@ export function ChatSuggestionChips({
     <div className="ask-surface rounded-2xl border border-emphasis bg-composer p-3 text-composer-foreground shadow-lg">
       <div className="flex items-center gap-2">
         <Sparkles className="size-4 text-send" aria-hidden />
-        <p className="min-w-0 flex-1 truncate text-xs font-semibold">
+        <p className="min-w-0 flex-1 truncate text-footnote font-semibold">
           {t("bot.suggestTitle", { name: fileName ?? "file" })}
         </p>
         <button
@@ -52,9 +52,9 @@ export function ChatSuggestionChips({
               type="button"
               disabled={disabled}
               onClick={() => onPick(s.label)}
-              className="flex min-h-10 w-full items-center gap-2.5 rounded-xl border border-emphasis bg-background/40 px-2.5 py-2 text-left text-xs transition-colors hover:border-accent hover:bg-composer-foreground/10 disabled:cursor-not-allowed disabled:opacity-50"
+              className="flex min-h-10 w-full items-center gap-2.5 rounded-xl border border-emphasis bg-background/40 px-2.5 py-2 text-left text-footnote transition-colors hover:border-accent hover:bg-composer-foreground/10 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-send text-xs font-bold text-send-foreground">
+              <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-send text-footnote font-semibold text-send-foreground">
                 {i + 1}
               </span>
               <span className="min-w-0 flex-1">{s.label}</span>
@@ -68,7 +68,7 @@ export function ChatSuggestionChips({
               type="button"
               disabled={disabled}
               onClick={() => setCustom("")}
-              className="flex min-h-10 w-full items-center gap-2.5 rounded-xl border border-emphasis bg-background/40 px-2.5 py-2 text-left text-xs transition-colors hover:border-accent hover:bg-composer-foreground/10 disabled:cursor-not-allowed disabled:opacity-50"
+              className="flex min-h-10 w-full items-center gap-2.5 rounded-xl border border-emphasis bg-background/40 px-2.5 py-2 text-left text-footnote transition-colors hover:border-accent hover:bg-composer-foreground/10 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-composer-foreground/10">
                 <Pencil className="size-3" aria-hidden />
@@ -92,12 +92,12 @@ export function ChatSuggestionChips({
                 onChange={(e) => setCustom(e.target.value)}
                 placeholder={t("bot.suggestOtherPh")}
                 aria-label={t("bot.suggestOther")}
-                className="min-h-10 min-w-0 flex-1 rounded-xl bg-composer-foreground/10 px-2.5 py-2 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent placeholder:text-composer-muted"
+                className="min-h-10 min-w-0 flex-1 rounded-xl bg-composer-foreground/10 px-2.5 py-2 text-footnote focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent placeholder:text-composer-muted"
               />
               <button
                 type="submit"
                 disabled={disabled || !custom.trim()}
-                className="min-h-9 rounded-xl bg-send px-3 py-2 text-xs font-semibold text-send-foreground disabled:cursor-not-allowed disabled:border disabled:border-emphasis disabled:bg-[var(--disabled-bg)] disabled:text-[var(--disabled-fg)]"
+                className="min-h-9 rounded-xl bg-send px-3 py-2 text-footnote font-semibold text-send-foreground disabled:cursor-not-allowed disabled:border disabled:border-emphasis disabled:bg-[var(--disabled-bg)] disabled:text-[var(--disabled-fg)]"
               >
                 {t("bot.send")}
               </button>
@@ -106,13 +106,13 @@ export function ChatSuggestionChips({
         </li>
       </ul>
 
-      {note && <p className="mt-2 text-xs text-composer-muted">{note}</p>}
+      {note && <p className="mt-2 text-footnote text-composer-muted">{note}</p>}
 
       <div className="mt-2 flex justify-end">
         <button
           type="button"
           onClick={() => setDismissed(true)}
-          className="min-h-9 rounded-lg px-3 py-1 text-xs text-composer-muted transition-colors hover:bg-composer-foreground/10"
+          className="min-h-9 rounded-lg px-3 py-1 text-footnote text-composer-muted transition-colors hover:bg-composer-foreground/10"
         >
           {t("bot.suggestSkip")}
         </button>

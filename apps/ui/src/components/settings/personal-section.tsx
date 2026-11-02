@@ -24,18 +24,18 @@ const COPY: Record<PersonalKey, { title: string; description: string; label: str
 function Version({ version, current, busy, onRevert }: { version: PersonalVersion; current: boolean; busy: boolean; onRevert: () => void }) {
   return (
     <li className="py-3 first:pt-0">
-      <div className="flex flex-wrap items-center gap-2 text-sm">
+      <div className="flex flex-wrap items-center gap-2 text-body">
         <Badge tone={version.changed_by === "agent" ? "warn" : "neutral"}>{version.changed_by === "agent" ? "Assistant" : "You"}</Badge>
-        <span className="text-xs text-muted-foreground">{new Date(version.changed_at).toLocaleString()}</span>
+        <span className="text-footnote text-muted-foreground">{new Date(version.changed_at).toLocaleString()}</span>
         {current ? (
-          <span className="ml-auto text-xs text-muted-foreground">Current</span>
+          <span className="ml-auto text-footnote text-muted-foreground">Current</span>
         ) : (
           <Button size="sm" variant="secondary" className="ml-auto" disabled={busy} onClick={onRevert}>
             Restore this version
           </Button>
         )}
       </div>
-      <ul className="mt-2 space-y-0.5 font-mono text-xs">
+      <ul className="mt-2 space-y-0.5 font-mono text-footnote">
         {version.diff.length === 0 ? <li className="text-muted-foreground">Cleared</li> : null}
         {version.diff.map((line, index) => (
           <li key={index} className={line.op === "add" ? "text-success-text" : "text-destructive-text"}>
@@ -75,13 +75,13 @@ function DocumentCard({ docKey, document }: { docKey: PersonalKey; document: Per
         <Button variant="secondary" disabled={busy || !dirty} onClick={() => setDraft(document.content)}>
           Discard changes
         </Button>
-        <span className={tooLong ? "ml-auto text-xs text-destructive-text" : "ml-auto text-xs text-muted-foreground"}>
+        <span className={tooLong ? "ml-auto text-footnote text-destructive-text" : "ml-auto text-footnote text-muted-foreground"}>
           {draft.length} / {document.limit}
         </span>
       </div>
       {history.data && history.data.length > 0 ? (
         <details className="mt-4 border-t border-border pt-3">
-          <summary className="cursor-pointer text-sm font-medium">History ({history.data.length})</summary>
+          <summary className="cursor-pointer text-body font-semibold">History ({history.data.length})</summary>
           <ul className="mt-3 divide-y divide-border">
             {history.data.map((version, index) => (
               <Version key={version.id} version={version} current={index === 0} busy={busy} onRevert={async () => (await run(() => personalApi.revert(docKey, version.id), "Version restored")) && (await refresh())} />

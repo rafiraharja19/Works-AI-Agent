@@ -607,7 +607,7 @@ function BotPage() {
       {/* Pemulihan senyap berjalan di latar; banner hanya jaring pengaman setelah semua percobaan habis. */}
       {treeStale && treeRecoveryExhausted && conversationId && (
         <div
-          className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2 text-sm"
+          className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2 text-body"
           role="alert"
         >
           <span>{t("bot.treeNeedsReload")}</span>
@@ -622,7 +622,7 @@ function BotPage() {
         </div>
       )}
       {tree && !pending && !activeQuestion && messages.at(-1)?.role === "user" && (
-        <p className="border-b border-border px-4 py-2 text-sm text-muted-foreground" role="status">
+        <p className="border-b border-border px-4 py-2 text-body text-muted-foreground" role="status">
           {t("bot.treeUnanswered")}
         </p>
       )}

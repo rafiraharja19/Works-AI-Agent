@@ -26,7 +26,7 @@ export function AiLabel({ variant, popover }: AiLabelProps) {
     </>
   );
   const className =
-    "inline-flex items-center gap-1 rounded-full border border-border bg-accent/10 px-2 py-1 text-xs font-medium text-foreground";
+    "inline-flex items-center gap-1 rounded-full border border-border bg-accent/10 px-2 py-1 text-footnote font-semibold text-foreground";
 
   const popoverContent = popover ?? (isAi ? <AiExplainPopover /> : undefined);
   if (!popoverContent) return <span className={className}>{contents}</span>;

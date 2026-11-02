@@ -67,7 +67,7 @@ function SchedulePicker({ value, onChange }: { value: ScheduleForm; onChange: (n
       ) : null}
       {value.kind === "weekly" ? (
         <fieldset className="sm:col-span-2">
-          <legend className="text-sm font-medium">Days</legend>
+          <legend className="text-body font-semibold">Days</legend>
           <div className="mt-1 flex flex-wrap gap-x-4">
             {WEEKDAYS.map((day, index) => (
               <Checkbox key={day} label={day.slice(0, 3)} checked={value.days.includes(index)} onChange={(checked) => set("days", checked ? [...value.days, index] : value.days.filter((d) => d !== index))} />
@@ -108,11 +108,11 @@ function SchedulePreview({ form }: { form: ScheduleForm }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` mewakili form.kind + spec
   }, [key]);
 
-  if (!spec) return <p className="text-xs text-muted-foreground sm:col-span-2">Fill in the schedule to preview the next runs.</p>;
-  if (!state) return <p className="text-xs text-muted-foreground sm:col-span-2">Checking…</p>;
-  if (state.error) return <p role="alert" className="text-xs text-destructive-text sm:col-span-2">{state.error}</p>;
+  if (!spec) return <p className="text-footnote text-muted-foreground sm:col-span-2">Fill in the schedule to preview the next runs.</p>;
+  if (!state) return <p className="text-footnote text-muted-foreground sm:col-span-2">Checking…</p>;
+  if (state.error) return <p role="alert" className="text-footnote text-destructive-text sm:col-span-2">{state.error}</p>;
   return (
-    <p className="text-xs text-muted-foreground sm:col-span-2">
+    <p className="text-footnote text-muted-foreground sm:col-span-2">
       Next runs ({state.zone}): {state.times.map((time) => new Date(time).toLocaleString()).join(" · ")}
     </p>
   );
@@ -195,7 +195,7 @@ function JobForm({ initial, onDone }: { initial?: ScheduleJob; onDone: () => voi
         </Field>
       </div>
       <fieldset>
-        <legend className="text-sm font-medium">Notify me through</legend>
+        <legend className="text-body font-semibold">Notify me through</legend>
         {(channels.data?.available ?? ["history", "desktop"]).map((channel) => (
           <Checkbox key={channel} label={CHANNEL_LABEL[channel] ?? channel} checked={notifyChannels.includes(channel)} onChange={(on) => setNotifyChannels((list) => toggle(list, channel, on))} />
         ))}
@@ -204,7 +204,7 @@ function JobForm({ initial, onDone }: { initial?: ScheduleJob; onDone: () => voi
         ))}
       </fieldset>
       <fieldset>
-        <legend className="text-sm font-medium">Notify me when it</legend>
+        <legend className="text-body font-semibold">Notify me when it</legend>
         {(channels.data?.events ?? (Object.keys(EVENT_LABEL) as NotifyEvent[])).map((event) => (
           <Checkbox key={event} label={EVENT_LABEL[event]} checked={notifyOn.includes(event)} onChange={(on) => setNotifyOn((list) => toggle(list, event, on))} />
         ))}
@@ -222,7 +222,7 @@ function JobForm({ initial, onDone }: { initial?: ScheduleJob; onDone: () => voi
           <JobPermissions job={initial} />
         </div>
       ) : (
-        <p className="text-xs text-muted-foreground sm:col-span-2">After you create the task you can approve, in advance, which folders and actions it may use without asking.</p>
+        <p className="text-footnote text-muted-foreground sm:col-span-2">After you create the task you can approve, in advance, which folders and actions it may use without asking.</p>
       )}
     </form>
   );
@@ -238,10 +238,10 @@ function RunsList({ job }: { job: ScheduleJob }) {
         {query.data && query.data.length > 0 ? (
           <ul className="space-y-2">
             {query.data.map((item) => (
-              <li key={item.id} className="text-sm">
+              <li key={item.id} className="text-body">
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge tone={item.status === "completed" ? "good" : item.status === "running" ? "warn" : item.status === "failed" ? "bad" : "neutral"}>{item.status.replace("_", " ")}</Badge>
-                  <span className="text-xs text-muted-foreground">
+                  <span className="text-footnote text-muted-foreground">
                     {new Date(item.started_at ?? item.scheduled_for ?? Date.now()).toLocaleString()} · {item.trigger.replace("_", " ")}
                   </span>
                   {item.status === "running" ? (
@@ -250,7 +250,7 @@ function RunsList({ job }: { job: ScheduleJob }) {
                     </Button>
                   ) : null}
                   {item.conversation_id ? (
-                    <Link to="/chat" search={{ c: item.conversation_id }} className="text-xs underline underline-offset-4">
+                    <Link to="/chat" search={{ c: item.conversation_id }} className="text-footnote underline underline-offset-4">
                       Open conversation
                     </Link>
                   ) : null}
@@ -261,7 +261,7 @@ function RunsList({ job }: { job: ScheduleJob }) {
             ))}
           </ul>
         ) : (
-          <p className="text-sm text-muted-foreground">No runs yet.</p>
+          <p className="text-body text-muted-foreground">No runs yet.</p>
         )}
       </QueryState>
     </div>
@@ -284,15 +284,15 @@ export function JobsTab() {
             {query.data.map((job) => (
               <li key={job.id} className="py-3 first:pt-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-medium">{job.name}</span>
+                  <span className="font-semibold">{job.name}</span>
                   <Badge tone={STATUS[job.status].tone}>{STATUS[job.status].label}</Badge>
                 </div>
-                <p className="mt-1 text-sm text-muted-foreground">{describeSchedule(job.schedule_kind, job.schedule_spec)}</p>
-                <p className="text-xs text-muted-foreground">
+                <p className="mt-1 text-body text-muted-foreground">{describeSchedule(job.schedule_kind, job.schedule_spec)}</p>
+                <p className="text-footnote text-muted-foreground">
                   {job.next_run_at && job.status === "active" ? `Next: ${new Date(job.next_run_at).toLocaleString()}` : "No upcoming run"}
                   {job.last_run_at ? ` · Last: ${new Date(job.last_run_at).toLocaleString()}` : ""}
                 </p>
-                <p className="mt-1 line-clamp-2 whitespace-pre-wrap break-words text-sm">{job.instruction}</p>
+                <p className="mt-1 line-clamp-2 whitespace-pre-wrap break-words text-body">{job.instruction}</p>
                 <div className="mt-2 flex flex-wrap gap-2">
                   <Button
                     size="sm"

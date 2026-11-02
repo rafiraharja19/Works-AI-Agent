@@ -93,7 +93,7 @@ function CameraView({
         {camera.status === "requesting" && (
           <div
             role="status"
-            className="absolute inset-0 flex items-center justify-center gap-2 text-sm text-white"
+            className="absolute inset-0 flex items-center justify-center gap-2 text-body text-white"
           >
             <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden />
             {t("camera.starting")}
@@ -112,7 +112,7 @@ function CameraView({
       </div>
 
       <div className="flex items-center justify-between gap-3">
-        <p role="status" aria-live="polite" className="min-w-16 text-xs text-muted-foreground">
+        <p role="status" aria-live="polite" className="min-w-16 text-footnote text-muted-foreground">
           {full
             ? t("camera.limitReached")
             : t("camera.counter", { n: shots.length, max: maxShots })}
@@ -155,7 +155,7 @@ function CameraView({
         <button
           type="button"
           onClick={onCancel}
-          className="rounded-lg border border-border px-4 py-2 text-sm transition-colors hover:bg-secondary"
+          className="rounded-lg border border-border px-4 py-2 text-body transition-colors hover:bg-secondary"
         >
           {t("camera.cancel")}
         </button>
@@ -163,7 +163,7 @@ function CameraView({
           type="button"
           onClick={() => onDone(shots.map((shot) => shot.file))}
           disabled={shots.length === 0}
-          className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-opacity disabled:cursor-not-allowed disabled:opacity-50"
+          className="rounded-lg bg-primary px-4 py-2 text-body font-semibold text-primary-foreground transition-opacity disabled:cursor-not-allowed disabled:opacity-50"
         >
           {t("camera.done", { n: shots.length })}
         </button>

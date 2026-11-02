@@ -19,11 +19,11 @@ export function ChatTodoProgress({ conversationId, streaming }: { conversationId
   return (
     <section aria-label={t("bot.todoTitle")} className="mx-auto w-full max-w-3xl px-4 pb-2">
       <details open={done < items.length} className="rounded-xl border border-border bg-card p-3">
-        <summary className="flex min-h-8 cursor-pointer items-center gap-2 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+        <summary className="flex min-h-8 cursor-pointer items-center gap-2 text-body font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
           <span>{t("bot.todoTitle")}</span>
-          <span className="text-xs font-normal text-muted-foreground">{t("bot.todoCount", { done, total: items.length })}</span>
+          <span className="text-footnote font-normal text-muted-foreground">{t("bot.todoCount", { done, total: items.length })}</span>
         </summary>
-        <ul className="mt-2 space-y-1.5 text-sm">
+        <ul className="mt-2 space-y-1.5 text-body">
           {items.map((item, index) => (
             <li key={index} className="flex items-start gap-2" aria-current={item.status === "in_progress" ? "step" : undefined}>
               {item.status === "completed" ? <Check className="mt-0.5 size-4 shrink-0 text-success-text" aria-hidden /> : null}

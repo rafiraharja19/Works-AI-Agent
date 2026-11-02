@@ -37,10 +37,10 @@ export function CodePreviewPanel({
       data-code-preview={kind}
     >
       <div
-        className="flex min-h-9 items-center justify-between gap-2 px-3 py-1 text-xs"
+        className="flex min-h-9 items-center justify-between gap-2 px-3 py-1 text-footnote"
         style={{ background: CODE_HEADER_BG }}
       >
-        <span className="flex min-w-0 items-center gap-1.5 font-medium">
+        <span className="flex min-w-0 items-center gap-1.5 font-semibold">
           <Eye className="size-3.5 shrink-0" aria-hidden />
           <span className="truncate">{t("bot.codePreviewTitle")}</span>
         </span>

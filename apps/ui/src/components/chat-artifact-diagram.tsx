@@ -383,17 +383,17 @@ export function ChatArtifactDiagram({
   const fittedSvg = useMemo(() => (svg ? fitSvgToWrapper(svg) : null), [svg]);
 
   if (!valid) {
-    return <p className="text-xs text-muted-foreground">{t("bot.artifactInvalid")}</p>;
+    return <p className="text-footnote text-muted-foreground">{t("bot.artifactInvalid")}</p>;
   }
   if (renderError) {
     return (
       <div className="space-y-3 rounded-lg border border-destructive/40 bg-destructive/5 p-3">
-        <p className="text-xs text-destructive-text">{t("bot.artifactDiagramError")}</p>
+        <p className="text-footnote text-destructive-text">{t("bot.artifactDiagramError")}</p>
         <details>
-          <summary className="cursor-pointer text-xs font-medium text-foreground">
+          <summary className="cursor-pointer text-footnote font-semibold text-foreground">
             {t("bot.artifactDiagramSource")}
           </summary>
-          <pre className="mt-2 overflow-x-auto rounded-md border border-border bg-background p-2 text-xs text-foreground">
+          <pre className="mt-2 overflow-x-auto rounded-md border border-border bg-background p-2 text-footnote text-foreground">
             <code>{content}</code>
           </pre>
         </details>
@@ -555,7 +555,7 @@ export function ChatArtifactDiagram({
             />
           </>
         ) : (
-          <p className="m-auto text-xs text-muted-foreground">{t("bot.artifactDiagramLoading")}</p>
+          <p className="m-auto text-footnote text-muted-foreground">{t("bot.artifactDiagramLoading")}</p>
         )}
       </div>
     </div>
@@ -610,7 +610,7 @@ export function ChatArtifactDiagram({
             {copied ? <Check /> : <Copy />}
           </IconButton>
         </div>
-        {title && <p className="mb-1 pr-32 text-xs font-medium text-muted-foreground">{title}</p>}
+        {title && <p className="mb-1 pr-32 text-footnote font-semibold text-muted-foreground">{title}</p>}
         <div ref={measureRef} className="flex w-full">
           <div
             ref={diagramContainerRef}
@@ -630,7 +630,7 @@ export function ChatArtifactDiagram({
                 />
               </>
             ) : (
-              <p className="m-auto text-xs text-muted-foreground">
+              <p className="m-auto text-footnote text-muted-foreground">
                 {t("bot.artifactDiagramLoading")}
               </p>
             )}
@@ -672,11 +672,11 @@ export function ChatArtifactDiagram({
           <div className="flex shrink-0 items-start justify-between gap-3">
             <div className="min-w-0">
               {title && (
-                <h2 className="truncate font-display text-base font-semibold text-foreground">
+                <h2 className="truncate font-display text-headline font-semibold text-foreground">
                   {title}
                 </h2>
               )}
-              <p className="text-xs text-muted-foreground">{t("bot.artifactFullscreenHint")}</p>
+              <p className="text-footnote text-muted-foreground">{t("bot.artifactFullscreenHint")}</p>
             </div>
             {toolbar}
           </div>
@@ -689,7 +689,7 @@ export function ChatArtifactDiagram({
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-start justify-between gap-2">
-        <p className="min-w-0 text-xs text-muted-foreground">{t("bot.artifactDiagramHint")}</p>
+        <p className="min-w-0 text-footnote text-muted-foreground">{t("bot.artifactDiagramHint")}</p>
         {toolbar}
       </div>
       {canvas}

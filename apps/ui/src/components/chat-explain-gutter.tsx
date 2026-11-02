@@ -314,7 +314,7 @@ export function ChatExplainGutter({
         )}
       >
         <header className="flex items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+          <span className="inline-flex items-center gap-1.5 text-footnote font-semibold text-muted-foreground">
             <Icon className="size-3.5" aria-hidden="true" />
             {t(`bot.explainKind.${note.kind}` as TranslationKey)}
           </span>
@@ -340,7 +340,7 @@ export function ChatExplainGutter({
             </IconButton>
           </span>
         </header>
-        <h3 className={cn("mt-1 text-sm font-semibold leading-snug", clamped && "line-clamp-1")}>
+        <h3 className={cn("mt-1 text-body font-semibold leading-snug", clamped && "line-clamp-1")}>
           {stripInlineMarkdown(note.title)}
         </h3>
         <ExplainRichText text={note.body} clamp={clamped} />
@@ -350,7 +350,7 @@ export function ChatExplainGutter({
             tabIndex={interactive ? 0 : -1}
             aria-expanded={!clamped}
             onClick={() => toggleExpanded(key)}
-            className="mt-1 text-xs font-medium text-primary hover:underline"
+            className="mt-1 text-footnote font-semibold text-primary hover:underline"
           >
             {t(clamped ? "bot.explainMore" : "bot.explainLess")}
           </button>

@@ -13,7 +13,7 @@ test("sidebar row classes retain the shared footer contract", () => {
   for (const value of rowClasses) assert.notEqual(value.trim(), "");
   for (const required of [
     "min-h-10",
-    "text-sm",
+    "text-body",
     "rounded-lg",
     "focus-visible:ring-2",
     "transition-colors",
@@ -23,5 +23,5 @@ test("sidebar row classes retain the shared footer contract", () => {
   assert.match(sidebarRowQuiet, /hover:bg-secondary/);
   assert.match(sidebarRowDanger, /hover:bg-destructive\/10/);
   assert.match(sidebarRowDanger, /disabled:opacity-50/);
-  for (const value of rowClasses) assert.doesNotMatch(value, /text-xs|size-3\.5/);
+  for (const value of rowClasses) assert.doesNotMatch(value, /text-footnote|size-3\.5/);
 });

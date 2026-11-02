@@ -22,13 +22,13 @@ export function ChatQuestionAnswerSummary({ answers }: { answers: AskUserQuestio
   const { t } = useI18n();
   return (
     <details className="rounded-xl border border-border bg-card p-3" data-ask-summary="">
-      <summary className="min-h-10 cursor-pointer text-sm font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+      <summary className="min-h-10 cursor-pointer text-body font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
         {t("bot.askUserSubmitted")} — {t("bot.askUserReview")}
       </summary>
-      <dl className="space-y-3 pt-2 text-sm">
+      <dl className="space-y-3 pt-2 text-body">
         {answers.map((answer, index) => (
           <div key={index}>
-            <dt className="font-medium">{answer.question}</dt>
+            <dt className="font-semibold">{answer.question}</dt>
             <dd className="mt-1 text-muted-foreground">
               {[...answer.selected, answer.other_text].filter(Boolean).join(", ") ||
                 t("bot.askUserQuestionSkip")}
@@ -75,10 +75,10 @@ export function ChatAskUserQuestion({
         aria-label={t("bot.askUserQuestionUnpin")}
         className="h-auto min-h-11 w-full justify-start rounded-lg border border-emphasis bg-card px-3 py-2 text-left font-normal shadow-lg hover:border-foreground/40"
       >
-        <span className="shrink-0 rounded-full bg-accent/10 px-2 py-0.5 text-xs font-semibold text-accent-link">
+        <span className="shrink-0 rounded-full bg-accent/10 px-2 py-0.5 text-footnote font-semibold text-accent-link">
           {questions[stepIndex]?.header}
         </span>
-        <span className="flex-1 truncate text-xs text-muted-foreground">
+        <span className="flex-1 truncate text-footnote text-muted-foreground">
           {questions[stepIndex] ? headline(questions[stepIndex]!) : ""}
         </span>
         <ChevronUp className="shrink-0 text-muted-foreground" aria-hidden />
@@ -163,12 +163,12 @@ export function ChatAskUserQuestion({
         {t("bot.askUserQuestionStep", { current: stepIndex + 1, total: questions.length })}
       </p>
       <div className="flex shrink-0 items-center justify-between gap-2">
-        <span className="rounded-full bg-accent/10 px-2 py-0.5 text-xs font-semibold text-accent-link">
+        <span className="rounded-full bg-accent/10 px-2 py-0.5 text-footnote font-semibold text-accent-link">
           {question.header}
         </span>
         <div className="flex items-center gap-1">
           {questions.length > 1 && (
-            <span className="text-xs text-muted-foreground">
+            <span className="text-footnote text-muted-foreground">
               {t("bot.askUserQuestionStep", {
                 current: String(stepIndex + 1),
                 total: String(questions.length),
@@ -195,12 +195,12 @@ export function ChatAskUserQuestion({
       </div>
       {question.header === "Plan" ? (
         <div className="min-h-0 max-h-[45vh] shrink overflow-y-auto" data-testid="plan-card">
-          <p id={questionId} className="whitespace-pre-line text-sm leading-relaxed text-foreground">
+          <p id={questionId} className="whitespace-pre-line text-body leading-relaxed text-foreground">
             {headline(question)}
           </p>
         </div>
       ) : (
-        <p id={questionId} className="shrink-0 whitespace-pre-line text-base font-semibold leading-snug text-foreground">
+        <p id={questionId} className="shrink-0 whitespace-pre-line text-headline font-semibold leading-snug text-foreground">
           {headline(question)}
         </p>
       )}
@@ -215,12 +215,12 @@ export function ChatAskUserQuestion({
         />
       </div>
       {sendFailed && (
-        <p role="alert" className="text-sm text-destructive-text">
+        <p role="alert" className="text-body text-destructive-text">
           {t("bot.askUserQuestionSendFailed")}
         </p>
       )}
       {submitting && (
-        <p role="status" className="text-sm text-muted-foreground">
+        <p role="status" className="text-body text-muted-foreground">
           {t("bot.askUserSending")}
         </p>
       )}
@@ -305,7 +305,7 @@ function InputOptions({
       onChange={(event) => handleChange(event.target.value)}
       placeholder={t("bot.askUserQuestionOtherPlaceholder")}
       aria-label={t("bot.askUserQuestionOtherPlaceholder")}
-      className="input-field w-full text-sm"
+      className="input-field w-full text-body"
     />
   );
 }
@@ -360,15 +360,15 @@ function RankOptions({
             key={label}
             className="flex min-h-9 w-full items-start gap-2.5 rounded-lg border border-emphasis bg-background/40 px-3 py-2"
           >
-            <span className="mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border-[1.5px] border-accent text-xs font-semibold text-accent-link">
+            <span className="mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border-[1.5px] border-accent text-footnote font-semibold text-accent-link">
               {index + 1}
             </span>
             <span className="flex-1">
-              <span className="block text-sm font-medium text-foreground">
+              <span className="block text-body font-semibold text-foreground">
                 {option?.label ?? label}
               </span>
               {option?.description && (
-                <span className="mt-0.5 block text-xs leading-snug text-muted-foreground">
+                <span className="mt-0.5 block text-footnote leading-snug text-muted-foreground">
                   {option.description}
                 </span>
               )}
@@ -504,12 +504,12 @@ function SelectOptions({
               </span>
               <span className="flex-1">
                 <span
-                  className={`block text-sm font-medium ${isSelected ? "text-accent-link" : "text-foreground"}`}
+                  className={`block text-body font-semibold ${isSelected ? "text-accent-link" : "text-foreground"}`}
                 >
                   {option.label}
                 </span>
                 {option.description && (
-                  <span className="mt-0.5 block text-xs leading-snug text-muted-foreground">
+                  <span className="mt-0.5 block text-footnote leading-snug text-muted-foreground">
                     {option.description}
                   </span>
                 )}
@@ -543,7 +543,7 @@ function SelectOptions({
             )}
           </span>
           <span
-            className={`text-sm font-medium ${otherActive ? "text-accent-link" : "text-foreground"}`}
+            className={`text-body font-semibold ${otherActive ? "text-accent-link" : "text-foreground"}`}
           >
             {t("bot.askUserQuestionOther")}
           </span>
@@ -557,7 +557,7 @@ function SelectOptions({
         .map((option) => (
           <div
             key={option.label}
-            className="rounded-lg border border-border bg-secondary/30 p-2 text-xs leading-snug whitespace-pre-line text-muted-foreground"
+            className="rounded-lg border border-border bg-secondary/30 p-2 text-footnote leading-snug whitespace-pre-line text-muted-foreground"
           >
             {option.preview}
           </div>
@@ -571,7 +571,7 @@ function SelectOptions({
           onChange={(event) => changeOtherText(event.target.value)}
           placeholder={t("bot.askUserQuestionOtherPlaceholder")}
           aria-label={t("bot.askUserQuestionOtherPlaceholder")}
-          className="input-field w-full text-sm"
+          className="input-field w-full text-body"
         />
       )}
     </div>

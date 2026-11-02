@@ -23,7 +23,7 @@ function FoldersCard() {
           <ul className="divide-y divide-border">
             {query.data.map((folder) => (
               <li key={folder.path} className="flex flex-wrap items-center gap-2 py-3 first:pt-0">
-                <span className="min-w-0 flex-1 basis-56 break-all font-mono text-sm">{folder.path}</span>
+                <span className="min-w-0 flex-1 basis-56 break-all font-mono text-body">{folder.path}</span>
                 <Badge tone={folder.access === "readwrite" ? "warn" : "good"}>{folder.access === "readwrite" ? "Read & write" : "Read only"}</Badge>
                 <Button
                   size="sm"
@@ -133,7 +133,7 @@ export function McpForm({ onDone }: { onDone: () => void }) {
           </Field>
           <div className="sm:col-span-2">
             <Checkbox checked={form.oauth} label="This server needs me to sign in (OAuth)" onChange={(value) => set("oauth", value)} />
-            <p className="mt-1 text-xs text-muted-foreground">After you approve it, press Sign in: your browser opens the server&apos;s login page. The URL must start with https://. Tokens are stored encrypted on this computer.</p>
+            <p className="mt-1 text-footnote text-muted-foreground">After you approve it, press Sign in: your browser opens the server&apos;s login page. The URL must start with https://. Tokens are stored encrypted on this computer.</p>
           </div>
         </>
       )}
@@ -171,7 +171,7 @@ function McpEnvEditor({ server, onChanged }: { server: McpServer; onChanged: () 
       {env.length > 0 ? (
         <ul className="space-y-1">
           {env.map((item) => (
-            <li key={item.name} className="flex flex-wrap items-center gap-2 text-xs">
+            <li key={item.name} className="flex flex-wrap items-center gap-2 text-footnote">
               <span className="font-mono">{item.name}</span>
               <Badge tone={item.set ? "good" : "warn"}>{item.set ? "Has a value" : "No value yet"}</Badge>
               <span className="text-muted-foreground">{item.per_server ? "Stored for this server only" : item.ref}</span>
@@ -249,26 +249,26 @@ function McpCard() {
               return (
                 <li key={server.id} className="py-3 first:pt-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-medium">{server.id}</span>
+                    <span className="font-semibold">{server.id}</span>
                     <Badge tone={status.tone}>{status.label}</Badge>
                     {server.reapproval ? <Badge tone="warn">Changed since approval</Badge> : null}
                     {server.status === "approved" ? <Badge tone={server.runtime?.connected ? "good" : "warn"}>{server.runtime?.connected ? `Connected${tools !== undefined ? ` · ${tools} tools` : ""}` : "Not connected"}</Badge> : null}
                     <Badge>{server.trust === "read" ? "Read-only tools auto-run" : "Ask every time"}</Badge>
                     {server.auth === "oauth" ? <Badge tone={server.oauth?.signed_in ? "good" : "warn"}>{server.oauth?.waiting ? "Waiting for sign-in" : server.oauth?.signed_in ? "Signed in" : "Needs sign-in"}</Badge> : null}
                   </div>
-                  <p className="mt-1 break-all font-mono text-xs text-muted-foreground">{server.transport === "stdio" ? [server.command, ...server.args].filter(Boolean).join(" ") : server.url}</p>
+                  <p className="mt-1 break-all font-mono text-footnote text-muted-foreground">{server.transport === "stdio" ? [server.command, ...server.args].filter(Boolean).join(" ") : server.url}</p>
                   {server.transport === "stdio" ? <McpEnvEditor server={server} onChanged={refresh} /> : null}
                   {server.manifest?.catalog ? (
-                    <p className="mt-1 text-xs text-muted-foreground">
+                    <p className="mt-1 text-footnote text-muted-foreground">
                       Risk: {server.manifest.catalog.risk}. {server.manifest.catalog.summary}
                     </p>
                   ) : null}
-                  {server.runtime?.error && !server.runtime.needs_sign_in ? <p className="mt-1 text-xs text-destructive-text">{MCP_ERRORS[server.runtime.error] ?? server.runtime.error}</p> : null}
+                  {server.runtime?.error && !server.runtime.needs_sign_in ? <p className="mt-1 text-footnote text-destructive-text">{MCP_ERRORS[server.runtime.error] ?? server.runtime.error}</p> : null}
                   {server.runtime?.warnings?.map((warning) => (
-                    <p key={warning} className="mt-1 text-xs text-warning-text">{warning}</p>
+                    <p key={warning} className="mt-1 text-footnote text-warning-text">{warning}</p>
                   ))}
                   {server.oauth?.waiting ? (
-                    <p className="mt-1 text-xs text-muted-foreground">
+                    <p className="mt-1 text-footnote text-muted-foreground">
                       Finish signing in in your browser.{" "}
                       {server.oauth.authorization_url ? (
                         <a className="underline" href={server.oauth.authorization_url} target="_blank" rel="noreferrer noopener">

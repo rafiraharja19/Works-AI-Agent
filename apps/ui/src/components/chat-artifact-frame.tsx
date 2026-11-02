@@ -26,8 +26,8 @@ export function ChatArtifactFrame({
     <Card as="section" className="w-full max-w-3xl p-4 sm:p-4">
       <header className="mb-3 flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h3 className="truncate text-sm font-semibold text-foreground">{title}</h3>
-          <p className="mt-0.5 font-mono text-xs uppercase tracking-wide text-muted-foreground">
+          <h3 className="truncate text-body font-semibold text-foreground">{title}</h3>
+          <p className="mt-0.5 font-mono text-footnote uppercase tracking-wide text-muted-foreground">
             {typeLabel}
           </p>
         </div>

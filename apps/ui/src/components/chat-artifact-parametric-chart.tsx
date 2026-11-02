@@ -232,11 +232,11 @@ export function ChatArtifactParametricChart({
   }, [chartKind, compiledSeries, firstError, JSON.stringify(categories), JSON.stringify(paramValues)]);
 
   if (!valid) {
-    return <p className="text-xs text-muted-foreground">{t("bot.artifactInvalid")}</p>;
+    return <p className="text-footnote text-muted-foreground">{t("bot.artifactInvalid")}</p>;
   }
   if (firstError) {
     return (
-      <p className="text-xs text-destructive-text">
+      <p className="text-footnote text-destructive-text">
         {firstError.name}: {firstError.compiled.reason}
       </p>
     );
@@ -268,7 +268,7 @@ export function ChatArtifactParametricChart({
           <button
             type="button"
             onClick={() => setShowAnalysis((prev) => !prev)}
-            className={`rounded-md border px-2.5 py-1 text-xs font-medium transition-colors ${
+            className={`rounded-md border px-2.5 py-1 text-footnote font-semibold transition-colors ${
               showAnalysis
                 ? "border-accent bg-accent/10 text-accent-link"
                 : "border-border text-muted-foreground hover:border-accent hover:text-foreground"
@@ -395,7 +395,7 @@ export function ChatArtifactParametricChart({
         <div className="grid gap-3 sm:grid-cols-2">
           {params.map((param) => (
             <div key={param.name}>
-              <div className="mb-1 flex items-center justify-between text-xs">
+              <div className="mb-1 flex items-center justify-between text-footnote">
                 <span className="text-foreground">{param.label ?? param.name}</span>
                 <span className="font-mono text-muted-foreground">
                   {paramValues[param.name]?.toFixed(2) ?? (parseNumericCell(param.default) ?? 0).toFixed(2)}
@@ -421,7 +421,7 @@ export function ChatArtifactParametricChart({
         </div>
       )}
       {showAnalysis && seriesAnalysis.length > 0 && (
-        <div className="space-y-2 border-t border-border pt-3 text-xs">
+        <div className="space-y-2 border-t border-border pt-3 text-footnote">
           {seriesAnalysis.map((analysis) => (
             <div key={analysis.name}>
               <p className="mb-1 flex items-center gap-1.5 font-semibold text-foreground">
