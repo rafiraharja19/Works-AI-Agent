@@ -886,7 +886,7 @@ async def _stream_chat_response(
         # 21.5 (A2/A3): satu pintu pembelajaran latar (tinjauan belajar + ekstraksi opt-in) di thread sendiri; jalur resume memakai pintu yang sama.
         learning_turn.schedule(
             message, clean_message, list(finalizer.tool_trace), list(history or []), conversation["id"],
-            owner_turn=owner_turn, incognito=incognito, save_failed=save_failed, side_chat=side_chat_mode,
+            owner_turn=owner_turn, incognito=incognito, save_failed=save_failed, side_chat=side_chat_mode, message_id=assistant_message_id,
         )
 
         if (

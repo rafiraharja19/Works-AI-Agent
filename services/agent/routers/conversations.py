@@ -9,6 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 import compaction
 import conversation_summary
+import learning
 import memory_extract
 import provider_router
 import tools_todo
@@ -216,6 +217,10 @@ async def active_path(conversation_id: str) -> dict:
     conversation = _found(await asyncio.to_thread(chat_data.get_conversation, conversation_id))
     messages = await asyncio.to_thread(chat_data.active_path, conversation_id)
     chapters = await asyncio.to_thread(chapters_store.for_path, conversation_id, [str(message["id"]) for message in messages])  # cabang tidak aktif tidak ikut (14b.B3c)
+    learned = await asyncio.to_thread(learning.learned_for_messages, [str(message["id"]) for message in messages if message.get("role") == "assistant"])
+    for message in messages:
+        if message.get("role") == "assistant":
+            message["learned"] = learned.get(str(message["id"]), [])  # 14b.B4f
     return {"active_leaf_id": conversation.get("active_leaf_id"), "messages": messages, "chapters": chapters}
 
 

@@ -374,7 +374,7 @@ async def _stream_ask_user_response(
         resume_message = await asyncio.to_thread(learning_turn.last_owner_message, conversation_id)
         learning_turn.schedule(
             resume_message, clean_message, list(getattr(finalizer, "tool_trace", []) or []), [], conversation_id,
-            owner_turn=bool(resume_message), incognito=False, save_failed=save_failed, side_chat=False,
+            owner_turn=bool(resume_message), incognito=False, save_failed=save_failed, side_chat=False, message_id=assistant_message_id,
         )
 
         # Chip best-effort sesudah terminal; resume tidak memiliki pesan awal terpisah, jadi gunakan konten jawaban user yang tersimpan.
