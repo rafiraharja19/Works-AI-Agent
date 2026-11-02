@@ -140,6 +140,24 @@ export const SCENARIOS = [
     })()`,
   },
   {
+    // Bahan perbandingan mockup `sources`: Session rail terbuka pada percakapan berisi sumber web.
+    name: "mock-sources",
+    title: "Sources · Tren ritel Q3",
+    heights: QUICK_HEIGHTS,
+    tiers: ["quick", "full"],
+    required: ["[data-chat-column]", "[data-rail-toggle]"],
+    prepare: `(async () => {
+      const style = document.createElement("style");
+      style.textContent = "*, *::before, *::after { transition: none !important; }";
+      document.head.appendChild(style);
+      const toggle = document.querySelector("[data-rail-toggle]");
+      if (toggle && toggle.getAttribute("aria-pressed") !== "true") toggle.click();
+      await new Promise((resolve) => setTimeout(resolve, 900));
+      return true;
+    })()`,
+    check: `(() => document.querySelector("[data-source]") ? [] : [{ kind: "sources-missing", detail: "kartu Sources tidak tampil" }])()`,
+  },
+  {
     name: "dock-question",
     title: "I9 · repro crash",
     heights: [500, 600, 800, 1080],

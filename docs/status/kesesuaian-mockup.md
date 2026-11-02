@@ -44,10 +44,18 @@ Keterangan: **Perbaiki** = selisih dari bagian yang sudah dikerjakan, masuk iris
 | Rail overlay sempit | n/a (mockup tidak menunjukkan < 960) | overlay + scrim, kolom menyempit sesuai | Sesuai (usulan, bukan dari mockup) |
 | Kolom tidak bergeser | kolom tetap | kolom diberi padding, tidak ada transform | Sesuai |
 
-## Irisan perbaikan (usulan, cabang ini)
-1. Logo W dan heading "Recents"; judul toolbar = judul percakapan.
-2. `InspectorCard`: ikon kiri, ringkasan + chevron kanan, tertutup bawaan (kecuali Environment dan Background tasks yang berjalan); Compact di dalam Context.
-3. Sources: lencana tingkat sumber, subjudul, favicon cadangan.
-4. Penanda Explain berupa garis bawah pada frasa.
-5. Seed `seed_ui_audit.py`: percakapan berkanal (WhatsApp, Telegram, Email), Starred, dan jawaban dengan sumber web, lalu tangkap ulang dan bandingkan.
-6. Dua putusan pemilik di atas (posisi toggle, isi Environment).
+## Perbaikan yang dikerjakan (cabang ini, setelah putusan pemilik 2026-11-02)
+Putusan: toggle Session rail tetap di posisi **pertama**; kartu Environment ditambah folder kerja dan saklar Remote control. Mockup diberi catatan putusan (belum semua iframe diubah).
+
+| Irisan | Hasil |
+|---|---|
+| 1 Logo, Recents, judul | Lencana W biru di sidebar (expanded, rail, overlay); heading "Recents"; judul toolbar = judul percakapan aktif ("Chat" di landing/incognito). Filter kanal jadi pil satu baris yang bisa digulir. |
+| 2 Kartu rail | `InspectorCard`: ikon kiri, ringkasan abu + chevron kanan, tertutup bawaan; Environment terbuka, Background tasks terbuka saat ada yang berjalan, Sources terbuka. Context: persen + bar mini di header, Compact di dalam. Connectors: "N active · M sign-in". Environment: Model, Mode, Folder (folder izin pertama + jumlah), saklar Remote control (nonaktif tanpa host name). |
+| 3 Sources | Lencana tingkat (Official/Credible), subjudul "For latest answer", favicon cadangan huruf domain; chip sitasi tanpa kotak kosong bila favicon tak ada. |
+| 4 Explain | Frasa jangkar bergaris bawah putus-putus lewat CSS Custom Highlight API (tanpa mengubah DOM jawaban); ikon penanda tetap sebagai pemicu popover (fokus keyboard). |
+| 5 Seed | Percakapan berkanal (Telegram 2, WhatsApp 2, Email 1), Starred, dan jawaban berisi lima sumber web; skenario sapuan `mock-sources`; tes seed diperluas. |
+
+### Penyimpangan yang disengaja (menunggu persetujuan pemilik saat meninjau PR)
+- Chip sitasi di jawaban berupa nama domain; mockup memakai nomor kotak kecil.
+- Penanda Explain tetap membawa ikon kecil di ujung blok selain garis bawah; mockup hanya garis bawah dengan popover di teks.
+- Bilah ikon Globe, Folder, Export belum ada (bukan bagian 14b.5).

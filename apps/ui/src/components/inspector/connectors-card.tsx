@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { Plug } from "lucide-react";
 import { InspectorCard } from "@/components/inspector/session-rail";
 import { Button } from "@/components/ui/button";
 import { mcpApi, type McpServer } from "@/lib/settings-api";
@@ -24,8 +25,10 @@ export function ConnectorsCard() {
   });
   const servers = (query.data ?? []).filter((server) => server.status === "approved");
   if (servers.length === 0) return null;
+  const needSignIn = servers.filter((server) => stateOf(server).signIn).length;
+  const summary = needSignIn > 0 ? `${servers.length - needSignIn} active · ${needSignIn} sign-in` : `${servers.length} active`;
   return (
-    <InspectorCard title="Connectors" summary={String(servers.length)}>
+    <InspectorCard title="Connectors" icon={Plug} summary={summary}>
       <ul className="space-y-1.5">
         {servers.map((server) => {
           const state = stateOf(server);

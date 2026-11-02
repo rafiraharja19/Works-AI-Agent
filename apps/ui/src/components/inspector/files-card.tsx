@@ -8,6 +8,7 @@ import {
   CookingPot,
   Download,
   FileText,
+  Files,
   ImageIcon,
   ListChecks,
   Loader2,
@@ -132,7 +133,7 @@ export function FilesCard({
   const hasItems = inProgress.length > 0 || uploaded.length > 0 || generated.length > 0;
 
   return (
-    <InspectorCard title="Files" summary={uploaded.length + generated.length > 0 ? String(uploaded.length + generated.length) : undefined}>
+    <InspectorCard title="Files" icon={Files} summary={uploaded.length + generated.length > 0 ? String(uploaded.length + generated.length) : undefined}>
       <div className="space-y-3">
         {!hasItems && (
           <p className="px-3 py-4 text-center text-footnote text-muted-foreground">

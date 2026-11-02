@@ -34,6 +34,7 @@ describe("ContextCard", () => {
     const meter = await screen.findByRole("meter", { name: /Context used/ });
     expect(meter.getAttribute("aria-valuenow")).toBe("90");
     expect(meter.getAttribute("data-level")).toBe("high");
+    fireEvent.click(screen.getByRole("button", { name: /Context/ }));
     fireEvent.click(screen.getByRole("button", { name: "Compact" }));
     expect(onCompact).toHaveBeenCalledTimes(1);
   });
@@ -41,6 +42,7 @@ describe("ContextCard", () => {
   it("tanpa batas model tidak menampilkan meter, hanya perkiraan token", async () => {
     stubBackend({ "GET /api/conversations/c1/context": { used_tokens: 12_340, limit_tokens: null, model: null } });
     renderWithApp(<ContextCard conversationId="c1" pending={false} onCompact={() => undefined} />, "/chat");
+    fireEvent.click(await screen.findByRole("button", { name: /Context/ }));
     expect(await screen.findByText(/12\.3k tokens/)).toBeTruthy();
     expect(screen.queryByRole("meter")).toBeNull();
   });
@@ -61,7 +63,7 @@ describe("EnvironmentCard", () => {
       "GET /api/conversations/c1/mode": { mode: "plan", last_mode: "manual", modes: ["manual", "plan", "auto"] },
     });
     renderWithApp(<EnvironmentCard conversationId="c1" />, "/chat");
-    expect(await screen.findByText("gemini-pro")).toBeTruthy();
+    expect((await screen.findAllByText("gemini-pro")).length).toBeGreaterThan(0);
     expect(screen.getByText("Plan")).toBeTruthy();
   });
 
@@ -71,7 +73,32 @@ describe("EnvironmentCard", () => {
       "GET /api/conversations/c1/mode": { mode: "manual", last_mode: "manual", modes: ["manual", "plan", "auto"] },
     });
     renderWithApp(<EnvironmentCard conversationId="c1" />, "/chat");
-    expect(await screen.findByText("Auto")).toBeTruthy();
+    expect((await screen.findAllByText("Auto")).length).toBeGreaterThan(0);
+  });
+});
+
+describe("EnvironmentCard: folder dan Remote control", () => {
+  it("menampilkan folder kerja dan saklar Remote control yang menyimpan lewat PUT /api/remote", async () => {
+    const calls = stubBackend({
+      "GET /api/conversations/c1/model": { model: null, available: [] },
+      "GET /api/conversations/c1/mode": { mode: "manual", last_mode: "manual", modes: ["manual", "plan", "auto"] },
+      "GET /api/permissions/folders": { folders: [{ path: "D:/VSCode/Works-AI-Agent", access: "readwrite" }] },
+      "GET /api/remote": { enabled: false, hostname: "laptop.ts.net" },
+      "PUT /api/remote": { enabled: true, hostname: "laptop.ts.net" },
+    });
+    renderWithApp(<EnvironmentCard conversationId="c1" />, "/chat");
+    expect(await screen.findByText("Works-AI-Agent")).toBeTruthy();
+    fireEvent.click(await screen.findByRole("switch", { name: "Remote control" }));
+    await waitFor(() => expect(calls.find((call) => call.key === "PUT /api/remote")?.body).toEqual({ remote_hostname: "laptop.ts.net", remote_enabled: true }));
+  });
+
+  it("saklar nonaktif bila host name belum diisi", async () => {
+    stubBackend({
+      "GET /api/conversations/c1/model": { model: null, available: [] },
+      "GET /api/remote": { enabled: false, hostname: "" },
+    });
+    renderWithApp(<EnvironmentCard conversationId="c1" />, "/chat");
+    expect((await screen.findByRole("switch", { name: "Remote control" })).hasAttribute("disabled")).toBe(true);
   });
 });
 
@@ -84,6 +111,7 @@ describe("ConnectorsCard", () => {
       "POST /api/mcp/servers/gmail/oauth/start": { status: "started" },
     });
     renderWithApp(<ConnectorsCard />, "/chat");
+    fireEvent.click(await screen.findByRole("button", { name: /Connectors/ }));
     expect(await screen.findByText("docs")).toBeTruthy();
     expect(screen.getByText("Connected")).toBeTruthy();
     expect(screen.queryByText("denied")).toBeNull();

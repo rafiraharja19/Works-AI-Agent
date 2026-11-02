@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { ChevronDown, ChevronRight, PanelRight } from "lucide-react";
+import { ChevronDown, ChevronRight, PanelRight, type LucideIcon } from "lucide-react";
 import { IconButton } from "@/components/icon-button";
 import { UnstyledButton } from "@/components/ui/unstyled";
 import { cn } from "@/lib/utils";
@@ -51,8 +51,8 @@ export function SessionRail({ open, docked = true, children, className }: { open
   );
 }
 
-/** Kartu sesi: header label + chevron (terbuka ▾, tertutup ▸) + ringkasan abu di kanan. */
-export function InspectorCard({ title, summary, defaultOpen = true, children }: { title: string; summary?: ReactNode; defaultOpen?: boolean; children: ReactNode }) {
+/** Kartu sesi (mockup `sidebar`/`sources`): ikon kiri, judul, ringkasan abu lalu chevron di kanan (› tertutup, ⌄ terbuka). Tertutup bawaan. */
+export function InspectorCard({ title, icon: Icon, summary, defaultOpen = false, children }: { title: string; icon?: LucideIcon; summary?: ReactNode; defaultOpen?: boolean; children: ReactNode }) {
   const [open, setOpen] = useState(defaultOpen);
   return (
     <section aria-label={title} className="rounded-lg border border-border bg-card">
@@ -60,11 +60,12 @@ export function InspectorCard({ title, summary, defaultOpen = true, children }: 
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((current) => !current)}
-        className="flex w-full items-center gap-1.5 rounded-lg px-3 py-2 text-left text-body font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-body font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
-        {open ? <ChevronDown className="icon-sm shrink-0" aria-hidden="true" /> : <ChevronRight className="icon-sm shrink-0" aria-hidden="true" />}
-        <span className="min-w-0 flex-1 truncate">{title}</span>
-        {summary ? <span className="shrink-0 text-footnote font-normal text-muted-foreground">{summary}</span> : null}
+        {Icon ? <Icon className="icon-md shrink-0 text-muted-foreground" aria-hidden="true" /> : null}
+        <span className="min-w-0 truncate">{title}</span>
+        <span className="ml-auto flex min-w-0 shrink-0 items-center gap-2 text-footnote font-normal text-muted-foreground">{summary}</span>
+        {open ? <ChevronDown className="icon-sm shrink-0 text-muted-foreground" aria-hidden="true" /> : <ChevronRight className="icon-sm shrink-0 text-muted-foreground" aria-hidden="true" />}
       </UnstyledButton>
       {open ? <div className="px-3 pb-3">{children}</div> : null}
     </section>

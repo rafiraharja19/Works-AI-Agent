@@ -10,6 +10,14 @@ export function normalizeForMatch(text: string): string {
   return (text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).join(" ");
 }
 
+/** Regex longgar untuk frasa jangkar: delapan kata pertama, spasi/tanda baca bebas di antaranya. Null bila terlalu pendek. */
+export function phrasePattern(quote: string): RegExp | null {
+  const words = (quote.match(/[\p{L}\p{N}]+/gu) ?? []).slice(0, 8);
+  if (words.join(" ").length < 8) return null;
+  // Kata hanya huruf/angka, jadi tidak perlu meloloskan karakter khusus regex.
+  return new RegExp(words.join("[^\\p{L}\\p{N}]+"), "iu");
+}
+
 const NEEDLE_LENGTHS = [48, 24, 12];
 
 /**

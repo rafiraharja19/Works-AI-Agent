@@ -314,15 +314,16 @@ export function SidebarRecents() {
       <div className="sr-only" role="status" aria-live="polite">
         {announcement}
       </div>
+      {conversations.length > 0 ? <p className="px-5 pb-1 text-footnote font-semibold text-muted-foreground">Recents</p> : null}
       {multiChannel ? (
-        <div role="group" aria-label="Filter by channel" className="flex flex-wrap gap-1 px-3 pb-2">
+        <div role="group" aria-label="Filter by channel" className="mx-3 mb-2 flex gap-0.5 overflow-x-auto rounded-lg bg-surface-2 p-0.5">
           {CHANNEL_FILTERS.filter((entry) => entry.id === "all" || channels.some((channel) => channel.id === entry.id)).map((entry) => (
             <UnstyledButton
               key={entry.id}
               type="button"
               aria-pressed={activeFilter === entry.id}
               onClick={() => setFilter(entry.id)}
-              className={`rounded-full px-2.5 py-0.5 text-footnote transition-colors ${activeFilter === entry.id ? "bg-surface-2 font-semibold text-foreground" : "text-muted-foreground hover:text-foreground"}`}
+              className={`shrink-0 rounded-md px-2 py-0.5 text-footnote transition-colors ${activeFilter === entry.id ? "bg-background font-semibold text-foreground shadow-popover" : "text-muted-foreground hover:text-foreground"}`}
             >
               {entry.label}
             </UnstyledButton>

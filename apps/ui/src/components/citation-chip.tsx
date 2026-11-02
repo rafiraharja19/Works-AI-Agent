@@ -23,7 +23,7 @@ export function CitationChip({ source, num }: { source: WebSource; num: number |
         active && "border-accent bg-accent text-accent-foreground",
       )}
     >
-      <img src={source.favicon} alt="" className="size-2.5 shrink-0 rounded-sm" />
+      {source.favicon ? <img src={source.favicon} alt="" className="size-2.5 shrink-0 rounded-sm" /> : null}
       <span className="max-w-[6rem] truncate">{source.domain}</span>
     </a>
   );

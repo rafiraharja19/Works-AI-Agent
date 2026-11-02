@@ -1042,3 +1042,9 @@ svg.lucide {
   overflow-y: hidden;
   padding-block: 0.2em;
 }
+
+/* Penanda Explain (14b.5): frasa jangkar bergaris bawah putus-putus tanpa mengubah DOM jawaban. */
+::highlight(works-explain) {
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}

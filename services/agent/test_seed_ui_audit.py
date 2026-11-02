@@ -40,7 +40,7 @@ class SeedUiAuditCase(unittest.TestCase):
 
     def test_creates_every_scenario_and_is_idempotent(self):
         made = self.seed.seed(self.data)
-        self.assertEqual(made, {"channel": 3, "diagram": 2, "ask": 10, "widget": 6, "long": 1, "i9": 1, "explain": 1, "activity": 1, "mcp": 1})
+        self.assertEqual(made, {"channel": 5, "diagram": 2, "ask": 10, "widget": 6, "long": 1, "i9": 1, "explain": 1, "activity": 1, "mcp": 1})
         self.assertEqual(Path(db.db_path()).resolve().parent, self.data.resolve())
         self.assertEqual(self.count("title LIKE 'AskUser · %'"), 10)
         self.assertEqual(db.scalar("SELECT COUNT(*) FROM pending_tool_calls WHERE status = 'pending'"), 11)  # 10 varian + kartu I9
@@ -49,6 +49,12 @@ class SeedUiAuditCase(unittest.TestCase):
         self.assertEqual(db.scalar("SELECT COUNT(*) FROM message_explain_notes"), 2)
         server = db.row("SELECT status FROM mcp_servers WHERE id = ?", (self.seed._MCP_ID,))
         self.assertEqual(server["status"], "approved")
+        self.assertEqual(self.count("origin_channel = 'telegram'"), 2)
+        self.assertEqual(self.count("origin_channel = 'whatsapp'"), 2)
+        self.assertEqual(self.count("origin_channel = 'email'"), 1)
+        self.assertEqual(self.count("pinned = 1"), 1)  # bagian Starred
+        sources = db.scalar("SELECT web_sources FROM messages WHERE web_sources IS NOT NULL")
+        self.assertEqual(len(json.loads(sources)), 5)
         before = db.scalar("SELECT COUNT(*) FROM conversations")
         self.assertEqual(sum(self.seed.seed(self.data).values()), 0)
         self.assertEqual(db.scalar("SELECT COUNT(*) FROM conversations"), before)

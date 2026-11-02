@@ -53,7 +53,7 @@ describe("kartu Changes", () => {
       },
     });
     renderWithApp(<ChatFileChanges variant="card" conversationId="c1" pending={false} />, "/chat");
-    expect(await screen.findByRole("region", { name: "Changes" })).toBeTruthy();
+    fireEvent.click(await screen.findByRole("button", { name: /Changes/ }));
     expect(screen.getByText("1 file")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "View changes" }));
     expect(await screen.findByRole("dialog", { name: /File changes/ })).toBeTruthy();
@@ -65,7 +65,7 @@ describe("FilesCard", () => {
 
   it("kartu bernama Files dengan hitungan dan judul grup sentence case", async () => {
     renderWithApp(<FilesCard messages={messages} entries={[]} onOpenArtifact={() => undefined} />, "/chat");
-    expect(await screen.findByRole("region", { name: "Files" })).toBeTruthy();
+    fireEvent.click(await screen.findByRole("button", { name: /Files/ }));
     expect(screen.getByText("a.pdf")).toBeTruthy();
   });
 });

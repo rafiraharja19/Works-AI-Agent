@@ -1,3 +1,4 @@
+import { LogoMark } from "@/components/logo-mark";
 import { useRef, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Archive, BookOpen, ChevronDown, EyeOff, Inbox, ListChecks, Search, Settings, SquarePen, X } from "lucide-react";
@@ -151,7 +152,7 @@ function SidebarOverlay({ pending, showSettings, onClose }: { pending: number; s
         className="fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-border bg-surface shadow-(--shadow-window)"
       >
         <div className="flex items-center justify-between px-4 pt-3">
-          <span className="text-headline">Works</span>
+          <span className="flex items-center gap-2 text-headline"><LogoMark />Works</span>
           <IconButton ref={closeRef} label="Close navigation" size="sm" onClick={onClose}>
             <X aria-hidden="true" />
           </IconButton>
@@ -167,7 +168,7 @@ export function AppSidebar({ pending, showSettings, collapsed = false, mode = "e
   return (
     <>
       <aside data-sidebar-mode={collapsed ? "hidden" : mode} className={cn("hidden shrink-0 flex-col border-r border-border bg-surface", rail ? "w-14" : "w-52", !collapsed && "min-[900px]:flex")}>
-        <div className={cn("app-toolbar-drag flex min-h-12 items-center text-headline", rail ? "justify-center px-0" : "px-4")}>{rail ? "W" : "Works"}</div>
+        <div className={cn("app-toolbar-drag flex min-h-12 items-center text-headline", rail ? "justify-center px-0" : "px-4")}>{rail ? <LogoMark /> : <span className="flex items-center gap-2"><LogoMark />Works</span>}</div>
         <NavContent pending={pending} showSettings={showSettings} rail={rail} />
       </aside>
       {overlayOpen ? <SidebarOverlay pending={pending} showSettings={showSettings} onClose={onOverlayClose} /> : null}

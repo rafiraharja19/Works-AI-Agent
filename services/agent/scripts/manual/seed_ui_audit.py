@@ -185,9 +185,21 @@ WIDGETS = {
 
 # (judul, pertanyaan, jawaban); kanal tampil lewat judul sampai 14b.B1 menambah ``origin_channel``.
 CHANNEL_CONVERSATIONS = [
-    (None, "halo dari Telegram", "Halo! Ada yang bisa saya bantu?"),
-    (None, "pesan dari WhatsApp", "Siap, saya catat."),
-    (None, "email: ringkas laporan", "Berikut ringkasannya."),
+    # (judul, pertanyaan, jawaban, kanal asal); kanal diisi ke ``conversations.origin_channel`` (14b.B1a) untuk uji sidebar berkelompok.
+    ("Telegram · Dina · 1 Nov", "halo dari Telegram", "Halo! Ada yang bisa saya bantu?", "telegram"),
+    ("Remind me about the invoice", "ingatkan soal invoice", "Siap, saya catat.", "telegram"),
+    ("WhatsApp · Budi · 31 Okt", "pesan dari WhatsApp", "Siap, saya catat.", "whatsapp"),
+    ("Jadwal rapat minggu depan", "kapan rapat?", "Selasa pukul 10.00.", "whatsapp"),
+    ("Email · ringkas laporan", "email: ringkas laporan", "Berikut ringkasannya.", "email"),
+]
+STARRED_TITLE = "Quarterly report outline"
+SOURCES_TITLE = "Sources · Tren ritel Q3"
+WEB_SOURCES = [
+    {"title": "Vietnam retail sales up 8.1% in Q3", "url": "https://gso.gov.vn/q3-retail", "domain": "gso.gov.vn", "snippet": "", "favicon": "", "n": 1, "source_tier": "official", "date_hint": "2026-10-04"},
+    {"title": "Thailand private consumption slows", "url": "https://bot.or.th/consumption", "domain": "bot.or.th", "snippet": "", "favicon": "", "n": 2, "source_tier": "official", "date_hint": "2026-10-20"},
+    {"title": "Penjualan eceran Indonesia Q3 2026", "url": "https://bps.go.id/retail", "domain": "bps.go.id", "snippet": "", "favicon": "", "n": 3, "source_tier": "official"},
+    {"title": "Food prices pressure ASEAN households", "url": "https://reuters.com/asean-food", "domain": "reuters.com", "snippet": "", "favicon": "", "n": 4, "source_tier": "credible", "date_hint": "2026-10-29"},
+    {"title": "East Asia Pacific economic update", "url": "https://worldbank.org/eap", "domain": "worldbank.org", "snippet": "", "favicon": "", "n": 5, "source_tier": "other"},
 ]
 DIAGRAM_CONVERSATIONS = [
     (PREFIX_AUDIT + "ASCII diagram", "Draw the request flow as ASCII", ASCII),
@@ -252,11 +264,18 @@ def seed(data_dir: Path) -> dict[str, int]:
         return conv, user, asst
 
     if not db.rows("SELECT id FROM messages WHERE content = ?", (CHANNEL_CONVERSATIONS[0][1],)):
-        for index, (title, question, answer) in enumerate(CHANNEL_CONVERSATIONS):
+        for index, (title, question, answer, channel) in enumerate(CHANNEL_CONVERSATIONS):
             conv, _, _ = chat(title, question, answer)
+            db.execute("UPDATE conversations SET origin_channel = ? WHERE id = ?", (channel, conv["id"]))
             if index == 0:
                 remote.set_chat_conversation(900001, conv["id"])  # peta Telegram: bahan isi ulang ``origin_channel`` di B1a
             made["channel"] += 1
+    if not exists(STARRED_TITLE):
+        conv, _, _ = chat(STARRED_TITLE, "Susun kerangka laporan kuartal", "Berikut kerangkanya: ringkasan, angka utama, risiko.")
+        db.execute("UPDATE conversations SET pinned = 1 WHERE id = ?", (conv["id"],))
+    if not exists(SOURCES_TITLE):
+        conv, _, asst = chat(SOURCES_TITLE, "Bagaimana pertumbuhan ritel Indonesia Q3 2026?", "Penjualan ritel tumbuh 4,8% YoY [1], ditopang belanja rumah tangga [2]. Vietnam lebih cepat [3][4].")
+        db.execute("UPDATE messages SET web_sources = ? WHERE id = ?", (json.dumps(WEB_SOURCES), asst["id"]))
     for title, question, answer in DIAGRAM_CONVERSATIONS:
         if not exists(title):
             chat(title, question, answer)

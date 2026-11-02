@@ -681,7 +681,7 @@ function BotPage() {
       <ChatArchiveDialog open={archiveOpen} onOpenChange={setArchiveOpen} />
       <div className="flex h-full min-h-0 w-full flex-col">
       <AppToolbar
-        title="Chat"
+        title={(!incognito && activeConversation?.title) || "Chat"}
         actions={
           <>
             <SessionRailToggle open={railOpen} onToggle={toggleRail} />

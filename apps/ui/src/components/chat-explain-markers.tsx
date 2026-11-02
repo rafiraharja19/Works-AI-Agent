@@ -4,7 +4,7 @@ import { Check, Copy, Lightbulb, Puzzle, Sparkles, SquareCode } from "lucide-rea
 import { ExplainRichText } from "@/components/explain-rich-text";
 import { IconButton } from "@/components/icon-button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { matchNoteToBlock } from "@/lib/explain-anchor";
+import { matchNoteToBlock, phrasePattern } from "@/lib/explain-anchor";
 import { stripInlineMarkdown } from "@/lib/math-text";
 import { useI18n, type TranslationKey } from "@/lib/i18n";
 import type { ChatMessage } from "@/lib/chat/types";
@@ -23,6 +23,46 @@ type Target = { key: string; note: ExplainNote; host: HTMLElement };
 
 function collectBlocks(messageEl: Element): HTMLElement[] {
   return Array.from(messageEl.querySelectorAll(".chat-prose")).flatMap((root) => Array.from(root.children).filter((child): child is HTMLElement => child instanceof HTMLElement));
+}
+
+/** Range frasa jangkar di dalam `block` (teks `[data-explain-host]` dilewati); null bila tidak ketemu. */
+function findPhraseRange(block: HTMLElement, quote: string): Range | null {
+  const pattern = phrasePattern(stripInlineMarkdown(quote));
+  if (!pattern) return null;
+  const nodes: Text[] = [];
+  const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    if (!(node.parentElement?.closest("[data-explain-host]"))) nodes.push(node as Text);
+  }
+  const text = nodes.map((node) => node.data).join("");
+  const match = pattern.exec(text);
+  if (!match) return null;
+  const locate = (offset: number): [Text, number] | null => {
+    let rest = offset;
+    for (const node of nodes) {
+      if (rest <= node.data.length) return [node, rest];
+      rest -= node.data.length;
+    }
+    return null;
+  };
+  const start = locate(match.index);
+  const end = locate(match.index + match[0].length);
+  if (!start || !end) return null;
+  const range = document.createRange();
+  range.setStart(...start);
+  range.setEnd(...end);
+  return range;
+}
+
+const HIGHLIGHT_NAME = "works-explain";
+
+/** Garis bawah putus-putus pada frasa lewat CSS Custom Highlight API: tanpa mengubah DOM jawaban (mockup `explain`). */
+function paintHighlights(ranges: Range[]) {
+  const registry = (CSS as unknown as { highlights?: Map<string, unknown> }).highlights;
+  const HighlightCtor = (window as unknown as { Highlight?: new (...ranges: Range[]) => unknown }).Highlight;
+  if (!registry || !HighlightCtor) return;
+  if (ranges.length === 0) registry.delete(HIGHLIGHT_NAME);
+  else registry.set(HIGHLIGHT_NAME, new HighlightCtor(...ranges));
 }
 
 function sameTargets(a: Target[], b: Target[]): boolean {
@@ -97,6 +137,7 @@ export function ChatExplainMarkers({ messages, contentRef }: { messages: ChatMes
     const resolve = () => {
       frame = 0;
       const next: Target[] = [];
+      const ranges: Range[] = [];
       for (const { key, messageId, note } of notes) {
         const messageEl = document.getElementById(`msg-${messageId}`);
         if (!messageEl) continue;
@@ -112,7 +153,10 @@ export function ChatExplainMarkers({ messages, contentRef }: { messages: ChatMes
           hosts.current.set(key, host);
         }
         next.push({ key, note, host });
+        const range = findPhraseRange(block, note.anchorQuote);
+        if (range) ranges.push(range);
       }
+      paintHighlights(ranges);
       setTargets((current) => (sameTargets(current, next) ? current : next));
     };
     const schedule = () => {
@@ -125,6 +169,7 @@ export function ChatExplainMarkers({ messages, contentRef }: { messages: ChatMes
     return () => {
       observer?.disconnect();
       if (frame) window.cancelAnimationFrame(frame);
+      paintHighlights([]);
     };
   }, [contentRef, notes]);
 
