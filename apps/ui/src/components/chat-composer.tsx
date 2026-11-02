@@ -395,7 +395,7 @@ export function ChatComposer({
     !compressing;
   const hint = awaitingAnswer ? t("bot.answerQuestionFirst") : null;
   const iconButton =
-    "flex size-10 shrink-0 items-center justify-center rounded-lg text-composer-foreground transition-colors hover:bg-composer-foreground/10 disabled:cursor-not-allowed disabled:bg-composer-foreground/5 disabled:text-composer-muted disabled:opacity-100";
+    "flex size-8 shrink-0 items-center justify-center rounded-md text-composer-foreground transition-colors hover:bg-composer-foreground/10 disabled:cursor-not-allowed disabled:bg-composer-foreground/5 disabled:text-composer-muted disabled:opacity-100";
   return (
     <div
       data-chat-composer=""
@@ -421,7 +421,7 @@ export function ChatComposer({
         }}
       />
       <div
-        className={`${variant === "landing" ? "max-w-2xl" : "max-w-[768px]"} composer-shell relative mx-auto w-full rounded-2xl border border-emphasis bg-composer px-2 py-1.5 text-composer-foreground`}
+        className={`${variant === "landing" ? "max-w-2xl" : "max-w-[768px]"} composer-shell relative mx-auto w-full rounded-2xl border border-border bg-composer px-2 py-1.5 text-composer-foreground`}
       >
         {showSlashMenu && (
           <div
@@ -572,7 +572,7 @@ export function ChatComposer({
               data-hit
               aria-label={t("bot.stop")}
               title={t("bot.stop")}
-              className="flex size-10 shrink-0 items-center justify-center rounded-full bg-send text-send-foreground transition-colors hover:bg-send/90"
+              className="flex size-8 shrink-0 items-center justify-center rounded-md bg-send text-send-foreground transition-colors hover:bg-send/90"
             >
               <Square className="size-4 fill-current" aria-hidden />
             </UnstyledButton>
@@ -583,7 +583,7 @@ export function ChatComposer({
               disabled={!canSubmit}
               aria-label={t("bot.send")}
               title={blocked ? t("bot.sendBlocked") : undefined}
-              className="flex size-10 shrink-0 items-center justify-center rounded-full bg-send text-send-foreground transition-colors hover:bg-send/90 disabled:cursor-not-allowed disabled:bg-composer-foreground/10 disabled:text-composer-muted"
+              className="flex size-8 shrink-0 items-center justify-center rounded-md bg-send text-send-foreground transition-colors hover:bg-send/90 disabled:cursor-not-allowed disabled:bg-composer-foreground/10 disabled:text-composer-muted"
             >
               <Send className="size-4" aria-hidden />
             </UnstyledButton>

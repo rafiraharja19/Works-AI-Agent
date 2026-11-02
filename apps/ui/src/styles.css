@@ -864,6 +864,8 @@ svg.lucide {
   min-width: 0;
 }
 .chat-prose > :is(p, ul, ol, blockquote, h1, h2, h3) {
+  font-family: var(--font-serif);
+  line-height: 1.65;
   max-width: 72ch;
 }
 @media (max-width: 767px) {
