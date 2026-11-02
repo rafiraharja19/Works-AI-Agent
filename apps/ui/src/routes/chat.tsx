@@ -1071,7 +1071,7 @@ function BotPage() {
                         ? { duration: 0 }
                         : { duration: 0.28, ease: [0.22, 1, 0.36, 1] }
                     }
-                    className="absolute inset-0 z-[60] bg-background p-2"
+                    className="absolute inset-0 z-(--z-panel) bg-background p-2"
                   >
                     {previewFile ? (
                       <ChatFilePreviewPanel

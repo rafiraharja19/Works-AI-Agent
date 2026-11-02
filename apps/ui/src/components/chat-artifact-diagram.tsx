@@ -158,7 +158,7 @@ async function renderMermaidOnce(
             tertiaryTextColor: token("--fg"),
             tertiaryBorderColor: token("--border-strong"),
             textColor: token("--fg"),
-            lineColor: token("--fg-dim"),
+            lineColor: token("--muted"),
             mainBkg: token("--bg-elev"),
             nodeBorder: token("--accent"),
             nodeTextColor: token("--fg"),
@@ -662,7 +662,7 @@ export function ChatArtifactDiagram({
         role="dialog"
         aria-modal="true"
         aria-label={title ?? t("bot.artifactDiagramHint")}
-        className="fixed inset-0 z-[90] bg-[var(--overlay)] p-3 backdrop-blur-[2px] sm:p-8"
+        className="fixed inset-0 z-(--z-lightbox) bg-[var(--overlay)] p-3 backdrop-blur-[2px] sm:p-8"
         onClick={() => setFullscreen(false)}
       >
         <div
