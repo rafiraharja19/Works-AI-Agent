@@ -257,3 +257,11 @@ describe("permukaan dan bayangan bertoken", () => {
     expect([...css.matchAll(/^\s*(--shadow-[\w-]+):/gm)].map((match) => match[1]).sort()).toEqual(["--shadow-active-bar", "--shadow-popover", "--shadow-window"]);
   });
 });
+
+/** 14b.6g: placeholder berupa contoh nyata, bukan "e.g. ...". */
+describe("placeholder", () => {
+  it("tidak memakai awalan e.g. / for example", () => {
+    const found = Object.entries(sources).flatMap(([file, text]) => [...text.matchAll(/placeholder=(?:"([^"]*)"|\{"([^"]*)"\})/g)].filter((match) => /^\s*(e\.g\.?|eg\.?|for example)\b/i.test(match[1] ?? match[2] ?? "")).map((match) => `${file}: ${match[0]}`));
+    expect(found).toEqual([]);
+  });
+});

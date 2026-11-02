@@ -31,7 +31,7 @@ export function SearchTab() {
         }}
       >
         <Field label="Words to find" className="flex-1 basis-56">
-          <input className={inputClass} value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="e.g. invoice, flight, recipe" autoFocus />
+          <input className={inputClass} value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="invoice, flight, recipe" autoFocus />
         </Field>
         <Button type="submit" disabled={!draft.trim()}>
           Search

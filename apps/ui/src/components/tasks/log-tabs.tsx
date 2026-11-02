@@ -112,7 +112,7 @@ export function AuditTab() {
         }}
       >
         <Field label="Filter by tool name" className="flex-1 basis-56">
-          <input className={inputClass} value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="e.g. write_file or providers" />
+          <input className={inputClass} value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="write_file or providers" />
         </Field>
         <Button type="submit" variant="secondary">
           Filter
