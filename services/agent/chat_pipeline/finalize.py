@@ -18,6 +18,7 @@ from artifacts import parse_artifacts
 from schemas import ActionArtifact, TERMINAL_ARTIFACT_TYPES
 from response_segments import SegmentStreamer, validate_persistable
 from stream_filter import ArtifactStreamFilter
+from tool_activity import ActivityTracker
 from web_search import trim_sources_for_ui
 
 EMPTY_REPLY_NOTICE = "_The assistant did not write a reply. The model may have run out of output tokens or stopped after using a tool. Try again or rephrase your request._"
@@ -61,6 +62,7 @@ class ResponseFinalizer:
         self.collected_web_sources: list[dict[str, Any]] = []
         self.collected_images: list[dict[str, Any]] = []
         self.auto_run_announced = False
+        self.activity = ActivityTracker()  # 14b.B4a: frame tool_activity dan daftar yang disimpan bersama pesan
         self.tool_trace: list[tuple[str, bool]] = []  # (nama tool, berhasil?) untuk pemicu belajar latar (15.4-b)
         self._diagram_active = False
         self._diagram_depth = 0
@@ -116,23 +118,40 @@ class ResponseFinalizer:
             return []
         if isinstance(item, tuple) and item[0] == "__artifact__":
             return self.accept_artifact(item[1], tool_artifact=True)
+        if isinstance(item, tuple) and item[0] == "__tool_waiting__":
+            frame = self.activity.waiting(item[2])
+            return [frame] if frame else []
         if isinstance(item, tuple) and item[0] == "__tool_call__":
+            frames: list[dict[str, Any]] = []
             if item[1] in self.web_search_tool_names:
-                return [{"type": "status", "stage": "tool_web_search"}]
-            return []
+                frames.append({"type": "status", "stage": "tool_web_search"})
+            if len(item) >= 4:  # 14b.B4a: (nama, argumen, id)
+                frame = self.activity.call(item[1], item[2], item[3])
+                if frame:
+                    frames.append(frame)
+            return frames
         if isinstance(item, tuple) and item[0] == "__tool_result__":
             tool_name, tool_response = item[1], item[2]
+            result_frames: list[dict[str, Any]] = []
+            if len(item) >= 5:
+                frame = self.activity.result(item[3], tool_response, item[4])
+                if frame:
+                    if isinstance(tool_response, dict) and tool_response.get("auto_source"):
+                        frame["auto"] = True
+                        self.activity.mark_auto(item[3])
+                    result_frames.append(frame)
             if len(self.tool_trace) < 100:
                 self.tool_trace.append((str(tool_name), not (isinstance(tool_response, dict) and "error" in tool_response)))
             if self.v2:
                 self.grounding_parts.append(json.dumps(tool_response, ensure_ascii=False, default=str)[:20000])
             if isinstance(tool_response, dict) and tool_response.get("auto_source") and not self.auto_run_announced:
                 self.auto_run_announced = True  # 18.8: satu baris "dijalankan otomatis" per jawaban
-                return [{"type": "status", "stage": "auto_run"}]
+                result_frames.append({"type": "status", "stage": "auto_run"})
+                return result_frames
             if tool_name == "web_search":
                 self.collected_web_sources.extend(trim_sources_for_ui((tool_response or {}).get("results") or []))
                 self.collected_images.extend((tool_response or {}).get("images") or [])
-            return []
+            return result_frames
         return self.accept_text(str(item))
 
     def accept_text(self, text: str) -> list[dict[str, Any]]:

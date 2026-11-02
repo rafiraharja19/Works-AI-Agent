@@ -21,6 +21,7 @@ import json
 import os
 import re
 import time
+import uuid
 import wave
 from typing import Any, Optional
 
@@ -995,7 +996,9 @@ def _run_agentic_loop(
                 )
                 continue
 
-            yield ("__tool_call__", name)
+            call_id = uuid.uuid4().hex[:12]
+            call_started = time.monotonic()
+            yield ("__tool_call__", name, call_args, call_id)  # 14b.B4a: argumen dan id ikut, konsumen lama hanya membaca item[1]
 
             function_response, staged = tool_dispatcher(
                 name,
@@ -1020,13 +1023,14 @@ def _run_agentic_loop(
                     "fallback_model": recovery.fallback_model if not recovery.fallback_used else None,
                     "approval": {**approval, "slot": slot, "results": _json_safe(response_parts), "image_parts": _json_safe(image_parts)},
                 }
+                yield ("__tool_waiting__", name, call_id)
                 yield ("__paused__", "ask_user_question", paused_question, resumable_state)
                 return
             tool_artifact = None
             if isinstance(function_response, dict):
                 image_parts.extend(function_response.pop("__images__", None) or [])
                 tool_artifact = function_response.pop("__artifact__", None)  # mis. text_to_speech -> pemutar audio di chat
-            yield ("__tool_result__", name, function_response)
+            yield ("__tool_result__", name, function_response, call_id, int((time.monotonic() - call_started) * 1000))
             if tool_artifact is not None and (built := build_tool_artifact(tool_artifact)) is not None:
                 yield ("__artifact__", built)
             if telemetry:

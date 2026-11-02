@@ -1,0 +1,196 @@
+"""Frame aktivitas tool untuk stream chat (14b.B4a): satu frame ``tool_activity`` per panggilan, diperbarui saat hasil tiba.
+
+Frame membawa data, bukan teks tampil: ``kind``, ``summary`` (satu baris Inggris), ``target`` (jalur/URL/perintah), status, durasi, ``exit_code``,
+potongan hasil (maks 2 KB, rahasia disamarkan), ``shell_output_id`` untuk output shell panjang, dan ``stats`` untuk edit. UI menurunkan teks tampil
+dari ``kind`` + ``summary`` (K6). Daftar akhir disimpan bersama pesan agar muat ulang identik.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from typing import Any, Optional
+
+from secret_redaction import redact_secrets
+
+KINDS = ("shell", "read", "edit", "write", "search", "fetch", "mcp", "browser", "memory", "preference", "other")
+STATUSES = ("running", "waiting_approval", "ok", "error", "cancelled")
+PREVIEW_CHARS = 2048
+SUMMARY_CHARS = 160
+TARGET_CHARS = 300
+MAX_ACTIVITIES = 100
+
+_KIND_BY_NAME = {
+    "run_shell": "shell", "execute_code": "shell", "process_manage": "shell", "read_shell_output": "shell",
+    "read_file": "read", "list_dir": "read", "view_image": "read",
+    "edit": "edit", "apply_patch": "edit",
+    "write_file": "write", "move_files": "write",
+    "web_search": "search", "search_files": "search", "session_search": "search", "memory_search": "search",
+    "web_extract": "fetch",
+    "mcp_call": "mcp",
+    "browser_manage": "browser",
+    "memory_save": "memory",
+    "about_me_update": "preference",
+}
+
+_SUMMARY_VERB = {
+    "shell": "Run command", "read": "Read", "edit": "Edit", "write": "Write", "search": "Search", "fetch": "Fetch",
+    "mcp": "Call", "browser": "Browser", "memory": "Save memory", "preference": "Save preference", "other": "Run",
+}
+
+
+def kind_for(name: str) -> str:
+    if name in _KIND_BY_NAME:
+        return _KIND_BY_NAME[name]
+    if name.startswith("browser"):
+        return "browser"
+    return "other"
+
+
+def _clip(value: Any, limit: int) -> str:
+    text = " ".join(str(value if value is not None else "").split())
+    return text if len(text) <= limit else text[: limit - 1] + "…"
+
+
+def target_for(name: str, args: dict[str, Any]) -> Optional[str]:
+    """Perintah, jalur, URL atau kueri yang disasar panggilan (disamarkan, dipangkas)."""
+    for key in ("command", "path", "file_path", "url", "query", "pattern", "directory", "dir", "key", "title"):
+        value = args.get(key)
+        if isinstance(value, str) and value.strip():
+            return _clip(redact_secrets(value), TARGET_CHARS)
+    if name == "mcp_call":
+        return _clip(f"{args.get('server') or '?'} · {args.get('tool') or '?'}", TARGET_CHARS)
+    return None
+
+
+def summary_for(name: str, kind: str, args: dict[str, Any]) -> str:
+    target = target_for(name, args)
+    verb = _SUMMARY_VERB.get(kind, "Run")
+    if kind == "other":
+        verb = f"Run {name}"
+    return _clip(f"{verb} {target}" if target else verb, SUMMARY_CHARS)
+
+
+def input_summary(args: dict[str, Any]) -> str:
+    try:
+        text = json.dumps(args, ensure_ascii=False, default=str)
+    except (TypeError, ValueError):
+        text = str(args)
+    return _clip(redact_secrets(text), 400)
+
+
+def _error_code(response: Any) -> Optional[str]:
+    if isinstance(response, dict):
+        error = response.get("error")
+        if isinstance(error, str) and error:
+            return error[:60]
+        if isinstance(error, dict):
+            return str(error.get("code") or "error")[:60]
+        if response.get("is_error"):
+            return "tool_error"
+    return None
+
+
+def _preview(response: Any) -> str:
+    if isinstance(response, dict):
+        for key in ("summary", "output", "stdout", "content", "text", "message"):
+            value = response.get(key)
+            if isinstance(value, str) and value:
+                return redact_secrets(value)[:PREVIEW_CHARS]
+    try:
+        text = json.dumps(response, ensure_ascii=False, default=str)
+    except (TypeError, ValueError):
+        text = str(response)
+    return redact_secrets(text)[:PREVIEW_CHARS]
+
+
+_DIFF_ADD = re.compile(r"^\+(?!\+\+)", re.MULTILINE)
+_DIFF_DEL = re.compile(r"^-(?!--)", re.MULTILINE)
+
+
+def _stats(kind: str, response: Any) -> Optional[dict[str, int]]:
+    if kind not in ("edit", "write") or not isinstance(response, dict):
+        return None
+    added, removed = response.get("lines_added"), response.get("lines_removed")
+    if isinstance(added, int) and isinstance(removed, int):
+        return {"lines_added": added, "lines_removed": removed}
+    diff = response.get("diff")
+    if isinstance(diff, str) and diff:
+        return {"lines_added": len(_DIFF_ADD.findall(diff)), "lines_removed": len(_DIFF_DEL.findall(diff))}
+    return None
+
+
+class ActivityTracker:
+    """Mengubah item ``__tool_call__``/``__tool_result__`` dari loop agen menjadi frame ``tool_activity`` dan menyimpan daftar akhirnya."""
+
+    def __init__(self, auto: bool = False) -> None:
+        self.items: list[dict[str, Any]] = []
+        self._by_id: dict[str, dict[str, Any]] = {}
+        self._auto = auto
+
+    def _frame(self, item: dict[str, Any]) -> dict[str, Any]:
+        return {"type": "tool_activity", **item}
+
+    def call(self, name: str, args: dict[str, Any], call_id: str) -> Optional[dict[str, Any]]:
+        if len(self.items) >= MAX_ACTIVITIES:
+            return None
+        kind = kind_for(name)
+        args = args if isinstance(args, dict) else {}
+        item: dict[str, Any] = {
+            "id": call_id, "name": name, "kind": kind, "summary": summary_for(name, kind, args),
+            "input_summary": input_summary(args), "target": target_for(name, args), "status": "running",
+        }
+        if kind == "mcp" and args.get("server"):
+            item["server"] = _clip(args["server"], 80)
+        if self._auto:
+            item["auto"] = True
+        self.items.append(item)
+        self._by_id[call_id] = item
+        return self._frame(item)
+
+    def waiting(self, call_id: str) -> Optional[dict[str, Any]]:
+        item = self._by_id.get(call_id)
+        if item is None:
+            return None
+        item["status"] = "waiting_approval"
+        return self._frame(item)
+
+    def result(self, call_id: str, response: Any, duration_ms: Optional[int] = None) -> Optional[dict[str, Any]]:
+        item = self._by_id.get(call_id)
+        if item is None:
+            return None
+        code = _error_code(response)
+        item["status"] = "error" if code else "ok"
+        if code:
+            item["error_code"] = code
+        if duration_ms is not None:
+            item["duration_ms"] = max(0, int(duration_ms))
+        if isinstance(response, dict):
+            exit_code = response.get("exit_code")
+            if isinstance(exit_code, int) and not isinstance(exit_code, bool):
+                item["exit_code"] = exit_code
+                if exit_code != 0 and not code:
+                    item["status"] = "error"
+                    item["error_code"] = "exit_nonzero"
+            output_id = response.get("output_id")
+            if isinstance(output_id, str) and output_id:
+                item["shell_output_id"] = output_id
+        stats = _stats(item["kind"], response)
+        if stats:
+            item["stats"] = stats
+        item["result_preview"] = _preview(response)
+        return self._frame(item)
+
+    def mark_auto(self, call_id: str) -> None:
+        item = self._by_id.get(call_id)
+        if item is not None:
+            item["auto"] = True
+
+    def finish_open(self, status: str = "cancelled") -> list[dict[str, Any]]:
+        """Panggilan yang masih berjalan saat giliran berakhir (Stop, galat) ditutup dengan ``status`` supaya tidak tampil berjalan selamanya."""
+        frames = []
+        for item in self.items:
+            if item["status"] in ("running", "waiting_approval"):
+                item["status"] = status
+                frames.append(self._frame(item))
+        return frames
