@@ -11,7 +11,6 @@ import { ChatUserMessage } from "@/components/chat-user-message";
 import { ChatBranchControls, ChatForkButton } from "./chat-branch-controls";
 import { forkPlacement } from "@/lib/chat/fork-placement";
 import { useChatStore, selectConversationBranch, forkConversationAt } from "@/lib/chat-store";
-import { ChatWebSourcePanel } from "@/components/chat-web-source-panel";
 import type { ActionDecisionInput } from "@/lib/chat-sse";
 import type { ChatMessage } from "@/lib/chat-store";
 import { isFinalMessage, type ResponseVersion } from "@/lib/stream-status";
@@ -167,9 +166,6 @@ export function ChatMessageItem({
         />
       )}
       {placement === "standalone" && <div className="flex pl-1">{forkButton}</div>}
-      {m.role === "bot" && m.webSources?.length ? (
-        <ChatWebSourcePanel sources={m.webSources} />
-      ) : null}
       {botActionBarVisible && (
         <ChatActionBar
           messageId={m.id}

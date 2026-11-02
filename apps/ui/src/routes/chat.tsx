@@ -11,6 +11,7 @@ import { ChatComposer } from "@/components/chat-composer";
 import { ChatExplainMarkers } from "@/components/chat-explain-markers";
 import { FeatureBoundary } from "@/components/feature-boundary";
 import { BackgroundTasksCard } from "@/components/inspector/background-tasks-card";
+import { SourcesCard } from "@/components/inspector/sources-card";
 import { ConnectorsCard } from "@/components/inspector/connectors-card";
 import { ContextCard } from "@/components/inspector/context-card";
 import { EnvironmentCard } from "@/components/inspector/environment-card";
@@ -690,6 +691,7 @@ function BotPage() {
             <EnvironmentCard conversationId={incognito ? null : conversationId} />
             <ContextCard conversationId={incognito ? null : conversationId} pending={pending} onCompact={() => void runCompact()} />
             <ConnectorsCard />
+            <SourcesCard messages={messages} />
             <ChatFileChanges variant="card" conversationId={incognito ? null : conversationId} pending={pending} />
             <BackgroundTasksCard conversationId={incognito ? null : conversationId} />
             <FilesCard

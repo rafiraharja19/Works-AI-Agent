@@ -1,3 +1,4 @@
+import { CitationChip } from "@/components/citation-chip";
 import { ChatSectionHeading } from "@/components/chat-section-actions";
 import { memo, useMemo, type ReactNode } from "react";
 import { AlertCircle, AlertTriangle, CheckCircle2, Info, Lightbulb, Sparkles } from "lucide-react";
@@ -357,21 +358,7 @@ export const ChatMarkdown = memo(function ChatMarkdown({
         const source = citeMatch
           ? findCitedSource(webSources ?? [], Number(citeMatch[1]))
           : undefined;
-        if (citeMatch && source) {
-          return (
-            <a
-              href={source.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              title={source.title}
-              aria-label={`${citeMatch?.[1]}. ${source.title} (${source.domain})`}
-              className="mx-0.5 inline-flex min-h-4 items-center gap-0.5 rounded border border-border bg-surface-2 px-1 py-0 align-middle text-caption leading-none font-semibold text-muted-foreground no-underline! transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1 focus-visible:ring-offset-background"
-            >
-              <img src={source.favicon} alt="" className="size-2.5 shrink-0 rounded-sm" />
-              <span className="max-w-[6rem] truncate">{source.domain}</span>
-            </a>
-          );
-        }
+        if (citeMatch && source) return <CitationChip source={source} num={citeMatch[1]} />;
         const external = href && !citeMatch ? parseLink(href) : null;
         if (external) {
           return (
