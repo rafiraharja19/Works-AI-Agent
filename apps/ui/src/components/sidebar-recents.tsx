@@ -322,7 +322,7 @@ export function SidebarRecents() {
               type="button"
               aria-pressed={activeFilter === entry.id}
               onClick={() => setFilter(entry.id)}
-              className={`rounded-full px-2.5 py-0.5 text-footnote transition-colors ${activeFilter === entry.id ? "bg-surface-2 font-semibold text-foreground" : "text-muted-foreground hover:text-foreground"}`}
+              className={`inline-flex min-h-7 items-center rounded-full px-2.5 text-footnote transition-colors ${activeFilter === entry.id ? "bg-surface-2 font-semibold text-foreground" : "text-muted-foreground hover:text-foreground"}`}
             >
               {entry.label}
             </UnstyledButton>

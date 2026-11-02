@@ -135,6 +135,18 @@ describe("kontras teks status di atas tint (WCAG 4.5:1)", () => {
   }
 });
 
+describe("pil destruktif: text-destructive-text di atas bg-destructive/15 (WCAG 4.5:1)", () => {
+  for (const [themeName, theme] of [["dark", dark], ["light", light]] as const) {
+    for (const base of ["--bg", "--bg-elev"]) {
+      it(`${themeName}: di atas ${base}`, () => {
+        const [r, g, b] = parseColor(theme["--destructive"]!);
+        const withTint = { ...theme, "--tmp-tint": `rgba(${r}, ${g}, ${b}, 0.15)` };
+        expect(contrastOnTint(withTint, "--destructive-text", "--tmp-tint", base)).toBeGreaterThanOrEqual(4.5);
+      });
+    }
+  }
+});
+
 describe("kontras teks (WCAG 4.5:1)", () => {
   for (const [themeName, theme] of [["dark", dark], ["light", light]] as const) {
     for (const [label, fg, bg] of TEXT_PAIRS) {
