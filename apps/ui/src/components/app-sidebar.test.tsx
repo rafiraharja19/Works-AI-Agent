@@ -18,7 +18,7 @@ describe("AppSidebar (docked)", () => {
       .getAllByRole("link")
       .map((link) => link.textContent?.replace(/\d+\+?\s*waiting/, "").trim());
     expect(labels).toEqual(["Inbox", "Knowledge", "Tasks"]);
-    expect(within(nav).getAllByRole("button").map((button) => button.textContent?.trim())).toEqual(["New chat", "Search"]);
+    expect(within(nav).getAllByRole("button").map((button) => button.textContent?.trim())).toEqual(["New chat", "", "Search"]);
     const all = screen.getAllByRole("link").map((link) => link.textContent?.replace(/\d+\+?\s*waiting/, "").trim());
     expect(all[all.length - 1]).toBe("Settings");
   });

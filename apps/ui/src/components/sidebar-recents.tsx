@@ -2,7 +2,6 @@ import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { isToday, isYesterday, subDays } from "date-fns";
 import {
-  EyeOff,
   Archive,
   Download,
   MoreVertical,
@@ -19,7 +18,6 @@ import {
   renameConversationTitle,
   startConversationStatusSync,
   toggleConversationPinned,
-  toggleIncognito,
   useChatStore,
 } from "@/lib/chat-store";
 import { listMessages, type ConversationRow } from "@/lib/conversations";
@@ -32,15 +30,9 @@ import {
 } from "@/lib/chat-export";
 import { type Translate, useI18n } from "@/lib/i18n";
 import { ConfirmDialog } from "@/components/confirm-dialog";
-import { ChatArchiveDialog } from "@/components/chat-archive-dialog";
 import { ChatExportDialog } from "@/components/chat-export-dialog";
 import { OverlayScroll } from "@/components/ui/overlay-scroll";
 import { IconButton } from "@/components/icon-button";
-import {
-  sidebarFooterRow,
-  sidebarRowIcon,
-  sidebarRowQuiet,
-} from "@/components/ui/row-classes";
 import { toast } from "sonner";
 import {
   DropdownMenu,
@@ -81,11 +73,10 @@ function groupConversations(
 export function SidebarRecents() {
   const { lang, t } = useI18n();
   const navigate = useNavigate();
-  const { conversations, conversationId, incognito, liveConversationIds } = useChatStore();
+  const { conversations, conversationId, liveConversationIds } = useChatStore();
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editValue, setEditValue] = useState("");
   const [deleteTarget, setDeleteTarget] = useState<ConversationRow | null>(null);
-  const [archiveOpen, setArchiveOpen] = useState(false);
   const [exportTarget, setExportTarget] = useState<ConversationRow | null>(null);
   const exportMenuRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const exportReturnFocusRef = useRef<HTMLButtonElement | null>(null);
@@ -223,14 +214,7 @@ export function SidebarRecents() {
         </UnstyledButton>
       )}
       {editingId !== conversation.id && (
-        <div className="flex w-[4.25rem] shrink-0 items-center gap-0.5 overflow-hidden opacity-100 transition-[width,opacity] [@media(hover:hover)]:pointer-events-none [@media(hover:hover)]:w-0 [@media(hover:hover)]:opacity-0 group-hover/history-row:pointer-events-auto group-hover/history-row:w-[4.25rem] group-hover/history-row:opacity-100 group-focus-within/history-row:pointer-events-auto group-focus-within/history-row:w-[4.25rem] group-focus-within/history-row:opacity-100">
-          <IconButton
-            onClick={() => void toggleConversationPinned(conversation.id, !conversation.pinned)}
-            label={conversation.pinned ? t("bot.unpinChat") : t("bot.pinChat")}
-            size="sm"
-          >
-            {conversation.pinned ? <PinOff className="size-4" /> : <Pin className="size-4" />}
-          </IconButton>
+        <div className="flex w-8 shrink-0 items-center gap-0.5 overflow-hidden opacity-100 transition-[width,opacity] [@media(hover:hover)]:pointer-events-none [@media(hover:hover)]:w-0 [@media(hover:hover)]:opacity-0 group-hover/history-row:pointer-events-auto group-hover/history-row:w-8 group-hover/history-row:opacity-100 group-focus-within/history-row:pointer-events-auto group-focus-within/history-row:w-8 group-focus-within/history-row:opacity-100">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <IconButton
@@ -254,6 +238,17 @@ export function SidebarRecents() {
               }}
             >
               <DropdownMenuItem
+                onClick={() => void toggleConversationPinned(conversation.id, !conversation.pinned)}
+                className="gap-2 rounded-lg"
+              >
+                {conversation.pinned ? (
+                  <PinOff className="size-4" aria-hidden="true" />
+                ) : (
+                  <Pin className="size-4" aria-hidden="true" />
+                )}
+                {conversation.pinned ? t("bot.unpinChat") : t("bot.pinChat")}
+              </DropdownMenuItem>
+              <DropdownMenuItem
                 onClick={() => startEdit(conversation)}
                 className="gap-2 rounded-lg"
               >
@@ -274,6 +269,7 @@ export function SidebarRecents() {
                 <Archive className="size-4" aria-hidden="true" />
                 {t("bot.archiveChat")}
               </DropdownMenuItem>
+              <DropdownMenuSeparator />
               <DropdownMenuItem
                 onClick={() => {
                   menuOpensDialogRef.current = true;
@@ -283,18 +279,6 @@ export function SidebarRecents() {
               >
                 <Trash2 className="size-4" aria-hidden="true" />
                 {t("bot.deleteChat")}
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                onClick={() => void toggleConversationPinned(conversation.id, !conversation.pinned)}
-                className="gap-2 rounded-lg"
-              >
-                {conversation.pinned ? (
-                  <PinOff className="size-4" aria-hidden="true" />
-                ) : (
-                  <Pin className="size-4" aria-hidden="true" />
-                )}
-                {conversation.pinned ? t("bot.unpinChat") : t("bot.pinChat")}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -310,14 +294,14 @@ export function SidebarRecents() {
       </div>
       <OverlayScroll className="space-y-4 px-3 pb-4" deps={conversations.length}>
         {conversations.length === 0 ? (
-          <p className="text-footnote text-muted-foreground font-mono text-center py-6">
+          <p className="py-6 text-center text-footnote text-muted-foreground">
             {t("bot.emptyHistory")}
           </p>
         ) : (
           <>
             {pinnedConversations.length > 0 && (
               <div>
-                <p className="px-2 pb-1.5 font-mono text-footnote uppercase tracking-wider text-muted-foreground">
+                <p className="px-2 pb-1.5 text-footnote font-semibold text-muted-foreground">
                   {t("bot.pinnedSection")}
                 </p>
                 <div className="space-y-1">{pinnedConversations.map(renderConversation)}</div>
@@ -327,7 +311,7 @@ export function SidebarRecents() {
               .filter((label) => groups.has(label))
               .map((label) => (
                 <div key={label}>
-                  <p className="px-2 pb-1.5 font-mono text-footnote uppercase tracking-wider text-muted-foreground">
+                  <p className="px-2 pb-1.5 text-footnote font-semibold text-muted-foreground">
                     {label}
                   </p>
                   <div className="space-y-1">{groups.get(label)!.map(renderConversation)}</div>
@@ -336,43 +320,6 @@ export function SidebarRecents() {
           </>
         )}
       </OverlayScroll>
-      <div className="divide-y divide-border border-t border-border px-3 py-1">
-        <UnstyledButton
-          type="button"
-          onClick={() => setArchiveOpen(true)}
-          className={`${sidebarFooterRow} ${sidebarRowQuiet}`}
-        >
-          <Archive className={sidebarRowIcon} aria-hidden="true" />
-          {t("bot.archiveTitle")}
-        </UnstyledButton>
-        <label
-          className={`${sidebarFooterRow} ${sidebarRowQuiet} group cursor-pointer justify-between py-1`}
-        >
-          <span
-            className={`flex min-w-0 flex-1 items-center gap-2 text-body ${
-              incognito ? "text-foreground" : "text-muted-foreground group-hover:text-foreground"
-            }`}
-          >
-            <EyeOff className={sidebarRowIcon} aria-hidden="true" />
-            {t("bot.incognitoToggle")}
-          </span>
-          <UnstyledButton
-            type="button"
-            role="switch"
-            aria-checked={incognito}
-            onClick={() => toggleIncognito(!incognito)}
-            className={`relative h-5 w-9 shrink-0 rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ${
-              incognito ? "bg-accent" : "bg-border-strong"
-            }`}
-          >
-            <span
-              className={`absolute left-0.5 top-0.5 size-4 rounded-full bg-background shadow transition-transform ${
-                incognito ? "translate-x-4" : "translate-x-0"
-              }`}
-            />
-          </UnstyledButton>
-        </label>
-      </div>
       <ConfirmDialog
         open={deleteTarget !== null}
         onOpenChange={(open) => !open && setDeleteTarget(null)}
@@ -391,7 +338,6 @@ export function SidebarRecents() {
         onDownload={handleExport}
         onReturnFocus={() => exportReturnFocusRef.current?.focus()}
       />
-      <ChatArchiveDialog open={archiveOpen} onOpenChange={setArchiveOpen} />
     </div>
   );
 }

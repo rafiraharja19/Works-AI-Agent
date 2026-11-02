@@ -1,13 +1,15 @@
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { BookOpen, Inbox, ListChecks, Search, Settings, SquarePen, X } from "lucide-react";
+import { Archive, BookOpen, ChevronDown, EyeOff, Inbox, ListChecks, Search, Settings, SquarePen, X } from "lucide-react";
 import { IconButton } from "@/components/icon-button";
 import { sidebarRowBase, sidebarRowQuiet } from "@/components/ui/row-classes";
 import { useModalPanelFocus } from "@/hooks/use-modal-panel-focus";
 import { SidebarRecents } from "@/components/sidebar-recents";
 import { UnstyledButton } from "@/components/ui/unstyled";
 import { useAppShell, type SidebarMode } from "@/lib/app-shell";
-import { startNewConversation } from "@/lib/chat-store";
+import { startNewConversation, toggleIncognito, useChatStore } from "@/lib/chat-store";
+import { ChatArchiveDialog } from "@/components/chat-archive-dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 
 /**
@@ -48,22 +50,52 @@ function InboxBadge({ pending }: { pending: number }) {
 function NavContent({ pending, showSettings, onNavigate, rail = false }: { pending: number; showSettings: boolean; onNavigate?: () => void; rail?: boolean }) {
   const navigate = useNavigate();
   const { setSearchOpen } = useAppShell();
+  const { incognito } = useChatStore();
+  const [archiveOpen, setArchiveOpen] = useState(false);
   const railClass = rail ? "items-center [&_a]:w-10 [&_button]:w-10 [&_a]:justify-center [&_button]:justify-center [&_a]:px-0 [&_button]:px-0 [&_.nav-label]:sr-only" : "";
   return (
     <>
       <nav aria-label="Main" data-rail={rail || undefined} className={cn("flex flex-col gap-1 p-2", railClass)}>
-        <UnstyledButton
-          type="button"
-          className={rowClass}
-          onClick={() => {
-            startNewConversation();
-            void navigate({ to: "/chat" });
-            onNavigate?.();
-          }}
-        >
-          <SquarePen aria-hidden="true" />
-          <span className="nav-label">New chat</span>
-        </UnstyledButton>
+        <div className="flex items-center gap-1">
+          <UnstyledButton
+            type="button"
+            className={cn(rowClass, "min-w-0 flex-1")}
+            onClick={() => {
+              startNewConversation();
+              void navigate({ to: "/chat" });
+              onNavigate?.();
+            }}
+          >
+            <SquarePen aria-hidden="true" />
+            <span className="nav-label">New chat</span>
+          </UnstyledButton>
+          {rail ? null : (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <IconButton label="More chat options" size="sm">
+                  <ChevronDown aria-hidden="true" />
+                </IconButton>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="min-w-[12rem] p-1.5">
+                <DropdownMenuItem
+                  onClick={() => {
+                    toggleIncognito(!incognito);
+                    void navigate({ to: "/chat" });
+                    onNavigate?.();
+                  }}
+                  className="gap-2 rounded-lg"
+                >
+                  <EyeOff className="icon-md" aria-hidden="true" />
+                  {incognito ? "Leave incognito chat" : "New incognito chat"}
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setArchiveOpen(true)} className="gap-2 rounded-lg">
+                  <Archive className="icon-md" aria-hidden="true" />
+                  Archived chats
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
+        </div>
         <UnstyledButton
           type="button"
           className={rowClass}
@@ -90,6 +122,7 @@ function NavContent({ pending, showSettings, onNavigate, rail = false }: { pendi
         </Link>
       </nav>
       {rail ? <div className="flex-1" /> : <SidebarRecents />}
+      <ChatArchiveDialog open={archiveOpen} onOpenChange={setArchiveOpen} />
       {showSettings ? (
         <div className={cn("border-t border-border p-2", rail && "flex justify-center")}>
           <Link to="/settings" search={{ section: "models" }} className={cn(rowClass, rail && "w-10 justify-center px-0")} onClick={onNavigate}>

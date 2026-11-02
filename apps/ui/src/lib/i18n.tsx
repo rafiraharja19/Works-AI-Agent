@@ -728,9 +728,9 @@ const en = {
   "bot.deleteChatDialogDescription":
     'Conversation "{title}" will be permanently deleted and cannot be undone.',
   "bot.deleteChatFailed": "Could not delete the conversation. Try again.",
-  "bot.pinChat": "Pin conversation",
-  "bot.unpinChat": "Unpin conversation",
-  "bot.pinnedSection": "Pinned",
+  "bot.pinChat": "Star",
+  "bot.unpinChat": "Unstar",
+  "bot.pinnedSection": "Starred",
   "bot.historyMenu": "Conversation menu",
   "bot.statusIdle": "Not answering",
   "bot.statusGenerating": "Writing an answer",

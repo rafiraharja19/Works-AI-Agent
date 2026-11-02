@@ -60,3 +60,49 @@ describe("chat page next to the app sidebar", () => {
     expect(recents).not.toContain("startNewConversation");
   });
 });
+
+const row = (id: string, title: string, extra: Record<string, unknown> = {}) => ({
+  id,
+  title,
+  archived: false,
+  pinned: false,
+  unread: false,
+  ai_status: "idle",
+  ai_status_at: "2026-11-02T00:00:00Z",
+  running_summary: null,
+  summary_upto: null,
+  last_message_at: new Date().toISOString(),
+  created_at: "2026-11-02T00:00:00Z",
+  updated_at: new Date().toISOString(),
+  ...extra,
+});
+
+describe("Recents (14b.2b)", () => {
+  it("shows a Starred section first, in sentence case, with no star toggle button on the row", async () => {
+    stubBackend({ "GET /api/conversations": { conversations: [row("a", "Alpha chat", { pinned: true }), row("b", "Beta chat")] } });
+    renderWithApp(<AppSidebar {...base} />, "/chat");
+    const heading = await screen.findByText("Starred");
+    expect(heading.className).not.toContain("uppercase");
+    expect(heading.className).not.toContain("font-mono");
+    const order = screen.getAllByText(/Alpha chat|Beta chat/).map((node) => node.textContent);
+    expect(order[0]).toContain("Alpha chat");
+    expect(screen.queryByRole("button", { name: "Unstar" })).toBeNull();
+    expect(screen.getAllByRole("button", { name: "Conversation menu" })).toHaveLength(2);
+  });
+
+  it("shows no status dot for idle conversations", async () => {
+    stubBackend({ "GET /api/conversations": { conversations: [row("a", "Alpha chat")] } });
+    const { container } = renderWithApp(<AppSidebar {...base} />, "/chat");
+    await screen.findByText("Alpha chat");
+    expect(container.querySelector(".conv-lamp")).toBeNull();
+  });
+
+  it("moved Archived and Incognito out of the list into the New chat menu", () => {
+    const recents = readFileSync(new NodeURL("./sidebar-recents.tsx", import.meta.url), "utf8");
+    expect(recents).not.toContain("incognitoToggle");
+    expect(recents).not.toContain("archiveTitle");
+    const sidebar = readFileSync(new NodeURL("./app-sidebar.tsx", import.meta.url), "utf8");
+    expect(sidebar).toContain("New incognito chat");
+    expect(sidebar).toContain("Archived chats");
+  });
+});
