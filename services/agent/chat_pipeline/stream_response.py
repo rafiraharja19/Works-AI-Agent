@@ -102,7 +102,7 @@ import memory_extract
 from tools_calculator import CALCULATOR_TOOL
 from tools_reminders import PERSONAL_REMINDERS_TOOL
 from tools_web_search import WEB_SEARCH_TOOL
-from typing import Optional
+from typing import Any, Optional
 from upload_limits import MAX_FILES_PER_MESSAGE, validate_uploads
 from web_search import trim_sources_for_ui
 
@@ -120,6 +120,45 @@ def _message_usage(telemetry: ResponseTelemetry, requested_model: Optional[str])
         return usage
     except Exception:  # noqa: BLE001 - pemakaian hanya tambahan; jawaban tetap disimpan
         return {"final_status": "done"}
+
+
+def _save_partial(conversation: dict, finalizer: Any, route: Any, telemetry: ResponseTelemetry, *, status: str, error_code: Optional[str],
+                  parent_id: Optional[str], expected_leaf: Optional[str]) -> Optional[dict]:
+    """Simpan teks parsial dan aktivitas tool saat giliran berhenti di tengah (Stop, timeout, galat; 14b.B4e). Tidak pernah melempar."""
+    try:
+        text = finalizer.accumulated.strip()
+        finalizer.activity.finish_open("error" if status == "failed" else "cancelled")
+        if not text and not finalizer.activity.items:
+            return None
+        usage = {**_message_usage(telemetry, getattr(route, "model", None)), "final_status": status}
+        if error_code:
+            usage["error_code"] = error_code[:60]
+        tree = tree_mode_enabled()
+        message = insert_message(
+            conversation_id=conversation["id"], role="assistant", content=text, model=getattr(route, "model", None), route=getattr(route, "intent", None),
+            parent_id=parent_id if tree else None, usage=usage, tool_activity=finalizer.activity.items or None,
+        )
+        if tree:
+            advance_active_leaf(conversation["id"], expected_leaf, message["id"])
+        touch_conversation(conversation["id"])
+        current = run_context.current()
+        if current.cancel_event is not None:
+            current.outcome["partial_message_id"] = message["id"]
+        return message
+    except Exception as exc:  # noqa: BLE001 - jawaban parsial hanya tambahan
+        logger.warning("jawaban parsial tidak tersimpan: %s", type(exc).__name__)
+        return None
+
+
+def _partial_ready(scope: dict, incognito: bool) -> bool:
+    """True bila giliran berhenti sebelum jawaban disimpan dan ada yang layak disimpan (teks atau aktivitas tool)."""
+    return (
+        not incognito
+        and scope.get("finalizer") is not None
+        and scope.get("route") is not None
+        and scope.get("assistant_message_id") is None
+        and not scope.get("side_chat_mode")
+    )
 
 
 def _schedule_stream_idle(conversation_id: Optional[str]) -> None:
@@ -556,6 +595,8 @@ async def _stream_chat_response(
 
                     if isinstance(item, tuple) and item[0] == "__paused__":
                         _, paused_tool_name, paused_args, resumable_state = item
+                        resumable_state["partial_text"] = finalizer.accumulated[:20000]  # 14b.B4e: teks sebelum jeda hidup hanya di sini; resume menggabungkannya ke pesan akhir
+                        resumable_state["tool_activity"] = finalizer.activity.items[:100]
                         resumable_state["quality_gate"] = {
                             "level": route.gate_level,
                             "reasons": list(route.gate_reasons),
@@ -860,6 +901,9 @@ async def _stream_chat_response(
 
     except asyncio.CancelledError:
         telemetry.mark_cancelled()
+        if _partial_ready(locals(), incognito):
+            _save_partial(conversation, finalizer, route, telemetry, status="stopped", error_code=None,
+                          parent_id=locals().get("tree_parent_id"), expected_leaf=locals().get("tree_expected_leaf_id"))
         raise
 
     except GeneratorExit:
@@ -872,6 +916,9 @@ async def _stream_chat_response(
 
     except HTTPException as exc:
         telemetry.mark_error(exc)
+        if _partial_ready(locals(), incognito):
+            _save_partial(conversation, finalizer, route, telemetry, status="failed", error_code="http_error",
+                          parent_id=locals().get("tree_parent_id"), expected_leaf=locals().get("tree_expected_leaf_id"))
         if "finalizer" in locals():
             for event in finalizer.close_diagram():
                 yield _sse(event)
@@ -881,6 +928,9 @@ async def _stream_chat_response(
         telemetry.mark_error(exc)
         logger.error(f"CHAT-STREAM ERROR: {type(exc).__name__}")
         _log_exception_frames()
+        if _partial_ready(locals(), incognito):
+            _save_partial(conversation, finalizer, route, telemetry, status="failed", error_code=type(exc).__name__,
+                          parent_id=locals().get("tree_parent_id"), expected_leaf=locals().get("tree_expected_leaf_id"))
         if "finalizer" in locals():
             for event in finalizer.close_diagram():
                 yield _sse(event)

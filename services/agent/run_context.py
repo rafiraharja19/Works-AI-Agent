@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import threading
 from contextvars import ContextVar
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Optional
 
 
@@ -22,6 +22,7 @@ class RunContext:
     subagent: bool = False  # True di dalam eksekusi subagent (tidak boleh mendelegasikan lagi)
     envelope: object = None  # job_envelope.RunEnvelope: izin di depan untuk run jadwal ini (Fase 18.5b)
     work_mode: Optional[str] = None  # mode untuk SELURUH run ini (jadwal: mode job); menimpa mode percakapan (Fase 18.5)
+    outcome: dict = field(default_factory=dict)  # diisi pipeline chat saat giliran berhenti di tengah (mis. partial_message_id), dibaca Run Manager (14b.B4e)
     route: Optional[str] = None  # id rute yang mengawali percakapan di kanalnya (mis. chat Telegram); dasar tool send_message (15.6-c)
 
 

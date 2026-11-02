@@ -14,10 +14,12 @@ from capability_repair import report as capability_repair_report
 from chat_file_memory import OPEN_FILE_TOOL, list_conversation_files
 from chat_pipeline.helpers import WEB_SEARCH_TOOL_NAMES, _dedupe_by_key, _make_agentic_dispatcher
 from chat_pipeline.finalize import ResponseFinalizer, persist_response, terminal_frame
+from response_segments import validate_persistable
 from chat_pipeline.sse import _sse
 from providers.errors import with_reason
 from chat_pipeline.stream_response import _schedule_stream_idle
 from conversation_status import STATUS_AWAITING_INPUT, STATUS_GENERATING, STATUS_IDLE, set_ai_status
+from store import db
 from conversations import advance_active_leaf, get_active_path, get_or_create_conversation, insert_message, touch_conversation
 from fastapi import HTTPException
 from gemini_client import PATIENT_RETRY_WINDOW_SECONDS, resume_agentic_stream
@@ -98,10 +100,13 @@ async def _stream_ask_user_response(
     checkpoint_resolved = False
     heartbeat = asyncio.create_task(lease_heartbeat(conversation_id, pending_id, attempt_id)) if attempt_id and pending_id else None
 
+    error_type = "response_error" if protocol_version >= 2 else "error"  # 14b.B4e: v2 memakai response_error seperti stream utama
+
     try:  # blok persiapan ikut di dalam try: galat di sini tetap melepas checkpoint yang diklaim (21.7-10, AB-02-04)
         rollout_cohort = begin_rollout_request()
         if rollout_cohort == COHORT_LEGACY:
             protocol_version = 1
+            error_type = "error"
         from contextlib import aclosing
         from stream_runtime import aiter_in_thread
 
@@ -283,6 +288,13 @@ async def _stream_ask_user_response(
         clean_message = finalized.content
         artifacts_list = finalized.artifacts
         persist_segments = finalized.segments
+        earlier_text = resumable_state.get("partial_text")
+        if isinstance(earlier_text, str) and earlier_text.strip():  # 14b.B4e: teks sebelum jeda digabung ke pesan akhir
+            clean_message = "\n\n".join(part for part in (earlier_text.strip(), clean_message) if part)
+            if v2:
+                persist_segments = validate_persistable([{"id": "s0", "type": "markdown", "status": "complete", "warnings": [], "text": earlier_text.strip()}]) + list(persist_segments or [])
+        earlier_activity = [item for item in (resumable_state.get("tool_activity") or []) if isinstance(item, dict) and item.get("status") not in ("running", "waiting_approval")]
+        finalizer.activity.items[:0] = earlier_activity  # aktivitas sebelum jeda mendahului yang sesudahnya
         web_sources = finalized.web_sources
         images = finalized.images
         if artifacts_list:
@@ -349,9 +361,10 @@ async def _stream_ask_user_response(
         status_settled = checkpoint_resolved
 
         if not save_failed and canonical_receipt is not None:
-            yield _sse(terminal_frame(protocol_version, canonical_receipt, include_v1_protocol_fields=False))
+            created_at = await asyncio.to_thread(db.scalar, "SELECT created_at FROM messages WHERE id = ?", (assistant_message_id,)) if assistant_message_id else None
+            yield _sse(terminal_frame(protocol_version, {**canonical_receipt, "created_at": created_at, "memory_used": canonical_receipt.get("memory_used") or []}, include_v1_protocol_fields=False))  # 14b.B4e: sama dengan frame akhir stream utama
         else:
-            yield _sse({"type": "error", "message": "Sorry, your answer could not be saved. Please send it again."})
+            yield _sse({"type": error_type, "message": "Sorry, your answer could not be saved. Please send it again."})
         telemetry.mark_final(clean_message)
 
         if not save_failed and await asyncio.to_thread(goals.begin_judging, conversation_id):
@@ -406,7 +419,7 @@ async def _stream_ask_user_response(
             for event in finalizer.close_diagram():
                 yield _sse(event)
         yield _sse({
-            "type": "error",
+            "type": error_type,
             "message": with_reason("Sorry, something went wrong while processing your answer.", exc),
         })
 

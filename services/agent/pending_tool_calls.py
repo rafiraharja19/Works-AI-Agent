@@ -107,7 +107,8 @@ def public_pending_question(pending: Any, conversation: dict, path: list[dict]) 
         return None
     return {"id": pending["id"], "conversation_id": conversation["id"], "tool_name": "ask_user_question",
             "questions": args["questions"], "parent_message_id": state["tree_parent_id"],
-            "expected_leaf_id": state["tree_expected_leaf_id"]}
+            "expected_leaf_id": state["tree_expected_leaf_id"],
+            "partial_text": state["partial_text"] if isinstance(state.get("partial_text"), str) else ""}
 
 
 _CARD_TEXT_LIMITS = (("summary", 400), ("tool", 100), ("target", 500), ("reason", 300), ("expires_at", 40))
