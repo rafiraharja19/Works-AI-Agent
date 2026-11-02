@@ -703,14 +703,15 @@ class TelegramGateway:
         conversation_id = await asyncio.to_thread(remote.get_chat_conversation, chat_id)
         pending = await self.layer.pending_approval(conversation_id) if conversation_id else None
         questions = (pending or {}).get("questions") or []
-        options = [option.get("label") for option in (questions[0].get("options") or [])] if questions else []
+        options = [option for option in (questions[0].get("options") or []) if isinstance(option, dict)] if questions else []
         if not pending or str(pending.get("id")) != pending_id or not 0 <= index < len(options):
             await self._send(chat_id, "That question is no longer open.")
             return
-        chosen = str(options[index])
+        chosen = str(options[index].get("label", ""))
+        answer = str(options[index].get("id") or chosen)  # 14b.B2c: kartu baru dijawab dengan `id` opsi, kartu lama dengan label
         await self._edit_buttons_away(chat_id, message.get("message_id"), chosen)
         await asyncio.to_thread(self._audit, "approval", "approved", f"jawaban lewat tombol: {chosen[:80]}", conversation_id)
-        run = await self.layer.answer_approval(Principal(CHANNEL_TELEGRAM, str(chat_id)), pending_id, [{"question": questions[0].get("question", ""), "selected": [chosen]}], protocol="1")
+        run = await self.layer.answer_approval(Principal(CHANNEL_TELEGRAM, str(chat_id)), pending_id, [{"question": questions[0].get("question", ""), "selected": [answer]}], protocol="1")
         await self._follow(chat_id, run)
 
     async def _handle_mode_callback(self, chat_id: int, message: dict[str, Any], data: str) -> None:

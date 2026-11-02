@@ -9,10 +9,10 @@ import tools_ask_user_question as tool
 class ToolDescriptionTests(unittest.TestCase):
     def test_description_allows_material_ambiguity(self):
         text = tool.ASK_USER_QUESTION.description
-        self.assertIn("tafsir", text)
-        self.assertIn("menebak berisiko", text)
+        self.assertIn("more than one reasonable path", text)
+        self.assertIn("hard to undo", text)
         self.assertNotIn("BUKAN sesuatu", text)  # larangan keras lama
-        self.assertIn("SENDIRIAN", text)  # aturan panggil sendirian tetap
+        self.assertIn("ALONE", text)  # aturan panggil sendirian tetap
 
 
 class PlannerChecksTests(unittest.TestCase):

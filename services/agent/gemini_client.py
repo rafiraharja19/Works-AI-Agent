@@ -27,7 +27,7 @@ from typing import Any, Optional
 from google import genai
 from google.genai import types
 
-from ask_user_args import sanitize_ask_args, validate_ask_args
+from ask_user_args import sanitize_ask_args, sanitize_model_ask_args, validate_ask_args
 from providers.base import TOOL_MODE_ANY, TOOL_MODE_NONE, TurnRequest
 from providers.errors import classify_error, model_unfit
 from providers.gemini import is_empty_text_part as _is_empty_text_part, legacy_contents_to_neutral
@@ -865,7 +865,7 @@ def _run_agentic_loop(
             # Argumen dari model tidak bisa dipercaya (Phase 151): sanitasi lalu validasi. Tidak valid -> JANGAN pause (UI
             # akan menampilkan kartu kosong/crash); balas function_response error agar model mengulang dengan bentuk benar
             # atau menjawab teks. Tetap dibatasi MAX_TOOL_ITERATIONS.
-            paused_args = sanitize_ask_args(dict(pause_call["args"] or {}))
+            paused_args = sanitize_model_ask_args(dict(pause_call["args"] or {}))
             invalid_message = validate_ask_args(paused_args) if pause_call["name"] == "ask_user_question" else None
             if invalid_message is not None:
                 logger.warning("argumen ask_user_question tidak valid (ditolak validasi)")
@@ -927,10 +927,10 @@ def _run_agentic_loop(
                     {
                         "error": "tool_unavailable",
                         "message": (
-                            "Tool ini sudah tidak tersedia untuk permintaan "
-                            "ini. JANGAN panggil lagi -- berikan jawaban "
-                            "akhir sekarang dalam bentuk teks biasa. Jangan "
-                            "menyebut galat atau tool ini kepada pengguna."
+                            "This tool is no longer available for this "
+                            "request. DO NOT call it again -- give the final "
+                            "answer now as plain text. Do not mention an "
+                            "error or this tool to the user."
                         ),
                     },
                 )
@@ -986,9 +986,9 @@ def _run_agentic_loop(
                         {
                             "error": "tool_unavailable",
                             "message": (
-                                "Tool ini tidak tersedia untuk permintaan ini. "
-                                "JANGAN panggil lagi. Gunakan tool yang tersedia "
-                                "atau jawab langsung dengan teks biasa."
+                                "This tool is not available for this request. "
+                                "DO NOT call it again. Use an available tool "
+                                "or answer directly as plain text."
                             ),
                         },
                     )
@@ -1008,7 +1008,7 @@ def _run_agentic_loop(
                 slot = len(response_parts)
                 response_parts.append(None)
                 for later in function_calls[call_index + 1:]:
-                    response_parts.append(tool_result_part(later["name"], {"error": "deferred", "message": "Ditunda: menunggu persetujuan tindakan sebelumnya. Panggil ulang bila masih perlu."}))
+                    response_parts.append(tool_result_part(later["name"], {"error": "deferred", "message": "Deferred: waiting for approval of the previous action. Call it again if it is still needed."}))
                 paused_question = approval.pop("question")
                 resumable_state = {
                     "tool_name": "ask_user_question",

@@ -30,6 +30,7 @@ from pending_tool_calls import (
     finalize_pending_tool_call,
     load_pending_tool_call,
     load_pending_receipt,
+    validate_answers,
     pending_question_matches_path,
     lease_heartbeat,
     release_pending_tool_call,
@@ -480,6 +481,10 @@ def _prepare_ask_user_response(
             status_code=400,
             detail="This question is no longer valid. Please send your question again.",
         ) from None
+
+    invalid_answer = validate_answers(body.pending_id, [answer.model_dump() for answer in body.answers])  # 14b.B2g: sebelum klaim, kartu tetap utuh
+    if invalid_answer is not None:
+        raise HTTPException(status_code=422, detail={"code": "invalid_answer", "message": invalid_answer})
 
     conversation_id = pending.get("conversation_id")
     if not conversation_id:
