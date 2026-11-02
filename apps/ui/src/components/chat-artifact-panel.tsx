@@ -1,3 +1,4 @@
+import { FeatureBoundary } from "@/components/feature-boundary";
 import { useId, useRef, type KeyboardEvent } from "react";
 import { ChevronLeft, ChevronRight, MapPin } from "lucide-react";
 import { ChatArtifactDiagram } from "@/components/chat-artifact-diagram";
@@ -127,6 +128,7 @@ export function ChatArtifactPanel({
         }
       />
       <div className="flex-1 overflow-y-auto p-4">
+        <FeatureBoundary label={type} resetKey={artifact}>
         {type === "table" && <ChatArtifactTable artifact={artifact} />}
         {type === "diagram" && <ChatArtifactDiagram artifact={artifact} />}
         {type === "document" && <ChatArtifactDocument artifact={artifact} />}
@@ -145,6 +147,7 @@ export function ChatArtifactPanel({
           type !== "image" && (
             <ChatMarkdown text={artifactFallbackText(artifact)} />
           )}
+        </FeatureBoundary>
       </div>
     </aside>
   );

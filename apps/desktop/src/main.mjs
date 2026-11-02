@@ -393,10 +393,12 @@ async function refreshKeepAwake() {
   if (state.backend && !state.quitting) {
     try {
       const [remote, telegram] = await Promise.all([backendFetch("/api/remote").then((r) => r.json()), backendFetch("/api/telegram").then((r) => r.json())]);
-      wanted = needsKeepAwake(remote, telegram);
+      wanted = needsKeepAwake(remote, telegram, state.settings.keepAwake);
     } catch {
-      wanted = false; // backend tidak terjangkau: tidak ada yang perlu dijaga
+      wanted = state.settings.keepAwake; // backend tidak terjangkau: hanya pilihan manual yang tersisa
     }
+  } else if (!state.quitting) {
+    wanted = state.settings.keepAwake;
   }
   if (wanted && state.awakeId === null) {
     state.awakeId = powerSaveBlocker.start("prevent-app-suspension");
@@ -524,6 +526,7 @@ function updateSettings(patch) {
   state.settings = applySettingsPatch(previous, patch);
   saveSettings(settingsPath(), state.settings);
   if (state.settings.autostart !== previous.autostart || state.settings.startInTray !== previous.startInTray) applyAutostart();
+  if (state.settings.keepAwake !== previous.keepAwake) void refreshKeepAwake();
   if (state.settings.allowRemoteImages !== previous.allowRemoteImages) state.window?.webContents.reloadIgnoringCache(); // CSP dibangun per dokumen
   return currentSettingsView();
 }

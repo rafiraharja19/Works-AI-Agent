@@ -1,3 +1,4 @@
+import { InspectorCard } from "@/components/inspector/session-rail";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FileClock } from "lucide-react";
@@ -78,7 +79,7 @@ function TurnSection({ turn, onRestore, busy }: { turn: CheckpointTurn; onRestor
 }
 
 /** Tombol "File changes" di toolbar chat dan dialognya: giliran yang mengubah berkas, diff, dan pemulihan dari checkpoint (15.1-e). Tersembunyi bila tidak ada perubahan. */
-export function ChatFileChanges({ conversationId, pending }: { conversationId: string | null; pending: boolean }) {
+export function ChatFileChanges({ conversationId, pending, variant = "icon" }: { conversationId: string | null; pending: boolean; variant?: "icon" | "card" }) {
   const [open, setOpen] = useState(false);
   const queryClient = useQueryClient();
   const query = useQuery({ queryKey: ["checkpoints", conversationId], queryFn: () => checkpointsApi.list(conversationId as string), enabled: Boolean(conversationId) });
@@ -101,6 +102,7 @@ export function ChatFileChanges({ conversationId, pending }: { conversationId: s
 
   const turns = query.data ?? [];
   if (!conversationId || turns.length === 0) return null;
+  const fileCount = new Set(turns.flatMap((turn) => turn.files.map((file) => file.path))).size;
 
   const onRestore = async (ids: number[], scope: "file" | "turn", files: CheckpointFile[]) => {
     const deleted = files.filter((file) => !file.existed).length;
@@ -117,9 +119,20 @@ export function ChatFileChanges({ conversationId, pending }: { conversationId: s
 
   return (
     <>
-      <IconButton label="File changes" size="sm" showTooltip onClick={() => setOpen(true)}>
-        <FileClock aria-hidden="true" />
-      </IconButton>
+      {variant === "card" ? (
+        <InspectorCard title="Changes" summary={`${fileCount} ${fileCount === 1 ? "file" : "files"}`}>
+          <p className="text-footnote text-muted-foreground">
+            {turns.length} {turns.length === 1 ? "turn" : "turns"} changed files in this conversation.
+          </p>
+          <Button variant="secondary" size="sm" className="mt-2" onClick={() => setOpen(true)}>
+            View changes
+          </Button>
+        </InspectorCard>
+      ) : (
+        <IconButton label="File changes" size="sm" showTooltip onClick={() => setOpen(true)}>
+          <FileClock aria-hidden="true" />
+        </IconButton>
+      )}
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-h-[85vh] max-w-2xl overflow-y-auto">
           <DialogHeader>

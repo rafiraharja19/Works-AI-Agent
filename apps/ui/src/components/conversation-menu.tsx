@@ -1,0 +1,124 @@
+import { useEffect, useState } from "react";
+import { Archive, BookOpen, GitFork, ListTodo, MoreHorizontal, Pencil, Power, Target, Workflow } from "lucide-react";
+import { IconButton } from "@/components/icon-button";
+import { PromptDialog } from "@/components/ui/prompt-dialog";
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+
+export type ConversationMenuProps = {
+  /** Percakapan tersimpan; `null` (landing atau incognito) menonaktifkan item yang butuh percakapan. */
+  conversation: { id: string; title: string | null; updated_at: string; archived: boolean } | null;
+  onBackgroundTasks: () => void;
+  onPlan: () => void;
+  onSetGoal: (text: string) => void;
+  onRename: (title: string) => void;
+  onArchive: () => void;
+  /** Tidak diberikan = dinonaktifkan (tidak ada pesan, atau sedang berjalan). */
+  onFork?: () => void;
+  onReadingMode?: () => void;
+};
+
+/** Pembaca pilihan "Keep computer awake" (Electron saja; di browser biasa item tidak muncul). */
+function useKeepAwake() {
+  const bridge = typeof window === "undefined" ? undefined : window.works?.desktop;
+  const [value, setValue] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (!bridge) return;
+    let cancelled = false;
+    void bridge.getSettings().then((view) => !cancelled && setValue(view.settings.keepAwake));
+    return () => {
+      cancelled = true;
+    };
+  }, [bridge]);
+  const toggle = (next: boolean) => {
+    if (!bridge) return;
+    setValue(next);
+    void bridge.setSettings({ keepAwake: next }).then((view) => setValue(view.settings.keepAwake));
+  };
+  return bridge ? { value: value ?? false, toggle } : null;
+}
+
+/** Menu ⋯ di toolbar chat (14b.5g): tindakan percakapan yang jarang dipakai. Collapse/Expand all menyusul setelah grup aktivitas ada (14b.9b). */
+export function ConversationMenu({ conversation, onBackgroundTasks, onPlan, onSetGoal, onRename, onArchive, onFork, onReadingMode }: ConversationMenuProps) {
+  const [dialog, setDialog] = useState<"rename" | "goal" | null>(null);
+  const keepAwake = useKeepAwake();
+  const hasConversation = Boolean(conversation);
+  return (
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <IconButton label="More actions" size="sm" showTooltip>
+            <MoreHorizontal aria-hidden="true" />
+          </IconButton>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="min-w-[13rem] rounded-xl p-1.5 shadow-popover">
+          <DropdownMenuItem onSelect={onBackgroundTasks} className="gap-2 rounded-lg">
+            <Workflow className="icon-md" aria-hidden="true" />
+            Background tasks
+          </DropdownMenuItem>
+          <DropdownMenuItem onSelect={onPlan} className="gap-2 rounded-lg">
+            <ListTodo className="icon-md" aria-hidden="true" />
+            Plan mode
+          </DropdownMenuItem>
+          <DropdownMenuItem disabled={!hasConversation} onSelect={() => setDialog("goal")} className="gap-2 rounded-lg">
+            <Target className="icon-md" aria-hidden="true" />
+            Set goal…
+          </DropdownMenuItem>
+          {keepAwake ? (
+            <DropdownMenuCheckboxItem checked={keepAwake.value} onCheckedChange={keepAwake.toggle} className="gap-2 rounded-lg">
+              <Power className="icon-md" aria-hidden="true" />
+              Keep computer awake
+            </DropdownMenuCheckboxItem>
+          ) : null}
+          <DropdownMenuSeparator />
+          <DropdownMenuItem disabled={!hasConversation} onSelect={() => setDialog("rename")} className="gap-2 rounded-lg">
+            <Pencil className="icon-md" aria-hidden="true" />
+            Rename…
+          </DropdownMenuItem>
+          <DropdownMenuItem disabled={!onFork} onSelect={() => onFork?.()} className="gap-2 rounded-lg">
+            <GitFork className="icon-md" aria-hidden="true" />
+            Fork conversation
+          </DropdownMenuItem>
+          <DropdownMenuItem disabled={!hasConversation} onSelect={onArchive} className="gap-2 rounded-lg">
+            <Archive className="icon-md" aria-hidden="true" />
+            Archive
+          </DropdownMenuItem>
+          <DropdownMenuItem disabled={!onReadingMode} onSelect={() => onReadingMode?.()} className="gap-2 rounded-lg">
+            <BookOpen className="icon-md" aria-hidden="true" />
+            Reading mode
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <PromptDialog
+        open={dialog === "rename"}
+        title="Rename conversation"
+        label="Title"
+        initialValue={conversation?.title ?? ""}
+        confirmLabel="Rename"
+        onSubmit={(title) => {
+          setDialog(null);
+          onRename(title);
+        }}
+        onCancel={() => setDialog(null)}
+      />
+      <PromptDialog
+        open={dialog === "goal"}
+        title="Set a goal"
+        description="Works keeps working on this goal across turns until it is done."
+        label="Goal"
+        confirmLabel="Set goal"
+        onSubmit={(text) => {
+          setDialog(null);
+          onSetGoal(text);
+        }}
+        onCancel={() => setDialog(null)}
+      />
+    </>
+  );
+}

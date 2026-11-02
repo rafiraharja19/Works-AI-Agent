@@ -34,9 +34,14 @@ const READING_STYLES = `@media (prefers-reduced-motion: reduce) {
   [data-chat-reading] [data-reading-scroll] { overflow: visible !important; height: auto !important; }
 }`;
 
-export function ChatReadingMode({ message }: { message: ReadingMessage }) {
+export function ChatReadingMode({ message, open: controlledOpen, onOpenChange, hideTrigger = false }: { message: ReadingMessage; /** Dikendalikan dari luar (menu ⋯ percakapan, 14b.5g). */ open?: boolean; onOpenChange?: (open: boolean) => void; hideTrigger?: boolean }) {
   const { t, lang } = useI18n();
-  const [open, setOpen] = useState(false);
+  const [innerOpen, setInnerOpen] = useState(false);
+  const open = controlledOpen ?? innerOpen;
+  const setOpen = (next: boolean) => {
+    setInnerOpen(next);
+    onOpenChange?.(next);
+  };
   const [snapshot, setSnapshot] = useState(message);
   const [fontSize, setFontSize] = useState(18);
   const [exportOpen, setExportOpen] = useState(false);
@@ -54,17 +59,19 @@ export function ChatReadingMode({ message }: { message: ReadingMessage }) {
           setOpen(next);
         }}
       >
-        <DialogTrigger asChild>
-          {/* Ikon di baris aksi jawaban (sejajar salin/dengarkan/suka), bukan tombol teks di atas jawaban. */}
-          <IconButton
-            ref={triggerRef}
-            label={t("bot.reading.open")}
-            showTooltip
-            className="hover:bg-surface-2 hover:text-foreground"
-          >
-            <BookOpen aria-hidden="true" />
-          </IconButton>
-        </DialogTrigger>
+        {hideTrigger ? null : (
+          <DialogTrigger asChild>
+            {/* Ikon di baris aksi jawaban (sejajar salin/dengarkan/suka), bukan tombol teks di atas jawaban. */}
+            <IconButton
+              ref={triggerRef}
+              label={t("bot.reading.open")}
+              showTooltip
+              className="hover:bg-surface-2 hover:text-foreground"
+            >
+              <BookOpen aria-hidden="true" />
+            </IconButton>
+          </DialogTrigger>
+        )}
         <DialogContent
           data-chat-reading=""
           className="inset-0 left-0 top-0 flex h-dvh max-h-dvh w-full max-w-none translate-x-0 translate-y-0 flex-col gap-3 rounded-none p-4 motion-reduce:animate-none sm:rounded-none sm:p-6"

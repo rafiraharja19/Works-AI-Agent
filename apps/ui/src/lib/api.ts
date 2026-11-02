@@ -17,6 +17,8 @@ export type DesktopSettings = {
   notifications: boolean;
   notifyEvents: Record<NotifyEvent, boolean>;
   allowRemoteImages: boolean;
+  /** Cegah komputer tidur selama Works terbuka (menu ⋯ percakapan). */
+  keepAwake: boolean;
 };
 
 export type DesktopSettingsPatch = Partial<Omit<DesktopSettings, "notifyEvents">> & { notifyEvents?: Partial<Record<NotifyEvent, boolean>> };

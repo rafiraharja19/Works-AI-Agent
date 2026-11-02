@@ -97,6 +97,34 @@ export const SCENARIOS = [
     check: `(() => { const hits = window.__sweep.hitTest(); return hits.length ? [{ kind: "dock-hit", detail: hits }] : []; })()`,
   },
   {
+    // 14b.5c (M6.1): Session rail terbuka tidak boleh menggeser kolom keluar viewport atau menimpa isinya.
+    name: "files-open",
+    title: "Audit · ASCII diagram",
+    heights: QUICK_HEIGHTS,
+    tiers: ["quick", "full"],
+    required: ["[data-chat-column]", "[data-rail-toggle]"],
+    prepare: `(async () => {
+      const toggle = document.querySelector("[data-rail-toggle]");
+      if (toggle && toggle.getAttribute("aria-pressed") !== "true") toggle.click();
+      await new Promise((resolve) => setTimeout(resolve, 450));
+      return true;
+    })()`,
+    check: `(() => {
+      const out = [];
+      const rail = document.querySelector("[data-session-rail]");
+      if (!rail) return [{ kind: "rail-missing", detail: "rail tidak terbuka setelah toggle" }];
+      const col = window.__sweep.column();
+      if (col && (col.left < 0 || col.right > col.viewport)) out.push({ kind: "column-outside", detail: col });
+      const railLeft = rail.getBoundingClientRect().left;
+      if (rail.hasAttribute("data-docked")) {
+        if (col && col.right > railLeft + 1) out.push({ kind: "rail-overlap", detail: { columnRight: col.right, railLeft } });
+        const hits = window.__sweep.hitTest().filter((h) => /attach|copy|regenerate|retry|edit/i.test(h.label));
+        if (hits.length) out.push({ kind: "message-hit", detail: hits });
+      }
+      return out;
+    })()`,
+  },
+  {
     name: "dock-question",
     title: "I9 · repro crash",
     heights: [500, 600, 800, 1080],

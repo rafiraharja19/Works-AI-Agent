@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from "react";
+import { useState } from "react";
 import {
   Activity,
   BarChart3,
@@ -22,7 +22,7 @@ import { artifactTypeLabel } from "@/components/chat-artifact-card";
 import type { ArtifactEntry } from "@/components/chat-artifact-panel";
 import { FileTypeIcon } from "@/components/file-type-icon";
 import { IconButton } from "@/components/icon-button";
-import { PanelHeader } from "@/components/panel-header";
+import { InspectorCard } from "@/components/inspector/session-rail";
 import { formatBytes } from "@/lib/compress";
 import { downloadChatFile } from "@/lib/conversations";
 import { SaveMenu } from "@/components/files/save-menu";
@@ -30,7 +30,6 @@ import { openFilePreview, useFilePreview } from "@/lib/file-preview";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import type { ChatMessage } from "@/lib/chat-store";
-import { useModalPanelFocus } from "@/hooks/use-modal-panel-focus";
 import { UnstyledButton } from "@/components/ui/unstyled";
 
 type UploadedItem = {
@@ -62,28 +61,19 @@ const ARTIFACT_ICONS = {
   status: Activity,
 } as const;
 
-export function ChatFilesPanel({
+/** Kartu Files di Session rail (14b.5e): berkas yang diunggah, hasil agent, dan pesan yang sedang berjalan. Pratinjau berkas dibuka sebagai sheet kanan lewat `openFilePreview`. */
+export function FilesCard({
   messages,
   entries,
-  modal,
-  pinned = true,
-  onClose,
   onOpenArtifact,
   onJumpToMessage,
 }: {
   messages: ChatMessage[];
   entries: ArtifactEntry[];
-  modal: boolean;
-  /** false = terbuka otomatis (hover); tombol header mengunci, bukan menutup. */
-  pinned?: boolean;
-  onClose: () => void;
   onOpenArtifact: (entryId: string) => void;
   onJumpToMessage?: (messageId: string) => void;
 }) {
   const { t } = useI18n();
-  const toggleLabel = pinned ? t("bot.sidebarClose") : t("bot.sidebarKeepOpen");
-  const panelRef = useRef<HTMLElement>(null);
-  const headingId = useId();
   const activePreview = useFilePreview();
   const uploaded = messages.flatMap((message): UploadedItem[] => {
     if (message.role !== "user") return [];
@@ -115,14 +105,6 @@ export function ChatFilesPanel({
   const toggleSection = (key: keyof typeof collapsed) =>
     setCollapsed((previous) => ({ ...previous, [key]: !previous[key] }));
 
-  useModalPanelFocus({
-    active: true,
-    modal,
-    containerRef: panelRef,
-    initialFocusRef: panelRef,
-    onClose,
-  });
-
   const preview = (item: UploadedItem) => {
     if (!item.fileId) return;
     openFilePreview({ fileId: item.fileId, name: item.name, mimeType: item.mimeType });
@@ -137,7 +119,7 @@ export function ChatFilesPanel({
       type="button"
       onClick={() => toggleSection(key)}
       aria-expanded={!collapsed[key]}
-      className="flex min-h-9 w-full items-center justify-between rounded-lg px-2 font-mono text-footnote font-semibold uppercase tracking-wider text-muted-foreground transition-colors hover:bg-surface-2 hover:text-foreground"
+      className="flex min-h-8 w-full items-center justify-between rounded-lg px-2 text-footnote font-semibold text-muted-foreground transition-colors hover:bg-surface-2 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
       <span>{t("bot.filesGroupWithCount", { label, count })}</span>
       {collapsed[key] ? (
@@ -150,28 +132,10 @@ export function ChatFilesPanel({
   const hasItems = inProgress.length > 0 || uploaded.length > 0 || generated.length > 0;
 
   return (
-    <aside
-      ref={panelRef}
-      role={modal ? "dialog" : undefined}
-      aria-modal={modal ? "true" : undefined}
-      aria-labelledby={headingId}
-      tabIndex={-1}
-      className={cn(
-        "flex w-full flex-col overflow-hidden rounded-xl border border-border bg-surface",
-        modal ? "h-full" : "max-h-[80vh]",
-      )}
-    >
-      <PanelHeader
-        title={t("bot.filesPanelTitle")}
-        subtitle={t("bot.filesPanelSubtitle")}
-        headingId={headingId}
-        onClose={onClose}
-        closeLabel={toggleLabel}
-        closeVariant="toggle"
-      />
-      <div className="flex-1 space-y-4 overflow-y-auto p-4">
+    <InspectorCard title="Files" summary={uploaded.length + generated.length > 0 ? String(uploaded.length + generated.length) : undefined}>
+      <div className="space-y-3">
         {!hasItems && (
-          <p className="px-3 py-4 text-center font-mono text-footnote text-muted-foreground">
+          <p className="px-3 py-4 text-center text-footnote text-muted-foreground">
             {t("bot.filesPanelEmpty")}
           </p>
         )}
@@ -325,7 +289,7 @@ export function ChatFilesPanel({
                           <span className="block truncate text-body font-semibold text-foreground">
                             {title}
                           </span>
-                          <span className="block font-mono text-footnote uppercase tracking-wide text-muted-foreground">
+                          <span className="block text-footnote text-muted-foreground">
                             {label}
                           </span>
                         </span>
@@ -347,6 +311,6 @@ export function ChatFilesPanel({
           </section>
         )}
       </div>
-    </aside>
+    </InspectorCard>
   );
 }
