@@ -77,7 +77,7 @@ function Listbox({ options, value, onPick, searchable, listId }: { options: Sele
         ref={(node) => {
           if (node && !searchable) node.focus();
         }}
-        className="max-h-64 overflow-y-auto focus-visible:outline-none"
+        className="max-h-64 overflow-y-auto rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         {shown.length === 0 ? <p className="px-2 py-1.5 text-callout text-muted-foreground">No matches</p> : null}
         {shown.map((option, index) => (
