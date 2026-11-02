@@ -5,6 +5,7 @@ import { Carousel, CarouselContent, CarouselItem, type CarouselApi } from "@/com
 import { ChatMarkdown } from "@/components/chat-markdown";
 import { useI18n } from "@/lib/i18n";
 import { quickCreateReminder } from "@/lib/chat-sse";
+import { UnstyledButton } from "@/components/ui/unstyled";
 
 /**
  * Kontrol prev/next + dot indicator. Tombol dibuat manual (bukan
@@ -26,10 +27,10 @@ function CarouselStepControls({
   const { t } = useI18n();
   if (count <= 1 || !api) return null;
   const controlBtn =
-    "flex min-h-10 items-center gap-1 rounded-full border border-border bg-card/90 px-3.5 py-1.5 text-sm font-medium text-foreground transition-colors hover:border-foreground/40 disabled:opacity-40";
+    "flex min-h-10 items-center gap-1 rounded-full border border-border bg-surface/90 px-3.5 py-1.5 text-body font-semibold text-foreground transition-colors hover:border-foreground/40 disabled:opacity-40";
   return (
     <div className="mt-3 flex items-center justify-between gap-2">
-      <button
+      <UnstyledButton
         type="button"
         onClick={() => api.scrollPrev()}
         disabled={!api.canScrollPrev()}
@@ -37,7 +38,7 @@ function CarouselStepControls({
       >
         <ArrowLeft className="size-4" aria-hidden="true" />
         {t("bot.carouselPrevLabel")}
-      </button>
+      </UnstyledButton>
       <div className="flex items-center gap-1.5">
         {Array.from({ length: count }).map((_, index) => (
           <span
@@ -46,7 +47,7 @@ function CarouselStepControls({
           />
         ))}
       </div>
-      <button
+      <UnstyledButton
         type="button"
         onClick={() => api.scrollNext()}
         disabled={!api.canScrollNext()}
@@ -54,7 +55,7 @@ function CarouselStepControls({
       >
         {t("bot.carouselNextLabel")}
         <ArrowRight className="size-4" aria-hidden="true" />
-      </button>
+      </UnstyledButton>
     </div>
   );
 }
@@ -104,7 +105,7 @@ export function ChatArtifactCarousel({ artifact }: { artifact: Record<string, un
   }, [api]);
 
   if (!valid) {
-    return <p className="text-xs text-muted-foreground">{t("bot.artifactInvalid")}</p>;
+    return <p className="text-footnote text-muted-foreground">{t("bot.artifactInvalid")}</p>;
   }
 
   const handleSaveAsTask = async () => {
@@ -130,29 +131,29 @@ export function ChatArtifactCarousel({ artifact }: { artifact: Record<string, un
     <div className="space-y-3">
       <div className="flex items-start justify-between gap-2">
         {artifact.description ? (
-          <p className="min-w-0 flex-1 text-sm text-muted-foreground">{artifact.description}</p>
+          <p className="min-w-0 flex-1 text-body text-muted-foreground">{artifact.description}</p>
         ) : (
           <span className="flex-1" />
         )}
-        <button
+        <UnstyledButton
           type="button"
           disabled={savingTask}
           onClick={() => void handleSaveAsTask()}
-          className="flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg border border-border px-2.5 py-1 text-sm text-muted-foreground transition-colors hover:border-foreground/40 hover:text-foreground disabled:opacity-50"
+          className="flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg border border-border px-2.5 py-1 text-body text-muted-foreground transition-colors hover:border-foreground/40 hover:text-foreground disabled:opacity-50"
         >
           <ListPlus className="size-4" aria-hidden="true" />
           {t("bot.artifactSaveTask")}
-        </button>
+        </UnstyledButton>
       </div>
       <Carousel setApi={setApi} opts={{ align: "start" }}>
         <CarouselContent>
           {slides.map((slide, index) => (
             <CarouselItem key={index}>
-              <div className="space-y-4 rounded-2xl border border-border bg-card p-5 sm:p-6">
+              <div className="space-y-4 rounded-2xl border border-border bg-surface p-5 sm:p-6">
                 <div className="flex items-center justify-between gap-2">
-                  <h3 className="font-display text-lg font-bold leading-snug text-foreground">{slide.title}</h3>
+                  <h3 className="font-display text-title font-semibold leading-snug text-foreground">{slide.title}</h3>
                   {slide.estimatedTime && (
-                    <span className="flex shrink-0 items-center gap-1 text-sm text-muted-foreground">
+                    <span className="flex shrink-0 items-center gap-1 text-body text-muted-foreground">
                       <Clock className="size-4" />
                       {slide.estimatedTime}
                     </span>
@@ -164,7 +165,7 @@ export function ChatArtifactCarousel({ artifact }: { artifact: Record<string, un
                 {slide.checklist && slide.checklist.length > 0 && (
                   <ul className="space-y-2">
                     {slide.checklist.map((item, itemIndex) => (
-                      <li key={itemIndex} className="flex items-start gap-2 text-base">
+                      <li key={itemIndex} className="flex items-start gap-2 text-headline">
                         <span
                           className="mt-1 size-4 shrink-0 rounded border border-border"
                           aria-hidden="true"
@@ -175,13 +176,13 @@ export function ChatArtifactCarousel({ artifact }: { artifact: Record<string, un
                   </ul>
                 )}
                 {slide.warning && (
-                  <div className="flex items-start gap-2 rounded-lg border border-status-danger bg-status-danger-bg p-3 text-sm text-destructive-text">
+                  <div className="flex items-start gap-2 rounded-lg border border-status-danger bg-status-danger-bg p-3 text-body text-destructive-text">
                     <AlertTriangle className="mt-0.5 size-4 shrink-0" />
                     {slide.warning}
                   </div>
                 )}
                 {slide.codeBlock && (
-                  <pre className="overflow-x-auto rounded-lg bg-secondary p-3 font-mono text-sm">
+                  <pre className="overflow-x-auto rounded-lg bg-surface-2 p-3 font-mono text-body">
                     <code>{slide.codeBlock}</code>
                   </pre>
                 )}
@@ -195,7 +196,7 @@ export function ChatArtifactCarousel({ artifact }: { artifact: Record<string, un
         <CarouselStepControls api={api} count={count} current={current} />
       </Carousel>
       {count > 0 && (
-        <p className="text-center text-xs text-muted-foreground">
+        <p className="text-center text-footnote text-muted-foreground">
           {t("bot.artifactCarouselStep", { current: String(current + 1), total: String(count) })}
         </p>
       )}

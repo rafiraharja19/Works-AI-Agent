@@ -29,13 +29,13 @@ function SecretRow({ secret }: { secret: SecretStatus }) {
   return (
     <li className="flex flex-col gap-2 border-t border-border py-3 first:border-t-0 first:pt-0">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="font-medium text-foreground">{secret.label}</span>
+        <span className="font-semibold text-foreground">{secret.label}</span>
         {statusBadge(secret)}
         {secret.stored && !secret.decryptable ? <Badge tone="bad">Cannot decrypt on this computer</Badge> : null}
-        <span className="ml-auto font-mono text-xs text-muted-foreground">{secret.name}</span>
+        <span className="ml-auto font-mono text-footnote text-muted-foreground">{secret.name}</span>
       </div>
       {secret.name === "groq_api_key" ? (
-        <p className="text-xs text-muted-foreground">Groq is used only after you add it as a provider under Models.</p>
+        <p className="text-footnote text-muted-foreground">Groq is used only after you add it as a provider under Models.</p>
       ) : null}
       <form
         className="flex flex-wrap gap-2"
@@ -82,11 +82,11 @@ function SecretRow({ secret }: { secret: SecretStatus }) {
         ) : null}
       </form>
       {result ? (
-        <p role="status" className={`text-sm ${result.ok ? "text-success" : "text-destructive-text"}`}>
+        <p role="status" className={`text-body ${result.ok ? "text-success" : "text-destructive-text"}`}>
           {result.detail}
         </p>
       ) : null}
-      {secret.source === "env" ? <p className="text-xs text-muted-foreground">Using {secret.env_name} from the .env file. A key saved here takes priority.</p> : null}
+      {secret.source === "env" ? <p className="text-footnote text-muted-foreground">Using {secret.env_name} from the .env file. A key saved here takes priority.</p> : null}
     </li>
   );
 }
@@ -113,8 +113,8 @@ function AddSecretForm() {
         }
       }}
     >
-      <span className="font-medium text-foreground">Add another key</span>
-      <p className="text-xs text-muted-foreground">
+      <span className="font-semibold text-foreground">Add another key</span>
+      <p className="text-footnote text-muted-foreground">
         For a custom provider such as OpenRouter. Name it with lowercase letters, digits and _ (for example openrouter_api_key), then enter secret:{name || "name"} as the Key reference of the provider under Models.
       </p>
       <div className="flex flex-wrap gap-2">
@@ -141,7 +141,7 @@ function AddSecretForm() {
           Add key
         </Button>
       </div>
-      {name !== "" && !nameValid ? <p className="text-xs text-destructive-text">Use lowercase letters, digits and _, starting with a letter (at most 64 characters).</p> : null}
+      {name !== "" && !nameValid ? <p className="text-footnote text-destructive-text">Use lowercase letters, digits and _, starting with a letter (at most 64 characters).</p> : null}
     </form>
   );
 }
@@ -154,7 +154,7 @@ export function KeysSection() {
         {query.data && query.data.secrets.length > 0 ? (
           <>
             <ul>{query.data.secrets.map((secret) => <SecretRow key={secret.name} secret={secret} />)}</ul>
-            <p className="mt-3 text-xs text-muted-foreground">Storage: {query.data.storage}. Backups never include keys.</p>
+            <p className="mt-3 text-footnote text-muted-foreground">Storage: {query.data.storage}. Backups never include keys.</p>
           </>
         ) : (
           <EmptyState icon={KeyRound}>No keys known.</EmptyState>

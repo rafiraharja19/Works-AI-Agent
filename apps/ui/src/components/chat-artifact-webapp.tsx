@@ -3,6 +3,7 @@ import { Loader2 } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { claimArtifactPrompt } from "@/lib/chat-foundation/artifact-draft";
 import { getChatDraftScope, isChatArtifactActive, suggestArtifactDraft } from "@/lib/chat-store";
+import { UnstyledButton } from "@/components/ui/unstyled";
 
 type WebAppArtifactData = { title?: string; content: string };
 
@@ -386,21 +387,21 @@ export function ChatArtifactWebApp({
   }, [artifact, permission, onSuggestDraft, isInline]);
 
   if (!isWebAppArtifact(artifact)) {
-    return <p className="text-xs text-muted-foreground">{t("bot.artifactInvalid")}</p>;
+    return <p className="text-footnote text-muted-foreground">{t("bot.artifactInvalid")}</p>;
   }
 
   const iframeTitle = artifact.title || t("bot.artifactTypeWebApp");
   const suggestionControl = (
-    <button
+    <UnstyledButton
       type="button"
       disabled={enabled}
       onClick={(event) => {
         if (event.isTrusted) setPermission({ artifact, scope: getChatDraftScope() });
       }}
-      className="min-h-10 rounded-lg px-3 py-2 text-xs text-muted-foreground hover:bg-accent/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-default"
+      className="min-h-10 rounded-lg px-3 py-2 text-footnote text-muted-foreground hover:bg-accent/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-default"
     >
       {t(enabled ? "bot.artifactSuggestEnabled" : "bot.artifactSuggestEnable")}
-    </button>
+    </UnstyledButton>
   );
 
   if (!isInline) {
@@ -430,7 +431,7 @@ export function ChatArtifactWebApp({
         {shouldMount ? (
           <>
             {!loaded && (
-              <div className="absolute inset-0 flex items-center justify-center bg-card">
+              <div className="absolute inset-0 flex items-center justify-center bg-surface">
                 <Loader2 className="size-5 animate-spin text-muted-foreground" aria-hidden="true" />
               </div>
             )}
@@ -448,7 +449,7 @@ export function ChatArtifactWebApp({
             />
           </>
         ) : (
-          <div className="flex h-full items-center justify-center text-xs text-muted-foreground">
+          <div className="flex h-full items-center justify-center text-footnote text-muted-foreground">
             {t("bot.artifactTypeWebApp")}
           </div>
         )}

@@ -23,6 +23,7 @@ import {
   useSideChatConfirm,
 } from "@/lib/side-chat/store";
 import { cn } from "@/lib/utils";
+import { UnstyledButton } from "@/components/ui/unstyled";
 
 const WINDOW_WIDTH = 400;
 /** Tinggi minimum/maksimum (px) saat diubah pengguna; maksimum = `max-h` jendela (36rem) bila layar cukup tinggi. */
@@ -114,17 +115,17 @@ export function ChatSideChatHost({
 function SideChatPill() {
   const { t } = useI18n();
   return (
-    <button
+    <UnstyledButton
       type="button"
       onClick={toggleSideChatFold}
       aria-label={t("bot.sideChatUnfold")}
       data-side-chat-pill=""
-      className="fixed bottom-28 right-6 z-30 inline-flex min-h-10 items-center gap-2 rounded-full border border-border bg-card px-4 text-sm font-medium text-foreground shadow-md transition-colors hover:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+      className="fixed bottom-28 right-6 z-30 inline-flex min-h-10 items-center gap-2 rounded-full border border-border bg-surface px-4 text-body font-semibold text-foreground shadow-popover transition-colors hover:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
     >
       <MessageCircleMore className="size-4" aria-hidden="true" />
       {t("bot.sideChatTitle")}
       <ChevronUp className="size-4 text-muted-foreground" aria-hidden="true" />
-    </button>
+    </UnstyledButton>
   );
 }
 
@@ -263,7 +264,7 @@ function SideChatWindow({
         // Teks Side Chat 2px lebih kecil dari chat utama (Markdown membaca token ini).
         "--chat-body-size": "calc(1rem - 2px)",
       } as unknown as React.CSSProperties}
-      className="fixed z-30 flex max-h-[min(36rem,calc(100vh-10rem))] flex-col overflow-hidden rounded-2xl border border-border bg-card text-card-foreground shadow-xl"
+      className="fixed z-30 flex max-h-[min(36rem,calc(100vh-10rem))] flex-col overflow-hidden rounded-2xl border border-border bg-surface text-card-foreground shadow-popover"
     >
       <div
         onPointerDown={startDrag}
@@ -272,8 +273,8 @@ function SideChatWindow({
       >
         <GripVertical className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
         <div className="min-w-0 flex-1">
-          <h2 className="truncate text-sm font-semibold leading-tight">{t("bot.sideChatTitle")}</h2>
-          <p className="truncate text-xs text-muted-foreground">{t("bot.sideChatSubtitle")}</p>
+          <h2 className="truncate text-body font-semibold leading-tight">{t("bot.sideChatTitle")}</h2>
+          <p className="truncate text-footnote text-muted-foreground">{t("bot.sideChatSubtitle")}</p>
         </div>
         <IconButton
           label={session.pinned ? t("bot.sideChatUnpin") : t("bot.sideChatPin")}
@@ -295,7 +296,7 @@ function SideChatWindow({
 
       <div ref={listRef} className="min-h-0 flex-1 space-y-3 overflow-y-auto px-6 py-4" aria-live="polite">
         {session.messages.length === 0 ? (
-          <p className="px-1 py-6 text-center text-xs leading-relaxed text-muted-foreground">{t("bot.sideChatEmpty")}</p>
+          <p className="px-1 py-6 text-center text-footnote leading-relaxed text-muted-foreground">{t("bot.sideChatEmpty")}</p>
         ) : (
           session.messages.map((message) => (
             <SideChatBubble key={message.id} message={message} onAskInMain={onAskInMain} />
@@ -315,17 +316,17 @@ function SideChatWindow({
             {files.map((file, index) => (
               <li
                 key={`${file.name}-${index}`}
-                className="inline-flex max-w-full items-center gap-1 rounded-md border border-border bg-secondary px-2 py-0.5 text-xs"
+                className="inline-flex max-w-full items-center gap-1 rounded-md border border-border bg-surface-2 px-2 py-0.5 text-footnote"
               >
                 <span className="truncate">{file.name}</span>
-                <button
+                <UnstyledButton
                   type="button"
                   aria-label={t("bot.sideChatRemoveFile", { name: file.name })}
                   onClick={() => setFiles((current) => current.filter((_, i) => i !== index))}
                   className="rounded-sm text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                 >
                   <X className="icon-sm" aria-hidden="true" />
-                </button>
+                </UnstyledButton>
               </li>
             ))}
           </ul>
@@ -405,14 +406,14 @@ function SideChatBubble({
   if (message.role === "user") {
     return (
       <div className="flex justify-end">
-        <p className="max-w-[88%] whitespace-pre-wrap break-words rounded-xl rounded-br-sm bg-primary px-3 py-2 text-xs text-primary-foreground [overflow-wrap:anywhere]">
+        <p className="max-w-[88%] whitespace-pre-wrap break-words rounded-xl rounded-br-sm bg-primary px-3 py-2 text-footnote text-primary-foreground [overflow-wrap:anywhere]">
           {message.text}
         </p>
       </div>
     );
   }
   return (
-    <div className="space-y-2 text-xs" data-side-chat-answer="">
+    <div className="space-y-2 text-footnote" data-side-chat-answer="">
       {message.text ? (
         <ChatMarkdown text={message.text} streaming={message.streaming} />
       ) : message.streaming ? (
@@ -424,13 +425,13 @@ function SideChatBubble({
         </p>
       )}
       {message.redirectQuestion && (
-        <button
+        <UnstyledButton
           type="button"
           onClick={() => onAskInMain(message.redirectQuestion!)}
-          className="inline-flex min-h-8 items-center rounded-lg border border-border px-3 text-xs font-medium transition-colors hover:border-accent hover:text-accent-link focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          className="inline-flex min-h-8 items-center rounded-lg border border-border px-3 text-footnote font-semibold transition-colors hover:border-accent hover:text-accent-link focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
         >
           {t("bot.sideChatRedirectAsk")}
-        </button>
+        </UnstyledButton>
       )}
     </div>
   );

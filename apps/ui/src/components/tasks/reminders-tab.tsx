@@ -6,6 +6,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Button } from "@/components/ui/button";
 import { confirmAction } from "@/lib/confirm";
 import { isoToLocalInput, localToIso, remindersApi, type Reminder } from "@/lib/reminders-api";
+import { NativeSelect } from "@/components/ui/unstyled";
 
 const PRIORITY_TONE = { low: "neutral", medium: "neutral", high: "warn" } as const;
 const RECURRENCE_LABEL = { none: "Does not repeat", daily: "Every day", weekly: "Every week", monthly: "Every month" } as const;
@@ -44,20 +45,20 @@ function ReminderForm({ initial, onDone, onCancel }: { initial?: Reminder; onDon
         <input className={inputClass} type="datetime-local" value={due} onChange={(event) => setDue(event.target.value)} />
       </Field>
       <Field label="Priority">
-        <select className={inputClass} value={priority} onChange={(event) => setPriority(event.target.value as Reminder["priority"])}>
+        <NativeSelect className={inputClass} value={priority} onChange={(event) => setPriority(event.target.value as Reminder["priority"])}>
           <option value="low">Low</option>
           <option value="medium">Medium</option>
           <option value="high">High</option>
-        </select>
+        </NativeSelect>
       </Field>
       <Field label="Repeat">
-        <select className={inputClass} value={recurrence} onChange={(event) => setRecurrence(event.target.value as Reminder["recurrence"])}>
+        <NativeSelect className={inputClass} value={recurrence} onChange={(event) => setRecurrence(event.target.value as Reminder["recurrence"])}>
           {Object.entries(RECURRENCE_LABEL).map(([value, label]) => (
             <option key={value} value={value}>
               {label}
             </option>
           ))}
-        </select>
+        </NativeSelect>
       </Field>
       <div className="flex flex-wrap items-end gap-2">
         <Button type="submit" disabled={busy || !title.trim()}>
@@ -109,9 +110,9 @@ export function RemindersTab() {
             onChange={async () => (await run(() => remindersApi.complete(item.id, !item.is_completed))) && (await refresh())}
           />
           <span className="min-w-0">
-            <span className={item.is_completed ? "break-words text-sm text-muted-foreground line-through" : "break-words text-sm font-medium"}>{item.title}</span>
-            {item.detail ? <span className="mt-0.5 block break-words text-sm text-muted-foreground">{item.detail}</span> : null}
-            <span className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+            <span className={item.is_completed ? "break-words text-body text-muted-foreground line-through" : "break-words text-body font-semibold"}>{item.title}</span>
+            {item.detail ? <span className="mt-0.5 block break-words text-body text-muted-foreground">{item.detail}</span> : null}
+            <span className="mt-1 flex flex-wrap items-center gap-2 text-footnote text-muted-foreground">
               {item.due_at ? <span>Due {new Date(item.due_at).toLocaleString()}</span> : <span>No due date</span>}
               {item.priority === "high" ? <Badge tone={PRIORITY_TONE.high}>High priority</Badge> : null}
               {item.recurrence !== "none" ? <Badge>{RECURRENCE_LABEL[item.recurrence]}</Badge> : null}

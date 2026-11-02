@@ -29,7 +29,7 @@ const ERROR_CLASSES = [
     message: "Warna palet mentah dilarang: pakai token semantik (text-success, text-warning, bg-warning-bg, text-destructive-text, dst.). Lihat docs/design/apple-design.md §2.",
   },
   {
-    pattern: String.raw`\btext-\[[0-9.]+(px|rem)\]`,
+    pattern: String.raw`\btext-\[[0-9.]+(px|rem|em)\]`,
     message: "Ukuran teks arbitrer dilarang: pakai token teks (text-caption, text-footnote, text-callout, text-body, text-headline, text-title). Lihat apple-design.md §2.3.",
   },
   {
@@ -38,9 +38,26 @@ const ERROR_CLASSES = [
   },
 ];
 ERROR_CLASSES.push({
+  pattern: String.raw`(^|[^&\w/])#[0-9a-fA-F]{3,8}\b|\b(rgb|hsl)a?\(|\b(bg|text|border|ring|shadow|fill|stroke)-\[(#|rgb|hsl)|\bshadow-\[`,
+  message: "Warna mentah dan shadow arbitrer dilarang di komponen: pakai token (bg-surface, bg-paper, shadow-popover, ...). Pengecualian terdaftar ada di COLOR_LITERAL_FILES. Lihat apple-design.md §2.",
+});
+ERROR_CLASSES.push({
+  pattern: String.raw`(^|[^\w-])size-3(\.5)?(?![\w.-])`,
+  message: "Ukuran ikon hanya 14/16/20 px: pakai icon-sm, icon-md, atau icon-lg (size-3 dan size-3.5 dihapus). Lihat apple-design.md §7.",
+});
+ERROR_CLASSES.push({
   pattern: String.raw`\btransition-all\b`,
   message: "transition-all dilarang: sebut properti yang bergerak (transition-colors, transition-[width], ...) dan pakai duration-(--duration-fast|base) ease-(--ease-standard). Lihat apple-design.md §2.4.",
 });
+const COLOR_LITERAL_FILES = [
+  "src/components/chat-artifact-diagram.tsx",
+  "src/components/chat-artifact-webapp.tsx",
+  "src/components/chat-code-block.tsx",
+  "src/components/chat-office-preview.tsx",
+  "src/components/file-type-icon.tsx",
+  "src/lib/chat-compress.ts",
+  "src/lib/compress.ts",
+];
 // Tidak ada aturan yang masih berstatus peringatan; aturan baru yang dinyalakan bertahap masuk ke sini dulu.
 const WARN_CLASSES = [];
 
@@ -79,18 +96,46 @@ export default tseslint.config(
     },
   },
   {
-    // <button> mentah: pakai Button / IconButton / ToolbarButton. Peringatan dulu; sisa tombol lama dirapikan bertahap.
+    // <button> dan <select> mentah, window.prompt/alert/confirm, dan hook tanpa dependensi lengkap adalah error (14b.6e).
+    // Tombol standar: Button / IconButton / ToolbarButton; permukaan klik lain: UnstyledButton; dialog masukan: PromptDialog / confirmAction.
     files: ["src/**/*.{ts,tsx}"],
-    ignores: ["src/components/ui/**", "src/components/icon-button.tsx", "src/components/toolbar-button.tsx", "**/*.test.{ts,tsx}"],
+    ignores: ["src/components/ui/**", "src/components/icon-button.tsx", "src/components/toolbar-button.tsx", "src/lib/confirm.tsx", "**/*.test.{ts,tsx}"], // confirm.tsx: cadangan window.confirm bila host dialog belum terpasang
     rules: {
+      "react-hooks/exhaustive-deps": "error",
+      "no-restricted-globals": [
+        "error",
+        { name: "prompt", message: "Pakai PromptDialog (components/ui/prompt-dialog)." },
+        { name: "alert", message: "Pakai toast (sonner) atau dialog." },
+        { name: "confirm", message: "Pakai confirmAction (lib/confirm)." },
+      ],
+      "no-restricted-properties": [
+        "error",
+        { object: "window", property: "prompt", message: "Pakai PromptDialog (components/ui/prompt-dialog)." },
+        { object: "window", property: "alert", message: "Pakai toast (sonner) atau dialog." },
+        { object: "window", property: "confirm", message: "Pakai confirmAction (lib/confirm)." },
+      ],
       "no-restricted-syntax": [
-        "warn",
+        "error",
         {
           selector: "JSXOpeningElement[name.name='button']",
-          message: "<button> mentah: pakai Button (components/ui/button), IconButton, atau ToolbarButton. Lihat apple-design.md §4.",
+          message: "<button> mentah: pakai Button (components/ui/button), IconButton, ToolbarButton, atau UnstyledButton. Lihat apple-design.md §4.",
+        },
+        {
+          selector: "JSXOpeningElement[name.name='select']",
+          message: "<select> mentah: pakai Select/Combobox (components/ui/select) atau NativeSelect. Lihat apple-design.md §4.",
         },
       ],
     },
+  },
+  {
+    // Berkas yang dihapus di sub-fase berikutnya (5a menghapus gutter Explain) dikecualikan sementara dari exhaustive-deps.
+    files: ["src/components/chat-explain-gutter.tsx"],
+    rules: { "react-hooks/exhaustive-deps": "off" },
+  },
+  {
+    // Pengecualian terdaftar untuk literal warna: ikon jenis berkas, tema diagram, sorotan kode, dokumen/iframe berlatar putih, kanvas kompres.
+    files: COLOR_LITERAL_FILES,
+    rules: { "works/class-tokens-error": ["error", ERROR_CLASSES.filter((entry) => !entry.message.startsWith("Warna mentah dan shadow"))] },
   },
   {
     // Tes boleh menyebut kelas terlarang sebagai string (untuk memastikan kode tidak memakainya).

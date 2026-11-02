@@ -4,6 +4,7 @@ import { Card, useAction } from "@/components/kit";
 import { Button } from "@/components/ui/button";
 import { ApiError, apiFetch, apiJson, clearConnection, getConnection, saveConnection, subscribeConnection } from "@/lib/api";
 import { saveCapabilitiesExport, type CapabilitiesExport } from "@/lib/capabilities-export";
+import { UnstyledButton } from "@/components/ui/unstyled";
 
 type Health = { status: string; build?: { commit?: string | null } };
 
@@ -25,7 +26,7 @@ function CapabilitiesCard() {
           Export capabilities…
         </Button>
         {last ? (
-          <p className="text-sm text-muted-foreground" data-testid="capabilities-summary">
+          <p className="text-body text-muted-foreground" data-testid="capabilities-summary">
             {failed.length ? `Saved without: ${failed.join(", ")}.` : "Saved with every section."}
           </p>
         ) : null}
@@ -83,7 +84,7 @@ export function DiagnosticsSection() {
   return (
     <div className="flex max-w-xl flex-col gap-4">
       <Card title="Backend status">
-        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
+        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-body">
           <dt className="text-muted-foreground">Backend</dt>
           <dd data-testid="backend-state">{backend}</dd>
           <dt className="text-muted-foreground">Address</dt>
@@ -102,25 +103,25 @@ export function DiagnosticsSection() {
       <CapabilitiesCard />
 
       {injected ? (
-        <p className="text-sm text-muted-foreground">Connection is provided by the desktop app.</p>
+        <p className="text-body text-muted-foreground">Connection is provided by the desktop app.</p>
       ) : (
         <Card title="Connection" description="Used when the interface runs in a browser instead of the desktop app.">
           <form onSubmit={onSubmit} className="flex flex-col gap-3">
-            <label className="flex flex-col gap-1 text-sm">
+            <label className="flex flex-col gap-1 text-body">
               Backend address
               <input className="rounded border bg-transparent px-3 py-2" value={base} onChange={(e) => setBase(e.target.value)} inputMode="url" />
             </label>
-            <label className="flex flex-col gap-1 text-sm">
+            <label className="flex flex-col gap-1 text-body">
               Session token (WORKS_API_TOKEN)
               <input className="rounded border bg-transparent px-3 py-2" type="password" value={token} onChange={(e) => setToken(e.target.value)} autoComplete="off" />
             </label>
             <div className="flex gap-2">
-              <button type="submit" className="rounded border px-3 py-2 text-sm">
+              <UnstyledButton type="submit" className="rounded border px-3 py-2 text-body">
                 Connect
-              </button>
-              <button
+              </UnstyledButton>
+              <UnstyledButton
                 type="button"
-                className="rounded border px-3 py-2 text-sm"
+                className="rounded border px-3 py-2 text-body"
                 onClick={() => {
                   clearConnection();
                   setToken("");
@@ -128,7 +129,7 @@ export function DiagnosticsSection() {
                 }}
               >
                 Forget
-              </button>
+              </UnstyledButton>
             </div>
           </form>
         </Card>

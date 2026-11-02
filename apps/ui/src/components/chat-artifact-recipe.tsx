@@ -30,23 +30,23 @@ function isRecipeArtifact(artifact: Record<string, unknown>): artifact is Recipe
 export function ChatArtifactRecipe({ artifact }: { artifact: Record<string, unknown> }) {
   const { t } = useI18n();
   if (!isRecipeArtifact(artifact)) {
-    return <p className="text-xs text-muted-foreground">{t("bot.artifactInvalid")}</p>;
+    return <p className="text-footnote text-muted-foreground">{t("bot.artifactInvalid")}</p>;
   }
 
   return (
     <div className="space-y-3">
       {artifact.description && (
-        <p className="text-xs text-muted-foreground">{artifact.description}</p>
+        <p className="text-footnote text-muted-foreground">{artifact.description}</p>
       )}
       <div>
-        <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+        <p className="mb-1 text-footnote font-semibold uppercase tracking-wide text-muted-foreground">
           {t("bot.artifactRecipeIngredients")}
         </p>
         <ul className="space-y-1">
           {artifact.ingredients.map((ingredient, index) => (
-            <li key={index} className="flex items-start gap-2 text-sm text-foreground">
+            <li key={index} className="flex items-start gap-2 text-body text-foreground">
               <span
-                className="mt-0.5 size-3.5 shrink-0 rounded border border-border"
+                className="mt-0.5 icon-sm shrink-0 rounded border border-border"
                 aria-hidden="true"
               />
               {ingredient.amount ? `${ingredient.amount} ${ingredient.name}` : ingredient.name}
@@ -55,13 +55,13 @@ export function ChatArtifactRecipe({ artifact }: { artifact: Record<string, unkn
         </ul>
       </div>
       <div>
-        <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+        <p className="mb-1 text-footnote font-semibold uppercase tracking-wide text-muted-foreground">
           {t("bot.artifactRecipeSteps")}
         </p>
         <ol className="space-y-2">
           {artifact.steps.map((step, index) => (
-            <li key={index} className="flex gap-2 text-sm">
-              <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-accent text-xs font-bold text-accent-foreground">
+            <li key={index} className="flex gap-2 text-body">
+              <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-accent text-footnote font-semibold text-accent-foreground">
                 {index + 1}
               </span>
               <div>
@@ -73,7 +73,7 @@ export function ChatArtifactRecipe({ artifact }: { artifact: Record<string, unkn
         </ol>
       </div>
       {artifact.notes && (
-        <p className="rounded-lg border border-border bg-secondary/30 p-2 text-xs text-muted-foreground">
+        <p className="rounded-lg border border-border bg-surface-2/30 p-2 text-footnote text-muted-foreground">
           {artifact.notes}
         </p>
       )}

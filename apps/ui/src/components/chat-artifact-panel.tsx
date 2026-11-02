@@ -94,7 +94,7 @@ export function ChatArtifactPanel({
       aria-labelledby={headingId}
       tabIndex={-1}
       onKeyDown={handleKeyDown}
-      className="flex h-full w-full flex-col overflow-hidden rounded-xl border border-border bg-card shadow-sm"
+      className="flex h-full w-full flex-col overflow-hidden rounded-xl border border-border bg-surface"
     >
       <PanelHeader
         title={title}
@@ -110,7 +110,7 @@ export function ChatArtifactPanel({
               <IconButton label={t("bot.artifactPrev")} onClick={goPrev} disabled={index <= 0} size="sm" variant="secondary">
                 <ChevronLeft aria-hidden="true" />
               </IconButton>
-              <span className="font-mono text-xs tabular-nums text-muted-foreground">
+              <span className="font-mono text-footnote tabular-nums text-muted-foreground">
                 {index + 1}/{entries.length}
               </span>
               <IconButton label={t("bot.artifactNext")} onClick={goNext} disabled={index >= entries.length - 1} size="sm" variant="secondary">

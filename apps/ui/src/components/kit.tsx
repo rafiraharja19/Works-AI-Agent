@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 import { Spinner } from "@/components/ui/spinner";
 
 export const inputClass =
-  "h-10 w-full min-w-0 rounded-md border border-border bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-60";
+  "h-10 w-full min-w-0 rounded-md border border-border bg-background px-3 text-body text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-60";
 export const textareaClass = cn(inputClass, "h-auto min-h-24 py-2 leading-relaxed");
 
 /**
@@ -35,8 +35,8 @@ export function Card({
       {title ? (
         <header className="mb-3 flex flex-wrap items-start justify-between gap-2">
           <div className="min-w-0">
-            <h2 className="text-base font-semibold text-foreground">{title}</h2>
-            {description ? <p className="mt-1 text-sm text-muted-foreground">{description}</p> : null}
+            <h2 className="text-headline font-semibold text-foreground">{title}</h2>
+            {description ? <p className="mt-1 text-body text-muted-foreground">{description}</p> : null}
           </div>
           {actions}
         </header>
@@ -48,30 +48,44 @@ export function Card({
 
 export function Field({ label, hint, children, className }: { label: string; hint?: string; children: ReactNode; className?: string }) {
   return (
-    <label className={cn("flex min-w-0 flex-col gap-1 text-sm", className)}>
-      <span className="font-medium text-foreground">{label}</span>
+    <label className={cn("flex min-w-0 flex-col gap-1 text-body", className)}>
+      <span className="font-semibold text-foreground">{label}</span>
       {children}
-      {hint ? <span className="text-xs text-muted-foreground">{hint}</span> : null}
+      {hint ? <span className="text-footnote text-muted-foreground">{hint}</span> : null}
     </label>
   );
 }
 
 const TONES = {
-  neutral: "bg-secondary text-secondary-foreground",
+  neutral: "bg-surface-2 text-secondary-foreground",
   good: "bg-success-bg text-success",
   warn: "bg-warning-bg text-warning",
   bad: "bg-destructive/15 text-destructive-text",
 } as const;
 
 export function Badge({ tone = "neutral", children }: { tone?: keyof typeof TONES; children: ReactNode }) {
-  return <span className={cn("inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium", TONES[tone])}>{children}</span>;
+  return <span className={cn("inline-flex items-center rounded-full px-2 py-0.5 text-footnote font-semibold", TONES[tone])}>{children}</span>;
 }
 
+/** Satu status utama sebagai lencana, sisanya teks sekunder (apple-design.md §4). `items` berurutan dari prioritas tertinggi; yang kosong dilewati. */
+export function BadgeList({ items }: { items: Array<{ label: string; tone?: keyof typeof TONES } | null | false | undefined> }) {
+  const shown = items.filter((item): item is { label: string; tone?: keyof typeof TONES } => Boolean(item));
+  if (!shown.length) return null;
+  const [primary, ...rest] = shown;
+  return (
+    <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
+      <Badge tone={primary!.tone}>{primary!.label}</Badge>
+      {rest.length ? <span className="text-footnote text-muted-foreground">{rest.map((item) => item.label).join(" · ")}</span> : null}
+    </span>
+  );
+}
+
+/** Kotak centang sejajar baris pertama label (`items-start`), supaya label berbaris banyak tidak menggeser kotaknya ke tengah. */
 export function Checkbox({ checked, onChange, label, disabled }: { checked: boolean; onChange: (value: boolean) => void; label: ReactNode; disabled?: boolean }) {
   return (
-    <label className={cn("flex min-h-10 cursor-pointer items-center gap-2 text-sm", disabled && "cursor-not-allowed opacity-60")}>
-      <input type="checkbox" className="size-4 accent-[var(--color-accent)]" checked={checked} disabled={disabled} onChange={(event) => onChange(event.target.checked)} />
-      <span>{label}</span>
+    <label className={cn("flex min-h-8 cursor-pointer items-start gap-2 py-1 text-body", disabled && "cursor-not-allowed opacity-60")}>
+      <input type="checkbox" className="mt-0.5 size-4 shrink-0 accent-[var(--color-accent)]" checked={checked} disabled={disabled} onChange={(event) => onChange(event.target.checked)} />
+      <span className="min-w-0">{label}</span>
     </label>
   );
 }
@@ -108,7 +122,7 @@ export function useAction() {
 
 export function ErrorNotice({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
   return (
-    <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-destructive-text">
+    <div role="alert" className="flex flex-wrap items-center gap-3 text-body text-destructive-text">
       <span>{describeError(error)}</span>
       {onRetry ? (
         <Button variant="secondary" size="sm" onClick={onRetry} className="min-h-9">

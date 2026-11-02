@@ -39,7 +39,7 @@ function Behaviour({ bridge }: { bridge: DesktopBridge }) {
                 label="Keep Works running in the tray when I close the window"
                 onChange={(value) => save({ keepRunningOnClose: value })}
               />
-              <p className="ml-6 text-xs text-muted-foreground">
+              <p className="ml-6 text-footnote text-muted-foreground">
                 Scheduled tasks and notifications keep working. When off, closing the window quits Works. Use Quit from the tray icon to stop it completely.
               </p>
             </li>
@@ -50,7 +50,7 @@ function Behaviour({ bridge }: { bridge: DesktopBridge }) {
                 label="Start Works when I sign in to Windows"
                 onChange={(value) => save({ autostart: value })}
               />
-              <p className="ml-6 text-xs text-muted-foreground">
+              <p className="ml-6 text-footnote text-muted-foreground">
                 <Badge tone={STARTUP_TEXT[query.data.startup].tone}>{query.data.startup === "on" ? "On" : query.data.startup === "blocked" ? "Blocked" : "Off"}</Badge>{" "}
                 {STARTUP_TEXT[query.data.startup].text}
               </p>
@@ -62,7 +62,7 @@ function Behaviour({ bridge }: { bridge: DesktopBridge }) {
                 label="Start in the tray without opening the window"
                 onChange={(value) => save({ startInTray: value })}
               />
-              <p className="ml-6 text-xs text-muted-foreground">Only applies when Works starts with Windows.</p>
+              <p className="ml-6 text-footnote text-muted-foreground">Only applies when Works starts with Windows.</p>
             </li>
             <li>
               <Checkbox
@@ -72,7 +72,7 @@ function Behaviour({ bridge }: { bridge: DesktopBridge }) {
                 onChange={(value) => save({ notifications: value })}
               />
               <fieldset className="ml-6 mt-2 space-y-2" disabled={busy || !query.data.settings.notifications}>
-                <legend className="text-xs text-muted-foreground">Notify me when… (each task also chooses which events it sends)</legend>
+                <legend className="text-footnote text-muted-foreground">Notify me when… (each task also chooses which events it sends)</legend>
                 {EVENTS.map((event) => (
                   <Checkbox
                     key={event.id}
@@ -91,7 +91,7 @@ function Behaviour({ bridge }: { bridge: DesktopBridge }) {
                 label="Show images from the web in answers"
                 onChange={(value) => save({ allowRemoteImages: value })}
               />
-              <p className="ml-6 text-xs text-muted-foreground">Off by default: an answer can contain an image link that quietly sends data from your files to another server.</p>
+              <p className="ml-6 text-footnote text-muted-foreground">Off by default: an answer can contain an image link that quietly sends data from your files to another server.</p>
             </li>
           </ul>
         ) : null}
@@ -137,11 +137,11 @@ function Tools({ bridge }: { bridge: DesktopBridge }) {
           Quit Works
         </Button>
       </div>
-      {opened ? <p className="mt-2 text-xs text-muted-foreground">Backups are in the “backups” folder inside the data folder.</p> : null}
-      <p className="mt-3 text-xs text-muted-foreground">
+      {opened ? <p className="mt-2 text-footnote text-muted-foreground">Backups are in the “backups” folder inside the data folder.</p> : null}
+      <p className="mt-3 text-footnote text-muted-foreground">
         Quit Works stops the local agent and scheduled tasks. If tasks are running, you are asked first.
       </p>
-      <p className="mt-3 text-xs text-muted-foreground">
+      <p className="mt-3 text-footnote text-muted-foreground">
         <Badge>Privacy</Badge> The app only talks to the local agent. Pages cannot load code or images from the internet, except Python packages from the official Pyodide CDN when your code imports them.
       </p>
     </Card>

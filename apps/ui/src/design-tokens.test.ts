@@ -152,3 +152,116 @@ describe("kontras teks (WCAG 4.5:1)", () => {
     for (const theme of [dark, light]) expect(contrast(theme, "--primary", "--bg")).toBeGreaterThanOrEqual(3);
   });
 });
+
+/** 14b.6a: bentuk, lapisan, dan referensi variabel. Setiap var(--x) di src harus terdefinisi, dan tiga radius + skala z hanya lewat token. */
+const sources: Record<string, string> = {
+  ...(import.meta.glob(["./**/*.{ts,tsx}", "!./**/*.test.{ts,tsx}", "!./routeTree.gen.ts"], { query: "?raw", import: "default", eager: true }) as Record<string, string>),
+  "./styles.css": css, // vitest mengosongkan ?raw untuk .css, jadi dibaca langsung di atas
+};
+const defined = new Set([...css.matchAll(/(--[\w-]+)\s*:/g)].map((match) => match[1]!));
+const SET_AT_RUNTIME = /^--(radix-|composer-favicon$|reading-font-size$|works-bg$|works-fg$|tw-|spacing$|animate-)/; // diisi komponen/iframe saat jalan atau milik pustaka
+
+describe("referensi variabel CSS", () => {
+  it("setiap var(--x) di src terdefinisi (kecuali yang diisi saat jalan)", () => {
+    const missing: string[] = [];
+    for (const [file, text] of Object.entries(sources)) {
+      for (const [, name] of text.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/var\(\s*(--[\w-]+)/g)) {
+        if (!defined.has(name!) && !SET_AT_RUNTIME.test(name!)) missing.push(`${file}: ${name}`);
+      }
+    }
+    expect([...new Set(missing)]).toEqual([]);
+  });
+
+  it("tema diagram Mermaid hanya merujuk token yang ada", () => {
+    const text = sources["./components/chat-artifact-diagram.tsx"]!;
+    for (const [, name] of text.matchAll(/token\("(--[\w-]+)"\)/g)) expect(defined.has(name!), name).toBe(true);
+  });
+});
+
+describe("radius dan skala z", () => {
+  it("tiga radius: kontrol 8, kartu 12, composer/bubble 16", () => {
+    const radius = (name: string) => css.split("\n").find((line) => line.trim().startsWith(`${name}:`))?.split(":")[1]?.replace("px;", "").trim();
+    expect([radius("--radius-md"), radius("--radius-lg"), radius("--radius-xl"), radius("--radius-2xl")]).toEqual(["8", "12", "12", "16"]);
+  });
+
+  it("styles.css tidak memakai border-radius piksel mentah", () => {
+    const raw = [...css.matchAll(/border-radius:\s*([^;]+);/g)].map((match) => match[1]!.trim()).filter((value) => /^\d+px$/.test(value) && value !== "0px");
+    expect(raw).toEqual([]);
+  });
+
+  it("skala z-index bertoken", () => {
+    for (const name of ["--z-sticky", "--z-dropdown", "--z-sheet", "--z-modal", "--z-panel", "--z-lightbox", "--z-popover", "--z-toast"]) expect(defined.has(name), name).toBe(true);
+    const raw = Object.entries(sources).flatMap(([file, text]) => [...text.matchAll(/\bz-\[[^\]]+\]/g)].map((match) => `${file}: ${match[0]}`));
+    expect(raw).toEqual([]);
+    expect(css).not.toMatch(/z-index:\s*\d/);
+  });
+});
+
+describe("CSS mati dan font", () => {
+  it("selector yang tidak dipakai komponen sudah dihapus", () => {
+    for (const name of [".cursor::after", ".logo-cursor", ".typewriter-cursor", ".marquee", ".reveal", ".theme-anim", "pulse-dot", ".stat-pill", ".article-card", ".hover-link"]) {
+      expect(css.includes(name), name).toBe(false);
+    }
+  });
+
+  it("jawaban memakai serif lokal (Source Serif 4) dengan cadangan serif", () => {
+    expect(css).toMatch(/--font-serif:\s*"Source Serif 4"/);
+    expect(css).toMatch(/font-family:\s*"Source Serif 4"[\s\S]*?\/fonts\/source-serif-4\.woff2/);
+  });
+
+  it("scrollbar tipis global: 8 px, thumb 4 px, tanpa panah", () => {
+    expect(css).toMatch(/::-webkit-scrollbar\s*\{[^}]*width:\s*8px/);
+    expect(css).toMatch(/::-webkit-scrollbar-button\s*\{[^}]*display:\s*none/);
+    expect(css).toMatch(/scrollbar-width:\s*thin/);
+  });
+});
+
+/** 14b.6b: tipografi hanya lewat token; berat huruf hanya 400 dan 600. */
+describe("tipografi bertoken", () => {
+  const classNames = Object.entries(sources).filter(([file]) => file.endsWith(".tsx") || file.endsWith(".ts"));
+
+  it("tanpa text-xs/sm/base/lg/xl/2xl/3xl bawaan Tailwind", () => {
+    const found = classNames.flatMap(([file, text]) => [...text.matchAll(/(?<![\w-])text-(xs|sm|base|lg|xl|2xl|3xl)(?![\w-])/g)].map((match) => `${file}: ${match[0]}`));
+    expect(found).toEqual([]);
+  });
+
+  it("tanpa font-weight 500/700 (font-medium, font-bold) di kelas maupun CSS", () => {
+    const found = classNames.flatMap(([file, text]) => [...text.matchAll(/(?<![\w-])font-(medium|bold|extrabold|black|light|thin)(?![\w-])/g)].map((match) => `${file}: ${match[0]}`));
+    expect(found).toEqual([]);
+    expect([...css.matchAll(/font-weight:\s*([^;]+);/g)].map((match) => match[1]!.trim()).filter((value) => !["400", "600", "200 900"].includes(value))).toEqual([]);
+  });
+
+  it("token em untuk kode sebaris ada", () => {
+    expect(defined.has("--text-inline")).toBe(true);
+    expect(defined.has("--text-initial")).toBe(true);
+  });
+});
+
+/** 14b.6d: permukaan, bayangan, dan overlay hanya lewat token. */
+describe("permukaan dan bayangan bertoken", () => {
+  const tsx = Object.entries(sources).filter(([file]) => file.endsWith(".tsx"));
+
+  it("tanpa bg-white/bg-black/bg-secondary/bg-muted dan shadow bawaan Tailwind", () => {
+    const found = tsx.flatMap(([file, text]) => [...text.matchAll(/(?<![\w-])(bg-(white|black|secondary|muted)|shadow-(sm|md|lg|xl|2xl|\[))(?![\w-])/g)].map((match) => `${file}: ${match[0]}`));
+    expect(found).toEqual([]);
+  });
+
+  it("latar putih dan hitam tetap punya token di kedua tema", () => {
+    for (const theme of [dark, light]) {
+      expect(theme["--paper"]).toBe("#ffffff");
+      expect(theme["--scrim"]).toBe("#000000");
+    }
+  });
+
+  it("hanya tiga token bayangan", () => {
+    expect([...css.matchAll(/^\s*(--shadow-[\w-]+):/gm)].map((match) => match[1]).sort()).toEqual(["--shadow-active-bar", "--shadow-popover", "--shadow-window"]);
+  });
+});
+
+/** 14b.6g: placeholder berupa contoh nyata, bukan "e.g. ...". */
+describe("placeholder", () => {
+  it("tidak memakai awalan e.g. / for example", () => {
+    const found = Object.entries(sources).flatMap(([file, text]) => [...text.matchAll(/placeholder=(?:"([^"]*)"|\{"([^"]*)"\})/g)].filter((match) => /^\s*(e\.g\.?|eg\.?|for example)\b/i.test(match[1] ?? match[2] ?? "")).map((match) => `${file}: ${match[0]}`));
+    expect(found).toEqual([]);
+  });
+});

@@ -39,10 +39,10 @@ export function WebhooksCard() {
     >
       <QueryState query={query}>
         {fresh ? (
-          <div className="mb-4 rounded-xl border border-border bg-surface p-3 text-sm" role="status">
-            <p className="font-medium">Token for {fresh.name}. It is shown only once.</p>
-            <p className="mt-1 break-all font-mono text-xs">{fresh.token}</p>
-            <p className="mt-2 text-xs text-muted-foreground">
+          <div className="mb-4 rounded-xl border border-border bg-surface p-3 text-body" role="status">
+            <p className="font-semibold">Token for {fresh.name}. It is shown only once.</p>
+            <p className="mt-1 break-all font-mono text-footnote">{fresh.token}</p>
+            <p className="mt-2 text-footnote text-muted-foreground">
               Send <span className="font-mono">POST {base}{fresh.path}</span> with the header <span className="font-mono">Authorization: Bearer &lt;token&gt;</span>. Limit: {query.data?.rate_limit_per_minute ?? 30} requests per minute.
             </p>
             <div className="mt-2 flex gap-2">
@@ -62,12 +62,12 @@ export function WebhooksCard() {
             {hooks.map((hook) => (
               <li key={hook.id} className="py-3 first:pt-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-medium">{hook.name}</span>
+                  <span className="font-semibold">{hook.name}</span>
                   {hook.last_status ? <Badge tone={hook.last_status === "failed" ? "bad" : hook.last_status === "needs_approval" ? "warn" : "neutral"}>{STATUS_TEXT[hook.last_status] ?? hook.last_status}</Badge> : null}
-                  <span className="ml-auto text-xs text-muted-foreground">{hook.trigger_count} calls</span>
+                  <span className="ml-auto text-footnote text-muted-foreground">{hook.trigger_count} calls</span>
                 </div>
-                <p className="mt-1 break-all font-mono text-xs text-muted-foreground">POST {base}{hook.path}</p>
-                <p className="mt-1 text-sm text-muted-foreground">{hook.instruction}</p>
+                <p className="mt-1 break-all font-mono text-footnote text-muted-foreground">POST {base}{hook.path}</p>
+                <p className="mt-1 text-body text-muted-foreground">{hook.instruction}</p>
                 <div className="mt-2 flex flex-wrap items-center gap-2">
                   <Checkbox
                     label="On"

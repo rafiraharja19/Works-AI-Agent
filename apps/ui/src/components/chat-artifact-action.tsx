@@ -4,6 +4,8 @@ import { AlertTriangle } from "lucide-react";
 import { actionDecisionsQueryKey, useActionDecisions } from "@/lib/action-decisions";
 import { useI18n, type Translate } from "@/lib/i18n";
 import type { ActionDecisionInput } from "@/lib/chat-sse";
+import { NativeSelect, UnstyledButton } from "@/components/ui/unstyled";
+import { buttonVariants } from "@/components/ui/button";
 
 type ActionOperationData = {
   id: string;
@@ -87,7 +89,7 @@ export function ChatArtifactAction({
   const [error, setError] = useState(false);
 
   if (!isActionArtifact(artifact)) {
-    return <p className="text-xs text-muted-foreground">{t("bot.artifactInvalid")}</p>;
+    return <p className="text-footnote text-muted-foreground">{t("bot.artifactInvalid")}</p>;
   }
   const operations = artifact.operations;
   // Keputusan tersimpan menjadi dasar; hasil dari sesi ini menimpanya.
@@ -141,16 +143,16 @@ export function ChatArtifactAction({
   };
 
   return (
-    <div className="space-y-3 rounded-xl border border-accent/30 bg-card p-4">
+    <div className="space-y-3 rounded-xl border border-accent/30 bg-surface p-4">
       {pendingOps.length > 1 && (
-        <button
+        <UnstyledButton
           type="button"
           disabled={locked}
           onClick={() => void approveAll()}
-          className="btn-primary w-full text-xs"
+          className={buttonVariants({ variant: "primary", size: "sm", className: "w-full text-footnote" })}
         >
           {t("bot.artifactActionApproveAll")}
-        </button>
+        </UnstyledButton>
       )}
       <div className="space-y-2">
         {operations.map((op) => {
@@ -175,15 +177,15 @@ export function ChatArtifactAction({
           return (
             <div key={op.id} className="space-y-2 rounded-lg border border-border p-3">
               <div className="flex items-start justify-between gap-2">
-                <p className="text-sm text-foreground">{op.summary}</p>
-                <span className="shrink-0 rounded-full bg-secondary px-2 py-0.5 text-xs font-mono uppercase text-muted-foreground">
+                <p className="text-body text-foreground">{op.summary}</p>
+                <span className="shrink-0 rounded-full bg-surface-2 px-2 py-0.5 text-footnote font-mono uppercase text-muted-foreground">
                   {t(ACTION_KIND_LABEL[op.kind] ?? "bot.actionKindCreate")}
                 </span>
               </div>
 
               {result ? (
                 <p
-                  className={`text-xs ${
+                  className={`text-footnote ${
                     result.status === "applied"
                       ? "text-accent-link"
                       : result.status === "failed"
@@ -208,7 +210,7 @@ export function ChatArtifactAction({
                     }
                     placeholder={t("bot.artifactActionFieldTitle")}
                     aria-label={t("bot.artifactActionFieldTitle")}
-                    className="input-field w-full text-xs"
+                    className="input-field w-full text-footnote"
                   />
                   <textarea
                     value={detailValue}
@@ -221,10 +223,10 @@ export function ChatArtifactAction({
                     placeholder={t("bot.artifactActionFieldDetail")}
                     aria-label={t("bot.artifactActionFieldDetail")}
                     rows={2}
-                    className="input-field w-full text-xs"
+                    className="input-field w-full text-footnote"
                   />
                   <div className="grid grid-cols-2 gap-2">
-                    <select
+                    <NativeSelect
                       value={categoryValue}
                       aria-label={t("bot.artifactActionFieldCategory")}
                       onChange={(e) =>
@@ -233,7 +235,7 @@ export function ChatArtifactAction({
                           [op.id]: { ...prev[op.id], category: e.target.value },
                         }))
                       }
-                      className="input-field text-xs"
+                      className="input-field text-footnote"
                     >
                       <option value="">{t("bot.artifactActionFieldCategoryNone")}</option>
                       {CATEGORY_OPTIONS.map((c) => (
@@ -241,7 +243,7 @@ export function ChatArtifactAction({
                           {c.label}
                         </option>
                       ))}
-                    </select>
+                    </NativeSelect>
                     <input
                       type="datetime-local"
                       aria-label={t("bot.artifactActionFieldDueDate")}
@@ -255,52 +257,52 @@ export function ChatArtifactAction({
                           },
                         }))
                       }
-                      className="input-field text-xs"
+                      className="input-field text-footnote"
                     />
                   </div>
-                  <button
+                  <UnstyledButton
                     type="button"
                     onClick={() => setEditingId(null)}
-                    className="btn-secondary w-full text-xs"
+                    className={buttonVariants({ variant: "secondary", size: "sm", className: "w-full text-footnote" })}
                   >
                     {t("bot.artifactActionEditDone")}
-                  </button>
+                  </UnstyledButton>
                 </div>
               ) : confirmDeleteId === op.id ? (
                 <div className="flex items-center gap-2">
-                  <span className="flex items-center gap-1 text-xs text-destructive-text">
-                    <AlertTriangle className="size-3.5" />
+                  <span className="flex items-center gap-1 text-footnote text-destructive-text">
+                    <AlertTriangle className="icon-sm" />
                     {t("bot.artifactActionConfirmDelete")}
                   </span>
-                  <button
+                  <UnstyledButton
                     type="button"
                     disabled={locked}
                     onClick={() => void submitOne(op, "approve")}
-                    className="btn-primary ml-auto shrink-0 px-2 py-1 text-xs"
+                    className={buttonVariants({ variant: "primary", size: "sm", className: "ml-auto shrink-0 px-2 py-1 text-footnote" })}
                   >
                     {t("bot.artifactActionConfirmYes")}
-                  </button>
-                  <button
+                  </UnstyledButton>
+                  <UnstyledButton
                     type="button"
                     onClick={() => setConfirmDeleteId(null)}
-                    className="btn-secondary shrink-0 px-2 py-1 text-xs"
+                    className={buttonVariants({ variant: "secondary", size: "sm", className: "shrink-0 px-2 py-1 text-footnote" })}
                   >
                     {t("bot.artifactActionConfirmNo")}
-                  </button>
+                  </UnstyledButton>
                 </div>
               ) : (
                 <div className="flex flex-wrap items-center gap-2">
                   {isEditable && (
-                    <button
+                    <UnstyledButton
                       type="button"
                       disabled={locked}
                       onClick={() => setEditingId(op.id)}
-                      className="btn-secondary px-2 py-1 text-xs"
+                      className={buttonVariants({ variant: "secondary", size: "sm", className: "px-2 py-1 text-footnote" })}
                     >
                       {t("bot.artifactActionEdit")}
-                    </button>
+                    </UnstyledButton>
                   )}
-                  <button
+                  <UnstyledButton
                     type="button"
                     disabled={locked}
                     onClick={() =>
@@ -308,25 +310,25 @@ export function ChatArtifactAction({
                         ? setConfirmDeleteId(op.id)
                         : void submitOne(op, "approve")
                     }
-                    className="btn-primary px-2 py-1 text-xs"
+                    className={buttonVariants({ variant: "primary", size: "sm", className: "px-2 py-1 text-footnote" })}
                   >
                     {t("bot.artifactActionApprove")}
-                  </button>
-                  <button
+                  </UnstyledButton>
+                  <UnstyledButton
                     type="button"
                     disabled={locked}
                     onClick={() => void submitOne(op, "reject")}
-                    className="btn-secondary px-2 py-1 text-xs"
+                    className={buttonVariants({ variant: "secondary", size: "sm", className: "px-2 py-1 text-footnote" })}
                   >
                     {t("bot.artifactActionReject")}
-                  </button>
+                  </UnstyledButton>
                 </div>
               )}
             </div>
           );
         })}
       </div>
-      {error && <p className="text-xs text-destructive-text">{t("bot.artifactActionError")}</p>}
+      {error && <p className="text-footnote text-destructive-text">{t("bot.artifactActionError")}</p>}
     </div>
   );
 }

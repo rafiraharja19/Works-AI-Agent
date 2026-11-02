@@ -63,7 +63,7 @@ export function EmailCard() {
                 </div>
               </form>
             ) : (
-              <div className="flex flex-wrap items-center gap-2 text-sm">
+              <div className="flex flex-wrap items-center gap-2 text-body">
                 {data.google.connected ? <Badge tone="good">Gmail connected</Badge> : <Badge tone="neutral">Gmail not connected</Badge>}
                 {data.address ? <span className="text-muted-foreground">{data.address}</span> : null}
                 {!data.google.connected ? (
@@ -109,7 +109,7 @@ export function EmailCard() {
                 </Button>
               </div>
             )}
-            {data.google.error ? <p className="text-xs text-warning-text">{data.google.error.message}</p> : null}
+            {data.google.error ? <p className="text-footnote text-warning-text">{data.google.error.message}</p> : null}
             <Checkbox
               checked={data.enabled}
               disabled={busy || (!data.enabled && !data.google.connected)}
@@ -117,11 +117,11 @@ export function EmailCard() {
               onChange={async (value) => (await run(() => apiJson("/api/email", { method: "PUT", json: { email_enabled: value } }))) && (await refresh())}
             />
             {data.enabled ? (
-              <p className="text-sm">
+              <p className="text-body">
                 <Badge tone={data.running ? "good" : "warn"}>{data.running ? "Listening" : "Not running"}</Badge> {data.error ? <span className="text-muted-foreground">{data.error}</span> : null}
               </p>
             ) : null}
-            <p className="text-xs text-muted-foreground">
+            <p className="text-footnote text-muted-foreground">
               Approvals cannot be answered by email: when a task needs one, Works stops and tells you to use the desktop app or Telegram. Shell commands and Auto mode are off for email. Text quoted from earlier messages, forwarded text, and attachments are treated as untrusted data; attachment contents are not read.
             </p>
             <div className="space-y-2">
@@ -136,20 +136,20 @@ export function EmailCard() {
                 Pair a sender
               </Button>
               {code ? (
-                <p className="text-sm">
-                  From the address you want to pair, email <span className="font-semibold">{code.address || "your Gmail address"}</span> with the text <code className="rounded bg-muted px-1.5 py-0.5 font-semibold">/pair {code.code}</code>. It works once until{" "}
+                <p className="text-body">
+                  From the address you want to pair, email <span className="font-semibold">{code.address || "your Gmail address"}</span> with the text <code className="rounded bg-surface-2 px-1.5 py-0.5 font-semibold">/pair {code.code}</code>. It works once until{" "}
                   {new Date(code.expires_at).toLocaleTimeString()}.
                 </p>
               ) : null}
             </div>
             <div>
-              <h3 className="mb-2 text-sm font-semibold">Paired senders</h3>
+              <h3 className="mb-2 text-body font-semibold">Paired senders</h3>
               {data.allowed_senders.length === 0 ? (
                 <EmptyState icon={Mail}>No senders paired.</EmptyState>
               ) : (
                 <ul className="divide-y divide-border rounded-lg border border-border">
                   {data.allowed_senders.map((address) => (
-                    <li key={address} className="flex items-center justify-between gap-2 p-3 text-sm">
+                    <li key={address} className="flex items-center justify-between gap-2 p-3 text-body">
                       <span className="break-all">{address}</span>
                       <Button
                         variant="secondary"

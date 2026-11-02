@@ -20,7 +20,7 @@ function isProgressArtifact(artifact: Record<string, unknown>): artifact is Prog
 export function ChatArtifactProgress({ artifact }: { artifact: Record<string, unknown> }) {
   const { t } = useI18n();
   if (!isProgressArtifact(artifact)) {
-    return <p className="text-xs text-muted-foreground">{t("bot.artifactInvalid")}</p>;
+    return <p className="text-footnote text-muted-foreground">{t("bot.artifactInvalid")}</p>;
   }
 
   return (
@@ -29,9 +29,9 @@ export function ChatArtifactProgress({ artifact }: { artifact: Record<string, un
         const clamped = Math.min(100, Math.max(0, item.value));
         return (
           <div key={index}>
-            <div className="mb-1.5 flex items-center justify-between gap-2 text-sm">
+            <div className="mb-1.5 flex items-center justify-between gap-2 text-body">
               <span className="text-foreground">{item.label}</span>
-              <span className="font-mono text-xs text-muted-foreground">
+              <span className="font-mono text-footnote text-muted-foreground">
                 {Math.round(clamped)}%
               </span>
             </div>
@@ -41,7 +41,7 @@ export function ChatArtifactProgress({ artifact }: { artifact: Record<string, un
               aria-valuemax={100}
               aria-valuenow={clamped}
               aria-label={item.label}
-              className="h-2 w-full overflow-hidden rounded-full bg-secondary"
+              className="h-2 w-full overflow-hidden rounded-full bg-surface-2"
             >
               <div
                 className="h-full rounded-full bg-accent transition-[width] duration-(--duration-base) ease-(--ease-standard)"
@@ -49,7 +49,7 @@ export function ChatArtifactProgress({ artifact }: { artifact: Record<string, un
               />
             </div>
             {item.caption && (
-              <p className="mt-1 text-xs text-muted-foreground">{item.caption}</p>
+              <p className="mt-1 text-footnote text-muted-foreground">{item.caption}</p>
             )}
           </div>
         );

@@ -13,6 +13,7 @@ import {
 import { IconButton } from "@/components/icon-button";
 import { useI18n, type TranslationKey } from "@/lib/i18n";
 import type { ResponseVersion, StreamStatus } from "@/lib/stream-status";
+import { UnstyledButton } from "@/components/ui/unstyled";
 
 const STATUS_LABEL: Record<StreamStatus, TranslationKey> = {
   generating: "bot.status.generating",
@@ -37,7 +38,7 @@ const STATUS_STYLE: Record<
   },
   cancelled: {
     icon: Ban,
-    box: "border-border-strong bg-secondary text-foreground",
+    box: "border-border-strong bg-surface-2 text-foreground",
     iconClass: "text-foreground",
   },
   failed: {
@@ -47,7 +48,7 @@ const STATUS_STYLE: Record<
   },
   awaiting_input: {
     icon: MessageCircleQuestion,
-    box: "border-border-strong bg-secondary text-foreground",
+    box: "border-border-strong bg-surface-2 text-foreground",
     iconClass: "text-foreground",
   },
 };
@@ -103,27 +104,27 @@ export function ChatStreamStatus({
         <div
           role={status === "failed" || status === "interrupted" ? "alert" : "status"}
           data-stream-status={status}
-          className={`flex flex-wrap items-center gap-2 rounded-lg border px-3 py-2 text-sm ${style.box}`}
+          className={`flex flex-wrap items-center gap-2 rounded-lg border px-3 py-2 text-body ${style.box}`}
         >
           <style.icon className={`size-4 shrink-0 ${style.iconClass}`} aria-hidden="true" />
           <span className="min-w-0 flex-1">
-            <span className="font-medium">{t(STATUS_LABEL[status])}</span>
+            <span className="font-semibold">{t(STATUS_LABEL[status])}</span>
             {typeof versionNumber === "number" && versionNumber > 1 && (
-              <span className="ml-2 text-xs opacity-80">
+              <span className="ml-2 text-footnote opacity-80">
                 {t("bot.version.current", { n: String(versionNumber) })}
               </span>
             )}
-            {errorMessage && <span className="block text-xs opacity-90">{errorMessage}</span>}
+            {errorMessage && <span className="block text-footnote opacity-90">{errorMessage}</span>}
           </span>
           {canRetry && status !== "awaiting_input" && (
-            <button
+            <UnstyledButton
               type="button"
               onClick={onRetry}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-current px-3 text-sm font-medium transition-colors hover:bg-background/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1 focus-visible:ring-offset-background"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-current px-3 text-body font-semibold transition-colors hover:bg-background/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1 focus-visible:ring-offset-background"
             >
               <RotateCcw className="size-4" aria-hidden="true" />
               {t("bot.status.retry")}
-            </button>
+            </UnstyledButton>
           )}
         </div>
       )}
@@ -162,7 +163,7 @@ export function ChatVersionNavigator({
   });
   return (
     <div
-      className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground"
+      className="flex flex-wrap items-center gap-x-2 gap-y-1 text-body text-muted-foreground"
       data-version-navigator=""
       data-version-status={selected.status}
     >
@@ -175,7 +176,7 @@ export function ChatVersionNavigator({
         >
           <ChevronLeft aria-hidden="true" />
         </IconButton>
-        <span className="min-w-12 text-center font-mono text-xs text-foreground" aria-hidden="true">
+        <span className="min-w-12 text-center font-mono text-footnote text-foreground" aria-hidden="true">
           {safePosition + 1} / {versions.length}
         </span>
         <IconButton
@@ -187,9 +188,9 @@ export function ChatVersionNavigator({
           <ChevronRight aria-hidden="true" />
         </IconButton>
       </div>
-      <span className="inline-flex items-center gap-1.5 text-xs">
+      <span className="inline-flex items-center gap-1.5 text-footnote">
         <StatusIcon
-          className={`size-3.5 ${selected.status === "generating" || selected.status === "partial" ? "motion-safe:animate-spin" : ""}`}
+          className={`icon-sm ${selected.status === "generating" || selected.status === "partial" ? "motion-safe:animate-spin" : ""}`}
           aria-hidden="true"
         />
         {t(STATUS_LABEL[selected.status])}

@@ -2,6 +2,7 @@ import { useEffect, useId, useState } from "react";
 import { ChevronDown, ChevronUp, X } from "lucide-react";
 import { useI18n, type Translate, type TranslationKey } from "@/lib/i18n";
 import type { StreamStatus } from "@/lib/stream-status";
+import { UnstyledButton } from "@/components/ui/unstyled";
 
 const STAGE_LABEL_KEYS: Record<string, TranslationKey> = {
   routing: "bot.stageRouting",
@@ -98,13 +99,13 @@ export function ChatActivityStrip({
 
   return (
     <div
-      className={`space-y-1 text-xs text-muted-foreground ${streaming ? "rounded-lg bg-card/60 px-3 py-2" : "py-0.5"}`}
+      className={`space-y-1 text-footnote text-muted-foreground ${streaming ? "rounded-lg bg-surface/60 px-3 py-2" : "py-0.5"}`}
     >
       <span className="sr-only" aria-live="polite" aria-atomic="true">
         {headerLabel}
       </span>
       <div className="flex items-center justify-between gap-2">
-        <button
+        <UnstyledButton
           type="button"
           onClick={() => stages.length > 0 && setExpanded((v) => !v)}
           aria-expanded={expanded}
@@ -123,26 +124,26 @@ export function ChatActivityStrip({
           )}
           {stages.length > 0 &&
             (expanded ? (
-              <ChevronUp className="size-3 shrink-0" aria-hidden="true" />
+              <ChevronUp className="icon-sm shrink-0" aria-hidden="true" />
             ) : (
-              <ChevronDown className="size-3 shrink-0" aria-hidden="true" />
+              <ChevronDown className="icon-sm shrink-0" aria-hidden="true" />
             ))}
-        </button>
+        </UnstyledButton>
         {streaming && (
-          <button
+          <UnstyledButton
             type="button"
             onClick={onCancel}
             aria-label={t("bot.stageCancel")}
-            className="flex min-h-9 shrink-0 items-center gap-1 rounded-md border border-border px-2 text-xs transition-colors hover:border-destructive hover:text-destructive-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-destructive"
+            className="flex min-h-9 shrink-0 items-center gap-1 rounded-md border border-border px-2 text-footnote transition-colors hover:border-destructive hover:text-destructive-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-destructive"
           >
-            <X className="size-3" aria-hidden="true" />
+            <X className="icon-sm" aria-hidden="true" />
             {t("bot.stageCancel")}
-          </button>
+          </UnstyledButton>
         )}
       </div>
       <ul id={stagesId} hidden={!expanded} className="space-y-0.5 pl-3">
         {stages.map((stage, index) => (
-          <li key={index} className="font-mono text-xs">
+          <li key={index} className="font-mono text-footnote">
             {stageLabel(stage, t)}
           </li>
         ))}

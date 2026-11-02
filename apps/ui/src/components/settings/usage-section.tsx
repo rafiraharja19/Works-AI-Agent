@@ -19,9 +19,9 @@ const dollars = (value: number) => `$${value.toFixed(value >= 1 ? 2 : 4)}`;
 function Stat({ label, value, note }: { label: string; value: string; note?: string }) {
   return (
     <div className="rounded-md bg-surface px-3 py-2">
-      <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className="mt-0.5 text-lg font-semibold text-foreground">{value}</dd>
-      {note ? <p className="text-xs text-muted-foreground">{note}</p> : null}
+      <dt className="text-footnote text-muted-foreground">{label}</dt>
+      <dd className="mt-0.5 text-title font-semibold text-foreground">{value}</dd>
+      {note ? <p className="text-footnote text-muted-foreground">{note}</p> : null}
     </div>
   );
 }
@@ -61,7 +61,7 @@ function CompressionCard({ snapshot, days }: { snapshot: CompressionSnapshot; da
       }
     >
       {mode === "off" ? (
-        <p className="text-sm text-muted-foreground">Turn on “Measure only” to collect numbers from real use.</p>
+        <p className="text-body text-muted-foreground">Turn on “Measure only” to collect numbers from real use.</p>
       ) : (
         <>
           <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -74,29 +74,29 @@ function CompressionCard({ snapshot, days }: { snapshot: CompressionSnapshot; da
             <Stat label="Of input tokens" value={`${snapshot.totals.saved_pct_of_input}%`} note={`${number.format(snapshot.totals.input_tokens)} tokens sent`} />
             <Stat label="Tool calls measured" value={number.format(snapshot.totals.calls)} />
           </dl>
-          <p className="mt-3 text-sm">{VERDICTS[snapshot.verdict]}</p>
+          <p className="mt-3 text-body">{VERDICTS[snapshot.verdict]}</p>
           {snapshot.totals.capped_tokens ? (
-            <p className="mt-1 text-xs text-muted-foreground">
+            <p className="mt-1 text-footnote text-muted-foreground">
               Cutting long lists drops lines (the assistant would be told how many); only {number.format(snapshot.totals.lossless_saved_tokens ?? 0)} tokens come from changes that lose nothing.
             </p>
           ) : null}
           {snapshot.tools.length > 0 ? (
             <div className="mt-3 overflow-x-auto">
-              <table className="w-full min-w-[28rem] text-left text-sm">
+              <table className="w-full min-w-[28rem] text-left text-body">
                 <caption className="sr-only">Estimated saving by tool</caption>
                 <thead>
-                  <tr className="border-b border-border text-xs text-muted-foreground">
-                    <th scope="col" className="py-2 pr-3 font-medium">Tool</th>
-                    <th scope="col" className="py-2 pr-3 text-right font-medium">Calls</th>
-                    <th scope="col" className="py-2 pr-3 text-right font-medium">Seen</th>
-                    <th scope="col" className="py-2 pr-3 text-right font-medium">Would save</th>
-                    <th scope="col" className="py-2 text-right font-medium">Share</th>
+                  <tr className="border-b border-border text-footnote text-muted-foreground">
+                    <th scope="col" className="py-2 pr-3 font-semibold">Tool</th>
+                    <th scope="col" className="py-2 pr-3 text-right font-semibold">Calls</th>
+                    <th scope="col" className="py-2 pr-3 text-right font-semibold">Seen</th>
+                    <th scope="col" className="py-2 pr-3 text-right font-semibold">Would save</th>
+                    <th scope="col" className="py-2 text-right font-semibold">Share</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
                   {snapshot.tools.map((tool) => (
                     <tr key={tool.tool}>
-                      <td className="py-2 pr-3 font-mono text-xs">{tool.tool}</td>
+                      <td className="py-2 pr-3 font-mono text-footnote">{tool.tool}</td>
                       <td className="py-2 pr-3 text-right tabular-nums">{number.format(tool.calls)}</td>
                       <td className="py-2 pr-3 text-right tabular-nums">{number.format(tool.observed_tokens)}</td>
                       <td className="py-2 pr-3 text-right tabular-nums">{number.format(tool.saved_tokens)}</td>
@@ -143,17 +143,17 @@ export function UsageSection() {
       {data && data.rows.length > 0 ? (
         <Card title="By day and model">
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[40rem] text-left text-sm">
+            <table className="w-full min-w-[40rem] text-left text-body">
               <caption className="sr-only">Usage by day and model</caption>
               <thead>
-                <tr className="border-b border-border text-xs text-muted-foreground">
-                  <th scope="col" className="py-2 pr-3 font-medium">Day</th>
-                  <th scope="col" className="py-2 pr-3 font-medium">Model</th>
-                  <th scope="col" className="py-2 pr-3 text-right font-medium">Requests</th>
-                  <th scope="col" className="py-2 pr-3 text-right font-medium">Input</th>
-                  <th scope="col" className="py-2 pr-3 text-right font-medium">Output</th>
-                  <th scope="col" className="py-2 pr-3 text-right font-medium">Cached</th>
-                  <th scope="col" className="py-2 text-right font-medium">Cost</th>
+                <tr className="border-b border-border text-footnote text-muted-foreground">
+                  <th scope="col" className="py-2 pr-3 font-semibold">Day</th>
+                  <th scope="col" className="py-2 pr-3 font-semibold">Model</th>
+                  <th scope="col" className="py-2 pr-3 text-right font-semibold">Requests</th>
+                  <th scope="col" className="py-2 pr-3 text-right font-semibold">Input</th>
+                  <th scope="col" className="py-2 pr-3 text-right font-semibold">Output</th>
+                  <th scope="col" className="py-2 pr-3 text-right font-semibold">Cached</th>
+                  <th scope="col" className="py-2 text-right font-semibold">Cost</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
@@ -161,15 +161,15 @@ export function UsageSection() {
                   <tr key={`${row.day}/${row.provider_id}/${row.model_id}`}>
                     <td className="whitespace-nowrap py-2 pr-3">{row.day}</td>
                     <td className="py-2 pr-3">
-                      <span className="font-mono text-xs">{row.model_id}</span>
-                      <span className="ml-2 text-xs text-muted-foreground">{row.provider_id}</span>
+                      <span className="font-mono text-footnote">{row.model_id}</span>
+                      <span className="ml-2 text-footnote text-muted-foreground">{row.provider_id}</span>
                     </td>
                     <td className="py-2 pr-3 text-right tabular-nums">{number.format(row.requests)}</td>
                     <td className="py-2 pr-3 text-right tabular-nums">{number.format(row.input_tokens)}</td>
                     <td className="py-2 pr-3 text-right tabular-nums">{number.format(row.output_tokens)}</td>
                     <td className="py-2 pr-3 text-right tabular-nums">
                       {number.format(row.cached_tokens)}
-                      {row.input_tokens > 0 ? <span className="ml-1 text-xs text-muted-foreground">({percent(row.cache_hit_ratio)})</span> : null}
+                      {row.input_tokens > 0 ? <span className="ml-1 text-footnote text-muted-foreground">({percent(row.cache_hit_ratio)})</span> : null}
                     </td>
                     <td className="py-2 text-right tabular-nums">
                       <Cost row={row} />
@@ -186,7 +186,7 @@ export function UsageSection() {
 
       {data ? (
         <Card title="Background learning" description="Calls the assistant may make on its own to learn from your chats. They never use your chat quota.">
-          <p className="text-sm">
+          <p className="text-body">
             <span className="font-semibold">{number.format(data.learning.used)}</span>
             {data.learning.limit === -1 ? " calls today, no daily limit" : ` of ${number.format(data.learning.limit)} calls used today`}
             {data.learning.limit === 0 ? " (turned off)" : ""}.

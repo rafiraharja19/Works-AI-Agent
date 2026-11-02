@@ -104,7 +104,7 @@ function RetentionCard() {
               Clean up now
             </Button>
           </div>
-          {report ? <p role="status" className="text-sm text-muted-foreground sm:col-span-2">{report}</p> : null}
+          {report ? <p role="status" className="text-body text-muted-foreground sm:col-span-2">{report}</p> : null}
         </form>
       </QueryState>
     </Card>
@@ -149,8 +149,8 @@ function BackupCard() {
             {query.data.backups.map((backup) => (
               <li key={backup.name} className="flex flex-wrap items-center gap-2 py-3 first:pt-0">
                 <div className="min-w-0 flex-1 basis-48">
-                  <p className="break-all font-mono text-sm">{backup.name}</p>
-                  <p className="text-xs text-muted-foreground">
+                  <p className="break-all font-mono text-body">{backup.name}</p>
+                  <p className="text-footnote text-muted-foreground">
                     {new Date(backup.created_at).toLocaleString()} · {formatSize(backup.size)}
                   </p>
                 </div>
@@ -174,11 +174,11 @@ function BackupCard() {
           <EmptyState icon={DatabaseBackup}>No backups yet.</EmptyState>
         )}
         {restored ? (
-          <p role="status" className="mt-3 rounded-md border border-success/40 bg-success-bg p-2 text-sm">
+          <p role="status" className="mt-3 rounded-md border border-success/40 bg-success-bg p-2 text-body">
             Restored {restored.conversations} conversations and {restored.messages} messages. Your previous data was saved as {restored.safety_copy}. Please restart Works so every part of the app picks up the restored data.
           </p>
         ) : null}
-        {query.data ? <p className="mt-3 break-all text-xs text-muted-foreground">Saved in: {query.data.folder}</p> : null}
+        {query.data ? <p className="mt-3 break-all text-footnote text-muted-foreground">Saved in: {query.data.folder}</p> : null}
       </QueryState>
     </Card>
   );

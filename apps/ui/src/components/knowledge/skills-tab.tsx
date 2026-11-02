@@ -8,10 +8,11 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { ToolsSection } from "@/components/knowledge/tools-section";
 import { skillsApi, type Skill, type SkillProposal } from "@/lib/knowledge-api";
 import { confirmAction } from "@/lib/confirm";
+import { NativeSelect } from "@/components/ui/unstyled";
 
 function DiffView({ diff }: { diff: string }) {
   return (
-    <pre className="mt-2 max-h-72 overflow-auto rounded-md bg-secondary/50 p-2 text-xs leading-relaxed">
+    <pre className="mt-2 max-h-72 overflow-auto rounded-md bg-surface-2/50 p-2 text-footnote leading-relaxed">
       {diff.split("\n").map((line, index) => (
         <span key={index} className={line.startsWith("+") ? "block text-success" : line.startsWith("-") ? "block text-destructive-text" : "block text-muted-foreground"}>
           {line || " "}
@@ -34,18 +35,18 @@ function ProposalCard({ proposal }: { proposal: SkillProposal }) {
   return (
     <li className="py-3 first:pt-0">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="font-medium">{proposal.name}</span>
+        <span className="font-semibold">{proposal.name}</span>
         <Badge tone={proposal.kind === "update" ? "warn" : "neutral"}>{proposal.kind === "update" ? "Update" : "New"}</Badge>
         <Badge>{proposal.proposed_by === "user" ? "from you" : "proposed by the agent"}</Badge>
         <Badge>{proposal.source}</Badge>
       </div>
-      <p className="mt-1 text-sm text-muted-foreground">{proposal.description}</p>
-      {proposal.origin ? <p className="mt-1 break-all font-mono text-xs text-muted-foreground">{proposal.origin}</p> : null}
+      <p className="mt-1 text-body text-muted-foreground">{proposal.description}</p>
+      {proposal.origin ? <p className="mt-1 break-all font-mono text-footnote text-muted-foreground">{proposal.origin}</p> : null}
       {proposal.requested_tools.length > 0 ? (
-        <p className="mt-1 text-xs text-muted-foreground">Asks for tools: {proposal.requested_tools.join(", ")} (a request only; it does not grant any permission).</p>
+        <p className="mt-1 text-footnote text-muted-foreground">Asks for tools: {proposal.requested_tools.join(", ")} (a request only; it does not grant any permission).</p>
       ) : null}
       {proposal.warnings.map((warning) => (
-        <p key={warning} role="alert" className="mt-1 rounded-md border border-warning/40 bg-warning-bg p-2 text-xs text-warning">
+        <p key={warning} role="alert" className="mt-1 rounded-md border border-warning/40 bg-warning-bg p-2 text-footnote text-warning">
           ⚠ {warning}
         </p>
       ))}
@@ -74,13 +75,13 @@ function ProposalCard({ proposal }: { proposal: SkillProposal }) {
               <>
                 {detail.data.diff ? (
                   <>
-                    <p className="text-sm font-medium">Changes from the current version</p>
+                    <p className="text-body font-semibold">Changes from the current version</p>
                     <DiffView diff={detail.data.diff} />
                   </>
                 ) : null}
-                <p className="mt-2 text-sm font-medium">SKILL.md</p>
-                <pre className="mt-1 max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-md bg-secondary/50 p-2 text-xs">{detail.data.content ?? "(empty)"}</pre>
-                <p className="mt-2 text-xs text-muted-foreground">
+                <p className="mt-2 text-body font-semibold">SKILL.md</p>
+                <pre className="mt-1 max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-md bg-surface-2/50 p-2 text-footnote">{detail.data.content ?? "(empty)"}</pre>
+                <p className="mt-2 text-footnote text-muted-foreground">
                   Files: {detail.data.files?.map((file) => `${file.path} (${file.size} B)`).join(", ") || "none"}
                 </p>
               </>
@@ -102,18 +103,18 @@ function SkillRow({ skill }: { skill: Skill }) {
   return (
     <li className="py-3 first:pt-0">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="font-medium">{skill.name}</span>
-        <span className="text-xs text-muted-foreground">rev {skill.revision}</span>
+        <span className="font-semibold">{skill.name}</span>
+        <span className="text-footnote text-muted-foreground">rev {skill.revision}</span>
         <Badge tone={skill.enabled ? "good" : "neutral"}>{skill.enabled ? "On" : "Off"}</Badge>
         {skill.tampered ? <Badge tone="bad">Changed on disk: blocked</Badge> : null}
         <Badge>{skill.source}</Badge>
       </div>
-      <p className="mt-1 text-sm text-muted-foreground">{skill.description}</p>
-      <p className="mt-1 text-xs text-muted-foreground">
+      <p className="mt-1 text-body text-muted-foreground">{skill.description}</p>
+      <p className="mt-1 text-footnote text-muted-foreground">
         Used {skill.use_count}× · worked {skill.success_count} · failed {skill.fail_count}
         {skill.requested_tools.length ? ` · asks for ${skill.requested_tools.join(", ")}` : ""}
       </p>
-      {skill.tampered ? <p role="alert" className="mt-1 text-xs text-destructive-text">The files no longer match what you approved, so the agent cannot use this skill. Roll back or reinstall it.</p> : null}
+      {skill.tampered ? <p role="alert" className="mt-1 text-footnote text-destructive-text">The files no longer match what you approved, so the agent cannot use this skill. Roll back or reinstall it.</p> : null}
       <div className="mt-2 flex flex-wrap gap-2">
         <Button size="sm" variant="secondary" disabled={busy} onClick={async () => (await run(() => skillsApi.setEnabled(skill.name, !skill.enabled), skill.enabled ? "Skill turned off" : "Skill turned on")) && (await refresh())}>
           {skill.enabled ? "Turn off" : "Turn on"}
@@ -144,7 +145,7 @@ function SkillRow({ skill }: { skill: Skill }) {
         </Button>
       </div>
       {showVersions ? (
-        <div className="mt-2 rounded-lg bg-secondary/40 p-2 text-sm">
+        <div className="mt-2 rounded-lg bg-surface-2/40 p-2 text-body">
           <QueryState query={detail}>
             {detail.data?.versions && detail.data.versions.length > 0 ? (
               <ul>
@@ -172,9 +173,9 @@ function DeletedSkills() {
       <ul className="divide-y divide-border">
         {deleted.data.map((skill) => (
           <li key={skill.name} className="flex flex-wrap items-center gap-2 py-3 first:pt-0">
-            <span className="font-medium">{skill.name}</span>
-            <span className="text-xs text-muted-foreground">deleted {skill.deleted_at ? new Date(skill.deleted_at).toLocaleString() : ""}</span>
-            <p className="basis-full text-sm text-muted-foreground">{skill.description}</p>
+            <span className="font-semibold">{skill.name}</span>
+            <span className="text-footnote text-muted-foreground">deleted {skill.deleted_at ? new Date(skill.deleted_at).toLocaleString() : ""}</span>
+            <p className="basis-full text-body text-muted-foreground">{skill.description}</p>
             <Button
               size="sm"
               variant="secondary"
@@ -218,11 +219,11 @@ function InstallForm() {
       }}
     >
       <Field label="Source">
-        <select className={inputClass} value={source} onChange={(e) => setSource(e.target.value as "folder" | "zip" | "git")}>
+        <NativeSelect className={inputClass} value={source} onChange={(e) => setSource(e.target.value as "folder" | "zip" | "git")}>
           <option value="folder">Folder on this computer</option>
           <option value="zip">Zip file on this computer</option>
           <option value="git">Git repository URL</option>
-        </select>
+        </NativeSelect>
       </Field>
       <Field label={source === "git" ? "Repository URL" : source === "zip" ? "Zip file path" : "Folder path"}>
         <input className={inputClass} value={location} onChange={(e) => setLocation(e.target.value)} required placeholder={source === "git" ? "https://github.com/user/skill" : "D:\\skills\\my-skill"} />
@@ -232,7 +233,7 @@ function InstallForm() {
           <input className={inputClass} value={subdir} onChange={(e) => setSubdir(e.target.value)} />
         </Field>
       ) : null}
-      <p className="text-xs text-muted-foreground sm:col-span-2">Nothing is active until you approve it from the queue. Skills are only instructions: they never get permissions of their own.</p>
+      <p className="text-footnote text-muted-foreground sm:col-span-2">Nothing is active until you approve it from the queue. Skills are only instructions: they never get permissions of their own.</p>
       <div className="flex justify-end sm:col-span-2">
         <Button type="submit" disabled={busy || !location.trim()}>
           Check and queue

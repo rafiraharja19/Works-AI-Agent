@@ -51,18 +51,18 @@ export function AiExplainPopover() {
             : undefined;
 
   return (
-    <div className="space-y-3 text-sm">
-      <p className="font-medium text-foreground">{t("bot.explainTitle")}</p>
+    <div className="space-y-3 text-body">
+      <p className="font-semibold text-foreground">{t("bot.explainTitle")}</p>
       {(model || routeLabel || scheduleSourceCount > 0 || webSourceCount > 0 || fileNames.length > 0) && (
         <ul className="space-y-1.5 break-words text-muted-foreground">
           {model && (
             <li>
-              <span className="font-medium text-foreground">{t("bot.explainModel")}:</span> {model}
+              <span className="font-semibold text-foreground">{t("bot.explainModel")}:</span> {model}
             </li>
           )}
           {routeLabel && (
             <li>
-              <span className="font-medium text-foreground">{t("bot.explainRoute")}:</span> {routeLabel}
+              <span className="font-semibold text-foreground">{t("bot.explainRoute")}:</span> {routeLabel}
             </li>
           )}
           {scheduleSourceCount > 0 && (
@@ -84,7 +84,7 @@ export function AiExplainPopover() {
       {data?.memoryUsed === false && (
         <p className="text-muted-foreground">{t("bot.explainMemoryNotUsed")}</p>
       )}
-      <p className="text-xs leading-relaxed text-muted-foreground">{t("bot.explainFallible")}</p>
+      <p className="text-footnote leading-relaxed text-muted-foreground">{t("bot.explainFallible")}</p>
     </div>
   );
 }

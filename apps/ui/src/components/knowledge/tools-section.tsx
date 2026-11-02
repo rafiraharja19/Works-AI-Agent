@@ -24,7 +24,7 @@ function Permissions({ card }: { card: ToolCard }) {
   ].filter(Boolean);
   return (
     <>
-      <dl className="mt-2 grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[10rem_1fr]">
+      <dl className="mt-2 grid gap-x-4 gap-y-1 text-body sm:grid-cols-[10rem_1fr]">
         {rows.map(([label, value]) => (
           <div key={label} className="contents">
             <dt className="text-muted-foreground">{label}</dt>
@@ -33,11 +33,11 @@ function Permissions({ card }: { card: ToolCard }) {
         ))}
       </dl>
       {c.widens && !c.is_new ? (
-        <p role="alert" className="mt-2 rounded-md border border-warning/40 bg-warning-bg p-2 text-xs text-warning">
+        <p role="alert" className="mt-2 rounded-md border border-warning/40 bg-warning-bg p-2 text-footnote text-warning">
           ⚠ This version asks for more than the active one: {more.join("; ")}.
         </p>
       ) : null}
-      {c.has_rw_mount ? <p className="mt-2 text-xs text-warning">⚠ It can change files in a folder you gave it.</p> : null}
+      {c.has_rw_mount ? <p className="mt-2 text-footnote text-warning">⚠ It can change files in a folder you gave it.</p> : null}
     </>
   );
 }
@@ -49,11 +49,11 @@ function EnvFields({ card, onSaved }: { card: ToolCard; onSaved: () => Promise<u
   if (variables.length === 0) return null;
   return (
     <div className="mt-2 rounded-lg border border-border p-2">
-      <p className="text-sm font-medium">Values this tool needs</p>
-      <p className="text-xs text-muted-foreground">Stored encrypted and given only to this tool's container. They are never shown again.</p>
+      <p className="text-body font-semibold">Values this tool needs</p>
+      <p className="text-footnote text-muted-foreground">Stored encrypted and given only to this tool's container. They are never shown again.</p>
       {variables.map((variable) => (
         <div key={variable} className="mt-2 flex flex-wrap items-center gap-2">
-          <label className="w-44 font-mono text-xs" htmlFor={`env-${card.name}-${variable}`}>{variable}</label>
+          <label className="w-44 font-mono text-footnote" htmlFor={`env-${card.name}-${variable}`}>{variable}</label>
           <Badge tone={card.env_set[variable] ? "good" : "warn"}>{card.env_set[variable] ? "Set" : "Not set"}</Badge>
           <input
             id={`env-${card.name}-${variable}`}
@@ -103,12 +103,12 @@ function WaitingCard({ card }: { card: ToolCard }) {
   return (
     <li className="py-3 first:pt-0">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="font-medium">{card.name}</span>
-        <span className="text-xs text-muted-foreground">v{card.version}</span>
+        <span className="font-semibold">{card.name}</span>
+        <span className="text-footnote text-muted-foreground">v{card.version}</span>
         <Badge tone={card.changes.is_new ? "neutral" : "warn"}>{card.changes.is_new ? "New" : `Update of v${card.active_version}`}</Badge>
         <Badge>proposed by the agent</Badge>
       </div>
-      <p className="mt-1 text-sm text-muted-foreground">{card.description}</p>
+      <p className="mt-1 text-body text-muted-foreground">{card.description}</p>
       <Permissions card={card} />
       <ul className="mt-2 flex flex-wrap gap-1.5">
         {card.tests.map((test) => (
@@ -118,9 +118,9 @@ function WaitingCard({ card }: { card: ToolCard }) {
         ))}
       </ul>
       <EnvFields card={card} onSaved={refresh} />
-      {!card.runs_now ? <p className="mt-2 text-xs text-muted-foreground">It can be approved, but it cannot run yet: its requested permissions are not valid for the sandbox.</p> : null}
+      {!card.runs_now ? <p className="mt-2 text-footnote text-muted-foreground">It can be approved, but it cannot run yet: its requested permissions are not valid for the sandbox.</p> : null}
       {blocked ? (
-        <p role="alert" className="mt-2 text-xs text-destructive-text">
+        <p role="alert" className="mt-2 text-footnote text-destructive-text">
           Not approvable yet — missing or failed checks: {card.blockers.join(", ")}.
         </p>
       ) : null}
@@ -150,8 +150,8 @@ function ActiveRow({ tool }: { tool: RegistryTool }) {
   const hasPrevious = tool.versions.some((version) => version.status === "diganti");
   return (
     <li className="flex flex-wrap items-center gap-2 py-3 first:pt-0">
-      <span className="font-medium">{tool.name}</span>
-      <span className="text-xs text-muted-foreground">v{active.version}</span>
+      <span className="font-semibold">{tool.name}</span>
+      <span className="text-footnote text-muted-foreground">v{active.version}</span>
       <Badge tone="good">Active</Badge>
       <Button
         size="sm"

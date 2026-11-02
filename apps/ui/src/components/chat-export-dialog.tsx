@@ -11,6 +11,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { UnstyledButton } from "@/components/ui/unstyled";
+import { buttonVariants } from "@/components/ui/button";
 
 type ChatExportDialogProps = {
   open: boolean;
@@ -63,14 +65,14 @@ export function ChatExportDialog({
           <DialogDescription>{t("bot.exportConversationDialogDescription")}</DialogDescription>
         </DialogHeader>
         <fieldset className="space-y-3">
-          <legend className="text-sm font-medium text-foreground">{t("bot.exportFormat")}</legend>
+          <legend className="text-body font-semibold text-foreground">{t("bot.exportFormat")}</legend>
           <RadioGroup
             value={format}
             onValueChange={(value) => setFormat(value as ConversationExportFormat)}
             aria-label={t("bot.exportFormat")}
             className="gap-2"
           >
-            <label className="flex min-h-8 cursor-pointer items-center gap-3 rounded-lg border border-border px-3 py-2 text-sm hover:bg-muted">
+            <label className="flex min-h-8 cursor-pointer items-center gap-3 rounded-lg border border-border px-3 py-2 text-body hover:bg-surface-2">
               <RadioGroupItem
                 ref={markdownRef}
                 value="markdown"
@@ -78,26 +80,26 @@ export function ChatExportDialog({
               />
               <span>{t("bot.exportMarkdown")}</span>
             </label>
-            <label className="flex min-h-8 cursor-pointer items-center gap-3 rounded-lg border border-border px-3 py-2 text-sm hover:bg-muted">
+            <label className="flex min-h-8 cursor-pointer items-center gap-3 rounded-lg border border-border px-3 py-2 text-body hover:bg-surface-2">
               <RadioGroupItem value="text" aria-label={t("bot.exportPlainText")} />
               <span>{t("bot.exportPlainText")}</span>
             </label>
           </RadioGroup>
         </fieldset>
         <DialogFooter>
-          <button
+          <UnstyledButton
             type="button"
             disabled={downloading}
             onClick={() => onOpenChange(false)}
-            className="btn-secondary min-h-8"
+            className={buttonVariants({ variant: "secondary", size: "sm", className: "min-h-8" })}
           >
             {t("common.cancel")}
-          </button>
-          <button
+          </UnstyledButton>
+          <UnstyledButton
             type="button"
             disabled={downloading}
             onClick={() => void handleDownload()}
-            className="btn-primary min-h-8"
+            className={buttonVariants({ variant: "primary", size: "sm", className: "min-h-8" })}
           >
             {downloading ? (
               <Loader2 className="size-4 animate-spin" aria-hidden="true" />
@@ -105,7 +107,7 @@ export function ChatExportDialog({
               <Download className="size-4" aria-hidden="true" />
             )}
             {downloading ? t("bot.exportingConversation") : t("bot.exportDownload")}
-          </button>
+          </UnstyledButton>
         </DialogFooter>
       </DialogContent>
     </Dialog>

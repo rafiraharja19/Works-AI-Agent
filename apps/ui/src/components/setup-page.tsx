@@ -6,10 +6,11 @@ import { foldersApi, secretsApi } from "@/lib/settings-api";
 import { useSetupStatus } from "@/lib/inbox-api";
 import { AppToolbar } from "@/components/app-toolbar";
 import { setSetupSkipped } from "@/lib/setup-flag";
+import { NativeSelect, UnstyledButton } from "@/components/ui/unstyled";
 
 const buttonClass =
-  "min-h-10 rounded-md border border-border px-4 text-sm hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-60";
-const primaryClass = "min-h-10 rounded-md bg-accent px-4 text-sm font-medium text-accent-foreground hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-60";
+  "min-h-10 rounded-md border border-border px-4 text-body hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-60";
+const primaryClass = "min-h-10 rounded-md bg-accent px-4 text-body font-semibold text-accent-foreground hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-60";
 
 /** Wizard sekali jalan: kunci Gemini (diuji), folder opsional, selesai. Provider lain tetap diatur di Settings > Models. */
 export function SetupPage() {
@@ -56,7 +57,7 @@ export function SetupPage() {
     <div className="flex min-h-0 flex-1 flex-col">
     <AppToolbar title="Set up Works" />
     <div className="mx-auto flex min-h-0 w-full max-w-xl flex-1 flex-col gap-4 overflow-y-auto px-4 py-6">
-      <p className="text-sm text-muted-foreground">Two quick steps and you can start chatting. You can change everything later in Settings.</p>
+      <p className="text-body text-muted-foreground">Two quick steps and you can start chatting. You can change everything later in Settings.</p>
 
       <Card
         title="1. Connect an AI provider"
@@ -68,15 +69,15 @@ export function SetupPage() {
             <input className={inputClass} type="password" autoComplete="off" value={key} onChange={(event) => setKey(event.target.value)} placeholder="AIza…" />
           </Field>
           <div className="flex flex-wrap items-center gap-3">
-            <button type="submit" className={primaryClass} disabled={busy || key.trim().length < 8}>
+            <UnstyledButton type="submit" className={primaryClass} disabled={busy || key.trim().length < 8}>
               {busy ? "Saving…" : "Save and test"}
-            </button>
-            <Link to="/settings" search={{ section: "models" }} className="text-sm underline underline-offset-4">
+            </UnstyledButton>
+            <Link to="/settings" search={{ section: "models" }} className="text-body underline underline-offset-4">
               Use another provider
             </Link>
           </div>
           {result ? (
-            <p role="status" className={result.ok ? "text-sm text-success" : "text-sm text-destructive-text"}>
+            <p role="status" className={result.ok ? "text-body text-success" : "text-body text-destructive-text"}>
               {result.ok ? "The key works." : "The key was saved, but the test failed:"} {result.detail}
             </p>
           ) : null}
@@ -93,22 +94,22 @@ export function SetupPage() {
             <input className={inputClass} value={folder} onChange={(event) => setFolder(event.target.value)} placeholder="C:\Users\you\Documents\Notes" />
           </Field>
           <Field label="Access">
-            <select className={inputClass} value={access} onChange={(event) => setAccess(event.target.value as "read" | "readwrite")}>
+            <NativeSelect className={inputClass} value={access} onChange={(event) => setAccess(event.target.value as "read" | "readwrite")}>
               <option value="read">Read only</option>
               <option value="readwrite">Read and write (asks before changing files)</option>
-            </select>
+            </NativeSelect>
           </Field>
           <div>
-            <button type="submit" className={buttonClass} disabled={busy || !folder.trim()}>
+            <UnstyledButton type="submit" className={buttonClass} disabled={busy || !folder.trim()}>
               Add folder
-            </button>
+            </UnstyledButton>
           </div>
         </form>
         {(folders.data?.length ?? 0) > 0 ? (
-          <ul className="mt-3 flex flex-col gap-1 text-sm">
+          <ul className="mt-3 flex flex-col gap-1 text-body">
             {folders.data?.map((item) => (
               <li key={item.path} className="break-all text-muted-foreground">
-                {item.path} <span className="text-xs">({item.access === "read" ? "read" : "read and write"})</span>
+                {item.path} <span className="text-footnote">({item.access === "read" ? "read" : "read and write"})</span>
               </li>
             ))}
           </ul>
@@ -119,9 +120,9 @@ export function SetupPage() {
         <Link to="/chat" className={providerDone ? primaryClass : buttonClass + " pointer-events-none opacity-60"} aria-disabled={!providerDone}>
           Start chatting
         </Link>
-        <button type="button" className="text-sm underline underline-offset-4" onClick={skip}>
+        <UnstyledButton type="button" className="text-body underline underline-offset-4" onClick={skip}>
           Skip for now
-        </button>
+        </UnstyledButton>
       </div>
     </div>
     </div>

@@ -31,6 +31,7 @@ import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import type { ChatMessage } from "@/lib/chat-store";
 import { useModalPanelFocus } from "@/hooks/use-modal-panel-focus";
+import { UnstyledButton } from "@/components/ui/unstyled";
 
 type UploadedItem = {
   key: string;
@@ -132,19 +133,19 @@ export function ChatFilesPanel({
     throw new Error(result.error);
   };
   const sectionHeader = (label: string, count: number, key: keyof typeof collapsed) => (
-    <button
+    <UnstyledButton
       type="button"
       onClick={() => toggleSection(key)}
       aria-expanded={!collapsed[key]}
-      className="flex min-h-9 w-full items-center justify-between rounded-lg px-2 font-mono text-xs font-medium uppercase tracking-wider text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+      className="flex min-h-9 w-full items-center justify-between rounded-lg px-2 font-mono text-footnote font-semibold uppercase tracking-wider text-muted-foreground transition-colors hover:bg-surface-2 hover:text-foreground"
     >
       <span>{t("bot.filesGroupWithCount", { label, count })}</span>
       {collapsed[key] ? (
-        <ChevronDown className="size-3.5" aria-hidden="true" />
+        <ChevronDown className="icon-sm" aria-hidden="true" />
       ) : (
-        <ChevronUp className="size-3.5" aria-hidden="true" />
+        <ChevronUp className="icon-sm" aria-hidden="true" />
       )}
-    </button>
+    </UnstyledButton>
   );
   const hasItems = inProgress.length > 0 || uploaded.length > 0 || generated.length > 0;
 
@@ -156,7 +157,7 @@ export function ChatFilesPanel({
       aria-labelledby={headingId}
       tabIndex={-1}
       className={cn(
-        "flex w-full flex-col overflow-hidden rounded-xl border border-border bg-card shadow-sm",
+        "flex w-full flex-col overflow-hidden rounded-xl border border-border bg-surface",
         modal ? "h-full" : "max-h-[80vh]",
       )}
     >
@@ -170,7 +171,7 @@ export function ChatFilesPanel({
       />
       <div className="flex-1 space-y-4 overflow-y-auto p-4">
         {!hasItems && (
-          <p className="px-3 py-4 text-center font-mono text-xs text-muted-foreground">
+          <p className="px-3 py-4 text-center font-mono text-footnote text-muted-foreground">
             {t("bot.filesPanelEmpty")}
           </p>
         )}
@@ -181,28 +182,28 @@ export function ChatFilesPanel({
             {!collapsed.progress && (
               <div className="space-y-1">
                 {inProgress.map((message, index) => (
-                  <button
+                  <UnstyledButton
                     key={message.id}
                     type="button"
                     onClick={() => onJumpToMessage?.(message.id)}
-                    className="flex min-h-11 w-full items-center gap-2 rounded-xl border border-border bg-card px-3 py-2 text-left transition-colors hover:border-accent hover:bg-accent/10"
+                    className="flex min-h-11 w-full items-center gap-2 rounded-xl border border-border bg-surface px-3 py-2 text-left transition-colors hover:border-accent hover:bg-accent/10"
                   >
                     <Loader2
                       className="size-4 shrink-0 animate-spin text-muted-foreground"
                       aria-hidden="true"
                     />
                     <span className="min-w-0">
-                      <span className="block text-sm text-foreground">
+                      <span className="block text-body text-foreground">
                         {t("bot.filesProgressItem")}
                       </span>
-                      <span className="block truncate text-xs text-muted-foreground">
+                      <span className="block truncate text-footnote text-muted-foreground">
                         {t("bot.filesProgressMessage", {
                           number: index + 1,
                           message: message.text || t("bot.filesProgressNoText"),
                         })}
                       </span>
                     </span>
-                  </button>
+                  </UnstyledButton>
                 ))}
               </div>
             )}
@@ -231,10 +232,10 @@ export function ChatFilesPanel({
                         className="h-7 w-auto shrink-0"
                       />
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm font-medium text-foreground">
+                        <span className="block truncate text-body font-semibold text-foreground">
                           {item.name}
                         </span>
-                        <span className="block font-mono text-xs tracking-wide text-muted-foreground">
+                        <span className="block font-mono text-footnote tracking-wide text-muted-foreground">
                           {[
                             item.size ? formatBytes(item.size) : null,
                             item.fileId ? t("bot.filesStoredRetention") : t("bot.filesNotStored"),
@@ -243,7 +244,7 @@ export function ChatFilesPanel({
                             .join(" · ")}
                         </span>
                         {!item.fileId && (
-                          <span className="mt-0.5 block text-xs text-muted-foreground">
+                          <span className="mt-0.5 block text-footnote text-muted-foreground">
                             {t("bot.filesNotStoredHint")}
                           </span>
                         )}
@@ -311,7 +312,7 @@ export function ChatFilesPanel({
                       key={entry.id}
                       className="flex min-h-11 items-center gap-1 rounded-xl border border-border bg-background px-3 py-2 transition-colors hover:border-accent hover:bg-accent/10"
                     >
-                      <button
+                      <UnstyledButton
                         type="button"
                         onClick={() => onOpenArtifact(entry.id)}
                         className="flex min-w-0 flex-1 items-center gap-3 text-left"
@@ -321,14 +322,14 @@ export function ChatFilesPanel({
                           aria-hidden="true"
                         />
                         <span className="min-w-0 flex-1">
-                          <span className="block truncate text-sm font-medium text-foreground">
+                          <span className="block truncate text-body font-semibold text-foreground">
                             {title}
                           </span>
-                          <span className="block font-mono text-xs uppercase tracking-wide text-muted-foreground">
+                          <span className="block font-mono text-footnote uppercase tracking-wide text-muted-foreground">
                             {label}
                           </span>
                         </span>
-                      </button>
+                      </UnstyledButton>
                       <IconButton
                         label={t("bot.artifactJumpToMessage")}
                         size="sm"

@@ -16,7 +16,7 @@ type IconButtonProps = Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "aria
   tooltip?: string;
 };
 
-const sizes = { sm: "size-8", md: "size-9" } as const;
+const sizes = { sm: "size-7", md: "size-8" } as const; // 32 px (bawaan) dan 28 px; target klik tidak pernah di bawah 24 px
 
 const variants = {
   plain: "text-muted-foreground hover:bg-surface-2 hover:text-foreground active:bg-border",

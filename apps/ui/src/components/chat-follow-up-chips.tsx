@@ -17,6 +17,7 @@ import {
   type ActionChip,
 } from "@/lib/follow-up-chip-rules";
 import { composeChips } from "@/lib/follow-up-chip-compose";
+import { UnstyledButton } from "@/components/ui/unstyled";
 
 const ACTION_ICONS: Record<ActionChip["icon"], LucideIcon> = {
   code: Code2,
@@ -102,20 +103,20 @@ export function ChatFollowUpChips({
           className="flex min-w-0 flex-wrap gap-x-4 gap-y-0 px-1 py-1"
         >
           {visibleTopics.map((chip) => (
-            <button
+            <UnstyledButton
               key={chip.id}
               type="button"
               data-chip-kind="topic"
               data-chip-id={chip.id}
               disabled={disabled}
               onClick={() => onPick(chip.label)}
-              className="chip-enter group/chip inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-sm border-0 bg-transparent py-1 text-left text-sm leading-5 text-foreground/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50"
+              className="chip-enter group/chip inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-sm border-0 bg-transparent py-1 text-left text-body leading-5 text-foreground/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50"
             >
-              <CornerDownRight className="size-3.5 shrink-0" aria-hidden="true" />
+              <CornerDownRight className="icon-sm shrink-0" aria-hidden="true" />
               <span className="min-w-0 break-words whitespace-normal underline decoration-foreground/40 underline-offset-4 group-hover/chip:decoration-foreground">
                 {chip.label}
               </span>
-            </button>
+            </UnstyledButton>
           ))}
         </div>
       </div>
@@ -123,24 +124,24 @@ export function ChatFollowUpChips({
         {visibleActions.map((chip) => {
           const Icon = ACTION_ICONS[chip.action.icon];
           return (
-            <button
+            <UnstyledButton
               key={chip.id}
               type="button"
               data-chip-kind="action"
               data-chip-id={chip.id}
               disabled={disabled}
               onClick={() => onPick(t(chip.action.promptKey))}
-              className="chip-enter inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-full border border-border/50 bg-secondary/20 px-2.5 py-1 text-left text-xs leading-4 text-foreground/80 transition-colors hover:bg-secondary/50 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50"
+              className="chip-enter inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-full border border-border/50 bg-surface-2/20 px-2.5 py-1 text-left text-footnote leading-4 text-foreground/80 transition-colors hover:bg-surface-2/50 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50"
             >
-              <Icon className="size-3 shrink-0" aria-hidden="true" />
+              <Icon className="icon-sm shrink-0" aria-hidden="true" />
               <span className="min-w-0 break-words whitespace-normal">
                 {t(chip.action.labelKey)}
               </span>
-            </button>
+            </UnstyledButton>
           );
         })}
         {hiddenCount > 0 && (
-          <button
+          <UnstyledButton
             type="button"
             data-chip-more
             disabled={disabled}
@@ -150,10 +151,10 @@ export function ChatFollowUpChips({
               n: hiddenCount,
             })}
             onClick={() => setExpanded((value) => !value)}
-            className="min-h-9 max-w-full rounded-sm px-2 py-1 text-xs text-foreground/80 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50"
+            className="min-h-9 max-w-full rounded-sm px-2 py-1 text-footnote text-foreground/80 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50"
           >
             {t(expanded ? "bot.followUpLess" : "bot.followUpMore", { n: hiddenCount })}
-          </button>
+          </UnstyledButton>
         )}
       </div>
     </div>

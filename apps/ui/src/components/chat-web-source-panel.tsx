@@ -2,6 +2,7 @@ import { useId, useState } from "react";
 import { BookOpen, ChevronDown, ChevronUp, ExternalLink } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import type { WebSource } from "@/lib/chat-sse";
+import { UnstyledButton } from "@/components/ui/unstyled";
 
 export function ChatWebSourcePanel({ sources }: { sources: WebSource[] }) {
   const { t } = useI18n();
@@ -11,13 +12,13 @@ export function ChatWebSourcePanel({ sources }: { sources: WebSource[] }) {
   if (sources.length === 0) return null;
 
   return (
-    <div className="rounded-xl border border-border bg-card text-xs">
-      <button
+    <div className="rounded-xl border border-border bg-surface text-footnote">
+      <UnstyledButton
         type="button"
         onClick={() => setExpanded((v) => !v)}
         aria-expanded={expanded}
         aria-controls={listId}
-        className="flex min-h-11 w-full items-center gap-1.5 rounded-lg px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        className="flex min-h-11 w-full items-center gap-1.5 rounded-lg px-3 py-2 text-body text-muted-foreground transition-colors hover:bg-surface-2 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
       >
         <BookOpen className="size-4 shrink-0" aria-hidden="true" />
         <span className="flex-1 text-left">
@@ -28,7 +29,7 @@ export function ChatWebSourcePanel({ sources }: { sources: WebSource[] }) {
         ) : (
           <ChevronDown className="size-4 shrink-0" />
         )}
-      </button>
+      </UnstyledButton>
       <ul
         id={listId}
         hidden={!expanded}
@@ -40,19 +41,19 @@ export function ChatWebSourcePanel({ sources }: { sources: WebSource[] }) {
               href={item.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex min-h-11 items-center justify-between gap-2 rounded-lg px-2 py-2 transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              className="flex min-h-11 items-center justify-between gap-2 rounded-lg px-2 py-2 transition-colors hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
               <span className="flex min-w-0 flex-1 items-center gap-2">
                 <img
                   src={item.favicon}
                   alt=""
-                  className="size-3.5 shrink-0 rounded-sm"
+                  className="icon-sm shrink-0 rounded-sm"
                   onError={(event) => {
                     event.currentTarget.style.visibility = "hidden";
                   }}
                 />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate font-medium text-foreground">{item.title}</span>
+                  <span className="block truncate font-semibold text-foreground">{item.title}</span>
                   <span className="block truncate text-muted-foreground">
                     {item.n ? `[${item.n}] ` : ""}
                     {item.domain}

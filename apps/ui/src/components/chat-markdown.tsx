@@ -205,16 +205,16 @@ export function normalizeImageMarker(input: string, hasImages: boolean): string 
 function ChatCallout({ type, text }: { type: string; text: string }) {
   const { t } = useI18n();
   const config = CALLOUT_LABELS[type];
-  if (!config) return <p className="whitespace-pre-wrap text-sm">{text}</p>;
+  if (!config) return <p className="whitespace-pre-wrap text-body">{text}</p>;
   const Icon = config.icon;
   return (
-    <div className="my-2 flex gap-2 rounded-xl border border-border bg-secondary/30 px-3 py-2.5">
+    <div className="my-2 flex gap-2 rounded-xl border border-border bg-surface-2/30 px-3 py-2.5">
       <Icon className="mt-0.5 size-4 shrink-0 text-accent-link" aria-hidden="true" />
       <div className="min-w-0">
-        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+        <p className="text-footnote font-semibold uppercase tracking-wide text-muted-foreground">
           {t(config.i18nKey)}
         </p>
-        <p className="whitespace-pre-wrap text-sm text-foreground">{text}</p>
+        <p className="whitespace-pre-wrap text-body text-foreground">{text}</p>
       </div>
     </div>
   );
@@ -233,7 +233,7 @@ const CHAT_CONTENT_CLASSES =
   "[&_p]:max-w-[var(--chat-content-width)] [&_ul]:max-w-[var(--chat-content-width)] [&_ol]:max-w-[var(--chat-content-width)] " +
   "[&_blockquote]:max-w-[var(--chat-content-width)] [&_blockquote]:border-l-2 [&_blockquote]:border-border [&_blockquote]:pl-3 [&_blockquote]:italic " +
   "[&_.katex-display]:max-w-none " +
-  "[&_h1]:max-w-[var(--chat-content-width)] [&_h1]:text-[length:var(--chat-h1-size)] [&_h1]:font-bold [&_h1]:leading-[var(--chat-h1-leading)] [&_h1]:mt-[var(--chat-h1-mt)] [&_h1]:mb-[var(--chat-h1-mb)] " +
+  "[&_h1]:max-w-[var(--chat-content-width)] [&_h1]:text-[length:var(--chat-h1-size)] [&_h1]:font-semibold [&_h1]:leading-[var(--chat-h1-leading)] [&_h1]:mt-[var(--chat-h1-mt)] [&_h1]:mb-[var(--chat-h1-mb)] " +
   "[&_h2]:max-w-[var(--chat-content-width)] [&_h2]:text-[length:var(--chat-h2-size)] [&_h2]:font-semibold [&_h2]:leading-[var(--chat-h2-leading)] [&_h2]:mt-[var(--chat-h2-mt)] [&_h2]:mb-[var(--chat-h2-mb)] " +
   "[&_h3]:max-w-[var(--chat-content-width)] [&_h3]:text-[length:var(--chat-h3-size)] [&_h3]:font-semibold [&_h3]:leading-[var(--chat-h3-leading)] [&_h3]:mt-[var(--chat-h3-mt)] [&_h3]:mb-[var(--chat-h3-mb)] " +
   "[&_hr]:my-4 [&_hr]:border-border";
@@ -365,7 +365,7 @@ export const ChatMarkdown = memo(function ChatMarkdown({
               rel="noopener noreferrer"
               title={source.title}
               aria-label={`${citeMatch?.[1]}. ${source.title} (${source.domain})`}
-              className="mx-0.5 inline-flex min-h-4 items-center gap-0.5 rounded border border-border bg-secondary px-1 py-0 align-middle text-caption leading-none font-medium text-muted-foreground no-underline! transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1 focus-visible:ring-offset-background"
+              className="mx-0.5 inline-flex min-h-4 items-center gap-0.5 rounded border border-border bg-surface-2 px-1 py-0 align-middle text-caption leading-none font-semibold text-muted-foreground no-underline! transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1 focus-visible:ring-offset-background"
             >
               <img src={source.favicon} alt="" className="size-2.5 shrink-0 rounded-sm" />
               <span className="max-w-[6rem] truncate">{source.domain}</span>
@@ -420,7 +420,7 @@ export const ChatMarkdown = memo(function ChatMarkdown({
           return <CodeBlock language={language ?? ""} code={raw} info={info} files={files} />;
         }
         return (
-          <code className="rounded bg-secondary px-1 py-0.5 font-mono text-[0.8em]" {...props}>
+          <code className="rounded bg-surface-2 px-1 py-0.5 font-mono text-inline" {...props}>
             {children}
           </code>
         );
@@ -456,7 +456,7 @@ export const ChatMarkdown = memo(function ChatMarkdown({
           return (
             <td className="border-b border-[var(--code-fg)]/10 px-3 py-2 align-top">
               <span
-                className={`inline-flex items-center rounded-md border px-1.5 py-0.5 text-xs font-medium uppercase tracking-wide ${EXTRACTION_STATUS_STYLES[status]}`}
+                className={`inline-flex items-center rounded-md border px-1.5 py-0.5 text-footnote font-semibold uppercase tracking-wide ${EXTRACTION_STATUS_STYLES[status]}`}
               >
                 {status}
               </span>
@@ -506,7 +506,7 @@ export function ChatBubble({
       <div className="flex justify-end">
         <div
           role={error ? "alert" : undefined}
-          className="max-w-[88%] whitespace-pre-wrap break-words [overflow-wrap:anywhere] rounded-xl rounded-br-sm bg-primary px-4 py-3 text-base text-primary-foreground md:max-w-[78%]"
+          className="max-w-[88%] whitespace-pre-wrap break-words [overflow-wrap:anywhere] rounded-xl rounded-br-sm bg-primary px-4 py-3 text-headline text-primary-foreground md:max-w-[78%]"
         >
           {children}
         </div>

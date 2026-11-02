@@ -12,6 +12,7 @@ import {
   searchMessageContents,
 } from "@/lib/conversations";
 import { useI18n } from "@/lib/i18n";
+import { UnstyledButton } from "@/components/ui/unstyled";
 
 type SearchEntry = {
   conversationId: string;
@@ -219,7 +220,7 @@ export function ChatHistorySearchModal({
         <DialogTitle>{t("bot.historySearchModalTitle")}</DialogTitle>
         <div className="relative">
           <Search
-            className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"
+            className="pointer-events-none absolute left-2.5 top-1/2 icon-sm -translate-y-1/2 text-muted-foreground"
             aria-hidden="true"
           />
           <input
@@ -234,12 +235,12 @@ export function ChatHistorySearchModal({
             aria-activedescendant={
               results[activeIndex] ? `history-search-option-${activeIndex}` : undefined
             }
-            className="min-h-10 w-full rounded-lg border border-border bg-background py-1.5 pl-8 pr-2.5 text-sm text-foreground placeholder:text-muted-foreground transition-colors focus:border-accent"
+            className="min-h-10 w-full rounded-lg border border-border bg-background py-1.5 pl-8 pr-2.5 text-body text-foreground placeholder:text-muted-foreground transition-colors focus:border-accent"
           />
         </div>
         {loading ? (
           <p
-            className="flex items-center justify-center gap-2 py-6 font-mono text-xs text-muted-foreground"
+            className="flex items-center justify-center gap-2 py-6 font-mono text-footnote text-muted-foreground"
             role="status"
           >
             <LoaderCircle
@@ -250,17 +251,17 @@ export function ChatHistorySearchModal({
           </p>
         ) : error ? (
           <div role="alert" className="space-y-3 py-6 text-center">
-            <p className="font-mono text-xs text-destructive-text">{t("bot.historySearchError")}</p>
-            <button
+            <p className="font-mono text-footnote text-destructive-text">{t("bot.historySearchError")}</p>
+            <UnstyledButton
               type="button"
               onClick={() => setRetryToken((token) => token + 1)}
-              className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:border-accent hover:bg-accent/10"
+              className="rounded-lg border border-border px-3 py-1.5 text-footnote font-semibold text-foreground transition-colors hover:border-accent hover:bg-accent/10"
             >
               {t("bot.historySearchRetry")}
-            </button>
+            </UnstyledButton>
           </div>
         ) : results.length === 0 ? (
-          <p className="py-6 text-center font-mono text-xs text-muted-foreground">
+          <p className="py-6 text-center font-mono text-footnote text-muted-foreground">
             {query.trim() ? t("bot.historyNoResults") : t("bot.historyNoRecent")}
           </p>
         ) : (
@@ -271,7 +272,7 @@ export function ChatHistorySearchModal({
             className="space-y-1"
           >
             {results.map((result, index) => (
-              <button
+              <UnstyledButton
                 key={result.conversationId}
                 id={`history-search-option-${index}`}
                 type="button"
@@ -280,28 +281,28 @@ export function ChatHistorySearchModal({
                 onMouseMove={() => setActiveIndex(index)}
                 onClick={() => void handleSelect(result)}
                 className={`w-full rounded-lg px-3 py-2 text-left transition-colors ${
-                  index === activeIndex ? "bg-secondary" : "hover:bg-secondary"
+                  index === activeIndex ? "bg-surface-2" : "hover:bg-surface-2"
                 }`}
               >
                 <span className="flex items-baseline justify-between gap-3">
-                  <span className="min-w-0 truncate text-sm font-medium text-foreground">
+                  <span className="min-w-0 truncate text-body font-semibold text-foreground">
                     {highlightMatch(result.title || t("bot.newChatTitle"), query)}
                     {result.archived && (
-                      <span className="ml-2 rounded border border-border px-1.5 text-xs text-muted-foreground">
+                      <span className="ml-2 rounded border border-border px-1.5 text-footnote text-muted-foreground">
                         {t("bot.archivedBadge")}
                       </span>
                     )}
                   </span>
-                  <span className="shrink-0 text-xs text-muted-foreground">
+                  <span className="shrink-0 text-footnote text-muted-foreground">
                     {relativeDate(result.date, lang)}
                   </span>
                 </span>
                 {result.content && (
-                  <span className="line-clamp-2 mt-1 block text-xs text-muted-foreground">
+                  <span className="line-clamp-2 mt-1 block text-footnote text-muted-foreground">
                     {highlightMatch(result.content, query)}
                   </span>
                 )}
-              </button>
+              </UnstyledButton>
             ))}
           </div>
         )}

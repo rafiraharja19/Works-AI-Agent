@@ -23,7 +23,7 @@ export function LinkFavicon({ domain }: { domain: string }) {
   );
   if (!faviconsAvailable()) {
     return (
-      <span aria-hidden="true" className={`${ICON_CLASS} bg-muted text-center text-[0.7em] font-semibold leading-[1.05em] text-muted-foreground`} data-favicon-initial="">
+      <span aria-hidden="true" className={`${ICON_CLASS} bg-surface-2 text-center text-initial font-semibold leading-[1.05em] text-muted-foreground`} data-favicon-initial="">
         {domainInitial(domain)}
       </span>
     );
@@ -41,7 +41,7 @@ export function LinkFavicon({ domain }: { domain: string }) {
       referrerPolicy="no-referrer"
       width={16}
       height={16}
-      className={`${ICON_CLASS} bg-white p-px`}
+      className={`${ICON_CLASS} bg-paper p-px`}
       // Gambar dari cache bisa selesai sebelum hidrasi sehingga onLoad terlewat.
       ref={(image) => {
         if (image?.complete && image.naturalWidth) recordFaviconLoad(domain, image);

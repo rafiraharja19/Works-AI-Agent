@@ -36,6 +36,7 @@ import {
   formatSize,
   maxProcessBytes,
 } from "@/lib/upload-limits";
+import { UnstyledButton } from "@/components/ui/unstyled";
 
 type SpeechResultLike = { transcript?: string };
 type SpeechRecognitionEventLike = { results: ArrayLike<ArrayLike<SpeechResultLike>> };
@@ -408,10 +409,10 @@ export function ChatComposer({
             aria-activedescendant={
               filtered[activeSlash] ? `slash-command-${activeSlash}` : undefined
             }
-            className="absolute bottom-full left-0 mb-2 w-full rounded-xl border border-border bg-card p-1.5 shadow-lg"
+            className="absolute bottom-full left-0 mb-2 w-full rounded-xl border border-border bg-surface p-1.5 shadow-popover"
           >
             {filtered.map((command, index) => (
-              <button
+              <UnstyledButton
                 id={`slash-command-${index}`}
                 key={command.label}
                 type="button"
@@ -419,13 +420,13 @@ export function ChatComposer({
                 aria-selected={index === activeSlash}
                 onMouseEnter={() => setActiveSlash(index)}
                 onClick={() => selectCommand(command)}
-                className={`flex min-h-10 w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm text-foreground transition-colors ${index === activeSlash ? "bg-accent/10" : "hover:bg-accent/10"}`}
+                className={`flex min-h-10 w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-body text-foreground transition-colors ${index === activeSlash ? "bg-accent/10" : "hover:bg-accent/10"}`}
               >
                 <span className="font-mono text-accent-link" aria-hidden>
                   /
                 </span>
                 {command.label}
-              </button>
+              </UnstyledButton>
             ))}
           </div>
         )}
@@ -461,7 +462,7 @@ export function ChatComposer({
               ))}
             </div>
             {blocked && (
-              <p role="alert" className="mt-2 text-xs text-destructive-text">
+              <p role="alert" className="mt-2 text-footnote text-destructive-text">
                 <span className="font-semibold">{t("bot.fileTooLarge")}.</span>{" "}
                 {t("bot.fileTooLargeHint", { max: blockedMaxMB })}
               </p>
@@ -471,19 +472,19 @@ export function ChatComposer({
         {listening && (
           <span
             role="status"
-            className="mb-1 inline-flex items-center gap-1 rounded-full bg-accent/15 px-2 py-1 text-xs text-foreground"
+            className="mb-1 inline-flex items-center gap-1 rounded-full bg-accent/15 px-2 py-1 text-footnote text-foreground"
           >
-            <Mic className="size-3 motion-safe:animate-pulse" aria-hidden />
+            <Mic className="icon-sm motion-safe:animate-pulse" aria-hidden />
             {t("bot.micListening")}
           </span>
         )}
         {hint && (
-          <p role="status" className="mb-1 px-1 text-xs text-composer-muted">
+          <p role="status" className="mb-1 px-1 text-footnote text-composer-muted">
             {hint}
           </p>
         )}
         {artifactHint && (
-          <p role="status" className="mb-1 px-1 text-xs text-composer-muted">
+          <p role="status" className="mb-1 px-1 text-footnote text-composer-muted">
             {t("bot.artifactDraftHint")}
           </p>
         )}
@@ -528,10 +529,10 @@ export function ChatComposer({
             aria-activedescendant={
               showSlashMenu && filtered[activeSlash] ? `slash-command-${activeSlash}` : undefined
             }
-            className="composer-input flex-1 min-w-0 overflow-y-auto bg-transparent px-1 py-1.5 text-left text-base"
+            className="composer-input flex-1 min-w-0 overflow-y-auto bg-transparent px-1 py-1.5 text-left text-headline"
             style={{ minHeight: 36, maxHeight: 200, caretColor: "inherit" }}
           />
-          <button
+          <UnstyledButton
             type="button"
             data-hit
             onClick={dictate}
@@ -541,9 +542,9 @@ export function ChatComposer({
             className={`${iconButton} ${listening ? "bg-send text-send-foreground" : ""}`}
           >
             <Mic className="size-4" aria-hidden />
-          </button>
+          </UnstyledButton>
           {canStop ? (
-            <button
+            <UnstyledButton
               type="button"
               onClick={onStop}
               data-hit
@@ -552,9 +553,9 @@ export function ChatComposer({
               className="flex size-10 shrink-0 items-center justify-center rounded-full bg-send text-send-foreground transition-colors hover:bg-send/90"
             >
               <Square className="size-4 fill-current" aria-hidden />
-            </button>
+            </UnstyledButton>
           ) : (
-            <button
+            <UnstyledButton
               type="submit"
               data-hit
               disabled={!canSubmit}
@@ -563,12 +564,12 @@ export function ChatComposer({
               className="flex size-10 shrink-0 items-center justify-center rounded-full bg-send text-send-foreground transition-colors hover:bg-send/90 disabled:cursor-not-allowed disabled:bg-composer-foreground/10 disabled:text-composer-muted"
             >
               <Send className="size-4" aria-hidden />
-            </button>
+            </UnstyledButton>
           )}
         </form>
       </div>
       {variant === "landing" && (
-        <p className="mx-auto mt-2 max-w-2xl text-center text-xs text-muted-foreground">
+        <p className="mx-auto mt-2 max-w-2xl text-center text-footnote text-muted-foreground">
           {t("bot.composerFallible")}
         </p>
       )}

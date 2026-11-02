@@ -59,7 +59,7 @@ export function ChatModeBar({ conversationId, streaming }: { conversationId: str
           { value: "auto", label: t("bot.mode_auto") },
         ]}
       />
-      <p className="min-w-0 flex-1 text-xs text-muted-foreground" data-testid="work-mode-hint">
+      <p className="min-w-0 flex-1 text-footnote text-muted-foreground" data-testid="work-mode-hint">
         {t(`bot.modeHint_${mode}`)}
       </p>
       <ConfirmDialog

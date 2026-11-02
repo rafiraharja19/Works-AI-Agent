@@ -15,6 +15,7 @@ import { attachTriggerKind } from "@/lib/files/attach-modes";
 import { availableSources } from "@/lib/files/sources";
 import { FileSourceError, type FileSource, type SourceId } from "@/lib/files/types";
 import { useI18n, type TranslationKey } from "@/lib/i18n";
+import { UnstyledButton } from "@/components/ui/unstyled";
 
 const PROGRESS_TOAST = "files-source-progress";
 
@@ -106,7 +107,7 @@ export function AttachMenu({
   if (triggerKind === "none") return null;
 
   const trigger = (onClick?: () => void) => (
-    <button
+    <UnstyledButton
       type="button"
       onClick={onClick}
       disabled={disabled || busy}
@@ -117,7 +118,7 @@ export function AttachMenu({
       className={className}
     >
       {children}
-    </button>
+    </UnstyledButton>
   );
 
   // Host dialog kamera dipasang bersama menu agar sumber `camera` selalu punya tempat tampil.
@@ -146,7 +147,7 @@ export function AttachMenu({
               key={source.id}
               onSelect={() => run(source)}
               disabled={source.disabled?.({ accept, maxFiles })}
-              className="gap-3 px-3 py-3 text-sm"
+              className="gap-3 px-3 py-3 text-body"
             >
               <source.icon aria-hidden className="size-5 shrink-0" />
               {t(source.labelKey)}
@@ -155,7 +156,7 @@ export function AttachMenu({
           ))}
           {modeCount > 0 && sources.length > 0 && <DropdownMenuSeparator />}
           {modeCount > 0 && (
-            <DropdownMenuLabel className="px-3 py-2 text-xs text-muted-foreground">
+            <DropdownMenuLabel className="px-3 py-2 text-footnote text-muted-foreground">
               {modeSectionLabel}
             </DropdownMenuLabel>
           )}
@@ -168,7 +169,7 @@ export function AttachMenu({
                 disabled={mode.disabled}
                 onCheckedChange={(next) => mode.onToggle(Boolean(next))}
                 title={mode.hint}
-                className="gap-3 px-3 py-3 text-sm !pl-3 !pr-10 [&>span:first-child]:left-auto [&>span:first-child]:right-3"
+                className="gap-3 px-3 py-3 text-body !pl-3 !pr-10 [&>span:first-child]:left-auto [&>span:first-child]:right-3"
               >
                 <Icon aria-hidden className="size-4 shrink-0" />
                 {mode.label}

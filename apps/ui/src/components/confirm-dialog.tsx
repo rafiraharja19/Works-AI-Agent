@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { UnstyledButton } from "@/components/ui/unstyled";
 
 type ConfirmDialogProps = {
   open: boolean;
@@ -91,7 +92,7 @@ export function ConfirmDialog({
               menyisipkan `buttonVariants()` bawaan (primary) lewat asChild-merge Radix, sehingga varian destructive tidak
               bisa menang. buttonVariants() di sini dipanggil dengan varian yang benar dan menjadi satu-satunya sumber kelas. */}
           <AlertDialogPrimitive.Action asChild>
-            <button
+            <UnstyledButton
               type="button"
               disabled={pending}
               onClick={(event) => {
@@ -102,7 +103,7 @@ export function ConfirmDialog({
             >
               {pending && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
               {confirmLabel}
-            </button>
+            </UnstyledButton>
           </AlertDialogPrimitive.Action>
         </AlertDialogFooter>
       </AlertDialogContent>

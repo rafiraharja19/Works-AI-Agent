@@ -55,6 +55,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { UnstyledButton } from "@/components/ui/unstyled";
 
 function groupLabel(dateIso: string | null, t: Translate): string {
   if (!dateIso) return t("bot.historyOlder");
@@ -204,7 +205,7 @@ export function ChatHistorySidebar({
   const renderConversation = (conversation: ConversationRow) => (
     <div
       key={conversation.id}
-      className={`group/history-row flex min-h-10 items-center gap-1.5 rounded-lg px-2.5 py-1 text-sm transition-colors ${conversation.id === conversationId ? "bg-accent/10 text-foreground shadow-[inset_3px_0_0_var(--accent)]" : "text-muted-foreground hover:bg-secondary hover:text-foreground"}`}
+      className={`group/history-row flex min-h-10 items-center gap-1.5 rounded-lg px-2.5 py-1 text-body transition-colors ${conversation.id === conversationId ? "bg-accent/10 text-foreground shadow-active-bar" : "text-muted-foreground hover:bg-surface-2 hover:text-foreground"}`}
     >
       <ConversationStatusDot lamp={lampOf(conversation)} label={lampLabels[lampOf(conversation)]} />
       {editingId === conversation.id ? (
@@ -225,10 +226,10 @@ export function ChatHistorySidebar({
               setEditingId(null);
             }
           }}
-          className="min-h-8 min-w-0 flex-1 rounded-lg border border-accent bg-background px-2 py-1 text-sm text-foreground"
+          className="min-h-8 min-w-0 flex-1 rounded-lg border border-accent bg-background px-2 py-1 text-body text-foreground"
         />
       ) : (
-        <button
+        <UnstyledButton
           type="button"
           onClick={() => void loadConversation(conversation.id)}
           aria-current={conversation.id === conversationId ? "page" : undefined}
@@ -240,7 +241,7 @@ export function ChatHistorySidebar({
               {t("bot.treeBranchBadge")}
             </span>
           ) : null}
-        </button>
+        </UnstyledButton>
       )}
       {editingId !== conversation.id && (
         <div className="flex w-[4.25rem] shrink-0 items-center gap-0.5 overflow-hidden opacity-100 transition-[width,opacity] [@media(hover:hover)]:pointer-events-none [@media(hover:hover)]:w-0 [@media(hover:hover)]:opacity-0 group-hover/history-row:pointer-events-auto group-hover/history-row:w-[4.25rem] group-hover/history-row:opacity-100 group-focus-within/history-row:pointer-events-auto group-focus-within/history-row:w-[4.25rem] group-focus-within/history-row:opacity-100">
@@ -266,7 +267,7 @@ export function ChatHistorySidebar({
             <DropdownMenuContent
               data-chat-history-menu=""
               align="end"
-              className="min-w-[11rem] rounded-xl p-1.5 shadow-lg"
+              className="min-w-[11rem] rounded-xl p-1.5 shadow-popover"
               onCloseAutoFocus={(event) => {
                 if (!menuOpensDialogRef.current) return;
                 menuOpensDialogRef.current = false;
@@ -331,7 +332,7 @@ export function ChatHistorySidebar({
       aria-modal={modal ? "true" : undefined}
       aria-label={t("bot.history")}
       tabIndex={-1}
-      className={`relative flex flex-col border-r border-border bg-card ${className}`}
+      className={`relative flex flex-col border-r border-border bg-surface ${className}`}
     >
       <div className="sr-only" role="status" aria-live="polite">
         {announcement}
@@ -350,7 +351,7 @@ export function ChatHistorySidebar({
             </TooltipTrigger>
             <TooltipContent className="flex items-center gap-2">
               <span>{t("bot.newConversation")}</span>
-              <kbd className="font-mono text-xs text-muted-foreground">
+              <kbd className="font-mono text-footnote text-muted-foreground">
                 {formatShortcut("mod+n")}
               </kbd>
             </TooltipContent>
@@ -374,22 +375,22 @@ export function ChatHistorySidebar({
         <TooltipProvider>
           <Tooltip>
             <TooltipTrigger asChild>
-              <button
+              <UnstyledButton
                 type="button"
                 onClick={onOpenSearch}
                 aria-label={t("bot.historySearchPlaceholder")}
-                className="relative flex min-h-10 w-full items-center rounded-lg border border-border bg-background py-1.5 pl-8 pr-2.5 text-left text-xs text-muted-foreground transition-colors hover:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                className="relative flex min-h-10 w-full items-center rounded-lg border border-border bg-background py-1.5 pl-8 pr-2.5 text-left text-footnote text-muted-foreground transition-colors hover:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
               >
                 <Search
                   className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
                   aria-hidden="true"
                 />
                 {t("bot.historySearchPlaceholder")}
-              </button>
+              </UnstyledButton>
             </TooltipTrigger>
             <TooltipContent className="flex items-center gap-2">
               <span>{t("bot.shortcutSearch")}</span>
-              <kbd className="font-mono text-xs text-muted-foreground">
+              <kbd className="font-mono text-footnote text-muted-foreground">
                 {formatShortcut("mod+k")}
               </kbd>
             </TooltipContent>
@@ -398,14 +399,14 @@ export function ChatHistorySidebar({
       </div>
       <OverlayScroll className="space-y-4 px-3 pb-4" deps={conversations.length}>
         {conversations.length === 0 ? (
-          <p className="text-xs text-muted-foreground font-mono text-center py-6">
+          <p className="text-footnote text-muted-foreground font-mono text-center py-6">
             {t("bot.emptyHistory")}
           </p>
         ) : (
           <>
             {pinnedConversations.length > 0 && (
               <div>
-                <p className="px-2 pb-1.5 font-mono text-xs uppercase tracking-wider text-muted-foreground">
+                <p className="px-2 pb-1.5 font-mono text-footnote uppercase tracking-wider text-muted-foreground">
                   {t("bot.pinnedSection")}
                 </p>
                 <div className="space-y-1">{pinnedConversations.map(renderConversation)}</div>
@@ -415,7 +416,7 @@ export function ChatHistorySidebar({
               .filter((label) => groups.has(label))
               .map((label) => (
                 <div key={label}>
-                  <p className="px-2 pb-1.5 font-mono text-xs uppercase tracking-wider text-muted-foreground">
+                  <p className="px-2 pb-1.5 font-mono text-footnote uppercase tracking-wider text-muted-foreground">
                     {label}
                   </p>
                   <div className="space-y-1">{groups.get(label)!.map(renderConversation)}</div>
@@ -425,26 +426,26 @@ export function ChatHistorySidebar({
         )}
       </OverlayScroll>
       <div className="divide-y divide-border border-t border-border px-3 py-1">
-        <button
+        <UnstyledButton
           type="button"
           onClick={() => setArchiveOpen(true)}
           className={`${sidebarFooterRow} ${sidebarRowQuiet}`}
         >
           <Archive className={sidebarRowIcon} aria-hidden="true" />
           {t("bot.archiveTitle")}
-        </button>
+        </UnstyledButton>
         <label
           className={`${sidebarFooterRow} ${sidebarRowQuiet} group cursor-pointer justify-between py-1`}
         >
           <span
-            className={`flex min-w-0 flex-1 items-center gap-2 text-sm ${
+            className={`flex min-w-0 flex-1 items-center gap-2 text-body ${
               incognito ? "text-foreground" : "text-muted-foreground group-hover:text-foreground"
             }`}
           >
             <EyeOff className={sidebarRowIcon} aria-hidden="true" />
             {t("bot.incognitoToggle")}
           </span>
-          <button
+          <UnstyledButton
             type="button"
             role="switch"
             aria-checked={incognito}
@@ -458,7 +459,7 @@ export function ChatHistorySidebar({
                 incognito ? "translate-x-4" : "translate-x-0"
               }`}
             />
-          </button>
+          </UnstyledButton>
         </label>
       </div>
       <ConfirmDialog

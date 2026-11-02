@@ -25,6 +25,11 @@ describe("class token rules", () => {
     expect(found["works/class-tokens-error"]).toBe(2);
   });
 
+  it("arbitrary em text sizes are errors (since 14b.6b)", async () => {
+    const found = await severities('export const A = () => <code className="text-[0.8em]">x</code>;', COMPONENT);
+    expect(found["works/class-tokens-error"]).toBe(2);
+  });
+
   it("arbitrary radius is an error (since 14.2-f)", async () => {
     const found = await severities('export const A = () => <p className="rounded-[4px]">x</p>;', COMPONENT);
     expect(found["works/class-tokens-error"]).toBe(2);
@@ -37,6 +42,24 @@ describe("class token rules", () => {
     expect(found["works/class-tokens-warn"]).toBeUndefined();
   });
 
+  it("raw hex colors and arbitrary shadows are errors outside registered files (since 14b.6d)", async () => {
+    const hex = await severities('export const A = () => <p style={{ color: "#facc15" }}>x</p>;', COMPONENT);
+    expect(hex["works/class-tokens-error"]).toBe(2);
+    const shadow = await severities('export const A = () => <p className="shadow-[0_1px_2px_black]">x</p>;', COMPONENT);
+    expect(shadow["works/class-tokens-error"]).toBe(2);
+    const registered = await severities('export const A = () => <p style={{ color: "#facc15" }}>x</p>;', "src/components/file-type-icon.tsx");
+    expect(registered["works/class-tokens-error"]).toBeUndefined();
+  });
+
+  it("size-3 and size-3.5 icons are errors (since 14b.6f)", async () => {
+    for (const cls of ["size-3", "size-3.5", "mt-1 size-3 shrink-0"]) {
+      const found = await severities(`export const A = () => <p className="${cls}">x</p>;`, COMPONENT);
+      expect(found["works/class-tokens-error"], cls).toBe(2);
+    }
+    const ok = await severities('export const A = () => <p className="icon-sm size-30 size-4">x</p>;', COMPONENT);
+    expect(ok["works/class-tokens-error"]).toBeUndefined();
+  });
+
   it("token classes are accepted", async () => {
     const found = await severities('export const A = () => <p className="rounded-md text-callout text-warning">x</p>;', COMPONENT);
     expect(found["works/class-tokens-error"]).toBeUndefined();
@@ -47,9 +70,9 @@ describe("class token rules", () => {
 describe("raw <button> rule", () => {
   const code = 'export const A = () => <button type="button">x</button>;';
 
-  it("warns outside components/ui", async () => {
-    expect((await severities(code, COMPONENT))["no-restricted-syntax"]).toBe(1);
-    expect((await severities(code, "src/routes/page.tsx"))["no-restricted-syntax"]).toBe(1);
+  it("is an error outside components/ui (since 14b.6e)", async () => {
+    expect((await severities(code, COMPONENT))["no-restricted-syntax"]).toBe(2);
+    expect((await severities(code, "src/routes/page.tsx"))["no-restricted-syntax"]).toBe(2);
   });
 
   it("is allowed inside components/ui and in the shared button wrappers", async () => {
@@ -60,5 +83,25 @@ describe("raw <button> rule", () => {
 
   it("is allowed in tests", async () => {
     expect((await severities(code, "src/components/example.test.tsx"))["no-restricted-syntax"]).toBeUndefined();
+  });
+});
+
+describe("other control rules (since 14b.6e)", () => {
+  it("raw <select> is an error, but not inside components/ui", async () => {
+    const code = "export const A = () => <select><option>x</option></select>;";
+    expect((await severities(code, COMPONENT))["no-restricted-syntax"]).toBe(2);
+    expect((await severities(code, "src/components/ui/unstyled.tsx"))["no-restricted-syntax"]).toBeUndefined();
+  });
+
+  it("window.prompt, alert and confirm are errors", async () => {
+    for (const call of ["window.prompt('x')", "window.alert('x')", "window.confirm('x')", "confirm('x')"]) {
+      const found = await severities(`export const run = () => ${call};`, COMPONENT);
+      expect(found["no-restricted-properties"] ?? found["no-restricted-globals"], call).toBe(2);
+    }
+  });
+
+  it("exhaustive-deps is an error", async () => {
+    const code = 'import { useEffect } from "react"; export function A({ n }: { n: number }) { useEffect(() => { console.log(n); }, []); return null; }';
+    expect((await severities(code, COMPONENT))["react-hooks/exhaustive-deps"]).toBe(2);
   });
 });

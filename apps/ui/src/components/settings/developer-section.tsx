@@ -8,6 +8,7 @@ import { confirmAction } from "@/lib/confirm";
 import { EmptyState } from "@/components/ui/empty-state";
 import { toolsApi } from "@/lib/tools-api";
 import { agentImportApi, executeCodeApi, mcpServeApi, toolsCatalogApi, type ImportAgent, type ImportScan } from "@/lib/settings-api";
+import { NativeSelect } from "@/components/ui/unstyled";
 
 function McpServeCard() {
   const queryClient = useQueryClient();
@@ -29,8 +30,8 @@ function McpServeCard() {
           disabled={busy || (!data?.token_set && !data?.enabled)}
           onChange={async (enabled) => (await run(() => mcpServeApi.setEnabled(enabled), enabled ? "MCP server on" : "MCP server off")) && (await refresh())}
         />
-        <p className="mb-4 text-xs text-muted-foreground">Off by default. It only listens on this computer, and every request needs the access token below.</p>
-        <dl className="grid gap-x-4 gap-y-2 border-t border-border pt-4 text-sm sm:grid-cols-[10rem_1fr]">
+        <p className="mb-4 text-footnote text-muted-foreground">Off by default. It only listens on this computer, and every request needs the access token below.</p>
+        <dl className="grid gap-x-4 gap-y-2 border-t border-border pt-4 text-body sm:grid-cols-[10rem_1fr]">
           <dt className="text-muted-foreground">Status</dt>
           <dd className="flex flex-wrap items-center gap-2">
             {data?.running ? <Badge tone="good">Running</Badge> : <Badge tone="neutral">Off</Badge>}
@@ -75,10 +76,10 @@ function McpServeCard() {
           </dd>
         </dl>
         {token ? (
-          <div role="status" className="mt-4 rounded-card border border-border bg-surface p-3 text-sm">
-            <p className="mb-1 font-medium">Copy this token now. It is shown only once.</p>
-            <code className="block break-all font-mono text-xs">{token}</code>
-            <p className="mt-2 text-xs text-muted-foreground">
+          <div role="status" className="mt-4 rounded-card border border-border bg-surface p-3 text-body">
+            <p className="mb-1 font-semibold">Copy this token now. It is shown only once.</p>
+            <code className="block break-all font-mono text-footnote">{token}</code>
+            <p className="mt-2 text-footnote text-muted-foreground">
               In the other app, add an MCP server of type &quot;HTTP&quot; with the address above and the header <code className="font-mono">Authorization: Bearer &lt;token&gt;</code>.
             </p>
             <Button size="sm" variant="secondary" className="mt-2" onClick={() => setToken(null)}>
@@ -114,8 +115,8 @@ function ExecuteCodeCard() {
           disabled={busy}
           onChange={async (enabled) => (await run(() => executeCodeApi.setEnabled(enabled), enabled ? "Run code on" : "Run code off")) && (await queryClient.invalidateQueries({ queryKey: ["execute-code"] }))}
         />
-        <p className="mb-4 text-xs text-muted-foreground">Off by default. Every run asks for your approval, and that approval is never remembered.</p>
-        <dl className="grid gap-x-4 gap-y-2 border-t border-border pt-4 text-sm sm:grid-cols-[10rem_1fr]">
+        <p className="mb-4 text-footnote text-muted-foreground">Off by default. Every run asks for your approval, and that approval is never remembered.</p>
+        <dl className="grid gap-x-4 gap-y-2 border-t border-border pt-4 text-body sm:grid-cols-[10rem_1fr]">
           <dt className="text-muted-foreground">Docker</dt>
           <dd className="flex flex-wrap items-center gap-2">
             {data?.docker_ready ? <Badge tone="good">Running</Badge> : <Badge tone="warn">Not running</Badge>}
@@ -163,13 +164,13 @@ function ImportCard() {
         }}
       >
         <Field label="Assistant" className="w-44">
-          <select className={inputClass} value={agent} onChange={(event) => setAgent(event.target.value as ImportAgent)}>
+          <NativeSelect className={inputClass} value={agent} onChange={(event) => setAgent(event.target.value as ImportAgent)}>
             {(Object.keys(AGENT_LABEL) as ImportAgent[]).map((key) => (
               <option key={key} value={key}>
                 {AGENT_LABEL[key]}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </Field>
         <Field label="Folder" hint="Leave empty to use its usual folder." className="min-w-56 flex-1">
           <input className={inputClass} value={path} onChange={(event) => setPath(event.target.value)} placeholder="Its folder on this computer" spellCheck={false} autoComplete="off" />
@@ -179,7 +180,7 @@ function ImportCard() {
         </Button>
       </form>
       {last ? (
-        <div role="status" className="mt-3 text-sm text-muted-foreground">
+        <div role="status" className="mt-3 text-body text-muted-foreground">
           <p>{`Found ${last.queued.length} text item${last.queued.length === 1 ? "" : "s"} and ${last.skills.queued.length} skill${last.skills.queued.length === 1 ? "" : "s"} in ${last.root}.`}</p>
           {last.skills.queued.length > 0 ? <p>Review the skills in Knowledge, Catalog.</p> : null}
           {last.skipped.length > 0 ? (
@@ -199,7 +200,7 @@ function ImportCard() {
                 <li key={item.id} className="py-3 first:pt-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <Badge tone="neutral">{KIND_LABEL[item.kind]}</Badge>
-                    <span className="text-xs text-muted-foreground">{`${AGENT_LABEL[item.agent]} · ${item.source_file}`}</span>
+                    <span className="text-footnote text-muted-foreground">{`${AGENT_LABEL[item.agent]} · ${item.source_file}`}</span>
                     <span className="flex-1" />
                     <Button size="sm" variant="secondary" disabled={busy} onClick={async () => (await run(() => agentImportApi.approve(item.id), "Imported")) && (await refresh())}>
                       Approve
@@ -208,7 +209,7 @@ function ImportCard() {
                       Reject
                     </Button>
                   </div>
-                  <p className="mt-1 line-clamp-4 whitespace-pre-wrap break-words text-sm">{item.content}</p>
+                  <p className="mt-1 line-clamp-4 whitespace-pre-wrap break-words text-body">{item.content}</p>
                 </li>
               ))}
             </ul>
@@ -320,22 +321,22 @@ function ToolsCard() {
       {adding === "mcp" ? <McpForm onDone={() => { setAdding("none"); void refresh(); }} /> : null}
       {adding === "tool" ? <CreateToolForm onDone={() => { setAdding("none"); void refresh(); }} /> : null}
       <QueryState query={query}>
-        <div className="mb-2 mt-1 flex flex-wrap items-center gap-2 text-sm">
+        <div className="mb-2 mt-1 flex flex-wrap items-center gap-2 text-body">
           <label className="flex items-center gap-2 text-muted-foreground">
             Show
-            <select className={inputClass} value={filter} onChange={(event) => setFilter(event.target.value as typeof filter)}>
+            <NativeSelect className={inputClass} value={filter} onChange={(event) => setFilter(event.target.value as typeof filter)}>
               <option value="all">All tools</option>
               <option value="builtin">Built-in</option>
               <option value="mcp">MCP servers</option>
               <option value="authored">Created</option>
-            </select>
+            </NativeSelect>
           </label>
-          <span className="text-xs text-muted-foreground">{`${query.data?.counts.builtin ?? 0} built-in · ${query.data?.counts.mcp ?? 0} from MCP servers · ${query.data?.counts.authored ?? 0} created`}</span>
+          <span className="text-footnote text-muted-foreground">{`${query.data?.counts.builtin ?? 0} built-in · ${query.data?.counts.mcp ?? 0} from MCP servers · ${query.data?.counts.authored ?? 0} created`}</span>
         </div>
         {items.length > 0 ? (
           <ul className="divide-y divide-border">
             {items.map((item) => (
-              <li key={`${item.source}-${item.name}`} className="flex flex-wrap items-center gap-2 py-2 text-sm">
+              <li key={`${item.source}-${item.name}`} className="flex flex-wrap items-center gap-2 py-2 text-body">
                 <span className="min-w-0 flex-1 basis-48 break-all font-mono">{item.name}</span>
                 <Badge tone="neutral">{SOURCE_LABEL[item.source]}</Badge>
                 {item.tier ? <Badge tone={TIER_TONE[item.tier as keyof typeof TIER_TONE] ?? "neutral"}>{item.approval ? `${item.tier} · asks first` : item.tier}</Badge> : null}
@@ -355,7 +356,7 @@ function ToolsCard() {
                     Withdraw
                   </Button>
                 ) : null}
-                {item.description || item.detail ? <p className="basis-full text-xs text-muted-foreground">{[item.description, item.detail].filter(Boolean).join(" · ")}</p> : null}
+                {item.description || item.detail ? <p className="basis-full text-footnote text-muted-foreground">{[item.description, item.detail].filter(Boolean).join(" · ")}</p> : null}
               </li>
             ))}
           </ul>

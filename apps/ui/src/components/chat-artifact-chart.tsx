@@ -60,7 +60,7 @@ export function ChatArtifactChart({ artifact }: { artifact: Record<string, unkno
   const [hiddenSeries, setHiddenSeries] = useState<Set<string>>(new Set());
 
   if (!isChartArtifact(artifact)) {
-    return <p className="text-xs text-muted-foreground">{t("bot.artifactInvalid")}</p>;
+    return <p className="text-footnote text-muted-foreground">{t("bot.artifactInvalid")}</p>;
   }
 
   const kind = artifact.chart_kind ?? "bar";

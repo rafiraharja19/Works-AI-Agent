@@ -18,7 +18,7 @@ describe("IconButton", () => {
     render(<IconButton label="Copy">i</IconButton>);
     const button = screen.getByRole("button", { name: "Copy" });
     expect(button.getAttribute("data-variant")).toBe("plain");
-    expect(button.className).toContain("size-9");
+    expect(button.className).toContain("size-8");
   });
 
   it.each([
@@ -36,7 +36,7 @@ describe("IconButton", () => {
     expect(button.className).toMatch(/active:/);
   });
 
-  it("supports sm (32px) and md (36px) sizes", () => {
+  it("supports sm (28px) and md (32px) sizes", () => {
     render(
       <>
         <IconButton label="small" size="sm">
@@ -47,8 +47,8 @@ describe("IconButton", () => {
         </IconButton>
       </>,
     );
-    expect(screen.getByRole("button", { name: "small" }).className).toContain("size-8");
-    expect(screen.getByRole("button", { name: "medium" }).className).toContain("size-9");
+    expect(screen.getByRole("button", { name: "small" }).className).toContain("size-7");
+    expect(screen.getByRole("button", { name: "medium" }).className).toContain("size-8");
   });
 
   it("sizes its icon with the 16px icon token and dims to 40% when disabled", () => {

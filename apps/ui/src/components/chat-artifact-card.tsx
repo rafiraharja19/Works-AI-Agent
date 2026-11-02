@@ -1,6 +1,7 @@
 import { AppWindow, ImageOff, PanelRightOpen } from "lucide-react";
 import { useAiImageUrl } from "@/lib/ai-images";
 import { useI18n, type Translate, type TranslationKey } from "@/lib/i18n";
+import { UnstyledButton } from "@/components/ui/unstyled";
 
 const ARTIFACT_TYPE_KEYS: Record<string, TranslationKey> = {
   carousel: "bot.artifactTypeCarousel",
@@ -55,24 +56,24 @@ export function ChatArtifactCard({
 
   const Icon = type === "web-app" ? AppWindow : PanelRightOpen;
   return (
-    <button
+    <UnstyledButton
       type="button"
       onClick={onOpen}
       aria-label={openLabel}
-      className="group flex w-full max-w-sm items-center gap-3 rounded-xl border border-border bg-card px-4 py-3 text-left transition-[border-color,background-color] duration-(--duration-fast) ease-(--ease-standard) hover:border-accent hover:bg-accent/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+      className="group flex w-full max-w-sm items-center gap-3 rounded-xl border border-border bg-surface px-4 py-3 text-left transition-[border-color,background-color] duration-(--duration-fast) ease-(--ease-standard) hover:border-accent hover:bg-accent/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
     >
       <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent/10 text-accent-link">
         <Icon className="size-4" aria-hidden="true" />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm font-semibold text-foreground">{title}</span>
-        <span className="block font-mono text-xs uppercase tracking-wide text-muted-foreground">{typeLabel}</span>
+        <span className="block truncate text-body font-semibold text-foreground">{title}</span>
+        <span className="block font-mono text-footnote uppercase tracking-wide text-muted-foreground">{typeLabel}</span>
       </span>
       <PanelRightOpen
         className="size-4 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
         aria-hidden="true"
       />
-    </button>
+    </UnstyledButton>
   );
 }
 
@@ -92,13 +93,13 @@ function ImageThumbnailCard({
   const src = useAiImageUrl(artifact);
   const alt = typeof artifact.alt === "string" && artifact.alt ? artifact.alt : title;
   return (
-    <button
+    <UnstyledButton
       type="button"
       onClick={onOpen}
       aria-label={openLabel}
-      className="group relative block w-full max-w-sm overflow-hidden rounded-xl border border-border bg-card text-left transition-[border-color] duration-(--duration-fast) ease-(--ease-standard) hover:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+      className="group relative block w-full max-w-sm overflow-hidden rounded-xl border border-border bg-surface text-left transition-[border-color] duration-(--duration-fast) ease-(--ease-standard) hover:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
     >
-      <span className="relative block aspect-[16/10] w-full bg-muted">
+      <span className="relative block aspect-[16/10] w-full bg-surface-2">
         {src ? (
           <img
             src={src}
@@ -113,7 +114,7 @@ function ImageThumbnailCard({
         )}
         <span className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 bg-gradient-to-t from-black/70 to-transparent px-3 pb-2 pt-8">
           <span className="min-w-0">
-            <span className="block truncate text-sm font-semibold text-white">{title}</span>
+            <span className="block truncate text-body font-semibold text-white">{title}</span>
             <span className="block font-mono text-caption uppercase tracking-wide text-white/80">{typeLabel}</span>
           </span>
           <PanelRightOpen
@@ -122,6 +123,6 @@ function ImageThumbnailCard({
           />
         </span>
       </span>
-    </button>
+    </UnstyledButton>
   );
 }

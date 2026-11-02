@@ -17,6 +17,7 @@ import {
   visibility,
 } from "@/lib/explain-gutter";
 import { cn } from "@/lib/utils";
+import { UnstyledButton } from "@/components/ui/unstyled";
 
 /**
  * Mode Explain (Phase 306): kartu penjelas di kanan kolom chat, tersambung garis ke paragraf asalnya.
@@ -309,13 +310,13 @@ export function ChatExplainGutter({
         aria-hidden={interactive ? undefined : true}
         style={{ left, width, ...style }}
         className={cn(
-          "absolute rounded-xl border border-border bg-card p-3 text-card-foreground shadow-sm",
+          "absolute rounded-xl border border-border bg-surface p-3 text-card-foreground",
           interactive ? "pointer-events-auto" : "pointer-events-none",
         )}
       >
         <header className="flex items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-            <Icon className="size-3.5" aria-hidden="true" />
+          <span className="inline-flex items-center gap-1.5 text-footnote font-semibold text-muted-foreground">
+            <Icon className="icon-sm" aria-hidden="true" />
             {t(`bot.explainKind.${note.kind}` as TranslationKey)}
           </span>
           <span className="flex items-center gap-0.5">
@@ -340,20 +341,20 @@ export function ChatExplainGutter({
             </IconButton>
           </span>
         </header>
-        <h3 className={cn("mt-1 text-sm font-semibold leading-snug", clamped && "line-clamp-1")}>
+        <h3 className={cn("mt-1 text-body font-semibold leading-snug", clamped && "line-clamp-1")}>
           {stripInlineMarkdown(note.title)}
         </h3>
         <ExplainRichText text={note.body} clamp={clamped} />
         {canToggle && (
-          <button
+          <UnstyledButton
             type="button"
             tabIndex={interactive ? 0 : -1}
             aria-expanded={!clamped}
             onClick={() => toggleExpanded(key)}
-            className="mt-1 text-xs font-medium text-primary hover:underline"
+            className="mt-1 text-footnote font-semibold text-primary hover:underline"
           >
             {t(clamped ? "bot.explainMore" : "bot.explainLess")}
-          </button>
+          </UnstyledButton>
         )}
       </article>
     );

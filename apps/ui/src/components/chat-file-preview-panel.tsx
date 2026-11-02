@@ -11,6 +11,7 @@ import { SaveMenu } from "@/components/files/save-menu";
 import { downloadBlob } from "@/lib/files/save-file";
 import { useI18n } from "@/lib/i18n";
 import { useModalPanelFocus } from "@/hooks/use-modal-panel-focus";
+import { UnstyledButton } from "@/components/ui/unstyled";
 
 const MAX_TEXT_CHARS = 200_000;
 const ChatOfficePreview = lazy(() =>
@@ -25,7 +26,7 @@ type State =
   { status: "loading" } | { status: "error"; error: LoadError } | ({ status: "ready" } & Loaded);
 
 const CARD =
-  "flex h-full w-full flex-col overflow-hidden rounded-xl border border-border bg-card shadow-sm";
+  "flex h-full w-full flex-col overflow-hidden rounded-xl border border-border bg-surface";
 
 function extensionLabel(name: string): string {
   const dot = name.lastIndexOf(".");
@@ -161,11 +162,11 @@ export function ChatFilePreviewPanel({
         }
       />
 
-      <div className="min-h-0 flex-1 overflow-auto bg-secondary/40 p-3">
+      <div className="min-h-0 flex-1 overflow-auto bg-surface-2/40 p-3">
         {state.status === "loading" && (
           <div
             role="status"
-            className="flex h-full items-center justify-center gap-2 text-sm text-muted-foreground"
+            className="flex h-full items-center justify-center gap-2 text-body text-muted-foreground"
           >
             <Loader2 className="size-4 animate-spin" aria-hidden />
             {t("bot.previewLoading")}
@@ -177,42 +178,42 @@ export function ChatFilePreviewPanel({
             role="alert"
             className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center"
           >
-            <p className="text-sm text-muted-foreground">{errorMessage}</p>
+            <p className="text-body text-muted-foreground">{errorMessage}</p>
             {state.error === "network" && (
-              <button
+              <UnstyledButton
                 type="button"
                 onClick={() => setAttempt((count) => count + 1)}
-                className="rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-accent hover:bg-accent/10"
+                className="rounded-lg border border-border bg-surface px-3 py-1.5 text-footnote font-semibold text-foreground transition-colors hover:border-accent hover:bg-accent/10"
               >
                 {t("bot.previewRetry")}
-              </button>
+              </UnstyledButton>
             )}
             {state.error === "expired" && (
-              <button
+              <UnstyledButton
                 type="button"
                 onClick={onReupload}
-                className="rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-accent hover:bg-accent/10"
+                className="rounded-lg border border-border bg-surface px-3 py-1.5 text-footnote font-semibold text-foreground transition-colors hover:border-accent hover:bg-accent/10"
               >
                 {t("bot.previewReupload")}
-              </button>
+              </UnstyledButton>
             )}
             {state.error === "forbidden" && (
-              <button
+              <UnstyledButton
                 type="button"
                 onClick={onClose}
-                className="rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-accent hover:bg-accent/10"
+                className="rounded-lg border border-border bg-surface px-3 py-1.5 text-footnote font-semibold text-foreground transition-colors hover:border-accent hover:bg-accent/10"
               >
                 {t("common.close")}
-              </button>
+              </UnstyledButton>
             )}
             {state.error === "unknown" && (
-              <button
+              <UnstyledButton
                 type="button"
                 onClick={() => setAttempt((count) => count + 1)}
-                className="rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-accent hover:bg-accent/10"
+                className="rounded-lg border border-border bg-surface px-3 py-1.5 text-footnote font-semibold text-foreground transition-colors hover:border-accent hover:bg-accent/10"
               >
                 {t("bot.previewRetry")}
-              </button>
+              </UnstyledButton>
             )}
           </div>
         )}
@@ -230,7 +231,7 @@ export function ChatFilePreviewPanel({
           <iframe
             src={ready.url}
             title={file.name}
-            className="h-full min-h-[24rem] w-full rounded-lg border border-border bg-white"
+            className="h-full min-h-[24rem] w-full rounded-lg border border-border bg-paper"
           />
         )}
         {ready && kind === "markdown" && (
@@ -239,14 +240,14 @@ export function ChatFilePreviewPanel({
           </article>
         )}
         {ready && kind === "text" && (
-          <pre className="mx-auto w-full max-w-3xl whitespace-pre-wrap break-words rounded-lg border border-border bg-background p-5 font-mono text-xs leading-relaxed text-foreground">
+          <pre className="mx-auto w-full max-w-3xl whitespace-pre-wrap break-words rounded-lg border border-border bg-background p-5 font-mono text-footnote leading-relaxed text-foreground">
             {ready.text}
           </pre>
         )}
         {ready && (kind === "docx" || kind === "xlsx" || kind === "csv" || kind === "pptx") && (
           <Suspense
             fallback={
-              <div className="flex h-full items-center justify-center gap-2 text-sm text-muted-foreground">
+              <div className="flex h-full items-center justify-center gap-2 text-body text-muted-foreground">
                 <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden />
                 {t("bot.officePreviewLoading")}
               </div>
@@ -273,15 +274,15 @@ export function ChatFilePreviewPanel({
         {ready && kind === "unsupported" && (
           <div className="flex h-full flex-col items-center justify-center gap-3 rounded-lg border border-border bg-background p-6 text-center">
             <FileTypeIcon name={file.name} mimeType={file.mimeType} className="h-16 w-auto" />
-            <p className="max-w-xs text-sm text-muted-foreground">{t("bot.previewUnsupported")}</p>
-            <button
+            <p className="max-w-xs text-body text-muted-foreground">{t("bot.previewUnsupported")}</p>
+            <UnstyledButton
               type="button"
               onClick={handleDownload}
-              className="inline-flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-accent hover:bg-accent/10"
+              className="inline-flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-1.5 text-footnote font-semibold text-foreground transition-colors hover:border-accent hover:bg-accent/10"
             >
-              <Download className="size-3.5" aria-hidden />
+              <Download className="icon-sm" aria-hidden />
               {t("bot.previewDownload")}
-            </button>
+            </UnstyledButton>
           </div>
         )}
       </div>
@@ -291,7 +292,7 @@ export function ChatFilePreviewPanel({
   if (!expanded || typeof document === "undefined") return card;
   return createPortal(
     <div
-      className="fixed inset-0 z-[90] bg-[var(--overlay)] p-3 backdrop-blur-[2px] sm:p-8"
+      className="fixed inset-0 z-(--z-lightbox) bg-[var(--overlay)] p-3 backdrop-blur-[2px] sm:p-8"
       onClick={() => setExpanded(false)}
     >
       <div className="mx-auto h-full max-w-5xl" onClick={(event) => event.stopPropagation()}>
