@@ -237,18 +237,6 @@ async def delete_messages_from(conversation_id: str, from_created_at: str = Quer
 # --- pertanyaan tertunda, catatan penjelasan, keputusan aksi, umpan balik --------------------------------------------
 
 
-class FeedbackRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    value: Literal["like", "dislike"]
-
-
-class FeedbackCommentRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    comment: Optional[str] = Field(default=None, max_length=chat_data.MAX_COMMENT_CHARS)
-
-
 def _message_found(message_id: str) -> None:
     if not chat_data.message_exists(message_id):
         raise api_error(404, "message_not_found", "Message not found.")
@@ -279,29 +267,6 @@ async def read_explain_notes(ids: str = Query(min_length=1, max_length=chat_data
 async def read_action_decisions(message_id: str) -> dict:
     return {"decisions": await asyncio.to_thread(chat_data.action_decisions, message_id)}
 
-
-@router.get("/api/messages/{message_id}/feedback")
-async def read_feedback(message_id: str) -> dict:
-    return {"feedback": await asyncio.to_thread(chat_data.get_feedback, message_id)}
-
-
-@router.put("/api/messages/{message_id}/feedback")
-async def put_feedback(message_id: str, body: FeedbackRequest) -> dict:
-    await asyncio.to_thread(_message_found, message_id)
-    return {"feedback": await asyncio.to_thread(chat_data.set_feedback, message_id, body.value)}
-
-
-@router.patch("/api/messages/{message_id}/feedback")
-async def patch_feedback_comment(message_id: str, body: FeedbackCommentRequest) -> dict:
-    row = await asyncio.to_thread(chat_data.set_feedback_comment, message_id, body.comment)
-    if row is None:
-        raise api_error(404, "feedback_not_found", "There is no feedback for this message yet.")
-    return {"feedback": row}
-
-
-@router.delete("/api/messages/{message_id}/feedback")
-async def remove_feedback(message_id: str) -> dict:
-    return {"deleted": await asyncio.to_thread(chat_data.delete_feedback, message_id)}
 
 
 @router.get("/api/conversations/{conversation_id}/todo")

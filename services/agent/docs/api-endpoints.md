@@ -96,10 +96,6 @@ Semua endpoint di bawah memakai `Authorization: Bearer <WORKS_API_TOKEN>` (token
 | `DELETE /api/pending-tool-calls/{pending_id}` | Bearer | Batalkan pertanyaan tertunda (mis. ditutup pengguna) | 401, 404, 409 (`pending_running`: sedang diproses) |
 | `GET /api/messages/explain-notes` | Bearer | Catatan penjelasan per pesan: `?ids=a,b,c` (maks 200); pesan tanpa catatan tidak muncul | 401, 422 |
 | `GET /api/messages/{message_id}/action-decisions` | Bearer | Keputusan akhir per `op_id` (`applied`/`rejected`/`failed`; `pending` diabaikan) | 401 |
-| `GET /api/messages/{message_id}/feedback` | Bearer | Umpan balik jawaban atau `null` | 401 |
-| `PUT /api/messages/{message_id}/feedback` | Bearer | Simpan `value` `like`/`dislike` (satu baris per pesan; mengganti nilai mempertahankan komentar) | 401, 404, 422 |
-| `PATCH /api/messages/{message_id}/feedback` | Bearer | Isi/kosongkan `comment` (maks 4000 karakter); butuh umpan balik yang sudah ada | 401, 404, 422 |
-| `DELETE /api/messages/{message_id}/feedback` | Bearer | Hapus umpan balik (idempoten; `deleted` false bila tidak ada) | 401 |
 | `GET /api/reminders` | Bearer | Pengingat pribadi: `?status=` (`all`, `pending`, `completed`), `?limit=`, `?offset=`; belum selesai dulu, urut `due_at` (tanpa tanggal di akhir) | 401, 422 |
 | `POST /api/reminders` | Bearer | Buat pengingat (`title`, `detail`, `category`, `due_at` ISO 8601, `priority`, `recurrence`, `tags`); tindakan langsung pengguna | 401, 422 |
 | `GET /api/reminders/{reminder_id}` | Bearer | Satu pengingat | 401, 404 |

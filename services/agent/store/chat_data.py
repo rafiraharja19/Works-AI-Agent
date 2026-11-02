@@ -197,27 +197,3 @@ def action_decisions(message_id: str) -> dict[str, dict[str, Any]]:
     rows = db.rows(f"SELECT op_id, status, detail FROM action_decisions WHERE message_id = ? AND status IN ({marks})", (message_id, *FINAL_ACTION_STATUSES))
     return {row["op_id"]: {"status": row["status"], **({"detail": row["detail"]} if row.get("detail") else {})} for row in rows}
 
-
-def get_feedback(message_id: str) -> Optional[dict[str, Any]]:
-    return db.row("SELECT message_id, feedback, comment, created_at, updated_at FROM ai_response_feedback WHERE message_id = ?", (message_id,))
-
-
-def set_feedback(message_id: str, feedback: str) -> dict[str, Any]:
-    """Satu baris per pesan; mengganti nilai mempertahankan komentar."""
-    db.execute(
-        "INSERT INTO ai_response_feedback (message_id, feedback) VALUES (?, ?) ON CONFLICT (message_id) DO UPDATE SET feedback = excluded.feedback",
-        (message_id, feedback),
-    )
-    return get_feedback(message_id)  # type: ignore[return-value]
-
-
-def set_feedback_comment(message_id: str, comment: Optional[str]) -> Optional[dict[str, Any]]:
-    """``None`` bila belum ada umpan balik (komentar menempel pada suka/tidak suka)."""
-    text = (comment or "").strip()[:MAX_COMMENT_CHARS] or None
-    if db.execute("UPDATE ai_response_feedback SET comment = ? WHERE message_id = ?", (text, message_id)).rowcount == 0:
-        return None
-    return get_feedback(message_id)
-
-
-def delete_feedback(message_id: str) -> bool:
-    return db.execute("DELETE FROM ai_response_feedback WHERE message_id = ?", (message_id,)).rowcount > 0

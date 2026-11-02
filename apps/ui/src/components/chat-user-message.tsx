@@ -114,7 +114,7 @@ export function ChatUserMessage({
 
   if (editing) {
     return (
-      <div className="ml-auto max-w-[88%] space-y-2 md:max-w-[78%]" data-user-message-edit="">
+      <div className="ml-auto max-w-[80%] space-y-2" data-user-message-edit="">
         {message.attachments?.length ? (
           <div className="rounded-lg border border-border bg-surface/60 px-3 py-2">
             <p className="mb-1 text-footnote text-muted-foreground">
