@@ -146,6 +146,7 @@ describe("Recents by channel (14b.2c)", () => {
     const { container } = renderWithApp(<AppSidebar {...base} />, "/chat");
     await screen.findByText("Desk chat");
     expect(screen.queryByRole("group", { name: "Filter by channel" })).toBeNull();
-    expect(container.querySelector("[data-channel-group] button[aria-expanded]")).toBeNull();
+    expect(screen.queryByRole("button", { name: /Desktops*d/ })).toBeNull();
+    expect(container.querySelector("[data-channel-group]")?.className ?? "").not.toContain("border-t");
   });
 });
