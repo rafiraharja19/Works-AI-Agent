@@ -201,7 +201,7 @@ export function CodeRunPanel({
                   key={index}
                   src={src}
                   alt={t("bot.codeRunFigure", { n: String(index + 1) })}
-                  className="max-h-96 max-w-full rounded-md bg-white"
+                  className="max-h-96 max-w-full rounded-md bg-paper"
                 />
               ))}
             </div>

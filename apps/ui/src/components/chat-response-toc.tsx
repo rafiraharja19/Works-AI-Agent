@@ -82,7 +82,7 @@ export function ChatResponseToc({
   return (
     <nav
       aria-label={t(outline ? "bot.outline.navLabel" : "bot.toc.navLabel")}
-      className="rounded-xl border border-border bg-card text-body md:sticky md:top-0 md:z-10"
+      className="rounded-xl border border-border bg-surface text-body md:sticky md:top-0 md:z-10"
       data-chat-toc=""
       data-chat-outline={outline ? "" : undefined}
     >
@@ -91,7 +91,7 @@ export function ChatResponseToc({
         onClick={() => setExpanded((v) => !v)}
         aria-expanded={expanded}
         aria-controls={listId}
-        className="flex min-h-11 w-full items-center gap-2 rounded-lg px-3 text-left text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        className="flex min-h-11 w-full items-center gap-2 rounded-lg px-3 text-left text-muted-foreground transition-colors hover:bg-surface-2 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
       >
         <ListTree className="size-4 shrink-0" aria-hidden="true" />
         <span className="flex-1">{t(outline ? "bot.outline.title" : "bot.toc.title")}</span>
@@ -118,7 +118,7 @@ export function ChatResponseToc({
                   event.preventDefault();
                   jump(entry.targetId!);
                 }}
-                className="flex min-h-11 items-center gap-2 rounded-lg px-2 text-foreground underline-offset-2 hover:bg-secondary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                className="flex min-h-11 items-center gap-2 rounded-lg px-2 text-foreground underline-offset-2 hover:bg-surface-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
               >
                 {outline &&
                   (entry.state === "done" ? (

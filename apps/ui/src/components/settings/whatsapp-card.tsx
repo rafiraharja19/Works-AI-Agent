@@ -44,7 +44,7 @@ function Qr({ text }: { text: string }) {
       current = false;
     };
   }, [text]);
-  return <div role="img" aria-label="WhatsApp link code" className="inline-block rounded-lg bg-white p-2" dangerouslySetInnerHTML={{ __html: svg }} />;
+  return <div role="img" aria-label="WhatsApp link code" className="inline-block rounded-lg bg-paper p-2" dangerouslySetInnerHTML={{ __html: svg }} />;
 }
 
 export function WhatsAppCard() {

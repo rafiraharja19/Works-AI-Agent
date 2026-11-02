@@ -130,7 +130,7 @@ export function ChatFollowUpChips({
               data-chip-id={chip.id}
               disabled={disabled}
               onClick={() => onPick(t(chip.action.promptKey))}
-              className="chip-enter inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-full border border-border/50 bg-secondary/20 px-2.5 py-1 text-left text-footnote leading-4 text-foreground/80 transition-colors hover:bg-secondary/50 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50"
+              className="chip-enter inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-full border border-border/50 bg-surface-2/20 px-2.5 py-1 text-left text-footnote leading-4 text-foreground/80 transition-colors hover:bg-surface-2/50 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50"
             >
               <Icon className="size-3 shrink-0" aria-hidden="true" />
               <span className="min-w-0 break-words whitespace-normal">

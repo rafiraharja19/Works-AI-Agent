@@ -309,7 +309,7 @@ export function ChatExplainGutter({
         aria-hidden={interactive ? undefined : true}
         style={{ left, width, ...style }}
         className={cn(
-          "absolute rounded-xl border border-border bg-card p-3 text-card-foreground shadow-sm",
+          "absolute rounded-xl border border-border bg-surface p-3 text-card-foreground",
           interactive ? "pointer-events-auto" : "pointer-events-none",
         )}
       >

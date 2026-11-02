@@ -23,7 +23,7 @@ function scenarioLabel(views: CalcScenarioView[], index: number, t: Translate): 
 }
 
 const buttonClass = cn(
-  "inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 text-footnote text-foreground transition-colors",
+  "inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-border bg-surface px-2.5 text-footnote text-foreground transition-colors",
   "hover:border-accent/50 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent/50",
 );
 

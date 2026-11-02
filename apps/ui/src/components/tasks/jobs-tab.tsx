@@ -233,7 +233,7 @@ function RunsList({ job }: { job: ScheduleJob }) {
   const query = useQuery({ queryKey: ["job-runs", job.id], queryFn: () => scheduleApi.runs(job.id), refetchInterval: (q) => (q.state.data?.some((run) => run.status === "running") ? 2500 : false) });
   const { busy, run } = useAction();
   return (
-    <div className="mt-2 rounded-lg bg-secondary/40 p-2">
+    <div className="mt-2 rounded-lg bg-surface-2/40 p-2">
       <QueryState query={query}>
         {query.data && query.data.length > 0 ? (
           <ul className="space-y-2">

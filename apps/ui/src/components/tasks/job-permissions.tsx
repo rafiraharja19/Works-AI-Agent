@@ -87,7 +87,7 @@ export function JobPermissions({ job }: { job: ScheduleJob }) {
           </Button>
         </div>
         {saved && status.data?.summary ? (
-          <div className="rounded-lg bg-secondary/40 p-3 text-body" data-testid="envelope-summary">
+          <div className="rounded-lg bg-surface-2/40 p-3 text-body" data-testid="envelope-summary">
             <p>{status.data.summary}</p>
             {!status.data.approved ? (
               <div className="mt-2 flex justify-end">

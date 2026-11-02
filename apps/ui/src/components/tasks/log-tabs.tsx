@@ -90,7 +90,7 @@ function AuditRow({ entry }: { entry: AuditEntry }) {
           <Button size="sm" variant="plain" onClick={() => setOpen(!open)} aria-expanded={open}>
             {open ? "Hide details" : "Details"}
           </Button>
-          {open ? <pre className="mt-1 max-h-60 overflow-auto whitespace-pre-wrap break-words rounded-md bg-secondary/50 p-2 text-footnote">{detail}</pre> : null}
+          {open ? <pre className="mt-1 max-h-60 overflow-auto whitespace-pre-wrap break-words rounded-md bg-surface-2/50 p-2 text-footnote">{detail}</pre> : null}
         </>
       ) : null}
     </li>

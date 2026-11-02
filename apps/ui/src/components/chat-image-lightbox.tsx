@@ -67,7 +67,7 @@ export function ChatImageLightbox({
           event.stopPropagation();
           onClose();
         }}
-        className="absolute right-4 top-4 flex size-11 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground transition-colors hover:border-accent hover:bg-accent/10 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
+        className="absolute right-4 top-4 flex size-11 items-center justify-center rounded-lg border border-border bg-surface text-muted-foreground transition-colors hover:border-accent hover:bg-accent/10 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
       >
         <X className="size-5" aria-hidden="true" />
       </button>
@@ -80,7 +80,7 @@ export function ChatImageLightbox({
             event.stopPropagation();
             onIndexChange((index - 1 + images.length) % images.length);
           }}
-          className="absolute left-4 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground transition-colors hover:border-accent hover:bg-accent/10 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
+          className="absolute left-4 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center rounded-lg border border-border bg-surface text-muted-foreground transition-colors hover:border-accent hover:bg-accent/10 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
         >
           <ChevronLeft className="size-5" aria-hidden="true" />
         </button>
@@ -95,7 +95,7 @@ export function ChatImageLightbox({
           alt={image.title}
           className="max-h-[75vh] max-w-full rounded-lg object-contain"
         />
-        <div className="flex max-w-full flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-lg border border-border bg-card px-3 py-2 text-footnote text-foreground">
+        <div className="flex max-w-full flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-lg border border-border bg-surface px-3 py-2 text-footnote text-foreground">
           <span>
             {index + 1} / {images.length}
           </span>
@@ -104,7 +104,7 @@ export function ChatImageLightbox({
               {faviconsAvailable() ? (
                 <img src={faviconUrl(image.source_domain)} alt="" className="size-3.5 rounded-sm" />
               ) : (
-                <span aria-hidden="true" className="inline-flex size-3.5 items-center justify-center rounded-sm bg-muted text-caption font-semibold text-muted-foreground">
+                <span aria-hidden="true" className="inline-flex size-3.5 items-center justify-center rounded-sm bg-surface-2 text-caption font-semibold text-muted-foreground">
                   {domainInitial(image.source_domain)}
                 </span>
               )}
@@ -131,7 +131,7 @@ export function ChatImageLightbox({
             event.stopPropagation();
             onIndexChange((index + 1) % images.length);
           }}
-          className="absolute right-4 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground transition-colors hover:border-accent hover:bg-accent/10 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
+          className="absolute right-4 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center rounded-lg border border-border bg-surface text-muted-foreground transition-colors hover:border-accent hover:bg-accent/10 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
         >
           <ChevronRight className="size-5" aria-hidden="true" />
         </button>

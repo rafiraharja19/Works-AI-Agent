@@ -10,7 +10,7 @@ import { treeSiblings, type ConversationTree, type TreeNode } from "@/lib/chat/t
 import { clearEditNotice, useEditNotice } from "@/lib/edit-notice";
 
 const button =
-  "inline-flex min-h-10 min-w-10 items-center justify-center gap-1 rounded-lg px-2 text-footnote text-muted-foreground hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-40 disabled:cursor-not-allowed";
+  "inline-flex min-h-10 min-w-10 items-center justify-center gap-1 rounded-lg px-2 text-footnote text-muted-foreground hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-40 disabled:cursor-not-allowed";
 
 export function ChatForkButton({
   messageId,
@@ -63,7 +63,7 @@ export function ChatBranchControls({
       {showEditNote ? (
         <div
           role="status"
-          className="mb-1 flex w-full flex-wrap items-center justify-end gap-2 rounded-lg border border-border bg-secondary/50 px-3 py-2 text-footnote text-foreground"
+          className="mb-1 flex w-full flex-wrap items-center justify-end gap-2 rounded-lg border border-border bg-surface-2/50 px-3 py-2 text-footnote text-foreground"
         >
           <span>{t("bot.treeEditedNote")}</span>
           <button
@@ -190,7 +190,7 @@ export function ChatBranchComparison({
               aria-selected={tab === column.side}
               aria-controls={`branch-panel-${column.side}`}
               tabIndex={tab === column.side ? 0 : -1}
-              className={`${button} flex-1 ${tab === column.side ? "bg-secondary text-foreground" : ""}`}
+              className={`${button} flex-1 ${tab === column.side ? "bg-surface-2 text-foreground" : ""}`}
               onClick={() => setTab(column.side)}
               onKeyDown={(event) => {
                 if (event.key === "ArrowLeft" || event.key === "ArrowRight") {

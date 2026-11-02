@@ -21,7 +21,7 @@ export function ShortcutHelpDialog({
           {shortcuts.map((shortcut, index) => (
             <li
               key={`${shortcut.scope}-${shortcut.combo}-${index}`}
-              className="flex items-center justify-between gap-4 rounded-lg bg-secondary/60 px-3 py-2 text-body"
+              className="flex items-center justify-between gap-4 rounded-lg bg-surface-2/60 px-3 py-2 text-body"
             >
               <span>{shortcut.description}</span>
               <kbd className="shrink-0 rounded border border-border bg-background px-1.5 py-0.5 font-mono text-footnote text-foreground">

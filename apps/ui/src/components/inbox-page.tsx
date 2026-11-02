@@ -7,7 +7,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { AppToolbar } from "@/components/app-toolbar";
 import { KIND_LABEL, inboxApi, type InboxItem } from "@/lib/inbox-api";
 
-const linkClass = "inline-flex min-h-9 items-center rounded-md border border-border px-3 text-body hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
+const linkClass = "inline-flex min-h-9 items-center rounded-md border border-border px-3 text-body hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
 
 /** Tautan ke tempat memutuskan: kartu persetujuan tetap di halaman masing-masing (Knowledge, Settings, chat). */
 function ReviewLink({ item }: { item: InboxItem }) {
@@ -59,7 +59,7 @@ export function InboxPage() {
             Waiting for you {waiting.length ? `(${waiting.length})` : ""}
           </h2>
           {waiting.length ? (
-            <ul className="divide-y divide-border rounded-xl border border-border bg-card p-4">
+            <ul className="divide-y divide-border rounded-xl border border-border bg-surface p-4">
               {waiting.map((item) => (
                 <Row key={item.id} item={item} />
               ))}
@@ -73,7 +73,7 @@ export function InboxPage() {
             <h2 id="running-title" className="mb-2 text-headline font-semibold">
               Running in the background
             </h2>
-            <ul className="divide-y divide-border rounded-xl border border-border bg-card p-4">
+            <ul className="divide-y divide-border rounded-xl border border-border bg-surface p-4">
               {running.map((item) => (
                 <Row key={item.id} item={item} />
               ))}
@@ -85,7 +85,7 @@ export function InboxPage() {
             <h2 id="recent-title" className="mb-2 text-headline font-semibold">
               Recent agent requests that were not accepted
             </h2>
-            <ul className="divide-y divide-border rounded-xl border border-border bg-card p-4">
+            <ul className="divide-y divide-border rounded-xl border border-border bg-surface p-4">
               {recent.map((item) => (
                 <Row key={item.id} item={item} />
               ))}

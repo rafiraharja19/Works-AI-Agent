@@ -102,7 +102,7 @@ function ItemCard({ item }: { item: CatalogItem }) {
                   </>
                 ) : null}
                 <p className="mt-2 text-body font-semibold">SKILL.md</p>
-                <pre className="mt-1 max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-md bg-secondary/50 p-2 text-footnote">{detail.data.content ?? "(empty)"}</pre>
+                <pre className="mt-1 max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-md bg-surface-2/50 p-2 text-footnote">{detail.data.content ?? "(empty)"}</pre>
                 <p className="mt-2 text-footnote text-muted-foreground">Files: {detail.data.files.map((file) => `${file.path} (${file.size} B)`).join(", ") || "none"}</p>
               </>
             ) : null}

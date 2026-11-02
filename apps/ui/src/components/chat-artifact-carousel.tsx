@@ -26,7 +26,7 @@ function CarouselStepControls({
   const { t } = useI18n();
   if (count <= 1 || !api) return null;
   const controlBtn =
-    "flex min-h-10 items-center gap-1 rounded-full border border-border bg-card/90 px-3.5 py-1.5 text-body font-semibold text-foreground transition-colors hover:border-foreground/40 disabled:opacity-40";
+    "flex min-h-10 items-center gap-1 rounded-full border border-border bg-surface/90 px-3.5 py-1.5 text-body font-semibold text-foreground transition-colors hover:border-foreground/40 disabled:opacity-40";
   return (
     <div className="mt-3 flex items-center justify-between gap-2">
       <button
@@ -148,7 +148,7 @@ export function ChatArtifactCarousel({ artifact }: { artifact: Record<string, un
         <CarouselContent>
           {slides.map((slide, index) => (
             <CarouselItem key={index}>
-              <div className="space-y-4 rounded-2xl border border-border bg-card p-5 sm:p-6">
+              <div className="space-y-4 rounded-2xl border border-border bg-surface p-5 sm:p-6">
                 <div className="flex items-center justify-between gap-2">
                   <h3 className="font-display text-title font-semibold leading-snug text-foreground">{slide.title}</h3>
                   {slide.estimatedTime && (
@@ -181,7 +181,7 @@ export function ChatArtifactCarousel({ artifact }: { artifact: Record<string, un
                   </div>
                 )}
                 {slide.codeBlock && (
-                  <pre className="overflow-x-auto rounded-lg bg-secondary p-3 font-mono text-body">
+                  <pre className="overflow-x-auto rounded-lg bg-surface-2 p-3 font-mono text-body">
                     <code>{slide.codeBlock}</code>
                   </pre>
                 )}

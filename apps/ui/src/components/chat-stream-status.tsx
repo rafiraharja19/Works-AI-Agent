@@ -37,7 +37,7 @@ const STATUS_STYLE: Record<
   },
   cancelled: {
     icon: Ban,
-    box: "border-border-strong bg-secondary text-foreground",
+    box: "border-border-strong bg-surface-2 text-foreground",
     iconClass: "text-foreground",
   },
   failed: {
@@ -47,7 +47,7 @@ const STATUS_STYLE: Record<
   },
   awaiting_input: {
     icon: MessageCircleQuestion,
-    box: "border-border-strong bg-secondary text-foreground",
+    box: "border-border-strong bg-surface-2 text-foreground",
     iconClass: "text-foreground",
   },
 };

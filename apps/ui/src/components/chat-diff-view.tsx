@@ -27,7 +27,7 @@ export function classifyDiffLines(diff: string): Array<{ kind: DiffKind; text: s
 /** Kartu diff pada persetujuan edit: baris tambah/hapus berwarna, tetapi tanda + dan - tetap tampil (warna bukan satu-satunya petunjuk). */
 export function ChatDiffView({ diff, className }: { diff: string; className?: string }) {
   return (
-    <div role="group" aria-label="Proposed changes" className={cn("max-h-64 overflow-auto rounded-lg border border-border bg-secondary/30 py-1 font-mono text-footnote leading-5", className)}>
+    <div role="group" aria-label="Proposed changes" className={cn("max-h-64 overflow-auto rounded-lg border border-border bg-surface-2/30 py-1 font-mono text-footnote leading-5", className)}>
       {classifyDiffLines(diff).map((line, index) => (
         <div key={index} data-diff={line.kind} className={cn("whitespace-pre px-3", KIND_CLASS[line.kind])}>
           {line.text || " "}

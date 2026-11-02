@@ -236,3 +236,24 @@ describe("tipografi bertoken", () => {
     expect(defined.has("--text-initial")).toBe(true);
   });
 });
+
+/** 14b.6d: permukaan, bayangan, dan overlay hanya lewat token. */
+describe("permukaan dan bayangan bertoken", () => {
+  const tsx = Object.entries(sources).filter(([file]) => file.endsWith(".tsx"));
+
+  it("tanpa bg-white/bg-black/bg-secondary/bg-muted dan shadow bawaan Tailwind", () => {
+    const found = tsx.flatMap(([file, text]) => [...text.matchAll(/(?<![\w-])(bg-(white|black|secondary|muted)|shadow-(sm|md|lg|xl|2xl|\[))(?![\w-])/g)].map((match) => `${file}: ${match[0]}`));
+    expect(found).toEqual([]);
+  });
+
+  it("latar putih dan hitam tetap punya token di kedua tema", () => {
+    for (const theme of [dark, light]) {
+      expect(theme["--paper"]).toBe("#ffffff");
+      expect(theme["--scrim"]).toBe("#000000");
+    }
+  });
+
+  it("hanya tiga token bayangan", () => {
+    expect([...css.matchAll(/^\s*(--shadow-[\w-]+):/gm)].map((match) => match[1]).sort()).toEqual(["--shadow-active-bar", "--shadow-popover", "--shadow-window"]);
+  });
+});

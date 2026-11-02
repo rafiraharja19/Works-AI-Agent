@@ -13,7 +13,7 @@ import {
 import { fetchTtsAudioInfo } from "@/lib/chat-sse";
 import { isTtsActive, playTts, stopTts, subscribeTts } from "@/lib/tts-player";
 
-const btn = "hover:bg-secondary hover:text-foreground";
+const btn = "hover:bg-surface-2 hover:text-foreground";
 
 /** Action bar rendered *below* every AI answer (never inside the copied text). */
 export function ChatActionBar({
@@ -193,7 +193,7 @@ export function ChatActionBar({
             showTooltip
             disabled={retrying}
             onClick={() => void retry()}
-            className={`${btn} ${retrying ? "bg-secondary text-foreground" : ""}`}
+            className={`${btn} ${retrying ? "bg-surface-2 text-foreground" : ""}`}
           >
             <RotateCcw className={retrying ? "animate-spin" : ""} aria-hidden />
           </IconButton>
@@ -208,7 +208,7 @@ export function ChatActionBar({
         <MessageTimestamp createdAt={createdAt} />
       </div>
       {showCommentPrompt && (
-        <div className="ml-1 w-full max-w-md space-y-3 rounded-xl border border-border bg-card p-3.5">
+        <div className="ml-1 w-full max-w-md space-y-3 rounded-xl border border-border bg-surface p-3.5">
           <p className="text-footnote leading-relaxed text-muted-foreground">
             {t("bot.feedbackQualityNote")}
           </p>
@@ -222,7 +222,7 @@ export function ChatActionBar({
                 className={`inline-flex h-8 items-center rounded-full border px-3 text-footnote transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
                   reasons.includes(reason)
                     ? "border-accent bg-accent/10 font-semibold text-foreground"
-                    : "border-border text-muted-foreground hover:bg-secondary hover:text-foreground"
+                    : "border-border text-muted-foreground hover:bg-surface-2 hover:text-foreground"
                 }`}
               >
                 {t(`bot.feedbackReason.${reason}`)}
@@ -247,7 +247,7 @@ export function ChatActionBar({
             <button
               type="button"
               onClick={() => setShowCommentPrompt(false)}
-              className="inline-flex h-9 items-center rounded-lg px-3 text-body text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              className="inline-flex h-9 items-center rounded-lg px-3 text-body text-muted-foreground transition-colors hover:bg-surface-2 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
               {t("bot.feedbackCommentSkip")}
             </button>

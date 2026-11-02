@@ -29,7 +29,7 @@ export const Switch = React.forwardRef<HTMLButtonElement, SwitchProps>(({ checke
   >
     <span
       aria-hidden="true"
-      className={cn("pointer-events-none block size-4 rounded-full bg-primary-foreground shadow-sm transition-transform duration-(--duration-fast) ease-(--ease-standard)", checked ? "translate-x-4" : "translate-x-0.5")}
+      className={cn("pointer-events-none block size-4 rounded-full bg-primary-foreground transition-transform duration-(--duration-fast) ease-(--ease-standard)", checked ? "translate-x-4" : "translate-x-0.5")}
     />
   </button>
 ));

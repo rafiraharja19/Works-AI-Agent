@@ -28,7 +28,7 @@ const COMPONENTS: Components = {
   code({ className, children }) {
     const kind = mathKindOf(className);
     if (kind) return <MathCode source={String(children ?? "")} display={kind === "display"} />;
-    return <code className="rounded bg-secondary px-1 py-0.5 font-mono text-inline text-foreground">{children}</code>;
+    return <code className="rounded bg-surface-2 px-1 py-0.5 font-mono text-inline text-foreground">{children}</code>;
   },
 };
 

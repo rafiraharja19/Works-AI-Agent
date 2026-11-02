@@ -18,7 +18,7 @@ export function ChatTodoProgress({ conversationId, streaming }: { conversationId
 
   return (
     <section aria-label={t("bot.todoTitle")} className="mx-auto w-full max-w-3xl px-4 pb-2">
-      <details open={done < items.length} className="rounded-xl border border-border bg-card p-3">
+      <details open={done < items.length} className="rounded-xl border border-border bg-surface p-3">
         <summary className="flex min-h-8 cursor-pointer items-center gap-2 text-body font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
           <span>{t("bot.todoTitle")}</span>
           <span className="text-footnote font-normal text-muted-foreground">{t("bot.todoCount", { done, total: items.length })}</span>

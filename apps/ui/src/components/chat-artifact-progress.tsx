@@ -41,7 +41,7 @@ export function ChatArtifactProgress({ artifact }: { artifact: Record<string, un
               aria-valuemax={100}
               aria-valuenow={clamped}
               aria-label={item.label}
-              className="h-2 w-full overflow-hidden rounded-full bg-secondary"
+              className="h-2 w-full overflow-hidden rounded-full bg-surface-2"
             >
               <div
                 className="h-full rounded-full bg-accent transition-[width] duration-(--duration-base) ease-(--ease-standard)"

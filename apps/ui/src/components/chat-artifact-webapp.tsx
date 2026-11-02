@@ -430,7 +430,7 @@ export function ChatArtifactWebApp({
         {shouldMount ? (
           <>
             {!loaded && (
-              <div className="absolute inset-0 flex items-center justify-center bg-card">
+              <div className="absolute inset-0 flex items-center justify-center bg-surface">
                 <Loader2 className="size-5 animate-spin text-muted-foreground" aria-hidden="true" />
               </div>
             )}

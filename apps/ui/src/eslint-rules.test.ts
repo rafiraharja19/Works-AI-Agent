@@ -42,6 +42,15 @@ describe("class token rules", () => {
     expect(found["works/class-tokens-warn"]).toBeUndefined();
   });
 
+  it("raw hex colors and arbitrary shadows are errors outside registered files (since 14b.6d)", async () => {
+    const hex = await severities('export const A = () => <p style={{ color: "#facc15" }}>x</p>;', COMPONENT);
+    expect(hex["works/class-tokens-error"]).toBe(2);
+    const shadow = await severities('export const A = () => <p className="shadow-[0_1px_2px_black]">x</p>;', COMPONENT);
+    expect(shadow["works/class-tokens-error"]).toBe(2);
+    const registered = await severities('export const A = () => <p style={{ color: "#facc15" }}>x</p>;', "src/components/file-type-icon.tsx");
+    expect(registered["works/class-tokens-error"]).toBeUndefined();
+  });
+
   it("token classes are accepted", async () => {
     const found = await severities('export const A = () => <p className="rounded-md text-callout text-warning">x</p>;', COMPONENT);
     expect(found["works/class-tokens-error"]).toBeUndefined();

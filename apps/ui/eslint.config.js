@@ -38,9 +38,22 @@ const ERROR_CLASSES = [
   },
 ];
 ERROR_CLASSES.push({
+  pattern: String.raw`(^|[^&\w/])#[0-9a-fA-F]{3,8}\b|\b(rgb|hsl)a?\(|\b(bg|text|border|ring|shadow|fill|stroke)-\[(#|rgb|hsl)|\bshadow-\[`,
+  message: "Warna mentah dan shadow arbitrer dilarang di komponen: pakai token (bg-surface, bg-paper, shadow-popover, ...). Pengecualian terdaftar ada di COLOR_LITERAL_FILES. Lihat apple-design.md §2.",
+});
+ERROR_CLASSES.push({
   pattern: String.raw`\btransition-all\b`,
   message: "transition-all dilarang: sebut properti yang bergerak (transition-colors, transition-[width], ...) dan pakai duration-(--duration-fast|base) ease-(--ease-standard). Lihat apple-design.md §2.4.",
 });
+const COLOR_LITERAL_FILES = [
+  "src/components/chat-artifact-diagram.tsx",
+  "src/components/chat-artifact-webapp.tsx",
+  "src/components/chat-code-block.tsx",
+  "src/components/chat-office-preview.tsx",
+  "src/components/file-type-icon.tsx",
+  "src/lib/chat-compress.ts",
+  "src/lib/compress.ts",
+];
 // Tidak ada aturan yang masih berstatus peringatan; aturan baru yang dinyalakan bertahap masuk ke sini dulu.
 const WARN_CLASSES = [];
 
@@ -91,6 +104,11 @@ export default tseslint.config(
         },
       ],
     },
+  },
+  {
+    // Pengecualian terdaftar untuk literal warna: ikon jenis berkas, tema diagram, sorotan kode, dokumen/iframe berlatar putih, kanvas kompres.
+    files: COLOR_LITERAL_FILES,
+    rules: { "works/class-tokens-error": ["error", ERROR_CLASSES.filter((entry) => !entry.message.startsWith("Warna mentah dan shadow"))] },
   },
   {
     // Tes boleh menyebut kelas terlarang sebagai string (untuk memastikan kode tidak memakainya).

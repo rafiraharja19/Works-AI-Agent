@@ -91,7 +91,7 @@ export function ChatArtifactQuiz({ artifact }: { artifact: Record<string, unknow
     const correctCount = questions.filter((q) => answers[q.id] === q.correct_option_id).length;
     return (
       <div className="space-y-3">
-        <div className="rounded-xl border border-border bg-secondary/30 p-4 text-center">
+        <div className="rounded-xl border border-border bg-surface-2/30 p-4 text-center">
           <p className="text-large-title font-semibold text-foreground">
             {correctCount} / {questions.length}
           </p>
@@ -223,13 +223,13 @@ function QuizQuestionStep({
         {question.options.map((option) => {
           const isPicked = option.id === selectedOptionId;
           const isCorrectOption = option.id === question.correct_option_id;
-          let stateClass = "border-border bg-secondary/50 text-foreground hover:border-accent";
+          let stateClass = "border-border bg-surface-2/50 text-foreground hover:border-accent";
           if (isAnswered && isCorrectOption) {
             stateClass = "border-status-success bg-status-success-bg text-status-success-text";
           } else if (isAnswered && isPicked && !isCorrectOption) {
             stateClass = "border-status-danger bg-status-danger-bg text-destructive-text";
           } else if (isAnswered) {
-            stateClass = "border-border bg-secondary/30 text-muted-foreground";
+            stateClass = "border-border bg-surface-2/30 text-muted-foreground";
           }
           const inlineRationale =
             isAnswered && showOthers && !isPicked && !isCorrectOption ? rationaleOf(option) : null;
@@ -264,7 +264,7 @@ function QuizQuestionStep({
         </button>
       )}
       {!isAnswered && showHint && question.hint && (
-        <p className="rounded-lg border border-border bg-secondary/30 p-2 text-footnote text-muted-foreground">
+        <p className="rounded-lg border border-border bg-surface-2/30 p-2 text-footnote text-muted-foreground">
           {question.hint}
         </p>
       )}

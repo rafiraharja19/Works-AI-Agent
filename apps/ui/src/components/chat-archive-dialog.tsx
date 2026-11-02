@@ -33,7 +33,7 @@ const production: ArchiveServices = {
   open: loadConversation,
 };
 const field =
-  "min-h-10 rounded-lg border border-border px-3 py-2 text-body text-foreground hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed";
+  "min-h-10 rounded-lg border border-border px-3 py-2 text-body text-foreground hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed";
 
 export function ChatArchiveDialog({
   open,
@@ -303,7 +303,7 @@ export function ChatArchiveBanner({
   return (
     <div
       role="status"
-      className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-secondary p-3 text-body"
+      className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-surface-2 p-3 text-body"
       data-archive-banner=""
     >
       <Archive className="size-4 shrink-0" aria-hidden="true" />

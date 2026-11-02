@@ -41,7 +41,7 @@ export function ChatSectionHeading({
           <button
             type="button"
             aria-label={t("bot.section.actions", { title: section.title })}
-            className="mt-4 inline-flex size-11 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/section:opacity-100 [@media(hover:hover)]:focus:opacity-100 data-[state=open]:opacity-100"
+            className="mt-4 inline-flex size-11 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-surface-2 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/section:opacity-100 [@media(hover:hover)]:focus:opacity-100 data-[state=open]:opacity-100"
           >
             <Ellipsis className="size-4" aria-hidden="true" />
           </button>

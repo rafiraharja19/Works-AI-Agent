@@ -53,8 +53,8 @@ export function ChatAttachmentTile({
             },
           }
         : {})}
-      className={`${onOpen ? "cursor-pointer shadow-sm transition-shadow duration-(--duration-fast) ease-(--ease-standard) hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none " : ""}group relative flex size-28 shrink-0 flex-col justify-between overflow-hidden rounded-xl border p-2.5 text-left text-foreground ${
-        error ? "border-destructive bg-destructive/10" : "border-emphasis bg-card"
+      className={`${onOpen ? "cursor-pointer transition-shadow duration-(--duration-fast) ease-(--ease-standard) hover:shadow-popover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none " : ""}group relative flex size-28 shrink-0 flex-col justify-between overflow-hidden rounded-xl border p-2.5 text-left text-foreground ${
+        error ? "border-destructive bg-destructive/10" : "border-emphasis bg-surface"
       }`}
     >
       {showImage ? (
@@ -100,7 +100,7 @@ export function ChatAttachmentTile({
         </div>
       )}
       {storageNotice && (
-        <span className="absolute bottom-1 left-1 inline-flex max-w-[calc(100%-0.5rem)] items-center gap-1 rounded bg-card/90 px-1 py-0.5 text-caption leading-tight text-muted-foreground">
+        <span className="absolute bottom-1 left-1 inline-flex max-w-[calc(100%-0.5rem)] items-center gap-1 rounded bg-surface/90 px-1 py-0.5 text-caption leading-tight text-muted-foreground">
           <DatabaseZap className="size-3 shrink-0" aria-hidden />
           <span className="line-clamp-1">{storageNotice}</span>
         </span>
@@ -110,7 +110,7 @@ export function ChatAttachmentTile({
           type="button"
           onClick={onRemove}
           aria-label={removeLabel ? `${removeLabel}: ${name}` : name}
-          className="absolute right-1 top-1 flex size-6 items-center justify-center rounded-full border border-emphasis bg-card text-foreground shadow transition-colors hover:bg-destructive hover:text-destructive-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          className="absolute right-1 top-1 flex size-6 items-center justify-center rounded-full border border-emphasis bg-surface text-foreground shadow transition-colors hover:bg-destructive hover:text-destructive-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
         >
           <X className="size-3" aria-hidden />
         </button>
@@ -151,7 +151,7 @@ export function ComposerAttachmentTile({
 
   const name = attachment.name ?? file?.name ?? "file";
   return (
-    <div className="relative flex h-14 w-56 shrink-0 items-center gap-2 rounded-lg border border-emphasis bg-card px-2 pr-8 text-foreground">
+    <div className="relative flex h-14 w-56 shrink-0 items-center gap-2 rounded-lg border border-emphasis bg-surface px-2 pr-8 text-foreground">
       <FileTypeIcon name={name} mimeType={file?.type} className="h-8 w-auto shrink-0" />
       <div className="min-w-0 flex-1 text-left">
         <p className="line-clamp-1 text-footnote font-semibold leading-tight">{name}</p>
@@ -167,7 +167,7 @@ export function ComposerAttachmentTile({
         type="button"
         onClick={onRemove}
         aria-label={`${removeLabel}: ${name}`}
-        className="absolute right-1 top-1 flex size-6 items-center justify-center rounded-full border border-emphasis bg-card text-foreground shadow transition-colors hover:bg-destructive hover:text-destructive-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        className="absolute right-1 top-1 flex size-6 items-center justify-center rounded-full border border-emphasis bg-surface text-foreground shadow transition-colors hover:bg-destructive hover:text-destructive-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
       >
         <X className="size-3" aria-hidden />
       </button>

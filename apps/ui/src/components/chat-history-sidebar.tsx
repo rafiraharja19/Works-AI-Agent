@@ -204,7 +204,7 @@ export function ChatHistorySidebar({
   const renderConversation = (conversation: ConversationRow) => (
     <div
       key={conversation.id}
-      className={`group/history-row flex min-h-10 items-center gap-1.5 rounded-lg px-2.5 py-1 text-body transition-colors ${conversation.id === conversationId ? "bg-accent/10 text-foreground shadow-[inset_3px_0_0_var(--accent)]" : "text-muted-foreground hover:bg-secondary hover:text-foreground"}`}
+      className={`group/history-row flex min-h-10 items-center gap-1.5 rounded-lg px-2.5 py-1 text-body transition-colors ${conversation.id === conversationId ? "bg-accent/10 text-foreground shadow-active-bar" : "text-muted-foreground hover:bg-surface-2 hover:text-foreground"}`}
     >
       <ConversationStatusDot lamp={lampOf(conversation)} label={lampLabels[lampOf(conversation)]} />
       {editingId === conversation.id ? (
@@ -266,7 +266,7 @@ export function ChatHistorySidebar({
             <DropdownMenuContent
               data-chat-history-menu=""
               align="end"
-              className="min-w-[11rem] rounded-xl p-1.5 shadow-lg"
+              className="min-w-[11rem] rounded-xl p-1.5 shadow-popover"
               onCloseAutoFocus={(event) => {
                 if (!menuOpensDialogRef.current) return;
                 menuOpensDialogRef.current = false;
@@ -331,7 +331,7 @@ export function ChatHistorySidebar({
       aria-modal={modal ? "true" : undefined}
       aria-label={t("bot.history")}
       tabIndex={-1}
-      className={`relative flex flex-col border-r border-border bg-card ${className}`}
+      className={`relative flex flex-col border-r border-border bg-surface ${className}`}
     >
       <div className="sr-only" role="status" aria-live="polite">
         {announcement}

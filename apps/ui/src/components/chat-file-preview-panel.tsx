@@ -25,7 +25,7 @@ type State =
   { status: "loading" } | { status: "error"; error: LoadError } | ({ status: "ready" } & Loaded);
 
 const CARD =
-  "flex h-full w-full flex-col overflow-hidden rounded-xl border border-border bg-card shadow-sm";
+  "flex h-full w-full flex-col overflow-hidden rounded-xl border border-border bg-surface";
 
 function extensionLabel(name: string): string {
   const dot = name.lastIndexOf(".");
@@ -161,7 +161,7 @@ export function ChatFilePreviewPanel({
         }
       />
 
-      <div className="min-h-0 flex-1 overflow-auto bg-secondary/40 p-3">
+      <div className="min-h-0 flex-1 overflow-auto bg-surface-2/40 p-3">
         {state.status === "loading" && (
           <div
             role="status"
@@ -182,7 +182,7 @@ export function ChatFilePreviewPanel({
               <button
                 type="button"
                 onClick={() => setAttempt((count) => count + 1)}
-                className="rounded-lg border border-border bg-card px-3 py-1.5 text-footnote font-semibold text-foreground transition-colors hover:border-accent hover:bg-accent/10"
+                className="rounded-lg border border-border bg-surface px-3 py-1.5 text-footnote font-semibold text-foreground transition-colors hover:border-accent hover:bg-accent/10"
               >
                 {t("bot.previewRetry")}
               </button>
@@ -191,7 +191,7 @@ export function ChatFilePreviewPanel({
               <button
                 type="button"
                 onClick={onReupload}
-                className="rounded-lg border border-border bg-card px-3 py-1.5 text-footnote font-semibold text-foreground transition-colors hover:border-accent hover:bg-accent/10"
+                className="rounded-lg border border-border bg-surface px-3 py-1.5 text-footnote font-semibold text-foreground transition-colors hover:border-accent hover:bg-accent/10"
               >
                 {t("bot.previewReupload")}
               </button>
@@ -200,7 +200,7 @@ export function ChatFilePreviewPanel({
               <button
                 type="button"
                 onClick={onClose}
-                className="rounded-lg border border-border bg-card px-3 py-1.5 text-footnote font-semibold text-foreground transition-colors hover:border-accent hover:bg-accent/10"
+                className="rounded-lg border border-border bg-surface px-3 py-1.5 text-footnote font-semibold text-foreground transition-colors hover:border-accent hover:bg-accent/10"
               >
                 {t("common.close")}
               </button>
@@ -209,7 +209,7 @@ export function ChatFilePreviewPanel({
               <button
                 type="button"
                 onClick={() => setAttempt((count) => count + 1)}
-                className="rounded-lg border border-border bg-card px-3 py-1.5 text-footnote font-semibold text-foreground transition-colors hover:border-accent hover:bg-accent/10"
+                className="rounded-lg border border-border bg-surface px-3 py-1.5 text-footnote font-semibold text-foreground transition-colors hover:border-accent hover:bg-accent/10"
               >
                 {t("bot.previewRetry")}
               </button>
@@ -230,7 +230,7 @@ export function ChatFilePreviewPanel({
           <iframe
             src={ready.url}
             title={file.name}
-            className="h-full min-h-[24rem] w-full rounded-lg border border-border bg-white"
+            className="h-full min-h-[24rem] w-full rounded-lg border border-border bg-paper"
           />
         )}
         {ready && kind === "markdown" && (
@@ -277,7 +277,7 @@ export function ChatFilePreviewPanel({
             <button
               type="button"
               onClick={handleDownload}
-              className="inline-flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-1.5 text-footnote font-semibold text-foreground transition-colors hover:border-accent hover:bg-accent/10"
+              className="inline-flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-1.5 text-footnote font-semibold text-foreground transition-colors hover:border-accent hover:bg-accent/10"
             >
               <Download className="size-3.5" aria-hidden />
               {t("bot.previewDownload")}

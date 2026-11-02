@@ -45,7 +45,7 @@ function RecommendationCarouselControls({
   const { t } = useI18n();
   if (count <= 1 || !api) return null;
   const controlBtn =
-    "flex items-center gap-1 rounded-full border border-border bg-card/90 px-2.5 py-1 text-footnote font-semibold text-foreground transition-colors hover:border-accent disabled:opacity-40";
+    "flex items-center gap-1 rounded-full border border-border bg-surface/90 px-2.5 py-1 text-footnote font-semibold text-foreground transition-colors hover:border-accent disabled:opacity-40";
   return (
     <div className="mt-3 flex items-center justify-between gap-2">
       <button

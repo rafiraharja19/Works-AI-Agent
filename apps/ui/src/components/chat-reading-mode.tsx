@@ -22,7 +22,7 @@ export type ReadingMessage = Pick<
   "id" | "text" | "artifacts" | "protocolVersion" | "webSources" | "images"
 > & { createdAt?: number; segments?: unknown };
 const button =
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-border px-3 text-body text-foreground hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
+  "inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-border px-3 text-body text-foreground hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
 const READING_STYLES = `@media (prefers-reduced-motion: reduce) {
   [data-chat-reading] { animation: none !important; transition: none !important; }
 }
@@ -59,7 +59,7 @@ export function ChatReadingMode({ message }: { message: ReadingMessage }) {
             ref={triggerRef}
             label={t("bot.reading.open")}
             showTooltip
-            className="hover:bg-secondary hover:text-foreground"
+            className="hover:bg-surface-2 hover:text-foreground"
           >
             <BookOpen aria-hidden="true" />
           </IconButton>
@@ -84,7 +84,7 @@ export function ChatReadingMode({ message }: { message: ReadingMessage }) {
                   type="button"
                   aria-label={t("bot.reading.fontOption", { size })}
                   aria-pressed={fontSize === size}
-                  className={`${button} ${fontSize === size ? "bg-secondary" : ""}`}
+                  className={`${button} ${fontSize === size ? "bg-surface-2" : ""}`}
                   onClick={() => setFontSize(size)}
                 >
                   {size}

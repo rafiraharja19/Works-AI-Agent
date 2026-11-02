@@ -45,7 +45,7 @@ function Components({ components }: { components: Components }) {
           <p className="font-semibold">MCP servers ({servers.length}) — these programs will run on your computer</p>
           <ul className="mt-1 space-y-1.5">
             {servers.map((server) => (
-              <li key={server.id} className="rounded border border-border bg-muted/40 p-2">
+              <li key={server.id} className="rounded border border-border bg-surface-2/40 p-2">
                 <span className="font-mono text-footnote font-semibold">{server.id}</span> <Badge>{server.transport}</Badge>
                 <code className="mt-1 block break-all text-footnote">{commandLine(server)}</code>
                 {server.env_refs && Object.keys(server.env_refs).length ? <p className="mt-1 text-footnote text-muted-foreground">Reads from your environment: {Object.values(server.env_refs).join(", ")}</p> : null}
@@ -73,7 +73,7 @@ function Components({ components }: { components: Components }) {
           <p className="font-semibold">Hooks ({hooks.length}) — added switched off; you approve each one in Approvals &amp; safety</p>
           <ul className="mt-1 space-y-1.5">
             {hooks.map((hook, index) => (
-              <li key={`${hook.name}-${index}`} className="rounded border border-border bg-muted/40 p-2">
+              <li key={`${hook.name}-${index}`} className="rounded border border-border bg-surface-2/40 p-2">
                 <span className="text-footnote font-semibold">{hook.event === "pre_tool" ? "Before" : "After"}</span> <span className="font-mono text-footnote">{hook.tools.join(", ")}</span>
                 <code className="mt-1 block break-all text-footnote">{hook.argv.join(" ")}</code>
               </li>

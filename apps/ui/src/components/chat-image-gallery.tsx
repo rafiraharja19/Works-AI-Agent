@@ -44,7 +44,7 @@ export function ChatImageGallery({ images }: { images: ImageResult[] }) {
               type="button"
               onClick={() => setActiveIndex(index)}
               aria-label={`${t("bot.imageGalleryView")}: ${image.title}`}
-              className="relative aspect-square overflow-hidden rounded-xl transition-shadow duration-(--duration-fast) ease-(--ease-standard) hover:z-10 hover:shadow-lg"
+              className="relative aspect-square overflow-hidden rounded-xl transition-shadow duration-(--duration-fast) ease-(--ease-standard) hover:z-10 hover:shadow-popover"
             >
               <img
                 src={image.thumbnail_url}

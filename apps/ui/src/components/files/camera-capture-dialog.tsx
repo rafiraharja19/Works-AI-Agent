@@ -81,7 +81,7 @@ function CameraView({
       <DialogTitle>{t("camera.title")}</DialogTitle>
       <DialogDescription>{t("camera.description", { n: maxShots })}</DialogDescription>
 
-      <div className="relative aspect-[4/3] w-full overflow-hidden rounded-xl bg-black">
+      <div className="relative aspect-[4/3] w-full overflow-hidden rounded-xl bg-scrim">
         <video
           ref={camera.videoRef}
           autoPlay
@@ -104,7 +104,7 @@ function CameraView({
             type="button"
             onClick={camera.switchCamera}
             aria-label={t("camera.switch")}
-            className="absolute right-2 top-2 flex size-9 items-center justify-center rounded-full bg-black/50 text-white transition-colors hover:bg-black/70 focus-visible:outline-2 focus-visible:outline-white"
+            className="absolute right-2 top-2 flex size-9 items-center justify-center rounded-full bg-scrim/50 text-white transition-colors hover:bg-scrim/70 focus-visible:outline-2 focus-visible:outline-white"
           >
             <SwitchCamera className="size-4" aria-hidden />
           </button>
@@ -155,7 +155,7 @@ function CameraView({
         <button
           type="button"
           onClick={onCancel}
-          className="rounded-lg border border-border px-4 py-2 text-body transition-colors hover:bg-secondary"
+          className="rounded-lg border border-border px-4 py-2 text-body transition-colors hover:bg-surface-2"
         >
           {t("camera.cancel")}
         </button>

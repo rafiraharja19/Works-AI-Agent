@@ -11,7 +11,7 @@ import { confirmAction } from "@/lib/confirm";
 
 function DiffView({ diff }: { diff: string }) {
   return (
-    <pre className="mt-2 max-h-72 overflow-auto rounded-md bg-secondary/50 p-2 text-footnote leading-relaxed">
+    <pre className="mt-2 max-h-72 overflow-auto rounded-md bg-surface-2/50 p-2 text-footnote leading-relaxed">
       {diff.split("\n").map((line, index) => (
         <span key={index} className={line.startsWith("+") ? "block text-success" : line.startsWith("-") ? "block text-destructive-text" : "block text-muted-foreground"}>
           {line || " "}
@@ -79,7 +79,7 @@ function ProposalCard({ proposal }: { proposal: SkillProposal }) {
                   </>
                 ) : null}
                 <p className="mt-2 text-body font-semibold">SKILL.md</p>
-                <pre className="mt-1 max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-md bg-secondary/50 p-2 text-footnote">{detail.data.content ?? "(empty)"}</pre>
+                <pre className="mt-1 max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-md bg-surface-2/50 p-2 text-footnote">{detail.data.content ?? "(empty)"}</pre>
                 <p className="mt-2 text-footnote text-muted-foreground">
                   Files: {detail.data.files?.map((file) => `${file.path} (${file.size} B)`).join(", ") || "none"}
                 </p>
@@ -144,7 +144,7 @@ function SkillRow({ skill }: { skill: Skill }) {
         </Button>
       </div>
       {showVersions ? (
-        <div className="mt-2 rounded-lg bg-secondary/40 p-2 text-body">
+        <div className="mt-2 rounded-lg bg-surface-2/40 p-2 text-body">
           <QueryState query={detail}>
             {detail.data?.versions && detail.data.versions.length > 0 ? (
               <ul>

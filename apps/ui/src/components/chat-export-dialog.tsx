@@ -70,7 +70,7 @@ export function ChatExportDialog({
             aria-label={t("bot.exportFormat")}
             className="gap-2"
           >
-            <label className="flex min-h-8 cursor-pointer items-center gap-3 rounded-lg border border-border px-3 py-2 text-body hover:bg-muted">
+            <label className="flex min-h-8 cursor-pointer items-center gap-3 rounded-lg border border-border px-3 py-2 text-body hover:bg-surface-2">
               <RadioGroupItem
                 ref={markdownRef}
                 value="markdown"
@@ -78,7 +78,7 @@ export function ChatExportDialog({
               />
               <span>{t("bot.exportMarkdown")}</span>
             </label>
-            <label className="flex min-h-8 cursor-pointer items-center gap-3 rounded-lg border border-border px-3 py-2 text-body hover:bg-muted">
+            <label className="flex min-h-8 cursor-pointer items-center gap-3 rounded-lg border border-border px-3 py-2 text-body hover:bg-surface-2">
               <RadioGroupItem value="text" aria-label={t("bot.exportPlainText")} />
               <span>{t("bot.exportPlainText")}</span>
             </label>

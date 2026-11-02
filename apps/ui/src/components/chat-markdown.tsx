@@ -208,7 +208,7 @@ function ChatCallout({ type, text }: { type: string; text: string }) {
   if (!config) return <p className="whitespace-pre-wrap text-body">{text}</p>;
   const Icon = config.icon;
   return (
-    <div className="my-2 flex gap-2 rounded-xl border border-border bg-secondary/30 px-3 py-2.5">
+    <div className="my-2 flex gap-2 rounded-xl border border-border bg-surface-2/30 px-3 py-2.5">
       <Icon className="mt-0.5 size-4 shrink-0 text-accent-link" aria-hidden="true" />
       <div className="min-w-0">
         <p className="text-footnote font-semibold uppercase tracking-wide text-muted-foreground">
@@ -365,7 +365,7 @@ export const ChatMarkdown = memo(function ChatMarkdown({
               rel="noopener noreferrer"
               title={source.title}
               aria-label={`${citeMatch?.[1]}. ${source.title} (${source.domain})`}
-              className="mx-0.5 inline-flex min-h-4 items-center gap-0.5 rounded border border-border bg-secondary px-1 py-0 align-middle text-caption leading-none font-semibold text-muted-foreground no-underline! transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1 focus-visible:ring-offset-background"
+              className="mx-0.5 inline-flex min-h-4 items-center gap-0.5 rounded border border-border bg-surface-2 px-1 py-0 align-middle text-caption leading-none font-semibold text-muted-foreground no-underline! transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1 focus-visible:ring-offset-background"
             >
               <img src={source.favicon} alt="" className="size-2.5 shrink-0 rounded-sm" />
               <span className="max-w-[6rem] truncate">{source.domain}</span>
@@ -420,7 +420,7 @@ export const ChatMarkdown = memo(function ChatMarkdown({
           return <CodeBlock language={language ?? ""} code={raw} info={info} files={files} />;
         }
         return (
-          <code className="rounded bg-secondary px-1 py-0.5 font-mono text-inline" {...props}>
+          <code className="rounded bg-surface-2 px-1 py-0.5 font-mono text-inline" {...props}>
             {children}
           </code>
         );

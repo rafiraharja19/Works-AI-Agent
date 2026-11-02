@@ -21,7 +21,7 @@ function hasSelection(answer?: StepAnswer): boolean {
 export function ChatQuestionAnswerSummary({ answers }: { answers: AskUserQuestionAnswerInput[] }) {
   const { t } = useI18n();
   return (
-    <details className="rounded-xl border border-border bg-card p-3" data-ask-summary="">
+    <details className="rounded-xl border border-border bg-surface p-3" data-ask-summary="">
       <summary className="min-h-10 cursor-pointer text-body font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
         {t("bot.askUserSubmitted")} — {t("bot.askUserReview")}
       </summary>
@@ -73,7 +73,7 @@ export function ChatAskUserQuestion({
         variant="plain"
         onClick={onPin}
         aria-label={t("bot.askUserQuestionUnpin")}
-        className="h-auto min-h-11 w-full justify-start rounded-lg border border-emphasis bg-card px-3 py-2 text-left font-normal shadow-lg hover:border-foreground/40"
+        className="h-auto min-h-11 w-full justify-start rounded-lg border border-emphasis bg-surface px-3 py-2 text-left font-normal shadow-popover hover:border-foreground/40"
       >
         <span className="shrink-0 rounded-full bg-accent/10 px-2 py-0.5 text-footnote font-semibold text-accent-link">
           {questions[stepIndex]?.header}
@@ -157,7 +157,7 @@ export function ChatAskUserQuestion({
       aria-labelledby={questionId}
       data-question-card
       onKeyDown={onKeyDown}
-      className="ask-surface flex max-h-[min(calc(100vh-11rem),42rem)] flex-col gap-2.5 rounded-xl border border-emphasis bg-card p-3 shadow-lg sm:p-4"
+      className="ask-surface flex max-h-[min(calc(100vh-11rem),42rem)] flex-col gap-2.5 rounded-xl border border-emphasis bg-surface p-3 shadow-popover sm:p-4"
     >
       <p className="sr-only" aria-live="polite">
         {t("bot.askUserQuestionStep", { current: stepIndex + 1, total: questions.length })}
@@ -557,7 +557,7 @@ function SelectOptions({
         .map((option) => (
           <div
             key={option.label}
-            className="rounded-lg border border-border bg-secondary/30 p-2 text-footnote leading-snug whitespace-pre-line text-muted-foreground"
+            className="rounded-lg border border-border bg-surface-2/30 p-2 text-footnote leading-snug whitespace-pre-line text-muted-foreground"
           >
             {option.preview}
           </div>

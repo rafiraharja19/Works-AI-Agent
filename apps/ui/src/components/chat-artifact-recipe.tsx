@@ -73,7 +73,7 @@ export function ChatArtifactRecipe({ artifact }: { artifact: Record<string, unkn
         </ol>
       </div>
       {artifact.notes && (
-        <p className="rounded-lg border border-border bg-secondary/30 p-2 text-footnote text-muted-foreground">
+        <p className="rounded-lg border border-border bg-surface-2/30 p-2 text-footnote text-muted-foreground">
           {artifact.notes}
         </p>
       )}

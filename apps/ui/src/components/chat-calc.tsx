@@ -302,7 +302,7 @@ export function InteractiveSolution({ ids }: { ids: string[] }) {
   if (!calc) return null;
   if (!calc.model || !calc.compiled || equations.length === 0) {
     return calc.status === "pending" ? (
-      <div aria-hidden="true" className="my-3 h-14 animate-pulse rounded-xl bg-secondary/60" />
+      <div aria-hidden="true" className="my-3 h-14 animate-pulse rounded-xl bg-surface-2/60" />
     ) : null;
   }
   const currentModel = calc.model;
@@ -379,7 +379,7 @@ export function InteractiveSolution({ ids }: { ids: string[] }) {
                   aria-controls={regionId}
                   onClick={() => setSelected((current) => (current === variable.id ? null : variable.id))}
                   className={cn(
-                    "inline-flex min-h-8 items-center gap-1 rounded-lg border bg-card px-2.5 text-footnote transition-colors",
+                    "inline-flex min-h-8 items-center gap-1 rounded-lg border bg-surface px-2.5 text-footnote transition-colors",
                     "focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent/50",
                     selected === variable.id ? "border-accent/60 bg-accent/5" : "border-border",
                   )}
@@ -517,7 +517,7 @@ function SeriesEditor({ variableId }: { variableId: string }) {
           type="button"
           disabled={texts.length >= MAX_SERIES}
           onClick={() => commit([...texts, ""])}
-          className="rounded-md border border-border px-2.5 py-1 text-footnote text-foreground transition-colors hover:bg-secondary disabled:opacity-40"
+          className="rounded-md border border-border px-2.5 py-1 text-footnote text-foreground transition-colors hover:bg-surface-2 disabled:opacity-40"
         >
           {t("bot.calcSeriesAdd")}
         </button>
@@ -525,7 +525,7 @@ function SeriesEditor({ variableId }: { variableId: string }) {
           type="button"
           disabled={texts.length <= 1}
           onClick={() => commit(texts.slice(0, -1))}
-          className="rounded-md border border-border px-2.5 py-1 text-footnote text-foreground transition-colors hover:bg-secondary disabled:opacity-40"
+          className="rounded-md border border-border px-2.5 py-1 text-footnote text-foreground transition-colors hover:bg-surface-2 disabled:opacity-40"
         >
           {t("bot.calcSeriesRemove")}
         </button>

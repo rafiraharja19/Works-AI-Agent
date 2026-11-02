@@ -34,7 +34,7 @@ function Qr({ text }: { text: string }) {
       current = false;
     };
   }, [text]);
-  return svg ? <div role="img" aria-label="Pairing QR code" className="size-56 rounded-lg bg-white p-1" dangerouslySetInnerHTML={{ __html: svg }} /> : null;
+  return svg ? <div role="img" aria-label="Pairing QR code" className="size-56 rounded-lg bg-paper p-1" dangerouslySetInnerHTML={{ __html: svg }} /> : null;
 }
 
 function RemoteAccess() {
@@ -79,7 +79,7 @@ function RemoteAccess() {
                 </p>
                 <p className="text-muted-foreground">Publish it to your tailnet once (never use Funnel):</p>
                 <div className="flex flex-wrap items-center gap-2">
-                  <code className="break-all rounded bg-muted px-2 py-1 text-footnote">{data.serve_command}</code>
+                  <code className="break-all rounded bg-surface-2 px-2 py-1 text-footnote">{data.serve_command}</code>
                   <Button variant="secondary" size="sm" onClick={() => navigator.clipboard?.writeText(data.serve_command).catch(() => undefined)}>
                     Copy
                   </Button>
@@ -207,7 +207,7 @@ function Telegram() {
               </Button>
               {code ? (
                 <p className="text-body">
-                  Send <code className="rounded bg-muted px-1.5 py-0.5 font-semibold">/pair {code.code}</code> to your bot. It works once until {new Date(code.expires_at).toLocaleTimeString()}.
+                  Send <code className="rounded bg-surface-2 px-1.5 py-0.5 font-semibold">/pair {code.code}</code> to your bot. It works once until {new Date(code.expires_at).toLocaleTimeString()}.
                 </p>
               ) : null}
             </div>

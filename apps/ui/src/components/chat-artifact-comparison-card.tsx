@@ -42,11 +42,11 @@ export function ChatArtifactComparisonCard({ artifact }: { artifact: Record<stri
       <table className="w-full border-collapse text-footnote">
         <thead>
           <tr>
-            <th className="border-b border-border bg-secondary/50 px-2 py-1.5 text-left font-semibold" />
+            <th className="border-b border-border bg-surface-2/50 px-2 py-1.5 text-left font-semibold" />
             {artifact.items.map((item, index) => (
               <th
                 key={index}
-                className="border-b border-border bg-secondary/50 px-2 py-1.5 text-left font-semibold"
+                className="border-b border-border bg-surface-2/50 px-2 py-1.5 text-left font-semibold"
               >
                 {item.url ? (
                   <a

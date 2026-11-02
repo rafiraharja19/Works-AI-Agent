@@ -11,13 +11,13 @@ export function ChatWebSourcePanel({ sources }: { sources: WebSource[] }) {
   if (sources.length === 0) return null;
 
   return (
-    <div className="rounded-xl border border-border bg-card text-footnote">
+    <div className="rounded-xl border border-border bg-surface text-footnote">
       <button
         type="button"
         onClick={() => setExpanded((v) => !v)}
         aria-expanded={expanded}
         aria-controls={listId}
-        className="flex min-h-11 w-full items-center gap-1.5 rounded-lg px-3 py-2 text-body text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        className="flex min-h-11 w-full items-center gap-1.5 rounded-lg px-3 py-2 text-body text-muted-foreground transition-colors hover:bg-surface-2 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
       >
         <BookOpen className="size-4 shrink-0" aria-hidden="true" />
         <span className="flex-1 text-left">
@@ -40,7 +40,7 @@ export function ChatWebSourcePanel({ sources }: { sources: WebSource[] }) {
               href={item.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex min-h-11 items-center justify-between gap-2 rounded-lg px-2 py-2 transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              className="flex min-h-11 items-center justify-between gap-2 rounded-lg px-2 py-2 transition-colors hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
               <span className="flex min-w-0 flex-1 items-center gap-2">
                 <img

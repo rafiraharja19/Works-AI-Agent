@@ -11,7 +11,7 @@ export const MathCode = memo(function MathCode({ source, display }: { source: st
   const html = renderMathHtml(source.trim(), display);
   if (html === null) {
     // Rumus rusak: tampilkan sumbernya apa adanya, bukan lubang atau galat.
-    return <code className="rounded bg-secondary px-1 py-0.5 font-mono text-inline">{source}</code>;
+    return <code className="rounded bg-surface-2 px-1 py-0.5 font-mono text-inline">{source}</code>;
   }
   if (display) return <div className="math math-display static-formula" dangerouslySetInnerHTML={{ __html: html }} />;
   const tall = isTallMath(source);

@@ -137,7 +137,7 @@ export function EmailCard() {
               </Button>
               {code ? (
                 <p className="text-body">
-                  From the address you want to pair, email <span className="font-semibold">{code.address || "your Gmail address"}</span> with the text <code className="rounded bg-muted px-1.5 py-0.5 font-semibold">/pair {code.code}</code>. It works once until{" "}
+                  From the address you want to pair, email <span className="font-semibold">{code.address || "your Gmail address"}</span> with the text <code className="rounded bg-surface-2 px-1.5 py-0.5 font-semibold">/pair {code.code}</code>. It works once until{" "}
                   {new Date(code.expires_at).toLocaleTimeString()}.
                 </p>
               ) : null}

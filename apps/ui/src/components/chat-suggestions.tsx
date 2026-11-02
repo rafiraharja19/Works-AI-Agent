@@ -29,7 +29,7 @@ export function ChatSuggestionChips({
   const items = suggestions.slice(0, 4);
 
   return (
-    <div className="ask-surface rounded-2xl border border-emphasis bg-composer p-3 text-composer-foreground shadow-lg">
+    <div className="ask-surface rounded-2xl border border-emphasis bg-composer p-3 text-composer-foreground shadow-popover">
       <div className="flex items-center gap-2">
         <Sparkles className="size-4 text-send" aria-hidden />
         <p className="min-w-0 flex-1 truncate text-footnote font-semibold">

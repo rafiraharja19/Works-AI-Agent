@@ -711,7 +711,7 @@ function BotPage() {
               data-hit
               aria-label={t("bot.scrollBottom")}
               title={t("bot.scrollBottom")}
-              className="absolute bottom-24 left-1/2 z-10 flex size-11 -translate-x-1/2 items-center justify-center rounded-full bg-accent text-accent-foreground shadow-[0_8px_20px_-6px_rgba(var(--accent-rgb),0.45)] transition-opacity hover:opacity-90"
+              className="absolute bottom-24 left-1/2 z-10 flex size-11 -translate-x-1/2 items-center justify-center rounded-full bg-accent text-accent-foreground shadow-popover transition-opacity hover:opacity-90"
             >
               <ArrowDown className="size-5" aria-hidden />
             </button>
@@ -772,7 +772,7 @@ function BotPage() {
         <SetupBanner />
         {!historyPanelVisible && (
           <div
-            className="absolute bottom-0 left-0 top-0 z-40 flex w-12 flex-col items-center border-r border-border bg-card/80 pt-3 shadow-sm backdrop-blur-sm"
+            className="absolute bottom-0 left-0 top-0 z-40 flex w-12 flex-col items-center border-r border-border bg-surface/80 pt-3 backdrop-blur-sm"
             onMouseEnter={viewportMode === "wide" ? openSidebarPeek : undefined}
             onMouseLeave={viewportMode === "wide" ? scheduleCloseSidebarPeek : undefined}
           >
@@ -785,7 +785,7 @@ function BotPage() {
                     onMouseEnter={viewportMode === "wide" ? openSidebarPeek : undefined}
                     onMouseLeave={viewportMode === "wide" ? scheduleCloseSidebarPeek : undefined}
                     aria-label={t("bot.history")}
-                    className="flex size-10 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground shadow-sm transition-colors duration-(--duration-fast) ease-(--ease-standard) hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                    className="flex size-10 items-center justify-center rounded-lg border border-border bg-surface text-muted-foreground transition-colors duration-(--duration-fast) ease-(--ease-standard) hover:bg-surface-2 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                   >
                     <PanelLeftOpen className="size-4" aria-hidden="true" />
                   </button>
@@ -806,7 +806,7 @@ function BotPage() {
                   onMouseLeave={viewportMode === "wide" ? scheduleCloseFilesPeek : undefined}
                   aria-label={t("bot.filesToggle")}
                   data-files-toggle=""
-                  className="absolute right-4 top-4 z-40 flex size-10 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground shadow-sm transition-colors duration-(--duration-fast) ease-(--ease-standard) hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  className="absolute right-4 top-4 z-40 flex size-10 items-center justify-center rounded-lg border border-border bg-surface text-muted-foreground transition-colors duration-(--duration-fast) ease-(--ease-standard) hover:bg-surface-2 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                 >
                   <PanelRightOpen className="size-4" aria-hidden="true" />
                 </button>
@@ -981,7 +981,7 @@ function BotPage() {
                       ? { duration: 0 }
                       : { duration: 0.28, ease: [0.22, 1, 0.36, 1] }
                   }
-                  className="absolute inset-y-0 right-0 z-50 w-[44rem] max-w-[78vw] border-l border-border bg-background p-2 shadow-2xl"
+                  className="absolute inset-y-0 right-0 z-50 w-[44rem] max-w-[78vw] border-l border-border bg-background p-2 shadow-popover"
                 >
                   {previewFile ? (
                     <ChatFilePreviewPanel

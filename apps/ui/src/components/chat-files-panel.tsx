@@ -136,7 +136,7 @@ export function ChatFilesPanel({
       type="button"
       onClick={() => toggleSection(key)}
       aria-expanded={!collapsed[key]}
-      className="flex min-h-9 w-full items-center justify-between rounded-lg px-2 font-mono text-footnote font-semibold uppercase tracking-wider text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+      className="flex min-h-9 w-full items-center justify-between rounded-lg px-2 font-mono text-footnote font-semibold uppercase tracking-wider text-muted-foreground transition-colors hover:bg-surface-2 hover:text-foreground"
     >
       <span>{t("bot.filesGroupWithCount", { label, count })}</span>
       {collapsed[key] ? (
@@ -156,7 +156,7 @@ export function ChatFilesPanel({
       aria-labelledby={headingId}
       tabIndex={-1}
       className={cn(
-        "flex w-full flex-col overflow-hidden rounded-xl border border-border bg-card shadow-sm",
+        "flex w-full flex-col overflow-hidden rounded-xl border border-border bg-surface",
         modal ? "h-full" : "max-h-[80vh]",
       )}
     >
@@ -185,7 +185,7 @@ export function ChatFilesPanel({
                     key={message.id}
                     type="button"
                     onClick={() => onJumpToMessage?.(message.id)}
-                    className="flex min-h-11 w-full items-center gap-2 rounded-xl border border-border bg-card px-3 py-2 text-left transition-colors hover:border-accent hover:bg-accent/10"
+                    className="flex min-h-11 w-full items-center gap-2 rounded-xl border border-border bg-surface px-3 py-2 text-left transition-colors hover:border-accent hover:bg-accent/10"
                   >
                     <Loader2
                       className="size-4 shrink-0 animate-spin text-muted-foreground"

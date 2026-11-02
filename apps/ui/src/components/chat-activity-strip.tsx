@@ -98,7 +98,7 @@ export function ChatActivityStrip({
 
   return (
     <div
-      className={`space-y-1 text-footnote text-muted-foreground ${streaming ? "rounded-lg bg-card/60 px-3 py-2" : "py-0.5"}`}
+      className={`space-y-1 text-footnote text-muted-foreground ${streaming ? "rounded-lg bg-surface/60 px-3 py-2" : "py-0.5"}`}
     >
       <span className="sr-only" aria-live="polite" aria-atomic="true">
         {headerLabel}

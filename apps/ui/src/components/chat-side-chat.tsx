@@ -119,7 +119,7 @@ function SideChatPill() {
       onClick={toggleSideChatFold}
       aria-label={t("bot.sideChatUnfold")}
       data-side-chat-pill=""
-      className="fixed bottom-28 right-6 z-30 inline-flex min-h-10 items-center gap-2 rounded-full border border-border bg-card px-4 text-body font-semibold text-foreground shadow-md transition-colors hover:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+      className="fixed bottom-28 right-6 z-30 inline-flex min-h-10 items-center gap-2 rounded-full border border-border bg-surface px-4 text-body font-semibold text-foreground shadow-popover transition-colors hover:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
     >
       <MessageCircleMore className="size-4" aria-hidden="true" />
       {t("bot.sideChatTitle")}
@@ -263,7 +263,7 @@ function SideChatWindow({
         // Teks Side Chat 2px lebih kecil dari chat utama (Markdown membaca token ini).
         "--chat-body-size": "calc(1rem - 2px)",
       } as unknown as React.CSSProperties}
-      className="fixed z-30 flex max-h-[min(36rem,calc(100vh-10rem))] flex-col overflow-hidden rounded-2xl border border-border bg-card text-card-foreground shadow-xl"
+      className="fixed z-30 flex max-h-[min(36rem,calc(100vh-10rem))] flex-col overflow-hidden rounded-2xl border border-border bg-surface text-card-foreground shadow-popover"
     >
       <div
         onPointerDown={startDrag}
@@ -315,7 +315,7 @@ function SideChatWindow({
             {files.map((file, index) => (
               <li
                 key={`${file.name}-${index}`}
-                className="inline-flex max-w-full items-center gap-1 rounded-md border border-border bg-secondary px-2 py-0.5 text-footnote"
+                className="inline-flex max-w-full items-center gap-1 rounded-md border border-border bg-surface-2 px-2 py-0.5 text-footnote"
               >
                 <span className="truncate">{file.name}</span>
                 <button

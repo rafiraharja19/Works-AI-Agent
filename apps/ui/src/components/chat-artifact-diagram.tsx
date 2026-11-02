@@ -537,7 +537,7 @@ export function ChatArtifactDiagram({
     <div ref={measureRef} className={fullscreen ? "flex min-h-0 flex-1" : "flex"}>
       <div
         ref={diagramContainerRef}
-        className={`mx-auto flex max-w-full overflow-auto rounded-xl border border-border bg-card p-3 ${
+        className={`mx-auto flex max-w-full overflow-auto rounded-xl border border-border bg-surface p-3 ${
           fullscreen ? "h-full w-full" : "max-h-[70vh] min-h-24 w-fit"
         }`}
       >
@@ -666,7 +666,7 @@ export function ChatArtifactDiagram({
         onClick={() => setFullscreen(false)}
       >
         <div
-          className="mx-auto flex h-full max-w-5xl flex-col gap-3 rounded-2xl border border-border bg-background p-4 shadow-2xl"
+          className="mx-auto flex h-full max-w-5xl flex-col gap-3 rounded-2xl border border-border bg-background p-4 shadow-popover"
           onClick={(event) => event.stopPropagation()}
         >
           <div className="flex shrink-0 items-start justify-between gap-3">

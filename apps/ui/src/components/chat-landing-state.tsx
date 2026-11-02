@@ -59,7 +59,7 @@ export function ChatLandingState() {
       />
 
       <div className="grid w-full max-w-2xl gap-3 text-left sm:grid-cols-2">
-        <section className="rounded-xl border border-border bg-card p-4">
+        <section className="rounded-xl border border-border bg-surface p-4">
           <h2 className="text-body font-semibold text-foreground">{t("bot.landingCanHelpTitle")}</h2>
           <ul className="mt-2 space-y-2 text-footnote leading-relaxed text-muted-foreground">
             <li>{t("bot.landingCanHelpSchedule")}</li>
@@ -68,7 +68,7 @@ export function ChatLandingState() {
             <li>{t("bot.landingCanHelpWeb")}</li>
           </ul>
         </section>
-        <section className="rounded-xl border border-border bg-card p-4">
+        <section className="rounded-xl border border-border bg-surface p-4">
           <h2 className="text-body font-semibold text-foreground">{t("bot.landingLimitsTitle")}</h2>
           <ul className="mt-2 space-y-2 text-footnote leading-relaxed text-muted-foreground">
             <li>{t("bot.landingLimitFallible")}</li>
@@ -89,7 +89,7 @@ export function ChatLandingState() {
             key={idx}
             type="button"
             onClick={() => void send(suggestion)}
-            className="min-h-10 rounded-lg border border-border bg-card px-3 py-1 font-mono text-footnote font-semibold text-accent-link transition-colors hover:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            className="min-h-10 rounded-lg border border-border bg-surface px-3 py-1 font-mono text-footnote font-semibold text-accent-link transition-colors hover:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
             {suggestion}
           </button>

@@ -58,7 +58,7 @@ function Spreadsheet({ sheets }: { sheets: OfficeSheet[] }) {
               className={`whitespace-nowrap rounded-md px-2.5 py-1 text-footnote font-semibold ${
                 index === sheetIndex
                   ? "bg-accent text-accent-foreground"
-                  : "text-muted-foreground hover:bg-secondary"
+                  : "text-muted-foreground hover:bg-surface-2"
               }`}
             >
               {entry.name}
@@ -68,7 +68,7 @@ function Spreadsheet({ sheets }: { sheets: OfficeSheet[] }) {
       )}
       <div className="min-h-0 flex-1 overflow-auto">
         <table className="w-full border-collapse text-left text-footnote">
-          <thead className="sticky top-0 z-10 bg-card shadow-sm">
+          <thead className="sticky top-0 z-10 bg-surface">
             <tr>
               {headers.map((header, index) => (
                 <th
@@ -84,7 +84,7 @@ function Spreadsheet({ sheets }: { sheets: OfficeSheet[] }) {
             {data.map((row, rowIndex) => (
               <tr
                 key={rowIndex}
-                className="border-b border-border/70 align-top hover:bg-secondary/40"
+                className="border-b border-border/70 align-top hover:bg-surface-2/40"
               >
                 {headers.map((_, cellIndex) => (
                   <td key={cellIndex} className="min-w-28 px-3 py-2 break-words">
@@ -165,7 +165,7 @@ export function ChatOfficePreview({
         <button
           type="button"
           onClick={onDownload}
-          className="inline-flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-1.5 text-footnote font-semibold text-foreground hover:border-accent hover:bg-accent/10"
+          className="inline-flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-1.5 text-footnote font-semibold text-foreground hover:border-accent hover:bg-accent/10"
         >
           <Download className="size-3.5" aria-hidden />
           {t("bot.previewDownload")}
@@ -190,7 +190,7 @@ export function ChatOfficePreview({
     <div className="h-full overflow-auto space-y-3 rounded-lg border border-border bg-background p-3">
       <p className="text-footnote text-muted-foreground">{t("bot.officePreviewPptxNote")}</p>
       {preview.slides.map((paragraphs, index) => (
-        <article key={index} className="rounded-lg border border-border bg-card p-4">
+        <article key={index} className="rounded-lg border border-border bg-surface p-4">
           <h3 className="mb-2 text-body font-semibold">
             {t("bot.officePreviewSlide", { number: index + 1 })}
           </h3>

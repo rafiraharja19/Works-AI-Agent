@@ -365,7 +365,7 @@ function RoleEditor({ role, models, registered, entries }: { role: string; model
       </div>
       <ol className="mt-2 space-y-1">
         {draft.map((model, index) => (
-          <li key={model} className="flex items-center gap-1 rounded-md bg-secondary/60 px-2 py-1 text-body">
+          <li key={model} className="flex items-center gap-1 rounded-md bg-surface-2/60 px-2 py-1 text-body">
             <span className="w-5 text-footnote text-muted-foreground">{index === 0 ? "1st" : `${index + 1}`}</span>
             <span className="min-w-0 flex-1 break-all">{model}</span>
             {entries ? <Badge tone={COST_TEXT[costOf(model, entries)].tone}>{COST_TEXT[costOf(model, entries)].label}</Badge> : null}
