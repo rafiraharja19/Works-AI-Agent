@@ -338,6 +338,9 @@ async def _stream_chat_response(
             prompt = dataclasses.replace(prompt, system_instruction=prompt.system_instruction + chr(10) * 2 + caps.personal_block)
         if status_conversation_id:
             goal_block = await asyncio.to_thread(goals.begin_turn, status_conversation_id)
+            goal_frame = await asyncio.to_thread(goals.frame, status_conversation_id) if goal_block else None
+            if goal_frame:
+                yield _sse(goal_frame)  # 14b.B4d: menggantikan polling goal selama giliran berjalan
             if goal_block:
                 prompt = dataclasses.replace(prompt, system_instruction=prompt.system_instruction + chr(10) * 2 + goal_block)
         if plan_active:
@@ -873,6 +876,9 @@ async def _stream_chat_response(
 
         if status_conversation_id and not save_failed and not side_chat_mode and await asyncio.to_thread(goals.begin_judging, status_conversation_id):
             # 15.5-b: hakim menilai giliran ini terhadap tujuan aktif; UI memantau fasenya dan mengirim giliran lanjutan bila perlu.
+            judging_frame = await asyncio.to_thread(goals.frame, status_conversation_id)
+            if judging_frame:
+                yield _sse(judging_frame)
             run_in_executor_with_context(
                 asyncio.get_running_loop(), goals.judge_after_turn, status_conversation_id, message, clean_message, [name for name, _ in finalizer.tool_trace], telemetry.turn_tokens()
             )

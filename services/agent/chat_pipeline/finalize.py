@@ -133,6 +133,7 @@ class ResponseFinalizer:
         if isinstance(item, tuple) and item[0] == "__tool_result__":
             tool_name, tool_response = item[1], item[2]
             result_frames: list[dict[str, Any]] = []
+            result_frames.extend(self._state_frames(tool_name, tool_response))
             if len(item) >= 5:
                 frame = self.activity.result(item[3], tool_response, item[4])
                 if frame:
@@ -153,6 +154,17 @@ class ResponseFinalizer:
                 self.collected_images.extend((tool_response or {}).get("images") or [])
             return result_frames
         return self.accept_text(str(item))
+
+    @staticmethod
+    def _state_frames(tool_name: str, response: Any) -> list[dict[str, Any]]:
+        """Frame keadaan yang diturunkan dari hasil tool tertentu (14b.B4d): daftar todo dan tugas latar."""
+        if not isinstance(response, dict) or "error" in response:
+            return []
+        if tool_name == "todo" and isinstance(response.get("items"), list):
+            return [{"type": "todo_update", "items": response["items"]}]
+        if tool_name == "delegate" and response.get("status") == "started" and response.get("background_id"):
+            return [{"type": "background_update", "id": response["background_id"], "title": f"{response.get('tasks') or 1} subagent task(s)", "status": "running"}]
+        return []
 
     def accept_text(self, text: str) -> list[dict[str, Any]]:
         return list(self.iter_accept_text(text))

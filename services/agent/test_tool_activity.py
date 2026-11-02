@@ -75,6 +75,34 @@ class FinalizerTests(unittest.TestCase):
         self.assertEqual(fin.accumulated, "")
 
 
+class StateFrameTests(unittest.TestCase):
+    def test_todo_and_background_results_emit_state_frames(self):
+        fin = finalizer()
+        fin.accept_item(("__tool_call__", "todo", {}, "d1"))
+        frames = fin.accept_item(("__tool_result__", "todo", {"ok": True, "items": [{"content": "a", "status": "pending"}], "completed": 0, "total": 1}, "d1", 2))
+        self.assertEqual(frames[0], {"type": "todo_update", "items": [{"content": "a", "status": "pending"}]})
+        fin.accept_item(("__tool_call__", "delegate", {}, "d2"))
+        frames = fin.accept_item(("__tool_result__", "delegate", {"status": "started", "background_id": "b1", "tasks": 2}, "d2", 2))
+        self.assertEqual(frames[0], {"type": "background_update", "id": "b1", "title": "2 subagent task(s)", "status": "running"})
+        fin.accept_item(("__tool_call__", "todo", {}, "d3"))
+        self.assertEqual([f["type"] for f in fin.accept_item(("__tool_result__", "todo", {"error": "invalid_arguments"}, "d3", 1))], ["tool_activity"])
+
+
+class GoalFrameTests(unittest.TestCase):
+    def setUp(self):
+        db.reset(":memory:")
+        self.addCleanup(db.close)
+
+    def test_goal_frame_reflects_the_row(self):
+        import goal
+
+        cid = db.insert("conversations", {})["id"]
+        self.assertIsNone(goal.frame(cid))
+        goal.set_goal(cid, "Selesaikan laporan")
+        goal.turn_started(cid)
+        self.assertEqual(goal.frame(cid), {"type": "goal_update", "phase": "working", "step": 0, "max_steps": 30, "reason": ""})
+
+
 class PersistTests(unittest.TestCase):
     def setUp(self):
         db.reset(":memory:")
