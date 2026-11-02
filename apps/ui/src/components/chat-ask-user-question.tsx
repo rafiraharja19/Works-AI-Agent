@@ -155,6 +155,7 @@ export function ChatAskUserQuestion({
     <div
       role="group"
       aria-labelledby={questionId}
+      data-question-card
       onKeyDown={onKeyDown}
       className="ask-surface flex max-h-[min(calc(100vh-11rem),42rem)] flex-col gap-2.5 rounded-xl border border-emphasis bg-card p-3 shadow-lg sm:p-4"
     >
@@ -203,7 +204,7 @@ export function ChatAskUserQuestion({
           {headline(question)}
         </p>
       )}
-      <div className="min-h-0 flex-1 overflow-y-auto pr-1">
+      <div className="min-h-0 flex-1 overflow-y-auto pr-1" data-options>
         {question.diff ? <ChatDiffView diff={question.diff} className="mb-3" /> : null}
         <QuestionOptions
           key={stepIndex}
@@ -225,16 +226,17 @@ export function ChatAskUserQuestion({
       )}
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 pt-0.5">
         {stepIndex > 0 && (
-          <Button variant="secondary" size="sm" disabled={disabled || submitting || stepIndex === 0} onClick={back} className="min-h-9">
+          <Button variant="secondary" size="sm" data-hit disabled={disabled || submitting || stepIndex === 0} onClick={back} className="min-h-9">
             {t("bot.askUserQuestionBack")}
           </Button>
         )}
         <div className="flex flex-wrap items-center justify-end gap-2">
-          <Button variant="secondary" size="sm" disabled={disabled || submitting} onClick={skip} className="min-h-9">
+          <Button variant="secondary" size="sm" data-hit disabled={disabled || submitting} onClick={skip} className="min-h-9">
             {t("bot.askUserQuestionSkip")}
           </Button>
           <Button
             size="sm"
+            data-hit
             disabled={disabled || submitting || !hasSelection(answersByStep[stepIndex])}
             onClick={() =>
               commitAndAdvance(answersByStep[stepIndex] ?? { selected: [], otherText: "" })

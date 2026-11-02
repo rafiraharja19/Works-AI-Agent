@@ -33,6 +33,7 @@ export function SegmentedControl<T extends string>({
         <RadioGroupPrimitive.Item
           key={option.value}
           value={option.value}
+          data-hit
           className={cn(
             "min-h-8 cursor-pointer rounded-sm px-3 text-sm text-muted-foreground",
             "hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
