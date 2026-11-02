@@ -141,9 +141,9 @@ export function ChatFilesPanel({
     >
       <span>{t("bot.filesGroupWithCount", { label, count })}</span>
       {collapsed[key] ? (
-        <ChevronDown className="size-3.5" aria-hidden="true" />
+        <ChevronDown className="icon-sm" aria-hidden="true" />
       ) : (
-        <ChevronUp className="size-3.5" aria-hidden="true" />
+        <ChevronUp className="icon-sm" aria-hidden="true" />
       )}
     </UnstyledButton>
   );

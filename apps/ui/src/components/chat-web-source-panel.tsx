@@ -47,7 +47,7 @@ export function ChatWebSourcePanel({ sources }: { sources: WebSource[] }) {
                 <img
                   src={item.favicon}
                   alt=""
-                  className="size-3.5 shrink-0 rounded-sm"
+                  className="icon-sm shrink-0 rounded-sm"
                   onError={(event) => {
                     event.currentTarget.style.visibility = "hidden";
                   }}

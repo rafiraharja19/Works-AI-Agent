@@ -149,7 +149,7 @@ export function ChatArtifactTable({ artifact }: { artifact: Record<string, unkno
               {t("bot.artifactTableSearchLabel")}
             </label>
             <Search
-              className="pointer-events-none absolute left-2 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"
+              className="pointer-events-none absolute left-2 top-1/2 icon-sm -translate-y-1/2 text-muted-foreground"
               aria-hidden="true"
             />
             <input
@@ -171,7 +171,7 @@ export function ChatArtifactTable({ artifact }: { artifact: Record<string, unkno
                 type="button"
                 className="flex min-h-8 items-center gap-1.5 rounded-lg border border-border px-2 py-1 text-footnote text-muted-foreground transition-colors hover:border-accent hover:text-foreground disabled:cursor-default disabled:opacity-50"
               >
-                <Download className="size-3.5" aria-hidden="true" />
+                <Download className="icon-sm" aria-hidden="true" />
                 {t("bot.artifactSaveAs", { format: "CSV" })}
               </UnstyledButton>
             )}
@@ -183,9 +183,9 @@ export function ChatArtifactTable({ artifact }: { artifact: Record<string, unkno
                 className="flex min-h-8 items-center gap-1.5 rounded-lg border border-border px-2 py-1 text-footnote text-muted-foreground transition-colors hover:border-accent hover:text-foreground disabled:cursor-default disabled:opacity-50"
               >
                 {busy ? (
-                  <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+                  <Loader2 className="icon-sm animate-spin" aria-hidden="true" />
                 ) : (
-                  <Download className="size-3.5" aria-hidden="true" />
+                  <Download className="icon-sm" aria-hidden="true" />
                 )}
                 {t("bot.artifactSaveAs", { format: "Excel" })}
               </UnstyledButton>
@@ -296,11 +296,11 @@ export function ChatArtifactTable({ artifact }: { artifact: Record<string, unkno
                               : t("bot.artifactTableSortNone")}
                         </span>
                         {sortDirection === "asc" ? (
-                          <ArrowUp className="size-3" aria-hidden="true" />
+                          <ArrowUp className="icon-sm" aria-hidden="true" />
                         ) : sortDirection === "desc" ? (
-                          <ArrowDown className="size-3" aria-hidden="true" />
+                          <ArrowDown className="icon-sm" aria-hidden="true" />
                         ) : (
-                          <ArrowUpDown className="size-3 opacity-30" aria-hidden="true" />
+                          <ArrowUpDown className="icon-sm opacity-30" aria-hidden="true" />
                         )}
                       </UnstyledButton>
                     </th>

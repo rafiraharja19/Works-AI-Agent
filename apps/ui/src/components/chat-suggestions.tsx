@@ -42,7 +42,7 @@ export function ChatSuggestionChips({
           aria-label={t("bot.suggestClose")}
           className="inline-flex size-9 items-center justify-center rounded-lg text-composer-muted transition-colors hover:bg-composer-foreground/10 hover:text-composer-foreground"
         >
-          <X className="size-3.5" aria-hidden />
+          <X className="icon-sm" aria-hidden />
         </UnstyledButton>
       </div>
 
@@ -72,7 +72,7 @@ export function ChatSuggestionChips({
               className="flex min-h-10 w-full items-center gap-2.5 rounded-xl border border-emphasis bg-background/40 px-2.5 py-2 text-left text-footnote transition-colors hover:border-accent hover:bg-composer-foreground/10 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-composer-foreground/10">
-                <Pencil className="size-3" aria-hidden />
+                <Pencil className="icon-sm" aria-hidden />
               </span>
               <span>{t("bot.suggestOther")}</span>
             </UnstyledButton>

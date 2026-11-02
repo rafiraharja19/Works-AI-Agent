@@ -316,7 +316,7 @@ export function ChatExplainGutter({
       >
         <header className="flex items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1.5 text-footnote font-semibold text-muted-foreground">
-            <Icon className="size-3.5" aria-hidden="true" />
+            <Icon className="icon-sm" aria-hidden="true" />
             {t(`bot.explainKind.${note.kind}` as TranslationKey)}
           </span>
           <span className="flex items-center gap-0.5">

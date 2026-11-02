@@ -56,7 +56,7 @@ export function ChatArtifactComparisonCard({ artifact }: { artifact: Record<stri
                     className="inline-flex items-center gap-1 hover:text-accent-link"
                   >
                     {item.name}
-                    <ExternalLink className="size-3" aria-hidden="true" />
+                    <ExternalLink className="icon-sm" aria-hidden="true" />
                   </a>
                 ) : (
                   item.name

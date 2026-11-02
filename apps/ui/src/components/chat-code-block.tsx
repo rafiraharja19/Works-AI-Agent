@@ -579,7 +579,7 @@ function CodeBlockHeader({
       style={{ background: HEADER_BG }}
     >
       <span className="flex min-w-0 items-center gap-1.5 font-semibold">
-        <Icon className="size-3.5 shrink-0" aria-hidden />
+        <Icon className="icon-sm shrink-0" aria-hidden />
         <span className="truncate" title={label}>
           {label}
         </span>
@@ -887,7 +887,7 @@ function CodeSearchBar({
       style={{ background: HEADER_BG }}
     >
       <label className="flex min-w-0 flex-1 basis-48 items-center gap-1.5 rounded-md border border-[var(--code-fg)]/25 bg-[var(--code-bg)] px-2 focus-within:ring-2 focus-within:ring-accent">
-        <Search className="size-3.5 shrink-0 opacity-70" aria-hidden />
+        <Search className="icon-sm shrink-0 opacity-70" aria-hidden />
         <input
           ref={inputRef}
           type="search"

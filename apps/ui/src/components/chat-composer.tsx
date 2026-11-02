@@ -474,7 +474,7 @@ export function ChatComposer({
             role="status"
             className="mb-1 inline-flex items-center gap-1 rounded-full bg-accent/15 px-2 py-1 text-footnote text-foreground"
           >
-            <Mic className="size-3 motion-safe:animate-pulse" aria-hidden />
+            <Mic className="icon-sm motion-safe:animate-pulse" aria-hidden />
             {t("bot.micListening")}
           </span>
         )}

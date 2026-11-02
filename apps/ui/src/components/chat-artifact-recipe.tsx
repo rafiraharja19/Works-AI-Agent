@@ -46,7 +46,7 @@ export function ChatArtifactRecipe({ artifact }: { artifact: Record<string, unkn
           {artifact.ingredients.map((ingredient, index) => (
             <li key={index} className="flex items-start gap-2 text-body text-foreground">
               <span
-                className="mt-0.5 size-3.5 shrink-0 rounded border border-border"
+                className="mt-0.5 icon-sm shrink-0 rounded border border-border"
                 aria-hidden="true"
               />
               {ingredient.amount ? `${ingredient.amount} ${ingredient.name}` : ingredient.name}

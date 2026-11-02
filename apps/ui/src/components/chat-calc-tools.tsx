@@ -136,13 +136,13 @@ export function CalcToolbar({ targetIds, onApplied }: { targetIds: string[]; onA
       <div className="flex flex-wrap gap-1.5">
         {solvable.length > 0 && (
           <UnstyledButton type="button" aria-expanded={open} aria-controls={panelId} onClick={() => setOpen((value) => !value)} className={buttonClass}>
-            <Target aria-hidden="true" className="size-3.5" />
+            <Target aria-hidden="true" className="icon-sm" />
             {t("bot.calcSolveOpen")}
           </UnstyledButton>
         )}
         {canAdd && (
           <UnstyledButton type="button" onClick={() => calc.addScenario()} className={buttonClass}>
-            <Plus aria-hidden="true" className="size-3.5" />
+            <Plus aria-hidden="true" className="icon-sm" />
             {t("bot.calcScenarioAdd")}
           </UnstyledButton>
         )}
@@ -257,7 +257,7 @@ function SolverPanel({ targetIds, onApplied }: { targetIds: string[]; onApplied:
         </NativeSelect>
       </label>
       <UnstyledButton type="submit" className={cn(buttonClass, "min-h-9 border-accent/50 bg-accent/10 font-semibold")}>
-        <Search aria-hidden="true" className="size-3.5" />
+        <Search aria-hidden="true" className="icon-sm" />
         {t("bot.calcSolveRun")}
       </UnstyledButton>
       <p

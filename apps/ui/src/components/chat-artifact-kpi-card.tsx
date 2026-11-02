@@ -47,7 +47,7 @@ export function ChatArtifactKpiCard({ artifact }: { artifact: Record<string, unk
             <p className="mt-1 text-title font-semibold text-foreground">{item.value}</p>
             {item.change && trend && (
               <p className={`mt-1 flex items-center gap-1 text-footnote font-semibold ${trend.className}`}>
-                <trend.Icon className="size-3.5" aria-hidden="true" />
+                <trend.Icon className="icon-sm" aria-hidden="true" />
                 {item.change}
               </p>
             )}

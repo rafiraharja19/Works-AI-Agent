@@ -42,6 +42,10 @@ ERROR_CLASSES.push({
   message: "Warna mentah dan shadow arbitrer dilarang di komponen: pakai token (bg-surface, bg-paper, shadow-popover, ...). Pengecualian terdaftar ada di COLOR_LITERAL_FILES. Lihat apple-design.md §2.",
 });
 ERROR_CLASSES.push({
+  pattern: String.raw`(^|[^\w-])size-3(\.5)?(?![\w.-])`,
+  message: "Ukuran ikon hanya 14/16/20 px: pakai icon-sm, icon-md, atau icon-lg (size-3 dan size-3.5 dihapus). Lihat apple-design.md §7.",
+});
+ERROR_CLASSES.push({
   pattern: String.raw`\btransition-all\b`,
   message: "transition-all dilarang: sebut properti yang bergerak (transition-colors, transition-[width], ...) dan pakai duration-(--duration-fast|base) ease-(--ease-standard). Lihat apple-design.md §2.4.",
 });

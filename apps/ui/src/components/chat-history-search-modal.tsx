@@ -220,7 +220,7 @@ export function ChatHistorySearchModal({
         <DialogTitle>{t("bot.historySearchModalTitle")}</DialogTitle>
         <div className="relative">
           <Search
-            className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"
+            className="pointer-events-none absolute left-2.5 top-1/2 icon-sm -translate-y-1/2 text-muted-foreground"
             aria-hidden="true"
           />
           <input

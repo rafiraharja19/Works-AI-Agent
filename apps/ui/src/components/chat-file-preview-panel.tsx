@@ -280,7 +280,7 @@ export function ChatFilePreviewPanel({
               onClick={handleDownload}
               className="inline-flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-1.5 text-footnote font-semibold text-foreground transition-colors hover:border-accent hover:bg-accent/10"
             >
-              <Download className="size-3.5" aria-hidden />
+              <Download className="icon-sm" aria-hidden />
               {t("bot.previewDownload")}
             </UnstyledButton>
           </div>

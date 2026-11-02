@@ -123,7 +123,7 @@ export function ChatResponseToc({
               >
                 {outline &&
                   (entry.state === "done" ? (
-                    <Check className="size-3 shrink-0" aria-hidden="true" />
+                    <Check className="icon-sm shrink-0" aria-hidden="true" />
                   ) : (
                     <span
                       aria-hidden="true"

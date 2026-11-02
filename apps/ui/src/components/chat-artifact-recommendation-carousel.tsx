@@ -55,7 +55,7 @@ function RecommendationCarouselControls({
         disabled={!api.canScrollPrev()}
         className={controlBtn}
       >
-        <ArrowLeft className="size-3.5" aria-hidden="true" />
+        <ArrowLeft className="icon-sm" aria-hidden="true" />
         {t("bot.carouselPrevLabel")}
       </UnstyledButton>
       <div className="flex items-center gap-1.5">
@@ -73,7 +73,7 @@ function RecommendationCarouselControls({
         className={controlBtn}
       >
         {t("bot.carouselNextLabel")}
-        <ArrowRight className="size-3.5" aria-hidden="true" />
+        <ArrowRight className="icon-sm" aria-hidden="true" />
       </UnstyledButton>
     </div>
   );
@@ -123,7 +123,7 @@ export function ChatArtifactRecommendationCarousel({
                       rel="noopener noreferrer"
                       className="flex shrink-0 items-center gap-1 rounded-lg border border-border px-2 py-1 text-footnote text-muted-foreground transition-colors hover:border-accent hover:text-foreground"
                     >
-                      <ExternalLink className="size-3.5" aria-hidden="true" />
+                      <ExternalLink className="icon-sm" aria-hidden="true" />
                       {t("bot.artifactFeaturedCardVisit")}
                     </a>
                   )}

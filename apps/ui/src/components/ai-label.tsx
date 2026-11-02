@@ -19,9 +19,9 @@ export function AiLabel({ variant, popover }: AiLabelProps) {
   const contents = (
     <>
       {isAi ? (
-        <Sparkles className="size-3" aria-hidden="true" />
+        <Sparkles className="icon-sm" aria-hidden="true" />
       ) : (
-        <Search className="size-3" aria-hidden="true" />
+        <Search className="icon-sm" aria-hidden="true" />
       )}
       {label}
     </>

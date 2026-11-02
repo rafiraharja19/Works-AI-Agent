@@ -138,7 +138,7 @@ export function ChatArtifactQuiz({ artifact }: { artifact: Record<string, unknow
           onClick={handleRetry}
           className="flex items-center gap-1.5 rounded-lg border border-border px-2 py-1 text-footnote text-muted-foreground transition-colors hover:border-accent hover:text-foreground"
         >
-          <RotateCcw className="size-3.5" aria-hidden="true" />
+          <RotateCcw className="icon-sm" aria-hidden="true" />
           {t("bot.artifactQuizRetry")}
         </UnstyledButton>
       </div>
@@ -261,7 +261,7 @@ function QuizQuestionStep({
           onClick={() => setShowHint((prev) => !prev)}
           className="flex items-center gap-1.5 text-footnote text-muted-foreground transition-colors hover:text-foreground"
         >
-          <Lightbulb className="size-3.5" aria-hidden="true" />
+          <Lightbulb className="icon-sm" aria-hidden="true" />
           {t("bot.artifactQuizShowHint")}
         </UnstyledButton>
       )}
@@ -312,7 +312,7 @@ function QuizQuestionStep({
                 className="flex items-center gap-1.5 text-footnote font-semibold text-muted-foreground transition-colors hover:text-foreground"
               >
                 <ChevronDown
-                  className={`size-3.5 transition-transform motion-reduce:transition-none ${showOthers ? "rotate-180" : ""}`}
+                  className={`icon-sm transition-transform motion-reduce:transition-none ${showOthers ? "rotate-180" : ""}`}
                   aria-hidden="true"
                 />
                 {showOthers ? t("bot.artifactQuizHideOthers") : t("bot.artifactQuizShowOthers")}

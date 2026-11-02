@@ -41,7 +41,7 @@ export function CodePreviewPanel({
         style={{ background: CODE_HEADER_BG }}
       >
         <span className="flex min-w-0 items-center gap-1.5 font-semibold">
-          <Eye className="size-3.5 shrink-0" aria-hidden />
+          <Eye className="icon-sm shrink-0" aria-hidden />
           <span className="truncate">{t("bot.codePreviewTitle")}</span>
         </span>
         <span className="flex items-center gap-1">

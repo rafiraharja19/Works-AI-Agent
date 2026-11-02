@@ -271,7 +271,7 @@ export function ChatArtifactAction({
               ) : confirmDeleteId === op.id ? (
                 <div className="flex items-center gap-2">
                   <span className="flex items-center gap-1 text-footnote text-destructive-text">
-                    <AlertTriangle className="size-3.5" />
+                    <AlertTriangle className="icon-sm" />
                     {t("bot.artifactActionConfirmDelete")}
                   </span>
                   <UnstyledButton

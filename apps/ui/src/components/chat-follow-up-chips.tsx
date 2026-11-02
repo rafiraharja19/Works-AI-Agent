@@ -112,7 +112,7 @@ export function ChatFollowUpChips({
               onClick={() => onPick(chip.label)}
               className="chip-enter group/chip inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-sm border-0 bg-transparent py-1 text-left text-body leading-5 text-foreground/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50"
             >
-              <CornerDownRight className="size-3.5 shrink-0" aria-hidden="true" />
+              <CornerDownRight className="icon-sm shrink-0" aria-hidden="true" />
               <span className="min-w-0 break-words whitespace-normal underline decoration-foreground/40 underline-offset-4 group-hover/chip:decoration-foreground">
                 {chip.label}
               </span>
@@ -133,7 +133,7 @@ export function ChatFollowUpChips({
               onClick={() => onPick(t(chip.action.promptKey))}
               className="chip-enter inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-full border border-border/50 bg-surface-2/20 px-2.5 py-1 text-left text-footnote leading-4 text-foreground/80 transition-colors hover:bg-surface-2/50 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50"
             >
-              <Icon className="size-3 shrink-0" aria-hidden="true" />
+              <Icon className="icon-sm shrink-0" aria-hidden="true" />
               <span className="min-w-0 break-words whitespace-normal">
                 {t(chip.action.labelKey)}
               </span>

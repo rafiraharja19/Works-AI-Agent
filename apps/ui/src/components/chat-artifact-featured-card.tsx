@@ -31,7 +31,7 @@ export function ChatArtifactFeaturedCard({ artifact }: { artifact: Record<string
           rel="noopener noreferrer"
           className="inline-flex items-center gap-1.5 rounded-lg border border-border px-2 py-1 text-footnote text-muted-foreground transition-colors hover:border-accent hover:text-foreground"
         >
-          <ExternalLink className="size-3.5" aria-hidden="true" />
+          <ExternalLink className="icon-sm" aria-hidden="true" />
           {t("bot.artifactFeaturedCardVisit")}
         </a>
       )}

@@ -190,7 +190,7 @@ export function ChatVersionNavigator({
       </div>
       <span className="inline-flex items-center gap-1.5 text-footnote">
         <StatusIcon
-          className={`size-3.5 ${selected.status === "generating" || selected.status === "partial" ? "motion-safe:animate-spin" : ""}`}
+          className={`icon-sm ${selected.status === "generating" || selected.status === "partial" ? "motion-safe:animate-spin" : ""}`}
           aria-hidden="true"
         />
         {t(STATUS_LABEL[selected.status])}

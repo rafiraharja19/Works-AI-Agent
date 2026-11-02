@@ -145,7 +145,7 @@ function CameraView({
                 aria-label={t("camera.removeShot", { n: index + 1 })}
                 className="absolute -right-1 -top-1 flex size-5 items-center justify-center rounded-full bg-foreground text-background"
               >
-                <X className="size-3" aria-hidden />
+                <X className="icon-sm" aria-hidden />
               </UnstyledButton>
             </li>
           ))}

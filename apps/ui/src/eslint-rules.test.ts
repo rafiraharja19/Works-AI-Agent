@@ -51,6 +51,15 @@ describe("class token rules", () => {
     expect(registered["works/class-tokens-error"]).toBeUndefined();
   });
 
+  it("size-3 and size-3.5 icons are errors (since 14b.6f)", async () => {
+    for (const cls of ["size-3", "size-3.5", "mt-1 size-3 shrink-0"]) {
+      const found = await severities(`export const A = () => <p className="${cls}">x</p>;`, COMPONENT);
+      expect(found["works/class-tokens-error"], cls).toBe(2);
+    }
+    const ok = await severities('export const A = () => <p className="icon-sm size-30 size-4">x</p>;', COMPONENT);
+    expect(ok["works/class-tokens-error"]).toBeUndefined();
+  });
+
   it("token classes are accepted", async () => {
     const found = await severities('export const A = () => <p className="rounded-md text-callout text-warning">x</p>;', COMPONENT);
     expect(found["works/class-tokens-error"]).toBeUndefined();

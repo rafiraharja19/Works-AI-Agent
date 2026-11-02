@@ -103,9 +103,9 @@ export function ChatImageLightbox({
           {image.source_url && image.source_domain && (
             <>
               {faviconsAvailable() ? (
-                <img src={faviconUrl(image.source_domain)} alt="" className="size-3.5 rounded-sm" />
+                <img src={faviconUrl(image.source_domain)} alt="" className="icon-sm rounded-sm" />
               ) : (
-                <span aria-hidden="true" className="inline-flex size-3.5 items-center justify-center rounded-sm bg-surface-2 text-caption font-semibold text-muted-foreground">
+                <span aria-hidden="true" className="inline-flex icon-sm items-center justify-center rounded-sm bg-surface-2 text-caption font-semibold text-muted-foreground">
                   {domainInitial(image.source_domain)}
                 </span>
               )}
@@ -117,7 +117,7 @@ export function ChatImageLightbox({
                 className="flex min-h-11 items-center gap-1 text-accent-link underline underline-offset-2 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
               >
                 {t("bot.imageGalleryOpenSource")}
-                <ExternalLink className="size-3" aria-hidden="true" />
+                <ExternalLink className="icon-sm" aria-hidden="true" />
               </a>
             </>
           )}

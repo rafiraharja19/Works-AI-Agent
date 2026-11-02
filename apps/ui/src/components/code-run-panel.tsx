@@ -118,9 +118,9 @@ export function CodeRunPanel({
       >
         <span className="flex min-w-0 items-center gap-1.5 font-semibold">
           {running ? (
-            <Loader2 className="size-3.5 shrink-0 animate-spin" aria-hidden />
+            <Loader2 className="icon-sm shrink-0 animate-spin" aria-hidden />
           ) : (
-            <Play className="size-3.5 shrink-0" aria-hidden />
+            <Play className="icon-sm shrink-0" aria-hidden />
           )}
           <span className="truncate">{t("bot.codeRunTitle")}</span>
         </span>

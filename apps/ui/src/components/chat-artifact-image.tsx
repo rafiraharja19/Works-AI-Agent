@@ -45,7 +45,7 @@ export function ChatArtifactImage({ artifact }: { artifact: Record<string, unkno
         download
         className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-border px-2 py-1 text-footnote text-muted-foreground transition-colors hover:border-accent hover:text-foreground"
       >
-        <Download className="size-3.5" aria-hidden="true" />
+        <Download className="icon-sm" aria-hidden="true" />
         {t("bot.artifactDownload")}
       </a>
       {lightboxOpen && (

@@ -124,9 +124,9 @@ export function ChatActivityStrip({
           )}
           {stages.length > 0 &&
             (expanded ? (
-              <ChevronUp className="size-3 shrink-0" aria-hidden="true" />
+              <ChevronUp className="icon-sm shrink-0" aria-hidden="true" />
             ) : (
-              <ChevronDown className="size-3 shrink-0" aria-hidden="true" />
+              <ChevronDown className="icon-sm shrink-0" aria-hidden="true" />
             ))}
         </UnstyledButton>
         {streaming && (
@@ -136,7 +136,7 @@ export function ChatActivityStrip({
             aria-label={t("bot.stageCancel")}
             className="flex min-h-9 shrink-0 items-center gap-1 rounded-md border border-border px-2 text-footnote transition-colors hover:border-destructive hover:text-destructive-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-destructive"
           >
-            <X className="size-3" aria-hidden="true" />
+            <X className="icon-sm" aria-hidden="true" />
             {t("bot.stageCancel")}
           </UnstyledButton>
         )}
