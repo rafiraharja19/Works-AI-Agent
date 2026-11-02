@@ -11,7 +11,7 @@ export const MENU_COMMANDS = Object.freeze(["new-chat", "settings", "toggle-side
  */
 export function appMenuTemplate({ isPackaged, platform = process.platform, send, onAbout, onCheckUpdates, onClose }) {
   const view = [
-    { label: "Toggle Sidebar", accelerator: "CommandOrControl+\\", registerAccelerator: false, click: () => send("toggle-sidebar") },
+    { label: "Cycle Sidebar", accelerator: "CommandOrControl+\\", registerAccelerator: false, click: () => send("toggle-sidebar") },
     { type: "separator" },
     { role: "resetZoom", label: "Actual Size" },
     { role: "zoomIn", label: "Zoom In" },

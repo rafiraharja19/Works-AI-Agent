@@ -1,17 +1,14 @@
-import { formatShortcut } from "@/hooks/use-shortcut";
+import { useNavigate } from "@tanstack/react-router";
+import { ChevronDown, ChevronRight, Clock, Mail, MessageCircle, Monitor, Send } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { isToday, isYesterday, subDays } from "date-fns";
 import {
-  EyeOff,
   Archive,
   Download,
   MoreVertical,
-  PanelLeftClose,
-  SquarePen,
   Pencil,
   Pin,
   PinOff,
-  Search,
   Trash2,
 } from "lucide-react";
 import {
@@ -21,13 +18,12 @@ import {
   removeConversation,
   renameConversationTitle,
   startConversationStatusSync,
-  startNewConversation,
   toggleConversationPinned,
-  toggleIncognito,
   useChatStore,
 } from "@/lib/chat-store";
 import { listMessages, type ConversationRow } from "@/lib/conversations";
 import { lampFor, type ConversationLamp } from "@/lib/conversation-status";
+import { CHANNEL_FILTERS, groupByChannel, readCollapsedChannels, writeCollapsedChannels, type ChannelGroup } from "@/lib/conversation-channels";
 import { ConversationStatusDot } from "@/components/conversation-status-dot";
 import {
   buildConversationExport,
@@ -35,18 +31,10 @@ import {
   type ConversationExportFormat,
 } from "@/lib/chat-export";
 import { type Translate, useI18n } from "@/lib/i18n";
-import { useModalPanelFocus } from "@/hooks/use-modal-panel-focus";
 import { ConfirmDialog } from "@/components/confirm-dialog";
-import { ChatArchiveDialog } from "@/components/chat-archive-dialog";
 import { ChatExportDialog } from "@/components/chat-export-dialog";
 import { OverlayScroll } from "@/components/ui/overlay-scroll";
 import { IconButton } from "@/components/icon-button";
-import {
-  sidebarFooterRow,
-  sidebarRowIcon,
-  sidebarRowQuiet,
-} from "@/components/ui/row-classes";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { toast } from "sonner";
 import {
   DropdownMenu,
@@ -80,29 +68,26 @@ function groupConversations(
   return groups;
 }
 
-export function ChatHistorySidebar({
-  onClose,
-  onOpenSearch,
-  modal,
-  pinned = true,
-  className = "",
-}: {
-  onClose: () => void;
-  onOpenSearch?: () => void;
-  modal: boolean;
-  /** false = terbuka otomatis (hover); tombol header mengunci, bukan menutup. */
-  pinned?: boolean;
-  className?: string;
-}) {
+/**
+ * Bagian Recents sidebar gabungan (14b.2a): daftar percakapan (Starred, grup tanggal), menu baris, Archived dan Incognito.
+ * Menggantikan kolom `ChatHistorySidebar` lama; New chat dan Search ada di `AppSidebar`.
+ */
+function ChannelIcon({ id }: { id: ChannelGroup }) {
+  const Icon = { desktop: Monitor, whatsapp: MessageCircle, telegram: Send, email: Mail, automations: Clock }[id];
+  return <Icon className="icon-sm shrink-0" aria-hidden="true" />;
+}
+
+function channelGroupOf(conversation: ConversationRow): ChannelGroup {
+  return groupByChannel([conversation])[0]!.id;
+}
+
+export function SidebarRecents() {
   const { lang, t } = useI18n();
-  const toggleLabel = pinned ? t("bot.sidebarClose") : t("bot.sidebarKeepOpen");
-  const { conversations, conversationId, incognito, liveConversationIds } = useChatStore();
-  const sidebarRef = useRef<HTMLElement>(null);
-  const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const navigate = useNavigate();
+  const { conversations, conversationId, liveConversationIds } = useChatStore();
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editValue, setEditValue] = useState("");
   const [deleteTarget, setDeleteTarget] = useState<ConversationRow | null>(null);
-  const [archiveOpen, setArchiveOpen] = useState(false);
   const [exportTarget, setExportTarget] = useState<ConversationRow | null>(null);
   const exportMenuRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const exportReturnFocusRef = useRef<HTMLButtonElement | null>(null);
@@ -147,16 +132,20 @@ export function ChatHistorySidebar({
     }
     previousLamps.current = next;
   }, [conversations, conversationId, liveConversationIds, t]);
-  useModalPanelFocus({
-    active: true,
-    modal,
-    containerRef: sidebarRef,
-    initialFocusRef: closeButtonRef,
-    onClose,
-  });
-  const pinnedConversations = conversations.filter((conversation) => conversation.pinned);
-  const unpinnedConversations = conversations.filter((conversation) => !conversation.pinned);
-  const groups = groupConversations(unpinnedConversations, t);
+  const [filter, setFilter] = useState<"all" | ChannelGroup>("all");
+  const [collapsed, setCollapsed] = useState<ChannelGroup[]>(readCollapsedChannels);
+  const channels = groupByChannel(conversations);
+  // Judul kanal dan filter hanya berguna bila ada lebih dari satu kanal.
+  const multiChannel = channels.length > 1;
+  const activeFilter = multiChannel ? filter : "all";
+  const visible = activeFilter === "all" ? conversations : conversations.filter((conversation) => channelGroupOf(conversation) === activeFilter);
+  const pinnedConversations = visible.filter((conversation) => conversation.pinned);
+  const toggleChannel = (id: ChannelGroup) =>
+    setCollapsed((current) => {
+      const next = current.includes(id) ? current.filter((entry) => entry !== id) : [...current, id];
+      writeCollapsedChannels(next);
+      return next;
+    });
   const groupOrder = [
     t("bot.historyToday"),
     t("bot.historyYesterday"),
@@ -231,7 +220,10 @@ export function ChatHistorySidebar({
       ) : (
         <UnstyledButton
           type="button"
-          onClick={() => void loadConversation(conversation.id)}
+          onClick={() => {
+            void navigate({ to: "/chat" });
+            void loadConversation(conversation.id);
+          }}
           aria-current={conversation.id === conversationId ? "page" : undefined}
           className="min-w-0 flex-1 truncate py-1 text-left"
         >
@@ -244,14 +236,7 @@ export function ChatHistorySidebar({
         </UnstyledButton>
       )}
       {editingId !== conversation.id && (
-        <div className="flex w-[4.25rem] shrink-0 items-center gap-0.5 overflow-hidden opacity-100 transition-[width,opacity] [@media(hover:hover)]:pointer-events-none [@media(hover:hover)]:w-0 [@media(hover:hover)]:opacity-0 group-hover/history-row:pointer-events-auto group-hover/history-row:w-[4.25rem] group-hover/history-row:opacity-100 group-focus-within/history-row:pointer-events-auto group-focus-within/history-row:w-[4.25rem] group-focus-within/history-row:opacity-100">
-          <IconButton
-            onClick={() => void toggleConversationPinned(conversation.id, !conversation.pinned)}
-            label={conversation.pinned ? t("bot.unpinChat") : t("bot.pinChat")}
-            size="sm"
-          >
-            {conversation.pinned ? <PinOff className="size-4" /> : <Pin className="size-4" />}
-          </IconButton>
+        <div className="flex w-8 shrink-0 items-center gap-0.5 overflow-hidden opacity-100 transition-[width,opacity] [@media(hover:hover)]:pointer-events-none [@media(hover:hover)]:w-0 [@media(hover:hover)]:opacity-0 group-hover/history-row:pointer-events-auto group-hover/history-row:w-8 group-hover/history-row:opacity-100 group-focus-within/history-row:pointer-events-auto group-focus-within/history-row:w-8 group-focus-within/history-row:opacity-100">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <IconButton
@@ -275,6 +260,17 @@ export function ChatHistorySidebar({
               }}
             >
               <DropdownMenuItem
+                onClick={() => void toggleConversationPinned(conversation.id, !conversation.pinned)}
+                className="gap-2 rounded-lg"
+              >
+                {conversation.pinned ? (
+                  <PinOff className="size-4" aria-hidden="true" />
+                ) : (
+                  <Pin className="size-4" aria-hidden="true" />
+                )}
+                {conversation.pinned ? t("bot.unpinChat") : t("bot.pinChat")}
+              </DropdownMenuItem>
+              <DropdownMenuItem
                 onClick={() => startEdit(conversation)}
                 className="gap-2 rounded-lg"
               >
@@ -295,6 +291,7 @@ export function ChatHistorySidebar({
                 <Archive className="size-4" aria-hidden="true" />
                 {t("bot.archiveChat")}
               </DropdownMenuItem>
+              <DropdownMenuSeparator />
               <DropdownMenuItem
                 onClick={() => {
                   menuOpensDialogRef.current = true;
@@ -305,18 +302,6 @@ export function ChatHistorySidebar({
                 <Trash2 className="size-4" aria-hidden="true" />
                 {t("bot.deleteChat")}
               </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                onClick={() => void toggleConversationPinned(conversation.id, !conversation.pinned)}
-                className="gap-2 rounded-lg"
-              >
-                {conversation.pinned ? (
-                  <PinOff className="size-4" aria-hidden="true" />
-                ) : (
-                  <Pin className="size-4" aria-hidden="true" />
-                )}
-                {conversation.pinned ? t("bot.unpinChat") : t("bot.pinChat")}
-              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
@@ -325,143 +310,76 @@ export function ChatHistorySidebar({
   );
 
   return (
-    <aside
-      data-chat-page=""
-      ref={sidebarRef}
-      role={modal ? "dialog" : undefined}
-      aria-modal={modal ? "true" : undefined}
-      aria-label={t("bot.history")}
-      tabIndex={-1}
-      className={`relative flex flex-col border-r border-border bg-surface ${className}`}
-    >
+    <div data-sidebar-recents="" className="flex min-h-0 flex-1 flex-col">
       <div className="sr-only" role="status" aria-live="polite">
         {announcement}
       </div>
-      <div className="flex min-h-14 items-center justify-between gap-2 border-b border-border px-4 py-3">
-        <TooltipProvider>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <IconButton
-                label={t("bot.newConversation")}
-                showTooltip
-                onClick={() => startNewConversation()}
-              >
-                <SquarePen className="size-4" aria-hidden="true" />
-              </IconButton>
-            </TooltipTrigger>
-            <TooltipContent className="flex items-center gap-2">
-              <span>{t("bot.newConversation")}</span>
-              <kbd className="font-mono text-footnote text-muted-foreground">
-                {formatShortcut("mod+n")}
-              </kbd>
-            </TooltipContent>
-          </Tooltip>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <IconButton
-                ref={closeButtonRef}
-                onClick={onClose}
-                label={toggleLabel}
-                className="border border-accent/40 bg-accent/15 text-accent-link transition-colors duration-(--duration-fast) ease-(--ease-standard) hover:bg-accent/25"
-              >
-                <PanelLeftClose className="size-4" />
-              </IconButton>
-            </TooltipTrigger>
-            <TooltipContent>{toggleLabel}</TooltipContent>
-          </Tooltip>
-        </TooltipProvider>
-      </div>
-      <div className="px-3 pb-2 pt-3">
-        <TooltipProvider>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <UnstyledButton
-                type="button"
-                onClick={onOpenSearch}
-                aria-label={t("bot.historySearchPlaceholder")}
-                className="relative flex min-h-10 w-full items-center rounded-lg border border-border bg-background py-1.5 pl-8 pr-2.5 text-left text-footnote text-muted-foreground transition-colors hover:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-              >
-                <Search
-                  className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-                  aria-hidden="true"
-                />
-                {t("bot.historySearchPlaceholder")}
-              </UnstyledButton>
-            </TooltipTrigger>
-            <TooltipContent className="flex items-center gap-2">
-              <span>{t("bot.shortcutSearch")}</span>
-              <kbd className="font-mono text-footnote text-muted-foreground">
-                {formatShortcut("mod+k")}
-              </kbd>
-            </TooltipContent>
-          </Tooltip>
-        </TooltipProvider>
-      </div>
+      {multiChannel ? (
+        <div role="group" aria-label="Filter by channel" className="flex flex-wrap gap-1 px-3 pb-2">
+          {CHANNEL_FILTERS.filter((entry) => entry.id === "all" || channels.some((channel) => channel.id === entry.id)).map((entry) => (
+            <UnstyledButton
+              key={entry.id}
+              type="button"
+              aria-pressed={activeFilter === entry.id}
+              onClick={() => setFilter(entry.id)}
+              className={`rounded-full px-2.5 py-0.5 text-footnote transition-colors ${activeFilter === entry.id ? "bg-surface-2 font-semibold text-foreground" : "text-muted-foreground hover:text-foreground"}`}
+            >
+              {entry.label}
+            </UnstyledButton>
+          ))}
+        </div>
+      ) : null}
       <OverlayScroll className="space-y-4 px-3 pb-4" deps={conversations.length}>
         {conversations.length === 0 ? (
-          <p className="text-footnote text-muted-foreground font-mono text-center py-6">
+          <p className="py-6 text-center text-footnote text-muted-foreground">
             {t("bot.emptyHistory")}
           </p>
         ) : (
           <>
             {pinnedConversations.length > 0 && (
               <div>
-                <p className="px-2 pb-1.5 font-mono text-footnote uppercase tracking-wider text-muted-foreground">
+                <p className="px-2 pb-1.5 text-footnote font-semibold text-muted-foreground">
                   {t("bot.pinnedSection")}
                 </p>
                 <div className="space-y-1">{pinnedConversations.map(renderConversation)}</div>
               </div>
             )}
-            {groupOrder
-              .filter((label) => groups.has(label))
-              .map((label) => (
-                <div key={label}>
-                  <p className="px-2 pb-1.5 font-mono text-footnote uppercase tracking-wider text-muted-foreground">
-                    {label}
-                  </p>
-                  <div className="space-y-1">{groups.get(label)!.map(renderConversation)}</div>
-                </div>
-              ))}
+            {(multiChannel && activeFilter === "all" ? channels : groupByChannel(visible)).map((channel) => {
+              const rows = channel.rows.filter((conversation) => !conversation.pinned);
+              if (rows.length === 0) return null;
+              const groups = groupConversations(rows, t);
+              const isCollapsed = multiChannel && activeFilter === "all" && collapsed.includes(channel.id);
+              return (
+                <section key={channel.id} data-channel-group={channel.id} className={multiChannel && activeFilter === "all" ? "border-t border-border pt-3 first:border-t-0 first:pt-0" : undefined}>
+                  {multiChannel && activeFilter === "all" ? (
+                    <UnstyledButton
+                      type="button"
+                      aria-expanded={!isCollapsed}
+                      onClick={() => toggleChannel(channel.id)}
+                      className="mb-1 flex w-full items-center gap-1.5 rounded-md px-2 py-1 text-left text-footnote font-semibold text-muted-foreground hover:text-foreground"
+                    >
+                      {isCollapsed ? <ChevronRight className="icon-sm" aria-hidden="true" /> : <ChevronDown className="icon-sm" aria-hidden="true" />}
+                      <ChannelIcon id={channel.id} />
+                      <span className="min-w-0 flex-1 truncate">{channel.label}</span>
+                      <span className="font-normal">{rows.length}</span>
+                    </UnstyledButton>
+                  ) : null}
+                  {isCollapsed
+                    ? null
+                    : groupOrder
+                        .filter((label) => groups.has(label))
+                        .map((label) => (
+                          <div key={label} className="mb-3 last:mb-0">
+                            <p className="px-2 pb-1.5 text-footnote font-semibold text-muted-foreground">{label}</p>
+                            <div className="space-y-1">{groups.get(label)!.map(renderConversation)}</div>
+                          </div>
+                        ))}
+                </section>
+              );
+            })}
           </>
         )}
       </OverlayScroll>
-      <div className="divide-y divide-border border-t border-border px-3 py-1">
-        <UnstyledButton
-          type="button"
-          onClick={() => setArchiveOpen(true)}
-          className={`${sidebarFooterRow} ${sidebarRowQuiet}`}
-        >
-          <Archive className={sidebarRowIcon} aria-hidden="true" />
-          {t("bot.archiveTitle")}
-        </UnstyledButton>
-        <label
-          className={`${sidebarFooterRow} ${sidebarRowQuiet} group cursor-pointer justify-between py-1`}
-        >
-          <span
-            className={`flex min-w-0 flex-1 items-center gap-2 text-body ${
-              incognito ? "text-foreground" : "text-muted-foreground group-hover:text-foreground"
-            }`}
-          >
-            <EyeOff className={sidebarRowIcon} aria-hidden="true" />
-            {t("bot.incognitoToggle")}
-          </span>
-          <UnstyledButton
-            type="button"
-            role="switch"
-            aria-checked={incognito}
-            onClick={() => toggleIncognito(!incognito)}
-            className={`relative h-5 w-9 shrink-0 rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ${
-              incognito ? "bg-accent" : "bg-border-strong"
-            }`}
-          >
-            <span
-              className={`absolute left-0.5 top-0.5 size-4 rounded-full bg-background shadow transition-transform ${
-                incognito ? "translate-x-4" : "translate-x-0"
-              }`}
-            />
-          </UnstyledButton>
-        </label>
-      </div>
       <ConfirmDialog
         open={deleteTarget !== null}
         onOpenChange={(open) => !open && setDeleteTarget(null)}
@@ -480,7 +398,6 @@ export function ChatHistorySidebar({
         onDownload={handleExport}
         onReturnFocus={() => exportReturnFocusRef.current?.focus()}
       />
-      <ChatArchiveDialog open={archiveOpen} onOpenChange={setArchiveOpen} />
-    </aside>
+    </div>
   );
 }

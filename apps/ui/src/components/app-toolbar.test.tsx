@@ -15,7 +15,7 @@ function stubViewport(wide: boolean) {
     configurable: true,
     value: (query: string) => ({
       get matches() {
-        return query.includes("768") ? isWide : false;
+        return query.includes("900") ? isWide : false;
       },
       media: query,
       addEventListener: (_: string, fn: () => void) => void listeners.add(fn),
