@@ -55,7 +55,7 @@ export function SessionRail({ open, docked = true, children, className }: { open
 export function InspectorCard({ title, summary, defaultOpen = true, children }: { title: string; summary?: ReactNode; defaultOpen?: boolean; children: ReactNode }) {
   const [open, setOpen] = useState(defaultOpen);
   return (
-    <section className="rounded-lg border border-border bg-card">
+    <section aria-label={title} className="rounded-lg border border-border bg-card">
       <UnstyledButton
         type="button"
         aria-expanded={open}

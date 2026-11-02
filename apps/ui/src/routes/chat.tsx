@@ -10,6 +10,9 @@ import { AiExplainabilityProvider } from "@/components/ai-explain-popover";
 import { ChatComposer } from "@/components/chat-composer";
 import { ChatExplainMarkers } from "@/components/chat-explain-markers";
 import { FeatureBoundary } from "@/components/feature-boundary";
+import { ConnectorsCard } from "@/components/inspector/connectors-card";
+import { ContextCard } from "@/components/inspector/context-card";
+import { EnvironmentCard } from "@/components/inspector/environment-card";
 import { SESSION_RAIL_WIDTH_PX, SessionRail, SessionRailToggle, readRailOpen, writeRailOpen } from "@/components/inspector/session-rail";
 import { ChatSideChatHost } from "@/components/chat-side-chat";
 import { useOpenSideChat } from "@/hooks/use-open-side-chat";
@@ -684,6 +687,9 @@ function BotPage() {
           </div>
           {railOpen && !railDocked && <div aria-hidden="true" className="absolute inset-0 z-(--z-sheet) bg-(--overlay)" onClick={toggleRail} />}
           <SessionRail open={railOpen} docked={railDocked}>
+            <EnvironmentCard conversationId={incognito ? null : conversationId} />
+            <ContextCard conversationId={incognito ? null : conversationId} pending={pending} onCompact={() => void runCompact()} />
+            <ConnectorsCard />
             <ChatFilesPanel
               modal={false}
               messages={messages}
