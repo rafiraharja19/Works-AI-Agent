@@ -8,7 +8,7 @@ import { ChatMessageViewport } from "@/components/chat-message-viewport";
 import { ChatMessageItem } from "@/components/chat-message-item";
 import { AiExplainabilityProvider } from "@/components/ai-explain-popover";
 import { ChatComposer } from "@/components/chat-composer";
-import { ChatExplainGutter } from "@/components/chat-explain-gutter";
+import { ChatExplainMarkers } from "@/components/chat-explain-markers";
 import { ChatSideChatHost } from "@/components/chat-side-chat";
 import { useOpenSideChat } from "@/hooks/use-open-side-chat";
 import { toast } from "sonner";
@@ -260,8 +260,6 @@ function BotPage() {
   const { mode: appSidebarMode, docked: appSidebarDocked } = useAppShell();
   const appSidebarPx = appSidebarMode === "hidden" || !appSidebarDocked ? 0 : appSidebarMode === "rail" ? RAIL_SIDEBAR_PX : APP_SIDEBAR_PX;
   const [viewportMode, setViewportMode] = useState<ViewportMode>(() => getViewportMode(appSidebarPx));
-  // Pergeseran kolom chat ke kiri (px) agar kartu Explain muat di kanan; dihitung ChatExplainGutter.
-  const [explainShift, setExplainShift] = useState(0);
   const branchScope = tree
     ? `${tree.conversationId}:${tree.activeLeafId ?? "root"}`
     : conversationId;
@@ -587,11 +585,8 @@ function BotPage() {
             <div
               ref={contentRef}
               data-chat-column
-              style={{
-                minHeight: turnMinHeight,
-                transform: explainShift ? `translateX(-${explainShift}px)` : undefined,
-              }}
-              className="mx-auto max-w-3xl space-y-8 pt-4 pb-28 transition-transform duration-(--duration-base) ease-(--ease-standard)"
+              style={{ minHeight: turnMinHeight }}
+              className="mx-auto max-w-3xl space-y-8 pt-4 pb-28"
             >
               {messages.map((m, index) => {
                 const trigger = m.role === "bot" ? messages[index - 1] : undefined;
@@ -641,14 +636,7 @@ function BotPage() {
               )}
             </div>
           </div>
-          <ChatExplainGutter
-            messages={messages}
-            scrollRef={scrollRef}
-            contentRef={contentRef}
-            disabled={rightPanelVisible || viewportMode !== "wide"}
-            shift={explainShift}
-            onShiftChange={setExplainShift}
-          />
+          <ChatExplainMarkers messages={messages} contentRef={contentRef} />
           {!atBottom && (
             <UnstyledButton
               type="button"

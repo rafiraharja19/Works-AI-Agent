@@ -128,11 +128,6 @@ export default tseslint.config(
     },
   },
   {
-    // Berkas yang dihapus di sub-fase berikutnya (5a menghapus gutter Explain) dikecualikan sementara dari exhaustive-deps.
-    files: ["src/components/chat-explain-gutter.tsx"],
-    rules: { "react-hooks/exhaustive-deps": "off" },
-  },
-  {
     // Pengecualian terdaftar untuk literal warna: ikon jenis berkas, tema diagram, sorotan kode, dokumen/iframe berlatar putih, kanvas kompres.
     files: COLOR_LITERAL_FILES,
     rules: { "works/class-tokens-error": ["error", ERROR_CLASSES.filter((entry) => !entry.message.startsWith("Warna mentah dan shadow"))] },
