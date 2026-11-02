@@ -9,6 +9,7 @@ import { ChatMessageItem } from "@/components/chat-message-item";
 import { AiExplainabilityProvider } from "@/components/ai-explain-popover";
 import { ChatComposer } from "@/components/chat-composer";
 import { ChatExplainMarkers } from "@/components/chat-explain-markers";
+import { FeatureBoundary } from "@/components/feature-boundary";
 import { ChatSideChatHost } from "@/components/chat-side-chat";
 import { useOpenSideChat } from "@/hooks/use-open-side-chat";
 import { toast } from "sonner";
@@ -636,7 +637,9 @@ function BotPage() {
               )}
             </div>
           </div>
-          <ChatExplainMarkers messages={messages} contentRef={contentRef} />
+          <FeatureBoundary label="explain">
+            <ChatExplainMarkers messages={messages} contentRef={contentRef} />
+          </FeatureBoundary>
           {!atBottom && (
             <UnstyledButton
               type="button"

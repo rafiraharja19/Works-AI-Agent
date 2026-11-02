@@ -1,3 +1,4 @@
+import { FeatureBoundary } from "@/components/feature-boundary";
 import type { ReactNode } from "react";
 import { useI18n } from "@/lib/i18n";
 import type { ActionDecisionInput } from "@/lib/chat-sse";
@@ -108,7 +109,9 @@ export function ChatArtifactBlock({
       typeLabel={artifactTypeLabel(type, t)}
       onExpand={expandable ? () => onOpenPanel(artifact) : undefined}
     >
-      {content}
+      <FeatureBoundary label={type} resetKey={artifact}>
+        {content}
+      </FeatureBoundary>
     </ChatArtifactFrame>
   );
 
