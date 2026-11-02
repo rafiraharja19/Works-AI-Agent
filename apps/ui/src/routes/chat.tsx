@@ -1,6 +1,6 @@
 import { createFileRoute, useSearch } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowDown, PanelRightOpen } from "lucide-react";
+import { ArrowDown } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { useWorksChat } from "@/lib/use-works-chat";
 import { collectUsedPrompts } from "@/lib/follow-up-chip-rules";
@@ -10,6 +10,7 @@ import { AiExplainabilityProvider } from "@/components/ai-explain-popover";
 import { ChatComposer } from "@/components/chat-composer";
 import { ChatExplainMarkers } from "@/components/chat-explain-markers";
 import { FeatureBoundary } from "@/components/feature-boundary";
+import { SESSION_RAIL_WIDTH_PX, SessionRail, SessionRailToggle, readRailOpen, writeRailOpen } from "@/components/inspector/session-rail";
 import { ChatSideChatHost } from "@/components/chat-side-chat";
 import { useOpenSideChat } from "@/hooks/use-open-side-chat";
 import { toast } from "sonner";
@@ -61,10 +62,8 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { UnstyledButton } from "@/components/ui/unstyled";
 import { buttonVariants } from "@/components/ui/button";
 
-// Lebar panel (px). Panel melayang di atas kolom chat, jadi kolom chat hanya
-// bergeser bila panel benar-benar menabrak konten (lihat centerPadding).
+// Lebar sheet artifact (px). Sheet dan Session rail melayang di kanan; kolom chat tidak digeser lewat transform.
 const ARTIFACT_WIDTH = { key: "works-bot-artifact-width", initial: 480, min: 384, max: 704 };
-const FILES_PANEL_WIDTH = 352;
 const CHAT_CONTENT_WIDTH = "48rem";
 
 type ViewportMode = "mobile" | "medium" | "wide";
@@ -78,6 +77,8 @@ const RAIL_SIDEBAR_PX = 56;
 // Sidebar yang dilipat pengguna (toggle di toolbar) tidak mengambil ruang, jadi breakpoint ikut bergeser.
 const wideQuery = (sidebarPx: number) => `(min-width: ${1280 + sidebarPx}px)`;
 const mediumQuery = (sidebarPx: number) => `(min-width: ${768 + sidebarPx}px)`;
+// Session rail menyisihkan ruang (padding) hanya bila kolom chat masih ≥ 640 px; di bawah itu rail menjadi overlay dengan scrim.
+const railDockQuery = (sidebarPx: number) => `(min-width: ${640 + SESSION_RAIL_WIDTH_PX + sidebarPx}px)`;
 
 function getViewportMode(sidebarPx: number = APP_SIDEBAR_PX): ViewportMode {
   if (typeof window === "undefined") return "mobile";
@@ -261,6 +262,7 @@ function BotPage() {
   const { mode: appSidebarMode, docked: appSidebarDocked } = useAppShell();
   const appSidebarPx = appSidebarMode === "hidden" || !appSidebarDocked ? 0 : appSidebarMode === "rail" ? RAIL_SIDEBAR_PX : APP_SIDEBAR_PX;
   const [viewportMode, setViewportMode] = useState<ViewportMode>(() => getViewportMode(appSidebarPx));
+  const [railDocked, setRailDocked] = useState(() => window.matchMedia(railDockQuery(appSidebarPx)).matches);
   const branchScope = tree
     ? `${tree.conversationId}:${tree.activeLeafId ?? "root"}`
     : conversationId;
@@ -284,50 +286,19 @@ function BotPage() {
   // kosong (activeId tidak match pesan mana pun). `activeArtifactId` di
   // bawah SELALU diturunkan ulang tiap render dari referensi ini.
   const [activeArtifact, setActiveArtifact] = useState<Record<string, unknown> | null>(null);
-  const [filesOpen, setFilesOpen] = useState(false);
+  const [railOpen, setRailOpen] = useState(readRailOpen);
+  const toggleRail = () =>
+    setRailOpen((current) => {
+      writeRailOpen(!current);
+      return !current;
+    });
   const previewFile = useFilePreview();
-  const [filesPeek, setFilesPeek] = useState(false);
-  const filesPeekTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const openFilesPeek = () => {
-    if (filesPeekTimer.current) clearTimeout(filesPeekTimer.current);
-    setFilesPeek(true);
-  };
-  const scheduleCloseFilesPeek = () => {
-    if (filesPeekTimer.current) clearTimeout(filesPeekTimer.current);
-    filesPeekTimer.current = setTimeout(() => setFilesPeek(false), 250);
-  };
-  const closeFilesCompletely = () => {
-    if (filesPeekTimer.current) clearTimeout(filesPeekTimer.current);
-    setFilesOpen(false);
-    setFilesPeek(false);
-  };
-  // Tombol header panel file: saat hanya "mengintip" (hover) -> kunci terbuka;
-  // saat sudah terkunci -> tutup.
-  const toggleFilesLock = () => {
-    if (filesOpen) {
-      closeFilesCompletely();
-      return;
-    }
-    if (filesPeekTimer.current) clearTimeout(filesPeekTimer.current);
-    setActiveArtifact(null);
-    setFilesOpen(true);
-  };
   const closeRightPanel = () => {
-    closeFilesCompletely();
     setActiveArtifact(null);
     closeFilePreview();
   };
-  const openFiles = () => {
-    setActiveArtifact(null);
-    setFilesOpen(true);
-  };
   // Stream percakapan yang ditinggalkan hanya dilanjutkan selama pengguna masih di /bot.
   useEffect(() => abortDetachedRuns, []);
-  useEffect(() => {
-    return () => {
-      if (filesPeekTimer.current) clearTimeout(filesPeekTimer.current);
-    };
-  }, []);
   const artifactEntries: ArtifactEntry[] = messages.flatMap((m) =>
     (m.artifacts ?? []).flatMap((artifact, artifactIndex) => {
       const type = typeof artifact.type === "string" ? artifact.type : "";
@@ -372,7 +343,6 @@ function BotPage() {
       // panel Files/Artifact yang mungkin masih terbuka dari percakapan
       // sebelumnya (mencegah panel "menyangkut" kosong di percakapan baru).
       seenArtifactIdsRef.current = new Set(qualifying.map((entry) => entry.id));
-      setFilesOpen(false);
       setActiveArtifact(null);
       return;
     }
@@ -474,8 +444,12 @@ function BotPage() {
     scrollToBottom("auto");
   }, [messages, pending, alignTurnStart, scrollToBottom]);
   useEffect(() => {
-    if (activeArtifactId) setFilesOpen(false);
-  }, [activeArtifactId]);
+    const dockList = window.matchMedia(railDockQuery(appSidebarPx));
+    const updateDock = () => setRailDocked(dockList.matches);
+    updateDock();
+    dockList.addEventListener("change", updateDock);
+    return () => dockList.removeEventListener("change", updateDock);
+  }, [appSidebarPx]);
   useEffect(() => {
     const mediumList = window.matchMedia(mediumQuery(appSidebarPx));
     const wideList = window.matchMedia(wideQuery(appSidebarPx));
@@ -502,18 +476,8 @@ function BotPage() {
     if (!el) return;
     setAtBottom(el.scrollHeight - el.scrollTop - el.clientHeight < 48);
   };
-  const rightPanelVisible = Boolean(activeArtifactId || filesOpen || filesPeek || previewFile);
-  // Preview file memakai lebar yang sama dengan panel artifact (butuh ruang untuk PDF/gambar).
-  const rightPanelIsArtifact = Boolean(activeArtifactId || previewFile);
-  const rightPanelWidth = rightPanelIsArtifact ? artifactWidth : FILES_PANEL_WIDTH;
-  // Kolom chat (max 48rem) tetap di tengah halaman; hanya digeser sebesar bagian
-  // panel yang menabrak area konten (+1rem napas), 0 bila masih ada ruang kosong.
-  const overlapPadding = (panelWidth: number) =>
-    `max(0px, calc(${panelWidth}px - (100% - ${CHAT_CONTENT_WIDTH}) / 2 + 1rem))`;
-  const centerPadding = {
-    paddingLeft: 0,
-    paddingRight: rightPanelVisible ? overlapPadding(rightPanelWidth) : 0,
-  };
+  const sheetOpen = Boolean(activeArtifactId || previewFile);
+  const railPadding = railOpen && railDocked ? SESSION_RAIL_WIDTH_PX : 0;
   const jumpToArtifactMessage = (messageId: string) => {
     if (viewportMode !== "wide") setActiveArtifact(null);
     window.requestAnimationFrame(() => highlightMessage(messageId));
@@ -703,68 +667,65 @@ function BotPage() {
     <>
       <ChatArchiveDialog open={archiveOpen} onOpenChange={setArchiveOpen} />
       <div className="flex h-full min-h-0 w-full flex-col">
-      <AppToolbar title="Chat" actions={<ChatFileChanges conversationId={conversationId} pending={pending} />} />
+      <AppToolbar
+        title="Chat"
+        actions={
+          <>
+            <SessionRailToggle open={railOpen} onToggle={toggleRail} />
+            <ChatFileChanges conversationId={conversationId} pending={pending} />
+          </>
+        }
+      />
       <ChatDropZone className={`relative min-h-0 w-full flex-1 overflow-hidden bg-background flex flex-col `}>
         <SetupBanner />
-        {!isLanding && !rightPanelVisible && (
-          <TooltipProvider>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <UnstyledButton
-                  type="button"
-                  onClick={openFiles}
-                  onMouseEnter={viewportMode === "wide" ? openFilesPeek : undefined}
-                  onMouseLeave={viewportMode === "wide" ? scheduleCloseFilesPeek : undefined}
-                  aria-label={t("bot.filesToggle")}
-                  data-files-toggle=""
-                  className="absolute right-4 top-4 z-40 flex size-10 items-center justify-center rounded-lg border border-border bg-surface text-muted-foreground transition-colors duration-(--duration-fast) ease-(--ease-standard) hover:bg-surface-2 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                >
-                  <PanelRightOpen className="size-4" aria-hidden="true" />
-                </UnstyledButton>
-              </TooltipTrigger>
-              <TooltipContent>{t("bot.filesToggle")}</TooltipContent>
-            </Tooltip>
-          </TooltipProvider>
-        )}
-        {viewportMode === "wide" ? (
-          <div className="relative z-10 flex-1 min-h-0 overflow-hidden">
-            <div
-              className="h-full transition-[padding] duration-(--duration-base) ease-(--ease-standard)"
-              style={centerPadding}
-            >
-              {centerColumn}
-            </div>
-            {rightPanelVisible && (
+        <div className="relative z-10 flex min-h-0 flex-1 overflow-hidden">
+          <div className="min-h-0 min-w-0 flex-1 transition-[padding] duration-(--duration-base) ease-(--ease-standard)" style={{ paddingRight: railPadding }}>
+            {centerColumn}
+          </div>
+          {railOpen && !railDocked && <div aria-hidden="true" className="absolute inset-0 z-(--z-sheet) bg-(--overlay)" onClick={toggleRail} />}
+          <SessionRail open={railOpen} docked={railDocked}>
+            <ChatFilesPanel
+              modal={false}
+              messages={messages}
+              entries={artifactEntries}
+              onClose={toggleRail}
+              onOpenArtifact={(id) => {
+                const entry = artifactEntries.find((e) => e.id === id);
+                if (entry) setActiveArtifact(entry.artifact);
+              }}
+              onJumpToMessage={jumpToArtifactMessage}
+            />
+          </SessionRail>
+          <AnimatePresence>
+            {sheetOpen && viewportMode !== "wide" && (
               <motion.div
-                key={
-                  previewFile
-                    ? "file-preview-panel"
-                    : rightPanelIsArtifact
-                      ? "artifact-viewer-panel"
-                      : "files-panel"
-                }
-                initial={shouldReduceMotion ? false : { opacity: 0, x: 12 }}
+                key="sheet-backdrop"
+                initial={shouldReduceMotion ? false : { opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: shouldReduceMotion ? 0 : 0.2 }}
+                className="absolute inset-0 z-(--z-sheet) bg-(--overlay)"
+                onClick={closeRightPanel}
+              />
+            )}
+          </AnimatePresence>
+          <AnimatePresence>
+            {sheetOpen && (
+              <motion.div
+                key={previewFile ? "file-preview-sheet" : "artifact-sheet"}
+                initial={shouldReduceMotion ? false : { opacity: 0, x: 24 }}
                 animate={{ opacity: 1, x: 0 }}
-                transition={
-                  shouldReduceMotion
-                    ? { duration: 0 }
-                    : { duration: 0.25, ease: [0.22, 1, 0.36, 1] }
-                }
-                onMouseEnter={openFilesPeek}
-                onMouseLeave={scheduleCloseFilesPeek}
-                style={{ width: rightPanelWidth }}
-                className="absolute inset-y-0 right-0 z-20 max-w-[50%] p-2"
+                exit={{ opacity: 0, x: 24 }}
+                transition={shouldReduceMotion ? { duration: 0 } : { duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+                data-sheet=""
+                style={{ width: viewportMode === "wide" ? artifactWidth : undefined }}
+                className="absolute inset-y-0 right-0 z-(--z-panel) w-full max-w-full border-l border-border bg-background p-2 shadow-popover sm:max-w-[44rem]"
               >
                 {previewFile ? (
-                  <ChatFilePreviewPanel
-                    modal={false}
-                    file={previewFile}
-                    onClose={closeFilePreview}
-                    onReupload={reuploadFile}
-                  />
+                  <ChatFilePreviewPanel modal={viewportMode !== "wide"} file={previewFile} onClose={closeFilePreview} onReupload={reuploadFile} />
                 ) : activeArtifactId ? (
                   <ChatArtifactPanel
-                    modal={false}
+                    modal={viewportMode !== "wide"}
                     entries={artifactEntries}
                     activeId={activeArtifactId}
                     onClose={() => setActiveArtifact(null)}
@@ -775,155 +736,14 @@ function BotPage() {
                     onSend={(text) => void send(text)}
                     onJumpToMessage={jumpToArtifactMessage}
                   />
-                ) : (
-                  <ChatFilesPanel
-                    modal={false}
-                    pinned={filesOpen}
-                    messages={messages}
-                    entries={artifactEntries}
-                    onClose={toggleFilesLock}
-                    onOpenArtifact={(id) => {
-                      const entry = artifactEntries.find((e) => e.id === id);
-                      if (entry) setActiveArtifact(entry.artifact);
-                    }}
-                    onJumpToMessage={jumpToArtifactMessage}
-                  />
-                )}
-                {rightPanelIsArtifact && (
-                  <PanelResizeHandle
-                    side="left"
-                    width={artifactWidth}
-                    onChange={setArtifactWidth}
-                    label={t("bot.artifactClose")}
-                  />
+                ) : null}
+                {viewportMode === "wide" && (
+                  <PanelResizeHandle side="left" width={artifactWidth} onChange={setArtifactWidth} label={t("bot.artifactClose")} />
                 )}
               </motion.div>
             )}
-          </div>
-        ) : viewportMode === "medium" ? (
-          <div className="relative z-10 flex flex-1 min-h-0">
-            {centerColumn}
-            <AnimatePresence>
-              {(activeArtifactId || filesOpen || previewFile) && (
-                <motion.div
-                  key="medium-right-backdrop"
-                  initial={shouldReduceMotion ? false : { opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ duration: shouldReduceMotion ? 0 : 0.2 }}
-                  className="absolute inset-0 z-40 bg-[var(--overlay)] backdrop-blur-[1px]"
-                  onClick={closeRightPanel}
-                />
-              )}
-            </AnimatePresence>
-            <AnimatePresence>
-              {(activeArtifactId || filesOpen || previewFile) && (
-                <motion.div
-                  key="medium-artifact-files-panel"
-                  initial={shouldReduceMotion ? false : { x: "100%" }}
-                  animate={{ x: 0 }}
-                  exit={{ x: "100%" }}
-                  transition={
-                    shouldReduceMotion
-                      ? { duration: 0 }
-                      : { duration: 0.28, ease: [0.22, 1, 0.36, 1] }
-                  }
-                  className="absolute inset-y-0 right-0 z-50 w-[44rem] max-w-[78vw] border-l border-border bg-background p-2 shadow-popover"
-                >
-                  {previewFile ? (
-                    <ChatFilePreviewPanel
-                      modal
-                      file={previewFile}
-                      onClose={closeFilePreview}
-                      onReupload={reuploadFile}
-                    />
-                  ) : activeArtifactId ? (
-                    <ChatArtifactPanel
-                      modal
-                      entries={artifactEntries}
-                      activeId={activeArtifactId}
-                      onClose={() => setActiveArtifact(null)}
-                      onNavigate={(id) => {
-                        const entry = artifactEntries.find((e) => e.id === id);
-                        if (entry) setActiveArtifact(entry.artifact);
-                      }}
-                      onSend={(text) => void send(text)}
-                      onJumpToMessage={jumpToArtifactMessage}
-                    />
-                  ) : (
-                    <ChatFilesPanel
-                      modal
-                      messages={messages}
-                      entries={artifactEntries}
-                      onClose={closeFilesCompletely}
-                      onOpenArtifact={(id) => {
-                        const entry = artifactEntries.find((e) => e.id === id);
-                        if (entry) setActiveArtifact(entry.artifact);
-                      }}
-                      onJumpToMessage={jumpToArtifactMessage}
-                    />
-                  )}
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
-        ) : (
-          <>
-            <div className="relative z-10 flex flex-1 min-h-0">
-              {centerColumn}
-              <AnimatePresence>
-                {(activeArtifactId || filesOpen || previewFile) && (
-                  <motion.div
-                    key="mobile-artifact-files-panel"
-                    initial={shouldReduceMotion ? false : { opacity: 0, y: 24 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: 24 }}
-                    transition={
-                      shouldReduceMotion
-                        ? { duration: 0 }
-                        : { duration: 0.28, ease: [0.22, 1, 0.36, 1] }
-                    }
-                    className="absolute inset-0 z-(--z-panel) bg-background p-2"
-                  >
-                    {previewFile ? (
-                      <ChatFilePreviewPanel
-                        modal
-                        file={previewFile}
-                        onClose={closeFilePreview}
-                        onReupload={reuploadFile}
-                      />
-                    ) : activeArtifactId ? (
-                      <ChatArtifactPanel
-                        modal
-                        entries={artifactEntries}
-                        activeId={activeArtifactId}
-                        onClose={() => setActiveArtifact(null)}
-                        onNavigate={(id) => {
-                          const entry = artifactEntries.find((e) => e.id === id);
-                          if (entry) setActiveArtifact(entry.artifact);
-                        }}
-                        onSend={(text) => void send(text)}
-                        onJumpToMessage={jumpToArtifactMessage}
-                      />
-                    ) : (
-                      <ChatFilesPanel
-                        modal
-                        messages={messages}
-                        entries={artifactEntries}
-                        onClose={() => setFilesOpen(false)}
-                        onOpenArtifact={(id) => {
-                          const entry = artifactEntries.find((e) => e.id === id);
-                          if (entry) setActiveArtifact(entry.artifact);
-                        }}
-                        onJumpToMessage={jumpToArtifactMessage}
-                      />
-                    )}
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
-          </>
-        )}
+          </AnimatePresence>
+        </div>
       </ChatDropZone>
       </div>
     </>
