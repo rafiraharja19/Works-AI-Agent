@@ -178,7 +178,7 @@ export function ChatArtifactAction({
             <div key={op.id} className="space-y-2 rounded-lg border border-border p-3">
               <div className="flex items-start justify-between gap-2">
                 <p className="text-body text-foreground">{op.summary}</p>
-                <span className="shrink-0 rounded-full bg-surface-2 px-2 py-0.5 text-footnote font-mono uppercase text-muted-foreground">
+                <span className="shrink-0 rounded-full bg-surface-2 px-2 py-0.5 text-footnote text-muted-foreground">
                   {t(ACTION_KIND_LABEL[op.kind] ?? "bot.actionKindCreate")}
                 </span>
               </div>
