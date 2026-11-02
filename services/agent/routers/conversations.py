@@ -68,8 +68,9 @@ async def list_conversations(
     q: str = Query(default="", max_length=200),
     limit: int = Query(default=30, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
+    channel: Optional[Literal["desktop", "web-remote", "telegram", "whatsapp", "email", "scheduler", "webhook"]] = None,
 ) -> dict:
-    return await asyncio.to_thread(lambda: chat_data.list_conversations(archived=archived, query=q, limit=limit, offset=offset))
+    return await asyncio.to_thread(lambda: chat_data.list_conversations(archived=archived, query=q, limit=limit, offset=offset, channel=channel))
 
 
 @router.get("/api/conversations/latest")

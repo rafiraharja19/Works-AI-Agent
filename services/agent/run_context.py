@@ -43,6 +43,22 @@ def current_origin() -> str:
     return origin_for(current().channel)
 
 
+# Kanal asal percakapan (14b.B1, migrasi 0063 `conversations.origin_channel`): kanal yang membuka percakapan, bukan provenance pesan.
+# Harus sama dengan `channels.KNOWN_CHANNELS` (dijaga tes); ditulis di sini agar `conversations`/`store` tidak mengimpor `channels`.
+ORIGIN_CHANNELS = ("desktop", "web-remote", "telegram", "whatsapp", "email", "scheduler", "webhook")
+
+
+LOCAL_SENDER = "local"  # id principal desktop (`channels.LOCAL_PRINCIPAL_ID`)
+
+
+def origin_channel_for(channel: Optional[str]) -> str:
+    return channel if channel in ORIGIN_CHANNELS else "desktop"
+
+
+def current_origin_channel() -> str:
+    return origin_channel_for(current().channel)
+
+
 def set_current(context: RunContext):
     return _current.set(context)
 
