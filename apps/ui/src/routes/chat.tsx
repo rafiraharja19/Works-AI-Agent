@@ -10,6 +10,7 @@ import { AiExplainabilityProvider } from "@/components/ai-explain-popover";
 import { ChatComposer } from "@/components/chat-composer";
 import { ChatExplainMarkers } from "@/components/chat-explain-markers";
 import { FeatureBoundary } from "@/components/feature-boundary";
+import { BackgroundTasksCard } from "@/components/inspector/background-tasks-card";
 import { ConnectorsCard } from "@/components/inspector/connectors-card";
 import { ContextCard } from "@/components/inspector/context-card";
 import { EnvironmentCard } from "@/components/inspector/environment-card";
@@ -38,7 +39,7 @@ import { ChatArchiveDialog, ChatArchiveBanner } from "@/components/chat-archive-
 import { ChatForkOrigin } from "@/components/chat-fork-origin";
 import { ChatArtifactPanel } from "@/components/chat-artifact-panel";
 import type { ArtifactEntry } from "@/components/chat-artifact-panel";
-import { ChatFilesPanel } from "@/components/chat-files-panel";
+import { FilesCard } from "@/components/inspector/files-card";
 import { ChatFilePreviewPanel } from "@/components/chat-file-preview-panel";
 import { closeFilePreview, useFilePreview } from "@/lib/file-preview";
 import { isInlineArtifact } from "@/components/chat-artifact-block";
@@ -675,7 +676,6 @@ function BotPage() {
         actions={
           <>
             <SessionRailToggle open={railOpen} onToggle={toggleRail} />
-            <ChatFileChanges conversationId={conversationId} pending={pending} />
           </>
         }
       />
@@ -690,11 +690,11 @@ function BotPage() {
             <EnvironmentCard conversationId={incognito ? null : conversationId} />
             <ContextCard conversationId={incognito ? null : conversationId} pending={pending} onCompact={() => void runCompact()} />
             <ConnectorsCard />
-            <ChatFilesPanel
-              modal={false}
+            <ChatFileChanges variant="card" conversationId={incognito ? null : conversationId} pending={pending} />
+            <BackgroundTasksCard conversationId={incognito ? null : conversationId} />
+            <FilesCard
               messages={messages}
               entries={artifactEntries}
-              onClose={toggleRail}
               onOpenArtifact={(id) => {
                 const entry = artifactEntries.find((e) => e.id === id);
                 if (entry) setActiveArtifact(entry.artifact);
