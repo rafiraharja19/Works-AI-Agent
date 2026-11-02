@@ -1,5 +1,4 @@
 [
-  { "id": "I7.1", "phase": "14b.16 (16a)", "scenario": "dock", "kind": "dock-hit", "note": "tombol bar mode (0/5) dan aksi pesan terakhir tertimpa dock/composer; tinggi 500-1080" },
   { "id": "I7.1", "phase": "14b.16 (16a)", "scenario": "dock-question", "kind": "dock-hit", "note": "idem, dengan kartu pertanyaan aktif" },
   { "id": "I6.2", "phase": "14b.16 (16b)", "scenario": "ask-card:*", "kind": "options-collapsed", "note": "area opsi kartu setinggi < 40 px pada kartu persetujuan berisi kode/shell dan Plan panjang" },
   { "id": "I6.2", "phase": "14b.16 (16b)", "scenario": "ask-card:*", "kind": "card-hit", "note": "tombol keputusan kartu (Skip/Next) tidak lolos uji hit setelah digulir ke tampilan" }

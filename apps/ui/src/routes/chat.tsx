@@ -14,6 +14,7 @@ import { BackgroundTasksCard } from "@/components/inspector/background-tasks-car
 import { SourcesCard } from "@/components/inspector/sources-card";
 import { ChatReadingMode } from "@/components/chat-reading-mode";
 import { ConversationMenu } from "@/components/conversation-menu";
+import { ChatDock } from "@/components/chat-dock";
 import { ConnectorsCard } from "@/components/inspector/connectors-card";
 import { ContextCard } from "@/components/inspector/context-card";
 import { EnvironmentCard } from "@/components/inspector/environment-card";
@@ -488,6 +489,16 @@ function BotPage() {
   };
   const sheetOpen = Boolean(activeArtifactId || previewFile);
   const [readingOpen, setReadingOpen] = useState(false);
+  // Pesan yang diketik saat agent bekerja (AS-32): diantre di klien dan dikirim berurutan setelah giliran selesai.
+  const [queued, setQueued] = useState<string[]>([]);
+  useEffect(() => {
+    if (pending || activeQuestion || queued.length === 0) return;
+    const [next, ...rest] = queued;
+    setQueued(rest);
+    void send(next!);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- hanya saat giliran selesai atau antrean berubah
+  }, [pending, queued]);
+  useEffect(() => setQueued([]), [conversationId]); // antrean milik percakapan yang sedang dibuka
   const readingTarget = [...messages].reverse().find((message) => message.role === "bot" && !message.streaming && message.text.trim().length > 0) ?? null;
   const canForkLast = Boolean(tree) && !incognito && !pending && !treeBusy && !treeStale && !activeQuestion && messages.length > 0;
   const railPadding = railOpen && railDocked ? SESSION_RAIL_WIDTH_PX : 0;
@@ -564,7 +575,7 @@ function BotPage() {
               ref={contentRef}
               data-chat-column
               style={{ minHeight: turnMinHeight }}
-              className="mx-auto max-w-3xl space-y-8 pt-4 pb-28"
+              className="mx-auto max-w-3xl space-y-8 pt-4 pb-8"
             >
               {messages.map((m, index) => {
                 const trigger = m.role === "bot" ? messages[index - 1] : undefined;
@@ -617,56 +628,47 @@ function BotPage() {
           <FeatureBoundary label="explain">
             <ChatExplainMarkers messages={messages} contentRef={contentRef} />
           </FeatureBoundary>
-          {!atBottom && (
-            <UnstyledButton
-              type="button"
-              onClick={() => scrollToBottom()}
-              data-hit
-              aria-label={t("bot.scrollBottom")}
-              title={t("bot.scrollBottom")}
-              className="absolute bottom-24 left-1/2 z-10 flex size-11 -translate-x-1/2 items-center justify-center rounded-full bg-accent text-accent-foreground shadow-popover transition-opacity hover:opacity-90"
-            >
-              <ArrowDown className="size-5" aria-hidden />
-            </UnstyledButton>
-          )}
-          {activeQuestion && (
-            <div className="mx-auto w-full max-w-3xl px-4 pb-24" data-dock>
-              <ChatAskUserQuestion
-                questions={activeQuestion.questions}
-                disabled={pending}
-                pinned={activeQuestion.pinned}
-                onSubmit={async (answers) => {
-                  const scope = getChatDraftScope();
-                  const sent = await respondToAskUserQuestion(answers);
-                  if (sent && scope === getChatDraftScope())
-                    setCompletedQuestions({ scope, answers });
-                  return sent;
-                }}
-                onPin={() => pinActiveQuestion(!activeQuestion.pinned)}
-                onClose={() => void closeActiveQuestion()}
-              />
-            </div>
-          )}
-          {!incognito ? <ChatModeBar conversationId={conversationId} streaming={pending} /> : null}
-          {!incognito ? <ChatGoalBar conversationId={conversationId} streaming={pending} onContinue={send} /> : null}
-          {!incognito ? <ChatTodoProgress conversationId={conversationId} streaming={chatStreaming} /> : null}
-          <ChatComposer
-            streaming={pending}
-            awaitingAnswer={Boolean(activeQuestion) && !activeQuestion?.pinned}
-            canStop={chatStreaming}
-            onStop={cancelStream}
-            attachments={attachments}
-            prefill={prefill}
-            onSend={send}
-            onSideChat={() => openBtw()}
-            onCompact={runCompact}
-            onModel={runModel}
-            onLearn={runLearn}
-            onGoal={runGoal}
-            onBackground={runBackground}
-            onMode={incognito ? undefined : runMode}
-            pluginCommands={pluginCommands}
-          />
+          <ChatDock showJump={!atBottom} onJump={() => scrollToBottom()} queued={queued} onDequeue={(index) => setQueued((current) => current.filter((_, position) => position !== index))}>
+            {activeQuestion && (
+              <div className="mx-auto w-full max-w-3xl px-4 pb-2">
+                <ChatAskUserQuestion
+                  questions={activeQuestion.questions}
+                  disabled={pending}
+                  pinned={activeQuestion.pinned}
+                  onSubmit={async (answers) => {
+                    const scope = getChatDraftScope();
+                    const sent = await respondToAskUserQuestion(answers);
+                    if (sent && scope === getChatDraftScope())
+                      setCompletedQuestions({ scope, answers });
+                    return sent;
+                  }}
+                  onPin={() => pinActiveQuestion(!activeQuestion.pinned)}
+                  onClose={() => void closeActiveQuestion()}
+                />
+              </div>
+            )}
+            {!incognito ? <ChatModeBar conversationId={conversationId} streaming={pending} /> : null}
+            {!incognito ? <ChatGoalBar conversationId={conversationId} streaming={pending} onContinue={send} /> : null}
+            {!incognito ? <ChatTodoProgress conversationId={conversationId} streaming={chatStreaming} /> : null}
+            <ChatComposer
+              streaming={pending}
+              awaitingAnswer={Boolean(activeQuestion) && !activeQuestion?.pinned}
+              onQueue={(text) => setQueued((current) => [...current, text])}
+              canStop={chatStreaming}
+              onStop={cancelStream}
+              attachments={attachments}
+              prefill={prefill}
+              onSend={send}
+              onSideChat={() => openBtw()}
+              onCompact={runCompact}
+              onModel={runModel}
+              onLearn={runLearn}
+              onGoal={runGoal}
+              onBackground={runBackground}
+              onMode={incognito ? undefined : runMode}
+              pluginCommands={pluginCommands}
+            />
+          </ChatDock>
         </>
       )}
       <ChatSideChatHost

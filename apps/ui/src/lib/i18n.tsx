@@ -82,6 +82,7 @@ const en = {
   "bot.explainFallible": "AI answers can be wrong or incomplete. Check important information.",
 
   "bot.scrollBottom": "Jump to latest",
+  "bot.queuePlaceholder": "Queue a message for after this turn",
 
 
   "cat.pribadi": "Personal",

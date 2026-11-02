@@ -55,6 +55,7 @@ export function ChatComposer({
   pending = false,
   streaming = pending,
   awaitingAnswer = false,
+  onQueue,
   canStop = false,
   onStop,
   attachments,
@@ -74,6 +75,8 @@ export function ChatComposer({
   pending?: boolean;
   streaming?: boolean;
   awaitingAnswer?: boolean;
+  /** Dipasang halaman chat: pesan yang diketik saat agent bekerja diantre (AS-32). */
+  onQueue?: (text: string) => void;
   canStop?: boolean;
   onStop?: () => void;
   attachments: ChatAttachment[];
@@ -222,8 +225,17 @@ export function ChatComposer({
   };
   const submit = async () => {
     const value = input.trim();
-    if (awaitingAnswer || streaming || (!value && !attachments.length) || blocked || compressing)
+    if (awaitingAnswer || (!value && !attachments.length) || blocked || compressing) return;
+    if (streaming) {
+      // Agent masih bekerja (AS-32): teks biasa diantre dan terkirim setelah giliran selesai; perintah dan lampiran menunggu.
+      if (onQueue && value && !value.startsWith("/") && !attachments.length) {
+        onQueue(value);
+        setInput("");
+        inputRef.current = "";
+        setShowSlashMenu(false);
+      }
       return;
+    }
     setInput("");
     inputRef.current = "";
     insertedArtifactDraft.current = null;
@@ -381,7 +393,7 @@ export function ChatComposer({
       className={
         variant === "landing"
           ? "w-full"
-          : "absolute inset-x-0 bottom-0 z-20 w-full px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-2"
+          : "relative w-full px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-2"
       }
     >
       <ConfirmDialog
@@ -521,9 +533,9 @@ export function ChatComposer({
             onKeyDown={handleKeyDown}
             onPaste={handlePaste}
             disabled={awaitingAnswer}
-            placeholder={placeholder ?? t("bot.placeholder")}
+            placeholder={placeholder ?? (streaming && onQueue ? t("bot.queuePlaceholder") : t("bot.placeholder"))}
             linkHint={t("bot.composerLinkHint")}
-            aria-label={t("bot.placeholder")}
+            aria-label={streaming && onQueue ? t("bot.queuePlaceholder") : t("bot.placeholder")}
             aria-controls={showSlashMenu ? "slash-commands" : undefined}
             aria-expanded={showSlashMenu}
             aria-activedescendant={

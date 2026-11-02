@@ -94,6 +94,8 @@ export const SCENARIOS = [
     heights: [500, 600, 800, 1080],
     tiers: ["quick", "full"],
     required: ["[data-chat-column]", "form button[type=submit], form button[aria-label]"],
+    // Kontrol di tepi bawah thread harus bisa dijangkau setelah digulir ke dasar: dock mengalir, tidak menimpa area gulir (I7.1).
+    prepare: `(async () => { const el = document.querySelector("[data-page-scroll]"); if (el) el.scrollTop = el.scrollHeight; await new Promise((r) => setTimeout(r, 250)); return true; })()`,
     check: `(() => { const hits = window.__sweep.hitTest(); return hits.length ? [{ kind: "dock-hit", detail: hits }] : []; })()`,
   },
   {
