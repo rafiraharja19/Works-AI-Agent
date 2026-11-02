@@ -1,4 +1,5 @@
 import { useNavigate } from "@tanstack/react-router";
+import { ChevronDown, ChevronRight, Clock, Mail, MessageCircle, Monitor, Send } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { isToday, isYesterday, subDays } from "date-fns";
 import {
@@ -22,6 +23,7 @@ import {
 } from "@/lib/chat-store";
 import { listMessages, type ConversationRow } from "@/lib/conversations";
 import { lampFor, type ConversationLamp } from "@/lib/conversation-status";
+import { CHANNEL_FILTERS, groupByChannel, readCollapsedChannels, writeCollapsedChannels, type ChannelGroup } from "@/lib/conversation-channels";
 import { ConversationStatusDot } from "@/components/conversation-status-dot";
 import {
   buildConversationExport,
@@ -70,6 +72,15 @@ function groupConversations(
  * Bagian Recents sidebar gabungan (14b.2a): daftar percakapan (Starred, grup tanggal), menu baris, Archived dan Incognito.
  * Menggantikan kolom `ChatHistorySidebar` lama; New chat dan Search ada di `AppSidebar`.
  */
+function ChannelIcon({ id }: { id: ChannelGroup }) {
+  const Icon = { desktop: Monitor, whatsapp: MessageCircle, telegram: Send, email: Mail, automations: Clock }[id];
+  return <Icon className="icon-sm shrink-0" aria-hidden="true" />;
+}
+
+function channelGroupOf(conversation: ConversationRow): ChannelGroup {
+  return groupByChannel([conversation])[0]!.id;
+}
+
 export function SidebarRecents() {
   const { lang, t } = useI18n();
   const navigate = useNavigate();
@@ -121,9 +132,20 @@ export function SidebarRecents() {
     }
     previousLamps.current = next;
   }, [conversations, conversationId, liveConversationIds, t]);
-  const pinnedConversations = conversations.filter((conversation) => conversation.pinned);
-  const unpinnedConversations = conversations.filter((conversation) => !conversation.pinned);
-  const groups = groupConversations(unpinnedConversations, t);
+  const [filter, setFilter] = useState<"all" | ChannelGroup>("all");
+  const [collapsed, setCollapsed] = useState<ChannelGroup[]>(readCollapsedChannels);
+  const channels = groupByChannel(conversations);
+  // Judul kanal dan filter hanya berguna bila ada lebih dari satu kanal.
+  const multiChannel = channels.length > 1;
+  const activeFilter = multiChannel ? filter : "all";
+  const visible = activeFilter === "all" ? conversations : conversations.filter((conversation) => channelGroupOf(conversation) === activeFilter);
+  const pinnedConversations = visible.filter((conversation) => conversation.pinned);
+  const toggleChannel = (id: ChannelGroup) =>
+    setCollapsed((current) => {
+      const next = current.includes(id) ? current.filter((entry) => entry !== id) : [...current, id];
+      writeCollapsedChannels(next);
+      return next;
+    });
   const groupOrder = [
     t("bot.historyToday"),
     t("bot.historyYesterday"),
@@ -292,6 +314,21 @@ export function SidebarRecents() {
       <div className="sr-only" role="status" aria-live="polite">
         {announcement}
       </div>
+      {multiChannel ? (
+        <div role="group" aria-label="Filter by channel" className="flex flex-wrap gap-1 px-3 pb-2">
+          {CHANNEL_FILTERS.filter((entry) => entry.id === "all" || channels.some((channel) => channel.id === entry.id)).map((entry) => (
+            <UnstyledButton
+              key={entry.id}
+              type="button"
+              aria-pressed={activeFilter === entry.id}
+              onClick={() => setFilter(entry.id)}
+              className={`rounded-full px-2.5 py-0.5 text-footnote transition-colors ${activeFilter === entry.id ? "bg-surface-2 font-semibold text-foreground" : "text-muted-foreground hover:text-foreground"}`}
+            >
+              {entry.label}
+            </UnstyledButton>
+          ))}
+        </div>
+      ) : null}
       <OverlayScroll className="space-y-4 px-3 pb-4" deps={conversations.length}>
         {conversations.length === 0 ? (
           <p className="py-6 text-center text-footnote text-muted-foreground">
@@ -307,16 +344,39 @@ export function SidebarRecents() {
                 <div className="space-y-1">{pinnedConversations.map(renderConversation)}</div>
               </div>
             )}
-            {groupOrder
-              .filter((label) => groups.has(label))
-              .map((label) => (
-                <div key={label}>
-                  <p className="px-2 pb-1.5 text-footnote font-semibold text-muted-foreground">
-                    {label}
-                  </p>
-                  <div className="space-y-1">{groups.get(label)!.map(renderConversation)}</div>
-                </div>
-              ))}
+            {(multiChannel && activeFilter === "all" ? channels : groupByChannel(visible)).map((channel) => {
+              const rows = channel.rows.filter((conversation) => !conversation.pinned);
+              if (rows.length === 0) return null;
+              const groups = groupConversations(rows, t);
+              const isCollapsed = multiChannel && activeFilter === "all" && collapsed.includes(channel.id);
+              return (
+                <section key={channel.id} data-channel-group={channel.id} className={multiChannel && activeFilter === "all" ? "border-t border-border pt-3 first:border-t-0 first:pt-0" : undefined}>
+                  {multiChannel && activeFilter === "all" ? (
+                    <UnstyledButton
+                      type="button"
+                      aria-expanded={!isCollapsed}
+                      onClick={() => toggleChannel(channel.id)}
+                      className="mb-1 flex w-full items-center gap-1.5 rounded-md px-2 py-1 text-left text-footnote font-semibold text-muted-foreground hover:text-foreground"
+                    >
+                      {isCollapsed ? <ChevronRight className="icon-sm" aria-hidden="true" /> : <ChevronDown className="icon-sm" aria-hidden="true" />}
+                      <ChannelIcon id={channel.id} />
+                      <span className="min-w-0 flex-1 truncate">{channel.label}</span>
+                      <span className="font-normal">{rows.length}</span>
+                    </UnstyledButton>
+                  ) : null}
+                  {isCollapsed
+                    ? null
+                    : groupOrder
+                        .filter((label) => groups.has(label))
+                        .map((label) => (
+                          <div key={label} className="mb-3 last:mb-0">
+                            <p className="px-2 pb-1.5 text-footnote font-semibold text-muted-foreground">{label}</p>
+                            <div className="space-y-1">{groups.get(label)!.map(renderConversation)}</div>
+                          </div>
+                        ))}
+                </section>
+              );
+            })}
           </>
         )}
       </OverlayScroll>

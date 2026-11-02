@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { readFileSync } from "node:fs";
 import { URL as NodeURL } from "node:url";
-import { cleanup, screen } from "@testing-library/react";
+import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { AppSidebar } from "@/components/app-sidebar";
 import { renderWithApp, stubBackend } from "@/test/render";
@@ -104,5 +104,48 @@ describe("Recents (14b.2b)", () => {
     const sidebar = readFileSync(new NodeURL("./app-sidebar.tsx", import.meta.url), "utf8");
     expect(sidebar).toContain("New incognito chat");
     expect(sidebar).toContain("Archived chats");
+  });
+});
+
+describe("Recents by channel (14b.2c)", () => {
+  const mixed = {
+    "GET /api/conversations": {
+      conversations: [
+        row("d1", "Desk chat", { origin_channel: "desktop" }),
+        row("t1", "Tele chat", { origin_channel: "telegram" }),
+        row("t2", "Tele two", { origin_channel: "telegram" }),
+      ],
+    },
+  };
+
+  it("shows channel groups with counts and a filter only when several channels exist", async () => {
+    stubBackend(mixed);
+    const { container } = renderWithApp(<AppSidebar {...base} />, "/chat");
+    await screen.findByText("Tele chat");
+    expect(container.querySelector('[data-channel-group="telegram"]')).not.toBeNull();
+    expect(screen.getByRole("button", { name: /Telegram\s*2/ }).getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByRole("group", { name: "Filter by channel" })).toBeTruthy();
+  });
+
+  it("collapses a group and filters to one channel", async () => {
+    window.localStorage.clear();
+    stubBackend(mixed);
+    renderWithApp(<AppSidebar {...base} />, "/chat");
+    await screen.findByText("Tele chat");
+    fireEvent.click(screen.getByRole("button", { name: /Telegram\s*2/ }));
+    expect(screen.queryByText("Tele chat")).toBeNull();
+    expect(window.localStorage.getItem("works.channelCollapsed")).toBe('["telegram"]');
+    fireEvent.click(screen.getByRole("button", { name: /Telegram\s*2/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Desktop", pressed: false }));
+    expect(screen.queryByText("Tele chat")).toBeNull();
+    expect(screen.getByText("Desk chat")).toBeTruthy();
+  });
+
+  it("stays flat with a single channel", async () => {
+    stubBackend({ "GET /api/conversations": { conversations: [row("d1", "Desk chat")] } });
+    const { container } = renderWithApp(<AppSidebar {...base} />, "/chat");
+    await screen.findByText("Desk chat");
+    expect(screen.queryByRole("group", { name: "Filter by channel" })).toBeNull();
+    expect(container.querySelector("[data-channel-group] button[aria-expanded]")).toBeNull();
   });
 });
