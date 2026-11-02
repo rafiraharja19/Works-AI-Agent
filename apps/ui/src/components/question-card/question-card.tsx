@@ -198,15 +198,18 @@ export function QuestionCard({
   const body =
     kind === "approval" && question.tool ? (
       <>
-        <p id={questionId} className="text-headline font-semibold leading-snug text-foreground">
-          {approvalTitle(question.tool)}
-        </p>
         {question.reason ? <p className="text-footnote text-muted-foreground">{question.reason}</p> : null}
         {question.target ? <p className="break-all rounded-md bg-surface-2 px-2 py-1 font-mono text-footnote text-foreground">{question.target}</p> : null}
       </>
     ) : kind === "plan" ? (
       <div className="max-h-80 overflow-auto" data-testid="plan-card">
         <p id={questionId} className="whitespace-pre-line text-body leading-relaxed text-foreground">
+          {headline(question)}
+        </p>
+      </div>
+    ) : kind === "approval" ? (
+      <div className="max-h-80 overflow-auto rounded-lg border border-border bg-surface-2 p-3" data-detail="">
+        <p id={questionId} className="whitespace-pre-wrap break-words font-mono text-footnote leading-snug text-foreground">
           {headline(question)}
         </p>
       </div>
@@ -217,12 +220,12 @@ export function QuestionCard({
     );
 
   return (
-    <div ref={rootRef} role="group" aria-labelledby={questionId} data-question-card data-kind={kind} onKeyDown={onKeyDown} className="flex flex-col gap-2.5 rounded-xl border border-emphasis bg-surface p-3 sm:p-4">
+    <div ref={rootRef} role="group" aria-labelledby={questionId} data-question-card data-kind={kind} onKeyDown={onKeyDown} className="flex flex-col gap-2.5 rounded-xl border border-border bg-surface p-3 sm:p-4">
       <p className="sr-only" aria-live="polite">
         {t("bot.askUserQuestionStep", { current: stepIndex + 1, total: questions.length })}
       </p>
       <div className="flex shrink-0 items-center justify-between gap-2">
-        <span className="text-footnote font-semibold text-accent-link">{chip}</span>
+        <span id={kind === "approval" && question.tool ? questionId : undefined} className={cn("text-footnote", kind === "approval" && question.tool ? "font-semibold text-foreground" : "text-muted-foreground")}>{kind === "approval" && question.tool ? approvalTitle(question.tool) : chip}</span>
         <div className="flex items-center gap-1">
           {secondsLeft !== null ? (
             <span className="text-footnote text-muted-foreground" role="timer">
@@ -565,8 +568,8 @@ function SelectOptions({
   const badge = (number: number, active: boolean, tone?: string) => (
     <span
       className={cn(
-        "mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-md border text-footnote font-semibold",
-        active ? "border-accent bg-accent text-accent-foreground" : tone === "danger" ? "border-destructive text-destructive-text" : "border-emphasis text-muted-foreground",
+        "mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-sm border text-footnote font-semibold",
+        active ? "border-accent bg-accent text-accent-foreground" : tone === "danger" ? "border-destructive text-destructive-text" : "border-border text-muted-foreground",
       )}
     >
       {number}
@@ -597,13 +600,13 @@ function SelectOptions({
               onMouseEnter={() => setFocusedPreview(option.label)}
               className={cn(
                 "h-auto min-h-9 w-full items-start justify-start gap-2.5 whitespace-normal rounded-lg border px-3 py-2 text-left font-normal",
-                isSelected ? "border-accent bg-accent/10" : "border-emphasis bg-background/40 hover:border-foreground/40",
-                option.tone === "danger" && !isSelected && "border-destructive/60",
+                isSelected ? "border-accent bg-accent/10" : "border-transparent hover:bg-surface-2",
+                option.tone === "danger" && !isSelected && "hover:border-destructive/60",
               )}
             >
               {badge(index + 1, isSelected, option.tone)}
               <span className="flex-1">
-                <span className={cn("block text-body font-semibold", isSelected ? "text-accent-link" : option.tone === "danger" ? "text-destructive-text" : "text-foreground")}>{option.label}</span>
+                <span className={cn("block text-body", isSelected ? "font-semibold text-accent-link" : option.tone === "danger" ? "text-destructive-text" : "text-foreground")}>{option.label}</span>
                 {option.description && <span className="mt-0.5 block text-footnote leading-snug text-muted-foreground">{option.description}</span>}
               </span>
             </Button>
@@ -626,11 +629,11 @@ function SelectOptions({
             onMouseEnter={() => setFocusedPreview(null)}
             className={cn(
               "h-auto min-h-9 w-full justify-start gap-2.5 whitespace-normal rounded-lg border px-3 py-2 text-left font-normal",
-              otherActive ? "border-accent bg-accent/10" : "border-emphasis bg-background/40 hover:border-foreground/40",
+              otherActive ? "border-accent bg-accent/10" : "border-transparent hover:bg-surface-2",
             )}
           >
             {badge(question.options.length + 1, otherActive)}
-            <span className={cn("text-body font-semibold", otherActive ? "text-accent-link" : "text-foreground")}>{t("bot.askUserQuestionOther")}</span>
+            <span className={cn("text-body", otherActive ? "font-semibold text-accent-link" : "text-foreground")}>{t("bot.askUserQuestionOther")}</span>
           </Button>
         )}
       </div>
