@@ -39,7 +39,7 @@ function openingTags(source: string, tag: string): string[] {
 describe("14.5-a: kontrol punya nama aksesibel", () => {
   const FILES = [
     "components/chat-artifact-action.tsx",
-    "components/chat-ask-user-question.tsx",
+    "components/question-card/question-card.tsx",
     "components/sidebar-recents.tsx",
     "components/chat-artifact-parametric-chart.tsx",
   ];

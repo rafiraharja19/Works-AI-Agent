@@ -14,16 +14,22 @@ export const PAGE_HELPERS = `(() => {
     hitTest(root = document) {
       const failures = [];
       for (const el of root.querySelectorAll("[data-hit]")) {
-        if (!visible(el)) continue;
+        if (!visible(el) || el.disabled) continue; // tombol nonaktif memang tidak menerima klik
         const r = el.getBoundingClientRect();
+        // Elemen di dalam area gulir yang sedang di luar bagian terlihat bukan sasaran uji (pengguna menggulir ke sana); yang terlihat wajib terjangkau.
+        const scroller = el.closest("[data-page-scroll]");
+        const area = scroller ? scroller.getBoundingClientRect() : null;
+        if (area && (r.bottom <= area.top || r.top >= area.bottom || r.right <= area.left || r.left >= area.right)) continue;
         const points = [[0.5, 0.5], [0.3, 0.3], [0.7, 0.3], [0.3, 0.7], [0.7, 0.7]].map(([fx, fy]) => [r.left + r.width * fx, r.top + r.height * fy]);
-        let ok = 0, offscreen = 0;
+        let ok = 0, offscreen = 0, clipped = 0, cover = "";
         for (const [x, y] of points) {
+          if (area && (x < area.left || x >= area.right || y < area.top || y >= area.bottom)) { clipped++; continue; } // bagian yang terpotong area gulir tidak terlihat
           if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) { offscreen++; continue; }
           const top = document.elementFromPoint(x, y);
           if (top && (el === top || el.contains(top))) ok++;
+          else if (!cover && top) cover = top.tagName.toLowerCase() + "." + String(top.className).slice(0, 70);
         }
-        if (ok < points.length) failures.push({ label: label(el), ok, total: points.length, offscreen });
+        if (ok < points.length - clipped) failures.push({ label: label(el), ok, total: points.length - clipped, offscreen, cover });
       }
       return failures;
     },
@@ -61,7 +67,14 @@ function askCard(title) {
     quickWidths: [720, 1280, 1920],
     tiers: ["quick", "full"],
     required: ["[data-question-card]", "[data-options]"],
-    prepare: `(() => { document.querySelector("[data-question-card]")?.scrollIntoView({ block: "nearest" }); return true; })()`,
+    prepare: `(async () => {
+      const card = document.querySelector("[data-question-card]");
+      card?.scrollIntoView({ block: "nearest" });
+      const hits = card ? [...card.querySelectorAll("[data-hit]")] : [];
+      hits[hits.length - 1]?.scrollIntoView({ block: "nearest" });
+      await new Promise((resolve) => setTimeout(resolve, 150));
+      return true;
+    })()`,
     check: `(() => {
       const out = [];
       const card = document.querySelector("[data-question-card]");
@@ -123,6 +136,8 @@ export const SCENARIOS = [
         const hits = window.__sweep.hitTest().filter((h) => /attach|copy|regenerate|retry|edit/i.test(h.label));
         if (hits.length) out.push({ kind: "message-hit", detail: hits });
       }
+      // Pilihan rail diingat di localStorage: kembalikan ke tertutup agar skenario berikutnya tidak tertutup scrim.
+      if (document.querySelector("[data-rail-toggle]")?.getAttribute("aria-pressed") === "true") document.querySelector("[data-rail-toggle]").click();
       return out;
     })()`,
   },
@@ -132,7 +147,14 @@ export const SCENARIOS = [
     heights: [500, 600, 800, 1080],
     tiers: ["quick", "full"],
     required: ["[data-question-card]"],
-    prepare: `(() => { document.querySelector("[data-question-card]")?.scrollIntoView({ block: "nearest" }); return true; })()`,
+    prepare: `(async () => {
+      const card = document.querySelector("[data-question-card]");
+      card?.scrollIntoView({ block: "nearest" });
+      const hits = card ? [...card.querySelectorAll("[data-hit]")] : [];
+      hits[hits.length - 1]?.scrollIntoView({ block: "nearest" });
+      await new Promise((resolve) => setTimeout(resolve, 150));
+      return true;
+    })()`,
     check: `(() => { const hits = window.__sweep.hitTest(); return hits.length ? [{ kind: "dock-hit", detail: hits }] : []; })()`,
   },
   ...["W1 Data", "W2 Belajar", "W3 Media", "W4 Kode dan diagram", "W5 Web-app", "W6 Markdown"].map((key) => ({

@@ -2515,15 +2515,6 @@ export async function respondToAskUserQuestion(
   });
 }
 
-/** Sematkan/lepas sematan pertanyaan aktif -- saat disematkan, kartu
- * jadi ringkasan compact dan composer boleh dipakai lagi (lihat
- * sendChatMessage: kirim pesan lain saat disematkan akan membatalkan
- * pertanyaan ini). */
-export function pinActiveQuestion(pinned: boolean) {
-  if (!state.activeQuestion) return;
-  setState({ ...state, activeQuestion: { ...state.activeQuestion, pinned } });
-}
-
 /** Batalkan pertanyaan aktif -- hapus baris pending_tool_calls di
  * database lokal (best-effort, kartu tetap hilang dari UI terlepas hasilnya)
  * lalu bersihkan state. Dipanggil langsung dari tombol close, atau

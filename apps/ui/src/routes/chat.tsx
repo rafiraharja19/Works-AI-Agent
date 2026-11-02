@@ -47,11 +47,8 @@ import { FilesCard } from "@/components/inspector/files-card";
 import { ChatFilePreviewPanel } from "@/components/chat-file-preview-panel";
 import { closeFilePreview, useFilePreview } from "@/lib/file-preview";
 import { isInlineArtifact } from "@/components/chat-artifact-block";
-import {
-  ChatAskUserQuestion,
-  ChatQuestionAnswerSummary,
-} from "@/components/chat-ask-user-question";
-import type { AskUserQuestionAnswerInput } from "@/lib/chat-sse";
+import { QuestionAnswered, QuestionCard } from "@/components/question-card/question-card";
+import type { AskUserQuestionAnswerInput, AskUserQuestionItem } from "@/lib/chat-sse";
 import { NOTIFICATION_FOCUS_EVENT } from "@/lib/chat-notifications";
 import { PanelResizeHandle } from "@/components/panel-resize-handle";
 import { usePanelWidth } from "@/hooks/use-panel-width";
@@ -115,6 +112,8 @@ function BotPage() {
   const [archiveOpen, setArchiveOpen] = useState(false);
   const [completedQuestions, setCompletedQuestions] = useState<{
     scope: string;
+    botMessageId: string;
+    questions: AskUserQuestionItem[];
     answers: AskUserQuestionAnswerInput[];
   } | null>(null);
   const search = useSearch({ from: "/chat" });
@@ -132,7 +131,6 @@ function BotPage() {
     activeQuestion,
     chatStreaming,
     respondToAskUserQuestion,
-    pinActiveQuestion,
     closeActiveQuestion,
     cancelStream,
     userName,
@@ -575,7 +573,7 @@ function BotPage() {
               ref={contentRef}
               data-chat-column
               style={{ minHeight: turnMinHeight }}
-              className="mx-auto max-w-3xl space-y-8 pt-4 pb-8"
+              className="mx-auto max-w-3xl space-y-8 pt-4 pb-16"
             >
               {messages.map((m, index) => {
                 const trigger = m.role === "bot" ? messages[index - 1] : undefined;
@@ -617,42 +615,43 @@ function BotPage() {
                         }
                       />
                     </ChatMessageViewport>
+                    {activeQuestion?.botMessageId === m.id ? (
+                      <div className="mt-3" data-question-host="">
+                        <QuestionCard
+                          questions={activeQuestion.questions}
+                          disabled={pending}
+                          onSubmit={async (answers) => {
+                            const scope = getChatDraftScope();
+                            const asked = activeQuestion;
+                            const sent = await respondToAskUserQuestion(answers);
+                            if (sent && scope === getChatDraftScope())
+                              setCompletedQuestions({ scope, botMessageId: asked.botMessageId, questions: asked.questions, answers });
+                            return sent;
+                          }}
+                          onClose={() => void closeActiveQuestion()}
+                        />
+                      </div>
+                    ) : null}
+                    {completedQuestions?.scope === getChatDraftScope() && completedQuestions.botMessageId === m.id ? (
+                      <div className="mt-3">
+                        <QuestionAnswered questions={completedQuestions.questions} answers={completedQuestions.answers} />
+                      </div>
+                    ) : null}
                   </AiExplainabilityProvider>
                 );
               })}
-              {completedQuestions?.scope === getChatDraftScope() && (
-                <ChatQuestionAnswerSummary answers={completedQuestions.answers} />
-              )}
             </div>
           </div>
           <FeatureBoundary label="explain">
             <ChatExplainMarkers messages={messages} contentRef={contentRef} />
           </FeatureBoundary>
-          <ChatDock showJump={!atBottom} onJump={() => scrollToBottom()} queued={queued} onDequeue={(index) => setQueued((current) => current.filter((_, position) => position !== index))}>
-            {activeQuestion && (
-              <div className="mx-auto w-full max-w-3xl px-4 pb-2">
-                <ChatAskUserQuestion
-                  questions={activeQuestion.questions}
-                  disabled={pending}
-                  pinned={activeQuestion.pinned}
-                  onSubmit={async (answers) => {
-                    const scope = getChatDraftScope();
-                    const sent = await respondToAskUserQuestion(answers);
-                    if (sent && scope === getChatDraftScope())
-                      setCompletedQuestions({ scope, answers });
-                    return sent;
-                  }}
-                  onPin={() => pinActiveQuestion(!activeQuestion.pinned)}
-                  onClose={() => void closeActiveQuestion()}
-                />
-              </div>
-            )}
+          <ChatDock showJump={!atBottom && !activeQuestion} onJump={() => scrollToBottom()} queued={queued} onDequeue={(index) => setQueued((current) => current.filter((_, position) => position !== index))}>
             {!incognito ? <ChatModeBar conversationId={conversationId} streaming={pending} /> : null}
             {!incognito ? <ChatGoalBar conversationId={conversationId} streaming={pending} onContinue={send} /> : null}
             {!incognito ? <ChatTodoProgress conversationId={conversationId} streaming={chatStreaming} /> : null}
             <ChatComposer
               streaming={pending}
-              awaitingAnswer={Boolean(activeQuestion) && !activeQuestion?.pinned}
+              awaitingAnswer={Boolean(activeQuestion)}
               onQueue={(text) => setQueued((current) => [...current, text])}
               canStop={chatStreaming}
               onStop={cancelStream}
