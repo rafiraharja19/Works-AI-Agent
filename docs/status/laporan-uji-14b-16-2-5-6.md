@@ -86,3 +86,19 @@ Perubahan kesesuaian mockup (strip "Waiting for your answer" di bawah kartu, bar
 2. Masukkan T6-3/T6-5 ke 14b.4 dan 14b.14 (adopsi Switch/Select/Badge), S2-2 ke 12e, T6-4 ke 10a-3.
 3. Perbarui seed 14b.T (origin kanal, checkpoint, tugas latar, sumber web) agar R5-3 dan S2-5 teruji.
 4. Putuskan S2-3 (kepadatan sidebar: ikuti mockup atau perbarui mockup) dan S2-4 (penamaan menu).
+
+## 8. Perbaikan cepat (PR `fase-14b-qf-kontras-esc`) dan temuan tambahan
+
+| ID | Status |
+|---|---|
+| T6-1 | **Diperbaiki, akar masalah berbeda dari dugaan:** `tailwind-merge` menganggap `text-footnote` sebagai kelas warna, sehingga `text-primary-foreground` terhapus pada setiap tombol/elemen berukuran `text-footnote` (teks jatuh ke hitam di tema terang). Perbaikan di `cn()` (`extendTailwindMerge` dengan ukuran huruf kustom) + `lib/utils.test.ts`. Terverifikasi di Electron: "Add provider" putih di atas biru, kedua tema. |
+| T6-2 | **Diperbaiki:** `--destructive-text` terang `#bc1b11` menjadi `#ab170e` (5,03:1 di atas pil `destructive/15`); pasangan baru di `design-tokens.test.ts`. |
+| R5-1, R5-2 | **Diperbaiki:** fokus awal popover Explain jatuh ke tombol Copy, sehingga tooltip-nya terbuka dan Esc pertama hanya menutup tooltip. Fokus awal kini ke kartu popover; Esc pertama menutup popover, tooltip tidak terbuka. Terverifikasi di Electron (terang dan gelap). Kotak biru ternyata tooltip bergaya `bg-primary` (rancangan), teksnya tampak aneh karena bug T6-1. |
+| S2-1, T6-6 | **Diperbaiki:** chip filter kanal 21 px menjadi 28 px (`min-h-7`). Tetap membungkus ke beberapa baris (selisih dengan mockup, menunggu keputusan S2-3). |
+
+Temuan baru saat verifikasi (belum diperbaiki):
+
+| ID | Temuan | Usul |
+|---|---|---|
+| S2-7 | **Daftar riwayat sidebar kadang kosong ("No conversations yet.") walau API mengembalikan 25 percakapan**; tak deterministik (pada build yang sama: 1 dari 3 muat gagal). Permintaan `/api/conversations?limit=30` terkirim 3 kali dan semua 200, tetapi store tetap kosong. Dugaan: `refreshConversationList` membuang hasil karena `requestId`/`ticket` basi (`chat-store.ts` sekitar baris 653), dan tak ada refresh ulang. | Selidiki dan tutup di 12e atau PR khusus; tambahkan tes balapan |
+| A-1 | Alat: jendela Electron uji yang tak terlihat memperlambat rAF/animasi (screenshot CDP timeout, animasi keluar popover >1 dtk), membuat beberapa pemeriksaan tata letak setelah toggle rail kadang gagal ("kolom tidak kembali", "kolom menimpa rail"). Perlu dipastikan apakah itu artefak alat (rAF tertahan) atau penundaan padding rail yang nyata. | Ulang uji rail dengan jendela terlihat; pakai `aria-expanded` bukan keberadaan DOM untuk menutup popover |

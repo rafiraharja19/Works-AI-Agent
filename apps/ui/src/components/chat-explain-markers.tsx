@@ -32,6 +32,7 @@ function sameTargets(a: Target[], b: Target[]): boolean {
 function Marker({ note }: { note: ExplainNote }) {
   const { t } = useI18n();
   const [copied, setCopied] = useState(false);
+  const contentRef = useRef<HTMLDivElement>(null);
   const Icon = KIND_ICON[note.kind];
   useEffect(() => {
     if (!copied) return;
@@ -46,7 +47,17 @@ function Marker({ note }: { note: ExplainNote }) {
           <Icon aria-hidden="true" />
         </IconButton>
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-80 max-w-[90vw] p-3" data-explain-card={note.id}>
+      <PopoverContent
+        ref={contentRef}
+        align="start"
+        className="w-80 max-w-[90vw] p-3"
+        data-explain-card={note.id}
+        // Fokus awal ke kartu, bukan tombol Copy: fokus di Copy membuka tooltip-nya dan Esc pertama hanya menutup tooltip itu.
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+          contentRef.current?.focus();
+        }}
+      >
         <header className="flex items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1.5 text-footnote font-semibold text-muted-foreground">
             <Icon className="icon-sm" aria-hidden="true" />
