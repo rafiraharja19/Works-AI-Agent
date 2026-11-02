@@ -635,11 +635,13 @@ function BotPage() {
         <>
           <div
             ref={scrollRef}
+            data-page-scroll
             className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 sm:px-6"
             onScroll={handleScroll}
           >
             <div
               ref={contentRef}
+              data-chat-column
               style={{
                 minHeight: turnMinHeight,
                 transform: explainShift ? `translateX(-${explainShift}px)` : undefined,
@@ -706,6 +708,7 @@ function BotPage() {
             <button
               type="button"
               onClick={() => scrollToBottom()}
+              data-hit
               aria-label={t("bot.scrollBottom")}
               title={t("bot.scrollBottom")}
               className="absolute bottom-24 left-1/2 z-10 flex size-11 -translate-x-1/2 items-center justify-center rounded-full bg-accent text-accent-foreground shadow-[0_8px_20px_-6px_rgba(var(--accent-rgb),0.45)] transition-opacity hover:opacity-90"
@@ -714,7 +717,7 @@ function BotPage() {
             </button>
           )}
           {activeQuestion && (
-            <div className="mx-auto w-full max-w-3xl px-4 pb-24">
+            <div className="mx-auto w-full max-w-3xl px-4 pb-24" data-dock>
               <ChatAskUserQuestion
                 questions={activeQuestion.questions}
                 disabled={pending}

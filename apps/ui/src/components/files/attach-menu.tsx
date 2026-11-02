@@ -113,6 +113,7 @@ export function AttachMenu({
       aria-label={label}
       aria-describedby={describedBy}
       title={title}
+      data-hit
       className={className}
     >
       {children}

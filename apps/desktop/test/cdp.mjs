@@ -9,7 +9,19 @@ export async function connectPage(port, { urlIncludes = "app://works" } = {}) {
   const targets = await listTargets(port);
   const target = targets.find((item) => item.type === "page" && item.url.includes(urlIncludes));
   if (!target) throw new Error(`halaman ${urlIncludes} tidak ditemukan: ${targets.map((t) => t.url).join(", ")}`);
-  const socket = new WebSocket(target.webSocketDebuggerUrl);
+  const client = await openClient(target.webSocketDebuggerUrl);
+  client.targetId = target.id;
+  return client;
+}
+
+/** Klien tingkat peramban (domain `Browser`: ukuran dan status jendela, layar penuh). */
+export async function connectBrowser(port) {
+  const version = await (await fetch(`http://127.0.0.1:${port}/json/version`)).json();
+  return openClient(version.webSocketDebuggerUrl);
+}
+
+async function openClient(url) {
+  const socket = new WebSocket(url);
   await new Promise((resolveOpen, reject) => {
     socket.addEventListener("open", resolveOpen, { once: true });
     socket.addEventListener("error", reject, { once: true });
@@ -27,10 +39,21 @@ export async function connectPage(port, { urlIncludes = "app://works" } = {}) {
       for (const listener of listeners) listener(data);
     }
   });
-  const send = (method, params = {}) =>
+  let closed = false;
+  socket.addEventListener("close", () => {
+    closed = true;
+    for (const { reject } of pending.values()) reject(new Error("koneksi CDP tertutup (halaman mati?)"));
+    pending.clear();
+  });
+  const send = (method, params = {}, timeout = 30_000) =>
     new Promise((ok, reject) => {
+      if (closed) return reject(new Error("koneksi CDP tertutup (halaman mati?)"));
       const id = ++nextId;
-      pending.set(id, { resolve: ok, reject });
+      const timer = setTimeout(() => {
+        pending.delete(id);
+        reject(new Error(`timeout CDP ${method}`));
+      }, timeout);
+      pending.set(id, { resolve: (value) => (clearTimeout(timer), ok(value)), reject: (error) => (clearTimeout(timer), reject(error)) });
       socket.send(JSON.stringify({ id, method, params }));
     });
   return {
@@ -41,6 +64,9 @@ export async function connectPage(port, { urlIncludes = "app://works" } = {}) {
       const result = await send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true });
       if (result.exceptionDetails) throw new Error(result.exceptionDetails.exception?.description ?? result.exceptionDetails.text);
       return result.result.value;
+    },
+    get closed() {
+      return closed;
     },
     close: () => socket.close(),
   };

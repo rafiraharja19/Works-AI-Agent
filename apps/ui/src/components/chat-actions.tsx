@@ -139,6 +139,7 @@ export function ChatActionBar({
       <div className="flex max-w-full flex-wrap items-center gap-1 pl-1">
         {/* Urutan: Salin, Suka, Tidak suka, Bacakan, Ulangi, Cabang, Side Chat, Mode baca. Semua ikon bertooltip. */}
         <IconButton
+          data-hit
           label={t("bot.copyText")}
           showTooltip
           onClick={() => void copy()}
@@ -153,6 +154,7 @@ export function ChatActionBar({
           </span>
         )}
         <IconButton
+          data-hit
           label={t("bot.like")}
           showTooltip
           disabled={saving}
@@ -163,6 +165,7 @@ export function ChatActionBar({
           <ThumbsUp aria-hidden />
         </IconButton>
         <IconButton
+          data-hit
           label={t("bot.dislike")}
           showTooltip
           disabled={saving}
@@ -173,6 +176,7 @@ export function ChatActionBar({
           <ThumbsDown aria-hidden />
         </IconButton>
         <IconButton
+          data-hit
           label={loadingAudio ? t("bot.ttsLoading") : speaking ? t("bot.pause") : t("bot.listen")}
           showTooltip
           onClick={() => void speak()}
@@ -184,6 +188,7 @@ export function ChatActionBar({
         </IconButton>
         {canRetry && (
           <IconButton
+          data-hit
             label={t("bot.retry")}
             showTooltip
             disabled={retrying}
@@ -195,7 +200,7 @@ export function ChatActionBar({
         )}
         {forkAction}
         {onSideChat && (
-          <IconButton label={t("bot.sideChatOpen")} showTooltip onClick={onSideChat} className={btn}>
+          <IconButton data-hit label={t("bot.sideChatOpen")} showTooltip onClick={onSideChat} className={btn}>
             <MessageCircleMore aria-hidden />
           </IconButton>
         )}
