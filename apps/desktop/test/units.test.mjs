@@ -512,7 +512,7 @@ test("menu aplikasi: build terpaket tidak memuat alat pengembang; build dev memu
   assert.ok(dev.some((item) => item.role === "toggleDevTools"));
 });
 
-test("menu aplikasi: bagian baku dan shortcut New Chat, Settings, Toggle Sidebar mengirim perintah ke UI", () => {
+test("menu aplikasi: bagian baku dan shortcut New Chat, Settings, Cycle Sidebar mengirim perintah ke UI", () => {
   const sent = [];
   const template = appMenuTemplate({ isPackaged: true, send: (command) => sent.push(command) });
   assert.deepEqual(template.map((item) => item.label), ["File", "Edit", "View", "Window", "Help"]);
@@ -520,11 +520,11 @@ test("menu aplikasi: bagian baku dan shortcut New Chat, Settings, Toggle Sidebar
   const byLabel = (label) => items.find((item) => item.label === label);
   assert.equal(byLabel("New Chat").accelerator, "CommandOrControl+N");
   assert.equal(byLabel("Settings").accelerator, "CommandOrControl+,");
-  assert.equal(byLabel("Toggle Sidebar").accelerator, "CommandOrControl+\\");
-  for (const label of ["New Chat", "Settings", "Toggle Sidebar"]) byLabel(label).click();
+  assert.equal(byLabel("Cycle Sidebar").accelerator, "CommandOrControl+\\");
+  for (const label of ["New Chat", "Settings", "Cycle Sidebar"]) byLabel(label).click();
   assert.deepEqual(sent, ["new-chat", "settings", "toggle-sidebar"]);
   // Tombol ditangani registry UI; menu hanya menampilkannya, supaya satu penekanan tidak menjalankan perintah dua kali.
-  for (const label of ["New Chat", "Settings", "Toggle Sidebar"]) assert.equal(byLabel(label).registerAccelerator, false);
+  for (const label of ["New Chat", "Settings", "Cycle Sidebar"]) assert.equal(byLabel(label).registerAccelerator, false);
   assert.ok(sent.every((command) => MENU_COMMANDS.includes(command)));
 });
 

@@ -186,7 +186,7 @@ Sub-fase yang membangun komponen menulis tesnya; sub-fase sesudahnya wajib memak
 | K12 | Agentic activity stream | Narasi asisten selalu terbuka dan memutus grup. Tool call berurutan tanpa teks = satu grup dengan label kalimat kerja (progresif saat berjalan "Searching the web…", lampau saat selesai "Ran 3 commands"). Izin dan pertanyaan tidak pernah masuk grup. Status grup diturunkan dari anggota (ada yang berjalan → berjalan; ada error → "· N failed"). Item berjalan terbuka, selesai OK tertutup ±600 ms kemudian, error tetap terbuka. Durasi hanya bila ≥ 1 s. Satu kartu per `kind` (Shell, Read, Edit, Search, MCP, generik, error); baris identik berurutan digabung "(×N)". Ikon garis, tanpa emoji/kaomoji. `aria-expanded` di header; hanya perubahan status yang diumumkan. Layar lain (Activity di Tasks, kartu subagen) memakai kartu yang sama | `ActivityGroup`, `components/activity/*` |
 
 ## 5. Menu dan keyboard
-- **Struktur menu baku** (`apps/desktop/src/app-menu.mjs`, berbasis `role`; **[14b.2]** dialog bantuan dan menu membaca satu registri shortcut): File (New Chat `Ctrl+N`, Settings `Ctrl+,`, Close Window), Edit (role baku), View (Toggle Sidebar `Ctrl+\`, zoom, Full Screen; DevTools hanya bila `!app.isPackaged`), Window, Help (About Works, Check for Updates).
+- **Struktur menu baku** (`apps/desktop/src/app-menu.mjs`, berbasis `role`; **[14b.2]** dialog bantuan dan menu membaca satu registri shortcut): File (New Chat `Ctrl+N`, Settings `Ctrl+,`, Close Window), Edit (role baku), View (Cycle Sidebar `Ctrl+\`, zoom, Full Screen; DevTools hanya bila `!app.isPackaged`), Window, Help (About Works, Check for Updates).
 - WAJIB: setiap perintah menu punya padanan di UI, dan sebaliknya.
 - Shortcut baru: ikuti konvensi (`Ctrl` untuk perintah, `Ctrl+Shift` untuk varian, tidak menimpa shortcut sistem/teks), daftarkan di registry (14.4-d), tulis di tabel di bawah. Tampilan lewat `formatShortcut()` tunggal ("Ctrl+Shift+N"); JANGAN "Mod+".
 
@@ -195,8 +195,8 @@ Sub-fase yang membangun komponen menulis tesnya; sub-fase sesudahnya wajib memak
 | `Ctrl+N` | New chat | global |
 | `Ctrl+,` | Buka Settings | global |
 | `Ctrl+1` … `Ctrl+4` | Chat, Inbox, Knowledge, Tasks | global |
-| `Ctrl+\` | Toggle sidebar | global |
-| `Ctrl+K` | Cari percakapan (sudah ada di `routes/chat.tsx`) | Chat |
+| `Ctrl+\` | Putar sidebar: expanded, rail, hidden | global |
+| `Ctrl+K` | Search: percakapan dan memori (modal di `__root.tsx`) | global |
 | `Ctrl+Shift+O` | New chat (sudah ada; `Ctrl+N` menjadi shortcut utama, `Ctrl+Shift+O` boleh dipertahankan sebagai alias) | Chat |
 | `Ctrl+Shift+A` | Buka arsip percakapan (sudah ada) | Chat |
 | `/` | Fokus ke composer (sudah ada) | Chat |

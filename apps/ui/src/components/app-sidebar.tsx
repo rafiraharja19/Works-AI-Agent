@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
 
 /**
  * Sidebar navigasi aplikasi (docs/design/apple-design.md §3, §3.1): Chat, Inbox (dengan badge), Knowledge, Tasks; Settings di
- * bawah. Di layar ≥ 768 px menempel di kiri; di layar sempit tampil sebagai overlay modal yang dibuka dari bilah atas.
+ * bawah. Di layar ≥ 900 px menempel di kiri; di layar sempit tampil sebagai overlay modal yang dibuka dari bilah atas.
  */
 type AppSidebarProps = {
   /** Jumlah permintaan yang menunggu di Inbox. */
@@ -140,7 +140,7 @@ function SidebarOverlay({ pending, showSettings, onClose }: { pending: number; s
   const closeRef = useRef<HTMLButtonElement>(null);
   useModalPanelFocus({ active: true, modal: true, containerRef: panelRef, initialFocusRef: closeRef, onClose });
   return (
-    <div className="md:hidden">
+    <div className="min-[900px]:hidden">
       <div data-testid="app-sidebar-backdrop" className="fixed inset-0 z-40 bg-[var(--overlay)]" onClick={onClose} aria-hidden="true" />
       <div
         ref={panelRef}
@@ -166,7 +166,7 @@ export function AppSidebar({ pending, showSettings, collapsed = false, mode = "e
   const rail = mode === "rail";
   return (
     <>
-      <aside data-sidebar-mode={collapsed ? "hidden" : mode} className={cn("hidden shrink-0 flex-col border-r border-border bg-surface", rail ? "w-14" : "w-52", !collapsed && "md:flex")}>
+      <aside data-sidebar-mode={collapsed ? "hidden" : mode} className={cn("hidden shrink-0 flex-col border-r border-border bg-surface", rail ? "w-14" : "w-52", !collapsed && "min-[900px]:flex")}>
         <div className={cn("app-toolbar-drag flex min-h-12 items-center text-headline", rail ? "justify-center px-0" : "px-4")}>{rail ? "W" : "Works"}</div>
         <NavContent pending={pending} showSettings={showSettings} rail={rail} />
       </aside>

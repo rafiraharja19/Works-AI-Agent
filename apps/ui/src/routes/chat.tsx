@@ -69,8 +69,8 @@ const CHAT_CONTENT_WIDTH = "48rem";
 type ViewportMode = "mobile" | "medium" | "wide";
 
 /**
- * Sidebar aplikasi (w-52 = 208 px, tampil mulai 768 px) mengambil ruang dari halaman chat, jadi breakpoint dihitung dari lebar
- * AREA chat (jendela dikurangi sidebar), bukan lebar jendela. Di bawah 768 px sidebar tersembunyi dan chat memakai seluruh lebar.
+ * Sidebar aplikasi (w-52 = 208 px, menempel mulai 900 px) mengambil ruang dari halaman chat, jadi breakpoint dihitung dari lebar
+ * AREA chat (jendela dikurangi sidebar), bukan lebar jendela. Di bawah 900 px sidebar berupa overlay dan chat memakai seluruh lebar.
  */
 const APP_SIDEBAR_PX = 208;
 const RAIL_SIDEBAR_PX = 56;
@@ -257,8 +257,8 @@ function BotPage() {
   const prevMessageCountRef = useRef(0);
   const prevFirstMessageIdRef = useRef<string | null>(null);
   const lastUserMessageIdRef = useRef<string | null>(null);
-  const { mode: appSidebarMode } = useAppShell();
-  const appSidebarPx = appSidebarMode === "hidden" ? 0 : appSidebarMode === "rail" ? RAIL_SIDEBAR_PX : APP_SIDEBAR_PX;
+  const { mode: appSidebarMode, docked: appSidebarDocked } = useAppShell();
+  const appSidebarPx = appSidebarMode === "hidden" || !appSidebarDocked ? 0 : appSidebarMode === "rail" ? RAIL_SIDEBAR_PX : APP_SIDEBAR_PX;
   const [viewportMode, setViewportMode] = useState<ViewportMode>(() => getViewportMode(appSidebarPx));
   // Pergeseran kolom chat ke kiri (px) agar kartu Explain muat di kanan; dihitung ChatExplainGutter.
   const [explainShift, setExplainShift] = useState(0);

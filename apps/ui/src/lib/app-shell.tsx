@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 
 /**
  * Keadaan sidebar aplikasi yang dipakai bersama oleh sidebar dan toolbar tiap halaman.
- * Layar lebar (>= 768 px): sidebar menempel dan bisa dilipat; pilihan disimpan (`works.sidebarCollapsed`).
+ * Layar lebar (>= 900 px): sidebar menempel dan bisa dilipat; pilihan disimpan (`works.sidebarCollapsed`).
  * Layar sempit: sidebar berupa overlay; tombol toggle membukanya dan pilihan lipat tidak berubah.
  * Tiga keadaan (14b.2): `expanded` (penuh), `rail` (hanya ikon), `hidden` (dilipat). `hidden` memakai kunci lama `works.sidebarCollapsed`;
  * `rail` disimpan terpisah (`works.sidebarRail`). Ctrl+\ memutar expanded → rail → hidden.
@@ -10,13 +10,17 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 export const SIDEBAR_COLLAPSED_KEY = "works.sidebarCollapsed";
 export const SIDEBAR_RAIL_KEY = "works.sidebarRail";
 export type SidebarMode = "expanded" | "rail" | "hidden";
-const WIDE_QUERY = "(min-width: 768px)";
+/** Di bawah lebar ini sidebar berupa overlay (14b.2g), bukan kolom yang menempel. */
+export const DOCK_MIN_WIDTH_PX = 900;
+const WIDE_QUERY = `(min-width: ${DOCK_MIN_WIDTH_PX}px)`;
 
 type AppShell = {
   /** Sidebar terlihat saat ini (menempel dan tidak terlipat di layar lebar; overlay terbuka di layar sempit). */
   sidebarVisible: boolean;
   /** Dilipat oleh pengguna (hanya berlaku di layar lebar). */
   collapsed: boolean;
+  /** Sidebar menempel sebagai kolom (jendela >= 900 px); false = overlay. */
+  docked: boolean;
   /** Keadaan sidebar menempel di layar lebar. */
   mode: SidebarMode;
   overlayOpen: boolean;
@@ -115,6 +119,7 @@ export function AppShellProvider({ children }: { children: ReactNode }) {
     () => ({
       sidebarVisible: wide ? !collapsed : overlayOpen,
       collapsed,
+      docked: wide,
       mode: collapsed ? "hidden" : railed ? "rail" : "expanded",
       overlayOpen,
       searchOpen,
@@ -128,7 +133,7 @@ export function AppShellProvider({ children }: { children: ReactNode }) {
   return <AppShellContext.Provider value={value}>{children}</AppShellContext.Provider>;
 }
 
-const FALLBACK: AppShell = { sidebarVisible: true, collapsed: false, mode: "expanded", overlayOpen: false, searchOpen: false, setSearchOpen: () => undefined, toggleSidebar: () => undefined, cycleMode: () => undefined, closeOverlay: () => undefined };
+const FALLBACK: AppShell = { sidebarVisible: true, collapsed: false, docked: true, mode: "expanded", overlayOpen: false, searchOpen: false, setSearchOpen: () => undefined, toggleSidebar: () => undefined, cycleMode: () => undefined, closeOverlay: () => undefined };
 
 /** Di luar provider (mis. tes komponen tunggal) tombol toggle tidak melakukan apa pun. */
 export function useAppShell(): AppShell {

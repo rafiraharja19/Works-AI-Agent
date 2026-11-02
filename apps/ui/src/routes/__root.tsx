@@ -1,5 +1,5 @@
 import { Outlet, createRootRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { Toaster } from "sonner";
 import { AppSidebar } from "@/components/app-sidebar";
 import { ChatHistorySearchModal } from "@/components/chat-history-search-modal";
@@ -16,20 +16,21 @@ export const Route = createRootRoute({ component: RootLayout });
 
 function Shell() {
   const pending = useInboxCount();
-  const { collapsed, mode, overlayOpen, closeOverlay, toggleSidebar, searchOpen, setSearchOpen } = useAppShell();
-  useDesktopCommands(toggleSidebar);
+  const { collapsed, mode, overlayOpen, closeOverlay, cycleMode, searchOpen, setSearchOpen } = useAppShell();
+  const openSearch = useCallback(() => setSearchOpen(true), [setSearchOpen]);
+  useDesktopCommands(cycleMode, openSearch);
   const { t } = useI18n();
-  useGlobalShortcuts(toggleSidebar, {
+  useGlobalShortcuts(cycleMode, {
     "new-chat": t("shortcut.newChat"),
     settings: t("shortcut.settings"),
     "toggle-sidebar": t("shortcut.toggleSidebar"),
+    search: t("bot.shortcutSearch"),
     "go-chat": t("shortcut.goChat"),
     "go-inbox": t("shortcut.goInbox"),
     "go-knowledge": t("shortcut.goKnowledge"),
     "go-tasks": t("shortcut.goTasks"),
-  });
+  }, openSearch);
   const [shortcutHelpOpen, setShortcutHelpOpen] = useState(false);
-  useShortcut("mod+k", () => setSearchOpen(true), { scope: "global", allowInInput: true, description: t("bot.shortcutSearch") });
   useShortcut("mod+/", () => setShortcutHelpOpen(true), { scope: "global", allowInInput: true, description: t("bot.shortcutHelp") });
   return (
     <div className="flex h-dvh overflow-hidden bg-background text-foreground">
