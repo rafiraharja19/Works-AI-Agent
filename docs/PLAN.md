@@ -891,6 +891,7 @@ Dimulai **setelah seluruh Fase 19 selesai** (19.0–19.11, termasuk rilis 1.7.0 
 
 **Aturan ringkas** (rincian di rencana §2–§3):
 - Satu sub-fase = satu cabang `fase-14b-<id>-<slug>` dari `main` terbaru = satu PR; satu irisan = satu commit; selalu di worktree terpisah.
+- **Kesesuaian mockup (wajib, 2026-11-02):** akhir setiap sub-fase UI, tampilan aplikasi nyata dibandingkan berdampingan dengan [mockup-14b.html](design/mockup-14b.html) (buat mockup dulu bila belum ada) dan selisihnya dicatat di deskripsi PR; lihat rencana §3.2 butir 4a dan §3.2a.
 - Tes merah dulu. Klaim layout hanya dibuktikan sapuan Chromium nyata (`test:ui-sweep`, dibangun di 14b.T); vitest hanya memeriksa struktur dan semantik.
 - Backend dikunci lebih dulu (B1–B4) dan tetap kompatibel dengan UI yang masih ada di `main` (aturan siap rilis, rencana §3.4).
 - Setiap sub-fase berakhir dengan PR, PushNotification, lalu **BERHENTI untuk tinjauan pemilik** sebelum merge (izin tetap D2 setelah disetujui).

@@ -100,12 +100,32 @@ Kode ID: audit 1 dan audit 2 ditulis tanpa awalan (polanya tidak bertabrakan). B
    - entri `ui-sweep-known.json` milik sub-fase ini sudah dihapus.
 3. `npm run test:e2e` di `apps/desktop` bila shell, chat, atau Electron tersentuh.
 4. Screenshot light/dark × 720/1280/1920 lewat `test:ui-sweep -- --shots`. Lampirkan ke PR.
+4a. **Kesesuaian mockup (wajib, setiap sub-fase UI; ditambahkan 2026-11-02 atas permintaan pemilik).** Tampilan hasil harus sama dengan `mockup-14b.html`; lulus sapuan saja tidak cukup:
+   - Tentukan bagian mockup yang relevan lewat tabel di §3.2a. Bila sub-fase menyentuh tampilan yang **belum punya mockup**, buat mockup-nya lebih dulu di `mockup-14b.html` (token Works, light dan dark) dan tambahkan ke tabel.
+   - Ambil screenshot aplikasi nyata (data `seed_ui_audit.py`, keadaan yang sama dengan mockup) light dan dark pada 1280 dan 720, lalu **tampilkan berdampingan dengan bagian mockup** (browser pane: buka `mockup-14b.html#<id>`). Tampilkan juga kepada pemilik di akhir sub-fase (lampiran PR dan PushNotification).
+   - Periksa per butir: tata letak dan urutan elemen, jarak dan ukuran, tipografi (ukuran, berat, serif/sans), warna dan kontras (token), radius dan bayangan, ikon, teks label (sentence case, Inggris), keadaan (kosong, aktif, hover/fokus, galat), dan perilaku responsif.
+   - Setiap selisih ditulis di tabel "Kesesuaian mockup" pada deskripsi PR: **diperbaiki** (irisan perbaikan di PR yang sama), atau **penyimpangan yang disengaja** beserta alasannya dan persetujuan pemilik. Tanpa tabel ini PR tidak dibuka.
+   - Mockup yang ternyata keliru atau usang diperbarui di PR yang sama, bukan dibiarkan berbeda dari aplikasi.
 5. **Uji manual Electron** yang tercantum di sub-fase itu. Hasilnya ditulis di deskripsi PR (lulus, gagal, atau tidak bisa diuji beserta alasannya).
 6. Checklist `apple-design.md` §10 pada komponen yang berubah.
 7. Tinjauan Opus: `code-review` medium. Ditambah tinjauan keamanan untuk 14b.B2 (gateway), 14b.10b (iframe web-app), dan 14b.14 (IPC dialog).
 8. Perbarui baris 14b di `docs/PLAN.md`, kolom status di matriks cakupan `docs/design/rencana-14b.md` (§9), dan `docs/status/fase-14b.md`.
 
+### 3.2a Pemetaan sub-fase ke bagian mockup (`mockup-14b.html`)
+| Sub-fase | Bagian mockup (`id`) |
+|---|---|
+| 14b.6 (token, tipografi, kontrol) | semua bagian (token, serif, radius, kontrol); periksa pada `sidebar`, `chat-stream`, `settings` |
+| 14b.2 | `sidebar`, `sidebar-kanal` |
+| 14b.5 | `explain`, `sources`, `side-chat` (Session rail melayang), `subagen` (rangka kartu), `chat-changes` |
+| 14b.16 | `kartu-inline`, `chat-stream` (dock) |
+| 14b.10a–c | `chat-stream`, `chat-changes`, `side-chat` |
+| 14b.9, 14b.15 | `activity-stream`, `subagen` |
+| 14b.4, 14b.13, 14b.14 | `settings` |
+| 14b.11 | `inbox` |
+| 14b.3, 14b.12, 14b.7 | landing, onboarding, state dan loader: buat mockup baru bila belum ada (aturan 4a) |
+
 ### 3.3 Akhir sub-fase
+- Kesesuaian mockup (3.2 butir 4a) selesai dan tabelnya ada di deskripsi PR.
 - PR dibuka.
 - PushNotification berisi ringkasan dan tautan screenshot.
 - **BERHENTI:** pemilik meninjau.
@@ -521,6 +541,7 @@ Uji manual: kinerja gulir 300 pesan di build produksi Electron (frame, long task
 | 2026-11-01 | §14, K12, B2a, B3d, B3g, B4a, B4d *(baru)*, B4e *(baru)*, 5e, 5g, 9a–9g, 10a-1/4/5, 10b-5 *(baru)*, 4h *(baru)*, 16a, 16b, 1a, 1d, Ta | Audit agentic activity stream (Claude.ai + Hermes + khas Works) dilebur. 14b.9 berganti nama "Agentic activity stream". Kategori 4 dikerjakan setelah 1.10.0 | Permintaan pemilik | disetujui pemilik |
 | 2026-11-01 | AS-49, B4a, B4f *(baru)*, 9f, 4d, §14.2a | Pembelajaran otomatis tampil di stream (ekstraksi per giliran + tinjauan setelah giliran); tinjauan kebiasaan di Knowledge | Pertanyaan pemilik lewat sesi lain | disetujui pemilik |
 | 2026-11-01 | §14.2b, K1, K2, §6a, B2a, B2g/B2h *(baru)*, 16a–16d, 1a, 1d | Kartu Keputusan (acuan `decision-card.md`, AS-50–57). **Kartu pertanyaan pindah dari atas composer ke dalam kolom chat (inline)**, ciut di tempat setelah dijawab; Pin dihapus; chip "waiting for your answer" di dock; konfirmasi 2 opsi = tombol mendatar + Ctrl ⏎ | Revisi pemilik + mockup `works_inline_question_card_mockup` | disetujui pemilik |
+| 2026-11-02 | §3.2 butir 4a, §3.2a, §3.3; audit kesesuaian mockup 14b.6/14b.2/14b.5 | Gerbang "kesesuaian mockup" wajib di setiap sub-fase UI; sub-fase yang sudah di-merge diaudit lebih dulu sebelum 14b.16 dilanjutkan | Permintaan pemilik | disetujui pemilik |
 | 2026-11-01 | §10, §15, B1a, B1d, B1e, B2a–B2g, B3g, B4a–B4f, AS-49, 5c, 6a, 6e, 9a, 9e | Audit ulang terhadap 1.9.8 (3fb85df): koreksi fakta per lapisan dengan bukti kode dan probe; N14b-1 (kartu dimuat ulang kehilangan `diff`, teks dipotong 4.000) masuk B2a; `memory_saved` dibatalkan; B1e dan B2f/B2g diperkecil; fitur 1.9.8 yang wajib dipertahankan dicatat; kartu izin selalu baris bernomor; tuan rumah kartu setelah muat ulang = bubble sementara | Permintaan pemilik setelah rilis 1.9.8 | disetujui pemilik |
 | 2026-11-02 | 9a, 9f, B4f (irisan susulan **9f-2**) | `learning_update` tidak dikirim sebagai frame: tinjauan belajar jalan di thread latar setelah stream ditutup, jadi `learned` (B4f) baru ada setelah giliran. Opsi A dipilih pemilik: setelah frame akhir (`done`/`response_done`) klien memanggil `GET /api/conversations/{id}/active-path` dan memperbarui `learned` pesan asisten itu, diulang paling banyak 3 kali (jeda 2 s, 4 s, 8 s) sampai ada hasil atau habis; berhenti bila percakapan berganti. Frame `learning_update` tetap diterima bila run kebetulan masih terbuka. Tanpa perubahan backend. Tes: `chat-store`/`chat-sse` dengan pengatur waktu palsu (hasil muncul pada percobaan ke-2; tanpa hasil → berhenti setelah 3 kali; ganti percakapan membatalkan). | Batasan B4f yang dicatat di PR 14b.B4 | disetujui pemilik |
 

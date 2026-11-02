@@ -1,7 +1,7 @@
 /**
  * Sapuan UI (14b.T, K11): menyalakan Electron + backend dengan data seed SEMENTARA, lalu memeriksa tata letak di Chromium nyata lewat CDP.
  *
- *   npm run test:ui-sweep -- [--tier quick|full] [--scope nama,nama] [--fullscreen] [--shots] [--strict-known] [--list]
+ *   npm run test:ui-sweep -- [--tier quick|full] [--scope nama,nama] [--fullscreen] [--shots] [--widths 720,1280] [--themes light,dark] [--strict-known] [--list]
  *
  * Prasyarat: `npm run build` di apps/ui dan Python backend (WORKS_PYTHON atau services/agent/.venv). Tidak butuh internet.
  * Keluaran: ringkasan di konsol dan JSON di test/out/ (gitignore). Kode keluar 0 bila semua kegagalan tercatat di ui-sweep-known.json
@@ -159,9 +159,10 @@ async function main() {
     return;
   }
 
-  const themes = tier === "full" ? ["light", "dark"] : ["dark"];
+  const listOption = (name) => option(name, "").split(",").map((item) => item.trim()).filter(Boolean);
+  const themes = listOption("themes").length ? listOption("themes") : tier === "full" ? ["light", "dark"] : ["dark"];
   const scales = tier === "full" ? [1, 1.25] : [1];
-  const widths = fullscreen ? [0] : widthsFor(tier);
+  const widths = fullscreen ? [0] : listOption("widths").length ? listOption("widths").map(Number) : widthsFor(tier);
 
   for (const scenario of scenarios) {
     const conversationId = scenario.title ? byTitle.get(scenario.title) : undefined;
@@ -170,10 +171,12 @@ async function main() {
       continue;
     }
     const route = scenario.route ?? `#/chat?c=${conversationId}`;
-    const scenarioWidths = scenario.quickWidths && tier === "quick" ? scenario.quickWidths : widths;
+    const scenarioWidths = scenario.quickWidths && tier === "quick" && !listOption("widths").length ? scenario.quickWidths : widths;
     for (const theme of themes) {
       for (const scale of scales) {
         await page.evaluate(`window.works.desktop.setTheme(${JSON.stringify(theme)})`);
+        await page.evaluate(`localStorage.setItem("works.theme", ${JSON.stringify(theme)})`); // pilihan UI (THEME_STORAGE_KEY); tanpa ini UI tetap mengikuti tema sistem dan tangkapan "light" gelap
+        await sleep(800); // tema asli perlu waktu menyebar sebelum reload; tanpa jeda tangkapan "light" bisa tetap gelap
         let needsReload = true;
         for (const height of scenario.heights) {
           for (const width of scenarioWidths) {
@@ -227,7 +230,9 @@ async function main() {
             }
             const consoleErrors = problems.filter((text) => !/ERR_|Failed to load resource|invalid\.example\.invalid/.test(text) && !/Maximum update depth/.test(text));
             if (consoleErrors.length && !crashed && !updateDepth) found.push({ kind: "console-error", detail: consoleErrors.slice(0, 3) });
-            if (shots && found.length === 0) {
+            if (shots) {
+              // Daftar Recents dimuat belakangan (bisa > 3 dtk di data seed); tunggu agar tangkapan tidak menampilkan "No conversations yet."
+              await waitFor(() => page.evaluate(`!document.body.innerText.includes("No conversations yet.")`), { timeout: 10_000, label: "daftar riwayat" }).catch(() => {});
               mkdirSync(join(outDir, "shots"), { recursive: true });
               const { data } = await page.send("Page.captureScreenshot", { format: "png" });
               writeFileSync(join(outDir, "shots", `${scenario.name.replace(/[^\w-]+/g, "_")}-${theme}-${where.width}x${height}.png`), Buffer.from(data, "base64"));

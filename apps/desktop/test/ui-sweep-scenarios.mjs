@@ -81,6 +81,15 @@ function askCard(title) {
 export const SCENARIOS = [
   { name: "smoke", route: "#/chat", heights: QUICK_HEIGHTS, tiers: ["quick", "full"], required: [], check: "[]" },
   {
+    // Bahan perbandingan dengan mockup-14b.html (gerbang kesesuaian mockup, rencana §3.2 butir 4a): percakapan biasa tanpa kartu.
+    name: "mock-chat",
+    title: "Audit · ASCII diagram",
+    heights: QUICK_HEIGHTS,
+    tiers: ["quick", "full"],
+    required: ["[data-chat-column]"],
+    check: `(() => [])()`,
+  },
+  {
     name: "chat-explain",
     title: "I9 · Explain tanpa kartu",
     heights: QUICK_HEIGHTS,
@@ -104,9 +113,15 @@ export const SCENARIOS = [
     tiers: ["quick", "full"],
     required: ["[data-chat-column]", "[data-rail-toggle]"],
     prepare: `(async () => {
+      if (!document.getElementById("sweep-no-transition")) {
+        const style = document.createElement("style");
+        style.id = "sweep-no-transition";
+        style.textContent = "*, *::before, *::after { transition: none !important; }"; // jendela latar menahan transisi CSS; ukur keadaan akhir
+        document.head.appendChild(style);
+      }
       const toggle = document.querySelector("[data-rail-toggle]");
       if (toggle && toggle.getAttribute("aria-pressed") !== "true") toggle.click();
-      await new Promise((resolve) => setTimeout(resolve, 450));
+      await new Promise((resolve) => setTimeout(resolve, 900)); // transisi padding kolom + muat ulang pilihan rail
       return true;
     })()`,
     check: `(() => {
@@ -118,7 +133,7 @@ export const SCENARIOS = [
       const railLeft = rail.getBoundingClientRect().left;
       if (rail.hasAttribute("data-docked")) {
         if (col && col.right > railLeft + 1) out.push({ kind: "rail-overlap", detail: { columnRight: col.right, railLeft } });
-        const hits = window.__sweep.hitTest().filter((h) => /attach|copy|regenerate|retry|edit/i.test(h.label));
+        const hits = window.__sweep.hitTest().filter((h) => h.offscreen === 0 && /attach|copy|regenerate|retry|edit/i.test(h.label)); // elemen di luar layar (belum digulir) bukan tertimpa
         if (hits.length) out.push({ kind: "message-hit", detail: hits });
       }
       return out;
