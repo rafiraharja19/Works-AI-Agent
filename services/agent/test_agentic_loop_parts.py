@@ -288,8 +288,10 @@ def test_giliran_campuran_hanya_dispatch_tool_sah_dan_menjaga_urutan() -> None:
 
         assert dispatched == ["calculate"], dispatched
         assert "Hasilnya 2." in items
-        assert ("__tool_call__", "calculate") in items
-        assert ("__tool_result__", "calculate", {"result": 2}) in items
+        call = next(item for item in items if isinstance(item, tuple) and item[0] == "__tool_call__")
+        assert call[1:3] == ("calculate", {"expression": "1 + 1"}) and call[3]  # 14b.B4a: argumen dan id ikut
+        result = next(item for item in items if isinstance(item, tuple) and item[0] == "__tool_result__")
+        assert result[1:3] == ("calculate", {"result": 2}) and result[3] == call[3] and isinstance(result[4], int)
         assert not any(
             isinstance(item, tuple)
             and item[0] in {"__tool_call__", "__tool_result__"}

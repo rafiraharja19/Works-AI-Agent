@@ -657,6 +657,11 @@ PAUSE_TOOL_NAMES = {"ask_user_question"}
 MAX_ASK_ROUNDS = 2
 
 
+def reasoning_enabled() -> bool:
+    """Minta ringkasan pikiran dari provider yang mendukung (14b.B4c); ``WORKS_REASONING=0`` mematikannya."""
+    return os.environ.get("WORKS_REASONING", "1").strip().lower() not in ("0", "false", "off", "no")
+
+
 def _json_safe(value: Any) -> Any:
     """Salinan JSON murni (state pause disimpan di DB sebagai JSON)."""
 
@@ -797,6 +802,7 @@ def _run_agentic_loop(
                 max_output_tokens=max_output_tokens,
                 tool_mode=TOOL_MODE_ANY if forced else "auto",
                 allowed_tools=[force_first_tool] if forced else None,
+                include_thoughts=reasoning_enabled(),
             )
 
         # Kegagalan di tengah keluaran tetap dilempar (interrupted); recovery hanya
@@ -811,6 +817,9 @@ def _run_agentic_loop(
 
             if telemetry and attempt_id is not None:
                 telemetry.observe_generation_chunk(attempt_id, delta.raw, text=text)
+
+            if getattr(delta, "thought", None):
+                yield ("__reasoning__", delta.thought)  # 14b.B4c
 
             if text:
                 turn_text_chars += len(text)

@@ -334,6 +334,7 @@ async def _stream_ask_user_response(
                     "images": images,
                     "segments": persist_segments,
                     "tool_activity": finalizer.activity.items or None,
+                    "reasoning": finalizer.reasoning or None,
                     "response_protocol_version": 2 if v2 else None,
                     "parent_id": resumable_state.get("tree_parent_id"),
                 },

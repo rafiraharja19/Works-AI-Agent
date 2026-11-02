@@ -62,7 +62,7 @@ class ResumeParityTests(unittest.IsolatedAsyncioTestCase):
 
         frames = await self._post({"resume_agentic_stream": _text_stream, "insert_message": fail_insert,
                                    "release_pending_tool_call": released}, "2")
-        self.assertEqual(frames[-1]["type"], "error")
+        self.assertEqual(frames[-1]["type"], "response_error")  # 14b.B4e: v2 memakai response_error
         released.assert_called_once()
 
     async def test_resume_tool_artifact_is_in_v2_segments_and_persistence(self) -> None:

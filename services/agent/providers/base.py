@@ -25,6 +25,7 @@ class TurnRequest:
     tool_mode: str = TOOL_MODE_AUTO
     allowed_tools: Optional[list[str]] = None
     response_schema: Any = None  # kelas Pydantic atau dict JSON Schema: minta keluaran JSON terstruktur
+    include_thoughts: bool = False  # minta ringkasan pikiran model bila provider/modelnya mendukung (14b.B4c); selain itu diabaikan
 
 
 @dataclass
@@ -38,6 +39,7 @@ class Delta:
     text: Optional[str] = None
     parts: list[Part] = field(default_factory=list)
     raw: Any = None
+    thought: Optional[str] = None  # potongan ringkasan pikiran (bukan bagian jawaban dan tidak masuk riwayat)
 
 
 @dataclass

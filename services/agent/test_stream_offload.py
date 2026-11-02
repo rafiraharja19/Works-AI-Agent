@@ -116,6 +116,7 @@ _BASELINE_RESUME: list[dict[str, Any]] = [
         "type": "done", "conversation_id": "conversation-1", "message_id": "message-assistant",
         "model": _MODEL, "route": "ask_user_question_resume", "sources": None, "web_sources": None,
         "images": None, "message": "Halo dunia.", "file_uris": [], "save_failed": False,
+        "created_at": None, "memory_used": [],  # 14b.B4e: sama dengan frame akhir stream utama
     },
 ]
 

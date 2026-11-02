@@ -19,6 +19,8 @@ from schemas import ActionArtifact, TERMINAL_ARTIFACT_TYPES
 from response_segments import SegmentStreamer, validate_persistable
 from stream_filter import ArtifactStreamFilter
 from tool_activity import ActivityTracker
+
+MAX_REASONING_CHARS = 20000
 from web_search import trim_sources_for_ui
 
 EMPTY_REPLY_NOTICE = "_The assistant did not write a reply. The model may have run out of output tokens or stopped after using a tool. Try again or rephrase your request._"
@@ -62,6 +64,7 @@ class ResponseFinalizer:
         self.collected_web_sources: list[dict[str, Any]] = []
         self.collected_images: list[dict[str, Any]] = []
         self.auto_run_announced = False
+        self.reasoning = ""  # 14b.B4c: ringkasan pikiran model giliran ini (dibatasi)
         self.activity = ActivityTracker()  # 14b.B4a: frame tool_activity dan daftar yang disimpan bersama pesan
         self.tool_trace: list[tuple[str, bool]] = []  # (nama tool, berhasil?) untuk pemicu belajar latar (15.4-b)
         self._diagram_active = False
@@ -118,6 +121,13 @@ class ResponseFinalizer:
             return []
         if isinstance(item, tuple) and item[0] == "__artifact__":
             return self.accept_artifact(item[1], tool_artifact=True)
+        if isinstance(item, tuple) and item[0] == "__reasoning__":
+            chunk = str(item[1] or "")
+            if not chunk or len(self.reasoning) >= MAX_REASONING_CHARS:
+                return []
+            chunk = chunk[: MAX_REASONING_CHARS - len(self.reasoning)]
+            self.reasoning += chunk
+            return [{"type": "reasoning", "text": chunk}]
         if isinstance(item, tuple) and item[0] == "__tool_waiting__":
             frame = self.activity.waiting(item[2])
             return [frame] if frame else []

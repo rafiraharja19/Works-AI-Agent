@@ -163,10 +163,13 @@ def insert_message(
     origin: Optional[str] = None,
     usage: Optional[dict] = None,
     tool_activity: Optional[list] = None,
+    reasoning: Optional[str] = None,
 ) -> dict:
     payload = {"conversation_id": conversation_id, "role": role, "content": content}
     if usage:  # 14b.B3g: pemakaian dan hasil akhir giliran (input_tokens, output_tokens, cost_usd, fallback_from, duration_ms, final_status, error_code)
         payload.update({key: value for key, value in usage.items() if key in USAGE_COLUMNS and value is not None})
+    if reasoning:  # 14b.B4c
+        payload["reasoning"] = reasoning
     if tool_activity:  # 14b.B4a
         payload["tool_activity"] = tool_activity
     if origin is not None:

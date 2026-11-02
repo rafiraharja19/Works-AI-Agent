@@ -39,7 +39,7 @@ class PendingQuestionMetadataTests(unittest.TestCase):
         self.row.update({"attempt_id": "secret", "signature": "secret"})
         self.row["questions"][0].update({"signature": "secret", "state": "secret"})
         result = self.public()
-        self.assertEqual(set(result), {"id", "conversation_id", "tool_name", "questions", "parent_message_id", "expected_leaf_id"})
+        self.assertEqual(set(result), {"id", "conversation_id", "tool_name", "questions", "parent_message_id", "expected_leaf_id", "partial_text"})
         self.assertNotIn("secret", str(result))
         self.assertEqual(result["parent_message_id"], "u1")
         self.assertEqual(result["expected_leaf_id"], "a1")

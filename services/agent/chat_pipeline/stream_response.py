@@ -780,6 +780,7 @@ async def _stream_chat_response(
                     parent_id=tree_parent_id if tree_mode_enabled() else None,
                     usage=_message_usage(telemetry, route.model),
                     tool_activity=finalizer.activity.items or None,
+                    reasoning=finalizer.reasoning or None,
                 )
                 if tree_mode_enabled():
                     await asyncio.to_thread(advance_active_leaf, conversation["id"], tree_expected_leaf_id, assistant_message["id"])
