@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Badge, Card, Checkbox, Field, QueryState, inputClass, useAction } from "@/components/kit";
 import { confirmAction } from "@/lib/confirm";
 import { splitCommand, toolHooksApi, type HookTestResult, type ToolHook } from "@/lib/tool-hooks-api";
+import { NativeSelect } from "@/components/ui/unstyled";
 
 const DECISION_TEXT: Record<HookTestResult["decision"], string> = { none: "No decision (the tool would run as usual)", block: "Would block the tool", ask: "Would ask you to approve the tool" };
 
@@ -120,10 +121,10 @@ export function ToolHooksCard() {
           </Field>
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="When">
-              <select className={inputClass} value={event} onChange={(e) => setEvent(e.target.value as ToolHook["event"])}>
+              <NativeSelect className={inputClass} value={event} onChange={(e) => setEvent(e.target.value as ToolHook["event"])}>
                 <option value="pre_tool">Before a tool runs</option>
                 <option value="post_tool">After a tool ran (log only)</option>
-              </select>
+              </NativeSelect>
             </Field>
             <Field label="For tools" hint="Names or patterns, separated by commas, such as run_shell or mcp*. * means all.">
               <input className={inputClass} value={tools} onChange={(e) => setTools(e.target.value)} />

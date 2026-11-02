@@ -4,6 +4,8 @@ import { AlertTriangle } from "lucide-react";
 import { actionDecisionsQueryKey, useActionDecisions } from "@/lib/action-decisions";
 import { useI18n, type Translate } from "@/lib/i18n";
 import type { ActionDecisionInput } from "@/lib/chat-sse";
+import { NativeSelect, UnstyledButton } from "@/components/ui/unstyled";
+import { buttonVariants } from "@/components/ui/button";
 
 type ActionOperationData = {
   id: string;
@@ -143,14 +145,14 @@ export function ChatArtifactAction({
   return (
     <div className="space-y-3 rounded-xl border border-accent/30 bg-surface p-4">
       {pendingOps.length > 1 && (
-        <button
+        <UnstyledButton
           type="button"
           disabled={locked}
           onClick={() => void approveAll()}
-          className="btn-primary w-full text-footnote"
+          className={buttonVariants({ variant: "primary", size: "sm", className: "w-full text-footnote" })}
         >
           {t("bot.artifactActionApproveAll")}
-        </button>
+        </UnstyledButton>
       )}
       <div className="space-y-2">
         {operations.map((op) => {
@@ -224,7 +226,7 @@ export function ChatArtifactAction({
                     className="input-field w-full text-footnote"
                   />
                   <div className="grid grid-cols-2 gap-2">
-                    <select
+                    <NativeSelect
                       value={categoryValue}
                       aria-label={t("bot.artifactActionFieldCategory")}
                       onChange={(e) =>
@@ -241,7 +243,7 @@ export function ChatArtifactAction({
                           {c.label}
                         </option>
                       ))}
-                    </select>
+                    </NativeSelect>
                     <input
                       type="datetime-local"
                       aria-label={t("bot.artifactActionFieldDueDate")}
@@ -258,13 +260,13 @@ export function ChatArtifactAction({
                       className="input-field text-footnote"
                     />
                   </div>
-                  <button
+                  <UnstyledButton
                     type="button"
                     onClick={() => setEditingId(null)}
-                    className="btn-secondary w-full text-footnote"
+                    className={buttonVariants({ variant: "secondary", size: "sm", className: "w-full text-footnote" })}
                   >
                     {t("bot.artifactActionEditDone")}
-                  </button>
+                  </UnstyledButton>
                 </div>
               ) : confirmDeleteId === op.id ? (
                 <div className="flex items-center gap-2">
@@ -272,35 +274,35 @@ export function ChatArtifactAction({
                     <AlertTriangle className="size-3.5" />
                     {t("bot.artifactActionConfirmDelete")}
                   </span>
-                  <button
+                  <UnstyledButton
                     type="button"
                     disabled={locked}
                     onClick={() => void submitOne(op, "approve")}
-                    className="btn-primary ml-auto shrink-0 px-2 py-1 text-footnote"
+                    className={buttonVariants({ variant: "primary", size: "sm", className: "ml-auto shrink-0 px-2 py-1 text-footnote" })}
                   >
                     {t("bot.artifactActionConfirmYes")}
-                  </button>
-                  <button
+                  </UnstyledButton>
+                  <UnstyledButton
                     type="button"
                     onClick={() => setConfirmDeleteId(null)}
-                    className="btn-secondary shrink-0 px-2 py-1 text-footnote"
+                    className={buttonVariants({ variant: "secondary", size: "sm", className: "shrink-0 px-2 py-1 text-footnote" })}
                   >
                     {t("bot.artifactActionConfirmNo")}
-                  </button>
+                  </UnstyledButton>
                 </div>
               ) : (
                 <div className="flex flex-wrap items-center gap-2">
                   {isEditable && (
-                    <button
+                    <UnstyledButton
                       type="button"
                       disabled={locked}
                       onClick={() => setEditingId(op.id)}
-                      className="btn-secondary px-2 py-1 text-footnote"
+                      className={buttonVariants({ variant: "secondary", size: "sm", className: "px-2 py-1 text-footnote" })}
                     >
                       {t("bot.artifactActionEdit")}
-                    </button>
+                    </UnstyledButton>
                   )}
-                  <button
+                  <UnstyledButton
                     type="button"
                     disabled={locked}
                     onClick={() =>
@@ -308,18 +310,18 @@ export function ChatArtifactAction({
                         ? setConfirmDeleteId(op.id)
                         : void submitOne(op, "approve")
                     }
-                    className="btn-primary px-2 py-1 text-footnote"
+                    className={buttonVariants({ variant: "primary", size: "sm", className: "px-2 py-1 text-footnote" })}
                   >
                     {t("bot.artifactActionApprove")}
-                  </button>
-                  <button
+                  </UnstyledButton>
+                  <UnstyledButton
                     type="button"
                     disabled={locked}
                     onClick={() => void submitOne(op, "reject")}
-                    className="btn-secondary px-2 py-1 text-footnote"
+                    className={buttonVariants({ variant: "secondary", size: "sm", className: "px-2 py-1 text-footnote" })}
                   >
                     {t("bot.artifactActionReject")}
-                  </button>
+                  </UnstyledButton>
                 </div>
               )}
             </div>

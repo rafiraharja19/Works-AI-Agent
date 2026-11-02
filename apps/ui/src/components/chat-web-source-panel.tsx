@@ -2,6 +2,7 @@ import { useId, useState } from "react";
 import { BookOpen, ChevronDown, ChevronUp, ExternalLink } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import type { WebSource } from "@/lib/chat-sse";
+import { UnstyledButton } from "@/components/ui/unstyled";
 
 export function ChatWebSourcePanel({ sources }: { sources: WebSource[] }) {
   const { t } = useI18n();
@@ -12,7 +13,7 @@ export function ChatWebSourcePanel({ sources }: { sources: WebSource[] }) {
 
   return (
     <div className="rounded-xl border border-border bg-surface text-footnote">
-      <button
+      <UnstyledButton
         type="button"
         onClick={() => setExpanded((v) => !v)}
         aria-expanded={expanded}
@@ -28,7 +29,7 @@ export function ChatWebSourcePanel({ sources }: { sources: WebSource[] }) {
         ) : (
           <ChevronDown className="size-4 shrink-0" />
         )}
-      </button>
+      </UnstyledButton>
       <ul
         id={listId}
         hidden={!expanded}

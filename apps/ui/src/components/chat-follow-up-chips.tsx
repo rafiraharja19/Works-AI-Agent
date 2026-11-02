@@ -17,6 +17,7 @@ import {
   type ActionChip,
 } from "@/lib/follow-up-chip-rules";
 import { composeChips } from "@/lib/follow-up-chip-compose";
+import { UnstyledButton } from "@/components/ui/unstyled";
 
 const ACTION_ICONS: Record<ActionChip["icon"], LucideIcon> = {
   code: Code2,
@@ -102,7 +103,7 @@ export function ChatFollowUpChips({
           className="flex min-w-0 flex-wrap gap-x-4 gap-y-0 px-1 py-1"
         >
           {visibleTopics.map((chip) => (
-            <button
+            <UnstyledButton
               key={chip.id}
               type="button"
               data-chip-kind="topic"
@@ -115,7 +116,7 @@ export function ChatFollowUpChips({
               <span className="min-w-0 break-words whitespace-normal underline decoration-foreground/40 underline-offset-4 group-hover/chip:decoration-foreground">
                 {chip.label}
               </span>
-            </button>
+            </UnstyledButton>
           ))}
         </div>
       </div>
@@ -123,7 +124,7 @@ export function ChatFollowUpChips({
         {visibleActions.map((chip) => {
           const Icon = ACTION_ICONS[chip.action.icon];
           return (
-            <button
+            <UnstyledButton
               key={chip.id}
               type="button"
               data-chip-kind="action"
@@ -136,11 +137,11 @@ export function ChatFollowUpChips({
               <span className="min-w-0 break-words whitespace-normal">
                 {t(chip.action.labelKey)}
               </span>
-            </button>
+            </UnstyledButton>
           );
         })}
         {hiddenCount > 0 && (
-          <button
+          <UnstyledButton
             type="button"
             data-chip-more
             disabled={disabled}
@@ -153,7 +154,7 @@ export function ChatFollowUpChips({
             className="min-h-9 max-w-full rounded-sm px-2 py-1 text-footnote text-foreground/80 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50"
           >
             {t(expanded ? "bot.followUpLess" : "bot.followUpMore", { n: hiddenCount })}
-          </button>
+          </UnstyledButton>
         )}
       </div>
     </div>

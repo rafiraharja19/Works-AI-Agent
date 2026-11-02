@@ -7,6 +7,7 @@ import { FolderX, Plug } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { confirmAction } from "@/lib/confirm";
 import { ProjectInstructionsCard } from "@/components/settings/project-instructions-card";
+import { NativeSelect } from "@/components/ui/unstyled";
 
 function FoldersCard() {
   const queryClient = useQueryClient();
@@ -55,10 +56,10 @@ function FoldersCard() {
             <input className={inputClass} value={path} onChange={(e) => setPath(e.target.value)} required placeholder="D:\Projects\notes" />
           </Field>
           <Field label="Access">
-            <select className={inputClass} value={access} onChange={(e) => setAccess(e.target.value as AllowedFolder["access"])}>
+            <NativeSelect className={inputClass} value={access} onChange={(e) => setAccess(e.target.value as AllowedFolder["access"])}>
               <option value="read">Read only</option>
               <option value="readwrite">Read & write</option>
-            </select>
+            </NativeSelect>
           </Field>
           <Button type="submit" disabled={busy || !path.trim()}>
             Allow folder
@@ -109,10 +110,10 @@ export function McpForm({ onDone }: { onDone: () => void }) {
         <input className={inputClass} value={form.id} onChange={(e) => set("id", e.target.value.toLowerCase())} required pattern="[a-z0-9][a-z0-9-]{0,31}" placeholder="playwright" />
       </Field>
       <Field label="Transport">
-        <select className={inputClass} value={form.transport} onChange={(e) => set("transport", e.target.value as "stdio" | "http")}>
+        <NativeSelect className={inputClass} value={form.transport} onChange={(e) => set("transport", e.target.value as "stdio" | "http")}>
           <option value="stdio">Local program (stdio)</option>
           <option value="http">Remote URL (HTTP)</option>
-        </select>
+        </NativeSelect>
       </Field>
       {form.transport === "stdio" ? (
         <>
@@ -141,10 +142,10 @@ export function McpForm({ onDone }: { onDone: () => void }) {
         <textarea className={textareaClass} value={form.env} onChange={(e) => set("env", e.target.value)} spellCheck={false} aria-invalid={Boolean(env.error)} />
       </Field>
       <Field label="Trust" hint="“Ask” means every tool call needs your approval; “Read” lets read-only tools run on their own.">
-        <select className={inputClass} value={form.trust} onChange={(e) => set("trust", e.target.value as "ask" | "read")}>
+        <NativeSelect className={inputClass} value={form.trust} onChange={(e) => set("trust", e.target.value as "ask" | "read")}>
           <option value="ask">Ask every time</option>
           <option value="read">Allow read-only tools</option>
-        </select>
+        </NativeSelect>
       </Field>
       <div className="flex items-end justify-end gap-2">
         <Button type="button" variant="secondary" onClick={onDone}>

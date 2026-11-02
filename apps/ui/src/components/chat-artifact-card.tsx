@@ -1,6 +1,7 @@
 import { AppWindow, ImageOff, PanelRightOpen } from "lucide-react";
 import { useAiImageUrl } from "@/lib/ai-images";
 import { useI18n, type Translate, type TranslationKey } from "@/lib/i18n";
+import { UnstyledButton } from "@/components/ui/unstyled";
 
 const ARTIFACT_TYPE_KEYS: Record<string, TranslationKey> = {
   carousel: "bot.artifactTypeCarousel",
@@ -55,7 +56,7 @@ export function ChatArtifactCard({
 
   const Icon = type === "web-app" ? AppWindow : PanelRightOpen;
   return (
-    <button
+    <UnstyledButton
       type="button"
       onClick={onOpen}
       aria-label={openLabel}
@@ -72,7 +73,7 @@ export function ChatArtifactCard({
         className="size-4 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
         aria-hidden="true"
       />
-    </button>
+    </UnstyledButton>
   );
 }
 
@@ -92,7 +93,7 @@ function ImageThumbnailCard({
   const src = useAiImageUrl(artifact);
   const alt = typeof artifact.alt === "string" && artifact.alt ? artifact.alt : title;
   return (
-    <button
+    <UnstyledButton
       type="button"
       onClick={onOpen}
       aria-label={openLabel}
@@ -122,6 +123,6 @@ function ImageThumbnailCard({
           />
         </span>
       </span>
-    </button>
+    </UnstyledButton>
   );
 }

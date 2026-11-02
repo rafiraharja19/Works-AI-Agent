@@ -428,7 +428,6 @@ function SelectOptions({
     setSelected(initial?.selected ?? []);
     setOtherActive(Boolean(initial?.otherActive || initial?.otherText));
     setOtherText(initial?.otherText ?? "");
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initial]);
 
   const pickSingle = (label: string) => {

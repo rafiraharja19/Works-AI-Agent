@@ -23,6 +23,7 @@ import {
   useSideChatConfirm,
 } from "@/lib/side-chat/store";
 import { cn } from "@/lib/utils";
+import { UnstyledButton } from "@/components/ui/unstyled";
 
 const WINDOW_WIDTH = 400;
 /** Tinggi minimum/maksimum (px) saat diubah pengguna; maksimum = `max-h` jendela (36rem) bila layar cukup tinggi. */
@@ -114,7 +115,7 @@ export function ChatSideChatHost({
 function SideChatPill() {
   const { t } = useI18n();
   return (
-    <button
+    <UnstyledButton
       type="button"
       onClick={toggleSideChatFold}
       aria-label={t("bot.sideChatUnfold")}
@@ -124,7 +125,7 @@ function SideChatPill() {
       <MessageCircleMore className="size-4" aria-hidden="true" />
       {t("bot.sideChatTitle")}
       <ChevronUp className="size-4 text-muted-foreground" aria-hidden="true" />
-    </button>
+    </UnstyledButton>
   );
 }
 
@@ -318,14 +319,14 @@ function SideChatWindow({
                 className="inline-flex max-w-full items-center gap-1 rounded-md border border-border bg-surface-2 px-2 py-0.5 text-footnote"
               >
                 <span className="truncate">{file.name}</span>
-                <button
+                <UnstyledButton
                   type="button"
                   aria-label={t("bot.sideChatRemoveFile", { name: file.name })}
                   onClick={() => setFiles((current) => current.filter((_, i) => i !== index))}
                   className="rounded-sm text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                 >
                   <X className="icon-sm" aria-hidden="true" />
-                </button>
+                </UnstyledButton>
               </li>
             ))}
           </ul>
@@ -424,13 +425,13 @@ function SideChatBubble({
         </p>
       )}
       {message.redirectQuestion && (
-        <button
+        <UnstyledButton
           type="button"
           onClick={() => onAskInMain(message.redirectQuestion!)}
           className="inline-flex min-h-8 items-center rounded-lg border border-border px-3 text-footnote font-semibold transition-colors hover:border-accent hover:text-accent-link focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
         >
           {t("bot.sideChatRedirectAsk")}
-        </button>
+        </UnstyledButton>
       )}
     </div>
   );

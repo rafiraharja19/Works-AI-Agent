@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useI18n } from "@/lib/i18n";
 import type { ImageResult } from "@/lib/chat-sse";
 import { ChatImageLightbox } from "@/components/chat-image-lightbox";
+import { UnstyledButton } from "@/components/ui/unstyled";
 
 const MAX_VISIBLE = 3;
 
@@ -39,7 +40,7 @@ export function ChatImageGallery({ images }: { images: ImageResult[] }) {
         {visible.map((image, index) => {
           const isLastWithMore = index === visible.length - 1 && remaining > 0;
           return (
-            <button
+            <UnstyledButton
               key={image.image_url}
               type="button"
               onClick={() => setActiveIndex(index)}
@@ -59,7 +60,7 @@ export function ChatImageGallery({ images }: { images: ImageResult[] }) {
                   {t("bot.imageGalleryMore", { n: String(remaining) })}
                 </span>
               )}
-            </button>
+            </UnstyledButton>
           );
         })}
       </div>

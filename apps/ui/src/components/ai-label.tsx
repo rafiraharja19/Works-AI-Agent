@@ -3,6 +3,7 @@ import { Search, Sparkles } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { AiExplainPopover } from "@/components/ai-explain-popover";
 import { useI18n } from "@/lib/i18n";
+import { UnstyledButton } from "@/components/ui/unstyled";
 
 type AiLabelProps = { variant: "ai" | "local"; popover?: ReactNode };
 
@@ -39,9 +40,9 @@ export function AiLabel({ variant, popover }: AiLabelProps) {
   return (
     <Popover open={open} onOpenChange={handleOpenChange}>
       <PopoverTrigger asChild>
-        <button ref={setTriggerRef} type="button" className={className} aria-label={label}>
+        <UnstyledButton ref={setTriggerRef} type="button" className={className} aria-label={label}>
           {contents}
-        </button>
+        </UnstyledButton>
       </PopoverTrigger>
       <PopoverContent className="max-w-[calc(100vw-2rem)] break-words">{popoverContent}</PopoverContent>
     </Popover>

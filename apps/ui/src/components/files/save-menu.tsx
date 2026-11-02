@@ -1,11 +1,12 @@
 import { cloneElement, type ReactElement } from "react";
 import { useSaveFile } from "@/lib/files/use-save-file";
+import { UnstyledButton } from "@/components/ui/unstyled";
 
 type TriggerProps = { onClick?: () => void; disabled?: boolean };
 
 /**
  * Pembungkus tombol "simpan": klik mengunduh berkas ke komputer. `children` menerima status `busy` dan harus
- * mengembalikan SATU elemen tombol (IconButton atau <button>); tampilan tombol tetap milik pemanggil.
+ * mengembalikan SATU elemen tombol (IconButton atau <UnstyledButton>); tampilan tombol tetap milik pemanggil.
  * `getBlob` malas: export baru jalan saat dipilih.
  */
 export function SaveMenu({

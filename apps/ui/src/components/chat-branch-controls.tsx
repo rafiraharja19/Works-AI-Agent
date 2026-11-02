@@ -8,6 +8,8 @@ import { IconButton } from "./icon-button";
 import { useI18n } from "@/lib/i18n";
 import { treeSiblings, type ConversationTree, type TreeNode } from "@/lib/chat/tree";
 import { clearEditNotice, useEditNotice } from "@/lib/edit-notice";
+import { NativeSelect, UnstyledButton } from "@/components/ui/unstyled";
+import { buttonVariants } from "@/components/ui/button";
 
 const button =
   "inline-flex min-h-10 min-w-10 items-center justify-center gap-1 rounded-lg px-2 text-footnote text-muted-foreground hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-40 disabled:cursor-not-allowed";
@@ -66,7 +68,7 @@ export function ChatBranchControls({
           className="mb-1 flex w-full flex-wrap items-center justify-end gap-2 rounded-lg border border-border bg-surface-2/50 px-3 py-2 text-footnote text-foreground"
         >
           <span>{t("bot.treeEditedNote")}</span>
-          <button
+          <UnstyledButton
             type="button"
             className={button}
             disabled={disabled}
@@ -75,13 +77,13 @@ export function ChatBranchControls({
             }}
           >
             {t("bot.treeUndoEdit")}
-          </button>
-          <button type="button" className={button} onClick={clearEditNotice} aria-label={t("common.close")}>
+          </UnstyledButton>
+          <UnstyledButton type="button" className={button} onClick={clearEditNotice} aria-label={t("common.close")}>
             ×
-          </button>
+          </UnstyledButton>
         </div>
       ) : null}
-      <button
+      <UnstyledButton
         type="button"
         className={button}
         disabled={disabled || index === 0}
@@ -89,7 +91,7 @@ export function ChatBranchControls({
         onClick={() => void onSelect(siblings[index - 1].id)}
       >
         <ChevronLeft className="size-4" aria-hidden />
-      </button>
+      </UnstyledButton>
       <span
         className="text-footnote tabular-nums text-muted-foreground"
         aria-live="polite"
@@ -97,7 +99,7 @@ export function ChatBranchControls({
       >
         {version}
       </span>
-      <button
+      <UnstyledButton
         type="button"
         className={button}
         disabled={disabled || index === siblings.length - 1}
@@ -105,8 +107,8 @@ export function ChatBranchControls({
         onClick={() => void onSelect(siblings[index + 1].id)}
       >
         <ChevronRight className="size-4" aria-hidden />
-      </button>
-      <button
+      </UnstyledButton>
+      <UnstyledButton
         type="button"
         className={button}
         disabled={disabled}
@@ -114,7 +116,7 @@ export function ChatBranchControls({
       >
         <Columns2 className="size-4" aria-hidden />
         {t("bot.treeCompare")}
-      </button>
+      </UnstyledButton>
       {compare && (
         <ChatBranchComparison
           siblings={siblings}
@@ -182,7 +184,7 @@ export function ChatBranchComparison({
         <DialogDescription>{t("bot.treeCompareNote")}</DialogDescription>
         <div className="flex gap-2 sm:hidden" role="tablist" aria-label={t("bot.treeCompare")}>
           {columns.map((column) => (
-            <button
+            <UnstyledButton
               key={column.side}
               id={`branch-tab-${column.side}`}
               type="button"
@@ -202,7 +204,7 @@ export function ChatBranchComparison({
               }}
             >
               {column.label}
-            </button>
+            </UnstyledButton>
           ))}
         </div>
         <div className="grid min-w-0 gap-4 sm:grid-cols-2">
@@ -219,7 +221,7 @@ export function ChatBranchComparison({
               >
                 <label className="block space-y-1 text-body">
                   <span>{column.label}</span>
-                  <select
+                  <NativeSelect
                     aria-label={column.label}
                     value={column.id}
                     onChange={(event) => column.change(event.target.value)}
@@ -230,19 +232,19 @@ export function ChatBranchComparison({
                         {t("bot.treeVersion", { n: index + 1, total: siblings.length })}
                       </option>
                     ))}
-                  </select>
+                  </NativeSelect>
                 </label>
                 <CompareMessage node={node} />
-                <button
+                <UnstyledButton
                   type="button"
                   disabled={disabled}
-                  className="btn-secondary min-h-10 w-full"
+                  className={buttonVariants({ variant: "secondary", size: "sm", className: "min-h-10 w-full" })}
                   onClick={async () => {
                     if (await onSelect(node.id)) onOpenChange(false);
                   }}
                 >
                   {t("bot.treeUse")}
-                </button>
+                </UnstyledButton>
               </section>
             );
           })}

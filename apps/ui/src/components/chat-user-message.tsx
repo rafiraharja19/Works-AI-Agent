@@ -9,6 +9,8 @@ import { useI18n } from "@/lib/i18n";
 import type { ChatMessage, EditAndResendResult } from "@/lib/chat-store";
 import { setEditNotice } from "@/lib/edit-notice";
 import { useWorksChat } from "@/lib/use-works-chat";
+import { UnstyledButton } from "@/components/ui/unstyled";
+import { buttonVariants } from "@/components/ui/button";
 
 type ChatUserMessageProps = {
   message: ChatMessage;
@@ -159,17 +161,17 @@ export function ChatUserMessage({
           </p>
         ) : null}
         <div className="flex flex-wrap justify-end gap-2">
-          <button type="button" className="btn-secondary min-h-10 rounded-lg px-3 text-body" onClick={cancel}>
+          <UnstyledButton type="button" className={buttonVariants({ variant: "secondary", size: "sm", className: "min-h-10 rounded-lg px-3 text-body" })} onClick={cancel}>
             {t("common.cancel")}
-          </button>
-          <button
+          </UnstyledButton>
+          <UnstyledButton
             type="button"
-            className="btn-primary min-h-10 rounded-lg px-3 text-body"
+            className={buttonVariants({ variant: "primary", size: "sm", className: "min-h-10 rounded-lg px-3 text-body" })}
             disabled={!draft.trim() || submitting}
             onClick={() => void submit()}
           >
             {submitting ? t("common.processing") : t("bot.editResend")}
-          </button>
+          </UnstyledButton>
         </div>
       </div>
     );

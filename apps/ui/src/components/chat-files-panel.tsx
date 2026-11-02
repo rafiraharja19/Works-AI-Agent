@@ -31,6 +31,7 @@ import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import type { ChatMessage } from "@/lib/chat-store";
 import { useModalPanelFocus } from "@/hooks/use-modal-panel-focus";
+import { UnstyledButton } from "@/components/ui/unstyled";
 
 type UploadedItem = {
   key: string;
@@ -132,7 +133,7 @@ export function ChatFilesPanel({
     throw new Error(result.error);
   };
   const sectionHeader = (label: string, count: number, key: keyof typeof collapsed) => (
-    <button
+    <UnstyledButton
       type="button"
       onClick={() => toggleSection(key)}
       aria-expanded={!collapsed[key]}
@@ -144,7 +145,7 @@ export function ChatFilesPanel({
       ) : (
         <ChevronUp className="size-3.5" aria-hidden="true" />
       )}
-    </button>
+    </UnstyledButton>
   );
   const hasItems = inProgress.length > 0 || uploaded.length > 0 || generated.length > 0;
 
@@ -181,7 +182,7 @@ export function ChatFilesPanel({
             {!collapsed.progress && (
               <div className="space-y-1">
                 {inProgress.map((message, index) => (
-                  <button
+                  <UnstyledButton
                     key={message.id}
                     type="button"
                     onClick={() => onJumpToMessage?.(message.id)}
@@ -202,7 +203,7 @@ export function ChatFilesPanel({
                         })}
                       </span>
                     </span>
-                  </button>
+                  </UnstyledButton>
                 ))}
               </div>
             )}
@@ -311,7 +312,7 @@ export function ChatFilesPanel({
                       key={entry.id}
                       className="flex min-h-11 items-center gap-1 rounded-xl border border-border bg-background px-3 py-2 transition-colors hover:border-accent hover:bg-accent/10"
                     >
-                      <button
+                      <UnstyledButton
                         type="button"
                         onClick={() => onOpenArtifact(entry.id)}
                         className="flex min-w-0 flex-1 items-center gap-3 text-left"
@@ -328,7 +329,7 @@ export function ChatFilesPanel({
                             {label}
                           </span>
                         </span>
-                      </button>
+                      </UnstyledButton>
                       <IconButton
                         label={t("bot.artifactJumpToMessage")}
                         size="sm"

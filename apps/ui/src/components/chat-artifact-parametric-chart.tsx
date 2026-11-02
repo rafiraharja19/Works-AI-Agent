@@ -23,6 +23,7 @@ import {
   findZeroCrossings,
   type SafeExpressionResult,
 } from "@/lib/safe-math";
+import { UnstyledButton } from "@/components/ui/unstyled";
 
 type ParametricSeriesData = { name: string; expression: string };
 type ParametricParamData = {
@@ -80,7 +81,7 @@ export function ChatArtifactParametricChart({
   const valid = isParametricChartArtifact(artifact);
   const series = valid ? artifact.series : [];
   const chartKind = valid ? (artifact.chart_kind ?? "line") : "line";
-  const params = valid ? (artifact.params ?? []) : [];
+  const params = useMemo(() => (valid ? (artifact.params ?? []) : []), [valid, artifact]);
   const xMin = valid ? (parseNumericCell(artifact.x_min ?? -10) ?? -10) : -10;
   const xMax = valid ? (parseNumericCell(artifact.x_max ?? 10) ?? 10) : 10;
   const categories = valid ? (artifact.categories ?? []) : [];
@@ -265,7 +266,7 @@ export function ChatArtifactParametricChart({
     <div className="space-y-4">
       {chartKind === "line" && (
         <div className="flex justify-end">
-          <button
+          <UnstyledButton
             type="button"
             onClick={() => setShowAnalysis((prev) => !prev)}
             className={`rounded-md border px-2.5 py-1 text-footnote font-semibold transition-colors ${
@@ -275,7 +276,7 @@ export function ChatArtifactParametricChart({
             }`}
           >
             {t("bot.artifactParametricToggleAnalysis")}
-          </button>
+          </UnstyledButton>
         </div>
       )}
       <div className="h-64 w-full">

@@ -8,6 +8,7 @@ import { confirmAction } from "@/lib/confirm";
 import { EmptyState } from "@/components/ui/empty-state";
 import { toolsApi } from "@/lib/tools-api";
 import { agentImportApi, executeCodeApi, mcpServeApi, toolsCatalogApi, type ImportAgent, type ImportScan } from "@/lib/settings-api";
+import { NativeSelect } from "@/components/ui/unstyled";
 
 function McpServeCard() {
   const queryClient = useQueryClient();
@@ -163,13 +164,13 @@ function ImportCard() {
         }}
       >
         <Field label="Assistant" className="w-44">
-          <select className={inputClass} value={agent} onChange={(event) => setAgent(event.target.value as ImportAgent)}>
+          <NativeSelect className={inputClass} value={agent} onChange={(event) => setAgent(event.target.value as ImportAgent)}>
             {(Object.keys(AGENT_LABEL) as ImportAgent[]).map((key) => (
               <option key={key} value={key}>
                 {AGENT_LABEL[key]}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </Field>
         <Field label="Folder" hint="Leave empty to use its usual folder." className="min-w-56 flex-1">
           <input className={inputClass} value={path} onChange={(event) => setPath(event.target.value)} placeholder="Its folder on this computer" spellCheck={false} autoComplete="off" />
@@ -323,12 +324,12 @@ function ToolsCard() {
         <div className="mb-2 mt-1 flex flex-wrap items-center gap-2 text-body">
           <label className="flex items-center gap-2 text-muted-foreground">
             Show
-            <select className={inputClass} value={filter} onChange={(event) => setFilter(event.target.value as typeof filter)}>
+            <NativeSelect className={inputClass} value={filter} onChange={(event) => setFilter(event.target.value as typeof filter)}>
               <option value="all">All tools</option>
               <option value="builtin">Built-in</option>
               <option value="mcp">MCP servers</option>
               <option value="authored">Created</option>
-            </select>
+            </NativeSelect>
           </label>
           <span className="text-footnote text-muted-foreground">{`${query.data?.counts.builtin ?? 0} built-in · ${query.data?.counts.mcp ?? 0} from MCP servers · ${query.data?.counts.authored ?? 0} created`}</span>
         </div>

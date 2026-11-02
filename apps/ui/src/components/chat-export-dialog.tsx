@@ -11,6 +11,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { UnstyledButton } from "@/components/ui/unstyled";
+import { buttonVariants } from "@/components/ui/button";
 
 type ChatExportDialogProps = {
   open: boolean;
@@ -85,19 +87,19 @@ export function ChatExportDialog({
           </RadioGroup>
         </fieldset>
         <DialogFooter>
-          <button
+          <UnstyledButton
             type="button"
             disabled={downloading}
             onClick={() => onOpenChange(false)}
-            className="btn-secondary min-h-8"
+            className={buttonVariants({ variant: "secondary", size: "sm", className: "min-h-8" })}
           >
             {t("common.cancel")}
-          </button>
-          <button
+          </UnstyledButton>
+          <UnstyledButton
             type="button"
             disabled={downloading}
             onClick={() => void handleDownload()}
-            className="btn-primary min-h-8"
+            className={buttonVariants({ variant: "primary", size: "sm", className: "min-h-8" })}
           >
             {downloading ? (
               <Loader2 className="size-4 animate-spin" aria-hidden="true" />
@@ -105,7 +107,7 @@ export function ChatExportDialog({
               <Download className="size-4" aria-hidden="true" />
             )}
             {downloading ? t("bot.exportingConversation") : t("bot.exportDownload")}
-          </button>
+          </UnstyledButton>
         </DialogFooter>
       </DialogContent>
     </Dialog>

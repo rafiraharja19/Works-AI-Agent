@@ -8,6 +8,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { apiJson } from "@/lib/api";
 import { EmailCard } from "@/components/settings/email-card";
 import { WhatsAppCard } from "@/components/settings/whatsapp-card";
+import { NativeSelect } from "@/components/ui/unstyled";
 
 type Device = { id: string; name: string; created_at: string; expires_at: string; last_seen_at: string | null; revoked_at: string | null };
 type RemoteStatus = {
@@ -183,7 +184,7 @@ function Telegram() {
             ) : null}
             <p className="text-footnote text-muted-foreground">Writing files and other actions ask for your approval with buttons in the chat, and shell commands are off for Telegram.</p>
             <Field label="Voice replies" hint="After the text answer, short answers are also read aloud. A voice message needs ffmpeg on this computer; without it the audio arrives as a WAV file. Each spoken reply uses text-to-speech quota.">
-              <select
+              <NativeSelect
                 className={inputClass}
                 value={data.voice_replies}
                 disabled={busy}
@@ -192,7 +193,7 @@ function Telegram() {
                 <option value="off">Off</option>
                 <option value="voice_notes">Only when I send a voice message</option>
                 <option value="always">Always</option>
-              </select>
+              </NativeSelect>
             </Field>
             <div className="space-y-2">
               <Button

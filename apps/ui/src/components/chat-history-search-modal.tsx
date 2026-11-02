@@ -12,6 +12,7 @@ import {
   searchMessageContents,
 } from "@/lib/conversations";
 import { useI18n } from "@/lib/i18n";
+import { UnstyledButton } from "@/components/ui/unstyled";
 
 type SearchEntry = {
   conversationId: string;
@@ -251,13 +252,13 @@ export function ChatHistorySearchModal({
         ) : error ? (
           <div role="alert" className="space-y-3 py-6 text-center">
             <p className="font-mono text-footnote text-destructive-text">{t("bot.historySearchError")}</p>
-            <button
+            <UnstyledButton
               type="button"
               onClick={() => setRetryToken((token) => token + 1)}
               className="rounded-lg border border-border px-3 py-1.5 text-footnote font-semibold text-foreground transition-colors hover:border-accent hover:bg-accent/10"
             >
               {t("bot.historySearchRetry")}
-            </button>
+            </UnstyledButton>
           </div>
         ) : results.length === 0 ? (
           <p className="py-6 text-center font-mono text-footnote text-muted-foreground">
@@ -271,7 +272,7 @@ export function ChatHistorySearchModal({
             className="space-y-1"
           >
             {results.map((result, index) => (
-              <button
+              <UnstyledButton
                 key={result.conversationId}
                 id={`history-search-option-${index}`}
                 type="button"
@@ -301,7 +302,7 @@ export function ChatHistorySearchModal({
                     {highlightMatch(result.content, query)}
                   </span>
                 )}
-              </button>
+              </UnstyledButton>
             ))}
           </div>
         )}

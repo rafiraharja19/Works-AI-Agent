@@ -59,6 +59,8 @@ import {
 import { useShortcut } from "@/hooks/use-shortcut";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { UnstyledButton } from "@/components/ui/unstyled";
+import { buttonVariants } from "@/components/ui/button";
 
 // Lebar panel (px). Panel melayang di atas kolom chat, jadi kolom chat hanya
 // bergeser bila panel benar-benar menabrak konten (lihat centerPadding).
@@ -435,9 +437,13 @@ function BotPage() {
   }, []);
   useEffect(() => {
     if (search.q && search.q.trim()) void send(search.q.trim());
+    // Hanya saat dipasang: kueri ?q= dikirim sekali; mengirim ulang tiap `send` berganti akan menggandakan pesan.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => {
     if (search.c && search.c !== conversationId) void loadConversation(search.c);
+    // Hanya saat parameter ?c= berubah: bergantung pada `conversationId` akan memuat ulang setiap kali percakapan aktif berganti dari dalam.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [search.c]);
   // Keputusan produk 2026-10-01: saat jawaban digenerate layar TIDAK mengikuti teks baru. Giliran baru
   // menyelaraskan pesan user ke atas layar (awal jawaban langsung terlihat di bawahnya); sesudah itu tidak ada
@@ -611,14 +617,14 @@ function BotPage() {
           role="alert"
         >
           <span>{t("bot.treeNeedsReload")}</span>
-          <button
+          <UnstyledButton
             type="button"
-            className="btn-secondary min-h-10 px-3"
+            className={buttonVariants({ variant: "secondary", size: "sm", className: "min-h-10 px-3" })}
             disabled={treeBusy}
             onClick={() => void loadConversation(conversationId)}
           >
             {t("bot.treeReload")}
-          </button>
+          </UnstyledButton>
         </div>
       )}
       {tree && !pending && !activeQuestion && messages.at(-1)?.role === "user" && (
@@ -705,7 +711,7 @@ function BotPage() {
             onShiftChange={setExplainShift}
           />
           {!atBottom && (
-            <button
+            <UnstyledButton
               type="button"
               onClick={() => scrollToBottom()}
               data-hit
@@ -714,7 +720,7 @@ function BotPage() {
               className="absolute bottom-24 left-1/2 z-10 flex size-11 -translate-x-1/2 items-center justify-center rounded-full bg-accent text-accent-foreground shadow-popover transition-opacity hover:opacity-90"
             >
               <ArrowDown className="size-5" aria-hidden />
-            </button>
+            </UnstyledButton>
           )}
           {activeQuestion && (
             <div className="mx-auto w-full max-w-3xl px-4 pb-24" data-dock>
@@ -779,7 +785,7 @@ function BotPage() {
             <TooltipProvider>
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <button
+                  <UnstyledButton
                     type="button"
                     onClick={openSidebar}
                     onMouseEnter={viewportMode === "wide" ? openSidebarPeek : undefined}
@@ -788,7 +794,7 @@ function BotPage() {
                     className="flex size-10 items-center justify-center rounded-lg border border-border bg-surface text-muted-foreground transition-colors duration-(--duration-fast) ease-(--ease-standard) hover:bg-surface-2 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                   >
                     <PanelLeftOpen className="size-4" aria-hidden="true" />
-                  </button>
+                  </UnstyledButton>
                 </TooltipTrigger>
                 <TooltipContent>{t("bot.history")}</TooltipContent>
               </Tooltip>
@@ -799,7 +805,7 @@ function BotPage() {
           <TooltipProvider>
             <Tooltip>
               <TooltipTrigger asChild>
-                <button
+                <UnstyledButton
                   type="button"
                   onClick={openFiles}
                   onMouseEnter={viewportMode === "wide" ? openFilesPeek : undefined}
@@ -809,7 +815,7 @@ function BotPage() {
                   className="absolute right-4 top-4 z-40 flex size-10 items-center justify-center rounded-lg border border-border bg-surface text-muted-foreground transition-colors duration-(--duration-fast) ease-(--ease-standard) hover:bg-surface-2 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                 >
                   <PanelRightOpen className="size-4" aria-hidden="true" />
-                </button>
+                </UnstyledButton>
               </TooltipTrigger>
               <TooltipContent>{t("bot.filesToggle")}</TooltipContent>
             </Tooltip>

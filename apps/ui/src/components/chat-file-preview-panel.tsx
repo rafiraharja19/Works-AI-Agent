@@ -11,6 +11,7 @@ import { SaveMenu } from "@/components/files/save-menu";
 import { downloadBlob } from "@/lib/files/save-file";
 import { useI18n } from "@/lib/i18n";
 import { useModalPanelFocus } from "@/hooks/use-modal-panel-focus";
+import { UnstyledButton } from "@/components/ui/unstyled";
 
 const MAX_TEXT_CHARS = 200_000;
 const ChatOfficePreview = lazy(() =>
@@ -179,40 +180,40 @@ export function ChatFilePreviewPanel({
           >
             <p className="text-body text-muted-foreground">{errorMessage}</p>
             {state.error === "network" && (
-              <button
+              <UnstyledButton
                 type="button"
                 onClick={() => setAttempt((count) => count + 1)}
                 className="rounded-lg border border-border bg-surface px-3 py-1.5 text-footnote font-semibold text-foreground transition-colors hover:border-accent hover:bg-accent/10"
               >
                 {t("bot.previewRetry")}
-              </button>
+              </UnstyledButton>
             )}
             {state.error === "expired" && (
-              <button
+              <UnstyledButton
                 type="button"
                 onClick={onReupload}
                 className="rounded-lg border border-border bg-surface px-3 py-1.5 text-footnote font-semibold text-foreground transition-colors hover:border-accent hover:bg-accent/10"
               >
                 {t("bot.previewReupload")}
-              </button>
+              </UnstyledButton>
             )}
             {state.error === "forbidden" && (
-              <button
+              <UnstyledButton
                 type="button"
                 onClick={onClose}
                 className="rounded-lg border border-border bg-surface px-3 py-1.5 text-footnote font-semibold text-foreground transition-colors hover:border-accent hover:bg-accent/10"
               >
                 {t("common.close")}
-              </button>
+              </UnstyledButton>
             )}
             {state.error === "unknown" && (
-              <button
+              <UnstyledButton
                 type="button"
                 onClick={() => setAttempt((count) => count + 1)}
                 className="rounded-lg border border-border bg-surface px-3 py-1.5 text-footnote font-semibold text-foreground transition-colors hover:border-accent hover:bg-accent/10"
               >
                 {t("bot.previewRetry")}
-              </button>
+              </UnstyledButton>
             )}
           </div>
         )}
@@ -274,14 +275,14 @@ export function ChatFilePreviewPanel({
           <div className="flex h-full flex-col items-center justify-center gap-3 rounded-lg border border-border bg-background p-6 text-center">
             <FileTypeIcon name={file.name} mimeType={file.mimeType} className="h-16 w-auto" />
             <p className="max-w-xs text-body text-muted-foreground">{t("bot.previewUnsupported")}</p>
-            <button
+            <UnstyledButton
               type="button"
               onClick={handleDownload}
               className="inline-flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-1.5 text-footnote font-semibold text-foreground transition-colors hover:border-accent hover:bg-accent/10"
             >
               <Download className="size-3.5" aria-hidden />
               {t("bot.previewDownload")}
-            </button>
+            </UnstyledButton>
           </div>
         )}
       </div>

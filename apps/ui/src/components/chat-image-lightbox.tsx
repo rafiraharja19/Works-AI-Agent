@@ -4,6 +4,7 @@ import { useModalPanelFocus } from "@/hooks/use-modal-panel-focus";
 import { useI18n } from "@/lib/i18n";
 import { domainInitial, faviconUrl, faviconsAvailable } from "@/lib/favicon-cache";
 import type { ImageResult } from "@/lib/chat-sse";
+import { UnstyledButton } from "@/components/ui/unstyled";
 
 export type LightboxImage = Pick<ImageResult, "image_url"> &
   Partial<Pick<ImageResult, "title" | "source_domain" | "source_url">>;
@@ -59,7 +60,7 @@ export function ChatImageLightbox({
       className="fixed inset-0 z-50 flex items-center justify-center bg-background/95 p-4 backdrop-blur-sm"
       onClick={onClose}
     >
-      <button
+      <UnstyledButton
         ref={closeButtonRef}
         type="button"
         aria-label={t("bot.imageLightboxClose")}
@@ -70,10 +71,10 @@ export function ChatImageLightbox({
         className="absolute right-4 top-4 flex size-11 items-center justify-center rounded-lg border border-border bg-surface text-muted-foreground transition-colors hover:border-accent hover:bg-accent/10 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
       >
         <X className="size-5" aria-hidden="true" />
-      </button>
+      </UnstyledButton>
 
       {images.length > 1 && (
-        <button
+        <UnstyledButton
           type="button"
           aria-label={t("bot.imageLightboxPrev")}
           onClick={(event) => {
@@ -83,7 +84,7 @@ export function ChatImageLightbox({
           className="absolute left-4 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center rounded-lg border border-border bg-surface text-muted-foreground transition-colors hover:border-accent hover:bg-accent/10 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
         >
           <ChevronLeft className="size-5" aria-hidden="true" />
-        </button>
+        </UnstyledButton>
       )}
 
       <div
@@ -124,7 +125,7 @@ export function ChatImageLightbox({
       </div>
 
       {images.length > 1 && (
-        <button
+        <UnstyledButton
           type="button"
           aria-label={t("bot.imageLightboxNext")}
           onClick={(event) => {
@@ -134,7 +135,7 @@ export function ChatImageLightbox({
           className="absolute right-4 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center rounded-lg border border-border bg-surface text-muted-foreground transition-colors hover:border-accent hover:bg-accent/10 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
         >
           <ChevronRight className="size-5" aria-hidden="true" />
-        </button>
+        </UnstyledButton>
       )}
     </div>
   );

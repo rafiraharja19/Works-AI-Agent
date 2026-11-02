@@ -7,6 +7,7 @@ import {
   type CarouselApi,
 } from "@/components/ui/carousel";
 import { useI18n } from "@/lib/i18n";
+import { UnstyledButton } from "@/components/ui/unstyled";
 
 type RecommendationItemData = {
   name: string;
@@ -48,7 +49,7 @@ function RecommendationCarouselControls({
     "flex items-center gap-1 rounded-full border border-border bg-surface/90 px-2.5 py-1 text-footnote font-semibold text-foreground transition-colors hover:border-accent disabled:opacity-40";
   return (
     <div className="mt-3 flex items-center justify-between gap-2">
-      <button
+      <UnstyledButton
         type="button"
         onClick={() => api.scrollPrev()}
         disabled={!api.canScrollPrev()}
@@ -56,7 +57,7 @@ function RecommendationCarouselControls({
       >
         <ArrowLeft className="size-3.5" aria-hidden="true" />
         {t("bot.carouselPrevLabel")}
-      </button>
+      </UnstyledButton>
       <div className="flex items-center gap-1.5">
         {Array.from({ length: count }).map((_, index) => (
           <span
@@ -65,7 +66,7 @@ function RecommendationCarouselControls({
           />
         ))}
       </div>
-      <button
+      <UnstyledButton
         type="button"
         onClick={() => api.scrollNext()}
         disabled={!api.canScrollNext()}
@@ -73,7 +74,7 @@ function RecommendationCarouselControls({
       >
         {t("bot.carouselNextLabel")}
         <ArrowRight className="size-3.5" aria-hidden="true" />
-      </button>
+      </UnstyledButton>
     </div>
   );
 }

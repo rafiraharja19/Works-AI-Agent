@@ -4,6 +4,7 @@ import { Card, useAction } from "@/components/kit";
 import { Button } from "@/components/ui/button";
 import { ApiError, apiFetch, apiJson, clearConnection, getConnection, saveConnection, subscribeConnection } from "@/lib/api";
 import { saveCapabilitiesExport, type CapabilitiesExport } from "@/lib/capabilities-export";
+import { UnstyledButton } from "@/components/ui/unstyled";
 
 type Health = { status: string; build?: { commit?: string | null } };
 
@@ -115,10 +116,10 @@ export function DiagnosticsSection() {
               <input className="rounded border bg-transparent px-3 py-2" type="password" value={token} onChange={(e) => setToken(e.target.value)} autoComplete="off" />
             </label>
             <div className="flex gap-2">
-              <button type="submit" className="rounded border px-3 py-2 text-body">
+              <UnstyledButton type="submit" className="rounded border px-3 py-2 text-body">
                 Connect
-              </button>
-              <button
+              </UnstyledButton>
+              <UnstyledButton
                 type="button"
                 className="rounded border px-3 py-2 text-body"
                 onClick={() => {
@@ -128,7 +129,7 @@ export function DiagnosticsSection() {
                 }}
               >
                 Forget
-              </button>
+              </UnstyledButton>
             </div>
           </form>
         </Card>

@@ -92,18 +92,41 @@ export default tseslint.config(
     },
   },
   {
-    // <button> mentah: pakai Button / IconButton / ToolbarButton. Peringatan dulu; sisa tombol lama dirapikan bertahap.
+    // <button> dan <select> mentah, window.prompt/alert/confirm, dan hook tanpa dependensi lengkap adalah error (14b.6e).
+    // Tombol standar: Button / IconButton / ToolbarButton; permukaan klik lain: UnstyledButton; dialog masukan: PromptDialog / confirmAction.
     files: ["src/**/*.{ts,tsx}"],
-    ignores: ["src/components/ui/**", "src/components/icon-button.tsx", "src/components/toolbar-button.tsx", "**/*.test.{ts,tsx}"],
+    ignores: ["src/components/ui/**", "src/components/icon-button.tsx", "src/components/toolbar-button.tsx", "src/lib/confirm.tsx", "**/*.test.{ts,tsx}"], // confirm.tsx: cadangan window.confirm bila host dialog belum terpasang
     rules: {
+      "react-hooks/exhaustive-deps": "error",
+      "no-restricted-globals": [
+        "error",
+        { name: "prompt", message: "Pakai PromptDialog (components/ui/prompt-dialog)." },
+        { name: "alert", message: "Pakai toast (sonner) atau dialog." },
+        { name: "confirm", message: "Pakai confirmAction (lib/confirm)." },
+      ],
+      "no-restricted-properties": [
+        "error",
+        { object: "window", property: "prompt", message: "Pakai PromptDialog (components/ui/prompt-dialog)." },
+        { object: "window", property: "alert", message: "Pakai toast (sonner) atau dialog." },
+        { object: "window", property: "confirm", message: "Pakai confirmAction (lib/confirm)." },
+      ],
       "no-restricted-syntax": [
-        "warn",
+        "error",
         {
           selector: "JSXOpeningElement[name.name='button']",
-          message: "<button> mentah: pakai Button (components/ui/button), IconButton, atau ToolbarButton. Lihat apple-design.md §4.",
+          message: "<button> mentah: pakai Button (components/ui/button), IconButton, ToolbarButton, atau UnstyledButton. Lihat apple-design.md §4.",
+        },
+        {
+          selector: "JSXOpeningElement[name.name='select']",
+          message: "<select> mentah: pakai Select/Combobox (components/ui/select) atau NativeSelect. Lihat apple-design.md §4.",
         },
       ],
     },
+  },
+  {
+    // Berkas yang dihapus di sub-fase berikutnya (5a menghapus gutter Explain) dikecualikan sementara dari exhaustive-deps.
+    files: ["src/components/chat-explain-gutter.tsx"],
+    rules: { "react-hooks/exhaustive-deps": "off" },
   },
   {
     // Pengecualian terdaftar untuk literal warna: ikon jenis berkas, tema diagram, sorotan kode, dokumen/iframe berlatar putih, kanvas kompres.

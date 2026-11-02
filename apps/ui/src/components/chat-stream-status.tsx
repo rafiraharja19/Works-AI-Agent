@@ -13,6 +13,7 @@ import {
 import { IconButton } from "@/components/icon-button";
 import { useI18n, type TranslationKey } from "@/lib/i18n";
 import type { ResponseVersion, StreamStatus } from "@/lib/stream-status";
+import { UnstyledButton } from "@/components/ui/unstyled";
 
 const STATUS_LABEL: Record<StreamStatus, TranslationKey> = {
   generating: "bot.status.generating",
@@ -116,14 +117,14 @@ export function ChatStreamStatus({
             {errorMessage && <span className="block text-footnote opacity-90">{errorMessage}</span>}
           </span>
           {canRetry && status !== "awaiting_input" && (
-            <button
+            <UnstyledButton
               type="button"
               onClick={onRetry}
               className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-current px-3 text-body font-semibold transition-colors hover:bg-background/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1 focus-visible:ring-offset-background"
             >
               <RotateCcw className="size-4" aria-hidden="true" />
               {t("bot.status.retry")}
-            </button>
+            </UnstyledButton>
           )}
         </div>
       )}

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useI18n } from "@/lib/i18n";
 import { useWorksChat } from "@/lib/use-works-chat";
 import { ChatComposer } from "@/components/chat-composer";
+import { UnstyledButton } from "@/components/ui/unstyled";
 
 export function ChatLandingState() {
   const { t } = useI18n();
@@ -85,14 +86,14 @@ export function ChatLandingState() {
           t("bot.suggestTasks"),
           t("bot.suggestPlan"),
         ].map((suggestion, idx) => (
-          <button
+          <UnstyledButton
             key={idx}
             type="button"
             onClick={() => void send(suggestion)}
             className="min-h-10 rounded-lg border border-border bg-surface px-3 py-1 font-mono text-footnote font-semibold text-accent-link transition-colors hover:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
             {suggestion}
-          </button>
+          </UnstyledButton>
         ))}
       </div>
 

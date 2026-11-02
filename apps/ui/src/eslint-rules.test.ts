@@ -61,9 +61,9 @@ describe("class token rules", () => {
 describe("raw <button> rule", () => {
   const code = 'export const A = () => <button type="button">x</button>;';
 
-  it("warns outside components/ui", async () => {
-    expect((await severities(code, COMPONENT))["no-restricted-syntax"]).toBe(1);
-    expect((await severities(code, "src/routes/page.tsx"))["no-restricted-syntax"]).toBe(1);
+  it("is an error outside components/ui (since 14b.6e)", async () => {
+    expect((await severities(code, COMPONENT))["no-restricted-syntax"]).toBe(2);
+    expect((await severities(code, "src/routes/page.tsx"))["no-restricted-syntax"]).toBe(2);
   });
 
   it("is allowed inside components/ui and in the shared button wrappers", async () => {
@@ -74,5 +74,25 @@ describe("raw <button> rule", () => {
 
   it("is allowed in tests", async () => {
     expect((await severities(code, "src/components/example.test.tsx"))["no-restricted-syntax"]).toBeUndefined();
+  });
+});
+
+describe("other control rules (since 14b.6e)", () => {
+  it("raw <select> is an error, but not inside components/ui", async () => {
+    const code = "export const A = () => <select><option>x</option></select>;";
+    expect((await severities(code, COMPONENT))["no-restricted-syntax"]).toBe(2);
+    expect((await severities(code, "src/components/ui/unstyled.tsx"))["no-restricted-syntax"]).toBeUndefined();
+  });
+
+  it("window.prompt, alert and confirm are errors", async () => {
+    for (const call of ["window.prompt('x')", "window.alert('x')", "window.confirm('x')", "confirm('x')"]) {
+      const found = await severities(`export const run = () => ${call};`, COMPONENT);
+      expect(found["no-restricted-properties"] ?? found["no-restricted-globals"], call).toBe(2);
+    }
+  });
+
+  it("exhaustive-deps is an error", async () => {
+    const code = 'import { useEffect } from "react"; export function A({ n }: { n: number }) { useEffect(() => { console.log(n); }, []); return null; }';
+    expect((await severities(code, COMPONENT))["react-hooks/exhaustive-deps"]).toBe(2);
   });
 });

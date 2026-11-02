@@ -36,6 +36,7 @@ import {
   formatSize,
   maxProcessBytes,
 } from "@/lib/upload-limits";
+import { UnstyledButton } from "@/components/ui/unstyled";
 
 type SpeechResultLike = { transcript?: string };
 type SpeechRecognitionEventLike = { results: ArrayLike<ArrayLike<SpeechResultLike>> };
@@ -411,7 +412,7 @@ export function ChatComposer({
             className="absolute bottom-full left-0 mb-2 w-full rounded-xl border border-border bg-surface p-1.5 shadow-popover"
           >
             {filtered.map((command, index) => (
-              <button
+              <UnstyledButton
                 id={`slash-command-${index}`}
                 key={command.label}
                 type="button"
@@ -425,7 +426,7 @@ export function ChatComposer({
                   /
                 </span>
                 {command.label}
-              </button>
+              </UnstyledButton>
             ))}
           </div>
         )}
@@ -531,7 +532,7 @@ export function ChatComposer({
             className="composer-input flex-1 min-w-0 overflow-y-auto bg-transparent px-1 py-1.5 text-left text-headline"
             style={{ minHeight: 36, maxHeight: 200, caretColor: "inherit" }}
           />
-          <button
+          <UnstyledButton
             type="button"
             data-hit
             onClick={dictate}
@@ -541,9 +542,9 @@ export function ChatComposer({
             className={`${iconButton} ${listening ? "bg-send text-send-foreground" : ""}`}
           >
             <Mic className="size-4" aria-hidden />
-          </button>
+          </UnstyledButton>
           {canStop ? (
-            <button
+            <UnstyledButton
               type="button"
               onClick={onStop}
               data-hit
@@ -552,9 +553,9 @@ export function ChatComposer({
               className="flex size-10 shrink-0 items-center justify-center rounded-full bg-send text-send-foreground transition-colors hover:bg-send/90"
             >
               <Square className="size-4 fill-current" aria-hidden />
-            </button>
+            </UnstyledButton>
           ) : (
-            <button
+            <UnstyledButton
               type="submit"
               data-hit
               disabled={!canSubmit}
@@ -563,7 +564,7 @@ export function ChatComposer({
               className="flex size-10 shrink-0 items-center justify-center rounded-full bg-send text-send-foreground transition-colors hover:bg-send/90 disabled:cursor-not-allowed disabled:bg-composer-foreground/10 disabled:text-composer-muted"
             >
               <Send className="size-4" aria-hidden />
-            </button>
+            </UnstyledButton>
           )}
         </form>
       </div>

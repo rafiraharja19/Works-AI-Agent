@@ -26,3 +26,24 @@ describe("no raw <button> in the migrated files", () => {
     }
   });
 });
+
+/** 14b.6e: <button> dan <select> mentah hanya ada di components/ui dan pembungkus tombol; sisanya lewat Button/IconButton/UnstyledButton/NativeSelect. */
+describe("no raw controls outside the wrappers (14b.6e)", () => {
+  const files = Object.entries(
+    import.meta.glob(["../**/*.tsx", "!../**/*.test.tsx", "!../components/ui/**", "!../components/icon-button.tsx", "!../components/toolbar-button.tsx", "!../lib/confirm.tsx"], { query: "?raw", import: "default", eager: true }) as Record<string, string>,
+  );
+
+  it("scans the whole tree", () => {
+    expect(files.length).toBeGreaterThan(100);
+  });
+
+  it("has no <button> or <select> tags", () => {
+    const found = files.filter(([, text]) => /<(button|select)[\s>]/.test(text)).map(([file]) => file);
+    expect(found).toEqual([]);
+  });
+
+  it("the legacy .btn-primary and .btn-secondary classes are gone", () => {
+    const used = files.filter(([, text]) => /btn-primary|btn-secondary/.test(text)).map(([file]) => file);
+    expect(used).toEqual([]);
+  });
+});

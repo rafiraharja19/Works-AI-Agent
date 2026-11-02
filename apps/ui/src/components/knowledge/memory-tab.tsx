@@ -7,6 +7,7 @@ import { Brain } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { memoryApi, type Memory, type MemoryKind } from "@/lib/knowledge-api";
 import { confirmAction } from "@/lib/confirm";
+import { NativeSelect } from "@/components/ui/unstyled";
 
 const KINDS: Array<{ id: MemoryKind; label: string; hint: string }> = [
   { id: "preference", label: "Preference", hint: "How you like things done" },
@@ -31,22 +32,22 @@ function EditMemory({ memory, busy, onSave, onCancel }: { memory: Memory; busy: 
         <textarea className={textareaClass} value={content} onChange={(e) => setContent(e.target.value)} required maxLength={2000} />
       </Field>
       <Field label="Type">
-        <select className={inputClass} value={kind} onChange={(e) => setKind(e.target.value as MemoryKind)}>
+        <NativeSelect className={inputClass} value={kind} onChange={(e) => setKind(e.target.value as MemoryKind)}>
           {KINDS.map((item) => (
             <option key={item.id} value={item.id}>
               {item.label}
             </option>
           ))}
-        </select>
+        </NativeSelect>
       </Field>
       <Field label="Importance">
-        <select className={inputClass} value={importance} onChange={(e) => setImportance(e.target.value)}>
+        <NativeSelect className={inputClass} value={importance} onChange={(e) => setImportance(e.target.value)}>
           {[1, 2, 3, 4, 5].map((value) => (
             <option key={value} value={value}>
               {value}
             </option>
           ))}
-        </select>
+        </NativeSelect>
       </Field>
       <div className="flex justify-end gap-2 sm:col-span-2">
         <Button type="button" variant="plain" disabled={busy} onClick={onCancel}>
@@ -131,22 +132,22 @@ function AddMemory() {
         <textarea className={textareaClass} value={content} onChange={(e) => setContent(e.target.value)} required maxLength={2000} placeholder="I prefer short answers in Indonesian." />
       </Field>
       <Field label="Type" hint={KINDS.find((item) => item.id === kind)?.hint}>
-        <select className={inputClass} value={kind} onChange={(e) => setKind(e.target.value as MemoryKind)}>
+        <NativeSelect className={inputClass} value={kind} onChange={(e) => setKind(e.target.value as MemoryKind)}>
           {KINDS.map((item) => (
             <option key={item.id} value={item.id}>
               {item.label}
             </option>
           ))}
-        </select>
+        </NativeSelect>
       </Field>
       <Field label="Importance">
-        <select className={inputClass} value={importance} onChange={(e) => setImportance(e.target.value)}>
+        <NativeSelect className={inputClass} value={importance} onChange={(e) => setImportance(e.target.value)}>
           {[1, 2, 3, 4, 5].map((value) => (
             <option key={value} value={value}>
               {value}
             </option>
           ))}
-        </select>
+        </NativeSelect>
       </Field>
       <div className="flex justify-end sm:col-span-2">
         <Button type="submit" disabled={busy || !content.trim()}>
@@ -214,14 +215,14 @@ export function MemoryTab() {
           <input className={inputClass} value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Describe it in your own words" />
         </Field>
         <Field label="Type">
-          <select className={inputClass} value={kind} onChange={(e) => setKind(e.target.value as MemoryKind | "")} disabled={Boolean(query)}>
+          <NativeSelect className={inputClass} value={kind} onChange={(e) => setKind(e.target.value as MemoryKind | "")} disabled={Boolean(query)}>
             <option value="">All</option>
             {KINDS.map((item) => (
               <option key={item.id} value={item.id}>
                 {item.label}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </Field>
         <Button type="submit" variant="secondary">Search</Button>
         {query ? (

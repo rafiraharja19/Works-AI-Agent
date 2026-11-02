@@ -5,6 +5,7 @@ import { Carousel, CarouselContent, CarouselItem, type CarouselApi } from "@/com
 import { ChatMarkdown } from "@/components/chat-markdown";
 import { useI18n } from "@/lib/i18n";
 import { quickCreateReminder } from "@/lib/chat-sse";
+import { UnstyledButton } from "@/components/ui/unstyled";
 
 /**
  * Kontrol prev/next + dot indicator. Tombol dibuat manual (bukan
@@ -29,7 +30,7 @@ function CarouselStepControls({
     "flex min-h-10 items-center gap-1 rounded-full border border-border bg-surface/90 px-3.5 py-1.5 text-body font-semibold text-foreground transition-colors hover:border-foreground/40 disabled:opacity-40";
   return (
     <div className="mt-3 flex items-center justify-between gap-2">
-      <button
+      <UnstyledButton
         type="button"
         onClick={() => api.scrollPrev()}
         disabled={!api.canScrollPrev()}
@@ -37,7 +38,7 @@ function CarouselStepControls({
       >
         <ArrowLeft className="size-4" aria-hidden="true" />
         {t("bot.carouselPrevLabel")}
-      </button>
+      </UnstyledButton>
       <div className="flex items-center gap-1.5">
         {Array.from({ length: count }).map((_, index) => (
           <span
@@ -46,7 +47,7 @@ function CarouselStepControls({
           />
         ))}
       </div>
-      <button
+      <UnstyledButton
         type="button"
         onClick={() => api.scrollNext()}
         disabled={!api.canScrollNext()}
@@ -54,7 +55,7 @@ function CarouselStepControls({
       >
         {t("bot.carouselNextLabel")}
         <ArrowRight className="size-4" aria-hidden="true" />
-      </button>
+      </UnstyledButton>
     </div>
   );
 }
@@ -134,7 +135,7 @@ export function ChatArtifactCarousel({ artifact }: { artifact: Record<string, un
         ) : (
           <span className="flex-1" />
         )}
-        <button
+        <UnstyledButton
           type="button"
           disabled={savingTask}
           onClick={() => void handleSaveAsTask()}
@@ -142,7 +143,7 @@ export function ChatArtifactCarousel({ artifact }: { artifact: Record<string, un
         >
           <ListPlus className="size-4" aria-hidden="true" />
           {t("bot.artifactSaveTask")}
-        </button>
+        </UnstyledButton>
       </div>
       <Carousel setApi={setApi} opts={{ align: "start" }}>
         <CarouselContent>

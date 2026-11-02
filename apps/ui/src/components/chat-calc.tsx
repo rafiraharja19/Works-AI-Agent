@@ -23,6 +23,7 @@ import { extractCalcFence, latexVariableIds, parseCalcModel, resolveValueId } fr
 import { hasCalcMarkup, type CalcStatus } from "@/lib/calc/tokens";
 import type { CalcInputs, CalcModel } from "@/lib/calc/types";
 import { cn } from "@/lib/utils";
+import { NativeSelect, UnstyledButton } from "@/components/ui/unstyled";
 
 /**
  * Rumus interaktif (Phase 309). `ChatCalcScope` memegang model + masukan satu jawaban; `InteractiveEquation` menampilkan
@@ -373,7 +374,7 @@ export function InteractiveSolution({ ids }: { ids: string[] }) {
                   {content}
                 </span>
               ) : (
-                <button
+                <UnstyledButton
                   type="button"
                   aria-pressed={selected === variable.id}
                   aria-controls={regionId}
@@ -385,7 +386,7 @@ export function InteractiveSolution({ ids }: { ids: string[] }) {
                   )}
                 >
                   {content}
-                </button>
+                </UnstyledButton>
               )}
             </li>
           );
@@ -468,7 +469,7 @@ function SeriesEditor({ variableId }: { variableId: string }) {
           {variable.label || variable.id} ({variable.shape ? `${variable.shape[0]}×${variable.shape[1]}` : texts.length})
         </span>
         {choices.length > 1 && (
-          <select
+          <NativeSelect
             aria-label={t("bot.calcUnit")}
             value={input.unit ?? choices[0]}
             onChange={(event) => calc.setUnit(variableId, event.target.value)}
@@ -479,7 +480,7 @@ function SeriesEditor({ variableId }: { variableId: string }) {
                 {choice}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         )}
         {choices.length <= 1 && variable.unit && <span className="text-body text-muted-foreground">{variable.unit}</span>}
       </div>
@@ -513,22 +514,22 @@ function SeriesEditor({ variableId }: { variableId: string }) {
       <div className="flex items-center gap-2">
         {!variable.shape && (
         <>
-        <button
+        <UnstyledButton
           type="button"
           disabled={texts.length >= MAX_SERIES}
           onClick={() => commit([...texts, ""])}
           className="rounded-md border border-border px-2.5 py-1 text-footnote text-foreground transition-colors hover:bg-surface-2 disabled:opacity-40"
         >
           {t("bot.calcSeriesAdd")}
-        </button>
-        <button
+        </UnstyledButton>
+        <UnstyledButton
           type="button"
           disabled={texts.length <= 1}
           onClick={() => commit(texts.slice(0, -1))}
           className="rounded-md border border-border px-2.5 py-1 text-footnote text-foreground transition-colors hover:bg-surface-2 disabled:opacity-40"
         >
           {t("bot.calcSeriesRemove")}
-        </button>
+        </UnstyledButton>
         </>
         )}
         {invalidIndex !== null && (
@@ -612,7 +613,7 @@ function ScalarEditor({ variableId }: { variableId: string }) {
       {choices.length > 1 ? (
         <label className="flex flex-col gap-1 text-footnote text-muted-foreground">
           <span>{t("bot.calcUnit")}</span>
-          <select
+          <NativeSelect
             value={input.unit ?? choices[0]}
             onChange={(event) => {
               calc.setUnit(variableId, event.target.value);
@@ -626,7 +627,7 @@ function ScalarEditor({ variableId }: { variableId: string }) {
                 {choice}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </label>
       ) : (
         variable.unit && <span className="pb-2 text-body text-muted-foreground">{variable.unit}</span>

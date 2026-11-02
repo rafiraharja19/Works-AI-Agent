@@ -16,6 +16,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { UnstyledButton } from "@/components/ui/unstyled";
 
 export type ReadingMessage = Pick<
   ChatMessage,
@@ -79,7 +80,7 @@ export function ChatReadingMode({ message }: { message: ReadingMessage }) {
             <fieldset className="flex min-w-0 flex-wrap items-center gap-1">
               <legend className="sr-only">{t("bot.reading.fontSize")}</legend>
               {[16, 18, 20].map((size) => (
-                <button
+                <UnstyledButton
                   key={size}
                   type="button"
                   aria-label={t("bot.reading.fontOption", { size })}
@@ -88,10 +89,10 @@ export function ChatReadingMode({ message }: { message: ReadingMessage }) {
                   onClick={() => setFontSize(size)}
                 >
                   {size}
-                </button>
+                </UnstyledButton>
               ))}
             </fieldset>
-            <button
+            <UnstyledButton
               ref={exportRef}
               type="button"
               className={button}
@@ -99,11 +100,11 @@ export function ChatReadingMode({ message }: { message: ReadingMessage }) {
             >
               <Download className="size-4" aria-hidden="true" />
               {t("bot.reading.export")}
-            </button>
-            <button type="button" className={button} onClick={() => window.print()}>
+            </UnstyledButton>
+            <UnstyledButton type="button" className={button} onClick={() => window.print()}>
               <Printer className="size-4" aria-hidden="true" />
               {t("bot.reading.print")}
-            </button>
+            </UnstyledButton>
           </div>
           <div
             data-reading-scroll=""

@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { Check, ChevronDown, Lightbulb, RotateCcw, X } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
+import { UnstyledButton } from "@/components/ui/unstyled";
+import { buttonVariants } from "@/components/ui/button";
 
 /** `rationale` (opsional, Phase 280A): alasan opsi ini benar, atau miskonsepsi yang membuatnya salah. */
 type QuizOptionData = { id: string; text: string; rationale?: string };
@@ -119,26 +121,26 @@ export function ChatArtifactQuiz({ artifact }: { artifact: Record<string, unknow
                   )}
                 </span>
                 {!isCorrect && (
-                  <button
+                  <UnstyledButton
                     type="button"
                     onClick={() => handleReview(index)}
                     className="shrink-0 rounded-md px-2 py-1 text-footnote font-semibold text-foreground underline underline-offset-2 hover:text-accent"
                   >
                     {t("bot.artifactQuizReview")}
-                  </button>
+                  </UnstyledButton>
                 )}
               </li>
             );
           })}
         </ul>
-        <button
+        <UnstyledButton
           type="button"
           onClick={handleRetry}
           className="flex items-center gap-1.5 rounded-lg border border-border px-2 py-1 text-footnote text-muted-foreground transition-colors hover:border-accent hover:text-foreground"
         >
           <RotateCcw className="size-3.5" aria-hidden="true" />
           {t("bot.artifactQuizRetry")}
-        </button>
+        </UnstyledButton>
       </div>
     );
   }
@@ -235,7 +237,7 @@ function QuizQuestionStep({
             isAnswered && showOthers && !isPicked && !isCorrectOption ? rationaleOf(option) : null;
           return (
             <div key={option.id} className="space-y-1">
-              <button
+              <UnstyledButton
                 type="button"
                 disabled={isAnswered}
                 aria-pressed={isPicked}
@@ -245,7 +247,7 @@ function QuizQuestionStep({
                 {isAnswered && isCorrectOption && <Check className="size-4 shrink-0" aria-hidden="true" />}
                 {isAnswered && isPicked && !isCorrectOption && <X className="size-4 shrink-0" aria-hidden="true" />}
                 <span className="min-w-0 flex-1">{option.text}</span>
-              </button>
+              </UnstyledButton>
               {inlineRationale && (
                 <p className="ml-3 border-l-2 border-border pl-3 text-footnote text-muted-foreground">{inlineRationale}</p>
               )}
@@ -254,14 +256,14 @@ function QuizQuestionStep({
         })}
       </div>
       {!isAnswered && question.hint && (
-        <button
+        <UnstyledButton
           type="button"
           onClick={() => setShowHint((prev) => !prev)}
           className="flex items-center gap-1.5 text-footnote text-muted-foreground transition-colors hover:text-foreground"
         >
           <Lightbulb className="size-3.5" aria-hidden="true" />
           {t("bot.artifactQuizShowHint")}
-        </button>
+        </UnstyledButton>
       )}
       {!isAnswered && showHint && question.hint && (
         <p className="rounded-lg border border-border bg-surface-2/30 p-2 text-footnote text-muted-foreground">
@@ -303,7 +305,7 @@ function QuizQuestionStep({
               </div>
             )}
             {otherOptions.length > 0 && (
-              <button
+              <UnstyledButton
                 type="button"
                 aria-expanded={showOthers}
                 onClick={() => setShowOthers((prev) => !prev)}
@@ -314,11 +316,11 @@ function QuizQuestionStep({
                   aria-hidden="true"
                 />
                 {showOthers ? t("bot.artifactQuizHideOthers") : t("bot.artifactQuizShowOthers")}
-              </button>
+              </UnstyledButton>
             )}
-            <button type="button" onClick={onNext} className="btn-primary px-3 py-1.5 text-footnote">
+            <UnstyledButton type="button" onClick={onNext} className={buttonVariants({ variant: "primary", size: "sm", className: "px-3 py-1.5 text-footnote" })}>
               {isLast ? t("bot.artifactQuizSeeScore") : t("bot.artifactQuizNext")}
-            </button>
+            </UnstyledButton>
           </div>
         )}
       </div>

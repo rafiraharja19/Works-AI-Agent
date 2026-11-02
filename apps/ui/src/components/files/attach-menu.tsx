@@ -15,6 +15,7 @@ import { attachTriggerKind } from "@/lib/files/attach-modes";
 import { availableSources } from "@/lib/files/sources";
 import { FileSourceError, type FileSource, type SourceId } from "@/lib/files/types";
 import { useI18n, type TranslationKey } from "@/lib/i18n";
+import { UnstyledButton } from "@/components/ui/unstyled";
 
 const PROGRESS_TOAST = "files-source-progress";
 
@@ -106,7 +107,7 @@ export function AttachMenu({
   if (triggerKind === "none") return null;
 
   const trigger = (onClick?: () => void) => (
-    <button
+    <UnstyledButton
       type="button"
       onClick={onClick}
       disabled={disabled || busy}
@@ -117,7 +118,7 @@ export function AttachMenu({
       className={className}
     >
       {children}
-    </button>
+    </UnstyledButton>
   );
 
   // Host dialog kamera dipasang bersama menu agar sumber `camera` selalu punya tempat tampil.

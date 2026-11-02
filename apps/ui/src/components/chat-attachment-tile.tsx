@@ -4,6 +4,7 @@ import { openFilePreview } from "@/lib/file-preview";
 import { useI18n } from "@/lib/i18n";
 import { FileTypeIcon } from "@/components/file-type-icon";
 import type { ChatAttachment, MessageAttachment } from "@/lib/chat-store";
+import { UnstyledButton } from "@/components/ui/unstyled";
 
 /**
  * Tile file ala Claude.ai: ikon jenis file berwarna di tengah, nama (maks. 2 baris) di bawahnya;
@@ -106,14 +107,14 @@ export function ChatAttachmentTile({
         </span>
       )}
       {onRemove && (
-        <button
+        <UnstyledButton
           type="button"
           onClick={onRemove}
           aria-label={removeLabel ? `${removeLabel}: ${name}` : name}
           className="absolute right-1 top-1 flex size-6 items-center justify-center rounded-full border border-emphasis bg-surface text-foreground shadow transition-colors hover:bg-destructive hover:text-destructive-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
         >
           <X className="size-3" aria-hidden />
-        </button>
+        </UnstyledButton>
       )}
     </div>
   );
@@ -163,14 +164,14 @@ export function ComposerAttachmentTile({
           <p className="text-footnote text-muted-foreground">{compressionLabel}</p>
         )}
       </div>
-      <button
+      <UnstyledButton
         type="button"
         onClick={onRemove}
         aria-label={`${removeLabel}: ${name}`}
         className="absolute right-1 top-1 flex size-6 items-center justify-center rounded-full border border-emphasis bg-surface text-foreground shadow transition-colors hover:bg-destructive hover:text-destructive-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
       >
         <X className="size-3" aria-hidden />
-      </button>
+      </UnstyledButton>
     </div>
   );
 }

@@ -55,6 +55,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { UnstyledButton } from "@/components/ui/unstyled";
 
 function groupLabel(dateIso: string | null, t: Translate): string {
   if (!dateIso) return t("bot.historyOlder");
@@ -228,7 +229,7 @@ export function ChatHistorySidebar({
           className="min-h-8 min-w-0 flex-1 rounded-lg border border-accent bg-background px-2 py-1 text-body text-foreground"
         />
       ) : (
-        <button
+        <UnstyledButton
           type="button"
           onClick={() => void loadConversation(conversation.id)}
           aria-current={conversation.id === conversationId ? "page" : undefined}
@@ -240,7 +241,7 @@ export function ChatHistorySidebar({
               {t("bot.treeBranchBadge")}
             </span>
           ) : null}
-        </button>
+        </UnstyledButton>
       )}
       {editingId !== conversation.id && (
         <div className="flex w-[4.25rem] shrink-0 items-center gap-0.5 overflow-hidden opacity-100 transition-[width,opacity] [@media(hover:hover)]:pointer-events-none [@media(hover:hover)]:w-0 [@media(hover:hover)]:opacity-0 group-hover/history-row:pointer-events-auto group-hover/history-row:w-[4.25rem] group-hover/history-row:opacity-100 group-focus-within/history-row:pointer-events-auto group-focus-within/history-row:w-[4.25rem] group-focus-within/history-row:opacity-100">
@@ -374,7 +375,7 @@ export function ChatHistorySidebar({
         <TooltipProvider>
           <Tooltip>
             <TooltipTrigger asChild>
-              <button
+              <UnstyledButton
                 type="button"
                 onClick={onOpenSearch}
                 aria-label={t("bot.historySearchPlaceholder")}
@@ -385,7 +386,7 @@ export function ChatHistorySidebar({
                   aria-hidden="true"
                 />
                 {t("bot.historySearchPlaceholder")}
-              </button>
+              </UnstyledButton>
             </TooltipTrigger>
             <TooltipContent className="flex items-center gap-2">
               <span>{t("bot.shortcutSearch")}</span>
@@ -425,14 +426,14 @@ export function ChatHistorySidebar({
         )}
       </OverlayScroll>
       <div className="divide-y divide-border border-t border-border px-3 py-1">
-        <button
+        <UnstyledButton
           type="button"
           onClick={() => setArchiveOpen(true)}
           className={`${sidebarFooterRow} ${sidebarRowQuiet}`}
         >
           <Archive className={sidebarRowIcon} aria-hidden="true" />
           {t("bot.archiveTitle")}
-        </button>
+        </UnstyledButton>
         <label
           className={`${sidebarFooterRow} ${sidebarRowQuiet} group cursor-pointer justify-between py-1`}
         >
@@ -444,7 +445,7 @@ export function ChatHistorySidebar({
             <EyeOff className={sidebarRowIcon} aria-hidden="true" />
             {t("bot.incognitoToggle")}
           </span>
-          <button
+          <UnstyledButton
             type="button"
             role="switch"
             aria-checked={incognito}
@@ -458,7 +459,7 @@ export function ChatHistorySidebar({
                 incognito ? "translate-x-4" : "translate-x-0"
               }`}
             />
-          </button>
+          </UnstyledButton>
         </label>
       </div>
       <ConfirmDialog

@@ -423,66 +423,11 @@ svg.lucide {
   }
 }
 
-/* Buttons */
-.btn-primary {
-  background: var(--primary);
-  color: var(--primary-foreground);
-  padding: 11px 20px;
-  border: none;
-  border-radius: var(--radius-md);
-  font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  cursor: pointer;
-  text-transform: uppercase;
-  transition:
-    background-color var(--duration-fast) var(--ease-standard),
-    color var(--duration-fast) var(--ease-standard);
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  text-decoration: none;
-}
-.btn-primary:hover {
-  background: color-mix(in srgb, var(--primary) 88%, black);
-}
-
-.btn-secondary {
-  background: var(--bg-elev-2);
-  color: var(--fg);
-  border: 1px solid var(--border-strong);
-  padding: 11px 20px;
-  border-radius: var(--radius-sm);
-  font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  cursor: pointer;
-  text-transform: uppercase;
-  transition:
-    background-color var(--duration-fast) var(--ease-standard),
-    border-color var(--duration-fast) var(--ease-standard),
-    color var(--duration-fast) var(--ease-standard);
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  text-decoration: none;
-}
-.btn-secondary:hover {
-  background: var(--border);
-  border-color: var(--muted);
-  color: var(--fg);
-}
-
 /* Permukaan jawaban (kartu pertanyaan & saran file): batas kontrol >= 3:1,
  * tombol nonaktif tetap terbaca (tanpa opacity), input tanpa outline global. */
-.ask-surface .btn-secondary,
 .ask-surface [data-variant="secondary"] {
   border-color: var(--border-emphasis);
 }
-.ask-surface .btn-primary:disabled,
-.ask-surface .btn-secondary:disabled,
 .ask-surface [data-variant="primary"]:disabled,
 .ask-surface [data-variant="secondary"]:disabled {
   opacity: 1;
@@ -496,13 +441,11 @@ svg.lucide {
   background: var(--disabled-bg);
   cursor: not-allowed;
 }
-.ask-surface .btn-primary:disabled,
 .ask-surface [data-variant="primary"]:disabled {
   background: var(--disabled-bg);
   color: var(--disabled-fg);
   border: 1px solid var(--border-emphasis);
 }
-.ask-surface .btn-secondary:disabled,
 .ask-surface [data-variant="secondary"]:disabled {
   color: var(--disabled-fg);
   border-color: var(--border-strong);

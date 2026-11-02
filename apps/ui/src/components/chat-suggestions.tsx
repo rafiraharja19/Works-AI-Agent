@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Pencil, Sparkles, X } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import type { FileSuggestion } from "@/lib/chat-store";
+import { UnstyledButton } from "@/components/ui/unstyled";
 
 /**
  * Floating dark suggestion card shown after a file has been analysed.
@@ -35,20 +36,20 @@ export function ChatSuggestionChips({
         <p className="min-w-0 flex-1 truncate text-footnote font-semibold">
           {t("bot.suggestTitle", { name: fileName ?? "file" })}
         </p>
-        <button
+        <UnstyledButton
           type="button"
           onClick={() => setDismissed(true)}
           aria-label={t("bot.suggestClose")}
           className="inline-flex size-9 items-center justify-center rounded-lg text-composer-muted transition-colors hover:bg-composer-foreground/10 hover:text-composer-foreground"
         >
           <X className="size-3.5" aria-hidden />
-        </button>
+        </UnstyledButton>
       </div>
 
       <ul className="mt-2 space-y-1.5">
         {items.map((s, i) => (
           <li key={`${s.action}-${s.label}`}>
-            <button
+            <UnstyledButton
               type="button"
               disabled={disabled}
               onClick={() => onPick(s.label)}
@@ -58,13 +59,13 @@ export function ChatSuggestionChips({
                 {i + 1}
               </span>
               <span className="min-w-0 flex-1">{s.label}</span>
-            </button>
+            </UnstyledButton>
           </li>
         ))}
 
         <li>
           {custom === null ? (
-            <button
+            <UnstyledButton
               type="button"
               disabled={disabled}
               onClick={() => setCustom("")}
@@ -74,7 +75,7 @@ export function ChatSuggestionChips({
                 <Pencil className="size-3" aria-hidden />
               </span>
               <span>{t("bot.suggestOther")}</span>
-            </button>
+            </UnstyledButton>
           ) : (
             <form
               onSubmit={(e) => {
@@ -94,13 +95,13 @@ export function ChatSuggestionChips({
                 aria-label={t("bot.suggestOther")}
                 className="min-h-10 min-w-0 flex-1 rounded-xl bg-composer-foreground/10 px-2.5 py-2 text-footnote focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent placeholder:text-composer-muted"
               />
-              <button
+              <UnstyledButton
                 type="submit"
                 disabled={disabled || !custom.trim()}
                 className="min-h-9 rounded-xl bg-send px-3 py-2 text-footnote font-semibold text-send-foreground disabled:cursor-not-allowed disabled:border disabled:border-emphasis disabled:bg-[var(--disabled-bg)] disabled:text-[var(--disabled-fg)]"
               >
                 {t("bot.send")}
-              </button>
+              </UnstyledButton>
             </form>
           )}
         </li>
@@ -109,13 +110,13 @@ export function ChatSuggestionChips({
       {note && <p className="mt-2 text-footnote text-composer-muted">{note}</p>}
 
       <div className="mt-2 flex justify-end">
-        <button
+        <UnstyledButton
           type="button"
           onClick={() => setDismissed(true)}
           className="min-h-9 rounded-lg px-3 py-1 text-footnote text-composer-muted transition-colors hover:bg-composer-foreground/10"
         >
           {t("bot.suggestSkip")}
-        </button>
+        </UnstyledButton>
       </div>
     </div>
   );

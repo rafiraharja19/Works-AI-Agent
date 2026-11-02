@@ -17,6 +17,7 @@ import {
   visibility,
 } from "@/lib/explain-gutter";
 import { cn } from "@/lib/utils";
+import { UnstyledButton } from "@/components/ui/unstyled";
 
 /**
  * Mode Explain (Phase 306): kartu penjelas di kanan kolom chat, tersambung garis ke paragraf asalnya.
@@ -345,7 +346,7 @@ export function ChatExplainGutter({
         </h3>
         <ExplainRichText text={note.body} clamp={clamped} />
         {canToggle && (
-          <button
+          <UnstyledButton
             type="button"
             tabIndex={interactive ? 0 : -1}
             aria-expanded={!clamped}
@@ -353,7 +354,7 @@ export function ChatExplainGutter({
             className="mt-1 text-footnote font-semibold text-primary hover:underline"
           >
             {t(clamped ? "bot.explainMore" : "bot.explainLess")}
-          </button>
+          </UnstyledButton>
         )}
       </article>
     );

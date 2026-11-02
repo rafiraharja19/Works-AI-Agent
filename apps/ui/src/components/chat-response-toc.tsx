@@ -3,6 +3,7 @@ import { Check, ChevronDown, ChevronUp, ListTree } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { scrollElementWithinContainer } from "@/lib/scroll-within";
 import { outlineEntries, type OutlineEntry, type ResponseOutline } from "@/lib/chat/outline";
+import { UnstyledButton } from "@/components/ui/unstyled";
 
 /** Minimal jumlah heading H2 agar daftar isi berguna; jawaban pendek tidak mendapat TOC. */
 export const TOC_MIN_H2 = 3;
@@ -86,7 +87,7 @@ export function ChatResponseToc({
       data-chat-toc=""
       data-chat-outline={outline ? "" : undefined}
     >
-      <button
+      <UnstyledButton
         type="button"
         onClick={() => setExpanded((v) => !v)}
         aria-expanded={expanded}
@@ -102,7 +103,7 @@ export function ChatResponseToc({
         ) : (
           <ChevronDown className="size-4" aria-hidden="true" />
         )}
-      </button>
+      </UnstyledButton>
       <ol
         id={listId}
         hidden={!expanded}

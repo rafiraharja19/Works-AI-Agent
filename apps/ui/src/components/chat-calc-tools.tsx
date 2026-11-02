@@ -7,6 +7,7 @@ import { valueText } from "@/lib/calc/display";
 import { formatWithUnit, isIncompleteCalcInput, parseCalcInput, sanitizeCalcInput } from "@/lib/calc/format";
 import { solvableInputs, solveForInput } from "@/lib/calc/solver";
 import { cn } from "@/lib/utils";
+import { NativeSelect, UnstyledButton } from "@/components/ui/unstyled";
 
 /**
  * Alat bantu di kartu rumus (Calc v2 Gerbang 4): tab + tabel perbandingan skenario, dan solver balik "cari nilai".
@@ -36,7 +37,7 @@ export function CalcScenarioTabs() {
     <div className="mb-3 flex flex-wrap items-center gap-1.5">
       <div role="tablist" aria-label={t("bot.calcScenarios")} className="flex flex-wrap gap-1.5">
         {calc.scenarios.map((view, index) => (
-          <button
+          <UnstyledButton
             key={view.key}
             type="button"
             role="tab"
@@ -48,7 +49,7 @@ export function CalcScenarioTabs() {
             )}
           >
             {scenarioLabel(calc.scenarios, index, t)}
-          </button>
+          </UnstyledButton>
         ))}
       </div>
       {calc.scenarios[calc.activeScenario]?.custom && (
@@ -134,16 +135,16 @@ export function CalcToolbar({ targetIds, onApplied }: { targetIds: string[]; onA
     <div className="mt-3 flex flex-col gap-2">
       <div className="flex flex-wrap gap-1.5">
         {solvable.length > 0 && (
-          <button type="button" aria-expanded={open} aria-controls={panelId} onClick={() => setOpen((value) => !value)} className={buttonClass}>
+          <UnstyledButton type="button" aria-expanded={open} aria-controls={panelId} onClick={() => setOpen((value) => !value)} className={buttonClass}>
             <Target aria-hidden="true" className="size-3.5" />
             {t("bot.calcSolveOpen")}
-          </button>
+          </UnstyledButton>
         )}
         {canAdd && (
-          <button type="button" onClick={() => calc.addScenario()} className={buttonClass}>
+          <UnstyledButton type="button" onClick={() => calc.addScenario()} className={buttonClass}>
             <Plus aria-hidden="true" className="size-3.5" />
             {t("bot.calcScenarioAdd")}
-          </button>
+          </UnstyledButton>
         )}
       </div>
       <div id={panelId}>{open && solvable.length > 0 && <SolverPanel targetIds={solvable} onApplied={onApplied} />}</div>
@@ -208,7 +209,7 @@ function SolverPanel({ targetIds, onApplied }: { targetIds: string[]; onApplied:
       {targetIds.length > 1 && (
         <label className="flex min-w-0 flex-col gap-1 text-footnote text-muted-foreground">
           <span>{t("bot.calcSolveTarget")}</span>
-          <select
+          <NativeSelect
             value={target}
             onChange={(event) => {
               setTargetId(event.target.value);
@@ -221,7 +222,7 @@ function SolverPanel({ targetIds, onApplied }: { targetIds: string[]; onApplied:
                 {labelOf(id)}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </label>
       )}
       <label className="flex min-w-0 flex-col gap-1 text-footnote text-muted-foreground">
@@ -240,7 +241,7 @@ function SolverPanel({ targetIds, onApplied }: { targetIds: string[]; onApplied:
       {targetUnit && <span className="pb-2 text-body text-muted-foreground">{targetUnit}</span>}
       <label className="flex min-w-0 flex-col gap-1 text-footnote text-muted-foreground">
         <span>{t("bot.calcSolveInput")}</span>
-        <select
+        <NativeSelect
           value={selectedInput}
           onChange={(event) => {
             setInputId(event.target.value);
@@ -253,12 +254,12 @@ function SolverPanel({ targetIds, onApplied }: { targetIds: string[]; onApplied:
               {labelOf(id)}
             </option>
           ))}
-        </select>
+        </NativeSelect>
       </label>
-      <button type="submit" className={cn(buttonClass, "min-h-9 border-accent/50 bg-accent/10 font-semibold")}>
+      <UnstyledButton type="submit" className={cn(buttonClass, "min-h-9 border-accent/50 bg-accent/10 font-semibold")}>
         <Search aria-hidden="true" className="size-3.5" />
         {t("bot.calcSolveRun")}
-      </button>
+      </UnstyledButton>
       <p
         role={message?.kind === "error" ? "alert" : "status"}
         className={cn("basis-full text-footnote", message?.kind === "error" ? "text-destructive-text" : "text-muted-foreground")}

@@ -27,6 +27,7 @@ import { parseNumericCell } from "@/lib/parse-number";
 import { SaveMenu } from "@/components/files/save-menu";
 import { toCsv } from "@/lib/download-file";
 import { fetchTableExport } from "@/lib/chat-sse";
+import { UnstyledButton } from "@/components/ui/unstyled";
 
 type TableArtifactData = {
   title: string;
@@ -166,18 +167,18 @@ export function ChatArtifactTable({ artifact }: { artifact: Record<string, unkno
         <div className="flex flex-wrap justify-end gap-2">
           <SaveMenu getBlob={csvBlob} name={`${artifact.title}.csv`}>
             {() => (
-              <button
+              <UnstyledButton
                 type="button"
                 className="flex min-h-8 items-center gap-1.5 rounded-lg border border-border px-2 py-1 text-footnote text-muted-foreground transition-colors hover:border-accent hover:text-foreground disabled:cursor-default disabled:opacity-50"
               >
                 <Download className="size-3.5" aria-hidden="true" />
                 {t("bot.artifactSaveAs", { format: "CSV" })}
-              </button>
+              </UnstyledButton>
             )}
           </SaveMenu>
           <SaveMenu getBlob={xlsxBlob} name={`${artifact.title}.xlsx`}>
             {({ busy }) => (
-              <button
+              <UnstyledButton
                 type="button"
                 className="flex min-h-8 items-center gap-1.5 rounded-lg border border-border px-2 py-1 text-footnote text-muted-foreground transition-colors hover:border-accent hover:text-foreground disabled:cursor-default disabled:opacity-50"
               >
@@ -187,7 +188,7 @@ export function ChatArtifactTable({ artifact }: { artifact: Record<string, unkno
                   <Download className="size-3.5" aria-hidden="true" />
                 )}
                 {t("bot.artifactSaveAs", { format: "Excel" })}
-              </button>
+              </UnstyledButton>
             )}
           </SaveMenu>
         </div>
@@ -281,7 +282,7 @@ export function ChatArtifactTable({ artifact }: { artifact: Record<string, unkno
                       }
                       className="border-b border-border bg-surface-2/50 px-2 py-1.5 text-left font-semibold"
                     >
-                      <button
+                      <UnstyledButton
                         type="button"
                         onClick={header.column.getToggleSortingHandler()}
                         className="flex min-h-6 items-center gap-1 hover:text-accent-link"
@@ -301,7 +302,7 @@ export function ChatArtifactTable({ artifact }: { artifact: Record<string, unkno
                         ) : (
                           <ArrowUpDown className="size-3 opacity-30" aria-hidden="true" />
                         )}
-                      </button>
+                      </UnstyledButton>
                     </th>
                   );
                 })}

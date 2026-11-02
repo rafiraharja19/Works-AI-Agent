@@ -3,6 +3,7 @@ import { Loader2 } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { claimArtifactPrompt } from "@/lib/chat-foundation/artifact-draft";
 import { getChatDraftScope, isChatArtifactActive, suggestArtifactDraft } from "@/lib/chat-store";
+import { UnstyledButton } from "@/components/ui/unstyled";
 
 type WebAppArtifactData = { title?: string; content: string };
 
@@ -391,7 +392,7 @@ export function ChatArtifactWebApp({
 
   const iframeTitle = artifact.title || t("bot.artifactTypeWebApp");
   const suggestionControl = (
-    <button
+    <UnstyledButton
       type="button"
       disabled={enabled}
       onClick={(event) => {
@@ -400,7 +401,7 @@ export function ChatArtifactWebApp({
       className="min-h-10 rounded-lg px-3 py-2 text-footnote text-muted-foreground hover:bg-accent/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-default"
     >
       {t(enabled ? "bot.artifactSuggestEnabled" : "bot.artifactSuggestEnable")}
-    </button>
+    </UnstyledButton>
   );
 
   if (!isInline) {

@@ -3,6 +3,7 @@ import { Download } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { ChatImageLightbox } from "@/components/chat-image-lightbox";
 import { useAiImageUrl } from "@/lib/ai-images";
+import { UnstyledButton } from "@/components/ui/unstyled";
 
 type ImageArtifactData = { title?: string; url: string; alt?: string; storage_path?: string };
 
@@ -28,7 +29,7 @@ export function ChatArtifactImage({ artifact }: { artifact: Record<string, unkno
 
   return (
     <div className="space-y-2">
-      <button
+      <UnstyledButton
         type="button"
         onClick={() => setLightboxOpen(true)}
         className="block w-full rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
@@ -38,7 +39,7 @@ export function ChatArtifactImage({ artifact }: { artifact: Record<string, unkno
           alt={alt}
           className="w-full rounded-xl border border-border object-contain"
         />
-      </button>
+      </UnstyledButton>
       <a
         href={src}
         download

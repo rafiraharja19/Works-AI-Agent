@@ -11,6 +11,7 @@ import { confirmAction } from "@/lib/confirm";
 import { PromptDialog } from "@/components/ui/prompt-dialog";
 import { ProactiveCard } from "@/components/settings/proactive-card";
 import { WebhooksCard } from "@/components/settings/webhooks-card";
+import { NativeSelect } from "@/components/ui/unstyled";
 
 function toInt(text: string): number {
   return Number.parseInt(text, 10);
@@ -69,13 +70,13 @@ function SettingsCard({ settings, profiles }: { settings: SubagentSettings; prof
           <input className={inputClass} value={form.max_items_per_call} onChange={(e) => set("max_items_per_call", e.target.value)} inputMode="numeric" />
         </Field>
         <Field label="Default profile">
-          <select className={inputClass} value={form.default_profile} onChange={(e) => set("default_profile", e.target.value)}>
+          <NativeSelect className={inputClass} value={form.default_profile} onChange={(e) => set("default_profile", e.target.value)}>
             {profiles.filter((profile) => profile.enabled || profile.id === form.default_profile).map((profile) => (
               <option key={profile.id} value={profile.id}>
                 {profile.name}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </Field>
         <Field label="Token limit per subagent" hint="0 = no limit. Counted from the tokens the provider reports.">
           <input className={inputClass} value={form.max_tokens_per_subagent} onChange={(e) => set("max_tokens_per_subagent", e.target.value)} inputMode="numeric" />
@@ -198,14 +199,14 @@ function ProfileForm({ initial, tools, skills, models, onDone, suggestion }: { i
         <textarea className={textareaClass} value={form.instruction} onChange={(e) => set("instruction", e.target.value)} required maxLength={4000} />
       </Field>
       <Field label="Model" hint="Default = the “subagent” role, then “light”.">
-        <select className={inputClass} value={form.model} onChange={(e) => set("model", e.target.value)}>
+        <NativeSelect className={inputClass} value={form.model} onChange={(e) => set("model", e.target.value)}>
           <option value="">Default</option>
           {models.map((model) => (
             <option key={model} value={model}>
               {model}
             </option>
           ))}
-        </select>
+        </NativeSelect>
       </Field>
       <div className="grid grid-cols-3 gap-2">
         <Field label="Seconds">

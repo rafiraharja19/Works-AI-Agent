@@ -2,6 +2,7 @@ import { useEffect, useId, useState } from "react";
 import { ChevronDown, ChevronUp, X } from "lucide-react";
 import { useI18n, type Translate, type TranslationKey } from "@/lib/i18n";
 import type { StreamStatus } from "@/lib/stream-status";
+import { UnstyledButton } from "@/components/ui/unstyled";
 
 const STAGE_LABEL_KEYS: Record<string, TranslationKey> = {
   routing: "bot.stageRouting",
@@ -104,7 +105,7 @@ export function ChatActivityStrip({
         {headerLabel}
       </span>
       <div className="flex items-center justify-between gap-2">
-        <button
+        <UnstyledButton
           type="button"
           onClick={() => stages.length > 0 && setExpanded((v) => !v)}
           aria-expanded={expanded}
@@ -127,9 +128,9 @@ export function ChatActivityStrip({
             ) : (
               <ChevronDown className="size-3 shrink-0" aria-hidden="true" />
             ))}
-        </button>
+        </UnstyledButton>
         {streaming && (
-          <button
+          <UnstyledButton
             type="button"
             onClick={onCancel}
             aria-label={t("bot.stageCancel")}
@@ -137,7 +138,7 @@ export function ChatActivityStrip({
           >
             <X className="size-3" aria-hidden="true" />
             {t("bot.stageCancel")}
-          </button>
+          </UnstyledButton>
         )}
       </div>
       <ul id={stagesId} hidden={!expanded} className="space-y-0.5 pl-3">

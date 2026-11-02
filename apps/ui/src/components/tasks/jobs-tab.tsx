@@ -21,6 +21,7 @@ import {
 } from "@/lib/tasks-api";
 import { confirmAction } from "@/lib/confirm";
 import { JobPermissions } from "@/components/tasks/job-permissions";
+import { NativeSelect } from "@/components/ui/unstyled";
 
 const KIND_LABEL: Record<ScheduleKind, string> = { once: "Once", interval: "Every N minutes", daily: "Every day", weekly: "Certain weekdays", cron: "Cron expression" };
 const EVENT_LABEL: Record<NotifyEvent, string> = { completed: "Finished", failed: "Failed", needs_approval: "Needs my approval", missed: "Missed (app was off)" };
@@ -42,13 +43,13 @@ function SchedulePicker({ value, onChange }: { value: ScheduleForm; onChange: (n
   return (
     <div className="grid gap-3 sm:col-span-2 sm:grid-cols-2">
       <Field label="Repeat">
-        <select className={inputClass} value={value.kind} onChange={(e) => set("kind", e.target.value as ScheduleKind)}>
+        <NativeSelect className={inputClass} value={value.kind} onChange={(e) => set("kind", e.target.value as ScheduleKind)}>
           {Object.entries(KIND_LABEL).map(([kind, label]) => (
             <option key={kind} value={kind}>
               {label}
             </option>
           ))}
-        </select>
+        </NativeSelect>
       </Field>
       {value.kind === "once" ? (
         <Field label="When">
@@ -172,19 +173,19 @@ function JobForm({ initial, onDone }: { initial?: ScheduleJob; onDone: () => voi
       <SchedulePicker value={schedule} onChange={setSchedule} />
       <SchedulePreview form={schedule} />
       <Field className="sm:col-span-2" label="How it works unattended" hint={mode === "plan" ? "Each run researches and saves a plan you can approve later. Nothing is changed." : mode === "auto" ? "Safe actions inside your allowed folders run without asking and can be rolled back. Anything else waits for you." : "Anything that changes something stops the run and waits for your approval."}>
-        <select className={inputClass} value={mode} onChange={(e) => setMode(e.target.value as JobMode)}>
+        <NativeSelect className={inputClass} value={mode} onChange={(e) => setMode(e.target.value as JobMode)}>
           {(Object.keys(MODE_LABEL) as JobMode[]).map((value) => (
             <option key={value} value={value}>
               {MODE_LABEL[value]}
             </option>
           ))}
-        </select>
+        </NativeSelect>
       </Field>
       <Field label="If the app was off at that time">
-        <select className={inputClass} value={catchUp} onChange={(e) => setCatchUp(e.target.value as "skip" | "run_once")}>
+        <NativeSelect className={inputClass} value={catchUp} onChange={(e) => setCatchUp(e.target.value as "skip" | "run_once")}>
           <option value="run_once">Run once when the app starts</option>
           <option value="skip">Skip it (only note it)</option>
-        </select>
+        </NativeSelect>
       </Field>
       <div className="grid grid-cols-2 gap-3">
         <Field label="Time limit (seconds)">

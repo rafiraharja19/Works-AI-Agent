@@ -8,6 +8,7 @@ import {
 } from "@/lib/office-preview";
 import type { PreviewKind } from "@/lib/file-preview";
 import { useI18n } from "@/lib/i18n";
+import { UnstyledButton } from "@/components/ui/unstyled";
 
 type OfficeKind = Extract<PreviewKind, "docx" | "xlsx" | "csv" | "pptx">;
 
@@ -49,7 +50,7 @@ function Spreadsheet({ sheets }: { sheets: OfficeSheet[] }) {
           role="tablist"
         >
           {sheets.map((entry, index) => (
-            <button
+            <UnstyledButton
               type="button"
               key={entry.name}
               role="tab"
@@ -62,7 +63,7 @@ function Spreadsheet({ sheets }: { sheets: OfficeSheet[] }) {
               }`}
             >
               {entry.name}
-            </button>
+            </UnstyledButton>
           ))}
         </div>
       )}
@@ -162,14 +163,14 @@ export function ChatOfficePreview({
         <p className="max-w-sm text-body text-muted-foreground">
           {t("bot.officePreviewParseFailed")}
         </p>
-        <button
+        <UnstyledButton
           type="button"
           onClick={onDownload}
           className="inline-flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-1.5 text-footnote font-semibold text-foreground hover:border-accent hover:bg-accent/10"
         >
           <Download className="size-3.5" aria-hidden />
           {t("bot.previewDownload")}
-        </button>
+        </UnstyledButton>
       </div>
     );
   }

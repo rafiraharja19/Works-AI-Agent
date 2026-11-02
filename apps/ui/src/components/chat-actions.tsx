@@ -12,6 +12,7 @@ import {
 } from "@/lib/ai-feedback";
 import { fetchTtsAudioInfo } from "@/lib/chat-sse";
 import { isTtsActive, playTts, stopTts, subscribeTts } from "@/lib/tts-player";
+import { UnstyledButton } from "@/components/ui/unstyled";
 
 const btn = "hover:bg-surface-2 hover:text-foreground";
 
@@ -214,7 +215,7 @@ export function ChatActionBar({
           </p>
           <div className="flex flex-wrap gap-1.5">
             {FEEDBACK_REASON_SLUGS.map((reason) => (
-              <button
+              <UnstyledButton
                 key={reason}
                 type="button"
                 onClick={() => toggleReason(reason)}
@@ -226,7 +227,7 @@ export function ChatActionBar({
                 }`}
               >
                 {t(`bot.feedbackReason.${reason}`)}
-              </button>
+              </UnstyledButton>
             ))}
           </div>
           <input
@@ -244,21 +245,21 @@ export function ChatActionBar({
             className="h-9 w-full rounded-lg border border-border-control bg-background px-3 font-sans text-body text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           />
           <div className="flex items-center justify-end gap-1.5">
-            <button
+            <UnstyledButton
               type="button"
               onClick={() => setShowCommentPrompt(false)}
               className="inline-flex h-9 items-center rounded-lg px-3 text-body text-muted-foreground transition-colors hover:bg-surface-2 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
               {t("bot.feedbackCommentSkip")}
-            </button>
-            <button
+            </UnstyledButton>
+            <UnstyledButton
               type="button"
               disabled={savingComment}
               onClick={() => void submitComment()}
               className="inline-flex h-9 items-center rounded-lg bg-primary px-4 text-body font-semibold text-primary-foreground transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-card disabled:cursor-not-allowed disabled:opacity-50"
             >
               {t("bot.feedbackCommentSend")}
-            </button>
+            </UnstyledButton>
           </div>
         </div>
       )}
