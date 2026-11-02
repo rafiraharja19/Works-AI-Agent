@@ -2,6 +2,8 @@
 
 import asyncio
 import logging
+import re
+import time
 from chat_file_memory import OPEN_FILE_TOOL_NAMES, dispatch_open_file_tool_call
 from conversations import set_conversation_title
 from gemini_client import generate
@@ -13,7 +15,7 @@ from tools_local import LOCAL_TOOL_NAMES, dispatch_local_tool_call
 import mcp_manager
 import run_context
 import subagents
-from store import audit
+from store import audit, db
 import tool_hooks
 import tools_local
 from tools_memory import MEMORY_TOOL_NAMES, dispatch_memory_tool_call
@@ -165,42 +167,108 @@ async def wait_briefly(job: "asyncio.Future", seconds: float) -> bool:
         return False
 
 
+TITLE_MAX_WORDS = 6
+TITLE_MAX_CHARS = 80  # judul yang lebih panjang dianggap bukan judul (model menjawab, bukan menamai)
+TITLE_DEFAULT_MODEL = "gemini-3.5-flash-lite"
+_CHANNEL_LABELS = {
+    "desktop": "Desktop", "web-remote": "Remote", "telegram": "Telegram", "whatsapp": "WhatsApp",
+    "email": "Email", "scheduler": "Scheduled", "webhook": "Webhook",
+}
+# Awal kalimat yang menandakan model menolak/meminta maaf, bukan menamai percakapan (Indonesia dan Inggris).
+_APOLOGY_START = re.compile(r"^(sorry|apolog|i('m| am)? (sorry|unable)|i (can't|cannot|can not)|as an ai|maaf|mohon maaf|saya (tidak|belum) (dapat|bisa))", re.IGNORECASE)
+
+
+def title_models() -> list[str]:
+    """14b.B1d: model judul = peran ``light`` di registry (urutan = cadangan); bawaan bila registry kosong atau galat."""
+    import provider_router
+
+    try:
+        models = [m for m in provider_router.models_for_role("light") if isinstance(m, str) and m]
+    except Exception:  # noqa: BLE001 - judul best-effort
+        models = []
+    return models or [TITLE_DEFAULT_MODEL]
+
+
+def clean_title(raw: object) -> Optional[str]:
+    """Judul bersih dari keluaran model, atau ``None`` bila kosong, berupa permintaan maaf, atau terlalu panjang."""
+    text = str(raw or "").strip()
+    if not text:
+        return None
+    text = text.splitlines()[0].strip().strip("\"'`*#").strip().rstrip(".:;")
+    if not text or len(text) > TITLE_MAX_CHARS or _APOLOGY_START.match(text):
+        return None
+    return text
+
+
+def fallback_title(channel: str, user_message: str, sender: Optional[str] = None, today: Optional[str] = None) -> str:
+    """Judul cadangan tanpa model: kanal jauh = ``{Kanal} · {pengirim} · {tanggal}``; desktop = enam kata pertama pesan."""
+    if channel != "desktop":
+        parts = [_CHANNEL_LABELS.get(channel, channel.title())]
+        if sender and sender != run_context.LOCAL_SENDER:
+            parts.append(sender)
+        parts.append(today or time.strftime("%Y-%m-%d"))
+        return " · ".join(parts)[:TITLE_MAX_CHARS]
+    words = redact_secrets(user_message or "").split()
+    return (" ".join(words[:TITLE_MAX_WORDS]) or "New chat")[:TITLE_MAX_CHARS]
+
+
+def _conversation_channel(conversation_id: str) -> str:
+    try:
+        return run_context.origin_channel_for(db.scalar("SELECT origin_channel FROM conversations WHERE id = ?", (conversation_id,)))
+    except Exception:  # noqa: BLE001
+        return "desktop"
+
+
+def _has_title(conversation_id: str) -> bool:
+    try:
+        return bool(db.scalar("SELECT title FROM conversations WHERE id = ?", (conversation_id,)))
+    except Exception:  # noqa: BLE001
+        return False
+
+
 def _maybe_generate_title(
     conversation_id: str,
     user_message: str,
     assistant_message: str,
 ) -> None:
-    """Best-effort: buat judul singkat dari giliran pertama percakapan.
-    Kegagalan di sini TIDAK BOLEH mengganggu response chat -- sudah
+    """Best-effort: buat judul singkat dari giliran pertama percakapan. Gagal, kosong, atau berupa permintaan maaf = judul cadangan,
+    jadi percakapan baru tidak pernah tanpa judul (14b.B1d). Kegagalan di sini TIDAK BOLEH mengganggu response chat -- sudah
     dipanggil setelah frame `done` terkirim."""
 
+    title: Optional[str] = None
     try:
         with provider_call_purpose("title"):
-            title = _generate_title_text(user_message, assistant_message)
-        title = title.strip().strip('"').strip("'")
-        if title:
-            set_conversation_title(conversation_id, title[:200])
+            title = clean_title(_generate_title_text(user_message, assistant_message))
+    except Exception as exc:
+        logger.warning(f"AUTO-TITLE WARNING: {type(exc).__name__}")
+    try:
+        if _has_title(conversation_id):
+            return  # pengguna sudah mengganti nama selagi menunggu
+        if title is None:
+            title = fallback_title(_conversation_channel(conversation_id), user_message, run_context.current().route)
+        set_conversation_title(conversation_id, title[:200])
     except Exception as exc:
         logger.warning(f"AUTO-TITLE WARNING: {type(exc).__name__}")
 
 
 def _generate_title_text(user_message: str, assistant_message: str) -> str:
+    models = title_models()
     return generate(
             contents=[
                 {
                     "role": "user",
                     "text": (
-                        "Buat judul singkat (maksimal 6 kata, tanpa tanda "
-                        "kutip) untuk percakapan berikut, dalam Bahasa "
-                        "Indonesia jika percakapannya berbahasa Indonesia:\n\n"
+                        f"Write a short title (at most {TITLE_MAX_WORDS} words, no quotation marks, no trailing punctuation) "
+                        "for the conversation below. Write the title in the same language as the user's message. "
+                        "Reply with the title only.\n\n"
                         f"User: {redact_secrets(user_message)}\n"
-                        f"Asisten: {redact_secrets(assistant_message)}"
+                        f"Assistant: {redact_secrets(assistant_message)}"
                     ),
                 }
             ],
-            model="gemini-3.5-flash-lite",
+            model=models[0],
             temperature=0.3,
-            # Phase 260: tanpa model di luar registry dan tanpa teks maaf sebagai judul.
-            fallback_models=[],
+            # Phase 260: tanpa model di luar registry dan tanpa teks maaf sebagai judul; cadangan = sisa urutan peran ``light``.
+            fallback_models=models[1:],
             raise_on_failure=True,
         )

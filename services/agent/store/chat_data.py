@@ -30,11 +30,16 @@ def get_conversation(conversation_id: str) -> Optional[dict[str, Any]]:
     return db.row("SELECT * FROM conversations WHERE id = ?", (conversation_id,))
 
 
-def list_conversations(*, archived: bool = False, query: str = "", limit: int = 30, offset: int = 0) -> dict[str, Any]:
-    """Terbaru dulu (``updated_at``, lalu ``id``). ``has_more`` memakai satu baris cadangan."""
+def list_conversations(*, archived: bool = False, query: str = "", limit: int = 30, offset: int = 0, channel: Optional[str] = None) -> dict[str, Any]:
+    """Terbaru dulu (``updated_at``, lalu ``id``). ``has_more`` memakai satu baris cadangan. ``channel`` menyaring ``origin_channel``.
+
+    Percakapan tanpa satu pesan pun disembunyikan (14b.B1e): data 1.9.x bisa memuat baris kosong; barisnya tidak dihapus."""
     limit = _limit(limit)
-    sql = "SELECT * FROM conversations WHERE archived = ?"
+    sql = "SELECT * FROM conversations WHERE archived = ? AND EXISTS (SELECT 1 FROM messages m WHERE m.conversation_id = conversations.id)"
     params: list[Any] = [1 if archived else 0]
+    if channel:
+        sql += " AND origin_channel = ?"
+        params.append(channel)
     if query.strip():
         sql += " AND title LIKE ? ESCAPE '\\'"
         params.append(_like(query.strip()))
@@ -58,8 +63,11 @@ def search_titles(query: str, limit: int = 20) -> list[dict[str, Any]]:
     )
 
 
-def create_conversation() -> dict[str, Any]:
-    return db.insert("conversations", {})
+def create_conversation(origin_channel: Optional[str] = None) -> dict[str, Any]:
+    """Percakapan kosong. ``origin_channel`` bawaan = kanal run yang sedang berjalan (``desktop`` di luar run)."""
+    import run_context
+
+    return db.insert("conversations", {"origin_channel": run_context.origin_channel_for(origin_channel) if origin_channel else run_context.current_origin_channel()})
 
 
 def update_conversation(conversation_id: str, changes: dict[str, Any]) -> Optional[dict[str, Any]]:

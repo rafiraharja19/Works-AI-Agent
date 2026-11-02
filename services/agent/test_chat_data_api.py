@@ -15,8 +15,10 @@ class ApiCase(unittest.TestCase):
         self.addCleanup(db.close)
         self.client = TestClient(main.app)
 
-    def conversation(self, title=None, **extra):
+    def conversation(self, title=None, with_message=False, **extra):
         row = db.insert("conversations", {"title": title, **extra})
+        if with_message:  # daftar menyembunyikan percakapan tanpa pesan (14b.B1e)
+            db.insert("messages", {"conversation_id": row["id"], "role": "user", "content": "isi", "parent_id": None})
         return row["id"]
 
     def message(self, cid, role="user", content="isi", parent=None, created_at=None):
@@ -36,7 +38,7 @@ class ListAndCreateTests(ApiCase):
 
     def test_list_excludes_archived_orders_newest_first_and_pages(self):
         for i in range(5):  # updated_at hanya bisa diatur saat INSERT (trigger mengembalikannya saat UPDATE)
-            self.conversation(f"c{i}", updated_at=f"2026-01-0{i + 1}T00:00:00.000000+00:00", archived=1 if i == 0 else 0)
+            self.conversation(f"c{i}", with_message=True, updated_at=f"2026-01-0{i + 1}T00:00:00.000000+00:00", archived=1 if i == 0 else 0)
         page = self.client.get("/api/conversations?limit=2").json()
         self.assertEqual([c["title"] for c in page["conversations"]], ["c4", "c3"])
         self.assertTrue(page["has_more"])
@@ -47,9 +49,9 @@ class ListAndCreateTests(ApiCase):
         self.assertEqual([c["title"] for c in archived["conversations"]], ["c0"])
 
     def test_title_filter_is_case_insensitive_and_escapes_wildcards(self):
-        self.conversation("Rapat Mingguan")
-        self.conversation("diskon 50% hari ini")
-        self.conversation("tanpa persen")
+        self.conversation("Rapat Mingguan", with_message=True)
+        self.conversation("diskon 50% hari ini", with_message=True)
+        self.conversation("tanpa persen", with_message=True)
         self.assertEqual(len(self.client.get("/api/conversations?q=rapat").json()["conversations"]), 1)
         self.assertEqual(len(self.client.get("/api/conversations?q=50%25").json()["conversations"]), 1)  # '%' literal
         self.assertEqual(len(self.client.get("/api/conversations?q=_").json()["conversations"]), 0)  # '_' literal

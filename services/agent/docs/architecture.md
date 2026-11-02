@@ -462,7 +462,7 @@ per kohort lewat `rollout.py` (`rollout-runbook.md`); default deploy = perilaku 
 
 ## 💾 Persistensi Percakapan
 
-`conversations`/`messages` (Supabase, lihat `conversations.py`) -- **bukan** localStorage seperti versi lama dokumen ini. Tiap turn di jalur streaming (non-incognito) disimpan lewat `insert_message()`, termasuk kolom `artifacts` (array JSON, lihat migrasi `rename_messages_artifact_to_artifacts`), `stages`, `sources`, `model`, `route`. Judul percakapan di-generate otomatis (`gemini-3.5-flash-lite`, temperature 0.3) setelah turn pertama jika belum ada judul.
+`conversations`/`messages` (Supabase, lihat `conversations.py`) -- **bukan** localStorage seperti versi lama dokumen ini. Tiap turn di jalur streaming (non-incognito) disimpan lewat `insert_message()`, termasuk kolom `artifacts` (array JSON, lihat migrasi `rename_messages_artifact_to_artifacts`), `stages`, `sources`, `model`, `route`. Judul percakapan di-generate otomatis (peran `light`, bawaan `gemini-3.5-flash-lite`, temperature 0.3; judul cadangan bila gagal, lihat [conversation.md](conversation.md)) setelah turn pertama jika belum ada judul.
 
 ## 🔐 Autentikasi & Otorisasi
 

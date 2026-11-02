@@ -37,9 +37,10 @@ def get_or_create_conversation(
         return found
 
     try:
-        created = db.insert("conversations", {})
+        import run_context
+
+        created = db.insert("conversations", {"origin_channel": run_context.current_origin_channel()})  # kanal yang membuka percakapan (14b.B1b)
         try:
-            import run_context
             import work_mode
 
             work_mode.inherit_for_new(created["id"], run_context.current().channel)  # mode terakhir (Fase 18.1); kanal jauh selalu manual

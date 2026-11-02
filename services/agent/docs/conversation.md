@@ -50,7 +50,7 @@ Per turn non-incognito: `insert_message(role="user", content=message)` SEBELUM g
 
 ## Auto-Title
 
-Setelah turn PERTAMA (`len(history) == 0`) di percakapan yang belum punya `title`: `_maybe_generate_title()` memanggil `generate()` (bukan `generate_agentic_stream`) dengan model tetap `gemini-3.5-flash-lite`, temperature 0.3, prompt "buat judul singkat maks 6 kata". Best-effort -- exception di-catch dan cuma di-log (`AUTO-TITLE WARNING`), tidak pernah menggagalkan response ke user.
+Setelah turn PERTAMA (`len(history) == 0`) di percakapan yang belum punya `title`: `_maybe_generate_title()` memanggil `generate()` (bukan `generate_agentic_stream`) dengan model peran `light` di registry (urutan peran = cadangan; bawaan `gemini-3.5-flash-lite` bila kosong), temperature 0.3, prompt Inggris "short title, max 6 words, same language as the user's message". Keluaran kosong, lebih dari 80 karakter, atau berawal permintaan maaf/penolakan ditolak. Gagal atau ditolak = judul cadangan (14b.B1d): kanal jauh `{Kanal} · {pengirim} · {tanggal}`, desktop enam kata pertama pesan; judul yang sudah diisi pengguna selagi menunggu tidak ditimpa. Best-effort -- exception di-catch dan cuma di-log (`AUTO-TITLE WARNING`), tidak pernah menggagalkan response ke user.
 
 ## `POST /api/chat/action-response` -- eksekusi keputusan atas `ActionArtifact`
 
