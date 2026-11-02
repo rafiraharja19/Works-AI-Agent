@@ -13,3 +13,4 @@
 - Migrasi berikutnya 0069 (0063 B1a, 0064 B3, 0065-0068 B4).
 - Crash #185 (Explain di lebar 1488–1712 px) tidak di-hotfix; ditutup di 14b.5 (irisan 5a).
 - Rilis terakhir 1.9.8 (3fb85df). Nomor migrasi diambil saat dikerjakan.
+- Pra-eksekusi: tiap sub-fase berkode berikutnya (termasuk 14b.17 dan 14b.QF) melewati Sesi A audit, B pengujian dasar, C plan pengerjaan; lihat [rencana-pra-eksekusi-14b.md](../design/rencana-pra-eksekusi-14b.md).

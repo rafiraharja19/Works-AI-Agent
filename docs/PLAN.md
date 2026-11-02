@@ -924,6 +924,8 @@ Dimulai **setelah seluruh Fase 19 selesai** (19.0–19.11, termasuk rilis 1.7.0 
 | 23 | 14b.8 | Motion dan kinerja | — |
 | 24 | 14b.R | Rilis 1.10.0 (sapuan penuh, uji manual Electron, prosedur §7.2) | gerbang akhir |
 
+**Sesi pra-eksekusi (2026-11-03, hanya rencana):** setiap sub-fase yang belum berkode, termasuk 14b.17 ([design/rencana-14b-17.md](design/rencana-14b-17.md)) dan tindak lanjut laporan uji (14b.QF), wajib melewati Sesi A (audit), Sesi B (pengujian dasar), dan Sesi C (plan pengerjaan) sebelum eksekusi; rincian dan fokus per sub-fase di [design/rencana-pra-eksekusi-14b.md](design/rencana-pra-eksekusi-14b.md). Temuan uji end-to-end: [status/laporan-uji-14b-16-2-5-6.md](status/laporan-uji-14b-16-2-5-6.md).
+
 **Titik BERHENTI pemilik:** akhir setiap sub-fase (tinjauan PR); 14b.1 (dokumen); konfirmasi auto-update 1.10.0.
 
 **Masalah yang diketahui sampai 1.10.0:** halaman chat bisa crash (React #185) pada lebar jendela sekitar 1488–1712 px bila percakapan punya catatan Explain (Explain menyala bawaan); akarnya `ChatExplainGutter`. Keputusan pemilik 2026-10-31: **tanpa hotfix 1.9.x**, diperbaiki di 14b.5 (gutter diganti popover). Penghindaran: ubah lebar jendela di luar rentang itu atau lipat sidebar. Kartu persetujuan berisi kode yang tombolnya setinggi 0 px (I6.2) juga ditutup di 14b.16.
