@@ -65,7 +65,6 @@ const en = {
   "common.delete": "Delete",
   "common.processing": "Processing…",
   "common.user": "User",
-  "bot.aiLabel": "Works",
   "bot.localSearchLabel": "Search result",
   "bot.explainTitle": "About this answer",
   "bot.explainScheduleSources": "Uses {n} sources.",

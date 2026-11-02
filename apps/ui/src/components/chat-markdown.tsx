@@ -492,7 +492,10 @@ export function ChatBubble({
       <div className="flex justify-end">
         <div
           role={error ? "alert" : undefined}
-          className="max-w-[80%] whitespace-pre-wrap break-words [overflow-wrap:anywhere] rounded-2xl bg-surface-2 px-4 py-3 text-body text-foreground"
+          data-user-bubble=""
+          className={`max-w-[80%] whitespace-pre-wrap break-words [overflow-wrap:anywhere] rounded-2xl px-4 py-3 text-body ${
+            error ? "bg-status-danger-bg text-destructive-text" : "bg-surface-2 text-foreground"
+          }`}
         >
           {children}
         </div>
@@ -507,7 +510,7 @@ export function ChatBubble({
           error ? "bg-status-danger-bg text-destructive-text" : "bg-transparent"
         }`}
       >
-        {!hideLabel && source === "local" && <AiLabel variant="local" />}
+        {!hideLabel && source === "local" && <AiLabel />}
         {children}
       </div>
     </div>

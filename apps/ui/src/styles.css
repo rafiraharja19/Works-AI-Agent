@@ -863,9 +863,10 @@ svg.lucide {
   overflow-wrap: anywhere;
   min-width: 0;
 }
-.chat-prose > :is(p, ul, ol, blockquote, h1, h2, h3) {
+/* Teks bacaan jawaban memakai serif; tabel, kode, dan widget data sengaja tetap sans/mono. Leading mengikuti token. */
+.chat-prose > :is(p, ul, ol, blockquote, h1, h2, h3, h4, h5, h6) {
   font-family: var(--font-serif);
-  line-height: 1.65;
+  line-height: var(--chat-body-leading);
   max-width: 72ch;
 }
 @media (max-width: 767px) {
