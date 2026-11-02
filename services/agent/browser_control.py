@@ -447,6 +447,33 @@ def wait_ready(timeout: float = 15.0) -> bool:
     return False
 
 
+def show() -> dict[str, Any]:
+    """Tampilkan browser Works (pintasan toolbar): jalankan bila belum jalan, lalu aktifkan satu tab lewat CDP lokal (tab baru bila tidak ada). Hanya mode ``works``."""
+    import urllib.request
+
+    if not get_settings()["enabled"]:
+        raise BrowserError(409, "browser_disabled", "The browser is off. Turn it on in Settings > Browser & vault.")
+    if get_settings()["mode"] != "works":
+        raise BrowserError(409, "browser_personal_mode", "Personal mode uses your everyday browser through the Playwright Extension; open it yourself.")
+    if not running() and not start():
+        raise BrowserError(409, "browser_not_found", "No Edge or Chrome was found to start the browser.")
+    if not wait_ready():
+        raise BrowserError(409, "browser_start_failed", "The browser did not become ready in time.")
+
+    def call(path: str, method: str = "GET") -> Any:
+        request = urllib.request.Request(endpoint() + path, method=method)  # noqa: S310 - hanya 127.0.0.1
+        with urllib.request.urlopen(request, timeout=3) as response:  # noqa: S310
+            return json.loads(response.read().decode("utf-8") or "null")
+
+    try:
+        pages = [t for t in call("/json/list") if t.get("type") == "page" and t.get("id")]
+        target = pages[0] if pages else call("/json/new?about:blank", "PUT")
+        urllib.request.urlopen(urllib.request.Request(endpoint() + "/json/activate/" + str(target["id"])), timeout=3).close()  # noqa: S310
+    except Exception as exc:  # noqa: BLE001
+        raise BrowserError(409, "browser_start_failed", "The browser could not be brought to the front.") from exc
+    return {"shown": True}
+
+
 def stop() -> None:
     global _process, _port
     with _lock:

@@ -43,6 +43,9 @@ export type DesktopBridge = {
   quit(): Promise<void>;
   testNotification(): Promise<void>;
   openFolder(which: "data" | "logs"): Promise<string>;
+  /** Pintasan toolbar chat: membuka folder izin pertama / PowerShell di sana. Tanpa argumen; "no_folder" bila belum ada folder izin. */
+  openEnvironmentFolder(): Promise<"ok" | "no_folder" | string>;
+  openTerminal(): Promise<"ok" | "no_folder" | "unsupported">;
   restartBackend(): Promise<void>;
   /** Perintah dari menu aplikasi; mengembalikan fungsi untuk berhenti mendengarkan. */
   onCommand(listener: (command: string) => void): () => void;

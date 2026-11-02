@@ -13,6 +13,7 @@ import { FeatureBoundary } from "@/components/feature-boundary";
 import { BackgroundTasksCard } from "@/components/inspector/background-tasks-card";
 import { SourcesCard } from "@/components/inspector/sources-card";
 import { ChatReadingMode } from "@/components/chat-reading-mode";
+import { ChatToolbarShortcuts } from "@/components/chat-toolbar-shortcuts";
 import { ConversationMenu } from "@/components/conversation-menu";
 import { ConnectorsCard } from "@/components/inspector/connectors-card";
 import { ContextCard } from "@/components/inspector/context-card";
@@ -685,6 +686,7 @@ function BotPage() {
         actions={
           <>
             <SessionRailToggle open={railOpen} onToggle={toggleRail} />
+            <ChatToolbarShortcuts conversationId={incognito ? null : (activeConversation?.id ?? null)} title={activeConversation?.title ?? ""} />
             <ConversationMenu
               conversation={incognito || !activeConversation ? null : activeConversation}
               onBackgroundTasks={() => {

@@ -322,6 +322,57 @@ class RouterTests(BrowserCase):
         self.put(sites=["contoh.id"])
         self.assertTrue(any(row["tool"] == "browser_settings" for row in db.rows("SELECT tool FROM audit_log")))
 
+    def show(self):
+        return asyncio.run(router.show_browser())
+
+    def test_show_refuses_when_off_or_in_personal_mode(self):
+        with self.assertRaises(HTTPException) as off:
+            self.show()
+        self.assertEqual(off.exception.status_code, 409)
+        self.assertEqual(off.exception.detail["code"], "browser_disabled")
+        self.put(enabled=True, mode="personal")
+        with self.assertRaises(HTTPException) as personal:
+            self.show()
+        self.assertEqual(personal.exception.detail["code"], "browser_personal_mode")
+
+    def test_show_activates_a_page_over_local_cdp_and_opens_a_blank_one_when_none(self):
+        self.put(enabled=True)
+        calls = []
+
+        class Reply:
+            def __init__(self, body):
+                self.body = body
+
+            def read(self):
+                return self.body
+
+            def close(self):
+                pass
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *exc):
+                return False
+
+        def fake(request, timeout=0):
+            url, method = request.full_url, request.get_method()
+            calls.append((method, url.split("/", 3)[3]))
+            if url.endswith("/json/list"):
+                return Reply(self.pages)
+            if "/json/new" in url:
+                return Reply(b'{"id": "NEW", "type": "page"}')
+            return Reply(b"Target activated")
+
+        self.pages = b'[{"id": "A", "type": "service_worker"}, {"id": "B", "type": "page"}]'
+        with mock.patch("urllib.request.urlopen", side_effect=fake):
+            self.assertEqual(self.show(), {"shown": True})
+            self.pages = b"[]"
+            self.show()
+        self.assertIn(("GET", "json/activate/B"), calls)
+        self.assertIn(("PUT", "json/new?about:blank"), calls)
+        self.assertIn(("GET", "json/activate/NEW"), calls)
+
 
 if __name__ == "__main__":
     unittest.main()

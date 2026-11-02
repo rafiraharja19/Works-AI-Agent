@@ -4,6 +4,7 @@
  */
 
 import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, nativeTheme, net, Notification, powerSaveBlocker, protocol, screen, session, shell, Tray } from "electron";
+import { spawn } from "node:child_process";
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -11,6 +12,7 @@ import { appMenuTemplate } from "./app-menu.mjs";
 import { BackendProcess, BlockedError, findFreePort, generateToken, resolveAgentDir, resolvePython } from "./backend.mjs";
 import { contextMenuTemplate, SPELLCHECK_LANGUAGES } from "./context-menu.mjs";
 import { buildCsp } from "./csp.mjs";
+import { firstAllowedFolder, terminalLaunch } from "./env-shortcuts.mjs";
 import { needsKeepAwake } from "./keep-awake.mjs";
 import { quitDialogOptions, restartDecision, runningTasks } from "./lifecycle.mjs";
 import { notificationText, watchNotifications } from "./notifications.mjs";
@@ -590,6 +592,26 @@ function registerIpc() {
     const target = which === "logs" ? logsDir() : which === "data" ? dataRoot : null;
     if (!target) throw new Error("folder tidak dikenal");
     return shell.openPath(target);
+  });
+  // Pintasan toolbar chat: tanpa argumen dari UI; folder = folder izin pertama menurut backend.
+  const environmentFolder = async () => {
+    const response = await backendFetch("/api/permissions/folders");
+    return response.ok ? firstAllowedFolder(await response.json()) : null;
+  };
+  ipcMain.handle("desktop:open-environment-folder", async (event) => {
+    assertTrusted(event);
+    const folder = await environmentFolder();
+    if (!folder) return "no_folder";
+    return (await shell.openPath(folder)) || "ok";
+  });
+  ipcMain.handle("desktop:open-terminal", async (event) => {
+    assertTrusted(event);
+    const folder = await environmentFolder();
+    if (!folder) return "no_folder";
+    const launch = terminalLaunch(folder);
+    if (!launch) return "unsupported";
+    spawn(launch.command, launch.args, launch.options).unref();
+    return "ok";
   });
   ipcMain.handle("desktop:test-notification", (event) => (assertTrusted(event), osNotify("Works", "Notifications are working.", "#/settings?section=desktop")));
   ipcMain.handle("desktop:check-updates", async (event) => (assertTrusted(event), state.updates ? state.updates.check({ manual: true }) : "unavailable"));

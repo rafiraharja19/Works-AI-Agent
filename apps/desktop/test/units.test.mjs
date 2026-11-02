@@ -16,6 +16,7 @@ import { DEFAULT_FEED_URL, createUpdateController, isNewer, resolveFeedUrl, vali
 import { buildCsp } from "../src/csp.mjs";
 import { notificationText, parseSse, watchNotifications } from "../src/notifications.mjs";
 import { mimeFor, resolveStaticPath, responseHeaders } from "../src/static-files.mjs";
+import { firstAllowedFolder, terminalLaunch } from "../src/env-shortcuts.mjs";
 
 const ORIGIN = "http://127.0.0.1:51234";
 const tokens = (csp, name) => (csp.split("; ").find((directive) => directive.startsWith(`${name} `)) ?? "").split(" ").slice(1);
@@ -649,4 +650,17 @@ test("hitungan waiting dari respons backend dan tooltip tray", () => {
   assert.equal(trayTooltip({ waitingCount: 2 }), "Works - 2 waiting for you");
   assert.equal(trayTooltip({ remoteOn: true }), "Works (remote access on)");
   assert.equal(trayTooltip({ remoteOn: true, waitingCount: 1 }), "Works (remote access on) - 1 waiting for you");
+});
+
+test("pintasan toolbar: folder izin pertama yang ada, PowerShell dengan argv tetap", () => {
+  const exists = (path) => path !== "C:/hilang";
+  assert.equal(firstAllowedFolder([{ path: "C:/hilang" }, { path: "D:/kerja" }], exists), "D:/kerja");
+  for (const bad of [undefined, null, {}, [], [{}], [{ path: 5 }], [{ path: "C:/hilang" }]]) assert.equal(firstAllowedFolder(bad, exists), null);
+  const launch = terminalLaunch("D:/kerja", "win32");
+  assert.equal(launch.command, "cmd.exe");
+  assert.deepEqual(launch.args, ["/d", "/c", "start", "", "powershell.exe", "-NoExit"]);
+  assert.equal(launch.options.cwd, "D:/kerja");
+  assert.equal(launch.options.shell, false);
+  assert.equal(terminalLaunch("D:/kerja", "linux"), null);
+  assert.equal(terminalLaunch("", "win32"), null);
 });

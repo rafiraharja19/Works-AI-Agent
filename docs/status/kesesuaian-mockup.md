@@ -55,7 +55,18 @@ Putusan: toggle Session rail tetap di posisi **pertama**; kartu Environment dita
 | 4 Explain | Frasa jangkar bergaris bawah putus-putus lewat CSS Custom Highlight API (tanpa mengubah DOM jawaban); ikon penanda tetap sebagai pemicu popover (fokus keyboard). |
 | 5 Seed | Percakapan berkanal (Telegram 2, WhatsApp 2, Email 1), Starred, dan jawaban berisi lima sumber web; skenario sapuan `mock-sources`; tes seed diperluas. |
 
-### Penyimpangan yang disengaja (menunggu persetujuan pemilik saat meninjau PR)
-- Chip sitasi di jawaban berupa nama domain; mockup memakai nomor kotak kecil.
-- Penanda Explain tetap membawa ikon kecil di ujung blok selain garis bawah; mockup hanya garis bawah dengan popover di teks.
-- Bilah ikon Globe, Folder, Export belum ada (bukan bagian 14b.5).
+### Putusan pemilik 2026-11-02 (putaran kedua) dan hasilnya
+| Butir | Putusan | Hasil |
+|---|---|---|
+| Chip sitasi | pakai nomor | Selesai: nomor kotak kecil; nama domain tetap di `title`/`aria-label` |
+| Penanda Explain | ikon kecil di ujung blok tetap ada (fokus keyboard) | Selesai (tanpa perubahan kode) |
+| Bilah ikon | tambah Globe, Folder, Export, dan Terminal | Selesai: urutan Session rail, Globe, Folder, Terminal, Export, ⋯ |
+
+Perilaku pintasan:
+- **Globe** (`POST /api/browser/show`): menjalankan browser Works bila belum jalan, lalu mengaktifkan satu tab lewat CDP lokal (tab kosong bila tidak ada). Mode `personal` dan browser mati ditolak dengan toast yang menunjuk ke Settings › Browser & vault.
+- **Folder** dan **Terminal** (hanya Electron): IPC tanpa argumen; folder = folder izin pertama menurut backend yang masih ada di disk; PowerShell dibuka lewat argv tetap (`cmd /c start "" powershell.exe -NoExit`) dengan `cwd` folder itu. Tanpa folder izin: toast petunjuk.
+- **Export**: dialog format yang sama dengan menu Recents, untuk percakapan aktif (disembunyikan di landing dan incognito).
+
+### Penyimpangan yang tersisa
+- Tidak ada selisih terbuka terhadap mockup untuk 14b.2/14b.5; yang belum sesuai milik fase lain (lihat tabel di atas: serif, bubble, composer di Fase 10a).
+- Uji manual Electron untuk Folder dan Terminal belum dijalankan (hanya uji unit modul `env-shortcuts.mjs`).
