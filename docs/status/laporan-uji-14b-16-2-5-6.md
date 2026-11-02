@@ -77,7 +77,7 @@ Perubahan kesesuaian mockup (strip "Waiting for your answer" di bawah kartu, bar
 
 - Positif palsu yang disaring: `--tw-prose-*` (±72 baris), kontras gelap `oklab` (T6-8). Kegagalan mentah 162 pada audit 14b.6 menyusut ke temuan T6-1…T6-7.
 - Yang **tidak** diuji di Electron karena data seed atau fitur belum ada: kartu Changes/Background tasks/Sources berisi, FeatureBoundary, PromptDialog/Switch/Select dalam aplikasi, kartu Sources dua arah, popover Explain via papan ketik penuh.
-- Sapuan penuh 14b.16 (`--tier full --scope ask-card,dock-question,dock`) berjalan di latar; hasil akhirnya ditambahkan di bagian bawah laporan ini setelah selesai.
+- Sapuan penuh 14b.16 (`--tier full --scope ask-card,dock-question,dock`, 12 skenario, tema terang dan gelap sungguhan, skala 1 dan 1,25): **0 kegagalan baru**, exit 0, 0 catatan a11y.
 - Berkas hasil mentah: `hasil.json` per fase dan screenshot lengkap ada di scratchpad sesi; lima screenshot utama disalin ke `docs/status/uji-14b/`.
 
 ## 7. Usulan tindak lanjut (menunggu keputusan pemilik)
