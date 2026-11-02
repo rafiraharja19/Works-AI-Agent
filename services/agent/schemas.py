@@ -401,6 +401,13 @@ class TableExportRequest(BaseModel):
         return self
 
 
+class ArtifactSource(BaseModel):
+    """Asal artifact (14b.B3f): ``plugin``/``skill``/``model`` dan namanya; UI menampilkan "From <name>"."""
+
+    type: Literal["plugin", "skill", "model"]
+    name: str = Field(max_length=100)
+
+
 class RawArtifact(BaseModel):
     """Untuk web-app/document/diagram -- body mentah (bukan JSON)."""
 
@@ -414,6 +421,7 @@ class RawArtifact(BaseModel):
     # butuh ruang lebih). document/diagram mengabaikan field ini -- keduanya
     # selalu inline di frontend terlepas dari nilainya.
     display_hint: Literal["inline", "panel"] = "inline"
+    source: Optional[ArtifactSource] = None
 
 
 class ImageArtifact(BaseModel):

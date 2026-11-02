@@ -9,12 +9,15 @@ tetap tugas DYNAMIC_SYSTEM_INSTRUCTION di prompt_builder.py.
 
 import json
 import re
+from contextlib import contextmanager
+from contextvars import ContextVar
 from typing import Optional, Tuple, List
 
 from pydantic import ValidationError
 
 from schemas import (
     ArtifactPayload,
+    ArtifactSource,
     CarouselArtifact,
     TableArtifact,
     ActionArtifact,
@@ -129,6 +132,20 @@ def _validate_json_artifact(
         return None
 
 
+_source: ContextVar[Optional[tuple[str, str]]] = ContextVar("works_artifact_source", default=None)
+DEFAULT_SOURCE = ("model", "AI model")
+
+
+@contextmanager
+def source_scope(source_type: str, name: str):
+    """Artifact web-app yang dibuat di dalam blok ini membawa ``source`` ini (plugin atau skill); di luar blok = model (14b.B3f)."""
+    token = _source.set((source_type, name))
+    try:
+        yield
+    finally:
+        _source.reset(token)
+
+
 def _validate_raw_artifact(
     artifact_type: str,
     title: Optional[str],
@@ -181,6 +198,7 @@ def _validate_raw_artifact(
             title=title,
             content=content,
             display_hint=display_hint,
+            source=ArtifactSource(type=(_source.get() or DEFAULT_SOURCE)[0], name=(_source.get() or DEFAULT_SOURCE)[1]) if artifact_type == "web-app" else None,
         )
     except ValidationError as exc:
         logger.warning(f"validasi RawArtifact gagal: {type(exc).__name__}")

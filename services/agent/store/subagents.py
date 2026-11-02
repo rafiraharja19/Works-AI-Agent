@@ -8,7 +8,7 @@ from typing import Any, Optional
 
 from store import db
 
-PROFILE_FIELDS = ("name", "description", "instruction", "model", "tools", "skills", "max_seconds", "max_steps", "max_result_chars")
+PROFILE_FIELDS = ("name", "description", "instruction", "model", "tools", "skills", "max_seconds", "max_steps", "max_result_chars", "icon", "tint")
 UPDATABLE_FIELDS = (*PROFILE_FIELDS, "enabled")  # ``enabled`` (sakelar per profil, 20.3) tidak ikut disalin saat duplikasi: salinan selalu aktif
 _ID = re.compile(r"^[a-z0-9][a-z0-9-]{0,31}$")
 _MODEL = re.compile(r"^[A-Za-z0-9._:/@-]{1,100}$")
@@ -32,9 +32,16 @@ SETTING_LIMITS = {
     "skill_char_budget": (0, 5_000_000),
 }
 
+# Identitas visual profil (14b.B3e): nama ikon dari daftar tetap dan satu dari lima token semantik warna.
+PROFILE_ICONS = ("bot", "search", "file-text", "code", "pen-line", "eye", "list-checks", "globe", "calculator", "sparkles")
+PROFILE_TINTS = ("blue", "green", "amber", "violet", "neutral")
+DEFAULT_ICON, DEFAULT_TINT = "bot", "neutral"
+
 BUILTIN_PROFILES: list[dict[str, Any]] = [
     {
         "id": "peneliti",
+        "icon": "search",
+        "tint": "blue",
         "name": "Researcher",
         "description": "Searches and reads sources, does simple calculations, then reports short findings.",
         "instruction": (
@@ -51,6 +58,8 @@ BUILTIN_PROFILES: list[dict[str, Any]] = [
     },
     {
         "id": "peringkas",
+        "icon": "file-text",
+        "tint": "green",
         "name": "Summarizer",
         "description": "Summarizes or rewrites the text given in the instructions, without tools.",
         "instruction": (
@@ -176,6 +185,14 @@ def _validated(fields: dict[str, Any], valid_tools: Optional[set[str]] = None) -
             if isinstance(value, bool) or not isinstance(value, int) or not low <= value <= high:
                 raise SubagentConfigError(f"{key} must be an integer from {low} to {high}.")
             out[key] = value
+    if "icon" in fields:
+        if fields["icon"] not in PROFILE_ICONS:
+            raise SubagentConfigError("The icon must be one of: " + ", ".join(PROFILE_ICONS) + ".")
+        out["icon"] = fields["icon"]
+    if "tint" in fields:
+        if fields["tint"] not in PROFILE_TINTS:
+            raise SubagentConfigError("The tint must be one of: " + ", ".join(PROFILE_TINTS) + ".")
+        out["tint"] = fields["tint"]
     if "enabled" in fields:
         if not isinstance(fields["enabled"], bool):
             raise SubagentConfigError("'enabled' must be true or false.")

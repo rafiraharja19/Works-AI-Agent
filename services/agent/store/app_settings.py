@@ -68,3 +68,46 @@ def set_outside_access(enabled: bool) -> None:
         "INSERT INTO app_settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at",
         (OUTSIDE_ACCESS_KEY, json.dumps(1 if enabled else 0), db.now_iso()),
     )
+
+
+# --- pengaturan tampilan (14b.B3d) ------------------------------------------------------------------------------------------------------
+
+UI_DEFAULTS: dict[str, Any] = {"developer_mode": False, "auto_mode_warning_ack": False, "tool_activity_view": "collapsed"}
+UI_TOOL_ACTIVITY_VIEWS = ("collapsed", "expanded")
+_UI_PREFIX = "ui."
+
+
+def get_ui_settings() -> dict[str, Any]:
+    settings = dict(UI_DEFAULTS)
+    for row in db.rows("SELECT key, value FROM app_settings WHERE key LIKE ?", (_UI_PREFIX + "%",)):
+        key = row["key"][len(_UI_PREFIX):]
+        if key not in UI_DEFAULTS:
+            continue
+        try:
+            value = json.loads(row["value"]) if isinstance(row["value"], str) else row["value"]
+        except ValueError:
+            continue
+        if _valid_ui(key, value):
+            settings[key] = value
+    return settings
+
+
+def _valid_ui(key: str, value: Any) -> bool:
+    if key == "tool_activity_view":
+        return value in UI_TOOL_ACTIVITY_VIEWS
+    return isinstance(value, bool)
+
+
+def update_ui_settings(changes: dict[str, Any]) -> dict[str, Any]:
+    for key, value in changes.items():
+        if key not in UI_DEFAULTS:
+            raise ValueError(f"unknown setting: {key}")
+        if not _valid_ui(key, value):
+            raise ValueError(f"{key} has an invalid value")
+    with db.transaction():
+        for key, value in changes.items():
+            db.execute(
+                "INSERT INTO app_settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at",
+                (_UI_PREFIX + key, json.dumps(value), db.now_iso()),
+            )
+    return get_ui_settings()

@@ -142,6 +142,9 @@ def get_owned_message(
     return message
 
 
+USAGE_COLUMNS = ("input_tokens", "output_tokens", "cost_usd", "fallback_from", "duration_ms", "final_status", "error_code")
+
+
 def insert_message(
     conversation_id: str,
     role: str,
@@ -158,8 +161,11 @@ def insert_message(
     response_protocol_version: Optional[int] = None,
     parent_id: Optional[str] = None,
     origin: Optional[str] = None,
+    usage: Optional[dict] = None,
 ) -> dict:
     payload = {"conversation_id": conversation_id, "role": role, "content": content}
+    if usage:  # 14b.B3g: pemakaian dan hasil akhir giliran (input_tokens, output_tokens, cost_usd, fallback_from, duration_ms, final_status, error_code)
+        payload.update({key: value for key, value in usage.items() if key in USAGE_COLUMNS and value is not None})
     if origin is not None:
         payload["origin"] = origin
 
