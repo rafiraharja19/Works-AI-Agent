@@ -97,3 +97,14 @@ describe("root layout", () => {
     expect(source).not.toMatch(/<header\b[^>]*border-b px-2/);
   });
 });
+
+describe("AppSidebar (rail)", () => {
+  it("keeps every link reachable by name but shows only icons", async () => {
+    renderWithApp(<AppSidebar {...base} mode="rail" />, "/chat");
+    const nav = await screen.findByRole("navigation", { name: "Main" });
+    expect(nav.getAttribute("data-rail")).toBe("true");
+    expect(within(nav).getAllByRole("link").map((link) => link.textContent?.trim())).toEqual(["Chat", "Inbox", "Knowledge", "Tasks", "Settings"]);
+    expect(nav.className).toContain("[&_.nav-label]:sr-only");
+    expect(nav.closest("aside")?.getAttribute("data-sidebar-mode")).toBe("rail");
+  });
+});

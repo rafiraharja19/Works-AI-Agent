@@ -4,6 +4,7 @@ import { BookOpen, Inbox, ListChecks, MessageSquare, Settings, X } from "lucide-
 import { IconButton } from "@/components/icon-button";
 import { sidebarRowBase, sidebarRowQuiet } from "@/components/ui/row-classes";
 import { useModalPanelFocus } from "@/hooks/use-modal-panel-focus";
+import type { SidebarMode } from "@/lib/app-shell";
 import { cn } from "@/lib/utils";
 
 /**
@@ -17,6 +18,8 @@ type AppSidebarProps = {
   showSettings: boolean;
   /** Dilipat pengguna: sidebar menempel disembunyikan (layar lebar). */
   collapsed?: boolean;
+  /** `rail`: hanya ikon (layar lebar). Bawaan `expanded`. */
+  mode?: SidebarMode;
   overlayOpen: boolean;
   onOverlayClose: () => void;
 };
@@ -39,25 +42,25 @@ function InboxBadge({ pending }: { pending: number }) {
   );
 }
 
-function NavContent({ pending, showSettings, onNavigate }: { pending: number; showSettings: boolean; onNavigate?: () => void }) {
+function NavContent({ pending, showSettings, onNavigate, rail = false }: { pending: number; showSettings: boolean; onNavigate?: () => void; rail?: boolean }) {
   return (
-    <nav aria-label="Main" className="flex min-h-0 flex-1 flex-col gap-1 p-2">
+    <nav aria-label="Main" data-rail={rail || undefined} className={cn("flex min-h-0 flex-1 flex-col gap-1 p-2", rail && "items-center [&_a]:w-10 [&_a]:justify-center [&_a]:px-0 [&_.nav-label]:sr-only")}>
       <Link to="/chat" className={rowClass} onClick={onNavigate}>
         <MessageSquare aria-hidden="true" />
-        Chat
+        <span className="nav-label">Chat</span>
       </Link>
       <Link to="/inbox" className={rowClass} onClick={onNavigate}>
         <Inbox aria-hidden="true" />
-        Inbox
+        <span className="nav-label">Inbox</span>
         <InboxBadge pending={pending} />
       </Link>
       <Link to="/knowledge" search={{ tab: "memory" }} className={rowClass} onClick={onNavigate}>
         <BookOpen aria-hidden="true" />
-        Knowledge
+        <span className="nav-label">Knowledge</span>
       </Link>
       <Link to="/tasks" search={{ tab: "scheduled" }} className={rowClass} onClick={onNavigate}>
         <ListChecks aria-hidden="true" />
-        Tasks
+        <span className="nav-label">Tasks</span>
       </Link>
       {showSettings ? (
         <Link to="/settings" search={{ section: "models" }} className={cn(rowClass, "mt-auto")} onClick={onNavigate}>
@@ -96,12 +99,13 @@ function SidebarOverlay({ pending, showSettings, onClose }: { pending: number; s
   );
 }
 
-export function AppSidebar({ pending, showSettings, collapsed = false, overlayOpen, onOverlayClose }: AppSidebarProps) {
+export function AppSidebar({ pending, showSettings, collapsed = false, mode = "expanded", overlayOpen, onOverlayClose }: AppSidebarProps) {
+  const rail = mode === "rail";
   return (
     <>
-      <aside className={cn("hidden w-52 shrink-0 flex-col border-r border-border bg-surface", !collapsed && "md:flex")}>
-        <div className="app-toolbar-drag flex min-h-12 items-center px-4 text-headline">Works</div>
-        <NavContent pending={pending} showSettings={showSettings} />
+      <aside data-sidebar-mode={collapsed ? "hidden" : mode} className={cn("hidden shrink-0 flex-col border-r border-border bg-surface", rail ? "w-14" : "w-52", !collapsed && "md:flex")}>
+        <div className={cn("app-toolbar-drag flex min-h-12 items-center text-headline", rail ? "justify-center px-0" : "px-4")}>{rail ? "W" : "Works"}</div>
+        <NavContent pending={pending} showSettings={showSettings} rail={rail} />
       </aside>
       {overlayOpen ? <SidebarOverlay pending={pending} showSettings={showSettings} onClose={onOverlayClose} /> : null}
     </>
