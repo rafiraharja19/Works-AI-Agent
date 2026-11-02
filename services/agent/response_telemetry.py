@@ -589,6 +589,24 @@ class ResponseTelemetry:
         known = [value for value in values if value is not None]
         return sum(known) if known else UNKNOWN
 
+    def message_usage(self) -> dict[str, Any]:
+        """Pemakaian giliran untuk disimpan bersama pesan (14b.B3g). Nilai yang tidak dilaporkan provider = ``None``."""
+        input_tokens = self._sum_known(self.attempts, "input_tokens")
+        output_tokens = self._sum_known(self.attempts, "output_tokens")
+        durations = [attempt.duration_ms for attempt in self.attempts if attempt.duration_ms is not None]
+        last = self.attempts[-1] if self.attempts else None
+        fallback_from = None
+        first = self.attempts[0] if self.attempts else None
+        if last is not None and first is not None and last.fallback and first.requested_model not in (UNKNOWN, "", last.actual_model):
+            fallback_from = first.requested_model  # model yang diminta sebelum jatuh ke cadangan
+        return {
+            "input_tokens": input_tokens if isinstance(input_tokens, int) else None,
+            "output_tokens": output_tokens if isinstance(output_tokens, int) else None,
+            "duration_ms": sum(durations) if durations else None,
+            "fallback_from": fallback_from,
+            "actual_model": last.actual_model if last is not None and last.actual_model != UNKNOWN else None,
+        }
+
     def turn_tokens(self) -> int:
         """Token giliran ini: total yang dilaporkan provider, atau perkiraan dari panjang teks (~4 karakter per token) bila tidak dilaporkan."""
         known = self._sum_known(self.attempts, "total_tokens")

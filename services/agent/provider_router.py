@@ -216,6 +216,16 @@ def _override(route: Any, role: str, models: list[str]) -> Any:
     return dataclasses.replace(route, **changes)
 
 
+def cost_usd(model_id: Optional[str], input_tokens: Optional[int], output_tokens: Optional[int]) -> Optional[float]:
+    """Biaya perkiraan satu giliran dari harga model terdaftar (USD per juta token); ``None`` bila harga atau token tidak ada."""
+    if not model_id or input_tokens is None or output_tokens is None:
+        return None
+    row = db.row("SELECT input_usd_per_mtok, output_usd_per_mtok FROM provider_models WHERE model_id = ?", (model_id,))
+    if not row or row["input_usd_per_mtok"] is None or row["output_usd_per_mtok"] is None:
+        return None
+    return round((input_tokens * row["input_usd_per_mtok"] + output_tokens * row["output_usd_per_mtok"]) / 1_000_000, 6)
+
+
 def model_capabilities(model_id: str) -> dict[str, Any]:
     row = db.row("SELECT capabilities FROM provider_models WHERE model_id = ?", (model_id,))
     if row is None:

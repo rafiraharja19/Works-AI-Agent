@@ -115,24 +115,84 @@ def validate_pin_messages(messages: object) -> list[dict]:
     return clean
 
 
-def get_pin(conversation_id: str) -> Optional[dict]:
-    """Pin side chat percakapan ini (satu per percakapan)."""
-    return db.row(
-        "SELECT id, conversation_id, anchor_message_id, messages, updated_at FROM side_chats WHERE conversation_id = ?",
-        (conversation_id,),
-    )
+MAX_TABS = 8
+MAX_TITLE_CHARS = 120
+_COLUMNS = "id, conversation_id, anchor_message_id, messages, title, position, created_at, updated_at"
 
 
-def put_pin(conversation_id: str, anchor_message_id: str, messages: list[dict]) -> dict:
-    """Simpan/ganti pin (upsert per percakapan) dan kembalikan barisnya."""
+def list_tabs(conversation_id: str) -> list[dict]:
+    """Tab side chat percakapan ini, berurutan (14b.B3b)."""
+    return db.rows(f"SELECT {_COLUMNS} FROM side_chats WHERE conversation_id = ? ORDER BY position, created_at, id", (conversation_id,))
+
+
+def get_tab(conversation_id: str, tab_id: str) -> Optional[dict]:
+    return db.row(f"SELECT {_COLUMNS} FROM side_chats WHERE conversation_id = ? AND id = ?", (conversation_id, tab_id))
+
+
+def create_tab(conversation_id: str, anchor_message_id: str, messages: list[dict], title: Optional[str] = None) -> dict:
+    """Tab baru di urutan terakhir. ``ValueError`` bila sudah ``MAX_TABS``."""
+    count = db.scalar("SELECT COUNT(*) FROM side_chats WHERE conversation_id = ?", (conversation_id,)) or 0
+    if count >= MAX_TABS:
+        raise ValueError("at most %d side chats per conversation" % MAX_TABS)
+    position = db.scalar("SELECT COALESCE(MAX(position) + 1, 0) FROM side_chats WHERE conversation_id = ?", (conversation_id,))
+    now = db.now_iso()
     return db.row(
-        "INSERT INTO side_chats (id, conversation_id, anchor_message_id, messages, created_at, updated_at) "
-        "VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (conversation_id) DO UPDATE SET "
-        "anchor_message_id = excluded.anchor_message_id, messages = excluded.messages, updated_at = excluded.updated_at "
-        "RETURNING id, conversation_id, anchor_message_id, messages, updated_at",
-        (db.new_id(), conversation_id, anchor_message_id, db.dumps(messages), db.now_iso(), db.now_iso()),
+        f"INSERT INTO side_chats (id, conversation_id, anchor_message_id, messages, title, position, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING {_COLUMNS}",
+        (db.new_id(), conversation_id, anchor_message_id, db.dumps(messages), clean_title(title), position, now, now),
     )  # type: ignore[return-value]
 
 
+def update_tab(conversation_id: str, tab_id: str, changes: dict) -> Optional[dict]:
+    """Ubah ``title``, ``messages``, ``anchor_message_id``, atau ``position`` (urutan tab). ``None`` bila tab tidak ada."""
+    if get_tab(conversation_id, tab_id) is None:
+        return None
+    sets, params = [], []
+    if "title" in changes:
+        sets.append("title = ?")
+        params.append(clean_title(changes["title"]))
+    if "messages" in changes:
+        sets.append("messages = ?")
+        params.append(db.dumps(changes["messages"]))
+    if "anchor_message_id" in changes:
+        sets.append("anchor_message_id = ?")
+        params.append(changes["anchor_message_id"])
+    if "position" in changes:
+        sets.append("position = ?")
+        params.append(max(0, int(changes["position"])))
+    if sets:
+        sets.append("updated_at = ?")
+        params += [db.now_iso(), tab_id, conversation_id]
+        db.execute(f"UPDATE side_chats SET {', '.join(sets)} WHERE id = ? AND conversation_id = ?", params)
+    return get_tab(conversation_id, tab_id)
+
+
+def delete_tab(conversation_id: str, tab_id: str) -> bool:
+    return db.execute("DELETE FROM side_chats WHERE conversation_id = ? AND id = ?", (conversation_id, tab_id)).rowcount > 0
+
+
+def clean_title(title: object) -> Optional[str]:
+    text = " ".join(str(title or "").split())[:MAX_TITLE_CHARS]
+    return text or None
+
+
+# --- pin tunggal lama (endpoint ``/side-chat`` sampai 14b.10c): beroperasi pada tab pertama ------------------------------------------------
+
+
+def get_pin(conversation_id: str) -> Optional[dict]:
+    """Pin side chat lama = tab pertama percakapan ini."""
+    tabs = list_tabs(conversation_id)
+    return tabs[0] if tabs else None
+
+
+def put_pin(conversation_id: str, anchor_message_id: str, messages: list[dict]) -> dict:
+    """Simpan/ganti pin lama: perbarui tab pertama, atau buat tab pertama."""
+    first = get_pin(conversation_id)
+    if first is None:
+        return create_tab(conversation_id, anchor_message_id, messages)
+    return update_tab(conversation_id, first["id"], {"anchor_message_id": anchor_message_id, "messages": messages})  # type: ignore[return-value]
+
+
 def delete_pin(conversation_id: str) -> None:
-    db.execute("DELETE FROM side_chats WHERE conversation_id = ?", (conversation_id,))
+    first = get_pin(conversation_id)
+    if first is not None:
+        delete_tab(conversation_id, first["id"])

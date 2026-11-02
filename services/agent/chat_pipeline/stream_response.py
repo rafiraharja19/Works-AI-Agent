@@ -110,6 +110,18 @@ logger = logging.getLogger(__name__)
 TITLE_WAIT_SECONDS = 6.0  # batas tunggu judul otomatis setelah jawaban selesai (D12)
 
 
+def _message_usage(telemetry: ResponseTelemetry, requested_model: Optional[str]) -> dict:
+    """Pemakaian giliran yang disimpan bersama pesan asisten (14b.B3g). Tidak pernah melempar: gagal = tanpa pemakaian."""
+    try:
+        usage = telemetry.message_usage()
+        actual = usage.pop("actual_model", None) or requested_model
+        usage["cost_usd"] = provider_router.cost_usd(actual, usage.get("input_tokens"), usage.get("output_tokens"))
+        usage["final_status"] = "done"
+        return usage
+    except Exception:  # noqa: BLE001 - pemakaian hanya tambahan; jawaban tetap disimpan
+        return {"final_status": "done"}
+
+
 def _schedule_stream_idle(conversation_id: Optional[str]) -> None:
     """Jadwalkan status akhir tanpa menunggu I/O ketika generator sedang ditutup."""
     from functools import partial
@@ -722,6 +734,7 @@ async def _stream_chat_response(
                     segments=persist_segments,
                     response_protocol_version=2 if v2 else None,
                     parent_id=tree_parent_id if tree_mode_enabled() else None,
+                    usage=_message_usage(telemetry, route.model),
                 )
                 if tree_mode_enabled():
                     await asyncio.to_thread(advance_active_leaf, conversation["id"], tree_expected_leaf_id, assistant_message["id"])

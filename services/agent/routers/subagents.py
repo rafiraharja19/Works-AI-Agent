@@ -45,6 +45,8 @@ class ProfileCreate(BaseModel):
     max_steps: int = 6
     max_result_chars: int = 2000
     enabled: bool = True
+    icon: str = Field(default=store.DEFAULT_ICON, max_length=20)
+    tint: str = Field(default=store.DEFAULT_TINT, max_length=20)
 
 
 class ProfileUpdate(BaseModel):
@@ -60,6 +62,8 @@ class ProfileUpdate(BaseModel):
     max_steps: Optional[int] = None
     max_result_chars: Optional[int] = None
     enabled: Optional[bool] = None  # sakelar per profil; profil default tidak bisa dimatikan (409)
+    icon: Optional[str] = Field(default=None, max_length=20)
+    tint: Optional[str] = Field(default=None, max_length=20)
 
 
 class ProposalCreate(BaseModel):

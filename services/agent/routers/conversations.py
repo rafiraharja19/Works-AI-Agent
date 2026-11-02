@@ -13,6 +13,7 @@ import memory_extract
 import provider_router
 import tools_todo
 from store import audit, chat_data
+from store import chapters as chapters_store
 
 router = APIRouter()
 
@@ -213,7 +214,9 @@ async def list_messages(conversation_id: str) -> dict:
 @router.get("/api/conversations/{conversation_id}/active-path")
 async def active_path(conversation_id: str) -> dict:
     conversation = _found(await asyncio.to_thread(chat_data.get_conversation, conversation_id))
-    return {"active_leaf_id": conversation.get("active_leaf_id"), "messages": await asyncio.to_thread(chat_data.active_path, conversation_id)}
+    messages = await asyncio.to_thread(chat_data.active_path, conversation_id)
+    chapters = await asyncio.to_thread(chapters_store.for_path, conversation_id, [str(message["id"]) for message in messages])  # cabang tidak aktif tidak ikut (14b.B3c)
+    return {"active_leaf_id": conversation.get("active_leaf_id"), "messages": messages, "chapters": chapters}
 
 
 @router.delete("/api/conversations/{conversation_id}/messages")
@@ -302,3 +305,40 @@ async def get_conversation_todo(conversation_id: str) -> dict:
     if await asyncio.to_thread(chat_data.get_conversation, conversation_id) is None:
         raise HTTPException(status_code=404, detail=_NOT_FOUND)
     return await asyncio.to_thread(tools_todo.get, conversation_id)
+
+
+@router.get("/api/conversations/{conversation_id}/context")
+async def get_conversation_context(conversation_id: str) -> dict:
+    """Pemakaian konteks percakapan (14b.B3a): perkiraan token jalur aktif, batas konteks model (``null`` bila tidak dikenal), dan modelnya."""
+
+    def work() -> dict:
+        import context_usage
+
+        conversation = _found(chat_data.get_conversation(conversation_id))
+        return context_usage.usage(conversation, chat_data.active_path(conversation_id))
+
+    return await asyncio.to_thread(work)
+
+
+class ChapterBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    title: str = Field(min_length=1, max_length=chapters_store.MAX_TITLE_CHARS)
+
+
+@router.put("/api/messages/{message_id}/chapter")
+async def put_chapter(message_id: str, body: ChapterBody) -> dict:
+    try:
+        chapter = await asyncio.to_thread(chapters_store.put, message_id, body.title)
+    except ValueError as exc:
+        raise api_error(422, "invalid_chapter", str(exc)) from None
+    if chapter is None:
+        raise api_error(404, "message_not_found", "Message not found.")
+    return {"chapter": chapter}
+
+
+@router.delete("/api/messages/{message_id}/chapter")
+async def delete_chapter(message_id: str) -> dict:
+    if not await asyncio.to_thread(chapters_store.remove, message_id):
+        raise api_error(404, "chapter_not_found", "Chapter not found.")
+    return {"deleted": True}

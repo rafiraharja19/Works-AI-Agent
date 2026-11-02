@@ -99,6 +99,7 @@ from routers.telegram import router as telegram_router
 from routers.email import router as email_router
 from routers.whatsapp import router as whatsapp_router
 from routers.side_chat import router as side_chat_router
+from routers.ui_settings import router as ui_settings_router
 from routers.schedule import router as schedule_router
 from routers.subagents import router as subagents_router
 from routers.secrets import router as secrets_router
@@ -425,6 +426,7 @@ app.include_router(backups_router)
 app.include_router(budget_router)
 app.include_router(conversation_tree_router)
 app.include_router(side_chat_router)
+app.include_router(ui_settings_router)
 app.include_router(chat_actions_router)
 app.include_router(health_router)
 app.include_router(tts_router)

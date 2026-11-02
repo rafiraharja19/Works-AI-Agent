@@ -1,0 +1,34 @@
+"""Pengaturan tampilan (14b.B3d): mode developer, pengakuan peringatan mode Auto, dan tampilan aktivitas tool. Hanya nilai; tidak ada efek keamanan."""
+
+import asyncio
+from typing import Literal, Optional
+
+from fastapi import APIRouter
+from api_errors import api_error
+from pydantic import BaseModel, ConfigDict
+
+from store import app_settings
+
+router = APIRouter()
+
+
+class UiSettingsUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    developer_mode: Optional[bool] = None
+    auto_mode_warning_ack: Optional[bool] = None
+    tool_activity_view: Optional[Literal["collapsed", "expanded"]] = None
+
+
+@router.get("/api/ui-settings")
+async def get_ui_settings() -> dict:
+    return await asyncio.to_thread(app_settings.get_ui_settings)
+
+
+@router.put("/api/ui-settings")
+async def put_ui_settings(body: UiSettingsUpdate) -> dict:
+    changes = {key: value for key, value in body.model_dump().items() if value is not None}
+    try:
+        return await asyncio.to_thread(app_settings.update_ui_settings, changes)
+    except ValueError as exc:
+        raise api_error(422, "invalid_setting", str(exc)) from None
