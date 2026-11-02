@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
-import { ChevronDown, ChevronUp, X } from "lucide-react";
+import { ChevronDown, ChevronUp, SquareTerminal, X } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import type { AskUserQuestionAnswerInput, AskUserQuestionItem, AskUserQuestionOption } from "@/lib/chat-sse";
 import { Button } from "@/components/ui/button";
@@ -85,6 +85,9 @@ function DetailBlock({ question }: { question: AskUserQuestionItem }) {
     </div>
   );
 }
+
+/** Tombol keputusan utama sesuai mockup: putih di tema gelap, gelap di tema terang. */
+const SOLID_BUTTON = "bg-foreground text-background hover:bg-foreground/90 active:bg-foreground/80";
 
 export function QuestionCard({
   questions,
@@ -225,7 +228,10 @@ export function QuestionCard({
         {t("bot.askUserQuestionStep", { current: stepIndex + 1, total: questions.length })}
       </p>
       <div className="flex shrink-0 items-center justify-between gap-2">
-        <span id={kind === "approval" && question.tool ? questionId : undefined} className={cn("text-footnote", kind === "approval" && question.tool ? "font-semibold text-foreground" : "text-muted-foreground")}>{kind === "approval" && question.tool ? approvalTitle(question.tool) : chip}</span>
+        <span id={kind === "approval" && question.tool ? questionId : undefined} className={cn("flex items-center gap-1.5 text-footnote", kind === "approval" && question.tool ? "font-semibold text-foreground" : "text-muted-foreground")}>
+          {kind === "approval" && question.tool ? <SquareTerminal className="icon-md" aria-hidden="true" /> : null}
+          {kind === "approval" && question.tool ? approvalTitle(question.tool) : chip}
+        </span>
         <div className="flex items-center gap-1">
           {secondsLeft !== null ? (
             <span className="text-footnote text-muted-foreground" role="timer">
@@ -261,10 +267,10 @@ export function QuestionCard({
                 disabled={locked}
                 onClick={() => decide(option)}
                 aria-keyshortcuts={index === 0 ? "Control+Enter" : undefined}
-                className={cn(option.tone === "danger" && "bg-destructive text-destructive-foreground hover:bg-destructive/90")}
+                className={cn(index === 0 && SOLID_BUTTON, option.tone === "danger" && "bg-destructive text-destructive-foreground hover:bg-destructive/90")}
               >
                 {option.label}
-                {index === 0 ? <kbd className="ml-1 rounded border border-primary-foreground/30 px-1 font-sans text-caption">Ctrl ⏎</kbd> : null}
+                {index === 0 ? <kbd aria-hidden="true" className="ml-1 rounded border border-current/30 px-1 font-sans text-caption opacity-70">Ctrl ⏎</kbd> : null}
               </Button>
             ))}
           </div>
@@ -314,11 +320,13 @@ export function QuestionCard({
             <Button
               size="sm"
               data-hit
+              className={SOLID_BUTTON}
               aria-keyshortcuts="Control+Enter"
               disabled={locked || !hasSelection(answersByStep[stepIndex])}
               onClick={() => commitAndAdvance(answersByStep[stepIndex] ?? { selected: [], otherText: "" })}
             >
               {isLast ? t("bot.askUserQuestionFinish") : t("bot.askUserQuestionNext")}
+              <kbd aria-hidden="true" className="rounded border border-current/30 px-1 font-sans text-caption opacity-70">Ctrl ⏎</kbd>
             </Button>
           </div>
         </div>
