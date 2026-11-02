@@ -286,6 +286,25 @@ async def reset_dismissed_proposals() -> dict:
     return {"cleared": await asyncio.to_thread(proposals.reset_dismissed)}
 
 
+@router.get("/api/subagents/runs/{run_id}/events")
+async def run_events(run_id: str, after: int = Query(default=0, ge=0), limit: int = Query(default=200, ge=1, le=400)) -> dict:
+    run = await asyncio.to_thread(store.get_run, run_id)
+    if run is None:
+        raise api_error(404, "run_not_found", "Subagent run not found.")
+    return {"run_id": run_id, "status": run["status"], "events": await asyncio.to_thread(store.list_events, run_id, after, limit)}
+
+
+@router.post("/api/subagents/runs/{run_id}/stop")
+async def stop_run(run_id: str) -> dict:
+    """Hentikan satu run subagen; run lain (dan induknya) tidak terpengaruh (14b.B4b)."""
+    run = await asyncio.to_thread(store.get_run, run_id)
+    if run is None:
+        raise api_error(404, "run_not_found", "Subagent run not found.")
+    if run["status"] != "running" or not subagents.request_stop(run_id):
+        raise api_error(409, "run_not_running", "This subagent is not running.")
+    return {"stopping": True}
+
+
 @router.get("/api/subagents/runs")
 async def list_runs(parent_task_id: Optional[str] = Query(default=None), limit: int = Query(default=100, ge=1, le=500)) -> dict:
     return {"runs": await asyncio.to_thread(store.list_runs, parent_task_id, limit)}

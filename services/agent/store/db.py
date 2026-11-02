@@ -29,7 +29,7 @@ MEMORY = ":memory:"
 JSON_COLUMNS = frozenset({
     "artifacts", "segments", "stages", "sources", "web_sources", "images", "attachments",
     "state", "questions", "response", "notes", "messages", "options", "checkpoint", "progress",
-    "error", "budget", "tags", "preference_value",
+    "error", "budget", "tags", "preference_value", "tool_activity",
 })
 BOOL_COLUMNS = frozenset({"archived", "pinned", "unread", "cancel_requested", "is_completed"})
 

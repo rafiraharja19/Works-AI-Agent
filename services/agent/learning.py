@@ -274,6 +274,28 @@ def _store(kind: str, payload: dict[str, Any], trigger: str, conversation_id: Op
     return get_proposal(int(cursor.lastrowid))  # type: ignore[return-value]
 
 
+def learned_for_messages(message_ids: list[str]) -> dict[str, list[dict[str, Any]]]:
+    """Hasil belajar per pesan asisten (14b.B4f): ``{message_id: [{proposal_id, kind, memory_id?, summary, status}]}``. Dipakai payload percakapan."""
+    if not message_ids:
+        return {}
+    marks = ",".join("?" * len(message_ids))
+    grouped: dict[str, list[dict[str, Any]]] = {}
+    for row in db.rows(f"SELECT id, kind, payload, status, result, message_id FROM learning_proposals WHERE message_id IN ({marks}) ORDER BY id", tuple(message_ids)):
+        try:
+            payload = json.loads(row["payload"]) if isinstance(row["payload"], str) else (row["payload"] or {})
+            result = json.loads(row["result"]) if isinstance(row.get("result"), str) and row["result"] else (row.get("result") or {})
+        except ValueError:
+            continue
+        if row["status"] == "rejected":
+            continue
+        summary = str(payload.get("content") if row["kind"] == "memory" else payload.get("name") or "")[:160]
+        item = {"proposal_id": row["id"], "kind": row["kind"], "summary": summary, "status": row["status"]}
+        if isinstance(result, dict) and result.get("memory_id"):
+            item["memory_id"] = result["memory_id"]
+        grouped.setdefault(row["message_id"], []).append(item)
+    return grouped
+
+
 def _decode(row: Optional[dict[str, Any]]) -> Optional[dict[str, Any]]:
     if row is None:
         return None

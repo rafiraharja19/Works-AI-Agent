@@ -21,6 +21,7 @@ import json
 import os
 import re
 import time
+import uuid
 import wave
 from typing import Any, Optional
 
@@ -656,6 +657,11 @@ PAUSE_TOOL_NAMES = {"ask_user_question"}
 MAX_ASK_ROUNDS = 2
 
 
+def reasoning_enabled() -> bool:
+    """Minta ringkasan pikiran dari provider yang mendukung (14b.B4c); ``WORKS_REASONING=0`` mematikannya."""
+    return os.environ.get("WORKS_REASONING", "1").strip().lower() not in ("0", "false", "off", "no")
+
+
 def _json_safe(value: Any) -> Any:
     """Salinan JSON murni (state pause disimpan di DB sebagai JSON)."""
 
@@ -796,6 +802,7 @@ def _run_agentic_loop(
                 max_output_tokens=max_output_tokens,
                 tool_mode=TOOL_MODE_ANY if forced else "auto",
                 allowed_tools=[force_first_tool] if forced else None,
+                include_thoughts=reasoning_enabled(),
             )
 
         # Kegagalan di tengah keluaran tetap dilempar (interrupted); recovery hanya
@@ -810,6 +817,9 @@ def _run_agentic_loop(
 
             if telemetry and attempt_id is not None:
                 telemetry.observe_generation_chunk(attempt_id, delta.raw, text=text)
+
+            if getattr(delta, "thought", None):
+                yield ("__reasoning__", delta.thought)  # 14b.B4c
 
             if text:
                 turn_text_chars += len(text)
@@ -995,7 +1005,9 @@ def _run_agentic_loop(
                 )
                 continue
 
-            yield ("__tool_call__", name)
+            call_id = uuid.uuid4().hex[:12]
+            call_started = time.monotonic()
+            yield ("__tool_call__", name, call_args, call_id)  # 14b.B4a: argumen dan id ikut, konsumen lama hanya membaca item[1]
 
             function_response, staged = tool_dispatcher(
                 name,
@@ -1020,13 +1032,14 @@ def _run_agentic_loop(
                     "fallback_model": recovery.fallback_model if not recovery.fallback_used else None,
                     "approval": {**approval, "slot": slot, "results": _json_safe(response_parts), "image_parts": _json_safe(image_parts)},
                 }
+                yield ("__tool_waiting__", name, call_id)
                 yield ("__paused__", "ask_user_question", paused_question, resumable_state)
                 return
             tool_artifact = None
             if isinstance(function_response, dict):
                 image_parts.extend(function_response.pop("__images__", None) or [])
                 tool_artifact = function_response.pop("__artifact__", None)  # mis. text_to_speech -> pemutar audio di chat
-            yield ("__tool_result__", name, function_response)
+            yield ("__tool_result__", name, function_response, call_id, int((time.monotonic() - call_started) * 1000))
             if tool_artifact is not None and (built := build_tool_artifact(tool_artifact)) is not None:
                 yield ("__artifact__", built)
             if telemetry:

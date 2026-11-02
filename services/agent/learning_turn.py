@@ -35,11 +35,41 @@ def eligible(*, owner_turn: bool, incognito: bool, save_failed: bool, side_chat:
     return bool(owner_turn) and not incognito and not save_failed and not side_chat
 
 
-def run(message: str, answer: str, trace: list[tuple[str, bool]], history: list[dict], conversation_id: Optional[str]) -> None:
+def _last_proposal_id() -> int:
+    try:
+        from store import db
+
+        return int(db.scalar("SELECT COALESCE(MAX(id), 0) FROM learning_proposals") or 0)
+    except Exception:  # noqa: BLE001
+        return 0
+
+
+def _link_to_message(message_id: str, conversation_id: Optional[str], after_id: int, extracted: list[dict]) -> None:
+    """Tautkan hasil belajar giliran ini ke pesan asisten (14b.B4f): usulan baru dari tinjauan, dan baris riwayat untuk memori hasil ekstraksi."""
+    from store import db
+
+    db.execute(
+        "UPDATE learning_proposals SET message_id = ? WHERE id > ? AND conversation_id IS ? AND message_id IS NULL",
+        (message_id, after_id, conversation_id),
+    )
+    import json
+
+    for memory in extracted:
+        if not isinstance(memory, dict) or not memory.get("id") or memory.get("duplicate"):
+            continue
+        db.execute(
+            "INSERT INTO learning_proposals (kind, trigger_kind, payload, conversation_id, status, decided_at, result, message_id) VALUES ('memory', 'extraction', ?, ?, 'approved', ?, ?, ?)",
+            (json.dumps({"content": str(memory.get("content") or "")[:400]}, ensure_ascii=False), conversation_id, db.now_iso(), json.dumps({"memory_id": memory["id"], "auto": True}), message_id),
+        )
+
+
+def run(message: str, answer: str, trace: list[tuple[str, bool]], history: list[dict], conversation_id: Optional[str], message_id: Optional[str] = None) -> None:
     """Tinjauan belajar lalu ekstraksi memori (bila dinyalakan). Sinkron; dipakai thread latar dan tes."""
     import learning
     import memory_extract
 
+    after_id = _last_proposal_id() if message_id else 0
+    extracted: list[dict] = []
     try:
         if learning.enabled():
             learning.review_after_turn(message, answer, trace, history, conversation_id)
@@ -47,9 +77,14 @@ def run(message: str, answer: str, trace: list[tuple[str, bool]], history: list[
         logger.warning("tinjauan belajar dilewati: %s", type(exc).__name__)
     try:
         if memory_extract.enabled():
-            memory_extract.extract_and_store(message, answer, conversation_id=conversation_id)
+            extracted = memory_extract.extract_and_store(message, answer, conversation_id=conversation_id) or []
     except Exception as exc:  # noqa: BLE001
         logger.warning("ekstraksi memori dilewati: %s", type(exc).__name__)
+    if message_id:
+        try:
+            _link_to_message(message_id, conversation_id, after_id, extracted)
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("hasil belajar tidak ditautkan ke pesan: %s", type(exc).__name__)
 
 
 def schedule(
@@ -64,13 +99,14 @@ def schedule(
     save_failed: bool,
     side_chat: bool,
     runner: Optional[Callable[..., Any]] = None,
+    message_id: Optional[str] = None,
 ) -> Optional[threading.Thread]:
     """Jadwalkan pembelajaran di thread latar bila giliran layak; None bila tidak. Tidak menunggu hasil dan tidak pernah melempar."""
     if not eligible(owner_turn=owner_turn, incognito=incognito, save_failed=save_failed, side_chat=side_chat):
         return None
     work = runner or run
     thread = threading.Thread(
-        target=lambda: work(message, answer, list(trace or []), list(history or []), conversation_id),
+        target=lambda: work(message, answer, list(trace or []), list(history or []), conversation_id, **({"message_id": message_id} if message_id else {})),
         name=f"learn-{str(conversation_id)[:8]}",
         daemon=True,
     )

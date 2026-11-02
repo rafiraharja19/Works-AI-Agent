@@ -311,6 +311,25 @@ def finish_run(run_id: str, status: str, result_text: Optional[str] = None, erro
     )
 
 
+MAX_EVENTS_PER_RUN = 400
+
+
+def add_event(run_id: str, payload: dict[str, Any]) -> None:
+    """Catat satu langkah run subagen (14b.B4b); dibatasi per run supaya run panjang tidak menggelembungkan DB."""
+    if int(db.scalar("SELECT count(*) FROM subagent_run_events WHERE run_id = ?", (run_id,)) or 0) >= MAX_EVENTS_PER_RUN:
+        return
+    db.execute("INSERT INTO subagent_run_events (run_id, payload) VALUES (?, ?)", (run_id, json.dumps(payload, ensure_ascii=False, default=str)))
+
+
+def list_events(run_id: str, after: int = 0, limit: int = 200) -> list[dict[str, Any]]:
+    rows = db.rows("SELECT id, payload, created_at FROM subagent_run_events WHERE run_id = ? AND id > ? ORDER BY id LIMIT ?", (run_id, after, limit))
+    return [{"seq": row["id"], "created_at": row["created_at"], **json.loads(row["payload"])} for row in rows]
+
+
+def get_run(run_id: str) -> Optional[dict[str, Any]]:
+    return db.row("SELECT * FROM subagent_runs WHERE id = ?", (run_id,))
+
+
 def task_tokens(parent_task_id: Optional[str]) -> int:
     """Total token yang sudah dipakai semua subagent pada satu tugas induk."""
     if not parent_task_id:

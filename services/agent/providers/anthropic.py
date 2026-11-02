@@ -186,6 +186,8 @@ class AnthropicAdapter(ProviderAdapter):
                         if delta.get("type") == "text_delta":
                             slot["text"] += delta.get("text", "")
                             yield Delta(text=delta.get("text", ""), raw=telemetry_chunk(model))
+                        elif delta.get("type") == "thinking_delta":  # hanya dibaca bila provider mengirimnya; Works belum memintanya
+                            yield Delta(thought=delta.get("thinking", ""), raw=telemetry_chunk(model))
                         elif delta.get("type") == "input_json_delta":
                             slot["json"] += delta.get("partial_json", "")
                     elif kind == "message_delta":

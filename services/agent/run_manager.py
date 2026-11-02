@@ -29,6 +29,7 @@ from typing import Any, Optional
 
 import threading
 import run_context
+from store import db
 from store import tasks as task_store
 
 logger = logging.getLogger(__name__)
@@ -93,6 +94,7 @@ class Run:
     envelope: object = None
     task_id: Optional[str] = None  # id tugas untuk penghitung per tugas; resume mewarisi id dari giliran yang dijeda (21.7-7, AB-07-14)
     cancel_event: threading.Event = field(default_factory=threading.Event)
+    outcome: dict = field(default_factory=dict)  # diisi pipeline chat lewat RunContext.outcome (partial_message_id; 14b.B4e)
     unflushed: list[tuple[int, str]] = field(default_factory=list)
 
     @property
@@ -170,11 +172,20 @@ class RunManager:
         for queue in run.subscribers:
             queue.put_nowait((seq, frame))
 
+    async def _mark_partial(self, run: Run, final_status: str) -> None:
+        message_id = run.outcome.get("partial_message_id")
+        if not message_id:
+            return
+        try:
+            await self._run_io(lambda: db.execute("UPDATE messages SET final_status = ? WHERE id = ?", (final_status, message_id)))
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("status akhir pesan tidak diperbarui: %s", type(exc).__name__)
+
     async def _drive(self, run: Run, stream: AsyncIterator[str], seconds: float) -> None:
         status, error = "completed", None
         saw_error = False
         budget = None
-        run_context.set_current(run_context.RunContext(channel=run.channel, task_id=run.task_id or run.id, conversation_id=run.conversation_id, max_steps=run.max_steps, cancel_event=run.cancel_event, route=run.route, work_mode=run.work_mode, envelope=run.envelope))
+        run_context.set_current(run_context.RunContext(channel=run.channel, task_id=run.task_id or run.id, conversation_id=run.conversation_id, max_steps=run.max_steps, cancel_event=run.cancel_event, route=run.route, work_mode=run.work_mode, envelope=run.envelope, outcome=run.outcome))
         try:
             run.started = True
             if run.stop_requested:  # stop datang sebelum tugas sempat berjalan: jangan jalankan generatornya
@@ -190,6 +201,7 @@ class RunManager:
             run.cancel_event.set()
             if budget is not None and budget.expired():
                 status, error = "budget_exceeded", "max_seconds"
+                await self._mark_partial(run, "timeout")  # 14b.B4e: jawaban parsial yang tersimpan Stop-nya diganti "timeout"
                 await self._emit(run, _frame({"type": "task_status", "status": "budget_exceeded", "message": "The task hit its time limit."}))
             else:  # TimeoutError dari dalam stream (mis. provider), bukan anggaran waktu tugas (21.6-10, H-20)
                 status, error = "failed", type(exc).__name__

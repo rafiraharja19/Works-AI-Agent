@@ -27,6 +27,7 @@ from typing import Any, Callable, Optional
 import run_context
 import tool_registry
 import untrusted
+from tool_activity import ActivityTracker
 from providers.tools import FunctionDeclaration, Tool
 from store import audit
 from store import subagents as store
@@ -423,6 +424,18 @@ def _profile_guard(dispatch: Callable[[str, dict], Any], allowed: list[str]) -> 
     return guarded
 
 
+_STOPS: dict[str, threading.Event] = {}
+
+
+def request_stop(run_id: str) -> bool:
+    """Hentikan satu run subagen yang sedang berjalan tanpa menyentuh yang lain (14b.B4b). False bila run itu tidak sedang berjalan."""
+    event = _STOPS.get(run_id)
+    if event is None:
+        return False
+    event.set()
+    return True
+
+
 def run_subagent(profile: dict[str, Any], instruction: str, parent: run_context.RunContext, runner: Optional[Callable[..., Any]] = None) -> dict[str, Any]:
     """Jalankan satu subagent sampai selesai. Tidak melempar; mengembalikan {profile, status, result?, error?, request?}."""
     tool_names = effective_tools(profile)
@@ -432,7 +445,9 @@ def run_subagent(profile: dict[str, Any], instruction: str, parent: run_context.
     context = run_context.RunContext(
         channel=parent.channel, task_id=parent.task_id, conversation_id=parent.conversation_id, max_steps=profile["max_steps"], cancel_event=parent.cancel_event, subagent=True
     )
-    outcome: dict[str, Any] = {"profile": profile["id"], "status": "failed"}
+    outcome: dict[str, Any] = {"profile": profile["id"], "status": "failed", "run_id": row["id"]}
+    stop_event = _STOPS[row["id"]] = threading.Event()
+    activity_log = ActivityTracker()
     from response_telemetry import ResponseTelemetry
 
     telemetry = ResponseTelemetry(enabled=True)
@@ -460,9 +475,10 @@ def run_subagent(profile: dict[str, Any], instruction: str, parent: run_context.
         status = "completed"
         try:
             for item in stream:
-                if parent.cancel_event is not None and parent.cancel_event.is_set():
+                if (parent.cancel_event is not None and parent.cancel_event.is_set()) or stop_event.is_set():
                     status = "cancelled"
                     break
+                _record_step(row["id"], activity_log, item)
                 if time.monotonic() > deadline:
                     status = "budget_exceeded"
                     break
@@ -501,4 +517,22 @@ def run_subagent(profile: dict[str, Any], instruction: str, parent: run_context.
         logger.warning("subagent %s gagal: %s", profile["id"], type(exc).__name__)
         outcome.update(status="failed", error=type(exc).__name__)
         store.finish_run(row["id"], "failed", None, type(exc).__name__)
+    finally:
+        _STOPS.pop(row["id"], None)
     return outcome
+
+
+def _record_step(run_id: str, tracker: ActivityTracker, item: Any) -> None:
+    """Catat panggilan tool subagen sebagai frame yang sama dengan chat utama (14b.B4b). Tidak pernah melempar."""
+    try:
+        frame = None
+        if isinstance(item, tuple) and len(item) >= 4 and item[0] == "__tool_call__":
+            frame = tracker.call(item[1], item[2], item[3])
+        elif isinstance(item, tuple) and len(item) >= 5 and item[0] == "__tool_result__":
+            frame = tracker.result(item[3], item[2], item[4])
+        elif isinstance(item, tuple) and len(item) >= 3 and item[0] == "__tool_waiting__":
+            frame = tracker.waiting(item[2])
+        if frame:
+            store.add_event(run_id, {key: value for key, value in frame.items() if key != "type"} | {"type": "tool_activity"})
+    except Exception as exc:  # noqa: BLE001 - log langkah hanya tambahan
+        logger.warning("langkah subagen tidak dicatat: %s", type(exc).__name__)

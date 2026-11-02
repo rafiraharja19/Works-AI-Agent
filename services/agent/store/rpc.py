@@ -35,7 +35,7 @@ def conversation_active_path(conversation_id: str) -> list[dict[str, Any]]:
             FROM messages AS parent JOIN path ON parent.id = path.parent_id AND parent.conversation_id = path.conversation_id
            WHERE path.depth < 5000
         )
-        SELECT path.id, path.conversation_id, path.parent_id, path.role, path.content, path.artifacts, path.segments,
+        SELECT path.id, path.conversation_id, path.parent_id, path.role, path.content, path.artifacts, path.segments, path.tool_activity, path.reasoning,
                path.web_sources, path.response_protocol_version, path.created_at,
                (SELECT count(*) FROM messages AS s
                  WHERE s.conversation_id = path.conversation_id AND s.parent_id IS path.parent_id
@@ -244,7 +244,7 @@ def pending_tool_call_finalize(
             return {"outcome": "stale", "message_id": None, "receipt": None}
         optional = {
             key: payload[key]
-            for key in ("model", "route", "stages", "artifacts", "sources", "web_sources", "images", "attachments", "segments")
+            for key in ("model", "route", "stages", "artifacts", "sources", "web_sources", "images", "attachments", "segments", "tool_activity", "reasoning")
             if payload.get(key) not in (None, "")
         }
         stored = db.insert("messages", {

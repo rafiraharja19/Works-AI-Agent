@@ -76,6 +76,14 @@ def set_goal(conversation_id: str, text: str, *, max_steps: Optional[int] = None
     return get(conversation_id)  # type: ignore[return-value]
 
 
+def frame(conversation_id: str) -> Optional[dict[str, Any]]:
+    """Frame SSE ``goal_update`` dari keadaan tujuan sekarang (14b.B4d); ``None`` bila tidak ada tujuan."""
+    row = get(conversation_id)
+    if row is None:
+        return None
+    return {"type": "goal_update", "phase": row["phase"], "step": row["steps"], "max_steps": row["max_steps"], "reason": row.get("reason") or ""}
+
+
 def clear(conversation_id: str) -> bool:
     return db.execute("DELETE FROM conversation_goals WHERE conversation_id = ?", (conversation_id,)).rowcount > 0
 
