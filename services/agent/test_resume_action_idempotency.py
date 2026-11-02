@@ -31,7 +31,7 @@ class ResumeIdempotencyTests(unittest.TestCase):
         self.addCleanup(run_context._current.reset, token)
         self.executed = []
 
-        def run_approval(approval, approved, remember_for_session=False):
+        def run_approval(approval, approved, remember_for_session=False, note=""):
             self.executed.append(approval["tool"])
             return {"ok": True, "n": len(self.executed)}
 
