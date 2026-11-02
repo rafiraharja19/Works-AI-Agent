@@ -23,6 +23,25 @@ def card(tool, args, summary="Do it", preview="", diff=None, tier="exec"):
     return tools_local.approval_question({**approval, "diff": diff} if diff else approval)["questions"][0]
 
 
+class DenialNoteTests(unittest.TestCase):
+    """14b.16d: teks yang diketik pengguna saat menolak diteruskan ke model."""
+
+    approval = {"tool": "run_shell", "args": {"command": "npm test"}, "summary": "Run", "asked_at": time.time()}
+
+    def test_note_is_appended_to_the_denial_message(self):
+        result = tools_local.run_approval(self.approval, False, note="  use pnpm instead  ")
+        self.assertEqual(result["error"], "denied_by_user")
+        self.assertIn("use pnpm instead", result["message"])
+
+    def test_without_a_note_the_message_is_unchanged(self):
+        result = tools_local.run_approval(self.approval, False)
+        self.assertNotIn("instead", result["message"])
+
+    def test_note_is_capped(self):
+        result = tools_local.run_approval(self.approval, False, note="x" * 5000)
+        self.assertLess(len(result["message"]), 1300)
+
+
 class ApprovalCardContractTests(unittest.TestCase):
     def test_shell_card_carries_kind_ids_target_reason_expiry_and_a_command_detail(self):
         item = card("run_shell", {"command": "npm test\nnpm run lint", "cwd": "C:/proj"}, "Run in C:/proj", "npm test")

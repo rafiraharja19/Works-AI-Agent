@@ -2,7 +2,7 @@ import type { ResponseOutline } from "./outline";
 import type { AttachmentIssue } from "../upload-limits";
 import type { ResponseSegment } from "../chat-segments";
 import type { ResponseVersion, StreamStatus } from "../stream-status";
-import type { AskUserQuestionItem, SourceItem, WebSource, ImageResult } from "../chat-sse";
+import type { AskUserQuestionAnswerInput, AskUserQuestionItem, SourceItem, WebSource, ImageResult } from "../chat-sse";
 import type { ConversationRow } from "../conversations";
 import type { ConversationTree } from "./tree";
 import type { ExplainNote } from "../explain-notes";
@@ -108,6 +108,9 @@ export type ActiveQuestion = {
   botMessageId: string;
   questions: AskUserQuestionItem[];
   pinned: boolean;
+  /** Jawaban gagal terkirim setelah percobaan ulang otomatis: kartu kembali dengan tombol Retry. */
+  sendFailed?: boolean;
+  failedAnswers?: AskUserQuestionAnswerInput[];
   /** Safe branch binding only for questions restored from the authenticated tree endpoint. */
   treeParentId?: string;
   treeExpectedLeafId?: string;

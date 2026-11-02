@@ -1,0 +1,182 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { QuestionAnswered, QuestionCard } from "@/components/question-card/question-card";
+import { approvalTitle, cardKind, formatCountdown, remainingSeconds } from "@/components/question-card/card-utils";
+import { sanitizeAskUserQuestions, type AskUserQuestionAnswerInput, type AskUserQuestionItem } from "@/lib/chat-sse";
+
+const submitter = () => vi.fn(async (_answers: AskUserQuestionAnswerInput[]) => true);
+
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
+
+const CODE = ["def hitung():", "    for i in range(3):", "        print(i)", ""].join("\n");
+
+const approval = (extra: Partial<AskUserQuestionItem> = {}): AskUserQuestionItem => ({
+  kind: "approval",
+  header: "Persetujuan",
+  question: "Allow Works to do this?\nRun a command",
+  multiSelect: false,
+  tool: "run_shell",
+  target: "npm test",
+  reason: "Works wants to run something on your computer.",
+  detail: { type: "command", text: CODE },
+  options: [
+    { id: "approve", label: "Allow once", tone: "primary" },
+    { id: "approve_session", label: "Allow for this chat", tone: "neutral" },
+    { id: "deny", label: "Deny", tone: "neutral" },
+  ],
+  ...extra,
+});
+
+const choice = (extra: Partial<AskUserQuestionItem> = {}): AskUserQuestionItem => ({
+  header: "Approach",
+  question: "Which approach?",
+  multiSelect: false,
+  options: [
+    { id: "opt-1", label: "Split by report type" },
+    { id: "opt-2", label: "One long report" },
+    { id: "opt-3", label: "Per team" },
+  ],
+  ...extra,
+});
+
+describe("QuestionCard: kartu izin (K2)", () => {
+  it("judul dari tool, target, alasan, dan detail berindentasi dalam <pre> (bukan teks bebas)", () => {
+    render(<QuestionCard questions={[approval()]} onSubmit={vi.fn()} onClose={vi.fn()} />);
+    expect(screen.getByText("Run command")).toBeTruthy();
+    expect(screen.getByText("npm test")).toBeTruthy();
+    expect(screen.getByText("Works wants to run something on your computer.")).toBeTruthy();
+    const pre = document.querySelector("[data-detail] pre") as HTMLElement;
+    expect(pre.textContent).toBe(CODE);
+    expect(document.querySelector("[data-question-card]")?.getAttribute("data-kind")).toBe("approval");
+  });
+
+  it("jawaban mengirim id opsi dan label yang diganti tidak mengubahnya; tanpa Skip dan tanpa tombol tutup", async () => {
+    const onSubmit = submitter();
+    render(
+      <QuestionCard
+        questions={[approval({ options: [{ id: "approve", label: "Izinkan sekali", tone: "primary" }, { id: "deny", label: "Tolak" }] })]}
+        onSubmit={onSubmit}
+        onClose={vi.fn()}
+      />,
+    );
+    expect(screen.queryByRole("button", { name: /Skip/ })).toBeNull();
+    fireEvent.click(screen.getByRole("radio", { name: /Izinkan sekali/ }));
+    await Promise.resolve();
+    expect(onSubmit).toHaveBeenCalledWith([{ question: "Allow Works to do this?\nRun a command", selected: ["approve"], other_text: null }]);
+  });
+
+  it("angka 1-3 memilih opsi izin langsung", () => {
+    const onSubmit = submitter();
+    render(<QuestionCard questions={[approval()]} onSubmit={onSubmit} onClose={vi.fn()} />);
+    fireEvent.keyDown(document.querySelector("[data-question-card]")!, { key: "3" });
+    expect(onSubmit.mock.calls[0]![0][0].selected).toEqual(["deny"]);
+  });
+
+  it("detail 500 baris tetap di blok berbatas 320 px (max-h-80), kartu tanpa batas tinggi sendiri", () => {
+    const long = Array.from({ length: 500 }, (_, i) => `baris ${i}`).join("\n");
+    render(<QuestionCard questions={[approval({ detail: { type: "text", text: long } })]} onSubmit={vi.fn()} onClose={vi.fn()} />);
+    expect(document.querySelector("[data-detail]")?.className).toContain("max-h-80");
+    expect(document.querySelector("[data-question-card]")?.className).not.toMatch(/max-h|overflow-y/);
+  });
+
+  it("kedaluwarsa: hitung mundur lalu 'not run' tanpa opsi", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-11-02T10:00:00Z"));
+    render(<QuestionCard questions={[approval({ expires_at: "2026-11-02T10:09:42Z" })]} onSubmit={vi.fn()} onClose={vi.fn()} />);
+    expect(screen.getByRole("timer").textContent).toBe("Expires in 9:42");
+    cleanup();
+    render(<QuestionCard questions={[approval({ expires_at: "2026-11-02T09:59:00Z" })]} onSubmit={vi.fn()} onClose={vi.fn()} />);
+    expect(screen.getByRole("timer").textContent).toBe("Expired");
+    expect(screen.getByText(/The action was not run/)).toBeTruthy();
+    expect(screen.queryByRole("radio")).toBeNull();
+  });
+
+  it("payload lama (tanpa kind/id) tetap dirender dan dijawab dengan label", () => {
+    const onSubmit = submitter();
+    const legacy: AskUserQuestionItem = { header: "Persetujuan", question: "Izinkan agent melakukan ini?\nJalankan", multiSelect: false, options: [{ label: "Setujui" }, { label: "Tolak" }] };
+    expect(cardKind(legacy)).toBe("approval");
+    render(<QuestionCard questions={[legacy]} onSubmit={onSubmit} onClose={vi.fn()} />);
+    fireEvent.click(screen.getByRole("radio", { name: /Setujui/ }));
+    expect(onSubmit.mock.calls[0]![0][0].selected).toEqual(["Setujui"]);
+  });
+});
+
+describe("QuestionCard: pertanyaan", () => {
+  it("opsi bernomor; pilih lalu Send mengirim label; Skip dan tombol tutup ada", async () => {
+    const onSubmit = submitter();
+    render(<QuestionCard questions={[choice()]} onSubmit={onSubmit} onClose={vi.fn()} />);
+    const radios = screen.getAllByRole("radio");
+    expect(within(radios[0]!).getByText("1")).toBeTruthy();
+    expect(within(radios[3]!).getByText("4")).toBeTruthy(); // "Other"
+    fireEvent.click(radios[1]!);
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    await Promise.resolve();
+    expect(onSubmit.mock.calls[0]![0][0]).toMatchObject({ selected: ["One long report"], other_text: null });
+    expect(screen.getByRole("button", { name: "Skip" })).toBeTruthy();
+  });
+
+  it("konfirmasi dua opsi = dua tombol mendatar; Ctrl+Enter memilih yang utama", () => {
+    const onSubmit = submitter();
+    const q = choice({ options: [{ id: "opt-1", label: "Merge" }, { id: "opt-2", label: "Not now" }] });
+    render(<QuestionCard questions={[q]} onSubmit={onSubmit} onClose={vi.fn()} />);
+    expect(screen.queryAllByRole("radio")).toHaveLength(0);
+    const merge = screen.getByRole("button", { name: /Merge/ });
+    expect(merge.getAttribute("aria-keyshortcuts")).toBe("Control+Enter");
+    fireEvent.keyDown(document.querySelector("[data-question-card]")!, { key: "Enter", ctrlKey: true });
+    expect(onSubmit.mock.calls[0]![0][0].selected).toEqual(["Merge"]);
+  });
+
+  it("gagal kirim menampilkan Retry yang mengirim ulang jawaban yang sama", async () => {
+    const onSubmit = vi.fn().mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+    const q = choice({ options: [{ id: "opt-1", label: "Merge" }, { id: "opt-2", label: "Not now" }] });
+    render(<QuestionCard questions={[q]} onSubmit={onSubmit} onClose={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: /Merge/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "Retry" }));
+    await Promise.resolve();
+    expect(onSubmit).toHaveBeenCalledTimes(2);
+    expect(onSubmit.mock.calls[1]![0]).toEqual(onSubmit.mock.calls[0]![0]);
+  });
+
+  it("banyak pertanyaan: '1 of 2', Next lalu Send", async () => {
+    const onSubmit = submitter();
+    render(<QuestionCard questions={[choice(), choice({ question: "Format?" })]} onSubmit={onSubmit} onClose={vi.fn()} />);
+    expect(screen.getByText("1 of 2")).toBeTruthy();
+    fireEvent.click(screen.getAllByRole("radio")[0]!);
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(screen.getByText("Format?")).toBeTruthy();
+    fireEvent.click(screen.getAllByRole("radio")[0]!);
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    await Promise.resolve();
+    expect(onSubmit.mock.calls[0]![0]).toHaveLength(2);
+  });
+});
+
+describe("QuestionAnswered dan helper", () => {
+  it("ringkasan izin: 'Allowed once' dengan target; rincian terbuka lewat Show", () => {
+    render(<QuestionAnswered questions={[approval()]} answers={[{ question: "q", selected: ["approve"], other_text: null }]} />);
+    const row = document.querySelector("[data-ask-summary]") as HTMLElement;
+    expect(row.textContent).toContain("Allowed once");
+    expect(row.textContent).toContain("npm test");
+    expect(within(row).getByText("Show")).toBeTruthy();
+  });
+
+  it("ringkasan jawaban memakai label dari id", () => {
+    render(<QuestionAnswered questions={[choice()]} answers={[{ question: "Which approach?", selected: ["opt-1"], other_text: null }]} />);
+    expect(document.querySelector("[data-ask-summary]")?.textContent).toContain("Split by report type");
+  });
+
+  it("judul tool, hitung mundur, dan sanitizer meneruskan metadata kartu", () => {
+    expect(approvalTitle("run_shell")).toBe("Run command");
+    expect(approvalTitle("tak_dikenal")).toBe("Allow this action?");
+    expect(remainingSeconds("2026-11-02T10:00:10Z", Date.parse("2026-11-02T10:00:00Z"))).toBe(10);
+    expect(remainingSeconds(null, 0)).toBeNull();
+    expect(formatCountdown(65)).toBe("1:05");
+    const [clean] = sanitizeAskUserQuestions([{ ...approval(), expires_at: "2026-11-02T10:00:00Z" }]);
+    expect(clean).toMatchObject({ kind: "approval", tool: "run_shell", target: "npm test", detail: { type: "command" } });
+    expect(clean!.options[0]).toMatchObject({ id: "approve", tone: "primary" });
+  });
+});

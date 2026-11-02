@@ -90,8 +90,7 @@ export function ChatStreamStatus({
   const style =
     status === "interrupted" ||
     status === "cancelled" ||
-    status === "failed" ||
-    status === "awaiting_input"
+    status === "failed"
       ? STATUS_STYLE[status]
       : null;
 

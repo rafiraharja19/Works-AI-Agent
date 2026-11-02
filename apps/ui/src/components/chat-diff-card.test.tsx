@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ChatAskUserQuestion } from "@/components/chat-ask-user-question";
+import { QuestionCard } from "@/components/question-card/question-card";
 import { ChatDiffView } from "@/components/chat-diff-view";
 import { sanitizeAskUserQuestions, type AskUserQuestionItem } from "@/lib/chat-sse";
 
@@ -45,7 +45,7 @@ describe("ChatDiffView", () => {
 
 describe("approval card with a diff", () => {
   it("shows the diff above the options and only the headline of the question text", () => {
-    render(<ChatAskUserQuestion questions={[approval({ diff: DIFF })]} pinned={false} onSubmit={vi.fn()} onPin={vi.fn()} onClose={vi.fn()} />);
+    render(<QuestionCard questions={[approval({ diff: DIFF })]} onSubmit={vi.fn()} onClose={vi.fn()} />);
     const diff = screen.getByRole("group", { name: "Proposed changes" });
     expect(within(diff).getByText("+DUA BARU")).toBeTruthy();
     expect(within(diff).getByText("-dua")).toBeTruthy();
@@ -57,7 +57,7 @@ describe("approval card with a diff", () => {
   });
 
   it("without a diff the question card is unchanged", () => {
-    render(<ChatAskUserQuestion questions={[approval({ question: "Pilih satu?" })]} pinned={false} onSubmit={vi.fn()} onPin={vi.fn()} onClose={vi.fn()} />);
+    render(<QuestionCard questions={[approval({ question: "Pilih satu?" })]} onSubmit={vi.fn()} onClose={vi.fn()} />);
     expect(screen.getByText("Pilih satu?")).toBeTruthy();
     expect(screen.queryByRole("group", { name: "Proposed changes" })).toBeNull();
   });

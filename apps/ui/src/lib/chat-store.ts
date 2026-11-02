@@ -1,5 +1,6 @@
 import { ResponseOutlineGate } from "@/lib/chat/outline";
 import { getPendingTreeQuestion } from "./chat/pending-question";
+import { ANSWER_RETRY_DELAY_MS, ANSWER_RETRY_LIMIT, deliverAnswerWithRetry } from "./chat/answer-retry";
 import { useSyncExternalStore } from "react";
 import { prepareScopedEdit } from "./chat-foundation/edit";
 import { publishArtifactDraft } from "./chat-foundation/artifact-draft";
@@ -2501,27 +2502,47 @@ export async function respondToAskUserQuestion(
     state.treeStale
   )
     return false;
-  ++sessionEpoch;
+  const bot = state.messages.find((message) => message.id === question.botMessageId);
+  const before: Partial<ChatMessage> = {
+    text: bot?.text ?? "",
+    error: bot?.error,
+    errorMessage: bot?.errorMessage,
+    segments: bot?.segments,
+    protocolVersion: bot?.protocolVersion,
+    streamStatus: bot?.streamStatus,
+  };
+  const epoch = ++sessionEpoch;
   setState({
     ...state,
     activeQuestion: null,
     pending: true,
   });
   patchMessage(question.botMessageId, { streaming: true });
-  return runResumeStream({
-    pendingId: question.pendingId,
-    answers,
-    botMessageId: question.botMessageId,
+  const result = await deliverAnswerWithRetry({
+    run: () => runResumeStream({ pendingId: question.pendingId, answers, botMessageId: question.botMessageId }),
+    shouldStop: () =>
+      sessionEpoch !== epoch ||
+      state.messages.find((message) => message.id === question.botMessageId)?.streamStatus === "cancelled",
+    onWait: (attempt) => {
+      // Tampilkan keadaan sebenarnya: pesan kembali ke sebelum jawaban, dengan catatan percobaan ulang.
+      patchMessage(question.botMessageId, {
+        ...before,
+        streaming: false,
+        streamStatus: "interrupted",
+        errorMessage: `Couldn't process your answer. Retrying in ${ANSWER_RETRY_DELAY_MS / 1000} s (attempt ${attempt} of ${ANSWER_RETRY_LIMIT})…`,
+      });
+    },
+    onResume: () => {
+      setState({ ...state, pending: true });
+      patchMessage(question.botMessageId, { ...before, streaming: true, errorMessage: undefined });
+    },
   });
-}
-
-/** Sematkan/lepas sematan pertanyaan aktif -- saat disematkan, kartu
- * jadi ringkasan compact dan composer boleh dipakai lagi (lihat
- * sendChatMessage: kirim pesan lain saat disematkan akan membatalkan
- * pertanyaan ini). */
-export function pinActiveQuestion(pinned: boolean) {
-  if (!state.activeQuestion) return;
-  setState({ ...state, activeQuestion: { ...state.activeQuestion, pinned } });
+  if (result === "exhausted") {
+    // Tetap gagal: kartu kembali dengan "Couldn't send your answer" + Retry; pesan kembali menunggu jawaban.
+    patchMessage(question.botMessageId, { ...before, streaming: false, errorMessage: undefined, streamStatus: "awaiting_input" });
+    setState({ ...state, pending: false, activeQuestion: { ...question, sendFailed: true, failedAnswers: answers } });
+  }
+  return result === "sent";
 }
 
 /** Batalkan pertanyaan aktif -- hapus baris pending_tool_calls di

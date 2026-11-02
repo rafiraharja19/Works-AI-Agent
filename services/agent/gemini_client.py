@@ -1192,7 +1192,9 @@ def resume_agentic_stream(
             if stored is not None:
                 approved_result = stored
             else:
-                approved_result = tools_local.run_approval(approval, choice != "deny", remember_for_session=choice == "session")
+                answers = (function_response or {}).get("answers")
+                note = str(answers[0].get("other_text") or "") if choice == "deny" and isinstance(answers, list) and answers and isinstance(answers[0], dict) else ""
+                approved_result = tools_local.run_approval(approval, choice != "deny", remember_for_session=choice == "session", note=note)
                 if choice != "deny" and isinstance(approved_result, dict):
                     pending_tool_calls.save_action_result(
                         pending_id, run_context.current().conversation_id, str(approval.get("tool")),

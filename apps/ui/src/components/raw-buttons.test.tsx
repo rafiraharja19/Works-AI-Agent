@@ -7,7 +7,7 @@ const read = (name: string) => readFileSync(new NodeURL(`./${name}`, import.meta
 
 /** 14.2-d: tombol di tiga berkas ini memakai komponen bersama, bukan <button> dengan kelas sendiri. */
 describe("no raw <button> in the migrated files", () => {
-  for (const file of ["chat-artifact-diagram.tsx", "chat-ask-user-question.tsx", "chat-archive-dialog.tsx"]) {
+  for (const file of ["chat-artifact-diagram.tsx", "question-card/question-card.tsx", "chat-archive-dialog.tsx"]) {
     it(`${file} uses the shared button components`, () => {
       const source = read(file);
       expect(source).not.toMatch(/<button\b/);
@@ -21,7 +21,7 @@ describe("no raw <button> in the migrated files", () => {
   });
 
   it("legacy button CSS classes are not used in the migrated files", () => {
-    for (const file of ["chat-artifact-diagram.tsx", "chat-ask-user-question.tsx", "chat-archive-dialog.tsx"]) {
+    for (const file of ["chat-artifact-diagram.tsx", "question-card/question-card.tsx", "chat-archive-dialog.tsx"]) {
       expect(read(file), file).not.toMatch(/btn-primary|btn-secondary/);
     }
   });

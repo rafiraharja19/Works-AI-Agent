@@ -146,7 +146,13 @@ export type AskUserQuestionOption = {
   label: string;
   description?: string;
   preview?: string;
+  /** 14b.B2a: id stabil opsi (kartu izin: approve, approve_session, deny); kartu lama tanpa id dijawab dengan label. */
+  id?: string;
+  tone?: "primary" | "danger" | "neutral";
 };
+
+/** Blok detail kartu (14b.B2a): kode, perintah, diff, jalur, atau teks. */
+export type AskUserQuestionDetail = { type: "code" | "diff" | "command" | "path" | "text"; text: string; language?: string };
 
 export type AskUserQuestionItem = {
   question: string;
@@ -158,6 +164,15 @@ export type AskUserQuestionItem = {
   input_type?: "text" | "number" | "date";
   /** Unified diff untuk kartu persetujuan edit (hanya tampilan; backend menghitung ulang saat eksekusi). */
   diff?: string;
+  /** 14b.B2a: jenis kartu dan metadata kartu izin. Kartu lama tidak membawanya (jenis dikenali dari `header`). */
+  kind?: "question" | "approval" | "plan";
+  summary?: string;
+  tool?: string;
+  target?: string;
+  reason?: string;
+  /** ISO UTC kapan kartu izin kedaluwarsa. */
+  expires_at?: string | null;
+  detail?: AskUserQuestionDetail;
   options: AskUserQuestionOption[];
 };
 
@@ -572,7 +587,17 @@ export function sanitizeAskUserQuestions(raw: unknown): AskUserQuestionItem[] {
         )
       : [];
     if (!inputType && options.length < 2) continue;
+    const text = (value: unknown, max: number) => (typeof value === "string" && value.trim() ? value.slice(0, max) : undefined);
+    const detail = q.detail as Record<string, unknown> | undefined;
+    const detailType = detail && ["code", "diff", "command", "path", "text"].includes(String(detail.type)) && typeof detail.text === "string" ? (detail.type as AskUserQuestionDetail["type"]) : null;
     result.push({
+      ...(q.kind === "question" || q.kind === "approval" || q.kind === "plan" ? { kind: q.kind } : {}),
+      ...(text(q.summary, 400) ? { summary: text(q.summary, 400) } : {}),
+      ...(text(q.tool, 80) ? { tool: text(q.tool, 80) } : {}),
+      ...(text(q.target, 500) ? { target: text(q.target, 500) } : {}),
+      ...(text(q.reason, 300) ? { reason: text(q.reason, 300) } : {}),
+      ...(typeof q.expires_at === "string" ? { expires_at: q.expires_at } : {}),
+      ...(detailType && detail ? { detail: { type: detailType, text: String(detail.text), ...(typeof detail.language === "string" ? { language: detail.language.slice(0, 20) } : {}) } } : {}),
       question: q.question.trim(),
       header: typeof q.header === "string" ? q.header.slice(0, 12) : "",
       multiSelect: q.multiSelect === true,
