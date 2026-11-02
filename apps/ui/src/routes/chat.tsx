@@ -1,6 +1,6 @@
 import { createFileRoute, useSearch } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowDown } from "lucide-react";
+import { ArrowDown, ArrowUp } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { useWorksChat } from "@/lib/use-works-chat";
 import { collectUsedPrompts } from "@/lib/follow-up-chip-rules";
@@ -512,17 +512,17 @@ function BotPage() {
       : null;
   // Kartu aktif di luar layar -> chip "waiting" di dock (K1).
   const [cardOffscreen, setCardOffscreen] = useState(false);
+  // Tuan rumah kartu diambil lewat ref callback: kartu bisa tampil setelah efek jalan (thread panjang), jadi `querySelector` di efek tidak cukup.
+  const [questionHost, setQuestionHost] = useState<HTMLDivElement | null>(null);
   useEffect(() => {
-    if (!activeQuestion || typeof IntersectionObserver === "undefined") {
+    if (!questionHost || typeof IntersectionObserver === "undefined") {
       setCardOffscreen(false);
       return;
     }
-    const card = document.querySelector("[data-question-card]");
-    if (!card) return;
     const observer = new IntersectionObserver((entries) => setCardOffscreen(!entries[0]?.isIntersecting), { root: scrollRef.current, threshold: 0.05 });
-    observer.observe(card);
+    observer.observe(questionHost);
     return () => observer.disconnect();
-  }, [activeQuestion]);
+  }, [questionHost]);
   const focusQuestionCard = () => {
     const card = document.querySelector<HTMLElement>("[data-question-card]");
     card?.scrollIntoView({ block: "nearest", behavior: "smooth" });
@@ -546,9 +546,9 @@ function BotPage() {
     window.requestAnimationFrame(() => highlightMessage(messageId));
   };
   const focusComposer = () => {
-    window.requestAnimationFrame(() =>
-      document.querySelector<HTMLElement>("[data-composer-input]")?.focus(),
-    );
+    // Langsung dan sekali lagi di frame berikutnya: rAF ditunda saat jendela tidak terlihat, dan fokus tidak boleh tertinggal di opsi kartu.
+    document.querySelector<HTMLElement>("[data-composer-input]")?.focus();
+    window.requestAnimationFrame(() => document.querySelector<HTMLElement>("[data-composer-input]")?.focus());
   };
   // Alias lama untuk Ctrl+N (shortcut global); tanpa deskripsi supaya bantuan tidak memuat dua baris New chat.
   useShortcut("mod+shift+o", () => startNewConversation());
@@ -657,7 +657,7 @@ function BotPage() {
                       />
                     </ChatMessageViewport>
                     {activeQuestion?.botMessageId === m.id ? (
-                      <div className="mt-3" data-question-host="">
+                      <div className="mt-3" data-question-host="" ref={setQuestionHost}>
                         <QuestionCard
                           questions={activeQuestion.questions}
                           disabled={pending}
@@ -666,6 +666,12 @@ function BotPage() {
                           onSubmit={submitAnswers}
                           onClose={() => void closeActiveQuestion()}
                         />
+                        <div role="status" data-waiting-strip="" className="mt-3 flex justify-center">
+                          <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-2 px-3 py-1 text-footnote text-foreground">
+                            <ArrowUp className="icon-sm" aria-hidden="true" />
+                            {t("bot.status.awaiting")}
+                          </span>
+                        </div>
                       </div>
                     ) : null}
                     {completedQuestions?.scope === getChatDraftScope() && completedQuestions.botMessageId === m.id ? (

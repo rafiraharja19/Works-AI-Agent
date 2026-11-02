@@ -173,7 +173,7 @@ async function main() {
     const scenarioWidths = scenario.quickWidths && tier === "quick" ? scenario.quickWidths : widths;
     for (const theme of themes) {
       for (const scale of scales) {
-        await page.evaluate(`window.works.desktop.setTheme(${JSON.stringify(theme)})`);
+        await page.evaluate(`(localStorage.setItem("works.theme", ${JSON.stringify(theme)}), window.works.desktop.setTheme(${JSON.stringify(theme)}))`);
         let needsReload = true;
         for (const height of scenario.heights) {
           for (const width of scenarioWidths) {
@@ -237,7 +237,7 @@ async function main() {
             } catch (error) {
               failures.push({ ...where, kind: "crash", detail: `renderer mati atau tidak merespons: ${error.message}` });
               await recover();
-              await page.evaluate(`window.works.desktop.setTheme(${JSON.stringify(theme)})`).catch(() => {});
+              await page.evaluate(`(localStorage.setItem("works.theme", ${JSON.stringify(theme)}), window.works.desktop.setTheme(${JSON.stringify(theme)}))`).catch(() => {});
               needsReload = true;
             }
           }
