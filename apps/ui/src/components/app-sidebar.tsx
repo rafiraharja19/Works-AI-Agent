@@ -1,10 +1,13 @@
 import { useRef } from "react";
-import { Link } from "@tanstack/react-router";
-import { BookOpen, Inbox, ListChecks, MessageSquare, Settings, X } from "lucide-react";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { BookOpen, Inbox, ListChecks, Search, Settings, SquarePen, X } from "lucide-react";
 import { IconButton } from "@/components/icon-button";
 import { sidebarRowBase, sidebarRowQuiet } from "@/components/ui/row-classes";
 import { useModalPanelFocus } from "@/hooks/use-modal-panel-focus";
-import type { SidebarMode } from "@/lib/app-shell";
+import { SidebarRecents } from "@/components/sidebar-recents";
+import { UnstyledButton } from "@/components/ui/unstyled";
+import { useAppShell, type SidebarMode } from "@/lib/app-shell";
+import { startNewConversation } from "@/lib/chat-store";
 import { cn } from "@/lib/utils";
 
 /**
@@ -43,32 +46,59 @@ function InboxBadge({ pending }: { pending: number }) {
 }
 
 function NavContent({ pending, showSettings, onNavigate, rail = false }: { pending: number; showSettings: boolean; onNavigate?: () => void; rail?: boolean }) {
+  const navigate = useNavigate();
+  const { setSearchOpen } = useAppShell();
+  const railClass = rail ? "items-center [&_a]:w-10 [&_button]:w-10 [&_a]:justify-center [&_button]:justify-center [&_a]:px-0 [&_button]:px-0 [&_.nav-label]:sr-only" : "";
   return (
-    <nav aria-label="Main" data-rail={rail || undefined} className={cn("flex min-h-0 flex-1 flex-col gap-1 p-2", rail && "items-center [&_a]:w-10 [&_a]:justify-center [&_a]:px-0 [&_.nav-label]:sr-only")}>
-      <Link to="/chat" className={rowClass} onClick={onNavigate}>
-        <MessageSquare aria-hidden="true" />
-        <span className="nav-label">Chat</span>
-      </Link>
-      <Link to="/inbox" className={rowClass} onClick={onNavigate}>
-        <Inbox aria-hidden="true" />
-        <span className="nav-label">Inbox</span>
-        <InboxBadge pending={pending} />
-      </Link>
-      <Link to="/knowledge" search={{ tab: "memory" }} className={rowClass} onClick={onNavigate}>
-        <BookOpen aria-hidden="true" />
-        <span className="nav-label">Knowledge</span>
-      </Link>
-      <Link to="/tasks" search={{ tab: "scheduled" }} className={rowClass} onClick={onNavigate}>
-        <ListChecks aria-hidden="true" />
-        <span className="nav-label">Tasks</span>
-      </Link>
-      {showSettings ? (
-        <Link to="/settings" search={{ section: "models" }} className={cn(rowClass, "mt-auto")} onClick={onNavigate}>
-          <Settings aria-hidden="true" />
-          Settings
+    <>
+      <nav aria-label="Main" data-rail={rail || undefined} className={cn("flex flex-col gap-1 p-2", railClass)}>
+        <UnstyledButton
+          type="button"
+          className={rowClass}
+          onClick={() => {
+            startNewConversation();
+            void navigate({ to: "/chat" });
+            onNavigate?.();
+          }}
+        >
+          <SquarePen aria-hidden="true" />
+          <span className="nav-label">New chat</span>
+        </UnstyledButton>
+        <UnstyledButton
+          type="button"
+          className={rowClass}
+          onClick={() => {
+            setSearchOpen(true);
+            onNavigate?.();
+          }}
+        >
+          <Search aria-hidden="true" />
+          <span className="nav-label">Search</span>
+        </UnstyledButton>
+        <Link to="/inbox" className={rowClass} onClick={onNavigate}>
+          <Inbox aria-hidden="true" />
+          <span className="nav-label">Inbox</span>
+          <InboxBadge pending={pending} />
         </Link>
+        <Link to="/knowledge" search={{ tab: "memory" }} className={rowClass} onClick={onNavigate}>
+          <BookOpen aria-hidden="true" />
+          <span className="nav-label">Knowledge</span>
+        </Link>
+        <Link to="/tasks" search={{ tab: "scheduled" }} className={rowClass} onClick={onNavigate}>
+          <ListChecks aria-hidden="true" />
+          <span className="nav-label">Tasks</span>
+        </Link>
+      </nav>
+      {rail ? <div className="flex-1" /> : <SidebarRecents />}
+      {showSettings ? (
+        <div className={cn("border-t border-border p-2", rail && "flex justify-center")}>
+          <Link to="/settings" search={{ section: "models" }} className={cn(rowClass, rail && "w-10 justify-center px-0")} onClick={onNavigate}>
+            <Settings aria-hidden="true" />
+            <span className="nav-label">Settings</span>
+          </Link>
+        </div>
       ) : null}
-    </nav>
+    </>
   );
 }
 

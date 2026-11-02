@@ -20,6 +20,9 @@ type AppShell = {
   /** Keadaan sidebar menempel di layar lebar. */
   mode: SidebarMode;
   overlayOpen: boolean;
+  /** Modal Search (percakapan + memori); dibuka dari sidebar atau Ctrl+K. */
+  searchOpen: boolean;
+  setSearchOpen: (open: boolean) => void;
   toggleSidebar: () => void;
   /** expanded → rail → hidden → expanded (layar lebar); di layar sempit sama dengan toggleSidebar. */
   cycleMode: () => void;
@@ -59,6 +62,7 @@ function isWideNow(): boolean {
 export function AppShellProvider({ children }: { children: ReactNode }) {
   const [collapsed, setCollapsed] = useState(readCollapsed);
   const [railed, setRailed] = useState(readRail);
+  const [searchOpen, setSearchOpen] = useState(false);
   const [overlayOpen, setOverlayOpen] = useState(false);
   const [wide, setWide] = useState(isWideNow);
 
@@ -113,16 +117,18 @@ export function AppShellProvider({ children }: { children: ReactNode }) {
       collapsed,
       mode: collapsed ? "hidden" : railed ? "rail" : "expanded",
       overlayOpen,
+      searchOpen,
+      setSearchOpen,
       toggleSidebar,
       cycleMode,
       closeOverlay,
     }),
-    [wide, collapsed, railed, overlayOpen, toggleSidebar, cycleMode, closeOverlay],
+    [wide, collapsed, railed, overlayOpen, searchOpen, toggleSidebar, cycleMode, closeOverlay],
   );
   return <AppShellContext.Provider value={value}>{children}</AppShellContext.Provider>;
 }
 
-const FALLBACK: AppShell = { sidebarVisible: true, collapsed: false, mode: "expanded", overlayOpen: false, toggleSidebar: () => undefined, cycleMode: () => undefined, closeOverlay: () => undefined };
+const FALLBACK: AppShell = { sidebarVisible: true, collapsed: false, mode: "expanded", overlayOpen: false, searchOpen: false, setSearchOpen: () => undefined, toggleSidebar: () => undefined, cycleMode: () => undefined, closeOverlay: () => undefined };
 
 /** Di luar provider (mis. tes komponen tunggal) tombol toggle tidak melakukan apa pun. */
 export function useAppShell(): AppShell {

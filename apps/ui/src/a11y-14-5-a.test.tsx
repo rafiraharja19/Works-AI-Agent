@@ -40,7 +40,7 @@ describe("14.5-a: kontrol punya nama aksesibel", () => {
   const FILES = [
     "components/chat-artifact-action.tsx",
     "components/chat-ask-user-question.tsx",
-    "components/chat-history-sidebar.tsx",
+    "components/sidebar-recents.tsx",
     "components/chat-artifact-parametric-chart.tsx",
   ];
   for (const file of FILES) {

@@ -11,25 +11,28 @@ afterEach(cleanup);
 const base = { pending: 0, showSettings: true, overlayOpen: false, onOverlayClose: () => undefined };
 
 describe("AppSidebar (docked)", () => {
-  it("lists Chat, Inbox, Knowledge, Tasks in that order, with Settings last", async () => {
+  it("lists New chat and Search, then Inbox, Knowledge, Tasks, with Settings last", async () => {
     renderWithApp(<AppSidebar {...base} />, "/chat");
     const nav = await screen.findByRole("navigation", { name: "Main" });
     const labels = within(nav)
       .getAllByRole("link")
       .map((link) => link.textContent?.replace(/\d+\+?\s*waiting/, "").trim());
-    expect(labels).toEqual(["Chat", "Inbox", "Knowledge", "Tasks", "Settings"]);
+    expect(labels).toEqual(["Inbox", "Knowledge", "Tasks"]);
+    expect(within(nav).getAllByRole("button").map((button) => button.textContent?.trim())).toEqual(["New chat", "Search"]);
+    const all = screen.getAllByRole("link").map((link) => link.textContent?.replace(/\d+\+?\s*waiting/, "").trim());
+    expect(all[all.length - 1]).toBe("Settings");
   });
 
   it("marks the current page", async () => {
-    renderWithApp(<AppSidebar {...base} />, "/chat");
-    const chat = await screen.findByRole("link", { name: "Chat" });
-    expect(chat.getAttribute("aria-current")).toBe("page");
+    renderWithApp(<AppSidebar {...base} />, "/inbox");
+    const inbox = await screen.findByRole("link", { name: "Inbox" });
+    expect(inbox.getAttribute("aria-current")).toBe("page");
     expect(screen.getByRole("link", { name: "Tasks" }).getAttribute("aria-current")).toBeNull();
   });
 
   it("hides Settings in the remote browser", async () => {
     renderWithApp(<AppSidebar {...base} showSettings={false} />, "/chat");
-    await screen.findByRole("link", { name: "Chat" });
+    await screen.findByRole("link", { name: "Inbox" });
     expect(screen.queryByRole("link", { name: "Settings" })).toBeNull();
   });
 
@@ -64,7 +67,7 @@ describe("AppSidebar (docked)", () => {
 describe("AppSidebar (overlay on narrow screens)", () => {
   it("renders no dialog while closed", async () => {
     renderWithApp(<AppSidebar {...base} />, "/chat");
-    await screen.findByRole("link", { name: "Chat" });
+    await screen.findByRole("link", { name: "Inbox" });
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
@@ -72,7 +75,7 @@ describe("AppSidebar (overlay on narrow screens)", () => {
     renderWithApp(<AppSidebar {...base} overlayOpen />, "/chat");
     const dialog = await screen.findByRole("dialog", { name: "Main navigation" });
     expect(dialog.getAttribute("aria-modal")).toBe("true");
-    expect(within(dialog).getAllByRole("link").length).toBe(5);
+    expect(within(dialog).getAllByRole("link").length).toBe(4);
   });
 
   it("closes on Escape, on backdrop click, and after choosing a link", async () => {
@@ -103,7 +106,7 @@ describe("AppSidebar (rail)", () => {
     renderWithApp(<AppSidebar {...base} mode="rail" />, "/chat");
     const nav = await screen.findByRole("navigation", { name: "Main" });
     expect(nav.getAttribute("data-rail")).toBe("true");
-    expect(within(nav).getAllByRole("link").map((link) => link.textContent?.trim())).toEqual(["Chat", "Inbox", "Knowledge", "Tasks", "Settings"]);
+    expect(within(nav).getAllByRole("link").map((link) => link.textContent?.trim())).toEqual(["Inbox", "Knowledge", "Tasks"]);
     expect(nav.className).toContain("[&_.nav-label]:sr-only");
     expect(nav.closest("aside")?.getAttribute("data-sidebar-mode")).toBe("rail");
   });

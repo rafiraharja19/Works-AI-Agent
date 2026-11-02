@@ -1,6 +1,6 @@
 import { createFileRoute, useSearch } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowDown, PanelLeftOpen, PanelRightOpen } from "lucide-react";
+import { ArrowDown, PanelRightOpen } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { useWorksChat } from "@/lib/use-works-chat";
 import { collectUsedPrompts } from "@/lib/follow-up-chip-rules";
@@ -28,9 +28,7 @@ import { ChatFileChanges } from "@/components/chat-file-changes";
 import { useAppShell } from "@/lib/app-shell";
 import { ChatDropZone } from "@/components/chat-dropzone";
 import { ChatLandingState } from "@/components/chat-landing-state";
-import { ChatHistorySidebar } from "@/components/chat-history-sidebar";
 import { SetupBanner } from "@/components/setup-banner";
-import { ChatHistorySearchModal } from "@/components/chat-history-search-modal";
 import { ChatArchiveDialog, ChatArchiveBanner } from "@/components/chat-archive-dialog";
 import { ChatForkOrigin } from "@/components/chat-fork-origin";
 import { ChatArtifactPanel } from "@/components/chat-artifact-panel";
@@ -64,7 +62,6 @@ import { buttonVariants } from "@/components/ui/button";
 
 // Lebar panel (px). Panel melayang di atas kolom chat, jadi kolom chat hanya
 // bergeser bila panel benar-benar menabrak konten (lihat centerPadding).
-const HISTORY_WIDTH = { key: "works-bot-history-width", initial: 288, min: 256, max: 416 };
 const ARTIFACT_WIDTH = { key: "works-bot-artifact-width", initial: 480, min: 384, max: 704 };
 const FILES_PANEL_WIDTH = 352;
 const CHAT_CONTENT_WIDTH = "48rem";
@@ -76,6 +73,7 @@ type ViewportMode = "mobile" | "medium" | "wide";
  * AREA chat (jendela dikurangi sidebar), bukan lebar jendela. Di bawah 768 px sidebar tersembunyi dan chat memakai seluruh lebar.
  */
 const APP_SIDEBAR_PX = 208;
+const RAIL_SIDEBAR_PX = 56;
 // Sidebar yang dilipat pengguna (toggle di toolbar) tidak mengambil ruang, jadi breakpoint ikut bergeser.
 const wideQuery = (sidebarPx: number) => `(min-width: ${1280 + sidebarPx}px)`;
 const mediumQuery = (sidebarPx: number) => `(min-width: ${768 + sidebarPx}px)`;
@@ -259,12 +257,11 @@ function BotPage() {
   const prevMessageCountRef = useRef(0);
   const prevFirstMessageIdRef = useRef<string | null>(null);
   const lastUserMessageIdRef = useRef<string | null>(null);
-  const { collapsed: appSidebarCollapsed } = useAppShell();
-  const appSidebarPx = appSidebarCollapsed ? 0 : APP_SIDEBAR_PX;
+  const { mode: appSidebarMode } = useAppShell();
+  const appSidebarPx = appSidebarMode === "hidden" ? 0 : appSidebarMode === "rail" ? RAIL_SIDEBAR_PX : APP_SIDEBAR_PX;
   const [viewportMode, setViewportMode] = useState<ViewportMode>(() => getViewportMode(appSidebarPx));
   // Pergeseran kolom chat ke kiri (px) agar kartu Explain muat di kanan; dihitung ChatExplainGutter.
   const [explainShift, setExplainShift] = useState(0);
-  const [sidebarOpen, setSidebarOpen] = useState(() => getViewportMode(appSidebarPx) === "wide");
   const branchScope = tree
     ? `${tree.conversationId}:${tree.activeLeafId ?? "root"}`
     : conversationId;
@@ -273,12 +270,6 @@ function BotPage() {
     closeFilePreview();
     setCompletedQuestions(null);
   }, [branchScope]);
-  const [historyWidth, setHistoryWidth] = usePanelWidth(
-    HISTORY_WIDTH.key,
-    HISTORY_WIDTH.initial,
-    HISTORY_WIDTH.min,
-    HISTORY_WIDTH.max,
-  );
   const [artifactWidth, setArtifactWidth] = usePanelWidth(
     ARTIFACT_WIDTH.key,
     ARTIFACT_WIDTH.initial,
@@ -296,19 +287,8 @@ function BotPage() {
   const [activeArtifact, setActiveArtifact] = useState<Record<string, unknown> | null>(null);
   const [filesOpen, setFilesOpen] = useState(false);
   const previewFile = useFilePreview();
-  const [sidebarPeek, setSidebarPeek] = useState(false);
-  const [searchModalOpen, setSearchModalOpen] = useState(false);
   const [filesPeek, setFilesPeek] = useState(false);
-  const sidebarPeekTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const filesPeekTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const openSidebarPeek = () => {
-    if (sidebarPeekTimer.current) clearTimeout(sidebarPeekTimer.current);
-    setSidebarPeek(true);
-  };
-  const scheduleCloseSidebarPeek = () => {
-    if (sidebarPeekTimer.current) clearTimeout(sidebarPeekTimer.current);
-    sidebarPeekTimer.current = setTimeout(() => setSidebarPeek(false), 250);
-  };
   const openFilesPeek = () => {
     if (filesPeekTimer.current) clearTimeout(filesPeekTimer.current);
     setFilesPeek(true);
@@ -316,21 +296,6 @@ function BotPage() {
   const scheduleCloseFilesPeek = () => {
     if (filesPeekTimer.current) clearTimeout(filesPeekTimer.current);
     filesPeekTimer.current = setTimeout(() => setFilesPeek(false), 250);
-  };
-  // Menutup lewat tombol X panel harus benar-benar menutup, walau kursor
-  // masih hover di atas panel (yang selalu terjadi tepat setelah klik X).
-  const closeSidebarCompletely = () => {
-    if (sidebarPeekTimer.current) clearTimeout(sidebarPeekTimer.current);
-    setSidebarOpen(false);
-    setSidebarPeek(false);
-  };
-  const toggleSidebarLock = () => {
-    if (sidebarOpen) {
-      closeSidebarCompletely();
-      return;
-    }
-    if (sidebarPeekTimer.current) clearTimeout(sidebarPeekTimer.current);
-    setSidebarOpen(true);
   };
   const closeFilesCompletely = () => {
     if (filesPeekTimer.current) clearTimeout(filesPeekTimer.current);
@@ -353,12 +318,7 @@ function BotPage() {
     setActiveArtifact(null);
     closeFilePreview();
   };
-  const openSidebar = () => {
-    if (viewportMode === "medium") closeRightPanel();
-    setSidebarOpen(true);
-  };
   const openFiles = () => {
-    if (viewportMode === "medium") setSidebarOpen(false);
     setActiveArtifact(null);
     setFilesOpen(true);
   };
@@ -366,7 +326,6 @@ function BotPage() {
   useEffect(() => abortDetachedRuns, []);
   useEffect(() => {
     return () => {
-      if (sidebarPeekTimer.current) clearTimeout(sidebarPeekTimer.current);
       if (filesPeekTimer.current) clearTimeout(filesPeekTimer.current);
     };
   }, []);
@@ -531,22 +490,6 @@ function BotPage() {
     };
   }, [appSidebarPx]);
   useEffect(() => {
-    if (viewportMode === "wide") {
-      setSidebarOpen(true);
-      return;
-    }
-    if (sidebarPeekTimer.current) clearTimeout(sidebarPeekTimer.current);
-    if (filesPeekTimer.current) clearTimeout(filesPeekTimer.current);
-    setSidebarOpen(false);
-    setSidebarPeek(false);
-    setFilesPeek(false);
-  }, [viewportMode]);
-  useEffect(() => {
-    if (viewportMode === "medium" && (activeArtifactId || filesOpen || previewFile)) {
-      setSidebarOpen(false);
-    }
-  }, [viewportMode, activeArtifactId, filesOpen, previewFile]);
-  useEffect(() => {
     const handler = (event: Event) => {
       const detail = (event as CustomEvent<{ messageId: string }>).detail;
       if (!detail?.messageId) return;
@@ -560,7 +503,6 @@ function BotPage() {
     if (!el) return;
     setAtBottom(el.scrollHeight - el.scrollTop - el.clientHeight < 48);
   };
-  const historyPanelVisible = sidebarOpen || sidebarPeek;
   const rightPanelVisible = Boolean(activeArtifactId || filesOpen || filesPeek || previewFile);
   // Preview file memakai lebar yang sama dengan panel artifact (butuh ruang untuk PDF/gambar).
   const rightPanelIsArtifact = Boolean(activeArtifactId || previewFile);
@@ -570,7 +512,7 @@ function BotPage() {
   const overlapPadding = (panelWidth: number) =>
     `max(0px, calc(${panelWidth}px - (100% - ${CHAT_CONTENT_WIDTH}) / 2 + 1rem))`;
   const centerPadding = {
-    paddingLeft: historyPanelVisible ? overlapPadding(historyWidth) : 0,
+    paddingLeft: 0,
     paddingRight: rightPanelVisible ? overlapPadding(rightPanelWidth) : 0,
   };
   const jumpToArtifactMessage = (messageId: string) => {
@@ -582,9 +524,6 @@ function BotPage() {
       document.querySelector<HTMLElement>("[data-composer-input]")?.focus(),
     );
   };
-  useShortcut("mod+k", () => setSearchModalOpen(true), {
-    description: t("bot.shortcutSearch"),
-  });
   // Alias lama untuk Ctrl+N (shortcut global); tanpa deskripsi supaya bantuan tidak memuat dua baris New chat.
   useShortcut("mod+shift+o", () => startNewConversation());
   useShortcut("mod+shift+a", () => setArchiveOpen(true), { description: t("bot.archiveTitle") });
@@ -774,33 +713,8 @@ function BotPage() {
       <ChatArchiveDialog open={archiveOpen} onOpenChange={setArchiveOpen} />
       <div className="flex h-full min-h-0 w-full flex-col">
       <AppToolbar title="Chat" actions={<ChatFileChanges conversationId={conversationId} pending={pending} />} />
-      <ChatDropZone className={`relative min-h-0 w-full flex-1 overflow-hidden bg-background flex flex-col ${!historyPanelVisible ? "pl-12" : ""}`}>
+      <ChatDropZone className={`relative min-h-0 w-full flex-1 overflow-hidden bg-background flex flex-col `}>
         <SetupBanner />
-        {!historyPanelVisible && (
-          <div
-            className="absolute bottom-0 left-0 top-0 z-40 flex w-12 flex-col items-center border-r border-border bg-surface/80 pt-3 backdrop-blur-sm"
-            onMouseEnter={viewportMode === "wide" ? openSidebarPeek : undefined}
-            onMouseLeave={viewportMode === "wide" ? scheduleCloseSidebarPeek : undefined}
-          >
-            <TooltipProvider>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <UnstyledButton
-                    type="button"
-                    onClick={openSidebar}
-                    onMouseEnter={viewportMode === "wide" ? openSidebarPeek : undefined}
-                    onMouseLeave={viewportMode === "wide" ? scheduleCloseSidebarPeek : undefined}
-                    aria-label={t("bot.history")}
-                    className="flex size-10 items-center justify-center rounded-lg border border-border bg-surface text-muted-foreground transition-colors duration-(--duration-fast) ease-(--ease-standard) hover:bg-surface-2 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                  >
-                    <PanelLeftOpen className="size-4" aria-hidden="true" />
-                  </UnstyledButton>
-                </TooltipTrigger>
-                <TooltipContent>{t("bot.history")}</TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
-          </div>
-        )}
         {!isLanding && !rightPanelVisible && (
           <TooltipProvider>
             <Tooltip>
@@ -829,35 +743,6 @@ function BotPage() {
             >
               {centerColumn}
             </div>
-            {historyPanelVisible && (
-              <motion.div
-                initial={shouldReduceMotion ? false : { opacity: 0, x: -12 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={
-                  shouldReduceMotion
-                    ? { duration: 0 }
-                    : { duration: 0.25, ease: [0.22, 1, 0.36, 1] }
-                }
-                onMouseEnter={openSidebarPeek}
-                onMouseLeave={scheduleCloseSidebarPeek}
-                style={{ width: historyWidth }}
-                className="absolute inset-y-0 left-0 z-20 max-w-[45%]"
-              >
-                <ChatHistorySidebar
-                  modal={false}
-                  pinned={sidebarOpen}
-                  onClose={toggleSidebarLock}
-                  onOpenSearch={() => setSearchModalOpen(true)}
-                  className="h-full"
-                />
-                <PanelResizeHandle
-                  side="right"
-                  width={historyWidth}
-                  onChange={setHistoryWidth}
-                  label={t("bot.history")}
-                />
-              </motion.div>
-            )}
             {rightPanelVisible && (
               <motion.div
                 key={
@@ -928,41 +813,6 @@ function BotPage() {
           <div className="relative z-10 flex flex-1 min-h-0">
             {centerColumn}
             <AnimatePresence>
-              {sidebarOpen && (
-                <motion.div
-                  key="medium-sidebar-backdrop"
-                  initial={shouldReduceMotion ? false : { opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ duration: shouldReduceMotion ? 0 : 0.2 }}
-                  className="absolute inset-0 z-40 bg-[var(--overlay)] backdrop-blur-[1px]"
-                  onClick={() => setSidebarOpen(false)}
-                />
-              )}
-            </AnimatePresence>
-            <AnimatePresence>
-              {sidebarOpen && (
-                <motion.div
-                  key="medium-sidebar-panel"
-                  initial={shouldReduceMotion ? false : { x: "-100%" }}
-                  animate={{ x: 0 }}
-                  exit={{ x: "-100%" }}
-                  transition={
-                    shouldReduceMotion
-                      ? { duration: 0 }
-                      : { duration: 0.28, ease: [0.22, 1, 0.36, 1] }
-                  }
-                  className="absolute inset-y-0 left-0 z-50 w-[min(22rem,85vw)]"
-                >
-                  <ChatHistorySidebar
-                    modal
-                    onClose={() => setSidebarOpen(false)}
-                    onOpenSearch={() => setSearchModalOpen(true)}
-                  />
-                </motion.div>
-              )}
-            </AnimatePresence>
-            <AnimatePresence>
               {(activeArtifactId || filesOpen || previewFile) && (
                 <motion.div
                   key="medium-right-backdrop"
@@ -1028,41 +878,6 @@ function BotPage() {
           </div>
         ) : (
           <>
-            <AnimatePresence>
-              {sidebarOpen && (
-                <motion.div
-                  key="mobile-sidebar-backdrop"
-                  initial={shouldReduceMotion ? false : { opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ duration: shouldReduceMotion ? 0 : 0.2 }}
-                  className="absolute inset-0 z-40 bg-[var(--overlay)] backdrop-blur-sm"
-                  onClick={() => setSidebarOpen(false)}
-                />
-              )}
-            </AnimatePresence>
-            <AnimatePresence>
-              {sidebarOpen && (
-                <motion.div
-                  key="mobile-sidebar-panel"
-                  initial={shouldReduceMotion ? false : { x: "-100%" }}
-                  animate={{ x: 0 }}
-                  exit={{ x: "-100%" }}
-                  transition={
-                    shouldReduceMotion
-                      ? { duration: 0 }
-                      : { duration: 0.28, ease: [0.22, 1, 0.36, 1] }
-                  }
-                  className="absolute inset-y-0 left-0 z-50 w-[min(22rem,85vw)]"
-                >
-                  <ChatHistorySidebar
-                    modal
-                    onClose={() => setSidebarOpen(false)}
-                    onOpenSearch={() => setSearchModalOpen(true)}
-                  />
-                </motion.div>
-              )}
-            </AnimatePresence>
             <div className="relative z-10 flex flex-1 min-h-0">
               {centerColumn}
               <AnimatePresence>
@@ -1120,7 +935,6 @@ function BotPage() {
         )}
       </ChatDropZone>
       </div>
-      <ChatHistorySearchModal open={searchModalOpen} onOpenChange={setSearchModalOpen} />
     </>
   );
 }

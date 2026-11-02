@@ -2,6 +2,7 @@ import { Outlet, createRootRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { Toaster } from "sonner";
 import { AppSidebar } from "@/components/app-sidebar";
+import { ChatHistorySearchModal } from "@/components/chat-history-search-modal";
 import { ShortcutHelpDialog } from "@/components/shortcut-help-dialog";
 import { useShortcut } from "@/hooks/use-shortcut";
 import { isRemoteBrowser } from "@/lib/api";
@@ -15,7 +16,7 @@ export const Route = createRootRoute({ component: RootLayout });
 
 function Shell() {
   const pending = useInboxCount();
-  const { collapsed, mode, overlayOpen, closeOverlay, toggleSidebar } = useAppShell();
+  const { collapsed, mode, overlayOpen, closeOverlay, toggleSidebar, searchOpen, setSearchOpen } = useAppShell();
   useDesktopCommands(toggleSidebar);
   const { t } = useI18n();
   useGlobalShortcuts(toggleSidebar, {
@@ -28,6 +29,7 @@ function Shell() {
     "go-tasks": t("shortcut.goTasks"),
   });
   const [shortcutHelpOpen, setShortcutHelpOpen] = useState(false);
+  useShortcut("mod+k", () => setSearchOpen(true), { scope: "global", allowInInput: true, description: t("bot.shortcutSearch") });
   useShortcut("mod+/", () => setShortcutHelpOpen(true), { scope: "global", allowInInput: true, description: t("bot.shortcutHelp") });
   return (
     <div className="flex h-dvh overflow-hidden bg-background text-foreground">
@@ -39,6 +41,7 @@ function Shell() {
       <main id="main" className="relative flex min-w-0 min-h-0 flex-1 flex-col">
         <Outlet />
       </main>
+      <ChatHistorySearchModal open={searchOpen} onOpenChange={setSearchOpen} />
       <ShortcutHelpDialog open={shortcutHelpOpen} onOpenChange={setShortcutHelpOpen} />
       <ConfirmHost />
       <Toaster position="bottom-right" richColors closeButton />

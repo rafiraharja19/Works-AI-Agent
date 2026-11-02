@@ -1,4 +1,4 @@
-import { formatShortcut } from "@/hooks/use-shortcut";
+import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { isToday, isYesterday, subDays } from "date-fns";
 import {
@@ -6,12 +6,9 @@ import {
   Archive,
   Download,
   MoreVertical,
-  PanelLeftClose,
-  SquarePen,
   Pencil,
   Pin,
   PinOff,
-  Search,
   Trash2,
 } from "lucide-react";
 import {
@@ -21,7 +18,6 @@ import {
   removeConversation,
   renameConversationTitle,
   startConversationStatusSync,
-  startNewConversation,
   toggleConversationPinned,
   toggleIncognito,
   useChatStore,
@@ -35,7 +31,6 @@ import {
   type ConversationExportFormat,
 } from "@/lib/chat-export";
 import { type Translate, useI18n } from "@/lib/i18n";
-import { useModalPanelFocus } from "@/hooks/use-modal-panel-focus";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { ChatArchiveDialog } from "@/components/chat-archive-dialog";
 import { ChatExportDialog } from "@/components/chat-export-dialog";
@@ -46,7 +41,6 @@ import {
   sidebarRowIcon,
   sidebarRowQuiet,
 } from "@/components/ui/row-classes";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { toast } from "sonner";
 import {
   DropdownMenu,
@@ -80,25 +74,14 @@ function groupConversations(
   return groups;
 }
 
-export function ChatHistorySidebar({
-  onClose,
-  onOpenSearch,
-  modal,
-  pinned = true,
-  className = "",
-}: {
-  onClose: () => void;
-  onOpenSearch?: () => void;
-  modal: boolean;
-  /** false = terbuka otomatis (hover); tombol header mengunci, bukan menutup. */
-  pinned?: boolean;
-  className?: string;
-}) {
+/**
+ * Bagian Recents sidebar gabungan (14b.2a): daftar percakapan (Starred, grup tanggal), menu baris, Archived dan Incognito.
+ * Menggantikan kolom `ChatHistorySidebar` lama; New chat dan Search ada di `AppSidebar`.
+ */
+export function SidebarRecents() {
   const { lang, t } = useI18n();
-  const toggleLabel = pinned ? t("bot.sidebarClose") : t("bot.sidebarKeepOpen");
+  const navigate = useNavigate();
   const { conversations, conversationId, incognito, liveConversationIds } = useChatStore();
-  const sidebarRef = useRef<HTMLElement>(null);
-  const closeButtonRef = useRef<HTMLButtonElement>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editValue, setEditValue] = useState("");
   const [deleteTarget, setDeleteTarget] = useState<ConversationRow | null>(null);
@@ -147,13 +130,6 @@ export function ChatHistorySidebar({
     }
     previousLamps.current = next;
   }, [conversations, conversationId, liveConversationIds, t]);
-  useModalPanelFocus({
-    active: true,
-    modal,
-    containerRef: sidebarRef,
-    initialFocusRef: closeButtonRef,
-    onClose,
-  });
   const pinnedConversations = conversations.filter((conversation) => conversation.pinned);
   const unpinnedConversations = conversations.filter((conversation) => !conversation.pinned);
   const groups = groupConversations(unpinnedConversations, t);
@@ -231,7 +207,10 @@ export function ChatHistorySidebar({
       ) : (
         <UnstyledButton
           type="button"
-          onClick={() => void loadConversation(conversation.id)}
+          onClick={() => {
+            void navigate({ to: "/chat" });
+            void loadConversation(conversation.id);
+          }}
           aria-current={conversation.id === conversationId ? "page" : undefined}
           className="min-w-0 flex-1 truncate py-1 text-left"
         >
@@ -325,77 +304,9 @@ export function ChatHistorySidebar({
   );
 
   return (
-    <aside
-      data-chat-page=""
-      ref={sidebarRef}
-      role={modal ? "dialog" : undefined}
-      aria-modal={modal ? "true" : undefined}
-      aria-label={t("bot.history")}
-      tabIndex={-1}
-      className={`relative flex flex-col border-r border-border bg-surface ${className}`}
-    >
+    <div data-sidebar-recents="" className="flex min-h-0 flex-1 flex-col">
       <div className="sr-only" role="status" aria-live="polite">
         {announcement}
-      </div>
-      <div className="flex min-h-14 items-center justify-between gap-2 border-b border-border px-4 py-3">
-        <TooltipProvider>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <IconButton
-                label={t("bot.newConversation")}
-                showTooltip
-                onClick={() => startNewConversation()}
-              >
-                <SquarePen className="size-4" aria-hidden="true" />
-              </IconButton>
-            </TooltipTrigger>
-            <TooltipContent className="flex items-center gap-2">
-              <span>{t("bot.newConversation")}</span>
-              <kbd className="font-mono text-footnote text-muted-foreground">
-                {formatShortcut("mod+n")}
-              </kbd>
-            </TooltipContent>
-          </Tooltip>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <IconButton
-                ref={closeButtonRef}
-                onClick={onClose}
-                label={toggleLabel}
-                className="border border-accent/40 bg-accent/15 text-accent-link transition-colors duration-(--duration-fast) ease-(--ease-standard) hover:bg-accent/25"
-              >
-                <PanelLeftClose className="size-4" />
-              </IconButton>
-            </TooltipTrigger>
-            <TooltipContent>{toggleLabel}</TooltipContent>
-          </Tooltip>
-        </TooltipProvider>
-      </div>
-      <div className="px-3 pb-2 pt-3">
-        <TooltipProvider>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <UnstyledButton
-                type="button"
-                onClick={onOpenSearch}
-                aria-label={t("bot.historySearchPlaceholder")}
-                className="relative flex min-h-10 w-full items-center rounded-lg border border-border bg-background py-1.5 pl-8 pr-2.5 text-left text-footnote text-muted-foreground transition-colors hover:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-              >
-                <Search
-                  className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-                  aria-hidden="true"
-                />
-                {t("bot.historySearchPlaceholder")}
-              </UnstyledButton>
-            </TooltipTrigger>
-            <TooltipContent className="flex items-center gap-2">
-              <span>{t("bot.shortcutSearch")}</span>
-              <kbd className="font-mono text-footnote text-muted-foreground">
-                {formatShortcut("mod+k")}
-              </kbd>
-            </TooltipContent>
-          </Tooltip>
-        </TooltipProvider>
       </div>
       <OverlayScroll className="space-y-4 px-3 pb-4" deps={conversations.length}>
         {conversations.length === 0 ? (
@@ -481,6 +392,6 @@ export function ChatHistorySidebar({
         onReturnFocus={() => exportReturnFocusRef.current?.focus()}
       />
       <ChatArchiveDialog open={archiveOpen} onOpenChange={setArchiveOpen} />
-    </aside>
+    </div>
   );
 }
