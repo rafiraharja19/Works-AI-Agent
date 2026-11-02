@@ -67,11 +67,25 @@ export function Badge({ tone = "neutral", children }: { tone?: keyof typeof TONE
   return <span className={cn("inline-flex items-center rounded-full px-2 py-0.5 text-footnote font-semibold", TONES[tone])}>{children}</span>;
 }
 
+/** Satu status utama sebagai lencana, sisanya teks sekunder (apple-design.md §4). `items` berurutan dari prioritas tertinggi; yang kosong dilewati. */
+export function BadgeList({ items }: { items: Array<{ label: string; tone?: keyof typeof TONES } | null | false | undefined> }) {
+  const shown = items.filter((item): item is { label: string; tone?: keyof typeof TONES } => Boolean(item));
+  if (!shown.length) return null;
+  const [primary, ...rest] = shown;
+  return (
+    <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
+      <Badge tone={primary!.tone}>{primary!.label}</Badge>
+      {rest.length ? <span className="text-footnote text-muted-foreground">{rest.map((item) => item.label).join(" · ")}</span> : null}
+    </span>
+  );
+}
+
+/** Kotak centang sejajar baris pertama label (`items-start`), supaya label berbaris banyak tidak menggeser kotaknya ke tengah. */
 export function Checkbox({ checked, onChange, label, disabled }: { checked: boolean; onChange: (value: boolean) => void; label: ReactNode; disabled?: boolean }) {
   return (
-    <label className={cn("flex min-h-10 cursor-pointer items-center gap-2 text-body", disabled && "cursor-not-allowed opacity-60")}>
-      <input type="checkbox" className="size-4 accent-[var(--color-accent)]" checked={checked} disabled={disabled} onChange={(event) => onChange(event.target.checked)} />
-      <span>{label}</span>
+    <label className={cn("flex min-h-8 cursor-pointer items-start gap-2 py-1 text-body", disabled && "cursor-not-allowed opacity-60")}>
+      <input type="checkbox" className="mt-0.5 size-4 shrink-0 accent-[var(--color-accent)]" checked={checked} disabled={disabled} onChange={(event) => onChange(event.target.checked)} />
+      <span className="min-w-0">{label}</span>
     </label>
   );
 }

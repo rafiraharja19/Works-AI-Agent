@@ -20,9 +20,9 @@ const buttonVariants = cva(
         destructive: "bg-destructive text-destructive-foreground hover:bg-destructive/90 active:bg-destructive/80",
       },
       size: {
-        md: "h-9 px-4 py-2",
-        sm: "h-8 px-3 text-footnote",
-        icon: "size-9 p-0",
+        md: "h-8 px-3.5",
+        sm: "h-7 px-2.5 text-footnote",
+        icon: "size-8 p-0",
       },
     },
     defaultVariants: {

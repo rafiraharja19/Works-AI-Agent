@@ -8,6 +8,7 @@ import { Badge, Card, Checkbox, Field, QueryState, inputClass, textareaClass, us
 import { Bot } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { confirmAction } from "@/lib/confirm";
+import { PromptDialog } from "@/components/ui/prompt-dialog";
 import { ProactiveCard } from "@/components/settings/proactive-card";
 import { WebhooksCard } from "@/components/settings/webhooks-card";
 
@@ -411,6 +412,7 @@ function ProfilesCard({ profiles, defaultProfile }: { profiles: SubagentProfile[
   const skillsQuery = useQuery({ queryKey: ["skills"], queryFn: skillsApi.list });
   const modelsQuery = useQuery({ queryKey: ["models"], queryFn: providersApi.models });
   const [editing, setEditing] = useState<SubagentProfile | "new" | null>(null);
+  const [duplicating, setDuplicating] = useState<SubagentProfile | null>(null);
   const [importing, setImporting] = useState<{ plan: ImportPlanItem[]; errors: string[] } | null>(null);
   const [filter, setFilter] = useState<"all" | "active">("all");
   const fileInput = useRef<HTMLInputElement>(null);
@@ -526,10 +528,7 @@ function ProfilesCard({ profiles, defaultProfile }: { profiles: SubagentProfile[
                 size="sm"
                 variant="secondary"
                 disabled={busy}
-                onClick={async () => {
-                  const newId = window.prompt("ID for the copy (lowercase letters, digits and -):", `${profile.id}-copy`);
-                  if (newId && (await run(() => subagentsApi.duplicate(profile.id, newId.trim()), "Profile duplicated"))) await refresh();
-                }}
+                onClick={() => setDuplicating(profile)}
               >
                 Duplicate
               </Button>
@@ -550,6 +549,19 @@ function ProfilesCard({ profiles, defaultProfile }: { profiles: SubagentProfile[
       {editing && toolsQuery.data ? (
         <ProfileForm key={editing === "new" ? "new" : editing.id} initial={editing === "new" ? undefined : editing} tools={toolsQuery.data} skills={skillsQuery.data ?? []} models={modelsQuery.data?.map((model) => model.model_id) ?? []} onDone={() => setEditing(null)} />
       ) : null}
+      <PromptDialog
+        open={duplicating !== null}
+        title="Duplicate profile"
+        label="ID for the copy (lowercase letters, digits and -)"
+        initialValue={duplicating ? `${duplicating.id}-copy` : ""}
+        confirmLabel="Duplicate"
+        onCancel={() => setDuplicating(null)}
+        onSubmit={async (newId) => {
+          const source = duplicating;
+          setDuplicating(null);
+          if (source && (await run(() => subagentsApi.duplicate(source.id, newId), "Profile duplicated"))) await refresh();
+        }}
+      />
     </Card>
   );
 }

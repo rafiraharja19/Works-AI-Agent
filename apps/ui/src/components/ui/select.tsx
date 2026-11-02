@@ -1,0 +1,148 @@
+import * as React from "react";
+import { Check, ChevronDown } from "lucide-react";
+
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { cn } from "@/lib/utils";
+
+/**
+ * Pemilih satu nilai (pengganti `<select>` mentah) dan varian yang bisa disaring (`Combobox`), di atas Radix Popover + listbox
+ * (docs/design/apple-design.md §4). Panah naik/turun menggeser sorotan, Enter memilih, Esc menutup, Home/End ke ujung. Pilihan
+ * memakai `role="option"` dengan `aria-selected`; pemicu `role="combobox"` membawa `aria-expanded`.
+ */
+export type SelectOption = { value: string; label: string; description?: string; disabled?: boolean };
+
+type SelectProps = {
+  value: string;
+  onValueChange: (value: string) => void;
+  options: SelectOption[];
+  placeholder?: string;
+  disabled?: boolean;
+  "aria-label"?: string;
+  id?: string;
+  className?: string;
+};
+
+function Listbox({ options, value, onPick, searchable, listId }: { options: SelectOption[]; value: string; onPick: (value: string) => void; searchable: boolean; listId: string }) {
+  const [query, setQuery] = React.useState("");
+  const shown = React.useMemo(() => {
+    const needle = query.trim().toLowerCase();
+    return options.filter((option) => !needle || `${option.label} ${option.description ?? ""}`.toLowerCase().includes(needle));
+  }, [options, query]);
+  const nextEnabled = (from: number, step: 1 | -1) => {
+    for (let index = from; index >= 0 && index < shown.length; index += step) if (!shown[index]!.disabled) return index;
+    return -1;
+  };
+  const [active, setActive] = React.useState(() => Math.max(0, options.findIndex((option) => option.value === value)));
+  const boxRef = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => {
+    boxRef.current?.querySelector<HTMLElement>('[data-active="true"]')?.scrollIntoView?.({ block: "nearest" });
+  }, [active, shown]);
+
+  const onKeyDown = (event: React.KeyboardEvent) => {
+    const move = (target: number) => {
+      event.preventDefault();
+      if (target >= 0) setActive(target);
+    };
+    if (event.key === "ArrowDown") move(nextEnabled(active + 1, 1));
+    else if (event.key === "ArrowUp") move(nextEnabled(active - 1, -1));
+    else if (event.key === "Home") move(nextEnabled(0, 1));
+    else if (event.key === "End") move(nextEnabled(shown.length - 1, -1));
+    else if (event.key === "Enter") {
+      event.preventDefault();
+      const option = shown[active];
+      if (option && !option.disabled) onPick(option.value);
+    }
+  };
+
+  return (
+    <div ref={boxRef} onKeyDown={onKeyDown}>
+      {searchable ? (
+        <input
+          autoFocus
+          aria-label="Filter options"
+          aria-controls={listId}
+          value={query}
+          onChange={(event) => {
+            setQuery(event.target.value);
+            setActive(0);
+          }}
+          placeholder="Search…"
+          className="mb-1 h-8 w-full rounded-md border border-border bg-background px-2 text-callout text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        />
+      ) : null}
+      <div
+        id={listId}
+        role="listbox"
+        tabIndex={searchable ? -1 : 0}
+        ref={(node) => {
+          if (node && !searchable) node.focus();
+        }}
+        className="max-h-64 overflow-y-auto focus-visible:outline-none"
+      >
+        {shown.length === 0 ? <p className="px-2 py-1.5 text-callout text-muted-foreground">No matches</p> : null}
+        {shown.map((option, index) => (
+          <div
+            key={option.value}
+            role="option"
+            aria-selected={option.value === value}
+            aria-disabled={option.disabled || undefined}
+            data-active={index === active}
+            onMouseEnter={() => !option.disabled && setActive(index)}
+            onClick={() => !option.disabled && onPick(option.value)}
+            className={cn("flex cursor-pointer items-start gap-2 rounded-md px-2 py-1.5 text-callout", index === active && "bg-surface-2", option.disabled && "cursor-not-allowed opacity-40")}
+          >
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-foreground">{option.label}</span>
+              {option.description ? <span className="block truncate text-footnote text-muted-foreground">{option.description}</span> : null}
+            </span>
+            {option.value === value ? <Check aria-hidden="true" className="mt-0.5 icon-sm shrink-0 text-accent-link" /> : null}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function Picker({ value, onValueChange, options, placeholder = "Select…", disabled, searchable, className, id, ...rest }: SelectProps & { searchable: boolean }) {
+  const [open, setOpen] = React.useState(false);
+  const listId = React.useId();
+  const current = options.find((option) => option.value === value);
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          id={id}
+          role="combobox"
+          aria-expanded={open}
+          aria-controls={open ? listId : undefined}
+          aria-haspopup="listbox"
+          aria-label={rest["aria-label"]}
+          disabled={disabled}
+          className={cn(
+            "inline-flex h-8 w-full min-w-0 items-center justify-between gap-2 rounded-md border border-border bg-background px-3 text-body text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60",
+            className,
+          )}
+        >
+          <span className={cn("truncate", !current && "text-muted-foreground")}>{current?.label ?? placeholder}</span>
+          <ChevronDown aria-hidden="true" className="icon-sm shrink-0 text-muted-foreground" />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent align="start" className="w-(--radix-popover-trigger-width) min-w-48 p-1">
+        <Listbox
+          options={options}
+          value={value}
+          searchable={searchable}
+          listId={listId}
+          onPick={(next) => {
+            onValueChange(next);
+            setOpen(false);
+          }}
+        />
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+export const Select = (props: SelectProps) => <Picker {...props} searchable={false} />;
+export const Combobox = (props: SelectProps) => <Picker {...props} searchable />;
