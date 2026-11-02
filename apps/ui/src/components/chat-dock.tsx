@@ -14,6 +14,8 @@ export function ChatDock({
   onJump,
   queued,
   onDequeue,
+  waiting = false,
+  onWaitingClick,
   children,
 }: {
   showJump: boolean;
@@ -21,6 +23,9 @@ export function ChatDock({
   /** Pesan yang diketik saat agent bekerja; terkirim otomatis setelah giliran selesai. */
   queued: string[];
   onDequeue: (index: number) => void;
+  /** Ada kartu pertanyaan/izin aktif yang berada di luar layar: tampilkan chip yang menggulir kembali ke kartu. */
+  waiting?: boolean;
+  onWaitingClick?: () => void;
   children: ReactNode;
 }) {
   const { t } = useI18n();
@@ -38,6 +43,18 @@ export function ChatDock({
         >
           <ArrowDown className="icon-md" aria-hidden="true" />
         </UnstyledButton>
+      ) : null}
+      {waiting ? (
+        <div className="mx-auto flex w-full max-w-3xl justify-center px-4 pb-2">
+          <UnstyledButton
+            type="button"
+            data-hit
+            onClick={onWaitingClick}
+            className="rounded-full border border-border-strong bg-surface px-3 py-1 text-footnote font-semibold text-foreground shadow-popover transition-colors hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            Works is waiting for your answer ↑
+          </UnstyledButton>
+        </div>
       ) : null}
       {queued.length > 0 ? (
         <ul aria-label="Queued messages" className="mx-auto flex w-full max-w-3xl flex-col gap-1 px-4 pb-2">

@@ -891,14 +891,20 @@ def _run_gated(args: dict[str, Any]) -> dict[str, Any]:
     return response
 
 
-def run_approval(approval: dict[str, Any], approved: bool, *, remember_for_session: bool = False) -> dict[str, Any]:
-    """Hasil tool untuk model setelah pengguna menjawab. Tidak pernah melempar. ``remember_for_session`` = pilihan 'Setujui sesi ini'."""
+def run_approval(approval: dict[str, Any], approved: bool, *, remember_for_session: bool = False, note: str = "") -> dict[str, Any]:
+    """Hasil tool untuk model setelah pengguna menjawab. Tidak pernah melempar. ``remember_for_session`` = pilihan 'Setujui sesi ini'.
+
+    ``note`` (14b.16d): teks yang diketik pengguna di composer saat menolak ("what to do instead"); diteruskan ke model apa adanya."""
     tool, args = approval.get("tool"), approval.get("args") or {}
     if tool not in approval_policy.APPROVAL_TOOLS:
         return _error("invalid_approval", "The approval is not valid.")
     if not approved:
         audit_event(tool, "denied", "ditolak pengguna", None, actor="user")
-        return _error("denied_by_user", "The user declined this action. Do not try again unless asked; explain the alternatives.")
+        message = "The user declined this action. Do not try again unless asked; explain the alternatives."
+        note = (note or "").strip()[:1000]
+        if note:
+            message += f" The user said to do this instead: {note}"
+        return _error("denied_by_user", message)
     if _approval_expired(approval):
         audit_event(tool, "denied", "ditolak: timeout, kartu persetujuan kedaluwarsa", None, actor="system")
         return _error("approval_expired", "The approval card expired, so the action was not run. Ask again if it is still needed.")

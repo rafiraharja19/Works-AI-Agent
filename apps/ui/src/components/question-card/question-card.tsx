@@ -91,9 +91,14 @@ export function QuestionCard({
   disabled,
   onSubmit,
   onClose,
+  composerAnswers = false,
+  onOther,
 }: {
   questions: AskUserQuestionItem[];
   disabled?: boolean;
+  /** Teks yang diketik di composer menjawab kartu ini; "Other" memindahkan fokus ke composer, bukan membuka kotak input kedua. */
+  composerAnswers?: boolean;
+  onOther?: () => void;
   onSubmit: (answers: AskUserQuestionAnswerInput[]) => void | boolean | Promise<void | boolean>;
   /** Hanya untuk pertanyaan biasa (Skip/×); kartu izin tidak bisa dilewati. */
   onClose: () => void;
@@ -105,6 +110,16 @@ export function QuestionCard({
   const [sendFailed, setSendFailed] = useState(false);
   const lastPayload = useRef<AskUserQuestionAnswerInput[] | null>(null);
   const questionId = useId();
+  const rootRef = useRef<HTMLDivElement>(null);
+  // Muncul: gulir ke tampilan dan fokus ke opsi pertama, kecuali pengguna sedang mengetik di composer (16c/16d).
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    root.scrollIntoView?.({ block: "nearest" }); // jsdom tidak punya scrollIntoView
+    const composerInput = document.querySelector<HTMLElement>("[data-composer-input]");
+    const typing = document.activeElement === composerInput && Boolean(composerInput?.textContent?.trim());
+    if (!typing) root.querySelector<HTMLElement>("[data-option]")?.focus({ preventScroll: true });
+  }, []);
   const question = questions[stepIndex];
   const kind = question ? cardKind(question) : "question";
   const secondsLeft = useSecondsLeft(question?.expires_at, kind === "approval");
@@ -202,7 +217,7 @@ export function QuestionCard({
     );
 
   return (
-    <div role="group" aria-labelledby={questionId} data-question-card data-kind={kind} onKeyDown={onKeyDown} className="flex flex-col gap-2.5 rounded-xl border border-emphasis bg-surface p-3 sm:p-4">
+    <div ref={rootRef} role="group" aria-labelledby={questionId} data-question-card data-kind={kind} onKeyDown={onKeyDown} className="flex flex-col gap-2.5 rounded-xl border border-emphasis bg-surface p-3 sm:p-4">
       <p className="sr-only" aria-live="polite">
         {t("bot.askUserQuestionStep", { current: stepIndex + 1, total: questions.length })}
       </p>
@@ -258,6 +273,8 @@ export function QuestionCard({
             disabled={locked}
             immediate={immediate}
             onDecide={decide}
+            composerAnswers={composerAnswers}
+            onOther={onOther}
             initial={answersByStep[stepIndex]}
             onChange={(answer) => setAnswersByStep((prev) => ({ ...prev, [stepIndex]: answer }))}
           />
@@ -313,6 +330,8 @@ function QuestionOptions({
   disabled,
   immediate,
   onDecide,
+  composerAnswers,
+  onOther,
   initial,
   onChange,
 }: {
@@ -321,6 +340,8 @@ function QuestionOptions({
   disabled?: boolean;
   immediate: boolean;
   onDecide: (option: AskUserQuestionOption) => void;
+  composerAnswers: boolean;
+  onOther?: () => void;
   initial?: StepAnswer;
   onChange: (answer: StepAnswer) => void;
 }) {
@@ -330,7 +351,7 @@ function QuestionOptions({
   if (question.rank) {
     return <RankOptions question={question} disabled={disabled} initial={initial} onChange={onChange} />;
   }
-  return <SelectOptions question={question} kind={kind} disabled={disabled} immediate={immediate} onDecide={onDecide} initial={initial} onChange={onChange} />;
+  return <SelectOptions question={question} kind={kind} disabled={disabled} immediate={immediate} onDecide={onDecide} composerAnswers={composerAnswers} onOther={onOther} initial={initial} onChange={onChange} />;
 }
 
 function InputOptions({
@@ -466,6 +487,8 @@ function SelectOptions({
   disabled,
   immediate,
   onDecide,
+  composerAnswers,
+  onOther,
   initial,
   onChange,
 }: {
@@ -474,10 +497,23 @@ function SelectOptions({
   disabled?: boolean;
   immediate: boolean;
   onDecide: (option: AskUserQuestionOption) => void;
+  composerAnswers: boolean;
+  onOther?: () => void;
   initial?: StepAnswer;
   onChange: (answer: StepAnswer) => void;
 }) {
   const { t } = useI18n();
+  // Roving tabindex (16c): hanya satu baris di urutan tab; panah atas/bawah memindahkan fokus.
+  const [rovingIndex, setRovingIndex] = useState(0);
+  const rows = useRef<Array<HTMLElement | null>>([]);
+  const rowCount = question.options.length + (kind === "approval" ? 0 : 1);
+  const moveFocus = (event: KeyboardEvent<HTMLElement>) => {
+    if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+    event.preventDefault();
+    const next = (rovingIndex + (event.key === "ArrowDown" ? 1 : -1) + rowCount) % rowCount;
+    setRovingIndex(next);
+    rows.current[next]?.focus();
+  };
   const [selected, setSelected] = useState<string[]>(initial?.selected ?? []);
   const [otherActive, setOtherActive] = useState<boolean>(Boolean(initial?.otherText));
   const [otherText, setOtherText] = useState<string>(initial?.otherText ?? "");
@@ -497,6 +533,13 @@ function SelectOptions({
   };
 
   const pickOther = () => {
+    if (composerAnswers) {
+      setSelected([]);
+      setOtherActive(true);
+      onChange({ selected: [], otherText: "", otherActive: true });
+      onOther?.();
+      return;
+    }
     if (question.multiSelect) {
       const next = !otherActive;
       setOtherActive(next);
@@ -532,21 +575,26 @@ function SelectOptions({
 
   return (
     <div className="space-y-1.5">
-      <div role={question.multiSelect ? undefined : "radiogroup"} className="flex flex-col gap-1.5">
+      <div role={question.multiSelect ? undefined : "radiogroup"} className="flex flex-col gap-1.5" onKeyDown={moveFocus}>
         {question.options.map((option, index) => {
           const isSelected = question.multiSelect ? selected.includes(option.label) : selected[0] === option.label && !otherActive;
           return (
             <Button
               key={option.id ?? option.label}
+              ref={(node) => {
+                rows.current[index] = node;
+              }}
+              tabIndex={rovingIndex === index ? 0 : -1}
+              onFocus={() => setRovingIndex(index)}
               variant="plain"
               data-hit
+              data-option=""
               disabled={disabled}
               role={question.multiSelect ? "checkbox" : "radio"}
               aria-checked={isSelected}
               aria-keyshortcuts={String(index + 1)}
               onClick={() => (immediate ? onDecide(option) : question.multiSelect ? toggleMulti(option.label) : pickSingle(option.label))}
               onMouseEnter={() => setFocusedPreview(option.label)}
-              onFocus={() => setFocusedPreview(option.label)}
               className={cn(
                 "h-auto min-h-9 w-full items-start justify-start gap-2.5 whitespace-normal rounded-lg border px-3 py-2 text-left font-normal",
                 isSelected ? "border-accent bg-accent/10" : "border-emphasis bg-background/40 hover:border-foreground/40",
@@ -563,8 +611,14 @@ function SelectOptions({
         })}
         {kind !== "approval" && (
           <Button
+            ref={(node) => {
+              rows.current[question.options.length] = node;
+            }}
+            tabIndex={rovingIndex === question.options.length ? 0 : -1}
+            onFocus={() => setRovingIndex(question.options.length)}
             variant="plain"
             data-hit
+            data-option=""
             disabled={disabled}
             role={question.multiSelect ? "checkbox" : "radio"}
             aria-checked={otherActive}
@@ -587,7 +641,7 @@ function SelectOptions({
             {option.preview}
           </div>
         ))}
-      {otherActive && (
+      {otherActive && !composerAnswers && (
         <input
           type="text"
           autoFocus

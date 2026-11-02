@@ -48,6 +48,7 @@ import { ChatFilePreviewPanel } from "@/components/chat-file-preview-panel";
 import { closeFilePreview, useFilePreview } from "@/lib/file-preview";
 import { isInlineArtifact } from "@/components/chat-artifact-block";
 import { QuestionAnswered, QuestionCard } from "@/components/question-card/question-card";
+import { cardKind } from "@/components/question-card/card-utils";
 import type { AskUserQuestionAnswerInput, AskUserQuestionItem } from "@/lib/chat-sse";
 import { NOTIFICATION_FOCUS_EVENT } from "@/lib/chat-notifications";
 import { PanelResizeHandle } from "@/components/panel-resize-handle";
@@ -487,6 +488,46 @@ function BotPage() {
   };
   const sheetOpen = Boolean(activeArtifactId || previewFile);
   const [readingOpen, setReadingOpen] = useState(false);
+  // Jawaban kartu dari kartu sendiri atau dari composer (16d); satu jalur supaya jejak "Answered" konsisten.
+  const submitAnswers = async (answers: AskUserQuestionAnswerInput[]): Promise<boolean> => {
+    const asked = activeQuestion;
+    if (!asked) return false;
+    const scope = getChatDraftScope();
+    const sent = await respondToAskUserQuestion(answers);
+    if (sent && scope === getChatDraftScope())
+      setCompletedQuestions({ scope, botMessageId: asked.botMessageId, questions: asked.questions, answers });
+    return sent;
+  };
+  // Teks di composer menjawab kartu satu-pertanyaan: pertanyaan = jawaban bebas, izin = Deny + arahan (kartu banyak langkah tetap dijawab di kartu).
+  const soleQuestion = activeQuestion && activeQuestion.questions.length === 1 ? activeQuestion.questions[0]! : null;
+  const answerTarget =
+    soleQuestion && cardKind(soleQuestion) !== "plan"
+      ? {
+          placeholder: cardKind(soleQuestion) === "approval" ? "Tell Works what to do instead" : "Type your own answer",
+          onAnswer: async (text: string) => {
+            const approval = cardKind(soleQuestion) === "approval";
+            await submitAnswers([{ question: soleQuestion.question, selected: approval ? ["deny"] : [], other_text: text.slice(0, 2000) }]);
+          },
+        }
+      : null;
+  // Kartu aktif di luar layar -> chip "waiting" di dock (K1).
+  const [cardOffscreen, setCardOffscreen] = useState(false);
+  useEffect(() => {
+    if (!activeQuestion || typeof IntersectionObserver === "undefined") {
+      setCardOffscreen(false);
+      return;
+    }
+    const card = document.querySelector("[data-question-card]");
+    if (!card) return;
+    const observer = new IntersectionObserver((entries) => setCardOffscreen(!entries[0]?.isIntersecting), { root: scrollRef.current, threshold: 0.05 });
+    observer.observe(card);
+    return () => observer.disconnect();
+  }, [activeQuestion]);
+  const focusQuestionCard = () => {
+    const card = document.querySelector<HTMLElement>("[data-question-card]");
+    card?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    card?.querySelector<HTMLElement>("[data-option]")?.focus({ preventScroll: true });
+  };
   // Pesan yang diketik saat agent bekerja (AS-32): diantre di klien dan dikirim berurutan setelah giliran selesai.
   const [queued, setQueued] = useState<string[]>([]);
   useEffect(() => {
@@ -620,14 +661,9 @@ function BotPage() {
                         <QuestionCard
                           questions={activeQuestion.questions}
                           disabled={pending}
-                          onSubmit={async (answers) => {
-                            const scope = getChatDraftScope();
-                            const asked = activeQuestion;
-                            const sent = await respondToAskUserQuestion(answers);
-                            if (sent && scope === getChatDraftScope())
-                              setCompletedQuestions({ scope, botMessageId: asked.botMessageId, questions: asked.questions, answers });
-                            return sent;
-                          }}
+                          composerAnswers={answerTarget !== null}
+                          onOther={focusComposer}
+                          onSubmit={submitAnswers}
                           onClose={() => void closeActiveQuestion()}
                         />
                       </div>
@@ -645,13 +681,14 @@ function BotPage() {
           <FeatureBoundary label="explain">
             <ChatExplainMarkers messages={messages} contentRef={contentRef} />
           </FeatureBoundary>
-          <ChatDock showJump={!atBottom && !activeQuestion} onJump={() => scrollToBottom()} queued={queued} onDequeue={(index) => setQueued((current) => current.filter((_, position) => position !== index))}>
+          <ChatDock showJump={!atBottom && !activeQuestion} waiting={Boolean(activeQuestion) && cardOffscreen} onWaitingClick={focusQuestionCard} onJump={() => scrollToBottom()} queued={queued} onDequeue={(index) => setQueued((current) => current.filter((_, position) => position !== index))}>
             {!incognito ? <ChatModeBar conversationId={conversationId} streaming={pending} /> : null}
             {!incognito ? <ChatGoalBar conversationId={conversationId} streaming={pending} onContinue={send} /> : null}
             {!incognito ? <ChatTodoProgress conversationId={conversationId} streaming={chatStreaming} /> : null}
             <ChatComposer
               streaming={pending}
-              awaitingAnswer={Boolean(activeQuestion)}
+              awaitingAnswer={Boolean(activeQuestion) && answerTarget === null}
+              answerTarget={answerTarget}
               onQueue={(text) => setQueued((current) => [...current, text])}
               canStop={chatStreaming}
               onStop={cancelStream}
