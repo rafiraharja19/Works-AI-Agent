@@ -6,12 +6,12 @@ from providers.tools import FunctionDeclaration, Tool
 ASK_USER_QUESTION = FunctionDeclaration(
     name="ask_user_question",
     description=(
-        "Tanyakan 1-4 pertanyaan ke user bila ada tafsir yang berbeda secara nyata "
-        "atau data wajib hilang dan menebak berisiko; jangan bertanya untuk hal "
-        "yang jelas dari permintaan, konteks percakapan, atau asumsi wajar. "
-        "Panggil tool ini SENDIRIAN (jangan pernah "
-        "digabung dengan tool call lain dalam giliran yang sama) -- "
-        "generation akan berhenti di sini sampai user menjawab."
+        "Ask the user 1-4 questions. Ask ONLY when the next step is hard to undo, or there is more than one reasonable path and the answer "
+        "cannot be taken from the request, the conversation, or the files you can read. Do not ask what you can find out yourself, and do not "
+        "ask about things that are clear or have a sensible default. Do not run the action you are asking about until the user has answered. "
+        "If the user declines or cancels, do not run it and explain what the next step could be. Mark an option that deletes or overwrites "
+        "something with tone \"danger\". Call this tool ALONE (never together with another tool call in the same turn) -- generation stops "
+        "here until the user answers."
     ),
     parameters={
         "type": "OBJECT",
@@ -63,6 +63,11 @@ ASK_USER_QUESTION = FunctionDeclaration(
                                     "description": {
                                         "type": "STRING",
                                         "description": "Opsional: penjelasan trade-off singkat.",
+                                    },
+                                    "tone": {
+                                        "type": "STRING",
+                                        "enum": ["primary", "danger", "neutral"],
+                                        "description": "Optional: 'danger' for an option that deletes or overwrites something.",
                                     },
                                     "preview": {
                                         "type": "STRING",

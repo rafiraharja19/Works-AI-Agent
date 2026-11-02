@@ -222,11 +222,11 @@ def run(name: str, function: str, args: dict[str, Any], executor: Any = None, ne
     """Jalankan satu fungsi tool aktif. Selalu mengembalikan dict (galat sebagai ``error``); tidak melempar."""
     row = active_version(name)
     if row is None:
-        return _error("not_found", f"Tool {name} tidak aktif.")
+        return _error("not_found", f"Tool {name} is not active.")
     manifest = row["manifest"]
     callable_by_name = {f["name"]: f["callable"] for f in manifest.get("functions", []) if isinstance(f, dict) and "name" in f and "callable" in f}
     if function not in callable_by_name:
-        return _error("unknown_function", f"{name} tidak punya fungsi {function}. Tersedia: {', '.join(sorted(callable_by_name)) or '-'}.")
+        return _error("unknown_function", f"{name} has no function {function}. Available: {', '.join(sorted(callable_by_name)) or '-'}.")
     reason = unsupported(manifest)
     if reason:
         _audit(name, "blocked", reason)
@@ -234,27 +234,27 @@ def run(name: str, function: str, args: dict[str, Any], executor: Any = None, ne
     try:
         payload = json.dumps(args)
     except (TypeError, ValueError):
-        return _error("invalid_arguments", "args harus berupa JSON.")
+        return _error("invalid_arguments", "args must be JSON.")
     if len(payload) > MAX_ARGS_CHARS:
-        return _error("too_large", "args terlalu besar.")
+        return _error("too_large", "args are too large.")
     stored = version_dir(name, row["version"])
     if not stored.is_dir() or skill_format.tree_hash(stored) != row["content_hash"]:
         _audit(name, "blocked", "salinan tersimpan hilang atau berubah di luar persetujuan")
-        return _error("tampered", "Isi tool tidak cocok dengan versi yang disetujui; tidak dijalankan.")
+        return _error("tampered", "The tool's content does not match the approved version; it was not run.")
     try:
         site = deps_site(row)
     except DepsError as exc:
         _audit(name, "blocked", str(exc))
-        return _error("tampered", "Dependensi tool tidak cocok dengan versi yang disetujui; tidak dijalankan.")
+        return _error("tampered", "The tool's dependencies do not match the approved version; it was not run.")
     domains = manifest.get("network") or []
     values, missing = collect_env(name, manifest)
     if missing:
         _audit(name, "blocked", "variabel lingkungan belum diisi: " + ", ".join(missing))
-        return _error("missing_env", "Variabel belum diisi pengguna: " + ", ".join(missing))
+        return _error("missing_env", "Variables the user has not filled in yet: " + ", ".join(missing))
     try:
         mounts = prepare_mounts(name, manifest)
     except (OSError, ValueError) as exc:
-        return _error("sandbox_unavailable", f"Folder data tool tidak dapat disiapkan: {type(exc).__name__}")
+        return _error("sandbox_unavailable", f"The tool's data folder could not be prepared: {type(exc).__name__}")
     with tempfile.TemporaryDirectory(prefix="works-run-") as scratch:
         copy = Path(scratch) / "tool"
         shutil.copytree(stored, copy, symlinks=False)
@@ -270,13 +270,13 @@ def run(name: str, function: str, args: dict[str, Any], executor: Any = None, ne
                 result = runner.run(CALL_COMMAND, copy, timeout=_timeout(manifest), writable=False)
         except (host_executor.ExecutorError, tool_net.ToolNetError) as exc:
             _audit(name, "failed", "sandbox atau jaringan tidak tersedia")
-            return _error("sandbox_unavailable", f"Kontainer tidak tersedia: {exc}")
+            return _error("sandbox_unavailable", f"The container is not available: {exc}")
         except Exception as exc:  # noqa: BLE001 - galat tak terduga tidak boleh lolos ke agent (21.6-9, H-12)
             _audit(name, "failed", f"galat internal: {type(exc).__name__}")
-            return _error("internal", "Tool tidak dapat dijalankan karena galat internal.")
+            return _error("internal", "The tool could not run because of an internal error.")
     if result.timed_out:
         _audit(name, "failed", f"{function}: waktu habis")
-        return _error("timeout", "Tool melewati batas waktu.")
+        return _error("timeout", "The tool timed out.")
     marked = [line for line in (result.stdout or "").splitlines() if line.startswith(RESULT_MARK)]
     if result.exit_code != 0 or not marked:
         _audit(name, "failed", f"{function}: gagal")
@@ -284,15 +284,15 @@ def run(name: str, function: str, args: dict[str, Any], executor: Any = None, ne
     try:
         outcome = json.loads(marked[-1][len(RESULT_MARK):])
     except ValueError:
-        return _error("tool_failed", "Keluaran tool tidak terbaca.")
+        return _error("tool_failed", "The tool's output could not be read.")
     if not isinstance(outcome, dict):
-        return _error("tool_failed", "Keluaran tool tidak terbaca.")
+        return _error("tool_failed", "The tool's output could not be read.")
     if not outcome.get("ok"):
         _audit(name, "failed", f"{function}: {outcome.get('error', '')[:120]}")
         return _error("tool_error", str(outcome.get("error", "galat"))[:300])
     text = json.dumps(outcome.get("value"), ensure_ascii=False)
     if len(text) > MAX_RESULT_CHARS:
-        return _error("too_large", "Hasil tool terlalu besar.")
+        return _error("too_large", "The tool's result is too large.")
     _audit(name, "executed", f"{function} v{row['version']}")
     return untrusted.mark({"ok": True, "result": outcome.get("value"), "tool": name, "version": row["version"]}, f"tool:{name}")
 

@@ -84,5 +84,19 @@ class SourceScanTests(unittest.TestCase):
         self.assertEqual(offenders, [])
 
 
+    def test_tool_error_messages_are_english(self):
+        """14b.B2d: pesan galat tool (yang dilihat model dan diteruskan ke UI) berbahasa Inggris; UI menampilkan teks dari `code`."""
+        offenders = []
+        paths = sorted(AI_DIR.glob("tools_*.py")) + [AI_DIR / "tool_runtime.py"]
+        patterns = (r'_error\(\s*"[a-z_0-9]+"\s*,\s*f?"([^"]*)"', r'"message":\s*f?"([^"]*)"')
+        for path in paths:
+            text = path.read_text(encoding="utf-8")
+            for pattern in patterns:
+                for match in re.finditer(pattern, text):
+                    if INDONESIAN.search(match.group(1)):
+                        offenders.append(f"{path.name}: {match.group(1)[:60]}")
+        self.assertEqual(offenders, [])
+
+
 if __name__ == "__main__":
     unittest.main()

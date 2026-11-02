@@ -15,6 +15,7 @@ import os
 from datetime import datetime, timezone
 from typing import Any, Dict, Optional
 
+import approval_card
 import run_context
 from store import db, rpc
 from ask_user_args import sanitize_ask_args, validate_ask_args
@@ -93,8 +94,13 @@ def public_pending_question(pending: Any, conversation: dict, path: list[dict]) 
                     if not isinstance(option[key], str):
                         return None
                     choice[key] = option[key].strip()[:limit]
+            if isinstance(option.get("id"), str) and approval_card.clean_id(option["id"]):
+                choice["id"] = approval_card.clean_id(option["id"])
+            if option.get("tone") in approval_card.TONES:
+                choice["tone"] = option["tone"]
             cleaned.append(choice)
         question["options"] = cleaned
+        _copy_card_metadata(item, question)
         questions.append(question)
     args = sanitize_ask_args({"questions": questions})
     if validate_ask_args(args) is not None:
@@ -102,6 +108,25 @@ def public_pending_question(pending: Any, conversation: dict, path: list[dict]) 
     return {"id": pending["id"], "conversation_id": conversation["id"], "tool_name": "ask_user_question",
             "questions": args["questions"], "parent_message_id": state["tree_parent_id"],
             "expected_leaf_id": state["tree_expected_leaf_id"]}
+
+
+_CARD_TEXT_LIMITS = (("summary", 400), ("tool", 100), ("target", 500), ("reason", 300), ("expires_at", 40))
+
+
+def _copy_card_metadata(item: dict, question: dict) -> None:
+    """Metadata kartu 14b.B2a yang ikut pulih saat dimuat ulang: ``kind``, teks pendek, ``detail`` dan ``diff`` utuh (N14b-1)."""
+    if item.get("kind") in approval_card.KINDS:
+        question["kind"] = item["kind"]
+    for key, limit in _CARD_TEXT_LIMITS:
+        if isinstance(item.get(key), str) and item[key].strip():
+            question[key] = item[key].strip()[:limit]
+    detail = item.get("detail")
+    if isinstance(detail, dict) and detail.get("type") in approval_card.DETAIL_TYPES and isinstance(detail.get("text"), str):
+        question["detail"] = {"type": detail["type"], "text": detail["text"][:approval_card.DETAIL_MAX_CHARS]}
+        if isinstance(detail.get("language"), str):
+            question["detail"]["language"] = detail["language"][:20]
+    if isinstance(item.get("diff"), str) and item["diff"]:
+        question["diff"] = item["diff"][:approval_card.DETAIL_MAX_CHARS]
 
 
 def extract_questions(state: Any) -> Optional[list]:
@@ -164,6 +189,43 @@ def load_pending_tool_call(
     """Ambil satu pending tool call; None kalau tidak ada."""
 
     return db.row("SELECT id, conversation_id, tool_name, state FROM pending_tool_calls WHERE id = ?", (pending_id,))
+
+
+def validate_answers(pending_id: str, answers: list) -> Optional[str]:
+    """14b.B2g: pesan galat bila jawaban tidak cocok dengan kartu yang tersimpan, atau None bila layak diteruskan.
+
+    Aturan: tidak lebih banyak jawaban daripada pertanyaan; tiap pilihan harus ``id`` atau label salah satu opsi; pertanyaan jawaban-bebas
+    (``input_type``) tidak menerima pilihan. Kartu tersimpan tanpa daftar pertanyaan (versi lama) tidak divalidasi."""
+    try:
+        row = db.row("SELECT questions FROM pending_tool_calls WHERE id = ?", (pending_id,))
+    except Exception:  # noqa: BLE001 - validasi tambahan tidak boleh menggagalkan jawaban yang sah
+        return None
+    questions = row.get("questions") if row else None
+    if isinstance(questions, str):
+        try:
+            questions = json.loads(questions)
+        except ValueError:
+            return None
+    if not isinstance(questions, list) or not questions:
+        return None
+    if len(answers) > len(questions):
+        return "There are more answers than questions on this card."
+    for index, answer in enumerate(answers):
+        question = questions[index] if isinstance(questions[index], dict) else {}
+        selected = answer.get("selected") if isinstance(answer, dict) else None
+        selected = selected if isinstance(selected, list) else []
+        if question.get("input_type") and selected:
+            return "This question takes a typed answer, not a choice."
+        options = [option for option in question.get("options") or [] if isinstance(option, dict)]
+        if not selected or not options:
+            continue
+        valid = {str(option.get("id")) for option in options if option.get("id")} | {str(option.get("label")) for option in options}
+        unknown = [value for value in selected if value not in valid]
+        if unknown:
+            return "That choice is not one of the options on this card."
+        if not question.get("multiSelect") and not question.get("rank") and len(selected) > 1:
+            return "Choose only one option."
+    return None
 
 
 def load_pending_receipt(pending_id: str) -> Optional[dict]:

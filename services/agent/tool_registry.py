@@ -26,29 +26,29 @@ _ENTRIES: tuple[tuple[str, str, str], ...] = (
         "write_file", "edit", "apply_patch", "run_shell",
     )),
     # terkunci untuk subagent (alasan tampil di GUI)
-    ("move_files", LOCKED, "Pemindahan massal hanya untuk agent utama (satu kartu rencana)."),
-    ("delegate", LOCKED, "Subagent tidak boleh membuat subagent lagi."),
-    ("ask_user_question", LOCKED, "Subagent tidak berbicara langsung dengan pengguna."),
-    ("render_*", LOCKED, "Artifact dan diagram hanya untuk model utama."),
-    ("define_calculation", LOCKED, "Rumus interaktif hanya untuk model utama."),
-    ("open_file", LOCKED, "Berkas lampiran dibuka oleh model utama."),
-    ("propose_skill", LOCKED, "Usulan skill hanya dari model utama."),
-    ("about_me_update", LOCKED, "Dokumen Tentang pengguna hanya diubah oleh model utama."),
-    ("todo", LOCKED, "Daftar tugas dan kartu progres hanya untuk model utama."),
-    ("schedule_manage", LOCKED, "Mengelola tugas terjadwal hanya lewat model utama dengan persetujuan Anda."),
-    ("send_message", LOCKED, "Mengirim pesan ke percakapan hanya lewat model utama."),
-    ("browser_manage", LOCKED, "Mengatur browser Works hanya lewat model utama dengan persetujuan Anda."),
-    ("coding_agent", LOCKED, "Agen coding eksternal hanya dimulai model utama setelah persetujuan Anda."),
-    ("tool_search", LOCKED, "Katalog tool malas hanya untuk model utama."),
-    ("tool_describe", LOCKED, "Katalog tool malas hanya untuk model utama."),
-    ("dispatch_action", LOCKED, "Katalog tool malas hanya untuk model utama."),
-    ("execute_code", LOCKED, "Menjalankan kode hanya lewat model utama dengan persetujuan Anda."),
-    ("plugins_list", LOCKED, "Daftar plugin hanya untuk model utama."),
-    ("propose_subagent_profile", LOCKED, "Usulan profil subagen hanya dari model utama; pemilik yang membuat profilnya."),
-    ("capabilities_overview", LOCKED, "Gambaran kemampuan hanya untuk model utama."),
-    ("vault_list", LOCKED, "Brankas kredensial hanya lewat model utama."),
-    ("vault_fill", LOCKED, "Mengisi kredensial dari brankas hanya lewat model utama dengan persetujuan Anda."),
-    ("report_skill_outcome", LOCKED, "Hasil skill dilaporkan oleh model utama."),
+    ("move_files", LOCKED, "Bulk moves are only for the main agent (one plan card)."),
+    ("delegate", LOCKED, "Subagents cannot create more subagents."),
+    ("ask_user_question", LOCKED, "Subagents do not talk to the user directly."),
+    ("render_*", LOCKED, "Artifacts and diagrams are only for the main model."),
+    ("define_calculation", LOCKED, "Interactive formulas are only for the main model."),
+    ("open_file", LOCKED, "Attached files are opened by the main model."),
+    ("propose_skill", LOCKED, "Skill proposals only come from the main model."),
+    ("about_me_update", LOCKED, "The About me document is only changed by the main model."),
+    ("todo", LOCKED, "The task list and progress card are only for the main model."),
+    ("schedule_manage", LOCKED, "Scheduled tasks are managed only by the main model, with your approval."),
+    ("send_message", LOCKED, "Sending messages to conversations is only done by the main model."),
+    ("browser_manage", LOCKED, "The Works browser is configured only by the main model, with your approval."),
+    ("coding_agent", LOCKED, "External coding agents are started only by the main model, after your approval."),
+    ("tool_search", LOCKED, "The lazy tool catalog is only for the main model."),
+    ("tool_describe", LOCKED, "The lazy tool catalog is only for the main model."),
+    ("dispatch_action", LOCKED, "The lazy tool catalog is only for the main model."),
+    ("execute_code", LOCKED, "Code is run only by the main model, with your approval."),
+    ("plugins_list", LOCKED, "The plugin list is only for the main model."),
+    ("propose_subagent_profile", LOCKED, "Subagent profile proposals only come from the main model; the owner creates the profile."),
+    ("capabilities_overview", LOCKED, "The capabilities overview is only for the main model."),
+    ("vault_list", LOCKED, "The credential vault is only used by the main model."),
+    ("vault_fill", LOCKED, "Filling credentials from the vault is only done by the main model, with your approval."),
+    ("report_skill_outcome", LOCKED, "Skill outcomes are reported by the main model."),
     # sengaja tidak ditawarkan
     *((name, UNLISTED, "") for name in (
         "process_manage", "read_shell_output", "view_image", "web_extract", "text_to_speech",
@@ -67,6 +67,30 @@ RENDER_TOOL_NAMES = ("render_table", "render_chart", "render_quiz", "render_diag
 
 def names(role: str) -> frozenset[str]:
     return frozenset(name for name, entry_role, _ in _ENTRIES if entry_role == role)
+
+
+# Satu peta deskripsi bahasa Inggris untuk tool bawaan yang bisa dipilih subagent (B2e): dipakai katalog subagent dan Developer › Tools.
+BUILTIN_DESCRIPTIONS: dict[str, str] = {
+    "web_search": "Search the web and images.",
+    "calculate": "Exact arithmetic.",
+    "read_file": "Read a text file in an allowed folder.",
+    "list_dir": "List an allowed folder.",
+    "search_files": "Search files by name or content in allowed folders.",
+    "memory_search": "Search long-term memory.",
+    "session_search": "Search past conversations.",
+    "memory_save": "Save a memory (audited, at most 5 per task).",
+    "use_skill": "Load an approved skill's instructions.",
+    "write_file": "Write a file (always asks you first).",
+    "edit": "Replace text in a file (always asks you first).",
+    "apply_patch": "Apply several text replacements across files (always asks you first).",
+    "run_shell": "Run a shell command (always asks you first).",
+}
+
+
+def mcp_description(server: object) -> str:
+    """Deskripsi tool MCP: ``MCP tool from {server}``; ``MCP tool`` bila server tidak diketahui (tidak pernah ``?``)."""
+    name = str(server or "").strip()
+    return f"MCP tool from {name}" if name and name != "?" else "MCP tool"
 
 
 def locked_reasons() -> dict[str, str]:

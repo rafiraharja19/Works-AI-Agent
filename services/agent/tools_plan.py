@@ -33,6 +33,9 @@ MANUAL_LABEL = "Run in Manual"
 AUTO_LABEL = "Run in Auto"
 REVISE_LABEL = "Revise"
 CANCEL_LABEL = "Cancel"
+# 14b.B2a: id opsi kartu Rencana; jawaban boleh memakai id atau label.
+MANUAL_ID, AUTO_ID, REVISE_ID, CANCEL_ID = "run_manual", "run_auto", "revise", "cancel"
+_ID_TO_LABEL = {MANUAL_ID: MANUAL_LABEL, AUTO_ID: AUTO_LABEL, REVISE_ID: REVISE_LABEL, CANCEL_ID: CANCEL_LABEL}
 
 PROPOSE_PLAN = FunctionDeclaration(
     name=TOOL_NAME,
@@ -119,11 +122,15 @@ def question(plan: dict[str, Any]) -> dict[str, Any]:
                 "header": "Plan",
                 "multiSelect": False,
                 "options": [
-                    {"label": MANUAL_LABEL, "description": "Switch to Manual and run the steps; every risky action still asks you."},
-                    {"label": AUTO_LABEL, "description": "Switch to Auto and run the steps; actions that must ask still ask."},
-                    {"label": REVISE_LABEL, "description": "Stay in Plan. Type what to change as your answer."},
-                    {"label": CANCEL_LABEL, "description": "Do nothing and stay in Plan."},
+                    {"id": MANUAL_ID, "label": MANUAL_LABEL, "description": "Switch to Manual and run the steps; every risky action still asks you.", "tone": "primary"},
+                    {"id": AUTO_ID, "label": AUTO_LABEL, "description": "Switch to Auto and run the steps; actions that must ask still ask.", "tone": "neutral"},
+                    {"id": REVISE_ID, "label": REVISE_LABEL, "description": "Stay in Plan. Type what to change as your answer.", "tone": "neutral"},
+                    {"id": CANCEL_ID, "label": CANCEL_LABEL, "description": "Do nothing and stay in Plan.", "tone": "neutral"},
                 ],
+                "kind": "plan",
+                "summary": f"Plan: {plan['goal'][:150]}",
+                "tool": TOOL_NAME,
+                "detail": {"type": "text", "text": render(plan)},
             }
         ]
     }
@@ -150,7 +157,7 @@ def resolve(approval: dict[str, Any], answers: Any) -> dict[str, Any]:
     if isinstance(answers, list) and len(answers) == 1 and isinstance(answers[0], dict):
         chosen = answers[0].get("selected")
         if isinstance(chosen, list) and len(chosen) == 1 and isinstance(chosen[0], str):
-            selected = chosen[0]
+            selected = _ID_TO_LABEL.get(chosen[0], chosen[0])
         other = _clean(answers[0].get("other_text"), 1000)
     conversation_id = context.conversation_id
 

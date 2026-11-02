@@ -122,7 +122,7 @@ def dispatch_memory_tool_call(name: str, args: dict[str, Any]) -> tuple[dict[str
         if name == "memory_search":
             query = str(args.get("query") or "").strip()
             if not query:
-                return _error("invalid_arguments", "query kosong."), None
+                return _error("invalid_arguments", "query is empty."), None
             results = agent_memory.search(query, int(args.get("k") or 5))
             _audit("memory_search", "read", "allowed", f"{len(results)} hasil")
             items = [{"id": r["id"], "kind": r["kind"], "content": r["content"], "importance": r["importance"], "created_at": r["created_at"]} for r in results]
@@ -183,5 +183,5 @@ def dispatch_memory_tool_call(name: str, args: dict[str, Any]) -> tuple[dict[str
         return _error("invalid_arguments", str(exc)), None
     except Exception as exc:  # noqa: BLE001 - memori tidak boleh menjatuhkan giliran chat
         logger.warning("tool memori gagal: %s", type(exc).__name__)
-        return _error("memory_unavailable", "Memori tidak tersedia."), None
-    return _error("unknown_tool", f"Tool memori tidak dikenal: {name}"), None
+        return _error("memory_unavailable", "Memory is not available."), None
+    return _error("unknown_tool", f"Unknown memory tool: {name}"), None

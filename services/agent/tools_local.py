@@ -20,6 +20,7 @@ import unicodedata
 from pathlib import Path
 from typing import Any, Optional
 
+import approval_card
 import approval_policy
 import browser_control
 import permissions as permissions_module
@@ -68,9 +69,12 @@ TTS_MAX_PER_TASK = 5  # panggilan text_to_speech per tugas; mencegah putaran mod
 _tts_calls: dict[str, int] = {}
 PREVIEW_CHARS = 300
 
-APPROVE_LABEL = "Setujui"
-SESSION_LABEL = "Setujui sesi ini"
-DENY_LABEL = "Tolak"
+APPROVE_LABEL = "Allow once"
+SESSION_LABEL = "Allow for this chat"
+DENY_LABEL = "Deny"
+# Label kartu izin sebelum 14b.B2 (Indonesia): kartu tersimpan dari versi lama tetap bisa dijawab.
+LEGACY_APPROVE_LABELS = ("Setujui", APPROVE_LABEL)
+LEGACY_SESSION_LABELS = ("Setujui sesi ini", SESSION_LABEL)
 
 # Fase 21 (kepatuhan): model jangan menolak atau menyuruh pengguna memindahkan folder; di luar folder izin tetap panggil tool, sistem yang menampilkan kartu.
 OUTSIDE_NOTE = (
@@ -352,7 +356,7 @@ def dispatch_local_tool_call(name: str, args: dict[str, Any]) -> tuple[dict[str,
     except PermissionDenied as exc:
         audit_event(name, "blocked", str(exc), {"path": str(args.get("path") or args.get("cwd") or "")[:200]})
         return _error("permission_denied", str(exc)), None
-    return _error("unknown_tool", f"Tool lokal tidak dikenal: {name}"), None
+    return _error("unknown_tool", f"Unknown local tool: {name}"), None
 
 
 # --- akses di luar folder yang diizinkan (Fase 16b) ------------------------------------------------------------------
@@ -396,7 +400,7 @@ def _run_outside(args: dict[str, Any]) -> dict[str, Any]:
     """Jalankan tool yang sudah disetujui lewat kartu akses luar folder. Jalur terlarang tetap ditolak ``resolve_path``; tidak ada kartu bersarang."""
     name, inner = args.get("tool"), args.get("args")
     if name not in OUTSIDE_TOOLS or not isinstance(inner, dict):
-        return _error("invalid_approval", "Persetujuan tidak valid.")
+        return _error("invalid_approval", "The approval is not valid.")
     with permissions_module.grant_once(_paths_of(name, inner)):
         if name in OUTSIDE_WRITE_TOOLS:
             return _execute_approved(name, inner)
@@ -407,7 +411,7 @@ def _run_outside(args: dict[str, Any]) -> dict[str, Any]:
 def _list_dir(args: dict) -> dict:
     folder = resolve_path(str(args.get("path") or ""), "read")
     if not folder.is_dir():
-        return _error("not_a_directory", "Path bukan folder.")
+        return _error("not_a_directory", "The path is not a folder.")
     entries = []
     for entry in sorted(folder.iterdir(), key=lambda p: (not p.is_dir(), p.name.lower()))[:MAX_LIST_ENTRIES]:
         try:
@@ -436,7 +440,7 @@ def _numbered(text: str, first_line: int) -> str:
 def _read_file(args: dict) -> dict:
     path = resolve_path(str(args.get("path") or ""), "read")
     if not path.is_file():
-        return _error("not_a_file", "Path bukan file.")
+        return _error("not_a_file", "The path is not a file.")
     paged = args.get("offset") is not None or args.get("limit") is not None
     # Batas karakter bawaan: 20.000 untuk panggilan lama; panggilan berhalaman dibatasi barisnya (limit), karakternya sampai batas maksimum.
     default_chars = MAX_READ_CHARS if paged else DEFAULT_READ_CHARS
@@ -444,10 +448,10 @@ def _read_file(args: dict) -> dict:
     offset = _int_arg(args.get("offset"), 1, 1, 10**9)
     limit = _int_arg(args.get("limit"), DEFAULT_READ_LINES, 1, MAX_READ_LINES)
     if path.stat().st_size > MAX_READ_BYTES:
-        return _error("too_large", f"File lebih besar dari {MAX_READ_BYTES} byte.")
+        return _error("too_large", f"The file is larger than {MAX_READ_BYTES} bytes.")
     data = path.read_bytes()
     if b"\x00" in data[:8192]:
-        return _error("binary_file", "File biner tidak dapat dibaca sebagai teks.")
+        return _error("binary_file", "A binary file cannot be read as text.")
     text = data.decode("utf-8", errors="replace")
     lines = text.splitlines(keepends=True)
     total_lines = len(lines)
@@ -493,13 +497,13 @@ def _search_files(args: dict) -> dict:
     name_glob = args.get("name")
     scope = args.get("in") or "both"
     if query is not None and not isinstance(query, str) or name_glob is not None and not isinstance(name_glob, str) or scope not in SEARCH_SCOPES:
-        return _error("invalid_arguments", f"query dan name harus teks; in salah satu dari {', '.join(SEARCH_SCOPES)}.")
+        return _error("invalid_arguments", f"query and name must be text; scope must be one of {', '.join(SEARCH_SCOPES)}.")
     query = (query or "").strip()
     name_glob = (name_glob or "").strip() or None
     if not query and not name_glob:
-        return _error("invalid_arguments", "Isi query atau name.")
+        return _error("invalid_arguments", "Provide query or name.")
     if not root.is_dir():
-        return _error("not_a_directory", "Path bukan folder.")
+        return _error("not_a_directory", "The path is not a folder.")
     root_norm = audit.normalize(str(root))
     needle = query.lower()
     results: list[dict[str, Any]] = []
@@ -559,15 +563,15 @@ def _prepare_write(args: dict) -> dict:
     path = resolve_path(str(args.get("path") or ""), "readwrite")
     content = args.get("content")
     if not isinstance(content, str):
-        return _error("invalid_arguments", "content harus berupa teks.")
+        return _error("invalid_arguments", "content must be text.")
     if len(content) > MAX_WRITE_CHARS:
-        return _error("too_large", f"Isi lebih dari {MAX_WRITE_CHARS} karakter.")
+        return _error("too_large", f"The content is longer than {MAX_WRITE_CHARS} characters.")
     overwrite = bool(args.get("overwrite"))
     if path.exists() and not overwrite:
-        return _error("exists", "File sudah ada; set overwrite=true bila memang ingin menimpa.")
+        return _error("exists", "The file already exists; set overwrite=true to replace it.")
     if path.is_dir():
-        return _error("is_directory", "Path adalah folder.")
-    return request_approval("write_file", {"path": str(path), "content": content, "overwrite": overwrite}, f"Tulis file {path} ({len(content)} karakter)", _preview(content))
+        return _error("is_directory", "The path is a folder.")
+    return request_approval("write_file", {"path": str(path), "content": content, "overwrite": overwrite}, f"Write file {path} ({len(content)} characters)", _preview(content))
 
 
 MAX_SECRET_REFS = 8
@@ -620,9 +624,9 @@ def _secret_values(refs: list) -> dict:
 def _prepare_shell(args: dict) -> dict:
     command = args.get("command")
     if not isinstance(command, str) or not command.strip():
-        return _error("invalid_arguments", "command kosong.")
+        return _error("invalid_arguments", "command is empty.")
     if len(command) > MAX_COMMAND_CHARS:
-        return _error("too_large", f"Perintah lebih dari {MAX_COMMAND_CHARS} karakter.")
+        return _error("too_large", f"The command is longer than {MAX_COMMAND_CHARS} characters.")
     cwd = resolve_cwd(str(args.get("cwd") or ""))
     timeout = executor_module.clamp_timeout(args.get("timeout_seconds"))
     request = {"command": command, "cwd": str(cwd), "timeout_seconds": timeout}
@@ -638,7 +642,7 @@ def _prepare_shell(args: dict) -> dict:
     background = args.get("background") is True
     if background:
         request["background"] = True
-    return request_approval("run_shell", request, f"Jalankan di {cwd}" + (" (di latar)" if background else ""), preview)
+    return request_approval("run_shell", request, f"Run in {cwd}" + (" (in the background)" if background else ""), preview)
 
 
 def _preview(text: str) -> str:
@@ -689,10 +693,10 @@ def request_approval(tool: str, args: dict, summary: str, preview: str, diff: Op
         verdict = approval_policy.Verdict("ask")
     if verdict.kind == "block":  # blocklist keras: menang atas aturan izinkan dan tidak bisa dimatikan
         audit_event(tool, "blocked", f"blocklist keras: {verdict.reason}", {"channel": context.channel})
-        return _error("blocked_by_policy", f"Diblokir permanen oleh kebijakan keamanan: {verdict.reason}. Perintah ini tidak akan dijalankan dengan persetujuan apa pun.")
+        return _error("blocked_by_policy", f"Permanently blocked by the security policy: {verdict.reason}. This command will not run, whatever you approve.")
     if verdict.kind == "deny":
         audit_event(tool, "blocked", verdict.reason, {"rule_id": verdict.rule_id})
-        return {**_error("denied_by_rule", f"Ditolak oleh aturan pengguna ({verdict.reason}). Jangan coba lagi tanpa diminta; jelaskan alternatifnya."), "rule_id": verdict.rule_id}
+        return {**_error("denied_by_rule", f"Denied by a user rule ({verdict.reason}). Do not try again unless asked; explain the alternatives."), "rule_id": verdict.rule_id}
     if verdict.kind in ("allow", "session"):  # diizinkan aturan atau izin sesi: jalan tanpa kartu, tetap tercatat
         # audit_log.actor hanya menerima agent/user/system: sumber persetujuan otomatis (rule/session) dicatat di detail.
         audit_event(tool, "approved", summary, {"source": "rule" if verdict.kind == "allow" else "session", "via": verdict.reason, **({"rule_id": verdict.rule_id} if verdict.rule_id else {})}, actor="system")
@@ -727,45 +731,66 @@ def request_approval(tool: str, args: dict, summary: str, preview: str, diff: Op
 
 
 def approval_question(approval: dict[str, Any]) -> dict[str, Any]:
-    """Argumen ``ask_user_question`` untuk kartu persetujuan (header maks 12 karakter, tiga opsi)."""
-    detail = approval.get("preview") or ""
-    text = f"Izinkan agent melakukan ini?\n{approval['summary']}" + (f"\n\n{detail}" if detail else "")
+    """Argumen ``ask_user_question`` untuk kartu persetujuan (header maks 12 karakter, tiga opsi).
+
+    14b.B2a: selain ``header``/``question`` lama, kartu membawa ``kind: approval``, ``id`` dan ``tone`` per opsi, ``tool``, ``target``,
+    ``reason``, ``expires_at``, ``summary`` (judul satu baris), dan ``detail`` (kode/perintah/diff terstruktur)."""
+    preview = approval.get("preview") or ""
+    args = approval.get("args") if isinstance(approval.get("args"), dict) else {}
+    tool = str(approval.get("tool"))
+    text = f"Allow Works to do this?\n{approval['summary']}" + (f"\n\n{preview}" if preview else "")
+    dangerous = tool == "run_shell" and approval_card.is_destructive_command(str(args.get("command") or ""))
     options = [
-        {"label": APPROVE_LABEL, "description": "Jalankan sekali ini."},
-        {"label": SESSION_LABEL, "description": "Izinkan tindakan serupa di percakapan ini sampai aplikasi ditutup."},
-        {"label": DENY_LABEL, "description": "Jangan lakukan."},
+        {"id": approval_card.APPROVE_ID, "label": APPROVE_LABEL, "description": "Run it this once.", "tone": "danger" if dangerous else "primary"},
+        {"id": approval_card.SESSION_ID, "label": SESSION_LABEL, "description": "Allow similar actions in this conversation until the app closes.", "tone": "neutral"},
+        {"id": approval_card.DENY_ID, "label": DENY_LABEL, "description": "Do not do it.", "tone": "neutral"},
     ]
-    if approval.get("tool") == "outside_access":
-        options[1] = {"label": SESSION_LABEL, "description": "Izinkan folder ini untuk percakapan ini sampai aplikasi ditutup."}
-    if approval.get("tool") in approval_policy.HIDE_SESSION_OPTION:  # tidak ada "izinkan sesi ini" untuk agent coding (selalu ditanyakan)
-        options = [option for option in options if option["label"] != SESSION_LABEL]
-    if approval_policy.is_google_write(str(approval.get("tool")), approval.get("args") or {}):  # Google tulis (19.7): tidak pernah ada izin sesi
-        options = [option for option in options if option["label"] != SESSION_LABEL]
-    if approval_policy.is_browser_call(str(approval.get("tool")), approval.get("args") or {}):  # browser (19.10a): izin sesi hanya per situs dan hanya di kartu yang memang boleh
-        browser_args = approval.get("args") or {}
-        site = browser_control.grant_host_for(str(browser_args.get("tool") or ""), browser_args.get("arguments") or {})
-        options = [option for option in options if option["label"] != SESSION_LABEL]
+    if tool == "outside_access":
+        options[1]["description"] = "Allow this folder for this conversation until the app closes."
+    if approval_policy.is_browser_call(tool, args):  # browser (19.10a): izin sesi hanya per situs dan hanya di kartu yang memang boleh
+        site = browser_control.grant_host_for(str(args.get("tool") or ""), args.get("arguments") or {})
+        hide_session = not site
         if site:
-            options.insert(1, {"label": SESSION_LABEL, "description": f"Allow {site} for this conversation only (until the app closes); other sites still ask."})
+            options[1]["description"] = f"Allow {site} for this conversation only (until the app closes); other sites still ask."
+    else:
+        # Tanpa "izinkan sesi ini": agent coding (selalu ditanyakan) dan Google tulis (19.7).
+        hide_session = tool in approval_policy.HIDE_SESSION_OPTION or approval_policy.is_google_write(tool, args)
+    if hide_session:
+        options = [option for option in options if option["id"] != approval_card.SESSION_ID]
     item: dict[str, Any] = {
         "question": text,
         "header": "Persetujuan",
         "multiSelect": False,
         "options": options,
+        "kind": approval_card.KIND_APPROVAL,
+        "summary": str(approval["summary"])[:400],
+        "tool": tool,
+        "reason": approval_card.reason_for(approval.get("tier")),
+        "expires_at": approval_card.expires_at(approval.get("asked_at"), approval_policy.timeout_seconds()),
     }
+    target = approval_card.target_for(tool, args)
+    if target:
+        item["target"] = target
+    detail = approval_card.detail_for(tool, args, preview, approval.get("diff"))
+    if detail:
+        item["detail"] = detail
     if approval.get("diff"):
-        item["diff"] = approval["diff"]  # hanya tampilan (kartu diff di UI); eksekusi menghitung ulang dari argumen
+        item["diff"] = approval["diff"]  # tampilan lama (kartu diff di UI); eksekusi menghitung ulang dari argumen
     return {"questions": [item]}
 
 
 def approval_choice(answers: Any) -> str:
-    """``approve`` / ``session`` / ``deny``. Hanya TEPAT satu opsi 'Setujui' atau 'Setujui sesi ini' yang berarti setuju (teks bebas atau jawaban lain = tolak)."""
+    """``approve`` / ``session`` / ``deny``. Jawaban = TEPAT satu ``id`` (``approve``/``approve_session``) atau label (baru atau lama);
+    teks bebas, kosong, atau jawaban lain = tolak."""
     if not isinstance(answers, list) or len(answers) != 1:
         return "deny"
     selected = answers[0].get("selected") if isinstance(answers[0], dict) else None
-    if selected == [APPROVE_LABEL]:
+    if not isinstance(selected, list) or len(selected) != 1 or not isinstance(selected[0], str):
+        return "deny"
+    value = selected[0]
+    if value == approval_card.APPROVE_ID or value in LEGACY_APPROVE_LABELS:
         return "approve"
-    if selected == [SESSION_LABEL]:
+    if value == approval_card.SESSION_ID or value in LEGACY_SESSION_LABELS:
         return "session"
     return "deny"
 
@@ -800,7 +825,7 @@ def _execute_approved(tool: str, args: dict[str, Any]) -> dict[str, Any]:
         audit_event(tool, "blocked", restricted.reason, {"rule_id": restricted.rule_id} if restricted.rule_id else None)
         if restricted.kind == "block":
             return _error("blocked_by_policy", f"Diblokir permanen oleh kebijakan keamanan: {restricted.reason}.")
-        return {**_error("denied_by_rule", f"Ditolak oleh aturan pengguna ({restricted.reason})."), "rule_id": restricted.rule_id}
+        return {**_error("denied_by_rule", f"Denied by a user rule ({restricted.reason})."), "rule_id": restricted.rule_id}
     try:
         if tool == "write_file":
             return _do_write(args)
@@ -844,7 +869,7 @@ def _execute_approved(tool: str, args: dict[str, Any]) -> dict[str, Any]:
         return _error("permission_denied", str(exc))
     except Exception as exc:  # noqa: BLE001
         audit_event(tool, "failed", type(exc).__name__)
-        return _error("execution_failed", f"Gagal: {type(exc).__name__}")
+        return _error("execution_failed", f"Failed: {type(exc).__name__}")
 
 
 def request_gate(tool: str, args: dict, reason: str) -> dict:
@@ -859,7 +884,7 @@ def _run_gated(args: dict[str, Any]) -> dict[str, Any]:
 
     name, inner = args.get("tool"), args.get("args")
     if not isinstance(name, str) or name == "tool_gate" or not isinstance(inner, dict):
-        return _error("invalid_approval", "Persetujuan tidak valid.")
+        return _error("invalid_approval", "The approval is not valid.")
     response, _staged = helpers._dispatch_any_tool_call(name, inner)
     if isinstance(response, dict) and "__approval__" in response:
         return _error("nested_approval", "Tool ini butuh persetujuan lain; panggil lagi tanpa hook.")
@@ -870,13 +895,13 @@ def run_approval(approval: dict[str, Any], approved: bool, *, remember_for_sessi
     """Hasil tool untuk model setelah pengguna menjawab. Tidak pernah melempar. ``remember_for_session`` = pilihan 'Setujui sesi ini'."""
     tool, args = approval.get("tool"), approval.get("args") or {}
     if tool not in approval_policy.APPROVAL_TOOLS:
-        return _error("invalid_approval", "Persetujuan tidak valid.")
+        return _error("invalid_approval", "The approval is not valid.")
     if not approved:
         audit_event(tool, "denied", "ditolak pengguna", None, actor="user")
-        return _error("denied_by_user", "Pengguna menolak tindakan ini. Jangan coba lagi tanpa diminta; jelaskan alternatifnya.")
+        return _error("denied_by_user", "The user declined this action. Do not try again unless asked; explain the alternatives.")
     if _approval_expired(approval):
         audit_event(tool, "denied", "ditolak: timeout, kartu persetujuan kedaluwarsa", None, actor="system")
-        return _error("approval_expired", "Kartu persetujuan sudah kedaluwarsa sehingga tindakan tidak dijalankan. Minta lagi bila masih diperlukan.")
+        return _error("approval_expired", "The approval card expired, so the action was not run. Ask again if it is still needed.")
     audit_event(tool, "approved", approval.get("summary", ""), None, actor="user")
     if tool == "outside_access" and remember_for_session and isinstance(args.get("grant_dir"), str):  # folder itu untuk percakapan ini sampai aplikasi ditutup
         permissions_module.grant_session(run_context.current().conversation_id, args["grant_dir"], "readwrite" if args.get("access") == "readwrite" else "read")
@@ -926,7 +951,7 @@ def _checkpoint(tool: str, paths: list[Path]) -> Optional[dict[str, Any]]:
         checkpoints.snapshot(paths, tool=tool, conversation_id=context.conversation_id, task_id=context.task_id, channel=context.channel)
     except Exception as exc:  # noqa: BLE001 - disk penuh, izin, atau DB: semuanya berarti tidak aman melanjutkan
         audit_event(tool, "failed", "checkpoint gagal", {"reason": type(exc).__name__})
-        return _error("checkpoint_failed", "Checkpoint tidak bisa dibuat sehingga tindakan dibatalkan; berkas tidak diubah.")
+        return _error("checkpoint_failed", "A checkpoint could not be created, so the action was cancelled; the files were not changed.")
     return None
 
 
@@ -934,7 +959,7 @@ def _do_write(args: dict) -> dict:
     path = resolve_path(str(args.get("path") or ""), "readwrite")
     content = str(args.get("content") or "")
     if path.exists() and not args.get("overwrite"):
-        return _error("exists", "File sudah ada.")
+        return _error("exists", "The file already exists.")
     if (blocked := _checkpoint("write_file", [path])) is not None:
         return blocked
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -953,7 +978,7 @@ MOVE_CHECKPOINT_MAX_BYTES = 256 * 1024 * 1024  # total sumber di atas ini: tanpa
 def _plan_moves(raw: Any) -> tuple[Optional[list[tuple[Path, Path]]], Optional[dict], list[str]]:
     """(rencana, galat, jalur di luar folder izin). Jalur terlarang/terlindungi = galat; di luar folder izin ditandai (kartu yang menyetujuinya)."""
     if not isinstance(raw, list) or not raw or len(raw) > MAX_MOVES:
-        return None, _error("invalid_arguments", f"moves harus daftar berisi 1 sampai {MAX_MOVES} pemindahan."), []
+        return None, _error("invalid_arguments", f"moves must be a list of 1 to {MAX_MOVES} moves."), []
     plan: list[tuple[Path, Path]] = []
     outside: list[str] = []
     seen_dest: set[str] = set()
@@ -969,13 +994,13 @@ def _plan_moves(raw: Any) -> tuple[Optional[list[tuple[Path, Path]]], Optional[d
                 outside.append(exc.path)
         source, dest = resolved
         if not source.is_file():
-            return None, _error("source_missing", f"Sumber bukan berkas yang ada: {item['from']}"), []
+            return None, _error("source_missing", f"The source is not an existing file: {item['from']}"), []
         if permissions_module.is_link_like(source):
-            return None, _error("invalid_arguments", f"Symlink/junction tidak dipindahkan: {item['from']}"), []
+            return None, _error("invalid_arguments", f"Symlinks and junctions are not moved: {item['from']}"), []
         if dest.exists():
-            return None, _error("exists", f"Tujuan sudah ada, tidak ditimpa: {item['to']}"), []
+            return None, _error("exists", f"The destination already exists and is not replaced: {item['to']}"), []
         if str(dest).lower() in seen_dest:
-            return None, _error("duplicate_destination", f"Dua berkas menuju tujuan yang sama: {item['to']}"), []
+            return None, _error("duplicate_destination", f"Two files go to the same destination: {item['to']}"), []
         if dest == source:
             return None, _error("invalid_arguments", f"Sumber dan tujuan sama: {item['from']}"), []
         seen_dest.add(str(dest).lower())
@@ -986,15 +1011,15 @@ def _plan_moves(raw: Any) -> tuple[Optional[list[tuple[Path, Path]]], Optional[d
 def _prepare_move(args: dict) -> dict:
     plan, error, outside = _plan_moves(args.get("moves"))
     if error or plan is None:
-        return error or _error("invalid_arguments", "Rencana tidak valid.")
+        return error or _error("invalid_arguments", "The plan is not valid.")
     total = sum(source.stat().st_size for source, _ in plan)
     lines = [f"{source} -> {dest}" for source, dest in plan[:40]]
     if len(plan) > 40:
-        lines.append(f"... dan {len(plan) - 40} lagi")
+        lines.append(f"... and {len(plan) - 40} more")
     notes = []
     if outside:
-        notes.append(f"{len(outside)} path berada di luar folder izin Anda (menyetujui kartu ini mengizinkan HANYA pemindahan ini).")
-    notes.append("Setiap berkas disalin dulu agar bisa dikembalikan lewat rollback." if total <= MOVE_CHECKPOINT_MAX_BYTES else f"Total {total // (1024 * 1024)} MB: TIDAK ada salinan untuk rollback (terlalu besar).")
+        notes.append(f"{len(outside)} path(s) are outside your allowed folders (approving this card allows ONLY this move).")
+    notes.append("Each file is copied first so it can be restored by a rollback." if total <= MOVE_CHECKPOINT_MAX_BYTES else f"Total {total // (1024 * 1024)} MB: NO copy for rollback (too large).")
     summary = f"Move {len(plan)} file(s)" + (" (some outside your allowed folders)" if outside else "")
     clean = {"moves": [{"from": str(source), "to": str(dest)} for source, dest in plan]}  # kartu memakai jalur kanonik yang sudah diperiksa
     return request_approval("move_files", clean, summary, "\n".join(notes) + "\n\n" + "\n".join(lines))
@@ -1008,7 +1033,7 @@ def _do_move(args: dict) -> dict:
         plan, error, _ = _plan_moves(raw)
     if error or plan is None:
         audit_event("move_files", "failed", (error or {}).get("error", "invalid"))
-        return error or _error("invalid_arguments", "Rencana tidak valid.")
+        return error or _error("invalid_arguments", "The plan is not valid.")
     total = sum(source.stat().st_size for source, _ in plan)
     if total <= MOVE_CHECKPOINT_MAX_BYTES and (blocked := _checkpoint("move_files", [path for pair in plan for path in pair])) is not None:
         return blocked
@@ -1104,9 +1129,9 @@ def _replace_text(text: str, old: str, new: str, replace_all: bool) -> dict[str,
     """Ganti ``old`` di ``text``: cocok persis dulu, lalu lewat normalisasi. Galat: ``not_found`` / ``not_unique`` (dengan ``matches``)."""
     spans = _exact_spans(text, old) or _normalized_spans(text, old)
     if not spans:
-        return _error("not_found", "old_text tidak ditemukan di file. Baca file lagi (read_file) dan salin teksnya persis.")
+        return _error("not_found", "old_text was not found in the file. Read the file again (read_file) and copy the text exactly.")
     if len(spans) > 1 and not replace_all:
-        return {**_error("not_unique", f"old_text muncul {len(spans)} kali; tambahkan konteks agar unik atau pakai replace_all=true."), "matches": len(spans)}
+        return {**_error("not_unique", f"old_text appears {len(spans)} times; add context to make it unique or use replace_all=true."), "matches": len(spans)}
     crlf = text.count("\r\n") * 2 > text.count("\n")
     replacement = new.replace("\r\n", "\n").replace("\r", "\n")
     if crlf:
@@ -1121,30 +1146,30 @@ def _plan_changes(changes: Any) -> tuple[Optional[dict[Path, dict[str, Any]]], O
 
     Perubahan pada file yang sama diterapkan berurutan; galat satu perubahan membatalkan seluruhnya (``change`` = nomornya)."""
     if not isinstance(changes, list) or not changes:
-        return None, _error("invalid_arguments", "changes harus berupa daftar perubahan yang tidak kosong."), []
+        return None, _error("invalid_arguments", "changes must be a non-empty list of changes."), []
     plan: dict[Path, dict[str, Any]] = {}
     normalized: list[dict[str, Any]] = []
     total_chars = 0
     for number, change in enumerate(changes, start=1):
         fields = [change.get(key) if isinstance(change, dict) else None for key in ("path", "old_text", "new_text")]
         if not all(isinstance(value, str) for value in fields) or not fields[1]:
-            return None, {**_error("invalid_arguments", "Tiap perubahan butuh path, old_text (tidak kosong), dan new_text berupa teks."), "change": number}, []
+            return None, {**_error("invalid_arguments", "Each change needs a path, a non-empty old_text, and new_text as text."), "change": number}, []
         total_chars += len(fields[1]) + len(fields[2])
         if total_chars > MAX_WRITE_CHARS:
-            return None, {**_error("too_large", f"Teks perubahan lebih dari {MAX_WRITE_CHARS} karakter."), "change": number}, []
+            return None, {**_error("too_large", f"The change text is longer than {MAX_WRITE_CHARS} characters."), "change": number}, []
         path = resolve_path(fields[0], "readwrite")
         if path not in plan:
             if not path.is_file():
-                return None, {**_error("not_a_file", "Path bukan file yang sudah ada."), "change": number, "path": str(path)}, []
+                return None, {**_error("not_a_file", "The path is not an existing file."), "change": number, "path": str(path)}, []
             if path.stat().st_size > MAX_READ_BYTES:
-                return None, {**_error("too_large", f"File lebih besar dari {MAX_READ_BYTES} byte."), "change": number, "path": str(path)}, []
+                return None, {**_error("too_large", f"The file is larger than {MAX_READ_BYTES} bytes."), "change": number, "path": str(path)}, []
             data = path.read_bytes()
             if b"\x00" in data[:8192]:
-                return None, {**_error("binary_file", "File biner tidak dapat diedit sebagai teks."), "change": number, "path": str(path)}, []
+                return None, {**_error("binary_file", "A binary file cannot be edited as text."), "change": number, "path": str(path)}, []
             try:
                 text = data.decode("utf-8")
             except UnicodeDecodeError:
-                return None, {**_error("not_utf8", "File bukan UTF-8 sehingga tidak diedit (agar tidak rusak)."), "change": number, "path": str(path)}, []
+                return None, {**_error("not_utf8", "The file is not UTF-8, so it was not edited (to avoid damaging it)."), "change": number, "path": str(path)}, []
             plan[path] = {"before": text, "after": text, "replacements": 0}
         outcome = _replace_text(plan[path]["after"], fields[1], fields[2], bool(change.get("replace_all")))
         if "error" in outcome:
@@ -1153,7 +1178,7 @@ def _plan_changes(changes: Any) -> tuple[Optional[dict[Path, dict[str, Any]]], O
         plan[path]["replacements"] += outcome["replacements"]
         normalized.append({"path": str(path), "old_text": fields[1], "new_text": fields[2], "replace_all": bool(change.get("replace_all"))})
     if all(item["after"] == item["before"] for item in plan.values()):
-        return None, _error("no_change", "Perubahan tidak mengubah isi file."), []
+        return None, _error("no_change", "The change does not alter the file."), []
     return plan, None, normalized
 
 
@@ -1182,11 +1207,11 @@ def _unified_diff(plan: dict[Path, dict[str, Any]]) -> str:
 def _prepare_changes(tool: str, approval_args: dict[str, Any], changes: Any) -> dict:
     plan, error, normalized = _plan_changes(changes)
     if error or plan is None:
-        return error or _error("invalid_arguments", "Perubahan tidak valid.")
+        return error or _error("invalid_arguments", "The change is not valid.")
     diff = _unified_diff(plan)
     names = ", ".join(_display_path(path) for path in plan)
     stored = {"path": normalized[0]["path"], **{k: normalized[0][k] for k in ("old_text", "new_text", "replace_all")}} if tool == "edit" else {"changes": normalized}
-    return request_approval(tool, stored, f"Ubah {len(plan)} file: {names}", _preview(diff), diff=diff)
+    return request_approval(tool, stored, f"Change {len(plan)} file(s): {names}", _preview(diff), diff=diff)
 
 
 def _prepare_edit(args: dict) -> dict:
@@ -1204,7 +1229,7 @@ def _do_changes(tool: str, args: dict) -> dict:
     plan, error, _ = _plan_changes(changes)  # izin jalur diperiksa ulang di sini (PermissionDenied ditangani run_approval)
     if error or plan is None:
         audit_event(tool, "failed", (error or {}).get("error", "invalid"))
-        return error or _error("invalid_arguments", "Perubahan tidak valid.")
+        return error or _error("invalid_arguments", "The change is not valid.")
     if (blocked := _checkpoint(tool, [path for path, item in plan.items() if item["after"] != item["before"]])) is not None:
         return blocked
     temporary: list[tuple[Path, Path]] = []
@@ -1224,7 +1249,7 @@ def _do_changes(tool: str, args: dict) -> dict:
             except OSError:
                 pass
         audit_event(tool, "failed", type(exc).__name__)
-        return _error("execution_failed", f"Gagal menulis file: {type(exc).__name__}")
+        return _error("execution_failed", f"Could not write the file: {type(exc).__name__}")
     replacements = sum(item["replacements"] for item in plan.values())
     audit_event(tool, "executed", f"{tool} {len(plan)} file", {"files": len(plan), "replacements": replacements})
     return {"ok": True, "files": len(plan), "replacements": replacements, "paths": [str(path) for path in plan]}
@@ -1247,7 +1272,7 @@ def _do_shell(args: dict) -> dict:
         result = executor_module.get_executor().run(command, Path(cwd), timeout=args.get("timeout_seconds"), env=env or None)
     except executor_module.ExecutorError as exc:
         audit_event("run_shell", "failed", "executor tidak tersedia", {"reason": str(exc)[:200]})
-        return _error("executor_unavailable", f"Executor tidak tersedia: {exc}")
+        return _error("executor_unavailable", f"The executor is not available: {exc}")
     secret_list = list(env.values())
     stdout, stderr = redact_values(result.stdout, secret_list), redact_values(result.stderr, secret_list)
     condensed = shell_output.condense(stdout, stderr, run_context.current().conversation_id)  # disensor lebih dulu: salinan utuh dan ringkasan tidak memuat rahasia
@@ -1270,7 +1295,7 @@ def _start_background(command: str, cwd: Path, env: Optional[dict[str, str]] = N
         return _error("too_many_processes", str(exc))
     except OSError as exc:
         audit_event("run_shell", "failed", "proses latar gagal dimulai", {"reason": type(exc).__name__})
-        return _error("execution_failed", f"Gagal memulai proses: {type(exc).__name__}")
+        return _error("execution_failed", f"Could not start the process: {type(exc).__name__}")
     audit_event("run_shell", "executed", f"latar {info.id}", {"background": True, "process_id": info.id})
     return {"process_id": info.id, "status": "running", "note": "Use process_manage (status, output, wait, stop) to follow it. You are notified when it ends."}
 
@@ -1373,9 +1398,9 @@ def _view_image(args: dict) -> dict:
     if path_arg is not None:
         path = resolve_path(path_arg, "read")  # PermissionDenied ditangani dispatcher (audit blocked)
         if not path.is_file():
-            return _error("not_a_file", "Path bukan file.")
+            return _error("not_a_file", "The path is not a file.")
         if path.stat().st_size > IMAGE_MAX_BYTES:
-            return _error("too_large", f"Gambar lebih besar dari {IMAGE_MAX_BYTES} byte.")
+            return _error("too_large", f"The image is larger than {IMAGE_MAX_BYTES} bytes.")
         data = path.read_bytes()
         info = {"path": str(path)}
     else:
@@ -1388,7 +1413,7 @@ def _view_image(args: dict) -> dict:
         if row is None:
             return _error("attachment_not_found", "No such image attachment in this conversation (it may have expired).")
         if int(row["size"] or 0) > IMAGE_MAX_BYTES:
-            return _error("too_large", f"Gambar lebih besar dari {IMAGE_MAX_BYTES} byte.")
+            return _error("too_large", f"The image is larger than {IMAGE_MAX_BYTES} bytes.")
         try:
             data = chat_files.read_blob(row["storage_path"])
         except (OSError, ValueError):

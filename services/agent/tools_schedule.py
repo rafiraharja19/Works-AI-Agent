@@ -77,9 +77,9 @@ def _run_summary(run: dict[str, Any]) -> dict[str, Any]:
 def dispatch_schedule_tool_call(name: str, args: dict[str, Any]) -> tuple[dict[str, Any], None]:
     args = args if isinstance(args, dict) else {}
     if name != "schedule_manage":
-        return _error("unknown_tool", f"Tool tidak dikenal: {name}"), None
+        return _error("unknown_tool", f"Unknown tool: {name}"), None
     if run_context.current().subagent:
-        return _error("not_available", "Subagent tidak boleh mengelola jadwal."), None
+        return _error("not_available", "Subagents cannot manage schedules."), None
     action = args.get("action")
     try:
         if action == "list":
@@ -100,7 +100,7 @@ def dispatch_schedule_tool_call(name: str, args: dict[str, Any]) -> tuple[dict[s
         return _request(action, job), None
     except Exception as exc:  # noqa: BLE001 - jadwal tidak boleh menjatuhkan giliran chat
         logger.warning("schedule_manage gagal: %s", type(exc).__name__)
-        return _error("schedule_unavailable", "Tugas terjadwal tidak tersedia."), None
+        return _error("schedule_unavailable", "Scheduled tasks are not available."), None
 
 
 _VERBS = {"pause": "Pause", "resume": "Resume", "run_now": "Run now", "delete": "Delete"}
@@ -125,7 +125,7 @@ def apply(args: dict[str, Any]) -> dict[str, Any]:
     """Jalankan aksi tulis yang sudah disetujui. Memeriksa ulang tugasnya; tidak pernah melempar."""
     action, job_id = args.get("action"), args.get("job_id")
     if action not in WRITE_ACTIONS or not isinstance(job_id, str):
-        return _error("invalid_approval", "Persetujuan tidak valid.")
+        return _error("invalid_approval", "The approval is not valid.")
     try:
         job = job_store.get_job(job_id)
         if job is None:
@@ -141,7 +141,7 @@ def apply(args: dict[str, Any]) -> dict[str, Any]:
         return _error("invalid_state", str(exc))
     except Exception as exc:  # noqa: BLE001
         logger.warning("schedule_manage apply gagal: %s", type(exc).__name__)
-        return _error("execution_failed", "Gagal menjalankan aksi jadwal.")
+        return _error("execution_failed", "Could not run the schedule action.")
 
 
 def _run_now(job_id: str) -> dict[str, Any]:

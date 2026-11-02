@@ -78,7 +78,7 @@ def dispatch_web_search_tool_call(
 
     query = (args or {}).get("query", "").strip()
     if not query:
-        return {"error": "query kosong."}, None
+        return {"error": "query is empty."}, None
 
     include_images = bool((args or {}).get("include_images", False))
     domains = (args or {}).get("domains")
@@ -90,7 +90,7 @@ def dispatch_web_search_tool_call(
         logger.warning(f"{name} error: {type(exc).__name__}")
         return {"error": "Terjadi kendala saat mencari."}, None
 
-    return {"error": f"Tool tidak dikenal: {name}"}, None
+    return {"error": f"Unknown tool: {name}"}, None
 
 
 MAX_WEB_SEARCH_CALLS = 2
@@ -240,10 +240,10 @@ class WebSearchSession:
 
     def dispatch(self, name: str, args: Dict[str, Any]) -> Tuple[Dict[str, Any], Optional[Dict[str, Any]]]:
         if name != "web_search":
-            return {"error": f"Tool tidak dikenal: {name}"}, None
+            return {"error": f"Unknown tool: {name}"}, None
         query = str((args or {}).get("query") or "").strip()
         if not query:
-            return {"error": "query kosong."}, None
+            return {"error": "query is empty."}, None
         if self.calls >= self.max_calls:
             return {"results": [], "images": [], "error": _LIMIT_MESSAGE}, None
         self.calls += 1

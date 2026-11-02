@@ -243,6 +243,7 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 | `routers/usage.py` | `GET /api/usage`: pemakaian per hari dan model untuk pane Usage (15.3-f) | [api-endpoints.md](api-endpoints.md) |
 | `resume_guard.py` | Validasi state jeda sebelum dilanjutkan | [conversation.md](conversation.md) |
 | `ask_user_args.py` | Sanitasi argumen tool `ask_user_question` | [conversation.md](conversation.md) |
+| `approval_card.py` | Kontrak kartu keputusan 14b.B2 (murni): `kind`, id/tone opsi, `detail` terstruktur, `target`, `reason`, `expires_at`, penanda perintah destruktif; dipakai `tools_local.approval_question`, `tools_plan`, `ask_user_args`, `pending_tool_calls` | [api-endpoints.md](api-endpoints.md) |
 
 ## Prompt, planner, model
 | Modul | Peran | Dokumen |

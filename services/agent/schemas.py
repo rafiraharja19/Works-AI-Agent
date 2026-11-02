@@ -195,6 +195,16 @@ class AskUserQuestionOption(BaseModel):
     label: str
     description: Optional[str] = None
     preview: Optional[str] = None
+    id: Optional[str] = Field(default=None, max_length=64)  # 14b.B2a: id stabil; jawaban boleh memakai id atau label
+    tone: Optional[Literal["primary", "danger", "neutral"]] = None
+
+
+class AskUserQuestionDetail(BaseModel):
+    """Blok detail kartu (kode/diff/perintah/jalur/teks), terpisah dari teks pertanyaan agar tidak ikut terpotong."""
+
+    type: Literal["code", "diff", "command", "path", "text"]
+    language: Optional[str] = Field(default=None, max_length=20)
+    text: str = Field(max_length=100_000)
 
 
 class AskUserQuestionItem(BaseModel):
@@ -208,6 +218,14 @@ class AskUserQuestionItem(BaseModel):
     # itu sudah bertipe teks bebas, tidak perlu field baru di sisi jawaban).
     input_type: Optional[Literal["text", "number", "date"]] = None
     options: List[AskUserQuestionOption] = Field(default_factory=list, max_length=4)
+    # 14b.B2a: metadata kartu. Hanya sistem yang mengisinya (kartu izin/rencana); isian dari model dibuang oleh `sanitize_model_ask_args`.
+    kind: Optional[Literal["question", "approval", "plan"]] = None
+    summary: Optional[str] = Field(default=None, max_length=400)
+    tool: Optional[str] = Field(default=None, max_length=100)
+    target: Optional[str] = Field(default=None, max_length=500)
+    reason: Optional[str] = Field(default=None, max_length=300)
+    expires_at: Optional[str] = Field(default=None, max_length=40)
+    detail: Optional[AskUserQuestionDetail] = None
 
     @model_validator(mode="after")
     def _check_shape(self):
@@ -237,9 +255,9 @@ class AskUserQuestionArgs(BaseModel):
 
 
 class AskUserQuestionAnswer(BaseModel):
-    question: str
-    selected: List[str] = Field(default_factory=list)
-    other_text: Optional[str] = None
+    question: str = Field(max_length=4000)
+    selected: List[Annotated[str, Field(max_length=500)]] = Field(default_factory=list, max_length=8)  # id atau label opsi (14b.B2g)
+    other_text: Optional[str] = Field(default=None, max_length=2000)
 
 
 class AskUserQuestionResponseRequest(BaseModel):

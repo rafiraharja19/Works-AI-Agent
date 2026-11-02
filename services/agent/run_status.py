@@ -119,11 +119,33 @@ def from_goal(row: dict[str, Any]) -> dict[str, Any]:
     return _entry("goal", row.get("conversation_id"), status, reason, f"Goal: {row.get('text') or ''}", summarize(row.get("reason")), row, updated=row.get("updated_at"), conversation_id=row.get("conversation_id"))
 
 
+def pending_kind(first: dict[str, Any]) -> str:
+    """``approval`` / ``plan`` / ``question`` dari ``kind`` kartu (14b.B2a); kartu lama tanpa ``kind`` dikenali dari header-nya."""
+    kind = first.get("kind")
+    if kind in ("approval", "plan", "question"):
+        return kind
+    return "approval" if first.get("header") in APPROVAL_HEADERS else "question"
+
+
+def pending_summary(kind: str, first: dict[str, Any]) -> str:
+    """Satu baris Inggris untuk daftar Activity (14b.B2f); isi kode/teks kartu tidak ikut masuk."""
+    tool, target = str(first.get("tool") or "").strip(), str(first.get("target") or "").strip()
+    if kind == "approval" and tool:
+        return summarize(f"Approve {tool}: {target}" if target else f"Approve {tool}")
+    if kind == "plan":
+        return summarize(first.get("summary") or "Review the plan")
+    if kind == "approval":
+        return summarize(first.get("summary") or first.get("question") or "Approve an action")
+    return summarize(first.get("question"))
+
+
 def from_pending(row: dict[str, Any], questions: Optional[list[dict[str, Any]]] = None, conversation_title: Optional[str] = None) -> dict[str, Any]:
-    """Pertanyaan atau kartu persetujuan yang menunggu di sebuah percakapan (``pending_tool_calls``). Kartu persetujuan dikenali dari header-nya."""
+    """Pertanyaan, rencana, atau kartu persetujuan yang menunggu di sebuah percakapan (``pending_tool_calls``). Jenisnya dari ``kind`` kartu."""
     first = (questions or [{}])[0] if questions else {}
-    reason = "approval" if first.get("header") in APPROVAL_HEADERS else "question"
-    return _entry("pending", row.get("id"), "waiting", reason, conversation_title or "Conversation", summarize(first.get("question")), row, updated=row.get("updated_at") or row.get("created_at"))
+    kind = pending_kind(first)
+    entry = _entry("pending", row.get("id"), "waiting", "approval" if kind == "approval" else "question", conversation_title or "Conversation", pending_summary(kind, first), row, updated=row.get("updated_at") or row.get("created_at"))
+    entry["kind"] = kind
+    return entry
 
 
 def from_process(info: dict[str, Any]) -> dict[str, Any]:

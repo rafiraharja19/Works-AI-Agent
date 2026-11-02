@@ -97,7 +97,7 @@ def _clean(args: dict[str, Any]) -> tuple[dict[str, Any], str]:
 def dispatch_browser_tool_call(name: str, args: dict[str, Any]) -> tuple[dict[str, Any], None]:
     args = args if isinstance(args, dict) else {}
     if name != "browser_manage":
-        return _error("unknown_tool", f"Tool tidak dikenal: {name}"), None
+        return _error("unknown_tool", f"Unknown tool: {name}"), None
     if run_context.current().subagent:
         return _error("not_available", "Subagents cannot manage the browser."), None
     clean, problem = _clean(args)
@@ -171,7 +171,7 @@ def apply(args: dict[str, Any]) -> dict[str, Any]:
     """Jalankan perubahan yang sudah disetujui. Memeriksa ulang argumen; tidak pernah melempar."""
     clean, problem = _clean(args if isinstance(args, dict) else {})
     if problem or clean.get("action") not in WRITE_ACTIONS:
-        return _error("invalid_approval", "Persetujuan tidak valid.")
+        return _error("invalid_approval", "The approval is not valid.")
     action = clean["action"]
     try:
         if action == "enable":
@@ -188,7 +188,7 @@ def apply(args: dict[str, Any]) -> dict[str, Any]:
         return _error(exc.code, str(exc))
     except Exception as exc:  # noqa: BLE001
         logger.warning("browser_manage apply gagal: %s", type(exc).__name__)
-        return _error("execution_failed", "Gagal mengubah pengaturan browser.")
+        return _error("execution_failed", "Could not change the browser settings.")
     result = {"ok": True, **public_status()}
     if action in ("enable", "set_mode") and result["mode"] == "personal" and result["enabled"]:
         result["next_step"] = browser_control.EXTENSION_HELP

@@ -44,19 +44,19 @@ SAFETY_SUFFIX = (
 
 # Katalog tool yang boleh dipilih untuk subagent. ``approval`` = tidak pernah otomatis (hasilnya needs_approval ke induk).
 STATIC_TOOLS: dict[str, dict[str, Any]] = {
-    "web_search": {"tier": "read", "approval": False, "description": "Cari web dan gambar (Tavily)."},
-    "calculate": {"tier": "read", "approval": False, "description": "Hitung ekspresi aritmetika dengan tepat."},
-    "read_file": {"tier": "read", "approval": False, "description": "Baca file teks di folder yang diizinkan."},
-    "list_dir": {"tier": "read", "approval": False, "description": "Daftar isi folder yang diizinkan."},
-    "search_files": {"tier": "read", "approval": False, "description": "Cari berkas menurut nama atau isi di folder yang diizinkan."},
-    "memory_search": {"tier": "read", "approval": False, "description": "Cari memori jangka panjang."},
-    "session_search": {"tier": "read", "approval": False, "description": "Cari di percakapan lama (pesan dan ringkasan)."},
-    "memory_save": {"tier": "write", "approval": False, "description": "Simpan memori (maks 5 per tugas, diaudit)."},
-    "use_skill": {"tier": "read", "approval": False, "description": "Muat instruksi skill yang sudah disetujui (tidak menambah izin)."},
-    "write_file": {"tier": "write", "approval": True, "description": "Tulis file (selalu butuh persetujuan Anda)."},
-    "edit": {"tier": "write", "approval": True, "description": "Ganti teks di file (selalu butuh persetujuan Anda)."},
-    "apply_patch": {"tier": "write", "approval": True, "description": "Terapkan beberapa penggantian teks di banyak file (selalu butuh persetujuan Anda)."},
-    "run_shell": {"tier": "exec", "approval": True, "description": "Jalankan perintah shell (selalu butuh persetujuan Anda)."},
+    "web_search": {"tier": "read", "approval": False, "description": tool_registry.BUILTIN_DESCRIPTIONS["web_search"]},
+    "calculate": {"tier": "read", "approval": False, "description": tool_registry.BUILTIN_DESCRIPTIONS["calculate"]},
+    "read_file": {"tier": "read", "approval": False, "description": tool_registry.BUILTIN_DESCRIPTIONS["read_file"]},
+    "list_dir": {"tier": "read", "approval": False, "description": tool_registry.BUILTIN_DESCRIPTIONS["list_dir"]},
+    "search_files": {"tier": "read", "approval": False, "description": tool_registry.BUILTIN_DESCRIPTIONS["search_files"]},
+    "memory_search": {"tier": "read", "approval": False, "description": tool_registry.BUILTIN_DESCRIPTIONS["memory_search"]},
+    "session_search": {"tier": "read", "approval": False, "description": tool_registry.BUILTIN_DESCRIPTIONS["session_search"]},
+    "memory_save": {"tier": "write", "approval": False, "description": tool_registry.BUILTIN_DESCRIPTIONS["memory_save"]},
+    "use_skill": {"tier": "read", "approval": False, "description": tool_registry.BUILTIN_DESCRIPTIONS["use_skill"]},
+    "write_file": {"tier": "write", "approval": True, "description": tool_registry.BUILTIN_DESCRIPTIONS["write_file"]},
+    "edit": {"tier": "write", "approval": True, "description": tool_registry.BUILTIN_DESCRIPTIONS["edit"]},
+    "apply_patch": {"tier": "write", "approval": True, "description": tool_registry.BUILTIN_DESCRIPTIONS["apply_patch"]},
+    "run_shell": {"tier": "exec", "approval": True, "description": tool_registry.BUILTIN_DESCRIPTIONS["run_shell"]},
 }
 NOT_SELECTABLE: dict[str, str] = tool_registry.locked_reasons()  # satu sumber: tool_registry
 
@@ -88,7 +88,7 @@ def catalog() -> list[dict[str, Any]]:
         if declared in mcp_manager.META_TOOL_NAMES:
             continue  # katalog tool malas (> 40 tool MCP): tiga tool perantara ini terkunci di tool_registry; tanpa ini mereka muncul ganda sebagai tool MCP yang "dapat dipilih"
         info = mcp_manager.manager.classify(declared) or {}
-        items.append({"name": declared, "selectable": True, "source": "mcp", "tier": "read" if info.get("auto") else "exec", "approval": not info.get("auto"), "description": f"Tool MCP dari server {info.get('server', '?')}."})
+        items.append({"name": declared, "selectable": True, "source": "mcp", "tier": "read" if info.get("auto") else "exec", "approval": not info.get("auto"), "description": tool_registry.mcp_description(info.get("server"))})
     items += [{"name": name, "selectable": False, "source": "locked", "tier": None, "approval": None, "description": reason} for name, reason in NOT_SELECTABLE.items()]
     return items
 

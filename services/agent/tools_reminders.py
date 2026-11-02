@@ -160,7 +160,7 @@ def execute_get_personal_reminder(
     reminder_id = args.get("reminder_id")
     reminder = db.row("SELECT * FROM personal_reminders WHERE id = ?", (reminder_id,))
     if reminder is None:
-        return {"error": "Reminder tidak ditemukan."}, None
+        return {"error": "Reminder not found."}, None
     return untrusted.mark({"reminder": reminder}, "reminders"), None
 
 
@@ -169,11 +169,11 @@ def execute_create_personal_reminder(
 ) -> Tuple[Dict[str, Any], Optional[Dict[str, Any]]]:
     title = (args.get("title") or "").strip()
     if not title:
-        return {"error": "title wajib diisi."}, None
+        return {"error": "title is required."}, None
     try:
         due_at = _parse_due_at(args.get("due_at"))
     except ValueError:
-        return {"error": "due_at harus format ISO 8601 yang valid."}, None
+        return {"error": "due_at must be a valid ISO 8601 date."}, None
 
     payload = {"title": title, "detail": args.get("detail"), "category": args.get("category"), "due_at": due_at}
     summary = f'Create a new reminder: "{title}"'
@@ -196,11 +196,11 @@ def execute_update_personal_reminder(
     reminder_id = args.get("reminder_id")
     existing = _find_reminder(reminder_id)
     if existing is None:
-        return {"error": "Reminder tidak ditemukan atau bukan milik kamu."}, None
+        return {"error": "Reminder not found, or it is not yours."}, None
     try:
         due_at = _parse_due_at(args.get("due_at"))
     except ValueError:
-        return {"error": "due_at harus format ISO 8601 yang valid."}, None
+        return {"error": "due_at must be a valid ISO 8601 date."}, None
 
     payload: Dict[str, Any] = {"reminder_id": reminder_id}
     for field in ("title", "detail", "category"):
@@ -221,7 +221,7 @@ def execute_complete_personal_reminder(
     is_completed = bool(args.get("is_completed", True))
     existing = _find_reminder(reminder_id)
     if existing is None:
-        return {"error": "Reminder tidak ditemukan atau bukan milik kamu."}, None
+        return {"error": "Reminder not found, or it is not yours."}, None
     verb = "selesai" if is_completed else "belum selesai"
     summary = f'Mark reminder "{existing["title"]}" as {verb}'
     return {"status": "staged", "summary": summary}, {
@@ -236,7 +236,7 @@ def execute_delete_personal_reminder(
     reminder_id = args.get("reminder_id")
     existing = _find_reminder(reminder_id)
     if existing is None:
-        return {"error": "Reminder tidak ditemukan atau bukan milik kamu."}, None
+        return {"error": "Reminder not found, or it is not yours."}, None
     summary = f'Delete reminder "{existing["title"]}"'
     return {"status": "staged", "summary": summary}, {
         "kind": "delete", "resource": "personal_reminder", "summary": summary,
@@ -261,7 +261,7 @@ def dispatch_tool_call(
 
     executor = TOOL_EXECUTORS.get(name)
     if executor is None:
-        return {"error": f"Tool tidak dikenal: {name}"}, None
+        return {"error": f"Unknown tool: {name}"}, None
     try:
         return executor(args)
     except Exception as exc:
@@ -302,14 +302,14 @@ def apply_operation(
         reminder_id = payload.get("reminder_id")
 
         if not reminder_id:
-            return {"status": "failed", "detail": "reminder_id tidak ada."}
+            return {"status": "failed", "detail": "reminder_id is missing."}
 
         existing = _find_reminder(reminder_id)
 
         if existing is None:
             return {
                 "status": "failed",
-                "detail": "Reminder tidak ditemukan atau bukan milik kamu.",
+                "detail": "Reminder not found, or it is not yours.",
             }
 
         title = existing["title"]
@@ -360,7 +360,7 @@ def apply_operation(
 
             return {"status": "applied", "detail": f'Reminder "{title}" dihapus.'}
 
-        return {"status": "failed", "detail": f"kind tidak dikenal: {kind}"}
+        return {"status": "failed", "detail": f"Unknown kind: {kind}"}
 
     except Exception as exc:
         logger.warning(f"apply_operation error: {type(exc).__name__}")
