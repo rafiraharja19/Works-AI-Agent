@@ -56,12 +56,12 @@ class GenerateFailureModeTests(unittest.TestCase):
 
 
 class InternalCallersTests(unittest.TestCase):
-    def test_title_not_set_when_gemini_fails_and_no_legacy_models_tried(self) -> None:
+    def test_title_falls_back_to_the_first_words_when_gemini_fails_and_no_legacy_models_tried(self) -> None:
         with mock.patch.object(gemini_client, "_generate_once", side_effect=RuntimeError("down")) as once, \
                 mock.patch.object(chat_helpers, "set_conversation_title") as set_title, \
                 mock.patch("builtins.print"):
             chat_helpers._maybe_generate_title("c1", "pertanyaan", "jawaban")
-        set_title.assert_not_called()
+        set_title.assert_called_once_with("c1", "pertanyaan")  # 14b.B1d: tidak pernah tanpa judul; teks maaf tidak pernah menjadi judul
         self.assertEqual([call.kwargs["model"] for call in once.call_args_list], ["gemini-3.5-flash-lite"])
 
     def test_title_is_saved_on_success(self) -> None:
