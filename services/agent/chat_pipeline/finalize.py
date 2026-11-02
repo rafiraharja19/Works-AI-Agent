@@ -162,6 +162,11 @@ class ResponseFinalizer:
             return []
         if tool_name == "todo" and isinstance(response.get("items"), list):
             return [{"type": "todo_update", "items": response["items"]}]
+        if tool_name == "delegate" and isinstance(response.get("results"), list):  # 14b.B4b: ringkasan per run subagen; langkahnya lewat GET /api/subagents/runs/{id}/events
+            return [
+                {"type": "subagent_activity", "run_id": result["run_id"], "profile": result.get("profile"), "status": result.get("status"), "tokens": result.get("tokens")}
+                for result in response["results"] if isinstance(result, dict) and result.get("run_id")
+            ]
         if tool_name == "delegate" and response.get("status") == "started" and response.get("background_id"):
             return [{"type": "background_update", "id": response["background_id"], "title": f"{response.get('tasks') or 1} subagent task(s)", "status": "running"}]
         return []
