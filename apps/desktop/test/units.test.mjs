@@ -226,6 +226,7 @@ test("keep-awake: laptop dijaga bangun hanya selama jalan masuk jarak jauh benar
   assert.equal(needsKeepAwake({ enabled: false, listener: { running: false } }, { enabled: true, running: true }), true);
   assert.equal(needsKeepAwake({ enabled: true, listener: { running: false } }, { enabled: true, running: false }), false); // menyala di pengaturan tetapi belum terhubung
   assert.equal(needsKeepAwake(null, undefined), false);
+  assert.equal(needsKeepAwake(null, undefined, true), true); // pilihan manual "Keep computer awake" (14b.5g)
 });
 
 test("waitHealthy: backend yang terkunci (database lebih baru) gagal cepat dengan pesan jelas, bukan menunggu timeout", async () => {

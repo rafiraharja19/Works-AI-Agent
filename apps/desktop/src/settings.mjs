@@ -23,6 +23,8 @@ export const DEFAULT_SETTINGS = Object.freeze({
   notifications: true,
   /** Kejadian yang memunculkan notifikasi OS (tugas tetap memilih sendiri kejadian apa yang dikirim ke kanal desktop). */
   notifyEvents: Object.freeze({ completed: true, failed: true, needs_approval: true, missed: false }),
+  /** Cegah komputer tidur selama Works terbuka (menu ⋯ percakapan, 14b.5g); terpisah dari penjaga otomatis untuk akses jarak jauh. */
+  keepAwake: false,
   /** Izinkan gambar dari web di jawaban (dapat menyelundupkan data lewat URL; lihat csp.mjs). */
   allowRemoteImages: false,
   /** Sumber pembaruan (HTTPS). Hanya dari berkas ini atau WORKS_UPDATE_FEED; renderer tidak boleh mengubahnya. Kosong = sumber bawaan; "off" = pembaruan mati. */
@@ -31,7 +33,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
 
 export const DEFAULT_STATE = Object.freeze({ lastNotifiedId: 0, trayHintShown: false, theme: "system", window: null });
 
-const BOOLEAN_KEYS = ["autostart", "startInTray", "keepRunningOnClose", "notifications", "allowRemoteImages"];
+const BOOLEAN_KEYS = ["autostart", "startInTray", "keepRunningOnClose", "notifications", "allowRemoteImages", "keepAwake"];
 
 /** Buang kunci tidak dikenal dan tipe yang salah; nilai tidak valid jatuh ke bawaan. */
 export function normalizeSettings(raw) {

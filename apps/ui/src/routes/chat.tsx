@@ -12,6 +12,8 @@ import { ChatExplainMarkers } from "@/components/chat-explain-markers";
 import { FeatureBoundary } from "@/components/feature-boundary";
 import { BackgroundTasksCard } from "@/components/inspector/background-tasks-card";
 import { SourcesCard } from "@/components/inspector/sources-card";
+import { ChatReadingMode } from "@/components/chat-reading-mode";
+import { ConversationMenu } from "@/components/conversation-menu";
 import { ConnectorsCard } from "@/components/inspector/connectors-card";
 import { ContextCard } from "@/components/inspector/context-card";
 import { EnvironmentCard } from "@/components/inspector/environment-card";
@@ -60,6 +62,9 @@ import {
   useChatStore,
   getChatDraftScope,
   loadConversation,
+  archiveConversation,
+  forkConversationAt,
+  renameConversationTitle,
 } from "@/lib/chat-store";
 import { useShortcut } from "@/hooks/use-shortcut";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -482,6 +487,9 @@ function BotPage() {
     setAtBottom(el.scrollHeight - el.scrollTop - el.clientHeight < 48);
   };
   const sheetOpen = Boolean(activeArtifactId || previewFile);
+  const [readingOpen, setReadingOpen] = useState(false);
+  const readingTarget = [...messages].reverse().find((message) => message.role === "bot" && !message.streaming && message.text.trim().length > 0) ?? null;
+  const canForkLast = Boolean(tree) && !incognito && !pending && !treeBusy && !treeStale && !activeQuestion && messages.length > 0;
   const railPadding = railOpen && railDocked ? SESSION_RAIL_WIDTH_PX : 0;
   const jumpToArtifactMessage = (messageId: string) => {
     if (viewportMode !== "wide") setActiveArtifact(null);
@@ -677,6 +685,20 @@ function BotPage() {
         actions={
           <>
             <SessionRailToggle open={railOpen} onToggle={toggleRail} />
+            <ConversationMenu
+              conversation={incognito || !activeConversation ? null : activeConversation}
+              onBackgroundTasks={() => {
+                setRailOpen(true);
+                writeRailOpen(true);
+              }}
+              onPlan={() => void runMode("plan")}
+              onSetGoal={(text) => void runGoal({ kind: "set", text: text.slice(0, 1000) })}
+              onRename={(title) => activeConversation && void renameConversationTitle(activeConversation.id, title)}
+              onArchive={() => activeConversation && void archiveConversation(activeConversation, true)}
+              onFork={canForkLast ? () => void forkConversationAt(messages[messages.length - 1]!.id) : undefined}
+              onReadingMode={readingTarget ? () => setReadingOpen(true) : undefined}
+            />
+            {readingTarget ? <ChatReadingMode message={readingTarget} open={readingOpen} onOpenChange={setReadingOpen} hideTrigger /> : null}
           </>
         }
       />
