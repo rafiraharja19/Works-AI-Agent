@@ -96,12 +96,17 @@ export function QuestionCard({
   onClose,
   composerAnswers = false,
   onOther,
+  failed = false,
+  retryAnswers,
 }: {
   questions: AskUserQuestionItem[];
   disabled?: boolean;
   /** Teks yang diketik di composer menjawab kartu ini; "Other" memindahkan fokus ke composer, bukan membuka kotak input kedua. */
   composerAnswers?: boolean;
   onOther?: () => void;
+  /** Jawaban sudah dicoba ulang otomatis dan tetap gagal: tampilkan "Couldn't send your answer" + Retry sejak awal. */
+  failed?: boolean;
+  retryAnswers?: AskUserQuestionAnswerInput[];
   onSubmit: (answers: AskUserQuestionAnswerInput[]) => void | boolean | Promise<void | boolean>;
   /** Hanya untuk pertanyaan biasa (Skip/×); kartu izin tidak bisa dilewati. */
   onClose: () => void;
@@ -110,8 +115,8 @@ export function QuestionCard({
   const [stepIndex, setStepIndex] = useState(0);
   const [answersByStep, setAnswersByStep] = useState<Record<number, StepAnswer>>({});
   const [submitting, setSubmitting] = useState(false);
-  const [sendFailed, setSendFailed] = useState(false);
-  const lastPayload = useRef<AskUserQuestionAnswerInput[] | null>(null);
+  const [sendFailed, setSendFailed] = useState(failed);
+  const lastPayload = useRef<AskUserQuestionAnswerInput[] | null>(retryAnswers ?? null);
   const questionId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
   // Muncul: gulir ke tampilan dan fokus ke opsi pertama, kecuali pengguna sedang mengetik di composer (16c/16d).

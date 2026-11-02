@@ -662,6 +662,8 @@ function BotPage() {
                           questions={activeQuestion.questions}
                           disabled={pending}
                           composerAnswers={answerTarget !== null}
+                          failed={activeQuestion.sendFailed}
+                          retryAnswers={activeQuestion.failedAnswers}
                           onOther={focusComposer}
                           onSubmit={submitAnswers}
                           onClose={() => void closeActiveQuestion()}
