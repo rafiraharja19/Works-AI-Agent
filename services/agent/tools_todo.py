@@ -99,18 +99,18 @@ def dispatch_todo_tool_call(name: str, args: dict[str, Any]) -> tuple[dict[str, 
     args = args if isinstance(args, dict) else {}
     context = run_context.current()
     if name != "todo":
-        return {"error": "unknown_tool", "message": f"Tool tidak dikenal: {name}"}, None
+        return {"error": "unknown_tool", "message": f"Unknown tool: {name}"}, None
     if context.subagent:
-        return {"error": "not_available", "message": "Subagent tidak punya daftar tugas."}, None
+        return {"error": "not_available", "message": "Subagents do not have a task list."}, None
     if not context.conversation_id:
-        return {"error": "no_conversation", "message": "Daftar tugas hanya ada di percakapan tersimpan."}, None
+        return {"error": "no_conversation", "message": "The task list only exists in saved conversations."}, None
     try:
         saved = save(context.conversation_id, args.get("items"))
     except ValueError as exc:
         return {"error": "invalid_arguments", "message": str(exc)}, None
     except Exception as exc:  # noqa: BLE001 - catatan kemajuan tidak boleh menjatuhkan giliran chat
         logger.warning("tool todo gagal: %s", type(exc).__name__)
-        return {"error": "todo_unavailable", "message": "Daftar tugas tidak tersedia."}, None
+        return {"error": "todo_unavailable", "message": "The task list is not available."}, None
     try:
         audit.record("todo", "write", "executed", summary=f"{len(saved['items'])} butir", channel=context.channel, task_id=context.task_id, conversation_id=context.conversation_id)
     except Exception:  # noqa: BLE001

@@ -106,10 +106,10 @@ def _check_file(path_text: Any) -> tuple[Optional[str], Optional[dict[str, Any]]
 def dispatch_send_tool_call(name: str, args: dict[str, Any]) -> tuple[dict[str, Any], None]:
     args = args if isinstance(args, dict) else {}
     if name != "send_message":
-        return _error("unknown_tool", f"Tool tidak dikenal: {name}"), None
+        return _error("unknown_tool", f"Unknown tool: {name}"), None
     context = run_context.current()
     if context.subagent:
-        return _error("not_available", "Subagent tidak boleh mengirim pesan."), None
+        return _error("not_available", "Subagents cannot send messages."), None
     unknown = set(args) - ALLOWED_ARGS
     if unknown:
         _audit("blocked", "tujuan lain ditolak", {"args": sorted(unknown)[:5]})
