@@ -1,4 +1,6 @@
+import { useState } from "react";
 import { useI18n } from "@/lib/i18n";
+import { UnstyledButton } from "@/components/ui/unstyled";
 
 type RecipeIngredientData = { name: string; amount?: string };
 type RecipeStepData = { title: string; content: string };
@@ -27,11 +29,20 @@ function isRecipeArtifact(artifact: Record<string, unknown>): artifact is Recipe
   );
 }
 
+/** Lebih dari ini dilipat dengan "Show more" (K5). */
+const FOLD_INGREDIENTS = 8;
+const FOLD_STEPS = 5;
+
 export function ChatArtifactRecipe({ artifact }: { artifact: Record<string, unknown> }) {
   const { t } = useI18n();
+  const [expanded, setExpanded] = useState(false);
   if (!isRecipeArtifact(artifact)) {
     return <p className="text-footnote text-muted-foreground">{t("bot.artifactInvalid")}</p>;
   }
+
+  const foldable = artifact.ingredients.length > FOLD_INGREDIENTS || artifact.steps.length > FOLD_STEPS;
+  const ingredients = foldable && !expanded ? artifact.ingredients.slice(0, FOLD_INGREDIENTS) : artifact.ingredients;
+  const steps = foldable && !expanded ? artifact.steps.slice(0, FOLD_STEPS) : artifact.steps;
 
   return (
     <div className="space-y-3">
@@ -39,11 +50,11 @@ export function ChatArtifactRecipe({ artifact }: { artifact: Record<string, unkn
         <p className="text-footnote text-muted-foreground">{artifact.description}</p>
       )}
       <div>
-        <p className="mb-1 text-footnote font-semibold uppercase tracking-wide text-muted-foreground">
+        <p className="mb-1 text-footnote font-semibold text-muted-foreground">
           {t("bot.artifactRecipeIngredients")}
         </p>
         <ul className="space-y-1">
-          {artifact.ingredients.map((ingredient, index) => (
+          {ingredients.map((ingredient, index) => (
             <li key={index} className="flex items-start gap-2 text-body text-foreground">
               <span
                 className="mt-0.5 icon-sm shrink-0 rounded border border-border"
@@ -55,11 +66,11 @@ export function ChatArtifactRecipe({ artifact }: { artifact: Record<string, unkn
         </ul>
       </div>
       <div>
-        <p className="mb-1 text-footnote font-semibold uppercase tracking-wide text-muted-foreground">
+        <p className="mb-1 text-footnote font-semibold text-muted-foreground">
           {t("bot.artifactRecipeSteps")}
         </p>
         <ol className="space-y-2">
-          {artifact.steps.map((step, index) => (
+          {steps.map((step, index) => (
             <li key={index} className="flex gap-2 text-body">
               <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-accent text-footnote font-semibold text-accent-foreground">
                 {index + 1}
@@ -72,6 +83,16 @@ export function ChatArtifactRecipe({ artifact }: { artifact: Record<string, unkn
           ))}
         </ol>
       </div>
+      {foldable && (
+        <UnstyledButton
+          type="button"
+          aria-expanded={expanded}
+          onClick={() => setExpanded((value) => !value)}
+          className="min-h-6 text-footnote text-accent-link hover:underline"
+        >
+          {expanded ? t("bot.artifactShowLess") : t("bot.artifactShowMore")}
+        </UnstyledButton>
+      )}
       {artifact.notes && (
         <p className="rounded-lg border border-border bg-surface-2/30 p-2 text-footnote text-muted-foreground">
           {artifact.notes}
