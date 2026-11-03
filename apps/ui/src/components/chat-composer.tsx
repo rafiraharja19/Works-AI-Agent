@@ -358,6 +358,11 @@ export function ChatComposer({
         return;
       }
   };
+  const voiceSupported =
+    typeof window !== "undefined" &&
+    Boolean((window as unknown as { SpeechRecognition?: unknown; webkitSpeechRecognition?: unknown }).SpeechRecognition ?? (window as unknown as { webkitSpeechRecognition?: unknown }).webkitSpeechRecognition);
+  // 14b.10a-6: ikon suara menggantikan tombol kirim selama composer kosong (atau sedang merekam); disembunyikan bila tidak tersedia.
+  const showMic = voiceSupported && (listening || (!canStop && input.trim().length === 0 && attachments.length === 0));
   const dictate = () => {
     if (listening) return void recognitionRef.current?.stop();
     const browser = window as unknown as {
@@ -559,18 +564,20 @@ export function ChatComposer({
             style={{ minHeight: 36, maxHeight: 200, caretColor: "inherit" }}
           />
           {modelConversationId !== undefined ? <ModelPicker conversationId={modelConversationId} disabled={awaitingAnswer} /> : null}
-          <UnstyledButton
-            type="button"
-            data-hit
-            onClick={dictate}
-            disabled={awaitingAnswer}
-            aria-label={t("bot.mic")}
-            aria-pressed={listening}
-            className={`${iconButton} ${listening ? "bg-send text-send-foreground" : ""}`}
-          >
-            <Mic className="size-4" aria-hidden />
-          </UnstyledButton>
-          {canStop ? (
+          {showMic ? (
+            <UnstyledButton
+              type="button"
+              data-hit
+              onClick={dictate}
+              disabled={awaitingAnswer}
+              aria-label={t("bot.mic")}
+              aria-pressed={listening}
+              className={`flex size-8 shrink-0 items-center justify-center rounded-md transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${listening ? "bg-send text-send-foreground" : "text-composer-foreground hover:bg-composer-foreground/10"}`}
+            >
+              <Mic className="size-4" aria-hidden />
+            </UnstyledButton>
+          ) : null}
+          {showMic ? null : canStop ? (
             <UnstyledButton
               type="button"
               onClick={onStop}

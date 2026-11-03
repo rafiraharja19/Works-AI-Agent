@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { cleanup, screen } from "@testing-library/react";
-import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { cleanup, fireEvent, screen } from "@testing-library/react";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { ChatBubble } from "@/components/chat-markdown";
 import { ChatComposer } from "@/components/chat-composer";
 import { renderWithApp } from "@/test/render";
@@ -18,7 +18,10 @@ beforeAll(() => {
   });
 });
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 describe("ChatBubble (14b.10a-3)", () => {
   it("bubble pengguna abu, rounded-2xl, maksimum 80%, tanpa ekor", async () => {
@@ -57,5 +60,25 @@ describe("ChatComposer kontrol (14b.10a-1)", () => {
     expect(send.className).toContain("size-8");
     expect(send.className).toContain("rounded-md");
     expect(send.className).not.toContain("rounded-full");
+  });
+});
+
+describe("ChatComposer suara (14b.10a-6)", () => {
+  it("tanpa dukungan suara: tombol kirim selalu ada dan ikon mikrofon disembunyikan", async () => {
+    renderWithApp(<ChatComposer attachments={[]} prefill={null} onSend={async () => true} />);
+    await screen.findByRole("button", { name: "Send" });
+    expect(screen.queryByRole("button", { name: /voice|dictat|microphone/i })).toBeNull();
+  });
+
+  it("dengan dukungan suara: mikrofon menggantikan kirim saat kosong, kirim muncul saat ada teks", async () => {
+    vi.stubGlobal("webkitSpeechRecognition", class {});
+    renderWithApp(<ChatComposer attachments={[]} prefill={null} onSend={async () => true} />);
+    const editor = await screen.findByRole("textbox");
+    expect(screen.queryByRole("button", { name: "Send" })).toBeNull();
+    const mic = screen.getAllByRole("button").find((button) => button.getAttribute("aria-pressed") === "false");
+    expect(mic).toBeTruthy();
+    editor.textContent = "halo";
+    fireEvent.input(editor);
+    await screen.findByRole("button", { name: "Send" });
   });
 });
