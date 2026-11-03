@@ -4,6 +4,8 @@ import { ChatActionBar } from "@/components/chat-actions";
 import { ActivityGroup } from "@/components/activity/activity-group";
 import { ActivityStreamHeader } from "@/components/activity/activity-stream-header";
 import { DelegationRows } from "@/components/activity/delegation-rows";
+import { TurnSummary } from "@/components/activity/turn-summary";
+import { ChatFileChanges } from "@/components/chat-file-changes";
 import { MessageAttachmentTiles } from "@/components/chat-attachment-tile";
 import { ChatBotResponse } from "@/components/chat-bot-response";
 import { ChatReadingMode, type ReadingMessage } from "@/components/chat-reading-mode";
@@ -24,6 +26,7 @@ export function ChatMessageItem({
   pending,
   lastRequestMessageId,
   isLast,
+  turnStartedAt,
   reduceMotion,
   usedPrompts = EMPTY_USED_PROMPTS,
   onRetry,
@@ -37,6 +40,8 @@ export function ChatMessageItem({
   lastRequestMessageId?: string;
   /** Pesan terakhir di percakapan: hanya jawaban ini yang boleh diregenerasi di tempat. */
   isLast?: boolean;
+  /** Waktu pesan pengguna yang memulai giliran ini; footer perubahan hanya memuat checkpoint sesudahnya (14b.9e). */
+  turnStartedAt?: number;
   reduceMotion?: boolean | null;
   usedPrompts?: Set<string>;
   onRetry: (id: string) => Promise<boolean>;
@@ -49,7 +54,7 @@ export function ChatMessageItem({
     decisions: ActionDecisionInput[],
   ) => Promise<{ ok: boolean; results?: Array<{ id: string; status: string; detail?: string }> }>;
 }) {
-  const { tree, treeBusy, treeStale, activeQuestion, conversationId } = useChatStore();
+  const { tree, treeBusy, treeStale, activeQuestion, conversationId, incognito } = useChatStore();
   const [displayedBotText, setDisplayedBotText] = useState(m.text);
   const [displayedVersion, setDisplayedVersion] = useState<ResponseVersion | null>(null);
   // Mode baca: ikon di baris aksi jawaban (dilaporkan ChatBotResponse hanya untuk jawaban panjang yang final).
@@ -109,7 +114,7 @@ export function ChatMessageItem({
         <MessageAttachmentTiles attachments={m.attachments} fileNames={m.fileNames} />
       )}
       {m.role === "bot" && m.streaming && (m.reconnecting || !(m.toolActivity && m.toolActivity.length > 0)) && (
-        <ActivityStreamHeader startedAt={m.createdAt} stage={m.stages?.at(-1)} awaiting={m.streamStatus === "awaiting_input"} reconnecting={m.reconnecting} />
+        <ActivityStreamHeader startedAt={m.createdAt} stage={m.stages?.at(-1)} awaiting={m.streamStatus === "awaiting_input"} reconnecting={m.reconnecting} attempt={m.retryAttempt} />
       )}
       {m.role === "bot" && m.toolActivity && m.toolActivity.length > 0 && <ActivityGroup items={m.toolActivity} streaming={Boolean(m.streaming)} />}
       {m.role === "bot" && <DelegationRows subagents={m.subagents} background={m.background} conversationId={conversationId} />}
@@ -156,6 +161,10 @@ export function ChatMessageItem({
           disabled={forkDisabled}
           onSelect={selectConversationBranch}
         />
+      )}
+      {m.role === "bot" && final && <TurnSummary items={m.toolActivity} durationMs={m.durationMs} />}
+      {m.role === "bot" && final && isLast && !incognito && turnStartedAt !== undefined && (
+        <ChatFileChanges variant="footer" conversationId={conversationId} pending={pending} turnStartedAt={turnStartedAt} />
       )}
       {placement === "standalone" && <div className="flex pl-1">{forkButton}</div>}
       {botActionBarVisible && (

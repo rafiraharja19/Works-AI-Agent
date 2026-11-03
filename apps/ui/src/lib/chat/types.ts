@@ -81,6 +81,8 @@ export type ChatMessage = {
   subagents?: SubagentRun[];
   /** `true` selama stream putus dan sedang disambung ulang (strip "Reconnecting…"). */
   reconnecting?: boolean;
+  /** Percobaan ke-N saat server AI sibuk (frame `status` stage `retrying`); hilang begitu stage lain tiba. */
+  retryAttempt?: number;
   /** Kerangka dari stream aktif; tidak dipersistenkan. */
   responseOutline?: ResponseOutline;
   /** Model yang benar-benar dilaporkan backend untuk jawaban ini. */

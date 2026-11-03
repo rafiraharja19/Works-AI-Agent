@@ -629,6 +629,7 @@ function BotPage() {
                         reduceMotion={shouldReduceMotion}
                         onRetry={retry}
                         isLast={index === messages.length - 1}
+                        turnStartedAt={messages[index - 1]?.role === "user" ? messages[index - 1]!.createdAt : undefined}
                         onRepairDiagram={repairDiagram}
                         onSend={(text) => void send(text)}
                         onOpenPanel={setActiveArtifact}
