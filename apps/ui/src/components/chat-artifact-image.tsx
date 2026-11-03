@@ -32,12 +32,14 @@ export function ChatArtifactImage({ artifact }: { artifact: Record<string, unkno
       <UnstyledButton
         type="button"
         onClick={() => setLightboxOpen(true)}
-        className="block w-full rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        className="block w-fit max-w-full rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
       >
         <img
           src={src}
           alt={alt}
-          className="w-full rounded-xl border border-border object-contain"
+          loading="lazy"
+          data-image-block
+          className="max-h-80 max-w-full rounded-xl border border-border object-contain"
         />
       </UnstyledButton>
       <a

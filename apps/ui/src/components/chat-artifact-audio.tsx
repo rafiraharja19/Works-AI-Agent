@@ -26,7 +26,7 @@ export function ChatArtifactAudio({ artifact }: { artifact: Record<string, unkno
       <div className="flex items-center gap-3">
         {/* Suara sintetis dari teks; transkripnya tersedia di bawah, jadi tidak perlu trek caption. */}
         <audio controls preload="metadata" src={url} aria-label={t("bot.audioLabel")} className="h-10 min-w-0 flex-1" />
-        {duration !== null ? <span className="shrink-0 font-mono text-footnote text-muted-foreground">{formatDuration(duration)}</span> : null}
+        {duration !== null ? <span className="shrink-0 text-footnote tabular-nums text-muted-foreground">{formatDuration(duration)}</span> : null}
       </div>
       {text ? (
         <details className="text-body">
