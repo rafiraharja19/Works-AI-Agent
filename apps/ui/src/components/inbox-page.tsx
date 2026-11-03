@@ -7,7 +7,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { AppToolbar } from "@/components/app-toolbar";
 import { KIND_LABEL, inboxApi, type InboxItem } from "@/lib/inbox-api";
 
-const linkClass = "inline-flex min-h-9 items-center rounded-md border border-border px-3 text-body hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
+const linkClass = "inline-flex min-h-9 items-center rounded-md border border-border px-3 text-body hover:bg-surface-2 ";
 
 /** Tautan ke tempat memutuskan: kartu persetujuan tetap di halaman masing-masing (Knowledge, Settings, chat). */
 function ReviewLink({ item }: { item: InboxItem }) {

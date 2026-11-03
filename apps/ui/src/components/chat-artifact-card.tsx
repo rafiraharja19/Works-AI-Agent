@@ -78,7 +78,7 @@ function ImageThumbnailCard({
       type="button"
       onClick={onOpen}
       aria-label={openLabel}
-      className="group relative block w-full max-w-sm overflow-hidden rounded-xl border border-border bg-surface text-left transition-[border-color] duration-(--duration-fast) ease-(--ease-standard) hover:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+      className="group relative block w-full max-w-sm overflow-hidden rounded-xl border border-border bg-surface text-left transition-[border-color] duration-(--duration-fast) ease-(--ease-standard) hover:border-accent "
     >
       <span className="relative block aspect-[16/10] w-full bg-surface-2">
         {src ? (

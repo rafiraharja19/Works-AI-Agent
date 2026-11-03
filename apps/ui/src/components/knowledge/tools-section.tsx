@@ -43,7 +43,7 @@ function Permissions({ card }: { card: ToolCard }) {
 }
 
 function EnvFields({ card, onSaved }: { card: ToolCard; onSaved: () => Promise<unknown> }) {
-  const { busy, run } = useAction();
+  const { busy, run } = useAction({ quiet: true });
   const [values, setValues] = useState<Record<string, string>>({});
   const variables = Object.keys(card.env_set);
   if (variables.length === 0) return null;
@@ -97,7 +97,7 @@ function EnvFields({ card, onSaved }: { card: ToolCard; onSaved: () => Promise<u
 
 function WaitingCard({ card }: { card: ToolCard }) {
   const queryClient = useQueryClient();
-  const { busy, run } = useAction();
+  const { busy, run } = useAction({ quiet: true });
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["supervisor-tools"] });
   const blocked = card.blockers.length > 0;
   return (
@@ -144,7 +144,7 @@ function WaitingCard({ card }: { card: ToolCard }) {
 
 function ActiveRow({ tool }: { tool: RegistryTool }) {
   const queryClient = useQueryClient();
-  const { busy, run } = useAction();
+  const { busy, run } = useAction({ quiet: true });
   const active = tool.versions.find((version) => version.status === "aktif");
   if (!active) return null;
   const hasPrevious = tool.versions.some((version) => version.status === "diganti");

@@ -15,7 +15,6 @@ test("sidebar row classes retain the shared footer contract", () => {
     "min-h-10",
     "text-body",
     "rounded-lg",
-    "focus-visible:ring-2",
     "transition-colors",
   ]) {
     assert.match(sidebarRowBase, new RegExp(`\\b${required}\\b`));

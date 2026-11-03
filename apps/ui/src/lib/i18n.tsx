@@ -78,7 +78,6 @@ const en = {
   "bot.explainRouteCasualChat": "Casual conversation",
   "bot.explainMemoryUsed": "Account memory preferences were used.",
   "bot.explainMemoryNotUsed": "No memory preferences were used for this answer.",
-  "bot.explainFallible": "AI answers can be wrong or incomplete. Check important information.",
 
   "bot.scrollBottom": "Jump to latest",
   "bot.queuePlaceholder": "Queue a message for after this turn",
@@ -314,7 +313,6 @@ const en = {
   "bot.sendBlocked": "Fix or remove the problem file first",
   "bot.fileRejectedServer": "Rejected by server",
   "bot.empty": "No conversation yet. Your history is kept until you delete it.",
-  "bot.composerFallible": "Works can make mistakes. Check important information.",
   "bot.composerLinkHint": "Ctrl+click (Cmd+click on Mac) to open the link",
   "bot.landingCanHelpTitle": "What I can help with",
   "bot.landingCanHelpSchedule": "Planning and reminders, saved for you with your approval.",
@@ -322,7 +320,6 @@ const en = {
   "bot.landingCanHelpFiles": "Reading files you attach in the conversation.",
   "bot.landingCanHelpWeb": "Searching the web when needed.",
   "bot.landingLimitsTitle": "Limits",
-  "bot.landingLimitFallible": "Answers can be wrong or incomplete.",
   "bot.landingLimitDashboard": "Double-check important dates and decisions yourself.",
   "bot.landingLimitConsent": "I do not change data without your approval.",
   "bot.landingGreetingNeutral": "Hi there! What can I help with?",

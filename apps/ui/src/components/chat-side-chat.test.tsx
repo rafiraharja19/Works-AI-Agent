@@ -143,3 +143,17 @@ describe("SideChatPanel revisi pemilik (14b.10c)", () => {
     expect(container.querySelectorAll("time")).toHaveLength(1); // hanya pertanyaan
   });
 });
+
+describe("SideChatPanel mengikuti main chat (14b.10e-5/6)", () => {
+  it("latar panel sama dengan main chat (bg-background) dan composer memakai cangkang composer main chat", async () => {
+    __devSeedSideChat(addTab(emptyState("c1"), answered("a", "q", "jawab")));
+    const { container } = renderWithApp(<SideChatPanel {...props()} />);
+    await screen.findByText("jawab");
+    const panel = container.querySelector("[data-side-chat]") as HTMLElement;
+    expect(panel.className).toContain("bg-background");
+    expect(panel.className).not.toContain("bg-surface ");
+    const composer = container.querySelector("[data-side-composer]") as HTMLElement;
+    expect(composer.className).toContain("composer-shell");
+    expect(container.querySelector("textarea")).toBeNull();
+  });
+});

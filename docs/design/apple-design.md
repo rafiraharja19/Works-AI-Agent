@@ -99,7 +99,7 @@ Teks percakapan tetap memakai `--chat-*` (16px). WAJIB: hanya token di atas. JAN
 - **Spasi:** kelipatan 4 (4/8/12/16/24/32). Penjajaran ikon dan teks secara optik.
 - **Radius:** kontrol 6px, kartu 10px, popover/dialog 12px, pill 999px (berlaku sampai 14b.6). **[14b.6]** Tiga radius: **kontrol 8px**, **kartu dan popover/dialog 12px**, **composer dan bubble pengguna 16px**; pill 999px. Token `xs/sm/md/lg/xl/2xl` lama diganti `control/card/composer`, dan sisa `border-radius` px mentah di CSS dihapus. JANGAN `rounded-[…]`.
 - **Shadow:** dua token, `--shadow-popover` dan `--shadow-window`. Kartu biasa tanpa shadow (garis `border`).
-- **Motion:** dua token, `--ease-standard` dengan durasi 150 ms (state kontrol) dan 250 ms (panel, sheet). Tanpa overshoot. JANGAN `transition-all` atau efek kartu/tombol terangkat.
+- **Motion:** dua token, `--ease-standard` dengan durasi 150 ms (state kontrol) dan 250 ms (panel, sheet). Tanpa overshoot. JANGAN `transition-all` atau efek kartu terangkat. **Pengecualian [14b.10e-3]:** komponen tombol (`Button`, `IconButton`) memakai efek *pop up* saat hover (naik 1 px, skala 1,03, bayangan tipis; mati bila reduced motion).
 - **z-index:** token berurutan: `content` < `sticky` < `sidebar-overlay` < `popover` < `dialog` < `toast`. **[14b.6]** JANGAN `z-[…]`; panel layar penuh pun memakai token.
 
 ### 2.5 Token tambahan 14b **[14b.6]**
@@ -210,7 +210,7 @@ Baris bertanda "sudah ada" diambil dari `useShortcut(...)` di `apps/ui/src` per 
 - HIG: [Menus](https://developer.apple.com/design/human-interface-guidelines/menus), [Keyboards](https://developer.apple.com/design/human-interface-guidelines/keyboards).
 
 ## 6. Interaksi dan feedback
-- **State:** setiap kontrol punya hover, pressed (`active:`), focus (cincin `accent`), disabled, selected. JANGAN `outline-none` tanpa pengganti cincin fokus.
+- **State:** setiap kontrol punya hover, pressed (`active:`), disabled, selected. **[14b.10e-3, keputusan pemilik 2026-11-03]** Tidak ada outline, cincin, atau cahaya fokus di komponen mana pun (`:focus`/`:focus-visible` = `outline: none`, tanpa `--accent-glow`); dijaga `a11y-14-5-a.test.tsx` dan ESLint. Risiko tercatat: fokus keyboard tidak terlihat (WCAG 2.4.7).
 - **Loading:** `Spinner` (`role="status"`); JANGAN teks "Loading…" polos. Tampilan dengan daftar memakai skeleton bila memuat > 300 ms.
 - **Empty state:** `EmptyState` = ikon + satu kalimat + satu aksi. JANGAN teks putus-putus.
 - **Error:** pesan menjelaskan apa yang terjadi dan apa yang bisa dilakukan; bukan kode mentah.
@@ -330,6 +330,7 @@ Baris bertanda "sudah ada" diambil dari `useShortcut(...)` di `apps/ui/src` per 
 | 2026-11-02 | Kartu pertanyaan dan izin tampil inline di kolom chat dan menciut di tempat setelah dijawab; Pin dihapus; chip "waiting for your answer" di dock [14b.16] | Revisi pemilik 2026-11-01 (pola widget pertanyaan Claude.ai), K1/K2 | Kartu di atas composer menutupi composer dan memicu tombol setinggi 0 px (I6.2) |
 | 2026-11-02 | Aktivitas agen tampil sebagai grup berlabel kalimat kerja dengan kartu per jenis tool (K12); ikon garis, tanpa emoji/kaomoji/skin; Stop hanya di composer [14b.9] | Audit activity stream disetujui pemilik 2026-11-01 | Kaomoji/skin ditolak pemilik; kategori 4 (output mengalir, Stop membunuh proses, steer, dll.) setelah 1.10.0 |
 | 2026-11-02 | Teks tampil dibuat klien dari `kind`/`code`/`id`; hanya berat huruf 400/600; serif (Source Serif 4) hanya untuk jawaban [14b.6] | K6; keputusan visual D pemilik | Teks tampil yang sekaligus menjadi kunci logika menyebabkan kartu izin ditolak diam-diam bila label diganti (diuji pada 1.9.8) |
+| 2026-11-03 | 14b.10e: tanpa kalimat peringatan "can make mistakes"; toast sukses/info/loading dihapus (galat berkode dan Undo tetap; Settings tidak berubah); tanpa outline/cincin/cahaya fokus di semua komponen; tombol memakai hover pop up; tile lampiran persegi seragam 80 px; latar dan composer side chat sama dengan main chat | Revisi pemilik (6 butir, O1–O3 dijawab) | disetujui pemilik |
 
 ## Tautan HIG (14 area audit, semua halaman diperiksa ada pada 2026-10-23)
 | # | Area | Tautan |

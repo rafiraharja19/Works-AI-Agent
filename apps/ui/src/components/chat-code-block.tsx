@@ -36,7 +36,7 @@ import {
 } from "lucide-react";
 import type { createElementProps, SyntaxHighlighterProps } from "react-syntax-highlighter";
 import createSyntaxElement from "react-syntax-highlighter/dist/esm/create-element";
-import { toast } from "sonner";
+import { notify } from "@/lib/notify";
 import { SyntaxHighlighter } from "@/components/prism-light";
 import { oneDark } from "react-syntax-highlighter/dist/esm/styles/prism";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
@@ -354,11 +354,9 @@ function CodeBlockMenu({
           <DropdownMenuItem
             className="gap-2"
             onSelect={() => {
-              void copyToClipboard(newVersionFromDiff(code)).then((ok) =>
-                ok
-                  ? toast.success(t("bot.codeCopiedNewVersion"))
-                  : toast.error(t("bot.copyFailed")),
-              );
+              void copyToClipboard(newVersionFromDiff(code)).then((ok) => {
+                if (!ok) notify.error(t("bot.copyFailed"));
+              });
             }}
           >
             <Copy className="size-4" aria-hidden />
@@ -369,9 +367,9 @@ function CodeBlockMenu({
           <DropdownMenuItem
             className="gap-2"
             onSelect={() => {
-              void copyToClipboard(toAsciiDiagram(code)).then((ok) =>
-                ok ? toast.success(t("bot.codeCopiedAscii")) : toast.error(t("bot.copyFailed")),
-              );
+              void copyToClipboard(toAsciiDiagram(code)).then((ok) => {
+                if (!ok) notify.error(t("bot.copyFailed"));
+              });
             }}
           >
             <Copy className="size-4" aria-hidden />
@@ -697,7 +695,7 @@ function PlainTextRenderer({
       aria-label={label}
       aria-roledescription={diagram ? t("bot.codeDiagramRole") : undefined}
       aria-describedby={diagram ? describedBy : undefined}
-      className={`m-0 overflow-x-auto bg-[var(--code-bg)] p-4 text-[var(--code-fg)] ${diagram ? "" : "leading-relaxed"} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent`}
+      className={`m-0 overflow-x-auto bg-[var(--code-bg)] p-4 text-[var(--code-fg)] ${diagram ? "" : "leading-relaxed"}    `}
       style={{
         fontFamily: diagram ? DIAGRAM_FONT : CODE_FONT,
         fontVariantLigatures: diagram ? "none" : undefined,
@@ -886,7 +884,7 @@ function CodeSearchBar({
       className="flex flex-wrap items-center gap-2 border-b border-border px-3 py-2 text-footnote text-[var(--code-fg)]"
       style={{ background: HEADER_BG }}
     >
-      <label className="flex min-w-0 flex-1 basis-48 items-center gap-1.5 rounded-md border border-[var(--code-fg)]/25 bg-[var(--code-bg)] px-2 focus-within:ring-2 focus-within:ring-accent">
+      <label className="flex min-w-0 flex-1 basis-48 items-center gap-1.5 rounded-md border border-[var(--code-fg)]/25 bg-[var(--code-bg)] px-2 ">
         <Search className="icon-sm shrink-0 opacity-70" aria-hidden />
         <input
           ref={inputRef}
@@ -901,7 +899,7 @@ function CodeSearchBar({
           }}
           aria-label={t("bot.codeSearch")}
           placeholder={t("bot.codeSearch")}
-          className="min-h-8 w-full min-w-0 bg-transparent text-[var(--code-fg)] placeholder:text-[var(--code-fg)]/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          className="min-h-8 w-full min-w-0 bg-transparent text-[var(--code-fg)] placeholder:text-[var(--code-fg)]/50 "
         />
       </label>
       <span aria-live="polite" className="min-w-16 tabular-nums">
@@ -1265,7 +1263,7 @@ export function CodeBlock({
         {hints.tall && (
           <ToolbarButton
             onClick={(event) => openFrom(event.currentTarget)}
-            className="w-full justify-center rounded-none border-t border-border px-3 py-2 text-footnote text-[var(--code-fg)] focus-visible:ring-inset"
+            className="w-full justify-center rounded-none border-t border-border px-3 py-2 text-footnote text-[var(--code-fg)] "
             style={{ background: HEADER_BG }}
           >
             {t("bot.codeExpandAll", { count: String(hints.lineCount) })}
@@ -1349,7 +1347,6 @@ export function CodeBlock({
                         setChatPrefill(
                           `${t("bot.codeEditPrefill")}\n\n${fence}${viewLanguage === "text" ? "" : viewLanguage}\n${editText}\n${fence}`,
                         );
-                        toast.success(t("bot.codeEditSent"));
                         stopEditing();
                         setOpen(false);
                       }}
@@ -1428,7 +1425,7 @@ export function CodeBlock({
                   autoFocus
                   aria-label={t("bot.codeEditLabel")}
                   data-code-editor="true"
-                  className="block h-full min-h-[50vh] w-full resize-none bg-[var(--code-bg)] p-4 text-[var(--code-fg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
+                  className="block h-full min-h-[50vh] w-full resize-none bg-[var(--code-bg)] p-4 text-[var(--code-fg)] "
                   style={{
                     fontFamily: CODE_FONT,
                     fontSize: BODY_TEXT_SIZE,

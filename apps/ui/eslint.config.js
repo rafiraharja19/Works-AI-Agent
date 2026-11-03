@@ -49,6 +49,10 @@ ERROR_CLASSES.push({
   pattern: String.raw`\btransition-all\b`,
   message: "transition-all dilarang: sebut properti yang bergerak (transition-colors, transition-[width], ...) dan pakai duration-(--duration-fast|base) ease-(--ease-standard). Lihat apple-design.md §2.4.",
 });
+ERROR_CLASSES.push({
+  pattern: String.raw`focus(-visible|-within)?:(ring|outline|shadow)|focus-quiet`,
+  message: "Tidak ada cincin/outline/cahaya fokus (keputusan pemilik 2026-11-03, 14b.10e-3). Lihat rencana-14b.md.",
+});
 const COLOR_LITERAL_FILES = [
   "src/components/chat-artifact-diagram.tsx",
   "src/components/chat-artifact-webapp.tsx",
@@ -123,6 +127,22 @@ export default tseslint.config(
         {
           selector: "JSXOpeningElement[name.name='select']",
           message: "<select> mentah: pakai Select/Combobox (components/ui/select) atau NativeSelect. Lihat apple-design.md §4.",
+        },
+      ],
+    },
+  },
+  {
+    // 14b.10e-2: toast hanya lewat lib/notify (galat berkode, Undo); impor `sonner` langsung hanya di Settings, kit.tsx (pembungkus Settings), dan __root.tsx (Toaster).
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: ["src/components/settings/**", "src/lib/notify.ts", "src/components/kit.tsx", "src/routes/__root.tsx", "**/*.test.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            { name: "server-only", message: "TanStack Start does not use the Next.js `server-only` package." },
+            { name: "sonner", message: "Pakai notify dari @/lib/notify (hanya galat berkode dan Undo; tanpa toast sukses/info). Lihat 14b.10e-2." },
+          ],
         },
       ],
     },

@@ -1,6 +1,6 @@
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { Check, Copy, FileText, Pencil } from "lucide-react";
-import { toast } from "sonner";
+import { notify } from "@/lib/notify";
 import { ChatBubble } from "@/components/chat-markdown";
 import { IconButton } from "@/components/icon-button";
 import { LinkifiedText } from "@/components/inline-link";
@@ -73,7 +73,7 @@ export function ChatUserMessage({
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1500);
     } catch {
-      toast.error(t("bot.copyFailed"));
+      notify.error(t("bot.copyFailed"));
     }
   };
 

@@ -32,7 +32,7 @@ const lines = (text: string) => text.split(/\r?\n/).map((line) => line.trim()).f
  */
 export function JobPermissions({ job }: { job: ScheduleJob }) {
   const queryClient = useQueryClient();
-  const { busy, run } = useAction();
+  const { busy, run } = useAction({ quiet: true });
   const status = useQuery({ queryKey: ["job-envelope", job.id], queryFn: () => envelopeApi.get(job.id) });
   const [draft, setDraft] = useState<EnvelopeInput | null>(null);
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["job-envelope", job.id] });

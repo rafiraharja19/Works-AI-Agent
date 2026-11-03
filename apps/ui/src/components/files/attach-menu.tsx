@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { ChevronRight, type LucideIcon } from "lucide-react";
-import { toast } from "sonner";
+import { notify } from "@/lib/notify";
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -16,8 +16,6 @@ import { availableSources } from "@/lib/files/sources";
 import { FileSourceError, type FileSource, type SourceId } from "@/lib/files/types";
 import { useI18n, type TranslationKey } from "@/lib/i18n";
 import { UnstyledButton } from "@/components/ui/unstyled";
-
-const PROGRESS_TOAST = "files-source-progress";
 
 export type AttachMode = {
   id: string;
@@ -76,12 +74,8 @@ export function AttachMenu({
         accept,
         multiple: true,
         maxFiles,
-        onProgress: (done, total) => {
-          if (done >= total) toast.dismiss(PROGRESS_TOAST);
-          else toast.loading(t("files.progress", { n: done + 1, total }), { id: PROGRESS_TOAST });
-        },
         onSkipped: (name, error) =>
-          toast.error(`${name}: ${t(`files.error.${error.code}` as TranslationKey)}`),
+          notify.error(`${name}: ${t(`files.error.${error.code}` as TranslationKey)}`),
       })
       .then((files) => {
         if (files.length) onFiles(files);
@@ -89,15 +83,14 @@ export function AttachMenu({
       .catch((error: unknown) => {
         if (error instanceof FileSourceError) {
           if (error.code !== "cancelled") {
-            toast.error(t(`files.error.${error.code}` as TranslationKey));
+            notify.error(t(`files.error.${error.code}` as TranslationKey));
           }
           return;
         }
         console.error("[attach-menu]", error);
-        toast.error(t("files.error.unavailable"));
+        notify.error(t("files.error.unavailable"));
       })
       .finally(() => {
-        toast.dismiss(PROGRESS_TOAST);
         setBusy(false);
       });
   };

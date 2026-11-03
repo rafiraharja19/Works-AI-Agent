@@ -404,8 +404,8 @@ Konsep (pola Side Tab Claude.ai): tab seperti tab browser; tiap tab menyimpan ko
 
 Uji manual: M10 (side chat, reading mode, ekspor, arsip); mengapung dan jendela OS di Electron nyata.
 
-### 14b.10e Penyederhanaan tampilan chat (revisi pemilik 2026-11-03, 6 butir) — RENCANA, belum dikerjakan
-Dikerjakan **setelah** PR composer di-merge dan hanya dengan arahan pemilik (memori: berhenti setelah 14b.10c). Satu PR per kelompok. Audit di bawah memakai grep terhadap `main` @ PR composer.
+### 14b.10e Penyederhanaan tampilan chat (revisi pemilik 2026-11-03, 6 butir) — DIKERJAKAN (PR `fase-14b-10e-penyederhanaan`)
+Dikerjakan sesudah PR composer (#217) di-merge, atas arahan pemilik, dalam satu PR. Catatan pelaksanaan: (a) pemanggil `useAction` di luar Settings memakai `useAction({ quiet: true })` (argumen pesan sukses lama diabaikan); `kit.tsx` dan `components/settings/*` adalah satu-satunya pemakai `sonner` langsung selain `notify`; (b) slash command `/model`, `/goal`, `/learn`, `/bg` tanpa argumen dan `/compact` yang sibuk/kosong kini tanpa umpan balik toast (info dihapus sesuai O1), tinjau bila terasa senyap; (c) PDF memakai ikon ekstensi (render halaman 1 belum dikerjakan); (d) composer side chat tanpa mikrofon, pemilih model/mode, dan perintah slash; (e) regresi ditemukan dan diperbaiki: composer yang fokus otomatis (10a-R) memblokir Ctrl+; Ctrl+Shift+O/A karena shortcut tidak `allowInInput`.
 
 **Keputusan pemilik (2026-11-03, dijawab):**
 | # | Pertanyaan | Keputusan |

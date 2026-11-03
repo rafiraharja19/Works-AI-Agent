@@ -1,6 +1,6 @@
 import { useId, useRef, useState, type CSSProperties } from "react";
 import { BookOpen, Download, Printer } from "lucide-react";
-import { toast } from "sonner";
+import { notify } from "@/lib/notify";
 import { IconButton } from "@/components/icon-button";
 import { useI18n } from "@/lib/i18n";
 import { buildConversationExport, downloadExport } from "@/lib/chat-export";
@@ -23,7 +23,7 @@ export type ReadingMessage = Pick<
   "id" | "text" | "artifacts" | "protocolVersion" | "webSources" | "images"
 > & { createdAt?: number; segments?: unknown };
 const button =
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-border px-3 text-body text-foreground hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
+  "inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-border px-3 text-body text-foreground hover:bg-surface-2 ";
 const READING_STYLES = `@media (prefers-reduced-motion: reduce) {
   [data-chat-reading] { animation: none !important; transition: none !important; }
 }
@@ -172,7 +172,7 @@ export function ChatReadingMode({ message, open: controlledOpen, onOpenChange, h
               ),
             );
           } catch {
-            toast.error(t("bot.exportConversationFailed"));
+            notify.error(t("bot.exportConversationFailed"));
           }
         }}
       />

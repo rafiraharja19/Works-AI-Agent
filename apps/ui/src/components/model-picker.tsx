@@ -2,7 +2,7 @@ import { useState, useSyncExternalStore } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, ChevronDown } from "lucide-react";
-import { toast } from "sonner";
+import { notify } from "@/lib/notify";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { UnstyledButton } from "@/components/ui/unstyled";
 import { apiJson } from "@/lib/api";
@@ -36,9 +36,8 @@ export function ModelPicker({ conversationId, disabled }: { conversationId: stri
     try {
       await setConversationModel(conversationId, next);
       await queryClient.invalidateQueries({ queryKey: key });
-      toast.success(next ? t("bot.modelSet", { model: next }) : t("bot.modelCleared"));
-    } catch {
-      toast.error(t("bot.modelFailed"));
+    } catch (error) {
+      notify.error(t("bot.modelFailed"), { cause: error });
     } finally {
       setBusy(false);
     }

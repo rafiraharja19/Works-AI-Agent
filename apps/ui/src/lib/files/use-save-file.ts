@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { toast } from "sonner";
+import { notify } from "@/lib/notify";
 import { useI18n, type TranslationKey } from "@/lib/i18n";
 import { saveLazy } from "./save-file";
 import type { SinkId } from "./types";
@@ -20,11 +20,11 @@ export function useSaveFile() {
         const result = await saveLazy(getBlob, name, sink);
         if (!result.ok) {
           if (result.code !== "cancelled") {
-            toast.error(t(`files.error.${result.code}` as TranslationKey));
+            notify.error(t(`files.error.${result.code}` as TranslationKey));
           }
         }
       } catch {
-        toast.error(t("files.save.failed"));
+        notify.error(t("files.save.failed"));
       } finally {
         setBusy(false);
       }

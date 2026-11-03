@@ -24,7 +24,7 @@ import { SideChatLayout } from "@/components/side-chat-layout";
 import { SideChatLayoutMenu } from "@/components/side-chat-layout-menu";
 import { useSideChat } from "@/lib/side-chat/store";
 import { useOpenSideChat } from "@/hooks/use-open-side-chat";
-import { toast } from "sonner";
+import { notify } from "@/lib/notify";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { pluginCommandsApi } from "@/lib/plugin-commands-api";
 import { compactConversation } from "@/lib/compact-command";
@@ -148,114 +148,87 @@ function BotPage() {
   // `/model [nama]` (15.3-d): tanpa nama menampilkan pilihan; dengan nama mengganti model percakapan ini (`auto` = otomatis).
   const runModel = async (arg?: string): Promise<void> => {
     if (incognito || !conversationId) {
-      toast.error(t("bot.modelNeedsConversation"));
+      notify.error(t("bot.modelNeedsConversation"));
       return;
     }
     try {
       const state = await getConversationModel(conversationId);
-      if (!arg) {
-        const list = state.available.map((item) => item.id).slice(0, 12).join(", ");
-        toast.info(t("bot.modelCurrent", { current: state.model ?? t("bot.modelAuto"), list }));
-        return;
-      }
+      if (!arg) return;
       const choice = resolveModelArg(arg, state.available);
       if (choice.kind === "unknown") {
-        toast.error(t("bot.modelUnknown"));
+        notify.error(t("bot.modelUnknown"));
         return;
       }
       const next = choice.kind === "auto" ? null : choice.id;
-      if (next === state.model) {
-        toast.info(t("bot.modelSame", { model: next ?? t("bot.modelAuto") }));
-        return;
-      }
+      if (next === state.model) return;
       await setConversationModel(conversationId, next);
-      toast.success(next ? t("bot.modelSet", { model: next }) : t("bot.modelCleared"));
-    } catch {
-      toast.error(t("bot.modelFailed"));
+    } catch (error) {
+      notify.error(t("bot.modelFailed"), { cause: error });
     }
   };
   // `/plan`, `/manual`, `/auto` (18.6): mengganti mode pengerjaan; tanpa percakapan tersimpan mengatur mode untuk percakapan berikutnya.
   const runMode = async (next: WorkMode): Promise<void> => {
     try {
       if (incognito) {
-        toast.error(t("bot.modeFailed"));
+        notify.error(t("bot.modeFailed"));
         return;
       }
       if (conversationId) await workModeApi.set(conversationId, next);
       else await workModeApi.setLastMode(next);
       await queryClient.invalidateQueries({ queryKey: ["work-mode"] });
-      toast.success(t("bot.modeSet", { mode: t(`bot.mode_${next}`) }));
-    } catch {
-      toast.error(t("bot.modeFailed"));
+    } catch (error) {
+      notify.error(t("bot.modeFailed"), { cause: error });
     }
   };
   // `/learn <folder|URL>` (15.4-d): hanya mengusulkan skill ke antrean persetujuan; tidak mengirim pesan ke percakapan.
   const runLearn = async (source?: string): Promise<void> => {
-    if (!source) {
-      toast.info(t("bot.learnUsage"));
-      return;
-    }
-    const loading = toast.loading(t("bot.learnWorking"));
+    if (!source) return;
     try {
-      const result = await learnFromSource(source);
-      toast.success(t("bot.learnDone", { name: result.proposal.payload.name }), { id: loading });
+      await learnFromSource(source);
     } catch (error) {
-      toast.error(error instanceof Error && error.message ? error.message : t("bot.learnFailed"), { id: loading });
+      notify.error(error instanceof Error && error.message ? error.message : t("bot.learnFailed"), { cause: error });
     }
   };
   // `/goal [tujuan|clear]` (15.5-b): tujuan tersimpan per percakapan; ChatGoalBar yang menggerakkan giliran lanjutan.
   const runGoal = async (command: GoalCommand): Promise<void> => {
     if (incognito || !conversationId) {
-      toast.error(t("bot.goalNeedsConversation"));
+      notify.error(t("bot.goalNeedsConversation"));
       return;
     }
     try {
       if (command.kind === "set") {
         await goalApi.set(conversationId, command.text);
-        toast.success(t("bot.goalSet"));
       } else if (command.kind === "clear") {
         await goalApi.clear(conversationId);
-        toast.success(t("bot.goalCleared"));
-      } else {
-        const current = await goalApi.get(conversationId);
-        toast.info(current ? t("bot.goalStatus", { text: current.text, phase: t(`bot.goal_${current.phase}`), steps: current.steps, max: current.max_steps }) : t("bot.goalNone"));
       }
       await queryClient.invalidateQueries({ queryKey: ["goal", conversationId] });
     } catch (error) {
-      toast.error(error instanceof Error && error.message ? error.message : t("bot.goalNone"));
+      notify.error(error instanceof Error && error.message ? error.message : t("bot.goalNone"), { cause: error });
     }
   };
   // `/bg <tugas>` (15.5-f): sesi agent di percakapan baru; hasilnya lewat notifikasi dan Inbox, chat ini tidak terganggu.
   const runBackground = async (instruction?: string): Promise<void> => {
-    if (!instruction) {
-      toast.info(t("bot.bgUsage"));
-      return;
-    }
+    if (!instruction) return;
     try {
       await backgroundApi.start(instruction, incognito ? null : conversationId);
-      toast.success(t("bot.bgStarted"));
       await queryClient.invalidateQueries({ queryKey: ["inbox"] });
     } catch (error) {
-      toast.error(error instanceof Error && error.message ? error.message : t("bot.bgFailed"));
+      notify.error(error instanceof Error && error.message ? error.message : t("bot.bgFailed"), { cause: error });
     }
   };
   const runCompact = async (focus?: string): Promise<void> => {
     if (incognito || !conversationId) {
-      toast.error(t("bot.compactNeedsConversation"));
+      notify.error(t("bot.compactNeedsConversation"));
       return;
     }
     try {
       const result = await compactConversation(conversationId, focus);
-      if (result.compacted) {
-        const n = result.messages_summarized ?? 0;
-        const m = result.memories_saved ?? 0;
-        toast.success(m > 0 ? t("bot.compactDoneMemories", { n, m }) : t("bot.compactDone", { n }));
-      } else if (result.reason === "summary_rejected") toast.error(t("bot.compactRejected"));
-      else if (result.reason === "summary_disabled") toast.error(t("bot.compactDisabled"));
-      else if (result.reason === "busy") toast.info(t("bot.compactBusy"));
-      else toast.info(t("bot.compactNothing"));
-    } catch {
-      toast.error(t("bot.compactFailed"));
+      if (!result.compacted) {
+        if (result.reason === "summary_rejected") notify.error(t("bot.compactRejected"));
+        else if (result.reason === "summary_disabled") notify.error(t("bot.compactDisabled"));
+      }
+    } catch (error) {
+      notify.error(t("bot.compactFailed"), { cause: error });
     }
   };
   const latestAnswerId = () => [...messages].reverse().find((message) => message.role === "bot" && !message.streaming && !message.error && message.text.trim())?.id;
@@ -263,7 +236,7 @@ function BotPage() {
     // Panel yang sudah punya tab cukup dibuka; konteks tab baru = jawaban final terakhir saat dibuka (dibekukan).
     const anchor = anchorMessageId ?? latestAnswerId();
     const opened = anchor ? (fresh ? sideChat.openNew(anchor) : sideChat.open(anchor)) : false;
-    if (!opened) toast.error(anchor ? t("bot.sideChatNewTabLimit", { count: 8 }) : t("bot.sideChatOpenNeedsAnswer"));
+    if (!opened) notify.error(anchor ? t("bot.sideChatNewTabLimit", { count: 8 }) : t("bot.sideChatOpenNeedsAnswer"));
   };
   // Banner arsip harus menerima perubahan lintas tab meskipun sidebar ditutup.
   // Store berbagi satu kanal melalui refcount dengan sidebar yang sedang terbuka.
@@ -559,9 +532,10 @@ function BotPage() {
     window.requestAnimationFrame(() => document.querySelector<HTMLElement>("[data-composer-input]")?.focus());
   };
   // Alias lama untuk Ctrl+N (shortcut global); tanpa deskripsi supaya bantuan tidak memuat dua baris New chat.
-  useShortcut("mod+shift+o", () => startNewConversation());
-  useShortcut("mod+shift+a", () => setArchiveOpen(true), { description: t("bot.archiveTitle") });
-  useShortcut("mod+;", () => openBtw(), { description: t("bot.sideChatOpen") });
+  // Berpenanda modifier, jadi aman dipakai saat composer sedang fokus (composer kini fokus otomatis, 14b.10a-R).
+  useShortcut("mod+shift+o", () => startNewConversation(), { allowInInput: true });
+  useShortcut("mod+shift+a", () => setArchiveOpen(true), { allowInInput: true, description: t("bot.archiveTitle") });
+  useShortcut("mod+;", () => openBtw(), { allowInInput: true, description: t("bot.sideChatOpen") });
   useShortcut("/", focusComposer, {
     description: t("bot.shortcutFocusComposer"),
   });

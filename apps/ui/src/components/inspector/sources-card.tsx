@@ -28,8 +28,8 @@ export function SourcesCard({ messages }: { messages: ChatMessage[] }) {
               onFocus={() => setHighlightedSource(item.url)}
               onBlur={() => setHighlightedSource(null)}
               className={cn(
-                "flex min-h-8 items-center gap-2 rounded-md px-2 py-1 text-footnote transition-colors hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                highlighted === item.url && "bg-accent/10 ring-1 ring-accent",
+                "flex min-h-8 items-center gap-2 rounded-md px-2 py-1 text-footnote transition-colors hover:bg-surface-2 ",
+                highlighted === item.url && "bg-accent/10",
               )}
             >
               <img src={item.favicon} alt="" className="icon-sm shrink-0 rounded-sm" onError={(event) => (event.currentTarget.style.visibility = "hidden")} />

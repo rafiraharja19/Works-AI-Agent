@@ -2,7 +2,7 @@ import { InspectorCard } from "@/components/inspector/session-rail";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FileClock } from "lucide-react";
-import { toast } from "sonner";
+import { notify } from "@/lib/notify";
 import { ChatDiffView } from "@/components/chat-diff-view";
 import { IconButton } from "@/components/icon-button";
 import { Badge } from "@/components/kit";
@@ -91,13 +91,11 @@ export function ChatFileChanges({ conversationId, pending, variant = "icon" }: {
   const restore = useMutation({
     mutationFn: (ids: number[]) => checkpointsApi.restore(ids),
     onSuccess: async (report) => {
-      const done = report.restored.filter((item) => item.action !== "unchanged").length;
-      if (done) toast.success(done === 1 ? "Restored 1 file" : `Restored ${done} files`);
-      if (report.skipped.length) toast.error(report.skipped.map((item) => `${item.path ? baseName(item.path) : "A file"}: ${CHECKPOINT_REASON_LABEL[item.reason] ?? item.reason}`).join("\n"));
+      if (report.skipped.length) notify.error(report.skipped.map((item) => `${item.path ? baseName(item.path) : "A file"}: ${CHECKPOINT_REASON_LABEL[item.reason] ?? item.reason}`).join("\n"));
       await queryClient.invalidateQueries({ queryKey: ["checkpoints"] });
       await queryClient.invalidateQueries({ queryKey: ["checkpoint-diff"] });
     },
-    onError: () => toast.error("Couldn't restore the files. Try again."),
+    onError: () => notify.error("Couldn't restore the files. Try again."),
   });
 
   const turns = query.data ?? [];

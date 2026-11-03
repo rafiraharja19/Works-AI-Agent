@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Camera, Loader2, SwitchCamera, X } from "lucide-react";
-import { toast } from "sonner";
+import { notify } from "@/lib/notify";
 import {
   Dialog,
   DialogContent,
@@ -65,7 +65,7 @@ function CameraView({
       const shot = { file, previewUrl: URL.createObjectURL(file) };
       setShots((previous) => [...previous, shot]);
     } catch {
-      toast.error(t("camera.captureFailed"));
+      notify.error(t("camera.captureFailed"));
     } finally {
       setCapturing(false);
     }
@@ -105,7 +105,7 @@ function CameraView({
             type="button"
             onClick={camera.switchCamera}
             aria-label={t("camera.switch")}
-            className="absolute right-2 top-2 flex size-9 items-center justify-center rounded-full bg-scrim/50 text-white transition-colors hover:bg-scrim/70 focus-visible:outline-2 focus-visible:outline-white"
+            className="absolute right-2 top-2 flex size-9 items-center justify-center rounded-full bg-scrim/50 text-white transition-colors hover:bg-scrim/70 "
           >
             <SwitchCamera className="size-4" aria-hidden />
           </UnstyledButton>

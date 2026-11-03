@@ -35,7 +35,7 @@ import { ConfirmDialog } from "@/components/confirm-dialog";
 import { ChatExportDialog } from "@/components/chat-export-dialog";
 import { OverlayScroll } from "@/components/ui/overlay-scroll";
 import { IconButton } from "@/components/icon-button";
-import { toast } from "sonner";
+import { notify } from "@/lib/notify";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -166,7 +166,7 @@ export function SidebarRecents() {
     if (!deleteTarget) return;
     // Daftar sudah diperbarui secara optimistic oleh store: dialog tidak perlu menunggu jaringan
     // (jika tidak, tombol Hapus tetap nonaktif dan penghapusan berikutnya tidak bisa dikonfirmasi).
-    void removeConversation(deleteTarget.id).catch(() => toast.error(t("bot.deleteChatFailed")));
+    void removeConversation(deleteTarget.id).catch(() => notify.error(t("bot.deleteChatFailed")));
   };
   const openExport = (conversation: ConversationRow) => {
     menuOpensDialogRef.current = true;
@@ -178,17 +178,15 @@ export function SidebarRecents() {
     try {
       const rows = await listMessages(exportTarget.id);
       if (rows.length === 0) {
-        toast.info(t("bot.exportConversationEmpty"));
         setExportTarget(null);
         return;
       }
       downloadExport(
         buildConversationExport(exportTarget.title || t("bot.newChatTitle"), rows, lang, format),
       );
-      toast.success(t("bot.exportConversationSuccess"));
       setExportTarget(null);
-    } catch {
-      toast.error(t("bot.exportConversationFailed"));
+    } catch (error) {
+      notify.error(t("bot.exportConversationFailed"), { cause: error });
     }
   };
   const renderConversation = (conversation: ConversationRow) => (

@@ -67,7 +67,7 @@ function Listbox({ options, value, onPick, searchable, listId }: { options: Sele
             setActive(0);
           }}
           placeholder="Search…"
-          className="mb-1 h-8 w-full rounded-md border border-border bg-background px-2 text-callout text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="mb-1 h-8 w-full rounded-md border border-border bg-background px-2 text-callout text-foreground placeholder:text-muted-foreground "
         />
       ) : null}
       <div
@@ -77,7 +77,7 @@ function Listbox({ options, value, onPick, searchable, listId }: { options: Sele
         ref={(node) => {
           if (node && !searchable) node.focus();
         }}
-        className="max-h-64 overflow-y-auto rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="max-h-64 overflow-y-auto rounded-md "
       >
         {shown.length === 0 ? <p className="px-2 py-1.5 text-callout text-muted-foreground">No matches</p> : null}
         {shown.map((option, index) => (
@@ -120,7 +120,7 @@ function Picker({ value, onValueChange, options, placeholder = "Select…", disa
           aria-label={rest["aria-label"]}
           disabled={disabled}
           className={cn(
-            "inline-flex h-8 w-full min-w-0 items-center justify-between gap-2 rounded-md border border-border bg-background px-3 text-body text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60",
+            "inline-flex h-8 w-full min-w-0 items-center justify-between gap-2 rounded-md border border-border bg-background px-3 text-body text-foreground disabled:cursor-not-allowed disabled:opacity-60",
             className,
           )}
         >

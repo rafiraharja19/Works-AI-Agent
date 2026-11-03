@@ -1,6 +1,6 @@
 import { type ReactNode, useRef, useState, useSyncExternalStore } from "react";
 import { Check, Copy, Loader2, Pause, RotateCcw, Volume2 } from "lucide-react";
-import { toast } from "sonner";
+import { notify } from "@/lib/notify";
 import { IconButton } from "@/components/icon-button";
 import { plainCalcText } from "@/lib/calc/plain";
 import { MessageTimestamp } from "@/lib/format-message-time";
@@ -48,7 +48,7 @@ export function ChatActionBar({
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1500);
     } catch {
-      toast.error(t("bot.copyFailed"));
+      notify.error(t("bot.copyFailed"));
     }
   };
 
@@ -61,7 +61,6 @@ export function ChatActionBar({
     setLoadingAudio(true);
     try {
       const { blob, truncated } = await fetchTtsAudioInfo(plainCalcText(text, { equations: "omit" }));
-      if (truncated) toast.info(t("bot.ttsTruncated"));
       const url = URL.createObjectURL(blob);
       const audio = new Audio(url);
       audioRef.current = audio;
@@ -72,12 +71,12 @@ export function ChatActionBar({
       audio.onerror = () => {
         stopTts(messageId);
         URL.revokeObjectURL(url);
-        toast.error(t("bot.ttsFailed"));
+        notify.error(t("bot.ttsFailed"));
       };
       playTts(messageId, audio);
       await audio.play();
     } catch {
-      toast.error(t("bot.ttsFailed"));
+      notify.error(t("bot.ttsFailed"));
     } finally {
       setLoadingAudio(false);
     }
@@ -87,7 +86,7 @@ export function ChatActionBar({
     setRetrying(true);
     const ok = await onRetry();
     setRetrying(false);
-    if (!ok) toast.error(t("bot.retryFailed"));
+    if (!ok) notify.error(t("bot.retryFailed"));
   };
 
   return (

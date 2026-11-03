@@ -1,6 +1,6 @@
 import { useRef, useState, useEffect } from "react";
 import { useI18n } from "@/lib/i18n";
-import { toast } from "sonner";
+import { notify } from "@/lib/notify";
 import { addCompressedChatAttachment, chatAttachmentCount } from "@/lib/chat-store";
 import type { Translate } from "@/lib/i18n";
 import { MAX_FILES_PER_MESSAGE, MAX_RAW_FILE_BYTES, MB } from "@/lib/upload-limits";
@@ -12,11 +12,11 @@ import { MAX_FILES_PER_MESSAGE, MAX_RAW_FILE_BYTES, MB } from "@/lib/upload-limi
  */
 export function attachChatFile(file: File, t: Translate): boolean {
   if (file.size > MAX_RAW_FILE_BYTES) {
-    toast.error(t("bot.fileRejectedRaw", { max: MAX_RAW_FILE_BYTES / MB }));
+    notify.error(t("bot.fileRejectedRaw", { max: MAX_RAW_FILE_BYTES / MB }));
     return false;
   }
   if (chatAttachmentCount() >= MAX_FILES_PER_MESSAGE) {
-    toast.error(t("bot.tooManyFiles", { n: MAX_FILES_PER_MESSAGE }));
+    notify.error(t("bot.tooManyFiles", { n: MAX_FILES_PER_MESSAGE }));
     return false;
   }
   addCompressedChatAttachment(file);

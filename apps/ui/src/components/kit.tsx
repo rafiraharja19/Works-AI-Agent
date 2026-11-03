@@ -2,13 +2,14 @@
 
 import { useState, type HTMLAttributes, type ReactNode } from "react";
 import { toast } from "sonner";
+import { errorCode } from "@/lib/notify";
 import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { Spinner } from "@/components/ui/spinner";
 
 export const inputClass =
-  "h-10 w-full min-w-0 rounded-md border border-border bg-background px-3 text-body text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-60";
+  "h-10 w-full min-w-0 rounded-md border border-border bg-background px-3 text-body text-foreground placeholder:text-muted-foreground    disabled:opacity-60";
 export const textareaClass = cn(inputClass, "h-auto min-h-24 py-2 leading-relaxed");
 
 /**
@@ -103,16 +104,18 @@ export function describeError(error: unknown): string {
 }
 
 /** Menjalankan aksi async dengan status sibuk dan toast sukses/gagal; mengembalikan true bila berhasil. */
-export function useAction() {
+export function useAction({ quiet = false }: { quiet?: boolean } = {}) {
   const [busy, setBusy] = useState(false);
   async function run(action: () => Promise<unknown>, success?: string): Promise<boolean> {
     setBusy(true);
     try {
       await action();
-      if (success) toast.success(success);
+      // 14b.10e-2: toast sukses hanya di Settings; di luar Settings `quiet` (umpan balik = keadaan yang terlihat).
+      if (success && !quiet) toast.success(success);
       return true;
     } catch (error) {
-      toast.error(describeError(error));
+      const code = errorCode(error);
+      toast.error(code ? `${describeError(error)} (${code})` : describeError(error));
       return false;
     } finally {
       setBusy(false);

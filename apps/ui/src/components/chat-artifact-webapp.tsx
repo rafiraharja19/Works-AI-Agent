@@ -422,7 +422,7 @@ export function ChatArtifactWebApp({
         onClick={(event) => {
           if (event.isTrusted) setPermission({ artifact, scope: getChatDraftScope() });
         }}
-        className="min-h-6 rounded-md px-1.5 text-accent-link hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-default disabled:text-muted-foreground disabled:no-underline"
+        className="min-h-6 rounded-md px-1.5 text-accent-link hover:underline disabled:cursor-default disabled:text-muted-foreground disabled:no-underline"
       >
         {t(enabled ? "bot.artifactSuggestEnabled" : "bot.artifactSuggestEnable")}
       </UnstyledButton>

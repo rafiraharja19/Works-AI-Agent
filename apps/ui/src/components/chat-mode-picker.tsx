@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
+import { notify } from "@/lib/notify";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { describeError } from "@/components/kit";
 import { ChevronDown } from "lucide-react";
@@ -37,9 +37,8 @@ export function ChatModePicker({ conversationId, streaming }: { conversationId: 
       if (conversationId) await workModeApi.set(conversationId, next);
       else await workModeApi.setLastMode(next);
       queryClient.setQueryData(key, next);
-      toast.success(t("bot.modeSet", { mode: t(`bot.mode_${next}`) }));
     } catch (error) {
-      toast.error(describeError(error) || t("bot.modeFailed"));
+      notify.error(describeError(error) || t("bot.modeFailed"));
     }
   };
   const choose = (next: WorkMode) => {

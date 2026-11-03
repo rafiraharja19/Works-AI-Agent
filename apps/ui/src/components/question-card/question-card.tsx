@@ -45,7 +45,7 @@ export function QuestionAnswered({ questions, answers }: { questions: AskUserQue
   const brief = kind === "approval" ? (first?.target ?? first?.summary ?? "") : answers.map(describe).filter(Boolean).join(" · ");
   return (
     <details className="group rounded-xl border border-border bg-surface px-3 py-2 text-body" data-ask-summary="">
-      <summary className="flex min-h-8 cursor-pointer list-none items-center gap-2 text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+      <summary className="flex min-h-8 cursor-pointer list-none items-center gap-2 text-foreground ">
         <span className="font-semibold">{title}</span>
         {brief ? <span className="min-w-0 flex-1 truncate text-muted-foreground">· {brief}</span> : <span className="flex-1" />}
         <span className="shrink-0 text-footnote text-muted-foreground group-open:hidden">Show</span>

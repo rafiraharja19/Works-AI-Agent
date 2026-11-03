@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
+import { notify } from "@/lib/notify";
 import { Button } from "@/components/ui/button";
 import { Badge, Card, Field, QueryState, inputClass, useAction } from "@/components/kit";
 import { CircleCheck, Sparkles } from "lucide-react";
@@ -24,7 +24,7 @@ function DiffView({ diff }: { diff: string }) {
 
 function ProposalCard({ proposal }: { proposal: SkillProposal }) {
   const queryClient = useQueryClient();
-  const { busy, run } = useAction();
+  const { busy, run } = useAction({ quiet: true });
   const [open, setOpen] = useState(false);
   const detail = useQuery({ queryKey: ["skill-proposal", proposal.name], queryFn: () => skillsApi.proposal(proposal.name), enabled: open });
   const refresh = async () => {
@@ -95,7 +95,7 @@ function ProposalCard({ proposal }: { proposal: SkillProposal }) {
 
 function SkillRow({ skill }: { skill: Skill }) {
   const queryClient = useQueryClient();
-  const { busy, run } = useAction();
+  const { busy, run } = useAction({ quiet: true });
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["skills"] });
   const [showVersions, setShowVersions] = useState(false);
   const detail = useQuery({ queryKey: ["skill", skill.name, skill.revision], queryFn: () => skillsApi.detail(skill.name), enabled: showVersions });
@@ -165,7 +165,7 @@ function SkillRow({ skill }: { skill: Skill }) {
 
 function DeletedSkills() {
   const queryClient = useQueryClient();
-  const { busy, run } = useAction();
+  const { busy, run } = useAction({ quiet: true });
   const deleted = useQuery({ queryKey: ["skills", "deleted"], queryFn: skillsApi.deleted });
   if (!deleted.data?.length) return null;
   return (
@@ -195,7 +195,7 @@ function DeletedSkills() {
 
 function InstallForm() {
   const queryClient = useQueryClient();
-  const { busy, run } = useAction();
+  const { busy, run } = useAction({ quiet: true });
   const [source, setSource] = useState<"folder" | "zip" | "git">("folder");
   const [location, setLocation] = useState("");
   const [subdir, setSubdir] = useState("");
@@ -210,9 +210,6 @@ function InstallForm() {
           outcome = await skillsApi.install(source, location.trim(), subdir.trim() || undefined);
         });
         if (ok && outcome) {
-          const result = outcome as Awaited<ReturnType<typeof skillsApi.install>>;
-          if (result.unchanged) toast.message("This exact version is already installed.");
-          else toast.success("Added to the approval queue. Review it below before it can be used.");
           setLocation("");
           await queryClient.invalidateQueries({ queryKey: ["skill-proposals"] });
         }

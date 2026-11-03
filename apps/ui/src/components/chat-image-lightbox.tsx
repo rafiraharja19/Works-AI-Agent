@@ -68,7 +68,7 @@ export function ChatImageLightbox({
           event.stopPropagation();
           onClose();
         }}
-        className="absolute right-4 top-4 flex size-11 items-center justify-center rounded-lg border border-border bg-surface text-muted-foreground transition-colors hover:border-accent hover:bg-accent/10 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
+        className="absolute right-4 top-4 flex size-11 items-center justify-center rounded-lg border border-border bg-surface text-muted-foreground transition-colors hover:border-accent hover:bg-accent/10 hover:text-foreground "
       >
         <X className="size-5" aria-hidden="true" />
       </UnstyledButton>
@@ -81,7 +81,7 @@ export function ChatImageLightbox({
             event.stopPropagation();
             onIndexChange((index - 1 + images.length) % images.length);
           }}
-          className="absolute left-4 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center rounded-lg border border-border bg-surface text-muted-foreground transition-colors hover:border-accent hover:bg-accent/10 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
+          className="absolute left-4 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center rounded-lg border border-border bg-surface text-muted-foreground transition-colors hover:border-accent hover:bg-accent/10 hover:text-foreground "
         >
           <ChevronLeft className="size-5" aria-hidden="true" />
         </UnstyledButton>
@@ -114,7 +114,7 @@ export function ChatImageLightbox({
                 href={image.source_url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex min-h-11 items-center gap-1 text-accent-link underline underline-offset-2 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
+                className="flex min-h-11 items-center gap-1 text-accent-link underline underline-offset-2 transition-colors hover:text-foreground "
               >
                 {t("bot.imageGalleryOpenSource")}
                 <ExternalLink className="icon-sm" aria-hidden="true" />
@@ -132,7 +132,7 @@ export function ChatImageLightbox({
             event.stopPropagation();
             onIndexChange((index + 1) % images.length);
           }}
-          className="absolute right-4 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center rounded-lg border border-border bg-surface text-muted-foreground transition-colors hover:border-accent hover:bg-accent/10 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
+          className="absolute right-4 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center rounded-lg border border-border bg-surface text-muted-foreground transition-colors hover:border-accent hover:bg-accent/10 hover:text-foreground "
         >
           <ChevronRight className="size-5" aria-hidden="true" />
         </UnstyledButton>

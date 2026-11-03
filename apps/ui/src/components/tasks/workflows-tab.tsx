@@ -19,7 +19,7 @@ const PAUSE_REASON: Record<string, string> = {
 
 function RunCard({ run }: { run: WorkflowRun }) {
   const queryClient = useQueryClient();
-  const { busy, run: act } = useAction();
+  const { busy, run: act } = useAction({ quiet: true });
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["workflow-runs"] });
   const waitingStep = run.status === "waiting" ? run.results[run.current_step] : undefined;
 
@@ -85,7 +85,7 @@ function RunCard({ run }: { run: WorkflowRun }) {
 }
 
 function Editor({ workflow, onDone }: { workflow: Workflow | null; onDone: () => void }) {
-  const { busy, run } = useAction();
+  const { busy, run } = useAction({ quiet: true });
   const [name, setName] = useState(workflow?.name ?? "");
   const [text, setText] = useState(workflow ? JSON.stringify(workflow.steps, null, 2) : EXAMPLE_STEPS);
   const [parseError, setParseError] = useState<string | null>(null);
@@ -138,7 +138,7 @@ export function WorkflowsTab() {
     queryFn: workflowsApi.runs,
     refetchInterval: (state) => (state.state.data?.some((run) => run.status === "running") ? 3000 : false),
   });
-  const { busy, run } = useAction();
+  const { busy, run } = useAction({ quiet: true });
   const [editing, setEditing] = useState<Workflow | "new" | null>(null);
   const [inputs, setInputs] = useState<Record<string, string>>({});
   const refresh = async () => {

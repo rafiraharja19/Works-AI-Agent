@@ -21,7 +21,7 @@ export const Switch = React.forwardRef<HTMLButtonElement, SwitchProps>(({ checke
     data-state={checked ? "checked" : "unchecked"}
     onClick={() => onCheckedChange(!checked)}
     className={cn(
-      "relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border border-transparent transition-colors duration-(--duration-fast) ease-(--ease-standard) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-40",
+      "relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border border-transparent transition-colors duration-(--duration-fast) ease-(--ease-standard) disabled:cursor-not-allowed disabled:opacity-40",
       checked ? "bg-primary" : "bg-border-strong",
       className,
     )}

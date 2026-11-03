@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
+import { notify } from "@/lib/notify";
 import { Button } from "@/components/ui/button";
 import { Badge, Card, Field, QueryState, inputClass, textareaClass, useAction } from "@/components/kit";
 import { Brain } from "lucide-react";
@@ -107,7 +107,7 @@ function MemoryRow({ memory, onDelete, onRestore, onSave, busy }: { memory: Memo
 
 function AddMemory() {
   const queryClient = useQueryClient();
-  const { busy, run } = useAction();
+  const { busy, run } = useAction({ quiet: true });
   const [content, setContent] = useState("");
   const [kind, setKind] = useState<MemoryKind>("preference");
   const [importance, setImportance] = useState("3");
@@ -117,12 +117,10 @@ function AddMemory() {
       className="mt-3 grid gap-3 rounded-lg border border-border p-3 sm:grid-cols-2"
       onSubmit={async (event) => {
         event.preventDefault();
-        let duplicate = false;
         const ok = await run(async () => {
-          duplicate = (await memoryApi.add(content.trim(), kind, Number(importance))).duplicate;
+          await memoryApi.add(content.trim(), kind, Number(importance));
         });
         if (ok) {
-          toast.success(duplicate ? "Already remembered" : "Memory saved");
           setContent("");
           await queryClient.invalidateQueries({ queryKey: ["memories"] });
         }
@@ -160,7 +158,7 @@ function AddMemory() {
 
 export function MemoryTab() {
   const queryClient = useQueryClient();
-  const { busy, run } = useAction();
+  const { busy, run } = useAction({ quiet: true });
   const [kind, setKind] = useState<MemoryKind | "">("");
   const [draft, setDraft] = useState("");
   const [query, setQuery] = useState("");

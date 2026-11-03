@@ -119,7 +119,7 @@ export function FilesCard({
       type="button"
       onClick={() => toggleSection(key)}
       aria-expanded={!collapsed[key]}
-      className="flex min-h-8 w-full items-center justify-between rounded-lg px-2 text-footnote font-semibold text-muted-foreground transition-colors hover:bg-surface-2 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="flex min-h-8 w-full items-center justify-between rounded-lg px-2 text-footnote font-semibold text-muted-foreground transition-colors hover:bg-surface-2 hover:text-foreground "
     >
       <span>{t("bot.filesGroupWithCount", { label, count })}</span>
       {collapsed[key] ? (

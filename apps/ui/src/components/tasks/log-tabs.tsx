@@ -10,7 +10,7 @@ import { historyApi, scheduleApi, type AuditEntry } from "@/lib/tasks-api";
 export function NotificationsTab() {
   const queryClient = useQueryClient();
   const query = useQuery({ queryKey: ["notifications"], queryFn: scheduleApi.notifications, refetchInterval: 8000 });
-  const { busy, run } = useAction();
+  const { busy, run } = useAction({ quiet: true });
   const unread = query.data?.filter((item) => !item.read_at).length ?? 0;
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["notifications"] });
 

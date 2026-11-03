@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
+import { notify } from "@/lib/notify";
 import { InspectorCard } from "@/components/inspector/session-rail";
 import { Button } from "@/components/ui/button";
 import { backgroundApi, type BackgroundRun } from "@/lib/bg-command";
@@ -24,7 +24,7 @@ export function BackgroundTasksCard({ conversationId }: { conversationId: string
   const stop = useMutation({
     mutationFn: (id: string) => backgroundApi.cancel(id),
     onSuccess: () => void client.invalidateQueries({ queryKey: ["background"] }),
-    onError: () => toast.error("Could not stop the task."),
+    onError: () => notify.error("Could not stop the task."),
   });
   const runs = (query.data ?? []).filter((run) => run.source_conversation_id === conversationId).slice(0, 5);
   if (!conversationId || runs.length === 0) return null;

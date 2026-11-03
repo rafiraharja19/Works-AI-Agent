@@ -119,7 +119,7 @@ export function ChatStreamStatus({
             <UnstyledButton
               type="button"
               onClick={onRetry}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-current px-3 text-body font-semibold transition-colors hover:bg-background/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1 focus-visible:ring-offset-background"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-current px-3 text-body font-semibold transition-colors hover:bg-background/60 "
             >
               <RotateCcw className="size-4" aria-hidden="true" />
               {t("bot.status.retry")}

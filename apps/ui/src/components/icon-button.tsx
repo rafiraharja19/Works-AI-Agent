@@ -49,7 +49,7 @@ export const IconButton = React.forwardRef<HTMLButtonElement, IconButtonProps>(
         aria-pressed={pressed}
         data-variant={variant}
         className={cn(
-          "inline-flex shrink-0 items-center justify-center rounded-md transition-colors duration-(--duration-fast) ease-(--ease-standard) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-disabled:cursor-not-allowed aria-disabled:opacity-40 disabled:cursor-not-allowed disabled:opacity-40 [&_svg]:pointer-events-none [&_svg]:icon-md",
+          "inline-flex shrink-0 items-center justify-center rounded-md transition-[color,background-color,transform,box-shadow] duration-(--duration-fast) ease-(--ease-standard) hover:-translate-y-px hover:scale-[1.03] hover:shadow-popover active:translate-y-0 active:scale-100 motion-reduce:hover:transform-none aria-disabled:hover:transform-none aria-disabled:hover:shadow-none aria-disabled:cursor-not-allowed aria-disabled:opacity-40 disabled:cursor-not-allowed disabled:opacity-40 [&_svg]:pointer-events-none [&_svg]:icon-md",
           sizes[size],
           variants[variant],
           pressed && "bg-accent/15 text-accent-link",
