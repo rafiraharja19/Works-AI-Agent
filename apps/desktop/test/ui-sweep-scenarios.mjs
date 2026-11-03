@@ -171,6 +171,69 @@ export const SCENARIOS = [
     })()`,
   })),
   {
+    // 14b.10c: panel Side Chat di 4 posisi + Fill + Float. Panel harus di dalam viewport, strip tab memuat 3 tab seed,
+    // composer panel terjangkau, dan (selain Fill/overlay/Float) composer utama tetap terjangkau di samping panel.
+    name: "side-chat-open",
+    title: "Side chat · 3 tab",
+    heights: QUICK_HEIGHTS,
+    quickWidths: [720, 1280, 1920],
+    tiers: ["quick", "full"],
+    required: ["[data-chat-column]"],
+    check: `(async () => {
+      const out = [];
+      const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+      const KEY = "works.sideChat.layout";
+      const apply = (layout) => {
+        const value = layout ? JSON.stringify(layout) : null;
+        if (value) localStorage.setItem(KEY, value); else localStorage.removeItem(KEY);
+        window.dispatchEvent(new StorageEvent("storage", { key: KEY, newValue: value }));
+      };
+      const open = async () => {
+        window.dispatchEvent(new KeyboardEvent("keydown", { key: ";", ctrlKey: true, bubbles: true }));
+        for (let i = 0; i < 20 && !document.querySelector("[data-side-chat-wrapper]"); i++) await wait(100);
+      };
+      const base = { position: "right", fill: false, width: 380, height: 320, float: { x: 48, y: 64, width: 420, height: 480 } };
+      const variants = [
+        ["right", base], ["left", { ...base, position: "left" }], ["top", { ...base, position: "top" }],
+        ["bottom", { ...base, position: "bottom" }], ["fill", { ...base, fill: true }], ["float", { ...base, position: "float" }],
+      ];
+      await open();
+      if (!document.querySelector("[data-side-chat-wrapper]")) return [{ kind: "panel-missing", detail: "panel tidak terbuka dengan Ctrl+;" }];
+      for (const [name, layout] of variants) {
+        apply(layout);
+        await wait(350);
+        const wrapper = document.querySelector("[data-side-chat-wrapper]");
+        if (!wrapper) { out.push({ kind: "panel-missing", detail: name }); continue; }
+        const mode = document.querySelector("[data-side-chat-layout]")?.getAttribute("data-side-chat-layout");
+        const box = wrapper.getBoundingClientRect();
+        if (box.left < -1 || box.top < -1 || box.right > innerWidth + 1 || box.bottom > innerHeight + 1) out.push({ kind: "panel-outside", detail: { name, mode, box: [Math.round(box.left), Math.round(box.top), Math.round(box.right), Math.round(box.bottom)], viewport: [innerWidth, innerHeight] } });
+        const tabs = wrapper.querySelectorAll("[role=tab]").length;
+        if (tabs !== 3) out.push({ kind: "tabs-count", detail: { name, tabs } });
+        const own = wrapper.querySelector("textarea");
+        if (own) {
+          own.scrollIntoView({ block: "nearest" });
+          const r = own.getBoundingClientRect();
+          const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+          if (!top || !(own === top || own.contains(top))) out.push({ kind: "panel-composer-hit", detail: { name, mode, cover: top ? top.tagName.toLowerCase() + "." + String(top.className).slice(0, 60) : null } });
+        } else out.push({ kind: "panel-composer-missing", detail: name });
+        if (mode === "split") {
+          const main = [...document.querySelectorAll("textarea")].find((el) => !wrapper.contains(el));
+          if (main) {
+            const r = main.getBoundingClientRect();
+            const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+            if (!top || !(main === top || main.contains(top))) out.push({ kind: "main-composer-hit", detail: { name, cover: top ? top.tagName.toLowerCase() + "." + String(top.className).slice(0, 60) : null } });
+            if (r.right > box.left + 1 && r.left < box.right - 1 && r.bottom > box.top + 1 && r.top < box.bottom - 1) out.push({ kind: "main-overlap", detail: name });
+          }
+        }
+        out.push({ kind: "metric", detail: { name, mode, panel: [Math.round(box.width), Math.round(box.height)] } });
+      }
+      apply(null);
+      document.querySelector('[aria-label="Close Side Chat panel"]')?.click();
+      await wait(150);
+      return out;
+    })()`,
+  },
+  {
     name: "long-300",
     title: "Perf · 300 pesan",
     heights: QUICK_HEIGHTS,

@@ -149,6 +149,15 @@ export function useSideChatLayout(): SideChatLayout {
   );
 }
 
+// Jendela lain (atau sapuan UI) yang mengubah pilihan lewat localStorage memberi tahu lewat peristiwa `storage`.
+if (typeof window !== "undefined") {
+  window.addEventListener("storage", (event) => {
+    if (event.key !== KEY) return;
+    current = parse(event.newValue);
+    for (const listener of listeners) listener();
+  });
+}
+
 /** Hanya untuk tes: kembalikan ke bawaan dan lupakan cache. */
 export function __resetSideChatLayout(): void {
   current = null;

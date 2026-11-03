@@ -1,5 +1,6 @@
+// @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
-import { clampFloat, clampPanelSize, DEFAULT_LAYOUT, fitsSplit, resizeFloat } from "./layout";
+import { clampFloat, clampPanelSize, DEFAULT_LAYOUT, fitsSplit, getSideChatLayout, resizeFloat, __resetSideChatLayout } from "./layout";
 
 describe("tata letak side chat (14b.10c)", () => {
   it("ukuran panel dibatasi minimum panel dan menyisakan minimum main chat", () => {
@@ -36,5 +37,15 @@ describe("tata letak side chat (14b.10c)", () => {
 
   it("bawaan: kanan 380 px, tanpa Fill", () => {
     expect(DEFAULT_LAYOUT).toMatchObject({ position: "right", width: 380, fill: false });
+  });
+
+  it("peristiwa storage dari jendela lain memperbarui pilihan", () => {
+    __resetSideChatLayout();
+    const value = JSON.stringify({ ...DEFAULT_LAYOUT, position: "left", fill: true });
+    window.dispatchEvent(new StorageEvent("storage", { key: "works.sideChat.layout", newValue: value }));
+    expect(getSideChatLayout()).toMatchObject({ position: "left", fill: true });
+    window.dispatchEvent(new StorageEvent("storage", { key: "works.sideChat.layout", newValue: null }));
+    expect(getSideChatLayout()).toMatchObject({ position: "right", fill: false });
+    __resetSideChatLayout();
   });
 });
