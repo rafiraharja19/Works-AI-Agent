@@ -211,7 +211,7 @@ def dispatch_skill_tool_call(name: str, args: dict[str, Any]) -> tuple[dict[str,
             ok = skills_store.record_outcome(str(args.get("name") or ""), bool(args.get("success")))
             return ({"ok": True} if ok else _error("not_found", "Skill not found.")), None
         if name in ("propose_skill", "create_skill", "update_skill") and run_context.current_origin() != run_context.ORIGIN_OWNER:
-            _audit(name, "write", "blocked", "asal kanal tidak tepercaya")  # AB-07-01: webhook/email/jadwal tidak mengusulkan skill
+            _audit(name, "write", "blocked", "origin channel is not trusted")  # AB-07-01: webhook/email/jadwal tidak mengusulkan skill
             return _error("untrusted_origin", "This run was started by a webhook, email, or schedule, so it cannot propose skills."), None
         if name == "propose_skill":
             return _submit(args, None), None  # alias lama: create bila belum ada, update bila sudah ada
@@ -259,10 +259,10 @@ def _submit(args: dict[str, Any], kind: Optional[str]) -> dict[str, Any]:
     context = run_context.current()
     key = context.task_id or ""
     if _proposals.get(key, 0) >= MAX_PROPOSALS_PER_TASK:
-        _audit("create_skill", "write", "blocked", "batas permintaan per tugas")
-        return _error("limit_reached", f"Maksimal {MAX_PROPOSALS_PER_TASK} permintaan skill per tugas.")
+        _audit("create_skill", "write", "blocked", "per-task request limit")
+        return _error("limit_reached", f"At most {MAX_PROPOSALS_PER_TASK} skill requests per task.")
     if skill_requests.count_last_day() >= skill_requests.MAX_PER_DAY:
-        _audit("create_skill", "write", "blocked", "batas permintaan harian")
+        _audit("create_skill", "write", "blocked", "daily request limit")
         return _error("limit_reached", f"The limit of {skill_requests.MAX_PER_DAY} skill requests per 24 hours has been reached.")
     name = str(args.get("name") or "")
     description = str(args.get("description") or "").strip()
@@ -270,7 +270,7 @@ def _submit(args: dict[str, Any], kind: Optional[str]) -> dict[str, Any]:
     if not skill_format.valid_name(name):
         return _error("invalid_arguments", "name is not valid (lowercase letters, digits and hyphens; no leading, trailing or repeated '-').")
     if not description or len(instructions.strip()) == 0:
-        return _error("invalid_arguments", "description dan instructions wajib diisi.")
+        return _error("invalid_arguments", "description and instructions are required.")
     if len(instructions) > MAX_INSTRUCTION_CHARS:
         return _error("too_large", f"instructions are longer than {MAX_INSTRUCTION_CHARS} characters.")
     references = args.get("references") or {}
@@ -288,7 +288,7 @@ def _submit(args: dict[str, Any], kind: Optional[str]) -> dict[str, Any]:
     if kind == "create":
         similar = similar_skills(name, description)
         if similar:
-            _audit("create_skill", "write", "blocked", f"mirip skill yang ada: {name}", {"similar": similar[:5]})
+            _audit("create_skill", "write", "blocked", f"similar to an existing skill: {name}", {"similar": similar[:5]})
             return _error("similar_exists", "A similar skill already exists: " + ", ".join(similar[:5]) + ". Use or update it (update_skill) instead of creating a new one.")
     if skill_requests.open_for(name) is not None:
         return _error("request_open", f"There is already an open request for {name}; wait for the result (skill_requests).")
@@ -305,8 +305,8 @@ def _submit(args: dict[str, Any], kind: Optional[str]) -> dict[str, Any]:
     _proposals[key] = _proposals.get(key, 0) + 1
     while len(_proposals) > 500:
         _proposals.popitem(last=False)
-    _audit("create_skill" if kind == "create" else "update_skill", "write", "asked", f"permintaan {kind} {name}", {"request": row["id"]})
-    return {"ok": True, "status": "diterima_supervisor", "request_id": row["id"], "kind": kind, "next": "Supervisor memeriksa lalu mengajukan ke pengguna. Lihat skill_requests."}
+    _audit("create_skill" if kind == "create" else "update_skill", "write", "asked", f"{kind} request {name}", {"request": row["id"]})
+    return {"ok": True, "status": "diterima_supervisor", "request_id": row["id"], "kind": kind, "next": "The supervisor reviews it, then submits it to the user. See skill_requests."}
 
 
 def _delete(args: dict[str, Any]) -> dict[str, Any]:
@@ -315,13 +315,13 @@ def _delete(args: dict[str, Any]) -> dict[str, Any]:
     if row is None or row.get("deleted_at"):
         return _error("not_found", "Skill not found.")
     if row["source"] != "proposed":
-        _audit("delete_skill", "write", "blocked", f"bukan skill buatan agent: {name}")
+        _audit("delete_skill", "write", "blocked", f"not an agent-made skill: {name}")
         return _error("not_allowed", "The agent may only delete skills created by an agent; ask the user to delete the others.")
     if skill_requests.open_for(name) is not None:
         return _error("request_open", f"There is already an open request for {name}.")
     context = run_context.current()
     created = skill_requests.create(name, "delete", task_id=context.task_id, reason=str(args.get("reason") or ""))
-    _audit("delete_skill", "write", "asked", f"permintaan hapus {name}", {"request": created["id"]})
+    _audit("delete_skill", "write", "asked", f"delete request {name}", {"request": created["id"]})
     return {"ok": True, "status": "diterima_supervisor", "request_id": created["id"], "kind": "delete"}
 
 

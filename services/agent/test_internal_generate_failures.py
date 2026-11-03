@@ -20,7 +20,7 @@ with (
     import main
     from chat_pipeline import helpers as chat_helpers
 
-APOLOGY = "Maaf, saya sedang mengalami kendala saat memproses permintaan tersebut."
+APOLOGY = "Sorry, I ran into a problem while handling that request."
 
 
 class GenerateFailureModeTests(unittest.TestCase):

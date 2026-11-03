@@ -45,7 +45,7 @@ class FakeRun:
 class FakeLayer:
     def __init__(self, frames):
         self.frames, self.calls, self.stopped, self.answers = frames, [], [], []
-        self.pending = {"id": "p1", "questions": [{"question": "Izinkan?", "options": [{"label": "Setujui"}, {"label": "Tolak"}]}]}
+        self.pending = {"id": "p1", "questions": [{"question": "Allow?", "options": [{"id": "approve", "label": "Allow once"}, {"id": "deny", "label": "Deny"}]}]}
 
     async def receive_message(self, principal, text, **kwargs):
         self.calls.append((principal, text, kwargs))
@@ -70,7 +70,7 @@ class FakeLayer:
 APPROVAL = {
     "type": "ask_user_question",
     "pending_id": "p1",
-    "questions": [{"header": "Persetujuan", "question": "Izinkan agent menulis berkas?", "options": [{"label": "Setujui"}, {"label": "Setujui sesi ini"}, {"label": "Tolak"}]}],
+    "questions": [{"header": "Approval", "kind": "approval", "question": "Allow the agent to write a file?", "options": [{"id": "approve", "label": "Allow once"}, {"id": "approve_session", "label": "Allow for this chat"}, {"id": "deny", "label": "Deny"}]}],
 }
 
 
@@ -188,29 +188,30 @@ class ApprovalTests(Case):
     def test_card_is_numbered_without_a_code_and_never_offers_the_session_option(self):
         gateway, pending = self.start_approval()
         menu = self.texts()[-1]
-        self.assertIn("1. Setujui", menu)
-        self.assertIn("2. Tolak", menu)
-        self.assertNotIn("sesi", menu)
+        self.assertIn("1. Allow once", menu)
+        self.assertIn("2. Deny", menu)
+        self.assertNotIn("this chat", menu)
         self.assertNotIn("code", menu)
         self.assertIn("2 minutes", menu)
-        self.assertEqual(pending["options"], ["Setujui", "Tolak"])
+        self.assertEqual(pending["options"], ["Allow once", "Deny"])
+        self.assertEqual(pending["answers"], ["approve", "deny"])
 
     def test_the_number_alone_approves_or_denies(self):
         gateway, pending = self.start_approval()
         self.deliver(gateway, dm("1"))
-        self.assertEqual(self.layer.answers[0][2][0]["selected"], ["Setujui"])
+        self.assertEqual(self.layer.answers[0][2][0]["selected"], ["approve"])
         self.assertEqual(self.layer.answers[0][1], "p1")
         self.assertNotIn(OWNER, gateway.pending)
         gateway, pending = self.start_approval()
         self.deliver(gateway, dm(" 2 "))
-        self.assertEqual(self.layer.answers[-1][2][0]["selected"], ["Tolak"])
+        self.assertEqual(self.layer.answers[-1][2][0]["selected"], ["deny"])
 
     def test_anything_else_denies(self):
         for reply in ("ya", "1 K7QX", "setuju!!!", "3", "0", "11"):
             with self.subTest(reply=reply):
                 gateway, pending = self.start_approval()
                 self.deliver(gateway, dm(reply))
-                self.assertEqual(self.layer.answers[-1][2][0]["selected"], ["Tolak"])
+                self.assertEqual(self.layer.answers[-1][2][0]["selected"], ["deny"])
                 self.assertIn("Cancelled.", self.texts())
 
     def test_a_stale_card_is_not_answered(self):
@@ -227,7 +228,7 @@ class ApprovalTests(Case):
         self.assertEqual(gateway.pending[OWNER]["expires_at"], 100.0 + wg.APPROVAL_TTL_SECONDS)
         now[0] += wg.APPROVAL_TTL_SECONDS + 1
         self.deliver(gateway, dm("1"))
-        self.assertEqual(self.layer.answers[-1][2][0]["selected"], ["Tolak"])
+        self.assertEqual(self.layer.answers[-1][2][0]["selected"], ["deny"])
         self.assertIn("That approval expired and was denied.", self.texts())
 
     def test_a_number_just_inside_the_window_approves(self):
@@ -236,7 +237,7 @@ class ApprovalTests(Case):
         self.deliver(gateway, dm("tulis berkas"))
         now[0] += wg.APPROVAL_TTL_SECONDS - 1
         self.deliver(gateway, dm("1"))
-        self.assertEqual(self.layer.answers[-1][2][0]["selected"], ["Setujui"])
+        self.assertEqual(self.layer.answers[-1][2][0]["selected"], ["approve"])
 
     def test_a_number_without_a_waiting_card_is_an_ordinary_message(self):
         gateway = self.gateway()

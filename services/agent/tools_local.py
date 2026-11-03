@@ -72,9 +72,6 @@ PREVIEW_CHARS = 300
 APPROVE_LABEL = "Allow once"
 SESSION_LABEL = "Allow for this chat"
 DENY_LABEL = "Deny"
-# Label kartu izin sebelum 14b.B2 (Indonesia): kartu tersimpan dari versi lama tetap bisa dijawab.
-LEGACY_APPROVE_LABELS = ("Setujui", APPROVE_LABEL)
-LEGACY_SESSION_LABELS = ("Setujui sesi ini", SESSION_LABEL)
 
 # Fase 21 (kepatuhan): model jangan menolak atau menyuruh pengguna memindahkan folder; di luar folder izin tetap panggil tool, sistem yang menampilkan kartu.
 OUTSIDE_NOTE = (
@@ -759,7 +756,7 @@ def approval_question(approval: dict[str, Any]) -> dict[str, Any]:
         options = [option for option in options if option["id"] != approval_card.SESSION_ID]
     item: dict[str, Any] = {
         "question": text,
-        "header": "Persetujuan",
+        "header": "Approval",
         "multiSelect": False,
         "options": options,
         "kind": approval_card.KIND_APPROVAL,
@@ -780,7 +777,7 @@ def approval_question(approval: dict[str, Any]) -> dict[str, Any]:
 
 
 def approval_choice(answers: Any) -> str:
-    """``approve`` / ``session`` / ``deny``. Jawaban = TEPAT satu ``id`` (``approve``/``approve_session``) atau label (baru atau lama);
+    """``approve`` / ``session`` / ``deny``. Jawaban = TEPAT satu ``id`` (``approve``/``approve_session``) atau label ("Allow once" / "Allow for this chat");
     teks bebas, kosong, atau jawaban lain = tolak."""
     if not isinstance(answers, list) or len(answers) != 1:
         return "deny"
@@ -788,15 +785,15 @@ def approval_choice(answers: Any) -> str:
     if not isinstance(selected, list) or len(selected) != 1 or not isinstance(selected[0], str):
         return "deny"
     value = selected[0]
-    if value == approval_card.APPROVE_ID or value in LEGACY_APPROVE_LABELS:
+    if value in (approval_card.APPROVE_ID, APPROVE_LABEL):
         return "approve"
-    if value == approval_card.SESSION_ID or value in LEGACY_SESSION_LABELS:
+    if value in (approval_card.SESSION_ID, SESSION_LABEL):
         return "session"
     return "deny"
 
 
 def is_approved(answers: Any) -> bool:
-    """Persetujuan hanya bila TEPAT opsi 'Setujui' yang dipilih (teks bebas atau jawaban lain = tolak)."""
+    """Persetujuan hanya bila TEPAT opsi "Allow once" yang dipilih (teks bebas atau jawaban lain = tolak)."""
     return approval_choice(answers) == "approve"
 
 
@@ -887,36 +884,36 @@ def _run_gated(args: dict[str, Any]) -> dict[str, Any]:
         return _error("invalid_approval", "The approval is not valid.")
     response, _staged = helpers._dispatch_any_tool_call(name, inner)
     if isinstance(response, dict) and "__approval__" in response:
-        return _error("nested_approval", "Tool ini butuh persetujuan lain; panggil lagi tanpa hook.")
+        return _error("nested_approval", "This tool needs a separate approval; call it again without the hook.")
     return response
 
 
 def run_approval(approval: dict[str, Any], approved: bool, *, remember_for_session: bool = False, note: str = "") -> dict[str, Any]:
-    """Hasil tool untuk model setelah pengguna menjawab. Tidak pernah melempar. ``remember_for_session`` = pilihan 'Setujui sesi ini'.
+    """Hasil tool untuk model setelah pengguna menjawab. Tidak pernah melempar. ``remember_for_session`` = pilihan "Allow for this chat".
 
     ``note`` (14b.16d): teks yang diketik pengguna di composer saat menolak ("what to do instead"); diteruskan ke model apa adanya."""
     tool, args = approval.get("tool"), approval.get("args") or {}
     if tool not in approval_policy.APPROVAL_TOOLS:
         return _error("invalid_approval", "The approval is not valid.")
     if not approved:
-        audit_event(tool, "denied", "ditolak pengguna", None, actor="user")
+        audit_event(tool, "denied", "denied by the user", None, actor="user")
         message = "The user declined this action. Do not try again unless asked; explain the alternatives."
         note = (note or "").strip()[:1000]
         if note:
             message += f" The user said to do this instead: {note}"
         return _error("denied_by_user", message)
     if _approval_expired(approval):
-        audit_event(tool, "denied", "ditolak: timeout, kartu persetujuan kedaluwarsa", None, actor="system")
+        audit_event(tool, "denied", "denied: timeout, the approval card expired", None, actor="system")
         return _error("approval_expired", "The approval card expired, so the action was not run. Ask again if it is still needed.")
     audit_event(tool, "approved", approval.get("summary", ""), None, actor="user")
     if tool == "outside_access" and remember_for_session and isinstance(args.get("grant_dir"), str):  # folder itu untuk percakapan ini sampai aplikasi ditutup
         permissions_module.grant_session(run_context.current().conversation_id, args["grant_dir"], "readwrite" if args.get("access") == "readwrite" else "read")
-        audit_event(tool, "approved", f"izinkan folder untuk sesi: {args['grant_dir'][:150]}", None, actor="user")
+        audit_event(tool, "approved", f"allow folder for this session: {args['grant_dir'][:150]}", None, actor="user")
     elif remember_for_session and approval_policy.is_browser_call(tool, args):  # browser (19.10a): izin sesi = SATU situs untuk percakapan ini, hanya di kartu yang menawarkannya (tidak pernah per tool)
         site = browser_control.grant_host_for(str(args.get("tool") or ""), args.get("arguments") or {})
         if site and approval_policy.restrictions(tool, args) is None:
             approval_policy.grant_browser_host(run_context.current().conversation_id, site)
-            audit_event(tool, "approved", f"izinkan situs browser untuk sesi: {site[:150]}", None, actor="user")
+            audit_event(tool, "approved", f"allow browser site for this session: {site[:150]}", None, actor="user")
     elif remember_for_session and tool not in approval_policy.NO_SESSION_TOOLS and not approval_policy.is_google_write(tool, args) and not args.get("secrets") and approval_policy.restrictions(tool, args) is None:  # jadwal: tanya setiap kali
         approval_policy.remember_session(tool, args, run_context.current().conversation_id)
     return _execute_approved(tool, args)
@@ -956,7 +953,7 @@ def _checkpoint(tool: str, paths: list[Path]) -> Optional[dict[str, Any]]:
     try:
         checkpoints.snapshot(paths, tool=tool, conversation_id=context.conversation_id, task_id=context.task_id, channel=context.channel)
     except Exception as exc:  # noqa: BLE001 - disk penuh, izin, atau DB: semuanya berarti tidak aman melanjutkan
-        audit_event(tool, "failed", "checkpoint gagal", {"reason": type(exc).__name__})
+        audit_event(tool, "failed", "checkpoint failed", {"reason": type(exc).__name__})
         return _error("checkpoint_failed", "A checkpoint could not be created, so the action was cancelled; the files were not changed.")
     return None
 
@@ -990,7 +987,7 @@ def _plan_moves(raw: Any) -> tuple[Optional[list[tuple[Path, Path]]], Optional[d
     seen_dest: set[str] = set()
     for item in raw:
         if not isinstance(item, dict) or not isinstance(item.get("from"), str) or not isinstance(item.get("to"), str):
-            return None, _error("invalid_arguments", "Tiap pemindahan butuh from dan to (teks)."), []
+            return None, _error("invalid_arguments", "Each move needs from and to (text)."), []
         resolved = []
         for key in ("from", "to"):
             try:
@@ -1008,7 +1005,7 @@ def _plan_moves(raw: Any) -> tuple[Optional[list[tuple[Path, Path]]], Optional[d
         if str(dest).lower() in seen_dest:
             return None, _error("duplicate_destination", f"Two files go to the same destination: {item['to']}"), []
         if dest == source:
-            return None, _error("invalid_arguments", f"Sumber dan tujuan sama: {item['from']}"), []
+            return None, _error("invalid_arguments", f"Source and destination are the same: {item['from']}"), []
         seen_dest.add(str(dest).lower())
         plan.append((source, dest))
     return plan, None, sorted(set(outside))
@@ -1270,14 +1267,14 @@ def _do_shell(args: dict) -> dict:
     if args.get("secrets"):
         env = _secret_values(args["secrets"])
         if "error" in env:
-            audit_event("run_shell", "failed", "rahasia tidak tersedia")
+            audit_event("run_shell", "failed", "secret not available")
             return env
     if args.get("background") is True:
         return _start_background(command, Path(cwd), env)
     try:
         result = executor_module.get_executor().run(command, Path(cwd), timeout=args.get("timeout_seconds"), env=env or None)
     except executor_module.ExecutorError as exc:
-        audit_event("run_shell", "failed", "executor tidak tersedia", {"reason": str(exc)[:200]})
+        audit_event("run_shell", "failed", "executor not available", {"reason": str(exc)[:200]})
         return _error("executor_unavailable", f"The executor is not available: {exc}")
     secret_list = list(env.values())
     stdout, stderr = redact_values(result.stdout, secret_list), redact_values(result.stderr, secret_list)
@@ -1297,10 +1294,10 @@ def _start_background(command: str, cwd: Path, env: Optional[dict[str, str]] = N
     try:
         info = process_manager.start(command, cwd, env or None)
     except process_manager.TooManyProcesses as exc:
-        audit_event("run_shell", "failed", "terlalu banyak proses latar")
+        audit_event("run_shell", "failed", "too many background processes")
         return _error("too_many_processes", str(exc))
     except OSError as exc:
-        audit_event("run_shell", "failed", "proses latar gagal dimulai", {"reason": type(exc).__name__})
+        audit_event("run_shell", "failed", "background process failed to start", {"reason": type(exc).__name__})
         return _error("execution_failed", f"Could not start the process: {type(exc).__name__}")
     audit_event("run_shell", "executed", f"latar {info.id}", {"background": True, "process_id": info.id})
     return {"process_id": info.id, "status": "running", "note": "Use process_manage (status, output, wait, stop) to follow it. You are notified when it ends."}
@@ -1327,7 +1324,7 @@ def _text_to_speech(args: dict) -> dict:
     text, voice = text.strip(), voice or "Kore"
     task_id = run_context.current().task_id or ""
     if _tts_calls.get(task_id, 0) >= TTS_MAX_PER_TASK:
-        audit_event("text_to_speech", "blocked", "batas per tugas", {"limit": TTS_MAX_PER_TASK})
+        audit_event("text_to_speech", "blocked", "per-task limit", {"limit": TTS_MAX_PER_TASK})
         return _error("tts_limit", f"At most {TTS_MAX_PER_TASK} speech clips per task. Ask the user before making more.")
     if len(_tts_calls) > 200:
         _tts_calls.clear()
@@ -1337,12 +1334,12 @@ def _text_to_speech(args: dict) -> dict:
 
         data = gemini_client.generate_speech(text, voice)
     except Exception as exc:  # noqa: BLE001 - layanan TTS gagal/kuota: jawab bersih, tanpa artifact
-        audit_event("text_to_speech", "failed", f"tts gagal ({len(text)} karakter)", {"chars": len(text), "code": type(exc).__name__})
+        audit_event("text_to_speech", "failed", f"tts failed ({len(text)} characters)", {"chars": len(text), "code": type(exc).__name__})
         return _error("tts_unavailable", "Speech could not be generated right now. Try again later.")
     try:
         _url, path = storage_utils.upload_ai_generated_audio(run_context.current().conversation_id, data)
     except Exception:  # noqa: BLE001 - HTTPException 502 dari penyimpanan
-        audit_event("text_to_speech", "failed", "audio tidak tersimpan", {"chars": len(text)})
+        audit_event("text_to_speech", "failed", "audio was not saved", {"chars": len(text)})
         return _error("audio_not_saved", "The audio could not be saved.")
     seconds = _wav_seconds(data)
     audit_event("text_to_speech", "allowed", f"suara {len(text)} karakter", {"chars": len(text), "seconds": seconds, "voice": voice, "bytes": len(data)})

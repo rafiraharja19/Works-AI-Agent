@@ -13,7 +13,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from store import db
 
 AI_DIR = Path(__file__).resolve().parent
-INDONESIAN = re.compile(r"\b(tidak|yang|dengan|untuk|belum|gagal|atau|sudah|harus|silakan|pesan|ditemukan)\b", re.IGNORECASE)
+INDONESIAN = re.compile(r"\b(tidak|yang|dengan|untuk|belum|gagal|atau|sudah|harus|silakan|pesan|ditemukan|butuh|wajib|diisi|tiap|tujuan|sumber|maksimal|kendala|memproses|kosong|perubahan|permintaan|memori|berkas|mohon|maaf|ditolak|dibatalkan|diizinkan|tersedia|tersimpan|disimpan|dikirim|pengguna|batas|selesai)\b", re.IGNORECASE)
 
 
 class ShapeTests(unittest.TestCase):
@@ -85,10 +85,15 @@ class SourceScanTests(unittest.TestCase):
 
 
     def test_tool_error_messages_are_english(self):
-        """14b.B2d: pesan galat tool (yang dilihat model dan diteruskan ke UI) berbahasa Inggris; UI menampilkan teks dari `code`."""
+        """14b.B2d: pesan galat tool (yang dilihat model, UI, dan Audit log) berbahasa Inggris; UI menampilkan teks dari `code`."""
         offenders = []
-        paths = sorted(AI_DIR.glob("tools_*.py")) + [AI_DIR / "tool_runtime.py"]
-        patterns = (r'_error\(\s*"[a-z_0-9]+"\s*,\s*f?"([^"]*)"', r'"message":\s*f?"([^"]*)"')
+        paths = sorted(AI_DIR.glob("tools_*.py")) + [AI_DIR / "tool_runtime.py", AI_DIR / "gemini_client.py"]
+        patterns = (
+            r'_error\(\s*"[a-z_0-9]+"\s*,\s*f?"([^"]*)"',
+            r'"(?:message|error|detail)":\s*f?"([^"]*)"',
+            r'(?:audit_event|_audit)\([^\n"]*(?:"[a-z_]+",\s*){1,2}f?"([^"]*)"',  # teks ringkasan yang tampil di Audit log
+            r'(?:raise \w*(?:Error|Unavailable\w*)|return)\(\s*f?"([^"]*)"',
+        )
         for path in paths:
             text = path.read_text(encoding="utf-8")
             for pattern in patterns:
@@ -96,7 +101,3 @@ class SourceScanTests(unittest.TestCase):
                     if INDONESIAN.search(match.group(1)):
                         offenders.append(f"{path.name}: {match.group(1)[:60]}")
         self.assertEqual(offenders, [])
-
-
-if __name__ == "__main__":
-    unittest.main()

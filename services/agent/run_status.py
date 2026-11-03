@@ -20,7 +20,6 @@ from secret_redaction import redact_secrets
 STATUSES = ("running", "waiting", "paused", "done", "failed", "cancelled")
 DISPLAY_ORDER = ("waiting", "running", "paused", "failed", "done", "cancelled")  # waiting paling atas
 SUMMARY_CHARS = 160
-APPROVAL_HEADERS = frozenset({"Persetujuan"})  # header kartu persetujuan (tools_local.request_approval)
 
 # status sumber -> (status baku, alasan)
 _TASK = {"running": ("running", None), "completed": ("done", None), "failed": ("failed", "error"), "cancelled": ("cancelled", None), "interrupted": ("failed", "interrupted"), "budget_exceeded": ("failed", "budget")}
@@ -120,11 +119,11 @@ def from_goal(row: dict[str, Any]) -> dict[str, Any]:
 
 
 def pending_kind(first: dict[str, Any]) -> str:
-    """``approval`` / ``plan`` / ``question`` dari ``kind`` kartu (14b.B2a); kartu lama tanpa ``kind`` dikenali dari header-nya."""
+    """``approval`` / ``plan`` / ``question`` dari ``kind`` kartu (14b.B2a); tanpa ``kind`` = ``question``."""
     kind = first.get("kind")
     if kind in ("approval", "plan", "question"):
         return kind
-    return "approval" if first.get("header") in APPROVAL_HEADERS else "question"
+    return "question"
 
 
 def pending_summary(kind: str, first: dict[str, Any]) -> str:

@@ -6,7 +6,7 @@ Jaminan yang ditegakkan KODE:
 
 * Hanya pesan pribadi (DM) dari nomor E.164 yang ada PERSIS di daftar nomor. Grup, pesan dari akun sendiri, dan pengirim lain diabaikan tanpa balasan.
 * Balasan hanya ke chat tempat pesan terverifikasi itu datang. Model tidak punya tool kirim WhatsApp ke nomor lain.
-* Persetujuan lewat balasan ANGKA (21.8): kartu dikirim dengan dua pilihan, "1" Setuju dan "2" Tolak; hanya balasan angka itu dari chat yang sama, untuk ``pending_id`` yang
+* Persetujuan lewat balasan ANGKA (21.8): kartu dikirim dengan dua pilihan, "1" Allow once and "2" Deny; hanya balasan angka itu dari chat yang sama, untuk ``pending_id`` yang
   masih terbuka dan belum lewat ``APPROVAL_TTL_SECONDS`` (2 menit), yang diterima. Hanya satu persetujuan menunggu per nomor; balasan lain apa pun, atau balasan setelah
   masa berlaku, = tolak. Pilihan "izinkan sesi" tidak pernah ditawarkan.
 * Kanal jauh: tanpa Auto, percakapan selalu Manual; shell boleh tetapi SELALU lewat kartu persetujuan per aksi (21.8). Lampiran dan media tidak diteruskan (hanya teks).
@@ -45,8 +45,6 @@ STOP_GRACE_SECONDS = 8
 SEALED_NAME = "session.enc"
 PLAIN_NAME = "session.sqlite3"
 DM_SERVERS = frozenset({"s.whatsapp.net", "lid"})
-SESSION_LABELS = ("Setujui sesi ini", "Allow for this chat")
-DENY_LABELS = ("Tolak", "Deny")
 REPLY_PATTERN = re.compile(r"^\s*([1-4])\s*$")
 APPROVAL_TTL_SECONDS = 120  # angka hanya berlaku sebentar; setelah itu kartu dianggap ditolak (21.8)
 HELP_TEXT = "Works is ready. Send a message to chat with the agent.\n/new - start a new conversation\n/stop - stop the running task"
@@ -377,16 +375,16 @@ class WhatsAppGateway:
         first = questions[0] if questions else {}
         raw_options = [option for option in first.get("options") or [] if isinstance(option, dict)]
         labels = [str(option.get("label", "")) for option in raw_options]
-        is_approval = first.get("kind") == "approval" or (first.get("kind") is None and first.get("header") == "Persetujuan")  # kartu lama tanpa `kind`: dari header
+        is_approval = first.get("kind") == "approval"
         simple = len(questions) == 1 and labels and not first.get("multiSelect") and not first.get("rank") and not first.get("input_type")
         body = (preface + "\n\n" if preface else "") + str(first.get("question", "The agent needs your decision."))
         if not (simple and is_approval):
             await self._send(number, split_text(body + "\n\n" + DESKTOP_ONLY)[0])
             return
-        offered = [option for option in raw_options if option.get("id") != "approve_session" and option.get("label") not in SESSION_LABELS][:2]  # izin sesi tidak pernah ditawarkan lewat WhatsApp
+        offered = [option for option in raw_options if option.get("id") != "approve_session"][:2]  # izin sesi tidak pernah ditawarkan lewat WhatsApp
         options = [str(option.get("label", "")) for option in offered]
-        answers = [str(option.get("id") or option.get("label", "")) for option in offered]  # 14b.B2c: dijawab dengan `id`, kartu lama dengan label
-        denies = [index for index, option in enumerate(offered) if option.get("id") == "deny" or option.get("label") in DENY_LABELS]
+        answers = [str(option.get("id") or option.get("label", "")) for option in offered]  # 14b.B2c: dijawab dengan `id`
+        denies = [index for index, option in enumerate(offered) if option.get("id") == "deny"]
         conversation_id = await asyncio.to_thread(wa_store.get_conversation, number)
         self.pending[number] = {"pending_id": str(event.get("pending_id", "")), "expires_at": self.clock() + APPROVAL_TTL_SECONDS, "options": options, "answers": answers, "deny_index": denies[0] if denies else len(options) - 1, "question": str(first.get("question", "")), "conversation_id": conversation_id}
         menu = "\n".join(f"{index}. {label}" for index, label in enumerate(options, start=1))

@@ -168,9 +168,9 @@ def unsupported(manifest: dict[str, Any]) -> Optional[str]:
     """Alasan manifest tidak bisa dijalankan (gagal tertutup), atau ``None``. Mount dan env didukung sejak 9.6e; di sini hanya bentuknya diperiksa ulang."""
     mounts, env = manifest.get("mounts") or [], manifest.get("env") or []
     if len(mounts) > 5 or any(not isinstance(m, dict) or not _safe_relative(m.get("path")) or m.get("access") not in ("ro", "rw") for m in mounts):
-        return "mount pada manifest tidak valid"
+        return "manifest mount is invalid"
     if len(env) > 10 or any(not isinstance(e, str) for e in env):
-        return "env pada manifest tidak valid"
+        return "manifest env is invalid"
     return None
 
 
@@ -239,7 +239,7 @@ def run(name: str, function: str, args: dict[str, Any], executor: Any = None, ne
         return _error("too_large", "args are too large.")
     stored = version_dir(name, row["version"])
     if not stored.is_dir() or skill_format.tree_hash(stored) != row["content_hash"]:
-        _audit(name, "blocked", "salinan tersimpan hilang atau berubah di luar persetujuan")
+        _audit(name, "blocked", "stored copy is missing or changed outside approval")
         return _error("tampered", "The tool's content does not match the approved version; it was not run.")
     try:
         site = deps_site(row)
@@ -249,7 +249,7 @@ def run(name: str, function: str, args: dict[str, Any], executor: Any = None, ne
     domains = manifest.get("network") or []
     values, missing = collect_env(name, manifest)
     if missing:
-        _audit(name, "blocked", "variabel lingkungan belum diisi: " + ", ".join(missing))
+        _audit(name, "blocked", "environment variables not set: " + ", ".join(missing))
         return _error("missing_env", "Variables the user has not filled in yet: " + ", ".join(missing))
     try:
         mounts = prepare_mounts(name, manifest)
@@ -269,7 +269,7 @@ def run(name: str, function: str, args: dict[str, Any], executor: Any = None, ne
                 )
                 result = runner.run(CALL_COMMAND, copy, timeout=_timeout(manifest), writable=False)
         except (host_executor.ExecutorError, tool_net.ToolNetError) as exc:
-            _audit(name, "failed", "sandbox atau jaringan tidak tersedia")
+            _audit(name, "failed", "sandbox or network not available")
             return _error("sandbox_unavailable", f"The container is not available: {exc}")
         except Exception as exc:  # noqa: BLE001 - galat tak terduga tidak boleh lolos ke agent (21.6-9, H-12)
             _audit(name, "failed", f"galat internal: {type(exc).__name__}")
@@ -279,8 +279,8 @@ def run(name: str, function: str, args: dict[str, Any], executor: Any = None, ne
         return _error("timeout", "The tool timed out.")
     marked = [line for line in (result.stdout or "").splitlines() if line.startswith(RESULT_MARK)]
     if result.exit_code != 0 or not marked:
-        _audit(name, "failed", f"{function}: gagal")
-        return _error("tool_failed", " ".join((result.stderr or result.stdout or "gagal").split())[:300])
+        _audit(name, "failed", f"{function}: failed")
+        return _error("tool_failed", " ".join((result.stderr or result.stdout or "failed").split())[:300])
     try:
         outcome = json.loads(marked[-1][len(RESULT_MARK):])
     except ValueError:

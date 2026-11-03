@@ -4,8 +4,6 @@ export type CardKind = "question" | "approval" | "plan";
 
 export function cardKind(question: AskUserQuestionItem): CardKind {
   if (question.kind) return question.kind;
-  if (question.header === "Persetujuan") return "approval";
-  if (question.header === "Plan") return "plan";
   return "question";
 }
 

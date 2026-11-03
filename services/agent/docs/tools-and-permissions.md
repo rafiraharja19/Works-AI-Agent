@@ -73,7 +73,7 @@ Urutan keputusan untuk `write_file`, `edit`, `apply_patch`, `run_shell`, dan `mc
 3. **Aturan tolak** (tabel `approval_rules`): `denied_by_rule` (dengan `rule_id`), audit `blocked`. Menang atas aturan izinkan dan izin sesi.
 4. **Aturan izinkan** atau **izin sesi**: jalan tanpa kartu; audit `approved` (aktor `system`, `detail.source` = `rule` atau `session`) lalu `executed`.
 5. **Smart approval** (15.1-g, `smart_approval.py`, mati bawaan; `smart_approval` di `PUT /api/approval-policy/settings`): hanya untuk `run_shell`, `write_file`, `edit`, `apply_patch`. Perintah dengan kata kerja berisiko (`rm`, `del`, `curl`, `git push`, `sudo`, `npm install`, dst.) langsung ke kartu; selain itu model peran `light` menerima tindakan sebagai data tak tepercaya dan harus menjawab persis `{"risk":"low"}`. Jawaban lain, galat, atau tidak ada model `light` = kartu. Lolos = audit `approved` (aktor `system`, `detail.source` = `smart`). Tidak pernah melonggarkan blocklist atau aturan tolak, dan `mcp_call` tidak pernah otomatis.
-6. Selain itu **kartu persetujuan** dengan tiga pilihan: Allow once (`approve`), Allow for this chat (`approve_session`), Deny (`deny`); label lama Setujui/Setujui sesi ini/Tolak tetap diterima.
+6. Selain itu **kartu persetujuan** dengan tiga pilihan: Allow once (`approve`), Allow for this chat (`approve_session`), Deny (`deny`); jawaban hanya berupa `id` atau label Inggris itu (label Indonesia lama tidak lagi dikenali; dibersihkan setelah audit B2, 2026-11-04).
 
 * **Blocklist keras** (`approval_policy.hard_block`; daftar hanya-baca di `GET /api/approval-policy`). Perintah dipecah menjadi segmen (pemisah `; | & newline` di luar kutip), awalan seperti `sudo` dilewati, dan pembungkus
   `powershell -Command`, `cmd /c`, `sh -c` diperiksa isinya. Yang diblokir: hapus rekursif (`rm -r`, `del`/`rd` dengan `/s`, `Remove-Item -Recurse`) pada akar drive, `/`, `~`, `$HOME`, `%USERPROFILE%`, atau folder sistem
@@ -178,7 +178,7 @@ Agent dapat mengirim kabar kemajuan, berkas, atau suara ke tempat percakapan itu
 
 ### Alur persetujuan (memakai ulang jeda `ask_user_question`)
 1. Model memanggil `write_file`/`run_shell` -> dispatcher memeriksa jalur dan kebijakan, mencatat `asked`, lalu loop agent berhenti dengan kartu
-   `ask_user_question` (`kind: approval`, header lama "Persetujuan": opsi `approve` / `approve_session` / `deny`). Panggilan lain di giliran yang sama dijawab `deferred`.
+   `ask_user_question` (`kind: approval`, header "Approval"; jenis kartu dikenali dari `kind`, bukan header: opsi `approve` / `approve_session` / `deny`). Panggilan lain di giliran yang sama dijawab `deferred`.
 2. State jeda membawa `approval` (`tool`, `args`, `slot`, `results`); `resume_guard` memvalidasinya (tool hanya `write_file`/`edit`/`apply_patch`/`run_shell`/`mcp_call`, slot kosong).
 3. Jawaban `approve` atau label `Allow once`/`Setujui` (tepat itu; teks bebas atau jawaban lain = tolak) -> `run_approval` memeriksa ulang jalur lalu mengeksekusi, mencatat
    `approved` (aktor `user`) dan `executed`/`failed`; hasilnya masuk slot dan model melanjutkan. `Tolak` -> hasil `denied_by_user`.

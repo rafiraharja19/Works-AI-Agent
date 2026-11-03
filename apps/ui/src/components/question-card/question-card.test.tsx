@@ -16,7 +16,7 @@ const CODE = ["def hitung():", "    for i in range(3):", "        print(i)", ""]
 
 const approval = (extra: Partial<AskUserQuestionItem> = {}): AskUserQuestionItem => ({
   kind: "approval",
-  header: "Persetujuan",
+  header: "Approval",
   question: "Allow Works to do this?\nRun a command",
   multiSelect: false,
   tool: "run_shell",
@@ -95,13 +95,13 @@ describe("QuestionCard: kartu izin (K2)", () => {
     expect(screen.queryByRole("radio")).toBeNull();
   });
 
-  it("payload lama (tanpa kind/id) tetap dirender dan dijawab dengan label", () => {
+  it("payload tanpa kind/id dirender sebagai pertanyaan dan dijawab dengan label", () => {
     const onSubmit = submitter();
-    const legacy: AskUserQuestionItem = { header: "Persetujuan", question: "Izinkan agent melakukan ini?\nJalankan", multiSelect: false, options: [{ label: "Setujui" }, { label: "Tolak" }] };
-    expect(cardKind(legacy)).toBe("approval");
-    render(<QuestionCard questions={[legacy]} onSubmit={onSubmit} onClose={vi.fn()} />);
-    fireEvent.click(screen.getByRole("radio", { name: /Setujui/ }));
-    expect(onSubmit.mock.calls[0]![0][0].selected).toEqual(["Setujui"]);
+    const untyped: AskUserQuestionItem = { header: "Approval", question: "Allow the agent to do this?\nRun it", multiSelect: false, options: [{ label: "Yes" }, { label: "No" }] };
+    expect(cardKind(untyped)).toBe("question");
+    render(<QuestionCard questions={[untyped]} onSubmit={onSubmit} onClose={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: /Yes/ }));
+    expect(onSubmit.mock.calls[0]![0][0].selected).toEqual(["Yes"]);
   });
 });
 

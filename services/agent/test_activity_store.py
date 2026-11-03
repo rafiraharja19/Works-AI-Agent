@@ -35,10 +35,10 @@ class ActivityCase(unittest.TestCase):
     def task(self, task_id: str, status: str, created: str, error: str | None = None) -> None:
         db.execute("INSERT INTO agent_tasks (id, kind, status, error, created_at, updated_at) VALUES (?, 'chat', ?, ?, ?, ?)", (task_id, status, error, created, created))
 
-    def pending(self, pending_id: str, conversation_id: str, header: str = "Persetujuan", question: str = "Run it?") -> None:
+    def pending(self, pending_id: str, conversation_id: str, header: str = "Approval", question: str = "Run it?") -> None:
         db.execute(
             "INSERT INTO pending_tool_calls (id, conversation_id, tool_name, state, questions, status) VALUES (?, ?, 'ask_user_question', '{}', ?, 'pending')",
-            (pending_id, conversation_id, json.dumps([{"header": header, "question": question}])),
+            (pending_id, conversation_id, json.dumps([{"header": header, "kind": "approval" if header == "Approval" else "question", "question": question}])),
         )
 
 
