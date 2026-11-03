@@ -100,3 +100,15 @@ describe("SideChatLayoutMenu (Foto 6)", () => {
     expect(getSideChatLayout()).toMatchObject({ position: "right", fill: false }); // dari mengambang kembali ke kanan
   });
 });
+
+describe("menu tata letak (revisi pemilik 14b.10c)", () => {
+  it("hanya satu tombol tata letak; kliknya membuka menu dan Fill dipilih dari menu", async () => {
+    renderWithApp(<SideChatLayoutMenu />);
+    expect(screen.queryByRole("button", { name: "Fill Side Chat" })).toBeNull();
+    const trigger = await screen.findByRole("button", { name: "Side Chat layout" });
+    expect(screen.getAllByRole("button")).toHaveLength(1);
+    fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false });
+    fireEvent.click(await screen.findByRole("menuitemradio", { name: "Fill" }));
+    expect(getSideChatLayout().fill).toBe(true);
+  });
+});

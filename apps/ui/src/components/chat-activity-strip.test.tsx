@@ -40,3 +40,16 @@ describe("ChatActivityStrip", () => {
     expect(container.querySelector("[aria-live]")).toBeNull();
   });
 });
+
+describe("ChatActivityStrip tanpa onCancel (side chat)", () => {
+  it("tidak menampilkan tombol Cancel bila onCancel tidak diberikan", async () => {
+    renderWithApp(<ChatActivityStrip stages={["generating"]} streaming startedAt={Date.now() - 2000} />);
+    await screen.findAllByText("Composing answer");
+    expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull();
+  });
+
+  it("tetap menampilkannya di main chat", async () => {
+    renderWithApp(<ChatActivityStrip stages={["generating"]} streaming startedAt={Date.now() - 2000} onCancel={() => {}} />);
+    expect(await screen.findByRole("button", { name: "Cancel" })).toBeTruthy();
+  });
+});

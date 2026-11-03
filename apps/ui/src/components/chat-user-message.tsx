@@ -209,7 +209,9 @@ export function ChatUserMessage({
             </IconButton>
           )}
         </div>
-        <MessageTimestamp createdAt={message.createdAt} />
+        <span data-message-time="" className="transition-opacity motion-reduce:transition-none [@media(hover:hover)]:opacity-0 group-hover/user-message:opacity-100 group-focus-within/user-message:opacity-100">
+          <MessageTimestamp createdAt={message.createdAt} />
+        </span>
       </div>
       {attachmentEditBlocked ? (
         <span id={editAttachmentDescriptionId} className="sr-only">

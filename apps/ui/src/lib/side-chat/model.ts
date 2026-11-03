@@ -15,6 +15,9 @@ export type SideChatMessage = {
   error?: boolean;
   /** Jawaban pengalihan: pertanyaan asli yang sebaiknya diajukan di main chat. */
   redirectQuestion?: string;
+  /** Tahap aktivitas dari frame `status` (hanya di memori; tidak disimpan ke server). */
+  stages?: string[];
+  durationMs?: number;
 };
 
 /** Satu tab side chat. `id` lokal dan stabil; `serverId` baru ada setelah giliran pertama tersimpan. */
@@ -110,10 +113,10 @@ export function appendTurn(
   };
 }
 
-export type AssistantDraft = { acc: SegmentAccumulator; legacyText: string; redirectQuestion?: string };
+export type AssistantDraft = { acc: SegmentAccumulator; legacyText: string; redirectQuestion?: string; stages: string[] };
 
 export function emptyDraft(): AssistantDraft {
-  return { acc: emptyAccumulator(), legacyText: "" };
+  return { acc: emptyAccumulator(), legacyText: "", stages: [] };
 }
 
 function draftText(draft: AssistantDraft): string {
@@ -134,6 +137,10 @@ export function applyDraftFrame(
   }
   if (frame.type === "segment_start" || frame.type === "segment_delta" || frame.type === "segment_complete") {
     const next = { ...draft, acc: applySegmentEvent(draft.acc, frame) };
+    return { draft: next, text: draftText(next), final: false };
+  }
+  if (frame.type === "status") {
+    const next = { ...draft, stages: [...draft.stages, frame.stage] };
     return { draft: next, text: draftText(next), final: false };
   }
   if (frame.type === "side_chat_redirect") {

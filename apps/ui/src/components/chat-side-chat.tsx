@@ -1,10 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowUpRight, Copy, CornerDownLeft, Loader2, Paperclip, Plus, X } from "lucide-react";
 import { toast } from "sonner";
+import { ChatActivityStrip } from "@/components/chat-activity-strip";
 import { ChatMarkdown } from "@/components/chat-markdown";
 import { IconButton } from "@/components/icon-button";
 import { UnstyledButton } from "@/components/ui/unstyled";
 import { useI18n } from "@/lib/i18n";
+import { MessageTimestamp } from "@/lib/format-message-time";
 import { canAddTab, MAX_SIDE_CHAT_TABS, tabTitle, type SideChatMessage, type SideChatTab } from "@/lib/side-chat/model";
 import {
   activateSideChatTab,
@@ -86,16 +88,16 @@ export function SideChatPanel({
           {state.tabs.map((tab) => (
             <SideChatTabButton key={tab.id} tab={tab} active={tab.id === state.activeTabId} onSelect={() => activateSideChatTab(tab.id)} onClose={() => closeTab(tab)} />
           ))}
-          <IconButton
-            label={canAddTab(state) ? t("bot.sideChatNewTab") : t("bot.sideChatNewTabLimit", { count: MAX_SIDE_CHAT_TABS })}
-            size="sm"
-            showTooltip
-            disabled={!canAddTab(state)}
-            onClick={onNewTab}
-          >
-            <Plus aria-hidden="true" />
-          </IconButton>
         </div>
+        <IconButton
+          label={canAddTab(state) ? t("bot.sideChatNewTab") : t("bot.sideChatNewTabLimit", { count: MAX_SIDE_CHAT_TABS })}
+          size="sm"
+          showTooltip
+          disabled={!canAddTab(state)}
+          onClick={onNewTab}
+        >
+          <Plus aria-hidden="true" />
+        </IconButton>
         {actions}
         <IconButton label={t("bot.sideChatClosePanel")} size="sm" showTooltip onClick={() => setSideChatPanelOpen(false)}>
           <X aria-hidden="true" />
@@ -274,19 +276,46 @@ function SideChatTabBody({
   );
 }
 
+const ACTION_ROW =
+  "flex items-center gap-0.5 transition-opacity duration-(--duration-fast) focus-within:opacity-100 group-hover/side-message:opacity-100 [@media(hover:hover)]:opacity-0";
+
+/** Waktu pesan dalam ms; null bila baris lama tidak punya waktu yang valid. */
+function messageTime(message: SideChatMessage): number | null {
+  const ms = Date.parse(message.createdAt);
+  return Number.isFinite(ms) ? ms : null;
+}
+
 function SideChatBubble({ message, onSendToMain }: { message: SideChatMessage; onSendToMain: (text: string) => void }) {
   const { t } = useI18n();
+  const time = message.streaming ? null : messageTime(message);
   if (message.role === "user") {
     return (
-      <div className="flex justify-end">
-        <p className="max-w-[88%] whitespace-pre-wrap break-words rounded-2xl bg-surface-2 px-3 py-2 text-footnote text-foreground [overflow-wrap:anywhere]">{message.text}</p>
+      <div className="group/side-message space-y-0.5">
+        <div className="flex justify-end">
+          <p className="max-w-[88%] whitespace-pre-wrap break-words rounded-2xl bg-surface-2 px-3 py-2 text-footnote text-foreground [overflow-wrap:anywhere]">{message.text}</p>
+        </div>
+        {time !== null && (
+          <div data-message-actions="" className={cn(ACTION_ROW, "justify-end")}>
+            <MessageTimestamp createdAt={time} />
+          </div>
+        )}
       </div>
     );
   }
   const finished = !message.streaming && message.text.trim().length > 0 && !message.error;
+  const showStrip = Boolean(message.streaming) || (message.stages?.length ?? 0) > 0;
+  const showButtons = finished && !message.redirectQuestion;
   return (
-    <div className="space-y-1 text-footnote" data-side-chat-answer="">
-      {message.text ? <ChatMarkdown text={message.text} streaming={message.streaming} /> : message.streaming ? <p className="text-muted-foreground">{t("bot.sideChatThinking")}</p> : null}
+    <div className="group/side-message space-y-1 text-footnote" data-side-chat-answer="">
+      {showStrip && (
+        <ChatActivityStrip
+          stages={message.stages ?? []}
+          streaming={Boolean(message.streaming)}
+          durationMs={message.durationMs}
+          startedAt={messageTime(message) ?? Date.now()}
+        />
+      )}
+      {message.text ? <ChatMarkdown text={message.text} streaming={message.streaming} /> : null}
       {message.error && (
         <p role="alert" className="text-destructive-text">
           {t("bot.sideChatFailed")}
@@ -301,19 +330,24 @@ function SideChatBubble({ message, onSendToMain }: { message: SideChatMessage; o
           {t("bot.sideChatRedirectAsk")}
         </UnstyledButton>
       )}
-      {finished && !message.redirectQuestion && (
-        <div className="flex items-center gap-0.5">
-          <IconButton
-            label={t("bot.sideChatCopy")}
-            size="sm"
-            showTooltip
-            onClick={() => void navigator.clipboard?.writeText(message.text).then(() => toast.success(t("bot.sideChatCopied")))}
-          >
-            <Copy aria-hidden="true" />
-          </IconButton>
-          <IconButton label={t("bot.sideChatSendToMain")} size="sm" showTooltip onClick={() => onSendToMain(message.text)}>
-            <ArrowUpRight aria-hidden="true" />
-          </IconButton>
+      {(showButtons || time !== null) && (
+        <div data-message-actions="" className={ACTION_ROW}>
+          {showButtons && (
+            <>
+              <IconButton
+                label={t("bot.sideChatCopy")}
+                size="sm"
+                showTooltip
+                onClick={() => void navigator.clipboard?.writeText(message.text).then(() => toast.success(t("bot.sideChatCopied")))}
+              >
+                <Copy aria-hidden="true" />
+              </IconButton>
+              <IconButton label={t("bot.sideChatSendToMain")} size="sm" showTooltip onClick={() => onSendToMain(message.text)}>
+                <ArrowUpRight aria-hidden="true" />
+              </IconButton>
+            </>
+          )}
+          {time !== null && <MessageTimestamp createdAt={time} />}
         </div>
       )}
     </div>

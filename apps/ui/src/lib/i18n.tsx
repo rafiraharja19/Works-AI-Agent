@@ -417,7 +417,6 @@ const en = {
   "bot.sideChatRemoveFile": "Remove {name}",
   "bot.sideChatFailed": "Could not answer. Try again.",
   "bot.sideChatRedirectAsk": "Ask in main chat",
-  "bot.sideChatThinking": "Answering…",
   "bot.slashBtw": "/btw: side question",
   "bot.slashCompact": "/compact: summarize earlier messages",
   "bot.slashModel": "/model: choose the model for this chat",

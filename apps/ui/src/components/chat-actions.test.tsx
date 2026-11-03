@@ -30,3 +30,14 @@ describe("ChatActionBar (14b.10a-4)", () => {
     expect((last.container.querySelector("[data-message-actions]") as HTMLElement).className).not.toContain("opacity-0");
   });
 });
+
+describe("ChatActionBar timestamp (revisi pemilik)", () => {
+  it("timestamp hanya tampil saat hover walau aksi jawaban terakhir selalu terlihat", async () => {
+    const { container } = renderWithApp(<ChatActionBar {...base} createdAt={Date.now()} alwaysVisible />);
+    await screen.findByRole("button", { name: "Copy answer" });
+    const wrapper = container.querySelector("time")!.closest("[data-message-time]") as HTMLElement;
+    expect(wrapper.className).toContain("opacity-0");
+    expect(wrapper.className).toContain("group-hover/message:opacity-100");
+    expect(wrapper.className).toContain("focus-within:opacity-100");
+  });
+});

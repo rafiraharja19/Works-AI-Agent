@@ -320,7 +320,7 @@ def seed(data_dir: Path) -> dict[str, int]:
             ("Kapan memilih PostgreSQL", "Kapan sebaiknya memilih PostgreSQL?", "Pilih PostgreSQL bila butuh banyak penulis bersamaan, ekstensi, atau replikasi."),
             ("Contoh indeks", "Beri contoh indeks parsial", "CREATE INDEX idx_aktif ON pengguna (email) WHERE aktif;"),
         ):
-            side_chat.create_tab(conv["id"], asst["id"], [{"role": "user", "content": question}, {"role": "assistant", "content": answer}], tab_title)
+            side_chat.create_tab(conv["id"], asst["id"], [{"role": "user", "content": question, "created_at": db.now_iso()}, {"role": "assistant", "content": answer, "created_at": db.now_iso()}], tab_title)
         made["sidechat"] += 1
 
     if mcp_store.get(_MCP_ID) is None:
