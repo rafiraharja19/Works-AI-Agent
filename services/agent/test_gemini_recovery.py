@@ -333,7 +333,7 @@ class NonStreamFallbackTests(unittest.TestCase):
         answer = gemini_client.generate(
             contents=[{"role": "user", "text": "hi"}], model=PRIMARY, fallback_models=[]
         )
-        self.assertIn("kendala", answer)
+        self.assertIn("ran into a problem", answer)
 
 
 if __name__ == "__main__":

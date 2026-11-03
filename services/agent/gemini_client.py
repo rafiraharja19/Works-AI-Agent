@@ -65,7 +65,7 @@ def max_tool_iterations() -> int:
     return min(max(value, 1), 50)
 
 
-TOKEN_BUDGET_NOTICE = "\n\n_Batas token untuk tugas ini sudah tercapai, jadi saya berhenti di sini. Kamu bisa mengubahnya di Pengaturan._"
+TOKEN_BUDGET_NOTICE = "\n\n_The token limit for this task was reached, so I stopped here. You can change it in Settings._"
 
 
 def token_budget_exceeded(telemetry: Any) -> bool:
@@ -152,8 +152,8 @@ MAX_TOOL_ITERATIONS = 8  # default anggaran langkah; ditimpa env AGENT_MAX_TOOL_
 RENDER_FINAL_MIN_CHARS = 400
 
 TOOL_BUDGET_APOLOGY = (
-    "Maaf, permintaan ini butuh beberapa langkah dan belum selesai "
-    "diproses. Coba ajukan lagi dengan lebih spesifik."
+    "Sorry, this request needs several steps and was not finished. "
+    "Try asking again with more detail."
 )
 
 FORCED_FINAL_MAX_ATTEMPTS = 2
@@ -192,7 +192,7 @@ def embed_texts(texts: list[str], model: Optional[str] = None) -> list[list[floa
     record_provider_call("embed")
     vectors = _adapter(name).embed(name, texts, EMBED_DIMENSIONS)
     if len(vectors) != len(texts) or any(len(v) != EMBED_DIMENSIONS for v in vectors):
-        raise RuntimeError("embedding tidak berdimensi " + str(EMBED_DIMENSIONS))
+        raise RuntimeError("embedding does not have dimensions " + str(EMBED_DIMENSIONS))
     return vectors
 
 
@@ -431,11 +431,11 @@ def generate_with_fallback(
             logger.warning(f"Fallback failed ({fallback_model}): {type(exc).__name__}")
 
     if raise_on_failure:
-        raise GeminiUnavailableError("Semua percobaan model Gemini gagal.")
+        raise GeminiUnavailableError("All Gemini model attempts failed.")
 
     return (
-        "Maaf, saya sedang mengalami kendala "
-        "saat memproses permintaan tersebut."
+        "Sorry, I ran into a problem "
+        "while handling that request."
     )
 
 
@@ -506,7 +506,7 @@ def generate_stream(
             if yielded_any:
                 raise
 
-    raise RuntimeError("Semua model Gemini gagal merespons (stream).")
+    raise RuntimeError("All Gemini models failed to respond (stream).")
 
 
 # ============================================================
@@ -967,8 +967,8 @@ def _run_agentic_loop(
                     yield ("__artifact__", payload)
                     render_response = {
                         "ok": True,
-                        "message": "Sudah ditampilkan ke pengguna. Lanjutkan hanya bagian jawaban yang belum ditulis; "
-                        "jangan mengulang isi artifact dan jangan menyebut tool ini.",
+                        "message": "Already shown to the user. Continue only with the part of the answer not yet written; "
+                        "do not repeat the artifact content and do not mention this tool.",
                     }
                 else:
                     render_all_valid = False
@@ -1317,7 +1317,7 @@ def generate_image(
             signature = _error_signature(exc)
             failures.append(f"{model}={signature}")
             logger.warning("IMAGE MODEL FAILED: model=%s error=%s", model, signature)
-    raise ImageGenerationError("Semua model gambar gagal: " + ", ".join(failures))
+    raise ImageGenerationError("All image models failed: " + ", ".join(failures))
 
 
 def _generate_image_once(
@@ -1354,7 +1354,7 @@ def _generate_image_once(
 
         candidates = response.candidates or []
         if not candidates or candidates[0].content is None:
-            raise RuntimeError("Gemini tidak mengembalikan kandidat gambar.")
+            raise RuntimeError("Gemini returned no image candidate.")
 
         for part in candidates[0].content.parts or []:
             if part.inline_data is not None and part.inline_data.data:
@@ -1362,7 +1362,7 @@ def _generate_image_once(
                     telemetry.finish_generation_attempt(attempt_id)
                 return part.inline_data.data
 
-        raise RuntimeError("Gemini tidak mengembalikan data gambar.")
+        raise RuntimeError("Gemini returned no image data.")
     except Exception as exc:
         if telemetry and attempt_id is not None:
             telemetry.fail_generation_attempt(attempt_id, exc)
@@ -1429,10 +1429,10 @@ def _generate_speech_once(text: str, voice_name: str, model: str) -> bytes:
 
     candidates = response.candidates or []
     if not candidates or candidates[0].content is None:
-        raise RuntimeError("Gemini tidak mengembalikan kandidat audio.")
+        raise RuntimeError("Gemini returned no audio candidate.")
 
     for part in candidates[0].content.parts or []:
         if part.inline_data is not None and part.inline_data.data:
             return _wrap_pcm_as_wav(part.inline_data.data)
 
-    raise RuntimeError("Gemini tidak mengembalikan data audio.")
+    raise RuntimeError("Gemini returned no audio data.")

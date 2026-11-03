@@ -59,7 +59,7 @@ def summarize(run: Run) -> tuple[str, Optional[str], Optional[str]]:
     frames = _frames(run)
     cards = [f for f in frames if f.get("type") == "ask_user_question"]
     if cards:
-        plan_text = next((str(q.get("question") or "") for f in cards for q in (f.get("questions") or []) if isinstance(q, dict) and q.get("header") == "Plan"), None)
+        plan_text = next((str(q.get("question") or "") for f in cards for q in (f.get("questions") or []) if isinstance(q, dict) and q.get("kind") == "plan"), None)
         return "needs_approval", plan_text, None  # job mode Plan: rencana tersimpan di riwayat run (Fase 18.5)
     errors = [f for f in frames if f.get("type") in ("error", "response_error")]
     text = next((f.get("message") or f.get("content") for f in reversed(frames) if f.get("type") in ("done", "response_done") and (f.get("message") or f.get("content"))), None)

@@ -52,7 +52,7 @@ class ApprovalCardContractTests(unittest.TestCase):
         self.assertEqual(item["detail"], {"type": "command", "text": "npm test\nnpm run lint"})
         self.assertIn("computer", item["reason"])
         self.assertRegex(item["expires_at"], r"^\d{4}-\d{2}-\d{2}T")
-        self.assertEqual(item["header"], "Persetujuan")  # kartu lama tetap dikenali
+        self.assertEqual(item["header"], "Approval")
 
     def test_destructive_command_marks_the_approve_option_as_danger(self):
         for command in ("rm -rf build", "git push origin main --force", "DROP TABLE users", "git reset --hard HEAD~3"):
@@ -68,12 +68,12 @@ class ApprovalCardContractTests(unittest.TestCase):
         for tool in ("coding_agent", "execute_code", "vault_fill"):
             self.assertEqual([option["id"] for option in card(tool, {})["options"]], ["approve", "deny"], tool)
 
-    def test_labels_are_english_and_legacy_labels_still_decide(self):
+    def test_labels_are_english_and_only_ids_or_current_labels_decide(self):
         self.assertEqual([option["label"] for option in card("run_shell", {"command": "ls"})["options"]], ["Allow once", "Allow for this chat", "Deny"])
         for answer, expected in (
             (["approve"], "approve"), (["approve_session"], "session"), (["deny"], "deny"),
             (["Allow once"], "approve"), (["Allow for this chat"], "session"), (["Deny"], "deny"),
-            (["Setujui"], "approve"), (["Setujui sesi ini"], "session"), (["Tolak"], "deny"),
+            (["Setujui"], "deny"), (["Setujui sesi ini"], "deny"), (["Tolak"], "deny"),  # label Indonesia lama tidak lagi dikenali
             ([], "deny"), (["approve", "deny"], "deny"), (["setuju"], "deny"), ([5], "deny"),
         ):
             self.assertEqual(tools_local.approval_choice([{"question": "q", "selected": answer}]), expected, answer)
@@ -185,8 +185,8 @@ class ActivitySummaryTests(unittest.TestCase):
         self.assertEqual((entry["kind"], entry["reason"], entry["summary"]), ("approval", "approval", "Approve run_shell: rm -rf build"))
         plan = run_status.from_pending({"id": "p2", "created_at": "2026-11-02T00:00:00"}, [tools_plan.question({"goal": "Ship it", "steps": [{"text": "x", "paths": [], "commands": []}], "risks": [], "rollback": ""})["questions"][0]])
         self.assertEqual((plan["kind"], plan["summary"]), ("plan", "Plan: Ship it"))
-        legacy = run_status.from_pending({"id": "p3", "created_at": "2026-11-02T00:00:00"}, [{"question": "Izinkan?", "header": "Persetujuan"}])
-        self.assertEqual((legacy["kind"], legacy["reason"]), ("approval", "approval"))
+        untyped = run_status.from_pending({"id": "p3", "created_at": "2026-11-02T00:00:00"}, [{"question": "Allow?", "header": "Approval"}])
+        self.assertEqual((untyped["kind"], untyped["reason"]), ("question", "question"))  # tanpa `kind` = pertanyaan, header tidak dipakai
         question = run_status.from_pending({"id": "p4", "created_at": "2026-11-02T00:00:00"}, [{"question": "Which one?", "header": "Pick", "kind": "question"}])
         self.assertEqual((question["kind"], question["summary"]), ("question", "Which one?"))
 

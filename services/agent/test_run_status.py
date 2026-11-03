@@ -63,7 +63,7 @@ class SourceMappingTests(unittest.TestCase):
             self.assertEqual(entry["conversation_id"], "c1")
 
     def test_pending_distinguishes_approval_cards_from_questions(self):
-        approval = rs.from_pending({"id": "p1", "conversation_id": "c1", "created_at": "2026-01-01T00:00:00+00:00"}, [{"header": "Persetujuan", "question": "Run git push?"}], "Deploy chat")
+        approval = rs.from_pending({"id": "p1", "conversation_id": "c1", "created_at": "2026-01-01T00:00:00+00:00"}, [{"header": "Approval", "kind": "approval", "question": "Run git push?"}], "Deploy chat")
         question = rs.from_pending({"id": "p2", "conversation_id": "c2"}, [{"header": "Pilihan", "question": "Which one?"}])
         self.assertEqual((approval["status"], approval["reason"], approval["summary"]), ("waiting", "approval", "Run git push?"))
         self.assertEqual((question["status"], question["reason"]), ("waiting", "question"))

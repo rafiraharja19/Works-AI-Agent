@@ -730,7 +730,7 @@ class AgentLoopApprovalTests(LocalToolCase):
         self.assertEqual(len(paused), 1)
         _, tool_name, args, state = paused[0]
         self.assertEqual(tool_name, "ask_user_question")
-        self.assertEqual(args["questions"][0]["header"], "Persetujuan")
+        self.assertEqual(args["questions"][0]["header"], "Approval")
         self.assertFalse(target.exists())
         approval = state["approval"]
         self.assertEqual((approval["tool"], approval["slot"]), ("write_file", 0))

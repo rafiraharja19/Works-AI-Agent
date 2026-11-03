@@ -88,7 +88,7 @@ def dispatch_web_search_tool_call(
             return tavily_search(query, include_images=include_images, include_domains=domains), None
     except Exception as exc:
         logger.warning(f"{name} error: {type(exc).__name__}")
-        return {"error": "Terjadi kendala saat mencari."}, None
+        return {"error": "Something went wrong while searching."}, None
 
     return {"error": f"Unknown tool: {name}"}, None
 
@@ -269,7 +269,7 @@ class WebSearchSession:
                         response = {**response, "page_extract": {"url": official.get("url"), "content": text}}
         except Exception as exc:
             logger.warning(f"web_search error: {type(exc).__name__}")
-            return {"error": "Terjadi kendala saat mencari."}, None
+            return {"error": "Something went wrong while searching."}, None
         return self._finalize(response, domains), None
 
     def _finalize(self, response: Dict[str, Any], domains: List[str]) -> Dict[str, Any]:

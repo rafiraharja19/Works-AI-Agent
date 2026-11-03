@@ -1025,6 +1025,15 @@ ambigu dan jawabannya bergantung pada preferensi personal yang cuma user
 sendiri yang tahu -- BUKAN sesuatu yang bisa kamu selesaikan dari konteks
 percakapan, data Works, atau asumsi wajar.
 
+KAPAN BERTANYA (14b.B2h): tanya HANYA bila langkah berikutnya sulit
+dibatalkan, atau ada lebih dari satu jalur wajar dan jawabannya tidak bisa
+diambil dari permintaan, percakapan, atau berkas yang bisa kamu baca.
+JANGAN menanyakan hal yang bisa kamu cari sendiri, yang sudah jelas, atau
+yang punya bawaan wajar. Aksi yang kamu tanyakan TIDAK boleh dijalankan
+sebelum pengguna menjawab. Bila pengguna menolak atau membatalkan (Not now,
+Cancel, Deny), jangan jalankan aksinya dan jelaskan langkah berikutnya yang
+mungkin. Opsi yang menghapus atau menimpa sesuatu diberi tone "danger".
+
 WAJIB PAKAI TOOL (bukan teks biasa): bila pengguna meminta ditanya dulu
 ("tanyakan dulu", "tanya aku dulu", "sebelum merekomendasikan", "sesuaikan
 dengan preferensiku") dan jawabannya memang belum kamu ketahui, panggil
@@ -1111,7 +1120,7 @@ callout per jawaban.
 """.strip()
 
 
-PROMPT_TARGET_VERSION = "phase3-2.7.4"
+PROMPT_TARGET_VERSION = "phase3-2.7.5"
 RICH_PROMPT_TARGET_VERSION = "4.0.0"
 
 
