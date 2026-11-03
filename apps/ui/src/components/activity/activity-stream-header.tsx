@@ -13,7 +13,7 @@ function formatClock(ms: number): string {
  * "Waiting for you" saat kartu terbuka menunggu pengguna. Tanpa tombol Cancel/Retry: Stop ada di composer (dan Esc).
  * Pesan jujur untuk server lambat dan percobaan ulang provider tetap tampil; "Reconnecting…" selama stream putus dan disambung ulang (14b.9a).
  */
-export function ActivityStreamHeader({ startedAt, stage, awaiting = false, reconnecting = false, attempt }: { startedAt: number; stage?: string; awaiting?: boolean; reconnecting?: boolean; attempt?: number }) {
+export function ActivityStreamHeader({ startedAt, stage, awaiting = false, reconnecting = false, attempt, plan = false }: { startedAt: number; stage?: string; awaiting?: boolean; reconnecting?: boolean; attempt?: number; plan?: boolean }) {
   const { t } = useI18n();
   const [elapsed, setElapsed] = useState(() => Math.max(0, Date.now() - startedAt));
   useEffect(() => {
@@ -26,6 +26,7 @@ export function ActivityStreamHeader({ startedAt, stage, awaiting = false, recon
     <div data-activity-header="" role="status" className="flex items-center gap-2 px-1 text-footnote text-muted-foreground">
       <span className={`size-1.5 shrink-0 rounded-full bg-accent ${awaiting ? "" : "animate-pulse motion-reduce:animate-none"}`} aria-hidden />
       <span className="truncate">{label}</span>
+      {plan ? <span data-plan-badge="" className="shrink-0 rounded-full border border-border px-1.5 text-caption">{t("act.plan")}</span> : null}
       {awaiting ? null : <span className="shrink-0 font-mono tabular-nums">{formatClock(elapsed)}</span>}
     </div>
   );

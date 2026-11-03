@@ -1,4 +1,3 @@
-import { notify } from "@/lib/notify";
 import { CHAT_API_BASE, getAuthHeaders } from "@/lib/chat-sse";
 
 /** Memory preferensi akun (Phase 9). Semua akses lewat backend; token sesi lokal dipakai sebagai otorisasi. */
@@ -77,26 +76,4 @@ export function undoPreference(key: string, expectedVersion: number, previousVal
       body: JSON.stringify({ expected_version: expectedVersion, previous_value: previousValue }),
     },
   );
-}
-
-export type PreferenceToastLabels = {
-  saved: string;
-  undo: string;
-  undone: string;
-  undoFailed: string;
-};
-
-/**
- * Notifikasi non-blocking "Preferensi disimpan" dengan tombol Undo (Phase 9). Undo mengembalikan nilai sebelumnya
- * atau menghapus baris baru; backend menolaknya bila preferensi sudah berubah sejak disimpan otomatis.
- */
-export function notifyPreferenceSaved(frame: PreferenceSavedFrame, labels: PreferenceToastLabels) {
-  notify.undo(labels.saved, {
-    description: `${frame.label}: ${frame.value}`,
-    duration: 10000,
-    label: labels.undo,
-    onClick: () => {
-      undoPreference(frame.key, frame.version, frame.previous_value).catch((error) => notify.error(labels.undoFailed, { cause: error }));
-    },
-  });
 }

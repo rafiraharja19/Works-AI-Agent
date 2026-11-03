@@ -1,3 +1,5 @@
+import type { LearnedItem } from "../activity/learned";
+import type { PreferenceSavedFrame } from "../account-memory";
 import type { BackgroundTask, GoalState, SubagentRun, TodoItem } from "@/lib/activity/run-state";
 import type { ResponseOutline } from "./outline";
 import type { AttachmentIssue } from "../upload-limits";
@@ -83,6 +85,10 @@ export type ChatMessage = {
   reconnecting?: boolean;
   /** Percobaan ke-N saat server AI sibuk (frame `status` stage `retrying`); hilang begitu stage lain tiba. */
   retryAttempt?: number;
+  /** Preferensi yang disimpan otomatis giliran ini (frame `preference_saved`), tampil sebagai baris dengan Undo (9f). */
+  savedPreferences?: PreferenceSavedFrame[];
+  /** Hasil belajar otomatis jawaban ini (B4f): ditarik ulang setelah giliran selesai atau dibaca saat riwayat dimuat (9f). */
+  learned?: LearnedItem[];
   /** Kerangka dari stream aktif; tidak dipersistenkan. */
   responseOutline?: ResponseOutline;
   /** Model yang benar-benar dilaporkan backend untuk jawaban ini. */

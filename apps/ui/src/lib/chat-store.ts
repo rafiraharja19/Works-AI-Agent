@@ -14,7 +14,7 @@ import {
 } from "./chat-foundation/references";
 import { getActionPromptTranslations, type TranslationKey } from "@/lib/i18n";
 import { notify } from "@/lib/notify";
-import { notifyPreferenceSaved } from "@/lib/account-memory";
+import { fetchLearned, LEARNED_RETRY_DELAYS_MS } from "@/lib/activity/learned";
 import { cancelRunning, parseToolActivity, upsertToolActivity, type ToolActivityItem } from "@/lib/activity/model";
 import { parseBackgroundUpdate, parseGoalUpdate, parseSubagentActivity, parseTodoItems, taskStatusPatch, upsertBackground, upsertSubagent } from "@/lib/activity/run-state";
 import {
@@ -1319,13 +1319,6 @@ export function askAiAboutAttachment(options: {
  * berikutnya, supaya teks jawaban AI tidak muncul secepat kedatangan
  * jaringan -- reveal terasa lebih pelan & mudah diikuti mata.
  */
-const PREFERENCE_TOAST_LABELS = {
-  saved: "Preference saved",
-  undo: "Undo",
-  undone: "Preferensi dikembalikan",
-  undoFailed: "Can't undo: the preference has changed",
-};
-
 const TOKEN_REVEAL_DELAY_MS = 30;
 
 /** Versi lama yang dibawa ke pesan bot berikutnya (diisi retry, dikonsumsi saat pesan bot dibuat). */
@@ -1542,8 +1535,9 @@ async function runStream(params: {
           });
         }
       } else if (frame.type === "preference_saved") {
-        // Phase 9: backend menyimpan preferensi eksplisit-stabil; beri tahu non-blocking + Undo.
-        notifyPreferenceSaved(frame, PREFERENCE_TOAST_LABELS);
+        // Phase 9: backend menyimpan preferensi eksplisit-stabil; tampil sebagai baris "Saved preference · Undo" di bawah jawaban (9f).
+        const current = sliceOf(run).messages.find((message) => message.id === params.botMessageId)?.savedPreferences ?? [];
+        patchRunMessage(run, params.botMessageId, { savedPreferences: [...current.filter((entry) => entry.key !== frame.key), frame] });
       } else if (frame.type === "error") {
         // Isi parsial yang sudah diterima dipertahankan; error tampil sebagai status "gagal", bukan mengganti jawaban.
         const hasPartial = finalText.trim().length > 0;
@@ -1629,6 +1623,7 @@ async function runStream(params: {
         if (sawFinal) {
           startFollowUpTail(run, frame.message_id ?? params.botMessageId);
           completeEffects();
+          if (!wasIncognito && frame.conversation_id && frame.message_id) void pollLearned(frame.conversation_id, frame.message_id);
         }
       } else if (frame.type === "follow_ups") {
         if (!run.finalized || (frame.message_id && frame.message_id !== run.finalMessageId))
@@ -1713,6 +1708,23 @@ async function runStream(params: {
       !state.treeBusy
     )
       void refreshTreeMessages(run.conversationId, run.finalMessageId);
+  }
+}
+
+/**
+ * Tinjauan belajar jalan di thread latar setelah stream ditutup (9f-2): tarik `learned` dari jalur aktif sampai ada hasil,
+ * paling banyak 3 kali (jeda 2/4/8 dtk). Berhenti bila percakapan berganti.
+ */
+async function pollLearned(conversationId: string, messageId: string) {
+  for (const delay of LEARNED_RETRY_DELAYS_MS) {
+    await new Promise((resolve) => setTimeout(resolve, delay));
+    if (state.conversationId !== conversationId) return;
+    const learned = (await fetchLearned(conversationId)).get(messageId);
+    if (state.conversationId !== conversationId) return;
+    if (learned) {
+      patchMessage(messageId, { learned });
+      return;
+    }
   }
 }
 
@@ -2007,6 +2019,14 @@ async function refreshTreeMessages(conversationId: string, completedMessageId?: 
         followUpsState: previous?.followUpsState,
         durationMs: previous?.durationMs,
         memoryUsed: previous?.memoryUsed,
+        // Keadaan giliran yang hanya hidup di sesi (todo, goal, subagen, tugas latar, preferensi) tidak ada di baris tersimpan: jangan hilang saat muat ulang dari server.
+        todos: previous?.todos,
+        goal: previous?.goal,
+        background: previous?.background,
+        subagents: previous?.subagents,
+        savedPreferences: previous?.savedPreferences,
+        learned: node.learned ?? previous?.learned,
+        toolActivity: node.toolActivity ?? previous?.toolActivity,
       };
     });
     setState({
@@ -2466,8 +2486,9 @@ async function runResumeStream(params: {
           });
         }
       } else if (frame.type === "preference_saved") {
-        // Phase 9: backend menyimpan preferensi eksplisit-stabil; beri tahu non-blocking + Undo.
-        notifyPreferenceSaved(frame, PREFERENCE_TOAST_LABELS);
+        // Phase 9: backend menyimpan preferensi eksplisit-stabil; tampil sebagai baris "Saved preference · Undo" di bawah jawaban (9f).
+        const current = sliceOf(run).messages.find((message) => message.id === params.botMessageId)?.savedPreferences ?? [];
+        patchRunMessage(run, params.botMessageId, { savedPreferences: [...current.filter((entry) => entry.key !== frame.key), frame] });
       } else if (frame.type === "error") {
         const hasPartial = finalText.trim().length > 0;
         patchRunMessage(run, params.botMessageId, {
