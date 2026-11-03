@@ -2,7 +2,7 @@ import { canUseSectionFollowup } from "@/lib/chat/sections";
 import { useCallback, useState } from "react";
 import { ChatActionBar } from "@/components/chat-actions";
 import { ActivityGroup } from "@/components/activity/activity-group";
-import { ChatActivityStrip } from "@/components/chat-activity-strip";
+import { ActivityStreamHeader } from "@/components/activity/activity-stream-header";
 import { MessageAttachmentTiles } from "@/components/chat-attachment-tile";
 import { ChatBotResponse } from "@/components/chat-bot-response";
 import { ChatReadingMode, type ReadingMessage } from "@/components/chat-reading-mode";
@@ -28,7 +28,6 @@ export function ChatMessageItem({
   onRetry,
   onRepairDiagram,
   onSend,
-  onCancel,
   onOpenPanel,
   onRespondToAction,
 }: {
@@ -42,7 +41,6 @@ export function ChatMessageItem({
   onRetry: (id: string) => Promise<boolean>;
   onRepairDiagram?: (messageId: string, failedCode: string, error?: string) => Promise<boolean>;
   onSend: (text: string) => void;
-  onCancel: () => void;
   onOpenPanel: (artifact: Record<string, unknown>) => void;
   /** Phase 308: tombol /btw di action bar; hanya muncul pada jawaban terakhir. */
   onRespondToAction: (
@@ -109,16 +107,8 @@ export function ChatMessageItem({
       {m.role === "user" && (
         <MessageAttachmentTiles attachments={m.attachments} fileNames={m.fileNames} />
       )}
-      {m.role === "bot" && (m.streaming || (m.stages?.length ?? 0) > 0) && (
-        <ChatActivityStrip
-          status={m.streamStatus}
-          stages={m.stages ?? []}
-          streaming={Boolean(m.streaming)}
-          cancelled={m.cancelled}
-          durationMs={m.durationMs}
-          startedAt={m.createdAt}
-          onCancel={onCancel}
-        />
+      {m.role === "bot" && m.streaming && !(m.toolActivity && m.toolActivity.length > 0) && (
+        <ActivityStreamHeader startedAt={m.createdAt} stage={m.stages?.at(-1)} awaiting={m.streamStatus === "awaiting_input"} />
       )}
       {m.role === "bot" && m.toolActivity && m.toolActivity.length > 0 && <ActivityGroup items={m.toolActivity} streaming={Boolean(m.streaming)} />}
       {m.role === "bot" && (

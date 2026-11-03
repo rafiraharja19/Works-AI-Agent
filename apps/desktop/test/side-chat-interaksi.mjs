@@ -156,8 +156,8 @@ async function run(theme) {
   check("dua tab menampilkan indikator sibuk", spinners === 2, `spinner=${spinners}`);
   await ev(`window.__streams[1].send({ type: "status", stage: "generating" })`);
   await sleep(300);
-  const stripInfo = await ev(`(() => { const p = document.querySelector("[data-side-chat]"); return { text: p.innerText.includes("Composing answer"), cancel: [...p.querySelectorAll("button")].some((b) => /^cancel$/i.test(b.textContent.trim())) }; })()`);
-  check("strip aktivitas tampil saat menjawab, tanpa tombol Cancel", stripInfo.text && !stripInfo.cancel, JSON.stringify(stripInfo));
+  const stripInfo = await ev(`(() => { const p = document.querySelector("[data-side-chat]"); return { text: p.innerText.includes("Working…"), cancel: [...p.querySelectorAll("button")].some((b) => /^cancel$/i.test(b.textContent.trim())) }; })()`);
+  check("header stream Working… tampil saat menjawab, tanpa tombol Cancel", stripInfo.text && !stripInfo.cancel, JSON.stringify(stripInfo));
   await ev(`window.__streams[1].send({ type: "token", text: "jawab B " }); window.__streams[0].send({ type: "token", text: "jawab A " })`);
   await sleep(300);
   await ev(`window.__streams[0].send({ type: "done", message: "jawab A selesai" }); window.__streams[0].end(); window.__streams[1].send({ type: "done", message: "jawab B selesai" }); window.__streams[1].end()`);
