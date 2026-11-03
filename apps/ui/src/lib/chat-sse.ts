@@ -1,6 +1,7 @@
 import type { ResponseOutline } from "./chat/outline";
 import { ApiError, authHeaders, getConnection } from "@/lib/api";
 import type { ResponseSegment, SegmentEvent } from "@/lib/chat-segments";
+import type { ToolActivityItem } from "@/lib/activity/model";
 
 // Works hanya bicara ke backend lokal; alamat dan token sesi datang dari klien API tunggal (`api.ts`). Nilai dibaca saat modul
 // dimuat, jadi mengubah sambungan di halaman Status memuat ulang halaman.
@@ -223,6 +224,8 @@ export type SseFrame =
       previous_value: string | null;
       version: number;
     }
+  /** 14b.B4a: satu frame per panggilan tool; dikirim lagi (id sama) saat hasil tiba. */
+  | ({ type: "tool_activity" } & ToolActivityItem)
   | { type: "error"; message: string };
 
 export type SseEvent = { id: number | null; frame: SseFrame };

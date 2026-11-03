@@ -1,6 +1,7 @@
 import { canUseSectionFollowup } from "@/lib/chat/sections";
 import { useCallback, useState } from "react";
 import { ChatActionBar } from "@/components/chat-actions";
+import { ActivityGroup } from "@/components/activity/activity-group";
 import { ChatActivityStrip } from "@/components/chat-activity-strip";
 import { MessageAttachmentTiles } from "@/components/chat-attachment-tile";
 import { ChatBotResponse } from "@/components/chat-bot-response";
@@ -119,6 +120,7 @@ export function ChatMessageItem({
           onCancel={onCancel}
         />
       )}
+      {m.role === "bot" && m.toolActivity && m.toolActivity.length > 0 && <ActivityGroup items={m.toolActivity} streaming={Boolean(m.streaming)} />}
       {m.role === "bot" && (
         <ChatBotResponse
           message={m}

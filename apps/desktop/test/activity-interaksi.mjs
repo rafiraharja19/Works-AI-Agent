@@ -1,0 +1,223 @@
+/**
+ * Uji interaksi aktivitas stream (14b.9) di Electron nyata lewat CDP, terang dan gelap. Memakai data seed SEMENTARA (bukan DB nyata).
+ * Backend tanpa penyedia AI tidak bisa menjawab, jadi hanya `POST /api/chat/stream` yang diganti stream terkendali di halaman;
+ * simpan/muat tab (`/side-chats`) tetap lewat backend sungguhan.
+ *
+ *   npm run test:activity-interaksi   (butuh `npm run build` di apps/ui dan Python backend)
+ */
+import { execFileSync, spawn } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { connectPage, listTargets } from "./cdp.mjs";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const desktopDir = join(here, "..");
+const repoRoot = join(desktopDir, "..", "..");
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const python = [process.env.WORKS_PYTHON, join(repoRoot, "services", "agent", ".venv", "Scripts", "python.exe"), "D:/VSCode/Works-AI-Agent/services/agent/.venv/Scripts/python.exe"].find((p) => p && existsSync(p));
+if (!python) throw new Error("Python backend tidak ditemukan (isi WORKS_PYTHON)");
+
+const dataDir = mkdtempSync(join(tmpdir(), "works-activity-"));
+execFileSync(python, ["-I", join(repoRoot, "services", "agent", "scripts", "manual", "seed_ui_audit.py"), "--data-dir", dataDir], { stdio: "pipe" });
+const port = 19000 + Math.floor(Math.random() * 900);
+const env = { ...process.env, WORKS_DATA_DIR: dataDir, WORKS_DEBUG_PORT: String(port), WORKS_PYTHON: python };
+delete env.ELECTRON_RUN_AS_NODE;
+const electron = spawn(createRequire(import.meta.url)("electron"), [desktopDir], { env, stdio: "ignore" });
+
+const results = [];
+const check = (name, ok, detail = "") => {
+  results.push({ name, ok, detail });
+  console.log(`  ${ok ? "OK  " : "GAGAL"} ${name}${detail ? ` — ${detail}` : ""}`);
+};
+const outDir = join(here, "out", "shots");
+mkdirSync(outDir, { recursive: true });
+let page;
+
+async function waitFor(fn, timeout = 20_000) {
+  const end = Date.now() + timeout;
+  while (Date.now() < end) {
+    try {
+      const value = await fn();
+      if (value) return value;
+    } catch {
+      /* ulangi */
+    }
+    await sleep(150);
+  }
+  return null;
+}
+const ev = (expression) => page.evaluate(expression);
+const shot = async (name) => writeFileSync(join(outDir, `activity-${name}.png`), Buffer.from((await page.send("Page.captureScreenshot", { format: "png" })).data, "base64"));
+
+/** Tombol sungguhan lewat Input (melewati menu aplikasi Electron seperti pengguna). */
+async function key(keyName, { ctrl = false, shift = false, code = keyName, vk = 0, text } = {}) {
+  const modifiers = (ctrl ? 2 : 0) | (shift ? 8 : 0);
+  await page.send("Input.dispatchKeyEvent", { type: text ? "keyDown" : "rawKeyDown", modifiers, key: keyName, code, windowsVirtualKeyCode: vk, text });
+  await page.send("Input.dispatchKeyEvent", { type: "keyUp", modifiers, key: keyName, code, windowsVirtualKeyCode: vk });
+}
+const ctrlSemicolon = () => key(";", { ctrl: true, code: "Semicolon", vk: 186 });
+const ctrlW = () => key("w", { ctrl: true, code: "KeyW", vk: 87 });
+const enter = () => key("Enter", { code: "Enter", vk: 13, text: "\r" });
+
+async function mouse(type, x, y, buttons = 1) {
+  await page.send("Input.dispatchMouseEvent", { type, x, y, button: type === "mouseMoved" && !buttons ? "none" : "left", buttons, clickCount: 1 });
+}
+async function click(selectorExpr) {
+  const rect = await ev(`(() => { const el = ${selectorExpr}; if (!el) return null; el.scrollIntoView?.({ block: "nearest" }); const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
+  if (!rect) return false;
+  await mouse("mouseMoved", rect.x, rect.y, 0);
+  await mouse("mousePressed", rect.x, rect.y);
+  await mouse("mouseReleased", rect.x, rect.y, 0);
+  return true;
+}
+async function drag(selectorExpr, dx, dy) {
+  const rect = await ev(`(() => { const el = ${selectorExpr}; if (!el) return null; const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
+  if (!rect) return false;
+  await mouse("mouseMoved", rect.x, rect.y, 0);
+  await mouse("mousePressed", rect.x, rect.y);
+  for (let i = 1; i <= 8; i++) await mouse("mouseMoved", rect.x + (dx * i) / 8, rect.y + (dy * i) / 8);
+  await mouse("mouseReleased", rect.x + dx, rect.y + dy, 0);
+  return true;
+}
+
+
+const editorBox = `document.querySelector("[data-composer-input]")`;
+async function type(text) {
+  await page.send("Input.insertText", { text });
+}
+async function installFetchMock() {
+  await ev(`(() => {
+    if (window.__mocked) return;
+    window.__mocked = true;
+    window.__sent = [];
+    const realFetch = window.fetch.bind(window);
+    window.fetch = (input, init) => {
+      const url = typeof input === "string" ? input : input.url;
+      if (!url.endsWith("/api/chat/stream") || window.__realStream) return realFetch(input, init);
+      window.__sent.push([...init.body.entries()].filter(([, v]) => typeof v === "string"));
+      const enc = new TextEncoder();
+      const body = new ReadableStream({ start(c) { c.enqueue(enc.encode("data: " + JSON.stringify({ type: "done", message: "ok" }) + String.fromCharCode(10, 10))); c.close(); } });
+      return Promise.resolve(new Response(body, { status: 200, headers: { "Content-Type": "text/event-stream" } }));
+    };
+  })()`);
+}
+const NL = String.fromCharCode(10);
+
+/** Stream terkendali: frame dikirim bertahap dari halaman (window.__push), sehingga status berjalan -> selesai bisa diamati. */
+async function installActivityStream() {
+  await ev(`(() => {
+    window.__sent = [];
+    const realFetch = window.fetch.bind(window);
+    window.fetch = (input, init) => {
+      const url = typeof input === "string" ? input : input.url;
+      if (!url.endsWith("/api/chat/stream")) return realFetch(input, init);
+      window.__sent.push(1);
+      const enc = new TextEncoder();
+      let controller;
+      const body = new ReadableStream({ start(c) { controller = c; } });
+      init?.signal?.addEventListener("abort", () => { try { controller.error(new DOMException("Aborted", "AbortError")); } catch {} });
+      window.__push = (frame) => controller.enqueue(enc.encode("data: " + JSON.stringify(frame) + String.fromCharCode(10, 10)));
+      window.__close = () => controller.close();
+      return Promise.resolve(new Response(body, { status: 200, headers: { "Content-Type": "text/event-stream", "X-Task-Id": "t-act" } }));
+    };
+  })()`);
+}
+const push = (frame) => ev(`window.__push(${JSON.stringify(frame)})`);
+const groupState = () => ev(`document.querySelector("[data-activity-group]")?.getAttribute("data-activity-group") ?? null`);
+const headerText = () => ev(`document.querySelector("[data-activity-group] > button")?.innerText ?? null`);
+const rows = () => ev(`[...document.querySelectorAll("[data-activity-row]")].map((r) => r.getAttribute("data-activity-row") + ":" + r.getAttribute("data-status"))`);
+const expanded = () => ev(`document.querySelector("[data-activity-group] > button")?.getAttribute("aria-expanded")`);
+
+/** #/chat memulihkan percakapan terakhir: mulai percakapan baru (Ctrl+Shift+O) supaya pesan uji tidak menimpa riwayat. */
+async function newChat() {
+  for (let i = 0; i < 3; i++) {
+    await key("O", { ctrl: true, shift: true, code: "KeyO", vk: 79 });
+    await sleep(700);
+    if (await ev(`!document.querySelector("[data-chat-column] [id^=msg-]")`)) return;
+  }
+}
+
+async function suite(theme) {
+  console.log(`\n== tema ${theme} ==`);
+  await ev(`(localStorage.setItem("works.theme", ${JSON.stringify(theme)}), window.works.desktop.setTheme(${JSON.stringify(theme)}))`);
+  await ev(`location.hash = "#/chat"`);
+  await page.send("Page.reload");
+  await waitFor(() => ev(`document.querySelector("[data-composer-controls]")`), 30_000);
+  await sleep(800);
+  await newChat();
+  await installActivityStream();
+  await click(editorBox);
+  await page.send("Input.insertText", { text: "uji aktivitas" });
+  await key("Enter", { code: "Enter", vk: 13, text: "\r" });
+  await waitFor(() => ev(`window.__sent.length >= 1 && typeof window.__push === "function"`), 8000);
+
+  await push({ type: "status", stage: "generating" });
+  await push({ type: "tool_activity", id: "c1", name: "run_shell", kind: "shell", summary: "Run command ls", target: "ls -la", status: "running" });
+  await sleep(500);
+  check("grup berjalan tampil dengan label progresif", (await groupState()) === "running" && /Running a command/.test(String(await headerText())), String(await headerText()));
+  check("baris berjalan terbuka (kartu shell terlihat)", await ev(`!!document.querySelector('[data-activity-card="shell"]')`));
+  await shot(`${theme}-1-berjalan`);
+
+  const out = Array.from({ length: 20 }, (_, i) => `file-${i + 1}.txt`).join(NL);
+  await push({ type: "tool_activity", id: "c1", name: "run_shell", kind: "shell", summary: "Run command ls", target: "ls -la", status: "ok", duration_ms: 1800, exit_code: 0, result_preview: out });
+  await push({ type: "tool_activity", id: "c2", name: "read_file", kind: "read", summary: "Read a.txt", target: "a.txt", status: "ok", duration_ms: 20 });
+  await push({ type: "tool_activity", id: "c3", name: "edit", kind: "edit", summary: "Edit b.txt", target: "b.txt", status: "error", error_code: "E_LOCKED", duration_ms: 40 });
+  await sleep(2500);
+  check("selesai: label kalimat lampau dengan '1 failed'", /Ran a command.*Read a file.*Edited a file.*1 failed/.test(String(await headerText())), String(await headerText()));
+  check("grup tetap terbuka karena ada galat", (await expanded()) === "true");
+  const state = await rows();
+  check("baris ok menutup, baris galat tetap terbuka", await ev(`(() => { const cards = [...document.querySelectorAll("[data-activity-card]")].map((c) => c.getAttribute("data-activity-card")); return cards.length === 1 && cards[0] === "edit"; })()`), JSON.stringify(state));
+  check("kartu galat bertepi merah dan memuat kode", await ev(`(() => { const card = document.querySelector('[data-activity-card="edit"]'); return !!card && /border-l-2/.test(card.className) && /E_LOCKED/.test(card.innerText); })()`));
+  await shot(`${theme}-2-selesai-galat`);
+
+  // buka baris shell dan tampilkan seluruh output
+  await click(`[...document.querySelectorAll("[data-activity-row=shell] > button")][0]`);
+  await sleep(300);
+  check("kartu shell memotong 12 baris dan menawarkan Show all", await ev(`(() => { const card = document.querySelector('[data-activity-card="shell"]'); return !!card && /Show all 20 lines/.test(card.innerText) && card.querySelector("pre").innerText.split(String.fromCharCode(10)).length <= 12; })()`));
+  await shot(`${theme}-3-shell`);
+
+  await push({ type: "token", text: "Selesai." });
+  await push({ type: "done", conversation_id: null, message_id: null, model: null, route: null, sources: null, web_sources: null, images: null, message: "Selesai." });
+  await ev(`window.__close()`);
+  await sleep(800);
+  check("setelah giliran selesai grup tetap ada dengan durasi tersimpan", Boolean(await groupState()) && /1\.8s|1\.9s|\d+s/.test(String(await headerText())), String(await headerText()));
+
+  // Stop: kartu berjalan menjadi cancelled
+  await ev(`location.hash = "#/chat"`);
+  await page.send("Page.reload");
+  await waitFor(() => ev(`document.querySelector("[data-composer-controls]")`), 30_000);
+  await sleep(800);
+  await newChat();
+  await installActivityStream();
+  await click(editorBox);
+  await page.send("Input.insertText", { text: "uji stop" });
+  await key("Enter", { code: "Enter", vk: 13, text: "\r" });
+  await waitFor(() => ev(`typeof window.__push === "function"`), 8000);
+  await push({ type: "tool_activity", id: "s1", name: "run_shell", kind: "shell", summary: "Run command sleep", target: "sleep 99", status: "running" });
+  await sleep(400);
+  await click(`document.querySelector('[aria-label="Stop answer"]')`);
+  await sleep(1200);
+  check("Stop mengubah kartu yang berjalan menjadi cancelled", await ev(`!!document.querySelector('[data-activity-row="shell"][data-status="cancelled"]')`), String(await rows()));
+  await shot(`${theme}-4-stop`);
+}
+
+try {
+  await waitFor(async () => (await listTargets(port)).some((t) => t.url.startsWith("app://works/")), 90_000);
+  page = await connectPage(port);
+  await page.send("Runtime.enable");
+  await page.send("Page.enable");
+  await waitFor(() => ev(`typeof window.works === "object" && !!window.works.apiBase`), 60_000);
+  await page.send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
+  for (const theme of ["dark", "light"]) await suite(theme);
+} catch (error) {
+  check("skrip berjalan tanpa galat", false, error.stack?.split("\n").slice(0, 3).join(" | "));
+} finally {
+  electron.kill();
+}
+const failed = results.filter((r) => !r.ok);
+console.log(`\n${results.length - failed.length}/${results.length} lulus`);
+for (const item of failed) console.log(`  GAGAL: ${item.name} ${item.detail}`);
+process.exit(failed.length ? 1 : 0);

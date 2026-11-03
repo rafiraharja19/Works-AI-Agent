@@ -121,6 +121,53 @@ const en = {
 
   "bot.placeholder": "Type a message or ask anything…",
   "bot.send": "Send",
+  "act.waiting": "Waiting for your approval…",
+  "act.running.shell": "Running a command…",
+  "act.running.read": "Reading files…",
+  "act.running.edit": "Editing files…",
+  "act.running.write": "Writing files…",
+  "act.running.search": "Searching…",
+  "act.running.fetch": "Reading a web page…",
+  "act.running.mcp": "Using a tool…",
+  "act.running.browser": "Using the browser…",
+  "act.running.memory": "Saving a memory…",
+  "act.running.preference": "Saving a preference…",
+  "act.running.other": "Working…",
+  "act.past.shellOne": "Ran a command",
+  "act.past.shellMany": "Ran {n} commands",
+  "act.past.readOne": "Read a file",
+  "act.past.readMany": "Read {n} files",
+  "act.past.editOne": "Edited a file",
+  "act.past.editMany": "Edited {n} files",
+  "act.past.writeOne": "Wrote a file",
+  "act.past.writeMany": "Wrote {n} files",
+  "act.past.searchOne": "Searched",
+  "act.past.searchMany": "Searched {n} times",
+  "act.past.fetchOne": "Read a web page",
+  "act.past.fetchMany": "Read {n} web pages",
+  "act.past.mcpOne": "Used a tool",
+  "act.past.mcpMany": "Used {n} tools",
+  "act.past.browserOne": "Used the browser",
+  "act.past.browserMany": "Used the browser {n} times",
+  "act.past.memoryOne": "Saved a memory",
+  "act.past.memoryMany": "Saved {n} memories",
+  "act.past.preferenceOne": "Saved a preference",
+  "act.past.preferenceMany": "Saved {n} preferences",
+  "act.past.otherOne": "Ran a tool",
+  "act.past.otherMany": "Ran {n} tools",
+  "act.failed": "{n} failed",
+  "act.stopped": "Stopped",
+  "act.cancelled": "Stopped — a running command may still finish",
+  "act.exit": "exit {code}",
+  "act.showAll": "Show all {n} lines",
+  "act.showLess": "Show less",
+  "act.loadingOutput": "Loading output…",
+  "act.outputUnavailable": "The full output is no longer available.",
+  "act.failedWith": "Failed ({code})",
+  "act.groupLabel": "Agent activity",
+  "act.repeat": "×{n}",
+  "act.input": "Input",
+  "act.output": "Output",
   "bot.stageRouting": "Choosing model",
   "bot.stageContext": "Building context",
   "bot.stageRag": "Looking up data",
@@ -788,7 +835,8 @@ function interpolate(template: string, vars?: TranslateVars) {
   return template.replace(/\{(\w+)\}/g, (match, name: string) => (name in vars ? String(vars[name]) : match));
 }
 
-const translate: Translate = (key, vars) => interpolate(en[key] ?? key, vars);
+/** Penerjemah tanpa React (tes dan kode non-komponen). */
+export const translate: Translate = (key, vars) => interpolate(en[key] ?? key, vars);
 
 const context = { lang: "en" as Lang, locale: "en-US", setLang: (_lang: Lang) => {}, t: translate };
 

@@ -15,6 +15,7 @@ import {
 import { getActionPromptTranslations, type TranslationKey } from "@/lib/i18n";
 import { notify } from "@/lib/notify";
 import { notifyPreferenceSaved } from "@/lib/account-memory";
+import { cancelRunning, parseToolActivity, upsertToolActivity, type ToolActivityItem } from "@/lib/activity/model";
 import {
   isValidFinalFrame,
   snapshotVersion,
@@ -1300,6 +1301,7 @@ async function runStream(params: {
     let sawFinal = false;
     let pausedForInput = false;
     const stages: string[] = [];
+    let toolActivity: ToolActivityItem[] = [];
     const outlineGate = new ResponseOutlineGate();
     patchRunMessage(run, params.botMessageId, {
       responseOutline: undefined,
@@ -1358,7 +1360,13 @@ async function runStream(params: {
       if (run.finalized && frame.type !== "follow_ups" && frame.type !== "explain_notes") continue;
       const responseOutline = outlineGate.receive(frame);
       if (responseOutline) patchRunMessage(run, params.botMessageId, { responseOutline });
-      if (frame.type === "status") {
+      if (frame.type === "tool_activity") {
+        const item = parseToolActivity(frame);
+        if (item) {
+          toolActivity = upsertToolActivity(toolActivity, item);
+          patchRunMessage(run, params.botMessageId, { toolActivity });
+        }
+      } else if (frame.type === "status") {
         if (
           frame.conversation_id &&
           !wasIncognito &&
@@ -1594,11 +1602,13 @@ async function runStream(params: {
     }
     const wasAborted = err instanceof DOMException && err.name === "AbortError";
     if (wasAborted) {
+      const running = sliceOf(run).messages.find((m) => m.id === params.botMessageId)?.toolActivity;
       patchRunMessage(run, params.botMessageId, {
         streaming: false,
         cancelled: true,
         streamStatus: "cancelled",
         durationMs: Date.now() - startedAt,
+        ...(running ? { toolActivity: cancelRunning(running) } : {}),
       });
     } else {
       const partial = sliceOf(run)
@@ -2276,6 +2286,7 @@ async function runResumeStream(params: {
     let pausedAgain = false;
     let segmentAcc = emptyAccumulator();
     const stages: string[] = [];
+    let toolActivity: ToolActivityItem[] = [];
     const outlineGate = new ResponseOutlineGate();
     patchRunMessage(run, params.botMessageId, {
       responseOutline: undefined,
@@ -2294,7 +2305,13 @@ async function runResumeStream(params: {
       if (run.finalized && frame.type !== "follow_ups") continue;
       const responseOutline = outlineGate.receive(frame);
       if (responseOutline) patchRunMessage(run, params.botMessageId, { responseOutline });
-      if (frame.type === "status") {
+      if (frame.type === "tool_activity") {
+        const item = parseToolActivity(frame);
+        if (item) {
+          toolActivity = upsertToolActivity(toolActivity, item);
+          patchRunMessage(run, params.botMessageId, { toolActivity });
+        }
+      } else if (frame.type === "status") {
         stages.push(frame.stage);
         patchRunMessage(run, params.botMessageId, { stages: [...stages] });
       } else if (
@@ -2455,11 +2472,13 @@ async function runResumeStream(params: {
     }
     const wasAborted = err instanceof DOMException && err.name === "AbortError";
     if (wasAborted) {
+      const running = sliceOf(run).messages.find((m) => m.id === params.botMessageId)?.toolActivity;
       patchRunMessage(run, params.botMessageId, {
         streaming: false,
         cancelled: true,
         streamStatus: "cancelled",
         durationMs: Date.now() - startedAt,
+        ...(running ? { toolActivity: cancelRunning(running) } : {}),
       });
     } else {
       patchRunMessage(run, params.botMessageId, {
