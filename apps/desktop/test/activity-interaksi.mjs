@@ -285,6 +285,9 @@ async function suite(theme) {
   check("grup yang berjalan tanpa izin memakai lencana Auto", await ev(`!!document.querySelector("[data-auto-badge]")`));
   check("preferensi: 'Saved preference: Language: Indonesian' dengan Undo", await ev(`/Saved preference: Language: Indonesian/.test(document.querySelector("[data-learning-rows]")?.innerText ?? "") && /Undo/.test(document.querySelector("[data-learning-rows]")?.innerText ?? "")`));
   check("belajar otomatis ditarik ulang: 'Remembered: Suka kopi' dengan Undo", await ev(`/Remembered: Suka kopi/.test(document.querySelector("[data-learning-rows]")?.innerText ?? "")`), String(await ev(`document.querySelector("[data-learning-rows]")?.innerText ?? null`)));
+  await ev(`document.querySelector("[data-goal-divider]")?.scrollIntoView({ block: "start" })`);
+  await sleep(400);
+  await shot(`${theme}-4c-baris-khas-atas`);
   await ev(`document.querySelector("[data-learning-rows]")?.scrollIntoView({ block: "center" })`);
   await sleep(400);
   await shot(`${theme}-4c-baris-khas`);

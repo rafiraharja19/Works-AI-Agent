@@ -1,3 +1,4 @@
+import { Bookmark, Brain, Sparkles, type LucideIcon } from "lucide-react";
 import { useState } from "react";
 import { UnstyledButton } from "@/components/ui/unstyled";
 import { undoPreference, type PreferenceSavedFrame } from "@/lib/account-memory";
@@ -7,9 +8,10 @@ import { notify } from "@/lib/notify";
 
 type UndoState = "idle" | "busy" | "done";
 
-function Row({ text, action }: { text: string; action?: { label: string; onClick: () => void; disabled?: boolean } }) {
+function Row({ icon: Icon, text, action }: { icon: LucideIcon; text: string; action?: { label: string; onClick: () => void; disabled?: boolean } }) {
   return (
     <li className="flex min-h-7 flex-wrap items-center gap-x-1.5 px-1 text-footnote text-muted-foreground" data-learning-row="">
+      <Icon className="icon-sm shrink-0" aria-hidden />
       <span className="min-w-0 truncate">{text}</span>
       {action ? (
         <>
@@ -36,22 +38,23 @@ function PreferenceRow({ saved }: { saved: PreferenceSavedFrame }) {
       },
     );
   };
-  if (undo === "done") return <Row text={t("act.pref.undone", { text: `${saved.label}: ${saved.value}` })} />;
-  return <Row text={t("act.pref.saved", { text: `${saved.label}: ${saved.value}` })} action={{ label: t("act.undo"), onClick: run, disabled: undo === "busy" }} />;
+  if (undo === "done") return <Row icon={Bookmark} text={t("act.pref.undone", { text: `${saved.label}: ${saved.value}` })} />;
+  return <Row icon={Bookmark} text={t("act.pref.saved", { text: `${saved.label}: ${saved.value}` })} action={{ label: t("act.undo"), onClick: run, disabled: undo === "busy" }} />;
 }
 
 function LearnedRows({ items }: { items: readonly LearnedItem[] }) {
   const { t } = useI18n();
   const [undo, setUndo] = useState<UndoState>("idle");
   const review = () => (window.location.hash = "#/inbox");
-  if (items.length > 1) return <Row text={t("act.learned.many", { n: items.length })} action={{ label: t("act.learned.review"), onClick: review }} />;
+  if (items.length > 1) return <Row icon={Brain} text={t("act.learned.many", { n: items.length })} action={{ label: t("act.learned.review"), onClick: review }} />;
   const item = items[0]!;
-  if (item.kind === "skill") return <Row text={t("act.learned.suggestedSkill", { text: item.summary })} action={{ label: t("act.learned.review"), onClick: review }} />;
+  if (item.kind === "skill") return <Row icon={Sparkles} text={t("act.learned.suggestedSkill", { text: item.summary })} action={{ label: t("act.learned.review"), onClick: review }} />;
   if (item.status === "approved" && item.memoryId) {
-    if (undo === "done") return <Row text={t("act.learned.forgot", { text: item.summary })} />;
+    if (undo === "done") return <Row icon={Brain} text={t("act.learned.forgot", { text: item.summary })} />;
     const memoryId = item.memoryId;
     return (
       <Row
+        icon={Brain}
         text={t("act.learned.remembered", { text: item.summary })}
         action={{
           label: t("act.undo"),
@@ -70,7 +73,7 @@ function LearnedRows({ items }: { items: readonly LearnedItem[] }) {
       />
     );
   }
-  return <Row text={t("act.learned.suggestedMemory", { text: item.summary })} action={{ label: t("act.learned.review"), onClick: review }} />;
+  return <Row icon={Brain} text={t("act.learned.suggestedMemory", { text: item.summary })} action={{ label: t("act.learned.review"), onClick: review }} />;
 }
 
 /** Baris khas Works di bawah jawaban (14b.9f): preferensi tersimpan dengan Undo, dan hasil belajar otomatis (Remembered/Suggested/Learned N things). */
