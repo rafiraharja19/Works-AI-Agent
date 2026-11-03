@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowUpRight, Copy, Loader2, Plus, X } from "lucide-react";
 import { notify } from "@/lib/notify";
-import { ChatActivityStrip } from "@/components/chat-activity-strip";
+import { ActivityStreamHeader } from "@/components/activity/activity-stream-header";
 import { ChatMarkdown } from "@/components/chat-markdown";
 import { SideComposer } from "@/components/chat-side-composer";
 import { IconButton } from "@/components/icon-button";
@@ -258,18 +258,10 @@ function SideChatBubble({ message, onSendToMain }: { message: SideChatMessage; o
     );
   }
   const finished = !message.streaming && message.text.trim().length > 0 && !message.error;
-  const showStrip = Boolean(message.streaming) || (message.stages?.length ?? 0) > 0;
   const showButtons = finished && !message.redirectQuestion;
   return (
     <div className="group/side-message space-y-1 text-footnote" data-side-chat-answer="">
-      {showStrip && (
-        <ChatActivityStrip
-          stages={message.stages ?? []}
-          streaming={Boolean(message.streaming)}
-          durationMs={message.durationMs}
-          startedAt={messageTime(message) ?? Date.now()}
-        />
-      )}
+      {message.streaming && <ActivityStreamHeader startedAt={messageTime(message) ?? Date.now()} stage={message.stages?.at(-1)} />}
       {message.text ? <ChatMarkdown text={message.text} streaming={message.streaming} /> : null}
       {message.error && (
         <p role="alert" className="text-destructive-text">

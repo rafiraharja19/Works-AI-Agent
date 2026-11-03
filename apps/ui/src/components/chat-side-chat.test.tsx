@@ -137,7 +137,7 @@ describe("SideChatPanel revisi pemilik (14b.10c)", () => {
       }),
     );
     const { container } = renderWithApp(<SideChatPanel {...props()} />);
-    expect((await screen.findAllByText("Composing answer")).length).toBeGreaterThan(0);
+    expect(await screen.findByText("Working…")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull();
     expect(screen.queryByText("Answering…")).toBeNull();
     expect(container.querySelectorAll("time")).toHaveLength(1); // hanya pertanyaan

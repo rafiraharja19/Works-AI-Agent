@@ -155,8 +155,11 @@ async function suite(theme) {
   await waitFor(() => ev(`window.__sent.length >= 1 && typeof window.__push === "function"`), 8000);
 
   await push({ type: "status", stage: "generating" });
+  await sleep(500);
+  check("sebelum ada aktivitas: header \"Working…\" tampil, tanpa kartu lama dan tombol Cancel", await ev(`(() => { const h = document.querySelector("[data-activity-header]"); return !!h && /Working…/.test(h.innerText) && !document.body.innerText.includes("Composing answer") && ![...document.querySelectorAll("button")].some((b) => /^cancel$/i.test(b.textContent.trim())); })()`));
   await push({ type: "tool_activity", id: "c1", name: "run_shell", kind: "shell", summary: "Run command ls", target: "ls -la", status: "running" });
   await sleep(500);
+  check("saat grup tampil, header Working… tidak dobel", await ev(`!document.querySelector("[data-activity-header]")`));
   check("grup berjalan tampil dengan label progresif", (await groupState()) === "running" && /Running a command/.test(String(await headerText())), String(await headerText()));
   check("baris berjalan terbuka (kartu shell terlihat)", await ev(`!!document.querySelector('[data-activity-card="shell"]')`));
   await shot(`${theme}-1-berjalan`);

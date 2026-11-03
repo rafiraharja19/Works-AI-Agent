@@ -631,7 +631,6 @@ function BotPage() {
                         isLast={index === messages.length - 1}
                         onRepairDiagram={repairDiagram}
                         onSend={(text) => void send(text)}
-                        onCancel={cancelStream}
                         onOpenPanel={setActiveArtifact}
                         onRespondToAction={(messageId, decisions) =>
                           respondToAction({ messageId, decisions })
