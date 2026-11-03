@@ -653,7 +653,10 @@ export async function refreshConversationList() {
   const ticket = sessionTicket();
   try {
     const rows = await listConversations();
-    if (requestId !== conversationListRequestId || !isCurrent(ticket)) return;
+    // Daftar riwayat bersifat global: hanya permintaan yang lebih baru yang membuatnya basi. Tiket sesi (tujuan percakapan
+    // aktif) tidak dipakai di sini; kalau dipakai, initChat yang memilih percakapan terakhir saat daftar masih dimuat
+    // membuang hasilnya dan sidebar tetap kosong sampai polling berikutnya (S2-7).
+    if (requestId !== conversationListRequestId) return;
     setState({
       ...state,
       conversations: rows.filter((conversation) => !deletedConversationIds.has(conversation.id)),
