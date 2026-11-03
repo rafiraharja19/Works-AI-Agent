@@ -885,7 +885,7 @@ Dimulai **setelah seluruh Fase 19 selesai** (19.0–19.11, termasuk rilis 1.7.0 
 
 ### 7.7 Fase 14b: rombakan GUI Works (rilis 1.10.0; dikerjakan setelah Fase 21)
 
-**Sumber tunggal:** [design/rencana-14b.md](design/rencana-14b.md). Bacalah §2 (aturan kerja), §3 (siklus dan gerbang), §6 (kontrak K1–K12) dan hanya bagian sub-fase yang dikerjakan; jangan memakai [rencana-14b-checkpoint.md](design/rencana-14b-checkpoint.md) atau `docs/history/` sebagai instruksi. Bahan: [audit-ui-ux.md](design/audit-ui-ux.md), [audit-ui-ux-2.md](design/audit-ui-ux-2.md), [agentic-activity-stream.md](design/agentic-activity-stream.md), [decision-card.md](design/decision-card.md), aturan desain [apple-design.md](design/apple-design.md), mockup [mockup-14b.html](design/mockup-14b.html).
+**Sumber tunggal:** [design/rencana-14b.md](design/rencana-14b.md). Bacalah §2 (aturan kerja), §3 (siklus dan gerbang; **§3.5 laporan komparasi Plan/Mockup vs Works wajib mulai 14b.9f, §3.6 gerbang audit pemilik setelah 9f**), §6 (kontrak K1–K12) dan hanya bagian sub-fase yang dikerjakan; jangan memakai [rencana-14b-checkpoint.md](design/rencana-14b-checkpoint.md) atau `docs/history/` sebagai instruksi. Bahan: [audit-ui-ux.md](design/audit-ui-ux.md), [audit-ui-ux-2.md](design/audit-ui-ux-2.md), [agentic-activity-stream.md](design/agentic-activity-stream.md), [decision-card.md](design/decision-card.md), aturan desain [apple-design.md](design/apple-design.md), mockup [mockup-14b.html](design/mockup-14b.html).
 
 **Prasyarat terpenuhi:** Fase 21 selesai dan 1.9.8 terbit (2026-11-01). Status dasar kode: tag `v1.9.8`, migrasi berikutnya **0063** (dipakai 14b.B1a; 0064 dipakai 14b.B3; 0065-0068 dipakai 14b.B4; berikutnya 0069), baseline `apps/ui` 79 berkas / 573 tes lulus (rencana §10, §15).
 

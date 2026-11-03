@@ -105,11 +105,74 @@ Kode ID: audit 1 dan audit 2 ditulis tanpa awalan (polanya tidak bertabrakan). B
 7. Tinjauan Opus: `code-review` medium. Ditambah tinjauan keamanan untuk 14b.B2 (gateway), 14b.10b (iframe web-app), dan 14b.14 (IPC dialog).
 8. Perbarui baris 14b di `docs/PLAN.md`, kolom status di matriks cakupan `docs/design/rencana-14b.md` (§9), dan `docs/status/fase-14b.md`.
 
+9. **Laporan komparasi Plan/Mockup vs Works (wajib mulai 14b.9 irisan 9f; format di §3.5).** Ditulis sebelum PR dibuka dan dilampirkan ke PR.
+
 ### 3.3 Akhir sub-fase
 - PR dibuka.
 - PushNotification berisi ringkasan dan tautan screenshot.
 - **BERHENTI:** pemilik meninjau.
 - Setelah disetujui: CI hijau, merge (D2), hapus cabang lokal, lalu sub-fase berikutnya.
+
+### 3.5 Laporan komparasi Plan/Mockup vs Works (wajib mulai 14b.9 irisan 9f; keputusan pemilik 2026-11-03)
+Tujuan: pemilik bisa langsung mengoreksi dan merevisi tanpa menebak apa yang dikerjakan. Alasan: bar mode composer terlewat di 14b.16a karena hanya status "selesai" yang dilaporkan, bukan perbandingan baris-per-baris dengan rencana; dan tangkapan layar kadang tidak memuat fase sebelumnya.
+
+**Berkas:** `docs/status/komparasi/<sub-fase>.md` (satu per sub-fase atau PR irisan), screenshot di `docs/status/uji-14b/<sub-fase>/`. Tautan laporan ditaruh di deskripsi PR dan di `docs/status/fase-14b.md`.
+
+**Aturan isi:**
+1. **Setiap baris tabel rencana sub-fase itu muncul sebagai satu baris laporan**, termasuk yang tidak dikerjakan (status ❌ dan alasannya). Dilarang melewati baris. Janji di mockup (`mockup-14b.html`) yang relevan ikut dibuat baris sendiri.
+2. **Bukti visual berdampingan:** untuk baris yang berubah di layar, ambil screenshot Works (terang dan gelap, lebar 1280) dan, bila ada mockup, render bagian mockup yang sama dan tampilkan bersebelahan. Penjelasan satu kalimat menyebut apa yang sama dan apa yang beda. Baris non-visual (backend, perilaku) diganti bukti tes/log.
+3. **Screenshot jujur:** sebelum memotret, cabang sudah memuat `origin/main` terbaru (fase sebelumnya ikut tampil) dan `apps/ui` sudah di-build ulang. Laporan mencatat SHA commit yang dipotret, waktu build, dan data seed yang dipakai. Screenshot yang tidak memuat fase sebelumnya dianggap tidak sah.
+4. Pemisahan yang tegas: **Sesuai rencana**, **Beda dari rencana (disengaja, dengan alasan)**, **Belum/tidak dikerjakan**, dan **Tambahan di luar rencana**. Tidak ada baris tanpa status.
+5. **Temuan terbuka** dan hal yang **tidak teruji** (beserta alasan) ditulis di bagian tersendiri; temuan baru diberi ID `N14b-<n>`.
+6. Kolom **Koreksi pemilik** dikosongkan agar pemilik mengisi langsung; sesi revisi memakai kolom itu sebagai daftar kerja.
+
+**Templat:**
+
+```
+# Komparasi <sub-fase> · <tanggal>
+Commit dipotret: <sha> · dibangun: <waktu> · seed: <nama> · cabang memuat origin/main <sha> ya/tidak
+
+| # | ID / irisan | Rencana atau mockup menjanjikan | Hasil di Works (penjelasan) | Bukti (SS terang / gelap / tes) | Status | Koreksi pemilik |
+|---|---|---|---|---|---|---|
+| 1 | 9f-1 | ... | ... | [terang](...) [gelap](...) | ✅ / ◐ / ❌ / ➕ | |
+
+## Beda dari rencana (disengaja)
+## Belum dikerjakan
+## Tambahan di luar rencana
+## Temuan terbuka (N14b-n)
+## Tidak teruji dan alasannya
+```
+
+### 3.6 Gerbang audit pemilik setelah 14b.9f (keputusan pemilik 2026-11-03)
+Urutan: (1) kerjakan **14b.9 irisan 9f** dengan laporan komparasi (§3.5); (2) **BERHENTI**: pemilik mengaudit semua sub-fase yang sudah selesai, dari yang paling awal sampai kembali ke 9f; (3) pemilik menjawab temuan dan memberi koreksi, revisi dikerjakan; (4) baru sub-fase sesudah 9f dikerjakan.
+
+| Urutan audit | Sub-fase | PR | Yang diaudit pemilik |
+|---|---|---|---|
+| 1 | 14b.1 Dokumen dan aturan | #199 | Aturan kerja, kontrak K1–K12 di `apple-design.md`, mockup |
+| 2 | 14b.T Alat uji UI | #200 | Alat `ui-sweep` dan skenario |
+| 3 | 14b.B1 Kanal asal dan judul | #201 | Filter kanal di Recents, judul percakapan |
+| 4 | 14b.B2 Kontrak kartu dan teks | #202 | Kartu persetujuan dan pertanyaan |
+| 5 | 14b.B3 Data dan endpoint baru | #203 | Developer mode, pengaturan baru |
+| 6 | 14b.B4 Frame stream | #204 | Frame stream di UI |
+| 7 | 14b.6 Token, tipografi, kontrol dasar | #205 | Warna, font, Button, Switch, Select |
+| 8 | 14b.2 Shell dan sidebar gabungan | #206 | Sidebar tiga keadaan, logo W, Starred, grup kanal, Search |
+| 9 | 14b.5 Session rail dan Explain | #207 | Rail kanan, popover Explain |
+| 10 | 14b.16 Dock bawah dan QuestionCard | #209 | Dock, antrean, kartu pertanyaan inline |
+| 11 | 14b.qf Kontras dan Esc | #210 | Perbaikan cepat kontras dan tombol Esc |
+| 12 | 14b.10a Composer dan pesan | #212 | Bubble, aksi hover, pemilih model |
+| 13 | S2-7 Riwayat kosong | #213 | Keadaan kosong riwayat |
+| 14 | 14b.10b Blok konten | #214 | `ChatBlock`, tabel, chart, WebAppFrame |
+| 15 | 14b.10c Side chat bertab (PR 1 + perbaikan + revisi) | #215, #216 | Tab, 4 posisi, Fill/Split, mengapung, strip aktivitas |
+| 16 | 14b.10a-R Revisi composer | #217 | Composer dua lapis, mode di baris kontrol, model awal, tile lampiran |
+| 17 | 14b.10e Penyederhanaan | #218 | Tanpa toast sukses, tanpa glow/outline, tile persegi, latar dan composer side chat |
+| 18 | 14b.9 Activity stream: PR 1 dan 9b-2 | #219, #220 | `ActivityGroup`, header stream, kartu lama dihapus |
+| 19 | 14b.9 irisan 9a | #221 | Sambung ulang, `task_status`, muat ulang |
+| 20 | 14b.9 irisan 9c | #222 | Baris subagen dan tugas latar |
+| 21 | 14b.9 irisan 9d | #223 | Spinner Recents, titik waiting, Context/Changes hidup |
+| 22 | 14b.9 irisan 9e | #224 | Ringkasan giliran, footer perubahan, nomor retry |
+| 23 | 14b.9 irisan 9f | (PR baru) | Dengan laporan komparasi §3.5 |
+
+Sub-fase 1–22 dikerjakan sebelum aturan §3.5 ada, jadi belum punya laporan komparasi. **Atas permintaan pemilik**, laporan retroaktif (hanya baca, tanpa mengubah kode) dibuat per sub-fase sebelum atau selama audit; tanpa permintaan, pemilik mengaudit langsung di aplikasi dengan rencana sub-fase itu sebagai pembanding. Sub-fase yang belum selesai dan menunggu arahan (10c PR 2 dan 3, 10d) tidak ikut audit ini.
 
 ### 3.4 Aturan siap rilis
 Setiap sub-fase yang di-merge meninggalkan `main` dalam keadaan bisa dirilis:
