@@ -5,11 +5,13 @@ import { Button } from "@/components/ui/button";
 import { contextApi, contextLevel, formatTokens } from "@/lib/context-usage";
 import { cn } from "@/lib/utils";
 
+/** Selama giliran berjalan kartu ikut hidup (14b.9d), bukan hanya segar saat selesai. */
+const LIVE_REFRESH_MS = 5000;
 const FILL = { ok: "bg-success", warn: "bg-warning", high: "bg-destructive" } as const;
 
 /** Kartu Context (R-A5): bar pemakaian konteks percakapan dengan warna menurut ambang dan tombol Compact. Diperbarui setiap giliran selesai. */
 export function ContextCard({ conversationId, pending, onCompact }: { conversationId: string | null; pending: boolean; onCompact: () => void }) {
-  const query = useQuery({ queryKey: ["context", conversationId], queryFn: () => contextApi.get(conversationId as string), enabled: Boolean(conversationId), staleTime: 0 });
+  const query = useQuery({ queryKey: ["context", conversationId], queryFn: () => contextApi.get(conversationId as string), enabled: Boolean(conversationId), staleTime: 0, refetchInterval: pending ? LIVE_REFRESH_MS : false });
   const { refetch } = query;
   useEffect(() => {
     if (!pending && conversationId) void refetch();

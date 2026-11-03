@@ -45,6 +45,21 @@ describe("ContextCard", () => {
     expect(screen.queryByRole("meter")).toBeNull();
   });
 
+  it("selama giliran berjalan kartu menyegarkan pemakaian secara berkala (14b.9d)", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const calls = stubBackend({ "GET /api/conversations/c1/context": { used_tokens: 1000, limit_tokens: 100_000, model: "m" } });
+      renderWithApp(<ContextCard conversationId="c1" pending onCompact={() => undefined} />, "/chat");
+      await screen.findByRole("meter", { name: /Context used/ });
+      const countContext = () => calls.filter((call) => call.key === "GET /api/conversations/c1/context").length;
+      const before = countContext();
+      await vi.advanceTimersByTimeAsync(11_000);
+      expect(countContext()).toBeGreaterThanOrEqual(before + 2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("disembunyikan tanpa percakapan", async () => {
     const calls = stubBackend({});
     renderWithApp(<ContextCard conversationId={null} pending={false} onCompact={() => undefined} />, "/chat");

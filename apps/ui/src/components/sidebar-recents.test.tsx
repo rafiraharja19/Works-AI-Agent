@@ -97,6 +97,39 @@ describe("Recents (14b.2b)", () => {
     expect(container.querySelector(".conv-lamp")).toBeNull();
   });
 
+  it("percakapan yang bekerja memakai spinner, yang menunggu jawaban memakai titik biru (14b.9d)", async () => {
+    stubBackend({
+      "GET /api/conversations": {
+        conversations: [
+          row("a", "Alpha chat", { ai_status: "generating", ai_status_at: new Date().toISOString() }),
+          row("b", "Beta chat", { ai_status: "awaiting_input", ai_status_at: new Date().toISOString() }),
+          row("c", "Gamma chat"),
+        ],
+      },
+    });
+    const { container } = renderWithApp(<AppSidebar {...base} />, "/chat");
+    await screen.findByText("Alpha chat");
+    expect(container.querySelectorAll("[data-conv-spinner]")).toHaveLength(1);
+    expect(container.querySelector(".conv-lamp--generating")).toBeNull();
+    expect(container.querySelectorAll(".conv-lamp--awaiting_input")).toHaveLength(1);
+    expect(container.querySelectorAll(".conv-lamp, [data-conv-spinner]")).toHaveLength(2);
+  });
+
+  it("setiap baris riwayat menyisakan slot penanda yang sama, ada penanda atau tidak (judul rata)", async () => {
+    stubBackend({
+      "GET /api/conversations": {
+        conversations: [row("a", "Alpha chat", { ai_status: "generating", ai_status_at: new Date().toISOString() }), row("b", "Beta chat"), row("c", "Gamma chat", { unread: true })],
+      },
+    });
+    const { container } = renderWithApp(<AppSidebar {...base} />, "/chat");
+    await screen.findByText("Alpha chat");
+    const slots = container.querySelectorAll("[data-conv-slot]");
+    expect(slots).toHaveLength(3);
+    expect(new Set([...slots].map((slot) => slot.className)).size).toBe(1);
+    expect(screen.getByText("Beta chat").closest("[data-conv-slot]")).toBeNull();
+    expect(slots[1].children).toHaveLength(0);
+  });
+
   it("moved Archived and Incognito out of the list into the New chat menu", () => {
     const recents = readFileSync(new NodeURL("./sidebar-recents.tsx", import.meta.url), "utf8");
     expect(recents).not.toContain("incognitoToggle");
