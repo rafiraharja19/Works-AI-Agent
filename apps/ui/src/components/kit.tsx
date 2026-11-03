@@ -1,6 +1,6 @@
 /** Komponen kecil bersama untuk halaman Pengaturan (8c): kartu, kolom form, penanda, dan pembungkus aksi dengan toast. */
 
-import { useState, type ReactNode } from "react";
+import { useState, type HTMLAttributes, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/api";
@@ -22,6 +22,7 @@ export function Card({
   as: Tag = "section",
   className,
   children,
+  ...rest
 }: {
   title?: string;
   description?: string;
@@ -29,9 +30,9 @@ export function Card({
   as?: "section" | "div" | "article";
   className?: string;
   children: ReactNode;
-}) {
+} & Omit<HTMLAttributes<HTMLElement>, "title" | "className" | "children">) {
   return (
-    <Tag className={cn("rounded-lg border border-border bg-card p-4 sm:p-5", className)}>
+    <Tag {...rest} className={cn("rounded-lg border border-border bg-card p-4 sm:p-5", className)}>
       {title ? (
         <header className="mb-3 flex flex-wrap items-start justify-between gap-2">
           <div className="min-w-0">

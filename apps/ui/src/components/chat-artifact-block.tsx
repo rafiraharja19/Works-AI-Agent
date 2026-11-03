@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { useI18n } from "@/lib/i18n";
 import type { ActionDecisionInput } from "@/lib/chat-sse";
 import { ChatArtifactCard, artifactTypeLabel } from "@/components/chat-artifact-card";
-import { ChatArtifactFrame } from "@/components/chat-artifact-frame";
+import { ChatBlock } from "@/components/chat-block";
 import { ChatArtifactTable } from "@/components/chat-artifact-table";
 import { ChatArtifactCarousel } from "@/components/chat-artifact-carousel";
 import { ChatArtifactDocument } from "@/components/chat-artifact-document";
@@ -104,7 +104,8 @@ export function ChatArtifactBlock({
       ? artifact.title
       : artifactTypeLabel(type, t);
   const frame = (content: ReactNode, expandable = false) => (
-    <ChatArtifactFrame
+    <ChatBlock
+      type={type}
       title={title}
       typeLabel={artifactTypeLabel(type, t)}
       onExpand={expandable ? () => onOpenPanel(artifact) : undefined}
@@ -112,7 +113,7 @@ export function ChatArtifactBlock({
       <FeatureBoundary label={type} resetKey={artifact}>
         {content}
       </FeatureBoundary>
-    </ChatArtifactFrame>
+    </ChatBlock>
   );
 
   if (type === "table") {

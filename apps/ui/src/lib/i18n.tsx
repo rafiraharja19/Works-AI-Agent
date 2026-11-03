@@ -350,6 +350,7 @@ const en = {
   "bot.filesProgressMessage": "Message {number}: {message}",
   "bot.filesProgressNoText": "Message without text",
   "bot.filesPreview": "Preview",
+  "bot.artifactOpen": "Open",
   "bot.artifactOpenNamed": "Open {title} in panel",
   "bot.sideChatTitle": "Side Chat",
   "bot.calcRegion": "Interactive formula",
