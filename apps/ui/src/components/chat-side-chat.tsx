@@ -1,329 +1,229 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ChevronDown, ChevronUp, GripVertical, Loader2, MessageCircleMore, Paperclip, Pin, PinOff, Send, X } from "lucide-react";
+import { ArrowUpRight, Copy, CornerDownLeft, Loader2, Paperclip, Plus, X } from "lucide-react";
 import { toast } from "sonner";
 import { ChatMarkdown } from "@/components/chat-markdown";
-import { ConfirmDialog } from "@/components/confirm-dialog";
 import { IconButton } from "@/components/icon-button";
-import { setChatPrefill, setConversationLeaveGuard } from "@/lib/chat-store";
+import { UnstyledButton } from "@/components/ui/unstyled";
 import { useI18n } from "@/lib/i18n";
-import { needsLeaveWarning, type SideChatMessage, type SideChatSession } from "@/lib/side-chat/model";
+import { canAddTab, MAX_SIDE_CHAT_TABS, tabTitle, type SideChatMessage, type SideChatTab } from "@/lib/side-chat/model";
 import {
-  answerSideChatConfirm,
-  closeSideChat,
-  guardConversationLeave,
-  pinSideChat,
-  restoreSideChat,
+  activateSideChatTab,
+  closeSideChatTab,
   dismissSideChatLocally,
+  loadSideChats,
+  reopenSideChatTab,
   sendSideChat,
-  setSideChatHeight,
-  setSideChatPosition,
-  toggleSideChatFold,
-  unpinSideChat,
+  setSideChatPanelOpen,
   useSideChat,
-  useSideChatConfirm,
 } from "@/lib/side-chat/store";
 import { cn } from "@/lib/utils";
-import { UnstyledButton } from "@/components/ui/unstyled";
 
-const WINDOW_WIDTH = 400;
-/** Tinggi minimum/maksimum (px) saat diubah pengguna; maksimum = `max-h` jendela (36rem) bila layar cukup tinggi. */
-const MIN_HEIGHT = 224;
-const MAX_HEIGHT = 576;
-const DEFAULT_MIN_HEIGHT = "20rem";
-const DEFAULT_MIN_HEIGHT_PX = 320;
-const WINDOW_MARGIN = 16;
 const MAX_FILES = 3;
 
-function clampPosition(x: number, y: number, width: number, height: number) {
-  return {
-    x: Math.min(Math.max(WINDOW_MARGIN, x), Math.max(WINDOW_MARGIN, window.innerWidth - width - WINDOW_MARGIN)),
-    y: Math.min(Math.max(WINDOW_MARGIN, y), Math.max(WINDOW_MARGIN, window.innerHeight - height - WINDOW_MARGIN)),
-  };
+/** Muat tab percakapan yang dibuka (panel tetap tertutup); percakapan baru/tanpa id/incognito membuang tampilan lokal. */
+export function useSideChatLifecycle(conversationId: string | null) {
+  useEffect(() => {
+    if (conversationId) void loadSideChats(conversationId);
+    else dismissSideChatLocally();
+  }, [conversationId]);
 }
 
 /**
- * Host Side Chat /btw (Phase 308): jendela mengambang di kanan, pil saat dilipat, dialog konfirmasi, dan penjaga pindah
- * percakapan/penutupan tab. Dipasang sekali di halaman chat; sesi hidup di `lib/side-chat/store`.
+ * Panel side chat bertab (14b.10c, pola Side Tab Claude.ai): strip tab seperti browser, baris "Reads … · nothing here is added to it",
+ * daftar jawaban, dan composer. Tata letak (posisi, ukuran, Fill, mengapung) dipegang `SideChatLayout`; panel hanya mengisi ruangnya.
  */
-export function ChatSideChatHost({
-  conversationId,
+export function SideChatPanel({
+  conversationTitle,
   userName,
-  onFocusMainComposer,
+  onNewTab,
+  onSendToMain,
+  onFocusMain,
+  className,
 }: {
-  conversationId: string | null;
+  conversationTitle: string;
   userName: string;
-  onFocusMainComposer: () => void;
+  /** Membuat tab baru untuk jawaban final terakhir main chat. */
+  onNewTab: () => void;
+  onSendToMain: (text: string) => void;
+  onFocusMain: () => void;
+  className?: string;
 }) {
   const { t } = useI18n();
-  const session = useSideChat();
-  const confirm = useSideChatConfirm();
+  const state = useSideChat();
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  if (!state) return null;
+  const active = state.tabs.find((tab) => tab.id === state.activeTabId) ?? null;
 
-  // Pulihkan pin saat percakapan dibuka; percakapan baru/tanpa id membuang sesi lokal.
-  useEffect(() => {
-    if (conversationId) void restoreSideChat(conversationId);
-    else dismissSideChatLocally();
-  }, [conversationId]);
-
-  useEffect(() => {
-    setConversationLeaveGuard(guardConversationLeave);
-    return () => setConversationLeaveGuard(null);
-  }, []);
-
-  const warnBeforeUnload = needsLeaveWarning(session);
-  useEffect(() => {
-    if (!warnBeforeUnload) return;
-    const handler = (event: BeforeUnloadEvent) => {
-      event.preventDefault();
-      event.returnValue = "";
-    };
-    window.addEventListener("beforeunload", handler);
-    return () => window.removeEventListener("beforeunload", handler);
-  }, [warnBeforeUnload]);
-
-  const askInMain = (question: string) => {
-    setChatPrefill(question);
-    onFocusMainComposer();
-  };
-
-  return (
-    <>
-      {session && (session.folded ? <SideChatPill /> : <SideChatWindow session={session} userName={userName} onAskInMain={askInMain} />)}
-      <ConfirmDialog
-        open={confirm?.kind === "replace"}
-        onOpenChange={(open) => !open && confirm?.kind === "replace" && answerSideChatConfirm(false)}
-        title={t("bot.sideChatReplaceTitle")}
-        description={t("bot.sideChatReplaceDescription")}
-        confirmLabel={t("bot.sideChatReplaceConfirm")}
-        cancelLabel={t("bot.sideChatCancel")}
-        destructive
-        onConfirm={() => answerSideChatConfirm(true)}
-      />
-      <ConfirmDialog
-        open={confirm?.kind === "leave"}
-        onOpenChange={(open) => !open && confirm?.kind === "leave" && answerSideChatConfirm(false)}
-        title={t("bot.sideChatLeaveTitle")}
-        description={t("bot.sideChatLeaveDescription")}
-        confirmLabel={t("bot.sideChatLeaveConfirm")}
-        cancelLabel={t("bot.sideChatCancel")}
-        destructive
-        onConfirm={() => answerSideChatConfirm(true)}
-      />
-    </>
-  );
-}
-
-function SideChatPill() {
-  const { t } = useI18n();
-  return (
-    <UnstyledButton
-      type="button"
-      onClick={toggleSideChatFold}
-      aria-label={t("bot.sideChatUnfold")}
-      data-side-chat-pill=""
-      className="fixed bottom-28 right-6 z-30 inline-flex min-h-10 items-center gap-2 rounded-full border border-border bg-surface px-4 text-body font-semibold text-foreground shadow-popover transition-colors hover:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-    >
-      <MessageCircleMore className="size-4" aria-hidden="true" />
-      {t("bot.sideChatTitle")}
-      <ChevronUp className="size-4 text-muted-foreground" aria-hidden="true" />
-    </UnstyledButton>
-  );
-}
-
-function SideChatWindow({
-  session,
-  userName,
-  onAskInMain,
-}: {
-  session: SideChatSession;
-  userName: string;
-  onAskInMain: (question: string) => void;
-}) {
-  const { t } = useI18n();
-  const windowRef = useRef<HTMLElement>(null);
-  const listRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLTextAreaElement>(null);
-  const fileRef = useRef<HTMLInputElement>(null);
-  const [draft, setDraft] = useState("");
-  const [files, setFiles] = useState<File[]>([]);
-  const [dragPosition, setDragPosition] = useState<{ x: number; y: number } | null>(null);
-  const [pinning, setPinning] = useState(false);
-
-  const [dragHeight, setDragHeight] = useState<number | null>(null);
-  const position = dragPosition ?? session.position;
-  const height = dragHeight ?? session.height;
-  const lastText = session.messages.at(-1)?.text;
-
-  useLayoutEffect(() => {
-    const list = listRef.current;
-    if (list) list.scrollTop = list.scrollHeight;
-  }, [session.messages.length, lastText]);
-
-  useEffect(() => {
-    inputRef.current?.focus();
-  }, []);
-
-  // Menjaga jendela tetap terlihat saat viewport mengecil.
-  useEffect(() => {
-    const onResize = () => {
-      const element = windowRef.current;
-      if (!element || !session.position) return;
-      const rect = element.getBoundingClientRect();
-      const next = clampPosition(session.position.x, session.position.y, rect.width, rect.height);
-      if (next.x !== session.position.x || next.y !== session.position.y) setSideChatPosition(next);
-    };
-    window.addEventListener("resize", onResize);
-    return () => window.removeEventListener("resize", onResize);
-  }, [session.position]);
-
-  const startDrag = (event: React.PointerEvent<HTMLDivElement>) => {
-    if ((event.target as HTMLElement).closest("button")) return;
-    const element = windowRef.current;
-    if (!element) return;
-    const rect = element.getBoundingClientRect();
-    const offsetX = event.clientX - rect.left;
-    const offsetY = event.clientY - rect.top;
-    event.currentTarget.setPointerCapture(event.pointerId);
-    const move = (moveEvent: PointerEvent) =>
-      setDragPosition(clampPosition(moveEvent.clientX - offsetX, moveEvent.clientY - offsetY, rect.width, rect.height));
-    const end = (endEvent: PointerEvent) => {
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", end);
-      window.removeEventListener("pointercancel", end);
-      const final = clampPosition(endEvent.clientX - offsetX, endEvent.clientY - offsetY, rect.width, rect.height);
-      setDragPosition(null);
-      setSideChatPosition(final);
-    };
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", end);
-    window.addEventListener("pointercancel", end);
-  };
-
-  // Tinggi saja yang bisa diubah (lebar tetap); batas atas sama dengan maksimum jendela (36rem / sisa layar).
-  const clampHeight = (value: number) =>
-    Math.round(Math.min(Math.max(MIN_HEIGHT, value), Math.min(MAX_HEIGHT, window.innerHeight - 160)));
-  const startResize = (event: React.PointerEvent<HTMLDivElement>) => {
-    const element = windowRef.current;
-    if (!element) return;
-    event.preventDefault();
-    const startY = event.clientY;
-    const startHeight = element.getBoundingClientRect().height;
-    const move = (moveEvent: PointerEvent) => setDragHeight(clampHeight(startHeight + moveEvent.clientY - startY));
-    const end = (endEvent: PointerEvent) => {
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", end);
-      window.removeEventListener("pointercancel", end);
-      setDragHeight(null);
-      setSideChatHeight(clampHeight(startHeight + endEvent.clientY - startY));
-    };
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", end);
-    window.addEventListener("pointercancel", end);
-  };
-  const resizeWithKeyboard = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
-    event.preventDefault();
-    const current = windowRef.current?.getBoundingClientRect().height ?? DEFAULT_MIN_HEIGHT_PX;
-    setSideChatHeight(clampHeight(current + (event.key === "ArrowDown" ? 24 : -24)));
-  };
-
-  const submit = () => {
-    const text = draft.trim();
-    if (session.pending || (!text && files.length === 0)) return;
-    setDraft("");
-    const attached = files;
-    setFiles([]);
-    void sendSideChat(text, { userName, files: attached });
-  };
-
-  const togglePin = async () => {
-    if (pinning) return;
-    setPinning(true);
-    if (session.pinned) await unpinSideChat();
-    else if (!(await pinSideChat())) toast.error(t("bot.sideChatPinFailed"));
-    setPinning(false);
+  const closeTab = (tab: SideChatTab) => {
+    const removed = closeSideChatTab(tab.id);
+    if (removed && removed.messages.length > 0) {
+      toast(t("bot.sideChatTabClosed"), { action: { label: t("bot.sideChatUndo"), onClick: () => reopenSideChatTab(removed) } });
+    }
   };
 
   return (
     <section
-      ref={windowRef}
-      role="dialog"
-      aria-modal="false"
       aria-label={t("bot.sideChatTitle")}
       data-side-chat=""
       onKeyDown={(event) => {
         if (event.key === "Escape") {
           event.stopPropagation();
-          toggleSideChatFold();
+          onFocusMain();
+        } else if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "w" && active) {
+          event.preventDefault();
+          closeTab(active);
         }
       }}
-      style={{
-        // Default di bawah tombol panel file (top-20 + tinggi 2.5rem) agar tidak tertutup.
-        ...(position ? { left: position.x, top: position.y } : { right: 24, top: 136 }),
-        width: `min(${WINDOW_WIDTH}px, calc(100vw - 2rem))`,
-        ...(height !== null ? { height, minHeight: MIN_HEIGHT } : { minHeight: DEFAULT_MIN_HEIGHT }),
-        // Teks Side Chat 2px lebih kecil dari chat utama (Markdown membaca token ini).
-        "--chat-body-size": "calc(1rem - 2px)",
-      } as unknown as React.CSSProperties}
-      className="fixed z-30 flex max-h-[min(36rem,calc(100vh-10rem))] flex-col overflow-hidden rounded-2xl border border-border bg-surface text-card-foreground shadow-popover"
+      // Teks side chat 2 px lebih kecil dari chat utama (Markdown membaca token ini).
+      style={{ "--chat-body-size": "calc(1rem - 2px)" } as React.CSSProperties}
+      className={cn("flex min-h-0 min-w-0 flex-col bg-surface text-card-foreground", className)}
     >
-      <div
-        onPointerDown={startDrag}
-        title={t("bot.sideChatMove")}
-        className="flex cursor-grab touch-none select-none items-center gap-2 border-b border-border px-4 py-2 active:cursor-grabbing"
-      >
-        <GripVertical className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-        <div className="min-w-0 flex-1">
-          <h2 className="truncate text-body font-semibold leading-tight">{t("bot.sideChatTitle")}</h2>
-          <p className="truncate text-footnote text-muted-foreground">{t("bot.sideChatSubtitle")}</p>
+      <div className="flex shrink-0 items-center gap-1 border-b border-border px-2 py-1.5">
+        <div role="tablist" aria-label={t("bot.sideChatTabs")} className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto" onKeyDown={(event) => moveTabFocus(event, state.tabs, state.activeTabId)}>
+          {state.tabs.map((tab) => (
+            <SideChatTabButton key={tab.id} tab={tab} active={tab.id === state.activeTabId} onSelect={() => activateSideChatTab(tab.id)} onClose={() => closeTab(tab)} />
+          ))}
+          <IconButton
+            label={canAddTab(state) ? t("bot.sideChatNewTab") : t("bot.sideChatNewTabLimit", { count: MAX_SIDE_CHAT_TABS })}
+            size="sm"
+            showTooltip
+            disabled={!canAddTab(state)}
+            onClick={onNewTab}
+          >
+            <Plus aria-hidden="true" />
+          </IconButton>
         </div>
-        <IconButton
-          label={session.pinned ? t("bot.sideChatUnpin") : t("bot.sideChatPin")}
-          size="sm"
-          showTooltip
-          pressed={session.pinned}
-          disabled={pinning || (session.pending && !session.pinned) || session.messages.length === 0}
-          onClick={() => void togglePin()}
-        >
-          {session.pinned ? <PinOff aria-hidden="true" /> : <Pin aria-hidden="true" />}
-        </IconButton>
-        <IconButton label={t("bot.sideChatFold")} size="sm" showTooltip onClick={toggleSideChatFold}>
-          <ChevronDown aria-hidden="true" />
-        </IconButton>
-        <IconButton label={t("bot.sideChatClose")} size="sm" showTooltip onClick={closeSideChat}>
+        <IconButton label={t("bot.sideChatClosePanel")} size="sm" showTooltip onClick={() => setSideChatPanelOpen(false)}>
           <X aria-hidden="true" />
         </IconButton>
       </div>
+      <p className="shrink-0 truncate px-4 pt-2 text-footnote text-muted-foreground">{t("bot.sideChatReads", { title: conversationTitle })}</p>
+      {active ? (
+        <SideChatTabBody
+          key={active.id}
+          tab={active}
+          userName={userName}
+          draft={drafts[active.id] ?? ""}
+          onDraft={(value) => setDrafts((current) => ({ ...current, [active.id]: value }))}
+          onSendToMain={onSendToMain}
+        />
+      ) : (
+        <p className="px-6 py-8 text-center text-footnote text-muted-foreground">{t("bot.sideChatNoTabs")}</p>
+      )}
+    </section>
+  );
+}
 
-      <div ref={listRef} className="min-h-0 flex-1 space-y-3 overflow-y-auto px-6 py-4" aria-live="polite">
-        {session.messages.length === 0 ? (
+/** Panah kiri/kanan memindahkan tab aktif (pola tablist). */
+function moveTabFocus(event: React.KeyboardEvent<HTMLDivElement>, tabs: SideChatTab[], activeId: string | null) {
+  if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+  const index = tabs.findIndex((tab) => tab.id === activeId);
+  if (index === -1) return;
+  const next = tabs[(index + (event.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length];
+  if (!next) return;
+  event.preventDefault();
+  activateSideChatTab(next.id);
+  window.requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-side-chat-tab="${CSS.escape(next.id)}"]`)?.focus());
+}
+
+function SideChatTabButton({ tab, active, onSelect, onClose }: { tab: SideChatTab; active: boolean; onSelect: () => void; onClose: () => void }) {
+  const { t } = useI18n();
+  const title = tabTitle(tab);
+  return (
+    <div className={cn("group/tab flex h-8 min-w-0 max-w-44 shrink-0 items-center rounded-md border text-footnote", active ? "border-border bg-surface-2 text-foreground" : "border-transparent text-muted-foreground hover:bg-surface-2")}>
+      <UnstyledButton
+        type="button"
+        role="tab"
+        aria-selected={active}
+        tabIndex={active ? 0 : -1}
+        data-side-chat-tab={tab.id}
+        title={title}
+        onClick={onSelect}
+        className="flex min-w-0 flex-1 items-center gap-1.5 rounded-md px-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        {tab.pending ? <Loader2 className="icon-sm shrink-0 animate-spin" aria-hidden="true" /> : null}
+        <span className="truncate">{title}</span>
+      </UnstyledButton>
+      <UnstyledButton
+        type="button"
+        aria-label={t("bot.sideChatCloseTab", { title })}
+        onClick={onClose}
+        className="mr-1 flex size-5 shrink-0 items-center justify-center rounded-sm text-muted-foreground hover:bg-border hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <X className="icon-sm" aria-hidden="true" />
+      </UnstyledButton>
+    </div>
+  );
+}
+
+function SideChatTabBody({
+  tab,
+  userName,
+  draft,
+  onDraft,
+  onSendToMain,
+}: {
+  tab: SideChatTab;
+  userName: string;
+  draft: string;
+  onDraft: (value: string) => void;
+  onSendToMain: (text: string) => void;
+}) {
+  const { t } = useI18n();
+  const listRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [files, setFiles] = useState<File[]>([]);
+  const lastText = tab.messages.at(-1)?.text;
+
+  useLayoutEffect(() => {
+    const list = listRef.current;
+    if (list) list.scrollTop = list.scrollHeight;
+  }, [tab.messages.length, lastText]);
+
+  useEffect(() => {
+    inputRef.current?.focus();
+  }, []);
+
+  useEffect(() => {
+    if (!tab.saved) toast.error(t("bot.sideChatSaveFailed"));
+  }, [tab.saved, t]);
+
+  const submit = () => {
+    const text = draft.trim();
+    if (tab.pending || (!text && files.length === 0)) return;
+    onDraft("");
+    const attached = files;
+    setFiles([]);
+    void sendSideChat(tab.id, text, { userName, files: attached });
+  };
+
+  return (
+    <>
+      <div ref={listRef} className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-3" aria-live="polite">
+        {tab.messages.length === 0 ? (
           <p className="px-1 py-6 text-center text-footnote leading-relaxed text-muted-foreground">{t("bot.sideChatEmpty")}</p>
         ) : (
-          session.messages.map((message) => (
-            <SideChatBubble key={message.id} message={message} onAskInMain={onAskInMain} />
-          ))
+          tab.messages.map((message) => <SideChatBubble key={message.id} message={message} onSendToMain={onSendToMain} />)
         )}
       </div>
-
       <form
         onSubmit={(event) => {
           event.preventDefault();
           submit();
         }}
-        className="space-y-2 border-t border-border px-4 py-3"
+        className="shrink-0 space-y-2 px-3 pb-3 pt-1"
       >
         {files.length > 0 && (
           <ul className="flex flex-wrap gap-1.5">
             {files.map((file, index) => (
-              <li
-                key={`${file.name}-${index}`}
-                className="inline-flex max-w-full items-center gap-1 rounded-md border border-border bg-surface-2 px-2 py-0.5 text-footnote"
-              >
+              <li key={`${file.name}-${index}`} className="inline-flex max-w-full items-center gap-1 rounded-md border border-border bg-surface-2 px-2 py-0.5 text-footnote">
                 <span className="truncate">{file.name}</span>
                 <UnstyledButton
                   type="button"
                   aria-label={t("bot.sideChatRemoveFile", { name: file.name })}
                   onClick={() => setFiles((current) => current.filter((_, i) => i !== index))}
-                  className="rounded-sm text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  className="rounded-sm text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <X className="icon-sm" aria-hidden="true" />
                 </UnstyledButton>
@@ -331,7 +231,7 @@ function SideChatWindow({
             ))}
           </ul>
         )}
-        <div className="flex items-end gap-1.5">
+        <div className="flex items-end gap-1.5 rounded-2xl border border-border bg-background px-2 py-1.5 focus-within:border-border-strong">
           <input
             ref={fileRef}
             type="file"
@@ -343,20 +243,14 @@ function SideChatWindow({
               event.target.value = "";
             }}
           />
-          <IconButton
-            label={t("bot.sideChatAttach")}
-            size="sm"
-            showTooltip
-            disabled={session.pending || files.length >= MAX_FILES}
-            onClick={() => fileRef.current?.click()}
-          >
+          <IconButton label={t("bot.sideChatAttach")} size="sm" showTooltip disabled={tab.pending || files.length >= MAX_FILES} onClick={() => fileRef.current?.click()}>
             <Paperclip aria-hidden="true" />
           </IconButton>
           <textarea
             ref={inputRef}
             value={draft}
             rows={1}
-            onChange={(event) => setDraft(event.target.value)}
+            onChange={(event) => onDraft(event.target.value)}
             onKeyDown={(event) => {
               if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
                 event.preventDefault();
@@ -365,60 +259,30 @@ function SideChatWindow({
             }}
             placeholder={t("bot.sideChatPlaceholder")}
             aria-label={t("bot.sideChatPlaceholder")}
-            className={cn(
-              "max-h-32 min-h-9 flex-1 resize-none rounded-lg border border-border bg-background px-3 py-1.5 text-callout",
-              // Tanpa cahaya/ring: fokus ditandai perubahan warna border saja.
-              "focus-quiet outline-none transition-colors focus:border-accent",
-            )}
+            className="max-h-32 min-h-8 flex-1 resize-none bg-transparent px-1 py-1 text-callout outline-none focus-quiet placeholder:text-muted-foreground"
           />
-          <IconButton
-            label={t("bot.sideChatSend")}
-            size="sm"
-            variant="primary"
-            type="submit"
-            disabled={session.pending || (!draft.trim() && files.length === 0)}
-          >
-            {session.pending ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Send aria-hidden="true" />}
+          <IconButton label={t("bot.sideChatSend")} size="sm" type="submit" disabled={tab.pending || (!draft.trim() && files.length === 0)}>
+            {tab.pending ? <Loader2 className="animate-spin" aria-hidden="true" /> : <CornerDownLeft aria-hidden="true" />}
           </IconButton>
         </div>
       </form>
-      <div
-        role="separator"
-        aria-orientation="horizontal"
-        aria-label={t("bot.sideChatResize")}
-        tabIndex={0}
-        onPointerDown={startResize}
-        onKeyDown={resizeWithKeyboard}
-        className="absolute inset-x-0 bottom-0 h-2 cursor-ns-resize touch-none transition-colors hover:bg-border/60 focus-visible:bg-border focus-visible:outline-none"
-      />
-    </section>
+    </>
   );
 }
 
-function SideChatBubble({
-  message,
-  onAskInMain,
-}: {
-  message: SideChatMessage;
-  onAskInMain: (question: string) => void;
-}) {
+function SideChatBubble({ message, onSendToMain }: { message: SideChatMessage; onSendToMain: (text: string) => void }) {
   const { t } = useI18n();
   if (message.role === "user") {
     return (
       <div className="flex justify-end">
-        <p className="max-w-[88%] whitespace-pre-wrap break-words rounded-xl rounded-br-sm bg-primary px-3 py-2 text-footnote text-primary-foreground [overflow-wrap:anywhere]">
-          {message.text}
-        </p>
+        <p className="max-w-[88%] whitespace-pre-wrap break-words rounded-2xl bg-surface-2 px-3 py-2 text-footnote text-foreground [overflow-wrap:anywhere]">{message.text}</p>
       </div>
     );
   }
+  const finished = !message.streaming && message.text.trim().length > 0 && !message.error;
   return (
-    <div className="space-y-2 text-footnote" data-side-chat-answer="">
-      {message.text ? (
-        <ChatMarkdown text={message.text} streaming={message.streaming} />
-      ) : message.streaming ? (
-        <p className="text-muted-foreground">{t("bot.sideChatThinking")}</p>
-      ) : null}
+    <div className="space-y-1 text-footnote" data-side-chat-answer="">
+      {message.text ? <ChatMarkdown text={message.text} streaming={message.streaming} /> : message.streaming ? <p className="text-muted-foreground">{t("bot.sideChatThinking")}</p> : null}
       {message.error && (
         <p role="alert" className="text-destructive-text">
           {t("bot.sideChatFailed")}
@@ -427,11 +291,26 @@ function SideChatBubble({
       {message.redirectQuestion && (
         <UnstyledButton
           type="button"
-          onClick={() => onAskInMain(message.redirectQuestion!)}
-          className="inline-flex min-h-8 items-center rounded-lg border border-border px-3 text-footnote font-semibold transition-colors hover:border-accent hover:text-accent-link focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          onClick={() => onSendToMain(message.redirectQuestion!)}
+          className="inline-flex min-h-8 items-center rounded-lg border border-border px-3 text-footnote font-semibold transition-colors hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           {t("bot.sideChatRedirectAsk")}
         </UnstyledButton>
+      )}
+      {finished && !message.redirectQuestion && (
+        <div className="flex items-center gap-0.5">
+          <IconButton
+            label={t("bot.sideChatCopy")}
+            size="sm"
+            showTooltip
+            onClick={() => void navigator.clipboard?.writeText(message.text).then(() => toast.success(t("bot.sideChatCopied")))}
+          >
+            <Copy aria-hidden="true" />
+          </IconButton>
+          <IconButton label={t("bot.sideChatSendToMain")} size="sm" showTooltip onClick={() => onSendToMain(message.text)}>
+            <ArrowUpRight aria-hidden="true" />
+          </IconButton>
+        </div>
       )}
     </div>
   );

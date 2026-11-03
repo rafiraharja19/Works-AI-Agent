@@ -19,7 +19,8 @@ import { ConnectorsCard } from "@/components/inspector/connectors-card";
 import { ContextCard } from "@/components/inspector/context-card";
 import { EnvironmentCard } from "@/components/inspector/environment-card";
 import { SESSION_RAIL_WIDTH_PX, SessionRail, SessionRailToggle, readRailOpen, writeRailOpen } from "@/components/inspector/session-rail";
-import { ChatSideChatHost } from "@/components/chat-side-chat";
+import { SideChatPanel, useSideChatLifecycle } from "@/components/chat-side-chat";
+import { useSideChat } from "@/lib/side-chat/store";
 import { useOpenSideChat } from "@/hooks/use-open-side-chat";
 import { toast } from "sonner";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -64,6 +65,7 @@ import {
   archiveConversation,
   forkConversationAt,
   renameConversationTitle,
+  setChatPrefill,
 } from "@/lib/chat-store";
 import { useShortcut } from "@/hooks/use-shortcut";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -136,7 +138,9 @@ function BotPage() {
     cancelStream,
     userName,
   } = useWorksChat();
-  const openSideChat = useOpenSideChat(conversationId, incognito);
+  const sideChat = useOpenSideChat(conversationId, incognito);
+  const sideChatState = useSideChat();
+  useSideChatLifecycle(incognito ? null : conversationId);
   const queryClient = useQueryClient();
   const pluginCommands = useQuery({ queryKey: ["plugin-commands"], queryFn: pluginCommandsApi.list, staleTime: 60_000, retry: false }).data;
   // `/compact [fokus]` (15.3-c) dijalankan sebagai perintah, bukan dikirim sebagai pesan.
@@ -253,9 +257,12 @@ function BotPage() {
       toast.error(t("bot.compactFailed"));
     }
   };
-  const openBtw = (anchorMessageId?: string) => {
-    const anchor = anchorMessageId ?? [...messages].reverse().find((message) => message.role === "bot" && !message.streaming)?.id;
-    if (!anchor || !openSideChat(anchor)) toast.error(t("bot.sideChatOpenNeedsAnswer"));
+  const latestAnswerId = () => [...messages].reverse().find((message) => message.role === "bot" && !message.streaming && !message.error && message.text.trim())?.id;
+  const openBtw = (anchorMessageId?: string, fresh = false) => {
+    // Panel yang sudah punya tab cukup dibuka; konteks tab baru = jawaban final terakhir saat dibuka (dibekukan).
+    const anchor = anchorMessageId ?? latestAnswerId();
+    const opened = anchor ? (fresh ? sideChat.openNew(anchor) : sideChat.open(anchor)) : false;
+    if (!opened) toast.error(anchor ? t("bot.sideChatNewTabLimit", { count: 8 }) : t("bot.sideChatOpenNeedsAnswer"));
   };
   // Banner arsip harus menerima perubahan lintas tab meskipun sidebar ditutup.
   // Store berbagi satu kanal melalui refcount dengan sidebar yang sedang terbuka.
@@ -553,6 +560,7 @@ function BotPage() {
   // Alias lama untuk Ctrl+N (shortcut global); tanpa deskripsi supaya bantuan tidak memuat dua baris New chat.
   useShortcut("mod+shift+o", () => startNewConversation());
   useShortcut("mod+shift+a", () => setArchiveOpen(true), { description: t("bot.archiveTitle") });
+  useShortcut("mod+;", () => openBtw(), { description: t("bot.sideChatOpen") });
   useShortcut("/", focusComposer, {
     description: t("bot.shortcutFocusComposer"),
   });
@@ -647,7 +655,6 @@ function BotPage() {
                         onRetry={retry}
                         isLast={index === messages.length - 1}
                         onRepairDiagram={repairDiagram}
-                        onOpenSideChat={openBtw}
                         onSend={(text) => void send(text)}
                         onCancel={cancelStream}
                         onOpenPanel={setActiveArtifact}
@@ -716,11 +723,6 @@ function BotPage() {
           </ChatDock>
         </>
       )}
-      <ChatSideChatHost
-        conversationId={incognito ? null : conversationId}
-        userName={userName}
-        onFocusMainComposer={focusComposer}
-      />
     </div>
   );
   return (
@@ -744,6 +746,7 @@ function BotPage() {
               onArchive={() => activeConversation && void archiveConversation(activeConversation, true)}
               onFork={canForkLast ? () => void forkConversationAt(messages[messages.length - 1]!.id) : undefined}
               onReadingMode={readingTarget ? () => setReadingOpen(true) : undefined}
+              onSideChat={conversationId && !incognito ? () => openBtw() : undefined}
             />
             {readingTarget ? <ChatReadingMode message={readingTarget} open={readingOpen} onOpenChange={setReadingOpen} hideTrigger /> : null}
           </>
@@ -752,8 +755,21 @@ function BotPage() {
       <ChatDropZone className={`relative min-h-0 w-full flex-1 overflow-hidden bg-background flex flex-col `}>
         <SetupBanner />
         <div className="relative z-10 flex min-h-0 flex-1 overflow-hidden">
-          <div className="min-h-0 min-w-0 flex-1 transition-[padding] duration-(--duration-base) ease-(--ease-standard)" style={{ paddingRight: railPadding }}>
-            {centerColumn}
+          <div className="flex min-h-0 min-w-0 flex-1 transition-[padding] duration-(--duration-base) ease-(--ease-standard)" style={{ paddingRight: railPadding }}>
+            <div className="min-h-0 min-w-0 flex-1">{centerColumn}</div>
+            {sideChatState?.panelOpen ? (
+              <SideChatPanel
+                className="w-[380px] shrink-0 border-l border-border"
+                conversationTitle={activeConversation?.title || t("bot.newConversation")}
+                userName={userName}
+                onNewTab={() => openBtw(undefined, true)}
+                onSendToMain={(text) => {
+                  setChatPrefill(text);
+                  focusComposer();
+                }}
+                onFocusMain={focusComposer}
+              />
+            ) : null}
           </div>
           {railOpen && !railDocked && <div aria-hidden="true" className="absolute inset-0 z-(--z-sheet) bg-(--overlay)" onClick={toggleRail} />}
           <SessionRail open={railOpen} docked={railDocked}>

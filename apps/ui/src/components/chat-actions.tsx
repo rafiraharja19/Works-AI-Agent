@@ -1,5 +1,5 @@
 import { type ReactNode, useRef, useState, useSyncExternalStore } from "react";
-import { Check, Copy, Loader2, MessageCircleMore, Pause, RotateCcw, Volume2 } from "lucide-react";
+import { Check, Copy, Loader2, Pause, RotateCcw, Volume2 } from "lucide-react";
 import { toast } from "sonner";
 import { IconButton } from "@/components/icon-button";
 import { plainCalcText } from "@/lib/calc/plain";
@@ -19,7 +19,6 @@ export function ChatActionBar({
   onRetry,
   forkAction,
   readingAction,
-  onSideChat,
   alwaysVisible = false,
 }: {
   messageId: string;
@@ -32,7 +31,6 @@ export function ChatActionBar({
   /** Ikon Mode baca (jawaban panjang); sudah berukuran/berstyle sejajar tombol aksi lain. */
   readingAction?: ReactNode;
   /** Phase 308: buka Side Chat /btw untuk jawaban ini; hanya diberikan untuk jawaban terakhir. */
-  onSideChat?: () => void;
   /** Jawaban terakhir selalu menampilkan aksi; jawaban lain baru saat hover atau fokus (14b.10a-4). */
   alwaysVisible?: boolean;
 }) {
@@ -140,11 +138,6 @@ export function ChatActionBar({
           </IconButton>
         )}
         {forkAction}
-        {onSideChat && (
-          <IconButton data-hit label={t("bot.sideChatOpen")} showTooltip onClick={onSideChat} className={btn}>
-            <MessageCircleMore aria-hidden />
-          </IconButton>
-        )}
         {readingAction}
         <MessageTimestamp createdAt={createdAt} />
       </div>

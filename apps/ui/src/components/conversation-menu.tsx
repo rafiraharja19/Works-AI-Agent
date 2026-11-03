@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Archive, BookOpen, GitFork, ListTodo, MoreHorizontal, Pencil, Power, Target, Workflow } from "lucide-react";
+import { Archive, BookOpen, GitFork, ListTodo, MessageCircleMore, MoreHorizontal, Pencil, Power, Target, Workflow } from "lucide-react";
 import { IconButton } from "@/components/icon-button";
 import { PromptDialog } from "@/components/ui/prompt-dialog";
 import {
@@ -8,6 +8,7 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
+  DropdownMenuShortcut,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
@@ -22,6 +23,8 @@ export type ConversationMenuProps = {
   /** Tidak diberikan = dinonaktifkan (tidak ada pesan, atau sedang berjalan). */
   onFork?: () => void;
   onReadingMode?: () => void;
+  /** Tidak diberikan = dinonaktifkan (landing atau incognito). */
+  onSideChat?: () => void;
 };
 
 /** Pembaca pilihan "Keep computer awake" (Electron saja; di browser biasa item tidak muncul). */
@@ -45,7 +48,7 @@ function useKeepAwake() {
 }
 
 /** Menu ⋯ di toolbar chat (14b.5g): tindakan percakapan yang jarang dipakai. Collapse/Expand all menyusul setelah grup aktivitas ada (14b.9b). */
-export function ConversationMenu({ conversation, onBackgroundTasks, onPlan, onSetGoal, onRename, onArchive, onFork, onReadingMode }: ConversationMenuProps) {
+export function ConversationMenu({ conversation, onBackgroundTasks, onPlan, onSetGoal, onRename, onArchive, onFork, onReadingMode, onSideChat }: ConversationMenuProps) {
   const [dialog, setDialog] = useState<"rename" | "goal" | null>(null);
   const keepAwake = useKeepAwake();
   const hasConversation = Boolean(conversation);
@@ -58,6 +61,11 @@ export function ConversationMenu({ conversation, onBackgroundTasks, onPlan, onSe
           </IconButton>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="min-w-[13rem] rounded-xl p-1.5 shadow-popover">
+          <DropdownMenuItem disabled={!onSideChat} onSelect={() => onSideChat?.()} className="gap-2 rounded-lg">
+            <MessageCircleMore className="icon-md" aria-hidden="true" />
+            Side chat
+            <DropdownMenuShortcut>Ctrl+;</DropdownMenuShortcut>
+          </DropdownMenuItem>
           <DropdownMenuItem onSelect={onBackgroundTasks} className="gap-2 rounded-lg">
             <Workflow className="icon-md" aria-hidden="true" />
             Background tasks

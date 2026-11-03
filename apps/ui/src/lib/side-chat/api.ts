@@ -1,66 +1,54 @@
-/** API pin Side Chat (`GET|PUT|DELETE /api/conversations/{id}/side-chat`, Phase 303). */
+/** API side chat bertab (`/api/conversations/{id}/side-chats`, 14b.B3b). */
 
 import { CHAT_API_BASE, getAuthHeaders } from "@/lib/chat-sse";
-import type { PinMessage } from "./model";
+import type { StoredMessage } from "./model";
 
-export type SideChatPin = {
-  conversationId: string;
-  anchorMessageId: string | null;
-  messages: unknown;
-};
-
-function endpoint(conversationId: string): string {
-  return `${CHAT_API_BASE}/api/conversations/${encodeURIComponent(conversationId)}/side-chat`;
+function base(conversationId: string): string {
+  return `${CHAT_API_BASE}/api/conversations/${encodeURIComponent(conversationId)}/side-chats`;
 }
 
-function toPin(raw: unknown): SideChatPin | null {
-  if (!raw || typeof raw !== "object") return null;
-  const row = raw as Record<string, unknown>;
-  if (typeof row.conversation_id !== "string") return null;
-  return {
-    conversationId: row.conversation_id,
-    anchorMessageId: typeof row.anchor_message_id === "string" ? row.anchor_message_id : null,
-    messages: row.messages,
-  };
-}
-
-/** Pin milik pengguna untuk percakapan ini, atau null. Server lama/galat → null (tanpa pin, bukan error UI). */
-export async function fetchSideChatPin(conversationId: string, signal?: AbortSignal): Promise<SideChatPin | null> {
+async function send(url: string, method: string, body?: unknown): Promise<Response | null> {
   try {
-    const response = await fetch(endpoint(conversationId), { headers: await getAuthHeaders(), signal });
-    if (!response.ok) return null;
-    const data = (await response.json()) as { side_chat?: unknown };
-    return toPin(data.side_chat);
+    const response = await fetch(url, {
+      method,
+      headers: { ...(await getAuthHeaders()), ...(body !== undefined ? { "Content-Type": "application/json" } : {}) },
+      ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+    });
+    return response.ok ? response : null;
   } catch {
     return null;
   }
 }
 
-export async function saveSideChatPin(
-  conversationId: string,
-  anchorMessageId: string,
-  messages: PinMessage[],
-): Promise<boolean> {
-  try {
-    const response = await fetch(endpoint(conversationId), {
-      method: "PUT",
-      headers: { ...(await getAuthHeaders()), "Content-Type": "application/json" },
-      body: JSON.stringify({ anchor_message_id: anchorMessageId, messages }),
-    });
-    return response.ok;
-  } catch {
-    return false;
-  }
+/** Baris mentah tab percakapan ini, berurutan. Server lama/galat → daftar kosong (bukan error UI). */
+export async function listSideChatTabs(conversationId: string): Promise<unknown[]> {
+  const response = await send(base(conversationId), "GET");
+  if (!response) return [];
+  const data = (await response.json()) as { side_chats?: unknown };
+  return Array.isArray(data.side_chats) ? data.side_chats : [];
 }
 
-export async function deleteSideChatPin(conversationId: string): Promise<boolean> {
-  try {
-    const response = await fetch(endpoint(conversationId), {
-      method: "DELETE",
-      headers: await getAuthHeaders(),
-    });
-    return response.ok;
-  } catch {
-    return false;
-  }
+/** Buat tab di server; mengembalikan id server, atau null bila gagal (termasuk batas jumlah tab). */
+export async function createSideChatTab(
+  conversationId: string,
+  anchorMessageId: string,
+  messages: StoredMessage[],
+  title: string | null,
+): Promise<string | null> {
+  const response = await send(base(conversationId), "POST", { anchor_message_id: anchorMessageId, messages, ...(title ? { title } : {}) });
+  if (!response) return null;
+  const data = (await response.json()) as { side_chat?: { id?: unknown } };
+  return typeof data.side_chat?.id === "string" ? data.side_chat.id : null;
+}
+
+export async function updateSideChatTab(
+  conversationId: string,
+  serverId: string,
+  patch: { messages?: StoredMessage[]; title?: string | null },
+): Promise<boolean> {
+  return (await send(`${base(conversationId)}/${encodeURIComponent(serverId)}`, "PATCH", patch)) !== null;
+}
+
+export async function deleteSideChatTab(conversationId: string, serverId: string): Promise<boolean> {
+  return (await send(`${base(conversationId)}/${encodeURIComponent(serverId)}`, "DELETE")) !== null;
 }
