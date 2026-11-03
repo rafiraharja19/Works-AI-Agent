@@ -351,6 +351,8 @@ const en = {
   "bot.filesProgressNoText": "Message without text",
   "bot.filesPreview": "Preview",
   "bot.artifactOpen": "Open",
+  "bot.filePreview": "Preview",
+  "bot.fileShowInFolder": "Show in folder",
   "bot.artifactShowMore": "Show more",
   "bot.artifactShowMoreRows": "Show {count} more rows",
   "bot.artifactShowLess": "Show less",
