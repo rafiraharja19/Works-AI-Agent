@@ -37,6 +37,7 @@ def conversation_active_path(conversation_id: str) -> list[dict[str, Any]]:
         )
         SELECT path.id, path.conversation_id, path.parent_id, path.role, path.content, path.artifacts, path.segments, path.tool_activity, path.reasoning,
                path.web_sources, path.response_protocol_version, path.created_at,
+               path.input_tokens, path.output_tokens, path.cost_usd, path.fallback_from, path.duration_ms, path.final_status, path.error_code,
                (SELECT count(*) FROM messages AS s
                  WHERE s.conversation_id = path.conversation_id AND s.parent_id IS path.parent_id
                    AND (s.created_at, s.id) <= (path.created_at, path.id)) AS sibling_index,

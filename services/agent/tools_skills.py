@@ -19,6 +19,7 @@ from typing import Any, Optional
 
 import yaml
 
+import artifacts
 import run_context
 import skill_format
 import skill_sandbox
@@ -169,6 +170,18 @@ def _error(code: str, message: str) -> dict[str, Any]:
     return {"error": code, "message": message}
 
 
+def _note_artifact_source(skill: str, row: Optional[dict[str, Any]]) -> None:
+    """14b.B3f: artifact web-app yang dibuat sesudah skill ini dimuat membawa `source`: plugin (bila skill berasal dari plugin, `origin` = `plugin:<nama>@<versi>`) atau skill."""
+    try:
+        origin = str((row or {}).get("origin") or "")
+        if origin.startswith("plugin:"):
+            artifacts.note_source("plugin", origin[len("plugin:"):].split("@", 1)[0])
+        else:
+            artifacts.note_source("skill", skill)
+    except Exception:  # noqa: BLE001 - penanda sumber hanya tambahan; jangan menggagalkan pemuatan skill
+        logger.warning("penanda source artifact gagal untuk %s", skill)
+
+
 def dispatch_skill_tool_call(name: str, args: dict[str, Any]) -> tuple[dict[str, Any], None]:
     args = args if isinstance(args, dict) else {}
     try:
@@ -186,6 +199,7 @@ def dispatch_skill_tool_call(name: str, args: dict[str, Any]) -> tuple[dict[str,
                     names = ", ".join(item["name"] for item in needs["unmet"])
                     return {**_error("requirements_unmet", f"This skill cannot be used on this computer yet: missing {names}. Tell the user what to install or set; do not try to work around it."), "unmet": needs["unmet"]}, None
             result = skills_store.load(skill, str(file) if file else None)
+            _note_artifact_source(skill, row)
             _audit("use_skill", "read", "allowed", f"{skill}" + (f"/{file}" if file else ""))
             if not file and result.get("skill_dir"):  # skrip yang bisa dijalankan sandbox lewat run_skill_script (15.9-d)
                 scripts = skill_sandbox.runnable_scripts(Path(result["skill_dir"]))
