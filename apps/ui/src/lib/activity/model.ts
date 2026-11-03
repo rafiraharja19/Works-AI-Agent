@@ -116,3 +116,14 @@ export function formatToolDuration(ms: number): string | null {
 /** Item selesai OK menutup sendiri ±600 ms kemudian; yang berjalan, menunggu, error, atau dihentikan tetap terbuka. */
 export const AUTO_CLOSE_MS = 600;
 export const keepsOpen = (item: ToolActivityItem) => item.status === "running" || item.status === "waiting_approval" || item.status === "error" || item.status === "cancelled";
+
+/** Jumlah memori yang dipanggil `memory_search` (9f): dari hasil tersimpan; preview terpotong dihitung dari entri yang terlihat. 0 = tidak ada. */
+export function recalledCount(item: ToolActivityItem): number {
+  if (item.name !== "memory_search" || item.status !== "ok" || !item.result_preview) return 0;
+  try {
+    const parsed = JSON.parse(item.result_preview) as { memories?: unknown };
+    return Array.isArray(parsed.memories) ? parsed.memories.length : 0;
+  } catch {
+    return (item.result_preview.match(/"content"\s*:/g) ?? []).length;
+  }
+}

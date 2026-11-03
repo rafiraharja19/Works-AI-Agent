@@ -113,6 +113,7 @@ async function installActivityStream() {
     const realFetch = window.fetch.bind(window);
     window.fetch = (input, init) => {
       const url = typeof input === "string" ? input : input.url;
+      if (url.includes("/active-path")) return Promise.resolve(new Response(JSON.stringify({ active_leaf_id: "m-uji", messages: [{ id: "m-uji", role: "assistant", learned: [{ proposal_id: 1, kind: "memory", summary: "Suka kopi", status: "approved", memory_id: "mem-uji" }] }], chapters: [] }), { status: 200, headers: { "Content-Type": "application/json" } }));
       if (url.includes("/api/checkpoints?")) return Promise.resolve(new Response(JSON.stringify({ turns: [{ id: "t-uji", created_at: new Date(Date.now() + 1000).toISOString(), tools: ["edit"], files: [{ id: 1, path: "d:/kerja/a.txt", existed: true, tool: "edit", size: 4, status: "changed" }, { id: 2, path: "d:/kerja/b.txt", existed: false, tool: "write_file", size: 4, status: "changed" }] }] }), { status: 200, headers: { "Content-Type": "application/json" } }));
       if (!url.endsWith("/api/chat/stream")) return realFetch(input, init);
       window.__sent.push(1);
@@ -205,7 +206,7 @@ async function suite(theme) {
   await shot(`${theme}-2-selesai-galat`);
 
   // buka baris shell dan tampilkan seluruh output
-  await click(`[...document.querySelectorAll("[data-activity-row=shell] > button")][0]`);
+  await click(`[...document.querySelectorAll("[data-activity-row=shell] button")][0]`);
   await sleep(300);
   check("kartu shell memotong 12 baris dan menawarkan Show all", await ev(`(() => { const card = document.querySelector('[data-activity-card="shell"]'); return !!card && /Show all 20 lines/.test(card.innerText) && card.querySelector("pre").innerText.split(String.fromCharCode(10)).length <= 12; })()`));
   await shot(`${theme}-3-shell`);
@@ -258,6 +259,35 @@ async function suite(theme) {
   check("tugas latar: 'Running in background' tampil", await ev(`/Running in background/.test(document.querySelector("[data-activity-background]")?.innerText ?? "")`));
   await shot(`${theme}-4b-delegasi`);
   await ev(`window.__close()`);
+
+  // Baris khas Works (9f)
+  await ev(`location.hash = "#/chat"`);
+  await page.send("Page.reload");
+  await waitFor(() => ev(`document.querySelector("[data-composer-controls]")`), 30_000);
+  await sleep(800);
+  await newChat();
+  await installActivityStream();
+  await click(editorBox);
+  await page.send("Input.insertText", { text: "uji baris khas" });
+  await key("Enter", { code: "Enter", vk: 13, text: String.fromCharCode(13) });
+  await waitFor(() => ev(`typeof window.__push === "function"`), 8000);
+  await push({ type: "goal_update", phase: "continue", step: 3, max_steps: 30, reason: "tes belum lulus" });
+  await push({ type: "tool_activity", id: "m1", name: "memory_search", kind: "search", summary: "Search memories", status: "ok", auto: true, duration_ms: 30, result_preview: JSON.stringify({ memories: [{ content: "a" }, { content: "b" }] }) });
+  await push({ type: "preference_saved", key: "language", label: "Language", value: "Indonesian", previous_value: "English", version: 2 });
+  await push({ type: "token", text: "Baik." });
+  await push({ type: "done", conversation_id: "conv-uji", message_id: "m-uji", model: null, route: null, sources: null, web_sources: null, images: null, message: "Baik." });
+  await ev(`window.__close()`);
+  await sleep(3500);
+  check("pembatas goal: Goal, langkah 3 dari 30, alasan lanjut", await ev(`(() => { const t = document.querySelector("[data-goal-divider]")?.innerText ?? ""; return t.includes("step 3") && t.includes("30") && t.includes("continue: tes belum lulus"); })()`));
+  await click(`document.querySelector("[data-activity-group] > button")`);
+  await sleep(300);
+  check("memory_search tampil sebagai 'Recalled 2 memories' dengan Open Knowledge", await ev(`(() => { const t = document.querySelector("[data-activity-group]")?.innerText ?? ""; return /Recalled 2 memories/.test(t) && /Open Knowledge/.test(t); })()`));
+  check("grup yang berjalan tanpa izin memakai lencana Auto", await ev(`!!document.querySelector("[data-auto-badge]")`));
+  check("preferensi: 'Saved preference: Language: Indonesian' dengan Undo", await ev(`/Saved preference: Language: Indonesian/.test(document.querySelector("[data-learning-rows]")?.innerText ?? "") && /Undo/.test(document.querySelector("[data-learning-rows]")?.innerText ?? "")`));
+  check("belajar otomatis ditarik ulang: 'Remembered: Suka kopi' dengan Undo", await ev(`/Remembered: Suka kopi/.test(document.querySelector("[data-learning-rows]")?.innerText ?? "")`), String(await ev(`document.querySelector("[data-learning-rows]")?.innerText ?? null`)));
+  await ev(`document.querySelector("[data-learning-rows]")?.scrollIntoView({ block: "center" })`);
+  await sleep(400);
+  await shot(`${theme}-4c-baris-khas`);
 
   // Sambung ulang (9a): stream putus -> "Reconnecting…" -> pulih dari id terakhir -> hilang
   await ev(`location.hash = "#/chat"`);

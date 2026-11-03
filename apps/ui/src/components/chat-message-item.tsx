@@ -1,10 +1,14 @@
 import { canUseSectionFollowup } from "@/lib/chat/sections";
 import { useCallback, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { GoalDivider } from "@/components/activity/goal-divider";
+import { workModeApi } from "@/lib/work-mode";
 import { ChatActionBar } from "@/components/chat-actions";
 import { ActivityGroup } from "@/components/activity/activity-group";
 import { ActivityStreamHeader } from "@/components/activity/activity-stream-header";
 import { DelegationRows } from "@/components/activity/delegation-rows";
 import { TurnSummary } from "@/components/activity/turn-summary";
+import { LearningRows } from "@/components/activity/learning-rows";
 import { ChatFileChanges } from "@/components/chat-file-changes";
 import { MessageAttachmentTiles } from "@/components/chat-attachment-tile";
 import { ChatBotResponse } from "@/components/chat-bot-response";
@@ -55,6 +59,12 @@ export function ChatMessageItem({
   ) => Promise<{ ok: boolean; results?: Array<{ id: string; status: string; detail?: string }> }>;
 }) {
   const { tree, treeBusy, treeStale, activeQuestion, conversationId, incognito } = useChatStore();
+  // Tanda "Plan" hanya untuk giliran yang sedang berjalan: mode per giliran tidak disimpan, jadi riwayat tidak bisa menandainya.
+  const modeQuery = useQuery({
+    queryKey: ["work-mode", conversationId ?? "new"],
+    queryFn: async () => (conversationId ? (await workModeApi.get(conversationId)).mode : (await workModeApi.lastMode()).last_mode),
+    enabled: m.role === "bot" && Boolean(m.streaming) && !incognito,
+  });
   const [displayedBotText, setDisplayedBotText] = useState(m.text);
   const [displayedVersion, setDisplayedVersion] = useState<ResponseVersion | null>(null);
   // Mode baca: ikon di baris aksi jawaban (dilaporkan ChatBotResponse hanya untuk jawaban panjang yang final).
@@ -110,11 +120,12 @@ export function ChatMessageItem({
     m.streamStatus !== "cancelled";
   return (
     <div id={`msg-${m.id}`} className="group group/message scroll-mt-4 space-y-2">
+      {m.role === "bot" && <GoalDivider goal={m.goal} />}
       {m.role === "user" && (
         <MessageAttachmentTiles attachments={m.attachments} fileNames={m.fileNames} />
       )}
       {m.role === "bot" && m.streaming && (m.reconnecting || !(m.toolActivity && m.toolActivity.length > 0)) && (
-        <ActivityStreamHeader startedAt={m.createdAt} stage={m.stages?.at(-1)} awaiting={m.streamStatus === "awaiting_input"} reconnecting={m.reconnecting} attempt={m.retryAttempt} />
+        <ActivityStreamHeader startedAt={m.createdAt} stage={m.stages?.at(-1)} awaiting={m.streamStatus === "awaiting_input"} reconnecting={m.reconnecting} attempt={m.retryAttempt} plan={modeQuery.data === "plan"} />
       )}
       {m.role === "bot" && m.toolActivity && m.toolActivity.length > 0 && <ActivityGroup items={m.toolActivity} streaming={Boolean(m.streaming)} />}
       {m.role === "bot" && <DelegationRows subagents={m.subagents} background={m.background} conversationId={conversationId} />}
@@ -163,6 +174,7 @@ export function ChatMessageItem({
         />
       )}
       {m.role === "bot" && final && <TurnSummary items={m.toolActivity} durationMs={m.durationMs} />}
+      {m.role === "bot" && <LearningRows preferences={m.savedPreferences} learned={m.learned} />}
       {m.role === "bot" && final && isLast && !incognito && turnStartedAt !== undefined && (
         <ChatFileChanges variant="footer" conversationId={conversationId} pending={pending} turnStartedAt={turnStartedAt} />
       )}
