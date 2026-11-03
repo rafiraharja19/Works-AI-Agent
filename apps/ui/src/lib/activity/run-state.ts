@@ -67,3 +67,25 @@ export function taskStatusPatch(
   }
   return null;
 }
+
+/** Satu run subagen dari delegasi (frame `subagent_activity`, 14b.9c). `status` apa adanya dari backend (completed, failed, ...). */
+export type SubagentRun = { runId: string; profile: string; status: string; tokens: number | null };
+
+export function parseSubagentActivity(raw: unknown): SubagentRun | null {
+  if (!isRecord(raw) || typeof raw.run_id !== "string" || !raw.run_id) return null;
+  return {
+    runId: raw.run_id,
+    profile: typeof raw.profile === "string" && raw.profile ? raw.profile : "subagent",
+    status: typeof raw.status === "string" ? raw.status : "completed",
+    tokens: typeof raw.tokens === "number" && Number.isFinite(raw.tokens) ? raw.tokens : null,
+  };
+}
+
+/** Run dengan id sama diperbarui di tempat; urutan delegasi dipertahankan. */
+export function upsertSubagent(list: readonly SubagentRun[], run: SubagentRun): SubagentRun[] {
+  const at = list.findIndex((entry) => entry.runId === run.runId);
+  if (at < 0) return [...list, run];
+  const next = [...list];
+  next[at] = run;
+  return next;
+}

@@ -54,3 +54,16 @@ describe("taskStatusPatch", () => {
     expect(taskStatusPatch({ status: "completed" }, { text: "" }, 1)).toBeNull();
   });
 });
+
+describe("subagent_activity (9c)", () => {
+  it("diurai dengan bawaan aman dan di-upsert per run_id", async () => {
+    const { parseSubagentActivity, upsertSubagent } = await import("@/lib/activity/run-state");
+    const first = parseSubagentActivity({ run_id: "r1", profile: "coder", status: "running", tokens: 10 });
+    expect(first).toEqual({ runId: "r1", profile: "coder", status: "running", tokens: 10 });
+    expect(parseSubagentActivity({ run_id: "r2" })).toEqual({ runId: "r2", profile: "subagent", status: "completed", tokens: null });
+    expect(parseSubagentActivity({ profile: "x" })).toBeNull();
+    const list = upsertSubagent([first!], { runId: "r1", profile: "coder", status: "completed", tokens: 99 });
+    expect(list).toEqual([{ runId: "r1", profile: "coder", status: "completed", tokens: 99 }]);
+    expect(upsertSubagent(list, { runId: "r2", profile: "x", status: "running", tokens: null })).toHaveLength(2);
+  });
+});

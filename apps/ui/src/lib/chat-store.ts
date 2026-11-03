@@ -16,7 +16,7 @@ import { getActionPromptTranslations, type TranslationKey } from "@/lib/i18n";
 import { notify } from "@/lib/notify";
 import { notifyPreferenceSaved } from "@/lib/account-memory";
 import { cancelRunning, parseToolActivity, upsertToolActivity, type ToolActivityItem } from "@/lib/activity/model";
-import { parseBackgroundUpdate, parseGoalUpdate, parseTodoItems, taskStatusPatch, upsertBackground } from "@/lib/activity/run-state";
+import { parseBackgroundUpdate, parseGoalUpdate, parseSubagentActivity, parseTodoItems, taskStatusPatch, upsertBackground, upsertSubagent } from "@/lib/activity/run-state";
 import {
   isValidFinalFrame,
   snapshotVersion,
@@ -405,6 +405,11 @@ function applyRunStateFrame(run: ChatRun, messageId: string, frame: SseFrame, st
   if (frame.type === "background_update") {
     const task = parseBackgroundUpdate(frame);
     if (task) patchRunMessage(run, messageId, { background: upsertBackground(current?.background ?? [], task) });
+    return "handled";
+  }
+  if (frame.type === "subagent_activity") {
+    const sub = parseSubagentActivity(frame);
+    if (sub) patchRunMessage(run, messageId, { subagents: upsertSubagent(current?.subagents ?? [], sub) });
     return "handled";
   }
   if (frame.type === "task_status") {

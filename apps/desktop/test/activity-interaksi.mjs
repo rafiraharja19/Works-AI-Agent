@@ -233,6 +233,26 @@ async function suite(theme) {
   check("Stop mengubah kartu yang berjalan menjadi cancelled", await ev(`!!document.querySelector('[data-activity-row="shell"][data-status="cancelled"]')`), String(await rows()));
   await shot(`${theme}-4-stop`);
 
+  // Delegasi dan tugas latar (9c)
+  await ev(`location.hash = "#/chat"`);
+  await page.send("Page.reload");
+  await waitFor(() => ev(`document.querySelector("[data-composer-controls]")`), 30_000);
+  await sleep(800);
+  await newChat();
+  await installActivityStream();
+  await click(editorBox);
+  await page.send("Input.insertText", { text: "uji delegasi" });
+  await key("Enter", { code: "Enter", vk: 13, text: String.fromCharCode(13) });
+  await waitFor(() => ev(`typeof window.__push === "function"`), 8000);
+  await push({ type: "subagent_activity", run_id: "r1", profile: "researcher", status: "completed", tokens: 1200 });
+  await push({ type: "subagent_activity", run_id: "r2", profile: "coder", status: "running", tokens: null });
+  await push({ type: "background_update", id: "bg-uji", title: "2 subagent task(s)", status: "running" });
+  await sleep(600);
+  check("delegasi: 'Started 2 subagents' terbuka dengan 2 anak baris", await ev(`(() => { const s = document.querySelector("[data-activity-subagents]"); return !!s && /Started 2 subagents/.test(s.innerText) && s.querySelectorAll("[data-subagent-row]").length === 2; })()`));
+  check("tugas latar: 'Running in background' tampil", await ev(`/Running in background/.test(document.querySelector("[data-activity-background]")?.innerText ?? "")`));
+  await shot(`${theme}-4b-delegasi`);
+  await ev(`window.__close()`);
+
   // Sambung ulang (9a): stream putus -> "Reconnecting…" -> pulih dari id terakhir -> hilang
   await ev(`location.hash = "#/chat"`);
   await page.send("Page.reload");
