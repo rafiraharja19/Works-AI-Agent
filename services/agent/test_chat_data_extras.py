@@ -73,40 +73,6 @@ class ActionDecisionTests(ApiCase):
         self.assertEqual(self.client.get("/api/messages/tidak-ada/action-decisions").json(), {"decisions": {}})
 
 
-class FeedbackTests(ApiCase):
-    def url(self, message_id=None):
-        return f"/api/messages/{message_id or self.mid}/feedback"
-
-    def test_put_creates_and_switching_value_keeps_comment(self):
-        self.assertIsNone(self.client.get(self.url()).json()["feedback"])
-        self.assertEqual(self.client.put(self.url(), json={"value": "dislike"}).json()["feedback"]["feedback"], "dislike")
-        self.client.patch(self.url(), json={"comment": "  [alasan: salah_fakta] keliru  "})
-        row = self.client.put(self.url(), json={"value": "like"}).json()["feedback"]
-        self.assertEqual((row["feedback"], row["comment"]), ("like", "[alasan: salah_fakta] keliru"))
-        self.assertEqual(db.scalar("SELECT count(*) FROM ai_response_feedback"), 1)
-
-    def test_put_validates_value_and_message(self):
-        self.assertEqual(self.client.put(self.url(), json={"value": "meh"}).status_code, 422)
-        self.assertEqual(self.client.put(self.url("tidak-ada"), json={"value": "like"}).status_code, 404)
-
-    def test_comment_needs_existing_feedback_and_empty_text_clears(self):
-        self.assertEqual(self.client.patch(self.url(), json={"comment": "x"}).status_code, 404)
-        self.client.put(self.url(), json={"value": "like"})
-        self.client.patch(self.url(), json={"comment": "bagus"})
-        self.assertIsNone(self.client.patch(self.url(), json={"comment": "   "}).json()["feedback"]["comment"])
-        self.assertEqual(self.client.patch(self.url(), json={"comment": "x" * 4001}).status_code, 422)
-
-    def test_delete_removes_and_is_idempotent(self):
-        self.client.put(self.url(), json={"value": "like"})
-        self.assertEqual(self.client.delete(self.url()).json(), {"deleted": True})
-        self.assertEqual(self.client.delete(self.url()).json(), {"deleted": False})
-        self.assertIsNone(self.client.get(self.url()).json()["feedback"])
-
-    def test_feedback_is_removed_with_its_message(self):
-        self.client.put(self.url(), json={"value": "like"})
-        self.client.delete(f"/api/conversations/{self.cid}")
-        self.assertEqual(db.scalar("SELECT count(*) FROM ai_response_feedback"), 0)
-
 
 class ReminderTests(ApiCase):
     def make(self, **extra):

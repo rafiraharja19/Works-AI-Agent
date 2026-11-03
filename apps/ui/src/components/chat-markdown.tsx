@@ -21,7 +21,6 @@ import { convertTextTables } from "@/lib/text-table";
 import { AiLabel } from "@/components/ai-label";
 import { InlineLink } from "@/components/inline-link";
 import { parseLink } from "@/lib/link-detect";
-import { AiExplainPopover } from "@/components/ai-explain-popover";
 import { BoundValue, InteractiveSolution } from "@/components/chat-calc";
 import { useCalc } from "@/lib/calc/context";
 import { CALC_EQUATION_LANGUAGE, transformCalcText, unitsByVariable, valueIdFromHref } from "@/lib/calc/tokens";
@@ -493,7 +492,10 @@ export function ChatBubble({
       <div className="flex justify-end">
         <div
           role={error ? "alert" : undefined}
-          className="max-w-[88%] whitespace-pre-wrap break-words [overflow-wrap:anywhere] rounded-xl rounded-br-sm bg-primary px-4 py-3 text-headline text-primary-foreground md:max-w-[78%]"
+          data-user-bubble=""
+          className={`max-w-[80%] whitespace-pre-wrap break-words [overflow-wrap:anywhere] rounded-2xl px-4 py-3 text-body ${
+            error ? "bg-status-danger-bg text-destructive-text" : "bg-surface-2 text-foreground"
+          }`}
         >
           {children}
         </div>
@@ -508,12 +510,7 @@ export function ChatBubble({
           error ? "bg-status-danger-bg text-destructive-text" : "bg-transparent"
         }`}
       >
-        {!hideLabel && (
-          <AiLabel
-            variant={source === "local" ? "local" : "ai"}
-            popover={source === "local" ? undefined : <AiExplainPopover />}
-          />
-        )}
+        {!hideLabel && source === "local" && <AiLabel />}
         {children}
       </div>
     </div>

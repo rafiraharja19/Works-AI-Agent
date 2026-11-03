@@ -106,7 +106,7 @@ export function ChatMessageItem({
     m.streamStatus !== "interrupted" &&
     m.streamStatus !== "cancelled";
   return (
-    <div id={`msg-${m.id}`} className="group scroll-mt-4 space-y-2">
+    <div id={`msg-${m.id}`} className="group group/message scroll-mt-4 space-y-2">
       {m.role === "user" && (
         <MessageAttachmentTiles attachments={m.attachments} fileNames={m.fileNames} />
       )}
@@ -176,6 +176,7 @@ export function ChatMessageItem({
           forkAction={placement === "action-bar" ? forkButton : undefined}
           readingAction={readingMessage ? <ChatReadingMode message={readingMessage} /> : undefined}
           onSideChat={isLast && onOpenSideChat ? () => onOpenSideChat(m.id) : undefined}
+          alwaysVisible={isLast}
         />
       )}
       {showFollowUps && (

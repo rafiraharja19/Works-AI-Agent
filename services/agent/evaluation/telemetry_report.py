@@ -1,15 +1,14 @@
 """Laporan observability + evaluasi gate canary dari log telemetry (Phase 12). Tanpa jaringan, tanpa konten sensitif.
 
 Sumber: baris log ``[response_telemetry] {json}`` yang dicetak ``ResponseTelemetry.emit`` (hanya metadata: kode pemeriksaan,
-jumlah, model, status; tidak ada isi pesan/jawaban). Umpan balik pengguna opsional dari ekspor jumlah (bukan isi komentar).
+jumlah, model, status; tidak ada isi pesan/jawaban).
 
 Metrik per kohort (``canary`` vs ``legacy``): critical-proxy (jawaban diblokir gate + error), kelengkapan (finish reason/status),
-model/fallback, keberhasilan pencarian, kegagalan sitasi, fallback artifact, interupsi, dan umpan balik negatif.
+model/fallback, keberhasilan pencarian, kegagalan sitasi, fallback artifact, interupsi.
 Kualitas inti (rata-rata rubrik) TIDAK dapat diukur dari telemetry: gate canary menandainya ``NOT_MEASURED`` dan memerlukan
 review sampel terpisah.
 
-Pemakaian: python telemetry_report.py --log render.log [--log ...] [--feedback feedback.json] [--days 7] [--out laporan.md]
-feedback.json: {"canary": {"up": 120, "down": 9}, "legacy": {"up": 130, "down": 10}}
+Pemakaian: python telemetry_report.py --log render.log [--log ...] [--days 7] [--out laporan.md]
 """
 
 from __future__ import annotations
@@ -24,8 +23,6 @@ from typing import Any, Iterable, Optional
 MARKER = "[response_telemetry] "
 MIN_RESPONSES = 100
 MIN_DAYS = 7
-MIN_FEEDBACK = 100
-FEEDBACK_MAX_DELTA_PP = 2.0
 
 
 def parse_lines(lines: Iterable[str]) -> list[dict[str, Any]]:
@@ -116,7 +113,7 @@ def _worse(canary: Optional[float], legacy: Optional[float]) -> bool:
     return canary is not None and legacy is not None and canary > legacy + 1e-9
 
 
-def evaluate_gate(cohorts: dict[str, dict[str, Any]], feedback: Optional[dict[str, dict[str, int]]] = None, days: float = 0) -> dict[str, Any]:
+def evaluate_gate(cohorts: dict[str, dict[str, Any]], days: float = 0) -> dict[str, Any]:
     """Gate canary Phase 12. Hasil per kriteria: PASS / FAIL / NOT_MEASURED / IN_PROGRESS."""
 
     canary = cohorts.get("canary")
@@ -143,21 +140,9 @@ def evaluate_gate(cohorts: dict[str, dict[str, Any]], feedback: Optional[dict[st
             results[name] = "NOT_MEASURED"
     results["core_quality_delta"] = "NOT_MEASURED"  # butuh review sampel; tidak dapat diukur dari telemetry
     notes: list[str] = ["Kualitas inti (penurunan rata-rata > 0,10) wajib diukur lewat review sampel; telemetry tidak mengukurnya."]
-    fb_c, fb_l = (feedback or {}).get("canary"), (feedback or {}).get("legacy")
-    if fb_c and fb_l:
-        n_c, n_l = fb_c["up"] + fb_c["down"], fb_l["up"] + fb_l["down"]
-        if n_c >= MIN_FEEDBACK and n_l >= MIN_FEEDBACK:
-            delta = 100.0 * fb_c["down"] / n_c - 100.0 * fb_l["down"] / n_l
-            results["negative_feedback_delta"] = "FAIL" if delta > FEEDBACK_MAX_DELTA_PP else "PASS"
-            notes.append(f"Selisih umpan balik negatif: {delta:+.2f} pp (batas +{FEEDBACK_MAX_DELTA_PP} pp).")
-        else:
-            results["negative_feedback_delta"] = "OBSERVATION_ONLY"
-            notes.append(f"Sampel umpan balik kurang (<{MIN_FEEDBACK} per kohort): hanya observasi, bukan pengganti gate lain.")
-    else:
-        results["negative_feedback_delta"] = "NOT_MEASURED"
     if any(v == "FAIL" for v in results.values()):
         decision = "FAIL"
-    elif any(v in {"NOT_MEASURED", "IN_PROGRESS"} for k, v in results.items() if k != "negative_feedback_delta"):
+    elif any(v in {"NOT_MEASURED", "IN_PROGRESS"} for v in results.values()):
         decision = "HOLD_IN_CANARY"
     else:
         decision = "PASS"
@@ -187,7 +172,6 @@ def render(cohorts: dict[str, dict[str, Any]], gate: dict[str, Any]) -> str:
 def main(argv: Optional[list[str]] = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--log", action="append", type=Path, required=True)
-    parser.add_argument("--feedback", type=Path)
     parser.add_argument("--days", type=float, default=0.0, help="lama kalender canary berjalan")
     parser.add_argument("--out", type=Path)
     args = parser.parse_args(argv)
@@ -195,8 +179,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     for path in args.log:
         lines += path.read_text(encoding="utf-8", errors="replace").splitlines()
     cohorts = group_by_cohort(parse_lines(lines))
-    feedback = json.loads(args.feedback.read_text(encoding="utf-8")) if args.feedback else None
-    gate = evaluate_gate(cohorts, feedback, args.days)
+    gate = evaluate_gate(cohorts, args.days)
     text = render(cohorts, gate)
     if args.out:
         args.out.write_text(text, encoding="utf-8")

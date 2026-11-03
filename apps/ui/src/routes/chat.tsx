@@ -706,6 +706,7 @@ function BotPage() {
               onSideChat={() => openBtw()}
               onCompact={runCompact}
               onModel={runModel}
+              modelConversationId={incognito ? undefined : conversationId}
               onLearn={runLearn}
               onGoal={runGoal}
               onBackground={runBackground}

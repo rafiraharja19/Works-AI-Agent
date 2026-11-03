@@ -23,6 +23,7 @@ import {
 import { getChatDraftScope, useChatStore } from "@/lib/chat-store";
 import { parseCompactCommand } from "@/lib/compact-command";
 import { parseModelCommand } from "@/lib/model-command";
+import { ModelPicker } from "@/components/model-picker";
 import { parseModeCommand, type WorkMode } from "@/lib/work-mode";
 import { parseLearnCommand } from "@/lib/learn-command";
 import { parseGoalCommand, type GoalCommand } from "@/lib/goal-command";
@@ -67,6 +68,7 @@ export function ChatComposer({
   onSideChat,
   onCompact,
   onModel,
+  modelConversationId,
   onLearn,
   onGoal,
   onBackground,
@@ -93,6 +95,8 @@ export function ChatComposer({
   onCompact?: (focus?: string) => Promise<void>;
   /** 15.3-d: perintah `/model [nama]`; tanpa prop ini entri menu tidak muncul dan teksnya dikirim apa adanya. */
   onModel?: (arg?: string) => Promise<void>;
+  /** 14b.10a-2: id percakapan untuk pemilih model di bilah composer; `undefined` = pemilih tidak ditampilkan (incognito), `null` = belum ada percakapan (dinonaktifkan). */
+  modelConversationId?: string | null;
   /** 15.4-d: perintah `/learn <folder|URL>`; tanpa prop ini entri menu tidak muncul dan teksnya dikirim apa adanya. */
   onLearn?: (source?: string) => Promise<void>;
   /** 15.5-b: perintah `/goal [tujuan|clear]`; tanpa prop ini entri menu tidak muncul dan teksnya dikirim apa adanya. */
@@ -354,6 +358,11 @@ export function ChatComposer({
         return;
       }
   };
+  const voiceSupported =
+    typeof window !== "undefined" &&
+    Boolean((window as unknown as { SpeechRecognition?: unknown; webkitSpeechRecognition?: unknown }).SpeechRecognition ?? (window as unknown as { webkitSpeechRecognition?: unknown }).webkitSpeechRecognition);
+  // 14b.10a-6: ikon suara menggantikan tombol kirim selama composer kosong (atau sedang merekam); disembunyikan bila tidak tersedia.
+  const showMic = voiceSupported && (listening || (!canStop && input.trim().length === 0 && attachments.length === 0));
   const dictate = () => {
     if (listening) return void recognitionRef.current?.stop();
     const browser = window as unknown as {
@@ -395,7 +404,7 @@ export function ChatComposer({
     !compressing;
   const hint = awaitingAnswer ? t("bot.answerQuestionFirst") : null;
   const iconButton =
-    "flex size-10 shrink-0 items-center justify-center rounded-lg text-composer-foreground transition-colors hover:bg-composer-foreground/10 disabled:cursor-not-allowed disabled:bg-composer-foreground/5 disabled:text-composer-muted disabled:opacity-100";
+    "flex size-8 shrink-0 items-center justify-center rounded-md text-composer-foreground transition-colors hover:bg-composer-foreground/10 disabled:cursor-not-allowed disabled:bg-composer-foreground/5 disabled:text-composer-muted disabled:opacity-100";
   return (
     <div
       data-chat-composer=""
@@ -421,7 +430,7 @@ export function ChatComposer({
         }}
       />
       <div
-        className={`${variant === "landing" ? "max-w-2xl" : "max-w-[768px]"} composer-shell relative mx-auto w-full rounded-2xl border border-emphasis bg-composer px-2 py-1.5 text-composer-foreground`}
+        className={`${variant === "landing" ? "max-w-2xl" : "max-w-[768px]"} composer-shell relative mx-auto w-full rounded-2xl border border-border bg-composer px-2 py-1.5 text-composer-foreground`}
       >
         {showSlashMenu && (
           <div
@@ -554,25 +563,28 @@ export function ChatComposer({
             className="composer-input flex-1 min-w-0 overflow-y-auto bg-transparent px-1 py-1.5 text-left text-headline"
             style={{ minHeight: 36, maxHeight: 200, caretColor: "inherit" }}
           />
-          <UnstyledButton
-            type="button"
-            data-hit
-            onClick={dictate}
-            disabled={awaitingAnswer}
-            aria-label={t("bot.mic")}
-            aria-pressed={listening}
-            className={`${iconButton} ${listening ? "bg-send text-send-foreground" : ""}`}
-          >
-            <Mic className="size-4" aria-hidden />
-          </UnstyledButton>
-          {canStop ? (
+          {modelConversationId !== undefined ? <ModelPicker conversationId={modelConversationId} disabled={awaitingAnswer} /> : null}
+          {showMic ? (
+            <UnstyledButton
+              type="button"
+              data-hit
+              onClick={dictate}
+              disabled={awaitingAnswer}
+              aria-label={t("bot.mic")}
+              aria-pressed={listening}
+              className={`flex size-8 shrink-0 items-center justify-center rounded-md transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${listening ? "bg-send text-send-foreground" : "text-composer-foreground hover:bg-composer-foreground/10"}`}
+            >
+              <Mic className="size-4" aria-hidden />
+            </UnstyledButton>
+          ) : null}
+          {showMic ? null : canStop ? (
             <UnstyledButton
               type="button"
               onClick={onStop}
               data-hit
               aria-label={t("bot.stop")}
               title={t("bot.stop")}
-              className="flex size-10 shrink-0 items-center justify-center rounded-full bg-send text-send-foreground transition-colors hover:bg-send/90"
+              className="flex size-8 shrink-0 items-center justify-center rounded-md bg-send text-send-foreground transition-colors hover:bg-send/90"
             >
               <Square className="size-4 fill-current" aria-hidden />
             </UnstyledButton>
@@ -583,7 +595,7 @@ export function ChatComposer({
               disabled={!canSubmit}
               aria-label={t("bot.send")}
               title={blocked ? t("bot.sendBlocked") : undefined}
-              className="flex size-10 shrink-0 items-center justify-center rounded-full bg-send text-send-foreground transition-colors hover:bg-send/90 disabled:cursor-not-allowed disabled:bg-composer-foreground/10 disabled:text-composer-muted"
+              className="flex size-8 shrink-0 items-center justify-center rounded-md bg-send text-send-foreground transition-colors hover:bg-send/90 disabled:cursor-not-allowed disabled:bg-composer-foreground/10 disabled:text-composer-muted"
             >
               <Send className="size-4" aria-hidden />
             </UnstyledButton>
