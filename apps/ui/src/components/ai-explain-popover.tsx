@@ -84,7 +84,6 @@ export function AiExplainPopover() {
       {data?.memoryUsed === false && (
         <p className="text-muted-foreground">{t("bot.explainMemoryNotUsed")}</p>
       )}
-      <p className="text-footnote leading-relaxed text-muted-foreground">{t("bot.explainFallible")}</p>
     </div>
   );
 }

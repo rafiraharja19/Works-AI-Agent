@@ -30,7 +30,7 @@ export function ChatArtifactAudio({ artifact }: { artifact: Record<string, unkno
       </div>
       {text ? (
         <details className="text-body">
-          <summary className="cursor-pointer text-muted-foreground transition-colors duration-(--duration-fast) hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          <summary className="cursor-pointer text-muted-foreground transition-colors duration-(--duration-fast) hover:text-foreground ">
             {t("bot.audioTranscript")}
           </summary>
           <p className="mt-2 whitespace-pre-wrap text-foreground">{text}</p>

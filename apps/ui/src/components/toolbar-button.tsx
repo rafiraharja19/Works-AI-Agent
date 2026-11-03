@@ -22,7 +22,7 @@ export const ToolbarButton = React.forwardRef<HTMLButtonElement, ToolbarButtonPr
       title={label}
       aria-pressed={pressed}
       className={cn(
-        "flex min-h-7 shrink-0 cursor-pointer items-center gap-1 rounded-md px-2 py-0.5 transition-colors duration-(--duration-fast) ease-(--ease-standard) hover:bg-[var(--code-fg)]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-40 [&_svg]:pointer-events-none [&_svg]:icon-sm",
+        "flex min-h-7 shrink-0 cursor-pointer items-center gap-1 rounded-md px-2 py-0.5 transition-colors duration-(--duration-fast) ease-(--ease-standard) hover:bg-[var(--code-fg)]/10 disabled:cursor-not-allowed disabled:opacity-40 [&_svg]:pointer-events-none [&_svg]:icon-sm",
         pressed && "bg-[var(--code-fg)]/15",
         className,
       )}

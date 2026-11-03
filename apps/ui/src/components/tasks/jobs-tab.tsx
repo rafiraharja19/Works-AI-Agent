@@ -121,7 +121,7 @@ function SchedulePreview({ form }: { form: ScheduleForm }) {
 
 function JobForm({ initial, onDone }: { initial?: ScheduleJob; onDone: () => void }) {
   const queryClient = useQueryClient();
-  const { busy, run } = useAction();
+  const { busy, run } = useAction({ quiet: true });
   const channels = useQuery({ queryKey: ["notify-channels"], queryFn: scheduleApi.channels });
   const editing = Boolean(initial);
   const [name, setName] = useState(initial?.name ?? "");
@@ -232,7 +232,7 @@ function JobForm({ initial, onDone }: { initial?: ScheduleJob; onDone: () => voi
 function RunsList({ job }: { job: ScheduleJob }) {
   const queryClient = useQueryClient();
   const query = useQuery({ queryKey: ["job-runs", job.id], queryFn: () => scheduleApi.runs(job.id), refetchInterval: (q) => (q.state.data?.some((run) => run.status === "running") ? 2500 : false) });
-  const { busy, run } = useAction();
+  const { busy, run } = useAction({ quiet: true });
   return (
     <div className="mt-2 rounded-lg bg-surface-2/40 p-2">
       <QueryState query={query}>
@@ -272,7 +272,7 @@ function RunsList({ job }: { job: ScheduleJob }) {
 export function JobsTab() {
   const queryClient = useQueryClient();
   const query = useQuery({ queryKey: ["jobs"], queryFn: scheduleApi.list, refetchInterval: 10_000 });
-  const { busy, run } = useAction();
+  const { busy, run } = useAction({ quiet: true });
   const [editing, setEditing] = useState<ScheduleJob | "new" | null>(null);
   const [openRuns, setOpenRuns] = useState<string | null>(null);
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["jobs"] });

@@ -12,7 +12,7 @@ const PRIORITY_TONE = { low: "neutral", medium: "neutral", high: "warn" } as con
 const RECURRENCE_LABEL = { none: "Does not repeat", daily: "Every day", weekly: "Every week", monthly: "Every month" } as const;
 
 function ReminderForm({ initial, onDone, onCancel }: { initial?: Reminder; onDone: () => void; onCancel?: () => void }) {
-  const { busy, run } = useAction();
+  const { busy, run } = useAction({ quiet: true });
   const [title, setTitle] = useState(initial?.title ?? "");
   const [detail, setDetail] = useState(initial?.detail ?? "");
   const [due, setDue] = useState(isoToLocalInput(initial?.due_at ?? null));
@@ -77,7 +77,7 @@ function ReminderForm({ initial, onDone, onCancel }: { initial?: Reminder; onDon
 export function RemindersTab() {
   const queryClient = useQueryClient();
   const query = useQuery({ queryKey: ["reminders"], queryFn: () => remindersApi.list("all") });
-  const { busy, run } = useAction();
+  const { busy, run } = useAction({ quiet: true });
   const [editing, setEditing] = useState<string | null>(null);
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["reminders"] });
   const pending = query.data?.filter((item) => !item.is_completed) ?? [];

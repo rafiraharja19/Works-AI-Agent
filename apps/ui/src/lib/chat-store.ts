@@ -13,7 +13,7 @@ import {
   type ReferenceMap,
 } from "./chat-foundation/references";
 import { getActionPromptTranslations, type TranslationKey } from "@/lib/i18n";
-import { toast } from "sonner";
+import { notify } from "@/lib/notify";
 import { notifyPreferenceSaved } from "@/lib/account-memory";
 import {
   isValidFinalFrame,
@@ -205,7 +205,7 @@ function scheduleTreeRecovery(conversationId: string, attempt: number) {
     treeRecovery = null;
     if (state.conversationId === conversationId && state.treeStale) {
       setState({ ...state, treeRecoveryExhausted: true });
-      toast.error(foundationError("bot.treeLoadFailed"));
+      notify.error(foundationError("bot.treeLoadFailed"));
     }
     return;
   }
@@ -645,7 +645,7 @@ export async function initChat() {
     if (loaded.tree) await restoreQuestionInBackground(latest.id, loaded);
   } catch (error) {
     console.error("[chat] failed to load the last conversation", error);
-    if (isCurrent(ticket)) toast.error(foundationError("bot.conversationLoadFailed"));
+    if (isCurrent(ticket)) notify.error(foundationError("bot.conversationLoadFailed"));
   }
 }
 
@@ -894,7 +894,7 @@ export async function loadConversation(conversationId: string, focusMessageId?: 
     if (loaded.tree) await restoreQuestionInBackground(conversationId, loaded);
   } catch (error) {
     console.error("[chat] failed to load the conversation", { conversationId, error });
-    if (isCurrent(ticket)) toast.error(foundationError("bot.conversationLoadFailed"));
+    if (isCurrent(ticket)) notify.error(foundationError("bot.conversationLoadFailed"));
   }
 }
 
@@ -950,25 +950,19 @@ export async function archiveConversation(
       activeConversation: state.conversationId === row.id ? row : state.activeConversation,
       archiveRevision: state.archiveRevision + 1,
     });
-    toast.success(
-      foundationError(archived ? "bot.archivedSuccess" : "bot.restoredSuccess"),
-      undo
-        ? {
-            id: `conversation-archive:${owner}:${row.id}`,
-            duration: 8000,
-            action: {
-              label: foundationError("bot.archiveUndo"),
-              onClick: () => {
-                if (owner === accountId) void archiveConversation(row, !archived, false);
-              },
-            },
-          }
-        : undefined,
-    );
+    if (undo)
+      notify.undo(foundationError(archived ? "bot.archivedSuccess" : "bot.restoredSuccess"), {
+        id: `conversation-archive:${owner}:${row.id}`,
+        duration: 8000,
+        label: foundationError("bot.archiveUndo"),
+        onClick: () => {
+          if (owner === accountId) void archiveConversation(row, !archived, false);
+        },
+      });
     return row;
   } catch (error) {
     if (owner === accountId) {
-      toast.error(
+      notify.error(
         foundationError(
           error instanceof ArchiveConflictError ? "bot.archiveConflict" : "bot.archiveFailed",
         ),
@@ -990,7 +984,7 @@ export async function archiveAllConversations(archived: boolean): Promise<number
     await refreshConversationList();
     return owner === accountId ? count : null;
   } catch {
-    if (owner === accountId) toast.error(foundationError("bot.archiveFailed"));
+    if (owner === accountId) notify.error(foundationError("bot.archiveFailed"));
     return null;
   }
 }
@@ -1198,7 +1192,7 @@ function rollbackRejectedUpload(
   // Composer (lampiran + teks) hanya dipulihkan bila percakapan ini masih tampil.
   if (run.revoked) return;
   if (run.attached) setState({ ...state, attachments: restored, prefill: params.text || null });
-  toast.error(uploadErrorMessages[error.code]);
+  notify.error(uploadErrorMessages[error.code]);
 }
 
 export function removeChatAttachment(index: number) {
@@ -1841,7 +1835,7 @@ async function truncateAndResend(options: {
         ready === "scope_changed" ? ready : failedAttachment ? "attachment_expired" : ready,
         failedAttachment?.name,
       );
-      toast.error(
+      notify.error(
         foundationError(
           ready === "scope_changed" ? "bot.editScopeChanged" : "bot.editDeleteFailed",
         ),
@@ -1989,7 +1983,7 @@ export async function selectConversationBranch(messageId: string): Promise<boole
   } catch (error) {
     if (isCurrent(ticket)) {
       setState({ ...state, treeStale: true });
-      toast.error(
+      notify.error(
         foundationError(
           error instanceof TreeUnavailableError ? "bot.treeUnavailable" : "bot.treeLoadFailed",
         ),
@@ -2019,7 +2013,6 @@ export async function forkConversationAt(messageId: string): Promise<boolean> {
   try {
     const fork = await forkTreeConversation(id, messageId);
     if (!isCurrent(ticket)) return false;
-    if (!fork.attachmentsCopied) toast.info(foundationError("bot.treeForkFiles"));
     // Lepas lock sebelum loadConversation mengambil ticket sendiri.
     setState({ ...state, treeBusy: false });
     await loadConversation(fork.conversationId);
@@ -2027,7 +2020,7 @@ export async function forkConversationAt(messageId: string): Promise<boolean> {
     return state.conversationId === fork.conversationId;
   } catch (error) {
     if (isCurrent(ticket))
-      toast.error(
+      notify.error(
         foundationError(
           error instanceof TreeUnavailableError ? "bot.treeUnavailable" : "bot.treeLoadFailed",
         ),

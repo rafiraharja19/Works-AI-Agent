@@ -25,7 +25,7 @@ function scenarioLabel(views: CalcScenarioView[], index: number, t: Translate): 
 
 const buttonClass = cn(
   "inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-border bg-surface px-2.5 text-footnote text-foreground transition-colors",
-  "hover:border-accent/50 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent/50",
+  "hover:border-accent/50 ",
 );
 
 /** Tab skenario di atas kartu; hanya muncul bila ada lebih dari satu skenario. */
@@ -215,7 +215,7 @@ function SolverPanel({ targetIds, onApplied }: { targetIds: string[]; onApplied:
               setTargetId(event.target.value);
               setMessage(null);
             }}
-            className="min-h-9 rounded-md border border-border bg-background px-2 text-body text-foreground focus-quiet outline-none transition-colors focus:border-accent"
+            className="min-h-9 rounded-md border border-border bg-background px-2 text-body text-foreground outline-none transition-colors focus:border-accent"
           >
             {targetIds.map((id) => (
               <option key={id} value={id}>
@@ -235,7 +235,7 @@ function SolverPanel({ targetIds, onApplied }: { targetIds: string[]; onApplied:
             setGoalText(sanitizeCalcInput(event.target.value));
             setMessage(null);
           }}
-          className="min-h-9 w-36 rounded-md border border-border bg-background px-2 text-body tabular-nums text-foreground focus-quiet outline-none transition-colors focus:border-accent"
+          className="min-h-9 w-36 rounded-md border border-border bg-background px-2 text-body tabular-nums text-foreground outline-none transition-colors focus:border-accent"
         />
       </label>
       {targetUnit && <span className="pb-2 text-body text-muted-foreground">{targetUnit}</span>}
@@ -247,7 +247,7 @@ function SolverPanel({ targetIds, onApplied }: { targetIds: string[]; onApplied:
             setInputId(event.target.value);
             setMessage(null);
           }}
-          className="min-h-9 rounded-md border border-border bg-background px-2 text-body text-foreground focus-quiet outline-none transition-colors focus:border-accent"
+          className="min-h-9 rounded-md border border-border bg-background px-2 text-body text-foreground outline-none transition-colors focus:border-accent"
         >
           {candidates.map((id) => (
             <option key={id} value={id}>

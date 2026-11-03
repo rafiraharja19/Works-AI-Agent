@@ -60,7 +60,7 @@ export function InspectorCard({ title, summary, defaultOpen = true, children }: 
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((current) => !current)}
-        className="flex w-full items-center gap-1.5 rounded-lg px-3 py-2 text-left text-body font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="flex w-full items-center gap-1.5 rounded-lg px-3 py-2 text-left text-body font-semibold text-foreground "
       >
         {open ? <ChevronDown className="icon-sm shrink-0" aria-hidden="true" /> : <ChevronRight className="icon-sm shrink-0" aria-hidden="true" />}
         <span className="min-w-0 flex-1 truncate">{title}</span>

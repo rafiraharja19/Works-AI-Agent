@@ -15,7 +15,7 @@ export function ChatForkOrigin({ conversation }: { conversation: ConversationRow
       <span className="min-w-0 truncate">{t("bot.treeBranchedFrom", { title })}</span>
       <UnstyledButton
         type="button"
-        className="rounded px-1 font-semibold text-foreground underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        className="rounded px-1 font-semibold text-foreground underline-offset-2 hover:underline "
         onClick={() => void loadConversation(conversation.forked_from_id as string)}
       >
         {t("bot.treeOpenOriginal")}

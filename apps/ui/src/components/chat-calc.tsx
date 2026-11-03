@@ -381,7 +381,7 @@ export function InteractiveSolution({ ids }: { ids: string[] }) {
                   onClick={() => setSelected((current) => (current === variable.id ? null : variable.id))}
                   className={cn(
                     "inline-flex min-h-8 items-center gap-1 rounded-lg border bg-surface px-2.5 text-footnote transition-colors",
-                    "focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent/50",
+                    " ",
                     selected === variable.id ? "border-accent/60 bg-accent/5" : "border-border",
                   )}
                 >
@@ -473,7 +473,7 @@ function SeriesEditor({ variableId }: { variableId: string }) {
             aria-label={t("bot.calcUnit")}
             value={input.unit ?? choices[0]}
             onChange={(event) => calc.setUnit(variableId, event.target.value)}
-            className="min-h-9 rounded-md border border-border bg-background px-2 text-body text-foreground focus-quiet outline-none transition-colors focus:border-accent"
+            className="min-h-9 rounded-md border border-border bg-background px-2 text-body text-foreground outline-none transition-colors focus:border-accent"
           >
             {choices.map((choice) => (
               <option key={choice} value={choice}>
@@ -504,7 +504,7 @@ function SeriesEditor({ variableId }: { variableId: string }) {
               onChange={(event) => commit(texts.map((current, i) => (i === index ? sanitizeCalcInput(event.target.value) : current)))}
               className={cn(
                 "min-h-9 w-full rounded-md border border-border bg-background px-2 text-body tabular-nums text-foreground",
-                "focus-quiet outline-none transition-colors focus:border-accent",
+                " outline-none transition-colors focus:border-accent",
                 invalidIndex === index && "border-destructive focus:border-destructive",
               )}
             />
@@ -605,7 +605,7 @@ function ScalarEditor({ variableId }: { variableId: string }) {
           className={cn(
             "min-h-9 rounded-md border border-border bg-background px-2 text-body tabular-nums text-foreground",
             // Tanpa cahaya/ring: fokus ditandai perubahan warna border saja.
-            "focus-quiet outline-none transition-colors focus:border-accent",
+            " outline-none transition-colors focus:border-accent",
             invalid && "border-destructive focus:border-destructive",
           )}
         />
@@ -620,7 +620,7 @@ function ScalarEditor({ variableId }: { variableId: string }) {
               // Angka yang tampil dikonversi oleh engine; sinkronkan kolom teks dengan nilai baru.
               setInvalid(false);
             }}
-            className="min-h-9 rounded-md border border-border bg-background px-2 text-body text-foreground focus-quiet outline-none transition-colors focus:border-accent"
+            className="min-h-9 rounded-md border border-border bg-background px-2 text-body text-foreground outline-none transition-colors focus:border-accent"
           >
             {choices.map((choice) => (
               <option key={choice} value={choice}>

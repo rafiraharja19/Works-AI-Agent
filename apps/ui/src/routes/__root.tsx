@@ -60,7 +60,7 @@ function Shell() {
   useShortcut("mod+/", () => setShortcutHelpOpen(true), { scope: "global", allowInInput: true, description: t("bot.shortcutHelp") });
   return (
     <div className="flex h-dvh overflow-hidden bg-background text-foreground">
-      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded-md focus:bg-background focus:px-3 focus:py-2 focus:ring-2 focus:ring-ring">
+      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded-md focus:bg-background focus:px-3 focus:py-2 ">
         Skip to content
       </a>
       <AppSidebar pending={pending} showSettings={!isRemoteBrowser()} collapsed={collapsed} mode={mode} overlayOpen={overlayOpen} onOverlayClose={closeOverlay} />

@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Target, X } from "lucide-react";
-import { toast } from "sonner";
+import { notify } from "@/lib/notify";
 import { IconButton } from "@/components/icon-button";
 import { describeError } from "@/components/kit";
 import { ACTIVE_PHASES, CONTINUE_TEXT, START_TEXT, goalApi } from "@/lib/goal-command";
@@ -41,7 +41,7 @@ export function ChatGoalBar({ conversationId, streaming, onContinue }: { convers
       await goalApi.clear(conversationId);
       await queryClient.invalidateQueries({ queryKey: ["goal", conversationId] });
     } catch (error) {
-      toast.error(describeError(error));
+      notify.error(describeError(error));
     }
   };
 

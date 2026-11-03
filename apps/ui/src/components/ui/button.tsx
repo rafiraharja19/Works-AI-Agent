@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
  * berikon. Hanya token desain; gerak memakai durasi dan kurva token.
  */
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-body font-semibold cursor-pointer select-none transition-colors duration-(--duration-fast) ease-(--ease-standard) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40 disabled:cursor-not-allowed [&_svg]:pointer-events-none [&_svg]:icon-md [&_svg]:shrink-0",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-body font-semibold cursor-pointer select-none transition-[color,background-color,transform,box-shadow] duration-(--duration-fast) ease-(--ease-standard) hover:-translate-y-px hover:scale-[1.03] hover:shadow-popover active:translate-y-0 active:scale-100 motion-reduce:hover:transform-none disabled:pointer-events-none disabled:opacity-40 disabled:cursor-not-allowed [&_svg]:pointer-events-none [&_svg]:icon-md [&_svg]:shrink-0",
   {
     variants: {
       variant: {

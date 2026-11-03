@@ -39,7 +39,7 @@ export function ChatDock({
           data-hit
           aria-label={t("bot.scrollBottom")}
           title={t("bot.scrollBottom")}
-          className="absolute bottom-full left-1/2 mb-3 flex size-9 -translate-x-1/2 items-center justify-center rounded-full bg-accent text-accent-foreground shadow-popover transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="absolute bottom-full left-1/2 mb-3 flex size-9 -translate-x-1/2 items-center justify-center rounded-full bg-accent text-accent-foreground shadow-popover transition-opacity hover:opacity-90 "
         >
           <ArrowDown className="icon-md" aria-hidden="true" />
         </UnstyledButton>
@@ -50,7 +50,7 @@ export function ChatDock({
             type="button"
             data-hit
             onClick={onWaitingClick}
-            className="rounded-full border border-border-strong bg-surface px-3 py-1 text-footnote font-semibold text-foreground shadow-popover transition-colors hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="rounded-full border border-border-strong bg-surface px-3 py-1 text-footnote font-semibold text-foreground shadow-popover transition-colors hover:bg-surface-2 "
           >
             Works is waiting for your answer ↑
           </UnstyledButton>

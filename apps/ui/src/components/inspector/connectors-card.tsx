@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
+import { notify } from "@/lib/notify";
 import { InspectorCard } from "@/components/inspector/session-rail";
 import { Button } from "@/components/ui/button";
 import { mcpApi, type McpServer } from "@/lib/settings-api";
@@ -20,7 +20,7 @@ export function ConnectorsCard() {
   const signIn = useMutation({
     mutationFn: (id: string) => mcpApi.startOAuth(id),
     onSuccess: () => void client.invalidateQueries({ queryKey: ["mcp-servers"] }),
-    onError: () => toast.error("Could not start sign-in."),
+    onError: () => notify.error("Could not start sign-in."),
   });
   const servers = (query.data ?? []).filter((server) => server.status === "approved");
   if (servers.length === 0) return null;

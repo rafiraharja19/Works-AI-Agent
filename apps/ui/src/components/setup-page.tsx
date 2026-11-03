@@ -9,15 +9,15 @@ import { setSetupSkipped } from "@/lib/setup-flag";
 import { NativeSelect, UnstyledButton } from "@/components/ui/unstyled";
 
 const buttonClass =
-  "min-h-10 rounded-md border border-border px-4 text-body hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-60";
-const primaryClass = "min-h-10 rounded-md bg-accent px-4 text-body font-semibold text-accent-foreground hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-60";
+  "min-h-10 rounded-md border border-border px-4 text-body hover:bg-surface-2 disabled:opacity-60";
+const primaryClass = "min-h-10 rounded-md bg-accent px-4 text-body font-semibold text-accent-foreground hover:opacity-90 disabled:opacity-60";
 
 /** Wizard sekali jalan: kunci Gemini (diuji), folder opsional, selesai. Provider lain tetap diatur di Settings > Models. */
 export function SetupPage() {
   const status = useSetupStatus();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
-  const { busy, run } = useAction();
+  const { busy, run } = useAction({ quiet: true });
   const [key, setKey] = useState("");
   const [result, setResult] = useState<{ ok: boolean; detail: string } | null>(null);
   const [folder, setFolder] = useState("");

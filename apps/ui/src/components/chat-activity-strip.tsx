@@ -111,7 +111,7 @@ export function ChatActivityStrip({
           onClick={() => stages.length > 0 && setExpanded((v) => !v)}
           aria-expanded={expanded}
           aria-controls={stagesId}
-          className="flex min-h-6 min-w-0 flex-1 items-center gap-1.5 rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          className="flex min-h-6 min-w-0 flex-1 items-center gap-1.5 rounded-md text-left "
         >
           {streaming && (
             <span
@@ -135,7 +135,7 @@ export function ChatActivityStrip({
             type="button"
             onClick={onCancel}
             aria-label={t("bot.stageCancel")}
-            className="flex min-h-9 shrink-0 items-center gap-1 rounded-md border border-border px-2 text-footnote transition-colors hover:border-destructive hover:text-destructive-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-destructive"
+            className="flex min-h-9 shrink-0 items-center gap-1 rounded-md border border-border px-2 text-footnote transition-colors hover:border-destructive hover:text-destructive-text "
           >
             <X className="icon-sm" aria-hidden="true" />
             {t("bot.stageCancel")}

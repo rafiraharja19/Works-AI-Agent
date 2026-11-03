@@ -165,7 +165,7 @@ export function ChatArtifactTable({ artifact }: { artifact: Record<string, unkno
               value={globalFilter}
               onChange={(event) => setGlobalFilter(event.target.value)}
               placeholder={t("bot.artifactTableSearchPlaceholder")}
-              className="w-40 rounded-lg border border-border bg-surface py-1 pl-7 pr-2 text-footnote text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-accent sm:w-56"
+              className="w-40 rounded-lg border border-border bg-surface py-1 pl-7 pr-2 text-footnote text-foreground placeholder:text-muted-foreground focus:border-accent sm:w-56"
             />
           </div>
         ) : (

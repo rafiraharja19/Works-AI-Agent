@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Archive, ArchiveRestore, Pin, Trash2 } from "lucide-react";
-import { toast } from "sonner";
+import { notify } from "@/lib/notify";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { ConversationStatusDot } from "@/components/conversation-status-dot";
@@ -33,7 +33,7 @@ const production: ArchiveServices = {
   open: loadConversation,
 };
 const field =
-  "min-h-10 rounded-lg border border-border px-3 py-2 text-body text-foreground hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed";
+  "min-h-10 rounded-lg border border-border px-3 py-2 text-body text-foreground hover:bg-surface-2 disabled:cursor-not-allowed";
 
 export function ChatArchiveDialog({
   open,
@@ -113,7 +113,7 @@ export function ChatArchiveDialog({
       await operation();
       if (startedOwner === owner.current) refresh();
     } catch {
-      if (startedOwner === owner.current) toast.error(t("bot.archiveFailed"));
+      if (startedOwner === owner.current) notify.error(t("bot.archiveFailed"));
     } finally {
       if (startedOwner === owner.current) setBusy(false);
     }
@@ -262,9 +262,7 @@ export function ChatArchiveDialog({
           mutate(async () => {
             if (bulkTarget === null) return;
             const startedOwner = owner.current;
-            const count = await services.bulk(bulkTarget);
-            if (count !== null && startedOwner === owner.current)
-              toast.success(t("bot.archiveBulkSuccess", { count }));
+            await services.bulk(bulkTarget);
           })
         }
       />
@@ -315,7 +313,7 @@ export function ChatArchiveBanner({
         onClick={() => {
           setBusy(true);
           void (onRestore ? onRestore() : archiveConversation(conversation, false))
-            .catch(() => toast.error(t("bot.archiveFailed")))
+            .catch(() => notify.error(t("bot.archiveFailed")))
             .finally(() => setBusy(false));
         }}
       >

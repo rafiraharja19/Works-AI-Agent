@@ -179,7 +179,6 @@
   --accent: #0a84ff; /* systemBlue: cincin fokus, seleksi, ikon aktif */
   --accent-link: #4da3ff; /* teks/tautan dan tint, kontras >= 4.5:1 di atas surface */
   --accent-foreground: #000000;
-  --accent-glow: rgba(10, 132, 255, 0.3); /* cincin fokus */
   --accent-rgb: 10, 132, 255;
   --primary: #0066d6; /* isi tombol primary */
   --primary-foreground: #ffffff;
@@ -235,7 +234,6 @@
   --accent: #007aff;
   --accent-link: #0062cc;
   --accent-foreground: #ffffff;
-  --accent-glow: rgba(0, 122, 255, 0.28);
   --accent-rgb: 0, 122, 255;
   --primary: #0066d6;
   --primary-foreground: #ffffff;
@@ -461,7 +459,6 @@ svg.lucide {
 .ask-surface textarea:focus,
 .ask-surface textarea:focus-visible {
   border-color: var(--muted);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--fg) 18%, transparent);
   outline: none;
 }
 
@@ -552,12 +549,10 @@ svg.lucide {
   /* Tanpa kedip: status "aktif" ditandai halo statis. */
   .conv-lamp--generating {
     animation: none;
-    box-shadow: 0 0 0 2px var(--success-bg);
-  }
+    }
   .conv-lamp--awaiting_input {
     animation: none;
-    box-shadow: 0 0 0 2px var(--info-bg);
-  }
+    }
 }
 
 /* Archive List Item */
@@ -616,12 +611,8 @@ svg.lucide {
   font-weight: 600;
 }
 
-/* Composer: isian tanpa border/outline/shadow di kondisi apa pun (fokus,
- * klik, keyboard, autofill). Indikator fokus dipindah ke pembungkus (.composer-shell):
- * cincin aksen muncul selama kolom ketiknya fokus (bukan saat tombol di dalamnya diklik). */
-.composer-shell:has(.composer-input:focus-within) {
-  box-shadow: 0 0 0 2px var(--accent);
-}
+/* Composer: isian tanpa border/outline/shadow di kondisi apa pun (fokus, klik, keyboard, autofill).
+ * 14b.10e-3: tidak ada cincin/cahaya fokus di pembungkus. */
 
 .composer-input,
 .composer-input:hover,
@@ -694,7 +685,6 @@ svg.lucide {
 }
 .input-field:focus {
   border-color: var(--accent-link);
-  box-shadow: 0 0 0 3px var(--accent-glow);
 }
 .input-field::placeholder {
   color: var(--muted);
@@ -724,32 +714,16 @@ svg.lucide {
 ::-webkit-scrollbar-thumb:hover {
   background: var(--accent);
 }
+/* 14b.10e-3 (keputusan pemilik 2026-11-03): tidak ada outline, cincin, atau cahaya fokus di komponen mana pun. */
+:focus,
 :focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
-:root[data-contrast="more"] :focus-visible {
-  outline: 3px solid var(--accent) !important;
-  outline-offset: 3px;
-}
-
-@media (prefers-contrast: more) {
-  :root :focus-visible {
-    outline: 3px solid var(--accent) !important;
-    outline-offset: 3px;
-  }
+  outline: none;
 }
 
 /* Windows Contrast themes mengganti warna penulis. State dipertegas dengan
  * garis sehingga tidak bergantung pada background, termasuk switch, ask,
  * chip, dan tab. Ikon interaktif mewarisi warna teks sistem. */
 @media (forced-colors: active) {
-  :root :focus-visible {
-    outline: 3px solid Highlight !important;
-    outline-offset: 3px;
-  }
-
   button svg,
   [role="button"] svg,
   [role="switch"] svg,
@@ -951,12 +925,6 @@ svg.lucide {
   overflow: visible;
   padding: 0;
   margin: 0.25em 0 0.5em;
-}
-
-/* Kolom isian yang fokusnya cukup ditandai warna border (tanpa outline/cahaya global `:focus-visible`).
-   Mode kontras tinggi tetap memakai outline `!important` miliknya (aturan di atas), jadi aksesibilitas terjaga. */
-.focus-quiet:focus-visible {
-  outline: none;
 }
 
 /* Gerbang 3: kartu solusi bertahap dan baris substitusi angka hidup. */

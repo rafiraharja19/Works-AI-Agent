@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { mathKindOf } from "@/lib/math-render";
 import { Check, ChevronDown, Copy, Download, Loader2 } from "lucide-react";
-import { toast } from "sonner";
+import { notify } from "@/lib/notify";
 import { useI18n } from "@/lib/i18n";
 import { downloadBlob, downloadTextFile } from "@/lib/download-file";
 import { ExportRequestError, fetchDocumentExport } from "@/lib/chat-sse";
@@ -58,7 +58,7 @@ export function ChatArtifactDocument({ artifact }: { artifact: Record<string, un
       downloadBlob(`${name}.${format}`, blob);
     } catch (error) {
       // Pesan ramah dari backend (mis. PDF terlalu panjang -> sarankan Word) lebih berguna daripada galat generik.
-      toast.error(
+      notify.error(
         error instanceof ExportRequestError && error.detail ? error.detail : t("bot.artifactExportFailed"),
       );
     } finally {
@@ -73,7 +73,7 @@ export function ChatArtifactDocument({ artifact }: { artifact: Record<string, un
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1500);
     } catch {
-      toast.error(t("bot.copyFailed"));
+      notify.error(t("bot.copyFailed"));
     }
   };
 

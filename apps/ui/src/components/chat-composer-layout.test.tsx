@@ -56,14 +56,13 @@ describe("susunan composer ala Claude.ai (14b.10a-R)", () => {
     expect(controls.contains(editor)).toBe(false);
   });
 
-  it("baris kontrol berurutan: lampiran, suara, disclaimer, model, mode, kirim", async () => {
+  it("baris kontrol berurutan: lampiran, suara, model, mode, kirim", async () => {
     const { container } = setup();
     await screen.findByRole("button", { name: "Work mode: Manual" });
     const controls = container.querySelector("[data-composer-controls]")!;
     const order = [
       controls.querySelector('[aria-label="Add files"], [aria-label="Attach"], [data-attach-trigger]') ?? screen.getAllByRole("button").find((b) => /attach/i.test(b.getAttribute("aria-label") ?? "")),
       screen.getByRole("button", { name: "Voice input" }),
-      controls.querySelector("[data-composer-disclaimer]"),
       screen.getByRole("button", { name: /^Model:/ }),
       screen.getByRole("button", { name: /^Work mode:/ }),
       screen.getByRole("button", { name: "Send" }),
@@ -80,6 +79,13 @@ describe("susunan composer ala Claude.ai (14b.10a-R)", () => {
     type(editor, "halo");
     expect((screen.getByRole("button", { name: "Send" }) as HTMLButtonElement).disabled).toBe(false);
     expect(screen.getByRole("button", { name: "Voice input" })).toBeTruthy();
+  });
+
+  it("tidak ada kalimat peringatan 'can make mistakes' (10e-1)", async () => {
+    const { container } = setup();
+    await screen.findByRole("textbox");
+    expect(container.querySelector("[data-composer-disclaimer]")).toBeNull();
+    expect(container.textContent).not.toMatch(/can make mistakes/i);
   });
 
   it("ikon Enter hanya tampil saat ada teks", async () => {

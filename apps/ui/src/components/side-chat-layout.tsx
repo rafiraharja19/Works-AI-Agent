@@ -169,7 +169,7 @@ export function SideChatLayout({ open, main, panel }: { open: boolean; main: Rea
           tabIndex={0}
           onPointerDown={startSeparatorDrag}
           onKeyDown={separatorKeys}
-          className={cn("shrink-0 touch-none transition-colors hover:bg-border focus-visible:bg-border-strong focus-visible:outline-none", horizontal ? "w-1 cursor-ew-resize" : "h-1 cursor-ns-resize")}
+          className={cn("shrink-0 touch-none transition-colors hover:bg-border focus-visible:bg-border-strong ", horizontal ? "w-1 cursor-ew-resize" : "h-1 cursor-ns-resize")}
         />
       ) : null}
       {mode !== "closed" ? (
@@ -177,7 +177,7 @@ export function SideChatLayout({ open, main, panel }: { open: boolean; main: Rea
           data-side-chat-wrapper={mode}
           style={panelStyle}
           className={cn(
-            "flex min-h-0 min-w-0 flex-col bg-surface",
+            "flex min-h-0 min-w-0 flex-col bg-background",
             mode === "split" && cn("shrink-0", borderClass, "border-border"),
             (mode === "fill" || mode === "overlay") && "absolute inset-0 z-(--z-sheet)",
             mode === "float" && "absolute z-(--z-sheet) rounded-xl border border-border shadow-popover",
@@ -191,7 +191,7 @@ export function SideChatLayout({ open, main, panel }: { open: boolean; main: Rea
                 aria-label={t("bot.sideChatMoveWindow")}
                 onPointerDown={startMove}
                 onKeyDown={floatKeys}
-                className="flex h-5 shrink-0 cursor-grab touch-none items-center justify-center rounded-t-xl text-muted-foreground hover:bg-surface-2 focus-visible:bg-surface-2 focus-visible:outline-none active:cursor-grabbing"
+                className="flex h-5 shrink-0 cursor-grab touch-none items-center justify-center rounded-t-xl text-muted-foreground hover:bg-surface-2 focus-visible:bg-surface-2 active:cursor-grabbing"
               >
                 <GripHorizontal className="icon-sm" aria-hidden="true" />
               </div>

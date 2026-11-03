@@ -180,12 +180,12 @@ async function suite(theme, where, hash) {
       editorAbove: editor.getBoundingClientRect().bottom <= controls.getBoundingClientRect().top + 1,
       controls: [...controls.querySelectorAll("button")].map(label),
       oldBar: !!document.querySelector("section[aria-label='Work mode']"),
-      disclaimer: !!controls.querySelector("[data-composer-disclaimer]"),
+      disclaimer: /mistakes/i.test(document.body.innerText),
     };
   })()`);
   check("area tulis di atas baris kontrol; tidak ada bar mode lama", layout.editorAbove && !layout.oldBar, JSON.stringify(layout));
   const labels = layout.controls.join("|");
-  check("baris kontrol memuat suara, model, mode, kirim, dan disclaimer", /Voice input/.test(labels) && /Model:/.test(labels) && /Work mode:/.test(labels) && /Send/.test(labels) && layout.disclaimer, labels);
+  check("baris kontrol memuat suara, model, mode, kirim; tanpa kalimat peringatan", /Voice input/.test(labels) && /Model:/.test(labels) && /Work mode:/.test(labels) && /Send/.test(labels) && !layout.disclaimer, labels);
   await shot(`${theme}-${where}-1-kosong`);
 
   if (hash === "landing") check("halaman awal: composer langsung fokus", Boolean(await waitFor(() => ev(`document.activeElement === ${editorBox}`), 4000)));
@@ -208,13 +208,15 @@ async function suite(theme, where, hash) {
   await attach("laporan.pdf", "application/pdf", [37, 80, 68, 70]);
   await sleep(700);
   const kinds = await ev(`[...document.querySelectorAll("[data-attachment-kind]")].map((el) => el.getAttribute("data-attachment-kind"))`);
-  check("gambar = thumbnail, PDF = chip", kinds.includes("image") && kinds.includes("chip"), JSON.stringify(kinds));
+  check("gambar = foto, PDF = ikon ekstensi", kinds.includes("image") && kinds.includes("icon"), JSON.stringify(kinds));
+  const boxes = await ev(`[...document.querySelectorAll("[data-attachment-kind]")].map((el) => { const r = el.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; })`);
+  check("semua tile lampiran persegi dan berukuran sama", boxes.length === 2 && boxes.every(([w, h]) => w === h && w === boxes[0][0]), JSON.stringify(boxes));
   await shot(`${theme}-${where}-3-lampiran`);
   await click(`document.querySelector('[data-attachment-kind="image"] button')`);
   await sleep(300);
   const after = await ev(`[...document.querySelectorAll("[data-attachment-kind]")].map((el) => el.getAttribute("data-attachment-kind"))`);
-  check("X pada thumbnail hanya membuang gambar itu", after.length === 1 && after[0] === "chip", JSON.stringify(after));
-  await click(`document.querySelector('[data-attachment-kind="chip"] button')`);
+  check("X pada thumbnail hanya membuang gambar itu", after.length === 1 && after[0] === "icon", JSON.stringify(after));
+  await click(`document.querySelector('[data-attachment-kind="icon"] button')`);
   await sleep(300);
 
   await ev(`localStorage.removeItem("works.auto-mode-warned")`);

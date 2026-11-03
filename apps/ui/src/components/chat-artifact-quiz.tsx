@@ -161,7 +161,7 @@ export function ChatArtifactQuiz({ artifact }: { artifact: Record<string, unknow
           return (
             <span
               key={item.id}
-              className={`h-1.5 flex-1 rounded-full ${tone} ${index === step ? "ring-2 ring-accent/40" : ""}`}
+              className={`h-1.5 flex-1 rounded-full ${tone} ${index === step ? "opacity-100" : "opacity-70"}`}
             />
           );
         })}

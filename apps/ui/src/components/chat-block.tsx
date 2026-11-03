@@ -116,7 +116,7 @@ export function ChatBlockPreview({
       onClick={onOpen}
       aria-label={openLabel}
       className={cn(
-        "group/block flex w-full max-w-sm flex-col overflow-hidden rounded-xl border border-border bg-card text-left transition-colors duration-(--duration-fast) ease-(--ease-standard) hover:border-border-strong hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        "group/block flex w-full max-w-sm flex-col overflow-hidden rounded-xl border border-border bg-card text-left transition-colors duration-(--duration-fast) ease-(--ease-standard) hover:border-border-strong hover:bg-surface-2 ",
         className,
       )}
     >

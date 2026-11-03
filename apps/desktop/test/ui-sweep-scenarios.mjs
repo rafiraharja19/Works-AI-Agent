@@ -209,7 +209,7 @@ export const SCENARIOS = [
         if (box.left < -1 || box.top < -1 || box.right > innerWidth + 1 || box.bottom > innerHeight + 1) out.push({ kind: "panel-outside", detail: { name, mode, box: [Math.round(box.left), Math.round(box.top), Math.round(box.right), Math.round(box.bottom)], viewport: [innerWidth, innerHeight] } });
         const tabs = wrapper.querySelectorAll("[role=tab]").length;
         if (tabs !== 3) out.push({ kind: "tabs-count", detail: { name, tabs } });
-        const own = wrapper.querySelector("textarea");
+        const own = wrapper.querySelector("[data-composer-input]");
         if (own) {
           own.scrollIntoView({ block: "nearest" });
           const r = own.getBoundingClientRect();
@@ -217,7 +217,7 @@ export const SCENARIOS = [
           if (!top || !(own === top || own.contains(top))) out.push({ kind: "panel-composer-hit", detail: { name, mode, cover: top ? top.tagName.toLowerCase() + "." + String(top.className).slice(0, 60) : null } });
         } else out.push({ kind: "panel-composer-missing", detail: name });
         if (mode === "split") {
-          const main = [...document.querySelectorAll("textarea")].find((el) => !wrapper.contains(el));
+          const main = [...document.querySelectorAll("[data-composer-input]")].find((el) => !wrapper.contains(el));
           if (main) {
             const r = main.getBoundingClientRect();
             const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);

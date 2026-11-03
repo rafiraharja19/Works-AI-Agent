@@ -36,7 +36,7 @@ export function SegmentedControl<T extends string>({
           data-hit
           className={cn(
             "min-h-8 cursor-pointer rounded-sm px-3 text-body text-muted-foreground",
-            "hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+            "hover:text-foreground ",
             "data-[state=checked]:bg-background data-[state=checked]:font-semibold data-[state=checked]:text-foreground data-[state=checked]:",
           )}
         >

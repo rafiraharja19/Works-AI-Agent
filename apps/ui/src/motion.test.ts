@@ -50,8 +50,10 @@ describe("14.5-e: motion", () => {
     expect(bad).toEqual([]);
   });
 
-  it("tidak ada efek terangkat/membesar saat hover atau ditekan", () => {
-    expect(offenders(/(?:group-)?hover:-?translate-y|(?:group-)?hover:scale|active:scale|active:translate/g)).toEqual([]);
+  it("tidak ada efek terangkat/membesar saat hover atau ditekan, kecuali komponen tombol (14b.10e-3: hover pop up)", () => {
+    const BUTTONS = new Set(["components/ui/button.tsx", "components/icon-button.tsx"]);
+    expect(offenders(/(?:group-)?hover:-?translate-y|(?:group-)?hover:scale|active:scale|active:translate/g, (file) => BUTTONS.has(file))).toEqual([]);
+    for (const name of BUTTONS) expect(files.find((file) => file.name === name)!.text).toMatch(/motion-reduce:hover:transform-none/);
     const css = files.find((file) => file.name === "styles.css")!.text;
     const lifted = [...css.matchAll(/([^{}]*:hover[^{}]*)\{([^}]*)\}/g)].filter((match) => /transform:\s*translateY\(-\d+px\)/.test(match[2]!)).map((match) => match[1]!.trim());
     expect(lifted).toEqual([]);

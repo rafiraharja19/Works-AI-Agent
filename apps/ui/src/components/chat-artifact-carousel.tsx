@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { AlertTriangle, ArrowLeft, ArrowRight, Clock, ListPlus } from "lucide-react";
-import { toast } from "sonner";
+import { notify } from "@/lib/notify";
 import { Carousel, CarouselContent, CarouselItem, type CarouselApi } from "@/components/ui/carousel";
 import { ChatMarkdown } from "@/components/chat-markdown";
 import { useI18n } from "@/lib/i18n";
@@ -115,13 +115,9 @@ export function ChatArtifactCarousel({ artifact }: { artifact: Record<string, un
         title: artifact.title || t("bot.artifactSaveTaskFallbackTitle"),
         detail: artifact.description ?? null,
       });
-      if (outcome.status === "applied") {
-        toast.success(t("bot.artifactSaveTaskSuccess"));
-      } else {
-        toast.error(outcome.detail || t("bot.artifactSaveTaskFailed"));
-      }
+      if (outcome.status !== "applied") notify.error(outcome.detail || t("bot.artifactSaveTaskFailed"));
     } catch {
-      toast.error(t("bot.artifactSaveTaskFailed"));
+      notify.error(t("bot.artifactSaveTaskFailed"));
     } finally {
       setSavingTask(false);
     }

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
+import { notify } from "@/lib/notify";
 import { Button } from "@/components/ui/button";
 import { Badge, Card, Checkbox, Field, QueryState, inputClass, useAction } from "@/components/kit";
 import { CircleCheck, Sparkles } from "lucide-react";
@@ -12,7 +12,7 @@ import { confirmAction } from "@/lib/confirm";
 
 function ItemCard({ item }: { item: CatalogItem }) {
   const queryClient = useQueryClient();
-  const { busy, run } = useAction();
+  const { busy, run } = useAction({ quiet: true });
   const [open, setOpen] = useState(false);
   const detail = useQuery({ queryKey: ["catalog-item", item.id], queryFn: () => catalogApi.detail(item.id), enabled: open });
   const refresh = async () => {
@@ -115,7 +115,7 @@ function ItemCard({ item }: { item: CatalogItem }) {
 
 function ImportForm({ onImported }: { onImported: (result: CatalogImport) => void }) {
   const queryClient = useQueryClient();
-  const { busy, run } = useAction();
+  const { busy, run } = useAction({ quiet: true });
   const [url, setUrl] = useState("");
   const [subdir, setSubdir] = useState("");
 
@@ -130,7 +130,6 @@ function ImportForm({ onImported }: { onImported: (result: CatalogImport) => voi
         });
         if (ok && outcome) {
           const result = outcome as CatalogImport;
-          toast.success(`${result.queued.length} skill${result.queued.length === 1 ? "" : "s"} queued for review. Nothing is active yet.`);
           onImported(result);
           setUrl("");
           await queryClient.invalidateQueries({ queryKey: ["catalog"] });
@@ -157,7 +156,7 @@ const WINDOWS_LABEL: Record<RecommendedItem["windows"], string> = { ok: "Works o
 
 function RecommendedRow({ item, update }: { item: RecommendedItem; update?: UpdateCheck }) {
   const queryClient = useQueryClient();
-  const { busy, run } = useAction();
+  const { busy, run } = useAction({ quiet: true });
   const canInstall = item.installable && item.state === "available" && item.windows !== "unsupported";
   const canReset = item.state === "rejected" && Boolean(item.catalog_id);
 
@@ -236,7 +235,7 @@ function AutoApproveCard() {
     queryFn: autoApproveApi.get,
     refetchInterval: (query) => (query.state.data?.sync.status === "running" ? 2000 : false),
   });
-  const { busy, run } = useAction();
+  const { busy, run } = useAction({ quiet: true });
   const [folder, setFolder] = useState("");
   const data = status.data;
   const running = data?.sync.status === "running";
@@ -342,7 +341,7 @@ function AutoApproveCard() {
 
 function RecommendedView() {
   const recommended = useQuery({ queryKey: ["catalog", "recommended"], queryFn: recommendedApi.list });
-  const { busy, run } = useAction();
+  const { busy, run } = useAction({ quiet: true });
   const [updates, setUpdates] = useState<Record<string, UpdateCheck>>({});
 
   return (

@@ -96,7 +96,7 @@ async function type(text) {
 async function sendInTab(tabIndex, text) {
   await click(`document.querySelectorAll("[data-side-chat-tab]")[${tabIndex}]`);
   await sleep(200);
-  await click(`document.querySelector("[data-side-chat] textarea")`);
+  await click(`document.querySelector("[data-side-chat] [data-composer-input]")`);
   await type(text);
   await sleep(100);
   await enter();
@@ -192,7 +192,7 @@ async function run(theme) {
   await mouse("mouseMoved", 5, 5, 0);
 
   // Ctrl+W sungguhan, Undo
-  await click(`document.querySelector("[data-side-chat] textarea")`);
+  await click(`document.querySelector("[data-side-chat] [data-composer-input]")`);
   await ctrlW();
   const closed = await waitFor(async () => (await tabButtons()) === 2);
   check("Ctrl+W menutup tab aktif (tidak dicegat menu Electron)", Boolean(closed), `tab=${await tabButtons()}`);

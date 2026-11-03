@@ -1,8 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { ArrowUpRight, Copy, CornerDownLeft, Loader2, Paperclip, Plus, X } from "lucide-react";
-import { toast } from "sonner";
+import { ArrowUpRight, Copy, Loader2, Plus, X } from "lucide-react";
+import { notify } from "@/lib/notify";
 import { ChatActivityStrip } from "@/components/chat-activity-strip";
 import { ChatMarkdown } from "@/components/chat-markdown";
+import { SideComposer } from "@/components/chat-side-composer";
 import { IconButton } from "@/components/icon-button";
 import { UnstyledButton } from "@/components/ui/unstyled";
 import { useI18n } from "@/lib/i18n";
@@ -62,7 +63,7 @@ export function SideChatPanel({
   const closeTab = (tab: SideChatTab) => {
     const removed = closeSideChatTab(tab.id);
     if (removed && removed.messages.length > 0) {
-      toast(t("bot.sideChatTabClosed"), { action: { label: t("bot.sideChatUndo"), onClick: () => reopenSideChatTab(removed) } });
+      notify.undo(t("bot.sideChatTabClosed"), { label: t("bot.sideChatUndo"), onClick: () => reopenSideChatTab(removed) });
     }
   };
 
@@ -81,7 +82,7 @@ export function SideChatPanel({
       }}
       // Teks side chat 2 px lebih kecil dari chat utama (Markdown membaca token ini).
       style={{ "--chat-body-size": "calc(1rem - 2px)" } as React.CSSProperties}
-      className={cn("flex min-h-0 min-w-0 flex-col bg-surface text-card-foreground", className)}
+      className={cn("flex min-h-0 min-w-0 flex-col bg-background text-card-foreground", className)}
     >
       <div className="flex shrink-0 items-center gap-1 border-b border-border px-2 py-1.5">
         <div role="tablist" aria-label={t("bot.sideChatTabs")} className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto" onKeyDown={(event) => moveTabFocus(event, state.tabs, state.activeTabId)}>
@@ -145,7 +146,7 @@ function SideChatTabButton({ tab, active, onSelect, onClose }: { tab: SideChatTa
         data-side-chat-tab={tab.id}
         title={title}
         onClick={onSelect}
-        className="flex min-w-0 flex-1 items-center gap-1.5 rounded-md px-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="flex min-w-0 flex-1 items-center gap-1.5 rounded-md px-2 text-left "
       >
         {tab.pending ? <Loader2 className="icon-sm shrink-0 animate-spin" aria-hidden="true" /> : null}
         <span className="truncate">{title}</span>
@@ -154,7 +155,7 @@ function SideChatTabButton({ tab, active, onSelect, onClose }: { tab: SideChatTa
         type="button"
         aria-label={t("bot.sideChatCloseTab", { title })}
         onClick={onClose}
-        className="mr-1 flex size-5 shrink-0 items-center justify-center rounded-sm text-muted-foreground hover:bg-border hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="mr-1 flex size-5 shrink-0 items-center justify-center rounded-sm text-muted-foreground hover:bg-border hover:text-foreground "
       >
         <X className="icon-sm" aria-hidden="true" />
       </UnstyledButton>
@@ -177,8 +178,6 @@ function SideChatTabBody({
 }) {
   const { t } = useI18n();
   const listRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLTextAreaElement>(null);
-  const fileRef = useRef<HTMLInputElement>(null);
   const [files, setFiles] = useState<File[]>([]);
   const lastText = tab.messages.at(-1)?.text;
 
@@ -188,11 +187,7 @@ function SideChatTabBody({
   }, [tab.messages.length, lastText]);
 
   useEffect(() => {
-    inputRef.current?.focus();
-  }, []);
-
-  useEffect(() => {
-    if (!tab.saved) toast.error(t("bot.sideChatSaveFailed"));
+    if (!tab.saved) notify.error(t("bot.sideChatSaveFailed"));
   }, [tab.saved, t]);
 
   const submit = () => {
@@ -220,57 +215,17 @@ function SideChatTabBody({
         }}
         className="shrink-0 space-y-2 px-3 pb-3 pt-1"
       >
-        {files.length > 0 && (
-          <ul className="flex flex-wrap gap-1.5">
-            {files.map((file, index) => (
-              <li key={`${file.name}-${index}`} className="inline-flex max-w-full items-center gap-1 rounded-md border border-border bg-surface-2 px-2 py-0.5 text-footnote">
-                <span className="truncate">{file.name}</span>
-                <UnstyledButton
-                  type="button"
-                  aria-label={t("bot.sideChatRemoveFile", { name: file.name })}
-                  onClick={() => setFiles((current) => current.filter((_, i) => i !== index))}
-                  className="rounded-sm text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  <X className="icon-sm" aria-hidden="true" />
-                </UnstyledButton>
-              </li>
-            ))}
-          </ul>
-        )}
-        <div className="flex items-end gap-1.5 rounded-2xl border border-border bg-background px-2 py-1.5 focus-within:border-border-strong">
-          <input
-            ref={fileRef}
-            type="file"
-            multiple
-            className="hidden"
-            onChange={(event) => {
-              const picked = Array.from(event.target.files ?? []);
-              setFiles((current) => [...current, ...picked].slice(0, MAX_FILES));
-              event.target.value = "";
-            }}
-          />
-          <IconButton label={t("bot.sideChatAttach")} size="sm" showTooltip disabled={tab.pending || files.length >= MAX_FILES} onClick={() => fileRef.current?.click()}>
-            <Paperclip aria-hidden="true" />
-          </IconButton>
-          <textarea
-            ref={inputRef}
-            value={draft}
-            rows={1}
-            onChange={(event) => onDraft(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
-                event.preventDefault();
-                submit();
-              }
-            }}
-            placeholder={t("bot.sideChatPlaceholder")}
-            aria-label={t("bot.sideChatPlaceholder")}
-            className="max-h-32 min-h-8 flex-1 resize-none bg-transparent px-1 py-1 text-callout outline-none focus-quiet placeholder:text-muted-foreground"
-          />
-          <IconButton label={t("bot.sideChatSend")} size="sm" type="submit" disabled={tab.pending || (!draft.trim() && files.length === 0)}>
-            {tab.pending ? <Loader2 className="animate-spin" aria-hidden="true" /> : <CornerDownLeft aria-hidden="true" />}
-          </IconButton>
-        </div>
+        <SideComposer
+          draft={draft}
+          onDraft={onDraft}
+          files={files}
+          onAddFiles={(picked) => setFiles((current) => [...current, ...picked].slice(0, MAX_FILES))}
+          onRemoveFile={(index) => setFiles((current) => current.filter((_, i) => i !== index))}
+          maxFiles={MAX_FILES}
+          pending={tab.pending}
+          onSubmit={submit}
+          placeholder={t("bot.sideChatPlaceholder")}
+        />
       </form>
     </>
   );
@@ -325,7 +280,7 @@ function SideChatBubble({ message, onSendToMain }: { message: SideChatMessage; o
         <UnstyledButton
           type="button"
           onClick={() => onSendToMain(message.redirectQuestion!)}
-          className="inline-flex min-h-8 items-center rounded-lg border border-border px-3 text-footnote font-semibold transition-colors hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="inline-flex min-h-8 items-center rounded-lg border border-border px-3 text-footnote font-semibold transition-colors hover:border-border-strong "
         >
           {t("bot.sideChatRedirectAsk")}
         </UnstyledButton>
@@ -338,7 +293,7 @@ function SideChatBubble({ message, onSendToMain }: { message: SideChatMessage; o
                 label={t("bot.sideChatCopy")}
                 size="sm"
                 showTooltip
-                onClick={() => void navigator.clipboard?.writeText(message.text).then(() => toast.success(t("bot.sideChatCopied")))}
+                onClick={() => void navigator.clipboard?.writeText(message.text)}
               >
                 <Copy aria-hidden="true" />
               </IconButton>

@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { changeLevel, continueList, indentOnDetect, type ListEdit } from "@/lib/composer-list";
 import { Link } from "@tanstack/react-router";
 import { ArrowUp, CornerDownLeft, Mic, Plus, Square } from "lucide-react";
-import { toast } from "sonner";
+import { notify } from "@/lib/notify";
 import { ChatModePicker } from "@/components/chat-mode-picker";
 import { useI18n } from "@/lib/i18n";
 import { useShortcut } from "@/hooks/use-shortcut";
@@ -387,7 +387,7 @@ export function ChatComposer({
       webkitSpeechRecognition?: SpeechRecognitionConstructor;
     };
     const Recognition = browser.SpeechRecognition ?? browser.webkitSpeechRecognition;
-    if (!Recognition) return void toast.error(t("bot.micUnsupported"));
+    if (!Recognition) return void notify.error(t("bot.micUnsupported"));
     const recognition = new Recognition();
     recognitionRef.current = recognition;
     dictationBaseRef.current = input;
@@ -404,7 +404,7 @@ export function ChatComposer({
     recognition.onend = () => setListening(false);
     recognition.onerror = (event: { error?: string }) => {
       setListening(false);
-      toast.error(
+      notify.error(
         event.error === "not-allowed" || event.error === "service-not-allowed"
           ? t("bot.micPermissionDenied")
           : t("bot.micError", { reason: event.error ?? "unknown" }),
@@ -599,11 +599,7 @@ export function ChatComposer({
                 <Mic className="size-4" aria-hidden />
               </UnstyledButton>
             ) : null}
-            <span className="min-w-0 flex-1 px-2 text-center">
-              <span data-composer-disclaimer="" className="hidden truncate text-footnote text-composer-muted @min-[34rem]/composer:block">
-                {t("bot.composerFallible")}
-              </span>
-            </span>
+            <span className="min-w-0 flex-1" aria-hidden />
             {modelConversationId !== undefined ? <ModelPicker conversationId={modelConversationId} disabled={awaitingAnswer} /> : null}
             {modeConversationId !== undefined ? <ChatModePicker conversationId={modeConversationId} streaming={streaming} /> : null}
             {canStop ? (

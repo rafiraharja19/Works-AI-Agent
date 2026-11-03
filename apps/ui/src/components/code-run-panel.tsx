@@ -158,7 +158,7 @@ export function CodeRunPanel({
             value={stdinText}
             onChange={(event) => setStdinText(event.target.value)}
             rows={3}
-            className="w-full rounded-md border border-[var(--code-fg)]/25 bg-transparent p-2 font-mono text-[var(--code-fg)] focus:outline-none focus:ring-2 focus:ring-accent"
+            className="w-full rounded-md border border-[var(--code-fg)]/25 bg-transparent p-2 font-mono text-[var(--code-fg)] "
           />
           <ToolbarButton
             type="button"
