@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, screen } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { ChatBubble } from "@/components/chat-markdown";
 import { ChatComposer } from "@/components/chat-composer";
@@ -70,15 +70,15 @@ describe("ChatComposer suara (14b.10a-6)", () => {
     expect(screen.queryByRole("button", { name: /voice|dictat|microphone/i })).toBeNull();
   });
 
-  it("dengan dukungan suara: mikrofon menggantikan kirim saat kosong, kirim muncul saat ada teks", async () => {
+  it("dengan dukungan suara: mikrofon berdiri sendiri di samping tombol kirim (14b.10a-R)", async () => {
     vi.stubGlobal("webkitSpeechRecognition", class {});
     renderWithApp(<ChatComposer attachments={[]} prefill={null} onSend={async () => true} />);
     const editor = await screen.findByRole("textbox");
-    expect(screen.queryByRole("button", { name: "Send" })).toBeNull();
-    const mic = screen.getAllByRole("button").find((button) => button.getAttribute("aria-pressed") === "false");
-    expect(mic).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Voice input" })).toBeTruthy();
+    expect((screen.getByRole("button", { name: "Send" }) as HTMLButtonElement).disabled).toBe(true);
     editor.textContent = "halo";
     fireEvent.input(editor);
-    await screen.findByRole("button", { name: "Send" });
+    await waitFor(() => expect((screen.getByRole("button", { name: "Send" }) as HTMLButtonElement).disabled).toBe(false));
+    expect(screen.getByRole("button", { name: "Voice input" })).toBeTruthy();
   });
 });

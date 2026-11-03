@@ -98,6 +98,7 @@ import {
 } from "./chat/tree-api";
 import { treePath } from "./chat/tree";
 import { nextRecoveryDelay } from "./chat/tree-recovery";
+import { takePendingModel } from "./pending-model";
 import type { FileSuggestion } from "./chat/types";
 
 let state: ChatState = {
@@ -1352,6 +1353,7 @@ async function runStream(params: {
       repairHint: params.repairHint,
       regenerateOf: params.regenerateOf,
       editOf: params.editOf,
+      model: !wasIncognito && !state.conversationId ? takePendingModel() : undefined,
       signal: controller.signal,
       onTaskId: (taskId) => {
         run.taskId = taskId;

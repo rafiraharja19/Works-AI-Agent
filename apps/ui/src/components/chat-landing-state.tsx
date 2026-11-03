@@ -11,6 +11,7 @@ export function ChatLandingState() {
     pending,
     attachments,
     prefill,
+    incognito,
   } = useWorksChat();
   const [placeholderIndex, setPlaceholderIndex] = useState(0);
   const animatedPlaceholders = [
@@ -52,6 +53,8 @@ export function ChatLandingState() {
 
       <ChatComposer
         variant="landing"
+        modelConversationId={incognito ? undefined : null}
+        modeConversationId={incognito ? undefined : null}
         pending={pending}
         attachments={attachments}
         prefill={prefill}

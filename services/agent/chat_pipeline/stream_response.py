@@ -20,6 +20,7 @@ import logging
 from account_memory import AccountMemory, enabled as account_memory_enabled, preferences_block_for
 from app_logging import _log_exception_frames
 import provider_router
+from store import audit
 from gemini_client import client
 from chat_file_memory import (
     OPEN_FILE_TOOL,
@@ -56,6 +57,7 @@ from conversations import (
     get_recent_messages,
     insert_message,
     save_conversation_summary,
+    set_model_override,
     touch_conversation,
     unarchive_conversation,
 )
@@ -987,6 +989,7 @@ def _prepare_chat_stream(
     side_chat_of: Optional[str] = None,
     side_anchor: Optional[str] = None,
     side_history: Optional[str] = None,
+    model: Optional[str] = None,
 ) -> dict:
     """Siapkan chat secara sinkron; galat sebelum SSE tetap membersihkan berkas."""
 
@@ -1147,6 +1150,11 @@ def _prepare_chat_stream(
             conversation = get_or_create_conversation(
                 conversation_id=None,
             )
+            if model and provider_router.is_selectable(model):
+                # Model pilihan di halaman awal (14b.10a-R): berlaku untuk percakapan baru ini saja, seperti `/model`.
+                set_model_override(conversation["id"], model)
+                conversation = {**conversation, "model_override": model}
+                audit.record("conversation:model", "admin", "approved", summary="pilih model percakapan baru", detail={"conversation_id": conversation["id"], "from": None, "to": model}, actor="user")
 
         return dict(
             message=message,

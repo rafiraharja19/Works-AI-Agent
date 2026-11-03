@@ -151,27 +151,42 @@ export function ComposerAttachmentTile({
   }, [file]);
 
   const name = attachment.name ?? file?.name ?? "file";
+  const status = errorLabel ? (
+    <p className="line-clamp-2 text-footnote leading-tight text-destructive-text">{errorLabel}</p>
+  ) : attachment.compressing ? (
+    <p className="text-footnote text-muted-foreground">{busyLabel}</p>
+  ) : compressionLabel ? (
+    <p className="text-footnote text-muted-foreground">{compressionLabel}</p>
+  ) : null;
+  const remove = (
+    <UnstyledButton
+      type="button"
+      onClick={onRemove}
+      aria-label={`${removeLabel}: ${name}`}
+      className="absolute right-1 top-1 flex size-6 items-center justify-center rounded-full border border-emphasis bg-surface text-foreground shadow transition-colors hover:bg-destructive hover:text-destructive-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+    >
+      <X className="icon-sm" aria-hidden />
+    </UnstyledButton>
+  );
+
+  // 14b.10a-R: bentuk mengikuti jenis file (bukan halaman): gambar = thumbnail, lainnya = chip; setiap lampiran punya X sendiri.
+  if (previewUrl) {
+    return (
+      <div data-attachment-kind="image" className="relative h-20 w-28 shrink-0 overflow-hidden rounded-xl border border-emphasis bg-surface">
+        <img src={previewUrl} alt={name} className="size-full object-cover" />
+        {status ? <div className="absolute inset-x-0 bottom-0 bg-surface/90 px-1.5 py-0.5">{status}</div> : null}
+        {remove}
+      </div>
+    );
+  }
   return (
-    <div className="relative flex h-14 w-56 shrink-0 items-center gap-2 rounded-lg border border-emphasis bg-surface px-2 pr-8 text-foreground">
+    <div data-attachment-kind="chip" className="relative flex h-14 w-56 shrink-0 items-center gap-2 rounded-xl border border-emphasis bg-surface px-2 pr-8 text-foreground">
       <FileTypeIcon name={name} mimeType={file?.type} className="h-8 w-auto shrink-0" />
       <div className="min-w-0 flex-1 text-left">
         <p className="line-clamp-1 text-footnote font-semibold leading-tight">{name}</p>
-        {errorLabel ? (
-          <p className="line-clamp-2 text-footnote leading-tight text-destructive-text">{errorLabel}</p>
-        ) : attachment.compressing ? (
-          <p className="text-footnote text-muted-foreground">{busyLabel}</p>
-        ) : (
-          <p className="text-footnote text-muted-foreground">{compressionLabel}</p>
-        )}
+        {status}
       </div>
-      <UnstyledButton
-        type="button"
-        onClick={onRemove}
-        aria-label={`${removeLabel}: ${name}`}
-        className="absolute right-1 top-1 flex size-6 items-center justify-center rounded-full border border-emphasis bg-surface text-foreground shadow transition-colors hover:bg-destructive hover:text-destructive-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-      >
-        <X className="icon-sm" aria-hidden />
-      </UnstyledButton>
+      {remove}
     </div>
   );
 }

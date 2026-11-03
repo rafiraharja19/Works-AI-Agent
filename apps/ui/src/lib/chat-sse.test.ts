@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fetchTtsAudioInfo, parseSseChunks, stopTask, streamAskUserResponse } from "./chat-sse";
+import { fetchTtsAudioInfo, parseSseChunks, stopTask, streamAskUserResponse, streamChat } from "./chat-sse";
 
 describe("parseSseChunks", () => {
   it("membaca frame yang diawali baris id (Last-Event-ID) dari backend", () => {
@@ -128,5 +128,28 @@ describe("fetchTtsAudioInfo", () => {
   it("tanpa header berarti seluruh teks dibacakan", async () => {
     vi.stubGlobal("fetch", async () => new Response("RIFF", { status: 200 }));
     expect((await fetchTtsAudioInfo("teks pendek")).truncated).toBe(false);
+  });
+});
+
+describe("streamChat model awal (14b.10a-R)", () => {
+  const run = async (extra: Record<string, unknown>) => {
+    const encoder = new TextEncoder();
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(encoder.encode(["id: 1", 'data: {"type": "done", "message": "x"}', "", ""].join("\n")));
+        controller.close();
+      },
+    });
+    const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) => new Response(body, { status: 200, headers: { "X-Task-Id": "t-1" } }));
+    vi.stubGlobal("window", { localStorage: { getItem: () => JSON.stringify({ apiBase: "http://127.0.0.1:8000", token: "tok" }), setItem: () => {}, removeItem: () => {} } });
+    vi.stubGlobal("fetch", fetchMock);
+    const frames: unknown[] = [];
+    for await (const frame of streamChat({ message: "halo", conversationId: null, incognito: false, userName: "u", ...extra })) frames.push(frame);
+    return fetchMock.mock.calls[0]![1]!.body as FormData;
+  };
+
+  it("mengirim field model hanya bila diberikan", async () => {
+    expect((await run({ model: "claude-x" })).get("model")).toBe("claude-x");
+    expect((await run({})).get("model")).toBeNull();
   });
 });

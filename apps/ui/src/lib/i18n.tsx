@@ -453,6 +453,7 @@ const en = {
   "bot.goalNone": "No goal here. Type /goal followed by what you want finished.",
   "bot.goalStatus": "Goal: {text} ({phase}, step {steps} of {max}).",
   "bot.modeTitle": "Work mode",
+  "bot.modePicker": "Work mode: {mode}",
   "bot.mode_manual": "Manual",
   "bot.mode_plan": "Plan",
   "bot.mode_auto": "Auto",

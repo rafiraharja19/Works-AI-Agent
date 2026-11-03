@@ -90,7 +90,10 @@ async def delete_provider(provider_id: str) -> dict:
 
 @router.get("/api/models")
 async def list_models() -> dict:
-    return {"models": await asyncio.to_thread(provider_admin.list_models)}
+    import provider_router
+
+    # `selectable`: model yang boleh dipilih untuk percakapan (sama dengan `/model`); dipakai pemilih di halaman awal tanpa percakapan.
+    return {"models": await asyncio.to_thread(provider_admin.list_models), "selectable": await asyncio.to_thread(provider_router.selectable_models)}
 
 
 @router.put("/api/models/{model_id:path}")

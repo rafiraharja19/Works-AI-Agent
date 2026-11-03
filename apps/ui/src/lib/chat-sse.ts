@@ -273,6 +273,8 @@ export type StreamChatOptions = {
   repairHint?: RepairHint | null;
   /** Phase 303 (/btw): giliran sampingan tanpa penulisan; konteks = percakapan sampai anchor + riwayat side chat. */
   sideChat?: { conversationId: string; anchorMessageId: string | null; history: Array<{ role: "user" | "model"; text: string }> };
+  /** Model pilihan halaman awal (14b.10a-R): hanya berlaku untuk percakapan baru; backend mengabaikan nilai yang tidak dikenal. */
+  model?: string | null;
   signal?: AbortSignal;
   /** Dipanggil begitu backend memberi id tugas (untuk stop sungguhan). */
   onTaskId?: (taskId: string) => void;
@@ -443,6 +445,7 @@ export async function* streamChat(options: StreamChatOptions): AsyncGenerator<Ss
   body.append("message", options.message);
   body.append("user_name", options.userName);
   if (options.conversationId) body.append("conversation_id", options.conversationId);
+  if (options.model && !options.conversationId && !options.incognito) body.append("model", options.model);
   if (options.incognito) {
     body.append("incognito", "true");
     body.append("history", JSON.stringify(options.history ?? []));

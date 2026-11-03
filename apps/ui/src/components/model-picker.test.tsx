@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { ModelPicker } from "@/components/model-picker";
+import { peekPendingModel, setPendingModel } from "@/lib/pending-model";
 import { renderWithApp, stubBackend } from "@/test/render";
 
 beforeAll(() => {
@@ -13,6 +14,7 @@ beforeAll(() => {
 });
 
 afterEach(() => {
+  setPendingModel(null);
   cleanup();
   vi.unstubAllGlobals();
 });
@@ -29,11 +31,18 @@ async function openMenu() {
 }
 
 describe("ModelPicker (14b.10a-2)", () => {
-  it("tanpa percakapan tersimpan dinonaktifkan dan menampilkan Auto", async () => {
-    stubBackend({});
+  it("tanpa percakapan tersimpan tetap bisa dipilih dan pilihannya disimpan untuk pesan pertama", async () => {
+    stubBackend({ "GET /api/models": { models: [], selectable: AVAILABLE } });
     renderWithApp(<ModelPicker conversationId={null} />);
     const trigger = await screen.findByRole("button", { name: "Model: Auto" });
-    expect((trigger as HTMLButtonElement).disabled).toBe(true);
+    expect((trigger as HTMLButtonElement).disabled).toBe(false);
+    fireEvent.keyDown(trigger, { key: "Enter" });
+    fireEvent.click(await screen.findByRole("menuitem", { name: /claude-sonnet-5-5/ }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Model: claude-sonnet-5-5" })).toBeTruthy());
+    expect(peekPendingModel()).toBe("claude-sonnet-5-5");
+    fireEvent.keyDown(screen.getByRole("button", { name: /^Model:/ }), { key: "Enter" });
+    fireEvent.click(await screen.findByRole("menuitem", { name: /^Auto/ }));
+    await waitFor(() => expect(peekPendingModel()).toBeNull());
   });
 
   it("menampilkan model terpilih, daftar dengan penyedia, centang, dan More models", async () => {

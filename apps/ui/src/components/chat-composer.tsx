@@ -1,8 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { changeLevel, continueList, indentOnDetect, type ListEdit } from "@/lib/composer-list";
 import { Link } from "@tanstack/react-router";
-import { Mic, Plus, Send, Square } from "lucide-react";
+import { ArrowUp, CornerDownLeft, Mic, Plus, Square } from "lucide-react";
 import { toast } from "sonner";
+import { ChatModePicker } from "@/components/chat-mode-picker";
 import { useI18n } from "@/lib/i18n";
 import { useShortcut } from "@/hooks/use-shortcut";
 import { removeChatAttachment, setChatPrefill, type ChatAttachment } from "@/lib/chat-store";
@@ -69,6 +70,7 @@ export function ChatComposer({
   onCompact,
   onModel,
   modelConversationId,
+  modeConversationId,
   onLearn,
   onGoal,
   onBackground,
@@ -97,6 +99,8 @@ export function ChatComposer({
   onModel?: (arg?: string) => Promise<void>;
   /** 14b.10a-2: id percakapan untuk pemilih model di bilah composer; `undefined` = pemilih tidak ditampilkan (incognito), `null` = belum ada percakapan (dinonaktifkan). */
   modelConversationId?: string | null;
+  /** 14b.10a-R: id percakapan untuk pemilih mode Manual/Plan/Auto di baris kontrol; `undefined` = disembunyikan (incognito), `null` = percakapan baru. */
+  modeConversationId?: string | null;
   /** 15.4-d: perintah `/learn <folder|URL>`; tanpa prop ini entri menu tidak muncul dan teksnya dikirim apa adanya. */
   onLearn?: (source?: string) => Promise<void>;
   /** 15.5-b: perintah `/goal [tujuan|clear]`; tanpa prop ini entri menu tidak muncul dan teksnya dikirim apa adanya. */
@@ -192,6 +196,14 @@ export function ChatComposer({
     editorRef.current?.setCaret(caret);
   }, [input]);
   useEffect(() => () => recognitionRef.current?.stop(), []);
+  useEffect(() => {
+    // Fokus awal ke area tulis (halaman awal, dan composer yang dipasang ulang saat percakapan baru berpindah dari
+    // halaman awal ke chat). Tombol/menu yang sedang fokus boleh digantikan; kolom isian lain tidak direbut.
+    if (window.matchMedia("(pointer: coarse)").matches) return;
+    const active = document.activeElement;
+    if (active && active !== document.body && active.matches("input, textarea, select, [contenteditable='true'], [role='textbox']")) return;
+    editorRef.current?.focus();
+  }, []);
   useShortcut("escape", () => onStop?.(), {
     enabled: canStop && !showSlashMenu,
     allowInInput: true,
@@ -231,6 +243,11 @@ export function ChatComposer({
     editorRef.current?.focus();
   };
   const submit = async () => {
+    await submitMessage();
+    // Fokus tetap di area tulis setelah kirim (kecuali ponsel: keyboard layar tidak dipaksa terbuka).
+    if (!window.matchMedia("(pointer: coarse)").matches) editorRef.current?.focus();
+  };
+  const submitMessage = async () => {
     const value = input.trim();
     if (answerTarget && value) {
       setInput("");
@@ -361,8 +378,8 @@ export function ChatComposer({
   const voiceSupported =
     typeof window !== "undefined" &&
     Boolean((window as unknown as { SpeechRecognition?: unknown; webkitSpeechRecognition?: unknown }).SpeechRecognition ?? (window as unknown as { webkitSpeechRecognition?: unknown }).webkitSpeechRecognition);
-  // 14b.10a-6: ikon suara menggantikan tombol kirim selama composer kosong (atau sedang merekam); disembunyikan bila tidak tersedia.
-  const showMic = voiceSupported && (listening || (!canStop && input.trim().length === 0 && attachments.length === 0));
+  // 14b.10a-R: mikrofon berdiri sendiri di baris kontrol (tidak lagi menggantikan tombol kirim); disembunyikan bila tidak tersedia.
+  const showMic = voiceSupported;
   const dictate = () => {
     if (listening) return void recognitionRef.current?.stop();
     const browser = window as unknown as {
@@ -430,7 +447,7 @@ export function ChatComposer({
         }}
       />
       <div
-        className={`${variant === "landing" ? "max-w-2xl" : "max-w-[768px]"} composer-shell relative mx-auto w-full rounded-2xl border border-border bg-composer px-2 py-1.5 text-composer-foreground`}
+        className={`${variant === "landing" ? "max-w-2xl" : "max-w-[768px]"} composer-shell @container/composer relative mx-auto w-full rounded-2xl border border-border bg-composer px-2 py-1.5 text-composer-foreground`}
       >
         {showSlashMenu && (
           <div
@@ -524,89 +541,97 @@ export function ChatComposer({
             event.preventDefault();
             void submit();
           }}
-          className="flex items-end gap-1"
+          className="flex flex-col gap-1"
         >
-          <AttachMenu
-            onFiles={(files) => files.forEach((file) => attachChatFile(file, t))}
-            accept={CHAT_ATTACHMENT_ACCEPT}
-            maxFiles={Math.max(0, MAX_FILES_PER_MESSAGE - attachments.length)}
-            disabled={awaitingAnswer}
-            label={t("bot.attach")}
-            describedBy="attachment-help"
-            modeSectionLabel={t("bot.attachModeSection")}
-            title={t("bot.attachHelp", {
-              max: MAX_PROCESS_FILE_BYTES / MB,
-              n: MAX_FILES_PER_MESSAGE,
-            })}
-            className={iconButton}
-          >
-            <Plus className="size-4" aria-hidden />
-          </AttachMenu>
-          <span id="attachment-help" className="sr-only">
-            {t("bot.attachHelp", { max: MAX_PROCESS_FILE_BYTES / MB, n: MAX_FILES_PER_MESSAGE })}
-          </span>
-          <ComposerEditor
-            ref={editorRef}
-            value={input}
-            onChange={handleChange}
-            onKeyDown={handleKeyDown}
-            onPaste={handlePaste}
-            disabled={awaitingAnswer}
-            placeholder={placeholder ?? (answerTarget ? answerTarget.placeholder : streaming && onQueue ? t("bot.queuePlaceholder") : t("bot.placeholder"))}
-            linkHint={t("bot.composerLinkHint")}
-            aria-label={answerTarget ? answerTarget.placeholder : streaming && onQueue ? t("bot.queuePlaceholder") : t("bot.placeholder")}
-            aria-controls={showSlashMenu ? "slash-commands" : undefined}
-            aria-expanded={showSlashMenu}
-            aria-activedescendant={
-              showSlashMenu && filtered[activeSlash] ? `slash-command-${activeSlash}` : undefined
-            }
-            className="composer-input flex-1 min-w-0 overflow-y-auto bg-transparent px-1 py-1.5 text-left text-headline"
-            style={{ minHeight: 36, maxHeight: 200, caretColor: "inherit" }}
-          />
-          {modelConversationId !== undefined ? <ModelPicker conversationId={modelConversationId} disabled={awaitingAnswer} /> : null}
-          {showMic ? (
-            <UnstyledButton
-              type="button"
-              data-hit
-              onClick={dictate}
+          <div className="relative">
+            <ComposerEditor
+              ref={editorRef}
+              value={input}
+              onChange={handleChange}
+              onKeyDown={handleKeyDown}
+              onPaste={handlePaste}
               disabled={awaitingAnswer}
-              aria-label={t("bot.mic")}
-              aria-pressed={listening}
-              className={`flex size-8 shrink-0 items-center justify-center rounded-md transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${listening ? "bg-send text-send-foreground" : "text-composer-foreground hover:bg-composer-foreground/10"}`}
+              placeholder={placeholder ?? (answerTarget ? answerTarget.placeholder : streaming && onQueue ? t("bot.queuePlaceholder") : t("bot.placeholder"))}
+              linkHint={t("bot.composerLinkHint")}
+              aria-label={answerTarget ? answerTarget.placeholder : streaming && onQueue ? t("bot.queuePlaceholder") : t("bot.placeholder")}
+              aria-controls={showSlashMenu ? "slash-commands" : undefined}
+              aria-expanded={showSlashMenu}
+              aria-activedescendant={
+                showSlashMenu && filtered[activeSlash] ? `slash-command-${activeSlash}` : undefined
+              }
+              className="composer-input min-w-0 overflow-y-auto bg-transparent py-1.5 pl-1 pr-7 text-left"
+              style={{ minHeight: 36, maxHeight: 200, caretColor: "inherit", fontSize: "var(--chat-body-size, 1rem)", lineHeight: 1.5 }}
+            />
+            {input.trim().length > 0 ? (
+              <CornerDownLeft data-composer-enter-hint="" className="icon-sm pointer-events-none absolute bottom-2 right-1.5 text-composer-muted" aria-hidden />
+            ) : null}
+          </div>
+          <div data-composer-controls="" className="flex items-center gap-1">
+            <AttachMenu
+              onFiles={(files) => files.forEach((file) => attachChatFile(file, t))}
+              accept={CHAT_ATTACHMENT_ACCEPT}
+              maxFiles={Math.max(0, MAX_FILES_PER_MESSAGE - attachments.length)}
+              disabled={awaitingAnswer}
+              label={t("bot.attach")}
+              describedBy="attachment-help"
+              modeSectionLabel={t("bot.attachModeSection")}
+              title={t("bot.attachHelp", {
+                max: MAX_PROCESS_FILE_BYTES / MB,
+                n: MAX_FILES_PER_MESSAGE,
+              })}
+              className={iconButton}
             >
-              <Mic className="size-4" aria-hidden />
-            </UnstyledButton>
-          ) : null}
-          {showMic ? null : canStop ? (
-            <UnstyledButton
-              type="button"
-              onClick={onStop}
-              data-hit
-              aria-label={t("bot.stop")}
-              title={t("bot.stop")}
-              className="flex size-8 shrink-0 items-center justify-center rounded-md bg-send text-send-foreground transition-colors hover:bg-send/90"
-            >
-              <Square className="size-4 fill-current" aria-hidden />
-            </UnstyledButton>
-          ) : (
-            <UnstyledButton
-              type="submit"
-              data-hit
-              disabled={!canSubmit}
-              aria-label={t("bot.send")}
-              title={blocked ? t("bot.sendBlocked") : undefined}
-              className="flex size-8 shrink-0 items-center justify-center rounded-md bg-send text-send-foreground transition-colors hover:bg-send/90 disabled:cursor-not-allowed disabled:bg-composer-foreground/10 disabled:text-composer-muted"
-            >
-              <Send className="size-4" aria-hidden />
-            </UnstyledButton>
-          )}
+              <Plus className="size-4" aria-hidden />
+            </AttachMenu>
+            <span id="attachment-help" className="sr-only">
+              {t("bot.attachHelp", { max: MAX_PROCESS_FILE_BYTES / MB, n: MAX_FILES_PER_MESSAGE })}
+            </span>
+            {showMic ? (
+              <UnstyledButton
+                type="button"
+                data-hit
+                onClick={dictate}
+                disabled={awaitingAnswer}
+                aria-label={t("bot.mic")}
+                aria-pressed={listening}
+                className={`flex size-8 shrink-0 items-center justify-center rounded-md transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${listening ? "bg-send text-send-foreground" : "text-composer-foreground hover:bg-composer-foreground/10"}`}
+              >
+                <Mic className="size-4" aria-hidden />
+              </UnstyledButton>
+            ) : null}
+            <span className="min-w-0 flex-1 px-2 text-center">
+              <span data-composer-disclaimer="" className="hidden truncate text-footnote text-composer-muted @min-[34rem]/composer:block">
+                {t("bot.composerFallible")}
+              </span>
+            </span>
+            {modelConversationId !== undefined ? <ModelPicker conversationId={modelConversationId} disabled={awaitingAnswer} /> : null}
+            {modeConversationId !== undefined ? <ChatModePicker conversationId={modeConversationId} streaming={streaming} /> : null}
+            {canStop ? (
+              <UnstyledButton
+                type="button"
+                onClick={onStop}
+                data-hit
+                aria-label={t("bot.stop")}
+                title={t("bot.stop")}
+                className="flex size-8 shrink-0 items-center justify-center rounded-md bg-send text-send-foreground transition-colors hover:bg-send/90"
+              >
+                <Square className="size-4 fill-current" aria-hidden />
+              </UnstyledButton>
+            ) : (
+              <UnstyledButton
+                type="submit"
+                data-hit
+                disabled={!canSubmit}
+                aria-label={t("bot.send")}
+                title={blocked ? t("bot.sendBlocked") : undefined}
+                className="flex size-8 shrink-0 items-center justify-center rounded-md bg-send text-send-foreground transition-colors hover:bg-send/90 disabled:cursor-not-allowed disabled:bg-composer-foreground/10 disabled:text-composer-muted"
+              >
+                <ArrowUp className="size-4" aria-hidden />
+              </UnstyledButton>
+            )}
+          </div>
         </form>
       </div>
-      {variant === "landing" && (
-        <p className="mx-auto mt-2 max-w-2xl text-center text-footnote text-muted-foreground">
-          {t("bot.composerFallible")}
-        </p>
-      )}
     </div>
   );
 }

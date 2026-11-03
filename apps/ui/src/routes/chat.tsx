@@ -31,7 +31,6 @@ import { compactConversation } from "@/lib/compact-command";
 import { learnFromSource } from "@/lib/learn-command";
 import { ChatTodoProgress } from "@/components/chat-todo-progress";
 import { ChatGoalBar } from "@/components/chat-goal-bar";
-import { ChatModeBar } from "@/components/chat-mode-bar";
 import { workModeApi, type WorkMode } from "@/lib/work-mode";
 import { backgroundApi } from "@/lib/bg-command";
 import { goalApi, type GoalCommand } from "@/lib/goal-command";
@@ -699,7 +698,6 @@ function BotPage() {
             <ChatExplainMarkers messages={messages} contentRef={contentRef} />
           </FeatureBoundary>
           <ChatDock showJump={!atBottom && !activeQuestion} waiting={Boolean(activeQuestion) && cardOffscreen} onWaitingClick={focusQuestionCard} onJump={() => scrollToBottom()} queued={queued} onDequeue={(index) => setQueued((current) => current.filter((_, position) => position !== index))}>
-            {!incognito ? <ChatModeBar conversationId={conversationId} streaming={pending} /> : null}
             {!incognito ? <ChatGoalBar conversationId={conversationId} streaming={pending} onContinue={send} /> : null}
             {!incognito ? <ChatTodoProgress conversationId={conversationId} streaming={chatStreaming} /> : null}
             <ChatComposer
@@ -716,6 +714,7 @@ function BotPage() {
               onCompact={runCompact}
               onModel={runModel}
               modelConversationId={incognito ? undefined : conversationId}
+              modeConversationId={incognito ? undefined : conversationId}
               onLearn={runLearn}
               onGoal={runGoal}
               onBackground={runBackground}

@@ -89,6 +89,11 @@ class ModelAndRoleTests(ApiCase):
         self.assertEqual(self.client.delete("/api/models/openai/gpt-oss-120b").json(), {"deleted": True})
         self.assertEqual(self.client.delete("/api/models/openai/gpt-oss-120b").status_code, 404)
 
+    def test_models_list_also_names_the_selectable_models_for_a_new_chat(self):  # 14b.10a-R: pemilih model di halaman awal
+        self.client.put("/api/models/openai/gpt-oss-120b", json={"provider_id": "groq", "remote_name": "openai/gpt-oss-120b"})
+        selectable = self.client.get("/api/models").json()["selectable"]
+        self.assertIn({"id": "openai/gpt-oss-120b", "provider_id": "groq"}, selectable)
+
     def test_models_carry_a_cost_label_derived_from_their_prices(self):  # C13-10
         def label(model_id, provider_id="groq", **prices):
             self.client.put(f"/api/models/{model_id}", json={"provider_id": provider_id, **prices})
