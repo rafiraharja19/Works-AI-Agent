@@ -179,6 +179,18 @@ describe("side chat bertab (14b.10c)", () => {
     expect(state.panelOpen).toBe(false);
   });
 
+  it("menutup tab yang sedang menjawab membatalkan stream-nya tanpa mengganggu tab lain", async () => {
+    const store = await import("@/lib/side-chat/store");
+    const a = store.openSideChatTab("c1", "m1")!;
+    const b = store.openSideChatTab("c1", "m1")!;
+    void store.sendSideChat(a, "A", { userName: "u" });
+    void store.sendSideChat(b, "B", { userName: "u" });
+    await tick();
+    store.closeSideChatTab(a);
+    expect((mocks.streams[0]!.options.signal as AbortSignal).aborted).toBe(true);
+    expect((mocks.streams[1]!.options.signal as AbortSignal).aborted).toBe(false);
+  });
+
   it("batas 8 tab", async () => {
     const store = await import("@/lib/side-chat/store");
     for (let i = 0; i < 8; i += 1) store.openSideChatTab("c1", "m1")!;

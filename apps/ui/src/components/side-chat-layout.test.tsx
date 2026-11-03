@@ -100,3 +100,22 @@ describe("SideChatLayoutMenu (Foto 6)", () => {
     expect(getSideChatLayout()).toMatchObject({ position: "right", fill: false }); // dari mengambang kembali ke kanan
   });
 });
+
+describe("tombol Fill (14b.10c perbaikan)", () => {
+  it("satu klik memperluas ke Fill dan klik lagi kembali ke Split", async () => {
+    renderWithApp(<SideChatLayoutMenu />);
+    fireEvent.click(await screen.findByRole("button", { name: "Fill Side Chat" }));
+    expect(getSideChatLayout().fill).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Restore Side Chat" }));
+    expect(getSideChatLayout().fill).toBe(false);
+    expect(getSideChatLayout().position).toBe("right");
+  });
+
+  it("dari mengapung, Fill lalu kembali memulihkan mengapung", async () => {
+    setSideChatLayout({ position: "float" });
+    renderWithApp(<SideChatLayoutMenu />);
+    fireEvent.click(await screen.findByRole("button", { name: "Fill Side Chat" }));
+    fireEvent.click(screen.getByRole("button", { name: "Restore Side Chat" }));
+    expect(getSideChatLayout()).toMatchObject({ fill: false, position: "float" });
+  });
+});

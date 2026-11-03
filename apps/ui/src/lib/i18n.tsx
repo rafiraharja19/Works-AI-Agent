@@ -367,6 +367,8 @@ const en = {
   "bot.sideChatMoveBottom": "Bottom",
   "bot.sideChatArrange": "Fill and arrange",
   "bot.sideChatFill": "Fill",
+  "bot.sideChatFillPanel": "Fill Side Chat",
+  "bot.sideChatRestore": "Restore Side Chat",
   "bot.sideChatSplit": "Split",
   "bot.sideChatFloat": "Float",
   "bot.sideChatResize": "Resize Side Chat",

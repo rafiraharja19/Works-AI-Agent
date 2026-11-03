@@ -1,4 +1,4 @@
-import { Columns2, Maximize2, PanelBottom, PanelLeft, PanelRight, PanelTop, PictureInPicture2, type LucideIcon } from "lucide-react";
+import { Columns2, PanelsTopLeft, Maximize2, Minimize2, PanelBottom, PanelLeft, PanelRight, PanelTop, PictureInPicture2, type LucideIcon } from "lucide-react";
 import { IconButton } from "@/components/icon-button";
 import {
   DropdownMenu,
@@ -34,40 +34,48 @@ export function SideChatLayoutMenu() {
     else setSideChatLayout({ fill: false, position: layout.position === "float" ? "right" : layout.position });
   };
 
+  // Satu klik: Fill bolak-balik (Foto 1); menu lengkap (Foto 6) ada di tombol sebelahnya.
+  const toggleFill = () => setSideChatLayout({ fill: !layout.fill });
+
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <IconButton label={t("bot.sideChatLayout")} size="sm" showTooltip>
-          <Maximize2 aria-hidden="true" />
-        </IconButton>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="min-w-[12rem] rounded-xl p-1.5 shadow-popover">
-        <DropdownMenuLabel className="text-footnote font-normal text-muted-foreground">{t("bot.sideChatMove")}</DropdownMenuLabel>
-        <DropdownMenuRadioGroup value={move} onValueChange={(value) => setSideChatLayout({ position: value as SideChatPosition, fill: false })}>
-          {MOVES.map(({ value, icon: Icon, key }) => (
-            <DropdownMenuRadioItem key={value} value={value} className="gap-2 rounded-lg">
-              <Icon className="icon-md" aria-hidden="true" />
-              {t(key)}
+    <>
+      <IconButton label={layout.fill ? t("bot.sideChatRestore") : t("bot.sideChatFillPanel")} size="sm" showTooltip aria-pressed={layout.fill} onClick={toggleFill}>
+        {layout.fill ? <Minimize2 aria-hidden="true" /> : <Maximize2 aria-hidden="true" />}
+      </IconButton>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <IconButton label={t("bot.sideChatLayout")} size="sm" showTooltip>
+            <Maximize2 aria-hidden="true" />
+          </IconButton>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="min-w-[12rem] rounded-xl p-1.5 shadow-popover">
+          <DropdownMenuLabel className="text-footnote font-normal text-muted-foreground">{t("bot.sideChatMove")}</DropdownMenuLabel>
+          <DropdownMenuRadioGroup value={move} onValueChange={(value) => setSideChatLayout({ position: value as SideChatPosition, fill: false })}>
+            {MOVES.map(({ value, icon: Icon, key }) => (
+              <DropdownMenuRadioItem key={value} value={value} className="gap-2 rounded-lg">
+                <Icon className="icon-md" aria-hidden="true" />
+                {t(key)}
+              </DropdownMenuRadioItem>
+            ))}
+          </DropdownMenuRadioGroup>
+          <DropdownMenuSeparator />
+          <DropdownMenuLabel className="text-footnote font-normal text-muted-foreground">{t("bot.sideChatArrange")}</DropdownMenuLabel>
+          <DropdownMenuRadioGroup value={arrange} onValueChange={setArrange}>
+            <DropdownMenuRadioItem value="fill" className="gap-2 rounded-lg">
+              <Maximize2 className="icon-md" aria-hidden="true" />
+              {t("bot.sideChatFill")}
             </DropdownMenuRadioItem>
-          ))}
-        </DropdownMenuRadioGroup>
-        <DropdownMenuSeparator />
-        <DropdownMenuLabel className="text-footnote font-normal text-muted-foreground">{t("bot.sideChatArrange")}</DropdownMenuLabel>
-        <DropdownMenuRadioGroup value={arrange} onValueChange={setArrange}>
-          <DropdownMenuRadioItem value="fill" className="gap-2 rounded-lg">
-            <Maximize2 className="icon-md" aria-hidden="true" />
-            {t("bot.sideChatFill")}
-          </DropdownMenuRadioItem>
-          <DropdownMenuRadioItem value="split" className="gap-2 rounded-lg">
-            <Columns2 className="icon-md" aria-hidden="true" />
-            {t("bot.sideChatSplit")}
-          </DropdownMenuRadioItem>
-          <DropdownMenuRadioItem value="float" className="gap-2 rounded-lg">
-            <PictureInPicture2 className="icon-md" aria-hidden="true" />
-            {t("bot.sideChatFloat")}
-          </DropdownMenuRadioItem>
-        </DropdownMenuRadioGroup>
-      </DropdownMenuContent>
-    </DropdownMenu>
+            <DropdownMenuRadioItem value="split" className="gap-2 rounded-lg">
+              <Columns2 className="icon-md" aria-hidden="true" />
+              {t("bot.sideChatSplit")}
+            </DropdownMenuRadioItem>
+            <DropdownMenuRadioItem value="float" className="gap-2 rounded-lg">
+              <PictureInPicture2 className="icon-md" aria-hidden="true" />
+              {t("bot.sideChatFloat")}
+            </DropdownMenuRadioItem>
+          </DropdownMenuRadioGroup>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </>
   );
 }
