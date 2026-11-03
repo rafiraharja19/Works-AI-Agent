@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowUpRight, Copy, CornerDownLeft, Loader2, Paperclip, Plus, X } from "lucide-react";
 import { toast } from "sonner";
 import { ChatMarkdown } from "@/components/chat-markdown";
@@ -38,6 +38,7 @@ export function SideChatPanel({
   onNewTab,
   onSendToMain,
   onFocusMain,
+  actions,
   className,
 }: {
   conversationTitle: string;
@@ -46,6 +47,8 @@ export function SideChatPanel({
   onNewTab: () => void;
   onSendToMain: (text: string) => void;
   onFocusMain: () => void;
+  /** Tombol tambahan sebelum tutup panel (menu tata letak). */
+  actions?: ReactNode;
   className?: string;
 }) {
   const { t } = useI18n();
@@ -93,6 +96,7 @@ export function SideChatPanel({
             <Plus aria-hidden="true" />
           </IconButton>
         </div>
+        {actions}
         <IconButton label={t("bot.sideChatClosePanel")} size="sm" showTooltip onClick={() => setSideChatPanelOpen(false)}>
           <X aria-hidden="true" />
         </IconButton>

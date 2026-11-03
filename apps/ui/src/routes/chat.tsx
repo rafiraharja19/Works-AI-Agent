@@ -20,6 +20,8 @@ import { ContextCard } from "@/components/inspector/context-card";
 import { EnvironmentCard } from "@/components/inspector/environment-card";
 import { SESSION_RAIL_WIDTH_PX, SessionRail, SessionRailToggle, readRailOpen, writeRailOpen } from "@/components/inspector/session-rail";
 import { SideChatPanel, useSideChatLifecycle } from "@/components/chat-side-chat";
+import { SideChatLayout } from "@/components/side-chat-layout";
+import { SideChatLayoutMenu } from "@/components/side-chat-layout-menu";
 import { useSideChat } from "@/lib/side-chat/store";
 import { useOpenSideChat } from "@/hooks/use-open-side-chat";
 import { toast } from "sonner";
@@ -755,21 +757,25 @@ function BotPage() {
       <ChatDropZone className={`relative min-h-0 w-full flex-1 overflow-hidden bg-background flex flex-col `}>
         <SetupBanner />
         <div className="relative z-10 flex min-h-0 flex-1 overflow-hidden">
-          <div className="flex min-h-0 min-w-0 flex-1 transition-[padding] duration-(--duration-base) ease-(--ease-standard)" style={{ paddingRight: railPadding }}>
-            <div className="min-h-0 min-w-0 flex-1">{centerColumn}</div>
-            {sideChatState?.panelOpen ? (
-              <SideChatPanel
-                className="w-[380px] shrink-0 border-l border-border"
-                conversationTitle={activeConversation?.title || t("bot.newConversation")}
-                userName={userName}
-                onNewTab={() => openBtw(undefined, true)}
-                onSendToMain={(text) => {
-                  setChatPrefill(text);
-                  focusComposer();
-                }}
-                onFocusMain={focusComposer}
-              />
-            ) : null}
+          <div className="min-h-0 min-w-0 flex-1 transition-[padding] duration-(--duration-base) ease-(--ease-standard)" style={{ paddingRight: railPadding }}>
+            <SideChatLayout
+              open={Boolean(sideChatState?.panelOpen)}
+              main={centerColumn}
+              panel={
+                <SideChatPanel
+                  className="h-full w-full"
+                  conversationTitle={activeConversation?.title || t("bot.newConversation")}
+                  userName={userName}
+                  actions={<SideChatLayoutMenu />}
+                  onNewTab={() => openBtw(undefined, true)}
+                  onSendToMain={(text) => {
+                    setChatPrefill(text);
+                    focusComposer();
+                  }}
+                  onFocusMain={focusComposer}
+                />
+              }
+            />
           </div>
           {railOpen && !railDocked && <div aria-hidden="true" className="absolute inset-0 z-(--z-sheet) bg-(--overlay)" onClick={toggleRail} />}
           <SessionRail open={railOpen} docked={railDocked}>
