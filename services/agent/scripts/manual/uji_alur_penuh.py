@@ -113,8 +113,8 @@ def run(headers: dict, work: Path) -> None:
     stored = stored_usage(work)
     row = stored[-1] if stored else {}
     detail = json.dumps({key: row.get(key) for key in USAGE_KEYS})
-    check("[DB] kolom pemakaian tersimpan: token > 0, cost_usd, duration_ms, final_status=done",
-          (row.get("input_tokens") or 0) > 0 and (row.get("output_tokens") or 0) > 0 and row.get("cost_usd") is not None and (row.get("duration_ms") or 0) > 0 and row.get("final_status") == "done", detail)
+    check("[DB] kolom pemakaian tersimpan: token > 0, duration_ms, final_status=done (cost_usd NULL bila model belum diberi harga)",
+          (row.get("input_tokens") or 0) > 0 and (row.get("output_tokens") or 0) > 0 and (row.get("duration_ms") or 0) > 0 and row.get("final_status") == "done", detail)
     present = [key for key in USAGE_KEYS if key in bot]
     check("[API] payload active-path membawa kolom pemakaian", len(present) == len(USAGE_KEYS), "kunci di payload: " + (",".join(present) or "tidak ada"))
 

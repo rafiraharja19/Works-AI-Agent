@@ -31,7 +31,7 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--data", default=str(Path(os.environ.get("APPDATA", "")) / "Works"))
     parser.add_argument("--db", default=None, help="salinan works.db (mis. cadangan di backups/) agar skill/plugin terdaftar; disalin, tidak diubah")
-    parser.add_argument("--skill", default="frontend-design")
+    parser.add_argument("--skill", default="github", help="skill biasa (bukan dari plugin) untuk kasus 1; otomatis dipilih bila tidak terpasang")
     parser.add_argument("--plugin", default="frontend-design")
     args = parser.parse_args()
 
@@ -50,34 +50,46 @@ def main() -> int:
 
     assert Path(db.db_path()).resolve().parent == work.resolve(), "DB harus berada di folder sementara"
     db.connection()
+    import run_context  # noqa: PLC0415
+
+    run_context.set_current(run_context.RunContext(task_id="skenario"))  # penanda source hanya dicatat di dalam run, seperti giliran chat nyata
 
     results: list[tuple[str, str, str]] = []
 
-    def case(label: str, expected_type: str, expected_name: str, ran: bool, detail: str) -> None:
+    def fresh_run() -> None:
+        run_context.set_current(run_context.RunContext(task_id="skenario"))  # satu run per kasus, seperti satu giliran chat
+
+    def case(label: str, expected_type: str, expected_name: str, skill: str) -> None:
+        fresh_run()
+        outcome, _ = tools_skills.dispatch_skill_tool_call("use_skill", {"name": skill})
+        loaded = "error" not in outcome
         got = source_of(artifacts)
-        ok = ran and got.get("type") == expected_type and got.get("name") == expected_name
+        ok = loaded and got.get("type") == expected_type and got.get("name") == expected_name
+        detail = "use_skill " + ("berhasil" if loaded else f"gagal: {json.dumps(outcome)[:120]}")
         results.append((label, "LULUS" if ok else "GAGAL", f"diharapkan {expected_type}:{expected_name}; didapat {got.get('type')}:{got.get('name')}; {detail}"))
 
-    # Kasus 1: skill terpasang (mis. frontend-design) dimuat lewat use_skill, lalu artifact web-app dibuat.
-    skill_dir = work / "skills" / args.skill
-    if not skill_dir.is_dir():
-        results.append((f"skill {args.skill}", "LEWAT", "skill tidak terpasang di folder data sumber"))
-    else:
-        outcome, _ = tools_skills.dispatch_skill_tool_call("use_skill", {"name": args.skill})
-        loaded = "error" not in outcome
-        case(f"skill {args.skill}", "skill", args.skill, loaded, "use_skill " + ("berhasil" if loaded else f"gagal: {json.dumps(outcome)[:120]}"))
+    rows = db.rows("SELECT name, origin FROM agent_skills WHERE enabled = 1 AND disable_model_invocation = 0 ORDER BY name")
+    installed = {row["name"] for row in rows if (work / "skills" / row["name"]).is_dir()}
 
-    # Kasus 2: skill milik plugin terpasang (folder plugins/<plugin>/skills/<skill>), dimuat lewat use_skill bila terdaftar sebagai skill.
-    plugin_dir = work / "plugins" / args.plugin
-    plugin_skills = sorted(path.name for path in (plugin_dir / "skills").iterdir() if path.is_dir()) if (plugin_dir / "skills").is_dir() else []
-    if not plugin_skills:
-        results.append((f"plugin {args.plugin}", "LEWAT", "plugin tidak terpasang atau tanpa skill di folder data sumber"))
+    # Kasus 1: skill biasa terpasang (bukan dari plugin) dimuat lewat use_skill -> source = skill.
+    plain = args.skill if args.skill in installed else next((row["name"] for row in rows if row["name"] in installed and not str(row["origin"] or "").startswith("plugin:")), None)
+    if plain is None:
+        results.append(("skill biasa", "LEWAT", "tidak ada skill non-plugin yang terpasang di data sumber"))
     else:
-        outcome, _ = tools_skills.dispatch_skill_tool_call("use_skill", {"name": plugin_skills[0]})
-        loaded = "error" not in outcome
-        case(f"plugin {args.plugin} (skill {plugin_skills[0]})", "plugin", args.plugin, loaded, "use_skill " + ("berhasil" if loaded else f"gagal: {json.dumps(outcome)[:120]}"))
+        case(f"skill {plain}", "skill", plain, plain)
 
-    # Kasus 3 (kontrol): tanpa skill/plugin, artifact tetap berasal dari model.
+    # Kasus 2: skill milik plugin terpasang (origin plugin:<nama>@<versi>) -> source = plugin dengan nama plugin itu.
+    prefix = f"plugin:{args.plugin}@"
+    owned = next((row for row in rows if row["name"] in installed and str(row["origin"] or "").startswith(prefix)), None) \
+        or next((row for row in rows if row["name"] in installed and str(row["origin"] or "").startswith("plugin:")), None)
+    if owned is None:
+        results.append(("skill dari plugin", "LEWAT", "tidak ada skill milik plugin yang terpasang di data sumber"))
+    else:
+        plugin_name = str(owned["origin"])[len("plugin:"):].split("@", 1)[0]
+        case(f"skill {owned['name']} dari plugin {plugin_name}", "plugin", plugin_name, owned["name"])
+
+    # Kasus 3 (kontrol): run baru tanpa memuat skill -> artifact tetap berasal dari model.
+    fresh_run()
     got = source_of(artifacts)
     results.append(("tanpa skill/plugin", "LULUS" if got == {"type": "model", "name": "AI model"} else "GAGAL", f"didapat {got}"))
 
