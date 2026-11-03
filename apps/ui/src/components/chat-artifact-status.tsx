@@ -53,7 +53,7 @@ export function ChatArtifactStatus({ artifact }: { artifact: Record<string, unkn
                 <p className="truncate text-footnote text-muted-foreground">{item.detail}</p>
               )}
             </div>
-            <span className="shrink-0 font-mono text-footnote uppercase tracking-wide text-muted-foreground">
+            <span className="shrink-0 text-footnote text-muted-foreground">
               {t(style.labelKey)}
             </span>
           </div>

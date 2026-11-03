@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { URL as NodeURL } from "node:url";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { ChatArtifactFrame } from "@/components/chat-artifact-frame";
+import { ChatBlock } from "@/components/chat-block";
 import { Card } from "@/components/kit";
 
 afterEach(cleanup);
@@ -46,12 +46,12 @@ describe("Card", () => {
   });
 });
 
-describe("ChatArtifactFrame uses the shared Card", () => {
+describe("ChatBlock uses the shared Card", () => {
   it("renders title, type label and content inside one card", () => {
     const { container } = render(
-      <ChatArtifactFrame title="Sales" typeLabel="Chart">
+      <ChatBlock type="chart" title="Sales" typeLabel="Chart">
         <p>plot</p>
-      </ChatArtifactFrame>,
+      </ChatBlock>,
     );
     expect(screen.getByRole("heading", { name: "Sales" })).toBeTruthy();
     expect(screen.getByText("Chart")).toBeTruthy();
@@ -60,9 +60,10 @@ describe("ChatArtifactFrame uses the shared Card", () => {
   });
 
   it("does not define its own card classes", () => {
-    const source = read("chat-artifact-frame.tsx");
+    const source = read("chat-block.tsx");
     expect(source).toContain('from "@/components/kit"');
-    expect(source).not.toMatch(/border border-border bg-card/);
+    expect(source).toContain("<Card as=\"section\"");
+    expect(source).not.toMatch(/<section[^>]*bg-card/);
   });
 });
 

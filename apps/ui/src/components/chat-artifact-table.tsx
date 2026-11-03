@@ -62,6 +62,8 @@ function isTableChart(chart: unknown): chart is NonNullable<TableArtifactData["c
 const SERIES_COLORS = ["var(--chart-1)", "var(--chart-2)", "var(--chart-3)", "var(--chart-4)", "var(--chart-5)"];
 const EMPTY_COLUMNS: string[] = [];
 const EMPTY_ROWS: string[][] = [];
+/** Tabel lebih panjang dari ini dilipat dengan "Show more" (K5), bukan gulir bersarang. */
+export const TABLE_COLLAPSED_ROWS = 12;
 
 /** sortingFn kustom: kalau KEDUA sel bisa dibaca sebagai angka (setelah
  * dikupas format di atas), bandingkan numerik -- bukan leksikografik
@@ -84,6 +86,7 @@ export function ChatArtifactTable({ artifact }: { artifact: Record<string, unkno
   const chart = valid && isTableChart(artifact.chart) ? artifact.chart : null;
   const [sorting, setSorting] = useState<SortingState>([]);
   const [globalFilter, setGlobalFilter] = useState("");
+  const [expanded, setExpanded] = useState(false);
   const searchId = useId();
 
   const columnDefs = useMemo<ColumnDef<string[]>[]>(
@@ -131,6 +134,10 @@ export function ChatArtifactTable({ artifact }: { artifact: Record<string, unkno
     [chartData, chart],
   );
   const rightAxis = hasRightAxis(axisSides);
+  const allRows = table.getRowModel().rows;
+  // Saat mencari, semua baris yang cocok tampil; lipatan hanya untuk tampilan awal.
+  const foldable = !globalFilter && allRows.length > TABLE_COLLAPSED_ROWS;
+  const visibleRows = foldable && !expanded ? allRows.slice(0, TABLE_COLLAPSED_ROWS) : allRows;
 
   if (!valid) {
     return <p className="text-footnote text-muted-foreground">{t("bot.artifactInvalid")}</p>;
@@ -264,7 +271,7 @@ export function ChatArtifactTable({ artifact }: { artifact: Record<string, unkno
         </div>
       )}
       <div className="overflow-x-auto rounded-xl border border-border">
-        <table className="w-full border-collapse text-footnote">
+        <table className="w-full border-collapse text-callout">
           <thead>
             {table.getHeaderGroups().map((headerGroup) => (
               <tr key={headerGroup.id}>
@@ -310,7 +317,7 @@ export function ChatArtifactTable({ artifact }: { artifact: Record<string, unkno
             ))}
           </thead>
           <tbody>
-            {table.getRowModel().rows.length === 0 ? (
+            {allRows.length === 0 ? (
               <tr>
                 <td
                   colSpan={columns.length}
@@ -320,7 +327,7 @@ export function ChatArtifactTable({ artifact }: { artifact: Record<string, unkno
                 </td>
               </tr>
             ) : (
-              table.getRowModel().rows.map((row) => (
+              visibleRows.map((row) => (
                 <tr key={row.id}>
                   {row.getVisibleCells().map((cell) => (
                     <td key={cell.id} className="border-b border-border px-2 py-1.5 align-top">
@@ -333,6 +340,18 @@ export function ChatArtifactTable({ artifact }: { artifact: Record<string, unkno
           </tbody>
         </table>
       </div>
+      {foldable && (
+        <UnstyledButton
+          type="button"
+          aria-expanded={expanded}
+          onClick={() => setExpanded((value) => !value)}
+          className="min-h-6 text-footnote text-accent-link hover:underline"
+        >
+          {expanded
+            ? t("bot.artifactShowLess")
+            : t("bot.artifactShowMoreRows", { count: allRows.length - TABLE_COLLAPSED_ROWS })}
+        </UnstyledButton>
+      )}
     </div>
   );
 }
