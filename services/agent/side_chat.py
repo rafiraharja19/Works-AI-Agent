@@ -3,7 +3,7 @@
 Giliran side chat berjalan lewat jalur incognito `/api/chat/stream` (tanpa baca/tulis pesan, status, memori, chip, atau
 catatan Explain) dengan tiga perbedaan: riwayat = percakapan induk sampai `side_anchor` + riwayat side chat dari klien,
 tool dibatasi ke pencarian web/kalkulator, dan pertanyaan tentang file/artifact main chat dijawab dengan pengalihan.
-Hanya /btw yang di-pin disimpan (`side_chats`, Phase 301), lewat endpoint server di `routers/side_chat.py`.
+Tiap tab disimpan otomatis (`side_chats`, satu baris per tab) lewat endpoint server di `routers/side_chat.py`.
 """
 
 from __future__ import annotations
@@ -22,8 +22,8 @@ MAX_TURN_CHARS = 8000
 MAX_PIN_MESSAGES = 60
 
 REDIRECT_TEXT = (
-    "Pertanyaan ini menyangkut file atau artifact di percakapan utama, dan itu tidak bisa dibuka dari Side Chat. "
-    "Tanyakan langsung di main chat ya."
+    "This question is about a file or artifact in the main conversation, which Side Chat cannot open. "
+    "Ask it in the main chat instead."
 )
 
 SIDE_CHAT_INSTRUCTION = (
@@ -173,26 +173,3 @@ def delete_tab(conversation_id: str, tab_id: str) -> bool:
 def clean_title(title: object) -> Optional[str]:
     text = " ".join(str(title or "").split())[:MAX_TITLE_CHARS]
     return text or None
-
-
-# --- pin tunggal lama (endpoint ``/side-chat`` sampai 14b.10c): beroperasi pada tab pertama ------------------------------------------------
-
-
-def get_pin(conversation_id: str) -> Optional[dict]:
-    """Pin side chat lama = tab pertama percakapan ini."""
-    tabs = list_tabs(conversation_id)
-    return tabs[0] if tabs else None
-
-
-def put_pin(conversation_id: str, anchor_message_id: str, messages: list[dict]) -> dict:
-    """Simpan/ganti pin lama: perbarui tab pertama, atau buat tab pertama."""
-    first = get_pin(conversation_id)
-    if first is None:
-        return create_tab(conversation_id, anchor_message_id, messages)
-    return update_tab(conversation_id, first["id"], {"anchor_message_id": anchor_message_id, "messages": messages})  # type: ignore[return-value]
-
-
-def delete_pin(conversation_id: str) -> None:
-    first = get_pin(conversation_id)
-    if first is not None:
-        delete_tab(conversation_id, first["id"])

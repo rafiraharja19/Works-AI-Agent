@@ -30,7 +30,6 @@ export function ChatMessageItem({
   onCancel,
   onOpenPanel,
   onRespondToAction,
-  onOpenSideChat,
 }: {
   message: ChatMessage;
   pending: boolean;
@@ -45,7 +44,6 @@ export function ChatMessageItem({
   onCancel: () => void;
   onOpenPanel: (artifact: Record<string, unknown>) => void;
   /** Phase 308: tombol /btw di action bar; hanya muncul pada jawaban terakhir. */
-  onOpenSideChat?: (messageId: string) => void;
   onRespondToAction: (
     messageId: string,
     decisions: ActionDecisionInput[],
@@ -175,7 +173,6 @@ export function ChatMessageItem({
           onRetry={() => onRetry(m.id)}
           forkAction={placement === "action-bar" ? forkButton : undefined}
           readingAction={readingMessage ? <ChatReadingMode message={readingMessage} /> : undefined}
-          onSideChat={isLast && onOpenSideChat ? () => onOpenSideChat(m.id) : undefined}
           alwaysVisible={isLast}
         />
       )}

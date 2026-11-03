@@ -40,7 +40,7 @@ class SeedUiAuditCase(unittest.TestCase):
 
     def test_creates_every_scenario_and_is_idempotent(self):
         made = self.seed.seed(self.data)
-        self.assertEqual(made, {"channel": 3, "diagram": 2, "ask": 10, "widget": 6, "long": 1, "i9": 1, "explain": 1, "activity": 1, "mcp": 1})
+        self.assertEqual(made, {"channel": 3, "diagram": 2, "ask": 10, "widget": 6, "long": 1, "i9": 1, "explain": 1, "activity": 1, "sidechat": 1, "mcp": 1})
         self.assertEqual(Path(db.db_path()).resolve().parent, self.data.resolve())
         self.assertEqual(self.count("title LIKE 'AskUser · %'"), 10)
         self.assertEqual(db.scalar("SELECT COUNT(*) FROM pending_tool_calls WHERE status = 'pending'"), 11)  # 10 varian + kartu I9

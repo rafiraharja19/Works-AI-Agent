@@ -5,14 +5,18 @@ import {
   appendTurn,
   applyDraftFrame,
   emptyDraft,
-  fromPinMessages,
+  addTab,
+  canAddTab,
+  emptyState,
+  fromServerTab,
   isSideChatEligible,
-  needsLeaveWarning,
-  needsReplaceConfirm,
-  newSession,
+  MAX_SIDE_CHAT_TABS,
+  newTab,
   patchAssistant,
+  removeTab,
+  tabTitle,
   toHistory,
-  toPinMessages,
+  toStoredMessages,
 } from "../src/lib/side-chat/model.ts";
 import type { SseFrame } from "../src/lib/chat-sse.ts";
 
@@ -33,18 +37,27 @@ await test("tombol /btw hanya untuk jawaban bot final terakhir", () => {
   assert.equal(isSideChatEligible([], "b2"), false);
 });
 
-await test("konfirmasi ganti sesi dan peringatan keluar", () => {
-  const empty = newSession("c1", "m1");
-  assert.equal(needsReplaceConfirm(null, "c1", "m2"), false);
-  assert.equal(needsReplaceConfirm(empty, "c1", "m2"), false);
-  const talked = appendTurn(empty, { id: "u", text: "halo" }, "a", "t");
-  assert.equal(needsReplaceConfirm(talked, "c1", "m1"), false);
-  assert.equal(needsReplaceConfirm(talked, "c1", "m2"), true);
-  assert.equal(needsReplaceConfirm(talked, "c2", "m1"), true);
-  assert.equal(needsLeaveWarning(empty), false);
-  assert.equal(needsLeaveWarning(talked), true);
-  assert.equal(needsLeaveWarning({ ...talked, pinned: true }), false);
-  assert.equal(needsLeaveWarning(null), false);
+await test("tab: tambah, tutup memilih tetangga, batas jumlah, dan judul bawaan", () => {
+  let state = emptyState("c1");
+  for (const id of ["a", "b", "c"]) state = addTab(state, newTab(id, "m1"));
+  assert.equal(state.activeTabId, "c");
+  assert.equal(state.panelOpen, true);
+  state = removeTab(state, "c");
+  assert.equal(state.activeTabId, "b"); // yang aktif ditutup: tetangga terdekat
+  state = removeTab(state, "a");
+  assert.equal(state.activeTabId, "b"); // tab non-aktif ditutup: aktif tetap
+  state = removeTab(state, "b");
+  assert.equal(state.activeTabId, null);
+  assert.equal(state.panelOpen, false); // tab habis: panel menutup
+  let full = emptyState("c1");
+  for (let i = 0; i < MAX_SIDE_CHAT_TABS; i += 1) full = addTab(full, newTab(`t${i}`, null));
+  assert.equal(canAddTab(full), false);
+  assert.equal(canAddTab(null), true);
+  const empty = newTab("x", "m1");
+  assert.equal(tabTitle(empty), "New side chat");
+  const talked = appendTurn(empty, { id: "u", text: "satu dua tiga empat lima enam tujuh" }, "a", "t");
+  assert.equal(tabTitle(talked), "satu dua tiga empat lima enam…");
+  assert.equal(tabTitle({ ...talked, title: "Judul" }), "Judul");
 });
 
 await test("draf jawaban memakai segmen markdown lalu done.message sebagai teks akhir", () => {
@@ -75,46 +88,40 @@ await test("frame v1 token, galat, dan pengalihan", () => {
   assert.equal(applyDraftFrame(emptyDraft(), frame({ type: "status", stage: "x" })).final, false);
 });
 
-await test("riwayat dan pin hanya memuat giliran sah", () => {
-  let session = newSession("c1", "m1");
-  session = appendTurn(session, { id: "u1", text: "kenapa?" }, "a1", "2026-10-15T00:00:00Z");
-  assert.deepEqual(toHistory(session), [{ role: "user", text: "kenapa?" }]); // asisten masih streaming
-  session = patchAssistant(session, "a1", { text: "Karena begitu.", streaming: false });
-  session = appendTurn(session, { id: "u2", text: "unduh file tadi" }, "a2", "2026-10-15T00:01:00Z");
-  session = patchAssistant(session, "a2", {
-    text: "Tanyakan di main chat.",
-    streaming: false,
-    redirectQuestion: "unduh file tadi",
-  });
-  assert.deepEqual(
-    toHistory(session).map((turn) => turn.role),
-    ["user", "model", "user"],
-  );
-  const pin = toPinMessages(session);
-  assert.equal(pin.length, 4);
-  assert.deepEqual(pin[0], { role: "user", content: "kenapa?", created_at: "2026-10-15T00:00:00Z" });
-  session = patchAssistant(session, "a2", { error: true });
-  assert.equal(toPinMessages(session).length, 3);
+await test("riwayat dan isi tersimpan hanya memuat giliran sah; pasangan pengalihan dibuang", () => {
+  let tab = newTab("t1", "m1");
+  tab = appendTurn(tab, { id: "u1", text: "kenapa?" }, "a1", "2026-10-15T00:00:00Z");
+  assert.deepEqual(toHistory(tab), [{ role: "user", text: "kenapa?" }]); // asisten masih streaming
+  tab = patchAssistant(tab, "a1", { text: "Karena begitu.", streaming: false });
+  tab = appendTurn(tab, { id: "u2", text: "unduh file tadi" }, "a2", "2026-10-15T00:01:00Z");
+  tab = patchAssistant(tab, "a2", { text: "Tanyakan di main chat.", streaming: false, redirectQuestion: "unduh file tadi" });
+  assert.deepEqual(toHistory(tab).map((turn) => turn.role), ["user", "model", "user"]);
+  const stored = toStoredMessages(tab);
+  assert.equal(stored.length, 2); // pertanyaan + jawaban pengalihan tidak disimpan
+  assert.deepEqual(stored[0], { role: "user", content: "kenapa?", created_at: "2026-10-15T00:00:00Z" });
+  tab = patchAssistant(tab, "a1", { error: true });
+  assert.equal(toStoredMessages(tab).length, 1);
 });
 
-await test("fromPinMessages memulihkan sesi pinned dan membuang entri rusak", () => {
-  const restored = fromPinMessages("c1", "m1", [
-    { role: "user", content: "a", created_at: "t" },
-    { role: "system", content: "x" },
-    { role: "assistant", content: "" },
-    "bukan objek",
-    { role: "assistant", content: "b" },
-  ]);
-  assert.ok(restored);
-  assert.equal(restored.pinned, true);
-  assert.deepEqual(
-    restored.messages.map((message) => [message.role, message.text]),
-    [
-      ["user", "a"],
-      ["assistant", "b"],
+await test("fromServerTab memulihkan tab dan membuang entri rusak", () => {
+  const restored = fromServerTab({
+    id: "s1",
+    anchor_message_id: "m1",
+    title: "Judul",
+    messages: [
+      { role: "user", content: "a", created_at: "t" },
+      { role: "system", content: "x" },
+      { role: "assistant", content: "" },
+      "bukan objek",
+      { role: "assistant", content: "b" },
     ],
-  );
-  assert.equal(fromPinMessages("c1", "m1", "bukan array"), null);
+  });
+  assert.ok(restored);
+  assert.equal(restored.serverId, "s1");
+  assert.equal(restored.title, "Judul");
+  assert.deepEqual(restored.messages.map((message) => [message.role, message.text]), [["user", "a"], ["assistant", "b"]]);
+  assert.equal(fromServerTab({ messages: [] }), null);
+  assert.equal(fromServerTab("bukan objek"), null);
 });
 
 await test("parseExplainNotes memvalidasi bentuk, duplikat blok, dan batas", () => {

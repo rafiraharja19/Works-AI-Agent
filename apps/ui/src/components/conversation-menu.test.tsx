@@ -40,7 +40,7 @@ const names = async () => (await screen.findAllByRole("menuitem")).map((item) =>
 describe("ConversationMenu (14b.5g)", () => {
   it("memuat item sesuai rencana dan tanpa Keep awake di browser biasa", async () => {
     setup();
-    expect(await names()).toEqual(["Background tasks", "Plan mode", "Set goal…", "Rename…", "Fork conversation", "Archive", "Reading mode"]);
+    expect(await names()).toEqual(["Side chatCtrl+;", "Background tasks", "Plan mode", "Set goal…", "Rename…", "Fork conversation", "Archive", "Reading mode"]);
   });
 
   it("item memanggil callback-nya", async () => {

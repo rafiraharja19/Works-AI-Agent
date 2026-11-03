@@ -110,18 +110,6 @@ class SideChatTabTests(ApiCase):
         self.assertEqual((response.status_code, response.json()["detail"]["code"]), (422, "invalid_anchor"))
         self.assertEqual(self.client.get("/api/conversations/nope/side-chats").status_code, 404)
 
-    def test_old_single_pin_endpoints_work_on_the_first_tab(self):
-        cid, _, answer = self.chat()
-        pin = {"anchor_message_id": answer, "messages": [{"role": "user", "content": "q"}]}
-        self.client.put(f"/api/conversations/{cid}/side-chat", json=pin)
-        self.client.post(f"/api/conversations/{cid}/side-chats", json={"anchor_message_id": answer})
-        self.client.put(f"/api/conversations/{cid}/side-chat", json={**pin, "messages": [{"role": "user", "content": "baru"}]})
-        tabs = self.client.get(f"/api/conversations/{cid}/side-chats").json()["side_chats"]
-        self.assertEqual(len(tabs), 2)
-        self.assertEqual(self.client.get(f"/api/conversations/{cid}/side-chat").json()["side_chat"]["messages"][0]["content"], "baru")
-        self.client.delete(f"/api/conversations/{cid}/side-chat")
-        self.assertEqual(len(self.client.get(f"/api/conversations/{cid}/side-chats").json()["side_chats"]), 1)
-
 
 class ChapterTests(ApiCase):
     def test_put_rename_delete_and_cascade(self):

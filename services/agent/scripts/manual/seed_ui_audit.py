@@ -26,6 +26,7 @@ TITLE_I9 = "I9 · repro crash"
 TITLE_EXPLAIN = "I9 · Explain tanpa kartu"  # catatan Explain tanpa kartu tertunda: gutter hanya tampil bila area gulir punya tinggi
 TITLE_LONG = "Perf · 300 pesan"
 TITLE_ACTIVITY = "Activity · 12 tool campuran"
+TITLE_SIDECHAT = "Side chat · 3 tab"
 
 
 def refuse_real_data_dir(path: Path) -> None:
@@ -238,7 +239,7 @@ def seed(data_dir: Path) -> dict[str, int]:
     if Path(db.db_path()).resolve().parent != data_dir.resolve():
         raise SystemExit(f"menolak: DB berada di {db.db_path()}, bukan di {data_dir}")
 
-    made = {"channel": 0, "diagram": 0, "ask": 0, "widget": 0, "long": 0, "i9": 0, "explain": 0, "activity": 0, "mcp": 0}
+    made = {"channel": 0, "diagram": 0, "ask": 0, "widget": 0, "long": 0, "i9": 0, "explain": 0, "activity": 0, "sidechat": 0, "mcp": 0}
     exists = lambda title: bool(db.rows("SELECT id FROM conversations WHERE title = ?", (title,)))  # noqa: E731
 
     def chat(title, question, answer, artifacts=None):
@@ -308,6 +309,19 @@ def seed(data_dir: Path) -> dict[str, int]:
         # Frame ``tool_activity`` (B4a) belum ada; giliran 12 tool diisi di 14b.B4a/9b. Sampai itu percakapan ini hanya wadah skenario ``activity-stream``.
         chat(TITLE_ACTIVITY, "Perbaiki tes yang gagal lalu ringkas hasilnya", "Sudah saya perbaiki dan semua tes lulus.")
         made["activity"] += 1
+
+    if not exists(TITLE_SIDECHAT):
+        # 14b.10c: percakapan dengan 3 tab side chat berisi (konteks beku di jawaban terakhir) untuk skenario ``side-chat-open``.
+        import side_chat
+
+        conv, _, asst = chat(TITLE_SIDECHAT, "Jelaskan perbedaan SQLite dan PostgreSQL", "SQLite tertanam dan tanpa server; PostgreSQL berjalan sebagai server dengan banyak koneksi.")
+        for tab_title, question, answer in (
+            ("Apa itu WAL?", "Apa itu WAL di SQLite?", "WAL (write-ahead log) menulis perubahan ke berkas log dahulu sehingga pembaca tidak memblokir penulis."),
+            ("Kapan memilih PostgreSQL", "Kapan sebaiknya memilih PostgreSQL?", "Pilih PostgreSQL bila butuh banyak penulis bersamaan, ekstensi, atau replikasi."),
+            ("Contoh indeks", "Beri contoh indeks parsial", "CREATE INDEX idx_aktif ON pengguna (email) WHERE aktif;"),
+        ):
+            side_chat.create_tab(conv["id"], asst["id"], [{"role": "user", "content": question}, {"role": "assistant", "content": answer}], tab_title)
+        made["sidechat"] += 1
 
     if mcp_store.get(_MCP_ID) is None:
         mcp_store.add_server(_MCP_ID, "stdio", command=sys.executable, args=["-I", str(_FAKE_MCP)], trust="read",

@@ -318,7 +318,7 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 
 | `tree_mode.py` | Flag `AI_CONVERSATION_TREE` (menyala bawaan sejak Fase 12; `off` = jalur linear) | [conversation.md](conversation.md), [environment.md](environment.md) |
 | `side_chat.py` | Side Chat /btw: riwayat, heuristik pengalihan ke main chat, validasi dan penyimpanan pin | [api-endpoints.md](api-endpoints.md) |
-| `routers/side_chat.py` | Endpoint pin Side Chat (`GET/PUT/DELETE /api/conversations/{id}/side-chat`) | [api-endpoints.md](api-endpoints.md) |
+| `routers/side_chat.py` | Endpoint tab Side Chat (`GET/POST /api/conversations/{id}/side-chats`, `PATCH/DELETE …/side-chats/{sid}`) | [api-endpoints.md](api-endpoints.md) |
 | `context_usage.py` | Pemakaian konteks percakapan (perkiraan token jalur aktif, batas dan nama model) untuk `GET .../context` | [api-endpoints.md](api-endpoints.md) |
 | `store/chapters.py` | Chapter percakapan (judul pada pesan asisten): `put`, `remove`, `for_path` | [api-endpoints.md](api-endpoints.md) |
 | `routers/ui_settings.py` | `GET/PUT /api/ui-settings` (developer mode, peringatan Auto, tampilan aktivitas tool) | [api-endpoints.md](api-endpoints.md) |
