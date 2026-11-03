@@ -226,6 +226,12 @@ export type SseFrame =
     }
   /** 14b.B4a: satu frame per panggilan tool; dikirim lagi (id sama) saat hasil tiba. */
   | ({ type: "tool_activity" } & ToolActivityItem)
+  /** 14b.B4d: keadaan giliran. `todo_update` membawa daftar utuh; `goal_update` dan `background_update` memperbarui satu butir. */
+  | { type: "todo_update"; items: unknown }
+  | { type: "goal_update"; phase: string; step?: number; max_steps?: number; reason?: string }
+  | { type: "background_update"; id: string; title?: string; status?: string }
+  /** Penutup giliran yang tidak selesai normal: cancelled | budget_exceeded | interrupted | failed. */
+  | { type: "task_status"; status: string; message?: string }
   | { type: "error"; message: string };
 
 export type SseEvent = { id: number | null; frame: SseFrame };
@@ -281,6 +287,8 @@ export type StreamChatOptions = {
   signal?: AbortSignal;
   /** Dipanggil begitu backend memberi id tugas (untuk stop sungguhan). */
   onTaskId?: (taskId: string) => void;
+  /** `true` saat stream putus dan sedang disambung ulang; `false` begitu frame berikutnya tiba atau penyambungan berhenti. */
+  onReconnecting?: (reconnecting: boolean) => void;
 };
 
 export type RepairHint = { kind: "diagram"; failedCode: string; error?: string };
@@ -341,15 +349,38 @@ async function* readSse(response: Response, onEvent: (event: SseEvent) => void):
  * backend memberi `X-Task-Id`, sambungkan ulang ke `/api/tasks/{id}/events?after=<id terakhir>` (tugas tetap berjalan di
  * backend walau klien terputus) sehingga tidak ada frame yang hilang.
  */
-async function* consumeSse(response: Response, signal?: AbortSignal): AsyncGenerator<SseFrame> {
+async function* consumeSse(response: Response, signal?: AbortSignal, onReconnecting?: (reconnecting: boolean) => void): AsyncGenerator<SseFrame> {
   const taskId = response.headers.get("X-Task-Id");
   let lastId = 0;
   let sawTerminal = false;
+  let reconnecting = false;
+  const setReconnecting = (value: boolean) => {
+    if (reconnecting === value) return;
+    reconnecting = value;
+    onReconnecting?.(value);
+  };
   const track = (event: SseEvent) => {
+    setReconnecting(false);
     if (event.id !== null) lastId = event.id;
     if (TERMINAL_FRAME_TYPES.has((event.frame as { type?: string }).type ?? "")) sawTerminal = true;
   };
 
+  try {
+    yield* consumeAttempts(response, taskId, signal, track, () => lastId, () => sawTerminal, () => setReconnecting(true));
+  } finally {
+    setReconnecting(false);
+  }
+}
+
+async function* consumeAttempts(
+  response: Response,
+  taskId: string | null,
+  signal: AbortSignal | undefined,
+  track: (event: SseEvent) => void,
+  lastId: () => number,
+  sawTerminal: () => boolean,
+  markReconnecting: () => void,
+): AsyncGenerator<SseFrame> {
   let current = response;
   for (let attempt = 0; ; attempt += 1) {
     let failure: unknown = null;
@@ -359,7 +390,7 @@ async function* consumeSse(response: Response, signal?: AbortSignal): AsyncGener
       if (isAbort(error) || signal?.aborted) throw error;
       failure = error;
     }
-    if (sawTerminal || !taskId || signal?.aborted) {
+    if (sawTerminal() || !taskId || signal?.aborted) {
       if (failure) throw failure;
       return;
     }
@@ -367,9 +398,10 @@ async function* consumeSse(response: Response, signal?: AbortSignal): AsyncGener
       if (failure) throw failure;
       return;
     }
+    markReconnecting();
     await new Promise((resolve) => setTimeout(resolve, RESUME_BACKOFF_MS * (attempt + 1)));
     try {
-      current = await fetch(`${CHAT_API_BASE}/api/tasks/${encodeURIComponent(taskId)}/events?after=${lastId}`, {
+      current = await fetch(`${CHAT_API_BASE}/api/tasks/${encodeURIComponent(taskId)}/events?after=${lastId()}`, {
         headers: await getAuthHeaders(),
         signal,
       });
@@ -488,8 +520,44 @@ export async function* streamChat(options: StreamChatOptions): AsyncGenerator<Ss
   if (!res.ok) await throwForFailedResponse(res);
   const chatTaskId = res.headers.get("X-Task-Id");
   if (chatTaskId) options.onTaskId?.(chatTaskId);
-  for await (const frame of consumeSse(res, options.signal)) {
+  for await (const frame of consumeSse(res, options.signal, options.onReconnecting)) {
     yield normalizeV2Frame(frame);
+  }
+}
+
+/**
+ * Sambung ke tugas yang masih berjalan di backend (muat ulang halaman): putar ulang event dari `after` (bawaan 0 = seluruh log)
+ * lalu ikuti sampai selesai, dengan penyambungan ulang yang sama seperti `streamChat`.
+ */
+export async function* streamTaskEvents(params: {
+  taskId: string;
+  after?: number;
+  signal?: AbortSignal;
+  onReconnecting?: (reconnecting: boolean) => void;
+}): AsyncGenerator<SseFrame> {
+  const res = await fetch(`${CHAT_API_BASE}/api/tasks/${encodeURIComponent(params.taskId)}/events?after=${params.after ?? 0}`, {
+    headers: await getAuthHeaders(),
+    signal: params.signal,
+  });
+  if (!res.ok) throw new Error(`Task events request failed: ${res.status}`);
+  for await (const frame of consumeSse(res, params.signal, params.onReconnecting)) yield normalizeV2Frame(frame);
+}
+
+export type LiveChatTask = { id: string; conversation_id: string | null };
+
+/** Run chat yang masih hidup untuk satu percakapan (terbaru dulu), atau `null`. Galat jaringan dianggap tidak ada. */
+export async function findLiveChatTask(conversationId: string, signal?: AbortSignal): Promise<LiveChatTask | null> {
+  try {
+    const res = await fetch(`${CHAT_API_BASE}/api/tasks?conversation_id=${encodeURIComponent(conversationId)}&limit=10`, {
+      headers: await getAuthHeaders(),
+      signal,
+    });
+    if (!res.ok) return null;
+    const body = (await res.json()) as { tasks?: Array<{ id?: unknown; kind?: unknown; status?: unknown; conversation_id?: unknown }> };
+    const live = (body.tasks ?? []).find((task) => task.kind === "chat" && task.status === "running" && typeof task.id === "string");
+    return live ? { id: live.id as string, conversation_id: typeof live.conversation_id === "string" ? live.conversation_id : null } : null;
+  } catch {
+    return null;
   }
 }
 
@@ -555,6 +623,7 @@ export async function* streamAskUserResponse(params: {
   answers: AskUserQuestionAnswerInput[];
   signal?: AbortSignal;
   onTaskId?: (taskId: string) => void;
+  onReconnecting?: (reconnecting: boolean) => void;
 }): AsyncGenerator<SseFrame> {
   const headers = await getAuthHeaders();
   const res = await fetch(ASK_USER_RESPONSE_ENDPOINT, {
@@ -566,7 +635,7 @@ export async function* streamAskUserResponse(params: {
   if (!res.ok) throw new Error(`Ask-user-response request failed: ${res.status}`);
   const resumeTaskId = res.headers.get("X-Task-Id");
   if (resumeTaskId) params.onTaskId?.(resumeTaskId);
-  for await (const frame of consumeSse(res, params.signal)) yield normalizeV2Frame(frame);
+  for await (const frame of consumeSse(res, params.signal, params.onReconnecting)) yield normalizeV2Frame(frame);
 }
 
 /**

@@ -16,6 +16,7 @@ import { getActionPromptTranslations, type TranslationKey } from "@/lib/i18n";
 import { notify } from "@/lib/notify";
 import { notifyPreferenceSaved } from "@/lib/account-memory";
 import { cancelRunning, parseToolActivity, upsertToolActivity, type ToolActivityItem } from "@/lib/activity/model";
+import { parseBackgroundUpdate, parseGoalUpdate, parseTodoItems, taskStatusPatch, upsertBackground } from "@/lib/activity/run-state";
 import {
   isValidFinalFrame,
   snapshotVersion,
@@ -33,6 +34,8 @@ import {
   ChatUploadError,
   streamChat,
   streamAskUserResponse,
+  streamTaskEvents,
+  findLiveChatTask,
   stopTask,
   sanitizeAskUserQuestions,
   submitActionResponse,
@@ -40,6 +43,7 @@ import {
   type AskUserQuestionAnswerInput,
   type AskUserQuestionItem,
   type RepairHint,
+  type SseFrame,
   type UploadErrorCode,
 } from "@/lib/chat-sse";
 import { issueForFile, maxProcessBytes } from "@/lib/upload-limits";
@@ -379,6 +383,38 @@ function patchRunMessage(run: ChatRun, id: string, patch: Partial<ChatMessage>) 
       message.id === id ? { ...message, ...patch } : message,
     ),
   });
+}
+
+/**
+ * Frame keadaan giliran (14b.9a): todo/goal/background menempel di pesan bot; `task_status` menutup giliran yang tidak selesai
+ * normal. Mengembalikan "ended" bila giliran berakhir (pemanggil keluar dari loop), "handled" bila frame ini dikonsumsi, atau
+ * `null` bila bukan frame keadaan.
+ */
+function applyRunStateFrame(run: ChatRun, messageId: string, frame: SseFrame, startedAt: number): "ended" | "handled" | null {
+  const current = sliceOf(run).messages.find((message) => message.id === messageId);
+  if (frame.type === "todo_update") {
+    const todos = parseTodoItems(frame.items);
+    if (todos) patchRunMessage(run, messageId, { todos });
+    return "handled";
+  }
+  if (frame.type === "goal_update") {
+    const goal = parseGoalUpdate(frame);
+    if (goal) patchRunMessage(run, messageId, { goal });
+    return "handled";
+  }
+  if (frame.type === "background_update") {
+    const task = parseBackgroundUpdate(frame);
+    if (task) patchRunMessage(run, messageId, { background: upsertBackground(current?.background ?? [], task) });
+    return "handled";
+  }
+  if (frame.type === "task_status") {
+    const patch = taskStatusPatch(frame, current, Date.now() - startedAt);
+    if (!patch) return "handled";
+    patchRunMessage(run, messageId, patch);
+    applySlice(run, { pending: false });
+    return "ended";
+  }
+  return null;
 }
 
 function attachedRun(): ChatRun | undefined {
@@ -893,10 +929,39 @@ export async function loadConversation(conversationId: string, focusMessageId?: 
       lastRequest: null,
     });
     if (loaded.tree) await restoreQuestionInBackground(conversationId, loaded);
+    void reattachLiveTask(conversationId);
   } catch (error) {
     console.error("[chat] failed to load the conversation", { conversationId, error });
     if (isCurrent(ticket)) notify.error(foundationError("bot.conversationLoadFailed"));
   }
+}
+
+/**
+ * Muat ulang halaman saat jawaban masih dibuat di backend: cari run chat hidup percakapan ini dan sambungkan dengan
+ * `after=0` (seluruh log diputar ulang ke bubble bot baru). Hanya bila pesan terakhir adalah pesan pengguna: bila jawaban
+ * sudah tersimpan, riwayat sudah memuatnya dan memutar ulang akan menggandakannya.
+ */
+async function reattachLiveTask(conversationId: string) {
+  const last = state.messages[state.messages.length - 1];
+  if (!last || last.role !== "user" || state.pending) return;
+  const ticket = sessionTicket(); // sesudah setState percakapan: tiket sebelum memuat sudah tidak berlaku
+  const live = await findLiveChatTask(conversationId);
+  if (!live || !isCurrent(ticket) || state.conversationId !== conversationId || state.pending) return;
+  for (const run of runs.values()) if (run.taskId === live.id) return;
+  const botMessageId = uid();
+  setState({
+    ...state,
+    pending: true,
+    messages: [...state.messages, { id: botMessageId, role: "bot", text: "", createdAt: Date.now(), streaming: true, streamStatus: "generating" }],
+  });
+  await runResumeStream({
+    botMessageId,
+    errorText: "Sorry, the connection to the running answer was lost.",
+    source: (hooks) => {
+      hooks.onTaskId(live.id);
+      return streamTaskEvents({ taskId: live.id, after: 0, signal: hooks.signal, onReconnecting: hooks.onReconnecting });
+    },
+  });
 }
 
 export async function renameConversationTitle(conversationId: string, title: string) {
@@ -1354,12 +1419,16 @@ async function runStream(params: {
       onTaskId: (taskId) => {
         run.taskId = taskId;
       },
+      onReconnecting: (reconnecting) => patchRunMessage(run, params.botMessageId, { reconnecting }),
     })) {
       if (run.revoked) break;
       // Sesudah final hanya frame chip dan catatan Explain yang boleh memperbarui pesan.
       if (run.finalized && frame.type !== "follow_ups" && frame.type !== "explain_notes") continue;
       const responseOutline = outlineGate.receive(frame);
       if (responseOutline) patchRunMessage(run, params.botMessageId, { responseOutline });
+      const stateFrame = applyRunStateFrame(run, params.botMessageId, frame, startedAt);
+      if (stateFrame === "ended") return false;
+      if (stateFrame) continue;
       if (frame.type === "tool_activity") {
         const item = parseToolActivity(frame);
         if (item) {
@@ -2261,10 +2330,17 @@ export async function respondToAction(options: {
   }
 }
 
+type StreamSource = (hooks: {
+  signal: AbortSignal;
+  onTaskId: (taskId: string) => void;
+  onReconnecting: (reconnecting: boolean) => void;
+}) => AsyncGenerator<SseFrame>;
+
+/** Lanjutkan satu giliran ke bubble bot yang sudah ada dari `source` (jawaban pertanyaan, atau run hidup yang disambung lagi). */
 async function runResumeStream(params: {
-  pendingId: string;
-  answers: AskUserQuestionAnswerInput[];
+  source: StreamSource;
   botMessageId: string;
+  errorText?: string;
 }): Promise<boolean> {
   const startedAt = Date.now();
   const controller = new AbortController();
@@ -2294,17 +2370,19 @@ async function runResumeStream(params: {
         sliceOf(run).messages.find((message) => message.id === params.botMessageId)?.renderKey ??
         params.botMessageId,
     });
-    for await (const frame of streamAskUserResponse({
-      pendingId: params.pendingId,
-      answers: params.answers,
+    for await (const frame of params.source({
       signal: controller.signal,
       onTaskId: (taskId) => {
         run.taskId = taskId;
       },
+      onReconnecting: (reconnecting) => patchRunMessage(run, params.botMessageId, { reconnecting }),
     })) {
       if (run.finalized && frame.type !== "follow_ups") continue;
       const responseOutline = outlineGate.receive(frame);
       if (responseOutline) patchRunMessage(run, params.botMessageId, { responseOutline });
+      const stateFrame = applyRunStateFrame(run, params.botMessageId, frame, startedAt);
+      if (stateFrame === "ended") return false;
+      if (stateFrame) continue;
       if (frame.type === "tool_activity") {
         const item = parseToolActivity(frame);
         if (item) {
@@ -2482,7 +2560,7 @@ async function runResumeStream(params: {
       });
     } else {
       patchRunMessage(run, params.botMessageId, {
-        text: "Sorry, something went wrong while processing your answer.",
+        text: params.errorText ?? "Sorry, something went wrong while processing your answer.",
         error: true,
         streaming: false,
         streamStatus: "failed",
@@ -2536,7 +2614,11 @@ export async function respondToAskUserQuestion(
   });
   patchMessage(question.botMessageId, { streaming: true });
   const result = await deliverAnswerWithRetry({
-    run: () => runResumeStream({ pendingId: question.pendingId, answers, botMessageId: question.botMessageId }),
+    run: () =>
+      runResumeStream({
+        botMessageId: question.botMessageId,
+        source: (hooks) => streamAskUserResponse({ pendingId: question.pendingId, answers, ...hooks }),
+      }),
     shouldStop: () =>
       sessionEpoch !== epoch ||
       state.messages.find((message) => message.id === question.botMessageId)?.streamStatus === "cancelled",

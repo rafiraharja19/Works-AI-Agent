@@ -1,3 +1,4 @@
+import type { BackgroundTask, GoalState, TodoItem } from "@/lib/activity/run-state";
 import type { ResponseOutline } from "./outline";
 import type { AttachmentIssue } from "../upload-limits";
 import type { ResponseSegment } from "../chat-segments";
@@ -72,6 +73,12 @@ export type ChatMessage = {
   stages?: string[];
   /** Aktivitas tool giliran ini (frame `tool_activity`, atau tersimpan di server); sumber `ActivityGroup`. */
   toolActivity?: ToolActivityItem[];
+  /** Keadaan giliran dari stream (14b.9a); tidak dipersistenkan. Dirender oleh irisan 9c–9f. */
+  todos?: TodoItem[];
+  goal?: GoalState;
+  background?: BackgroundTask[];
+  /** `true` selama stream putus dan sedang disambung ulang (strip "Reconnecting…"). */
+  reconnecting?: boolean;
   /** Kerangka dari stream aktif; tidak dipersistenkan. */
   responseOutline?: ResponseOutline;
   /** Model yang benar-benar dilaporkan backend untuk jawaban ini. */

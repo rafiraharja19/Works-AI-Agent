@@ -1,0 +1,56 @@
+import { describe, expect, it } from "vitest";
+import type { ToolActivityItem } from "@/lib/activity/model";
+import { parseBackgroundUpdate, parseGoalUpdate, parseTodoItems, taskStatusPatch, upsertBackground } from "@/lib/activity/run-state";
+
+const running: ToolActivityItem = { id: "a", name: "run_shell", kind: "shell", summary: "Run ls", status: "running" };
+
+describe("frame keadaan giliran (14b.9a)", () => {
+  it("todo: butir rusak dibuang dan bukan daftar menghasilkan null", () => {
+    expect(parseTodoItems([{ content: "a", status: "pending" }, { content: "", status: "pending" }, { content: "b", status: "weird" }, 3])).toEqual([{ content: "a", status: "pending" }]);
+    expect(parseTodoItems([])).toEqual([]);
+    expect(parseTodoItems("x")).toBeNull();
+  });
+
+  it("goal: field wajib phase; angka bawaan 0", () => {
+    expect(parseGoalUpdate({ phase: "active", step: 2, max_steps: 5, reason: "r" })).toEqual({ phase: "active", step: 2, maxSteps: 5, reason: "r" });
+    expect(parseGoalUpdate({ phase: "active" })).toEqual({ phase: "active", step: 0, maxSteps: 0, reason: "" });
+    expect(parseGoalUpdate({ step: 1 })).toBeNull();
+  });
+
+  it("background: id sama memperbarui di tempat, id baru ditambahkan", () => {
+    const first = parseBackgroundUpdate({ id: "b", title: "t", status: "running" });
+    expect(first).toEqual({ id: "b", title: "t", status: "running" });
+    expect(parseBackgroundUpdate({ title: "tanpa id" })).toBeNull();
+    const list = upsertBackground([first!], { id: "b", title: "t", status: "completed" });
+    expect(list).toEqual([{ id: "b", title: "t", status: "completed" }]);
+    expect(upsertBackground(list, { id: "c", title: "", status: "running" })).toHaveLength(2);
+  });
+});
+
+describe("taskStatusPatch", () => {
+  it("cancelled → cancelled + aktivitas yang berjalan ditutup", () => {
+    expect(taskStatusPatch({ status: "cancelled" }, { text: "", toolActivity: [running] }, 900)).toMatchObject({
+      streaming: false,
+      cancelled: true,
+      streamStatus: "cancelled",
+      durationMs: 900,
+      toolActivity: [{ id: "a", status: "cancelled" }],
+    });
+  });
+
+  it("budget_exceeded dan interrupted → interrupted dengan catatan server", () => {
+    expect(taskStatusPatch({ status: "budget_exceeded", message: "limit" }, { text: "sebagian" }, 1)).toMatchObject({ streamStatus: "interrupted", errorMessage: "limit" });
+    expect(taskStatusPatch({ status: "interrupted" }, { text: "" }, 1)).toMatchObject({ streamStatus: "interrupted" });
+  });
+
+  it("failed: teks parsial dipertahankan; tanpa parsial pesan menjadi galat", () => {
+    expect(taskStatusPatch({ status: "failed", message: "boom" }, { text: "sebagian" }, 1)).toMatchObject({ streamStatus: "failed", errorMessage: "boom" });
+    const bare = taskStatusPatch({ status: "failed", message: "boom" }, { text: "  " }, 1);
+    expect(bare).toMatchObject({ streamStatus: "failed", error: true, text: "boom" });
+    expect(bare).not.toHaveProperty("errorMessage");
+  });
+
+  it("status tidak dikenal diabaikan", () => {
+    expect(taskStatusPatch({ status: "completed" }, { text: "" }, 1)).toBeNull();
+  });
+});

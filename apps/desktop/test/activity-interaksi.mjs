@@ -125,6 +125,33 @@ async function installActivityStream() {
     };
   })()`);
 }
+/** Stream yang putus tanpa frame penutup; `/api/tasks/t-rc/events` ditahan sampai tes menekan __push2 (menguji strip "Reconnecting…"). */
+async function installReconnectStream() {
+  await ev(`(() => {
+    window.__sent = [];
+    window.__eventsUrls = [];
+    const realFetch = window.fetch.bind(window);
+    const enc = new TextEncoder();
+    const sse = (id, frame) => "id: " + id + String.fromCharCode(10) + "data: " + JSON.stringify(frame) + String.fromCharCode(10, 10);
+    window.fetch = (input, init) => {
+      const url = typeof input === "string" ? input : input.url;
+      if (url.endsWith("/api/chat/stream")) {
+        window.__sent.push(1);
+        const body = new ReadableStream({ start(c) { c.enqueue(enc.encode(sse(1, { type: "status", stage: "generating" }))); c.close(); } });
+        return Promise.resolve(new Response(body, { status: 200, headers: { "Content-Type": "text/event-stream", "X-Task-Id": "t-rc" } }));
+      }
+      if (url.includes("/api/tasks/t-rc/events")) {
+        window.__eventsUrls.push(url);
+        let controller;
+        const body = new ReadableStream({ start(c) { controller = c; } });
+        window.__push2 = (id, frame) => controller.enqueue(enc.encode(sse(id, frame)));
+        window.__close2 = () => controller.close();
+        return Promise.resolve(new Response(body, { status: 200, headers: { "Content-Type": "text/event-stream", "X-Task-Id": "t-rc" } }));
+      }
+      return realFetch(input, init);
+    };
+  })()`);
+}
 const push = (frame) => ev(`window.__push(${JSON.stringify(frame)})`);
 const groupState = () => ev(`document.querySelector("[data-activity-group]")?.getAttribute("data-activity-group") ?? null`);
 const headerText = () => ev(`document.querySelector("[data-activity-group] > button")?.innerText ?? null`);
@@ -205,6 +232,30 @@ async function suite(theme) {
   await sleep(1200);
   check("Stop mengubah kartu yang berjalan menjadi cancelled", await ev(`!!document.querySelector('[data-activity-row="shell"][data-status="cancelled"]')`), String(await rows()));
   await shot(`${theme}-4-stop`);
+
+  // Sambung ulang (9a): stream putus -> "Reconnecting…" -> pulih dari id terakhir -> hilang
+  await ev(`location.hash = "#/chat"`);
+  await page.send("Page.reload");
+  await waitFor(() => ev(`document.querySelector("[data-composer-controls]")`), 30_000);
+  await sleep(800);
+  await newChat();
+  await installReconnectStream();
+  await click(editorBox);
+  await page.send("Input.insertText", { text: "uji sambung ulang" });
+  await key("Enter", { code: "Enter", vk: 13, text: "\r" });
+  const sawReconnecting = await waitFor(() => ev(`/Reconnecting…/.test(document.querySelector("[data-activity-header]")?.innerText ?? "")`), 8000);
+  check("stream putus tanpa frame penutup: strip \"Reconnecting…\" tampil", Boolean(sawReconnecting));
+  await shot(`${theme}-5-reconnecting`);
+  await waitFor(() => ev(`typeof window.__push2 === "function"`), 8000);
+  check("penyambungan memakai ?after=<id terakhir>", await ev(`window.__eventsUrls.some((u) => u.endsWith("/api/tasks/t-rc/events?after=1"))`), String(await ev(`window.__eventsUrls.join(",")`)));
+  await ev(`window.__push2(2, { type: "token", text: "Pulih." })`);
+  await sleep(600);
+  check("pulih: \"Reconnecting…\" hilang begitu frame berikutnya tiba", await ev(`!/Reconnecting…/.test(document.body.innerText)`));
+  await ev(`window.__push2(3, { type: "task_status", status: "budget_exceeded", message: "The task hit its time limit." })`);
+  await ev(`window.__close2()`);
+  await sleep(800);
+  check("task_status budget_exceeded: giliran berhenti sebagai terputus dengan catatan server", await ev(`!document.querySelector("[data-activity-header]") && /time limit/.test(document.body.innerText)`));
+  await shot(`${theme}-6-budget`);
 }
 
 try {

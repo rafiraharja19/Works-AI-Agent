@@ -1,0 +1,69 @@
+import type { ChatMessage } from "@/lib/chat/types";
+import { cancelRunning } from "@/lib/activity/model";
+
+/** Keadaan giliran yang dikirim backend lewat frame tersendiri (14b.9a): daftar todo, tujuan, tugas latar, dan status tugas. */
+export type TodoItem = { content: string; status: "pending" | "in_progress" | "completed" };
+export type GoalState = { phase: string; step: number; maxSteps: number; reason: string };
+export type BackgroundTask = { id: string; title: string; status: string };
+
+const TODO_STATUSES: ReadonlySet<string> = new Set(["pending", "in_progress", "completed"]);
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+/** Daftar todo utuh (frame menggantikan daftar lama); butir rusak dibuang, `null` bila bukan daftar. */
+export function parseTodoItems(raw: unknown): TodoItem[] | null {
+  if (!Array.isArray(raw)) return null;
+  const items: TodoItem[] = [];
+  for (const entry of raw) {
+    if (!isRecord(entry) || typeof entry.content !== "string" || !entry.content.trim()) continue;
+    if (typeof entry.status !== "string" || !TODO_STATUSES.has(entry.status)) continue;
+    items.push({ content: entry.content, status: entry.status as TodoItem["status"] });
+  }
+  return items;
+}
+
+export function parseGoalUpdate(raw: unknown): GoalState | null {
+  if (!isRecord(raw) || typeof raw.phase !== "string") return null;
+  const step = typeof raw.step === "number" ? raw.step : 0;
+  const maxSteps = typeof raw.max_steps === "number" ? raw.max_steps : 0;
+  return { phase: raw.phase, step, maxSteps, reason: typeof raw.reason === "string" ? raw.reason : "" };
+}
+
+export function parseBackgroundUpdate(raw: unknown): BackgroundTask | null {
+  if (!isRecord(raw) || typeof raw.id !== "string" || !raw.id) return null;
+  return { id: raw.id, title: typeof raw.title === "string" ? raw.title : "", status: typeof raw.status === "string" ? raw.status : "running" };
+}
+
+/** Frame dengan id sama memperbarui di tempat; id baru ditambahkan di akhir. */
+export function upsertBackground(list: readonly BackgroundTask[], item: BackgroundTask): BackgroundTask[] {
+  const at = list.findIndex((entry) => entry.id === item.id);
+  if (at < 0) return [...list, item];
+  const next = [...list];
+  next[at] = item;
+  return next;
+}
+
+/**
+ * Frame `task_status` menutup giliran yang tidak selesai normal. Dikembalikan tambalan pesan, atau `null` untuk status yang
+ * tidak dikenal (stream lalu diperlakukan terputus seperti sebelumnya). Aktivitas tool yang masih berjalan ikut ditutup.
+ */
+export function taskStatusPatch(
+  frame: { status?: unknown; message?: unknown },
+  message: Pick<ChatMessage, "text" | "toolActivity"> | undefined,
+  durationMs: number,
+): Partial<ChatMessage> | null {
+  const status = frame.status;
+  const note = typeof frame.message === "string" && frame.message.trim() ? frame.message : undefined;
+  const activity = message?.toolActivity ? { toolActivity: cancelRunning(message.toolActivity) } : {};
+  const base = { streaming: false, reconnecting: false, durationMs, ...activity };
+  if (status === "cancelled") return { ...base, cancelled: true, streamStatus: "cancelled" };
+  if (status === "interrupted" || status === "budget_exceeded") return { ...base, streamStatus: "interrupted", ...(note ? { errorMessage: note } : {}) };
+  if (status === "failed") {
+    const hasPartial = (message?.text ?? "").trim().length > 0;
+    const text = note ?? "Sorry, something went wrong while processing your message.";
+    return { ...base, streamStatus: "failed", ...(hasPartial ? { errorMessage: text } : { text, error: true }) };
+  }
+  return null;
+}

@@ -35,4 +35,13 @@ describe("ActivityStreamHeader (14b.9b-2)", () => {
     await screen.findByText("0:00");
     await waitFor(() => expect(screen.getByText(/^0:0[1-9]$/)).toBeTruthy(), { timeout: 3000 });
   });
+
+  it("sambung ulang: 'Reconnecting…' menggantikan label lain dan hilang saat pulih (14b.9a)", async () => {
+    const view = renderWithApp(<ActivityStreamHeader startedAt={Date.now() - 20_000} stage="retrying" reconnecting />);
+    expect(await screen.findByText("Reconnecting…")).toBeTruthy();
+    expect(screen.queryByText(/busy, retrying|responding slowly/)).toBeNull();
+    view.rerender(<ActivityStreamHeader startedAt={Date.now()} />);
+    expect(await screen.findByText("Working…")).toBeTruthy();
+    expect(screen.queryByText("Reconnecting…")).toBeNull();
+  });
 });

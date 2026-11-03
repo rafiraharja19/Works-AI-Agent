@@ -11,9 +11,9 @@ function formatClock(ms: number): string {
 /**
  * Header stream agentic (14b.9b-2, menggantikan kartu aktivitas lama): satu baris "Working… 0:23" selama jawaban berjalan,
  * "Waiting for you" saat kartu terbuka menunggu pengguna. Tanpa tombol Cancel/Retry: Stop ada di composer (dan Esc).
- * Pesan jujur untuk server lambat dan percobaan ulang provider tetap tampil.
+ * Pesan jujur untuk server lambat dan percobaan ulang provider tetap tampil; "Reconnecting…" selama stream putus dan disambung ulang (14b.9a).
  */
-export function ActivityStreamHeader({ startedAt, stage, awaiting = false }: { startedAt: number; stage?: string; awaiting?: boolean }) {
+export function ActivityStreamHeader({ startedAt, stage, awaiting = false, reconnecting = false }: { startedAt: number; stage?: string; awaiting?: boolean; reconnecting?: boolean }) {
   const { t } = useI18n();
   const [elapsed, setElapsed] = useState(() => Math.max(0, Date.now() - startedAt));
   useEffect(() => {
@@ -21,7 +21,7 @@ export function ActivityStreamHeader({ startedAt, stage, awaiting = false }: { s
     const id = window.setInterval(() => setElapsed(Math.max(0, Date.now() - startedAt)), 1000);
     return () => window.clearInterval(id);
   }, [startedAt, awaiting]);
-  const label = awaiting ? t("act.waitingForYou") : stage === "retrying" ? t("bot.stageRetrying") : elapsed >= SLOW_AFTER_MS ? t("bot.stageSlow") : t("act.working");
+  const label = awaiting ? t("act.waitingForYou") : reconnecting ? t("act.reconnecting") : stage === "retrying" ? t("bot.stageRetrying") : elapsed >= SLOW_AFTER_MS ? t("bot.stageSlow") : t("act.working");
   return (
     <div data-activity-header="" role="status" className="flex items-center gap-2 px-1 text-footnote text-muted-foreground">
       <span className={`size-1.5 shrink-0 rounded-full bg-accent ${awaiting ? "" : "animate-pulse motion-reduce:animate-none"}`} aria-hidden />
