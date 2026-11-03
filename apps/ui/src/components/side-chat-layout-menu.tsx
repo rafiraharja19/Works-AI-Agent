@@ -1,4 +1,4 @@
-import { Columns2, PanelsTopLeft, Maximize2, Minimize2, PanelBottom, PanelLeft, PanelRight, PanelTop, PictureInPicture2, type LucideIcon } from "lucide-react";
+import { Columns2, Maximize2, Minimize2, PanelBottom, PanelLeft, PanelRight, PanelTop, PictureInPicture2, type LucideIcon } from "lucide-react";
 import { IconButton } from "@/components/icon-button";
 import {
   DropdownMenu,
@@ -34,18 +34,11 @@ export function SideChatLayoutMenu() {
     else setSideChatLayout({ fill: false, position: layout.position === "float" ? "right" : layout.position });
   };
 
-  // Satu klik: Fill bolak-balik (Foto 1); menu lengkap (Foto 6) ada di tombol sebelahnya.
-  const toggleFill = () => setSideChatLayout({ fill: !layout.fill });
-
   return (
-    <>
-      <IconButton label={layout.fill ? t("bot.sideChatRestore") : t("bot.sideChatFillPanel")} size="sm" showTooltip aria-pressed={layout.fill} onClick={toggleFill}>
-        {layout.fill ? <Minimize2 aria-hidden="true" /> : <Maximize2 aria-hidden="true" />}
-      </IconButton>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <IconButton label={t("bot.sideChatLayout")} size="sm" showTooltip>
-            <Maximize2 aria-hidden="true" />
+            {layout.fill ? <Minimize2 aria-hidden="true" /> : <Maximize2 aria-hidden="true" />}
           </IconButton>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="min-w-[12rem] rounded-xl p-1.5 shadow-popover">
@@ -76,6 +69,5 @@ export function SideChatLayoutMenu() {
           </DropdownMenuRadioGroup>
         </DropdownMenuContent>
       </DropdownMenu>
-    </>
   );
 }

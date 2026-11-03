@@ -101,21 +101,14 @@ describe("SideChatLayoutMenu (Foto 6)", () => {
   });
 });
 
-describe("tombol Fill (14b.10c perbaikan)", () => {
-  it("satu klik memperluas ke Fill dan klik lagi kembali ke Split", async () => {
+describe("menu tata letak (revisi pemilik 14b.10c)", () => {
+  it("hanya satu tombol tata letak; kliknya membuka menu dan Fill dipilih dari menu", async () => {
     renderWithApp(<SideChatLayoutMenu />);
-    fireEvent.click(await screen.findByRole("button", { name: "Fill Side Chat" }));
+    expect(screen.queryByRole("button", { name: "Fill Side Chat" })).toBeNull();
+    const trigger = await screen.findByRole("button", { name: "Side Chat layout" });
+    expect(screen.getAllByRole("button")).toHaveLength(1);
+    fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false });
+    fireEvent.click(await screen.findByRole("menuitemradio", { name: "Fill" }));
     expect(getSideChatLayout().fill).toBe(true);
-    fireEvent.click(screen.getByRole("button", { name: "Restore Side Chat" }));
-    expect(getSideChatLayout().fill).toBe(false);
-    expect(getSideChatLayout().position).toBe("right");
-  });
-
-  it("dari mengapung, Fill lalu kembali memulihkan mengapung", async () => {
-    setSideChatLayout({ position: "float" });
-    renderWithApp(<SideChatLayoutMenu />);
-    fireEvent.click(await screen.findByRole("button", { name: "Fill Side Chat" }));
-    fireEvent.click(screen.getByRole("button", { name: "Restore Side Chat" }));
-    expect(getSideChatLayout()).toMatchObject({ fill: false, position: "float" });
   });
 });

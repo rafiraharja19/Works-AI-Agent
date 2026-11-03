@@ -45,7 +45,8 @@ export function ChatActivityStrip({
   cancelled?: boolean;
   durationMs?: number;
   startedAt: number;
-  onCancel: () => void;
+  /** Tanpa ini (side chat) tombol Cancel tidak ditampilkan. */
+  onCancel?: () => void;
   /** Status siklus jawaban; label "Selesai" hanya untuk "final" (atau pesan lama tanpa status). */
   status?: StreamStatus;
 }) {
@@ -129,7 +130,7 @@ export function ChatActivityStrip({
               <ChevronDown className="icon-sm shrink-0" aria-hidden="true" />
             ))}
         </UnstyledButton>
-        {streaming && (
+        {streaming && onCancel && (
           <UnstyledButton
             type="button"
             onClick={onCancel}

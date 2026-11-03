@@ -20,6 +20,15 @@ function seed(tabs: SideChatTab[]) {
   __devSeedSideChat(state);
 }
 
+const NOW = new Date().toISOString();
+const dated = (id: string, question: string, answer: string): SideChatTab => ({
+  ...newTab(id, "m1"),
+  messages: [
+    { id: `${id}-u`, role: "user", text: question, createdAt: NOW },
+    { id: `${id}-a`, role: "assistant", text: answer, createdAt: NOW },
+  ],
+});
+
 const props = () => ({ conversationTitle: "Rencana", userName: "u", onNewTab: vi.fn(), onSendToMain: vi.fn(), onFocusMain: vi.fn() });
 
 beforeEach(() => {
@@ -79,5 +88,58 @@ describe("SideChatPanel (14b.10c)", () => {
     const tabs = await screen.findAllByRole("tab");
     expect(tabs[0]!.querySelector("svg")).toBeTruthy();
     expect(tabs[1]!.querySelector("svg")).toBeNull();
+  });
+});
+
+describe("SideChatPanel revisi pemilik (14b.10c)", () => {
+  it("tombol + berada di luar tablist dan urutan tombol kanan adalah +, aksi tata letak, tutup", async () => {
+    seed([answered("a", "q", "a")]);
+    renderWithApp(<SideChatPanel {...props()} actions={<button type="button" aria-label="Side Chat layout" />} />);
+    const plus = await screen.findByRole("button", { name: "New side chat" });
+    expect(screen.getByRole("tablist").contains(plus)).toBe(false);
+    const order = [plus, screen.getByRole("button", { name: "Side Chat layout" }), screen.getByRole("button", { name: "Close Side Chat panel" })];
+    for (let i = 0; i < order.length - 1; i++) expect(order[i]!.compareDocumentPosition(order[i + 1]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("aksi jawaban (juga yang terbaru) dan timestamp hanya tampil saat hover atau fokus", async () => {
+    seed([dated("a", "tanya", "jawab")]);
+    const { container } = renderWithApp(<SideChatPanel {...props()} />);
+    await screen.findByText("jawab");
+    const rows = Array.from(container.querySelectorAll("[data-message-actions]")) as HTMLElement[];
+    expect(rows).toHaveLength(2); // pertanyaan dan jawaban
+    for (const row of rows) {
+      expect(row.className).toContain("opacity-0");
+      expect(row.className).toContain("group-hover/side-message:opacity-100");
+      expect(row.className).toContain("focus-within:opacity-100");
+    }
+    expect(container.querySelectorAll("time")).toHaveLength(2);
+    expect(rows[0]!.querySelector("button")).toBeNull(); // pertanyaan: hanya timestamp
+    expect(rows[1]!.querySelectorAll("button")).toHaveLength(2); // Copy dan Send to main chat
+  });
+
+  it("tanpa createdAt valid (baris lama) tidak ada elemen waktu", async () => {
+    seed([answered("a", "q", "jawab")]);
+    const { container } = renderWithApp(<SideChatPanel {...props()} />);
+    await screen.findByText("jawab");
+    expect(container.querySelectorAll("time")).toHaveLength(0);
+  });
+
+  it("jawaban yang berjalan menampilkan strip aktivitas tanpa tombol Cancel dan tanpa timestamp", async () => {
+    const tab = newTab("a", "m1");
+    __devSeedSideChat(
+      addTab(emptyState("c1"), {
+        ...tab,
+        pending: true,
+        messages: [
+          { id: "u", role: "user", text: "tanya", createdAt: NOW },
+          { id: "s", role: "assistant", text: "", createdAt: NOW, streaming: true, stages: ["generating"] },
+        ],
+      }),
+    );
+    const { container } = renderWithApp(<SideChatPanel {...props()} />);
+    expect((await screen.findAllByText("Composing answer")).length).toBeGreaterThan(0);
+    expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull();
+    expect(screen.queryByText("Answering…")).toBeNull();
+    expect(container.querySelectorAll("time")).toHaveLength(1); // hanya pertanyaan
   });
 });

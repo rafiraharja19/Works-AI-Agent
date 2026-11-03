@@ -190,6 +190,7 @@ export async function sendSideChat(
   const conversationId = state.conversationId;
   emit(patchTab(state, tabId, appendTurn(tab, { id: uid(), text: trimmed }, assistantId, new Date().toISOString())));
 
+  const startedAt = Date.now();
   const abort = new AbortController();
   controllers.set(tabId, abort);
   let draft = emptyDraft();
@@ -214,6 +215,7 @@ export async function sendSideChat(
             tabId,
             patchAssistant(findInState(current, tabId), assistantId, {
               text: applied.text,
+              stages: draft.stages,
               ...(draft.redirectQuestion ? { redirectQuestion: draft.redirectQuestion } : {}),
             }),
           ),
@@ -234,7 +236,7 @@ export async function sendSideChat(
   update(
     (current) =>
       patchTab(current, tabId, {
-        ...patchAssistant(findInState(current, tabId), assistantId, { streaming: false, ...(failed ? { error: true } : {}) }),
+        ...patchAssistant(findInState(current, tabId), assistantId, { streaming: false, durationMs: Date.now() - startedAt, ...(failed ? { error: true } : {}) }),
         pending: false,
       }),
     forEpoch,

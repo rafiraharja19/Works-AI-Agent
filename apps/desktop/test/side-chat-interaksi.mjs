@@ -139,6 +139,12 @@ async function run(theme) {
   check("Ctrl+; membuka panel dengan 3 tab seed", Boolean(await waitFor(() => ev(`!!${PANEL}`))) && (await tabButtons()) === 3, `tab=${await tabButtons()}`);
   check("mode awal split di kanan", (await layoutMode()) === "split");
   await shot(`${theme}-1-awal`);
+  const buttonsRight = await ev(`(() => {
+    const q = (sel) => document.querySelector(sel)?.getBoundingClientRect().left ?? -1;
+    const plus = document.querySelector('[data-side-chat] [aria-label="New side chat"]');
+    return { plus: q('[data-side-chat] [aria-label="New side chat"]'), layout: q('[data-side-chat] [aria-label="Side Chat layout"]'), close: q('[data-side-chat] [aria-label="Close Side Chat panel"]'), plusInTablist: !!plus?.closest("[role=tablist]"), expandButtons: document.querySelectorAll('[data-side-chat] [aria-label="Fill Side Chat"], [data-side-chat] [aria-label="Restore Side Chat"]').length };
+  })()`);
+  check("tombol kanan berurutan +, Perbesar, X; + di luar tablist; hanya satu tombol mode", buttonsRight.plus > 0 && buttonsRight.plus < buttonsRight.layout && buttonsRight.layout < buttonsRight.close && !buttonsRight.plusInTablist && buttonsRight.expandButtons === 0, JSON.stringify(buttonsRight));
 
   // Dua tab mengalir bersamaan
   await sendInTab(0, "pertanyaan paralel A");
@@ -148,6 +154,10 @@ async function run(theme) {
   check("dua stream terbuka bersamaan", (await ev(`window.__streams.length`)) === 2);
   const spinners = await ev(`document.querySelectorAll("[data-side-chat-tab] svg.animate-spin").length`);
   check("dua tab menampilkan indikator sibuk", spinners === 2, `spinner=${spinners}`);
+  await ev(`window.__streams[1].send({ type: "status", stage: "generating" })`);
+  await sleep(300);
+  const stripInfo = await ev(`(() => { const p = document.querySelector("[data-side-chat]"); return { text: p.innerText.includes("Composing answer"), cancel: [...p.querySelectorAll("button")].some((b) => /^cancel$/i.test(b.textContent.trim())) }; })()`);
+  check("strip aktivitas tampil saat menjawab, tanpa tombol Cancel", stripInfo.text && !stripInfo.cancel, JSON.stringify(stripInfo));
   await ev(`window.__streams[1].send({ type: "token", text: "jawab B " }); window.__streams[0].send({ type: "token", text: "jawab A " })`);
   await sleep(300);
   await ev(`window.__streams[0].send({ type: "done", message: "jawab A selesai" }); window.__streams[0].end(); window.__streams[1].send({ type: "done", message: "jawab B selesai" }); window.__streams[1].end()`);
@@ -161,6 +171,25 @@ async function run(theme) {
   const sentBody = await ev(`typeof window.__streams[0].body === "string" ? window.__streams[0].body : JSON.stringify([...window.__streams[0].body.entries()].map(([k, v]) => [k, String(v).slice(0, 400)]))`);
   check("permintaan membawa konteks beku (anchor + history)", typeof sentBody === "string" && sentBody.includes("anchor") && sentBody.includes("pertanyaan paralel A"), String(sentBody).slice(0, 120));
   await shot(`${theme}-2-paralel`);
+  // Hover: baris aksi dan timestamp tersembunyi sampai kursor di atas pesan (side chat dan main chat)
+  const opacityOf = (expr) => ev(`(() => { const el = ${expr}; return el ? Number(getComputedStyle(el).opacity) : null; })()`);
+  await mouse("mouseMoved", 5, 5, 0);
+  await sleep(300);
+  const answerRow = `document.querySelectorAll("[data-side-chat-answer] [data-message-actions]")[0]`;
+  const userRow = `document.querySelector("[data-side-chat] [data-message-actions]")`;
+  const idle = [await opacityOf(answerRow), await opacityOf(userRow)];
+  check("side chat: aksi jawaban dan timestamp tersembunyi tanpa hover (juga jawaban terbaru)", idle[0] === 0 && idle[1] === 0, JSON.stringify(idle));
+  await mouse("mouseMoved", ...(await ev(`(() => { const r = document.querySelector("[data-side-chat-answer]").getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`)), 0);
+  await sleep(350);
+  const hovered = await ev(`(() => { const row = document.querySelector("[data-side-chat-answer] [data-message-actions]"); return { opacity: Number(getComputedStyle(row).opacity), time: !!row.querySelector("time"), buttons: row.querySelectorAll("button").length }; })()`);
+  check("side chat: hover memunculkan Copy, Send to main, dan timestamp", hovered.opacity === 1 && hovered.time && hovered.buttons === 2, JSON.stringify(hovered));
+  await shot(`${theme}-2b-hover`);
+  const mainIdle = await opacityOf(`document.querySelector("[data-chat-column] [data-message-time]")`);
+  check("main chat: timestamp pesan tersembunyi tanpa hover", mainIdle === 0, String(mainIdle));
+  await mouse("mouseMoved", ...(await ev(`(() => { const t = document.querySelector("[data-chat-column] [data-message-time]"); const r = t.closest("[class*=group]").getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`)), 0);
+  await sleep(350);
+  check("main chat: hover memunculkan timestamp", (await opacityOf(`document.querySelector("[data-chat-column] [data-message-time]")`)) === 1);
+  await mouse("mouseMoved", 5, 5, 0);
 
   // Ctrl+W sungguhan, Undo
   await click(`document.querySelector("[data-side-chat] textarea")`);
@@ -200,14 +229,17 @@ async function run(theme) {
   await sleep(200);
   check("panah kanan di pemisah mengecilkan 24 px", Math.abs((await panelBox()).w - afterDrag.w + 24) <= 2, `${afterDrag.w} → ${(await panelBox()).w}`);
 
-  // Fill bolak-balik dengan satu klik
-  await click(`document.querySelector('[aria-label="Fill Side Chat"]')`);
-  await sleep(300);
-  check("tombol Fill memperluas panel", (await layoutMode()) === "fill");
+  // Fill dan Split lewat menu (satu tombol Perbesar membuka menu)
+  const pickFromMenu = async (label) => {
+    await click(`document.querySelector('[aria-label="Side Chat layout"]')`);
+    await sleep(250);
+    const picked = await click(`[...document.querySelectorAll('[role=menuitemradio]')].find((el) => el.textContent.trim() === "${label}")`);
+    await sleep(350);
+    return picked;
+  };
+  check("menu Fill memperluas panel", (await pickFromMenu("Fill")) && (await layoutMode()) === "fill");
   await shot(`${theme}-3-fill`);
-  await click(`document.querySelector('[aria-label="Restore Side Chat"]')`);
-  await sleep(300);
-  check("klik lagi kembali ke split", (await layoutMode()) === "split");
+  check("menu Split kembali berdampingan", (await pickFromMenu("Split")) && (await layoutMode()) === "split");
 
   // Empat posisi lewat menu sungguhan
   for (const position of ["Left", "Top", "Bottom", "Right"]) {

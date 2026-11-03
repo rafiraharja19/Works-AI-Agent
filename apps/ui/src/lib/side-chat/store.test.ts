@@ -191,6 +191,25 @@ describe("side chat bertab (14b.10c)", () => {
     expect((mocks.streams[1]!.options.signal as AbortSignal).aborted).toBe(false);
   });
 
+  it("frame status mengisi tahap jawaban dan tahap tidak ikut payload simpan", async () => {
+    const store = await import("@/lib/side-chat/store");
+    const a = store.openSideChatTab("c1", "m1")!;
+    void store.sendSideChat(a, "tanya", { userName: "u" });
+    await tick();
+    mocks.streams[0]!.deferred.push({ type: "status", stage: "routing" } as SseFrame);
+    mocks.streams[0]!.deferred.push({ type: "status", stage: "generating" } as SseFrame);
+    await tick();
+    const streaming = store.getSideChat()!.tabs[0]!.messages.at(-1)!;
+    expect(streaming.stages).toEqual(["routing", "generating"]);
+    mocks.streams[0]!.deferred.push(done("jawab"));
+    await tick();
+    await tick();
+    const finished = store.getSideChat()!.tabs[0]!.messages.at(-1)!;
+    expect(finished.stages).toEqual(["routing", "generating"]);
+    expect(typeof finished.durationMs).toBe("number");
+    expect(JSON.stringify(mocks.createSideChatTab.mock.calls)).not.toContain("routing");
+  });
+
   it("batas 8 tab", async () => {
     const store = await import("@/lib/side-chat/store");
     for (let i = 0; i < 8; i += 1) store.openSideChatTab("c1", "m1")!;

@@ -139,7 +139,9 @@ export function ChatActionBar({
         )}
         {forkAction}
         {readingAction}
-        <MessageTimestamp createdAt={createdAt} />
+        <span data-message-time="" className="[@media(hover:hover)]:opacity-0 focus-within:opacity-100 group-hover/message:opacity-100 transition-opacity duration-(--duration-fast)">
+          <MessageTimestamp createdAt={createdAt} />
+        </span>
       </div>
     </div>
   );
