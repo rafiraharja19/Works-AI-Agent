@@ -82,7 +82,7 @@ function TurnSection({ turn, onRestore, busy }: { turn: CheckpointTurn; onRestor
 export function ChatFileChanges({ conversationId, pending, variant = "icon" }: { conversationId: string | null; pending: boolean; variant?: "icon" | "card" }) {
   const [open, setOpen] = useState(false);
   const queryClient = useQueryClient();
-  const query = useQuery({ queryKey: ["checkpoints", conversationId], queryFn: () => checkpointsApi.list(conversationId as string), enabled: Boolean(conversationId) });
+  const query = useQuery({ queryKey: ["checkpoints", conversationId], queryFn: () => checkpointsApi.list(conversationId as string), enabled: Boolean(conversationId), refetchInterval: pending ? 5000 : false }); // ikut hidup selama giliran berjalan (14b.9d)
   const { refetch } = query;
   useEffect(() => {
     if (!pending && conversationId) void refetch(); // giliran baru selesai: daftar perubahan bisa bertambah
