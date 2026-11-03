@@ -194,7 +194,7 @@ export function SidebarRecents() {
       key={conversation.id}
       className={`group/history-row flex min-h-10 items-center gap-1.5 rounded-lg px-2.5 py-1 text-body transition-colors ${conversation.id === conversationId ? "bg-accent/10 text-foreground shadow-active-bar" : "text-muted-foreground hover:bg-surface-2 hover:text-foreground"}`}
     >
-      <ConversationStatusDot lamp={lampOf(conversation)} label={lampLabels[lampOf(conversation)]} />
+      <ConversationStatusDot lamp={lampOf(conversation)} label={lampLabels[lampOf(conversation)]} reserveSlot />
       {editingId === conversation.id ? (
         <input
           autoFocus
