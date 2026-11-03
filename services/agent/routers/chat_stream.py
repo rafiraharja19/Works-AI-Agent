@@ -31,6 +31,7 @@ async def chat_stream(
     side_chat_of: str = Form(default=None),
     side_anchor: str = Form(default=None),
     side_history: str = Form(default=None),
+    model: str = Form(default=None),
     x_response_protocol: Optional[str] = Header(default=None),
 ) -> StreamingResponse:
     """
@@ -64,6 +65,7 @@ async def chat_stream(
         side_chat_of=side_chat_of,
         side_anchor=side_anchor,
         side_history=side_history,
+        model=model,
     ))
     preparation_ready: asyncio.Event = asyncio.Event()
     preparation.add_done_callback(lambda task: preparation_ready.set())

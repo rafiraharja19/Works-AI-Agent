@@ -180,5 +180,35 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(used.get("model"), "model-override")
 
 
+class InitialModelTests(ModelCase):
+    """Model pilihan di halaman awal (14b.10a-R): field ``model`` pada pesan pertama menjadi override percakapan baru."""
+
+    def prepare(self, **extra):
+        args = dict(message="halo", conversation_id=None, incognito="false", history="[]", files=[], file_url=None, file_references=None,
+                    user_name="Uji", repair_hint=None, x_response_protocol=None)
+        args.update(extra)
+        return stream_response._prepare_chat_stream(**args)
+
+    def test_a_selectable_model_becomes_the_override_of_the_new_conversation(self):
+        prepared = self.prepare(model="claude-x")
+        self.assertEqual(prepared["conversation"]["model_override"], "claude-x")
+        self.assertEqual(db.row("SELECT model_override FROM conversations WHERE id = ?", (prepared["conversation"]["id"],))["model_override"], "claude-x")
+
+    def test_unknown_or_disabled_models_are_ignored(self):
+        for model in ("tidak-ada", "off-model", "", None):
+            prepared = self.prepare(model=model)
+            self.assertIsNone(prepared["conversation"].get("model_override"), model)
+
+    def test_an_existing_conversation_keeps_its_own_model(self):
+        first = self.prepare()
+        prepared = self.prepare(conversation_id=first["conversation"]["id"], model="claude-x")
+        self.assertIsNone(prepared["conversation"].get("model_override"))
+
+    def test_the_choice_is_audited(self):
+        self.prepare(model="claude-x")
+        rows = audit.recent(5, "conversation:model")
+        self.assertEqual(len(rows), 1)
+
+
 if __name__ == "__main__":
     unittest.main()

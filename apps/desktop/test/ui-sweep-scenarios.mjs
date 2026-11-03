@@ -233,6 +233,29 @@ export const SCENARIOS = [
       return out;
     })()`,
   },
+  ...[
+    { name: "composer-landing", route: "#/chat" },
+    { name: "composer-chat", title: "Audit · ASCII diagram" },
+  ].map((base) => ({
+    // 14b.10a-R: composer dua lapis. Baris kontrol tidak meluap, kontrol lolos uji hit, dan tidak ada pemilih mode di atas composer.
+    ...base,
+    heights: QUICK_HEIGHTS,
+    quickWidths: [600, 720, 1280, 1920],
+    tiers: ["quick", "full"],
+    required: ["[data-composer-controls]", "[data-composer-input]"],
+    check: `(() => {
+      const out = [];
+      const controls = document.querySelector("[data-composer-controls]");
+      const editor = document.querySelector("[data-composer-input]");
+      if (controls.scrollWidth > controls.clientWidth + 1) out.push({ kind: "controls-overflow", detail: controls.scrollWidth + " > " + controls.clientWidth });
+      if (editor.getBoundingClientRect().bottom > controls.getBoundingClientRect().top + 1) out.push({ kind: "editor-not-above-controls", detail: "area tulis tidak berada di atas baris kontrol" });
+      if (!controls.querySelector("[data-mode-picker]")) out.push({ kind: "mode-picker-missing", detail: "pemilih mode tidak ada di baris kontrol" });
+      if (document.querySelector("section[aria-label='Work mode']")) out.push({ kind: "mode-bar-leftover", detail: "bar mode lama masih ada di atas composer" });
+      const hits = window.__sweep.hitTest(controls).filter((h) => !/Send|Voice/i.test(h.label) || true);
+      if (hits.length) out.push({ kind: "composer-hit", detail: hits });
+      return out;
+    })()`,
+  })),
   {
     name: "long-300",
     title: "Perf · 300 pesan",
