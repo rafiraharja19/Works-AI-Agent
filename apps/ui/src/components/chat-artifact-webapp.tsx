@@ -286,15 +286,21 @@ function injectBridgeScripts(html: string, themeCss: string): string {
  * elemen benar-benar masuk viewport (IntersectionObserver) supaya widget
  * lama di riwayat panjang tidak semuanya eksekusi script sekaligus.
  */
+/** Batas waktu muat iframe inline sebelum tampil galat. */
+export const WEBAPP_LOAD_TIMEOUT_MS = 15_000;
+
 export function ChatArtifactWebApp({
   artifact,
   onSuggestDraft,
+  onOpenPanel,
   variant = "panel",
 }: {
   artifact: Record<string, unknown>;
   onSend?: (text: string) => void;
   /** Fixture lokal bisa memasang penerima draft; produksi memakai composer store. */
   onSuggestDraft?: (text: string) => void;
+  /** Dipakai tombol "Open in panel" saat muat inline melewati batas waktu. */
+  onOpenPanel?: () => void;
   variant?: "panel" | "inline";
 }) {
   const { t } = useI18n();
@@ -303,6 +309,8 @@ export function ChatArtifactWebApp({
   const isInline = variant === "inline";
   const [shouldMount, setShouldMount] = useState(!isInline);
   const [loaded, setLoaded] = useState(false);
+  const [timedOut, setTimedOut] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [inlineHeight, setInlineHeight] = useState(INLINE_MIN_HEIGHT);
   const [permission, setPermission] = useState<{ artifact: object; scope: string } | null>(null);
   const enabled = permission?.artifact === artifact && permission.scope === getChatDraftScope();
@@ -345,6 +353,13 @@ export function ChatArtifactWebApp({
     observer.observe(el);
     return () => observer.disconnect();
   }, [isInline, shouldMount]);
+
+  // Batas waktu muat (W5): iframe inline yang tak kunjung selesai dimuat menjadi galat dengan Retry / Open in panel.
+  useEffect(() => {
+    if (!isInline || !shouldMount || loaded) return;
+    const timer = window.setTimeout(() => setTimedOut(true), WEBAPP_LOAD_TIMEOUT_MS);
+    return () => window.clearTimeout(timer);
+  }, [isInline, shouldMount, loaded, attempt]);
 
   useEffect(() => {
     function handleMessage(event: MessageEvent) {
@@ -391,17 +406,27 @@ export function ChatArtifactWebApp({
   }
 
   const iframeTitle = artifact.title || t("bot.artifactTypeWebApp");
+  const rawSource = (artifact as Record<string, unknown>).source;
+  const sourceName =
+    typeof rawSource === "object" && rawSource !== null && typeof (rawSource as { name?: unknown }).name === "string"
+      ? (rawSource as { name: string }).name
+      : "";
   const suggestionControl = (
-    <UnstyledButton
-      type="button"
-      disabled={enabled}
-      onClick={(event) => {
-        if (event.isTrusted) setPermission({ artifact, scope: getChatDraftScope() });
-      }}
-      className="min-h-10 rounded-lg px-3 py-2 text-footnote text-muted-foreground hover:bg-accent/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-default"
-    >
-      {t(enabled ? "bot.artifactSuggestEnabled" : "bot.artifactSuggestEnable")}
-    </UnstyledButton>
+    <div className="flex flex-wrap items-center gap-x-2 text-footnote text-muted-foreground">
+      {sourceName && <span>{t("bot.artifactFromSource", { source: sourceName })}</span>}
+      {sourceName && <span aria-hidden="true">·</span>}
+      <span>{t("bot.artifactSuggestPermission")}</span>
+      <UnstyledButton
+        type="button"
+        disabled={enabled}
+        onClick={(event) => {
+          if (event.isTrusted) setPermission({ artifact, scope: getChatDraftScope() });
+        }}
+        className="min-h-6 rounded-md px-1.5 text-accent-link hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-default disabled:text-muted-foreground disabled:no-underline"
+      >
+        {t(enabled ? "bot.artifactSuggestEnabled" : "bot.artifactSuggestEnable")}
+      </UnstyledButton>
+    </div>
   );
 
   if (!isInline) {
@@ -428,7 +453,28 @@ export function ChatArtifactWebApp({
         className="relative w-full overflow-hidden rounded-lg"
         style={{ height: inlineHeight }}
       >
-        {shouldMount ? (
+        {timedOut && !loaded ? (
+          <div role="alert" className="flex h-full flex-col items-center justify-center gap-2 bg-surface px-4 text-center text-footnote text-muted-foreground">
+            <p>{t("bot.artifactLoadTimeout")}</p>
+            <div className="flex gap-3">
+              <UnstyledButton
+                type="button"
+                className="min-h-6 text-accent-link hover:underline"
+                onClick={() => {
+                  setTimedOut(false);
+                  setAttempt((value) => value + 1);
+                }}
+              >
+                {t("bot.artifactRetry")}
+              </UnstyledButton>
+              {onOpenPanel && (
+                <UnstyledButton type="button" className="min-h-6 text-accent-link hover:underline" onClick={onOpenPanel}>
+                  {t("bot.artifactOpenInPanel")}
+                </UnstyledButton>
+              )}
+            </div>
+          </div>
+        ) : shouldMount ? (
           <>
             {!loaded && (
               <div className="absolute inset-0 flex items-center justify-center bg-surface">
@@ -436,6 +482,7 @@ export function ChatArtifactWebApp({
               </div>
             )}
             <iframe
+              key={attempt}
               ref={iframeRef}
               title={iframeTitle}
               srcDoc={injectBridgeScripts(artifact.content, initialThemeCss)}

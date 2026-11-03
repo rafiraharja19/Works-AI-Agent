@@ -200,7 +200,7 @@ export function ChatArtifactBlock({
   }
 
   if (type === "web-app" && isInlineArtifact(artifact)) {
-    return frame(<ChatArtifactWebApp artifact={artifact} onSend={onSend} variant="inline" />, true);
+    return frame(<ChatArtifactWebApp artifact={artifact} onSend={onSend} onOpenPanel={() => onOpenPanel(artifact)} variant="inline" />, true);
   }
 
   return <ChatArtifactCard artifact={artifact} onOpen={() => onOpenPanel(artifact)} />;
