@@ -91,12 +91,15 @@ describe("muat ulang menyambung ke run hidup (14b.9a)", () => {
       stream.push({ type: "todo_update", items: [{ content: "Baca", status: "in_progress" }] });
       stream.push({ type: "goal_update", phase: "active", step: 1, max_steps: 4, reason: "" });
       stream.push({ type: "background_update", id: "bg", title: "2 subagent task(s)", status: "running" });
+      stream.push({ type: "subagent_activity", run_id: "r1", profile: "coder", status: "running", tokens: null });
+      stream.push({ type: "subagent_activity", run_id: "r1", profile: "coder", status: "completed", tokens: 40 });
     });
     await waitFor(() => expect(result.current.messages.at(-1)?.background).toHaveLength(1));
     expect(result.current.messages.at(-1)).toMatchObject({
       toolActivity: [{ id: "a", status: "running" }],
       todos: [{ content: "Baca", status: "in_progress" }],
       goal: { phase: "active", step: 1, maxSteps: 4 },
+      subagents: [{ runId: "r1", profile: "coder", status: "completed", tokens: 40 }],
     });
 
     await act(async () => {

@@ -230,6 +230,7 @@ export type SseFrame =
   | { type: "todo_update"; items: unknown }
   | { type: "goal_update"; phase: string; step?: number; max_steps?: number; reason?: string }
   | { type: "background_update"; id: string; title?: string; status?: string }
+  | { type: "subagent_activity"; run_id: string; profile?: string | null; status?: string | null; tokens?: number | null }
   /** Penutup giliran yang tidak selesai normal: cancelled | budget_exceeded | interrupted | failed. */
   | { type: "task_status"; status: string; message?: string }
   | { type: "error"; message: string };

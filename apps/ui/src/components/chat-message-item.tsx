@@ -3,6 +3,7 @@ import { useCallback, useState } from "react";
 import { ChatActionBar } from "@/components/chat-actions";
 import { ActivityGroup } from "@/components/activity/activity-group";
 import { ActivityStreamHeader } from "@/components/activity/activity-stream-header";
+import { DelegationRows } from "@/components/activity/delegation-rows";
 import { MessageAttachmentTiles } from "@/components/chat-attachment-tile";
 import { ChatBotResponse } from "@/components/chat-bot-response";
 import { ChatReadingMode, type ReadingMessage } from "@/components/chat-reading-mode";
@@ -48,7 +49,7 @@ export function ChatMessageItem({
     decisions: ActionDecisionInput[],
   ) => Promise<{ ok: boolean; results?: Array<{ id: string; status: string; detail?: string }> }>;
 }) {
-  const { tree, treeBusy, treeStale, activeQuestion } = useChatStore();
+  const { tree, treeBusy, treeStale, activeQuestion, conversationId } = useChatStore();
   const [displayedBotText, setDisplayedBotText] = useState(m.text);
   const [displayedVersion, setDisplayedVersion] = useState<ResponseVersion | null>(null);
   // Mode baca: ikon di baris aksi jawaban (dilaporkan ChatBotResponse hanya untuk jawaban panjang yang final).
@@ -111,6 +112,7 @@ export function ChatMessageItem({
         <ActivityStreamHeader startedAt={m.createdAt} stage={m.stages?.at(-1)} awaiting={m.streamStatus === "awaiting_input"} reconnecting={m.reconnecting} />
       )}
       {m.role === "bot" && m.toolActivity && m.toolActivity.length > 0 && <ActivityGroup items={m.toolActivity} streaming={Boolean(m.streaming)} />}
+      {m.role === "bot" && <DelegationRows subagents={m.subagents} background={m.background} conversationId={conversationId} />}
       {m.role === "bot" && (
         <ChatBotResponse
           message={m}

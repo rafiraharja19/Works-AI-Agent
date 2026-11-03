@@ -1,4 +1,4 @@
-import type { BackgroundTask, GoalState, TodoItem } from "@/lib/activity/run-state";
+import type { BackgroundTask, GoalState, SubagentRun, TodoItem } from "@/lib/activity/run-state";
 import type { ResponseOutline } from "./outline";
 import type { AttachmentIssue } from "../upload-limits";
 import type { ResponseSegment } from "../chat-segments";
@@ -77,6 +77,8 @@ export type ChatMessage = {
   todos?: TodoItem[];
   goal?: GoalState;
   background?: BackgroundTask[];
+  /** Run subagen dari delegasi giliran ini (frame `subagent_activity`, 9c); tidak dipersistenkan. */
+  subagents?: SubagentRun[];
   /** `true` selama stream putus dan sedang disambung ulang (strip "Reconnecting…"). */
   reconnecting?: boolean;
   /** Kerangka dari stream aktif; tidak dipersistenkan. */
