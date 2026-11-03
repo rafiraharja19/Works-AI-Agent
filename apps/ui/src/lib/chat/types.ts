@@ -6,6 +6,7 @@ import type { AskUserQuestionAnswerInput, AskUserQuestionItem, SourceItem, WebSo
 import type { ConversationRow } from "../conversations";
 import type { ConversationTree } from "./tree";
 import type { ExplainNote } from "../explain-notes";
+import type { ToolActivityItem } from "../activity/model";
 
 export type FileSuggestion = { label: string; action: string };
 export type ChatAttachment = {
@@ -69,6 +70,8 @@ export type ChatMessage = {
   webSources?: WebSource[];
   images?: ImageResult[];
   stages?: string[];
+  /** Aktivitas tool giliran ini (frame `tool_activity`, atau tersimpan di server); sumber `ActivityGroup`. */
+  toolActivity?: ToolActivityItem[];
   /** Kerangka dari stream aktif; tidak dipersistenkan. */
   responseOutline?: ResponseOutline;
   /** Model yang benar-benar dilaporkan backend untuk jawaban ini. */

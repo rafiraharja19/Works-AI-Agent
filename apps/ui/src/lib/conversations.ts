@@ -37,6 +37,8 @@ export type MessageRow = {
   segments: Json | null;
   sources: Json | null;
   stages: Json | null;
+  /** 14b.B4a: daftar aktivitas tool tersimpan (hanya pesan asisten yang memakai tool). */
+  tool_activity?: Json | null;
   web_sources: Json | null;
   created_at: string;
 };

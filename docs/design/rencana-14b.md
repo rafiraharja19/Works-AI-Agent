@@ -436,6 +436,7 @@ Baca: [tinjauan-keamanan-14b-10b-webapp.md](../status/tinjauan-keamanan-14b-10b-
 Uji manual: widget interaktif (kalkulator, kuis) di Electron terang dan gelap; widget berisi `fetch` ke luar tetap gagal.
 
 ### 14b.9 Agentic activity stream (§14, mockup `works_agentic_activity_stream_mockup`)
+**Status PR 1 (branch `fase-14b-9-activity-stream`):** 9a sebagian (frame `tool_activity` dikenali, di-upsert per `id`, disimpan di `ChatMessage.toolActivity`, dipulihkan dari `tool_activity` baris riwayat; Stop menandai yang berjalan `cancelled` = 9g) dan 9b inti (`components/activity/*`: `ActivityGroup`, kartu Shell/Read/Edit/Search/Mcp/Generic, kartu galat, (×N), buka-tutup 600 ms, durasi ≥ 1 s, label kerja progresif/lampau, i18n `act.*`). **Belum:** 9a `task_status`/`reconnecting`/sambung ulang saat muat ulang; 9b grup terpisah oleh narasi (backend belum memberi urutan sisip, jadi satu grup per jawaban di atas teks) dan penghapusan `ChatActivityStrip`; 9c–9f. Uji: `npm run test:activity-interaksi` (Electron, stream terkendali, terang+gelap).
 Baca: §14 rencana ini, `C:\Users\user\Downloads\agentic-activity-stream.md` (disalin ke `docs/design/agentic-activity-stream.md` di 14b.1), mockup activity stream di `mockup-14b.html`.
 
 **Aturan stream (ditulis ke `apple-design.md` §4 di 14b.1 sebagai K12):**
