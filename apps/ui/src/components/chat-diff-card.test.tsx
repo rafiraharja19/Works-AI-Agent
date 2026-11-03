@@ -10,12 +10,13 @@ afterEach(cleanup);
 const DIFF = ["--- a/a.txt", "+++ b/a.txt", "@@ -1,3 +1,3 @@", " satu", "-dua", "+DUA BARU", " tiga", ""].join("\n");
 
 const approval = (overrides: Partial<AskUserQuestionItem> = {}): AskUserQuestionItem => ({
-  question: `Izinkan agent melakukan ini?\nUbah 1 file: a.txt\n\n${DIFF}`,
-  header: "Persetujuan",
+  question: `Allow the agent to do this?\nEdit 1 file: a.txt\n\n${DIFF}`,
+  kind: "approval",
+  header: "Approval",
   multiSelect: false,
   options: [
-    { label: "Setujui", description: "Jalankan sekali ini." },
-    { label: "Tolak", description: "Jangan lakukan." },
+    { label: "Approve", description: "Run this once." },
+    { label: "Reject", description: "Do not do it." },
   ],
   ...overrides,
 });
@@ -49,11 +50,11 @@ describe("approval card with a diff", () => {
     const diff = screen.getByRole("group", { name: "Proposed changes" });
     expect(within(diff).getByText("+DUA BARU")).toBeTruthy();
     expect(within(diff).getByText("-dua")).toBeTruthy();
-    const headline = screen.getByText(/Izinkan agent melakukan ini\?/);
-    expect(headline.textContent).toContain("Ubah 1 file: a.txt");
+    const headline = screen.getByText(/Allow the agent to do this\?/);
+    expect(headline.textContent).toContain("Edit 1 file: a.txt");
     expect(headline.textContent).not.toContain("DUA BARU"); // diff tidak diulang sebagai teks mentah
-    expect(screen.getByRole("radio", { name: /Setujui/ })).toBeTruthy();
-    expect(screen.getByRole("radio", { name: /Tolak/ })).toBeTruthy();
+    expect(screen.getByRole("radio", { name: /Approve/ })).toBeTruthy();
+    expect(screen.getByRole("radio", { name: /Reject/ })).toBeTruthy();
   });
 
   it("without a diff the question card is unchanged", () => {

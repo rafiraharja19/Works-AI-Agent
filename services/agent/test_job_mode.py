@@ -133,14 +133,14 @@ class SchedulerWiringTests(unittest.IsolatedAsyncioTestCase):
     def test_a_plan_card_is_kept_as_the_run_result(self):
         run = SimpleNamespace(
             status="completed",
-            events=[frame(type="status", stage="generating"), frame(type="ask_user_question", questions=[{"header": "Plan", "question": "Review this plan.\n\nGoal: sortir"}])],
+            events=[frame(type="status", stage="generating"), frame(type="ask_user_question", questions=[{"header": "Plan", "kind": "plan", "question": "Review this plan.\n\nGoal: sortir"}])],
         )
         status, text, error = scheduler.summarize(run)
         self.assertEqual((status, error), ("needs_approval", None))
         self.assertIn("Goal: sortir", text)
 
     def test_other_cards_still_just_need_approval(self):
-        run = SimpleNamespace(status="completed", events=[frame(type="ask_user_question", questions=[{"header": "Persetujuan", "question": "Izinkan?"}])])
+        run = SimpleNamespace(status="completed", events=[frame(type="ask_user_question", questions=[{"header": "Approval", "kind": "approval", "question": "Allow?"}])])
         self.assertEqual(scheduler.summarize(run), ("needs_approval", None, None))
 
 

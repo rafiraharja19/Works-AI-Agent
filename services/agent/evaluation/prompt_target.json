@@ -1,13 +1,13 @@
 {
   "schema_version": "1.0.0",
-  "prompt_version": "phase3-2.7.4",
-  "prompt_hash": "4828145704880f826c00e39d9b9c3daf2c6e98cb37d137d25eb5beca914b6405",
-  "frozen_at_utc": "2026-10-18T00:00:00.000000Z",
+  "prompt_version": "phase3-2.7.5",
+  "prompt_hash": "f18a74f28dc54d5da331388c12bc05686ad5733a8396fee8deb01a43ada9c7d9",
+  "frozen_at_utc": "2026-11-04T00:00:00.000000Z",
   "legacy_base_chars": 9677,
   "target_base_chars": 7959,
-  "dynamic_instruction_chars": 37726,
+  "dynamic_instruction_chars": 38391,
   "benchmark_rule": "Phase 4 runners must reject a prompt hash mismatch before sending live requests.",
-  "previous_prompt_version": "phase3-2.7.3",
-  "previous_prompt_hash": "e3170a1be2a90ef8a279b99033ccd5bc099aa2daa1953b8f535895c643476084",
-  "change_note": "Fase 2 Works: persona diganti dari asisten produktivitas mahasiswa menjadi agent AI serbaguna (identitas, daftar peran, contoh topik, kuis, pengingat)."
+  "previous_prompt_version": "phase3-2.7.4",
+  "previous_prompt_hash": "4828145704880f826c00e39d9b9c3daf2c6e98cb37d137d25eb5beca914b6405",
+  "change_note": "Fase 14b.B2h: pedoman kapan bertanya (ask_user_question) ditambahkan ke instruksi dinamis: hanya bila sulit dibatalkan atau lebih dari satu jalur wajar, aksi tidak dijalankan sebelum dijawab, tolak/batal = tidak dijalankan."
 }

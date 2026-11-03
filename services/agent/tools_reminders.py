@@ -222,7 +222,7 @@ def execute_complete_personal_reminder(
     existing = _find_reminder(reminder_id)
     if existing is None:
         return {"error": "Reminder not found, or it is not yours."}, None
-    verb = "selesai" if is_completed else "belum selesai"
+    verb = "done" if is_completed else "not done"
     summary = f'Mark reminder "{existing["title"]}" as {verb}'
     return {"status": "staged", "summary": summary}, {
         "kind": "complete", "resource": "personal_reminder", "summary": summary,
@@ -266,7 +266,7 @@ def dispatch_tool_call(
         return executor(args)
     except Exception as exc:
         logger.warning(f"{name} error: {type(exc).__name__}")
-        return {"error": "Terjadi kendala saat memproses permintaan ini."}, None
+        return {"error": "Something went wrong while handling this request."}, None
 
 
 def apply_operation(
@@ -282,7 +282,7 @@ def apply_operation(
             title = (payload.get("title") or "").strip()
 
             if not title:
-                return {"status": "failed", "detail": "title kosong."}
+                return {"status": "failed", "detail": "title is empty."}
 
             due_at = _parse_due_at(payload.get("due_at"))
             row = {
@@ -327,7 +327,7 @@ def apply_operation(
             if not update_fields:
                 return {
                     "status": "failed",
-                    "detail": "Tidak ada perubahan yang valid.",
+                    "detail": "No valid changes.",
                 }
 
             assignments = ", ".join(f"{column} = ?" for column in update_fields)
@@ -349,7 +349,7 @@ def apply_operation(
                 (is_completed, update_fields["completed_at"], reminder_id),
             )
 
-            verb = "selesai" if is_completed else "belum selesai"
+            verb = "done" if is_completed else "not done"
             return {
                 "status": "applied",
                 "detail": f'Reminder "{title}" ditandai {verb}.',
@@ -366,5 +366,5 @@ def apply_operation(
         logger.warning(f"apply_operation error: {type(exc).__name__}")
         return {
             "status": "failed",
-            "detail": "Terjadi kendala saat menyimpan perubahan.",
+            "detail": "Something went wrong while saving the changes.",
         }

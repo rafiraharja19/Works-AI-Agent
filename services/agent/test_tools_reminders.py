@@ -50,7 +50,7 @@ class ReadToolTests(ReminderTestCase):
     def test_unknown_tool_and_internal_error_are_soft(self) -> None:
         self.assertIn("Unknown tool", self.call("hapus_semua")[0]["error"])
         with mock.patch.object(tr.db, "rows", side_effect=RuntimeError("db mati")):
-            self.assertIn("kendala", self.call("list_personal_reminders")[0]["error"])
+            self.assertIn("went wrong", self.call("list_personal_reminders")[0]["error"])
 
 
 class StagingTests(ReminderTestCase):

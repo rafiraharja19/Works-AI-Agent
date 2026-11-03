@@ -122,7 +122,7 @@ def dispatch_calculator_tool_call(
     if not isinstance(expressions, list) or not expressions:
         return {"error": "expressions must be a non-empty array."}, None
     if len(expressions) > MAX_EXPRESSIONS:
-        return {"error": f"Maksimal {MAX_EXPRESSIONS} ekspresi per panggilan."}, None
+        return {"error": f"At most {MAX_EXPRESSIONS} expressions per call."}, None
 
     results: list[dict[str, str]] = []
     errors: list[dict[str, str]] = []
