@@ -123,6 +123,7 @@ const en = {
   "bot.send": "Send",
   "act.working": "Working…",
   "act.waitingForYou": "Waiting for you",
+  "act.reconnecting": "Reconnecting…",
   "act.waiting": "Waiting for your approval…",
   "act.running.shell": "Running a command…",
   "act.running.read": "Reading files…",

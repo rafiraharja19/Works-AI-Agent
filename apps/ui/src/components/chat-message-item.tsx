@@ -107,8 +107,8 @@ export function ChatMessageItem({
       {m.role === "user" && (
         <MessageAttachmentTiles attachments={m.attachments} fileNames={m.fileNames} />
       )}
-      {m.role === "bot" && m.streaming && !(m.toolActivity && m.toolActivity.length > 0) && (
-        <ActivityStreamHeader startedAt={m.createdAt} stage={m.stages?.at(-1)} awaiting={m.streamStatus === "awaiting_input"} />
+      {m.role === "bot" && m.streaming && (m.reconnecting || !(m.toolActivity && m.toolActivity.length > 0)) && (
+        <ActivityStreamHeader startedAt={m.createdAt} stage={m.stages?.at(-1)} awaiting={m.streamStatus === "awaiting_input"} reconnecting={m.reconnecting} />
       )}
       {m.role === "bot" && m.toolActivity && m.toolActivity.length > 0 && <ActivityGroup items={m.toolActivity} streaming={Boolean(m.streaming)} />}
       {m.role === "bot" && (
