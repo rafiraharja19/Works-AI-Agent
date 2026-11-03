@@ -179,7 +179,7 @@ export type AskUserQuestionItem = {
 
 export type SseFrame =
   | ({ type: "response_outline" } & ResponseOutline)
-  | { type: "status"; stage: string; conversation_id?: string | null }
+  | { type: "status"; stage: string; conversation_id?: string | null; attempt?: number }
   | { type: "token"; text: string }
   | { type: "artifacts"; artifacts: Record<string, unknown>[] }
   | { type: "follow_ups"; message_id: string | null; items: string[] }

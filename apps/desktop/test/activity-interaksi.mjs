@@ -113,6 +113,7 @@ async function installActivityStream() {
     const realFetch = window.fetch.bind(window);
     window.fetch = (input, init) => {
       const url = typeof input === "string" ? input : input.url;
+      if (url.includes("/api/checkpoints?")) return Promise.resolve(new Response(JSON.stringify({ turns: [{ id: "t-uji", created_at: new Date(Date.now() + 1000).toISOString(), tools: ["edit"], files: [{ id: 1, path: "d:/kerja/a.txt", existed: true, tool: "edit", size: 4, status: "changed" }, { id: 2, path: "d:/kerja/b.txt", existed: false, tool: "write_file", size: 4, status: "changed" }] }] }), { status: 200, headers: { "Content-Type": "application/json" } }));
       if (!url.endsWith("/api/chat/stream")) return realFetch(input, init);
       window.__sent.push(1);
       const enc = new TextEncoder();
@@ -145,7 +146,7 @@ async function installReconnectStream() {
         let controller;
         const body = new ReadableStream({ start(c) { controller = c; } });
         window.__push2 = (id, frame) => controller.enqueue(enc.encode(sse(id, frame)));
-        window.__close2 = () => controller.close();
+        window.__close2 = () => { try { controller.close(); } catch {} };
         return Promise.resolve(new Response(body, { status: 200, headers: { "Content-Type": "text/event-stream", "X-Task-Id": "t-rc" } }));
       }
       return realFetch(input, init);
@@ -210,10 +211,15 @@ async function suite(theme) {
   await shot(`${theme}-3-shell`);
 
   await push({ type: "token", text: "Selesai." });
-  await push({ type: "done", conversation_id: null, message_id: null, model: null, route: null, sources: null, web_sources: null, images: null, message: "Selesai." });
+  await push({ type: "done", conversation_id: "conv-uji", message_id: null, model: null, route: null, sources: null, web_sources: null, images: null, message: "Selesai." });
   await ev(`window.__close()`);
   await sleep(800);
   check("setelah giliran selesai grup tetap ada dengan durasi tersimpan", Boolean(await groupState()) && /1\.8s|1\.9s|\d+s/.test(String(await headerText())), String(await headerText()));
+  check("ringkasan giliran 'Worked for … · Ran a command…' tampil di bawah jawaban", await ev(`/Worked for .* · Ran a command/.test(document.querySelector("[data-turn-summary]")?.innerText ?? "")`), String(await ev(`document.querySelector("[data-turn-summary]")?.innerText ?? null`)));
+  check("footer 'Changed 2 files · View changes · Roll back' tampil di jawaban terakhir", await ev(`/Changed 2 files/.test(document.querySelector("[data-turn-changes]")?.innerText ?? "") && /View changes/.test(document.querySelector("[data-turn-changes]")?.innerText ?? "") && /Roll back/.test(document.querySelector("[data-turn-changes]")?.innerText ?? "")`), String(await ev(`document.querySelector("[data-turn-changes]")?.innerText ?? null`)));
+  await ev(`document.querySelector("[data-turn-changes]")?.scrollIntoView({ block: "center" })`);
+  await sleep(400);
+  await shot(`${theme}-3b-ringkasan`);
 
   // Stop: kartu berjalan menjadi cancelled
   await ev(`location.hash = "#/chat"`);

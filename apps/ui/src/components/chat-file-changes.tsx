@@ -9,6 +9,8 @@ import { Badge } from "@/components/kit";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Spinner } from "@/components/ui/spinner";
+import { UnstyledButton } from "@/components/ui/unstyled";
+import { translate } from "@/lib/i18n";
 import { CHECKPOINT_REASON_LABEL, checkpointsApi, type CheckpointFile, type CheckpointTurn } from "@/lib/checkpoints-api";
 import { confirmAction } from "@/lib/confirm";
 
@@ -79,7 +81,7 @@ function TurnSection({ turn, onRestore, busy }: { turn: CheckpointTurn; onRestor
 }
 
 /** Tombol "File changes" di toolbar chat dan dialognya: giliran yang mengubah berkas, diff, dan pemulihan dari checkpoint (15.1-e). Tersembunyi bila tidak ada perubahan. */
-export function ChatFileChanges({ conversationId, pending, variant = "icon" }: { conversationId: string | null; pending: boolean; variant?: "icon" | "card" }) {
+export function ChatFileChanges({ conversationId, pending, variant = "icon", turnStartedAt }: { conversationId: string | null; pending: boolean; variant?: "icon" | "card" | "footer"; turnStartedAt?: number }) {
   const [open, setOpen] = useState(false);
   const queryClient = useQueryClient();
   const query = useQuery({ queryKey: ["checkpoints", conversationId], queryFn: () => checkpointsApi.list(conversationId as string), enabled: Boolean(conversationId), refetchInterval: pending ? 5000 : false }); // ikut hidup selama giliran berjalan (14b.9d)
@@ -101,6 +103,11 @@ export function ChatFileChanges({ conversationId, pending, variant = "icon" }: {
   const turns = query.data ?? [];
   if (!conversationId || turns.length === 0) return null;
   const fileCount = new Set(turns.flatMap((turn) => turn.files.map((file) => file.path))).size;
+  // Footer di bawah jawaban terakhir (14b.9e): hanya giliran terbaru, dan hanya bila checkpoint-nya dibuat sesudah pesan pengguna memulai giliran ini.
+  const latest = turns[0];
+  const latestChanged = latest ? latest.files.filter((file) => file.status === "changed") : [];
+  const footerTurn = variant === "footer" && latest && turnStartedAt !== undefined && Date.parse(latest.created_at) >= turnStartedAt - 2000 && latestChanged.length > 0 ? latest : null;
+  if (variant === "footer" && !footerTurn) return null;
 
   const onRestore = async (ids: number[], scope: "file" | "turn", files: CheckpointFile[]) => {
     const deleted = files.filter((file) => !file.existed).length;
@@ -117,7 +124,24 @@ export function ChatFileChanges({ conversationId, pending, variant = "icon" }: {
 
   return (
     <>
-      {variant === "card" ? (
+      {variant === "footer" && footerTurn ? (
+        <p data-turn-changes="" className="flex flex-wrap items-center gap-x-1.5 px-1 text-footnote text-muted-foreground">
+          <span>{latestChanged.length === 1 ? translate("act.changed.one") : translate("act.changed.many", { n: latestChanged.length })}</span>
+          <span aria-hidden>·</span>
+          <UnstyledButton type="button" onClick={() => setOpen(true)} className="cursor-pointer rounded-md px-0.5 text-accent-link hover:underline">
+            {translate("act.changed.view")}
+          </UnstyledButton>
+          <span aria-hidden>·</span>
+          <UnstyledButton
+            type="button"
+            disabled={restore.isPending}
+            onClick={() => void onRestore(latestChanged.map((file) => file.id), "turn", latestChanged)}
+            className="cursor-pointer rounded-md px-0.5 text-accent-link hover:underline disabled:opacity-50"
+          >
+            {translate("act.changed.rollBack")}
+          </UnstyledButton>
+        </p>
+      ) : variant === "card" ? (
         <InspectorCard title="Changes" summary={`${fileCount} ${fileCount === 1 ? "file" : "files"}`}>
           <p className="text-footnote text-muted-foreground">
             {turns.length} {turns.length === 1 ? "turn" : "turns"} changed files in this conversation.

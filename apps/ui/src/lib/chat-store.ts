@@ -1451,7 +1451,7 @@ async function runStream(params: {
           applySlice(run, { conversationId: frame.conversation_id });
         }
         stages.push(frame.stage);
-        patchRunMessage(run, params.botMessageId, { stages: [...stages] });
+        patchRunMessage(run, params.botMessageId, { stages: [...stages], retryAttempt: frame.stage === "retrying" ? frame.attempt : undefined });
       } else if (
         frame.type === "segment_start" ||
         frame.type === "segment_delta" ||
@@ -2396,7 +2396,7 @@ async function runResumeStream(params: {
         }
       } else if (frame.type === "status") {
         stages.push(frame.stage);
-        patchRunMessage(run, params.botMessageId, { stages: [...stages] });
+        patchRunMessage(run, params.botMessageId, { stages: [...stages], retryAttempt: frame.stage === "retrying" ? frame.attempt : undefined });
       } else if (
         frame.type === "segment_start" ||
         frame.type === "segment_delta" ||
