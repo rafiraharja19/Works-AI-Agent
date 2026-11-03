@@ -386,6 +386,16 @@ Uji manual: gambar lazy dan gambar rusak (W3.2), iframe web-app (galat skrip, ti
 
 Uji manual: M10 (side chat, reading mode, ekspor, arsip).
 
+### 14b.10d WebAppFrame berjalan di Electron (N14b-2, K5) — BERHENTI: tinjauan keamanan
+Baca: [tinjauan-keamanan-14b-10b-webapp.md](../status/tinjauan-keamanan-14b-10b-webapp.md), `apps/desktop/src/csp.mjs`, pola `sandboxFrame` / `/python-frame.html`. Butuh: 14b.10b di-merge.
+
+| Irisan | ID | Perubahan | Berkas | Tes | Selesai bila |
+|---|---|---|---|---|---|
+| 10d-1 | N14b-2 | Tes merah dulu: e2e Electron membuktikan iframe web-app menjalankan skrip inline (pesan balik terkirim). Lalu dokumen iframe terpisah `app://works/webapp-frame.html` dengan CSP sendiri: `script-src 'unsafe-inline'`, `connect-src 'none'`, `img-src data: blob:`, `form-action 'none'`, `frame-ancestors 'self'`. HTML artifact dikirim lewat `postMessage` dan ditulis ke dokumen; tetap `sandbox="allow-scripts"` tanpa `allow-same-origin`. CSP aplikasi utama tidak berubah | `apps/desktop/src/csp.mjs`, protokol `app://`, `chat-artifact-webapp.tsx`, `apps/desktop/test/e2e.mjs`, `units.test.mjs` | e2e: skrip jalan, tinggi dilaporkan, akses ke induk/jaringan/navigasi atas tetap gagal; unit: CSP dokumen utama tanpa `unsafe-inline` | Widget interaktif di Electron; tinjauan keamanan ulang lulus |
+| 10d-2 | N14b-2 | Cek jalur remote web (CSP dari FastAPI) dan samakan perilakunya | `services/agent` (header CSP), UI | tes header | Perilaku sama di Electron dan remote |
+
+Uji manual: widget interaktif (kalkulator, kuis) di Electron terang dan gelap; widget berisi `fetch` ke luar tetap gagal.
+
 ### 14b.9 Agentic activity stream (§14, mockup `works_agentic_activity_stream_mockup`)
 Baca: §14 rencana ini, `C:\Users\user\Downloads\agentic-activity-stream.md` (disalin ke `docs/design/agentic-activity-stream.md` di 14b.1), mockup activity stream di `mockup-14b.html`.
 
@@ -522,6 +532,7 @@ Uji manual: kinerja gulir 300 pesan di build produksi Electron (frame, long task
 | 2026-11-01 | AS-49, B4a, B4f *(baru)*, 9f, 4d, §14.2a | Pembelajaran otomatis tampil di stream (ekstraksi per giliran + tinjauan setelah giliran); tinjauan kebiasaan di Knowledge | Pertanyaan pemilik lewat sesi lain | disetujui pemilik |
 | 2026-11-01 | §14.2b, K1, K2, §6a, B2a, B2g/B2h *(baru)*, 16a–16d, 1a, 1d | Kartu Keputusan (acuan `decision-card.md`, AS-50–57). **Kartu pertanyaan pindah dari atas composer ke dalam kolom chat (inline)**, ciut di tempat setelah dijawab; Pin dihapus; chip "waiting for your answer" di dock; konfirmasi 2 opsi = tombol mendatar + Ctrl ⏎ | Revisi pemilik + mockup `works_inline_question_card_mockup` | disetujui pemilik |
 | 2026-11-01 | §10, §15, B1a, B1d, B1e, B2a–B2g, B3g, B4a–B4f, AS-49, 5c, 6a, 6e, 9a, 9e | Audit ulang terhadap 1.9.8 (3fb85df): koreksi fakta per lapisan dengan bukti kode dan probe; N14b-1 (kartu dimuat ulang kehilangan `diff`, teks dipotong 4.000) masuk B2a; `memory_saved` dibatalkan; B1e dan B2f/B2g diperkecil; fitur 1.9.8 yang wajib dipertahankan dicatat; kartu izin selalu baris bernomor; tuan rumah kartu setelah muat ulang = bubble sementara | Permintaan pemilik setelah rilis 1.9.8 | disetujui pemilik |
+| 2026-11-03 | N14b-2, 14b.10d *(baru)* | Skrip inline widget web-app diblokir CSP induk di Electron (diuji, fail-closed). Perbaikan menjadi sub-fase tersendiri 14b.10d (dokumen iframe terpisah ber-CSP sendiri, pola `python-frame.html`); CSP aplikasi **tidak** dilonggarkan | Tinjauan keamanan 14b.10b ([tinjauan-keamanan-14b-10b-webapp.md](../status/tinjauan-keamanan-14b-10b-webapp.md)) | disetujui pemilik |
 | 2026-11-02 | 9a, 9f, B4f (irisan susulan **9f-2**) | `learning_update` tidak dikirim sebagai frame: tinjauan belajar jalan di thread latar setelah stream ditutup, jadi `learned` (B4f) baru ada setelah giliran. Opsi A dipilih pemilik: setelah frame akhir (`done`/`response_done`) klien memanggil `GET /api/conversations/{id}/active-path` dan memperbarui `learned` pesan asisten itu, diulang paling banyak 3 kali (jeda 2 s, 4 s, 8 s) sampai ada hasil atau habis; berhenti bila percakapan berganti. Frame `learning_update` tetap diterima bila run kebetulan masih terbuka. Tanpa perubahan backend. Tes: `chat-store`/`chat-sse` dengan pengatur waktu palsu (hasil muncul pada percobaan ke-2; tanpa hasil → berhenti setelah 3 kali; ganti percakapan membatalkan). | Batasan B4f yang dicatat di PR 14b.B4 | disetujui pemilik |
 
 ## 9. Keputusan yang ikut disetujui bersama rencana ini
