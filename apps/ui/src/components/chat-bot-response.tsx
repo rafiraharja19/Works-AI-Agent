@@ -6,7 +6,7 @@ import { segmentsForMessage } from "@/lib/chat-segments";
 import { pairBeforeAfter } from "@/lib/code-block-meta";
 import type { ResponseOutline } from "@/lib/chat/outline";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ChatSegmentList } from "@/components/chat-segment-list";
+import { ChatSegmentList, type SegmentInsert } from "@/components/chat-segment-list";
 import { ChatResponseToc } from "@/components/chat-response-toc";
 import { ChatBubble, ChatMarkdown, prepareMarkdownText } from "@/components/chat-markdown";
 import { ChatStreamStatus, ChatVersionNavigator } from "@/components/chat-stream-status";
@@ -48,6 +48,7 @@ export function ChatBotResponse({
   onRespondToAction,
   onDisplayedVersionChange,
   onReadingMessageChange,
+  activityInserts,
   allowSectionActions = false,
   canSendSectionFollowup = false,
 }: {
@@ -68,6 +69,8 @@ export function ChatBotResponse({
     decisions: ActionDecisionInput[],
   ) => Promise<{ ok: boolean; results?: Array<{ id: string; status: string; detail?: string }> }>;
   onDisplayedVersionChange?: (version: ResponseVersion) => void;
+  /** Grup aktivitas yang menyela narasi (R4b); hanya untuk versi terbaru. */
+  activityInserts?: readonly SegmentInsert[];
 }) {
   const contentRef = useRef<HTMLDivElement>(null);
   const { lang } = useI18n();
@@ -204,6 +207,7 @@ export function ChatBotResponse({
               onRepairDiagram={onRepairDiagram}
               onOpenPanel={onOpenPanel}
               onRespondToAction={onRespondToAction}
+              inserts={activityInserts}
             />
           ) : (
             <ChatBubble role="bot" error={selected.status === "failed"}>

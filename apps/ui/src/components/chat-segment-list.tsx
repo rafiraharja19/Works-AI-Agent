@@ -1,6 +1,6 @@
 import { ChatCalcScope } from "@/components/chat-calc";
 import { useI18n } from "@/lib/i18n";
-import { Component, type ErrorInfo, type ReactNode } from "react";
+import { Component, Fragment, type ErrorInfo, type ReactNode } from "react";
 import { motion } from "framer-motion";
 import { ChatBubble, ChatMarkdown } from "@/components/chat-markdown";
 import { ChatArtifactBlock } from "@/components/chat-artifact-block";
@@ -67,6 +67,56 @@ function artifactOf(
   return segment.type === "artifact_ref" ? undefined : segment.payload;
 }
 
+/** Sisipan di tengah teks (R4b): `offset` = karakter teks jawaban yang sudah terkirim saat sisipan dimulai. */
+export type SegmentInsert = { key: string; offset: number; node: ReactNode };
+
+type Entry = { kind: "segment"; segment: ResponseSegment } | { kind: "insert"; insert: SegmentInsert };
+
+/** Titik potong aman: bukan di dalam blok kode terbuka (jumlah ``` ganjil), selain itu persis di posisi. */
+function safeSplit(text: string, index: number): number {
+  const before = text.slice(0, index);
+  return ((before.match(/```/g) ?? []).length % 2 === 1) ? text.length : index;
+}
+
+/** Menyelipkan sisipan ke urutan segmen: teks markdown dipotong di posisi sisipan (koordinat teks datar, antar-segmen "
+
+"). */
+export function interleaveInserts(segments: ResponseSegment[], inserts: readonly SegmentInsert[] | undefined): Entry[] {
+  if (!inserts || inserts.length === 0) return segments.map((segment) => ({ kind: "segment" as const, segment }));
+  const pending = [...inserts].sort((a, b) => a.offset - b.offset);
+  const out: Entry[] = [];
+  let cursor = 0;
+  let firstMarkdown = true;
+  for (const segment of segments) {
+    if (segment.type !== "markdown" || segment.text.length === 0) {
+      out.push({ kind: "segment", segment });
+      continue;
+    }
+    if (!firstMarkdown) cursor += 2;
+    firstMarkdown = false;
+    const start = cursor;
+    const end = start + segment.text.length;
+    cursor = end;
+    let from = 0;
+    let piece = 0;
+    const emit = (to: number) => {
+      const text = segment.text.slice(from, to);
+      if (text.trim().length > 0) out.push({ kind: "segment", segment: { ...segment, id: piece === 0 && from === 0 ? segment.id : `${segment.id}~${piece}`, text } });
+      if (text.trim().length > 0) piece += 1;
+      from = to;
+    };
+    while (pending.length > 0 && pending[0]!.offset < end) {
+      const at = safeSplit(segment.text, Math.min(segment.text.length, Math.max(from, pending[0]!.offset - start)));
+      emit(at);
+      out.push({ kind: "insert", insert: pending.shift()! });
+    }
+    if (from === 0) out.push({ kind: "segment", segment });
+    else emit(segment.text.length);
+  }
+  for (const insert of pending) out.push({ kind: "insert", insert });
+  return out;
+}
+
 /**
  * Merender pesan bot sebagai urutan segmen (protokol v2, atau pesan lama lewat adapter): teks -> visual -> teks pada
  * posisi semantiknya, tanpa mengelompokkan artifact di akhir. `suggestions` dirender oleh chip saran, bukan di sini;
@@ -82,7 +132,9 @@ export function ChatSegmentList({
   onRepairDiagram,
   onOpenPanel,
   onRespondToAction,
+  inserts,
 }: {
+  inserts?: readonly SegmentInsert[];
   message: SegmentMessage;
   pending: boolean;
   streaming?: boolean;
@@ -95,22 +147,29 @@ export function ChatSegmentList({
 }) {
   const { t } = useI18n();
   const segments = segmentsForMessage(message);
-  const lastMarkdownIndex = segments.reduce(
-    (last, segment, index) => (segment.type === "markdown" ? index : last),
+  const entries = interleaveInserts(segments, inserts);
+  const lastMarkdownIndex = entries.reduce(
+    (last, entry, index) => (entry.kind === "segment" && entry.segment.type === "markdown" ? index : last),
     -1,
   );
   if (segments.length === 0) {
     // Bubble kosong selama streaming awal; tidak ada jawaban sama sekali bila sudah selesai.
+    const tail = (inserts ?? []).map((insert) => <Fragment key={insert.key}>{insert.node}</Fragment>);
     return streaming ? (
-      <ChatBubble role="bot" error={message.error} source={message.source}>
-        {""}
-      </ChatBubble>
-    ) : null;
+      <>
+        <ChatBubble role="bot" error={message.error} source={message.source}>
+          {""}
+        </ChatBubble>
+        {tail}
+      </>
+    ) : tail.length > 0 ? <>{tail}</> : null;
   }
   const markdownText = segments.flatMap((segment) => (segment.type === "markdown" ? [segment.text] : [])).join("\n\n");
   return (
     <ChatCalcScope text={markdownText} streaming={Boolean(streaming)}>
-      {segments.map((segment, position) => {
+      {entries.map((entry, position) => {
+        if (entry.kind === "insert") return <Fragment key={entry.insert.key}>{entry.insert.node}</Fragment>;
+        const segment = entry.segment;
         if (segment.type === "citation_group") return null;
         if (segment.type === "markdown") {
           return (

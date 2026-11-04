@@ -1025,3 +1025,13 @@ input:focus-visible + [data-checkbox-box] {
   border-width: 2px;
   border-color: var(--accent-link);
 }
+
+/* Teks aktivitas (R4b, apple-design §2.5): baris dan header = ukuran jawaban; isi kartu satu langkah di bawahnya. Dihitung di elemen, jadi side chat (yang menimpa --chat-body-size) ikut. */
+.activity-text {
+  font-size: var(--chat-body-size);
+  line-height: 1.5;
+}
+.activity-detail-text {
+  font-size: calc(var(--chat-body-size) - 0.125rem);
+  line-height: 1.5;
+}

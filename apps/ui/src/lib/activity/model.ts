@@ -21,6 +21,8 @@ export type ToolActivityItem = {
   stats?: { lines_added: number; lines_removed: number } | null;
   error_code?: string | null;
   auto?: boolean;
+  /** Karakter teks jawaban yang sudah terkirim saat item dimulai (R4a); tanpa nilai = riwayat lama. */
+  text_offset?: number | null;
 };
 
 const KINDS = new Set<string>(["shell", "read", "edit", "write", "search", "fetch", "mcp", "browser", "memory", "preference", "other"]);
@@ -43,9 +45,13 @@ export function parseToolActivityList(value: unknown): ToolActivityItem[] | unde
 }
 
 /** Frame yang sama dikirim lagi saat hasil tiba: perbarui di tempat, urutan panggilan dipertahankan. */
-export function upsertToolActivity(list: readonly ToolActivityItem[], item: ToolActivityItem): ToolActivityItem[] {
+export function upsertToolActivity(list: readonly ToolActivityItem[], item: ToolActivityItem, liveOffset?: number): ToolActivityItem[] {
   const index = list.findIndex((existing) => existing.id === item.id);
-  if (index === -1) return [...list, item];
+  if (index === -1) {
+    // Live: bila backend tidak membawa posisi, rekam panjang teks yang sudah diterima saat frame tiba.
+    const positioned = typeof item.text_offset !== "number" && liveOffset !== undefined ? { ...item, text_offset: liveOffset } : item;
+    return [...list, positioned];
+  }
   const next = [...list];
   next[index] = { ...list[index]!, ...item };
   return next;
@@ -126,4 +132,23 @@ export function recalledCount(item: ToolActivityItem): number {
   } catch {
     return (item.result_preview.match(/"content"\s*:/g) ?? []).length;
   }
+}
+
+export type ActivityBlock = { offset: number; items: ToolActivityItem[] };
+
+/**
+ * Memecah item menjadi grup menurut posisi sisip teks (N14b-80): item berurutan dengan posisi sama = satu grup.
+ * Tanpa satu pun posisi (riwayat lama) = satu grup di atas teks. Item tanpa posisi mewarisi posisi item sebelumnya (atau 0).
+ */
+export function splitByTextOffset(items: readonly ToolActivityItem[]): ActivityBlock[] {
+  if (!items.some((item) => typeof item.text_offset === "number")) return items.length > 0 ? [{ offset: 0, items: [...items] }] : [];
+  const blocks: ActivityBlock[] = [];
+  let offset = 0;
+  for (const item of items) {
+    if (typeof item.text_offset === "number") offset = Math.max(offset, item.text_offset);
+    const last = blocks.at(-1);
+    if (last && last.offset === offset) last.items.push(item);
+    else blocks.push({ offset, items: [item] });
+  }
+  return blocks;
 }
