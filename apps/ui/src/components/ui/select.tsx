@@ -39,6 +39,12 @@ function Listbox({ options, value, onPick, searchable, listId }: { options: Sele
   };
   const [active, setActive] = React.useState(() => Math.max(0, options.findIndex((option) => option.value === value)));
   const boxRef = React.useRef<HTMLDivElement>(null);
+  // Fokus awal ke daftar hanya saat dipasang. Ref callback inline akan memfokuskan ulang di setiap render (mis. token streaming),
+  // sehingga fokus tercuri kembali dari pemicu selama animasi tutup (14b.17d).
+  const listRef = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => {
+    if (!searchable) listRef.current?.focus();
+  }, [searchable]);
   React.useEffect(() => {
     boxRef.current?.querySelector<HTMLElement>('[data-active="true"]')?.scrollIntoView?.({ block: "nearest" });
   }, [active, shown]);
@@ -79,9 +85,7 @@ function Listbox({ options, value, onPick, searchable, listId }: { options: Sele
         id={listId}
         role="listbox"
         tabIndex={searchable ? -1 : 0}
-        ref={(node) => {
-          if (node && !searchable) node.focus();
-        }}
+        ref={listRef}
         className="max-h-64 overflow-y-auto rounded-md "
       >
         {shown.length === 0 ? <p className="px-2 py-1.5 text-callout text-muted-foreground">No matches</p> : null}

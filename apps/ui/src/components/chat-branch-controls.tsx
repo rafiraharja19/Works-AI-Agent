@@ -8,7 +8,8 @@ import { IconButton } from "./icon-button";
 import { useI18n } from "@/lib/i18n";
 import { treeSiblings, type ConversationTree, type TreeNode } from "@/lib/chat/tree";
 import { clearEditNotice, useEditNotice } from "@/lib/edit-notice";
-import { NativeSelect, UnstyledButton } from "@/components/ui/unstyled";
+import { UnstyledButton } from "@/components/ui/unstyled";
+import { Select } from "@/components/ui/select";
 import { buttonVariants } from "@/components/ui/button";
 
 const button =
@@ -221,18 +222,13 @@ export function ChatBranchComparison({
               >
                 <label className="block space-y-1 text-body">
                   <span>{column.label}</span>
-                  <NativeSelect
+                  <Select
                     aria-label={column.label}
                     value={column.id}
-                    onChange={(event) => column.change(event.target.value)}
-                    className="input-field min-h-10 w-full"
-                  >
-                    {siblings.map((item, index) => (
-                      <option key={item.id} value={item.id}>
-                        {t("bot.treeVersion", { n: index + 1, total: siblings.length })}
-                      </option>
-                    ))}
-                  </NativeSelect>
+                    onValueChange={column.change}
+                    options={siblings.map((item, index) => ({ value: item.id, label: t("bot.treeVersion", { n: index + 1, total: siblings.length }) }))}
+                    className="w-full"
+                  />
                 </label>
                 <CompareMessage node={node} />
                 <UnstyledButton
