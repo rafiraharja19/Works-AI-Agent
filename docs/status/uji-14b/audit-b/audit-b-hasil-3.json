@@ -1,0 +1,62 @@
+{
+ "data": "C:\\Users\\user\\AppData\\Local\\Temp\\works-audit-b-6uPAyA",
+ "konsol": [],
+ "blok": {},
+ "sidechat": {},
+ "r": {
+  "W1 Data": {
+   "sw": 1272,
+   "cw": 1062,
+   "sr": 1280,
+   "wide": [],
+   "mdTable": "rgb(13, 13, 15)"
+  },
+  "W2 Belajar": {
+   "sw": 1062,
+   "cw": 1062,
+   "sr": 1280,
+   "wide": [],
+   "mdTable": null
+  },
+  "W3 Media": {
+   "sw": 1062,
+   "cw": 1062,
+   "sr": 1280,
+   "wide": [],
+   "mdTable": null
+  },
+  "W4 Kode dan diagram": {
+   "sw": 1062,
+   "cw": 1062,
+   "sr": 1280,
+   "wide": [
+    "CODE. r=1394",
+    "SPAN.token r=1286",
+    "SPAN. r=1386",
+    "SPAN.token r=1394"
+   ],
+   "mdTable": null
+  },
+  "W5 Web-app": {
+   "sw": 1062,
+   "cw": 1062,
+   "sr": 1280,
+   "wide": [],
+   "mdTable": null
+  },
+  "W6 Markdown": {
+   "sw": 1062,
+   "cw": 1062,
+   "sr": 1280,
+   "wide": [],
+   "mdTable": "rgb(13, 13, 15)"
+  },
+  "W7 Aksi dan kalkulasi": {
+   "sw": 1062,
+   "cw": 1062,
+   "sr": 1280,
+   "wide": [],
+   "mdTable": null
+  }
+ }
+}

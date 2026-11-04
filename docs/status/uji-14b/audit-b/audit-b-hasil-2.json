@@ -1,0 +1,62 @@
+{
+ "data": "C:\\Users\\user\\AppData\\Local\\Temp\\works-audit-b-3KAOiA",
+ "konsol": [],
+ "blok": {},
+ "sidechat": {},
+ "r": {
+  "scroller": {
+   "pageScroll": [
+    1272,
+    1062
+   ],
+   "overflowing": [
+    "DIV.relative min-h-0 flex-1 overflow-y-auto overscroll-contain p:1272>1062",
+    "DIV.overflow-x-auto rounded-xl border border-border:1185>733"
+   ]
+  },
+  "idleActionOpacity": "0",
+  "rowsBefore": 12,
+  "clicked": true,
+  "rowsAfter": 25,
+  "tableBtn": [
+   "Expand to panel",
+   "Save as CSV",
+   "Save as Excel",
+   "Kolom 0 dengan judul panjangNot sorted",
+   "Kolom 1 dengan judul panjangNot sorted",
+   "Kolom 2 dengan judul panjangNot sorted",
+   "Kolom 3 dengan judul panjangNot sorted",
+   "Kolom 4 dengan judul panjangNot sorted"
+  ],
+  "w3": [
+   {
+    "k": "audio",
+    "h": 88,
+    "w": 768,
+    "t": "Audio tanpa sumber"
+   }
+  ],
+  "w3imgs": [
+   {
+    "w": 1600,
+    "ok": true,
+    "h": 239
+   },
+   {
+    "w": 400,
+    "ok": true,
+    "h": 239
+   },
+   {
+    "w": 0,
+    "ok": false,
+    "h": 239
+   }
+  ],
+  "w4": {
+   "pre": 3,
+   "codeBlocks": 0,
+   "diagrams": 0
+  }
+ }
+}
