@@ -82,7 +82,7 @@ function DetailBlock({ question }: { question: AskUserQuestionItem }) {
   const text = diff ?? detail!.text;
   // Hanya blok ini yang menggulir (kartu dibatasi 40% tinggi jendela); Copy tetap terlihat di kepala blok.
   return (
-    <div data-detail="" className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-border bg-surface-2">
+    <div data-detail="" className="flex max-h-[max(4.5rem,calc(40vh-12rem))] min-h-[4.5rem] flex-1 flex-col overflow-hidden rounded-lg border border-border bg-surface-2">
       <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border px-3 py-1 text-footnote text-muted-foreground">
         <span>{diff ? "Proposed changes" : "Details"}</span>
         <IconButton size="sm" label="Copy" onClick={() => void navigator.clipboard?.writeText(text)}>
@@ -297,11 +297,11 @@ export function QuestionCard({
         {question.target ? <p className="break-all rounded-md bg-surface-2 px-2 py-1 font-mono text-footnote text-foreground">{question.target}</p> : null}
       </>
     ) : kind === "plan" ? (
-      <div className="min-h-0 shrink overflow-auto" data-testid="plan-card">
+      <div className="max-h-[max(4.5rem,calc(40vh-12rem))] min-h-[4.5rem] overflow-auto" data-testid="plan-card">
         <PlanBody id={questionId} text={question.detail?.text ?? headline(question)} />
       </div>
     ) : kind === "approval" ? (
-      <div className="min-h-0 shrink overflow-auto rounded-lg border border-border bg-surface-2 p-3" data-detail="">
+      <div className="max-h-[max(4.5rem,calc(40vh-12rem))] min-h-[4.5rem] overflow-auto rounded-lg border border-border bg-surface-2 p-3" data-detail="">
         <p id={questionId} className="whitespace-pre-wrap break-words font-mono text-footnote leading-snug text-foreground">
           {headline(question)}
         </p>
@@ -313,7 +313,7 @@ export function QuestionCard({
     );
 
   return (
-    <div ref={rootRef} role="group" aria-labelledby={questionId} data-question-card data-kind={kind} onKeyDown={onKeyDown} className="flex max-h-[40vh] min-h-48 flex-col gap-2.5 overflow-hidden rounded-xl border border-border bg-surface p-3 sm:p-4">
+    <div ref={rootRef} role="group" aria-labelledby={questionId} data-question-card data-kind={kind} onKeyDown={onKeyDown} className="flex min-h-48 flex-col gap-2.5 rounded-xl border border-border bg-surface p-3 sm:p-4">
       <p className="sr-only" aria-live="polite">
         {t("bot.askUserQuestionStep", { current: stepIndex + 1, total: questions.length })}
       </p>

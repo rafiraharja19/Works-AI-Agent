@@ -19,7 +19,7 @@ Asal: laporan audit `docs/status/komparasi/14b-16.md` (2026-11-04). Desain diset
 - **Belum ada: "model cadangan dipakai."** UI tidak punya sinyal itu (backend tidak mengirim frame saat pindah ke `fallback_model`). Mockup memuatnya; ditunda sampai backend mengirim sinyal. Diputuskan terpisah.
 
 ## N14b-34: kartu izin
-- Kartu `max-h-[40vh]`, kolom flex; judul, opsi, dan tombol tidak menggulir; hanya blok detail (`ChatDiffView` atau teks mono) menggulir. Kepala blok punya tombol Copy.
+- Keputusan pemilik (2026-11-05, opsi A): opsi Allow/Deny selalu terlihat; tinggi kartu = max(40vh, kebutuhan tombol). Hanya blok detail yang menggulir, dibatasi `max(4.5rem, 40vh-12rem)` dengan minimum sekitar 3 baris. Kepala blok punya tombol Copy. (Semula kartu `max-h-[40vh]` memotong opsi Deny; ditemukan sapuan `dock-question`.)
 - **Penyimpangan dari rencana 16a:** blok tidak memakai `CodeBlock` chat (penyorot sintaks, unduh, dan nomor baris terlalu berat untuk kartu izin); diff memakai `ChatDiffView` yang sudah memakai token tambah/hapus.
 
 ## Verifikasi

@@ -101,7 +101,13 @@ async function suite(theme) {
   await page.send("Input.insertText", { text: "buat rencana" });
   await sleep(600);
   await key("Enter", { code: "Enter", vk: 13, text: "\r" });
-  await shot(`${theme}-0-enviado`); // tangkapan layar memaksa satu frame render (jendela bisa di latar)
+  for (let tries = 0; tries < 4 && !(await ev(`window.__sent === 1`)); tries++) {
+    await shot(`${theme}-0-kirim`); // tangkapan layar memaksa satu frame render (jendela bisa di latar)
+    await sleep(800);
+    if (await ev(`window.__sent === 1`)) break;
+    await click(`document.querySelector("[data-composer-input]")`);
+    await key("Enter", { code: "Enter", vk: 13, text: String.fromCharCode(13) });
+  }
   check("pesan terkirim (stream terkendali terbuka)", Boolean(await waitFor(() => ev(`window.__sent === 1 && !!window.__ctl`), 8000)));
 
   // N14b-30: todo dari frame, tanpa polling.
@@ -137,7 +143,7 @@ async function suite(theme) {
   await waitFor(() => ev(`document.querySelector("[data-question-card][data-kind=approval]")`), 5000);
   await sleep(500);
   const perm = await ev(`(() => { const c = document.querySelector("[data-question-card][data-kind=approval]"); if (!c) return null; const r = c.getBoundingClientRect(); const d = c.querySelector("[data-detail]"); const dd = d && [...d.querySelectorAll("*")].find((e) => e.scrollHeight > e.clientHeight + 2 && /auto|scroll/.test(getComputedStyle(e).overflowY)); const btn = [...c.querySelectorAll("button")].filter((b) => /Allow once|Deny/.test(b.textContent)); return { h: Math.round(r.height), vh: innerHeight, ratio: r.height / innerHeight, detail: !!d, detailScrolls: !!dd, buttonsVisible: btn.length === 2 && btn.every((b) => { const q = b.getBoundingClientRect(); return q.top >= r.top - 1 && q.bottom <= r.bottom + 1 && q.bottom <= innerHeight; }), cardScrolls: c.scrollHeight > c.clientHeight + 2 }; })()`);
-  check("N14b-34: kartu izin ≤ 40% tinggi jendela, detail menggulir, tombol terlihat", perm && perm.ratio <= 0.401 && perm.detail && perm.buttonsVisible, JSON.stringify(perm));
+  check("N14b-34: kartu izin: Allow/Deny terlihat penuh, detail menggulir, kartu tidak melewati 60% tinggi", perm && perm.ratio <= 0.6 && perm.detail && perm.detailScrolls && perm.buttonsVisible, JSON.stringify(perm));
   await shot(`${theme}-4-izin`);
 
   // N14b-33: strip dock.
