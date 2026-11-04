@@ -21,19 +21,14 @@ Brief:
 Selesai bila cabang ter-push, memuat kedua cabang dan `main`, dan konfliknya dijelaskan.
 
 ## Aturan bersama untuk kelompok A, B, dan C (masuk ke setiap brief)
-- Bercabang dari `origin/fase-14b-audit-gabung`, lalu merge `origin/main` terbaru sebelum memotret (§3.5 butir 3).
+- Bercabang dari `origin/fase-14b-audit-gabung` (7542f48, sudah memuat kedua cabang audit dan `main` 441b534), lalu merge `origin/main` terbaru sebelum memotret (§3.5 butir 3).
 - Format laporan mengikuti §3.5 butir 1–6 `rencana-14b.md`. Contoh struktur: `docs/status/komparasi/14b-16.md` dan `9f.md`.
 - Laporan di `docs/status/komparasi/<sub-fase>.md`, screenshot di `docs/status/uji-14b/<sub-fase>/`.
 - Baca hanya bagian rencana sub-fase itu, diff PR-nya (`gh pr diff <n>`), bagian mockup yang relevan (`mockup-14b.html`), dan `docs/design/apple-design.md` bila perlu.
 - **Nomor temuan dicadangkan per kelompok** agar tidak bentrok: A = N14b-40 s.d. 59, B = N14b-60 s.d. 79, C = N14b-80 s.d. 99. Nomor terakhir yang terpakai adalah N14b-36.
 - **Jangan mengubah `docs/status/fase-14b.md`.** Baris status ditulis sekali lewat PR dokumen setelah semua kelompok selesai.
 - **Hanya membaca kode.** Bila menemukan cacat, catat sebagai temuan; jangan memperbaikinya.
-- Uji Electron nyata, terang dan gelap, lebar 1280 (aturan pemilik: uji interaksi tiap phase, tanpa cincin fokus). Harness CDP ada di `apps/desktop/test/`. Wajib `Emulation.setFocusEmulationEnabled` karena ada sesi paralel. Pakai port CDP dan port backend yang berbeda dari sesi lain:
-  - A: 9301/8801
-  - B: 9302/8802
-  - C: 9303/8803
-
-  Bila harness tidak bisa memilih port, berhenti dan laporkan.
+- Uji Electron nyata, terang dan gelap, lebar 1280 (aturan pemilik: uji interaksi tiap phase, tanpa cincin fokus). Pakai harness CDP di `apps/desktop/test/`. Skenario yang ada dipakai ulang lebih dulu: A `composer-interaksi.mjs`, B `side-chat-interaksi.mjs`, C `activity-interaksi.mjs`. Harness sudah memakai `WORKS_DATA_DIR` sementara dan port debug acak (`WORKS_DEBUG_PORT`, 19000–19899). Skrip uji baru wajib meniru pola itu. Wajib `Emulation.setFocusEmulationEnabled` karena ada sesi paralel.
 - Data: `WORKS_DATA_DIR` sementara (`mktemp -d`), seed sendiri, jangan sentuh DB nyata. Laporan mencatat SHA, waktu build, dan seed.
 - Commit dan push setiap laporan selesai (tahan putus). Perbarui `docs/status/audit-14b-<kelompok>.md` di setiap batas sub-fase.
 - Sub-fase dalam kelompok dikerjakan sesuai urutan nomor §3.6.
