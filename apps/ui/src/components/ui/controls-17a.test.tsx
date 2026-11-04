@@ -5,6 +5,7 @@ import { Checkbox } from "@/components/kit";
 import { DateTimeField, TimeField } from "@/components/ui/date-time-field";
 import { FilePickButton } from "@/components/ui/file-pick-button";
 import { Combobox, Select } from "@/components/ui/select";
+import { SwitchRow } from "@/components/ui/switch";
 import { formatDateTime, parseDateTime, parseTime } from "@/lib/date-time-parts";
 import { pickOption, selectedLabel } from "@/test/pick-option";
 
@@ -314,5 +315,28 @@ describe("FilePickButton", () => {
   it("is disabled as a whole", () => {
     render(<FilePickButton disabled onPick={() => {}} />);
     expect((screen.getByRole("button", { name: "Choose file" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+});
+
+describe("SwitchRow", () => {
+  it("names the switch from its label, links the description, and toggles from the switch or the label", () => {
+    const onChange = vi.fn();
+    render(<SwitchRow label="Enable the Email channel" description="Replies go out from your address." checked={false} onCheckedChange={onChange} />);
+    const control = screen.getByRole("switch", { name: "Enable the Email channel" });
+    expect(control.getAttribute("aria-describedby")).toBe(screen.getByText("Replies go out from your address.").id);
+    fireEvent.click(control);
+    expect(onChange).toHaveBeenLastCalledWith(true);
+    fireEvent.click(screen.getByText("Enable the Email channel"));
+    expect(onChange).toHaveBeenCalledTimes(2);
+  });
+
+  it("shows the state, and does nothing when disabled", () => {
+    const onChange = vi.fn();
+    const { rerender } = render(<SwitchRow label="Run code" checked onCheckedChange={onChange} />);
+    expect(screen.getByRole("switch", { name: "Run code" }).getAttribute("aria-checked")).toBe("true");
+    expect(screen.getByRole("switch", { name: "Run code" }).hasAttribute("aria-describedby")).toBe(false);
+    rerender(<SwitchRow label="Run code" checked disabled onCheckedChange={onChange} />);
+    fireEvent.click(screen.getByText("Run code"));
+    expect(onChange).not.toHaveBeenCalled();
   });
 });
