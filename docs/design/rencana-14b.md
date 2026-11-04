@@ -642,7 +642,7 @@ Uji manual: kinerja gulir 300 pesan di build produksi Electron (frame, long task
 | R-c | Versi, CHANGELOG, prosedur PLAN §7.2, penerbitan (izin tetap R2, memori `r2-publish-permission`) | Rilis terbit |
 | R-d | Status audit (semua ID → DIPERBAIKI + PR), memori proyek, `docs/status/fase-14b.md` selesai | — |
 
-### 14b.17 Adopsi kontrol Works (N14b-21)
+### 14b.17 Adopsi kontrol Works (N14b-21) — SELESAI (PR 232, 234–238, 244)
 Rencana rinci: [rencana-14b-17-adopsi-kontrol.md](rencana-14b-17-adopsi-kontrol.md). Primitif `Switch`, `Select`/`Combobox`, `BadgeList` dari 14b.6 belum dipakai; 16 berkas dengan 32 `NativeSelect`, kotak centang, input tanggal/jam/berkas bawaan diganti dalam satu sub-fase (keputusan pemilik 2026-11-04).
 | Irisan | Isi |
 |---|---|
