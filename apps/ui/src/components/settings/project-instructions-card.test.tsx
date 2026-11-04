@@ -32,7 +32,7 @@ describe("Project instructions card", () => {
     const calls = stubBackend({ "GET /api/project-instructions": OVERVIEW, "PUT /api/project-instructions": { folder: OVERVIEW.folders[0] } });
     renderWithApp(<ProjectInstructionsCard />);
     await screen.findByText("D:\\Work\\app");
-    const boxes = screen.getAllByRole("checkbox") as HTMLInputElement[];
+    const boxes = screen.getAllByRole("switch") as HTMLButtonElement[];
     expect(boxes[1]!.disabled).toBe(true);
     fireEvent.click(boxes[0]!);
     await waitFor(() => expect(calls.find((call) => call.key === "PUT /api/project-instructions")?.body).toEqual({ path: "D:\\Work\\app", enabled: true }));

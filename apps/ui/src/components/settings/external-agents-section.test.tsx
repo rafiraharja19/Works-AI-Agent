@@ -24,8 +24,8 @@ describe("External agents pane", () => {
   it("shows the switch off by default with the detection status, limits and the risk notice", async () => {
     stubBackend({ "GET /api/external-agents": agents(), "GET /api/agent-runs": { runs: [] } });
     renderWithApp(<ExternalAgentsSection />);
-    const toggle = (await screen.findByRole("checkbox", { name: "Allow Claude Code to work on my code" })) as HTMLInputElement;
-    expect(toggle.checked).toBe(false);
+    const toggle = (await screen.findByRole("switch", { name: "Allow Claude Code to work on my code" }));
+    expect(toggle.getAttribute("aria-checked")).toBe("false");
     expect(screen.getByText("Installed")).toBeTruthy();
     expect(screen.getByText("Version 2.1.261")).toBeTruthy();
     expect(screen.getByText("Saved")).toBeTruthy();
@@ -38,7 +38,7 @@ describe("External agents pane", () => {
   it("turns the switch on and off through the backend", async () => {
     const calls = stubBackend({ "GET /api/external-agents": agents(), "PUT /api/external-agents/settings": agents({ enabled: true }), "GET /api/agent-runs": { runs: [] } });
     renderWithApp(<ExternalAgentsSection />);
-    fireEvent.click(await screen.findByRole("checkbox", { name: "Allow Claude Code to work on my code" }));
+    fireEvent.click(await screen.findByRole("switch", { name: "Allow Claude Code to work on my code" }));
     await waitFor(() => expect(calls.find((call) => call.key === "PUT /api/external-agents/settings")?.body).toEqual({ enabled: true }));
   });
 

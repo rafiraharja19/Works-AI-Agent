@@ -5,7 +5,8 @@ import { Globe, KeyRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SegmentedControl } from "@/components/ui/segmented-control";
-import { Badge, Card, Checkbox, Field, QueryState, inputClass, useAction } from "@/components/kit";
+import { Badge, Card, Field, QueryState, inputClass, useAction } from "@/components/kit";
+import { SwitchRow } from "@/components/ui/switch";
 import { confirmAction } from "@/lib/confirm";
 import { browserApi, vaultApi, type BrowserMode } from "@/lib/settings-api";
 
@@ -62,11 +63,11 @@ function BrowserCard() {
       description="Let the assistant open pages. It can use a separate Works browser, or your own browser with your signed-in sessions. Any other site asks first; in your own browser every change on a page asks."
     >
       <QueryState query={query}>
-        <Checkbox
+        <SwitchRow
           label="Allow the assistant to use a browser"
           checked={data?.enabled ?? false}
           disabled={busy || (!data?.installed && !data?.enabled)}
-          onChange={async (enabled) => (await run(() => browserApi.setEnabled(enabled), enabled ? "Browser on" : "Browser off")) && (await refresh())}
+          onCheckedChange={async (enabled) => (await run(() => browserApi.setEnabled(enabled), enabled ? "Browser on" : "Browser off")) && (await refresh())}
         />
         <p className="mb-4 text-footnote text-muted-foreground">
           {personal
