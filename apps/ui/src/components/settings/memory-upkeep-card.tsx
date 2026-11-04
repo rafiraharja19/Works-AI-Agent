@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { Card, Checkbox, QueryState, useAction } from "@/components/kit";
+import { Card, QueryState, useAction } from "@/components/kit";
+import { SwitchRow } from "@/components/ui/switch";
 import { curatorApi } from "@/lib/settings-api";
 
 /** Curator memori mingguan (15.4-c): merapikan memori yang lama tidak dipakai; tidak ada yang dihapus tanpa persetujuan. */
@@ -23,11 +24,11 @@ export function MemoryUpkeepCard() {
       description="Once a week, while Works is idle, memories the agent made itself and has not used for 14 days are marked as stale, and after 30 days they are archived (hidden from the agent, never deleted). Memories you added yourself are never aged. Memories used often (5 times or more, and recently) move up one importance level."
     >
       <QueryState query={overview}>
-        <Checkbox
+        <SwitchRow
           label="Tidy memories weekly"
           checked={data?.enabled ?? false}
           disabled={busy}
-          onChange={async (enabled) => (await run(() => curatorApi.save(enabled), enabled ? "Weekly upkeep on" : "Weekly upkeep off")) && (await refresh())}
+          onCheckedChange={async (enabled) => (await run(() => curatorApi.save(enabled), enabled ? "Weekly upkeep on" : "Weekly upkeep off")) && (await refresh())}
         />
         <p className="mt-2 text-body text-muted-foreground">
           {data?.counts.active ?? 0} active · {data?.counts.stale ?? 0} stale · {data?.counts.archived ?? 0} archived

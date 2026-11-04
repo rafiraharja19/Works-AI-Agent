@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Badge, Card, Checkbox, QueryState, useAction } from "@/components/kit";
+import { SwitchRow } from "@/components/ui/switch";
 import type { DesktopBridge, DesktopSettingsPatch, DesktopSettingsView, NotifyEvent } from "@/lib/api";
 import { confirmAction } from "@/lib/confirm";
 
@@ -33,45 +34,44 @@ function Behaviour({ bridge }: { bridge: DesktopBridge }) {
         {query.data ? (
           <ul className="space-y-4">
             <li>
-              <Checkbox
+              <SwitchRow
                 checked={query.data.settings.keepRunningOnClose}
                 disabled={busy}
                 label="Keep Works running in the tray when I close the window"
-                onChange={(value) => save({ keepRunningOnClose: value })}
+                description="Scheduled tasks and notifications keep working. When off, closing the window quits Works. Use Quit from the tray icon to stop it completely."
+                onCheckedChange={(value) => save({ keepRunningOnClose: value })}
               />
-              <p className="ml-6 text-footnote text-muted-foreground">
-                Scheduled tasks and notifications keep working. When off, closing the window quits Works. Use Quit from the tray icon to stop it completely.
-              </p>
             </li>
             <li>
-              <Checkbox
+              <SwitchRow
                 checked={query.data.settings.autostart}
                 disabled={busy || !query.data.packaged}
                 label="Start Works when I sign in to Windows"
-                onChange={(value) => save({ autostart: value })}
+                description={
+                  <>
+                    <Badge tone={STARTUP_TEXT[query.data.startup].tone}>{query.data.startup === "on" ? "On" : query.data.startup === "blocked" ? "Blocked" : "Off"}</Badge> {STARTUP_TEXT[query.data.startup].text}
+                  </>
+                }
+                onCheckedChange={(value) => save({ autostart: value })}
               />
-              <p className="ml-6 text-footnote text-muted-foreground">
-                <Badge tone={STARTUP_TEXT[query.data.startup].tone}>{query.data.startup === "on" ? "On" : query.data.startup === "blocked" ? "Blocked" : "Off"}</Badge>{" "}
-                {STARTUP_TEXT[query.data.startup].text}
-              </p>
             </li>
             <li>
-              <Checkbox
+              <SwitchRow
                 checked={query.data.settings.startInTray}
                 disabled={busy || !query.data.settings.autostart}
                 label="Start in the tray without opening the window"
-                onChange={(value) => save({ startInTray: value })}
+                description="Only applies when Works starts with Windows."
+                onCheckedChange={(value) => save({ startInTray: value })}
               />
-              <p className="ml-6 text-footnote text-muted-foreground">Only applies when Works starts with Windows.</p>
             </li>
             <li>
-              <Checkbox
+              <SwitchRow
                 checked={query.data.settings.notifications}
                 disabled={busy}
                 label="Show desktop notifications for scheduled tasks"
-                onChange={(value) => save({ notifications: value })}
+                onCheckedChange={(value) => save({ notifications: value })}
               />
-              <fieldset className="ml-6 mt-2 space-y-2" disabled={busy || !query.data.settings.notifications}>
+              <fieldset className="ml-4 mt-2 space-y-2" disabled={busy || !query.data.settings.notifications}>
                 <legend className="text-footnote text-muted-foreground">Notify me when… (each task also chooses which events it sends)</legend>
                 {EVENTS.map((event) => (
                   <Checkbox
@@ -85,13 +85,13 @@ function Behaviour({ bridge }: { bridge: DesktopBridge }) {
               </fieldset>
             </li>
             <li>
-              <Checkbox
+              <SwitchRow
                 checked={query.data.settings.allowRemoteImages}
                 disabled={busy}
                 label="Show images from the web in answers"
-                onChange={(value) => save({ allowRemoteImages: value })}
+                description="Off by default: an answer can contain an image link that quietly sends data from your files to another server."
+                onCheckedChange={(value) => save({ allowRemoteImages: value })}
               />
-              <p className="ml-6 text-footnote text-muted-foreground">Off by default: an answer can contain an image link that quietly sends data from your files to another server.</p>
             </li>
           </ul>
         ) : null}

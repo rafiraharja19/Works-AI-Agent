@@ -4,7 +4,8 @@ import { Webhook } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Badge, Card, Checkbox, Field, QueryState, inputClass, textareaClass, useAction } from "@/components/kit";
+import { Badge, Card, Field, QueryState, inputClass, textareaClass, useAction } from "@/components/kit";
+import { SwitchRow } from "@/components/ui/switch";
 import { getConnection } from "@/lib/api";
 import { confirmAction } from "@/lib/confirm";
 import { hooksApi, type HookCreated } from "@/lib/settings-api";
@@ -69,11 +70,11 @@ export function WebhooksCard() {
                 <p className="mt-1 break-all font-mono text-footnote text-muted-foreground">POST {base}{hook.path}</p>
                 <p className="mt-1 text-body text-muted-foreground">{hook.instruction}</p>
                 <div className="mt-2 flex flex-wrap items-center gap-2">
-                  <Checkbox
+                  <SwitchRow
                     label="On"
                     checked={hook.enabled}
                     disabled={busy}
-                    onChange={async (enabled) => (await run(() => hooksApi.update(hook.id, { enabled }), enabled ? "Webhook on" : "Webhook off")) && (await refresh())}
+                    onCheckedChange={async (enabled) => (await run(() => hooksApi.update(hook.id, { enabled }), enabled ? "Webhook on" : "Webhook off")) && (await refresh())}
                   />
                   <Button
                     size="sm"

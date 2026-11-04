@@ -82,15 +82,8 @@ export function BadgeList({ items }: { items: Array<{ label: string; tone?: keyo
   );
 }
 
-/** Kotak centang sejajar baris pertama label (`items-start`), supaya label berbaris banyak tidak menggeser kotaknya ke tengah. */
-export function Checkbox({ checked, onChange, label, disabled }: { checked: boolean; onChange: (value: boolean) => void; label: ReactNode; disabled?: boolean }) {
-  return (
-    <label className={cn("flex min-h-8 cursor-pointer items-start gap-2 py-1 text-body", disabled && "cursor-not-allowed opacity-60")}>
-      <input type="checkbox" className="mt-0.5 size-4 shrink-0 accent-[var(--color-accent)]" checked={checked} disabled={disabled} onChange={(event) => onChange(event.target.checked)} />
-      <span className="min-w-0">{label}</span>
-    </label>
-  );
-}
+/** Kotak centang bergaya Works: implementasinya di `ui/checkbox.tsx` (input mentah hanya boleh ada di `components/ui`). */
+export { Checkbox } from "@/components/ui/checkbox";
 
 /** Pesan galat yang aman ditampilkan dari `ApiError` atau galat biasa. */
 export function describeError(error: unknown): string {

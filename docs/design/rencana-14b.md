@@ -396,6 +396,13 @@ Uji manual: zoom 150% dan skala Windows 125% (X7), light dan dark.
 
 Uji manual: N1/N2 (rail, menu ⋯: arsip, hapus, rename), fullscreen dan restore pada skala 100% dan 125%, UI remote web (X10).
 
+**Catatan terbuka dari audit 14b.2 (pemilik 2026-11-04; belum dikerjakan; dikerjakan main chat sebagai tindak lanjut 14b.2):**
+- **N14b-24 (samakan sidebar dengan mockup).** Sidebar mengikuti `docs/design/mockup-14b.html` (`#sidebar` dan `#sidebar-kanal`): (1) logo "W" di header sidebar menggantikan teks "Works"; (2) tombol New chat berikon "+" (bukan pensil `SquarePen` dan chevron); (3) kepadatan mockup: baris navigasi 34 px, baris riwayat 30 px dengan teks 13 px, label grup 11 px, lebar 240 px expanded dan 56 px rail (sekarang baris riwayat ±44 px); (4) filter kanal tetap terbaca dan tidak membungkus berlebihan (S2-1/S2-3). Periksa selisih dengan tangkapan sebelum/sesudah di Electron nyata, terang dan gelap, rail dan expanded. Perbarui `apple-design.md` bila ukuran baku berubah.
+- **N14b-25 (ikon kanal buatan sendiri).** Buat `components/icons/` dengan SVG buatan sendiri untuk **WhatsApp** dan **Telegram** (gambar sederhana, bukan logo resmi yang disalin; konsisten dengan ukuran `icon-sm`, `currentColor`, `aria-hidden`), dan pakai di `ChannelIcon` (`sidebar-recents.tsx`) serta tempat lain yang menampilkan kanal (mis. Settings › Remote, Inbox) bila ada. Tes: setiap ikon dirender dengan ukuran token dan mewarisi warna teks; gerbang ikon tidak mengizinkan `MessageCircle` dan `Send` mewakili kanal.
+- **N14b-26 (menu Electron dari registri).** `apps/desktop/src/app-menu.mjs` kini menulis akselerator sebagai teks tetap dan hanya memuat Cycle Sidebar, New Chat, Settings, Close Window. Perbaiki: bangun menu dari registri `lib/desktop-commands.ts` (satu sumber), termasuk Search (Ctrl+K) dan Go to Chat/Inbox/Knowledge/Tasks (Ctrl+1…4); `registerAccelerator: false` dipertahankan bila renderer yang menangani. Tes: setiap perintah registri yang bertanda menu muncul dengan akselerator yang sama; menambah perintah di registri tanpa menu membuat tes merah (mutasi tangan).
+- **Uji nyata yang ditambahkan ke sub-fase ini:** Electron nyata (bukan hanya tes komponen) untuk sidebar tiga keadaan, grup kanal, modal Search, dan menu Electron; sapuan `ui-sweep.mjs --fullscreen`; skala Windows 125%; lebar 600–1000 px (overlay ±900 px dan fokusnya); UI remote web (X10); tinggi header yang sejajar dan padding toolbar (2f). Hasil dilaporkan di `docs/status/` dengan tangkapan layar terang dan gelap.
+Sumber: `docs/status/komparasi/14b-2.md` (baris 3, 12, 18, 19).
+
 ### 14b.5 Inspector melayang, Explain popover, FeatureBoundary (K3, K4 dasar)
 | Irisan | ID | Perubahan | Berkas | Tes | Selesai bila |
 |---|---|---|---|---|---|
@@ -410,6 +417,11 @@ Uji manual: N1/N2 (rail, menu ⋯: arsip, hapus, rename), fullscreen dan restore
 **N14b-28 SELESAI (pemilik 2026-11-04, audit 14b.5):** menu ⋯ toolbar memuat "Collapse all activity" dan "Expand all activity" (`conversation-menu.tsx`, dinonaktifkan bila tidak ada aktivitas). Perintah dikeluarkan lewat `lib/activity-collapse.ts` (nomor urut + mode, tanpa state per grup di luar komponen); `ActivityGroup` dan tiap `ActivityRow` mendengarkan dan menyetel pilihan manualnya, termasuk grup yang sedang berjalan; grup yang muncul sesudah perintah memakai aturan buka-tutup biasa. Tes: `activity-collapse.test` (2), `activity-group.test` (+2), `conversation-menu.test` (+2); mutasi tangan (pendengar grup dicabut) membuat dua tes merah. Belum diuji di Electron nyata.
 
 **Catatan terbuka N14b-17 (pemilik, 2026-11-04; belum dikerjakan, tindak lanjut kartu Context 5d):** kartu **Context** di Session rail membedakan dan memisahkan dua angka yang kini bercampur: ukuran **percakapan** dari `/context` (`used_tokens`, hanya teks pesan; di uji nyata 11) dan **`input_tokens` giliran terakhir** dari pemakaian per pesan (B3g; di uji nyata 13.292, termasuk prompt sistem, alat, dan konteks). Kartu memuat lebih banyak keterangan: label tiap angka, `output_tokens`, biaya (aturan "$0" N14b-16), model dan model cadangan (`fallback_from`), durasi, dan batas konteks. Memakai kolom pemakaian yang sudah ada di payload `active-path` (PR 228); kerjakan bersama 14b.9 (data pemakaian) supaya satu format angka dipakai di kartu dan stream. Sumber: `docs/status/komparasi/14b-B3.md` (N14b-17).
+
+**Catatan terbuka dari audit 14b.5 (pemilik 2026-11-04; rencana rinci: [rencana-14b-5-tindak-lanjut.md](rencana-14b-5-tindak-lanjut.md)):**
+- **N14b-27 (terbukti dengan uji):** kartu Session rail tidak dibungkus `FeatureBoundary`; galat satu kartu menjatuhkan thread dan kartu lain. Perbaikan: `SessionRail` membungkus tiap anak dengan `FeatureBoundary` dan `resetKey` per percakapan, perilaku sama dengan 5b. Belum dikerjakan.
+- **N14b-28:** Collapse all / Expand all aktivitas di menu ⋯ dikerjakan di PR 233.
+- **N14b-29 (diputuskan pemilik: pakai usulan):** ikon bilah kanan atas Globe (buka dan fokus kartu Sources), Folder (kartu Files), Export (dialog ekspor percakapan), urutan toggle, Globe, Folder, Export, ⋯. Belum dikerjakan.
 
 Uji manual: lebar 1488–1712 px dengan percakapan ber-Explain di Electron nyata; fullscreen skala 125%.
 
@@ -575,7 +587,7 @@ Uji manual: pane Remote dan Desktop (hanya ada di Electron), 720 px per pane.
 | 14d | C1.1, C1.2, C1.3, C1.4, D5, I3.1, Q1 | Pola reorder bersama (drag + keyboard: Space ambil, panah pindah, Space lepas) dengan simpan otomatis + toast Undo; dipakai urutan model dan ranking `QuestionCard`. `Combobox` tambah model + filter Free/Paid/Vision. Baris model ringkas; "No price set" bisa ditindaklanjuti; "Order by cost" pindah ke ⋯ | `components/ui/reorder-list.tsx` *(baru)*, `providers-section.tsx`, `question-card/*` | Tes keyboard dnd; Undo | — |
 | 14e | C4.2 | Pembuat aturan bergaya daftar izin Claude: baris aturan dengan pilihan Allow / Ask / Deny dan "Command starts with / contains / exactly", pratinjau kecocokan; regex hanya di mode lanjutan. Untuk aturan persetujuan dan pola shell job | `approvals-section.tsx`, `tasks/job-permissions.tsx` | Aturan → regex benar; pratinjau | — |
 | 14f | C0.3, H1, H2, H4 | Toggle dan pilihan tersimpan otomatis dengan toast (Undo bila bisa dibatalkan). Tombol Save hanya untuk teks panjang; untuk itu ada penanda belum disimpan dan penjaga saat meninggalkan pane/modal. Tombol primary nonaktif disertai alasan | `lib/use-dirty.ts` *(baru)*, pane terkait | Tes dirty/guard/Undo | — |
-| 14g | C0.2, C0.4, C2.4, X1.3 | Navigasi dalam pane/kartu terlipat untuk pane panjang, hint tidak diulang, lencana Read only netral, `PromptDialog` menggantikan `window.prompt` di Subagents | pane terkait | Tes | — |
+| 14g | C0.2, C0.4, C2.4, X1.3 | Navigasi dalam pane/kartu terlipat untuk pane panjang, hint tidak diulang, lencana Read only netral, `PromptDialog` menggantikan `window.prompt` di Subagents (**sudah terpenuhi** lewat "Duplicate profile", terbukti di Electron nyata oleh 14b.17f; jangan dikerjakan dua kali) | pane terkait | Tes | — |
 
 ### 14b.11 Skills & tools, Inbox, Knowledge, Tasks
 | Irisan | ID | Perubahan | Berkas | Tes |
@@ -632,7 +644,7 @@ Uji manual: kinerja gulir 300 pesan di build produksi Electron (frame, long task
 | R-c | Versi, CHANGELOG, prosedur PLAN §7.2, penerbitan (izin tetap R2, memori `r2-publish-permission`) | Rilis terbit |
 | R-d | Status audit (semua ID → DIPERBAIKI + PR), memori proyek, `docs/status/fase-14b.md` selesai | — |
 
-### 14b.17 Adopsi kontrol Works (N14b-21)
+### 14b.17 Adopsi kontrol Works (N14b-21) — SELESAI (PR 232, 234–238, 244)
 Rencana rinci: [rencana-14b-17-adopsi-kontrol.md](rencana-14b-17-adopsi-kontrol.md). Primitif `Switch`, `Select`/`Combobox`, `BadgeList` dari 14b.6 belum dipakai; 16 berkas dengan 32 `NativeSelect`, kotak centang, input tanggal/jam/berkas bawaan diganti dalam satu sub-fase (keputusan pemilik 2026-11-04).
 | Irisan | Isi |
 |---|---|
@@ -640,8 +652,11 @@ Rencana rinci: [rencana-14b-17-adopsi-kontrol.md](rencana-14b-17-adopsi-kontrol.
 | 17b | Settings (7 berkas) dan pilih berkas Subagents |
 | 17c | Knowledge dan Tasks (4 berkas) beserta tanggal/jam/kotak centang |
 | 17d | Chat dan setup (5 berkas); `setup-page.tsx` bila masih ada |
-| 17e | Gerbang tes/lint, hapus `NativeSelect`, dokumen |
-| 17f | Uji interaksi `PromptDialog` (T6-7): Duplicate profile, Rename conversation, Set a goal |
+| 17e | Toggle nyala/mati `Checkbox` menjadi `SwitchRow` (keputusan pemilik 2026-11-04; PR 237) |
+| 17f | Uji interaksi `PromptDialog` (T6-7): Duplicate profile, Rename conversation, Set a goal (PR 234) |
+| 17g | Gerbang: hapus `NativeSelect`, `controls-gate.test.tsx` (Checkbox hanya di 7 berkas pengecualian), perluasan `raw-buttons.test.tsx`, aturan ESLint, skenario sapuan `kontrol-seragam`, dokumen |
+
+**Status (2026-11-04): 17a–17g selesai; N14b-21 ditutup di 17g.** Hitungan awal "16 berkas, 32 `NativeSelect`" dikoreksi: itu jumlah berkas/pemakaian untuk pemilih saja; seluruh adopsi (select, checkbox, tanggal/jam, berkas, Switch) menyentuh lebih banyak berkas, dan hasil akhirnya dijaga gerbang, bukan angka.
 
 ### 14b.18 Perataan lapisan i18n (N14b-22, janji 6f)
 Rencana rinci: [rencana-14b-18-perataan-i18n.md](rencana-14b-18-perataan-i18n.md). `lib/i18n.tsx` (874 baris, 738 panggilan `t()` di 84 berkas) dihapus; teks Inggris ditulis langsung. Tampilan harus identik, dibuktikan potret teks sebelum dan sesudah. **Dikerjakan paling akhir**, setelah 14b.17 dan sub-fase UI lain merge, supaya tidak bentrok.

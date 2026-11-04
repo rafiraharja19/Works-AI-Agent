@@ -1,5 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Badge, Card, Checkbox, QueryState, useAction } from "@/components/kit";
+import { Badge, Card, QueryState, useAction } from "@/components/kit";
+import { SwitchRow } from "@/components/ui/switch";
 import { projectInstructionsApi, type InstructionFile } from "@/lib/settings-api";
 
 function FileStatus({ file }: { file: InstructionFile }) {
@@ -36,11 +37,11 @@ export function ProjectInstructionsCard() {
                     ))}
                   </p>
                   <div className="mt-2">
-                    <Checkbox
+                    <SwitchRow
                       label="Add to the prompt"
                       checked={folder.enabled}
                       disabled={busy || (!usable && !folder.enabled)}
-                      onChange={async (enabled) => (await run(() => projectInstructionsApi.set(folder.path, enabled), enabled ? "Project instructions on" : "Project instructions off")) && (await queryClient.invalidateQueries({ queryKey: ["project-instructions"] }))}
+                      onCheckedChange={async (enabled) => (await run(() => projectInstructionsApi.set(folder.path, enabled), enabled ? "Project instructions on" : "Project instructions off")) && (await queryClient.invalidateQueries({ queryKey: ["project-instructions"] }))}
                     />
                   </div>
                 </li>

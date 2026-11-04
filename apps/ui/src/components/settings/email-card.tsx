@@ -2,7 +2,8 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Badge, Card, Checkbox, Field, QueryState, inputClass, useAction } from "@/components/kit";
+import { Badge, Card, Field, QueryState, inputClass, useAction } from "@/components/kit";
+import { SwitchRow } from "@/components/ui/switch";
 import { EmptyState } from "@/components/ui/empty-state";
 import { apiJson } from "@/lib/api";
 import { confirmAction } from "@/lib/confirm";
@@ -110,11 +111,11 @@ export function EmailCard() {
               </div>
             )}
             {data.google.error ? <p className="text-footnote text-warning-text">{data.google.error.message}</p> : null}
-            <Checkbox
+            <SwitchRow
               checked={data.enabled}
               disabled={busy || (!data.enabled && !data.google.connected)}
               label="Enable the Email channel"
-              onChange={async (value) => (await run(() => apiJson("/api/email", { method: "PUT", json: { email_enabled: value } }))) && (await refresh())}
+              onCheckedChange={async (value) => (await run(() => apiJson("/api/email", { method: "PUT", json: { email_enabled: value } }))) && (await refresh())}
             />
             {data.enabled ? (
               <p className="text-body">

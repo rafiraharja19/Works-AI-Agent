@@ -6,7 +6,8 @@ import { foldersApi, secretsApi } from "@/lib/settings-api";
 import { useSetupStatus } from "@/lib/inbox-api";
 import { AppToolbar } from "@/components/app-toolbar";
 import { setSetupSkipped } from "@/lib/setup-flag";
-import { NativeSelect, UnstyledButton } from "@/components/ui/unstyled";
+import { UnstyledButton } from "@/components/ui/unstyled";
+import { Select } from "@/components/ui/select";
 
 const buttonClass =
   "min-h-10 rounded-md border border-border px-4 text-body hover:bg-surface-2 disabled:opacity-60";
@@ -94,10 +95,15 @@ export function SetupPage() {
             <input className={inputClass} value={folder} onChange={(event) => setFolder(event.target.value)} placeholder="C:\Users\you\Documents\Notes" />
           </Field>
           <Field label="Access">
-            <NativeSelect className={inputClass} value={access} onChange={(event) => setAccess(event.target.value as "read" | "readwrite")}>
-              <option value="read">Read only</option>
-              <option value="readwrite">Read and write (asks before changing files)</option>
-            </NativeSelect>
+            <Select
+              aria-label="Access"
+              value={access}
+              onValueChange={(next) => setAccess(next as "read" | "readwrite")}
+              options={[
+                { value: "read", label: "Read only" },
+                { value: "readwrite", label: "Read and write", description: "Asks before changing files" },
+              ]}
+            />
           </Field>
           <div>
             <UnstyledButton type="submit" className={buttonClass} disabled={busy || !folder.trim()}>
