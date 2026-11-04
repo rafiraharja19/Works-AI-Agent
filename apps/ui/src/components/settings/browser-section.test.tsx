@@ -47,6 +47,26 @@ describe("Browser & vault pane", () => {
     await waitFor(() => expect(calls.find((call) => call.key === "PUT /api/browser")?.body).toEqual({ enabled: true }));
   });
 
+  it("switch follows the server value (not optimistic) and is disabled while saving", async () => {
+    let enabled = false;
+    stubBackend({
+      "GET /api/browser": () => status({ enabled }),
+      "PUT /api/browser": (init?: RequestInit) => {
+        enabled = (JSON.parse(String(init?.body)) as { enabled: boolean }).enabled;
+        return status({ enabled });
+      },
+      "GET /api/vault": { entries: [], limit: 50 },
+    });
+    renderWithApp(<BrowserSection />);
+    const toggle = await screen.findByRole("switch", { name: "Allow the assistant to use a browser" });
+    expect(toggle.getAttribute("aria-checked")).toBe("false");
+    fireEvent.click(toggle);
+    expect((toggle as HTMLButtonElement).disabled).toBe(true);
+    expect(toggle.getAttribute("aria-checked")).toBe("false");
+    await waitFor(() => expect(screen.getByRole("switch", { name: "Allow the assistant to use a browser" }).getAttribute("aria-checked")).toBe("true"));
+    await waitFor(() => expect((screen.getByRole("switch", { name: "Allow the assistant to use a browser" }) as HTMLButtonElement).disabled).toBe(false));
+  });
+
   it("explains what is missing when no browser or plugin is found", async () => {
     stubBackend({ "GET /api/browser": status({ installed: false, plugin_connected: false }), "GET /api/vault": { entries: [], limit: 50 } });
     renderWithApp(<BrowserSection />);

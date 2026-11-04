@@ -48,6 +48,8 @@ Nilai light/dark. Kolom "Nama" memakai konvensi `--color-*` yang sudah ada di `s
 | Bahaya (ikon dan titik status) | `status-danger` | `#ff3b30` | `#ff453a` |
 | Bahaya (teks) | `destructive-text` / `status-danger-text` | `#bc1b11` | `#ff7a72` |
 | Batas kontrol (≥ 3:1 terhadap background) | `border-emphasis` | `#8e8e93` | `#8e8e93` |
+| Trek Switch nyala (≥ 3:1 terhadap background dan surface; bulatan putih ≥ 3:1) | `switch-on` | `#007aff` (= `accent`) | `#0a84ff` (= `accent`) |
+| Trek Switch mati (nilai tetap) | `switch-off` | `#86868b` | `#8e8e93` |
 | Separator tebal | `border-strong` | `rgba(60,60,67,.4)` | `rgba(84,84,88,.9)` |
 | Teks/ikon nonaktif | `disabled-fg` / `disabled-bg` | `#636366` / `#e5e5ea` | `#98989f` / `#2c2c2e` |
 | Overlay modal | `overlay` | `rgba(0,0,0,.4)` | `rgba(0,0,0,.6)` |
@@ -331,6 +333,7 @@ Baris bertanda "sudah ada" diambil dari `useShortcut(...)` di `apps/ui/src` per 
 | 2026-11-02 | Aktivitas agen tampil sebagai grup berlabel kalimat kerja dengan kartu per jenis tool (K12); ikon garis, tanpa emoji/kaomoji/skin; Stop hanya di composer [14b.9] | Audit activity stream disetujui pemilik 2026-11-01 | Kaomoji/skin ditolak pemilik; kategori 4 (output mengalir, Stop membunuh proses, steer, dll.) setelah 1.10.0 |
 | 2026-11-02 | Teks tampil dibuat klien dari `kind`/`code`/`id`; hanya berat huruf 400/600; serif (Source Serif 4) hanya untuk jawaban [14b.6] | K6; keputusan visual D pemilik | Teks tampil yang sekaligus menjadi kunci logika menyebabkan kartu izin ditolak diam-diam bila label diganti (diuji pada 1.9.8) |
 | 2026-11-03 | 14b.10e: tanpa kalimat peringatan "can make mistakes"; toast sukses/info/loading dihapus (galat berkode dan Undo tetap; Settings tidak berubah); tanpa outline/cincin/cahaya fokus di semua komponen; tombol memakai hover pop up; tile lampiran persegi seragam 80 px; latar dan composer side chat sama dengan main chat | Revisi pemilik (6 butir, O1–O3 dijawab) | disetujui pemilik |
+| 2026-11-04 | Switch memakai token sendiri `switch-on` (= `accent`) dan `switch-off` | WCAG 1.4.11 (kontras komponen non-teks ≥ 3:1); keputusan pemilik | `bg-accent` adalah alias `accent-link`, sehingga bulatan putih di atas trek gelap hanya 2,63:1; `border-strong` ±1,85:1 di gelap. Aturan §2.1 "aksen bukan isi tombol/teks" tidak berlaku: ini isi komponen non-teks. Mode kontras tinggi: `--accent` gelap `#409cff` dengan bulatan putih bisa di bawah 3:1 (diukur, tidak menghalangi) |
 
 ## Tautan HIG (14 area audit, semua halaman diperiksa ada pada 2026-10-23)
 | # | Area | Tautan |

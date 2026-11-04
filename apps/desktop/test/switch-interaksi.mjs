@@ -1,5 +1,5 @@
 /**
- * Uji interaksi Switch (14b.17e) di Electron nyata lewat CDP, terang dan gelap, skala 100%/125% dan zoom 150%. Data seed SEMENTARA (bukan DB nyata).
+ * Uji interaksi Switch (14b.17e) di Electron nyata lewat CDP, terang dan gelap, skala 100%/125% dan zoom 150% (viewport 853×533 pada DPR ×1,5). Data seed SEMENTARA (bukan DB nyata).
  * Untuk tiap pane Settings (dan tab Catalog) yang punya `role=switch`: daftar sakelar (nama, aria-checked, ukuran target), klik tengah, Spasi,
  * klik label; sakelar mengikuti nilai server (tidak optimistis) dan label ikut mengubahnya. Tangkapan layar ke `test/out/shots/`.
  *
@@ -110,8 +110,8 @@ async function suite(theme, scale, zoom) {
   await waitFor(() => ev(`!!window.works && document.readyState === "complete"`), 30_000);
   const isDark = await ev(`document.documentElement.classList.contains("dark") || document.documentElement.dataset.theme === "dark"`);
   check(`tema ${theme} benar-benar aktif`, (theme === "dark") === Boolean(isDark), `dark=${isDark}`);
-  await page.send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 800, deviceScaleFactor: scale, mobile: false });
-  await ev(`document.documentElement.style.zoom = ${zoom}`);
+  // Zoom 150% = viewport CSS lebih kecil dengan DPR lebih besar (seperti zoom Chromium), bukan CSS `zoom`.
+  await page.send("Emulation.setDeviceMetricsOverride", { width: Math.round(1280 / zoom), height: Math.round(800 / zoom), deviceScaleFactor: scale * zoom, mobile: false });
   const interact = zoom === 1 && scale === 1;
   for (const [id, hash] of PAGES.filter(([pid]) => !process.env.WORKS_ONLY || pid === process.env.WORKS_ONLY)) {
     await ev(`location.hash = ${JSON.stringify(hash)}`);
@@ -125,7 +125,7 @@ async function suite(theme, scale, zoom) {
       continue;
     }
     check(`${id}: ${list.length} sakelar bernama dan ber-aria-checked`, list.every((s) => s.name && (s.checked === "true" || s.checked === "false")), list.map((s) => `${s.name}=${s.checked}${s.disabled ? "(nonaktif)" : ""}`).join(" | "));
-    check(`${id}: trek 36×20 px (pada zoom ${zoom})`, list.filter((s) => s.visible).every((s) => Math.abs(s.w / zoom - 36) < 1 && Math.abs(s.h / zoom - 20) < 1));
+    check(`${id}: trek 36×20 px (pada zoom ${zoom})`, list.filter((s) => s.visible).every((s) => Math.abs(s.w - 36) < 1 && Math.abs(s.h - 20) < 1));
     await shot(`${id}-${tag}${zoom === 1 ? "" : `-zoom${zoom * 100}`}`);
     if (!interact) continue;
     if (id === "settings-browser") continue; // menyalakan peramban membuka jendela sungguhan; dicakup vitest
@@ -153,18 +153,33 @@ async function suite(theme, scale, zoom) {
     const after = (await ev(LIST))[target.index];
     if (after.lx) {
       await clickAt(after.lx, after.ly);
-      const viaLabel = await flipFrom(state, afterSpace);
+      let viaLabel = await flipFrom(state, afterSpace, 6000);
+      if (!viaLabel) {
+        // Koordinat bisa basi bila tata letak bergeser (toast, gulir): ukur ulang dan klik sekali lagi.
+        await ev(`${pick}.scrollIntoView({ block: "center" })`);
+        await sleep(400);
+        const again = (await ev(LIST))[target.index];
+        await clickAt(again.lx, again.ly);
+        viaLabel = await flipFrom(state, afterSpace, 10000);
+      }
       check(`${id}: klik label ikut mengubah sakelar`, Boolean(viaLabel), `${afterSpace} → ${await state()}`);
     }
-    // Kontras trek vs latar halaman.
+    // Kontras (WCAG 1.4.11): warna dinormalkan lewat kanvas (menangani alpha/oklch), trek terhadap latar terdekat, bulatan terhadap trek.
     const contrast = await ev(`(() => {
-      const lum = (c) => { const [r, g, b] = c.match(/[\\d.]+/g).slice(0, 3).map(Number).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
-      const el = ${pick}; const track = getComputedStyle(el).backgroundColor;
-      let bg = el.parentElement; let bgc = "rgb(255,255,255)";
-      while (bg) { const c = getComputedStyle(bg).backgroundColor; if (!/rgba\\(.*, 0\\)|transparent/.test(c)) { bgc = c; break; } bg = bg.parentElement; }
-      const a = lum(track), b = lum(bgc); return { track, bgc, ratio: ((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)).toFixed(2), state: el.getAttribute("aria-checked") };
+      const ctx = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+      const px = (layers) => { ctx.clearRect(0, 0, 1, 1); for (const c of layers) { ctx.fillStyle = c; ctx.fillRect(0, 0, 1, 1); } return [...ctx.getImageData(0, 0, 1, 1).data.slice(0, 3)]; };
+      const lum = ([r, g, b]) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+      const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+      const el = ${pick};
+      const layers = []; for (let n = el.parentElement; n; n = n.parentElement) layers.unshift(getComputedStyle(n).backgroundColor);
+      const page = px(["#000", ...layers]);
+      const trackColor = getComputedStyle(el).backgroundColor;
+      const track = px(["#000", ...layers, trackColor]);
+      const thumb = px(["#000", ...layers, trackColor, getComputedStyle(el.firstElementChild).backgroundColor]);
+      return { state: el.getAttribute("aria-checked"), trackBg: ratio(track, page).toFixed(2), thumbTrack: ratio(thumb, track).toFixed(2), track: track.join(","), page: page.join(",") };
     })()`);
-    check(`${id}: kontras trek ≥ 3:1 terhadap latar`, Number(contrast.ratio) >= 3, `${contrast.state}: trek ${contrast.track} vs ${contrast.bgc} = ${contrast.ratio}:1`);
+    check(`${id}: kontras trek ≥ 3:1 terhadap latar`, Number(contrast.trackBg) >= 3, `${contrast.state}: trek rgb(${contrast.track}) vs rgb(${contrast.page}) = ${contrast.trackBg}:1`);
+    check(`${id}: kontras bulatan ≥ 3:1 terhadap trek`, Number(contrast.thumbTrack) >= 3, `${contrast.state}: ${contrast.thumbTrack}:1`);
   }
 }
 
