@@ -130,6 +130,8 @@ def _save_partial(conversation: dict, finalizer: Any, route: Any, telemetry: Res
     try:
         text = finalizer.accumulated.strip()
         finalizer.activity.finish_open("error" if status == "failed" else "cancelled")
+        finalizer.close_reasoning()
+        finalizer.activity.clamp_offsets(finalizer.text_base + len(text))
         if not text and not finalizer.activity.items:
             return None
         usage = {**_message_usage(telemetry, getattr(route, "model", None)), "final_status": status}
@@ -139,6 +141,7 @@ def _save_partial(conversation: dict, finalizer: Any, route: Any, telemetry: Res
         message = insert_message(
             conversation_id=conversation["id"], role="assistant", content=text, model=getattr(route, "model", None), route=getattr(route, "intent", None),
             parent_id=parent_id if tree else None, usage=usage, tool_activity=finalizer.activity.items or None,
+            reasoning=finalizer.reasoning or None, reasoning_duration_ms=finalizer.reasoning_duration_ms, reasoning_text_offset=finalizer.reasoning_offset,
         )
         if tree:
             advance_active_leaf(conversation["id"], expected_leaf, message["id"])
@@ -757,6 +760,7 @@ async def _stream_chat_response(
         assistant_message_id = None
         assistant_created_at = None
         save_failed = False
+        turn_usage = _message_usage(telemetry, route.model)  # R4a: angka yang sama dipersist dan dikirim di frame penutup
 
         # Konten (teks + artifact) sudah sukses dikirim ke klien di atas.
         # Kegagalan menyimpan ke database di titik ini TIDAK BOLEH ditampilkan
@@ -780,9 +784,11 @@ async def _stream_chat_response(
                     segments=persist_segments,
                     response_protocol_version=2 if v2 else None,
                     parent_id=tree_parent_id if tree_mode_enabled() else None,
-                    usage=_message_usage(telemetry, route.model),
+                    usage=turn_usage,
                     tool_activity=finalizer.activity.items or None,
                     reasoning=finalizer.reasoning or None,
+                    reasoning_duration_ms=finalizer.reasoning_duration_ms,
+                    reasoning_text_offset=finalizer.reasoning_offset,
                 )
                 if tree_mode_enabled():
                     await asyncio.to_thread(advance_active_leaf, conversation["id"], tree_expected_leaf_id, assistant_message["id"])
@@ -821,6 +827,7 @@ async def _stream_chat_response(
             "message": clean_message,
             "file_uris": [file_uri_tokens.sign(getattr(ref, "uri", None)) for ref in file_refs if not str(getattr(ref, "uri", "")).startswith("local://")] if file_refs else [],  # rujukan lokal (tanpa Gemini) tidak bisa dipakai ulang
             "save_failed": save_failed,
+            "duration_ms": turn_usage.get("duration_ms"),  # R4a: durasi giliran dari backend (jumlah durasi percobaan provider), sama dengan messages.duration_ms
         }, include_v1_protocol_fields=True))
         telemetry.mark_final(clean_message)
 

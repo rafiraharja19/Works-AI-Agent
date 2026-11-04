@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import time
 from dataclasses import dataclass
 from typing import Any, Callable, Iterable, Iterator
 
@@ -49,6 +50,7 @@ class ResponseFinalizer:
         web_search_tool_names: Iterable[str] = (),
         dedupe: Callable[[list[dict[str, Any]], str], list[dict[str, Any]]] | None = None,
         stage_log: list[str] | None = None,
+        clock: Callable[[], float] = time.monotonic,
     ) -> None:
         self.v2 = protocol_version >= 2
         self.telemetry = telemetry
@@ -65,7 +67,13 @@ class ResponseFinalizer:
         self.collected_images: list[dict[str, Any]] = []
         self.auto_run_announced = False
         self.reasoning = ""  # 14b.B4c: ringkasan pikiran model giliran ini (dibatasi)
-        self.activity = ActivityTracker()  # 14b.B4a: frame tool_activity dan daftar yang disimpan bersama pesan
+        self._clock = clock
+        self.text_sent = 0  # R4a: karakter teks jawaban yang sudah dikirim ke klien (token v1 / segment_delta v2)
+        self.text_base = 0  # R4a: teks sebelum jeda (resume) yang mendahului teks finalizer ini
+        self.reasoning_offset: int | None = None  # R4a: text_offset saat potongan reasoning pertama tiba
+        self._reasoning_ms = 0
+        self._reasoning_open: float | None = None
+        self.activity = ActivityTracker(position=lambda: self.text_base + self.text_sent)  # 14b.B4a + R4a: frame tool_activity (dengan text_offset) dan daftar yang disimpan bersama pesan
         self.tool_trace: list[tuple[str, bool]] = []  # (nama tool, berhasil?) untuk pemicu belajar latar (15.4-b)
         self._diagram_active = False
         self._diagram_depth = 0
@@ -87,6 +95,22 @@ class ResponseFinalizer:
     def accept_item(self, item: Any) -> list[dict[str, Any]]:
         return list(self.iter_accept_item(item))
 
+    @property
+    def reasoning_duration_ms(self) -> int | None:
+        """R4a: total waktu berpikir (ms) giliran ini; ``None`` bila tidak ada reasoning."""
+        if not self.reasoning:
+            return None
+        running = int((self._clock() - self._reasoning_open) * 1000) if self._reasoning_open is not None else 0
+        return self._reasoning_ms + max(0, running)
+
+    def close_reasoning(self) -> list[dict[str, Any]]:
+        """Tutup blok berpikir yang sedang berjalan; satu frame ``reasoning`` tanpa teks membawa durasi akhir."""
+        if self._reasoning_open is None:
+            return []
+        self._reasoning_ms += max(0, int((self._clock() - self._reasoning_open) * 1000))
+        self._reasoning_open = None
+        return [{"type": "reasoning", "text": "", "duration_ms": self._reasoning_ms, "text_offset": self.reasoning_offset, "final": True}]
+
     def _diagram_progress(self, active: bool) -> Iterator[dict[str, Any]]:
         self._diagram_depth = self._diagram_depth + 1 if active else max(0, self._diagram_depth - 1)
         active = self._diagram_depth > 0
@@ -104,6 +128,8 @@ class ResponseFinalizer:
         return list(self._diagram_progress(False))
 
     def iter_accept_item(self, item: Any) -> Iterator[dict[str, Any]]:
+        if self._reasoning_open is not None and not (isinstance(item, tuple) and item[0] == "__reasoning__"):
+            yield from self.close_reasoning()  # item pertama setelah berpikir (teks atau tool) mengakhiri durasi berpikir
         if isinstance(item, tuple) and item[0] == "__diagram_progress__":
             yield from self._diagram_progress(bool(item[1]))
         elif isinstance(item, tuple) and item[0] == "__artifact__":
@@ -127,7 +153,11 @@ class ResponseFinalizer:
                 return []
             chunk = chunk[: MAX_REASONING_CHARS - len(self.reasoning)]
             self.reasoning += chunk
-            return [{"type": "reasoning", "text": chunk}]
+            if self._reasoning_open is None:
+                self._reasoning_open = self._clock()
+            if self.reasoning_offset is None:
+                self.reasoning_offset = self.text_base + self.text_sent
+            return [{"type": "reasoning", "text": chunk, "duration_ms": self.reasoning_duration_ms, "text_offset": self.reasoning_offset}]
         if isinstance(item, tuple) and item[0] == "__tool_waiting__":
             frame = self.activity.waiting(item[2])
             return [frame] if frame else []
@@ -228,12 +258,15 @@ class ResponseFinalizer:
                 if isinstance(item, tuple):
                     yield from self._diagram_progress(bool(item[1]))
                 else:
+                    if item.get("type") == "segment_delta":
+                        self.text_sent += len(item.get("text") or "")
                     yield item
         else:
             for kind, value in self.tag_filter.iter_feed(text):
                 if kind == "diagram":
                     yield from self._diagram_progress(bool(value))
                 elif value:
+                    self.text_sent += len(value)
                     yield {"type": "token", "text": value}
 
     def accept_artifact(self, artifact: Any, *, tool_artifact: bool = False) -> list[dict[str, Any]]:
@@ -271,7 +304,8 @@ class ResponseFinalizer:
     def finalize(self, *, allow_action_artifact: bool = True) -> tuple[list[dict[str, Any]], FinalizedResponse]:
         """Tutup parser, bangun artifact/action, dan hasil dual-write yang dapat dipersist."""
 
-        events: list[dict[str, Any]] = self.end_text()
+        events: list[dict[str, Any]] = self.close_reasoning()
+        events.extend(self.end_text())
         if self.ascii_buffer is not None and self.ascii_buffer.report:
             recorder = getattr(self.telemetry, "record_ascii_repair", None)
             if recorder is not None:
@@ -287,6 +321,7 @@ class ResponseFinalizer:
             result = self.streamer.result()
             self.telemetry.record_segments(result.segments)
             self.telemetry.record_artifact_parse(self.accumulated, result.artifacts)
+            self.activity.clamp_offsets(self.text_base + sum(len(seg.get("text") or "") for seg in result.segments if seg.get("type") == "markdown"))
             return events, FinalizedResponse(
                 content=result.content,
                 artifacts=result.artifacts,
@@ -314,6 +349,7 @@ class ResponseFinalizer:
         if self.pending_operations and allow_action_artifact:
             artifacts = [_action_artifact(self.pending_operations)]
         self.telemetry.record_artifact_parse(self.accumulated, artifacts)
+        self.activity.clamp_offsets(self.text_base + len(content))
         if artifacts:
             events.append({"type": "artifacts", "artifacts": [item.model_dump() for item in artifacts]})
         return events, FinalizedResponse(

@@ -96,12 +96,48 @@ def encode(value: Any) -> Any:
     return value
 
 
+REASONING_MARKER = '{"works_reasoning":1,'
+
+
+def pack_reasoning(text: Optional[str], duration_ms: Optional[int] = None, text_offset: Optional[int] = None) -> Optional[str]:
+    """R4a: kolom ``messages.reasoning`` (TEXT, tanpa migrasi) memuat teks polos; bila ada durasi/posisi, dibungkus JSON bertanda ``works_reasoning``."""
+    if not text:
+        return None
+    if duration_ms is None and text_offset is None:
+        return text
+    meta: dict[str, Any] = {"works_reasoning": 1, "text": text}
+    if duration_ms is not None:
+        meta["duration_ms"] = max(0, int(duration_ms))
+    if text_offset is not None:
+        meta["text_offset"] = max(0, int(text_offset))
+    return json.dumps(meta, ensure_ascii=False, separators=(",", ":"))
+
+
+def unpack_reasoning(value: Any) -> tuple[Any, Optional[int], Optional[int]]:
+    """Kebalikan ``pack_reasoning``: ``(teks, durasi_ms, offset)``. Teks polos lama dikembalikan apa adanya."""
+    if isinstance(value, str) and value.startswith(REASONING_MARKER):
+        try:
+            meta = json.loads(value)
+            if isinstance(meta, dict) and isinstance(meta.get("text"), str):
+                duration, offset = meta.get("duration_ms"), meta.get("text_offset")
+                return meta["text"], duration if isinstance(duration, int) else None, offset if isinstance(offset, int) else None
+        except ValueError:
+            pass
+    return value, None, None
+
+
 def decode_row(row: Optional[sqlite3.Row]) -> Optional[dict[str, Any]]:
     if row is None:
         return None
     out: dict[str, Any] = {}
     for key in row.keys():
         value = row[key]
+        if key == "reasoning" and value is not None:
+            value, reasoning_duration, reasoning_offset = unpack_reasoning(value)
+            if reasoning_duration is not None:
+                out["reasoning_duration_ms"] = reasoning_duration
+            if reasoning_offset is not None:
+                out["reasoning_text_offset"] = reasoning_offset
         if value is not None:
             if key in JSON_COLUMNS and isinstance(value, str):
                 try:
