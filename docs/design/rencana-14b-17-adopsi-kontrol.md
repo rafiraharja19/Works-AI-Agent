@@ -165,6 +165,7 @@ Satu cabang per irisan dari `origin/main`: `fase-14b-17a-primitif`, `…-17b-set
 - **Filter yang boleh kosong** (`memory-tab` "All"): nilai `""` harus tetap bisa dipilih dan ditampilkan.
 - **Tanggal:** `DateTimeField` harus mengembalikan string yang sama dengan `datetime-local` (`YYYY-MM-DDTHH:mm`) supaya API dan tes lama tidak berubah.
 - **Pilihan lama yang `disabled` dengan alasan** (mis. jenis penyedia `gemini`): tetap tampil dan nonaktif, beserta alasan di tooltip.
+- **Primitif di blok yang sering render ulang (streaming)** harus diuji dengan render ulang berulang. Asal: 17d menemukan daftar `Select` merebut fokus pada tiap token, dan Esc di popover ikut menghentikan jawaban; tes 17a tidak menangkap keduanya.
 
 ## 8. Selesai bila
 - Tidak ada `NativeSelect` dan tidak ada `<input>` checkbox/tanggal/jam/berkas mentah di luar `components/ui`; gerbang tes dan lint menjaganya.
