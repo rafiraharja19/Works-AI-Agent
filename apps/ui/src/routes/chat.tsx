@@ -1,5 +1,5 @@
 import { createFileRoute, useSearch } from "@tanstack/react-router";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowUp } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { useWorksChat } from "@/lib/use-works-chat";
@@ -520,6 +520,8 @@ function BotPage() {
   }, [pending, queued]);
   useEffect(() => setQueued([]), [conversationId]); // antrean milik percakapan yang sedang dibuka
   const readingTarget = [...messages].reverse().find((message) => message.role === "bot" && !message.streaming && message.text.trim().length > 0) ?? null;
+  // Daftar langkah terbaru dari frame `todo_update` (N14b-30): tanpa polling; riwayat lama diambil sekali oleh kartu.
+  const liveTodos = useMemo(() => [...messages].reverse().find((message) => message.todos !== undefined)?.todos, [messages]);
   const canForkLast = Boolean(tree) && !incognito && !pending && !treeBusy && !treeStale && !activeQuestion && messages.length > 0;
   const railPadding = railOpen && railDocked ? SESSION_RAIL_WIDTH_PX : 0;
   const jumpToArtifactMessage = (messageId: string) => {
@@ -673,10 +675,9 @@ function BotPage() {
           </FeatureBoundary>
           <ChatDock showJump={!atBottom && !activeQuestion} waiting={Boolean(activeQuestion) && cardOffscreen} onWaitingClick={focusQuestionCard} onJump={() => scrollToBottom()} queued={queued} onDequeue={(index) => setQueued((current) => current.filter((_, position) => position !== index))}>
             {!incognito ? <ChatGoalBar conversationId={conversationId} streaming={pending} onContinue={send} /> : null}
-            {!incognito ? <ChatTodoProgress conversationId={conversationId} streaming={chatStreaming} /> : null}
+            {!incognito ? <ChatTodoProgress conversationId={conversationId} live={liveTodos} /> : null}
             <ChatComposer
-              streaming={pending}
-              awaitingAnswer={Boolean(activeQuestion) && answerTarget === null}
+              streaming={pending || (Boolean(activeQuestion) && answerTarget === null)}
               answerTarget={answerTarget}
               onQueue={(text) => setQueued((current) => [...current, text])}
               canStop={chatStreaming}
