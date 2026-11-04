@@ -28,6 +28,25 @@ const OPTIONS = [
 ];
 
 describe("Select (17a)", () => {
+  it("memfokuskan daftar sekali saat dibuka dan tidak merebut fokus lagi saat induk render ulang (streaming, 17d)", () => {
+    function Host({ tick }: { tick: number }) {
+      return (
+        <div data-tick={tick}>
+          <button type="button">elsewhere</button>
+          <Select aria-label="Pick" value="a" options={OPTIONS} onValueChange={() => undefined} />
+        </div>
+      );
+    }
+    const { rerender } = render(<Host tick={0} />);
+    fireEvent.click(screen.getByRole("combobox", { name: "Pick" }));
+    const list = screen.getByRole("listbox");
+    expect(document.activeElement).toBe(list);
+    const focusSpy = vi.spyOn(list, "focus");
+    for (let tick = 1; tick <= 5; tick += 1) rerender(<Host tick={tick} />);
+    expect(screen.getByRole("listbox")).toBe(list);
+    expect(focusSpy).not.toHaveBeenCalled();
+  });
+
   it("moves with Home and End over enabled options, and Escape closes and returns focus to the trigger", async () => {
     const onChange = vi.fn();
     render(<Select aria-label="Letter" value="b" onValueChange={onChange} options={OPTIONS} />);

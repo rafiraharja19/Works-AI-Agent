@@ -182,6 +182,9 @@ WIDGETS = {
         {"type": "web-app", "title": "Panel", "content": APP_OK, "display_hint": "panel"},
     ]),
     "W6 Markdown": ("Markdown ekstrem", "# H1 judul sangat panjang " + LONG + "\n\n## H2\n\n- a\n  - b\n    - c\n      - d\n        - e\n          - f\n\n> kutipan\n\n1. satu\n2. dua\n\n| a | b | c | d | e | f | g | h | i | j | k | l |\n|---|---|---|---|---|---|---|---|---|---|---|---|\n| " + " | ".join(["isi sel yang cukup panjang"] * 12) + " |\n\n" + URL + "\n\n" + "Teks " * 600, []),
+    "W7 Aksi dan kalkulasi": ("Hitung energi dan catat tugas", "Energi kinetik:\n\n```calc\n" + json.dumps({"variables": [{"id": "m", "symbol": "m", "label": "Massa", "value": 2, "unit": "kg", "units": [{"symbol": "g", "factor": 0.001}, {"symbol": "lb", "factor": 0.45359237}]}, {"id": "v", "symbol": "v", "label": "Kecepatan", "value": 3, "unit": "m/s"}, {"id": "ek", "symbol": "Ek", "label": "Energi kinetik", "unit": "J"}], "equations": [{"id": "e1", "target": "ek", "expr": "0.5*m*v^2", "latex": r"@{ek} = \frac{1}{2}\,@{m}\,@{v}^{2}"}]}) + "\n```\n\n[[calc:e1]]", [
+        {"type": "action", "operations": [{"id": "op1", "kind": "create", "summary": "Beli susu", "payload": {"title": "Beli susu", "detail": "Dua liter"}}]},
+    ]),
 }
 
 # (judul, pertanyaan, jawaban); kanal tampil lewat judul sampai 14b.B1 menambah ``origin_channel``.
