@@ -76,17 +76,17 @@ function ActivityRow({ item, repeat }: { item: ToolActivityItem; repeat: number 
         onClick={toggle}
         aria-expanded={open}
         aria-controls={bodyId}
-        className="flex min-h-7 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-md px-1 text-left text-footnote text-muted-foreground hover:text-foreground"
+        className="flex min-h-7 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-md px-1 text-left activity-text text-muted-foreground hover:text-foreground"
       >
         <ChevronRight className={`icon-sm shrink-0 transition-transform duration-(--duration-fast) motion-reduce:transition-none ${open ? "rotate-90" : ""}`} aria-hidden />
         {running ? <Loader2 className="icon-sm shrink-0 animate-spin motion-reduce:animate-none" aria-hidden /> : <Icon className={`icon-sm shrink-0 ${item.status === "error" ? "text-destructive-text" : ""}`} aria-hidden />}
-        <span className="min-w-0 flex-1 truncate">{summary}</span>
+        <span data-activity-summary="" className="min-w-0 flex-1 truncate">{summary}</span>
         {repeat > 1 ? <span className="shrink-0 tabular-nums">{t("act.repeat", { n: repeat })}</span> : null}
         {item.status === "error" ? <span className="shrink-0 text-destructive-text">{t("act.failedWith", { code: item.error_code ?? "error" })}</span> : null}
         {duration ? <span className="shrink-0 tabular-nums">{duration}</span> : null}
       </UnstyledButton>
       {recalled > 0 ? (
-        <UnstyledButton type="button" onClick={() => (window.location.hash = "#/knowledge")} className="shrink-0 cursor-pointer rounded-md px-1 text-footnote text-accent-link hover:underline">
+        <UnstyledButton type="button" onClick={() => (window.location.hash = "#/knowledge")} className="shrink-0 cursor-pointer rounded-md px-1 activity-detail-text text-accent-link hover:underline">
           {t("act.recalled.open")}
         </UnstyledButton>
       ) : null}
@@ -130,11 +130,11 @@ export function ActivityGroup({ items, streaming }: { items: readonly ToolActivi
         onClick={() => setManual(!open)}
         aria-expanded={open}
         aria-controls={bodyId}
-        className="flex min-h-8 cursor-pointer items-center gap-2 rounded-md px-1 text-left text-footnote font-semibold text-muted-foreground hover:text-foreground"
+        className="flex min-h-8 cursor-pointer items-center gap-2 rounded-md px-1 text-left activity-text text-muted-foreground hover:text-foreground"
       >
         <ChevronRight className={`icon-sm shrink-0 transition-transform duration-(--duration-fast) motion-reduce:transition-none ${open ? "rotate-90" : ""}`} aria-hidden />
         <span aria-live="polite">{groupLabel(items, summary, t)}</span>
-        {items.some((entry) => entry.auto) ? <span data-auto-badge="" className="rounded-full border border-border px-1.5 text-caption font-normal">{t("act.auto")}</span> : null}
+        {items.some((entry) => entry.auto) ? <span data-auto-badge="" className="rounded-full border border-border px-1.5 activity-detail-text">{t("act.auto")}</span> : null}
         {duration ? <span className="font-normal tabular-nums">{duration}</span> : null}
       </UnstyledButton>
       {open ? (

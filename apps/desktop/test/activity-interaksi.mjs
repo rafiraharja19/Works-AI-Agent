@@ -292,6 +292,48 @@ async function suite(theme) {
   await sleep(400);
   await shot(`${theme}-4c-baris-khas`);
 
+  // Narasi memutus grup, accordion per aksi, dan galat foldable (R4b, N14b-80/83)
+  await ev(`location.hash = "#/chat"`);
+  await page.send("Page.reload");
+  await waitFor(() => ev(`document.querySelector("[data-composer-controls]")`), 30_000);
+  await sleep(800);
+  await newChat();
+  await installActivityStream();
+  await click(editorBox);
+  await page.send("Input.insertText", { text: "uji narasi" });
+  await key("Enter", { code: "Enter", vk: 13, text: String.fromCharCode(13) });
+  await waitFor(() => ev(`typeof window.__push === "function"`), 8000);
+  await push({ type: "token", text: "Saya mulai dari sini. " });
+  await push({ type: "tool_activity", id: "n1", name: "read_file", kind: "read", summary: "Read a.txt", target: "a.txt", status: "ok", duration_ms: 1500 });
+  await push({ type: "token", text: "Lalu saya ubah berkasnya. " });
+  await push({ type: "tool_activity", id: "n2", name: "edit", kind: "edit", summary: "Edit b.txt", target: "b.txt", status: "error", error_code: "E_LOCKED", duration_ms: 40 });
+  await push({ type: "tool_activity", id: "n3", name: "run_shell", kind: "shell", summary: "Run command ls", target: "ls", status: "running" });
+  await sleep(500);
+  const order = () => ev(`(() => [...document.querySelectorAll("[data-chat-column] [data-activity-group], [data-chat-column] .chat-prose")].map((n) => (n.hasAttribute("data-activity-group") ? "G" : "T")).join(""))()`);
+  await waitFor(async () => (await order()) === "TGTG" && (await ev(`!!document.querySelector('[data-activity-row="edit"] [data-activity-card]')`)), 15_000);
+  check("narasi memutus grup: teks, grup, teks, grup", (await order()) === "TGTG", String(await order()));
+  check("dua grup terpisah (Read a file / Edited a file...)", await ev(`document.querySelectorAll("[data-activity-group]").length === 2`));
+  // accordion per aksi: baris galat bisa dilipat lalu dibuka lagi
+  const errBtn = `document.querySelector('[data-activity-row="edit"] button[aria-expanded]')`;
+  check("baris galat terbuka dengan kartu rincian", (await ev(`${errBtn}?.getAttribute("aria-expanded")`)) === "true" && (await ev(`!!document.querySelector('[data-activity-row="edit"] [data-activity-card]')`)));
+  await ev(`${errBtn}.scrollIntoView({ block: "center" })`);
+  await sleep(300);
+  await ev(`${errBtn}.__marker = 1; window.__hit = null; document.addEventListener("click", (e) => { window.__hit = e.target.tagName + ":" + (e.target.closest("[data-activity-row]")?.getAttribute("data-activity-row") ?? "-"); }, { once: true, capture: true })`);
+  await click(errBtn);
+  await sleep(300);
+  check("klik baris galat melipat kartunya", (await ev(`${errBtn}?.getAttribute("aria-expanded")`)) === "false" && (await ev(`!document.querySelector('[data-activity-row="edit"] [data-activity-card]')`)), String(await ev(`${errBtn}?.getAttribute("aria-expanded") + "/" + !!document.querySelector('[data-activity-row="edit"] [data-activity-card]') + " marker=" + ${errBtn}?.__marker + " hit=" + window.__hit`)));
+  await click(errBtn);
+  await sleep(300);
+  check("klik lagi membuka kartu galat (kode dan rincian)", await ev(`/E_LOCKED/.test(document.querySelector('[data-activity-row="edit"] [data-activity-card]')?.innerText ?? "")`));
+  check("ukuran teks baris = ukuran jawaban (--chat-body-size)", await ev(`(() => { const row = document.querySelector("[data-activity-row] button"); const answer = document.querySelector("[data-chat-column] .chat-prose"); return !!row && !!answer && getComputedStyle(row).fontSize === getComputedStyle(answer).fontSize; })()`), String(await ev(`getComputedStyle(document.querySelector("[data-activity-row] button")).fontSize + " vs " + getComputedStyle(document.querySelector("[data-chat-column] .chat-prose")).fontSize`)));
+  await shot(`${theme}-4d-narasi-grup`);
+  await push({ type: "tool_activity", id: "n3", name: "run_shell", kind: "shell", summary: "Run command ls", target: "ls", status: "ok", duration_ms: 900, exit_code: 0 });
+  await push({ type: "token", text: "Selesai." });
+  await push({ type: "done", conversation_id: "conv-uji", message_id: null, model: null, route: null, sources: null, web_sources: null, images: null, message: "Saya mulai dari sini. Lalu saya ubah berkasnya. Selesai." });
+  await ev(`window.__close()`);
+  await sleep(800);
+  check("setelah selesai urutan narasi dan grup tetap", /^TG/.test(String(await order())), String(await order()));
+
   // Sambung ulang (9a): stream putus -> "Reconnecting…" -> pulih dari id terakhir -> hilang
   await ev(`location.hash = "#/chat"`);
   await page.send("Page.reload");

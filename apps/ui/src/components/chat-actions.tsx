@@ -30,7 +30,6 @@ export function ChatActionBar({
   forkAction?: ReactNode;
   /** Ikon Mode baca (jawaban panjang); sudah berukuran/berstyle sejajar tombol aksi lain. */
   readingAction?: ReactNode;
-  /** Phase 308: buka Side Chat /btw untuk jawaban ini; hanya diberikan untuk jawaban terakhir. */
   /** Jawaban terakhir selalu menampilkan aksi; jawaban lain baru saat hover atau fokus (14b.10a-4). */
   alwaysVisible?: boolean;
 }) {
