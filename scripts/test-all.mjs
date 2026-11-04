@@ -9,10 +9,6 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const win = process.platform === "win32";
 const venvPython = join(root, "services", "agent", ".venv", win ? "Scripts/python.exe" : "bin/python");
 const python = process.env.WORKS_PYTHON || (existsSync(venvPython) ? venvPython : null);
-if (!python) {
-  console.error("Python proyek tidak ditemukan: buat services/agent/.venv (pip install -r requirements.lock) atau set WORKS_PYTHON.");
-  process.exit(2);
-}
 const npm = win ? "npm.cmd" : "npm";
 const env = { ...process.env, NO_PROXY: "127.0.0.1,localhost" }; // uji loopback HTTP tidak boleh lewat proxy
 
@@ -25,8 +21,13 @@ const suites = [
 ];
 
 const only = process.argv.slice(2);
-for (const suite of suites) {
-  if (only.length && !only.some((word) => suite.name.includes(word))) continue;
+const selected = suites.filter((suite) => !only.length || only.some((word) => suite.name.includes(word)));
+// Python hanya diperlukan bila suite backend dipilih (job UI/desktop di CI tidak membangun venv).
+if (selected.some((suite) => suite.cmd === python) && !python) {
+  console.error("Python proyek tidak ditemukan: buat services/agent/.venv (pip install -r requirements.lock) atau set WORKS_PYTHON.");
+  process.exit(2);
+}
+for (const suite of selected) {
   console.log(`\n=== ${suite.name} ===`);
   const result = spawnSync(suite.cmd, suite.args, { cwd: suite.cwd, env, stdio: "inherit", shell: win });
   if (result.status !== 0) {
