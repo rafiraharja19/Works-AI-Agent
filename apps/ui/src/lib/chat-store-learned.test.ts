@@ -95,6 +95,29 @@ describe("belajar otomatis dan preferensi di pesan (14b.9f)", () => {
     expect(mocks.fetchLearned).toHaveBeenCalledTimes(2);
   });
 
+  it("frame learning_update menempelkan hasil belajar di pesan final tanpa menarik ulang jalur aktif", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const items = [{ proposal_id: 7, kind: "memory", summary: "Suka kopi", status: "approved", memory_id: "mem1" }];
+    const { result } = await send([DONE, { type: "learning_update", message_id: "m9", items }]);
+    expect(result.current.messages.find((message) => message.id === "m9")?.learned).toEqual([
+      { proposalId: 7, kind: "memory", summary: "Suka kopi", status: "approved", memoryId: "mem1" },
+    ]);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(20_000);
+    });
+    expect(mocks.fetchLearned).not.toHaveBeenCalled(); // polling cadangan berhenti karena frame sudah datang
+  });
+
+  it("learning_update kosong menghentikan polling dan tidak menambah `learned`; pesan lain diabaikan", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const { result } = await send([DONE, { type: "learning_update", message_id: "lain", items: [{ proposal_id: 1, kind: "skill", summary: "x", status: "pending" }] }, { type: "learning_update", message_id: "m9", items: [] }]);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(20_000);
+    });
+    expect(result.current.messages.find((message) => message.id === "m9")?.learned).toBeUndefined();
+    expect(mocks.fetchLearned).not.toHaveBeenCalled();
+  });
+
   it("tanpa hasil sampai percobaan ketiga: berhenti dan tidak menambah `learned`", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     mocks.fetchLearned.mockResolvedValue(new Map());

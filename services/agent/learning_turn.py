@@ -114,4 +114,32 @@ def schedule(
     return thread
 
 
-__all__ = ["eligible", "last_owner_message", "run", "schedule"]
+LEARNING_TAIL_SECONDS = 6.0  # batas tunggu hasil belajar di ekor stream; lewat itu klien menarik `learned` dari active-path
+
+
+async def update_frame(thread: Optional[threading.Thread], message_id: Optional[str], seconds: float = LEARNING_TAIL_SECONDS) -> Optional[dict[str, Any]]:
+    """Frame ``learning_update`` (14b.B4f/N14b-4) bila thread belajar selesai dalam ``seconds``; ``None`` bila tidak ada giliran belajar atau belum selesai.
+
+    ``items`` memakai bentuk ``learned`` di active-path. Giliran yang tidak menghasilkan apa pun tidak mengirim frame (urutan frame giliran biasa tidak berubah);
+    klien tetap punya polling cadangan. Tidak pernah melempar.
+    """
+    if thread is None or not message_id:
+        return None
+    import asyncio
+
+    try:
+        await asyncio.to_thread(thread.join, seconds)
+        if thread.is_alive():
+            return None
+        import learning
+
+        items = (await asyncio.to_thread(learning.learned_for_messages, [message_id])).get(message_id, [])
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("frame learning_update dilewati: %s", type(exc).__name__)
+        return None
+    if not items:
+        return None
+    return {"type": "learning_update", "message_id": message_id, "items": items}
+
+
+__all__ = ["LEARNING_TAIL_SECONDS", "eligible", "last_owner_message", "run", "schedule", "update_frame"]
