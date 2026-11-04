@@ -2,13 +2,14 @@ import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import QRCode from "qrcode";
 import { Button } from "@/components/ui/button";
-import { Badge, Card, Checkbox, Field, QueryState, inputClass, useAction } from "@/components/kit";
+import { Badge, Card, Field, QueryState, inputClass, useAction } from "@/components/kit";
 import { Smartphone, Users } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { apiJson } from "@/lib/api";
 import { EmailCard } from "@/components/settings/email-card";
 import { WhatsAppCard } from "@/components/settings/whatsapp-card";
-import { NativeSelect } from "@/components/ui/unstyled";
+import { Select } from "@/components/ui/select";
+import { SwitchRow } from "@/components/ui/switch";
 
 type Device = { id: string; name: string; created_at: string; expires_at: string; last_seen_at: string | null; revoked_at: string | null };
 type RemoteStatus = {
@@ -56,11 +57,11 @@ function RemoteAccess() {
             <Field label="Tailscale host name" hint="The full name of this computer on your tailnet, e.g. laptop.tailnet-name.ts.net">
               <input className={inputClass} value={shownHost} onChange={(event) => setHostname(event.target.value)} placeholder="laptop.tailnet-name.ts.net" autoCapitalize="none" autoCorrect="off" spellCheck={false} />
             </Field>
-            <Checkbox
+            <SwitchRow
               checked={data.enabled}
               disabled={busy || (!data.enabled && !shownHost.trim())}
               label="Allow remote access"
-              onChange={async (value) => {
+              onCheckedChange={async (value) => {
                 if (await run(() => apiJson("/api/remote", { method: "PUT", json: { remote_hostname: shownHost.trim(), remote_enabled: value } }))) {
                   setHostname(null);
                   await refresh();
@@ -171,11 +172,11 @@ function Telegram() {
                 </Button>
               </div>
             </Field>
-            <Checkbox
+            <SwitchRow
               checked={data.enabled}
               disabled={busy || (!data.enabled && !data.token_set)}
               label="Enable the Telegram channel"
-              onChange={async (value) => (await run(() => apiJson("/api/telegram", { method: "PUT", json: { telegram_enabled: value } }))) && (await refresh())}
+              onCheckedChange={async (value) => (await run(() => apiJson("/api/telegram", { method: "PUT", json: { telegram_enabled: value } }))) && (await refresh())}
             />
             {data.enabled ? (
               <p className="text-body">
@@ -184,16 +185,17 @@ function Telegram() {
             ) : null}
             <p className="text-footnote text-muted-foreground">Writing files and other actions ask for your approval with buttons in the chat, and shell commands are off for Telegram.</p>
             <Field label="Voice replies" hint="After the text answer, short answers are also read aloud. A voice message needs ffmpeg on this computer; without it the audio arrives as a WAV file. Each spoken reply uses text-to-speech quota.">
-              <NativeSelect
-                className={inputClass}
+              <Select
+                aria-label="Voice replies"
                 value={data.voice_replies}
                 disabled={busy}
-                onChange={async (event) => (await run(() => apiJson("/api/telegram", { method: "PUT", json: { telegram_voice_replies: event.target.value } }), "Voice replies saved")) && (await refresh())}
-              >
-                <option value="off">Off</option>
-                <option value="voice_notes">Only when I send a voice message</option>
-                <option value="always">Always</option>
-              </NativeSelect>
+                onValueChange={async (value) => (await run(() => apiJson("/api/telegram", { method: "PUT", json: { telegram_voice_replies: value } }), "Voice replies saved")) && (await refresh())}
+                options={[
+                  { value: "off", label: "Off" },
+                  { value: "voice_notes", label: "Only when I send a voice message" },
+                  { value: "always", label: "Always" },
+                ]}
+              />
             </Field>
             <div className="space-y-2">
               <Button

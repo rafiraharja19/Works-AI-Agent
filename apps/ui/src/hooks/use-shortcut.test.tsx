@@ -91,3 +91,16 @@ describe("shortcut registry", () => {
     expect([blocked.mock.calls.length, allowed.mock.calls.length, disabled.mock.calls.length]).toEqual([0, 1, 0]);
   });
 });
+
+describe("Esc yang sudah dipakai lapisan overlay (14b.17d)", () => {
+  it("tidak menjalankan shortcut Esc bila keydown sudah dibatalkan (popover Select menutup dirinya saja)", () => {
+    const stop = vi.fn();
+    render(<Probe combo="escape" onRun={stop} />);
+    const consumed = new KeyboardEvent("keydown", { key: "Escape", cancelable: true, bubbles: true });
+    consumed.preventDefault();
+    window.dispatchEvent(consumed);
+    expect(stop).not.toHaveBeenCalled();
+    press({ key: "Escape" });
+    expect(stop).toHaveBeenCalledTimes(1);
+  });
+});

@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { Card, Checkbox, Field, QueryState, inputClass, useAction } from "@/components/kit";
+import { Card, Field, QueryState, inputClass, useAction } from "@/components/kit";
+import { SwitchRow } from "@/components/ui/switch";
 import { proactiveApi } from "@/lib/settings-api";
 
 const RESULT_TEXT: Record<string, string> = {
@@ -39,11 +40,11 @@ export function ProactiveCard() {
       description="Every so often, while you are away from the app, Works glances at your reminders and scheduled tasks and sends one notification only if something needs attention. It never takes any action by itself."
     >
       <QueryState query={query}>
-        <Checkbox
+        <SwitchRow
           label="Check in the background"
           checked={data?.enabled ?? false}
           disabled={busy}
-          onChange={async (enabled) => (await run(() => proactiveApi.save({ enabled }), enabled ? "Proactive check on" : "Proactive check off")) && (await refresh())}
+          onCheckedChange={async (enabled) => (await run(() => proactiveApi.save({ enabled }), enabled ? "Proactive check on" : "Proactive check off")) && (await refresh())}
         />
         <p className="mt-1 text-footnote text-muted-foreground">Off by default. It runs only inside the hours below, only when the app has been idle for 10 minutes, and uses the background budget shown in Usage.</p>
         <div className="mt-3 grid gap-3 sm:grid-cols-3">

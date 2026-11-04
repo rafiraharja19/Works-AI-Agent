@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Archive, BookOpen, GitFork, ListTodo, MessageCircleMore, MoreHorizontal, Pencil, Power, Target, Workflow } from "lucide-react";
 import { IconButton } from "@/components/icon-button";
 import { PromptDialog } from "@/components/ui/prompt-dialog";
@@ -51,12 +51,13 @@ function useKeepAwake() {
 export function ConversationMenu({ conversation, onBackgroundTasks, onPlan, onSetGoal, onRename, onArchive, onFork, onReadingMode, onSideChat }: ConversationMenuProps) {
   const [dialog, setDialog] = useState<"rename" | "goal" | null>(null);
   const keepAwake = useKeepAwake();
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const hasConversation = Boolean(conversation);
   return (
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <IconButton label="More actions" size="sm" showTooltip>
+          <IconButton ref={triggerRef} label="More actions" size="sm" showTooltip>
             <MoreHorizontal aria-hidden="true" />
           </IconButton>
         </DropdownMenuTrigger>
@@ -109,6 +110,7 @@ export function ConversationMenu({ conversation, onBackgroundTasks, onPlan, onSe
         label="Title"
         initialValue={conversation?.title ?? ""}
         confirmLabel="Rename"
+        returnFocusTo={triggerRef}
         onSubmit={(title) => {
           setDialog(null);
           onRename(title);
@@ -121,6 +123,7 @@ export function ConversationMenu({ conversation, onBackgroundTasks, onPlan, onSe
         description="Works keeps working on this goal across turns until it is done."
         label="Goal"
         confirmLabel="Set goal"
+        returnFocusTo={triggerRef}
         onSubmit={(text) => {
           setDialog(null);
           onSetGoal(text);

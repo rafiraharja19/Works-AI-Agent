@@ -23,7 +23,8 @@ import { extractCalcFence, latexVariableIds, parseCalcModel, resolveValueId } fr
 import { hasCalcMarkup, type CalcStatus } from "@/lib/calc/tokens";
 import type { CalcInputs, CalcModel } from "@/lib/calc/types";
 import { cn } from "@/lib/utils";
-import { NativeSelect, UnstyledButton } from "@/components/ui/unstyled";
+import { UnstyledButton } from "@/components/ui/unstyled";
+import { Select } from "@/components/ui/select";
 
 /**
  * Rumus interaktif (Phase 309). `ChatCalcScope` memegang model + masukan satu jawaban; `InteractiveEquation` menampilkan
@@ -469,18 +470,14 @@ function SeriesEditor({ variableId }: { variableId: string }) {
           {variable.label || variable.id} ({variable.shape ? `${variable.shape[0]}×${variable.shape[1]}` : texts.length})
         </span>
         {choices.length > 1 && (
-          <NativeSelect
+          <Select
+            size="sm"
             aria-label={t("bot.calcUnit")}
-            value={input.unit ?? choices[0]}
-            onChange={(event) => calc.setUnit(variableId, event.target.value)}
-            className="min-h-9 rounded-md border border-border bg-background px-2 text-body text-foreground outline-none transition-colors focus:border-accent"
-          >
-            {choices.map((choice) => (
-              <option key={choice} value={choice}>
-                {choice}
-              </option>
-            ))}
-          </NativeSelect>
+            value={input.unit ?? choices[0]!}
+            onValueChange={(next) => calc.setUnit(variableId, next)}
+            options={choices.map((choice) => ({ value: choice, label: choice }))}
+            className="min-w-16"
+          />
         )}
         {choices.length <= 1 && variable.unit && <span className="text-body text-muted-foreground">{variable.unit}</span>}
       </div>
@@ -613,21 +610,18 @@ function ScalarEditor({ variableId }: { variableId: string }) {
       {choices.length > 1 ? (
         <label className="flex flex-col gap-1 text-footnote text-muted-foreground">
           <span>{t("bot.calcUnit")}</span>
-          <NativeSelect
-            value={input.unit ?? choices[0]}
-            onChange={(event) => {
-              calc.setUnit(variableId, event.target.value);
+          <Select
+            size="sm"
+            aria-label={t("bot.calcUnit")}
+            value={input.unit ?? choices[0]!}
+            onValueChange={(next) => {
+              calc.setUnit(variableId, next);
               // Angka yang tampil dikonversi oleh engine; sinkronkan kolom teks dengan nilai baru.
               setInvalid(false);
             }}
-            className="min-h-9 rounded-md border border-border bg-background px-2 text-body text-foreground outline-none transition-colors focus:border-accent"
-          >
-            {choices.map((choice) => (
-              <option key={choice} value={choice}>
-                {choice}
-              </option>
-            ))}
-          </NativeSelect>
+            options={choices.map((choice) => ({ value: choice, label: choice }))}
+            className="min-w-16"
+          />
         </label>
       ) : (
         variable.unit && <span className="pb-2 text-body text-muted-foreground">{variable.unit}</span>

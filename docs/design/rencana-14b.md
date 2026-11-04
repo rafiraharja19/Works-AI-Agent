@@ -585,7 +585,7 @@ Uji manual: pane Remote dan Desktop (hanya ada di Electron), 720 px per pane.
 | 14d | C1.1, C1.2, C1.3, C1.4, D5, I3.1, Q1 | Pola reorder bersama (drag + keyboard: Space ambil, panah pindah, Space lepas) dengan simpan otomatis + toast Undo; dipakai urutan model dan ranking `QuestionCard`. `Combobox` tambah model + filter Free/Paid/Vision. Baris model ringkas; "No price set" bisa ditindaklanjuti; "Order by cost" pindah ke ⋯ | `components/ui/reorder-list.tsx` *(baru)*, `providers-section.tsx`, `question-card/*` | Tes keyboard dnd; Undo | — |
 | 14e | C4.2 | Pembuat aturan bergaya daftar izin Claude: baris aturan dengan pilihan Allow / Ask / Deny dan "Command starts with / contains / exactly", pratinjau kecocokan; regex hanya di mode lanjutan. Untuk aturan persetujuan dan pola shell job | `approvals-section.tsx`, `tasks/job-permissions.tsx` | Aturan → regex benar; pratinjau | — |
 | 14f | C0.3, H1, H2, H4 | Toggle dan pilihan tersimpan otomatis dengan toast (Undo bila bisa dibatalkan). Tombol Save hanya untuk teks panjang; untuk itu ada penanda belum disimpan dan penjaga saat meninggalkan pane/modal. Tombol primary nonaktif disertai alasan | `lib/use-dirty.ts` *(baru)*, pane terkait | Tes dirty/guard/Undo | — |
-| 14g | C0.2, C0.4, C2.4, X1.3 | Navigasi dalam pane/kartu terlipat untuk pane panjang, hint tidak diulang, lencana Read only netral, `PromptDialog` menggantikan `window.prompt` di Subagents | pane terkait | Tes | — |
+| 14g | C0.2, C0.4, C2.4, X1.3 | Navigasi dalam pane/kartu terlipat untuk pane panjang, hint tidak diulang, lencana Read only netral, `PromptDialog` menggantikan `window.prompt` di Subagents (**sudah terpenuhi** lewat "Duplicate profile", terbukti di Electron nyata oleh 14b.17f; jangan dikerjakan dua kali) | pane terkait | Tes | — |
 
 ### 14b.11 Skills & tools, Inbox, Knowledge, Tasks
 | Irisan | ID | Perubahan | Berkas | Tes |
@@ -642,7 +642,7 @@ Uji manual: kinerja gulir 300 pesan di build produksi Electron (frame, long task
 | R-c | Versi, CHANGELOG, prosedur PLAN §7.2, penerbitan (izin tetap R2, memori `r2-publish-permission`) | Rilis terbit |
 | R-d | Status audit (semua ID → DIPERBAIKI + PR), memori proyek, `docs/status/fase-14b.md` selesai | — |
 
-### 14b.17 Adopsi kontrol Works (N14b-21)
+### 14b.17 Adopsi kontrol Works (N14b-21) — SELESAI (PR 232, 234–238, 244)
 Rencana rinci: [rencana-14b-17-adopsi-kontrol.md](rencana-14b-17-adopsi-kontrol.md). Primitif `Switch`, `Select`/`Combobox`, `BadgeList` dari 14b.6 belum dipakai; 16 berkas dengan 32 `NativeSelect`, kotak centang, input tanggal/jam/berkas bawaan diganti dalam satu sub-fase (keputusan pemilik 2026-11-04).
 | Irisan | Isi |
 |---|---|
@@ -650,8 +650,11 @@ Rencana rinci: [rencana-14b-17-adopsi-kontrol.md](rencana-14b-17-adopsi-kontrol.
 | 17b | Settings (7 berkas) dan pilih berkas Subagents |
 | 17c | Knowledge dan Tasks (4 berkas) beserta tanggal/jam/kotak centang |
 | 17d | Chat dan setup (5 berkas); `setup-page.tsx` bila masih ada |
-| 17e | Gerbang tes/lint, hapus `NativeSelect`, dokumen |
-| 17f | Uji interaksi `PromptDialog` (T6-7): Duplicate profile, Rename conversation, Set a goal |
+| 17e | Toggle nyala/mati `Checkbox` menjadi `SwitchRow` (keputusan pemilik 2026-11-04; PR 237) |
+| 17f | Uji interaksi `PromptDialog` (T6-7): Duplicate profile, Rename conversation, Set a goal (PR 234) |
+| 17g | Gerbang: hapus `NativeSelect`, `controls-gate.test.tsx` (Checkbox hanya di 7 berkas pengecualian), perluasan `raw-buttons.test.tsx`, aturan ESLint, skenario sapuan `kontrol-seragam`, dokumen |
+
+**Status (2026-11-04): 17a–17g selesai; N14b-21 ditutup di 17g.** Hitungan awal "16 berkas, 32 `NativeSelect`" dikoreksi: itu jumlah berkas/pemakaian untuk pemilih saja; seluruh adopsi (select, checkbox, tanggal/jam, berkas, Switch) menyentuh lebih banyak berkas, dan hasil akhirnya dijaga gerbang, bukan angka.
 
 ### 14b.18 Perataan lapisan i18n (N14b-22, janji 6f)
 Rencana rinci: [rencana-14b-18-perataan-i18n.md](rencana-14b-18-perataan-i18n.md). `lib/i18n.tsx` (874 baris, 738 panggilan `t()` di 84 berkas) dihapus; teks Inggris ditulis langsung. Tampilan harus identik, dibuktikan potret teks sebelum dan sesudah. **Dikerjakan paling akhir**, setelah 14b.17 dan sub-fase UI lain merge, supaya tidak bentrok.

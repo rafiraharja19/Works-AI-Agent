@@ -48,7 +48,7 @@ describe("Memory upkeep card", () => {
   it("turns the weekly upkeep off", async () => {
     const calls = stubBackend({ "GET /api/curator": OVERVIEW, "GET /api/curator/merges": { merges: [] }, "PUT /api/curator/settings": OVERVIEW });
     renderWithApp(<MemoryUpkeepCard />);
-    fireEvent.click(await screen.findByRole("checkbox", { name: "Tidy memories weekly" }));
+    fireEvent.click(await screen.findByRole("switch", { name: "Tidy memories weekly" }));
     await waitFor(() => expect(calls.find((call) => call.key === "PUT /api/curator/settings")?.body).toEqual({ enabled: false }));
   });
 

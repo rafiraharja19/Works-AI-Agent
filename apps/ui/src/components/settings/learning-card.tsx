@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Badge, Card, Checkbox, Field, QueryState, inputClass, useAction } from "@/components/kit";
+import { SwitchRow } from "@/components/ui/switch";
 import { memoryApi } from "@/lib/knowledge-api";
 import { learningApi, type LearningMode, type LearningProposal } from "@/lib/settings-api";
 
@@ -90,11 +91,11 @@ export function LearningCard() {
       description="Works looks back at what worked, what failed, and how you work, and learns on its own. Memories it learns are saved automatically and you can undo any of them. A skill it proposes only goes to the safety checks and is never turned on automatically."
     >
       <QueryState query={overview}>
-        <Checkbox
+        <SwitchRow
           label="Learn from my work in the background"
           checked={overview.data?.enabled ?? true}
           disabled={busy}
-          onChange={async (enabled) => (await run(() => learningApi.save({ enabled }), enabled ? "Background learning on" : "Background learning off")) && (await refresh())}
+          onCheckedChange={async (enabled) => (await run(() => learningApi.save({ enabled }), enabled ? "Background learning on" : "Background learning off")) && (await refresh())}
         />
         {overview.data?.enabled ?? true ? (
           <div className="mt-3 space-y-1">
