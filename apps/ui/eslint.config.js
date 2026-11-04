@@ -126,7 +126,15 @@ export default tseslint.config(
         },
         {
           selector: "JSXOpeningElement[name.name='select']",
-          message: "<select> mentah: pakai Select/Combobox (components/ui/select) atau NativeSelect. Lihat apple-design.md §4.",
+          message: "<select> mentah: pakai Select/Combobox (components/ui/select). Lihat apple-design.md §4.",
+        },
+        {
+          selector: "JSXOpeningElement[name.name='NativeSelect']",
+          message: "NativeSelect sudah dihapus (14b.17g): pakai Select/Combobox (components/ui/select). Lihat apple-design.md §4.",
+        },
+        {
+          selector: "JSXOpeningElement[name.name='input'] > JSXAttribute[name.name='type'][value.value=/^(checkbox|datetime-local|time|file)$/]",
+          message: "<input> bawaan untuk checkbox/tanggal/jam/berkas dilarang (14b.17g): pakai Checkbox/SwitchRow, DateTimeField, TimeField, FilePickButton dari components/ui. Lihat apple-design.md §4.",
         },
       ],
     },
