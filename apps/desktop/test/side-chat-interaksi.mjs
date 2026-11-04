@@ -50,7 +50,8 @@ async function waitFor(fn, timeout = 20_000) {
   return null;
 }
 const ev = (expression) => page.evaluate(expression);
-const shot = async (name) => writeFileSync(join(outDir, `side-chat-${name}.png`), Buffer.from((await page.send("Page.captureScreenshot", { format: "png" })).data, "base64"));
+const shotPrefix = process.env.WORKS_SHOT_PREFIX || "side-chat";
+const shot = async (name) => writeFileSync(join(outDir, `${shotPrefix}-${name}.png`), Buffer.from((await page.send("Page.captureScreenshot", { format: "png" })).data, "base64"));
 
 /** Tombol sungguhan lewat Input (melewati menu aplikasi Electron seperti pengguna). */
 async function key(keyName, { ctrl = false, shift = false, code = keyName, vk = 0, text } = {}) {
@@ -288,14 +289,78 @@ async function run(theme) {
   await shot(`${theme}-6-kirim-ke-main`);
 }
 
+/** R7 (N14b-68, N14b-70): strip tab tanpa bilah gulir, roda, seret, fade; float memakai --shadow-window tanpa meredupkan main chat. */
+async function runStrip(theme, width) {
+  console.log(`
+== strip tab + float: tema ${theme}, lebar ${width} ==`);
+  await page.send("Emulation.setDeviceMetricsOverride", { width, height: 800, deviceScaleFactor: 1, mobile: false });
+  await ev(`(localStorage.setItem("works.theme", ${JSON.stringify(theme)}), localStorage.removeItem("works.sideChat.layout"), window.works.desktop.setTheme(${JSON.stringify(theme)}))`);
+  const id = await ev(`(async () => { const r = await fetch(window.works.apiBase + "/api/conversations?limit=100", { headers: { Authorization: "Bearer " + window.works.token } }); const b = await r.json(); return b.conversations.find((c) => c.title === "Side chat · 3 tab")?.id; })()`);
+  await ev(`location.hash = "#/chat?c=${id}"`);
+  await page.send("Page.reload");
+  await waitFor(() => ev(`document.querySelector("[data-chat-column]") && document.readyState === "complete"`));
+  await sleep(1500);
+  await ctrlSemicolon();
+  await waitFor(() => ev(`!!${PANEL}`));
+  for (let i = 0; i < 5 && (await tabButtons()) < 6; i++) {
+    await click(`document.querySelector('[data-side-chat] [aria-label="New side chat"]')`);
+    await sleep(500);
+  }
+  const n = await tabButtons();
+  check(`siap dengan ≥ 4 tab (${width}px)`, n >= 4, `tab=${n}`);
+  const STRIP = `document.querySelector("[data-side-chat] [role=tablist]")`;
+  const info = () => ev(`(() => { const s = ${STRIP}; const cs = getComputedStyle(s); return { overflow: s.scrollWidth > s.clientWidth, left: s.scrollLeft, thick: s.offsetHeight - s.clientHeight, sbw: cs.scrollbarWidth, mask: cs.maskImage || cs.webkitMaskImage, fs: s.dataset.fadeStart === "true", fe: s.dataset.fadeEnd === "true" }; })()`);
+  await ev(`${STRIP}.scrollLeft = 0`);
+  await sleep(150);
+  let st = await info();
+  check("strip meluap dan tanpa bilah gulir terlihat", st.overflow && st.thick === 0 && st.sbw === "none", JSON.stringify(st));
+  check("fade hanya di kanan saat di awal", st.fe && !st.fs && st.mask !== "none", `fs=${st.fs} fe=${st.fe}`);
+  await shot(`R7-${theme}-${width}-1-awal`);
+  const box = await ev(`(() => { const r = ${STRIP}.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
+  await mouse("mouseMoved", box.x, box.y, 0);
+  await page.send("Input.dispatchMouseEvent", { type: "mouseWheel", x: box.x, y: box.y, deltaX: 0, deltaY: 120 });
+  await sleep(300);
+  st = await info();
+  check("roda vertikal menggeser strip ke samping", st.left > 0, `scrollLeft=${st.left}`);
+  check("fade di kedua sisi saat di tengah/ujung sesuai posisi", st.fs, `fs=${st.fs} fe=${st.fe}`);
+  await shot(`R7-${theme}-${width}-2-roda`);
+  await ev(`${STRIP}.scrollLeft = 0`);
+  await sleep(150);
+  const activeBefore = await ev(`document.querySelector('[data-side-chat-tab][aria-selected="true"]')?.dataset.sideChatTab`);
+  const startLeft = (await info()).left;
+  if (process.env.WORKS_DEBUG_DRAG) await ev(`(() => { window.__ev = []; for (const t of ["pointerdown","pointermove","pointerup","pointercancel","click"]) ${STRIP}.addEventListener(t, (e) => window.__ev.push(t + ":" + e.pointerType + ":" + e.button + ":" + e.clientX), true); })()`);
+  await drag(`document.querySelectorAll("[data-side-chat-tab]")[1]`, -120, 0);
+  await sleep(300);
+  const after = await info();
+  if (process.env.WORKS_DEBUG_DRAG) console.log("   events:", JSON.stringify(await ev(`window.__ev`)));
+  const activeAfter = await ev(`document.querySelector('[data-side-chat-tab][aria-selected="true"]')?.dataset.sideChatTab`);
+  check("seret menggeser strip tanpa mengganti tab aktif", after.left > startLeft && activeAfter === activeBefore, `scrollLeft ${startLeft} → ${after.left}; aktif ${activeBefore === activeAfter ? "tetap" : "berubah"}`);
+  await shot(`R7-${theme}-${width}-3-seret`);
+  const clickable = await click(`document.querySelectorAll("[data-side-chat-tab]")[0]`);
+  await sleep(300);
+  check("klik biasa sesudah menyeret tetap memilih tab", clickable && (await ev(`document.querySelector('[data-side-chat-tab][aria-selected="true"]')?.dataset.sideChatTab`)) === (await ev(`document.querySelectorAll("[data-side-chat-tab]")[0].dataset.sideChatTab`)));
+
+  // Float: bayangan --shadow-window, latar main chat tidak diredupkan
+  await click(`document.querySelector('[aria-label="Side Chat layout"]')`);
+  await sleep(250);
+  await click(`[...document.querySelectorAll('[role=menuitemradio]')].find((el) => el.textContent.trim() === "Float")`);
+  await sleep(400);
+  const fl = await ev(`(() => { const w = document.querySelector("[data-side-chat-wrapper=float]"); const token = getComputedStyle(document.documentElement).getPropertyValue("--shadow-window").trim(); const col = document.querySelector("[data-chat-column]"); let dim = false; for (let el = col; el; el = el.parentElement) { if (Number(getComputedStyle(el).opacity) < 1 || getComputedStyle(el).filter !== "none") dim = true; } return { shadow: w ? getComputedStyle(w).boxShadow : null, token, dim }; })()`);
+  check("float: box-shadow = --shadow-window", Boolean(fl.shadow) && fl.shadow !== "none" && fl.shadow.includes("48px") && fl.shadow.includes("20px"), String(fl.shadow).slice(0, 80));
+  check("float: latar main chat tidak diredupkan", fl.dim === false);
+  await shot(`R7-${theme}-${width}-4-float`);
+}
+
 try {
   await waitFor(async () => (await listTargets(port)).some((t) => t.url.startsWith("app://works/")), 90_000);
   page = await connectPage(port);
   await page.send("Runtime.enable");
   await page.send("Page.enable");
   await waitFor(() => ev(`typeof window.works === "object" && !!window.works.apiBase`), 60_000);
+  await page.send("Emulation.setFocusEmulationEnabled", { enabled: true });
   await page.send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
-  for (const theme of ["dark", "light"]) await run(theme);
+  if (!process.env.WORKS_ONLY_R7) for (const theme of ["dark", "light"]) await run(theme);
+  for (const theme of ["dark", "light"]) for (const width of [1280, 1600]) await runStrip(theme, width);
 } catch (error) {
   check("skrip berjalan tanpa galat", false, error.stack?.split("\n").slice(0, 3).join(" | "));
 } finally {
