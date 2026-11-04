@@ -642,7 +642,7 @@ Uji manual: kinerja gulir 300 pesan di build produksi Electron (frame, long task
 | R-c | Versi, CHANGELOG, prosedur PLAN §7.2, penerbitan (izin tetap R2, memori `r2-publish-permission`) | Rilis terbit |
 | R-d | Status audit (semua ID → DIPERBAIKI + PR), memori proyek, `docs/status/fase-14b.md` selesai | — |
 
-### 14b.17 Adopsi kontrol Works (N14b-21)
+### 14b.17 Adopsi kontrol Works (N14b-21) — SELESAI (PR 232, 234–238, 244)
 Rencana rinci: [rencana-14b-17-adopsi-kontrol.md](rencana-14b-17-adopsi-kontrol.md). Primitif `Switch`, `Select`/`Combobox`, `BadgeList` dari 14b.6 belum dipakai; 16 berkas dengan 32 `NativeSelect`, kotak centang, input tanggal/jam/berkas bawaan diganti dalam satu sub-fase (keputusan pemilik 2026-11-04).
 | Irisan | Isi |
 |---|---|
@@ -650,8 +650,11 @@ Rencana rinci: [rencana-14b-17-adopsi-kontrol.md](rencana-14b-17-adopsi-kontrol.
 | 17b | Settings (7 berkas) dan pilih berkas Subagents |
 | 17c | Knowledge dan Tasks (4 berkas) beserta tanggal/jam/kotak centang |
 | 17d | Chat dan setup (5 berkas); `setup-page.tsx` bila masih ada |
-| 17e | Gerbang tes/lint, hapus `NativeSelect`, dokumen |
-| 17f | Uji interaksi `PromptDialog` (T6-7): Duplicate profile, Rename conversation, Set a goal |
+| 17e | Toggle nyala/mati `Checkbox` menjadi `SwitchRow` (keputusan pemilik 2026-11-04; PR 237) |
+| 17f | Uji interaksi `PromptDialog` (T6-7): Duplicate profile, Rename conversation, Set a goal (PR 234) |
+| 17g | Gerbang: hapus `NativeSelect`, `controls-gate.test.tsx` (Checkbox hanya di 7 berkas pengecualian), perluasan `raw-buttons.test.tsx`, aturan ESLint, skenario sapuan `kontrol-seragam`, dokumen |
+
+**Status (2026-11-04): 17a–17g selesai; N14b-21 ditutup di 17g.** Hitungan awal "16 berkas, 32 `NativeSelect`" dikoreksi: itu jumlah berkas/pemakaian untuk pemilih saja; seluruh adopsi (select, checkbox, tanggal/jam, berkas, Switch) menyentuh lebih banyak berkas, dan hasil akhirnya dijaga gerbang, bukan angka.
 
 ### 14b.18 Perataan lapisan i18n (N14b-22, janji 6f)
 Rencana rinci: [rencana-14b-18-perataan-i18n.md](rencana-14b-18-perataan-i18n.md). `lib/i18n.tsx` (874 baris, 738 panggilan `t()` di 84 berkas) dihapus; teks Inggris ditulis langsung. Tampilan harus identik, dibuktikan potret teks sebelum dan sesudah. **Dikerjakan paling akhir**, setelah 14b.17 dan sub-fase UI lain merge, supaya tidak bentrok.

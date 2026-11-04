@@ -27,7 +27,7 @@ describe("no raw <button> in the migrated files", () => {
   });
 });
 
-/** 14b.6e: <button> dan <select> mentah hanya ada di components/ui dan pembungkus tombol; sisanya lewat Button/IconButton/UnstyledButton/NativeSelect. */
+/** 14b.6e: <button> dan <select> mentah hanya ada di components/ui dan pembungkus tombol; sisanya lewat Button/IconButton/UnstyledButton/Select. */
 describe("no raw controls outside the wrappers (14b.6e)", () => {
   const files = Object.entries(
     import.meta.glob(["../**/*.tsx", "!../**/*.test.tsx", "!../components/ui/**", "!../components/icon-button.tsx", "!../components/toolbar-button.tsx", "!../lib/confirm.tsx"], { query: "?raw", import: "default", eager: true }) as Record<string, string>,
@@ -39,6 +39,16 @@ describe("no raw controls outside the wrappers (14b.6e)", () => {
 
   it("has no <button> or <select> tags", () => {
     const found = files.filter(([, text]) => /<(button|select)[\s>]/.test(text)).map(([file]) => file);
+    expect(found).toEqual([]);
+  });
+
+  it("has no NativeSelect (removed in 14b.17g)", () => {
+    const found = files.filter(([, text]) => /<NativeSelect[\s/>]/.test(text)).map(([file]) => file);
+    expect(found).toEqual([]);
+  });
+
+  it("has no native checkbox, datetime-local, time, or file inputs (14b.17g): use Checkbox/Switch, DateTimeField, FilePickButton from components/ui", () => {
+    const found = files.filter(([, text]) => /type=\{?\s*["'](checkbox|datetime-local|time|file)["']/.test(text)).map(([file]) => file);
     expect(found).toEqual([]);
   });
 
