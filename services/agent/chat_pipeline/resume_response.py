@@ -332,7 +332,7 @@ async def _stream_ask_user_response(
                 "message": clean_message,
                 "file_uris": [],
                 "save_failed": False,
-                "duration_ms": turn_duration,
+                **({"duration_ms": turn_duration} if turn_duration is not None else {}),
             }
             finalized_row = await asyncio.to_thread(
                 finalize_pending_tool_call,
