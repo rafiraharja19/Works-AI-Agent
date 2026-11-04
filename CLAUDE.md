@@ -18,3 +18,18 @@ Agent desktop pribadi (Electron + React + FastAPI + SQLite lokal). Satu pengguna
 - Perbarui `docs/status/<slug>.md` (konvensi: [docs/status/README.md](docs/status/README.md)) di setiap batas fase/sub-fase, sebelum menunggu pemilik, dan begitu pemilik menyebut kuota hampir habis. Commit dan push saat itu juga.
 - Melanjutkan pekerjaan: mulai dari papan kerja, lalu berkas status alurnya, lalu rencana dan bahan yang ditunjuk. Bila berkas status bertentangan dengan git (branch/commit), percayai git dan perbaiki berkas status.
 - Memori Claude hanya untuk preferensi dan aturan kerja pemilik. Status kerja tidak ditaruh di memori.
+
+## Alur main chat dan sesi worktree
+Main chat (Opus) hanya merencanakan, mengorkestrasi, dan menyusun rencana penyesuaian. Audit dan implementasi dikerjakan sesi worktree (`start_session`, konteks "fresh"). Siklus: main chat → worktree → main chat → worktree.
+
+| Peran | Model | Effort |
+|---|---|---|
+| Main chat: rencana, pemecahan irisan, brief, pemeriksaan hasil | Opus | medium (selalu) |
+| Worktree: audit, implementasi, perbaikan, tinjauan kode | Sonnet | medium untuk beban ringan–sedang; high untuk beban berat (uji Electron, banyak kasus tepi, backend/migrasi, audit) |
+| Worktree: tugas mekanis berjawaban pasti (inventaris, grep, rapikan dokumen, cek CI) | Haiku | low atau medium (maksimal medium) |
+
+- Satu worktree = satu sub-fase kecil = satu cabang = satu PR. Fase besar (mis. 10a, 9) tidak diberikan utuh ke worktree: main chat (Opus) memecahnya dulu menjadi tugas kecil dan spesifik (berkas, kriteria selesai, dan batas jelas) yang bisa dikerjakan model lebih lemah, lalu tiap tugas menjadi satu worktree. Bila sebuah tugas ternyata terlalu besar, sesi berhenti dan meminta main chat memecahnya lagi. Setelah PR di-merge (izin pemilik, CI hijau) dan hasilnya sudah tercatat di `docs/status/`, sesi dan worktree ditutup. Sesi tidak dipakai ulang untuk sub-fase lain.
+- Eskalasi diputuskan Sonnet di worktree masing-masing (naik ke effort high, memecah pekerjaan, atau meminta main chat). Keputusan penting (arsitektur, migrasi data, keamanan, mengubah rencana yang sudah disetujui) diputuskan pemilik; sesi berhenti dan bertanya.
+- Opus untuk sesi worktree hanya bila pemilik memintanya. `model` dan `effort` sesi tidak boleh melebihi main chat.
+- Brief sesi harus berdiri sendiri: lokasi rencana, berkas, kriteria selesai, titik berhenti. Irisan yang menyentuh berkas sama berjalan berurutan, bukan paralel. Tiap sesi berhenti di PR; merge hanya dengan izin pemilik dan CI hijau.
+- Auto-compact: `autoCompactWindow` 500000 di `.claude/settings.json`, untuk main chat dan semua worktree. Tidak ada parameter per sesi di `start_session`. Karena itu tiap sesi menulis hasil ke berkas `.md` di repo (`docs/status/` atau laporan sub-fase) sambil jalan, dan sesudah compact membaca ulang berkas itu, bukan mengandalkan konteks.
