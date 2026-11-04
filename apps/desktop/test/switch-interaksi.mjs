@@ -186,6 +186,7 @@ async function suite(theme, scale, zoom) {
 try {
   page = await waitFor(async () => connectPage(port), 60_000);
   if (!page) throw new Error("Jendela Electron tidak tersambung");
+  await page.send("Emulation.setFocusEmulationEnabled", { enabled: true }).catch(() => {}); // jendela lain boleh mencuri fokus OS (N14b-50)
   await waitFor(() => ev(`!!window.works && document.readyState === "complete"`), 30_000);
   await sleep(1500);
   for (const theme of ["light", "dark"]) {

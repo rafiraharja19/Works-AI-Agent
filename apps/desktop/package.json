@@ -13,6 +13,7 @@
     "test:side-chat-interaksi": "node test/side-chat-interaksi.mjs",
     "test:kontrol-chat-interaksi": "node test/kontrol-chat-interaksi.mjs",
     "test:composer-interaksi": "node test/composer-interaksi.mjs",
+    "test:explain-latar-interaksi": "node test/explain-latar-interaksi.mjs",
     "test:prompt-dialog-interaksi": "node test/prompt-dialog-interaksi.mjs",
     "test:activity-interaksi": "node test/activity-interaksi.mjs",
     "test:adopsi-17c-interaksi": "node test/adopsi-17c-interaksi.mjs",

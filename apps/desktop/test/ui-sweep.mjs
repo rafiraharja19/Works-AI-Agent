@@ -100,6 +100,7 @@ async function attach() {
   await page.send("Runtime.enable");
   await page.send("Log.enable");
   await page.send("Page.enable");
+  await page.send("Emulation.setFocusEmulationEnabled", { enabled: true }).catch(() => {}); // jendela lain boleh mencuri fokus OS (N14b-50)
   page.on((event) => {
     if (event.method === "Log.entryAdded" && event.params.entry.level === "error") problems.push(event.params.entry.text.slice(0, 240));
     if (event.method === "Runtime.exceptionThrown") problems.push(`exception: ${(event.params.exceptionDetails.exception?.description ?? event.params.exceptionDetails.text ?? "").slice(0, 240)}`);

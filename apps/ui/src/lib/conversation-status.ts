@@ -10,7 +10,7 @@ export type ConversationLamp = "idle" | "generating" | "awaiting_input" | "unrea
 export const STALE_GENERATING_MS = 20 * 60 * 1000;
 
 /**
- * Prioritas: stream lokal yang sedang jalan / generating segar (hijau berkedip) > menunggu jawaban (biru berkedip)
+ * Prioritas: stream lokal yang sedang jalan / generating segar (spinner) > menunggu jawaban (titik biru berkedip)
  * > belum dibaca (hijau menyala terus) > idle. Stream lokal didahulukan dari `awaiting_input` karena stream hidup
  * berarti jeda sebelumnya sudah dijawab (status server menyusul lewat Realtime).
  */
