@@ -75,7 +75,20 @@ Tabel usulan; pelaksana memeriksa baris yang bertanda "periksa" dan **tiap perub
 | Komentar font diperbarui: berkas sudah ada, hapus kalimat "sebelum berkas ada" | `styles.css:21-22` |
 | Tes yang menegaskan pesan radius cocok dengan token (bila gerbang ringan memungkinkan), supaya tidak melenceng lagi | `design-tokens.test.ts` |
 
+### 19e Ukur kontras dari warna yang dirender (T6-8)
+Asal: `docs/status/laporan-uji-14b-16-2-5-6.md` baris T6-8. Skrip audit kontras tema gelap dari sesi uji tidak terurai warna `oklab()` (rasio palsu 1,13 pada chip chat) dan tidak ada di repo. Penjaga yang ada, `design-tokens.test.ts` (`contrast()` baris 47, `contrastOnTint()` baris 111), menghitung dari **nilai token** di `styles.css`, bukan dari warna yang tampil; ia tidak menangkap kelas tanpa token (kasus A) atau warna hasil transparansi.
+
+| Perubahan | Berkas | Tes |
+|---|---|---|
+| Skenario sapuan `kontras-render`: tiap elemen teks yang terlihat dibaca `color` dan latar efektifnya dari DOM, **dinormalkan ke sRGB lewat canvas** (menangani `oklab()`, `color-mix()`, `rgb()` beralfa), lalu rasio kontras dihitung. Elemen bertransparansi: latar efektif dikomposisikan dari leluhur sampai warna solid | `apps/desktop/test/ui-sweep-scenarios.mjs` | Dijalankan di terang dan gelap pada layar utama (chat, Settings, Tasks, Knowledge); ambang 4.5:1 teks normal, 3:1 teks besar dan ikon |
+| Daftar pengecualian tertulis dan beralasan (`--tw-prose-*`, teks nonaktif, dekoratif) di `ui-sweep-known.json` | `apps/desktop/test/ui-sweep-known.json` | Pengecualian baru harus disertai alasan |
+| Uji alat sendiri: elemen uji dengan warna `oklab()` yang rasionya diketahui menghasilkan rasio benar; kasus `composer-muted` tanpa token menghasilkan temuan | skrip sapuan | **Mutasi tangan:** cabut token `composer-muted`; skenario harus melaporkan kontras rendah |
+
+Batas: alat ini mengukur, bukan gerbang CI, sampai dua kali jalan berturut-turut stabil di mesin pemilik (memperhitungkan A-1 di laporan uji: jendela Electron tak terlihat memperlambat rAF). Setelah stabil, jadikan bagian `npm run test:ui-sweep`.
+
 ### 19d Penutup dokumen
+Koreksi daftar temuan lama dari laporan uji 2026-11-03: **T6-6 sudah selesai** (chip filter kanal 21 → 28 px, PR `fase-14b-qf-kontras-esc`), tinggal dicoret; T6-7 dipindah ke 14b.17 (irisan 17f); T6-8 dikerjakan di 19e.
+
 Koreksi laporan `komparasi/14b-6.md`: baris (d) "terdefinisi" → "tidak terdefinisi, kelas tidak berefek"; angka 20 → 22 baris di 16 berkas. Tutup N14b-23 di laporan, `rencana-14b.md`, dan `status/fase-14b.md`; tambahkan baris 14b.19 di `rencana-14b.md` dan PLAN.
 
 ## 4. Pengerjaan

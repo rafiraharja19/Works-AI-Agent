@@ -89,6 +89,19 @@ Ganti di `chat-branch-controls`, `chat-artifact-action`, `chat-calc`, `chat-calc
 | Lint: aturan ESLint `no-restricted-syntax` untuk `NativeSelect` dan `input[type=checkbox|time|datetime-local|file]` | konfigurasi lint | `npm run lint` |
 | Dokumen: `apple-design.md` §4 (daftar kontrol resmi), `rencana-14b.md` (baris 14b.17 dan penutupan N14b-21), `status/fase-14b.md`, laporan `komparasi/14b-6.md` (koreksi 16 berkas, 32 pemakaian) | docs | — |
 
+### 17f Uji interaksi `PromptDialog` (T6-7)
+Asal: T6-7 di `docs/status/laporan-uji-14b-16-2-5-6.md`. Catatan lama ("New profile di Subagents tidak membuka `[role=dialog]`") salah sasaran: "New profile" memang formulir inline. `PromptDialog` sekarang dipakai di tiga tempat dan belum pernah diuji di aplikasi nyata:
+- `settings/subagents-section.tsx`: "Duplicate profile" (ID salinan, nilai awal `<id>-copy`);
+- `conversation-menu.tsx`: "Rename conversation";
+- `conversation-menu.tsx`: "Set a goal".
+
+| Perubahan | Berkas | Tes |
+|---|---|---|
+| Skenario interaksi Electron nyata untuk ketiga dialog: dialog terbuka dengan `role="dialog"`, fokus awal di kolom teks, Enter mengirim nilai, Esc membatalkan tanpa efek, fokus kembali ke pemicu, kolom kosong tidak dikirim, terang dan gelap | `apps/desktop/test/` (skenario baru atau tambahan di `ui-sweep-scenarios.mjs`) | Lulus di kedua tema; tangkapan layar masing-masing dialog |
+| Catat di `rencana-14b.md` 14g bahwa penggantian `window.prompt` di Subagents sudah terpenuhi lewat "Duplicate profile", supaya tidak dikerjakan dua kali | `docs/design/rencana-14b.md` | — |
+
+Irisan ini mandiri dan boleh dikerjakan kapan saja setelah 17a; tidak menyentuh berkas A/B di atas.
+
 ## 5. Verifikasi (wajib, sama untuk tiap irisan)
 1. `cd apps/ui && npm run typecheck && npm run lint && npm test && npm run build`. Backend tidak disentuh; suite penuh hanya dijalankan bila ada kontrak yang berubah.
 2. Electron nyata, terang dan gelap, skala Windows 125% dan zoom 150%: buka tiap layar di daftar, buka menu, pilih lewat mouse dan keyboard (panah, Enter, Esc, Tab), pastikan fokus kembali ke pemicu, popover tidak terpotong, teks panjang terpotong dengan tooltip.
