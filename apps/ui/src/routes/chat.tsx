@@ -14,6 +14,7 @@ import { BackgroundTasksCard } from "@/components/inspector/background-tasks-car
 import { SourcesCard } from "@/components/inspector/sources-card";
 import { ChatReadingMode } from "@/components/chat-reading-mode";
 import { ConversationMenu } from "@/components/conversation-menu";
+import { issueActivityCommand } from "@/lib/activity-collapse";
 import { ChatDock } from "@/components/chat-dock";
 import { ConnectorsCard } from "@/components/inspector/connectors-card";
 import { ContextCard } from "@/components/inspector/context-card";
@@ -722,6 +723,9 @@ function BotPage() {
               onFork={canForkLast ? () => void forkConversationAt(messages[messages.length - 1]!.id) : undefined}
               onReadingMode={readingTarget ? () => setReadingOpen(true) : undefined}
               onSideChat={conversationId && !incognito ? () => openBtw() : undefined}
+              hasActivity={messages.some((m) => (m.toolActivity?.length ?? 0) > 0)}
+              onCollapseActivity={() => issueActivityCommand("collapse")}
+              onExpandActivity={() => issueActivityCommand("expand")}
             />
             {readingTarget ? <ChatReadingMode message={readingTarget} open={readingOpen} onOpenChange={setReadingOpen} hideTrigger /> : null}
           </>

@@ -3,6 +3,7 @@ import { useState } from "react";
 import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ActivityGroup } from "@/components/activity/activity-group";
+import { issueActivityCommand } from "@/lib/activity-collapse";
 import type { ToolActivityItem } from "@/lib/activity/model";
 import { mapRow } from "@/lib/chat/persistence";
 import { renderWithApp, stubBackend } from "@/test/render";
@@ -69,6 +70,30 @@ describe("ActivityGroup (14b.9b)", () => {
     fireEvent.click(header);
     expect(container.querySelectorAll("[data-activity-row]")).toHaveLength(1);
     expect(screen.getByText("×2")).toBeTruthy();
+  });
+
+  it("Collapse all menutup grup dan baris, Expand all membukanya; pilihan manual sesudahnya menang (N14b-28)", async () => {
+    const same = (id: string) => item(id, { kind: "read", name: "read_file", summary: "Read a.txt", target: "a.txt" });
+    const { container } = renderWithApp(<ActivityGroup items={[same("1"), same("2")]} streaming={false} />);
+    const header = await screen.findByRole("button", { name: /Read 2 files/ });
+    act(() => issueActivityCommand("expand"));
+    expect(header.getAttribute("aria-expanded")).toBe("true");
+    expect(container.querySelectorAll("[data-activity-row]")).toHaveLength(1);
+    act(() => issueActivityCommand("collapse"));
+    expect(header.getAttribute("aria-expanded")).toBe("false");
+    expect(container.querySelectorAll("[data-activity-row]")).toHaveLength(0);
+    fireEvent.click(header);
+    expect(header.getAttribute("aria-expanded")).toBe("true");
+  });
+
+  it("grup yang berjalan ikut menutup bila diperintah, dan grup baru sesudah perintah memakai aturan biasa (N14b-28)", async () => {
+    const first = renderWithApp(<ActivityGroup items={[item("a", { status: "running" })]} streaming />);
+    const running = await first.findByRole("button", { name: /Running a command/ });
+    act(() => issueActivityCommand("collapse"));
+    expect(running.getAttribute("aria-expanded")).toBe("false");
+    cleanup();
+    renderWithApp(<ActivityGroup items={[item("b", { status: "running" })]} streaming />);
+    expect((await screen.findByRole("button", { name: /Running a command/ })).getAttribute("aria-expanded")).toBe("true");
   });
 
   it("output shell panjang: Show all N lines mengambil /api/shell-output; 404 menjadi pesan jujur", async () => {

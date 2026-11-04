@@ -40,13 +40,29 @@ const names = async () => (await screen.findAllByRole("menuitem")).map((item) =>
 describe("ConversationMenu (14b.5g)", () => {
   it("memuat item sesuai rencana dan tanpa Keep awake di browser biasa", async () => {
     setup();
-    expect(await names()).toEqual(["Side chatCtrl+;", "Background tasks", "Plan mode", "Set goal…", "Rename…", "Fork conversation", "Archive", "Reading mode"]);
+    expect(await names()).toEqual(["Side chatCtrl+;", "Background tasks", "Plan mode", "Set goal…", "Rename…", "Fork conversation", "Archive", "Reading mode", "Collapse all activity", "Expand all activity"]);
   });
 
   it("item memanggil callback-nya", async () => {
     const props = setup();
     fireEvent.click(await screen.findByRole("menuitem", { name: "Plan mode" }));
     expect(props.onPlan).toHaveBeenCalledTimes(1);
+  });
+
+  it("Collapse all / Expand all aktivitas memanggil callback hanya bila ada aktivitas (N14b-28)", async () => {
+    const onCollapseActivity = vi.fn();
+    const onExpandActivity = vi.fn();
+    setup({ hasActivity: true, onCollapseActivity, onExpandActivity });
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Collapse all activity" }));
+    expect(onCollapseActivity).toHaveBeenCalledTimes(1);
+    expect(onExpandActivity).not.toHaveBeenCalled();
+  });
+
+  it("tanpa aktivitas kedua item dinonaktifkan (N14b-28)", async () => {
+    setup({ hasActivity: false, onCollapseActivity: vi.fn(), onExpandActivity: vi.fn() });
+    for (const name of ["Collapse all activity", "Expand all activity"]) {
+      expect((await screen.findByRole("menuitem", { name })).getAttribute("aria-disabled")).toBe("true");
+    }
   });
 
   it("Rename membuka PromptDialog berisi judul dan mengirim judul baru", async () => {

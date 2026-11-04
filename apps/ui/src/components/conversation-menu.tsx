@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Archive, BookOpen, GitFork, ListTodo, MessageCircleMore, MoreHorizontal, Pencil, Power, Target, Workflow } from "lucide-react";
+import { Archive, BookOpen, ChevronsDownUp, ChevronsUpDown, GitFork, ListTodo, MessageCircleMore, MoreHorizontal, Pencil, Power, Target, Workflow } from "lucide-react";
 import { IconButton } from "@/components/icon-button";
 import { PromptDialog } from "@/components/ui/prompt-dialog";
 import {
@@ -25,6 +25,10 @@ export type ConversationMenuProps = {
   onReadingMode?: () => void;
   /** Tidak diberikan = dinonaktifkan (landing atau incognito). */
   onSideChat?: () => void;
+  /** Collapse all / Expand all aktivitas (N14b-28). Tidak diberikan atau `hasActivity` false = dinonaktifkan. */
+  onCollapseActivity?: () => void;
+  onExpandActivity?: () => void;
+  hasActivity?: boolean;
 };
 
 /** Pembaca pilihan "Keep computer awake" (Electron saja; di browser biasa item tidak muncul). */
@@ -47,8 +51,8 @@ function useKeepAwake() {
   return bridge ? { value: value ?? false, toggle } : null;
 }
 
-/** Menu ⋯ di toolbar chat (14b.5g): tindakan percakapan yang jarang dipakai. Collapse/Expand all menyusul setelah grup aktivitas ada (14b.9b). */
-export function ConversationMenu({ conversation, onBackgroundTasks, onPlan, onSetGoal, onRename, onArchive, onFork, onReadingMode, onSideChat }: ConversationMenuProps) {
+/** Menu ⋯ di toolbar chat (14b.5g): tindakan percakapan yang jarang dipakai, termasuk Collapse all / Expand all aktivitas (N14b-28). */
+export function ConversationMenu({ conversation, onBackgroundTasks, onPlan, onSetGoal, onRename, onArchive, onFork, onReadingMode, onSideChat, onCollapseActivity, onExpandActivity, hasActivity = false }: ConversationMenuProps) {
   const [dialog, setDialog] = useState<"rename" | "goal" | null>(null);
   const keepAwake = useKeepAwake();
   const hasConversation = Boolean(conversation);
@@ -100,6 +104,15 @@ export function ConversationMenu({ conversation, onBackgroundTasks, onPlan, onSe
           <DropdownMenuItem disabled={!onReadingMode} onSelect={() => onReadingMode?.()} className="gap-2 rounded-lg">
             <BookOpen className="icon-md" aria-hidden="true" />
             Reading mode
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem disabled={!hasActivity || !onCollapseActivity} onSelect={() => onCollapseActivity?.()} className="gap-2 rounded-lg">
+            <ChevronsDownUp className="icon-md" aria-hidden="true" />
+            Collapse all activity
+          </DropdownMenuItem>
+          <DropdownMenuItem disabled={!hasActivity || !onExpandActivity} onSelect={() => onExpandActivity?.()} className="gap-2 rounded-lg">
+            <ChevronsUpDown className="icon-md" aria-hidden="true" />
+            Expand all activity
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
