@@ -3,6 +3,7 @@ import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { RemoteSection } from "@/components/settings/remote-section";
 import { renderWithApp, stubBackend } from "@/test/render";
+import { pickOption, selectedLabel } from "@/test/pick-option";
 
 beforeAll(() => {
   globalThis.ResizeObserver ??= class {
@@ -24,10 +25,9 @@ describe("Telegram voice replies setting", () => {
   it("shows the current mode and saves a new one", async () => {
     const calls = stubBackend({ "GET /api/telegram": TELEGRAM, "PUT /api/telegram": { ...TELEGRAM, voice_replies: "voice_notes" }, "GET /api/remote": REMOTE, "GET /api/remote/devices": { devices: [] } });
     renderWithApp(<RemoteSection />);
-    const select = (await screen.findByLabelText(/Voice replies/)) as HTMLSelectElement;
-    expect(select.value).toBe("off");
-    expect(Array.from(select.options).map((option) => option.value)).toEqual(["off", "voice_notes", "always"]);
-    fireEvent.change(select, { target: { value: "voice_notes" } });
+    await screen.findByRole("combobox", { name: "Voice replies" });
+    expect(selectedLabel("Voice replies")).toBe("Off");
+    pickOption("Voice replies", "Only when I send a voice message");
     await waitFor(() => expect(calls.find((call) => call.key === "PUT /api/telegram")?.body).toEqual({ telegram_voice_replies: "voice_notes" }));
   });
 });
