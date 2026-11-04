@@ -396,6 +396,13 @@ Uji manual: zoom 150% dan skala Windows 125% (X7), light dan dark.
 
 Uji manual: N1/N2 (rail, menu ⋯: arsip, hapus, rename), fullscreen dan restore pada skala 100% dan 125%, UI remote web (X10).
 
+**Catatan terbuka dari audit 14b.2 (pemilik 2026-11-04; belum dikerjakan; dikerjakan main chat sebagai tindak lanjut 14b.2):**
+- **N14b-24 (samakan sidebar dengan mockup).** Sidebar mengikuti `docs/design/mockup-14b.html` (`#sidebar` dan `#sidebar-kanal`): (1) logo "W" di header sidebar menggantikan teks "Works"; (2) tombol New chat berikon "+" (bukan pensil `SquarePen` dan chevron); (3) kepadatan mockup: baris navigasi 34 px, baris riwayat 30 px dengan teks 13 px, label grup 11 px, lebar 240 px expanded dan 56 px rail (sekarang baris riwayat ±44 px); (4) filter kanal tetap terbaca dan tidak membungkus berlebihan (S2-1/S2-3). Periksa selisih dengan tangkapan sebelum/sesudah di Electron nyata, terang dan gelap, rail dan expanded. Perbarui `apple-design.md` bila ukuran baku berubah.
+- **N14b-25 (ikon kanal buatan sendiri).** Buat `components/icons/` dengan SVG buatan sendiri untuk **WhatsApp** dan **Telegram** (gambar sederhana, bukan logo resmi yang disalin; konsisten dengan ukuran `icon-sm`, `currentColor`, `aria-hidden`), dan pakai di `ChannelIcon` (`sidebar-recents.tsx`) serta tempat lain yang menampilkan kanal (mis. Settings › Remote, Inbox) bila ada. Tes: setiap ikon dirender dengan ukuran token dan mewarisi warna teks; gerbang ikon tidak mengizinkan `MessageCircle` dan `Send` mewakili kanal.
+- **N14b-26 (menu Electron dari registri).** `apps/desktop/src/app-menu.mjs` kini menulis akselerator sebagai teks tetap dan hanya memuat Cycle Sidebar, New Chat, Settings, Close Window. Perbaiki: bangun menu dari registri `lib/desktop-commands.ts` (satu sumber), termasuk Search (Ctrl+K) dan Go to Chat/Inbox/Knowledge/Tasks (Ctrl+1…4); `registerAccelerator: false` dipertahankan bila renderer yang menangani. Tes: setiap perintah registri yang bertanda menu muncul dengan akselerator yang sama; menambah perintah di registri tanpa menu membuat tes merah (mutasi tangan).
+- **Uji nyata yang ditambahkan ke sub-fase ini:** Electron nyata (bukan hanya tes komponen) untuk sidebar tiga keadaan, grup kanal, modal Search, dan menu Electron; sapuan `ui-sweep.mjs --fullscreen`; skala Windows 125%; lebar 600–1000 px (overlay ±900 px dan fokusnya); UI remote web (X10); tinggi header yang sejajar dan padding toolbar (2f). Hasil dilaporkan di `docs/status/` dengan tangkapan layar terang dan gelap.
+Sumber: `docs/status/komparasi/14b-2.md` (baris 3, 12, 18, 19).
+
 ### 14b.5 Inspector melayang, Explain popover, FeatureBoundary (K3, K4 dasar)
 | Irisan | ID | Perubahan | Berkas | Tes | Selesai bila |
 |---|---|---|---|---|---|
