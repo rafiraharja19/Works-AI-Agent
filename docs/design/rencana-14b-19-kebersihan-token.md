@@ -89,7 +89,7 @@ Batas: alat ini mengukur, bukan gerbang CI, sampai dua kali jalan berturut-turut
 ### 19d Penutup dokumen
 Koreksi daftar temuan lama dari laporan uji 2026-11-03: **T6-6 sudah selesai** (chip filter kanal 21 → 28 px, PR `fase-14b-qf-kontras-esc`), tinggal dicoret; T6-7 dipindah ke 14b.17 (irisan 17f); T6-8 dikerjakan di 19e.
 
-Koreksi laporan `komparasi/14b-6.md`: baris (d) "terdefinisi" → "tidak terdefinisi, kelas tidak berefek"; angka 20 → 22 baris di 16 berkas. Tutup N14b-23 di laporan, `rencana-14b.md`, dan `status/fase-14b.md`; tambahkan baris 14b.19 di `rencana-14b.md` dan PLAN.
+Koreksi laporan `komparasi/14b-6.md`: baris (d) "terdefinisi" → "tidak terdefinisi, kelas tidak berefek"; angka 20 → 22 baris di 16 berkas. Tutup N14b-23 di laporan, `rencana-14b.md`, dan `status/fase-14b.md`; tutup N14b-23 (baris 14b.19 di `rencana-14b.md` dan PLAN sudah ada).
 
 ## 4. Pengerjaan
 Satu cabang `fase-14b-19-kebersihan-token` dari `origin/main`, satu PR. Tidak menyentuh backend, jadi `run_offline_tests.py` tidak wajib kecuali ada kontrak yang berubah. Commit memakai `git -c user.name="RAFI RAHARJA" commit`. Dikerjakan di Sonnet. Berhenti di PR untuk tinjauan pemilik; merge hanya dengan izin dan CI hijau.
