@@ -44,9 +44,16 @@ function luminance([r, g, b]: Rgba): number {
   return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
 }
 
+/** Selesaikan `var(--x)` (satu tingkat alias) ke nilai warna. */
+function resolve(vars: Record<string, string>, name: string): string {
+  const value = vars[name]!;
+  const alias = value.match(/^var\((--[\w-]+)\)$/);
+  return alias ? vars[alias[1]!]! : value;
+}
+
 function contrast(vars: Record<string, string>, fg: string, bg: string): number {
-  const background = parseColor(vars[bg]!);
-  const foreground = over(parseColor(vars[fg]!), background);
+  const background = parseColor(resolve(vars, bg));
+  const foreground = over(parseColor(resolve(vars, fg)), background);
   const [hi, lo] = [luminance(foreground), luminance(background)].sort((a, b) => b - a);
   return (hi! + 0.05) / (lo! + 0.05);
 }
@@ -158,6 +165,17 @@ describe("kontras teks (WCAG 4.5:1)", () => {
 
   it("batas kontrol interaktif minimal 3:1 terhadap background", () => {
     for (const theme of [dark, light]) expect(contrast(theme, "--border-emphasis", "--bg")).toBeGreaterThanOrEqual(3);
+  });
+
+  it("Switch: trek mati/nyala >= 3:1 terhadap background dan surface, bulatan putih >= 3:1 terhadap trek nyala (WCAG 1.4.11)", () => {
+    for (const theme of [dark, light]) {
+      const withWhite = { ...theme, "--white": "#ffffff" };
+      for (const base of ["--bg", "--bg-elev"]) {
+        expect(contrast(withWhite, "--switch-off", base), `off/${base}`).toBeGreaterThanOrEqual(3);
+        expect(contrast(withWhite, "--switch-on", base), `on/${base}`).toBeGreaterThanOrEqual(3);
+      }
+      expect(contrast(withWhite, "--white", "--switch-on")).toBeGreaterThanOrEqual(3);
+    }
   });
 
   it("isi tombol primary terlihat minimal 3:1 terhadap background", () => {

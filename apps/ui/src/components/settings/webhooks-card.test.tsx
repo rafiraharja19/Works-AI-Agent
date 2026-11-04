@@ -50,7 +50,7 @@ describe("Incoming webhooks card", () => {
   it("turns a webhook off", async () => {
     const calls = stubBackend({ "GET /api/hooks": LIST, "PATCH /api/hooks/abcdEFGH12": { ...HOOK, enabled: false } });
     renderWithApp(<WebhooksCard />);
-    fireEvent.click(await screen.findByRole("checkbox", { name: "On" }));
+    fireEvent.click(await screen.findByRole("switch", { name: "On" }));
     await waitFor(() => expect(calls.find((call) => call.key === "PATCH /api/hooks/abcdEFGH12")?.body).toEqual({ enabled: false }));
   });
 

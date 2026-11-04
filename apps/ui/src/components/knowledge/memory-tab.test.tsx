@@ -3,6 +3,7 @@ import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MemoryTab } from "@/components/knowledge/memory-tab";
 import { renderWithApp, stubBackend } from "@/test/render";
+import { pickOption, selectedLabel } from "@/test/pick-option";
 
 afterEach(() => {
   cleanup();
@@ -21,7 +22,7 @@ describe("MemoryTab editing", () => {
     expect(await screen.findByText("Suka kopi hitam")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Edit" }));
     fireEvent.change(screen.getByLabelText("Memory"), { target: { value: "Suka teh melati" } });
-    fireEvent.change(screen.getByLabelText("Importance"), { target: { value: "5" } });
+    pickOption("Importance", "5");
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
     await waitFor(() => expect(calls.some((call) => call.key === "PATCH /api/memories/m1")).toBe(true));
     expect(calls.find((call) => call.key === "PATCH /api/memories/m1")?.body).toEqual({ content: "Suka teh melati", kind: "preference", importance: 5 });
@@ -34,5 +35,18 @@ describe("MemoryTab editing", () => {
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(await screen.findByText("Suka kopi hitam")).toBeTruthy();
     expect(calls.some((call) => call.key.startsWith("PATCH"))).toBe(false);
+  });
+});
+
+describe("MemoryTab type filter", () => {
+  it("can pick a type and return to All (empty value)", async () => {
+    stubBackend({ "GET /api/memories": { memories: [MEMORY], total: 1 } });
+    renderWithApp(<MemoryTab />);
+    expect(await screen.findByText("Suka kopi hitam")).toBeTruthy();
+    expect(selectedLabel("Type")).toBe("All");
+    pickOption("Type", /^Fact/);
+    expect(selectedLabel("Type")).toBe("Fact");
+    pickOption("Type", "All");
+    expect(selectedLabel("Type")).toBe("All");
   });
 });

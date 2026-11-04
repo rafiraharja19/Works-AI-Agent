@@ -3,13 +3,20 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowDown, ArrowUp, X, Cpu } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { providersApi, type KeyStrategy, type ModelEntry, type Provider, type ProviderKind } from "@/lib/settings-api";
-import { Badge, Card, Checkbox, Field, QueryState, inputClass, textareaClass, useAction } from "@/components/kit";
+import { Badge, Card, Field, QueryState, inputClass, textareaClass, useAction } from "@/components/kit";
 import { EmptyState } from "@/components/ui/empty-state";
 import { confirmAction } from "@/lib/confirm";
 import { COST_TEXT, costOf, orderByCost } from "@/lib/model-cost";
-import { NativeSelect } from "@/components/ui/unstyled";
+import { Combobox, Select } from "@/components/ui/select";
+import { SwitchRow } from "@/components/ui/switch";
 
 const KIND_LABEL: Record<ProviderKind, string> = { gemini: "Google Gemini", openai_compat: "OpenAI-compatible (Groq, OpenRouter, …)", anthropic: "Anthropic" };
+
+const KIND_OPTIONS = Object.entries(KIND_LABEL).map(([value, label]) => ({
+  value,
+  label,
+  ...(value === "gemini" ? { disabled: true, title: "Google Gemini is the built-in provider and cannot be added again" } : {}),
+}));
 
 const EMPTY_PROVIDER = { id: "", kind: "openai_compat" as ProviderKind, name: "", base_url: "", api_key_ref: "", extra_keys: "", key_strategy: "round_robin" as KeyStrategy, enabled: true, daily_request_limit: "" };
 
@@ -64,13 +71,13 @@ function ProviderForm({ initial, onDone }: { initial?: Provider; onDone: () => v
         <input className={inputClass} value={form.name} onChange={(e) => set("name", e.target.value)} required placeholder="Groq" />
       </Field>
       <Field label="Type">
-        <NativeSelect className={inputClass} value={form.kind} disabled={form.id === "gemini"} onChange={(e) => set("kind", e.target.value as ProviderKind)}>
-          {Object.entries(KIND_LABEL).map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </NativeSelect>
+        <Select
+          aria-label="Type"
+          value={form.kind}
+          disabled={form.id === "gemini"}
+          onValueChange={(value) => set("kind", value as ProviderKind)}
+          options={KIND_OPTIONS}
+        />
       </Field>
       <Field label="Base URL" hint={form.kind === "openai_compat" ? "Required, e.g. https://api.groq.com/openai/v1" : "Optional"}>
         <input className={inputClass} value={form.base_url} onChange={(e) => set("base_url", e.target.value)} required={form.kind === "openai_compat"} inputMode="url" placeholder="https://api.groq.com/openai/v1" />
@@ -82,16 +89,21 @@ function ProviderForm({ initial, onDone }: { initial?: Provider; onDone: () => v
         <textarea className={textareaClass} rows={3} value={form.extra_keys} onChange={(e) => set("extra_keys", e.target.value)} spellCheck={false} placeholder={"env:GROQ_API_KEY_2\nsecret:groq_key_3"} />
       </Field>
       <Field label="Key order" hint="Take turns spreads calls over all keys. Main key first uses the first key until it rests or is turned off, then falls back to the next, and returns once the first is ready again.">
-        <NativeSelect className={inputClass} value={form.key_strategy} onChange={(e) => set("key_strategy", e.target.value as KeyStrategy)}>
-          <option value="round_robin">Take turns</option>
-          <option value="priority">Main key first</option>
-        </NativeSelect>
+        <Select
+          aria-label="Key order"
+          value={form.key_strategy}
+          onValueChange={(value) => set("key_strategy", value as KeyStrategy)}
+          options={[
+            { value: "round_robin", label: "Take turns", description: "Use each key in order" },
+            { value: "priority", label: "Main key first", description: "Fall back to the next key only when needed" },
+          ]}
+        />
       </Field>
       <Field label="Daily request limit" hint="Empty = unlimited.">
         <input className={inputClass} value={form.daily_request_limit} onChange={(e) => set("daily_request_limit", e.target.value)} inputMode="numeric" pattern="[0-9]*" />
       </Field>
       <div className="flex flex-wrap items-center gap-2 sm:col-span-2">
-        <Checkbox checked={form.enabled} onChange={(value) => set("enabled", value)} label="Enabled" />
+        <SwitchRow checked={form.enabled} onCheckedChange={(value) => set("enabled", value)} label="Enabled" />
         <span className="flex-1" />
         <Button type="button" variant="secondary" onClick={onDone}>
           Cancel
@@ -240,13 +252,7 @@ function ModelForm({ providers, initial, onDone }: { providers: Provider[]; init
         <input className={inputClass} value={form.model_id} disabled={editing} onChange={(e) => set("model_id", e.target.value)} required placeholder="openai/gpt-oss-120b" />
       </Field>
       <Field label="Provider">
-        <NativeSelect className={inputClass} value={form.provider_id} onChange={(e) => set("provider_id", e.target.value)}>
-          {providers.map((provider) => (
-            <option key={provider.id} value={provider.id}>
-              {provider.name}
-            </option>
-          ))}
-        </NativeSelect>
+        <Combobox aria-label="Provider" value={form.provider_id} onValueChange={(value) => set("provider_id", value)} options={providers.map((provider) => ({ value: provider.id, label: provider.name }))} />
       </Field>
       <Field label="Name at the provider" hint="Empty = same as the model ID.">
         <input className={inputClass} value={form.remote_name} onChange={(e) => set("remote_name", e.target.value)} />
@@ -384,14 +390,15 @@ function RoleEditor({ role, models, registered, entries }: { role: string; model
         {draft.length === 0 ? <li className="text-body text-muted-foreground">No models: the built-in default is used.</li> : null}
       </ol>
       <div className="mt-2 flex flex-wrap items-center gap-2">
-        <NativeSelect className={`${inputClass} flex-1 basis-48`} value={adding} onChange={(e) => setAdding(e.target.value)} aria-label={`Add a model to ${role}`}>
-          <option value="">Add a model…</option>
-          {registered.filter((model) => !draft.includes(model)).map((model) => (
-            <option key={model} value={model}>
-              {model}
-            </option>
-          ))}
-        </NativeSelect>
+        <div className="min-w-0 flex-1 basis-48">
+          <Combobox
+            aria-label={`Add a model to ${role}`}
+            placeholder="Add a model…"
+            value={adding}
+            onValueChange={setAdding}
+            options={registered.filter((model) => !draft.includes(model)).map((model) => ({ value: model, label: model }))}
+          />
+        </div>
         <Button
           type="button"
           variant="secondary"

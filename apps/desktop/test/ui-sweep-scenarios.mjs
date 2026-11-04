@@ -256,6 +256,28 @@ export const SCENARIOS = [
       return out;
     })()`,
   })),
+  ...[
+    "#/chat", "#/inbox", "#/knowledge", "#/tasks", "#/settings",
+    "#/settings?section=approvals", "#/settings?section=models", "#/settings?section=personal", "#/settings?section=plugins", "#/settings?section=subagents", "#/settings?section=desktop",
+  ].map((route) => ({
+    // 14b.17g (rencana-14b-17 §5 butir 4): kontrol bawaan peramban tidak boleh tampil di layar mana pun. Checkbox primitif memakai
+    // <input type="checkbox"> sr-only (1px), jadi hanya yang terlihat nyata (> 4px) yang dihitung.
+    name: `kontrol-seragam:${route.replace(/^#\//, "")}`,
+    route,
+    heights: QUICK_HEIGHTS,
+    quickWidths: [1280],
+    tiers: ["quick", "full"],
+    required: [],
+    check: `(() => {
+      const out = [];
+      const real = (el) => { const r = el.getBoundingClientRect(); const s = getComputedStyle(el); return r.width > 4 && r.height > 4 && s.visibility !== "hidden" && s.display !== "none"; };
+      const selects = [...document.querySelectorAll("select")].filter(real);
+      if (selects.length) out.push({ kind: "native-select", detail: selects.length });
+      const inputs = [...document.querySelectorAll("input[type=checkbox], input[type=datetime-local], input[type=time], input[type=date], input[type=file]")].filter(real);
+      if (inputs.length) out.push({ kind: "native-input", detail: inputs.map((el) => el.type + ":" + (el.getAttribute("aria-label") || el.name || el.id || "")).slice(0, 10) });
+      return out;
+    })()`,
+  })),
   {
     name: "long-300",
     title: "Perf · 300 pesan",

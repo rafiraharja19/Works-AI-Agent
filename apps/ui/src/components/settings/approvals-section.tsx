@@ -5,7 +5,8 @@ import { Lock, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SegmentedControl } from "@/components/ui/segmented-control";
-import { Badge, Card, Checkbox, Field, QueryState, inputClass, useAction } from "@/components/kit";
+import { Badge, Card, Field, QueryState, inputClass, useAction } from "@/components/kit";
+import { SwitchRow } from "@/components/ui/switch";
 import { confirmAction } from "@/lib/confirm";
 import { LearningCard } from "@/components/settings/learning-card";
 import { approvalsApi, type ApprovalRule } from "@/lib/settings-api";
@@ -42,7 +43,7 @@ function RulesCard() {
                   <p className="mt-1 break-all font-mono text-body">{rule.pattern}</p>
                   {rule.note ? <p className="text-footnote text-muted-foreground">{rule.note}</p> : null}
                 </div>
-                <Checkbox label="Enabled" checked={rule.enabled} disabled={busy} onChange={async (enabled) => (await run(() => approvalsApi.setEnabled(rule.id, enabled))) && (await refresh())} />
+                <SwitchRow label="Enabled" checked={rule.enabled} disabled={busy} onCheckedChange={async (enabled) => (await run(() => approvalsApi.setEnabled(rule.id, enabled))) && (await refresh())} />
                 <Button
                   size="sm"
                   variant="secondary"
@@ -122,11 +123,11 @@ function BehaviourCard() {
           </Button>
         </form>
         <div className="mt-4 border-t border-border pt-4">
-          <Checkbox
+          <SwitchRow
             label="Smart approval"
             checked={query.data?.settings.smart_approval ?? false}
             disabled={busy}
-            onChange={async (enabled) => (await run(() => approvalsApi.setSmart(enabled), enabled ? "Smart approval on" : "Smart approval off")) && (await queryClient.invalidateQueries({ queryKey: ["approval-policy"] }))}
+            onCheckedChange={async (enabled) => (await run(() => approvalsApi.setSmart(enabled), enabled ? "Smart approval on" : "Smart approval off")) && (await queryClient.invalidateQueries({ queryKey: ["approval-policy"] }))}
           />
           <p className="text-footnote text-muted-foreground">
             Off by default. When on, the Light model role judges simple shell commands and file changes, and only low-risk ones run without asking. Risky commands, anything the model is unsure about, MCP calls, always-blocked actions and deny rules still follow the normal rules. Every automatic approval is recorded in the audit log.

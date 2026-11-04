@@ -4,6 +4,7 @@ import QRCode from "qrcode";
 import { MessageCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge, Card, Checkbox, Field, QueryState, inputClass, useAction } from "@/components/kit";
+import { SwitchRow } from "@/components/ui/switch";
 import { EmptyState } from "@/components/ui/empty-state";
 import { apiJson } from "@/lib/api";
 import { confirmAction } from "@/lib/confirm";
@@ -104,11 +105,11 @@ export function WhatsAppCard() {
                 </Button>
               )}
             </div>
-            <Checkbox
+            <SwitchRow
               checked={data.enabled}
               disabled={busy || (!data.enabled && (!data.acknowledged || !data.component_installed))}
               label="Enable the WhatsApp channel"
-              onChange={async (value) => (await run(() => apiJson("/api/whatsapp", { method: "PUT", json: { whatsapp_enabled: value } }))) && (await refresh())}
+              onCheckedChange={async (value) => (await run(() => apiJson("/api/whatsapp", { method: "PUT", json: { whatsapp_enabled: value } }))) && (await refresh())}
             />
             {data.enabled ? (
               <p className="text-body">

@@ -24,7 +24,7 @@ const BASE = {
 };
 
 function pick(file: File) {
-  const input = screen.getByTestId("profile-file") as HTMLInputElement;
+  const input = document.querySelector("[data-file-pick-input]") as HTMLInputElement;
   fireEvent.change(input, { target: { files: [file] } });
 }
 
@@ -144,29 +144,30 @@ describe("Subagents: per-profile switch", () => {
     renderWithApp(<SubagentsSection />);
     await screen.findByText(/1 of 2 active/);
     expect(screen.getByText("Off")).toBeTruthy();
-    expect((screen.getByRole("checkbox", { name: /Code analyst.*Turned on/ }) as HTMLInputElement).checked).toBe(false);
+    expect(screen.getByRole("switch", { name: /Code analyst.*Turned on/ }).getAttribute("aria-checked")).toBe("false");
     fireEvent.click(screen.getByRole("button", { name: "Active" }));
-    await waitFor(() => expect(screen.queryByRole("checkbox", { name: /Code analyst.*Turned on/ })).toBeNull());
-    expect(screen.getByRole("checkbox", { name: /Researcher.*Turned on/ })).toBeTruthy();
+    await waitFor(() => expect(screen.queryByRole("switch", { name: /Code analyst.*Turned on/ })).toBeNull());
+    expect(screen.getByRole("switch", { name: /Researcher.*Turned on/ })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "All" }));
-    expect(await screen.findByRole("checkbox", { name: /Code analyst.*Turned on/ })).toBeTruthy();
+    expect(await screen.findByRole("switch", { name: /Code analyst.*Turned on/ })).toBeTruthy();
   });
 
   it("turns a profile on with one click, without a Save step", async () => {
     const calls = stubBackend({ ...BASE, "GET /api/subagents/profiles": { profiles: [profile(), second()] }, "PATCH /api/subagents/profiles/analis-kode": { ...second(), enabled: true } });
     renderWithApp(<SubagentsSection />);
-    fireEvent.click(await screen.findByRole("checkbox", { name: /Code analyst.*Turned on/ }));
+    fireEvent.click(await screen.findByRole("switch", { name: /Code analyst.*Turned on/ }));
     await waitFor(() => expect(calls.find((call) => call.key === "PATCH /api/subagents/profiles/analis-kode")?.body).toEqual({ enabled: true }));
   });
 
   it("does not let the default profile be turned off and offers only active profiles as default", async () => {
     stubBackend({ ...BASE, "GET /api/subagents/profiles": { profiles: [profile(), second()] } });
     renderWithApp(<SubagentsSection />);
-    const toggle = (await screen.findByRole("checkbox", { name: /Researcher.*Turned on/ })) as HTMLInputElement;
+    const toggle = (await screen.findByRole("switch", { name: /Researcher.*Turned on/ })) as HTMLButtonElement;
     expect(toggle.disabled).toBe(true);
     expect(screen.getByText("Default")).toBeTruthy();
-    const options = Array.from((screen.getByLabelText(/Default profile/) as HTMLSelectElement).options).map((option) => option.value);
-    expect(options).toEqual(["peneliti"]); // analis-kode mati: tidak ditawarkan sebagai default
+    fireEvent.click(screen.getByRole("combobox", { name: "Default profile" }));
+    const options = within(screen.getByRole("listbox")).getAllByRole("option").map((option) => option.textContent);
+    expect(options).toEqual(["Researcher"]); // analis-kode mati: tidak ditawarkan sebagai default
   });
 });
 describe("Subagents: import profiles", () => {

@@ -26,7 +26,7 @@ describe("Tool hooks card", () => {
   it("is off by default and explains that hooks can only tighten", async () => {
     stubBackend({ "GET /api/tool-hooks": { enabled: false, hooks: [], max_hooks: 20 } });
     renderWithApp(<ToolHooksCard />);
-    expect(((await screen.findByRole("checkbox", { name: "Run tool hooks" })) as HTMLInputElement).checked).toBe(false);
+    expect((await screen.findByRole("switch", { name: "Run tool hooks" })).getAttribute("aria-checked")).toBe("false");
     expect(screen.getByText(/can never allow something/)).toBeTruthy();
     expect(screen.getByText("No hooks yet.")).toBeTruthy();
   });
@@ -34,7 +34,7 @@ describe("Tool hooks card", () => {
   it("turns the global switch on", async () => {
     const calls = stubBackend({ "GET /api/tool-hooks": { enabled: false, hooks: [], max_hooks: 20 }, "PUT /api/tool-hooks/settings": { enabled: true } });
     renderWithApp(<ToolHooksCard />);
-    fireEvent.click(await screen.findByRole("checkbox", { name: "Run tool hooks" }));
+    fireEvent.click(await screen.findByRole("switch", { name: "Run tool hooks" }));
     await waitFor(() => expect(calls.find((call) => call.key === "PUT /api/tool-hooks/settings")?.body).toEqual({ enabled: true }));
   });
 

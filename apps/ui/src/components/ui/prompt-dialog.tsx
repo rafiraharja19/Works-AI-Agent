@@ -11,19 +11,37 @@ type PromptDialogProps = {
   label: string;
   initialValue?: string;
   confirmLabel?: string;
+  /** Cadangan bila elemen yang terakhir fokus sebelum dialog terbuka sudah hilang (mis. butir menu yang menutup): fokus kembali ke sini. */
+  returnFocusTo?: React.RefObject<HTMLElement | null>;
   onSubmit: (value: string) => void;
   onCancel: () => void;
 };
 
-export function PromptDialog({ open, title, description, label, initialValue = "", confirmLabel = "OK", onSubmit, onCancel }: PromptDialogProps) {
+export function PromptDialog({ open, title, description, label, initialValue = "", confirmLabel = "OK", returnFocusTo, onSubmit, onCancel }: PromptDialogProps) {
   const [value, setValue] = React.useState(initialValue);
   React.useEffect(() => {
     if (open) setValue(initialValue);
   }, [open, initialValue]);
+  // Dialog ini terkendali tanpa DialogTrigger, jadi Radix tidak punya sasaran untuk mengembalikan fokus (fokus jatuh ke body). Catat elemen yang terakhir fokus selama dialog tertutup.
+  const opener = React.useRef<HTMLElement | null>(null);
+  React.useEffect(() => {
+    if (open) return;
+    const remember = (event: FocusEvent) => {
+      if (event.target instanceof HTMLElement) opener.current = event.target;
+    };
+    document.addEventListener("focusin", remember);
+    return () => document.removeEventListener("focusin", remember);
+  }, [open]);
   const trimmed = value.trim();
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onCancel()}>
-      <DialogContent>
+      <DialogContent
+        onCloseAutoFocus={(event) => {
+          const target = opener.current?.isConnected ? opener.current : returnFocusTo?.current;
+          event.preventDefault();
+          target?.focus();
+        }}
+      >
         <form
           onSubmit={(event) => {
             event.preventDefault();
