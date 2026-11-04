@@ -714,6 +714,13 @@ svg.lucide {
 ::-webkit-scrollbar-thumb:hover {
   background: var(--accent);
 }
+/* Side chat (R7, N14b-68): strip tab tanpa bilah gulir. Harus tak berlapis agar menang atas `*` di atas. */
+.side-chat-strip {
+  scrollbar-width: none;
+}
+.side-chat-strip::-webkit-scrollbar {
+  display: none;
+}
 /* 14b.10e-3 (keputusan pemilik 2026-11-03): tidak ada outline, cincin, atau cahaya fokus di komponen mana pun. */
 :focus,
 :focus-visible {

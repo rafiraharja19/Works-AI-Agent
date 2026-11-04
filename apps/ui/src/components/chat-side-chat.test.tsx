@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SideChatPanel } from "@/components/chat-side-chat";
@@ -155,5 +157,72 @@ describe("SideChatPanel mengikuti main chat (14b.10e-5/6)", () => {
     const composer = container.querySelector("[data-side-composer]") as HTMLElement;
     expect(composer.className).toContain("composer-shell");
     expect(container.querySelector("textarea")).toBeNull();
+  });
+});
+
+describe("SideChatPanel strip tab (R7, N14b-68)", () => {
+  const manyTabs = () => seed(["a", "b", "c", "d", "e"].map((id) => answered(id, "q", "a")));
+  const strip = () => screen.getByRole("tablist");
+  const overflow = (el: HTMLElement) => {
+    Object.defineProperty(el, "scrollWidth", { configurable: true, value: 1000 });
+    Object.defineProperty(el, "clientWidth", { configurable: true, value: 200 });
+  };
+
+  it("tanpa bilah gulir yang terlihat", async () => {
+    manyTabs();
+    renderWithApp(<SideChatPanel {...props()} />);
+    await screen.findAllByRole("tab");
+    expect(strip().className).toContain("side-chat-strip");
+    const css = readFileSync(resolve(__dirname, "../styles.css"), "utf8");
+    expect(css).toMatch(/\.side-chat-strip\s*\{[^}]*scrollbar-width:\s*none/);
+    expect(css).toMatch(/\.side-chat-strip::-webkit-scrollbar\s*\{[^}]*display:\s*none/);
+  });
+
+  it("roda vertikal menggeser scrollLeft dan dibatalkan bawaannya", async () => {
+    manyTabs();
+    renderWithApp(<SideChatPanel {...props()} />);
+    await screen.findAllByRole("tab");
+    overflow(strip());
+    const event = new WheelEvent("wheel", { deltaY: 80, bubbles: true, cancelable: true });
+    strip().dispatchEvent(event);
+    expect(strip().scrollLeft).toBe(80);
+    expect(event.defaultPrevented).toBe(true);
+  });
+
+  it("seret menggeser tanpa memicu klik tab; klik biasa tetap memilih", async () => {
+    manyTabs();
+    renderWithApp(<SideChatPanel {...props()} />);
+    const tabs = await screen.findAllByRole("tab");
+    overflow(strip());
+    const target = tabs[3]!;
+    const active = () => getSideChat()?.activeTabId;
+    const before = active();
+    fireEvent.pointerDown(target, { pointerType: "mouse", button: 0, clientX: 300, pointerId: 1 });
+    fireEvent.pointerMove(strip(), { pointerType: "mouse", clientX: 220, pointerId: 1 });
+    fireEvent.pointerUp(target, { pointerType: "mouse", clientX: 220, pointerId: 1 });
+    fireEvent.click(target);
+    expect(strip().scrollLeft).toBe(80);
+    expect(active()).toBe(before);
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    fireEvent.pointerDown(target, { pointerType: "mouse", button: 0, clientX: 300, pointerId: 1 });
+    fireEvent.pointerUp(target, { pointerType: "mouse", clientX: 300, pointerId: 1 });
+    fireEvent.click(target);
+    expect(active()).not.toBe(before);
+  });
+
+  it("fade hanya di sisi yang menyembunyikan konten", async () => {
+    manyTabs();
+    renderWithApp(<SideChatPanel {...props()} />);
+    await screen.findAllByRole("tab");
+    overflow(strip());
+    fireEvent.scroll(strip());
+    expect(strip().dataset.fadeEnd).toBe("true");
+    expect(strip().dataset.fadeStart).toBeUndefined();
+    strip().scrollLeft = 100;
+    fireEvent.scroll(strip());
+    expect(strip().dataset.fadeStart).toBe("true");
+    strip().scrollLeft = 800;
+    fireEvent.scroll(strip());
+    expect(strip().dataset.fadeEnd).toBeUndefined();
   });
 });
