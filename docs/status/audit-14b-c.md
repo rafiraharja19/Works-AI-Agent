@@ -5,7 +5,7 @@ Bukti Electron: `apps/desktop/test/audit-14b-c-activity.mjs` (56/56 lulus, teran
 | Urutan | Sub-fase | Laporan | Status |
 |---|---|---|---|
 | 18 | 14b.9 PR 1 dan 9b-2 | `komparasi/14b-9-pr1.md` | selesai (N14b-80…83) |
-| 19 | 9a | `komparasi/9a.md` | menunggu |
+| 19 | 9a | `komparasi/9a.md` | selesai (N14b-84…86) |
 | 20 | 9c | `komparasi/9c.md` | menunggu |
 | 21 | 9d | `komparasi/9d.md` | menunggu |
 | 22 | 9e | `komparasi/9e.md` | menunggu |
