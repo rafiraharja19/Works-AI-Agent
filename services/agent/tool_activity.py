@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import json
 import re
-from typing import Any, Optional
+from typing import Any, Callable, Optional
 
 from secret_redaction import redact_secrets
 
@@ -123,10 +123,11 @@ def _stats(kind: str, response: Any) -> Optional[dict[str, int]]:
 class ActivityTracker:
     """Mengubah item ``__tool_call__``/``__tool_result__`` dari loop agen menjadi frame ``tool_activity`` dan menyimpan daftar akhirnya."""
 
-    def __init__(self, auto: bool = False) -> None:
+    def __init__(self, auto: bool = False, position: Optional[Callable[[], int]] = None) -> None:
         self.items: list[dict[str, Any]] = []
         self._by_id: dict[str, dict[str, Any]] = {}
         self._auto = auto
+        self._position = position  # R4a: jumlah karakter teks jawaban yang sudah terkirim saat item dimulai
 
     def _frame(self, item: dict[str, Any]) -> dict[str, Any]:
         return {"type": "tool_activity", **item}
@@ -144,6 +145,8 @@ class ActivityTracker:
             item["server"] = _clip(args["server"], 80)
         if self._auto:
             item["auto"] = True
+        if self._position is not None:
+            item["text_offset"] = max(0, int(self._position()))
         self.items.append(item)
         self._by_id[call_id] = item
         return self._frame(item)
@@ -180,6 +183,17 @@ class ActivityTracker:
             item["stats"] = stats
         item["result_preview"] = _preview(response)
         return self._frame(item)
+
+    def clamp_offsets(self, limit: int) -> None:
+        """Offset tidak boleh melewati panjang teks akhir (teks final dirapikan setelah dikirim)."""
+        for item in self.items:
+            if isinstance(item.get("text_offset"), int):
+                item["text_offset"] = max(0, min(item["text_offset"], limit))
+
+    def shift_offsets(self, delta: int) -> None:
+        for item in self.items:
+            if isinstance(item.get("text_offset"), int):
+                item["text_offset"] += delta
 
     def mark_auto(self, call_id: str) -> None:
         item = self._by_id.get(call_id)

@@ -56,6 +56,15 @@ from tools_web_search import WEB_SEARCH_TOOL
 logger = logging.getLogger(__name__)
 
 
+def _turn_duration_ms(telemetry: object) -> Optional[int]:
+    """R4a: durasi giliran dari backend (jumlah durasi percobaan provider); tidak pernah melempar."""
+    try:
+        value = telemetry.message_usage().get("duration_ms")  # type: ignore[attr-defined]
+        return int(value) if value is not None else None
+    except Exception:  # noqa: BLE001
+        return None
+
+
 def _grounding_texts(contents: object) -> list[str]:
     """Teks pesan pengguna dari konteks tersimpan (bentuk ``text`` polos atau ``parts``), untuk grounding gerbang di jalur resume."""
     texts: list[str] = []
@@ -155,6 +164,9 @@ async def _stream_ask_user_response(
             web_search_tool_names=WEB_SEARCH_TOOL_NAMES,
             dedupe=_dedupe_by_key,
         )
+        earlier_partial = resumable_state.get("partial_text")
+        if isinstance(earlier_partial, str) and earlier_partial.strip():
+            finalizer.text_base = len(earlier_partial.strip()) + 2  # R4a: posisi sisip memperhitungkan teks sebelum jeda (penggabung dua baris baru)
 
         agentic_tools = [
             PERSONAL_REMINDERS_TOOL,
@@ -297,6 +309,7 @@ async def _stream_ask_user_response(
         finalizer.activity.items[:0] = earlier_activity  # aktivitas sebelum jeda mendahului yang sesudahnya
         web_sources = finalized.web_sources
         images = finalized.images
+        turn_duration = _turn_duration_ms(telemetry)
         if artifacts_list:
             stages.append("artifact")
         yield _sse({"type": "status", "stage": "saving"})
@@ -319,6 +332,7 @@ async def _stream_ask_user_response(
                 "message": clean_message,
                 "file_uris": [],
                 "save_failed": False,
+                **({"duration_ms": turn_duration} if turn_duration is not None else {}),
             }
             finalized_row = await asyncio.to_thread(
                 finalize_pending_tool_call,
@@ -334,7 +348,8 @@ async def _stream_ask_user_response(
                     "images": images,
                     "segments": persist_segments,
                     "tool_activity": finalizer.activity.items or None,
-                    "reasoning": finalizer.reasoning or None,
+                    "reasoning": db.pack_reasoning(finalizer.reasoning, finalizer.reasoning_duration_ms, finalizer.reasoning_offset),
+                    "duration_ms": turn_duration,
                     "response_protocol_version": 2 if v2 else None,
                     "parent_id": resumable_state.get("tree_parent_id"),
                 },

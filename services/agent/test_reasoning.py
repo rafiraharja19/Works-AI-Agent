@@ -58,7 +58,8 @@ class GeminiThoughtTests(unittest.TestCase):
 class FinalizerReasoningTests(unittest.TestCase):
     def test_frames_accumulate_and_cap(self):
         fin = ResponseFinalizer(protocol_version=1, telemetry=ResponseTelemetry())
-        self.assertEqual(fin.accept_item(("__reasoning__", "Satu. ")), [{"type": "reasoning", "text": "Satu. "}])
+        frame = fin.accept_item(("__reasoning__", "Satu. "))[0]
+        self.assertEqual((frame["type"], frame["text"]), ("reasoning", "Satu. "))  # R4a menambah duration_ms dan text_offset (lihat test_r4a_urutan_durasi)
         fin.accept_item(("__reasoning__", "Dua."))
         self.assertEqual(fin.reasoning, "Satu. Dua.")
         self.assertEqual(fin.accumulated, "")  # bukan bagian jawaban
