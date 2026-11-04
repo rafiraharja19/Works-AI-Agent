@@ -1450,7 +1450,7 @@ async function runStream(params: {
       if (frame.type === "tool_activity") {
         const item = parseToolActivity(frame);
         if (item) {
-          toolActivity = upsertToolActivity(toolActivity, item);
+          toolActivity = upsertToolActivity(toolActivity, item, finalText.length);
           patchRunMessage(run, params.botMessageId, { toolActivity });
         }
       } else if (frame.type === "status") {
@@ -2440,7 +2440,7 @@ async function runResumeStream(params: {
       if (frame.type === "tool_activity") {
         const item = parseToolActivity(frame);
         if (item) {
-          toolActivity = upsertToolActivity(toolActivity, item);
+          toolActivity = upsertToolActivity(toolActivity, item, finalText.length);
           patchRunMessage(run, params.botMessageId, { toolActivity });
         }
       } else if (frame.type === "status") {

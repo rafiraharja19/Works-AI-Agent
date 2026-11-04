@@ -1,5 +1,5 @@
 import { canUseSectionFollowup } from "@/lib/chat/sections";
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { GoalDivider } from "@/components/activity/goal-divider";
 import { workModeApi } from "@/lib/work-mode";
@@ -21,6 +21,8 @@ import { forkPlacement } from "@/lib/chat/fork-placement";
 import { useChatStore, selectConversationBranch, forkConversationAt } from "@/lib/chat-store";
 import type { ActionDecisionInput } from "@/lib/chat-sse";
 import type { ChatMessage } from "@/lib/chat-store";
+import { splitByTextOffset } from "@/lib/activity/model";
+import type { SegmentInsert } from "@/components/chat-segment-list";
 import { isFinalMessage, type ResponseVersion } from "@/lib/stream-status";
 
 const EMPTY_USED_PROMPTS = new Set<string>();
@@ -52,7 +54,6 @@ export function ChatMessageItem({
   onRepairDiagram?: (messageId: string, failedCode: string, error?: string) => Promise<boolean>;
   onSend: (text: string) => void;
   onOpenPanel: (artifact: Record<string, unknown>) => void;
-  /** Phase 308: tombol /btw di action bar; hanya muncul pada jawaban terakhir. */
   onRespondToAction: (
     messageId: string,
     decisions: ActionDecisionInput[],
@@ -86,6 +87,17 @@ export function ChatMessageItem({
         webSources: undefined,
       };
   const final = m.role === "bot" && isFinalMessage(m);
+  // N14b-80: narasi memutus grup. Grup di posisi 0 (atau riwayat tanpa posisi) tampil di atas teks; sisanya disisipkan di tengah teks.
+  const activityBlocks = useMemo(() => (m.role === "bot" ? splitByTextOffset(m.toolActivity ?? []) : []), [m.role, m.toolActivity]);
+  const streaming = Boolean(m.streaming);
+  const topBlocks = activityBlocks.filter((block) => block.offset <= 0);
+  const activityInserts = useMemo<SegmentInsert[]>(
+    () =>
+      activityBlocks
+        .filter((block) => block.offset > 0)
+        .map((block) => ({ key: `activity-${block.items[0]!.id}`, offset: block.offset, node: <ActivityGroup items={block.items} streaming={streaming} /> })),
+    [activityBlocks, streaming],
+  );
   const treeMessage = tree?.nodes.find((node) => node.id === m.id);
   const botActionBarVisible = m.role === "bot" && final && !m.suggestions;
   const placement = forkPlacement({
@@ -127,11 +139,12 @@ export function ChatMessageItem({
       {m.role === "bot" && m.streaming && (m.reconnecting || !(m.toolActivity && m.toolActivity.length > 0)) && (
         <ActivityStreamHeader startedAt={m.createdAt} stage={m.stages?.at(-1)} awaiting={m.streamStatus === "awaiting_input"} reconnecting={m.reconnecting} attempt={m.retryAttempt} plan={modeQuery.data === "plan"} />
       )}
-      {m.role === "bot" && m.toolActivity && m.toolActivity.length > 0 && <ActivityGroup items={m.toolActivity} streaming={Boolean(m.streaming)} />}
+      {m.role === "bot" && topBlocks.map((block) => <ActivityGroup key={`activity-${block.items[0]!.id}`} items={block.items} streaming={streaming} />)}
       {m.role === "bot" && <DelegationRows subagents={m.subagents} background={m.background} conversationId={conversationId} />}
       {m.role === "bot" && (
         <ChatBotResponse
           message={m}
+          activityInserts={activityInserts}
           pending={pending}
           canRetry={canRetry}
           allowSectionActions={!m.source}
