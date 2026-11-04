@@ -630,6 +630,36 @@ Uji manual: kinerja gulir 300 pesan di build produksi Electron (frame, long task
 | R-c | Versi, CHANGELOG, prosedur PLAN §7.2, penerbitan (izin tetap R2, memori `r2-publish-permission`) | Rilis terbit |
 | R-d | Status audit (semua ID → DIPERBAIKI + PR), memori proyek, `docs/status/fase-14b.md` selesai | — |
 
+### 14b.17 Adopsi kontrol Works (N14b-21)
+Rencana rinci: [rencana-14b-17-adopsi-kontrol.md](rencana-14b-17-adopsi-kontrol.md). Primitif `Switch`, `Select`/`Combobox`, `BadgeList` dari 14b.6 belum dipakai; 16 berkas dengan 32 `NativeSelect`, kotak centang, input tanggal/jam/berkas bawaan diganti dalam satu sub-fase (keputusan pemilik 2026-11-04).
+| Irisan | Isi |
+|---|---|
+| 17a | Primitif tambahan: `Checkbox` bergaya Works, `DateTimeField`/`TimeField`, `FilePickButton`, penyesuaian `Select`/`Combobox` |
+| 17b | Settings (7 berkas) dan pilih berkas Subagents |
+| 17c | Knowledge dan Tasks (4 berkas) beserta tanggal/jam/kotak centang |
+| 17d | Chat dan setup (5 berkas); `setup-page.tsx` bila masih ada |
+| 17e | Gerbang tes/lint, hapus `NativeSelect`, dokumen |
+| 17f | Uji interaksi `PromptDialog` (T6-7): Duplicate profile, Rename conversation, Set a goal |
+
+### 14b.18 Perataan lapisan i18n (N14b-22, janji 6f)
+Rencana rinci: [rencana-14b-18-perataan-i18n.md](rencana-14b-18-perataan-i18n.md). `lib/i18n.tsx` (874 baris, 738 panggilan `t()` di 84 berkas) dihapus; teks Inggris ditulis langsung. Tampilan harus identik, dibuktikan potret teks sebelum dan sesudah. **Dikerjakan paling akhir**, setelah 14b.17 dan sub-fase UI lain merge, supaya tidak bentrok.
+| Irisan | Isi |
+|---|---|
+| 18a | Persiapan: skrip potret teks, hapus kunci mati, inventaris kasus tangan |
+| 18b | Codemod kasus aman, lima PR per kelompok folder |
+| 18c | Kasus tangan: kunci template/data, `roleLabel`, `lang` |
+| 18d | Hapus lapisan, gerbang lint dan tes, bandingkan potret teks |
+
+### 14b.19 Kebersihan token desain (N14b-23)
+Rencana rinci: [rencana-14b-19-kebersihan-token.md](rencana-14b-19-kebersihan-token.md). Kelas `text-composer-muted` dipakai tetapi tokennya tidak ada (teks pendukung composer tidak redup); 22 pemakaian `z-<angka>` di 16 berkas di luar skala z; pesan lint radius dan komentar font basi; alat ukur kontras dari warna yang dirender (T6-8).
+| Irisan | Isi |
+|---|---|
+| 19a | `--color-composer-muted` dan pemeriksa token |
+| 19b | Ganti angka z dengan skala, tes dan lint |
+| 19c | Pesan lint radius, komentar font |
+| 19e | Skenario sapuan `kontras-render` (T6-8) |
+| 19d | Penutup dokumen dan koreksi laporan 14b.6 |
+
 ## 8. Kontrol perubahan (rencana tetap fleksibel)
 1. **Temuan baru** di tengah jalan:
    - diberi ID baru (`N14b-<n>`);
