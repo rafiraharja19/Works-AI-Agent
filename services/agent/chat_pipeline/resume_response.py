@@ -373,7 +373,7 @@ async def _stream_ask_user_response(
 
         # 21.5 (A2/AB-07-03): giliran yang diselesaikan lewat kartu/ask_user juga dipelajari, lewat pintu yang sama dengan stream utama.
         resume_message = await asyncio.to_thread(learning_turn.last_owner_message, conversation_id)
-        learning_turn.schedule(
+        learning_thread = learning_turn.schedule(
             resume_message, clean_message, list(getattr(finalizer, "tool_trace", []) or []), [], conversation_id,
             owner_turn=bool(resume_message), incognito=False, save_failed=save_failed, side_chat=False, message_id=assistant_message_id,
         )
@@ -399,6 +399,10 @@ async def _stream_ask_user_response(
                 chips = []
             if chips:
                 yield _sse({"type": "follow_ups", "message_id": assistant_message_id, "items": chips})
+
+        learning_frame = await learning_turn.update_frame(learning_thread, assistant_message_id)
+        if learning_frame:
+            yield _sse(learning_frame)
 
     except asyncio.CancelledError:
         telemetry.mark_cancelled()

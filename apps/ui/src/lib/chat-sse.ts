@@ -185,6 +185,8 @@ export type SseFrame =
   | { type: "follow_ups"; message_id: string | null; items: string[] }
   /** Phase 302: catatan Explain; dikirim SETELAH done (isi mentah, divalidasi di `parseExplainNotes`). */
   | { type: "explain_notes"; message_id: string | null; notes: unknown }
+  /** 14b.B4f: hasil belajar giliran ini (bentuk `learned` active-path); `items` kosong = selesai tanpa hasil. Datang di ekor, setelah jawaban final. */
+  | { type: "learning_update"; message_id: string | null; items: unknown }
   /** Phase 303: pertanyaan side chat soal file/artifact main chat; klien menawarkan memindahkannya. */
   | { type: "side_chat_redirect"; question: string }
   | {

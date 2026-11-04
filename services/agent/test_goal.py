@@ -237,6 +237,29 @@ class StreamHookTests(unittest.TestCase):
         self.assertNotIn("TUJUAN AKTIF", str(self.seen[0]))
         self.assertEqual(judge.call_count, 0)
 
+    def test_the_stream_closes_with_a_judging_frame_and_the_verdict_never_arrives_as_a_frame(self):  # N14b-18
+        import json
+        import time
+        from unittest import mock
+
+        goal.set_goal("conversation-1", "Rapikan semua catatan")
+
+        def agentic(**kwargs):
+            yield "Sudah selesai sebagian."
+
+        judge = mock.Mock(return_value=SimpleNamespace(parsed={"done": False, "reason": "Belum semua."}))
+        with self.offload._stream_patches({"generate_agentic_stream": agentic}), mock.patch.object(goal, "_default_generate", judge):
+            response = self.client.post("/api/chat/stream", data=self.offload._CHAT_BODY)
+            frames = [json.loads(line[5:]) for line in response.text.splitlines() if line.startswith("data:") and "goal_update" in line]
+            for _ in range(100):
+                if goal.get("conversation-1")["phase"] not in ("working", "judging"):
+                    break
+                time.sleep(0.02)
+        self.assertTrue(frames, "stream harus membawa frame goal_update")
+        self.assertEqual(frames[-1]["phase"], "judging")  # satu-satunya yang diketahui saat stream ditutup
+        self.assertNotIn("continue", [frame["phase"] for frame in frames])  # hasil hakim datang lewat GET …/goal (polling UI)
+        self.assertEqual(goal.get("conversation-1")["phase"], "continue")
+
     def test_without_a_goal_nothing_is_judged(self):  # C13-13
         judge = self.stream({"done": True, "reason": "x"})
         self.assertEqual(judge.call_count, 0)
