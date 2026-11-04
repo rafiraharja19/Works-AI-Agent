@@ -20,9 +20,11 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Pilih runner lewat variabel repo CI_RUNNER: "self" = runner lokal (label self-hosted), kosong = GitHub-hosted.
+  # Runner lokal harus menyala saat variabel "self"; kalau mati, job menunggu sampai runner aktif.
   backend:
     if: github.event_name != 'push'
-    runs-on: windows-latest
+    runs-on: ${{ vars.CI_RUNNER == 'self' && fromJSON('["self-hosted","Windows","X64"]') || 'windows-latest' }}
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
@@ -43,7 +45,7 @@ jobs:
         run: node scripts/test-all.mjs backend
 
   ui-desktop:
-    runs-on: windows-latest
+    runs-on: ${{ vars.CI_RUNNER == 'self' && fromJSON('["self-hosted","Windows","X64"]') || 'windows-latest' }}
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
