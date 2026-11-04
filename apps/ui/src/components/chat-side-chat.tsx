@@ -85,11 +85,11 @@ export function SideChatPanel({
       className={cn("flex min-h-0 min-w-0 flex-col bg-background text-card-foreground", className)}
     >
       <div className="flex shrink-0 items-center gap-1 border-b border-border px-2 py-1.5">
-        <div role="tablist" aria-label={t("bot.sideChatTabs")} className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto" onKeyDown={(event) => moveTabFocus(event, state.tabs, state.activeTabId)}>
+        <SideChatTabStrip label={t("bot.sideChatTabs")} onKeyDown={(event) => moveTabFocus(event, state.tabs, state.activeTabId)}>
           {state.tabs.map((tab) => (
             <SideChatTabButton key={tab.id} tab={tab} active={tab.id === state.activeTabId} onSelect={() => activateSideChatTab(tab.id)} onClose={() => closeTab(tab)} />
           ))}
-        </div>
+        </SideChatTabStrip>
         <IconButton
           label={canAddTab(state) ? t("bot.sideChatNewTab") : t("bot.sideChatNewTabLimit", { count: MAX_SIDE_CHAT_TABS })}
           size="sm"
@@ -118,6 +118,100 @@ export function SideChatPanel({
         <p className="px-6 py-8 text-center text-footnote text-muted-foreground">{t("bot.sideChatNoTabs")}</p>
       )}
     </section>
+  );
+}
+
+const DRAG_THRESHOLD = 4;
+const FADE = "1.5rem";
+
+/**
+ * Strip tab (N14b-68): tanpa bilah gulir terlihat; roda vertikal menjadi gulir horizontal; klik-tahan-geser menggulir tanpa memicu klik tab;
+ * tepi kiri/kanan memudar (mask) hanya bila ada tab tersembunyi di sisi itu. Gulir langsung (tanpa animasi), jadi aman untuk reduced motion.
+ */
+function SideChatTabStrip({ label, onKeyDown, children }: { label: string; onKeyDown: (event: React.KeyboardEvent<HTMLDivElement>) => void; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const drag = useRef<{ startX: number; startLeft: number; pointerId: number; moved: boolean } | null>(null);
+  const suppressClick = useRef(false);
+  const [fade, setFade] = useState({ start: false, end: false });
+
+  const measure = () => {
+    const el = ref.current;
+    if (!el) return;
+    const start = el.scrollLeft > 1;
+    const end = el.scrollLeft + el.clientWidth < el.scrollWidth - 1;
+    setFade((current) => (current.start === start && current.end === end ? current : { start, end }));
+  };
+
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    measure();
+    const onWheel = (event: WheelEvent) => {
+      if (el.scrollWidth <= el.clientWidth || event.ctrlKey) return;
+      const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
+      if (delta === 0) return;
+      event.preventDefault();
+      el.scrollLeft += delta;
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
+    observer?.observe(el);
+    return () => {
+      el.removeEventListener("wheel", onWheel);
+      observer?.disconnect();
+    };
+  });
+
+  const mask = fade.start || fade.end ? `linear-gradient(to right, ${fade.start ? "transparent" : "black"}, black ${FADE}, black calc(100% - ${FADE}), ${fade.end ? "transparent" : "black"})` : undefined;
+
+  return (
+    <div
+      ref={ref}
+      role="tablist"
+      aria-label={label}
+      data-side-chat-strip=""
+      data-fade-start={fade.start || undefined}
+      data-fade-end={fade.end || undefined}
+      style={{ maskImage: mask, WebkitMaskImage: mask }}
+      className="side-chat-strip flex min-w-0 flex-1 items-center gap-1 overflow-x-auto"
+      onKeyDown={onKeyDown}
+      onScroll={measure}
+      onPointerDown={(event) => {
+        const el = ref.current;
+        if (event.pointerType !== "mouse" || event.button !== 0 || !el || el.scrollWidth <= el.clientWidth) return;
+        drag.current = { startX: event.clientX, startLeft: el.scrollLeft, pointerId: event.pointerId, moved: false };
+      }}
+      onPointerMove={(event) => {
+        const el = ref.current;
+        const d = drag.current;
+        if (!el || !d || d.pointerId !== event.pointerId) return;
+        const dx = event.clientX - d.startX;
+        if (!d.moved) {
+          if (Math.abs(dx) < DRAG_THRESHOLD) return;
+          d.moved = true;
+          el.setPointerCapture?.(event.pointerId);
+        }
+        el.scrollLeft = d.startLeft - dx;
+      }}
+      onPointerUp={(event) => {
+        const d = drag.current;
+        drag.current = null;
+        if (d?.moved) {
+          suppressClick.current = true;
+          ref.current?.releasePointerCapture?.(event.pointerId);
+          window.setTimeout(() => (suppressClick.current = false), 0);
+        }
+      }}
+      onPointerCancel={() => (drag.current = null)}
+      onClickCapture={(event) => {
+        if (!suppressClick.current) return;
+        suppressClick.current = false;
+        event.preventDefault();
+        event.stopPropagation();
+      }}
+    >
+      {children}
+    </div>
   );
 }
 

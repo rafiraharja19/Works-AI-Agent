@@ -1,5 +1,5 @@
 import { createFileRoute, useSearch } from "@tanstack/react-router";
-import { Fragment, useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowUp } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { useWorksChat } from "@/lib/use-works-chat";
@@ -15,6 +15,9 @@ import { ChatReadingMode } from "@/components/chat-reading-mode";
 import { ConversationMenu } from "@/components/conversation-menu";
 import { issueActivityCommand } from "@/lib/activity-collapse";
 import { ChatDock } from "@/components/chat-dock";
+import { ChatNotice } from "@/components/chat-notice";
+import { pickNotice, useOffline } from "@/lib/chat-notice";
+import { contextApi } from "@/lib/context-usage";
 import { ConnectorsCard } from "@/components/inspector/connectors-card";
 import { ContextCard } from "@/components/inspector/context-card";
 import { EnvironmentCard } from "@/components/inspector/environment-card";
@@ -143,6 +146,11 @@ function BotPage() {
   const sideChatState = useSideChat();
   useSideChatLifecycle(incognito ? null : conversationId);
   const queryClient = useQueryClient();
+  const offline = useOffline();
+  const contextUsage = useQuery({ queryKey: ["context", conversationId], queryFn: () => contextApi.get(conversationId as string), enabled: Boolean(conversationId) && !incognito, staleTime: 30_000, retry: false }).data;
+  const contextRatio = contextUsage?.limit_tokens ? contextUsage.used_tokens / contextUsage.limit_tokens : null;
+  const reconnecting = messages.some((m) => m.role === "bot" && m.streaming && m.reconnecting);
+  const noticeKind = pickNotice({ offline, reconnecting, contextRatio });
   const pluginCommands = useQuery({ queryKey: ["plugin-commands"], queryFn: pluginCommandsApi.list, staleTime: 60_000, retry: false }).data;
   // `/compact [fokus]` (15.3-c) dijalankan sebagai perintah, bukan dikirim sebagai pesan.
   // `/model [nama]` (15.3-d): tanpa nama menampilkan pilihan; dengan nama mengganti model percakapan ini (`auto` = otomatis).
@@ -520,6 +528,8 @@ function BotPage() {
   }, [pending, queued]);
   useEffect(() => setQueued([]), [conversationId]); // antrean milik percakapan yang sedang dibuka
   const readingTarget = [...messages].reverse().find((message) => message.role === "bot" && !message.streaming && message.text.trim().length > 0) ?? null;
+  // Daftar langkah terbaru dari frame `todo_update` (N14b-30): tanpa polling; riwayat lama diambil sekali oleh kartu.
+  const liveTodos = useMemo(() => [...messages].reverse().find((message) => message.todos !== undefined)?.todos, [messages]);
   const canForkLast = Boolean(tree) && !incognito && !pending && !treeBusy && !treeStale && !activeQuestion && messages.length > 0;
   const railPadding = railOpen && railDocked ? SESSION_RAIL_WIDTH_PX : 0;
   const jumpToArtifactMessage = (messageId: string) => {
@@ -655,12 +665,11 @@ function BotPage() {
           <FeatureBoundary label="explain">
             <ChatExplainMarkers messages={messages} contentRef={contentRef} />
           </FeatureBoundary>
-          <ChatDock showJump={!atBottom && !activeQuestion} waiting={Boolean(activeQuestion) && cardOffscreen} onWaitingClick={focusQuestionCard} onJump={() => scrollToBottom()} queued={queued} onDequeue={(index) => setQueued((current) => current.filter((_, position) => position !== index))}>
+          <ChatDock notice={<ChatNotice kind={noticeKind} contextPercent={contextRatio === null ? null : Math.min(100, Math.round(contextRatio * 100))} onCompact={runCompact} />} showJump={!atBottom && !activeQuestion} waiting={Boolean(activeQuestion) && cardOffscreen} onWaitingClick={focusQuestionCard} onJump={() => scrollToBottom()} queued={queued} onDequeue={(index) => setQueued((current) => current.filter((_, position) => position !== index))}>
             {!incognito ? <ChatGoalBar conversationId={conversationId} streaming={pending} onContinue={send} /> : null}
-            {!incognito ? <ChatTodoProgress conversationId={conversationId} streaming={chatStreaming} /> : null}
+            {!incognito ? <ChatTodoProgress conversationId={conversationId} live={liveTodos} /> : null}
             <ChatComposer
-              streaming={pending}
-              awaitingAnswer={Boolean(activeQuestion) && answerTarget === null}
+              streaming={pending || (Boolean(activeQuestion) && answerTarget === null)}
               answerTarget={answerTarget}
               onQueue={(text) => setQueued((current) => [...current, text])}
               canStop={chatStreaming}

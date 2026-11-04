@@ -1,18 +1,20 @@
 import { useQuery } from "@tanstack/react-query";
 import { Check, Circle, Loader2 } from "lucide-react";
-import { fetchTodo } from "@/lib/todo-api";
+import { fetchTodo, type TodoItem } from "@/lib/todo-api";
 import { useI18n } from "@/lib/i18n";
 
-/** Kartu progres dari tool `todo` (15.5-a): diperbarui tiap 2 detik selama agent bekerja, lalu sekali lagi saat selesai. */
-export function ChatTodoProgress({ conversationId, streaming }: { conversationId: string | null; streaming: boolean }) {
+/**
+ * Kartu progres dari tool `todo` (15.5-a). Daftar terbaru datang dari frame `todo_update` (`live`, N14b-30); tanpa frame (riwayat yang
+ * dimuat ulang) daftar diambil sekali dari backend. Tidak ada polling.
+ */
+export function ChatTodoProgress({ conversationId, live }: { conversationId: string | null; live?: TodoItem[] }) {
   const { t } = useI18n();
   const query = useQuery({
     queryKey: ["todo", conversationId],
     queryFn: () => fetchTodo(conversationId as string),
     enabled: Boolean(conversationId),
-    refetchInterval: streaming ? 2000 : false,
   });
-  const items = query.data?.items ?? [];
+  const items = live ?? query.data?.items ?? [];
   if (items.length === 0) return null;
   const done = items.filter((item) => item.status === "completed").length;
 

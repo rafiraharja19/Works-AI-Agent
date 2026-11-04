@@ -180,7 +180,7 @@ export function SideChatLayout({ open, main, panel }: { open: boolean; main: Rea
             "flex min-h-0 min-w-0 flex-col bg-background",
             mode === "split" && cn("shrink-0", borderClass, "border-border"),
             (mode === "fill" || mode === "overlay") && "absolute inset-0 z-(--z-sheet)",
-            mode === "float" && "absolute z-(--z-sheet) rounded-xl border border-border shadow-popover",
+            mode === "float" && "absolute z-(--z-sheet) rounded-xl border border-border shadow-(--shadow-window)",
           )}
         >
           {mode === "float" ? (

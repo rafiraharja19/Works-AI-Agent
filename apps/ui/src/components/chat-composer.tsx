@@ -56,7 +56,6 @@ type SpeechRecognitionConstructor = new () => SpeechRecognitionLike;
 export function ChatComposer({
   pending = false,
   streaming = pending,
-  awaitingAnswer = false,
   answerTarget,
   onQueue,
   canStop = false,
@@ -79,7 +78,6 @@ export function ChatComposer({
 }: {
   pending?: boolean;
   streaming?: boolean;
-  awaitingAnswer?: boolean;
   /** 16d: kartu pertanyaan/izin terbuka; teks yang diketik menjadi jawaban kartu (pertanyaan: jawaban bebas, izin: tolak + arahan). */
   answerTarget?: { onAnswer: (text: string) => void | Promise<void>; placeholder: string } | null;
   /** Dipasang halaman chat: pesan yang diketik saat agent bekerja diantre (AS-32). */
@@ -256,7 +254,7 @@ export function ChatComposer({
       await answerTarget.onAnswer(value);
       return;
     }
-    if (awaitingAnswer || (!value && !attachments.length) || blocked || compressing) return;
+    if ((!value && !attachments.length) || blocked || compressing) return;
     if (streaming) {
       // Agent masih bekerja (AS-32): teks biasa diantre dan terkirim setelah giliran selesai; perintah dan lampiran menunggu.
       if (onQueue && value && !value.startsWith("/") && !attachments.length) {
@@ -364,7 +362,7 @@ export function ChatComposer({
   };
   const handlePaste = (event: React.ClipboardEvent<HTMLDivElement>) => {
     const items = event.clipboardData?.items;
-    if (!items || awaitingAnswer) return;
+    if (!items) return;
     for (const item of Array.from(items))
       if (item.type.startsWith("image/")) {
         const file = item.getAsFile();
@@ -416,10 +414,8 @@ export function ChatComposer({
   const canSubmit =
     (input.trim().length > 0 || attachments.length > 0) &&
     !streaming &&
-    !awaitingAnswer &&
     !blocked &&
     !compressing;
-  const hint = awaitingAnswer ? t("bot.answerQuestionFirst") : null;
   const iconButton =
     "flex size-8 shrink-0 items-center justify-center rounded-md text-composer-foreground transition-colors hover:bg-composer-foreground/10 disabled:cursor-not-allowed disabled:bg-composer-foreground/5 disabled:text-composer-muted disabled:opacity-100";
   return (
@@ -526,11 +522,6 @@ export function ChatComposer({
             {t("bot.micListening")}
           </span>
         )}
-        {hint && (
-          <p role="status" className="mb-1 px-1 text-footnote text-composer-muted">
-            {hint}
-          </p>
-        )}
         {artifactHint && (
           <p role="status" className="mb-1 px-1 text-footnote text-composer-muted">
             {t("bot.artifactDraftHint")}
@@ -550,7 +541,6 @@ export function ChatComposer({
               onChange={handleChange}
               onKeyDown={handleKeyDown}
               onPaste={handlePaste}
-              disabled={awaitingAnswer}
               placeholder={placeholder ?? (answerTarget ? answerTarget.placeholder : streaming && onQueue ? t("bot.queuePlaceholder") : t("bot.placeholder"))}
               linkHint={t("bot.composerLinkHint")}
               aria-label={answerTarget ? answerTarget.placeholder : streaming && onQueue ? t("bot.queuePlaceholder") : t("bot.placeholder")}
@@ -571,7 +561,6 @@ export function ChatComposer({
               onFiles={(files) => files.forEach((file) => attachChatFile(file, t))}
               accept={CHAT_ATTACHMENT_ACCEPT}
               maxFiles={Math.max(0, MAX_FILES_PER_MESSAGE - attachments.length)}
-              disabled={awaitingAnswer}
               label={t("bot.attach")}
               describedBy="attachment-help"
               modeSectionLabel={t("bot.attachModeSection")}
@@ -591,7 +580,6 @@ export function ChatComposer({
                 type="button"
                 data-hit
                 onClick={dictate}
-                disabled={awaitingAnswer}
                 aria-label={t("bot.mic")}
                 aria-pressed={listening}
                 className={`flex size-8 shrink-0 items-center justify-center rounded-md transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${listening ? "bg-send text-send-foreground" : "text-composer-foreground hover:bg-composer-foreground/10"}`}
@@ -600,7 +588,7 @@ export function ChatComposer({
               </UnstyledButton>
             ) : null}
             <span className="min-w-0 flex-1" aria-hidden />
-            {modelConversationId !== undefined ? <ModelPicker conversationId={modelConversationId} disabled={awaitingAnswer} /> : null}
+            {modelConversationId !== undefined ? <ModelPicker conversationId={modelConversationId} /> : null}
             {modeConversationId !== undefined ? <ChatModePicker conversationId={modeConversationId} streaming={streaming} /> : null}
             {canStop ? (
               <UnstyledButton

@@ -71,6 +71,10 @@ describe("SideChatLayout (14b.10c-3/4)", () => {
     act(() => setSideChatLayout({ position: "float", fill: false }));
     expect(layoutOf(container).dataset.sideChatLayout).toBe("float");
     expect(container.querySelectorAll("[data-resize-handle]")).toHaveLength(8);
+    const wrapper = container.querySelector("[data-side-chat-wrapper]") as HTMLElement;
+    expect(wrapper.className).toContain("shadow-(--shadow-window)");
+    expect(wrapper.className).not.toContain("shadow-popover");
+    expect(container.querySelector("[data-overlay], .bg-overlay")).toBeNull(); // latar main chat tidak diredupkan
     const grip = await screen.findByRole("button", { name: /Move Side Chat window/ });
     const start = getSideChatLayout().float;
     fireEvent.keyDown(grip, { key: "ArrowDown" });

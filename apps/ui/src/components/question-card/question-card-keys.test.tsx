@@ -85,7 +85,7 @@ describe("jawaban bebas lewat composer (16d)", () => {
 
   async function composer(answerTarget: { onAnswer: (text: string) => void; placeholder: string }) {
     const onSend = vi.fn(async () => true);
-    renderWithApp(<ChatComposer awaitingAnswer={false} answerTarget={answerTarget} attachments={[]} prefill={null} onSend={onSend} />);
+    renderWithApp(<ChatComposer answerTarget={answerTarget} attachments={[]} prefill={null} onSend={onSend} />);
     return { onSend, editor: await screen.findByRole("textbox") };
   }
   const type = (editor: HTMLElement, text: string) => {
