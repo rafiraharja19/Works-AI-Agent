@@ -76,11 +76,22 @@ describe("QuestionCard: kartu izin (K2)", () => {
     expect(onSubmit.mock.calls[0]![0][0].selected).toEqual(["deny"]);
   });
 
-  it("detail 500 baris tetap di blok berbatas 320 px (max-h-80), kartu tanpa batas tinggi sendiri", () => {
-    const long = Array.from({ length: 500 }, (_, i) => `baris ${i}`).join("\n");
+  it("N14b-34: blok detail dibatasi (sisa 40% tinggi jendela, min 3 baris) dan menggulir; opsi tidak", () => {
+    const long = Array.from({ length: 500 }, (_, i) => `baris ${i}`).join(" ");
     render(<QuestionCard questions={[approval({ detail: { type: "text", text: long } })]} onSubmit={vi.fn()} onClose={vi.fn()} />);
-    expect(document.querySelector("[data-detail]")?.className).toContain("max-h-80");
-    expect(document.querySelector("[data-question-card]")?.className).not.toMatch(/max-h|overflow-y/);
+    expect(document.querySelector("[data-detail]")?.className).toContain("calc(40vh-12rem)");
+    const scroller = document.querySelector("[data-detail] .overflow-auto");
+    expect(scroller?.textContent).toContain("baris 499");
+    expect(document.querySelector("[data-options]")?.closest("[data-detail]")).toBeNull();
+    expect(screen.getByRole("button", { name: "Copy" })).toBeTruthy();
+  });
+
+  it("N14b-34: Copy menyalin isi detail", () => {
+    const writeText = vi.fn();
+    Object.assign(navigator, { clipboard: { writeText } });
+    render(<QuestionCard questions={[approval({ detail: { type: "text", text: "npm test" } })]} onSubmit={vi.fn()} onClose={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Copy" }));
+    expect(writeText).toHaveBeenCalledWith("npm test");
   });
 
   it("kedaluwarsa: hitung mundur lalu 'not run' tanpa opsi", () => {

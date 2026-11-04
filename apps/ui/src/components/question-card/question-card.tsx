@@ -1,12 +1,12 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
-import { ChevronDown, ChevronUp, SquareTerminal, X } from "lucide-react";
+import { AlertTriangle, ChevronDown, ChevronUp, Copy, FileText, SquareTerminal, Terminal, Undo2, X } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import type { AskUserQuestionAnswerInput, AskUserQuestionItem, AskUserQuestionOption } from "@/lib/chat-sse";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/icon-button";
 import { ChatDiffView } from "@/components/chat-diff-view";
 import { cn } from "@/lib/utils";
-import { approvalTitle, cardKind, formatCountdown, remainingSeconds, type CardKind } from "@/components/question-card/card-utils";
+import { approvalTitle, cardKind, formatCountdown, parsePlan, remainingSeconds, type CardKind } from "@/components/question-card/card-utils";
 
 /**
  * Kartu pertanyaan/izin/rencana (K2, 14b.16b). Dirender INLINE di giliran asisten pemiliknya, bukan di atas composer: tanpa batas tinggi
@@ -79,9 +79,96 @@ function DetailBlock({ question }: { question: AskUserQuestionItem }) {
   const detail = question.detail;
   const diff = question.diff ?? (detail?.type === "diff" ? detail.text : undefined);
   if (!diff && !detail) return null;
+  const text = diff ?? detail!.text;
+  // Hanya blok ini yang menggulir (kartu dibatasi 40% tinggi jendela); Copy tetap terlihat di kepala blok.
   return (
-    <div data-detail="" className="max-h-80 overflow-auto rounded-lg border border-border bg-surface-2">
-      {diff ? <ChatDiffView diff={diff} /> : <pre className="whitespace-pre-wrap break-words p-3 font-mono text-footnote text-foreground">{detail!.text}</pre>}
+    <div data-detail="" className="flex max-h-[max(4.5rem,calc(40vh-12rem))] min-h-[4.5rem] flex-1 flex-col overflow-hidden rounded-lg border border-border bg-surface-2">
+      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border px-3 py-1 text-footnote text-muted-foreground">
+        <span>{diff ? "Proposed changes" : "Details"}</span>
+        <IconButton size="sm" label="Copy" onClick={() => void navigator.clipboard?.writeText(text)}>
+          <Copy aria-hidden />
+        </IconButton>
+      </div>
+      <div className="min-h-0 flex-1 overflow-auto">
+        {diff ? <ChatDiffView diff={diff} className="max-h-none rounded-none border-0" /> : <pre className="whitespace-pre-wrap break-words p-3 font-mono text-footnote text-foreground">{detail!.text}</pre>}
+      </div>
+    </div>
+  );
+}
+
+function PlanBody({ id, text }: { id: string; text: string }) {
+  const plan = parsePlan(text);
+  if (!plan) {
+    return (
+      <p id={id} className="whitespace-pre-line text-body leading-relaxed text-foreground">
+        {text}
+      </p>
+    );
+  }
+  const files = plan.steps.reduce((total, step) => total + step.paths.length, 0);
+  const commands = plan.steps.reduce((total, step) => total + step.commands.length, 0);
+  return (
+    <div data-testid="plan-structured" className="flex flex-col gap-3">
+      <div className="flex flex-col gap-1">
+        <span className="text-footnote text-muted-foreground">
+          {plan.steps.length} steps · {files} files · {commands} commands
+        </span>
+        <p id={id} className="text-headline font-semibold leading-snug text-foreground">
+          {plan.goal}
+        </p>
+      </div>
+      <ol className="flex flex-col gap-2.5">
+        {plan.steps.map((step, index) => (
+          <li key={index} className="flex items-start gap-2.5">
+            <span aria-hidden="true" className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border border-border-strong text-footnote text-muted-foreground">
+              {index + 1}
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="text-body text-foreground">{step.text}</p>
+              {step.paths.length + step.commands.length > 0 ? (
+                <div className="mt-1 flex flex-wrap gap-1">
+                  {step.paths.map((path) => (
+                    <span key={`p-${path}`} className="inline-flex max-w-full items-center gap-1 rounded-md border border-border bg-surface-2 px-1.5 py-0.5 font-mono text-footnote text-muted-foreground">
+                      <FileText className="icon-sm shrink-0" aria-hidden="true" />
+                      <span className="truncate">{path}</span>
+                    </span>
+                  ))}
+                  {step.commands.map((command) => (
+                    <span key={`c-${command}`} className="inline-flex max-w-full items-center gap-1 rounded-md border border-border bg-surface-2 px-1.5 py-0.5 font-mono text-footnote text-muted-foreground">
+                      <Terminal className="icon-sm shrink-0" aria-hidden="true" />
+                      <span className="truncate">{command}</span>
+                    </span>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+          </li>
+        ))}
+      </ol>
+      {plan.risks.length > 0 || plan.rollback ? (
+        <div className="grid gap-2 sm:grid-cols-2">
+          {plan.risks.length > 0 ? (
+            <div className="rounded-lg bg-status-warning-bg px-3 py-2 text-body text-status-warning-text">
+              <p className="mb-0.5 flex items-center gap-1 font-semibold">
+                <AlertTriangle className="icon-sm" aria-hidden="true" /> Risks
+              </p>
+              <ul className="list-disc pl-4">
+                {plan.risks.map((risk) => (
+                  <li key={risk}>{risk}</li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+          {plan.rollback ? (
+            <div className="rounded-lg bg-surface-2 px-3 py-2 text-body text-muted-foreground">
+              <p className="mb-0.5 flex items-center gap-1 font-semibold text-foreground">
+                <Undo2 className="icon-sm" aria-hidden="true" /> How to undo
+              </p>
+              {plan.rollback}
+            </div>
+          ) : null}
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -210,13 +297,11 @@ export function QuestionCard({
         {question.target ? <p className="break-all rounded-md bg-surface-2 px-2 py-1 font-mono text-footnote text-foreground">{question.target}</p> : null}
       </>
     ) : kind === "plan" ? (
-      <div className="max-h-80 overflow-auto" data-testid="plan-card">
-        <p id={questionId} className="whitespace-pre-line text-body leading-relaxed text-foreground">
-          {headline(question)}
-        </p>
+      <div className="max-h-[max(4.5rem,calc(40vh-12rem))] min-h-[4.5rem] overflow-auto" data-testid="plan-card">
+        <PlanBody id={questionId} text={question.detail?.text ?? headline(question)} />
       </div>
     ) : kind === "approval" ? (
-      <div className="max-h-80 overflow-auto rounded-lg border border-border bg-surface-2 p-3" data-detail="">
+      <div className="max-h-[max(4.5rem,calc(40vh-12rem))] min-h-[4.5rem] overflow-auto rounded-lg border border-border bg-surface-2 p-3" data-detail="">
         <p id={questionId} className="whitespace-pre-wrap break-words font-mono text-footnote leading-snug text-foreground">
           {headline(question)}
         </p>
@@ -228,7 +313,7 @@ export function QuestionCard({
     );
 
   return (
-    <div ref={rootRef} role="group" aria-labelledby={questionId} data-question-card data-kind={kind} onKeyDown={onKeyDown} className="flex flex-col gap-2.5 rounded-xl border border-border bg-surface p-3 sm:p-4">
+    <div ref={rootRef} role="group" aria-labelledby={questionId} data-question-card data-kind={kind} onKeyDown={onKeyDown} className="flex min-h-48 flex-col gap-2.5 rounded-xl border border-border bg-surface p-3 sm:p-4">
       <p className="sr-only" aria-live="polite">
         {t("bot.askUserQuestionStep", { current: stepIndex + 1, total: questions.length })}
       </p>
@@ -256,8 +341,8 @@ export function QuestionCard({
         </div>
       </div>
       {body}
-      <DetailBlock question={question} />
-      <div data-options>
+      {kind !== "plan" ? <DetailBlock question={question} /> : null}
+      <div data-options className="shrink-0 overflow-y-auto">
         {expired ? (
           <p role="status" className="text-body text-muted-foreground">
             Expired. The action was not run.

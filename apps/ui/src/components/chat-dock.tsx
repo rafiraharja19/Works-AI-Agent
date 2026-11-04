@@ -14,6 +14,7 @@ export function ChatDock({
   onJump,
   queued,
   onDequeue,
+  notice,
   waiting = false,
   onWaitingClick,
   children,
@@ -23,6 +24,8 @@ export function ChatDock({
   /** Pesan yang diketik saat agent bekerja; terkirim otomatis setelah giliran selesai. */
   queued: string[];
   onDequeue: (index: number) => void;
+  /** Strip pemberitahuan (offline, menyambung ulang, konteks penuh) tepat di atas antrean. */
+  notice?: ReactNode;
   /** Ada kartu pertanyaan/izin aktif yang berada di luar layar: tampilkan chip yang menggulir kembali ke kartu. */
   waiting?: boolean;
   onWaitingClick?: () => void;
@@ -56,6 +59,7 @@ export function ChatDock({
           </UnstyledButton>
         </div>
       ) : null}
+      {notice}
       {queued.length > 0 ? (
         <ul aria-label="Queued messages" className="mx-auto flex w-full max-w-3xl flex-col gap-1 px-4 pb-2">
           {queued.map((text, index) => (

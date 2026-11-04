@@ -760,7 +760,6 @@ const en = {
     "Microphone permission was denied. Allow microphone access in your browser settings to record voice.",
   "bot.micError": "The microphone cannot be used: {reason}",
   "bot.stop": "Stop answer",
-  "bot.answerQuestionFirst": "Answer the question above first",
   "bot.attachHelp":
     "Supported types: images, audio, video, PDF, DOCX, XLSX, PPTX, CSV, TXT, MD. Up to {max} MB after compression per file (25 MB for audio and video), with {n} files per message.",
   "bot.compressionResult": "{before} → {after}",
