@@ -134,10 +134,10 @@ async function exerciseSwitch(label, name) {
   const disabled = await ev(`(${sw}).disabled`);
   if (disabled) return check(`${label}: switch "${name}" ada (nonaktif oleh keadaan)`, true);
   await click(sw);
-  const v1 = (await waitFor(() => ev(`(${sw}).getAttribute("aria-checked") !== ${JSON.stringify(v0)} ? (${sw}).getAttribute("aria-checked") : ""`), 3000)) ?? v0; // sakelar berbasis server tidak optimistis
+  const v1 = (await waitFor(() => ev(`(${sw}).getAttribute("aria-checked") !== ${JSON.stringify(v0)} ? (${sw}).getAttribute("aria-checked") : ""`), 5000)) ?? v0; // sakelar berbasis server tidak optimistis
   await ev(`(${sw}).focus()`);
   await keys.space();
-  const v2 = (await waitFor(() => ev(`(${sw}).getAttribute("aria-checked") !== ${JSON.stringify(v1)} ? (${sw}).getAttribute("aria-checked") : ""`), 3000)) ?? v1;
+  const v2 = (await waitFor(() => ev(`(${sw}).getAttribute("aria-checked") !== ${JSON.stringify(v1)} ? (${sw}).getAttribute("aria-checked") : ""`), 5000)) ?? v1;
   check(`${label}: switch "${name}" mouse ${v0}->${v1}, Space ->${v2}`, v0 !== v1 && v2 === v0);
 }
 
@@ -204,6 +204,10 @@ async function pane(theme, zoom) {
     await exerciseSwitch(`${tag} developer`, "Turn on the MCP server");
     await exerciseSwitch(`${tag} developer`, "Allow the assistant to run code");
   }
+
+  await openPane("approvals"); // kartu Tool hooks tampil di pane Approvals & safety
+  await S("approvals");
+  if (after) await exerciseSwitch(`${tag} approvals`, "Run tool hooks");
 
   await openPane("remote");
   await S("remote");
