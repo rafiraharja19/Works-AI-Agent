@@ -6,7 +6,7 @@ Asal: `docs/status/komparasi/14b-5.md` (2026-11-04) dan keputusan pemilik pada h
 |---|---|---|
 | N14b-27 kartu Session rail tidak dibungkus `FeatureBoundary` | Buktikan dengan uji dan buat rencana; hasil harus sama seperti irisan 5b | **Terbukti.** Rencana di §1. Belum dikerjakan |
 | N14b-28 Collapse all / Expand all | Kerjakan | **Dikerjakan,** [PR 233](https://github.com/rafiraharja19/Works-AI-Agent/pull/233) (belum di-merge, CI berjalan) |
-| N14b-29 Globe, Folder, Export di bilah ikon | Audit dan telusuri; pemilik sudah merencanakannya | **Ditelusuri.** Temuan di §3; menunggu spesifikasi fungsi tiap ikon |
+| N14b-29 Globe, Folder, Export di bilah ikon | Audit dan telusuri; pemilik sudah merencanakannya | **Ditelusuri dan diputuskan.** Temuan di §3; spesifikasi diputuskan pemilik (pakai usulan), rencana kerja di §3; belum dikerjakan |
 
 ## 1. N14b-27: kartu Session rail yang melempar galat
 
@@ -44,12 +44,25 @@ Tidak termasuk: memperbaiki penyebab galat kartu (mis. validasi bentuk respons `
 - **Hanya urutannya yang tertulis,** di `rencana-14b.md` baris 5c dan `apple-design.md:155`: "toggle, Globe, Folder, Export, ⋯". Tidak ada dokumen di repo (rencana, PLAN, mockup `mockup-14b.html`, audit) yang menjelaskan **apa yang dilakukan** tiap ikon. Pencarian di folder Downloads Anda juga tidak menemukan spesifikasinya. Satu-satunya pemakaian "Globe" lain adalah ikon jenis tool "Ambil URL / browser" di `apple-design.md:233`.
 - **Fungsi yang sudah ada dan dapat dipetakan:** kartu Sources (sumber web) dan kartu Files (berkas) di Session rail; Export percakapan lewat `ChatExportDialog` yang kini hanya terjangkau dari menu baris sidebar ("Export conversation", 14b.2b); Export artifact dokumen di `chat-artifact-document.tsx`.
 
-### Usulan pemetaan (perlu dikonfirmasi pemilik; bukan fakta dari dokumen)
-| Ikon | Usulan fungsi | Pemakai fungsi saat ini |
+### Keputusan pemilik (2026-11-04): pakai usulan
+| Ikon | Fungsi | Pemakai fungsi saat ini |
 |---|---|---|
-| Globe | Buka/fokus kartu **Sources** (sumber web percakapan) di Session rail | `sources-card.tsx` |
-| Folder | Buka/fokus kartu **Files** | `files-card.tsx` |
-| Export | Buka `ChatExportDialog` untuk percakapan aktif | `chat-export-dialog.tsx` (kini hanya dari sidebar) |
+| Globe | Buka rail dan fokus ke kartu **Sources** (sumber web percakapan) | `components/inspector/sources-card.tsx` |
+| Folder | Buka rail dan fokus ke kartu **Files** | `components/inspector/files-card.tsx` |
+| Export | Buka `ChatExportDialog` untuk percakapan aktif | `components/chat-export-dialog.tsx` (kini hanya dari menu baris sidebar) |
 
-### Yang dibutuhkan sebelum dikerjakan
-Spesifikasi pemilik: fungsi tepat tiap ikon (Globe: sumber web, pratinjau web, atau lainnya?), apakah ikon membuka rail pada kartu terkait atau panel sendiri, apakah ikon disembunyikan bila tidak ada isinya (tanpa sumber web, tanpa berkas), dan label/tooltip. Rencana kerja menyusul setelah itu (estimasi: satu PR, `routes/chat.tsx` + `session-rail.tsx` + `chat-export-dialog.tsx`, tes ikon dan fokus kartu).
+Urutan bilah ikon kanan atas: toggle Session rail, Globe, Folder, Export, ⋯ (sesuai `apple-design.md:155`).
+
+### Rencana kerja (belum dikerjakan; satu PR `fase-14b-5-ikon-toolbar`)
+Hal yang tidak ditentukan pemilik saya isi dengan bawaan yang paling kecil risikonya; pemilik boleh mengoreksi di tinjauan PR.
+
+| Langkah | Berkas | Tes |
+|---|---|---|
+| `InspectorCard` menerima prop `cardId` (atribut `data-rail-card`) dan `forceOpen` oleh sinyal fokus; fungsi `focusRailCard(id)` membuka rail, membuka kartu bila tertutup, menggulirkannya ke tampilan, dan memindahkan fokus ke header kartu | `components/inspector/session-rail.tsx` | Fokus kartu: rail tertutup → terbuka; kartu tertutup → terbuka; fokus di header |
+| Tiga `IconButton` di `AppToolbar actions` setelah `SessionRailToggle`, sebelum `ConversationMenu`: Globe (tooltip dan `aria-label` "Sources"), Folder ("Files"), Export ("Export conversation"). Ukuran `sm`, tooltip, urutan tetap | `routes/chat.tsx` | Urutan ikon dan nama aksesibel |
+| Globe dan Folder **disembunyikan** bila kartu tujuannya kosong (tanpa sumber web / tanpa berkas); Export dinonaktifkan tanpa percakapan tersimpan atau saat incognito | `routes/chat.tsx` | Tampil/sembunyi menurut data; Export nonaktif tanpa percakapan |
+| Export memakai `ChatExportDialog` yang sama dengan sidebar: ekstrak logika `buildConversationExport` + unduh dari `sidebar-recents.tsx` ke fungsi bersama (`lib/conversation-export.ts` bila sudah ada) supaya satu sumber; dialog dibuka dari halaman chat | `sidebar-recents.tsx`, `chat-export-dialog.tsx`, `routes/chat.tsx` | Dialog terbuka; format terpilih menghasilkan unduhan yang sama dengan jalur sidebar |
+| Layar sempit (rail melayang di atas isi): klik Globe/Folder membuka rail sebagai overlay dengan latar peredam (perilaku `railOpen && !railDocked` yang ada) | `routes/chat.tsx` | Overlay muncul dan menutup lewat latar |
+| Dokumen: `apple-design.md` §3.1 (fungsi tiap ikon), `rencana-14b.md` (tutup N14b-29), `status/fase-14b.md`, laporan 14b-5 | docs | — |
+
+Verifikasi: typecheck, lint, `npm test`, build; Electron nyata terang dan gelap pada lebar 720, 1280, dan 1712 px; klik tiap ikon, Tab/Enter, fokus kembali ke ikon setelah dialog Export ditutup. Mutasi tangan: cabut `focusRailCard` dari Globe; tes harus merah.
