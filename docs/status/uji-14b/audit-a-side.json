@@ -1,0 +1,51 @@
+{
+  "light": {
+    "panel": true,
+    "sideBg": "rgb(255, 255, 255)",
+    "wrapperBg": "rgb(255, 255, 255)",
+    "mainBg": "rgba(0, 0, 0, 0)",
+    "bodyBg": "rgb(255, 255, 255)",
+    "sideComposer": {
+      "w": 355,
+      "h": 86,
+      "radius": "16px"
+    },
+    "mainComposer": {
+      "w": 656,
+      "h": 86,
+      "radius": "16px"
+    },
+    "sideControls": [
+      "Attach file",
+      "Send"
+    ],
+    "sideEditorFont": "14px",
+    "mainEditorFont": "16px",
+    "disclaimer": false
+  },
+  "dark": {
+    "panel": true,
+    "sideBg": "rgb(28, 28, 30)",
+    "wrapperBg": "rgb(28, 28, 30)",
+    "mainBg": "rgba(0, 0, 0, 0)",
+    "bodyBg": "rgb(28, 28, 30)",
+    "sideComposer": {
+      "w": 355,
+      "h": 86,
+      "radius": "16px"
+    },
+    "mainComposer": {
+      "w": 656,
+      "h": 86,
+      "radius": "16px"
+    },
+    "sideControls": [
+      "Attach file",
+      "Send"
+    ],
+    "sideEditorFont": "14px",
+    "mainEditorFont": "16px",
+    "disclaimer": false
+  }
+}
+
