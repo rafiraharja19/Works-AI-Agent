@@ -6,8 +6,8 @@ Bukti Electron: `apps/desktop/test/audit-14b-c-activity.mjs` (56/56 lulus, teran
 |---|---|---|---|
 | 18 | 14b.9 PR 1 dan 9b-2 | `komparasi/14b-9-pr1.md` | selesai (N14b-80…83) |
 | 19 | 9a | `komparasi/9a.md` | selesai (N14b-84…86) |
-| 20 | 9c | `komparasi/9c.md` | menunggu |
-| 21 | 9d | `komparasi/9d.md` | menunggu |
+| 20 | 9c | `komparasi/9c.md` | selesai (N14b-87…89) |
+| 21 | 9d | `komparasi/9d.md` | selesai (N14b-90…91) |
 | 22 | 9e | `komparasi/9e.md` | menunggu |
 
 Akhir kelompok: satu PR draf ke `main`, notifikasi, berhenti.
