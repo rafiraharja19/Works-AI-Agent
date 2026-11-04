@@ -20,7 +20,9 @@ concurrency:
 
 jobs:
   test:
-    runs-on: windows-latest
+    # Pilih runner lewat variabel repo CI_RUNNER: "self" = runner lokal (label self-hosted), kosong = GitHub-hosted.
+    # Runner lokal harus menyala saat variabel "self"; kalau mati, job menunggu sampai runner aktif.
+    runs-on: ${{ vars.CI_RUNNER == 'self' && fromJSON('["self-hosted","Windows","X64"]') || 'windows-latest' }}
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
