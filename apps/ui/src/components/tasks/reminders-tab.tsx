@@ -1,12 +1,13 @@
 import { useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Badge, Card, Field, QueryState, inputClass, useAction } from "@/components/kit";
+import { Badge, Card, Checkbox, Field, QueryState, inputClass, useAction } from "@/components/kit";
 import { AlarmClock } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Button } from "@/components/ui/button";
 import { confirmAction } from "@/lib/confirm";
 import { isoToLocalInput, localToIso, remindersApi, type Reminder } from "@/lib/reminders-api";
-import { NativeSelect } from "@/components/ui/unstyled";
+import { Select } from "@/components/ui/select";
+import { DateTimeField } from "@/components/ui/date-time-field";
 
 const PRIORITY_TONE = { low: "neutral", medium: "neutral", high: "warn" } as const;
 const RECURRENCE_LABEL = { none: "Does not repeat", daily: "Every day", weekly: "Every week", monthly: "Every month" } as const;
@@ -42,23 +43,22 @@ function ReminderForm({ initial, onDone, onCancel }: { initial?: Reminder; onDon
         <input className={inputClass} value={detail} maxLength={5000} onChange={(event) => setDetail(event.target.value)} />
       </Field>
       <Field label="Due (optional)">
-        <input className={inputClass} type="datetime-local" value={due} onChange={(event) => setDue(event.target.value)} />
+        <DateTimeField aria-label="Due (optional)" value={due} onChange={setDue} />
       </Field>
       <Field label="Priority">
-        <NativeSelect className={inputClass} value={priority} onChange={(event) => setPriority(event.target.value as Reminder["priority"])}>
-          <option value="low">Low</option>
-          <option value="medium">Medium</option>
-          <option value="high">High</option>
-        </NativeSelect>
+        <Select
+          aria-label="Priority"
+          value={priority}
+          onValueChange={(next) => setPriority(next as Reminder["priority"])}
+          options={[
+            { value: "low", label: "Low" },
+            { value: "medium", label: "Medium" },
+            { value: "high", label: "High" },
+          ]}
+        />
       </Field>
       <Field label="Repeat">
-        <NativeSelect className={inputClass} value={recurrence} onChange={(event) => setRecurrence(event.target.value as Reminder["recurrence"])}>
-          {Object.entries(RECURRENCE_LABEL).map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </NativeSelect>
+        <Select aria-label="Repeat" value={recurrence} onValueChange={(next) => setRecurrence(next as Reminder["recurrence"])} options={Object.entries(RECURRENCE_LABEL).map(([value, label]) => ({ value, label }))} />
       </Field>
       <div className="flex flex-wrap items-end gap-2">
         <Button type="submit" disabled={busy || !title.trim()}>
@@ -100,10 +100,8 @@ export function RemindersTab() {
     }
     return (
       <li key={item.id} className="flex flex-wrap items-start justify-between gap-3 py-3 first:pt-0 last:pb-0">
-        <label className="flex min-w-0 flex-1 cursor-pointer items-start gap-3">
-          <input
-            type="checkbox"
-            className="mt-1 size-4 accent-[var(--color-accent)]"
+        <div className="flex min-w-0 flex-1 items-start gap-3">
+          <Checkbox
             aria-label={`Mark "${item.title}" as ${item.is_completed ? "not done" : "done"}`}
             checked={item.is_completed}
             disabled={busy}
@@ -118,7 +116,7 @@ export function RemindersTab() {
               {item.recurrence !== "none" ? <Badge>{RECURRENCE_LABEL[item.recurrence]}</Badge> : null}
             </span>
           </span>
-        </label>
+        </div>
         <div className="flex gap-2">
           <Button size="sm" variant="secondary" disabled={busy} onClick={() => setEditing(item.id)}>
             Edit

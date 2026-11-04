@@ -8,7 +8,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { ToolsSection } from "@/components/knowledge/tools-section";
 import { skillsApi, type Skill, type SkillProposal } from "@/lib/knowledge-api";
 import { confirmAction } from "@/lib/confirm";
-import { NativeSelect } from "@/components/ui/unstyled";
+import { Select } from "@/components/ui/select";
 
 function DiffView({ diff }: { diff: string }) {
   return (
@@ -216,11 +216,16 @@ function InstallForm() {
       }}
     >
       <Field label="Source">
-        <NativeSelect className={inputClass} value={source} onChange={(e) => setSource(e.target.value as "folder" | "zip" | "git")}>
-          <option value="folder">Folder on this computer</option>
-          <option value="zip">Zip file on this computer</option>
-          <option value="git">Git repository URL</option>
-        </NativeSelect>
+        <Select
+          aria-label="Source"
+          value={source}
+          onValueChange={(next) => setSource(next as "folder" | "zip" | "git")}
+          options={[
+            { value: "folder", label: "Folder on this computer" },
+            { value: "zip", label: "Zip file on this computer" },
+            { value: "git", label: "Git repository URL" },
+          ]}
+        />
       </Field>
       <Field label={source === "git" ? "Repository URL" : source === "zip" ? "Zip file path" : "Folder path"}>
         <input className={inputClass} value={location} onChange={(e) => setLocation(e.target.value)} required placeholder={source === "git" ? "https://github.com/user/skill" : "D:\\skills\\my-skill"} />
