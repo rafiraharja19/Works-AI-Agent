@@ -102,7 +102,7 @@ export function ChatSegmentList({
   if (segments.length === 0) {
     // Bubble kosong selama streaming awal; tidak ada jawaban sama sekali bila sudah selesai.
     return streaming ? (
-      <ChatBubble role="bot" error={message.error} source={message.source}>
+      <ChatBubble role="bot" error={message.error}>
         {""}
       </ChatBubble>
     ) : null;
@@ -118,8 +118,6 @@ export function ChatSegmentList({
               key={segment.id}
               role="bot"
               error={message.error}
-              hideLabel={position > 0}
-              source={message.source}
             >
               <ChatMarkdown
                 text={segment.text}
@@ -135,14 +133,14 @@ export function ChatSegmentList({
         const artifact = artifactOf(segment, message.artifacts);
         if (!artifact) {
           return (
-            <ChatBubble key={segment.id} role="bot" error={message.error} source={message.source}>
+            <ChatBubble key={segment.id} role="bot" error={message.error}>
               <ChatMarkdown text={segment.type === "artifact_ref" ? (segment.title ?? "") : ""} />
             </ChatBubble>
           );
         }
         if (readOnly && (artifact.type === "web-app" || artifact.type === "action"))
           return (
-            <ChatBubble key={segment.id} role="bot" hideLabel>
+            <ChatBubble key={segment.id} role="bot">
               <div className="rounded-lg border border-border p-3 text-body">
                 <p className="font-semibold">
                   {typeof artifact.title === "string"
@@ -154,7 +152,7 @@ export function ChatSegmentList({
             </ChatBubble>
           );
         const fallback = (
-          <ChatBubble role="bot" error={message.error} source={message.source}>
+          <ChatBubble role="bot" error={message.error}>
             <ChatMarkdown text={artifactFallbackText(artifact)} />
           </ChatBubble>
         );

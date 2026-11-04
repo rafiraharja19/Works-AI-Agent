@@ -1,12 +1,11 @@
 import { createFileRoute, useSearch } from "@tanstack/react-router";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowUp } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { useWorksChat } from "@/lib/use-works-chat";
 import { collectUsedPrompts } from "@/lib/follow-up-chip-rules";
 import { ChatMessageViewport } from "@/components/chat-message-viewport";
 import { ChatMessageItem } from "@/components/chat-message-item";
-import { AiExplainabilityProvider } from "@/components/ai-explain-popover";
 import { ChatComposer } from "@/components/chat-composer";
 import { ChatExplainMarkers } from "@/components/chat-explain-markers";
 import { FeatureBoundary } from "@/components/feature-boundary";
@@ -601,24 +600,8 @@ function BotPage() {
               className="mx-auto max-w-3xl space-y-8 pt-4 pb-16"
             >
               {messages.map((m, index) => {
-                const trigger = m.role === "bot" ? messages[index - 1] : undefined;
-                const fileNames =
-                  trigger?.role === "user"
-                    ? (trigger.attachments?.map((attachment) => attachment.name) ??
-                      trigger.fileNames)
-                    : undefined;
                 return (
-                  <AiExplainabilityProvider
-                    key={m.renderKey ?? m.id}
-                    value={{
-                      scheduleSourceCount: m.sources?.length,
-                      webSourceCount: m.webSources?.length,
-                      fileNames,
-                      model: m.model,
-                      route: m.route,
-                      memoryUsed: m.memoryUsed,
-                    }}
-                  >
+                  <Fragment key={m.renderKey ?? m.id}>
                     <ChatMessageViewport
                       active={Boolean(m.streaming || index === messages.length - 1)}
                     >
@@ -664,7 +647,7 @@ function BotPage() {
                         <QuestionAnswered questions={completedQuestions.questions} answers={completedQuestions.answers} />
                       </div>
                     ) : null}
-                  </AiExplainabilityProvider>
+                  </Fragment>
                 );
               })}
             </div>
