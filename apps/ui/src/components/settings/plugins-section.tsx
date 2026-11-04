@@ -7,7 +7,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { apiJson } from "@/lib/api";
 import { pluginsApi } from "@/lib/plugins-api";
 import { confirmAction } from "@/lib/confirm";
-import { NativeSelect } from "@/components/ui/unstyled";
+import { Select } from "@/components/ui/select";
 
 type McpComponent = { id: string; transport: "stdio" | "http"; command?: string; args?: string[]; url?: string; env_refs?: Record<string, string> };
 type SkillComponent = { name: string; description: string; requested_tools?: string[]; install_as?: string | null };
@@ -116,11 +116,16 @@ export function PluginsSection() {
           }}
         >
           <Field label="Source">
-            <NativeSelect className={inputClass} value={source} onChange={(event) => setSource(event.target.value as typeof source)}>
-              <option value="folder">Folder on this computer</option>
-              <option value="zip">Zip file on this computer</option>
-              <option value="git">Git repository (https)</option>
-            </NativeSelect>
+            <Select
+              aria-label="Source"
+              value={source}
+              onValueChange={(value) => setSource(value as typeof source)}
+              options={[
+                { value: "folder", label: "Folder on this computer" },
+                { value: "zip", label: "Zip file on this computer" },
+                { value: "git", label: "Git repository (https)" },
+              ]}
+            />
           </Field>
           <Field label={source === "git" ? "Repository URL" : "Path"} hint={source === "git" ? "Only https:// URLs; no hooks are run." : "Full path on this computer."}>
             <input className={inputClass} value={location} onChange={(event) => setLocation(event.target.value)} placeholder={source === "git" ? "https://github.com/owner/plugin" : "C:\\plugins\\my-plugin"} autoCapitalize="none" spellCheck={false} required />

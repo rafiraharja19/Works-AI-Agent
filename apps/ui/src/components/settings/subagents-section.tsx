@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { providersApi, subagentsApi, type SubagentProfile, type SubagentSettings, type SubagentTool, type ToolWarning } from "@/lib/settings-api";
@@ -11,7 +11,9 @@ import { confirmAction } from "@/lib/confirm";
 import { PromptDialog } from "@/components/ui/prompt-dialog";
 import { ProactiveCard } from "@/components/settings/proactive-card";
 import { WebhooksCard } from "@/components/settings/webhooks-card";
-import { NativeSelect } from "@/components/ui/unstyled";
+import { Combobox, Select } from "@/components/ui/select";
+import { SwitchRow } from "@/components/ui/switch";
+import { FilePickButton } from "@/components/ui/file-pick-button";
 
 function toInt(text: string): number {
   return Number.parseInt(text, 10);
@@ -57,9 +59,7 @@ function SettingsCard({ settings, profiles }: { settings: SubagentSettings; prof
           if (ok) await queryClient.invalidateQueries({ queryKey: ["subagent-settings"] });
         }}
       >
-        <div className="sm:col-span-2">
-          <Checkbox checked={form.enabled} onChange={(value) => set("enabled", value)} label="Allow the agent to use subagents" />
-        </div>
+        <SwitchRow className="sm:col-span-2" checked={form.enabled} onCheckedChange={(value) => set("enabled", value)} label="Allow the agent to use subagents" />
         <Field label="Run in parallel (max)" hint="How many subagents work at the same time (1–5).">
           <input className={inputClass} value={form.max_parallel} onChange={(e) => set("max_parallel", e.target.value)} inputMode="numeric" />
         </Field>
@@ -70,13 +70,12 @@ function SettingsCard({ settings, profiles }: { settings: SubagentSettings; prof
           <input className={inputClass} value={form.max_items_per_call} onChange={(e) => set("max_items_per_call", e.target.value)} inputMode="numeric" />
         </Field>
         <Field label="Default profile">
-          <NativeSelect className={inputClass} value={form.default_profile} onChange={(e) => set("default_profile", e.target.value)}>
-            {profiles.filter((profile) => profile.enabled || profile.id === form.default_profile).map((profile) => (
-              <option key={profile.id} value={profile.id}>
-                {profile.name}
-              </option>
-            ))}
-          </NativeSelect>
+          <Select
+            aria-label="Default profile"
+            value={form.default_profile}
+            onValueChange={(value) => set("default_profile", value)}
+            options={profiles.filter((profile) => profile.enabled || profile.id === form.default_profile).map((profile) => ({ value: profile.id, label: profile.name }))}
+          />
         </Field>
         <Field label="Token limit per subagent" hint="0 = no limit. Counted from the tokens the provider reports.">
           <input className={inputClass} value={form.max_tokens_per_subagent} onChange={(e) => set("max_tokens_per_subagent", e.target.value)} inputMode="numeric" />
@@ -199,14 +198,12 @@ function ProfileForm({ initial, tools, skills, models, onDone, suggestion }: { i
         <textarea className={textareaClass} value={form.instruction} onChange={(e) => set("instruction", e.target.value)} required maxLength={4000} />
       </Field>
       <Field label="Model" hint="Default = the “subagent” role, then “light”.">
-        <NativeSelect className={inputClass} value={form.model} onChange={(e) => set("model", e.target.value)}>
-          <option value="">Default</option>
-          {models.map((model) => (
-            <option key={model} value={model}>
-              {model}
-            </option>
-          ))}
-        </NativeSelect>
+        <Combobox
+          aria-label="Model"
+          value={form.model}
+          onValueChange={(value) => set("model", value)}
+          options={[{ value: "", label: "Default" }, ...models.map((model) => ({ value: model, label: model }))]}
+        />
       </Field>
       <div className="grid grid-cols-3 gap-2">
         <Field label="Seconds">
@@ -416,7 +413,6 @@ function ProfilesCard({ profiles, defaultProfile }: { profiles: SubagentProfile[
   const [duplicating, setDuplicating] = useState<SubagentProfile | null>(null);
   const [importing, setImporting] = useState<{ plan: ImportPlanItem[]; errors: string[] } | null>(null);
   const [filter, setFilter] = useState<"all" | "active">("all");
-  const fileInput = useRef<HTMLInputElement>(null);
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["subagent-profiles"] });
   const activeCount = profiles.filter((profile) => profile.enabled).length;
   const shown = filter === "active" ? profiles.filter((profile) => profile.enabled) : profiles;
@@ -445,22 +441,7 @@ function ProfilesCard({ profiles, defaultProfile }: { profiles: SubagentProfile[
           >
             Restore defaults
           </Button>
-          <Button size="sm" variant="secondary" onClick={() => fileInput.current?.click()}>
-            Import profiles…
-          </Button>
-          <input
-            ref={fileInput}
-            type="file"
-            accept="application/json,.json"
-            className="hidden"
-            aria-label="Profile file"
-            data-testid="profile-file"
-            onChange={(event) => {
-              const file = event.target.files?.[0];
-              event.target.value = "";
-              void onFile(file);
-            }}
-          />
+          <FilePickButton size="sm" label="Import profiles…" accept="application/json,.json" aria-label="Import profiles…" onPick={(file) => void onFile(file ?? undefined)} />
           <Button size="sm" onClick={() => setEditing("new")}>New profile</Button>
         </div>
       }
@@ -498,10 +479,10 @@ function ProfilesCard({ profiles, defaultProfile }: { profiles: SubagentProfile[
               {profile.enabled ? null : <Badge>Off</Badge>}
               {profile.id === defaultProfile ? <Badge tone="good">Default</Badge> : null}
               <span className="ml-auto">
-                <Checkbox
+                <SwitchRow
                   checked={profile.enabled}
                   disabled={busy || profile.id === defaultProfile}
-                  onChange={async (value) => {
+                  onCheckedChange={async (value) => {
                     if (await run(() => subagentsApi.update(profile.id, { enabled: value }), value ? "Profile turned on" : "Profile turned off")) await refresh();
                   }}
                   label={

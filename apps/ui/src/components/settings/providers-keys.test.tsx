@@ -3,6 +3,7 @@ import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/re
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ProvidersSection } from "@/components/settings/providers-section";
 import { renderWithApp, stubBackend } from "@/test/render";
+import { pickOption, selectedLabel } from "@/test/pick-option";
 
 afterEach(() => {
   cleanup();
@@ -45,10 +46,11 @@ describe("Provider key order (15.10-d)", () => {
     renderWithApp(<ProvidersSection />);
     const row = (await screen.findByText("Groq")).closest("li") as HTMLElement;
     fireEvent.click(within(row).getByRole("button", { name: "Edit" }));
-    const order = (await screen.findByLabelText(/Key order/)) as HTMLSelectElement;
-    expect(order.value).toBe("round_robin");
-    expect(within(order).getAllByRole("option").map((option) => option.textContent)).toEqual(["Take turns", "Main key first"]);
-    fireEvent.change(order, { target: { value: "priority" } });
+    await screen.findByRole("combobox", { name: "Key order" });
+    expect(selectedLabel("Key order")).toBe("Take turns");
+    fireEvent.click(screen.getByRole("combobox", { name: "Key order" }));
+    expect(within(screen.getByRole("listbox")).getAllByRole("option").map((option) => option.querySelector("span.truncate")?.textContent)).toEqual(["Take turns", "Main key first"]);
+    fireEvent.click(within(screen.getByRole("listbox")).getByRole("option", { name: /Main key first/ }));
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
     await waitFor(() => expect(calls.find((call) => call.key === "PUT /api/providers/groq")?.body).toMatchObject({ key_strategy: "priority" }));
   });
@@ -58,7 +60,8 @@ describe("Provider key order (15.10-d)", () => {
     renderWithApp(<ProvidersSection />);
     const row = (await screen.findByText("Groq")).closest("li") as HTMLElement;
     fireEvent.click(within(row).getByRole("button", { name: "Edit" }));
-    expect(((await screen.findByLabelText(/Key order/)) as HTMLSelectElement).value).toBe("round_robin");
+    await screen.findByRole("combobox", { name: "Key order" });
+    expect(selectedLabel("Key order")).toBe("Take turns");
   });
 });
 
