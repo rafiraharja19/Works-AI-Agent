@@ -293,6 +293,7 @@ try {
   page = await connectPage(port);
   await page.send("Runtime.enable");
   await page.send("Page.enable");
+  await page.send("Emulation.setFocusEmulationEnabled", { enabled: true }).catch(() => {}); // jendela lain boleh mencuri fokus OS (N14b-50)
   await waitFor(() => ev(`typeof window.works === "object" && !!window.works.apiBase`), 60_000);
   await page.send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
   for (const theme of ["dark", "light"]) await run(theme);
