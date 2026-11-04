@@ -3,6 +3,7 @@ import { AppWindow, Brain, ChevronRight, FilePlus, FileText, Globe, Loader2, Pen
 import { ActivityCard } from "@/components/activity/activity-cards";
 import { UnstyledButton } from "@/components/ui/unstyled";
 import { useI18n } from "@/lib/i18n";
+import { currentActivityCommand, subscribeActivityCommand } from "@/lib/activity-collapse";
 import { groupLabel } from "@/lib/activity/label";
 import { AUTO_CLOSE_MS, collapseRepeats, formatToolDuration, keepsOpen, recalledCount, summarizeGroup, type ToolActivityItem, type ToolKind } from "@/lib/activity/model";
 
@@ -32,11 +33,19 @@ function useElapsed(active: boolean): number {
   return elapsed;
 }
 
+/** Collapse all / Expand all dari menu ⋯ (N14b-28): menyetel pilihan manual; komponen yang dipasang sesudah perintah tidak terpengaruh. */
+function useActivityCommand(apply: (open: boolean) => void): void {
+  const latest = useRef(apply);
+  latest.current = apply;
+  useEffect(() => subscribeActivityCommand(() => latest.current(currentActivityCommand() === "expand")), []);
+}
+
 /** Buka/tutup satu baris: terbuka selama berjalan atau error; selesai OK menutup ±600 ms kemudian; pilihan pengguna menang. */
 function useRowOpen(item: ToolActivityItem): [boolean, () => void] {
   const keeps = keepsOpen(item);
   const [held, setHeld] = useState(keeps);
   const [manual, setManual] = useState<boolean | null>(null);
+  useActivityCommand(setManual);
   useEffect(() => {
     if (keeps) {
       setHeld(true);
@@ -97,6 +106,7 @@ export function ActivityGroup({ items, streaming }: { items: readonly ToolActivi
   const summary = summarizeGroup(items);
   const live = summary.status !== "done";
   const [manual, setManual] = useState<boolean | null>(null);
+  useActivityCommand(setManual);
   const sticky = live || summary.failed > 0 || summary.cancelled > 0;
   const [held, setHeld] = useState(sticky);
   useEffect(() => {
