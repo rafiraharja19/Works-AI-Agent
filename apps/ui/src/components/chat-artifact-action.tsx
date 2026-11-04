@@ -4,7 +4,9 @@ import { AlertTriangle } from "lucide-react";
 import { actionDecisionsQueryKey, useActionDecisions } from "@/lib/action-decisions";
 import { useI18n, type Translate } from "@/lib/i18n";
 import type { ActionDecisionInput } from "@/lib/chat-sse";
-import { NativeSelect, UnstyledButton } from "@/components/ui/unstyled";
+import { UnstyledButton } from "@/components/ui/unstyled";
+import { Select } from "@/components/ui/select";
+import { DateTimeField } from "@/components/ui/date-time-field";
 import { buttonVariants } from "@/components/ui/button";
 
 type ActionOperationData = {
@@ -226,38 +228,31 @@ export function ChatArtifactAction({
                     className="input-field w-full text-footnote"
                   />
                   <div className="grid grid-cols-2 gap-2">
-                    <NativeSelect
+                    <Select
+                      size="sm"
                       value={categoryValue}
                       aria-label={t("bot.artifactActionFieldCategory")}
-                      onChange={(e) =>
+                      onValueChange={(next) =>
                         setOverrides((prev) => ({
                           ...prev,
-                          [op.id]: { ...prev[op.id], category: e.target.value },
+                          [op.id]: { ...prev[op.id], category: next },
                         }))
                       }
-                      className="input-field text-footnote"
-                    >
-                      <option value="">{t("bot.artifactActionFieldCategoryNone")}</option>
-                      {CATEGORY_OPTIONS.map((c) => (
-                        <option key={c.value} value={c.value}>
-                          {c.label}
-                        </option>
-                      ))}
-                    </NativeSelect>
-                    <input
-                      type="datetime-local"
+                      options={[{ value: "", label: t("bot.artifactActionFieldCategoryNone") }, ...CATEGORY_OPTIONS.map((c) => ({ value: c.value, label: c.label }))]}
+                    />
+                    <DateTimeField
                       aria-label={t("bot.artifactActionFieldDueDate")}
                       value={dueAtValue}
-                      onChange={(e) =>
+                      onChange={(next) =>
                         setOverrides((prev) => ({
                           ...prev,
                           [op.id]: {
                             ...prev[op.id],
-                            due_at: e.target.value ? new Date(e.target.value).toISOString() : null,
+                            due_at: next ? new Date(next).toISOString() : null,
                           },
                         }))
                       }
-                      className="input-field text-footnote"
+                      className="h-7 text-footnote"
                     />
                   </div>
                   <UnstyledButton

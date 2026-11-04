@@ -21,7 +21,8 @@ import {
 } from "@/lib/tasks-api";
 import { confirmAction } from "@/lib/confirm";
 import { JobPermissions } from "@/components/tasks/job-permissions";
-import { NativeSelect } from "@/components/ui/unstyled";
+import { Select } from "@/components/ui/select";
+import { DateTimeField, TimeField } from "@/components/ui/date-time-field";
 
 const KIND_LABEL: Record<ScheduleKind, string> = { once: "Once", interval: "Every N minutes", daily: "Every day", weekly: "Certain weekdays", cron: "Cron expression" };
 const EVENT_LABEL: Record<NotifyEvent, string> = { completed: "Finished", failed: "Failed", needs_approval: "Needs my approval", missed: "Missed (app was off)" };
@@ -43,17 +44,11 @@ function SchedulePicker({ value, onChange }: { value: ScheduleForm; onChange: (n
   return (
     <div className="grid gap-3 sm:col-span-2 sm:grid-cols-2">
       <Field label="Repeat">
-        <NativeSelect className={inputClass} value={value.kind} onChange={(e) => set("kind", e.target.value as ScheduleKind)}>
-          {Object.entries(KIND_LABEL).map(([kind, label]) => (
-            <option key={kind} value={kind}>
-              {label}
-            </option>
-          ))}
-        </NativeSelect>
+        <Select aria-label="Repeat" value={value.kind} onValueChange={(next) => set("kind", next as ScheduleKind)} options={Object.entries(KIND_LABEL).map(([kind, label]) => ({ value: kind, label }))} />
       </Field>
       {value.kind === "once" ? (
         <Field label="When">
-          <input className={inputClass} type="datetime-local" value={value.at} onChange={(e) => set("at", e.target.value)} required />
+          <DateTimeField aria-label="When" value={value.at} onChange={(next) => set("at", next)} required />
         </Field>
       ) : null}
       {value.kind === "interval" ? (
@@ -63,7 +58,7 @@ function SchedulePicker({ value, onChange }: { value: ScheduleForm; onChange: (n
       ) : null}
       {value.kind === "daily" || value.kind === "weekly" ? (
         <Field label="Time">
-          <input className={inputClass} type="time" value={value.time} onChange={(e) => set("time", e.target.value)} required />
+          <TimeField aria-label="Time" value={value.time} onChange={(next) => set("time", next)} required />
         </Field>
       ) : null}
       {value.kind === "weekly" ? (
@@ -173,19 +168,18 @@ function JobForm({ initial, onDone }: { initial?: ScheduleJob; onDone: () => voi
       <SchedulePicker value={schedule} onChange={setSchedule} />
       <SchedulePreview form={schedule} />
       <Field className="sm:col-span-2" label="How it works unattended" hint={mode === "plan" ? "Each run researches and saves a plan you can approve later. Nothing is changed." : mode === "auto" ? "Safe actions inside your allowed folders run without asking and can be rolled back. Anything else waits for you." : "Anything that changes something stops the run and waits for your approval."}>
-        <NativeSelect className={inputClass} value={mode} onChange={(e) => setMode(e.target.value as JobMode)}>
-          {(Object.keys(MODE_LABEL) as JobMode[]).map((value) => (
-            <option key={value} value={value}>
-              {MODE_LABEL[value]}
-            </option>
-          ))}
-        </NativeSelect>
+        <Select aria-label="How it works unattended" value={mode} onValueChange={(next) => setMode(next as JobMode)} options={(Object.keys(MODE_LABEL) as JobMode[]).map((value) => ({ value, label: MODE_LABEL[value] }))} />
       </Field>
       <Field label="If the app was off at that time">
-        <NativeSelect className={inputClass} value={catchUp} onChange={(e) => setCatchUp(e.target.value as "skip" | "run_once")}>
-          <option value="run_once">Run once when the app starts</option>
-          <option value="skip">Skip it (only note it)</option>
-        </NativeSelect>
+        <Select
+          aria-label="If the app was off at that time"
+          value={catchUp}
+          onValueChange={(next) => setCatchUp(next as "skip" | "run_once")}
+          options={[
+            { value: "run_once", label: "Run once when the app starts" },
+            { value: "skip", label: "Skip it (only note it)" },
+          ]}
+        />
       </Field>
       <div className="grid grid-cols-2 gap-3">
         <Field label="Time limit (seconds)">

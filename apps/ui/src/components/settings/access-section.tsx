@@ -2,12 +2,13 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { foldersApi, mcpApi, mcpApprovalText, parseEnvRefs, type AllowedFolder, type McpServer, type McpServerInput } from "@/lib/settings-api";
-import { Badge, Card, Checkbox, Field, QueryState, inputClass, textareaClass, useAction } from "@/components/kit";
+import { Badge, Card, Field, QueryState, inputClass, textareaClass, useAction } from "@/components/kit";
 import { FolderX, Plug } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { confirmAction } from "@/lib/confirm";
 import { ProjectInstructionsCard } from "@/components/settings/project-instructions-card";
-import { NativeSelect } from "@/components/ui/unstyled";
+import { Select } from "@/components/ui/select";
+import { SwitchRow } from "@/components/ui/switch";
 
 function FoldersCard() {
   const queryClient = useQueryClient();
@@ -56,10 +57,16 @@ function FoldersCard() {
             <input className={inputClass} value={path} onChange={(e) => setPath(e.target.value)} required placeholder="D:\Projects\notes" />
           </Field>
           <Field label="Access">
-            <NativeSelect className={inputClass} value={access} onChange={(e) => setAccess(e.target.value as AllowedFolder["access"])}>
-              <option value="read">Read only</option>
-              <option value="readwrite">Read & write</option>
-            </NativeSelect>
+            <Select
+              aria-label="Access"
+              className="min-w-40"
+              value={access}
+              onValueChange={(value) => setAccess(value as AllowedFolder["access"])}
+              options={[
+                { value: "read", label: "Read only" },
+                { value: "readwrite", label: "Read & write" },
+              ]}
+            />
           </Field>
           <Button type="submit" disabled={busy || !path.trim()}>
             Allow folder
@@ -110,10 +117,15 @@ export function McpForm({ onDone }: { onDone: () => void }) {
         <input className={inputClass} value={form.id} onChange={(e) => set("id", e.target.value.toLowerCase())} required pattern="[a-z0-9][a-z0-9-]{0,31}" placeholder="playwright" />
       </Field>
       <Field label="Transport">
-        <NativeSelect className={inputClass} value={form.transport} onChange={(e) => set("transport", e.target.value as "stdio" | "http")}>
-          <option value="stdio">Local program (stdio)</option>
-          <option value="http">Remote URL (HTTP)</option>
-        </NativeSelect>
+        <Select
+          aria-label="Transport"
+          value={form.transport}
+          onValueChange={(value) => set("transport", value as "stdio" | "http")}
+          options={[
+            { value: "stdio", label: "Local program (stdio)" },
+            { value: "http", label: "Remote URL (HTTP)" },
+          ]}
+        />
       </Field>
       {form.transport === "stdio" ? (
         <>
@@ -132,20 +144,28 @@ export function McpForm({ onDone }: { onDone: () => void }) {
           <Field className="sm:col-span-2" label="URL">
             <input className={inputClass} value={form.url} onChange={(e) => set("url", e.target.value)} required inputMode="url" placeholder="https://example.com/mcp" />
           </Field>
-          <div className="sm:col-span-2">
-            <Checkbox checked={form.oauth} label="This server needs me to sign in (OAuth)" onChange={(value) => set("oauth", value)} />
-            <p className="mt-1 text-footnote text-muted-foreground">After you approve it, press Sign in: your browser opens the server&apos;s login page. The URL must start with https://. Tokens are stored encrypted on this computer.</p>
-          </div>
+          <SwitchRow
+            className="sm:col-span-2"
+            checked={form.oauth}
+            label="This server needs me to sign in (OAuth)"
+            description="After you approve it, press Sign in: your browser opens the server's login page. The URL must start with https://. Tokens are stored encrypted on this computer."
+            onCheckedChange={(value) => set("oauth", value)}
+          />
         </>
       )}
       <Field className="sm:col-span-2" label="Environment secrets" hint={env.error ?? "One per line: NAME=secret:key_name. Values come from the API keys tab; nothing else is passed to the server."}>
         <textarea className={textareaClass} value={form.env} onChange={(e) => set("env", e.target.value)} spellCheck={false} aria-invalid={Boolean(env.error)} />
       </Field>
       <Field label="Trust" hint="“Ask” means every tool call needs your approval; “Read” lets read-only tools run on their own.">
-        <NativeSelect className={inputClass} value={form.trust} onChange={(e) => set("trust", e.target.value as "ask" | "read")}>
-          <option value="ask">Ask every time</option>
-          <option value="read">Allow read-only tools</option>
-        </NativeSelect>
+        <Select
+          aria-label="Trust"
+          value={form.trust}
+          onValueChange={(value) => set("trust", value as "ask" | "read")}
+          options={[
+            { value: "ask", label: "Ask every time" },
+            { value: "read", label: "Allow read-only tools" },
+          ]}
+        />
       </Field>
       <div className="flex items-end justify-end gap-2">
         <Button type="button" variant="secondary" onClick={onDone}>

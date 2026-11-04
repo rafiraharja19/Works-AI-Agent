@@ -5,7 +5,8 @@ import { Bot } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ChatDiffView } from "@/components/chat-diff-view";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Badge, Card, Checkbox, QueryState, useAction } from "@/components/kit";
+import { Badge, Card, QueryState, useAction } from "@/components/kit";
+import { SwitchRow } from "@/components/ui/switch";
 import { confirmAction } from "@/lib/confirm";
 import { agentRunsApi, externalAgentsApi, type AgentRun, type AgentRunStatus } from "@/lib/settings-api";
 
@@ -35,11 +36,11 @@ function AgentsCard() {
       }
     >
       <QueryState query={query}>
-        <Checkbox
+        <SwitchRow
           label="Allow Claude Code to work on my code"
           checked={data?.enabled ?? false}
           disabled={busy}
-          onChange={async (enabled) => (await run(() => externalAgentsApi.setEnabled(enabled), enabled ? "Coding agents on" : "Coding agents off")) && (await queryClient.invalidateQueries({ queryKey: ["external-agents"] }))}
+          onCheckedChange={async (enabled) => (await run(() => externalAgentsApi.setEnabled(enabled), enabled ? "Coding agents on" : "Coding agents off")) && (await queryClient.invalidateQueries({ queryKey: ["external-agents"] }))}
         />
         <p className="mb-4 text-footnote text-muted-foreground">Off by default. Every task still asks for your approval first, and that approval is never remembered.</p>
         <dl className="grid gap-x-4 gap-y-2 border-t border-border pt-4 text-body sm:grid-cols-[10rem_1fr]">

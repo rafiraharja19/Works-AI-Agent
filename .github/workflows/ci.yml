@@ -1,11 +1,12 @@
 name: CI
 
-# Runner self-hosted tunggal: semua run mengantre di satu mesin, jadi tiap run yang tidak perlu memperlambat semua cabang.
+# Runner GitHub-hosted (windows-latest). Dua job paralel: backend dan ui-desktop.
 #  - concurrency: push baru ke cabang/PR yang sama membatalkan run lamanya.
 #  - paths-ignore: perubahan yang hanya menyentuh docs/ atau *.md di akar tidak memicu CI. (services/agent/docs/ TIDAK diabaikan:
 #    test_docs_sync membaca code-map.md dan api-endpoints.md di sana.)
 #  - push ke main hanya menjalankan smoke (typecheck UI + unit desktop): kodenya sudah lulus tes penuh sebagai PR.
-#  - venv dan node_modules dipakai ulang antar run selama requirements.lock / package-lock.json tidak berubah.
+#  - venv dan node_modules di-cache (actions/cache) dengan kunci hash requirements.lock / package-lock.json.
+#    ci_prepare.py membaca penanda .lock-hash di dalam cache dan melewati instalasi bila cocok.
 on:
   pull_request:
     paths-ignore: ["docs/**", "*.md"]
@@ -19,21 +20,53 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  test:
-    runs-on: [self-hosted, Windows, X64]
+  # Pilih runner lewat variabel repo CI_RUNNER: "self" = runner lokal (label self-hosted), kosong = GitHub-hosted.
+  # Runner lokal harus menyala saat variabel "self"; kalau mati, job menunggu sampai runner aktif.
+  backend:
+    if: github.event_name != 'push'
+    runs-on: ${{ vars.CI_RUNNER == 'self' && fromJSON('["self-hosted","Windows","X64"]') || 'windows-latest' }}
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
         with:
-          clean: false # bersihkan sendiri di bawah supaya venv dan node_modules bertahan
-      - name: Bersihkan berkas sisa (venv dan node_modules dipertahankan)
-        run: git clean -ffdx -e node_modules -e .venv
-      # runner self-hosted: Python 3.14 dan Node 24 sudah terpasang di mesin
-      - name: Siapkan venv dan node_modules (dipakai ulang bila requirements.lock dan package-lock.json sama)
-        run: python scripts/ci_prepare.py
-      - name: "Semua suite (PR, tes penuh tanpa uji live/Docker)"
+          python-version: "3.14"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Cache venv backend
+        uses: actions/cache@v4
+        with:
+          path: services/agent/.venv
+          key: venv-${{ runner.os }}-py3.14-${{ hashFiles('services/agent/requirements.lock') }}
+      - name: Siapkan venv
+        run: python scripts/ci_prepare.py venv
+      - name: "Tes backend (offline)"
+        run: node scripts/test-all.mjs backend
+
+  ui-desktop:
+    runs-on: ${{ vars.CI_RUNNER == 'self' && fromJSON('["self-hosted","Windows","X64"]') || 'windows-latest' }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: Cache node_modules
+        uses: actions/cache@v4
+        with:
+          path: node_modules
+          key: node-${{ runner.os }}-node24-${{ hashFiles('package-lock.json') }}
+      - name: Siapkan node_modules
+        run: python scripts/ci_prepare.py node
+      - name: "UI dan desktop (PR, tes penuh)"
         if: github.event_name != 'push'
-        run: npm run test:all
+        run: node scripts/test-all.mjs ui desktop
       - name: "Smoke (push ke main, kodenya sudah lulus tes penuh sebagai PR)"
         if: github.event_name == 'push'
         run: node scripts/test-all.mjs "ui typecheck" "desktop unit"

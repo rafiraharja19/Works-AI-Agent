@@ -110,7 +110,7 @@ describe("Catalog tab: your manifest folder", () => {
     backend();
     renderWithApp(<CatalogTab />);
     expect(await screen.findByText(/Off by default/)).toBeTruthy();
-    expect((screen.getByRole("checkbox", { name: "Approve verified items automatically" }) as HTMLInputElement).checked).toBe(false);
+    expect(screen.getByRole("switch", { name: "Approve verified items automatically" }).getAttribute("aria-checked")).toBe("false");
     expect(screen.getByText(/2 valid items/)).toBeTruthy();
     expect(screen.getByText(/broken\.json/)).toBeTruthy();
     expect(screen.getByText(/Approved automatically/)).toBeTruthy();
@@ -123,10 +123,10 @@ describe("Catalog tab: your manifest folder", () => {
     const calls = backend();
     renderWithApp(<CatalogTab />);
     confirmAction.mockResolvedValueOnce(false);
-    fireEvent.click(await screen.findByRole("checkbox", { name: "Approve verified items automatically" }));
+    fireEvent.click(await screen.findByRole("switch", { name: "Approve verified items automatically" }));
     await waitFor(() => expect(confirmAction).toHaveBeenCalled());
     expect(calls.some((call) => call.key === "PUT /api/catalog/auto-approve")).toBe(false);
-    fireEvent.click(screen.getByRole("checkbox", { name: "Approve verified items automatically" }));
+    fireEvent.click(screen.getByRole("switch", { name: "Approve verified items automatically" }));
     await waitFor(() => expect(calls.find((call) => call.key === "PUT /api/catalog/auto-approve")?.body).toEqual({ enabled: true }));
   });
 

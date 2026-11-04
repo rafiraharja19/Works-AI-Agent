@@ -53,16 +53,24 @@ def main() -> int:
         run(str(py), "-m", "pip", "install", "--upgrade", "pip")
         run(str(py), "-m", "pip", "install", "-r", str(lock))
 
-    ensure(venv, digest(lock, sys.version.split()[0]), build_venv)
+    # Argumen opsional: "venv" atau "node" hanya menyiapkan satu bagian (job CI yang dipisah).
+    only = sys.argv[1] if len(sys.argv) > 1 else ""
+    if only not in ("", "venv", "node"):
+        print("pemakaian: ci_prepare.py [venv|node]", file=sys.stderr)
+        return 2
 
-    npm = shutil.which("npm") or "npm"
-    node = shutil.which("node")
-    node_version = subprocess.run([node, "--version"], capture_output=True, text=True).stdout.strip() if node else "tanpa-node"
+    if only in ("", "venv"):
+        ensure(venv, digest(lock, sys.version.split()[0]), build_venv)
 
-    def build_node() -> None:
-        run(npm, "ci", "--ignore-scripts", "--no-audit", "--no-fund")
+    if only in ("", "node"):
+        npm = shutil.which("npm") or "npm"
+        node = shutil.which("node")
+        node_version = subprocess.run([node, "--version"], capture_output=True, text=True).stdout.strip() if node else "tanpa-node"
 
-    ensure(ROOT / "node_modules", digest(ROOT / "package-lock.json", node_version), build_node)
+        def build_node() -> None:
+            run(npm, "ci", "--ignore-scripts", "--no-audit", "--no-fund")
+
+        ensure(ROOT / "node_modules", digest(ROOT / "package-lock.json", node_version), build_node)
     return 0
 
 

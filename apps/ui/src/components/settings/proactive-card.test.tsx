@@ -15,8 +15,8 @@ describe("Proactive check card", () => {
   it("is off by default and says it has not checked yet", async () => {
     stubBackend({ "GET /api/proactive": STATUS });
     renderWithApp(<ProactiveCard />);
-    const box = (await screen.findByRole("checkbox", { name: "Check in the background" })) as HTMLInputElement;
-    expect(box.checked).toBe(false);
+    const box = (await screen.findByRole("switch", { name: "Check in the background" }));
+    expect(box.getAttribute("aria-checked")).toBe("false");
     expect(screen.getByText("It has not checked yet.")).toBeTruthy();
     expect((screen.getByLabelText(/Check every/) as HTMLInputElement).value).toBe("60");
   });
@@ -24,7 +24,7 @@ describe("Proactive check card", () => {
   it("turns the check on", async () => {
     const calls = stubBackend({ "GET /api/proactive": STATUS, "PUT /api/proactive/settings": { ...STATUS, enabled: true } });
     renderWithApp(<ProactiveCard />);
-    fireEvent.click(await screen.findByRole("checkbox", { name: "Check in the background" }));
+    fireEvent.click(await screen.findByRole("switch", { name: "Check in the background" }));
     await waitFor(() => expect(calls.find((call) => call.key === "PUT /api/proactive/settings")?.body).toEqual({ enabled: true }));
   });
 

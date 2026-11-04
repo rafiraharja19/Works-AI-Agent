@@ -2,13 +2,14 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Inbox, Wrench } from "lucide-react";
-import { Badge, Card, Checkbox, Field, QueryState, inputClass, textareaClass, useAction } from "@/components/kit";
+import { Badge, Card, Field, QueryState, inputClass, textareaClass, useAction } from "@/components/kit";
 import { McpForm } from "@/components/settings/access-section";
 import { confirmAction } from "@/lib/confirm";
 import { EmptyState } from "@/components/ui/empty-state";
 import { toolsApi } from "@/lib/tools-api";
 import { agentImportApi, executeCodeApi, mcpServeApi, toolsCatalogApi, type ImportAgent, type ImportScan } from "@/lib/settings-api";
-import { NativeSelect } from "@/components/ui/unstyled";
+import { Select } from "@/components/ui/select";
+import { SwitchRow } from "@/components/ui/switch";
 
 function McpServeCard() {
   const queryClient = useQueryClient();
@@ -24,11 +25,11 @@ function McpServeCard() {
       description="Let another app (Claude Code, Hermes, and others) search your Works memory and past conversations. It is read-only: no writing, files, shell, or keys."
     >
       <QueryState query={query}>
-        <Checkbox
+        <SwitchRow
           label="Turn on the MCP server"
           checked={data?.enabled ?? false}
           disabled={busy || (!data?.token_set && !data?.enabled)}
-          onChange={async (enabled) => (await run(() => mcpServeApi.setEnabled(enabled), enabled ? "MCP server on" : "MCP server off")) && (await refresh())}
+          onCheckedChange={async (enabled) => (await run(() => mcpServeApi.setEnabled(enabled), enabled ? "MCP server on" : "MCP server off")) && (await refresh())}
         />
         <p className="mb-4 text-footnote text-muted-foreground">Off by default. It only listens on this computer, and every request needs the access token below.</p>
         <dl className="grid gap-x-4 gap-y-2 border-t border-border pt-4 text-body sm:grid-cols-[10rem_1fr]">
@@ -109,11 +110,11 @@ function ExecuteCodeCard() {
       }
     >
       <QueryState query={query}>
-        <Checkbox
+        <SwitchRow
           label="Allow the assistant to run code"
           checked={data?.enabled ?? false}
           disabled={busy}
-          onChange={async (enabled) => (await run(() => executeCodeApi.setEnabled(enabled), enabled ? "Run code on" : "Run code off")) && (await queryClient.invalidateQueries({ queryKey: ["execute-code"] }))}
+          onCheckedChange={async (enabled) => (await run(() => executeCodeApi.setEnabled(enabled), enabled ? "Run code on" : "Run code off")) && (await queryClient.invalidateQueries({ queryKey: ["execute-code"] }))}
         />
         <p className="mb-4 text-footnote text-muted-foreground">Off by default. Every run asks for your approval, and that approval is never remembered.</p>
         <dl className="grid gap-x-4 gap-y-2 border-t border-border pt-4 text-body sm:grid-cols-[10rem_1fr]">
@@ -164,13 +165,12 @@ function ImportCard() {
         }}
       >
         <Field label="Assistant" className="w-44">
-          <NativeSelect className={inputClass} value={agent} onChange={(event) => setAgent(event.target.value as ImportAgent)}>
-            {(Object.keys(AGENT_LABEL) as ImportAgent[]).map((key) => (
-              <option key={key} value={key}>
-                {AGENT_LABEL[key]}
-              </option>
-            ))}
-          </NativeSelect>
+          <Select
+            aria-label="Assistant"
+            value={agent}
+            onValueChange={(value) => setAgent(value as ImportAgent)}
+            options={(Object.keys(AGENT_LABEL) as ImportAgent[]).map((key) => ({ value: key, label: AGENT_LABEL[key] }))}
+          />
         </Field>
         <Field label="Folder" hint="Leave empty to use its usual folder." className="min-w-56 flex-1">
           <input className={inputClass} value={path} onChange={(event) => setPath(event.target.value)} placeholder="Its folder on this computer" spellCheck={false} autoComplete="off" />
@@ -322,15 +322,21 @@ function ToolsCard() {
       {adding === "tool" ? <CreateToolForm onDone={() => { setAdding("none"); void refresh(); }} /> : null}
       <QueryState query={query}>
         <div className="mb-2 mt-1 flex flex-wrap items-center gap-2 text-body">
-          <label className="flex items-center gap-2 text-muted-foreground">
+          <div className="flex items-center gap-2 text-muted-foreground">
             Show
-            <NativeSelect className={inputClass} value={filter} onChange={(event) => setFilter(event.target.value as typeof filter)}>
-              <option value="all">All tools</option>
-              <option value="builtin">Built-in</option>
-              <option value="mcp">MCP servers</option>
-              <option value="authored">Created</option>
-            </NativeSelect>
-          </label>
+            <Select
+              aria-label="Show"
+              className="w-40"
+              value={filter}
+              onValueChange={(value) => setFilter(value as typeof filter)}
+              options={[
+                { value: "all", label: "All tools" },
+                { value: "builtin", label: "Built-in" },
+                { value: "mcp", label: "MCP servers" },
+                { value: "authored", label: "Created" },
+              ]}
+            />
+          </div>
           <span className="text-footnote text-muted-foreground">{`${query.data?.counts.builtin ?? 0} built-in · ${query.data?.counts.mcp ?? 0} from MCP servers · ${query.data?.counts.authored ?? 0} created`}</span>
         </div>
         {items.length > 0 ? (

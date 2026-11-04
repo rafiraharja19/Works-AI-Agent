@@ -48,6 +48,8 @@ Nilai light/dark. Kolom "Nama" memakai konvensi `--color-*` yang sudah ada di `s
 | Bahaya (ikon dan titik status) | `status-danger` | `#ff3b30` | `#ff453a` |
 | Bahaya (teks) | `destructive-text` / `status-danger-text` | `#bc1b11` | `#ff7a72` |
 | Batas kontrol (≥ 3:1 terhadap background) | `border-emphasis` | `#8e8e93` | `#8e8e93` |
+| Trek Switch nyala (≥ 3:1 terhadap background dan surface; bulatan putih ≥ 3:1) | `switch-on` | `#007aff` (= `accent`) | `#0a84ff` (= `accent`) |
+| Trek Switch mati (nilai tetap) | `switch-off` | `#86868b` | `#8e8e93` |
 | Separator tebal | `border-strong` | `rgba(60,60,67,.4)` | `rgba(84,84,88,.9)` |
 | Teks/ikon nonaktif | `disabled-fg` / `disabled-bg` | `#636366` / `#e5e5ea` | `#98989f` / `#2c2c2e` |
 | Overlay modal | `overlay` | `rgba(0,0,0,.4)` | `rgba(0,0,0,.6)` |
@@ -159,6 +161,7 @@ Implementasi per 14.3-g (`apps/ui/src/routes/settings.tsx`): daftar pane di kolo
 ## 4. Komponen
 - **Tombol:** `primary` (isi `primary`, putih), `secondary`, `plain`, `destructive`. WAJIB: paling banyak **satu** primary per tampilan. Bawaan `type="button"`; disabled = opasitas 40%; ada state `active:`.
 - **Pilihan:** segmented control untuk 2–5 pilihan setara pada satu tampilan; tab hanya bila isi tiap tab berbeda jenis dan banyak. Toggle untuk pengaturan yang langsung berlaku; checkbox untuk pilihan yang dikirim bersama form.
+- **Kontrol formulir resmi [14b.17]:** menu pilihan = `Select`/`Combobox` (`components/ui/select`); toggle nyala/mati yang langsung berlaku = `Switch`/`SwitchRow`; pilihan yang dikirim bersama form atau dicentang dalam daftar = `Checkbox`; tanggal dan jam = `DateTimeField`/`TimeField`; berkas = `FilePickButton`; dialog masukan teks = `PromptDialog`. JANGAN `<select>`, `NativeSelect` (sudah dihapus), atau `<input type="checkbox|datetime-local|time|file">` di luar `components/ui`. Dikunci tiga lapis: ESLint `no-restricted-syntax`, `raw-buttons.test.tsx`, dan `controls-gate.test.tsx` (`Checkbox` hanya di daftar berkas pengecualian beralasan; toggle baru memakai `SwitchRow`); sapuan Electron `kontrol-seragam` memeriksa tiap layar.
 - **Lapisan:** popover untuk aksi ringan terikat pada pemicunya; sheet/dialog untuk keputusan yang memblokir; inspector untuk detail berdampingan. JANGAN dialog bersarang.
 - **Menu:** menu (DropdownMenu, navigasi panah) untuk daftar aksi; context menu untuk aksi pada objek. JANGAN menu buatan sendiri.
 - **Kartu:** satu `Card` (`kit.tsx`); JANGAN bingkai dalam di dalam kartu.
@@ -331,6 +334,8 @@ Baris bertanda "sudah ada" diambil dari `useShortcut(...)` di `apps/ui/src` per 
 | 2026-11-02 | Aktivitas agen tampil sebagai grup berlabel kalimat kerja dengan kartu per jenis tool (K12); ikon garis, tanpa emoji/kaomoji/skin; Stop hanya di composer [14b.9] | Audit activity stream disetujui pemilik 2026-11-01 | Kaomoji/skin ditolak pemilik; kategori 4 (output mengalir, Stop membunuh proses, steer, dll.) setelah 1.10.0 |
 | 2026-11-02 | Teks tampil dibuat klien dari `kind`/`code`/`id`; hanya berat huruf 400/600; serif (Source Serif 4) hanya untuk jawaban [14b.6] | K6; keputusan visual D pemilik | Teks tampil yang sekaligus menjadi kunci logika menyebabkan kartu izin ditolak diam-diam bila label diganti (diuji pada 1.9.8) |
 | 2026-11-03 | 14b.10e: tanpa kalimat peringatan "can make mistakes"; toast sukses/info/loading dihapus (galat berkode dan Undo tetap; Settings tidak berubah); tanpa outline/cincin/cahaya fokus di semua komponen; tombol memakai hover pop up; tile lampiran persegi seragam 80 px; latar dan composer side chat sama dengan main chat | Revisi pemilik (6 butir, O1–O3 dijawab) | disetujui pemilik |
+| 2026-11-04 | Switch memakai token sendiri `switch-on` (= `accent`) dan `switch-off` | WCAG 1.4.11 (kontras komponen non-teks ≥ 3:1); keputusan pemilik | `bg-accent` adalah alias `accent-link`, sehingga bulatan putih di atas trek gelap hanya 2,63:1; `border-strong` ±1,85:1 di gelap. Aturan §2.1 "aksen bukan isi tombol/teks" tidak berlaku: ini isi komponen non-teks. Mode kontras tinggi: `--accent` gelap `#409cff` dengan bulatan putih bisa di bawah 3:1 (diukur, tidak menghalangi) |
+| 2026-11-04 | Kontrol formulir resmi dikunci gerbang (§4): `NativeSelect` dihapus, `Checkbox` dibatasi pada 7 berkas pengecualian, input bawaan checkbox/tanggal/jam/berkas dilarang di luar `components/ui` [14b.17g] | Keputusan pemilik 2026-11-04 (N14b-21); HIG Components | Tampilan kontrol seragam di semua layar; mencegah kemunduran ke kontrol bawaan peramban |
 
 ## Tautan HIG (14 area audit, semua halaman diperiksa ada pada 2026-10-23)
 | # | Area | Tautan |
