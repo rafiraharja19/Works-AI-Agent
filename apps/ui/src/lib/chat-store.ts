@@ -14,8 +14,9 @@ import {
 } from "./chat-foundation/references";
 import { getActionPromptTranslations, type TranslationKey } from "@/lib/i18n";
 import { notify } from "@/lib/notify";
-import { fetchLearned, LEARNED_RETRY_DELAYS_MS } from "@/lib/activity/learned";
+import { fetchLearned, LEARNED_RETRY_DELAYS_MS, parseLearned } from "@/lib/activity/learned";
 import { cancelRunning, parseToolActivity, upsertToolActivity, type ToolActivityItem } from "@/lib/activity/model";
+import type { GoalState } from "@/lib/activity/run-state";
 import { parseBackgroundUpdate, parseGoalUpdate, parseSubagentActivity, parseTodoItems, taskStatusPatch, upsertBackground, upsertSubagent } from "@/lib/activity/run-state";
 import {
   isValidFinalFrame,
@@ -536,6 +537,25 @@ function patchMessage(id: string, patch: Partial<ChatMessage>) {
       message.id === id ? { ...message, ...patch } : message,
     ),
   });
+}
+
+/**
+ * N14b-18: stream menutup dengan fase `judging`; hasil hakim (continue/done/stopped) terjadi sesudahnya dan hanya sampai lewat
+ * polling `GET …/goal`. Pesan terakhir yang memuat tujuan disamakan dengannya supaya pembatas di Agentic Activity tidak macet.
+ */
+export function syncGoalPhase(conversationId: string, goal: GoalState) {
+  if (state.conversationId !== conversationId) return;
+  let at = -1;
+  for (let i = state.messages.length - 1; i >= 0; i -= 1) {
+    if (state.messages[i].goal) {
+      at = i;
+      break;
+    }
+  }
+  if (at < 0) return;
+  const current = state.messages[at].goal;
+  if (current && current.phase === goal.phase && current.step === goal.step && current.maxSteps === goal.maxSteps && current.reason === goal.reason) return;
+  setState({ ...state, messages: state.messages.map((message, index) => (index === at ? { ...message, goal } : message)) });
 }
 
 function subscribe(listener: () => void) {
@@ -1421,7 +1441,7 @@ async function runStream(params: {
     })) {
       if (run.revoked) break;
       // Sesudah final hanya frame chip dan catatan Explain yang boleh memperbarui pesan.
-      if (run.finalized && frame.type !== "follow_ups" && frame.type !== "explain_notes") continue;
+      if (run.finalized && frame.type !== "follow_ups" && frame.type !== "explain_notes" && frame.type !== "learning_update") continue;
       const responseOutline = outlineGate.receive(frame);
       if (responseOutline) patchRunMessage(run, params.botMessageId, { responseOutline });
       const stateFrame = applyRunStateFrame(run, params.botMessageId, frame, startedAt);
@@ -1643,6 +1663,11 @@ async function runStream(params: {
           continue;
         const notes = parseExplainNotes(frame.notes);
         if (notes.length > 0) patchRunMessage(run, run.finalMessageId!, { explainNotes: notes });
+      } else if (frame.type === "learning_update") {
+        if (!run.finalized || (frame.message_id && frame.message_id !== run.finalMessageId)) continue;
+        learningSettled.add(run.finalMessageId!);
+        const learned = parseLearned(frame.items);
+        if (learned) patchRunMessage(run, run.finalMessageId!, { learned });
       }
     }
     if (!sawFinal && !pausedForInput) {
@@ -1711,13 +1736,17 @@ async function runStream(params: {
   }
 }
 
+/** Id pesan yang hasil belajarnya sudah datang lewat frame `learning_update`: polling cadangan tidak perlu menarik ulang. */
+const learningSettled = new Set<string>();
+
 /**
- * Tinjauan belajar jalan di thread latar setelah stream ditutup (9f-2): tarik `learned` dari jalur aktif sampai ada hasil,
+ * Tinjauan belajar jalan di thread latar setelah stream ditutup (9f-2); cadangan bila frame `learning_update` tidak datang (lambat/stream putus): tarik `learned` dari jalur aktif sampai ada hasil,
  * paling banyak 3 kali (jeda 2/4/8 dtk). Berhenti bila percakapan berganti.
  */
 async function pollLearned(conversationId: string, messageId: string) {
   for (const delay of LEARNED_RETRY_DELAYS_MS) {
     await new Promise((resolve) => setTimeout(resolve, delay));
+    if (learningSettled.delete(messageId)) return; // frame `learning_update` sudah membawa hasilnya
     if (state.conversationId !== conversationId) return;
     const learned = (await fetchLearned(conversationId)).get(messageId);
     if (state.conversationId !== conversationId) return;

@@ -63,6 +63,19 @@ describe("Goal bar", () => {
     }
   });
 
+  it("keeps the in-stream goal divider in step with the polled phase after the stream closed (N14b-18)", async () => {
+    vi.resetModules();
+    const { __devSeedChatState, useChatStore } = await import("@/lib/chat-store");
+    const { ChatGoalBar: Bar } = await import("@/components/chat-goal-bar");
+    const { renderHook, act } = await import("@testing-library/react");
+    const hook = renderHook(() => useChatStore());
+    act(() => __devSeedChatState({ conversationId: "c1", messages: [{ id: "b1", role: "bot", text: "x", createdAt: 1, streamStatus: "final", goal: { phase: "judging", step: 2, maxSteps: 30, reason: "" } }] as never }));
+    stubBackend({ "GET /api/conversations/c1/goal": GOAL("done", 3) });
+    renderWithApp(<Bar conversationId="c1" streaming={false} onContinue={async () => true} />);
+    await waitFor(() => expect(hook.result.current.messages[0].goal?.phase).toBe("done"));
+    expect(hook.result.current.messages[0].goal?.step).toBe(3);
+  });
+
   it("stops the goal from the close button", async () => {
     const calls = stubBackend({ "GET /api/conversations/c1/goal": GOAL("waiting"), "DELETE /api/conversations/c1/goal": { removed: true } });
     renderWithApp(<ChatGoalBar conversationId="c1" streaming={false} onContinue={async () => true} />);

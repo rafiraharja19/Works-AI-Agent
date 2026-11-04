@@ -5,6 +5,7 @@ import { notify } from "@/lib/notify";
 import { IconButton } from "@/components/icon-button";
 import { describeError } from "@/components/kit";
 import { ACTIVE_PHASES, CONTINUE_TEXT, START_TEXT, goalApi } from "@/lib/goal-command";
+import { syncGoalPhase } from "@/lib/chat-store";
 import { useI18n } from "@/lib/i18n";
 
 /**
@@ -25,6 +26,11 @@ export function ChatGoalBar({ conversationId, streaming, onContinue }: { convers
     },
   });
   const goal = query.data ?? null;
+
+  useEffect(() => {
+    if (!conversationId || !goal) return;
+    syncGoalPhase(conversationId, { phase: goal.phase, step: goal.steps, maxSteps: goal.max_steps, reason: goal.reason ?? "" });
+  }, [conversationId, goal]);
 
   useEffect(() => {
     if (!conversationId || !goal || streaming || goal.phase !== "continue") return;
