@@ -221,6 +221,7 @@ Kolom "Butuh" hanya memuat ketergantungan nyata. Urutan pengerjaan tetap mengiku
 | 22 | 14b.7 | Loader logo dan splash | 14b.12 | — |
 | 23 | 14b.8 | Motion dan kinerja | 14b.7 | — |
 | 24 | 14b.R | Rilis 1.10.0 | 14b.8 | gerbang akhir |
+| — | 14b.20 | Folder kerja per percakapan (**TERTAHAN**: keputusan arsitektur pemilik; tidak masuk urutan sebelum diputuskan) | 14b.14 (14a), 14b.4 (4d) | — |
 
 **Alasan urutan:**
 - Backend dikunci dulu (keinginan pemilik: fiksasi backend sebelum frontend).
@@ -448,7 +449,7 @@ Uji manual: kartu persetujuan berisi kode di Electron 1280×800 dan fullscreen 1
 
 Uji manual: M1 (edit pesan panjang, lampiran), M2 (markdown tabel lebar, URL panjang), M4 (cabang/versi), M5 (follow-up chips, TOC), M8 (stop, galat model, reconnect), input suara.
 
-### 14b.10a-R Revisi composer ala Claude.ai (pemilik 2026-11-03; spec `chat-composer-spec.md`) — SELESAI di PR composer
+### 14b.10a-R Revisi composer ala Claude.ai (pemilik 2026-11-03; rujukan: foto dan keputusan pemilik, lihat [komparasi/14b-10a-R.md](../status/komparasi/14b-10a-R.md); `chat-composer-spec.md` tidak ada, N14b-52) — SELESAI di PR composer
 Menjawab pertanyaan pemilik: bar mode di atas composer **terlewat di 14b.16a** (rencana menulis "pemilih di bilah composer", tetapi `ChatModeBar` tetap dipasang di `routes/chat.tsx`). Keputusan pemilik: Enter selalu mengirim (Shift+Enter melanjutkan nomor); baris kontrol sama di halaman awal dan chat berjalan; tanpa tingkat usaha; lampiran menurut jenis file (gambar = thumbnail, lainnya = chip, X per item).
 | Irisan | Perubahan | Berkas |
 |---|---|---|
@@ -484,6 +485,18 @@ Konsep (pola Side Tab Claude.ai): tab seperti tab browser; tiap tab menyimpan ko
 | 10c-7 | R-E v3 | Scrollbar tipis untuk main pane dan panel masing-masing; skenario sapuan `side-chat-open` (4 posisi, Fill, mengapung) | `styles.css`, `ui-sweep-scenarios.mjs`, `seed_ui_audit.py` | sapuan |
 
 Uji manual: M10 (side chat, reading mode, ekspor, arsip); mengapung dan jendela OS di Electron nyata.
+
+**Ikuti keputusan revisi R-x, jangan buat ulang (10c PR 2):** jendela side chat memakai `ChatComposer variant="side"` hasil R6.
+
+**Tabel komparasi revisi audit (ditulis R0, 2026-11-05): 14b.10c PR 3 (10c-6)**
+Sumber keputusan: [rencana-revisi-audit-14b.md](rencana-revisi-audit-14b.md) dan laporan di `docs/status/komparasi/`. Kolom "Keputusan akhir" dikosongkan; diputuskan pemilik saat giliran sub-fase ini tiba, dengan keadaan kode terbaru. Baris bertanda "(temuan R0)" ditambahkan oleh irisan R0.
+
+| ID | Rencana tertulis | Keputusan pemilik 2026-11-04 | Usulan gabungan | Keputusan akhir |
+|---|---|---|---|---|
+| 46 hover | 10a-4: "Aksi jawaban saat hover/fokus (jawaban terakhir selalu tampil)". 10c: aksi jawaban dan timestamp hanya tampil saat hover atau fokus. | 46 "hover-only", berbeda dari aturan 10a-4 "jawaban terakhir selalu tampil". Isi persis (termasuk jawaban terakhir) perlu konfirmasi pemilik. | Hover dan fokus untuk semua jawaban; jawaban terakhir tetap tampil bila perangkat tanpa hover (`pointer: coarse`). Mengikuti kode yang sudah merge. |  |
+| Menu ⋯ | 10a-4: "Read aloud (⋯)". 10c-6: "menu ⋯ › Chapters". | Menu ⋯ berisi Read aloud (46) dan Chapters (10c-6) sekaligus. | Satu menu ⋯ per jawaban dengan keduanya; tanpa menu kedua. |  |
+| Pin as chapter | 10c-6: aksi Pin as chapter di `chat-actions.tsx`; N14b-46: belum ada di aksi jawaban. | Dikerjakan di PR 3 bersama menu ⋯. | Tombol di baris aksi, ikut aturan hover 46. |  |
+| 46 + N14b-12 + N14b-16 + 92 (satu keputusan biaya dan ringkasan) | 10a-4: tooltip biaya B3g. N14b-12: `TurnSummary` menampilkan token, biaya, durasi. N14b-16: "$0" dan tooltip "Price not set for this model" bila `cost_usd` NULL. | 92: "cukup Worked for 4.2s" (label grup tidak diulang bila grup ada). Tidak dikerjakan di gelombang revisi; `TurnSummary` tidak disentuh. Diputuskan sekali di sini. | "Worked for Ns" saja bila grup aktivitas ada (menghapus label ganda); token dan biaya (termasuk "$0" dan tooltip harga) di tooltip aksi jawaban (46). Durasi memakai angka backend (R4a/R4d). |  |
 
 ### 14b.10e Penyederhanaan tampilan chat (revisi pemilik 2026-11-03, 6 butir) — DIKERJAKAN (PR `fase-14b-10e-penyederhanaan`)
 Dikerjakan sesudah PR composer (#217) di-merge, atas arahan pemilik, dalam satu PR. Catatan pelaksanaan: (a) pemanggil `useAction` di luar Settings memakai `useAction({ quiet: true })` (argumen pesan sukses lama diabaikan); `kit.tsx` dan `components/settings/*` adalah satu-satunya pemakai `sonner` langsung selain `notify`; (b) slash command `/model`, `/goal`, `/learn`, `/bg` tanpa argumen dan `/compact` yang sibuk/kosong kini tanpa umpan balik toast (info dihapus sesuai O1), tinjau bila terasa senyap; (c) PDF memakai ikon ekstensi (render halaman 1 belum dikerjakan); (d) composer side chat tanpa mikrofon, pemilih model/mode, dan perintah slash; (e) regresi ditemukan dan diperbaiki: composer yang fokus otomatis (10a-R) memblokir Ctrl+; Ctrl+Shift+O/A karena shortcut tidak `allowInInput`.
@@ -554,6 +567,17 @@ Baca: §14 rencana ini, `C:\Users\user\Downloads\agentic-activity-stream.md` (di
 | 3b | R-C1, P7.1 | Wizard `/setup`, `setup-page.tsx`, dan `lib/setup-flag.ts` dihapus. `SetupBanner` di landing membuka Settings › Models & keys. `index.tsx` selalu ke `/chat` | `routes/setup.tsx` (hapus), `setup-banner.tsx`, `routes/index.tsx` | Tanpa kunci → banner tampil |
 | 3c | P7.2 | `#/pair`: keadaan kosong berisi langkah ("Open Settings › Remote on your computer") dan tombol kembali | `routes/pair.tsx` | Render tanpa tautan |
 
+**Ikuti keputusan revisi R-x, jangan buat ulang (3a):** composer landing memakai `ChatComposer` hasil R6; token lebar diputuskan di tabel ini.
+
+**Tabel komparasi revisi audit (ditulis R0, 2026-11-05): 14b.3**
+Sumber keputusan: [rencana-revisi-audit-14b.md](rencana-revisi-audit-14b.md) dan laporan di `docs/status/komparasi/`. Kolom "Keputusan akhir" dikosongkan; diputuskan pemilik saat giliran sub-fase ini tiba, dengan keadaan kode terbaru. Baris bertanda "(temuan R0)" ditambahkan oleh irisan R0.
+
+| ID | Rencana tertulis | Keputusan pemilik 2026-11-04 | Usulan gabungan | Keputusan akhir |
+|---|---|---|---|---|
+| 43 vs 3a | 3a: "Sapaan di tengah, composer di tengah lalu turun saat pesan pertama (layout 250 ms)". Terukur: composer landing 672 px, chat 768 px. | Satu token lebar `--chat-column-width` dikerjakan R6, kecuali landing; landing diputuskan di 14b.3. | Landing memakai `--chat-column-width`; hanya posisi vertikal yang beranimasi, jadi tidak ada lompatan lebar saat composer turun. |  |
+| `SetupBanner` vs 3b | 3b: "`SetupBanner` di landing membuka Settings › Models & keys". | Desain kartu 45 (satu kartu untuk semua peringatan, tabel 14b.12) berlaku untuk banner ini. | `SetupBanner` memakai kartu peringatan yang sama; tombol membuka Settings › Models & keys. |  |
+| (temuan R0) urutan 3b vs 12 | 14b.3 adalah langkah 15; 14b.12 (kartu 45) langkah 21 (§5). | Tidak dinyatakan. | 3b membuat kartu peringatan generik dari token yang ada; 14b.12 memakainya ulang. Bila tidak, 3b memakai gaya sementara dan 12 yang mengganti. |  |
+
 ### 14b.4 Settings modal dan penataan pane
 | Irisan | ID | Perubahan | Berkas | Tes |
 |---|---|---|---|---|
@@ -567,6 +591,8 @@ Baca: §14 rencana ini, `C:\Users\user\Downloads\agentic-activity-stream.md` (di
 | 4h | AS-30 | Settings › Chat: "Tool activity" **Collapsed** (bawaan) / **Expanded**, tersimpan di `app_settings`. Expanded = grup dan kartu selesai tetap terbuka | pane Chat/Personal, `components/activity/*` | Pilihan memengaruhi keadaan awal grup |
 
 Uji manual: pane Remote dan Desktop (hanya ada di Electron), 720 px per pane.
+
+**Ikuti keputusan revisi R-x, jangan buat ulang (4h):** Collapsed/Expanded mengatur keadaan awal item accordion hasil R4b.
 
 ### 14b.13 Pencarian dan filter (K7)
 | Irisan | ID | Perubahan | Berkas | Tes | Selesai bila |
@@ -600,6 +626,8 @@ Uji manual: pane Remote dan Desktop (hanya ada di Electron), 720 px per pane.
 
 Uji manual: P2 Memory berisi data (ratusan memori), P4 Workflows dengan editor langkah berisi data.
 
+**Ikuti keputusan revisi R-x, jangan buat ulang (11e):** Tasks › Activity memakai kartu aktivitas hasil R4b.
+
 ### 14b.15 Identitas dan kartu subagen (R-F, Q3)
 | Irisan | ID | Perubahan | Berkas | Tes |
 |---|---|---|---|---|
@@ -608,6 +636,16 @@ Uji manual: P2 Memory berisi data (ratusan memori), P4 Workflows dengan editor l
 | 15c | C3.5, Q3 | Avatar profil di Activity dan Settings; animasi "bekerja" (mati saat reduced motion) | `components/subagent-avatar.tsx` *(baru)* | Reduced motion |
 
 **Catatan terbuka N14b-14 (pemilik, 2026-11-04; belum dikerjakan, milik sub-fase ini):** setiap profil subagen punya identitas visual yang bisa diatur pemilik, seperti foto profil. (1) **Semua profil diberi ikon dan tint**, bukan hanya `peneliti` dan `peringkas`: dari 30 profil bawaan di data nyata, 28 jatuh ke `bot`/`neutral` setelah migrasi 0064; beri pemetaan bawaan per profil (migrasi atau `ensure_defaults`) sesuai perannya. (2) **Pilihan ikon di Settings › Subagents**, di dialog **New profile** dan **Edit profile**: pemilih ikon berisi **50 ikon** yang bisa dipilih dan dipasang, ditambah pemilih tint (lima token semantik). Perluas daftar ikon yang divalidasi backend (`store/subagents.py`, kini hanya beberapa nama; satu sumber daftar untuk backend dan UI) dan field `icon`/`tint` di API yang sudah ada. (3) **Ikon dan tint muncul di kartu subagen di Session rail** (15a) serta di Activity dan Settings (15c, `SubagentAvatar`) dan di baris delegasi chat. Diputuskan saat dikerjakan: 50 nama ikon (disarankan set ikon garis yang sudah dipakai app), bawaan untuk profil buatan pemilik (`bot`/`neutral`), dan tes tiap ikon terpilih tampil sebagai avatar yang sama di semua tempat. Sumber: laporan komparasi `docs/status/komparasi/14b-B3.md` (temuan N14b-14).
+
+**Ikuti keputusan revisi R-x, jangan buat ulang (15b):** baris delegasi mengikuti struktur baris accordion hasil R4b.
+
+**Tabel komparasi revisi audit (ditulis R0, 2026-11-05): 14b.15**
+Sumber keputusan: [rencana-revisi-audit-14b.md](rencana-revisi-audit-14b.md) dan laporan di `docs/status/komparasi/`. Kolom "Keputusan akhir" dikosongkan; diputuskan pemilik saat giliran sub-fase ini tiba, dengan keadaan kode terbaru. Baris bertanda "(temuan R0)" ditambahkan oleh irisan R0.
+
+| ID | Rencana tertulis | Keputusan pemilik 2026-11-04 | Usulan gabungan | Keputusan akhir |
+|---|---|---|---|---|
+| 88 | 9c: ikon status dan grup `Network`; §7: `Bot` untuk subagen, `Layers` untuk tugas latar. 15c: avatar ikon dan tint per profil; N14b-14: 50 ikon. | "Ikon robot, ikuti §7" (88). Dipindah ke 14b.15. | `SubagentAvatar` (15c) menggantikan `Bot` per profil; `Bot` hanya cadangan untuk profil tanpa ikon; `Layers` untuk tugas latar tetap seperti §7. Satu sumber ikon, tanpa kerja ulang di R4b. |  |
+| 87 | 15a: kartu Subagen di rail (satu per run). 15b: "Baris delegasi di chat (9c) menyorot dan membuka kartu yang sesuai". 9c: frame hanya `run_id`, `profile`, `status`, `tokens`. | Dipindah ke 14b.15 untuk dibandingkan dengan 15a dan 15b. Isi keputusan 87 tidak tertulis rinci di rencana revisi (perlu konfirmasi pemilik). | Judul tugas ditampilkan di kartu rail (15a); baris delegasi memuat profil dan tautan ke kartu (15b). "Profil · tugas" di baris menunggu field `task` pada frame `subagent_activity` (perubahan backend kecil, butuh persetujuan). |  |
 
 ### 14b.12 State, galat, notifikasi (K4 lengkap, K9)
 | Irisan | ID | Perubahan | Berkas | Tes |
@@ -618,6 +656,23 @@ Uji manual: P2 Memory berisi data (ratusan memori), P4 Workflows dengan editor l
 | 12d | N4.1, N4.3, I9.2 | `NotFoundPage` (ikon, satu kalimat, Go to Chat); `errorComponent` per route; percakapan tak dikenal → landing dan parameter `c` dibersihkan | `routes/*` | Rute dan percakapan tak dikenal |
 | 12e | R-D8 | Skeleton (riwayat, membuka percakapan), satu `Spinner`, `EmptyState` di permukaan chat, banner global "backend offline", favicon cadangan, placeholder artifact hilang | komponen terkait | `states.test.tsx` |
 | 12f | R-D9 | Satu jalur notifikasi OS lewat Electron (Web Notification di `chat-notifications.ts` dihapus); badge taskbar jumlah Inbox | `lib/chat-notifications.ts`, `apps/desktop/src/notifications.mjs`, `waiting-count.mjs` | `units.test.mjs` |
+
+**Ikuti keputusan revisi R-x, jangan buat ulang (12e):** skeleton dan `EmptyState` di permukaan chat mengikuti struktur R4b dan R5; kartu peringatan diturunkan dari `ChatStreamStatus`.
+
+**Tabel komparasi revisi audit (ditulis R0, 2026-11-05): 14b.12**
+Sumber keputusan: [rencana-revisi-audit-14b.md](rencana-revisi-audit-14b.md) dan laporan di `docs/status/komparasi/`. Kolom "Keputusan akhir" dikosongkan; diputuskan pemilik saat giliran sub-fase ini tiba, dengan keadaan kode terbaru. Baris bertanda "(temuan R0)" ditambahkan oleh irisan R0.
+
+| ID | Rencana tertulis | Keputusan pemilik 2026-11-04 | Usulan gabungan | Keputusan akhir |
+|---|---|---|---|---|
+| 45 vs K9 | K9: "Galat aksi = toast dengan aksi; galat muat = inline; galat chat = kotak kecil di bawah jawaban (teks ≤ 3 baris) + Retry; galat kolom = teks kecil di bawah input". 12e: banner global "backend offline". | Satu kartu untuk semua peringatan (45); K9 membedakan kotak di bawah jawaban, toast, dan banner offline 12e. Dipindah ke 14b.12. | Satu komponen kartu peringatan (diturunkan dari `ChatStreamStatus`) dengan tiga penempatan K9 (kotak di bawah jawaban, toast, banner offline) memakai tampilan yang sama. Pembedaan tempat K9 tidak dibuang, jadi tes K9 tidak berubah. |  |
+| 45 (Auto) | 10a-6 R-B13/B7: "Peringatan Auto disimpan di `app_settings` (B3d)"; kode masih `localStorage` (`works.auto-mode-warned`). | Peringatan Auto pindah ke `app_settings`. | Baca nilai `localStorage` sekali, tulis ke `app_settings` lewat endpoint B3d yang ada, lalu hapus kuncinya. Tanpa migrasi DB baru. |  |
+| 61 vs 12e | 12e: "placeholder artifact hilang" (K5: gambar menjaga rasio, keadaan hilang). | Gambar gagal dibiarkan seperti sekarang oleh R5; keadaan gagal dan artifact hilang milik 12e. | Satu komponen keadaan gagal (ikon + kalimat) untuk artifact hilang dan gambar gagal, dipakai R5 dan 12e. |  |
+| 84 vs 12a | 12a: "`describeError` memetakan `code` ke pesan". | Judul kotak galat mengikuti penyebab (bukan selalu "Connection lost"); dikerjakan bersama `describeError`. | Tambah kode `budget_exceeded` dan `interrupted` ke peta `describeError`; judul dan saran diambil dari peta yang sama dengan toast. |  |
+| 56 vs 12c | 12c: "`Toaster` mengikuti tema aplikasi dan token; durasi; pola Undo; aturan penempatan galat (K9)". 10e: toast sukses/info/loading dihapus. | Perintah slash tanpa argumen dan `/compact` sibuk tidak boleh senyap; kebijakan toast diputuskan di 12c; pakai `DockHint` dari R-dock. | Umpan balik di tempat lewat `DockHint` (bukan toast), jadi aturan 10e "tanpa toast sukses/info" tetap utuh. |  |
+| 83 (`describeError`) | 12a: `describeError` memetakan `code`; K6: teks tampil dibuat klien dari satu peta. | Bagian klik dan foldable baris galat dikerjakan R4b; isi kalimat galat milik 12a. | R4b memanggil `describeError` bila ada dan jatuh ke kode mentah sampai 12a merge; satu titik panggil, tanpa teks ganda. |  |
+| 44 (timeout) | 10a-5: status timeout "Took longer than 15 min" sebagai kotak galat + Retry. | Pesan timeout pindah ke 14b.12, satu keluarga dengan 84 dan K9. ("Thinking…", "Thought for Ns", kursor 2 px tetap di R4c.) | Tambah kode timeout ke peta `describeError` dan tampilkan di kotak galat chat K9 dengan Retry. |  |
+| 86 vs 12e | 9a/K1: "Reconnecting…" sebagai strip di dock. 12e: banner global "backend offline". | "Reconnecting…" menjadi baris aktivitas di kolom chat, setelah jawaban sebelumnya (R4d). | Dua sinyal dipisah: baris aktivitas hanya untuk stream giliran yang putus; banner offline hanya bila backend tak terjangkau di luar giliran. Tidak tampil bersamaan. |  |
+| (temuan R0) K1 vs `DockHint` vs kartu 45 | K1: "maksimal satu strip pemberitahuan" di dock. | R-dock membuat `DockHint` (pil "Waiting for you"); 45 meminta satu kartu peringatan; 56 memakai `DockHint`. | `DockHint` menjadi strip tunggal K1 untuk pemberitahuan ringan; kartu 45 hanya untuk peringatan yang butuh tindakan. K1 diperbarui bila disetujui. |  |
 
 ### 14b.7 Loader logo dan splash (H5)
 | Irisan | Perubahan | Berkas | Tes |
@@ -636,6 +691,15 @@ Uji manual: build `win-unpacked`, splash tanpa kilatan, rekaman loader untuk pem
 
 Uji manual: kinerja gulir 300 pesan di build produksi Electron (frame, long task).
 
+**Ikuti keputusan revisi R-x, jangan buat ulang (8c):** virtualisasi mengikuti R4b, R4c, dan R4d (activity stream accordion per aksi, reasoning, baris status); tinggi item accordion terukur ikut dihitung.
+
+**Tabel komparasi revisi audit (ditulis R0, 2026-11-05): 14b.8**
+Sumber keputusan: [rencana-revisi-audit-14b.md](rencana-revisi-audit-14b.md) dan laporan di `docs/status/komparasi/`. Kolom "Keputusan akhir" dikosongkan; diputuskan pemilik saat giliran sub-fase ini tiba, dengan keadaan kode terbaru. Baris bertanda "(temuan R0)" ditambahkan oleh irisan R0.
+
+| ID | Rencana tertulis | Keputusan pemilik 2026-11-04 | Usulan gabungan | Keputusan akhir |
+|---|---|---|---|---|
+| 90 vs 8a/8b | 8a: konstanta di `lib/motion.ts` (150/250 ms, `--ease-standard`, spring tanpa overshoot). 8b: semua menghormati `useReducedMotion`; `transition-all` tetap 0. | Animasi pudar bergelombang pada judul percakapan saat dimintai input (90); kontras titik waiting diukur lebih dulu di R11. | Tambah konstanta durasi dan easing animasi pudar di `lib/motion.ts`; `motion-safe`; reduced motion = penanda statis tanpa animasi. |  |
+
 ### 14b.R Rilis 1.10.0
 | Irisan | Isi | Selesai bila |
 |---|---|---|
@@ -643,6 +707,13 @@ Uji manual: kinerja gulir 300 pesan di build produksi Electron (frame, long task
 | R-b | Ulang semua uji manual Electron (daftar gabungan §3.2 butir 5 dari setiap sub-fase) | Semua lulus atau tercatat sebagai tindak lanjut yang disetujui pemilik |
 | R-c | Versi, CHANGELOG, prosedur PLAN §7.2, penerbitan (izin tetap R2, memori `r2-publish-permission`) | Rilis terbit |
 | R-d | Status audit (semua ID → DIPERBAIKI + PR), memori proyek, `docs/status/fase-14b.md` selesai | — |
+
+**Tabel komparasi revisi audit (ditulis R0, 2026-11-05): 14b.R**
+Sumber keputusan: [rencana-revisi-audit-14b.md](rencana-revisi-audit-14b.md) dan laporan di `docs/status/komparasi/`. Kolom "Keputusan akhir" dikosongkan; diputuskan pemilik saat giliran sub-fase ini tiba, dengan keadaan kode terbaru. Baris bertanda "(temuan R0)" ditambahkan oleh irisan R0.
+
+| ID | Rencana tertulis | Keputusan pemilik 2026-11-04 | Usulan gabungan | Keputusan akhir |
+|---|---|---|---|---|
+| 57 vs R-a | R-a: "Sapuan penuh `--scope all` (semua lebar, tema, skala, `--fullscreen`)"; selesai bila `ui-sweep-known.json` kosong. | Sapuan bukti 10e-3 (smoke/dock terang+gelap) belum terdokumentasi (57). | R-a menyimpan keluaran sapuan sebagai bukti rilis di `docs/status/komparasi/bukti/`; satu berkas mencakup 57. |  |
 
 ### 14b.17 Adopsi kontrol Works (N14b-21) — SELESAI (PR 232, 234–238, 244)
 Rencana rinci: [rencana-14b-17-adopsi-kontrol.md](rencana-14b-17-adopsi-kontrol.md). Primitif `Switch`, `Select`/`Combobox`, `BadgeList` dari 14b.6 belum dipakai; 16 berkas dengan 32 `NativeSelect`, kotak centang, input tanggal/jam/berkas bawaan diganti dalam satu sub-fase (keputusan pemilik 2026-11-04).
@@ -667,6 +738,13 @@ Rencana rinci: [rencana-14b-18-perataan-i18n.md](rencana-14b-18-perataan-i18n.md
 | 18c | Kasus tangan: kunci template/data, `roleLabel`, `lang` |
 | 18d | Hapus lapisan, gerbang lint dan tes, bandingkan potret teks |
 
+**Tabel komparasi revisi audit (ditulis R0, 2026-11-05): 14b.18**
+Sumber keputusan: [rencana-revisi-audit-14b.md](rencana-revisi-audit-14b.md) dan laporan di `docs/status/komparasi/`. Kolom "Keputusan akhir" dikosongkan; diputuskan pemilik saat giliran sub-fase ini tiba, dengan keadaan kode terbaru. Baris bertanda "(temuan R0)" ditambahkan oleh irisan R0.
+
+| ID | Rencana tertulis | Keputusan pemilik 2026-11-04 | Usulan gabungan | Keputusan akhir |
+|---|---|---|---|---|
+| 94 vs 18b | 18b: "Codemod kasus aman, lima PR per kelompok folder"; tujuan: teks Inggris ditulis langsung, tampilan identik. | Teks Roll back dan restore (`chat-file-changes.tsx`) ditulis langsung Inggris (94); dipindah ke 14b.18. | Tidak perlu kerja: setelah lapisan i18n dihapus, string itu sudah selaras. 18a hanya memastikan ia ikut potret teks sebelum dan sesudah. |  |
+
 ### 14b.19 Kebersihan token desain (N14b-23)
 Rencana rinci: [rencana-14b-19-kebersihan-token.md](rencana-14b-19-kebersihan-token.md). Kelas `text-composer-muted` dipakai tetapi tokennya tidak ada (teks pendukung composer tidak redup); 22 pemakaian `z-<angka>` di 16 berkas di luar skala z; pesan lint radius dan komentar font basi; alat ukur kontras dari warna yang dirender (T6-8).
 | Irisan | Isi |
@@ -676,6 +754,34 @@ Rencana rinci: [rencana-14b-19-kebersihan-token.md](rencana-14b-19-kebersihan-to
 | 19c | Pesan lint radius, komentar font |
 | 19e | Skenario sapuan `kontras-render` (T6-8) |
 | 19d | Penutup dokumen dan koreksi laporan 14b.6 |
+
+**Ikuti keputusan revisi R-x, jangan buat ulang (19a):** token `composer-muted` diterapkan pada `ChatComposer` yang sudah digabung oleh R6.
+
+**Tabel komparasi revisi audit (ditulis R0, 2026-11-05): 14b.19**
+Sumber keputusan: [rencana-revisi-audit-14b.md](rencana-revisi-audit-14b.md) dan laporan di `docs/status/komparasi/`. Kolom "Keputusan akhir" dikosongkan; diputuskan pemilik saat giliran sub-fase ini tiba, dengan keadaan kode terbaru. Baris bertanda "(temuan R0)" ditambahkan oleh irisan R0.
+
+| ID | Rencana tertulis | Keputusan pemilik 2026-11-04 | Usulan gabungan | Keputusan akhir |
+|---|---|---|---|---|
+| 40 vs 19a | 19a: "`--color-composer-muted` dan pemeriksa token". | Tes yang membandingkan daftar `--text-*` di `styles.css` dengan daftar ukuran di `lib/utils.ts` (40). Dipindah ke 14b.19. | Satu pemeriksa token 19a dengan dua pemeriksaan: token yang dipakai terdefinisi, dan daftar ukuran `utils.ts` sama dengan `--text-*`. |  |
+
+### 14b.20 Folder kerja per percakapan — TERTAHAN (menunggu keputusan arsitektur pemilik)
+Sub-fase baru dari revisi audit 2026-11-04 (ditulis R0). Tidak dikerjakan sebelum pemilik memutuskan arsitektur dan migrasi. Lingkup yang diminta: toolbar chat mendapat **Globe** (browser agen), **Terminal** (terminal OS yang `cd` ke folder kerja percakapan), dan **Folder** (file manager kecil). R8 hanya menyiapkan tempat kosong yang rapi di `chat-toolbar-actions.tsx`; urutan: Session Rail · Side chat · ⋯.
+| Irisan | Isi |
+|---|---|
+| 20a | Keputusan arsitektur dan migrasi (pemilik): di mana folder kerja per percakapan disimpan, hubungan dengan `permissions.resolve_cwd` |
+| 20b | Folder: file manager kecil di toolbar |
+| 20c | Terminal OS di folder kerja |
+| 20d | Globe: browser agen |
+
+**Tabel komparasi revisi audit (ditulis R0, 2026-11-05): 14b.20**
+Sumber keputusan: [rencana-revisi-audit-14b.md](rencana-revisi-audit-14b.md) dan laporan di `docs/status/komparasi/`. Kolom "Keputusan akhir" dikosongkan; diputuskan pemilik saat giliran sub-fase ini tiba, dengan keadaan kode terbaru. Baris bertanda "(temuan R0)" ditambahkan oleh irisan R0.
+
+| ID | Rencana tertulis | Keputusan pemilik 2026-11-04 | Usulan gabungan | Keputusan akhir |
+|---|---|---|---|---|
+| 67 Folder vs 14a | 14a: "IPC `dialog.showOpenDialog` yang dibatasi ... + `PathPicker`" (hanya mengembalikan jalur pilihan pengguna). | Folder kerja per percakapan dengan file manager kecil di toolbar. | Memakai IPC dan `PathPicker` 14a, tanpa dialog kedua; file manager hanya membaca di bawah folder kerja. |  |
+| 67 Folder/Terminal vs 4d | 4d: "Access: toggle akses luar folder (`/api/outside-access`)"; `permissions.resolve_cwd`. | Terminal OS dengan `cd` ke folder kerja; aturan akses luar folder harus konsisten. | Satu aturan `permissions.resolve_cwd` untuk agen, Terminal, dan Folder; toggle 4d berlaku sama di ketiganya. Arsitektur diputuskan pemilik. |  |
+| 67 Globe | Tidak ada sub-fase browser agen di rencana. `apple-design.md` §3.2 lama: "urutan ikon: toggle, Globe, Folder, Export, ⋯". | Globe = browser agen di toolbar; menyusul lewat sub-fase ini. | Tunda sampai 20a; R8 tidak menaruh ikon Globe lebih dulu. |  |
+| (temuan R0) ID 67 | Laporan `14b-10c.md`: N14b-67 = entri Side chat di menu aplikasi OS (`app-menu.mjs`, `desktop-commands.ts`). | Rencana revisi memakai "67" untuk urutan toolbar (R8) dan Globe/Terminal/Folder, bukan untuk menu OS. | Konfirmasi pemilik: apakah entri menu OS Side chat tetap dikerjakan (R8 atau 10c PR 3) atau gugur. Sampai itu, entri menu OS belum punya pemilik irisan. |  |
 
 ## 8. Kontrol perubahan (rencana tetap fleksibel)
 1. **Temuan baru** di tengah jalan:
@@ -708,6 +814,7 @@ Rencana rinci: [rencana-14b-19-kebersihan-token.md](rencana-14b-19-kebersihan-to
 | 2026-11-03 | 10e *(baru)*, 10a-R R-4, 12c | 6 revisi: hapus kalimat "can make mistakes", hapus toast (kecuali Settings), hapus cahaya highlight, tile lampiran persegi seragam dengan pratinjau isi, latar dan composer side chat = main chat. Dipetakan ke sub-fase 14b.10e; O1–O3 dijawab pemilik (galat tetap dengan kode error, Undo tetap, fokus/outline/cahaya dihapus, tombol hover pop up) | Revisi pemilik (Foto 11–12 + pesan tambahan) | rencana disetujui pemilik (O1–O3 dijawab); pelaksanaan menunggu arahan |
 | 2026-11-02 | 9a, 9f, B4f (irisan susulan **9f-2**) | `learning_update` tidak dikirim sebagai frame: tinjauan belajar jalan di thread latar setelah stream ditutup, jadi `learned` (B4f) baru ada setelah giliran. Opsi A dipilih pemilik: setelah frame akhir (`done`/`response_done`) klien memanggil `GET /api/conversations/{id}/active-path` dan memperbarui `learned` pesan asisten itu, diulang paling banyak 3 kali (jeda 2 s, 4 s, 8 s) sampai ada hasil atau habis; berhenti bila percakapan berganti. Frame `learning_update` tetap diterima bila run kebetulan masih terbuka. Tanpa perubahan backend. Tes: `chat-store`/`chat-sse` dengan pengatur waktu palsu (hasil muncul pada percobaan ke-2; tanpa hasil → berhenti setelah 3 kali; ganti percakapan membatalkan). | Batasan B4f yang dicatat di PR 14b.B4 | disetujui pemilik |
 | 2026-11-04 | B4f, B4d, B4e (tindak lanjut audit B4) | (1) Frame `learning_update` kini dikirim backend: `learning_turn.update_frame` menunggu thread belajar paling lama 6 dtk di ekor stream (stream utama dan resume), lalu mengirim `{message_id, items}` dalam bentuk `learned` active-path (giliran tanpa hasil tidak mengirim frame, supaya urutan frame biasa tidak berubah); klien menempelkannya ke pesan final (baris belajar di Agentic Activity) dan menghentikan polling 9f-2, yang tetap jadi cadangan bila frame tidak datang. Menggantikan keputusan 2026-11-02 "tanpa perubahan backend". (2) N14b-18: frame `goal_update` fase `judging` memang dikirim saat stream ditutup; hasil hakim (continue/done/stopped) hanya lewat polling `GET …/goal` di `ChatGoalBar`, tetapi pembatas goal di pesan macet di `judging`; kini `syncGoalPhase` menyamakannya. (3) N14b-19 dilewati, dicatat terbuka di B4c. (4) N14b-20: tes regresi `partial_text` (`test_partial_text_pause.py`). | Koreksi pemilik atas `komparasi/14b-B4.md` | disetujui pemilik; selesai
+| 2026-11-04 | N14b-40..94 (revisi audit 14b) | Pemilik memutuskan semua temuan audit retroaktif urutan 11–22. Revisi atas sub-fase selesai dibagi ke irisan R0–R11 ([rencana-revisi-audit-14b.md](rencana-revisi-audit-14b.md)); butir yang menyentuh sub-fase belum berjalan dipindah ke tabel komparasi di 14b.12, 14b.3, 10c PR 3, 14b.15, 14b.8, 14b.19, 14b.R, 14b.18, dan sub-fase baru 14b.20 (tertahan); 53 ditutup. R0 menulis tabel, baris "ikuti keputusan revisi", dan koreksi N14b-52 | Gerbang §3.6 langkah (3) | disetujui pemilik (2026-11-04) |
 
 ## 9. Keputusan yang ikut disetujui bersama rencana ini
 1. Sub-fase baru:
