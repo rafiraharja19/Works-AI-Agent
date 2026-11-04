@@ -1013,3 +1013,9 @@ svg.lucide {
   overflow-y: hidden;
   padding-block: 0.2em;
 }
+
+/* Fokus keyboard pada kotak centang Works (14b.17a): tanpa cincin (keputusan pemilik 2026-11-03), batas menebal dan berwarna aksen. */
+input:focus-visible + [data-checkbox-box] {
+  border-width: 2px;
+  border-color: var(--accent-link);
+}

@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
  * (docs/design/apple-design.md §4). Panah naik/turun menggeser sorotan, Enter memilih, Esc menutup, Home/End ke ujung. Pilihan
  * memakai `role="option"` dengan `aria-selected`; pemicu `role="combobox"` membawa `aria-expanded`.
  */
-export type SelectOption = { value: string; label: string; description?: string; disabled?: boolean };
+export type SelectOption = { value: string; label: string; description?: string; disabled?: boolean; /** Alasan opsi dinonaktifkan atau penjelasan panjang; tampil sebagai tooltip bawaan. */ title?: string };
 
 type SelectProps = {
   value: string;
@@ -20,6 +20,11 @@ type SelectProps = {
   "aria-label"?: string;
   id?: string;
   className?: string;
+  /** `sm` (28 px) untuk kontrol di dalam blok pesan; `md` (32 px) bawaan. */
+  size?: "sm" | "md";
+  /** Nama bidang: nilai ikut `FormData` lewat input tersembunyi (pemicu sendiri hanya tombol). Peramban tidak memvalidasi `required` pada input tersembunyi; form harus memeriksanya dari state. */
+  name?: string;
+  required?: boolean;
 };
 
 function Listbox({ options, value, onPick, searchable, listId }: { options: SelectOption[]; value: string; onPick: (value: string) => void; searchable: boolean; listId: string }) {
@@ -86,6 +91,7 @@ function Listbox({ options, value, onPick, searchable, listId }: { options: Sele
             role="option"
             aria-selected={option.value === value}
             aria-disabled={option.disabled || undefined}
+            title={option.title}
             data-active={index === active}
             onMouseEnter={() => !option.disabled && setActive(index)}
             onClick={() => !option.disabled && onPick(option.value)}
@@ -103,12 +109,13 @@ function Listbox({ options, value, onPick, searchable, listId }: { options: Sele
   );
 }
 
-function Picker({ value, onValueChange, options, placeholder = "Select…", disabled, searchable, className, id, ...rest }: SelectProps & { searchable: boolean }) {
+function Picker({ value, onValueChange, options, placeholder = "Select…", disabled, searchable, className, id, size = "md", name, required, ...rest }: SelectProps & { searchable: boolean }) {
   const [open, setOpen] = React.useState(false);
   const listId = React.useId();
   const current = options.find((option) => option.value === value);
   return (
     <Popover open={open} onOpenChange={setOpen}>
+      {name ? <input type="hidden" name={name} value={value} /> : null}
       <PopoverTrigger asChild>
         <button
           type="button"
@@ -117,14 +124,23 @@ function Picker({ value, onValueChange, options, placeholder = "Select…", disa
           aria-expanded={open}
           aria-controls={open ? listId : undefined}
           aria-haspopup="listbox"
+          aria-required={required || undefined}
           aria-label={rest["aria-label"]}
           disabled={disabled}
+          onKeyDown={(event) => {
+            // Pola select-only combobox: panah membuka daftar (Enter dan Spasi sudah membuka lewat klik tombol).
+            if (!open && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
+              event.preventDefault();
+              setOpen(true);
+            }
+          }}
           className={cn(
-            "inline-flex h-8 w-full min-w-0 items-center justify-between gap-2 rounded-md border border-border bg-background px-3 text-body text-foreground disabled:cursor-not-allowed disabled:opacity-60",
+            "inline-flex w-full min-w-0 items-center justify-between gap-2 rounded-md border border-border bg-background text-foreground disabled:cursor-not-allowed disabled:opacity-60",
+            size === "sm" ? "h-7 px-2 text-footnote" : "h-8 px-3 text-body",
             className,
           )}
         >
-          <span className={cn("truncate", !current && "text-muted-foreground")}>{current?.label ?? placeholder}</span>
+          <span title={current?.label} className={cn("truncate", !current && "text-muted-foreground")}>{current?.label ?? placeholder}</span>
           <ChevronDown aria-hidden="true" className="icon-sm shrink-0 text-muted-foreground" />
         </button>
       </PopoverTrigger>
