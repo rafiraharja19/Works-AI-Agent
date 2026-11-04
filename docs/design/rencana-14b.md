@@ -416,6 +416,11 @@ Sumber: `docs/status/komparasi/14b-2.md` (baris 3, 12, 18, 19).
 
 **Catatan terbuka N14b-17 (pemilik, 2026-11-04; belum dikerjakan, tindak lanjut kartu Context 5d):** kartu **Context** di Session rail membedakan dan memisahkan dua angka yang kini bercampur: ukuran **percakapan** dari `/context` (`used_tokens`, hanya teks pesan; di uji nyata 11) dan **`input_tokens` giliran terakhir** dari pemakaian per pesan (B3g; di uji nyata 13.292, termasuk prompt sistem, alat, dan konteks). Kartu memuat lebih banyak keterangan: label tiap angka, `output_tokens`, biaya (aturan "$0" N14b-16), model dan model cadangan (`fallback_from`), durasi, dan batas konteks. Memakai kolom pemakaian yang sudah ada di payload `active-path` (PR 228); kerjakan bersama 14b.9 (data pemakaian) supaya satu format angka dipakai di kartu dan stream. Sumber: `docs/status/komparasi/14b-B3.md` (N14b-17).
 
+**Catatan terbuka dari audit 14b.5 (pemilik 2026-11-04; rencana rinci: [rencana-14b-5-tindak-lanjut.md](rencana-14b-5-tindak-lanjut.md)):**
+- **N14b-27 (terbukti dengan uji):** kartu Session rail tidak dibungkus `FeatureBoundary`; galat satu kartu menjatuhkan thread dan kartu lain. Perbaikan: `SessionRail` membungkus tiap anak dengan `FeatureBoundary` dan `resetKey` per percakapan, perilaku sama dengan 5b. Belum dikerjakan.
+- **N14b-28:** Collapse all / Expand all aktivitas di menu ⋯ dikerjakan di PR 233.
+- **N14b-29 (diputuskan pemilik: pakai usulan):** ikon bilah kanan atas Globe (buka dan fokus kartu Sources), Folder (kartu Files), Export (dialog ekspor percakapan), urutan toggle, Globe, Folder, Export, ⋯. Belum dikerjakan.
+
 Uji manual: lebar 1488–1712 px dengan percakapan ber-Explain di Electron nyata; fullscreen skala 125%.
 
 ### 14b.16 Dock bawah chat dan QuestionCard (K1, K2)
