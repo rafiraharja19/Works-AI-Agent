@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import * as React from "react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { BadgeList, Checkbox } from "@/components/kit";
 import { PromptDialog } from "@/components/ui/prompt-dialog";
@@ -121,6 +122,27 @@ describe("PromptDialog", () => {
     expect(onSubmit).toHaveBeenCalledWith("y-copy");
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(onCancel).toHaveBeenCalled();
+  });
+
+  it("returns focus to the element that had it before opening", async () => {
+    function Harness() {
+      const [open, setOpen] = React.useState(false);
+      const fallback = React.useRef<HTMLButtonElement>(null);
+      return (
+        <>
+          <button onClick={() => setOpen(true)}>Open</button>
+          <button ref={fallback}>Fallback</button>
+          <PromptDialog open={open} title="T" label="L" returnFocusTo={fallback} onSubmit={() => setOpen(false)} onCancel={() => setOpen(false)} />
+        </>
+      );
+    }
+    render(<Harness />);
+    const opener = screen.getByRole("button", { name: "Open" });
+    opener.focus();
+    fireEvent.click(opener);
+    await screen.findByRole("dialog");
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(document.activeElement).toBe(opener));
   });
 
   it("blocks an empty value", () => {

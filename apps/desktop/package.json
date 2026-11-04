@@ -12,6 +12,7 @@
     "test:ui-sweep": "node test/ui-sweep.mjs",
     "test:side-chat-interaksi": "node test/side-chat-interaksi.mjs",
     "test:composer-interaksi": "node test/composer-interaksi.mjs",
+    "test:prompt-dialog-interaksi": "node test/prompt-dialog-interaksi.mjs",
     "test:activity-interaksi": "node test/activity-interaksi.mjs",
     "test:e2e:window": "node test/e2e-window.mjs",
     "bundle:python": "node scripts/bundle-python.mjs",
