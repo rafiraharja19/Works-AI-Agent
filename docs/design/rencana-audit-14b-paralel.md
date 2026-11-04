@@ -38,6 +38,9 @@ Selesai bila cabang ter-push, memuat kedua cabang dan `main`, dan konfliknya dij
 - Commit dan push setiap laporan selesai (tahan putus). Perbarui `docs/status/audit-14b-<kelompok>.md` di setiap batas sub-fase.
 - Sub-fase dalam kelompok dikerjakan sesuai urutan nomor §3.6.
 - Di akhir kelompok: buka satu PR draf ke `main` berisi laporan kelompok, kirim notifikasi, lalu berhenti. Jangan merge.
+- **Tes dan CI berjalan paralel (permintaan pemilik 2026-11-04):**
+  - Bila baris non-visual butuh bukti tes, jalankan suite backend (`run_offline_tests.py`, dengan `WORKS_DATA_DIR` sementara) dan suite UI (`npm run typecheck`, `lint`, `test`) bersamaan di latar, bukan berurutan.
+  - PR kelompok yang hanya berisi `docs/**` tidak memicu CI (`paths-ignore` di `.github/workflows/ci.yml`). Bila PR menyentuh berkas lain, periksa CI ketiga PR kelompok bersamaan, bukan satu per satu.
 - Jangan sentuh `D:\VSCode\TaskuBuddyWebDevelopment` dan jangan pakai Supabase MCP.
 - Bila beban ternyata terlalu besar (mis. satu sub-fase lebih dari 60 baris rencana), berhenti dan minta main chat memecahnya.
 
