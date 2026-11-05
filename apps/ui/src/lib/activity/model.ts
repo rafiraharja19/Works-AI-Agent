@@ -99,14 +99,15 @@ export function summarizeGroup(items: readonly ToolActivityItem[]): GroupSummary
   return { status: running ? "running" : waiting ? "waiting" : "done", failed, cancelled, total: items.length, durationMs, counts, added, removed };
 }
 
-/** Baris identik berurutan (jenis, ringkasan, target, status akhir sama) digabung menjadi satu dengan pengali "(×N)". */
-export function collapseRepeats(items: readonly ToolActivityItem[]): Array<{ item: ToolActivityItem; repeat: number }> {
-  const rows: Array<{ item: ToolActivityItem; repeat: number }> = [];
+/** Baris identik berurutan (jenis, ringkasan, target, status akhir sama) digabung menjadi satu dengan pengali "(×N)"; durasinya dijumlahkan. */
+export function collapseRepeats(items: readonly ToolActivityItem[]): Array<{ item: ToolActivityItem; repeat: number; durationMs: number }> {
+  const rows: Array<{ item: ToolActivityItem; repeat: number; durationMs: number }> = [];
   for (const item of items) {
     const last = rows.at(-1);
     if (last && last.item.kind === item.kind && last.item.summary === item.summary && last.item.target === item.target && last.item.status === item.status && item.status !== "error") {
       last.repeat += 1;
-    } else rows.push({ item, repeat: 1 });
+      last.durationMs += item.duration_ms ?? 0;
+    } else rows.push({ item, repeat: 1, durationMs: item.duration_ms ?? 0 });
   }
   return rows;
 }
@@ -117,6 +118,25 @@ export function formatToolDuration(ms: number): string | null {
   const seconds = ms / 1000;
   if (seconds < 60) return `${seconds < 10 ? seconds.toFixed(1) : Math.round(seconds)}s`;
   return `${Math.floor(seconds / 60)}m ${Math.round(seconds % 60)}s`;
+}
+
+/** Durasi per baris/kartu dan label grup (mockup G4a): sub-detik tampil sebagai "0.9s" (minimal 0.1s); 0 atau tidak ada = disembunyikan. */
+export function formatStepDuration(ms: number): string | null {
+  if (!Number.isFinite(ms) || ms <= 0) return null;
+  return ms < 1000 ? `${Math.max(0.1, Math.round(ms / 100) / 10).toFixed(1)}s` : formatToolDuration(ms);
+}
+
+/** Jumlah hasil pencarian web: dari JSON `results`, atau baris tak kosong pada pratinjau teks. 0 = tidak diketahui. */
+export function resultCount(item: ToolActivityItem): number {
+  const text = item.result_preview?.trim();
+  if (!text || item.status !== "ok") return 0;
+  try {
+    const parsed = JSON.parse(text) as { results?: unknown };
+    if (Array.isArray(parsed.results)) return parsed.results.length;
+  } catch {
+    // pratinjau teks biasa: hitung barisnya di bawah
+  }
+  return text.split("\n").filter((line) => line.trim()).length;
 }
 
 /** Item selesai OK menutup sendiri ±600 ms kemudian; yang berjalan, menunggu, error, atau dihentikan tetap terbuka. */

@@ -196,12 +196,12 @@ async function suite(theme) {
   const out = Array.from({ length: 20 }, (_, i) => `file-${i + 1}.txt`).join(NL);
   await push({ type: "tool_activity", id: "c1", name: "run_shell", kind: "shell", summary: "Run command ls", target: "ls -la", status: "ok", duration_ms: 1800, exit_code: 0, result_preview: out });
   await push({ type: "tool_activity", id: "c2", name: "read_file", kind: "read", summary: "Read a.txt", target: "a.txt", status: "ok", duration_ms: 20 });
-  await push({ type: "tool_activity", id: "c3", name: "edit", kind: "edit", summary: "Edit b.txt", target: "b.txt", status: "error", error_code: "E_LOCKED", duration_ms: 40 });
+  await push({ type: "tool_activity", id: "c3", name: "edit", kind: "edit", summary: "Edit b.txt", target: "b.txt", status: "error", error_code: "E_LOCKED", result_preview: ["--- a/b.txt", "+++ b/b.txt", "@@ -1 +1 @@", "-a", "+b"].join(NL), duration_ms: 40 });
   await sleep(2500);
-  check("selesai: label kalimat lampau dengan '1 failed'", /Ran a command.*Read a file.*Edited a file.*1 failed/.test(String(await headerText())), String(await headerText()));
+  check("selesai: label kalimat lampau dengan '1 failed'", /Ran 1 command.*Read 1 file.*Edited 1 file.*1 failed/.test(String(await headerText())), String(await headerText()));
   check("grup tetap terbuka karena ada galat", (await expanded()) === "true");
   const state = await rows();
-  check("baris ok menutup, baris galat tetap terbuka", await ev(`(() => { const cards = [...document.querySelectorAll("[data-activity-card]")].map((c) => c.getAttribute("data-activity-card")); return cards.length === 1 && cards[0] === "edit"; })()`), JSON.stringify(state));
+  check("baris ok menutup, baris galat tetap terbuka", await ev(`(() => { const open = [...document.querySelectorAll("[data-activity-card]")].filter((c) => c.querySelector("[id]")).map((c) => c.getAttribute("data-activity-card")); return open.length === 1 && open[0] === "edit"; })()`), JSON.stringify(state));
   check("kartu galat bertepi merah dan memuat kode", await ev(`(() => { const card = document.querySelector('[data-activity-card="edit"]'); return !!card && /border-l-2/.test(card.className) && /E_LOCKED/.test(card.innerText); })()`));
   await shot(`${theme}-2-selesai-galat`);
 
@@ -307,22 +307,22 @@ async function suite(theme) {
   await push({ type: "token", text: "Saya mulai dari sini. " });
   await push({ type: "tool_activity", id: "n1", name: "read_file", kind: "read", summary: "Read a.txt", target: "a.txt", status: "ok", duration_ms: 1500 });
   await push({ type: "token", text: "Lalu saya ubah berkasnya. " });
-  await push({ type: "tool_activity", id: "n2", name: "edit", kind: "edit", summary: "Edit b.txt", target: "b.txt", status: "error", error_code: "E_LOCKED", duration_ms: 40 });
+  await push({ type: "tool_activity", id: "n2", name: "edit", kind: "edit", summary: "Edit b.txt", target: "b.txt", status: "error", error_code: "E_LOCKED", result_preview: ["--- a/b.txt", "+++ b/b.txt", "@@ -1 +1 @@", "-a", "+b"].join(NL), duration_ms: 40 });
   await push({ type: "tool_activity", id: "n3", name: "run_shell", kind: "shell", summary: "Run command ls", target: "ls", status: "running" });
   await sleep(500);
   const order = () => ev(`(() => [...document.querySelectorAll("[data-chat-column] [data-activity-group], [data-chat-column] .chat-prose")].map((n) => (n.hasAttribute("data-activity-group") ? "G" : "T")).join(""))()`);
-  await waitFor(async () => (await order()) === "TGTG" && (await ev(`!!document.querySelector('[data-activity-row="edit"] [data-activity-card]')`)), 15_000);
+  await waitFor(async () => (await order()) === "TGTG" && (await ev(`!!document.querySelector('[data-activity-row="edit"] [data-activity-card] [id]')`)), 15_000);
   check("narasi memutus grup: teks, grup, teks, grup", (await order()) === "TGTG", String(await order()));
   check("dua grup terpisah (Read a file / Edited a file...)", await ev(`document.querySelectorAll("[data-activity-group]").length === 2`));
   // accordion per aksi: baris galat bisa dilipat lalu dibuka lagi
   const errBtn = `document.querySelector('[data-activity-row="edit"] button[aria-expanded]')`;
-  check("baris galat terbuka dengan kartu rincian", (await ev(`${errBtn}?.getAttribute("aria-expanded")`)) === "true" && (await ev(`!!document.querySelector('[data-activity-row="edit"] [data-activity-card]')`)));
+  check("baris galat terbuka dengan kartu rincian", (await ev(`${errBtn}?.getAttribute("aria-expanded")`)) === "true" && (await ev(`!!document.querySelector('[data-activity-row="edit"] [data-activity-card] [id]')`)));
   await ev(`${errBtn}.scrollIntoView({ block: "center" })`);
   await sleep(300);
   await ev(`${errBtn}.__marker = 1; window.__hit = null; document.addEventListener("click", (e) => { window.__hit = e.target.tagName + ":" + (e.target.closest("[data-activity-row]")?.getAttribute("data-activity-row") ?? "-"); }, { once: true, capture: true })`);
   await click(errBtn);
   await sleep(300);
-  check("klik baris galat melipat kartunya", (await ev(`${errBtn}?.getAttribute("aria-expanded")`)) === "false" && (await ev(`!document.querySelector('[data-activity-row="edit"] [data-activity-card]')`)), String(await ev(`${errBtn}?.getAttribute("aria-expanded") + "/" + !!document.querySelector('[data-activity-row="edit"] [data-activity-card]') + " marker=" + ${errBtn}?.__marker + " hit=" + window.__hit`)));
+  check("klik baris galat melipat kartunya", (await ev(`${errBtn}?.getAttribute("aria-expanded")`)) === "false" && (await ev(`!document.querySelector('[data-activity-row="edit"] [data-activity-card] [id]')`)), String(await ev(`${errBtn}?.getAttribute("aria-expanded") + "/" + !!document.querySelector('[data-activity-row="edit"] [data-activity-card]') + " marker=" + ${errBtn}?.__marker + " hit=" + window.__hit`)));
   await click(errBtn);
   await sleep(300);
   check("klik lagi membuka kartu galat (kode dan rincian)", await ev(`/E_LOCKED/.test(document.querySelector('[data-activity-row="edit"] [data-activity-card]')?.innerText ?? "")`));

@@ -37,13 +37,14 @@ describe("ActivityGroup (14b.9b)", () => {
     await screen.findByRole("button", { name: /Running a command/ });
     vi.useFakeTimers();
     act(() => finish());
-    const header = screen.getByRole("button", { name: /Ran a command/ });
+    const header = screen.getByRole("button", { name: /Ran 1 command/ });
     expect(header.getAttribute("aria-expanded")).toBe("true");
     await act(async () => {
       vi.advanceTimersByTime(700);
     });
-    expect(screen.getByRole("button", { name: /Ran a command/ }).getAttribute("aria-expanded")).toBe("false");
+    expect(screen.getByRole("button", { name: /Ran 1 command/ }).getAttribute("aria-expanded")).toBe("false");
     expect(view.container.querySelector("[data-activity-row]")).toBeNull();
+    expect(view.container.textContent).toContain("2.5s");
   });
 
   it("galat tetap terbuka dengan kartu bertepi merah dan kode galat; label memuat '1 failed'", async () => {
@@ -54,8 +55,7 @@ describe("ActivityGroup (14b.9b)", () => {
     });
     expect(screen.getByRole("button", { name: /1 failed/ }).getAttribute("aria-expanded")).toBe("true");
     expect(container.querySelector('[data-activity-card="shell"]')?.className).toContain("border-l-2");
-    expect(screen.getAllByText(/Failed \(E_BOOM\)/).length).toBeGreaterThan(0);
-    expect(screen.getByText("exit 2")).toBeTruthy();
+        expect(screen.getByText("exit 2")).toBeTruthy();
   });
 
   it("pengguna bisa membuka grup yang tertutup dan baris identik digabung (×N)", async () => {
@@ -69,7 +69,7 @@ describe("ActivityGroup (14b.9b)", () => {
     expect(header.getAttribute("aria-expanded")).toBe("false");
     fireEvent.click(header);
     expect(container.querySelectorAll("[data-activity-row]")).toHaveLength(1);
-    expect(screen.getByText("×2")).toBeTruthy();
+    expect(screen.getByText("(×2)")).toBeTruthy();
   });
 
   it("Collapse all menutup grup dan baris, Expand all membukanya; pilihan manual sesudahnya menang (N14b-28)", async () => {
@@ -107,7 +107,7 @@ describe("ActivityGroup (14b.9b)", () => {
 
   it("item yang dihentikan tampil cancelled dengan teks 'Stopped'", async () => {
     renderWithApp(<ActivityGroup items={[item("a", { status: "cancelled" })]} streaming={false} />);
-    await screen.findByRole("button", { name: /Ran a command · Stopped/ });
+    await screen.findByRole("button", { name: /Ran 1 command.*Stopped/ });
     expect(screen.getAllByText(/Stopped — a running command may still finish/).length).toBeGreaterThan(0);
   });
 

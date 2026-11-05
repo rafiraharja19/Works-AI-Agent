@@ -1,11 +1,11 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { AppWindow, Brain, ChevronRight, FilePlus, FileText, Globe, Loader2, Pencil, Plug, Search, SlidersHorizontal, Terminal, Wrench, type LucideIcon } from "lucide-react";
-import { ActivityCard } from "@/components/activity/activity-cards";
+import { AppWindow, Brain, Check, ChevronRight, FilePlus, FileText, Globe, Loader2, Pencil, Plug, Search, SlidersHorizontal, Terminal, Wrench, X, type LucideIcon } from "lucide-react";
+import { ActivityCardBody, hasCardBody } from "@/components/activity/activity-cards";
 import { UnstyledButton } from "@/components/ui/unstyled";
 import { useI18n } from "@/lib/i18n";
 import { currentActivityCommand, subscribeActivityCommand } from "@/lib/activity-collapse";
-import { groupLabel } from "@/lib/activity/label";
-import { AUTO_CLOSE_MS, collapseRepeats, formatToolDuration, keepsOpen, recalledCount, summarizeGroup, type ToolActivityItem, type ToolKind } from "@/lib/activity/model";
+import { groupLabelParts, mcpTitle } from "@/lib/activity/label";
+import { AUTO_CLOSE_MS, collapseRepeats, formatStepDuration, keepsOpen, recalledCount, summarizeGroup, type ToolActivityItem, type ToolKind } from "@/lib/activity/model";
 
 const ICONS: Record<ToolKind, LucideIcon> = {
   shell: Terminal,
@@ -40,10 +40,14 @@ export function useActivityCommand(apply: (open: boolean) => void): void {
   useEffect(() => subscribeActivityCommand(() => latest.current(currentActivityCommand() === "expand")), []);
 }
 
-/** Buka/tutup satu baris: terbuka selama berjalan atau error; selesai OK menutup ±600 ms kemudian; pilihan pengguna menang. */
+/** Kartu melipat bawaan per jenis: perintah dan baca berkas tertutup, jenis lain menampilkan rincian (diff, hasil pencarian, input/hasil MCP). */
+const restOpen = (item: ToolActivityItem) => item.kind !== "shell" && item.kind !== "read";
+
+/** Buka/tutup isi satu kartu: terbuka selama berjalan atau error; selesai OK kembali ke bawaan jenisnya ±600 ms kemudian; pilihan pengguna menang. */
 function useRowOpen(item: ToolActivityItem): [boolean, () => void] {
   const keeps = keepsOpen(item);
-  const [held, setHeld] = useState(keeps);
+  const rest = restOpen(item);
+  const [held, setHeld] = useState(keeps || rest);
   const [manual, setManual] = useState<boolean | null>(null);
   useActivityCommand(setManual);
   useEffect(() => {
@@ -51,50 +55,99 @@ function useRowOpen(item: ToolActivityItem): [boolean, () => void] {
       setHeld(true);
       return;
     }
-    const id = window.setTimeout(() => setHeld(false), AUTO_CLOSE_MS);
+    const id = window.setTimeout(() => setHeld(rest), AUTO_CLOSE_MS);
     return () => window.clearTimeout(id);
-  }, [keeps]);
+  }, [keeps, rest]);
   const open = manual ?? held;
   return [open, () => setManual(!open)];
 }
 
-function ActivityRow({ item, repeat }: { item: ToolActivityItem; repeat: number }) {
+function RowTitle({ item, summary }: { item: ToolActivityItem; summary: string }) {
+  const { t } = useI18n();
+  const target = item.target ?? item.summary;
+  const accent = "font-mono text-accent-link";
+  return (
+    <span data-activity-summary="" className="min-w-0 truncate">
+      {item.kind === "shell" ? (
+        <span className="font-mono text-foreground">$ {target}</span>
+      ) : item.kind === "read" ? (
+        <>
+          {t("act.title.read")} <span className={accent}>{target}</span>
+        </>
+      ) : item.kind === "edit" || item.kind === "write" ? (
+        <>
+          <span className={accent}>{target}</span>
+        </>
+      ) : item.kind === "mcp" ? (
+        mcpTitle(item)
+      ) : (
+        summary
+      )}
+    </span>
+  );
+}
+
+/** Satu kartu langsung di bawah grup (G4a): kepala = ikon status, judul, "(×N)", exit/galat, durasi; isi hanya bila ada rincian. */
+function ActivityRow({ item, repeat, durationMs, showTitle }: { item: ToolActivityItem; repeat: number; durationMs: number; showTitle: boolean }) {
   const { t } = useI18n();
   const [open, toggle] = useRowOpen(item);
   const bodyId = useId();
-  const Icon = ICONS[item.kind];
+  const hasBody = hasCardBody(item);
   const running = item.status === "running";
+  const failed = item.status === "error";
   const elapsed = useElapsed(running);
-  const duration = formatToolDuration(running ? elapsed : (item.duration_ms ?? 0));
+  const duration = formatStepDuration(running ? elapsed : durationMs);
   const recalled = recalledCount(item);
-  const summary = recalled > 0 ? (recalled === 1 ? t("act.recalled.one") : t("act.recalled.many", { n: recalled })) : item.summary;
+  const summary = recalled > 0 ? (recalled === 1 ? t("act.recalled.one") : t("act.recalled.many", { n: recalled })) : item.kind === "search" || item.kind === "fetch" ? (item.target ?? item.summary) : item.summary;
+  const shellOk = item.kind === "shell" && item.status === "ok";
+  const Icon = shellOk ? Check : failed ? X : ICONS[item.kind];
+  const exit = typeof item.exit_code === "number" && item.exit_code !== 0 ? t("act.exit", { code: item.exit_code }) : null;
+  const failure = failed ? (exit ?? t("act.failedWith", { code: item.error_code ?? "error" })) : null;
+  const cardClass = `overflow-hidden rounded-md ${failed ? "border-l-2 border-destructive bg-destructive/5" : "border border-border/60 bg-surface-2/20"}`;
+  if (!showTitle) {
+    // Satu tool MCP dalam grupnya: judul, status, dan durasi sudah di header grup; kartu hanya memuat rincian.
+    return (
+      <li data-activity-row={item.kind} data-status={item.status}>
+        <div data-activity-card={item.kind} className={cardClass}>
+          <div className="space-y-1.5 px-3 py-2">
+            {failure ? <p className="activity-detail-text font-semibold text-destructive-text">{failure}</p> : null}
+            <ActivityCardBody item={item} />
+          </div>
+        </div>
+      </li>
+    );
+  }
+  const head = (
+    <>
+      {running ? <Loader2 className="icon-sm shrink-0 animate-spin motion-reduce:animate-none" aria-hidden /> : <Icon className={`icon-sm shrink-0 ${failed ? "text-destructive-text" : shellOk ? "text-success-text" : ""}`} aria-hidden />}
+      <RowTitle item={item} summary={summary} />
+      {repeat > 1 ? <span className="shrink-0 activity-detail-text tabular-nums">{t("act.repeat", { n: repeat })}</span> : null}
+      <span className="flex-1" />
+      {failure ? <span className="shrink-0 font-mono activity-detail-text text-destructive-text">{failure}</span> : null}
+      {duration ? <span className="shrink-0 activity-detail-text tabular-nums">{duration}</span> : null}
+    </>
+  );
+  const headClass = "flex min-h-8 w-full items-center gap-2 px-3 text-left activity-text text-muted-foreground";
   return (
     <li data-activity-row={item.kind} data-status={item.status}>
-      <div className="flex items-center gap-1">
-      <UnstyledButton
-        type="button"
-        onClick={toggle}
-        aria-expanded={open}
-        aria-controls={bodyId}
-        className="flex min-h-7 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-md px-1 text-left activity-text text-muted-foreground hover:text-foreground"
-      >
-        <ChevronRight className={`icon-sm shrink-0 transition-transform duration-(--duration-fast) motion-reduce:transition-none ${open ? "rotate-90" : ""}`} aria-hidden />
-        {running ? <Loader2 className="icon-sm shrink-0 animate-spin motion-reduce:animate-none" aria-hidden /> : <Icon className={`icon-sm shrink-0 ${item.status === "error" ? "text-destructive-text" : ""}`} aria-hidden />}
-        <span data-activity-summary="" className="min-w-0 flex-1 truncate">{summary}</span>
-        {repeat > 1 ? <span className="shrink-0 tabular-nums">{t("act.repeat", { n: repeat })}</span> : null}
-        {item.status === "error" ? <span className="shrink-0 text-destructive-text">{t("act.failedWith", { code: item.error_code ?? "error" })}</span> : null}
-        {duration ? <span className="shrink-0 tabular-nums">{duration}</span> : null}
-      </UnstyledButton>
+      <div data-activity-card={item.kind} className={cardClass}>
+        {hasBody ? (
+          <UnstyledButton type="button" onClick={toggle} aria-expanded={open} aria-controls={bodyId} className={`${headClass} cursor-pointer hover:text-foreground`}>
+            {head}
+          </UnstyledButton>
+        ) : (
+          <div className={headClass}>{head}</div>
+        )}
+        {hasBody && open ? (
+          <div id={bodyId} className="space-y-1.5 border-t border-border/60 px-3 py-2">
+            <ActivityCardBody item={item} />
+          </div>
+        ) : null}
+      </div>
       {recalled > 0 ? (
-        <UnstyledButton type="button" onClick={() => (window.location.hash = "#/knowledge")} className="shrink-0 cursor-pointer rounded-md px-1 activity-detail-text text-accent-link hover:underline">
+        <UnstyledButton type="button" onClick={() => (window.location.hash = "#/knowledge")} className="mt-0.5 cursor-pointer rounded-md px-1 activity-detail-text text-accent-link hover:underline">
           {t("act.recalled.open")}
         </UnstyledButton>
-      ) : null}
-      </div>
-      {open ? (
-        <div id={bodyId} className="ml-6 mt-1">
-          <ActivityCard item={item} />
-        </div>
       ) : null}
     </li>
   );
@@ -120,7 +173,7 @@ export function ActivityGroup({ items, streaming }: { items: readonly ToolActivi
   const open = manual ?? held;
   const bodyId = useId();
   const elapsed = useElapsed(live && streaming);
-  const duration = formatToolDuration(live ? elapsed : summary.durationMs);
+  const duration = formatStepDuration(live ? elapsed : summary.durationMs);
   if (items.length === 0) return null;
   const rows = collapseRepeats(items);
   return (
@@ -133,14 +186,29 @@ export function ActivityGroup({ items, streaming }: { items: readonly ToolActivi
         className="flex min-h-8 cursor-pointer items-center gap-2 rounded-md px-1 text-left activity-text text-muted-foreground hover:text-foreground"
       >
         <ChevronRight className={`icon-sm shrink-0 transition-transform duration-(--duration-fast) motion-reduce:transition-none ${open ? "rotate-90" : ""}`} aria-hidden />
-        <span aria-live="polite">{groupLabel(items, summary, t)}</span>
+        <span aria-live="polite">
+          {groupLabelParts(items, summary, t).map((part, index) => (
+            <span key={part.text}>
+              {index > 0 ? ", " : ""}
+              {part.text}
+              {part.added || part.removed ? (
+                <span className="ml-1.5">
+                  <span className="text-success-text">+{part.added ?? 0}</span> <span className="text-destructive-text">−{part.removed ?? 0}</span>
+                </span>
+              ) : null}
+              {part.note ? <span className="font-normal"> · {part.note}</span> : null}
+            </span>
+          ))}
+          {summary.status === "done" && summary.failed > 0 ? <span className="text-destructive-text"> · {t("act.failed", { n: summary.failed })}</span> : null}
+          {summary.status === "done" && summary.cancelled > 0 ? <span> · {t("act.stopped")}</span> : null}
+        </span>
         {items.some((entry) => entry.auto) ? <span data-auto-badge="" className="rounded-full border border-border px-1.5 activity-detail-text">{t("act.auto")}</span> : null}
-        {duration ? <span className="font-normal tabular-nums">{duration}</span> : null}
+        {duration ? <span className="font-normal tabular-nums">· {duration}</span> : null}
       </UnstyledButton>
       {open ? (
         <ul id={bodyId} className="ml-2 space-y-0.5 border-l border-border pl-3">
-          {rows.map(({ item, repeat }) => (
-            <ActivityRow key={item.id} item={item} repeat={repeat} />
+          {rows.map(({ item, repeat, durationMs }) => (
+            <ActivityRow key={item.id} item={item} repeat={repeat} durationMs={durationMs} showTitle={!(items.length === 1 && item.kind === "mcp")} />
           ))}
         </ul>
       ) : null}

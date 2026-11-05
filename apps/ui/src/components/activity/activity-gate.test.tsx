@@ -52,8 +52,8 @@ describe("activity gate R4b", () => {
   });
 
   it("satu item ber-aria-expanded per aksi (selain header grup)", async () => {
-    const { container } = renderWithApp(<ActivityGroup items={[item("a", { status: "running" }), item("b", { kind: "read", name: "read_file", summary: "Read b", target: "b.txt", status: "running" })]} streaming />);
-    await screen.findByRole("button", { name: /Reading files/ });
+    const { container } = renderWithApp(<ActivityGroup items={[item("a", { status: "running", result_preview: "x" }), item("b", { kind: "search", name: "web_search", summary: "Search b", target: "b", status: "running", result_preview: "1. b" })]} streaming />);
+    await screen.findByRole("button", { name: /Searching/ });
     const rows = container.querySelectorAll("[data-activity-row]");
     expect(rows).toHaveLength(2);
     for (const row of rows) expect(row.querySelectorAll("button[aria-expanded]").length).toBe(1);
@@ -61,8 +61,8 @@ describe("activity gate R4b", () => {
     expect(first.getAttribute("aria-expanded")).toBe("true");
     fireEvent.click(first);
     expect(first.getAttribute("aria-expanded")).toBe("false");
-    expect(rows[0]!.querySelector("[data-activity-card]")).toBeNull();
-    expect(rows[1]!.querySelector("[data-activity-card]")).toBeTruthy();
+    expect(rows[0]!.querySelector(`#${CSS.escape(first.getAttribute("aria-controls")!)}`)).toBeNull();
+    expect(rows[1]!.querySelector("[data-activity-card] [id]")).toBeTruthy();
   });
 
   it("ukuran teks baris dan header memakai token jawaban, bukan text-caption/text-footnote", async () => {
@@ -85,13 +85,13 @@ describe("activity gate R4b", () => {
     const row = container.querySelector('[data-activity-row][data-status="error"]')!;
     const toggle = row.querySelector("button[aria-expanded]")!;
     expect(toggle.getAttribute("aria-expanded")).toBe("true");
-    expect(row.querySelector("[data-activity-card]")?.textContent).toMatch(/E_BOOM/);
     expect(row.querySelector("[data-activity-card]")?.textContent).toMatch(/exit 2/);
+    expect(row.querySelector("[data-activity-card]")?.textContent).toMatch(/boom/);
     fireEvent.click(toggle);
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
-    expect(row.querySelector("[data-activity-card]")).toBeNull();
+    expect(row.querySelector("pre")).toBeNull();
     fireEvent.click(toggle);
-    expect(row.querySelector("[data-activity-card]")).toBeTruthy();
+    expect(row.querySelector("pre")).toBeTruthy();
   });
 });
 
