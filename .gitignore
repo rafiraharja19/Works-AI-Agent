@@ -36,3 +36,6 @@ apps/desktop/dist-installer/
 
 # Data pratinjau UI (13.2-g)
 .preview-data/
+
+# graphify (peta kode lokal, dibangun ulang oleh git hook)
+graphify-out/
