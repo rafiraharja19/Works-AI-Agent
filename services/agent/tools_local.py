@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import difflib
 import fnmatch
+import logging
 import os
 import re
 import shutil
@@ -50,6 +51,8 @@ from permissions import (
 )
 from providers.tools import FunctionDeclaration, Tool
 from store import audit, checkpoints, db
+
+logger = logging.getLogger(__name__)
 
 MAX_READ_BYTES = 1_000_000
 DEFAULT_READ_CHARS = 20_000
@@ -958,6 +961,70 @@ def _checkpoint(tool: str, paths: list[Path]) -> Optional[dict[str, Any]]:
     return None
 
 
+SCAN_MAX_DEPTH = 2
+SCAN_MAX_ENTRIES = 500
+SCAN_MAX_NEW = 50
+SCAN_SKIP_DIRS = frozenset({"node_modules", ".git", ".venv", "__pycache__"})
+
+
+def snapshot_dir(cwd: Path, *, allow_truncated: bool = False) -> Optional[dict[str, int]]:
+    """Nama berkas -> mtime di ``cwd`` (kedalaman <= 2, <= 500 entri, tanpa folder dependensi/cache dan tautan).
+
+    ``None`` bila pindai gagal, atau terpotong batas entri kecuali ``allow_truncated``: snapshot SEBELUM yang tidak lengkap membuat berkas lama
+    tampak baru di snapshot SESUDAH, dan Roll back akan menghapusnya."""
+    seen: dict[str, int] = {}
+    count = 0
+    truncated = False
+    try:
+        stack = [(Path(cwd), 0)]
+        while stack:
+            if count >= SCAN_MAX_ENTRIES:
+                truncated = True
+                break
+            folder, depth = stack.pop()
+            with os.scandir(folder) as entries:
+                for entry in entries:
+                    count += 1
+                    if count > SCAN_MAX_ENTRIES:
+                        truncated = True
+                        break
+                    if permissions_module.is_link_like(entry.path):
+                        continue
+                    if entry.is_dir(follow_symlinks=False):
+                        if depth < SCAN_MAX_DEPTH and entry.name not in SCAN_SKIP_DIRS:
+                            stack.append((Path(entry.path), depth + 1))
+                    elif entry.is_file(follow_symlinks=False):
+                        seen[entry.path] = entry.stat(follow_symlinks=False).st_mtime_ns
+                if truncated:
+                    break
+    except OSError as exc:
+        logger.warning("pindai cwd gagal: %s", type(exc).__name__)
+        return None
+    if truncated and not allow_truncated:
+        logger.warning("pindai cwd terpotong batas %d entri; berkas baru tidak dicatat", SCAN_MAX_ENTRIES)
+        return None
+    return seen
+
+
+def record_new_files(tool: str, cwd: Path, before: Optional[dict[str, int]]) -> int:
+    """Catat berkas yang muncul di ``cwd`` sejak ``before`` (maks 50) sebagai ``existed`` = 0. Tidak mencatat apa pun bila ``before`` tidak lengkap. Tidak pernah melempar."""
+    if before is None:
+        return 0
+    try:
+        after = snapshot_dir(cwd, allow_truncated=True)
+        if after is None:
+            return 0
+        new = [Path(p) for p in after if p not in before]
+        new = [p for p in new if not permissions_module.is_protected(p) and permissions_module.stays_inside(p, cwd)][:SCAN_MAX_NEW]
+        if not new:
+            return 0
+        context = run_context.current()
+        return checkpoints.record_created(new, tool=tool, conversation_id=context.conversation_id, task_id=context.task_id, channel=context.channel)
+    except Exception as exc:  # noqa: BLE001 - mencatat tidak boleh menggagalkan alat
+        logger.warning("catat berkas baru gagal: %s", type(exc).__name__)
+        return 0
+
+
 def _do_write(args: dict) -> dict:
     path = resolve_path(str(args.get("path") or ""), "readwrite")
     content = str(args.get("content") or "")
@@ -1271,11 +1338,13 @@ def _do_shell(args: dict) -> dict:
             return env
     if args.get("background") is True:
         return _start_background(command, Path(cwd), env)
+    before = snapshot_dir(Path(cwd))
     try:
         result = executor_module.get_executor().run(command, Path(cwd), timeout=args.get("timeout_seconds"), env=env or None)
     except executor_module.ExecutorError as exc:
         audit_event("run_shell", "failed", "executor not available", {"reason": str(exc)[:200]})
         return _error("executor_unavailable", f"The executor is not available: {exc}")
+    record_new_files("run_shell", Path(cwd), before)
     secret_list = list(env.values())
     stdout, stderr = redact_values(result.stdout, secret_list), redact_values(result.stderr, secret_list)
     condensed = shell_output.condense(stdout, stderr, run_context.current().conversation_id)  # disensor lebih dulu: salinan utuh dan ringkasan tidak memuat rahasia
