@@ -174,21 +174,31 @@ async function run(theme) {
   await shot(`${theme}-2-paralel`);
   // Hover: baris aksi dan timestamp tersembunyi sampai kursor di atas pesan (side chat dan main chat)
   const opacityOf = (expr) => ev(`(() => { const el = ${expr}; return el ? Number(getComputedStyle(el).opacity) : null; })()`);
+  /** Pindah kursor ke pusat elemen (setelah digulir ke tengah), ulangi sampai kondisi terpenuhi atau batas waktu. */
+  const hoverUntil = async (pointExpr, condExpr, timeout = 3_000) => {
+    const end = Date.now() + timeout;
+    while (Date.now() < end) {
+      const pt = await ev(`(() => { const el = ${pointExpr}; if (!el) return null; el.scrollIntoView?.({ block: "center" }); const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
+      if (pt) await mouse("mouseMoved", pt.x, pt.y, 0);
+      await sleep(200);
+      if (await ev(`(() => { try { return ${condExpr}; } catch { return false; } })()`)) return true;
+    }
+    return false;
+  };
   await mouse("mouseMoved", 5, 5, 0);
   await sleep(300);
   const answerRow = `document.querySelectorAll("[data-side-chat-answer] [data-message-actions]")[0]`;
   const userRow = `document.querySelector("[data-side-chat] [data-message-actions]")`;
   const idle = [await opacityOf(answerRow), await opacityOf(userRow)];
   check("side chat: aksi jawaban dan timestamp tersembunyi tanpa hover (juga jawaban terbaru)", idle[0] === 0 && idle[1] === 0, JSON.stringify(idle));
-  await mouse("mouseMoved", ...(await ev(`(() => { const r = document.querySelector("[data-side-chat-answer]").getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`)), 0);
-  await sleep(350);
+  // Hover: arahkan ke tengah jawaban yang terlihat, ulangi sampai baris aksi muncul (transisi 150 ms, layar bisa tertutup composer)
+  await hoverUntil(`document.querySelector("[data-side-chat-answer]")`, `Number(getComputedStyle(document.querySelector("[data-side-chat-answer] [data-message-actions]")).opacity) === 1`);
   const hovered = await ev(`(() => { const row = document.querySelector("[data-side-chat-answer] [data-message-actions]"); return { opacity: Number(getComputedStyle(row).opacity), time: !!row.querySelector("time"), buttons: row.querySelectorAll("button").length }; })()`);
   check("side chat: hover memunculkan Copy, Send to main, dan timestamp", hovered.opacity === 1 && hovered.time && hovered.buttons === 2, JSON.stringify(hovered));
   await shot(`${theme}-2b-hover`);
   const mainIdle = await opacityOf(`document.querySelector("[data-chat-column] [data-message-time]")`);
   check("main chat: timestamp pesan tersembunyi tanpa hover", mainIdle === 0, String(mainIdle));
-  await mouse("mouseMoved", ...(await ev(`(() => { const t = document.querySelector("[data-chat-column] [data-message-time]"); const r = t.closest("[class*=group]").getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`)), 0);
-  await sleep(350);
+  await hoverUntil(`document.querySelector("[data-chat-column] [data-message-time]")?.closest("[class*=group]")`, `Number(getComputedStyle(document.querySelector("[data-chat-column] [data-message-time]")).opacity) === 1`);
   check("main chat: hover memunculkan timestamp", (await opacityOf(`document.querySelector("[data-chat-column] [data-message-time]")`)) === 1);
   await mouse("mouseMoved", 5, 5, 0);
 
@@ -276,13 +286,19 @@ async function run(theme) {
   await ev(`localStorage.removeItem("works.sideChat.layout")`);
   await page.send("Page.reload");
   await waitFor(() => ev(`document.querySelector("[data-chat-column]") && document.readyState === "complete"`));
+  // Ctrl+; butuh jawaban terakhir di main chat (anchor). Setelah muat ulang pesan dimuat asinkron: tunggu dulu, kalau tidak panel tidak terbuka tanpa galat di harness.
+  await waitFor(() => ev(`document.querySelectorAll("[data-chat-column] [data-message-time]").length >= 1`), 10_000);
   await sleep(900);
   await ctrlSemicolon();
   await waitFor(() => ev(`!!${PANEL}`));
+  // Tunggu tombol Send to main ter-render (panel muncul sebelum tab dan jawaban selesai dimuat setelah muat ulang)
+  const sendReady = await waitFor(() => ev(`!!document.querySelector('[data-side-chat] [aria-label*="main chat" i]')`), 10_000);
   console.log("   send-to-main:", JSON.stringify(await ev(`[...document.querySelectorAll("[data-side-chat] button")].map((b) => b.getAttribute("aria-label") || b.title).filter(Boolean)`)));
+  if (!sendReady) console.log("   diagnosis:", JSON.stringify(await ev(`(() => { const p = document.querySelector("[data-side-chat]"); const w = document.querySelector("[data-side-chat-wrapper]"); return { layout: document.querySelector("[data-side-chat-layout]")?.getAttribute("data-side-chat-layout") ?? null, wrapperRect: w ? w.getBoundingClientRect().toJSON() : null, tabs: document.querySelectorAll("[data-side-chat-tab]").length, answers: document.querySelectorAll("[data-side-chat-answer]").length, buttons: p ? p.querySelectorAll("button").length : -1, text: (p?.innerText ?? "").slice(0, 200) }; })()`)));
   await ev(`document.querySelector('[data-side-chat] [aria-label*="main chat" i]')?.click()`);
-  await sleep(400);
-  const prefill = await ev(`(document.querySelector("[data-composer-input]")?.value ?? document.querySelector("[data-composer-input]")?.innerText) ?? ""`);
+  const prefillExpr = `(document.querySelector("[data-composer-input]")?.value ?? document.querySelector("[data-composer-input]")?.innerText) ?? ""`;
+  await waitFor(async () => (await ev(prefillExpr)).length > 0, 5_000);
+  const prefill = sendReady ? await ev(prefillExpr) : "";
   check("Send to main chat mengisi composer utama tanpa mengirim", prefill.length > 0, JSON.stringify(prefill.slice(0, 40)));
   const mainAfter = await mainText();
   check("tidak ada pesan baru di main chat", !mainAfter.includes(prefill.slice(0, 20)) || prefill.length === 0);
