@@ -212,11 +212,11 @@ async function suite(theme) {
   await shot(`${theme}-3-shell`);
 
   await push({ type: "token", text: "Selesai." });
-  await push({ type: "done", conversation_id: "conv-uji", message_id: null, model: null, route: null, sources: null, web_sources: null, images: null, message: "Selesai." });
+  await push({ type: "done", conversation_id: "conv-uji", message_id: null, model: null, route: null, sources: null, web_sources: null, images: null, message: "Selesai.", duration_ms: 4300 });
   await ev(`window.__close()`);
   await sleep(800);
   check("setelah giliran selesai grup tetap ada dengan durasi tersimpan", Boolean(await groupState()) && /1\.8s|1\.9s|\d+s/.test(String(await headerText())), String(await headerText()));
-  check("ringkasan giliran 'Worked for … · Ran a command…' tampil di bawah jawaban", await ev(`/Worked for .* · Ran a command/.test(document.querySelector("[data-turn-summary]")?.innerText ?? "")`), String(await ev(`document.querySelector("[data-turn-summary]")?.innerText ?? null`)));
+  check("ringkasan giliran 'Worked for 4.3s' memakai duration_ms backend (R4d), bukan jam klien", await ev(`/Worked for 4\.3s · Ran a command/.test(document.querySelector("[data-turn-summary]")?.innerText ?? "")`), String(await ev(`document.querySelector("[data-turn-summary]")?.innerText ?? null`)));
   check("footer 'Changed 2 files · View changes · Roll back' tampil di jawaban terakhir", await ev(`/Changed 2 files/.test(document.querySelector("[data-turn-changes]")?.innerText ?? "") && /View changes/.test(document.querySelector("[data-turn-changes]")?.innerText ?? "") && /Roll back/.test(document.querySelector("[data-turn-changes]")?.innerText ?? "")`), String(await ev(`document.querySelector("[data-turn-changes]")?.innerText ?? null`)));
   await ev(`document.querySelector("[data-turn-changes]")?.scrollIntoView({ block: "center" })`);
   await sleep(400);
@@ -388,18 +388,18 @@ async function suite(theme) {
   await click(editorBox);
   await page.send("Input.insertText", { text: "uji sambung ulang" });
   await key("Enter", { code: "Enter", vk: 13, text: "\r" });
-  const sawReconnecting = await waitFor(() => ev(`/Reconnecting…/.test(document.querySelector("[data-activity-header]")?.innerText ?? "")`), 8000);
-  check("stream putus tanpa frame penutup: strip \"Reconnecting…\" tampil", Boolean(sawReconnecting));
+  const sawReconnecting = await waitFor(() => ev(`/Reconnecting…/.test(document.querySelector("[data-reconnecting]")?.innerText ?? "")`), 8000);
+  check("stream putus tanpa frame penutup: baris \"Reconnecting…\" tampil di kolom chat (R4d), bukan header", Boolean(sawReconnecting) && await ev(`!document.querySelector("[data-activity-header]") && !!document.querySelector("[data-reconnecting]")?.closest("[data-chat-column], [data-page-scroll]") && getComputedStyle(document.querySelector("[data-reconnecting] span")).fontSize === getComputedStyle(document.querySelector("[data-thinking], [data-reconnecting]")).fontSize`));
   await shot(`${theme}-5-reconnecting`);
   await waitFor(() => ev(`typeof window.__push2 === "function"`), 8000);
   check("penyambungan memakai ?after=<id terakhir>", await ev(`window.__eventsUrls.some((u) => u.endsWith("/api/tasks/t-rc/events?after=1"))`), String(await ev(`window.__eventsUrls.join(",")`)));
   await ev(`window.__push2(2, { type: "token", text: "Pulih." })`);
   await sleep(600);
-  check("pulih: \"Reconnecting…\" hilang begitu frame berikutnya tiba", await ev(`!/Reconnecting…/.test(document.body.innerText)`));
-  await ev(`window.__push2(3, { type: "task_status", status: "budget_exceeded", message: "The task hit its time limit." })`);
+  check("pulih: \"Reconnecting…\" hilang begitu frame berikutnya tiba", await ev(`!/Reconnecting…/.test(document.body.innerText) && !document.querySelector("[data-reconnecting]")`));
+  await ev(`window.__push2(3, { type: "task_status", status: "teleported", message: "The task hit its time limit." })`);
   await ev(`window.__close2()`);
   await sleep(800);
-  check("task_status budget_exceeded: giliran berhenti sebagai terputus dengan catatan server", await ev(`!document.querySelector("[data-activity-header]") && /time limit/.test(document.body.innerText)`));
+  check("task_status tak dikenal (N14b-85): giliran berhenti aman sebagai terputus dengan catatan server", await ev(`!document.querySelector("[data-activity-header]") && /time limit/.test(document.body.innerText)`));
   await shot(`${theme}-6-budget`);
 }
 

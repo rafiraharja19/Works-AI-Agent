@@ -46,26 +46,25 @@ export function upsertBackground(list: readonly BackgroundTask[], item: Backgrou
 }
 
 /**
- * Frame `task_status` menutup giliran yang tidak selesai normal. Dikembalikan tambalan pesan, atau `null` untuk status yang
- * tidak dikenal (stream lalu diperlakukan terputus seperti sebelumnya). Aktivitas tool yang masih berjalan ikut ditutup.
+ * Frame `task_status` menutup giliran yang tidak selesai normal. Dikembalikan tambalan pesan. Status yang
+ * tidak dikenal (N14b-85) menutup giliran sebagai terputus: tidak streaming, aktivitas yang berjalan dibatalkan, pesan tidak tertahan.
  */
 export function taskStatusPatch(
   frame: { status?: unknown; message?: unknown },
   message: Pick<ChatMessage, "text" | "toolActivity"> | undefined,
-  durationMs: number,
-): Partial<ChatMessage> | null {
+): Partial<ChatMessage> {
   const status = frame.status;
   const note = typeof frame.message === "string" && frame.message.trim() ? frame.message : undefined;
   const activity = message?.toolActivity ? { toolActivity: cancelRunning(message.toolActivity) } : {};
-  const base = { streaming: false, reconnecting: false, durationMs, ...activity };
+  const base = { streaming: false, reconnecting: false, ...activity };
   if (status === "cancelled") return { ...base, cancelled: true, streamStatus: "cancelled" };
-  if (status === "interrupted" || status === "budget_exceeded") return { ...base, streamStatus: "interrupted", ...(note ? { errorMessage: note } : {}) };
   if (status === "failed") {
     const hasPartial = (message?.text ?? "").trim().length > 0;
     const text = note ?? "Sorry, something went wrong while processing your message.";
     return { ...base, streamStatus: "failed", ...(hasPartial ? { errorMessage: text } : { text, error: true }) };
   }
-  return null;
+  // interrupted, budget_exceeded, dan status tak dikenal.
+  return { ...base, streamStatus: "interrupted", ...(note ? { errorMessage: note } : {}) };
 }
 
 /** Satu run subagen dari delegasi (frame `subagent_activity`, 14b.9c). `status` apa adanya dari backend (completed, failed, ...). */

@@ -29,30 +29,32 @@ describe("frame keadaan giliran (14b.9a)", () => {
 
 describe("taskStatusPatch", () => {
   it("cancelled → cancelled + aktivitas yang berjalan ditutup", () => {
-    expect(taskStatusPatch({ status: "cancelled" }, { text: "", toolActivity: [running] }, 900)).toMatchObject({
+    expect(taskStatusPatch({ status: "cancelled" }, { text: "", toolActivity: [running] })).toMatchObject({
       streaming: false,
       cancelled: true,
       streamStatus: "cancelled",
-      durationMs: 900,
       toolActivity: [{ id: "a", status: "cancelled" }],
     });
   });
 
   it("budget_exceeded dan interrupted → interrupted dengan catatan server", () => {
-    expect(taskStatusPatch({ status: "budget_exceeded", message: "limit" }, { text: "sebagian" }, 1)).toMatchObject({ streamStatus: "interrupted", errorMessage: "limit" });
-    expect(taskStatusPatch({ status: "interrupted" }, { text: "" }, 1)).toMatchObject({ streamStatus: "interrupted" });
+    expect(taskStatusPatch({ status: "budget_exceeded", message: "limit" }, { text: "sebagian" })).toMatchObject({ streamStatus: "interrupted", errorMessage: "limit" });
+    expect(taskStatusPatch({ status: "interrupted" }, { text: "" })).toMatchObject({ streamStatus: "interrupted" });
+  });
+
+  it("status tak dikenal menutup giliran dengan aman (N14b-85)", () => {
+    const patch = taskStatusPatch({ status: "teleported" }, { text: "sebagian", toolActivity: [running] });
+    expect(patch).toMatchObject({ streaming: false, reconnecting: false, streamStatus: "interrupted", toolActivity: [{ id: "a", status: "cancelled" }] });
+    expect(taskStatusPatch({}, undefined)).toMatchObject({ streaming: false, streamStatus: "interrupted" });
   });
 
   it("failed: teks parsial dipertahankan; tanpa parsial pesan menjadi galat", () => {
-    expect(taskStatusPatch({ status: "failed", message: "boom" }, { text: "sebagian" }, 1)).toMatchObject({ streamStatus: "failed", errorMessage: "boom" });
-    const bare = taskStatusPatch({ status: "failed", message: "boom" }, { text: "  " }, 1);
+    expect(taskStatusPatch({ status: "failed", message: "boom" }, { text: "sebagian" })).toMatchObject({ streamStatus: "failed", errorMessage: "boom" });
+    const bare = taskStatusPatch({ status: "failed", message: "boom" }, { text: "  " });
     expect(bare).toMatchObject({ streamStatus: "failed", error: true, text: "boom" });
     expect(bare).not.toHaveProperty("errorMessage");
   });
 
-  it("status tidak dikenal diabaikan", () => {
-    expect(taskStatusPatch({ status: "completed" }, { text: "" }, 1)).toBeNull();
-  });
 });
 
 describe("subagent_activity (9c)", () => {
