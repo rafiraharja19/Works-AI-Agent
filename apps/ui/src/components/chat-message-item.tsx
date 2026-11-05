@@ -5,7 +5,7 @@ import { GoalDivider } from "@/components/activity/goal-divider";
 import { workModeApi } from "@/lib/work-mode";
 import { ChatActionBar } from "@/components/chat-actions";
 import { ActivityGroup } from "@/components/activity/activity-group";
-import { ReasoningRow, ThinkingIndicator } from "@/components/activity/reasoning-row";
+import { ReasoningRow, ReconnectingRow, ThinkingIndicator } from "@/components/activity/reasoning-row";
 import { ActivityStreamHeader } from "@/components/activity/activity-stream-header";
 import { DelegationRows } from "@/components/activity/delegation-rows";
 import { TurnSummary } from "@/components/activity/turn-summary";
@@ -147,8 +147,8 @@ export function ChatMessageItem({
         <MessageAttachmentTiles attachments={m.attachments} fileNames={m.fileNames} />
       )}
       {plainWait && !reasoning && <ThinkingIndicator />}
-      {m.role === "bot" && m.streaming && !plainWait && (m.reconnecting || !(m.toolActivity && m.toolActivity.length > 0)) && (
-        <ActivityStreamHeader startedAt={m.createdAt} stage={m.stages?.at(-1)} awaiting={m.streamStatus === "awaiting_input"} reconnecting={m.reconnecting} attempt={m.retryAttempt} plan={modeQuery.data === "plan"} />
+      {m.role === "bot" && m.streaming && !plainWait && !m.reconnecting && m.streamStatus !== "awaiting_input" && !(m.toolActivity && m.toolActivity.length > 0) && (
+        <ActivityStreamHeader startedAt={m.createdAt} stage={m.stages?.at(-1)} attempt={m.retryAttempt} plan={modeQuery.data === "plan"} />
       )}
       {reasoning && reasoningTop && <ReasoningRow reasoning={reasoning} streaming={streaming} />}
       {m.role === "bot" && topBlocks.map((block) => <ActivityGroup key={`activity-${block.items[0]!.id}`} items={block.items} streaming={streaming} />)}
@@ -181,6 +181,7 @@ export function ChatMessageItem({
           onReadingMessageChange={setReadingMessage}
         />
       )}
+      {m.role === "bot" && m.streaming && m.reconnecting && <ReconnectingRow />}
       {m.role === "user" && userHasText && (
         <ChatUserMessage
           message={m}

@@ -186,3 +186,26 @@ async function waitRow(container: HTMLElement): Promise<Element> {
   await screen.findByText("Thinking…");
   return container.querySelector("[data-reasoning-row]")!;
 }
+
+/** Gerbang R4d (N14b-86): "Reconnecting…" adalah baris aktivitas di kolom chat sesudah konten jawaban, bukan header. */
+describe("activity gate R4d", () => {
+  it("Reconnecting ada di kolom chat setelah teks jawaban; header lama tidak ada", async () => {
+    const { container } = renderItem(bot({ streaming: true, reconnecting: true, text: NARRATION }));
+    await screen.findByText("Reconnecting…");
+    const row = container.querySelector("[data-reconnecting]")!;
+    expect(row.getAttribute("role")).toBe("status");
+    expect(container.querySelector("[data-activity-header]")).toBeNull();
+    const prose = container.querySelector(".chat-prose")!;
+    expect(prose.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByText("Waiting for you")).toBeNull();
+    expect(row.querySelector("span")?.parentElement?.className).toContain("activity-text");
+  });
+
+  it("tanpa reconnecting: tidak ada baris; menunggu pengguna tidak memakai header", async () => {
+    const { container } = renderItem(bot({ streaming: true, text: NARRATION, streamStatus: "awaiting_input" }));
+    await screen.findByText(/Pertama saya cek tes/);
+    expect(container.querySelector("[data-reconnecting]")).toBeNull();
+    expect(container.querySelector("[data-activity-header]")).toBeNull();
+    expect(screen.queryByText("Waiting for you")).toBeNull();
+  });
+});

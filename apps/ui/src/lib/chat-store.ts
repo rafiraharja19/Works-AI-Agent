@@ -134,6 +134,33 @@ let state: ChatState = {
 const listeners = new Set<() => void>();
 const deletedConversationIds = new Set<string>();
 let conversationListRequestId = 0;
+// N14b-49: perubahan per baris (Realtime/polling) tidak membuang hasil daftar penuh yang sedang dimuat; baris yang berubah
+// sesudah permintaan dimulai digabungkan ke hasilnya. Hanya mutasi arsip/pulihkan/hapus yang mem-bump id permintaan.
+let rowChangeSeq = 0;
+let listRequestsInFlight = 0;
+const rowChanges = new Map<string, { seq: number; row: ConversationRow | null }>();
+
+function recordRowChange(id: string, row: ConversationRow | null) {
+  if (listRequestsInFlight > 0) rowChanges.set(id, { seq: ++rowChangeSeq, row });
+}
+
+/** Terapkan perubahan baris yang terjadi sesudah `sinceSeq` ke daftar hasil permintaan. */
+export function mergeRowChanges(rows: ConversationRow[], changes: ReadonlyMap<string, { seq: number; row: ConversationRow | null }>, sinceSeq: number): ConversationRow[] {
+  let next = rows;
+  let touched = false;
+  for (const [id, change] of changes) {
+    if (change.seq <= sinceSeq) continue;
+    touched = true;
+    const without = next.filter((conversation) => conversation.id !== id);
+    if (!change.row || change.row.archived) {
+      next = without;
+      continue;
+    }
+    const old = next.find((conversation) => conversation.id === id);
+    next = [{ ...old, ...change.row }, ...without];
+  }
+  return touched ? sortConversations(next) : next;
+}
 let treeReadId = 0;
 let sessionEpoch = 0;
 let editOperation: SessionTicket | null = null;
@@ -415,8 +442,7 @@ function applyRunStateFrame(run: ChatRun, messageId: string, frame: SseFrame, st
     return "handled";
   }
   if (frame.type === "task_status") {
-    const patch = taskStatusPatch(frame, current, Date.now() - startedAt);
-    if (!patch) return "handled";
+    const patch = taskStatusPatch(frame, current);
     patchRunMessage(run, messageId, patch);
     applySlice(run, { pending: false });
     return "ended";
@@ -714,9 +740,12 @@ export async function initChat() {
 
 export async function refreshConversationList() {
   const requestId = ++conversationListRequestId;
+  const startSeq = rowChangeSeq;
   const ticket = sessionTicket();
+  listRequestsInFlight += 1;
   try {
-    const rows = await listConversations();
+    const fetched = await listConversations();
+    const rows = mergeRowChanges(fetched, rowChanges, startSeq);
     // Daftar riwayat bersifat global: hanya permintaan yang lebih baru yang membuatnya basi. Tiket sesi (tujuan percakapan
     // aktif) tidak dipakai di sini; kalau dipakai, initChat yang memilih percakapan terakhir saat daftar masih dimuat
     // membuang hasilnya dan sidebar tetap kosong sampai polling berikutnya (S2-7).
@@ -738,6 +767,8 @@ export async function refreshConversationList() {
     }
   } catch {
     // Sidebar riwayat boleh kosong jika metadata tidak dapat dimuat.
+  } finally {
+    if (--listRequestsInFlight === 0) rowChanges.clear();
   }
 }
 
@@ -748,7 +779,7 @@ function sortConversations(list: ConversationRow[]): ConversationRow[] {
 }
 
 /** Terapkan satu perubahan baris `conversations` dari Realtime (status AI, judul baru, percakapan baru/dihapus). */
-function applyConversationChange(payload: {
+export function applyConversationChange(payload: {
   eventType: string;
   new: Partial<ConversationRow> | Record<string, never>;
   old: Partial<ConversationRow> | Record<string, never>;
@@ -756,7 +787,7 @@ function applyConversationChange(payload: {
   if (payload.eventType === "DELETE") {
     const id = (payload.old as Partial<ConversationRow>).id;
     if (!id) return;
-    ++conversationListRequestId;
+    recordRowChange(id, null);
     setState({
       ...state,
       conversations: state.conversations.filter((conversation) => conversation.id !== id),
@@ -767,7 +798,7 @@ function applyConversationChange(payload: {
   }
   const row = payload.new as ConversationRow;
   if (!row?.id || deletedConversationIds.has(row.id)) return;
-  ++conversationListRequestId;
+  recordRowChange(row.id, row);
   const exists = state.conversations.some((conversation) => conversation.id === row.id);
   const next = exists
     ? state.conversations.map((conversation) =>
@@ -1570,7 +1601,6 @@ async function runStream(params: {
           ...(hasPartial ? { errorMessage: frame.message } : { text: frame.message, error: true }),
           streamStatus: "failed",
           streaming: false,
-          durationMs: Date.now() - startedAt,
         });
         applySlice(run, { pending: false });
         return false;
@@ -1596,7 +1626,7 @@ async function runStream(params: {
           text: finalCleanText,
           streaming: false,
           prompt: params.text,
-          durationMs: Date.now() - startedAt,
+          durationMs: frame.duration_ms,
           ...completionTimePatch,
           sources: frame.sources ?? undefined,
           webSources: frame.web_sources ?? undefined,
@@ -1683,7 +1713,6 @@ async function runStream(params: {
           sliceOf(run).messages.find((m) => m.id === params.botMessageId)?.streamStatus === "failed"
             ? "failed"
             : "interrupted",
-        durationMs: Date.now() - startedAt,
       });
       applySlice(run, { pending: false });
       return false;
@@ -1706,7 +1735,6 @@ async function runStream(params: {
         streaming: false,
         cancelled: true,
         streamStatus: "cancelled",
-        durationMs: Date.now() - startedAt,
         ...(running ? { toolActivity: cancelRunning(running) } : {}),
       });
     } else {
@@ -2051,7 +2079,7 @@ async function refreshTreeMessages(conversationId: string, completedMessageId?: 
         renderKey: previous?.renderKey,
         followUps: previous?.followUps,
         followUpsState: previous?.followUpsState,
-        durationMs: previous?.durationMs,
+        durationMs: node.durationMs ?? previous?.durationMs,
         memoryUsed: previous?.memoryUsed,
         // Keadaan giliran yang hanya hidup di sesi (todo, goal, subagen, tugas latar, preferensi) tidak ada di baris tersimpan: jangan hilang saat muat ulang dari server.
         todos: previous?.todos,
@@ -2534,7 +2562,6 @@ async function runResumeStream(params: {
           ...(hasPartial ? { errorMessage: frame.message } : { text: frame.message, error: true }),
           streamStatus: "failed",
           streaming: false,
-          durationMs: Date.now() - startedAt,
         });
         applySlice(run, { pending: false });
         return false;
@@ -2553,7 +2580,7 @@ async function runResumeStream(params: {
           id: frame.message_id ?? params.botMessageId,
           text: finalCleanText,
           streaming: false,
-          durationMs: Date.now() - startedAt,
+          durationMs: frame.duration_ms,
           webSources: frame.web_sources ?? undefined,
           images: frame.images ?? undefined,
           model: frame.model ?? undefined,
@@ -2601,7 +2628,6 @@ async function runResumeStream(params: {
           sliceOf(run).messages.find((m) => m.id === params.botMessageId)?.streamStatus === "failed"
             ? "failed"
             : "interrupted",
-        durationMs: Date.now() - startedAt,
       });
       applySlice(run, { pending: false });
       return false;
@@ -2620,7 +2646,6 @@ async function runResumeStream(params: {
         streaming: false,
         cancelled: true,
         streamStatus: "cancelled",
-        durationMs: Date.now() - startedAt,
         ...(running ? { toolActivity: cancelRunning(running) } : {}),
       });
     } else {

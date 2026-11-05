@@ -22,11 +22,11 @@ describe("TurnSummary (14b.9e)", () => {
     expect(await screen.findByText(/Worked for 5\.0s · Ran a command, Edited a file \+4 −1 · 1 failed/)).toBeTruthy();
   });
 
-  it("riwayat dimuat ulang (tanpa durationMs): memakai jumlah durasi tool, atau hanya label bila < 1 dtk", async () => {
+  it("tanpa durationMs backend: hanya label (jumlah durasi tool tidak dipakai); < 1 dtk juga hanya label", async () => {
     renderWithApp(<TurnSummary items={[item("a", { duration_ms: 2000 }), item("b", { duration_ms: 1000 })]} />);
-    expect(await screen.findByText("Worked for 3.0s · Ran 2 commands")).toBeTruthy();
+    expect(await screen.findByText("Ran 2 commands")).toBeTruthy();
     cleanup();
-    renderWithApp(<TurnSummary items={[item("a", { duration_ms: 20 })]} />);
+    renderWithApp(<TurnSummary items={[item("a")]} durationMs={20} />);
     expect(await screen.findByText("Ran a command")).toBeTruthy();
   });
 
