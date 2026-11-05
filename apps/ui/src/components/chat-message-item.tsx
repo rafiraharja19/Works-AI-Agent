@@ -142,7 +142,6 @@ export function ChatMessageItem({
     m.streamStatus !== "cancelled";
   return (
     <div id={`msg-${m.id}`} className="group group/message scroll-mt-4 space-y-2">
-      {m.role === "bot" && <GoalDivider goal={m.goal} />}
       {m.role === "user" && (
         <MessageAttachmentTiles attachments={m.attachments} fileNames={m.fileNames} />
       )}
@@ -236,6 +235,7 @@ export function ChatMessageItem({
           onPick={onSend}
         />
       )}
+      {m.role === "bot" && <GoalDivider goal={m.goal} />}
     </div>
   );
 }
