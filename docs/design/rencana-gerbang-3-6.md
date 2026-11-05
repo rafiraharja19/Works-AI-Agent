@@ -20,3 +20,11 @@ Keputusan pemilik (2026-11-06):
 ## Aturan
 - Mockup = sumber kebenaran desain. Bila mockup tidak menggambarkan sesuatu atau bertentangan dengan `apple-design.md`, sesi berhenti dan bertanya ke pemilik (lewat main chat).
 - Merge hanya dengan izin pemilik dan CI hijau (`gh pr merge --merge`).
+
+## Tambahan (disetujui pemilik 2026-11-06): G4a dan G4b
+Galeri G3 (`docs/status/komparasi/G3-galeri.md`, PR 277) menemukan 13 beda dari mockup. Mockup = sumber kebenaran, jadi semuanya disamakan. Keadaan yang tidak digambar mockup dibiarkan (pemilik meninjau galeri dan setuju).
+
+| Irisan | Butir galeri | Model | Kriteria selesai |
+|---|---|---|---|
+| **G4a** Struktur grup dan kartu | 1 label grup ("Edited 1 file +4 −1", "Ran 3 commands · 1 failed · 9.4s", "Searched the web · 2 results · 1.8s"); 2 dua tingkat grup → kartu "$ perintah" ber-ikon ✓/✕; 3 durasi per baris; 4 kartu galat shell "✕ $ …" + "exit 1 6.1s" di kepala; 5 "(×N)" di samping perintah; 7 MCP/GitHub satu baris "GitHub · create_pull_request · 0.9s" | Sonnet high | Tes; galeri G3 dijalankan ulang, berdampingan dengan mockup sama; `komparasi/G4a.md` |
+| **G4b** Baris khusus dan keadaan giliran (setelah G4a merge) | 6 Recalled baris sendiri di atas narasi, ikon memori; 8 "Open result" sesudah judul, ikon jam; 9 izin: header "Waiting for you", "Expires in m:ss", baris "Allowed once …" sesudah dijawab; 10 "Working… m:ss" di judul percakapan, chip "Queued: …" di atas composer; 11 dihentikan: banner merah "You stopped this response. [Retry]" + kartu "Stopped — a running command may still finish"; 12 "Reconnecting…" di tengah di atas composer; 13 ringkasan giliran dihentikan "… · stopped" | Sonnet high | Sama |
