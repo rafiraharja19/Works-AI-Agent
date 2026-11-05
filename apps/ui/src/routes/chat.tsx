@@ -759,7 +759,7 @@ function BotPage() {
             <SourcesCard messages={messages} />
             <ChatFileChanges variant="card" conversationId={incognito ? null : conversationId} pending={pending} />
             <BackgroundTasksCard conversationId={incognito ? null : conversationId} />
-            <OutputCard entries={artifactEntries} />
+            <OutputCard entries={artifactEntries} conversationId={incognito ? null : conversationId} />
             <FilesCard
               messages={messages}
               entries={artifactEntries}

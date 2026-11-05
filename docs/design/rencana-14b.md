@@ -782,6 +782,7 @@ Sumber keputusan: [rencana-revisi-audit-14b.md](rencana-revisi-audit-14b.md) dan
 | 67 Folder/Terminal vs 4d | 4d: "Access: toggle akses luar folder (`/api/outside-access`)"; `permissions.resolve_cwd`. | Terminal OS dengan `cd` ke folder kerja; aturan akses luar folder harus konsisten. | Satu aturan `permissions.resolve_cwd` untuk agen, Terminal, dan Folder; toggle 4d berlaku sama di ketiganya. Arsitektur diputuskan pemilik. |  |
 | 67 Globe | Tidak ada sub-fase browser agen di rencana. `apple-design.md` §3.2 lama: "urutan ikon: toggle, Globe, Folder, Export, ⋯". | Globe = browser agen di toolbar; menyusul lewat sub-fase ini. | Tunda sampai 20a; R8 tidak menaruh ikon Globe lebih dulu. |  |
 | (temuan R0) ID 67 | Laporan `14b-10c.md`: N14b-67 = entri Side chat di menu aplikasi OS (`app-menu.mjs`, `desktop-commands.ts`). | Rencana revisi memakai "67" untuk urutan toolbar (R8) dan Globe/Terminal/Folder, bukan untuk menu OS. | Konfirmasi pemilik: apakah entri menu OS Side chat tetap dikerjakan (R8 atau 10c PR 3) atau gugur. Sampai itu, entri menu OS belum punya pemilik irisan. |  |
+| (O2) Output | Rencana O2: kartu Output menampilkan nama dan jalur berkas buatan agen, tanpa tombol buka. | Pemilik: tanpa tombol buka, ditunda ke 14b.20. | Membuka berkas dari kartu Output (IPC desktop atau endpoint baca). |  |
 
 ## 8. Kontrol perubahan (rencana tetap fleksibel)
 1. **Temuan baru** di tengah jalan:
