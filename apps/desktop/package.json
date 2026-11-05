@@ -16,6 +16,7 @@
     "test:explain-latar-interaksi": "node test/explain-latar-interaksi.mjs",
     "test:prompt-dialog-interaksi": "node test/prompt-dialog-interaksi.mjs",
     "test:activity-interaksi": "node test/activity-interaksi.mjs",
+    "test:galeri-aktivitas": "node test/galeri-aktivitas.mjs",
     "test:adopsi-17c-interaksi": "node test/adopsi-17c-interaksi.mjs",
     "test:e2e:window": "node test/e2e-window.mjs",
     "bundle:python": "node scripts/bundle-python.mjs",
