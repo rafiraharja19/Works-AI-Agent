@@ -880,6 +880,30 @@ svg.lucide {
   }
 }
 
+/* Kursor streaming (R4c): garis 2 px berkedip di ujung teks terakhir; hanya selama streaming, diam di reduced motion. */
+.chat-prose[data-streaming] > :is(p, h1, h2, h3, h4, h5, h6, blockquote):last-child::after,
+.chat-prose[data-streaming] > :is(ul, ol):last-child > li:last-child:not(:has(> ul, > ol))::after {
+  content: "";
+  display: inline-block;
+  width: 2px;
+  height: 1em;
+  margin-left: 2px;
+  vertical-align: text-bottom;
+  background-color: currentColor;
+  animation: stream-cursor-blink 1s steps(1) infinite;
+}
+@keyframes stream-cursor-blink {
+  50% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chat-prose[data-streaming] > :is(p, h1, h2, h3, h4, h5, h6, blockquote):last-child::after,
+  .chat-prose[data-streaming] > :is(ul, ol):last-child > li:last-child:not(:has(> ul, > ol))::after {
+    animation: none;
+  }
+}
+
 .msg-highlight {
   animation: msg-highlight 2s ease-out;
   background-color: rgba(var(--accent-rgb), 0.1);

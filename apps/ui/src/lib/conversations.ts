@@ -39,6 +39,10 @@ export type MessageRow = {
   stages: Json | null;
   /** 14b.B4a: daftar aktivitas tool tersimpan (hanya pesan asisten yang memakai tool). */
   tool_activity?: Json | null;
+  /** R4a: teks reasoning, durasi berpikir, dan posisi sisip. */
+  reasoning?: string | null;
+  reasoning_duration_ms?: number | null;
+  reasoning_text_offset?: number | null;
   web_sources: Json | null;
   created_at: string;
 };

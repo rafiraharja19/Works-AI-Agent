@@ -5,6 +5,7 @@ import { GoalDivider } from "@/components/activity/goal-divider";
 import { workModeApi } from "@/lib/work-mode";
 import { ChatActionBar } from "@/components/chat-actions";
 import { ActivityGroup } from "@/components/activity/activity-group";
+import { ReasoningRow, ThinkingIndicator } from "@/components/activity/reasoning-row";
 import { ActivityStreamHeader } from "@/components/activity/activity-stream-header";
 import { DelegationRows } from "@/components/activity/delegation-rows";
 import { TurnSummary } from "@/components/activity/turn-summary";
@@ -91,13 +92,22 @@ export function ChatMessageItem({
   const activityBlocks = useMemo(() => (m.role === "bot" ? splitByTextOffset(m.toolActivity ?? []) : []), [m.role, m.toolActivity]);
   const streaming = Boolean(m.streaming);
   const topBlocks = activityBlocks.filter((block) => block.offset <= 0);
+  // R4c: baris reasoning ditaruh di posisinya (offset teks); sama dengan grup aktivitas, offset <= 0 tampil di atas teks.
+  const reasoning = m.role === "bot" ? m.reasoning : undefined;
+  const reasoningOffset = reasoning ? (reasoning.offset ?? 0) : 0;
+  const reasoningTop = Boolean(reasoning) && reasoningOffset <= 0;
   const activityInserts = useMemo<SegmentInsert[]>(
-    () =>
-      activityBlocks
+    () => [
+      ...(reasoning && reasoningOffset > 0 ? [{ key: "reasoning", offset: reasoningOffset, node: <ReasoningRow reasoning={reasoning} streaming={streaming} /> }] : []),
+      ...activityBlocks
         .filter((block) => block.offset > 0)
         .map((block) => ({ key: `activity-${block.items[0]!.id}`, offset: block.offset, node: <ActivityGroup items={block.items} streaming={streaming} /> })),
-    [activityBlocks, streaming],
+    ],
+    [activityBlocks, streaming, reasoning, reasoningOffset],
   );
+  // "Thinking…" hanya sebelum konten pertama giliran (token, aktivitas, atau reasoning); header "Working…" menyingkir selama itu.
+  const preContent = m.role === "bot" && streaming && m.text.trim().length === 0 && !(m.toolActivity && m.toolActivity.length > 0);
+  const plainWait = preContent && !m.reconnecting && m.streamStatus !== "awaiting_input" && m.stages?.at(-1) !== "retrying";
   const treeMessage = tree?.nodes.find((node) => node.id === m.id);
   const botActionBarVisible = m.role === "bot" && final && !m.suggestions;
   const placement = forkPlacement({
@@ -136,9 +146,11 @@ export function ChatMessageItem({
       {m.role === "user" && (
         <MessageAttachmentTiles attachments={m.attachments} fileNames={m.fileNames} />
       )}
-      {m.role === "bot" && m.streaming && (m.reconnecting || !(m.toolActivity && m.toolActivity.length > 0)) && (
+      {plainWait && !reasoning && <ThinkingIndicator />}
+      {m.role === "bot" && m.streaming && !plainWait && (m.reconnecting || !(m.toolActivity && m.toolActivity.length > 0)) && (
         <ActivityStreamHeader startedAt={m.createdAt} stage={m.stages?.at(-1)} awaiting={m.streamStatus === "awaiting_input"} reconnecting={m.reconnecting} attempt={m.retryAttempt} plan={modeQuery.data === "plan"} />
       )}
+      {reasoning && reasoningTop && <ReasoningRow reasoning={reasoning} streaming={streaming} />}
       {m.role === "bot" && topBlocks.map((block) => <ActivityGroup key={`activity-${block.items[0]!.id}`} items={block.items} streaming={streaming} />)}
       {m.role === "bot" && <DelegationRows subagents={m.subagents} background={m.background} conversationId={conversationId} />}
       {m.role === "bot" && (

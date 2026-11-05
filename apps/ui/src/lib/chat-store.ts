@@ -15,6 +15,7 @@ import {
 import { getActionPromptTranslations, type TranslationKey } from "@/lib/i18n";
 import { notify } from "@/lib/notify";
 import { fetchLearned, LEARNED_RETRY_DELAYS_MS, parseLearned } from "@/lib/activity/learned";
+import { applyReasoningFrame, type ReasoningState } from "@/lib/activity/reasoning";
 import { cancelRunning, parseToolActivity, upsertToolActivity, type ToolActivityItem } from "@/lib/activity/model";
 import type { GoalState } from "@/lib/activity/run-state";
 import { parseBackgroundUpdate, parseGoalUpdate, parseSubagentActivity, parseTodoItems, taskStatusPatch, upsertBackground, upsertSubagent } from "@/lib/activity/run-state";
@@ -1385,6 +1386,7 @@ async function runStream(params: {
     let pausedForInput = false;
     const stages: string[] = [];
     let toolActivity: ToolActivityItem[] = [];
+    let reasoning: ReasoningState | undefined;
     const outlineGate = new ResponseOutlineGate();
     patchRunMessage(run, params.botMessageId, {
       responseOutline: undefined,
@@ -1447,7 +1449,10 @@ async function runStream(params: {
       const stateFrame = applyRunStateFrame(run, params.botMessageId, frame, startedAt);
       if (stateFrame === "ended") return false;
       if (stateFrame) continue;
-      if (frame.type === "tool_activity") {
+      if (frame.type === "reasoning") {
+        reasoning = applyReasoningFrame(reasoning, frame, finalText.length);
+        patchRunMessage(run, params.botMessageId, { reasoning });
+      } else if (frame.type === "tool_activity") {
         const item = parseToolActivity(frame);
         if (item) {
           toolActivity = upsertToolActivity(toolActivity, item, finalText.length);
@@ -2056,6 +2061,7 @@ async function refreshTreeMessages(conversationId: string, completedMessageId?: 
         savedPreferences: previous?.savedPreferences,
         learned: node.learned ?? previous?.learned,
         toolActivity: node.toolActivity ?? previous?.toolActivity,
+        reasoning: node.reasoning ?? previous?.reasoning,
       };
     });
     setState({
@@ -2417,6 +2423,7 @@ async function runResumeStream(params: {
     let segmentAcc = emptyAccumulator();
     const stages: string[] = [];
     let toolActivity: ToolActivityItem[] = [];
+    let reasoning: ReasoningState | undefined;
     const outlineGate = new ResponseOutlineGate();
     patchRunMessage(run, params.botMessageId, {
       responseOutline: undefined,
@@ -2437,7 +2444,10 @@ async function runResumeStream(params: {
       const stateFrame = applyRunStateFrame(run, params.botMessageId, frame, startedAt);
       if (stateFrame === "ended") return false;
       if (stateFrame) continue;
-      if (frame.type === "tool_activity") {
+      if (frame.type === "reasoning") {
+        reasoning = applyReasoningFrame(reasoning, frame, finalText.length);
+        patchRunMessage(run, params.botMessageId, { reasoning });
+      } else if (frame.type === "tool_activity") {
         const item = parseToolActivity(frame);
         if (item) {
           toolActivity = upsertToolActivity(toolActivity, item, finalText.length);

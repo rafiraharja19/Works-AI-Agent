@@ -2,6 +2,7 @@ import type { ResponseOutline } from "./chat/outline";
 import { ApiError, authHeaders, getConnection } from "@/lib/api";
 import type { ResponseSegment, SegmentEvent } from "@/lib/chat-segments";
 import type { ToolActivityItem } from "@/lib/activity/model";
+import type { ReasoningFrame } from "@/lib/activity/reasoning";
 
 // Works hanya bicara ke backend lokal; alamat dan token sesi datang dari klien API tunggal (`api.ts`). Nilai dibaca saat modul
 // dimuat, jadi mengubah sambungan di halaman Status memuat ulang halaman.
@@ -228,6 +229,8 @@ export type SseFrame =
     }
   /** 14b.B4a: satu frame per panggilan tool; dikirim lagi (id sama) saat hasil tiba. */
   | ({ type: "tool_activity" } & ToolActivityItem)
+  /** R4c: potongan reasoning; `final` menutup blok berpikir dengan durasi akhir. */
+  | ReasoningFrame
   /** 14b.B4d: keadaan giliran. `todo_update` membawa daftar utuh; `goal_update` dan `background_update` memperbarui satu butir. */
   | { type: "todo_update"; items: unknown }
   | { type: "goal_update"; phase: string; step?: number; max_steps?: number; reason?: string }

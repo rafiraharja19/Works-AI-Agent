@@ -185,7 +185,7 @@ async function suite(theme) {
 
   await push({ type: "status", stage: "generating" });
   await sleep(500);
-  check("sebelum ada aktivitas: header \"Working…\" tampil, tanpa kartu lama dan tombol Cancel", await ev(`(() => { const h = document.querySelector("[data-activity-header]"); return !!h && /Working…/.test(h.innerText) && !document.body.innerText.includes("Composing answer") && ![...document.querySelectorAll("button")].some((b) => /^cancel$/i.test(b.textContent.trim())); })()`));
+  check("sebelum ada aktivitas: \"Thinking…\" tampil (R4c), tanpa header lama, kartu lama, dan tombol Cancel", await ev(`(() => { const h = document.querySelector("[data-thinking]"); return !!h && /Thinking…/.test(h.innerText) && !document.querySelector("[data-activity-header]") && !document.body.innerText.includes("Composing answer") && ![...document.querySelectorAll("button")].some((b) => /^cancel$/i.test(b.textContent.trim())); })()`));
   await push({ type: "tool_activity", id: "c1", name: "run_shell", kind: "shell", summary: "Run command ls", target: "ls -la", status: "running" });
   await sleep(500);
   check("saat grup tampil, header Working… tidak dobel", await ev(`!document.querySelector("[data-activity-header]")`));
@@ -333,6 +333,50 @@ async function suite(theme) {
   await ev(`window.__close()`);
   await sleep(800);
   check("setelah selesai urutan narasi dan grup tetap", /^TG/.test(String(await order())), String(await order()));
+
+  // Thinking…, baris reasoning, dan kursor (R4c, N14b-44/81)
+  await ev(`location.hash = "#/chat"`);
+  await page.send("Page.reload");
+  await waitFor(() => ev(`document.querySelector("[data-composer-controls]")`), 30_000);
+  await sleep(800);
+  await newChat();
+  await installActivityStream();
+  await click(editorBox);
+  await page.send("Input.insertText", { text: "uji berpikir" });
+  await key("Enter", { code: "Enter", vk: 13, text: String.fromCharCode(13) });
+  await waitFor(() => ev(`typeof window.__push === "function"`), 8000);
+  await waitFor(() => ev(`!!document.querySelector("[data-thinking]")`), 5000);
+  check("'Thinking…' tampil sebelum token atau aktivitas pertama", await ev(`document.querySelector("[data-thinking]")?.innerText.trim() === "Thinking…"`), String(await ev(`document.querySelector("[data-thinking]")?.innerText ?? null`)));
+  check("'Thinking…' memakai ukuran teks baris aktivitas", await ev(`(() => { const t = document.querySelector("[data-thinking]"); const probe = document.createElement("div"); probe.className = "activity-text"; document.body.append(probe); const ok = getComputedStyle(t).fontSize === getComputedStyle(probe).fontSize; probe.remove(); return ok; })()`));
+  await shot(`${theme}-4e-thinking`);
+  await push({ type: "reasoning", text: "CI gagal di tes parser tanggal. ", duration_ms: 0, text_offset: 0 });
+  await sleep(300);
+  check("reasoning live: 'Thinking…' polos hilang, baris reasoning terbuka dengan teksnya", await ev(`!document.querySelector("[data-thinking]") && document.querySelector("[data-reasoning-label]")?.innerText === "Thinking…" && document.querySelector("[data-reasoning-row] button[aria-expanded]")?.getAttribute("aria-expanded") === "true" && /tes parser/.test(document.querySelector("[data-reasoning-text]")?.innerText ?? "")`));
+  await push({ type: "reasoning", text: "", duration_ms: 4000, text_offset: 0, final: true });
+  await push({ type: "token", text: "Saya cek dulu parsernya." });
+  await sleep(1200);
+  check("selesai berpikir: 'Thought for 4s' dan baris melipat sendiri", await ev(`document.querySelector("[data-reasoning-label]")?.innerText === "Thought for 4s" && document.querySelector("[data-reasoning-row] button[aria-expanded]")?.getAttribute("aria-expanded") === "false"`), String(await ev(`document.querySelector("[data-reasoning-label]")?.innerText`)));
+  const rorder = () => ev(`(() => [...document.querySelectorAll("[data-chat-column] [data-reasoning-row], [data-chat-column] .chat-prose")].map((n) => (n.hasAttribute("data-reasoning-row") ? "R" : "T")).join(""))()`);
+  check("baris reasoning ada di posisinya (di atas teks, offset 0)", (await rorder()) === "RT", String(await rorder()));
+  check("baris reasoning memakai ikon Sparkles dan ukuran teks yang sama dengan baris aksi", await ev(`(() => { const b = document.querySelector("[data-reasoning-row] button"); const p = document.createElement("div"); p.className = "activity-text"; document.body.append(p); const ok = !!b.querySelector("svg.lucide-sparkles") && getComputedStyle(b).fontSize === getComputedStyle(p).fontSize; p.remove(); return ok; })()`));
+  const rBtn = `document.querySelector("[data-reasoning-row] button[aria-expanded]")`;
+  await click(rBtn);
+  await sleep(300);
+  check("klik membuka teks reasoning; klik lagi melipat", (await ev(`/tes parser/.test(document.querySelector("[data-reasoning-text]")?.innerText ?? "")`)) && (await (async () => { await click(rBtn); await sleep(300); return ev(`!document.querySelector("[data-reasoning-text]")`); })()));
+  await click(rBtn);
+  await sleep(300);
+  await shot(`${theme}-4e-reasoning-terbuka`);
+  const cursor = (prop) => ev(`(() => { const p = document.querySelector("[data-chat-column] .chat-prose[data-streaming] > p:last-child"); return p ? getComputedStyle(p, "::after").${prop} : null; })()`);
+  check("kursor 2 px tampil di ujung teks selama streaming", (await cursor("width")) === "2px" && (await cursor("animationName")) === "stream-cursor-blink", `${await cursor("width")} / ${await cursor("animationName")}`);
+  await page.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
+  await sleep(200);
+  check("reduced motion: kursor tidak berkedip", (await cursor("animationName")) === "none", String(await cursor("animationName")));
+  await page.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "no-preference" }] });
+  await shot(`${theme}-4e-kursor`);
+  await push({ type: "done", conversation_id: "conv-uji", message_id: null, model: null, route: null, sources: null, web_sources: null, images: null, message: "Saya cek dulu parsernya." });
+  await ev(`window.__close()`);
+  await sleep(800);
+  check("kursor hilang setelah selesai; baris reasoning tetap", await ev(`!document.querySelector("[data-streaming]") && document.querySelector("[data-reasoning-label]")?.innerText === "Thought for 4s"`));
 
   // Sambung ulang (9a): stream putus -> "Reconnecting…" -> pulih dari id terakhir -> hilang
   await ev(`location.hash = "#/chat"`);
