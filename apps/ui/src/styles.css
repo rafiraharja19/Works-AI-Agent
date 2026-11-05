@@ -773,7 +773,9 @@ svg.lucide {
  */
 :root {
   /* Phase 11: lebar baca 72ch dengan batas 800px; body 16px/1.65 di semua viewport. */
-  --chat-content-width: min(72ch, 800px);
+  /* N14b-43: satu lebar untuk kolom pesan, dock, goal bar, todo bar, dan composer chat (composer landing terpisah). */
+  --chat-column-width: 48rem;
+  --chat-content-width: min(72ch, var(--chat-column-width));
 
   --chat-body-size: 1rem; /* 16px */
   --chat-body-leading: 1.65;

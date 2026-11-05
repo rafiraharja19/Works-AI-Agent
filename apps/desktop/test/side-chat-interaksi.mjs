@@ -351,6 +351,56 @@ async function runStrip(theme, width) {
   await shot(`R7-${theme}-${width}-4-float`);
 }
 
+/** R6 (N14b-47/55): composer side = composer utama; split kiri/kanan sejajar atas dan bawah, bubble 80% dan teks sama. */
+async function runR6(theme, width) {
+  console.log(`
+== R6 composer side: tema ${theme}, lebar ${width} ==`);
+  await page.send("Emulation.setDeviceMetricsOverride", { width, height: 800, deviceScaleFactor: 1, mobile: false });
+  await ev(`(localStorage.setItem("works.theme", ${JSON.stringify(theme)}), localStorage.removeItem("works.sideChat.layout"), window.works.desktop.setTheme(${JSON.stringify(theme)}))`);
+  const id = await ev(`(async () => { const r = await fetch(window.works.apiBase + "/api/conversations?limit=100", { headers: { Authorization: "Bearer " + window.works.token } }); const b = await r.json(); return b.conversations.find((c) => c.title === "Side chat · 3 tab")?.id; })()`);
+  await ev(`location.hash = "#/chat?c=${id}"`);
+  await page.send("Page.reload");
+  await waitFor(() => ev(`document.querySelector("[data-chat-column]") && document.readyState === "complete"`));
+  await sleep(1200);
+  await installFetchMock();
+  await ctrlSemicolon();
+  await waitFor(() => ev(`!!${PANEL}`));
+  await sleep(500);
+  const rects = () => ev(`(() => { const r = (el) => { const b = el.getBoundingClientRect(); return { top: b.top, bottom: b.bottom, w: b.width }; }; const side = document.querySelector("[data-side-chat] [data-side-composer]"); const main = [...document.querySelectorAll("[data-chat-composer] .composer-shell")].find((el) => !el.closest("[data-side-chat]")); return side && main ? { side: r(side), main: r(main) } : null; })()`);
+  const aligned = async (label) => {
+    const r = await rects();
+    const ok = Boolean(r) && Math.abs(r.side.top - r.main.top) <= 1 && Math.abs(r.side.bottom - r.main.bottom) <= 1 && r.side.w < r.main.w + 1;
+    check(`split ${label}: tepi atas dan bawah composer sejajar (≤ 1 px)`, ok, r ? `atas ${r.side.top.toFixed(1)}/${r.main.top.toFixed(1)}, bawah ${r.side.bottom.toFixed(1)}/${r.main.bottom.toFixed(1)}, lebar ${r.side.w.toFixed(0)}/${r.main.w.toFixed(0)}` : "composer tidak ditemukan");
+  };
+  await aligned("kanan");
+  await shot(`R6-${theme}-${width}-1-kanan`);
+  await click(`document.querySelector('[aria-label="Side Chat layout"]')`);
+  await sleep(250);
+  await click(`[...document.querySelectorAll('[role=menuitemradio]')].find((el) => el.textContent.trim() === "Left")`);
+  await sleep(500);
+  await aligned("kiri");
+  await shot(`R6-${theme}-${width}-2-kiri`);
+  // Perilaku sama: daftar bernomor, Enter mengirim, bubble 80% dengan teks sama
+  await click(`document.querySelector("[data-side-chat] [data-composer-input]")`);
+  await type("1. satu");
+  await key("Enter", { code: "Enter", vk: 13, shift: true, text: "\r" });
+  await sleep(150);
+  const typed = await ev(`document.querySelector("[data-side-chat] [data-composer-input]").innerText`);
+  check("composer side: Shift+Enter melanjutkan daftar bernomor", /2\./.test(typed), JSON.stringify(typed));
+  const before = await ev(`window.__streams.length`);
+  await enter();
+  const sent = await waitFor(() => ev(`window.__streams.length > ${before}`), 5000);
+  check("composer side: Enter mengirim", Boolean(sent));
+  await ev(`window.__streams.at(-1).send({ type: "done", message: "ok" }); window.__streams.at(-1).end()`);
+  await sleep(500);
+  const bubbles = await ev(`(() => { const side = document.querySelector("[data-side-chat] [class*='max-w-[80%]']"); const main = document.querySelector("[data-chat-column] [class*='max-w-[80%]']"); const fs = (el) => el && getComputedStyle(el).fontSize; const list = side?.closest(".overflow-y-auto"); return { side: fs(side), main: fs(main), ratio: side && list ? side.parentElement.getBoundingClientRect().width && side.getBoundingClientRect().width / (side.parentElement.getBoundingClientRect().width) : null }; })()`);
+  check("bubble side 80% dan ukuran teks sama dengan bubble utama", Boolean(bubbles.side) && bubbles.side === bubbles.main && bubbles.ratio !== null && bubbles.ratio <= 0.801, JSON.stringify(bubbles));
+  await shot(`R6-${theme}-${width}-3-bubble`);
+  // Lebar kolom: pesan, dock/goal, dan composer chat memakai satu token
+  const widths = await ev(`(() => { const tok = parseFloat(getComputedStyle(document.documentElement).fontSize) * 48; const col = document.querySelector("[data-chat-column]").getBoundingClientRect().width; const comp = [...document.querySelectorAll("[data-chat-composer] .composer-shell")].find((el) => !el.closest("[data-side-chat]")).getBoundingClientRect().width; return { tok, col, comp }; })()`);
+  check("kolom pesan dan composer utama tidak melebihi --chat-column-width", widths.col <= widths.tok + 1 && widths.comp <= widths.tok + 1, JSON.stringify(widths));
+}
+
 try {
   await waitFor(async () => (await listTargets(port)).some((t) => t.url.startsWith("app://works/")), 90_000);
   page = await connectPage(port);
@@ -360,8 +410,9 @@ try {
   await waitFor(() => ev(`typeof window.works === "object" && !!window.works.apiBase`), 60_000);
   await page.send("Emulation.setFocusEmulationEnabled", { enabled: true });
   await page.send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
-  if (!process.env.WORKS_ONLY_R7) for (const theme of ["dark", "light"]) await run(theme);
-  for (const theme of ["dark", "light"]) for (const width of [1280, 1600]) await runStrip(theme, width);
+  if (!process.env.WORKS_ONLY_R7 && !process.env.WORKS_ONLY_R6) for (const theme of ["dark", "light"]) await run(theme);
+  if (!process.env.WORKS_ONLY_R6) for (const theme of ["dark", "light"]) for (const width of [1280, 1600]) await runStrip(theme, width);
+  if (!process.env.WORKS_ONLY_R7) for (const theme of ["dark", "light"]) for (const width of [1280, 1600]) await runR6(theme, width);
 } catch (error) {
   check("skrip berjalan tanpa galat", false, error.stack?.split("\n").slice(0, 3).join(" | "));
 } finally {

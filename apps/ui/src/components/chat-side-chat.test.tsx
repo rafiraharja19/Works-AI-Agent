@@ -2,11 +2,18 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { cleanup, fireEvent, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { SideChatPanel } from "@/components/chat-side-chat";
 import { addTab, emptyState, newTab, patchTab, type SideChatTab } from "@/lib/side-chat/model";
 import { __devSeedSideChat, getSideChat } from "@/lib/side-chat/store";
 import { renderWithApp } from "@/test/render";
+
+beforeAll(() => {
+  Object.defineProperty(window, "matchMedia", {
+    configurable: true,
+    value: (query: string) => ({ matches: false, media: query, addEventListener: () => undefined, removeEventListener: () => undefined }),
+  });
+});
 
 const answered = (id: string, question: string, answer: string): SideChatTab => ({
   ...newTab(id, "m1"),

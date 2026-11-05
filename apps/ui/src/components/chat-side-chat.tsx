@@ -3,7 +3,7 @@ import { ArrowUpRight, Copy, Loader2, Plus, X } from "lucide-react";
 import { notify } from "@/lib/notify";
 import { ActivityStreamHeader } from "@/components/activity/activity-stream-header";
 import { ChatMarkdown } from "@/components/chat-markdown";
-import { SideComposer } from "@/components/chat-side-composer";
+import { ChatComposer } from "@/components/chat-composer";
 import { IconButton } from "@/components/icon-button";
 import { UnstyledButton } from "@/components/ui/unstyled";
 import { useI18n } from "@/lib/i18n";
@@ -284,13 +284,12 @@ function SideChatTabBody({
     if (!tab.saved) notify.error(t("bot.sideChatSaveFailed"));
   }, [tab.saved, t]);
 
-  const submit = () => {
-    const text = draft.trim();
-    if (tab.pending || (!text && files.length === 0)) return;
-    onDraft("");
+  const send = async (text: string) => {
+    if (tab.pending) return false;
     const attached = files;
     setFiles([]);
-    void sendSideChat(tab.id, text, { userName, files: attached });
+    await sendSideChat(tab.id, text, { userName, files: attached });
+    return true;
   };
 
   return (
@@ -302,25 +301,18 @@ function SideChatTabBody({
           tab.messages.map((message) => <SideChatBubble key={message.id} message={message} onSendToMain={onSendToMain} />)
         )}
       </div>
-      <form
-        onSubmit={(event) => {
-          event.preventDefault();
-          submit();
-        }}
-        className="shrink-0 space-y-2 px-3 pb-3 pt-1"
-      >
-        <SideComposer
-          draft={draft}
-          onDraft={onDraft}
-          files={files}
-          onAddFiles={(picked) => setFiles((current) => [...current, ...picked].slice(0, MAX_FILES))}
-          onRemoveFile={(index) => setFiles((current) => current.filter((_, i) => i !== index))}
-          maxFiles={MAX_FILES}
-          pending={tab.pending}
-          onSubmit={submit}
-          placeholder={t("bot.sideChatPlaceholder")}
-        />
-      </form>
+      <ChatComposer
+        variant="side"
+        pending={tab.pending}
+        attachments={files.map((file) => ({ file, url: null, name: file.name }))}
+        prefill={null}
+        onSend={send}
+        onAttachFiles={(picked) => setFiles((current) => [...current, ...picked].slice(0, MAX_FILES))}
+        onRemoveAttachment={(index) => setFiles((current) => current.filter((_, i) => i !== index))}
+        initialDraft={draft}
+        onDraftChange={onDraft}
+        placeholder={t("bot.sideChatPlaceholder")}
+      />
     </>
   );
 }
@@ -341,7 +333,7 @@ function SideChatBubble({ message, onSendToMain }: { message: SideChatMessage; o
     return (
       <div className="group/side-message space-y-0.5">
         <div className="flex justify-end">
-          <p className="max-w-[88%] whitespace-pre-wrap break-words rounded-2xl bg-surface-2 px-3 py-2 text-footnote text-foreground [overflow-wrap:anywhere]">{message.text}</p>
+          <p className="max-w-[80%] whitespace-pre-wrap break-words rounded-2xl bg-surface-2 px-3 py-2 text-body text-foreground [overflow-wrap:anywhere]">{message.text}</p>
         </div>
         {time !== null && (
           <div data-message-actions="" className={cn(ACTION_ROW, "justify-end")}>
@@ -354,7 +346,7 @@ function SideChatBubble({ message, onSendToMain }: { message: SideChatMessage; o
   const finished = !message.streaming && message.text.trim().length > 0 && !message.error;
   const showButtons = finished && !message.redirectQuestion;
   return (
-    <div className="group/side-message space-y-1 text-footnote" data-side-chat-answer="">
+    <div className="group/side-message space-y-1 text-body" data-side-chat-answer="">
       {message.streaming && <ActivityStreamHeader startedAt={messageTime(message) ?? Date.now()} stage={message.stages?.at(-1)} />}
       {message.text ? <ChatMarkdown text={message.text} streaming={message.streaming} /> : null}
       {message.error && (
