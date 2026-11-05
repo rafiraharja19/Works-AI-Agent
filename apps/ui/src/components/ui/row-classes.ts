@@ -1,6 +1,6 @@
 /** Shared geometry and interaction states for sidebar rows. */
 export const sidebarRowBase =
-  "flex min-h-10 w-full items-center gap-2 rounded-lg px-2.5 py-1 text-body transition-colors ";
+  "flex min-h-[34px] w-full items-center gap-2 rounded-lg px-2.5 py-0.5 text-body transition-colors ";
 /** Compact variant for the sidebar footer: same type size as history rows, less height. */
 export const sidebarFooterRow =
   "flex min-h-9 w-full items-center gap-2 rounded-lg px-2.5 py-0.5 text-body transition-colors ";

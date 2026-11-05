@@ -4,6 +4,7 @@ import QRCode from "qrcode";
 import { Button } from "@/components/ui/button";
 import { Badge, Card, Field, QueryState, inputClass, useAction } from "@/components/kit";
 import { Smartphone, Users } from "lucide-react";
+import { TelegramIcon } from "@/components/icons/channel-icons";
 import { EmptyState } from "@/components/ui/empty-state";
 import { apiJson } from "@/lib/api";
 import { EmailCard } from "@/components/settings/email-card";
@@ -151,7 +152,7 @@ function Telegram() {
   const data = query.data;
 
   return (
-    <Card title="Telegram" description="Chat with Works from Telegram. Only Telegram accounts you pair can talk to it; anyone else gets no reply.">
+    <Card title="Telegram" titleIcon={<TelegramIcon />} description="Chat with Works from Telegram. Only Telegram accounts you pair can talk to it; anyone else gets no reply.">
       <QueryState query={query}>
         {data ? (
           <div className="space-y-4">

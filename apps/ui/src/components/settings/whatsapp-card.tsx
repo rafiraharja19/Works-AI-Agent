@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import QRCode from "qrcode";
-import { MessageCircle } from "lucide-react";
+import { Users } from "lucide-react";
+import { WhatsAppIcon } from "@/components/icons/channel-icons";
 import { Button } from "@/components/ui/button";
 import { Badge, Card, Checkbox, Field, QueryState, inputClass, useAction } from "@/components/kit";
 import { SwitchRow } from "@/components/ui/switch";
@@ -61,7 +62,7 @@ export function WhatsAppCard() {
   const data = query.data;
 
   return (
-    <Card title="WhatsApp" description="Chat with Works from WhatsApp by linking a phone, like WhatsApp Web. Only numbers you list can talk to it, only in private chats; anyone else gets no reply.">
+    <Card title="WhatsApp" titleIcon={<WhatsAppIcon />} description="Chat with Works from WhatsApp by linking a phone, like WhatsApp Web. Only numbers you list can talk to it, only in private chats; anyone else gets no reply.">
       <QueryState query={query}>
         {data ? (
           <div className="space-y-4">
@@ -161,7 +162,7 @@ export function WhatsAppCard() {
                 </Button>
               </form>
               {data.allowed_numbers.length === 0 ? (
-                <EmptyState icon={MessageCircle}>No numbers added.</EmptyState>
+                <EmptyState icon={Users}>No numbers added.</EmptyState>
               ) : (
                 <ul className="divide-y divide-border rounded-lg border border-border">
                   {data.allowed_numbers.map((item) => (

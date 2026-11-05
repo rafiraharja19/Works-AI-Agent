@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { Archive, BookOpen, ChevronDown, EyeOff, Inbox, ListChecks, Search, Settings, SquarePen, X } from "lucide-react";
+import { Archive, BookOpen, ChevronDown, EyeOff, Inbox, ListChecks, Plus, Search, Settings, X } from "lucide-react";
 import { IconButton } from "@/components/icon-button";
 import { sidebarRowBase, sidebarRowQuiet } from "@/components/ui/row-classes";
 import { useModalPanelFocus } from "@/hooks/use-modal-panel-focus";
@@ -35,6 +35,18 @@ const rowClass = cn(
   "[&.active]:bg-surface-2 [&.active]:font-semibold [&.active]:text-foreground [&_svg]:icon-md [&_svg]:shrink-0",
 );
 
+/** Logo "W" (mockup 14b `#sidebar-kanal`): kotak aksen 24 px; kata "Works" menyertainya hanya saat sidebar lebar. */
+function SidebarLogo({ wordmark = true }: { wordmark?: boolean }) {
+  return (
+    <span className="flex items-center gap-2">
+      <span aria-hidden="true" className="flex size-6 items-center justify-center rounded-md bg-primary text-footnote font-semibold text-primary-foreground">
+        W
+      </span>
+      {wordmark ? <span className="text-headline">Works</span> : <span className="sr-only">Works</span>}
+    </span>
+  );
+}
+
 function InboxBadge({ pending }: { pending: number }) {
   if (pending <= 0) return null;
   return (
@@ -66,7 +78,7 @@ function NavContent({ pending, showSettings, onNavigate, rail = false }: { pendi
               onNavigate?.();
             }}
           >
-            <SquarePen aria-hidden="true" />
+            <Plus aria-hidden="true" />
             <span className="nav-label">New chat</span>
           </UnstyledButton>
           {rail ? null : (
@@ -124,7 +136,7 @@ function NavContent({ pending, showSettings, onNavigate, rail = false }: { pendi
       {rail ? <div className="flex-1" /> : <SidebarRecents />}
       <ChatArchiveDialog open={archiveOpen} onOpenChange={setArchiveOpen} />
       {showSettings ? (
-        <div className={cn("border-t border-border p-2", rail && "flex justify-center")}>
+        <div className={cn("border-t border-border p-2", rail && "flex justify-center [&_.nav-label]:sr-only")}>
           <Link to="/settings" search={{ section: "models" }} className={cn(rowClass, rail && "w-10 justify-center px-0")} onClick={onNavigate}>
             <Settings aria-hidden="true" />
             <span className="nav-label">Settings</span>
@@ -151,7 +163,7 @@ function SidebarOverlay({ pending, showSettings, onClose }: { pending: number; s
         className="fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-border bg-surface shadow-(--shadow-window)"
       >
         <div className="flex items-center justify-between px-4 pt-3">
-          <span className="text-headline">Works</span>
+          <SidebarLogo />
           <IconButton ref={closeRef} label="Close navigation" size="sm" onClick={onClose}>
             <X aria-hidden="true" />
           </IconButton>
@@ -166,8 +178,10 @@ export function AppSidebar({ pending, showSettings, collapsed = false, mode = "e
   const rail = mode === "rail";
   return (
     <>
-      <aside data-sidebar-mode={collapsed ? "hidden" : mode} className={cn("hidden shrink-0 flex-col border-r border-border bg-surface", rail ? "w-14" : "w-52", !collapsed && "min-[900px]:flex")}>
-        <div className={cn("app-toolbar-drag flex min-h-12 items-center text-headline", rail ? "justify-center px-0" : "px-4")}>{rail ? "W" : "Works"}</div>
+      <aside data-sidebar-mode={collapsed ? "hidden" : mode} className={cn("hidden shrink-0 flex-col border-r border-border bg-surface", rail ? "w-14" : "w-60", !collapsed && "min-[900px]:flex")}>
+        <div className={cn("app-toolbar-drag flex min-h-12 items-center", rail ? "justify-center px-0" : "px-4")}>
+          <SidebarLogo wordmark={!rail} />
+        </div>
         <NavContent pending={pending} showSettings={showSettings} rail={rail} />
       </aside>
       {overlayOpen ? <SidebarOverlay pending={pending} showSettings={showSettings} onClose={onOverlayClose} /> : null}
