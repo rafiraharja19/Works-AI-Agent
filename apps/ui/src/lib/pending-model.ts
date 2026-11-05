@@ -3,7 +3,25 @@
  * dikirim sebagai field `model` pada pesan pertama (backend menjadikannya override percakapan baru, seperti `/model`).
  */
 
-let pending: string | null = null;
+const KEY = "works.pending-model";
+// sessionStorage: pilihan bertahan saat halaman dimuat ulang sebelum pesan dikirim (N14b-51); gagal baca/tulis = abaikan.
+const read = (): string | null => {
+  try {
+    return window.sessionStorage.getItem(KEY);
+  } catch {
+    return null;
+  }
+};
+const write = (model: string | null): void => {
+  try {
+    if (model === null) window.sessionStorage.removeItem(KEY);
+    else window.sessionStorage.setItem(KEY, model);
+  } catch {
+    /* penyimpanan tidak tersedia */
+  }
+};
+
+let pending: string | null = read();
 const listeners = new Set<() => void>();
 
 export function peekPendingModel(): string | null {
@@ -13,6 +31,7 @@ export function peekPendingModel(): string | null {
 export function setPendingModel(model: string | null): void {
   if (pending === model) return;
   pending = model;
+  write(model);
   for (const listener of listeners) listener();
 }
 

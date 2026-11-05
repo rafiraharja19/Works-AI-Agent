@@ -58,7 +58,7 @@ export function ChatDock({
       ) : null}
       {notice}
       {queued.length > 0 ? (
-        <ul aria-label="Queued messages" className="mx-auto flex w-full max-w-3xl flex-col gap-1 px-4 pb-2">
+        <ul aria-label="Queued messages" className="mx-auto flex w-full max-w-(--chat-column-width) flex-col gap-1 px-4 pb-2">
           {queued.map((text, index) => (
             <li key={`${index}-${text}`} className="flex items-center gap-2 rounded-lg border border-border bg-surface-2 py-1 pl-3 pr-1 text-footnote text-muted-foreground">
               <span className="shrink-0 font-semibold text-foreground">Queued</span>

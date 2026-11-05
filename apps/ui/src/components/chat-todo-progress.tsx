@@ -19,7 +19,7 @@ export function ChatTodoProgress({ conversationId, live }: { conversationId: str
   const done = items.filter((item) => item.status === "completed").length;
 
   return (
-    <section aria-label={t("bot.todoTitle")} className="mx-auto w-full max-w-3xl px-4 pb-2">
+    <section aria-label={t("bot.todoTitle")} className="mx-auto w-full max-w-(--chat-column-width) px-4 pb-2">
       <details open={done < items.length} className="rounded-xl border border-border bg-surface p-3">
         <summary className="flex min-h-8 cursor-pointer items-center gap-2 text-body font-semibold ">
           <span>{t("bot.todoTitle")}</span>

@@ -52,7 +52,7 @@ export function ChatGoalBar({ conversationId, streaming, onContinue }: { convers
   };
 
   return (
-    <section aria-label={t("bot.goalTitle")} className="mx-auto w-full max-w-3xl px-4 pb-2">
+    <section aria-label={t("bot.goalTitle")} className="mx-auto w-full max-w-(--chat-column-width) px-4 pb-2">
       <div className="flex items-start gap-2 rounded-xl border border-border bg-surface p-3 text-body">
         <Target className="mt-0.5 size-4 shrink-0 text-accent-link" aria-hidden />
         <div className="min-w-0 flex-1">
