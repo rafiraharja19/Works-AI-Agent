@@ -648,6 +648,7 @@ const en = {
   "bot.artifactTableSortDesc": "Sort descending",
   "bot.artifactTableSortNone": "Not sorted",
   "bot.artifactTableEmpty": "No rows match.",
+  "bot.artifactTableNoRows": "No rows",
   "bot.artifactTypeCarousel": "Guide",
   "bot.artifactTypeTable": "Table",
   "bot.artifactTypeDiagram": "Diagram",

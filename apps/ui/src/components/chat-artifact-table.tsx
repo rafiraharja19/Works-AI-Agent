@@ -270,7 +270,7 @@ export function ChatArtifactTable({ artifact }: { artifact: Record<string, unkno
           </ResponsiveContainer>
         </div>
       )}
-      <div className="overflow-x-auto rounded-xl border border-border">
+      <div className="relative overflow-x-auto rounded-xl border border-border">
         <table className="w-full border-collapse text-callout">
           <thead>
             {table.getHeaderGroups().map((headerGroup) => (
@@ -323,7 +323,7 @@ export function ChatArtifactTable({ artifact }: { artifact: Record<string, unkno
                   colSpan={columns.length}
                   className="px-2 py-4 text-center text-muted-foreground"
                 >
-                  {t("bot.artifactTableEmpty")}
+                  {globalFilter ? t("bot.artifactTableEmpty") : t("bot.artifactTableNoRows")}
                 </td>
               </tr>
             ) : (
