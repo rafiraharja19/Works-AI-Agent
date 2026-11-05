@@ -462,7 +462,7 @@ export const ChatMarkdown = memo(function ChatMarkdown({
     streaming && renderMode === "progressive" ? splitStreamingMarkdown(normalized) : [normalized];
   let offset = 0;
   return (
-    <div className={CHAT_CONTENT_CLASSES} data-chat-md="">
+    <div className={CHAT_CONTENT_CLASSES} data-chat-md="" data-streaming={streaming ? "" : undefined}>
       {blocks.map((text) => {
         const key = offset;
         offset += text.length;

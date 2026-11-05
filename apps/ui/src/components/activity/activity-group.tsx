@@ -34,7 +34,7 @@ function useElapsed(active: boolean): number {
 }
 
 /** Collapse all / Expand all dari menu ⋯ (N14b-28): menyetel pilihan manual; komponen yang dipasang sesudah perintah tidak terpengaruh. */
-function useActivityCommand(apply: (open: boolean) => void): void {
+export function useActivityCommand(apply: (open: boolean) => void): void {
   const latest = useRef(apply);
   latest.current = apply;
   useEffect(() => subscribeActivityCommand(() => latest.current(currentActivityCommand() === "expand")), []);

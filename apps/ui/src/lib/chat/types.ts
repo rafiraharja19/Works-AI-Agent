@@ -10,6 +10,7 @@ import type { ConversationRow } from "../conversations";
 import type { ConversationTree } from "./tree";
 import type { ExplainNote } from "../explain-notes";
 import type { ToolActivityItem } from "../activity/model";
+import type { ReasoningState } from "../activity/reasoning";
 
 export type FileSuggestion = { label: string; action: string };
 export type ChatAttachment = {
@@ -75,6 +76,8 @@ export type ChatMessage = {
   stages?: string[];
   /** Aktivitas tool giliran ini (frame `tool_activity`, atau tersimpan di server); sumber `ActivityGroup`. */
   toolActivity?: ToolActivityItem[];
+  /** Reasoning giliran ini (frame `reasoning`, atau tersimpan di server; R4c). */
+  reasoning?: ReasoningState;
   /** Keadaan giliran dari stream (14b.9a); tidak dipersistenkan. Dirender oleh irisan 9c–9f. */
   todos?: TodoItem[];
   goal?: GoalState;

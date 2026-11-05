@@ -2,6 +2,9 @@
 import { act, cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ActivityGroup } from "@/components/activity/activity-group";
+import { ChatMessageItem } from "@/components/chat-message-item";
+import type { ChatMessage } from "@/lib/chat/types";
+import type { ReasoningState } from "@/lib/activity/reasoning";
 import { ChatSegmentList, type SegmentInsert } from "@/components/chat-segment-list";
 import { splitByTextOffset, type ToolActivityItem } from "@/lib/activity/model";
 import { renderWithApp, stubBackend } from "@/test/render";
@@ -91,3 +94,95 @@ describe("activity gate R4b", () => {
     expect(row.querySelector("[data-activity-card]")).toBeTruthy();
   });
 });
+
+/** Gerbang R4c (N14b-44, 81): "Thinking…" hanya sebelum konten pertama, baris "Thought for Ns" di posisinya dan bisa dilipat, kursor hanya saat streaming. */
+const reasoning = (over: Partial<ReasoningState> = {}): ReasoningState => ({ text: "Cek tes parser dulu.", durationMs: 4000, offset: 22, done: true, ...over });
+const bot = (over: Partial<ChatMessage> = {}): ChatMessage => ({ id: "m1", role: "bot", text: "", createdAt: Date.now(), ...over }) as ChatMessage;
+function renderItem(message: ChatMessage) {
+  return renderWithApp(
+    <ChatMessageItem message={message} pending={false} onRetry={async () => true} onSend={() => undefined} onOpenPanel={() => undefined} onRespondToAction={async () => ({ ok: true })} />,
+  );
+}
+
+describe("activity gate R4c", () => {
+  it("'Thinking…' tampil sebelum konten pertama dan hilang begitu token datang", async () => {
+    const view = renderItem(bot({ streaming: true }));
+    expect(await screen.findByText("Thinking…")).toBeTruthy();
+    expect(view.container.querySelector("[data-thinking]")).toBeTruthy();
+    view.unmount();
+    const after = renderItem(bot({ streaming: true, text: NARRATION }));
+    await screen.findByText(/Pertama saya cek tes/);
+    expect(after.container.querySelector("[data-thinking]")).toBeNull();
+    expect(screen.queryByText("Thinking…")).toBeNull();
+  });
+
+  it("'Thinking…' tidak tampil bila aktivitas pertama sudah ada, atau giliran tidak streaming", async () => {
+    const withTool = renderItem(bot({ streaming: true, toolActivity: [item("a", { status: "running" })] }));
+    await screen.findByRole("button", { name: /Running/ });
+    expect(withTool.container.querySelector("[data-thinking]")).toBeNull();
+    withTool.unmount();
+    const idle = renderItem(bot({ streaming: false, text: NARRATION }));
+    await screen.findByText(/Pertama saya cek tes/);
+    expect(idle.container.querySelector("[data-thinking]")).toBeNull();
+  });
+
+  it("reasoning live menggantikan 'Thinking…' polos: satu baris 'Thinking…' yang terbuka", async () => {
+    const { container } = renderItem(bot({ streaming: true, reasoning: reasoning({ done: false, durationMs: 0, offset: 0 }) }));
+    const row = await waitRow(container);
+    expect(container.querySelector("[data-thinking]")).toBeNull();
+    expect(row.querySelector("[data-reasoning-label]")?.textContent).toBe("Thinking…");
+    expect(row.querySelector("button[aria-expanded]")!.getAttribute("aria-expanded")).toBe("true");
+    expect(row.querySelector("[data-reasoning-text]")?.textContent).toContain("Cek tes parser");
+  });
+
+  it("'Thought for Ns' ada di posisinya (offset teks), bukan di atas atau bawah", async () => {
+    const { container } = renderItem(bot({ text: NARRATION, reasoning: reasoning({ offset: 22 }) }));
+    await screen.findByText(/Pertama saya cek tes/);
+    const order = [...container.querySelectorAll("[data-reasoning-row], .chat-prose")].map((node) => (node.hasAttribute("data-reasoning-row") ? "reasoning" : "text"));
+    expect(order.join(",")).toBe("text,reasoning,text");
+    expect(container.querySelector("[data-reasoning-label]")?.textContent).toBe("Thought for 4s");
+  });
+
+  it("offset 0 atau riwayat tanpa posisi: baris di atas teks", async () => {
+    const { container } = renderItem(bot({ text: NARRATION, reasoning: reasoning({ offset: null }) }));
+    await screen.findByText(/Pertama saya cek tes/);
+    const order = [...container.querySelectorAll("[data-reasoning-row], .chat-prose")].map((node) => (node.hasAttribute("data-reasoning-row") ? "reasoning" : "text"));
+    expect(order[0]).toBe("reasoning");
+  });
+
+  it("baris reasoning bisa dibuka dan dilipat, memuat teks reasoning, ikon Sparkles, dan teks sebesar baris aksi", async () => {
+    vi.useFakeTimers();
+    const { container } = renderItem(bot({ text: NARRATION, reasoning: reasoning({ offset: 0 }) }));
+    await act(async () => {
+      vi.advanceTimersByTime(1000);
+    });
+    const row = container.querySelector("[data-reasoning-row]")!;
+    const toggle = row.querySelector("button[aria-expanded]")!;
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(toggle.className).toContain("activity-text");
+    expect(toggle.querySelector("svg.lucide-sparkles")).toBeTruthy();
+    expect(row.querySelector("[data-reasoning-text]")).toBeNull();
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    expect(row.querySelector("[data-reasoning-text]")?.textContent).toBe("Cek tes parser dulu.");
+    fireEvent.click(toggle);
+    expect(row.querySelector("[data-reasoning-text]")).toBeNull();
+  });
+
+  it("kursor: penanda streaming hanya selama streaming; CSS-nya 2 px, berkedip, mati di reduced motion", async () => {
+    const live = renderItem(bot({ streaming: true, text: NARRATION }));
+    await screen.findByText(/Pertama saya cek tes/);
+    expect(live.container.querySelector("[data-chat-md][data-streaming]")).toBeTruthy();
+    live.unmount();
+    const done = renderItem(bot({ streaming: false, text: NARRATION }));
+    await screen.findByText(/Pertama saya cek tes/);
+    expect(done.container.querySelector("[data-streaming]")).toBeNull();
+    expect(styles).toMatch(/\.chat-prose\[data-streaming\][^{]*::after\s*\{[^}]*width:\s*2px[^}]*animation:\s*stream-cursor-blink/);
+    expect(styles).toMatch(/@media \(prefers-reduced-motion: reduce\)\s*\{\s*\.chat-prose\[data-streaming\][^{]*::after[^{]*\{\s*animation:\s*none/);
+  });
+});
+
+async function waitRow(container: HTMLElement): Promise<Element> {
+  await screen.findByText("Thinking…");
+  return container.querySelector("[data-reasoning-row]")!;
+}
