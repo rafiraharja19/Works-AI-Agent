@@ -183,6 +183,16 @@ export async function downloadChatFile(fileId: string): Promise<ChatFileDownload
   }
 }
 
+/** Berkas buatan agen (`ai-generated/…`), disajikan `routers/files.py`. */
+export async function downloadStoredFile(storagePath: string): Promise<ChatFileDownloadResult> {
+  try {
+    const response = await apiFetch(`/api/files/${storagePath.split("/").map(encodeURIComponent).join("/")}`);
+    return { blob: await response.blob() };
+  } catch (error) {
+    return { error: chatFileDownloadError(error) };
+  }
+}
+
 export async function listMessages(conversationId: string): Promise<MessageRow[]> {
   return (await apiJson<{ messages: MessageRow[] }>(`/api/conversations/${enc(conversationId)}/messages`)).messages;
 }

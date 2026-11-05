@@ -22,6 +22,7 @@ import { artifactTypeLabel } from "@/components/chat-artifact-card";
 import type { ArtifactEntry } from "@/components/chat-artifact-panel";
 import { FileTypeIcon } from "@/components/file-type-icon";
 import { IconButton } from "@/components/icon-button";
+import { isOutputFile } from "@/components/inspector/output-card";
 import { InspectorCard } from "@/components/inspector/session-rail";
 import { formatBytes } from "@/lib/compress";
 import { downloadChatFile } from "@/lib/conversations";
@@ -93,7 +94,7 @@ export function FilesCard({
       name,
     }));
   });
-  const generated = entries.filter((entry) => entry.artifact.type !== "action");
+  const generated = entries.filter((entry) => entry.artifact.type !== "action" && !isOutputFile(entry));
   const inProgress = messages.filter(
     (message) => message.role === "bot" && message.streaming === true,
   );

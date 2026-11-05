@@ -32,6 +32,7 @@ export function ChatFileResult({
   name,
   mimeType,
   sizeBytes,
+  storagePath,
   onShowInFolder,
   className,
 }: {
@@ -39,6 +40,7 @@ export function ChatFileResult({
   name: string;
   mimeType?: string | null;
   sizeBytes?: number | null;
+  storagePath?: string;
   onShowInFolder?: () => void;
   className?: string;
 }) {
@@ -61,7 +63,7 @@ export function ChatFileResult({
       </div>
       <div className="flex shrink-0 items-center gap-1">
         {canPreview && (
-          <Button variant="secondary" size="sm" data-hit onClick={() => openFilePreview({ fileId, name, mimeType })}>
+          <Button variant="secondary" size="sm" data-hit onClick={() => openFilePreview({ fileId, name, mimeType, storagePath })}>
             {t("bot.filePreview")}
           </Button>
         )}
