@@ -77,7 +77,32 @@ class ShellNewFilesTests(unittest.TestCase):
     def test_entry_cap(self):
         for i in range(tl.SCAN_MAX_ENTRIES + 20):
             (self.work / f"n{i}.txt").write_text("x")
-        self.assertLessEqual(len(tl.snapshot_dir(self.work)), tl.SCAN_MAX_ENTRIES)
+        self.assertIsNone(tl.snapshot_dir(self.work))
+        self.assertLessEqual(len(tl.snapshot_dir(self.work, allow_truncated=True)), tl.SCAN_MAX_ENTRIES)
+
+    def test_exactly_at_cap_is_complete(self):
+        for i in range(tl.SCAN_MAX_ENTRIES):
+            (self.work / f"n{i}.txt").write_text("x")
+        self.assertEqual(len(tl.snapshot_dir(self.work)), tl.SCAN_MAX_ENTRIES)
+
+    def test_before_failed_after_ok_records_nothing(self):  # regresi: berkas lama tidak boleh dianggap baru
+        (self.work / "lama.txt").write_text("a")
+        real = tl.snapshot_dir
+        calls = []
+
+        def flaky(cwd, **kw):
+            calls.append(1)
+            return None if len(calls) == 1 else real(cwd, **kw)
+
+        with mock.patch.object(tl, "snapshot_dir", side_effect=flaky):
+            self.run_shell(lambda cwd: (cwd / "out.docx").write_text("b"))
+        self.assertEqual(self.rows(), [])
+
+    def test_before_truncated_and_shell_deletes_records_nothing(self):  # regresi: hapus berkas -> after menjangkau berkas lama di luar batas
+        for i in range(tl.SCAN_MAX_ENTRIES + 20):
+            (self.work / f"n{i:04d}.txt").write_text("x")
+        self.run_shell(lambda cwd: [f.unlink() for f in list(cwd.glob("n00*.txt"))[:100]])
+        self.assertEqual(self.rows(), [])
 
     def test_scan_failure_is_safe(self):
         with mock.patch("os.scandir", side_effect=OSError("boom")):

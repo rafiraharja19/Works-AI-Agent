@@ -967,18 +967,26 @@ SCAN_MAX_NEW = 50
 SCAN_SKIP_DIRS = frozenset({"node_modules", ".git", ".venv", "__pycache__"})
 
 
-def snapshot_dir(cwd: Path) -> dict[str, int]:
-    """Nama berkas -> mtime di ``cwd`` (kedalaman <= 2, <= 500 entri, tanpa folder dependensi/cache dan tautan). Gagal -> kosong + peringatan; alat tetap jalan."""
+def snapshot_dir(cwd: Path, *, allow_truncated: bool = False) -> Optional[dict[str, int]]:
+    """Nama berkas -> mtime di ``cwd`` (kedalaman <= 2, <= 500 entri, tanpa folder dependensi/cache dan tautan).
+
+    ``None`` bila pindai gagal, atau terpotong batas entri kecuali ``allow_truncated``: snapshot SEBELUM yang tidak lengkap membuat berkas lama
+    tampak baru di snapshot SESUDAH, dan Roll back akan menghapusnya."""
     seen: dict[str, int] = {}
     count = 0
+    truncated = False
     try:
         stack = [(Path(cwd), 0)]
-        while stack and count < SCAN_MAX_ENTRIES:
+        while stack:
+            if count >= SCAN_MAX_ENTRIES:
+                truncated = True
+                break
             folder, depth = stack.pop()
             with os.scandir(folder) as entries:
                 for entry in entries:
                     count += 1
                     if count > SCAN_MAX_ENTRIES:
+                        truncated = True
                         break
                     if permissions_module.is_link_like(entry.path):
                         continue
@@ -987,16 +995,25 @@ def snapshot_dir(cwd: Path) -> dict[str, int]:
                             stack.append((Path(entry.path), depth + 1))
                     elif entry.is_file(follow_symlinks=False):
                         seen[entry.path] = entry.stat(follow_symlinks=False).st_mtime_ns
+                if truncated:
+                    break
     except OSError as exc:
         logger.warning("pindai cwd gagal: %s", type(exc).__name__)
-        return {}
+        return None
+    if truncated and not allow_truncated:
+        logger.warning("pindai cwd terpotong batas %d entri; berkas baru tidak dicatat", SCAN_MAX_ENTRIES)
+        return None
     return seen
 
 
-def record_new_files(tool: str, cwd: Path, before: dict[str, int]) -> int:
-    """Catat berkas yang muncul di ``cwd`` sejak ``before`` (maks 50) sebagai ``existed`` = 0. Tidak pernah melempar."""
+def record_new_files(tool: str, cwd: Path, before: Optional[dict[str, int]]) -> int:
+    """Catat berkas yang muncul di ``cwd`` sejak ``before`` (maks 50) sebagai ``existed`` = 0. Tidak mencatat apa pun bila ``before`` tidak lengkap. Tidak pernah melempar."""
+    if before is None:
+        return 0
     try:
-        after = snapshot_dir(cwd)
+        after = snapshot_dir(cwd, allow_truncated=True)
+        if after is None:
+            return 0
         new = [Path(p) for p in after if p not in before]
         new = [p for p in new if not permissions_module.is_protected(p) and permissions_module.stays_inside(p, cwd)][:SCAN_MAX_NEW]
         if not new:
