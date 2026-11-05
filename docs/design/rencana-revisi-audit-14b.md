@@ -26,6 +26,9 @@ Pemilahan pemilik sesuai §7, dengan satu catatan kecil:
 ## A. Dikerjakan sekarang: irisan
 Setiap irisan bercabang dari `main` terbaru, memakai Sonnet medium kecuali disebut lain, dan berhenti di PR. Kolom **Gerbang** adalah kriteria selesai: tes atau skenario yang membuat CI merah bila perbaikannya dirusak. Polanya mengikuti `controls-gate.test.tsx` (14b.17g).
 
+### Status penutupan (2026-11-05)
+Semua irisan selesai dan merge ke main: R0 (PR 250), R11 (251), R4a (252), R4b (255), R1 (256), R4c (257), R-dock (259), R4d (260), R5 (261), R7 (254), R8 (263), R6 (264). Ada satu pengecualian pada gerbang R8/R7: sapuan penutup menemukan `side-chat-interaksi` gagal di main sejak R8; lihat `docs/status/komparasi/revisi-penutup.md`.
+
 | Irisan | ID | Isi | Berkas utama | Gerbang |
 |---|---|---|---|---|
 | **R0** Dokumen | Semua | Isi kolom "Koreksi pemilik" di 12 laporan. Perbarui `apple-design.md`: §2.5 ukuran teks aktivitas = `--chat-body-size` sans; K1 "Reconnecting…" pindah ke kolom chat; token lebar tunggal; urutan toolbar; tanpa cincin fokus (53). Tulis **tabel komparasi** (bagian B) di rencana tiap sub-fase tujuan. Tambahkan baris "ikuti keputusan revisi R-x, jangan buat ulang" (bagian C). 52: rujukan `chat-composer-spec.md` diganti. | `docs/design/*`, `docs/status/komparasi/*` | `test_docs_sync` |
