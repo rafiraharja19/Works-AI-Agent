@@ -1,0 +1,153 @@
+
+== tema dark ==
+  OK   percakapan seed ditemukan
+  OK   Ctrl+; membuka panel dengan 3 tab seed — tab=3
+  OK   mode awal split di kanan
+  OK   tombol kanan berurutan +, Perbesar, X; + di luar tablist; hanya satu tombol mode — {"plus":1180,"layout":1212,"close":1244,"plusInTablist":false,"expandButtons":0}
+  OK   dua stream terbuka bersamaan
+  OK   dua tab menampilkan indikator sibuk — spinner=2
+  OK   header stream Working… tampil saat menjawab, tanpa tombol Cancel — {"text":true,"cancel":false}
+  OK   tab aktif (B) menampilkan jawaban B
+  OK   tab A menampilkan jawaban A
+  OK   main chat tidak berubah (tanpa pesan/jawaban side chat) — "Jelaskan perbedaan SQLite dan PostgreSQL\n21:14\n\nSQLite tertanam dan tanpa server; PostgreSQL berjalan sebagai server dengan banyak koneksi.\n\n21:14"
+  OK   permintaan membawa konteks beku (anchor + history) — [["message","pertanyaan paralel A"],["user_name","User"],["side_chat_of","00b05eae-02ef-478c-bdd9-fb0e92aa0764"],["side_
+  OK   side chat: aksi jawaban dan timestamp tersembunyi tanpa hover (juga jawaban terbaru) — [0,0]
+  OK   side chat: hover memunculkan Copy, Send to main, dan timestamp — {"opacity":1,"time":true,"buttons":2}
+  OK   main chat: timestamp pesan tersembunyi tanpa hover — 0
+  OK   main chat: hover memunculkan timestamp
+  OK   Ctrl+W menutup tab aktif (tidak dicegat menu Electron) — tab=2
+   undo buttons: ["<button data-button=\"true\" data-action=\"true\" class=\"\">Undo</button>"]
+  OK   Undo mengembalikan tab — tab=3
+  OK   muat ulang memulihkan tab dari server — tab=3
+  OK   jawaban tersimpan ikut kembali
+  OK   seret pemisah memperlebar panel kanan ±100 px — 380 → 480
+  OK   panah kanan di pemisah mengecilkan 24 px — 480 → 456
+  OK   menu Fill memperluas panel
+  OK   menu Split kembali berdampingan
+  OK   menu Move → Left — {"x":208,"y":100.80000305175781,"w":456,"h":699.2000122070312}
+  OK   menu Move → Top — {"x":208,"y":100.80000305175781,"w":1072,"h":320}
+  OK   menu Move → Bottom — {"x":208,"y":480,"w":1072,"h":320}
+  OK   menu Move → Right — {"x":824,"y":100.80000305175781,"w":456,"h":699.2000122070312}
+  OK   seret jendela mengambang — 256,165 → 406,225
+  OK   ubah ukuran dari sudut kanan-bawah — 420x480 → 500x540
+  OK   composer utama masih terjangkau saat panel mengambang — true
+   send-to-main: []
+  GAGAL Send to main chat mengisi composer utama tanpa mengirim — ""
+  OK   tidak ada pesan baru di main chat
+
+== tema light ==
+  OK   percakapan seed ditemukan
+  OK   Ctrl+; membuka panel dengan 3 tab seed — tab=3
+  OK   mode awal split di kanan
+  OK   tombol kanan berurutan +, Perbesar, X; + di luar tablist; hanya satu tombol mode — {"plus":1180,"layout":1212,"close":1244,"plusInTablist":false,"expandButtons":0}
+  OK   dua stream terbuka bersamaan
+  OK   dua tab menampilkan indikator sibuk — spinner=2
+  OK   header stream Working… tampil saat menjawab, tanpa tombol Cancel — {"text":true,"cancel":false}
+  OK   tab aktif (B) menampilkan jawaban B
+  OK   tab A menampilkan jawaban A
+  OK   main chat tidak berubah (tanpa pesan/jawaban side chat) — "Jelaskan perbedaan SQLite dan PostgreSQL\n21:14\n\nSQLite tertanam dan tanpa server; PostgreSQL berjalan sebagai server dengan banyak koneksi.\n\n21:14"
+  OK   permintaan membawa konteks beku (anchor + history) — [["message","pertanyaan paralel A"],["user_name","User"],["side_chat_of","00b05eae-02ef-478c-bdd9-fb0e92aa0764"],["side_
+  OK   side chat: aksi jawaban dan timestamp tersembunyi tanpa hover (juga jawaban terbaru) — [0,0]
+  OK   side chat: hover memunculkan Copy, Send to main, dan timestamp — {"opacity":1,"time":true,"buttons":2}
+  OK   main chat: timestamp pesan tersembunyi tanpa hover — 0
+  OK   main chat: hover memunculkan timestamp
+  OK   Ctrl+W menutup tab aktif (tidak dicegat menu Electron) — tab=2
+   undo buttons: ["<button data-button=\"true\" data-action=\"true\" class=\"\">Undo</button>"]
+  OK   Undo mengembalikan tab — tab=3
+  OK   muat ulang memulihkan tab dari server — tab=3
+  OK   jawaban tersimpan ikut kembali
+  OK   seret pemisah memperlebar panel kanan ±100 px — 380 → 480
+  OK   panah kanan di pemisah mengecilkan 24 px — 480 → 456
+  OK   menu Fill memperluas panel
+  OK   menu Split kembali berdampingan
+  OK   menu Move → Left — {"x":208,"y":100.80000305175781,"w":456,"h":699.2000122070312}
+  OK   menu Move → Top — {"x":208,"y":100.80000305175781,"w":1072,"h":320}
+  OK   menu Move → Bottom — {"x":208,"y":480,"w":1072,"h":320}
+  OK   menu Move → Right — {"x":824,"y":100.80000305175781,"w":456,"h":699.2000122070312}
+  OK   seret jendela mengambang — 256,165 → 406,225
+  OK   ubah ukuran dari sudut kanan-bawah — 420x480 → 500x540
+  OK   composer utama masih terjangkau saat panel mengambang — true
+   send-to-main: []
+  GAGAL Send to main chat mengisi composer utama tanpa mengirim — ""
+  OK   tidak ada pesan baru di main chat
+
+== strip tab + float: tema dark, lebar 1280 ==
+  OK   siap dengan ≥ 4 tab (1280px) — tab=6
+  OK   strip meluap dan tanpa bilah gulir terlihat — {"overflow":true,"left":0,"thick":0,"sbw":"none","mask":"linear-gradient(to right, rgb(0, 0, 0), rgb(0, 0, 0) 24px, rgb(0, 0, 0) calc(100% - 24px), rgba(0, 0, 0, 0))","fs":false,"fe":true}
+  OK   fade hanya di kanan saat di awal — fs=false fe=true
+  OK   roda vertikal menggeser strip ke samping — scrollLeft=150.39999389648438
+  OK   fade di kedua sisi saat di tengah/ujung sesuai posisi — fs=true fe=true
+  OK   seret menggeser strip tanpa mengganti tab aktif — scrollLeft 0 → 120; aktif tetap
+  OK   klik biasa sesudah menyeret tetap memilih tab
+  OK   float: box-shadow = --shadow-window — rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0
+  OK   float: latar main chat tidak diredupkan
+
+== strip tab + float: tema dark, lebar 1600 ==
+  OK   siap dengan ≥ 4 tab (1600px) — tab=6
+  OK   strip meluap dan tanpa bilah gulir terlihat — {"overflow":true,"left":0,"thick":0,"sbw":"none","mask":"linear-gradient(to right, rgb(0, 0, 0), rgb(0, 0, 0) 24px, rgb(0, 0, 0) calc(100% - 24px), rgba(0, 0, 0, 0))","fs":false,"fe":true}
+  OK   fade hanya di kanan saat di awal — fs=false fe=true
+  OK   roda vertikal menggeser strip ke samping — scrollLeft=150.39999389648438
+  OK   fade di kedua sisi saat di tengah/ujung sesuai posisi — fs=true fe=true
+  OK   seret menggeser strip tanpa mengganti tab aktif — scrollLeft 0 → 120; aktif tetap
+  OK   klik biasa sesudah menyeret tetap memilih tab
+  OK   float: box-shadow = --shadow-window — rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0
+  OK   float: latar main chat tidak diredupkan
+
+== strip tab + float: tema light, lebar 1280 ==
+  OK   siap dengan ≥ 4 tab (1280px) — tab=6
+  OK   strip meluap dan tanpa bilah gulir terlihat — {"overflow":true,"left":0,"thick":0,"sbw":"none","mask":"linear-gradient(to right, rgb(0, 0, 0), rgb(0, 0, 0) 24px, rgb(0, 0, 0) calc(100% - 24px), rgba(0, 0, 0, 0))","fs":false,"fe":true}
+  OK   fade hanya di kanan saat di awal — fs=false fe=true
+  OK   roda vertikal menggeser strip ke samping — scrollLeft=150.39999389648438
+  OK   fade di kedua sisi saat di tengah/ujung sesuai posisi — fs=true fe=true
+  OK   seret menggeser strip tanpa mengganti tab aktif — scrollLeft 0 → 120; aktif tetap
+  OK   klik biasa sesudah menyeret tetap memilih tab
+  OK   float: box-shadow = --shadow-window — rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0
+  OK   float: latar main chat tidak diredupkan
+
+== strip tab + float: tema light, lebar 1600 ==
+  OK   siap dengan ≥ 4 tab (1600px) — tab=6
+  OK   strip meluap dan tanpa bilah gulir terlihat — {"overflow":true,"left":0,"thick":0,"sbw":"none","mask":"linear-gradient(to right, rgb(0, 0, 0), rgb(0, 0, 0) 24px, rgb(0, 0, 0) calc(100% - 24px), rgba(0, 0, 0, 0))","fs":false,"fe":true}
+  OK   fade hanya di kanan saat di awal — fs=false fe=true
+  OK   roda vertikal menggeser strip ke samping — scrollLeft=150.39999389648438
+  OK   fade di kedua sisi saat di tengah/ujung sesuai posisi — fs=true fe=true
+  OK   seret menggeser strip tanpa mengganti tab aktif — scrollLeft 0 → 120; aktif tetap
+  OK   klik biasa sesudah menyeret tetap memilih tab
+  OK   float: box-shadow = --shadow-window — rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0
+  OK   float: latar main chat tidak diredupkan
+
+== R6 composer side: tema dark, lebar 1280 ==
+  OK   split kanan: tepi atas dan bawah composer sejajar (≤ 1 px) — atas 698.4/698.4, bawah 784.0/784.0, lebar 347/656
+  OK   split kiri: tepi atas dan bawah composer sejajar (≤ 1 px) — atas 698.4/698.4, bawah 784.0/784.0, lebar 347/656
+  OK   composer side: Shift+Enter melanjutkan daftar bernomor — "1. satu\n2. "
+  OK   composer side: Enter mengirim
+  OK   bubble side 80% dan ukuran teks sama dengan bubble utama — {"side":"14px","main":"14px","ratio":0.5618159364685925}
+  OK   kolom pesan dan composer utama tidak melebihi --chat-column-width — {"tok":768,"col":629.6000366210938,"comp":656}
+
+== R6 composer side: tema dark, lebar 1600 ==
+  OK   split kanan: tepi atas dan bawah composer sejajar (≤ 1 px) — atas 698.4/698.4, bawah 784.0/784.0, lebar 347/768
+  OK   split kiri: tepi atas dan bawah composer sejajar (≤ 1 px) — atas 698.4/698.4, bawah 784.0/784.0, lebar 347/768
+  OK   composer side: Shift+Enter melanjutkan daftar bernomor — "1. satu\n2. "
+  OK   composer side: Enter mengirim
+  OK   bubble side 80% dan ukuran teks sama dengan bubble utama — {"side":"14px","main":"14px","ratio":0.5791641609120769}
+  OK   kolom pesan dan composer utama tidak melebihi --chat-column-width — {"tok":768,"col":768,"comp":768}
+
+== R6 composer side: tema light, lebar 1280 ==
+  OK   split kanan: tepi atas dan bawah composer sejajar (≤ 1 px) — atas 698.4/698.4, bawah 784.0/784.0, lebar 347/656
+  OK   split kiri: tepi atas dan bawah composer sejajar (≤ 1 px) — atas 698.4/698.4, bawah 784.0/784.0, lebar 347/656
+  OK   composer side: Shift+Enter melanjutkan daftar bernomor — "1. satu\n2. "
+  OK   composer side: Enter mengirim
+  OK   bubble side 80% dan ukuran teks sama dengan bubble utama — {"side":"14px","main":"14px","ratio":0.5791641609120769}
+  OK   kolom pesan dan composer utama tidak melebihi --chat-column-width — {"tok":768,"col":629.6000366210938,"comp":656}
+
+== R6 composer side: tema light, lebar 1600 ==
+  OK   split kanan: tepi atas dan bawah composer sejajar (≤ 1 px) — atas 698.4/698.4, bawah 784.0/784.0, lebar 347/768
+  OK   split kiri: tepi atas dan bawah composer sejajar (≤ 1 px) — atas 698.4/698.4, bawah 784.0/784.0, lebar 347/768
+  OK   composer side: Shift+Enter melanjutkan daftar bernomor — "1. satu\n2. "
+  OK   composer side: Enter mengirim
+  OK   bubble side 80% dan ukuran teks sama dengan bubble utama — {"side":"14px","main":"14px","ratio":0.5791641609120769}
+  OK   kolom pesan dan composer utama tidak melebihi --chat-column-width — {"tok":768,"col":768,"comp":768}
+
+122/124 lulus
+  GAGAL: Send to main chat mengisi composer utama tanpa mengirim ""
+  GAGAL: Send to main chat mengisi composer utama tanpa mengirim ""
+EXIT 1
