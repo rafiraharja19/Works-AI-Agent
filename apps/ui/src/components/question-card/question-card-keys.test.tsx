@@ -3,6 +3,8 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { ChatComposer } from "@/components/chat-composer";
 import { ChatDock } from "@/components/chat-dock";
+import { DockHint } from "@/components/dock-hint";
+import { ArrowUp } from "lucide-react";
 import { QuestionCard } from "@/components/question-card/question-card";
 import type { AskUserQuestionAnswerInput, AskUserQuestionItem } from "@/lib/chat-sse";
 import { renderWithApp } from "@/test/render";
@@ -108,11 +110,11 @@ describe("chip menunggu di dock (K1)", () => {
   it("tampil bila kartu di luar layar dan memanggil handler", async () => {
     const onWaiting = vi.fn();
     renderWithApp(
-      <ChatDock showJump={false} onJump={() => undefined} queued={[]} onDequeue={() => undefined} waiting onWaitingClick={onWaiting}>
+      <ChatDock showJump={false} onJump={() => undefined} queued={[]} onDequeue={() => undefined} hint={<DockHint icon={ArrowUp} text="Waiting for your answer to continue" />} onHintClick={onWaiting}>
         <p>x</p>
       </ChatDock>,
     );
-    fireEvent.click(await screen.findByRole("button", { name: /Works is waiting for your answer/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /Waiting for your answer/ }));
     expect(onWaiting).toHaveBeenCalled();
   });
 
@@ -123,6 +125,6 @@ describe("chip menunggu di dock (K1)", () => {
       </ChatDock>,
     );
     await screen.findByText("x");
-    expect(screen.queryByRole("button", { name: /waiting for your answer/ })).toBeNull();
+    expect(screen.queryByText(/Waiting for your answer/)).toBeNull();
   });
 });

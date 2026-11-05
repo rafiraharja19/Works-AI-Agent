@@ -15,6 +15,7 @@ import { ChatReadingMode } from "@/components/chat-reading-mode";
 import { ConversationMenu } from "@/components/conversation-menu";
 import { issueActivityCommand } from "@/lib/activity-collapse";
 import { ChatDock } from "@/components/chat-dock";
+import { DockHint } from "@/components/dock-hint";
 import { ChatNotice } from "@/components/chat-notice";
 import { pickNotice, useOffline } from "@/lib/chat-notice";
 import { contextApi } from "@/lib/context-usage";
@@ -644,12 +645,6 @@ function BotPage() {
                           onSubmit={submitAnswers}
                           onClose={() => void closeActiveQuestion()}
                         />
-                        <div role="status" data-waiting-strip="" className="mt-3 flex justify-center">
-                          <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-2 px-3 py-1 text-footnote text-foreground">
-                            <ArrowUp className="icon-sm" aria-hidden="true" />
-                            {t("bot.status.awaiting")}
-                          </span>
-                        </div>
                       </div>
                     ) : null}
                     {completedQuestions?.scope === getChatDraftScope() && completedQuestions.botMessageId === m.id ? (
@@ -665,7 +660,7 @@ function BotPage() {
           <FeatureBoundary label="explain">
             <ChatExplainMarkers messages={messages} contentRef={contentRef} />
           </FeatureBoundary>
-          <ChatDock notice={<ChatNotice kind={noticeKind} contextPercent={contextRatio === null ? null : Math.min(100, Math.round(contextRatio * 100))} onCompact={runCompact} />} showJump={!atBottom && !activeQuestion} waiting={Boolean(activeQuestion) && cardOffscreen} onWaitingClick={focusQuestionCard} onJump={() => scrollToBottom()} queued={queued} onDequeue={(index) => setQueued((current) => current.filter((_, position) => position !== index))}>
+          <ChatDock notice={<ChatNotice kind={noticeKind} contextPercent={contextRatio === null ? null : Math.min(100, Math.round(contextRatio * 100))} onCompact={runCompact} />} showJump={!atBottom && !activeQuestion} hint={activeQuestion ? <DockHint icon={ArrowUp} text={t("bot.status.awaiting")} /> : null} onHintClick={cardOffscreen ? focusQuestionCard : undefined} onJump={() => scrollToBottom()} queued={queued} onDequeue={(index) => setQueued((current) => current.filter((_, position) => position !== index))}>
             {!incognito ? <ChatGoalBar conversationId={conversationId} streaming={pending} onContinue={send} /> : null}
             {!incognito ? <ChatTodoProgress conversationId={conversationId} live={liveTodos} /> : null}
             <ChatComposer
