@@ -22,7 +22,9 @@ import { contextApi } from "@/lib/context-usage";
 import { ConnectorsCard } from "@/components/inspector/connectors-card";
 import { ContextCard } from "@/components/inspector/context-card";
 import { EnvironmentCard } from "@/components/inspector/environment-card";
-import { SESSION_RAIL_WIDTH_PX, SessionRail, SessionRailToggle, readRailOpen, writeRailOpen } from "@/components/inspector/session-rail";
+import { SESSION_RAIL_WIDTH_PX, SessionRail, readRailOpen, writeRailOpen } from "@/components/inspector/session-rail";
+import { OutputCard } from "@/components/inspector/output-card";
+import { ChatToolbarActions } from "@/components/chat-toolbar-actions";
 import { SideChatPanel, useSideChatLifecycle } from "@/components/chat-side-chat";
 import { SideChatLayout } from "@/components/side-chat-layout";
 import { SideChatLayoutMenu } from "@/components/side-chat-layout-menu";
@@ -695,8 +697,13 @@ function BotPage() {
       <AppToolbar
         title="Chat"
         actions={
-          <>
-            <SessionRailToggle open={railOpen} onToggle={toggleRail} />
+          <ChatToolbarActions
+            railOpen={railOpen}
+            onToggleRail={toggleRail}
+            sideChatOpen={Boolean(sideChatState?.panelOpen)}
+            onSideChat={conversationId && !incognito ? () => openBtw() : undefined}
+            menu={
+              <>
             <ConversationMenu
               conversation={incognito || !activeConversation ? null : activeConversation}
               onBackgroundTasks={() => {
@@ -715,7 +722,9 @@ function BotPage() {
               onExpandActivity={() => issueActivityCommand("expand")}
             />
             {readingTarget ? <ChatReadingMode message={readingTarget} open={readingOpen} onOpenChange={setReadingOpen} hideTrigger /> : null}
-          </>
+              </>
+            }
+          />
         }
       />
       <ChatDropZone className={`relative min-h-0 w-full flex-1 overflow-hidden bg-background flex flex-col `}>
@@ -742,13 +751,14 @@ function BotPage() {
             />
           </div>
           {railOpen && !railDocked && <div aria-hidden="true" className="absolute inset-0 z-(--z-sheet) bg-(--overlay)" onClick={toggleRail} />}
-          <SessionRail open={railOpen} docked={railDocked}>
+          <SessionRail open={railOpen} docked={railDocked} resetKey={conversationId}>
             <EnvironmentCard conversationId={incognito ? null : conversationId} />
             <ContextCard conversationId={incognito ? null : conversationId} pending={pending} onCompact={() => void runCompact()} />
             <ConnectorsCard />
             <SourcesCard messages={messages} />
             <ChatFileChanges variant="card" conversationId={incognito ? null : conversationId} pending={pending} />
             <BackgroundTasksCard conversationId={incognito ? null : conversationId} />
+            <OutputCard entries={artifactEntries} />
             <FilesCard
               messages={messages}
               entries={artifactEntries}

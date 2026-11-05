@@ -5,7 +5,7 @@ import { ChatMarkdown } from "@/components/chat-markdown";
 import { FileTypeIcon } from "@/components/file-type-icon";
 import { IconButton } from "@/components/icon-button";
 import { PanelHeader } from "@/components/panel-header";
-import { downloadChatFile, type ChatFileDownloadResult } from "@/lib/conversations";
+import { downloadChatFile, downloadStoredFile, type ChatFileDownloadResult } from "@/lib/conversations";
 import { previewKind, type PreviewTarget } from "@/lib/file-preview";
 import { SaveMenu } from "@/components/files/save-menu";
 import { downloadBlob } from "@/lib/files/save-file";
@@ -78,7 +78,7 @@ export function ChatFilePreviewPanel({
     setState({ status: "loading" });
     void (async () => {
       try {
-        const downloaded = await loader(file.fileId);
+        const downloaded = await (file.storagePath ? downloadStoredFile(file.storagePath) : loader(file.fileId));
         if (cancelled) return;
         if ("error" in downloaded) {
           setState({ status: "error", error: downloaded.error });
@@ -103,7 +103,7 @@ export function ChatFilePreviewPanel({
       cancelled = true;
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [attempt, file.fileId, kind, loader]);
+  }, [attempt, file.fileId, file.storagePath, kind, loader]);
 
   useEffect(() => setExpanded(false), [file.fileId]);
 

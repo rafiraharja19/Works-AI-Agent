@@ -1,5 +1,6 @@
-import { useState, type ReactNode } from "react";
+import { Children, useState, type ReactNode } from "react";
 import { ChevronDown, ChevronRight, PanelRight } from "lucide-react";
+import { FeatureBoundary } from "@/components/feature-boundary";
 import { IconButton } from "@/components/icon-button";
 import { UnstyledButton } from "@/components/ui/unstyled";
 import { cn } from "@/lib/utils";
@@ -36,7 +37,7 @@ export function SessionRailToggle({ open, onToggle }: { open: boolean; onToggle:
   );
 }
 
-export function SessionRail({ open, docked = true, children, className }: { open: boolean; docked?: boolean; children: ReactNode; className?: string }) {
+export function SessionRail({ open, docked = true, resetKey, children, className }: { open: boolean; docked?: boolean; resetKey?: unknown; children: ReactNode; className?: string }) {
   if (!open) return null;
   return (
     <aside
@@ -46,7 +47,11 @@ export function SessionRail({ open, docked = true, children, className }: { open
       style={{ width: SESSION_RAIL_WIDTH_PX }}
       className={cn("absolute inset-y-0 right-0 z-(--z-sheet) flex max-w-[85%] flex-col gap-2 overflow-y-auto border-l border-border bg-surface p-2", className)}
     >
-      {children}
+      {Children.toArray(children).map((child) => (
+        <FeatureBoundary key={(child as { key?: string }).key ?? undefined} label="rail-card" resetKey={resetKey}>
+          {child}
+        </FeatureBoundary>
+      ))}
     </aside>
   );
 }
