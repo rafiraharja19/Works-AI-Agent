@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { useShortcuts } from "@/hooks/use-shortcut";
 import { isRemoteBrowser } from "@/lib/api";
 import { startNewConversation } from "@/lib/chat-store";
+import appCommands from "../../../desktop/src/app-commands.json";
 
 export type AppCommand = "new-chat" | "settings" | "toggle-sidebar" | "search" | "go-chat" | "go-inbox" | "go-knowledge" | "go-tasks";
 
@@ -47,17 +48,8 @@ export function useDesktopCommands(toggleSidebar: () => void, openSearch?: () =>
   }, [navigate, toggleSidebar, openSearch]);
 }
 
-/** Kombinasi shortcut global dan perintahnya (sumber tunggal; menu Electron memakai accelerator yang sama). */
-export const GLOBAL_SHORTCUTS: ReadonlyArray<readonly [combo: string, command: AppCommand]> = [
-  ["mod+n", "new-chat"],
-  ["mod+,", "settings"],
-  ["mod+\\", "toggle-sidebar"],
-  ["mod+k", "search"],
-  ["mod+1", "go-chat"],
-  ["mod+2", "go-inbox"],
-  ["mod+3", "go-knowledge"],
-  ["mod+4", "go-tasks"],
-];
+/** Kombinasi shortcut global dan perintahnya. Sumber tunggal: apps/desktop/src/app-commands.json (menu Electron membangun akselerator dari berkas yang sama). */
+export const GLOBAL_SHORTCUTS: ReadonlyArray<readonly [combo: string, command: AppCommand]> = appCommands.map((entry) => [entry.combo, entry.command as AppCommand]);
 
 /** Rute alur masuk: shortcut global tidak boleh melewatinya (wizard awal dan pairing perangkat). */
 const ENTRY_ROUTES = ["/setup", "/pair"];
