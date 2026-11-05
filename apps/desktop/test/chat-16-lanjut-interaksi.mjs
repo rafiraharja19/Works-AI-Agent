@@ -86,6 +86,15 @@ async function installMock() {
 }
 const push = (frame) => ev(`window.__push(${JSON.stringify(frame)})`);
 
+/** #/chat memulihkan percakapan terakhir (seed punya kartu tanya terbuka yang mengunci composer): mulai percakapan baru (Ctrl+Shift+O). */
+async function newChat() {
+  for (let i = 0; i < 3; i++) {
+    await key("O", { ctrl: true, shift: true, code: "KeyO", vk: 79 });
+    await sleep(700);
+    if (await ev(`!document.querySelector("[data-chat-column] [id^=msg-]")`)) return;
+  }
+}
+
 async function suite(theme) {
   console.log(`\n== ${theme} · 1280 ==`);
   await ev(`(localStorage.setItem("works.theme", ${JSON.stringify(theme)}), window.works.desktop.setTheme(${JSON.stringify(theme)}))`);
@@ -93,6 +102,7 @@ async function suite(theme) {
   await page.send("Page.reload");
   await waitFor(() => ev(`document.querySelector("[data-composer-input]") && document.readyState === "complete"`));
   await sleep(900);
+  await newChat();
   await installMock();
 
   // Kirim pesan; stream tetap terbuka.
@@ -127,6 +137,11 @@ async function suite(theme) {
   const plan = await ev(`(() => { const p = document.querySelector("[data-testid=plan-structured]"); const t = p?.innerText || ""; return { summary: /2 steps/.test(t), risks: /Risks/.test(t), undo: /How to undo/.test(t), chips: /src\\/theme\\.ts/.test(t) && /npm test/.test(t), duplicates: (document.body.innerText.match(/Add dark mode/g) || []).length }; })()`);
   check("N14b-32: ringkasan, chip berkas/perintah, Risks, How to undo; teks rencana tidak ganda", plan && plan.summary && plan.risks && plan.undo && plan.chips && plan.duplicates <= 2, JSON.stringify(plan));
   await shot(`${theme}-2-rencana`);
+
+  // R-dock (N14b-82): satu pil "Waiting" di dock: di bawah kartu tanya, di atas composer.
+  const hint = await ev(`(() => { const hs = [...document.querySelectorAll("[data-dock-hint]")]; const strips = (document.body.innerText.match(/Waiting for your answer/g) || []).length; const card = document.querySelector("[data-question-card]"); const comp = document.querySelector("[data-chat-composer]"); if (hs.length !== 1 || !card || !comp) return { n: hs.length, strips }; const h = hs[0].getBoundingClientRect(); return { n: hs.length, strips, belowCard: h.top >= card.getBoundingClientRect().bottom - 1, aboveComposer: h.bottom <= comp.getBoundingClientRect().top + 1, inDock: !!hs[0].closest("[data-dock]") }; })()`);
+  check("R-dock/N14b-82: satu pil Waiting, di bawah kartu tanya, di atas composer, di dalam dock", hint && hint.n === 1 && hint.strips === 1 && hint.belowCard && hint.aboveComposer && hint.inDock, JSON.stringify(hint));
+  await shot(`${theme}-2b-dock-hint`);
 
   // N14b-31: composer saat kartu terbuka: teks tidak terkirim sebagai pesan baru (diantre/jadi jawaban).
   const lock = await ev(`(() => { const ed = document.querySelector("[data-composer-input]"); return { disabled: ed?.getAttribute("contenteditable") === "false" || ed?.hasAttribute("disabled") }; })()`);

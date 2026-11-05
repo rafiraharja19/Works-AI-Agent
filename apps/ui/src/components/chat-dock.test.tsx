@@ -5,6 +5,8 @@ import { URL as NodeURL } from "node:url";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { ChatComposer } from "@/components/chat-composer";
 import { ChatDock } from "@/components/chat-dock";
+import { DockHint } from "@/components/dock-hint";
+import { ArrowUp } from "lucide-react";
 import { renderWithApp } from "@/test/render";
 
 beforeAll(() => {
@@ -49,6 +51,20 @@ describe("ChatDock (14b.16a, K1)", () => {
     await screen.findByText("x");
     expect(screen.queryByRole("button", { name: "Jump to latest" })).toBeNull();
     expect(screen.queryByRole("list", { name: "Queued messages" })).toBeNull();
+  });
+
+  it("urutan dock: pil Waiting satu-satunya, tepat di atas composer (R-dock, N14b-82)", async () => {
+    renderWithApp(
+      <ChatDock showJump={false} onJump={() => undefined} queued={[]} onDequeue={() => undefined} hint={<DockHint icon={ArrowUp} text="Waiting for your answer to continue" />}>
+        <p>composer</p>
+      </ChatDock>,
+    );
+    const pill = await screen.findByText("Waiting for your answer to continue");
+    expect(screen.getAllByText(/Waiting for your answer/)).toHaveLength(1);
+    const dock = document.querySelector("[data-dock]")!;
+    const order = [...dock.querySelectorAll("[data-dock-hint], p")].map((el) => el.textContent);
+    expect(order).toEqual(["Waiting for your answer to continue", "composer"]);
+    expect(pill.closest("[role=status]")).not.toBeNull();
   });
 
   it("komposer chat tidak lagi absolut dan halaman chat tidak punya tombol jump absolut (I7.1)", () => {

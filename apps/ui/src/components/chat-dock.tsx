@@ -15,8 +15,8 @@ export function ChatDock({
   queued,
   onDequeue,
   notice,
-  waiting = false,
-  onWaitingClick,
+  hint,
+  onHintClick,
   children,
 }: {
   showJump: boolean;
@@ -26,9 +26,9 @@ export function ChatDock({
   onDequeue: (index: number) => void;
   /** Strip pemberitahuan (offline, menyambung ulang, konteks penuh) tepat di atas antrean. */
   notice?: ReactNode;
-  /** Ada kartu pertanyaan/izin aktif yang berada di luar layar: tampilkan chip yang menggulir kembali ke kartu. */
-  waiting?: boolean;
-  onWaitingClick?: () => void;
+  /** `DockHint` di atas composer. Dengan `onHintClick` pil menjadi tombol (mis. gulir kembali ke kartu tanya yang di luar layar). */
+  hint?: ReactNode;
+  onHintClick?: () => void;
   children: ReactNode;
 }) {
   const { t } = useI18n();
@@ -47,17 +47,14 @@ export function ChatDock({
           <ArrowDown className="icon-md" aria-hidden="true" />
         </UnstyledButton>
       ) : null}
-      {waiting ? (
-        <div className="mx-auto flex w-full max-w-3xl justify-center px-4 pb-2">
-          <UnstyledButton
-            type="button"
-            data-hit
-            onClick={onWaitingClick}
-            className="rounded-full border border-border-strong bg-surface px-3 py-1 text-footnote font-semibold text-foreground shadow-popover transition-colors hover:bg-surface-2 "
-          >
-            Works is waiting for your answer ↑
+      {hint ? (
+        onHintClick ? (
+          <UnstyledButton type="button" data-hit onClick={onHintClick} className="block w-full">
+            {hint}
           </UnstyledButton>
-        </div>
+        ) : (
+          hint
+        )
       ) : null}
       {notice}
       {queued.length > 0 ? (
