@@ -105,6 +105,16 @@ function renderItem(message: ChatMessage) {
 }
 
 describe("activity gate R4c", () => {
+  it("G3: pembatas goal di akhir giliran, sesudah ringkasan giliran", async () => {
+    const { container } = renderItem(bot({ text: "Selesai.", toolActivity: [item("a")], durationMs: 5000, goal: { phase: "continue", step: 3, maxSteps: 30, reason: "PR open" } }));
+    await screen.findByText(/Worked for 5.0s/);
+    const summary = container.querySelector("[data-turn-summary]")!;
+    const divider = container.querySelector("[data-goal-divider]")!;
+    expect(divider.textContent).toBe("Goal · step 3/30 · continue: PR open");
+    expect(summary.compareDocumentPosition(divider) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(container.firstElementChild!.lastElementChild).toBe(divider);
+  });
+
   it("'Thinking…' tampil sebelum konten pertama dan hilang begitu token datang", async () => {
     const view = renderItem(bot({ streaming: true }));
     expect(await screen.findByText("Thinking…")).toBeTruthy();

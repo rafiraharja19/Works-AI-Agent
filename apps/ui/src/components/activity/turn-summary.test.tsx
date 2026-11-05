@@ -10,24 +10,31 @@ afterEach(cleanup);
 const item = (id: string, over: Partial<ToolActivityItem> = {}): ToolActivityItem => ({ id, name: "run_shell", kind: "shell", summary: `Run ${id}`, status: "ok", ...over });
 
 describe("TurnSummary (14b.9e)", () => {
-  it("'Worked for 1m 12s · Ran 2 commands, Read a file' dari durasi giliran", async () => {
+  it("'Worked for 1m 12s · read 1 file · ran 2 commands' dari durasi giliran", async () => {
     renderWithApp(<TurnSummary items={[item("a"), item("b"), item("c", { kind: "read", name: "read_file" })]} durationMs={72_000} />);
-    expect(await screen.findByText("Worked for 1m 12s · Ran 2 commands, Read a file")).toBeTruthy();
+    expect(await screen.findByText("Worked for 1m 12s · read 1 file · ran 2 commands")).toBeTruthy();
   });
 
   it("edit memuat +N −N dan galat menambah '· 1 failed'", async () => {
     renderWithApp(
       <TurnSummary items={[item("a", { kind: "edit", name: "edit", stats: { lines_added: 4, lines_removed: 1 } }), item("b", { status: "error" })]} durationMs={5000} />,
     );
-    expect(await screen.findByText(/Worked for 5\.0s · Ran a command, Edited a file \+4 −1 · 1 failed/)).toBeTruthy();
+    expect(await screen.findByText(/Worked for 5\.0s · edited 1 file \+4 −1 · ran 1 command · 1 failed/)).toBeTruthy();
   });
 
   it("tanpa durationMs backend: hanya label (jumlah durasi tool tidak dipakai); < 1 dtk juga hanya label", async () => {
     renderWithApp(<TurnSummary items={[item("a", { duration_ms: 2000 }), item("b", { duration_ms: 1000 })]} />);
-    expect(await screen.findByText("Ran 2 commands")).toBeTruthy();
+    expect(await screen.findByText("ran 2 commands")).toBeTruthy();
     cleanup();
     renderWithApp(<TurnSummary items={[item("a")]} durationMs={20} />);
-    expect(await screen.findByText("Ran a command")).toBeTruthy();
+    expect(await screen.findByText("ran 1 command")).toBeTruthy();
+  });
+
+  it("urutan mockup: edited, read, ran, tunggal '1 file', jamak '3 files'", async () => {
+    const edit = { kind: "edit", name: "edit", stats: { lines_added: 4, lines_removed: 1 } } as const;
+    const read = { kind: "read", name: "read_file" } as const;
+    renderWithApp(<TurnSummary items={[item("a"), item("b", read), item("c", read), item("d", read), item("e", edit)]} durationMs={72_000} />);
+    expect(await screen.findByText("Worked for 1m 12s · edited 1 file +4 −1 · read 3 files · ran 1 command")).toBeTruthy();
   });
 
   it("tanpa tool atau masih ada yang berjalan tidak tampil", () => {

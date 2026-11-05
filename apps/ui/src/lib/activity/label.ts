@@ -19,3 +19,18 @@ export function groupLabel(items: readonly ToolActivityItem[], summary: GroupSum
   const suffix = [summary.failed > 0 ? t("act.failed", { n: summary.failed }) : "", summary.cancelled > 0 ? t("act.stopped") : ""].filter(Boolean);
   return suffix.length > 0 ? `${label} · ${suffix.join(" · ")}` : label;
 }
+
+// Urutan ringkasan giliran mengikuti mockup: perubahan dulu, lalu baca, lalu perintah.
+const TURN_ORDER: ToolKind[] = ["edit", "write", "read", "shell", "search", "fetch", "mcp", "browser", "memory", "preference", "other"];
+
+/** Ringkasan giliran selesai (14b.9e/G3), huruf kecil dipisah " · ": "edited 1 file +4 −1 · read 3 files · ran 4 commands · 1 failed". */
+export function turnSummaryLabel(summary: GroupSummary, t: Translate): string {
+  const parts = TURN_ORDER.filter((kind) => summary.counts[kind]).map((kind) => {
+    const n = summary.counts[kind] ?? 0;
+    const text = t(`act.turn.${kind}${n === 1 ? "One" : "Many"}` as TranslationKey, { n });
+    return kind === "edit" && (summary.added || summary.removed) ? `${text} +${summary.added} −${summary.removed}` : text;
+  });
+  if (summary.failed > 0) parts.push(t("act.failed", { n: summary.failed }));
+  if (summary.cancelled > 0) parts.push(t("act.stopped").toLowerCase());
+  return parts.join(" · ");
+}

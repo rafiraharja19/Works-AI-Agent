@@ -1,7 +1,7 @@
 import { InspectorCard } from "@/components/inspector/session-rail";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { FileClock } from "lucide-react";
+import { FileClock, FileDiff as FileDiffIcon } from "lucide-react";
 import { notify } from "@/lib/notify";
 import { ChatDiffView } from "@/components/chat-diff-view";
 import { IconButton } from "@/components/icon-button";
@@ -126,6 +126,7 @@ export function ChatFileChanges({ conversationId, pending, variant = "icon", tur
     <>
       {variant === "footer" && footerTurn ? (
         <p data-turn-changes="" className="flex flex-wrap items-center gap-x-1.5 px-1 text-footnote text-muted-foreground">
+          <FileDiffIcon className="icon-sm shrink-0" aria-hidden="true" />
           <span>{latestChanged.length === 1 ? translate("act.changed.one") : translate("act.changed.many", { n: latestChanged.length })}</span>
           <span aria-hidden>·</span>
           <UnstyledButton type="button" onClick={() => setOpen(true)} className="cursor-pointer rounded-md px-0.5 text-accent-link hover:underline">

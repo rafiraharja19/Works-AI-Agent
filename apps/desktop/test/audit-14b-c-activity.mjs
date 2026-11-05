@@ -217,7 +217,7 @@ async function suite(theme) {
   await ev(`window.__close()`);
   await sleep(800);
   check("setelah giliran selesai grup tetap ada dengan durasi tersimpan", Boolean(await groupState()) && /1\.8s|1\.9s|\d+s/.test(String(await headerText())), String(await headerText()));
-  check("ringkasan giliran 'Worked for … · Ran a command…' tampil di bawah jawaban", await ev(`/Worked for .* · Ran a command/.test(document.querySelector("[data-turn-summary]")?.innerText ?? "")`), String(await ev(`document.querySelector("[data-turn-summary]")?.innerText ?? null`)));
+  check("ringkasan giliran 'Worked for … · edited … ran 1 command' tampil di bawah jawaban", await ev(`/Worked for .* · edited .*ran 1 command/.test(document.querySelector("[data-turn-summary]")?.innerText ?? "")`), String(await ev(`document.querySelector("[data-turn-summary]")?.innerText ?? null`)));
   check("footer 'Changed 2 files · View changes · Roll back' tampil di jawaban terakhir", await ev(`/Changed 2 files/.test(document.querySelector("[data-turn-changes]")?.innerText ?? "") && /View changes/.test(document.querySelector("[data-turn-changes]")?.innerText ?? "") && /Roll back/.test(document.querySelector("[data-turn-changes]")?.innerText ?? "")`), String(await ev(`document.querySelector("[data-turn-changes]")?.innerText ?? null`)));
   await ev(`document.querySelector("[data-turn-changes]")?.scrollIntoView({ block: "center" })`);
   await sleep(400);
@@ -280,13 +280,14 @@ async function suite(theme) {
   await ev(`window.__close()`);
   await sleep(3500);
   check("pembatas goal: Goal, langkah 3 dari 30, alasan lanjut", await ev(`(() => { const t = document.querySelector("[data-goal-divider]")?.innerText ?? ""; return t.includes("step 3") && t.includes("30") && t.includes("continue: tes belum lulus"); })()`));
+  check("pembatas goal ada di akhir giliran (G3): sesudah ringkasan giliran dan baris belajar", await ev(`(() => { const d = document.querySelector("[data-goal-divider]"); const s = document.querySelector("[data-turn-summary]"); const l = document.querySelector("[data-learning-rows]"); const f = Node.DOCUMENT_POSITION_FOLLOWING; return !!d && (!s || !!(s.compareDocumentPosition(d) & f)) && (!l || !!(l.compareDocumentPosition(d) & f)); })()`));
   await click(`document.querySelector("[data-activity-group] > button")`);
   await sleep(300);
   check("memory_search tampil sebagai 'Recalled 2 memories' dengan Open Knowledge", await ev(`(() => { const t = document.querySelector("[data-activity-group]")?.innerText ?? ""; return /Recalled 2 memories/.test(t) && /Open Knowledge/.test(t); })()`));
   check("grup yang berjalan tanpa izin memakai lencana Auto", await ev(`!!document.querySelector("[data-auto-badge]")`));
   check("preferensi: 'Saved preference: Language: Indonesian' dengan Undo", await ev(`/Saved preference: Language: Indonesian/.test(document.querySelector("[data-learning-rows]")?.innerText ?? "") && /Undo/.test(document.querySelector("[data-learning-rows]")?.innerText ?? "")`));
   check("belajar otomatis ditarik ulang: 'Remembered: Suka kopi' dengan Undo", await ev(`/Remembered: Suka kopi/.test(document.querySelector("[data-learning-rows]")?.innerText ?? "")`), String(await ev(`document.querySelector("[data-learning-rows]")?.innerText ?? null`)));
-  await ev(`document.querySelector("[data-goal-divider]")?.scrollIntoView({ block: "start" })`);
+  await ev(`document.querySelector("[data-goal-divider]")?.scrollIntoView({ block: "center" })`);
   await sleep(400);
   await shot(`${theme}-4c-baris-khas-atas`);
   await ev(`document.querySelector("[data-learning-rows]")?.scrollIntoView({ block: "center" })`);
