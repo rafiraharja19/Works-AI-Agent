@@ -125,14 +125,12 @@ export function ChatFileChanges({ conversationId, pending, variant = "icon", tur
   return (
     <>
       {variant === "footer" && footerTurn ? (
-        <p data-turn-changes="" className="flex flex-wrap items-center gap-x-1.5 px-1 text-footnote text-muted-foreground">
+        <p data-turn-changes="" className="flex flex-wrap items-center gap-x-2.5 px-1 text-footnote text-muted-foreground">
           <FileDiffIcon className="icon-sm shrink-0" aria-hidden="true" />
           <span>{latestChanged.length === 1 ? translate("act.changed.one") : translate("act.changed.many", { n: latestChanged.length })}</span>
-          <span aria-hidden>·</span>
           <UnstyledButton type="button" onClick={() => setOpen(true)} className="cursor-pointer rounded-md px-0.5 text-accent-link hover:underline">
             {translate("act.changed.view")}
           </UnstyledButton>
-          <span aria-hidden>·</span>
           <UnstyledButton
             type="button"
             disabled={restore.isPending}
