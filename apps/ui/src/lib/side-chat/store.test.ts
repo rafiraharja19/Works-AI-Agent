@@ -179,6 +179,23 @@ describe("side chat bertab (14b.10c)", () => {
     expect(state.panelOpen).toBe(false);
   });
 
+  it("sideChatsReady menunggu pemulihan tab, jadi Ctrl+; sesudahnya membuka tab server (bukan tab kosong)", async () => {
+    const store = await import("@/lib/side-chat/store");
+    let resolveList!: (rows: unknown[]) => void;
+    mocks.listSideChatTabs.mockReturnValueOnce(new Promise((resolve) => (resolveList = resolve)));
+    const loading = store.loadSideChats("c3");
+    let ready = false;
+    void store.sideChatsReady().then(() => (ready = true));
+    await tick();
+    expect(ready).toBe(false);
+    resolveList([{ id: "t1", anchor_message_id: "m1", title: "A", messages: [{ role: "user", content: "x" }] }]);
+    await loading;
+    await store.sideChatsReady();
+    expect(store.requestOpenSideChat("c3", "m9")).toBe(store.getSideChat()!.activeTabId);
+    expect(store.getSideChat()!.tabs.map((tab) => tab.id)).toEqual(["t1"]);
+    expect(store.getSideChat()!.panelOpen).toBe(true);
+  });
+
   it("menutup tab yang sedang menjawab membatalkan stream-nya tanpa mengganggu tab lain", async () => {
     const store = await import("@/lib/side-chat/store");
     const a = store.openSideChatTab("c1", "m1")!;

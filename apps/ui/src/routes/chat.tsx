@@ -28,7 +28,7 @@ import { ChatToolbarActions } from "@/components/chat-toolbar-actions";
 import { SideChatPanel, useSideChatLifecycle } from "@/components/chat-side-chat";
 import { SideChatLayout } from "@/components/side-chat-layout";
 import { SideChatLayoutMenu } from "@/components/side-chat-layout-menu";
-import { useSideChat } from "@/lib/side-chat/store";
+import { sideChatsReady, useSideChat } from "@/lib/side-chat/store";
 import { useOpenSideChat } from "@/hooks/use-open-side-chat";
 import { notify } from "@/lib/notify";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -243,7 +243,8 @@ function BotPage() {
     }
   };
   const latestAnswerId = () => [...messages].reverse().find((message) => message.role === "bot" && !message.streaming && !message.error && message.text.trim())?.id;
-  const openBtw = (anchorMessageId?: string, fresh = false) => {
+  const openBtw = async (anchorMessageId?: string, fresh = false) => {
+    await sideChatsReady();
     // Panel yang sudah punya tab cukup dibuka; konteks tab baru = jawaban final terakhir saat dibuka (dibekukan).
     const anchor = anchorMessageId ?? latestAnswerId();
     const opened = anchor ? (fresh ? sideChat.openNew(anchor) : sideChat.open(anchor)) : false;
