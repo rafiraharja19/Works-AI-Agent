@@ -35,6 +35,14 @@
 - Bahan: [audit-ui-ux.md](../design/audit-ui-ux.md), [audit-ui-ux-2.md](../design/audit-ui-ux-2.md), [mockup-14b.html](../design/mockup-14b.html), [apple-design.md](../design/apple-design.md), tabel fase di `docs/PLAN.md` baris 14b.
 - Aturan khusus alur: Opus merencanakan dan mengaudit, Sonnet mengimplementasi. Jangan mendesain ulang keputusan yang disetujui. Satu sub-fase = satu cabang = satu PR; berhenti untuk tinjauan di tiap sub-fase. Target rilis 1.10.0.
 
+## Revisi audit 14b (2026-11-05)
+Rencana: [rencana-revisi-audit-14b.md](../design/rencana-revisi-audit-14b.md). Laporan sapuan penutup: [komparasi/revisi-penutup.md](komparasi/revisi-penutup.md).
+- **Irisan merge ke main (ID temuan N14b-…)**: R0 dokumen (PR 250, semua); R11 tes/harness/lampu (251; 41, 50, 89, 90, 91); R4a backend urutan+durasi (252; 44, 80, 93); R4b accordion aktivitas (255; 69, 80, 83); R1 pembersihan (256; 42, 48); R4c thinking/reasoning (257; 44, 81); R-dock pil Waiting (259; 82); R4d status giliran (260; 49, 85, 86, 93); R5 blok konten (261; 62-66); R8 toolbar+rail (263; 27, 60, 67); R6 composer+lebar (264; 43, 47/55, 51, 54); R7 side chat chrome (254; 68, 70). Ikut: 14b.16 lanjut (253), Collapse all (233), perbaikan tes flaky (262).
+- **Sapuan gabungan di main 37b292d**: activity 82/82, composer 52/52, chat-16-lanjut 20/20, explain-latar 19/19, ui-sweep dock 0 baru, backend 4805 tes 0 gagal, typecheck/lint bersih, vitest 980 (1-3 tes flaky karena beban, lulus bila sendirian). **`side-chat-interaksi` gagal 17/19** ("muat ulang memulihkan tab dari server"); lulus 100/100 di b6724a8 (sebelum R8), gagal di d7e03bd (R8). Regresi gabungan dari R8, belum diperbaiki.
+- **Masalah terbuka**: (1) "Send to main chat" di `side-chat-interaksi` (R11 menyebutnya lama; ternyata lulus sebelum R8, jadi terkait R8) dan kegagalan reload tab di atas; (2) kartu Output R8 hanya berisi gambar dan audio, dokumen buatan agen butuh endpoint baru, belum diputuskan.
+- **Dipindah ke sub-fase lain**: lihat tabel komparasi di `rencana-14b.md` dan bagian B rencana revisi (14b.12, 14b.3, 10c PR 3, 14b.15, Folder kerja per percakapan, 14b.8, 14b.19, 14b.R, 14b.18).
+- Gerbang §3.6 tidak diubah; keputusan pemilik.
+
 ## Catatan
 - Migrasi berikutnya 0070 (0063 B1a, 0064 B3, 0065-0068 B4, 0069 drop `ai_response_feedback`).
 - Crash #185 (Explain di lebar 1488–1712 px) tidak di-hotfix; ditutup di 14b.5 (irisan 5a).
