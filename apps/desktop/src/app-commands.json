@@ -1,0 +1,10 @@
+[
+  { "command": "new-chat", "combo": "mod+n", "label": "New Chat", "menu": "File" },
+  { "command": "settings", "combo": "mod+,", "label": "Settings", "menu": "File" },
+  { "command": "toggle-sidebar", "combo": "mod+\\", "label": "Cycle Sidebar", "menu": "View" },
+  { "command": "search", "combo": "mod+k", "label": "Search", "menu": "Edit" },
+  { "command": "go-chat", "combo": "mod+1", "label": "Go to Chat", "menu": "Go" },
+  { "command": "go-inbox", "combo": "mod+2", "label": "Go to Inbox", "menu": "Go" },
+  { "command": "go-knowledge", "combo": "mod+3", "label": "Go to Knowledge", "menu": "Go" },
+  { "command": "go-tasks", "combo": "mod+4", "label": "Go to Tasks", "menu": "Go" }
+]

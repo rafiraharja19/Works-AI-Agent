@@ -9,7 +9,7 @@ import { DEFAULT_SETTINGS, DEFAULT_STATE, applySettingsPatch, loadSettings, load
 import { THEME_COLORS, THEME_CHOICES, TOOLBAR_HEIGHT, normalizeThemeChoice, resolveTheme, splashHtml, titleBarOverlay, windowBackground, windowChrome } from "../src/theme.mjs";
 import { SPELLCHECK_LANGUAGES, contextMenuTemplate } from "../src/context-menu.mjs";
 import { DEFAULT_WINDOW, MIN_WINDOW, normalizeWindowState, resolveWindowBounds, windowChanged } from "../src/window-state.mjs";
-import { MENU_COMMANDS, appMenuTemplate } from "../src/app-menu.mjs";
+import { APP_COMMANDS, MENU_COMMANDS, appMenuTemplate, toAccelerator } from "../src/app-menu.mjs";
 import { trayMenuTemplate } from "../src/tray-menu.mjs";
 import { trayTooltip, waitingCountFrom } from "../src/waiting-count.mjs";
 import { DEFAULT_FEED_URL, createUpdateController, isNewer, resolveFeedUrl, validateFeedUrl } from "../src/updates.mjs";
@@ -513,20 +513,25 @@ test("menu aplikasi: build terpaket tidak memuat alat pengembang; build dev memu
   assert.ok(dev.some((item) => item.role === "toggleDevTools"));
 });
 
-test("menu aplikasi: bagian baku dan shortcut New Chat, Settings, Cycle Sidebar mengirim perintah ke UI", () => {
+test("menu aplikasi: bagian baku; tiap perintah registri bertanda menu muncul dengan akselerator registri dan mengirim perintahnya", () => {
   const sent = [];
   const template = appMenuTemplate({ isPackaged: true, send: (command) => sent.push(command) });
-  assert.deepEqual(template.map((item) => item.label), ["File", "Edit", "View", "Window", "Help"]);
+  assert.deepEqual(template.map((item) => item.label), ["File", "Edit", "View", "Go", "Window", "Help"]);
   const items = flattenMenu(template);
-  const byLabel = (label) => items.find((item) => item.label === label);
-  assert.equal(byLabel("New Chat").accelerator, "CommandOrControl+N");
-  assert.equal(byLabel("Settings").accelerator, "CommandOrControl+,");
-  assert.equal(byLabel("Cycle Sidebar").accelerator, "CommandOrControl+\\");
-  for (const label of ["New Chat", "Settings", "Cycle Sidebar"]) byLabel(label).click();
-  assert.deepEqual(sent, ["new-chat", "settings", "toggle-sidebar"]);
-  // Tombol ditangani registry UI; menu hanya menampilkannya, supaya satu penekanan tidak menjalankan perintah dua kali.
-  for (const label of ["New Chat", "Settings", "Cycle Sidebar"]) assert.equal(byLabel(label).registerAccelerator, false);
-  assert.ok(sent.every((command) => MENU_COMMANDS.includes(command)));
+  const flagged = APP_COMMANDS.filter((entry) => entry.menu);
+  assert.deepEqual([...MENU_COMMANDS], flagged.map((entry) => entry.command));
+  assert.ok(flagged.length >= 8);
+  for (const entry of flagged) {
+    const item = items.find((candidate) => candidate.label === entry.label);
+    assert.ok(item, `menu tanpa ${entry.command}`);
+    assert.equal(item.accelerator, toAccelerator(entry.combo));
+    // Tombol ditangani registry UI; menu hanya menampilkannya, supaya satu penekanan tidak menjalankan perintah dua kali.
+    assert.equal(item.registerAccelerator, false);
+    item.click();
+  }
+  assert.deepEqual(sent, flagged.map((entry) => entry.command));
+  assert.equal(toAccelerator("mod+\\"), "CommandOrControl+\\");
+  assert.equal(toAccelerator("mod+k"), "CommandOrControl+K");
 });
 
 test("menu aplikasi: Help hanya memuat About dan Check for Updates bila penangannya ada", () => {
