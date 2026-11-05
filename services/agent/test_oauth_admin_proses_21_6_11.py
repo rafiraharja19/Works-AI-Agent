@@ -132,7 +132,8 @@ class AdminTests(unittest.TestCase):
 
 class ProcessTests(BackgroundCase):
     def test_a_process_whose_descendant_holds_the_pipe_still_finishes(self):  # H-42
-        code = "import subprocess,sys;subprocess.Popen([sys.executable,'-c','import time;time.sleep(30)'])"
+        # cwd cucu di luar self.work: cucu yang hidup mengunci folder kerja saat TemporaryDirectory dibersihkan (WinError 32)
+        code = f"import subprocess,sys;subprocess.Popen([sys.executable,'-c','import time;time.sleep(30)'],cwd={tempfile.gettempdir()!r})"
         info = pm.start("x", self.work, argv=[sys.executable, "-c", code])
         self.assertTrue(info.done.wait(10), "status tetap 'running' walau prosesnya sudah selesai")
         self.assertEqual(info.status, "exited")
