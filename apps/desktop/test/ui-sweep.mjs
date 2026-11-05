@@ -228,7 +228,7 @@ async function main() {
             }
             const consoleErrors = problems.filter((text) => !/ERR_|Failed to load resource|invalid\.example\.invalid/.test(text) && !/Maximum update depth/.test(text));
             if (consoleErrors.length && !crashed && !updateDepth) found.push({ kind: "console-error", detail: consoleErrors.slice(0, 3) });
-            if (shots && found.length === 0) {
+            if (shots) {
               mkdirSync(join(outDir, "shots"), { recursive: true });
               const { data } = await page.send("Page.captureScreenshot", { format: "png" });
               writeFileSync(join(outDir, "shots", `${scenario.name.replace(/[^\w-]+/g, "_")}-${theme}-${where.width}x${height}.png`), Buffer.from(data, "base64"));

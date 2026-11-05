@@ -16,7 +16,6 @@ import { ChatImageGallery } from "@/components/chat-image-gallery";
 import { CodeBlock, CodeCompare } from "@/components/chat-code-block";
 import { collectTitledFiles, pairBeforeAfter, type ComparePayload } from "@/lib/code-block-meta";
 import { ChatArtifactDiagram } from "@/components/chat-artifact-diagram";
-import { CODE_HEADER_BG, CODE_TEXT_SIZE } from "@/lib/code-surface";
 import { convertTextTables } from "@/lib/text-table";
 import { InlineLink } from "@/components/inline-link";
 import { parseLink } from "@/lib/link-detect";
@@ -415,11 +414,8 @@ export const ChatMarkdown = memo(function ChatMarkdown({
       },
       table({ children }) {
         return (
-          <div className="max-w-none overflow-x-auto rounded-lg border border-border-strong bg-[var(--code-bg)]">
-            <table
-              style={{ fontSize: CODE_TEXT_SIZE }}
-              className="w-full border-collapse text-[var(--code-fg)] [&_a:not([title])]:text-[var(--code-fg)] [&_code]:bg-[var(--code-fg)]/15 [&_code]:text-[var(--code-fg)] [&_tbody_tr:last-child_td]:border-b-0"
-            >
+          <div className="relative max-w-full min-w-0 overflow-x-auto rounded-xl border border-border">
+            <table className="w-full border-collapse text-callout [&_tbody_tr:last-child_td]:border-b-0">
               {children}
             </table>
           </div>
@@ -428,8 +424,8 @@ export const ChatMarkdown = memo(function ChatMarkdown({
       th({ children, style }) {
         return (
           <th
-            style={{ ...style, background: CODE_HEADER_BG }}
-            className="border-b border-[var(--code-fg)]/20 px-3 py-2 text-left font-semibold"
+            style={style}
+            className="border-b border-border bg-surface-2/50 px-2 py-1.5 text-left font-semibold"
           >
             {children}
           </th>
@@ -439,7 +435,7 @@ export const ChatMarkdown = memo(function ChatMarkdown({
         const status = extractionStatusOf(children);
         if (status) {
           return (
-            <td className="border-b border-[var(--code-fg)]/10 px-3 py-2 align-top">
+            <td className="border-b border-border px-2 py-1.5 align-top">
               <span
                 className={`inline-flex items-center rounded-md border px-1.5 py-0.5 text-footnote font-semibold uppercase tracking-wide ${EXTRACTION_STATUS_STYLES[status]}`}
               >
@@ -449,7 +445,7 @@ export const ChatMarkdown = memo(function ChatMarkdown({
           );
         }
         return (
-          <td style={style} className="border-b border-[var(--code-fg)]/10 px-3 py-2 align-top">
+          <td style={style} className="border-b border-border px-2 py-1.5 align-top">
             {children}
           </td>
         );

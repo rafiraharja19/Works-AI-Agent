@@ -167,6 +167,17 @@ export const SCENARIOS = [
       const column = document.querySelector("[data-chat-column]");
       const out = [];
       if (column && column.scrollWidth > column.clientWidth + 1) out.push({ kind: "column-overflow", detail: column.scrollWidth + " > " + column.clientWidth });
+      // R5 (N14b-63): tabel lebar tidak boleh memunculkan gulir mendatar di area gulir halaman.
+      const scroller = document.querySelector("[data-page-scroll]");
+      if (scroller && scroller.scrollWidth !== scroller.clientWidth) out.push({ kind: "page-scroll-overflow", detail: scroller.scrollWidth + " != " + scroller.clientWidth });
+      // R5 (N14b-62): gambar chat ukuran asli, tanpa potong, tidak diperbesar, rasio tetap.
+      for (const img of document.querySelectorAll("img[data-image-block]")) {
+        if (!img.naturalWidth) continue;
+        const r = { width: img.clientWidth, height: img.clientHeight };
+        const fit = getComputedStyle(img).objectFit;
+        const ratioOff = Math.abs(r.width / r.height - img.naturalWidth / img.naturalHeight) > 0.02;
+        if (fit === "cover" || ratioOff || r.width > img.naturalWidth + 1) out.push({ kind: "image-cropped-or-scaled", detail: { alt: img.alt, fit, shown: [Math.round(r.width), Math.round(r.height)], natural: [img.naturalWidth, img.naturalHeight] } });
+      }
       return out;
     })()`,
   })),
