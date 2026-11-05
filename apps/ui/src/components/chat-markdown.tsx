@@ -18,7 +18,6 @@ import { collectTitledFiles, pairBeforeAfter, type ComparePayload } from "@/lib/
 import { ChatArtifactDiagram } from "@/components/chat-artifact-diagram";
 import { CODE_HEADER_BG, CODE_TEXT_SIZE } from "@/lib/code-surface";
 import { convertTextTables } from "@/lib/text-table";
-import { AiLabel } from "@/components/ai-label";
 import { InlineLink } from "@/components/inline-link";
 import { parseLink } from "@/lib/link-detect";
 import { BoundValue, InteractiveSolution } from "@/components/chat-calc";
@@ -476,17 +475,11 @@ export function ChatBubble({
   role,
   children,
   error,
-  hideLabel,
-  source,
 }: {
   role: "user" | "bot";
   children: ReactNode;
   error?: boolean;
-  /** Segmen lanjutan dalam satu jawaban tidak mengulang label pengirim. */
-  hideLabel?: boolean;
-  source?: "local";
 }) {
-  const { t } = useI18n();
   if (role === "user") {
     return (
       <div className="flex justify-end">
@@ -510,7 +503,6 @@ export function ChatBubble({
           error ? "bg-status-danger-bg text-destructive-text" : "bg-transparent"
         }`}
       >
-        {!hideLabel && source === "local" && <AiLabel />}
         {children}
       </div>
     </div>
