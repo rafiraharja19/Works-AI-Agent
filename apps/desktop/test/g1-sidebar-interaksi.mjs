@@ -101,6 +101,50 @@ async function suite(theme, mode, { width = 1280, scale = 1 } = {}) {
   return m;
 }
 
+async function click(selectorExpr) {
+  const rect = await ev(`(() => { const el = ${selectorExpr}; if (!el) return null; el.scrollIntoView({ block: "center" }); const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
+  if (!rect) return false;
+  for (const [type, buttons] of [["mouseMoved", 0], ["mousePressed", 1], ["mouseReleased", 0]]) await page.send("Input.dispatchMouseEvent", { type, x: rect.x, y: rect.y, button: type === "mouseMoved" ? "none" : "left", buttons, clickCount: 1 });
+  return true;
+}
+const byText = (sel, text) => `[...document.querySelectorAll(${JSON.stringify(sel)})].find((e) => e.textContent.trim().startsWith(${JSON.stringify(text)}))`;
+
+async function relocated(theme) {
+  console.log(`
+== pindahan ${theme} ==`);
+  await page.send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
+  await ev(`(localStorage.setItem("works.theme", ${JSON.stringify(theme)}), localStorage.setItem("works.sidebarRail", "0"), window.works.desktop.setTheme(${JSON.stringify(theme)}))`);
+  await ev(`location.hash = "#/chat"`);
+  await page.send("Page.reload");
+  await waitFor(() => ev(`document.querySelector("aside[data-sidebar-mode]") && document.readyState === "complete"`));
+  await sleep(1200);
+  check(`${theme}: sidebar tanpa chevron "More chat options"`, await ev(`!document.querySelector("aside [aria-label='More chat options']")`));
+  check(`${theme}: New chat hanya ikon +`, await ev(`(() => { const b = ${byText("aside nav button", "New chat")}; return !!b && !!b.querySelector("svg.lucide-plus"); })()`));
+  await click(`document.querySelector("[aria-label='More actions']")`);
+  check(`${theme}: menu ⋯ memuat New incognito chat`, Boolean(await waitFor(() => ev(`!!${byText("[role=menuitem]", "New incognito chat")}`), 5000)));
+  await shot(`${theme}-menu-incognito`);
+  await click(byText("[role=menuitem]", "New incognito chat"));
+  await sleep(600);
+  await click(`document.querySelector("[aria-label='More actions']")`);
+  check(`${theme}: setelah dipilih, menu berlabel Leave incognito chat`, Boolean(await waitFor(() => ev(`!!${byText("[role=menuitem]", "Leave incognito chat")}`), 5000)));
+  await click(byText("[role=menuitem]", "Leave incognito chat"));
+  await sleep(400);
+  await ev(`location.hash = "#/settings?section=data"`);
+  await page.send("Page.reload");
+  await waitFor(() => ev(`document.readyState === "complete"`));
+  await sleep(1500);
+  check(`${theme}: Settings › Data memuat kartu Archived chats`, Boolean(await waitFor(() => ev(`!!${byText("section h2, h2", "Archived chats")}`), 8000)));
+  await shot(`${theme}-settings-data`);
+  await click(byText("button", "Open archived chats"));
+  check(`${theme}: dialog Archived chats terbuka dari Settings`, Boolean(await waitFor(() => ev(`!!document.querySelector("[role=dialog]") && /archived/i.test(document.querySelector("[role=dialog]").textContent)`), 8000)));
+  await shot(`${theme}-archived-dialog`);
+  await key("Escape");
+}
+async function key(name) {
+  await page.send("Input.dispatchKeyEvent", { type: "rawKeyDown", key: name, code: name, windowsVirtualKeyCode: 27 });
+  await page.send("Input.dispatchKeyEvent", { type: "keyUp", key: name, code: name, windowsVirtualKeyCode: 27 });
+}
+
 try {
   page = await waitFor(async () => connectPage(port), 60_000);
   await page.send("Page.enable");
@@ -121,6 +165,7 @@ try {
     }
     for (const [w, s] of [[1280, 1.25], [1000, 1], [600, 1]]) await suite("light", "expanded", { width: w, scale: s });
     await suite("dark", "expanded", { width: 1000 });
+    for (const theme of ["light", "dark"]) await relocated(theme);
   } else {
     for (const theme of ["light", "dark"]) for (const mode of ["expanded", "rail"]) await suite(theme, mode);
   }

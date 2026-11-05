@@ -130,13 +130,17 @@ describe("Recents (14b.2b)", () => {
     expect(slots[1].children).toHaveLength(0);
   });
 
-  it("moved Archived and Incognito out of the list into the New chat menu", () => {
+  it("moved Archived and Incognito out of the list and off the sidebar (G1)", () => {
     const recents = readFileSync(new NodeURL("./sidebar-recents.tsx", import.meta.url), "utf8");
     expect(recents).not.toContain("incognitoToggle");
     expect(recents).not.toContain("archiveTitle");
     const sidebar = readFileSync(new NodeURL("./app-sidebar.tsx", import.meta.url), "utf8");
-    expect(sidebar).toContain("New incognito chat");
-    expect(sidebar).toContain("Archived chats");
+    expect(sidebar).not.toContain("More chat options");
+    expect(sidebar).not.toContain("incognito");
+    const menu = readFileSync(new NodeURL("./conversation-menu.tsx", import.meta.url), "utf8");
+    expect(menu).toContain("New incognito chat");
+    const data = readFileSync(new NodeURL("./settings/data-section.tsx", import.meta.url), "utf8");
+    expect(data).toContain("Archived chats");
   });
 });
 

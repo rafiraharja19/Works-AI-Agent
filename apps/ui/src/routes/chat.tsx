@@ -73,6 +73,7 @@ import {
   forkConversationAt,
   renameConversationTitle,
   setChatPrefill,
+  toggleIncognito,
 } from "@/lib/chat-store";
 import { useShortcut } from "@/hooks/use-shortcut";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -718,6 +719,8 @@ function BotPage() {
               onFork={canForkLast ? () => void forkConversationAt(messages[messages.length - 1]!.id) : undefined}
               onReadingMode={readingTarget ? () => setReadingOpen(true) : undefined}
               onSideChat={conversationId && !incognito ? () => openBtw() : undefined}
+              incognito={incognito}
+              onIncognito={() => toggleIncognito(!incognito)}
               hasActivity={messages.some((m) => (m.toolActivity?.length ?? 0) > 0)}
               onCollapseActivity={() => issueActivityCommand("collapse")}
               onExpandActivity={() => issueActivityCommand("expand")}
