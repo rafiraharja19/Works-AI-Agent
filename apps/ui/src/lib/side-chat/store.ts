@@ -55,6 +55,8 @@ function uid(): string {
   return globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
+let loading: Promise<void> | null = null;
+
 function abortAll() {
   for (const controller of controllers.values()) controller.abort();
   controllers.clear();
@@ -70,8 +72,22 @@ function findTab(tabId: string): SideChatTab | undefined {
 }
 
 /** Pulihkan tab percakapan ini dari server. Panel tetap tertutup; percakapan lain membatalkan stream yang masih berjalan. */
-export async function loadSideChats(conversationId: string): Promise<void> {
-  if (snapshot?.conversationId === conversationId) return;
+export function loadSideChats(conversationId: string): Promise<void> {
+  if (snapshot?.conversationId === conversationId) return loading ?? Promise.resolve();
+  const run = fetchSideChats(conversationId);
+  loading = run;
+  void run.finally(() => {
+    if (loading === run) loading = null;
+  });
+  return run;
+}
+
+/** Menunggu pemulihan tab yang berjalan: Ctrl+; sebelum selesai tidak boleh membuat tab kosong yang lalu ditimpa hasil server. */
+export function sideChatsReady(): Promise<void> {
+  return loading ?? Promise.resolve();
+}
+
+async function fetchSideChats(conversationId: string): Promise<void> {
   abortAll();
   epoch += 1;
   const forEpoch = epoch;
