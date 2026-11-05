@@ -198,3 +198,20 @@ def prune(now: Optional[datetime] = None, orphan_grace_seconds: float = ORPHAN_G
         except OSError:
             pass
     return {"rows": rows, "blobs": blobs + _sweep_blobs(orphan_grace_seconds)}
+
+
+@_locked
+def record_created(
+    paths: Iterable[Path | str],
+    *,
+    tool: str,
+    conversation_id: Optional[str] = None,
+    task_id: Optional[str] = None,
+    channel: str = "desktop",
+) -> int:
+    """Catat berkas yang SUDAH dibuat alat (shell) sebagai ``existed`` = 0, tanpa blob: Roll back menghapusnya, seperti berkas baru dari ``write_file``."""
+    rows = [(conversation_id, task_id, channel, tool, str(path), 0, None, 0) for path in dict.fromkeys(str(p) for p in paths)]
+    with db.transaction():
+        for row in rows:
+            db.execute("INSERT INTO checkpoints (conversation_id, task_id, channel, tool, path, existed, blob_hash, size) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", row)
+    return len(rows)
