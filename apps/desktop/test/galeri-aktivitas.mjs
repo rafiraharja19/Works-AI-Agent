@@ -160,7 +160,8 @@ add("shell-ok", "Perintah", "Run command sukses", async () => {
   await tok("Tidak ada perubahan."); await done("Tidak ada perubahan.", 3000);
 });
 add("shell-gagal", "Perintah", "Run command gagal (exit code)", async () => {
-  await tool("c1", "shell", "run_shell", "Run command npm test", "npm test -- parser", "error", { exit_code: 1, error_code: "E_EXIT", result_preview: 'FAIL src/parser.test.ts' + NL + '  parses "2026-11-01T08:00" in UTC' + NL + "Tests: 1 failed, 41 passed" });
+  await tool("c1", "shell", "run_shell", "Run command npm test", "npm test -- parser", "error", { exit_code: 1, error_code: "E_EXIT", duration_ms: 6100, result_preview: ["FAIL src/parser.test.ts", '  ✕ parses "2026-11-01T08:00" in UTC (12 ms)', "    Expected: 08:00  Received: 01:00", "Tests: 1 failed, 41 passed", ...Array.from({ length: 44 }, (_, i) => "  line " + (i + 5))].join(NL) });
+  for (const id of ["c2", "c3"]) await tool(id, "shell", "run_shell", "Run command git status", "git status", "ok", { exit_code: 0, duration_ms: 600, result_preview: "clean" });
   await tok("Satu tes gagal."); await done("Satu tes gagal.", 9400);
 });
 add("shell-panjang", "Perintah", "Output panjang (Show all N lines)", async () => {
@@ -168,13 +169,13 @@ add("shell-panjang", "Perintah", "Output panjang (Show all N lines)", async () =
   await tok("Ada 48 berkas."); await done("Ada 48 berkas.", 3000);
 });
 add("shell-ulang", "Perintah", "Perintah berulang (×N)", async () => {
-  for (const id of ["c1", "c2", "c3"]) await tool(id, "shell", "run_shell", "Run command git status", "git status", "ok", { exit_code: 0, result_preview: "clean" });
+  for (const id of ["c1", "c2"]) await tool(id, "shell", "run_shell", "Run command git status", "git status", "ok", { exit_code: 0, duration_ms: 600, result_preview: "clean" });
   await tok("Bersih."); await done("Bersih.", 4000);
 });
 
 // Pencarian
 add("search-web", "Pencarian", "Search web", async () => {
-  await tool("s1", "search", "web_search", "Search the web", "parseISO timezone UTC", "ok", { result_preview: "1. date-fns parseISO docs" + NL + "2. tz() helper" });
+  await tool("s1", "search", "web_search", "Search the web", "parseISO timezone UTC", "ok", { duration_ms: 1800, result_preview: "1. parseISO ignores local offset · github.com" + NL + "2. Handling UTC in tests · date-fns.org" });
   await tok("Ketemu dokumentasinya."); await done("Ketemu dokumentasinya.", 6000);
 });
 add("search-grep", "Pencarian", "Search berkas (grep)", async () => {
@@ -200,7 +201,7 @@ add("browser", "Tool", "Browser", async () => {
   await tok("Halaman terbuka."); await done("Halaman terbuka.", 5000);
 });
 add("mcp-tool", "Tool", "MCP tool", async () => {
-  await tool("m1", "mcp", "mcp_call", "Call notes.search", "notes.search", "ok", { server: "notes", input_summary: '{"q":"rapat"}', result_preview: "3 hasil" });
+  await tool("m1", "mcp", "mcp_call", "Call notes.search", "search", "ok", { server: "notes", input_summary: '{"q":"rapat"}', result_preview: "3 hasil" });
   await tok("Ada 3 catatan."); await done("Ada 3 catatan.", 3000);
 });
 add("github-pr", "Tool", "GitHub create_pull_request", async () => {

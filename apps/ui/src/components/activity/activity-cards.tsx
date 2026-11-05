@@ -38,7 +38,6 @@ function ShellCard({ item }: { item: ToolActivityItem }) {
   };
   return (
     <div className="space-y-1.5">
-      <p className="break-all font-mono activity-detail-text text-foreground">$ {item.target ?? item.summary}</p>
       {shown ? <Mono>{shown}</Mono> : null}
       <div className="flex flex-wrap items-center gap-3 activity-detail-text text-muted-foreground">
         {canExpand ? (
@@ -47,55 +46,30 @@ function ShellCard({ item }: { item: ToolActivityItem }) {
           </UnstyledButton>
         ) : null}
         {state === "gone" ? <span>{t("act.outputUnavailable")}</span> : null}
-        {typeof item.exit_code === "number" && item.exit_code !== 0 ? <span className="font-mono text-destructive-text">{t("act.exit", { code: item.exit_code })}</span> : null}
       </div>
     </div>
   );
 }
 
-function PathCard({ item }: { item: ToolActivityItem }) {
-  return <p className="break-all font-mono activity-detail-text text-foreground">{item.target ?? item.summary}</p>;
-}
-
 function EditCard({ item }: { item: ToolActivityItem }) {
   const preview = item.result_preview ?? "";
-  return (
-    <div className="space-y-1.5">
-      <p className="break-all font-mono activity-detail-text text-foreground">
-        {item.target ?? item.summary}
-        {item.stats ? (
-          <span className="ml-2 text-muted-foreground">
-            +{item.stats.lines_added} −{item.stats.lines_removed}
-          </span>
-        ) : null}
-      </p>
-      {preview && looksLikeDiff(preview) ? <ChatDiffView diff={preview} /> : null}
-    </div>
-  );
+  return preview && looksLikeDiff(preview) ? <ChatDiffView diff={preview} /> : null;
 }
 
 function SearchCard({ item }: { item: ToolActivityItem }) {
   const preview = (item.result_preview ?? "").split("\n").slice(0, 6).join("\n");
   return (
     <div className="space-y-1.5">
-      <p className="break-all activity-detail-text text-foreground">{item.target ?? item.summary}</p>
       {preview ? <Mono>{preview}</Mono> : null}
     </div>
   );
 }
 
 function McpCard({ item }: { item: ToolActivityItem }) {
-  const { t } = useI18n();
   return (
     <div className="space-y-1.5">
-      <p className="break-all activity-detail-text text-foreground">{item.server ? `${item.server} · ${item.name}` : item.name}</p>
-      {item.input_summary ? (
-        <details className="activity-detail-text text-muted-foreground">
-          <summary className="cursor-pointer">{t("act.input")}</summary>
-          <Mono>{item.input_summary}</Mono>
-        </details>
-      ) : null}
-      {item.result_preview ? <Mono>{item.result_preview}</Mono> : null}
+      {item.input_summary ? <Mono>{item.input_summary}</Mono> : null}
+      {item.result_preview ? <p className="break-words activity-detail-text text-foreground">{item.result_preview}</p> : null}
     </div>
   );
 }
@@ -103,21 +77,37 @@ function McpCard({ item }: { item: ToolActivityItem }) {
 function GenericToolCard({ item }: { item: ToolActivityItem }) {
   return (
     <div className="space-y-1.5">
-      <p className="break-all activity-detail-text text-foreground">{item.target ?? item.summary}</p>
       {item.result_preview ? <Mono>{item.result_preview}</Mono> : null}
     </div>
   );
 }
 
-/** Isi kartu per `kind` (9b); galat memakai tepi kiri merah dan kode galat dari backend. */
-export function ActivityCard({ item }: { item: ToolActivityItem }) {
+/** Ada isi yang bisa dilipat di bawah kepala kartu? (kartu tanpa isi tidak punya tombol lipat) */
+export function hasCardBody(item: ToolActivityItem): boolean {
+  const preview = (item.result_preview ?? "").trim();
+  if (item.status === "cancelled") return true;
+  switch (item.kind) {
+    case "shell":
+      return Boolean(preview) || Boolean(item.shell_output_id);
+    case "read":
+      return false;
+    case "edit":
+    case "write":
+      return Boolean(preview) && looksLikeDiff(preview);
+    case "mcp":
+      return Boolean(preview) || Boolean(item.input_summary);
+    default:
+      return Boolean(preview);
+  }
+}
+
+/** Isi kartu di bawah kepala (9b, G4a): hanya rincian; judul, status, exit, dan durasi ada di kepala kartu. */
+export function ActivityCardBody({ item }: { item: ToolActivityItem }) {
   const { t } = useI18n();
   const body =
     item.kind === "shell" ? (
       <ShellCard item={item} />
-    ) : item.kind === "read" ? (
-      <PathCard item={item} />
-    ) : item.kind === "edit" || item.kind === "write" ? (
+    ) : item.kind === "read" ? null : item.kind === "edit" || item.kind === "write" ? (
       <EditCard item={item} />
     ) : item.kind === "search" || item.kind === "fetch" ? (
       <SearchCard item={item} />
@@ -127,10 +117,9 @@ export function ActivityCard({ item }: { item: ToolActivityItem }) {
       <GenericToolCard item={item} />
     );
   return (
-    <div data-activity-card={item.kind} className={`rounded-md px-3 py-2 ${item.status === "error" ? "border-l-2 border-destructive bg-destructive/5" : "bg-surface-2/20"}`}>
-      {item.status === "error" ? <p className="mb-1 activity-detail-text font-semibold text-destructive-text">{t("act.failedWith", { code: item.error_code ?? "error" })}</p> : null}
+    <>
       {item.status === "cancelled" ? <p className="mb-1 activity-detail-text text-muted-foreground">{t("act.cancelled")}</p> : null}
       {body}
-    </div>
+    </>
   );
 }
