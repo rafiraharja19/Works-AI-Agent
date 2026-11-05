@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Archive, BookOpen, ChevronsDownUp, ChevronsUpDown, GitFork, ListTodo, MessageCircleMore, MoreHorizontal, Pencil, Power, Target, Workflow } from "lucide-react";
+import { Archive, BookOpen, ChevronsDownUp, EyeOff, ChevronsUpDown, GitFork, ListTodo, MessageCircleMore, MoreHorizontal, Pencil, Power, Target, Workflow } from "lucide-react";
 import { IconButton } from "@/components/icon-button";
 import { PromptDialog } from "@/components/ui/prompt-dialog";
 import {
@@ -29,6 +29,9 @@ export type ConversationMenuProps = {
   onCollapseActivity?: () => void;
   onExpandActivity?: () => void;
   hasActivity?: boolean;
+  /** Mulai atau tinggalkan incognito chat (pindah dari menu New chat di sidebar, G1). Tidak diberikan = item tidak tampil. */
+  onIncognito?: () => void;
+  incognito?: boolean;
 };
 
 /** Pembaca pilihan "Keep computer awake" (Electron saja; di browser biasa item tidak muncul). */
@@ -52,7 +55,7 @@ function useKeepAwake() {
 }
 
 /** Menu ⋯ di toolbar chat (14b.5g): tindakan percakapan yang jarang dipakai, termasuk Collapse all / Expand all aktivitas (N14b-28). */
-export function ConversationMenu({ conversation, onBackgroundTasks, onPlan, onSetGoal, onRename, onArchive, onFork, onReadingMode, onSideChat, onCollapseActivity, onExpandActivity, hasActivity = false }: ConversationMenuProps) {
+export function ConversationMenu({ conversation, onBackgroundTasks, onPlan, onSetGoal, onRename, onArchive, onFork, onReadingMode, onSideChat, onCollapseActivity, onExpandActivity, hasActivity = false, onIncognito, incognito = false }: ConversationMenuProps) {
   const [dialog, setDialog] = useState<"rename" | "goal" | null>(null);
   const keepAwake = useKeepAwake();
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -106,6 +109,12 @@ export function ConversationMenu({ conversation, onBackgroundTasks, onPlan, onSe
             <BookOpen className="icon-md" aria-hidden="true" />
             Reading mode
           </DropdownMenuItem>
+          {onIncognito ? (
+            <DropdownMenuItem onSelect={onIncognito} className="gap-2 rounded-lg">
+              <EyeOff className="icon-md" aria-hidden="true" />
+              {incognito ? "Leave incognito chat" : "New incognito chat"}
+            </DropdownMenuItem>
+          ) : null}
           <DropdownMenuSeparator />
           <DropdownMenuItem disabled={!hasActivity || !onCollapseActivity} onSelect={() => onCollapseActivity?.()} className="gap-2 rounded-lg">
             <ChevronsDownUp className="icon-md" aria-hidden="true" />

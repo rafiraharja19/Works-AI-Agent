@@ -1,5 +1,6 @@
 import { useNavigate } from "@tanstack/react-router";
-import { ChevronDown, ChevronRight, Clock, Mail, MessageCircle, Monitor, Send } from "lucide-react";
+import { ChevronDown, ChevronRight, Clock, Mail, Monitor } from "lucide-react";
+import { TelegramIcon, WhatsAppIcon } from "@/components/icons/channel-icons";
 import { useEffect, useRef, useState } from "react";
 import { isToday, isYesterday, subDays } from "date-fns";
 import {
@@ -73,7 +74,10 @@ function groupConversations(
  * Menggantikan kolom `ChatHistorySidebar` lama; New chat dan Search ada di `AppSidebar`.
  */
 function ChannelIcon({ id }: { id: ChannelGroup }) {
-  const Icon = { desktop: Monitor, whatsapp: MessageCircle, telegram: Send, email: Mail, automations: Clock }[id];
+  // Ikon WhatsApp/Telegram buatan sendiri sudah berukuran `icon-sm`; ikon lucide diberi token yang sama.
+  if (id === "whatsapp") return <WhatsAppIcon />;
+  if (id === "telegram") return <TelegramIcon />;
+  const Icon = { desktop: Monitor, email: Mail, automations: Clock }[id];
   return <Icon className="icon-sm shrink-0" aria-hidden="true" />;
 }
 
@@ -192,7 +196,7 @@ export function SidebarRecents() {
   const renderConversation = (conversation: ConversationRow) => (
     <div
       key={conversation.id}
-      className={`group/history-row flex min-h-10 items-center gap-1.5 rounded-lg px-2.5 py-1 text-body transition-colors ${conversation.id === conversationId ? "bg-accent/10 text-foreground shadow-active-bar" : "text-muted-foreground hover:bg-surface-2 hover:text-foreground"}`}
+      className={`group/history-row flex min-h-[30px] items-center gap-1.5 rounded-lg px-2.5 py-0 text-callout transition-colors ${conversation.id === conversationId ? "bg-accent/10 text-foreground shadow-active-bar" : "text-muted-foreground hover:bg-surface-2 hover:text-foreground"}`}
     >
       <ConversationStatusDot lamp={lampOf(conversation)} label={lampLabels[lampOf(conversation)]} reserveSlot />
       {editingId === conversation.id ? (
@@ -223,7 +227,7 @@ export function SidebarRecents() {
             void loadConversation(conversation.id);
           }}
           aria-current={conversation.id === conversationId ? "page" : undefined}
-          className="min-w-0 flex-1 truncate py-1 text-left"
+          className="min-w-0 flex-1 truncate py-0.5 text-left"
         >
           {conversation.title || t("bot.newChatTitle")}
           {conversation.forked_from_id ? (
@@ -313,14 +317,14 @@ export function SidebarRecents() {
         {announcement}
       </div>
       {multiChannel ? (
-        <div role="group" aria-label="Filter by channel" className="flex flex-wrap gap-1 px-3 pb-2">
+        <div role="group" aria-label="Filter by channel" className="flex flex-wrap gap-0.5 px-2 pb-2">
           {CHANNEL_FILTERS.filter((entry) => entry.id === "all" || channels.some((channel) => channel.id === entry.id)).map((entry) => (
             <UnstyledButton
               key={entry.id}
               type="button"
               aria-pressed={activeFilter === entry.id}
               onClick={() => setFilter(entry.id)}
-              className={`inline-flex min-h-7 items-center rounded-full px-2.5 text-footnote transition-colors ${activeFilter === entry.id ? "bg-surface-2 font-semibold text-foreground" : "text-muted-foreground hover:text-foreground"}`}
+              className={`inline-flex min-h-6 items-center rounded-full px-2 text-caption transition-colors ${activeFilter === entry.id ? "bg-surface-2 font-semibold text-foreground" : "text-muted-foreground hover:text-foreground"}`}
             >
               {entry.label}
             </UnstyledButton>
@@ -336,10 +340,10 @@ export function SidebarRecents() {
           <>
             {pinnedConversations.length > 0 && (
               <div>
-                <p className="px-2 pb-1.5 text-footnote font-semibold text-muted-foreground">
+                <p className="px-2 pb-1 text-caption font-semibold text-muted-foreground">
                   {t("bot.pinnedSection")}
                 </p>
-                <div className="space-y-1">{pinnedConversations.map(renderConversation)}</div>
+                <div className="space-y-0.5">{pinnedConversations.map(renderConversation)}</div>
               </div>
             )}
             {(multiChannel && activeFilter === "all" ? channels : groupByChannel(visible)).map((channel) => {
@@ -354,7 +358,7 @@ export function SidebarRecents() {
                       type="button"
                       aria-expanded={!isCollapsed}
                       onClick={() => toggleChannel(channel.id)}
-                      className="mb-1 flex w-full items-center gap-1.5 rounded-md px-2 py-1 text-left text-footnote font-semibold text-muted-foreground hover:text-foreground"
+                      className="mb-1 flex w-full items-center gap-1.5 rounded-md px-2 py-1 text-left text-caption font-semibold text-muted-foreground hover:text-foreground"
                     >
                       {isCollapsed ? <ChevronRight className="icon-sm" aria-hidden="true" /> : <ChevronDown className="icon-sm" aria-hidden="true" />}
                       <ChannelIcon id={channel.id} />
@@ -368,8 +372,8 @@ export function SidebarRecents() {
                         .filter((label) => groups.has(label))
                         .map((label) => (
                           <div key={label} className="mb-3 last:mb-0">
-                            <p className="px-2 pb-1.5 text-footnote font-semibold text-muted-foreground">{label}</p>
-                            <div className="space-y-1">{groups.get(label)!.map(renderConversation)}</div>
+                            <p className="px-2 pb-1 text-caption font-semibold text-muted-foreground">{label}</p>
+                            <div className="space-y-0.5">{groups.get(label)!.map(renderConversation)}</div>
                           </div>
                         ))}
                 </section>

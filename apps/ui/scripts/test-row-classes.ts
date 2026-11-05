@@ -12,13 +12,13 @@ const rowClasses = [sidebarRowBase, sidebarRowQuiet, sidebarRowDanger, sidebarRo
 test("sidebar row classes retain the shared footer contract", () => {
   for (const value of rowClasses) assert.notEqual(value.trim(), "");
   for (const required of [
-    "min-h-10",
     "text-body",
     "rounded-lg",
     "transition-colors",
   ]) {
     assert.match(sidebarRowBase, new RegExp(`\\b${required}\\b`));
   }
+  assert.match(sidebarRowBase, /min-h-\[34px\]/);
   assert.match(sidebarRowQuiet, /hover:bg-secondary/);
   assert.match(sidebarRowDanger, /hover:bg-destructive\/10/);
   assert.match(sidebarRowDanger, /disabled:opacity-50/);

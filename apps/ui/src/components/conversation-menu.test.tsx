@@ -43,6 +43,18 @@ describe("ConversationMenu (14b.5g)", () => {
     expect(await names()).toEqual(["Side chatCtrl+;", "Background tasks", "Plan mode", "Set goal…", "Rename…", "Fork conversation", "Archive", "Reading mode", "Collapse all activity", "Expand all activity"]);
   });
 
+  it("New incognito chat / Leave incognito chat memanggil onIncognito (G1)", async () => {
+    const onIncognito = vi.fn();
+    setup({ onIncognito, incognito: false });
+    fireEvent.click(await screen.findByRole("menuitem", { name: "New incognito chat" }));
+    expect(onIncognito).toHaveBeenCalledTimes(1);
+  });
+
+  it("dalam incognito item berlabel Leave incognito chat (G1)", async () => {
+    setup({ onIncognito: vi.fn(), incognito: true });
+    expect(await screen.findByRole("menuitem", { name: "Leave incognito chat" })).toBeTruthy();
+  });
+
   it("item memanggil callback-nya", async () => {
     const props = setup();
     fireEvent.click(await screen.findByRole("menuitem", { name: "Plan mode" }));

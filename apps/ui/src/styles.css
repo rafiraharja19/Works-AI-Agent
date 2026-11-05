@@ -690,11 +690,8 @@ svg.lucide {
   color: var(--muted);
 }
 
-/* Scrollbar tipis global (14b.6a): jalur 8 px, thumb 4 px, tanpa panah. */
-* {
-  scrollbar-width: thin;
-  scrollbar-color: var(--border-strong) transparent;
-}
+/* Scrollbar tipis global (14b.6a): jalur 8 px, thumb 4 px, tanpa panah. Jangan memasang `scrollbar-width`/`scrollbar-color` pada `*`:
+   di Chromium properti standar itu mematikan `::-webkit-scrollbar*` (panah muncul lagi, N14b-36) dan, karena tak berlapis, mengalahkan utilitas `[scrollbar-width:none]`. */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;

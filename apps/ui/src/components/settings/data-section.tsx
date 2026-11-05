@@ -4,7 +4,8 @@ import { Button } from "@/components/ui/button";
 import { backupsApi, budgetApi, retentionApi, type RetentionSettings } from "@/lib/settings-api";
 import { formatSize } from "@/lib/upload-limits";
 import { Card, Field, QueryState, inputClass, useAction } from "@/components/kit";
-import { DatabaseBackup } from "lucide-react";
+import { Archive, DatabaseBackup } from "lucide-react";
+import { ChatArchiveDialog } from "@/components/chat-archive-dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { restoreApi, type RestoreSummary } from "@/lib/knowledge-api";
 import { MemoryUpkeepCard } from "@/components/settings/memory-upkeep-card";
@@ -184,12 +185,27 @@ function BackupCard() {
   );
 }
 
+/** "Archived chats" (pindah dari menu New chat di sidebar, G1): daftar, pulihkan, dan hapus percakapan terarsip. */
+function ArchivedChatsCard() {
+  const [open, setOpen] = useState(false);
+  return (
+    <Card title="Archived chats" description="Restore or permanently delete conversations you archived.">
+      <Button type="button" variant="secondary" onClick={() => setOpen(true)}>
+        <Archive className="icon-md" aria-hidden="true" />
+        Open archived chats
+      </Button>
+      <ChatArchiveDialog open={open} onOpenChange={setOpen} />
+    </Card>
+  );
+}
+
 export function DataSection() {
   return (
     <div className="flex flex-col gap-4">
       <BudgetCard />
       <RetentionCard />
       <MemoryUpkeepCard />
+      <ArchivedChatsCard />
       <BackupCard />
     </div>
   );

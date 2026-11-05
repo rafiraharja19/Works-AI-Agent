@@ -18,6 +18,7 @@ export const textareaClass = cn(inputClass, "h-auto min-h-24 py-2 leading-relaxe
  */
 export function Card({
   title,
+  titleIcon,
   description,
   actions,
   as: Tag = "section",
@@ -26,6 +27,8 @@ export function Card({
   ...rest
 }: {
   title?: string;
+  /** Ikon kecil di kiri judul (mis. ikon kanal). */
+  titleIcon?: ReactNode;
   description?: string;
   actions?: ReactNode;
   as?: "section" | "div" | "article";
@@ -37,7 +40,10 @@ export function Card({
       {title ? (
         <header className="mb-3 flex flex-wrap items-start justify-between gap-2">
           <div className="min-w-0">
-            <h2 className="text-headline font-semibold text-foreground">{title}</h2>
+            <h2 className="flex items-center gap-2 text-headline font-semibold text-foreground">
+              {titleIcon}
+              {title}
+            </h2>
             {description ? <p className="mt-1 text-body text-muted-foreground">{description}</p> : null}
           </div>
           {actions}

@@ -242,7 +242,8 @@ describe("CSS mati dan font", () => {
   it("scrollbar tipis global: 8 px, thumb 4 px, tanpa panah", () => {
     expect(css).toMatch(/::-webkit-scrollbar\s*\{[^}]*width:\s*8px/);
     expect(css).toMatch(/::-webkit-scrollbar-button\s*\{[^}]*display:\s*none/);
-    expect(css).toMatch(/scrollbar-width:\s*thin/);
+    // N14b-36: `scrollbar-width` di `*` mematikan pseudo-elemen webkit di Chromium (panah muncul lagi).
+    expect(css).not.toMatch(/^\*\s*\{[^}]*scrollbar-(width|color)/m);
   });
 });
 
