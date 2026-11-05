@@ -74,6 +74,7 @@ export function mapRow(row: MessageRow): ChatMessage {
     stages: stageLabels,
     toolActivity: parseToolActivityList(row.tool_activity),
     reasoning: parseReasoningRow(row),
+    durationMs: typeof row.duration_ms === "number" && row.duration_ms > 0 ? row.duration_ms : undefined,
     model: row.model ?? undefined,
     route: row.route ?? undefined,
     createdAt: new Date(row.created_at).getTime(),

@@ -43,6 +43,8 @@ export type MessageRow = {
   reasoning?: string | null;
   reasoning_duration_ms?: number | null;
   reasoning_text_offset?: number | null;
+  /** R4a: durasi giliran dari backend. */
+  duration_ms?: number | null;
   web_sources: Json | null;
   created_at: string;
 };

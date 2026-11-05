@@ -217,6 +217,8 @@ export type SseFrame =
       segments?: ResponseSegment[] | null;
       artifacts?: Record<string, unknown>[] | null;
       protocol_version?: number;
+      /** R4a: durasi giliran dari backend (sama dengan `messages.duration_ms`); tidak ada bila provider tidak melaporkan. */
+      duration_ms?: number;
     }
   | SegmentEvent
   | {

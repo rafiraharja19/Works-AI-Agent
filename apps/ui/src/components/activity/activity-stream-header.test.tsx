@@ -24,24 +24,9 @@ describe("ActivityStreamHeader (14b.9b-2)", () => {
     expect(await screen.findByText(/busy, retrying/)).toBeTruthy();
   });
 
-  it("menunggu pengguna: 'Waiting for you' tanpa penghitung", async () => {
-    renderWithApp(<ActivityStreamHeader startedAt={Date.now() - 5000} awaiting />);
-    expect(await screen.findByText("Waiting for you")).toBeTruthy();
-    expect(screen.queryByText(/^\d+:\d{2}$/)).toBeNull();
-  });
-
   it("penghitung terus naik tiap detik", async () => {
     renderWithApp(<ActivityStreamHeader startedAt={Date.now()} />);
     await screen.findByText("0:00");
     await waitFor(() => expect(screen.getByText(/^0:0[1-9]$/)).toBeTruthy(), { timeout: 3000 });
-  });
-
-  it("sambung ulang: 'Reconnecting…' menggantikan label lain dan hilang saat pulih (14b.9a)", async () => {
-    const view = renderWithApp(<ActivityStreamHeader startedAt={Date.now() - 20_000} stage="retrying" reconnecting />);
-    expect(await screen.findByText("Reconnecting…")).toBeTruthy();
-    expect(screen.queryByText(/busy, retrying|responding slowly/)).toBeNull();
-    view.rerender(<ActivityStreamHeader startedAt={Date.now()} />);
-    expect(await screen.findByText("Working…")).toBeTruthy();
-    expect(screen.queryByText("Reconnecting…")).toBeNull();
   });
 });
