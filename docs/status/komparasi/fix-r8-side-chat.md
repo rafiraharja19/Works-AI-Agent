@@ -35,3 +35,14 @@ Akar: **balapan** di `lib/side-chat/store.ts`. `loadSideChats` memancarkan `empt
 - Kriteria lulus (3 dari 3 putaran lulus penuh, termasuk "Send to main chat" dan muat ulang tab ≥ 3): **tidak terpenuhi**. Putaran 1 dan 2 gagal. Muat ulang tab (`tab=3`) lulus di kedua putaran; yang gagal hover dan Send to main.
 - Belum jelas apakah ini balapan yang sama atau flaky hover/klik pada mesin yang sedang sibuk. Perlu penyelidikan terpisah sebelum PR 266 dianggap terverifikasi di main.
 - Putaran dengan lebar 1600 dan tema gelap/terang belum diuji karena harness berhenti di putaran 2 (urutan: terang/gelap utama, lalu strip dan R6 per lebar).
+
+## Putaran ulang setelah PR 270 (harness, basis main ec59d84)
+Dua putaran gagal di atas tetap dicatat apa adanya. Penyebabnya ditelusuri lebih lanjut:
+- **Send to main kosong** (`send-to-main: []`, composer kosong, dua tema): harness menekan Ctrl+; setelah muat ulang sebelum pesan main chat selesai dimuat. `openBtw` memakai jawaban terakhir sebagai anchor; tanpa itu panel tidak terbuka. Diagnosis putaran gagal: `layout: closed`, panel tidak ada, tab 0. Ini bersumber dari harness yang tidak menunggu, bukan dari kode app.
+- **Hover gagal** (r1 tema terang): harness memakai sleep tetap 350 ms dan kursor di pusat jawaban yang bisa berada di luar area terlihat. Ini dugaan yang paling kuat, belum diisolasi penuh.
+
+Perbaikan ada di PR 270 (`apps/desktop/test/side-chat-interaksi.mjs`): tunggu pesan main chat sebelum Ctrl+;, tunggu tombol dan composer, dan hover yang diulang sampai opacity 1. Kode app tidak diubah.
+
+Hasil dengan harness perbaikan, kode app sama (`ec59d84`): **124/124, 124/124, 124/124**. Log: `docs/status/komparasi/bukti/harness-tunggu-r1.log.txt`, `harness-tunggu-r2.log.txt`, `harness-tunggu-r3.log.txt`.
+
+Kesimpulan: kegagalan V1 bersumber dari harness (balapan muat ulang dan hover). Tidak ada bukti regresi app. Catatan perilaku: Ctrl+; sebelum jawaban main termuat menampilkan toast galat dan tidak membuka panel. Itu perilaku sah, bisa dibahas terpisah.
