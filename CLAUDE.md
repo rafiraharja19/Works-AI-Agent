@@ -33,3 +33,14 @@ Main chat (Opus) hanya merencanakan, mengorkestrasi, dan menyusun rencana penyes
 - Opus untuk sesi worktree hanya bila pemilik memintanya. `model` dan `effort` sesi tidak boleh melebihi main chat.
 - Brief sesi harus berdiri sendiri: lokasi rencana, berkas, kriteria selesai, titik berhenti. Irisan yang menyentuh berkas sama berjalan berurutan, bukan paralel. Tiap sesi berhenti di PR; merge hanya dengan izin pemilik dan CI hijau.
 - Auto-compact: `autoCompactWindow` 500000 di `.claude/settings.json`, untuk main chat dan semua worktree. Tidak ada parameter per sesi di `start_session`. Karena itu tiap sesi menulis hasil ke berkas `.md` di repo (`docs/status/` atau laporan sub-fase) sambil jalan, dan sesudah compact membaca ulang berkas itu, bukan mengandalkan konteks.
+
+## graphify
+
+Peta kode ada di `graphify-out/` (AST lokal, tanpa LLM, tidak di-commit; dibangun ulang otomatis saat commit/checkout bila git hook terpasang (`graphify hook install`)).
+
+- Pertanyaan struktur kode (di mana didefinisikan, siapa memanggil, peta modul): jalankan `graphify query "<pertanyaan>"`, `graphify path "<A>" "<B>"`, atau `graphify explain "<konsep>"` sebelum grep atau membaca file sumber. Baca file mentah hanya untuk baris yang sudah ditemukan.
+- Pencarian konsep atau isi (termasuk dokumen): `zvec_grep_search`. Teks persis: Grep/rg.
+- Baca `graphify-out/GRAPH_REPORT.md` hanya untuk tinjauan arsitektur luas.
+- Jangan jalankan `/graphify` (memakai model sesi). Bila graph basi atau belum ada: `graphify update .`.
+- Peta repo Ponytail dimatikan di project ini (`PONYTAIL_MAP=0`) karena tumpang tindih dengan graphify.
+- Brief subagent yang menjelajah kode menyertakan aturan ini.

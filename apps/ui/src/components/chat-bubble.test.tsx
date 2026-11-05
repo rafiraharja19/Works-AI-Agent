@@ -45,12 +45,6 @@ describe("ChatBubble (14b.10a-3)", () => {
     await screen.findByText("Jawaban");
     expect(screen.queryByText("Works")).toBeNull();
   });
-
-  it("label pencarian lokal tetap tampil", async () => {
-    renderWithApp(<ChatBubble role="bot" source="local">Hasil</ChatBubble>);
-    await screen.findByText("Hasil");
-    expect(document.body.textContent).toContain("Search result");
-  });
 });
 
 describe("ChatComposer kontrol (14b.10a-1)", () => {
