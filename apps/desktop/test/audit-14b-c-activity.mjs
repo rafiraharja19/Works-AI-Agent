@@ -276,7 +276,7 @@ async function suite(theme) {
   await push({ type: "tool_activity", id: "m1", name: "memory_search", kind: "search", summary: "Search memories", status: "ok", auto: true, duration_ms: 30, result_preview: JSON.stringify({ memories: [{ content: "a" }, { content: "b" }] }) });
   await push({ type: "preference_saved", key: "language", label: "Language", value: "Indonesian", previous_value: "English", version: 2 });
   await push({ type: "token", text: "Baik." });
-  await push({ type: "done", conversation_id: "conv-uji", message_id: "m-uji", model: null, route: null, sources: null, web_sources: null, images: null, message: "Baik." });
+  await push({ type: "done", conversation_id: "conv-uji", message_id: "m-uji", model: null, route: null, sources: null, web_sources: null, images: null, message: "Baik.", duration_ms: 3100 });
   await ev(`window.__close()`);
   await sleep(3500);
   check("pembatas goal: Goal, langkah 3 dari 30, alasan lanjut", await ev(`(() => { const t = document.querySelector("[data-goal-divider]")?.innerText ?? ""; return t.includes("step 3") && t.includes("30") && t.includes("continue: tes belum lulus"); })()`));
