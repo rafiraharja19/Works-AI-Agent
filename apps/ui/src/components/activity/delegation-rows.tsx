@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { Check, ChevronRight, Loader2, Network, X } from "lucide-react";
+import { Check, ChevronRight, Clock, Loader2, Network, X } from "lucide-react";
 import { useState } from "react";
 import { UnstyledButton } from "@/components/ui/unstyled";
 import { backgroundApi } from "@/lib/bg-command";
@@ -75,8 +75,8 @@ function BackgroundRows({ tasks, conversationId }: { tasks: readonly BackgroundT
                   : t("act.bg.failed", { title });
         return (
           <li key={task.id} data-background-row="" data-status={status} className="flex min-h-8 items-center gap-2 px-1 text-footnote text-muted-foreground">
-            <StatusIcon status={status} />
-            <span className="min-w-0 flex-1 truncate">{label}</span>
+            {status === "completed" || status === "needs_approval" ? <Clock className="icon-sm shrink-0" aria-hidden /> : <StatusIcon status={status} />}
+            <span className="min-w-0 truncate">{label}</span>
             {status === "completed" || status === "needs_approval" ? (
               <UnstyledButton type="button" onClick={() => (window.location.hash = "#/inbox")} className="shrink-0 cursor-pointer rounded-md px-1 text-accent-link hover:underline">
                 {t("act.bg.open")}

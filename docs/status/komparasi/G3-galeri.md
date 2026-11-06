@@ -3,7 +3,7 @@ Commit dipotret: aee429b (+ galeri belum di-commit saat dipotret) · dibangun: 2
 
 Satu baris per jenis dan keadaan. Tiap baris dipotret **tertutup dan terbuka** (bila ada bagian yang bisa dilipat; selain itu satu gambar "tampil"), terang dan gelap, lebar 1280 (tinggi 1100, dipotong ke kolom chat). Mockup: `docs/design/mockup-14b.html`, bagian "Agentic activity stream", lima keadaan; potongannya di [galeri-mockup](../uji-14b/G3/galeri-mockup/) (hanya terang: panel pratinjau statis tidak merender gelap). Gambar berdampingan Works | mockup ada di [galeri-berdampingan](../uji-14b/G3/galeri-berdampingan/) untuk jenis yang digambar mockup.
 
-Pembaruan G4a (2026-11-06): butir 1–5 dan 7 selesai, kolom status dan teks diperbarui, gambar dipotret ulang; lihat [G4a.md](G4a.md). Butir G4b belum dikerjakan.
+Pembaruan G4a (2026-11-06): butir 1–5 dan 7 selesai, kolom status dan teks diperbarui, gambar dipotret ulang; lihat [G4a.md](G4a.md). Pembaruan G4b (2026-11-06): butir 6 dan 8–13 selesai, gambar dipotret ulang (kini dari tepi atas toolbar supaya "Working… m:ss" / "Waiting for you" di samping judul ikut terlihat); lihat [G4b.md](G4b.md). Kolom status di tabel di atas masih menyimpan isi G3/G4a untuk baris 12, 22–24, 40–41, 44, 46, 49: acuannya G4b.md.
 
 Legenda status: **sama** · **beda** · **mockup diam** (mockup tidak menggambarkan keadaan itu). Tidak ada yang diperbaiki di sini selain butir A (baris belajar tanpa titik, durasi di skenario goal).
 Kolom "Teks yang tampil" = teks pesan terakhir dalam keadaan tertutup (ikon tidak terbaca di teks).
@@ -115,14 +115,14 @@ Kolom "Teks yang tampil" = teks pesan terakhir dalam keadaan tertutup (ikon tida
 3. **Durasi di baris dan grup**: mockup menampilkan durasi tiap baris (1.2s, 0.9s, 9.4s); Works menyembunyikan durasi < 1 detik dan tidak menampilkan durasi per baris yang sudah selesai (hanya total grup ≥ 1 dtk).
 4. **Kartu galat shell**: Works "Failed (E_EXIT)" di kanan baris dan di kartu, "exit 1" di bawah; mockup "✕ $ npm test -- parser" dengan "exit 1 6.1s" di kepala kartu.
 5. **Pengulangan**: Works "×3" rata kanan; mockup "(×2)" di samping perintah.
-6. **Recalled**: di dalam grup "Searched" (mockup: baris sendiri di atas narasi, ikon memori).
+6. ~~**Recalled** di dalam grup "Searched"~~ **selesai (G4b)**: baris sendiri, ikon memori.
 7. **MCP/GitHub**: Works "Used a tool" → "Call github.create_pull_request" → "GitHub · mcp_call" + Input; mockup satu baris "GitHub · create_pull_request · 0.9s".
-8. **Tugas latar selesai**: "Open result" rata kanan jauh dari judul (mockup: langsung sesudah judul, ikon jam).
-9. **Izin**: Works menampilkan grup "Waiting for your approval…" dan chip "Waiting for your answer to continue"; mockup header "Waiting for you" dan hitung mundur "Expires in 9:42". **Baris "Allowed once …" tidak muncul** di stream Works sesudah izin dijawab (mockup menggambarkannya).
-10. **Giliran berjalan**: mockup "Working… 0:23" di baris judul percakapan dan chip "Queued: …" di atas composer; Works "Working… m:ss" di atas jawaban (dan tidak tampil bila sudah ada grup), tanpa chip antrean pada data uji.
-11. **Dihentikan**: Works banner abu "Cancelled — the answer is incomplete [Try again]"; mockup banner merah "You stopped this response. [Retry]" dan kartu "Stopped — a running command may still finish" di baris perintah.
-12. **Reconnecting…**: Works rata kiri di kolom chat; mockup di tengah di atas composer.
-13. **Giliran dihentikan tanpa ringkasan**: tidak ada "Worked for …" (dan footer) sama sekali pada giliran yang dihentikan.
+8. ~~**Tugas latar selesai**~~ **selesai (G4b)**: "Open result" rata kanan jauh dari judul (mockup: langsung sesudah judul, ikon jam).
+9. ~~**Izin**~~ **selesai (G4b)**; grup "Waiting for your approval…" dan pil dock dihapus atas keputusan pemilik: Works menampilkan grup "Waiting for your approval…" dan chip "Waiting for your answer to continue"; mockup header "Waiting for you" dan hitung mundur "Expires in 9:42". **Baris "Allowed once …" tidak muncul** di stream Works sesudah izin dijawab (mockup menggambarkannya).
+10. ~~**Giliran berjalan**~~ **selesai (G4b)**: mockup "Working… 0:23" di baris judul percakapan dan chip "Queued: …" di atas composer; Works "Working… m:ss" di atas jawaban (dan tidak tampil bila sudah ada grup), tanpa chip antrean pada data uji.
+11. ~~**Dihentikan**~~ **selesai (G4b)**: Works banner abu "Cancelled — the answer is incomplete [Try again]"; mockup banner merah "You stopped this response. [Retry]" dan kartu "Stopped — a running command may still finish" di baris perintah.
+12. ~~**Reconnecting…**~~ **selesai (G4b)**: Works rata kiri di kolom chat; mockup di tengah di atas composer.
+13. ~~**Giliran dihentikan tanpa ringkasan**~~ **selesai (G4b)**: tidak ada "Worked for …" (dan footer) sama sekali pada giliran yang dihentikan.
 
 ## Keadaan yang tidak digambar mockup (keputusan pemilik: dibiarkan atau digambar)
 Write, delete (lewat shell), move/rename, search berkas/grep, fetch halaman, tool umum, browser, memori tersimpan (tool), subagen (berjalan/selesai/gagal), tugas latar berjalan, izin ditolak, lencana Auto, Thinking… (sebelum konten), reasoning berjalan, preferensi dipulihkan, Remembered/Forgot/Suggested/Learned, goal tanpa alasan, tanda Plan, retry ke-N, giliran gagal, terputus (budget), ringkasan untuk gagal/dihentikan/banyak jenis.

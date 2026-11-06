@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
-import { AlertTriangle, ChevronDown, ChevronUp, Copy, FileText, SquareTerminal, Terminal, Undo2, X } from "lucide-react";
+import { AlertTriangle, ChevronDown, ChevronUp, Copy, FileText, Shield, Terminal, Undo2, X } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import type { AskUserQuestionAnswerInput, AskUserQuestionItem, AskUserQuestionOption } from "@/lib/chat-sse";
 import { Button } from "@/components/ui/button";
@@ -43,6 +43,16 @@ export function QuestionAnswered({ questions, answers }: { questions: AskUserQue
   const describe = (answer: AskUserQuestionAnswerInput, index: number) =>
     [...answer.selected.map((value) => (questions[index] ? labelFor(questions[index]!, value) : value)), answer.other_text].filter(Boolean).join(", ");
   const brief = kind === "approval" ? (first?.target ?? first?.summary ?? "") : answers.map(describe).filter(Boolean).join(" · ");
+  if (kind === "approval") {
+    // Mockup G4b: baris datar "◯ Allowed once git push …" (perintah tebal mono), tanpa kotak dan tanpa Show/Hide.
+    return (
+      <p data-ask-summary="" data-approval-row="" className="flex min-h-8 items-center gap-2 px-1 activity-text text-muted-foreground">
+        <Shield className="icon-sm shrink-0" aria-hidden="true" />
+        <span>{title}</span>
+        {brief ? <span className="min-w-0 truncate font-mono font-semibold text-foreground">{brief}</span> : null}
+      </p>
+    );
+  }
   return (
     <details className="group rounded-xl border border-border bg-surface px-3 py-2 text-body" data-ask-summary="">
       <summary className="flex min-h-8 cursor-pointer list-none items-center gap-2 text-foreground ">
@@ -319,12 +329,12 @@ export function QuestionCard({
       </p>
       <div className="flex shrink-0 items-center justify-between gap-2">
         <span id={kind === "approval" && question.tool ? questionId : undefined} className={cn("flex items-center gap-1.5 text-footnote", kind === "approval" && question.tool ? "font-semibold text-foreground" : "text-muted-foreground")}>
-          {kind === "approval" && question.tool ? <SquareTerminal className="icon-md" aria-hidden="true" /> : null}
+          {kind === "approval" && question.tool ? <Shield className="icon-md" aria-hidden="true" /> : null}
           {kind === "approval" && question.tool ? approvalTitle(question.tool) : chip}
         </span>
         <div className="flex items-center gap-1">
           {secondsLeft !== null ? (
-            <span className="text-footnote text-muted-foreground" role="timer">
+            <span className="text-footnote text-status-warning-text" role="timer">
               {expired ? "Expired" : `Expires in ${formatCountdown(secondsLeft)}`}
             </span>
           ) : null}

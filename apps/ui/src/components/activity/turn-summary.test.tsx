@@ -37,6 +37,11 @@ describe("TurnSummary (14b.9e)", () => {
     expect(await screen.findByText("Worked for 1m 12s · edited 1 file +4 −1 · read 3 files · ran 1 command")).toBeTruthy();
   });
 
+  it("G4b: giliran dihentikan berakhir '· stopped'", async () => {
+    renderWithApp(<TurnSummary items={[item("a", { status: "cancelled" })]} durationMs={4000} />);
+    expect(await screen.findByText("Worked for 4.0s · ran 1 command · stopped")).toBeTruthy();
+  });
+
   it("tanpa tool atau masih ada yang berjalan tidak tampil", () => {
     const { container, rerender } = renderWithApp(<TurnSummary items={[]} durationMs={9000} />);
     expect(container.querySelector("[data-turn-summary]")).toBeNull();

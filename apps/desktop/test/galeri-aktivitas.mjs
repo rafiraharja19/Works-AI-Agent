@@ -123,7 +123,7 @@ const out = (n) => Array.from({ length: n }, (_, i) => `file-${i + 1}.txt`).join
 const DIFF = ["--- a/src/parser.ts", "+++ b/src/parser.ts", "@@ -22,1 +22,4 @@", "-  return parseISO(value)", "+  return parseISO(value, {", '+    in: tz("UTC"),', "+  })"].join(NL);
 
 const APPROVAL = (tool, target, summary) => ({
-  question: `Allow ${tool}?`, header: "Permission", multiSelect: false, kind: "approval", tool, target, reason: "Perintah ini mengubah repositori", summary,
+  question: `Allow ${tool}?`, header: "Permission", multiSelect: false, kind: "approval", tool, target, reason: "Publishes the branch so the PR can be opened.", summary, expires_at: new Date(Date.now() + 582_000).toISOString(),
   detail: { type: "command", text: target },
   options: [{ id: "approve", label: "Allow once", tone: "primary" }, { id: "approve_session", label: "Allow for session" }, { id: "deny", label: "Deny", tone: "danger" }],
 });
@@ -244,6 +244,8 @@ add("izin-menunggu", "Izin", "Menunggu izin (kartu + chip)", async () => {
 }, {});
 for (const [id, label, optId] of [["izin-sekali", "Allowed once", "Allow once"], ["izin-ditolak", "Denied", "Deny"]]) {
   add(id, "Izin", label, async () => {
+    // Percakapan baru: id diketahui sejak frame pertama (seperti backend), supaya jejak "Allowed once" tidak direset saat done.
+    await push({ type: "status", stage: "generating", conversation_id: "conv-uji" });
     await push({ type: "ask_user_question", pending_id: "p-1", conversation_id: null, questions: [APPROVAL("run_shell", "git push origin fix-parser-utc", "Run git push")] });
     await ev(`window.__close()`);
     await waitFor(() => ev(`document.querySelector("[data-question-card][data-kind=approval]")`), 5000);
@@ -333,6 +335,11 @@ add("berjalan", "Keadaan giliran", "Berjalan (Working… m:ss)", async () => {
   await tool("c1", "shell", "run_shell", "Run command npm test", "npm test", "running");
   await tok("Saya jalankan tes. ");
   await sleep(2200);
+  // Chip antrean (mockup G4b): pesan yang diketik saat agent bekerja.
+  await click(editorBox);
+  await page.send("Input.insertText", { text: "also update the changelog" });
+  await key("Enter", { code: "Enter", vk: 13, text: "\r" });
+  await waitFor(() => ev(`document.querySelector('[aria-label="Queued messages"]')`), 5000);
 }, { hold: true });
 add("berjalan-header", "Keadaan giliran", "Header Working… (teks tanpa tool)", async () => {
   await tok("Saya mulai dari sini. ");
@@ -411,12 +418,16 @@ const turnText = () => ev(`(() => { const msgs = [...document.querySelectorAll("
 const dockText = () => ev(`(() => { const d = document.querySelector("[data-chat-composer]")?.closest("[data-dock]") ?? document.querySelector("[data-chat-composer]")?.parentElement; return d?.innerText ?? ""; })()`);
 
 async function shot(theme, id, state) {
+  // Data uji tanpa penyedia AI: sembunyikan spanduk setup hanya saat memotret (perilaku aplikasi tidak diubah).
+  await ev(`document.querySelectorAll("[role=status]").forEach((el) => { if (/not connected to an AI provider/.test(el.textContent || "")) el.style.display = "none"; })`);
   await ev(`(() => { const msgs = [...document.querySelectorAll("[data-chat-column] [id^=msg-]")]; msgs[0]?.scrollIntoView({ block: "start" }); })()`);
   await sleep(350);
   let shotData;
   for (let attempt = 0; attempt < 4 && !shotData; attempt++) {
     try {
-      shotData = (await page.send("Page.captureScreenshot", { format: "png", clip: { x: 208, y: 100, width: 1072, height: 1000, scale: 1 } })).data;
+      // Dari tepi atas toolbar supaya "Working… 0:23" / "Waiting for you" di samping judul ikut terpotret (G4b).
+      const top = Math.max(0, Math.floor(Number(await ev(`document.querySelector(".app-toolbar")?.getBoundingClientRect().top ?? 100`))));
+      shotData = (await page.send("Page.captureScreenshot", { format: "png", clip: { x: 208, y: top, width: 1072, height: 1100 - top, scale: 1 } })).data;
     } catch (error) {
       if (attempt === 3) throw error;
       await page.send("Page.bringToFront").catch(() => {});

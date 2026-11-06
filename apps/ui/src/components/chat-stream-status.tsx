@@ -36,10 +36,11 @@ const STATUS_STYLE: Record<
     box: "border-status-warning bg-status-warning-bg text-foreground",
     iconClass: "text-status-warning-text",
   },
+  // Mockup G4b: banner merah tanpa ikon, "You stopped this response." + tombol Retry kecil.
   cancelled: {
     icon: Ban,
-    box: "border-border-strong bg-surface-2 text-foreground",
-    iconClass: "text-foreground",
+    box: "border-status-danger bg-status-danger-bg text-status-danger-text",
+    iconClass: "",
   },
   failed: {
     icon: XCircle,
@@ -105,9 +106,9 @@ export function ChatStreamStatus({
           data-stream-status={status}
           className={`flex flex-wrap items-center gap-2 rounded-lg border px-3 py-2 text-body ${style.box}`}
         >
-          <style.icon className={`size-4 shrink-0 ${style.iconClass}`} aria-hidden="true" />
+          {status !== "cancelled" ? <style.icon className={`size-4 shrink-0 ${style.iconClass}`} aria-hidden="true" /> : null}
           <span className="min-w-0 flex-1">
-            <span className="font-semibold">{t(STATUS_LABEL[status])}</span>
+            <span className={status === "cancelled" ? "text-footnote" : "font-semibold"}>{t(STATUS_LABEL[status])}</span>
             {typeof versionNumber === "number" && versionNumber > 1 && (
               <span className="ml-2 text-footnote opacity-80">
                 {t("bot.version.current", { n: String(versionNumber) })}
@@ -119,10 +120,10 @@ export function ChatStreamStatus({
             <UnstyledButton
               type="button"
               onClick={onRetry}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-current px-3 text-body font-semibold transition-colors hover:bg-background/60 "
+              className={status === "cancelled" ? "inline-flex min-h-8 items-center rounded-md border border-current px-3 text-footnote transition-colors hover:bg-background/60" : "inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-current px-3 text-body font-semibold transition-colors hover:bg-background/60 "}
             >
-              <RotateCcw className="size-4" aria-hidden="true" />
-              {t("bot.status.retry")}
+              {status !== "cancelled" ? <RotateCcw className="size-4" aria-hidden="true" /> : null}
+              {t(status === "cancelled" ? "bot.status.retryStopped" : "bot.status.retry")}
             </UnstyledButton>
           )}
         </div>

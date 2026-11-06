@@ -88,7 +88,6 @@ function GenericToolCard({ item }: { item: ToolActivityItem }) {
 /** Ada isi yang bisa dilipat di bawah kepala kartu? (kartu tanpa isi tidak punya tombol lipat) */
 export function hasCardBody(item: ToolActivityItem): boolean {
   const preview = (item.result_preview ?? "").trim();
-  if (item.status === "cancelled") return true;
   switch (item.kind) {
     case "shell":
       return Boolean(preview) || Boolean(item.shell_output_id);
@@ -106,7 +105,6 @@ export function hasCardBody(item: ToolActivityItem): boolean {
 
 /** Isi kartu di bawah kepala (9b, G4a): hanya rincian; judul, status, exit, dan durasi ada di kepala kartu. */
 export function ActivityCardBody({ item }: { item: ToolActivityItem }) {
-  const { t } = useI18n();
   const body =
     item.kind === "shell" ? (
       <ShellCard item={item} />
@@ -119,10 +117,5 @@ export function ActivityCardBody({ item }: { item: ToolActivityItem }) {
     ) : (
       <GenericToolCard item={item} />
     );
-  return (
-    <>
-      {item.status === "cancelled" ? <p className="mb-1 activity-detail-text text-muted-foreground">{t("act.cancelled")}</p> : null}
-      {body}
-    </>
-  );
+  return <>{body}</>;
 }

@@ -1,6 +1,6 @@
 import { createFileRoute, useSearch } from "@tanstack/react-router";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowDown, ArrowUp } from "lucide-react";
+import { ArrowDown } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { useWorksChat } from "@/lib/use-works-chat";
 import { collectUsedPrompts } from "@/lib/follow-up-chip-rules";
@@ -15,7 +15,6 @@ import { ChatReadingMode } from "@/components/chat-reading-mode";
 import { ConversationMenu } from "@/components/conversation-menu";
 import { issueActivityCommand } from "@/lib/activity-collapse";
 import { ChatDock } from "@/components/chat-dock";
-import { DockHint } from "@/components/dock-hint";
 import { ChatNotice } from "@/components/chat-notice";
 import { pickNotice, useOffline } from "@/lib/chat-notice";
 import { contextApi } from "@/lib/context-usage";
@@ -42,6 +41,7 @@ import { backgroundApi } from "@/lib/bg-command";
 import { goalApi, type GoalCommand } from "@/lib/goal-command";
 import { getConversationModel, resolveModelArg, setConversationModel } from "@/lib/model-command";
 import { AppToolbar } from "@/components/app-toolbar";
+import { ChatRunStatus } from "@/components/activity/chat-run-status";
 import { ChatFileChanges } from "@/components/chat-file-changes";
 import { useAppShell } from "@/lib/app-shell";
 import { ChatDropZone } from "@/components/chat-dropzone";
@@ -57,6 +57,7 @@ import { closeFilePreview, useFilePreview } from "@/lib/file-preview";
 import { isInlineArtifact } from "@/components/chat-artifact-block";
 import { QuestionAnswered, QuestionCard } from "@/components/question-card/question-card";
 import { cardKind } from "@/components/question-card/card-utils";
+import { rememberApproval } from "@/lib/answered-approvals";
 import type { AskUserQuestionAnswerInput, AskUserQuestionItem } from "@/lib/chat-sse";
 import { NOTIFICATION_FOCUS_EVENT } from "@/lib/chat-notifications";
 import { PanelResizeHandle } from "@/components/panel-resize-handle";
@@ -488,6 +489,7 @@ function BotPage() {
     if (!asked) return false;
     const scope = getChatDraftScope();
     const sent = await respondToAskUserQuestion(answers);
+    if (sent && asked.questions[0] && cardKind(asked.questions[0]) === "approval") rememberApproval({ questions: asked.questions, answers });
     if (sent && scope === getChatDraftScope())
       setCompletedQuestions({ scope, botMessageId: asked.botMessageId, questions: asked.questions, answers });
     return sent;
@@ -504,24 +506,6 @@ function BotPage() {
           },
         }
       : null;
-  // Kartu aktif di luar layar -> chip "waiting" di dock (K1).
-  const [cardOffscreen, setCardOffscreen] = useState(false);
-  // Tuan rumah kartu diambil lewat ref callback: kartu bisa tampil setelah efek jalan (thread panjang), jadi `querySelector` di efek tidak cukup.
-  const [questionHost, setQuestionHost] = useState<HTMLDivElement | null>(null);
-  useEffect(() => {
-    if (!questionHost || typeof IntersectionObserver === "undefined") {
-      setCardOffscreen(false);
-      return;
-    }
-    const observer = new IntersectionObserver((entries) => setCardOffscreen(!entries[0]?.isIntersecting), { root: scrollRef.current, threshold: 0.05 });
-    observer.observe(questionHost);
-    return () => observer.disconnect();
-  }, [questionHost]);
-  const focusQuestionCard = () => {
-    const card = document.querySelector<HTMLElement>("[data-question-card]");
-    card?.scrollIntoView({ block: "nearest", behavior: "smooth" });
-    card?.querySelector<HTMLElement>("[data-option]")?.focus({ preventScroll: true });
-  };
   // Pesan yang diketik saat agent bekerja (AS-32): diantre di klien dan dikirim berurutan setelah giliran selesai.
   const [queued, setQueued] = useState<string[]>([]);
   useEffect(() => {
@@ -638,7 +622,7 @@ function BotPage() {
                       />
                     </ChatMessageViewport>
                     {activeQuestion?.botMessageId === m.id ? (
-                      <div className="mt-3" data-question-host="" ref={setQuestionHost}>
+                      <div className="mt-3" data-question-host="">
                         <QuestionCard
                           questions={activeQuestion.questions}
                           disabled={pending}
@@ -651,7 +635,7 @@ function BotPage() {
                         />
                       </div>
                     ) : null}
-                    {completedQuestions?.scope === getChatDraftScope() && completedQuestions.botMessageId === m.id ? (
+                    {completedQuestions?.scope === getChatDraftScope() && completedQuestions.botMessageId === m.id && !(completedQuestions.questions[0] && cardKind(completedQuestions.questions[0]) === "approval") ? (
                       <div className="mt-3">
                         <QuestionAnswered questions={completedQuestions.questions} answers={completedQuestions.answers} />
                       </div>
@@ -664,7 +648,7 @@ function BotPage() {
           <FeatureBoundary label="explain">
             <ChatExplainMarkers messages={messages} contentRef={contentRef} />
           </FeatureBoundary>
-          <ChatDock notice={<ChatNotice kind={noticeKind} contextPercent={contextRatio === null ? null : Math.min(100, Math.round(contextRatio * 100))} onCompact={runCompact} />} showJump={!atBottom && !activeQuestion} hint={activeQuestion ? <DockHint icon={ArrowUp} text={t("bot.status.awaiting")} /> : null} onHintClick={cardOffscreen ? focusQuestionCard : undefined} onJump={() => scrollToBottom()} queued={queued} onDequeue={(index) => setQueued((current) => current.filter((_, position) => position !== index))}>
+          <ChatDock notice={<ChatNotice kind={noticeKind} contextPercent={contextRatio === null ? null : Math.min(100, Math.round(contextRatio * 100))} onCompact={runCompact} />} showJump={!atBottom && !activeQuestion} onJump={() => scrollToBottom()} queued={queued} onDequeue={(index) => setQueued((current) => current.filter((_, position) => position !== index))}>
             {!incognito ? <ChatGoalBar conversationId={conversationId} streaming={pending} onContinue={send} /> : null}
             {!incognito ? <ChatTodoProgress conversationId={conversationId} live={liveTodos} /> : null}
             <ChatComposer
@@ -697,7 +681,8 @@ function BotPage() {
       <ChatArchiveDialog open={archiveOpen} onOpenChange={setArchiveOpen} />
       <div className="flex h-full min-h-0 w-full flex-col">
       <AppToolbar
-        title="Chat"
+        title={incognito || !activeConversation ? "Chat" : activeConversation.title || t("bot.newConversation")}
+        status={<ChatRunStatus message={messages.findLast((m) => m.role === "bot" && m.streaming)} waiting={Boolean(activeQuestion)} />}
         actions={
           <ChatToolbarActions
             railOpen={railOpen}

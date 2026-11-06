@@ -15,13 +15,14 @@ describe("N14b-33: strip pemberitahuan dock", () => {
     expect(pickNotice({ offline: false, reconnecting: false, contextRatio: null })).toBeNull();
   });
 
-  it("role=status; offline tidak bisa ditutup, menyambung ulang bisa", () => {
+  it("role=status; offline tidak bisa ditutup; menyambung ulang = satu baris tengah tanpa kotak dan tombol (mockup G4b)", () => {
     const { rerender } = render(<ChatNotice kind="offline" />);
     expect(screen.getByRole("status").textContent).toContain("can't reach");
     expect(screen.queryByRole("button", { name: "Dismiss" })).toBeNull();
     rerender(<ChatNotice kind="reconnecting" />);
-    fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
-    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.getByRole("status").textContent).toBe("Reconnecting…");
+    expect(screen.getByRole("status").hasAttribute("data-reconnecting")).toBe(true);
+    expect(screen.queryByRole("button")).toBeNull();
   });
 
   it("konteks penuh: persen dan tombol Compact", () => {
@@ -33,10 +34,10 @@ describe("N14b-33: strip pemberitahuan dock", () => {
   });
 
   it("ditutup lalu pulih lalu muncul lagi: tampil lagi", () => {
-    const { rerender } = render(<ChatNotice kind="reconnecting" />);
+    const { rerender } = render(<ChatNotice kind="context" />);
     fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
     rerender(<ChatNotice kind={null} />);
-    rerender(<ChatNotice kind="reconnecting" />);
+    rerender(<ChatNotice kind="context" />);
     expect(screen.getByRole("status")).toBeTruthy();
   });
 });

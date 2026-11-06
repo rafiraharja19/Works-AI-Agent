@@ -111,6 +111,31 @@ describe("ActivityGroup (14b.9b)", () => {
     expect(screen.getAllByText(/Stopped — a running command may still finish/).length).toBeGreaterThan(0);
   });
 
+  it("G4b: kartu perintah dihentikan = ikon kotak + 'Stopped — …' di kepala; Recalled jadi baris sendiri di luar grup", async () => {
+    const { container } = renderWithApp(<ActivityGroup items={[item("a", { status: "cancelled" })]} streaming={false} />);
+    await screen.findByText(/Stopped — a running command may still finish/);
+    const card = container.querySelector('[data-activity-card="shell"]')!;
+    expect(card.textContent).toContain("Stopped — a running command may still finish");
+    expect(card.querySelector("button[aria-expanded]")).toBeNull(); // tanpa isi = tanpa tombol lipat
+    cleanup();
+    const memory = item("m", { name: "memory_search", kind: "search", summary: "Search memory", result_preview: JSON.stringify({ memories: [{ id: "1", content: "a" }, { id: "2", content: "b" }] }) });
+    const view = renderWithApp(<ActivityGroup items={[memory, item("s", { name: "web_search", kind: "search", target: "q" })]} streaming={false} />);
+    await screen.findByText("Recalled 2 memories");
+    expect(view.container.querySelector("[data-recalled-row]")).toBeTruthy();
+    expect(screen.getByText("Open Knowledge")).toBeTruthy();
+    expect(view.container.querySelectorAll("[data-activity-group]").length).toBe(1);
+  });
+
+  it("G4b: item yang menunggu izin tidak tampil sebagai grup (hanya kartu izin); item lain tetap", async () => {
+    const { container } = renderWithApp(<ActivityGroup items={[item("w", { status: "waiting_approval" })]} streaming />);
+    expect(container.querySelector("[data-activity-group]")).toBeNull();
+    expect(screen.queryByText("Waiting for your approval…")).toBeNull();
+    cleanup();
+    const view = renderWithApp(<ActivityGroup items={[item("w", { status: "waiting_approval" }), item("o")]} streaming={false} />);
+    await screen.findByRole("button", { name: /Ran 1 command/ });
+    expect(view.container.querySelectorAll("[data-activity-card]").length).toBeLessThanOrEqual(1);
+  });
+
   it("muat ulang riwayat: mapRow memulihkan toolActivity dari baris tersimpan", () => {
     const message = mapRow({
       id: "m1", conversation_id: "c", role: "assistant", content: "x", artifacts: null, attachments: null, images: null, image_url: null, model: null,
