@@ -30,3 +30,15 @@ Works terpasang masih v1.9.8, sementara `main` sudah lebih dari 300 commit di de
 
 ## Sesi
 Sonnet high, satu worktree, bercabang dari `main` sesudah G4b merge.
+
+## Pemecahan job paralel (pemilik 2026-11-06: kerja dipecah kecil dan dijalankan paralel)
+Semua job bercabang dari `main` sesudah PR 281 merge. Setiap job berdiri di cabang dan PR sendiri. Job-job ini tidak menyentuh berkas yang sama.
+
+| Job | Isi | Berkas | Model |
+|---|---|---|---|
+| D1a Skrip dan pengaman | `npm run demo:semua`: build `apps/ui`, folder demo tetap, `--reset`, menolak folder data nyata, jendela dibiarkan terbuka, mencatat commit | `apps/desktop/test/demo-semua.mjs` (baru), `apps/desktop/package.json` | Sonnet medium |
+| D1b Data contoh | Modul pengisi data lewat API backend yang idempoten (lihat Isi butir 2–3); diekspor sebagai `seedDemo(baseUrl)` | `apps/desktop/test/demo-data.mjs` (baru) | Sonnet high |
+| D1c Daftar periksa | `docs/status/demo-semua.md`: satu baris untuk setiap sub-fase dan PR 14b yang sudah merge (dari `git log` dan `docs/status/komparasi/`), dengan langkah lihatnya | `docs/status/demo-semua.md` (baru) | Haiku medium |
+| U1 Galeri `--only` | Flag `--only <skenario,...>` di `galeri-aktivitas.mjs`, supaya iterasi tidak perlu memotret ulang galeri penuh | `apps/desktop/test/galeri-aktivitas.mjs` | Haiku medium |
+
+D1a memanggil `seedDemo` dari D1b; antarmukanya ditetapkan di atas supaya keduanya bisa jalan bersamaan. Penggabungan dan uji jalan dua kali dilakukan sesudah D1a dan D1b merge (job D1d kecil). G4c berjalan paralel dengan semua job ini karena berkasnya backend dan activity.
