@@ -1030,7 +1030,7 @@ def _run_agentic_loop(
                     "ask_round": ask_round,
                     "max_output_tokens": max_output_tokens,
                     "fallback_model": recovery.fallback_model if not recovery.fallback_used else None,
-                    "approval": {**approval, "slot": slot, "results": _json_safe(response_parts), "image_parts": _json_safe(image_parts)},
+                    "approval": {**approval, "call_id": call_id, "slot": slot, "results": _json_safe(response_parts), "image_parts": _json_safe(image_parts)},
                 }
                 yield ("__tool_waiting__", name, call_id)
                 yield ("__paused__", "ask_user_question", paused_question, resumable_state)
@@ -1208,6 +1208,8 @@ def resume_agentic_stream(
         tool_compression.measure(approval["tool"], approved_result, resumable_state.get("model"))
         messages.append(message("user", parts + images))
         prune_tool_results(messages)
+        if approval.get("call_id"):
+            yield ("__tool_result__", approval["tool"], approved_result, approval["call_id"], None)  # G4c: panggilan yang menunggu izin mendapat hasilnya
         if action_done:
             yield ("__action_done__", approval["tool"])  # untuk gerbang kualitas: tool aksi benar-benar dijalankan (T16-16)
     else:

@@ -167,15 +167,6 @@ describe("QuestionCard: pertanyaan", () => {
 });
 
 describe("QuestionAnswered dan helper", () => {
-  it("izin dijawab: baris datar 'Allowed once' + perintah, tanpa kotak dan tanpa Show (mockup G4b)", () => {
-    render(<QuestionAnswered questions={[approval()]} answers={[{ question: "q", selected: ["approve"], other_text: null }]} />);
-    const row = document.querySelector("[data-ask-summary]") as HTMLElement;
-    expect(row.textContent).toContain("Allowed once");
-    expect(row.textContent).toContain("npm test");
-    expect(row.hasAttribute("data-approval-row")).toBe(true);
-    expect(within(row).queryByText("Show")).toBeNull();
-  });
-
   it("ringkasan jawaban memakai label dari id", () => {
     render(<QuestionAnswered questions={[choice()]} answers={[{ question: "Which approach?", selected: ["opt-1"], other_text: null }]} />);
     expect(document.querySelector("[data-ask-summary]")?.textContent).toContain("Split by report type");

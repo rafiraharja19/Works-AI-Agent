@@ -57,7 +57,6 @@ import { closeFilePreview, useFilePreview } from "@/lib/file-preview";
 import { isInlineArtifact } from "@/components/chat-artifact-block";
 import { QuestionAnswered, QuestionCard } from "@/components/question-card/question-card";
 import { cardKind } from "@/components/question-card/card-utils";
-import { rememberApproval } from "@/lib/answered-approvals";
 import type { AskUserQuestionAnswerInput, AskUserQuestionItem } from "@/lib/chat-sse";
 import { NOTIFICATION_FOCUS_EVENT } from "@/lib/chat-notifications";
 import { PanelResizeHandle } from "@/components/panel-resize-handle";
@@ -489,7 +488,6 @@ function BotPage() {
     if (!asked) return false;
     const scope = getChatDraftScope();
     const sent = await respondToAskUserQuestion(answers);
-    if (sent && asked.questions[0] && cardKind(asked.questions[0]) === "approval") rememberApproval({ questions: asked.questions, answers });
     if (sent && scope === getChatDraftScope())
       setCompletedQuestions({ scope, botMessageId: asked.botMessageId, questions: asked.questions, answers });
     return sent;

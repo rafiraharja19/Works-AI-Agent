@@ -1,6 +1,8 @@
 """Lanjutan turn yang dijeda tool ask_user_question: klaim/validasi state dan generator SSE resume (Phase 266)."""
 
 import asyncio
+import time
+import tools_local
 from stream_runtime import run_in_executor_with_context
 import calc_tool
 import goal as goals
@@ -167,6 +169,12 @@ async def _stream_ask_user_response(
         earlier_partial = resumable_state.get("partial_text")
         if isinstance(earlier_partial, str) and earlier_partial.strip():
             finalizer.text_base = len(earlier_partial.strip()) + 2  # R4a: posisi sisip memperhitungkan teks sebelum jeda (penggabung dua baris baru)
+
+        saved_approval = resumable_state.get("approval") or {}
+        waiting_item = next((it for it in (resumable_state.get("tool_activity") or []) if isinstance(it, dict) and saved_approval.get("call_id") and saved_approval.get("tool") != "propose_plan" and it.get("id") == saved_approval["call_id"] and it.get("status") == "waiting_approval"), None)
+        if waiting_item is not None:  # G4c: jawaban izin tersimpan pada tool call yang memintanya (bukan di memori UI)
+            decision = {"approve": "allow_once", "session": "allow_chat"}.get(tools_local.approval_choice(answers), "deny")
+            yield _sse(finalizer.activity.adopt_answered(waiting_item, decision, int(time.time() * 1000)))
 
         agentic_tools = [
             PERSONAL_REMINDERS_TOOL,

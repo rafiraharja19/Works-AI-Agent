@@ -32,27 +32,10 @@ function labelFor(question: AskUserQuestionItem, value: string): string {
 
 /** Baris jejak setelah kartu dijawab: ciut di tempat, "Show" membuka rinciannya. */
 export function QuestionAnswered({ questions, answers }: { questions: AskUserQuestionItem[]; answers: AskUserQuestionAnswerInput[] }) {
-  const first = questions[0];
-  const kind = first ? cardKind(first) : "question";
-  const picked = answers[0]?.selected[0];
-  let title = "Answered";
-  if (kind === "approval") {
-    const id = first?.options.find((option) => option.id === picked || option.label === picked)?.id;
-    title = id === "approve" ? "Allowed once" : id === "approve_session" ? "Allowed for this chat" : "Denied";
-  }
+  const title = "Answered";
   const describe = (answer: AskUserQuestionAnswerInput, index: number) =>
     [...answer.selected.map((value) => (questions[index] ? labelFor(questions[index]!, value) : value)), answer.other_text].filter(Boolean).join(", ");
-  const brief = kind === "approval" ? (first?.target ?? first?.summary ?? "") : answers.map(describe).filter(Boolean).join(" · ");
-  if (kind === "approval") {
-    // Mockup G4b: baris datar "◯ Allowed once git push …" (perintah tebal mono), tanpa kotak dan tanpa Show/Hide.
-    return (
-      <p data-ask-summary="" data-approval-row="" className="flex min-h-8 items-center gap-2 px-1 activity-text text-muted-foreground">
-        <Shield className="icon-sm shrink-0" aria-hidden="true" />
-        <span>{title}</span>
-        {brief ? <span className="min-w-0 truncate font-mono font-semibold text-foreground">{brief}</span> : null}
-      </p>
-    );
-  }
+  const brief = answers.map(describe).filter(Boolean).join(" · ");
   return (
     <details className="group rounded-xl border border-border bg-surface px-3 py-2 text-body" data-ask-summary="">
       <summary className="flex min-h-8 cursor-pointer list-none items-center gap-2 text-foreground ">

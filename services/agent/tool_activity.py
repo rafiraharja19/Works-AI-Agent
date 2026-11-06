@@ -158,6 +158,15 @@ class ActivityTracker:
         item["status"] = "waiting_approval"
         return self._frame(item)
 
+    def adopt_answered(self, stored: dict[str, Any], decision: str, answered_at_ms: int) -> dict[str, Any]:
+        """G4c: panggilan yang menunggu izin dilanjutkan setelah jeda; jawaban (``allow_once``/``allow_chat``/``deny``) dicatat pada panggilan itu sendiri."""
+        item = {key: value for key, value in stored.items() if key != "type"}
+        item["status"] = "running"
+        item["approval"] = {"decision": decision, "answered_at": answered_at_ms}
+        self.items.append(item)
+        self._by_id[str(item["id"])] = item
+        return self._frame(item)
+
     def result(self, call_id: str, response: Any, duration_ms: Optional[int] = None) -> Optional[dict[str, Any]]:
         item = self._by_id.get(call_id)
         if item is None:
