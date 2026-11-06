@@ -24,7 +24,7 @@ Status: ☐ belum · ◐ berjalan · ☑ merge · ⏸ menunggu pemilik. Kolom "B
 | 1.3 | Seed demo | ☐ | | | | |
 | 2.1 | Hapus chip + Reading mode (frontend) | ☑ (menunggu merge) | #294 | | tsc bersih; vitest 1002 lulus; 1 gagal test-prism-language-map (modul Prism, tidak terkait) | event SSE chip diabaikan; tipe/SSE/store dibersihkan di 2.2 |
 | 2.2 | Hapus chip (backend) | ☐ | | | | |
-| 2.3 | Hapus ikon ↵ | ☐ | | | | |
+| 2.3 | Hapus ikon ↵ | ☑ | (PR diisi) | | vitest composer-layout 8/8; vitest penuh 997 lulus, 7 gagal: 1 pra-ada (test-prism-language-map), 6 flaky di beban penuh yang lulus saat dijalankan ulang terpisah; composer-interaksi 52/52 (Electron); typecheck + lint 0 error | ikon dan `pr-7` dihapus; tes audit-14b-a-composer.mjs diperbarui tapi belum dijalankan (tidak masuk gerbang 2.3) |
 | 2.4 | Mode di Environment | ☐ | | | | |
 | 2.5 | Scroll jawaban terakhir | ☐ | | | | |
 | 2.6 | Lebar sidebar | ☐ | | | | |

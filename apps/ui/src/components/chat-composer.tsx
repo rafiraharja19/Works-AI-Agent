@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { changeLevel, continueList, indentOnDetect, type ListEdit } from "@/lib/composer-list";
 import { Link } from "@tanstack/react-router";
-import { ArrowUp, CornerDownLeft, Mic, Plus, Square } from "lucide-react";
+import { ArrowUp, Mic, Plus, Square } from "lucide-react";
 import { notify } from "@/lib/notify";
 import { ChatModePicker } from "@/components/chat-mode-picker";
 import { useI18n } from "@/lib/i18n";
@@ -570,12 +570,9 @@ export function ChatComposer({
               aria-activedescendant={
                 showSlashMenu && filtered[activeSlash] ? `slash-command-${activeSlash}` : undefined
               }
-              className="composer-input min-w-0 overflow-y-auto bg-transparent py-1.5 pl-1 pr-7 text-left"
+              className="composer-input min-w-0 overflow-y-auto bg-transparent py-1.5 pl-1 text-left"
               style={{ minHeight: 36, maxHeight: 200, caretColor: "inherit", fontSize: "var(--chat-body-size, 1rem)", lineHeight: 1.5 }}
             />
-            {input.trim().length > 0 ? (
-              <CornerDownLeft data-composer-enter-hint="" className="icon-sm pointer-events-none absolute bottom-2 right-1.5 text-composer-muted" aria-hidden />
-            ) : null}
           </div>
           <div data-composer-controls="" className="flex items-center gap-1">
             <AttachMenu

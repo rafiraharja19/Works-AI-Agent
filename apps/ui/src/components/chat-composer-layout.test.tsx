@@ -88,12 +88,12 @@ describe("susunan composer ala Claude.ai (14b.10a-R)", () => {
     expect(container.textContent).not.toMatch(/can make mistakes/i);
   });
 
-  it("ikon Enter hanya tampil saat ada teks", async () => {
+  it("tidak ada ikon Enter dekoratif, baik kosong maupun berisi teks", async () => {
     const { container } = setup();
     const editor = await screen.findByRole("textbox");
     expect(container.querySelector("[data-composer-enter-hint]")).toBeNull();
     type(editor, "halo");
-    expect(container.querySelector("[data-composer-enter-hint]")).not.toBeNull();
+    expect(container.querySelector("[data-composer-enter-hint]")).toBeNull();
   });
 
   it("Enter selalu mengirim, termasuk di baris daftar bernomor; Shift+Enter melanjutkan nomor", async () => {

@@ -191,7 +191,7 @@ async function suite(theme, where, hash) {
   if (hash === "landing") check("halaman awal: composer langsung fokus", Boolean(await waitFor(() => ev(`document.activeElement === ${editorBox}`), 4000)));
   await click(editorBox);
   await type("halo");
-  check("ikon Enter muncul saat ada teks", await ev(`!!document.querySelector("[data-composer-enter-hint]")`));
+  check("ikon Enter tidak ada saat ada teks", await ev(`!document.querySelector("[data-composer-enter-hint]")`));
   check("Send aktif dan suara tetap ada", await ev(`(() => { const send = [...document.querySelectorAll("[data-composer-controls] button")].find((b) => b.getAttribute("aria-label") === "Send"); return !send.disabled && !!document.querySelector('[data-composer-controls] [aria-label="Voice input"]'); })()`));
   await clearEditor();
 
