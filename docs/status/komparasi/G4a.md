@@ -30,9 +30,9 @@ Write/move ("Wrote 1 file", kartu path + durasi), delete via shell ("Ran 1 comma
 | S2 | Kartu galat shell | 12 baris awal, area gulir | 4 baris awal, tanpa gulir, "Show all N lines" (kartu ok tetap 12 baris) | sama |
 | S3 | Tombol copy | tidak ada | ikon copy di kanan kepala kartu sesudah durasi; `aria-label` "Copy" ("Copied" sesaat); menyalin perintah (shell), jalur (baca), diff/hasil (lainnya) | sama |
 | S4 | Ikon jenis di judul grup | tanpa ikon | ikon jenis pertama grup (terminal, pensil, cari, colokan, dst.) sebelum label | sama |
-| S5 | Grup campuran | label mencantumkan semua jenis ("Ran 3 commands, Read 1 file") | **belum**: aturan mockup tidak jelas (lihat di bawah) | menunggu pemilik |
+| S5 | Grup campuran | label mencantumkan semua jenis ("Ran 3 commands, Read 1 file") | dipertahankan, tanpa perubahan kode: keputusan pemilik 2026-11-06 "(c) Satu grup, label gabung" | selesai (keputusan pemilik) |
 
-**S5, pertanyaan:** mockup hanya sekali menaruh kartu "Read src/parser.ts" di dalam grup "Ran 3 commands" (3 = 1 `npm test` + `git status ×2`), label tanpa kata "Read". Bagian lain mockup memisah per jenis ("Read 3 files" dan "Ran 2 commands" grup sendiri-sendiri). Tiga tafsir: (a) grup mencampur jenis dan label hanya menghitung jenis dominan; (b) grup dipecah per jenis; (c) mockup tidak konsisten dan label campuran Works ("Ran 3 commands, Read 1 file") dipertahankan. Menunggu pilihan pemilik.
+**S5, pertanyaan (sudah dijawab):** mockup hanya sekali menaruh kartu "Read src/parser.ts" di dalam grup "Ran 3 commands" (3 = 1 `npm test` + `git status ×2`), label tanpa kata "Read". Bagian lain mockup memisah per jenis ("Read 3 files" dan "Ran 2 commands" grup sendiri-sendiri). Tiga tafsir: (a) grup mencampur jenis dan label hanya menghitung jenis dominan; (b) grup dipecah per jenis; (c) mockup tidak konsisten dan label campuran Works ("Ran 3 commands, Read 1 file") dipertahankan. **Keputusan pemilik 2026-11-06: (c)**, satu grup dengan label gabung; perilaku Works sekarang dipertahankan.
 
 ## Belum (G4b)
 Butir 6, 8–13 tidak dikerjakan.
