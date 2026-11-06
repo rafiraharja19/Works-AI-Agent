@@ -8,7 +8,7 @@ Works terpasang masih v1.9.8, sementara `main` sudah lebih dari 300 commit di de
 
 ## Isi
 1. **Kode terbaru:** skrip menjalankan `npm run build` di `apps/ui` lebih dulu, supaya tidak ada build usang. Commit `main` yang dipakai dicatat di log.
-2. **Data contoh:** disimpan di `WORKS_DATA_DIR` sementara, terpisah dari DB nyata. Data diisi lewat API backend, bukan SQL langsung. Isinya:
+2. **Data contoh:** disimpan di folder demo tetap `D:\VSCode\Works-demo-data` (`WORKS_DATA_DIR`), di luar repo dan terpisah dari DB nyata. **Folder tidak dihapus** setelah jendela ditutup (saran pemilik 2026-11-06): riwayat chat, side chat, berkas, dan data lain tetap ada, sehingga perubahan bisa dilihat lagi tanpa membuat jawaban baru. Run berikutnya memakai ulang folder itu dan hanya menambah data contoh yang belum ada (idempoten); migrasi skema dari `main` baru berlaku ke folder demo saja. `npm run demo:semua -- --reset` mengosongkan dan mengisi ulang. Sebelum mengisi, skrip menolak jalan bila `WORKS_DATA_DIR` menunjuk ke folder data aplikasi nyata. Data diisi lewat API backend, bukan SQL langsung. Isinya:
    - percakapan biasa, berbintang, diarsipkan, dan berasal dari WhatsApp/Telegram;
    - side chat bertab, chapters, dan goal;
    - berkas buatan agen (kartu Output dan Changes);
@@ -22,7 +22,7 @@ Works terpasang masih v1.9.8, sementara `main` sudah lebih dari 300 commit di de
 - Fitur yang butuh kanal sungguhan (status koneksi WhatsApp/Telegram) cukup ditandai "butuh kanal nyata" di daftar periksa.
 
 ## Gerbang selesai
-- Skrip berhasil jalan dari nol dua kali.
+- Skrip berhasil jalan dari nol (`--reset`), lalu jalan kedua memakai ulang data tanpa duplikat.
 - Jalur `WORKS_DATA_DIR` tercatat sebagai bukti DB nyata tidak tersentuh.
 - Setiap baris daftar periksa punya langkah lihat.
 - Ada screenshot terang dan gelap untuk tiap layar utama.
