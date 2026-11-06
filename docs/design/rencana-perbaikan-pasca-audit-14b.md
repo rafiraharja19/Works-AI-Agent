@@ -52,6 +52,17 @@ Koreksi catatan audit lama (sudah dicek ulang ke mockup):
 - Label izin di mockup adalah "Allow for this chat".
 - Radius kartu activity 12px, bukan 8px.
 
+## Amandemen 2026-11-06 (bersama rencana lanjutan)
+Disetujui pemilik bersama [rencana-14b-lanjutan.md](rencana-14b-lanjutan.md). Sudah dilebur ke sub-phase di bawah:
+| # | Amandemen | Alasan |
+|---|---|---|
+| A1 | 4.1: fokus keyboard `:focus-visible { outline: 2px solid var(--border-accent); outline-offset: 2px }`; tombol `:active { transform: scale(.98) }`; hover tombol = latar `--surface-1` tanpa naik/membesar. Efek pop up 10e-3 dihapus; aturan "tanpa outline fokus" (O3) dicabut | L1: ikut mockup, termasuk WCAG 2.4.7 |
+| A2 | 4.7 baru: konstanta motion (dari 14b.8a) | L4: fondasi sebelum UI |
+| A3 | 4.8 baru: skala z-index + token composer-muted (dari 14b.19a/19b) | L4 |
+| A4 | 3.9 sekaligus PathPicker 14b.14a | L4 |
+| A5 | 7.11: menu tata letak side chat tetap; panel kanan 380px + Expand 640px jadi bawaan | L2 |
+| A6 | 4.7 dan 4.8 jalan setelah 4.1 dan sebelum P5 | — |
+
 ## Aturan kerja tiap sub-phase
 1. `git fetch origin`, lalu buat branch `fase-14b-<id>-<slug>` dari `origin/main` di worktree sendiri.
 2. Isi brief: id sub-phase, berkas, acuan (seksi mockup + selector + nilai), logika, kriteria selesai, uji, dan titik berhenti. Untuk UI, brief menyertakan potongan lembar spesifikasi seksi mockup dari 0.5 (CSS + markup) dan perintah render PNG acuan (1.2). Jadi sesi tidak menebak.
@@ -351,7 +362,8 @@ Lajur backend. Jalan paralel dengan P4–P5 karena berkasnya berbeda.
   - kembalikan `{started, mode}`.
 - **Selesai bila:** tes dengan browser palsu; uji manual di demo.
 
-### 3.9 IPC desktop: folder, terminal, pilih folder (K6, K12) — Sonnet high
+### 3.9 IPC desktop: folder, terminal, pilih folder, PathPicker (K6, K12, 14b.14a) — Sonnet high
+- **Amandemen A4:** sekaligus PathPicker 14b.14a. IPC `pickFolder`/`pickFile` dengan opsi terbatas (bukan argumen bebas), hanya mengembalikan jalur yang dipilih pengguna; komponen `components/ui/path-picker.tsx` dengan cadangan input teks di web/remote; tinjauan keamanan IPC dicatat di PR.
 - **Berkas:** `apps/desktop` main + preload, tipe di `apps/ui`, tes desktop.
 - **Logika:**
   - `openFolder(path)`: `shell.openPath(path)`. Path harus folder yang ada; selain itu galat.
@@ -365,6 +377,7 @@ Lajur backend. Jalan paralel dengan P4–P5 karena berkasnya berbeda.
 Wajib sebelum P5–P9.
 
 ### 4.1 Token global — Sonnet medium
+- **Amandemen A1 (fokus dan tekan, ikut mockup):** `:focus-visible { outline: 2px solid var(--border-accent); outline-offset: 2px }` hanya untuk fokus keyboard (bukan klik mouse); tombol `:active { transform: scale(.98) }`; hover tombol = latar `--surface-1` tanpa naik/membesar. Hapus efek pop up 10e-3 dan aturan tanpa-outline (O3). Uji: Tab menampilkan ring di tombol, input, kartu opsi; klik mouse tidak.
 - **Berkas:** `apps/ui/src/styles.css`, `docs/design/apple-design.md` (bagian token).
 - **Isi:**
   - Utilitas hairline: `border-hairline` = 0.5px `--border`; varian `-strong`.
@@ -425,6 +438,16 @@ Wajib sebelum P5–P9.
   - Body `.cb`: padding 2px 12px 10px, 12px `--text-secondary`; buka/tutup `max-height` 250ms ease-out (pola seksi `sources`).
   - Baris isi `.li` 24px, gap 8, ikon 14px muted.
 - **Selesai bila:** semua kartu rail lama memakai komponen ini tanpa mengubah isinya.
+
+### 4.7 Konstanta motion (amandemen A2, dari 14b.8a) — Sonnet medium
+- **Berkas:** `apps/ui/src/lib/motion.ts` (baru), `styles.css` (var), `motion.test.ts`.
+- **Isi:** `DURATION_FAST = 150`, `DURATION_BASE = 250`, `EASE_STANDARD = cubic-bezier(.2,0,0,1)` + CSS var `--ease-standard`, `STAGGER = 30`, spring tanpa overshoot. Pemakai framer yang ada dipindah ke konstanta ini.
+- **Selesai bila:** `motion.test.ts` memeriksa tidak ada durasi/easing framer di luar konstanta; semua sub-phase pasca-audit sesudahnya memakai konstanta ini.
+
+### 4.8 Skala z-index dan token composer-muted (amandemen A3, dari 14b.19a/19b) — Sonnet medium
+- **Berkas:** `styles.css`, 16 berkas pemakai `z-<angka>`, konfigurasi ESLint, tes token.
+- **Isi:** skala `--z-base/raised/rail/sidechat/menu/modal/toast`; 22 pemakaian `z-<angka>` diganti; lint melarang `z-<angka>` baru; `--color-composer-muted` didefinisikan; pemeriksa token: tiap kelas token yang dipakai terdefinisi, dan daftar `--text-*` sama dengan `lib/utils.ts`.
+- **Selesai bila:** tes dan lint hijau; tumpukan rail/side chat/menu/modal tetap benar (uji Electron).
 
 ---
 
@@ -701,7 +724,7 @@ Berurutan; semuanya di lajur rail.
   - Bubble user `.sum`: `--surface-1`, radius 14, 13px.
   - Jawaban serif 14px, line-height 1.6.
   - Composer `.scmp` radius 14 dengan placeholder "Reply in side chat…" dan ikon kirim-ke-main `ti-corner-up-left`.
-  - Tombol Expand 640px menggantikan menu layout.
+  - Tombol Expand 640px ditambahkan. Menu tata letak yang ada (kiri/kanan/atas/bawah, Fill, Split, mengapung) **tetap** (amandemen A5); panel kanan 380px menjadi bawaan.
 - **Selesai bila:** skrip `chat-16-lanjut-interaksi` (sudah di CI) diperbarui dan hijau.
 
 ---
@@ -832,6 +855,7 @@ Jalan setelah 3.3.
   - 1.2 → semua sub-phase UI.
   - P2 → P4 (kode yang dihapus tidak di-restyle).
   - P4 → P5 → P6/P7.
+  - 4.1 → 4.7, 4.8 → P5 (amandemen A6).
   - 2.1 → 2.2 dan 7.5.
   - 2.5 → 2.6.
   - 3.1 → 3.2 → 3.3 → 10.6.

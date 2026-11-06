@@ -144,6 +144,7 @@ Commit dipotret: <sha> · dibangun: <waktu> · seed: <nama> · cabang memuat ori
 ```
 
 ### 3.6 Gerbang audit pemilik setelah 14b.9f (keputusan pemilik 2026-11-03)
+> **Penutupan gerbang (pemilik 2026-11-06):** audit pemilik dijalankan lewat demo pasca-audit; revisinya adalah [rencana-perbaikan-pasca-audit-14b.md](rencana-perbaikan-pasca-audit-14b.md). Gerbang tertutup setelah P11 rencana itu lulus dan revisi tambahan L-G (bila ada) di [rencana-14b-lanjutan.md](rencana-14b-lanjutan.md) selesai.
 Urutan: (1) kerjakan **14b.9 irisan 9f** dengan laporan komparasi (§3.5); (2) **BERHENTI**: pemilik mengaudit semua sub-fase yang sudah selesai, dari yang paling awal sampai kembali ke 9f; (3) pemilik menjawab temuan dan memberi koreksi, revisi dikerjakan; (4) baru sub-fase sesudah 9f dikerjakan.
 
 Gerbang dibuka setelah irisan G0–G3 (`rencana-gerbang-3-6.md`) merge; mockup adalah sumber kebenaran desain (pemilik 2026-11-06).
@@ -192,6 +193,7 @@ Setiap sub-fase yang di-merge meninggalkan `main` dalam keadaan bisa dirilis:
 | G0-c | Tulis ulang irisan yang terdampak (§7), lalu salin skrip alat dari `C:\Users\user\.claude\plans\audit-ui-ux-alat\` (lihat §11) | Log perubahan §8 terisi. PushNotification. **BERHENTI** sampai pemilik memberi aba-aba "mulai 14b.1" |
 
 ## 5. Urutan kerja
+> **Diganti oleh [rencana-14b-lanjutan.md](rencana-14b-lanjutan.md) (pemilik 2026-11-06).** Urutan untuk sub-fase sesudah 9f, termasuk Fase 14c, ada di sana; tabel di bawah hanya jejak; jangan dipakai sebagai instruksi.
 Nomor sub-fase tetap (dipakai di audit, memori, dan status). Kolom "Langkah" adalah urutan pengerjaan.
 
 Kolom "Butuh" hanya memuat ketergantungan nyata. Urutan pengerjaan tetap mengikuti kolom Langkah.
@@ -474,6 +476,7 @@ Tidak dikerjakan: hanging indent (editor teks polos satu blok), mode fokus, drop
 Uji manual: gambar lazy dan gambar rusak (W3.2), iframe web-app (galat skrip, tinggi 1800, lebar 2400) di Electron.
 
 ### 14b.10c Side chat bertab dan Chapters (R-E1, R-E2; revisi pemilik 2026-11-03, foto di `docs/design/foto-side-chat/`)
+> **Diganti oleh [rencana-14b-lanjutan.md](rencana-14b-lanjutan.md) (pemilik 2026-11-06).** Isi di bawah hanya jejak; jangan dipakai sebagai instruksi.
 Konsep (pola Side Tab Claude.ai): tab seperti tab browser; tiap tab menyimpan konteks percakapan **sebelum tab dibuka** dan tidak memengaruhi main chat kecuali pengguna mengirimnya ("Send to main chat"). Tata letak: kiri, kanan (bawaan), atas, bawah (semuanya bisa diubah ukurannya), Fill (menutupi main chat), Split, mengapung di dalam Works, dan jendela OS terpisah (satu tab per jendela, hanya Electron). Pembagian PR: PR 1 = 10c-0..4 + 10c-7; PR 2 = 10c-5 (BERHENTI: tinjauan keamanan IPC); PR 3 = 10c-6.
 
 | Irisan | ID | Perubahan | Berkas | Tes |
@@ -523,6 +526,7 @@ Dikerjakan sesudah PR composer (#217) di-merge, atas arahan pemilik, dalam satu 
 Urutan: 10e-1 → 10e-4 → 10e-5 → 10e-6 (satu PR "composer & lampiran & side chat"), lalu 10e-3 dan 10e-2 (PR lintas aplikasi, setelah jawaban O1–O3). Risiko: 10e-2 menyentuh 30 berkas dan jalur galat (uji regresi per pemanggil); 10e-3 menyentuh gaya global (sapuan terang+gelap wajib). Bukti keberhasilan tiap irisan: Electron nyata terang+gelap dengan tangkapan layar sebelum/sesudah.
 
 ### 14b.10d WebAppFrame berjalan di Electron (N14b-2, K5) — BERHENTI: tinjauan keamanan
+> **Diganti oleh [rencana-14b-lanjutan.md](rencana-14b-lanjutan.md) (pemilik 2026-11-06).** Isi di bawah hanya jejak; jangan dipakai sebagai instruksi.
 Baca: [tinjauan-keamanan-14b-10b-webapp.md](../status/tinjauan-keamanan-14b-10b-webapp.md), `apps/desktop/src/csp.mjs`, pola `sandboxFrame` / `/python-frame.html`. Butuh: 14b.10b di-merge.
 
 | Irisan | ID | Perubahan | Berkas | Tes | Selesai bila |
@@ -565,6 +569,7 @@ Baca: §14 rencana ini, `C:\Users\user\Downloads\agentic-activity-stream.md` (di
 | 9g | AS-40 (sementara) | Kartu yang berjalan saat Stop menjadi `cancelled` (abu) dengan teks "Stopped — a running command may still finish" sampai pembatalan proses nyata dibuat (kategori 4, setelah 1.10.0) | `components/activity/*` | Stop → kartu `cancelled` + teks |
 
 ### 14b.3 Landing dan onboarding
+> **Diganti oleh [rencana-14b-lanjutan.md](rencana-14b-lanjutan.md) (pemilik 2026-11-06).** Isi di bawah hanya jejak; jangan dipakai sebagai instruksi.
 | Irisan | ID | Perubahan | Berkas | Tes |
 |---|---|---|---|---|
 | 3a | R-B8, R-D7 | Sapaan di tengah, composer di tengah lalu turun saat pesan pertama (layout 250 ms), chip saran `h-8 rounded-lg`. Kartu "Can help/Limits" dan catatan monospace dihapus | `chat-landing-state.tsx`, `chat-suggestions.tsx` | Snapshot; reduced motion |
@@ -583,6 +588,7 @@ Sumber keputusan: [rencana-revisi-audit-14b.md](rencana-revisi-audit-14b.md) dan
 | (temuan R0) urutan 3b vs 12 | 14b.3 adalah langkah 15; 14b.12 (kartu 45) langkah 21 (§5). | Tidak dinyatakan. | 3b membuat kartu peringatan generik dari token yang ada; 14b.12 memakainya ulang. Bila tidak, 3b memakai gaya sementara dan 12 yang mengganti. |  |
 
 ### 14b.4 Settings modal dan penataan pane
+> **Diganti oleh [rencana-14b-lanjutan.md](rencana-14b-lanjutan.md) (pemilik 2026-11-06).** Isi di bawah hanya jejak; jangan dipakai sebagai instruksi.
 | Irisan | ID | Perubahan | Berkas | Tes |
 |---|---|---|---|---|
 | 4a | B1, B2, H7, S15, X4.2 | Modal besar di atas chat. `/settings?section=` tetap sebagai deep link; tutup → kembali; tidak untuk remote browser. Daftar pane di kiri; di < 900 px menjadi daftar → detail (bukan strip tab mendatar). Isi memakai lebar modal. Header kartu memakai `h2/h3` | `routes/settings.tsx`, `components/ui/dialog.tsx` | `settings-panes.test.tsx`; buka/tutup/Esc/fokus kembali; sapuan 720 per pane |
@@ -601,6 +607,7 @@ Uji manual: pane Remote dan Desktop (hanya ada di Electron), 720 px per pane.
 **Ikuti keputusan revisi R-x, jangan buat ulang (4h):** Collapsed/Expanded mengatur keadaan awal item accordion hasil R4b.
 
 ### 14b.13 Pencarian dan filter (K7)
+> **Diganti oleh [rencana-14b-lanjutan.md](rencana-14b-lanjutan.md) (pemilik 2026-11-06).** Isi di bawah hanya jejak; jangan dipakai sebagai instruksi.
 | Irisan | ID | Perubahan | Berkas | Tes | Selesai bila |
 |---|---|---|---|---|---|
 | 13a | D-umum | `ListToolbar` (K7: "Search …" selebar daftar, menu filter/urut, hitungan abu) | `components/ui/list-toolbar.tsx` *(baru)* | Tes komponen | — |
@@ -611,6 +618,7 @@ Uji manual: pane Remote dan Desktop (hanya ada di Electron), 720 px per pane.
 | 13f | D9 | "Search settings" di atas daftar pane: indeks label pane/kartu/opsi, melompat lalu menyorot | `routes/settings.tsx`, `lib/settings-index.ts` *(baru)* | Tes indeks | — |
 
 ### 14b.14 Settings yang mudah (K8)
+> **Diganti oleh [rencana-14b-lanjutan.md](rencana-14b-lanjutan.md) (pemilik 2026-11-06).** Isi di bawah hanya jejak; jangan dipakai sebagai instruksi.
 | Irisan | ID | Perubahan | Berkas | Tes | Selesai bila |
 |---|---|---|---|---|---|
 | 14a | **C0.1**, S6.4, S12.3, C2.5, Q5 | IPC `dialog.showOpenDialog` yang dibatasi (folder/berkas, hanya mengembalikan jalur pilihan pengguna) + `PathPicker` (cadangan input teks di web/remote). Dipakai di Access, Plugins, Skills, Developer, izin folder job, dan impor agent | `apps/desktop/src/preload.cjs`, `main.mjs`, `components/ui/path-picker.tsx` *(baru)* | `units.test.mjs` (IPC menolak argumen bebas); vitest | Tinjauan keamanan lulus |
@@ -622,6 +630,7 @@ Uji manual: pane Remote dan Desktop (hanya ada di Electron), 720 px per pane.
 | 14g | C0.2, C0.4, C2.4, X1.3 | Navigasi dalam pane/kartu terlipat untuk pane panjang, hint tidak diulang, lencana Read only netral, `PromptDialog` menggantikan `window.prompt` di Subagents (**sudah terpenuhi** lewat "Duplicate profile", terbukti di Electron nyata oleh 14b.17f; jangan dikerjakan dua kali) | pane terkait | Tes | — |
 
 ### 14b.11 Skills & tools, Inbox, Knowledge, Tasks
+> **Diganti oleh [rencana-14b-lanjutan.md](rencana-14b-lanjutan.md) (pemilik 2026-11-06).** Isi di bawah hanya jejak; jangan dipakai sebagai instruksi.
 | Irisan | ID | Perubahan | Berkas | Tes |
 |---|---|---|---|---|
 | 11a | R-C3, R-A10, C4.4 | Halaman Skills & tools (tab Installed / Catalog / Waiting / Sources) menggantikan Developer › Tools, Knowledge › Skills, Settings › Plugins & skills, dan Knowledge › Catalog. Memakai `ToolList`/`ListToolbar` | `routes/knowledge.tsx`, `components/knowledge/*` | Tes halaman |
@@ -635,6 +644,7 @@ Uji manual: P2 Memory berisi data (ratusan memori), P4 Workflows dengan editor l
 **Ikuti keputusan revisi R-x, jangan buat ulang (11e):** Tasks › Activity memakai kartu aktivitas hasil R4b.
 
 ### 14b.15 Identitas dan kartu subagen (R-F, Q3)
+> **Diganti oleh [rencana-14b-lanjutan.md](rencana-14b-lanjutan.md) (pemilik 2026-11-06).** Isi di bawah hanya jejak; jangan dipakai sebagai instruksi.
 | Irisan | ID | Perubahan | Berkas | Tes |
 |---|---|---|---|---|
 | 15a | R-F, F6 | Kartu subagen di inspector:<br>- satu kartu per run berjalan, berisi avatar ikon/tint, status + durasi, dan stop (B4b);<br>- "Step N of max", log stream (mono 11, maksimum ±150 px);<br>- Open in Tasks, Copy log;<br>- run yang selesai digabung ke "Subagents · N finished" | `components/inspector/subagent-card.tsx` *(baru)* | Dua run paralel; stop satu; gabungan selesai |
@@ -656,6 +666,7 @@ Sumber keputusan: [rencana-revisi-audit-14b.md](rencana-revisi-audit-14b.md) dan
 | 87 | 15a: kartu Subagen di rail (satu per run). 15b: "Baris delegasi di chat (9c) menyorot dan membuka kartu yang sesuai". 9c: frame hanya `run_id`, `profile`, `status`, `tokens`. | Dipindah ke 14b.15 untuk dibandingkan dengan 15a dan 15b. Isi keputusan 87 tidak tertulis rinci di rencana revisi (perlu konfirmasi pemilik). | Judul tugas ditampilkan di kartu rail (15a); baris delegasi memuat profil dan tautan ke kartu (15b). "Profil · tugas" di baris menunggu field `task` pada frame `subagent_activity` (perubahan backend kecil, butuh persetujuan). |  |
 
 ### 14b.12 State, galat, notifikasi (K4 lengkap, K9)
+> **Diganti oleh [rencana-14b-lanjutan.md](rencana-14b-lanjutan.md) (pemilik 2026-11-06).** Isi di bawah hanya jejak; jangan dipakai sebagai instruksi.
 | Irisan | ID | Perubahan | Berkas | Tes |
 |---|---|---|---|---|
 | 12a | X2.1, R-B6 | `describeError` memetakan `code` ke pesan. Toast `/learn`, `/goal`, `/bg` tidak meneruskan `error.message` mentah | `components/kit.tsx` atau `lib/errors.ts` | Setiap `code` dikenal |
@@ -683,6 +694,7 @@ Sumber keputusan: [rencana-revisi-audit-14b.md](rencana-revisi-audit-14b.md) dan
 | (temuan R0) K1 vs `DockHint` vs kartu 45 | K1: "maksimal satu strip pemberitahuan" di dock. | R-dock membuat `DockHint` (pil "Waiting for you"); 45 meminta satu kartu peringatan; 56 memakai `DockHint`. | `DockHint` menjadi strip tunggal K1 untuk pemberitahuan ringan; kartu 45 hanya untuk peringatan yang butuh tindakan. K1 diperbarui bila disetujui. |  |
 
 ### 14b.7 Loader logo dan splash (H5)
+> **Diganti oleh [rencana-14b-lanjutan.md](rencana-14b-lanjutan.md) (pemilik 2026-11-06).** Isi di bawah hanya jejak; jangan dipakai sebagai instruksi.
 | Irisan | Perubahan | Berkas | Tes |
 |---|---|---|---|
 | 7a | `logo-loader.tsx`: path W dari `apps/desktop/assets/icon.svg` (konstanta + tes kesamaan), `rotateY` + lompat + bayangan, `role="status"`, reduced motion → pulse. Hanya untuk muat halaman penuh | `components/ui/logo-loader.tsx` *(baru)* | `motion.test.ts` (pengecualian loader), `states.test.tsx` |
@@ -691,6 +703,7 @@ Sumber keputusan: [rencana-revisi-audit-14b.md](rencana-revisi-audit-14b.md) dan
 Uji manual: build `win-unpacked`, splash tanpa kilatan, rekaman loader untuk pemilik.
 
 ### 14b.8 Motion dan kinerja
+> **Diganti oleh [rencana-14b-lanjutan.md](rencana-14b-lanjutan.md) (pemilik 2026-11-06).** Isi di bawah hanya jejak; jangan dipakai sebagai instruksi.
 | Irisan | ID | Perubahan | Berkas | Tes |
 |---|---|---|---|---|
 | 8a | A6, R-D6 | `lib/motion.ts` (konstanta 150/250 ms, `--ease-standard`, spring tanpa overshoot); semua framer memakainya | `lib/motion.ts` *(baru)*, komponen | `motion.test.ts` memeriksa framer |
@@ -709,6 +722,7 @@ Sumber keputusan: [rencana-revisi-audit-14b.md](rencana-revisi-audit-14b.md) dan
 | 90 vs 8a/8b | 8a: konstanta di `lib/motion.ts` (150/250 ms, `--ease-standard`, spring tanpa overshoot). 8b: semua menghormati `useReducedMotion`; `transition-all` tetap 0. | Animasi pudar bergelombang pada judul percakapan saat dimintai input (90); kontras titik waiting diukur lebih dulu di R11. | Tambah konstanta durasi dan easing animasi pudar di `lib/motion.ts`; `motion-safe`; reduced motion = penanda statis tanpa animasi. |  |
 
 ### 14b.R Rilis 1.10.0
+> **Diganti oleh [rencana-14b-lanjutan.md](rencana-14b-lanjutan.md) (pemilik 2026-11-06).** Isi di bawah hanya jejak; jangan dipakai sebagai instruksi.
 | Irisan | Isi | Selesai bila |
 |---|---|---|
 | R-a | Sapuan penuh `--scope all` (semua lebar, tema, skala, `--fullscreen`) | `ui-sweep-known.json` kosong |
@@ -740,6 +754,7 @@ Rencana rinci: [rencana-14b-17-adopsi-kontrol.md](rencana-14b-17-adopsi-kontrol.
 **Status (2026-11-04): 17a–17g selesai; N14b-21 ditutup di 17g.** Hitungan awal "16 berkas, 32 `NativeSelect`" dikoreksi: itu jumlah berkas/pemakaian untuk pemilih saja; seluruh adopsi (select, checkbox, tanggal/jam, berkas, Switch) menyentuh lebih banyak berkas, dan hasil akhirnya dijaga gerbang, bukan angka.
 
 ### 14b.18 Perataan lapisan i18n (N14b-22, janji 6f)
+> **Diganti oleh [rencana-14b-lanjutan.md](rencana-14b-lanjutan.md) (pemilik 2026-11-06).** Isi di bawah hanya jejak; jangan dipakai sebagai instruksi.
 Rencana rinci: [rencana-14b-18-perataan-i18n.md](rencana-14b-18-perataan-i18n.md). `lib/i18n.tsx` (874 baris, 738 panggilan `t()` di 84 berkas) dihapus; teks Inggris ditulis langsung. Tampilan harus identik, dibuktikan potret teks sebelum dan sesudah. **Dikerjakan paling akhir**, setelah 14b.17 dan sub-fase UI lain merge, supaya tidak bentrok.
 | Irisan | Isi |
 |---|---|
@@ -756,6 +771,7 @@ Sumber keputusan: [rencana-revisi-audit-14b.md](rencana-revisi-audit-14b.md) dan
 | 94 vs 18b | 18b: "Codemod kasus aman, lima PR per kelompok folder"; tujuan: teks Inggris ditulis langsung, tampilan identik. | Teks Roll back dan restore (`chat-file-changes.tsx`) ditulis langsung Inggris (94); dipindah ke 14b.18. | Tidak perlu kerja: setelah lapisan i18n dihapus, string itu sudah selaras. 18a hanya memastikan ia ikut potret teks sebelum dan sesudah. |  |
 
 ### 14b.19 Kebersihan token desain (N14b-23)
+> **Diganti oleh [rencana-14b-lanjutan.md](rencana-14b-lanjutan.md) (pemilik 2026-11-06).** Isi di bawah hanya jejak; jangan dipakai sebagai instruksi.
 Rencana rinci: [rencana-14b-19-kebersihan-token.md](rencana-14b-19-kebersihan-token.md). Kelas `text-composer-muted` dipakai tetapi tokennya tidak ada (teks pendukung composer tidak redup); 22 pemakaian `z-<angka>` di 16 berkas di luar skala z; pesan lint radius dan komentar font basi; alat ukur kontras dari warna yang dirender (T6-8).
 | Irisan | Isi |
 |---|---|
@@ -777,6 +793,7 @@ Sumber keputusan: [rencana-revisi-audit-14b.md](rencana-revisi-audit-14b.md) dan
 **Tujuan temuan pindahan (gerbang §3.6, pemilik 2026-11-06), N14b-35:** tautan markdown di chat tema gelap (`#0066D6` di atas `#1C1C1E`, kontras 3,14:1) memakai token `accent-link` (`styles.css`), bukan `text-primary`. Dipindah ke sub-fase ini.
 
 ### 14b.20 Folder kerja per percakapan — TERTAHAN (menunggu keputusan arsitektur pemilik)
+> **Diganti oleh [rencana-14b-lanjutan.md](rencana-14b-lanjutan.md) (pemilik 2026-11-06).** Isi di bawah hanya jejak; jangan dipakai sebagai instruksi.
 Sub-fase baru dari revisi audit 2026-11-04 (ditulis R0). Tidak dikerjakan sebelum pemilik memutuskan arsitektur dan migrasi. Lingkup yang diminta: toolbar chat mendapat **Globe** (browser agen), **Terminal** (terminal OS yang `cd` ke folder kerja percakapan), dan **Folder** (file manager kecil). R8 hanya menyiapkan tempat kosong yang rapi di `chat-toolbar-actions.tsx`; urutan: Session Rail · Side chat · ⋯.
 | Irisan | Isi |
 |---|---|

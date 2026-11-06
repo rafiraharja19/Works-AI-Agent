@@ -1,6 +1,6 @@
 # Perbaikan pasca-audit demo 14b (P0–P11)
 - Status: berjalan
-- Diperbarui: 2026-11-06 (main chat, Opus)
+- Diperbarui: 2026-11-06 (main chat, Opus; amandemen A1–A6)
 - Branch / worktree: satu branch per sub-phase `fase-14b-<id>-<slug>` dari `origin/main`; P0.1 = `fase-14b-p0-1-dokumen` di `D:\VSCode\Works-p0-1-dokumen`
 - Langkah terakhir selesai: rencana disetujui pemilik 2026-11-06
 - Langkah berikutnya: P0.1 merge; lalu 0.2 (mockup kartu), 1.1 (tes ke CI), 2.1 (hapus chip frontend), 3.1 (migrasi folder kerja) paralel
@@ -37,7 +37,7 @@ Status: ☐ belum · ◐ berjalan · ☑ merge · ⏸ menunggu pemilik. Kolom "B
 | 3.7 | GitHub connector + status PR | ☐ | | | | |
 | 3.8 | API memunculkan browser | ☐ | | | | |
 | 3.9 | IPC folder/terminal/pilih folder | ☐ | | | | |
-| 4.1–4.6 | Token dan komponen dasar | ☐ | | | | |
+| 4.1–4.8 | Token dan komponen dasar (4.7, 4.8 dari amandemen) | ☐ | | | | |
 | 5.1–5.8 | Shell | ☐ | | | | |
 | 6.1–6.6 | Isi rail | ☐ | | | | |
 | 7.1–7.11 | Kolom chat | ☐ | | | | |
@@ -52,3 +52,4 @@ Status: ☐ belum · ◐ berjalan · ☑ merge · ⏸ menunggu pemilik. Kolom "B
   - Environment: "Buat agar kartu environtment dapat menampilkan Branch atau keterangan worktree git hub. Sehingga nantinya chat bisa mengerjakan tugas github dan terhubung dengan MCP Github."
   - Susunan rencana: "semua phase dan sub phase cukup kecil untuk dikerjakan sonnet medium/high … dikerjakan urut dari dasar sampai ke permukaan … jika perubahan menyangkut UI, bisa diberikan acuan visual … Jika menyangkut backend berikan acuan logika berfikir".
 - P0.1 juga menyalin `rencana-audit-14b-paralel.md` dan `rencana-demo-semua.md` dari branch `claude/fase-14b-works-lanjutan-15334e` ke main, supaya rujukan di `audit-14b-{a,b,c}.md` valid.
+- Amandemen A1–A6 (2026-11-06, bersama [rencana-14b-lanjutan.md](../design/rencana-14b-lanjutan.md)): fokus/tekan ikut mockup di 4.1, 4.7 motion, 4.8 skala z + composer-muted, 3.9 = PathPicker 14b.14a, 7.11 menu tata letak side chat tetap.
