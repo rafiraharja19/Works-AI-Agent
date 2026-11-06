@@ -345,6 +345,8 @@ async function suite(theme) {
   await sleep(400);
   check("izin belum dijawab: tidak ada baris 'Allowed once'", (await approvalRows()).length === 0);
   await ev(`window.__push = null`);
+  // Tombol izin kadang belum ada saat klik (uji gagal sporadis); tunggu dulu supaya klik tidak meleset.
+  await waitFor(() => ev(`[...document.querySelectorAll("[data-question-card] button")].some((b) => b.innerText.includes("Allow once"))`), 5000);
   await click(`[...document.querySelectorAll("[data-question-card] button")].find((b) => b.innerText.includes("Allow once"))`);
   await waitFor(() => ev(`typeof window.__push === "function"`), 6000);
   const answered = { ...waitingCall, status: "ok", exit_code: 0, duration_ms: 900, approval: { decision: "allow_once", answered_at: Date.now() } };
