@@ -25,7 +25,7 @@ Status: ☐ belum · ◐ berjalan · ☑ merge · ⏸ menunggu pemilik. Kolom "B
 | 2.1 | Hapus chip + Reading mode (frontend) | ☑ (menunggu merge) | #294 | | tsc bersih; vitest 1002 lulus; 1 gagal test-prism-language-map (modul Prism, tidak terkait) | event SSE chip diabaikan; tipe/SSE/store dibersihkan di 2.2 |
 | 2.2 | Hapus chip (backend) | ☐ | | | | |
 | 2.3 | Hapus ikon ↵ | ☐ | | | | |
-| 2.4 | Mode di Environment | ☐ | | | | |
+| 2.4 | Mode di Environment | ☑ (menunggu merge) | [#300](https://github.com/rafiraharja19/Works-AI-Agent/pull/300) | | tsc bersih; vitest 1003 lulus; 1 gagal test-prism-language-map (sama dengan 2.1, tidak terkait) | kartu Environment hanya Model; sumber mode tunggal ["work-mode"] |
 | 2.5 | Scroll jawaban terakhir | ☐ | | | | |
 | 2.6 | Lebar sidebar | ☐ | | | | |
 | 3.1 | Migrasi folder kerja (0070) | ◐ | | | tes baru + suite hijau | |
