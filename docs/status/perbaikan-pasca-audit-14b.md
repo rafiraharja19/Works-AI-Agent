@@ -19,7 +19,7 @@ Status: ☐ belum · ◐ berjalan · ☑ merge · ⏸ menunggu pemilik. Kolom "B
 | 0.3 | Mockup toolbar, menu ⋯, Environment | ☐ | | | | |
 | 0.4 | Mockup Appearance + Notifications | ☐ | | | | |
 | 0.5 | Lembar spesifikasi mockup | ☐ | | | | |
-| 1.1 | Tes interaksi ke CI | ◐ | PR dibuka (branch `fase-14b-p1-1-tes-ci`) | — | lokal: activity-interaksi 94/94 (2 kali), chat-16-lanjut 20/20; durasi tambahan CI: diukur di run PR | — |
+| 1.1 | Tes interaksi ke CI | ☑ | [#296](https://github.com/rafiraharja19/Works-AI-Agent/pull/296) | e23d337 | CI ui-desktop SUCCESS: activity-interaksi 94/94, chat-16-lanjut 20/20; durasi tambahan ±12 menit (activity) + ±40 dtk (chat-16) per run PR | — |
 | 1.2 | Gerbang kesesuaian mockup | ☐ | | | | |
 | 1.3 | Seed demo | ☐ | | | | |
 | 2.1 | Hapus chip + Reading mode (frontend) | ☑ (menunggu merge) | #294 | | tsc bersih; vitest 1002 lulus; 1 gagal test-prism-language-map (modul Prism, tidak terkait) | event SSE chip diabaikan; tipe/SSE/store dibersihkan di 2.2 |
