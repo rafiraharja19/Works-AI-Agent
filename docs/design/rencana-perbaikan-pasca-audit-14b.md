@@ -644,7 +644,7 @@ Berurutan; semuanya di lajur rail.
   - Header: 13px `--text-secondary` dengan ikon `ti-terminal-2` (ikon sesuai jenis aksi; jangan Shield; keputusan pemilik 2026-11-07, bukan 15/500); kanan "Expires in m:ss" 13px muted dengan `ti-clock` (tanpa warna warning).
   - Deskripsi 13px secondary, jarak 4px dari header. Tanpa separator header/footer.
   - Blok command tampil sekali, bergaya editor:
-    - `--surface-1`, radius 8, mono 12px, tinggi baris 20px, max-height 120px, overflow auto, `padding-bottom` 10px agar scrollbar horizontal tidak menutupi baris terakhir.
+    - `--surface-1`, radius 8, mono 12px, tinggi baris 20px, max-height 128px (6 baris + scrollbar 8px), overflow auto, `padding-bottom` 10px agar scrollbar horizontal tidak menutupi baris terakhir.
     - Kolom nomor baris sticky (kiri), rata kanan, `--text-muted`, tidak bisa diseleksi, garis vertikal 0.5px `--border`; garis horizontal 0.5px `--border` antar baris (bukan di bawah baris terakhir).
     - Scrollbar `.thin` (8px, thumb `--border-strong`, tanpa panah).
     - Gradien pudar 16px di bawah (hilang di dasar) + baris 12px secondary "N lines · Copy" untuk command panjang.
