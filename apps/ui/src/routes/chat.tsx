@@ -11,6 +11,7 @@ import { FeatureBoundary } from "@/components/feature-boundary";
 import { BackgroundTasksCard } from "@/components/inspector/background-tasks-card";
 import { SourcesCard } from "@/components/inspector/sources-card";
 import { ConversationMenu } from "@/components/conversation-menu";
+import { settleTurnMinHeight, shouldDropTurnSpacer } from "@/lib/turn-spacer";
 import { issueActivityCommand } from "@/lib/activity-collapse";
 import { ChatDock } from "@/components/chat-dock";
 import { ChatNotice } from "@/components/chat-notice";
@@ -472,10 +473,36 @@ function BotPage() {
     window.addEventListener(NOTIFICATION_FOCUS_EVENT, handler);
     return () => window.removeEventListener(NOTIFICATION_FOCUS_EVENT, handler);
   }, []);
+  // Tinggi isi tanpa spacer + posisi gulir; null bila elemen belum ada. Membaca layout sinkron (tanpa paint).
+  const measureTurnSpacer = useCallback(() => {
+    const container = scrollRef.current;
+    const content = contentRef.current;
+    if (!container || !content) return null;
+    const prev = content.style.minHeight;
+    content.style.minHeight = "";
+    const naturalHeight = content.offsetHeight;
+    content.style.minHeight = prev;
+    const contentOffsetTop =
+      content.getBoundingClientRect().top - container.getBoundingClientRect().top + container.scrollTop;
+    return { naturalHeight, scrollTop: container.scrollTop, clientHeight: container.clientHeight, contentOffsetTop };
+  }, []);
+  // Giliran selesai: kecilkan spacer sampai ruang kosong di bawah jawaban terakhir hilang, tanpa menggeser pandangan.
+  const prevPendingRef = useRef(pending);
+  useEffect(() => {
+    const wasPending = prevPendingRef.current;
+    prevPendingRef.current = pending;
+    if (!wasPending || pending) return;
+    const m = measureTurnSpacer();
+    if (m) setTurnMinHeight(settleTurnMinHeight(m));
+  }, [pending, measureTurnSpacer]);
   const handleScroll = () => {
     const el = scrollRef.current;
     if (!el) return;
     setAtBottom(el.scrollHeight - el.scrollTop - el.clientHeight < 48);
+    if (turnMinHeight !== undefined && !pending) {
+      const m = measureTurnSpacer();
+      if (m && shouldDropTurnSpacer(m)) setTurnMinHeight(undefined);
+    }
   };
   const sheetOpen = Boolean(activeArtifactId || previewFile);
   // Jawaban kartu dari kartu sendiri atau dari composer (16d); satu jalur supaya jejak "Answered" konsisten.

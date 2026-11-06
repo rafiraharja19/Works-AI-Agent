@@ -26,7 +26,7 @@ Status: ☐ belum · ◐ berjalan · ☑ merge · ⏸ menunggu pemilik. Kolom "B
 | 2.2 | Hapus chip (backend) | ☐ | | | | |
 | 2.3 | Hapus ikon ↵ | ☐ | | | | |
 | 2.4 | Mode di Environment | ☐ | | | | |
-| 2.5 | Scroll jawaban terakhir | ☐ | | | | |
+| 2.5 | Scroll jawaban terakhir | ☑ (menunggu merge) | PR | | tsc bersih; vitest turn-spacer 4/4 (sisa gulir ≤1px, tanpa lompatan) | belum ada uji Electron nyata (hanya unit pada logika murni + tsc) |
 | 2.6 | Lebar sidebar | ☐ | | | | |
 | 3.1 | Migrasi folder kerja (0070) | ◐ | | | tes baru + suite hijau | |
 | 3.2 | Aturan izin folder kerja | ☐ | | | | |
