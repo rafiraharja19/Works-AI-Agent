@@ -17,6 +17,8 @@ from pathlib import Path
 _AGENT_DIR = Path(__file__).resolve().parents[2]
 _FAKE_MCP = Path(__file__).resolve().with_name("fake_mcp_server.py")
 _MCP_ID = "fake-workspace"
+_REPO_ROOT = Path(__file__).resolve().parents[4]
+DEMO = "[Demo] "  # penanda semua data demo; idempoten lewat judul/isi berawalan ini
 
 # Judul awalan tiap kelompok; sapuan memilih percakapan dari awalan ini.
 PREFIX_ASK = "AskUser · "
@@ -41,6 +43,8 @@ def refuse_real_data_dir(path: Path) -> None:
     for real in protected:
         if target == real or real in target.parents:
             raise SystemExit(f"menolak: {target} berada di folder data aplikasi nyata ({real})")
+    if target == _REPO_ROOT or _REPO_ROOT in target.parents:
+        raise SystemExit(f"menolak: {target} berada di dalam repo ({_REPO_ROOT})")
 
 
 ASCII = """Here is the flow:
@@ -334,11 +338,131 @@ def seed(data_dir: Path) -> dict[str, int]:
     return made
 
 
+DEMO_GALERI = DEMO + "Galeri activity"
+DEMO_SIDE = DEMO + "Side chat dan chapters"
+DEMO_DIFF = "--- a/src/parser.ts\n+++ b/src/parser.ts\n@@ -22,1 +22,4 @@\n-  return parseISO(value)\n+  return parseISO(value, {\n+    in: tz(\"UTC\"),\n+  })"
+DEMO_MEMORIES = (("Jalankan tes sebelum push.", "procedure"), ("Pakai UTC untuk semua tanggal di tes.", "preference"), ("Pemilik menyukai jawaban singkat berbahasa Indonesia.", "fact"))
+DEMO_PLAIN = (DEMO + "Percakapan biasa", DEMO + "Berbintang", DEMO + "Diarsipkan")  # bintang dan arsip diterapkan lewat HTTP (demo-data.mjs)
+DEMO_CHANNELS = ((DEMO + "Dari WhatsApp", "whatsapp", "pesan dari WhatsApp", "Siap, saya catat."), (DEMO + "Dari Telegram", "telegram", "halo dari Telegram", "Halo! Ada yang bisa saya bantu?"))
+
+
+def _activity(call_id, kind, name, summary, target, status="ok", **extra):
+    return {"id": call_id, "name": name, "kind": kind, "summary": summary, "input_summary": "{}", "target": target, "status": status, "duration_ms": 900, **extra}
+
+
+# (pertanyaan, jawaban, tool_activity, kolom pesan tambahan, berkas checkpoint: ((jalur relatif, isi lama atau None, isi baru), ...) atau None)
+DEMO_TURNS = [
+    ("Cek status git", "Tidak ada perubahan.", [_activity("c1", "shell", "run_shell", "Run command git status", "git status", exit_code=0, result_preview="On branch main\nnothing to commit")], {}, None),
+    ("Jalankan tes parser", "Satu tes gagal.", [
+        _activity("c1", "shell", "run_shell", "Run command npm test", "npm test -- parser", "error", exit_code=1, error_code="exit_nonzero", duration_ms=6100,
+                  result_preview="FAIL src/parser.test.ts\n  x parses 2026-11-01T08:00 in UTC\nTests: 1 failed, 41 passed")], {}, None),
+    ("Cek status dua kali", "Bersih.", [_activity("c1", "shell", "run_shell", "Run command git status", "git status", exit_code=0, result_preview="clean"),
+                                       _activity("c2", "shell", "run_shell", "Run command git status", "git status", exit_code=0, result_preview="clean")], {}, None),
+    ("Baca parser", "Saya sudah membaca parser.", [_activity("r1", "read", "read_file", "Read src/parser.ts", "src/parser.ts", result_preview="lines 1-80")], {}, None),
+    ("Perbaiki parser agar memakai UTC", "Parser sekarang memakai UTC.", [
+        _activity("e1", "edit", "edit", "Edit src/parser.ts", "src/parser.ts", stats={"lines_added": 4, "lines_removed": 1}, result_preview=DEMO_DIFF),
+        _activity("w1", "write", "write_file", "Write src/new.ts", "src/new.ts", stats={"lines_added": 1, "lines_removed": 0}, result_preview="Wrote 1 line")], {},
+     (("src/parser.ts", "export const parse = (v) => parseISO(v);\n", 'export const parse = (v) => parseISO(v, { in: tz("UTC") });\n'), ("src/new.ts", None, "export const utc = true;\n"))),
+    ("Cari dokumentasi parseISO", "Ketemu dokumentasinya.", [_activity("s1", "search", "web_search", "Search the web", "parseISO timezone UTC", duration_ms=1800,
+                                                                      result_preview="1. parseISO ignores local offset - github.com\n2. Handling UTC in tests - date-fns.org")], {}, None),
+    ("Buka PR untuk perbaikan ini", "PR terbuka.", [_activity("g1", "mcp", "mcp_call", "Call github.create_pull_request", "create_pull_request", server="GitHub",
+                                                              input_summary='{"title":"Fix UTC parsing","base":"main"}', result_preview="works#163 - Fix UTC parsing")], {}, None),
+    ("Apa preferensi tes saya?", "Saya ingat preferensi Anda.", [_activity("m1", "search", "memory_search", "Search memories", "preferensi tes",
+                                                                           result_preview=json.dumps({"memories": [{"content": "Jalankan tes sebelum push"}, {"content": "Pakai UTC"}]}))], {}, None),
+    ("Jalankan e2e penuh", "Saya mulai menjalankan e2e, tetapi ", [_activity("c1", "shell", "run_shell", "Run command npm run e2e", "npm run e2e", "cancelled", duration_ms=None)], {"final_status": "stopped"}, None),
+]
+
+
+def seed_demo(data_dir: Path) -> dict[str, int]:
+    """Data demo ber-awalan ``[Demo] `` di ``data_dir`` (idempoten). Mode demo WAJIB lewat ``WORKS_DATA_DIR`` yang sama dengan ``data_dir``, di luar folder nyata dan repo.
+
+    Bintang, arsip, dan goal diterapkan ``apps/desktop/test/demo-data.mjs`` lewat API HTTP. Jawaban izin (PR 287) belum diisi."""
+    data_dir = Path(data_dir)
+    refuse_real_data_dir(data_dir)
+    env = os.environ.get("WORKS_DATA_DIR")
+    if not env:
+        raise SystemExit("menolak: WORKS_DATA_DIR belum di-set (mode demo wajib menunjuk folder data eksplisit)")
+    refuse_real_data_dir(Path(env))
+    if Path(env).resolve() != data_dir.resolve():
+        raise SystemExit(f"menolak: WORKS_DATA_DIR ({env}) berbeda dari --data-dir ({data_dir})")
+    data_dir.mkdir(parents=True, exist_ok=True)
+    os.environ.pop("WORKS_DB_PATH", None)
+    if str(_AGENT_DIR) not in sys.path:
+        sys.path.insert(0, str(_AGENT_DIR))
+
+    import agent_memory
+    import side_chat
+    from store import chapters as chapters_store
+    from store import checkpoints, db
+
+    db.reset()
+    if Path(db.db_path()).resolve().parent != data_dir.resolve():
+        raise SystemExit(f"menolak: DB berada di {db.db_path()}, bukan di {data_dir}")
+    made = {"plain": 0, "channel": 0, "sidechat": 0, "chapter": 0, "galeri": 0, "checkpoint": 0, "memory": 0}
+    exists = lambda title: bool(db.rows("SELECT id FROM conversations WHERE title = ?", (title,)))  # noqa: E731
+
+    def chain(conv, turns):
+        """Rantai giliran (pengguna -> asisten); ``turns`` = (pertanyaan, jawaban, kolom tambahan). Mengembalikan id pesan asisten."""
+        parent, assistants = None, []
+        for question, answer, extra in turns:
+            user = db.insert("messages", {"conversation_id": conv["id"], "role": "user", "content": question, **({"parent_id": parent} if parent else {})})
+            asst = db.insert("messages", {"conversation_id": conv["id"], "role": "assistant", "content": answer, "parent_id": user["id"], **extra})
+            parent = asst["id"]
+            assistants.append(parent)
+        db.execute("UPDATE conversations SET active_leaf_id = ? WHERE id = ?", (parent, conv["id"]))
+        return assistants
+
+    for title in DEMO_PLAIN:
+        if not exists(title):
+            chain(db.insert("conversations", {"title": title}), [(f"Halo ({title})", "Halo! Ini percakapan contoh.", {})])
+            made["plain"] += 1
+    for title, channel, question, answer in DEMO_CHANNELS:
+        if not exists(title):
+            chain(db.insert("conversations", {"title": title, "origin_channel": channel}), [(question, answer, {})])
+            made["channel"] += 1
+
+    if not exists(DEMO_SIDE):
+        conv = db.insert("conversations", {"title": DEMO_SIDE})
+        first, second = chain(conv, [("Jelaskan SQLite dan PostgreSQL", "SQLite tertanam dan tanpa server; PostgreSQL berjalan sebagai server.", {}), ("Mana yang cocok untuk aplikasi desktop?", "SQLite: satu berkas, tanpa layanan terpisah.", {})])
+        for title, message_id in (("Pengantar database", first), ("Pilihan untuk desktop", second)):
+            if chapters_store.put(message_id, title):
+                made["chapter"] += 1
+        for tab_title, question, answer in (("Apa itu WAL?", "Apa itu WAL di SQLite?", "WAL menulis perubahan ke log dahulu sehingga pembaca tidak memblokir penulis."), ("Contoh indeks", "Beri contoh indeks parsial", "CREATE INDEX idx_aktif ON pengguna (email) WHERE aktif;")):
+            side_chat.create_tab(conv["id"], second, [{"role": "user", "content": question, "created_at": db.now_iso()}, {"role": "assistant", "content": answer, "created_at": db.now_iso()}], tab_title)
+        made["sidechat"] += 1
+
+    if not exists(DEMO_GALERI):
+        conv = db.insert("conversations", {"title": DEMO_GALERI})
+        workspace = data_dir / "demo-workspace"
+        ids = chain(conv, [(q, a, {"tool_activity": activity, **extra}) for q, a, activity, extra, _ in DEMO_TURNS])
+        for index, (_, _, _, _, files) in enumerate(DEMO_TURNS):
+            if not files:
+                continue
+            for rel, old, _new in files:  # kondisi awal: berkas lama ada di disk (berkas baru belum ada) sebelum snapshot
+                target = workspace / rel
+                target.parent.mkdir(parents=True, exist_ok=True)
+                if old is not None:
+                    target.write_text(old, encoding="utf-8", newline="\n")
+            checkpoints.snapshot([workspace / rel for rel, _, _ in files], tool="write_file", conversation_id=conv["id"], task_id=f"demo-task-{ids[index][:8]}")
+            for rel, _old, new in files:
+                (workspace / rel).write_text(new, encoding="utf-8", newline="\n")
+            made["checkpoint"] += len(files)
+        made["galeri"] += 1
+
+    for content, kind in DEMO_MEMORIES:
+        text = DEMO + content
+        if not db.rows("SELECT id FROM agent_memories WHERE content = ?", (text,)):
+            agent_memory.add(text, kind, importance=3, source="user", embed=False)  # embed=False: tanpa panggilan jaringan/model
+            made["memory"] += 1
+    return made
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--data-dir", required=True, help="folder data SEMENTARA (wajib; folder data nyata ditolak)")
+    parser.add_argument("--demo", action="store_true", help="isi data demo '[Demo] ...' (butuh WORKS_DATA_DIR = --data-dir; dipakai npm run demo:semua)")
     arguments = parser.parse_args()
-    print(json.dumps(seed(Path(arguments.data_dir)), ensure_ascii=False))
+    print(json.dumps((seed_demo if arguments.demo else seed)(Path(arguments.data_dir)), ensure_ascii=False))
 
 
 if __name__ == "__main__":
