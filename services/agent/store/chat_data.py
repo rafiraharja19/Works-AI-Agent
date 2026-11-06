@@ -5,6 +5,7 @@ Semua fungsi sinkron (panggil lewat ``asyncio.to_thread``). Bentuk baris = kolom
 
 from __future__ import annotations
 
+import os
 from typing import Any, Optional
 
 from store import db
@@ -68,6 +69,66 @@ def create_conversation(origin_channel: Optional[str] = None) -> dict[str, Any]:
     import run_context
 
     return db.insert("conversations", {"origin_channel": run_context.origin_channel_for(origin_channel) if origin_channel else run_context.current_origin_channel()})
+
+
+class WorkFolderError(ValueError):
+    """Folder kerja ditolak; pesan (Inggris) aman ditampilkan di UI."""
+
+
+DRIVE_FIXED, DRIVE_REMOVABLE = 3, 2
+
+
+def _drive_type(path: str) -> int:
+    """Titik mock untuk tes: tipe drive Windows (``GetDriveTypeW``); non-Windows dianggap lokal."""
+    if os.name != "nt":
+        return DRIVE_FIXED
+    import ctypes
+
+    return int(ctypes.windll.kernel32.GetDriveTypeW(os.path.splitdrive(os.path.abspath(path))[0] + "\\"))
+
+
+def _check_work_folder(path: str) -> None:
+    from store import audit
+    import permissions
+
+    if path.startswith("\\\\") or path.startswith("//"):
+        raise WorkFolderError("Network (UNC) folders cannot be used as a work folder.")
+    if _drive_type(path) not in (DRIVE_FIXED, DRIVE_REMOVABLE):
+        raise WorkFolderError("Network or unknown drives cannot be used as a work folder.")
+    if not os.path.isdir(path):
+        raise WorkFolderError("Folder does not exist.")
+    reason = permissions.forbidden_reason(audit.normalize(path))
+    if reason:
+        raise WorkFolderError("This folder is protected and cannot be a work folder.")
+
+
+def get_work_folder(conversation_id: str) -> Optional[str]:
+    """Folder kerja percakapan; bila belum dipilih, folder izin readwrite pertama; bila tidak ada, ``None``."""
+    from store import audit
+
+    found = db.row("SELECT work_folder FROM conversations WHERE id = ?", (conversation_id,))
+    if found and found["work_folder"]:
+        return found["work_folder"]
+    return next((f["path"] for f in audit.list_folders() if f["access"] == "readwrite"), None)
+
+
+def set_work_folder(conversation_id: str, path: str) -> Optional[str]:
+    """Validasi lalu simpan folder kerja (huruf asli). ``None`` bila percakapan tidak ada; ``WorkFolderError`` bila ditolak."""
+    from store import audit
+    import permissions
+
+    if not isinstance(path, str) or not path.strip() or "\x00" in path:
+        raise WorkFolderError("Path is not valid.")
+    if not os.path.isabs(path):
+        raise WorkFolderError("Path must be absolute.")
+    _check_work_folder(path)
+    real = permissions._original_case(path)
+    _check_work_folder(real)  # symlink/junction: periksa ulang jalur sebenarnya
+    if get_conversation(conversation_id) is None:
+        return None
+    db.execute("UPDATE conversations SET work_folder = ? WHERE id = ?", (real, conversation_id))
+    audit.record("work_folder", "admin", "executed", summary="folder kerja percakapan diubah", detail={"path": real}, conversation_id=conversation_id, actor="user")
+    return real
 
 
 def update_conversation(conversation_id: str, changes: dict[str, Any]) -> Optional[dict[str, Any]]:

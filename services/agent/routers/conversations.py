@@ -29,6 +29,12 @@ class ConversationPatch(BaseModel):
     unread: Optional[bool] = None
 
 
+class WorkFolderRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    path: str = Field(max_length=2000)
+
+
 class ArchiveRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -124,6 +130,29 @@ async def read_conversation(conversation_id: str) -> dict:
 async def patch_conversation(conversation_id: str, body: ConversationPatch) -> dict:
     changes = body.model_dump(exclude_unset=True)
     return {"conversation": _found(await asyncio.to_thread(chat_data.update_conversation, conversation_id, changes))}
+
+
+@router.get("/api/conversations/{conversation_id}/work-folder")
+async def get_work_folder(conversation_id: str) -> dict:
+    def work() -> dict:
+        row = _found(chat_data.get_conversation(conversation_id))
+        return {"work_folder": chat_data.get_work_folder(conversation_id), "is_default": not row.get("work_folder")}
+
+    return await asyncio.to_thread(work)
+
+
+@router.put("/api/conversations/{conversation_id}/work-folder")
+async def put_work_folder(conversation_id: str, body: WorkFolderRequest) -> dict:
+    def work() -> dict:
+        try:
+            saved = chat_data.set_work_folder(conversation_id, body.path)
+        except chat_data.WorkFolderError as exc:
+            raise api_error(400, "work_folder_invalid", str(exc)) from None
+        if saved is None:
+            raise HTTPException(status_code=404, detail=_NOT_FOUND)
+        return {"work_folder": saved, "is_default": False}
+
+    return await asyncio.to_thread(work)
 
 
 @router.post("/api/conversations/{conversation_id}/archive")
