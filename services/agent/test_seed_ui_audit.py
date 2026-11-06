@@ -59,7 +59,7 @@ class SeedUiAuditCase(unittest.TestCase):
         self.assertEqual(made, {"plain": 3, "channel": 2, "sidechat": 1, "chapter": 2, "galeri": 1, "checkpoint": 2, "memory": 3})
         self.assertEqual(self.count("origin_channel = 'whatsapp'"), 1)
         galeri = db.scalar("SELECT id FROM conversations WHERE title = ?", (self.seed.DEMO_GALERI,))
-        self.assertEqual(db.scalar("SELECT COUNT(*) FROM messages WHERE conversation_id = ? AND tool_activity IS NOT NULL", (galeri,)), 9)
+        self.assertEqual(db.scalar("SELECT COUNT(*) FROM messages WHERE conversation_id = ? AND tool_activity IS NOT NULL", (galeri,)), 10)
         self.assertEqual(sum(self.seed.seed_demo(self.data).values()), 0)
 
     def test_demo_seed_refuses_unsafe_targets(self):

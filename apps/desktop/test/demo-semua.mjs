@@ -7,7 +7,7 @@
  *
  * Folder data: D:\VSCode\Works-demo-data, atau env WORKS_DEMO_DIR. Tidak pernah dihapus saat jendela ditutup.
  * Pengaman: menolak folder data aplikasi Works nyata (%APPDATA%\Works), folder di dalam repo, dan folder non-kosong tanpa penanda demo.
- * Tanpa model palsu dan tanpa kunci API. Data contoh diisi `seedDemo(baseUrl, { log, token })` dari ./demo-data.mjs.
+ * Tanpa model palsu dan tanpa kunci API. Data contoh diisi dua langkah dari ./demo-data.mjs: runSeedScript (sebelum backend) dan seedDemo (sesudah backend siap).
  */
 import { execFileSync, spawn } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
@@ -16,6 +16,7 @@ import { homedir } from "node:os";
 import { dirname, join, parse, relative, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { connectPage, listTargets } from "./cdp.mjs";
+import { runSeedScript, seedDemo } from "./demo-data.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const desktopDir = join(here, "..");
@@ -79,6 +80,9 @@ async function main() {
   if (!existsSync(settings)) writeFileSync(settings, JSON.stringify({ keepRunningOnClose: false, updateFeedUrl: "off" }, null, 2));
   console.log(`[demo] WORKS_DATA_DIR = ${demoDir}`);
 
+  // Skrip seed menulis ke DB langsung: harus SEBELUM backend menyala.
+  runSeedScript(demoDir, { log: (m) => console.log(`[demo] ${m}`) });
+
   const port = 19000 + Math.floor(Math.random() * 900);
   const env = { ...process.env, WORKS_DATA_DIR: demoDir, WORKS_DEBUG_PORT: String(port), WORKS_PYTHON: python };
   delete env.ELECTRON_RUN_AS_NODE;
@@ -131,20 +135,11 @@ async function main() {
       if (!conn?.apiBase) await sleep(300);
     }
     if (!conn?.apiBase) throw new Error("backend tidak siap (window.works.apiBase kosong)");
-    console.log(`[demo] backend ${conn.apiBase}, data ${demoDir}`);
+    console.log(`[demo] backend ${conn.apiBase}, data ${demoDir}, CDP ${port}`);
 
-    let seed = null;
-    try {
-      seed = await import("./demo-data.mjs");
-    } catch (error) {
-      if (error?.code !== "ERR_MODULE_NOT_FOUND" || !String(error.message).includes("demo-data.mjs")) throw error;
-      console.warn("[demo] PERINGATAN: demo-data.mjs belum ada di cabang ini; data contoh dilewati.");
-    }
-    if (seed) {
-      const r = await seed.seedDemo(conn.apiBase, { log: (m) => console.log(`[demo] ${m}`), token: conn.token });
-      console.log(`[demo] data contoh: dibuat=${r?.created ?? "?"} dilewati=${r?.skipped ?? "?"} tidak didukung=${r?.unsupported ?? "?"}`);
-      await page.send("Page.reload");
-    }
+    const r = await seedDemo(conn.apiBase, { log: (m) => console.log(`[demo] ${m}`), token: conn.token });
+    console.log(`[demo] data contoh: ${JSON.stringify(r)}`);
+    await page.send("Page.reload");
     console.log("[demo] siap. Tutup jendela atau tekan Ctrl+C untuk berhenti; data demo tetap tersimpan.");
   } catch (error) {
     console.error(`[demo] GAGAL: ${error?.stack ?? error}`);

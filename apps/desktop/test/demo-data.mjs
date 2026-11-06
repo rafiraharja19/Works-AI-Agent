@@ -16,7 +16,6 @@ const DEMO = "[Demo] ";
 
 /** Yang tidak bisa diisi lewat API atau skrip, dengan alasannya (dilaporkan di `unsupported`). */
 export const UNSUPPORTED = [
-  "izin dijawab (approval {decision, answered_at}): menunggu PR 287 di-merge",
   "tasks: hanya muncul dari run nyata (tidak ada API pembuatan)",
   "inbox: diturunkan dari pertanyaan/izin tertunda dan run, tidak diisi langsung",
   "skills: hanya instal dari sumber luar (jaringan), dilewati",

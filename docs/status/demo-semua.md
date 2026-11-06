@@ -10,7 +10,7 @@ Sumber: `docs/design/rencana-14b.md` §3.6 dan §5, `docs/status/fase-14b.md`, `
 2. Untuk mengisi ulang data contoh dari awal: `npm run demo:semua -- --reset`.
 3. Data demo ada di `D:\VSCode\Works-demo-data`. Data itu terpisah dari DB nyata; demo tidak menyentuh data asli.
 4. Tanpa model palsu. Chat baru tidak dijawab, kecuali kunci API sendiri dimasukkan di Settings.
-5. Karena chat baru tidak dijawab, keadaan giliran berjalan (Working, Reconnecting, Thinking) hanya bisa dilihat bila data contoh memuatnya. Lihat bagian "Kebutuhan data" di akhir.
+5. Karena chat baru tidak dijawab, keadaan giliran berjalan (Working, Reconnecting, Thinking) hanya bisa dilihat bila data contoh memuatnya. Lihat bagian "Kebutuhan data: status pengisi demo" di akhir.
 
 ## Sidebar
 
@@ -117,21 +117,27 @@ Sumber: `docs/design/rencana-14b.md` §3.6 dan §5, `docs/status/fase-14b.md`, `
 - CI, aturan kerja, tooling: [#239](https://github.com/rafiraharja19/Works-AI-Agent/pull/239), [#240](https://github.com/rafiraharja19/Works-AI-Agent/pull/240), [#241](https://github.com/rafiraharja19/Works-AI-Agent/pull/241), [#245](https://github.com/rafiraharja19/Works-AI-Agent/pull/245), [#258](https://github.com/rafiraharja19/Works-AI-Agent/pull/258), [#282](https://github.com/rafiraharja19/Works-AI-Agent/pull/282).
 - Gerbang kode: [#244](https://github.com/rafiraharja19/Works-AI-Agent/pull/244) (sudah tercantum di Settings).
 
-## Kebutuhan data (untuk job D1b pengisi data)
+## Kebutuhan data: status pengisi demo (D1d)
 
-1. Percakapan asal WhatsApp dan Telegram (dan email), supaya chip filter kanal dan judul tampil.
-2. Status koneksi WhatsApp dan Telegram: butuh kanal nyata. Data contoh tidak bisa membuktikannya.
-3. Percakapan dengan jawaban asisten, termasuk satu percakapan dengan tool call, galat, dan MCP.
-4. Kartu izin ("Allowed once", "Waiting for you") dan kartu pertanyaan yang belum dijawab.
-5. Rencana terstruktur dan todo; goal aktif (pembatas goal, goal bar).
-6. Giliran dengan narasi diselingi tool call (urutan grup).
-7. Giliran dengan reasoning (frame reasoning) dan giliran yang sedang berjalan, putus, atau dihentikan.
-8. Subagen dan tugas latar (Started N subagents, Running in background).
-9. Giliran dengan berkas berubah dan durasi (Changed N files, Worked for …).
-10. Memori tersimpan, preferensi tersimpan, usulan skill, memori yang dipelajari.
-11. Gambar, tabel, chart, diagram Mermaid, web-app, dan options-card dalam percakapan.
-12. Berkas buatan agen: gambar atau audio di `ai-generated/`, dan .docx dari `run_shell`.
-13. Percakapan dengan beberapa tab side chat dan jawaban asisten sebagai jangkar.
-14. Profil subagen (Duplicate profile) dan memori (filter Knowledge).
-15. Tugas dan pengingat (Tasks).
-16. Goal aktif (Set a goal).
+`npm run demo:semua` menjalankan `seed_ui_audit.py --demo` sebelum backend menyala, lalu `seedDemo` lewat API setelah backend siap. Semua berawalan `[Demo] `; run kedua melaporkan `created: 0`. Bukti tangkapan: `docs/status/uji-14b/demo/` (terang dan gelap).
+
+| # | Kebutuhan | Status |
+|---|---|---|
+| 1 | Percakapan WhatsApp dan Telegram | Diisi (`[Demo] Dari WhatsApp`, `[Demo] Dari Telegram`). Email: tidak diisi. |
+| 2 | Status koneksi WhatsApp/Telegram | Butuh kanal nyata. |
+| 3 | Percakapan dengan tool call, galat, MCP | Diisi (`[Demo] Galeri activity`: shell, shell gagal, ×N, edit/write, search, MCP, memory_search). |
+| 4 | Kartu izin | "Allowed once" (`approval` G4c) diisi. "Waiting for you" dan kartu pertanyaan belum dijawab: tidak diisi (butuh run nyata). |
+| 5 | Rencana terstruktur, todo | Tidak diisi. Goal aktif diisi di `[Demo] Side chat dan chapters`. |
+| 6 | Narasi diselingi tool | Sebagian: tiap giliran satu grup, belum ada narasi di tengah giliran. |
+| 7 | Reasoning, giliran berjalan atau putus | Tidak diisi. Giliran dihentikan (Stopped) diisi. |
+| 8 | Subagen, tugas latar | Tidak diisi. |
+| 9 | Berkas berubah, durasi | Diisi (checkpoint dua berkas: Changed N files, Roll back). |
+| 10 | Memori, preferensi | Memori dan preferensi tersimpan diisi; usulan skill dan "learned" tidak. |
+| 11 | Gambar, tabel, chart, Mermaid, web-app, options-card | Tidak diisi. |
+| 12 | Berkas buatan agen (`ai-generated/`, .docx) | Tidak diisi. |
+| 13 | Side chat bertab | Diisi (2 tab, jangkar jawaban asisten) beserta chapters. |
+| 14 | Profil subagen | Tidak diisi (pakai bawaan). Memori untuk filter Knowledge diisi. |
+| 15 | Tasks dan pengingat | Tidak didukung (tidak ada API pembuatan). |
+| 16 | Goal aktif | Diisi. |
+
+Juga diisi: percakapan berbintang dan diarsipkan. `unsupported` yang dilaporkan: tasks, inbox, skills.

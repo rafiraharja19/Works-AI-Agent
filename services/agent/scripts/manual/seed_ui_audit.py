@@ -369,6 +369,7 @@ DEMO_TURNS = [
                                                               input_summary='{"title":"Fix UTC parsing","base":"main"}', result_preview="works#163 - Fix UTC parsing")], {}, None),
     ("Apa preferensi tes saya?", "Saya ingat preferensi Anda.", [_activity("m1", "search", "memory_search", "Search memories", "preferensi tes",
                                                                            result_preview=json.dumps({"memories": [{"content": "Jalankan tes sebelum push"}, {"content": "Pakai UTC"}]}))], {}, None),
+    ("Hapus folder build", "Folder build dihapus.", [_activity("a1", "shell", "run_shell", "Run command rm -rf dist", "rm -rf dist", exit_code=0, approval={"decision": "allow_once", "answered_at": 1762300000000}, result_preview="")], {}, None),
     ("Jalankan e2e penuh", "Saya mulai menjalankan e2e, tetapi ", [_activity("c1", "shell", "run_shell", "Run command npm run e2e", "npm run e2e", "cancelled", duration_ms=None)], {"final_status": "stopped"}, None),
 ]
 
@@ -376,7 +377,7 @@ DEMO_TURNS = [
 def seed_demo(data_dir: Path) -> dict[str, int]:
     """Data demo ber-awalan ``[Demo] `` di ``data_dir`` (idempoten). Mode demo WAJIB lewat ``WORKS_DATA_DIR`` yang sama dengan ``data_dir``, di luar folder nyata dan repo.
 
-    Bintang, arsip, dan goal diterapkan ``apps/desktop/test/demo-data.mjs`` lewat API HTTP. Jawaban izin (PR 287) belum diisi."""
+    Bintang, arsip, dan goal diterapkan ``apps/desktop/test/demo-data.mjs`` lewat API HTTP. Jawaban izin (G4c, ``approval``) ada di giliran "Hapus folder build"."""
     data_dir = Path(data_dir)
     refuse_real_data_dir(data_dir)
     env = os.environ.get("WORKS_DATA_DIR")
