@@ -11,8 +11,6 @@ import { LearningRows } from "@/components/activity/learning-rows";
 import { ChatFileChanges } from "@/components/chat-file-changes";
 import { MessageAttachmentTiles } from "@/components/chat-attachment-tile";
 import { ChatBotResponse } from "@/components/chat-bot-response";
-import { ChatReadingMode, type ReadingMessage } from "@/components/chat-reading-mode";
-import { ChatFollowUpChips } from "@/components/chat-follow-up-chips";
 import { ChatSuggestionChips } from "@/components/chat-suggestions";
 import { ChatUserMessage } from "@/components/chat-user-message";
 import { ChatBranchControls, ChatForkButton } from "./chat-branch-controls";
@@ -24,7 +22,6 @@ import { splitByTextOffset } from "@/lib/activity/model";
 import type { SegmentInsert } from "@/components/chat-segment-list";
 import { isFinalMessage, type ResponseVersion } from "@/lib/stream-status";
 
-const EMPTY_USED_PROMPTS = new Set<string>();
 
 export function ChatMessageItem({
   message: m,
@@ -33,7 +30,6 @@ export function ChatMessageItem({
   isLast,
   turnStartedAt,
   reduceMotion,
-  usedPrompts = EMPTY_USED_PROMPTS,
   onRetry,
   onRepairDiagram,
   onSend,
@@ -48,7 +44,6 @@ export function ChatMessageItem({
   /** Waktu pesan pengguna yang memulai giliran ini; footer perubahan hanya memuat checkpoint sesudahnya (14b.9e). */
   turnStartedAt?: number;
   reduceMotion?: boolean | null;
-  usedPrompts?: Set<string>;
   onRetry: (id: string) => Promise<boolean>;
   onRepairDiagram?: (messageId: string, failedCode: string, error?: string) => Promise<boolean>;
   onSend: (text: string) => void;
@@ -60,25 +55,9 @@ export function ChatMessageItem({
 }) {
   const { tree, treeBusy, treeStale, activeQuestion, conversationId, incognito } = useChatStore();
   const [displayedBotText, setDisplayedBotText] = useState(m.text);
-  const [displayedVersion, setDisplayedVersion] = useState<ResponseVersion | null>(null);
-  // Mode baca: ikon di baris aksi jawaban (dilaporkan ChatBotResponse hanya untuk jawaban panjang yang final).
-  const [readingMessage, setReadingMessage] = useState<ReadingMessage | null>(null);
   const handleDisplayedVersionChange = useCallback((version: ResponseVersion) => {
     setDisplayedBotText(version.text);
-    setDisplayedVersion(version);
   }, []);
-  const showingLatest =
-    !displayedVersion ||
-    displayedVersion.version === (m.versionNumber ?? (m.versions?.length ?? 0) + 1);
-  const chipMessage: ChatMessage = showingLatest
-    ? m
-    : {
-        ...m,
-        text: displayedBotText,
-        segments: displayedVersion?.segments,
-        artifacts: displayedVersion?.artifacts,
-        webSources: undefined,
-      };
   const final = m.role === "bot" && isFinalMessage(m);
   // N14b-80: narasi memutus grup. Grup di posisi 0 (atau riwayat tanpa posisi) tampil di atas teks; sisanya disisipkan di tengah teks.
   const activityBlocks = useMemo(() => (m.role === "bot" ? splitByTextOffset(m.toolActivity ?? []) : []), [m.role, m.toolActivity]);
@@ -136,16 +115,6 @@ export function ChatMessageItem({
       ? treeMessage?.role === "bot" && Boolean(treeMessage.parentId)
       : lastRequestMessageId === m.id);
   const canRepairDiagram = Boolean(onRepairDiagram) && Boolean(isLast) && final && !pending;
-  const showFollowUps =
-    final &&
-    Boolean(isLast) &&
-    m.role === "bot" &&
-    !m.suggestions &&
-    !m.source &&
-    !m.error &&
-    m.streamStatus !== "failed" &&
-    m.streamStatus !== "interrupted" &&
-    m.streamStatus !== "cancelled";
   return (
     <div id={`msg-${m.id}`} className="group group/message scroll-mt-4 space-y-2">
       {m.role === "user" && (
@@ -180,7 +149,6 @@ export function ChatMessageItem({
           onOpenPanel={onOpenPanel}
           onRespondToAction={(decisions) => onRespondToAction(m.id, decisions)}
           onDisplayedVersionChange={handleDisplayedVersionChange}
-          onReadingMessageChange={setReadingMessage}
         />
       )}
       {m.role === "user" && userHasText && (
@@ -214,18 +182,7 @@ export function ChatMessageItem({
           canRetry={canRetry}
           onRetry={() => onRetry(m.id)}
           forkAction={placement === "action-bar" ? forkButton : undefined}
-          readingAction={readingMessage ? <ChatReadingMode message={readingMessage} /> : undefined}
           alwaysVisible={isLast}
-        />
-      )}
-      {showFollowUps && (
-        <ChatFollowUpChips
-          disabled={pending}
-          message={chipMessage}
-          displayedText={showingLatest ? m.text : displayedBotText}
-          usedPrompts={usedPrompts}
-          showingLatest={showingLatest}
-          onPick={onSend}
         />
       )}
       {m.suggestions && (

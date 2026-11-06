@@ -3,7 +3,6 @@ import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "rea
 import { ArrowDown } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { useWorksChat } from "@/lib/use-works-chat";
-import { collectUsedPrompts } from "@/lib/follow-up-chip-rules";
 import { ChatMessageViewport } from "@/components/chat-message-viewport";
 import { ChatMessageItem } from "@/components/chat-message-item";
 import { ChatComposer } from "@/components/chat-composer";
@@ -11,7 +10,6 @@ import { ChatExplainMarkers } from "@/components/chat-explain-markers";
 import { FeatureBoundary } from "@/components/feature-boundary";
 import { BackgroundTasksCard } from "@/components/inspector/background-tasks-card";
 import { SourcesCard } from "@/components/inspector/sources-card";
-import { ChatReadingMode } from "@/components/chat-reading-mode";
 import { ConversationMenu } from "@/components/conversation-menu";
 import { issueActivityCommand } from "@/lib/activity-collapse";
 import { ChatDock } from "@/components/chat-dock";
@@ -254,7 +252,6 @@ function BotPage() {
   // Banner arsip harus menerima perubahan lintas tab meskipun sidebar ditutup.
   // Store berbagi satu kanal melalui refcount dengan sidebar yang sedang terbuka.
   useEffect(() => startConversationStatusSync(), []);
-  const usedPrompts = collectUsedPrompts(messages);
   const scrollRef = useRef<HTMLDivElement>(null);
   const [atBottom, setAtBottom] = useState(true);
   const contentRef = useRef<HTMLDivElement>(null);
@@ -481,7 +478,6 @@ function BotPage() {
     setAtBottom(el.scrollHeight - el.scrollTop - el.clientHeight < 48);
   };
   const sheetOpen = Boolean(activeArtifactId || previewFile);
-  const [readingOpen, setReadingOpen] = useState(false);
   // Jawaban kartu dari kartu sendiri atau dari composer (16d); satu jalur supaya jejak "Answered" konsisten.
   const submitAnswers = async (answers: AskUserQuestionAnswerInput[]): Promise<boolean> => {
     const asked = activeQuestion;
@@ -514,7 +510,6 @@ function BotPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- hanya saat giliran selesai atau antrean berubah
   }, [pending, queued]);
   useEffect(() => setQueued([]), [conversationId]); // antrean milik percakapan yang sedang dibuka
-  const readingTarget = [...messages].reverse().find((message) => message.role === "bot" && !message.streaming && message.text.trim().length > 0) ?? null;
   // Daftar langkah terbaru dari frame `todo_update` (N14b-30): tanpa polling; riwayat lama diambil sekali oleh kartu.
   const liveTodos = useMemo(() => [...messages].reverse().find((message) => message.todos !== undefined)?.todos, [messages]);
   const canForkLast = Boolean(tree) && !incognito && !pending && !treeBusy && !treeStale && !activeQuestion && messages.length > 0;
@@ -604,7 +599,6 @@ function BotPage() {
                     >
                       <ChatMessageItem
                         message={m}
-                        usedPrompts={usedPrompts}
                         pending={pending}
                         lastRequestMessageId={lastRequest?.messageId}
                         reduceMotion={shouldReduceMotion}
@@ -700,7 +694,6 @@ function BotPage() {
               onRename={(title) => activeConversation && void renameConversationTitle(activeConversation.id, title)}
               onArchive={() => activeConversation && void archiveConversation(activeConversation, true)}
               onFork={canForkLast ? () => void forkConversationAt(messages[messages.length - 1]!.id) : undefined}
-              onReadingMode={readingTarget ? () => setReadingOpen(true) : undefined}
               onSideChat={conversationId && !incognito ? () => openBtw() : undefined}
               incognito={incognito}
               onIncognito={() => toggleIncognito(!incognito)}
@@ -708,7 +701,6 @@ function BotPage() {
               onCollapseActivity={() => issueActivityCommand("collapse")}
               onExpandActivity={() => issueActivityCommand("expand")}
             />
-            {readingTarget ? <ChatReadingMode message={readingTarget} open={readingOpen} onOpenChange={setReadingOpen} hideTrigger /> : null}
               </>
             }
           />
