@@ -28,7 +28,7 @@ Status: ☐ belum · ◐ berjalan · ☑ merge · ⏸ menunggu pemilik. Kolom "B
 | 2.4 | Mode di Environment | ☐ | | | | |
 | 2.5 | Scroll jawaban terakhir | ☐ | | | | |
 | 2.6 | Lebar sidebar | ☐ | | | | |
-| 3.1 | Migrasi folder kerja (0070) | ☐ | | | | |
+| 3.1 | Migrasi folder kerja (0070) | ◐ | | | tes baru + suite hijau | |
 | 3.2 | Aturan izin folder kerja | ☐ | | | | |
 | 3.3 | cwd tool dari folder kerja | ☐ | | | | |
 | 3.4 | Migrasi chapters (0071) | ☐ | | | | |
