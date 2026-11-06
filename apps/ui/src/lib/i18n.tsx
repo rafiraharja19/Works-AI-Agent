@@ -212,6 +212,8 @@ const en = {
   "act.failed": "{n} failed",
   "act.stopped": "Stopped",
   "act.cancelled": "Stopped — a running command may still finish",
+  "act.copy": "Copy",
+  "act.copied": "Copied",
   "act.exit": "exit {code}",
   "act.showAll": "Show all {n} lines",
   "act.showLess": "Show less",

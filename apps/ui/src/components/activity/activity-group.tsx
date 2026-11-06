@@ -1,8 +1,9 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { AppWindow, Brain, Check, ChevronRight, FilePlus, FileText, Globe, Loader2, Pencil, Plug, Search, SlidersHorizontal, Terminal, Wrench, X, type LucideIcon } from "lucide-react";
+import { AppWindow, Brain, Check, ChevronRight, Copy, FilePlus, FileText, Globe, Loader2, Pencil, Plug, Search, SlidersHorizontal, Terminal, Wrench, X, type LucideIcon } from "lucide-react";
 import { ActivityCardBody, hasCardBody } from "@/components/activity/activity-cards";
 import { UnstyledButton } from "@/components/ui/unstyled";
 import { useI18n } from "@/lib/i18n";
+import { notify } from "@/lib/notify";
 import { currentActivityCommand, subscribeActivityCommand } from "@/lib/activity-collapse";
 import { groupLabelParts, mcpTitle } from "@/lib/activity/label";
 import { AUTO_CLOSE_MS, collapseRepeats, formatStepDuration, keepsOpen, recalledCount, summarizeGroup, type ToolActivityItem, type ToolKind } from "@/lib/activity/model";
@@ -20,6 +21,8 @@ const ICONS: Record<ToolKind, LucideIcon> = {
   preference: SlidersHorizontal,
   other: Wrench,
 };
+
+const KIND_ORDER: ToolKind[] = ["shell", "read", "edit", "write", "search", "fetch", "mcp", "browser", "memory", "preference", "other"];
 
 /** Milidetik berjalan sejak komponen melihat item pertama kali (frame tidak membawa waktu mulai). */
 function useElapsed(active: boolean): number {
@@ -60,6 +63,32 @@ function useRowOpen(item: ToolActivityItem): [boolean, () => void] {
   }, [keeps, rest]);
   const open = manual ?? held;
   return [open, () => setManual(!open)];
+}
+
+/** Teks yang disalin kepala kartu (mockup G4a-2): perintah untuk shell, diff untuk edit/write, jalur untuk baca, selain itu hasil (atau target). */
+function copyText(item: ToolActivityItem): string {
+  const target = item.target ?? item.summary;
+  if (item.kind === "shell" || item.kind === "read") return target;
+  return (item.result_preview ?? "").trim() || target;
+}
+
+function CopyButton({ text }: { text: string }) {
+  const { t } = useI18n();
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1500);
+    } catch {
+      notify.error(t("bot.copyFailed"));
+    }
+  };
+  return (
+    <UnstyledButton type="button" onClick={() => void copy()} aria-label={copied ? t("act.copied") : t("act.copy")} data-activity-copy="" className="mr-2 flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground hover:bg-surface-2/60 hover:text-foreground">
+      {copied ? <Check className="icon-sm" aria-hidden /> : <Copy className="icon-sm" aria-hidden />}
+    </UnstyledButton>
+  );
 }
 
 function RowTitle({ item, summary }: { item: ToolActivityItem; summary: string }) {
@@ -127,17 +156,20 @@ function ActivityRow({ item, repeat, durationMs, showTitle }: { item: ToolActivi
       {duration ? <span className="shrink-0 activity-detail-text tabular-nums">{duration}</span> : null}
     </>
   );
-  const headClass = "flex min-h-8 w-full items-center gap-2 px-3 text-left activity-text text-muted-foreground";
+  const headClass = "flex min-h-8 min-w-0 flex-1 items-center gap-2 pl-3 pr-2 text-left activity-text text-muted-foreground";
   return (
     <li data-activity-row={item.kind} data-status={item.status}>
       <div data-activity-card={item.kind} className={cardClass}>
-        {hasBody ? (
-          <UnstyledButton type="button" onClick={toggle} aria-expanded={open} aria-controls={bodyId} className={`${headClass} cursor-pointer hover:text-foreground`}>
-            {head}
-          </UnstyledButton>
-        ) : (
-          <div className={headClass}>{head}</div>
-        )}
+        <div className="flex items-center">
+          {hasBody ? (
+            <UnstyledButton type="button" onClick={toggle} aria-expanded={open} aria-controls={bodyId} className={`${headClass} cursor-pointer hover:text-foreground`}>
+              {head}
+            </UnstyledButton>
+          ) : (
+            <div className={headClass}>{head}</div>
+          )}
+          <CopyButton text={copyText(item)} />
+        </div>
         {hasBody && open ? (
           <div id={bodyId} className="space-y-1.5 border-t border-border/60 px-3 py-2">
             <ActivityCardBody item={item} />
@@ -151,6 +183,13 @@ function ActivityRow({ item, repeat, durationMs, showTitle }: { item: ToolActivi
       ) : null}
     </li>
   );
+}
+
+/** Ikon jenis di judul grup (mockup G4a-2): jenis pertama menurut urutan label; satu tool MCP memakai colokan. */
+function GroupIcon({ items }: { items: readonly ToolActivityItem[] }) {
+  const kind = KIND_ORDER.find((entry) => items.some((item) => item.kind === entry)) ?? "other";
+  const Icon = ICONS[kind];
+  return <Icon className="icon-sm shrink-0" aria-hidden />;
 }
 
 /** Satu grup tool call berurutan (K12): header chevron + label kerja + durasi; terbuka selama berjalan, menutup sendiri bila selesai tanpa galat. */
@@ -186,6 +225,7 @@ export function ActivityGroup({ items, streaming }: { items: readonly ToolActivi
         className="flex min-h-8 cursor-pointer items-center gap-2 rounded-md px-1 text-left activity-text text-muted-foreground hover:text-foreground"
       >
         <ChevronRight className={`icon-sm shrink-0 transition-transform duration-(--duration-fast) motion-reduce:transition-none ${open ? "rotate-90" : ""}`} aria-hidden />
+        <GroupIcon items={items} />
         <span aria-live="polite">
           {groupLabelParts(items, summary, t).map((part, index) => (
             <span key={part.text}>
