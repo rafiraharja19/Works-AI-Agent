@@ -21,6 +21,8 @@ export type ToolActivityItem = {
   stats?: { lines_added: number; lines_removed: number } | null;
   error_code?: string | null;
   auto?: boolean;
+  /** G4c: jawaban izin untuk panggilan ini (dicatat backend); tanpa nilai = tidak pernah diminta izin atau belum dijawab. */
+  approval?: { decision: "allow_once" | "allow_chat" | "deny"; answered_at: number } | null;
   /** Karakter teks jawaban yang sudah terkirim saat item dimulai (R4a); tanpa nilai = riwayat lama. */
   text_offset?: number | null;
 };

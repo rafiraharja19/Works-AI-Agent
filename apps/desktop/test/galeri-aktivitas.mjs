@@ -250,7 +250,7 @@ for (const [id, label, optId] of [["izin-sekali", "Allowed once", "Allow once"],
     await waitFor(() => ev(`document.querySelector("[data-ask-summary]")`), 5000);
     await sleep(500);
     if (!(await waitFor(() => ev(`typeof window.__push === "function"`), 6000))) throw new Error("stream jawaban izin tidak tersambung: " + (await ev(`(window.__urls || []).slice(-8).join(" ; ")`)));
-    await tool("c1", "shell", "run_shell", "Run command git push", "git push origin fix-parser-utc", optId === "Deny" ? "error" : "ok", optId === "Deny" ? { error_code: "E_DENIED" } : { exit_code: 0, result_preview: "pushed" });
+    await tool("c1", "shell", "run_shell", "Run command git push", "git push origin fix-parser-utc", optId === "Deny" ? "error" : "ok", optId === "Deny" ? { error_code: "E_DENIED", approval: { decision: "deny", answered_at: 1 } } : { exit_code: 0, result_preview: "pushed", approval: { decision: "allow_once", answered_at: 1 } }); // G4c: jawaban datang dari backend
     await tok(optId === "Deny" ? "Dibatalkan." : "Sudah di-push."); await done("selesai", 8000);
   });
 }

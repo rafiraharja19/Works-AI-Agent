@@ -5,8 +5,7 @@ import { ChatActionBar } from "@/components/chat-actions";
 import { ActivityGroup } from "@/components/activity/activity-group";
 import { ReasoningRow, ThinkingIndicator } from "@/components/activity/reasoning-row";
 import { DelegationRows } from "@/components/activity/delegation-rows";
-import { QuestionAnswered } from "@/components/question-card/question-card";
-import { answeredApprovalFor } from "@/lib/answered-approvals";
+import { ApprovalRow } from "@/components/activity/approval-row";
 import { TurnSummary } from "@/components/activity/turn-summary";
 import { LearningRows } from "@/components/activity/learning-rows";
 import { ChatFileChanges } from "@/components/chat-file-changes";
@@ -85,19 +84,20 @@ export function ChatMessageItem({
   const activityBlocks = useMemo(() => (m.role === "bot" ? splitByTextOffset(m.toolActivity ?? []) : []), [m.role, m.toolActivity]);
   const streaming = Boolean(m.streaming);
   const topBlocks = activityBlocks.filter((block) => block.offset <= 0);
-  // Baris "Allowed once …" di depan grup tool yang dulu menunggu izin (dicocokkan lewat target; tool otomatis tidak ikut); tanpa grup cocok: tidak tampil.
-  const approvalBlock = m.role === "bot" ? activityBlocks.find((block) => block.items.some((item) => !item.auto && item.status !== "waiting_approval" && answeredApprovalFor(item.target))) : undefined;
-  const answeredApproval = approvalBlock ? answeredApprovalFor(approvalBlock.items.find((item) => !item.auto && item.status !== "waiting_approval" && answeredApprovalFor(item.target))!.target) : undefined;
-  const approvalRow = answeredApproval ? <QuestionAnswered key="approval-answered" questions={answeredApproval.questions} answers={answeredApproval.answers} /> : null;
-  const withApproval = (block: (typeof activityBlocks)[number], node: React.ReactNode) =>
-    block === approvalBlock ? (
+  // G4c: baris jawaban izin per tool call yang benar-benar dijawab (data dari backend), di depan grup yang memuatnya.
+  const withApproval = (block: (typeof activityBlocks)[number], node: React.ReactNode) => {
+    const answered = block.items.filter((item) => item.approval);
+    return answered.length === 0 ? (
+      node
+    ) : (
       <>
-        {approvalRow}
+        {answered.map((item) => (
+          <ApprovalRow key={`approval-${item.id}`} item={item} />
+        ))}
         {node}
       </>
-    ) : (
-      node
     );
+  };
   // R4c: baris reasoning ditaruh di posisinya (offset teks); sama dengan grup aktivitas, offset <= 0 tampil di atas teks.
   const reasoning = m.role === "bot" ? m.reasoning : undefined;
   const reasoningOffset = reasoning ? (reasoning.offset ?? 0) : 0;
@@ -109,7 +109,7 @@ export function ChatMessageItem({
         .filter((block) => block.offset > 0)
         .map((block) => ({ key: `activity-${block.items[0]!.id}`, offset: block.offset, node: withApproval(block, <ActivityGroup items={block.items} streaming={streaming} />) })),
     ],
-    [activityBlocks, streaming, reasoning, reasoningOffset, approvalRow, approvalBlock], // eslint-disable-line react-hooks/exhaustive-deps -- withApproval deriva dari keduanya
+    [activityBlocks, streaming, reasoning, reasoningOffset], // eslint-disable-line react-hooks/exhaustive-deps -- withApproval hanya bergantung pada activityBlocks
   );
   // "Thinking…" hanya sebelum konten pertama giliran (token, aktivitas, atau reasoning); header "Working…" menyingkir selama itu.
   const preContent = m.role === "bot" && streaming && m.text.trim().length === 0 && !(m.toolActivity && m.toolActivity.length > 0);

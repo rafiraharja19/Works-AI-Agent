@@ -155,6 +155,39 @@ async function installReconnectStream() {
   })()`);
 }
 const push = (frame) => ev(`window.__push(${JSON.stringify(frame)})`);
+
+/** G4c: stream terkendali + riwayat palsu (`window.__history`) supaya jawaban izin diuji di stream, sesudah muat ulang, dan di giliran lain. */
+async function installApprovalStream() {
+  await ev(`(() => {
+    window.__sent = [];
+    const realFetch = window.fetch.bind(window);
+    const enc = new TextEncoder();
+    const json = (data) => Promise.resolve(new Response(JSON.stringify(data), { status: 200, headers: { "Content-Type": "application/json" } }));
+    const makeStream = (init) => {
+      let controller;
+      const body = new ReadableStream({ start(c) { controller = c; } });
+      init?.signal?.addEventListener("abort", () => { try { controller.error(new DOMException("Aborted", "AbortError")); } catch {} });
+      window.__push = (frame) => controller.enqueue(enc.encode("data: " + JSON.stringify(frame) + String.fromCharCode(10, 10)));
+      window.__close = () => { try { controller.close(); } catch {} };
+      return Promise.resolve(new Response(body, { status: 200, headers: { "Content-Type": "text/event-stream", "X-Task-Id": "t-izin" } }));
+    };
+    window.fetch = (input, init) => {
+      const url = typeof input === "string" ? input : input.url;
+      const history = JSON.parse(localStorage.getItem("g4c.history") || "null");
+      if (history && url.includes("/api/conversations/conv-izin/active-path")) return json({ active_leaf_id: history.at(-1).id, messages: history.map((m) => ({ id: m.id })), chapters: [] });
+      if (history && url.includes("/api/conversations/conv-izin/messages")) return json({ messages: history });
+      if (url.includes("/api/chat/ask-user-response")) return makeStream(init);
+      if (url.endsWith("/api/chat/stream")) { window.__sent.push(1); return makeStream(init); }
+      return realFetch(input, init);
+    };
+  })()`);
+}
+const APPROVAL_CARD = {
+  question: "Allow run_shell?", header: "Permission", multiSelect: false, kind: "approval", tool: "run_shell", target: "git push origin fix", summary: "Run git push",
+  expires_at: new Date(Date.now() + 582_000).toISOString(), detail: { type: "command", text: "git push origin fix" },
+  options: [{ id: "approve", label: "Allow once", tone: "primary" }, { id: "approve_session", label: "Allow for this chat" }, { id: "deny", label: "Deny", tone: "danger" }],
+};
+const approvalRows = () => ev(`[...document.querySelectorAll("[data-approval-row]")].map((r) => r.innerText.replace(/\\s+/g, " ").trim())`);
 const groupState = () => ev(`document.querySelector("[data-activity-group]")?.getAttribute("data-activity-group") ?? null`);
 const headerText = () => ev(`document.querySelector("[data-activity-group] > button")?.innerText ?? null`);
 const rows = () => ev(`[...document.querySelectorAll("[data-activity-row]")].map((r) => r.getAttribute("data-activity-row") + ":" + r.getAttribute("data-status"))`);
@@ -290,6 +323,61 @@ async function suite(theme) {
   await ev(`document.querySelector("[data-learning-rows]")?.scrollIntoView({ block: "center" })`);
   await sleep(400);
   await shot(`${theme}-4c-baris-khas`);
+
+  // Jawaban izin tersimpan per tool call (G4c): stream, muat ulang, dan perintah sama di giliran lain tanpa izin
+  await ev(`localStorage.removeItem("g4c.history")`);
+  await ev(`location.hash = "#/chat"`);
+  await page.send("Page.reload");
+  await waitFor(() => ev(`document.querySelector("[data-composer-controls]")`), 30_000);
+  await sleep(800);
+  await newChat();
+  await installApprovalStream();
+  await click(editorBox);
+  await page.send("Input.insertText", { text: "push cabang" });
+  await key("Enter", { code: "Enter", vk: 13, text: String.fromCharCode(13) });
+  await waitFor(() => ev(`typeof window.__push === "function"`), 8000);
+  await push({ type: "status", stage: "generating", conversation_id: "conv-izin" });
+  const waitingCall = { type: "tool_activity", id: "c1", name: "run_shell", kind: "shell", summary: "Run command git push", target: "git push origin fix", text_offset: 0 };
+  await push({ ...waitingCall, status: "waiting_approval" });
+  await push({ type: "ask_user_question", pending_id: "p-izin", conversation_id: "conv-izin", questions: [APPROVAL_CARD] });
+  await ev(`window.__close()`);
+  await waitFor(() => ev(`document.querySelector("[data-question-card][data-kind=approval]")`), 5000);
+  await sleep(400);
+  check("izin belum dijawab: tidak ada baris 'Allowed once'", (await approvalRows()).length === 0);
+  await ev(`window.__push = null`);
+  await click(`[...document.querySelectorAll("[data-question-card] button")].find((b) => b.innerText.includes("Allow once"))`);
+  await waitFor(() => ev(`typeof window.__push === "function"`), 6000);
+  const answered = { ...waitingCall, status: "ok", exit_code: 0, duration_ms: 900, approval: { decision: "allow_once", answered_at: Date.now() } };
+  await push(answered);
+  await push({ type: "token", text: "Sudah di-push." });
+  await push({ type: "done", conversation_id: "conv-izin", message_id: "b1", model: null, route: null, sources: null, web_sources: null, images: null, message: "Sudah di-push.", duration_ms: 1500 });
+  await ev(`window.__close()`);
+  await sleep(1500);
+  let live = await approvalRows();
+  check("izin dijawab: satu baris 'Allowed once' + perintah dari data tool call", live.length === 1 && /^Allowed once.*git push origin fix/.test(live[0]), JSON.stringify(live));
+  await shot(`${theme}-7-izin-dijawab`);
+
+  // Muat ulang: riwayat dari backend membawa jawaban yang sama
+  const now = new Date().toISOString();
+  const history = [
+    { id: "u1", conversation_id: "conv-izin", parent_id: null, role: "user", content: "push cabang", created_at: now },
+    { id: "b1", conversation_id: "conv-izin", parent_id: "u1", role: "assistant", content: "Sudah di-push.", created_at: now, tool_activity: [answered] },
+    { id: "u2", conversation_id: "conv-izin", parent_id: "b1", role: "user", content: "push lagi", created_at: now },
+    { id: "b2", conversation_id: "conv-izin", parent_id: "u2", role: "assistant", content: "Selesai.", created_at: now, tool_activity: [{ ...waitingCall, id: "c2", status: "ok", exit_code: 0, auto: true }] },
+  ];
+  await ev(`localStorage.setItem("g4c.history", ${JSON.stringify(JSON.stringify(history))})`);
+  await page.send("Page.reload");
+  await waitFor(() => ev(`document.querySelector("[data-composer-controls]")`), 30_000);
+  await installApprovalStream();
+  await ev(`location.hash = "#/chat?c=conv-izin"`);
+  const restored = await waitFor(() => ev(`document.querySelectorAll("[data-chat-column] [id^=msg-]").length >= 4 || null`), 15_000);
+  await sleep(1200);
+  const after = await approvalRows();
+  check("muat ulang: percakapan dimuat dari riwayat", !!restored, String(await ev(`document.querySelectorAll("[data-chat-column] [id^=msg-]").length`)));
+  check("muat ulang: baris 'Allowed once' tetap ada (satu), hanya di giliran yang dijawab", after.length === 1 && /^Allowed once.*git push origin fix/.test(after[0]), JSON.stringify(after));
+  check("giliran lain dengan perintah sama tanpa izin: tidak ada baris", await ev(`(() => { const m = document.querySelector("[id^=msg-]:last-of-type") ; const msgs = [...document.querySelectorAll("[data-chat-column] [id^=msg-]")]; const last = msgs.at(-1); return !!last && !last.querySelector("[data-approval-row]") && !!last.querySelector("[data-activity-group], [data-activity-row]"); })()`));
+  await shot(`${theme}-7-izin-muat-ulang`);
+  await ev(`localStorage.removeItem("g4c.history")`);
 
   // Narasi memutus grup, accordion per aksi, dan galat foldable (R4b, N14b-80/83)
   await ev(`location.hash = "#/chat"`);
