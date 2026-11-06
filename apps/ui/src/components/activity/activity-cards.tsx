@@ -6,6 +6,8 @@ import { useI18n } from "@/lib/i18n";
 import type { ToolActivityItem } from "@/lib/activity/model";
 
 const PREVIEW_LINES = 12;
+/** Kartu galat (G4a-2): mockup hanya menampilkan 4 baris awal, sisanya lewat "Show all N lines". */
+const ERROR_PREVIEW_LINES = 4;
 
 const looksLikeDiff = (text: string) => /^(---|\+\+\+|@@)/m.test(text) && /^[+-]/m.test(text);
 
@@ -19,9 +21,10 @@ function ShellCard({ item }: { item: ToolActivityItem }) {
   const lines = preview ? preview.split("\n") : [];
   const [full, setFull] = useState<string | null>(null);
   const [state, setState] = useState<"idle" | "loading" | "gone">("idle");
-  const shown = full ?? lines.slice(0, PREVIEW_LINES).join("\n");
+  const limit = item.status === "error" ? ERROR_PREVIEW_LINES : PREVIEW_LINES;
+  const shown = full ?? lines.slice(0, limit).join("\n");
   const total = full ? full.split("\n").length : lines.length;
-  const canExpand = full === null && (lines.length > PREVIEW_LINES || Boolean(item.shell_output_id));
+  const canExpand = full === null && (lines.length > limit || Boolean(item.shell_output_id));
   const showAll = async () => {
     if (!item.shell_output_id) {
       setFull(preview);

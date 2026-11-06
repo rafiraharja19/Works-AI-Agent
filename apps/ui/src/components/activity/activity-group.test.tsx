@@ -119,4 +119,34 @@ describe("ActivityGroup (14b.9b)", () => {
     });
     expect(message.toolActivity?.map((entry) => entry.id)).toEqual(["a"]);
   });
+  it("G4a-2: kartu perintah ok tertutup bawaan, galat hanya 4 baris awal, copy menyalin perintah, grup MCP satu tool tertutup", async () => {
+    vi.useFakeTimers();
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
+    const lines = Array.from({ length: 9 }, (_, i) => `baris-${i + 1}`).join(String.fromCharCode(10));
+    const items = [
+      item("a", { target: "git status", result_preview: "clean" }),
+      item("b", { status: "error", target: "npm test", exit_code: 1, result_preview: lines, shell_output_id: "o9" }),
+    ];
+    const { container } = renderWithApp(<ActivityGroup items={items} streaming={false} />);
+    await act(async () => {
+      vi.advanceTimersByTime(900);
+    });
+    const [ok, bad] = [...container.querySelectorAll("[data-activity-row]")];
+    expect(ok!.querySelector("button[aria-expanded]")!.getAttribute("aria-expanded")).toBe("false");
+    expect(bad!.querySelector("pre")!.textContent).toBe(lines.split(String.fromCharCode(10)).slice(0, 4).join(String.fromCharCode(10)));
+    expect(container.querySelectorAll("svg").length).toBeGreaterThan(0);
+    await act(async () => {
+      fireEvent.click(ok!.querySelector('[data-activity-copy]')!);
+    });
+    expect(writeText).toHaveBeenCalledWith("git status");
+    expect(ok!.querySelector("[data-activity-copy]")!.getAttribute("aria-label")).toBe("Copied");
+    cleanup();
+    const mcp = item("m", { kind: "mcp", name: "mcp_call", server: "GitHub", target: "create_pull_request", input_summary: "{}", result_preview: "ok" });
+    const view = renderWithApp(<ActivityGroup items={[mcp]} streaming={false} />);
+    await act(async () => {
+      vi.advanceTimersByTime(900);
+    });
+    expect(view.getByRole("button", { name: /GitHub · create_pull_request/ }).getAttribute("aria-expanded")).toBe("false");
+  });
 });
