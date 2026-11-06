@@ -619,6 +619,8 @@ Berurutan; semuanya di lajur rail.
   - "Allowed once" 12px tanpa tebal;
   - chip Queued radius 8;
   - baris baru masuk dengan opacity dan translateY(2px) .25s (`reduced-motion` mematikannya).
+- **Wajib tercakup (sudah ada di Works, disamakan visualnya):** baris memori dan preferensi (`Saved preference: …`, ikon `SlidersHorizontal`); varian keadaan Dihentikan: "Stopped by you", "Interrupted (Works restarted)", "Stopped: token budget reached", "Stopped — a running command may still finish"; baris delegasi ("Delegated to Codex · …"); strip "Reconnecting…".
+- **Catatan:** seksi mockup `chat-stream` tidak dipakai (mockup menandainya diganti oleh `activity-stream`).
 - **Selesai bila:** skrip `activity-interaksi` (sudah di CI) hijau dengan nilai baru; screenshot gerbang kelima keadaan.
 
 ### 7.2 Kartu pertanyaan: Choice dan Confirm — Sonnet medium
@@ -688,6 +690,17 @@ Berurutan; semuanya di lajur rail.
   - kartu Plan `.plan`: hairline-strong, radius 12, padding 12px 14px; h4 14/500; ol 13px line-height 1.7; meta grid 70px / 1fr; tombol 12px dengan tombol utama terisi.
 - **Selesai bila:** tes composer (setelah 2.3) dan screenshot gerbang.
 
+### 7.6b Bilah goal di atas composer — Sonnet medium
+- **Berkas:** `components/chat-goal-bar.tsx` (sudah ada).
+- **Acuan (`chat-changes` `.goal`, `.prog`):**
+  - satu baris di atas composer, lebar sama dengan composer, `margin: 0 auto 6px`, `padding: 0 10px`, flex gap 8, 12px `--text-secondary`;
+  - ikon `ti-target-arrow` 14px, lalu "Goal: <judul goal>";
+  - progress `.prog` 60×3px radius 2, latar `--surface-1`, isi `--fill-success` selebar persentase langkah;
+  - teks "3 of 5 steps";
+  - chevron `ti-chevron-up` 13px di kanan (`margin-left: auto`) membuka detail goal yang ada.
+- **Logika:** tidak ada data baru; tampil hanya bila percakapan punya goal aktif.
+- **Selesai bila:** screenshot gerbang `chat-changes` terang/gelap; tes unit tampil/tersembunyi.
+
 ### 7.7 Chapters UI (K17) — Sonnet medium
 - **Berkas:** komponen baru chapters, `chat-actions.tsx` (aktifkan Pin), menu ⋯ (aktifkan item).
 - **Acuan (`side-chat` `.chap`, `.toc`):**
@@ -749,14 +762,30 @@ Berurutan; semuanya di lajur rail.
 - **Logika:** URL Settings lama tetap bekerja dan membuka modal di pane yang sesuai. Esc menutup modal. Fokus terkunci di dalam modal.
 - **Selesai bila:** semua pane lama terbuka di modal; uji keyboard.
 
-### 8.2 Nama dan pemindahan pane — Sonnet medium
-- **Berkas:** konfigurasi nav Settings dan pane terkait.
-- **Isi:**
-  - Nama pane: Usage & budget, Coding agents, Data & backups, Connectors, Automations (+ badge "New").
-  - Budget pindah ke Usage. Learning pindah ke Personal.
-  - Developer tersembunyi di balik switch Diagnostics.
-  - Switch "Outside allowed folders" dengan teks bantu sesuai K11.
-- **Selesai bila:** tes navigasi.
+### 8.2 Pane Settings sesuai mockup (dipecah per pane)
+Acuan umum seksi `settings`: kartu `.card` (hairline, radius 12, margin-bottom 12); header `.ch` 13/500 padding 10px 14px dengan `small` 12 muted dan tombol 12px di kanan; baris `.r` padding 9px 14px hairline atas 13px, subteks `.s` 12px secondary, aksi `.rt` di kanan; catatan `.note` 12px; peringatan `.warn`; bar `.bar` 6px fill-success; badge "New" `.new` 10px tinted. Isi data memakai API yang sudah ada; bila data yang digambar mockup tidak ada di backend, sesi berhenti dan melapor.
+
+- **8.2a Nav** — Haiku medium: urutan dan grup persis mockup:
+  - General: Appearance (`ti-palette`), Personal (`ti-user`)
+  - Models: Models & keys (`ti-cpu`), Usage & budget (`ti-chart-bar`)
+  - Safety: Approvals & safety (`ti-shield-check`), Access (`ti-folder-cog`)
+  - Work: Automations (`ti-bolt`, badge New), Subagents (`ti-users`), Coding agents (`ti-robot`), Connectors (`ti-plug-connected`)
+  - Devices: Browser & vault (`ti-browser`), Remote (`ti-device-mobile`), Data & backups (`ti-database`), Diagnostics (`ti-stethoscope`), Developer (`ti-code`, tersembunyi sampai Developer mode nyala)
+  - Selesai bila: tes navigasi dan deep link `?section=`.
+- **8.2b Models & keys** — Sonnet medium:
+  - kartu "Providers · N connected" + "Add provider": satu baris per provider (nama, subteks "2 keys · rotates on limit" / "Key rejected. Replace it to use … models." dengan warna danger, tombol Edit/Replace key);
+  - kartu kapabilitas model ("<model> · <provider>", note "What this model can do"): chip `.chip` per kapabilitas (Tools, Vision, Reasoning, Long context · 1M, Audio input, Image output), klik = toggle; tanpa JSON (bersama L3.3);
+  - kartu "Roles · which model does what": baris Chat, Fast tasks and titles, Risk check (Auto mode) dengan pemilih model di kanan.
+- **8.2c Usage & budget** — Sonnet medium:
+  - kartu "This month · <bulan tahun>": "Spent $X of $Y" + `.bar`;
+  - kartu "Budget · moved here from Data": baris Per task ("stop and ask when reached", nilai token) dan Per month (nilai $);
+  - kartu "By model": baris model + provider, kanan "N requests · $X".
+- **8.2d Access, Personal** — Sonnet medium:
+  - Access: kartu "Allowed folders" + "Add folder" (baris ikon folder, nama, path muted, "Read and write"/"Read only"); kartu "Outside allowed folders" badge New dengan switch, note sesuai K11, dan baris status "On. Each outside read still needs your approval and is logged.";
+  - Personal: kartu "About you" (teks bebas); "What Works remembers" (badge New, "N preferences") dikerjakan 8.3; kartu "Learning · moved here from Approvals" dengan ringkasan "N lessons this week".
+- **8.2e Automations** — Sonnet medium: note "Everything that runs without you typing, in one place. Scheduled jobs stay in Tasks."; kartu Webhooks (`ti-webhook`, "Add webhook", baris nama + "runs in <mode> · last <waktu>"), Proactive checks (`ti-radar`, jadwal), Tool hooks (`ti-arrow-guide`, pemicu + perintah). Isi dipindah dari Subagents dan Approvals; pane asal tidak lagi memuatnya.
+- **8.2f Diagnostics + Developer mode** — Sonnet medium: kartu Status ("Works is running version X", "N providers reachable"); kartu Developer mode dengan switch dan note "Shows tools for building Works itself…". Saat nyala, tampil kartu "Works as an MCP server" (token tersamar + Copy), "Tool result compression · preview" (ringkasan hemat token), "Build" (commit · electron), dan pane Developer di nav.
+- Pane lain (Appearance, Approvals & safety, Subagents, Coding agents, Connectors, Browser & vault, Remote, Data & backups) "keeps its current content", hanya memakai gaya kartu di atas; Appearance dikerjakan P9.
 
 ### 8.3 "What Works remembers" — Sonnet medium
 - **Berkas:** pane Personal/Memory.
@@ -875,8 +904,8 @@ Jalan setelah 3.3.
   - B rail: 4.6 → 6.1 → 6.3 → 6.4 → 6.5 → 6.6 → 6.2.
   - C kartu: 7.2 → 7.3 → 7.4.
   - D backend: P3 → P10.
-  - E kolom chat: 5.8 → 7.1 → 7.5 → 7.6 → 7.7 → 7.8 → 7.9 → 7.10 → 7.11.
-  - F Settings: 8.1 → 8.2 → 8.3 → P9 → 8.4 → 8.5.
+  - E kolom chat: 5.8 → 7.1 → 7.5 → 7.6 → 7.6b → 7.7 → 7.8 → 7.9 → 7.10 → 7.11.
+  - F Settings: 8.1 → 8.2a → 8.2b–8.2f (berurutan) → 8.3 → P9 → 8.4 → 8.5.
 - **Berkas rawan bentrok:**
   - `routes/chat.tsx`: 2.1, 2.5, 2.6, 5.8.
   - `question-card.tsx`: 7.2–7.4.
