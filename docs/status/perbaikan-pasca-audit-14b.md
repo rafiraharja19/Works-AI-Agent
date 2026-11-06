@@ -15,7 +15,7 @@ Status: ☐ belum · ◐ berjalan · ☑ merge · ⏸ menunggu pemilik. Kolom "B
 | Id | Judul | Status | PR | Commit merge | Uji | Beda tersisa |
 |---|---|---|---|---|---|---|
 | 0.1 | Dokumen dasar | ◐ | | | | |
-| 0.2 | Mockup kartu pertanyaan/izin | ⏸ | menunggu nomor PR | | docs/status/uji-14b/p0-2/ | menunggu persetujuan pemilik atas tampilan |
+| 0.2 | Mockup kartu pertanyaan/izin | ⏸ | #293 | | docs/status/uji-14b/p0-2/ | menunggu persetujuan pemilik atas tampilan |
 | 0.3 | Mockup toolbar, menu ⋯, Environment | ☐ | | | | |
 | 0.4 | Mockup Appearance + Notifications | ☐ | | | | |
 | 0.5 | Lembar spesifikasi mockup | ☐ | | | | |
