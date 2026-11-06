@@ -18,7 +18,7 @@
 - Akar macet: bukan tes. Langkah cache (unduh gagal lalu simpan ulang ±176 MB) dan tar npm di `Post setup-node` memakan belasan menit di disk/jaringan lokal; keduanya kini tidak jalan. Post step kini ±5 detik.
 - Durasi (sebelum): `backend` ±22 menit, `ui-desktop` cancelled (>25 menit; tes 3 menit + Post Cache ±13 menit + Post setup-node macet). Lihat Temuan 2.
 - Durasi (sesudah, run PR 42193097273 / dispatch 42205983210 pada commit f8090ef):
-  - `ui-desktop`: 7m 7s (run pertama tanpa clean, venv/node_modules sudah ada) / 3m 31s (PR) / 3m 34s (dispatch). `Siapkan node_modules` 2–3 detik ("kunci sama, dipakai ulang"); tes 2m 49s–2m 50s.
+  - `ui-desktop`: 7m 7s (run pertama tanpa clean, venv/node_modules sudah ada) / 3m 29s (PR) / 3m 34s (dispatch). `Siapkan node_modules` 2–3 detik ("kunci sama, dipakai ulang"); tes 2m 49s–2m 50s.
   - `backend`: 15m 35s (venv dibangun 2m 19s) / 10m 53s (PR, venv dibangun 2m 3s) / 10m 22s (dispatch, `Siapkan venv` 1 detik, "kunci sama, dipakai ulang"); tes ±9–10 menit.
   - Run kedua berurutan memakai ulang node_modules dan venv tanpa instal ulang; kedua job `success`.
 - Bukti clean selektif: log `Bersihkan sisa run lama` menghapus `services/agent/**/__pycache__/` sisa run sebelumnya; venv/node_modules tidak disentuh. `apps/ui/dist` tidak muncul di log karena job ui run itu jatuh ke runner lain (workdir berbeda) tanpa sisa dist; belum dibuktikan langsung.
