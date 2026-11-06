@@ -1,0 +1,54 @@
+# Perbaikan pasca-audit demo 14b (P0–P11)
+- Status: berjalan
+- Diperbarui: 2026-11-06 (main chat, Opus)
+- Branch / worktree: satu branch per sub-phase `fase-14b-<id>-<slug>` dari `origin/main`; P0.1 = `fase-14b-p0-1-dokumen` di `D:\VSCode\Works-p0-1-dokumen`
+- Langkah terakhir selesai: rencana disetujui pemilik 2026-11-06
+- Langkah berikutnya: P0.1 merge; lalu 0.2 (mockup kartu), 1.1 (tes ke CI), 2.1 (hapus chip frontend), 3.1 (migrasi folder kerja) paralel
+- Menunggu: tidak ada
+- Rencana disetujui: [docs/design/rencana-perbaikan-pasca-audit-14b.md](../design/rencana-perbaikan-pasca-audit-14b.md)
+- Bahan: 11 foto + revisi pemilik (nomor N = foto N), audit A/B/C di rencana
+- Aturan khusus alur: merge sendiri setelah CI hijau + gerbang sub-phase (K15, `gh pr merge --merge`); tanya pemilik untuk tiap keputusan visual yang tidak diatur mockup; DB nyata tidak disentuh
+
+## Tabel sub-phase
+Status: ☐ belum · ◐ berjalan · ☑ merge · ⏸ menunggu pemilik. Kolom "Beda tersisa" diisi dari gerbang 1.2.
+
+| Id | Judul | Status | PR | Commit merge | Uji | Beda tersisa |
+|---|---|---|---|---|---|---|
+| 0.1 | Dokumen dasar | ◐ | | | | |
+| 0.2 | Mockup kartu pertanyaan/izin | ☐ | | | | |
+| 0.3 | Mockup toolbar, menu ⋯, Environment | ☐ | | | | |
+| 0.4 | Mockup Appearance + Notifications | ☐ | | | | |
+| 0.5 | Lembar spesifikasi mockup | ☐ | | | | |
+| 1.1 | Tes interaksi ke CI | ☐ | | | | |
+| 1.2 | Gerbang kesesuaian mockup | ☐ | | | | |
+| 1.3 | Seed demo | ☐ | | | | |
+| 2.1 | Hapus chip + Reading mode (frontend) | ☐ | | | | |
+| 2.2 | Hapus chip (backend) | ☐ | | | | |
+| 2.3 | Hapus ikon ↵ | ☐ | | | | |
+| 2.4 | Mode di Environment | ☐ | | | | |
+| 2.5 | Scroll jawaban terakhir | ☐ | | | | |
+| 2.6 | Lebar sidebar | ☐ | | | | |
+| 3.1 | Migrasi folder kerja (0070) | ☐ | | | | |
+| 3.2 | Aturan izin folder kerja | ☐ | | | | |
+| 3.3 | cwd tool dari folder kerja | ☐ | | | | |
+| 3.4 | Migrasi chapters (0071) | ☐ | | | | |
+| 3.5 | Info Git | ☐ | | | | |
+| 3.6 | Ganti branch/worktree | ☐ | | | | |
+| 3.7 | GitHub connector + status PR | ☐ | | | | |
+| 3.8 | API memunculkan browser | ☐ | | | | |
+| 3.9 | IPC folder/terminal/pilih folder | ☐ | | | | |
+| 4.1–4.6 | Token dan komponen dasar | ☐ | | | | |
+| 5.1–5.8 | Shell | ☐ | | | | |
+| 6.1–6.6 | Isi rail | ☐ | | | | |
+| 7.1–7.11 | Kolom chat | ☐ | | | | |
+| 8.1–8.5 | Settings + Inbox | ☐ | | | | |
+| 9.0–9.n | Appearance + Notifications (14b.21) | ☐ | | | | |
+| 10.1–10.8 | Backlog non-UI | ☐ | | | | |
+| 11.1–11.3 | Gerbang akhir | ☐ | | | | |
+
+## Catatan
+- Keputusan pemilik K1–K17 ada di rencana. Kata per kata yang penting:
+  - Folder kerja: "Buat Tombol Folder bisa memilih di Area Disk C dan D. Sehingga environtment bisa dipindah-pindah. Bisa mengakses diluar folder environtment juga, tetapi meminta izin. Mode auto tidak perlu meminta izin untuk melakukan aksi didalam folder environtment". Lalu: semua drive lokal; Allow once + for this chat; folder kerja + folder izin = dalam.
+  - Environment: "Buat agar kartu environtment dapat menampilkan Branch atau keterangan worktree git hub. Sehingga nantinya chat bisa mengerjakan tugas github dan terhubung dengan MCP Github."
+  - Susunan rencana: "semua phase dan sub phase cukup kecil untuk dikerjakan sonnet medium/high … dikerjakan urut dari dasar sampai ke permukaan … jika perubahan menyangkut UI, bisa diberikan acuan visual … Jika menyangkut backend berikan acuan logika berfikir".
+- P0.1 juga menyalin `rencana-audit-14b-paralel.md` dan `rencana-demo-semua.md` dari branch `claude/fase-14b-works-lanjutan-15334e` ke main, supaya rujukan di `audit-14b-{a,b,c}.md` valid.
