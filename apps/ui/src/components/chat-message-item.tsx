@@ -1,12 +1,9 @@
 import { canUseSectionFollowup } from "@/lib/chat/sections";
 import { useCallback, useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
 import { GoalDivider } from "@/components/activity/goal-divider";
-import { workModeApi } from "@/lib/work-mode";
 import { ChatActionBar } from "@/components/chat-actions";
 import { ActivityGroup } from "@/components/activity/activity-group";
-import { ReasoningRow, ReconnectingRow, ThinkingIndicator } from "@/components/activity/reasoning-row";
-import { ActivityStreamHeader } from "@/components/activity/activity-stream-header";
+import { ReasoningRow, ThinkingIndicator } from "@/components/activity/reasoning-row";
 import { DelegationRows } from "@/components/activity/delegation-rows";
 import { TurnSummary } from "@/components/activity/turn-summary";
 import { LearningRows } from "@/components/activity/learning-rows";
@@ -61,12 +58,6 @@ export function ChatMessageItem({
   ) => Promise<{ ok: boolean; results?: Array<{ id: string; status: string; detail?: string }> }>;
 }) {
   const { tree, treeBusy, treeStale, activeQuestion, conversationId, incognito } = useChatStore();
-  // Tanda "Plan" hanya untuk giliran yang sedang berjalan: mode per giliran tidak disimpan, jadi riwayat tidak bisa menandainya.
-  const modeQuery = useQuery({
-    queryKey: ["work-mode", conversationId ?? "new"],
-    queryFn: async () => (conversationId ? (await workModeApi.get(conversationId)).mode : (await workModeApi.lastMode()).last_mode),
-    enabled: m.role === "bot" && Boolean(m.streaming) && !incognito,
-  });
   const [displayedBotText, setDisplayedBotText] = useState(m.text);
   const [displayedVersion, setDisplayedVersion] = useState<ResponseVersion | null>(null);
   // Mode baca: ikon di baris aksi jawaban (dilaporkan ChatBotResponse hanya untuk jawaban panjang yang final).
@@ -146,9 +137,6 @@ export function ChatMessageItem({
         <MessageAttachmentTiles attachments={m.attachments} fileNames={m.fileNames} />
       )}
       {plainWait && !reasoning && <ThinkingIndicator />}
-      {m.role === "bot" && m.streaming && !plainWait && !m.reconnecting && m.streamStatus !== "awaiting_input" && !(m.toolActivity && m.toolActivity.length > 0) && (
-        <ActivityStreamHeader startedAt={m.createdAt} stage={m.stages?.at(-1)} attempt={m.retryAttempt} plan={modeQuery.data === "plan"} />
-      )}
       {reasoning && reasoningTop && <ReasoningRow reasoning={reasoning} streaming={streaming} />}
       {m.role === "bot" && topBlocks.map((block) => <ActivityGroup key={`activity-${block.items[0]!.id}`} items={block.items} streaming={streaming} />)}
       {m.role === "bot" && <DelegationRows subagents={m.subagents} background={m.background} conversationId={conversationId} />}
@@ -180,7 +168,6 @@ export function ChatMessageItem({
           onReadingMessageChange={setReadingMessage}
         />
       )}
-      {m.role === "bot" && m.streaming && m.reconnecting && <ReconnectingRow />}
       {m.role === "user" && userHasText && (
         <ChatUserMessage
           message={m}
@@ -198,7 +185,7 @@ export function ChatMessageItem({
           onSelect={selectConversationBranch}
         />
       )}
-      {m.role === "bot" && final && <TurnSummary items={m.toolActivity} durationMs={m.durationMs} />}
+      {m.role === "bot" && (final || m.streamStatus === "cancelled") && <TurnSummary items={m.toolActivity} durationMs={m.durationMs} />}
       {m.role === "bot" && <LearningRows preferences={m.savedPreferences} learned={m.learned} />}
       {m.role === "bot" && final && isLast && !incognito && turnStartedAt !== undefined && (
         <ChatFileChanges variant="footer" conversationId={conversationId} pending={pending} turnStartedAt={turnStartedAt} />

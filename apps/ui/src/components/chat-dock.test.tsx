@@ -37,7 +37,7 @@ describe("ChatDock (14b.16a, K1)", () => {
     expect(document.querySelector("[data-dock]")).not.toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Jump to latest" }));
     expect(onJump).toHaveBeenCalled();
-    expect(screen.getByText("pertanyaan lanjutan")).toBeTruthy();
+    expect(screen.getByText("Queued: pertanyaan lanjutan")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Remove queued message" }));
     expect(onDequeue).toHaveBeenCalledWith(0);
   });

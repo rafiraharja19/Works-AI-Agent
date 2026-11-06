@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { AppWindow, Brain, Check, ChevronRight, Copy, FilePlus, FileText, Globe, Loader2, Pencil, Plug, Search, SlidersHorizontal, Terminal, Wrench, X, type LucideIcon } from "lucide-react";
+import { AppWindow, Brain, Check, ChevronRight, Copy, FilePlus, FileText, Globe, Loader2, Pencil, Plug, Search, SlidersHorizontal, Square, Terminal, Wrench, X, type LucideIcon } from "lucide-react";
 import { ActivityCardBody, hasCardBody } from "@/components/activity/activity-cards";
 import { UnstyledButton } from "@/components/ui/unstyled";
 import { useI18n } from "@/lib/i18n";
@@ -98,7 +98,7 @@ function RowTitle({ item, summary }: { item: ToolActivityItem; summary: string }
   return (
     <span data-activity-summary="" className="min-w-0 truncate">
       {item.kind === "shell" ? (
-        <span className="font-mono text-foreground">$ {target}</span>
+        <span className={`font-mono ${item.status === "cancelled" ? "" : "text-foreground"}`}>$ {target}</span>
       ) : item.kind === "read" ? (
         <>
           {t("act.title.read")} <span className={accent}>{target}</span>
@@ -126,10 +126,10 @@ function ActivityRow({ item, repeat, durationMs, showTitle }: { item: ToolActivi
   const failed = item.status === "error";
   const elapsed = useElapsed(running);
   const duration = formatStepDuration(running ? elapsed : durationMs);
-  const recalled = recalledCount(item);
-  const summary = recalled > 0 ? (recalled === 1 ? t("act.recalled.one") : t("act.recalled.many", { n: recalled })) : item.kind === "search" || item.kind === "fetch" ? (item.target ?? item.summary) : item.summary;
+  const summary = item.kind === "search" || item.kind === "fetch" ? (item.target ?? item.summary) : item.summary;
   const shellOk = item.kind === "shell" && item.status === "ok";
-  const Icon = shellOk ? Check : failed ? X : ICONS[item.kind];
+  const cancelled = item.status === "cancelled";
+  const Icon = shellOk ? Check : failed ? X : cancelled ? Square : ICONS[item.kind];
   const exit = typeof item.exit_code === "number" && item.exit_code !== 0 ? t("act.exit", { code: item.exit_code }) : null;
   const failure = failed ? (exit ?? t("act.failedWith", { code: item.error_code ?? "error" })) : null;
   const cardClass = `overflow-hidden rounded-md ${failed ? "border-l-2 border-destructive bg-destructive/5" : "border border-border/60 bg-surface-2/20"}`;
@@ -140,6 +140,7 @@ function ActivityRow({ item, repeat, durationMs, showTitle }: { item: ToolActivi
         <div data-activity-card={item.kind} className={cardClass}>
           <div className="space-y-1.5 px-3 py-2">
             {failure ? <p className="activity-detail-text font-semibold text-destructive-text">{failure}</p> : null}
+            {cancelled ? <p className="activity-detail-text text-muted-foreground">{t("act.cancelled")}</p> : null}
             <ActivityCardBody item={item} />
           </div>
         </div>
@@ -153,6 +154,7 @@ function ActivityRow({ item, repeat, durationMs, showTitle }: { item: ToolActivi
       {repeat > 1 ? <span className="shrink-0 activity-detail-text tabular-nums">{t("act.repeat", { n: repeat })}</span> : null}
       <span className="flex-1" />
       {failure ? <span className="shrink-0 font-mono activity-detail-text text-destructive-text">{failure}</span> : null}
+      {cancelled ? <span className="shrink-0 activity-detail-text">{t("act.cancelled")}</span> : null}
       {duration ? <span className="shrink-0 activity-detail-text tabular-nums">{duration}</span> : null}
     </>
   );
@@ -176,11 +178,6 @@ function ActivityRow({ item, repeat, durationMs, showTitle }: { item: ToolActivi
           </div>
         ) : null}
       </div>
-      {recalled > 0 ? (
-        <UnstyledButton type="button" onClick={() => (window.location.hash = "#/knowledge")} className="mt-0.5 cursor-pointer rounded-md px-1 activity-detail-text text-accent-link hover:underline">
-          {t("act.recalled.open")}
-        </UnstyledButton>
-      ) : null}
     </li>
   );
 }
@@ -192,8 +189,68 @@ function GroupIcon({ items }: { items: readonly ToolActivityItem[] }) {
   return <Icon className="icon-sm shrink-0" aria-hidden />;
 }
 
-/** Satu grup tool call berurutan (K12): header chevron + label kerja + durasi; terbuka selama berjalan, menutup sendiri bila selesai tanpa galat. */
+/** Baris sendiri "Recalled 2 memories" (mockup G4b): ikon memori, di posisi grupnya (di atas narasi bila grup di posisi 0), terpisah dari grup tool lain. */
+function RecalledRow({ item }: { item: ToolActivityItem }) {
+  const { t } = useI18n();
+  const running = item.status === "running";
+  const n = recalledCount(item);
+  const label = running ? t("act.running.search") : n === 1 ? t("act.recalled.one") : n > 1 ? t("act.recalled.many", { n }) : t("act.recalled.some");
+  const hasBody = Boolean((item.result_preview ?? "").trim());
+  const [manual, setManual] = useState<boolean | null>(null);
+  useActivityCommand(setManual);
+  const open = manual ?? false;
+  const bodyId = useId();
+  const head = (
+    <>
+      {hasBody ? <ChevronRight className={`icon-sm shrink-0 transition-transform duration-(--duration-fast) motion-reduce:transition-none ${open ? "rotate-90" : ""}`} aria-hidden /> : <span className="icon-sm shrink-0" aria-hidden />}
+      {running ? <Loader2 className="icon-sm shrink-0 animate-spin motion-reduce:animate-none" aria-hidden /> : <Brain className="icon-sm shrink-0" aria-hidden />}
+      <span data-recalled-label="">{label}</span>
+    </>
+  );
+  const headClass = "flex min-h-8 items-center gap-2 rounded-md px-1 text-left activity-text text-muted-foreground";
+  return (
+    <section aria-label={label} data-recalled-row="" data-status={item.status} className="space-y-1">
+      <div className="flex flex-wrap items-center gap-x-1">
+        {hasBody ? (
+          <UnstyledButton type="button" onClick={() => setManual(!open)} aria-expanded={open} aria-controls={bodyId} className={`${headClass} cursor-pointer hover:text-foreground`}>
+            {head}
+          </UnstyledButton>
+        ) : (
+          <div className={headClass}>{head}</div>
+        )}
+        {item.auto ? <span data-auto-badge="" className="rounded-full border border-border px-1.5 activity-detail-text">{t("act.auto")}</span> : null}
+        {n > 0 ? (
+          <UnstyledButton type="button" onClick={() => (window.location.hash = "#/knowledge")} className="cursor-pointer rounded-md px-1 activity-detail-text text-accent-link hover:underline">
+            {t("act.recalled.open")}
+          </UnstyledButton>
+        ) : null}
+      </div>
+      {open && hasBody ? (
+        <div id={bodyId} className="ml-6">
+          <ActivityCardBody item={item} />
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+/** Pemanggilan memori (`memory_search`) jadi baris sendiri di atas grup; sisanya satu grup tool. */
 export function ActivityGroup({ items, streaming }: { items: readonly ToolActivityItem[]; streaming: boolean }) {
+  const recalled = items.filter((item) => item.name === "memory_search");
+  if (recalled.length === 0) return <ToolGroup items={items} streaming={streaming} />;
+  const rest = items.filter((item) => item.name !== "memory_search");
+  return (
+    <>
+      {recalled.map((item) => (
+        <RecalledRow key={item.id} item={item} />
+      ))}
+      {rest.length > 0 ? <ToolGroup items={rest} streaming={streaming} /> : null}
+    </>
+  );
+}
+
+/** Satu grup tool call berurutan (K12): header chevron + label kerja + durasi; terbuka selama berjalan, menutup sendiri bila selesai tanpa galat. */
+function ToolGroup({ items, streaming }: { items: readonly ToolActivityItem[]; streaming: boolean }) {
   const { t } = useI18n();
   const summary = summarizeGroup(items);
   const live = summary.status !== "done";

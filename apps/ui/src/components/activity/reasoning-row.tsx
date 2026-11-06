@@ -17,17 +17,6 @@ export function ThinkingIndicator() {
   );
 }
 
-/** "Reconnecting…" (R4d, N14b-86): baris aktivitas di kolom chat, sesudah konten jawaban yang sudah ada; desain sama dengan baris lain. */
-export function ReconnectingRow() {
-  const { t } = useI18n();
-  return (
-    <div data-reconnecting="" role="status" className="flex min-h-8 items-center gap-2 px-1 activity-text text-muted-foreground">
-      <Loader2 className="icon-sm shrink-0 animate-spin motion-reduce:animate-none" aria-hidden />
-      <span>{t("act.reconnecting")}</span>
-    </div>
-  );
-}
-
 /**
  * Baris reasoning (R4c, N14b-44): desain sama dengan baris aksi R4b (chevron, ikon, teks `activity-text`).
  * Terbuka selama berpikir ("Thinking…"), menutup sendiri begitu selesai ("Thought for Ns"); pilihan pengguna menang.

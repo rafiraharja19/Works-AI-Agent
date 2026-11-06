@@ -42,6 +42,7 @@ import { backgroundApi } from "@/lib/bg-command";
 import { goalApi, type GoalCommand } from "@/lib/goal-command";
 import { getConversationModel, resolveModelArg, setConversationModel } from "@/lib/model-command";
 import { AppToolbar } from "@/components/app-toolbar";
+import { ChatRunStatus } from "@/components/activity/chat-run-status";
 import { ChatFileChanges } from "@/components/chat-file-changes";
 import { useAppShell } from "@/lib/app-shell";
 import { ChatDropZone } from "@/components/chat-dropzone";
@@ -698,6 +699,7 @@ function BotPage() {
       <div className="flex h-full min-h-0 w-full flex-col">
       <AppToolbar
         title="Chat"
+        status={<ChatRunStatus message={messages.findLast((m) => m.role === "bot" && m.streaming)} waiting={Boolean(activeQuestion)} />}
         actions={
           <ChatToolbarActions
             railOpen={railOpen}

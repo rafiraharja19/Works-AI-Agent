@@ -123,7 +123,7 @@ const out = (n) => Array.from({ length: n }, (_, i) => `file-${i + 1}.txt`).join
 const DIFF = ["--- a/src/parser.ts", "+++ b/src/parser.ts", "@@ -22,1 +22,4 @@", "-  return parseISO(value)", "+  return parseISO(value, {", '+    in: tz("UTC"),', "+  })"].join(NL);
 
 const APPROVAL = (tool, target, summary) => ({
-  question: `Allow ${tool}?`, header: "Permission", multiSelect: false, kind: "approval", tool, target, reason: "Perintah ini mengubah repositori", summary,
+  question: `Allow ${tool}?`, header: "Permission", multiSelect: false, kind: "approval", tool, target, reason: "Publishes the branch so the PR can be opened.", summary, expires_at: new Date(Date.now() + 582_000).toISOString(),
   detail: { type: "command", text: target },
   options: [{ id: "approve", label: "Allow once", tone: "primary" }, { id: "approve_session", label: "Allow for session" }, { id: "deny", label: "Deny", tone: "danger" }],
 });
@@ -333,6 +333,11 @@ add("berjalan", "Keadaan giliran", "Berjalan (Working… m:ss)", async () => {
   await tool("c1", "shell", "run_shell", "Run command npm test", "npm test", "running");
   await tok("Saya jalankan tes. ");
   await sleep(2200);
+  // Chip antrean (mockup G4b): pesan yang diketik saat agent bekerja.
+  await click(editorBox);
+  await page.send("Input.insertText", { text: "also update the changelog" });
+  await key("Enter", { code: "Enter", vk: 13, text: "\r" });
+  await waitFor(() => ev(`document.querySelector('[aria-label="Queued messages"]')`), 5000);
 }, { hold: true });
 add("berjalan-header", "Keadaan giliran", "Header Working… (teks tanpa tool)", async () => {
   await tok("Saya mulai dari sini. ");
@@ -416,7 +421,9 @@ async function shot(theme, id, state) {
   let shotData;
   for (let attempt = 0; attempt < 4 && !shotData; attempt++) {
     try {
-      shotData = (await page.send("Page.captureScreenshot", { format: "png", clip: { x: 208, y: 100, width: 1072, height: 1000, scale: 1 } })).data;
+      // Dari tepi atas toolbar supaya "Working… 0:23" / "Waiting for you" di samping judul ikut terpotret (G4b).
+      const top = Math.max(0, Math.floor(Number(await ev(`document.querySelector(".app-toolbar")?.getBoundingClientRect().top ?? 100`))));
+      shotData = (await page.send("Page.captureScreenshot", { format: "png", clip: { x: 208, y: top, width: 1072, height: 1100 - top, scale: 1 } })).data;
     } catch (error) {
       if (attempt === 3) throw error;
       await page.send("Page.bringToFront").catch(() => {});

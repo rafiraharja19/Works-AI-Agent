@@ -185,10 +185,10 @@ async function suite(theme) {
 
   await push({ type: "status", stage: "generating" });
   await sleep(500);
-  check("sebelum ada aktivitas: \"Thinking…\" tampil (R4c), tanpa header lama, kartu lama, dan tombol Cancel", await ev(`(() => { const h = document.querySelector("[data-thinking]"); return !!h && /Thinking…/.test(h.innerText) && !document.querySelector("[data-activity-header]") && !document.body.innerText.includes("Composing answer") && ![...document.querySelectorAll("button")].some((b) => /^cancel$/i.test(b.textContent.trim())); })()`));
+  check("sebelum ada aktivitas: \"Thinking…\" tampil (R4c), header Working… di toolbar (G4b) bukan di kolom chat, tanpa kartu lama dan tombol Cancel", await ev(`(() => { const h = document.querySelector("[data-thinking]"); return !!h && /Thinking…/.test(h.innerText) && !document.querySelector("[data-chat-column] [data-activity-header]") && /Working…/.test(document.querySelector(".app-toolbar [data-activity-header]")?.innerText ?? "") && !document.body.innerText.includes("Composing answer") && ![...document.querySelectorAll("button")].some((b) => /^cancel$/i.test(b.textContent.trim())); })()`));
   await push({ type: "tool_activity", id: "c1", name: "run_shell", kind: "shell", summary: "Run command ls", target: "ls -la", status: "running" });
   await sleep(500);
-  check("saat grup tampil, header Working… tidak dobel", await ev(`!document.querySelector("[data-activity-header]")`));
+  check("saat grup tampil, header Working… tetap satu dan di toolbar", await ev(`document.querySelectorAll("[data-activity-header]").length === 1 && !!document.querySelector(".app-toolbar [data-activity-header]")`));
   check("grup berjalan tampil dengan label progresif", (await groupState()) === "running" && /Running a command/.test(String(await headerText())), String(await headerText()));
   check("baris berjalan terbuka (kartu shell terlihat)", await ev(`!!document.querySelector('[data-activity-card="shell"]')`));
   await shot(`${theme}-1-berjalan`);
@@ -280,10 +280,8 @@ async function suite(theme) {
   await sleep(3500);
   check("pembatas goal: Goal, langkah 3 dari 30, alasan lanjut", await ev(`(() => { const t = document.querySelector("[data-goal-divider]")?.innerText ?? ""; return t.includes("step 3") && t.includes("30") && t.includes("continue: tes belum lulus"); })()`));
   check("pembatas goal ada di akhir giliran (G3): sesudah ringkasan giliran dan baris belajar", await ev(`(() => { const d = document.querySelector("[data-goal-divider]"); const s = document.querySelector("[data-turn-summary]"); const l = document.querySelector("[data-learning-rows]"); const f = Node.DOCUMENT_POSITION_FOLLOWING; return !!d && (!s || !!(s.compareDocumentPosition(d) & f)) && (!l || !!(l.compareDocumentPosition(d) & f)); })()`));
-  await click(`document.querySelector("[data-activity-group] > button")`);
-  await sleep(300);
-  check("memory_search tampil sebagai 'Recalled 2 memories' dengan Open Knowledge", await ev(`(() => { const t = document.querySelector("[data-activity-group]")?.innerText ?? ""; return /Recalled 2 memories/.test(t) && /Open Knowledge/.test(t); })()`));
-  check("grup yang berjalan tanpa izin memakai lencana Auto", await ev(`!!document.querySelector("[data-auto-badge]")`));
+  check("memory_search tampil sebagai baris sendiri 'Recalled 2 memories' (G4b), di luar grup, dengan Open Knowledge", await ev(`(() => { const r = document.querySelector("[data-recalled-row]"); const t = r?.innerText ?? ""; return /Recalled 2 memories/.test(t) && /Open Knowledge/.test(t) && !r.closest("[data-activity-group]") && !document.querySelector("[data-activity-group]"); })()`));
+  check("baris yang berjalan tanpa izin memakai lencana Auto", await ev(`!!document.querySelector("[data-recalled-row] [data-auto-badge]")`));
   check("preferensi: 'Saved preference: Language: Indonesian' dengan Undo", await ev(`/Saved preference: Language: Indonesian/.test(document.querySelector("[data-learning-rows]")?.innerText ?? "") && /Undo/.test(document.querySelector("[data-learning-rows]")?.innerText ?? "")`));
   check("belajar otomatis ditarik ulang: 'Remembered: Suka kopi' dengan Undo", await ev(`/Remembered: Suka kopi/.test(document.querySelector("[data-learning-rows]")?.innerText ?? "")`), String(await ev(`document.querySelector("[data-learning-rows]")?.innerText ?? null`)));
   await ev(`document.querySelector("[data-goal-divider]")?.scrollIntoView({ block: "center" })`);
@@ -318,8 +316,8 @@ async function suite(theme) {
   const errBtn = `document.querySelector('[data-activity-row="edit"] button[aria-expanded]')`;
   check("baris galat terbuka dengan kartu rincian", (await ev(`${errBtn}?.getAttribute("aria-expanded")`)) === "true" && (await ev(`!!document.querySelector('[data-activity-row="edit"] [data-activity-card] [id]')`)));
   await ev(`${errBtn}.scrollIntoView({ block: "center" })`);
-  await sleep(300);
-  await ev(`${errBtn}.__marker = 1; window.__hit = null; document.addEventListener("click", (e) => { window.__hit = e.target.tagName + ":" + (e.target.closest("[data-activity-row]")?.getAttribute("data-activity-row") ?? "-"); }, { once: true, capture: true })`);
+  await sleep(1200); // tata letak harus tenang (grup lain menutup sendiri ±600 ms) sebelum klik koordinat
+  await ev(`${errBtn}.__marker = 1; window.__hit = null; document.addEventListener("click", (e) => { window.__hit = e.target.tagName + ":" + (e.target.closest("[data-activity-row]")?.getAttribute("data-activity-row") ?? "-") + ":" + e.target.className.toString().slice(0, 80) + ":" + e.clientX + "," + e.clientY + " btn=" + JSON.stringify(document.querySelector('[data-activity-row="edit"] button[aria-expanded]').getBoundingClientRect()); }, { once: true, capture: true })`);
   await click(errBtn);
   await sleep(300);
   check("klik baris galat melipat kartunya", (await ev(`${errBtn}?.getAttribute("aria-expanded")`)) === "false" && (await ev(`!document.querySelector('[data-activity-row="edit"] [data-activity-card] [id]')`)), String(await ev(`${errBtn}?.getAttribute("aria-expanded") + "/" + !!document.querySelector('[data-activity-row="edit"] [data-activity-card]') + " marker=" + ${errBtn}?.__marker + " hit=" + window.__hit`)));
@@ -390,7 +388,7 @@ async function suite(theme) {
   await page.send("Input.insertText", { text: "uji sambung ulang" });
   await key("Enter", { code: "Enter", vk: 13, text: "\r" });
   const sawReconnecting = await waitFor(() => ev(`/Reconnecting…/.test(document.querySelector("[data-reconnecting]")?.innerText ?? "")`), 8000);
-  check("stream putus tanpa frame penutup: baris \"Reconnecting…\" tampil di kolom chat (R4d), bukan header", Boolean(sawReconnecting) && await ev(`!document.querySelector("[data-activity-header]") && !!document.querySelector("[data-reconnecting]")?.closest("[data-chat-column], [data-page-scroll]") && getComputedStyle(document.querySelector("[data-reconnecting] span")).fontSize === getComputedStyle(document.querySelector("[data-thinking], [data-reconnecting]")).fontSize`));
+  check("stream putus tanpa frame penutup: \"Reconnecting…\" satu baris di tengah tepat di atas composer (G4b), bukan header atau baris jawaban", Boolean(sawReconnecting) && await ev(`(() => { const r = document.querySelector("[data-reconnecting]"); const c = document.querySelector("[data-chat-composer]"); if (!r || !c) return false; const a = r.getBoundingClientRect(), b = c.getBoundingClientRect(); const mid = (a.left + a.right) / 2, cmid = (b.left + b.right) / 2; return !document.querySelector("[data-activity-header]") && !r.closest("[data-chat-column]") && a.bottom <= b.top + 1 && Math.abs(mid - cmid) < 24; })()`));
   await shot(`${theme}-5-reconnecting`);
   await waitFor(() => ev(`typeof window.__push2 === "function"`), 8000);
   check("penyambungan memakai ?after=<id terakhir>", await ev(`window.__eventsUrls.some((u) => u.endsWith("/api/tasks/t-rc/events?after=1"))`), String(await ev(`window.__eventsUrls.join(",")`)));
