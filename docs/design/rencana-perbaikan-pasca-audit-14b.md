@@ -626,26 +626,31 @@ Berurutan; semuanya di lajur rail.
 - **Acuan:** mockup 0.2.
   - Hapus `min-h-48` (`:309`) dan `min-h-[4.5rem]`.
   - Shell: `--surface-2`, hairline, radius 12, padding 14px 16px, margin 4px 0 8px.
-  - Header: kiri label 13 secondary, kanan "1 of 2"; separator penuh di bawahnya.
+  - Header: kiri label 13 secondary, kanan "1 of 2"; tanpa separator (keputusan pemilik 2026-11-07), jarak ke judul 4px.
   - Judul 15/500 dengan margin 4px 0 8px.
-  - Opsi `.opt`: padding 9px 10px, radius 8, gap 10; hover `--surface-1`.
+  - Opsi `.opt`: tombol terpisah, border 0.5px `--border`, latar `--surface-2`, padding 9px 10px, radius 8, gap 10, jarak antar opsi 6px (daftar flex kolom); hover `--surface-1` + border `--border-strong`.
     - Terpilih: hairline `--border-accent` + latar `--bg-accent`. Label tidak tebal, nomor tidak terisi.
     - Nomor `.num` 20px radius 6 hairline-strong 11px.
     - Deskripsi 13px secondary.
     - "Other…" dengan deskripsi "Type your own answer in the composer".
-  - Footer kanan: separator di atasnya; galat inline 13px `--text-danger` di kiri ("Choose an option first"); Back (langkah 2+); tombol utama "Next" / "Submit" berlatar `--text-primary` dengan `kbd` "Ctrl ⏎".
+  - Footer kanan: tanpa separator, margin-top 10px; galat inline 13px `--text-danger` di kiri ("Choose an option first"); Back (langkah 2+); tombol utama "Next" / "Submit" berlatar `--text-primary` dengan `kbd` "Ctrl ⏎".
   - × skip di header dihapus. Skip tetap lewat composer ("Type your own answer").
-  - Confirm: judul 15/500 dan deskripsi 13px margin-bottom 12, tombol utama + "Not now".
+  - Confirm: judul 15/500 dan deskripsi 13px, tanpa separator, tombol utama + "Not now" margin-top 10px.
 - **Selesai bila:** tes interaksi kartu yang ada diperbarui; screenshot gerbang Choice (2 langkah) dan Confirm.
 
 ### 7.3 Kartu izin (Approval) — Sonnet medium
 - **Berkas:** `question-card.tsx` (bagian approval), pemanggil API persetujuan.
 - **Acuan:**
-  - Header: judul 15/500 dengan ikon `ti-terminal-2` (ikon sesuai jenis aksi; jangan Shield); kanan "Expires in m:ss" 13px muted dengan `ti-clock` (tanpa warna warning).
-  - Deskripsi 13px.
-  - `pre` command tampil sekali: `--surface-1`, radius 8, padding 8px 10px, 12px, max-height 120px, overflow auto.
-  - Separator.
-  - Tiga opsi `.opt` bernomor: Allow once, Allow for this chat, Deny.
+  - Header: 13px `--text-secondary` dengan ikon `ti-terminal-2` (ikon sesuai jenis aksi; jangan Shield; keputusan pemilik 2026-11-07, bukan 15/500); kanan "Expires in m:ss" 13px muted dengan `ti-clock` (tanpa warna warning).
+  - Deskripsi 13px secondary, jarak 4px dari header. Tanpa separator header/footer.
+  - Blok command tampil sekali, bergaya editor:
+    - `--surface-1`, radius 8, mono 12px, tinggi baris 20px, max-height 128px (6 baris + scrollbar 8px), overflow auto, `padding-bottom` 10px agar scrollbar horizontal tidak menutupi baris terakhir.
+    - Kolom nomor baris sticky (kiri), rata kanan, `--text-muted`, tidak bisa diseleksi, garis vertikal 0.5px `--border`; tanpa garis horizontal antar baris (keputusan pemilik 2026-11-07).
+    - Warna syntax per token (tokenizer regex sederhana), latar baris polos `--surface-1`: kata kunci/cmdlet `--text-accent`; string `--text-success`; variabel `--text-warning`; flag/parameter `--text-secondary`; komentar `--text-muted` miring; lainnya `--text-primary`.
+    - Scrollbar `.thin` (8px, thumb `--border-strong`, tanpa panah).
+    - Gradien pudar 16px di bawah (hilang di dasar) + baris 12px secondary "N lines · Copy" untuk command panjang.
+  - Keadaan "Approval (file edit)": header 13px secondary `ti-file-diff` "Edit file" + path mono; blok diff bergaya foto pemilik `docs/design/foto-pasca-audit/12-diff-warna.png`: nomor lama/baru sticky di kiri, baris dihapus latar `--bg-danger` teks `--text-danger` tanda `−`, baris ditambah latar `--bg-success` teks `--text-success` tanda `+`, konteks polos teks `--text-secondary`; batas tinggi, gulir, dan gradien sama dengan blok command; baris kecil "+N −M lines".
+  - Tiga opsi `.opt` bernomor (bergaya tombol seperti 7.2): Allow once, Allow for this chat, Deny.
 - **Logika:**
   - "Allow for this chat" memanggil jalur persetujuan yang sama dengan `scope=session`, lalu backend memanggil `grant_session`.
   - Untuk aksi non-jalur (shell tanpa jalur luar), sesi mengecek apakah izin per-chat sudah ada untuk tier itu. Bila belum, opsi ini disembunyikan untuk jenis tersebut dan dicatat.
@@ -655,7 +660,7 @@ Berurutan; semuanya di lajur rail.
 - **Berkas:** `question-card.tsx`, composer (pil).
 - **Acuan:**
   - Answered: baris 13px secondary dengan `ti-circle-check`, isi "Answered · Approach: … · Scope: …" + tautan "Show" (membuka detail). Tanpa kartu.
-  - Expired: kartu dengan judul dan `pre` ber-opacity .4, lalu baris "Expired — the command was not run" dengan `ti-clock-off`.
+  - Expired: kartu dengan header "Run command" kiri dan `ti-clock-off` "Expired" kanan (13px secondary), blok command ber-opacity .4, lalu baris "The command was not run".
   - Cancelled (baru): baris 13px dengan `ti-circle-x`, isi "Cancelled · <pertanyaan>". Pemicunya: giliran dihentikan saat kartu terbuka.
   - Pil tunggu di atas composer, di tengah: 12px, padding 4px 10px, radius 99, `--surface-2`, hairline, ikon `ti-arrow-up`, teks "Works is waiting for your answer". Tampil selama kartu Choice, Confirm, atau Approval terbuka.
   - Placeholder composer: "Type your own answer" (pertanyaan), "Tell Works what to do instead" (izin), "Reply to Works" (normal).
