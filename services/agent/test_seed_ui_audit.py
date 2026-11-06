@@ -53,6 +53,24 @@ class SeedUiAuditCase(unittest.TestCase):
         self.assertEqual(sum(self.seed.seed(self.data).values()), 0)
         self.assertEqual(db.scalar("SELECT COUNT(*) FROM conversations"), before)
 
+    def test_demo_seed_is_idempotent(self):
+        os.environ["WORKS_DATA_DIR"] = str(self.data)  # setUp memulihkan nilai awal lewat patch.dict
+        made = self.seed.seed_demo(self.data)
+        self.assertEqual(made, {"plain": 3, "channel": 2, "sidechat": 1, "chapter": 2, "galeri": 1, "checkpoint": 2, "memory": 3})
+        self.assertEqual(self.count("origin_channel = 'whatsapp'"), 1)
+        galeri = db.scalar("SELECT id FROM conversations WHERE title = ?", (self.seed.DEMO_GALERI,))
+        self.assertEqual(db.scalar("SELECT COUNT(*) FROM messages WHERE conversation_id = ? AND tool_activity IS NOT NULL", (galeri,)), 9)
+        self.assertEqual(sum(self.seed.seed_demo(self.data).values()), 0)
+
+    def test_demo_seed_refuses_unsafe_targets(self):
+        with mock.patch.dict(os.environ, {"WORKS_DATA_DIR": ""}):
+            with self.assertRaises(SystemExit):
+                self.seed.seed_demo(self.data)
+        with self.assertRaises(SystemExit):  # WORKS_DATA_DIR (tmp) berbeda dari --data-dir
+            self.seed.seed_demo(Path(self.tmp.name) / "lain")
+        with self.assertRaises(SystemExit):  # di dalam repo
+            self.seed.refuse_real_data_dir(_MANUAL / "x")
+
     def test_refuses_the_real_app_data_directory(self):
         fake_appdata = Path(self.tmp.name) / "Roaming"
         with mock.patch.dict(os.environ, {"APPDATA": str(fake_appdata), "LOCALAPPDATA": str(fake_appdata / "Local")}):
