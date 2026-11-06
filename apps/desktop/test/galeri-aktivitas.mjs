@@ -4,10 +4,14 @@
  * Tiap skenario dipotret tertutup DAN terbuka bila ada bagian yang bisa dilipat, dan teks yang tampil disimpan ke teks.json.
  *
  *   npm run test:galeri-aktivitas   (butuh `npm run build` di apps/ui dan Python backend)
- *   GALERI_ONLY=shell-ok,edit-file  hanya skenario itu;  GALERI_THEMES=light  hanya satu tema
+ *   npm run test:galeri-aktivitas -- --only shell-gagal,izin-sekali   hanya skenario itu (terang dan gelap)
+ *   npm run test:galeri-aktivitas -- --only shell-gagal --theme dark  hanya satu tema
+ *     Nama skenario = bagian nama berkas PNG (`<tema>-<nama>-<tertutup|terbuka|tampil>.png`); nama salah → galat + daftar nama.
+ *     Dengan --only, teks.json hanya memperbarui entri terpilih; PNG skenario lain tidak disentuh.
+ *   Env GALERI_ONLY dan GALERI_THEMES masih dibaca sebagai cadangan.
  */
 import { execFileSync, spawn } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -21,17 +25,8 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const python = [process.env.WORKS_PYTHON, join(repoRoot, "services", "agent", ".venv", "Scripts", "python.exe"), "D:/VSCode/Works-AI-Agent/services/agent/.venv/Scripts/python.exe"].find((p) => p && existsSync(p));
 if (!python) throw new Error("Python backend tidak ditemukan (isi WORKS_PYTHON)");
 
-const dataDir = mkdtempSync(join(tmpdir(), "works-galeri-"));
-execFileSync(python, ["-I", join(repoRoot, "services", "agent", "scripts", "manual", "seed_ui_audit.py"), "--data-dir", dataDir], { stdio: "pipe" });
-const port = 19000 + Math.floor(Math.random() * 900);
-const env = { ...process.env, WORKS_DATA_DIR: dataDir, WORKS_DEBUG_PORT: String(port), WORKS_PYTHON: python };
-delete env.ELECTRON_RUN_AS_NODE;
-const electron = spawn(createRequire(import.meta.url)("electron"), [desktopDir], { env, stdio: "ignore" });
-
 const outDir = process.env.GALERI_OUT || join(repoRoot, "docs", "status", "uji-14b", "G3", "galeri");
 mkdirSync(outDir, { recursive: true });
-const only = process.env.GALERI_ONLY ? new Set(process.env.GALERI_ONLY.split(",")) : null;
-const themes = process.env.GALERI_THEMES ? process.env.GALERI_THEMES.split(",") : ["light", "dark"];
 const texts = {};
 const problems = [];
 let page;
@@ -400,6 +395,36 @@ add("ringkasan-jamak", "Ringkasan", "Ringkasan: jamak dan tunggal", async () => 
 
 const SETTLE = { default: 1600, learned: 3800 };
 
+// Flag: --only a,b  --theme light|dark  (atau --only=a,b). Dicek sebelum Electron dan seed dijalankan.
+const fail = (msg) => { console.error(`galeri: ${msg}`); process.exit(2); };
+function flag(name) {
+  const argv = process.argv.slice(2);
+  const i = argv.findIndex((a) => a === name || a.startsWith(name + "="));
+  if (i < 0) return null;
+  if (argv[i].includes("=")) return argv[i].slice(name.length + 1);
+  if (argv[i + 1] === undefined) fail(`${name} butuh nilai`);
+  return argv[i + 1];
+}
+const VALID_IDS = [...S.map((sc) => sc.id), "reconnecting"];
+const onlyArg = flag("--only") ?? process.env.GALERI_ONLY ?? null;
+const only = onlyArg === null ? null : new Set(onlyArg.split(",").map((s) => s.trim()).filter(Boolean));
+if (only) {
+  const unknown = [...only].filter((id) => !VALID_IDS.includes(id));
+  if (unknown.length) fail(`nama skenario tidak dikenal: ${unknown.join(", ")}\nnama yang valid: ${VALID_IDS.join(", ")}`);
+  if (only.size === 0) fail(`--only kosong. nama yang valid: ${VALID_IDS.join(", ")}`);
+}
+const themeArg = flag("--theme") ?? process.env.GALERI_THEMES ?? null;
+const themes = themeArg === null ? ["light", "dark"] : themeArg.split(",").map((s) => s.trim());
+const badTheme = themes.filter((t) => t !== "light" && t !== "dark");
+if (badTheme.length) fail(`tema tidak dikenal: ${badTheme.join(", ")} (pilih light atau dark)`);
+
+const dataDir = mkdtempSync(join(tmpdir(), "works-galeri-"));
+execFileSync(python, ["-I", join(repoRoot, "services", "agent", "scripts", "manual", "seed_ui_audit.py"), "--data-dir", dataDir], { stdio: "pipe" });
+const port = 19000 + Math.floor(Math.random() * 900);
+const env = { ...process.env, WORKS_DATA_DIR: dataDir, WORKS_DEBUG_PORT: String(port), WORKS_PYTHON: python };
+delete env.ELECTRON_RUN_AS_NODE;
+const electron = spawn(createRequire(import.meta.url)("electron"), [desktopDir], { env, stdio: "ignore" });
+
 /** Buka/tutup semua bagian yang bisa dilipat pada pesan bot terakhir (beberapa putaran karena baris anak baru muncul sesudah grup terbuka). */
 async function setOpen(open) {
   for (let pass = 0; pass < 4; pass++) {
@@ -526,7 +551,10 @@ try {
   await waitFor(() => ev(`typeof window.works === "object" && !!window.works.apiBase`), 60_000);
   await page.send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 1100, deviceScaleFactor: 1, mobile: false });
   for (const theme of themes) await suite(theme);
-  writeFileSync(join(outDir, "teks.json"), JSON.stringify(texts, null, 2));
+  // Dengan --only, gabungkan ke teks.json yang ada agar entri skenario lain tidak hilang.
+  const teksPath = join(outDir, "teks.json");
+  const lama = only && existsSync(teksPath) ? JSON.parse(readFileSync(teksPath, "utf8")) : {};
+  writeFileSync(teksPath, JSON.stringify({ ...lama, ...texts }, null, 2));
 } catch (error) {
   problems.push(`skrip: ${error?.stack ?? error}`);
 } finally {
