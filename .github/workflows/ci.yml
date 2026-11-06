@@ -5,8 +5,9 @@ name: CI
 #  - paths-ignore: perubahan yang hanya menyentuh docs/ atau *.md di akar tidak memicu CI. (services/agent/docs/ TIDAK diabaikan:
 #    test_docs_sync membaca code-map.md dan api-endpoints.md di sana.)
 #  - push ke main hanya menjalankan smoke (typecheck UI + unit desktop): kodenya sudah lulus tes penuh sebagai PR.
-#  - venv dan node_modules di-cache (actions/cache) dengan kunci hash requirements.lock / package-lock.json.
-#    ci_prepare.py membaca penanda .lock-hash di dalam cache dan melewati instalasi bila cocok.
+#  - GitHub-hosted: venv dan node_modules di-cache (actions/cache) dengan kunci hash requirements.lock / package-lock.json.
+#    ci_prepare.py membaca penanda .lock-hash dan melewati instalasi bila cocok.
+#    Runner lokal (CI_RUNNER=self): tanpa actions/cache dan cache npm; checkout clean:false menjaga folder itu di disk runner.
 on:
   pull_request:
     paths-ignore: ["docs/**", "*.md"]
@@ -28,6 +29,9 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Runner lokal: jangan `git clean -ffdx`, supaya venv/node_modules (di-ignore) dipakai ulang antar-run.
+          clean: ${{ vars.CI_RUNNER != 'self' }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.14"
@@ -35,6 +39,7 @@ jobs:
         with:
           node-version: "24"
       - name: Cache venv backend
+        if: vars.CI_RUNNER != 'self'
         uses: actions/cache@v4
         with:
           path: services/agent/.venv
@@ -49,15 +54,20 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Runner lokal: jangan `git clean -ffdx`, supaya venv/node_modules (di-ignore) dipakai ulang antar-run.
+          clean: ${{ vars.CI_RUNNER != 'self' }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.14"
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
-          cache: npm
+          # Runner lokal: tanpa cache npm (tar/unduh macet); node_modules disimpan di disk runner.
+          cache: ${{ vars.CI_RUNNER == 'self' && ' ' || 'npm' }}
           cache-dependency-path: package-lock.json
       - name: Cache node_modules
+        if: vars.CI_RUNNER != 'self'
         uses: actions/cache@v4
         with:
           path: node_modules
