@@ -15,7 +15,7 @@ Status: ☐ belum · ◐ berjalan · ☑ merge · ⏸ menunggu pemilik. Kolom "B
 | Id | Judul | Status | PR | Commit merge | Uji | Beda tersisa |
 |---|---|---|---|---|---|---|
 | 0.1 | Dokumen dasar | ◐ | | | | |
-| 0.2 | Mockup kartu pertanyaan/izin | ⏸ | #293 | | docs/status/uji-14b/p0-2/ | menunggu persetujuan pemilik atas tampilan; keputusan pemilik: header Approval tetap 13px abu-abu (bukan 15/500); kode tampil seperti editor (nomor baris + garis antar baris) |
+| 0.2 | Mockup kartu pertanyaan/izin | ⏸ | #293 | | docs/status/uji-14b/p0-2/ | menunggu persetujuan pemilik atas tampilan; keputusan pemilik: header Approval tetap 13px abu-abu (bukan 15/500); kode tampil seperti editor (nomor baris, tanpa garis antar baris), warna syntax per token, keadaan Approval (file edit) dengan diff merah/hijau |
 | 0.3 | Mockup toolbar, menu ⋯, Environment | ☐ | | | | |
 | 0.4 | Mockup Appearance + Notifications | ☐ | | | | |
 | 0.5 | Lembar spesifikasi mockup | ☐ | | | | |

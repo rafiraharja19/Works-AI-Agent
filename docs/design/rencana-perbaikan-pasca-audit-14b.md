@@ -645,9 +645,11 @@ Berurutan; semuanya di lajur rail.
   - Deskripsi 13px secondary, jarak 4px dari header. Tanpa separator header/footer.
   - Blok command tampil sekali, bergaya editor:
     - `--surface-1`, radius 8, mono 12px, tinggi baris 20px, max-height 128px (6 baris + scrollbar 8px), overflow auto, `padding-bottom` 10px agar scrollbar horizontal tidak menutupi baris terakhir.
-    - Kolom nomor baris sticky (kiri), rata kanan, `--text-muted`, tidak bisa diseleksi, garis vertikal 0.5px `--border`; garis horizontal 0.5px `--border` antar baris (bukan di bawah baris terakhir).
+    - Kolom nomor baris sticky (kiri), rata kanan, `--text-muted`, tidak bisa diseleksi, garis vertikal 0.5px `--border`; tanpa garis horizontal antar baris (keputusan pemilik 2026-11-07).
+    - Warna syntax per token (tokenizer regex sederhana), latar baris polos `--surface-1`: kata kunci/cmdlet `--text-accent`; string `--text-success`; variabel `--text-warning`; flag/parameter `--text-secondary`; komentar `--text-muted` miring; lainnya `--text-primary`.
     - Scrollbar `.thin` (8px, thumb `--border-strong`, tanpa panah).
     - Gradien pudar 16px di bawah (hilang di dasar) + baris 12px secondary "N lines · Copy" untuk command panjang.
+  - Keadaan "Approval (file edit)": header 13px secondary `ti-file-diff` "Edit file" + path mono; blok diff bergaya foto pemilik `docs/design/foto-pasca-audit/12-diff-warna.png`: nomor lama/baru sticky di kiri, baris dihapus latar `--bg-danger` teks `--text-danger` tanda `−`, baris ditambah latar `--bg-success` teks `--text-success` tanda `+`, konteks polos teks `--text-secondary`; batas tinggi, gulir, dan gradien sama dengan blok command; baris kecil "+N −M lines".
   - Tiga opsi `.opt` bernomor (bergaya tombol seperti 7.2): Allow once, Allow for this chat, Deny.
 - **Logika:**
   - "Allow for this chat" memanggil jalur persetujuan yang sama dengan `scope=session`, lalu backend memanggil `grant_session`.
