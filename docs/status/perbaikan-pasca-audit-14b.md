@@ -22,7 +22,7 @@ Status: ☐ belum · ◐ berjalan · ☑ merge · ⏸ menunggu pemilik. Kolom "B
 | 1.1 | Tes interaksi ke CI | ☐ | | | | |
 | 1.2 | Gerbang kesesuaian mockup | ☐ | | | | |
 | 1.3 | Seed demo | ☐ | | | | |
-| 2.1 | Hapus chip + Reading mode (frontend) | ☑ (menunggu merge) | PR 2.1 | | tsc bersih; vitest 1002 lulus; 1 gagal test-prism-language-map (modul Prism, tidak terkait) | event SSE chip diabaikan; tipe/SSE/store dibersihkan di 2.2 |
+| 2.1 | Hapus chip + Reading mode (frontend) | ☑ (menunggu merge) | #294 | | tsc bersih; vitest 1002 lulus; 1 gagal test-prism-language-map (modul Prism, tidak terkait) | event SSE chip diabaikan; tipe/SSE/store dibersihkan di 2.2 |
 | 2.2 | Hapus chip (backend) | ☐ | | | | |
 | 2.3 | Hapus ikon ↵ | ☐ | | | | |
 | 2.4 | Mode di Environment | ☐ | | | | |
