@@ -80,6 +80,21 @@ jobs:
           key: node-${{ runner.os }}-node24-${{ hashFiles('package-lock.json') }}
       - name: Siapkan node_modules
         run: python scripts/ci_prepare.py node
+      - name: Pasang binary Electron (ci_prepare memakai --ignore-scripts)
+        if: github.event_name != 'push'
+        run: node node_modules/electron/install.js
+      - name: Cache venv backend
+        if: vars.CI_RUNNER != 'self'
+        uses: actions/cache@v4
+        with:
+          path: services/agent/.venv
+          key: venv-${{ runner.os }}-py3.14-${{ hashFiles('services/agent/requirements.lock') }}
+      - name: Siapkan venv (dipakai seed dan backend uji Electron)
+        if: github.event_name != 'push'
+        run: python scripts/ci_prepare.py venv
+      - name: Build UI (dipakai shell Electron)
+        if: github.event_name != 'push'
+        run: npm run build -w @works/ui
       - name: "UI dan desktop (PR, tes penuh)"
         if: github.event_name != 'push'
         run: node scripts/test-all.mjs ui desktop

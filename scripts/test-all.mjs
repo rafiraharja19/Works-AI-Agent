@@ -18,6 +18,9 @@ const suites = [
   { name: "ui lint", cmd: npm, args: ["run", "lint", "-w", "@works/ui"], cwd: root }, // 0 galat; peringatan boleh (belum dibersihkan)
   { name: "ui vitest", cmd: npm, args: ["test", "-w", "@works/ui"], cwd: root },
   { name: "desktop unit", cmd: npm, args: ["test", "-w", "@works/desktop"], cwd: root },
+  // Electron nyata (CDP), data seed sementara; butuh build UI dan venv backend (lihat job ui-desktop di CI).
+  { name: "desktop activity-interaksi", cmd: npm, args: ["run", "test:activity-interaksi", "-w", "@works/desktop"], cwd: root },
+  { name: "desktop chat-16-lanjut-interaksi", cmd: npm, args: ["run", "test:chat-16-lanjut-interaksi", "-w", "@works/desktop"], cwd: root },
 ];
 
 const only = process.argv.slice(2);
