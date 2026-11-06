@@ -244,6 +244,8 @@ add("izin-menunggu", "Izin", "Menunggu izin (kartu + chip)", async () => {
 }, {});
 for (const [id, label, optId] of [["izin-sekali", "Allowed once", "Allow once"], ["izin-ditolak", "Denied", "Deny"]]) {
   add(id, "Izin", label, async () => {
+    // Percakapan baru: id diketahui sejak frame pertama (seperti backend), supaya jejak "Allowed once" tidak direset saat done.
+    await push({ type: "status", stage: "generating", conversation_id: "conv-uji" });
     await push({ type: "ask_user_question", pending_id: "p-1", conversation_id: null, questions: [APPROVAL("run_shell", "git push origin fix-parser-utc", "Run git push")] });
     await ev(`window.__close()`);
     await waitFor(() => ev(`document.querySelector("[data-question-card][data-kind=approval]")`), 5000);
@@ -416,6 +418,8 @@ const turnText = () => ev(`(() => { const msgs = [...document.querySelectorAll("
 const dockText = () => ev(`(() => { const d = document.querySelector("[data-chat-composer]")?.closest("[data-dock]") ?? document.querySelector("[data-chat-composer]")?.parentElement; return d?.innerText ?? ""; })()`);
 
 async function shot(theme, id, state) {
+  // Data uji tanpa penyedia AI: sembunyikan spanduk setup hanya saat memotret (perilaku aplikasi tidak diubah).
+  await ev(`document.querySelectorAll("[role=status]").forEach((el) => { if (/not connected to an AI provider/.test(el.textContent || "")) el.style.display = "none"; })`);
   await ev(`(() => { const msgs = [...document.querySelectorAll("[data-chat-column] [id^=msg-]")]; msgs[0]?.scrollIntoView({ block: "start" }); })()`);
   await sleep(350);
   let shotData;

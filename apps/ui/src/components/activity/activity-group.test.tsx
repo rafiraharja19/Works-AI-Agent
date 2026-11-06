@@ -126,6 +126,16 @@ describe("ActivityGroup (14b.9b)", () => {
     expect(view.container.querySelectorAll("[data-activity-group]").length).toBe(1);
   });
 
+  it("G4b: item yang menunggu izin tidak tampil sebagai grup (hanya kartu izin); item lain tetap", async () => {
+    const { container } = renderWithApp(<ActivityGroup items={[item("w", { status: "waiting_approval" })]} streaming />);
+    expect(container.querySelector("[data-activity-group]")).toBeNull();
+    expect(screen.queryByText("Waiting for your approval…")).toBeNull();
+    cleanup();
+    const view = renderWithApp(<ActivityGroup items={[item("w", { status: "waiting_approval" }), item("o")]} streaming={false} />);
+    await screen.findByRole("button", { name: /Ran 1 command/ });
+    expect(view.container.querySelectorAll("[data-activity-card]").length).toBeLessThanOrEqual(1);
+  });
+
   it("muat ulang riwayat: mapRow memulihkan toolActivity dari baris tersimpan", () => {
     const message = mapRow({
       id: "m1", conversation_id: "c", role: "assistant", content: "x", artifacts: null, attachments: null, images: null, image_url: null, model: null,
