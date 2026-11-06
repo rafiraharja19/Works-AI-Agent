@@ -18,7 +18,6 @@ export function ChatActionBar({
   canRetry,
   onRetry,
   forkAction,
-  readingAction,
   alwaysVisible = false,
 }: {
   messageId: string;
@@ -29,7 +28,6 @@ export function ChatActionBar({
   /** Tombol cabang (fork), dirender setelah Ulangi. */
   forkAction?: ReactNode;
   /** Ikon Mode baca (jawaban panjang); sudah berukuran/berstyle sejajar tombol aksi lain. */
-  readingAction?: ReactNode;
   /** Jawaban terakhir selalu menampilkan aksi; jawaban lain baru saat hover atau fokus (14b.10a-4). */
   alwaysVisible?: boolean;
 }) {
@@ -136,7 +134,6 @@ export function ChatActionBar({
           </IconButton>
         )}
         {forkAction}
-        {readingAction}
         <span data-message-time="" className="[@media(hover:hover)]:opacity-0 focus-within:opacity-100 group-hover/message:opacity-100 transition-opacity duration-(--duration-fast)">
           <MessageTimestamp createdAt={createdAt} />
         </span>

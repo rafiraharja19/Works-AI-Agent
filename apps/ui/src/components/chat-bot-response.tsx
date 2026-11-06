@@ -1,7 +1,6 @@
-import { collectResponseSections, isLongReadingAnswer } from "@/lib/chat/sections";
+import { collectResponseSections } from "@/lib/chat/sections";
 import { SectionActionsContext } from "@/lib/chat/section-context";
 import { useI18n } from "@/lib/i18n";
-import type { ReadingMessage } from "@/components/chat-reading-mode";
 import { segmentsForMessage } from "@/lib/chat-segments";
 import { pairBeforeAfter } from "@/lib/code-block-meta";
 import type { ResponseOutline } from "@/lib/chat/outline";
@@ -47,13 +46,11 @@ export function ChatBotResponse({
   onOpenPanel,
   onRespondToAction,
   onDisplayedVersionChange,
-  onReadingMessageChange,
   activityInserts,
   allowSectionActions = false,
   canSendSectionFollowup = false,
 }: {
   /** Melaporkan pesan yang layak dibuka di Mode baca (jawaban panjang final), atau null. */
-  onReadingMessageChange?: (message: ReadingMessage | null) => void;
   message: BotMessage;
   allowSectionActions?: boolean;
   canSendSectionFollowup?: boolean;
@@ -102,7 +99,7 @@ export function ChatBotResponse({
   const selected = allVersions[safePosition];
   const showingLatest = safePosition === latestPosition;
 
-  const displayedMessage = useMemo<ReadingMessage>(
+  const displayedMessage = useMemo(
     () => ({
       id: message.id,
       text: selected.text,
@@ -174,14 +171,6 @@ export function ChatBotResponse({
   useEffect(() => {
     onDisplayedVersionChange?.(selected);
   }, [onDisplayedVersionChange, selected]);
-
-  // Mode baca tidak lagi tombol teks di atas jawaban: pemanggil menampilkannya sebagai ikon di baris aksi jawaban.
-  const longReading = Boolean(
-    sectionData && isLongReadingAnswer(sectionData.markdown, sectionData.sections.length),
-  );
-  useEffect(() => {
-    onReadingMessageChange?.(longReading ? displayedMessage : null);
-  }, [onReadingMessageChange, longReading, displayedMessage]);
 
   return (
     <div className="space-y-2">

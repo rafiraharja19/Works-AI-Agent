@@ -27,7 +27,6 @@ function setup(extra: Partial<ConversationMenuProps> = {}) {
     onRename: vi.fn(),
     onArchive: vi.fn(),
     onFork: vi.fn(),
-    onReadingMode: vi.fn(),
     ...extra,
   };
   render(<ConversationMenu {...props} />);
@@ -40,7 +39,7 @@ const names = async () => (await screen.findAllByRole("menuitem")).map((item) =>
 describe("ConversationMenu (14b.5g)", () => {
   it("memuat item sesuai rencana dan tanpa Keep awake di browser biasa", async () => {
     setup();
-    expect(await names()).toEqual(["Side chatCtrl+;", "Background tasks", "Plan mode", "Set goal…", "Rename…", "Fork conversation", "Archive", "Reading mode", "Collapse all activity", "Expand all activity"]);
+    expect(await names()).toEqual(["Side chatCtrl+;", "Background tasks", "Plan mode", "Set goal…", "Rename…", "Fork conversation", "Archive", "Collapse all activity", "Expand all activity"]);
   });
 
   it("New incognito chat / Leave incognito chat memanggil onIncognito (G1)", async () => {
@@ -96,8 +95,8 @@ describe("ConversationMenu (14b.5g)", () => {
   });
 
   it("tanpa percakapan: item per-percakapan dinonaktifkan", async () => {
-    setup({ conversation: null, onFork: undefined, onReadingMode: undefined });
-    for (const name of ["Set goal…", "Rename…", "Fork conversation", "Archive", "Reading mode"]) {
+    setup({ conversation: null, onFork: undefined });
+    for (const name of ["Set goal…", "Rename…", "Fork conversation", "Archive"]) {
       expect((await screen.findByRole("menuitem", { name })).getAttribute("aria-disabled")).toBe("true");
     }
     expect((await screen.findByRole("menuitem", { name: "Plan mode" })).getAttribute("aria-disabled")).toBeNull();

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Archive, BookOpen, ChevronsDownUp, EyeOff, ChevronsUpDown, GitFork, ListTodo, MessageCircleMore, MoreHorizontal, Pencil, Power, Target, Workflow } from "lucide-react";
+import { Archive, ChevronsDownUp, EyeOff, ChevronsUpDown, GitFork, ListTodo, MessageCircleMore, MoreHorizontal, Pencil, Power, Target, Workflow } from "lucide-react";
 import { IconButton } from "@/components/icon-button";
 import { PromptDialog } from "@/components/ui/prompt-dialog";
 import {
@@ -22,7 +22,6 @@ export type ConversationMenuProps = {
   onArchive: () => void;
   /** Tidak diberikan = dinonaktifkan (tidak ada pesan, atau sedang berjalan). */
   onFork?: () => void;
-  onReadingMode?: () => void;
   /** Tidak diberikan = dinonaktifkan (landing atau incognito). */
   onSideChat?: () => void;
   /** Collapse all / Expand all aktivitas (N14b-28). Tidak diberikan atau `hasActivity` false = dinonaktifkan. */
@@ -55,7 +54,7 @@ function useKeepAwake() {
 }
 
 /** Menu ⋯ di toolbar chat (14b.5g): tindakan percakapan yang jarang dipakai, termasuk Collapse all / Expand all aktivitas (N14b-28). */
-export function ConversationMenu({ conversation, onBackgroundTasks, onPlan, onSetGoal, onRename, onArchive, onFork, onReadingMode, onSideChat, onCollapseActivity, onExpandActivity, hasActivity = false, onIncognito, incognito = false }: ConversationMenuProps) {
+export function ConversationMenu({ conversation, onBackgroundTasks, onPlan, onSetGoal, onRename, onArchive, onFork, onSideChat, onCollapseActivity, onExpandActivity, hasActivity = false, onIncognito, incognito = false }: ConversationMenuProps) {
   const [dialog, setDialog] = useState<"rename" | "goal" | null>(null);
   const keepAwake = useKeepAwake();
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -104,10 +103,6 @@ export function ConversationMenu({ conversation, onBackgroundTasks, onPlan, onSe
           <DropdownMenuItem disabled={!hasConversation} onSelect={onArchive} className="gap-2 rounded-lg">
             <Archive className="icon-md" aria-hidden="true" />
             Archive
-          </DropdownMenuItem>
-          <DropdownMenuItem disabled={!onReadingMode} onSelect={() => onReadingMode?.()} className="gap-2 rounded-lg">
-            <BookOpen className="icon-md" aria-hidden="true" />
-            Reading mode
           </DropdownMenuItem>
           {onIncognito ? (
             <DropdownMenuItem onSelect={onIncognito} className="gap-2 rounded-lg">
