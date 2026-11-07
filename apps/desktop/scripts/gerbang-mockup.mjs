@@ -51,6 +51,13 @@ export const SECTIONS = {
       cancelled: { mock: `.st[onclick="go('cancelled')"]`, works: null },
     },
   },
+  // P0.4: pane Appearance dan Notifications (mockup saja; sisi Works menunggu 5.x/6.x/7.x)
+  settings: {
+    mockShot: "#vp",
+    states: Object.fromEntries(
+      ["appearance-awal", "appearance-kode", "appearance-tema-terang", "appearance-tema-gelap", "appearance-font-salah", "notif-awal", "notif-jenis", "notif-mati", "notif-jam-tenang", "notif-tersimpan"].map((k) => [k, { mock: `button[data-st="${k}"]`, works: null }]),
+    ),
+  },
   "sidebar-kanal": {
     mockShot: "body",
     states: Object.fromEntries(["all", "desktop", "whatsapp", "telegram", "email"].map((k) => [k, { mock: `#seg button[data-f="${k}"]`, works: channel(k) }])),
