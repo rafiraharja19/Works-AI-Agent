@@ -1,0 +1,267 @@
+/**
+ * Gerbang kesesuaian mockup (rencana pasca-audit 14b, sub-phase 1.2): screenshot seksi mockup dan Works berdampingan
+ * per keadaan, lebar, dan tema. Hasil: pasangan PNG + index.html di folder keluaran sementara (di luar repo).
+ *
+ *   node scripts/gerbang-mockup.mjs --section kartu-inline --state approval --widths 1280,1712 --themes light,dark [--out <folder>]
+ *   node scripts/gerbang-mockup.mjs --list                      daftar seksi + keadaan yang punya skrip langkah
+ *   --state all (bawaan)   semua keadaan seksi;   --only mockup|works   hanya satu sisi
+ *
+ * Mockup: `docs/design/mockup-14b.html` dibuka di Chrome/Edge headless lewat CDP (tanpa dependensi baru; Playwright tidak terpasang),
+ * srcdoc iframe seksi dimuat sebagai halaman sendiri pada lebar yang diminta, keadaan dipilih dengan klik tombol mockup.
+ * Works: Electron dari kode terkini dengan WORKS_DATA_DIR sementara + seed_ui_audit.py (DB nyata tidak pernah disentuh).
+ * Prasyarat Works: `npm run build` di apps/ui dan Python backend. Seksi baru ditambahkan ke SECTIONS oleh sub-phase yang memakainya.
+ */
+import { execFileSync, spawn } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { connectPage, listTargets } from "../test/cdp.mjs";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const desktopDir = join(here, "..");
+const repoRoot = join(desktopDir, "..", "..");
+const mockupFile = join(repoRoot, "docs", "design", "mockup-14b.html");
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * Seksi → keadaan. `mock`: selector tombol di dalam seksi mockup (null = keadaan awal). `works`: langkah di Works, atau null bila
+ * belum ada data/UI-nya (sisi Works dilewati dan dicatat di index.html).
+ *   title: judul percakapan seed (seed_ui_audit.py); route: hash bila tanpa percakapan; click: ekspresi JS sesudah halaman termuat;
+ *   shot: selector elemen yang difoto (bawaan: seluruh viewport).
+ */
+const ask = (title) => ({ title, shot: "[data-question-card]" });
+const channel = (label) => ({
+  route: "#/chat",
+  click: `[...document.querySelectorAll('[aria-label="Filter by channel"] button')].find((b) => b.textContent.trim().toLowerCase() === ${JSON.stringify(label)})?.click() ?? "Works: tombol filter kanal tidak ada (seed tanpa percakapan multi-kanal)"`,
+  shot: "aside[data-sidebar-mode]",
+});
+export const SECTIONS = {
+  "kartu-inline": {
+    mockShot: "body",
+    states: {
+      choice: { mock: `.st[onclick="go('choice')"]`, works: ask("AskUser · multi-langkah") },
+      confirm: { mock: `.st[onclick="go('confirm')"]`, works: ask("AskUser · pilihan tunggal") },
+      approval: { mock: `.st[onclick="go('approval')"]`, works: ask("AskUser · persetujuan kode") },
+      approvalLong: { mock: `.st[onclick="go('approvalLong')"]`, works: ask("AskUser · persetujuan shell panjang") },
+      approvalFile: { mock: `.st[onclick="go('approvalFile')"]`, works: ask("AskUser · persetujuan diff") },
+      answered: { mock: `.st[onclick="go('answered')"]`, works: null }, // seed Answered menunggu 1.3
+      expired: { mock: `.st[onclick="go('expired')"]`, works: null },
+      cancelled: { mock: `.st[onclick="go('cancelled')"]`, works: null },
+    },
+  },
+  "sidebar-kanal": {
+    mockShot: "body",
+    states: Object.fromEntries(["all", "desktop", "whatsapp", "telegram", "email"].map((k) => [k, { mock: `#seg button[data-f="${k}"]`, works: channel(k) }])),
+  },
+};
+
+const args = process.argv.slice(2);
+const option = (name, fallback) => {
+  const i = args.indexOf(`--${name}`);
+  return i >= 0 && args[i + 1] && !args[i + 1].startsWith("--") ? args[i + 1] : fallback;
+};
+const flag = (name) => args.includes(`--${name}`);
+
+if (flag("list")) {
+  for (const [id, sec] of Object.entries(SECTIONS)) console.log(`${id}: ${Object.entries(sec.states).map(([k, v]) => (v.works ? k : `${k}(mockup saja)`)).join(", ")}`);
+  process.exit(0);
+}
+const sectionId = option("section");
+const section = SECTIONS[sectionId];
+if (!section) {
+  console.error(`--section wajib salah satu dari: ${Object.keys(SECTIONS).join(", ")} (lihat --list)`);
+  process.exit(2);
+}
+const stateArg = option("state", "all");
+const stateNames = stateArg === "all" ? Object.keys(section.states) : stateArg.split(",");
+for (const name of stateNames) {
+  if (!section.states[name]) {
+    console.error(`keadaan "${name}" tidak ada di ${sectionId}: ${Object.keys(section.states).join(", ")}`);
+    process.exit(2);
+  }
+}
+const widths = option("widths", "1280,1712").split(",").map(Number);
+const themes = option("themes", "light,dark").split(",");
+const only = option("only", "both");
+const outDir = resolve(option("out", join(tmpdir(), `gerbang-mockup-${Date.now()}`)));
+if (widths.some((w) => !(w >= 320)) || themes.some((t) => !["light", "dark"].includes(t))) {
+  console.error("--widths angka >= 320; --themes light,dark");
+  process.exit(2);
+}
+mkdirSync(outDir, { recursive: true });
+const file = (state, theme, width, side) => `${sectionId}-${state}-${theme}-${width}-${side}.png`;
+const results = []; // { state, theme, width, mockup, works, note }
+
+async function waitFor(check, { timeout = 90_000, interval = 300, label = "kondisi" } = {}) {
+  const end = Date.now() + timeout;
+  while (Date.now() < end) {
+    try {
+      const v = await check();
+      if (v) return v;
+    } catch {
+      /* coba lagi */
+    }
+    await sleep(interval);
+  }
+  throw new Error(`timeout menunggu ${label}`);
+}
+
+/** Foto elemen `selector` (atau viewport penuh bila null/tidak ada). Mengembalikan false bila selector tidak ditemukan. */
+async function shoot(page, selector, path) {
+  const rect = selector ? await page.evaluate(`(() => { const e = document.querySelector(${JSON.stringify(selector)}); if (!e) return null; e.scrollIntoView({ block: "nearest" }); const r = e.getBoundingClientRect(); return { x: r.x + scrollX, y: r.y + scrollY, width: Math.ceil(r.width), height: Math.ceil(r.height) }; })()`) : null;
+  const params = rect && rect.width > 0 && rect.height > 0 ? { format: "png", clip: { ...rect, scale: 1 }, captureBeyondViewport: true } : { format: "png" };
+  const { data } = await page.send("Page.captureScreenshot", params);
+  writeFileSync(join(outDir, path), Buffer.from(data, "base64"));
+  return Boolean(rect) || !selector;
+}
+
+// --- sisi mockup ---------------------------------------------------------------------------------------------------
+async function runMockup() {
+  const browserPath = [process.env.CHROME_PATH, "C:/Program Files/Google/Chrome/Application/chrome.exe", "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe", "C:/Program Files/Microsoft/Edge/Application/msedge.exe"].find((p) => p && existsSync(p));
+  if (!browserPath) throw new Error("Chrome/Edge tidak ditemukan (isi CHROME_PATH)");
+  const port = 20000 + Math.floor(Math.random() * 900);
+  const profile = mkdtempSync(join(tmpdir(), "gerbang-chrome-"));
+  const browser = spawn(browserPath, [`--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, "--headless=new", "--no-first-run", "--hide-scrollbars", "about:blank"], { stdio: "ignore" });
+  let page;
+  try {
+    await waitFor(async () => (await listTargets(port)).some((t) => t.type === "page"), { label: "Chrome headless" });
+    page = await connectPage(port, { urlIncludes: "" });
+    await page.send("Page.enable");
+    // 1) muat mockup penuh, ambil srcdoc seksi (peramban yang mengurai entitas HTML), simpan sebagai halaman mandiri
+    await page.send("Page.navigate", { url: pathToFileURL(mockupFile).href });
+    await waitFor(() => page.evaluate("document.readyState === 'complete'"), { label: "mockup termuat" });
+    const srcdoc = await page.evaluate(`document.querySelector(${JSON.stringify(`#${sectionId} iframe`)})?.srcdoc ?? null`);
+    if (!srcdoc) throw new Error(`seksi #${sectionId} tidak punya iframe srcdoc di mockup-14b.html`);
+    const standalone = join(outDir, `${sectionId}-mockup.html`);
+    writeFileSync(standalone, srcdoc);
+    for (const width of widths) {
+      for (const theme of themes) {
+        await page.send("Emulation.setDeviceMetricsOverride", { width, height: 900, deviceScaleFactor: 1, mobile: false });
+        await page.send("Page.navigate", { url: pathToFileURL(standalone).href });
+        await waitFor(() => page.evaluate("document.readyState === 'complete'"), { label: "seksi mockup termuat" });
+        await page.evaluate(`document.documentElement.setAttribute("data-theme", ${JSON.stringify(theme)}); document.body.style.background = "var(--surface-1)"; true`);
+        await sleep(400); // webfont ikon (CDN) dan penyusunan ulang
+        for (const name of stateNames) {
+          const st = section.states[name];
+          const row = rowFor(name, theme, width);
+          if (st.mock) {
+            const ok = await page.evaluate(`(() => { const b = document.querySelector(${JSON.stringify(st.mock)}); if (!b) return false; b.click(); return true; })()`);
+            if (!ok) {
+              row.note = `tombol mockup tidak ditemukan: ${st.mock}`;
+              continue;
+            }
+            await sleep(250);
+          }
+          await shoot(page, section.mockShot, file(name, theme, width, "mockup"));
+          row.mockup = file(name, theme, width, "mockup");
+        }
+      }
+    }
+  } finally {
+    page?.close();
+    browser.kill();
+    await sleep(500);
+    try {
+      rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 });
+    } catch {
+      /* Chrome masih memegang profil sementara; tidak memengaruhi hasil */
+    }
+  }
+}
+
+// --- sisi Works ----------------------------------------------------------------------------------------------------
+async function runWorks() {
+  if (!existsSync(join(repoRoot, "apps", "ui", "dist", "index.html"))) throw new Error("UI belum dibangun: jalankan `npm run build` di apps/ui");
+  const python = [process.env.WORKS_PYTHON, join(repoRoot, "services", "agent", ".venv", "Scripts", "python.exe"), "D:/VSCode/Works-AI-Agent/services/agent/.venv/Scripts/python.exe"].find((p) => p && existsSync(p));
+  if (!python) throw new Error("Python backend tidak ditemukan (isi WORKS_PYTHON)");
+  const dataDir = mkdtempSync(join(tmpdir(), "works-gerbang-"));
+  execFileSync(python, ["-I", join(repoRoot, "services", "agent", "scripts", "manual", "seed_ui_audit.py"), "--data-dir", dataDir], { stdio: "pipe" });
+  const port = 19000 + Math.floor(Math.random() * 900);
+  const env = { ...process.env, WORKS_DATA_DIR: dataDir, WORKS_DEBUG_PORT: String(port), WORKS_PYTHON: python };
+  delete env.ELECTRON_RUN_AS_NODE;
+  const electron = spawn(createRequire(import.meta.url)("electron"), [desktopDir], { env, stdio: "ignore" });
+  let page;
+  try {
+    await waitFor(async () => (await listTargets(port)).some((t) => t.url.startsWith("app://works/")), { label: "jendela Works" });
+    page = await connectPage(port);
+    await page.send("Runtime.enable");
+    await page.send("Page.enable");
+    await page.send("Emulation.setFocusEmulationEnabled", { enabled: true }).catch(() => {});
+    await waitFor(() => page.evaluate("typeof window.works === 'object' && !!window.works.apiBase"), { label: "window.works" });
+    const convs = await page.evaluate(`(async () => {
+      const r = await fetch(window.works.apiBase + "/api/conversations?limit=100", { headers: { Authorization: "Bearer " + window.works.token } });
+      return (await r.json()).conversations.map((c) => ({ id: c.id, title: c.title }));
+    })()`);
+    const byTitle = new Map(convs.map((c) => [c.title, c.id]));
+    for (const theme of themes) {
+      await page.evaluate(`(localStorage.setItem("works.theme", ${JSON.stringify(theme)}), window.works.desktop.setTheme(${JSON.stringify(theme)}))`);
+      for (const width of widths) {
+        for (const name of stateNames) {
+          const w = section.states[name].works;
+          const row = rowFor(name, theme, width);
+          if (!w) {
+            row.note = (row.note ? `${row.note}; ` : "") + "Works: belum ada data/UI untuk keadaan ini";
+            continue;
+          }
+          const id = w.title ? byTitle.get(w.title) : undefined;
+          if (w.title && !id) {
+            row.note = `percakapan seed "${w.title}" tidak ada`;
+            continue;
+          }
+          await page.send("Emulation.setDeviceMetricsOverride", { width, height: 900, deviceScaleFactor: 1, mobile: false });
+          await page.evaluate(`location.hash = ${JSON.stringify(w.route ?? `#/chat?c=${id}`)}`);
+          await page.send("Page.reload");
+          await sleep(900);
+          await waitFor(() => page.evaluate(`document.readyState === "complete" && document.body.innerText.length > 20`), { timeout: 30_000, label: "halaman Works termuat" }).catch(() => {});
+          const clickNote = w.click ? await page.evaluate(w.click) : undefined;
+          if (typeof clickNote === "string") row.note = clickNote;
+          await sleep(700);
+          const found = await shoot(page, w.shot, file(name, theme, width, "works"));
+          row.works = file(name, theme, width, "works");
+          if (!found) row.note = `${row.note ? `${row.note}; ` : ""}selector Works tidak ditemukan (${w.shot}); foto = viewport penuh`;
+        }
+      }
+    }
+  } finally {
+    page?.close();
+    electron.kill();
+    await sleep(1500);
+    try {
+      rmSync(dataDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 });
+    } catch {
+      /* backend masih memegang folder sementara; tidak memengaruhi hasil */
+    }
+  }
+}
+
+function rowFor(state, theme, width) {
+  let row = results.find((r) => r.state === state && r.theme === theme && r.width === width);
+  if (!row) results.push((row = { state, theme, width }));
+  return row;
+}
+
+const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+function writeIndex() {
+  const cell = (png, label) => (png ? `<figure><figcaption>${label}</figcaption><img src="${png}" alt="${label}"></figure>` : `<figure><figcaption>${label}: tidak ada</figcaption></figure>`);
+  const body = results
+    .map((r) => `<section><h2>${esc(sectionId)} · ${esc(r.state)} · ${r.theme} · ${r.width}px</h2>${r.note ? `<p class="note">${esc(r.note)}</p>` : ""}<div class="pair">${cell(r.mockup, "Mockup")}${cell(r.works, "Works")}</div></section>`)
+    .join("\n");
+  writeFileSync(join(outDir, "index.html"), `<!doctype html><meta charset="utf-8"><title>Gerbang mockup · ${esc(sectionId)}</title><style>body{font:14px system-ui;margin:16px;background:#888}section{background:#fff;color:#000;margin:0 0 16px;padding:12px;border-radius:8px}.pair{display:flex;gap:12px;align-items:flex-start}figure{margin:0;flex:1;min-width:0}figcaption{font-weight:600;margin-bottom:4px}img{max-width:100%;border:1px solid #ccc}.note{color:#a60}</style><h1>${esc(sectionId)}</h1>\n${body}`);
+}
+
+let failed = null;
+try {
+  if (only !== "works") await runMockup();
+  if (only !== "mockup") await runWorks();
+} catch (error) {
+  failed = error;
+}
+writeIndex();
+console.log(`gerbang-mockup: ${results.filter((r) => r.mockup).length} foto mockup, ${results.filter((r) => r.works).length} foto Works\nkeluaran: ${join(outDir, "index.html")}`);
+for (const r of results.filter((x) => x.note)) console.log(`  ${r.state} ${r.theme} ${r.width}: ${r.note}`);
+if (failed) {
+  console.error(`gerbang-mockup GAGAL: ${failed.message}`);
+  process.exit(1);
+}
