@@ -336,6 +336,30 @@ async def put_chapter(message_id: str, body: ChapterBody) -> dict:
     return {"chapter": chapter}
 
 
+class ChapterRenameBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    title: str
+
+
+@router.get("/api/conversations/{conversation_id}/chapters")
+async def list_chapters(conversation_id: str) -> dict:
+    _found(await asyncio.to_thread(chat_data.get_conversation, conversation_id))
+    return {"chapters": await asyncio.to_thread(chapters_store.listing, conversation_id)}
+
+
+@router.patch("/api/conversations/{conversation_id}/chapters/{message_id}")
+async def rename_chapter(conversation_id: str, message_id: str, body: ChapterRenameBody) -> dict:
+    _found(await asyncio.to_thread(chat_data.get_conversation, conversation_id))
+    try:
+        chapter = await asyncio.to_thread(chapters_store.rename, conversation_id, message_id, body.title)
+    except ValueError as exc:
+        raise api_error(422, "invalid_chapter", str(exc)) from None
+    if chapter is None:
+        raise api_error(404, "chapter_not_found", "Chapter not found.")
+    return {"chapter": chapter}
+
+
 @router.delete("/api/messages/{message_id}/chapter")
 async def delete_chapter(message_id: str) -> dict:
     if not await asyncio.to_thread(chapters_store.remove, message_id):

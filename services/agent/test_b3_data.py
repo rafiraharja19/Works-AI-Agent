@@ -126,6 +126,25 @@ class ChapterTests(ApiCase):
         db.execute("DELETE FROM messages WHERE id = ?", (answer,))
         self.assertEqual(db.scalar("SELECT COUNT(*) FROM conversation_chapters"), 0)
 
+    def test_list_and_rename(self):
+        cid, user, answer = self.chat()
+        second = db.insert("messages", {"conversation_id": cid, "role": "assistant", "content": "lagi", "parent_id": answer})["id"]
+        self.client.put(f"/api/messages/{second}/chapter", json={"title": "Dua"})
+        self.client.put(f"/api/messages/{answer}/chapter", json={"title": "Satu"})
+        listed = self.client.get(f"/api/conversations/{cid}/chapters").json()["chapters"]
+        self.assertEqual([c["title"] for c in listed], ["Satu", "Dua"])
+        self.assertEqual(self.client.get("/api/conversations/nope/chapters").status_code, 404)
+        url = f"/api/conversations/{cid}/chapters/{answer}"
+        self.assertEqual(self.client.patch(url, json={"title": "  Bab   baru "}).json()["chapter"]["title"], "Bab baru")
+        self.assertEqual(self.client.patch(url, json={"title": "x" * 80}).status_code, 200)
+        self.assertEqual(self.client.patch(url, json={"title": "x" * 81}).status_code, 422)
+        self.assertEqual(self.client.patch(url, json={"title": "   "}).status_code, 422)
+        self.assertEqual(self.client.patch(f"/api/conversations/{cid}/chapters/{user}", json={"title": "x"}).status_code, 404)
+        other = db.insert("conversations", {"title": "O"})["id"]
+        self.assertEqual(self.client.patch(f"/api/conversations/{other}/chapters/{answer}", json={"title": "x"}).status_code, 404)
+        db.execute("DELETE FROM conversations WHERE id = ?", (cid,))
+        self.assertEqual(db.scalar("SELECT COUNT(*) FROM conversation_chapters"), 0)
+
     def test_chapters_on_inactive_branches_are_hidden(self):
         cid, user, answer = self.chat()
         other = db.insert("messages", {"conversation_id": cid, "role": "assistant", "content": "cabang lain", "parent_id": user})["id"]
