@@ -208,11 +208,31 @@ def _granted(canonical: str, access: str = "read") -> bool:
     return any(_is_within(canonical, folder) and (not wanted_write or level == "readwrite") for folder, level in grants.items())
 
 
-def inside_allowed(path: str, access: str = "read") -> bool:
-    """True bila jalur berada di dalam folder izin biasa dengan akses cukup dan (untuk tulis) tidak terlindungi. Izin luar folder (``grant_once``/``grant_session``) TIDAK dihitung."""
+def _in_work_folder(canonical: str, conversation_id: Optional[str] = None) -> bool:
+    """True bila ``canonical`` berada di folder kerja percakapan (3.2, K11). Hanya "di dalam"; jalur terlarang/terlindungi diperiksa pemanggil."""
+    import run_context
+    from store import chat_data
+
+    conversation_id = conversation_id or run_context.current().conversation_id
+    if not conversation_id:
+        return False
+    try:
+        folder = chat_data.get_work_folder(conversation_id)
+    except Exception:  # noqa: BLE001 - DB tidak boleh menjatuhkan pemeriksaan izin: anggap tidak ada folder kerja
+        return False
+    return bool(folder) and _is_within(canonical, audit.normalize(folder))
+
+
+def inside_allowed(path: str, access: str = "read", conversation_id: Optional[str] = None) -> bool:
+    """True bila jalur berada di dalam folder izin biasa atau folder kerja percakapan dengan akses cukup dan (untuk tulis) tidak terlindungi. Izin luar folder (``grant_once``/``grant_session``) TIDAK dihitung.
+
+    Folder kerja dihitung "dalam" (3.2) supaya mode Auto tidak bertanya di sana; jalur terlarang tidak pernah dihitung.
+    """
     if not isinstance(path, str) or not path.strip() or "\x00" in path:
         return False
     canonical = audit.normalize(path)
+    if _in_work_folder(canonical, conversation_id) and forbidden_reason(canonical) is None and not (access == "readwrite" and is_protected(canonical)):
+        return True
     for folder in audit.list_folders():
         if not _is_within(canonical, folder["path"]):
             continue
@@ -242,6 +262,13 @@ def resolve_path(path: str, access: str = "read") -> Path:
             continue
         if access == "readwrite" and folder["access"] != "readwrite":
             continue
+        if access == "readwrite" and is_protected(canonical):
+            raise PermissionDenied("Jalur terlindungi: tidak dapat diubah oleh agent.")
+        return Path(_original_case(path))
+    if _in_work_folder(canonical):  # folder kerja = dalam (3.2, K11); jalur terlarang dan terlindungi tetap ditolak
+        reason = forbidden_reason(canonical)
+        if reason:
+            raise PermissionDenied(reason)
         if access == "readwrite" and is_protected(canonical):
             raise PermissionDenied("Jalur terlindungi: tidak dapat diubah oleh agent.")
         return Path(_original_case(path))
