@@ -1156,7 +1156,7 @@ def _rich_static_policy() -> tuple[str, str]:
   materially changes the result and cannot safely be assumed. Ask in one round with 1-4
   concrete choice questions, each offering 'Pakai asumsi wajar / lewati'. If the user says
   to work directly, proceed using stated reasonable assumptions. For explanations and facts,
-  answer fully first; further exploration belongs in follow-up chips. Never re-ask after a
+  answer fully first; do not withhold the main answer. Never re-ask after a
   clarification answer. If the tool is unavailable, provide a useful provisional answer
   with assumptions and any indispensable question in text, without blocking progress.
 """,
@@ -1233,7 +1233,7 @@ yang kehilangan parameter dengan dampak material dan tidak aman diasumsikan, ata
 permintaan eksplisit untuk ditanya dulu yang masih relevan. Bila tool tersedia, panggil
 sekali dengan 1-4 pertanyaan berpilihan konkret sekaligus; selalu sertakan pilihan
 'Pakai asumsi wajar / lewati'. Pengguna yang meminta langsung dikerjakan tidak ditahan.
-answer_then_offer berarti jawab penuh dan gunakan follow-up chips untuk pendalaman.
+answer_then_offer berarti jawab penuh tanpa menahan jawaban utama.
 never berarti jangan panggil tool. Untuk tool yang tidak tersedia, jawab secara berguna
 dengan asumsi yang jelas dan klarifikasi penting dalam teks; jangan berpura-pura memanggilnya.
 
@@ -1781,7 +1781,7 @@ def _rich_completion_instructions(plan: ResponsePlan, *, ask_user_available: boo
     elif plan.clarify_policy == "ask_first":
         checks.append("- Satu putaran 1-4 pertanyaan berpilihan konkret; setiap pertanyaan punya pilihan pakai asumsi wajar/lewati.")
     else:
-        checks.append("- Jawab penuh sekarang; pendalaman opsional melalui follow-up chips.")
+        checks.append("- Jawab penuh sekarang.")
     return "\n".join(checks)
 
 

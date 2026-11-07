@@ -249,7 +249,7 @@ Casual, brief eksplisit dan satu kalimat tidak memperoleh artifact/diagram proak
 diagram; penjelasan arsitektur/alur kode dapat memerlukannya. Saat tool klarifikasi tidak tersedia, fallback teks tetap
 memberikan bantuan yang mungkin diberikan, tanpa menjanjikan kartu resume.
 
-`clarify_policy=answer_then_offer` menjawab penjelasan/fakta secara penuh dengan pendalaman lewat follow-up chips;
+`clarify_policy=answer_then_offer` menjawab penjelasan/fakta secara penuh tanpa menahan jawaban utama;
 `never` berlaku pada brief, data Works, deliverable lengkap, instruksi langsung dikerjakan, dan jawaban atas klarifikasi.
 Ketersediaan tool dan `ask_round` harus diuji pada batas pemanggil yang nyata. Saat ini resume menggunakan instruksi
 tersimpan dan pemanggil stream belum meneruskan kedua informasi itu ke `build_prompt`; penambahan parameter saja belum

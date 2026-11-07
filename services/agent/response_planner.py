@@ -1900,7 +1900,7 @@ def _apply_rich_contract(plan: ResponsePlan, message: str, length: str, *, ask_r
     elif clarify == "never":
         checks.append("Prefer a complete answer with known facts and labeled safe assumptions/placeholders; do not call ask_user_question. If a material ambiguity still remains, you may add one concise text question after the answer; after skip/cancel never re-ask or invent personal facts.")
     else:
-        checks.append("Prefer a complete answer now; do not call ask_user_question. If a material ambiguity makes the answer risky, state the assumption you used and ask one concise text question after it. Offer optional deeper exploration through follow-up chips only, without withholding the main answer.")
+        checks.append("Prefer a complete answer now; do not call ask_user_question. If a material ambiguity makes the answer risky, state the assumption you used and ask one concise text question after it. Do not withhold the main answer.")
     if _RICH_WAIT_RE.search(message):
         checks.append("The user asked you to wait: acknowledge readiness only, do not explain, solve, or add a quiz before they ask.")
     return replace(plan, depth_policy="rich", length_profile=length, reading_level=reading,
@@ -2016,7 +2016,7 @@ def build_response_plan(
             "Stop after the answer. Do not end with an offer or a question about further help "
             "(for example 'Apakah Anda ingin saya …?', 'Jika …, saya bisa membantu …', "
             "'Apakah Anda lebih suka … chat atau dokumen?', 'Silakan beri tahu saya …'): "
-            "follow-up suggestions are shown as chips under the answer. End on the last substantive point, "
+            "the app shows no suggestion chips. End on the last substantive point, "
             "a decision rule, or one concrete next step the user can do themselves. Ask a question only "
             "when you cannot answer without the user's input (missing material or value)."
             if _closing_v2_enabled()

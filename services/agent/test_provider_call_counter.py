@@ -29,7 +29,7 @@ class ProviderCallCounterTests(unittest.TestCase):
             begin_provider_call_count()
             record_provider_call("agentic_stream")
             record_provider_call("agentic_stream")
-            with provider_call_purpose("follow_up_chips"):
+            with provider_call_purpose("summary"):
                 record_provider_call("generate")
             with provider_call_purpose("title"):
                 record_provider_call("generate")
@@ -38,7 +38,7 @@ class ProviderCallCounterTests(unittest.TestCase):
 
         self.assertEqual(
             self.run_isolated(body),
-            {"total": 5, "agentic_stream": 2, "follow_up_chips": 1, "generate": 1, "title": 1},
+            {"total": 5, "agentic_stream": 2, "summary": 1, "generate": 1, "title": 1},
         )
 
     def test_purpose_is_reset_after_block(self) -> None:
