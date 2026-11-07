@@ -70,20 +70,21 @@ describe("ContextCard", () => {
 });
 
 describe("EnvironmentCard", () => {
-  it("menampilkan model dan mode percakapan", async () => {
-    stubBackend({
+  it("menampilkan model tanpa baris Mode dan tidak membaca mode", async () => {
+    const calls = stubBackend({
       "GET /api/conversations/c1/model": { model: "gemini-pro", available: [] },
       "GET /api/conversations/c1/mode": { mode: "plan", last_mode: "manual", modes: ["manual", "plan", "auto"] },
     });
     renderWithApp(<EnvironmentCard conversationId="c1" />, "/chat");
     expect(await screen.findByText("gemini-pro")).toBeTruthy();
-    expect(screen.getByText("Plan")).toBeTruthy();
+    expect(screen.queryByText("Mode")).toBeNull();
+    expect(screen.queryByText("Plan")).toBeNull();
+    expect(calls.some((call) => call.key === "GET /api/conversations/c1/mode")).toBe(false);
   });
 
   it("model kosong tampil sebagai Auto", async () => {
     stubBackend({
       "GET /api/conversations/c1/model": { model: null, available: [] },
-      "GET /api/conversations/c1/mode": { mode: "manual", last_mode: "manual", modes: ["manual", "plan", "auto"] },
     });
     renderWithApp(<EnvironmentCard conversationId="c1" />, "/chat");
     expect(await screen.findByText("Auto")).toBeTruthy();

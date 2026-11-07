@@ -46,12 +46,13 @@ describe("Chat mode picker (14b.10a-R)", () => {
     expect(screen.getByRole("menuitemradio", { name: /^Plan/ }).getAttribute("aria-checked")).toBe("true");
   });
 
-  it("changes the mode of a saved conversation", async () => {
+  it("changes the mode of a saved conversation and updates the shared work-mode query", async () => {
     const calls = stubBackend({ "GET /api/conversations/c1/mode": MODE("manual"), "PUT /api/conversations/c1/mode": { mode: "plan" } });
-    renderWithApp(<ChatModePicker conversationId="c1" streaming={false} />);
+    const { client } = renderWithApp(<ChatModePicker conversationId="c1" streaming={false} />);
     fireEvent.keyDown(await screen.findByRole("button", { name: /^Work mode:/ }), { key: "Enter" });
     fireEvent.click(await screen.findByRole("menuitemradio", { name: /^Plan/ }));
     await waitFor(() => expect(calls.some((call) => call.key === "PUT /api/conversations/c1/mode" && (call.body as { mode: string }).mode === "plan")).toBe(true));
+    await waitFor(() => expect(client.getQueryData(["work-mode", "c1"])).toBe("plan"));
   });
 
   it("uses the last mode for a new conversation and sets it for the next one", async () => {
