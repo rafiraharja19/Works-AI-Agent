@@ -190,7 +190,7 @@ async function installApprovalStream() {
 }
 const APPROVAL_CARD = {
   question: "Allow run_shell?", header: "Permission", multiSelect: false, kind: "approval", tool: "run_shell", target: "git push origin fix", summary: "Run git push",
-  expires_at: new Date(Date.now() + 582_000).toISOString(), detail: { type: "command", text: "git push origin fix" },
+  detail: { type: "command", text: "git push origin fix" },
   options: [{ id: "approve", label: "Allow once", tone: "primary" }, { id: "approve_session", label: "Allow for this chat" }, { id: "deny", label: "Deny", tone: "danger" }],
 };
 const approvalRows = () => ev(`[...document.querySelectorAll("[data-approval-row]")].map((r) => r.innerText.replace(/\\s+/g, " ").trim())`);
@@ -343,7 +343,7 @@ async function suite(theme) {
   await push({ type: "status", stage: "generating", conversation_id: "conv-izin" });
   const waitingCall = { type: "tool_activity", id: "c1", name: "run_shell", kind: "shell", summary: "Run command git push", target: "git push origin fix", text_offset: 0 };
   await push({ ...waitingCall, status: "waiting_approval" });
-  await push({ type: "ask_user_question", pending_id: "p-izin", conversation_id: "conv-izin", questions: [APPROVAL_CARD] });
+  await push({ type: "ask_user_question", pending_id: "p-izin", conversation_id: "conv-izin", questions: [{ ...APPROVAL_CARD, expires_at: new Date(Date.now() + 582_000).toISOString() }] }); // masa berlaku dihitung saat kartu dikirim, bukan saat skrip dimuat (tes panjang di runner berbeban melewati 582 dtk)
   await ev(`window.__close()`);
   const cardShown = await waitFor(() => ev(`!!document.querySelector("[data-question-card][data-kind=approval]")`), 20_000);
   if (!cardShown) throw new Error(`kartu izin tidak tampil dalam 20 dtk: ${await ev(`JSON.stringify({ cards: [...document.querySelectorAll("[data-question-card]")].map((c) => c.getAttribute("data-kind") + ":" + c.innerText.slice(0, 80)), msgs: document.querySelectorAll("[data-chat-column] [id^=msg-]").length, hash: location.hash })`).catch(() => "?")}`);
