@@ -56,7 +56,7 @@ class SeedUiAuditCase(unittest.TestCase):
     def test_demo_seed_is_idempotent(self):
         os.environ["WORKS_DATA_DIR"] = str(self.data)  # setUp memulihkan nilai awal lewat patch.dict
         made = self.seed.seed_demo(self.data)
-        self.assertEqual(made, {"plain": 3, "channel": 2, "sidechat": 1, "chapter": 2, "galeri": 1, "checkpoint": 2, "memory": 3})
+        self.assertEqual(made, {"plain": 3, "channel": 2, "sidechat": 1, "chapter": 2, "galeri": 1, "checkpoint": 2, "memory": 3, "sources": 1, "git": 1, "subagent": 1, "pending": 3})
         self.assertEqual(self.count("origin_channel = 'whatsapp'"), 1)
         galeri = db.scalar("SELECT id FROM conversations WHERE title = ?", (self.seed.DEMO_GALERI,))
         self.assertEqual(db.scalar("SELECT COUNT(*) FROM messages WHERE conversation_id = ? AND tool_activity IS NOT NULL", (galeri,)), 10)

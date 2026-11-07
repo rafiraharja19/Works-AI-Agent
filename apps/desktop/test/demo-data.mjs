@@ -3,6 +3,7 @@
  *   1. runSeedScript(dataDir)           SEBELUM backend menyala: `seed_ui_audit.py --demo` menulis percakapan "[Demo] ..." (pesan, riwayat tool, side chat,
  *                                       chapters, checkpoints, memori, kanal asal) langsung ke folder data. Tidak ada API tanpa LLM yang bisa membuat pesan.
  *   2. seedDemo(baseUrl, { log, token }) SETELAH backend menyala: bintang, arsip, dan goal lewat API HTTP. Idempoten; melewati yang sudah ada.
+ *   3. seedDemoRunning(dataDir)         SETELAH backend menyala: satu run subagen `running` (start backend menandai run `running` menjadi `cancelled`, jadi tidak bisa dari langkah 1).
  * Tidak memanggil endpoint yang memicu model. Jangan arahkan ke folder data nyata (skrip menolaknya).
  */
 import { spawnSync } from "node:child_process";
@@ -18,6 +19,8 @@ const DEMO = "[Demo] ";
 export const UNSUPPORTED = [
   "tasks: hanya muncul dari run nyata (tidak ada API pembuatan)",
   "inbox: diturunkan dari pertanyaan/izin tertunda dan run, tidak diisi langsung",
+  "percakapan Answered (kartu pertanyaan selesai): hanya state UI sesi, tidak dipersistenkan (izin Answered ada di baris approval riwayat tool)",
+  "Cancelled untuk kartu pertanyaan/izin: skema pending_tool_calls tidak punya status itu (Expired lewat expires_at lampau)",
   "skills: hanya instal dari sumber luar (jaringan), dilewati",
 ];
 
@@ -35,6 +38,17 @@ export function runSeedScript(dataDir, { log = console.log } = {}) {
   if (run.status !== 0) throw new Error(`seed_ui_audit.py gagal (${run.status}): ${(run.stderr || run.stdout || "").trim().split("\n").pop()}`);
   const counts = JSON.parse(run.stdout.trim().split("\n").pop());
   log(`seed demo (skrip): ${JSON.stringify(counts)}`);
+  return counts;
+}
+
+/** Tambah run subagen yang berjalan; hanya setelah backend menyala. Idempoten (0 bila sudah ada yang running). */
+export function seedDemoRunning(dataDir, { log = console.log } = {}) {
+  if (!dataDir) throw new Error("seedDemoRunning: dataDir wajib");
+  const script = join(repoRoot, "services", "agent", "scripts", "manual", "seed_ui_audit.py");
+  const run = spawnSync(findPython(), ["-I", script, "--data-dir", dataDir, "--demo-running"], { env: { ...process.env, WORKS_DATA_DIR: dataDir }, encoding: "utf8" });
+  if (run.status !== 0) throw new Error(`seed_ui_audit.py --demo-running gagal (${run.status}): ${(run.stderr || run.stdout || "").trim().split("\n").pop()}`);
+  const counts = JSON.parse(run.stdout.trim().split("\n").pop());
+  log(`seed demo (subagen berjalan): ${JSON.stringify(counts)}`);
   return counts;
 }
 

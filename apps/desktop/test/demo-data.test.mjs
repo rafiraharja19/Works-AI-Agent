@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { after, before, test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { findPython, runSeedScript, seedDemo } from "./demo-data.mjs";
+import { findPython, runSeedScript, seedDemo, seedDemoRunning } from "./demo-data.mjs";
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -63,6 +63,18 @@ test("seedDemo mengisi lalu idempoten", async () => {
   const side = active.find((c) => c.title === "[Demo] Side chat dan chapters");
   assert.equal((await api(`/api/conversations/${side.id}/side-chats`)).side_chats.length, 2);
   assert.ok((await api(`/api/conversations/${side.id}/goal`)).goal);
+
+  // 1.3: sumber web, folder git, subagen, kartu tertunda
+  const by = (title) => active.find((c) => c.title === title);
+  const srcConv = by("[Demo] Jawaban dengan 5 sumber");
+  const msgs = (await api(`/api/conversations/${srcConv.id}/messages`)).messages;
+  assert.equal(msgs.find((m) => m.role === "assistant").web_sources.length, 5);
+  assert.ok(by("[Demo] Folder git (2 branch, 1 worktree)").work_folder || (await api(`/api/conversations/${by("[Demo] Folder git (2 branch, 1 worktree)").id}/work-folder`)).path);
+  for (const title of ["[Demo] Pertanyaan tertunda", "[Demo] Izin tertunda", "[Demo] Izin kedaluwarsa"]) assert.ok(by(title), title);
+  assert.equal(seedDemoRunning(dataDir, { log: () => {} }).running, 1);
+  assert.equal(seedDemoRunning(dataDir, { log: () => {} }).running, 0);
+  const runs = (await api("/api/subagents/runs?limit=50")).runs ?? [];
+  assert.deepEqual(runs.map((r) => r.status).sort(), ["completed", "running"]);
 });
 
 test("skrip seed kedua tidak menambah baris dan menolak folder tak aman", () => {
