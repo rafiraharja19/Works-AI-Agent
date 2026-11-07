@@ -191,12 +191,12 @@ RUN_SHELL = FunctionDeclaration(
         "type": "OBJECT",
         "properties": {
             "command": {"type": "STRING", "description": "Perintah yang dijalankan."},
-            "cwd": {"type": "STRING", "description": "Folder kerja (absolut)."},
+            "cwd": {"type": "STRING", "description": "Folder kerja (absolut). Kosongkan untuk memakai folder kerja percakapan ini."},
             "timeout_seconds": {"type": "NUMBER", "description": "Batas waktu (default 60, maks 600)."},
             "secrets": {"type": "ARRAY", "items": {"type": "STRING"}, "description": "Rahasia GUI yang disuntikkan sebagai variabel lingkungan, mis. [\"secret:github_token\"] -> $GITHUB_TOKEN (maks 8). Nilainya tidak pernah terlihat olehmu dan disensor dari keluaran; selalu butuh kartu persetujuan."},
             "background": {"type": "BOOLEAN", "description": "true = jalankan di latar (server dev, watcher, build panjang) dan segera kembali dengan process_id; kelola dengan process_manage. Maks 4 bersamaan."},
         },
-        "required": ["command", "cwd"],
+        "required": ["command"],
     },
 )
 READ_SHELL_OUTPUT = FunctionDeclaration(
