@@ -1854,11 +1854,12 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{b
 .times{display:none}.times.on{display:flex}
 .gl{font-size:11px;color:var(--text-muted);padding:8px 14px 6px;border-top:0.5px solid var(--border)}
 .toast i{font-size:14px}
+.full .mod{height:auto}.full .pb{overflow:visible;flex:none}.full .dim{position:relative;padding:40px 0}.full .app{height:auto}
 &lt;/style&gt;
 &lt;div class=&quot;ctl&quot; role=&quot;group&quot; aria-label=&quot;Keadaan pane Appearance&quot;&gt;&lt;span class=&quot;meta&quot;&gt;Appearance&lt;/span&gt;
-&lt;button type=&quot;button&quot; data-st=&quot;appearance-awal&quot;&gt;Awal&lt;/button&gt;&lt;button type=&quot;button&quot; data-st=&quot;appearance-kode&quot;&gt;Bagian Code&lt;/button&gt;&lt;button type=&quot;button&quot; data-st=&quot;appearance-tema-terang&quot;&gt;Tema terang terbuka&lt;/button&gt;&lt;button type=&quot;button&quot; data-st=&quot;appearance-tema-gelap&quot;&gt;Tema gelap terbuka&lt;/button&gt;&lt;button type=&quot;button&quot; data-st=&quot;appearance-font-salah&quot;&gt;Font kode tidak valid&lt;/button&gt;&lt;/div&gt;
+&lt;button type=&quot;button&quot; data-st=&quot;appearance-awal&quot;&gt;Awal&lt;/button&gt;&lt;button type=&quot;button&quot; data-st=&quot;appearance-kode&quot;&gt;Bagian Code&lt;/button&gt;&lt;button type=&quot;button&quot; data-st=&quot;appearance-tema-terang&quot;&gt;Tema terang terbuka&lt;/button&gt;&lt;button type=&quot;button&quot; data-st=&quot;appearance-tema-gelap&quot;&gt;Tema gelap terbuka&lt;/button&gt;&lt;button type=&quot;button&quot; data-st=&quot;appearance-font-salah&quot;&gt;Font kode tidak valid&lt;/button&gt;&lt;button type=&quot;button&quot; data-st=&quot;appearance-penuh&quot;&gt;Pane penuh&lt;/button&gt;&lt;/div&gt;
 &lt;div class=&quot;ctl&quot; role=&quot;group&quot; aria-label=&quot;Keadaan pane Notifications&quot;&gt;&lt;span class=&quot;meta&quot;&gt;Notifications&lt;/span&gt;
-&lt;button type=&quot;button&quot; data-st=&quot;notif-awal&quot;&gt;Awal&lt;/button&gt;&lt;button type=&quot;button&quot; data-st=&quot;notif-jenis&quot;&gt;Jenis&lt;/button&gt;&lt;button type=&quot;button&quot; data-st=&quot;notif-mati&quot;&gt;Desktop mati&lt;/button&gt;&lt;button type=&quot;button&quot; data-st=&quot;notif-jam-tenang&quot;&gt;Jam tenang aktif&lt;/button&gt;&lt;button type=&quot;button&quot; data-st=&quot;notif-tersimpan&quot;&gt;Tersimpan (toast)&lt;/button&gt;&lt;/div&gt;
+&lt;button type=&quot;button&quot; data-st=&quot;notif-awal&quot;&gt;Awal&lt;/button&gt;&lt;button type=&quot;button&quot; data-st=&quot;notif-jenis&quot;&gt;Jenis&lt;/button&gt;&lt;button type=&quot;button&quot; data-st=&quot;notif-mati&quot;&gt;Desktop mati&lt;/button&gt;&lt;button type=&quot;button&quot; data-st=&quot;notif-jam-tenang&quot;&gt;Jam tenang aktif&lt;/button&gt;&lt;button type=&quot;button&quot; data-st=&quot;notif-tersimpan&quot;&gt;Tersimpan (toast)&lt;/button&gt;&lt;button type=&quot;button&quot; data-st=&quot;notif-penuh&quot;&gt;Pane penuh&lt;/button&gt;&lt;button type=&quot;button&quot; data-st=&quot;notif-mati-penuh&quot;&gt;Desktop mati, penuh&lt;/button&gt;&lt;button type=&quot;button&quot; data-st=&quot;notif-jam-tenang-penuh&quot;&gt;Jam tenang, penuh&lt;/button&gt;&lt;/div&gt;
 &lt;div class=&quot;vp&quot; id=&quot;vp&quot;&gt;&lt;div class=&quot;app&quot; id=&quot;app&quot;&gt;
 &lt;div style=&quot;padding:20px 40px;color:var(--text-muted)&quot;&gt;Chat tetap terlihat di belakang modal…&lt;/div&gt;
 &lt;div class=&quot;dim&quot;&gt;&lt;div class=&quot;mod&quot;&gt;
@@ -2001,7 +2002,7 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{b
 &lt;div class=&quot;note&quot; style=&quot;padding:0 0 12px&quot;&gt;Preferences for alerts from the desktop app. Items that need your decision always wait in Inbox.&lt;/div&gt;
 &lt;div class=&quot;card&quot;&gt;&lt;div class=&quot;ch&quot;&gt;Channels&lt;/div&gt;
 &lt;div class=&quot;r&quot;&gt;&lt;div class=&quot;lb&quot;&gt;Desktop notifications&lt;span class=&quot;s&quot;&gt;Windows notifications from Works.&lt;/span&gt;&lt;/div&gt;&lt;span class=&quot;rt&quot;&gt;&lt;span id=&quot;nMaster&quot; class=&quot;tg on&quot; role=&quot;switch&quot; tabindex=&quot;0&quot; aria-checked=&quot;true&quot; aria-label=&quot;Desktop notifications&quot; data-save&gt;&lt;/span&gt;&lt;/span&gt;&lt;/div&gt;
-&lt;div class=&quot;r&quot;&gt;&lt;div class=&quot;lb&quot;&gt;Telegram&lt;span class=&quot;s&quot;&gt;Chosen on each scheduled task in Tasks, not here.&lt;/span&gt;&lt;/div&gt;&lt;span class=&quot;rt&quot;&gt;&lt;span class=&quot;chip&quot;&gt;Per task&lt;/span&gt;&lt;/span&gt;&lt;/div&gt;
+&lt;div class=&quot;r&quot;&gt;&lt;div class=&quot;lb&quot;&gt;Telegram notifications&lt;span class=&quot;s&quot;&gt;Turns off every Telegram notification. Each scheduled task still picks its own channels in Tasks.&lt;/span&gt;&lt;/div&gt;&lt;span class=&quot;rt&quot;&gt;&lt;span class=&quot;tg on&quot; role=&quot;switch&quot; tabindex=&quot;0&quot; aria-checked=&quot;true&quot; aria-label=&quot;Telegram notifications&quot; data-save&gt;&lt;/span&gt;&lt;/span&gt;&lt;/div&gt;
 &lt;/div&gt;
 &lt;div class=&quot;card dep&quot;&gt;&lt;div class=&quot;ch&quot;&gt;Delivery&lt;/div&gt;
 &lt;div class=&quot;r&quot;&gt;&lt;div class=&quot;lb&quot;&gt;Only when Works is in the background&lt;span class=&quot;s&quot;&gt;Skip alerts while the window is focused.&lt;/span&gt;&lt;/div&gt;&lt;span class=&quot;rt&quot;&gt;&lt;span class=&quot;tg on&quot; role=&quot;switch&quot; tabindex=&quot;0&quot; aria-checked=&quot;true&quot; aria-label=&quot;Only when Works is in the background&quot; data-save&gt;&lt;/span&gt;&lt;/span&gt;&lt;/div&gt;
@@ -2025,7 +2026,7 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{b
 &lt;/div&gt;&lt;/div&gt;
 &lt;script&gt;
 const $=id=&gt;document.getElementById(id);
-function fit(){const s=$(&#x27;vp&#x27;).clientWidth/1100;$(&#x27;app&#x27;).style.transform=&#x27;scale(&#x27;+s+&#x27;)&#x27;;$(&#x27;vp&#x27;).style.height=Math.round(700*s)+&#x27;px&#x27;;}
+function fit(){const s=$(&#x27;vp&#x27;).clientWidth/1100;$(&#x27;app&#x27;).style.transform=&#x27;scale(&#x27;+s+&#x27;)&#x27;;const H=document.body.classList.contains(&#x27;full&#x27;)?$(&#x27;app&#x27;).offsetHeight:700;$(&#x27;vp&#x27;).style.height=Math.round(H*s)+&#x27;px&#x27;;}
 fit();window.addEventListener(&#x27;resize&#x27;,fit);
 const known=[&#x27;models&#x27;,&#x27;usage&#x27;,&#x27;access&#x27;,&#x27;personal&#x27;,&#x27;auto&#x27;,&#x27;diag&#x27;,&#x27;dev&#x27;,&#x27;appearance&#x27;,&#x27;notifications&#x27;];
 document.querySelectorAll(&#x27;.it&#x27;).forEach(it=&gt;it.onclick=()=&gt;{document.querySelectorAll(&#x27;.it&#x27;).forEach(x=&gt;x.classList.toggle(&#x27;on&#x27;,x===it));
@@ -2048,14 +2049,18 @@ $(p).querySelectorAll(&#x27;.op&#x27;).forEach(o=&gt;o.onclick=()=&gt;{$(p).quer
 $(&#x27;cf&#x27;).addEventListener(&#x27;input&#x27;,()=&gt;{const bad=/[^A-Za-z0-9 ,&quot;&#x27;-]/.test($(&#x27;cf&#x27;).value);$(&#x27;cf&#x27;).classList.toggle(&#x27;bad&#x27;,bad);$(&#x27;cfErr&#x27;).classList.toggle(&#x27;on&#x27;,bad)});
 function nav(p){document.querySelector(&#x27;.it[data-p=&quot;&#x27;+p+&#x27;&quot;]&#x27;).click();closePops();clearTimeout(t2);$(&#x27;toast2&#x27;).classList.remove(&#x27;on&#x27;);$(&#x27;toast&#x27;).classList.remove(&#x27;on&#x27;)}
 function at(id){document.querySelector(&#x27;.pb&#x27;).scrollTop=id?$(id).offsetTop-12:0}
-function reset(){$(&#x27;cf&#x27;).value=&#x27;&#x27;;$(&#x27;cf&#x27;).dispatchEvent(new Event(&#x27;input&#x27;));if(!$(&#x27;nMaster&#x27;).classList.contains(&#x27;on&#x27;))$(&#x27;nMaster&#x27;).click();if($(&#x27;qhTg&#x27;).classList.contains(&#x27;on&#x27;))$(&#x27;qhTg&#x27;).click();clearTimeout(t2);$(&#x27;toast2&#x27;).classList.remove(&#x27;on&#x27;)}
+function full(on){document.body.classList.toggle(&#x27;full&#x27;,on);document.querySelector(&#x27;.pb&#x27;).scrollTop=0;fit()}
+function reset(){full(false);$(&#x27;cf&#x27;).value=&#x27;&#x27;;$(&#x27;cf&#x27;).dispatchEvent(new Event(&#x27;input&#x27;));if(!$(&#x27;nMaster&#x27;).classList.contains(&#x27;on&#x27;))$(&#x27;nMaster&#x27;).click();if($(&#x27;qhTg&#x27;).classList.contains(&#x27;on&#x27;))$(&#x27;qhTg&#x27;).click();clearTimeout(t2);$(&#x27;toast2&#x27;).classList.remove(&#x27;on&#x27;)}
 const ST={&#x27;appearance-awal&#x27;:()=&gt;{nav(&#x27;appearance&#x27;);at()},&#x27;appearance-kode&#x27;:()=&gt;{nav(&#x27;appearance&#x27;);at(&#x27;codeCard&#x27;)},
 &#x27;appearance-tema-terang&#x27;:()=&gt;{nav(&#x27;appearance&#x27;);at(&#x27;codeCard&#x27;);$(&#x27;pTL&#x27;).classList.add(&#x27;on&#x27;)},&#x27;appearance-tema-gelap&#x27;:()=&gt;{nav(&#x27;appearance&#x27;);at(&#x27;codeCard&#x27;);$(&#x27;pTD&#x27;).classList.add(&#x27;on&#x27;)},
 &#x27;appearance-font-salah&#x27;:()=&gt;{nav(&#x27;appearance&#x27;);at(&#x27;codeCard&#x27;);$(&#x27;cf&#x27;).value=&#x27;Fira Code!!&#x27;;$(&#x27;cf&#x27;).dispatchEvent(new Event(&#x27;input&#x27;))},
 &#x27;notif-awal&#x27;:()=&gt;{nav(&#x27;notifications&#x27;);at()},&#x27;notif-jenis&#x27;:()=&gt;{nav(&#x27;notifications&#x27;);at(&#x27;nTypes&#x27;)},
 &#x27;notif-mati&#x27;:()=&gt;{nav(&#x27;notifications&#x27;);at();$(&#x27;nMaster&#x27;).click();$(&#x27;toast2&#x27;).classList.remove(&#x27;on&#x27;)},
 &#x27;notif-jam-tenang&#x27;:()=&gt;{nav(&#x27;notifications&#x27;);at();$(&#x27;qhTg&#x27;).click();$(&#x27;toast2&#x27;).classList.remove(&#x27;on&#x27;)},
-&#x27;notif-tersimpan&#x27;:()=&gt;{nav(&#x27;notifications&#x27;);at();saved()}};
+&#x27;notif-tersimpan&#x27;:()=&gt;{nav(&#x27;notifications&#x27;);at();saved()},
+&#x27;appearance-penuh&#x27;:()=&gt;{nav(&#x27;appearance&#x27;);full(true)},&#x27;notif-penuh&#x27;:()=&gt;{nav(&#x27;notifications&#x27;);full(true)},
+&#x27;notif-mati-penuh&#x27;:()=&gt;{nav(&#x27;notifications&#x27;);$(&#x27;nMaster&#x27;).click();$(&#x27;toast2&#x27;).classList.remove(&#x27;on&#x27;);full(true)},
+&#x27;notif-jam-tenang-penuh&#x27;:()=&gt;{nav(&#x27;notifications&#x27;);$(&#x27;qhTg&#x27;).click();$(&#x27;toast2&#x27;).classList.remove(&#x27;on&#x27;);full(true)}};
 document.querySelectorAll(&#x27;.ctl [data-st]&#x27;).forEach(b=&gt;b.onclick=()=&gt;{reset();ST[b.dataset.st]();document.querySelectorAll(&#x27;.ctl [data-st]&#x27;).forEach(x=&gt;x.classList.toggle(&#x27;on&#x27;,x===b))});
 let last=null,tm;
 document.querySelectorAll(&#x27;.delp&#x27;).forEach(b=&gt;b.onclick=()=&gt;{const r=b.closest(&#x27;.r&#x27;);last={r,next:r.nextSibling};r.remove();$(&#x27;toast&#x27;).classList.add(&#x27;on&#x27;);clearTimeout(tm);tm=setTimeout(()=&gt;$(&#x27;toast&#x27;).classList.remove(&#x27;on&#x27;),5000)});
