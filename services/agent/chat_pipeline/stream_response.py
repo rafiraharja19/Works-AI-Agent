@@ -177,6 +177,18 @@ def _schedule_stream_idle(conversation_id: Optional[str]) -> None:
         run_in_executor_with_context(loop, set_ai_status, conversation_id, STATUS_IDLE)
 
 
+
+def _git_context_line(conversation_id: str) -> str:
+    """Baris ``Git: owner/repo @ cabang`` dari folder kerja percakapan (3.5); '' bila tidak ada. Tidak pernah menggagalkan chat."""
+    try:
+        import worktrees
+        from store import chat_data
+
+        folder = chat_data.get_work_folder(conversation_id)
+        return worktrees.info_line(worktrees.git_info(folder)) if folder else ""
+    except Exception:  # noqa: BLE001 - info git hanya membantu
+        return ""
+
 async def _stream_chat_response(
     message: str,
     conversation: dict,
@@ -351,6 +363,10 @@ async def _stream_chat_response(
             prompt = dataclasses.replace(prompt, system_instruction=prompt.system_instruction + chr(10) * 2 + plan_mode.SYSTEM_NOTE)
         if caps.environment_block:
             prompt = dataclasses.replace(prompt, system_instruction=prompt.system_instruction + chr(10) * 2 + caps.environment_block)
+        if status_conversation_id and caps.local_tools:
+            git_line = await asyncio.to_thread(_git_context_line, status_conversation_id)
+            if git_line:
+                prompt = dataclasses.replace(prompt, system_instruction=prompt.system_instruction + chr(10) * 2 + git_line)
         if caps.local_tools and not side_chat_mode:
             # Fase 21 (kepatuhan): aturan eksekusi tetap + perintah per giliran saat pesan berupa konfirmasi/perintah pendek.
             prompt = dataclasses.replace(prompt, system_instruction=prompt.system_instruction + chr(10) * 2 + execution_discipline.instruction(message))

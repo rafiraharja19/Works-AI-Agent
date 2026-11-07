@@ -141,6 +141,18 @@ async def get_work_folder(conversation_id: str) -> dict:
     return await asyncio.to_thread(work)
 
 
+@router.get("/api/conversations/{conversation_id}/git")
+async def get_git_info(conversation_id: str) -> dict:
+    def work() -> dict:
+        _found(chat_data.get_conversation(conversation_id))
+        import worktrees
+
+        folder = chat_data.get_work_folder(conversation_id)
+        return {"git": worktrees.git_info(folder) if folder else None}
+
+    return await asyncio.to_thread(work)
+
+
 @router.put("/api/conversations/{conversation_id}/work-folder")
 async def put_work_folder(conversation_id: str, body: WorkFolderRequest) -> dict:
     def work() -> dict:

@@ -308,7 +308,18 @@ def stays_inside(path: Path | str, root: Path | str) -> bool:
 
 
 def resolve_cwd(path: str) -> Path:
-    """Folder kerja untuk shell: harus folder yang ada di dalam folder ``readwrite``."""
+    """Folder kerja untuk shell: harus folder yang ada di dalam folder ``readwrite`` atau folder kerja percakapan.
+
+    ``path`` kosong = folder kerja percakapan giliran ini (3.3); tanpa itu dan tanpa folder izin readwrite: ``PermissionDenied``.
+    """
+    if not isinstance(path, str) or not path.strip():
+        import run_context
+        from store import chat_data
+
+        cid = run_context.current().conversation_id
+        path = (chat_data.get_work_folder(cid) if cid else None) or ""
+        if not path:
+            raise PermissionDenied("Pilih folder kerja dulu.")
     resolved = resolve_path(path, "readwrite")
     if not resolved.is_dir():
         raise PermissionDenied("Folder kerja tidak ada.")
