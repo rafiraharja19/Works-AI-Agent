@@ -478,10 +478,12 @@ function BotPage() {
     const container = scrollRef.current;
     const content = contentRef.current;
     if (!container || !content) return null;
-    const prev = content.style.minHeight;
-    content.style.minHeight = "";
-    const naturalHeight = content.offsetHeight;
-    content.style.minHeight = prev;
+    // Tanpa mengubah minHeight: mengosongkannya sebentar membuat browser menjepit scrollTop dan menggeser pandangan.
+    const last = content.lastElementChild;
+    const contentTop = content.getBoundingClientRect().top;
+    const naturalHeight = last
+      ? last.getBoundingClientRect().bottom - contentTop + parseFloat(getComputedStyle(content).paddingBottom)
+      : content.offsetHeight;
     const contentOffsetTop =
       content.getBoundingClientRect().top - container.getBoundingClientRect().top + container.scrollTop;
     return { naturalHeight, scrollTop: container.scrollTop, clientHeight: container.clientHeight, contentOffsetTop };
