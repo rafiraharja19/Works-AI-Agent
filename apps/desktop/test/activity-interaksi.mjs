@@ -354,8 +354,15 @@ async function suite(theme) {
   await waitFor(() => ev(`[...document.querySelectorAll("[data-question-card] button")].some((b) => b.innerText.includes("Allow once"))`), 20_000);
   // Klik bisa meleset saat kartu dirender ulang: klik lagi hanya selama permintaan jawaban belum terkirim; sesudah terkirim, tunggu stream baru (beban CI membuatnya lambat).
   for (let attempt = 0; attempt < 5 && !(await ev(`window.__answered > 0`)); attempt++) {
-    await click(`[...document.querySelectorAll("[data-question-card] button")].find((b) => b.innerText.includes("Allow once"))`).catch(() => {});
+    // Klik hanya bila titik klik benar-benar mengenai tombol (bukan composer/dock yang menutupi): gulir ke tengah dan tunggu tata letak tenang dulu.
+    const allowOnce = `[...document.querySelectorAll("[data-question-card] button")].find((b) => b.innerText.includes("Allow once"))`;
+    await ev(`${allowOnce}?.scrollIntoView({ block: "center" })`).catch(() => {});
+    await waitFor(() => ev(`(() => { const b = ${allowOnce}; if (!b) return false; const r = b.getBoundingClientRect(); const t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !b.disabled && (t === b || b.contains(t)); })()`), 3000);
+    await click(allowOnce).catch(() => {});
     await waitFor(() => ev(`window.__answered > 0`), 4000);
+  }
+  if (!(await ev(`window.__answered > 0`))) {
+    throw new Error(`jawaban izin tidak terkirim setelah klik "Allow once": ${await ev(`JSON.stringify({ cards: [...document.querySelectorAll("[data-question-card]")].map((c) => ({ kind: c.getAttribute("data-kind"), text: c.innerText.replace(/\s+/g, " ").slice(0, 160), btns: [...c.querySelectorAll("button")].map((b) => b.innerText.trim() + (b.disabled ? "[disabled]" : "")) })), msgs: document.querySelectorAll("[data-chat-column] [id^=msg-]").length, hash: location.hash, sent: window.__sent.length })`).catch(() => "?")}`);
   }
   await waitFor(() => ev(`typeof window.__push === "function"`), 20_000);
   const answered = { ...waitingCall, status: "ok", exit_code: 0, duration_ms: 900, approval: { decision: "allow_once", answered_at: Date.now() } };
