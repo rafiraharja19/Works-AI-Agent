@@ -183,7 +183,6 @@ export type SseFrame =
   | { type: "status"; stage: string; conversation_id?: string | null; attempt?: number }
   | { type: "token"; text: string }
   | { type: "artifacts"; artifacts: Record<string, unknown>[] }
-  | { type: "follow_ups"; message_id: string | null; items: string[] }
   /** Phase 302: catatan Explain; dikirim SETELAH done (isi mentah, divalidasi di `parseExplainNotes`). */
   | { type: "explain_notes"; message_id: string | null; notes: unknown }
   /** 14b.B4f: hasil belajar giliran ini (bentuk `learned` active-path); `items` kosong = selesai tanpa hasil. Datang di ekor, setelah jawaban final. */

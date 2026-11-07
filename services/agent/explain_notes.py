@@ -1,6 +1,6 @@
 """Catatan Explain (Phase 302): kartu penjelas di samping paragraf jawaban yang kompleks.
 
-Pass kedua setelah jawaban final, pola sama dengan `follow_up_chips`: best-effort, tidak pernah menggagalkan
+Pass kedua setelah jawaban final: best-effort, tidak pernah menggagalkan
 chat, keluaran tidak valid = daftar kosong. `AI_EXPLAIN_NOTES=off` adalah kill switch. Hasil disimpan di
 `message_explain_notes` (tabel terpisah, Phase 301) dan dikirim klien lewat frame SSE `explain_notes`.
 """

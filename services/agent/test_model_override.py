@@ -146,7 +146,7 @@ class PipelineTests(unittest.TestCase):
             yield "Halo."
 
         with ExitStack() as stack:
-            stack.enter_context(mock.patch.dict(os.environ, {"WORKS_DATA_DIR": tmp.name, "WORKS_FILES_DIR": "", "AI_CANARY_MODE": "all", "AI_FOLLOW_UP_CHIPS": "off", "AI_RESPONSE_TELEMETRY_ENABLED": "false"}))
+            stack.enter_context(mock.patch.dict(os.environ, {"WORKS_DATA_DIR": tmp.name, "WORKS_FILES_DIR": "", "AI_CANARY_MODE": "all", "AI_RESPONSE_TELEMETRY_ENABLED": "false"}))
             stack.enter_context(mock.patch.object(provider_router, "apply_conversation_model", spy))
             patches = {
                 "classify_message": mock.Mock(return_value=text_route),

@@ -105,7 +105,7 @@ per soal; penerimaan artifact lama tetap kompatibel mundur.
 `clarify_policy=ask_first` meminta satu putaran berisi 1–4 pertanyaan berpilihan konkret untuk
 deliverable personal dengan parameter berdampak material yang tidak aman diasumsikan. Tiap
 pertanyaan menawarkan "pakai asumsi wajar/lewati". Permintaan "kerjakan langsung" tetap dikerjakan.
-`answer_then_offer` menjawab penuh lalu memakai follow-up chips; `never` melarang klarifikasi.
+`answer_then_offer` menjawab penuh tanpa menahan jawaban utama; `never` melarang klarifikasi.
 `build_prompt` menerima `ask_round`, `ask_user_available`, dan `clarification_answered` untuk
 pemanggil yang mempunyai state tersebut. Setelah function response, prompt melarang re-ask.
 Riwayat yang berakhir pada structured `functionResponse`/`function_response` bernama

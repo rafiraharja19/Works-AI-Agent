@@ -401,28 +401,6 @@ async def _stream_ask_user_response(
             owner_turn=bool(resume_message), incognito=False, save_failed=save_failed, side_chat=False, message_id=assistant_message_id,
         )
 
-        # Chip best-effort sesudah terminal; resume tidak memiliki pesan awal terpisah, jadi gunakan konten jawaban user yang tersimpan.
-        import follow_up_chips
-        if follow_up_chips.enabled() and follow_up_chips.eligible(
-            incognito=False, answer=clean_message, route="ask_user_question_resume", save_failed=save_failed
-        ):
-            try:
-                signals = follow_up_chips.analyze_answer(
-                    clean_message, segments=persist_segments,
-                    artifacts=[item.model_dump(mode="json") for item in artifacts_list or []], web_sources=web_sources,
-                )
-                chips = await asyncio.wait_for(
-                    asyncio.to_thread(
-                        follow_up_chips.generate_follow_ups, "", clean_message,
-                        signals=signals, previous_questions=[],
-                    ),
-                    timeout=follow_up_chips.TIMEOUT_SECONDS,
-                )
-            except Exception:
-                chips = []
-            if chips:
-                yield _sse({"type": "follow_ups", "message_id": assistant_message_id, "items": chips})
-
         learning_frame = await learning_turn.update_frame(learning_thread, assistant_message_id)
         if learning_frame:
             yield _sse(learning_frame)

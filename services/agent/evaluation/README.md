@@ -124,7 +124,7 @@ sudah memperbaikinya.
 | Artifact | `artifacts.py`, `stream_filter.py` | Tag artifact ditahan dari teks, lalu diparse setelah generation | Urutan teks-visual tidak direpresentasikan sebagai ordered segment protocol |
 | Persistence | `conversations.py`, `main.py` | Teks bersih, model, route, stages, artifacts/sources disimpan; save failure tetap mengirim done | Token usage, finish reason, prompt size, attempt/fallback belum tersimpan |
 | Frontend SSE | `apps/ui/src/lib/chat-sse.ts`, `chat-store.ts` | Token ditambah incremental; frame `done` mengganti teks final; error menandai message gagal | Tidak ada tipe interrupted/version retry pada kontrak frame |
-| Frontend render | `chat-markdown.tsx`, `routes/_authenticated/bot.tsx` | Markdown → sources → action/follow-up chips → artifacts | Artifact tidak berada pada posisi semantik di antara segmen teks |
+| Frontend render | `chat-markdown.tsx`, `routes/_authenticated/bot.tsx` | Markdown → sources → action chips → artifacts | Artifact tidak berada pada posisi semantik di antara segmen teks |
 | Memory | pencarian source backend/frontend | Ditemukan memory file percakapan, tidak ditemukan account response-preference memory | Automatic-save + notice Undo + RLS preference belum ada |
 | Observability | `main.py` frame `done` dan row message | Model/route/stages ada | `finish_reason`, input/output tokens, duration backend, fallback, tool trace, dan ukuran prompt belum lengkap |
 
