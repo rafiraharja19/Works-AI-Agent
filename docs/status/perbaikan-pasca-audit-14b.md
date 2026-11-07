@@ -16,7 +16,7 @@ Status: ☐ belum · ◐ berjalan · ☑ merge · ⏸ menunggu pemilik. Kolom "B
 |---|---|---|---|---|---|---|
 | 0.1 | Dokumen dasar | ◐ | | | | |
 | 0.2 | Mockup kartu pertanyaan/izin | ⏸ | #293 | | docs/status/uji-14b/p0-2/ | menunggu persetujuan pemilik atas tampilan; keputusan pemilik: header Approval tetap 13px abu-abu (bukan 15/500); kode tampil seperti editor (nomor baris, tanpa garis antar baris), warna syntax per token, keadaan Approval (file edit) dengan diff merah/hijau |
-| 0.3 | Mockup toolbar, menu ⋯, Environment | ☐ | | | | |
+| 0.3 | Mockup toolbar, menu ⋯, Environment | 🔍 menunggu persetujuan pemilik | PR terbuka (branch `fase-14b-p0-3-mockup-shell`) | | 16 keadaan × terang/gelap di `docs/status/uji-14b/p0-3/` | Baris Git digambar 2 baris (branch+pill+PR/CI; owner/repo di bawahnya) karena rail hanya 258px; keadaan "tanpa folder kerja" belum digambar (rencana diam) |
 | 0.4 | Mockup Appearance + Notifications | ☐ | | | | |
 | 0.5 | Lembar spesifikasi mockup | ☐ | | | | |
 | 1.1 | Tes interaksi ke CI | ☑ | [#296](https://github.com/rafiraharja19/Works-AI-Agent/pull/296) | e23d337 | CI ui-desktop SUCCESS: activity-interaksi 94/94, chat-16-lanjut 20/20; durasi tambahan ±12 menit (activity) + ±40 dtk (chat-16) per run PR | — |
