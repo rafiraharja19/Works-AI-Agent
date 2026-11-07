@@ -27,7 +27,7 @@ Status: ☐ belum · ◐ berjalan · ☑ merge · ⏸ menunggu pemilik. Kolom "B
 | 2.3 | Hapus ikon ↵ | ☐ | | | | |
 | 2.4 | Mode di Environment | ☐ | | | | |
 | 2.5 | Scroll jawaban terakhir | ☑ (menunggu merge) | #299 | | tsc bersih; vitest turn-spacer 4/4 (sisa gulir ≤1px, tanpa lompatan) | belum ada uji Electron nyata (hanya unit pada logika murni + tsc) |
-| 2.6 | Lebar sidebar | ☐ | | | | |
+| 2.6 | Lebar sidebar | ☑ (menunggu merge) | #299 (cabang sama dengan 2.5) | | tsc bersih; vitest chat-viewport 2/2: 1488→medium, 1712→wide (matchMedia dimock, bukan ukur Electron) | — |
 | 3.1 | Migrasi folder kerja (0070) | ◐ | | | tes baru + suite hijau | |
 | 3.2 | Aturan izin folder kerja | ☐ | | | | |
 | 3.3 | cwd tool dari folder kerja | ☐ | | | | |

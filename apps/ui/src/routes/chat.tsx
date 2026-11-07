@@ -87,10 +87,10 @@ const CHAT_CONTENT_WIDTH = "48rem";
 type ViewportMode = "mobile" | "medium" | "wide";
 
 /**
- * Sidebar aplikasi (w-52 = 208 px, menempel mulai 900 px) mengambil ruang dari halaman chat, jadi breakpoint dihitung dari lebar
+ * Sidebar aplikasi (w-60 = 240 px, menempel mulai 900 px) mengambil ruang dari halaman chat, jadi breakpoint dihitung dari lebar
  * AREA chat (jendela dikurangi sidebar), bukan lebar jendela. Di bawah 900 px sidebar berupa overlay dan chat memakai seluruh lebar.
  */
-const APP_SIDEBAR_PX = 208;
+const APP_SIDEBAR_PX = 240;
 const RAIL_SIDEBAR_PX = 56;
 // Sidebar yang dilipat pengguna (toggle di toolbar) tidak mengambil ruang, jadi breakpoint ikut bergeser.
 const wideQuery = (sidebarPx: number) => `(min-width: ${1280 + sidebarPx}px)`;
@@ -98,7 +98,7 @@ const mediumQuery = (sidebarPx: number) => `(min-width: ${768 + sidebarPx}px)`;
 // Session rail menyisihkan ruang (padding) hanya bila kolom chat masih ≥ 640 px; di bawah itu rail menjadi overlay dengan scrim.
 const railDockQuery = (sidebarPx: number) => `(min-width: ${640 + SESSION_RAIL_WIDTH_PX + sidebarPx}px)`;
 
-function getViewportMode(sidebarPx: number = APP_SIDEBAR_PX): ViewportMode {
+export function getViewportMode(sidebarPx: number = APP_SIDEBAR_PX): ViewportMode {
   if (typeof window === "undefined") return "mobile";
   if (window.matchMedia(wideQuery(sidebarPx)).matches) return "wide";
   if (window.matchMedia(mediumQuery(sidebarPx)).matches) return "medium";
