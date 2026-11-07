@@ -54,10 +54,6 @@ export type ChatMessage = {
   text: string;
   error?: boolean;
   suggestions?: FileSuggestion[];
-  /** Rekomendasi lanjutan sementara dari ekor stream; tidak dipersistenkan. */
-  followUps?: string[];
-  /** Status sementara ekor LLM; pesan riwayat tanpa field diperlakukan sebagai none. */
-  followUpsState?: "waiting" | "received" | "none";
   /** Phase 302: kartu penjelas samping; dari frame `explain_notes` atau tabel `message_explain_notes` saat riwayat dibuka. */
   explainNotes?: ExplainNote[];
   note?: string;

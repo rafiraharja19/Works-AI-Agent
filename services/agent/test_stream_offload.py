@@ -32,7 +32,6 @@ _OFFLINE_ENV: dict[str, str] = {
     "PYTHON_DOTENV_DISABLED": "1",
     "AI_CANARY_MODE": "all",
     "AI_QUALITY_GATE": "off",
-    "AI_FOLLOW_UP_CHIPS": "off",
 }
 _fake_gemini: mock.Mock = mock.Mock()
 _fake_gemini.models.generate_content.side_effect = AssertionError("Gemini belum dipalsukan.")

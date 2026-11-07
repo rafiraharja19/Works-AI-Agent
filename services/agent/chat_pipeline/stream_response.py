@@ -11,7 +11,6 @@ import file_uri_tokens
 import compaction
 import goal as goals
 import learning
-import follow_up_chips
 import image_edit
 import memory_extract as _memory_extract
 import side_chat
@@ -844,34 +843,6 @@ async def _stream_chat_response(
                 asyncio.to_thread(explain_notes.generate_notes, message, clean_message),
                 timeout=explain_notes.TIMEOUT_SECONDS,
             ))
-
-        # Chip topik default ON untuk semua kohort; AI_FOLLOW_UP_CHIPS=off mematikan.
-        # Setelah done, sebelum judul; gagal/timeout = tanpa frame, klien memakai chip aksi.
-        if follow_up_chips.enabled() and follow_up_chips.eligible(
-            incognito=incognito, answer=clean_message, route=route.intent, save_failed=save_failed
-        ):
-            try:
-                # Di dalam try: kegagalan menghitung konteks chip tidak boleh lolos ke stream setelah done.
-                signals = follow_up_chips.analyze_answer(
-                    clean_message, segments=persist_segments,
-                    artifacts=[item.model_dump(mode="json") for item in artifacts_list or []],
-                    web_sources=web_sources,
-                )
-                previous_questions = [
-                    turn.get("text", "") for turn in (history or [])
-                    if isinstance(turn, dict) and turn.get("role") == "user"
-                ][-5:]
-                chips = await asyncio.wait_for(
-                    asyncio.to_thread(
-                        follow_up_chips.generate_follow_ups, message, clean_message,
-                        signals=signals, previous_questions=previous_questions,
-                    ),
-                    timeout=follow_up_chips.TIMEOUT_SECONDS,
-                )
-            except Exception:
-                chips = []
-            if chips:
-                yield _sse({"type": "follow_ups", "message_id": assistant_message_id, "items": chips})
 
         if explain_task is not None:
             try:
