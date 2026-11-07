@@ -166,7 +166,6 @@ def serve(port: int, synthetic: Synthetic, threads: int = 0) -> None:
     for patcher in build_patches(synthetic):
         patcher.start()
     mock.patch("response_telemetry.ResponseTelemetry.emit", return_value=None).start()
-    mock.patch("follow_up_chips.generate_follow_ups", return_value=[]).start()
     uvicorn.run(limiter_wrapper(main.app, threads), host="127.0.0.1", port=port, log_level="warning", workers=1)
 
 

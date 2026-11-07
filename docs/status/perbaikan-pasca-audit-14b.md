@@ -20,11 +20,11 @@ Status: ☐ belum · ◐ berjalan · ☑ merge · ⏸ menunggu pemilik. Kolom "B
 | 0.4 | Mockup Appearance + Notifications | ☐ | | | | |
 | 0.5 | Lembar spesifikasi mockup | ☐ | | | | |
 | 1.1 | Tes interaksi ke CI | ☑ | [#296](https://github.com/rafiraharja19/Works-AI-Agent/pull/296) | e23d337 | CI ui-desktop SUCCESS: activity-interaksi 94/94, chat-16-lanjut 20/20; durasi tambahan ±12 menit (activity) + ±40 dtk (chat-16) per run PR | — |
-| 1.2 | Gerbang kesesuaian mockup | ☐ | | | | |
+| 1.2 | Gerbang kesesuaian mockup | ◐ (menunggu merge) | [#302](https://github.com/rafiraharja19/Works-AI-Agent/pull/302) | | `kartu-inline` (choice, approval) dan `sidebar-kanal` (all, whatsapp) jalan, terang+gelap, 1280/1712: docs/status/uji-14b/p1-2/ | Works sidebar belum punya grup/filter kanal (seed tanpa multi-kanal, 1.3); Works Answered/Expired/Cancelled belum ada (1.3); mockup dirender via Chrome/Edge headless + CDP, bukan Playwright (tidak terpasang) |
 | 1.3 | Seed demo | ☐ | | | | |
 | 2.1 | Hapus chip + Reading mode (frontend) | ☑ (menunggu merge) | #294 | | tsc bersih; vitest 1002 lulus; 1 gagal test-prism-language-map (modul Prism, tidak terkait) | event SSE chip diabaikan; tipe/SSE/store dibersihkan di 2.2 |
-| 2.2 | Hapus chip (backend) | ☐ | | | | |
-| 2.3 | Hapus ikon ↵ | ☑ | (PR diisi) | | vitest composer-layout 8/8; vitest penuh 997 lulus, 7 gagal: 1 pra-ada (test-prism-language-map), 6 flaky di beban penuh yang lulus saat dijalankan ulang terpisah; composer-interaksi 52/52 (Electron); typecheck + lint 0 error | ikon dan `pr-7` dihapus; tes audit-14b-a-composer.mjs diperbarui tapi belum dijalankan (tidak masuk gerbang 2.3) |
+| 2.2 | Hapus chip (backend) | ☑ (menunggu merge) | | | tes offline backend, tsc bersih, vitest 149 berkas/1004 lulus | `follow_up_chips.py` dan SSE `follow_ups` dihapus; ekor store tinggal satu timer 20 dtk untuk explain_notes/learning_update; teks prompt "follow-up chips" diganti |
+| 2.3 | Hapus ikon ↵ | ☑ | [#301](https://github.com/rafiraharja19/Works-AI-Agent/pull/301) | | vitest composer-layout 8/8; vitest penuh 997 lulus, 7 gagal: 1 pra-ada (test-prism-language-map), 6 flaky di beban penuh yang lulus saat dijalankan ulang terpisah; composer-interaksi 52/52 (Electron); typecheck + lint 0 error | ikon dan `pr-7` dihapus; tes audit-14b-a-composer.mjs diperbarui tapi belum dijalankan (tidak masuk gerbang 2.3) |
 | 2.4 | Mode di Environment | ☐ | | | | |
 | 2.5 | Scroll jawaban terakhir | ☐ | | | | |
 | 2.6 | Lebar sidebar | ☐ | | | | |

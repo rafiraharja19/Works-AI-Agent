@@ -15,7 +15,6 @@ with (
     mock.patch("dotenv.load_dotenv", return_value=False),
     mock.patch("google.genai.Client", return_value=mock.Mock(name="gemini_offline")),
 ):
-    import follow_up_chips
     import gemini_client
     import main
     from chat_pipeline import helpers as chat_helpers
@@ -69,26 +68,6 @@ class InternalCallersTests(unittest.TestCase):
                 mock.patch.object(chat_helpers, "set_conversation_title") as set_title:
             chat_helpers._maybe_generate_title("c1", "pertanyaan", "jawaban")
         set_title.assert_called_once_with("c1", "Judul Baru")
-
-    def test_chips_request_raise_mode_without_legacy_models(self) -> None:
-        captured: dict = {}
-
-        def fake_generate(**kwargs):
-            captured.update(kwargs)
-            return '["Apa contohnya?", "Bagaimana caranya?"]'
-
-        follow_up_chips.generate_follow_ups("q", "a" * 400, generate_fn=fake_generate, redact=lambda text: text)
-        self.assertIs(captured.get("raise_on_failure"), True)
-        self.assertEqual(captured.get("fallback_models"), [])
-
-    def test_chips_are_empty_when_gemini_unavailable(self) -> None:
-        def unavailable(**kwargs):
-            raise gemini_client.GeminiUnavailableError("down")
-
-        with mock.patch("builtins.print"):
-            self.assertEqual(
-                follow_up_chips.generate_follow_ups("q", "a" * 400, generate_fn=unavailable, redact=lambda text: text), []
-            )
 
 
 if __name__ == "__main__":

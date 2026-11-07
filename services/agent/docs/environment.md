@@ -121,7 +121,6 @@ tercatat di sini. Menambah/mengubah variabel → perbarui tabel ini (dan [deploy
 | `AI_CONVERSATION_SUMMARY` | `on` (default); `off` mematikan ringkasan berjalan |
 | `AI_FILE_EXTRACTION` | `on` (default); `off` mematikan ekstraksi isi berkas lampiran |
 | `AI_ACCOUNT_MEMORY` | `on` (default); `off` mematikan memori preferensi akun |
-| `AI_FOLLOW_UP_CHIPS` | `on` (default); `off` mematikan saran lanjutan |
 | `AI_GEMINI_HTTP_TIMEOUT_MS` | `120000`. Batas waktu HTTP klien Gemini per panggilan |
 | `CHAT_FILE_STORE_MAX_MB` | `2`. Berkas lampiran lebih besar tidak disimpan (tetap diproses AI) |
 | `CHAT_FILES_QUOTA_MB` | `50`. Kuota total berkas lampiran tersimpan |
