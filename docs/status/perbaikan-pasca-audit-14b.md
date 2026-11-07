@@ -16,7 +16,7 @@ Status: ☐ belum · ◐ berjalan · ☑ merge · ⏸ menunggu pemilik. Kolom "B
 |---|---|---|---|---|---|---|
 | 0.1 | Dokumen dasar | ◐ | | | | |
 | 0.2 | Mockup kartu pertanyaan/izin | ⏸ | #293 | | docs/status/uji-14b/p0-2/ | menunggu persetujuan pemilik atas tampilan; keputusan pemilik: header Approval tetap 13px abu-abu (bukan 15/500); kode tampil seperti editor (nomor baris, tanpa garis antar baris), warna syntax per token, keadaan Approval (file edit) dengan diff merah/hijau |
-| 0.3 | Mockup toolbar, menu ⋯, Environment | ☐ | | | | |
+| 0.3 | Mockup toolbar, menu ⋯, Environment | 🔍 menunggu persetujuan pemilik | PR terbuka (branch `fase-14b-p0-3-mockup-shell`) | | 16 keadaan × terang/gelap di `docs/status/uji-14b/p0-3/` | Baris Git digambar 2 baris (branch+pill+PR/CI; owner/repo di bawahnya) karena rail hanya 258px; keadaan "tanpa folder kerja" belum digambar (rencana diam) |
 | 0.4 | Mockup Appearance + Notifications | ☐ | | | | |
 | 0.5 | Lembar spesifikasi mockup | ☐ | | | | |
 | 1.1 | Tes interaksi ke CI | ☑ | [#296](https://github.com/rafiraharja19/Works-AI-Agent/pull/296) | e23d337 | CI ui-desktop SUCCESS: activity-interaksi 94/94, chat-16-lanjut 20/20; durasi tambahan ±12 menit (activity) + ±40 dtk (chat-16) per run PR | — |
@@ -25,11 +25,11 @@ Status: ☐ belum · ◐ berjalan · ☑ merge · ⏸ menunggu pemilik. Kolom "B
 | 2.1 | Hapus chip + Reading mode (frontend) | ☑ (menunggu merge) | #294 | | tsc bersih; vitest 1002 lulus; 1 gagal test-prism-language-map (modul Prism, tidak terkait) | event SSE chip diabaikan; tipe/SSE/store dibersihkan di 2.2 |
 | 2.2 | Hapus chip (backend) | ☑ (menunggu merge) | | | tes offline backend, tsc bersih, vitest 149 berkas/1004 lulus | `follow_up_chips.py` dan SSE `follow_ups` dihapus; ekor store tinggal satu timer 20 dtk untuk explain_notes/learning_update; teks prompt "follow-up chips" diganti |
 | 2.3 | Hapus ikon ↵ | ☑ | [#301](https://github.com/rafiraharja19/Works-AI-Agent/pull/301) | | vitest composer-layout 8/8; vitest penuh 997 lulus, 7 gagal: 1 pra-ada (test-prism-language-map), 6 flaky di beban penuh yang lulus saat dijalankan ulang terpisah; composer-interaksi 52/52 (Electron); typecheck + lint 0 error | ikon dan `pr-7` dihapus; tes audit-14b-a-composer.mjs diperbarui tapi belum dijalankan (tidak masuk gerbang 2.3) |
-| 2.4 | Mode di Environment | ☐ | | | | |
+| 2.4 | Mode di Environment | ☑ (menunggu merge) | [#300](https://github.com/rafiraharja19/Works-AI-Agent/pull/300) | | tsc bersih; vitest 1003 lulus; 1 gagal test-prism-language-map (sama dengan 2.1, tidak terkait) | kartu Environment hanya Model; sumber mode tunggal ["work-mode"] |
 | 2.5 | Scroll jawaban terakhir | ☐ | | | | |
 | 2.6 | Lebar sidebar | ☐ | | | | |
-| 3.1 | Migrasi folder kerja (0070) | ◐ | | | tes baru + suite hijau | |
-| 3.2 | Aturan izin folder kerja | ☐ | | | | |
+| 3.1 | Migrasi folder kerja (0070) | ☑ | [#295](https://github.com/rafiraharja19/Works-AI-Agent/pull/295) | 9fe2a18a | tes baru + suite hijau | |
+| 3.2 | Aturan izin folder kerja | ◐ (PR menyusul) | | | tes matriks `test_work_folder_permissions_3_2.py` 13 kasus + suite offline | `inside_allowed` ikut menghitung folder kerja (Auto tanpa kartu di sana); `.env`/berkas rahasia di folder kerja tetap ditolak |
 | 3.3 | cwd tool dari folder kerja | ☐ | | | | |
 | 3.4 | Migrasi chapters (0071) | ☐ | | | | |
 | 3.5 | Info Git | ☐ | | | | |
