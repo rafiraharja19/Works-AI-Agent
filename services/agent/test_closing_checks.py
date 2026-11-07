@@ -19,7 +19,7 @@ NEW_CLOSING_CHECK = (
     "Stop after the answer. Do not end with an offer or a question about further help "
     "(for example 'Apakah Anda ingin saya …?', 'Jika …, saya bisa membantu …', "
     "'Apakah Anda lebih suka … chat atau dokumen?', 'Silakan beri tahu saya …'): "
-    "follow-up suggestions are shown as chips under the answer. End on the last substantive point, "
+    "the app shows no suggestion chips. End on the last substantive point, "
     "a decision rule, or one concrete next step the user can do themselves. Ask a question only "
     "when you cannot answer without the user's input (missing material or value)."
 )

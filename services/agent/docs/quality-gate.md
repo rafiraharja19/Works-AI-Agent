@@ -103,7 +103,7 @@ persistensi, `plan_conformance.check_conformance` membandingkan jawaban dengan p
 Celah selalu masuk telemetry `capability_repair`. Bila `AI_CAPABILITY_REPAIR=on`: status `expanding`, lalu `capability_repair.repair`
 melakukan paling banyak satu panggilan tool render WAJIB (artifact) dan satu panggilan teks (diagram/code/tabel). Tambahan teks dibuang
 bila tidak mengisi celah; galat/timeout/429 -> jawaban utama apa adanya. Hasil dialirkan sebagai segmen baru, masuk `content`,
-`segments`, `artifacts`, dan pesan tersimpan; frame terminal tetap sesudahnya, `follow_ups` setelah terminal. Perbaikan ini tidak
+`segments`, `artifacts`, dan pesan tersimpan; frame terminal tetap sesudahnya. Perbaikan ini tidak
 melewati gate ulang; prompt melarang fakta/angka/URL baru.
 
 ```mermaid
@@ -116,7 +116,7 @@ flowchart TD
     R --> A["segmen tambahan (hanya bila mengisi celah)"]
     C -- "tanpa celah / flag off" --> F
     A --> F
-    F --> D["response_done/done -> follow_ups"]
+    F --> D["response_done/done"]
 ```
 
 ## Perbaikan diagram ASCII deterministik (Phase 290)

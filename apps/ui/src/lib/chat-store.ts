@@ -461,42 +461,19 @@ function detachedRunFor(conversationId: string): ChatRun | undefined {
   return undefined;
 }
 
-export const FOLLOW_UP_TAIL_TIMEOUT_MS = 8000;
-/** Batas total ekor stream setelah jawaban final (chip lalu catatan Explain). */
+/** Batas total ekor stream setelah jawaban final (catatan Explain dan pembaruan belajar). */
 export const EXPLAIN_TAIL_TIMEOUT_MS = 20000;
-/** Cermin `follow_up_chips.MIN_ANSWER_CHARS` backend: jawaban lebih pendek tidak pernah diberi chip topik. */
-export const FOLLOW_UP_MIN_ANSWER_CHARS = 160;
 
-/**
- * "waiting" hanya bila backend mungkin mengirim chip topik; selain itu langsung "none" supaya semua chip aksi
- * tampil seketika tanpa ruang tunggu kosong. Backend melewati incognito dan jawaban pendek.
- */
-function initialFollowUpsState(
-  sawFinal: boolean,
-  incognito: boolean,
-  text: string,
-): ChatMessage["followUpsState"] {
-  if (!sawFinal || incognito) return "none";
-  return text.trim().length >= FOLLOW_UP_MIN_ANSWER_CHARS ? "waiting" : "none";
-}
-
-function finishFollowUpTail(run: ChatRun) {
+function finishTail(run: ChatRun) {
   if (run.tailTimer) clearTimeout(run.tailTimer);
   run.tailTimer = undefined;
-  const id = run.finalMessageId;
-  if (
-    id &&
-    sliceOf(run).messages.find((message) => message.id === id)?.followUpsState === "waiting"
-  ) {
-    patchRunMessage(run, id, { followUpsState: "none" });
-  }
 }
 
 /** Isolasi snapshot SEBELUM abort: catch/finally ekor lama tidak boleh menulis ke run/tampilan baru. */
 function abortFinalizedRuns() {
   for (const run of runs.values()) {
     if (!run.finalized) continue;
-    finishFollowUpTail(run);
+    finishTail(run);
     if (run.attached) {
       run.slice = pickSlice(state);
       run.attached = false;
@@ -507,14 +484,10 @@ function abortFinalizedRuns() {
   syncLiveConversationIds();
 }
 
-function startFollowUpTail(run: ChatRun, messageId: string) {
+function startTail(run: ChatRun, messageId: string) {
   run.finalized = true;
   run.finalMessageId = messageId;
-  run.tailTimer = setTimeout(() => {
-    finishFollowUpTail(run);
-    // Phase 305: catatan Explain datang paling akhir (backend menunggu sampai ~15 dtk); stream baru ditutup sesudahnya.
-    run.tailTimer = setTimeout(() => run.controller.abort(), EXPLAIN_TAIL_TIMEOUT_MS - FOLLOW_UP_TAIL_TIMEOUT_MS);
-  }, FOLLOW_UP_TAIL_TIMEOUT_MS);
+  run.tailTimer = setTimeout(() => run.controller.abort(), EXPLAIN_TAIL_TIMEOUT_MS);
 }
 
 /**
@@ -1473,8 +1446,8 @@ async function runStream(params: {
       onReconnecting: (reconnecting) => patchRunMessage(run, params.botMessageId, { reconnecting }),
     })) {
       if (run.revoked) break;
-      // Sesudah final hanya frame chip dan catatan Explain yang boleh memperbarui pesan.
-      if (run.finalized && frame.type !== "follow_ups" && frame.type !== "explain_notes" && frame.type !== "learning_update") continue;
+      // Sesudah final hanya catatan Explain dan pembaruan belajar yang boleh memperbarui pesan.
+      if (run.finalized && frame.type !== "explain_notes" && frame.type !== "learning_update") continue;
       const responseOutline = outlineGate.receive(frame);
       if (responseOutline) patchRunMessage(run, params.botMessageId, { responseOutline });
       const stateFrame = applyRunStateFrame(run, params.botMessageId, frame, startedAt);
@@ -1635,7 +1608,6 @@ async function runStream(params: {
           route: frame.route ?? undefined,
           memoryUsed: frame.memory_used ?? undefined,
           streamStatus: sawFinal ? "final" : "failed",
-          followUpsState: initialFollowUpsState(sawFinal, wasIncognito, finalCleanText),
           errorMessage: sawFinal ? undefined : "The answer is incomplete or invalid.",
           // Frame v1 (server lama atau setelah resume) menghapus segmen sementara: render kembali lewat adapter legacy.
           segments: finalSegments,
@@ -1676,23 +1648,10 @@ async function runStream(params: {
         if (!wasIncognito && run.attached && state.activeConversation?.archived)
           void refreshConversationList();
         if (sawFinal) {
-          startFollowUpTail(run, frame.message_id ?? params.botMessageId);
+          startTail(run, frame.message_id ?? params.botMessageId);
           completeEffects();
           if (!wasIncognito && frame.conversation_id && frame.message_id) void pollLearned(frame.conversation_id, frame.message_id);
         }
-      } else if (frame.type === "follow_ups") {
-        if (!run.finalized || (frame.message_id && frame.message_id !== run.finalMessageId))
-          continue;
-        if (
-          sliceOf(run).messages.find((message) => message.id === run.finalMessageId)
-            ?.followUpsState !== "waiting"
-        )
-          continue;
-        patchRunMessage(run, run.finalMessageId!, {
-          followUps: frame.items,
-          followUpsState: "received",
-        });
-        finishFollowUpTail(run);
       } else if (frame.type === "explain_notes") {
         if (!run.finalized || (frame.message_id && frame.message_id !== run.finalMessageId))
           continue;
@@ -1721,7 +1680,7 @@ async function runStream(params: {
     return true;
   } catch (err) {
     if (run.finalized) {
-      finishFollowUpTail(run);
+      finishTail(run);
       return true;
     }
     if (err instanceof ChatUploadError) {
@@ -1752,7 +1711,7 @@ async function runStream(params: {
     applySlice(run, { pending: false });
     return false;
   } finally {
-    finishFollowUpTail(run);
+    finishTail(run);
     runs.delete(run.id);
     syncLiveConversationIds();
     // Baca jalur kanonik setelah tail: hormati CAS backend dan pergantian cabang tab lain.
@@ -2077,8 +2036,6 @@ async function refreshTreeMessages(conversationId: string, completedMessageId?: 
       return {
         ...node,
         renderKey: previous?.renderKey,
-        followUps: previous?.followUps,
-        followUpsState: previous?.followUpsState,
         durationMs: node.durationMs ?? previous?.durationMs,
         memoryUsed: previous?.memoryUsed,
         // Keadaan giliran yang hanya hidup di sesi (todo, goal, subagen, tugas latar, preferensi) tidak ada di baris tersimpan: jangan hilang saat muat ulang dari server.
@@ -2466,7 +2423,7 @@ async function runResumeStream(params: {
       },
       onReconnecting: (reconnecting) => patchRunMessage(run, params.botMessageId, { reconnecting }),
     })) {
-      if (run.finalized && frame.type !== "follow_ups") continue;
+      if (run.finalized) continue;
       const responseOutline = outlineGate.receive(frame);
       if (responseOutline) patchRunMessage(run, params.botMessageId, { responseOutline });
       const stateFrame = applyRunStateFrame(run, params.botMessageId, frame, startedAt);
@@ -2586,8 +2543,6 @@ async function runResumeStream(params: {
           model: frame.model ?? undefined,
           route: frame.route ?? undefined,
           streamStatus: sawFinal ? "final" : "failed",
-          // Endpoint resume backend tidak pernah mengirim frame follow_ups: langsung chip aksi penuh.
-          followUpsState: "none",
           errorMessage: sawFinal ? undefined : "The answer is incomplete or invalid.",
           // Resume v1 memakai adapter teks; v2 mempertahankan segmen final tervalidasi.
           segments: finalSegments,
@@ -2603,22 +2558,9 @@ async function runResumeStream(params: {
           });
         }
         if (sawFinal) {
-          startFollowUpTail(run, frame.message_id ?? params.botMessageId);
+          startTail(run, frame.message_id ?? params.botMessageId);
           applySlice(run, { pending: false });
         }
-      } else if (frame.type === "follow_ups") {
-        if (!run.finalized || (frame.message_id && frame.message_id !== run.finalMessageId))
-          continue;
-        if (
-          sliceOf(run).messages.find((message) => message.id === run.finalMessageId)
-            ?.followUpsState !== "waiting"
-        )
-          continue;
-        patchRunMessage(run, run.finalMessageId!, {
-          followUps: frame.items,
-          followUpsState: "received",
-        });
-        finishFollowUpTail(run);
       }
     }
     if (!sawFinal && !pausedAgain) {
@@ -2636,7 +2578,7 @@ async function runResumeStream(params: {
     return true;
   } catch (err) {
     if (run.finalized) {
-      finishFollowUpTail(run);
+      finishTail(run);
       return true;
     }
     const wasAborted = err instanceof DOMException && err.name === "AbortError";
@@ -2659,7 +2601,7 @@ async function runResumeStream(params: {
     applySlice(run, { pending: false });
     return false;
   } finally {
-    finishFollowUpTail(run);
+    finishTail(run);
     runs.delete(run.id);
     syncLiveConversationIds();
     if (

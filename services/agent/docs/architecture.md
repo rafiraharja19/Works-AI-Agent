@@ -88,7 +88,7 @@ flowchart TD
     S -- v1 --> V1["ArtifactStreamFilter -> token/artifacts/done"]
     V2 --> P["persist dual-write: segments + response_protocol_version"]
     V1 --> P
-    P --> T["terminal tepat sekali -> follow_ups + explain_notes best-effort (paralel)"]
+    P --> T["terminal tepat sekali -> explain_notes best-effort"]
 ```
 
 Jalur resume meneruskan negosiasi header ke generator. Saat normal stream berhenti untuk `ask_user_question`, ia menaruh kontrak
@@ -119,7 +119,7 @@ Di generator SSE, setiap pembacaan/penulisan status, riwayat, preferensi, RAG, l
 pesan, jeda pending, memori akun, gambar, touch percakapan, dan auto-title memakai
 `await asyncio.to_thread`. Kohort ditetapkan oleh `begin_rollout_request` di event loop
 sebelum offload; `to_thread` mewarisi konteks permintaan. Pembaruan summary tetap memakai
-thread yang sudah dimilikinya, dan mekanisme offload/timeout chip follow-up tetap sama.
+thread yang sudah dimilikinya, dan mekanisme offload/timeout explain_notes tetap sama.
 
 `stream_runtime.aiter_in_thread` membuat dan mengiterasi `gated_agentic_stream`, termasuk
 stream Gemini dan eksekusi tool, dalam **satu thread daemon khusus per stream**. Factory,
