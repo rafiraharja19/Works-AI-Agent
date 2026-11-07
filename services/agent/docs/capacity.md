@@ -63,15 +63,14 @@ belum diterapkan); chat, lanjutan ask_user (`text_calls`), dan TTS (`tts_calls`)
 | `forced_final` | `gemini_client._forced_final_answer` | jawaban akhir paksa setelah batas iterasi tool |
 | `stream` | `gemini_client.generate_stream` | stream non-agentic |
 | `generate` | `gemini_client._generate_once` | panggilan non-stream tanpa label tujuan |
-| `follow_up_chips` | `follow_up_chips.py` (lewat `generate`) | chip saran setelah jawaban |
-| `explain_notes` | `explain_notes.py` (lewat `generate`) | catatan Explain setelah jawaban (maks 1 panggilan, timeout 15 dtk, paralel dengan chip) |
+| `explain_notes` | `explain_notes.py` (lewat `generate`) | catatan Explain setelah jawaban (maks 1 panggilan, timeout 15 dtk) |
 | `title` | `chat_pipeline/helpers._maybe_generate_title` | judul percakapan pertama |
 | `summary` | `conversation_summary.py` | ringkasan berjalan (latar belakang) |
 | `file_digest` | `chat_file_memory.py` | ringkasan file tersimpan (latar belakang) |
 | `capability_repair` | `capability_repair.repair` (Phase 288) | hanya bila jawaban bercelah dan `AI_CAPABILITY_REPAIR=on` (probe: 1 dari 16 giliran) |
 | `image` / `tts` | `gemini_client._generate_image_once` / `_generate_speech_once` | gambar / suara |
 
-Baseline umum satu giliran chat biasa: 1 `agentic_stream` (+1 per iterasi tool/retry) + 1 `follow_up_chips` (+1 `title` pada giliran
+Baseline umum satu giliran chat biasa: 1 `agentic_stream` (+1 per iterasi tool/retry) (+1 `title` pada giliran
 pertama). Pekerjaan latar belakang yang selesai setelah telemetry dikirim tidak masuk hitungan giliran itu.
 
 ## Rekomendasi

@@ -54,7 +54,7 @@ def provider_call_counts() -> Optional[dict]:
 
 @contextmanager
 def provider_call_purpose(purpose: str) -> Iterator[None]:
-    """Beri label tujuan (mis. follow_up_chips, title, summary) pada panggilan provider di dalam blok ini."""
+    """Beri label tujuan (mis. title, summary) pada panggilan provider di dalam blok ini."""
     token = _call_purpose.set(purpose)
     try:
         yield

@@ -78,7 +78,7 @@ flowchart LR
     PIPE -->|"task_kind IMAGE_GEN"| IMG["generate_image()"]
     RES["POST /api/chat/ask-user-response"] --> RG["resume_guard.py"] --> RAS["resume_agentic_stream()"]
     TTS["POST /api/tts"] --> SP["generate_speech()"]
-    INT["judul percakapan, chip lanjutan"] -->|"raise_on_failure=True"| GN["generate()"]
+    INT["judul percakapan"] -->|"raise_on_failure=True"| GN["generate()"]
     AG & RAS & IMG & SP & GN --> CL["client (build_client, timeout AI_GEMINI_HTTP_TIMEOUT_MS)"]
     CL --> GEM[("Gemini API")]
     AG & RAS & GN --> TEL["ResponseTelemetry"]
@@ -215,9 +215,9 @@ failure dan tidak dicampur dengan fallback model lain.
 
 ## Pemanggil internal: `raise_on_failure` (Phase 260)
 `generate()` secara default mengembalikan teks maaf bila semua percobaan gagal (cocok untuk jalur chat). Pemanggil internal best-effort
-(judul percakapan `chat_pipeline.helpers._maybe_generate_title`, chip `follow_up_chips.generate_follow_ups`) memakai
+(judul percakapan `chat_pipeline.helpers._maybe_generate_title`) memakai
 `fallback_models=[], raise_on_failure=True`: gagal → `GeminiUnavailableError`, sehingga judul TIDAK di-set (tidak pernah berisi kalimat
-maaf), chip kosong, dan tidak ada panggilan ke model lama di `FALLBACK_MODELS` di luar registry. Ringkasan percakapan memakai
+maaf) dan tidak ada panggilan ke model lama di `FALLBACK_MODELS` di luar registry. Ringkasan percakapan memakai
 `generate_content` langsung (bukan `generate`) dan tidak terpengaruh.
 
 

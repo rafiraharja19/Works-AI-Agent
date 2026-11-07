@@ -144,8 +144,8 @@ Sebelum jeda backend menutup semua segmen. `resumable_state` menyimpan `plan_sum
 profil panjang, dan `clarify_policy=never`) agar resume dapat memeriksa kesesuaian tanpa membangun ulang planner; state lama tanpa
 ringkasan melewati pemeriksaan. `POST /api/chat/ask-user-response` menegosiasikan `X-Response-Protocol` seperti chat normal: tanpa
 header tetap v1 persis, sedangkan header `2` mengalir lewat finalizer bersama ke `segment_*` lalu `response_done`, serta menyimpan
-`segments` dan `response_protocol_version=2`. Artifact `render_*`, action bertahap, web source, dan chip follow-up juga melewati
-jalur yang sama; chip tetap best-effort dan selalu setelah terminal.
+`segments` dan `response_protocol_version=2`. Artifact `render_*`, action bertahap, dan web source juga melewati
+jalur yang sama.
 
 ```mermaid
 flowchart LR
@@ -155,8 +155,6 @@ flowchart LR
     F --> V1["v1: token/artifacts/done"]
     F --> V2["v2: segment events/response_done\nsegments persisted"]
     F --> DB["insert_message dual-write"]
-    V1 --> CH["follow_ups best-effort"]
-    V2 --> CH
 ```
 
 ## Frontend
