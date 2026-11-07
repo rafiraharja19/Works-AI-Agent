@@ -16,7 +16,7 @@ import { homedir } from "node:os";
 import { dirname, join, parse, relative, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { connectPage, listTargets } from "./cdp.mjs";
-import { runSeedScript, seedDemo } from "./demo-data.mjs";
+import { runSeedScript, seedDemo, seedDemoRunning } from "./demo-data.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const desktopDir = join(here, "..");
@@ -138,6 +138,7 @@ async function main() {
     console.log(`[demo] backend ${conn.apiBase}, data ${demoDir}, CDP ${port}`);
 
     const r = await seedDemo(conn.apiBase, { log: (m) => console.log(`[demo] ${m}`), token: conn.token });
+    seedDemoRunning(demoDir, { log: (m) => console.log(`[demo] ${m}`) });
     console.log(`[demo] data contoh: ${JSON.stringify(r)}`);
     await page.send("Page.reload");
     console.log("[demo] siap. Tutup jendela atau tekan Ctrl+C untuk berhenti; data demo tetap tersimpan.");

@@ -11,7 +11,9 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import subprocess
 import sys
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 _AGENT_DIR = Path(__file__).resolve().parents[2]
@@ -345,6 +347,21 @@ DEMO_MEMORIES = (("Jalankan tes sebelum push.", "procedure"), ("Pakai UTC untuk 
 DEMO_PLAIN = (DEMO + "Percakapan biasa", DEMO + "Berbintang", DEMO + "Diarsipkan")  # bintang dan arsip diterapkan lewat HTTP (demo-data.mjs)
 DEMO_CHANNELS = ((DEMO + "Dari WhatsApp", "whatsapp", "pesan dari WhatsApp", "Siap, saya catat."), (DEMO + "Dari Telegram", "telegram", "halo dari Telegram", "Halo! Ada yang bisa saya bantu?"))
 
+DEMO_SOURCES = DEMO + "Jawaban dengan 5 sumber"
+DEMO_GIT = DEMO + "Folder git (2 branch, 1 worktree)"
+DEMO_SUBAGENT = DEMO + "Subagen selesai dan berjalan"
+DEMO_ASK = DEMO + "Pertanyaan tertunda"
+DEMO_PERMISSION = DEMO + "Izin tertunda"
+DEMO_EXPIRED = DEMO + "Izin kedaluwarsa"
+DEMO_RUNNING_MARK = "[Demo] Telusuri changelog date-fns"  # instruksi run subagen yang berjalan (disisipkan setelah backend menyala)
+DEMO_WEB = (  # (judul, domain, tier, cuplikan)
+    ("Handling UTC in date-fns", "date-fns.org", "official", "parseISO membaca offset dari string; gunakan opsi in untuk memaksa zona."),
+    ("parseISO ignores local offset", "github.com", "credible", "Isu terbuka: parseISO mengabaikan offset lokal pada tanggal tanpa zona."),
+    ("Working with timezones in JavaScript", "developer.mozilla.org", "official", "Date menyimpan waktu UTC; format tergantung zona sistem."),
+    ("Why tests fail only in CI", "stackoverflow.com", "credible", "Zona waktu runner CI berbeda dari mesin lokal; pin TZ=UTC."),
+    ("Date handling pitfalls", "blog.example.com", "other", "Ringkasan jebakan umum saat memakai tanggal tanpa zona."),
+)
+
 
 def _activity(call_id, kind, name, summary, target, status="ok", **extra):
     return {"id": call_id, "name": name, "kind": kind, "summary": summary, "input_summary": "{}", "target": target, "status": status, "duration_ms": 900, **extra}
@@ -374,6 +391,24 @@ DEMO_TURNS = [
 ]
 
 
+def _git(cwd: Path, *args: str) -> None:
+    subprocess.run(["git", "-c", "user.name=Demo", "-c", "user.email=demo@works.invalid", "-c", "commit.gpgsign=false", *args], cwd=cwd, check=True, capture_output=True)
+
+
+def _demo_git_repo(root: Path) -> Path:
+    """Repo git sementara di ``root`` (di luar repo Works): 3 branch lokal (main + 2), 1 worktree, 1 berkas belum di-commit."""
+    root.mkdir(parents=True, exist_ok=True)
+    _git(root, "init", "-q", "-b", "main")
+    (root / "README.md").write_text("# Demo\n", encoding="utf-8", newline="\n")
+    _git(root, "add", "README.md")
+    _git(root, "commit", "-q", "-m", "Awal")
+    _git(root, "branch", "feature/demo-ui")
+    _git(root, "branch", "fix/demo-parser")
+    _git(root, "worktree", "add", "-q", str(root.parent / (root.name + "-wt")), "feature/demo-ui")
+    (root / "catatan.txt").write_text("belum di-commit\n", encoding="utf-8", newline="\n")
+    return root
+
+
 def seed_demo(data_dir: Path) -> dict[str, int]:
     """Data demo ber-awalan ``[Demo] `` di ``data_dir`` (idempoten). Mode demo WAJIB lewat ``WORKS_DATA_DIR`` yang sama dengan ``data_dir``, di luar folder nyata dan repo.
 
@@ -393,13 +428,14 @@ def seed_demo(data_dir: Path) -> dict[str, int]:
 
     import agent_memory
     import side_chat
+    from pending_tool_calls import save_pending_tool_call
     from store import chapters as chapters_store
     from store import checkpoints, db
 
     db.reset()
     if Path(db.db_path()).resolve().parent != data_dir.resolve():
         raise SystemExit(f"menolak: DB berada di {db.db_path()}, bukan di {data_dir}")
-    made = {"plain": 0, "channel": 0, "sidechat": 0, "chapter": 0, "galeri": 0, "checkpoint": 0, "memory": 0}
+    made = {"plain": 0, "channel": 0, "sidechat": 0, "chapter": 0, "galeri": 0, "checkpoint": 0, "memory": 0, "sources": 0, "git": 0, "subagent": 0, "pending": 0}
     exists = lambda title: bool(db.rows("SELECT id FROM conversations WHERE title = ?", (title,)))  # noqa: E731
 
     def chain(conv, turns):
@@ -450,6 +486,43 @@ def seed_demo(data_dir: Path) -> dict[str, int]:
             made["checkpoint"] += len(files)
         made["galeri"] += 1
 
+    if not exists(DEMO_SOURCES):
+        web = [{"title": t, "url": f"https://{d}/demo/{i}", "domain": d, "snippet": snip, "favicon": "", "n": i, "source_tier": tier, "retrieved_at": db.now_iso()} for i, (t, d, tier, snip) in enumerate(DEMO_WEB, 1)]
+        answer = "Parser gagal karena zona waktu runner berbeda [1][2]. Date menyimpan UTC [3]; pin TZ=UTC di CI [4]. Ringkasan jebakan umum ada di [5]."
+        chain(db.insert("conversations", {"title": DEMO_SOURCES}), [("Kenapa tes tanggal gagal di CI?", answer, {"web_sources": json.dumps(web)})])
+        made["sources"] += 1
+
+    if not exists(DEMO_GIT):
+        repo = _demo_git_repo(data_dir / "demo-repo")
+        conv = db.insert("conversations", {"title": DEMO_GIT, "work_folder": str(repo)})
+        chain(conv, [("Cek branch yang ada", "Ada dua branch selain main, satu di worktree terpisah.", {})])
+        made["git"] += 1
+
+    if not exists(DEMO_SUBAGENT):
+        from store import subagents as subagent_store
+
+        conv = db.insert("conversations", {"title": DEMO_SUBAGENT})
+        chain(conv, [("Riset dua library tanggal secara paralel", "Dua subagen sudah selesai; satu lagi berjalan.", {})])
+        run = subagent_store.create_run(None, conv["id"], {"id": "peneliti", "name": "Peneliti"}, "Bandingkan date-fns dan dayjs untuk zona waktu", "demo", ["web_search"])
+        subagent_store.add_event(run["id"], {"id": "s1", "name": "web_search", "kind": "search", "summary": "Search the web", "target": "date-fns dayjs timezone", "status": "ok"})
+        subagent_store.finish_run(run["id"], "completed", "date-fns: zona lewat opsi `in`; dayjs: butuh plugin utc/timezone.", tokens=1840)
+        made["subagent"] += 1
+
+    def pending(title, text, questions):
+        conv = db.insert("conversations", {"title": title})
+        user = db.insert("messages", {"conversation_id": conv["id"], "role": "user", "content": text})
+        db.execute("UPDATE conversations SET active_leaf_id = ? WHERE id = ?", (user["id"], conv["id"]))
+        save_pending_tool_call(conv["id"], "ask_user_question", _pending_state(user["id"], text, questions), questions=questions)
+        made["pending"] += 1
+
+    approval = lambda target, expires: [{"question": "Izinkan agent melakukan ini?\nJalankan perintah shell\n\n" + target, "header": "Persetujuan", "multiSelect": False, "options": APPROVAL_OPTS, "kind": "approval", "summary": "Jalankan perintah shell", "tool": "run_shell", "target": target, "expires_at": expires, "detail": {"type": "command", "text": target}}]  # noqa: E731
+    if not exists(DEMO_ASK):
+        pending(DEMO_ASK, "Bantu pilih database", [{"question": "Database mana yang ingin dipakai?", "header": "Database", "multiSelect": False, "options": [{"label": "SQLite", "description": "Satu berkas, tanpa server."}, {"label": "PostgreSQL", "description": "Server terpisah, banyak koneksi."}]}])
+    if not exists(DEMO_PERMISSION):
+        pending(DEMO_PERMISSION, "Push perbaikan ke remote", approval("git push origin feature/demo-ui", (datetime.now(timezone.utc) + timedelta(hours=1)).isoformat()))  # kedaluwarsa 1 jam setelah seed; --reset mengisi ulang
+    if not exists(DEMO_EXPIRED):
+        pending(DEMO_EXPIRED, "Hapus cache lama", approval("rm -rf .cache", "2026-01-01T00:00:00+00:00"))
+
     for content, kind in DEMO_MEMORIES:
         text = DEMO + content
         if not db.rows("SELECT id FROM agent_memories WHERE content = ?", (text,)):
@@ -458,12 +531,35 @@ def seed_demo(data_dir: Path) -> dict[str, int]:
     return made
 
 
+def seed_demo_running(data_dir: Path) -> dict[str, int]:
+    """Satu run subagen berstatus ``running`` di percakapan demo. Dijalankan SESUDAH backend menyala: start backend menandai run ``running`` menjadi ``cancelled``."""
+    data_dir = Path(data_dir)
+    refuse_real_data_dir(data_dir)
+    env = os.environ.get("WORKS_DATA_DIR")
+    if not env or Path(env).resolve() != data_dir.resolve():
+        raise SystemExit("menolak: WORKS_DATA_DIR wajib sama dengan --data-dir")
+    if str(_AGENT_DIR) not in sys.path:
+        sys.path.insert(0, str(_AGENT_DIR))
+    from store import db
+    from store import subagents as subagent_store
+
+    conv = db.rows("SELECT id FROM conversations WHERE title = ?", (DEMO_SUBAGENT,))
+    if not conv or db.rows("SELECT id FROM subagent_runs WHERE instruction = ? AND status = 'running'", (DEMO_RUNNING_MARK,)):
+        return {"running": 0}
+    db.execute("DELETE FROM subagent_runs WHERE instruction = ?", (DEMO_RUNNING_MARK,))  # sisa yang ditandai batal oleh start backend
+    run = subagent_store.create_run(None, conv[0]["id"], {"id": "peneliti", "name": "Peneliti"}, DEMO_RUNNING_MARK, "demo", ["web_search"])
+    subagent_store.add_event(run["id"], {"id": "s1", "name": "web_search", "kind": "search", "summary": "Search the web", "target": "date-fns changelog", "status": "ok"})
+    return {"running": 1}
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--data-dir", required=True, help="folder data SEMENTARA (wajib; folder data nyata ditolak)")
     parser.add_argument("--demo", action="store_true", help="isi data demo '[Demo] ...' (butuh WORKS_DATA_DIR = --data-dir; dipakai npm run demo:semua)")
+    parser.add_argument("--demo-running", action="store_true", help="tambah run subagen 'running' (setelah backend menyala; butuh WORKS_DATA_DIR = --data-dir)")
     arguments = parser.parse_args()
-    print(json.dumps((seed_demo if arguments.demo else seed)(Path(arguments.data_dir)), ensure_ascii=False))
+    run = seed_demo_running if arguments.demo_running else seed_demo if arguments.demo else seed
+    print(json.dumps(run(Path(arguments.data_dir)), ensure_ascii=False))
 
 
 if __name__ == "__main__":
