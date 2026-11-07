@@ -2,12 +2,14 @@
 
 Turunan dari [rencana-perbaikan-pasca-audit-14b.md](rencana-perbaikan-pasca-audit-14b.md). Spesifikasi tiap sub-phase (berkas, logika, kriteria selesai) tetap di rencana induk. Dokumen ini hanya mengatur urutan, batch, model, dan aturan tambahan gelombang 3.
 
-## Keputusan pemilik (2026-11-07)
+## Keputusan pemilik (2026-11-07/08)
 | # | Topik | Keputusan |
 |---|---|---|
 | G3-1 | Tes Electron goyah | Diperbaiki sebagai sub-phase T1, paling awal. PR lain boleh dikerjakan, tetapi antrean merge menunggu T1 |
 | G3-2 | Tabel status | Sesi tidak mengubah `docs/status/perbaikan-pasca-audit-14b.md`. Hasil uji, beda tersisa, dan tautan bukti ditulis di badan PR. Main chat memperbarui tabel dalam satu PR dokumen per batch. Ini mengganti aturan kerja no. 8 rencana induk untuk gelombang 3 |
 | G3-3 | 3.8 API browser | Ikut batch kedua |
+| G3-4 | 3.4 Chapters | Opsi C: tanpa migrasi 0071. Tabel `conversation_chapters` (0064, 14b.B3c) dipakai; hanya ditambah `GET /api/conversations/{id}/chapters` dan rename. Brief §3.4 rencana induk diganti keputusan ini |
+| G3-5 | 0.4 Notifications | Grup General; jam tenang dipertahankan; Telegram punya saklar global; tema kode mengikuti foto rujukan 13–17 |
 
 ## Keadaan awal
 - Gelombang 2 sudah di main: 1.2, 2.1–2.6, 3.1, 3.2, 0.3.
