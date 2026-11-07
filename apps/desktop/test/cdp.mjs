@@ -1,5 +1,19 @@
 /** Klien CDP minimal (WebSocket bawaan Node) untuk menguji aplikasi Electron lewat port debug. Hanya untuk uji/pengembangan. */
 
+import { createServer } from "node:net";
+
+/** Port bebas dari OS (bukan acak 19000+): beberapa tes Electron berjalan bersamaan di mesin yang sama. */
+export function freePort() {
+  return new Promise((resolve, reject) => {
+    const server = createServer();
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", () => {
+      const { port } = server.address();
+      server.close(() => resolve(port));
+    });
+  });
+}
+
 export async function listTargets(port) {
   const response = await fetch(`http://127.0.0.1:${port}/json`);
   return response.json();
