@@ -58,6 +58,13 @@ Electron ── menyalakan ──► FastAPI (services/agent)
 | telegram | otomatis | konfirmasi (tombol) | konfirmasi (tombol) atau nonaktif |
 
 - Setiap persetujuan dicatat di `audit_log` beserta kanalnya. Skill, plugin, dan subagent tidak pernah menambah izin.
+- **Jalur file (`permissions.resolve_path`, 14b 3.2, K11)**, urutan mengikat:
+  1. Validasi string; `audit.normalize` (symlink/junction diselesaikan, `..` hilang, huruf besar/kecil diabaikan di Windows).
+  2. Di dalam folder izin dengan akses cukup: lolos (tulis ke jalur terlindungi = `PermissionDenied`).
+  3. Di dalam folder kerja percakapan (`get_work_folder`, `conversation_id` dari `run_context`): lolos, kecuali `forbidden_reason` atau tulis ke jalur terlindungi (`PermissionDenied`). Jalur terlarang tetap terlarang walau di dalam folder kerja. Switch 4d tidak memengaruhi folder kerja.
+  4. Switch "akses luar folder" (4d) mati: `PermissionDenied`, tanpa kartu. Bawaannya nyala hanya bila kunci belum pernah disimpan.
+  5. Jalur terlarang/terlindungi ditolak; sudah di-grant (sekali / "Allow for this chat", di memori, hilang saat restart): lolos; selain itu `OutsideFolder` dan dispatcher menampilkan kartu.
+  - `inside_allowed` (dipakai mode Auto dan `touches_outside`) menghitung folder kerja sebagai "dalam", jadi di sana Auto berjalan tanpa kartu; di luar tetap kartu. Tanpa `conversation_id` atau tanpa folder kerja, hanya folder izin yang berlaku (folder kerja NULL jatuh ke folder izin readwrite pertama).
 - Semua keluaran tool, hasil web search, dan teks file disisipkan ke prompt sebagai data tidak tepercaya.
 - **`Executor`**: satu antarmuka, dua implementasi:
   - host (dengan izin);

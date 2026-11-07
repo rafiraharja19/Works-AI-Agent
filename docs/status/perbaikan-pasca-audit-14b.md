@@ -28,8 +28,8 @@ Status: ☐ belum · ◐ berjalan · ☑ merge · ⏸ menunggu pemilik. Kolom "B
 | 2.4 | Mode di Environment | ☐ | | | | |
 | 2.5 | Scroll jawaban terakhir | ☐ | | | | |
 | 2.6 | Lebar sidebar | ☐ | | | | |
-| 3.1 | Migrasi folder kerja (0070) | ◐ | | | tes baru + suite hijau | |
-| 3.2 | Aturan izin folder kerja | ☐ | | | | |
+| 3.1 | Migrasi folder kerja (0070) | ☑ | [#295](https://github.com/rafiraharja19/Works-AI-Agent/pull/295) | 9fe2a18a | tes baru + suite hijau | |
+| 3.2 | Aturan izin folder kerja | ◐ (PR menyusul) | | | tes matriks `test_work_folder_permissions_3_2.py` 13 kasus + suite offline | `inside_allowed` ikut menghitung folder kerja (Auto tanpa kartu di sana); `.env`/berkas rahasia di folder kerja tetap ditolak |
 | 3.3 | cwd tool dari folder kerja | ☐ | | | | |
 | 3.4 | Migrasi chapters (0071) | ☐ | | | | |
 | 3.5 | Info Git | ☐ | | | | |
