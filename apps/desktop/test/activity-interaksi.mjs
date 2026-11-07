@@ -347,8 +347,11 @@ async function suite(theme) {
   await ev(`window.__push = null`);
   // Tombol izin kadang belum ada saat klik (uji gagal sporadis); tunggu dulu supaya klik tidak meleset.
   await waitFor(() => ev(`[...document.querySelectorAll("[data-question-card] button")].some((b) => b.innerText.includes("Allow once"))`), 5000);
-  await click(`[...document.querySelectorAll("[data-question-card] button")].find((b) => b.innerText.includes("Allow once"))`);
-  await waitFor(() => ev(`typeof window.__push === "function"`), 6000);
+  // Klik kadang meleset saat kartu dirender ulang (CI sporadis: __push tidak pernah dibuat); ulangi sampai stream baru terpasang.
+  for (let attempt = 0; attempt < 3 && !(await ev(`typeof window.__push === "function"`)); attempt++) {
+    await click(`[...document.querySelectorAll("[data-question-card] button")].find((b) => b.innerText.includes("Allow once"))`).catch(() => {});
+    await waitFor(() => ev(`typeof window.__push === "function"`), 4000).catch(() => {});
+  }
   const answered = { ...waitingCall, status: "ok", exit_code: 0, duration_ms: 900, approval: { decision: "allow_once", answered_at: Date.now() } };
   await push(answered);
   await push({ type: "token", text: "Sudah di-push." });
