@@ -11,7 +11,7 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { connectPage, listTargets } from "./cdp.mjs";
+import { connectPage, freePort } from "./cdp.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const desktopDir = join(here, "..");
@@ -22,7 +22,7 @@ if (!python) throw new Error("Python backend tidak ditemukan (isi WORKS_PYTHON)"
 
 const dataDir = mkdtempSync(join(tmpdir(), "works-activity-"));
 execFileSync(python, ["-I", join(repoRoot, "services", "agent", "scripts", "manual", "seed_ui_audit.py"), "--data-dir", dataDir], { stdio: "pipe" });
-const port = 19000 + Math.floor(Math.random() * 900);
+const port = await freePort();
 const env = { ...process.env, WORKS_DATA_DIR: dataDir, WORKS_DEBUG_PORT: String(port), WORKS_PYTHON: python };
 delete env.ELECTRON_RUN_AS_NODE;
 const electron = spawn(createRequire(import.meta.url)("electron"), [desktopDir], { env, stdio: "ignore" });
@@ -154,12 +154,18 @@ async function installReconnectStream() {
     };
   })()`);
 }
-const push = (frame) => ev(`window.__push(${JSON.stringify(frame)})`);
+/** Menunggu stream tiruan benar-benar terpasang (fungsi __push ada) sebelum mengirim frame; tanpa jeda tetap. */
+const push = async (frame) => {
+  const ready = await waitFor(() => ev(`typeof window.__push === "function"`), 20_000);
+  if (!ready) throw new Error(`stream tiruan tidak terpasang (window.__push tidak ada) untuk frame ${frame.type}; answered=${await ev(`window.__answered`).catch(() => "?")}`);
+  return ev(`window.__push(${JSON.stringify(frame)})`);
+};
 
 /** G4c: stream terkendali + riwayat palsu (`window.__history`) supaya jawaban izin diuji di stream, sesudah muat ulang, dan di giliran lain. */
 async function installApprovalStream() {
   await ev(`(() => {
     window.__sent = [];
+    window.__answered = 0;
     const realFetch = window.fetch.bind(window);
     const enc = new TextEncoder();
     const json = (data) => Promise.resolve(new Response(JSON.stringify(data), { status: 200, headers: { "Content-Type": "application/json" } }));
@@ -176,7 +182,7 @@ async function installApprovalStream() {
       const history = JSON.parse(localStorage.getItem("g4c.history") || "null");
       if (history && url.includes("/api/conversations/conv-izin/active-path")) return json({ active_leaf_id: history.at(-1).id, messages: history.map((m) => ({ id: m.id })), chapters: [] });
       if (history && url.includes("/api/conversations/conv-izin/messages")) return json({ messages: history });
-      if (url.includes("/api/chat/ask-user-response")) return makeStream(init);
+      if (url.includes("/api/chat/ask-user-response")) { window.__answered = (window.__answered || 0) + 1; return makeStream(init); }
       if (url.endsWith("/api/chat/stream")) { window.__sent.push(1); return makeStream(init); }
       return realFetch(input, init);
     };
@@ -192,6 +198,19 @@ const groupState = () => ev(`document.querySelector("[data-activity-group]")?.ge
 const headerText = () => ev(`document.querySelector("[data-activity-group] > button")?.innerText ?? null`);
 const rows = () => ev(`[...document.querySelectorAll("[data-activity-row]")].map((r) => r.getAttribute("data-activity-row") + ":" + r.getAttribute("data-status"))`);
 const expanded = () => ev(`document.querySelector("[data-activity-group] > button")?.getAttribute("aria-expanded")`);
+
+/** Kirim pesan dan tunggu stream tiruan terpasang. Enter bisa hilang bila editor belum siap: ulangi hanya selama belum ada permintaan terkirim (teks tetap di editor). */
+async function sendMessage(text, { waitPush = true } = {}) {
+  await waitFor(() => ev(`!!${editorBox}`), 20_000);
+  await click(editorBox);
+  await page.send("Input.insertText", { text });
+  for (let attempt = 0; attempt < 5 && !(await ev(`window.__sent.length >= 1`)); attempt++) {
+    await key("Enter", { code: "Enter", vk: 13, text: String.fromCharCode(13) });
+    if (await waitFor(() => ev(`window.__sent.length >= 1`), 4000)) break;
+    await click(editorBox);
+  }
+  if (waitPush) await waitFor(() => ev(`typeof window.__push === "function"`), 20_000);
+}
 
 /** #/chat memulihkan percakapan terakhir: mulai percakapan baru (Ctrl+Shift+O) supaya pesan uji tidak menimpa riwayat. */
 async function newChat() {
@@ -211,10 +230,7 @@ async function suite(theme) {
   await sleep(800);
   await newChat();
   await installActivityStream();
-  await click(editorBox);
-  await page.send("Input.insertText", { text: "uji aktivitas" });
-  await key("Enter", { code: "Enter", vk: 13, text: "\r" });
-  await waitFor(() => ev(`window.__sent.length >= 1 && typeof window.__push === "function"`), 8000);
+  await sendMessage("uji aktivitas");
 
   await push({ type: "status", stage: "generating" });
   await sleep(500);
@@ -262,10 +278,7 @@ async function suite(theme) {
   await sleep(800);
   await newChat();
   await installActivityStream();
-  await click(editorBox);
-  await page.send("Input.insertText", { text: "uji stop" });
-  await key("Enter", { code: "Enter", vk: 13, text: "\r" });
-  await waitFor(() => ev(`typeof window.__push === "function"`), 8000);
+  await sendMessage("uji stop");
   await push({ type: "tool_activity", id: "s1", name: "run_shell", kind: "shell", summary: "Run command sleep", target: "sleep 99", status: "running" });
   await sleep(400);
   await click(`document.querySelector('[aria-label="Stop answer"]')`);
@@ -280,10 +293,7 @@ async function suite(theme) {
   await sleep(800);
   await newChat();
   await installActivityStream();
-  await click(editorBox);
-  await page.send("Input.insertText", { text: "uji delegasi" });
-  await key("Enter", { code: "Enter", vk: 13, text: String.fromCharCode(13) });
-  await waitFor(() => ev(`typeof window.__push === "function"`), 8000);
+  await sendMessage("uji delegasi");
   await push({ type: "subagent_activity", run_id: "r1", profile: "researcher", status: "completed", tokens: 1200 });
   await push({ type: "subagent_activity", run_id: "r2", profile: "coder", status: "running", tokens: null });
   await push({ type: "background_update", id: "bg-uji", title: "2 subagent task(s)", status: "running" });
@@ -300,10 +310,7 @@ async function suite(theme) {
   await sleep(800);
   await newChat();
   await installActivityStream();
-  await click(editorBox);
-  await page.send("Input.insertText", { text: "uji baris khas" });
-  await key("Enter", { code: "Enter", vk: 13, text: String.fromCharCode(13) });
-  await waitFor(() => ev(`typeof window.__push === "function"`), 8000);
+  await sendMessage("uji baris khas");
   await push({ type: "goal_update", phase: "continue", step: 3, max_steps: 30, reason: "tes belum lulus" });
   await push({ type: "tool_activity", id: "m1", name: "memory_search", kind: "search", summary: "Search memories", status: "ok", auto: true, duration_ms: 30, result_preview: JSON.stringify({ memories: [{ content: "a" }, { content: "b" }] }) });
   await push({ type: "preference_saved", key: "language", label: "Language", value: "Indonesian", previous_value: "English", version: 2 });
@@ -332,26 +339,25 @@ async function suite(theme) {
   await sleep(800);
   await newChat();
   await installApprovalStream();
-  await click(editorBox);
-  await page.send("Input.insertText", { text: "push cabang" });
-  await key("Enter", { code: "Enter", vk: 13, text: String.fromCharCode(13) });
-  await waitFor(() => ev(`typeof window.__push === "function"`), 8000);
+  await sendMessage("push cabang");
   await push({ type: "status", stage: "generating", conversation_id: "conv-izin" });
   const waitingCall = { type: "tool_activity", id: "c1", name: "run_shell", kind: "shell", summary: "Run command git push", target: "git push origin fix", text_offset: 0 };
   await push({ ...waitingCall, status: "waiting_approval" });
   await push({ type: "ask_user_question", pending_id: "p-izin", conversation_id: "conv-izin", questions: [APPROVAL_CARD] });
   await ev(`window.__close()`);
-  await waitFor(() => ev(`document.querySelector("[data-question-card][data-kind=approval]")`), 5000);
+  const cardShown = await waitFor(() => ev(`!!document.querySelector("[data-question-card][data-kind=approval]")`), 20_000);
+  if (!cardShown) throw new Error(`kartu izin tidak tampil dalam 20 dtk: ${await ev(`JSON.stringify({ cards: [...document.querySelectorAll("[data-question-card]")].map((c) => c.getAttribute("data-kind") + ":" + c.innerText.slice(0, 80)), msgs: document.querySelectorAll("[data-chat-column] [id^=msg-]").length, hash: location.hash })`).catch(() => "?")}`);
   await sleep(400);
   check("izin belum dijawab: tidak ada baris 'Allowed once'", (await approvalRows()).length === 0);
   await ev(`window.__push = null`);
   // Tombol izin kadang belum ada saat klik (uji gagal sporadis); tunggu dulu supaya klik tidak meleset.
-  await waitFor(() => ev(`[...document.querySelectorAll("[data-question-card] button")].some((b) => b.innerText.includes("Allow once"))`), 5000);
-  // Klik kadang meleset saat kartu dirender ulang (CI sporadis: __push tidak pernah dibuat); ulangi sampai stream baru terpasang.
-  for (let attempt = 0; attempt < 3 && !(await ev(`typeof window.__push === "function"`)); attempt++) {
+  await waitFor(() => ev(`[...document.querySelectorAll("[data-question-card] button")].some((b) => b.innerText.includes("Allow once"))`), 20_000);
+  // Klik bisa meleset saat kartu dirender ulang: klik lagi hanya selama permintaan jawaban belum terkirim; sesudah terkirim, tunggu stream baru (beban CI membuatnya lambat).
+  for (let attempt = 0; attempt < 5 && !(await ev(`window.__answered > 0`)); attempt++) {
     await click(`[...document.querySelectorAll("[data-question-card] button")].find((b) => b.innerText.includes("Allow once"))`).catch(() => {});
-    await waitFor(() => ev(`typeof window.__push === "function"`), 4000).catch(() => {});
+    await waitFor(() => ev(`window.__answered > 0`), 4000);
   }
+  await waitFor(() => ev(`typeof window.__push === "function"`), 20_000);
   const answered = { ...waitingCall, status: "ok", exit_code: 0, duration_ms: 900, approval: { decision: "allow_once", answered_at: Date.now() } };
   await push(answered);
   await push({ type: "token", text: "Sudah di-push." });
@@ -391,10 +397,7 @@ async function suite(theme) {
   await sleep(800);
   await newChat();
   await installActivityStream();
-  await click(editorBox);
-  await page.send("Input.insertText", { text: "uji narasi" });
-  await key("Enter", { code: "Enter", vk: 13, text: String.fromCharCode(13) });
-  await waitFor(() => ev(`typeof window.__push === "function"`), 8000);
+  await sendMessage("uji narasi");
   await push({ type: "token", text: "Saya mulai dari sini. " });
   await push({ type: "tool_activity", id: "n1", name: "read_file", kind: "read", summary: "Read a.txt", target: "a.txt", status: "ok", duration_ms: 1500 });
   await push({ type: "token", text: "Lalu saya ubah berkasnya. " });
@@ -433,10 +436,7 @@ async function suite(theme) {
   await sleep(800);
   await newChat();
   await installActivityStream();
-  await click(editorBox);
-  await page.send("Input.insertText", { text: "uji berpikir" });
-  await key("Enter", { code: "Enter", vk: 13, text: String.fromCharCode(13) });
-  await waitFor(() => ev(`typeof window.__push === "function"`), 8000);
+  await sendMessage("uji berpikir");
   await waitFor(() => ev(`!!document.querySelector("[data-thinking]")`), 5000);
   check("'Thinking…' tampil sebelum token atau aktivitas pertama", await ev(`document.querySelector("[data-thinking]")?.innerText.trim() === "Thinking…"`), String(await ev(`document.querySelector("[data-thinking]")?.innerText ?? null`)));
   check("'Thinking…' memakai ukuran teks baris aktivitas", await ev(`(() => { const t = document.querySelector("[data-thinking]"); const probe = document.createElement("div"); probe.className = "activity-text"; document.body.append(probe); const ok = getComputedStyle(t).fontSize === getComputedStyle(probe).fontSize; probe.remove(); return ok; })()`));
@@ -477,13 +477,11 @@ async function suite(theme) {
   await sleep(800);
   await newChat();
   await installReconnectStream();
-  await click(editorBox);
-  await page.send("Input.insertText", { text: "uji sambung ulang" });
-  await key("Enter", { code: "Enter", vk: 13, text: "\r" });
+  await sendMessage("uji sambung ulang", { waitPush: false });
   const sawReconnecting = await waitFor(() => ev(`/Reconnecting…/.test(document.querySelector("[data-reconnecting]")?.innerText ?? "")`), 8000);
   check("stream putus tanpa frame penutup: \"Reconnecting…\" satu baris di tengah tepat di atas composer (G4b), bukan header atau baris jawaban", Boolean(sawReconnecting) && await ev(`(() => { const r = document.querySelector("[data-reconnecting]"); const c = document.querySelector("[data-chat-composer]"); if (!r || !c) return false; const a = r.getBoundingClientRect(), b = c.getBoundingClientRect(); const mid = (a.left + a.right) / 2, cmid = (b.left + b.right) / 2; return !document.querySelector("[data-activity-header]") && !r.closest("[data-chat-column]") && a.bottom <= b.top + 1 && Math.abs(mid - cmid) < 24; })()`));
   await shot(`${theme}-5-reconnecting`);
-  await waitFor(() => ev(`typeof window.__push2 === "function"`), 8000);
+  await waitFor(() => ev(`typeof window.__push2 === "function"`), 20_000);
   check("penyambungan memakai ?after=<id terakhir>", await ev(`window.__eventsUrls.some((u) => u.endsWith("/api/tasks/t-rc/events?after=1"))`), String(await ev(`window.__eventsUrls.join(",")`)));
   await ev(`window.__push2(2, { type: "token", text: "Pulih." })`);
   await sleep(600);
@@ -496,8 +494,8 @@ async function suite(theme) {
 }
 
 try {
-  await waitFor(async () => (await listTargets(port)).some((t) => t.url.startsWith("app://works/")), 90_000);
-  page = await connectPage(port);
+  page = await waitFor(() => connectPage(port), 90_000);
+  if (!page) throw new Error("halaman app://works tidak muncul dalam 90 dtk");
   await page.send("Runtime.enable");
   await page.send("Page.enable");
   await page.send("Emulation.setFocusEmulationEnabled", { enabled: true }).catch(() => {}); // jendela lain boleh mencuri fokus OS (N14b-50)
