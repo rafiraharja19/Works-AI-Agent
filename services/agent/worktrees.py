@@ -333,3 +333,72 @@ def merge(folder: str, worktree_id: str, base_commit: str, target_branch: str, m
             raise WorktreeError("The merge has conflicts in: " + ", ".join(conflicts[:10]) + ". Nothing was changed; resolve it by hand.")
         raise WorktreeError("git could not merge the changes. Nothing was changed.")
     return {"merged": True, "branch": target_branch, "commit": _text(_git(runner, repo, "rev-parse", "HEAD")), "agent_commit": head, "files": result["files"]}
+
+
+# --- info git, baca saja (14b 3.5) --------------------------------------------------------------------------------------
+
+INFO_TIMEOUT_SECONDS = 3
+INFO_CACHE_SECONDS = 10
+MAX_INFO_BRANCHES = 50
+_GITHUB_URL = re.compile(r"^(?:https?://(?:[^/@]*@)?|ssh://(?:[^/@]*@)?|git@)github\.com[:/]+([A-Za-z0-9][A-Za-z0-9._-]*)/([A-Za-z0-9._-]+?)(?:\.git)?/?$", re.IGNORECASE)
+_info_cache: dict[str, tuple[float, Optional[dict[str, Any]]]] = {}
+
+
+def github_repo(url: str) -> Optional[str]:
+    """``owner/name`` dari URL remote GitHub (https/ssh/scp); ``None`` untuk host lain. Kredensial di URL tidak pernah ikut keluar."""
+    match = _GITHUB_URL.match((url or "").strip())
+    return f"{match.group(1)}/{match.group(2)}" if match else None
+
+
+def git_info(folder: str, runner: GitRunner = _git_runner) -> Optional[dict[str, Any]]:
+    """Info git folder kerja (cabang, worktree, repo GitHub, cabang lokal, worktree); ``None`` bila bukan repo. Hanya membaca; cache 10 dtk per folder."""
+    import time
+
+    key = os.path.normcase(os.path.abspath(folder))
+    now = time.monotonic()
+    hit = _info_cache.get(key)
+    if hit and now - hit[0] < INFO_CACHE_SECONDS:
+        return hit[1]
+    info = _collect_git_info(folder, runner)
+    if len(_info_cache) > 64:
+        _info_cache.clear()
+    _info_cache[key] = (now, info)
+    return info
+
+
+def _collect_git_info(folder: str, runner: GitRunner) -> Optional[dict[str, Any]]:
+    if not folder or not Path(folder).is_dir():
+        return None
+
+    def run(*args: str) -> Optional[str]:
+        try:
+            result = _git(runner, folder, *args, timeout=INFO_TIMEOUT_SECONDS)
+        except (OSError, subprocess.SubprocessError):
+            return None
+        return _text(result) if result.returncode == 0 else None
+
+    dirs = run("rev-parse", "--path-format=absolute", "--git-dir", "--git-common-dir")
+    if not dirs:
+        return None
+    git_dir, _, common = dirs.partition("\n")
+    branch = run("symbolic-ref", "--quiet", "--short", "HEAD")
+    if not branch:
+        sha = run("rev-parse", "--short=7", "HEAD")
+        branch = f"detached@{sha}" if sha else "detached"
+    url = run("config", "--get", "remote.origin.url") or ""
+    branches = (run("for-each-ref", "--format=%(refname:short)", "--count=%d" % MAX_INFO_BRANCHES, "refs/heads") or "").splitlines()
+    worktrees: list[dict[str, str]] = []
+    listing = run("worktree", "list", "--porcelain") or ""
+    for block in listing.split("\n\n"):
+        fields = dict(line.partition(" ")[::2] for line in block.splitlines() if line.strip())
+        if fields.get("worktree"):
+            worktrees.append({"path": fields["worktree"], "branch": fields.get("branch", "").removeprefix("refs/heads/"), "head": fields.get("HEAD", "")[:7]})
+    same = os.path.normcase(os.path.realpath(git_dir)) == os.path.normcase(os.path.realpath(common.strip()))
+    return {"branch": branch, "is_worktree": not same, "repo": github_repo(url), "branches": branches, "worktrees": worktrees}
+
+
+def info_line(info: Optional[dict[str, Any]]) -> str:
+    """Satu baris konteks agen: ``Git: owner/repo @ cabang (worktree)``; '' bila bukan repo."""
+    if not info:
+        return ""
+    return "Git: " + (f"{info['repo']} @ " if info["repo"] else "") + info["branch"] + (" (worktree)" if info["is_worktree"] else "")

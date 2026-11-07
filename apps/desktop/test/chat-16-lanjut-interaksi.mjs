@@ -10,7 +10,7 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { connectPage } from "./cdp.mjs";
+import { connectPage, freePort } from "./cdp.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const desktopDir = join(here, "..");
@@ -21,7 +21,7 @@ if (!python) throw new Error("Python backend tidak ditemukan (isi WORKS_PYTHON)"
 
 const dataDir = mkdtempSync(join(tmpdir(), "works-16l-"));
 execFileSync(python, ["-I", join(repoRoot, "services", "agent", "scripts", "manual", "seed_ui_audit.py"), "--data-dir", dataDir], { stdio: "pipe" });
-const port = 19000 + Math.floor(Math.random() * 900);
+const port = await freePort();
 const env = { ...process.env, WORKS_DATA_DIR: dataDir, WORKS_DEBUG_PORT: String(port), WORKS_PYTHON: python };
 delete env.ELECTRON_RUN_AS_NODE;
 const electron = spawn(createRequire(import.meta.url)("electron"), [desktopDir], { env, stdio: "ignore" });
@@ -84,7 +84,11 @@ async function installMock() {
     window.__push = (frame) => window.__ctl.enqueue(new TextEncoder().encode("data: " + JSON.stringify(frame) + "\\n\\n"));
   })()`);
 }
-const push = (frame) => ev(`window.__push(${JSON.stringify(frame)})`);
+/** Menunggu stream tiruan terpasang (controller ada) sebelum mengirim frame; tanpa jeda tetap. */
+const push = async (frame) => {
+  if (!(await waitFor(() => ev(`!!window.__ctl`), 20_000))) throw new Error(`stream tiruan tidak terpasang (window.__ctl null) untuk frame ${frame.type}`);
+  return ev(`window.__push(${JSON.stringify(frame)})`);
+};
 
 /** #/chat memulihkan percakapan terakhir (seed punya kartu tanya terbuka yang mengunci composer): mulai percakapan baru (Ctrl+Shift+O). */
 async function newChat() {
@@ -105,20 +109,17 @@ async function suite(theme) {
   await newChat();
   await installMock();
 
-  // Kirim pesan; stream tetap terbuka.
+  // Kirim pesan; stream tetap terbuka. Enter bisa hilang bila editor belum siap: ulangi hanya selama belum ada permintaan terkirim (jangan kirim ganda).
+  await waitFor(() => ev(`!!document.querySelector("[data-composer-input]")`), 20_000);
   await click(`document.querySelector("[data-composer-input]")`);
-  await sleep(600);
   await page.send("Input.insertText", { text: "buat rencana" });
-  await sleep(600);
-  await key("Enter", { code: "Enter", vk: 13, text: "\r" });
-  for (let tries = 0; tries < 4 && !(await ev(`window.__sent === 1`)); tries++) {
-    await shot(`${theme}-0-kirim`); // tangkapan layar memaksa satu frame render (jendela bisa di latar)
-    await sleep(800);
-    if (await ev(`window.__sent === 1`)) break;
-    await click(`document.querySelector("[data-composer-input]")`);
+  for (let tries = 0; tries < 5 && (await ev(`window.__sent`)) === 0; tries++) {
     await key("Enter", { code: "Enter", vk: 13, text: String.fromCharCode(13) });
+    if (await waitFor(() => ev(`window.__sent >= 1`), 5000)) break;
+    await shot(`${theme}-0-kirim`); // tangkapan layar memaksa satu frame render (jendela bisa di latar)
+    await click(`document.querySelector("[data-composer-input]")`);
   }
-  check("pesan terkirim (stream terkendali terbuka)", Boolean(await waitFor(() => ev(`window.__sent === 1 && !!window.__ctl`), 8000)));
+  check("pesan terkirim (stream terkendali terbuka)", Boolean(await waitFor(() => ev(`window.__sent === 1 && !!window.__ctl`), 20_000)));
 
   // N14b-30: todo dari frame, tanpa polling.
   await push({ type: "todo_update", items: [{ content: "Baca tema", status: "completed" }, { content: "Jalankan tes", status: "in_progress" }, { content: "Rangkum", status: "pending" }] });
