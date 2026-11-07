@@ -11,6 +11,7 @@ import { FeatureBoundary } from "@/components/feature-boundary";
 import { BackgroundTasksCard } from "@/components/inspector/background-tasks-card";
 import { SourcesCard } from "@/components/inspector/sources-card";
 import { ConversationMenu } from "@/components/conversation-menu";
+import { settleTurnMinHeight, shouldDropTurnSpacer } from "@/lib/turn-spacer";
 import { issueActivityCommand } from "@/lib/activity-collapse";
 import { ChatDock } from "@/components/chat-dock";
 import { ChatNotice } from "@/components/chat-notice";
@@ -86,10 +87,10 @@ const CHAT_CONTENT_WIDTH = "48rem";
 type ViewportMode = "mobile" | "medium" | "wide";
 
 /**
- * Sidebar aplikasi (w-52 = 208 px, menempel mulai 900 px) mengambil ruang dari halaman chat, jadi breakpoint dihitung dari lebar
+ * Sidebar aplikasi (w-60 = 240 px, menempel mulai 900 px) mengambil ruang dari halaman chat, jadi breakpoint dihitung dari lebar
  * AREA chat (jendela dikurangi sidebar), bukan lebar jendela. Di bawah 900 px sidebar berupa overlay dan chat memakai seluruh lebar.
  */
-const APP_SIDEBAR_PX = 208;
+const APP_SIDEBAR_PX = 240;
 const RAIL_SIDEBAR_PX = 56;
 // Sidebar yang dilipat pengguna (toggle di toolbar) tidak mengambil ruang, jadi breakpoint ikut bergeser.
 const wideQuery = (sidebarPx: number) => `(min-width: ${1280 + sidebarPx}px)`;
@@ -97,7 +98,7 @@ const mediumQuery = (sidebarPx: number) => `(min-width: ${768 + sidebarPx}px)`;
 // Session rail menyisihkan ruang (padding) hanya bila kolom chat masih ≥ 640 px; di bawah itu rail menjadi overlay dengan scrim.
 const railDockQuery = (sidebarPx: number) => `(min-width: ${640 + SESSION_RAIL_WIDTH_PX + sidebarPx}px)`;
 
-function getViewportMode(sidebarPx: number = APP_SIDEBAR_PX): ViewportMode {
+export function getViewportMode(sidebarPx: number = APP_SIDEBAR_PX): ViewportMode {
   if (typeof window === "undefined") return "mobile";
   if (window.matchMedia(wideQuery(sidebarPx)).matches) return "wide";
   if (window.matchMedia(mediumQuery(sidebarPx)).matches) return "medium";
@@ -472,10 +473,38 @@ function BotPage() {
     window.addEventListener(NOTIFICATION_FOCUS_EVENT, handler);
     return () => window.removeEventListener(NOTIFICATION_FOCUS_EVENT, handler);
   }, []);
+  // Tinggi isi tanpa spacer + posisi gulir; null bila elemen belum ada. Membaca layout sinkron (tanpa paint).
+  const measureTurnSpacer = useCallback(() => {
+    const container = scrollRef.current;
+    const content = contentRef.current;
+    if (!container || !content) return null;
+    // Tanpa mengubah minHeight: mengosongkannya sebentar membuat browser menjepit scrollTop dan menggeser pandangan.
+    const last = content.lastElementChild;
+    const contentTop = content.getBoundingClientRect().top;
+    const naturalHeight = last
+      ? last.getBoundingClientRect().bottom - contentTop + parseFloat(getComputedStyle(content).paddingBottom)
+      : content.offsetHeight;
+    const contentOffsetTop =
+      content.getBoundingClientRect().top - container.getBoundingClientRect().top + container.scrollTop;
+    return { naturalHeight, scrollTop: container.scrollTop, clientHeight: container.clientHeight, contentOffsetTop };
+  }, []);
+  // Giliran selesai: kecilkan spacer sampai ruang kosong di bawah jawaban terakhir hilang, tanpa menggeser pandangan.
+  const prevPendingRef = useRef(pending);
+  useEffect(() => {
+    const wasPending = prevPendingRef.current;
+    prevPendingRef.current = pending;
+    if (!wasPending || pending) return;
+    const m = measureTurnSpacer();
+    if (m) setTurnMinHeight(settleTurnMinHeight(m));
+  }, [pending, measureTurnSpacer]);
   const handleScroll = () => {
     const el = scrollRef.current;
     if (!el) return;
     setAtBottom(el.scrollHeight - el.scrollTop - el.clientHeight < 48);
+    if (turnMinHeight !== undefined && !pending) {
+      const m = measureTurnSpacer();
+      if (m && shouldDropTurnSpacer(m)) setTurnMinHeight(undefined);
+    }
   };
   const sheetOpen = Boolean(activeArtifactId || previewFile);
   // Jawaban kartu dari kartu sendiri atau dari composer (16d); satu jalur supaya jejak "Answered" konsisten.
