@@ -59,7 +59,7 @@ def allows(tool: str, args: dict[str, Any], summary: str = "", *, conversation_i
         paths = [item for item in _paths(tool, args) if item]
         if not paths:
             return False, "no path"
-        if not all(permissions.inside_allowed(item, "readwrite") for item in paths):
+        if not all(permissions.inside_allowed(item, "readwrite", conversation_id) for item in paths):
             return False, "outside the allowed folders"
         if tool in FILE_TOOLS and not checkpoints.ready():
             return False, "no rollback copy available"

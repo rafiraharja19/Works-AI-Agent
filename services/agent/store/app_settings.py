@@ -48,7 +48,7 @@ OUTSIDE_ACCESS_KEY = "outside_access"
 
 
 def outside_access_enabled() -> bool:
-    """Akses di luar folder izin lewat kartu (Fase 16b). Bawaan: aktif. Terpisah dari ``get_settings`` agar kontrak anggaran tidak berubah."""
+    """Akses di luar folder izin lewat kartu (Fase 16b). Bawaan: aktif bila kunci belum pernah disimpan (nilai yang pernah disimpan pengguna tidak diubah; 3.2). Terpisah dari ``get_settings`` agar kontrak anggaran tidak berubah."""
     row = db.row("SELECT value FROM app_settings WHERE key = ?", (OUTSIDE_ACCESS_KEY,))
     if row is None:
         return True
