@@ -149,23 +149,29 @@ class RealChildProcessTests(unittest.TestCase):
                 request_id = result["request_id"]
                 self.assertEqual(requests_store.get(request_id)["status"], "baru")
 
+                history: list[str] = []
+
                 async def scenario() -> tuple[str, dict]:
                     host = worker_host.WorkerHost()
                     host.start()
                     try:
                         deadline = time.monotonic() + 90
                         status = "baru"
+                        seen = [status]
                         while time.monotonic() < deadline:
                             status = requests_store.get(request_id)["status"]
-                            if status != "baru":
+                            if status != seen[-1]:
+                                seen.append(status)
+                            if status not in requests_store.ACTIVE_STATUSES:  # "diproses" hanya status antara
                                 break
                             await asyncio.sleep(0.5)
+                        history[:] = seen
                         return status, host.status()
                     finally:
                         await host.stop()
 
                 status, snapshot = asyncio.run(scenario())
-                self.assertEqual(status, "ditolak")  # gerbang rahasia menolak: tanpa Docker, tanpa Claude
+                self.assertEqual(status, "ditolak", f"riwayat status: {history}")  # gerbang rahasia menolak: tanpa Docker, tanpa Claude
                 self.assertTrue(snapshot["running"])
                 self.assertNotEqual(snapshot["pid"], os.getpid())  # benar-benar proses lain
                 self.assertTrue((root / "data" / worker_host.LOG_FILE).exists())
