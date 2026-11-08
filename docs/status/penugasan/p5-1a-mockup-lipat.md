@@ -55,3 +55,8 @@ Langkah awal: `git fetch origin`, lalu `git merge --ff-only origin/main` (atau r
 ## Latar (background)
 
 Repo Works (Electron + React + FastAPI + SQLite lokal), Fase 14b, gelombang 4 batch 4B (shell P5). Mockup `docs/design/mockup-14b.html` adalah sumber kebenaran visual; PR mockup tidak di-merge sebelum pemilik menyetujui screenshot (pola: PR 293, 303, 307). PR 335 (5.1) ditahan sampai mockup ini disetujui; setelah itu sesi 5.1 menyesuaikan implementasinya. Main chat (Opus) mengorkestrasi dan merge. Balas bahasa Indonesia, ringkas.
+
+## Pesan lanjutan dari main chat
+
+### 2026-11-08 — keputusan pemilik
+Varian B jadi desain final (keadaan Rail A dihapus; keadaan: Expanded · Rail). Badge Inbox di rail memakai gaya solid seperti di expanded (accent, teks putih), bukan tinted. Spec dan PNG dibangun ulang; PNG rail-a dihapus. Pemilik melihat ulang screenshot sebelum merge.
