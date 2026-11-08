@@ -178,7 +178,8 @@ export function SideChatLayout({ open, main, panel }: { open: boolean; main: Rea
           style={panelStyle}
           className={cn(
             "flex min-h-0 min-w-0 flex-col bg-background",
-            mode === "split" && cn("shrink-0", borderClass, "border-border"),
+            mode === "split" && cn("shrink-0 overflow-hidden", borderClass, "border-border"),
+            mode === "split" && horizontal && "side-chat-enter",
             (mode === "fill" || mode === "overlay") && "absolute inset-0 z-(--z-sidechat)",
             mode === "float" && "absolute z-(--z-sidechat) rounded-xl border border-border shadow-(--shadow-window)",
           )}
@@ -200,7 +201,9 @@ export function SideChatLayout({ open, main, panel }: { open: boolean; main: Rea
               ))}
             </>
           ) : null}
-          <div className="min-h-0 flex-1 overflow-hidden rounded-b-xl">{panel}</div>
+          <div className="min-h-0 flex-1 overflow-hidden rounded-b-xl" style={mode === "split" && horizontal ? { minWidth: size } : undefined}>
+            {panel}
+          </div>
         </div>
       ) : null}
     </div>

@@ -88,7 +88,12 @@ const PANEL = `document.querySelector("[data-side-chat-wrapper]")`;
 const TABS = `[...document.querySelectorAll("[data-side-chat] [role=tab], [data-side-chat] [data-side-chat-tab]")]`;
 const tabButtons = () => ev(`document.querySelectorAll("[data-side-chat-tab]").length`);
 const layoutMode = () => ev(`document.querySelector("[data-side-chat-layout]")?.getAttribute("data-side-chat-layout")`);
-const panelBox = () => ev(`(() => { const r = ${PANEL}?.getBoundingClientRect(); return r ? { x: r.left, y: r.top, w: r.width, h: r.height } : null; })()`);
+// Animasi masuk panel (5.8) hanya maju bila ada frame; jendela uji tersembunyi tidak menggambar, jadi paksa frame sampai animasi selesai.
+const panelBox = async () => {
+  for (let i = 0; i < 6; i++) { await page.send("Page.captureScreenshot", { format: "jpeg", quality: 5 }); await sleep(60); }
+  return panelBoxNow();
+};
+const panelBoxNow = () => ev(`(() => { const r = ${PANEL}?.getBoundingClientRect(); return r ? { x: r.left, y: r.top, w: r.width, h: r.height } : null; })()`);
 const mainText = () => ev(`document.querySelector("[data-chat-column]")?.innerText ?? ""`);
 
 async function type(text) {

@@ -33,6 +33,20 @@ describe("Session rail (14b.5c)", () => {
     expect(screen.getByLabelText("Session rail").textContent).toContain("isi");
   });
 
+  it("rail mengambang (5.8): tanpa latar dan border-l, lebar 258, kartu masuk bertahap", () => {
+    render(
+      <SessionRail open>
+        <div key="a">a</div>
+        <div key="b">b</div>
+      </SessionRail>,
+    );
+    const rail = screen.getByLabelText("Session rail");
+    expect(rail.className).not.toMatch(/(^| )bg-|border-l/);
+    expect(rail.style.width).toBe("258px");
+    const slots = rail.querySelectorAll("[data-rail-slot]");
+    expect(slots).toHaveLength(2);
+  });
+
   it("kartu: header membuka dan menutup isi dengan aria-expanded", () => {
     render(
       <InspectorCard title="Files" summary="3" defaultOpen={false}>

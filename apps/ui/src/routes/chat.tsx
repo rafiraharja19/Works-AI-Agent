@@ -1,5 +1,5 @@
 import { createFileRoute, useSearch } from "@tanstack/react-router";
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { useWorksChat } from "@/lib/use-works-chat";
@@ -20,7 +20,7 @@ import { contextApi } from "@/lib/context-usage";
 import { ConnectorsCard } from "@/components/inspector/connectors-card";
 import { ContextCard } from "@/components/inspector/context-card";
 import { EnvironmentCard } from "@/components/inspector/environment-card";
-import { SESSION_RAIL_WIDTH_PX, SessionRail, readRailOpen, writeRailOpen } from "@/components/inspector/session-rail";
+import { SESSION_RAIL_INSET_PX, SessionRail, readRailOpen, writeRailOpen } from "@/components/inspector/session-rail";
 import { OutputCard } from "@/components/inspector/output-card";
 import { ChatToolbarActions } from "@/components/chat-toolbar-actions";
 import { SideChatPanel, useSideChatLifecycle } from "@/components/chat-side-chat";
@@ -97,7 +97,7 @@ const RAIL_SIDEBAR_PX = 56;
 const wideQuery = (sidebarPx: number) => `(min-width: ${1280 + sidebarPx}px)`;
 const mediumQuery = (sidebarPx: number) => `(min-width: ${768 + sidebarPx}px)`;
 // Session rail menyisihkan ruang (padding) hanya bila kolom chat masih ≥ 640 px; di bawah itu rail menjadi overlay dengan scrim.
-const railDockQuery = (sidebarPx: number) => `(min-width: ${640 + SESSION_RAIL_WIDTH_PX + sidebarPx}px)`;
+const railDockQuery = (sidebarPx: number) => `(min-width: ${640 + SESSION_RAIL_INSET_PX + sidebarPx}px)`;
 
 export function getViewportMode(sidebarPx: number = APP_SIDEBAR_PX): ViewportMode {
   if (typeof window === "undefined") return "mobile";
@@ -543,7 +543,8 @@ function BotPage() {
   // Daftar langkah terbaru dari frame `todo_update` (N14b-30): tanpa polling; riwayat lama diambil sekali oleh kartu.
   const liveTodos = useMemo(() => [...messages].reverse().find((message) => message.todos !== undefined)?.todos, [messages]);
   const canForkLast = Boolean(tree) && !incognito && !pending && !treeBusy && !treeStale && !activeQuestion && messages.length > 0;
-  const railPadding = railOpen && railDocked ? SESSION_RAIL_WIDTH_PX : 0;
+  // `--insw` (mockup side-chat v3): ruang yang diminta rail melayang; kolom gulir dan dock mengikutinya.
+  const railInset = railOpen && railDocked ? SESSION_RAIL_INSET_PX : 0;
   const jumpToArtifactMessage = (messageId: string) => {
     if (viewportMode !== "wide") setActiveArtifact(null);
     window.requestAnimationFrame(() => highlightMessage(messageId));
@@ -612,7 +613,8 @@ function BotPage() {
           <div
             ref={scrollRef}
             data-page-scroll
-            className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 sm:px-6"
+            className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain pl-4 transition-[padding] duration-(--duration-base) ease-(--ease-standard) motion-reduce:transition-none sm:pl-6"
+            style={{ paddingRight: "calc(var(--insw) + 24px)" }}
             onScroll={handleScroll}
           >
             <div
@@ -670,6 +672,7 @@ function BotPage() {
           <FeatureBoundary label="explain">
             <ChatExplainMarkers messages={messages} contentRef={contentRef} />
           </FeatureBoundary>
+          <div className="shrink-0 transition-[padding] duration-(--duration-base) ease-(--ease-standard) motion-reduce:transition-none" style={{ paddingRight: "var(--insw)" }}>
           <ChatDock notice={<ChatNotice kind={noticeKind} contextPercent={contextRatio === null ? null : Math.min(100, Math.round(contextRatio * 100))} onCompact={runCompact} />} showJump={!atBottom && !activeQuestion} onJump={() => scrollToBottom()} queued={queued} onDequeue={(index) => setQueued((current) => current.filter((_, position) => position !== index))}>
             {!incognito ? <ChatGoalBar conversationId={conversationId} streaming={pending} onContinue={send} /> : null}
             {!incognito ? <ChatTodoProgress conversationId={conversationId} live={liveTodos} /> : null}
@@ -694,6 +697,7 @@ function BotPage() {
               pluginCommands={pluginCommands}
             />
           </ChatDock>
+          </div>
         </>
       )}
     </div>
@@ -739,10 +743,33 @@ function BotPage() {
       <ChatDropZone className={`relative min-h-0 w-full flex-1 overflow-hidden bg-background flex flex-col `}>
         <SetupBanner />
         <div className="relative z-(--z-raised) flex min-h-0 flex-1 overflow-hidden">
-          <div className="min-h-0 min-w-0 flex-1 transition-[padding] duration-(--duration-base) ease-(--ease-standard)" style={{ paddingRight: railPadding }}>
+          <div className="min-h-0 min-w-0 flex-1">
             <SideChatLayout
               open={Boolean(sideChatState?.panelOpen)}
-              main={centerColumn}
+              main={
+                <div data-chat-area="" style={{ "--insw": `${railInset}px` } as CSSProperties} className="relative h-full min-h-0 w-full min-w-0">
+                  {centerColumn}
+              {railOpen && !railDocked && <div aria-hidden="true" className="absolute inset-0 z-(--z-rail) bg-(--overlay)" onClick={toggleRail} />}
+              <SessionRail open={railOpen} docked={railDocked} resetKey={conversationId}>
+                <EnvironmentCard conversationId={incognito ? null : conversationId} />
+                <ContextCard conversationId={incognito ? null : conversationId} pending={pending} onCompact={() => void runCompact()} />
+                <ConnectorsCard />
+                <SourcesCard messages={messages} />
+                <ChatFileChanges variant="card" conversationId={incognito ? null : conversationId} pending={pending} />
+                <BackgroundTasksCard conversationId={incognito ? null : conversationId} />
+                <OutputCard entries={artifactEntries} conversationId={incognito ? null : conversationId} />
+                <FilesCard
+                  messages={messages}
+                  entries={artifactEntries}
+                  onOpenArtifact={(id) => {
+                    const entry = artifactEntries.find((e) => e.id === id);
+                    if (entry) setActiveArtifact(entry.artifact);
+                  }}
+                  onJumpToMessage={jumpToArtifactMessage}
+                />
+              </SessionRail>
+                </div>
+              }
               panel={
                 <SideChatPanel
                   className="h-full w-full"
@@ -759,25 +786,6 @@ function BotPage() {
               }
             />
           </div>
-          {railOpen && !railDocked && <div aria-hidden="true" className="absolute inset-0 z-(--z-rail) bg-(--overlay)" onClick={toggleRail} />}
-          <SessionRail open={railOpen} docked={railDocked} resetKey={conversationId}>
-            <EnvironmentCard conversationId={incognito ? null : conversationId} />
-            <ContextCard conversationId={incognito ? null : conversationId} pending={pending} onCompact={() => void runCompact()} />
-            <ConnectorsCard />
-            <SourcesCard messages={messages} />
-            <ChatFileChanges variant="card" conversationId={incognito ? null : conversationId} pending={pending} />
-            <BackgroundTasksCard conversationId={incognito ? null : conversationId} />
-            <OutputCard entries={artifactEntries} conversationId={incognito ? null : conversationId} />
-            <FilesCard
-              messages={messages}
-              entries={artifactEntries}
-              onOpenArtifact={(id) => {
-                const entry = artifactEntries.find((e) => e.id === id);
-                if (entry) setActiveArtifact(entry.artifact);
-              }}
-              onJumpToMessage={jumpToArtifactMessage}
-            />
-          </SessionRail>
           <AnimatePresence>
             {sheetOpen && viewportMode !== "wide" && (
               <motion.div

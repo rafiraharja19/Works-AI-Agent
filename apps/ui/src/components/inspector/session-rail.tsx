@@ -1,15 +1,19 @@
-import { Children, useState, type ReactNode } from "react";
+import { Children, useEffect, useState, type ReactNode } from "react";
 import { ChevronRight, PanelRight, type LucideIcon } from "lucide-react";
 import { FeatureBoundary } from "@/components/feature-boundary";
 import { IconButton } from "@/components/icon-button";
 import { UnstyledButton } from "@/components/ui/unstyled";
+import { DURATION_BASE, STAGGER } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 /**
  * Session rail (14b.5c, K3): panel melayang di kanan yang menampung kartu sesi. Ia tidak memindahkan kolom chat lewat
  * transform; area gulir diberi `padding-right` selebar rail oleh halaman chat. Tertutup bawaan, pilihan diingat.
+ * 5.8: kartu mengambang tanpa latar/border; buka-tutup memakai opacity + translateX(24px) dan kartu masuk bertahap (STAGGER).
  */
-export const SESSION_RAIL_WIDTH_PX = 320;
+export const SESSION_RAIL_WIDTH_PX = 258;
+/** `--insw` (mockup side-chat v3): lebar rail + jarak kanan 18 + celah 6; ruang yang dicadangkan kolom gulir dan dock. */
+export const SESSION_RAIL_INSET_PX = 282;
 const RAIL_KEY = "works.sessionRail";
 
 export function readRailOpen(): boolean {
@@ -38,19 +42,45 @@ export function SessionRailToggle({ open, onToggle }: { open: boolean; onToggle:
 }
 
 export function SessionRail({ open, docked = true, resetKey, children, className }: { open: boolean; docked?: boolean; resetKey?: unknown; children: ReactNode; className?: string }) {
-  if (!open) return null;
+  // Tetap terpasang sampai transisi tutup selesai; `shown` menyalakan transisi masuk satu frame setelah dipasang.
+  const [mounted, setMounted] = useState(open);
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    if (open) {
+      setMounted(true);
+      const frame = window.requestAnimationFrame(() => setShown(true));
+      return () => window.cancelAnimationFrame(frame);
+    }
+    setShown(false);
+    const timer = window.setTimeout(() => setMounted(false), DURATION_BASE);
+    return () => window.clearTimeout(timer);
+  }, [open]);
+  if (!mounted) return null;
   return (
     <aside
       aria-label="Session rail"
       data-session-rail=""
       data-docked={docked ? "" : undefined}
+      data-state={shown ? "open" : "closed"}
+      inert={!shown}
       style={{ width: SESSION_RAIL_WIDTH_PX }}
-      className={cn("absolute inset-y-0 right-0 z-(--z-rail) flex max-w-[85%] flex-col gap-2 overflow-y-auto border-l border-border bg-surface p-2", className)}
+      className={cn(
+        "absolute right-[18px] top-1 z-(--z-rail) flex max-h-[calc(100%-8px)] max-w-[85%] flex-col gap-2 overflow-y-auto transition-[opacity,transform] duration-(--duration-base) ease-(--ease-standard) motion-reduce:transition-none",
+        shown ? "translate-x-0 opacity-100" : "pointer-events-none translate-x-6 opacity-0",
+        className,
+      )}
     >
-      {Children.toArray(children).map((child) => (
-        <FeatureBoundary key={(child as { key?: string }).key ?? undefined} label="rail-card" resetKey={resetKey}>
-          {child}
-        </FeatureBoundary>
+      {Children.toArray(children).map((child, index) => (
+        <div
+          key={(child as { key?: string }).key ?? index}
+          data-rail-slot=""
+          style={{ transitionDelay: shown ? `${index * STAGGER}ms` : "0ms" }}
+          className={cn("empty:hidden transition-[opacity,transform] duration-(--duration-base) ease-(--ease-standard) motion-reduce:transition-none", shown ? "translate-x-0 opacity-100" : "translate-x-6 opacity-0")}
+        >
+          <FeatureBoundary label="rail-card" resetKey={resetKey}>
+            {child}
+          </FeatureBoundary>
+        </div>
       ))}
     </aside>
   );
