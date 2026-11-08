@@ -48,6 +48,15 @@ async def put_browser(body: BrowserSettings) -> dict[str, Any]:
     return await asyncio.to_thread(browser_control.status)
 
 
+@router.post("/api/browser/show")
+async def show_browser() -> dict[str, Any]:
+    """Tombol globe: munculkan jendela browser Works (dijalankan dulu bila belum ada). ``{started, mode}``."""
+    try:
+        return await asyncio.to_thread(browser_control.show)
+    except browser_control.BrowserError as exc:
+        raise api_error(exc.status, exc.code, str(exc)) from None
+
+
 @router.put("/api/browser/extension-token")
 async def put_extension_token(body: ExtensionToken) -> dict[str, Any]:
     """Token opsional dari halaman status Playwright Extension: tanpa token, browser meminta izin setiap sambungan baru. Disimpan terenkripsi sebagai rahasia server; nilainya tidak pernah dikembalikan."""

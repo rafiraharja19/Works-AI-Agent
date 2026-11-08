@@ -323,5 +323,67 @@ class RouterTests(BrowserCase):
         self.assertTrue(any(row["tool"] == "browser_settings" for row in db.rows("SELECT tool FROM audit_log")))
 
 
+class ShowTests(BrowserCase):
+    """3.8 POST /api/browser/show dengan browser palsu: sesi baru dibuat, sesi ada hanya dibawa ke depan, galat jadi respons galat."""
+
+    def call(self):
+        return asyncio.run(router.show_browser())
+
+    def code(self):
+        with self.assertRaises(HTTPException) as raised:
+            self.call()
+        return raised.exception.status_code, raised.exception.detail["code"]
+
+    def test_disabled_and_personal_are_conflicts(self):
+        self.assertEqual(self.code(), (409, "browser_disabled"))
+        bc.update_settings(enabled=True, mode="personal")
+        self.assertEqual(self.code(), (409, "browser_personal_mode"))
+
+    def test_no_session_starts_one_then_activates(self):
+        self.enable()
+        with mock.patch.object(bc, "running", return_value=False), mock.patch.object(bc, "find_browser", return_value="edge"), mock.patch.object(bc, "start", return_value=True) as start, mock.patch.object(bc, "wait_ready", return_value=True), mock.patch.object(bc, "_reconnect") as reconnect, mock.patch.object(bc, "_activate_page") as activate:
+            self.assertEqual(self.call(), {"started": True, "mode": "works"})
+        start.assert_called_once()
+        reconnect.assert_called_once_with(True)
+        activate.assert_called_once()
+
+    def test_existing_session_only_activates(self):
+        self.enable()
+        with mock.patch.object(bc, "running", return_value=True), mock.patch.object(bc, "start") as start, mock.patch.object(bc, "_activate_page") as activate:
+            self.assertEqual(self.call(), {"started": False, "mode": "works"})
+        start.assert_not_called()
+        activate.assert_called_once()
+
+    def test_start_failure_and_missing_browser(self):
+        self.enable()
+        with mock.patch.object(bc, "running", return_value=False), mock.patch.object(bc, "find_browser", return_value=None):
+            self.assertEqual(self.code(), (409, "browser_not_found"))
+        with mock.patch.object(bc, "running", return_value=False), mock.patch.object(bc, "find_browser", return_value="edge"), mock.patch.object(bc, "start", return_value=False), mock.patch.object(bc, "stop"):
+            self.assertEqual(self.code(), (409, "browser_start_failed"))
+
+    def test_cdp_error_is_structured(self):
+        self.enable()
+        with mock.patch.object(bc, "running", return_value=True), mock.patch.object(bc, "_activate_page", side_effect=OSError("refused")):
+            self.assertEqual(self.code(), (502, "browser_show_failed"))
+
+    def test_activate_picks_first_page_target(self):
+        import io
+        import json as _json
+
+        calls = []
+
+        def fake_open(url, timeout=0):
+            calls.append(url)
+            body = _json.dumps([{"type": "service_worker", "id": "sw"}, {"type": "page", "id": "P1"}]).encode()
+            return io.BytesIO(body) if url.endswith("/json/list") else io.BytesIO(b"Target activated")
+
+        with mock.patch("urllib.request.urlopen", side_effect=fake_open):
+            bc._activate_page()
+        self.assertTrue(calls[1].endswith("/json/activate/P1"))
+        with mock.patch("urllib.request.urlopen", side_effect=lambda url, timeout=0: io.BytesIO(b"[]")):
+            with self.assertRaises(bc.BrowserError):
+                bc._activate_page()
+
+
 if __name__ == "__main__":
     unittest.main()
