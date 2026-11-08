@@ -67,55 +67,55 @@ export function ConversationMenu({ conversation, onBackgroundTasks, onPlan, onSe
             <MoreHorizontal aria-hidden="true" />
           </IconButton>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="min-w-[13rem] rounded-xl p-1.5 shadow-popover">
-          <DropdownMenuItem disabled={!onSideChat} onSelect={() => onSideChat?.()} className="gap-2 rounded-lg">
+        <DropdownMenuContent align="end" wide>
+          <DropdownMenuItem disabled={!onSideChat} onSelect={() => onSideChat?.()}>
             <MessageCircleMore className="icon-md" aria-hidden="true" />
             Side chat
             <DropdownMenuShortcut>Ctrl+;</DropdownMenuShortcut>
           </DropdownMenuItem>
-          <DropdownMenuItem onSelect={onBackgroundTasks} className="gap-2 rounded-lg">
+          <DropdownMenuItem onSelect={onBackgroundTasks}>
             <Workflow className="icon-md" aria-hidden="true" />
             Background tasks
           </DropdownMenuItem>
-          <DropdownMenuItem onSelect={onPlan} className="gap-2 rounded-lg">
+          <DropdownMenuItem onSelect={onPlan}>
             <ListTodo className="icon-md" aria-hidden="true" />
             Plan mode
           </DropdownMenuItem>
-          <DropdownMenuItem disabled={!hasConversation} onSelect={() => setDialog("goal")} className="gap-2 rounded-lg">
+          <DropdownMenuItem disabled={!hasConversation} onSelect={() => setDialog("goal")}>
             <Target className="icon-md" aria-hidden="true" />
             Set goal…
           </DropdownMenuItem>
           {keepAwake ? (
-            <DropdownMenuCheckboxItem checked={keepAwake.value} onCheckedChange={keepAwake.toggle} className="gap-2 rounded-lg">
+            <DropdownMenuCheckboxItem checked={keepAwake.value} onCheckedChange={keepAwake.toggle}>
               <Power className="icon-md" aria-hidden="true" />
               Keep computer awake
             </DropdownMenuCheckboxItem>
           ) : null}
           <DropdownMenuSeparator />
-          <DropdownMenuItem disabled={!hasConversation} onSelect={() => setDialog("rename")} className="gap-2 rounded-lg">
+          <DropdownMenuItem disabled={!hasConversation} onSelect={() => setDialog("rename")}>
             <Pencil className="icon-md" aria-hidden="true" />
             Rename…
           </DropdownMenuItem>
-          <DropdownMenuItem disabled={!onFork} onSelect={() => onFork?.()} className="gap-2 rounded-lg">
+          <DropdownMenuItem disabled={!onFork} onSelect={() => onFork?.()}>
             <GitFork className="icon-md" aria-hidden="true" />
             Fork conversation
           </DropdownMenuItem>
-          <DropdownMenuItem disabled={!hasConversation} onSelect={onArchive} className="gap-2 rounded-lg">
+          <DropdownMenuItem disabled={!hasConversation} onSelect={onArchive}>
             <Archive className="icon-md" aria-hidden="true" />
             Archive
           </DropdownMenuItem>
           {onIncognito ? (
-            <DropdownMenuItem onSelect={onIncognito} className="gap-2 rounded-lg">
+            <DropdownMenuItem onSelect={onIncognito}>
               <EyeOff className="icon-md" aria-hidden="true" />
               {incognito ? "Leave incognito chat" : "New incognito chat"}
             </DropdownMenuItem>
           ) : null}
           <DropdownMenuSeparator />
-          <DropdownMenuItem disabled={!hasActivity || !onCollapseActivity} onSelect={() => onCollapseActivity?.()} className="gap-2 rounded-lg">
+          <DropdownMenuItem disabled={!hasActivity || !onCollapseActivity} onSelect={() => onCollapseActivity?.()}>
             <ChevronsDownUp className="icon-md" aria-hidden="true" />
             Collapse all activity
           </DropdownMenuItem>
-          <DropdownMenuItem disabled={!hasActivity || !onExpandActivity} onSelect={() => onExpandActivity?.()} className="gap-2 rounded-lg">
+          <DropdownMenuItem disabled={!hasActivity || !onExpandActivity} onSelect={() => onExpandActivity?.()}>
             <ChevronsUpDown className="icon-md" aria-hidden="true" />
             Expand all activity
           </DropdownMenuItem>
