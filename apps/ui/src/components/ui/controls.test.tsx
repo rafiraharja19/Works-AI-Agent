@@ -35,6 +35,45 @@ describe("Switch", () => {
     fireEvent.click(screen.getByRole("switch", { name: "Off" }));
     expect(onChange).not.toHaveBeenCalled();
   });
+
+  it("is a native button so Space and Enter activate it, and aria-checked mirrors the prop", () => {
+    const onChange = vi.fn();
+    const { rerender } = render(<Switch aria-label="Keys" checked={false} onCheckedChange={onChange} />);
+    const control = screen.getByRole("switch", { name: "Keys" });
+    expect(control.tagName).toBe("BUTTON");
+    expect(control.getAttribute("type")).toBe("button");
+    fireEvent.click(control);
+    expect(onChange).toHaveBeenLastCalledWith(true);
+    rerender(<Switch aria-label="Keys" checked onCheckedChange={onChange} />);
+    expect(screen.getByRole("switch", { name: "Keys" }).getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(screen.getByRole("switch", { name: "Keys" }));
+    expect(onChange).toHaveBeenLastCalledWith(false);
+  });
+
+  it("defaults to the 32x18 track and offers a 28x16 small size with a 12px knob", () => {
+    const { rerender } = render(<Switch aria-label="Size" checked={false} onCheckedChange={() => {}} />);
+    const def = screen.getByRole("switch", { name: "Size" });
+    expect(def.getAttribute("data-size")).toBe("default");
+    expect(def.className).toContain("w-8");
+    expect(def.className).toContain("h-[18px]");
+    expect(def.querySelector("span")?.className).toContain("h-3.5 w-3.5");
+    rerender(<Switch aria-label="Size" size="sm" checked onCheckedChange={() => {}} />);
+    const sm = screen.getByRole("switch", { name: "Size" });
+    expect(sm.getAttribute("data-size")).toBe("sm");
+    expect(sm.className).toContain("w-7");
+    expect(sm.className).toContain("h-4");
+    expect(sm.querySelector("span")?.className).toContain("h-3 w-3");
+    expect(sm.querySelector("span")?.className).toContain("translate-x-3");
+  });
+
+  it("keeps disabled and click behaviour for the small size", () => {
+    const onChange = vi.fn();
+    render(<Switch aria-label="Small off" size="sm" checked={false} disabled onCheckedChange={onChange} />);
+    const control = screen.getByRole("switch", { name: "Small off" });
+    expect((control as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(control);
+    expect(onChange).not.toHaveBeenCalled();
+  });
 });
 
 const OPTIONS = [
