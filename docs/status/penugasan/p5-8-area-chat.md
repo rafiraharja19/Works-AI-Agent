@@ -85,3 +85,8 @@ Langkah awal: `git fetch origin`, lalu `git merge --ff-only origin/main` (atau r
 ## Latar (background)
 
 Repo Works (Electron + React + FastAPI + SQLite lokal), Fase 14b, gelombang 4 rencana perbaikan pasca-audit, batch 4B (shell P5): lajur A sidebar (5.1 berjalan paralel di `lib/app-shell.tsx`/`app-sidebar.tsx`/`app-toolbar.tsx`), lajur E = sub-phase ini, lajur S (5.6 toolbar, 5.7 menu ⋯) mulai setelah 5.8 merge. Sudah di main: P4 lengkap (token, IconButton, Switch, Menu, Segmented, `InspectorCard` 4.6, motion 4.7, z-index 4.8). Crash #185 (ChatExplainGutter di 1488–1712px) tercatat; pemilik memilih tanpa hotfix, tunggu 14b. Main chat (Opus) memantau CI dan merge. Balas bahasa Indonesia, ringkas.
+
+## Catatan main chat
+
+### 2026-11-08
+PR 337 merge (67245329). Keputusan pemilik: dua keadaan yang tidak diatur mockup (1280 + rail + side chat 640; layar < 1280) digambar dulu di mockup (sub-phase 5.8a, `p5-8a-mockup-sempit.md`).
