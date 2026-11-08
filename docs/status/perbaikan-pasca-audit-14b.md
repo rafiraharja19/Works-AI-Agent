@@ -1,11 +1,12 @@
 # Perbaikan pasca-audit demo 14b (P0–P11)
 - Status: berjalan
-- Diperbarui: 2026-11-08 (main chat, Opus; batch 3A + 3B merge)
+- Diperbarui: 2026-11-08 (main chat, Opus; gelombang 3 selesai, rencana gelombang 4)
 - Branch / worktree: satu branch per sub-phase `fase-14b-<id>-<slug>` dari `origin/main`; P0.1 = `fase-14b-p0-1-dokumen` di `D:\VSCode\Works-p0-1-dokumen`
-- Langkah terakhir selesai: batch 3B merge (PR 315–318)
-- Langkah berikutnya: gelombang 3 selesai (batch 3A–3C). Gelombang 4 (P5 shell, 6.x rail) hanya atas aba-aba pemilik
+- Langkah terakhir selesai: batch 3C merge (PR 320–322) + T2 (PR 324)
+- Langkah berikutnya: batch 4A [rencana-gelombang-4-pasca-audit.md](../design/rencana-gelombang-4-pasca-audit.md) (4.2–4.6, 3.7b), setelah pemilik menyetujui rencana
 - Menunggu: tidak ada
 - Rencana disetujui: [docs/design/rencana-perbaikan-pasca-audit-14b.md](../design/rencana-perbaikan-pasca-audit-14b.md)
+- Penugasan sesi (brief, model, PR): [penugasan/README.md](penugasan/README.md)
 - Bahan: 11 foto + revisi pemilik (nomor N = foto N), audit A/B/C di rencana
 - Aturan khusus alur: merge sendiri setelah CI hijau + gerbang sub-phase (K15, `gh pr merge --merge`); tanya pemilik untuk tiap keputusan visual yang tidak diatur mockup; DB nyata tidak disentuh
 
@@ -23,6 +24,7 @@ Status: ☐ belum · ◐ berjalan · ☑ merge · ⏸ menunggu pemilik. Kolom "B
 | 1.2 | Gerbang kesesuaian mockup | ☑ | [#302](https://github.com/rafiraharja19/Works-AI-Agent/pull/302) | 199f2bf1 | `kartu-inline` (choice, approval) dan `sidebar-kanal` (all, whatsapp) jalan, terang+gelap, 1280/1712: docs/status/uji-14b/p1-2/ | Works sidebar belum punya grup/filter kanal (seed tanpa multi-kanal, 1.3); Works Answered/Expired/Cancelled belum ada (1.3); mockup dirender via Chrome/Edge headless + CDP, bukan Playwright (tidak terpasang) |
 | 1.3 | Seed demo | ☑ | [#310](https://github.com/rafiraharja19/Works-AI-Agent/pull/310) | 7afcf411 | offline 0 gagal; demo Electron terang+gelap, docs/status/uji-14b/p1-3/ | Answered (pertanyaan) dan Cancelled belum bisa di-seed tanpa migrasi |
 | T1 | Tes Electron goyah (gelombang 3) | ☑ | [#313](https://github.com/rafiraharja19/Works-AI-Agent/pull/313) | 76823a5e | lokal chat-16 10/10, activity 10/10 + 3/3 paralel; CI hijau 2× berturut | akar: klik tanpa menunggu kartu siap, Enter ganda, port debug acak, expires_at kartu izin dihitung saat skrip dimuat |
+| T2 | Tes chat-16 goyah (setelah T1) | ☑ | [#324](https://github.com/rafiraharja19/Works-AI-Agent/pull/324) | 2ed1e90d | lokal 10/10, 9/9 (3×3), 32/32 di beban 8 paralel; CI hijau | akar: seed tanpa provider, `/` dialihkan ke `#/setup` saat backend lambat; tes menyetel `works.setup.skipped=1`; hanya berkas tes |
 | 2.1 | Hapus chip + Reading mode (frontend) | ☑ | [#294](https://github.com/rafiraharja19/Works-AI-Agent/pull/294) | cbc39f0a | tsc bersih; vitest 1002 lulus; 1 gagal test-prism-language-map (modul Prism, tidak terkait) | event SSE chip diabaikan; tipe/SSE/store dibersihkan di 2.2 |
 | 2.2 | Hapus chip (backend) | ☑ | [#305](https://github.com/rafiraharja19/Works-AI-Agent/pull/305) | 81f8af77 | tes offline backend, tsc bersih, vitest 149 berkas/1004 lulus | `follow_up_chips.py` dan SSE `follow_ups` dihapus; ekor store tinggal satu timer 20 dtk untuk explain_notes/learning_update; teks prompt "follow-up chips" diganti |
 | 2.3 | Hapus ikon ↵ | ☑ | [#301](https://github.com/rafiraharja19/Works-AI-Agent/pull/301) | 188ab8cf | vitest composer-layout 8/8; vitest penuh 997 lulus, 7 gagal: 1 pra-ada (test-prism-language-map), 6 flaky di beban penuh yang lulus saat dijalankan ulang terpisah; composer-interaksi 52/52 (Electron); typecheck + lint 0 error | ikon dan `pr-7` dihapus; tes audit-14b-a-composer.mjs diperbarui tapi belum dijalankan (tidak masuk gerbang 2.3) |
@@ -36,6 +38,7 @@ Status: ☐ belum · ◐ berjalan · ☑ merge · ⏸ menunggu pemilik. Kolom "B
 | 3.5 | Info Git | ☑ | [#311](https://github.com/rafiraharja19/Works-AI-Agent/pull/311) | ca08673a | offline 4842, 0 gagal; test_git_info_3_5 9 tes | — |
 | 3.6 | Ganti branch/worktree | ☑ | [#317](https://github.com/rafiraharja19/Works-AI-Agent/pull/317) | 4a6e4922 | 13 kasus tes (bersih/kotor/berjalan/nama jahat/worktree lain); suite offline 0 gagal | rute git/switch + git/worktree; sha kontrak rute diperbarui |
 | 3.7 | GitHub connector + status PR | ☑ | [#321](https://github.com/rafiraharja19/Works-AI-Agent/pull/321) | 7c2a684f | backend CI hijau; tes MCP palsu (not_connected/tanpa PR/PR+CI/galat) | deteksi server GitHub pasang manual saja; entri katalog GitHub menunggu keputusan pemilik; belum diuji dengan server GitHub nyata |
+| 3.7b | Entri katalog MCP GitHub (G4-1) | ☐ | | | | tinjauan keamanan pemilik sebelum merge |
 | 3.8 | API memunculkan browser | ☑ | [#318](https://github.com/rafiraharja19/Works-AI-Agent/pull/318) | c2ac4d58 | offline 4853, 0 gagal | 409 browser_disabled/browser_personal_mode (tidak menyalakan otomatis); uji manual demo belum |
 | 3.9 | IPC folder/terminal/pilih folder | ☑ | [#315](https://github.com/rafiraharja19/Works-AI-Agent/pull/315) | 904bcc33 | unit desktop 59; uji Electron 15 OK; ui typecheck/lint/vitest hijau | tinjauan keamanan IPC di PR 315 (assertTrusted, validasi path di main, terminal tanpa interpolasi) |
 | 4.1 | Token global (A1 fokus/tekan, hairline, radius, scrollbar) | ☑ | [#316](https://github.com/rafiraharja19/Works-AI-Agent/pull/316) | 5a274225 | uji Electron 12/12 terang+gelap; tsc bersih | Button/IconButton varian lain di 4.2 |

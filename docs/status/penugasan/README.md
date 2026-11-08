@@ -1,0 +1,105 @@
+# Penugasan sesi worktree (Fase 14b)
+
+Arsip semua sesi worktree yang dimulai main chat Fase 14b: brief, model/effort, branch, PR, dan pesan lanjutan. Diekstrak dari transkrip main chat (`start_session` dan `SendMessage`) dan daftar sesi aplikasi pada 2026-11-08.
+
+- Progres per sub-phase pasca-audit: [../perbaikan-pasca-audit-14b.md](../perbaikan-pasca-audit-14b.md).
+- Kolom "Status PR" adalah keadaan saat arsip dibuat. Keadaan terkini ada di GitHub.
+- "ikut main chat" berarti sesi tidak diberi model/effort sendiri (mewarisi main chat).
+- Mulai gelombang 4, brief tiap sesi baru ditulis ke folder ini sebelum sesi dimulai.
+
+## Penugasan (69)
+
+| Mulai | Sesi | Judul | Model | Effort | PR | Status PR |
+|---|---|---|---|---|---|---|
+| 2026-11-04 | [audit-gabung](audit-gabung.md) | Satukan cabang audit 14b (Langkah 0) | claude-haiku-5-5 | medium | — | — |
+| 2026-11-04 | [tinjau-241](tinjau-241.md) | Tinjau PR 241 (CI: cache dan job paralel) | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-04 | [audit-a](audit-a.md) | Audit 14b kelompok A: composer dan pesan | claude-sonnet-5-5 | medium | [#249](https://github.com/rafiraharja19/Works-AI-Agent/pull/249) | MERGED |
+| 2026-11-04 | [audit-b](audit-b.md) | Audit 14b kelompok B: blok konten dan side chat | claude-sonnet-5-5 | medium | [#248](https://github.com/rafiraharja19/Works-AI-Agent/pull/248) | MERGED |
+| 2026-11-04 | [audit-c](audit-c.md) | Audit 14b kelompok C: activity stream | claude-sonnet-5-5 | medium | [#247](https://github.com/rafiraharja19/Works-AI-Agent/pull/247) | MERGED |
+| 2026-11-04 | [w0-16-lanjut](w0-16-lanjut.md) | 14b.16 lanjut: segarkan dari main dan buka PR | claude-sonnet-5-5 | medium | [#253](https://github.com/rafiraharja19/Works-AI-Agent/pull/253) | MERGED |
+| 2026-11-04 | [w0-pr233](w0-pr233.md) | PR 233 Collapse all: selesaikan konflik dengan main | claude-sonnet-5-5 | medium | [#233](https://github.com/rafiraharja19/Works-AI-Agent/pull/233) | MERGED |
+| 2026-11-04 | [r11-tes](r11-tes.md) | R11: tes, harness, dan kontras lampu | claude-sonnet-5-5 | medium | [#251](https://github.com/rafiraharja19/Works-AI-Agent/pull/251) | MERGED |
+| 2026-11-04 | [r4a-backend](r4a-backend.md) | R4a: backend posisi sisip aktivitas dan durasi | claude-sonnet-5-5 | high | [#252](https://github.com/rafiraharja19/Works-AI-Agent/pull/252) | MERGED |
+| 2026-11-04 | [r0-dokumen](r0-dokumen.md) | R0: dokumen keputusan revisi audit 14b | claude-sonnet-5-5 | medium | [#250](https://github.com/rafiraharja19/Works-AI-Agent/pull/250) | MERGED |
+| 2026-11-04 | [r4b-activity](r4b-activity.md) | R4b: activity stream accordion per aksi | claude-sonnet-5-5 | high | [#255](https://github.com/rafiraharja19/Works-AI-Agent/pull/255) | MERGED |
+| 2026-11-04 | [r7-side-chat-strip-tab-d](r7-side-chat-strip-tab-d.md) | R7: side chat strip tab dan bayangan float | claude-sonnet-5-5 | medium | [#254](https://github.com/rafiraharja19/Works-AI-Agent/pull/254) | MERGED |
+| 2026-11-04 | [r1-bersih](r1-bersih.md) | R1: hapus AiExplainPopover dan ai-label | claude-sonnet-5-5 | medium | [#256](https://github.com/rafiraharja19/Works-AI-Agent/pull/256) | MERGED |
+| 2026-11-04 | [r4c-thinking-dan-reasoni](r4c-thinking-dan-reasoni.md) | R4c: Thinking dan reasoning di activity stream | claude-sonnet-5-5 | medium | [#257](https://github.com/rafiraharja19/Works-AI-Agent/pull/257) | MERGED |
+| 2026-11-05 | [r4d-status](r4d-status.md) | R4d: status giliran dan store | claude-sonnet-5-5 | medium | [#260](https://github.com/rafiraharja19/Works-AI-Agent/pull/260) | MERGED |
+| 2026-11-05 | [r5-konten](r5-konten.md) | R5: blok konten (gambar, tabel, options) | claude-sonnet-5-5 | medium | [#261](https://github.com/rafiraharja19/Works-AI-Agent/pull/261) | MERGED |
+| 2026-11-05 | [r-dock](r-dock.md) | R-dock: pil Waiting for you di atas composer | claude-sonnet-5-5 | medium | [#259](https://github.com/rafiraharja19/Works-AI-Agent/pull/259) | MERGED |
+| 2026-11-05 | [fix-flaky-proses](fix-flaky-proses.md) | Stabilkan tes flaky test_oauth_admin_proses_21_6_11 | claude-sonnet-5-5 | medium | [#262](https://github.com/rafiraharja19/Works-AI-Agent/pull/262) | MERGED |
+| 2026-11-05 | [r8-toolbar-rail](r8-toolbar-rail.md) | R8: toolbar chat, kartu Output, boundary rail | claude-sonnet-5-5 | medium | [#263](https://github.com/rafiraharja19/Works-AI-Agent/pull/263) | MERGED |
+| 2026-11-05 | [r6-composer](r6-composer.md) | R6: composer seragam dan token lebar chat | claude-sonnet-5-5 | high | [#264](https://github.com/rafiraharja19/Works-AI-Agent/pull/264) | MERGED |
+| 2026-11-05 | [penutup-revisi](penutup-revisi.md) | Penutup revisi audit 14b: sapuan Electron dan status | claude-sonnet-5-5 | medium | [#265](https://github.com/rafiraharja19/Works-AI-Agent/pull/265) | MERGED |
+| 2026-11-05 | [fix-r8-side-chat](fix-r8-side-chat.md) | Perbaiki regresi side-chat dari R8 | ikut main chat | ikut main chat | [#266](https://github.com/rafiraharja19/Works-AI-Agent/pull/266) | MERGED |
+| 2026-11-05 | [koreksi-status-266](koreksi-status-266.md) | Koreksi catatan regresi side-chat di status 14b | claude-haiku-5-5 | medium | [#267](https://github.com/rafiraharja19/Works-AI-Agent/pull/267) | MERGED |
+| 2026-11-05 | [o1-pindai-cwd](o1-pindai-cwd.md) | O1: catat berkas baru dari shell dan skrip | claude-sonnet-5-5 | high | [#271](https://github.com/rafiraharja19/Works-AI-Agent/pull/271) | MERGED |
+| 2026-11-05 | [o2-output-dokumen](o2-output-dokumen.md) | O2: dokumen buatan agen di kartu Output | claude-sonnet-5-5 | medium | [#268](https://github.com/rafiraharja19/Works-AI-Agent/pull/268) | MERGED |
+| 2026-11-05 | [v1-side-chat](v1-side-chat.md) | V1: verifikasi side-chat-interaksi di main | claude-haiku-5-5 | medium | [#269](https://github.com/rafiraharja19/Works-AI-Agent/pull/269) | MERGED |
+| 2026-11-05 | [uji-e2e-docx-buatan-shel](uji-e2e-docx-buatan-shel.md) | Uji E2E: .docx buatan shell di kartu Output | claude-sonnet-5-5 | medium | [#272](https://github.com/rafiraharja19/Works-AI-Agent/pull/272) | MERGED |
+| 2026-11-05 | [status-output-tutup](status-output-tutup.md) | Status 14b: catat penutupan kartu Output | claude-haiku-5-5 | medium | [#273](https://github.com/rafiraharja19/Works-AI-Agent/pull/273) | MERGED |
+| 2026-11-05 | [inventaris-n14b](inventaris-n14b.md) | Inventaris temuan N14b-1 s.d. 39 | claude-haiku-5-5 | medium | [#274](https://github.com/rafiraharja19/Works-AI-Agent/pull/274) | MERGED |
+| 2026-11-05 | [g0-dokumen](g0-dokumen.md) | G0: dokumen gerbang §3.6 | claude-haiku-5-5 | medium | [#275](https://github.com/rafiraharja19/Works-AI-Agent/pull/275) | MERGED |
+| 2026-11-05 | [g1-sidebar-ikon](g1-sidebar-ikon.md) | G1: sidebar mockup dan ikon kanal | claude-sonnet-5-5 | high | [#278](https://github.com/rafiraharja19/Works-AI-Agent/pull/278) | MERGED |
+| 2026-11-05 | [g2-menu-registri](g2-menu-registri.md) | G2: menu Electron dari registri | claude-sonnet-5-5 | medium | [#276](https://github.com/rafiraharja19/Works-AI-Agent/pull/276) | MERGED |
+| 2026-11-05 | [g3-activity-mockup](g3-activity-mockup.md) | G3: ringkasan giliran dan goal ikut mockup | claude-sonnet-5-5 | medium | [#277](https://github.com/rafiraharja19/Works-AI-Agent/pull/277) | MERGED |
+| 2026-11-05 | [g4a-grup-kartu](g4a-grup-kartu.md) | G4a: struktur grup dan kartu activity ikut mockup | claude-sonnet-5-5 | high | [#279](https://github.com/rafiraharja19/Works-AI-Agent/pull/279) | MERGED |
+| 2026-11-06 | [g4b-baris-khusus-dan-kea](g4b-baris-khusus-dan-kea.md) | G4b: baris khusus dan keadaan giliran ikut mockup | claude-sonnet-5-5 | high | [#281](https://github.com/rafiraharja19/Works-AI-Agent/pull/281) | MERGED |
+| 2026-11-06 | [fix-runner-ci](fix-runner-ci.md) | Perbaiki runner CI lokal (setup-python gagal) | claude-sonnet-5-5 | medium | [#282](https://github.com/rafiraharja19/Works-AI-Agent/pull/282) | MERGED |
+| 2026-11-06 | [c1-ci-runner-lokal-tanpa](c1-ci-runner-lokal-tanpa.md) | C1: CI runner lokal tanpa actions/cache | claude-sonnet-5-5 | medium | [#283](https://github.com/rafiraharja19/Works-AI-Agent/pull/283) | MERGED |
+| 2026-11-06 | [g4c-jawaban-izin-disimpa](g4c-jawaban-izin-disimpa.md) | G4c: jawaban izin disimpan backend per tool call | claude-sonnet-5-5 | high | [#287](https://github.com/rafiraharja19/Works-AI-Agent/pull/287) | MERGED |
+| 2026-11-06 | [u1-flag-only-untuk-galer](u1-flag-only-untuk-galer.md) | U1: flag --only untuk galeri aktivitas | claude-haiku-5-5 | medium | [#285](https://github.com/rafiraharja19/Works-AI-Agent/pull/285) | MERGED |
+| 2026-11-06 | [d1c-daftar-periksa-semua](d1c-daftar-periksa-semua.md) | D1c: daftar periksa semua perubahan 14b yang sudah merge | claude-haiku-5-5 | medium | [#284](https://github.com/rafiraharja19/Works-AI-Agent/pull/284) | MERGED |
+| 2026-11-06 | [d1b-modul-data-contoh-de](d1b-modul-data-contoh-de.md) | D1b: modul data contoh demo (seedDemo) | claude-sonnet-5-5 | high | [#288](https://github.com/rafiraharja19/Works-AI-Agent/pull/288) | MERGED |
+| 2026-11-06 | [d1a-skrip-npm-run-demo-s](d1a-skrip-npm-run-demo-s.md) | D1a: skrip npm run demo:semua dan pengaman data | claude-sonnet-5-5 | medium | [#286](https://github.com/rafiraharja19/Works-AI-Agent/pull/286) | MERGED |
+| 2026-11-06 | [d1d-sambung-demo](d1d-sambung-demo.md) | D1d: sambungkan demo:semua dengan data contoh | claude-sonnet-5-5 | medium | [#290](https://github.com/rafiraharja19/Works-AI-Agent/pull/290) | MERGED |
+| 2026-11-06 | [p0-2-mockup-kartu](p0-2-mockup-kartu.md) | P0.2 Mockup kartu pertanyaan dan izin (separator) | claude-sonnet-5-5 | medium | [#293](https://github.com/rafiraharja19/Works-AI-Agent/pull/293) | MERGED |
+| 2026-11-06 | [p1-1-tes-ci](p1-1-tes-ci.md) | P1.1 Tes interaksi activity dan chat-16 ke CI | claude-haiku-5-5 | medium | [#296](https://github.com/rafiraharja19/Works-AI-Agent/pull/296) | MERGED |
+| 2026-11-06 | [p2-1-hapus-chip-ui](p2-1-hapus-chip-ui.md) | P2.1 Hapus chip lanjutan + Reading mode (frontend) | claude-sonnet-5-5 | medium | [#294](https://github.com/rafiraharja19/Works-AI-Agent/pull/294) | MERGED |
+| 2026-11-06 | [p3-1-work-folder](p3-1-work-folder.md) | P3.1 Migrasi folder kerja per percakapan (0070) | claude-sonnet-5-5 | medium | [#295](https://github.com/rafiraharja19/Works-AI-Agent/pull/295) | MERGED |
+| 2026-11-06 | [p0-3-mockup-shell](p0-3-mockup-shell.md) | P0.3 Mockup toolbar, menu ⋯, Environment | claude-sonnet-5-5 | medium | [#303](https://github.com/rafiraharja19/Works-AI-Agent/pull/303) | MERGED |
+| 2026-11-06 | [p1-2-gerbang-mockup](p1-2-gerbang-mockup.md) | P1.2 Gerbang kesesuaian mockup | claude-sonnet-5-5 | medium | [#302](https://github.com/rafiraharja19/Works-AI-Agent/pull/302) | MERGED |
+| 2026-11-06 | [p2-2-hapus-chip-backend](p2-2-hapus-chip-backend.md) | P2.2 Hapus chip lanjutan di backend | claude-sonnet-5-5 | medium | [#305](https://github.com/rafiraharja19/Works-AI-Agent/pull/305) | MERGED |
+| 2026-11-06 | [p2-3-ikon-enter](p2-3-ikon-enter.md) | P2.3 Hapus ikon ↵ di composer | claude-haiku-5-5 | medium | [#301](https://github.com/rafiraharja19/Works-AI-Agent/pull/301) | MERGED |
+| 2026-11-06 | [p2-4-mode-env](p2-4-mode-env.md) | P2.4 Mode di Environment (cache key) | claude-haiku-5-5 | medium | [#300](https://github.com/rafiraharja19/Works-AI-Agent/pull/300) | MERGED |
+| 2026-11-06 | [p2-5-scroll-sidebar](p2-5-scroll-sidebar.md) | P2.5+2.6 Scroll jawaban terakhir + lebar sidebar | claude-sonnet-5-5 | medium | [#299](https://github.com/rafiraharja19/Works-AI-Agent/pull/299) | MERGED |
+| 2026-11-06 | [p3-2-izin-folder](p3-2-izin-folder.md) | P3.2 Aturan izin folder kerja | claude-sonnet-5-5 | medium | [#304](https://github.com/rafiraharja19/Works-AI-Agent/pull/304) | MERGED |
+| 2026-11-07 | [t1-tes-goyah](t1-tes-goyah.md) | T1 Perbaiki tes Electron goyah | claude-sonnet-5-5 | medium | [#313](https://github.com/rafiraharja19/Works-AI-Agent/pull/313) | MERGED |
+| 2026-11-07 | [p0-4-mockup-pane](p0-4-mockup-pane.md) | P0.4 Mockup Appearance + Notifications | claude-sonnet-5-5 | medium | [#307](https://github.com/rafiraharja19/Works-AI-Agent/pull/307) | MERGED |
+| 2026-11-07 | [p1-3-seed-demo](p1-3-seed-demo.md) | P1.3 Seed demo | claude-sonnet-5-5 | medium | [#310](https://github.com/rafiraharja19/Works-AI-Agent/pull/310) | MERGED |
+| 2026-11-07 | [p3-3-cwd-tool](p3-3-cwd-tool.md) | P3.3 cwd tool dari folder kerja | claude-sonnet-5-5 | medium | [#308](https://github.com/rafiraharja19/Works-AI-Agent/pull/308) | MERGED |
+| 2026-11-07 | [p3-4-chapters](p3-4-chapters.md) | P3.4 Migrasi Chapters (0071) | claude-sonnet-5-5 | medium | [#309](https://github.com/rafiraharja19/Works-AI-Agent/pull/309) | MERGED |
+| 2026-11-07 | [p3-5-info-git](p3-5-info-git.md) | P3.5 Info Git (baca) | claude-sonnet-5-5 | medium | [#311](https://github.com/rafiraharja19/Works-AI-Agent/pull/311) | MERGED |
+| 2026-11-07 | [p0-5-mockup-spec](p0-5-mockup-spec.md) | P0.5 Lembar spesifikasi mockup | claude-haiku-5-5 | medium | [#312](https://github.com/rafiraharja19/Works-AI-Agent/pull/312) | MERGED |
+| 2026-11-07 | [p4-1-token-global](p4-1-token-global.md) | P4.1 Token global (fokus, tekan, hairline) | claude-sonnet-5-5 | medium | [#316](https://github.com/rafiraharja19/Works-AI-Agent/pull/316) | MERGED |
+| 2026-11-07 | [p3-9-ipc-desktop](p3-9-ipc-desktop.md) | P3.9 IPC desktop + PathPicker | claude-sonnet-5-5 | medium | [#315](https://github.com/rafiraharja19/Works-AI-Agent/pull/315) | MERGED |
+| 2026-11-07 | [p3-6-ganti-branch](p3-6-ganti-branch.md) | P3.6 Ganti branch dan worktree | claude-sonnet-5-5 | medium | [#317](https://github.com/rafiraharja19/Works-AI-Agent/pull/317) | MERGED |
+| 2026-11-07 | [p3-8-api-browser](p3-8-api-browser.md) | P3.8 API memunculkan browser | claude-sonnet-5-5 | medium | [#318](https://github.com/rafiraharja19/Works-AI-Agent/pull/318) | MERGED |
+| 2026-11-08 | [p3-7-github-pr](p3-7-github-pr.md) | 14b 3.7 GitHub connector dan status PR | claude-sonnet-5-5 | medium | [#321](https://github.com/rafiraharja19/Works-AI-Agent/pull/321) | MERGED |
+| 2026-11-08 | [p4-7-motion](p4-7-motion.md) | 14b 4.7 Konstanta motion | claude-sonnet-5-5 | medium | [#320](https://github.com/rafiraharja19/Works-AI-Agent/pull/320) | MERGED |
+| 2026-11-08 | [p4-8-z-index](p4-8-z-index.md) | 14b 4.8 Skala z-index + composer-muted | claude-sonnet-5-5 | medium | [#322](https://github.com/rafiraharja19/Works-AI-Agent/pull/322) | MERGED |
+| 2026-11-08 | [t2-chat16-goyah](t2-chat16-goyah.md) | 14b T2 tes chat-16 goyah | claude-sonnet-5-5 | medium | [#324](https://github.com/rafiraharja19/Works-AI-Agent/pull/324) | MERGED |
+
+## Side chat dan tanya-jawab (bukan penugasan, 16)
+
+Fork percakapan untuk pertanyaan pemilik. Tidak menghasilkan kode.
+
+| Sesi | Judul | Aktivitas terakhir |
+|---|---|---|
+| `fase-14b-works-lanjutan` | btw: Saya mau bertanya mengenai detail dari temuan. Jelaskan kep... | 2026-11-04 |
+| `fase-14b-works-lanjut-2` | btw: Plan di main chat memuat banyak sekali perubahan, sedangkan... | 2026-11-04 |
+| `fase-14b-fork-2` | btw: Apakah sesi main chat ini perlu menggunakan opus atau sonne... | 2026-11-04 |
+| `fase-14b-fork-3` | btw: Apa saja perubahan R8 ? | 2026-11-05 |
+| `fase-14b-fork-4` | btw: Fase mana yang merubah visual ask_user_question | 2026-11-05 |
+| `fase-14b-fork-5` | btw: apa isi perubahan di plan 14b.3 | 2026-11-06 |
+| `fase-14b-fork-6` | btw: Pada fase apa Session rail memiliki latar belakang atau bac... | 2026-11-06 |
+| `fase-14b-fork` | btw: Coba list sisa phase yang akan dikerjakan | 2026-11-06 |
+| `fase-14b-fork-7` | btw: Jatah kouta runner CI Checking sudah habis, saaynya switch... | 2026-11-06 |
+| `fase-14b-fork-8` | btw: kenapa runner CI Checking pada bagian ui selalu lama pada f... | 2026-11-06 |
+| `fase-14b-fork-9` | btw: apakah server github down ? saya tidak bisa mengakses web g... | 2026-11-06 |
+| `fase-14b-fork-10` | Side chat | 2026-11-06 |
+| `fase-14b-fork-11` | btw: command terminal run runner 1 | 2026-11-06 |
+| `fase-14b-fork-12` | btw: matikan runner 2 dan 3 | 2026-11-06 |
+| `fase-14b-fork-13` | btw: Apakah plan besar kita sudah menyinggung semua Daftar Mocku... | 2026-11-06 |
+| `fase-14b-fork-14` | Side chat | 2026-11-07 |
