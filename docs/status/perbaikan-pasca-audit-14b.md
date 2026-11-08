@@ -1,9 +1,9 @@
 # Perbaikan pasca-audit demo 14b (P0–P11)
 - Status: berjalan
-- Diperbarui: 2026-11-08 (main chat, Opus; batch 3A merge)
+- Diperbarui: 2026-11-08 (main chat, Opus; batch 3A + 3B merge)
 - Branch / worktree: satu branch per sub-phase `fase-14b-<id>-<slug>` dari `origin/main`; P0.1 = `fase-14b-p0-1-dokumen` di `D:\VSCode\Works-p0-1-dokumen`
-- Langkah terakhir selesai: batch 3A + 0.5 merge (PR 307–313)
-- Langkah berikutnya: batch 3B (4.1, 3.9, 3.6, 3.8) sesuai [rencana-gelombang-3-pasca-audit.md](../design/rencana-gelombang-3-pasca-audit.md), atas aba-aba pemilik
+- Langkah terakhir selesai: batch 3B merge (PR 315–318)
+- Langkah berikutnya: batch 3C (3.7, 4.7, 4.8) sesuai [rencana-gelombang-3-pasca-audit.md](../design/rencana-gelombang-3-pasca-audit.md), atas aba-aba pemilik
 - Menunggu: tidak ada
 - Rencana disetujui: [docs/design/rencana-perbaikan-pasca-audit-14b.md](../design/rencana-perbaikan-pasca-audit-14b.md)
 - Bahan: 11 foto + revisi pemilik (nomor N = foto N), audit A/B/C di rencana
@@ -34,11 +34,12 @@ Status: ☐ belum · ◐ berjalan · ☑ merge · ⏸ menunggu pemilik. Kolom "B
 | 3.3 | cwd tool dari folder kerja | ☑ | [#308](https://github.com/rafiraharja19/Works-AI-Agent/pull/308) | 5c14f53c | offline 4837, 0 gagal | run_shell memakai folder kerja; execute_code/run_skill_script tidak diubah (sandbox Docker tanpa folder pengguna) |
 | 3.4 | Chapters API (tanpa migrasi, opsi C) | ☑ | [#309](https://github.com/rafiraharja19/Works-AI-Agent/pull/309) | 30b96cc7 | test_b3_data + suite offline 0 gagal | Keputusan pemilik C (2026-11-07): tanpa migrasi 0071; tabel conversation_chapters (0064, 14b.B3c) dipakai; tambah GET daftar + PATCH rename |
 | 3.5 | Info Git | ☑ | [#311](https://github.com/rafiraharja19/Works-AI-Agent/pull/311) | ca08673a | offline 4842, 0 gagal; test_git_info_3_5 9 tes | — |
-| 3.6 | Ganti branch/worktree | ☐ | | | | |
+| 3.6 | Ganti branch/worktree | ☑ | [#317](https://github.com/rafiraharja19/Works-AI-Agent/pull/317) | 4a6e4922 | 13 kasus tes (bersih/kotor/berjalan/nama jahat/worktree lain); suite offline 0 gagal | rute git/switch + git/worktree; sha kontrak rute diperbarui |
 | 3.7 | GitHub connector + status PR | ☐ | | | | |
-| 3.8 | API memunculkan browser | ☐ | | | | |
-| 3.9 | IPC folder/terminal/pilih folder | ☐ | | | | |
-| 4.1–4.8 | Token dan komponen dasar (4.7, 4.8 dari amandemen) | ☐ | | | | |
+| 3.8 | API memunculkan browser | ☑ | [#318](https://github.com/rafiraharja19/Works-AI-Agent/pull/318) | c2ac4d58 | offline 4853, 0 gagal | 409 browser_disabled/browser_personal_mode (tidak menyalakan otomatis); uji manual demo belum |
+| 3.9 | IPC folder/terminal/pilih folder | ☑ | [#315](https://github.com/rafiraharja19/Works-AI-Agent/pull/315) | 904bcc33 | unit desktop 59; uji Electron 15 OK; ui typecheck/lint/vitest hijau | tinjauan keamanan IPC di PR 315 (assertTrusted, validasi path di main, terminal tanpa interpolasi) |
+| 4.1 | Token global (A1 fokus/tekan, hairline, radius, scrollbar) | ☑ | [#316](https://github.com/rafiraharja19/Works-AI-Agent/pull/316) | 5a274225 | uji Electron 12/12 terang+gelap; tsc bersih | Button/IconButton varian lain di 4.2 |
+| 4.2–4.8 | Token dan komponen dasar (4.7, 4.8 dari amandemen) | ☐ | | | | |
 | 5.1–5.8 | Shell | ☐ | | | | |
 | 6.1–6.6 | Isi rail | ☐ | | | | |
 | 7.1–7.11 | Kolom chat | ☐ | | | | |
