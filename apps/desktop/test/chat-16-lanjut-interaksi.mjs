@@ -101,10 +101,12 @@ async function newChat() {
 
 async function suite(theme) {
   console.log(`\n== ${theme} · 1280 ==`);
+  // Seed tanpa provider: tanpa tanda "Skip for now" rute "/" bisa membelokkan ke #/setup saat backend lambat (beban paralel), composer tak pernah ada.
+  await ev(`localStorage.setItem("works.setup.skipped", "1")`);
   await ev(`(localStorage.setItem("works.theme", ${JSON.stringify(theme)}), window.works.desktop.setTheme(${JSON.stringify(theme)}))`);
   await ev(`location.hash = "#/chat"`);
   await page.send("Page.reload");
-  await waitFor(() => ev(`document.querySelector("[data-composer-input]") && document.readyState === "complete"`));
+  if (!(await waitFor(() => ev(`document.querySelector("[data-composer-input]") && document.readyState === "complete"`), 40_000))) throw new Error(`composer tidak muncul (hash=${await ev("location.hash")})`);
   await sleep(900);
   await newChat();
   await installMock();
@@ -169,7 +171,7 @@ async function suite(theme) {
   await shot(`${theme}-5-strip-offline`);
   await ev(`(() => { Object.defineProperty(navigator, "onLine", { configurable: true, get: () => true }); window.dispatchEvent(new Event("online")); })()`);
   check("N14b-33: strip hilang saat online lagi", Boolean(await waitFor(() => ev(`!document.querySelector("[data-notice=offline]")`), 4000)));
-  await ev(`window.__ctl?.close()`);
+  await ev(`(() => { try { window.__ctl?.close(); } catch { /* aplikasi sudah menutup stream */ } })()`);
 }
 
 try {
