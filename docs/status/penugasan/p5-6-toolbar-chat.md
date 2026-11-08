@@ -82,3 +82,8 @@ Langkah awal: `git fetch origin`, lalu `git merge --ff-only origin/main` (atau r
 ## Latar (background)
 
 Repo Works (Electron + React + FastAPI + SQLite lokal), Fase 14b, gelombang 4 batch 4B (shell P5). Sudah di main: P4 lengkap, P3 (3.1 folder kerja, 3.8 `POST /api/browser/show`, 3.9 IPC `openFolder`/`openTerminal`/`pickFolder`), 5.8 area chat + rail melayang (PR 337). Lajur A (5.1 sidebar, PR 335) masih terbuka di `lib/app-shell.tsx`/`app-sidebar.tsx`/`app-toolbar.tsx`. 5.7 (isi menu ⋯) menyusul setelah 5.6 merge. Main chat (Opus) memantau CI dan merge. Balas bahasa Indonesia, ringkas.
+
+## Pesan lanjutan dari main chat
+
+### 2026-11-08 — titik berhenti lajur A
+Sesi berhenti: tombol sidebar dan border header ada di `AppToolbar` (lajur A, PR 335 terbuka). Main chat memilih A: tunggu PR 335 merge, lalu merge `origin/main` dan kerjakan 5.6; `AppToolbar` boleh disentuh sebatas kebutuhan 5.6 (dicatat di PR).
