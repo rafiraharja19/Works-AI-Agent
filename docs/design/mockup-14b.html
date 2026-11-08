@@ -1443,6 +1443,31 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{b
 .tabs .ib{flex-shrink:0}
 .tab{flex:0 1 130px;min-width:44px;max-width:none}
 .tab&gt;span:first-child{min-width:0;flex:1}
+/* 5.7a: alur Run in background (varian A dialog, varian B tanpa dialog) */
+.mi.hl{background:var(--surface-1)}
+.mi.dis{opacity:.4;cursor:default}.mi.dis:hover{background:none}
+.tip{display:none;position:absolute;right:calc(100% + 8px);width:190px;background:var(--fill-primary);color:var(--on-primary);font-size:12px;line-height:1.4;padding:6px 10px;border-radius:8px;z-index:11}
+.tip.on{display:block}
+.scrim{display:none;position:absolute;inset:0;background:rgba(0,0,0,.32);z-index:20;align-items:center;justify-content:center}
+.scrim.on{display:flex}
+.dlg{width:420px;background:var(--surface-2);border:0.5px solid var(--border-strong);border-radius:14px;padding:20px;box-shadow:0 12px 40px rgba(0,0,0,.28)}
+.dlg h3{margin:0;font-size:15px;font-weight:500}
+.dlg p{margin:6px 0 0;font-size:12px;line-height:1.5;color:var(--text-secondary)}
+.dlg label{display:block;margin-top:14px;font-size:12px;color:var(--text-secondary)}
+.dlg textarea{display:block;width:100%;margin-top:4px;min-height:84px;resize:vertical;border:0.5px solid var(--border-strong);border-radius:8px;background:var(--surface-2);color:var(--text-primary);padding:8px 10px;font-size:13px;line-height:1.5}
+.dlg .ft{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+.btnp{background:var(--fill-primary);color:var(--on-primary);border-color:transparent}
+.btnp:hover{background:var(--fill-primary);opacity:.88}
+.btnp:disabled{opacity:.4;cursor:default}
+.toast{display:none;position:absolute;bottom:112px;left:calc(50% + 105px);transform:translateX(-50%);background:var(--fill-primary);color:var(--on-primary);font-size:12px;padding:8px 12px;border-radius:10px;gap:8px;align-items:center;z-index:12;white-space:nowrap}
+.toast.on{display:flex}.toast i{font-size:14px}.toast .u{text-decoration:underline;margin-left:4px;cursor:pointer}
+.runrow{display:none;align-items:center;gap:8px;margin:6px 0 0;font-size:12px;color:var(--text-secondary)}
+.runrow.on{display:flex}.runrow i{font-size:14px}
+.runrow .sp{animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.bgrows{display:none;padding-bottom:8px}.bgrows.on{display:block}
+.bgrows .li.new{background:var(--bg-accent);border-radius:6px;margin:0 -6px;padding:0 6px}
+.bgrows .li .pt{text-align:right;flex:0 0 auto}
 &lt;/style&gt;
 
 &lt;div style=&quot;font-size:12px;color:var(--text-secondary);margin:0 0 8px&quot;&gt;Revisi v3: scrollbar percakapan tipis (8 px, tanpa panah) di tepi paling kanan, dan inspector melayang di atas kanvas. Saat side chat terbuka, panel itu punya scrollbar tipisnya sendiri di tepi kanan. Sub-fase 0.3: toolbar (judul + badge Mode, Globe, Folder, Terminal, ⋯, toggle rail), menu ⋯ (K13), kartu Environment dengan baris folder dan baris Git (K16).&lt;/div&gt;
@@ -1453,8 +1478,9 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{b
 &lt;div class=&quot;ctl&quot;&gt;&lt;span class=&quot;l&quot;&gt;Rail:&lt;/span&gt;&lt;button data-k=&quot;act&quot; data-v=&quot;1&quot; class=&quot;on&quot;&gt;Ada aktivitas berjalan&lt;/button&gt;&lt;button data-k=&quot;act&quot; data-v=&quot;0&quot;&gt;Tanpa aktivitas&lt;/button&gt;&lt;/div&gt;
 &lt;div class=&quot;ctl&quot;&gt;&lt;span class=&quot;l&quot;&gt;Lebar layar:&lt;/span&gt;&lt;button data-p=&quot;w&quot; data-v=&quot;1280&quot; class=&quot;on&quot;&gt;1280&lt;/button&gt;&lt;button data-p=&quot;w&quot; data-v=&quot;1024&quot;&gt;1024&lt;/button&gt;&lt;/div&gt;
 &lt;div class=&quot;ctl&quot;&gt;&lt;span class=&quot;l&quot;&gt;Side chat:&lt;/span&gt;&lt;button data-p=&quot;side&quot; data-v=&quot;0&quot; class=&quot;on&quot;&gt;Tertutup&lt;/button&gt;&lt;button data-p=&quot;side&quot; data-v=&quot;380&quot;&gt;380&lt;/button&gt;&lt;button data-p=&quot;side&quot; data-v=&quot;640&quot;&gt;Expand 640&lt;/button&gt;&lt;/div&gt;
+&lt;div class=&quot;ctl&quot;&gt;&lt;span class=&quot;l&quot;&gt;Keadaan 5.7a:&lt;/span&gt;&lt;button id=&quot;bgA1&quot; data-bg=&quot;a1&quot;&gt;A · Menu&lt;/button&gt;&lt;button id=&quot;bgA2&quot; data-bg=&quot;a2&quot;&gt;A · Dialog&lt;/button&gt;&lt;button id=&quot;bgA3&quot; data-bg=&quot;a3&quot;&gt;A · Sesudah Run&lt;/button&gt;&lt;button id=&quot;bgB1&quot; data-bg=&quot;b1&quot;&gt;B · Menu&lt;/button&gt;&lt;button id=&quot;bgB2&quot; data-bg=&quot;b2&quot;&gt;B · Sesudah aksi&lt;/button&gt;&lt;button id=&quot;bgB3&quot; data-bg=&quot;b3&quot;&gt;B · Tanpa giliran&lt;/button&gt;&lt;button id=&quot;bg0&quot; data-bg=&quot;0&quot; class=&quot;on&quot;&gt;Tutup&lt;/button&gt;&lt;/div&gt;
 &lt;div class=&quot;ctl&quot;&gt;&lt;span class=&quot;l&quot;&gt;Keadaan 5.8a:&lt;/span&gt;&lt;button id=&quot;p1b&quot;&gt;1280 · Expand&lt;/button&gt;&lt;button id=&quot;p2b&quot;&gt;1024 · side chat · overlay&lt;/button&gt;&lt;button id=&quot;p2b0&quot;&gt;1024 · tanpa side chat · overlay&lt;/button&gt;&lt;/div&gt;
-&lt;div id=&quot;shot&quot;&gt;&lt;div class=&quot;cap58&quot; id=&quot;cap58&quot;&gt;&lt;/div&gt;&lt;div class=&quot;vp&quot; id=&quot;vp&quot;&gt;&lt;div class=&quot;app&quot; id=&quot;app&quot;&gt;
+&lt;div id=&quot;shot&quot;&gt;&lt;div class=&quot;cap58&quot; id=&quot;cap58&quot;&gt;&lt;/div&gt;&lt;div class=&quot;cap58&quot; id=&quot;capBg&quot;&gt;&lt;/div&gt;&lt;div class=&quot;vp&quot; id=&quot;vp&quot;&gt;&lt;div class=&quot;app&quot; id=&quot;app&quot;&gt;
 &lt;aside class=&quot;sb&quot;&gt;
 &lt;div class=&quot;nv&quot; style=&quot;color:var(--text-primary)&quot;&gt;&lt;span style=&quot;width:20px;height:20px;border-radius:5px;background:var(--fill-accent);color:var(--on-accent);display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:500&quot;&gt;W&lt;/span&gt;&lt;span style=&quot;font-weight:500&quot;&gt;Works&lt;/span&gt;&lt;/div&gt;
 &lt;div class=&quot;nv&quot;&gt;&lt;i class=&quot;ti ti-edit&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;New chat&lt;/div&gt;
@@ -1483,7 +1509,7 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{b
 &lt;div class=&quot;mi&quot;&gt;&lt;i class=&quot;ti ti-list-check&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;Plan&lt;/div&gt;
 &lt;div class=&quot;mi&quot; id=&quot;menuChap&quot;&gt;&lt;i class=&quot;ti ti-bookmark&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;Chapters&lt;/div&gt;
 &lt;div class=&quot;mi&quot;&gt;&lt;i class=&quot;ti ti-target&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;Set goal&lt;/div&gt;
-&lt;div class=&quot;mi&quot;&gt;&lt;i class=&quot;ti ti-arrow-bar-to-down&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;Run in background&lt;/div&gt;
+&lt;div class=&quot;mi&quot; id=&quot;runBg&quot;&gt;&lt;i class=&quot;ti ti-arrow-bar-to-down&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;Run in background&lt;/div&gt;
 &lt;div class=&quot;mi&quot;&gt;&lt;i class=&quot;ti ti-arrows-minimize&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;Compact&lt;/div&gt;
 &lt;div class=&quot;mi&quot; id=&quot;awakeRow&quot;&gt;&lt;i class=&quot;ti ti-coffee&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;span class=&quot;tx&quot;&gt;Keep computer awake&lt;small&gt;Only while this chat runs&lt;/small&gt;&lt;/span&gt;&lt;span class=&quot;tg&quot; id=&quot;awake&quot; role=&quot;switch&quot; aria-checked=&quot;false&quot; aria-label=&quot;Keep computer awake&quot;&gt;&lt;/span&gt;&lt;/div&gt;
 &lt;div class=&quot;sep&quot;&gt;&lt;/div&gt;
@@ -1492,6 +1518,7 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{b
 &lt;div class=&quot;mi&quot;&gt;&lt;i class=&quot;ti ti-git-fork&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;Fork&lt;/div&gt;
 &lt;div class=&quot;mi&quot;&gt;&lt;i class=&quot;ti ti-archive&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;Archive&lt;/div&gt;
 &lt;div class=&quot;mi&quot;&gt;&lt;i class=&quot;ti ti-spy&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;New incognito chat&lt;/div&gt;
+&lt;div class=&quot;tip&quot; id=&quot;tip&quot; role=&quot;tooltip&quot;&gt;Only available while a reply is running in this chat.&lt;/div&gt;
 &lt;/div&gt;
 &lt;/div&gt;
 
@@ -1510,6 +1537,7 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{b
 &lt;div class=&quot;um&quot;&gt;Tulis test untuk migrasinya.&lt;/div&gt;
 &lt;div class=&quot;msg last&quot; data-id=&quot;3&quot;&gt;&lt;div class=&quot;ans&quot;&gt;Saya menambahkan enam test dengan SQLite &lt;code&gt;:memory:&lt;/code&gt;: skema lama ke baru, jumlah baris sama, pesan bercabang tetap utuh, dan pembatalan saat data rusak. Semua lulus. Test ketujuh memeriksa bahwa migrasi bisa dijalankan dua kali tanpa menggandakan data, karena pengguna mungkin mengulang setelah listrik padam.&lt;/div&gt;
 &lt;div class=&quot;acts&quot;&gt;&lt;button class=&quot;ib&quot; aria-label=&quot;Copy&quot;&gt;&lt;i class=&quot;ti ti-copy&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/button&gt;&lt;button class=&quot;ib&quot; aria-label=&quot;Retry&quot;&gt;&lt;i class=&quot;ti ti-refresh&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/button&gt;&lt;button class=&quot;ib pin&quot; aria-label=&quot;Pin as chapter&quot;&gt;&lt;i class=&quot;ti ti-bookmark&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/button&gt;&lt;span class=&quot;usage&quot;&gt;6.2k tokens · $0.009&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class=&quot;runrow&quot; id=&quot;runrow&quot; aria-live=&quot;polite&quot;&gt;&lt;i class=&quot;ti ti-loader-2 sp&quot; id=&quot;runic&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;span id=&quot;runtx&quot;&gt;Running integration tests… 0:42&lt;/span&gt;&lt;/div&gt;
 &lt;/div&gt;&lt;/div&gt;
 
 &lt;div class=&quot;toc&quot; id=&quot;toc&quot;&gt;&lt;button class=&quot;tocbtn&quot; id=&quot;tocBtn&quot;&gt;&lt;i class=&quot;ti ti-bookmark&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;Chapters · &lt;span id=&quot;tocN&quot;&gt;0&lt;/span&gt;&lt;i class=&quot;ti ti-chevron-down&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/button&gt;&lt;div class=&quot;toclist&quot; id=&quot;tocList&quot;&gt;&lt;/div&gt;&lt;/div&gt;
@@ -1539,7 +1567,8 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{b
 &lt;div class=&quot;card&quot;&gt;&lt;div class=&quot;ch&quot;&gt;&lt;i class=&quot;ti ti-gauge&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;Context&lt;span class=&quot;s&quot;&gt;32%&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;
 &lt;div class=&quot;card&quot;&gt;&lt;div class=&quot;ch&quot;&gt;&lt;i class=&quot;ti ti-plug-connected&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;Connectors&lt;span class=&quot;s&quot;&gt;3 active&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;
 &lt;div class=&quot;card&quot;&gt;&lt;div class=&quot;ch&quot;&gt;&lt;i class=&quot;ti ti-git-compare&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;Changes&lt;span class=&quot;s&quot;&gt;2 files&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;
-&lt;div class=&quot;card&quot;&gt;&lt;div class=&quot;ch&quot;&gt;&lt;i class=&quot;ti ti-player-play&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;Background tasks&lt;span class=&quot;s&quot;&gt;1 running&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class=&quot;card&quot; id=&quot;bgCard&quot;&gt;&lt;div class=&quot;ch&quot;&gt;&lt;i class=&quot;ti ti-player-play&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;Background tasks&lt;span class=&quot;s&quot; id=&quot;bgN&quot;&gt;1 running&lt;/span&gt;&lt;/div&gt;
+&lt;div class=&quot;bgrows&quot; id=&quot;bgRows&quot;&gt;&lt;div class=&quot;li&quot;&gt;&lt;span class=&quot;ci run&quot; aria-hidden=&quot;true&quot;&gt;&lt;/span&gt;&lt;span class=&quot;nm&quot;&gt;Ringkas log CI&lt;/span&gt;&lt;span class=&quot;pt&quot;&gt;0:48&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;li new&quot; id=&quot;bgNew&quot;&gt;&lt;span class=&quot;ci run&quot; aria-hidden=&quot;true&quot;&gt;&lt;/span&gt;&lt;span class=&quot;nm&quot; id=&quot;bgNewT&quot;&gt;Rapikan folder backup lama&lt;/span&gt;&lt;span class=&quot;pt&quot;&gt;0:03&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
 &lt;/aside&gt;
 
 &lt;div class=&quot;foot&quot; id=&quot;foot&quot;&gt;&lt;div class=&quot;cmp&quot;&gt;&lt;div class=&quot;ph&quot;&gt;Reply to Works…&lt;/div&gt;&lt;div class=&quot;cb&quot;&gt;&lt;button class=&quot;ib&quot; aria-label=&quot;Attach&quot;&gt;&lt;i class=&quot;ti ti-plus&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/button&gt;&lt;span class=&quot;pill&quot; id=&quot;cmode&quot;&gt;&lt;i class=&quot;ti ti-hand-stop&quot; id=&quot;cmi&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;span id=&quot;cmt&quot;&gt;Ask&lt;/span&gt;&lt;/span&gt;&lt;span style=&quot;margin-left:auto&quot;&gt;&lt;/span&gt;&lt;span class=&quot;pill&quot;&gt;Gemini 2.5 Pro &lt;i class=&quot;ti ti-chevron-down&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/span&gt;&lt;span class=&quot;send&quot;&gt;&lt;i class=&quot;ti ti-arrow-up&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
@@ -1552,13 +1581,31 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{b
 &lt;/div&gt;&lt;/aside&gt;
 &lt;/div&gt;
 &lt;/section&gt;
+&lt;div class=&quot;scrim&quot; id=&quot;scrim&quot;&gt;&lt;div class=&quot;dlg&quot; id=&quot;dlg&quot; role=&quot;dialog&quot; aria-modal=&quot;true&quot; aria-labelledby=&quot;dlgT&quot;&gt;&lt;h3 id=&quot;dlgT&quot;&gt;Run in background&lt;/h3&gt;&lt;p&gt;Runs as a new chat, so this one isn&#x27;t interrupted. The result arrives in Inbox.&lt;/p&gt;&lt;label for=&quot;dlgTask&quot;&gt;Task&lt;/label&gt;&lt;textarea id=&quot;dlgTask&quot; rows=&quot;4&quot;&gt;&lt;/textarea&gt;&lt;div class=&quot;ft&quot;&gt;&lt;button type=&quot;button&quot; id=&quot;dlgCancel&quot;&gt;Cancel&lt;/button&gt;&lt;button type=&quot;button&quot; class=&quot;btnp&quot; id=&quot;dlgRun&quot;&gt;Run&lt;/button&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class=&quot;toast&quot; id=&quot;toastBg&quot; role=&quot;status&quot;&gt;&lt;i class=&quot;ti ti-check&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;span id=&quot;toastTx&quot;&gt;&lt;/span&gt;&lt;span class=&quot;u&quot; id=&quot;toastLk&quot;&gt;&lt;/span&gt;&lt;/div&gt;
 &lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
 
 &lt;script&gt;
 const $=id=&gt;document.getElementById(id);
 var P;function fit(){const w=(P&amp;&amp;P.w)||1280,s=$(&#x27;vp&#x27;).clientWidth/w;$(&#x27;app&#x27;).style.width=w+&#x27;px&#x27;;$(&#x27;app&#x27;).style.transform=&#x27;scale(&#x27;+s+&#x27;)&#x27;;$(&#x27;vp&#x27;).style.height=Math.round(720*s)+&#x27;px&#x27;;}
 fit();window.addEventListener(&#x27;resize&#x27;,fit);
-const S={mode:&#x27;ask&#x27;,menu:&#x27;0&#x27;,git:&#x27;ok&#x27;,pop:&#x27;0&#x27;,act:&#x27;1&#x27;};
+const S={mode:&#x27;ask&#x27;,menu:&#x27;0&#x27;,git:&#x27;ok&#x27;,pop:&#x27;0&#x27;,act:&#x27;1&#x27;,bg:&#x27;0&#x27;};
+const BGCAP={a1:&#x27;&lt;b&gt;Varian A · menu&lt;/b&gt;&lt;br&gt;Item Run in background disorot. Klik membuka dialog &quot;Run in background&quot; (komponen PromptDialog, isian Task multi-baris).&#x27;,a2:&#x27;&lt;b&gt;Varian A · dialog&lt;/b&gt;&lt;br&gt;Modal kecil: judul, keterangan (percakapan baru, hasil ke Inbox), isian Task, Cancel / Run. Run nonaktif bila isian kosong; Esc atau Cancel menutup tanpa efek.&#x27;,a3:&#x27;&lt;b&gt;Varian A · sesudah Run&lt;/b&gt;&lt;br&gt;Toast singkat; chat ini tidak berubah. Kartu Background tasks di rail memuat tugas baru (percakapan baru, 2 running).&#x27;,b1:&#x27;&lt;b&gt;Varian B · menu, ada giliran berjalan&lt;/b&gt;&lt;br&gt;Tanpa dialog: klik langsung meneruskan giliran yang sedang berjalan di chat ini ke latar. Butuh endpoint baru di backend (lihat catatan PR).&#x27;,b2:&#x27;&lt;b&gt;Varian B · sesudah aksi&lt;/b&gt;&lt;br&gt;Baris giliran berubah menjadi penanda &quot;running in background&quot;, composer bebas, kartu Background tasks memuat chat ini (2 running), toast singkat.&#x27;,b3:&#x27;&lt;b&gt;Varian B · tanpa giliran berjalan&lt;/b&gt;&lt;br&gt;Item nonaktif; tooltip menjelaskan syaratnya.&#x27;};
+function bgView(){const b=S.bg;
+$(&#x27;runBg&#x27;).classList.toggle(&#x27;hl&#x27;,b===&#x27;a1&#x27;||b===&#x27;b1&#x27;);$(&#x27;runBg&#x27;).classList.toggle(&#x27;dis&#x27;,b===&#x27;b3&#x27;);$(&#x27;runBg&#x27;).setAttribute(&#x27;aria-disabled&#x27;,b===&#x27;b3&#x27;);
+$(&#x27;tip&#x27;).classList.toggle(&#x27;on&#x27;,b===&#x27;b3&#x27;);if(b===&#x27;b3&#x27;)$(&#x27;tip&#x27;).style.top=($(&#x27;runBg&#x27;).offsetTop-2)+&#x27;px&#x27;;
+$(&#x27;scrim&#x27;).classList.toggle(&#x27;on&#x27;,b===&#x27;a2&#x27;);
+if(b===&#x27;a2&#x27;){$(&#x27;dlgTask&#x27;).value=&#x27;Rapikan folder backup lama: hapus yang lebih dari 90 hari dan tulis ringkasan ukurannya.&#x27;;$(&#x27;dlgRun&#x27;).disabled=false}
+$(&#x27;runrow&#x27;).classList.toggle(&#x27;on&#x27;,b===&#x27;b1&#x27;||b===&#x27;b2&#x27;);if(b===&#x27;b1&#x27;||b===&#x27;b2&#x27;)$(&#x27;scroll&#x27;).scrollTop=1e5;
+$(&#x27;runic&#x27;).className=&#x27;ti &#x27;+(b===&#x27;b2&#x27;?&#x27;ti-arrow-bar-to-down&#x27;:&#x27;ti-loader-2 sp&#x27;);
+$(&#x27;runtx&#x27;).innerHTML=b===&#x27;b2&#x27;?&#x27;Running in background · &lt;button class=&quot;lk&quot; style=&quot;margin-left:0&quot;&gt;Background tasks&lt;/button&gt;&#x27;:&#x27;Running integration tests… 0:42&#x27;;
+const rows=b===&#x27;a3&#x27;||b===&#x27;b2&#x27;;$(&#x27;bgRows&#x27;).classList.toggle(&#x27;on&#x27;,rows);$(&#x27;bgN&#x27;).textContent=rows?&#x27;2 running&#x27;:&#x27;1 running&#x27;;
+$(&#x27;bgNewT&#x27;).textContent=b===&#x27;b2&#x27;?&#x27;Migrasi data ke SQLite&#x27;:&#x27;Rapikan folder backup lama&#x27;;
+$(&#x27;toastBg&#x27;).classList.toggle(&#x27;on&#x27;,b===&#x27;a3&#x27;||b===&#x27;b2&#x27;);
+$(&#x27;toastTx&#x27;).textContent=b===&#x27;b2&#x27;?&#x27;Moved to background&#x27;:&#x27;Started in background&#x27;;$(&#x27;toastLk&#x27;).textContent=b===&#x27;b2&#x27;?&#x27;View task&#x27;:&#x27;View in Inbox&#x27;;
+$(&#x27;capBg&#x27;).classList.toggle(&#x27;on&#x27;,b!==&#x27;0&#x27;);if(b!==&#x27;0&#x27;)$(&#x27;capBg&#x27;).innerHTML=BGCAP[b];
+document.querySelectorAll(&#x27;.ctl button[data-bg]&#x27;).forEach(x=&gt;x.classList.toggle(&#x27;on&#x27;,x.dataset.bg===b));}
+function setBg(v){S.bg=v;S.menu=(v===&#x27;a1&#x27;||v===&#x27;b1&#x27;||v===&#x27;b3&#x27;)?&#x27;1&#x27;:&#x27;0&#x27;;apply()}
 const MODES={ask:[&#x27;Ask&#x27;,&#x27;ti-hand-stop&#x27;],plan:[&#x27;Plan&#x27;,&#x27;ti-list-numbers&#x27;],auto:[&#x27;Auto&#x27;,&#x27;ti-bolt&#x27;]};
 const WT=&#x27;D:\\VSCode\\Works-AI-Agent\\.claude\\worktrees\\fase-14b-p2-4-mode-env-5e0d45&#x27;;
 const G={ok:{pr:&#x27;#299&#x27;,ci:&#x27;&#x27;},run:{pr:&#x27;#299&#x27;,ci:&#x27;run&#x27;},fail:{pr:&#x27;#299&#x27;,ci:&#x27;fail&#x27;},nopr:{},wt:{pr:&#x27;#301&#x27;,ci:&#x27;&#x27;,wt:1,br:&#x27;fase-14b-p2-4-mode-env&#x27;,nm:&#x27;fase-14b-p2-4-mode-env-5e0d45&#x27;,pt:WT},conn:{conn:1},none:{none:1}};
@@ -1573,7 +1620,16 @@ const pop=!g.none&amp;&amp;S.pop!==&#x27;0&#x27;;$(&#x27;pop&#x27;).classList.to
 const mo=S.menu!==&#x27;0&#x27;;$(&#x27;menu&#x27;).classList.toggle(&#x27;open&#x27;,mo);$(&#x27;moreBtn&#x27;).classList.toggle(&#x27;on&#x27;,mo);
 $(&#x27;awake&#x27;).classList.toggle(&#x27;on&#x27;,S.menu===&#x27;2&#x27;);$(&#x27;awake&#x27;).setAttribute(&#x27;aria-checked&#x27;,S.menu===&#x27;2&#x27;);
 $(&#x27;actDot&#x27;).style.display=S.act===&#x27;1&#x27;?&#x27;&#x27;:&#x27;none&#x27;;
-document.querySelectorAll(&#x27;.ctl button[data-k]&#x27;).forEach(b=&gt;b.classList.toggle(&#x27;on&#x27;,S[b.dataset.k]===b.dataset.v));}
+document.querySelectorAll(&#x27;.ctl button[data-k]&#x27;).forEach(b=&gt;b.classList.toggle(&#x27;on&#x27;,S[b.dataset.k]===b.dataset.v));
+if((S.bg===&#x27;a1&#x27;||S.bg===&#x27;b1&#x27;||S.bg===&#x27;b3&#x27;)&amp;&amp;S.menu===&#x27;0&#x27;)S.bg=&#x27;0&#x27;;
+bgView();}
+document.querySelectorAll(&#x27;.ctl button[data-bg]&#x27;).forEach(b=&gt;b.onclick=e=&gt;{e.stopPropagation();setBg(b.dataset.bg)});
+$(&#x27;runBg&#x27;).onclick=e=&gt;{e.stopPropagation();if(S.bg===&#x27;a1&#x27;)setBg(&#x27;a2&#x27;);else if(S.bg===&#x27;b1&#x27;)setBg(&#x27;b2&#x27;)};
+$(&#x27;dlg&#x27;).onclick=e=&gt;e.stopPropagation();$(&#x27;scrim&#x27;).onclick=()=&gt;setBg(&#x27;0&#x27;);
+$(&#x27;dlgCancel&#x27;).onclick=()=&gt;setBg(&#x27;0&#x27;);$(&#x27;dlgRun&#x27;).onclick=()=&gt;{if($(&#x27;dlgTask&#x27;).value.trim())setBg(&#x27;a3&#x27;)};
+$(&#x27;dlgTask&#x27;).oninput=()=&gt;{$(&#x27;dlgRun&#x27;).disabled=!$(&#x27;dlgTask&#x27;).value.trim()};
+document.addEventListener(&#x27;keydown&#x27;,e=&gt;{if(e.key===&#x27;Escape&#x27;&amp;&amp;S.bg===&#x27;a2&#x27;)setBg(&#x27;0&#x27;)});
+$(&#x27;toastLk&#x27;).onclick=e=&gt;e.stopPropagation();
 document.querySelectorAll(&#x27;.ctl button[data-k]&#x27;).forEach(b=&gt;b.onclick=e=&gt;{e.stopPropagation();S[b.dataset.k]=b.dataset.v;apply()});
 $(&#x27;moreBtn&#x27;).onclick=e=&gt;{e.stopPropagation();S.menu=S.menu===&#x27;0&#x27;?&#x27;1&#x27;:&#x27;0&#x27;;apply()};
 $(&#x27;menu&#x27;).onclick=e=&gt;e.stopPropagation();
