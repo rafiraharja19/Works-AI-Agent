@@ -53,6 +53,10 @@ ERROR_CLASSES.push({
   pattern: String.raw`focus(-visible|-within)?:(ring|outline|shadow)|focus-quiet`,
   message: "Tidak ada cincin/outline/cahaya fokus (keputusan pemilik 2026-11-03, 14b.10e-3). Lihat rencana-14b.md.",
 });
+ERROR_CLASSES.push({
+  pattern: String.raw`(^|[^\w-])-?z-(\[?-?\d|auto)`,
+  message: "z-<angka> dilarang: pakai skala z-(--z-base|raised|rail|sidechat|modal|menu|toast) dari styles.css (4.8).",
+});
 const COLOR_LITERAL_FILES = [
   "src/components/chat-artifact-diagram.tsx",
   "src/components/chat-artifact-webapp.tsx",

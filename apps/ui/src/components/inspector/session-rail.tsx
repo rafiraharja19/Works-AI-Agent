@@ -45,7 +45,7 @@ export function SessionRail({ open, docked = true, resetKey, children, className
       data-session-rail=""
       data-docked={docked ? "" : undefined}
       style={{ width: SESSION_RAIL_WIDTH_PX }}
-      className={cn("absolute inset-y-0 right-0 z-(--z-sheet) flex max-w-[85%] flex-col gap-2 overflow-y-auto border-l border-border bg-surface p-2", className)}
+      className={cn("absolute inset-y-0 right-0 z-(--z-rail) flex max-w-[85%] flex-col gap-2 overflow-y-auto border-l border-border bg-surface p-2", className)}
     >
       {Children.toArray(children).map((child) => (
         <FeatureBoundary key={(child as { key?: string }).key ?? undefined} label="rail-card" resetKey={resetKey}>

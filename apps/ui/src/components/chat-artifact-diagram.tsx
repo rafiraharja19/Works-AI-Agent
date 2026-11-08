@@ -564,7 +564,7 @@ export function ChatArtifactDiagram({
   if (inline) {
     return (
       <div className="group relative w-full min-w-0 max-w-3xl" data-chat-diagram="">
-        <div className="absolute right-0 top-0 z-10 flex items-center gap-1 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100">
+        <div className="absolute right-0 top-0 z-(--z-raised) flex items-center gap-1 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100">
           {onExpand && (
             <IconButton variant="secondary"
               onClick={onExpand}
@@ -662,7 +662,7 @@ export function ChatArtifactDiagram({
         role="dialog"
         aria-modal="true"
         aria-label={title ?? t("bot.artifactDiagramHint")}
-        className="fixed inset-0 z-(--z-lightbox) bg-[var(--overlay)] p-3 backdrop-blur-[2px] sm:p-8"
+        className="fixed inset-0 z-(--z-modal) bg-[var(--overlay)] p-3 backdrop-blur-[2px] sm:p-8"
         onClick={() => setFullscreen(false)}
       >
         <div

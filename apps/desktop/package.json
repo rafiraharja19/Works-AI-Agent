@@ -22,6 +22,7 @@
     "test:g2-menu-interaksi": "node test/g2-menu-interaksi.mjs",
     "test:p4-1-token-interaksi": "node test/p4-1-token-interaksi.mjs",
     "test:p3-9-ipc-interaksi": "node test/p3-9-ipc-interaksi.mjs",
+    "test:p4-8-z-interaksi": "node test/p4-8-z-interaksi.mjs",
     "test:e2e:window": "node test/e2e-window.mjs",
     "demo:semua": "node test/demo-semua.mjs",
     "gerbang:mockup": "node scripts/gerbang-mockup.mjs",

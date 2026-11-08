@@ -139,6 +139,7 @@
   --color-chat-bubble-foreground: var(--fg);
   --color-composer: var(--bg-elev);
   --color-composer-foreground: var(--fg);
+  --color-composer-muted: var(--muted); /* = --text-muted mockup (_root); kontras di atas --bg-elev dijaga tes token */
 
   --color-send: var(--primary);
   --color-send-foreground: var(--primary-foreground);
@@ -148,14 +149,14 @@
   --duration-base: 250ms;
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
 
-  /* Skala z-index (14b.6a): komponen memakai z-(--z-nama), bukan angka. Urutan: sticky < dropdown < sheet < modal < panel < lightbox < popover < toast. */
-  --z-sticky: 10;
-  --z-dropdown: 30;
-  --z-sheet: 40;
-  --z-modal: 50;
-  --z-panel: 60;
-  --z-lightbox: 90;
-  --z-popover: 100;
+  /* Skala z-index (14b.6a, 4.8): komponen memakai z-(--z-nama), bukan angka (lint melarang z-<angka>). Urutan: base < raised < rail = sidechat < modal < menu < toast.
+     rail dan sidechat sama tingkat: urutan DOM (rail setelah side chat) yang menentukan, seperti sebelum skala ini. Menu di atas modal karena menu Radix dibuka dari dalam dialog. */
+  --z-base: 0;
+  --z-raised: 10;
+  --z-rail: 40;
+  --z-sidechat: 40;
+  --z-modal: 90;
+  --z-menu: 100;
   --z-toast: 110;
 
   /* Shadow: hanya token (popover, window, penanda baris aktif). */

@@ -292,7 +292,7 @@ export function ChatFilePreviewPanel({
   if (!expanded || typeof document === "undefined") return card;
   return createPortal(
     <div
-      className="fixed inset-0 z-(--z-lightbox) bg-[var(--overlay)] p-3 backdrop-blur-[2px] sm:p-8"
+      className="fixed inset-0 z-(--z-modal) bg-[var(--overlay)] p-3 backdrop-blur-[2px] sm:p-8"
       onClick={() => setExpanded(false)}
     >
       <div className="mx-auto h-full max-w-5xl" onClick={(event) => event.stopPropagation()}>
