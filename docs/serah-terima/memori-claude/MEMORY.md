@@ -1,0 +1,22 @@
+- [Status kerja ada di repo](status-kerja-di-repo.md) — docs/status/*.md + scripts/status-kerja.sh (hook SessionStart); jangan simpan status di memori
+- [Simpan sambil jalan](simpan-sambil-jalan.md) — hasil kerja langsung ke repo/commit, bukan scratchpad; satu sesi satu worktree
+- [Opus plan, Sonnet implement](model-split-plan-vs-implement.md) — on Opus: plan/audit only, stop before implementing
+- [Fase 19 ekosistem](fase-19-ekosistem.md) — keputusan skill/MCP/plugin + kanal Gmail & WhatsApp; status terkini di tabel PLAN
+- [Fase 21 audit backend](fase-21-audit-backend.md) — asal + rencana audit; status kerja di docs/status (branch fase-21-audit-backend-lanjut)
+- [Fase 14b rombakan chatbot](fase-14b-chatbot-redesign.md) — rencana implementasi utuh disetujui 2026-10-31 (plans/pasted-content-…-zippy-engelbart.md); mulai SETELAH Fase 21; rilis 1.10.0
+- [Notifikasi tiap phase selesai](notify-on-phase-complete.md) — kirim PushNotification saat phase/sub-fase selesai atau butuh keputusan
+- [Kompresi bayangan 15.10](project_kompresi-bayangan.md) — mode bayangan aktif sejak 2026-10-26; tinjau angka Usage mulai 2026-11-02
+- [DB aplikasi RUSAK (koreksi 2026-10-28)](live-db-external-read.md) — backend gagal start, pulihkan dari backup + kunci dari byte rusak; jangan bilang sehat tanpa uji pada salinan
+- [Jangan sentuh DB nyata dari skrip](never-touch-live-db-from-scripts.md) — import main tanpa WORKS_DATA_DIR menaikkan skema ke 0056 dan memblokir 1.7.0 (2026-10-30)
+- [Jebakan build rilis](release-build-gotchas.md) — venv worktree, pipa menelan galat, penerbitan oleh pemilik, PS 5.1 tanpa &&
+- [Izin tetap penerbitan R2](r2-publish-permission.md) — pemilik mengizinkan agent menerbitkan R2 sendiri, jangan tanya lagi (2026-10-31)
+- [CI runner: saklar CI_RUNNER](ci-self-hosted-runner.md) — sejak 2026-11-06 CI_RUNNER=self (runner lokal run.cmd); hidupkan lagi bila offline
+- [Riwayat 1.9.x + gelombang 3](fase-injeksi-gelombang-3.md) — rilis 1.9.0–1.9.4 dan serah-terima gelombang 3 (docs/checkpoint-2026-10-30-gelombang-3.md)
+- [Audit UI/UX 2026-10-31](audit-ui-ux-2026-10-31.md) — laporan 8 fase selesai; status kerja di docs/status/audit-ui-ux.md
+- [Audit UI/UX #2 dan crash #185](audit-ui-ux-2-crash-185.md) — akar crash = ChatExplainGutter di 1488-1712px; pemilik: tanpa hotfix, tunggu 14b
+- [Fase 21.8 WhatsApp setara Telegram](fase-21-8-whatsapp-setara-telegram.md) — sub-fase setelah 21.7: persetujuan angka+masa berlaku, shell tanpa Auto, 2 opsi
+- [Uji interaksi tiap phase](feedback-uji-interaksi-tiap-phase.md) — Electron nyata, terang+gelap, semua keadaan; phase lama yang belum teruji diuji ulang
+- [Berhenti setelah 14b.10c](berhenti-setelah-14b-10c.md) — jangan lanjut ke fase lain; tunggu koreksi Chat Komposer dari pemilik (2026-11-03)
+- [Alur main chat dan worktree](alur-main-chat-worktree.md) — Opus medium plan/orkestrasi; satu worktree = satu sub-fase (Sonnet medium/high, Haiku maks medium); autoCompactWindow 500000; hapus worktree selesai yang aman
+- [Mockup sumber kebenaran](mockup-sumber-kebenaran.md) — beda Works vs mockup: ikuti mockup; tanya hanya bila mockup diam/bertentangan
+- [Masukan bernomor + foto](masukan-nomor-foto.md) — nomor N = foto ke-N (urutan lampiran); tanya bila jumlah beda

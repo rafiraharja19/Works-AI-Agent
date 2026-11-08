@@ -1,5 +1,7 @@
 # Rencana gelombang 4 — perbaikan pasca-audit 14b
 
+> **Status: menunggu persetujuan pemilik.** Jangan mulai batch 4A sebelum pemilik menyetujui rencana ini. Setelah disetujui, hapus catatan ini.
+
 Turunan dari [rencana-perbaikan-pasca-audit-14b.md](rencana-perbaikan-pasca-audit-14b.md). Spesifikasi tiap sub-phase (berkas, acuan, logika, kriteria selesai) tetap di rencana induk. Dokumen ini hanya mengatur urutan, batch, model, dan keputusan tambahan gelombang 4. Aturan gelombang 3 ([rencana-gelombang-3-pasca-audit.md](rencana-gelombang-3-pasca-audit.md), bagian "Aturan tambahan") tetap berlaku.
 
 ## Keadaan awal (2026-11-08)
