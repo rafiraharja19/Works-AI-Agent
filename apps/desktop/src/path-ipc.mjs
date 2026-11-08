@@ -1,0 +1,75 @@
+// IPC jalur (3.9 + A4): buka folder, buka terminal, pilih folder/berkas. Semua argumen dari renderer divalidasi DI SINI (proses utama);
+// jalur tidak pernah diinterpolasi ke string perintah. Dependensi (shell, spawn, dialog) diinjeksi agar bisa diuji tanpa Electron.
+import { statSync } from "node:fs";
+import { isAbsolute, resolve } from "node:path";
+
+const MAX_PATH = 4096;
+
+/** Daftar tetap filter dialog berkas; renderer hanya memilih kuncinya, tidak pernah mengirim filter sendiri. */
+export const FILE_FILTERS = {
+  all: [],
+  documents: [{ name: "Documents", extensions: ["pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "txt", "md", "csv", "rtf"] }],
+  images: [{ name: "Images", extensions: ["png", "jpg", "jpeg", "gif", "webp", "bmp"] }],
+};
+
+/**
+ * Jalur absolut lokal yang sah, atau galat. Menolak: bukan string, kosong, panjang berlebih, karakter NUL, jalur relatif,
+ * dan UNC/perangkat (`\\server\share`, `\\?\`, `//host`) agar pembukaan tidak memicu akses jaringan.
+ * `kind`: "dir" (harus folder yang ada), "file" (harus berkas), "any" (harus ada).
+ */
+export function validatePath(value, kind = "dir") {
+  if (typeof value !== "string" || !value || value.length > MAX_PATH || value.includes("\0")) throw new Error("jalur tidak valid");
+  if (/^[\\/]{2}/.test(value)) throw new Error("jalur jaringan/perangkat tidak diizinkan");
+  if (!isAbsolute(value)) throw new Error("jalur harus absolut");
+  const path = resolve(value);
+  let info;
+  try {
+    info = statSync(path);
+  } catch {
+    throw new Error("jalur tidak ada");
+  }
+  if (kind === "dir" && !info.isDirectory()) throw new Error("bukan folder");
+  if (kind === "file" && !info.isFile()) throw new Error("bukan berkas");
+  return path;
+}
+
+/** Jalur awal dialog: dipakai bila sah, selain itu diabaikan (bukan galat). */
+function safeDefault(value) {
+  try {
+    return validatePath(value, "dir");
+  } catch {
+    return undefined;
+  }
+}
+
+export function openFolder(deps, path) {
+  return deps.shell.openPath(validatePath(path, "dir")); // "" bila sukses, selain itu teks galat
+}
+
+/** Argumen tetap; jalur hanya lewat `cwd` dan variabel lingkungan WORKS_CWD, dibaca PowerShell sebagai data. */
+export const TERMINAL_ARGS = ["-NoExit", "-Command", "Set-Location -LiteralPath $env:WORKS_CWD"];
+
+// Tanpa `detached`: di Windows itu membuat DETACHED_PROCESS (tanpa konsol) sehingga PowerShell langsung keluar (diukur). Aplikasi GUI tidak punya
+// konsol, jadi anak non-detached mendapat jendela konsol baru; `unref` membuat terminal tetap hidup setelah Works ditutup.
+export function openTerminal(deps, path) {
+  if (deps.platform !== "win32") throw new Error("terminal hanya didukung di Windows");
+  const cwd = validatePath(path, "dir");
+  const child = deps.spawn("powershell.exe", TERMINAL_ARGS, { cwd, env: { ...process.env, WORKS_CWD: cwd }, shell: false, windowsHide: false, stdio: "ignore" });
+  child.on?.("error", () => {});
+  child.unref?.();
+  return { pid: child.pid ?? null };
+}
+
+/** `deps.testPick` hanya diisi pada build pengembangan (jawaban dialog palsu untuk uji). */
+export async function pickFolder(deps, defaultPath) {
+  if (deps.testPick !== undefined) return deps.testPick || null;
+  const result = await deps.dialog.showOpenDialog(deps.window ?? undefined, { properties: ["openDirectory"], defaultPath: safeDefault(defaultPath) });
+  return result.canceled || !result.filePaths.length ? null : result.filePaths[0];
+}
+
+export async function pickFile(deps, filter = "all", defaultPath) {
+  if (typeof filter !== "string" || !Object.hasOwn(FILE_FILTERS, filter)) throw new Error("filter tidak dikenal");
+  if (deps.testPick !== undefined) return deps.testPick || null;
+  const result = await deps.dialog.showOpenDialog(deps.window ?? undefined, { properties: ["openFile"], filters: FILE_FILTERS[filter], defaultPath: safeDefault(defaultPath) });
+  return result.canceled || !result.filePaths.length ? null : result.filePaths[0];
+}

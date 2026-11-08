@@ -366,6 +366,15 @@ def git_info(folder: str, runner: GitRunner = _git_runner) -> Optional[dict[str,
     return info
 
 
+def _parse_worktree_list(listing: str) -> list[dict[str, str]]:
+    found: list[dict[str, str]] = []
+    for block in listing.replace("\r\n", "\n").split("\n\n"):
+        fields = dict(line.partition(" ")[::2] for line in block.splitlines() if line.strip())
+        if fields.get("worktree"):
+            found.append({"path": fields["worktree"], "branch": fields.get("branch", "").removeprefix("refs/heads/"), "head": fields.get("HEAD", "")[:7]})
+    return found
+
+
 def _collect_git_info(folder: str, runner: GitRunner) -> Optional[dict[str, Any]]:
     if not folder or not Path(folder).is_dir():
         return None
@@ -387,12 +396,7 @@ def _collect_git_info(folder: str, runner: GitRunner) -> Optional[dict[str, Any]
         branch = f"detached@{sha}" if sha else "detached"
     url = run("config", "--get", "remote.origin.url") or ""
     branches = (run("for-each-ref", "--format=%(refname:short)", "--count=%d" % MAX_INFO_BRANCHES, "refs/heads") or "").splitlines()
-    worktrees: list[dict[str, str]] = []
-    listing = run("worktree", "list", "--porcelain") or ""
-    for block in listing.split("\n\n"):
-        fields = dict(line.partition(" ")[::2] for line in block.splitlines() if line.strip())
-        if fields.get("worktree"):
-            worktrees.append({"path": fields["worktree"], "branch": fields.get("branch", "").removeprefix("refs/heads/"), "head": fields.get("HEAD", "")[:7]})
+    worktrees = _parse_worktree_list(run("worktree", "list", "--porcelain") or "")
     same = os.path.normcase(os.path.realpath(git_dir)) == os.path.normcase(os.path.realpath(common.strip()))
     return {"branch": branch, "is_worktree": not same, "repo": github_repo(url), "branches": branches, "worktrees": worktrees}
 
@@ -402,3 +406,65 @@ def info_line(info: Optional[dict[str, Any]]) -> str:
     if not info:
         return ""
     return "Git: " + (f"{info['repo']} @ " if info["repo"] else "") + info["branch"] + (" (worktree)" if info["is_worktree"] else "")
+
+
+# --- ganti branch / pilih worktree (14b 3.6) ------------------------------------------------------------------------------
+
+BRANCH_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/-]{0,199}$")  # tanpa awalan "-", spasi, "@{-1}", "~", "^", ":"
+DIRTY_MESSAGE = "Commit atau simpan perubahan dulu."
+
+
+def invalidate_info(*folders: str) -> None:
+    for folder in folders:
+        _info_cache.pop(os.path.normcase(os.path.abspath(folder)), None)
+
+
+def _folder_repo(folder: str, runner: GitRunner) -> str:
+    """Akar checkout (repo biasa atau worktree tertaut) dari folder kerja; ``WorktreeError`` bila bukan repo git."""
+    if not folder or not Path(folder).is_dir():
+        raise WorktreeError("The work folder does not exist.")
+    try:
+        top = _git(runner, folder, "rev-parse", "--show-toplevel", timeout=INFO_TIMEOUT_SECONDS)
+    except (OSError, subprocess.SubprocessError):
+        raise WorktreeError("git did not respond.") from None
+    if top.returncode != 0 or not _text(top):
+        raise WorktreeError("The work folder is not a git repository.")
+    return _text(top)
+
+
+def switch_branch(folder: str, branch: str, runner: GitRunner = _git_runner) -> dict[str, str]:
+    """``git switch -- <branch>`` untuk cabang LOKAL yang sudah ada, hanya bila pohon kerja bersih. Tanpa stash/reset otomatis.
+
+    Pemanggil wajib sudah menolak giliran agen yang sedang berjalan. Mengembalikan ``{"from", "to"}``."""
+    if not isinstance(branch, str) or not BRANCH_NAME.match(branch) or ".." in branch or branch.endswith((".", "/", ".lock")):
+        raise WorktreeError("The branch name is not valid.")
+    repo = _folder_repo(folder, runner)
+    if _git(runner, repo, "check-ref-format", "--branch", branch, timeout=INFO_TIMEOUT_SECONDS).returncode != 0:
+        raise WorktreeError("The branch name is not valid.")
+    if _git(runner, repo, "show-ref", "--verify", "--quiet", f"refs/heads/{branch}", timeout=INFO_TIMEOUT_SECONDS).returncode != 0:
+        raise WorktreeError("That branch does not exist locally.")
+    dirty = _git(runner, repo, "status", "--porcelain")
+    if dirty.returncode != 0:
+        raise WorktreeError("git could not read the repository status.")
+    if _text(dirty):
+        raise WorktreeError(DIRTY_MESSAGE)
+    before = _text(_git(runner, repo, "symbolic-ref", "--quiet", "--short", "HEAD")) or "detached"
+    if _git(runner, repo, "switch", "--", branch).returncode != 0:
+        raise WorktreeError("git could not switch the branch (it may be checked out in another worktree).")
+    invalidate_info(folder, repo)
+    return {"from": before, "to": branch}
+
+
+def resolve_worktree(folder: str, path: str, runner: GitRunner = _git_runner) -> str:
+    """Jalur worktree (dari ``git worktree list`` repo folder kerja ini) yang cocok dengan ``path``; ``WorktreeError`` bila bukan anggota repo yang sama."""
+    if not isinstance(path, str) or not path.strip() or "\x00" in path:
+        raise WorktreeError("The worktree path is not valid.")
+    repo = _folder_repo(folder, runner)
+    listing = _git(runner, repo, "worktree", "list", "--porcelain", timeout=INFO_TIMEOUT_SECONDS)
+    if listing.returncode != 0:
+        raise WorktreeError("git could not list worktrees.")
+    wanted = os.path.normcase(os.path.realpath(path))
+    for item in _parse_worktree_list(_text(listing)):
+        if os.path.normcase(os.path.realpath(item["path"])) == wanted:
+            return item["path"]
+    raise WorktreeError("That path is not a worktree of this repository.")

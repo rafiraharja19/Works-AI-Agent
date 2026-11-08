@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -13,6 +14,7 @@ import { APP_COMMANDS, MENU_COMMANDS, appMenuTemplate, toAccelerator } from "../
 import { trayMenuTemplate } from "../src/tray-menu.mjs";
 import { trayTooltip, waitingCountFrom } from "../src/waiting-count.mjs";
 import { DEFAULT_FEED_URL, createUpdateController, isNewer, resolveFeedUrl, validateFeedUrl } from "../src/updates.mjs";
+import { FILE_FILTERS, TERMINAL_ARGS, openFolder, openTerminal, pickFile, pickFolder, validatePath } from "../src/path-ipc.mjs";
 import { buildCsp } from "../src/csp.mjs";
 import { notificationText, parseSse, watchNotifications } from "../src/notifications.mjs";
 import { mimeFor, resolveStaticPath, responseHeaders } from "../src/static-files.mjs";
@@ -654,4 +656,76 @@ test("hitungan waiting dari respons backend dan tooltip tray", () => {
   assert.equal(trayTooltip({ waitingCount: 2 }), "Works - 2 waiting for you");
   assert.equal(trayTooltip({ remoteOn: true }), "Works (remote access on)");
   assert.equal(trayTooltip({ remoteOn: true, waitingCount: 1 }), "Works (remote access on) - 1 waiting for you");
+});
+
+// --- 3.9: IPC jalur ---------------------------------------------------------------------------------------------------------------
+test("path-ipc: validatePath menolak non-string, relatif, UNC, NUL, tidak ada, dan berkas untuk folder", () => {
+  const dir = mkdtempSync(join(tmpdir(), "works-pipc-"));
+  const file = join(dir, "a.txt");
+  writeFileSync(file, "x");
+  assert.equal(validatePath(dir), dir);
+  assert.equal(validatePath(file, "file"), file);
+  for (const bad of [undefined, null, 5, {}, [], "", "rel/dir", "..", "\\server\share", "//host/x", "\\?\C:\\", dir + " ", join(dir, "nope"), "x".repeat(5000)]) assert.throws(() => validatePath(bad), undefined, JSON.stringify(bad));
+  assert.throws(() => validatePath(file), /bukan folder/);
+  assert.throws(() => validatePath(dir, "file"), /bukan berkas/);
+});
+
+test("path-ipc: openFolder memvalidasi lalu memanggil shell.openPath dengan jalur itu saja", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "works-pipc-"));
+  const calls = [];
+  const deps = { shell: { openPath: async (p) => (calls.push(p), "") } };
+  assert.equal(await openFolder(deps, dir), "");
+  assert.deepEqual(calls, [dir]);
+  assert.throws(() => openFolder(deps, "relatif"), /absolut/);
+  assert.equal(calls.length, 1);
+});
+
+test("path-ipc: openTerminal tidak pernah menaruh jalur di argumen; jalur ' ; $ & spasi lewat cwd/env sebagai data", () => {
+  if (process.platform !== "win32") return;
+  const base = mkdtempSync(join(tmpdir(), "works-pipc-"));
+  for (const name of ["a'b", "a;b", "a$env_x", "a&b", "a b", "a`b", "a(b)"]) {
+    const dir = join(base, name);
+    mkdirSync(dir);
+    let seen;
+    const deps = { platform: "win32", spawn: (cmd, args, opts) => ((seen = { cmd, args, opts }), { pid: 1, on() {}, unref() {} }) };
+    assert.deepEqual(openTerminal(deps, dir), { pid: 1 });
+    assert.equal(seen.cmd, "powershell.exe");
+    assert.deepEqual(seen.args, TERMINAL_ARGS);
+    assert.ok(!seen.args.join(" ").includes(name), "jalur tidak boleh ada di argumen");
+    assert.equal(seen.opts.cwd, dir);
+    assert.equal(seen.opts.env.WORKS_CWD, dir);
+    assert.equal(seen.opts.shell, false);
+    assert.equal(seen.opts.windowsHide, false);
+  }
+  assert.throws(() => openTerminal({ platform: "win32", spawn: () => assert.fail("tidak boleh spawn") }, "relatif"), /absolut/);
+  assert.throws(() => openTerminal({ platform: "linux", spawn: () => assert.fail("tidak boleh spawn") }, base), /Windows/);
+});
+
+test("path-ipc: PowerShell nyata menerima jalur berbahaya sebagai data (tanpa perintah lain jalan)", () => {
+  if (process.platform !== "win32") return;
+  const base = mkdtempSync(join(tmpdir(), "works-pipc-"));
+  const marker = join(base, "PWNED");
+  for (const name of ["a'; New-Item -ItemType File -Path PWNED; '", "a;New-Item PWNED", "a$(New-Item PWNED)", "a&New-Item PWNED"]) {
+    const dir = join(base, name.replace(/[<>:"|?*]/g, "_"));
+    mkdirSync(dir, { recursive: true });
+    const out = execFileSync("powershell.exe", ["-NoProfile", "-Command", "Set-Location -LiteralPath $env:WORKS_CWD; (Get-Location).Path"], { cwd: dir, env: { ...process.env, WORKS_CWD: dir } }).toString().trim();
+    assert.equal(out, dir);
+  }
+  assert.ok(!existsSync(marker) && !existsSync(join(base, "a'; New-Item -ItemType File -Path PWNED; '", "PWNED")), "tidak ada perintah tambahan yang jalan");
+});
+
+test("path-ipc: pickFolder/pickFile memakai opsi tetap, filter hanya kunci dikenal, hasil batal = null", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "works-pipc-"));
+  const seen = [];
+  const dialog = { showOpenDialog: async (_w, opts) => (seen.push(opts), seen.length === 3 ? { canceled: true, filePaths: [] } : { canceled: false, filePaths: ["D:\dipilih"] }) };
+  assert.equal(await pickFolder({ dialog }, dir), "D:\dipilih");
+  assert.deepEqual(seen[0], { properties: ["openDirectory"], defaultPath: dir });
+  assert.equal(await pickFolder({ dialog }, { evil: true }), "D:\dipilih");
+  assert.equal(seen[1].defaultPath, undefined);
+  assert.equal(await pickFile({ dialog }, "documents"), null);
+  assert.deepEqual(seen[2].properties, ["openFile"]);
+  assert.deepEqual(seen[2].filters, FILE_FILTERS.documents);
+  await assert.rejects(() => pickFile({ dialog }, { name: "x", extensions: ["*"] }), /filter/);
+  await assert.rejects(() => pickFile({ dialog }, "__proto__"), /filter/);
+  assert.equal(seen.length, 3);
 });
