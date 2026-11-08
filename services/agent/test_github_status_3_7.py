@@ -44,11 +44,14 @@ class GithubStatusTests(unittest.TestCase):
         self.assertEqual(f([SERVER]), "gh")
         self.assertEqual(f([{**SERVER, "command": "C:/bin/github-mcp-server.exe", "args": ["stdio"]}]), "gh")
         self.assertEqual(f([{**SERVER, "command": "docker", "args": ["run", "ghcr.io/github/github-mcp-server"]}]), "gh")
+        image = "ghcr.io/github/github-mcp-server@sha256:" + "a" * 64
+        self.assertEqual(f([{**SERVER, "command": "docker", "args": ["run", "-i", image, "stdio"]}]), "gh")
+        self.assertEqual(f([{**SERVER, "id": "github", "command": "docker", "args": ["x"]}]), "github")  # terpasang lewat katalog
         self.assertIsNone(f([{**SERVER, "status": "pending"}]))
         self.assertIsNone(f([{**SERVER, "args": ["mcp-server-git==1"]}, {**SERVER, "args": ["evil-server-github-x"]}]))
 
     def test_not_connected(self):
-        self.assertEqual(run([]), {"github": "not_connected", "catalog_id": None})
+        self.assertEqual(run([]), {"github": "not_connected", "catalog_id": "github"})
 
     def test_no_pr(self):
         m = FakeManager(["list_pull_requests"], {"list_pull_requests": []})
@@ -112,7 +115,7 @@ class RouteTests(unittest.TestCase):
         cid = db.insert("conversations", {})["id"]
         client = TestClient(main.app)
         self.assertEqual(client.get("/api/conversations/nope/git/pr").status_code, 404)
-        self.assertEqual(client.get(f"/api/conversations/{cid}/git/pr").json(), {"github": "not_connected", "catalog_id": None})
+        self.assertEqual(client.get(f"/api/conversations/{cid}/git/pr").json(), {"github": "not_connected", "catalog_id": "github"})
 
 
 if __name__ == "__main__":

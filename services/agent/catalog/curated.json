@@ -528,6 +528,53 @@
       ],
       "summary": "Up-to-date library documentation. Your search text is sent to context7.com.",
       "tree_hash": "6c4e07cc30bd8a351587621158e13cc930e665d87310ead1494ce14ad8797137"
+    },
+    {
+      "id": "github",
+      "kind": "mcp",
+      "repo": "https://github.com/github/github-mcp-server",
+      "path": "",
+      "commit_sha": "4bcdcdf8d7beee98c9448e73e257308280924cc4",
+      "license": "MIT",
+      "tier": 1,
+      "windows": "needs_bins",
+      "transport": "stdio",
+      "command": "docker",
+      "args": [
+        "run",
+        "-i",
+        "--rm",
+        "-e",
+        "GITHUB_PERSONAL_ACCESS_TOKEN",
+        "-e",
+        "GITHUB_READ_ONLY=1",
+        "ghcr.io/github/github-mcp-server@sha256:f6056fc10bfffcc8c81a6417a2e9ca12808647e8dd6049642a4feaadee0e0f8a",
+        "stdio",
+        "--read-only",
+        "--toolsets=pull_requests"
+      ],
+      "requires": {
+        "bins": [
+          "docker"
+        ],
+        "env": [
+          "GITHUB_PERSONAL_ACCESS_TOKEN"
+        ],
+        "os": []
+      },
+      "install_hints": {
+        "docker": "winget install Docker.DockerDesktop"
+      },
+      "api_hosts": [
+        "api.github.com"
+      ],
+      "summary": "Official GitHub MCP server v2.1.0, read-only: pull requests and their CI status. Use a fine-grained read-only token.",
+      "suggested_profiles": [],
+      "read_tools": [
+        "list_pull_requests",
+        "pull_request_read"
+      ],
+      "tree_hash": "55bcb751408847fd9ffbab651fa5506503cc383d1f18b18bdb4f074193ce8b43"
     }
   ]
 }
