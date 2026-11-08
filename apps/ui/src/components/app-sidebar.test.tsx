@@ -123,7 +123,7 @@ describe("AppSidebar container (5.1)", () => {
     expect(screen.getByRole("button", { name: "Collapse sidebar" })).toBeTruthy();
   });
 
-  it("rail: 56px, no collapse button, badge pinned to the icon corner", async () => {
+  it("rail: 56px, expand button instead of collapse, badge pinned to the icon corner", async () => {
     renderWithApp(<AppSidebar {...base} mode="rail" pending={3} />, "/chat");
     const badge = await screen.findByLabelText("3 waiting");
     expect(badge.className).toContain("absolute");
@@ -131,6 +131,7 @@ describe("AppSidebar container (5.1)", () => {
     const aside = screen.getByRole("navigation", { name: "Main" }).closest("aside")!;
     expect(aside.className).toContain("w-14");
     expect(screen.queryByRole("button", { name: "Collapse sidebar" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Expand sidebar" })).toBeTruthy();
     expect(aside.querySelector("[data-sidebar-recents]")).toBeNull();
   });
 });

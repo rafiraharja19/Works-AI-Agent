@@ -1,6 +1,6 @@
 import { useRef } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { BookOpen, Inbox, ListChecks, PanelLeftClose, Plus, Search, Settings, X } from "lucide-react";
+import { BookOpen, Inbox, ListChecks, PanelLeftClose, PanelLeftOpen, Plus, Search, Settings, X } from "lucide-react";
 import { IconButton } from "@/components/icon-button";
 import { sidebarRowBase, sidebarRowQuiet } from "@/components/ui/row-classes";
 import { useModalPanelFocus } from "@/hooks/use-modal-panel-focus";
@@ -166,6 +166,11 @@ export function AppSidebar({ pending, showSettings, collapsed = false, mode = "e
             </IconButton>
           )}
         </div>
+        {rail ? (
+          <IconButton label="Expand sidebar" showTooltip data-no-drag="" className="size-9 self-center" onClick={toggleRail}>
+            <PanelLeftOpen aria-hidden="true" />
+          </IconButton>
+        ) : null}
         <NavContent pending={pending} showSettings={showSettings} rail={rail} />
       </aside>
       {overlayOpen ? <SidebarOverlay pending={pending} showSettings={showSettings} onClose={onOverlayClose} /> : null}

@@ -98,6 +98,13 @@ async function suite(theme, width) {
   check("label dan Recents tersembunyi", !railInfo.labelsVisible && !railInfo.recents);
   console.log("  badge:", JSON.stringify(railInfo.badge));
   await shot(`${tag}-2-rail`);
+  const open = await ev(`(() => { const s = ${aside}; const b = s.querySelector('button[aria-label="Expand sidebar"]'); if (!b) return null; const r = b.getBoundingClientRect(), sr = s.getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height), centered: Math.abs((r.left + r.width / 2) - (sr.left + sr.width / 2)) <= 1 }; })()`);
+  check("tombol buka di rail 36x36 terpusat", !!open && open.w === 36 && open.h === 36 && open.centered, JSON.stringify(open));
+  await click(`document.querySelector('aside[data-sidebar-mode] button[aria-label="Expand sidebar"]')`);
+  await sleep(600);
+  check("tombol buka: rail -> expanded", (await mode()) === "expanded");
+  await click(`document.querySelector('button[aria-label="Collapse sidebar"]')`);
+  await sleep(600);
   // toggle toolbar: rail -> expanded
   await click(`document.querySelector('button[aria-label="Toggle sidebar"]')`);
   await sleep(600);
