@@ -88,6 +88,11 @@ Tiga lajur paralel. Di dalam satu lajur, sub-phase berjalan berurutan: berikutny
 - Motion memakai `lib/motion.ts` (4.7). z-index memakai skala `--z-*` (4.8).
 - Keputusan visual yang tidak diatur mockup: sesi berhenti, dan main chat bertanya ke pemilik.
 
+## Dokumentasi penugasan dan progres
+- Sebelum memulai sesi, main chat menulis brief-nya ke `docs/status/penugasan/<nama-sesi>.md`: brief, latar, model/effort, dan branch. Baris baru juga ditambahkan ke indeks [docs/status/penugasan/README.md](../status/penugasan/README.md).
+- Pesan lanjutan ke sesi (keputusan pemilik, koreksi) ditambahkan ke berkas sesi yang sama.
+- Setelah PR merge, baris indeks diisi PR dan statusnya, dan baris sub-phase di tabel status diperbarui di PR dokumen akhir batch.
+
 ## Titik berhenti gelombang 4
 - 3.7b: persetujuan keamanan pemilik.
 - 5.7: daftar item menu tanpa fitur (keputusan pemilik).

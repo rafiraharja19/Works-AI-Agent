@@ -6,6 +6,7 @@
 - Langkah berikutnya: batch 4A [rencana-gelombang-4-pasca-audit.md](../design/rencana-gelombang-4-pasca-audit.md) (4.2–4.6, 3.7b), setelah pemilik menyetujui rencana
 - Menunggu: tidak ada
 - Rencana disetujui: [docs/design/rencana-perbaikan-pasca-audit-14b.md](../design/rencana-perbaikan-pasca-audit-14b.md)
+- Penugasan sesi (brief, model, PR): [penugasan/README.md](penugasan/README.md)
 - Bahan: 11 foto + revisi pemilik (nomor N = foto N), audit A/B/C di rencana
 - Aturan khusus alur: merge sendiri setelah CI hijau + gerbang sub-phase (K15, `gh pr merge --merge`); tanya pemilik untuk tiap keputusan visual yang tidak diatur mockup; DB nyata tidak disentuh
 
