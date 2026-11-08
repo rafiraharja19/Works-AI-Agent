@@ -63,7 +63,7 @@ export function ConversationMenu({ conversation, onBackgroundTasks, onPlan, onSe
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <IconButton ref={triggerRef} label="More actions" size="sm" showTooltip>
+          <IconButton ref={triggerRef} label="More actions" showTooltip>
             <MoreHorizontal aria-hidden="true" />
           </IconButton>
         </DropdownMenuTrigger>

@@ -22,7 +22,7 @@ import { ContextCard } from "@/components/inspector/context-card";
 import { EnvironmentCard } from "@/components/inspector/environment-card";
 import { SESSION_RAIL_INSET_PX, SessionRail, readRailOpen, writeRailOpen } from "@/components/inspector/session-rail";
 import { OutputCard } from "@/components/inspector/output-card";
-import { ChatToolbarActions } from "@/components/chat-toolbar-actions";
+import { ChatModeBadge, ChatToolbarActions } from "@/components/chat-toolbar-actions";
 import { SideChatPanel, useSideChatLifecycle } from "@/components/chat-side-chat";
 import { SideChatLayout } from "@/components/side-chat-layout";
 import { SideChatLayoutMenu } from "@/components/side-chat-layout-menu";
@@ -707,14 +707,20 @@ function BotPage() {
       <ChatArchiveDialog open={archiveOpen} onOpenChange={setArchiveOpen} />
       <div className="flex h-full min-h-0 w-full flex-col">
       <AppToolbar
+        bare
         title={incognito || !activeConversation ? "Chat" : activeConversation.title || t("bot.newConversation")}
-        status={<ChatRunStatus message={messages.findLast((m) => m.role === "bot" && m.streaming)} waiting={Boolean(activeQuestion)} />}
+        status={
+          <>
+            <ChatModeBadge conversationId={incognito ? null : conversationId} />
+            <ChatRunStatus message={messages.findLast((m) => m.role === "bot" && m.streaming)} waiting={Boolean(activeQuestion)} />
+          </>
+        }
         actions={
           <ChatToolbarActions
+            conversationId={incognito ? null : conversationId}
             railOpen={railOpen}
             onToggleRail={toggleRail}
-            sideChatOpen={Boolean(sideChatState?.panelOpen)}
-            onSideChat={conversationId && !incognito ? () => openBtw() : undefined}
+            running={chatStreaming}
             menu={
               <>
             <ConversationMenu

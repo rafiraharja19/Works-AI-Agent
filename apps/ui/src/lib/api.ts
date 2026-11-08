@@ -190,3 +190,6 @@ export async function apiJson<T>(path: string, init: RequestInit & { json?: unkn
   const response = await apiFetch(path, { ...rest, headers, body: json !== undefined ? JSON.stringify(json) : rest.body });
   return (await response.json()) as T;
 }
+
+/** Tombol globe di toolbar chat (3.8): memunculkan jendela browser Works. Galat 409 `browser_disabled`/`browser_personal_mode` tidak menyalakan apa pun. */
+export const showBrowser = () => apiJson<{ started: boolean; mode: string }>("/api/browser/show", { method: "POST" });

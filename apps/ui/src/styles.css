@@ -56,6 +56,10 @@
   --text-footnote--line-height: 1.4;
   --text-caption: 0.6875rem;
   --text-caption--line-height: 1.3;
+  /* Judul toolbar halaman (mockup .ttl: 14 / 500). Satu-satunya tebal 500; hanya untuk judul AppToolbar. */
+  --text-toolbar-title: 0.875rem;
+  --text-toolbar-title--line-height: 1.5;
+  --text-toolbar-title--font-weight: 500;
   /* relatif terhadap teks sekitar: kode sebaris dan inisial favicon */
   --text-inline: 0.85em;
   --text-initial: 0.7em;

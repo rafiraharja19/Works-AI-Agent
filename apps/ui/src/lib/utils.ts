@@ -6,7 +6,7 @@ import { extendTailwindMerge } from "tailwind-merge";
  * kelas warna dan menghapus `text-primary-foreground` pada tombol kecil (teks hitam di atas biru, kontras 3,87:1).
  */
 const twMerge = extendTailwindMerge({
-  extend: { classGroups: { "font-size": [{ text: ["large-title", "title", "headline", "body", "callout", "footnote", "caption", "inline", "initial"] }] } },
+  extend: { classGroups: { "font-size": [{ text: ["large-title", "title", "headline", "body", "callout", "footnote", "caption", "toolbar-title", "inline", "initial"] }] } },
 });
 
 export function cn(...inputs: ClassValue[]) {

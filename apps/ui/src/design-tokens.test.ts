@@ -256,7 +256,7 @@ describe("pemeriksa token", () => {
   });
 
   it("daftar --text-* di styles.css sama dengan ukuran font di lib/utils.ts", () => {
-    const fromCss = [...css.matchAll(/--text-([\w-]+):/g)].map((match) => match[1]!).filter((name) => !name.endsWith("--line-height"));
+    const fromCss = [...css.matchAll(/--text-([\w-]+):/g)].map((match) => match[1]!).filter((name) => !name.endsWith("--line-height") && !name.endsWith("--font-weight"));
     const utils = readFileSync(new URL("./lib/utils.ts", import.meta.url), "utf8");
     const fromUtils = [...utils.match(/"font-size":\s*\[\{\s*text:\s*\[([^\]]*)\]/)![1]!.matchAll(/"([\w-]+)"/g)].map((match) => match[1]!);
     expect([...new Set(fromCss)].sort()).toEqual([...fromUtils].sort());
@@ -295,7 +295,8 @@ describe("tipografi bertoken", () => {
   it("tanpa font-weight 500/700 (font-medium, font-bold) di kelas maupun CSS", () => {
     const found = classNames.flatMap(([file, text]) => [...text.matchAll(/(?<![\w-])font-(medium|bold|extrabold|black|light|thin)(?![\w-])/g)].map((match) => `${file}: ${match[0]}`));
     expect(found).toEqual([]);
-    expect([...css.matchAll(/font-weight:\s*([^;]+);/g)].map((match) => match[1]!.trim()).filter((value) => !["400", "600", "200 900"].includes(value))).toEqual([]);
+    expect([...css.matchAll(/font-weight:\s*([^;]+);/g)].map((match) => match[1]!.trim()).filter((value) => !["400", "600", "200 900"].includes(value))).toEqual(["500"]); // satu-satunya: --text-toolbar-title--font-weight
+    expect(css).toContain("--text-toolbar-title--font-weight: 500;");
   });
 
   it("token em untuk kode sebaris ada", () => {
