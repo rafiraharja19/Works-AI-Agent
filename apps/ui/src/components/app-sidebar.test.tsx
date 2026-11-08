@@ -18,7 +18,7 @@ describe("AppSidebar (docked)", () => {
       .getAllByRole("link")
       .map((link) => link.textContent?.replace(/\d+\+?\s*waiting/, "").trim());
     expect(labels).toEqual(["Inbox", "Knowledge", "Tasks"]);
-    expect(within(nav).getAllByRole("button").map((button) => button.textContent?.trim())).toEqual(["New chat", "Search"]);
+    expect(within(nav).getAllByRole("button").map((button) => button.querySelector(".nav-label")?.textContent?.trim())).toEqual(["New chat", "Search"]);
     const all = screen.getAllByRole("link").map((link) => link.textContent?.replace(/\d+\+?\s*waiting/, "").trim());
     expect(all[all.length - 1]).toBe("Settings");
   });
@@ -28,6 +28,22 @@ describe("AppSidebar (docked)", () => {
     const inbox = await screen.findByRole("link", { name: "Inbox" });
     expect(inbox.getAttribute("aria-current")).toBe("page");
     expect(screen.getByRole("link", { name: "Tasks" }).getAttribute("aria-current")).toBeNull();
+  });
+
+  it("keeps the active row at normal weight, styled by surface and text color only", async () => {
+    renderWithApp(<AppSidebar {...base} />, "/inbox");
+    const inbox = await screen.findByRole("link", { name: "Inbox" });
+    expect(inbox.className).toContain("[&.active]:bg-surface-2");
+    expect(inbox.className).toContain("[&.active]:text-foreground");
+    expect(inbox.className).not.toContain("font-semibold");
+    expect(inbox.className).toContain("rounded-control");
+  });
+
+  it("shows the Ctrl K hint on Search when expanded", async () => {
+    renderWithApp(<AppSidebar {...base} />, "/chat");
+    const nav = await screen.findByRole("navigation", { name: "Main" });
+    const search = within(nav).getByRole("button", { name: "Search" });
+    expect(search.textContent).toContain("Ctrl K");
   });
 
   it("hides Settings in the remote browser", async () => {
@@ -133,5 +149,6 @@ describe("AppSidebar container (5.1)", () => {
     expect(screen.queryByRole("button", { name: "Collapse sidebar" })).toBeNull();
     expect(screen.getByRole("button", { name: "Expand sidebar" })).toBeTruthy();
     expect(aside.querySelector("[data-sidebar-recents]")).toBeNull();
+    expect(screen.queryByText("Ctrl K")).toBeNull();
   });
 });
