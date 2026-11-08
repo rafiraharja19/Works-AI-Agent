@@ -64,3 +64,8 @@ Langkah awal: `git fetch origin`, kerja di branch worktree ini dari `origin/main
 ## Latar (background)
 
 Repo Works (Electron + React + FastAPI + SQLite lokal), Fase 14b, gelombang 4 rencana perbaikan pasca-audit (batch 4A: sisa komponen dasar P4). Sudah di main: 4.1 token global (fokus/tekan, hairline, radius), 4.7 konstanta motion `apps/ui/src/lib/motion.ts`, 4.8 skala z-index `--z-*`. Main chat (Opus) memantau CI dan merge. Balas bahasa Indonesia, ringkas.
+
+## Keputusan pemilik
+
+### 2026-11-08
+Radius 8px (token kontrol) diterima; beda 1px dari mockup (7px) dicatat sebagai beda tersisa. PR 328 tidak diubah.

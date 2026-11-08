@@ -62,3 +62,8 @@ Langkah awal: `git fetch origin`, kerja di branch worktree ini dari `origin/main
 ## Latar (background)
 
 Repo Works (Electron + React + FastAPI + SQLite lokal), Fase 14b, gelombang 4 rencana perbaikan pasca-audit. 3.7 (PR 321) mendeteksi server GitHub yang dipasang manual dan membaca PR + status CI lewat tool baca; `catalog_id` selalu `None` karena katalog belum punya entri GitHub. Keputusan pemilik G4-1 (2026-11-08): entri katalog dikerjakan di 3.7b, sebelum 6.2 (tombol "Connect GitHub"), dan pemilik meninjau keamanannya di PR. Main chat (Opus) memantau CI; merge hanya setelah pemilik menyetujui. Balas bahasa Indonesia, ringkas.
+
+## Keputusan pemilik
+
+### 2026-11-08
+Tinjauan keamanan PR 329 disetujui pemilik: merge bila CI hijau.
