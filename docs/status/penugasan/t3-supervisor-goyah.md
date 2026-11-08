@@ -60,3 +60,8 @@ AssertionError: 'diproses' != 'ditolak'
 ## Latar (background)
 
 Repo Works (Electron + React + FastAPI + SQLite lokal), Fase 14b, gelombang 4 batch 4B. CI berjalan di runner self-hosted yang berbagi mesin dengan sesi uji Electron, jadi tes yang bergantung waktu mudah goyah. Aturan pemilik: tes goyah diperbaiki lewat sub-phase T-n, tidak dilonggarkan (T1 PR 313, T2 PR 324). Main chat (Opus) memantau CI dan merge. Balas bahasa Indonesia, ringkas.
+
+## Catatan main chat
+
+### 2026-11-08
+PR 340 merge. Akar terbukti: loop tunggu berhenti di status antara `diproses` (`skill_worker.py:242`); kini menunggu sampai status keluar dari `ACTIVE_STATUSES`, asersi `ditolak` tetap. CI pertama gagal karena suite macet 20 menit di `test_work_mode.setUp` (`db.reset`, thread `catalog-git` hidup) — tidak terkait; ulang hijau. Bila macet itu terulang: kandidat T4.
