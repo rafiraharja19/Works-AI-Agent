@@ -68,3 +68,8 @@ Langkah awal: `git fetch origin`, kerja di branch worktree ini dari `origin/main
 ## Latar (background)
 
 Repo Works (Electron + React + FastAPI + SQLite lokal), Fase 14b, gelombang 4 rencana perbaikan pasca-audit (batch 4A: sisa komponen dasar P4). Sudah di main: 4.1 token global, 4.7 motion, 4.8 skala z-index, dan (gelombang 1 batch ini) 4.2 IconButton, 4.3 Switch. 5.7 (isi menu ⋯) nanti memakai komponen ini. Main chat (Opus) memantau CI dan merge. Balas bahasa Indonesia, ringkas.
+
+## Catatan main chat
+
+### 2026-11-08
+PR 331 merge (e321fd78). Beda tersisa: animasi buka masih kelas `animate-in` (belum `lib/motion.ts`); submenu/centang/destruktif belum diatur mockup.

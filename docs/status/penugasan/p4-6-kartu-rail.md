@@ -69,3 +69,8 @@ Langkah awal: `git fetch origin`, kerja di branch worktree ini dari `origin/main
 ## Latar (background)
 
 Repo Works (Electron + React + FastAPI + SQLite lokal), Fase 14b, gelombang 4 rencana perbaikan pasca-audit (batch 4A: sisa komponen dasar P4). Sudah di main: 4.1 token global, 4.7 motion, 4.8 skala z-index, dan (gelombang 1 batch ini) 4.2 IconButton, 4.3 Switch. Isi kartu rail diubah nanti di P6 (6.1–6.6); posisi rail melayang di 5.8. Main chat (Opus) memantau CI dan merge. Balas bahasa Indonesia, ringkas.
+
+## Pesan lanjutan dari main chat
+
+### 2026-11-08 — keputusan pemilik (ikon Output)
+Kartu Output memakai ikon lucide `FileOutput` lewat prop `icon` di `output-card.tsx`; isi kartu tidak diubah. Push ke branch yang sama, perbarui Status PR 332.

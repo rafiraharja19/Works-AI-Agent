@@ -67,3 +67,8 @@ Langkah awal: `git fetch origin`, kerja di branch worktree ini dari `origin/main
 ## Latar (background)
 
 Repo Works (Electron + React + FastAPI + SQLite lokal), Fase 14b, gelombang 4 rencana perbaikan pasca-audit (batch 4A: sisa komponen dasar P4). Sudah di main: 4.1 token global, 4.7 motion, 4.8 skala z-index. 5.4 (filter kanal sidebar) nanti memakai varian bawaan. Main chat (Opus) memantau CI dan merge. Balas bahasa Indonesia, ringkas.
+
+## Keputusan pemilik
+
+### 2026-11-08
+Gaya mockup (11px, tinggi ~20px, tanpa border, aktif tidak tebal) dipakai untuk semua 9 pemakai lama, walau target klik di bawah 24px. PR 330 tidak diubah. CI ui-desktop pertama gagal `timeout CDP Page.captureScreenshot` di `activity-interaksi` (tidak terkait); dijalankan ulang.
