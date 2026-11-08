@@ -2,6 +2,7 @@ import { ChatCalcScope } from "@/components/chat-calc";
 import { useI18n } from "@/lib/i18n";
 import { Component, Fragment, type ErrorInfo, type ReactNode } from "react";
 import { motion } from "framer-motion";
+import { NO_MOTION, STAGGER_S, TWEEN_BASE } from "@/lib/motion";
 import { ChatBubble, ChatMarkdown } from "@/components/chat-markdown";
 import { ChatArtifactBlock } from "@/components/chat-artifact-block";
 import type { ActionDecisionInput, ImageResult, WebSource } from "@/lib/chat-sse";
@@ -225,12 +226,8 @@ export function ChatSegmentList({
             animate={{ opacity: 1, y: 0 }}
             transition={
               reduceMotion
-                ? { duration: 0 }
-                : {
-                    duration: 0.35,
-                    delay: Math.min(position * 0.04, 0.3),
-                    ease: [0.22, 1, 0.36, 1],
-                  }
+                ? NO_MOTION
+                : { ...TWEEN_BASE, delay: Math.min(position * STAGGER_S, 10 * STAGGER_S) }
             }
           >
             <VisualBoundary

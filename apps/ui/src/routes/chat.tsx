@@ -77,6 +77,7 @@ import {
 import { useShortcut } from "@/hooks/use-shortcut";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { NO_MOTION, TWEEN_BASE, TWEEN_FAST } from "@/lib/motion";
 import { UnstyledButton } from "@/components/ui/unstyled";
 import { buttonVariants } from "@/components/ui/button";
 
@@ -784,7 +785,7 @@ function BotPage() {
                 initial={shouldReduceMotion ? false : { opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
-                transition={{ duration: shouldReduceMotion ? 0 : 0.2 }}
+                transition={shouldReduceMotion ? NO_MOTION : TWEEN_FAST}
                 className="absolute inset-0 z-(--z-sheet) bg-(--overlay)"
                 onClick={closeRightPanel}
               />
@@ -797,7 +798,7 @@ function BotPage() {
                 initial={shouldReduceMotion ? false : { opacity: 0, x: 24 }}
                 animate={{ opacity: 1, x: 0 }}
                 exit={{ opacity: 0, x: 24 }}
-                transition={shouldReduceMotion ? { duration: 0 } : { duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+                transition={shouldReduceMotion ? NO_MOTION : TWEEN_BASE}
                 data-sheet=""
                 style={{ width: viewportMode === "wide" ? artifactWidth : undefined }}
                 className="absolute inset-y-0 right-0 z-(--z-panel) w-full max-w-full border-l border-border bg-background p-2 shadow-popover sm:max-w-[44rem]"
