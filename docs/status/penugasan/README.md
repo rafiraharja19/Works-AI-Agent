@@ -7,7 +7,7 @@ Arsip semua sesi worktree yang dimulai main chat Fase 14b: brief, model/effort, 
 - "ikut main chat" berarti sesi tidak diberi model/effort sendiri (mewarisi main chat).
 - Mulai gelombang 4, brief tiap sesi baru ditulis ke folder ini sebelum sesi dimulai.
 
-## Penugasan (69)
+## Penugasan (75)
 
 | Mulai | Sesi | Judul | Model | Effort | PR | Status PR |
 |---|---|---|---|---|---|---|
@@ -80,6 +80,12 @@ Arsip semua sesi worktree yang dimulai main chat Fase 14b: brief, model/effort, 
 | 2026-11-08 | [p4-7-motion](p4-7-motion.md) | 14b 4.7 Konstanta motion | claude-sonnet-5-5 | medium | [#320](https://github.com/rafiraharja19/Works-AI-Agent/pull/320) | MERGED |
 | 2026-11-08 | [p4-8-z-index](p4-8-z-index.md) | 14b 4.8 Skala z-index + composer-muted | claude-sonnet-5-5 | medium | [#322](https://github.com/rafiraharja19/Works-AI-Agent/pull/322) | MERGED |
 | 2026-11-08 | [t2-chat16-goyah](t2-chat16-goyah.md) | 14b T2 tes chat-16 goyah | claude-sonnet-5-5 | medium | [#324](https://github.com/rafiraharja19/Works-AI-Agent/pull/324) | MERGED |
+| 2026-11-08 | [p4-2-icon-button](p4-2-icon-button.md) | 14b 4.2 IconButton (4A gel. 1) | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-08 | [p4-3-switch](p4-3-switch.md) | 14b 4.3 Switch (4A gel. 1) | claude-haiku-5-5 | medium | — | — |
+| 2026-11-08 | [p3-7b-katalog-github](p3-7b-katalog-github.md) | 14b 3.7b Entri katalog MCP GitHub (4A gel. 1) | claude-sonnet-5-5 | medium | — | — |
+| (gel. 2) | [p4-4-menu](p4-4-menu.md) | 14b 4.4 Menu (4A gel. 2) | claude-sonnet-5-5 | medium | — | — |
+| (gel. 2) | [p4-5-segmented](p4-5-segmented.md) | 14b 4.5 Segmented control (4A gel. 2) | claude-haiku-5-5 | medium | — | — |
+| (gel. 2) | [p4-6-kartu-rail](p4-6-kartu-rail.md) | 14b 4.6 Kartu rail (4A gel. 2) | claude-sonnet-5-5 | medium | — | — |
 
 ## Side chat dan tanya-jawab (bukan penugasan, 16)
 
