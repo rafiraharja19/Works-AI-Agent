@@ -78,3 +78,6 @@ PR 335 ditahan. Dua keputusan visual di luar mockup (tombol lipat `PanelLeftClos
 
 ### 2026-11-08 — sesuaikan ke mockup 5.1a (PR 336 merge d75ee65e)
 Merge `origin/main`; tombol lipat tetap di kanan header saat expanded, tambah tombol buka (`PanelLeftOpen`) di bawah logo di mode rail (36×36); badge Inbox rail biru solid teks putih 16px `top:2px; right:0`; tes unit tombol buka; uji Electron ulang + screenshot `docs/status/uji-14b/p5-1/`; perbarui Status PR 335.
+
+### 2026-11-08 — merge
+PR 335 merge (143d2457) setelah penyesuaian ke mockup 5.1a dan CI hijau.

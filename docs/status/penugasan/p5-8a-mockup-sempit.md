@@ -58,3 +58,8 @@ Langkah awal: `git fetch origin`, lalu `git merge --ff-only origin/main` (atau r
 ## Latar (background)
 
 Repo Works (Electron + React + FastAPI + SQLite lokal), Fase 14b, gelombang 4 batch 4B (shell P5). Mockup `docs/design/mockup-14b.html` adalah sumber kebenaran visual dan satu-satunya berkas mockup (semua keadaan terpusat di sana); PR mockup tidak di-merge sebelum pemilik menyetujui screenshot (pola: PR 336). 5.8 (PR 337) sudah merge; setelah mockup ini disetujui, penerapannya dibuat sebagai sub-phase terpisah. Sesi 5.6 (toolbar) mungkin berjalan paralel di kode aplikasi; sesi ini tidak menyentuh kode. Main chat (Opus) mengorkestrasi dan merge. Balas bahasa Indonesia, ringkas.
+
+## Pesan lanjutan dari main chat
+
+### 2026-11-08 — masukan pemilik (PR 338)
+Pemilik: "Tampilan dan fungsi banyak yang bug." 1024 = varian B (rail overlay), varian A 1024 dihapus. 1280 + Expand 640: belum dipilih; perbaiki A dan B lalu pemilik memilih ulang. Bug dari PNG: logo W tanpa kotak biru; 1280 A kolom 100px merusak tata letak; 1280 B pil Chapters menimpa konten; overlay 1024 bingkai ganda; ikon header tab side chat 380px berdesakan. Audit fungsi semua tombol keadaan lewat CDP, daftar bug + perbaikan di Status PR. Pemilik melihat ulang sebelum merge.

@@ -87,3 +87,6 @@ Repo Works (Electron + React + FastAPI + SQLite lokal), Fase 14b, gelombang 4 ba
 
 ### 2026-11-08 — titik berhenti lajur A
 Sesi berhenti: tombol sidebar dan border header ada di `AppToolbar` (lajur A, PR 335 terbuka). Main chat memilih A: tunggu PR 335 merge, lalu merge `origin/main` dan kerjakan 5.6; `AppToolbar` boleh disentuh sebatas kebutuhan 5.6 (dicatat di PR).
+
+### 2026-11-08 — aba-aba lanjut
+PR 335 merge (143d2457). Merge `origin/main`, kerjakan 5.6; `AppToolbar` hanya: hapus tombol sidebar kiri judul dan `border-b` header; tombol lipat/toggle rail 5.1 tidak diubah.
