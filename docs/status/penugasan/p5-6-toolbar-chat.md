@@ -90,3 +90,6 @@ Sesi berhenti: tombol sidebar dan border header ada di `AppToolbar` (lajur A, PR
 
 ### 2026-11-08 — aba-aba lanjut
 PR 335 merge (143d2457). Merge `origin/main`, kerjakan 5.6; `AppToolbar` hanya: hapus tombol sidebar kiri judul dan `border-b` header; tombol lipat/toggle rail 5.1 tidak diubah.
+
+### 2026-11-08 — keputusan pemilik (PR 339)
+Judul toolbar ikut mockup 500 lewat satu token tipografi baru (bukan `font-medium` bebas). Badge Mode tetap label Works ("Manual"/"Auto"/"Plan"), bukan "Ask".
