@@ -8,10 +8,10 @@ import { useAppShell } from "@/lib/app-shell";
  * Judul adalah satu-satunya <h1> halaman, jadi halaman tidak boleh punya judul besar sendiri.
  */
 export function AppToolbar({ title, status, tabs, actions }: { title: string; /** Keadaan di samping judul (mis. "Working… 0:23" pada chat). */ status?: ReactNode; /** Segmented control bagian halaman (mis. Knowledge, Tasks). Di layar sempit pindah ke baris sendiri di bawah judul. */ tabs?: ReactNode; actions?: ReactNode }) {
-  const { sidebarVisible, toggleSidebar } = useAppShell();
+  const { mode, docked, sidebarVisible, toggleRail } = useAppShell();
   return (
     <header className="app-toolbar flex min-h-12 shrink-0 flex-wrap items-center gap-x-2 gap-y-1 py-1 border-b border-border bg-background px-2 sm:px-3">
-      <IconButton label="Toggle sidebar" size="sm" showTooltip aria-expanded={sidebarVisible} onClick={toggleSidebar}>
+      <IconButton label="Toggle sidebar" size="sm" showTooltip aria-expanded={sidebarVisible && !(docked && mode === "rail")} onClick={toggleRail}>
         <PanelLeft aria-hidden="true" />
       </IconButton>
       {status ? (
