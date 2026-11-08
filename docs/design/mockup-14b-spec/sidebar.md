@@ -6,6 +6,11 @@ Dibuat oleh `scripts/mockup-spec.mjs` dari `docs/design/mockup-14b.html`. Jangan
 
 - Inspector (`id="bIns"`)
 - Sidebar rail (`id="bRail"`)
+- Expanded (`id="bExp"`)
+- Rail A (`id="bRA"`)
+- Rail B (`id="bRB"`)
+- Rail A · 12 (`id="bRA12"`)
+- Rail B · 12 (`id="bRB12"`)
 
 ## CSS
 
@@ -89,6 +94,15 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{b
 .tg::after{content:"";position:absolute;right:2px;top:2px;width:12px;height:12px;border-radius:50%;background:#fff}
 .stop{width:16px;height:16px;border:0.5px solid var(--border-strong);border-radius:4px;display:inline-flex;align-items:center;justify-content:center}
 .stop::after{content:"";width:6px;height:6px;background:var(--text-secondary);border-radius:1px}
+.sb .colb,.sb .xb{display:none}
+.sb .ib:hover{background:var(--surface-0)}
+.ib28{width:28px;height:28px;min-height:0;border-radius:6px}
+.ib36{width:36px;height:36px;min-height:0;border-radius:8px;align-self:center}
+.sb[data-v] .colb{display:inline-flex;margin-left:auto}
+.sb[data-v].rail .colb{display:none}
+.sb[data-v=B].rail .xb{display:inline-flex}
+.sb.rail[data-v] .row{width:36px;height:36px;padding:0;justify-content:center;align-self:center;position:relative}
+.sb.rail[data-v] .badge{display:block;position:absolute;top:2px;right:0;margin:0;height:16px;min-width:16px;padding:0 4px;line-height:16px;text-align:center;border-radius:99px;background:var(--bg-accent);color:var(--text-accent)}
 ```
 
 ## HTML
@@ -100,15 +114,17 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{b
 <div class="ctl">
   <button id="bIns" class="on">Inspector</button>
   <button id="bRail">Sidebar rail</button>
+  <button id="bExp">Expanded</button><button id="bRA">Rail A</button><button id="bRB">Rail B</button><button id="bRA12">Rail A · 12</button><button id="bRB12">Rail B · 12</button>
 </div>
 
 <div class="vp" id="vp"><div class="app" id="app">
   <aside class="sb" id="sb">
-    <div class="row" style="color:var(--text-primary)"><svg width="20" height="20" viewBox="0 0 1024 1024" style="flex-shrink:0"><rect width="1024" height="1024" rx="230" fill="#0a84ff"/><path d="M250 290 L380 730 L512 440 L644 730 L774 290" fill="none" stroke="#fff" stroke-width="112" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="lbl" style="font-weight:500">Works</span></div>
+    <div class="row" style="color:var(--text-primary)"><svg width="20" height="20" viewBox="0 0 1024 1024" style="flex-shrink:0"><rect width="1024" height="1024" rx="230" fill="#0a84ff"/><path d="M250 290 L380 730 L512 440 L644 730 L774 290" fill="none" stroke="#fff" stroke-width="112" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="lbl" style="font-weight:500">Works</span><button class="ib ib28 colb" id="colb" aria-label="Collapse sidebar" title="Collapse sidebar (Ctrl+\)"><i class="ti ti-layout-sidebar-left-collapse" aria-hidden="true"></i></button></div>
+    <button class="ib ib36 xb" id="xb" aria-label="Expand sidebar" title="Expand sidebar (Ctrl+\)"><i class="ti ti-layout-sidebar-left-expand" aria-hidden="true"></i></button>
     <div style="height:6px"></div>
     <div class="row"><i class="ti ti-edit" aria-hidden="true"></i><span class="lbl">New chat</span></div>
     <div class="row"><i class="ti ti-search" aria-hidden="true"></i><span class="lbl">Search</span></div>
-    <div class="row"><i class="ti ti-inbox" aria-hidden="true"></i><span class="lbl">Inbox</span><span class="badge">3</span></div>
+    <div class="row"><i class="ti ti-inbox" aria-hidden="true"></i><span class="lbl">Inbox</span><span class="badge" id="bdg">3</span></div>
     <div class="row"><i class="ti ti-books" aria-hidden="true"></i><span class="lbl">Knowledge</span></div>
     <div class="row"><i class="ti ti-list-check" aria-hidden="true"></i><span class="lbl">Tasks</span></div>
     <div class="rec"><div class="sec">Today</div><div class="row act">Rencana rilis 1.3.0</div><div class="row">Debug provider fallback</div><div class="sec">Previous 7 days</div><div class="row">Riset harga GPU cloud</div><div class="row">Ringkasan rapat sprint</div></div>
