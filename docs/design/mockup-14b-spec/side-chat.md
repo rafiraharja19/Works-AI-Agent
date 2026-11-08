@@ -27,6 +27,10 @@ Dibuat oleh `scripts/mockup-spec.mjs` dari `docs/design/mockup-14b.html`. Jangan
 - Side chat: Tertutup (`data-p="side" data-v="0"`)
 - Side chat: 380 (`data-p="side" data-v="380"`)
 - Side chat: Expand 640 (`data-p="side" data-v="640"`)
+- Keadaan 5.7a: B · Menu (`id="bgB1" data-bg="b1"`)
+- Keadaan 5.7a: B · Sesudah aksi (`id="bgB2" data-bg="b2"`)
+- Keadaan 5.7a: B · Tanpa giliran (`id="bgB3" data-bg="b3"`)
+- Keadaan 5.7a: Tutup (`id="bg0" data-bg="0"`)
 - Keadaan 5.8a: 1280 · Expand (`id="p1b"`)
 - Keadaan 5.8a: 1024 · side chat · overlay (`id="p2b"`)
 - Keadaan 5.8a: 1024 · tanpa side chat · overlay (`id="p2b0"`)
@@ -207,6 +211,20 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{b
 .tabs .ib{flex-shrink:0}
 .tab{flex:0 1 130px;min-width:44px;max-width:none}
 .tab>span:first-child{min-width:0;flex:1}
+/* 5.7a: alur Run in background (varian B: tanpa dialog) */
+.mi.hl{background:var(--surface-1)}
+.mi.dis{opacity:.4;cursor:default}.mi.dis:hover{background:none}
+.tip{display:none;position:absolute;right:calc(100% + 8px);width:190px;background:var(--fill-primary);color:var(--on-primary);font-size:12px;line-height:1.4;padding:6px 10px;border-radius:8px;z-index:11}
+.tip.on{display:block}
+.toast{display:none;position:absolute;bottom:112px;left:calc(50% + 105px);transform:translateX(-50%);background:var(--fill-primary);color:var(--on-primary);font-size:12px;padding:8px 12px;border-radius:10px;gap:8px;align-items:center;z-index:12;white-space:nowrap}
+.toast.on{display:flex}.toast i{font-size:14px}.toast .u{text-decoration:underline;margin-left:4px;cursor:pointer}
+.runrow{display:none;align-items:center;gap:8px;margin:6px 0 0;font-size:12px;color:var(--text-secondary)}
+.runrow.on{display:flex}.runrow i{font-size:14px}
+.runrow .sp{animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.bgrows{display:none;padding-bottom:8px}.bgrows.on{display:block}
+.bgrows .li.new{background:var(--bg-accent);border-radius:6px;margin:0 -6px;padding:0 6px}
+.bgrows .li .pt{text-align:right;flex:0 0 auto}
 ```
 
 ## HTML
@@ -223,8 +241,9 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{b
 <div class="ctl"><span class="l">Rail:</span><button data-k="act" data-v="1" class="on">Ada aktivitas berjalan</button><button data-k="act" data-v="0">Tanpa aktivitas</button></div>
 <div class="ctl"><span class="l">Lebar layar:</span><button data-p="w" data-v="1280" class="on">1280</button><button data-p="w" data-v="1024">1024</button></div>
 <div class="ctl"><span class="l">Side chat:</span><button data-p="side" data-v="0" class="on">Tertutup</button><button data-p="side" data-v="380">380</button><button data-p="side" data-v="640">Expand 640</button></div>
+<div class="ctl"><span class="l">Keadaan 5.7a:</span><button id="bgB1" data-bg="b1">B · Menu</button><button id="bgB2" data-bg="b2">B · Sesudah aksi</button><button id="bgB3" data-bg="b3">B · Tanpa giliran</button><button id="bg0" data-bg="0" class="on">Tutup</button></div>
 <div class="ctl"><span class="l">Keadaan 5.8a:</span><button id="p1b">1280 · Expand</button><button id="p2b">1024 · side chat · overlay</button><button id="p2b0">1024 · tanpa side chat · overlay</button></div>
-<div id="shot"><div class="cap58" id="cap58"></div><div class="vp" id="vp"><div class="app" id="app">
+<div id="shot"><div class="cap58" id="cap58"></div><div class="cap58" id="capBg"></div><div class="vp" id="vp"><div class="app" id="app">
 <aside class="sb">
 <div class="nv" style="color:var(--text-primary)"><span style="width:20px;height:20px;border-radius:5px;background:var(--fill-accent);color:var(--on-accent);display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:500">W</span><span style="font-weight:500">Works</span></div>
 <div class="nv"><i class="ti ti-edit" aria-hidden="true"></i>New chat</div>
@@ -253,7 +272,7 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{b
 <div class="mi"><i class="ti ti-list-check" aria-hidden="true"></i>Plan</div>
 <div class="mi" id="menuChap"><i class="ti ti-bookmark" aria-hidden="true"></i>Chapters</div>
 <div class="mi"><i class="ti ti-target" aria-hidden="true"></i>Set goal</div>
-<div class="mi"><i class="ti ti-arrow-bar-to-down" aria-hidden="true"></i>Run in background</div>
+<div class="mi" id="runBg"><i class="ti ti-arrow-bar-to-down" aria-hidden="true"></i>Run in background</div>
 <div class="mi"><i class="ti ti-arrows-minimize" aria-hidden="true"></i>Compact</div>
 <div class="mi" id="awakeRow"><i class="ti ti-coffee" aria-hidden="true"></i><span class="tx">Keep computer awake<small>Only while this chat runs</small></span><span class="tg" id="awake" role="switch" aria-checked="false" aria-label="Keep computer awake"></span></div>
 <div class="sep"></div>
@@ -262,6 +281,7 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{b
 <div class="mi"><i class="ti ti-git-fork" aria-hidden="true"></i>Fork</div>
 <div class="mi"><i class="ti ti-archive" aria-hidden="true"></i>Archive</div>
 <div class="mi"><i class="ti ti-spy" aria-hidden="true"></i>New incognito chat</div>
+<div class="tip" id="tip" role="tooltip">Only available while a reply is running in this chat.</div>
 </div>
 </div>
 
@@ -280,6 +300,7 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{b
 <div class="um">Tulis test untuk migrasinya.</div>
 <div class="msg last" data-id="3"><div class="ans">Saya menambahkan enam test dengan SQLite <code>:memory:</code>: skema lama ke baru, jumlah baris sama, pesan bercabang tetap utuh, dan pembatalan saat data rusak. Semua lulus. Test ketujuh memeriksa bahwa migrasi bisa dijalankan dua kali tanpa menggandakan data, karena pengguna mungkin mengulang setelah listrik padam.</div>
 <div class="acts"><button class="ib" aria-label="Copy"><i class="ti ti-copy" aria-hidden="true"></i></button><button class="ib" aria-label="Retry"><i class="ti ti-refresh" aria-hidden="true"></i></button><button class="ib pin" aria-label="Pin as chapter"><i class="ti ti-bookmark" aria-hidden="true"></i></button><span class="usage">6.2k tokens · $0.009</span></div></div>
+<div class="runrow" id="runrow" aria-live="polite"><i class="ti ti-loader-2 sp" id="runic" aria-hidden="true"></i><span id="runtx">Running integration tests… 0:42</span></div>
 </div></div>
 
 <div class="toc" id="toc"><button class="tocbtn" id="tocBtn"><i class="ti ti-bookmark" aria-hidden="true"></i>Chapters · <span id="tocN">0</span><i class="ti ti-chevron-down" aria-hidden="true"></i></button><div class="toclist" id="tocList"></div></div>
@@ -309,7 +330,8 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{b
 <div class="card"><div class="ch"><i class="ti ti-gauge" aria-hidden="true"></i>Context<span class="s">32%</span></div></div>
 <div class="card"><div class="ch"><i class="ti ti-plug-connected" aria-hidden="true"></i>Connectors<span class="s">3 active</span></div></div>
 <div class="card"><div class="ch"><i class="ti ti-git-compare" aria-hidden="true"></i>Changes<span class="s">2 files</span></div></div>
-<div class="card"><div class="ch"><i class="ti ti-player-play" aria-hidden="true"></i>Background tasks<span class="s">1 running</span></div></div>
+<div class="card" id="bgCard"><div class="ch"><i class="ti ti-player-play" aria-hidden="true"></i>Background tasks<span class="s" id="bgN">1 running</span></div>
+<div class="bgrows" id="bgRows"><div class="li"><span class="ci run" aria-hidden="true"></span><span class="nm">Ringkas log CI</span><span class="pt">0:48</span></div><div class="li new" id="bgNew"><span class="ci run" aria-hidden="true"></span><span class="nm" id="bgNewT">Rapikan folder backup lama</span><span class="pt">0:03</span></div></div></div>
 </aside>
 
 <div class="foot" id="foot"><div class="cmp"><div class="ph">Reply to Works…</div><div class="cb"><button class="ib" aria-label="Attach"><i class="ti ti-plus" aria-hidden="true"></i></button><span class="pill" id="cmode"><i class="ti ti-hand-stop" id="cmi" aria-hidden="true"></i><span id="cmt">Ask</span></span><span style="margin-left:auto"></span><span class="pill">Gemini 2.5 Pro <i class="ti ti-chevron-down" aria-hidden="true"></i></span><span class="send"><i class="ti ti-arrow-up" aria-hidden="true"></i></span></div></div></div>
@@ -322,6 +344,7 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{b
 </div></aside>
 </div>
 </section>
+<div class="toast" id="toastBg" role="status"><i class="ti ti-check" aria-hidden="true"></i><span id="toastTx"></span><span class="u" id="toastLk"></span></div>
 </div></div></div>
 ```
 
@@ -331,7 +354,21 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{b
 const $=id=>document.getElementById(id);
 var P;function fit(){const w=(P&&P.w)||1280,s=$('vp').clientWidth/w;$('app').style.width=w+'px';$('app').style.transform='scale('+s+')';$('vp').style.height=Math.round(720*s)+'px';}
 fit();window.addEventListener('resize',fit);
-const S={mode:'ask',menu:'0',git:'ok',pop:'0',act:'1'};
+const S={mode:'ask',menu:'0',git:'ok',pop:'0',act:'1',bg:'0'};
+const BGCAP={b1:'<b>Varian B · menu, ada giliran berjalan</b><br>Tanpa dialog: klik langsung meneruskan giliran yang sedang berjalan di chat ini ke latar. Butuh endpoint baru di backend (lihat catatan PR).',b2:'<b>Varian B · sesudah aksi</b><br>Baris giliran berubah menjadi penanda "running in background", composer bebas, kartu Background tasks memuat chat ini (2 running), toast singkat.',b3:'<b>Varian B · tanpa giliran berjalan</b><br>Item nonaktif; tooltip menjelaskan syaratnya.'};
+function bgView(){const b=S.bg;
+$('runBg').classList.toggle('hl',b==='b1');$('runBg').classList.toggle('dis',b==='b3');$('runBg').setAttribute('aria-disabled',b==='b3');
+$('tip').classList.toggle('on',b==='b3');if(b==='b3')$('tip').style.top=($('runBg').offsetTop-2)+'px';
+$('runrow').classList.toggle('on',b==='b1'||b==='b2');if(b==='b1'||b==='b2')$('scroll').scrollTop=1e5;
+$('runic').className='ti '+(b==='b2'?'ti-arrow-bar-to-down':'ti-loader-2 sp');
+$('runtx').innerHTML=b==='b2'?'Running in background · <button class="lk" style="margin-left:0">Background tasks</button>':'Running integration tests… 0:42';
+const rows=b==='b2';$('bgRows').classList.toggle('on',rows);$('bgN').textContent=rows?'2 running':'1 running';
+$('bgNewT').textContent='Migrasi data ke SQLite';
+$('toastBg').classList.toggle('on',b==='b2');
+$('toastTx').textContent='Moved to background';$('toastLk').textContent='View task';
+$('capBg').classList.toggle('on',b!=='0');if(b!=='0')$('capBg').innerHTML=BGCAP[b];
+document.querySelectorAll('.ctl button[data-bg]').forEach(x=>x.classList.toggle('on',x.dataset.bg===b));}
+function setBg(v){S.bg=v;S.menu=(v==='b1'||v==='b3')?'1':'0';apply()}
 const MODES={ask:['Ask','ti-hand-stop'],plan:['Plan','ti-list-numbers'],auto:['Auto','ti-bolt']};
 const WT='D:\\VSCode\\Works-AI-Agent\\.claude\\worktrees\\fase-14b-p2-4-mode-env-5e0d45';
 const G={ok:{pr:'#299',ci:''},run:{pr:'#299',ci:'run'},fail:{pr:'#299',ci:'fail'},nopr:{},wt:{pr:'#301',ci:'',wt:1,br:'fase-14b-p2-4-mode-env',nm:'fase-14b-p2-4-mode-env-5e0d45',pt:WT},conn:{conn:1},none:{none:1}};
@@ -346,7 +383,12 @@ const pop=!g.none&&S.pop!=='0';$('pop').classList.toggle('open',pop);$('pop').cl
 const mo=S.menu!=='0';$('menu').classList.toggle('open',mo);$('moreBtn').classList.toggle('on',mo);
 $('awake').classList.toggle('on',S.menu==='2');$('awake').setAttribute('aria-checked',S.menu==='2');
 $('actDot').style.display=S.act==='1'?'':'none';
-document.querySelectorAll('.ctl button[data-k]').forEach(b=>b.classList.toggle('on',S[b.dataset.k]===b.dataset.v));}
+document.querySelectorAll('.ctl button[data-k]').forEach(b=>b.classList.toggle('on',S[b.dataset.k]===b.dataset.v));
+if((S.bg==='b1'||S.bg==='b3')&&S.menu==='0')S.bg='0';
+bgView();}
+document.querySelectorAll('.ctl button[data-bg]').forEach(b=>b.onclick=e=>{e.stopPropagation();setBg(b.dataset.bg)});
+$('runBg').onclick=e=>{e.stopPropagation();if(S.bg==='b1')setBg('b2')};
+$('toastLk').onclick=e=>e.stopPropagation();
 document.querySelectorAll('.ctl button[data-k]').forEach(b=>b.onclick=e=>{e.stopPropagation();S[b.dataset.k]=b.dataset.v;apply()});
 $('moreBtn').onclick=e=>{e.stopPropagation();S.menu=S.menu==='0'?'1':'0';apply()};
 $('menu').onclick=e=>e.stopPropagation();
