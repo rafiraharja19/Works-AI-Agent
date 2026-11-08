@@ -111,3 +111,26 @@ describe("AppSidebar (rail)", () => {
     expect(nav.closest("aside")?.getAttribute("data-sidebar-mode")).toBe("rail");
   });
 });
+
+describe("AppSidebar container (5.1)", () => {
+  it("expanded: 240px column with a collapse button that switches to rail", async () => {
+    renderWithApp(<AppSidebar {...base} />, "/chat");
+    const nav = await screen.findByRole("navigation", { name: "Main" });
+    const aside = nav.closest("aside")!;
+    expect(aside.className).toContain("w-60");
+    expect(aside.className).toContain("bg-surface");
+    expect(aside.className).toContain("ease-(--ease-standard)");
+    expect(screen.getByRole("button", { name: "Collapse sidebar" })).toBeTruthy();
+  });
+
+  it("rail: 56px, no collapse button, badge pinned to the icon corner", async () => {
+    renderWithApp(<AppSidebar {...base} mode="rail" pending={3} />, "/chat");
+    const badge = await screen.findByLabelText("3 waiting");
+    expect(badge.className).toContain("absolute");
+    expect(badge.className).toContain("top-0.5");
+    const aside = screen.getByRole("navigation", { name: "Main" }).closest("aside")!;
+    expect(aside.className).toContain("w-14");
+    expect(screen.queryByRole("button", { name: "Collapse sidebar" })).toBeNull();
+    expect(aside.querySelector("[data-sidebar-recents]")).toBeNull();
+  });
+});

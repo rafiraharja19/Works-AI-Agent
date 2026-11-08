@@ -5,11 +5,14 @@ import { AppShellProvider, SIDEBAR_COLLAPSED_KEY, SIDEBAR_RAIL_KEY, useAppShell 
 
 /** 14b.2a: sidebar punya tiga keadaan (expanded, rail, hidden) yang berputar dan diingat. */
 function Probe() {
-  const { mode, collapsed, cycleMode } = useAppShell();
+  const { mode, collapsed, cycleMode, toggleRail } = useAppShell();
   return (
+    <>
     <button type="button" onClick={cycleMode} data-testid="probe">
       {mode}|{String(collapsed)}
     </button>
+    <button type="button" onClick={toggleRail} data-testid="rail" />
+    </>
   );
 }
 
@@ -51,5 +54,21 @@ describe("AppShell modes", () => {
     window.localStorage.setItem(SIDEBAR_COLLAPSED_KEY, "1");
     mount();
     expect(text()).toBe("hidden|true");
+  });
+});
+
+describe("AppShell toggleRail", () => {
+  it("switches expanded ↔ rail and leaves hidden for expanded", () => {
+    mount();
+    const rail = () => act(() => fireEvent.click(screen.getByTestId("rail")));
+    rail();
+    expect(text()).toBe("rail|false");
+    rail();
+    expect(text()).toBe("expanded|false");
+    act(() => fireEvent.click(screen.getByTestId("probe")));
+    act(() => fireEvent.click(screen.getByTestId("probe")));
+    expect(text()).toBe("hidden|true");
+    rail();
+    expect(text()).toBe("expanded|false");
   });
 });

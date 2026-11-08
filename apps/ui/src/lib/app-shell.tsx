@@ -30,6 +30,8 @@ type AppShell = {
   toggleSidebar: () => void;
   /** expanded → rail → hidden → expanded (layar lebar); di layar sempit sama dengan toggleSidebar. */
   cycleMode: () => void;
+  /** Tombol lipat sidebar dan toggle toolbar (5.1): expanded ↔ rail; dari hidden kembali ke expanded; di layar sempit sama dengan toggleSidebar. */
+  toggleRail: () => void;
   closeOverlay: () => void;
 };
 
@@ -113,6 +115,18 @@ export function AppShellProvider({ children }: { children: ReactNode }) {
     }
   }, [collapsed, railed]);
 
+  const toggleRail = useCallback(() => {
+    if (!isWideNow()) {
+      setOverlayOpen((open) => !open);
+      return;
+    }
+    const nextRail = collapsed ? false : !railed;
+    setCollapsed(false);
+    setRailed(nextRail);
+    store(SIDEBAR_COLLAPSED_KEY, false);
+    store(SIDEBAR_RAIL_KEY, nextRail);
+  }, [collapsed, railed]);
+
   const closeOverlay = useCallback(() => setOverlayOpen(false), []);
 
   const value = useMemo<AppShell>(
@@ -126,14 +140,15 @@ export function AppShellProvider({ children }: { children: ReactNode }) {
       setSearchOpen,
       toggleSidebar,
       cycleMode,
+      toggleRail,
       closeOverlay,
     }),
-    [wide, collapsed, railed, overlayOpen, searchOpen, toggleSidebar, cycleMode, closeOverlay],
+    [wide, collapsed, railed, overlayOpen, searchOpen, toggleSidebar, cycleMode, toggleRail, closeOverlay],
   );
   return <AppShellContext.Provider value={value}>{children}</AppShellContext.Provider>;
 }
 
-const FALLBACK: AppShell = { sidebarVisible: true, collapsed: false, docked: true, mode: "expanded", overlayOpen: false, searchOpen: false, setSearchOpen: () => undefined, toggleSidebar: () => undefined, cycleMode: () => undefined, closeOverlay: () => undefined };
+const FALLBACK: AppShell = { sidebarVisible: true, collapsed: false, docked: true, mode: "expanded", overlayOpen: false, searchOpen: false, setSearchOpen: () => undefined, toggleSidebar: () => undefined, cycleMode: () => undefined, toggleRail: () => undefined, closeOverlay: () => undefined };
 
 /** Di luar provider (mis. tes komponen tunggal) tombol toggle tidak melakukan apa pun. */
 export function useAppShell(): AppShell {
