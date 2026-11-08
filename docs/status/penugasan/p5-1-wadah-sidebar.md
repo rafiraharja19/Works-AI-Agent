@@ -73,3 +73,8 @@ Repo Works (Electron + React + FastAPI + SQLite lokal), Fase 14b, gelombang 4 re
 
 ### 2026-11-08
 PR 335 ditahan. Dua keputusan visual di luar mockup (tombol lipat `PanelLeftClose` di kanan header dan tidak tampil di rail; badge rail angka 16px) harus digambar di mockup dulu (sub-phase 5.1a, `p5-1a-mockup-lipat.md`). Badge: pemilik condong ke angka 16px. Setelah mockup disetujui, sesi ini menyesuaikan PR 335.
+
+## Pesan lanjutan dari main chat
+
+### 2026-11-08 — sesuaikan ke mockup 5.1a (PR 336 merge d75ee65e)
+Merge `origin/main`; tombol lipat tetap di kanan header saat expanded, tambah tombol buka (`PanelLeftOpen`) di bawah logo di mode rail (36×36); badge Inbox rail biru solid teks putih 16px `top:2px; right:0`; tes unit tombol buka; uji Electron ulang + screenshot `docs/status/uji-14b/p5-1/`; perbarui Status PR 335.
