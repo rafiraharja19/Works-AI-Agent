@@ -22,10 +22,28 @@ Dibuat oleh `scripts/mockup-spec.mjs` dari `docs/design/mockup-14b.html`. Jangan
 - Popover Git: Terbuka, galat ganti branch (`data-k="pop" data-v="2"`)
 - Rail: Ada aktivitas berjalan (`data-k="act" data-v="1"`)
 - Rail: Tanpa aktivitas (`data-k="act" data-v="0"`)
+- Lebar layar: 1280 (`data-p="w" data-v="1280"`)
+- Lebar layar: 1024 (`data-p="w" data-v="1024"`)
+- Side chat: Tertutup (`data-p="side" data-v="0"`)
+- Side chat: 380 (`data-p="side" data-v="380"`)
+- Side chat: Expand 640 (`data-p="side" data-v="640"`)
+- Keadaan 5.8a: 1280 · Expand (`id="p1b"`)
+- Keadaan 5.8a: 1024 · side chat · overlay (`id="p2b"`)
+- Keadaan 5.8a: 1024 · tanpa side chat · overlay (`id="p2b0"`)
 
 ## CSS
 
 ```css
+:root{--fill-accent:var(--border-accent);--on-accent:#ffffff;--fill-primary:var(--text-primary);--on-primary:var(--surface-2);--surface-2:#ffffff;--surface-1:#f2f2f7;--surface-0:#e5e5ea;
+--text-primary:#000000;--text-secondary:rgba(60,60,67,.75);--text-muted:rgba(60,60,67,.75);
+--border:rgba(60,60,67,.29);--border-strong:rgba(60,60,67,.4);--border-stronger:#8e8e93;
+--text-accent:#0062cc;--bg-accent:rgba(0,122,255,.12);--border-accent:#007aff;
+--text-danger:#bc1b11;--bg-danger:rgba(215,0,21,.12);--border-danger:#d70015;
+--text-success:#187034;--bg-success:rgba(52,199,89,.16);--border-success:#34c759;
+--text-warning:#a84b00;--bg-warning:rgba(255,149,0,.16);--border-warning:#ff9500;
+--font-sans:"Inter Variable",Inter,system-ui,"Segoe UI",sans-serif;--font-voice:"Source Serif 4",Georgia,"Times New Roman",serif;
+--font-mono:"JetBrains Mono",ui-monospace,"Cascadia Code",Consolas,monospace;
+--radius:8px;--pad-sm:8px;--pad-md:12px;--pad-lg:16px;--pad-xl:24px;--gap-xs:4px;--gap-sm:8px;--gap-md:12px;--gap-lg:16px;--gap-xl:24px;}
 @media (prefers-color-scheme: dark){:root:not([data-theme=light]){--surface-2:#1c1c1e;--surface-1:#2c2c2e;--surface-0:#3a3a3c;
 --text-primary:#ffffff;--text-secondary:rgba(235,235,245,.6);--text-muted:rgba(235,235,245,.6);
 --border:rgba(84,84,88,.6);--border-strong:rgba(84,84,88,.9);--border-stronger:#8e8e93;
@@ -166,6 +184,29 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{b
 .cap2{font-size:11px;color:var(--text-muted);padding:6px 8px 2px}
 .perr{font-size:12px;color:var(--text-danger);padding:4px 8px 6px;display:none}
 .menu.err .perr{display:block}
+/* 5.8a: rail + side chat di lebar sempit */
+.na *{transition:none!important}
+.cap58{display:none;font-size:12px;line-height:1.5;color:var(--text-secondary);padding:0 2px 8px}
+.cap58.on{display:block}.cap58 b{color:var(--text-primary);font-weight:500}
+.area.ovl{--insw:0px}
+.area.ovl .ins{right:10px;width:274px;padding:8px;background:var(--surface-2);border-radius:14px;z-index:6;box-shadow:0 8px 28px rgba(0,0,0,.22)}
+.area.tocb .scroll{padding-top:44px}
+.area.nar .scroll{padding-left:12px}
+.area.nar .um{max-width:100%;margin-left:0}
+.area.nar .ans,.area.nar .um{overflow-wrap:anywhere}
+.area.nar .chap::before,.area.nar .chap::after{display:none}
+.area.nar .chap span{padding:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.area.nar .acts .usage{display:none}
+.area.nar .foot{padding:24px 12px 12px}
+.area.nar .cmp{padding:8px}
+.area.nar .cmp .ph{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.area.nar .cb>.pill:not(#cmode){display:none}
+.area.nar #cmode span{display:none}
+.tabs .tl{flex:1;min-width:0;display:flex;align-items:center;gap:4px}
+.tabs .tr{display:flex;align-items:center;gap:2px;flex-shrink:0}
+.tabs .ib{flex-shrink:0}
+.tab{flex:0 1 130px;min-width:44px;max-width:none}
+.tab>span:first-child{min-width:0;flex:1}
 ```
 
 ## HTML
@@ -180,7 +221,10 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{b
 <div class="ctl"><span class="l">Git:</span><button data-k="git" data-v="ok" class="on">Terhubung, CI hijau</button><button data-k="git" data-v="run">CI berjalan</button><button data-k="git" data-v="fail">CI gagal</button><button data-k="git" data-v="nopr">Tanpa PR</button><button data-k="git" data-v="wt">Worktree</button><button data-k="git" data-v="conn">Belum terhubung</button><button data-k="git" data-v="none">Bukan repo</button></div>
 <div class="ctl"><span class="l">Popover Git:</span><button data-k="pop" data-v="0" class="on">Tertutup</button><button data-k="pop" data-v="1">Terbuka</button><button data-k="pop" data-v="2">Terbuka, galat ganti branch</button></div>
 <div class="ctl"><span class="l">Rail:</span><button data-k="act" data-v="1" class="on">Ada aktivitas berjalan</button><button data-k="act" data-v="0">Tanpa aktivitas</button></div>
-<div class="vp" id="vp"><div class="app" id="app">
+<div class="ctl"><span class="l">Lebar layar:</span><button data-p="w" data-v="1280" class="on">1280</button><button data-p="w" data-v="1024">1024</button></div>
+<div class="ctl"><span class="l">Side chat:</span><button data-p="side" data-v="0" class="on">Tertutup</button><button data-p="side" data-v="380">380</button><button data-p="side" data-v="640">Expand 640</button></div>
+<div class="ctl"><span class="l">Keadaan 5.8a:</span><button id="p1b">1280 · Expand</button><button id="p2b">1024 · side chat · overlay</button><button id="p2b0">1024 · tanpa side chat · overlay</button></div>
+<div id="shot"><div class="cap58" id="cap58"></div><div class="vp" id="vp"><div class="app" id="app">
 <aside class="sb">
 <div class="nv" style="color:var(--text-primary)"><span style="width:20px;height:20px;border-radius:5px;background:var(--fill-accent);color:var(--on-accent);display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:500">W</span><span style="font-weight:500">Works</span></div>
 <div class="nv"><i class="ti ti-edit" aria-hidden="true"></i>New chat</div>
@@ -278,14 +322,14 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{b
 </div></aside>
 </div>
 </section>
-</div></div>
+</div></div></div>
 ```
 
 ## JS
 
 ```js
 const $=id=>document.getElementById(id);
-function fit(){const s=$('vp').clientWidth/1280;$('app').style.transform='scale('+s+')';$('vp').style.height=Math.round(720*s)+'px';}
+var P;function fit(){const w=(P&&P.w)||1280,s=$('vp').clientWidth/w;$('app').style.width=w+'px';$('app').style.transform='scale('+s+')';$('vp').style.height=Math.round(720*s)+'px';}
 fit();window.addEventListener('resize',fit);
 const S={mode:'ask',menu:'0',git:'ok',pop:'0',act:'1'};
 const MODES={ask:['Ask','ti-hand-stop'],plan:['Plan','ti-list-numbers'],auto:['Auto','ti-bolt']};
@@ -302,8 +346,8 @@ const pop=!g.none&&S.pop!=='0';$('pop').classList.toggle('open',pop);$('pop').cl
 const mo=S.menu!=='0';$('menu').classList.toggle('open',mo);$('moreBtn').classList.toggle('on',mo);
 $('awake').classList.toggle('on',S.menu==='2');$('awake').setAttribute('aria-checked',S.menu==='2');
 $('actDot').style.display=S.act==='1'?'':'none';
-document.querySelectorAll('.ctl button').forEach(b=>b.classList.toggle('on',S[b.dataset.k]===b.dataset.v));}
-document.querySelectorAll('.ctl button').forEach(b=>b.onclick=e=>{e.stopPropagation();S[b.dataset.k]=b.dataset.v;apply()});
+document.querySelectorAll('.ctl button[data-k]').forEach(b=>b.classList.toggle('on',S[b.dataset.k]===b.dataset.v));}
+document.querySelectorAll('.ctl button[data-k]').forEach(b=>b.onclick=e=>{e.stopPropagation();S[b.dataset.k]=b.dataset.v;apply()});
 $('moreBtn').onclick=e=>{e.stopPropagation();S.menu=S.menu==='0'?'1':'0';apply()};
 $('menu').onclick=e=>e.stopPropagation();
 $('awake').onclick=e=>{e.stopPropagation();S.menu=S.menu==='2'?'1':'2';apply()};
@@ -311,23 +355,23 @@ $('gitBtn').onclick=e=>{e.stopPropagation();S.pop=S.pop==='0'?'1':'0';apply()};
 $('pop').onclick=e=>e.stopPropagation();
 document.addEventListener('click',()=>{S.menu='0';S.pop='0';apply();$('toc').classList.remove('open')});
 apply();
-function layoutToc(){setTimeout(()=>{const ins=$('area').classList.contains('noins')?0:282;const w=$('area').clientWidth-ins;$('toc').classList.toggle('wide',w>=860);$('toc').classList.remove('open')},260)}
-$('insBtn').onclick=()=>{const h=$('area').classList.toggle('noins');$('insBtn').classList.toggle('on',!h);layoutToc()};
+function layoutToc(now){const f=()=>{const c=$('area').classList,ins=c.contains('noins')||c.contains('ovl')?0:282;const w=$('area').clientWidth-ins;$('toc').classList.toggle('wide',w>=860);$('toc').classList.remove('open');meas()};if(now)f();else setTimeout(f,260)}
+$('insBtn').onclick=()=>{$('area').classList.toggle('noins');P.auto=0;sync58()};
 let tabs=[{t:'Apa beda WAL dan journal?',q:'Apa beda WAL dan journal mode di SQLite?',a:'WAL menulis perubahan ke berkas terpisah lalu menggabungkannya, jadi pembaca tidak terblokir saat ada penulis. Journal (rollback) mengunci seluruh berkas saat menulis.'},
 {t:'Perlu VACUUM rutin?',q:'Perlu VACUUM rutin tidak?',a:'Tidak wajib. Jalankan saat ukuran berkas jauh lebih besar dari datanya, misalnya setelah banyak penghapusan.'}];
 let cur=0,n=3;
 function render(){
-$('tabs').innerHTML=tabs.map((x,i)=>'<div class="tab'+(i===cur?' on':'')+'" data-i="'+i+'"><span>'+x.t+'</span><span class="x" data-x="'+i+'" aria-label="Close tab"><i class="ti ti-x" style="font-size:12px" aria-hidden="true"></i></span></div>').join('')+
-'<button class="ib" id="newTab" aria-label="New side chat"><i class="ti ti-plus" aria-hidden="true"></i></button><span style="margin-left:auto"></span><button class="ib" id="wideBtn" aria-label="Expand"><i class="ti ti-arrows-diagonal" aria-hidden="true"></i></button><button class="ib" id="closeSide" aria-label="Close side chat"><i class="ti ti-x" aria-hidden="true"></i></button>';
+$('tabs').innerHTML='<div class="tl">'+tabs.map((x,i)=>'<div class="tab'+(i===cur?' on':'')+'" data-i="'+i+'"><span>'+x.t+'</span><span class="x" data-x="'+i+'" aria-label="Close tab"><i class="ti ti-x" style="font-size:12px" aria-hidden="true"></i></span></div>').join('')+
+'<button class="ib" id="newTab" aria-label="New side chat"><i class="ti ti-plus" aria-hidden="true"></i></button></div><div class="tr"><button class="ib" id="wideBtn" aria-label="Expand"><i class="ti ti-arrows-diagonal" aria-hidden="true"></i></button><button class="ib" id="closeSide" aria-label="Close side chat"><i class="ti ti-x" aria-hidden="true"></i></button></div>';
 const x=tabs[cur];
 $('sbody').innerHTML=x?('<div class="ctxn"><i class="ti ti-eye" aria-hidden="true"></i>Reads "Migrasi data ke SQLite" · nothing here is added to it</div>'+(x.q?'<div class="sum">'+x.q+'</div><div class="sans">'+x.a+'</div><div style="display:flex;gap:2px;margin-left:-8px"><button class="ib" aria-label="Copy"><i class="ti ti-copy" aria-hidden="true"></i></button><button class="ib" aria-label="Send to main chat"><i class="ti ti-corner-up-left" aria-hidden="true"></i></button></div>':'<div class="hint">Ask a quick question about this chat. The main chat keeps going and is not changed.</div>')):'';
 document.querySelectorAll('.tab').forEach(el=>el.onclick=()=>{cur=+el.dataset.i;render()});
 document.querySelectorAll('.tab .x').forEach(el=>el.onclick=e=>{e.stopPropagation();tabs.splice(+el.dataset.x,1);if(!tabs.length){closeSide();return}cur=Math.min(cur,tabs.length-1);render()});
 $('newTab').onclick=()=>{tabs.push({t:'New side chat '+(n++)});cur=tabs.length-1;render()};
-$('wideBtn').onclick=()=>{$('side').classList.toggle('wide');layoutToc()};
+$('wideBtn').onclick=()=>{$('side').classList.toggle('wide');sync58()};
 $('closeSide').onclick=closeSide;}
-function openSide(){if(!tabs.length){tabs.push({t:'New side chat'});cur=0}render();$('side').classList.add('open');layoutToc()}
-function closeSide(){$('side').classList.remove('open','wide');layoutToc()}
+function openSide(){if(!tabs.length){tabs.push({t:'New side chat'});cur=0}render();$('side').classList.add('open');sync58()}
+function closeSide(){$('side').classList.remove('open','wide');sync58()}
 $('openSide').onclick=openSide;
 document.addEventListener('keydown',e=>{if(e.ctrlKey&&e.key===';'){e.preventDefault();openSide()}});
 $('tocBtn').onclick=e=>{e.stopPropagation();$('toc').classList.toggle('open')};
@@ -340,5 +384,40 @@ document.querySelectorAll('.msg').forEach(m=>{const b=m.querySelector('.pin');co
 b.onclick=()=>{const c=$('c'+id);if(pinned.has(id)){pinned.delete(id);c.classList.remove('on');b.classList.remove('pinned');b.setAttribute('aria-label','Pin as chapter')}else{pinned.add(id);c.classList.add('on');b.classList.add('pinned');b.setAttribute('aria-label','Unpin chapter')}toc();};});
 document.querySelectorAll('.chap .ct').forEach(t=>t.ondblclick=()=>{const i=document.createElement('input');i.value=t.textContent;t.replaceWith(i);i.focus();i.select();const done=()=>{t.textContent=i.value.trim()||t.textContent;i.replaceWith(t);toc()};i.onblur=done;i.onkeydown=e=>{if(e.key==='Enter')i.blur()}});
 ['1','2','3'].forEach(id=>document.querySelector('.msg[data-id="'+id+'"] .pin').click());
+P={w:1280,rv:'B',auto:0,show:0};
+/* 5.8a: rail + side chat di lebar sempit. 1280: A rail tetap terbuka, B rail menutup otomatis saat Expand dibuka bila kolom < 620.
+   1024: A rail tetap mengambang, B rail jadi panel overlay (Esc / klik luar menutup). */
+function sideW(){const s=$('side').classList;return s.contains('open')?(s.contains('wide')?640:380):0}
+function setSide(v){const s=$('side').classList;s.toggle('open',v>0);s.toggle('wide',v===640)}
+function cap58(){
+  const a=$('area').classList,sd=sideW(),open=!a.contains('noins'),ov=a.contains('ovl');
+  const col=$('scroll').querySelector('.col').offsetWidth;
+  const rail=open?(ov?'overlay':'mengambang'):(P.auto?'tertutup otomatis':'tertutup');
+  const note=P.w===1024?'Layar < 1280: rail menjadi panel overlay di atas kolom chat (kolom tidak bergeser). Esc atau klik di luar rail menutupnya; tombol toggle rail membukanya lagi.':('Saat Expand 640 dibuka dan kolom chat < 620 px (diukur dengan rail terbuka), rail menutup otomatis; tombol toggle rail tetap bisa membukanya (kolom menyempit lagi). Expand ditutup → rail dipulihkan bila tadi ditutup otomatis.');
+  const nar=col<320?' Batas minimal kolom (±320 px) tidak terpenuhi: tata letak dipadatkan, tidak layak dipakai.':'';
+  $('cap58').innerHTML='<b>'+P.w+' px · rail '+rail+' · side chat '+(sd?(sd===640?'Expand 640':sd):'tertutup')+' → kolom chat '+col+' px</b><br>'+note+nar;
+}
+function meas(){const a=$('area').classList,col=$('scroll').querySelector('.col').offsetWidth;a.toggle('nar',col<320);const t=$('toc').classList;a.toggle('tocb',t.contains('on')&&!t.contains('wide'))}
+function sync58(now){
+  const a=$('area').classList,B=P.rv==='B',sd=sideW();
+  if(B&&P.w===1280){
+    if(sd===640&&P.prev!==640&&!a.contains('noins')&&P.w-210-640-282-24-24<620){a.add('noins');P.auto=1}
+    else if(sd!==640&&P.auto){a.remove('noins');P.auto=0}
+  }else if(P.auto){a.remove('noins');P.auto=0}
+  P.prev=sd;a.toggle('ovl',P.w===1024);
+  $('insBtn').classList.toggle('on',!a.contains('noins'));
+  document.querySelectorAll('.ctl button[data-p]').forEach(b=>{const v=b.dataset.p==='side'?sd:P[b.dataset.p];b.classList.toggle('on',String(v)===b.dataset.v)});
+  fit();layoutToc(now);meas();
+  if(P.show){$('cap58').classList.add('on');cap58();if(!now)setTimeout(()=>{meas();cap58()},320)}
+}
+function inst(fn){document.body.classList.add('na');fn();void document.body.offsetWidth;sync58(true);setTimeout(()=>document.body.classList.remove('na'),80)}
+document.querySelectorAll('.ctl button[data-p]').forEach(b=>b.onclick=e=>{e.stopPropagation();P.show=1;const k=b.dataset.p,v=b.dataset.v;
+  if(k==='side'){if(+v&&!tabs.length){tabs.push({t:'New side chat'});cur=0}render();setSide(+v);sync58()}
+  else{P[k]=k==='w'?+v:v;sync58()}});
+const PRE={p1b:[1280,'B',640,1],p2b:[1024,'B',380,1],p2b0:[1024,'B',0,1]};
+Object.keys(PRE).forEach(id=>$(id).onclick=e=>{e.stopPropagation();const [w,rv,sd,r]=PRE[id];P.show=1;P.auto=0;P.prev=-1;P.w=w;P.rv=rv;
+  inst(()=>{render();setSide(sd);$('area').classList.toggle('noins',!r)})});
+document.addEventListener('click',e=>{const a=$('area').classList;if(a.contains('ovl')&&!a.contains('noins')&&!e.target.closest('#ins,#insBtn')){a.add('noins');sync58()}});
+document.addEventListener('keydown',e=>{const a=$('area').classList;if(e.key==='Escape'&&a.contains('ovl')&&!a.contains('noins')){a.add('noins');sync58()}});
 layoutToc();
 ```
