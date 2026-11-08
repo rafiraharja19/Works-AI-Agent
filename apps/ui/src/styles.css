@@ -1081,3 +1081,28 @@ input:focus-visible + [data-checkbox-box] {
   font-size: calc(var(--chat-body-size) - 0.125rem);
   line-height: 1.5;
 }
+
+/* 5.8: side chat masuk: lebar 0 -> ukuran panel, isi geser 24px + fade (mockup side-chat v3). Tutup tanpa animasi (panel dilepas). */
+@keyframes side-chat-grow {
+  from {
+    width: 0;
+  }
+}
+@keyframes side-chat-in {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .side-chat-enter {
+    animation: side-chat-grow var(--duration-base) var(--ease-standard);
+  }
+  .side-chat-enter > div {
+    animation: side-chat-in var(--duration-base) var(--ease-standard);
+  }
+}
+/* --insw diisi inline oleh routes/chat.tsx (282px saat rail terbuka); nilai dasar 0 supaya terdefinisi. */
+[data-chat-area] {
+  --insw: 0px;
+}
