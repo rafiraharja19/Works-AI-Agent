@@ -16,7 +16,7 @@ export function AppToolbar({ title, status, tabs, actions, bare }: { title: stri
       </IconButton>}
       {status ? (
         <div className="flex min-w-0 flex-1 items-center gap-2">
-          <h1 className={bare ? "ml-1.5 min-w-0 truncate text-headline" : "min-w-0 truncate text-headline"}>{title}</h1>
+          <h1 className={bare ? "ml-1.5 min-w-0 truncate text-toolbar-title" : "min-w-0 truncate text-headline"}>{title}</h1>
           {status}
         </div>
       ) : (

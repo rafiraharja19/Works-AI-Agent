@@ -90,6 +90,7 @@ Nilai murni Apple tidak semuanya lolos 4.5:1 untuk teks, sehingga dokumen ini me
 | `large-title` | 26 / 600 |
 | `title` | 20 / 600 |
 | `headline` | 15 / 600 |
+| `toolbar-title` | 14 / 500 (hanya judul `AppToolbar` halaman chat; mockup `.ttl`) |
 | `body` | 14 / 400 |
 | `callout` | 13 / 400 |
 | `footnote` | 12 / 400 |

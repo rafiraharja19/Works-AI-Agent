@@ -87,6 +87,8 @@ async function suite(theme, width) {
   check("urutan tombol", JSON.stringify(labels) === JSON.stringify(["Show browser", "Open work folder", "Open terminal", "More actions", "Show session rail"]), JSON.stringify(labels));
   const g = await ev(`(() => { const h = document.querySelector("header.app-toolbar"); const r = h.getBoundingClientRect(); const first = h.querySelector("button").getBoundingClientRect(); return { h: Math.round(r.height), border: getComputedStyle(h).borderBottomWidth, btn: [Math.round(first.width), Math.round(first.height)], sidebarBtn: !!h.querySelector('[aria-label="Toggle sidebar"]'), side: !!h.querySelector("[data-side-chat-toggle]"), badge: h.querySelector("[data-mode-badge]")?.textContent, title: h.querySelector("h1")?.textContent }; })()`);
   check("toolbar 46 px, tanpa border, tombol 30x30, tanpa tombol sidebar/Side chat", g.h === 46 && g.border === "0px" && g.btn[0] === 30 && g.btn[1] === 30 && !g.sidebarBtn && !g.side, JSON.stringify(g));
+  const ttl = await ev(`(() => { const cs = getComputedStyle(document.querySelector("header.app-toolbar h1")); return [cs.fontWeight, cs.fontSize]; })()`);
+  check("judul toolbar 14px / 500", ttl[0] === "500" && ttl[1] === "14px", JSON.stringify(ttl));
   check("badge Mode tampil", Boolean(g.badge), `${g.title} / ${g.badge}`);
   const enabled = await ev(`[${btn("Open work folder")}, ${btn("Open terminal")}].map((b) => b.getAttribute("aria-disabled"))`);
   check("Folder/Terminal aktif pada folder kerja", enabled.every((v) => v === null), JSON.stringify(enabled));
