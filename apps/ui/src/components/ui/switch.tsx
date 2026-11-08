@@ -4,15 +4,22 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 /**
- * Sakelar nyala/mati (docs/design/apple-design.md §4). Tombol `role="switch"` dengan `aria-checked`; Space dan Enter mengubahnya
- * (perilaku bawaan tombol). Trek 36x20 px, target klik mengikuti baris pembungkus. Hanya token desain.
+ * Sakelar nyala/mati (docs/design/apple-design.md §4; acuan `.tg` di mockup-14b-spec/settings.md). Tombol `role="switch"` dengan
+ * `aria-checked`; Space dan Enter mengubahnya (perilaku bawaan tombol). `size="default"` 32x18 (knob 14, inset 2px);
+ * `size="sm"` 28x16 untuk rail dan menu (knob 12). Target klik mengikuti baris pembungkus. Hanya token desain.
  */
 type SwitchProps = Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "onChange" | "role"> & {
   checked: boolean;
   onCheckedChange: (checked: boolean) => void;
+  size?: "default" | "sm";
 };
 
-export const Switch = React.forwardRef<HTMLButtonElement, SwitchProps>(({ checked, onCheckedChange, className, disabled, type = "button", ...props }, ref) => (
+const SWITCH_SIZE = {
+  default: { track: "h-[18px] w-8", knob: "h-3.5 w-3.5", off: "translate-x-0.5", on: "translate-x-3.5" },
+  sm: { track: "h-4 w-7", knob: "h-3 w-3", off: "translate-x-0.5", on: "translate-x-3" },
+} as const;
+
+export const Switch = React.forwardRef<HTMLButtonElement, SwitchProps>(({ checked, onCheckedChange, className, disabled, size = "default", type = "button", ...props }, ref) => (
   <button
     ref={ref}
     type={type}
@@ -20,17 +27,23 @@ export const Switch = React.forwardRef<HTMLButtonElement, SwitchProps>(({ checke
     aria-checked={checked}
     disabled={disabled}
     data-state={checked ? "checked" : "unchecked"}
+    data-size={size}
     onClick={() => onCheckedChange(!checked)}
     className={cn(
-      "relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border border-transparent transition-colors duration-(--duration-fast) ease-(--ease-standard) disabled:cursor-not-allowed disabled:opacity-40",
-      checked ? "bg-switch-on" : "bg-switch-off",
+      "relative inline-flex shrink-0 cursor-pointer items-center rounded-full transition-colors duration-(--duration-fast) ease-(--ease-standard) disabled:cursor-not-allowed disabled:opacity-40",
+      SWITCH_SIZE[size].track,
+      checked ? "bg-switch-on" : "bg-border-strong",
       className,
     )}
     {...props}
   >
     <span
       aria-hidden="true"
-      className={cn("pointer-events-none block size-4 rounded-full bg-primary-foreground transition-transform duration-(--duration-fast) ease-(--ease-standard)", checked ? "translate-x-4" : "translate-x-0.5")}
+      className={cn(
+        "pointer-events-none block rounded-full bg-switch-knob transition-transform duration-(--duration-fast) ease-(--ease-standard)",
+        SWITCH_SIZE[size].knob,
+        checked ? SWITCH_SIZE[size].on : SWITCH_SIZE[size].off,
+      )}
     />
   </button>
 ));

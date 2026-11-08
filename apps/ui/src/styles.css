@@ -128,6 +128,7 @@
   --color-ring: var(--accent);
   --color-switch-on: var(--switch-on);
   --color-switch-off: var(--switch-off);
+  --color-switch-knob: var(--switch-knob);
 
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
@@ -182,6 +183,7 @@
   --border-emphasis: #8e8e93; /* batas kontrol interaktif >= 3:1 */
   --switch-on: var(--accent); /* trek Switch nyala, >= 3:1 (WCAG 1.4.11) */
   --switch-off: #8e8e93; /* trek Switch mati, nilai tetap */
+  --switch-knob: #ffffff; /* bulatan Switch, putih di kedua tema (mockup) */
   --accent: #0a84ff; /* systemBlue: cincin fokus, seleksi, ikon aktif */
   --accent-link: #4da3ff; /* teks/tautan dan tint, kontras >= 4.5:1 di atas surface */
   --accent-foreground: #000000;
@@ -239,6 +241,7 @@
   --border-emphasis: #8e8e93; /* batas kontrol interaktif >= 3:1 */
   --switch-on: var(--accent);
   --switch-off: #86868b;
+  --switch-knob: #ffffff;
   --accent: #007aff;
   --accent-link: #0062cc;
   --accent-foreground: #ffffff;
