@@ -4,6 +4,7 @@
  */
 
 import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, nativeTheme, net, Notification, powerSaveBlocker, protocol, screen, session, shell, Tray } from "electron";
+import { spawn } from "node:child_process";
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -14,6 +15,7 @@ import { buildCsp } from "./csp.mjs";
 import { needsKeepAwake } from "./keep-awake.mjs";
 import { quitDialogOptions, restartDecision, runningTasks } from "./lifecycle.mjs";
 import { notificationText, watchNotifications } from "./notifications.mjs";
+import { openFolder as openPathFolder, openTerminal, pickFile, pickFolder } from "./path-ipc.mjs";
 import { applySettingsPatch, loadSettings, loadState, saveSettings, saveState, startupStatus } from "./settings.mjs";
 import { mimeFor, resolveStaticPath, responseHeaders } from "./static-files.mjs";
 import { normalizeThemeChoice, resolveTheme, splashHtml, titleBarOverlay, windowBackground, windowChrome } from "./theme.mjs";
@@ -576,6 +578,12 @@ function buildAppMenu() {
   );
 }
 
+function pathDeps() {
+  // Jawaban dialog palsu hanya untuk uji/pengembangan, tidak pernah di aplikasi terpasang.
+  const testPick = !app.isPackaged ? process.env.WORKS_TEST_PICK_PATH : undefined;
+  return { shell, dialog, spawn, platform: process.platform, window: state.window, testPick };
+}
+
 function registerIpc() {
   ipcMain.on("works:connection", (event) => {
     event.returnValue = isTrustedUrl(event.senderFrame?.url ?? "") ? state.connection : { apiBase: "", token: "", version: "", platform: "" };
@@ -587,10 +595,13 @@ function registerIpc() {
   ipcMain.handle("desktop:quit", (event) => (assertTrusted(event), requestQuit()));
   ipcMain.handle("desktop:open-folder", async (event, which) => {
     assertTrusted(event);
-    const target = which === "logs" ? logsDir() : which === "data" ? dataRoot : null;
-    if (!target) throw new Error("folder tidak dikenal");
-    return shell.openPath(target);
+    if (which === "logs") return shell.openPath(logsDir());
+    if (which === "data") return shell.openPath(dataRoot);
+    return openPathFolder(pathDeps(), which); // jalur absolut folder kerja; divalidasi di path-ipc.mjs
   });
+  ipcMain.handle("desktop:open-terminal", (event, path) => (assertTrusted(event), openTerminal(pathDeps(), path)));
+  ipcMain.handle("desktop:pick-folder", (event, defaultPath) => (assertTrusted(event), pickFolder(pathDeps(), defaultPath)));
+  ipcMain.handle("desktop:pick-file", (event, filter, defaultPath) => (assertTrusted(event), pickFile(pathDeps(), filter, defaultPath)));
   ipcMain.handle("desktop:test-notification", (event) => (assertTrusted(event), osNotify("Works", "Notifications are working.", "#/settings?section=desktop")));
   ipcMain.handle("desktop:check-updates", async (event) => (assertTrusted(event), state.updates ? state.updates.check({ manual: true }) : "unavailable"));
   ipcMain.handle("desktop:restart-backend", async (event) => (assertTrusted(event), restartBackend()));

@@ -153,6 +153,71 @@ async def get_git_info(conversation_id: str) -> dict:
     return await asyncio.to_thread(work)
 
 
+class SwitchBranchRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    branch: str = Field(max_length=200)
+
+
+class SwitchWorktreeRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    path: str = Field(max_length=2000)
+
+
+def _git_target(conversation_id: str) -> str:
+    """Folder kerja untuk operasi git yang mengubah: 404 bila percakapan tidak ada, 409 bila giliran agen berjalan, 400 bila tanpa folder."""
+    from channels import layer
+
+    _found(chat_data.get_conversation(conversation_id))
+    if layer.runs.active_for(conversation_id):
+        raise api_error(409, "conversation_busy", "Wait for the answer to finish, or stop it, before changing branch or worktree.")
+    folder = chat_data.get_work_folder(conversation_id)
+    if not folder:
+        raise api_error(400, "git_no_folder", "This conversation has no work folder.")
+    return folder
+
+
+@router.post("/api/conversations/{conversation_id}/git/switch")
+async def switch_git_branch(conversation_id: str, body: SwitchBranchRequest) -> dict:
+    """Ganti ke cabang lokal yang ada; ditolak bila pohon kerja kotor atau agen sedang bekerja."""
+
+    def work() -> dict:
+        import worktrees
+
+        folder = _git_target(conversation_id)
+        try:
+            moved = worktrees.switch_branch(folder, body.branch)
+        except worktrees.WorktreeError as exc:
+            dirty = str(exc) == worktrees.DIRTY_MESSAGE
+            raise api_error(409 if dirty else 400, "git_dirty" if dirty else "git_switch_invalid", str(exc)) from None
+        audit.record("git:switch", "admin", "executed", summary="ganti cabang git", detail={"folder": folder, **moved}, conversation_id=conversation_id, actor="user")
+        return {"git": worktrees.git_info(folder), **moved}
+
+    return await asyncio.to_thread(work)
+
+
+@router.post("/api/conversations/{conversation_id}/git/worktree")
+async def switch_git_worktree(conversation_id: str, body: SwitchWorktreeRequest) -> dict:
+    """Pilih worktree dari repo yang sama sebagai folder kerja percakapan (memakai ``set_work_folder``, yang mencatat audit)."""
+
+    def work() -> dict:
+        import worktrees
+
+        folder = _git_target(conversation_id)
+        try:
+            target = worktrees.resolve_worktree(folder, body.path)
+            saved = chat_data.set_work_folder(conversation_id, target)
+        except worktrees.WorktreeError as exc:
+            raise api_error(400, "git_worktree_invalid", str(exc)) from None
+        except chat_data.WorkFolderError as exc:
+            raise api_error(400, "work_folder_invalid", str(exc)) from None
+        worktrees.invalidate_info(folder, target)
+        return {"work_folder": saved, "is_default": False, "git": worktrees.git_info(saved) if saved else None}
+
+    return await asyncio.to_thread(work)
+
+
 @router.put("/api/conversations/{conversation_id}/work-folder")
 async def put_work_folder(conversation_id: str, body: WorkFolderRequest) -> dict:
     def work() -> dict:

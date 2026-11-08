@@ -140,7 +140,7 @@ try {
     apiBase = info.base;
     assert.match(info.base, /^http:\/\/127\.0\.0\.1:\d+$/);
     assert.ok(info.token >= 40);
-    assert.deepEqual(info.keys, ["checkUpdates", "getSettings", "getTheme", "onCommand", "openFolder", "platform", "quit", "restartBackend", "setSettings", "setTheme", "testNotification", "version"]);
+    assert.deepEqual(info.keys, ["checkUpdates", "getSettings", "getTheme", "onCommand", "openFolder", "openTerminal", "pickFile", "pickFolder", "platform", "quit", "restartBackend", "setSettings", "setTheme", "testNotification", "version"]);
     assert.deepEqual([info.require, info.process, info.module], ["undefined", "undefined", "undefined"]);
   });
 
