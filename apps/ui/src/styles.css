@@ -64,6 +64,7 @@
   --radius-sm: 4px;
   /* Tiga radius utama (14b.6a): kontrol 8, kartu 12, composer/bubble 16. xs/sm hanya untuk detail kecil (kode inline, indikator). */
   --radius-md: 8px;
+  --radius-control: 8px; /* radius kontrol (mockup --radius) */
   --radius-lg: 12px;
   --radius-xl: 12px;
   --radius-2xl: 16px;
@@ -458,14 +459,12 @@ svg.lucide {
 .ask-surface input,
 .ask-surface textarea {
   border: 1px solid var(--border-emphasis);
-  outline: none;
 }
 .ask-surface input:focus,
 .ask-surface input:focus-visible,
 .ask-surface textarea:focus,
 .ask-surface textarea:focus-visible {
   border-color: var(--muted);
-  outline: none;
 }
 
 /* macOS Code Window */
@@ -677,7 +676,6 @@ svg.lucide {
   font-family: var(--font-mono);
   font-size: 13px;
   border-radius: var(--radius-sm);
-  outline: none;
   transition:
     border-color var(--duration-fast) var(--ease-standard),
     box-shadow var(--duration-fast) var(--ease-standard);
@@ -690,7 +688,7 @@ svg.lucide {
   color: var(--muted);
 }
 
-/* Scrollbar tipis global (14b.6a): jalur 8 px, thumb 4 px, tanpa panah. Jangan memasang `scrollbar-width`/`scrollbar-color` pada `*`:
+/* Scrollbar tipis global (14b.6a, 4.1): jalur 8 px, thumb 4 px, tanpa panah (`.thin` di mockup 14b). Jangan memasang `scrollbar-width`/`scrollbar-color` pada `*`:
    di Chromium properti standar itu mematikan `::-webkit-scrollbar*` (panah muncul lagi, N14b-36) dan, karena tak berlapis, mengalahkan utilitas `[scrollbar-width:none]`. */
 ::-webkit-scrollbar {
   width: 8px;
@@ -704,12 +702,19 @@ svg.lucide {
 }
 ::-webkit-scrollbar-thumb {
   background: var(--border-strong);
-  border-radius: var(--radius-full);
+  border-radius: var(--radius-control);
   border: 2px solid transparent;
   background-clip: content-box;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--accent);
+  background-color: var(--muted); /* background-color, bukan shorthand: shorthand mereset background-clip */
+}
+/* Chromium 121+: `scrollbar-width` mematikan ::-webkit-scrollbar, jadi hanya untuk peramban tanpa dukungan itu. */
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-strong) transparent;
+  }
 }
 /* Side chat (R7, N14b-68): strip tab tanpa bilah gulir. Harus tak berlapis agar menang atas `*` di atas. */
 .side-chat-strip {
@@ -718,10 +723,23 @@ svg.lucide {
 .side-chat-strip::-webkit-scrollbar {
   display: none;
 }
-/* 14b.10e-3 (keputusan pemilik 2026-11-03): tidak ada outline, cincin, atau cahaya fokus di komponen mana pun. */
-:focus,
-:focus-visible {
+/* 4.1 / A1 (keputusan pemilik L1, mencabut O3 14b.10e-3): cincin fokus hanya untuk fokus keyboard; tekan = scale .98. */
+:focus:not(:focus-visible) {
   outline: none;
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+button:not(:disabled):active {
+  transform: scale(0.98);
+}
+/* Hairline: batas 0.5px (mockup `--border`); varian -strong untuk kontrol. */
+.border-hairline {
+  border: 0.5px solid var(--border);
+}
+.border-hairline-strong {
+  border: 0.5px solid var(--border-strong);
 }
 
 /* Windows Contrast themes mengganti warna penulis. State dipertegas dengan

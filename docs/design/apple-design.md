@@ -101,19 +101,43 @@ Teks percakapan tetap memakai `--chat-*` (16px). WAJIB: hanya token di atas. JAN
 - **Spasi:** kelipatan 4 (4/8/12/16/24/32). Penjajaran ikon dan teks secara optik.
 - **Radius:** kontrol 6px, kartu 10px, popover/dialog 12px, pill 999px (berlaku sampai 14b.6). **[14b.6]** Tiga radius: **kontrol 8px**, **kartu dan popover/dialog 12px**, **composer dan bubble pengguna 16px**; pill 999px. Token `xs/sm/md/lg/xl/2xl` lama diganti `control/card/composer`, dan sisa `border-radius` px mentah di CSS dihapus. JANGAN `rounded-[…]`.
 - **Shadow:** dua token, `--shadow-popover` dan `--shadow-window`. Kartu biasa tanpa shadow (garis `border`).
-- **Motion:** dua token, `--ease-standard` dengan durasi 150 ms (state kontrol) dan 250 ms (panel, sheet). Tanpa overshoot. JANGAN `transition-all` atau efek kartu terangkat. **Pengecualian [14b.10e-3]:** komponen tombol (`Button`, `IconButton`) memakai efek *pop up* saat hover (naik 1 px, skala 1,03, bayangan tipis; mati bila reduced motion).
+- **Motion:** dua token, `--ease-standard` dengan durasi 150 ms (state kontrol) dan 250 ms (panel, sheet). Tanpa overshoot. JANGAN `transition-all` atau efek kartu/tombol terangkat atau membesar saat hover. **[4.1, A1]** Pengecualian pop up 14b.10e-3 dihapus: hover tombol = ganti latar saja; tekan = `button:active { transform: scale(.98) }` (global di `styles.css`).
 - **z-index:** token berurutan: `content` < `sticky` < `sidebar-overlay` < `popover` < `dialog` < `toast`. **[14b.6]** JANGAN `z-[…]`; panel layar penuh pun memakai token.
 
 ### 2.5 Token tambahan 14b **[14b.6]**
 - **Serif jawaban:** Source Serif 4 (aset lokal, lisensi OFL) hanya untuk teks jawaban asisten (`--font-answer`, leading 1,65). Chrome, label, dan bubble pengguna tetap Inter. Teks percakapan lain tetap `--chat-*`.
+- **Hairline dan radius kontrol [4.1]:** utilitas `border-hairline` (0.5px `border`) dan `border-hairline-strong` (0.5px `border-strong`); token `--radius-control` 8px (`rounded-control`). Dipakai pertama di `Button` secondary.
 - **Berat huruf:** hanya 400 dan 600. JANGAN 500 atau 700 (`font-bold` menjadi 600).
 - **Monospace:** hanya untuk kode, jalur, perintah, dan output tool. Bukan untuk label, lencana, atau judul.
 - **Ukuran kontrol:** ikon kontrol 32 px (`rounded` token kontrol); target klik minimum 24 px; tombol kirim/stop composer 32 px.
-- **Scrollbar global:** tipis (lebar 8 px, thumb 4 px, tanpa panah), selalu di tepi paling kanan viewport dan tidak disembunyikan. Area gulir yang tertutup panel melayang memakai `padding-right` selebar panel, bukan menggeser kolom.
+- **Scrollbar global [4.1]:** tipis (lebar 8 px, track transparan, thumb `border-strong` radius 8 dengan batas 2 px transparan sehingga tampak 4 px, hover thumb `muted-foreground`, tanpa panah; `scrollbar-width` hanya di `@supports not selector(::-webkit-scrollbar)`), selalu di tepi paling kanan viewport dan tidak disembunyikan. Area gulir yang tertutup panel melayang memakai `padding-right` selebar panel, bukan menggeser kolom.
 - **Baris aktivitas (K12):** header grup `callout` (13 px) dengan warna `muted-foreground`; output tool mono `footnote` (12 px); ikon garis 14 px. **[Revisi 2026-11-04, R4b]** Ukuran teks baris aktivitas memakai `--chat-body-size`, sans (bukan serif), warna abu-abu (`muted-foreground`); output tool tetap mono.
 - **Lebar kolom chat [Revisi 2026-11-04, R6]:** satu token `--chat-column-width` untuk pesan, dock, goal bar, todo bar, composer chat, dan prosa. Tanpa `max-w-3xl` atau `max-w-[768px]` di berkas chat selain token itu. Composer landing mengikuti keputusan sub-fase 14b.3 (tabel komparasi di rencana-14b.md).
 - **Motion:** konstanta di `lib/motion.ts` (150 ms state kontrol, 250 ms panel/sheet, `--ease-standard`, spring tanpa overshoot). Semua animasi framer-motion memakainya dan menghormati `prefers-reduced-motion`; animasi putar/denyut memakai `motion-safe`.
 - **Token tak terdefinisi dilarang:** setiap `var(--x)` yang dipakai harus terdefinisi (`--fg-dim` dan `--glow` dihapus atau didefinisikan). Dijaga `design-tokens.test.ts`.
+
+### 2.6 Padanan token mockup 14b → Works [4.1]
+Mockup (`mockup-14b.html`, `docs/design/mockup-14b-spec/_root.md`) memakai nama sendiri; kode memakai kolom kanan. Nilai warna sama; tidak ada token baru kecuali hairline dan radius kontrol.
+
+| Mockup | Works (utilitas Tailwind / variabel) |
+|---|---|
+| `--surface-2` (#fff) | `background` |
+| `--surface-1` (#f2f2f7), latar hover tombol | `surface` |
+| `--surface-0` (#e5e5ea) | `surface-2` |
+| `--text-primary` | `foreground` |
+| `--text-secondary`, `--text-muted` | `muted-foreground` (`--muted`) |
+| `--border` | `border` (hairline: `border-hairline`) |
+| `--border-strong` | `border-strong` (`border-hairline-strong`) |
+| `--border-stronger` | `border-emphasis` |
+| `--text-accent` | `accent-link` |
+| `--bg-accent` | `accent` 12% (`bg-accent/12`) atau `status-info-bg` |
+| `--border-accent` (cincin fokus) | `accent` (`--accent`) |
+| `--text-danger` / `--border-danger` / `--bg-danger` | `destructive-text` / `destructive` / `status-danger-bg` |
+| `--text-success` / `--border-success` / `--bg-success` | `success-text` / `success` / `status-success-bg` |
+| `--text-warning` / `--border-warning` / `--bg-warning` | `warning-text` / `warning` / `status-warning-bg` |
+| `--font-sans` / `--font-voice` / `--font-mono` | `font-sans` / `font-serif` (jawaban, `--font-answer`) / `font-mono` |
+| `--radius` (8px) | `rounded-control` (`--radius-control`) |
+| `--pad-*`, `--gap-*` (8/12/16/24, 4/8/12/16/24) | skala spasi Tailwind (`2`, `3`, `4`, `6`; `1`, `2`, `3`, `4`, `6`) |
 
 ## 3. Tata letak jendela
 - Struktur: **sidebar source list** (kiri) → **kolom konten** → inspector kanan opsional; **toolbar terpadu** per halaman (toggle sidebar, judul, aksi utama di kanan).
@@ -214,7 +238,7 @@ Baris bertanda "sudah ada" diambil dari `useShortcut(...)` di `apps/ui/src` per 
 - HIG: [Menus](https://developer.apple.com/design/human-interface-guidelines/menus), [Keyboards](https://developer.apple.com/design/human-interface-guidelines/keyboards).
 
 ## 6. Interaksi dan feedback
-- **State:** setiap kontrol punya hover, pressed (`active:`), disabled, selected. **[14b.10e-3, keputusan pemilik 2026-11-03]** Tidak ada outline, cincin, atau cahaya fokus di komponen mana pun (`:focus`/`:focus-visible` = `outline: none`, tanpa `--accent-glow`); dijaga `a11y-14-5-a.test.tsx` dan ESLint. Risiko tercatat: fokus keyboard tidak terlihat (WCAG 2.4.7). **[Revisi 2026-11-04, N14b-53 ditutup]** Keputusan pemilik: tanpa cincin fokus, termasuk di `forced-colors`; tidak ada pengecualian tambahan. Catatan R0: kotak centang 14b.17a memakai batas 2 px `--accent-link` saat fokus (`styles.css`, `dbf86df`); apakah itu tetap dianggap pengecualian: perlu konfirmasi pemilik.
+- **State:** setiap kontrol punya hover, pressed (`active:`), disabled, selected. **[4.1, A1, keputusan pemilik L1; mencabut O3 14b.10e-3]** Fokus keyboard memakai `:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }` (hanya keyboard, bukan klik mouse pada tombol; `:focus:not(:focus-visible)` tanpa outline). Tanpa `--accent-glow`; dijaga `a11y-14-5-a.test.tsx`. Komposer (`.composer-input`) tetap tanpa outline di isian karena pembungkusnya yang menjadi permukaan. ~~[Revisi 2026-11-04, N14b-53] tanpa cincin fokus~~ dicabut oleh A1 (4.1).
 - **Loading:** `Spinner` (`role="status"`); JANGAN teks "Loading…" polos. Tampilan dengan daftar memakai skeleton bila memuat > 300 ms.
 - **Empty state:** `EmptyState` = ikon + satu kalimat + satu aksi. JANGAN teks putus-putus.
 - **Error:** pesan menjelaskan apa yang terjadi dan apa yang bisa dilakukan; bukan kode mentah.
@@ -339,6 +363,7 @@ Baris bertanda "sudah ada" diambil dari `useShortcut(...)` di `apps/ui/src` per 
 | 2026-11-04 | Kontrol formulir resmi dikunci gerbang (§4): `NativeSelect` dihapus, `Checkbox` dibatasi pada 7 berkas pengecualian, input bawaan checkbox/tanggal/jam/berkas dilarang di luar `components/ui` [14b.17g] | Keputusan pemilik 2026-11-04 (N14b-21); HIG Components | Tampilan kontrol seragam di semua layar; mencegah kemunduran ke kontrol bawaan peramban |
 | 2026-11-04 | Revisi audit 14b (R0, dokumen): §2.5 teks baris aktivitas = `--chat-body-size` sans abu-abu; K12 dan mockup acuan = accordion per aksi, narasi memutus grup; K1 "Reconnecting…" pindah ke kolom chat sebagai baris aktivitas; satu token `--chat-column-width`; urutan toolbar chat Session Rail · Side chat · ⋯ (Globe, Terminal, Folder menyusul lewat sub-fase Folder kerja); tanpa cincin fokus (N14b-53 ditutup) | Keputusan pemilik 2026-11-04 ([rencana-revisi-audit-14b.md](rencana-revisi-audit-14b.md), N14b-43, 53, 69, 80, 83, 86, 67) | Kode mengikuti setelah irisan R4b, R4d, R6, R8 di-merge; sampai saat itu kode lama berlaku |
 | 2026-11-06 | G1: sidebar sesuai mockup (240/56 px, logo W, ikon +, baris 34/30 px); ikon WhatsApp dan Telegram buatan sendiri (`components/icons/`); `scrollbar-width`/`scrollbar-color` dihapus dari `*` | Keputusan pemilik 2026-11-04 (N14b-24, N14b-25); N14b-36 | Pengecualian Lucide hanya untuk dua ikon kanal tanpa padanan Lucide bermerek; properti `scrollbar-width` di `*` mematikan `::-webkit-scrollbar*` di Chromium sehingga panah muncul |
+| 2026-11-08 | 4.1 token global: fokus keyboard 2px `accent` offset 2, tekan `scale(.98)`, hover tombol tanpa pop up; hairline, `--radius-control`, scrollbar sesuai `.thin`; tabel padanan §2.6 | Keputusan pemilik L1/A1 (rencana-perbaikan-pasca-audit-14b); WCAG 2.4.7 | Mencabut O3 (14b.10e-3) dan efek pop up; mockup 14b sumber kebenaran |
 
 ## Tautan HIG (14 area audit, semua halaman diperiksa ada pada 2026-10-23)
 | # | Area | Tautan |

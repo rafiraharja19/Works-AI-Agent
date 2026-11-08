@@ -50,13 +50,12 @@ describe("14.5-e: motion", () => {
     expect(bad).toEqual([]);
   });
 
-  it("tidak ada efek terangkat/membesar saat hover atau ditekan, kecuali komponen tombol (14b.10e-3: hover pop up)", () => {
-    const BUTTONS = new Set(["components/ui/button.tsx", "components/icon-button.tsx"]);
-    expect(offenders(/(?:group-)?hover:-?translate-y|(?:group-)?hover:scale|active:scale|active:translate/g, (file) => BUTTONS.has(file))).toEqual([]);
-    for (const name of BUTTONS) expect(files.find((file) => file.name === name)!.text).toMatch(/motion-reduce:hover:transform-none/);
+  it("tidak ada efek terangkat/membesar saat hover; tekan = scale .98 global di CSS (4.1/A1, pop up 10e-3 dihapus)", () => {
+    expect(offenders(/(?:group-)?hover:-?translate-y|(?:group-)?hover:scale|active:scale|active:translate/g)).toEqual([]);
     const css = files.find((file) => file.name === "styles.css")!.text;
     const lifted = [...css.matchAll(/([^{}]*:hover[^{}]*)\{([^}]*)\}/g)].filter((match) => /transform:\s*translateY\(-\d+px\)/.test(match[2]!)).map((match) => match[1]!.trim());
     expect(lifted).toEqual([]);
+    expect(css).toMatch(/button:not\(:disabled\):active\s*\{\s*transform:\s*scale\(0\.98\)/);
   });
 
   it("token motion didefinisikan: 150 ms, 250 ms, satu kurva", () => {
