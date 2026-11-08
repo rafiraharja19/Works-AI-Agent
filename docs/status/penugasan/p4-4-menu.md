@@ -1,14 +1,14 @@
 # 14b 4.4 Menu
 
 - Nama sesi: `p4-4-menu`
-- Id sesi: (diisi setelah sesi dimulai)
-- Dimulai: (diisi setelah sesi dimulai)
+- Id sesi: `local_06867faf-c4fb-4dba-a97d-8ef56e521c10`
+- Dimulai: 2026-11-08
 - Cara mulai: user_asked
 - Model / effort: claude-sonnet-5-5 / medium
 - Konteks: fresh
-- Branch: `fase-14b-p4-4-menu`
+- Branch: `claude/fase-14b-p4-4-menu-1859a3`
 - Batch: 4A gelombang 2 (bersama 4.5 dan 4.6; mulai setelah gelombang 1 merge)
-- PR: (belum)
+- PR: [#331](https://github.com/rafiraharja19/Works-AI-Agent/pull/331) (MERGED)
 
 ## Brief
 

@@ -1,14 +1,14 @@
 # 14b 4.3 Switch
 
 - Nama sesi: `p4-3-switch`
-- Id sesi: (diisi setelah sesi dimulai)
-- Dimulai: (diisi setelah sesi dimulai)
+- Id sesi: `local_dcb509e3-4ae7-4b7a-84e8-d95de3b5543c`
+- Dimulai: 2026-11-08
 - Cara mulai: user_asked
 - Model / effort: claude-haiku-5-5 / medium
 - Konteks: fresh
-- Branch: `fase-14b-p4-3-switch`
+- Branch: `claude/fase-14b-p4-3-switch-a64984`
 - Batch: 4A gelombang 1 (bersama 4.2 dan 3.7b)
-- PR: (belum)
+- PR: [#327](https://github.com/rafiraharja19/Works-AI-Agent/pull/327) (MERGED)
 
 ## Brief
 

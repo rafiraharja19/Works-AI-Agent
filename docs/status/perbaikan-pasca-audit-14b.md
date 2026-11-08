@@ -1,10 +1,10 @@
 # Perbaikan pasca-audit demo 14b (P0–P11)
 - Status: berjalan
-- Diperbarui: 2026-11-08 (main chat, Opus; gelombang 4 disetujui, batch 4A dimulai)
+- Diperbarui: 2026-11-08 (main chat, Opus; batch 4A selesai)
 - Branch / worktree: satu branch per sub-phase `fase-14b-<id>-<slug>` dari `origin/main`; P0.1 = `fase-14b-p0-1-dokumen` di `D:\VSCode\Works-p0-1-dokumen`
-- Langkah terakhir selesai: batch 3C merge (PR 320–322) + T2 (PR 324)
-- Langkah berikutnya: batch 4A [rencana-gelombang-4-pasca-audit.md](../design/rencana-gelombang-4-pasca-audit.md) gelombang 1 (4.2, 4.3, 3.7b), lalu gelombang 2 (4.4, 4.5, 4.6); rencana disetujui pemilik 2026-11-08
-- Menunggu: tidak ada (3.7b nanti menunggu tinjauan keamanan pemilik)
+- Langkah terakhir selesai: batch 4A merge (PR 327–332: 4.2–4.6, 3.7b)
+- Langkah berikutnya: batch 4B [rencana-gelombang-4-pasca-audit.md](../design/rencana-gelombang-4-pasca-audit.md) (shell P5: lajur A 5.1–5.5, E 5.8, S 5.6–5.7), atas aba-aba pemilik
+- Menunggu: aba-aba pemilik untuk batch 4B
 - Rencana disetujui: [docs/design/rencana-perbaikan-pasca-audit-14b.md](../design/rencana-perbaikan-pasca-audit-14b.md)
 - Penugasan sesi (brief, model, PR): [penugasan/README.md](penugasan/README.md)
 - Bahan: 11 foto + revisi pemilik (nomor N = foto N), audit A/B/C di rencana
@@ -38,11 +38,15 @@ Status: ☐ belum · ◐ berjalan · ☑ merge · ⏸ menunggu pemilik. Kolom "B
 | 3.5 | Info Git | ☑ | [#311](https://github.com/rafiraharja19/Works-AI-Agent/pull/311) | ca08673a | offline 4842, 0 gagal; test_git_info_3_5 9 tes | — |
 | 3.6 | Ganti branch/worktree | ☑ | [#317](https://github.com/rafiraharja19/Works-AI-Agent/pull/317) | 4a6e4922 | 13 kasus tes (bersih/kotor/berjalan/nama jahat/worktree lain); suite offline 0 gagal | rute git/switch + git/worktree; sha kontrak rute diperbarui |
 | 3.7 | GitHub connector + status PR | ☑ | [#321](https://github.com/rafiraharja19/Works-AI-Agent/pull/321) | 7c2a684f | backend CI hijau; tes MCP palsu (not_connected/tanpa PR/PR+CI/galat) | deteksi server GitHub pasang manual saja; entri katalog GitHub menunggu keputusan pemilik; belum diuji dengan server GitHub nyata |
-| 3.7b | Entri katalog MCP GitHub (G4-1) | ☐ | | | | tinjauan keamanan pemilik sebelum merge |
+| 3.7b | Entri katalog MCP GitHub (G4-1) | ☑ | [#329](https://github.com/rafiraharja19/Works-AI-Agent/pull/329) | 2331523d | offline 4877 (1 gagal regex pin diperbaiki di PR); CI hijau | server resmi `github/github-mcp-server` v2.1.0 via Docker, pin digest; `--read-only` + `--toolsets=pull_requests`; `read_tools` = list_pull_requests, pull_request_read; tinjauan keamanan disetujui pemilik; digest belum dicek pemilik; tanpa uji token/Docker nyata |
 | 3.8 | API memunculkan browser | ☑ | [#318](https://github.com/rafiraharja19/Works-AI-Agent/pull/318) | c2ac4d58 | offline 4853, 0 gagal | 409 browser_disabled/browser_personal_mode (tidak menyalakan otomatis); uji manual demo belum |
 | 3.9 | IPC folder/terminal/pilih folder | ☑ | [#315](https://github.com/rafiraharja19/Works-AI-Agent/pull/315) | 904bcc33 | unit desktop 59; uji Electron 15 OK; ui typecheck/lint/vitest hijau | tinjauan keamanan IPC di PR 315 (assertTrusted, validasi path di main, terminal tanpa interpolasi) |
 | 4.1 | Token global (A1 fokus/tekan, hairline, radius, scrollbar) | ☑ | [#316](https://github.com/rafiraharja19/Works-AI-Agent/pull/316) | 5a274225 | uji Electron 12/12 terang+gelap; tsc bersih | Button/IconButton varian lain di 4.2 |
-| 4.2–4.6 | Token dan komponen dasar | ☐ | | | | |
+| 4.2 | IconButton | ☑ | [#328](https://github.com/rafiraharja19/Works-AI-Agent/pull/328) | 44cd6f02 | vitest 1024 lulus (1 prism pra-ada); IconButton 13 tes; Electron `p4-2-icon-button-interaksi` 6/6 terang+gelap; docs/status/uji-14b/p4-2/ | radius 8px (mockup 7px), diterima pemilik; sisi Works gerbang `chat-stream` belum otomatis |
+| 4.3 | Switch | ☑ | [#327](https://github.com/rafiraharja19/Works-AI-Agent/pull/327) | 59599988 | vitest 1026 lulus (1 prism pra-ada); controls 43 tes | keputusan pemilik: ikut mockup (knob `#fff` token `--switch-knob`, trek mati `--border-strong`); kontras trek mati gelap ~1,85:1 (< WCAG 3:1) diterima; bawaan 36×20 → 32×18 mengubah ±20 pemakai |
+| 4.4 | Menu | ☑ | [#331](https://github.com/rafiraharja19/Works-AI-Agent/pull/331) | e321fd78 | vitest 1031 lulus (1 prism pra-ada); tes keyboard baru | animasi buka masih `animate-in` (belum `lib/motion.ts`); submenu/centang/destruktif belum diatur mockup; di luar brief: `conversation-menu.tsx`, `side-chat-layout-menu.tsx` |
+| 4.5 | Segmented control | ☑ | [#330](https://github.com/rafiraharja19/Works-AI-Agent/pull/330) | b962cb7e | vitest 1031 lulus (1 prism pra-ada); CI ui-desktop pertama gagal timeout CDP `activity-interaksi` (goyah, tidak terkait), ulang hijau | keputusan pemilik: gaya mockup untuk 9 pemakai lama (11px, ~20px, target klik < 24px); radius 6→4, 7/9→8; varian `inbox` belum dipakai; tanpa uji Electron |
+| 4.6 | Kartu rail | ☑ | [#332](https://github.com/rafiraharja19/Works-AI-Agent/pull/332) | 20270762 | vitest 1029 lulus (1 prism pra-ada); Electron `p4-6-kartu-rail-interaksi` 14/14 terang+gelap; docs/status/uji-14b/p4-6/ | ikon Output `FileOutput` (keputusan pemilik; mockup diam); body pakai grid-rows 0fr→1fr, bukan max-height; gerbang sandingan `sidebar` belum dijalankan; `RailRow` untuk P6 |
 | 4.7 | Konstanta motion (A2) | ☑ | [#320](https://github.com/rafiraharja19/Works-AI-Agent/pull/320) | d232bda5 | tes UI + `motion.test.ts`; tsc, eslint bersih | uji Electron/visual tidak dijalankan |
 | 4.8 | Skala z-index + composer-muted (A3) | ☑ | [#322](https://github.com/rafiraharja19/Works-AI-Agent/pull/322) | dbd1e83b | uji Electron `p4-8-z-interaksi` 20/20 terang+gelap; tes token | menu (100) di atas modal (90) dan rail = sidechat (40) demi tumpukan lama |
 | 5.1–5.8 | Shell | ☐ | | | | |

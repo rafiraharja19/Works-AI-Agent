@@ -1,14 +1,14 @@
 # 14b 4.6 Kartu rail
 
 - Nama sesi: `p4-6-kartu-rail`
-- Id sesi: (diisi setelah sesi dimulai)
-- Dimulai: (diisi setelah sesi dimulai)
+- Id sesi: `local_851c6f4f-df00-4762-a9cc-e4cdce2e2670`
+- Dimulai: 2026-11-08
 - Cara mulai: user_asked
 - Model / effort: claude-sonnet-5-5 / medium
 - Konteks: fresh
-- Branch: `fase-14b-p4-6-kartu-rail`
+- Branch: `claude/fase-14b-p4-6-kartu-rail-d6c863`
 - Batch: 4A gelombang 2 (bersama 4.4 dan 4.5; mulai setelah gelombang 1 merge)
-- PR: (belum)
+- PR: [#332](https://github.com/rafiraharja19/Works-AI-Agent/pull/332) (MERGED)
 
 ## Brief
 
