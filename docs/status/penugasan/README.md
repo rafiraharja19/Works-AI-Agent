@@ -7,7 +7,7 @@ Arsip semua sesi worktree yang dimulai main chat Fase 14b: brief, model/effort, 
 - "ikut main chat" berarti sesi tidak diberi model/effort sendiri (mewarisi main chat).
 - Mulai gelombang 4, brief tiap sesi baru ditulis ke folder ini sebelum sesi dimulai.
 
-## Penugasan (77)
+## Penugasan (78)
 
 | Mulai | Sesi | Judul | Model | Effort | PR | Status PR |
 |---|---|---|---|---|---|---|
@@ -88,6 +88,7 @@ Arsip semua sesi worktree yang dimulai main chat Fase 14b: brief, model/effort, 
 | 2026-11-08 | [p4-6-kartu-rail](p4-6-kartu-rail.md) | 14b 4.6 Kartu rail (4A gel. 2) | claude-sonnet-5-5 | medium | [#332](https://github.com/rafiraharja19/Works-AI-Agent/pull/332) | MERGED |
 | 2026-11-08 | [p5-1-wadah-sidebar](p5-1-wadah-sidebar.md) | 14b 5.1 Wadah sidebar dan rail (4B lajur A) | claude-sonnet-5-5 | medium | — | — |
 | 2026-11-08 | [p5-8-area-chat](p5-8-area-chat.md) | 14b 5.8 Area chat, rail melayang, side chat (4B lajur E) | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-08 | [p5-1a-mockup-lipat](p5-1a-mockup-lipat.md) | 14b 5.1a Mockup tombol lipat dan badge rail (4B lajur A) | claude-sonnet-5-5 | medium | — | — |
 
 ## Side chat dan tanya-jawab (bukan penugasan, 16)
 
