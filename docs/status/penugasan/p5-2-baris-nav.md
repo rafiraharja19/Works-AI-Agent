@@ -63,3 +63,8 @@ Langkah awal: `git fetch origin`, lalu `git merge --ff-only origin/main` (atau r
 ## Latar (background)
 
 Repo Works (Electron + React + FastAPI + SQLite lokal), Fase 14b, gelombang 4 batch 4B (shell P5), lajur A sidebar berurutan 5.1 → 5.5. Sudah di main: 5.1 wadah sidebar/rail (PR 335) dan mockup 5.1a (PR 336: tombol buka di rail, badge rail solid). Paralel: 5.7 (menu ⋯, `conversation-menu.tsx`) dan 5.8b (`routes/chat.tsx`, `session-rail.tsx`). Main chat (Opus) memantau CI dan merge. Balas bahasa Indonesia, ringkas.
+
+## Pesan lanjutan dari main chat
+
+### 2026-11-08
+PR 341 draft tanpa uji Electron (worktree tanpa venv). Pakai venv checkout utama `D:/VSCode/Works-AI-Agent/services/agent/.venv`; gerbang `sidebar` sisi mockup saja + screenshot Works sendiri; lalu `gh pr ready 341`.

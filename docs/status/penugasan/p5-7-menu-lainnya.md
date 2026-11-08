@@ -73,3 +73,8 @@ Langkah awal: `git fetch origin`, lalu `git merge --ff-only origin/main` (atau r
 ## Latar (background)
 
 Repo Works (Electron + React + FastAPI + SQLite lokal), Fase 14b, gelombang 4 batch 4B (shell P5). Sudah di main: P4 lengkap (Switch 4.3, Menu 4.4), 5.1 sidebar, 5.6 toolbar (tombol ⋯ 30×30), 5.8 area chat. Paralel: 5.2 (baris nav sidebar, `app-sidebar.tsx`) dan 5.8b (tata letak layar sempit, `routes/chat.tsx`/`session-rail.tsx`). Keputusan pemilik sebelumnya: label mode tetap istilah Works; token baru hanya bila mockup menuntut. Main chat (Opus) memantau CI dan merge. Balas bahasa Indonesia, ringkas.
+
+## Pesan lanjutan dari main chat
+
+### 2026-11-08 — titik berhenti flag fitur
+Repo tidak punya pola flag fitur. Keputusan pemilik: item Chapters belum ditambahkan (tidak dirender, tanpa flag); 7.7 yang menambahkannya. Tes memastikan item tidak ada.
