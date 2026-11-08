@@ -10,12 +10,12 @@ import { cn } from "@/lib/utils";
  * berikon. Hanya token desain; gerak memakai durasi dan kurva token.
  */
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-body font-semibold cursor-pointer select-none transition-[color,background-color,transform,box-shadow] duration-(--duration-fast) ease-(--ease-standard) hover:-translate-y-px hover:scale-[1.03] hover:shadow-popover active:translate-y-0 active:scale-100 motion-reduce:hover:transform-none disabled:pointer-events-none disabled:opacity-40 disabled:cursor-not-allowed [&_svg]:pointer-events-none [&_svg]:icon-md [&_svg]:shrink-0",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-control text-body font-semibold cursor-pointer select-none transition-[color,background-color,transform,box-shadow] duration-(--duration-fast) ease-(--ease-standard) disabled:pointer-events-none disabled:opacity-40 disabled:cursor-not-allowed [&_svg]:pointer-events-none [&_svg]:icon-md [&_svg]:shrink-0",
   {
     variants: {
       variant: {
         primary: "bg-primary text-primary-foreground hover:bg-primary/90 active:bg-primary/80",
-        secondary: "border border-border-strong bg-surface-2 text-foreground hover:bg-border active:bg-border-strong",
+        secondary: "border-hairline-strong bg-surface-2 text-foreground hover:bg-border active:bg-border-strong",
         plain: "text-foreground hover:bg-surface-2 active:bg-border",
         destructive: "bg-destructive text-destructive-foreground hover:bg-destructive/90 active:bg-destructive/80",
       },

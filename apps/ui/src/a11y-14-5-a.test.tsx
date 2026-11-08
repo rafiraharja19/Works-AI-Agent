@@ -55,13 +55,13 @@ describe("14.5-a: kontrol punya nama aksesibel", () => {
   }
 });
 
-describe("14b.10e-3: tanpa cincin, outline, atau cahaya fokus (keputusan pemilik 2026-11-03)", () => {
-  it("CSS tidak punya --accent-glow, cincin composer, atau outline fokus", () => {
+describe("4.1/A1: cincin fokus hanya untuk keyboard (menggantikan 14b.10e-3, O3 dicabut)", () => {
+  it("CSS tidak punya --accent-glow atau cincin composer; :focus-visible = 2px --accent offset 2", () => {
     const css = read("styles.css");
     expect(css).not.toContain("--accent-glow");
     expect(css).not.toMatch(/\.composer-shell:has\(/);
-    expect(css).not.toMatch(/:focus-visible\s*\{[^}]*outline:\s*\d/);
-    expect(css).toMatch(/:focus,\s*:focus-visible\s*\{\s*outline:\s*none;/);
+    expect(css).toMatch(/:focus-visible\s*\{\s*outline:\s*2px solid var\(--accent\);\s*outline-offset:\s*2px;/);
+    expect(css).toMatch(/:focus:not\(:focus-visible\)\s*\{\s*outline:\s*none;/);
   });
 
   it("tidak ada kelas fokus ring/outline/shadow atau focus-quiet di komponen", () => {

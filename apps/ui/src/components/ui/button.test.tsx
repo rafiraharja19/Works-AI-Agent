@@ -30,7 +30,7 @@ describe("Button", () => {
 
   it.each([
     ["primary", "bg-primary"],
-    ["secondary", "border-border-strong"],
+    ["secondary", "border-hairline-strong"],
     ["plain", "hover:bg-surface-2"],
     ["destructive", "bg-destructive"],
   ] as const)("variant %s uses its design tokens", (variant, marker) => {

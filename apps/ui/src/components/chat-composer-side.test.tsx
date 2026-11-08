@@ -82,14 +82,14 @@ describe("ChatComposer variant=side (R6, N14b-47/55)", () => {
     expect(onDraftChange).toHaveBeenLastCalledWith("halo dunia");
   });
 
-  it("tombol kontrol berbagi hover dengan Button (N14b-54)", async () => {
+  it("tombol kontrol berbagi dasar Button: radius kontrol, tanpa pop up (N14b-54, 4.1)", async () => {
     const { container } = setup();
     await screen.findByRole("textbox");
-    const hover = buttonVariants({ variant: "plain", size: "icon" }).split(" ").filter((c) => /^hover:(-translate-y-px|scale-\[1\.03\]|shadow-popover)$/.test(c));
-    expect(hover).toHaveLength(3);
+    const shared = ["rounded-control"];
+    expect(buttonVariants({ variant: "plain", size: "icon" })).not.toMatch(/hover:(-translate-y-px|scale-\[1\.03\]|shadow-popover)/);
     const attach = container.querySelector("[data-composer-controls] button") as HTMLElement;
-    for (const cls of hover) expect(attach.className).toContain(cls);
+    for (const cls of shared) expect(attach.className).toContain(cls);
     const send = screen.getByRole("button", { name: "Send" });
-    for (const cls of hover) expect(send.className).toContain(cls);
+    for (const cls of shared) expect(send.className).toContain(cls);
   });
 });
