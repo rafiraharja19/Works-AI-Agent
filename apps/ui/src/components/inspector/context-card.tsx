@@ -1,3 +1,4 @@
+import { Gauge } from "lucide-react";
 import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { InspectorCard } from "@/components/inspector/session-rail";
@@ -22,7 +23,7 @@ export function ContextCard({ conversationId, pending, onCompact }: { conversati
   const ratio = usage.limit_tokens ? usage.used_tokens / usage.limit_tokens : null;
   const percent = ratio === null ? null : Math.min(100, Math.round(ratio * 100));
   return (
-    <InspectorCard title="Context" summary={percent === null ? undefined : `${percent}%`}>
+    <InspectorCard title="Context" icon={Gauge} summary={percent === null ? undefined : `${percent}%`}>
       {ratio !== null && percent !== null && usage.limit_tokens ? (
         <>
           <div role="meter" aria-label="Context used" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} data-level={contextLevel(ratio)} className="h-1.5 overflow-hidden rounded-full bg-surface-2">

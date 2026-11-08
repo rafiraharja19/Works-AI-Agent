@@ -1,3 +1,4 @@
+import { PlugZap } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { notify } from "@/lib/notify";
 import { InspectorCard } from "@/components/inspector/session-rail";
@@ -25,7 +26,7 @@ export function ConnectorsCard() {
   const servers = (query.data ?? []).filter((server) => server.status === "approved");
   if (servers.length === 0) return null;
   return (
-    <InspectorCard title="Connectors" summary={String(servers.length)}>
+    <InspectorCard title="Connectors" icon={PlugZap} summary={String(servers.length)}>
       <ul className="space-y-1.5">
         {servers.map((server) => {
           const state = stateOf(server);

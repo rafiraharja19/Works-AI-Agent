@@ -1,3 +1,4 @@
+import { Play } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { notify } from "@/lib/notify";
 import { InspectorCard } from "@/components/inspector/session-rail";
@@ -30,7 +31,7 @@ export function BackgroundTasksCard({ conversationId }: { conversationId: string
   if (!conversationId || runs.length === 0) return null;
   const running = runs.filter((run) => run.status === "running").length;
   return (
-    <InspectorCard title="Background tasks" summary={running > 0 ? `${running} running` : undefined}>
+    <InspectorCard title="Background tasks" icon={Play} summary={running > 0 ? `${running} running` : undefined}>
       <ul className="space-y-2">
         {runs.map((run) => (
           <li key={run.id} className="flex items-center gap-2 text-footnote">
