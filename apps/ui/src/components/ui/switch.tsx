@@ -32,7 +32,7 @@ export const Switch = React.forwardRef<HTMLButtonElement, SwitchProps>(({ checke
     className={cn(
       "relative inline-flex shrink-0 cursor-pointer items-center rounded-full transition-colors duration-(--duration-fast) ease-(--ease-standard) disabled:cursor-not-allowed disabled:opacity-40",
       SWITCH_SIZE[size].track,
-      checked ? "bg-switch-on" : "bg-switch-off",
+      checked ? "bg-switch-on" : "bg-border-strong",
       className,
     )}
     {...props}
@@ -40,7 +40,7 @@ export const Switch = React.forwardRef<HTMLButtonElement, SwitchProps>(({ checke
     <span
       aria-hidden="true"
       className={cn(
-        "pointer-events-none block rounded-full bg-primary-foreground transition-transform duration-(--duration-fast) ease-(--ease-standard)",
+        "pointer-events-none block rounded-full bg-switch-knob transition-transform duration-(--duration-fast) ease-(--ease-standard)",
         SWITCH_SIZE[size].knob,
         checked ? SWITCH_SIZE[size].on : SWITCH_SIZE[size].off,
       )}
