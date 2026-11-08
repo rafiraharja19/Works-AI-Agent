@@ -1,14 +1,14 @@
 # 14b 4.5 Segmented control
 
 - Nama sesi: `p4-5-segmented`
-- Id sesi: (diisi setelah sesi dimulai)
-- Dimulai: (diisi setelah sesi dimulai)
+- Id sesi: `local_9120d5a6-c359-4a57-b675-cb845751a555`
+- Dimulai: 2026-11-08
 - Cara mulai: user_asked
 - Model / effort: claude-haiku-5-5 / medium
 - Konteks: fresh
-- Branch: `fase-14b-p4-5-segmented`
+- Branch: `claude/fase-14b-p4-5-segmented-c39e9c`
 - Batch: 4A gelombang 2 (bersama 4.4 dan 4.6; mulai setelah gelombang 1 merge)
-- PR: (belum)
+- PR: [#330](https://github.com/rafiraharja19/Works-AI-Agent/pull/330) (MERGED)
 
 ## Brief
 
@@ -67,3 +67,8 @@ Langkah awal: `git fetch origin`, kerja di branch worktree ini dari `origin/main
 ## Latar (background)
 
 Repo Works (Electron + React + FastAPI + SQLite lokal), Fase 14b, gelombang 4 rencana perbaikan pasca-audit (batch 4A: sisa komponen dasar P4). Sudah di main: 4.1 token global, 4.7 motion, 4.8 skala z-index. 5.4 (filter kanal sidebar) nanti memakai varian bawaan. Main chat (Opus) memantau CI dan merge. Balas bahasa Indonesia, ringkas.
+
+## Keputusan pemilik
+
+### 2026-11-08
+Gaya mockup (11px, tinggi ~20px, tanpa border, aktif tidak tebal) dipakai untuk semua 9 pemakai lama, walau target klik di bawah 24px. PR 330 tidak diubah. CI ui-desktop pertama gagal `timeout CDP Page.captureScreenshot` di `activity-interaksi` (tidak terkait); dijalankan ulang.
