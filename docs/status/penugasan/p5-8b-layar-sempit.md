@@ -60,3 +60,8 @@ Perilaku (dari keterangan keadaan mockup, keputusan pemilik):
 ## Latar (background)
 
 Repo Works (Electron + React + FastAPI + SQLite lokal), Fase 14b, gelombang 4 batch 4B (shell P5). 5.8 (PR 337) membuat rail mengambang dan side chat; dua keadaan sempit tidak diatur mockup, jadi pemilik meminta mockup 5.8a (PR 338, disetujui): 1280 + Expand → rail tutup otomatis; < 1280 → rail overlay. Sub-phase ini menerapkannya. Paralel: 5.7 (menu ⋯) dan 5.2 (baris nav sidebar). Main chat (Opus) memantau CI dan merge. Balas bahasa Indonesia, ringkas.
+
+## Pesan lanjutan dari main chat
+
+### 2026-11-08
+Tambahan: `rounded-card` di `session-rail.tsx:93` tidak terdefinisi (kartu rail bersudut siku; regresi 4.6) → ganti token 12px yang ada. Jalankan ulang `side-chat-interaksi` dan `activity-interaksi`.

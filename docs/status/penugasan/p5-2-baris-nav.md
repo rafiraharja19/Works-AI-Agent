@@ -68,3 +68,6 @@ Repo Works (Electron + React + FastAPI + SQLite lokal), Fase 14b, gelombang 4 ba
 
 ### 2026-11-08
 PR 341 draft tanpa uji Electron (worktree tanpa venv). Pakai venv checkout utama `D:/VSCode/Works-AI-Agent/services/agent/.venv`; gerbang `sidebar` sisi mockup saja + screenshot Works sendiri; lalu `gh pr ready 341`.
+
+### 2026-11-08 — izin commit
+`git commit` sesi ditolak classifier auto mode. Pemilik: "Izinkan commit" (diteruskan ke sesi).

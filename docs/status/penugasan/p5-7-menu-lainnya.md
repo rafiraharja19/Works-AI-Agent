@@ -78,3 +78,6 @@ Repo Works (Electron + React + FastAPI + SQLite lokal), Fase 14b, gelombang 4 ba
 
 ### 2026-11-08 — titik berhenti flag fitur
 Repo tidak punya pola flag fitur. Keputusan pemilik: item Chapters belum ditambahkan (tidak dirender, tanpa flag); 7.7 yang menambahkannya. Tes memastikan item tidak ada.
+
+### 2026-11-08 — PR 344 ditahan
+Item tanpa fitur: tidak ada (Compact, Run in background, Export sudah ada dan disambungkan). Pemilik: alur "Run in background" (dialog "Task") digambar di mockup dulu (5.7a, `p5-7a-mockup-run-bg.md`); PR 344 ditahan sampai disetujui.
