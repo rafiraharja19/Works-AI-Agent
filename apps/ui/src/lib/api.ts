@@ -42,7 +42,14 @@ export type DesktopBridge = {
   setTheme(choice: "system" | "light" | "dark"): Promise<"system" | "light" | "dark">;
   quit(): Promise<void>;
   testNotification(): Promise<void>;
-  openFolder(which: "data" | "logs"): Promise<string>;
+  /** "data"/"logs" membuka folder aplikasi; jalur absolut membuka folder itu di File Explorer ("" bila berhasil, selain itu teks galat). */
+  openFolder(which: string): Promise<string>;
+  /** Terminal PowerShell di folder (jalur tidak pernah masuk string perintah). */
+  openTerminal(path: string): Promise<{ pid: number | null }>;
+  /** Dialog pilih folder sistem; `null` bila dibatalkan. Backend (`PUT work-folder`) yang memvalidasi hasilnya. */
+  pickFolder(defaultPath?: string): Promise<string | null>;
+  /** Dialog pilih berkas sistem dengan filter dari daftar tetap; `null` bila dibatalkan. */
+  pickFile(filter?: "all" | "documents" | "images", defaultPath?: string): Promise<string | null>;
   restartBackend(): Promise<void>;
   /** Perintah dari menu aplikasi; mengembalikan fungsi untuk berhenti mendengarkan. */
   onCommand(listener: (command: string) => void): () => void;

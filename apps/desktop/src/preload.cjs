@@ -19,6 +19,9 @@ contextBridge.exposeInMainWorld("works", {
     quit: () => ipcRenderer.invoke("desktop:quit"),
     testNotification: () => ipcRenderer.invoke("desktop:test-notification"),
     openFolder: (which) => ipcRenderer.invoke("desktop:open-folder", which),
+    openTerminal: (path) => ipcRenderer.invoke("desktop:open-terminal", path),
+    pickFolder: (defaultPath) => ipcRenderer.invoke("desktop:pick-folder", defaultPath),
+    pickFile: (filter, defaultPath) => ipcRenderer.invoke("desktop:pick-file", filter, defaultPath),
     restartBackend: () => ipcRenderer.invoke("desktop:restart-backend"),
     checkUpdates: () => ipcRenderer.invoke("desktop:check-updates"),
     // Perintah dari menu aplikasi (new-chat, settings, toggle-sidebar); mengembalikan fungsi untuk berhenti mendengarkan.
