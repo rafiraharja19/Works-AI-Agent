@@ -45,3 +45,8 @@ Ambil log lengkap: `gh api repos/rafiraharja19/Works-AI-Agent/actions/jobs/12878
 ## Latar (background)
 
 Repo Works (Electron + React + FastAPI + SQLite lokal), Fase 14b. CI berjalan di runner self-hosted yang berbagi mesin dengan sesi uji Electron. Aturan pemilik: tes goyah diperbaiki lewat sub-phase T-n, tidak dilonggarkan (T1 PR 313, T2 PR 324, T3 PR 340). Pemilik menyetujui T4 setelah macet kedua (2026-11-08). Main chat (Opus) memantau CI dan merge. Balas bahasa Indonesia, ringkas.
+
+## Catatan main chat
+
+### 2026-11-09
+Temuan awal sesi: suite tidak deadlock. Durasinya makin panjang (10,6 menit → 18 menit di PR 340 → sekitar 21 menit), sehingga melewati batas `faulthandler` 20 menit. Sesi sedang mengukur durasi per tes.

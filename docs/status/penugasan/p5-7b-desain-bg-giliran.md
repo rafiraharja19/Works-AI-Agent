@@ -46,3 +46,12 @@ Langkah awal: `git fetch origin`, reset branch ke `origin/main`. Baca `CLAUDE.md
 ## Latar (background)
 
 Repo Works (Electron + React + FastAPI + SQLite lokal), Fase 14b, batch 4B. Untuk 5.7 (menu ⋯, PR 344), pemilik memilih varian B "Run in background" (PR 345 mockup): pindahkan giliran yang sedang berjalan ke latar, bukan dialog tugas baru. Backend saat ini hanya punya `POST /api/background`, yang membuat percakapan baru dari instruksi. Keputusan arsitektur ada di tangan pemilik. Main chat (Opus) mengorkestrasi. Balas bahasa Indonesia, ringkas.
+
+## Pesan lanjutan dari main chat
+
+### 2026-11-09 — keputusan pemilik (PR 346)
+1. Opsi A (`POST /api/background/adopt`). `MAX_ACTIVE` tetap 3, dibagi dengan `/bg`.
+2. Kind `bg` dipakai ulang, tanpa migrasi.
+3. Membuka ulang percakapan yang gilirannya masih di latar: **menyambung otomatis** seperti perilaku sekarang (bukan rekomendasi dokumen).
+4. Mengirim pesan baru selagi giliran berjalan di latar: ditolak (409 `conversation_busy`).
+Sesi diminta menulis keputusan ini di dokumen desain dan menyesuaikan irisan S1–S5.
