@@ -153,6 +153,22 @@ async def get_git_info(conversation_id: str) -> dict:
     return await asyncio.to_thread(work)
 
 
+@router.get("/api/conversations/{conversation_id}/git/pr")
+async def get_git_pr(conversation_id: str) -> dict:
+    """PR terbuka untuk cabang folder kerja (server MCP GitHub terpasang); cache 60 dtk. Galat -> ``{"github": "error"}``."""
+
+    def work() -> dict:
+        _found(chat_data.get_conversation(conversation_id))
+        import github_status
+        import worktrees
+
+        folder = chat_data.get_work_folder(conversation_id)
+        info = worktrees.git_info(folder) if folder else None
+        return github_status.pr_status((info or {}).get("repo"), (info or {}).get("branch"))
+
+    return await asyncio.to_thread(work)
+
+
 class SwitchBranchRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
