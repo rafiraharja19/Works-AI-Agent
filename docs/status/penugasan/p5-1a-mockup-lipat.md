@@ -60,3 +60,6 @@ Repo Works (Electron + React + FastAPI + SQLite lokal), Fase 14b, gelombang 4 ba
 
 ### 2026-11-08 — keputusan pemilik
 Varian B jadi desain final (keadaan Rail A dihapus; keadaan: Expanded · Rail). Badge Inbox di rail memakai gaya solid seperti di expanded (accent, teks putih), bukan tinted. Spec dan PNG dibangun ulang; PNG rail-a dihapus. Pemilik melihat ulang screenshot sebelum merge.
+
+### 2026-11-08 — persetujuan pemilik
+Screenshot versi baru (varian B final, badge rail solid) disetujui; PR 336 di-merge setelah CI hijau.
