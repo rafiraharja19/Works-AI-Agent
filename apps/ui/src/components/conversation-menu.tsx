@@ -1,12 +1,15 @@
 import { useEffect, useRef, useState } from "react";
-import { Archive, ChevronsDownUp, EyeOff, ChevronsUpDown, GitFork, ListTodo, MessageCircleMore, MoreHorizontal, Pencil, Power, Target, Workflow } from "lucide-react";
+import { Archive, ArrowDownToLine, Coffee, Download, GitFork, ListChecks, MessageSquare, Minimize2, MoreHorizontal, Pencil, Play, Target, VenetianMask } from "lucide-react";
 import { IconButton } from "@/components/icon-button";
+import { ChatExportDialog } from "@/components/chat-export-dialog";
 import { PromptDialog } from "@/components/ui/prompt-dialog";
+import { Switch } from "@/components/ui/switch";
+import type { ConversationExportFormat } from "@/lib/chat-export";
 import {
   DropdownMenu,
-  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuItemText,
   DropdownMenuSeparator,
   DropdownMenuShortcut,
   DropdownMenuTrigger,
@@ -24,10 +27,12 @@ export type ConversationMenuProps = {
   onFork?: () => void;
   /** Tidak diberikan = dinonaktifkan (landing atau incognito). */
   onSideChat?: () => void;
-  /** Collapse all / Expand all aktivitas (N14b-28). Tidak diberikan atau `hasActivity` false = dinonaktifkan. */
-  onCollapseActivity?: () => void;
-  onExpandActivity?: () => void;
-  hasActivity?: boolean;
+  /** Ringkas percakapan (`/compact`). Tidak diberikan = dinonaktifkan. */
+  onCompact?: () => void;
+  /** Jalankan tugas di latar belakang (`/bg`); teks tugas diminta lewat dialog. */
+  onRunBackground: (instruction: string) => void;
+  /** Unduh percakapan dalam format terpilih. Tidak diberikan = dinonaktifkan. */
+  onExport?: (format: ConversationExportFormat) => Promise<void> | void;
   /** Mulai atau tinggalkan incognito chat (pindah dari menu New chat di sidebar, G1). Tidak diberikan = item tidak tampil. */
   onIncognito?: () => void;
   incognito?: boolean;
@@ -53,9 +58,9 @@ function useKeepAwake() {
   return bridge ? { value: value ?? false, toggle } : null;
 }
 
-/** Menu ⋯ di toolbar chat (14b.5g): tindakan percakapan yang jarang dipakai, termasuk Collapse all / Expand all aktivitas (N14b-28). */
-export function ConversationMenu({ conversation, onBackgroundTasks, onPlan, onSetGoal, onRename, onArchive, onFork, onSideChat, onCollapseActivity, onExpandActivity, hasActivity = false, onIncognito, incognito = false }: ConversationMenuProps) {
-  const [dialog, setDialog] = useState<"rename" | "goal" | null>(null);
+/** Menu ⋯ di toolbar chat (14b.5g, 5.7): urutan dan isi mengikuti mockup side-chat. Chapters menyusul di 7.7. */
+export function ConversationMenu({ conversation, onBackgroundTasks, onPlan, onSetGoal, onRename, onArchive, onFork, onSideChat, onCompact, onRunBackground, onExport, onIncognito, incognito = false }: ConversationMenuProps) {
+  const [dialog, setDialog] = useState<"rename" | "goal" | "background" | "export" | null>(null);
   const keepAwake = useKeepAwake();
   const triggerRef = useRef<HTMLButtonElement>(null);
   const hasConversation = Boolean(conversation);
@@ -69,36 +74,50 @@ export function ConversationMenu({ conversation, onBackgroundTasks, onPlan, onSe
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" wide>
           <DropdownMenuItem disabled={!onSideChat} onSelect={() => onSideChat?.()}>
-            <MessageCircleMore className="icon-md" aria-hidden="true" />
+            <MessageSquare className="icon-md" aria-hidden="true" />
             Side chat
             <DropdownMenuShortcut>Ctrl+;</DropdownMenuShortcut>
           </DropdownMenuItem>
           <DropdownMenuItem onSelect={onBackgroundTasks}>
-            <Workflow className="icon-md" aria-hidden="true" />
+            <Play className="icon-md" aria-hidden="true" />
             Background tasks
           </DropdownMenuItem>
           <DropdownMenuItem onSelect={onPlan}>
-            <ListTodo className="icon-md" aria-hidden="true" />
-            Plan mode
+            <ListChecks className="icon-md" aria-hidden="true" />
+            Plan
           </DropdownMenuItem>
           <DropdownMenuItem disabled={!hasConversation} onSelect={() => setDialog("goal")}>
             <Target className="icon-md" aria-hidden="true" />
-            Set goal…
+            Set goal
+          </DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => setDialog("background")}>
+            <ArrowDownToLine className="icon-md" aria-hidden="true" />
+            Run in background
+          </DropdownMenuItem>
+          <DropdownMenuItem disabled={!onCompact} onSelect={() => onCompact?.()}>
+            <Minimize2 className="icon-md" aria-hidden="true" />
+            Compact
           </DropdownMenuItem>
           {keepAwake ? (
-            <DropdownMenuCheckboxItem checked={keepAwake.value} onCheckedChange={keepAwake.toggle}>
-              <Power className="icon-md" aria-hidden="true" />
-              Keep computer awake
-            </DropdownMenuCheckboxItem>
+            // Baris = menuitemcheckbox; Switch hanya penanda visual (klik baris yang mengubahnya, menu tetap terbuka).
+            <DropdownMenuItem role="menuitemcheckbox" aria-checked={keepAwake.value} onSelect={(event) => { event.preventDefault(); keepAwake.toggle(!keepAwake.value); }}>
+              <Coffee className="icon-md" aria-hidden="true" />
+              <DropdownMenuItemText description="Only while this chat runs">Keep computer awake</DropdownMenuItemText>
+              <Switch size="sm" checked={keepAwake.value} onCheckedChange={() => {}} tabIndex={-1} aria-hidden="true" className="pointer-events-none" />
+            </DropdownMenuItem>
           ) : null}
           <DropdownMenuSeparator />
+          <DropdownMenuItem disabled={!onExport} onSelect={() => setDialog("export")}>
+            <Download className="icon-md" aria-hidden="true" />
+            Export
+          </DropdownMenuItem>
           <DropdownMenuItem disabled={!hasConversation} onSelect={() => setDialog("rename")}>
             <Pencil className="icon-md" aria-hidden="true" />
-            Rename…
+            Rename
           </DropdownMenuItem>
           <DropdownMenuItem disabled={!onFork} onSelect={() => onFork?.()}>
             <GitFork className="icon-md" aria-hidden="true" />
-            Fork conversation
+            Fork
           </DropdownMenuItem>
           <DropdownMenuItem disabled={!hasConversation} onSelect={onArchive}>
             <Archive className="icon-md" aria-hidden="true" />
@@ -106,19 +125,10 @@ export function ConversationMenu({ conversation, onBackgroundTasks, onPlan, onSe
           </DropdownMenuItem>
           {onIncognito ? (
             <DropdownMenuItem onSelect={onIncognito}>
-              <EyeOff className="icon-md" aria-hidden="true" />
+              <VenetianMask className="icon-md" aria-hidden="true" />
               {incognito ? "Leave incognito chat" : "New incognito chat"}
             </DropdownMenuItem>
           ) : null}
-          <DropdownMenuSeparator />
-          <DropdownMenuItem disabled={!hasActivity || !onCollapseActivity} onSelect={() => onCollapseActivity?.()}>
-            <ChevronsDownUp className="icon-md" aria-hidden="true" />
-            Collapse all activity
-          </DropdownMenuItem>
-          <DropdownMenuItem disabled={!hasActivity || !onExpandActivity} onSelect={() => onExpandActivity?.()}>
-            <ChevronsUpDown className="icon-md" aria-hidden="true" />
-            Expand all activity
-          </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
       <PromptDialog
@@ -133,6 +143,28 @@ export function ConversationMenu({ conversation, onBackgroundTasks, onPlan, onSe
           onRename(title);
         }}
         onCancel={() => setDialog(null)}
+      />
+      <PromptDialog
+        open={dialog === "background"}
+        title="Run in background"
+        description="Works runs this task in a new conversation. The result arrives in your Inbox."
+        label="Task"
+        confirmLabel="Run"
+        returnFocusTo={triggerRef}
+        onSubmit={(text) => {
+          setDialog(null);
+          onRunBackground(text);
+        }}
+        onCancel={() => setDialog(null)}
+      />
+      <ChatExportDialog
+        open={dialog === "export"}
+        onOpenChange={(open) => !open && setDialog(null)}
+        onDownload={async (format) => {
+          await onExport?.(format);
+          setDialog(null);
+        }}
+        onReturnFocus={() => triggerRef.current?.focus()}
       />
       <PromptDialog
         open={dialog === "goal"}
