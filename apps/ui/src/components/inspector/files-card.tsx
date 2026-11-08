@@ -1,23 +1,5 @@
 import { useState } from "react";
-import {
-  Activity,
-  BarChart3,
-  ChevronDown,
-  ChevronUp,
-  CircleHelp,
-  CookingPot,
-  Download,
-  FileText,
-  ImageIcon,
-  ListChecks,
-  Loader2,
-  MapPin,
-  Monitor,
-  Network,
-  Scale,
-  Sparkles,
-  Table2,
-} from "lucide-react";
+import { Activity, BarChart3, ChevronDown, ChevronUp, CircleHelp, CookingPot, Download, FileText, ImageIcon, ListChecks, Loader2, MapPin, Monitor, Network, Scale, Sparkles, Table2, Files } from "lucide-react";
 import { artifactTypeLabel } from "@/components/chat-artifact-card";
 import type { ArtifactEntry } from "@/components/chat-artifact-panel";
 import { FileTypeIcon } from "@/components/file-type-icon";
@@ -133,7 +115,7 @@ export function FilesCard({
   const hasItems = inProgress.length > 0 || uploaded.length > 0 || generated.length > 0;
 
   return (
-    <InspectorCard title="Files" summary={uploaded.length + generated.length > 0 ? String(uploaded.length + generated.length) : undefined}>
+    <InspectorCard title="Files" icon={Files} summary={uploaded.length + generated.length > 0 ? String(uploaded.length + generated.length) : undefined}>
       <div className="space-y-3">
         {!hasItems && (
           <p className="px-3 py-4 text-center text-footnote text-muted-foreground">
