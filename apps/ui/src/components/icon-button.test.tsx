@@ -18,11 +18,11 @@ describe("IconButton", () => {
     render(<IconButton label="Copy">i</IconButton>);
     const button = screen.getByRole("button", { name: "Copy" });
     expect(button.getAttribute("data-variant")).toBe("plain");
-    expect(button.className).toContain("size-8");
+    expect(button.className).toContain("size-[30px]");
   });
 
   it.each([
-    ["plain", "hover:bg-surface-2"],
+    ["plain", "hover:bg-surface "],
     ["secondary", "border-border-strong"],
     ["primary", "bg-primary"],
   ] as const)("variant %s uses its design tokens and has an active: state", (variant, marker) => {
@@ -33,10 +33,10 @@ describe("IconButton", () => {
     );
     const button = screen.getByRole("button", { name: "x" });
     expect(button.className).toContain(marker);
-    expect(button.className).toMatch(/active:/);
+    if (variant !== "plain") expect(button.className).toMatch(/active:/); // plain: umpan balik tekan = scale global (4.1)
   });
 
-  it("supports sm (28px) and md (32px) sizes", () => {
+  it("supports sm/row (28px) and md/toolbar (30px) sizes", () => {
     render(
       <>
         <IconButton label="small" size="sm">
@@ -48,7 +48,7 @@ describe("IconButton", () => {
       </>,
     );
     expect(screen.getByRole("button", { name: "small" }).className).toContain("size-7");
-    expect(screen.getByRole("button", { name: "medium" }).className).toContain("size-8");
+    expect(screen.getByRole("button", { name: "medium" }).className).toContain("size-[30px]");
   });
 
   it("sizes its icon with the 16px icon token and dims to 40% when disabled", () => {
@@ -60,9 +60,27 @@ describe("IconButton", () => {
     );
     const button = screen.getByRole("button", { name: "off" });
     expect(button.className).toContain("[&_svg]:icon-md");
+    expect(button.className).toContain("rounded-md");
     expect(button.className).toContain("disabled:opacity-40");
     fireEvent.click(button);
     expect(onClick).not.toHaveBeenCalled();
+  });
+
+  it("pressed uses the hover surface and primary text, with no lift, scale or shadow", () => {
+    render(
+      <>
+        <IconButton label="on" pressed>
+          i
+        </IconButton>
+        <IconButton label="small" size="sm">
+          i
+        </IconButton>
+      </>,
+    );
+    const on = screen.getByRole("button", { name: "on" });
+    expect(on.className).toContain("bg-surface text-foreground");
+    expect(on.className).not.toMatch(/shadow|scale|translate/);
+    expect(screen.getByRole("button", { name: "small" }).className).toContain("[&_svg]:size-[15px]");
   });
 
   it("exposes the pressed state to assistive technology", () => {

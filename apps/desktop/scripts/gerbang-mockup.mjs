@@ -62,6 +62,8 @@ export const SECTIONS = {
     mockShot: "body",
     states: Object.fromEntries(["all", "desktop", "whatsapp", "telegram", "email"].map((k) => [k, { mock: `#seg button[data-f="${k}"]`, works: channel(k) }])),
   },
+  // 4.2: halaman chat penuh; PNG mockup sebagai acuan tombol ikon (sisi Works difoto oleh test/p4-2-icon-button-interaksi.mjs)
+  "chat-stream": { mockShot: "body", states: { awal: { mock: null, works: null } } },
 };
 
 const args = process.argv.slice(2);
