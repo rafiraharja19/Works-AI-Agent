@@ -62,10 +62,10 @@ export const SECTIONS = {
     mockShot: "body",
     states: Object.fromEntries(["all", "desktop", "whatsapp", "telegram", "email"].map((k) => [k, { mock: `#seg button[data-f="${k}"]`, works: channel(k) }])),
   },
-  // 5.1a: tombol lipat sidebar (varian A/B) dan badge rail berupa angka (mockup saja; Works menunggu 5.1)
+  // 5.1a: tombol lipat sidebar (varian B final) dan badge rail angka solid (mockup saja; Works menunggu 5.1)
   sidebar: {
     mockShot: "#vp",
-    states: Object.fromEntries([["expanded", "bExp"], ["rail-a", "bRA"], ["rail-b", "bRB"], ["rail-a-12", "bRA12"], ["rail-b-12", "bRB12"]].map(([k, id]) => [k, { mock: `#${id}`, works: null }])),
+    states: Object.fromEntries([["expanded", "bExp"], ["rail", "bRB"], ["rail-12", "bRB12"]].map(([k, id]) => [k, { mock: `#${id}`, works: null }])),
   },
   // 4.2: halaman chat penuh; PNG mockup sebagai acuan tombol ikon (sisi Works difoto oleh test/p4-2-icon-button-interaksi.mjs)
   "chat-stream": { mockShot: "body", states: { awal: { mock: null, works: null } } },

@@ -157,13 +157,13 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{b
 .sb[data-v].rail .colb{display:none}
 .sb[data-v=B].rail .xb{display:inline-flex}
 .sb.rail[data-v] .row{width:36px;height:36px;padding:0;justify-content:center;align-self:center;position:relative}
-.sb.rail[data-v] .badge{display:block;position:absolute;top:2px;right:0;margin:0;height:16px;min-width:16px;padding:0 4px;line-height:16px;text-align:center;border-radius:99px;background:var(--bg-accent);color:var(--text-accent)}
+.sb.rail[data-v] .badge{display:block;position:absolute;top:2px;right:0;margin:0;height:16px;min-width:16px;padding:0 4px;line-height:16px;text-align:center;border-radius:99px;background:#0a84ff;color:#fff}
 &lt;/style&gt;
 
 &lt;div class=&quot;ctl&quot;&gt;
   &lt;button id=&quot;bIns&quot; class=&quot;on&quot;&gt;Inspector&lt;/button&gt;
   &lt;button id=&quot;bRail&quot;&gt;Sidebar rail&lt;/button&gt;
-  &lt;button id=&quot;bExp&quot;&gt;Expanded&lt;/button&gt;&lt;button id=&quot;bRA&quot;&gt;Rail A&lt;/button&gt;&lt;button id=&quot;bRB&quot;&gt;Rail B&lt;/button&gt;&lt;button id=&quot;bRA12&quot;&gt;Rail A · 12&lt;/button&gt;&lt;button id=&quot;bRB12&quot;&gt;Rail B · 12&lt;/button&gt;
+  &lt;button id=&quot;bExp&quot;&gt;Expanded&lt;/button&gt;&lt;button id=&quot;bRB&quot;&gt;Rail&lt;/button&gt;&lt;button id=&quot;bRB12&quot;&gt;Rail · 12&lt;/button&gt;
 &lt;/div&gt;
 
 &lt;div class=&quot;vp&quot; id=&quot;vp&quot;&gt;&lt;div class=&quot;app&quot; id=&quot;app&quot;&gt;
@@ -234,7 +234,7 @@ fit();window.addEventListener(&#x27;resize&#x27;,fit);
 function tIns(){const o=$(&#x27;ins&#x27;).classList.toggle(&#x27;open&#x27;);$(&#x27;bIns&#x27;).classList.toggle(&#x27;on&#x27;,o);$(&#x27;tIns&#x27;).classList.toggle(&#x27;on&#x27;,o);}
 $(&#x27;bIns&#x27;).onclick=tIns;$(&#x27;tIns&#x27;).onclick=tIns;
 $(&#x27;bRail&#x27;).onclick=()=&gt;$(&#x27;bRail&#x27;).classList.toggle(&#x27;on&#x27;,$(&#x27;sb&#x27;).classList.toggle(&#x27;rail&#x27;));
-const VS={bExp:[&#x27;A&#x27;,0,3],bRA:[&#x27;A&#x27;,1,3],bRB:[&#x27;B&#x27;,1,3],bRA12:[&#x27;A&#x27;,1,12],bRB12:[&#x27;B&#x27;,1,12]};
+const VS={bExp:[&#x27;B&#x27;,0,3],bRB:[&#x27;B&#x27;,1,3],bRB12:[&#x27;B&#x27;,1,12]};
 function sv(v,r,n){const s=$(&#x27;sb&#x27;);s.dataset.v=v;s.classList.toggle(&#x27;rail&#x27;,!!r);$(&#x27;bdg&#x27;).textContent=n;$(&#x27;bRail&#x27;).classList.toggle(&#x27;on&#x27;,!!r);for(const k in VS)$(k).classList.toggle(&#x27;on&#x27;,VS[k][0]===v&amp;&amp;VS[k][1]===r&amp;&amp;VS[k][2]===n)}
 for(const k in VS)$(k).onclick=()=&gt;sv(...VS[k]);
 $(&#x27;colb&#x27;).onclick=()=&gt;{const s=$(&#x27;sb&#x27;);sv(s.dataset.v,1,+$(&#x27;bdg&#x27;).textContent)};

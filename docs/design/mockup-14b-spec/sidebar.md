@@ -7,10 +7,8 @@ Dibuat oleh `scripts/mockup-spec.mjs` dari `docs/design/mockup-14b.html`. Jangan
 - Inspector (`id="bIns"`)
 - Sidebar rail (`id="bRail"`)
 - Expanded (`id="bExp"`)
-- Rail A (`id="bRA"`)
-- Rail B (`id="bRB"`)
-- Rail A · 12 (`id="bRA12"`)
-- Rail B · 12 (`id="bRB12"`)
+- Rail (`id="bRB"`)
+- Rail · 12 (`id="bRB12"`)
 
 ## CSS
 
@@ -102,7 +100,7 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{b
 .sb[data-v].rail .colb{display:none}
 .sb[data-v=B].rail .xb{display:inline-flex}
 .sb.rail[data-v] .row{width:36px;height:36px;padding:0;justify-content:center;align-self:center;position:relative}
-.sb.rail[data-v] .badge{display:block;position:absolute;top:2px;right:0;margin:0;height:16px;min-width:16px;padding:0 4px;line-height:16px;text-align:center;border-radius:99px;background:var(--bg-accent);color:var(--text-accent)}
+.sb.rail[data-v] .badge{display:block;position:absolute;top:2px;right:0;margin:0;height:16px;min-width:16px;padding:0 4px;line-height:16px;text-align:center;border-radius:99px;background:#0a84ff;color:#fff}
 ```
 
 ## HTML
@@ -114,7 +112,7 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{b
 <div class="ctl">
   <button id="bIns" class="on">Inspector</button>
   <button id="bRail">Sidebar rail</button>
-  <button id="bExp">Expanded</button><button id="bRA">Rail A</button><button id="bRB">Rail B</button><button id="bRA12">Rail A · 12</button><button id="bRB12">Rail B · 12</button>
+  <button id="bExp">Expanded</button><button id="bRB">Rail</button><button id="bRB12">Rail · 12</button>
 </div>
 
 <div class="vp" id="vp"><div class="app" id="app">
