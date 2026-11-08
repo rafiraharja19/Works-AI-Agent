@@ -56,3 +56,8 @@ Langkah awal: `git fetch origin`, lalu `git merge --ff-only origin/main` (atau r
 ## Latar (background)
 
 Repo Works (Electron + React + FastAPI + SQLite lokal), Fase 14b, gelombang 4 batch 4B (shell P5). Mockup `docs/design/mockup-14b.html` adalah sumber kebenaran visual dan satu-satunya berkas mockup; PR mockup tidak di-merge sebelum pemilik menyetujui screenshot (pola: PR 336, 338). PR 344 (5.7) ditahan sampai alur ini disetujui; sesudahnya sesi 5.7 menyesuaikan. Main chat (Opus) mengorkestrasi dan merge. Balas bahasa Indonesia, ringkas.
+
+## Pesan lanjutan dari main chat
+
+### 2026-11-08
+PR 345. Pemilik memilih **varian B**. Hapus varian A dari mockup, lalu bangun ulang spec dan PNG. Backend B didesain di 5.7b (`p5-7b-desain-bg-giliran.md`).
