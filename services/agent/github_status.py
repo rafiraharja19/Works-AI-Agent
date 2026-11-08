@@ -1,7 +1,7 @@
 """14b 3.7: status PR GitHub untuk cabang folder kerja, lewat server MCP GitHub yang dipasang manual.
 
 Hanya memanggil tool BACA (daftar PR, status, check runs). Galat apa pun menjadi ``{"github": "error"}``; tidak pernah melempar.
-Katalog belum punya entri GitHub (keputusan pemilik, PR terpisah), jadi ``catalog_id`` selalu ``None``."""
+Saat belum terhubung, ``catalog_id`` menunjuk entri katalog terkurasi (``CATALOG_ID``, 3.7b) yang dipasang pemilik lewat Catalog."""
 
 from __future__ import annotations
 
@@ -13,7 +13,8 @@ from typing import Any, Optional
 from store import mcp as mcp_store
 
 CACHE_SECONDS = 60
-_PACKAGE = re.compile(r"(?:server-github|github-mcp-server)(?:@[\w.\-]+)?(?:\.exe)?", re.IGNORECASE)
+CATALOG_ID = "github"  # id entri di catalog/curated.json; id server MCP hasil pemasangannya sama
+_PACKAGE = re.compile(r"(?:server-github|github-mcp-server)(?:[@:][\w.\-:]+)?(?:\.exe)?", re.IGNORECASE)
 _cache: dict[tuple[str, str], tuple[float, dict[str, Any]]] = {}
 
 
@@ -22,6 +23,8 @@ def find_server(servers: list[dict[str, Any]]) -> Optional[str]:
     for server in servers:
         if server.get("status") != "approved" or server.get("transport") != "stdio":
             continue
+        if server.get("id") == CATALOG_ID:  # terpasang lewat katalog (image docker dipin ke digest)
+            return server["id"]
         parts = [str(server.get("command") or ""), *[str(a) for a in server.get("args") or []]]
         if any(_PACKAGE.fullmatch(p.replace("\\", "/").rsplit("/", 1)[-1]) for p in parts):
             return server["id"]
@@ -100,7 +103,7 @@ def pr_status(repo: Optional[str], branch: Optional[str], manager: Any = None) -
         manager = default_manager
     server_id = find_server(mcp_store.list_servers())
     if server_id is None:
-        return {"github": "not_connected", "catalog_id": None}
+        return {"github": "not_connected", "catalog_id": CATALOG_ID}
     if not repo or not branch or branch.startswith("detached"):
         return {"github": "connected", "pr": None}
     key = (repo, branch)
