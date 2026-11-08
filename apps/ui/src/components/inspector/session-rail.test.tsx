@@ -3,7 +3,8 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import { URL as NodeURL } from "node:url";
-import { InspectorCard, SessionRail, SessionRailToggle, readRailOpen, writeRailOpen } from "./session-rail";
+import { Gauge } from "lucide-react";
+import { InspectorCard, RailRow, SessionRail, SessionRailToggle, readRailOpen, writeRailOpen } from "./session-rail";
 
 describe("Session rail (14b.5c)", () => {
   beforeEach(() => window.localStorage.clear());
@@ -40,10 +41,29 @@ describe("Session rail (14b.5c)", () => {
     );
     const header = screen.getByRole("button", { name: /Files/ });
     expect(header.getAttribute("aria-expanded")).toBe("false");
-    expect(screen.queryByText("isi kartu")).toBeNull();
+    const body = screen.getByText("isi kartu").closest("[inert], .grid");
+    expect(body?.hasAttribute("inert")).toBe(true);
     fireEvent.click(header);
     expect(header.getAttribute("aria-expanded")).toBe("true");
-    expect(screen.getByText("isi kartu")).toBeTruthy();
+    expect(body?.hasAttribute("inert")).toBe(false);
+  });
+
+  it("kartu: ikon depan opsional dan chevron paling akhir (4.6)", () => {
+    render(
+      <InspectorCard title="Context" summary="81%" icon={Gauge}>
+        x
+      </InspectorCard>,
+    );
+    const header = screen.getByRole("button", { name: /Context/ });
+    const kids = Array.from(header.children).map((c) => c.tagName.toLowerCase());
+    expect(kids[0]).toBe("svg");
+    expect(kids.at(-1)).toBe("svg");
+    expect(header.lastElementChild?.getAttribute("class")).toContain("rotate-90");
+  });
+
+  it("RailRow: 24px dengan ikon 14px", () => {
+    render(<RailRow icon={Gauge}>baris</RailRow>);
+    expect(screen.getByText("baris").className).toContain("h-6");
   });
 
   it("chat.tsx tidak lagi punya panel berkas tiga varian (M6.1)", () => {

@@ -1,4 +1,4 @@
-import { ExternalLink } from "lucide-react";
+import { ExternalLink, Globe } from "lucide-react";
 import { InspectorCard } from "@/components/inspector/session-rail";
 import type { ChatMessage } from "@/lib/chat-store";
 import { setHighlightedSource, useHighlightedSource } from "@/lib/source-highlight";
@@ -13,7 +13,7 @@ export function SourcesCard({ messages }: { messages: ChatMessage[] }) {
   const sources = answer?.webSources ?? [];
   if (sources.length === 0) return null;
   return (
-    <InspectorCard title="Sources" summary={String(sources.length)}>
+    <InspectorCard title="Sources" icon={Globe} summary={String(sources.length)}>
       <ul className="space-y-1">
         {sources.map((item, index) => (
           <li key={item.url}>

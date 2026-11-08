@@ -41,11 +41,11 @@ export function SideChatLayoutMenu() {
             {layout.fill ? <Minimize2 aria-hidden="true" /> : <Maximize2 aria-hidden="true" />}
           </IconButton>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="min-w-[12rem] rounded-xl p-1.5 shadow-popover">
+        <DropdownMenuContent align="end" className="min-w-48">
           <DropdownMenuLabel className="text-footnote font-normal text-muted-foreground">{t("bot.sideChatMove")}</DropdownMenuLabel>
           <DropdownMenuRadioGroup value={move} onValueChange={(value) => setSideChatLayout({ position: value as SideChatPosition, fill: false })}>
             {MOVES.map(({ value, icon: Icon, key }) => (
-              <DropdownMenuRadioItem key={value} value={value} className="gap-2 rounded-lg">
+              <DropdownMenuRadioItem key={value} value={value}>
                 <Icon className="icon-md" aria-hidden="true" />
                 {t(key)}
               </DropdownMenuRadioItem>
@@ -54,15 +54,15 @@ export function SideChatLayoutMenu() {
           <DropdownMenuSeparator />
           <DropdownMenuLabel className="text-footnote font-normal text-muted-foreground">{t("bot.sideChatArrange")}</DropdownMenuLabel>
           <DropdownMenuRadioGroup value={arrange} onValueChange={setArrange}>
-            <DropdownMenuRadioItem value="fill" className="gap-2 rounded-lg">
+            <DropdownMenuRadioItem value="fill">
               <Maximize2 className="icon-md" aria-hidden="true" />
               {t("bot.sideChatFill")}
             </DropdownMenuRadioItem>
-            <DropdownMenuRadioItem value="split" className="gap-2 rounded-lg">
+            <DropdownMenuRadioItem value="split">
               <Columns2 className="icon-md" aria-hidden="true" />
               {t("bot.sideChatSplit")}
             </DropdownMenuRadioItem>
-            <DropdownMenuRadioItem value="float" className="gap-2 rounded-lg">
+            <DropdownMenuRadioItem value="float">
               <PictureInPicture2 className="icon-md" aria-hidden="true" />
               {t("bot.sideChatFloat")}
             </DropdownMenuRadioItem>

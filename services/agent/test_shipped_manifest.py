@@ -36,7 +36,7 @@ class ShippedManifestTests(unittest.TestCase):
     def test_mcp_items_pin_exact_versions_and_declare_a_reviewed_read_list(self):
         for entry in (e for e in self.entries if e["kind"] == "mcp"):
             with self.subTest(item=entry["id"]):
-                self.assertTrue(any(re.search(r"(==|@)\d+\.\d+", arg) for arg in entry.get("args", [])) or entry["transport"] == "http")
+                self.assertTrue(any(re.search(r"(==|@)(\d+\.\d+|sha256:[0-9a-f]{64})", arg) for arg in entry.get("args", [])) or entry["transport"] == "http")
                 self.assertIn("read_tools", entry)
 
     WRITE_WORDS = re.compile(r"(create|delete|add|write|commit|reset|checkout|push|set|update|remove|send|upload|exec|run|install)")

@@ -1,5 +1,6 @@
 """19.1: katalog terkurasi: manifes yang dipin ke SHA dan hash isi, pengambilan SHA tertentu, dan antrean tanpa aktivasi."""
 
+import re
 import asyncio
 import json
 import os
@@ -86,6 +87,18 @@ class ManifestTests(unittest.TestCase):
 
     def test_the_packaged_manifest_is_valid(self):
         self.assertIsInstance(curated_catalog.load(), list)
+
+    def test_the_github_entry_is_pinned_read_only_and_exposes_no_write_tool(self):
+        item = curated_catalog.find("github", curated_catalog.load())
+        args = item["args"]
+        self.assertEqual(item["requires"]["env"], ["GITHUB_PERSONAL_ACCESS_TOKEN"])
+        self.assertFalse([a for a in args if "ghp_" in a or "github_pat_" in a])  # token tidak pernah di argumen
+        self.assertIn("--read-only", args)
+        self.assertIn("GITHUB_READ_ONLY=1", args)
+        self.assertIn("--toolsets=pull_requests", args)
+        self.assertRegex(args[args.index("stdio") - 1], r"@sha256:[0-9a-f]{64}$")
+        self.assertEqual(item["read_tools"], ["list_pull_requests", "pull_request_read"])
+        self.assertFalse([t for t in item["read_tools"] if re.search(r"create|update|merge|delete|write|push|add|fork", t)])
 
     def test_a_valid_manifest_loads_with_defaults_filled_in(self):
         items = curated_catalog.load(self.write([entry(path="skills/alpha/")]))

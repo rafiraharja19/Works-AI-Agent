@@ -1,5 +1,5 @@
 import { Children, useState, type ReactNode } from "react";
-import { ChevronDown, ChevronRight, PanelRight } from "lucide-react";
+import { ChevronRight, PanelRight, type LucideIcon } from "lucide-react";
 import { FeatureBoundary } from "@/components/feature-boundary";
 import { IconButton } from "@/components/icon-button";
 import { UnstyledButton } from "@/components/ui/unstyled";
@@ -56,22 +56,44 @@ export function SessionRail({ open, docked = true, resetKey, children, className
   );
 }
 
-/** Kartu sesi: header label + chevron (terbuka ▾, tertutup ▸) + ringkasan abu di kanan. */
-export function InspectorCard({ title, summary, defaultOpen = true, children }: { title: string; summary?: ReactNode; defaultOpen?: boolean; children: ReactNode }) {
+/** Kartu sesi (4.6, mockup `.card`): ikon depan, judul, ringkasan abu, chevron paling akhir (berputar 90° saat terbuka). */
+export function InspectorCard({ title, summary, icon: Icon, defaultOpen = true, children }: { title: string; summary?: ReactNode; icon?: LucideIcon; defaultOpen?: boolean; children: ReactNode }) {
   const [open, setOpen] = useState(defaultOpen);
   return (
-    <section aria-label={title} className="rounded-lg border border-border bg-card">
+    <section aria-label={title} data-state={open ? "open" : "closed"} className="overflow-hidden rounded-card border-hairline bg-background">
       <UnstyledButton
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((current) => !current)}
-        className="flex w-full items-center gap-1.5 rounded-lg px-3 py-2 text-left text-body font-semibold text-foreground "
+        className="flex h-[38px] w-full items-center gap-2 px-3 text-left text-callout text-foreground hover:bg-surface"
       >
-        {open ? <ChevronDown className="icon-sm shrink-0" aria-hidden="true" /> : <ChevronRight className="icon-sm shrink-0" aria-hidden="true" />}
-        <span className="min-w-0 flex-1 truncate">{title}</span>
-        {summary ? <span className="shrink-0 text-footnote font-normal text-muted-foreground">{summary}</span> : null}
+        {Icon ? <Icon className="size-[15px] shrink-0 text-muted-foreground" aria-hidden="true" /> : null}
+        <span className="min-w-0 truncate">{title}</span>
+        {summary ? <span className="ml-auto shrink-0 text-footnote tabular-nums text-muted-foreground">{summary}</span> : null}
+        <ChevronRight
+          className={cn("icon-sm shrink-0 text-muted-foreground transition-transform duration-(--duration-fast) ease-(--ease-standard) motion-reduce:transition-none", !summary && "ml-auto", open && "rotate-90")}
+          aria-hidden="true"
+        />
       </UnstyledButton>
-      {open ? <div className="px-3 pb-3">{children}</div> : null}
+      {/* grid 0fr→1fr: animasi tinggi 250ms tanpa batas max-height yang memotong isi panjang */}
+      <div
+        inert={!open}
+        className={cn("grid transition-[grid-template-rows] duration-(--duration-base) ease-(--ease-standard) motion-reduce:transition-none", open ? "grid-rows-[1fr]" : "grid-rows-[0fr]")}
+      >
+        <div className="min-h-0 overflow-hidden">
+          <div className="px-3 pb-2.5 pt-0.5 text-footnote text-muted-foreground">{children}</div>
+        </div>
+      </div>
     </section>
+  );
+}
+
+/** Baris isi kartu (mockup `.li`): 24px, gap 8, ikon 14px muted. Dipakai P6. */
+export function RailRow({ icon: Icon, children, className }: { icon?: LucideIcon; children: ReactNode; className?: string }) {
+  return (
+    <div className={cn("flex h-6 items-center gap-2 overflow-hidden whitespace-nowrap", className)}>
+      {Icon ? <Icon className="icon-sm shrink-0 text-muted-foreground" aria-hidden="true" /> : null}
+      {children}
+    </div>
   );
 }

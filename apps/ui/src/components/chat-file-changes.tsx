@@ -1,7 +1,7 @@
 import { InspectorCard } from "@/components/inspector/session-rail";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { FileClock, FileDiff as FileDiffIcon } from "lucide-react";
+import { FileClock, FileDiff as FileDiffIcon, GitCompare } from "lucide-react";
 import { notify } from "@/lib/notify";
 import { ChatDiffView } from "@/components/chat-diff-view";
 import { IconButton } from "@/components/icon-button";
@@ -141,7 +141,7 @@ export function ChatFileChanges({ conversationId, pending, variant = "icon", tur
           </UnstyledButton>
         </p>
       ) : variant === "card" ? (
-        <InspectorCard title="Changes" summary={`${fileCount} ${fileCount === 1 ? "file" : "files"}`}>
+        <InspectorCard title="Changes" icon={GitCompare} summary={`${fileCount} ${fileCount === 1 ? "file" : "files"}`}>
           <p className="text-footnote text-muted-foreground">
             {turns.length} {turns.length === 1 ? "turn" : "turns"} changed files in this conversation.
           </p>
