@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { FileText } from "lucide-react";
+import { FileOutput, FileText } from "lucide-react";
 import { ChatFileResult } from "@/components/chat-file-result";
 import type { ArtifactEntry } from "@/components/chat-artifact-panel";
 import { InspectorCard } from "@/components/inspector/session-rail";
@@ -22,7 +22,7 @@ export function OutputCard({ entries, conversationId = null }: { entries: Artifa
   const count = media.length + created.length;
   if (count === 0) return null;
   return (
-    <InspectorCard title="Output" summary={String(count)}>
+    <InspectorCard title="Output" icon={FileOutput} summary={String(count)}>
       <div className="space-y-2">
         {media.map((entry) => {
           const storagePath = entry.artifact.storage_path as string;
