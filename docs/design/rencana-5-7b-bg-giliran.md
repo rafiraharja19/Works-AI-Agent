@@ -1,6 +1,13 @@
 # Rencana 5.7b: pindahkan giliran chat yang sedang berjalan ke latar
 
-Status: **usulan, menunggu keputusan pemilik** (hanya audit + desain; tanpa kode produksi atau tes).
+Status: **keputusan pemilik sudah masuk (lihat bagian Keputusan pemilik)**; hanya audit + desain, tanpa kode produksi atau tes.
+
+## Keputusan pemilik
+
+1. **Opsi A** (adopsi Run hidup). `MAX_ACTIVE` tetap 3 dan dibagi dengan `/bg` dan delegasi.
+2. Pakai ulang kind `bg`, **tanpa migrasi**. Giliran terpindah dikenali dari `conversation_id === source_conversation_id`.
+3. Membuka ulang percakapan yang gilirannya masih di latar: **menyambung otomatis seperti sekarang** (`findLiveChatTask`/`reattachLiveTask` tidak diubah). Ini berbeda dari rekomendasi awal dokumen; irisan S3 dan S4 disesuaikan.
+4. Mengirim pesan baru selagi giliran berjalan di latar: **ditolak** dengan 409 `conversation_busy` (irisan S2).
 Konteks: varian B "Run in background" dipilih pemilik pada mockup 5.7a (PR 345; seksi `side-chat`, keadaan `bg-b1-menu`, `bg-b2-sesudah`, `bg-b3-tanpa-giliran`). Item menu ⋯ memindahkan giliran yang sedang berjalan ke latar tanpa dialog; hasilnya tetap masuk percakapan yang sama; item nonaktif bila tidak ada giliran berjalan. UI-nya adalah PR 344 (5.7), ditahan sampai alur ini siap.
 
 ## 1. Temuan utama
@@ -46,7 +53,7 @@ Konteks: varian B "Run in background" dipilih pemilik pada mockup 5.7a (PR 345; 
 
 1. Tidak ada jalur yang mendaftarkan `Run` yang **sudah hidup** sebagai tugas latar; `start_bg` selalu membuat percakapan dan Run baru.
 2. Tidak ada sinyal publik "giliran berjalan" selain `GET /api/tasks` (kind `chat`/`resume`, status `running`) dan state UI.
-3. `findLiveChatTask`/`reattachLiveTask` otomatis menyambung ulang stream saat percakapan dibuka kembali dan pesan terakhir = pesan pengguna. Tanpa penyesuaian, giliran yang sudah "dipindah" akan tampil lagi sebagai berjalan di depan.
+3. `findLiveChatTask`/`reattachLiveTask` otomatis menyambung ulang stream saat percakapan dibuka kembali dan pesan terakhir = pesan pengguna. Keputusan pemilik: perilaku ini **dipertahankan**; giliran terpindah yang masih berjalan akan tampil lagi sebagai berjalan saat percakapan dibuka. Akibatnya item menu bisa diklik lagi pada giliran yang sama (ditangani di S3/S4: 409 `already_background` dianggap sukses).
 4. Tidak ditemukan penjaga backend yang menolak giliran kedua di percakapan yang sama (hanya rute hapus/ubah pesan yang memakai `active_for`, `routers/conversations.py:189`, `:354`). UI mencegahnya lewat `state.pending`; begitu giliran dilepas ke latar, `pending` menjadi false dan composer terbuka.
 5. `cancelStream` selalu memanggil `stopTask`; jalur "lepas tanpa stop" belum ada (hanya `detachAttachedRun`, yang melepas karena pindah tampilan, bukan untuk menyerahkan ke latar).
 
@@ -68,7 +75,7 @@ Endpoint baru `POST /api/background/adopt` {`task_id`, `conversation_id`}. Backe
   - *Balapan klik vs selesai*: adopsi pada Run yang baru selesai → 409 `not_running`; UI menampilkan toast netral dan memuat ulang percakapan.
   - *Adopsi ganda*: baris `running` dengan `task_id` sama → 409 `already_background`.
   - *Slot*: `MAX_ACTIVE=3` dipakai bersama `/bg` dan delegasi; penuh → 409 `too_many_active` (pesan sudah ada).
-  - *Sambung ulang otomatis* (§2.3-3): `findLiveChatTask` harus melewati Run yang tertaut `background_runs` berstatus `running` (daftar sudah dimuat kartu) atau pemilik memilih sengaja menyambung (lihat pertanyaan 3).
+  - *Sambung ulang otomatis* (§2.3-3): dipertahankan sesuai keputusan pemilik. Klik ulang "Run in background" pada giliran yang sudah dilatarkan menghasilkan 409 `already_background`; UI memperlakukannya sebagai sukses (lepas lagi tanpa toast galat).
 - Uji:
   - Backend (`test_background.py`): adopsi Run hidup → baris + notifikasi saat selesai; Run selesai/tidak ada → 409/404; adopsi ganda → 409; Run incognito/side chat ditolak; `MAX_ACTIVE`; cancel menghentikan Run dan menyimpan parsial; `needs_approval` bila kartu muncul; restart → `failed`.
   - UI: `chat-store` (lepas tanpa `stopTask`, `pending` false, tanpa reattach), menu ⋯ (nonaktif tanpa giliran, tooltip), kartu (label "Moved turn").
@@ -95,26 +102,20 @@ Backend menghentikan giliran aktif dan menjalankan ulang instruksinya lewat `sta
 
 ## 4. Rekomendasi
 
-**Opsi A**, tanpa migrasi, dengan penjaga giliran ganda. Alasan: eksekusi sudah lepas dari koneksi (§1), sehingga A hanya menambah satu fungsi backend kecil yang memakai ulang `_create`/`_watch`/`_finish`, notifikasi, Inbox, aktivitas, kartu, dan cancel yang sudah teruji. Giliran tetap berjalan dan hasilnya masuk percakapan yang sama tanpa menyalin atau mengulang apa pun. B kehilangan notifikasi dan Inbox; C membuang pekerjaan.
+**Opsi A**, tanpa migrasi, dengan penjaga giliran ganda (disetujui pemilik). Alasan: eksekusi sudah lepas dari koneksi (§1), sehingga A hanya menambah satu fungsi backend kecil yang memakai ulang `_create`/`_watch`/`_finish`, notifikasi, Inbox, aktivitas, kartu, dan cancel yang sudah teruji. Giliran tetap berjalan dan hasilnya masuk percakapan yang sama tanpa menyalin atau mengulang apa pun. B kehilangan notifikasi dan Inbox; C membuang pekerjaan.
 
-## 5. Pecahan irisan implementasi
+## 5. Pecahan irisan implementasi (sesuai keputusan pemilik)
 
-Irisan berurutan; tiap irisan satu cabang dan satu PR. S1 harus lebih dulu; S2 dan S3 menyentuh berkas berbeda tetapi S3 butuh S1; S4 = PR 344 setelah S1 dan S3.
+Irisan berurutan; tiap irisan satu cabang dan satu PR. S1 lebih dulu. S2 menyentuh jalur chat dan bisa paralel dengan S1 (berkas berbeda). S3 butuh S1 dan S2. S4 (PR 344) butuh S3. S5 terakhir. Beban: Sonnet kecuali dinyatakan lain; Opus hanya bila pemilik meminta.
 
-| Irisan | Isi | Berkas | Selesai bila |
-|---|---|---|---|
-| S1 backend adopsi | `background.adopt(run_id, conversation_id)` + `POST /api/background/adopt`; validasi di §3A; judul dari pesan pengguna terakhir percakapan (disamarkan) | `background.py`, `routers/background.py`, `docs/api-endpoints.md`, `test_route_inventory.py`, `test_background.py` | uji §3A backend hijau; `test_docs_sync` + `run_offline_tests.py` 0 gagal; `GET /api/background` memuat baris terpindah |
-| S2 penjaga giliran ganda | `POST /api/chat/stream` menolak 409 `conversation_busy` bila `manager.active_for(conversation_id)` (hanya percakapan tersimpan, bukan incognito/side chat); pesan galat UI | `chat_pipeline/stream_response.py` (`_prepare_chat_stream`) atau `routers/chat_stream.py`, `test_*` baru | uji: giliran kedua ditolak saat Run hidup, diterima sesudah selesai; kanal lain (Telegram/jadwal) tidak rusak |
-| S3 UI store | `moveTurnToBackground()` di `chat-store.ts`: panggil `backgroundApi.adopt`, lalu lepas tanpa `stopTask`, `pending=false`, bubble parsial diganti catatan; `findLiveChatTask` melewati Run terpindah; invalidasi pesan saat tugas selesai | `lib/bg-command.ts`, `lib/chat-store.ts`, `lib/chat-sse.ts`, tes vitest | tes store hijau; reload tidak menyambung ulang; composer ditahan selagi tugas latar percakapan ini `running` |
-| S4 menu ⋯ + kartu (PR 344) | Item "Run in background": aktif hanya bila `pending` dan `taskId` ada; tooltip nonaktif; toast "Moved to background"; kartu berlabel "Moved turn" | `routes/chat.tsx`, komponen menu ⋯, `background-tasks-card.tsx`, tes | cocok dengan `bg-b1/b2/b3` di mockup; uji Electron nyata terang + gelap |
-| S5 dokumen | Catat alur di `ARCHITECTURE.md` (bagian run/background) dan status phase | `docs/ARCHITECTURE.md`, `docs/status/*` | `test_docs_sync` OK |
+| Irisan | Isi | Berkas | Selesai bila | Model / effort |
+|---|---|---|---|---|
+| S1 backend adopsi | `background.adopt(task_id, conversation_id)` + `POST /api/background/adopt`. Validasi: Run hidup kind `chat`/`resume`, persisten, percakapan cocok, belum diadopsi (409 `already_background`), tidak selesai (409 `not_running`), slot (409 `too_many_active`). Baris kind `bg`, `source_conversation_id` = `conversation_id`, `task_id` = id Run, judul dari pesan pengguna terakhir (disamarkan); `_watch` dipasang | `background.py`, `routers/background.py`, `docs/api-endpoints.md`, `test_route_inventory.py`, `test_background.py` | uji backend §3A hijau (adopsi, 404/409, incognito/side chat ditolak, `MAX_ACTIVE`, cancel menyimpan parsial, `needs_approval`, restart → `failed`); `test_docs_sync` OK; `run_offline_tests.py` 0 gagal | Sonnet, medium |
+| S2 penjaga giliran ganda | `POST /api/chat/stream` (dan jalur resume bila relevan) menolak 409 `conversation_busy` bila `manager.active_for(conversation_id)` untuk percakapan tersimpan (bukan incognito/side chat). Pesan galat jelas di UI | `chat_pipeline/stream_response.py` (`_prepare_chat_stream`) atau `routers/chat_stream.py`, `services/agent/docs/api-endpoints.md`, tes baru | giliran kedua ditolak saat Run hidup dan diterima sesudah selesai; Telegram/WhatsApp/jadwal tidak rusak (tes kanal hijau); `run_offline_tests.py` 0 gagal | Sonnet, **high** (menyentuh jalur chat semua kanal) |
+| S3 UI store | `moveTurnToBackground()` di `chat-store.ts`: `backgroundApi.adopt`, lalu lepas stream tanpa `stopTask`, `pending=false`, bubble parsial diganti catatan "Moved to background". 409 `already_background` = sukses. `findLiveChatTask`/`reattachLiveTask` **tidak diubah** (sambung otomatis dipertahankan). Penanganan 409 `conversation_busy` pada kirim pesan (toast jelas). Invalidasi pesan dan kueri `["background"]` saat tugas selesai | `lib/bg-command.ts`, `lib/chat-store.ts`, tes vitest | tes store hijau: lepas tanpa `stopTask`; reload menyambung ulang giliran yang masih berjalan; `conversation_busy` ditampilkan; hasil akhir muncul tanpa muat ulang manual | Sonnet, medium |
+| S4 menu ⋯ + kartu (PR 344) | Item "Run in background": aktif hanya bila `pending` dan `taskId` ada; nonaktif + tooltip bila tidak (`bg-b3`); toast "Moved to background" (`bg-b2`); kartu Background tasks berlabel "Moved turn" bila `source_conversation_id === conversation_id` | `routes/chat.tsx`, komponen menu ⋯, `components/inspector/background-tasks-card.tsx`, tes | cocok dengan `bg-b1/b2/b3` di mockup; uji Electron nyata terang + gelap, semua keadaan (menu, sesudah, tanpa giliran, buka ulang saat berjalan, kirim pesan ditolak) | Sonnet, high (uji Electron) |
+| S5 dokumen | Catat alur adopsi, `conversation_busy`, dan keputusan sambung otomatis di `ARCHITECTURE.md` (bagian run/background) dan `docs/status/` | `docs/ARCHITECTURE.md`, `docs/status/*` | `test_docs_sync` OK | Haiku, medium |
 
-Perkiraan beban: S1 dan S2 sedang (Sonnet medium; S2 high karena menyentuh jalur chat semua kanal); S3 sedang; S4 ringan-sedang + uji Electron.
+## 6. Pertanyaan terbuka
 
-## 6. Pertanyaan untuk pemilik
-
-1. Setuju **Opsi A** (adopsi Run hidup, tanpa migrasi)?
-2. Giliran terpindah memakai kind `bg` yang sama (dibedakan lewat `conversation_id === source_conversation_id`), atau kind baru `turn` dengan migrasi 0071?
-3. Bila pemilik membuka ulang percakapan yang gilirannya masih berjalan di latar: **tidak** menyambung otomatis (pesan terakhir pengguna, kartu menunjukkan Running) atau menyambung ulang seperti sekarang?
-4. Selagi giliran berjalan di latar, kirim pesan baru di percakapan itu **ditolak** (409 + pesan jelas, rekomendasi) atau diizinkan?
-5. Slot `MAX_ACTIVE=3` dibagi dengan `/bg` dan delegasi: cukup, atau giliran terpindah tidak dihitung?
+Tidak ada; semua pertanyaan awal sudah dijawab (lihat Keputusan pemilik).
