@@ -113,7 +113,7 @@ async function suite(theme) {
   check(`${theme}: --accent terbaca`, !!accent, accent);
   await shot(`${theme}-tab-input`);
   await key("Escape", { code: "Escape", vk: 27 });
-  await sleep(500);
+  await sleep(1000);
   // Tekan: skala .98
   const rect = await ev(`(() => { const b = [...document.querySelectorAll("button")].find((b) => b.textContent.trim() === "Add provider"); b.setAttribute("data-p41", ""); const r = b.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
   await page.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: rect.x, y: rect.y, button: "none", buttons: 0 });
