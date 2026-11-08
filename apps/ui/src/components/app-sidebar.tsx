@@ -1,6 +1,6 @@
 import { useRef } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { BookOpen, Inbox, ListChecks, Plus, Search, Settings, X } from "lucide-react";
+import { BookOpen, Inbox, ListChecks, PanelLeftClose, PanelLeftOpen, Plus, Search, Settings, X } from "lucide-react";
 import { IconButton } from "@/components/icon-button";
 import { sidebarRowBase, sidebarRowQuiet } from "@/components/ui/row-classes";
 import { useModalPanelFocus } from "@/hooks/use-modal-panel-focus";
@@ -45,12 +45,16 @@ function SidebarLogo({ wordmark = true }: { wordmark?: boolean }) {
   );
 }
 
-function InboxBadge({ pending }: { pending: number }) {
+/** Rail: badge teks pindah ke sudut ikon (`top:2px; right:0`, mockup `.rail .bd`). */
+function InboxBadge({ pending, rail = false }: { pending: number; rail?: boolean }) {
   if (pending <= 0) return null;
   return (
     <span
       aria-label={`${pending} waiting`}
-      className="ml-auto inline-flex min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-footnote font-semibold text-primary-foreground"
+      className={cn(
+        "inline-flex items-center justify-center rounded-full bg-primary font-semibold text-primary-foreground",
+        rail ? "absolute right-0 top-0.5 h-4 min-w-4 px-1 text-caption" : "ml-auto min-w-5 px-1.5 text-footnote",
+      )}
     >
       {pending > 99 ? "99+" : pending}
     </span>
@@ -60,10 +64,10 @@ function InboxBadge({ pending }: { pending: number }) {
 function NavContent({ pending, showSettings, onNavigate, rail = false }: { pending: number; showSettings: boolean; onNavigate?: () => void; rail?: boolean }) {
   const navigate = useNavigate();
   const { setSearchOpen } = useAppShell();
-  const railClass = rail ? "items-center [&_a]:w-10 [&_button]:w-10 [&_a]:justify-center [&_button]:justify-center [&_a]:px-0 [&_button]:px-0 [&_.nav-label]:sr-only" : "";
+  const railClass = rail ? "items-center [&_a]:relative [&_a]:size-9 [&_a]:min-h-9 [&_button]:size-9 [&_button]:min-h-9 [&_a]:justify-center [&_button]:justify-center [&_a]:p-0 [&_button]:p-0 [&_.nav-label]:sr-only" : "";
   return (
     <>
-      <nav aria-label="Main" data-rail={rail || undefined} className={cn("flex flex-col gap-1 p-2", railClass)}>
+      <nav aria-label="Main" data-rail={rail || undefined} className={cn("flex flex-col gap-0.5", railClass)}>
         <UnstyledButton
           type="button"
           className={rowClass}
@@ -90,7 +94,7 @@ function NavContent({ pending, showSettings, onNavigate, rail = false }: { pendi
         <Link to="/inbox" className={rowClass} onClick={onNavigate}>
           <Inbox aria-hidden="true" />
           <span className="nav-label">Inbox</span>
-          <InboxBadge pending={pending} />
+          <InboxBadge pending={pending} rail={rail} />
         </Link>
         <Link to="/knowledge" search={{ tab: "memory" }} className={rowClass} onClick={onNavigate}>
           <BookOpen aria-hidden="true" />
@@ -101,10 +105,10 @@ function NavContent({ pending, showSettings, onNavigate, rail = false }: { pendi
           <span className="nav-label">Tasks</span>
         </Link>
       </nav>
-      {rail ? <div className="flex-1" /> : <SidebarRecents />}
+      {rail ? <div className="flex-1" /> : <div className="-mx-2 flex min-h-0 flex-1 flex-col"><SidebarRecents /></div>}
       {showSettings ? (
-        <div className={cn("border-t border-border p-2", rail && "flex justify-center [&_.nav-label]:sr-only")}>
-          <Link to="/settings" search={{ section: "models" }} className={cn(rowClass, rail && "w-10 justify-center px-0")} onClick={onNavigate}>
+        <div className={cn("border-t-[0.5px] border-border pt-2", rail && "flex justify-center [&_.nav-label]:sr-only")}>
+          <Link to="/settings" search={{ section: "models" }} className={cn(rowClass, rail && "size-9 min-h-9 justify-center p-0")} onClick={onNavigate}>
             <Settings aria-hidden="true" />
             <span className="nav-label">Settings</span>
           </Link>
@@ -127,9 +131,9 @@ function SidebarOverlay({ pending, showSettings, onClose }: { pending: number; s
         aria-modal="true"
         aria-label="Main navigation"
         tabIndex={-1}
-        className="fixed inset-y-0 left-0 z-(--z-modal) flex w-64 flex-col border-r border-border bg-surface shadow-(--shadow-window)"
+        className="fixed inset-y-0 left-0 z-(--z-modal) flex w-64 flex-col gap-0.5 border-r-[0.5px] border-border bg-surface px-2 py-2.5 shadow-(--shadow-window)"
       >
-        <div className="flex items-center justify-between px-4 pt-3">
+        <div className="flex items-center justify-between px-2.5">
           <SidebarLogo />
           <IconButton ref={closeRef} label="Close navigation" size="sm" onClick={onClose}>
             <X aria-hidden="true" />
@@ -143,12 +147,30 @@ function SidebarOverlay({ pending, showSettings, onClose }: { pending: number; s
 
 export function AppSidebar({ pending, showSettings, collapsed = false, mode = "expanded", overlayOpen, onOverlayClose }: AppSidebarProps) {
   const rail = mode === "rail";
+  const { toggleRail } = useAppShell();
   return (
     <>
-      <aside data-sidebar-mode={collapsed ? "hidden" : mode} className={cn("hidden shrink-0 flex-col border-r border-border bg-surface", rail ? "w-14" : "w-60", !collapsed && "min-[900px]:flex")}>
-        <div className={cn("app-toolbar-drag flex min-h-12 items-center", rail ? "justify-center px-0" : "px-4")}>
+      <aside
+        data-sidebar-mode={collapsed ? "hidden" : mode}
+        className={cn(
+          "hidden shrink-0 flex-col gap-0.5 overflow-hidden whitespace-nowrap border-r-[0.5px] border-border bg-surface px-2 py-2.5 transition-[width] duration-(--duration-base) ease-(--ease-standard)",
+          rail ? "w-14" : "w-60",
+          !collapsed && "min-[900px]:flex",
+        )}
+      >
+        <div className={cn("app-toolbar-drag flex min-h-9 items-center", rail ? "justify-center" : "justify-between px-2.5")}>
           <SidebarLogo wordmark={!rail} />
+          {rail ? null : (
+            <IconButton label="Collapse sidebar" size="sm" showTooltip data-no-drag="" onClick={toggleRail}>
+              <PanelLeftClose aria-hidden="true" />
+            </IconButton>
+          )}
         </div>
+        {rail ? (
+          <IconButton label="Expand sidebar" showTooltip data-no-drag="" className="size-9 self-center" onClick={toggleRail}>
+            <PanelLeftOpen aria-hidden="true" />
+          </IconButton>
+        ) : null}
         <NavContent pending={pending} showSettings={showSettings} rail={rail} />
       </aside>
       {overlayOpen ? <SidebarOverlay pending={pending} showSettings={showSettings} onClose={onOverlayClose} /> : null}

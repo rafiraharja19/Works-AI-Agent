@@ -1269,7 +1269,7 @@ window.sendPrompt=function(t){console.info(&#x27;sendPrompt:&#x27;,t)};window.op
 (function(){var id=window.name;function ph(){parent.postMessage({mk:id,h:Math.ceil(document.body.getBoundingClientRect().height)+8},&#x27;*&#x27;)}
 if(window.ResizeObserver){new ResizeObserver(ph).observe(document.body)}window.addEventListener(&#x27;load&#x27;,function(){ph();[0,150,600,1500].forEach(function(t){setTimeout(function(){window.dispatchEvent(new Event(&#x27;resize&#x27;));ph()},t)})});
 window.addEventListener(&#x27;message&#x27;,function(e){var t=e.data&amp;&amp;e.data.theme;if(!t)return;if(t===&#x27;auto&#x27;)document.documentElement.removeAttribute(&#x27;data-theme&#x27;);else document.documentElement.setAttribute(&#x27;data-theme&#x27;,t)});})();
-&lt;/script&gt;&lt;/body&gt;&lt;/html&gt;" loading="eager" style="height:240px"></iframe></section><section id="side-chat"><h2>Side chat bertab, Chapters, scrollbar tipis, Session rail melayang</h2><p class="meta">Sub-fase 14b.10c, 14b.5 · sumber <code>works_side_chat_tabs_and_chapters_mockup_v3</code></p><p class="note">Panel side chat bertab dari kanan, Pin as chapter dan daftar Chapters (menciut jadi tombol bila kolom &lt; 860 px), scrollbar tipis di tepi viewport, rail melayang di atas kanvas.</p><iframe name="side-chat" title="Side chat bertab, Chapters, scrollbar tipis, Session rail melayang" sandbox="allow-scripts" srcdoc="&lt;!doctype html&gt;&lt;html lang=&quot;en&quot;&gt;&lt;head&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1&quot;&gt;&lt;link rel=&quot;stylesheet&quot; href=&quot;https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.34.0/dist/tabler-icons.min.css&quot;&gt;&lt;style&gt;:root{--surface-2:#ffffff;--surface-1:#f2f2f7;--surface-0:#e5e5ea;
+&lt;/script&gt;&lt;/body&gt;&lt;/html&gt;" loading="eager" style="height:240px"></iframe></section><section id="side-chat"><h2>Side chat bertab, Chapters, scrollbar tipis, Session rail melayang</h2><p class="meta">Sub-fase 14b.10c, 14b.5 · sumber <code>works_side_chat_tabs_and_chapters_mockup_v3</code></p><p class="note">Panel side chat bertab dari kanan, Pin as chapter dan daftar Chapters (menciut jadi tombol bila kolom &lt; 860 px), scrollbar tipis di tepi viewport, rail melayang di atas kanvas.</p><iframe name="side-chat" title="Side chat bertab, Chapters, scrollbar tipis, Session rail melayang" sandbox="allow-scripts" srcdoc="&lt;!doctype html&gt;&lt;html lang=&quot;en&quot;&gt;&lt;head&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1&quot;&gt;&lt;link rel=&quot;stylesheet&quot; href=&quot;https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.34.0/dist/tabler-icons.min.css&quot;&gt;&lt;style&gt;:root{--fill-accent:var(--border-accent);--on-accent:#ffffff;--fill-primary:var(--text-primary);--on-primary:var(--surface-2);--surface-2:#ffffff;--surface-1:#f2f2f7;--surface-0:#e5e5ea;
 --text-primary:#000000;--text-secondary:rgba(60,60,67,.75);--text-muted:rgba(60,60,67,.75);
 --border:rgba(60,60,67,.29);--border-strong:rgba(60,60,67,.4);--border-stronger:#8e8e93;
 --text-accent:#0062cc;--bg-accent:rgba(0,122,255,.12);--border-accent:#007aff;
@@ -1420,6 +1420,29 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{b
 .cap2{font-size:11px;color:var(--text-muted);padding:6px 8px 2px}
 .perr{font-size:12px;color:var(--text-danger);padding:4px 8px 6px;display:none}
 .menu.err .perr{display:block}
+/* 5.8a: rail + side chat di lebar sempit */
+.na *{transition:none!important}
+.cap58{display:none;font-size:12px;line-height:1.5;color:var(--text-secondary);padding:0 2px 8px}
+.cap58.on{display:block}.cap58 b{color:var(--text-primary);font-weight:500}
+.area.ovl{--insw:0px}
+.area.ovl .ins{right:10px;width:274px;padding:8px;background:var(--surface-2);border-radius:14px;z-index:6;box-shadow:0 8px 28px rgba(0,0,0,.22)}
+.area.tocb .scroll{padding-top:44px}
+.area.nar .scroll{padding-left:12px}
+.area.nar .um{max-width:100%;margin-left:0}
+.area.nar .ans,.area.nar .um{overflow-wrap:anywhere}
+.area.nar .chap::before,.area.nar .chap::after{display:none}
+.area.nar .chap span{padding:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.area.nar .acts .usage{display:none}
+.area.nar .foot{padding:24px 12px 12px}
+.area.nar .cmp{padding:8px}
+.area.nar .cmp .ph{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.area.nar .cb&gt;.pill:not(#cmode){display:none}
+.area.nar #cmode span{display:none}
+.tabs .tl{flex:1;min-width:0;display:flex;align-items:center;gap:4px}
+.tabs .tr{display:flex;align-items:center;gap:2px;flex-shrink:0}
+.tabs .ib{flex-shrink:0}
+.tab{flex:0 1 130px;min-width:44px;max-width:none}
+.tab&gt;span:first-child{min-width:0;flex:1}
 &lt;/style&gt;
 
 &lt;div style=&quot;font-size:12px;color:var(--text-secondary);margin:0 0 8px&quot;&gt;Revisi v3: scrollbar percakapan tipis (8 px, tanpa panah) di tepi paling kanan, dan inspector melayang di atas kanvas. Saat side chat terbuka, panel itu punya scrollbar tipisnya sendiri di tepi kanan. Sub-fase 0.3: toolbar (judul + badge Mode, Globe, Folder, Terminal, ⋯, toggle rail), menu ⋯ (K13), kartu Environment dengan baris folder dan baris Git (K16).&lt;/div&gt;
@@ -1428,7 +1451,10 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{b
 &lt;div class=&quot;ctl&quot;&gt;&lt;span class=&quot;l&quot;&gt;Git:&lt;/span&gt;&lt;button data-k=&quot;git&quot; data-v=&quot;ok&quot; class=&quot;on&quot;&gt;Terhubung, CI hijau&lt;/button&gt;&lt;button data-k=&quot;git&quot; data-v=&quot;run&quot;&gt;CI berjalan&lt;/button&gt;&lt;button data-k=&quot;git&quot; data-v=&quot;fail&quot;&gt;CI gagal&lt;/button&gt;&lt;button data-k=&quot;git&quot; data-v=&quot;nopr&quot;&gt;Tanpa PR&lt;/button&gt;&lt;button data-k=&quot;git&quot; data-v=&quot;wt&quot;&gt;Worktree&lt;/button&gt;&lt;button data-k=&quot;git&quot; data-v=&quot;conn&quot;&gt;Belum terhubung&lt;/button&gt;&lt;button data-k=&quot;git&quot; data-v=&quot;none&quot;&gt;Bukan repo&lt;/button&gt;&lt;/div&gt;
 &lt;div class=&quot;ctl&quot;&gt;&lt;span class=&quot;l&quot;&gt;Popover Git:&lt;/span&gt;&lt;button data-k=&quot;pop&quot; data-v=&quot;0&quot; class=&quot;on&quot;&gt;Tertutup&lt;/button&gt;&lt;button data-k=&quot;pop&quot; data-v=&quot;1&quot;&gt;Terbuka&lt;/button&gt;&lt;button data-k=&quot;pop&quot; data-v=&quot;2&quot;&gt;Terbuka, galat ganti branch&lt;/button&gt;&lt;/div&gt;
 &lt;div class=&quot;ctl&quot;&gt;&lt;span class=&quot;l&quot;&gt;Rail:&lt;/span&gt;&lt;button data-k=&quot;act&quot; data-v=&quot;1&quot; class=&quot;on&quot;&gt;Ada aktivitas berjalan&lt;/button&gt;&lt;button data-k=&quot;act&quot; data-v=&quot;0&quot;&gt;Tanpa aktivitas&lt;/button&gt;&lt;/div&gt;
-&lt;div class=&quot;vp&quot; id=&quot;vp&quot;&gt;&lt;div class=&quot;app&quot; id=&quot;app&quot;&gt;
+&lt;div class=&quot;ctl&quot;&gt;&lt;span class=&quot;l&quot;&gt;Lebar layar:&lt;/span&gt;&lt;button data-p=&quot;w&quot; data-v=&quot;1280&quot; class=&quot;on&quot;&gt;1280&lt;/button&gt;&lt;button data-p=&quot;w&quot; data-v=&quot;1024&quot;&gt;1024&lt;/button&gt;&lt;/div&gt;
+&lt;div class=&quot;ctl&quot;&gt;&lt;span class=&quot;l&quot;&gt;Side chat:&lt;/span&gt;&lt;button data-p=&quot;side&quot; data-v=&quot;0&quot; class=&quot;on&quot;&gt;Tertutup&lt;/button&gt;&lt;button data-p=&quot;side&quot; data-v=&quot;380&quot;&gt;380&lt;/button&gt;&lt;button data-p=&quot;side&quot; data-v=&quot;640&quot;&gt;Expand 640&lt;/button&gt;&lt;/div&gt;
+&lt;div class=&quot;ctl&quot;&gt;&lt;span class=&quot;l&quot;&gt;Keadaan 5.8a:&lt;/span&gt;&lt;button id=&quot;p1b&quot;&gt;1280 · Expand&lt;/button&gt;&lt;button id=&quot;p2b&quot;&gt;1024 · side chat · overlay&lt;/button&gt;&lt;button id=&quot;p2b0&quot;&gt;1024 · tanpa side chat · overlay&lt;/button&gt;&lt;/div&gt;
+&lt;div id=&quot;shot&quot;&gt;&lt;div class=&quot;cap58&quot; id=&quot;cap58&quot;&gt;&lt;/div&gt;&lt;div class=&quot;vp&quot; id=&quot;vp&quot;&gt;&lt;div class=&quot;app&quot; id=&quot;app&quot;&gt;
 &lt;aside class=&quot;sb&quot;&gt;
 &lt;div class=&quot;nv&quot; style=&quot;color:var(--text-primary)&quot;&gt;&lt;span style=&quot;width:20px;height:20px;border-radius:5px;background:var(--fill-accent);color:var(--on-accent);display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:500&quot;&gt;W&lt;/span&gt;&lt;span style=&quot;font-weight:500&quot;&gt;Works&lt;/span&gt;&lt;/div&gt;
 &lt;div class=&quot;nv&quot;&gt;&lt;i class=&quot;ti ti-edit&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;New chat&lt;/div&gt;
@@ -1526,11 +1552,11 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{b
 &lt;/div&gt;&lt;/aside&gt;
 &lt;/div&gt;
 &lt;/section&gt;
-&lt;/div&gt;&lt;/div&gt;
+&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
 
 &lt;script&gt;
 const $=id=&gt;document.getElementById(id);
-function fit(){const s=$(&#x27;vp&#x27;).clientWidth/1280;$(&#x27;app&#x27;).style.transform=&#x27;scale(&#x27;+s+&#x27;)&#x27;;$(&#x27;vp&#x27;).style.height=Math.round(720*s)+&#x27;px&#x27;;}
+var P;function fit(){const w=(P&amp;&amp;P.w)||1280,s=$(&#x27;vp&#x27;).clientWidth/w;$(&#x27;app&#x27;).style.width=w+&#x27;px&#x27;;$(&#x27;app&#x27;).style.transform=&#x27;scale(&#x27;+s+&#x27;)&#x27;;$(&#x27;vp&#x27;).style.height=Math.round(720*s)+&#x27;px&#x27;;}
 fit();window.addEventListener(&#x27;resize&#x27;,fit);
 const S={mode:&#x27;ask&#x27;,menu:&#x27;0&#x27;,git:&#x27;ok&#x27;,pop:&#x27;0&#x27;,act:&#x27;1&#x27;};
 const MODES={ask:[&#x27;Ask&#x27;,&#x27;ti-hand-stop&#x27;],plan:[&#x27;Plan&#x27;,&#x27;ti-list-numbers&#x27;],auto:[&#x27;Auto&#x27;,&#x27;ti-bolt&#x27;]};
@@ -1547,8 +1573,8 @@ const pop=!g.none&amp;&amp;S.pop!==&#x27;0&#x27;;$(&#x27;pop&#x27;).classList.to
 const mo=S.menu!==&#x27;0&#x27;;$(&#x27;menu&#x27;).classList.toggle(&#x27;open&#x27;,mo);$(&#x27;moreBtn&#x27;).classList.toggle(&#x27;on&#x27;,mo);
 $(&#x27;awake&#x27;).classList.toggle(&#x27;on&#x27;,S.menu===&#x27;2&#x27;);$(&#x27;awake&#x27;).setAttribute(&#x27;aria-checked&#x27;,S.menu===&#x27;2&#x27;);
 $(&#x27;actDot&#x27;).style.display=S.act===&#x27;1&#x27;?&#x27;&#x27;:&#x27;none&#x27;;
-document.querySelectorAll(&#x27;.ctl button&#x27;).forEach(b=&gt;b.classList.toggle(&#x27;on&#x27;,S[b.dataset.k]===b.dataset.v));}
-document.querySelectorAll(&#x27;.ctl button&#x27;).forEach(b=&gt;b.onclick=e=&gt;{e.stopPropagation();S[b.dataset.k]=b.dataset.v;apply()});
+document.querySelectorAll(&#x27;.ctl button[data-k]&#x27;).forEach(b=&gt;b.classList.toggle(&#x27;on&#x27;,S[b.dataset.k]===b.dataset.v));}
+document.querySelectorAll(&#x27;.ctl button[data-k]&#x27;).forEach(b=&gt;b.onclick=e=&gt;{e.stopPropagation();S[b.dataset.k]=b.dataset.v;apply()});
 $(&#x27;moreBtn&#x27;).onclick=e=&gt;{e.stopPropagation();S.menu=S.menu===&#x27;0&#x27;?&#x27;1&#x27;:&#x27;0&#x27;;apply()};
 $(&#x27;menu&#x27;).onclick=e=&gt;e.stopPropagation();
 $(&#x27;awake&#x27;).onclick=e=&gt;{e.stopPropagation();S.menu=S.menu===&#x27;2&#x27;?&#x27;1&#x27;:&#x27;2&#x27;;apply()};
@@ -1556,23 +1582,23 @@ $(&#x27;gitBtn&#x27;).onclick=e=&gt;{e.stopPropagation();S.pop=S.pop===&#x27;0&#
 $(&#x27;pop&#x27;).onclick=e=&gt;e.stopPropagation();
 document.addEventListener(&#x27;click&#x27;,()=&gt;{S.menu=&#x27;0&#x27;;S.pop=&#x27;0&#x27;;apply();$(&#x27;toc&#x27;).classList.remove(&#x27;open&#x27;)});
 apply();
-function layoutToc(){setTimeout(()=&gt;{const ins=$(&#x27;area&#x27;).classList.contains(&#x27;noins&#x27;)?0:282;const w=$(&#x27;area&#x27;).clientWidth-ins;$(&#x27;toc&#x27;).classList.toggle(&#x27;wide&#x27;,w&gt;=860);$(&#x27;toc&#x27;).classList.remove(&#x27;open&#x27;)},260)}
-$(&#x27;insBtn&#x27;).onclick=()=&gt;{const h=$(&#x27;area&#x27;).classList.toggle(&#x27;noins&#x27;);$(&#x27;insBtn&#x27;).classList.toggle(&#x27;on&#x27;,!h);layoutToc()};
+function layoutToc(now){const f=()=&gt;{const c=$(&#x27;area&#x27;).classList,ins=c.contains(&#x27;noins&#x27;)||c.contains(&#x27;ovl&#x27;)?0:282;const w=$(&#x27;area&#x27;).clientWidth-ins;$(&#x27;toc&#x27;).classList.toggle(&#x27;wide&#x27;,w&gt;=860);$(&#x27;toc&#x27;).classList.remove(&#x27;open&#x27;);meas()};if(now)f();else setTimeout(f,260)}
+$(&#x27;insBtn&#x27;).onclick=()=&gt;{$(&#x27;area&#x27;).classList.toggle(&#x27;noins&#x27;);P.auto=0;sync58()};
 let tabs=[{t:&#x27;Apa beda WAL dan journal?&#x27;,q:&#x27;Apa beda WAL dan journal mode di SQLite?&#x27;,a:&#x27;WAL menulis perubahan ke berkas terpisah lalu menggabungkannya, jadi pembaca tidak terblokir saat ada penulis. Journal (rollback) mengunci seluruh berkas saat menulis.&#x27;},
 {t:&#x27;Perlu VACUUM rutin?&#x27;,q:&#x27;Perlu VACUUM rutin tidak?&#x27;,a:&#x27;Tidak wajib. Jalankan saat ukuran berkas jauh lebih besar dari datanya, misalnya setelah banyak penghapusan.&#x27;}];
 let cur=0,n=3;
 function render(){
-$(&#x27;tabs&#x27;).innerHTML=tabs.map((x,i)=&gt;&#x27;&lt;div class=&quot;tab&#x27;+(i===cur?&#x27; on&#x27;:&#x27;&#x27;)+&#x27;&quot; data-i=&quot;&#x27;+i+&#x27;&quot;&gt;&lt;span&gt;&#x27;+x.t+&#x27;&lt;/span&gt;&lt;span class=&quot;x&quot; data-x=&quot;&#x27;+i+&#x27;&quot; aria-label=&quot;Close tab&quot;&gt;&lt;i class=&quot;ti ti-x&quot; style=&quot;font-size:12px&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/span&gt;&lt;/div&gt;&#x27;).join(&#x27;&#x27;)+
-&#x27;&lt;button class=&quot;ib&quot; id=&quot;newTab&quot; aria-label=&quot;New side chat&quot;&gt;&lt;i class=&quot;ti ti-plus&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/button&gt;&lt;span style=&quot;margin-left:auto&quot;&gt;&lt;/span&gt;&lt;button class=&quot;ib&quot; id=&quot;wideBtn&quot; aria-label=&quot;Expand&quot;&gt;&lt;i class=&quot;ti ti-arrows-diagonal&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/button&gt;&lt;button class=&quot;ib&quot; id=&quot;closeSide&quot; aria-label=&quot;Close side chat&quot;&gt;&lt;i class=&quot;ti ti-x&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/button&gt;&#x27;;
+$(&#x27;tabs&#x27;).innerHTML=&#x27;&lt;div class=&quot;tl&quot;&gt;&#x27;+tabs.map((x,i)=&gt;&#x27;&lt;div class=&quot;tab&#x27;+(i===cur?&#x27; on&#x27;:&#x27;&#x27;)+&#x27;&quot; data-i=&quot;&#x27;+i+&#x27;&quot;&gt;&lt;span&gt;&#x27;+x.t+&#x27;&lt;/span&gt;&lt;span class=&quot;x&quot; data-x=&quot;&#x27;+i+&#x27;&quot; aria-label=&quot;Close tab&quot;&gt;&lt;i class=&quot;ti ti-x&quot; style=&quot;font-size:12px&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/span&gt;&lt;/div&gt;&#x27;).join(&#x27;&#x27;)+
+&#x27;&lt;button class=&quot;ib&quot; id=&quot;newTab&quot; aria-label=&quot;New side chat&quot;&gt;&lt;i class=&quot;ti ti-plus&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/button&gt;&lt;/div&gt;&lt;div class=&quot;tr&quot;&gt;&lt;button class=&quot;ib&quot; id=&quot;wideBtn&quot; aria-label=&quot;Expand&quot;&gt;&lt;i class=&quot;ti ti-arrows-diagonal&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/button&gt;&lt;button class=&quot;ib&quot; id=&quot;closeSide&quot; aria-label=&quot;Close side chat&quot;&gt;&lt;i class=&quot;ti ti-x&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/button&gt;&lt;/div&gt;&#x27;;
 const x=tabs[cur];
 $(&#x27;sbody&#x27;).innerHTML=x?(&#x27;&lt;div class=&quot;ctxn&quot;&gt;&lt;i class=&quot;ti ti-eye&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;Reads &quot;Migrasi data ke SQLite&quot; · nothing here is added to it&lt;/div&gt;&#x27;+(x.q?&#x27;&lt;div class=&quot;sum&quot;&gt;&#x27;+x.q+&#x27;&lt;/div&gt;&lt;div class=&quot;sans&quot;&gt;&#x27;+x.a+&#x27;&lt;/div&gt;&lt;div style=&quot;display:flex;gap:2px;margin-left:-8px&quot;&gt;&lt;button class=&quot;ib&quot; aria-label=&quot;Copy&quot;&gt;&lt;i class=&quot;ti ti-copy&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/button&gt;&lt;button class=&quot;ib&quot; aria-label=&quot;Send to main chat&quot;&gt;&lt;i class=&quot;ti ti-corner-up-left&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/button&gt;&lt;/div&gt;&#x27;:&#x27;&lt;div class=&quot;hint&quot;&gt;Ask a quick question about this chat. The main chat keeps going and is not changed.&lt;/div&gt;&#x27;)):&#x27;&#x27;;
 document.querySelectorAll(&#x27;.tab&#x27;).forEach(el=&gt;el.onclick=()=&gt;{cur=+el.dataset.i;render()});
 document.querySelectorAll(&#x27;.tab .x&#x27;).forEach(el=&gt;el.onclick=e=&gt;{e.stopPropagation();tabs.splice(+el.dataset.x,1);if(!tabs.length){closeSide();return}cur=Math.min(cur,tabs.length-1);render()});
 $(&#x27;newTab&#x27;).onclick=()=&gt;{tabs.push({t:&#x27;New side chat &#x27;+(n++)});cur=tabs.length-1;render()};
-$(&#x27;wideBtn&#x27;).onclick=()=&gt;{$(&#x27;side&#x27;).classList.toggle(&#x27;wide&#x27;);layoutToc()};
+$(&#x27;wideBtn&#x27;).onclick=()=&gt;{$(&#x27;side&#x27;).classList.toggle(&#x27;wide&#x27;);sync58()};
 $(&#x27;closeSide&#x27;).onclick=closeSide;}
-function openSide(){if(!tabs.length){tabs.push({t:&#x27;New side chat&#x27;});cur=0}render();$(&#x27;side&#x27;).classList.add(&#x27;open&#x27;);layoutToc()}
-function closeSide(){$(&#x27;side&#x27;).classList.remove(&#x27;open&#x27;,&#x27;wide&#x27;);layoutToc()}
+function openSide(){if(!tabs.length){tabs.push({t:&#x27;New side chat&#x27;});cur=0}render();$(&#x27;side&#x27;).classList.add(&#x27;open&#x27;);sync58()}
+function closeSide(){$(&#x27;side&#x27;).classList.remove(&#x27;open&#x27;,&#x27;wide&#x27;);sync58()}
 $(&#x27;openSide&#x27;).onclick=openSide;
 document.addEventListener(&#x27;keydown&#x27;,e=&gt;{if(e.ctrlKey&amp;&amp;e.key===&#x27;;&#x27;){e.preventDefault();openSide()}});
 $(&#x27;tocBtn&#x27;).onclick=e=&gt;{e.stopPropagation();$(&#x27;toc&#x27;).classList.toggle(&#x27;open&#x27;)};
@@ -1585,6 +1611,41 @@ document.querySelectorAll(&#x27;.msg&#x27;).forEach(m=&gt;{const b=m.querySelect
 b.onclick=()=&gt;{const c=$(&#x27;c&#x27;+id);if(pinned.has(id)){pinned.delete(id);c.classList.remove(&#x27;on&#x27;);b.classList.remove(&#x27;pinned&#x27;);b.setAttribute(&#x27;aria-label&#x27;,&#x27;Pin as chapter&#x27;)}else{pinned.add(id);c.classList.add(&#x27;on&#x27;);b.classList.add(&#x27;pinned&#x27;);b.setAttribute(&#x27;aria-label&#x27;,&#x27;Unpin chapter&#x27;)}toc();};});
 document.querySelectorAll(&#x27;.chap .ct&#x27;).forEach(t=&gt;t.ondblclick=()=&gt;{const i=document.createElement(&#x27;input&#x27;);i.value=t.textContent;t.replaceWith(i);i.focus();i.select();const done=()=&gt;{t.textContent=i.value.trim()||t.textContent;i.replaceWith(t);toc()};i.onblur=done;i.onkeydown=e=&gt;{if(e.key===&#x27;Enter&#x27;)i.blur()}});
 [&#x27;1&#x27;,&#x27;2&#x27;,&#x27;3&#x27;].forEach(id=&gt;document.querySelector(&#x27;.msg[data-id=&quot;&#x27;+id+&#x27;&quot;] .pin&#x27;).click());
+P={w:1280,rv:&#x27;B&#x27;,auto:0,show:0};
+/* 5.8a: rail + side chat di lebar sempit. 1280: A rail tetap terbuka, B rail menutup otomatis saat Expand dibuka bila kolom &lt; 620.
+   1024: A rail tetap mengambang, B rail jadi panel overlay (Esc / klik luar menutup). */
+function sideW(){const s=$(&#x27;side&#x27;).classList;return s.contains(&#x27;open&#x27;)?(s.contains(&#x27;wide&#x27;)?640:380):0}
+function setSide(v){const s=$(&#x27;side&#x27;).classList;s.toggle(&#x27;open&#x27;,v&gt;0);s.toggle(&#x27;wide&#x27;,v===640)}
+function cap58(){
+  const a=$(&#x27;area&#x27;).classList,sd=sideW(),open=!a.contains(&#x27;noins&#x27;),ov=a.contains(&#x27;ovl&#x27;);
+  const col=$(&#x27;scroll&#x27;).querySelector(&#x27;.col&#x27;).offsetWidth;
+  const rail=open?(ov?&#x27;overlay&#x27;:&#x27;mengambang&#x27;):(P.auto?&#x27;tertutup otomatis&#x27;:&#x27;tertutup&#x27;);
+  const note=P.w===1024?&#x27;Layar &lt; 1280: rail menjadi panel overlay di atas kolom chat (kolom tidak bergeser). Esc atau klik di luar rail menutupnya; tombol toggle rail membukanya lagi.&#x27;:(&#x27;Saat Expand 640 dibuka dan kolom chat &lt; 620 px (diukur dengan rail terbuka), rail menutup otomatis; tombol toggle rail tetap bisa membukanya (kolom menyempit lagi). Expand ditutup → rail dipulihkan bila tadi ditutup otomatis.&#x27;);
+  const nar=col&lt;320?&#x27; Batas minimal kolom (±320 px) tidak terpenuhi: tata letak dipadatkan, tidak layak dipakai.&#x27;:&#x27;&#x27;;
+  $(&#x27;cap58&#x27;).innerHTML=&#x27;&lt;b&gt;&#x27;+P.w+&#x27; px · rail &#x27;+rail+&#x27; · side chat &#x27;+(sd?(sd===640?&#x27;Expand 640&#x27;:sd):&#x27;tertutup&#x27;)+&#x27; → kolom chat &#x27;+col+&#x27; px&lt;/b&gt;&lt;br&gt;&#x27;+note+nar;
+}
+function meas(){const a=$(&#x27;area&#x27;).classList,col=$(&#x27;scroll&#x27;).querySelector(&#x27;.col&#x27;).offsetWidth;a.toggle(&#x27;nar&#x27;,col&lt;320);const t=$(&#x27;toc&#x27;).classList;a.toggle(&#x27;tocb&#x27;,t.contains(&#x27;on&#x27;)&amp;&amp;!t.contains(&#x27;wide&#x27;))}
+function sync58(now){
+  const a=$(&#x27;area&#x27;).classList,B=P.rv===&#x27;B&#x27;,sd=sideW();
+  if(B&amp;&amp;P.w===1280){
+    if(sd===640&amp;&amp;P.prev!==640&amp;&amp;!a.contains(&#x27;noins&#x27;)&amp;&amp;P.w-210-640-282-24-24&lt;620){a.add(&#x27;noins&#x27;);P.auto=1}
+    else if(sd!==640&amp;&amp;P.auto){a.remove(&#x27;noins&#x27;);P.auto=0}
+  }else if(P.auto){a.remove(&#x27;noins&#x27;);P.auto=0}
+  P.prev=sd;a.toggle(&#x27;ovl&#x27;,P.w===1024);
+  $(&#x27;insBtn&#x27;).classList.toggle(&#x27;on&#x27;,!a.contains(&#x27;noins&#x27;));
+  document.querySelectorAll(&#x27;.ctl button[data-p]&#x27;).forEach(b=&gt;{const v=b.dataset.p===&#x27;side&#x27;?sd:P[b.dataset.p];b.classList.toggle(&#x27;on&#x27;,String(v)===b.dataset.v)});
+  fit();layoutToc(now);meas();
+  if(P.show){$(&#x27;cap58&#x27;).classList.add(&#x27;on&#x27;);cap58();if(!now)setTimeout(()=&gt;{meas();cap58()},320)}
+}
+function inst(fn){document.body.classList.add(&#x27;na&#x27;);fn();void document.body.offsetWidth;sync58(true);setTimeout(()=&gt;document.body.classList.remove(&#x27;na&#x27;),80)}
+document.querySelectorAll(&#x27;.ctl button[data-p]&#x27;).forEach(b=&gt;b.onclick=e=&gt;{e.stopPropagation();P.show=1;const k=b.dataset.p,v=b.dataset.v;
+  if(k===&#x27;side&#x27;){if(+v&amp;&amp;!tabs.length){tabs.push({t:&#x27;New side chat&#x27;});cur=0}render();setSide(+v);sync58()}
+  else{P[k]=k===&#x27;w&#x27;?+v:v;sync58()}});
+const PRE={p1b:[1280,&#x27;B&#x27;,640,1],p2b:[1024,&#x27;B&#x27;,380,1],p2b0:[1024,&#x27;B&#x27;,0,1]};
+Object.keys(PRE).forEach(id=&gt;$(id).onclick=e=&gt;{e.stopPropagation();const [w,rv,sd,r]=PRE[id];P.show=1;P.auto=0;P.prev=-1;P.w=w;P.rv=rv;
+  inst(()=&gt;{render();setSide(sd);$(&#x27;area&#x27;).classList.toggle(&#x27;noins&#x27;,!r)})});
+document.addEventListener(&#x27;click&#x27;,e=&gt;{const a=$(&#x27;area&#x27;).classList;if(a.contains(&#x27;ovl&#x27;)&amp;&amp;!a.contains(&#x27;noins&#x27;)&amp;&amp;!e.target.closest(&#x27;#ins,#insBtn&#x27;)){a.add(&#x27;noins&#x27;);sync58()}});
+document.addEventListener(&#x27;keydown&#x27;,e=&gt;{const a=$(&#x27;area&#x27;).classList;if(e.key===&#x27;Escape&#x27;&amp;&amp;a.contains(&#x27;ovl&#x27;)&amp;&amp;!a.contains(&#x27;noins&#x27;)){a.add(&#x27;noins&#x27;);sync58()}});
 layoutToc();
 &lt;/script&gt;
 &lt;script&gt;
