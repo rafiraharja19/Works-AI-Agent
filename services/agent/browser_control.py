@@ -630,6 +630,45 @@ def _reconnect(enabled: bool) -> bool:
     return bool(manager.connect(SERVER_ID))
 
 
+def _activate_page() -> None:
+    """Bawa tab pertama ke depan lewat HTTP CDP (``/json/activate`` = Target.activateTarget); jendela yang diminimalkan ikut dipulihkan oleh browser."""
+    import urllib.request
+
+    with urllib.request.urlopen(endpoint() + "/json/list", timeout=3) as response:  # noqa: S310 - hanya 127.0.0.1
+        targets = json.loads(response.read())
+    pages = [item for item in targets if item.get("type") == "page" and item.get("id")]
+    if not pages:
+        raise BrowserError(502, "browser_show_failed", "The Works browser has no open tab to show.")
+    with urllib.request.urlopen(f"{endpoint()}/json/activate/{pages[0]['id']}", timeout=3):  # noqa: S310
+        pass
+
+
+def show() -> dict[str, Any]:
+    """Munculkan jendela browser Works (tombol globe). Sesi belum ada = dijalankan dulu (``started`` true). Melempar ``BrowserError``.
+
+    Hanya mengikuti pengaturan yang ada: browser harus sudah dinyalakan dan mode ``works`` (mode ``personal`` memakai browser harian, tidak ada jendela Works)."""
+    settings = get_settings()
+    if not settings["enabled"]:
+        raise BrowserError(409, "browser_disabled", "The browser is turned off. Turn it on in Settings first.")
+    if settings["mode"] != "works":
+        raise BrowserError(409, "browser_personal_mode", "The daily-profile mode uses your own browser; there is no Works window to show.")
+    started = not running()
+    if started:
+        if find_browser() is None:
+            raise BrowserError(409, "browser_not_found", "Microsoft Edge or Google Chrome was not found on this computer.")
+        if not start() or not wait_ready():
+            stop()
+            raise BrowserError(409, "browser_start_failed", "The browser could not be started. Close other windows that use the same profile and try again.")
+        _reconnect(True)  # port CDP baru: server MCP harus menyambung ulang
+    try:
+        _activate_page()
+    except BrowserError:
+        raise
+    except Exception as exc:  # noqa: BLE001 - galat jaringan/CDP/JSON jadi respons galat terstruktur
+        raise BrowserError(502, "browser_show_failed", "The Works browser did not respond.") from exc
+    return {"started": started, "mode": settings["mode"]}
+
+
 def _audit(summary: str, detail: dict, actor: str = "user") -> None:
     try:
         from store import audit
