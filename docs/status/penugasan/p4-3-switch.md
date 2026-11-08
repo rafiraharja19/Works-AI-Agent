@@ -65,3 +65,6 @@ Repo Works (Electron + React + FastAPI + SQLite lokal), Fase 14b, gelombang 4 re
 
 ### 2026-11-08 — keputusan pemilik (warna)
 Warna Switch ikuti mockup: knob `#fff` di kedua tema (token putih bila lint melarang literal), trek mati `--border-strong` (ganti `bg-switch-off`; hapus bila tak dipakai lagi), trek nyala tetap `--fill-accent`. Uji ulang, push ke branch yang sama, perbarui Status PR 327.
+
+### 2026-11-08 — keputusan pemilik (kontras)
+Trek mati `--border-strong` diterima mengikuti mockup walau kontras tema gelap ~1,85:1 (di bawah WCAG 1.4.11 3:1); dicatat sebagai beda tersisa. PR 327 tidak diubah lagi.
