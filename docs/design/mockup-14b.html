@@ -1453,8 +1453,7 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{b
 &lt;div class=&quot;ctl&quot;&gt;&lt;span class=&quot;l&quot;&gt;Rail:&lt;/span&gt;&lt;button data-k=&quot;act&quot; data-v=&quot;1&quot; class=&quot;on&quot;&gt;Ada aktivitas berjalan&lt;/button&gt;&lt;button data-k=&quot;act&quot; data-v=&quot;0&quot;&gt;Tanpa aktivitas&lt;/button&gt;&lt;/div&gt;
 &lt;div class=&quot;ctl&quot;&gt;&lt;span class=&quot;l&quot;&gt;Lebar layar:&lt;/span&gt;&lt;button data-p=&quot;w&quot; data-v=&quot;1280&quot; class=&quot;on&quot;&gt;1280&lt;/button&gt;&lt;button data-p=&quot;w&quot; data-v=&quot;1024&quot;&gt;1024&lt;/button&gt;&lt;/div&gt;
 &lt;div class=&quot;ctl&quot;&gt;&lt;span class=&quot;l&quot;&gt;Side chat:&lt;/span&gt;&lt;button data-p=&quot;side&quot; data-v=&quot;0&quot; class=&quot;on&quot;&gt;Tertutup&lt;/button&gt;&lt;button data-p=&quot;side&quot; data-v=&quot;380&quot;&gt;380&lt;/button&gt;&lt;button data-p=&quot;side&quot; data-v=&quot;640&quot;&gt;Expand 640&lt;/button&gt;&lt;/div&gt;
-&lt;div class=&quot;ctl&quot;&gt;&lt;span class=&quot;l&quot;&gt;Rail 5.8a:&lt;/span&gt;&lt;button data-p=&quot;rv&quot; data-v=&quot;A&quot; class=&quot;on&quot;&gt;Varian A&lt;/button&gt;&lt;button data-p=&quot;rv&quot; data-v=&quot;B&quot;&gt;Varian B&lt;/button&gt;&lt;/div&gt;
-&lt;div class=&quot;ctl&quot;&gt;&lt;span class=&quot;l&quot;&gt;Keadaan 5.8a:&lt;/span&gt;&lt;button id=&quot;p1a&quot;&gt;1280 · Expand · A&lt;/button&gt;&lt;button id=&quot;p1b&quot;&gt;1280 · Expand · B&lt;/button&gt;&lt;button id=&quot;p2b&quot;&gt;1024 · side chat · overlay&lt;/button&gt;&lt;button id=&quot;p2b0&quot;&gt;1024 · tanpa side chat · overlay&lt;/button&gt;&lt;/div&gt;
+&lt;div class=&quot;ctl&quot;&gt;&lt;span class=&quot;l&quot;&gt;Keadaan 5.8a:&lt;/span&gt;&lt;button id=&quot;p1b&quot;&gt;1280 · Expand&lt;/button&gt;&lt;button id=&quot;p2b&quot;&gt;1024 · side chat · overlay&lt;/button&gt;&lt;button id=&quot;p2b0&quot;&gt;1024 · tanpa side chat · overlay&lt;/button&gt;&lt;/div&gt;
 &lt;div id=&quot;shot&quot;&gt;&lt;div class=&quot;cap58&quot; id=&quot;cap58&quot;&gt;&lt;/div&gt;&lt;div class=&quot;vp&quot; id=&quot;vp&quot;&gt;&lt;div class=&quot;app&quot; id=&quot;app&quot;&gt;
 &lt;aside class=&quot;sb&quot;&gt;
 &lt;div class=&quot;nv&quot; style=&quot;color:var(--text-primary)&quot;&gt;&lt;span style=&quot;width:20px;height:20px;border-radius:5px;background:var(--fill-accent);color:var(--on-accent);display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:500&quot;&gt;W&lt;/span&gt;&lt;span style=&quot;font-weight:500&quot;&gt;Works&lt;/span&gt;&lt;/div&gt;
@@ -1612,7 +1611,7 @@ document.querySelectorAll(&#x27;.msg&#x27;).forEach(m=&gt;{const b=m.querySelect
 b.onclick=()=&gt;{const c=$(&#x27;c&#x27;+id);if(pinned.has(id)){pinned.delete(id);c.classList.remove(&#x27;on&#x27;);b.classList.remove(&#x27;pinned&#x27;);b.setAttribute(&#x27;aria-label&#x27;,&#x27;Pin as chapter&#x27;)}else{pinned.add(id);c.classList.add(&#x27;on&#x27;);b.classList.add(&#x27;pinned&#x27;);b.setAttribute(&#x27;aria-label&#x27;,&#x27;Unpin chapter&#x27;)}toc();};});
 document.querySelectorAll(&#x27;.chap .ct&#x27;).forEach(t=&gt;t.ondblclick=()=&gt;{const i=document.createElement(&#x27;input&#x27;);i.value=t.textContent;t.replaceWith(i);i.focus();i.select();const done=()=&gt;{t.textContent=i.value.trim()||t.textContent;i.replaceWith(t);toc()};i.onblur=done;i.onkeydown=e=&gt;{if(e.key===&#x27;Enter&#x27;)i.blur()}});
 [&#x27;1&#x27;,&#x27;2&#x27;,&#x27;3&#x27;].forEach(id=&gt;document.querySelector(&#x27;.msg[data-id=&quot;&#x27;+id+&#x27;&quot;] .pin&#x27;).click());
-P={w:1280,rv:&#x27;A&#x27;,auto:0,show:0};
+P={w:1280,rv:&#x27;B&#x27;,auto:0,show:0};
 /* 5.8a: rail + side chat di lebar sempit. 1280: A rail tetap terbuka, B rail menutup otomatis saat Expand dibuka bila kolom &lt; 620.
    1024: A rail tetap mengambang, B rail jadi panel overlay (Esc / klik luar menutup). */
 function sideW(){const s=$(&#x27;side&#x27;).classList;return s.contains(&#x27;open&#x27;)?(s.contains(&#x27;wide&#x27;)?640:380):0}
@@ -1621,7 +1620,7 @@ function cap58(){
   const a=$(&#x27;area&#x27;).classList,sd=sideW(),open=!a.contains(&#x27;noins&#x27;),ov=a.contains(&#x27;ovl&#x27;);
   const col=$(&#x27;scroll&#x27;).querySelector(&#x27;.col&#x27;).offsetWidth;
   const rail=open?(ov?&#x27;overlay&#x27;:&#x27;mengambang&#x27;):(P.auto?&#x27;tertutup otomatis&#x27;:&#x27;tertutup&#x27;);
-  const note=P.w===1024?&#x27;Layar &lt; 1280: rail menjadi panel overlay di atas kolom chat (kolom tidak bergeser). Esc atau klik di luar rail menutupnya; tombol toggle rail membukanya lagi.&#x27;:P.rv===&#x27;B&#x27;?(&#x27;Varian B: saat Expand 640 dibuka dan kolom chat &lt; 620 px (diukur dengan rail terbuka), rail menutup otomatis; tombol toggle rail tetap bisa membukanya (kolom menyempit lagi). Expand ditutup → rail dipulihkan bila tadi ditutup otomatis.&#x27;):&#x27;Varian A: rail tetap mengambang di area chat (--insw 282 px), kolom chat menyempit.&#x27;;
+  const note=P.w===1024?&#x27;Layar &lt; 1280: rail menjadi panel overlay di atas kolom chat (kolom tidak bergeser). Esc atau klik di luar rail menutupnya; tombol toggle rail membukanya lagi.&#x27;:(&#x27;Saat Expand 640 dibuka dan kolom chat &lt; 620 px (diukur dengan rail terbuka), rail menutup otomatis; tombol toggle rail tetap bisa membukanya (kolom menyempit lagi). Expand ditutup → rail dipulihkan bila tadi ditutup otomatis.&#x27;);
   const nar=col&lt;320?&#x27; Batas minimal kolom (±320 px) tidak terpenuhi: tata letak dipadatkan, tidak layak dipakai.&#x27;:&#x27;&#x27;;
   $(&#x27;cap58&#x27;).innerHTML=&#x27;&lt;b&gt;&#x27;+P.w+&#x27; px · rail &#x27;+rail+&#x27; · side chat &#x27;+(sd?(sd===640?&#x27;Expand 640&#x27;:sd):&#x27;tertutup&#x27;)+&#x27; → kolom chat &#x27;+col+&#x27; px&lt;/b&gt;&lt;br&gt;&#x27;+note+nar;
 }
@@ -1642,7 +1641,7 @@ function inst(fn){document.body.classList.add(&#x27;na&#x27;);fn();void document
 document.querySelectorAll(&#x27;.ctl button[data-p]&#x27;).forEach(b=&gt;b.onclick=e=&gt;{e.stopPropagation();P.show=1;const k=b.dataset.p,v=b.dataset.v;
   if(k===&#x27;side&#x27;){if(+v&amp;&amp;!tabs.length){tabs.push({t:&#x27;New side chat&#x27;});cur=0}render();setSide(+v);sync58()}
   else{P[k]=k===&#x27;w&#x27;?+v:v;sync58()}});
-const PRE={p1a:[1280,&#x27;A&#x27;,640,1],p1b:[1280,&#x27;B&#x27;,640,1],p2b:[1024,&#x27;B&#x27;,380,1],p2b0:[1024,&#x27;B&#x27;,0,1]};
+const PRE={p1b:[1280,&#x27;B&#x27;,640,1],p2b:[1024,&#x27;B&#x27;,380,1],p2b0:[1024,&#x27;B&#x27;,0,1]};
 Object.keys(PRE).forEach(id=&gt;$(id).onclick=e=&gt;{e.stopPropagation();const [w,rv,sd,r]=PRE[id];P.show=1;P.auto=0;P.prev=-1;P.w=w;P.rv=rv;
   inst(()=&gt;{render();setSide(sd);$(&#x27;area&#x27;).classList.toggle(&#x27;noins&#x27;,!r)})});
 document.addEventListener(&#x27;click&#x27;,e=&gt;{const a=$(&#x27;area&#x27;).classList;if(a.contains(&#x27;ovl&#x27;)&amp;&amp;!a.contains(&#x27;noins&#x27;)&amp;&amp;!e.target.closest(&#x27;#ins,#insBtn&#x27;)){a.add(&#x27;noins&#x27;);sync58()}});

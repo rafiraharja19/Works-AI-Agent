@@ -27,10 +27,7 @@ Dibuat oleh `scripts/mockup-spec.mjs` dari `docs/design/mockup-14b.html`. Jangan
 - Side chat: Tertutup (`data-p="side" data-v="0"`)
 - Side chat: 380 (`data-p="side" data-v="380"`)
 - Side chat: Expand 640 (`data-p="side" data-v="640"`)
-- Rail 5.8a: Varian A (`data-p="rv" data-v="A"`)
-- Rail 5.8a: Varian B (`data-p="rv" data-v="B"`)
-- Keadaan 5.8a: 1280 · Expand · A (`id="p1a"`)
-- Keadaan 5.8a: 1280 · Expand · B (`id="p1b"`)
+- Keadaan 5.8a: 1280 · Expand (`id="p1b"`)
 - Keadaan 5.8a: 1024 · side chat · overlay (`id="p2b"`)
 - Keadaan 5.8a: 1024 · tanpa side chat · overlay (`id="p2b0"`)
 
@@ -226,8 +223,7 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{b
 <div class="ctl"><span class="l">Rail:</span><button data-k="act" data-v="1" class="on">Ada aktivitas berjalan</button><button data-k="act" data-v="0">Tanpa aktivitas</button></div>
 <div class="ctl"><span class="l">Lebar layar:</span><button data-p="w" data-v="1280" class="on">1280</button><button data-p="w" data-v="1024">1024</button></div>
 <div class="ctl"><span class="l">Side chat:</span><button data-p="side" data-v="0" class="on">Tertutup</button><button data-p="side" data-v="380">380</button><button data-p="side" data-v="640">Expand 640</button></div>
-<div class="ctl"><span class="l">Rail 5.8a:</span><button data-p="rv" data-v="A" class="on">Varian A</button><button data-p="rv" data-v="B">Varian B</button></div>
-<div class="ctl"><span class="l">Keadaan 5.8a:</span><button id="p1a">1280 · Expand · A</button><button id="p1b">1280 · Expand · B</button><button id="p2b">1024 · side chat · overlay</button><button id="p2b0">1024 · tanpa side chat · overlay</button></div>
+<div class="ctl"><span class="l">Keadaan 5.8a:</span><button id="p1b">1280 · Expand</button><button id="p2b">1024 · side chat · overlay</button><button id="p2b0">1024 · tanpa side chat · overlay</button></div>
 <div id="shot"><div class="cap58" id="cap58"></div><div class="vp" id="vp"><div class="app" id="app">
 <aside class="sb">
 <div class="nv" style="color:var(--text-primary)"><span style="width:20px;height:20px;border-radius:5px;background:var(--fill-accent);color:var(--on-accent);display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:500">W</span><span style="font-weight:500">Works</span></div>
@@ -388,7 +384,7 @@ document.querySelectorAll('.msg').forEach(m=>{const b=m.querySelector('.pin');co
 b.onclick=()=>{const c=$('c'+id);if(pinned.has(id)){pinned.delete(id);c.classList.remove('on');b.classList.remove('pinned');b.setAttribute('aria-label','Pin as chapter')}else{pinned.add(id);c.classList.add('on');b.classList.add('pinned');b.setAttribute('aria-label','Unpin chapter')}toc();};});
 document.querySelectorAll('.chap .ct').forEach(t=>t.ondblclick=()=>{const i=document.createElement('input');i.value=t.textContent;t.replaceWith(i);i.focus();i.select();const done=()=>{t.textContent=i.value.trim()||t.textContent;i.replaceWith(t);toc()};i.onblur=done;i.onkeydown=e=>{if(e.key==='Enter')i.blur()}});
 ['1','2','3'].forEach(id=>document.querySelector('.msg[data-id="'+id+'"] .pin').click());
-P={w:1280,rv:'A',auto:0,show:0};
+P={w:1280,rv:'B',auto:0,show:0};
 /* 5.8a: rail + side chat di lebar sempit. 1280: A rail tetap terbuka, B rail menutup otomatis saat Expand dibuka bila kolom < 620.
    1024: A rail tetap mengambang, B rail jadi panel overlay (Esc / klik luar menutup). */
 function sideW(){const s=$('side').classList;return s.contains('open')?(s.contains('wide')?640:380):0}
@@ -397,7 +393,7 @@ function cap58(){
   const a=$('area').classList,sd=sideW(),open=!a.contains('noins'),ov=a.contains('ovl');
   const col=$('scroll').querySelector('.col').offsetWidth;
   const rail=open?(ov?'overlay':'mengambang'):(P.auto?'tertutup otomatis':'tertutup');
-  const note=P.w===1024?'Layar < 1280: rail menjadi panel overlay di atas kolom chat (kolom tidak bergeser). Esc atau klik di luar rail menutupnya; tombol toggle rail membukanya lagi.':P.rv==='B'?('Varian B: saat Expand 640 dibuka dan kolom chat < 620 px (diukur dengan rail terbuka), rail menutup otomatis; tombol toggle rail tetap bisa membukanya (kolom menyempit lagi). Expand ditutup → rail dipulihkan bila tadi ditutup otomatis.'):'Varian A: rail tetap mengambang di area chat (--insw 282 px), kolom chat menyempit.';
+  const note=P.w===1024?'Layar < 1280: rail menjadi panel overlay di atas kolom chat (kolom tidak bergeser). Esc atau klik di luar rail menutupnya; tombol toggle rail membukanya lagi.':('Saat Expand 640 dibuka dan kolom chat < 620 px (diukur dengan rail terbuka), rail menutup otomatis; tombol toggle rail tetap bisa membukanya (kolom menyempit lagi). Expand ditutup → rail dipulihkan bila tadi ditutup otomatis.');
   const nar=col<320?' Batas minimal kolom (±320 px) tidak terpenuhi: tata letak dipadatkan, tidak layak dipakai.':'';
   $('cap58').innerHTML='<b>'+P.w+' px · rail '+rail+' · side chat '+(sd?(sd===640?'Expand 640':sd):'tertutup')+' → kolom chat '+col+' px</b><br>'+note+nar;
 }
@@ -418,7 +414,7 @@ function inst(fn){document.body.classList.add('na');fn();void document.body.offs
 document.querySelectorAll('.ctl button[data-p]').forEach(b=>b.onclick=e=>{e.stopPropagation();P.show=1;const k=b.dataset.p,v=b.dataset.v;
   if(k==='side'){if(+v&&!tabs.length){tabs.push({t:'New side chat'});cur=0}render();setSide(+v);sync58()}
   else{P[k]=k==='w'?+v:v;sync58()}});
-const PRE={p1a:[1280,'A',640,1],p1b:[1280,'B',640,1],p2b:[1024,'B',380,1],p2b0:[1024,'B',0,1]};
+const PRE={p1b:[1280,'B',640,1],p2b:[1024,'B',380,1],p2b0:[1024,'B',0,1]};
 Object.keys(PRE).forEach(id=>$(id).onclick=e=>{e.stopPropagation();const [w,rv,sd,r]=PRE[id];P.show=1;P.auto=0;P.prev=-1;P.w=w;P.rv=rv;
   inst(()=>{render();setSide(sd);$('area').classList.toggle('noins',!r)})});
 document.addEventListener('click',e=>{const a=$('area').classList;if(a.contains('ovl')&&!a.contains('noins')&&!e.target.closest('#ins,#insBtn')){a.add('noins');sync58()}});
