@@ -69,7 +69,7 @@ function Spreadsheet({ sheets }: { sheets: OfficeSheet[] }) {
       )}
       <div className="min-h-0 flex-1 overflow-auto">
         <table className="w-full border-collapse text-left text-footnote">
-          <thead className="sticky top-0 z-10 bg-surface">
+          <thead className="sticky top-0 z-(--z-raised) bg-surface">
             <tr>
               {headers.map((header, index) => (
                 <th

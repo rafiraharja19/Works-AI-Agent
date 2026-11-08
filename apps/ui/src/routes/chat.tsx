@@ -738,7 +738,7 @@ function BotPage() {
       />
       <ChatDropZone className={`relative min-h-0 w-full flex-1 overflow-hidden bg-background flex flex-col `}>
         <SetupBanner />
-        <div className="relative z-10 flex min-h-0 flex-1 overflow-hidden">
+        <div className="relative z-(--z-raised) flex min-h-0 flex-1 overflow-hidden">
           <div className="min-h-0 min-w-0 flex-1 transition-[padding] duration-(--duration-base) ease-(--ease-standard)" style={{ paddingRight: railPadding }}>
             <SideChatLayout
               open={Boolean(sideChatState?.panelOpen)}
@@ -759,7 +759,7 @@ function BotPage() {
               }
             />
           </div>
-          {railOpen && !railDocked && <div aria-hidden="true" className="absolute inset-0 z-(--z-sheet) bg-(--overlay)" onClick={toggleRail} />}
+          {railOpen && !railDocked && <div aria-hidden="true" className="absolute inset-0 z-(--z-rail) bg-(--overlay)" onClick={toggleRail} />}
           <SessionRail open={railOpen} docked={railDocked} resetKey={conversationId}>
             <EnvironmentCard conversationId={incognito ? null : conversationId} />
             <ContextCard conversationId={incognito ? null : conversationId} pending={pending} onCompact={() => void runCompact()} />
@@ -786,7 +786,7 @@ function BotPage() {
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 transition={shouldReduceMotion ? NO_MOTION : TWEEN_FAST}
-                className="absolute inset-0 z-(--z-sheet) bg-(--overlay)"
+                className="absolute inset-0 z-(--z-rail) bg-(--overlay)"
                 onClick={closeRightPanel}
               />
             )}
@@ -801,7 +801,7 @@ function BotPage() {
                 transition={shouldReduceMotion ? NO_MOTION : TWEEN_BASE}
                 data-sheet=""
                 style={{ width: viewportMode === "wide" ? artifactWidth : undefined }}
-                className="absolute inset-y-0 right-0 z-(--z-panel) w-full max-w-full border-l border-border bg-background p-2 shadow-popover sm:max-w-[44rem]"
+                className="absolute inset-y-0 right-0 z-(--z-modal) w-full max-w-full border-l border-border bg-background p-2 shadow-popover sm:max-w-[44rem]"
               >
                 {previewFile ? (
                   <ChatFilePreviewPanel modal={viewportMode !== "wide"} file={previewFile} onClose={closeFilePreview} onReupload={reuploadFile} />

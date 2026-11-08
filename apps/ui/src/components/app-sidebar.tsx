@@ -120,14 +120,14 @@ function SidebarOverlay({ pending, showSettings, onClose }: { pending: number; s
   useModalPanelFocus({ active: true, modal: true, containerRef: panelRef, initialFocusRef: closeRef, onClose });
   return (
     <div className="min-[900px]:hidden">
-      <div data-testid="app-sidebar-backdrop" className="fixed inset-0 z-40 bg-[var(--overlay)]" onClick={onClose} aria-hidden="true" />
+      <div data-testid="app-sidebar-backdrop" className="fixed inset-0 z-(--z-rail) bg-[var(--overlay)]" onClick={onClose} aria-hidden="true" />
       <div
         ref={panelRef}
         role="dialog"
         aria-modal="true"
         aria-label="Main navigation"
         tabIndex={-1}
-        className="fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-border bg-surface shadow-(--shadow-window)"
+        className="fixed inset-y-0 left-0 z-(--z-modal) flex w-64 flex-col border-r border-border bg-surface shadow-(--shadow-window)"
       >
         <div className="flex items-center justify-between px-4 pt-3">
           <SidebarLogo />

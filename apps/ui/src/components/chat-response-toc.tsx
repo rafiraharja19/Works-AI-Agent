@@ -83,7 +83,7 @@ export function ChatResponseToc({
   return (
     <nav
       aria-label={t(outline ? "bot.outline.navLabel" : "bot.toc.navLabel")}
-      className="rounded-xl border border-border bg-surface text-body md:sticky md:top-0 md:z-10"
+      className="rounded-xl border border-border bg-surface text-body md:sticky md:top-0 md:z-(--z-raised)"
       data-chat-toc=""
       data-chat-outline={outline ? "" : undefined}
     >

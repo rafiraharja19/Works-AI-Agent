@@ -179,8 +179,8 @@ export function SideChatLayout({ open, main, panel }: { open: boolean; main: Rea
           className={cn(
             "flex min-h-0 min-w-0 flex-col bg-background",
             mode === "split" && cn("shrink-0", borderClass, "border-border"),
-            (mode === "fill" || mode === "overlay") && "absolute inset-0 z-(--z-sheet)",
-            mode === "float" && "absolute z-(--z-sheet) rounded-xl border border-border shadow-(--shadow-window)",
+            (mode === "fill" || mode === "overlay") && "absolute inset-0 z-(--z-sidechat)",
+            mode === "float" && "absolute z-(--z-sidechat) rounded-xl border border-border shadow-(--shadow-window)",
           )}
         >
           {mode === "float" ? (
@@ -196,7 +196,7 @@ export function SideChatLayout({ open, main, panel }: { open: boolean; main: Rea
                 <GripHorizontal className="icon-sm" aria-hidden="true" />
               </div>
               {EDGES.map((edge) => (
-                <div key={edge} data-resize-handle={edge} onPointerDown={startResize(edge)} className={cn("absolute z-10 touch-none", HANDLE_CLASS[edge])} />
+                <div key={edge} data-resize-handle={edge} onPointerDown={startResize(edge)} className={cn("absolute z-(--z-raised) touch-none", HANDLE_CLASS[edge])} />
               ))}
             </>
           ) : null}

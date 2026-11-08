@@ -57,7 +57,7 @@ export function ChatImageLightbox({
       aria-modal="true"
       aria-label={image.title || t("bot.imageGalleryView")}
       tabIndex={-1}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-background/95 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-(--z-modal) flex items-center justify-center bg-background/95 p-4 backdrop-blur-sm"
       onClick={onClose}
     >
       <UnstyledButton

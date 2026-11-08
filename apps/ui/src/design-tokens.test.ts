@@ -219,11 +219,47 @@ describe("radius dan skala z", () => {
     expect(raw).toEqual([]);
   });
 
-  it("skala z-index bertoken", () => {
-    for (const name of ["--z-sticky", "--z-dropdown", "--z-sheet", "--z-modal", "--z-panel", "--z-lightbox", "--z-popover", "--z-toast"]) expect(defined.has(name), name).toBe(true);
-    const raw = Object.entries(sources).flatMap(([file, text]) => [...text.matchAll(/\bz-\[[^\]]+\]/g)].map((match) => `${file}: ${match[0]}`));
+  it("skala z-index bertoken: tujuh tingkat, tanpa z-<angka> di kelas dan tanpa z-index angka di CSS", () => {
+    for (const name of ["--z-base", "--z-raised", "--z-rail", "--z-sidechat", "--z-menu", "--z-modal", "--z-toast"]) expect(defined.has(name), name).toBe(true);
+    const raw = Object.entries(sources).flatMap(([file, text]) => [...text.matchAll(/(?<![\w-])-?z-(\[[^\]]+\]|\d+|auto)(?![\w-])/g)].map((match) => `${file}: ${match[0]}`));
     expect(raw).toEqual([]);
     expect(css).not.toMatch(/z-index:\s*\d/);
+    const used = Object.entries(sources).flatMap(([, text]) => [...text.matchAll(/z-\(--(z-[\w-]+)\)/g)].map((match) => `--${match[1]}`));
+    expect([...new Set(used)].filter((name) => !defined.has(name))).toEqual([]);
+  });
+
+  it("tumpukan: base < raised < rail = sidechat < modal < menu < toast", () => {
+    const z = (name: string) => Number(new RegExp(name + String.raw`:\s*(\d+);`).exec(css)![1]);
+    const order = ["--z-base", "--z-raised", "--z-rail", "--z-modal", "--z-menu", "--z-toast"].map(z);
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+    expect(new Set(order).size).toBe(order.length);
+    expect(z("--z-sidechat")).toBe(z("--z-rail"));
+  });
+});
+
+/** 4.8: kelas warna kustom Works (composer, send, surface, chat-bubble) yang dipakai harus punya --color-* di styles.css. */
+describe("pemeriksa token", () => {
+  it("setiap kelas warna token Works yang dipakai terdefinisi", () => {
+    const missing: string[] = [];
+    for (const [file, text] of Object.entries(sources)) {
+      if (file.endsWith(".css")) continue;
+      for (const [, name] of text.matchAll(/(?<![\w-])(?:[\w[\]-]+:)*!?(?:text|bg|border|ring|fill|stroke|from|to|via|outline|divide|decoration|placeholder)-((?:composer|send|surface|chat-bubble)[\w-]*)/g)) {
+        if (!defined.has(`--color-${name!}`)) missing.push(`${file}: ${name}`);
+      }
+    }
+    expect([...new Set(missing)]).toEqual([]);
+  });
+
+  it("composer-muted terdefinisi dan terbaca (>= 4.5:1) di atas latar composer, terang dan gelap", () => {
+    expect(css).toMatch(/--color-composer-muted:\s*var\(--muted\)/);
+    for (const theme of [dark, light]) expect(contrast(theme, "--muted", "--bg-elev")).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("daftar --text-* di styles.css sama dengan ukuran font di lib/utils.ts", () => {
+    const fromCss = [...css.matchAll(/--text-([\w-]+):/g)].map((match) => match[1]!).filter((name) => !name.endsWith("--line-height"));
+    const utils = readFileSync(new URL("./lib/utils.ts", import.meta.url), "utf8");
+    const fromUtils = [...utils.match(/"font-size":\s*\[\{\s*text:\s*\[([^\]]*)\]/)![1]!.matchAll(/"([\w-]+)"/g)].map((match) => match[1]!);
+    expect([...new Set(fromCss)].sort()).toEqual([...fromUtils].sort());
   });
 });
 

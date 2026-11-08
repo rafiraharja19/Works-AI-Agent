@@ -43,7 +43,7 @@ export function PanelResizeHandle({
         const step = event.key === "ArrowRight" ? 16 : -16;
         onChange(width + step * direction);
       }}
-      className={`absolute inset-y-0 z-30 w-1.5 cursor-col-resize touch-none bg-transparent transition-colors hover:bg-accent/40 focus-visible:bg-accent/40  ${side === "right" ? "right-0" : "left-0"}`}
+      className={`absolute inset-y-0 z-(--z-raised) w-1.5 cursor-col-resize touch-none bg-transparent transition-colors hover:bg-accent/40 focus-visible:bg-accent/40  ${side === "right" ? "right-0" : "left-0"}`}
     />
   );
 }
