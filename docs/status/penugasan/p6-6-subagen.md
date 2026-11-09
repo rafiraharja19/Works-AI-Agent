@@ -75,3 +75,8 @@ Langkah awal: `git fetch origin`, lalu reset branch ke `origin/main`. Main harus
 ## Latar (background)
 
 Repo Works (Electron + React + FastAPI + SQLite lokal), Fase 14b gelombang 4 batch 4C (isi kartu rail P6). 6.1, 6.3, 6.4, dan 6.5 sudah merge; 6.2 baris Git menyusul setelah 6.6. Mockup `docs/design/mockup-14b.html` adalah sumber kebenaran; nilai tanpa token memakai token terdekat. Pemilik menyetujui 6.6 pada 2026-11-09. Main chat (Opus) memantau CI dan merge. Balas bahasa Indonesia, ringkas.
+
+## Catatan main chat
+
+### 2026-11-09 — PR 365
+CI hijau. Diminta: jalankan gerbang 1.2 `subagen`, berat nama 500 sesuai mockup. Warna `cod`: `--bg-pro` tidak didefinisikan di mockup maupun Works; pemilik: "Buat mockup dulu" (6.6a, `p6-6a-mockup-warna-cod.md`). Berkas di luar brief 5 (batas 2), semuanya kecil dan terkait langsung; diterima main chat.
