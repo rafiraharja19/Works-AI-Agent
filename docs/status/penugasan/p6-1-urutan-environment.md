@@ -71,3 +71,6 @@ PR 358 ditahan. Baris folder: mockup menampilkan path abu, PR menaruh Change… 
 
 ### 2026-11-09 — pilihan pemilik
 Varian B (path abu, Change… saat hover/fokus). PR 359: varian A/C dihapus lalu merge. PR 358 disesuaikan.
+
+### 2026-11-09 — merge
+PR 359 (mockup varian B) merge 58221080; PR 358 merge ae3cebc3. CI hijau.
