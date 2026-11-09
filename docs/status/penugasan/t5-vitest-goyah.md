@@ -53,3 +53,8 @@ Log job: `gh api repos/rafiraharja19/Works-AI-Agent/actions/jobs/<job>/logs --al
 ## Latar (background)
 
 Repo Works (Electron + React + FastAPI + SQLite lokal), Fase 14b. CI berjalan di runner self-hosted (2 runner) yang berbagi mesin (RAM 11,7 GB) dengan sesi uji. Aturan pemilik: tes goyah diperbaiki lewat sub-phase T-n, tidak dilonggarkan (T1 PR 313, T2 PR 324, T3 PR 340, T4 PR 349). Pemilik menyetujui T5 pada 2026-11-09. PR 344 dan 353 di-rerun sementara itu. Main chat (Opus) memantau CI dan merge. Balas bahasa Indonesia, ringkas.
+
+## Catatan main chat
+
+### 2026-11-09 — dihentikan pemilik
+Semua tugas dihentikan. Perubahan T5 belum di-commit, hanya ada di worktree `fase-14b-t5-vitest-goyah-552d21`: `apps/ui/src/test/setup.ts` (`asyncUtilTimeout` 5000) dan `vite.config.ts` (`setupFiles`). Uji `activity-interaksi` 3x belum selesai. PR 344 dan 353 merah (`ui-desktop` goyah) dan menunggu T5.
