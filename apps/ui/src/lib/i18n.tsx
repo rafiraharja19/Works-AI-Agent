@@ -779,7 +779,7 @@ const en = {
   "bot.historyToday": "Today",
   "bot.historyYesterday": "Yesterday",
   "bot.messageTimeYesterday": "Yesterday",
-  "bot.historyThisWeek": "Last 7 days",
+  "bot.historyThisWeek": "Previous 7 days",
   "bot.historyOlder": "Older",
   "bot.newConversation": "New conversation",
   "bot.renameChat": "Rename conversation",

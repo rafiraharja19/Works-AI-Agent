@@ -10,6 +10,7 @@ import {
   Pencil,
   Pin,
   PinOff,
+  Star,
   Trash2,
 } from "lucide-react";
 import {
@@ -193,10 +194,11 @@ export function SidebarRecents() {
       notify.error(t("bot.exportConversationFailed"), { cause: error });
     }
   };
-  const renderConversation = (conversation: ConversationRow) => (
+  // `indent`: baris di bawah judul kanal menjorok 28px (mockup `.chat`).
+  const renderConversation = (conversation: ConversationRow, indent = false) => (
     <div
       key={conversation.id}
-      className={`group/history-row flex min-h-[30px] items-center gap-1.5 rounded-lg px-2.5 py-0 text-callout transition-colors ${conversation.id === conversationId ? "bg-accent/10 text-foreground shadow-active-bar" : "text-muted-foreground hover:bg-surface-2 hover:text-foreground"}`}
+      className={`group/history-row flex min-h-[30px] items-center gap-1.5 rounded-control ${indent ? "pl-7 pr-2.5" : "px-2.5"} py-0 text-callout transition-colors ${conversation.id === conversationId ? "bg-accent/10 text-foreground shadow-active-bar" : "text-muted-foreground hover:bg-surface-2 hover:text-foreground"}`}
     >
       <ConversationStatusDot lamp={lampOf(conversation)} label={lampLabels[lampOf(conversation)]} reserveSlot />
       {editingId === conversation.id ? (
@@ -331,7 +333,7 @@ export function SidebarRecents() {
           ))}
         </div>
       ) : null}
-      <OverlayScroll className="space-y-4 px-3 pb-4" deps={conversations.length}>
+      <OverlayScroll className="space-y-0.5 px-3 pb-4" deps={conversations.length}>
         {conversations.length === 0 ? (
           <p className="py-6 text-center text-footnote text-muted-foreground">
             {t("bot.emptyHistory")}
@@ -340,30 +342,35 @@ export function SidebarRecents() {
           <>
             {pinnedConversations.length > 0 && (
               <div>
-                <p className="px-2 pb-1 text-caption font-semibold text-muted-foreground">
+                <p className="flex items-center gap-1.5 px-2.5 pb-1 pt-2.5 text-footnote text-muted-foreground">
+                  <Star className="icon-sm shrink-0" aria-hidden="true" />
                   {t("bot.pinnedSection")}
                 </p>
-                <div className="space-y-0.5">{pinnedConversations.map(renderConversation)}</div>
+                <div className="space-y-0.5">{pinnedConversations.map((conversation) => renderConversation(conversation))}</div>
               </div>
+            )}
+            {conversations.some((conversation) => !conversation.pinned) && (
+              <p className="px-2.5 pb-1 pt-2.5 text-footnote text-muted-foreground">Recents</p>
             )}
             {(multiChannel && activeFilter === "all" ? channels : groupByChannel(visible)).map((channel) => {
               const rows = channel.rows.filter((conversation) => !conversation.pinned);
               if (rows.length === 0) return null;
               const groups = groupConversations(rows, t);
-              const isCollapsed = multiChannel && activeFilter === "all" && collapsed.includes(channel.id);
+              const grouped = multiChannel && activeFilter === "all";
+              const isCollapsed = grouped && collapsed.includes(channel.id);
               return (
-                <section key={channel.id} data-channel-group={channel.id} className={multiChannel && activeFilter === "all" ? "border-t border-border pt-3 first:border-t-0 first:pt-0" : undefined}>
+                <section key={channel.id} data-channel-group={channel.id}>
                   {multiChannel && activeFilter === "all" ? (
                     <UnstyledButton
                       type="button"
                       aria-expanded={!isCollapsed}
                       onClick={() => toggleChannel(channel.id)}
-                      className="mb-1 flex w-full items-center gap-1.5 rounded-md px-2 py-1 text-left text-caption font-semibold text-muted-foreground hover:text-foreground"
+                      className="flex w-full items-center gap-2 rounded-control px-2.5 py-1.5 text-left text-footnote text-muted-foreground hover:bg-surface-2"
                     >
                       {isCollapsed ? <ChevronRight className="icon-sm" aria-hidden="true" /> : <ChevronDown className="icon-sm" aria-hidden="true" />}
                       <ChannelIcon id={channel.id} />
                       <span className="min-w-0 flex-1 truncate">{channel.label}</span>
-                      <span className="font-normal">{rows.length}</span>
+                      <span>{rows.length}</span>
                     </UnstyledButton>
                   ) : null}
                   {isCollapsed
@@ -371,9 +378,9 @@ export function SidebarRecents() {
                     : groupOrder
                         .filter((label) => groups.has(label))
                         .map((label) => (
-                          <div key={label} className="mb-3 last:mb-0">
-                            <p className="px-2 pb-1 text-caption font-semibold text-muted-foreground">{label}</p>
-                            <div className="space-y-0.5">{groups.get(label)!.map(renderConversation)}</div>
+                          <div key={label}>
+                            <p className={`pb-0.5 pr-2.5 pt-1 text-caption text-muted-foreground ${grouped ? "pl-7" : "pl-2.5"}`}>{label}</p>
+                            <div className="space-y-0.5">{groups.get(label)!.map((conversation) => renderConversation(conversation, grouped))}</div>
                           </div>
                         ))}
                 </section>
