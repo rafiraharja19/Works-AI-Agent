@@ -317,5 +317,157 @@ class ApiTests(BgCase):
         self.assertEqual(self.client.get("/api/background", params={"limit": 0}).status_code, 422)
 
 
+class AdoptTests(BgCase):
+    """5.7c S1: giliran chat yang sudah berjalan didaftarkan sebagai tugas latar (tanpa memindahkan eksekusi)."""
+
+    def setUp(self):
+        super().setUp()
+        from run_manager import Run, manager
+
+        self.Run, self.manager = Run, manager
+        self.addCleanup(manager.runs.clear)
+        self.conv = chat_data.create_conversation()["id"]
+        from conversations import insert_message
+
+        insert_message(self.conv, "user", "Tolong rapikan folder unduhan token=sk-abcdefghijklmnop1234")
+
+    def scenario(self, body):
+        self.gate = None
+
+        async def run():
+            self.gate = asyncio.Event()
+            try:
+                return await body()
+            finally:
+                self.gate.set()
+                await asyncio.gather(*background._watchers, return_exceptions=True)
+
+        return asyncio.run(run())
+
+    def live(self, kind="chat", persistent=True, conversation_id=None, run_id="t-1"):
+        run = self.Run(id=run_id, kind=kind, conversation_id=conversation_id or self.conv, persistent=persistent)
+        run.task = asyncio.ensure_future(self.gate.wait())
+        self.manager.runs[run_id] = run
+        return run
+
+    def test_a_live_turn_becomes_a_bg_row_and_notifies_when_it_ends(self):
+        async def body():
+            run = self.live()
+            row = background.adopt("t-1", self.conv)
+            self.assertEqual((row["kind"], row["status"], row["task_id"]), ("bg", "running", "t-1"))
+            self.assertEqual((row["conversation_id"], row["source_conversation_id"]), (self.conv, self.conv))
+            self.assertIn("Tolong rapikan", row["title"])
+            self.assertNotIn("sk-abcdefghijklmnop1234", row["instruction"])
+            self.gate.set()
+            await asyncio.gather(*background._watchers)
+            return background.get(row["id"])
+
+        done = self.scenario(body)
+        self.assertEqual(done["status"], "completed")
+        self.assertEqual([n["event"] for n in self.notifications()], ["completed", "completed"])
+
+    def test_missing_or_mismatched_run_is_404(self):
+        async def body():
+            self.live()
+            for args in (("nope", self.conv), ("t-1", "other-conv")):
+                with self.assertRaises(background.BackgroundError) as ctx:
+                    background.adopt(*args)
+                self.assertEqual(ctx.exception.status, 404)
+
+        self.scenario(body)
+
+    def test_incognito_side_chat_and_other_kinds_are_rejected(self):
+        async def body():
+            self.live(persistent=False, run_id="inc")
+            self.live(kind="schedule", run_id="sch")
+            for task_id in ("inc", "sch"):
+                with self.assertRaises(background.BackgroundError) as ctx:
+                    background.adopt(task_id, self.conv)
+                self.assertEqual((ctx.exception.status, ctx.exception.code), (422, "not_adoptable"))
+            self.assertEqual(db.scalar("SELECT COUNT(*) FROM background_runs"), 0)
+
+        self.scenario(body)
+
+    def test_finished_run_is_409_not_running(self):
+        async def body():
+            run = self.live()
+            run.status = "completed"
+            with self.assertRaises(background.BackgroundError) as ctx:
+                background.adopt("t-1", self.conv)
+            self.assertEqual((ctx.exception.status, ctx.exception.code), (409, "not_running"))
+
+        self.scenario(body)
+
+    def test_adopting_twice_is_409_already_background(self):
+        async def body():
+            self.live()
+            background.adopt("t-1", self.conv)
+            with self.assertRaises(background.BackgroundError) as ctx:
+                background.adopt("t-1", self.conv)
+            self.assertEqual((ctx.exception.status, ctx.exception.code), (409, "already_background"))
+            self.assertEqual(db.scalar("SELECT COUNT(*) FROM background_runs"), 1)
+
+        self.scenario(body)
+
+    def test_slots_are_shared_with_other_background_tasks(self):
+        async def body():
+            for index in range(background.MAX_ACTIVE):
+                db.execute("INSERT INTO background_runs (id, kind, title, instruction, created_at) VALUES (?, 'delegate', 't', 'i', ?)", (f"x{index}", db.now_iso()))
+            self.live()
+            with self.assertRaises(background.BackgroundError) as ctx:
+                background.adopt("t-1", self.conv)
+            self.assertEqual((ctx.exception.status, ctx.exception.code), (409, "too_many_active"))
+
+        self.scenario(body)
+
+    def test_cancel_stops_the_live_run_and_marks_cancelled(self):
+        async def body():
+            run = self.live()
+            row = background.adopt("t-1", self.conv)
+            result = background.cancel(row["id"])
+            await asyncio.sleep(0)
+            return result, run
+
+        result, run = self.scenario(body)
+        self.assertEqual(result["status"], "cancelled")
+        self.assertTrue(run.stop_requested)
+
+    def test_a_card_at_the_end_maps_to_needs_approval(self):
+        async def body():
+            run = self.live()
+            row = background.adopt("t-1", self.conv)
+            self.summarize.return_value = ("needs_approval", "Izinkan?", None)
+            self.gate.set()
+            await asyncio.gather(*background._watchers)
+            return background.get(row["id"])
+
+        self.assertEqual(self.scenario(body)["status"], "needs_approval")
+
+    def test_restart_marks_an_adopted_turn_failed(self):
+        async def body():
+            self.live()
+            return background.adopt("t-1", self.conv)["id"]
+
+        run_id = self.scenario(body)
+        db.execute("UPDATE background_runs SET status = 'running' WHERE id = ?", (run_id,))
+        background.mark_interrupted()
+        row = background.get(run_id)
+        self.assertEqual((row["status"], row["error"]), ("failed", "backend_restarted"))
+
+    def test_endpoint_maps_errors_and_succeeds(self):
+        client = TestClient(main.app)
+        self.assertEqual(client.post("/api/background/adopt", json={"task_id": "nope", "conversation_id": self.conv}).status_code, 404)
+        self.assertEqual(client.post("/api/background/adopt", json={"task_id": "t"}).status_code, 422)
+        run = self.Run(id="t-9", kind="chat", conversation_id=self.conv, persistent=True)
+        self.manager.runs["t-9"] = run
+        with mock.patch.object(background, "_spawn_watch"):
+            response = client.post("/api/background/adopt", json={"task_id": "t-9", "conversation_id": self.conv})
+            self.assertEqual(response.status_code, 202, response.text)
+            self.assertEqual(response.json()["source_conversation_id"], self.conv)
+            self.assertNotIn("instruction", response.json())
+            again = client.post("/api/background/adopt", json={"task_id": "t-9", "conversation_id": self.conv})
+        self.assertEqual((again.status_code, again.json()["detail"]["code"]), (409, "already_background"))
+
+
 if __name__ == "__main__":
     unittest.main()

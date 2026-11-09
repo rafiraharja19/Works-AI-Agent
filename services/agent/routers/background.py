@@ -20,6 +20,13 @@ class StartBody(BaseModel):
     conversation_id: Optional[str] = Field(default=None, max_length=100)
 
 
+class AdoptBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    task_id: str = Field(min_length=1, max_length=100)
+    conversation_id: str = Field(min_length=1, max_length=100)
+
+
 def _public(row: dict) -> dict:
     return {key: row.get(key) for key in _PUBLIC}
 
@@ -38,6 +45,16 @@ async def list_background(limit: int = Query(default=30, ge=1, le=100)) -> dict:
 async def start_background(body: StartBody) -> dict:
     try:
         row = await background.start_bg(body.instruction, body.conversation_id)
+    except background.BackgroundError as exc:
+        raise _raise(exc) from None
+    await asyncio.to_thread(background.audit_started, "bg", row)
+    return _public(row)
+
+
+@router.post("/api/background/adopt", status_code=202)
+async def adopt_background(body: AdoptBody) -> dict:
+    try:
+        row = background.adopt(body.task_id, body.conversation_id)
     except background.BackgroundError as exc:
         raise _raise(exc) from None
     await asyncio.to_thread(background.audit_started, "bg", row)
