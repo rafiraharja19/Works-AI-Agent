@@ -1,4 +1,4 @@
-import { Children, useEffect, useState, type ReactNode } from "react";
+import { Children, useEffect, useRef, useState, type ReactNode } from "react";
 import { ChevronRight, PanelRight, type LucideIcon } from "lucide-react";
 import { FeatureBoundary } from "@/components/feature-boundary";
 import { IconButton } from "@/components/icon-button";
@@ -14,6 +14,11 @@ import { cn } from "@/lib/utils";
 export const SESSION_RAIL_WIDTH_PX = 258;
 /** `--insw` (mockup side-chat v3): lebar rail + jarak kanan 18 + celah 6; ruang yang dicadangkan kolom gulir dan dock. */
 export const SESSION_RAIL_INSET_PX = 282;
+/** Kolom chat minimum (diukur dengan rail terbuka) sebelum rail yang docked menutup otomatis (mockup 5.8a). */
+export const RAIL_MIN_COLUMN_PX = 620;
+export function railNeedsAutoClose(docked: boolean, areaWidth: number): boolean {
+  return docked && areaWidth > 0 && areaWidth - SESSION_RAIL_INSET_PX < RAIL_MIN_COLUMN_PX;
+}
 const RAIL_KEY = "works.sessionRail";
 
 export function readRailOpen(): boolean {
@@ -41,7 +46,14 @@ export function SessionRailToggle({ open, onToggle }: { open: boolean; onToggle:
   );
 }
 
-export function SessionRail({ open, docked = true, resetKey, children, className }: { open: boolean; docked?: boolean; resetKey?: unknown; children: ReactNode; className?: string }) {
+/** Klik di dalam menu/dialog yang dibuka dari kartu (portal) bukan klik di luar rail. */
+const KEEP_OPEN_SELECTOR = "[data-session-rail],[data-rail-toggle],[role=menu],[role=dialog],[role=listbox],[data-radix-popper-content-wrapper]";
+
+/**
+ * 5.8b (mockup 5.8a): `docked=false` (jendela < 1280) membuat rail menjadi panel overlay di atas kolom chat (tanpa menggeser kolom).
+ * Esc atau klik di luar memanggil `onDismiss`; fokus masuk ke rail saat dibuka pengguna dan kembali ke toggle saat Esc.
+ */
+export function SessionRail({ open, docked = true, onDismiss, resetKey, children, className }: { open: boolean; docked?: boolean; onDismiss?: () => void; resetKey?: unknown; children: ReactNode; className?: string }) {
   // Tetap terpasang sampai transisi tutup selesai; `shown` menyalakan transisi masuk satu frame setelah dipasang.
   const [mounted, setMounted] = useState(open);
   const [shown, setShown] = useState(false);
@@ -55,17 +67,50 @@ export function SessionRail({ open, docked = true, resetKey, children, className
     const timer = window.setTimeout(() => setMounted(false), DURATION_BASE);
     return () => window.clearTimeout(timer);
   }, [open]);
+  const asideRef = useRef<HTMLElement>(null);
+  const startedOpenRef = useRef(open);
+  const overlayOpen = !docked && shown;
+  useEffect(() => {
+    if (!overlayOpen) return;
+    // Rail yang sudah terbuka saat dimuat tidak mencuri fokus.
+    if (startedOpenRef.current) {
+      startedOpenRef.current = false;
+      return;
+    }
+    asideRef.current?.focus({ preventScroll: true });
+  }, [overlayOpen]);
+  useEffect(() => {
+    if (!overlayOpen || !onDismiss) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      onDismiss();
+      document.querySelector<HTMLElement>("[data-rail-toggle]")?.focus();
+    };
+    const onPointer = (event: PointerEvent) => {
+      if (event.target instanceof Element && !event.target.closest(KEEP_OPEN_SELECTOR)) onDismiss();
+    };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onPointer);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onPointer);
+    };
+  }, [overlayOpen, onDismiss]);
   if (!mounted) return null;
   return (
     <aside
+      ref={asideRef}
+      tabIndex={docked ? undefined : -1}
+      data-overlay={docked ? undefined : ""}
       aria-label="Session rail"
       data-session-rail=""
       data-docked={docked ? "" : undefined}
       data-state={shown ? "open" : "closed"}
       inert={!shown}
-      style={{ width: SESSION_RAIL_WIDTH_PX }}
+      style={{ width: docked ? SESSION_RAIL_WIDTH_PX : SESSION_RAIL_WIDTH_PX + 16 }}
       className={cn(
         "absolute right-[18px] top-1 z-(--z-rail) flex max-h-[calc(100%-8px)] max-w-[85%] flex-col gap-2 overflow-y-auto transition-[opacity,transform] duration-(--duration-base) ease-(--ease-standard) motion-reduce:transition-none",
+        !docked && "right-2.5 rounded-lg bg-surface-2 p-2 shadow-popover outline-none",
         shown ? "translate-x-0 opacity-100" : "pointer-events-none translate-x-6 opacity-0",
         className,
       )}
@@ -90,7 +135,7 @@ export function SessionRail({ open, docked = true, resetKey, children, className
 export function InspectorCard({ title, summary, icon: Icon, defaultOpen = true, children }: { title: string; summary?: ReactNode; icon?: LucideIcon; defaultOpen?: boolean; children: ReactNode }) {
   const [open, setOpen] = useState(defaultOpen);
   return (
-    <section aria-label={title} data-state={open ? "open" : "closed"} className="overflow-hidden rounded-card border-hairline bg-background">
+    <section aria-label={title} data-state={open ? "open" : "closed"} className="overflow-hidden rounded-xl border-hairline bg-background">
       <UnstyledButton
         type="button"
         aria-expanded={open}

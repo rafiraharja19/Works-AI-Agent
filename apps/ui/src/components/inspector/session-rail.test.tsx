@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import { URL as NodeURL } from "node:url";
 import { Gauge } from "lucide-react";
-import { InspectorCard, RailRow, SessionRail, SessionRailToggle, readRailOpen, writeRailOpen } from "./session-rail";
+import { InspectorCard, RailRow, SessionRail, SessionRailToggle, railNeedsAutoClose, readRailOpen, writeRailOpen } from "./session-rail";
 
 describe("Session rail (14b.5c)", () => {
   beforeEach(() => window.localStorage.clear());
@@ -45,6 +45,52 @@ describe("Session rail (14b.5c)", () => {
     expect(rail.style.width).toBe("258px");
     const slots = rail.querySelectorAll("[data-rail-slot]");
     expect(slots).toHaveLength(2);
+  });
+
+  it("tutup otomatis: docked dan kolom (area − 282) < 620 → tutup; overlay atau belum terukur → tidak", () => {
+    expect(railNeedsAutoClose(true, 901)).toBe(true); // 619
+    expect(railNeedsAutoClose(true, 902)).toBe(false); // 620
+    expect(railNeedsAutoClose(true, 640)).toBe(true);
+    expect(railNeedsAutoClose(false, 640)).toBe(false);
+    expect(railNeedsAutoClose(true, 0)).toBe(false);
+  });
+
+  it("overlay (5.8b, docked=false): panel surface-2, Esc dan klik luar memanggil onDismiss, klik di dalam tidak", async () => {
+    const onDismiss = vi.fn();
+    render(
+      <div>
+        <SessionRailToggle open onToggle={() => {}} />
+        <span>luar</span>
+        <SessionRail open docked={false} onDismiss={onDismiss}>
+          <div key="a">a</div>
+        </SessionRail>
+      </div>,
+    );
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    const rail = screen.getByLabelText("Session rail");
+    expect(rail.hasAttribute("data-overlay")).toBe(true);
+    expect(rail.className).toMatch(/bg-surface-2/);
+    expect(rail.style.width).toBe("274px");
+    fireEvent.pointerDown(rail);
+    fireEvent.pointerDown(screen.getByRole("button", { name: "Hide session rail" }));
+    expect(onDismiss).not.toHaveBeenCalled();
+    fireEvent.pointerDown(screen.getByText("luar"));
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(onDismiss).toHaveBeenCalledTimes(2);
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Hide session rail" }));
+  });
+
+  it("overlay: fokus masuk ke rail saat dibuka pengguna; docked tidak punya pendengar Esc/klik luar", async () => {
+    const onDismiss = vi.fn();
+    const { rerender } = render(<SessionRail open={false} docked={false} onDismiss={onDismiss}>x</SessionRail>);
+    rerender(<SessionRail open docked={false} onDismiss={onDismiss}>x</SessionRail>);
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    expect(document.activeElement).toBe(screen.getByLabelText("Session rail"));
+    rerender(<SessionRail open docked onDismiss={onDismiss}>x</SessionRail>);
+    fireEvent.keyDown(document, { key: "Escape" });
+    fireEvent.pointerDown(document.body);
+    expect(onDismiss).not.toHaveBeenCalled();
   });
 
   it("kartu: header membuka dan menutup isi dengan aria-expanded", () => {
