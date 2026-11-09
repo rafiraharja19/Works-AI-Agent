@@ -425,6 +425,7 @@ const en = {
   "bot.filesProgressMessage": "Message {number}: {message}",
   "bot.filesProgressNoText": "Message without text",
   "bot.filesPreview": "Preview",
+  "bot.filesMoreActions": "File actions",
   "bot.artifactOpen": "Open",
   "bot.filePreview": "Preview",
   "bot.fileShowInFolder": "Show in folder",
