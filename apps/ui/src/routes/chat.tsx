@@ -20,7 +20,6 @@ import { ConnectorsCard } from "@/components/inspector/connectors-card";
 import { ContextCard } from "@/components/inspector/context-card";
 import { EnvironmentCard } from "@/components/inspector/environment-card";
 import { SESSION_RAIL_INSET_PX, SessionRail, railNeedsAutoClose, readRailOpen, writeRailOpen } from "@/components/inspector/session-rail";
-import { OutputCard } from "@/components/inspector/output-card";
 import { ChatModeBadge, ChatToolbarActions } from "@/components/chat-toolbar-actions";
 import { SideChatPanel, useSideChatLifecycle } from "@/components/chat-side-chat";
 import { SideChatLayout } from "@/components/side-chat-layout";
@@ -821,10 +820,8 @@ function BotPage() {
                 <EnvironmentCard conversationId={incognito ? null : conversationId} />
                 <ContextCard conversationId={incognito ? null : conversationId} pending={pending} onCompact={() => void runCompact()} />
                 <ConnectorsCard />
-                <SourcesCard messages={messages} />
                 <ChatFileChanges variant="card" conversationId={incognito ? null : conversationId} pending={pending} />
                 <BackgroundTasksCard conversationId={incognito ? null : conversationId} />
-                <OutputCard entries={artifactEntries} conversationId={incognito ? null : conversationId} />
                 <FilesCard
                   messages={messages}
                   entries={artifactEntries}
@@ -834,6 +831,7 @@ function BotPage() {
                   }}
                   onJumpToMessage={jumpToArtifactMessage}
                 />
+                <SourcesCard messages={messages} />
               </SessionRail>
                 </div>
               }

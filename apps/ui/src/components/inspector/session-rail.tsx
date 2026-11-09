@@ -132,15 +132,16 @@ export function SessionRail({ open, docked = true, onDismiss, resetKey, children
 }
 
 /** Kartu sesi (4.6, mockup `.card`): ikon depan, judul, ringkasan abu, chevron paling akhir (berputar 90° saat terbuka). */
-export function InspectorCard({ title, summary, icon: Icon, defaultOpen = true, children }: { title: string; summary?: ReactNode; icon?: LucideIcon; defaultOpen?: boolean; children: ReactNode }) {
+export function InspectorCard({ title, summary, icon: Icon, defaultOpen = true, action, children }: { title: string; summary?: ReactNode; icon?: LucideIcon; defaultOpen?: boolean; action?: ReactNode; children: ReactNode }) {
   const [open, setOpen] = useState(defaultOpen);
   return (
     <section aria-label={title} data-state={open ? "open" : "closed"} className="overflow-hidden rounded-xl border-hairline bg-background">
+      <div className="relative">
       <UnstyledButton
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((current) => !current)}
-        className="flex h-[38px] w-full items-center gap-2 px-3 text-left text-callout text-foreground hover:bg-surface"
+        className={cn("flex h-[38px] w-full items-center gap-2 px-3 text-left text-callout text-foreground hover:bg-surface", action && "pr-[68px]")}
       >
         {Icon ? <Icon className="size-[15px] shrink-0 text-muted-foreground" aria-hidden="true" /> : null}
         <span className="min-w-0 truncate">{title}</span>
@@ -150,6 +151,9 @@ export function InspectorCard({ title, summary, icon: Icon, defaultOpen = true, 
           aria-hidden="true"
         />
       </UnstyledButton>
+      {/* aksi header (mis. Settings) di antara ringkasan dan chevron; saudara tombol, bukan anak, agar tidak ada tombol bersarang */}
+      {action ? <span className="absolute right-9 top-1/2 -translate-y-1/2">{action}</span> : null}
+      </div>
       {/* grid 0fr→1fr: animasi tinggi 250ms tanpa batas max-height yang memotong isi panjang */}
       <div
         inert={!open}

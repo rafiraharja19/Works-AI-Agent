@@ -70,24 +70,76 @@ describe("ContextCard", () => {
 });
 
 describe("EnvironmentCard", () => {
-  it("menampilkan model tanpa baris Mode dan tidak membaca mode", async () => {
-    const calls = stubBackend({
-      "GET /api/conversations/c1/model": { model: "gemini-pro", available: [] },
-      "GET /api/conversations/c1/mode": { mode: "plan", last_mode: "manual", modes: ["manual", "plan", "auto"] },
-    });
+  const base = {
+    "GET /api/conversations/c1/model": { model: "gemini-pro", available: [{ id: "gemini-pro", provider_id: "google" }] },
+    "GET /api/conversations/c1/work-folder": { work_folder: "D:/proj/demo", is_default: false },
+    "GET /api/remote": { enabled: false, hostname: "pc.tail.ts.net" },
+  };
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("menampilkan model · provider, folder, tanpa baris Mode", async () => {
+    const calls = stubBackend({ ...base, "GET /api/conversations/c1/mode": { mode: "plan", last_mode: "manual", modes: [] } });
     renderWithApp(<EnvironmentCard conversationId="c1" />, "/chat");
     expect(await screen.findByText("gemini-pro")).toBeTruthy();
+    expect(screen.getByText("· google")).toBeTruthy();
+    expect(await screen.findByText("demo")).toBeTruthy();
+    expect(screen.getByText("D:/proj")).toBeTruthy();
     expect(screen.queryByText("Mode")).toBeNull();
-    expect(screen.queryByText("Plan")).toBeNull();
     expect(calls.some((call) => call.key === "GET /api/conversations/c1/mode")).toBe(false);
   });
 
   it("model kosong tampil sebagai Auto", async () => {
-    stubBackend({
-      "GET /api/conversations/c1/model": { model: null, available: [] },
-    });
+    stubBackend({ ...base, "GET /api/conversations/c1/model": { model: null, available: [] } });
     renderWithApp(<EnvironmentCard conversationId="c1" />, "/chat");
     expect(await screen.findByText("Auto")).toBeTruthy();
+  });
+
+  it("Change… memanggil pickFolder → PUT work-folder → memuat ulang folder", async () => {
+    const pickFolder = vi.fn().mockResolvedValue("D:/proj/baru");
+    vi.stubGlobal("works", { desktop: { pickFolder } });
+    const calls = stubBackend({ ...base, "PUT /api/conversations/c1/work-folder": { work_folder: "D:/proj/baru", is_default: false } });
+    renderWithApp(<EnvironmentCard conversationId="c1" />, "/chat");
+    fireEvent.click(await screen.findByRole("button", { name: "Change…" }));
+    await waitFor(() => expect(calls.some((call) => call.key === "PUT /api/conversations/c1/work-folder")).toBe(true));
+    expect(pickFolder).toHaveBeenCalledWith("D:/proj/demo");
+    await waitFor(() => expect(calls.filter((call) => call.key === "GET /api/conversations/c1/work-folder").length).toBeGreaterThanOrEqual(2));
+  });
+
+  it("Change… tersembunyi saat diam (opacity-0) tetapi bisa difokus Tab dan tampil saat fokus", async () => {
+    vi.stubGlobal("works", { desktop: { pickFolder: vi.fn() } });
+    stubBackend(base);
+    renderWithApp(<EnvironmentCard conversationId="c1" />, "/chat");
+    const button = await screen.findByRole("button", { name: "Change…" });
+    expect(button.className).toContain("opacity-0");
+    expect(button.className).toContain("group-hover:opacity-100");
+    expect(button.className).toContain("focus-visible:opacity-100");
+    expect(button.closest(".group")?.className).toContain("focus-within:bg-surface");
+    button.focus();
+    expect(document.activeElement).toBe(button);
+  });
+
+  it("pickFolder dibatalkan: tidak ada PUT", async () => {
+    vi.stubGlobal("works", { desktop: { pickFolder: vi.fn().mockResolvedValue(null) } });
+    const calls = stubBackend(base);
+    renderWithApp(<EnvironmentCard conversationId="c1" />, "/chat");
+    fireEvent.click(await screen.findByRole("button", { name: "Change…" }));
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    expect(calls.some((call) => call.key.startsWith("PUT"))).toBe(false);
+  });
+
+  it("switch Remote control mengirim PUT /api/remote", async () => {
+    const calls = stubBackend({ ...base, "PUT /api/remote": { enabled: true, hostname: "pc.tail.ts.net" } });
+    renderWithApp(<EnvironmentCard conversationId="c1" />, "/chat");
+    fireEvent.click(await screen.findByRole("switch", { name: "Remote control" }));
+    await waitFor(() => expect(calls.some((call) => call.key === "PUT /api/remote")).toBe(true));
+  });
+
+  it("switch mati bila host belum diatur; ikon Settings ada di header", async () => {
+    stubBackend({ ...base, "GET /api/remote": { enabled: false, hostname: null } });
+    renderWithApp(<EnvironmentCard conversationId="c1" />, "/chat");
+    const toggle = await screen.findByRole("switch", { name: "Remote control" });
+    expect((toggle as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByRole("button", { name: "Open settings" })).toBeTruthy();
   });
 });
 

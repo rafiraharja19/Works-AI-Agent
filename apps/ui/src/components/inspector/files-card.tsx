@@ -4,7 +4,6 @@ import { artifactTypeLabel } from "@/components/chat-artifact-card";
 import type { ArtifactEntry } from "@/components/chat-artifact-panel";
 import { FileTypeIcon } from "@/components/file-type-icon";
 import { IconButton } from "@/components/icon-button";
-import { isOutputFile } from "@/components/inspector/output-card";
 import { InspectorCard } from "@/components/inspector/session-rail";
 import { formatBytes } from "@/lib/compress";
 import { downloadChatFile } from "@/lib/conversations";
@@ -45,6 +44,12 @@ const ARTIFACT_ICONS = {
 } as const;
 
 /** Kartu Files di Session rail (14b.5e): berkas yang diunggah, hasil agent, dan pesan yang sedang berjalan. Pratinjau berkas dibuka sebagai sheet kanan lewat `openFilePreview`. */
+/** Gambar/audio buatan agen (`ai-generated/`) tampil inline di chat, bukan di kartu Files (6.1: kartu Output dihapus). */
+export function isOutputFile(entry: ArtifactEntry): boolean {
+  const path = entry.artifact.storage_path;
+  return typeof path === "string" && path.startsWith("ai-generated/");
+}
+
 export function FilesCard({
   messages,
   entries,
