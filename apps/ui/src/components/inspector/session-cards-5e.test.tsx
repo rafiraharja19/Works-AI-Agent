@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { BackgroundTasksCard } from "@/components/inspector/background-tasks-card";
+import { BackgroundTasksCard, formatDuration } from "@/components/inspector/background-tasks-card";
 import { FilesCard } from "@/components/inspector/files-card";
 import { ChatFileChanges } from "@/components/chat-file-changes";
 import type { ChatMessage } from "@/lib/chat-store";
@@ -23,6 +23,17 @@ const run = (id: string, extra: Record<string, unknown> = {}) => ({
   ...extra,
 });
 
+describe("formatDuration", () => {
+  const base = { created_at: "2026-11-02T00:00:00Z", finished_at: null } as const;
+  const at = (ms: number) => Date.parse(base.created_at) + ms;
+  it("detik, menit, lalu jam; berhenti di finished_at", () => {
+    expect(formatDuration({ ...base } as never, at(45_000))).toBe("45s");
+    expect(formatDuration({ ...base } as never, at(9 * 60_000 + 5_000))).toBe("9m");
+    expect(formatDuration({ ...base } as never, at(65 * 60_000))).toBe("1h 5m");
+    expect(formatDuration({ ...base, finished_at: "2026-11-02T00:02:00Z" } as never, at(9 * 60_000))).toBe("2m");
+  });
+});
+
 describe("BackgroundTasksCard", () => {
   it("menampilkan hanya tugas dari percakapan ini dan Stop memanggil cancel", async () => {
     const calls = stubBackend({
@@ -32,7 +43,7 @@ describe("BackgroundTasksCard", () => {
     renderWithApp(<BackgroundTasksCard conversationId="c1" />, "/chat");
     expect(await screen.findByText("Task a")).toBeTruthy();
     expect(screen.queryByText("Task b")).toBeNull();
-    expect(screen.getByText("Finished")).toBeTruthy();
+    expect(screen.getByText("1 finished")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Stop Task a" }));
     await waitFor(() => expect(calls.some((call) => call.key === "POST /api/background/a/cancel")).toBe(true));
   });
