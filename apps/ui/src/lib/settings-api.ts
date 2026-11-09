@@ -222,6 +222,9 @@ export type SubagentProfile = {
   max_seconds: number;
   max_steps: number;
   max_result_chars: number;
+  /** Ikon dan warna avatar (kartu subagen di rail); profil lama bisa tanpa keduanya. */
+  icon?: string;
+  tint?: string;
   builtin: boolean;
   /** Sakelar per profil (20.3): profil mati tidak ditawarkan ke model dan tidak bisa dipanggil. */
   enabled: boolean;

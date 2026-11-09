@@ -69,7 +69,24 @@ export const SECTIONS = {
   // 5.1a: tombol lipat sidebar (varian B final) dan badge rail angka solid (mockup saja; Works menunggu 5.1)
   sidebar: {
     mockShot: "#vp",
-    states: Object.fromEntries([["expanded", "bExp"], ["rail", "bRB"], ["rail-12", "bRB12"]].map(([k, id]) => [k, { mock: `#${id}`, works: null }])),
+    states: {
+      ...Object.fromEntries([["expanded", "bExp"], ["rail", "bRB"], ["rail-12", "bRB12"]].map(([k, id]) => [k, { mock: `#${id}`, works: null }])),
+      // 6.1a: baris folder kartu Environment, varian B (foto body agar tombol keadaan dan caption ikut)
+      ...Object.fromEntries([["folder-b", "fvB"], ["folder-b-hover", "fvBh"]].map(([k, id]) => [k, { mock: `#${id}`, works: null, shot: "body" }])),
+      // 6.4a: aksi baris berkas kartu Files, varian C terpilih (tombol ⋯ saat hover + klik kanan)
+      ...Object.fromEntries([["files-c", "flC"], ["files-c-hover", "flCh"], ["files-c-menu", "flCm"]].map(([k, id]) => [k, { mock: `#${id}`, works: null, shot: "body" }])),
+    },
+  },
+  // 6.5a: pemilihan jawaban dan kartu Sources (mockup saja; Works menunggu 6.5). Foto body agar tombol keadaan dan caption ikut.
+  sources: {
+    mockShot: "body",
+    states: Object.fromEntries(["latest", "old", "none", "hover", "focus", "hl"].map((k) => [k, { mock: `#st${k[0].toUpperCase()}${k.slice(1)}`, works: null }])),
+  },
+  // 6.6a: warna avatar peran cod, varian violet (dipilih pemilik) (mockup saja; Works menunggu 6.6). Foto body agar tombol dan caption ikut.
+  subagen: {
+    mockShot: "body",
+    // "awal" (6.6): keadaan awal berbasis timer; sisi Works difoto oleh test/p6-6-subagen-interaksi.mjs
+    states: { awal: { mock: null, works: null }, ...Object.fromEntries([["a-violet", "vA"]].map(([k, id]) => [k, { mock: `#${id}`, works: null }])) },
   },
   // 5.8a: rail + side chat di 1280 (Expand 640) dan 1024 (mockup saja; Works menunggu penerapan 5.8a)
   "side-chat": {
@@ -177,7 +194,7 @@ async function runMockup() {
             }
             await sleep(250);
           }
-          await shoot(page, section.mockShot, file(name, theme, width, "mockup"));
+          await shoot(page, st.shot ?? section.mockShot, file(name, theme, width, "mockup"));
           row.mockup = file(name, theme, width, "mockup");
         }
       }

@@ -9,6 +9,13 @@ Dibuat oleh `scripts/mockup-spec.mjs` dari `docs/design/mockup-14b.html`. Jangan
 - Expanded (`id="bExp"`)
 - Rail (`id="bRB"`)
 - Rail · 12 (`id="bRB12"`)
+- Sekarang (tanpa aksi) (`id="fv0" data-fv="0"`)
+- B · diam (`id="fvB" data-fv="B"`)
+- B · hover (`id="fvBh" data-fv="Bh"`)
+- Sekarang (tanpa aksi) (`id="fl0" data-fl="0"`)
+- C · diam (`id="flC" data-fl="C"`)
+- C · hover (`id="flCh" data-fl="Ch"`)
+- C · menu (`id="flCm" data-fl="Cm"`)
 
 ## CSS
 
@@ -101,6 +108,34 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{b
 .sb[data-v=B].rail .xb{display:inline-flex}
 .sb.rail[data-v] .row{width:36px;height:36px;padding:0;justify-content:center;align-self:center;position:relative}
 .sb.rail[data-v] .badge{display:block;position:absolute;top:2px;right:0;margin:0;height:16px;min-width:16px;padding:0 4px;line-height:16px;text-align:center;border-radius:99px;background:#0a84ff;color:#fff}
+/* 6.1a: baris folder kerja, aksi ganti folder (varian B terpilih) */
+.fr{position:relative;gap:8px;border-radius:6px;overflow:visible}
+.fr .nm{color:var(--text-primary);flex:none}
+.fr .pt{color:var(--text-muted);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.fr .lk{margin-left:auto;flex:none;min-height:24px;height:24px;padding:0 6px;font-size:12px;border:0;background:transparent;color:var(--text-accent);border-radius:6px}
+.fr .lk:hover{background:var(--bg-accent)}
+.fr.vb .lk{opacity:0}
+.fr.vb:hover .lk,.fr.vb.hv .lk,.fr.vb:focus-within .lk{opacity:1}
+.fr.vb:hover,.fr.vb.hv{background:var(--surface-1)}
+.fcap{font-size:12px;color:var(--text-secondary);margin:-4px 0 10px;max-width:640px}
+/* 6.4a: aksi tambahan baris berkas kartu Files (A menu klik kanan, B ikon hover, C tombol ⋯) */
+.card.fm{overflow:visible}
+.fm .cb{padding-bottom:6px}
+.fm .fl{position:relative;gap:8px;border-radius:6px;overflow:visible;padding:0 4px;margin:0 -4px;cursor:pointer}
+.fl .nm{color:var(--text-primary);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.fl .sz{margin-left:auto;flex:none;color:var(--text-muted)}
+.fl .ac{display:none;margin-left:auto;flex:none;gap:2px}
+.fl .ab{width:20px;height:20px;min-height:0;padding:0;border:0;background:transparent;border-radius:5px;display:inline-flex;align-items:center;justify-content:center;color:var(--text-secondary)}
+.fl .ab i{font-size:14px;color:inherit}
+.fl .ab:hover,.fl .ab.on{background:var(--surface-0);color:var(--text-primary)}
+.fm .fl:is(:hover,.hv,:focus-within){background:var(--surface-1)}
+.fm.vC .fl:is(:hover,.hv,:focus-within) .ac{display:inline-flex}
+.fm.vC .fl:is(:hover,.hv,:focus-within) .sz{display:none}
+.fmenu{display:none;position:absolute;top:26px;right:0;z-index:8;width:180px;background:var(--surface-2);border:0.5px solid var(--border-strong);border-radius:12px;padding:6px;box-shadow:0 4px 16px rgba(0,0,0,.18);color:var(--text-primary);font-size:13px;white-space:normal}
+.fmenu.open{display:block}
+.fmenu .mi{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px;cursor:pointer}
+.fmenu .mi:hover,.fmenu .mi.kb{background:var(--surface-1)}
+.fmenu .mi i{font-size:14px;color:var(--text-secondary)}
 ```
 
 ## HTML
@@ -114,6 +149,10 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{b
   <button id="bRail">Sidebar rail</button>
   <button id="bExp">Expanded</button><button id="bRB">Rail</button><button id="bRB12">Rail · 12</button>
 </div>
+<div class="ctl" role="group" aria-label="Keadaan 6.1a baris folder"><span>Keadaan 6.1a:</span><button id="fv0" data-fv="0" class="on">Sekarang (tanpa aksi)</button><button id="fvB" data-fv="B">B · diam</button><button id="fvBh" data-fv="Bh">B · hover</button></div>
+<div class="fcap" id="fcap" aria-live="polite">Sekarang: nama folder + path induk abu, tanpa aksi ganti folder.</div>
+<div class="ctl" role="group" aria-label="Keadaan 6.4a aksi baris berkas"><span>Keadaan 6.4a:</span><button id="fl0" data-fl="0" class="on">Sekarang (tanpa aksi)</button><button id="flC" data-fl="C">C · diam</button><button id="flCh" data-fl="Ch">C · hover</button><button id="flCm" data-fl="Cm">C · menu</button></div>
+<div class="fcap" id="lcap" aria-live="polite">Sekarang: baris berkas hanya nama + ukuran. Unduh dan Lompat ke pesan tidak terjangkau dari baris.</div>
 
 <div class="vp" id="vp"><div class="app" id="app">
   <aside class="sb" id="sb">
@@ -158,7 +197,7 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{b
         <div class="card op"><div class="ch"><i class="ti ti-device-laptop" aria-hidden="true"></i>Environment<i class="ti ti-settings" style="margin-left:auto;color:var(--text-muted)" aria-hidden="true"></i><i class="ti ti-chevron-right cv" aria-hidden="true"></i></div>
           <div class="cb">
             <div class="li"><i class="ti ti-cpu" aria-hidden="true"></i><span style="color:var(--text-primary)">Gemini 3.1 Flash</span><span class="mut">· Google</span></div>
-            <div class="li"><i class="ti ti-folder" aria-hidden="true"></i><span style="color:var(--text-primary)">Works-AI-Agent</span><span class="mut">D:\VSCode</span></div>
+            <div class="li" id="fold"><i class="ti ti-folder" aria-hidden="true"></i><span style="color:var(--text-primary)">Works-AI-Agent</span><span class="mut">D:\VSCode</span></div>
             <div class="li"><i class="ti ti-antenna" aria-hidden="true"></i><span style="color:var(--text-primary)">Remote control</span><span class="tg"></span></div>
           </div></div>
         <div class="card"><div class="ch"><i class="ti ti-gauge" aria-hidden="true"></i>Context<span class="sum">81%</span><span class="bar"><span style="width:81%;background:var(--text-warning)"></span></span><i class="ti ti-chevron-right cv" aria-hidden="true"></i></div>
@@ -170,7 +209,7 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{b
         <div class="card op"><div class="ch"><i class="ti ti-player-play" aria-hidden="true"></i>Background tasks<span class="sum">1 running</span><i class="ti ti-chevron-right cv" aria-hidden="true"></i></div>
           <div class="cb"><div class="li" title="Menjalankan run_offline_tests.py penuh"><i class="ti ti-loader-2" aria-hidden="true"></i><span style="color:var(--text-primary);overflow:hidden;text-overflow:ellipsis;max-width:140px">Menjalankan run_offline_tests.py penuh</span><span class="mut" style="margin-left:auto">9m</span><span class="stop"></span></div><div class="li mut"><i class="ti ti-check" aria-hidden="true"></i>12 finished</div></div></div>
         <div class="card"><div class="ch"><i class="ti ti-files" aria-hidden="true"></i>Files<span class="sum">6</span><i class="ti ti-chevron-right cv" aria-hidden="true"></i></div>
-          <div class="cb"><div class="li"><i class="ti ti-file-type-pdf" aria-hidden="true"></i>release-notes.pdf<span class="mut" style="margin-left:auto">84 KB</span></div></div></div>
+          <div class="cb" id="flb"><div class="li"><i class="ti ti-file-type-pdf" aria-hidden="true"></i>release-notes.pdf<span class="mut" style="margin-left:auto">84 KB</span></div></div></div>
       </div></aside>
     </div>
   </section>

@@ -10,6 +10,7 @@ import { ChatExplainMarkers } from "@/components/chat-explain-markers";
 import { FeatureBoundary } from "@/components/feature-boundary";
 import { BackgroundTasksCard } from "@/components/inspector/background-tasks-card";
 import { SourcesCard } from "@/components/inspector/sources-card";
+import { SubagentsCard } from "@/components/inspector/subagents-card";
 import { ConversationMenu } from "@/components/conversation-menu";
 import { settleTurnMinHeight, shouldDropTurnSpacer } from "@/lib/turn-spacer";
 import { ChatDock } from "@/components/chat-dock";
@@ -20,7 +21,6 @@ import { ConnectorsCard } from "@/components/inspector/connectors-card";
 import { ContextCard } from "@/components/inspector/context-card";
 import { EnvironmentCard } from "@/components/inspector/environment-card";
 import { SESSION_RAIL_INSET_PX, SessionRail, railNeedsAutoClose, readRailOpen, writeRailOpen } from "@/components/inspector/session-rail";
-import { OutputCard } from "@/components/inspector/output-card";
 import { ChatModeBadge, ChatToolbarActions } from "@/components/chat-toolbar-actions";
 import { SideChatPanel, useSideChatLifecycle } from "@/components/chat-side-chat";
 import { SideChatLayout } from "@/components/side-chat-layout";
@@ -818,13 +818,11 @@ function BotPage() {
                 <div ref={chatAreaRef} data-chat-area="" style={{ "--insw": `${railInset}px` } as CSSProperties} className="relative h-full min-h-0 w-full min-w-0">
                   {centerColumn}
               <SessionRail open={railShown} docked={railDocked} onDismiss={toggleRail} resetKey={conversationId}>
-                <EnvironmentCard conversationId={incognito ? null : conversationId} />
+                <EnvironmentCard conversationId={incognito ? null : conversationId} pending={pending} />
                 <ContextCard conversationId={incognito ? null : conversationId} pending={pending} onCompact={() => void runCompact()} />
                 <ConnectorsCard />
-                <SourcesCard messages={messages} />
                 <ChatFileChanges variant="card" conversationId={incognito ? null : conversationId} pending={pending} />
                 <BackgroundTasksCard conversationId={incognito ? null : conversationId} />
-                <OutputCard entries={artifactEntries} conversationId={incognito ? null : conversationId} />
                 <FilesCard
                   messages={messages}
                   entries={artifactEntries}
@@ -834,6 +832,8 @@ function BotPage() {
                   }}
                   onJumpToMessage={jumpToArtifactMessage}
                 />
+                <SourcesCard messages={messages} />
+                <SubagentsCard conversationId={incognito ? null : conversationId} pending={pending} />
               </SessionRail>
                 </div>
               }

@@ -128,6 +128,7 @@ const TINT_PAIRS: Array<[string, string, string]> = [
   ["peringatan", "--status-warning-text", "--status-warning-bg"],
   ["bahaya", "--status-danger-text", "--status-danger-bg"],
   ["info", "--status-info-text", "--status-info-bg"],
+  ["pro", "--status-pro-text", "--status-pro-bg"],
 ];
 
 describe("kontras teks status di atas tint (WCAG 4.5:1)", () => {

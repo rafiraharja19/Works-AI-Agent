@@ -20,6 +20,8 @@ import type { ActionDecisionInput } from "@/lib/chat-sse";
 import type { ChatMessage } from "@/lib/chat-store";
 import { splitByTextOffset } from "@/lib/activity/model";
 import type { SegmentInsert } from "@/components/chat-segment-list";
+import { isSelectableAnswer, setSelectedAnswer, useSelectedAnswer } from "@/lib/source-answer";
+import { cn } from "@/lib/utils";
 import { isFinalMessage, type ResponseVersion } from "@/lib/stream-status";
 
 
@@ -114,9 +116,35 @@ export function ChatMessageItem({
     (tree
       ? treeMessage?.role === "bot" && Boolean(treeMessage.parentId)
       : lastRequestMessageId === m.id);
+  // 14b 6.5 (mockup `.msel`): klik atau Enter/Space pada jawaban memilihnya; isi kartu Sources mengikuti.
+  const selectable = isSelectableAnswer(m);
+  const answerSelected = useSelectedAnswer() === m.id;
+  const selectProps = selectable
+    ? {
+        role: "button" as const,
+        tabIndex: 0,
+        "aria-pressed": answerSelected,
+        onClick: () => setSelectedAnswer(m.id),
+        onKeyDown: (event: React.KeyboardEvent<HTMLDivElement>) => {
+          if ((event.key === "Enter" || event.key === " ") && event.target === event.currentTarget) {
+            event.preventDefault();
+            setSelectedAnswer(m.id);
+          }
+        },
+      }
+    : {};
   const canRepairDiagram = Boolean(onRepairDiagram) && Boolean(isLast) && final && !pending;
   return (
-    <div id={`msg-${m.id}`} className="group group/message scroll-mt-4 space-y-2">
+    <div
+      id={`msg-${m.id}`}
+      data-answer-select={selectable ? "" : undefined}
+      {...selectProps}
+      className={cn(
+        "group group/message scroll-mt-4 space-y-2",
+        selectable && "border-hairline -mx-1.5 cursor-pointer rounded-lg px-1.5 py-0.5 transition-colors duration-(--duration-fast)",
+        selectable && (answerSelected ? "border-border-strong bg-surface" : "border-transparent hover:bg-surface/55"),
+      )}
+    >
       {m.role === "user" && (
         <MessageAttachmentTiles attachments={m.attachments} fileNames={m.fileNames} />
       )}

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { UnstyledButton } from "@/components/ui/unstyled";
 import { backgroundApi } from "@/lib/bg-command";
 import { useI18n } from "@/lib/i18n";
+import { setHighlightedSubagent } from "@/lib/subagent-highlight";
 import type { BackgroundTask, SubagentRun } from "@/lib/activity/run-state";
 
 const FAILED = new Set(["failed", "cancelled", "error"]);
@@ -35,11 +36,13 @@ function SubagentRows({ runs }: { runs: readonly SubagentRun[] }) {
       {open ? (
         <ul className="ml-2 space-y-0.5 border-l border-border pl-3">
           {runs.map((run) => (
-            <li key={run.runId} data-subagent-row="" data-status={run.status} className="flex min-h-7 items-center gap-2 px-1 text-footnote text-muted-foreground">
-              <StatusIcon status={run.status} />
-              <span className="min-w-0 flex-1 truncate">{run.profile}</span>
-              {run.tokens ? <span className="shrink-0 tabular-nums">{t("act.subagents.tokens", { n: run.tokens.toLocaleString("en-US") })}</span> : null}
-              {FAILED.has(run.status) ? <span className="shrink-0 text-destructive-text">{t("act.subagents.failed")}</span> : null}
+            <li key={run.runId} data-subagent-row="" data-status={run.status}>
+              <UnstyledButton type="button" onClick={() => setHighlightedSubagent(run.runId)} className="flex min-h-7 w-full cursor-pointer items-center gap-2 rounded-md px-1 text-left text-footnote text-muted-foreground hover:bg-surface hover:text-foreground">
+                <StatusIcon status={run.status} />
+                <span className="min-w-0 flex-1 truncate">{run.profile}</span>
+                {run.tokens ? <span className="shrink-0 tabular-nums">{t("act.subagents.tokens", { n: run.tokens.toLocaleString("en-US") })}</span> : null}
+                {FAILED.has(run.status) ? <span className="shrink-0 text-destructive-text">{t("act.subagents.failed")}</span> : null}
+              </UnstyledButton>
             </li>
           ))}
         </ul>

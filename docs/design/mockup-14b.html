@@ -158,6 +158,36 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{b
 .sb[data-v=B].rail .xb{display:inline-flex}
 .sb.rail[data-v] .row{width:36px;height:36px;padding:0;justify-content:center;align-self:center;position:relative}
 .sb.rail[data-v] .badge{display:block;position:absolute;top:2px;right:0;margin:0;height:16px;min-width:16px;padding:0 4px;line-height:16px;text-align:center;border-radius:99px;background:#0a84ff;color:#fff}
+
+/* 6.1a: baris folder kerja, aksi ganti folder (varian B terpilih) */
+.fr{position:relative;gap:8px;border-radius:6px;overflow:visible}
+.fr .nm{color:var(--text-primary);flex:none}
+.fr .pt{color:var(--text-muted);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.fr .lk{margin-left:auto;flex:none;min-height:24px;height:24px;padding:0 6px;font-size:12px;border:0;background:transparent;color:var(--text-accent);border-radius:6px}
+.fr .lk:hover{background:var(--bg-accent)}
+.fr.vb .lk{opacity:0}
+.fr.vb:hover .lk,.fr.vb.hv .lk,.fr.vb:focus-within .lk{opacity:1}
+.fr.vb:hover,.fr.vb.hv{background:var(--surface-1)}
+.fcap{font-size:12px;color:var(--text-secondary);margin:-4px 0 10px;max-width:640px}
+
+/* 6.4a: aksi tambahan baris berkas kartu Files (A menu klik kanan, B ikon hover, C tombol ⋯) */
+.card.fm{overflow:visible}
+.fm .cb{padding-bottom:6px}
+.fm .fl{position:relative;gap:8px;border-radius:6px;overflow:visible;padding:0 4px;margin:0 -4px;cursor:pointer}
+.fl .nm{color:var(--text-primary);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.fl .sz{margin-left:auto;flex:none;color:var(--text-muted)}
+.fl .ac{display:none;margin-left:auto;flex:none;gap:2px}
+.fl .ab{width:20px;height:20px;min-height:0;padding:0;border:0;background:transparent;border-radius:5px;display:inline-flex;align-items:center;justify-content:center;color:var(--text-secondary)}
+.fl .ab i{font-size:14px;color:inherit}
+.fl .ab:hover,.fl .ab.on{background:var(--surface-0);color:var(--text-primary)}
+.fm .fl:is(:hover,.hv,:focus-within){background:var(--surface-1)}
+.fm.vC .fl:is(:hover,.hv,:focus-within) .ac{display:inline-flex}
+.fm.vC .fl:is(:hover,.hv,:focus-within) .sz{display:none}
+.fmenu{display:none;position:absolute;top:26px;right:0;z-index:8;width:180px;background:var(--surface-2);border:0.5px solid var(--border-strong);border-radius:12px;padding:6px;box-shadow:0 4px 16px rgba(0,0,0,.18);color:var(--text-primary);font-size:13px;white-space:normal}
+.fmenu.open{display:block}
+.fmenu .mi{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px;cursor:pointer}
+.fmenu .mi:hover,.fmenu .mi.kb{background:var(--surface-1)}
+.fmenu .mi i{font-size:14px;color:var(--text-secondary)}
 &lt;/style&gt;
 
 &lt;div class=&quot;ctl&quot;&gt;
@@ -165,6 +195,10 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{b
   &lt;button id=&quot;bRail&quot;&gt;Sidebar rail&lt;/button&gt;
   &lt;button id=&quot;bExp&quot;&gt;Expanded&lt;/button&gt;&lt;button id=&quot;bRB&quot;&gt;Rail&lt;/button&gt;&lt;button id=&quot;bRB12&quot;&gt;Rail · 12&lt;/button&gt;
 &lt;/div&gt;
+&lt;div class=&quot;ctl&quot; role=&quot;group&quot; aria-label=&quot;Keadaan 6.1a baris folder&quot;&gt;&lt;span&gt;Keadaan 6.1a:&lt;/span&gt;&lt;button id=&quot;fv0&quot; data-fv=&quot;0&quot; class=&quot;on&quot;&gt;Sekarang (tanpa aksi)&lt;/button&gt;&lt;button id=&quot;fvB&quot; data-fv=&quot;B&quot;&gt;B · diam&lt;/button&gt;&lt;button id=&quot;fvBh&quot; data-fv=&quot;Bh&quot;&gt;B · hover&lt;/button&gt;&lt;/div&gt;
+&lt;div class=&quot;fcap&quot; id=&quot;fcap&quot; aria-live=&quot;polite&quot;&gt;Sekarang: nama folder + path induk abu, tanpa aksi ganti folder.&lt;/div&gt;
+&lt;div class=&quot;ctl&quot; role=&quot;group&quot; aria-label=&quot;Keadaan 6.4a aksi baris berkas&quot;&gt;&lt;span&gt;Keadaan 6.4a:&lt;/span&gt;&lt;button id=&quot;fl0&quot; data-fl=&quot;0&quot; class=&quot;on&quot;&gt;Sekarang (tanpa aksi)&lt;/button&gt;&lt;button id=&quot;flC&quot; data-fl=&quot;C&quot;&gt;C · diam&lt;/button&gt;&lt;button id=&quot;flCh&quot; data-fl=&quot;Ch&quot;&gt;C · hover&lt;/button&gt;&lt;button id=&quot;flCm&quot; data-fl=&quot;Cm&quot;&gt;C · menu&lt;/button&gt;&lt;/div&gt;
+&lt;div class=&quot;fcap&quot; id=&quot;lcap&quot; aria-live=&quot;polite&quot;&gt;Sekarang: baris berkas hanya nama + ukuran. Unduh dan Lompat ke pesan tidak terjangkau dari baris.&lt;/div&gt;
 
 &lt;div class=&quot;vp&quot; id=&quot;vp&quot;&gt;&lt;div class=&quot;app&quot; id=&quot;app&quot;&gt;
   &lt;aside class=&quot;sb&quot; id=&quot;sb&quot;&gt;
@@ -209,7 +243,7 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{b
         &lt;div class=&quot;card op&quot;&gt;&lt;div class=&quot;ch&quot;&gt;&lt;i class=&quot;ti ti-device-laptop&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;Environment&lt;i class=&quot;ti ti-settings&quot; style=&quot;margin-left:auto;color:var(--text-muted)&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;i class=&quot;ti ti-chevron-right cv&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/div&gt;
           &lt;div class=&quot;cb&quot;&gt;
             &lt;div class=&quot;li&quot;&gt;&lt;i class=&quot;ti ti-cpu&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;span style=&quot;color:var(--text-primary)&quot;&gt;Gemini 3.1 Flash&lt;/span&gt;&lt;span class=&quot;mut&quot;&gt;· Google&lt;/span&gt;&lt;/div&gt;
-            &lt;div class=&quot;li&quot;&gt;&lt;i class=&quot;ti ti-folder&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;span style=&quot;color:var(--text-primary)&quot;&gt;Works-AI-Agent&lt;/span&gt;&lt;span class=&quot;mut&quot;&gt;D:\VSCode&lt;/span&gt;&lt;/div&gt;
+            &lt;div class=&quot;li&quot; id=&quot;fold&quot;&gt;&lt;i class=&quot;ti ti-folder&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;span style=&quot;color:var(--text-primary)&quot;&gt;Works-AI-Agent&lt;/span&gt;&lt;span class=&quot;mut&quot;&gt;D:\VSCode&lt;/span&gt;&lt;/div&gt;
             &lt;div class=&quot;li&quot;&gt;&lt;i class=&quot;ti ti-antenna&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;span style=&quot;color:var(--text-primary)&quot;&gt;Remote control&lt;/span&gt;&lt;span class=&quot;tg&quot;&gt;&lt;/span&gt;&lt;/div&gt;
           &lt;/div&gt;&lt;/div&gt;
         &lt;div class=&quot;card&quot;&gt;&lt;div class=&quot;ch&quot;&gt;&lt;i class=&quot;ti ti-gauge&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;Context&lt;span class=&quot;sum&quot;&gt;81%&lt;/span&gt;&lt;span class=&quot;bar&quot;&gt;&lt;span style=&quot;width:81%;background:var(--text-warning)&quot;&gt;&lt;/span&gt;&lt;/span&gt;&lt;i class=&quot;ti ti-chevron-right cv&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/div&gt;
@@ -221,7 +255,7 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{b
         &lt;div class=&quot;card op&quot;&gt;&lt;div class=&quot;ch&quot;&gt;&lt;i class=&quot;ti ti-player-play&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;Background tasks&lt;span class=&quot;sum&quot;&gt;1 running&lt;/span&gt;&lt;i class=&quot;ti ti-chevron-right cv&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/div&gt;
           &lt;div class=&quot;cb&quot;&gt;&lt;div class=&quot;li&quot; title=&quot;Menjalankan run_offline_tests.py penuh&quot;&gt;&lt;i class=&quot;ti ti-loader-2&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;span style=&quot;color:var(--text-primary);overflow:hidden;text-overflow:ellipsis;max-width:140px&quot;&gt;Menjalankan run_offline_tests.py penuh&lt;/span&gt;&lt;span class=&quot;mut&quot; style=&quot;margin-left:auto&quot;&gt;9m&lt;/span&gt;&lt;span class=&quot;stop&quot;&gt;&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;li mut&quot;&gt;&lt;i class=&quot;ti ti-check&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;12 finished&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
         &lt;div class=&quot;card&quot;&gt;&lt;div class=&quot;ch&quot;&gt;&lt;i class=&quot;ti ti-files&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;Files&lt;span class=&quot;sum&quot;&gt;6&lt;/span&gt;&lt;i class=&quot;ti ti-chevron-right cv&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/div&gt;
-          &lt;div class=&quot;cb&quot;&gt;&lt;div class=&quot;li&quot;&gt;&lt;i class=&quot;ti ti-file-type-pdf&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;release-notes.pdf&lt;span class=&quot;mut&quot; style=&quot;margin-left:auto&quot;&gt;84 KB&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+          &lt;div class=&quot;cb&quot; id=&quot;flb&quot;&gt;&lt;div class=&quot;li&quot;&gt;&lt;i class=&quot;ti ti-file-type-pdf&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;release-notes.pdf&lt;span class=&quot;mut&quot; style=&quot;margin-left:auto&quot;&gt;84 KB&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
       &lt;/div&gt;&lt;/aside&gt;
     &lt;/div&gt;
   &lt;/section&gt;
@@ -240,6 +274,37 @@ for(const k in VS)$(k).onclick=()=&gt;sv(...VS[k]);
 $(&#x27;colb&#x27;).onclick=()=&gt;{const s=$(&#x27;sb&#x27;);sv(s.dataset.v,1,+$(&#x27;bdg&#x27;).textContent)};
 $(&#x27;xb&#x27;).onclick=()=&gt;sv(&#x27;B&#x27;,0,+$(&#x27;bdg&#x27;).textContent);
 document.querySelectorAll(&#x27;.card .ch&#x27;).forEach(h=&gt;h.onclick=()=&gt;h.parentElement.classList.toggle(&#x27;op&#x27;));
+(function(){var fold=$(&#x27;fold&#x27;),orig=fold.innerHTML,origCls=fold.className;
+var CAP={&#x27;0&#x27;:&#x27;Sekarang: nama folder + path induk abu, tanpa aksi ganti folder.&#x27;,
+B:&#x27;B (terpilih): nama + path induk abu (sama seperti sekarang). Aksi tersembunyi sampai hover atau fokus keyboard, jadi baris tetap tenang.&#x27;,
+Bh:&#x27;B, hover: baris disorot dan Change… muncul di kanan. Perangkat sentuh dan keyboard memunculkannya lewat fokus.&#x27;};
+var HB=&#x27;&lt;i class=&quot;ti ti-folder&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;span class=&quot;nm&quot;&gt;Works-AI-Agent&lt;/span&gt;&lt;span class=&quot;pt&quot;&gt;D:\\VSCode&lt;/span&gt;&lt;button class=&quot;lk&quot; aria-label=&quot;Change working folder&quot;&gt;Change…&lt;/button&gt;&#x27;;
+var CL={B:&#x27;li fr vb&#x27;,Bh:&#x27;li fr vb hv&#x27;};
+function setF(k){if(k===&#x27;0&#x27;){fold.innerHTML=orig;fold.className=origCls;}else{fold.innerHTML=HB;fold.className=CL[k];}
+$(&#x27;fcap&#x27;).textContent=CAP[k];document.querySelectorAll(&#x27;[data-fv]&#x27;).forEach(function(x){x.classList.toggle(&#x27;on&#x27;,x.dataset.fv===k)});}
+document.querySelectorAll(&#x27;[data-fv]&#x27;).forEach(function(x){x.onclick=function(){setF(x.dataset.fv)}});
+$(&#x27;fold&#x27;).parentElement.closest(&#x27;.card&#x27;).classList.add(&#x27;op&#x27;);})();
+(function(){var cb=$(&#x27;flb&#x27;),card=cb.parentElement,orig=cb.innerHTML;
+var CAP={&#x27;0&#x27;:&#x27;Sekarang: baris berkas hanya nama + ukuran. Unduh dan Lompat ke pesan tidak terjangkau dari baris.&#x27;,
+C:&#x27;Tombol ⋯ saat hover (dipilih pemilik): baris diam tampil nama + ukuran, sama seperti sekarang. Klik kanan pada baris membuka menu yang sama.&#x27;,
+Ch:&#x27;C, hover: ukuran diganti satu tombol ⋯. Keyboard: Tab ke baris, Tab ke ⋯, Enter atau Spasi membuka menu; Shift+F10 / tombol Menu pada baris fokus juga.&#x27;,
+Cm:&#x27;C, menu terbuka (gaya Menu 4.4): ⋯ tertekan, menu Unduh dan Lompat ke pesan muncul di bawahnya. Panah atas/bawah memilih, Enter menjalankan, Esc menutup. Berkas hasil hanya punya Lompat ke pesan. Satu target kecil untuk semua aksi, jadi baris tetap tenang dan aksi baru nanti cukup masuk menu.&#x27;};
+var MENU=&#x27;&lt;div class=&quot;fmenu open&quot; role=&quot;menu&quot;&gt;&lt;div class=&quot;mi&quot; role=&quot;menuitem&quot;&gt;&lt;i class=&quot;ti ti-download&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;Unduh&lt;/div&gt;&lt;div class=&quot;mi&quot; role=&quot;menuitem&quot;&gt;&lt;i class=&quot;ti ti-arrow-back-up&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;Lompat ke pesan&lt;/div&gt;&lt;/div&gt;&#x27;;
+function btn(ic,lb,on,pop){return &#x27;&lt;button class=&quot;ab&#x27;+(on?&#x27; on&#x27;:&#x27;&#x27;)+&#x27;&quot; aria-label=&quot;&#x27;+lb+&#x27;&quot; title=&quot;&#x27;+lb+&#x27;&quot;&#x27;+(pop?&#x27; aria-haspopup=&quot;menu&quot; aria-expanded=&quot;&#x27;+!!on+&#x27;&quot;&#x27;:&#x27;&#x27;)+&#x27;&gt;&lt;i class=&quot;ti &#x27;+ic+&#x27;&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/button&gt;&#x27;}
+function rows(v,hv,mo){var a1=&#x27;&#x27;,a2=&#x27;&#x27;,m=&#x27;&#x27;;
+if(v===&#x27;C&#x27;){a1=&#x27;&lt;span class=&quot;ac&quot;&gt;&#x27;+btn(&#x27;ti-dots&#x27;,&#x27;Aksi lain&#x27;,mo,1)+&#x27;&lt;/span&gt;&#x27;;a2=&#x27;&lt;span class=&quot;ac&quot;&gt;&#x27;+btn(&#x27;ti-dots&#x27;,&#x27;Aksi lain&#x27;,0,1)+&#x27;&lt;/span&gt;&#x27;}
+if(mo)m=MENU;
+return &#x27;&lt;div class=&quot;li fl&#x27;+(hv?&#x27; hv&#x27;:&#x27;&#x27;)+&#x27;&quot; tabindex=&quot;0&quot;&gt;&lt;i class=&quot;ti ti-file-type-pdf&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;span class=&quot;nm&quot;&gt;release-notes.pdf&lt;/span&gt;&lt;span class=&quot;sz&quot;&gt;84 KB&lt;/span&gt;&#x27;+a1+m+&#x27;&lt;/div&gt;&#x27;+
+&#x27;&lt;div class=&quot;li fl&quot; tabindex=&quot;0&quot;&gt;&lt;i class=&quot;ti ti-file-text&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;span class=&quot;nm&quot;&gt;ringkasan.md&lt;/span&gt;&lt;span class=&quot;sz&quot;&gt;3 KB&lt;/span&gt;&#x27;+a2+&#x27;&lt;/div&gt;&#x27;}
+var ST={C:[&#x27;C&#x27;,0,0],Ch:[&#x27;C&#x27;,1,0],Cm:[&#x27;C&#x27;,1,1]};
+function setL(k){card.classList.remove(&#x27;fm&#x27;,&#x27;vC&#x27;);
+if(k===&#x27;0&#x27;){cb.innerHTML=orig;card.classList.remove(&#x27;op&#x27;)}
+else{var t=ST[k];cb.innerHTML=rows(t[0],t[1],t[2]);card.classList.add(&#x27;op&#x27;,&#x27;fm&#x27;,&#x27;v&#x27;+t[0])}
+$(&#x27;lcap&#x27;).textContent=CAP[k];document.querySelectorAll(&#x27;[data-fl]&#x27;).forEach(function(x){x.classList.toggle(&#x27;on&#x27;,x.dataset.fl===k)})}
+document.querySelectorAll(&#x27;[data-fl]&#x27;).forEach(function(x){x.onclick=function(){setL(x.dataset.fl)}});
+cb.addEventListener(&#x27;contextmenu&#x27;,function(e){var r=e.target.closest(&#x27;.fl&#x27;);if(r&amp;&amp;card.classList.contains(&#x27;vC&#x27;)){e.preventDefault();cb.querySelectorAll(&#x27;.fmenu&#x27;).forEach(function(n){n.remove()});r.insertAdjacentHTML(&#x27;beforeend&#x27;,MENU)}});
+cb.addEventListener(&#x27;click&#x27;,function(e){var b=e.target.closest(&#x27;.ab[aria-haspopup]&#x27;);if(!b)return;var r=b.closest(&#x27;.fl&#x27;),m=r.querySelector(&#x27;.fmenu&#x27;),o=!m;if(m)m.remove();else r.insertAdjacentHTML(&#x27;beforeend&#x27;,MENU);b.classList.toggle(&#x27;on&#x27;,o);b.setAttribute(&#x27;aria-expanded&#x27;,o)});
+cb.addEventListener(&#x27;keydown&#x27;,function(e){if(e.key===&#x27;Escape&#x27;)cb.querySelectorAll(&#x27;.fmenu&#x27;).forEach(function(n){n.remove()})});})();
 &lt;/script&gt;
 &lt;script&gt;
 window.sendPrompt=function(t){console.info(&#x27;sendPrompt:&#x27;,t)};window.openLink=function(){};
@@ -1231,8 +1296,19 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{b
 .t2{color:var(--text-secondary);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
 .pill{font-size:10px;padding:0 5px;border-radius:999px;background:var(--bg-success);color:var(--text-success);align-self:center}
 .msel{cursor:pointer;border-radius:8px;padding:2px 6px;margin:0 -6px;transition:background 150ms}.msel.cur{background:var(--surface-1)}
+.msel.cur{box-shadow:inset 0 0 0 0.5px var(--border-strong)}
+.msel:hover:not(.cur),.msel.hv:not(.cur){background:color-mix(in srgb,var(--surface-1) 55%,transparent)}
+.msel:focus-visible,.msel.kf{outline:2px solid var(--border-accent);outline-offset:2px}
+.empty{padding:8px 10px;border-top:0.5px solid var(--border);color:var(--text-muted)}
+[hidden]{display:none!important}
+.ctl{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px;align-items:center}.ctl&gt;span{font-size:12px;color:var(--text-secondary)}
+.ctl button{font-size:12px;padding:4px 10px}
+.ctl button.on{background:var(--bg-accent);color:var(--text-accent);border-color:var(--border-accent)}
+.fcap{font-size:12px;color:var(--text-secondary);margin:-4px 0 10px;max-width:760px}
 .task{display:flex;align-items:center;gap:6px;padding:5px 10px;border-top:0.5px solid var(--border);color:var(--text-secondary)}
 &lt;/style&gt;
+&lt;div class=&quot;ctl&quot; role=&quot;group&quot; aria-label=&quot;Keadaan 6.5a pemilihan jawaban&quot;&gt;&lt;span&gt;Keadaan 6.5a:&lt;/span&gt;&lt;button id=&quot;stLatest&quot; data-st=&quot;latest&quot; class=&quot;on&quot;&gt;Terbaru terpilih&lt;/button&gt;&lt;button id=&quot;stOld&quot; data-st=&quot;old&quot;&gt;Lama terpilih&lt;/button&gt;&lt;button id=&quot;stNone&quot; data-st=&quot;none&quot;&gt;Tanpa sumber&lt;/button&gt;&lt;button id=&quot;stHover&quot; data-st=&quot;hover&quot;&gt;Hover tidak terpilih&lt;/button&gt;&lt;button id=&quot;stFocus&quot; data-st=&quot;focus&quot;&gt;Fokus keyboard&lt;/button&gt;&lt;button id=&quot;stHl&quot; data-st=&quot;hl&quot;&gt;Sorotan sitasi&lt;/button&gt;&lt;/div&gt;
+&lt;div class=&quot;fcap&quot; id=&quot;fcap&quot; aria-live=&quot;polite&quot;&gt;&lt;/div&gt;
 &lt;div class=&quot;app&quot;&gt;
 &lt;main style=&quot;display:flex;flex-direction:column;min-width:0&quot;&gt;
 &lt;div style=&quot;display:flex;align-items:center;gap:2px;height:44px;padding:0 10px;border-bottom:0.5px solid var(--border)&quot;&gt;
@@ -1246,17 +1322,23 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{b
 &lt;div style=&quot;flex:1;overflow-y:auto;padding:16px 18px&quot;&gt;
 &lt;div style=&quot;max-width:420px;margin:0 auto&quot;&gt;
 &lt;div style=&quot;display:flex;justify-content:flex-end;margin-bottom:10px&quot;&gt;&lt;div style=&quot;background:var(--surface-1);border-radius:12px;padding:7px 12px;color:var(--text-primary);font-size:14px&quot;&gt;Bagaimana pertumbuhan ritel Indonesia Q3 2026?&lt;/div&gt;&lt;/div&gt;
-&lt;div class=&quot;msel&quot; data-m=&quot;a&quot;&gt;
+&lt;div class=&quot;msel&quot; data-m=&quot;a&quot; role=&quot;button&quot; tabindex=&quot;0&quot; aria-pressed=&quot;false&quot;&gt;
 &lt;div class=&quot;row&quot;&gt;&lt;i class=&quot;ti ti-circle-check&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;Worked for 9s · 2 steps&lt;/div&gt;
 &lt;div class=&quot;row&quot;&gt;&lt;i class=&quot;ti ti-world-search&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;Searched the web · 3 sources&lt;i class=&quot;ti ti-arrow-up-right&quot; style=&quot;font-size:11px&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/div&gt;
 &lt;div class=&quot;ans&quot;&gt;Penjualan ritel tumbuh 4,8% YoY &lt;span class=&quot;cite&quot; data-m=&quot;a&quot; data-n=&quot;1&quot;&gt;1&lt;/span&gt;, ditopang belanja rumah tangga menjelang akhir tahun &lt;span class=&quot;cite&quot; data-m=&quot;a&quot; data-n=&quot;2&quot;&gt;2&lt;/span&gt;.&lt;/div&gt;
 &lt;/div&gt;
 &lt;div style=&quot;display:flex;justify-content:flex-end;margin:12px 0 10px&quot;&gt;&lt;div style=&quot;background:var(--surface-1);border-radius:12px;padding:7px 12px;color:var(--text-primary);font-size:14px&quot;&gt;Bandingkan dengan Vietnam dan Thailand.&lt;/div&gt;&lt;/div&gt;
-&lt;div class=&quot;msel cur&quot; data-m=&quot;b&quot;&gt;
+&lt;div class=&quot;msel cur&quot; data-m=&quot;b&quot; role=&quot;button&quot; tabindex=&quot;0&quot; aria-pressed=&quot;true&quot;&gt;
 &lt;div class=&quot;row&quot;&gt;&lt;i class=&quot;ti ti-circle-check&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;Worked for 14s · 3 steps&lt;/div&gt;
 &lt;div class=&quot;row&quot;&gt;&lt;i class=&quot;ti ti-world-search&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;Searched the web · 5 sources&lt;i class=&quot;ti ti-arrow-up-right&quot; style=&quot;font-size:11px&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/div&gt;
 &lt;div class=&quot;ans&quot;&gt;Vietnam tumbuh lebih cepat, sekitar 8,1% &lt;span class=&quot;cite&quot; data-m=&quot;b&quot; data-n=&quot;1&quot;&gt;1&lt;/span&gt;, sementara Thailand melambat ke 2,3% &lt;span class=&quot;cite&quot; data-m=&quot;b&quot; data-n=&quot;2&quot;&gt;2&lt;/span&gt;. Indonesia berada di tengah &lt;span class=&quot;cite&quot; data-m=&quot;b&quot; data-n=&quot;3&quot;&gt;3&lt;/span&gt;, dengan risiko dari harga pangan &lt;span class=&quot;cite&quot; data-m=&quot;b&quot; data-n=&quot;4&quot;&gt;4&lt;/span&gt;&lt;span class=&quot;cite&quot; data-m=&quot;b&quot; data-n=&quot;5&quot;&gt;5&lt;/span&gt;.&lt;/div&gt;
 &lt;div style=&quot;display:flex;gap:2px;margin-left:-8px&quot;&gt;&lt;button class=&quot;ib&quot; aria-label=&quot;Copy&quot;&gt;&lt;i class=&quot;ti ti-copy&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/button&gt;&lt;button class=&quot;ib&quot; aria-label=&quot;Retry&quot;&gt;&lt;i class=&quot;ti ti-refresh&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/button&gt;&lt;/div&gt;
+&lt;/div&gt;
+&lt;div id=&quot;cw&quot; hidden&gt;
+&lt;div style=&quot;display:flex;justify-content:flex-end;margin:12px 0 10px&quot;&gt;&lt;div style=&quot;background:var(--surface-1);border-radius:12px;padding:7px 12px;color:var(--text-primary);font-size:14px&quot;&gt;Ringkas dalam satu kalimat.&lt;/div&gt;&lt;/div&gt;
+&lt;div class=&quot;msel&quot; data-m=&quot;c&quot; role=&quot;button&quot; tabindex=&quot;0&quot; aria-pressed=&quot;false&quot;&gt;
+&lt;div class=&quot;ans&quot;&gt;Indonesia tumbuh stabil di kisaran 4–5%, di antara Vietnam dan Thailand.&lt;/div&gt;
+&lt;/div&gt;
 &lt;/div&gt;
 &lt;/div&gt;&lt;/div&gt;
 &lt;div style=&quot;padding:8px 18px 14px&quot;&gt;&lt;div style=&quot;max-width:420px;margin:0 auto;border:0.5px solid var(--border-strong);border-radius:16px;padding:10px 12px;color:var(--text-muted);display:flex;align-items:center&quot;&gt;Reply to Works…&lt;span style=&quot;margin-left:auto;width:28px;height:28px;border-radius:50%;background:var(--fill-primary);color:var(--on-primary);display:inline-flex;align-items:center;justify-content:center&quot;&gt;&lt;i class=&quot;ti ti-arrow-up&quot; style=&quot;font-size:14px&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;
@@ -1275,21 +1357,38 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{b
 &lt;div style=&quot;margin-top:10px;font-size:13px;color:var(--text-secondary)&quot;&gt;Hover or click a citation number. Click an answer to switch the card. Open other cards to see Sources move down with the stack.&lt;/div&gt;
 &lt;script&gt;
 const data={a:[[&quot;bps.go.id&quot;,&quot;Penjualan eceran September 2026&quot;,&quot;Official&quot;,&quot;2 days ago&quot;,0],[&quot;kontan.co.id&quot;,&quot;Konsumsi rumah tangga jelang akhir tahun&quot;,&quot;News&quot;,&quot;1 week ago&quot;,1],[&quot;katadata.co.id&quot;,&quot;Indeks keyakinan konsumen Q3&quot;,&quot;News&quot;,&quot;5 days ago&quot;,2]],
+c:[],
 b:[[&quot;gso.gov.vn&quot;,&quot;Vietnam retail sales Q3 2026&quot;,&quot;Official&quot;,&quot;4 days ago&quot;,3],[&quot;bot.or.th&quot;,&quot;Thailand private consumption index&quot;,&quot;Official&quot;,&quot;1 week ago&quot;,4],[&quot;bps.go.id&quot;,&quot;Penjualan eceran September 2026&quot;,&quot;Official&quot;,&quot;2 days ago&quot;,0],[&quot;reuters.com&quot;,&quot;Food prices pressure ASEAN shoppers&quot;,&quot;News&quot;,&quot;3 days ago&quot;,1],[&quot;worldbank.org&quot;,&quot;East Asia Pacific economic update&quot;,&quot;Research&quot;,&quot;2 weeks ago&quot;,2]]};
 const col=[[&quot;var(--bg-accent)&quot;,&quot;var(--text-accent)&quot;],[&quot;var(--bg-warning)&quot;,&quot;var(--text-warning)&quot;],[&quot;var(--bg-success)&quot;,&quot;var(--text-success)&quot;],[&quot;var(--bg-danger)&quot;,&quot;var(--text-danger)&quot;],[&quot;var(--bg-pro)&quot;,&quot;var(--text-pro)&quot;]];
 let cur=&#x27;b&#x27;;const list=document.getElementById(&#x27;srcList&#x27;),card=document.getElementById(&#x27;srcCard&#x27;);
-function render(m){cur=m;const s=data[m];document.getElementById(&#x27;srcSum&#x27;).textContent=s.length;document.getElementById(&#x27;srcFor&#x27;).textContent=m===&#x27;b&#x27;?&#x27;For latest answer&#x27;:&#x27;For answer 1 of 2&#x27;;
-list.innerHTML=s.map((x,i)=&gt;`&lt;a class=&quot;src&quot; href=&quot;#&quot; data-n=&quot;${i+1}&quot; onclick=&quot;return false&quot;&gt;&lt;span class=&quot;fav&quot; style=&quot;background:${col[x[4]][0]};color:${col[x[4]][1]}&quot;&gt;${x[0][0].toUpperCase()}&lt;/span&gt;&lt;span style=&quot;min-width:0;flex:1&quot;&gt;&lt;span class=&quot;t1&quot;&gt;${x[1]}&lt;/span&gt;&lt;span class=&quot;t2&quot;&gt;[${i+1}] ${x[0]} · ${x[3]}&lt;/span&gt;&lt;/span&gt;${x[2]===&#x27;Official&#x27;?&#x27;&lt;span class=&quot;pill&quot;&gt;Official&lt;/span&gt;&#x27;:&#x27;&#x27;}&lt;i class=&quot;ti ti-external-link&quot; style=&quot;font-size:12px;color:var(--text-muted);align-self:center&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/a&gt;`).join(&#x27;&#x27;);
-document.querySelectorAll(&#x27;.msel&#x27;).forEach(e=&gt;e.classList.toggle(&#x27;cur&#x27;,e.dataset.m===m));
+function render(m){cur=m;const s=data[m];document.getElementById(&#x27;srcSum&#x27;).textContent=s.length;const ids=[...document.querySelectorAll(&#x27;.msel&#x27;)].filter(e=&gt;!e.closest(&#x27;[hidden]&#x27;)).map(e=&gt;e.dataset.m);const k=ids.indexOf(m);
+document.getElementById(&#x27;srcFor&#x27;).textContent=k===ids.length-1?&#x27;For latest answer&#x27;:&#x27;Answer &#x27;+(k+1)+&#x27; of &#x27;+ids.length;
+list.innerHTML=!s.length?&#x27;&lt;div class=&quot;empty&quot;&gt;No sources for this answer&lt;/div&gt;&#x27;:s.map((x,i)=&gt;`&lt;a class=&quot;src&quot; href=&quot;#&quot; data-n=&quot;${i+1}&quot; onclick=&quot;return false&quot;&gt;&lt;span class=&quot;fav&quot; style=&quot;background:${col[x[4]][0]};color:${col[x[4]][1]}&quot;&gt;${x[0][0].toUpperCase()}&lt;/span&gt;&lt;span style=&quot;min-width:0;flex:1&quot;&gt;&lt;span class=&quot;t1&quot;&gt;${x[1]}&lt;/span&gt;&lt;span class=&quot;t2&quot;&gt;[${i+1}] ${x[0]} · ${x[3]}&lt;/span&gt;&lt;/span&gt;${x[2]===&#x27;Official&#x27;?&#x27;&lt;span class=&quot;pill&quot;&gt;Official&lt;/span&gt;&#x27;:&#x27;&#x27;}&lt;i class=&quot;ti ti-external-link&quot; style=&quot;font-size:12px;color:var(--text-muted);align-self:center&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/a&gt;`).join(&#x27;&#x27;);
+document.querySelectorAll(&#x27;.msel&#x27;).forEach(e=&gt;{e.classList.toggle(&#x27;cur&#x27;,e.dataset.m===m);e.setAttribute(&#x27;aria-pressed&#x27;,String(e.dataset.m===m))});
 list.querySelectorAll(&#x27;.src&#x27;).forEach(r=&gt;{r.onmouseenter=()=&gt;hl(r.dataset.n,true);r.onmouseleave=()=&gt;hl(r.dataset.n,false)})}
 function hl(n,on){list.querySelectorAll(&#x27;.src&#x27;).forEach(r=&gt;r.classList.toggle(&#x27;hl&#x27;,on&amp;&amp;r.dataset.n===n));document.querySelectorAll(`.cite[data-m=&quot;${cur}&quot;]`).forEach(c=&gt;c.classList.toggle(&#x27;hl&#x27;,on&amp;&amp;c.dataset.n===n))}
 function openCard(){card.classList.add(&#x27;open&#x27;);document.getElementById(&#x27;srcHead&#x27;).setAttribute(&#x27;aria-expanded&#x27;,&#x27;true&#x27;);card.scrollIntoView({block:&#x27;nearest&#x27;,behavior:&#x27;smooth&#x27;})}
 document.querySelectorAll(&#x27;.cite&#x27;).forEach(c=&gt;{c.onmouseenter=()=&gt;{if(c.dataset.m!==cur)render(c.dataset.m);hl(c.dataset.n,true)};c.onmouseleave=()=&gt;hl(c.dataset.n,false);c.onclick=e=&gt;{e.stopPropagation();render(c.dataset.m);openCard();hl(c.dataset.n,true)}});
-document.querySelectorAll(&#x27;.msel&#x27;).forEach(m=&gt;m.onclick=()=&gt;{render(m.dataset.m);openCard()});
+document.querySelectorAll(&#x27;.msel&#x27;).forEach(m=&gt;{m.onclick=()=&gt;{render(m.dataset.m);openCard()};m.onkeydown=e=&gt;{if((e.key===&#x27;Enter&#x27;||e.key===&#x27; &#x27;)&amp;&amp;e.target===m){e.preventDefault();render(m.dataset.m);openCard()}}});
+const caps={latest:&#x27;Bawaan: jawaban terbaru terpilih (latar surface-1). Subjudul &quot;For latest answer&quot;; kartu memuat sumber jawaban itu.&#x27;,
+old:&#x27;Jawaban lama terpilih lewat klik atau Enter/Space: subjudul &quot;Answer N of M&quot;, kartu memuat sumber jawaban itu.&#x27;,
+none:&#x27;Jawaban tanpa sumber terpilih: kartu kosong, hitungan 0, teks keadaan kosong &quot;No sources for this answer&quot; (usulan teks; mockup lama diam).&#x27;,
+hover:&#x27;Hover pada jawaban yang tidak terpilih: latar surface-1 setengah tebal tanpa garis tepi; jawaban terpilih tetap latar penuh + garis tepi 0.5px (usulan, agar beda dari hover tanpa mengandalkan warna), kursor pointer.&#x27;,
+focus:&#x27;Fokus keyboard: cincin 2px --border-accent offset 2px; Tab menuju jawaban, Enter atau Space memilihnya (role=button, aria-pressed).&#x27;,
+hl:&#x27;Sorotan sitasi dua arah tetap: mengarah ke sitasi 3 menyorot baris sumber 3 (bg-accent) dan sebaliknya.&#x27;};
+function st(k){document.getElementById(&#x27;cw&#x27;).hidden=k!==&#x27;none&#x27;;
+document.querySelectorAll(&#x27;.msel&#x27;).forEach(e=&gt;e.classList.remove(&#x27;hv&#x27;,&#x27;kf&#x27;));hl(&#x27;0&#x27;,false);
+render(k===&#x27;old&#x27;?&#x27;a&#x27;:k===&#x27;none&#x27;?&#x27;c&#x27;:&#x27;b&#x27;);
+if(k===&#x27;hover&#x27;)document.querySelector(&#x27;.msel[data-m=&quot;a&quot;]&#x27;).classList.add(&#x27;hv&#x27;);
+if(k===&#x27;focus&#x27;)document.querySelector(&#x27;.msel[data-m=&quot;a&quot;]&#x27;).classList.add(&#x27;kf&#x27;);
+if(k===&#x27;hl&#x27;)hl(&#x27;3&#x27;,true);
+document.querySelectorAll(&#x27;.ctl button&#x27;).forEach(b=&gt;b.classList.toggle(&#x27;on&#x27;,b.dataset.st===k));
+document.getElementById(&#x27;fcap&#x27;).textContent=caps[k]}
+document.querySelectorAll(&#x27;.ctl button&#x27;).forEach(b=&gt;b.onclick=()=&gt;st(b.dataset.st));
 document.getElementById(&#x27;srcHead&#x27;).onclick=()=&gt;{card.classList.toggle(&#x27;open&#x27;);document.getElementById(&#x27;srcHead&#x27;).setAttribute(&#x27;aria-expanded&#x27;,card.classList.contains(&#x27;open&#x27;))};
 document.querySelectorAll(&#x27;.card:not(#srcCard) .ch&#x27;).forEach(h=&gt;h.onclick=()=&gt;h.parentElement.classList.toggle(&#x27;open&#x27;));
 document.getElementById(&#x27;globe&#x27;).onclick=openCard;
-render(&#x27;b&#x27;);
+st(&#x27;latest&#x27;);
 &lt;/script&gt;
 &lt;script&gt;
 window.sendPrompt=function(t){console.info(&#x27;sendPrompt:&#x27;,t)};window.openLink=function(){};
@@ -1727,7 +1826,7 @@ window.addEventListener(&#x27;message&#x27;,function(e){var t=e.data&amp;&amp;e.
 --text-accent:#0062cc;--bg-accent:rgba(0,122,255,.12);--border-accent:#007aff;
 --text-danger:#bc1b11;--bg-danger:rgba(215,0,21,.12);--border-danger:#d70015;
 --text-success:#187034;--bg-success:rgba(52,199,89,.16);--border-success:#34c759;
---text-warning:#a84b00;--bg-warning:rgba(255,149,0,.16);--border-warning:#ff9500;
+--text-warning:#a84b00;--bg-warning:rgba(255,149,0,.16);--border-warning:#ff9500;--text-pro:#8944ab;--bg-pro:rgba(175,82,222,.14);--border-pro:#af52de;
 --font-sans:&quot;Inter Variable&quot;,Inter,system-ui,&quot;Segoe UI&quot;,sans-serif;--font-voice:&quot;Source Serif 4&quot;,Georgia,&quot;Times New Roman&quot;,serif;
 --font-mono:&quot;JetBrains Mono&quot;,ui-monospace,&quot;Cascadia Code&quot;,Consolas,monospace;
 --radius:8px;--pad-sm:8px;--pad-md:12px;--pad-lg:16px;--pad-xl:24px;--gap-xs:4px;--gap-sm:8px;--gap-md:12px;--gap-lg:16px;--gap-xl:24px;}
@@ -1737,14 +1836,14 @@ window.addEventListener(&#x27;message&#x27;,function(e){var t=e.data&amp;&amp;e.
 --text-accent:#4da3ff;--bg-accent:rgba(10,132,255,.2);--border-accent:#0a84ff;
 --text-danger:#ff7a72;--bg-danger:rgba(255,69,58,.2);--border-danger:#ff453a;
 --text-success:#30d158;--bg-success:rgba(48,209,88,.18);--border-success:#30d158;
---text-warning:#ff9f0a;--bg-warning:rgba(255,159,10,.2);--border-warning:#ff9f0a;}}
+--text-warning:#ff9f0a;--bg-warning:rgba(255,159,10,.2);--border-warning:#ff9f0a;--text-pro:#da8fff;--bg-pro:rgba(191,90,242,.2);--border-pro:#bf5af2;}}
 :root[data-theme=dark]{--surface-2:#1c1c1e;--surface-1:#2c2c2e;--surface-0:#3a3a3c;
 --text-primary:#ffffff;--text-secondary:rgba(235,235,245,.6);--text-muted:rgba(235,235,245,.6);
 --border:rgba(84,84,88,.6);--border-strong:rgba(84,84,88,.9);--border-stronger:#8e8e93;
 --text-accent:#4da3ff;--bg-accent:rgba(10,132,255,.2);--border-accent:#0a84ff;
 --text-danger:#ff7a72;--bg-danger:rgba(255,69,58,.2);--border-danger:#ff453a;
 --text-success:#30d158;--bg-success:rgba(48,209,88,.18);--border-success:#30d158;
---text-warning:#ff9f0a;--bg-warning:rgba(255,159,10,.2);--border-warning:#ff9f0a;}
+--text-warning:#ff9f0a;--bg-warning:rgba(255,159,10,.2);--border-warning:#ff9f0a;--text-pro:#da8fff;--bg-pro:rgba(191,90,242,.2);--border-pro:#bf5af2;}
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box}
@@ -1783,6 +1882,17 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{b
 .av i{font-size:13px}
 .av.res{background:var(--bg-accent);color:var(--text-accent)}
 .av.cod{background:var(--bg-pro);color:var(--text-pro)}
+.cvar{display:none}
+body[data-cod] .cvar{display:grid;grid-template-columns:330px minmax(0,1fr);gap:14px;border:0.5px solid var(--border);border-radius:12px;padding:14px;background:var(--surface-2)}
+body[data-cod] .wrap{display:none}
+.cvar .ins .ch{cursor:default}
+.cvar .cap{font-size:12px;line-height:1.6;color:var(--text-secondary)}
+.cvar .cap h3{font-size:13px;color:var(--text-primary);margin:0 0 6px}
+.cvar .cap table{border-collapse:collapse;margin:8px 0;font-variant-numeric:tabular-nums}
+.cvar .cap td,.cvar .cap th{border:0.5px solid var(--border);padding:4px 10px;text-align:left;font-weight:400}
+.cvar .cap th{color:var(--text-primary);font-weight:500}
+.cvar .cap code{font-family:var(--font-mono);font-size:11px}
+.ctl button[aria-pressed=true]{background:var(--bg-accent);border-color:var(--border-accent);color:var(--text-accent)}
 .av.rev{background:var(--bg-warning);color:var(--text-warning)}
 .av.wri{background:var(--bg-success);color:var(--text-success)}
 .nm{font-weight:500;color:var(--text-primary)}
@@ -1809,7 +1919,8 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{b
 .ctl{display:flex;gap:6px;margin:0 0 10px;flex-wrap:wrap}
 .ctl button{font-size:12px;padding:4px 10px}
 &lt;/style&gt;
-&lt;div class=&quot;ctl&quot;&gt;&lt;button id=&quot;replay&quot;&gt;&lt;i class=&quot;ti ti-player-play&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt; Putar ulang&lt;/button&gt;&lt;span style=&quot;font-size:12px;color:var(--text-secondary);align-self:center&quot;&gt;Klik kepala kartu untuk membuka/menutup log · tombol kotak = stop subagen · klik baris &quot;Agent&quot; di chat untuk menyorot kartunya.&lt;/span&gt;&lt;/div&gt;
+&lt;div class=&quot;ctl&quot;&gt;&lt;button id=&quot;vA&quot; aria-pressed=&quot;false&quot;&gt;Warna avatar cod&lt;/button&gt;&lt;button id=&quot;replay&quot;&gt;&lt;i class=&quot;ti ti-player-play&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt; Putar ulang&lt;/button&gt;&lt;span style=&quot;font-size:12px;color:var(--text-secondary);align-self:center&quot;&gt;Klik kepala kartu untuk membuka/menutup log · tombol kotak = stop subagen · klik baris &quot;Agent&quot; di chat untuk menyorot kartunya.&lt;/span&gt;&lt;/div&gt;
+&lt;div class=&quot;cvar&quot;&gt;&lt;div class=&quot;ins&quot;&gt;&lt;div class=&quot;card&quot;&gt;&lt;div class=&quot;ch&quot;&gt;&lt;span class=&quot;av res&quot;&gt;&lt;i class=&quot;ti ti-world-search&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/span&gt;&lt;span class=&quot;nm&quot;&gt;researcher&lt;/span&gt;&lt;i class=&quot;ti ti-caret-right-filled tri&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;span class=&quot;sum&quot;&gt;Running · 12s&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;card&quot;&gt;&lt;div class=&quot;ch&quot;&gt;&lt;span class=&quot;av cod&quot;&gt;&lt;i class=&quot;ti ti-code&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/span&gt;&lt;span class=&quot;nm&quot;&gt;coder&lt;/span&gt;&lt;i class=&quot;ti ti-caret-right-filled tri&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;span class=&quot;sum&quot;&gt;Running · 8s&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;card&quot;&gt;&lt;div class=&quot;ch&quot;&gt;&lt;span class=&quot;av rev&quot;&gt;&lt;i class=&quot;ti ti-eye-check&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/span&gt;&lt;span class=&quot;nm&quot;&gt;reviewer&lt;/span&gt;&lt;i class=&quot;ti ti-caret-right-filled tri&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;span class=&quot;sum&quot;&gt;Waiting&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;card&quot;&gt;&lt;div class=&quot;ch&quot;&gt;&lt;span class=&quot;av wri&quot;&gt;&lt;i class=&quot;ti ti-pencil&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/span&gt;&lt;span class=&quot;nm&quot;&gt;writer&lt;/span&gt;&lt;i class=&quot;ti ti-caret-right-filled tri&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;span class=&quot;sum&quot;&gt;Done&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;div id=&quot;capA&quot;&gt;&lt;div class=&quot;cap&quot;&gt;&lt;h3&gt;Warna avatar &lt;code&gt;cod&lt;/code&gt; · violet (token baru berbasis systemPurple HIG)&lt;/h3&gt;&lt;p&gt;&lt;code&gt;--border-pro&lt;/code&gt; #af52de (terang) / #bf5af2 (gelap) = systemPurple. Pola sama dengan &lt;code&gt;--bg-*&lt;/code&gt;/&lt;code&gt;--text-*&lt;/code&gt; lain. Perlu token baru &lt;code&gt;--status-pro*&lt;/code&gt; di Works.&lt;/p&gt;&lt;table&gt;&lt;tr&gt;&lt;th&gt;Tema&lt;/th&gt;&lt;th&gt;Latar avatar &lt;code&gt;cod&lt;/code&gt;&lt;/th&gt;&lt;th&gt;Teks/ikon&lt;/th&gt;&lt;th&gt;Kontras&lt;/th&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;Terang&lt;/td&gt;&lt;td&gt;&lt;code&gt;--bg-pro&lt;/code&gt; rgba(175,82,222,.14) → #f4e7fa di atas #fff&lt;/td&gt;&lt;td&gt;&lt;code&gt;--text-pro&lt;/code&gt; #8944ab&lt;/td&gt;&lt;td&gt;5.08:1&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;Gelap&lt;/td&gt;&lt;td&gt;&lt;code&gt;--bg-pro&lt;/code&gt; rgba(191,90,242,.2) → #3d2848 di atas #1c1c1e&lt;/td&gt;&lt;td&gt;&lt;code&gt;--text-pro&lt;/code&gt; #da8fff&lt;/td&gt;&lt;td&gt;5.86:1&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
 &lt;div class=&quot;wrap&quot;&gt;
 &lt;div class=&quot;chat&quot;&gt;
 &lt;div class=&quot;um&quot;&gt;Bandingkan harga GPU cloud 3 penyedia, tulis ringkasan, lalu cek ulang angkanya.&lt;/div&gt;
@@ -1880,6 +1991,11 @@ document.querySelectorAll(&#x27;.stop&#x27;).forEach(b=&gt;b.onclick=e=&gt;{e.st
 document.querySelectorAll(&#x27;.row[data-goto]&#x27;).forEach(r=&gt;r.onclick=()=&gt;{const c=document.getElementById(r.dataset.goto);if(c.style.display===&#x27;none&#x27;)return;c.classList.add(&#x27;open&#x27;,&#x27;hl&#x27;);setTimeout(()=&gt;c.classList.remove(&#x27;hl&#x27;),1200)});
 document.getElementById(&#x27;replay&#x27;).onclick=play;
 play();
+&lt;/script&gt;
+&lt;script&gt;
+(function(){var b=document.body,v=document.getElementById(&#x27;vA&#x27;);
+v.onclick=function(){b.setAttribute(&#x27;data-cod&#x27;,&#x27;a&#x27;);v.setAttribute(&#x27;aria-pressed&#x27;,&#x27;true&#x27;)};
+document.getElementById(&#x27;replay&#x27;).addEventListener(&#x27;click&#x27;,function(){b.removeAttribute(&#x27;data-cod&#x27;);v.setAttribute(&#x27;aria-pressed&#x27;,&#x27;false&#x27;)})})();
 &lt;/script&gt;
 &lt;script&gt;
 window.sendPrompt=function(t){console.info(&#x27;sendPrompt:&#x27;,t)};window.openLink=function(){};
