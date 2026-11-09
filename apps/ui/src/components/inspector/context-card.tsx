@@ -22,17 +22,22 @@ export function ContextCard({ conversationId, pending, onCompact }: { conversati
   if (!conversationId || !usage) return null;
   const ratio = usage.limit_tokens ? usage.used_tokens / usage.limit_tokens : null;
   const percent = ratio === null ? null : Math.min(100, Math.round(ratio * 100));
+  // bar 56×4 di header (mockup `.bar`), warna menurut ambang; teks persen di sebelah kirinya
+  const summary =
+    ratio === null || percent === null ? undefined : (
+      <span className="inline-flex items-center gap-2">
+        {`${percent}%`}
+        <span role="meter" aria-label="Context used" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} data-level={contextLevel(ratio)} className="block h-1 w-14 overflow-hidden rounded-xs bg-surface-2">
+          <span className={cn("block h-full", FILL[contextLevel(ratio)])} style={{ width: `${percent}%` }} />
+        </span>
+      </span>
+    );
   return (
-    <InspectorCard title="Context" icon={Gauge} summary={percent === null ? undefined : `${percent}%`}>
-      {ratio !== null && percent !== null && usage.limit_tokens ? (
-        <>
-          <div role="meter" aria-label="Context used" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} data-level={contextLevel(ratio)} className="h-1.5 overflow-hidden rounded-full bg-surface-2">
-            <div className={cn("h-full rounded-full transition-[width] duration-(--duration-base) ease-(--ease-standard)", FILL[contextLevel(ratio)])} style={{ width: `${percent}%` }} />
-          </div>
-          <p className="mt-2 text-footnote text-muted-foreground">
-            {formatTokens(usage.used_tokens)} of {formatTokens(usage.limit_tokens)} tokens
-          </p>
-        </>
+    <InspectorCard title="Context" icon={Gauge} summary={summary}>
+      {ratio !== null && usage.limit_tokens ? (
+        <p className="text-footnote text-muted-foreground">
+          {formatTokens(usage.used_tokens)} / {formatTokens(usage.limit_tokens)} tokens
+        </p>
       ) : (
         <p className="text-footnote text-muted-foreground">About {formatTokens(usage.used_tokens)} tokens</p>
       )}
