@@ -158,6 +158,17 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{b
 .sb[data-v=B].rail .xb{display:inline-flex}
 .sb.rail[data-v] .row{width:36px;height:36px;padding:0;justify-content:center;align-self:center;position:relative}
 .sb.rail[data-v] .badge{display:block;position:absolute;top:2px;right:0;margin:0;height:16px;min-width:16px;padding:0 4px;line-height:16px;text-align:center;border-radius:99px;background:#0a84ff;color:#fff}
+
+/* 6.1a: baris folder kerja, aksi ganti folder (varian B terpilih) */
+.fr{position:relative;gap:8px;border-radius:6px;overflow:visible}
+.fr .nm{color:var(--text-primary);flex:none}
+.fr .pt{color:var(--text-muted);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.fr .lk{margin-left:auto;flex:none;min-height:24px;height:24px;padding:0 6px;font-size:12px;border:0;background:transparent;color:var(--text-accent);border-radius:6px}
+.fr .lk:hover{background:var(--bg-accent)}
+.fr.vb .lk{opacity:0}
+.fr.vb:hover .lk,.fr.vb.hv .lk,.fr.vb:focus-within .lk{opacity:1}
+.fr.vb:hover,.fr.vb.hv{background:var(--surface-1)}
+.fcap{font-size:12px;color:var(--text-secondary);margin:-4px 0 10px;max-width:640px}
 &lt;/style&gt;
 
 &lt;div class=&quot;ctl&quot;&gt;
@@ -165,6 +176,8 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{b
   &lt;button id=&quot;bRail&quot;&gt;Sidebar rail&lt;/button&gt;
   &lt;button id=&quot;bExp&quot;&gt;Expanded&lt;/button&gt;&lt;button id=&quot;bRB&quot;&gt;Rail&lt;/button&gt;&lt;button id=&quot;bRB12&quot;&gt;Rail · 12&lt;/button&gt;
 &lt;/div&gt;
+&lt;div class=&quot;ctl&quot; role=&quot;group&quot; aria-label=&quot;Keadaan 6.1a baris folder&quot;&gt;&lt;span&gt;Keadaan 6.1a:&lt;/span&gt;&lt;button id=&quot;fv0&quot; data-fv=&quot;0&quot; class=&quot;on&quot;&gt;Sekarang (tanpa aksi)&lt;/button&gt;&lt;button id=&quot;fvB&quot; data-fv=&quot;B&quot;&gt;B · diam&lt;/button&gt;&lt;button id=&quot;fvBh&quot; data-fv=&quot;Bh&quot;&gt;B · hover&lt;/button&gt;&lt;/div&gt;
+&lt;div class=&quot;fcap&quot; id=&quot;fcap&quot; aria-live=&quot;polite&quot;&gt;Sekarang: nama folder + path induk abu, tanpa aksi ganti folder.&lt;/div&gt;
 
 &lt;div class=&quot;vp&quot; id=&quot;vp&quot;&gt;&lt;div class=&quot;app&quot; id=&quot;app&quot;&gt;
   &lt;aside class=&quot;sb&quot; id=&quot;sb&quot;&gt;
@@ -209,7 +222,7 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{b
         &lt;div class=&quot;card op&quot;&gt;&lt;div class=&quot;ch&quot;&gt;&lt;i class=&quot;ti ti-device-laptop&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;Environment&lt;i class=&quot;ti ti-settings&quot; style=&quot;margin-left:auto;color:var(--text-muted)&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;i class=&quot;ti ti-chevron-right cv&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/div&gt;
           &lt;div class=&quot;cb&quot;&gt;
             &lt;div class=&quot;li&quot;&gt;&lt;i class=&quot;ti ti-cpu&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;span style=&quot;color:var(--text-primary)&quot;&gt;Gemini 3.1 Flash&lt;/span&gt;&lt;span class=&quot;mut&quot;&gt;· Google&lt;/span&gt;&lt;/div&gt;
-            &lt;div class=&quot;li&quot;&gt;&lt;i class=&quot;ti ti-folder&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;span style=&quot;color:var(--text-primary)&quot;&gt;Works-AI-Agent&lt;/span&gt;&lt;span class=&quot;mut&quot;&gt;D:\VSCode&lt;/span&gt;&lt;/div&gt;
+            &lt;div class=&quot;li&quot; id=&quot;fold&quot;&gt;&lt;i class=&quot;ti ti-folder&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;span style=&quot;color:var(--text-primary)&quot;&gt;Works-AI-Agent&lt;/span&gt;&lt;span class=&quot;mut&quot;&gt;D:\VSCode&lt;/span&gt;&lt;/div&gt;
             &lt;div class=&quot;li&quot;&gt;&lt;i class=&quot;ti ti-antenna&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;span style=&quot;color:var(--text-primary)&quot;&gt;Remote control&lt;/span&gt;&lt;span class=&quot;tg&quot;&gt;&lt;/span&gt;&lt;/div&gt;
           &lt;/div&gt;&lt;/div&gt;
         &lt;div class=&quot;card&quot;&gt;&lt;div class=&quot;ch&quot;&gt;&lt;i class=&quot;ti ti-gauge&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;Context&lt;span class=&quot;sum&quot;&gt;81%&lt;/span&gt;&lt;span class=&quot;bar&quot;&gt;&lt;span style=&quot;width:81%;background:var(--text-warning)&quot;&gt;&lt;/span&gt;&lt;/span&gt;&lt;i class=&quot;ti ti-chevron-right cv&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/div&gt;
@@ -240,6 +253,16 @@ for(const k in VS)$(k).onclick=()=&gt;sv(...VS[k]);
 $(&#x27;colb&#x27;).onclick=()=&gt;{const s=$(&#x27;sb&#x27;);sv(s.dataset.v,1,+$(&#x27;bdg&#x27;).textContent)};
 $(&#x27;xb&#x27;).onclick=()=&gt;sv(&#x27;B&#x27;,0,+$(&#x27;bdg&#x27;).textContent);
 document.querySelectorAll(&#x27;.card .ch&#x27;).forEach(h=&gt;h.onclick=()=&gt;h.parentElement.classList.toggle(&#x27;op&#x27;));
+(function(){var fold=$(&#x27;fold&#x27;),orig=fold.innerHTML,origCls=fold.className;
+var CAP={&#x27;0&#x27;:&#x27;Sekarang: nama folder + path induk abu, tanpa aksi ganti folder.&#x27;,
+B:&#x27;B (terpilih): nama + path induk abu (sama seperti sekarang). Aksi tersembunyi sampai hover atau fokus keyboard, jadi baris tetap tenang.&#x27;,
+Bh:&#x27;B, hover: baris disorot dan Change… muncul di kanan. Perangkat sentuh dan keyboard memunculkannya lewat fokus.&#x27;};
+var HB=&#x27;&lt;i class=&quot;ti ti-folder&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;span class=&quot;nm&quot;&gt;Works-AI-Agent&lt;/span&gt;&lt;span class=&quot;pt&quot;&gt;D:\\VSCode&lt;/span&gt;&lt;button class=&quot;lk&quot; aria-label=&quot;Change working folder&quot;&gt;Change…&lt;/button&gt;&#x27;;
+var CL={B:&#x27;li fr vb&#x27;,Bh:&#x27;li fr vb hv&#x27;};
+function setF(k){if(k===&#x27;0&#x27;){fold.innerHTML=orig;fold.className=origCls;}else{fold.innerHTML=HB;fold.className=CL[k];}
+$(&#x27;fcap&#x27;).textContent=CAP[k];document.querySelectorAll(&#x27;[data-fv]&#x27;).forEach(function(x){x.classList.toggle(&#x27;on&#x27;,x.dataset.fv===k)});}
+document.querySelectorAll(&#x27;[data-fv]&#x27;).forEach(function(x){x.onclick=function(){setF(x.dataset.fv)}});
+$(&#x27;fold&#x27;).parentElement.closest(&#x27;.card&#x27;).classList.add(&#x27;op&#x27;);})();
 &lt;/script&gt;
 &lt;script&gt;
 window.sendPrompt=function(t){console.info(&#x27;sendPrompt:&#x27;,t)};window.openLink=function(){};
