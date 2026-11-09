@@ -87,6 +87,8 @@ export const SECTIONS = {
     mockShot: "#shot",
     states: Object.fromEntries([["1280-expand", "p1b"], ["1024-side-overlay", "p2b"], ["1024-polos-overlay", "p2b0"], ["bg-b1-menu", "bgB1"], ["bg-b2-sesudah", "bgB2"], ["bg-b3-tanpa-giliran", "bgB3"]].map(([k, id]) => [k, { mock: `#${id}`, works: null }])),
   },
+  // 6.6: kartu subagen di rail (mockup saja; mockup berbasis timer sehingga foto = keadaan setelah beberapa detik; sisi Works difoto oleh test/p6-6-subagen-interaksi.mjs)
+  subagen: { mockShot: "body", states: { awal: { mock: null, works: null } } },
   // 4.2: halaman chat penuh; PNG mockup sebagai acuan tombol ikon (sisi Works difoto oleh test/p4-2-icon-button-interaksi.mjs)
   "chat-stream": { mockShot: "body", states: { awal: { mock: null, works: null } } },
 };

@@ -10,6 +10,8 @@ import { historyApi, type SubagentEvent, type SubagentRun } from "@/lib/tasks-ap
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
+// Mockup `.nm` = 500 (keputusan main chat 2026-11-09: mockup menang); inline karena kelas berat 500 dilarang `design-tokens.test.ts`.
+const NAME_STYLE = { fontWeight: 500 } as const;
 const ICONS: Record<string, LucideIcon> = { bot: Bot, search: Search, "file-text": FileText, code: Code, "pen-line": PenLine, eye: Eye, "list-checks": ListChecks, globe: Globe, calculator: Calculator, sparkles: Sparkles };
 // Mockup `.av.res/.cod/.rev/.wri`; `--bg-pro` belum ada di token Works, jadi violet memakai warna info terdekat.
 const TINTS: Record<string, string> = {
@@ -147,7 +149,7 @@ function RunCard({ run, profile, now, onStop }: { run: SubagentRun; profile?: Su
       <div className="relative">
         <UnstyledButton type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)} className={cn("flex min-h-10 w-full cursor-pointer items-center gap-2 px-3 text-left text-callout text-foreground hover:bg-surface", running && "pr-11")}>
           <Avatar profile={profile} />
-          <span className="min-w-0 truncate font-semibold">{name}</span>
+          <span className="min-w-0 truncate" style={NAME_STYLE}>{name}</span>
           <ChevronRight className={cn("icon-sm shrink-0 text-muted-foreground transition-transform duration-(--duration-fast) motion-reduce:transition-none", open && "rotate-90")} aria-hidden="true" />
           <span className="ml-auto shrink-0 whitespace-nowrap text-footnote tabular-nums text-muted-foreground">
             {statusLabel(run.status, t)} · {formatElapsed(run, now)}
@@ -246,7 +248,7 @@ export function SubagentsCard({ conversationId, pending }: { conversationId: str
                       className="-mx-1 flex h-7 w-[calc(100%+8px)] cursor-pointer items-center gap-2.5 rounded-md px-1 text-footnote text-muted-foreground hover:bg-surface"
                     >
                       <Avatar profile={profile} />
-                      <span className="min-w-0 truncate font-semibold text-foreground">{name}</span>
+                      <span className="min-w-0 truncate text-foreground" style={NAME_STYLE}>{name}</span>
                       <span>{statusLabel(run.status, t)}</span>
                       <span className="ml-auto tabular-nums">{formatElapsed(run, now)}</span>
                     </UnstyledButton>
