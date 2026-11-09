@@ -83,3 +83,6 @@ Repo Works (Electron + React + FastAPI + SQLite lokal), Fase 14b gelombang 4 bat
 
 ### 2026-11-09 — dihentikan pemilik
 Giliran sesi dihentikan saat bekerja. Belum ada push atau PR.
+
+### 2026-11-09 — merge
+PR 367 merge (885cf613). CI hijau. Electron 52/52 (laporan sesi). Sisa: Connect GitHub tanpa sorot item katalog; pemicu popover hanya baris cabang; popover belum diuji <1280.
