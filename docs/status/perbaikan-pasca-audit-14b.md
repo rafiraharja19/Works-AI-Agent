@@ -4,7 +4,7 @@
 - Branch / worktree: satu branch per sub-phase `fase-14b-<id>-<slug>` dari `origin/main`; P0.1 = `fase-14b-p0-1-dokumen` di `D:\VSCode\Works-p0-1-dokumen`
 - Langkah terakhir selesai: batch 4B merge (PR 335–357: 5.1–5.8 dengan sisipan 5.1a, 5.3a, 5.7a–d, 5.8a/b, T3–T5)
 - Langkah berikutnya: batch 4C [rencana-gelombang-4-pasca-audit.md](../design/rencana-gelombang-4-pasca-audit.md) (P6 isi rail 6.1–6.6), atas aba-aba pemilik
-- Menunggu: aba-aba pemilik untuk batch 4C
+- Menunggu: tidak ada (batch 4C dimulai 2026-11-09: 6.1)
 - Rencana disetujui: [docs/design/rencana-perbaikan-pasca-audit-14b.md](../design/rencana-perbaikan-pasca-audit-14b.md)
 - Penugasan sesi (brief, model, PR): [penugasan/README.md](penugasan/README.md)
 - Bahan: 11 foto + revisi pemilik (nomor N = foto N), audit A/B/C di rencana

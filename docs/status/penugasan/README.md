@@ -7,7 +7,7 @@ Arsip semua sesi worktree yang dimulai main chat Fase 14b: brief, model/effort, 
 - "ikut main chat" berarti sesi tidak diberi model/effort sendiri (mewarisi main chat).
 - Mulai gelombang 4, brief tiap sesi baru ditulis ke folder ini sebelum sesi dimulai.
 
-## Penugasan (98)
+## Penugasan (99)
 
 | Mulai | Sesi | Judul | Model | Effort | PR | Status PR |
 |---|---|---|---|---|---|---|
@@ -109,6 +109,7 @@ Arsip semua sesi worktree yang dimulai main chat Fase 14b: brief, model/effort, 
 | 2026-11-09 | [t5-vitest-goyah](t5-vitest-goyah.md) | 14b T5 Vitest dan activity-interaksi goyah | claude-sonnet-5-5 | medium | — | — |
 | 2026-11-09 | [p5-5-baris-riwayat](p5-5-baris-riwayat.md) | 14b 5.5 Baris riwayat dan titik status (4B lajur A) | claude-haiku-5-5 | medium | — | — |
 | 2026-11-09 | [p5-7c-s5-dokumen](p5-7c-s5-dokumen.md) | 14b 5.7c S5 Dokumen alur Run in background | claude-haiku-5-5 | medium | — | — |
+| 2026-11-09 | [p6-1-urutan-environment](p6-1-urutan-environment.md) | 14b 6.1 Urutan kartu rail dan Environment (4C) | claude-sonnet-5-5 | medium | — | — |
 
 ## Side chat dan tanya-jawab (bukan penugasan, 16)
 
