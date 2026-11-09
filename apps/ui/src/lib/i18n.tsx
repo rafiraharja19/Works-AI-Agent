@@ -10,6 +10,7 @@ const en = {
   "bot.archiveTitle": "Archived conversations",
   "bot.treeNeedsReload": "Reload the branch before continuing the conversation.",
   "bot.treeReload": "Reload branch",
+  "bot.turnInBackground": "This answer is still running in the background. You can send a message when it finishes.",
   "bot.treeUnanswered": "This branch has no saved answer yet. Edit the last message to continue.",
   "bot.treeLoadFailed": "Could not load the branch. Try again.",
   "bot.treeUnavailable": "Conversation branches are unavailable. History is preserved.",

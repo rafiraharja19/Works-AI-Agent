@@ -12,7 +12,6 @@ import { BackgroundTasksCard } from "@/components/inspector/background-tasks-car
 import { SourcesCard } from "@/components/inspector/sources-card";
 import { ConversationMenu } from "@/components/conversation-menu";
 import { settleTurnMinHeight, shouldDropTurnSpacer } from "@/lib/turn-spacer";
-import { issueActivityCommand } from "@/lib/activity-collapse";
 import { ChatDock } from "@/components/chat-dock";
 import { ChatNotice } from "@/components/chat-notice";
 import { pickNotice, useOffline } from "@/lib/chat-notice";
@@ -29,6 +28,8 @@ import { SideChatLayoutMenu } from "@/components/side-chat-layout-menu";
 import { sideChatsReady, useSideChat } from "@/lib/side-chat/store";
 import { useOpenSideChat } from "@/hooks/use-open-side-chat";
 import { notify } from "@/lib/notify";
+import { buildConversationExport, downloadExport, type ConversationExportFormat } from "@/lib/chat-export";
+import { listMessages } from "@/lib/conversations";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { pluginCommandsApi } from "@/lib/plugin-commands-api";
 import { compactConversation } from "@/lib/compact-command";
@@ -73,6 +74,7 @@ import {
   renameConversationTitle,
   setChatPrefill,
   toggleIncognito,
+  moveTurnToBackground,
 } from "@/lib/chat-store";
 import { useShortcut } from "@/hooks/use-shortcut";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -116,7 +118,7 @@ export const Route = createFileRoute("/chat")({
 });
 
 function BotPage() {
-  const { t } = useI18n();
+  const { lang, t } = useI18n();
   const shouldReduceMotion = useReducedMotion();
   const { activeConversation, tree, treeStale, treeRecoveryExhausted, treeBusy, incognito } =
     useChatStore();
@@ -155,6 +157,14 @@ function BotPage() {
   const contextRatio = contextUsage?.limit_tokens ? contextUsage.used_tokens / contextUsage.limit_tokens : null;
   const reconnecting = messages.some((m) => m.role === "bot" && m.streaming && m.reconnecting);
   const noticeKind = pickNotice({ offline, reconnecting, contextRatio });
+  // Giliran yang dipindah ke latar (5.7c): kueri sama dengan kartu Background tasks (cache bersama).
+  const turnInBackground = useQuery({
+    queryKey: ["background", conversationId],
+    queryFn: () => backgroundApi.list(),
+    enabled: Boolean(conversationId) && !incognito,
+    refetchInterval: (query) => (query.state.data?.some((run) => run.status === "running") ? 4000 : false),
+    select: (runs) => runs.some((run) => run.status === "running" && run.conversation_id === conversationId && run.source_conversation_id === conversationId),
+  }).data === true;
   const pluginCommands = useQuery({ queryKey: ["plugin-commands"], queryFn: pluginCommandsApi.list, staleTime: 60_000, retry: false }).data;
   // `/compact [fokus]` (15.3-c) dijalankan sebagai perintah, bukan dikirim sebagai pesan.
   // `/model [nama]` (15.3-d): tanpa nama menampilkan pilihan; dengan nama mengganti model percakapan ini (`auto` = otomatis).
@@ -226,6 +236,26 @@ function BotPage() {
       await queryClient.invalidateQueries({ queryKey: ["inbox"] });
     } catch (error) {
       notify.error(error instanceof Error && error.message ? error.message : t("bot.bgFailed"), { cause: error });
+    }
+  };
+  const moveToBackground = async (): Promise<void> => {
+    if (!(await moveTurnToBackground())) return;
+    void queryClient.invalidateQueries({ queryKey: ["background"] });
+    notify.undo("Moved to background", {
+      label: "View task",
+      onClick: () => {
+        setRailOpen(true);
+        writeRailOpen(true);
+      },
+    });
+  };
+  const exportConversation = async (format: ConversationExportFormat): Promise<void> => {
+    if (!activeConversation) return;
+    try {
+      const rows = await listMessages(activeConversation.id);
+      if (rows.length > 0) downloadExport(buildConversationExport(activeConversation.title || t("bot.newChatTitle"), rows, lang, format));
+    } catch (error) {
+      notify.error(t("bot.exportConversationFailed"), { cause: error });
     }
   };
   const runCompact = async (focus?: string): Promise<void> => {
@@ -629,9 +659,9 @@ function BotPage() {
           </UnstyledButton>
         </div>
       )}
-      {tree && !pending && !activeQuestion && messages.at(-1)?.role === "user" && (
+      {tree && !pending && !activeQuestion && (turnInBackground || messages.at(-1)?.role === "user") && (
         <p className="border-b border-border px-4 py-2 text-body text-muted-foreground" role="status">
-          {t("bot.treeUnanswered")}
+          {turnInBackground ? t("bot.turnInBackground") : t("bot.treeUnanswered")}
         </p>
       )}
       {isLanding && (
@@ -769,9 +799,9 @@ function BotPage() {
               onSideChat={conversationId && !incognito ? () => openBtw() : undefined}
               incognito={incognito}
               onIncognito={() => toggleIncognito(!incognito)}
-              hasActivity={messages.some((m) => (m.toolActivity?.length ?? 0) > 0)}
-              onCollapseActivity={() => issueActivityCommand("collapse")}
-              onExpandActivity={() => issueActivityCommand("expand")}
+              onCompact={conversationId && !incognito ? () => void runCompact() : undefined}
+              onRunInBackground={chatStreaming && conversationId && !incognito ? () => void moveToBackground() : undefined}
+              onExport={incognito || !activeConversation ? undefined : exportConversation}
             />
               </>
             }
