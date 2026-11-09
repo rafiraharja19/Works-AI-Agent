@@ -49,3 +49,8 @@ Tambah tombol keadaan dan caption per varian. Untuk B dan C, gambar keadaan hove
 ## Latar (background)
 
 Repo Works (Electron + React + FastAPI + SQLite lokal), Fase 14b batch 4C (isi rail P6). Mockup `docs/design/mockup-14b.html` adalah sumber kebenaran dan satu-satunya berkas mockup. PR mockup menunggu pilihan pemilik (pola PR 336, 345, 352, 354). PR 358 (6.1) ditahan sampai varian dipilih. Main chat (Opus) mengorkestrasi. Balas bahasa Indonesia, ringkas.
+
+## Catatan main chat
+
+### 2026-11-09
+Pemilik memilih varian B. Hapus A dan C, lalu merge.

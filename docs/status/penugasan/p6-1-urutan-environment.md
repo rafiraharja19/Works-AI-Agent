@@ -68,3 +68,6 @@ Repo Works (Electron + React + FastAPI + SQLite lokal), Fase 14b gelombang 4. Ba
 
 ### 2026-11-09
 PR 358 ditahan. Baris folder: mockup menampilkan path abu, PR menaruh Change… di tempat path. Pemilik: "Buat mockup dulu" (6.1a, `p6-1a-mockup-baris-folder.md`). Titik berhenti Output dan Remote tidak terpicu.
+
+### 2026-11-09 — pilihan pemilik
+Varian B (path abu, Change… saat hover/fokus). PR 359: varian A/C dihapus lalu merge. PR 358 disesuaikan.
