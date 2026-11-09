@@ -55,3 +55,8 @@ Langkah awal: `git fetch origin`, lalu reset branch ke `origin/main`. Branch har
 ## Latar (background)
 
 Repo Works (Electron + React + FastAPI + SQLite lokal), Fase 14b gelombang 4 batch 4B (shell P5), lajur A sidebar berurutan 5.1 → 5.5. Sudah di `main`: 5.1 wadah/rail, 5.1a mockup tombol lipat dan badge, 5.2 baris nav. Mockup `docs/design/mockup-14b.html` adalah sumber kebenaran. Paralel: S3 (`chat-store.ts`, tanpa Electron). Main chat (Opus) memantau CI dan merge. Balas bahasa Indonesia, ringkas.
+
+## Catatan main chat
+
+### 2026-11-09
+PR 350 ditahan. Sesi memutuskan sendiri indentasi 10px untuk mode satu kanal. Pemilik: "Buat mockup dulu" (5.3a, `p5-3a-mockup-satu-kanal.md`).
