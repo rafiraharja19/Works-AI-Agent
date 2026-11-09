@@ -73,6 +73,8 @@ export const SECTIONS = {
       ...Object.fromEntries([["expanded", "bExp"], ["rail", "bRB"], ["rail-12", "bRB12"]].map(([k, id]) => [k, { mock: `#${id}`, works: null }])),
       // 6.1a: baris folder kartu Environment, varian B (foto body agar tombol keadaan dan caption ikut)
       ...Object.fromEntries([["folder-b", "fvB"], ["folder-b-hover", "fvBh"]].map(([k, id]) => [k, { mock: `#${id}`, works: null, shot: "body" }])),
+      // 6.4a: aksi baris berkas kartu Files, varian C terpilih (tombol ⋯ saat hover + klik kanan)
+      ...Object.fromEntries([["files-c", "flC"], ["files-c-hover", "flCh"], ["files-c-menu", "flCm"]].map(([k, id]) => [k, { mock: `#${id}`, works: null, shot: "body" }])),
     },
   },
   // 6.5a: pemilihan jawaban dan kartu Sources (mockup saja; Works menunggu 6.5). Foto body agar tombol keadaan dan caption ikut.
