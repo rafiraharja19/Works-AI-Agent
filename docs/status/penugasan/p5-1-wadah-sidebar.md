@@ -68,3 +68,16 @@ Langkah awal: `git fetch origin`, lalu `git merge --ff-only origin/main` (atau r
 ## Latar (background)
 
 Repo Works (Electron + React + FastAPI + SQLite lokal), Fase 14b, gelombang 4 rencana perbaikan pasca-audit, batch 4B (shell P5) dengan tiga lajur: A sidebar (5.1 → 5.5 berurutan), E area chat (5.8), S toolbar (5.6 → 5.7 setelah 5.8). Sudah di main: P4 lengkap (4.1 token, 4.2 IconButton, 4.3 Switch, 4.4 Menu, 4.5 Segmented, 4.6 Kartu rail, 4.7 motion, 4.8 z-index). Sesi 5.8 berjalan paralel di `routes/chat.tsx` / `session-rail.tsx`; jangan sentuh berkas itu. Keputusan pemilik sebelumnya: radius tanpa token diganti token terdekat. Main chat (Opus) memantau CI dan merge. Balas bahasa Indonesia, ringkas.
+
+## Keputusan pemilik
+
+### 2026-11-08
+PR 335 ditahan. Dua keputusan visual di luar mockup (tombol lipat `PanelLeftClose` di kanan header dan tidak tampil di rail; badge rail angka 16px) harus digambar di mockup dulu (sub-phase 5.1a, `p5-1a-mockup-lipat.md`). Badge: pemilik condong ke angka 16px. Setelah mockup disetujui, sesi ini menyesuaikan PR 335.
+
+## Pesan lanjutan dari main chat
+
+### 2026-11-08 — sesuaikan ke mockup 5.1a (PR 336 merge d75ee65e)
+Merge `origin/main`; tombol lipat tetap di kanan header saat expanded, tambah tombol buka (`PanelLeftOpen`) di bawah logo di mode rail (36×36); badge Inbox rail biru solid teks putih 16px `top:2px; right:0`; tes unit tombol buka; uji Electron ulang + screenshot `docs/status/uji-14b/p5-1/`; perbarui Status PR 335.
+
+### 2026-11-08 — merge
+PR 335 merge (143d2457) setelah penyesuaian ke mockup 5.1a dan CI hijau.

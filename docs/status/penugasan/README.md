@@ -7,7 +7,7 @@ Arsip semua sesi worktree yang dimulai main chat Fase 14b: brief, model/effort, 
 - "ikut main chat" berarti sesi tidak diberi model/effort sendiri (mewarisi main chat).
 - Mulai gelombang 4, brief tiap sesi baru ditulis ke folder ini sebelum sesi dimulai.
 
-## Penugasan (77)
+## Penugasan (98)
 
 | Mulai | Sesi | Judul | Model | Effort | PR | Status PR |
 |---|---|---|---|---|---|---|
@@ -88,6 +88,27 @@ Arsip semua sesi worktree yang dimulai main chat Fase 14b: brief, model/effort, 
 | 2026-11-08 | [p4-6-kartu-rail](p4-6-kartu-rail.md) | 14b 4.6 Kartu rail (4A gel. 2) | claude-sonnet-5-5 | medium | [#332](https://github.com/rafiraharja19/Works-AI-Agent/pull/332) | MERGED |
 | 2026-11-08 | [p5-1-wadah-sidebar](p5-1-wadah-sidebar.md) | 14b 5.1 Wadah sidebar dan rail (4B lajur A) | claude-sonnet-5-5 | medium | — | — |
 | 2026-11-08 | [p5-8-area-chat](p5-8-area-chat.md) | 14b 5.8 Area chat, rail melayang, side chat (4B lajur E) | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-08 | [p5-1a-mockup-lipat](p5-1a-mockup-lipat.md) | 14b 5.1a Mockup tombol lipat dan badge rail (4B lajur A) | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-08 | [p5-6-toolbar-chat](p5-6-toolbar-chat.md) | 14b 5.6 Toolbar halaman chat (4B lajur S) | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-08 | [p5-8a-mockup-sempit](p5-8a-mockup-sempit.md) | 14b 5.8a Mockup rail + side chat layar sempit (4B lajur E) | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-08 | [t3-supervisor-goyah](t3-supervisor-goyah.md) | 14b T3 tes supervisor goyah (status antara) | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-08 | [p5-7-menu-lainnya](p5-7-menu-lainnya.md) | 14b 5.7 Isi menu ⋯ (4B lajur S) | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-08 | [p5-2-baris-nav](p5-2-baris-nav.md) | 14b 5.2 Baris nav sidebar (4B lajur A) | claude-haiku-5-5 | medium | — | — |
+| 2026-11-08 | [p5-8b-layar-sempit](p5-8b-layar-sempit.md) | 14b 5.8b Rail + side chat layar sempit (4B lajur E) | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-08 | [p5-7a-mockup-run-bg](p5-7a-mockup-run-bg.md) | 14b 5.7a Mockup alur Run in background (4B lajur S) | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-08 | [p5-7b-desain-bg-giliran](p5-7b-desain-bg-giliran.md) | 14b 5.7b Desain backend giliran ke latar (4B lajur S) | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-08 | [t4-suite-macet](t4-suite-macet.md) | 14b T4 Suite backend macet 20 menit | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-09 | [p5-7c-s1-adopsi-backend](p5-7c-s1-adopsi-backend.md) | 14b 5.7c S1 Backend adopsi giliran (4B lajur S) | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-09 | [p5-7c-s2-giliran-ganda](p5-7c-s2-giliran-ganda.md) | 14b 5.7c S2 Penjaga giliran ganda (4B lajur S) | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-09 | [p5-7c-s3-ui-store](p5-7c-s3-ui-store.md) | 14b 5.7c S3 UI store giliran ke latar (4B lajur S) | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-09 | [p5-3-recents-grup](p5-3-recents-grup.md) | 14b 5.3 Recents dan grup (4B lajur A) | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-09 | [p5-3a-mockup-satu-kanal](p5-3a-mockup-satu-kanal.md) | 14b 5.3a Mockup Recents satu kanal (4B lajur A) | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-09 | [p5-7c-s4-menu-kartu](p5-7c-s4-menu-kartu.md) | 14b 5.7c S4 Menu Run in background + kartu (PR 344) | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-09 | [p5-4-filter-kanal](p5-4-filter-kanal.md) | 14b 5.4 Filter kanal (4B lajur A) | claude-haiku-5-5 | medium | — | — |
+| 2026-11-09 | [p5-7d-mockup-toast](p5-7d-mockup-toast.md) | 14b 5.7d Mockup posisi toast (4B lajur S) | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-09 | [t5-vitest-goyah](t5-vitest-goyah.md) | 14b T5 Vitest dan activity-interaksi goyah | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-09 | [p5-5-baris-riwayat](p5-5-baris-riwayat.md) | 14b 5.5 Baris riwayat dan titik status (4B lajur A) | claude-haiku-5-5 | medium | — | — |
+| 2026-11-09 | [p5-7c-s5-dokumen](p5-7c-s5-dokumen.md) | 14b 5.7c S5 Dokumen alur Run in background | claude-haiku-5-5 | medium | — | — |
 
 ## Side chat dan tanya-jawab (bukan penugasan, 16)
 
