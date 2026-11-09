@@ -71,3 +71,6 @@ PR 341 draft tanpa uji Electron (worktree tanpa venv). Pakai venv checkout utama
 
 ### 2026-11-08 — izin commit
 `git commit` sesi ditolak classifier auto mode. Pemilik: "Izinkan commit" (diteruskan ke sesi).
+
+### 2026-11-09 — merge
+PR 341 merge (c2216437), CI hijau. Beda tersisa: badge `bg-primary` #0066d6 vs mockup #0a84ff; radius logo 8; gerbang sisi Works disandingkan manual.
