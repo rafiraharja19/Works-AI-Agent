@@ -83,6 +83,7 @@ describe("EnvironmentCard", () => {
     expect(await screen.findByText("gemini-pro")).toBeTruthy();
     expect(screen.getByText("· google")).toBeTruthy();
     expect(await screen.findByText("demo")).toBeTruthy();
+    expect(screen.getByText("D:/proj")).toBeTruthy();
     expect(screen.queryByText("Mode")).toBeNull();
     expect(calls.some((call) => call.key === "GET /api/conversations/c1/mode")).toBe(false);
   });
@@ -102,6 +103,19 @@ describe("EnvironmentCard", () => {
     await waitFor(() => expect(calls.some((call) => call.key === "PUT /api/conversations/c1/work-folder")).toBe(true));
     expect(pickFolder).toHaveBeenCalledWith("D:/proj/demo");
     await waitFor(() => expect(calls.filter((call) => call.key === "GET /api/conversations/c1/work-folder").length).toBeGreaterThanOrEqual(2));
+  });
+
+  it("Change… tersembunyi saat diam (opacity-0) tetapi bisa difokus Tab dan tampil saat fokus", async () => {
+    vi.stubGlobal("works", { desktop: { pickFolder: vi.fn() } });
+    stubBackend(base);
+    renderWithApp(<EnvironmentCard conversationId="c1" />, "/chat");
+    const button = await screen.findByRole("button", { name: "Change…" });
+    expect(button.className).toContain("opacity-0");
+    expect(button.className).toContain("group-hover:opacity-100");
+    expect(button.className).toContain("focus-visible:opacity-100");
+    expect(button.closest(".group")?.className).toContain("focus-within:bg-surface");
+    button.focus();
+    expect(document.activeElement).toBe(button);
   });
 
   it("pickFolder dibatalkan: tidak ada PUT", async () => {

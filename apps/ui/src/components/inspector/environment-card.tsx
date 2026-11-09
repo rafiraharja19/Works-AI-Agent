@@ -9,6 +9,7 @@ import { apiJson, isRemoteBrowser } from "@/lib/api";
 import { getConversationModel } from "@/lib/model-command";
 import { notify } from "@/lib/notify";
 
+const parentPath = (path: string) => path.slice(0, Math.max(path.lastIndexOf("/"), path.lastIndexOf("\u005c")));
 const baseName = (path: string) => path.split(/[/\u005c]/).filter(Boolean).at(-1) ?? path;
 
 /**
@@ -63,12 +64,19 @@ export function EnvironmentCard({ conversationId }: { conversationId: string | n
           {provider ? <span className="shrink-0">· {provider}</span> : null}
         </RailRow>
         {folder ? (
-          <RailRow icon={Folder}>
+          <RailRow icon={Folder} className="group -mx-1.5 rounded-control px-1.5 hover:bg-surface focus-within:bg-surface">
             <span className="min-w-0 truncate text-foreground" title={folder}>
               {baseName(folder)}
             </span>
+            <span className="min-w-0 truncate">{parentPath(folder)}</span>
             {pickFolder ? (
-              <Button variant="plain" size="sm" className="ml-auto h-6 shrink-0 px-2" disabled={change.isPending} onClick={() => change.mutate()}>
+              <Button
+                variant="plain"
+                size="sm"
+                className="ml-auto h-6 shrink-0 px-1.5 text-accent-link opacity-0 hover:bg-transparent group-hover:opacity-100 focus-visible:opacity-100 motion-reduce:transition-none"
+                disabled={change.isPending}
+                onClick={() => change.mutate()}
+              >
                 Change…
               </Button>
             ) : null}
