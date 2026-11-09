@@ -1,10 +1,10 @@
 # Perbaikan pasca-audit demo 14b (P0–P11)
 - Status: berjalan
-- Diperbarui: 2026-11-09 (main chat, Opus; batch 4B selesai)
+- Diperbarui: 2026-11-10 (main chat, Opus; batch 4C selesai, gelombang 4 selesai)
 - Branch / worktree: satu branch per sub-phase `fase-14b-<id>-<slug>` dari `origin/main`; P0.1 = `fase-14b-p0-1-dokumen` di `D:\VSCode\Works-p0-1-dokumen`
-- Langkah terakhir selesai: batch 4B merge (PR 335–357: 5.1–5.8 dengan sisipan 5.1a, 5.3a, 5.7a–d, 5.8a/b, T3–T5)
-- Langkah berikutnya: batch 4C [rencana-gelombang-4-pasca-audit.md](../design/rencana-gelombang-4-pasca-audit.md) (P6 isi rail 6.1–6.6), atas aba-aba pemilik
-- Menunggu: tidak ada (batch 4C dimulai 2026-11-09: 6.1)
+- Langkah terakhir selesai: batch 4C merge (PR 358–368: 6.1–6.6 dengan sisipan 6.1a, 6.4a, 6.5a, 6.6a, T6)
+- Langkah berikutnya: gelombang 5 (P7 kolom chat, P8 Settings + Inbox); main chat menyusun rencana gelombang 5 lebih dulu
+- Menunggu: aba-aba pemilik untuk gelombang 5
 - Rencana disetujui: [docs/design/rencana-perbaikan-pasca-audit-14b.md](../design/rencana-perbaikan-pasca-audit-14b.md)
 - Penugasan sesi (brief, model, PR): [penugasan/README.md](penugasan/README.md)
 - Bahan: 11 foto + revisi pemilik (nomor N = foto N), audit A/B/C di rencana
@@ -71,7 +71,17 @@ Status: ☐ belum · ◐ berjalan · ☑ merge · ⏸ menunggu pemilik. Kolom "B
 | T3 | Tes supervisor goyah | ☑ | [#340](https://github.com/rafiraharja19/Works-AI-Agent/pull/340) | c2f3748f | 10/10 + 10/10 beban | — |
 | T4 | Suite offline: penjaga per tes | ☑ | [#349](https://github.com/rafiraharja19/Works-AI-Agent/pull/349) | abf79a8c | offline 3× 0 gagal | durasi suite bergantung beban mesin (7,6–20,3 mnt) |
 | T5 | Tes UI goyah (asyncUtilTimeout 5000) | ☑ | [#355](https://github.com/rafiraharja19/Works-AI-Agent/pull/355) | 500c4069 | vitest 5× + 5× beban; activity 3× 94/94 | bukti tidak langsung; worker vitest timeout di beban ekstrem; activity 13+ mnt |
-| 6.1–6.6 | Isi rail | ☐ | | | | |
+| 6.1 | Urutan kartu rail, Environment | ☑ | [#358](https://github.com/rafiraharja19/Works-AI-Agent/pull/358) | ae3cebc3 | Electron terang+gelap 1280/1712; CI hijau | Output tidak di rail |
+| 6.1a | Mockup baris folder | ☑ | [#359](https://github.com/rafiraharja19/Works-AI-Agent/pull/359) | 58221080 | PNG `sidebar` | varian B dipilih pemilik: path abu, Change… saat hover/fokus |
+| 6.2 | Baris Git | ☑ | [#367](https://github.com/rafiraharja19/Works-AI-Agent/pull/367) | 885cf613 | Electron 52/52 (repo demo); vitest 9 kasus | Connect GitHub tanpa sorot item katalog; pemicu popover hanya baris cabang; popover belum diuji <1280 |
+| 6.3 | Context, Connectors, Background | ☑ | [#361](https://github.com/rafiraharja19/Works-AI-Agent/pull/361) | 2927f056 | Electron terang+gelap; gerbang `sidebar` | label Connected/Not connected dipertahankan (pemilik) |
+| 6.4 | Kartu Files | ☑ | [#363](https://github.com/rafiraharja19/Works-AI-Agent/pull/363) | 94e6fb50 | Electron 32/32 | — |
+| 6.4a | Mockup aksi baris Files | ☑ | [#360](https://github.com/rafiraharja19/Works-AI-Agent/pull/360) | 81158079 | PNG `sidebar` | varian C dipilih pemilik: ⋯ saat hover + klik kanan/Shift+F10 |
+| 6.5 | Kartu Sources + pemilihan jawaban | ☑ | [#364](https://github.com/rafiraharja19/Works-AI-Agent/pull/364) | f1ca289a | Electron 56/56 | — |
+| 6.5a | Mockup pemilihan jawaban | ☑ | [#362](https://github.com/rafiraharja19/Works-AI-Agent/pull/362) | 6ae4c382 | PNG `sources` (seksi baru di gerbang) | "No sources for this answer"; "Answer N of M" (disetujui pemilik) |
+| 6.6 | Kartu Subagen | ☑ | [#365](https://github.com/rafiraharja19/Works-AI-Agent/pull/365) | 711dd742 | Electron 36/36; vitest kartu 7/7 | sisi Works gerbang lewat skrip Electron; klik baris "Started N subagents" hanya diuji unit |
+| 6.6a | Mockup warna avatar cod | ☑ | [#366](https://github.com/rafiraharja19/Works-AI-Agent/pull/366) | aca476a6 | PNG `subagen`; kontras 5.08/5.86:1 | violet `--status-pro-*` dipilih pemilik |
+| T6 | Timeout CDP `Page.captureScreenshot` | ☑ | [#368](https://github.com/rafiraharja19/Works-AI-Agent/pull/368) | 2194d7a5 | activity 3× 94/94; p6-4 3× 32/32; beban 3 Electron | akar: jendela uji diminimalkan OS; activity ~10,5 mnt; start Electron sesekali gagal di p6-4 |
 | 7.1–7.11 | Kolom chat | ☐ | | | | |
 | 8.1–8.5 | Settings + Inbox | ☐ | | | | |
 | 9.0–9.n | Appearance + Notifications (14b.21) | ☐ | | | | |

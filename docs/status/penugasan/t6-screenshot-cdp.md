@@ -69,3 +69,6 @@ Repo Works (Electron + React + FastAPI + SQLite lokal), Fase 14b batch 4C. CI be
 
 ### 2026-11-09 — dihentikan pemilik
 Sesi dihentikan saat menunggu 3 run `activity-interaksi` dengan flag occlusion (dugaan akar: jendela terhalang tidak menghasilkan frame). Belum ada push atau PR. Loop uji `%TEMP%/t6/loop.sh` dimatikan main chat.
+
+### 2026-11-10 — merge
+PR 368 merge (2194d7a5). CI hijau. Akar: jendela uji diminimalkan OS (`IsIconic`); `restoreWindow` di `cdp.mjs`.
