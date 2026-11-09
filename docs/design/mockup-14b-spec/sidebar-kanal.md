@@ -6,7 +6,6 @@ Dibuat oleh `scripts/mockup-spec.mjs` dari `docs/design/mockup-14b.html`. Jangan
 
 - Banyak kanal (`id="one-0" data-one="0"`)
 - Satu kanal · A (rata 10px) (`id="one-a" data-one="a"`)
-- Satu kanal · B (menjorok 28px) (`id="one-b" data-one="b"`)
 
 ## CSS
 
@@ -65,7 +64,7 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{b
 .hide{display:none}
 .ctl{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 12px;font-size:12px;color:var(--text-secondary)}
 .ctl button{font-size:12px;min-height:28px;padding:3px 10px}.ctl button.on{background:var(--surface-2);border-color:var(--border-accent);color:var(--text-primary)}
-.one .day{padding-left:10px}.one .chat{padding-left:10px}.one.v-b .day{padding-left:28px}.one.v-b .chat{padding-left:28px}
+.one .day{padding-left:10px}.one .chat{padding-left:10px}
 .cap{font-size:12px;line-height:1.5;color:var(--text-secondary);max-width:280px;margin:0 0 10px}
 ```
 
@@ -74,7 +73,7 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{b
 ```html
 <h2 class="sr-only">Mockup sidebar gabungan Works dengan bagian Starred, filter kanal, dan grup per kanal, dalam keadaan lebar dan rail.</h2>
 
-<div class="ctl"><span>Keadaan 5.3a:</span><button id="one-0" data-one="0" class="on">Banyak kanal</button><button id="one-a" data-one="a">Satu kanal · A (rata 10px)</button><button id="one-b" data-one="b">Satu kanal · B (menjorok 28px)</button></div>
+<div class="ctl"><span>Keadaan 5.3a:</span><button id="one-0" data-one="0" class="on">Banyak kanal</button><button id="one-a" data-one="a">Satu kanal · A (rata 10px)</button></div>
 <div class="cap hide" id="oneCap"></div>
 <div style="display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap">
  <nav class="sb" id="sbMulti" aria-label="Sidebar, expanded">
@@ -153,8 +152,8 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{b
 ## JS
 
 ```js
-var ONECAP={a:'<b>Varian A · rata 10px</b><br>Hanya satu kanal aktif, jadi judul kanal tidak tampil. Label hari dan baris chat rata 10px, sejajar dengan Starred dan label Recents.',b:'<b>Varian B · menjorok 28px</b><br>Tanpa judul kanal, tetapi label hari dan baris chat tetap menjorok 28px seperti mode banyak kanal. Pola tetap sama, namun ada ruang kosong di kiri.'};
-document.querySelector('.ctl').addEventListener('click',function(e){var b=e.target.closest('button[data-one]');if(!b)return;var v=b.dataset.one;this.querySelectorAll('button').forEach(function(x){x.classList.toggle('on',x===b)});document.getElementById('sbMulti').classList.toggle('hide',v!=='0');var o=document.getElementById('sbOne');o.classList.toggle('hide',v==='0');o.classList.toggle('v-b',v==='b');var c=document.getElementById('oneCap');c.classList.toggle('hide',v==='0');if(v!=='0')c.innerHTML=ONECAP[v]});
+var ONECAP={a:'<b>Varian A · rata 10px</b><br>Hanya satu kanal aktif, jadi judul kanal tidak tampil. Label hari dan baris chat rata 10px, sejajar dengan Starred dan label Recents.'};
+document.querySelector('.ctl').addEventListener('click',function(e){var b=e.target.closest('button[data-one]');if(!b)return;var v=b.dataset.one;this.querySelectorAll('button').forEach(function(x){x.classList.toggle('on',x===b)});document.getElementById('sbMulti').classList.toggle('hide',v!=='0');var o=document.getElementById('sbOne');o.classList.toggle('hide',v==='0');var c=document.getElementById('oneCap');c.classList.toggle('hide',v==='0');if(v!=='0')c.innerHTML=ONECAP[v]});
 function tg(el){var open=el.getAttribute('aria-expanded')==='true';el.setAttribute('aria-expanded',String(!open));el.nextElementSibling.classList.toggle('hide',open);var c=el.querySelector('i.ti');c.className='ti '+(open?'ti-chevron-right':'ti-chevron-down')}
 document.getElementById('seg').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;this.querySelectorAll('button').forEach(function(x){x.classList.toggle('on',x===b)});var f=b.dataset.f;document.querySelectorAll('[data-g]').forEach(function(g){g.classList.toggle('hide',f!=='all'&&g.dataset.g!==f)})});
 ```

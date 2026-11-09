@@ -62,9 +62,8 @@ export const SECTIONS = {
     mockShot: "body",
     states: {
       ...Object.fromEntries(["all", "desktop", "whatsapp", "telegram", "email"].map((k) => [k, { mock: `#seg button[data-f="${k}"]`, works: channel(k) }])),
-      // 5.3a: Recents satu kanal tanpa judul kanal (mockup saja; urutan terakhir karena menyembunyikan #seg)
+      // 5.3a: Recents satu kanal tanpa judul kanal (varian A dipilih pemilik) (mockup saja; urutan terakhir karena menyembunyikan #seg)
       "satu-a": { mock: "#one-a", works: null },
-      "satu-b": { mock: "#one-b", works: null },
     },
   },
   // 5.1a: tombol lipat sidebar (varian B final) dan badge rail angka solid (mockup saja; Works menunggu 5.1)
