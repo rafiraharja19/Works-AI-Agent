@@ -169,6 +169,26 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{b
 .fr.vb:hover .lk,.fr.vb.hv .lk,.fr.vb:focus-within .lk{opacity:1}
 .fr.vb:hover,.fr.vb.hv{background:var(--surface-1)}
 .fcap{font-size:12px;color:var(--text-secondary);margin:-4px 0 10px;max-width:640px}
+
+/* 6.4a: aksi tambahan baris berkas kartu Files (A menu klik kanan, B ikon hover, C tombol ⋯) */
+.card.fm{overflow:visible}
+.fm .cb{padding-bottom:6px}
+.fm .fl{position:relative;gap:8px;border-radius:6px;overflow:visible;padding:0 4px;margin:0 -4px;cursor:pointer}
+.fl .nm{color:var(--text-primary);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.fl .sz{margin-left:auto;flex:none;color:var(--text-muted)}
+.fl .ac{display:none;margin-left:auto;flex:none;gap:2px}
+.fl .ab{width:20px;height:20px;min-height:0;padding:0;border:0;background:transparent;border-radius:5px;display:inline-flex;align-items:center;justify-content:center;color:var(--text-secondary)}
+.fl .ab i{font-size:14px;color:inherit}
+.fl .ab:hover,.fl .ab.on{background:var(--surface-0);color:var(--text-primary)}
+.fm .fl:is(:hover,.hv,:focus-within){background:var(--surface-1)}
+.fm:is(.vB,.vC) .fl:is(:hover,.hv,:focus-within) .ac{display:inline-flex}
+.fm:is(.vB,.vC) .fl:is(:hover,.hv,:focus-within) .sz{display:none}
+.fmenu{display:none;position:absolute;top:26px;right:0;z-index:8;width:180px;background:var(--surface-2);border:0.5px solid var(--border-strong);border-radius:12px;padding:6px;box-shadow:0 4px 16px rgba(0,0,0,.18);color:var(--text-primary);font-size:13px;white-space:normal}
+.fmenu.open{display:block}
+.fmenu.at{left:56px;right:auto;top:22px}
+.fmenu .mi{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px;cursor:pointer}
+.fmenu .mi:hover,.fmenu .mi.kb{background:var(--surface-1)}
+.fmenu .mi i{font-size:14px;color:var(--text-secondary)}
 &lt;/style&gt;
 
 &lt;div class=&quot;ctl&quot;&gt;
@@ -178,6 +198,8 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{b
 &lt;/div&gt;
 &lt;div class=&quot;ctl&quot; role=&quot;group&quot; aria-label=&quot;Keadaan 6.1a baris folder&quot;&gt;&lt;span&gt;Keadaan 6.1a:&lt;/span&gt;&lt;button id=&quot;fv0&quot; data-fv=&quot;0&quot; class=&quot;on&quot;&gt;Sekarang (tanpa aksi)&lt;/button&gt;&lt;button id=&quot;fvB&quot; data-fv=&quot;B&quot;&gt;B · diam&lt;/button&gt;&lt;button id=&quot;fvBh&quot; data-fv=&quot;Bh&quot;&gt;B · hover&lt;/button&gt;&lt;/div&gt;
 &lt;div class=&quot;fcap&quot; id=&quot;fcap&quot; aria-live=&quot;polite&quot;&gt;Sekarang: nama folder + path induk abu, tanpa aksi ganti folder.&lt;/div&gt;
+&lt;div class=&quot;ctl&quot; role=&quot;group&quot; aria-label=&quot;Keadaan 6.4a aksi baris berkas&quot;&gt;&lt;span&gt;Keadaan 6.4a:&lt;/span&gt;&lt;button id=&quot;fl0&quot; data-fl=&quot;0&quot; class=&quot;on&quot;&gt;Sekarang (tanpa aksi)&lt;/button&gt;&lt;button id=&quot;flA&quot; data-fl=&quot;A&quot;&gt;A · diam&lt;/button&gt;&lt;button id=&quot;flAm&quot; data-fl=&quot;Am&quot;&gt;A · menu&lt;/button&gt;&lt;button id=&quot;flB&quot; data-fl=&quot;B&quot;&gt;B · diam&lt;/button&gt;&lt;button id=&quot;flBh&quot; data-fl=&quot;Bh&quot;&gt;B · hover&lt;/button&gt;&lt;button id=&quot;flC&quot; data-fl=&quot;C&quot;&gt;C · diam&lt;/button&gt;&lt;button id=&quot;flCh&quot; data-fl=&quot;Ch&quot;&gt;C · hover&lt;/button&gt;&lt;button id=&quot;flCm&quot; data-fl=&quot;Cm&quot;&gt;C · menu&lt;/button&gt;&lt;/div&gt;
+&lt;div class=&quot;fcap&quot; id=&quot;lcap&quot; aria-live=&quot;polite&quot;&gt;Sekarang: baris berkas hanya nama + ukuran. Unduh dan Lompat ke pesan tidak terjangkau dari baris.&lt;/div&gt;
 
 &lt;div class=&quot;vp&quot; id=&quot;vp&quot;&gt;&lt;div class=&quot;app&quot; id=&quot;app&quot;&gt;
   &lt;aside class=&quot;sb&quot; id=&quot;sb&quot;&gt;
@@ -234,7 +256,7 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{b
         &lt;div class=&quot;card op&quot;&gt;&lt;div class=&quot;ch&quot;&gt;&lt;i class=&quot;ti ti-player-play&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;Background tasks&lt;span class=&quot;sum&quot;&gt;1 running&lt;/span&gt;&lt;i class=&quot;ti ti-chevron-right cv&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/div&gt;
           &lt;div class=&quot;cb&quot;&gt;&lt;div class=&quot;li&quot; title=&quot;Menjalankan run_offline_tests.py penuh&quot;&gt;&lt;i class=&quot;ti ti-loader-2&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;span style=&quot;color:var(--text-primary);overflow:hidden;text-overflow:ellipsis;max-width:140px&quot;&gt;Menjalankan run_offline_tests.py penuh&lt;/span&gt;&lt;span class=&quot;mut&quot; style=&quot;margin-left:auto&quot;&gt;9m&lt;/span&gt;&lt;span class=&quot;stop&quot;&gt;&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;li mut&quot;&gt;&lt;i class=&quot;ti ti-check&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;12 finished&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
         &lt;div class=&quot;card&quot;&gt;&lt;div class=&quot;ch&quot;&gt;&lt;i class=&quot;ti ti-files&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;Files&lt;span class=&quot;sum&quot;&gt;6&lt;/span&gt;&lt;i class=&quot;ti ti-chevron-right cv&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/div&gt;
-          &lt;div class=&quot;cb&quot;&gt;&lt;div class=&quot;li&quot;&gt;&lt;i class=&quot;ti ti-file-type-pdf&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;release-notes.pdf&lt;span class=&quot;mut&quot; style=&quot;margin-left:auto&quot;&gt;84 KB&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+          &lt;div class=&quot;cb&quot; id=&quot;flb&quot;&gt;&lt;div class=&quot;li&quot;&gt;&lt;i class=&quot;ti ti-file-type-pdf&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;release-notes.pdf&lt;span class=&quot;mut&quot; style=&quot;margin-left:auto&quot;&gt;84 KB&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
       &lt;/div&gt;&lt;/aside&gt;
     &lt;/div&gt;
   &lt;/section&gt;
@@ -263,6 +285,32 @@ function setF(k){if(k===&#x27;0&#x27;){fold.innerHTML=orig;fold.className=origCl
 $(&#x27;fcap&#x27;).textContent=CAP[k];document.querySelectorAll(&#x27;[data-fv]&#x27;).forEach(function(x){x.classList.toggle(&#x27;on&#x27;,x.dataset.fv===k)});}
 document.querySelectorAll(&#x27;[data-fv]&#x27;).forEach(function(x){x.onclick=function(){setF(x.dataset.fv)}});
 $(&#x27;fold&#x27;).parentElement.closest(&#x27;.card&#x27;).classList.add(&#x27;op&#x27;);})();
+(function(){var cb=$(&#x27;flb&#x27;),card=cb.parentElement,orig=cb.innerHTML;
+var CAP={&#x27;0&#x27;:&#x27;Sekarang: baris berkas hanya nama + ukuran. Unduh dan Lompat ke pesan tidak terjangkau dari baris.&#x27;,
+A:&#x27;A · menu klik kanan: baris diam tanpa tanda apa pun. Klik kiri tetap aksi utama (pratinjau / buka artifact). Menu dibuka dengan klik kanan, atau Shift+F10 / tombol Menu pada baris yang fokus. Aksi tidak terlihat sampai dicari.&#x27;,
+Am:&#x27;A, menu terbuka: Unduh dan Lompat ke pesan (gaya Menu 4.4). Keyboard: panah atas/bawah memilih, Enter menjalankan, Esc menutup. Berkas hasil hanya punya Lompat ke pesan.&#x27;,
+B:&#x27;B · ikon saat hover: baris diam tampil nama + ukuran, sama seperti sekarang.&#x27;,
+Bh:&#x27;B, hover: ukuran diganti dua ikon kecil, Unduh dan Lompat ke pesan (tooltip + aria-label). Keyboard: Tab ke baris, Tab lagi ke tiap ikon (fokus juga memunculkannya). Klik baris tetap aksi utama.&#x27;,
+C:&#x27;C · tombol ⋯ saat hover: baris diam tampil nama + ukuran, sama seperti sekarang.&#x27;,
+Ch:&#x27;C, hover: ukuran diganti satu tombol ⋯. Keyboard: Tab ke baris, Tab ke ⋯, Enter atau Spasi membuka menu.&#x27;,
+Cm:&#x27;C, menu terbuka: ⋯ tertekan, menu sama seperti A muncul di bawahnya. Satu target kecil untuk semua aksi, jadi baris tetap tenang dan aksi baru nanti cukup masuk menu.&#x27;};
+var MENU=&#x27;&lt;div class=&quot;fmenu open&quot; role=&quot;menu&quot;&gt;&lt;div class=&quot;mi&quot; role=&quot;menuitem&quot;&gt;&lt;i class=&quot;ti ti-download&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;Unduh&lt;/div&gt;&lt;div class=&quot;mi&quot; role=&quot;menuitem&quot;&gt;&lt;i class=&quot;ti ti-arrow-back-up&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;Lompat ke pesan&lt;/div&gt;&lt;/div&gt;&#x27;;
+function btn(ic,lb,on,pop){return &#x27;&lt;button class=&quot;ab&#x27;+(on?&#x27; on&#x27;:&#x27;&#x27;)+&#x27;&quot; aria-label=&quot;&#x27;+lb+&#x27;&quot; title=&quot;&#x27;+lb+&#x27;&quot;&#x27;+(pop?&#x27; aria-haspopup=&quot;menu&quot; aria-expanded=&quot;&#x27;+!!on+&#x27;&quot;&#x27;:&#x27;&#x27;)+&#x27;&gt;&lt;i class=&quot;ti &#x27;+ic+&#x27;&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/button&gt;&#x27;}
+function rows(v,hv,mo){var a1=&#x27;&#x27;,a2=&#x27;&#x27;,m=&#x27;&#x27;;
+if(v===&#x27;B&#x27;){a1=&#x27;&lt;span class=&quot;ac&quot;&gt;&#x27;+btn(&#x27;ti-download&#x27;,&#x27;Unduh&#x27;)+btn(&#x27;ti-arrow-back-up&#x27;,&#x27;Lompat ke pesan&#x27;)+&#x27;&lt;/span&gt;&#x27;;a2=&#x27;&lt;span class=&quot;ac&quot;&gt;&#x27;+btn(&#x27;ti-arrow-back-up&#x27;,&#x27;Lompat ke pesan&#x27;)+&#x27;&lt;/span&gt;&#x27;}
+if(v===&#x27;C&#x27;){a1=&#x27;&lt;span class=&quot;ac&quot;&gt;&#x27;+btn(&#x27;ti-dots&#x27;,&#x27;Aksi lain&#x27;,mo,1)+&#x27;&lt;/span&gt;&#x27;;a2=&#x27;&lt;span class=&quot;ac&quot;&gt;&#x27;+btn(&#x27;ti-dots&#x27;,&#x27;Aksi lain&#x27;,0,1)+&#x27;&lt;/span&gt;&#x27;}
+if(mo)m=MENU.replace(&#x27;fmenu open&#x27;,&#x27;fmenu open&#x27;+(v===&#x27;A&#x27;?&#x27; at&#x27;:&#x27;&#x27;));
+return &#x27;&lt;div class=&quot;li fl&#x27;+(hv?&#x27; hv&#x27;:&#x27;&#x27;)+&#x27;&quot; tabindex=&quot;0&quot;&gt;&lt;i class=&quot;ti ti-file-type-pdf&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;span class=&quot;nm&quot;&gt;release-notes.pdf&lt;/span&gt;&lt;span class=&quot;sz&quot;&gt;84 KB&lt;/span&gt;&#x27;+a1+m+&#x27;&lt;/div&gt;&#x27;+
+&#x27;&lt;div class=&quot;li fl&quot; tabindex=&quot;0&quot;&gt;&lt;i class=&quot;ti ti-file-text&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;span class=&quot;nm&quot;&gt;ringkasan.md&lt;/span&gt;&lt;span class=&quot;sz&quot;&gt;3 KB&lt;/span&gt;&#x27;+a2+&#x27;&lt;/div&gt;&#x27;}
+var ST={A:[&#x27;A&#x27;,0,0],Am:[&#x27;A&#x27;,1,1],B:[&#x27;B&#x27;,0,0],Bh:[&#x27;B&#x27;,1,0],C:[&#x27;C&#x27;,0,0],Ch:[&#x27;C&#x27;,1,0],Cm:[&#x27;C&#x27;,1,1]};
+function setL(k){card.classList.remove(&#x27;fm&#x27;,&#x27;vA&#x27;,&#x27;vB&#x27;,&#x27;vC&#x27;);
+if(k===&#x27;0&#x27;){cb.innerHTML=orig;card.classList.remove(&#x27;op&#x27;)}
+else{var t=ST[k];cb.innerHTML=rows(t[0],t[1],t[2]);card.classList.add(&#x27;op&#x27;,&#x27;fm&#x27;,&#x27;v&#x27;+t[0])}
+$(&#x27;lcap&#x27;).textContent=CAP[k];document.querySelectorAll(&#x27;[data-fl]&#x27;).forEach(function(x){x.classList.toggle(&#x27;on&#x27;,x.dataset.fl===k)})}
+document.querySelectorAll(&#x27;[data-fl]&#x27;).forEach(function(x){x.onclick=function(){setL(x.dataset.fl)}});
+cb.addEventListener(&#x27;contextmenu&#x27;,function(e){var r=e.target.closest(&#x27;.fl&#x27;);if(r&amp;&amp;card.classList.contains(&#x27;vA&#x27;)){e.preventDefault();cb.querySelectorAll(&#x27;.fmenu&#x27;).forEach(function(n){n.remove()});r.insertAdjacentHTML(&#x27;beforeend&#x27;,MENU.replace(&#x27;fmenu open&#x27;,&#x27;fmenu open at&#x27;))}});
+cb.addEventListener(&#x27;click&#x27;,function(e){var b=e.target.closest(&#x27;.ab[aria-haspopup]&#x27;);if(!b)return;var r=b.closest(&#x27;.fl&#x27;),m=r.querySelector(&#x27;.fmenu&#x27;),o=!m;if(m)m.remove();else r.insertAdjacentHTML(&#x27;beforeend&#x27;,MENU);b.classList.toggle(&#x27;on&#x27;,o);b.setAttribute(&#x27;aria-expanded&#x27;,o)});
+cb.addEventListener(&#x27;keydown&#x27;,function(e){if(e.key===&#x27;Escape&#x27;)cb.querySelectorAll(&#x27;.fmenu&#x27;).forEach(function(n){n.remove()})});})();
 &lt;/script&gt;
 &lt;script&gt;
 window.sendPrompt=function(t){console.info(&#x27;sendPrompt:&#x27;,t)};window.openLink=function(){};
