@@ -83,3 +83,6 @@ CI hijau. Diminta: jalankan gerbang 1.2 `subagen`, berat nama 500 sesuai mockup.
 
 ### 2026-11-09 — pilihan pemilik
 Warna `cod`: A violet (token `--status-pro-*` baru di Works). PR 366: varian B dihapus lalu merge.
+
+### 2026-11-09 — merge
+PR 365 merge (711dd742). CI hijau; satu kunci `subagen` di gerbang (diverifikasi main chat). Sisa: sisi Works gerbang 1.2 difoto oleh skrip Electron, bukan gerbang; baris "Started N subagents" di chat diuji unit, belum di Electron (seed tanpa frame `subagent_activity`).
