@@ -7,7 +7,7 @@ Arsip semua sesi worktree yang dimulai main chat Fase 14b: brief, model/effort, 
 - "ikut main chat" berarti sesi tidak diberi model/effort sendiri (mewarisi main chat).
 - Mulai gelombang 4, brief tiap sesi baru ditulis ke folder ini sebelum sesi dimulai.
 
-## Penugasan (106)
+## Penugasan (107)
 
 | Mulai | Sesi | Judul | Model | Effort | PR | Status PR |
 |---|---|---|---|---|---|---|
@@ -117,6 +117,7 @@ Arsip semua sesi worktree yang dimulai main chat Fase 14b: brief, model/effort, 
 | 2026-11-09 | [p6-4a-mockup-aksi-files](p6-4a-mockup-aksi-files.md) | 14b 6.4a Mockup aksi baris Files (4C) | claude-sonnet-5-5 | medium | — | — |
 | 2026-11-09 | [p6-5a-mockup-pilih-jawaban](p6-5a-mockup-pilih-jawaban.md) | 14b 6.5a Mockup pemilihan jawaban + Sources (4C) | claude-sonnet-5-5 | medium | — | — |
 | 2026-11-09 | [t6-screenshot-cdp](t6-screenshot-cdp.md) | 14b T6 Timeout CDP Page.captureScreenshot | claude-sonnet-5-5 | medium | — | — |
+| 2026-11-09 | [p6-6-subagen](p6-6-subagen.md) | 14b 6.6 Kartu Subagen (4C) | claude-sonnet-5-5 | medium | — | — |
 
 ## Side chat dan tanya-jawab (bukan penugasan, 16)
 
