@@ -50,3 +50,6 @@ Repo Works (Electron + React + FastAPI + SQLite lokal), Fase 14b. CI berjalan di
 
 ### 2026-11-09
 Temuan awal sesi: suite tidak deadlock. Durasinya makin panjang (10,6 menit → 18 menit di PR 340 → sekitar 21 menit), sehingga melewati batas `faulthandler` 20 menit. Sesi sedang mengukur durasi per tes.
+
+### 2026-11-09 — merge
+PR 349 merge (abf79a8c), CI hijau. Akar: durasi suite bergantung beban mesin (7,6–20,3 menit). Batas job 45 menit tetap ada.

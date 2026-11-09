@@ -44,3 +44,8 @@ Langkah awal: `git fetch origin`, lalu reset branch ke `origin/main`. Baca `CLAU
 ## Latar (background)
 
 Repo Works (Electron + React + FastAPI + SQLite lokal), Fase 14b batch 4B. Pemilik memilih varian B "Run in background" (mockup PR 345, desain 5.7b PR 346). Setelah giliran dilepas ke latar, composer terbuka lagi, padahal backend belum menolak giliran kedua di percakapan yang sama. Keputusan pemilik: pesan baru selagi giliran berjalan di latar ditolak dengan 409 `conversation_busy`. Paralel: S1 (adopsi backend). Main chat (Opus) memantau CI dan merge. Balas bahasa Indonesia, ringkas.
+
+## Catatan main chat
+
+### 2026-11-09
+PR 347 merge (a9aad2ac), CI hijau. Risiko untuk S3: pesan yang dikirim tepat setelah Stop bisa kena 409 bila Run lama belum selesai.

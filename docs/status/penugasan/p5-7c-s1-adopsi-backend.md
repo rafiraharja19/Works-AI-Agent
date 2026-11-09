@@ -53,3 +53,8 @@ Langkah awal: `git fetch origin`, lalu reset branch ke `origin/main`. Baca `CLAU
 ## Latar (background)
 
 Repo Works (Electron + React + FastAPI + SQLite lokal), Fase 14b batch 4B. Pemilik memilih varian B "Run in background" (mockup PR 345): memindah giliran yang sedang berjalan ke latar. Desainnya ada di 5.7b (PR 346). Keputusan pemilik: Opsi A; slot 3 dibagi; kind `bg` tanpa migrasi; buka ulang menyambung otomatis; pesan baru ditolak 409 `conversation_busy` (itu bagian S2). Urutan irisan: S1 dan S2 paralel, lalu S3 (UI store), S4 (menu, PR 344), S5 (dokumen). Main chat (Opus) memantau CI dan merge. Balas bahasa Indonesia, ringkas.
+
+## Catatan main chat
+
+### 2026-11-09
+PR 348 merge (ccae64b1), CI hijau.

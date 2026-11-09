@@ -65,3 +65,6 @@ Repo Works (Electron + React + FastAPI + SQLite lokal), Fase 14b, gelombang 4 ba
 
 ### 2026-11-08
 Tambahan: `rounded-card` di `session-rail.tsx:93` tidak terdefinisi (kartu rail bersudut siku; regresi 4.6) → ganti token 12px yang ada. Jalankan ulang `side-chat-interaksi` dan `activity-interaksi`.
+
+### 2026-11-09 — merge
+PR 343 merge (e13d48a9). Sisa: `activity-interaksi` macet lokal; tes Move→Left usang; `developer-section.tsx` masih memakai `rounded-card`.
