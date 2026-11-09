@@ -157,6 +157,14 @@ function BotPage() {
   const contextRatio = contextUsage?.limit_tokens ? contextUsage.used_tokens / contextUsage.limit_tokens : null;
   const reconnecting = messages.some((m) => m.role === "bot" && m.streaming && m.reconnecting);
   const noticeKind = pickNotice({ offline, reconnecting, contextRatio });
+  // Giliran yang dipindah ke latar (5.7c): kueri sama dengan kartu Background tasks (cache bersama).
+  const turnInBackground = useQuery({
+    queryKey: ["background", conversationId],
+    queryFn: () => backgroundApi.list(),
+    enabled: Boolean(conversationId) && !incognito,
+    refetchInterval: (query) => (query.state.data?.some((run) => run.status === "running") ? 4000 : false),
+    select: (runs) => runs.some((run) => run.status === "running" && run.conversation_id === conversationId && run.source_conversation_id === conversationId),
+  }).data === true;
   const pluginCommands = useQuery({ queryKey: ["plugin-commands"], queryFn: pluginCommandsApi.list, staleTime: 60_000, retry: false }).data;
   // `/compact [fokus]` (15.3-c) dijalankan sebagai perintah, bukan dikirim sebagai pesan.
   // `/model [nama]` (15.3-d): tanpa nama menampilkan pilihan; dengan nama mengganti model percakapan ini (`auto` = otomatis).
@@ -232,6 +240,7 @@ function BotPage() {
   };
   const moveToBackground = async (): Promise<void> => {
     if (!(await moveTurnToBackground())) return;
+    void queryClient.invalidateQueries({ queryKey: ["background"] });
     notify.undo("Moved to background", {
       label: "View task",
       onClick: () => {
@@ -650,9 +659,9 @@ function BotPage() {
           </UnstyledButton>
         </div>
       )}
-      {tree && !pending && !activeQuestion && messages.at(-1)?.role === "user" && (
+      {tree && !pending && !activeQuestion && (turnInBackground || messages.at(-1)?.role === "user") && (
         <p className="border-b border-border px-4 py-2 text-body text-muted-foreground" role="status">
-          {t("bot.treeUnanswered")}
+          {turnInBackground ? t("bot.turnInBackground") : t("bot.treeUnanswered")}
         </p>
       )}
       {isLanding && (

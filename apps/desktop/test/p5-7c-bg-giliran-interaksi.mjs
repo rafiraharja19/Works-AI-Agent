@@ -157,6 +157,8 @@ async function suite(theme, ids) {
   if (!(await ev(`!!document.querySelector("[data-session-rail]")`))) await click(`document.querySelector("[data-rail-toggle]")`);
   const card = await waitFor(() => ev(`document.querySelector("[data-session-rail]")?.innerText.includes("Moved turn")`), 10000);
   check(`kartu Background tasks memuat "Moved turn" [${theme}]`, Boolean(card), await ev(`document.querySelector("[data-session-rail]")?.innerText.replace(/\\s+/g, " ").slice(0, 200)`));
+  const note = await waitFor(() => ev(`document.body.innerText.includes("This answer is still running in the background")`), 8000);
+  check(`keterangan giliran di latar menggantikan "no saved answer" [${theme}]`, Boolean(note) && !(await ev(`document.body.innerText.includes("no saved answer")`)));
   await shot(`${theme}-3-sesudah`);
 
   // 4. kirim pesan saat berjalan di latar: ditolak, teks tetap
