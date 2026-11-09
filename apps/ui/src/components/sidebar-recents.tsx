@@ -27,6 +27,7 @@ import { listMessages, type ConversationRow } from "@/lib/conversations";
 import { lampFor, type ConversationLamp } from "@/lib/conversation-status";
 import { CHANNEL_FILTERS, groupByChannel, readCollapsedChannels, writeCollapsedChannels, type ChannelGroup } from "@/lib/conversation-channels";
 import { ConversationStatusDot } from "@/components/conversation-status-dot";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import {
   buildConversationExport,
   downloadExport,
@@ -318,21 +319,6 @@ export function SidebarRecents() {
       <div className="sr-only" role="status" aria-live="polite">
         {announcement}
       </div>
-      {multiChannel ? (
-        <div role="group" aria-label="Filter by channel" className="flex flex-wrap gap-0.5 px-2 pb-2">
-          {CHANNEL_FILTERS.filter((entry) => entry.id === "all" || channels.some((channel) => channel.id === entry.id)).map((entry) => (
-            <UnstyledButton
-              key={entry.id}
-              type="button"
-              aria-pressed={activeFilter === entry.id}
-              onClick={() => setFilter(entry.id)}
-              className={`inline-flex min-h-6 items-center rounded-full px-2 text-caption transition-colors ${activeFilter === entry.id ? "bg-surface-2 font-semibold text-foreground" : "text-muted-foreground hover:text-foreground"}`}
-            >
-              {entry.label}
-            </UnstyledButton>
-          ))}
-        </div>
-      ) : null}
       <OverlayScroll className="space-y-0.5 px-3 pb-4" deps={conversations.length}>
         {conversations.length === 0 ? (
           <p className="py-6 text-center text-footnote text-muted-foreground">
@@ -351,6 +337,15 @@ export function SidebarRecents() {
             )}
             {conversations.some((conversation) => !conversation.pinned) && (
               <p className="px-2.5 pb-1 pt-2.5 text-footnote text-muted-foreground">Recents</p>
+            )}
+            {multiChannel && (
+              <SegmentedControl
+                label="Filter by channel"
+                value={activeFilter}
+                onChange={setFilter}
+                options={CHANNEL_FILTERS.filter((entry) => entry.id === "all" || channels.some((channel) => channel.id === entry.id)).map((entry) => ({ value: entry.id, label: entry.label }))}
+                className="mx-1.5 mb-1.5 mt-0.5 flex"
+              />
             )}
             {(multiChannel && activeFilter === "all" ? channels : groupByChannel(visible)).map((channel) => {
               const rows = channel.rows.filter((conversation) => !conversation.pinned);
