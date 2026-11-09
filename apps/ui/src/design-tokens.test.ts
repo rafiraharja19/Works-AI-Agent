@@ -322,7 +322,7 @@ describe("permukaan dan bayangan bertoken", () => {
   });
 
   it("hanya tiga token bayangan", () => {
-    expect([...css.matchAll(/^\s*(--shadow-[\w-]+):/gm)].map((match) => match[1]).sort()).toEqual(["--shadow-active-bar", "--shadow-popover", "--shadow-window"]);
+    expect([...css.matchAll(/^\s*(--shadow-[\w-]+):/gm)].map((match) => match[1]).sort()).toEqual(["--shadow-popover", "--shadow-window"]);
   });
 });
 

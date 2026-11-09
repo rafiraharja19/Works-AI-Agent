@@ -343,12 +343,11 @@ async function suite9d(theme) {
   const gotSpinner = await waitFor(async () => {
     await ev(`(window.dispatchEvent(new Event("focus")), document.dispatchEvent(new Event("visibilitychange")), true)`);
     await sleep(500);
-    return ev(`!!document.querySelector("[data-conv-spinner]")`);
+    return ev(`!!document.querySelector('[data-conv-dot="generating"]')`);
   }, 20_000);
-  check("9d: Recents memakai spinner untuk percakapan yang bekerja", Boolean(gotSpinner));
-  check("9d: percakapan menunggu jawaban memakai titik biru berkedip", await ev(`!!document.querySelector(".conv-lamp--awaiting_input")`));
-  check("9d: percakapan belum dibaca memakai titik hijau tetap", await ev(`!!document.querySelector(".conv-lamp--unread")`));
-  check("9d: setiap baris riwayat menyisakan slot penanda selebar spinner", await ev(`(() => { const slots = [...document.querySelectorAll("[data-conv-slot]")]; return slots.length >= 3 && new Set(slots.map((s) => Math.round(s.getBoundingClientRect().width))).size === 1; })()`));
+  check("9d: Recents menandai percakapan yang bekerja (titik generating, 14b 5.5)", Boolean(gotSpinner));
+  check("9d: percakapan menunggu jawaban memakai titik warning tanpa kedip (14b 5.5)", await ev(`!!document.querySelector('[data-conv-dot="awaiting_input"]')`));
+  check("9d: percakapan belum dibaca memakai titik muted (14b 5.5)", await ev(`!!document.querySelector('[data-conv-dot="unread"]')`));
   await shot(`${theme}-9d-recents`);
 }
 

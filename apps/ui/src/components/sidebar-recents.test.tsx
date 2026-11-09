@@ -97,37 +97,37 @@ describe("Recents (14b.2b)", () => {
     expect(container.querySelector(".conv-lamp")).toBeNull();
   });
 
-  it("percakapan yang bekerja memakai spinner, yang menunggu jawaban memakai titik biru (14b.9d)", async () => {
+  it("titik status 8px di kanan judul: generating, waiting, dan unread punya warna sendiri, tanpa kedip (14b 5.5)", async () => {
     stubBackend({
       "GET /api/conversations": {
         conversations: [
           row("a", "Alpha chat", { ai_status: "generating", ai_status_at: new Date().toISOString() }),
           row("b", "Beta chat", { ai_status: "awaiting_input", ai_status_at: new Date().toISOString() }),
-          row("c", "Gamma chat"),
+          row("c", "Gamma chat", { unread: true }),
+          row("d", "Delta chat"),
         ],
       },
     });
     const { container } = renderWithApp(<AppSidebar {...base} />, "/chat");
     await screen.findByText("Alpha chat");
-    expect(container.querySelectorAll("[data-conv-spinner]")).toHaveLength(1);
-    expect(container.querySelector(".conv-lamp--generating")).toBeNull();
-    expect(container.querySelectorAll(".conv-lamp--awaiting_input")).toHaveLength(1);
-    expect(container.querySelectorAll(".conv-lamp, [data-conv-spinner]")).toHaveLength(2);
+    const dot = (title: string) => screen.getByText(title).closest("[data-hit], div")!.querySelector("[data-conv-dot]");
+    expect(dot("Alpha chat")?.getAttribute("data-conv-dot")).toBe("generating");
+    expect(dot("Alpha chat")?.className).toContain("bg-accent-link");
+    expect(dot("Beta chat")?.getAttribute("data-conv-dot")).toBe("awaiting_input");
+    expect(dot("Beta chat")?.className).toContain("bg-warning");
+    expect(dot("Beta chat")?.className).not.toContain("animate");
+    expect(dot("Gamma chat")?.getAttribute("data-conv-dot")).toBe("unread");
+    expect(dot("Gamma chat")?.className).toContain("bg-muted-foreground");
+    expect(dot("Delta chat")).toBeNull();
+    expect(container.querySelectorAll("[data-conv-dot]")).toHaveLength(3);
+    expect(container.querySelector("[data-conv-spinner], .conv-lamp")).toBeNull();
   });
 
-  it("setiap baris riwayat menyisakan slot penanda yang sama, ada penanda atau tidak (judul rata)", async () => {
-    stubBackend({
-      "GET /api/conversations": {
-        conversations: [row("a", "Alpha chat", { ai_status: "generating", ai_status_at: new Date().toISOString() }), row("b", "Beta chat"), row("c", "Gamma chat", { unread: true })],
-      },
-    });
-    const { container } = renderWithApp(<AppSidebar {...base} />, "/chat");
-    await screen.findByText("Alpha chat");
-    const slots = container.querySelectorAll("[data-conv-slot]");
-    expect(slots).toHaveLength(3);
-    expect(new Set([...slots].map((slot) => slot.className)).size).toBe(1);
-    expect(screen.getByText("Beta chat").closest("[data-conv-slot]")).toBeNull();
-    expect(slots[1].children).toHaveLength(0);
+  it("baris terpilih memakai surface-2 rata tanpa penanda aktif", () => {
+    const recents = readFileSync(new NodeURL("./sidebar-recents.tsx", import.meta.url), "utf8");
+    expect(recents).not.toContain("shadow-active-bar");
+    expect(recents).not.toContain("bg-accent/10");
+    expect(recents).toContain("bg-surface-2 text-foreground");
   });
 
   it("moved Archived and Incognito out of the list and off the sidebar (G1)", () => {
