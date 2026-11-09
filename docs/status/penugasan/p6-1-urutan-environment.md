@@ -63,3 +63,8 @@ Langkah awal: `git fetch origin`, lalu reset branch ke `origin/main`. Branch har
 ## Latar (background)
 
 Repo Works (Electron + React + FastAPI + SQLite lokal), Fase 14b gelombang 4. Batch 4A (komponen dasar) dan 4B (shell P5) sudah merge. Batch 4C mengisi kartu rail (P6), berurutan: 6.1 → (6.3, 6.4, 6.5 paralel) → 6.6 → 6.2. Mockup `docs/design/mockup-14b.html` adalah sumber kebenaran; nilai tanpa token memakai token terdekat. Main chat (Opus) memantau CI dan merge. Balas bahasa Indonesia, ringkas.
+
+## Catatan main chat
+
+### 2026-11-09
+PR 358 ditahan. Baris folder: mockup menampilkan path abu, PR menaruh Change… di tempat path. Pemilik: "Buat mockup dulu" (6.1a, `p6-1a-mockup-baris-folder.md`). Titik berhenti Output dan Remote tidak terpicu.
