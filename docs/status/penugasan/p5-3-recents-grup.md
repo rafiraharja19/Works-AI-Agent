@@ -63,3 +63,6 @@ PR 350 ditahan. Sesi memutuskan sendiri indentasi 10px untuk mode satu kanal. Pe
 
 ### 2026-11-09 — pilihan pemilik
 Varian A (rata 10px) untuk mode satu kanal. PR 352: varian B dihapus, lalu merge. PR 350 tidak perlu diubah.
+
+### 2026-11-09 — merge
+PR 350 merge. CI pertama gagal di `test:activity-interaksi` tanpa tes gagal bernama (dugaan macet); rerun hijau. Ini kejadian kedua setelah macet lokal di 5.8b, jadi kandidat T5.

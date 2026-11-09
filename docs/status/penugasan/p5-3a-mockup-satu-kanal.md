@@ -45,3 +45,8 @@ Tambah tombol keadaan untuk berpindah varian, dan caption singkat per varian.
 ## Latar (background)
 
 Repo Works (Electron + React + FastAPI + SQLite lokal), Fase 14b batch 4B, lajur A sidebar. Mockup `docs/design/mockup-14b.html` adalah sumber kebenaran visual dan satu-satunya berkas mockup. PR mockup tidak di-merge sebelum pemilik menyetujui screenshot (pola PR 336, 338, 345). PR 350 (5.3) ditahan sampai varian dipilih. Main chat (Opus) mengorkestrasi. Balas bahasa Indonesia, ringkas.
+
+## Catatan main chat
+
+### 2026-11-09
+Pemilik memilih varian A. PR 352 merge (78fa5eaa).

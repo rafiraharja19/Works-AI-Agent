@@ -59,3 +59,8 @@ Langkah awal: `git fetch origin`, lalu reset branch ke `origin/main`. Branch har
 ## Latar (background)
 
 Repo Works (Electron + React + FastAPI + SQLite lokal), Fase 14b batch 4B. Pemilik memilih varian B "Run in background" (mockup PR 345, desain PR 346): memindah giliran yang sedang berjalan ke latar. Backend sudah di `main`: S1 adopsi (PR 348) dan S2 penjaga 409 `conversation_busy` (PR 347). S3 adalah lapisan store UI. S4 (menu ⋯ + kartu, PR 344) menyusul. Main chat (Opus) memantau CI dan merge. Balas bahasa Indonesia, ringkas.
+
+## Catatan main chat
+
+### 2026-11-09
+PR 351 merge (779e9e6b), CI hijau. Status latar dipantau tiap 4 detik, maks 20 menit. Teks belum lewat i18n.
