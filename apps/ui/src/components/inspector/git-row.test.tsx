@@ -52,7 +52,7 @@ describe("GitRow", () => {
     const { router } = renderWithApp(<GitRow conversationId="c1" pending={false} folder="D:/w/feat" />, "/chat");
     fireEvent.click(await screen.findByRole("button", { name: "Connect GitHub" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/knowledge"));
-    expect(router.state.location.search).toMatchObject({ tab: "catalog" });
+    expect(router.state.location.search).toMatchObject({ tab: "catalog", item: "github" });
     expect(screen.queryByText("me/works")).toBeNull();
   });
 

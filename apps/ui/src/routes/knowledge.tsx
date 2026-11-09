@@ -16,8 +16,10 @@ const TABS = [
 type TabId = (typeof TABS)[number]["id"];
 
 export const Route = createFileRoute("/knowledge")({
-  validateSearch: (search: Record<string, unknown>): { tab: TabId } => ({
+  validateSearch: (search: Record<string, unknown>): { tab: TabId; item?: string } => ({
     tab: TABS.some((tab) => tab.id === search.tab) ? (search.tab as TabId) : "memory",
+    // Id item katalog yang disorot sekejap (Connect GitHub di kartu Environment); hanya dipakai tab Catalog.
+    ...(typeof search.item === "string" && search.item ? { item: search.item } : {}),
   }),
   component: KnowledgePage,
 });

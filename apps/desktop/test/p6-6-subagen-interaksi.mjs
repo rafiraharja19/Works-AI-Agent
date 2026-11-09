@@ -1,6 +1,6 @@
 /**
  * Uji interaksi 6.6 (kartu Subagents di rail) di Electron nyata lewat CDP, terang dan gelap, 1280 dan 1712: subagen berjalan (kartu, langkah, log),
- * log bertambah, tombol stop memanggil API, subagen selesai pindah ke grup "N finished", klik baris Finished menyorot dan membuka kartu.
+ * log bertambah, tombol stop memanggil API, subagen selesai pindah ke grup "N finished", klik baris Finished menyorot dan membuka kartu, dan klik anak baris "Started N subagents" di chat menyorot kartu yang sama (stream tiruan).
  * Data seed SEMENTARA (WORKS_DATA_DIR). Run "berjalan" disisipkan setelah backend menyala (start backend menandai run berjalan sebagai batal).
  * Catatan: run seed tidak punya thread nyata, jadi stop menerima 409 dari backend; yang diuji di sini adalah panggilan POST-nya.
  *
@@ -123,6 +123,48 @@ async function suite(theme, width, first) {
   await shot(`${tag}-sorot`);
   check("sorotan hilang sendiri (~1,2 dtk)", !!(await waitFor(() => ev(`!${CARDS}[0].hasAttribute("data-active")`), 3000)));
   await shot(`${tag}-selesai`);
+
+  // chat -> rail: baris "Started N subagents" dari stream tiruan, run id = run nyata di DB
+  const ids = agentPy(`from store import db
+print(",".join(r["id"] for r in db.rows("SELECT id FROM subagent_runs ORDER BY created_at LIMIT 2")))`).split(",");
+  await openDemo();
+  await ev(`(() => {
+    window.__sent = [];
+    const realFetch = window.fetch.bind(window);
+    window.fetch = (input, init) => {
+      const url = typeof input === "string" ? input : input.url;
+      if (!url.endsWith("/api/chat/stream")) return realFetch(input, init);
+      window.__sent.push(1);
+      const enc = new TextEncoder();
+      let controller;
+      const body = new ReadableStream({ start(c) { controller = c; } });
+      init?.signal?.addEventListener("abort", () => { try { controller.error(new DOMException("Aborted", "AbortError")); } catch {} });
+      window.__push = (frame) => controller.enqueue(enc.encode("data: " + JSON.stringify(frame) + String.fromCharCode(10, 10)));
+      window.__close = () => controller.close();
+      return Promise.resolve(new Response(body, { status: 200, headers: { "Content-Type": "text/event-stream", "X-Task-Id": "t-p66" } }));
+    };
+  })()`);
+  await waitFor(() => ev(`!!document.querySelector("[data-composer-input]")`));
+  await click(`document.querySelector("[data-composer-input]")`);
+  await page.send("Input.insertText", { text: "uji delegasi" });
+  for (let attempt = 0; attempt < 5 && !(await ev(`window.__sent.length >= 1`)); attempt++) {
+    await page.send("Input.dispatchKeyEvent", { type: "keyDown", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13, text: String.fromCharCode(13) });
+    await page.send("Input.dispatchKeyEvent", { type: "keyUp", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
+    await waitFor(() => ev(`window.__sent.length >= 1`), 4000);
+  }
+  await waitFor(() => ev(`typeof window.__push === "function"`));
+  for (const [index, id] of ids.entries()) await ev(`window.__push(${JSON.stringify({ type: "subagent_activity", run_id: id, profile: index ? "Peneliti B" : "Peneliti", status: "completed", tokens: 900 })})`);
+  await waitFor(() => ev(`!!document.querySelector("[data-activity-subagents] button")`), 8000);
+  if (!(await waitFor(() => ev(`document.querySelectorAll("[data-activity-subagents] [data-subagent-row]").length`), 3000))) await click(`document.querySelector("[data-activity-subagents] button")`); // semua selesai -> bagian tertutup
+  const rows = `[...document.querySelectorAll("[data-activity-subagents] [data-subagent-row] button")]`;
+  check("chat: 'Started 2 subagents' dengan 2 anak baris", !!(await waitFor(() => ev(`/Started 2 subagents/.test(document.querySelector("[data-activity-subagents]")?.innerText ?? "") && ${rows}.length === 2`), 8000)), String(await ev(`document.querySelector("[data-activity-subagents]")?.innerText`)));
+  await shot(`${tag}-chat-subagen`);
+  await click(`${rows}[1]`);
+  check("klik anak baris di chat: kartu subagen di rail muncul dan tersorot", !!(await waitFor(() => ev(`${CARDS}.some((c) => c.dataset.subagentCard === ${JSON.stringify(ids[1])} && c.hasAttribute("data-active"))`), 3000)), String(await ev(`${CARDS}.map((c) => c.dataset.subagentCard + (c.hasAttribute("data-active") ? "*" : "")).join()`)));
+  check("awal kartu tersorot terlihat di viewport", await ev(`(() => { const c = ${CARDS}.find((x) => x.dataset.subagentCard === ${JSON.stringify(ids[1])}); const r = c?.getBoundingClientRect(); return !!r && r.top >= 0 && r.top < window.innerHeight - 40; })()`));
+  await shot(`${tag}-chat-sorot`);
+  check("sorotan dari chat hilang sendiri", !!(await waitFor(() => ev(`${CARDS}.every((c) => !c.hasAttribute("data-active"))`), 3000)));
+  await ev(`window.__close()`);
 }
 
 try {
