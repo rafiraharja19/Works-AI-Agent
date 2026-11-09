@@ -10,6 +10,7 @@ import { ChatExplainMarkers } from "@/components/chat-explain-markers";
 import { FeatureBoundary } from "@/components/feature-boundary";
 import { BackgroundTasksCard } from "@/components/inspector/background-tasks-card";
 import { SourcesCard } from "@/components/inspector/sources-card";
+import { SubagentsCard } from "@/components/inspector/subagents-card";
 import { ConversationMenu } from "@/components/conversation-menu";
 import { settleTurnMinHeight, shouldDropTurnSpacer } from "@/lib/turn-spacer";
 import { ChatDock } from "@/components/chat-dock";
@@ -832,6 +833,7 @@ function BotPage() {
                   onJumpToMessage={jumpToArtifactMessage}
                 />
                 <SourcesCard messages={messages} />
+                <SubagentsCard conversationId={incognito ? null : conversationId} pending={pending} />
               </SessionRail>
                 </div>
               }

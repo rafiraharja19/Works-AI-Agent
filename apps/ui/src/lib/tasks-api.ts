@@ -156,7 +156,12 @@ export type AuditEntry = {
   detail: string | null;
 };
 
+/** Satu langkah run subagen (frame tool_activity yang dicatat backend, 14b.B4b). */
+export type SubagentEvent = { seq: number; created_at: string; id?: string; name?: string; kind?: string; summary?: string; status?: string };
+
 export const historyApi = {
+  subagentEvents: async (runId: string) => (await apiJson<{ events: SubagentEvent[] }>(`/api/subagents/runs/${enc(runId)}/events?limit=400`)).events,
+  stopSubagentRun: (runId: string) => apiJson(`/api/subagents/runs/${enc(runId)}/stop`, { method: "POST" }),
   subagentRuns: async (parentTaskId?: string) => (await apiJson<{ runs: SubagentRun[] }>(`/api/subagents/runs?limit=100${parentTaskId ? `&parent_task_id=${enc(parentTaskId)}` : ""}`)).runs,
   audit: async (tool?: string) => (await apiJson<{ entries: AuditEntry[] }>(`/api/audit?limit=200${tool ? `&tool=${enc(tool)}` : ""}`)).entries,
 };
