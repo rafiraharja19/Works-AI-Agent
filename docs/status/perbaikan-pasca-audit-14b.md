@@ -1,10 +1,10 @@
 # Perbaikan pasca-audit demo 14b (P0–P11)
 - Status: berjalan
-- Diperbarui: 2026-11-08 (main chat, Opus; batch 4A selesai)
+- Diperbarui: 2026-11-09 (main chat, Opus; batch 4B selesai)
 - Branch / worktree: satu branch per sub-phase `fase-14b-<id>-<slug>` dari `origin/main`; P0.1 = `fase-14b-p0-1-dokumen` di `D:\VSCode\Works-p0-1-dokumen`
-- Langkah terakhir selesai: batch 4A merge (PR 327–332: 4.2–4.6, 3.7b)
-- Langkah berikutnya: batch 4B [rencana-gelombang-4-pasca-audit.md](../design/rencana-gelombang-4-pasca-audit.md) (shell P5: lajur A 5.1–5.5, E 5.8, S 5.6–5.7), atas aba-aba pemilik
-- Menunggu: tidak ada (batch 4B dimulai 2026-11-08: 5.1 dan 5.8)
+- Langkah terakhir selesai: batch 4B merge (PR 335–357: 5.1–5.8 dengan sisipan 5.1a, 5.3a, 5.7a–d, 5.8a/b, T3–T5)
+- Langkah berikutnya: batch 4C [rencana-gelombang-4-pasca-audit.md](../design/rencana-gelombang-4-pasca-audit.md) (P6 isi rail 6.1–6.6), atas aba-aba pemilik
+- Menunggu: aba-aba pemilik untuk batch 4C
 - Rencana disetujui: [docs/design/rencana-perbaikan-pasca-audit-14b.md](../design/rencana-perbaikan-pasca-audit-14b.md)
 - Penugasan sesi (brief, model, PR): [penugasan/README.md](penugasan/README.md)
 - Bahan: 11 foto + revisi pemilik (nomor N = foto N), audit A/B/C di rencana
@@ -49,7 +49,28 @@ Status: ☐ belum · ◐ berjalan · ☑ merge · ⏸ menunggu pemilik. Kolom "B
 | 4.6 | Kartu rail | ☑ | [#332](https://github.com/rafiraharja19/Works-AI-Agent/pull/332) | 20270762 | vitest 1029 lulus (1 prism pra-ada); Electron `p4-6-kartu-rail-interaksi` 14/14 terang+gelap; docs/status/uji-14b/p4-6/ | ikon Output `FileOutput` (keputusan pemilik; mockup diam); body pakai grid-rows 0fr→1fr, bukan max-height; gerbang sandingan `sidebar` belum dijalankan; `RailRow` untuk P6 |
 | 4.7 | Konstanta motion (A2) | ☑ | [#320](https://github.com/rafiraharja19/Works-AI-Agent/pull/320) | d232bda5 | tes UI + `motion.test.ts`; tsc, eslint bersih | uji Electron/visual tidak dijalankan |
 | 4.8 | Skala z-index + composer-muted (A3) | ☑ | [#322](https://github.com/rafiraharja19/Works-AI-Agent/pull/322) | dbd1e83b | uji Electron `p4-8-z-interaksi` 20/20 terang+gelap; tes token | menu (100) di atas modal (90) dan rail = sidechat (40) demi tumpukan lama |
-| 5.1–5.8 | Shell | ☐ | | | | |
+| 5.1 | Wadah sidebar dan rail | ☑ | [#335](https://github.com/rafiraharja19/Works-AI-Agent/pull/335) | 143d2457 | Electron terang+gelap; CI hijau | mockup tombol lipat dan badge rail menyusul di 5.1a |
+| 5.1a | Mockup tombol lipat + badge rail | ☑ | [#336](https://github.com/rafiraharja19/Works-AI-Agent/pull/336) | d75ee65e | PNG gerbang `sidebar` | varian B dan opsi 1 dipilih pemilik |
+| 5.2 | Baris nav sidebar | ☑ | [#341](https://github.com/rafiraharja19/Works-AI-Agent/pull/341) | c2216437 | vitest 1047 (1 prism lama); Electron 20/20 | badge `bg-primary` #0066d6 vs mockup #0a84ff; radius logo 8; sandingan gerbang manual |
+| 5.3 | Recents dan grup | ☑ | [#350](https://github.com/rafiraharja19/Works-AI-Agent/pull/350) | 3073d762 | vitest 1053/1054; Electron 24/24 | mode satu kanal rata 10px (5.3a A) |
+| 5.3a | Mockup Recents satu kanal | ☑ | [#352](https://github.com/rafiraharja19/Works-AI-Agent/pull/352) | 78fa5eaa | PNG `sidebar-kanal` | varian A dipilih pemilik |
+| 5.4 | Filter kanal | ☑ | [#353](https://github.com/rafiraharja19/Works-AI-Agent/pull/353) | 5a47324c | Electron 33/33; CI hijau setelah T5 | filter sticky (keputusan pemilik; mockup diam); label 11px `text-caption` |
+| 5.5 | Baris riwayat terpilih + titik status | ☑ | [#357](https://github.com/rafiraharja19/Works-AI-Agent/pull/357) | 0bfc9f61 | vitest 1067; Electron 20/20 | gerbang `sidebar-kanal` belum punya keadaan titik; 'waiting for you' = `awaiting_input` |
+| 5.6 | Toolbar halaman chat | ☑ | [#339](https://github.com/rafiraharja19/Works-AI-Agent/pull/339) | bf12e05c | Electron terang+gelap; CI hijau | judul 500 (token `--text-toolbar-title`); label mode istilah Works |
+| 5.7 | Isi menu ⋯ + Run in background (S4) | ☑ | [#344](https://github.com/rafiraharja19/Works-AI-Agent/pull/344) | ad1f68bc | vitest 1066; Electron 24/24 | Chapters tidak dirender sampai 7.7; toast kanan bawah (5.7d A) |
+| 5.7a | Mockup Run in background | ☑ | [#345](https://github.com/rafiraharja19/Works-AI-Agent/pull/345) | 9269b986 | PNG `side-chat` | varian B dipilih pemilik |
+| 5.7b | Desain giliran ke latar | ☑ | [#346](https://github.com/rafiraharja19/Works-AI-Agent/pull/346) | 88d158c3 | `test_docs_sync` | Opsi A; kind `bg`; sambung otomatis; 409 busy |
+| 5.7c S1 | Backend adopsi | ☑ | [#348](https://github.com/rafiraharja19/Works-AI-Agent/pull/348) | ccae64b1 | offline 4887 / 0 gagal | cancel parsial hanya diuji sebatas `manager.stop` |
+| 5.7c S2 | Penjaga giliran ganda (409) | ☑ | [#347](https://github.com/rafiraharja19/Works-AI-Agent/pull/347) | a9aad2ac | offline 4880 / 0 gagal | resume sengaja tanpa penjaga |
+| 5.7c S3 | Store UI | ☑ | [#351](https://github.com/rafiraharja19/Works-AI-Agent/pull/351) | 779e9e6b | vitest 1059; 9 tes baru | polling status 4 dtk maks 20 mnt; teks belum i18n |
+| 5.7c S5 | Dokumen ARCHITECTURE | ☑ | [#356](https://github.com/rafiraharja19/Works-AI-Agent/pull/356) | a5ef19ed | `test_docs_sync` 4/4 | di §4 Runtime |
+| 5.7d | Mockup posisi toast | ☑ | [#354](https://github.com/rafiraharja19/Works-AI-Agent/pull/354) | 43aa8c0d | PNG `side-chat` | kanan bawah dipilih pemilik |
+| 5.8 | Area chat, rail melayang, side chat | ☑ | [#337](https://github.com/rafiraharja19/Works-AI-Agent/pull/337) | 67245329 | Electron terang+gelap; CI hijau | keadaan sempit menyusul di 5.8a/b |
+| 5.8a | Mockup layar sempit | ☑ | [#338](https://github.com/rafiraharja19/Works-AI-Agent/pull/338) | 50903e7b | PNG `side-chat` | 1280+Expand rail tutup otomatis; <1280 overlay |
+| 5.8b | Layar sempit: tutup otomatis + overlay | ☑ | [#343](https://github.com/rafiraharja19/Works-AI-Agent/pull/343) | e13d48a9 | Electron 124/124; side-chat 122/124 | tes Move→Left usang; `developer-section.tsx` masih `rounded-card`; radius panel 12 |
+| T3 | Tes supervisor goyah | ☑ | [#340](https://github.com/rafiraharja19/Works-AI-Agent/pull/340) | c2f3748f | 10/10 + 10/10 beban | — |
+| T4 | Suite offline: penjaga per tes | ☑ | [#349](https://github.com/rafiraharja19/Works-AI-Agent/pull/349) | abf79a8c | offline 3× 0 gagal | durasi suite bergantung beban mesin (7,6–20,3 mnt) |
+| T5 | Tes UI goyah (asyncUtilTimeout 5000) | ☑ | [#355](https://github.com/rafiraharja19/Works-AI-Agent/pull/355) | 500c4069 | vitest 5× + 5× beban; activity 3× 94/94 | bukti tidak langsung; worker vitest timeout di beban ekstrem; activity 13+ mnt |
 | 6.1–6.6 | Isi rail | ☐ | | | | |
 | 7.1–7.11 | Kolom chat | ☐ | | | | |
 | 8.1–8.5 | Settings + Inbox | ☐ | | | | |
