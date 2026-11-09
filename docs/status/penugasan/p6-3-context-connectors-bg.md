@@ -58,3 +58,6 @@ Pemilik: label status Connectors dipertahankan (status tidak hanya lewat warna).
 
 ### 2026-11-09 — CI
 PR 361: `ui-desktop` gagal karena `timeout CDP Page.captureScreenshot` di `activity-interaksi` (bukan berkas PR). Job diulang; akar ditangani T6.
+
+### 2026-11-09 — merge
+Konflik `session-cards-5e.test.tsx` (blok import) diselesaikan sesi (3f6f3f09). PR 361 merge (2927f056). CI hijau.
