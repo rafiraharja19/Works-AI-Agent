@@ -56,3 +56,6 @@ Langkah awal: merge biasa `origin/main` ke branch PR 344 (tanpa rebase/force pus
 
 ### 2026-11-09 — toast
 Pemilik memilih toast kanan bawah (5.7d A). PR 344 tidak perlu diubah. Perbaikan composer ada di commit 1864e88f.
+
+### 2026-11-09 — merge
+PR 344 merge (ad1f68bc) setelah T5 dan update-branch; CI hijau.

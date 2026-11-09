@@ -57,3 +57,6 @@ Repo Works (Electron + React + FastAPI + SQLite lokal), Fase 14b batch 4B, lajur
 - Label filter 11px sesuai mockup (token 11px yang ada; bila tidak ada, lapor).
 - Filter lengket di atas (sticky) saat Recents digulir.
 - Wajib sandingan dengan gerbang `sidebar-kanal`.
+
+### 2026-11-09 — merge
+PR 353 merge (5a47324c), CI hijau setelah T5.

@@ -58,3 +58,6 @@ Repo Works (Electron + React + FastAPI + SQLite lokal), Fase 14b. CI berjalan di
 
 ### 2026-11-09 — dihentikan pemilik
 Semua tugas dihentikan. Perubahan T5 belum di-commit, hanya ada di worktree `fase-14b-t5-vitest-goyah-552d21`: `apps/ui/src/test/setup.ts` (`asyncUtilTimeout` 5000) dan `vite.config.ts` (`setupFiles`). Uji `activity-interaksi` 3x belum selesai. PR 344 dan 353 merah (`ui-desktop` goyah) dan menunggu T5.
+
+### 2026-11-09 — merge
+PR 355 merge (500c4069). Sisa: worker vitest timeout saat start di bawah beban ekstrem; activity-interaksi lambat (13+ menit).
