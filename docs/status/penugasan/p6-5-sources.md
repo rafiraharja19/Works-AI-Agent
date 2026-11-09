@@ -57,3 +57,8 @@ Langkah awal: `git fetch origin`, lalu reset branch ke `origin/main`. Branch har
 ## Latar (background)
 
 Repo Works (Electron + React + FastAPI + SQLite lokal), Fase 14b gelombang 4 batch 4C (isi kartu rail P6). Sudah di `main`: komponen dasar 4A, shell 4B, dan 6.1 (urutan kartu + Environment, PR 358). 6.3, 6.4, dan 6.5 berjalan paralel di kartu yang berbeda, lalu menyusul 6.6 dan 6.2. Mockup `docs/design/mockup-14b.html` adalah sumber kebenaran; nilai tanpa token memakai token terdekat; keputusan visual yang tidak diatur mockup ditanyakan ke pemilik. Main chat (Opus) memantau CI dan merge. Balas bahasa Indonesia, ringkas.
+
+## Pesan lanjutan dari main chat
+
+### 2026-11-09 — titik berhenti
+Pemilihan jawaban (`.msel`) belum ada di Works. Mockup `sources` sudah menggambar dua keadaan. Pemilik: "Tetap buat mockup", lalu "Semua keadaan" (6.5a, `p6-5a-mockup-pilih-jawaban.md`). Sesi 6.5 menunggu.
