@@ -74,6 +74,7 @@ import {
   renameConversationTitle,
   setChatPrefill,
   toggleIncognito,
+  moveTurnToBackground,
 } from "@/lib/chat-store";
 import { useShortcut } from "@/hooks/use-shortcut";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -228,6 +229,16 @@ function BotPage() {
     } catch (error) {
       notify.error(error instanceof Error && error.message ? error.message : t("bot.bgFailed"), { cause: error });
     }
+  };
+  const moveToBackground = async (): Promise<void> => {
+    if (!(await moveTurnToBackground())) return;
+    notify.undo("Moved to background", {
+      label: "View task",
+      onClick: () => {
+        setRailOpen(true);
+        writeRailOpen(true);
+      },
+    });
   };
   const exportConversation = async (format: ConversationExportFormat): Promise<void> => {
     if (!activeConversation) return;
@@ -780,7 +791,7 @@ function BotPage() {
               incognito={incognito}
               onIncognito={() => toggleIncognito(!incognito)}
               onCompact={conversationId && !incognito ? () => void runCompact() : undefined}
-              onRunBackground={(instruction) => void runBackground(instruction)}
+              onRunInBackground={chatStreaming && conversationId && !incognito ? () => void moveToBackground() : undefined}
               onExport={incognito || !activeConversation ? undefined : exportConversation}
             />
               </>

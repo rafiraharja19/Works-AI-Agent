@@ -29,7 +29,7 @@ function setup(extra: Partial<ConversationMenuProps> = {}) {
     onFork: vi.fn(),
     onSideChat: vi.fn(),
     onCompact: vi.fn(),
-    onRunBackground: vi.fn(),
+    onRunInBackground: vi.fn(),
     onExport: vi.fn(),
     ...extra,
   };
@@ -87,12 +87,16 @@ describe("ConversationMenu (14b.5g)", () => {
     expect(props.onBackgroundTasks).toHaveBeenCalledTimes(1);
   });
 
-  it("Run in background mengirim teks tugas", async () => {
+  it("Run in background: aktif memanggil handler tanpa dialog", async () => {
     const props = setup();
     fireEvent.click(await screen.findByRole("menuitem", { name: "Run in background" }));
-    fireEvent.change(await screen.findByLabelText("Task"), { target: { value: "Rangkum berkas" } });
-    fireEvent.click(screen.getByRole("button", { name: "Run" }));
-    expect(props.onRunBackground).toHaveBeenCalledWith("Rangkum berkas");
+    expect(props.onRunInBackground).toHaveBeenCalledTimes(1);
+    expect(screen.queryByLabelText("Task")).toBeNull();
+  });
+
+  it("Run in background nonaktif tanpa giliran berjalan", async () => {
+    setup({ onRunInBackground: undefined });
+    expect((await screen.findByRole("menuitem", { name: "Run in background" })).getAttribute("aria-disabled")).toBe("true");
   });
 
   it("Export membuka dialog dan memanggil onExport dengan format", async () => {

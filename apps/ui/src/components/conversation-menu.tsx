@@ -3,6 +3,7 @@ import { Archive, ArrowDownToLine, Coffee, Download, GitFork, ListChecks, Messag
 import { IconButton } from "@/components/icon-button";
 import { ChatExportDialog } from "@/components/chat-export-dialog";
 import { PromptDialog } from "@/components/ui/prompt-dialog";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Switch } from "@/components/ui/switch";
 import type { ConversationExportFormat } from "@/lib/chat-export";
 import {
@@ -29,8 +30,8 @@ export type ConversationMenuProps = {
   onSideChat?: () => void;
   /** Ringkas percakapan (`/compact`). Tidak diberikan = dinonaktifkan. */
   onCompact?: () => void;
-  /** Jalankan tugas di latar belakang (`/bg`); teks tugas diminta lewat dialog. */
-  onRunBackground: (instruction: string) => void;
+  /** Pindahkan giliran yang sedang berjalan ke latar (5.7c). Tidak diberikan = dinonaktifkan dengan tooltip. */
+  onRunInBackground?: () => void;
   /** Unduh percakapan dalam format terpilih. Tidak diberikan = dinonaktifkan. */
   onExport?: (format: ConversationExportFormat) => Promise<void> | void;
   /** Mulai atau tinggalkan incognito chat (pindah dari menu New chat di sidebar, G1). Tidak diberikan = item tidak tampil. */
@@ -59,13 +60,14 @@ function useKeepAwake() {
 }
 
 /** Menu ⋯ di toolbar chat (14b.5g, 5.7): urutan dan isi mengikuti mockup side-chat. Chapters menyusul di 7.7. */
-export function ConversationMenu({ conversation, onBackgroundTasks, onPlan, onSetGoal, onRename, onArchive, onFork, onSideChat, onCompact, onRunBackground, onExport, onIncognito, incognito = false }: ConversationMenuProps) {
-  const [dialog, setDialog] = useState<"rename" | "goal" | "background" | "export" | null>(null);
+export function ConversationMenu({ conversation, onBackgroundTasks, onPlan, onSetGoal, onRename, onArchive, onFork, onSideChat, onCompact, onRunInBackground, onExport, onIncognito, incognito = false }: ConversationMenuProps) {
+  const [dialog, setDialog] = useState<"rename" | "goal" | "export" | null>(null);
   const keepAwake = useKeepAwake();
   const triggerRef = useRef<HTMLButtonElement>(null);
   const hasConversation = Boolean(conversation);
   return (
     <>
+      <TooltipProvider>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <IconButton ref={triggerRef} label="More actions" showTooltip>
@@ -90,10 +92,17 @@ export function ConversationMenu({ conversation, onBackgroundTasks, onPlan, onSe
             <Target className="icon-md" aria-hidden="true" />
             Set goal
           </DropdownMenuItem>
-          <DropdownMenuItem onSelect={() => setDialog("background")}>
-            <ArrowDownToLine className="icon-md" aria-hidden="true" />
-            Run in background
-          </DropdownMenuItem>
+          <Tooltip open={onRunInBackground ? false : undefined}>
+            <TooltipTrigger asChild>
+              <span>
+                <DropdownMenuItem disabled={!onRunInBackground} onSelect={() => onRunInBackground?.()}>
+                  <ArrowDownToLine className="icon-md" aria-hidden="true" />
+                  Run in background
+                </DropdownMenuItem>
+              </span>
+            </TooltipTrigger>
+            <TooltipContent side="left">Only available while a reply is running in this chat.</TooltipContent>
+          </Tooltip>
           <DropdownMenuItem disabled={!onCompact} onSelect={() => onCompact?.()}>
             <Minimize2 className="icon-md" aria-hidden="true" />
             Compact
@@ -131,6 +140,7 @@ export function ConversationMenu({ conversation, onBackgroundTasks, onPlan, onSe
           ) : null}
         </DropdownMenuContent>
       </DropdownMenu>
+      </TooltipProvider>
       <PromptDialog
         open={dialog === "rename"}
         title="Rename conversation"
@@ -141,19 +151,6 @@ export function ConversationMenu({ conversation, onBackgroundTasks, onPlan, onSe
         onSubmit={(title) => {
           setDialog(null);
           onRename(title);
-        }}
-        onCancel={() => setDialog(null)}
-      />
-      <PromptDialog
-        open={dialog === "background"}
-        title="Run in background"
-        description="Works runs this task in a new conversation. The result arrives in your Inbox."
-        label="Task"
-        confirmLabel="Run"
-        returnFocusTo={triggerRef}
-        onSubmit={(text) => {
-          setDialog(null);
-          onRunBackground(text);
         }}
         onCancel={() => setDialog(null)}
       />
