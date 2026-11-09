@@ -4,8 +4,7 @@ Dibuat oleh `scripts/mockup-spec.mjs` dari `docs/design/mockup-14b.html`. Jangan
 
 ## Keadaan (.ctl)
 
-- Varian A · violet (`id="vA"`)
-- Varian B · info (`id="vB"`)
+- Warna avatar cod (`id="vA"`)
 - Putar ulang (`id="replay"`)
 
 ## CSS
@@ -17,7 +16,7 @@ Dibuat oleh `scripts/mockup-spec.mjs` dari `docs/design/mockup-14b.html`. Jangan
 --text-accent:#0062cc;--bg-accent:rgba(0,122,255,.12);--border-accent:#007aff;
 --text-danger:#bc1b11;--bg-danger:rgba(215,0,21,.12);--border-danger:#d70015;
 --text-success:#187034;--bg-success:rgba(52,199,89,.16);--border-success:#34c759;
---text-warning:#a84b00;--bg-warning:rgba(255,149,0,.16);--border-warning:#ff9500;--text-pro:#8944ab;--bg-pro:rgba(175,82,222,.14);--border-pro:#af52de;--text-info:#005ab8;--bg-info:rgba(0,122,255,.12);
+--text-warning:#a84b00;--bg-warning:rgba(255,149,0,.16);--border-warning:#ff9500;--text-pro:#8944ab;--bg-pro:rgba(175,82,222,.14);--border-pro:#af52de;
 --font-sans:"Inter Variable",Inter,system-ui,"Segoe UI",sans-serif;--font-voice:"Source Serif 4",Georgia,"Times New Roman",serif;
 --font-mono:"JetBrains Mono",ui-monospace,"Cascadia Code",Consolas,monospace;
 --radius:8px;--pad-sm:8px;--pad-md:12px;--pad-lg:16px;--pad-xl:24px;--gap-xs:4px;--gap-sm:8px;--gap-md:12px;--gap-lg:16px;--gap-xl:24px;}
@@ -27,14 +26,14 @@ Dibuat oleh `scripts/mockup-spec.mjs` dari `docs/design/mockup-14b.html`. Jangan
 --text-accent:#4da3ff;--bg-accent:rgba(10,132,255,.2);--border-accent:#0a84ff;
 --text-danger:#ff7a72;--bg-danger:rgba(255,69,58,.2);--border-danger:#ff453a;
 --text-success:#30d158;--bg-success:rgba(48,209,88,.18);--border-success:#30d158;
---text-warning:#ff9f0a;--bg-warning:rgba(255,159,10,.2);--border-warning:#ff9f0a;--text-pro:#da8fff;--bg-pro:rgba(191,90,242,.2);--border-pro:#bf5af2;--text-info:#5aaaff;--bg-info:rgba(10,132,255,.12);}}
+--text-warning:#ff9f0a;--bg-warning:rgba(255,159,10,.2);--border-warning:#ff9f0a;--text-pro:#da8fff;--bg-pro:rgba(191,90,242,.2);--border-pro:#bf5af2;}}
 :root[data-theme=dark]{--surface-2:#1c1c1e;--surface-1:#2c2c2e;--surface-0:#3a3a3c;
 --text-primary:#ffffff;--text-secondary:rgba(235,235,245,.6);--text-muted:rgba(235,235,245,.6);
 --border:rgba(84,84,88,.6);--border-strong:rgba(84,84,88,.9);--border-stronger:#8e8e93;
 --text-accent:#4da3ff;--bg-accent:rgba(10,132,255,.2);--border-accent:#0a84ff;
 --text-danger:#ff7a72;--bg-danger:rgba(255,69,58,.2);--border-danger:#ff453a;
 --text-success:#30d158;--bg-success:rgba(48,209,88,.18);--border-success:#30d158;
---text-warning:#ff9f0a;--bg-warning:rgba(255,159,10,.2);--border-warning:#ff9f0a;--text-pro:#da8fff;--bg-pro:rgba(191,90,242,.2);--border-pro:#bf5af2;--text-info:#5aaaff;--bg-info:rgba(10,132,255,.12);}
+--text-warning:#ff9f0a;--bg-warning:rgba(255,159,10,.2);--border-warning:#ff9f0a;--text-pro:#da8fff;--bg-pro:rgba(191,90,242,.2);--border-pro:#bf5af2;}
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box}
@@ -75,7 +74,6 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{b
 .cvar{display:none}
 body[data-cod] .cvar{display:grid;grid-template-columns:330px minmax(0,1fr);gap:14px;border:0.5px solid var(--border);border-radius:12px;padding:14px;background:var(--surface-2)}
 body[data-cod] .wrap{display:none}
-body[data-cod=b] .av.cod{background:var(--bg-info);color:var(--text-info)}
 .cvar .ins .ch{cursor:default}
 .cvar .cap{font-size:12px;line-height:1.6;color:var(--text-secondary)}
 .cvar .cap h3{font-size:13px;color:var(--text-primary);margin:0 0 6px}
@@ -116,8 +114,8 @@ body[data-cod=b] .av.cod{background:var(--bg-info);color:var(--text-info)}
 ```html
 <h2 class="sr-only">Mockup kartu subagen di inspector Works: satu kartu per subagen yang berjalan dengan ikon per profil, status dan durasi, log stream langsung yang bisa dibuka, tombol stop, dan kartu ringkas untuk subagen yang selesai.</h2>
 
-<div class="ctl"><button id="vA" aria-pressed="false">Varian A · violet</button><button id="vB" aria-pressed="false">Varian B · info</button><button id="replay"><i class="ti ti-player-play" aria-hidden="true"></i> Putar ulang</button><span style="font-size:12px;color:var(--text-secondary);align-self:center">Klik kepala kartu untuk membuka/menutup log · tombol kotak = stop subagen · klik baris "Agent" di chat untuk menyorot kartunya.</span></div>
-<div class="cvar"><div class="ins"><div class="card"><div class="ch"><span class="av res"><i class="ti ti-world-search" aria-hidden="true"></i></span><span class="nm">researcher</span><i class="ti ti-caret-right-filled tri" aria-hidden="true"></i><span class="sum">Running · 12s</span></div></div><div class="card"><div class="ch"><span class="av cod"><i class="ti ti-code" aria-hidden="true"></i></span><span class="nm">coder</span><i class="ti ti-caret-right-filled tri" aria-hidden="true"></i><span class="sum">Running · 8s</span></div></div><div class="card"><div class="ch"><span class="av rev"><i class="ti ti-eye-check" aria-hidden="true"></i></span><span class="nm">reviewer</span><i class="ti ti-caret-right-filled tri" aria-hidden="true"></i><span class="sum">Waiting</span></div></div><div class="card"><div class="ch"><span class="av wri"><i class="ti ti-pencil" aria-hidden="true"></i></span><span class="nm">writer</span><i class="ti ti-caret-right-filled tri" aria-hidden="true"></i><span class="sum">Done</span></div></div></div><div id="capA" hidden><div class="cap"><h3>Varian A · violet (token baru berbasis systemPurple HIG)</h3><p><code>--border-pro</code> #af52de (terang) / #bf5af2 (gelap) = systemPurple. Pola sama dengan <code>--bg-*</code>/<code>--text-*</code> lain. Perlu token baru <code>--status-pro*</code> di Works.</p><table><tr><th>Tema</th><th>Latar avatar <code>cod</code></th><th>Teks/ikon</th><th>Kontras</th></tr><tr><td>Terang</td><td><code>--bg-pro</code> rgba(175,82,222,.14) → #f4e7fa di atas #fff</td><td><code>--text-pro</code> #8944ab</td><td>5.08:1</td></tr><tr><td>Gelap</td><td><code>--bg-pro</code> rgba(191,90,242,.2) → #3d2848 di atas #1c1c1e</td><td><code>--text-pro</code> #da8fff</td><td>5.86:1</td></tr></table></div></div><div id="capB" hidden><div class="cap"><h3>Varian B · token info yang sudah ada (seperti PR 365)</h3><p>Tanpa token baru. Catatan: hampir sama dengan <code>res</code> (aksen biru, latar #e0efff / #18314b), jadi researcher dan coder sulit dibedakan hanya dari warna; ikon yang membedakan.</p><table><tr><th>Tema</th><th>Latar avatar <code>cod</code></th><th>Teks/ikon</th><th>Kontras</th></tr><tr><td>Terang</td><td><code>--status-info-bg</code> rgba(0,122,255,.12) → #e0efff</td><td><code>--status-info-text</code> #005ab8</td><td>5.69:1</td></tr><tr><td>Gelap</td><td><code>--status-info-bg</code> rgba(10,132,255,.12) → #1a2839</td><td><code>--status-info-text</code> #5aaaff</td><td>6.13:1</td></tr></table></div></div></div>
+<div class="ctl"><button id="vA" aria-pressed="false">Warna avatar cod</button><button id="replay"><i class="ti ti-player-play" aria-hidden="true"></i> Putar ulang</button><span style="font-size:12px;color:var(--text-secondary);align-self:center">Klik kepala kartu untuk membuka/menutup log · tombol kotak = stop subagen · klik baris "Agent" di chat untuk menyorot kartunya.</span></div>
+<div class="cvar"><div class="ins"><div class="card"><div class="ch"><span class="av res"><i class="ti ti-world-search" aria-hidden="true"></i></span><span class="nm">researcher</span><i class="ti ti-caret-right-filled tri" aria-hidden="true"></i><span class="sum">Running · 12s</span></div></div><div class="card"><div class="ch"><span class="av cod"><i class="ti ti-code" aria-hidden="true"></i></span><span class="nm">coder</span><i class="ti ti-caret-right-filled tri" aria-hidden="true"></i><span class="sum">Running · 8s</span></div></div><div class="card"><div class="ch"><span class="av rev"><i class="ti ti-eye-check" aria-hidden="true"></i></span><span class="nm">reviewer</span><i class="ti ti-caret-right-filled tri" aria-hidden="true"></i><span class="sum">Waiting</span></div></div><div class="card"><div class="ch"><span class="av wri"><i class="ti ti-pencil" aria-hidden="true"></i></span><span class="nm">writer</span><i class="ti ti-caret-right-filled tri" aria-hidden="true"></i><span class="sum">Done</span></div></div></div><div id="capA"><div class="cap"><h3>Warna avatar <code>cod</code> · violet (token baru berbasis systemPurple HIG)</h3><p><code>--border-pro</code> #af52de (terang) / #bf5af2 (gelap) = systemPurple. Pola sama dengan <code>--bg-*</code>/<code>--text-*</code> lain. Perlu token baru <code>--status-pro*</code> di Works.</p><table><tr><th>Tema</th><th>Latar avatar <code>cod</code></th><th>Teks/ikon</th><th>Kontras</th></tr><tr><td>Terang</td><td><code>--bg-pro</code> rgba(175,82,222,.14) → #f4e7fa di atas #fff</td><td><code>--text-pro</code> #8944ab</td><td>5.08:1</td></tr><tr><td>Gelap</td><td><code>--bg-pro</code> rgba(191,90,242,.2) → #3d2848 di atas #1c1c1e</td><td><code>--text-pro</code> #da8fff</td><td>5.86:1</td></tr></table></div></div></div>
 <div class="wrap">
 <div class="chat">
 <div class="um">Bandingkan harga GPU cloud 3 penyedia, tulis ringkasan, lalu cek ulang angkanya.</div>
