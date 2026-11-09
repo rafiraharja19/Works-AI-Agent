@@ -28,8 +28,7 @@ Dibuat oleh `scripts/mockup-spec.mjs` dari `docs/design/mockup-14b.html`. Jangan
 - Side chat: 380 (`data-p="side" data-v="380"`)
 - Side chat: Expand 640 (`data-p="side" data-v="640"`)
 - Keadaan 5.7a: B · Menu (`id="bgB1" data-bg="b1"`)
-- Keadaan 5.7a: B · Sesudah aksi · toast tengah (`id="bgB2" data-bg="b2"`)
-- Keadaan 5.7a: B · Sesudah aksi · toast kanan bawah (`id="bgB2a" data-bg="b2a"`)
+- Keadaan 5.7a: B · Sesudah aksi (`id="bgB2" data-bg="b2"`)
 - Keadaan 5.7a: B · Tanpa giliran (`id="bgB3" data-bg="b3"`)
 - Keadaan 5.7a: Tutup (`id="bg0" data-bg="0"`)
 - Keadaan 5.8a: 1280 · Expand (`id="p1b"`)
@@ -245,7 +244,7 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{b
 <div class="ctl"><span class="l">Rail:</span><button data-k="act" data-v="1" class="on">Ada aktivitas berjalan</button><button data-k="act" data-v="0">Tanpa aktivitas</button></div>
 <div class="ctl"><span class="l">Lebar layar:</span><button data-p="w" data-v="1280" class="on">1280</button><button data-p="w" data-v="1024">1024</button></div>
 <div class="ctl"><span class="l">Side chat:</span><button data-p="side" data-v="0" class="on">Tertutup</button><button data-p="side" data-v="380">380</button><button data-p="side" data-v="640">Expand 640</button></div>
-<div class="ctl"><span class="l">Keadaan 5.7a:</span><button id="bgB1" data-bg="b1">B · Menu</button><button id="bgB2" data-bg="b2">B · Sesudah aksi · toast tengah</button><button id="bgB2a" data-bg="b2a">B · Sesudah aksi · toast kanan bawah</button><button id="bgB3" data-bg="b3">B · Tanpa giliran</button><button id="bg0" data-bg="0" class="on">Tutup</button></div>
+<div class="ctl"><span class="l">Keadaan 5.7a:</span><button id="bgB1" data-bg="b1">B · Menu</button><button id="bgB2" data-bg="b2">B · Sesudah aksi</button><button id="bgB3" data-bg="b3">B · Tanpa giliran</button><button id="bg0" data-bg="0" class="on">Tutup</button></div>
 <div class="ctl"><span class="l">Keadaan 5.8a:</span><button id="p1b">1280 · Expand</button><button id="p2b">1024 · side chat · overlay</button><button id="p2b0">1024 · tanpa side chat · overlay</button></div>
 <div id="shot"><div class="cap58" id="cap58"></div><div class="cap58" id="capBg"></div><div class="vp" id="vp"><div class="app" id="app">
 <aside class="sb">
@@ -348,7 +347,7 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{b
 </div></aside>
 </div>
 </section>
-<div class="toast" id="toastBg" role="status"><span class="x" aria-hidden="true"><i class="ti ti-x" style="font-size:12px;display:inline"></i></span><i class="ti ti-check" aria-hidden="true"></i><span id="toastTx"></span><span class="u" id="toastLk"></span></div>
+<div class="toast ta" id="toastBg" role="status"><span class="x" aria-hidden="true"><i class="ti ti-x" style="font-size:12px;display:inline"></i></span><i class="ti ti-check" aria-hidden="true"></i><span id="toastTx"></span><span class="u" id="toastLk"></span></div>
 </div></div></div>
 ```
 
@@ -359,8 +358,8 @@ const $=id=>document.getElementById(id);
 var P;function fit(){const w=(P&&P.w)||1280,s=$('vp').clientWidth/w;$('app').style.width=w+'px';$('app').style.transform='scale('+s+')';$('vp').style.height=Math.round(720*s)+'px';}
 fit();window.addEventListener('resize',fit);
 const S={mode:'ask',menu:'0',git:'ok',pop:'0',act:'1',bg:'0'};
-const BGCAP={b1:'<b>Varian B · menu, ada giliran berjalan</b><br>Tanpa dialog: klik langsung meneruskan giliran yang sedang berjalan di chat ini ke latar. Butuh endpoint baru di backend (lihat catatan PR).',b2a:'<b>Varian B · sesudah aksi · toast kanan bawah (A)</b><br>Toast di pojok kanan bawah jendela, gaya Sonner Works: kartu bergaris, tombol tutup di pojok, tombol "View task". Posisi standar toast Works (PR 344). Selebihnya sama dengan keadaan sesudah aksi.',b2:'<b>Varian B · sesudah aksi · toast tengah (B)</b><br>Toast di tengah, di atas composer (posisi mockup awal). Selebihnya sama: baris giliran berubah menjadi penanda "running in background", composer bebas, kartu Background tasks memuat chat ini (2 running), toast singkat.',b3:'<b>Varian B · tanpa giliran berjalan</b><br>Item nonaktif; tooltip menjelaskan syaratnya.'};
-function bgView(){const b=S.bg,b2=b==='b2'||b==='b2a';
+const BGCAP={b1:'<b>Varian B · menu, ada giliran berjalan</b><br>Tanpa dialog: klik langsung meneruskan giliran yang sedang berjalan di chat ini ke latar. Butuh endpoint baru di backend (lihat catatan PR).',b2:'<b>Varian B · sesudah aksi</b><br>Toast kanan bawah jendela (gaya Sonner Works: kartu bergaris, tombol tutup, "View task"). Baris giliran berubah menjadi penanda "running in background", composer bebas, kartu Background tasks memuat chat ini (2 running), toast singkat.',b3:'<b>Varian B · tanpa giliran berjalan</b><br>Item nonaktif; tooltip menjelaskan syaratnya.'};
+function bgView(){const b=S.bg,b2=b==='b2';
 $('runBg').classList.toggle('hl',b==='b1');$('runBg').classList.toggle('dis',b==='b3');$('runBg').setAttribute('aria-disabled',b==='b3');
 $('tip').classList.toggle('on',b==='b3');if(b==='b3')$('tip').style.top=($('runBg').offsetTop-2)+'px';
 $('runrow').classList.toggle('on',b==='b1'||b2);if(b==='b1'||b2)$('scroll').scrollTop=1e5;
@@ -368,7 +367,7 @@ $('runic').className='ti '+(b2?'ti-arrow-bar-to-down':'ti-loader-2 sp');
 $('runtx').innerHTML=b2?'Running in background · <button class="lk" style="margin-left:0">Background tasks</button>':'Running integration tests… 0:42';
 const rows=b2;$('bgRows').classList.toggle('on',rows);$('bgN').textContent=rows?'2 running':'1 running';
 $('bgNewT').textContent='Migrasi data ke SQLite';
-$('toastBg').classList.toggle('on',b2);$('toastBg').classList.toggle('ta',b==='b2a');
+$('toastBg').classList.toggle('on',b2);
 $('toastTx').textContent='Moved to background';$('toastLk').textContent='View task';
 $('capBg').classList.toggle('on',b!=='0');if(b!=='0')$('capBg').innerHTML=BGCAP[b];
 document.querySelectorAll('.ctl button[data-bg]').forEach(x=>x.classList.toggle('on',x.dataset.bg===b));}
