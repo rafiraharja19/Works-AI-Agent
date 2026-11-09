@@ -217,7 +217,10 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{b
 .tip{display:none;position:absolute;right:calc(100% + 8px);width:190px;background:var(--fill-primary);color:var(--on-primary);font-size:12px;line-height:1.4;padding:6px 10px;border-radius:8px;z-index:11}
 .tip.on{display:block}
 .toast{display:none;position:absolute;bottom:112px;left:calc(50% + 105px);transform:translateX(-50%);background:var(--fill-primary);color:var(--on-primary);font-size:12px;padding:8px 12px;border-radius:10px;gap:8px;align-items:center;z-index:12;white-space:nowrap}
-.toast.on{display:flex}.toast i{font-size:14px}.toast .u{text-decoration:underline;margin-left:4px;cursor:pointer}
+.toast.on{display:flex}.toast i{font-size:14px}
+.toast.ta{left:auto;transform:none;right:16px;bottom:16px;background:var(--surface-2);color:var(--text-primary);border:1px solid var(--border);box-shadow:0 4px 16px rgba(0,0,0,.14);border-radius:12px;padding:12px 16px 12px 40px;gap:24px;font-size:13px}
+.toast.ta>i{display:none}.toast.ta .x{display:inline-flex}.toast .x{display:none;position:absolute;left:-6px;top:-6px;width:20px;height:20px;border-radius:50%;background:var(--surface-2);border:1px solid var(--border);align-items:center;justify-content:center;color:var(--text-secondary)}
+.toast.ta .u{text-decoration:none;margin:0;background:var(--fill-primary);color:var(--on-primary);padding:5px 10px;border-radius:8px;font-weight:500}.toast .u{text-decoration:underline;margin-left:4px;cursor:pointer}
 .runrow{display:none;align-items:center;gap:8px;margin:6px 0 0;font-size:12px;color:var(--text-secondary)}
 .runrow.on{display:flex}.runrow i{font-size:14px}
 .runrow .sp{animation:spin 1s linear infinite}
@@ -344,7 +347,7 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{b
 </div></aside>
 </div>
 </section>
-<div class="toast" id="toastBg" role="status"><i class="ti ti-check" aria-hidden="true"></i><span id="toastTx"></span><span class="u" id="toastLk"></span></div>
+<div class="toast ta" id="toastBg" role="status"><span class="x" aria-hidden="true"><i class="ti ti-x" style="font-size:12px;display:inline"></i></span><i class="ti ti-check" aria-hidden="true"></i><span id="toastTx"></span><span class="u" id="toastLk"></span></div>
 </div></div></div>
 ```
 
@@ -355,16 +358,16 @@ const $=id=>document.getElementById(id);
 var P;function fit(){const w=(P&&P.w)||1280,s=$('vp').clientWidth/w;$('app').style.width=w+'px';$('app').style.transform='scale('+s+')';$('vp').style.height=Math.round(720*s)+'px';}
 fit();window.addEventListener('resize',fit);
 const S={mode:'ask',menu:'0',git:'ok',pop:'0',act:'1',bg:'0'};
-const BGCAP={b1:'<b>Varian B · menu, ada giliran berjalan</b><br>Tanpa dialog: klik langsung meneruskan giliran yang sedang berjalan di chat ini ke latar. Butuh endpoint baru di backend (lihat catatan PR).',b2:'<b>Varian B · sesudah aksi</b><br>Baris giliran berubah menjadi penanda "running in background", composer bebas, kartu Background tasks memuat chat ini (2 running), toast singkat.',b3:'<b>Varian B · tanpa giliran berjalan</b><br>Item nonaktif; tooltip menjelaskan syaratnya.'};
-function bgView(){const b=S.bg;
+const BGCAP={b1:'<b>Varian B · menu, ada giliran berjalan</b><br>Tanpa dialog: klik langsung meneruskan giliran yang sedang berjalan di chat ini ke latar. Butuh endpoint baru di backend (lihat catatan PR).',b2:'<b>Varian B · sesudah aksi</b><br>Toast kanan bawah jendela (gaya Sonner Works: kartu bergaris, tombol tutup, "View task"). Baris giliran berubah menjadi penanda "running in background", composer bebas, kartu Background tasks memuat chat ini (2 running), toast singkat.',b3:'<b>Varian B · tanpa giliran berjalan</b><br>Item nonaktif; tooltip menjelaskan syaratnya.'};
+function bgView(){const b=S.bg,b2=b==='b2';
 $('runBg').classList.toggle('hl',b==='b1');$('runBg').classList.toggle('dis',b==='b3');$('runBg').setAttribute('aria-disabled',b==='b3');
 $('tip').classList.toggle('on',b==='b3');if(b==='b3')$('tip').style.top=($('runBg').offsetTop-2)+'px';
-$('runrow').classList.toggle('on',b==='b1'||b==='b2');if(b==='b1'||b==='b2')$('scroll').scrollTop=1e5;
-$('runic').className='ti '+(b==='b2'?'ti-arrow-bar-to-down':'ti-loader-2 sp');
-$('runtx').innerHTML=b==='b2'?'Running in background · <button class="lk" style="margin-left:0">Background tasks</button>':'Running integration tests… 0:42';
-const rows=b==='b2';$('bgRows').classList.toggle('on',rows);$('bgN').textContent=rows?'2 running':'1 running';
+$('runrow').classList.toggle('on',b==='b1'||b2);if(b==='b1'||b2)$('scroll').scrollTop=1e5;
+$('runic').className='ti '+(b2?'ti-arrow-bar-to-down':'ti-loader-2 sp');
+$('runtx').innerHTML=b2?'Running in background · <button class="lk" style="margin-left:0">Background tasks</button>':'Running integration tests… 0:42';
+const rows=b2;$('bgRows').classList.toggle('on',rows);$('bgN').textContent=rows?'2 running':'1 running';
 $('bgNewT').textContent='Migrasi data ke SQLite';
-$('toastBg').classList.toggle('on',b==='b2');
+$('toastBg').classList.toggle('on',b2);
 $('toastTx').textContent='Moved to background';$('toastLk').textContent='View task';
 $('capBg').classList.toggle('on',b!=='0');if(b!=='0')$('capBg').innerHTML=BGCAP[b];
 document.querySelectorAll('.ctl button[data-bg]').forEach(x=>x.classList.toggle('on',x.dataset.bg===b));}
