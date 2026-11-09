@@ -2,6 +2,7 @@ import { Cpu, Folder, Laptop, Radio, Settings } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { IconButton } from "@/components/icon-button";
+import { GitRow } from "@/components/inspector/git-row";
 import { InspectorCard, RailRow } from "@/components/inspector/session-rail";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -16,7 +17,7 @@ const baseName = (path: string) => path.split(/[/\u005c]/).filter(Boolean).at(-1
  * Kartu Environment (6.1, mockup `sidebar` kartu `.op`): model · provider, folder kerja + Change…, Remote control, ikon Settings.
  * Mode kerja tidak ditampilkan di sini (sumber tunggal: query `["work-mode"]`, diubah lewat composer).
  */
-export function EnvironmentCard({ conversationId }: { conversationId: string | null }) {
+export function EnvironmentCard({ conversationId, pending = false }: { conversationId: string | null; pending?: boolean }) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const enabled = Boolean(conversationId);
@@ -82,6 +83,7 @@ export function EnvironmentCard({ conversationId }: { conversationId: string | n
             ) : null}
           </RailRow>
         ) : null}
+        {folder ? <GitRow conversationId={conversationId} pending={pending} folder={folder} /> : null}
         {remote ? (
           <RailRow icon={Radio}>
             <span className="text-foreground">Remote control</span>
