@@ -339,13 +339,16 @@ export function SidebarRecents() {
               <p className="px-2.5 pb-1 pt-2.5 text-footnote text-muted-foreground">Recents</p>
             )}
             {multiChannel && (
-              <SegmentedControl
-                label="Filter by channel"
-                value={activeFilter}
-                onChange={setFilter}
-                options={CHANNEL_FILTERS.filter((entry) => entry.id === "all" || channels.some((channel) => channel.id === entry.id)).map((entry) => ({ value: entry.id, label: entry.label }))}
-                className="mx-1.5 mb-1.5 mt-0.5 flex"
-              />
+              // Lengket saat daftar digulir; latar sidebar menutup baris di bawahnya.
+              <div className="sticky top-0 z-(--z-raised) bg-surface">
+                <SegmentedControl
+                  label="Filter by channel"
+                  value={activeFilter}
+                  onChange={setFilter}
+                  options={CHANNEL_FILTERS.filter((entry) => entry.id === "all" || channels.some((channel) => channel.id === entry.id)).map((entry) => ({ value: entry.id, label: entry.label }))}
+                  className="mx-1.5 mb-1.5 mt-0.5 flex"
+                />
+              </div>
             )}
             {(multiChannel && activeFilter === "all" ? channels : groupByChannel(visible)).map((channel) => {
               const rows = channel.rows.filter((conversation) => !conversation.pinned);

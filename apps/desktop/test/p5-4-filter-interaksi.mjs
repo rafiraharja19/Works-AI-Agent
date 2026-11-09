@@ -91,7 +91,15 @@ async function suite(theme, width) {
   check(`${theme} ${width}: margin 2px 6px 6px`, info.margin === "2px 6px 6px", String(info.margin));
   check(`${theme} ${width}: satu baris (tanpa wrap)`, info.rows === 1, `baris=${info.rows}`);
   check(`${theme} ${width}: All terpilih`, info.checked.join() === "All", info.checked.join());
+  const lab = await ev(`(() => { const g = document.querySelector('${GROUP}'); const radios = [...g.querySelectorAll('[role="radio"]')]; return { size: getComputedStyle(radios[0]).fontSize, ellipsis: Object.fromEntries(radios.map((r) => [r.textContent.trim(), r.scrollWidth > r.clientWidth + 1])) } })()`);
+  check(`${theme} ${width}: label 11px`, lab.size === "11px", lab.size);
+  console.log(`  ellipsis ${theme} ${width}: ${JSON.stringify(lab.ellipsis)}`);
+  // Lengket: daftar digulir, filter tetap di atas dan latarnya menutup baris.
+  const sticky = await ev(`(async () => { const g = document.querySelector('${GROUP}'); const wrap = g.parentElement; const scroller = wrap.closest(".overflow-y-auto, [class*=overflow-y]") ?? wrap.parentElement; scroller.scrollTop = 400; await new Promise((r) => setTimeout(r, 300)); const top = scroller.getBoundingClientRect().top; return { pos: getComputedStyle(wrap).position, offset: Math.round(wrap.getBoundingClientRect().top - top), bg: getComputedStyle(wrap).backgroundColor, sidebarBg: getComputedStyle(document.querySelector("[data-sidebar-recents]").parentElement).backgroundColor, scrolled: scroller.scrollTop } })()`);
+  check(`${theme} ${width}: filter lengket saat digulir`, sticky.pos === "sticky" && sticky.offset <= 1 && sticky.scrolled > 0, JSON.stringify(sticky));
   await shot(`p5-4-filter-${theme}-${width}`);
+  await shot(`p5-4-sticky-${theme}-${width}`);
+  await ev(`(document.querySelector('${GROUP}').closest("[class*=overflow-y]") ?? {}).scrollTop = 0`);
   // Klik Desktop: hanya kanal Desktop yang tampil.
   await ev(`[...document.querySelectorAll('${GROUP} [role="radio"]')].find((r) => r.textContent.trim() === "Desktop").click()`);
   await sleep(300);
