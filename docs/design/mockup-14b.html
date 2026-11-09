@@ -1254,8 +1254,19 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{b
 .t2{color:var(--text-secondary);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
 .pill{font-size:10px;padding:0 5px;border-radius:999px;background:var(--bg-success);color:var(--text-success);align-self:center}
 .msel{cursor:pointer;border-radius:8px;padding:2px 6px;margin:0 -6px;transition:background 150ms}.msel.cur{background:var(--surface-1)}
+.msel.cur{box-shadow:inset 0 0 0 0.5px var(--border-strong)}
+.msel:hover:not(.cur),.msel.hv:not(.cur){background:color-mix(in srgb,var(--surface-1) 55%,transparent)}
+.msel:focus-visible,.msel.kf{outline:2px solid var(--border-accent);outline-offset:2px}
+.empty{padding:8px 10px;border-top:0.5px solid var(--border);color:var(--text-muted)}
+[hidden]{display:none!important}
+.ctl{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px;align-items:center}.ctl&gt;span{font-size:12px;color:var(--text-secondary)}
+.ctl button{font-size:12px;padding:4px 10px}
+.ctl button.on{background:var(--bg-accent);color:var(--text-accent);border-color:var(--border-accent)}
+.fcap{font-size:12px;color:var(--text-secondary);margin:-4px 0 10px;max-width:760px}
 .task{display:flex;align-items:center;gap:6px;padding:5px 10px;border-top:0.5px solid var(--border);color:var(--text-secondary)}
 &lt;/style&gt;
+&lt;div class=&quot;ctl&quot; role=&quot;group&quot; aria-label=&quot;Keadaan 6.5a pemilihan jawaban&quot;&gt;&lt;span&gt;Keadaan 6.5a:&lt;/span&gt;&lt;button id=&quot;stLatest&quot; data-st=&quot;latest&quot; class=&quot;on&quot;&gt;Terbaru terpilih&lt;/button&gt;&lt;button id=&quot;stOld&quot; data-st=&quot;old&quot;&gt;Lama terpilih&lt;/button&gt;&lt;button id=&quot;stNone&quot; data-st=&quot;none&quot;&gt;Tanpa sumber&lt;/button&gt;&lt;button id=&quot;stHover&quot; data-st=&quot;hover&quot;&gt;Hover tidak terpilih&lt;/button&gt;&lt;button id=&quot;stFocus&quot; data-st=&quot;focus&quot;&gt;Fokus keyboard&lt;/button&gt;&lt;button id=&quot;stHl&quot; data-st=&quot;hl&quot;&gt;Sorotan sitasi&lt;/button&gt;&lt;/div&gt;
+&lt;div class=&quot;fcap&quot; id=&quot;fcap&quot; aria-live=&quot;polite&quot;&gt;&lt;/div&gt;
 &lt;div class=&quot;app&quot;&gt;
 &lt;main style=&quot;display:flex;flex-direction:column;min-width:0&quot;&gt;
 &lt;div style=&quot;display:flex;align-items:center;gap:2px;height:44px;padding:0 10px;border-bottom:0.5px solid var(--border)&quot;&gt;
@@ -1269,17 +1280,23 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{b
 &lt;div style=&quot;flex:1;overflow-y:auto;padding:16px 18px&quot;&gt;
 &lt;div style=&quot;max-width:420px;margin:0 auto&quot;&gt;
 &lt;div style=&quot;display:flex;justify-content:flex-end;margin-bottom:10px&quot;&gt;&lt;div style=&quot;background:var(--surface-1);border-radius:12px;padding:7px 12px;color:var(--text-primary);font-size:14px&quot;&gt;Bagaimana pertumbuhan ritel Indonesia Q3 2026?&lt;/div&gt;&lt;/div&gt;
-&lt;div class=&quot;msel&quot; data-m=&quot;a&quot;&gt;
+&lt;div class=&quot;msel&quot; data-m=&quot;a&quot; role=&quot;button&quot; tabindex=&quot;0&quot; aria-pressed=&quot;false&quot;&gt;
 &lt;div class=&quot;row&quot;&gt;&lt;i class=&quot;ti ti-circle-check&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;Worked for 9s · 2 steps&lt;/div&gt;
 &lt;div class=&quot;row&quot;&gt;&lt;i class=&quot;ti ti-world-search&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;Searched the web · 3 sources&lt;i class=&quot;ti ti-arrow-up-right&quot; style=&quot;font-size:11px&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/div&gt;
 &lt;div class=&quot;ans&quot;&gt;Penjualan ritel tumbuh 4,8% YoY &lt;span class=&quot;cite&quot; data-m=&quot;a&quot; data-n=&quot;1&quot;&gt;1&lt;/span&gt;, ditopang belanja rumah tangga menjelang akhir tahun &lt;span class=&quot;cite&quot; data-m=&quot;a&quot; data-n=&quot;2&quot;&gt;2&lt;/span&gt;.&lt;/div&gt;
 &lt;/div&gt;
 &lt;div style=&quot;display:flex;justify-content:flex-end;margin:12px 0 10px&quot;&gt;&lt;div style=&quot;background:var(--surface-1);border-radius:12px;padding:7px 12px;color:var(--text-primary);font-size:14px&quot;&gt;Bandingkan dengan Vietnam dan Thailand.&lt;/div&gt;&lt;/div&gt;
-&lt;div class=&quot;msel cur&quot; data-m=&quot;b&quot;&gt;
+&lt;div class=&quot;msel cur&quot; data-m=&quot;b&quot; role=&quot;button&quot; tabindex=&quot;0&quot; aria-pressed=&quot;true&quot;&gt;
 &lt;div class=&quot;row&quot;&gt;&lt;i class=&quot;ti ti-circle-check&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;Worked for 14s · 3 steps&lt;/div&gt;
 &lt;div class=&quot;row&quot;&gt;&lt;i class=&quot;ti ti-world-search&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;Searched the web · 5 sources&lt;i class=&quot;ti ti-arrow-up-right&quot; style=&quot;font-size:11px&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/div&gt;
 &lt;div class=&quot;ans&quot;&gt;Vietnam tumbuh lebih cepat, sekitar 8,1% &lt;span class=&quot;cite&quot; data-m=&quot;b&quot; data-n=&quot;1&quot;&gt;1&lt;/span&gt;, sementara Thailand melambat ke 2,3% &lt;span class=&quot;cite&quot; data-m=&quot;b&quot; data-n=&quot;2&quot;&gt;2&lt;/span&gt;. Indonesia berada di tengah &lt;span class=&quot;cite&quot; data-m=&quot;b&quot; data-n=&quot;3&quot;&gt;3&lt;/span&gt;, dengan risiko dari harga pangan &lt;span class=&quot;cite&quot; data-m=&quot;b&quot; data-n=&quot;4&quot;&gt;4&lt;/span&gt;&lt;span class=&quot;cite&quot; data-m=&quot;b&quot; data-n=&quot;5&quot;&gt;5&lt;/span&gt;.&lt;/div&gt;
 &lt;div style=&quot;display:flex;gap:2px;margin-left:-8px&quot;&gt;&lt;button class=&quot;ib&quot; aria-label=&quot;Copy&quot;&gt;&lt;i class=&quot;ti ti-copy&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/button&gt;&lt;button class=&quot;ib&quot; aria-label=&quot;Retry&quot;&gt;&lt;i class=&quot;ti ti-refresh&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/button&gt;&lt;/div&gt;
+&lt;/div&gt;
+&lt;div id=&quot;cw&quot; hidden&gt;
+&lt;div style=&quot;display:flex;justify-content:flex-end;margin:12px 0 10px&quot;&gt;&lt;div style=&quot;background:var(--surface-1);border-radius:12px;padding:7px 12px;color:var(--text-primary);font-size:14px&quot;&gt;Ringkas dalam satu kalimat.&lt;/div&gt;&lt;/div&gt;
+&lt;div class=&quot;msel&quot; data-m=&quot;c&quot; role=&quot;button&quot; tabindex=&quot;0&quot; aria-pressed=&quot;false&quot;&gt;
+&lt;div class=&quot;ans&quot;&gt;Indonesia tumbuh stabil di kisaran 4–5%, di antara Vietnam dan Thailand.&lt;/div&gt;
+&lt;/div&gt;
 &lt;/div&gt;
 &lt;/div&gt;&lt;/div&gt;
 &lt;div style=&quot;padding:8px 18px 14px&quot;&gt;&lt;div style=&quot;max-width:420px;margin:0 auto;border:0.5px solid var(--border-strong);border-radius:16px;padding:10px 12px;color:var(--text-muted);display:flex;align-items:center&quot;&gt;Reply to Works…&lt;span style=&quot;margin-left:auto;width:28px;height:28px;border-radius:50%;background:var(--fill-primary);color:var(--on-primary);display:inline-flex;align-items:center;justify-content:center&quot;&gt;&lt;i class=&quot;ti ti-arrow-up&quot; style=&quot;font-size:14px&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;
@@ -1298,21 +1315,38 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{b
 &lt;div style=&quot;margin-top:10px;font-size:13px;color:var(--text-secondary)&quot;&gt;Hover or click a citation number. Click an answer to switch the card. Open other cards to see Sources move down with the stack.&lt;/div&gt;
 &lt;script&gt;
 const data={a:[[&quot;bps.go.id&quot;,&quot;Penjualan eceran September 2026&quot;,&quot;Official&quot;,&quot;2 days ago&quot;,0],[&quot;kontan.co.id&quot;,&quot;Konsumsi rumah tangga jelang akhir tahun&quot;,&quot;News&quot;,&quot;1 week ago&quot;,1],[&quot;katadata.co.id&quot;,&quot;Indeks keyakinan konsumen Q3&quot;,&quot;News&quot;,&quot;5 days ago&quot;,2]],
+c:[],
 b:[[&quot;gso.gov.vn&quot;,&quot;Vietnam retail sales Q3 2026&quot;,&quot;Official&quot;,&quot;4 days ago&quot;,3],[&quot;bot.or.th&quot;,&quot;Thailand private consumption index&quot;,&quot;Official&quot;,&quot;1 week ago&quot;,4],[&quot;bps.go.id&quot;,&quot;Penjualan eceran September 2026&quot;,&quot;Official&quot;,&quot;2 days ago&quot;,0],[&quot;reuters.com&quot;,&quot;Food prices pressure ASEAN shoppers&quot;,&quot;News&quot;,&quot;3 days ago&quot;,1],[&quot;worldbank.org&quot;,&quot;East Asia Pacific economic update&quot;,&quot;Research&quot;,&quot;2 weeks ago&quot;,2]]};
 const col=[[&quot;var(--bg-accent)&quot;,&quot;var(--text-accent)&quot;],[&quot;var(--bg-warning)&quot;,&quot;var(--text-warning)&quot;],[&quot;var(--bg-success)&quot;,&quot;var(--text-success)&quot;],[&quot;var(--bg-danger)&quot;,&quot;var(--text-danger)&quot;],[&quot;var(--bg-pro)&quot;,&quot;var(--text-pro)&quot;]];
 let cur=&#x27;b&#x27;;const list=document.getElementById(&#x27;srcList&#x27;),card=document.getElementById(&#x27;srcCard&#x27;);
-function render(m){cur=m;const s=data[m];document.getElementById(&#x27;srcSum&#x27;).textContent=s.length;document.getElementById(&#x27;srcFor&#x27;).textContent=m===&#x27;b&#x27;?&#x27;For latest answer&#x27;:&#x27;For answer 1 of 2&#x27;;
-list.innerHTML=s.map((x,i)=&gt;`&lt;a class=&quot;src&quot; href=&quot;#&quot; data-n=&quot;${i+1}&quot; onclick=&quot;return false&quot;&gt;&lt;span class=&quot;fav&quot; style=&quot;background:${col[x[4]][0]};color:${col[x[4]][1]}&quot;&gt;${x[0][0].toUpperCase()}&lt;/span&gt;&lt;span style=&quot;min-width:0;flex:1&quot;&gt;&lt;span class=&quot;t1&quot;&gt;${x[1]}&lt;/span&gt;&lt;span class=&quot;t2&quot;&gt;[${i+1}] ${x[0]} · ${x[3]}&lt;/span&gt;&lt;/span&gt;${x[2]===&#x27;Official&#x27;?&#x27;&lt;span class=&quot;pill&quot;&gt;Official&lt;/span&gt;&#x27;:&#x27;&#x27;}&lt;i class=&quot;ti ti-external-link&quot; style=&quot;font-size:12px;color:var(--text-muted);align-self:center&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/a&gt;`).join(&#x27;&#x27;);
-document.querySelectorAll(&#x27;.msel&#x27;).forEach(e=&gt;e.classList.toggle(&#x27;cur&#x27;,e.dataset.m===m));
+function render(m){cur=m;const s=data[m];document.getElementById(&#x27;srcSum&#x27;).textContent=s.length;const ids=[...document.querySelectorAll(&#x27;.msel&#x27;)].filter(e=&gt;!e.closest(&#x27;[hidden]&#x27;)).map(e=&gt;e.dataset.m);const k=ids.indexOf(m);
+document.getElementById(&#x27;srcFor&#x27;).textContent=k===ids.length-1?&#x27;For latest answer&#x27;:&#x27;Answer &#x27;+(k+1)+&#x27; of &#x27;+ids.length;
+list.innerHTML=!s.length?&#x27;&lt;div class=&quot;empty&quot;&gt;No sources for this answer&lt;/div&gt;&#x27;:s.map((x,i)=&gt;`&lt;a class=&quot;src&quot; href=&quot;#&quot; data-n=&quot;${i+1}&quot; onclick=&quot;return false&quot;&gt;&lt;span class=&quot;fav&quot; style=&quot;background:${col[x[4]][0]};color:${col[x[4]][1]}&quot;&gt;${x[0][0].toUpperCase()}&lt;/span&gt;&lt;span style=&quot;min-width:0;flex:1&quot;&gt;&lt;span class=&quot;t1&quot;&gt;${x[1]}&lt;/span&gt;&lt;span class=&quot;t2&quot;&gt;[${i+1}] ${x[0]} · ${x[3]}&lt;/span&gt;&lt;/span&gt;${x[2]===&#x27;Official&#x27;?&#x27;&lt;span class=&quot;pill&quot;&gt;Official&lt;/span&gt;&#x27;:&#x27;&#x27;}&lt;i class=&quot;ti ti-external-link&quot; style=&quot;font-size:12px;color:var(--text-muted);align-self:center&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/a&gt;`).join(&#x27;&#x27;);
+document.querySelectorAll(&#x27;.msel&#x27;).forEach(e=&gt;{e.classList.toggle(&#x27;cur&#x27;,e.dataset.m===m);e.setAttribute(&#x27;aria-pressed&#x27;,String(e.dataset.m===m))});
 list.querySelectorAll(&#x27;.src&#x27;).forEach(r=&gt;{r.onmouseenter=()=&gt;hl(r.dataset.n,true);r.onmouseleave=()=&gt;hl(r.dataset.n,false)})}
 function hl(n,on){list.querySelectorAll(&#x27;.src&#x27;).forEach(r=&gt;r.classList.toggle(&#x27;hl&#x27;,on&amp;&amp;r.dataset.n===n));document.querySelectorAll(`.cite[data-m=&quot;${cur}&quot;]`).forEach(c=&gt;c.classList.toggle(&#x27;hl&#x27;,on&amp;&amp;c.dataset.n===n))}
 function openCard(){card.classList.add(&#x27;open&#x27;);document.getElementById(&#x27;srcHead&#x27;).setAttribute(&#x27;aria-expanded&#x27;,&#x27;true&#x27;);card.scrollIntoView({block:&#x27;nearest&#x27;,behavior:&#x27;smooth&#x27;})}
 document.querySelectorAll(&#x27;.cite&#x27;).forEach(c=&gt;{c.onmouseenter=()=&gt;{if(c.dataset.m!==cur)render(c.dataset.m);hl(c.dataset.n,true)};c.onmouseleave=()=&gt;hl(c.dataset.n,false);c.onclick=e=&gt;{e.stopPropagation();render(c.dataset.m);openCard();hl(c.dataset.n,true)}});
-document.querySelectorAll(&#x27;.msel&#x27;).forEach(m=&gt;m.onclick=()=&gt;{render(m.dataset.m);openCard()});
+document.querySelectorAll(&#x27;.msel&#x27;).forEach(m=&gt;{m.onclick=()=&gt;{render(m.dataset.m);openCard()};m.onkeydown=e=&gt;{if((e.key===&#x27;Enter&#x27;||e.key===&#x27; &#x27;)&amp;&amp;e.target===m){e.preventDefault();render(m.dataset.m);openCard()}}});
+const caps={latest:&#x27;Bawaan: jawaban terbaru terpilih (latar surface-1). Subjudul &quot;For latest answer&quot;; kartu memuat sumber jawaban itu.&#x27;,
+old:&#x27;Jawaban lama terpilih lewat klik atau Enter/Space: subjudul &quot;Answer N of M&quot;, kartu memuat sumber jawaban itu.&#x27;,
+none:&#x27;Jawaban tanpa sumber terpilih: kartu kosong, hitungan 0, teks keadaan kosong &quot;No sources for this answer&quot; (usulan teks; mockup lama diam).&#x27;,
+hover:&#x27;Hover pada jawaban yang tidak terpilih: latar surface-1 setengah tebal tanpa garis tepi; jawaban terpilih tetap latar penuh + garis tepi 0.5px (usulan, agar beda dari hover tanpa mengandalkan warna), kursor pointer.&#x27;,
+focus:&#x27;Fokus keyboard: cincin 2px --border-accent offset 2px; Tab menuju jawaban, Enter atau Space memilihnya (role=button, aria-pressed).&#x27;,
+hl:&#x27;Sorotan sitasi dua arah tetap: mengarah ke sitasi 3 menyorot baris sumber 3 (bg-accent) dan sebaliknya.&#x27;};
+function st(k){document.getElementById(&#x27;cw&#x27;).hidden=k!==&#x27;none&#x27;;
+document.querySelectorAll(&#x27;.msel&#x27;).forEach(e=&gt;e.classList.remove(&#x27;hv&#x27;,&#x27;kf&#x27;));hl(&#x27;0&#x27;,false);
+render(k===&#x27;old&#x27;?&#x27;a&#x27;:k===&#x27;none&#x27;?&#x27;c&#x27;:&#x27;b&#x27;);
+if(k===&#x27;hover&#x27;)document.querySelector(&#x27;.msel[data-m=&quot;a&quot;]&#x27;).classList.add(&#x27;hv&#x27;);
+if(k===&#x27;focus&#x27;)document.querySelector(&#x27;.msel[data-m=&quot;a&quot;]&#x27;).classList.add(&#x27;kf&#x27;);
+if(k===&#x27;hl&#x27;)hl(&#x27;3&#x27;,true);
+document.querySelectorAll(&#x27;.ctl button&#x27;).forEach(b=&gt;b.classList.toggle(&#x27;on&#x27;,b.dataset.st===k));
+document.getElementById(&#x27;fcap&#x27;).textContent=caps[k]}
+document.querySelectorAll(&#x27;.ctl button&#x27;).forEach(b=&gt;b.onclick=()=&gt;st(b.dataset.st));
 document.getElementById(&#x27;srcHead&#x27;).onclick=()=&gt;{card.classList.toggle(&#x27;open&#x27;);document.getElementById(&#x27;srcHead&#x27;).setAttribute(&#x27;aria-expanded&#x27;,card.classList.contains(&#x27;open&#x27;))};
 document.querySelectorAll(&#x27;.card:not(#srcCard) .ch&#x27;).forEach(h=&gt;h.onclick=()=&gt;h.parentElement.classList.toggle(&#x27;open&#x27;));
 document.getElementById(&#x27;globe&#x27;).onclick=openCard;
-render(&#x27;b&#x27;);
+st(&#x27;latest&#x27;);
 &lt;/script&gt;
 &lt;script&gt;
 window.sendPrompt=function(t){console.info(&#x27;sendPrompt:&#x27;,t)};window.openLink=function(){};
