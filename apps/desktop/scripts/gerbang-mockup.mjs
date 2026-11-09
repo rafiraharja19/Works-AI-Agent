@@ -73,8 +73,8 @@ export const SECTIONS = {
       ...Object.fromEntries([["expanded", "bExp"], ["rail", "bRB"], ["rail-12", "bRB12"]].map(([k, id]) => [k, { mock: `#${id}`, works: null }])),
       // 6.1a: baris folder kartu Environment, varian B (foto body agar tombol keadaan dan caption ikut)
       ...Object.fromEntries([["folder-b", "fvB"], ["folder-b-hover", "fvBh"]].map(([k, id]) => [k, { mock: `#${id}`, works: null, shot: "body" }])),
-      // 6.4a: aksi baris berkas kartu Files, tiga varian (A menu klik kanan, B ikon hover, C tombol ⋯)
-      ...Object.fromEntries([["files-a", "flA"], ["files-a-menu", "flAm"], ["files-b", "flB"], ["files-b-hover", "flBh"], ["files-c", "flC"], ["files-c-hover", "flCh"], ["files-c-menu", "flCm"]].map(([k, id]) => [k, { mock: `#${id}`, works: null, shot: "body" }])),
+      // 6.4a: aksi baris berkas kartu Files, varian C terpilih (tombol ⋯ saat hover + klik kanan)
+      ...Object.fromEntries([["files-c", "flC"], ["files-c-hover", "flCh"], ["files-c-menu", "flCm"]].map(([k, id]) => [k, { mock: `#${id}`, works: null, shot: "body" }])),
     },
   },
   // 5.8a: rail + side chat di 1280 (Expand 640) dan 1024 (mockup saja; Works menunggu penerapan 5.8a)
