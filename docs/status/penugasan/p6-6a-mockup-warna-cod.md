@@ -45,3 +45,8 @@ Tambah tombol keadaan dan caption per varian, berisi nilai token dan rasio kontr
 ## Latar (background)
 
 Repo Works (Electron + React + FastAPI + SQLite lokal), Fase 14b batch 4C (isi rail P6). PR 365 (6.6 kartu Subagen) menunggu keputusan warna `cod`. Mockup `docs/design/mockup-14b.html` adalah sumber kebenaran dan satu-satunya berkas mockup. PR mockup menunggu pilihan pemilik. Main chat (Opus) mengorkestrasi. Balas bahasa Indonesia, ringkas.
+
+## Catatan main chat
+
+### 2026-11-09
+Pemilik memilih varian A (violet). Hapus B, lalu merge.

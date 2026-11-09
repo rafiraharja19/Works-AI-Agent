@@ -80,3 +80,6 @@ Repo Works (Electron + React + FastAPI + SQLite lokal), Fase 14b gelombang 4 bat
 
 ### 2026-11-09 — PR 365
 CI hijau. Diminta: jalankan gerbang 1.2 `subagen`, berat nama 500 sesuai mockup. Warna `cod`: `--bg-pro` tidak didefinisikan di mockup maupun Works; pemilik: "Buat mockup dulu" (6.6a, `p6-6a-mockup-warna-cod.md`). Berkas di luar brief 5 (batas 2), semuanya kecil dan terkait langsung; diterima main chat.
+
+### 2026-11-09 — pilihan pemilik
+Warna `cod`: A violet (token `--status-pro-*` baru di Works). PR 366: varian B dihapus lalu merge.
