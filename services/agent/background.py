@@ -108,9 +108,37 @@ async def start_bg(instruction: str, source_conversation_id: Optional[str] = Non
     await asyncio.to_thread(
         db.execute, "UPDATE background_runs SET task_id = ?, conversation_id = ? WHERE id = ?", (run.id, run.conversation_id, row["id"])
     )
-    watcher = asyncio.create_task(_watch(row["id"], run))
+    _spawn_watch(row["id"], run)
+    return get(row["id"])  # type: ignore[return-value]
+
+
+def _spawn_watch(run_id: str, run: Any) -> None:
+    watcher = asyncio.create_task(_watch(run_id, run))
     _watchers.add(watcher)
     watcher.add_done_callback(_watchers.discard)
+
+
+def adopt(task_id: str, conversation_id: str) -> dict[str, Any]:
+    """Daftarkan giliran chat yang SUDAH berjalan sebagai tugas latar (5.7c S1): eksekusinya tidak berpindah, hanya dicatat + diawasi.
+
+    Sinkron di event loop (tanpa await di antara cek dan INSERT) supaya dua adopsi serentak tidak lolos bersamaan.
+    """
+    from run_manager import manager
+    from store import chat_data
+
+    run = manager.get(task_id)
+    if run is None or run.conversation_id != conversation_id:
+        raise BackgroundError(404, "not_found", "That chat turn was not found.")
+    if run.kind not in ("chat", "resume") or not run.persistent:
+        raise BackgroundError(422, "not_adoptable", "Only a saved chat turn can move to the background.")
+    if run.finished:
+        raise BackgroundError(409, "not_running", "That chat turn has already finished.")
+    if db.scalar("SELECT 1 FROM background_runs WHERE task_id = ? AND status = 'running'", (task_id,)):
+        raise BackgroundError(409, "already_background", "That chat turn is already running in the background.")
+    last_user = next((m["content"] for m in reversed(chat_data.list_messages(conversation_id)) if m["role"] == "user" and m.get("content")), "")
+    row = _create("bg", (last_user or "Chat turn moved to the background")[:MAX_INSTRUCTION], conversation_id)
+    db.execute("UPDATE background_runs SET task_id = ?, conversation_id = ? WHERE id = ?", (task_id, conversation_id, row["id"]))
+    _spawn_watch(row["id"], run)
     return get(row["id"])  # type: ignore[return-value]
 
 

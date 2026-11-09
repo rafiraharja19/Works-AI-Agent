@@ -60,7 +60,11 @@ export const SECTIONS = {
   },
   "sidebar-kanal": {
     mockShot: "body",
-    states: Object.fromEntries(["all", "desktop", "whatsapp", "telegram", "email"].map((k) => [k, { mock: `#seg button[data-f="${k}"]`, works: channel(k) }])),
+    states: {
+      ...Object.fromEntries(["all", "desktop", "whatsapp", "telegram", "email"].map((k) => [k, { mock: `#seg button[data-f="${k}"]`, works: channel(k) }])),
+      // 5.3a: Recents satu kanal tanpa judul kanal (varian A dipilih pemilik) (mockup saja; urutan terakhir karena menyembunyikan #seg)
+      "satu-a": { mock: "#one-a", works: null },
+    },
   },
   // 5.1a: tombol lipat sidebar (varian B final) dan badge rail angka solid (mockup saja; Works menunggu 5.1)
   sidebar: {
@@ -70,7 +74,7 @@ export const SECTIONS = {
   // 5.8a: rail + side chat di 1280 (Expand 640) dan 1024 (mockup saja; Works menunggu penerapan 5.8a)
   "side-chat": {
     mockShot: "#shot",
-    states: Object.fromEntries([["1280-expand", "p1b"], ["1024-side-overlay", "p2b"], ["1024-polos-overlay", "p2b0"]].map(([k, id]) => [k, { mock: `#${id}`, works: null }])),
+    states: Object.fromEntries([["1280-expand", "p1b"], ["1024-side-overlay", "p2b"], ["1024-polos-overlay", "p2b0"], ["bg-b1-menu", "bgB1"], ["bg-b2-sesudah", "bgB2"], ["bg-b3-tanpa-giliran", "bgB3"]].map(([k, id]) => [k, { mock: `#${id}`, works: null }])),
   },
   // 4.2: halaman chat penuh; PNG mockup sebagai acuan tombol ikon (sisi Works difoto oleh test/p4-2-icon-button-interaksi.mjs)
   "chat-stream": { mockShot: "body", states: { awal: { mock: null, works: null } } },

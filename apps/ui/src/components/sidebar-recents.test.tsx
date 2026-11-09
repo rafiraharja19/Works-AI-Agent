@@ -187,3 +187,50 @@ describe("Recents by channel (14b.2c)", () => {
     expect(container.querySelector("[data-channel-group]")?.className ?? "").not.toContain("border-t");
   });
 });
+
+describe("Recents style (5.3)", () => {
+  const ago = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
+  const mixedDays = {
+    "GET /api/conversations": {
+      conversations: [
+        row("a", "Today chat", { origin_channel: "desktop", last_message_at: ago(0) }),
+        row("b", "Yesterday chat", { origin_channel: "desktop", last_message_at: ago(1) }),
+        row("c", "Week chat", { origin_channel: "desktop", last_message_at: ago(4) }),
+        row("d", "Old chat", { origin_channel: "desktop", last_message_at: ago(30) }),
+        row("e", "Tele chat", { origin_channel: "telegram", last_message_at: ago(0) }),
+        row("f", "Starred chat", { origin_channel: "desktop", pinned: true }),
+      ],
+    },
+  };
+
+  it("labels days Today, Yesterday, Previous 7 days, Older and shows a Recents label", async () => {
+    stubBackend(mixedDays);
+    renderWithApp(<AppSidebar {...base} />, "/chat");
+    await screen.findByText("Week chat");
+    for (const label of ["Recents", "Yesterday", "Previous 7 days", "Older"]) expect(screen.getAllByText(label).length).toBeGreaterThan(0);
+    expect(screen.queryByText("Last 7 days")).toBeNull();
+    expect(screen.getByText("Recents").className).toContain("text-footnote");
+  });
+
+  it("indents chat rows and day labels 28px under a channel header, with no divider lines", async () => {
+    stubBackend(mixedDays);
+    const { container } = renderWithApp(<AppSidebar {...base} />, "/chat");
+    await screen.findByText("Week chat");
+    const chat = screen.getByText("Week chat").closest("[class*=history-row]")!;
+    expect(chat.className).toContain("pl-7");
+    expect(screen.getByText("Previous 7 days").className).toContain("pl-7");
+    expect(screen.getByText("Starred chat").closest("[class*=history-row]")!.className).not.toContain("pl-7");
+    for (const section of container.querySelectorAll("[data-channel-group]")) expect(section.className).not.toContain("border");
+  });
+
+  it("gives the Starred label a star icon and channel headers hover surface and a right-hand count", async () => {
+    stubBackend(mixedDays);
+    renderWithApp(<AppSidebar {...base} />, "/chat");
+    const starred = await screen.findByText("Starred");
+    expect(starred.querySelector("svg")).not.toBeNull();
+    const header = screen.getByRole("button", { name: /Telegram\s*1/ });
+    expect(header.className).toContain("hover:bg-surface-2");
+    expect(header.className).toContain("text-footnote");
+    expect(header.lastElementChild!.textContent).toBe("1");
+  });
+});

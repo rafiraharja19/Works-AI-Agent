@@ -19,7 +19,7 @@ import { contextApi } from "@/lib/context-usage";
 import { ConnectorsCard } from "@/components/inspector/connectors-card";
 import { ContextCard } from "@/components/inspector/context-card";
 import { EnvironmentCard } from "@/components/inspector/environment-card";
-import { SESSION_RAIL_INSET_PX, SessionRail, readRailOpen, writeRailOpen } from "@/components/inspector/session-rail";
+import { SESSION_RAIL_INSET_PX, SessionRail, railNeedsAutoClose, readRailOpen, writeRailOpen } from "@/components/inspector/session-rail";
 import { OutputCard } from "@/components/inspector/output-card";
 import { ChatModeBadge, ChatToolbarActions } from "@/components/chat-toolbar-actions";
 import { SideChatPanel, useSideChatLifecycle } from "@/components/chat-side-chat";
@@ -97,8 +97,8 @@ const RAIL_SIDEBAR_PX = 56;
 // Sidebar yang dilipat pengguna (toggle di toolbar) tidak mengambil ruang, jadi breakpoint ikut bergeser.
 const wideQuery = (sidebarPx: number) => `(min-width: ${1280 + sidebarPx}px)`;
 const mediumQuery = (sidebarPx: number) => `(min-width: ${768 + sidebarPx}px)`;
-// Session rail menyisihkan ruang (padding) hanya bila kolom chat masih ≥ 640 px; di bawah itu rail menjadi overlay dengan scrim.
-const railDockQuery = (sidebarPx: number) => `(min-width: ${640 + SESSION_RAIL_INSET_PX + sidebarPx}px)`;
+// 5.8b (mockup 5.8a): jendela ≥ 1280 → rail melayang menyisihkan ruang (padding); di bawahnya rail menjadi panel overlay tanpa menggeser kolom.
+const RAIL_DOCK_QUERY = `(min-width: ${1280}px)`;
 
 export function getViewportMode(sidebarPx: number = APP_SIDEBAR_PX): ViewportMode {
   if (typeof window === "undefined") return "mobile";
@@ -275,7 +275,7 @@ function BotPage() {
   const { mode: appSidebarMode, docked: appSidebarDocked } = useAppShell();
   const appSidebarPx = appSidebarMode === "hidden" || !appSidebarDocked ? 0 : appSidebarMode === "rail" ? RAIL_SIDEBAR_PX : APP_SIDEBAR_PX;
   const [viewportMode, setViewportMode] = useState<ViewportMode>(() => getViewportMode(appSidebarPx));
-  const [railDocked, setRailDocked] = useState(() => window.matchMedia(railDockQuery(appSidebarPx)).matches);
+  const [railDocked, setRailDocked] = useState(() => window.matchMedia(RAIL_DOCK_QUERY).matches);
   const branchScope = tree
     ? `${tree.conversationId}:${tree.activeLeafId ?? "root"}`
     : conversationId;
@@ -300,11 +300,19 @@ function BotPage() {
   // bawah SELALU diturunkan ulang tiap render dari referensi ini.
   const [activeArtifact, setActiveArtifact] = useState<Record<string, unknown> | null>(null);
   const [railOpen, setRailOpen] = useState(readRailOpen);
-  const toggleRail = () =>
-    setRailOpen((current) => {
-      writeRailOpen(!current);
-      return !current;
-    });
+  const [railAutoClosed, setRailAutoClosed] = useState(false);
+  const [areaWidth, setAreaWidth] = useState(0);
+  const chatAreaRef = useRef<HTMLDivElement>(null);
+  const railShown = railOpen && !railAutoClosed;
+  const toggleRail = () => {
+    // Rail tertutup otomatis: toggle membukanya lagi (pilihan tersimpan sudah "buka").
+    if (railAutoClosed) {
+      setRailAutoClosed(false);
+      return;
+    }
+    writeRailOpen(!railOpen);
+    setRailOpen(!railOpen);
+  };
   const previewFile = useFilePreview();
   const closeRightPanel = () => {
     setActiveArtifact(null);
@@ -457,12 +465,35 @@ function BotPage() {
     scrollToBottom("auto");
   }, [messages, pending, alignTurnStart, scrollToBottom]);
   useEffect(() => {
-    const dockList = window.matchMedia(railDockQuery(appSidebarPx));
+    const dockList = window.matchMedia(RAIL_DOCK_QUERY);
     const updateDock = () => setRailDocked(dockList.matches);
     updateDock();
     dockList.addEventListener("change", updateDock);
     return () => dockList.removeEventListener("change", updateDock);
-  }, [appSidebarPx]);
+  }, []);
+  // Lebar area chat (kolom + ruang rail) dibaca dari offsetWidth, satu kali per frame (K4); rail tidak memengaruhinya.
+  useEffect(() => {
+    const element = chatAreaRef.current;
+    if (!element) return;
+    let frame = 0;
+    const measure = () => {
+      window.cancelAnimationFrame(frame);
+      frame = window.requestAnimationFrame(() => setAreaWidth(element.offsetWidth));
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => {
+      observer.disconnect();
+      window.cancelAnimationFrame(frame);
+    };
+  }, []);
+  // Tutup otomatis hanya di mode docked; tidak menyentuh pilihan tersimpan. Pulih saat ruang cukup lagi.
+  const railNeedsClose = railNeedsAutoClose(railDocked, areaWidth);
+  useEffect(() => {
+    setRailAutoClosed(railNeedsClose && railOpen);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- hanya saat kebutuhan menutup berubah; toggle pengguna menimpa
+  }, [railNeedsClose]);
   useEffect(() => {
     const mediumList = window.matchMedia(mediumQuery(appSidebarPx));
     const wideList = window.matchMedia(wideQuery(appSidebarPx));
@@ -554,7 +585,7 @@ function BotPage() {
   const liveTodos = useMemo(() => [...messages].reverse().find((message) => message.todos !== undefined)?.todos, [messages]);
   const canForkLast = Boolean(tree) && !incognito && !pending && !treeBusy && !treeStale && !activeQuestion && messages.length > 0;
   // `--insw` (mockup side-chat v3): ruang yang diminta rail melayang; kolom gulir dan dock mengikutinya.
-  const railInset = railOpen && railDocked ? SESSION_RAIL_INSET_PX : 0;
+  const railInset = railShown && railDocked ? SESSION_RAIL_INSET_PX : 0;
   const jumpToArtifactMessage = (messageId: string) => {
     if (viewportMode !== "wide") setActiveArtifact(null);
     window.requestAnimationFrame(() => highlightMessage(messageId));
@@ -728,7 +759,7 @@ function BotPage() {
         actions={
           <ChatToolbarActions
             conversationId={incognito ? null : conversationId}
-            railOpen={railOpen}
+            railOpen={railShown}
             onToggleRail={toggleRail}
             running={chatStreaming}
             menu={
@@ -737,6 +768,7 @@ function BotPage() {
               conversation={incognito || !activeConversation ? null : activeConversation}
               onBackgroundTasks={() => {
                 setRailOpen(true);
+                setRailAutoClosed(false);
                 writeRailOpen(true);
               }}
               onPlan={() => void runMode("plan")}
@@ -763,10 +795,9 @@ function BotPage() {
             <SideChatLayout
               open={Boolean(sideChatState?.panelOpen)}
               main={
-                <div data-chat-area="" style={{ "--insw": `${railInset}px` } as CSSProperties} className="relative h-full min-h-0 w-full min-w-0">
+                <div ref={chatAreaRef} data-chat-area="" style={{ "--insw": `${railInset}px` } as CSSProperties} className="relative h-full min-h-0 w-full min-w-0">
                   {centerColumn}
-              {railOpen && !railDocked && <div aria-hidden="true" className="absolute inset-0 z-(--z-rail) bg-(--overlay)" onClick={toggleRail} />}
-              <SessionRail open={railOpen} docked={railDocked} resetKey={conversationId}>
+              <SessionRail open={railShown} docked={railDocked} onDismiss={toggleRail} resetKey={conversationId}>
                 <EnvironmentCard conversationId={incognito ? null : conversationId} />
                 <ContextCard conversationId={incognito ? null : conversationId} pending={pending} onCompact={() => void runCompact()} />
                 <ConnectorsCard />

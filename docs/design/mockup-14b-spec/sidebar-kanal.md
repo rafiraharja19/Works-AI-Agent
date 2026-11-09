@@ -4,7 +4,8 @@ Dibuat oleh `scripts/mockup-spec.mjs` dari `docs/design/mockup-14b.html`. Jangan
 
 ## Keadaan (.ctl)
 
-- (tidak ada kontrol .ctl)
+- Banyak kanal (`id="one-0" data-one="0"`)
+- Satu kanal · A (rata 10px) (`id="one-a" data-one="a"`)
 
 ## CSS
 
@@ -61,6 +62,10 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{b
 .rail .bd{position:absolute;top:2px;right:0}
 .logo{width:24px;height:24px;border-radius:6px;background:var(--text-accent);color:var(--surface-2);display:flex;align-items:center;justify-content:center;font-weight:600;font-size:13px}
 .hide{display:none}
+.ctl{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 12px;font-size:12px;color:var(--text-secondary)}
+.ctl button{font-size:12px;min-height:28px;padding:3px 10px}.ctl button.on{background:var(--surface-2);border-color:var(--border-accent);color:var(--text-primary)}
+.one .day{padding-left:10px}.one .chat{padding-left:10px}
+.cap{font-size:12px;line-height:1.5;color:var(--text-secondary);max-width:280px;margin:0 0 10px}
 ```
 
 ## HTML
@@ -68,8 +73,10 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{b
 ```html
 <h2 class="sr-only">Mockup sidebar gabungan Works dengan bagian Starred, filter kanal, dan grup per kanal, dalam keadaan lebar dan rail.</h2>
 
+<div class="ctl"><span>Keadaan 5.3a:</span><button id="one-0" data-one="0" class="on">Banyak kanal</button><button id="one-a" data-one="a">Satu kanal · A (rata 10px)</button></div>
+<div class="cap hide" id="oneCap"></div>
 <div style="display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap">
- <nav class="sb" aria-label="Sidebar, expanded">
+ <nav class="sb" id="sbMulti" aria-label="Sidebar, expanded">
   <div style="display:flex;align-items:center;gap:8px;padding:2px 6px 8px"><span class="logo">W</span><span style="font-weight:600">Works</span></div>
   <div class="row"><i class="ti ti-plus" aria-hidden="true"></i><span class="sp">New chat</span></div>
   <div class="row"><i class="ti ti-search" aria-hidden="true"></i><span class="sp">Search</span></div>
@@ -107,6 +114,25 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{b
   <div style="flex:1;min-height:12px"></div>
   <div class="row"><i class="ti ti-settings" aria-hidden="true"></i><span class="sp">Settings</span></div>
  </nav>
+ <nav class="sb one hide" id="sbOne" aria-label="Sidebar, expanded, satu kanal">
+  <div style="display:flex;align-items:center;gap:8px;padding:2px 6px 8px"><span class="logo">W</span><span style="font-weight:600">Works</span></div>
+  <div class="row"><i class="ti ti-plus" aria-hidden="true"></i><span class="sp">New chat</span></div>
+  <div class="row"><i class="ti ti-search" aria-hidden="true"></i><span class="sp">Search</span></div>
+  <div class="row"><i class="ti ti-inbox" aria-hidden="true"></i><span class="sp">Inbox</span><span class="bd">3</span></div>
+  <div class="row"><i class="ti ti-books" aria-hidden="true"></i><span class="sp">Knowledge</span></div>
+  <div class="row"><i class="ti ti-checklist" aria-hidden="true"></i><span class="sp">Tasks</span></div>
+  <div class="sec"><i class="ti ti-star" aria-hidden="true" style="font-size:14px"></i>Starred</div>
+  <div class="row"><span class="sp">Quarterly report outline</span></div>
+  <div class="sec">Recents</div>
+  <div class="day">Today</div>
+  <div class="row chat"><span class="sp">Refactor the reports module</span><span class="dot gen" title="Generating"></span></div>
+  <div class="row chat"><span class="sp">Migration plan for invoices</span><span class="dot wait" title="Waiting for you"></span></div>
+  <div class="day">Yesterday</div>
+  <div class="row chat"><span class="sp">Summarize the CI failures</span><span class="dot unread" title="Unread"></span></div>
+  <div class="row chat"><span class="sp">Draft the release notes</span></div>
+  <div style="flex:1;min-height:12px"></div>
+  <div class="row"><i class="ti ti-settings" aria-hidden="true"></i><span class="sp">Settings</span></div>
+ </nav>
  <nav class="rail" aria-label="Sidebar, rail">
   <span class="logo" style="margin-bottom:4px">W</span>
   <div class="row" title="New chat"><i class="ti ti-plus" aria-hidden="true"></i></div>
@@ -121,4 +147,13 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{b
   Tiga keadaan: expanded, rail, hidden (Ctrl+\ bersiklus). Judul grup kanal memakai ikon, hitungan, dan lipatan yang diingat. Percakapan remote berjudul "{Channel} · {pengirim} · {tanggal}" bila model judul gagal. Titik status hanya untuk generating, waiting for you, dan unread.
  </div>
 </div>
+```
+
+## JS
+
+```js
+var ONECAP={a:'<b>Varian A · rata 10px</b><br>Hanya satu kanal aktif, jadi judul kanal tidak tampil. Label hari dan baris chat rata 10px, sejajar dengan Starred dan label Recents.'};
+document.querySelector('.ctl').addEventListener('click',function(e){var b=e.target.closest('button[data-one]');if(!b)return;var v=b.dataset.one;this.querySelectorAll('button').forEach(function(x){x.classList.toggle('on',x===b)});document.getElementById('sbMulti').classList.toggle('hide',v!=='0');var o=document.getElementById('sbOne');o.classList.toggle('hide',v==='0');var c=document.getElementById('oneCap');c.classList.toggle('hide',v==='0');if(v!=='0')c.innerHTML=ONECAP[v]});
+function tg(el){var open=el.getAttribute('aria-expanded')==='true';el.setAttribute('aria-expanded',String(!open));el.nextElementSibling.classList.toggle('hide',open);var c=el.querySelector('i.ti');c.className='ti '+(open?'ti-chevron-right':'ti-chevron-down')}
+document.getElementById('seg').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;this.querySelectorAll('button').forEach(function(x){x.classList.toggle('on',x===b)});var f=b.dataset.f;document.querySelectorAll('[data-g]').forEach(function(g){g.classList.toggle('hide',f!=='all'&&g.dataset.g!==f)})});
 ```
