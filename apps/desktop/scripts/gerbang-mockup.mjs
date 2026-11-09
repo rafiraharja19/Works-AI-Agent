@@ -69,7 +69,11 @@ export const SECTIONS = {
   // 5.1a: tombol lipat sidebar (varian B final) dan badge rail angka solid (mockup saja; Works menunggu 5.1)
   sidebar: {
     mockShot: "#vp",
-    states: Object.fromEntries([["expanded", "bExp"], ["rail", "bRB"], ["rail-12", "bRB12"]].map(([k, id]) => [k, { mock: `#${id}`, works: null }])),
+    states: {
+      ...Object.fromEntries([["expanded", "bExp"], ["rail", "bRB"], ["rail-12", "bRB12"]].map(([k, id]) => [k, { mock: `#${id}`, works: null }])),
+      // 6.1a: varian baris folder kartu Environment (foto body agar tombol keadaan dan caption ikut)
+      ...Object.fromEntries([["folder-a", "fvA"], ["folder-a-tooltip", "fvAt"], ["folder-b", "fvB"], ["folder-b-hover", "fvBh"], ["folder-c", "fvC"], ["folder-c-hover", "fvCh"]].map(([k, id]) => [k, { mock: `#${id}`, works: null, shot: "body" }])),
+    },
   },
   // 5.8a: rail + side chat di 1280 (Expand 640) dan 1024 (mockup saja; Works menunggu penerapan 5.8a)
   "side-chat": {
@@ -177,7 +181,7 @@ async function runMockup() {
             }
             await sleep(250);
           }
-          await shoot(page, section.mockShot, file(name, theme, width, "mockup"));
+          await shoot(page, st.shot ?? section.mockShot, file(name, theme, width, "mockup"));
           row.mockup = file(name, theme, width, "mockup");
         }
       }

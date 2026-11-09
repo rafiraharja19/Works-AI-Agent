@@ -9,6 +9,13 @@ Dibuat oleh `scripts/mockup-spec.mjs` dari `docs/design/mockup-14b.html`. Jangan
 - Expanded (`id="bExp"`)
 - Rail (`id="bRB"`)
 - Rail · 12 (`id="bRB12"`)
+- Sekarang (tanpa aksi) (`id="fv0" data-fv="0"`)
+- A · Change… (`id="fvA" data-fv="A"`)
+- A · tooltip path (`id="fvAt" data-fv="At"`)
+- B · diam (`id="fvB" data-fv="B"`)
+- B · hover (`id="fvBh" data-fv="Bh"`)
+- C · diam (`id="fvC" data-fv="C"`)
+- C · hover (`id="fvCh" data-fv="Ch"`)
 
 ## CSS
 
@@ -101,6 +108,21 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{b
 .sb[data-v=B].rail .xb{display:inline-flex}
 .sb.rail[data-v] .row{width:36px;height:36px;padding:0;justify-content:center;align-self:center;position:relative}
 .sb.rail[data-v] .badge{display:block;position:absolute;top:2px;right:0;margin:0;height:16px;min-width:16px;padding:0 4px;line-height:16px;text-align:center;border-radius:99px;background:#0a84ff;color:#fff}
+/* 6.1a: tiga varian baris folder kerja (aksi ganti folder) */
+.fr{position:relative;gap:8px;border-radius:6px;overflow:visible}
+.fr .nm{color:var(--text-primary);flex:none}
+.fr .pt{color:var(--text-muted);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.fr .lk{margin-left:auto;flex:none;min-height:24px;height:24px;padding:0 6px;font-size:12px;border:0;background:transparent;color:var(--text-accent);border-radius:6px}
+.fr .lk:hover{background:var(--bg-accent)}
+.fr .tip{display:none;position:absolute;left:22px;top:26px;z-index:5;padding:4px 8px;border-radius:6px;background:var(--text-primary);color:var(--surface-2);font-size:11px;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.fr.tp .tip{display:block}
+.fr.vb .lk,.fr.vc .ic{opacity:0}
+.fr.vb:hover .lk,.fr.vb.hv .lk,.fr.vb:focus-within .lk,.fr.vc:hover .ic,.fr.vc.hv .ic,.fr.vc:focus-visible .ic{opacity:1}
+.fr.vc{cursor:pointer}
+.fr.vc:hover,.fr.vc.hv{background:var(--surface-1)}
+.fr.vb:hover,.fr.vb.hv{background:var(--surface-1)}
+.fr .ic{margin-left:auto;flex:none;font-size:14px;color:var(--text-secondary)}
+.fcap{font-size:12px;color:var(--text-secondary);margin:-4px 0 10px;max-width:640px}
 ```
 
 ## HTML
@@ -114,6 +136,8 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{b
   <button id="bRail">Sidebar rail</button>
   <button id="bExp">Expanded</button><button id="bRB">Rail</button><button id="bRB12">Rail · 12</button>
 </div>
+<div class="ctl" role="group" aria-label="Keadaan 6.1a baris folder"><span>Keadaan 6.1a:</span><button id="fv0" data-fv="0" class="on">Sekarang (tanpa aksi)</button><button id="fvA" data-fv="A">A · Change…</button><button id="fvAt" data-fv="At">A · tooltip path</button><button id="fvB" data-fv="B">B · diam</button><button id="fvBh" data-fv="Bh">B · hover</button><button id="fvC" data-fv="C">C · diam</button><button id="fvCh" data-fv="Ch">C · hover</button></div>
+<div class="fcap" id="fcap" aria-live="polite">Sekarang: nama folder + path induk abu, tanpa aksi ganti folder.</div>
 
 <div class="vp" id="vp"><div class="app" id="app">
   <aside class="sb" id="sb">
@@ -158,7 +182,7 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{b
         <div class="card op"><div class="ch"><i class="ti ti-device-laptop" aria-hidden="true"></i>Environment<i class="ti ti-settings" style="margin-left:auto;color:var(--text-muted)" aria-hidden="true"></i><i class="ti ti-chevron-right cv" aria-hidden="true"></i></div>
           <div class="cb">
             <div class="li"><i class="ti ti-cpu" aria-hidden="true"></i><span style="color:var(--text-primary)">Gemini 3.1 Flash</span><span class="mut">· Google</span></div>
-            <div class="li"><i class="ti ti-folder" aria-hidden="true"></i><span style="color:var(--text-primary)">Works-AI-Agent</span><span class="mut">D:\VSCode</span></div>
+            <div class="li" id="fold"><i class="ti ti-folder" aria-hidden="true"></i><span style="color:var(--text-primary)">Works-AI-Agent</span><span class="mut">D:\VSCode</span></div>
             <div class="li"><i class="ti ti-antenna" aria-hidden="true"></i><span style="color:var(--text-primary)">Remote control</span><span class="tg"></span></div>
           </div></div>
         <div class="card"><div class="ch"><i class="ti ti-gauge" aria-hidden="true"></i>Context<span class="sum">81%</span><span class="bar"><span style="width:81%;background:var(--text-warning)"></span></span><i class="ti ti-chevron-right cv" aria-hidden="true"></i></div>
