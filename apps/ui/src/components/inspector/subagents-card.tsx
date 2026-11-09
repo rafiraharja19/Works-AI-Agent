@@ -13,12 +13,12 @@ import { cn } from "@/lib/utils";
 // Mockup `.nm` = 500 (keputusan main chat 2026-11-09: mockup menang); inline karena kelas berat 500 dilarang `design-tokens.test.ts`.
 const NAME_STYLE = { fontWeight: 500 } as const;
 const ICONS: Record<string, LucideIcon> = { bot: Bot, search: Search, "file-text": FileText, code: Code, "pen-line": PenLine, eye: Eye, "list-checks": ListChecks, globe: Globe, calculator: Calculator, sparkles: Sparkles };
-// Mockup `.av.res/.cod/.rev/.wri`; `--bg-pro` belum ada di token Works, jadi violet memakai warna info terdekat.
+// Mockup `.av.res/.cod/.rev/.wri`; violet (cod) memakai token `--status-pro-*` (keputusan pemilik, PR 366).
 const TINTS: Record<string, string> = {
   blue: "bg-accent/10 text-accent",
   green: "bg-status-success-bg text-status-success-text",
   amber: "bg-status-warning-bg text-status-warning-text",
-  violet: "bg-status-info-bg text-status-info-text",
+  violet: "bg-status-pro-bg text-status-pro-text",
   neutral: "bg-surface text-muted-foreground",
 };
 

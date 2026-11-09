@@ -122,6 +122,9 @@
   --color-status-info: var(--status-info);
   --color-status-info-text: var(--status-info-text);
   --color-status-info-bg: var(--status-info-bg);
+  --color-status-pro: var(--status-pro-border);
+  --color-status-pro-text: var(--status-pro-text);
+  --color-status-pro-bg: var(--status-pro-bg);
   --color-overlay: var(--overlay);
 
   --color-border: var(--border);
@@ -208,6 +211,9 @@
   --status-info: #0a84ff;
   --status-info-text: #5aaaff;
   --status-info-bg: rgba(10, 132, 255, 0.12);
+  --status-pro-bg: rgba(191, 90, 242, 0.2);
+  --status-pro-text: #da8fff;
+  --status-pro-border: #bf5af2;
   --success: var(--status-success-text);
   --success-bg: var(--status-success-bg);
   --warning: var(--status-warning-text);
@@ -266,6 +272,9 @@
   --status-info: #007aff;
   --status-info-text: #005ab8;
   --status-info-bg: rgba(0, 122, 255, 0.12);
+  --status-pro-bg: rgba(175, 82, 222, 0.14);
+  --status-pro-text: #8944ab;
+  --status-pro-border: #af52de;
   --success: var(--status-success-text);
   --success-bg: var(--status-success-bg);
   --warning: var(--status-warning-text);
