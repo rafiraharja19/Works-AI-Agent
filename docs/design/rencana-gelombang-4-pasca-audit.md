@@ -73,7 +73,7 @@ Tiga lajur paralel. Di dalam satu lajur, sub-phase berjalan berurutan: berikutny
 | E area chat | 5.8 | Sonnet medium |
 | S toolbar | 5.6 → 5.7 (mulai setelah 5.8 merge) | Sonnet medium |
 
-- Batas sesi Electron bersamaan: 1 (pemilik 2026-11-09: RAM mesin 11,7 GB sering tersisa < 1 GB). Sesi yang butuh uji Electron mengantre. Runner 3 dinyalakan hanya bila RAM bebas ≥ 3 GB dan CPU < 60%.
+- Batas sesi Electron bersamaan: 3 (pemilik 2026-11-09, koreksi dari 1). Runner 3 dinyalakan hanya bila RAM bebas ≥ 3 GB dan CPU < 60%.
 - 5.8 diuji di lebar 1280/1488/1712/1920, terang dan gelap. Lebar 1488–1712 pernah crash (#185).
 - 5.7: item menu tanpa fitur di Works didaftar di PR. Main chat menanyakannya ke pemilik; tidak dibuat tiruan.
 
