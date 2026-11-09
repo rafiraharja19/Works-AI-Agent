@@ -455,7 +455,15 @@ export class ChatUploadError extends Error {
   }
 }
 
-/** Ubah respons gagal menjadi galat bertipe bila berupa penolakan unggahan; selain itu galat umum. */
+/** 409 `conversation_busy`: giliran sebelumnya di percakapan ini masih hidup (mis. di latar atau baru di-Stop). */
+export class ChatBusyError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "ChatBusyError";
+  }
+}
+
+/** Ubah respons gagal menjadi galat bertipe bila berupa penolakan unggahan atau percakapan sibuk; selain itu galat umum. */
 async function throwForFailedResponse(res: Response): Promise<never> {
   let detail: unknown;
   try {
@@ -465,6 +473,7 @@ async function throwForFailedResponse(res: Response): Promise<never> {
   }
   if (detail && typeof detail === "object") {
     const d = detail as { code?: unknown; message?: unknown; filename?: unknown };
+    if (d.code === "conversation_busy") throw new ChatBusyError(typeof d.message === "string" ? d.message : "The previous answer is still running.");
     if (typeof d.code === "string" && UPLOAD_ERROR_CODES.includes(d.code)) {
       throw new ChatUploadError(
         d.code as UploadErrorCode,
