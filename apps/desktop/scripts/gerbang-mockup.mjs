@@ -85,15 +85,14 @@ export const SECTIONS = {
   // 6.6a: warna avatar peran cod, varian violet (dipilih pemilik) (mockup saja; Works menunggu 6.6). Foto body agar tombol dan caption ikut.
   subagen: {
     mockShot: "body",
-    states: Object.fromEntries([["a-violet", "vA"]].map(([k, id]) => [k, { mock: `#${id}`, works: null }])),
+    // "awal" (6.6): keadaan awal berbasis timer; sisi Works difoto oleh test/p6-6-subagen-interaksi.mjs
+    states: { awal: { mock: null, works: null }, ...Object.fromEntries([["a-violet", "vA"]].map(([k, id]) => [k, { mock: `#${id}`, works: null }])) },
   },
   // 5.8a: rail + side chat di 1280 (Expand 640) dan 1024 (mockup saja; Works menunggu penerapan 5.8a)
   "side-chat": {
     mockShot: "#shot",
     states: Object.fromEntries([["1280-expand", "p1b"], ["1024-side-overlay", "p2b"], ["1024-polos-overlay", "p2b0"], ["bg-b1-menu", "bgB1"], ["bg-b2-sesudah", "bgB2"], ["bg-b3-tanpa-giliran", "bgB3"]].map(([k, id]) => [k, { mock: `#${id}`, works: null }])),
   },
-  // 6.6: kartu subagen di rail (mockup saja; mockup berbasis timer sehingga foto = keadaan setelah beberapa detik; sisi Works difoto oleh test/p6-6-subagen-interaksi.mjs)
-  subagen: { mockShot: "body", states: { awal: { mock: null, works: null } } },
   // 4.2: halaman chat penuh; PNG mockup sebagai acuan tombol ikon (sisi Works difoto oleh test/p4-2-icon-button-interaksi.mjs)
   "chat-stream": { mockShot: "body", states: { awal: { mock: null, works: null } } },
 };
