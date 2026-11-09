@@ -1826,7 +1826,7 @@ window.addEventListener(&#x27;message&#x27;,function(e){var t=e.data&amp;&amp;e.
 --text-accent:#0062cc;--bg-accent:rgba(0,122,255,.12);--border-accent:#007aff;
 --text-danger:#bc1b11;--bg-danger:rgba(215,0,21,.12);--border-danger:#d70015;
 --text-success:#187034;--bg-success:rgba(52,199,89,.16);--border-success:#34c759;
---text-warning:#a84b00;--bg-warning:rgba(255,149,0,.16);--border-warning:#ff9500;
+--text-warning:#a84b00;--bg-warning:rgba(255,149,0,.16);--border-warning:#ff9500;--text-pro:#8944ab;--bg-pro:rgba(175,82,222,.14);--border-pro:#af52de;--text-info:#005ab8;--bg-info:rgba(0,122,255,.12);
 --font-sans:&quot;Inter Variable&quot;,Inter,system-ui,&quot;Segoe UI&quot;,sans-serif;--font-voice:&quot;Source Serif 4&quot;,Georgia,&quot;Times New Roman&quot;,serif;
 --font-mono:&quot;JetBrains Mono&quot;,ui-monospace,&quot;Cascadia Code&quot;,Consolas,monospace;
 --radius:8px;--pad-sm:8px;--pad-md:12px;--pad-lg:16px;--pad-xl:24px;--gap-xs:4px;--gap-sm:8px;--gap-md:12px;--gap-lg:16px;--gap-xl:24px;}
@@ -1836,14 +1836,14 @@ window.addEventListener(&#x27;message&#x27;,function(e){var t=e.data&amp;&amp;e.
 --text-accent:#4da3ff;--bg-accent:rgba(10,132,255,.2);--border-accent:#0a84ff;
 --text-danger:#ff7a72;--bg-danger:rgba(255,69,58,.2);--border-danger:#ff453a;
 --text-success:#30d158;--bg-success:rgba(48,209,88,.18);--border-success:#30d158;
---text-warning:#ff9f0a;--bg-warning:rgba(255,159,10,.2);--border-warning:#ff9f0a;}}
+--text-warning:#ff9f0a;--bg-warning:rgba(255,159,10,.2);--border-warning:#ff9f0a;--text-pro:#da8fff;--bg-pro:rgba(191,90,242,.2);--border-pro:#bf5af2;--text-info:#5aaaff;--bg-info:rgba(10,132,255,.12);}}
 :root[data-theme=dark]{--surface-2:#1c1c1e;--surface-1:#2c2c2e;--surface-0:#3a3a3c;
 --text-primary:#ffffff;--text-secondary:rgba(235,235,245,.6);--text-muted:rgba(235,235,245,.6);
 --border:rgba(84,84,88,.6);--border-strong:rgba(84,84,88,.9);--border-stronger:#8e8e93;
 --text-accent:#4da3ff;--bg-accent:rgba(10,132,255,.2);--border-accent:#0a84ff;
 --text-danger:#ff7a72;--bg-danger:rgba(255,69,58,.2);--border-danger:#ff453a;
 --text-success:#30d158;--bg-success:rgba(48,209,88,.18);--border-success:#30d158;
---text-warning:#ff9f0a;--bg-warning:rgba(255,159,10,.2);--border-warning:#ff9f0a;}
+--text-warning:#ff9f0a;--bg-warning:rgba(255,159,10,.2);--border-warning:#ff9f0a;--text-pro:#da8fff;--bg-pro:rgba(191,90,242,.2);--border-pro:#bf5af2;--text-info:#5aaaff;--bg-info:rgba(10,132,255,.12);}
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box}
@@ -1882,6 +1882,18 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{b
 .av i{font-size:13px}
 .av.res{background:var(--bg-accent);color:var(--text-accent)}
 .av.cod{background:var(--bg-pro);color:var(--text-pro)}
+.cvar{display:none}
+body[data-cod] .cvar{display:grid;grid-template-columns:330px minmax(0,1fr);gap:14px;border:0.5px solid var(--border);border-radius:12px;padding:14px;background:var(--surface-2)}
+body[data-cod] .wrap{display:none}
+body[data-cod=b] .av.cod{background:var(--bg-info);color:var(--text-info)}
+.cvar .ins .ch{cursor:default}
+.cvar .cap{font-size:12px;line-height:1.6;color:var(--text-secondary)}
+.cvar .cap h3{font-size:13px;color:var(--text-primary);margin:0 0 6px}
+.cvar .cap table{border-collapse:collapse;margin:8px 0;font-variant-numeric:tabular-nums}
+.cvar .cap td,.cvar .cap th{border:0.5px solid var(--border);padding:4px 10px;text-align:left;font-weight:400}
+.cvar .cap th{color:var(--text-primary);font-weight:500}
+.cvar .cap code{font-family:var(--font-mono);font-size:11px}
+.ctl button[aria-pressed=true]{background:var(--bg-accent);border-color:var(--border-accent);color:var(--text-accent)}
 .av.rev{background:var(--bg-warning);color:var(--text-warning)}
 .av.wri{background:var(--bg-success);color:var(--text-success)}
 .nm{font-weight:500;color:var(--text-primary)}
@@ -1908,7 +1920,8 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{b
 .ctl{display:flex;gap:6px;margin:0 0 10px;flex-wrap:wrap}
 .ctl button{font-size:12px;padding:4px 10px}
 &lt;/style&gt;
-&lt;div class=&quot;ctl&quot;&gt;&lt;button id=&quot;replay&quot;&gt;&lt;i class=&quot;ti ti-player-play&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt; Putar ulang&lt;/button&gt;&lt;span style=&quot;font-size:12px;color:var(--text-secondary);align-self:center&quot;&gt;Klik kepala kartu untuk membuka/menutup log · tombol kotak = stop subagen · klik baris &quot;Agent&quot; di chat untuk menyorot kartunya.&lt;/span&gt;&lt;/div&gt;
+&lt;div class=&quot;ctl&quot;&gt;&lt;button id=&quot;vA&quot; aria-pressed=&quot;false&quot;&gt;Varian A · violet&lt;/button&gt;&lt;button id=&quot;vB&quot; aria-pressed=&quot;false&quot;&gt;Varian B · info&lt;/button&gt;&lt;button id=&quot;replay&quot;&gt;&lt;i class=&quot;ti ti-player-play&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt; Putar ulang&lt;/button&gt;&lt;span style=&quot;font-size:12px;color:var(--text-secondary);align-self:center&quot;&gt;Klik kepala kartu untuk membuka/menutup log · tombol kotak = stop subagen · klik baris &quot;Agent&quot; di chat untuk menyorot kartunya.&lt;/span&gt;&lt;/div&gt;
+&lt;div class=&quot;cvar&quot;&gt;&lt;div class=&quot;ins&quot;&gt;&lt;div class=&quot;card&quot;&gt;&lt;div class=&quot;ch&quot;&gt;&lt;span class=&quot;av res&quot;&gt;&lt;i class=&quot;ti ti-world-search&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/span&gt;&lt;span class=&quot;nm&quot;&gt;researcher&lt;/span&gt;&lt;i class=&quot;ti ti-caret-right-filled tri&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;span class=&quot;sum&quot;&gt;Running · 12s&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;card&quot;&gt;&lt;div class=&quot;ch&quot;&gt;&lt;span class=&quot;av cod&quot;&gt;&lt;i class=&quot;ti ti-code&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/span&gt;&lt;span class=&quot;nm&quot;&gt;coder&lt;/span&gt;&lt;i class=&quot;ti ti-caret-right-filled tri&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;span class=&quot;sum&quot;&gt;Running · 8s&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;card&quot;&gt;&lt;div class=&quot;ch&quot;&gt;&lt;span class=&quot;av rev&quot;&gt;&lt;i class=&quot;ti ti-eye-check&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/span&gt;&lt;span class=&quot;nm&quot;&gt;reviewer&lt;/span&gt;&lt;i class=&quot;ti ti-caret-right-filled tri&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;span class=&quot;sum&quot;&gt;Waiting&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;card&quot;&gt;&lt;div class=&quot;ch&quot;&gt;&lt;span class=&quot;av wri&quot;&gt;&lt;i class=&quot;ti ti-pencil&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/span&gt;&lt;span class=&quot;nm&quot;&gt;writer&lt;/span&gt;&lt;i class=&quot;ti ti-caret-right-filled tri&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;span class=&quot;sum&quot;&gt;Done&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;div id=&quot;capA&quot; hidden&gt;&lt;div class=&quot;cap&quot;&gt;&lt;h3&gt;Varian A · violet (token baru berbasis systemPurple HIG)&lt;/h3&gt;&lt;p&gt;&lt;code&gt;--border-pro&lt;/code&gt; #af52de (terang) / #bf5af2 (gelap) = systemPurple. Pola sama dengan &lt;code&gt;--bg-*&lt;/code&gt;/&lt;code&gt;--text-*&lt;/code&gt; lain. Perlu token baru &lt;code&gt;--status-pro*&lt;/code&gt; di Works.&lt;/p&gt;&lt;table&gt;&lt;tr&gt;&lt;th&gt;Tema&lt;/th&gt;&lt;th&gt;Latar avatar &lt;code&gt;cod&lt;/code&gt;&lt;/th&gt;&lt;th&gt;Teks/ikon&lt;/th&gt;&lt;th&gt;Kontras&lt;/th&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;Terang&lt;/td&gt;&lt;td&gt;&lt;code&gt;--bg-pro&lt;/code&gt; rgba(175,82,222,.14) → #f4e7fa di atas #fff&lt;/td&gt;&lt;td&gt;&lt;code&gt;--text-pro&lt;/code&gt; #8944ab&lt;/td&gt;&lt;td&gt;5.08:1&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;Gelap&lt;/td&gt;&lt;td&gt;&lt;code&gt;--bg-pro&lt;/code&gt; rgba(191,90,242,.2) → #3d2848 di atas #1c1c1e&lt;/td&gt;&lt;td&gt;&lt;code&gt;--text-pro&lt;/code&gt; #da8fff&lt;/td&gt;&lt;td&gt;5.86:1&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;&lt;/div&gt;&lt;/div&gt;&lt;div id=&quot;capB&quot; hidden&gt;&lt;div class=&quot;cap&quot;&gt;&lt;h3&gt;Varian B · token info yang sudah ada (seperti PR 365)&lt;/h3&gt;&lt;p&gt;Tanpa token baru. Catatan: hampir sama dengan &lt;code&gt;res&lt;/code&gt; (aksen biru, latar #e0efff / #18314b), jadi researcher dan coder sulit dibedakan hanya dari warna; ikon yang membedakan.&lt;/p&gt;&lt;table&gt;&lt;tr&gt;&lt;th&gt;Tema&lt;/th&gt;&lt;th&gt;Latar avatar &lt;code&gt;cod&lt;/code&gt;&lt;/th&gt;&lt;th&gt;Teks/ikon&lt;/th&gt;&lt;th&gt;Kontras&lt;/th&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;Terang&lt;/td&gt;&lt;td&gt;&lt;code&gt;--status-info-bg&lt;/code&gt; rgba(0,122,255,.12) → #e0efff&lt;/td&gt;&lt;td&gt;&lt;code&gt;--status-info-text&lt;/code&gt; #005ab8&lt;/td&gt;&lt;td&gt;5.69:1&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;Gelap&lt;/td&gt;&lt;td&gt;&lt;code&gt;--status-info-bg&lt;/code&gt; rgba(10,132,255,.12) → #1a2839&lt;/td&gt;&lt;td&gt;&lt;code&gt;--status-info-text&lt;/code&gt; #5aaaff&lt;/td&gt;&lt;td&gt;6.13:1&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
 &lt;div class=&quot;wrap&quot;&gt;
 &lt;div class=&quot;chat&quot;&gt;
 &lt;div class=&quot;um&quot;&gt;Bandingkan harga GPU cloud 3 penyedia, tulis ringkasan, lalu cek ulang angkanya.&lt;/div&gt;
@@ -1979,6 +1992,11 @@ document.querySelectorAll(&#x27;.stop&#x27;).forEach(b=&gt;b.onclick=e=&gt;{e.st
 document.querySelectorAll(&#x27;.row[data-goto]&#x27;).forEach(r=&gt;r.onclick=()=&gt;{const c=document.getElementById(r.dataset.goto);if(c.style.display===&#x27;none&#x27;)return;c.classList.add(&#x27;open&#x27;,&#x27;hl&#x27;);setTimeout(()=&gt;c.classList.remove(&#x27;hl&#x27;),1200)});
 document.getElementById(&#x27;replay&#x27;).onclick=play;
 play();
+&lt;/script&gt;
+&lt;script&gt;
+(function(){var b=document.body;function sv(v){b.setAttribute(&#x27;data-cod&#x27;,v);[&#x27;A&#x27;,&#x27;B&#x27;].forEach(function(k){document.getElementById(&#x27;v&#x27;+k).setAttribute(&#x27;aria-pressed&#x27;,String(k.toLowerCase()===v));document.getElementById(&#x27;cap&#x27;+k).hidden=k.toLowerCase()!==v})}
+document.getElementById(&#x27;vA&#x27;).onclick=function(){sv(&#x27;a&#x27;)};document.getElementById(&#x27;vB&#x27;).onclick=function(){sv(&#x27;b&#x27;)};
+document.getElementById(&#x27;replay&#x27;).addEventListener(&#x27;click&#x27;,function(){b.removeAttribute(&#x27;data-cod&#x27;);[&#x27;A&#x27;,&#x27;B&#x27;].forEach(function(k){document.getElementById(&#x27;v&#x27;+k).setAttribute(&#x27;aria-pressed&#x27;,&#x27;false&#x27;)})})})();
 &lt;/script&gt;
 &lt;script&gt;
 window.sendPrompt=function(t){console.info(&#x27;sendPrompt:&#x27;,t)};window.openLink=function(){};

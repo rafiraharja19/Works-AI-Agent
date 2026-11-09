@@ -82,6 +82,11 @@ export const SECTIONS = {
     mockShot: "body",
     states: Object.fromEntries(["latest", "old", "none", "hover", "focus", "hl"].map((k) => [k, { mock: `#st${k[0].toUpperCase()}${k.slice(1)}`, works: null }])),
   },
+  // 6.6a: warna avatar peran cod, varian A (violet) dan B (info) (mockup saja; Works menunggu 6.6). Foto body agar tombol dan caption ikut.
+  subagen: {
+    mockShot: "body",
+    states: Object.fromEntries([["a-violet", "vA"], ["b-info", "vB"]].map(([k, id]) => [k, { mock: `#${id}`, works: null }])),
+  },
   // 5.8a: rail + side chat di 1280 (Expand 640) dan 1024 (mockup saja; Works menunggu penerapan 5.8a)
   "side-chat": {
     mockShot: "#shot",
