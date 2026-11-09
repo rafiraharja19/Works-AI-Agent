@@ -55,3 +55,6 @@ Repo Works (Electron + React + FastAPI + SQLite lokal), Fase 14b gelombang 4 bat
 
 ### 2026-11-09
 Pemilik: label status Connectors dipertahankan (status tidak hanya lewat warna).
+
+### 2026-11-09 — CI
+PR 361: `ui-desktop` gagal karena `timeout CDP Page.captureScreenshot` di `activity-interaksi` (bukan berkas PR). Job diulang; akar ditangani T6.

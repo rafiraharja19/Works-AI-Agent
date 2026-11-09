@@ -63,3 +63,6 @@ Menu klik kanan yang dirujuk rencana tidak ada (onContextMenu = 0). Pemilik: "Bu
 
 ### 2026-11-09 — pilihan pemilik
 Varian C (tombol ⋯ saat hover/fokus + klik kanan/Shift+F10, Menu 4.4). PR 360: A dan B dihapus lalu merge. Sesi 6.4 lanjut.
+
+### 2026-11-09 — merge
+PR 363 merge (94e6fb50). Electron 32/32 setelah uji ulang dark-1712. Sisa: timeout `Page.captureScreenshot` pada jalan penuh berurutan (T6).

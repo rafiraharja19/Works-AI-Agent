@@ -65,3 +65,6 @@ Pemilihan jawaban (`.msel`) belum ada di Works. Mockup `sources` sudah menggamba
 
 ### 2026-11-09 — keputusan pemilik
 Mockup 6.5a (PR 362) disetujui beserta tiga usulan. 6.5 mengerjakan restyle dan pemilihan jawaban; batas berkas diperluas ke `chat.tsx` dan komponen jawaban.
+
+### 2026-11-09 — merge
+PR 364 merge (f1ca289a).
