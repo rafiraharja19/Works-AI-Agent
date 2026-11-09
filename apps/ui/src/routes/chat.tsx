@@ -818,7 +818,7 @@ function BotPage() {
                 <div ref={chatAreaRef} data-chat-area="" style={{ "--insw": `${railInset}px` } as CSSProperties} className="relative h-full min-h-0 w-full min-w-0">
                   {centerColumn}
               <SessionRail open={railShown} docked={railDocked} onDismiss={toggleRail} resetKey={conversationId}>
-                <EnvironmentCard conversationId={incognito ? null : conversationId} />
+                <EnvironmentCard conversationId={incognito ? null : conversationId} pending={pending} />
                 <ContextCard conversationId={incognito ? null : conversationId} pending={pending} onCompact={() => void runCompact()} />
                 <ConnectorsCard />
                 <ChatFileChanges variant="card" conversationId={incognito ? null : conversationId} pending={pending} />
