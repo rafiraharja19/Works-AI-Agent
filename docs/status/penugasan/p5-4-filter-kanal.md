@@ -50,3 +50,10 @@ Langkah awal: `git fetch origin`, lalu reset branch ke `origin/main`. Branch har
 ## Latar (background)
 
 Repo Works (Electron + React + FastAPI + SQLite lokal), Fase 14b batch 4B, lajur A sidebar berurutan 5.1 → 5.5. Sudah di `main`: 5.1, 5.1a, 5.2, 5.3, dan 5.3a. Mockup adalah sumber kebenaran; nilai tanpa token memakai token terdekat. RAM mesin terbatas, jadi maksimal 1 uji Electron bersamaan. Paralel: S4 (PR 344, menu ⋯). Main chat (Opus) memantau CI dan merge. Balas bahasa Indonesia, ringkas.
+
+## Catatan main chat
+
+### 2026-11-09 — keputusan pemilik (PR 353)
+- Label filter 11px sesuai mockup (token 11px yang ada; bila tidak ada, lapor).
+- Filter lengket di atas (sticky) saat Recents digulir.
+- Wajib sandingan dengan gerbang `sidebar-kanal`.

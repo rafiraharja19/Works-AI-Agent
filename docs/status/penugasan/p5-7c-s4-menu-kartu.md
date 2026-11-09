@@ -46,3 +46,10 @@ Langkah awal: merge biasa `origin/main` ke branch PR 344 (tanpa rebase/force pus
 - Perbarui bagian **Status** PR 344 (uji + angka, bukti, beda tersisa).
 - Jangan merge. Jangan memantau CI dengan loop.
 - Lapor: ringkasan, angka uji, beda tersisa.
+
+## Catatan main chat
+
+### 2026-11-09 — keputusan pemilik (PR 344)
+- Composer setelah dipindah ke latar: perbaiki di 344 (keterangan giliran berjalan di latar, composer terkunci).
+- Posisi toast: pemilik meminta mockup dua versi (5.7d, `p5-7d-mockup-toast.md`). Posisi ditahan.
+- Sesi menjalankan Electron bersamaan dengan 5.4 (melanggar batas 1); sudah diingatkan.
