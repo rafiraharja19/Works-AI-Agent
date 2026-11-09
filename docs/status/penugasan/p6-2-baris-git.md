@@ -78,3 +78,8 @@ Langkah awal: `git fetch origin`, lalu reset branch ke `origin/main`. Main harus
 ## Latar (background)
 
 Repo Works (Electron + React + FastAPI + SQLite lokal), Fase 14b gelombang 4 batch 4C (isi kartu rail P6). 6.1 dan 6.3–6.6 sudah merge; 6.2 adalah sub-phase terakhir batch ini. Mockup `docs/design/mockup-14b.html` adalah sumber kebenaran; nilai tanpa token memakai token terdekat. Pemilik menyetujui 6.2 pada 2026-11-09. Main chat (Opus) memantau CI dan merge. Balas bahasa Indonesia, ringkas.
+
+## Catatan main chat
+
+### 2026-11-09 — dihentikan pemilik
+Giliran sesi dihentikan saat bekerja. Belum ada push atau PR.

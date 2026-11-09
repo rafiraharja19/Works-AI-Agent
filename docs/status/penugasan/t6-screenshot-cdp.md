@@ -64,3 +64,8 @@ Log job: `gh api repos/rafiraharja19/Works-AI-Agent/actions/jobs/<job>/logs --al
 ## Latar (background)
 
 Repo Works (Electron + React + FastAPI + SQLite lokal), Fase 14b batch 4C. CI berjalan di 2 runner self-hosted yang berbagi mesin (RAM 11,7 GB) dengan sesi uji. Aturan pemilik: tes goyah diperbaiki lewat sub-phase T-n dan tidak dilonggarkan (T1 PR 313 sampai T5 PR 355). Pemilik menyetujui T6 pada 2026-11-09. Main chat (Opus) memantau CI dan merge. Balas bahasa Indonesia, ringkas.
+
+## Catatan main chat
+
+### 2026-11-09 — dihentikan pemilik
+Sesi dihentikan saat menunggu 3 run `activity-interaksi` dengan flag occlusion (dugaan akar: jendela terhalang tidak menghasilkan frame). Belum ada push atau PR. Loop uji `%TEMP%/t6/loop.sh` dimatikan main chat.
