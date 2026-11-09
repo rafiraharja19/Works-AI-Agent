@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import { URL as NodeURL } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
@@ -8,10 +8,12 @@ import { SourcesCard } from "@/components/inspector/sources-card";
 import type { ChatMessage } from "@/lib/chat-store";
 import type { WebSource } from "@/lib/chat-sse";
 import { setHighlightedSource } from "@/lib/source-highlight";
+import { setSelectedAnswer } from "@/lib/source-answer";
 
 afterEach(() => {
   cleanup();
   setHighlightedSource(null);
+  setSelectedAnswer(null);
 });
 
 const source = (n: number, extra: Partial<WebSource> = {}): WebSource => ({
@@ -26,8 +28,9 @@ const source = (n: number, extra: Partial<WebSource> = {}): WebSource => ({
 const bot = (id: string, webSources?: WebSource[]) => ({ id, role: "bot", text: "jawaban", webSources }) as unknown as ChatMessage;
 
 describe("SourcesCard (14b.5f)", () => {
-  it("memakai jawaban terakhir yang punya sumber; tautan aman", () => {
-    render(<SourcesCard messages={[bot("a", [source(1)]), bot("b", [source(2), source(3)]), bot("c")]} />);
+  it("memakai jawaban terbaru secara bawaan; tautan aman", () => {
+    render(<SourcesCard messages={[bot("a", [source(1)]), bot("b", [source(2), source(3)])]} />);
+    expect(screen.getByText("For latest answer")).toBeTruthy();
     expect(screen.getByRole("region", { name: "Sources" })).toBeTruthy();
     expect(screen.queryByText("Judul 1")).toBeNull();
     const link = screen.getByText("Judul 2").closest("a");
@@ -35,9 +38,28 @@ describe("SourcesCard (14b.5f)", () => {
     expect(link?.getAttribute("target")).toBe("_blank");
   });
 
-  it("disembunyikan tanpa sumber", () => {
-    render(<SourcesCard messages={[bot("a")]} />);
+  it("disembunyikan tanpa jawaban; jawaban tanpa sumber menampilkan keadaan kosong", () => {
+    const { unmount } = render(<SourcesCard messages={[]} />);
     expect(screen.queryByRole("region", { name: "Sources" })).toBeNull();
+    unmount();
+    render(<SourcesCard messages={[bot("a", [source(1)]), bot("c")]} />);
+    expect(screen.getByText("No sources for this answer")).toBeTruthy();
+  });
+
+  it("memilih jawaban lama mengganti isi kartu dan subjudul", () => {
+    render(<SourcesCard messages={[bot("a", [source(1)]), bot("b", [source(2), source(3)])]} />);
+    act(() => setSelectedAnswer("a"));
+    expect(screen.getByText("Answer 1 of 2")).toBeTruthy();
+    expect(screen.getByText("Judul 1")).toBeTruthy();
+    expect(screen.queryByText("Judul 2")).toBeNull();
+    act(() => setSelectedAnswer("b"));
+    expect(screen.getByText("For latest answer")).toBeTruthy();
+  });
+
+  it("pill Official hanya untuk tier official; fallback favicon huruf", () => {
+    render(<SourcesCard messages={[bot("a", [source(1, { source_tier: "official" }), source(2, { source_tier: "credible", favicon: "x.png" })])]} />);
+    expect(screen.getAllByText("Official")).toHaveLength(1);
+    expect(screen.getByText("s")).toBeTruthy();
   });
 
   it("sorotan dua arah: chip menyorot baris kartu dan sebaliknya", () => {
