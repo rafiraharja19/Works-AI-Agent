@@ -62,3 +62,6 @@ Repo Works (Electron + React + FastAPI + SQLite lokal), Fase 14b gelombang 4 bat
 
 ### 2026-11-09 — titik berhenti
 Pemilihan jawaban (`.msel`) belum ada di Works. Mockup `sources` sudah menggambar dua keadaan. Pemilik: "Tetap buat mockup", lalu "Semua keadaan" (6.5a, `p6-5a-mockup-pilih-jawaban.md`). Sesi 6.5 menunggu.
+
+### 2026-11-09 — keputusan pemilik
+Mockup 6.5a (PR 362) disetujui beserta tiga usulan. 6.5 mengerjakan restyle dan pemilihan jawaban; batas berkas diperluas ke `chat.tsx` dan komponen jawaban.

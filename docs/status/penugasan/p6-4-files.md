@@ -60,3 +60,6 @@ Repo Works (Electron + React + FastAPI + SQLite lokal), Fase 14b gelombang 4 bat
 
 ### 2026-11-09 — titik berhenti
 Menu klik kanan yang dirujuk rencana tidak ada (onContextMenu = 0). Pemilik: "Buat mockup dulu" (6.4a, `p6-4a-mockup-aksi-files.md`). Sesi 6.4 menunggu.
+
+### 2026-11-09 — pilihan pemilik
+Varian C (tombol ⋯ saat hover/fokus + klik kanan/Shift+F10, Menu 4.4). PR 360: A dan B dihapus lalu merge. Sesi 6.4 lanjut.

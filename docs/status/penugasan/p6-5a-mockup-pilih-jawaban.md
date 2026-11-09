@@ -51,3 +51,8 @@ Langkah awal: `git fetch origin`, lalu reset branch ke `origin/main`. Baca `CLAU
 ## Latar (background)
 
 Repo Works (Electron + React + FastAPI + SQLite lokal), Fase 14b batch 4C (isi rail P6). Sesi 6.5 (kartu Sources) berhenti karena pemilihan jawaban di kolom chat belum ada di Works. Mockup `docs/design/mockup-14b.html` adalah sumber kebenaran dan satu-satunya berkas mockup. PR mockup menunggu persetujuan pemilik. Main chat (Opus) mengorkestrasi. Balas bahasa Indonesia, ringkas.
+
+## Catatan main chat
+
+### 2026-11-09
+Pemilik menyetujui PNG dan tiga usulan. Merge setelah CI hijau.
