@@ -45,3 +45,8 @@ Keduanya memakai teks yang sama. Tambah tombol keadaan untuk berpindah varian, d
 ## Latar (background)
 
 Repo Works (Electron + React + FastAPI + SQLite lokal), Fase 14b batch 4B. "Run in background" varian B sudah diterapkan di PR 344 (S4). Satu-satunya beda dengan mockup yang belum diputuskan adalah posisi toast. Mockup `docs/design/mockup-14b.html` adalah sumber kebenaran dan satu-satunya berkas mockup. Main chat (Opus) mengorkestrasi. Balas bahasa Indonesia, ringkas.
+
+## Catatan main chat
+
+### 2026-11-09
+Pemilik memilih varian A (toast kanan bawah). PR 354: varian B dihapus, lalu merge.

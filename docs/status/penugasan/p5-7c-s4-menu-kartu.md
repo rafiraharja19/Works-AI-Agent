@@ -53,3 +53,6 @@ Langkah awal: merge biasa `origin/main` ke branch PR 344 (tanpa rebase/force pus
 - Composer setelah dipindah ke latar: perbaiki di 344 (keterangan giliran berjalan di latar, composer terkunci).
 - Posisi toast: pemilik meminta mockup dua versi (5.7d, `p5-7d-mockup-toast.md`). Posisi ditahan.
 - Sesi menjalankan Electron bersamaan dengan 5.4 (melanggar batas 1); sudah diingatkan.
+
+### 2026-11-09 — toast
+Pemilik memilih toast kanan bawah (5.7d A). PR 344 tidak perlu diubah. Perbaikan composer ada di commit 1864e88f.
