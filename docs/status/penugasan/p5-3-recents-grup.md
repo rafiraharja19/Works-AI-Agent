@@ -60,3 +60,6 @@ Repo Works (Electron + React + FastAPI + SQLite lokal), Fase 14b gelombang 4 bat
 
 ### 2026-11-09
 PR 350 ditahan. Sesi memutuskan sendiri indentasi 10px untuk mode satu kanal. Pemilik: "Buat mockup dulu" (5.3a, `p5-3a-mockup-satu-kanal.md`).
+
+### 2026-11-09 — pilihan pemilik
+Varian A (rata 10px) untuk mode satu kanal. PR 352: varian B dihapus, lalu merge. PR 350 tidak perlu diubah.
