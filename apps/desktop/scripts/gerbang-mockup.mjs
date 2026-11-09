@@ -73,7 +73,14 @@ export const SECTIONS = {
       ...Object.fromEntries([["expanded", "bExp"], ["rail", "bRB"], ["rail-12", "bRB12"]].map(([k, id]) => [k, { mock: `#${id}`, works: null }])),
       // 6.1a: baris folder kartu Environment, varian B (foto body agar tombol keadaan dan caption ikut)
       ...Object.fromEntries([["folder-b", "fvB"], ["folder-b-hover", "fvBh"]].map(([k, id]) => [k, { mock: `#${id}`, works: null, shot: "body" }])),
+      // 6.4a: aksi baris berkas kartu Files, varian C terpilih (tombol ⋯ saat hover + klik kanan)
+      ...Object.fromEntries([["files-c", "flC"], ["files-c-hover", "flCh"], ["files-c-menu", "flCm"]].map(([k, id]) => [k, { mock: `#${id}`, works: null, shot: "body" }])),
     },
+  },
+  // 6.5a: pemilihan jawaban dan kartu Sources (mockup saja; Works menunggu 6.5). Foto body agar tombol keadaan dan caption ikut.
+  sources: {
+    mockShot: "body",
+    states: Object.fromEntries(["latest", "old", "none", "hover", "focus", "hl"].map((k) => [k, { mock: `#st${k[0].toUpperCase()}${k.slice(1)}`, works: null }])),
   },
   // 5.8a: rail + side chat di 1280 (Expand 640) dan 1024 (mockup saja; Works menunggu penerapan 5.8a)
   "side-chat": {

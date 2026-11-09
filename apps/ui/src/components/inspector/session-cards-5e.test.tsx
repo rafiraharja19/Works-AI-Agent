@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { BackgroundTasksCard, formatDuration } from "@/components/inspector/background-tasks-card";
 import { FilesCard } from "@/components/inspector/files-card";
 import { ChatFileChanges } from "@/components/chat-file-changes";
@@ -85,5 +85,17 @@ describe("FilesCard", () => {
     renderWithApp(<FilesCard messages={messages} entries={[]} onOpenArtifact={() => undefined} />, "/chat");
     expect(await screen.findByRole("region", { name: "Files" })).toBeTruthy();
     expect(screen.getByText("a.pdf")).toBeTruthy();
+  });
+
+  it("baris berkas: klik kanan membuka menu Unduh + Lompat ke pesan; tanpa fileId hanya Lompat", async () => {
+    const jump = vi.fn();
+    const withFile = [{ id: "m1", role: "user", text: "hai", attachments: [{ name: "a.pdf", mimeType: "application/pdf", size: 2048, fileId: "f1" }] }, { id: "m2", role: "user", text: "x", fileNames: ["b.txt"] }] as unknown as ChatMessage[];
+    renderWithApp(<FilesCard messages={withFile} entries={[]} onOpenArtifact={() => undefined} onJumpToMessage={jump} />, "/chat");
+    expect(await screen.findByText(/2(.0)? KB/)).toBeTruthy();
+    fireEvent.contextMenu(screen.getByRole("button", { name: /a\.pdf/ }));
+    expect(await screen.findByRole("menuitem", { name: "Download file" })).toBeTruthy();
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Jump to message" }));
+    expect(jump).toHaveBeenCalledWith("m1");
+    expect(screen.queryByRole("button", { name: /b\.txt/ })).toBeNull();
   });
 });

@@ -1,13 +1,12 @@
 import { useState } from "react";
-import { Activity, BarChart3, ChevronDown, ChevronUp, CircleHelp, CookingPot, Download, FileText, ImageIcon, ListChecks, Loader2, MapPin, Monitor, Network, Scale, Sparkles, Table2, Files } from "lucide-react";
+import { Activity, BarChart3, ChevronDown, ChevronUp, CircleHelp, CookingPot, Download, FileCode, FileText, ImageIcon, ListChecks, Loader2, MapPin, Monitor, MoreHorizontal, Network, Scale, Sparkles, Table2, Files, type LucideIcon } from "lucide-react";
 import { artifactTypeLabel } from "@/components/chat-artifact-card";
 import type { ArtifactEntry } from "@/components/chat-artifact-panel";
-import { FileTypeIcon } from "@/components/file-type-icon";
-import { IconButton } from "@/components/icon-button";
 import { InspectorCard } from "@/components/inspector/session-rail";
 import { formatBytes } from "@/lib/compress";
 import { downloadChatFile } from "@/lib/conversations";
-import { SaveMenu } from "@/components/files/save-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { useSaveFile } from "@/lib/files/use-save-file";
 import { openFilePreview, useFilePreview } from "@/lib/file-preview";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -48,6 +47,92 @@ const ARTIFACT_ICONS = {
 export function isOutputFile(entry: ArtifactEntry): boolean {
   const path = entry.artifact.storage_path;
   return typeof path === "string" && path.startsWith("ai-generated/");
+}
+
+const CODE_EXT = /\.(py|js|jsx|ts|tsx|json|html|css|md|yml|yaml|sh|sql|xml|csv)$/i;
+function uploadedIcon(name: string, mimeType?: string | null): LucideIcon {
+  if (mimeType?.startsWith("image/")) return ImageIcon;
+  return CODE_EXT.test(name) ? FileCode : FileText;
+}
+
+type RowAction = { label: string; icon: LucideIcon; run: () => void | Promise<void> };
+
+/** Baris `.li` 24px (6.4): klik = aksi utama; ⋯ saat hover/fokus, klik kanan, dan Shift+F10 membuka menu yang sama (6.4a varian C). */
+function FileRow({
+  icon: Icon,
+  name,
+  meta,
+  active,
+  onPrimary,
+  actions,
+  menuLabel,
+}: {
+  icon: LucideIcon;
+  name: string;
+  meta?: string;
+  active?: boolean;
+  onPrimary?: () => void;
+  actions: RowAction[];
+  menuLabel: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const body = (
+    <>
+      <Icon className="icon-sm shrink-0 text-muted-foreground" aria-hidden="true" />
+      <span className="min-w-0 flex-1 truncate text-footnote text-foreground">{name}</span>
+    </>
+  );
+  return (
+    <div
+      onContextMenu={(event) => {
+        if (actions.length === 0) return;
+        event.preventDefault();
+        setOpen(true);
+      }}
+      className={cn(
+        "group -mx-1 flex h-6 items-center gap-2 rounded-md px-1 transition-colors hover:bg-surface focus-within:bg-surface",
+        active && "bg-accent/10",
+      )}
+    >
+      {onPrimary ? (
+        <UnstyledButton type="button" onClick={onPrimary} className="flex h-6 min-w-0 flex-1 items-center gap-2 text-left">
+          {body}
+        </UnstyledButton>
+      ) : (
+        <div className="flex h-6 min-w-0 flex-1 items-center gap-2">{body}</div>
+      )}
+      {meta && (
+        <span className={cn("shrink-0 text-footnote tabular-nums text-muted-foreground", actions.length > 0 && "group-hover:hidden group-focus-within:hidden", open && "hidden")}>
+          {meta}
+        </span>
+      )}
+      {actions.length > 0 && (
+        <DropdownMenu open={open} onOpenChange={setOpen}>
+          <DropdownMenuTrigger asChild>
+            <UnstyledButton
+              type="button"
+              aria-label={menuLabel}
+              className={cn(
+                "hidden size-5 shrink-0 items-center justify-center rounded-sm text-muted-foreground hover:bg-surface-2 hover:text-foreground group-hover:inline-flex group-focus-within:inline-flex",
+                open && "inline-flex bg-surface-2 text-foreground",
+                !meta && "ml-auto",
+              )}
+            >
+              <MoreHorizontal className="icon-sm" aria-hidden="true" />
+            </UnstyledButton>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            {actions.map(({ label, icon: ActionIcon, run }) => (
+              <DropdownMenuItem key={label} onSelect={() => void run()}>
+                <ActionIcon className="icon-md" aria-hidden="true" />
+                {label}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
+    </div>
+  );
 }
 
 export function FilesCard({
@@ -93,6 +178,7 @@ export function FilesCard({
   const toggleSection = (key: keyof typeof collapsed) =>
     setCollapsed((previous) => ({ ...previous, [key]: !previous[key] }));
 
+  const { save } = useSaveFile();
   const preview = (item: UploadedItem) => {
     if (!item.fileId) return;
     openFilePreview({ fileId: item.fileId, name: item.name, mimeType: item.mimeType });
@@ -121,7 +207,7 @@ export function FilesCard({
 
   return (
     <InspectorCard title="Files" icon={Files} summary={uploaded.length + generated.length > 0 ? String(uploaded.length + generated.length) : undefined}>
-      <div className="space-y-3">
+      <div className="space-y-2">
         {!hasItems && (
           <p className="px-3 py-4 text-center text-footnote text-muted-foreground">
             {t("bot.filesPanelEmpty")}
@@ -132,30 +218,16 @@ export function FilesCard({
           <section>
             {sectionHeader(t("bot.filesGroupProgress"), inProgress.length, "progress")}
             {!collapsed.progress && (
-              <div className="space-y-1">
+              <div>
                 {inProgress.map((message, index) => (
-                  <UnstyledButton
+                  <FileRow
                     key={message.id}
-                    type="button"
-                    onClick={() => onJumpToMessage?.(message.id)}
-                    className="flex min-h-11 w-full items-center gap-2 rounded-xl border border-border bg-surface px-3 py-2 text-left transition-colors hover:border-accent hover:bg-accent/10"
-                  >
-                    <Loader2
-                      className="size-4 shrink-0 animate-spin text-muted-foreground"
-                      aria-hidden="true"
-                    />
-                    <span className="min-w-0">
-                      <span className="block text-body text-foreground">
-                        {t("bot.filesProgressItem")}
-                      </span>
-                      <span className="block truncate text-footnote text-muted-foreground">
-                        {t("bot.filesProgressMessage", {
-                          number: index + 1,
-                          message: message.text || t("bot.filesProgressNoText"),
-                        })}
-                      </span>
-                    </span>
-                  </UnstyledButton>
+                    icon={Loader2}
+                    name={t("bot.filesProgressMessage", { number: index + 1, message: message.text || t("bot.filesProgressNoText") })}
+                    onPrimary={() => onJumpToMessage?.(message.id)}
+                    actions={[]}
+                    menuLabel=""
+                  />
                 ))}
               </div>
             )}
@@ -166,80 +238,27 @@ export function FilesCard({
           <section>
             {sectionHeader(t("bot.filesGroupUploaded"), uploaded.length, "uploaded")}
             {!collapsed.uploaded && (
-              <div className="space-y-2">
-                {uploaded.map((item) => (
-                  <div
-                    key={item.key}
-                    className={cn(
-                      "rounded-xl border p-3",
-                      item.fileId && activePreview?.fileId === item.fileId
-                        ? "border-accent bg-accent/10"
-                        : "border-border bg-background",
-                    )}
-                  >
-                    <div className="flex min-h-8 items-start gap-3">
-                      <FileTypeIcon
-                        name={item.name}
-                        mimeType={item.mimeType}
-                        className="h-7 w-auto shrink-0"
-                      />
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-body font-semibold text-foreground">
-                          {item.name}
-                        </span>
-                        <span className="block font-mono text-footnote tracking-wide text-muted-foreground">
-                          {[
-                            item.size ? formatBytes(item.size) : null,
-                            item.fileId ? t("bot.filesStoredRetention") : t("bot.filesNotStored"),
-                          ]
-                            .filter(Boolean)
-                            .join(" · ")}
-                        </span>
-                        {!item.fileId && (
-                          <span className="mt-0.5 block text-footnote text-muted-foreground">
-                            {t("bot.filesNotStoredHint")}
-                          </span>
-                        )}
-                      </span>
-                    </div>
-                    <div className="mt-2 flex flex-wrap gap-1">
-                      {item.fileId && (
-                        <>
-                          <IconButton
-                            label={t("bot.filesPreview")}
-                            size="sm"
-                            variant="secondary"
-                            showTooltip
-                            onClick={() => preview(item)}
-                          >
-                            <FileText aria-hidden="true" />
-                          </IconButton>
-                          <SaveMenu getBlob={chatFileBlob(item.fileId)} name={item.name}>
-                            {() => (
-                              <IconButton
-                                label={t("bot.previewDownload")}
-                                size="sm"
-                                variant="secondary"
-                                showTooltip
-                              >
-                                <Download aria-hidden="true" />
-                              </IconButton>
-                            )}
-                          </SaveMenu>
-                        </>
-                      )}
-                      <IconButton
-                        label={t("bot.artifactJumpToMessage")}
-                        size="sm"
-                        variant="secondary"
-                        showTooltip
-                        onClick={() => onJumpToMessage?.(item.messageId)}
-                      >
-                        <MapPin aria-hidden="true" />
-                      </IconButton>
-                    </div>
-                  </div>
-                ))}
+              <div>
+                {uploaded.map((item) => {
+                  const actions: RowAction[] = [];
+                  if (item.fileId) {
+                    const fileId = item.fileId;
+                    actions.push({ label: t("bot.previewDownload"), icon: Download, run: () => void save(chatFileBlob(fileId), item.name, "local") });
+                  }
+                  actions.push({ label: t("bot.artifactJumpToMessage"), icon: MapPin, run: () => onJumpToMessage?.(item.messageId) });
+                  return (
+                    <FileRow
+                      key={item.key}
+                      icon={uploadedIcon(item.name, item.mimeType)}
+                      name={item.name}
+                      meta={item.size ? formatBytes(item.size) : undefined}
+                      active={Boolean(item.fileId && activePreview?.fileId === item.fileId)}
+                      onPrimary={item.fileId ? () => preview(item) : undefined}
+                      actions={actions}
+                      menuLabel={t("bot.filesMoreActions")}
+                    />
+                  );
+                })}
               </div>
             )}
           </section>
@@ -249,7 +268,7 @@ export function FilesCard({
           <section>
             {sectionHeader(t("bot.filesGroupGenerated"), generated.length, "generated")}
             {!collapsed.generated && (
-              <div className="space-y-1">
+              <div>
                 {generated.map((entry) => {
                   const type = typeof entry.artifact.type === "string" ? entry.artifact.type : "";
                   const label = artifactTypeLabel(type, t);
@@ -260,38 +279,15 @@ export function FilesCard({
                   const ArtifactIcon =
                     ARTIFACT_ICONS[type as keyof typeof ARTIFACT_ICONS] ?? FileText;
                   return (
-                    <div
+                    <FileRow
                       key={entry.id}
-                      className="flex min-h-11 items-center gap-1 rounded-xl border border-border bg-background px-3 py-2 transition-colors hover:border-accent hover:bg-accent/10"
-                    >
-                      <UnstyledButton
-                        type="button"
-                        onClick={() => onOpenArtifact(entry.id)}
-                        className="flex min-w-0 flex-1 items-center gap-3 text-left"
-                      >
-                        <ArtifactIcon
-                          className="size-4 shrink-0 text-accent-link"
-                          aria-hidden="true"
-                        />
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate text-body font-semibold text-foreground">
-                            {title}
-                          </span>
-                          <span className="block text-footnote text-muted-foreground">
-                            {label}
-                          </span>
-                        </span>
-                      </UnstyledButton>
-                      <IconButton
-                        label={t("bot.artifactJumpToMessage")}
-                        size="sm"
-                        variant="secondary"
-                        showTooltip
-                        onClick={() => onJumpToMessage?.(entry.messageId)}
-                      >
-                        <MapPin aria-hidden="true" />
-                      </IconButton>
-                    </div>
+                      icon={ArtifactIcon}
+                      name={title}
+                      meta={label}
+                      onPrimary={() => onOpenArtifact(entry.id)}
+                      actions={[{ label: t("bot.artifactJumpToMessage"), icon: MapPin, run: () => onJumpToMessage?.(entry.messageId) }]}
+                      menuLabel={t("bot.filesMoreActions")}
+                    />
                   );
                 })}
               </div>
