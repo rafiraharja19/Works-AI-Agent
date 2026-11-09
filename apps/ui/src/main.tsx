@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { RouterProvider, createHashHistory, createRouter } from "@tanstack/react-router";
 import { ApiError } from "@/lib/api";
+import { onBackgroundTurnDone } from "@/lib/chat-store";
 import { routeTree } from "./routeTree.gen";
 import "@fontsource-variable/inter";
 import "@fontsource-variable/jetbrains-mono";
@@ -25,6 +26,9 @@ const queryClient = new QueryClient({
     },
   },
 });
+
+// Giliran chat yang dipindah ke latar selesai: kartu Background tasks / feed aktivitas dimuat ulang.
+onBackgroundTurnDone(() => void queryClient.invalidateQueries({ queryKey: ["background"] }));
 
 // Hash history: berjalan sama dari server dev, file build, maupun protokol app:// di Electron.
 const router = createRouter({ routeTree, history: createHashHistory(), defaultPreload: "intent" });
